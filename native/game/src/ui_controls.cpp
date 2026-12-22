@@ -1,5 +1,7 @@
 // the cabinet, rectangles, buttons, choosing, circuits' panel, pouring's stop (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_kinds.hpp"
+#include "lab/actions.hpp"
+#include "lab/play.hpp"
 #include "chem/math.hpp"
 #include "chem/quantity.hpp"
 #include "lab/scan.hpp"
@@ -646,11 +648,11 @@ auto Ui::Impl::rests(const ItemView &v) -> bool {
 }
 
 auto Ui::Impl::could_stand() const -> bool {
-	return panel && has_chip("stand");
+	return chips_shown() && has_chip("stand");
 }
 
 auto Ui::Impl::could_bridge() const -> bool {
-	return panel && has_chip("bridge");
+	return chips_shown() && has_chip("bridge");
 }
 
 auto Ui::Impl::tip_buttons() const -> std::vector<std::pair<std::string, Rect>> {
@@ -668,20 +670,21 @@ constexpr float CHIP_W = 250, CHIP_H = 32, CHIP_GAP = 6, CHIPS_PAD = 10;
 
 auto Ui::Impl::chips() const -> std::vector<std::pair<std::string, Rect>> {
 	std::vector<std::pair<std::string, Rect>> out;
-	if (!panel || from < 0 || to < 0) {
+	const int a_at = pair_from(), b_at = pair_to();
+	if (a_at < 0 || b_at < 0) {
 		return out;
 	}
-	const ItemView &a = view.items[static_cast<size_t>(from)], &b = view.items[static_cast<size_t>(to)];
+	const ItemView &a = view.items[static_cast<size_t>(a_at)], &b = view.items[static_cast<size_t>(b_at)];
 	std::vector<std::string> names;
 	// (Stage 256) nothing liquid in it, and the step asks for a pour: the hand tips it over the other, nothing comes
-	if (!(a.liquid_ml > 0.0) && pours_into(a, b) && tutorial) {
+	if (!(a.liquid_ml > 0.0) && lab::pours_into(a, b) && tutorial) {
 		for (const char *n : { "pour", "gentle" }) {
 			if (asks_click(std::string("panel:") + n)) {
 				names.emplace_back(n);
 			}
 		}
 	}
-	for (const PairAction &x : actions(a, b, view.instruments)) {
+	for (const PairAction &x : lab::actions(a, b, view.instruments)) {
 		if (x.chip && !(x.name == "invert" && guided() && !asks_click("panel:invert"))) {
 			names.push_back(x.name);
 		}
@@ -706,18 +709,19 @@ auto Ui::Impl::chip_rect(std::string_view name) const -> Rect {
 }
 
 auto Ui::Impl::panel_rect() const -> Rect {
-	if (from < 0 || to < 0) {
+	const int a_at = pair_from(), b_at = pair_to();
+	if (a_at < 0 || b_at < 0) {
 		return Rect{ 0, 0, 0, 0 };
 	}
-	const ItemView &a = view.items[static_cast<size_t>(from)], &b = view.items[static_cast<size_t>(to)];
+	const ItemView &a = view.items[static_cast<size_t>(a_at)], &b = view.items[static_cast<size_t>(b_at)];
 	int n = 1; // (cancel)
-	for (const PairAction &x : actions(a, b, view.instruments)) {
+	for (const PairAction &x : lab::actions(a, b, view.instruments)) {
 		n += x.chip ? 1 : 0;
 	}
 	n += !(a.liquid_ml > 0.0) && tutorial ? 2 : 0;
 	const float w = CHIP_W + 2 * CHIPS_PAD, h = (a.liquid_ml > 0.0 ? 84.0f : 46.0f) + static_cast<float>(n) * (CHIP_H + CHIP_GAP) + CHIPS_PAD - CHIP_GAP;
 	// beside the placed element, on the side with room, on the screen's lab
-	const Rect r = onto_screen(rect(to));
+	const Rect r = on_screen(rect(b_at)); // (the screen's, the view zoomed or not: the chips are drawn over it)
 	float x = r.x + r.w + 16;
 	if (x + w > VIEWED.x + VIEWED.w - 8) {
 		x = r.x - 16 - w;
@@ -730,6 +734,103 @@ auto Ui::Impl::panel_rect() const -> Rect {
 auto Ui::Impl::pour_slider() const -> Rect {
 	const Rect p = panel_rect();
 	return Rect{ p.x + CHIPS_PAD, p.y + 60, CHIP_W, 16 };
+}
+
+auto Ui::Impl::chips_hover(float sx, float sy, float x, float y) -> void {
+	if (!pouring) {
+		chip_from_ml = -1.0; // (its count gone with its pour)
+	}
+	if (panel || !carrying || drag < 0 || pouring || !chip_held.empty()) {
+		hover_to = panel || !chip_held.empty() ? hover_to : -1;
+		return;
+	}
+	if (hover_to >= 0 && panel_rect().has(sx, sy)) {
+		return; // on its chips (the screen's point): kept
+	}
+	hover_to = -1;
+	const int t = item_at(x, y, drag, true);
+	if (t < 0 || t == drag) {
+		return;
+	}
+	for (const PairAction &a : lab::actions(view.items[static_cast<size_t>(drag)], view.items[static_cast<size_t>(t)], view.instruments)) {
+		if (a.chip) {
+			hover_to = t;
+			return;
+		}
+	}
+}
+
+auto Ui::Impl::pin_chips() -> void {
+	// as the right button pins them (Stage 691), the amount all of it: a click does all of it at once (q210 2A)
+	panel = true;
+	hand_held = true; // (Stage 647: held there while the chips ask)
+	held_x = px;
+	held_y = py;
+	held_since = clock;
+	from = drag;
+	to = hover_to;
+	pour_fraction = 1.0;
+	amount.clear();
+	hover_to = -1;
+}
+
+auto Ui::Impl::chips_press(float x, float y) -> bool {
+	if (panel || hover_to < 0 || !carrying || drag < 0 || !panel_rect().has(x, y)) {
+		return false;
+	}
+	std::string on;
+	bool held = false;
+	const std::vector<PairAction> acts = lab::actions(view.items[static_cast<size_t>(drag)], view.items[static_cast<size_t>(hover_to)], view.instruments);
+	for (const auto &[name, r] : chips()) {
+		if (r.has(x, y)) {
+			on = name;
+			for (const PairAction &a : acts) {
+				held = held || (a.name == name && a.held && name.rfind("tip:", 0) != 0); // (a held tip at a rate: a later stage's)
+			}
+		}
+	}
+	if (guided() && !guided_drop(drag, hover_to, x, y)) {
+		return true;
+	}
+	std::fprintf(stderr, "ZZ chips_press on '%s' held %d at %.0f,%.0f zoomed %d\n", on.c_str(), held ? 1 : 0, x, y, zoomed() ? 1 : 0);
+	pin_chips();
+	if (held && !guided()) {
+		chip_held = on; // its let-go a click; held, a hand's pour
+		chip_since = clock;
+		return true;
+	}
+	press(x, y); // the pinned chips' own press
+	return true;
+}
+
+auto Ui::Impl::chip_let_go() -> void {
+	if (chip_held.empty()) {
+		return;
+	}
+	const Rect r = chip_rect(chip_held);
+	std::fprintf(stderr, "ZZ let go '%s' rect %.0f,%.0f %.0fx%.0f panel %d\n", chip_held.c_str(), r.x, r.y, r.w, r.h, panel ? 1 : 0);
+	chip_held.clear();
+	if (panel && r.w > 0.0f) {
+		press(r.cx(), r.cy()); // let go in time: a click, all of it at once
+	}
+}
+
+auto Ui::Impl::chip_hold_frame() -> void {
+	if (chip_held.empty() || !panel || !down || clock - chip_since < CHIP_HOLD_S) {
+		return;
+	}
+	// held: a hand's pour into the placed element, as the left button pours over it (Stage 27), counted as it goes
+	const int target = to;
+	chip_held.clear();
+	panel = false;
+	const float mine = drawn(drag).cx(), its = rect(target).cx();
+	if (act({ { "do", "hold" }, { "item", id(drag) }, { "over", id(target) } })) {
+		pouring = true;
+		pour_over = target;
+		pour_side = its < mine ? -1 : 1;
+		tilt = eased = 0.0;
+		chip_from_ml = view.items[static_cast<size_t>(drag)].liquid_ml;
+	}
 }
 
 auto Ui::Impl::type_amount(Ui::Key key, uint32_t codepoint) -> void {
@@ -891,7 +992,8 @@ auto Ui::Impl::circuit_panel() const -> Rect {
 	const Part &c = view.items[static_cast<size_t>(k < 0 ? 0 : k)].part;
 	const float w = static_cast<float>(std::max(c.inner_w, 8)) * 40 + 40, h = static_cast<float>(std::max(c.inner_h, 4)) * 40 + 100;
 	if (w <= OUTBOX.w && h <= OUTBOX.h) {
-		return Rect{ OUTBOX.x, OUTBOX.y, w, h }; // over the outbox: the bench stays in sight, to wire out to
+		// over the outbox: the bench stays in sight, to wire out to; (Stage 679) in its own space, shown beside the cabinet
+		return Rect{ 4 * PANEL_SPACE + LEFT_OPEN + CABINET.w + BOOKNOTE_GAP, OUTBOX.y, w, h };
 	}
 	return Rect{ std::clamp(BENCH.cx() - w / 2, BENCH.x, BENCH.x + BENCH.w - w), BENCH.y + BENCH.h - h, w, h };
 }

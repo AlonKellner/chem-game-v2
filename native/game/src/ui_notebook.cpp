@@ -67,14 +67,17 @@ auto Ui::Impl::placed_bounds() const -> std::optional<Rect> {
 
 auto Ui::Impl::default_view() const -> View {
 	const std::optional<Rect> placed = placed_bounds();
-	return placed ? view_fit(VIEW_ROOM, ViewRoom{ placed->x, placed->y, placed->w, placed->h }) : view_centred(VIEW_ROOM);
+	// nothing placed: the bench's middle at EMPTY_SCALE (Stage 679: the room all of the screen, its middle the bench's no
+	// longer; Stage 290's "the room's middle" was the bench's)
+	return placed ? view_fit(VIEW_ROOM, ViewRoom{ placed->x, placed->y, placed->w, placed->h }) : view_centred_on(VIEW_ROOM, BENCH.cx(), BENCH.cy(), EMPTY_SCALE);
 }
 
 auto Ui::Impl::room_at(float x, float y) const -> bool {
-	if (!VIEWED.has(x, y) || view_buttons_at(x, y) || draft.edit != Draft::None || panel || (!opened.empty() && circuit_panel().has(x, y))) {
+	if (!VIEWED.has(x, y) || under_panel(x, y) || view_buttons_at(x, y) || draft.edit != Draft::None || panel || (hover_to >= 0 && panel_rect().has(x, y)) ||
+			(!opened.empty() && circuit_panel().has(x, y))) { // (Stage 738: the hovered pair's chips, the screen's)
 		return false;
 	}
-	return !(notices_open && NOTICES.has(x, y)) && !(debug_open && DEBUG.has(x, y)) && !(notebook_open && NOTEBOOK.has(x, y)) && !(scanning() >= 0 && SCAN.has(x, y)) && !menu;
+	return !(notices_open && NOTICES.has(x, y)) && !(debug_shown() && DEBUG.has(x, y)) && !(notebook_open && NOTEBOOK.has(x, y)) && !(scanning() >= 0 && SCAN.has(x, y)) && !menu;
 }
 
 auto Ui::Impl::room_name(std::string_view what) const -> bool {
@@ -710,7 +713,8 @@ auto Ui::Impl::picture_key(const ItemView &s) const -> const std::string & {
 
 auto Ui::Impl::spell_picture_key(const ItemView &s) -> std::string {
 	picture_keys_spelled.fetch_add(1, std::memory_order_relaxed);
-	json j = { { "pictures", 3 }, { "renderer", renderer_key() }, { "box", CAB_BOX }, { "kind", s.kind }, { "glassware", s.glassware }, { "ml", s.nominal_ml }, { "volume", s.volume_ml }, { "w", s.w },
+	// (Stage 679: 4, a picture made where Supplies opens on the screen, not in its own space past the screen's edge)
+	json j = { { "pictures", 4 }, { "renderer", renderer_key() }, { "box", CAB_BOX }, { "kind", s.kind }, { "glassware", s.glassware }, { "ml", s.nominal_ml }, { "volume", s.volume_ml }, { "w", s.w },
 		{ "h", s.h }, { "label", s.label }, { "wall", s.wall_mm }, { "floor", s.floor_mm }, { "condenser", s.condenser } };
 	json held = json::array();
 	for (const SubstanceView &c : s.contents) {
@@ -726,7 +730,7 @@ auto Ui::Impl::part_picture_key(int k) const -> const std::string & {
 		return kept;
 	}
 	// (Stage 246) a part's box: the same in every bench of one square's size (all the game's: Stage 134)
-	const json j = { { "pictures", 3 }, { "renderer", renderer_key() }, { "box", CAB_BOX }, { "part", part_entry(k) }, { "side", std::lround(part_side() * 100.0f) } };
+	const json j = { { "pictures", 4 }, { "renderer", renderer_key() }, { "box", CAB_BOX }, { "part", part_entry(k) }, { "side", std::lround(part_side() * 100.0f) } };
 	return kept = key_text(j.dump());
 }
 
@@ -794,11 +798,17 @@ auto Ui::Impl::capture_one(const std::string &supply, bool wait) -> void {
 	// (Stage 528) and the supply's alone, whatever is in hand: a vessel carried over the first box, where a picture is
 	// composed, was in it (a beaker's picture with a flask over it, kept by the host under the beaker's key)
 	const int in_hand = std::exchange(drag, -1);
+	// (Stage 679) Supplies open while it is made: the supply's body where the panel opens on the screen, as it is seen
+	const Side left_was = left_notes;
+	left_notes.hover = Drawer::Supplies;
 	capture_only = supply;
 	cabinet_from = 0;
 	refresh();
 	compose();
-	const std::optional<Rect> box = cabinet_box(0);
+	std::optional<Rect> box = cabinet_box(0);
+	if (box) {
+		box->x -= space_of(Drawer::Supplies);
+	}
 	if (box) {
 		if (wait) {
 			pictures[key] = capture_box(scene, room_drawn, *box);
@@ -809,6 +819,7 @@ auto Ui::Impl::capture_one(const std::string &supply, bool wait) -> void {
 		}
 	}
 	capture_only.clear();
+	left_notes = left_was;
 	cabinet_from = scrolled;
 	vw = seen;
 	pass_scale = pass_was;

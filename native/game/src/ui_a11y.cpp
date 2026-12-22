@@ -44,7 +44,7 @@ Layer layer_of(std::string_view name) {
 // a name's role, by its family
 a11y::Role role_of(std::string_view name) {
 	using a11y::Role;
-	if (starts(name, "tab:") || (starts(name, "notebook:") && (name == "notebook:notes" || name == "notebook:calc" || name == "notebook:ref" || name == "notebook:plan" || name == "notebook:export"))) {
+	if (starts(name, "booknote:") || starts(name, "tab:") || (starts(name, "notebook:") && (name == "notebook:notes" || name == "notebook:calc" || name == "notebook:ref" || name == "notebook:plan" || name == "notebook:export"))) {
 		return Role::Tab;
 	}
 	if (name.find('@') != std::string_view::npos || starts(name, "speed:") || starts(name, "plunger:") || name == "replay:track" || name == "side:track") {
@@ -215,7 +215,7 @@ auto Ui::Impl::a11y_regions() const -> std::vector<std::pair<std::string, Rect>>
 		out.emplace_back("editor", EDITOR);
 	}
 	if (panel) {
-		out.emplace_back("panel", PANEL);
+		out.emplace_back("panel", panel_rect());
 	}
 	if (notebook_open) {
 		out.emplace_back("notebook", NOTEBOOK);
@@ -226,7 +226,7 @@ auto Ui::Impl::a11y_regions() const -> std::vector<std::pair<std::string, Rect>>
 	if (notices_open) {
 		out.emplace_back("notices", NOTICES);
 	}
-	if (debug_open) {
+	if (debug_shown()) {
 		out.emplace_back("debug", DEBUG);
 	}
 	return out;
@@ -253,6 +253,9 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 		if (at.has(x, y)) {
 			return region;
 		}
+	}
+	if (starts(name, "booknote:")) {
+		return "booknotes"; // (Stage 679) on the screen's edges, the panels' tabs
 	}
 	if (y < CABINET.y) {
 		return "top";
@@ -391,7 +394,27 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			if ((e.state & a11y::Held) != 0) {
 				e.group = "hand"; // (what the hand carries goes where the focus goes: in no group, no stop of Tab's or the arrows')
 			}
-			e.value = headline(v); // (Stage 273) what the readout's first line under its title says, where it shows this item
+			// (Stage 273) what the readout's first line under its title says, where it shows this item; (Stage 679) a
+			// vessel's through the one door, what may be told of it (`told_of`), with its label first
+			if (std::vector<Told> told; told_shown == i && told_of(i, told)) {
+				std::string label;
+				for (const Told &t : told) {
+					if (t.spectrum || t.text.empty()) {
+						continue;
+					}
+					if (!v.label.empty() && label.empty() && t.text.front() == '"') {
+						label = t.text;
+						continue;
+					}
+					e.value = label.empty() ? t.text : label + "; " + t.text;
+					break;
+				}
+				if (e.value.empty()) {
+					e.value = label;
+				}
+			} else {
+				e.value = headline(v);
+			}
 			if (const std::string colour = colour_said(i); !colour.empty() && colour_reader.settled) {
 				e.value += (e.value.empty() ? "colour: " : "; colour: ") + colour; // (its colour as drawn, once read)
 				if (!v.spectrum.empty()) {
@@ -585,8 +608,8 @@ auto Ui::Impl::reveal(const std::string &name) -> void {
 	}
 	float sx0 = x, sy0 = y;
 	to_screen(sx0, sy0);
-	if (in_view(sx0, sy0)) {
-		return;
+	if (in_view(sx0, sy0) && !under_panel(sx0, sy0)) {
+		return; // (Stage 679: nor under a booknote or an open panel, where a press of the keys would be the panel's)
 	}
 	set_view(view_within(view_centred_on(VIEW_ROOM, x, y, vw.scale), VIEW_ROOM));
 }
@@ -781,7 +804,23 @@ auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const 
 	kb_shown = true;
 	kb_point_on = false; // (Stage 288: a fine point's, moved again from the square's middle)
 	reveal(name); // (Stage 290) the focus always on the screen: a name of the bench past the view brought into it
+	{
+		// (Stage 679) and a panel's: the panel opened, as the pointer over its booknote opens it (a booknote's own too); any
+		// other name, the panels the keys opened shut (a pinned one stays)
+		Drawer d = Drawer::None;
+		for (const Drawer b : { Drawer::Supplies, Drawer::Storage, Drawer::Details }) {
+			d = name == std::string("booknote:") + booknote_name(b) ? b : d;
+		}
+		if (float fx = 0.0f, fy = 0.0f; d == Drawer::None && locate_area(name, fx, fy, nullptr)) {
+			d = drawer_in(fx);
+		}
+		left_notes.hover = d != Drawer::None && on_left(d) ? d : Drawer::None;
+		right_notes.hover = d != Drawer::None && !on_left(d) ? d : Drawer::None;
+	}
 	const bool square = starts(name, "square:");
+	if (square) {
+		reveal(name); // (Stage 679) the square itself, its middle under a booknote at the screen's edge
+	}
 	if (Rect r; square && kb_rect(name, r)) {
 		if (const int it = item_shown_at(r.cx(), r.cy()); it >= 0) {
 			reveal("item:" + id(it)); // (Stage 288) and what a square stands for, its middle past the view (behind a panel)
@@ -848,6 +887,7 @@ auto Ui::Impl::focused_element(const std::vector<a11y::Element> &tree) const -> 
 }
 
 auto Ui::Impl::say_settled(double seconds) -> void {
+	focus_follow(); // (Stage 679) a choice made since the frame before: its outline's fade from then
 	a11y_clock += seconds > 0.0 ? seconds : 0.0;
 	if (!kb_shown || kb_focus.empty()) {
 		return;
@@ -1215,6 +1255,23 @@ std::string Ui::take_spoken() {
 
 std::vector<a11y::Element> Ui::elements() {
 	std::vector<a11y::Element> out = impl_->elements_now(impl_->drawn_now(*this));
+	// (Stage 679) a panel's elements where it is open on the screen; a shut one's are not on it. The tutorial's words
+	// stay, its card, its checks, why and its clock (Dev, 2026-12-21): the tutorial's status, said as it changes, as a live region is; shut, at
+	// the details' booknote, nothing to press (Ui::locate finds none of them; the focus on one opens the panel)
+	std::erase_if(out, [&](a11y::Element &e) {
+		if (impl_->from_panel(e.x, e.y)) return false;
+		if ((e.state & a11y::Held) != 0) { // (what is in hand, taken out of a panel shut since: where it is found now)
+			if (float hx = 0.0f, hy = 0.0f; locate(e.name, hx, hy)) {
+				e.x = hx - e.w / 2.0f, e.y = hy - e.h / 2.0f;
+			}
+			return false;
+		}
+		if (!e.name.starts_with("tutorial:") || e.name == "tutorial:strict") return true;
+		const Rect r = Impl::booknote_rect(Impl::Drawer::Details);
+		e.x = r.x, e.y = r.y, e.w = r.w, e.h = r.h;
+		e.actions.clear();
+		return false;
+	});
 	if (impl_->pair_sides) { // (Stage 301) side by side: the half last pointed at, on the window
 		for (a11y::Element &e : out) {
 			Impl::half_to_window(impl_->ideal_shown ? 1 : 0, e.x, e.y);
@@ -1228,7 +1285,8 @@ std::vector<a11y::Element> Ui::elements() {
 // (Stage 301) what the screen shows of its lab: side by side, the half last pointed at
 auto Ui::Impl::drawn_now(Ui &ui) -> const DrawList & {
 	if (!pair_sides) {
-		return ui.draw();
+		ui.draw();
+		return list; // (Stage 679: as painted, the panels in their own spaces: the elements' rectangles are)
 	}
 	const int k = ideal_shown ? 1 : 0;
 	const Painting held(*this);

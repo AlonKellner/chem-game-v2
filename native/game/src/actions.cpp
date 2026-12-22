@@ -41,8 +41,8 @@ void vessel_over_vessel(const ItemView &v, const ItemView &t, bool instruments, 
 		if (t.nominal_ml > 0.0 && v.liquid_ml + t.liquid_ml + t.solid_ml > t.nominal_ml) {
 			warn = "it holds " + std::to_string(static_cast<int>(t.nominal_ml)) + " mL: all of it runs over the brim";
 		}
-		out.push_back(PairAction{ "pour", "Pour", warn, true, true });
-		out.push_back(PairAction{ "gentle", "Pour gently", warn, true, true }); // (Stage 47) laid on what is there
+		out.push_back(PairAction{ "pour", "pour", warn, true, true });
+		out.push_back(PairAction{ "gentle", "pour gently", warn, true, true }); // (Stage 47) laid on what is there
 	}
 	if (pours) {
 		int tips = 0;
@@ -57,19 +57,19 @@ void vessel_over_vessel(const ItemView &v, const ItemView &t, bool instruments, 
 			}
 		}
 	}
-	if (has_mark(t) && !has_mark(v)) {
-		out.push_back(PairAction{ "mark", "To the mark", "", false, true }); // (Stage 52) made up to its mark from what is over it
+	if (has_mark(t) && !has_mark(v) && v.liquid_ml > 0.0) {
+		out.push_back(PairAction{ "mark", "to the mark", "", false, true }); // (Stage 52) made up to its mark from what is over it
 	}
 	if (!v.glassware.empty() && !t.glassware.empty() && v.liquid_ml > 0.0 && t.liquid_ml > 0.0 && v.place == "bench" && t.place == "bench") {
-		out.push_back(PairAction{ "bridge", "Salt bridge", "", false, true }); // (Stage 110) from the one into the other
+		out.push_back(PairAction{ "bridge", "salt bridge", "", false, true }); // (Stage 110) from the one into the other
 	}
 	if (!v.glassware.empty() && !t.glassware.empty() && t.nominal_ml > v.nominal_ml) {
-		out.push_back(PairAction{ "stand", "Stand it inside", "", false, true }); // (Stage 71)
+		out.push_back(PairAction{ "stand", "stand it in", "", false, true }); // (Stage 71)
 	}
 	if (could_join(v, t)) {
-		out.push_back(t.syringe ? PairAction{ "tube", "Join the tubes", "", false, true } : PairAction{ "attach", "On its mouth", "", false, true });
+		out.push_back(t.syringe ? PairAction{ "tube", "tube to it", "", false, true } : PairAction{ "attach", "on its mouth", "", false, true });
 	}
-	out.push_back(PairAction{ "invert", "Upside down over it", "", false, true }); // (Stage 40)
+	out.push_back(PairAction{ "invert", "upside down, with a cap", "", false, true }); // (Stage 40)
 }
 
 } // namespace

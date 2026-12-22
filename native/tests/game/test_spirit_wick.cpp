@@ -6,6 +6,7 @@
 #include "lab/flame.hpp"
 #include "lab/lab.hpp"
 #include "lab/ui.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 
@@ -203,7 +204,7 @@ TEST_CASE("ui: a spirit burner chosen, its wick is its slider, in mm, its match 
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	ui->whole_view();
 	float x = 0, y = 0;
-	REQUIRE(ui->locate("item:lamp", x, y));
+	REQUIRE(reach::locate(*ui, "item:lamp", x, y));
 	ui->pointer(x, y, false, lab::Ui::ModRight); // (an item chosen by the right button)
 	ui->pointer(x, y, true, lab::Ui::ModRight);
 	ui->pointer(x, y, false, lab::Ui::ModRight);
@@ -211,9 +212,9 @@ TEST_CASE("ui: a spirit burner chosen, its wick is its slider, in mm, its match 
 	const lab::flame::Spirit &s = lab::flame::spirit();
 	const double made = (s.wick_mm - s.wick_least_mm) / (s.wick_most_mm - s.wick_least_mm);
 	float sx = 0, sy = 0, ex = 0, ey = 0, lx = 0, ly = 0;
-	REQUIRE(ui->locate("valve:lamp@" + std::to_string(made), sx, sy));
-	REQUIRE(ui->locate("valve:lamp@1", ex, ey));
-	REQUIRE(ui->locate("light:lamp", lx, ly));
+	REQUIRE(reach::locate(*ui, "valve:lamp@" + std::to_string(made), sx, sy));
+	REQUIRE(reach::locate(*ui, "valve:lamp@1", ex, ey));
+	REQUIRE(reach::locate(*ui, "light:lamp", lx, ly));
 	CHECK(ly > sy + 15.0f); // (its match under its slider, not on it)
 	ui->pointer(sx, sy, false);
 	ui->pointer(sx, sy, true);

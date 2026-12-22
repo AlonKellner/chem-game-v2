@@ -6,6 +6,7 @@
 #include "lab/ui.hpp"
 #include "fixtures.hpp"
 #include "pupil.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 
@@ -287,7 +288,7 @@ TEST_CASE("compare: in the library at a person's pace: two rows chosen, read, th
 	p.frames(3);
 	CHECK(p.drawn("as row 2 begins"));
 	// on the clock again, at its start
-	REQUIRE(p.ui->locate("compare:clock", x, y));
+	REQUIRE(reach::locate(*p.ui, "compare:clock", x, y));
 	p.ui->pointer(x - 250, y, true);
 	p.frames(2);
 	p.ui->pointer(x - 250, y, false);
@@ -306,5 +307,5 @@ TEST_CASE("compare: in the library at a person's pace: two rows chosen, read, th
 	}
 	p.click("compare:back");
 	p.frames(5);
-	CHECK(p.ui->locate("library:filter", x, y));
+	CHECK(reach::locate(*p.ui, "library:filter", x, y));
 }
