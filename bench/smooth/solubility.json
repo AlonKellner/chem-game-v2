@@ -9,7 +9,7 @@
 			"title": "Until the last crystal goes",
 			"thing": "b5",
 			"frames": 2,
-			"eye": 36.3,
+			"eye": 36.5,
 			"tiles": 3
 		},
 		{
@@ -33,7 +33,7 @@
 			"title": "Until the last crystal goes",
 			"thing": "b5",
 			"frames": 2,
-			"eye": 45.1,
+			"eye": 44.6,
 			"tiles": 3
 		},
 		{
@@ -41,7 +41,7 @@
 			"title": "Until the last crystal goes",
 			"thing": "b6",
 			"frames": 2,
-			"eye": 42.8,
+			"eye": 43.2,
 			"tiles": 4
 		},
 		{
@@ -57,7 +57,7 @@
 			"title": "Until the last crystal goes",
 			"thing": "b8",
 			"frames": 1,
-			"eye": 34.0,
+			"eye": 34.1,
 			"tiles": 3
 		}
 	]

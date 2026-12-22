@@ -1,6 +1,6 @@
 {
 	"format": "smell-rows/1",
-	"about": "The lab's smell rows (Stage 637): each compound's smell as its sources say it, settled by hand; the game's table of smells is made from these first. How a row is added and what each part means: tools/smell/README.md, \"A compound's smell\"; tools/smell/smell/lab.py holds the checks. Groups: game (a species of data/species.json), foul, sharp and sweet (the user's list, 2026-12-20), classic (a lab's others). Thresholds are in air, ppm by volume.",
+	"about": "The lab's smell rows (Stage 637): each compound's smell as its sources say it, settled by hand; the game's table of smells is made from these first. How a row is added and what each part means: tools/smell/README.md, \"A compound's smell\"; tools/smell/smell/lab.py holds the checks. Groups: game (a species of data/species.json), foul, sharp and sweet (the user's list, 2026-12-20), classic (a lab's others). Thresholds are in air, ppm by volume. A statement is quoted (text) or, where a source's terms do not allow it or are not known, given in this project's own words (says). judged: the row's words that none of its sources says, the author's own judgement of the smell; the author had the fragrance labels on screen for reference, so a judged word may agree with them (tools/smell/TERMS.md).",
 	"rows": [
 		{
 			"id": "carbon dioxide",
@@ -103,6 +103,10 @@
 			],
 			"decision": "described",
 			"words": "alcoholic, ethereal, winey, fragrant, faint",
+			"judged": [
+				"winey",
+				"faint"
+			],
 			"said": [
 				{
 					"source": "pubchem_odor",
@@ -147,6 +151,9 @@
 			],
 			"decision": "described",
 			"words": "solvent, mild, sweet, chemical",
+			"judged": [
+				"chemical"
+			],
 			"said": [
 				{
 					"source": "pubchem_odor",
@@ -227,6 +234,9 @@
 			],
 			"decision": "described",
 			"words": "sharp, pungent, irritating",
+			"judged": [
+				"pungent"
+			],
 			"said": [
 				{
 					"source": "pubchem_odor",
@@ -288,6 +298,9 @@
 			],
 			"decision": "described",
 			"words": "faint, gassy, petroleum",
+			"judged": [
+				"gassy"
+			],
 			"said": [
 				{
 					"source": "pubchem_odor",
@@ -326,6 +339,9 @@
 			],
 			"decision": "described",
 			"words": "faint, gassy, gasoline, disagreeable",
+			"judged": [
+				"gassy"
+			],
 			"said": [
 				{
 					"source": "pubchem_odor",
@@ -365,6 +381,9 @@
 			],
 			"decision": "described",
 			"words": "alcoholic, faint, pungent",
+			"judged": [
+				"faint"
+			],
 			"said": [
 				{
 					"source": "pubchem_odor",
@@ -409,6 +428,11 @@
 			],
 			"decision": "described",
 			"words": "alcoholic, sharp, solvent, medicinal",
+			"judged": [
+				"sharp",
+				"solvent",
+				"medicinal"
+			],
 			"said": [
 				{
 					"source": "pubchem_odor",
@@ -447,6 +471,9 @@
 			],
 			"decision": "described",
 			"words": "ammoniacal, pungent, sharp, suffocating, irritating",
+			"judged": [
+				"ammoniacal"
+			],
 			"said": [
 				{
 					"source": "pubchem_odor",
@@ -496,6 +523,12 @@
 			],
 			"decision": "described",
 			"words": "solvent, ketonic, sharp, sweetish, fruity",
+			"judged": [
+				"solvent",
+				"ketonic",
+				"sharp",
+				"sweetish"
+			],
 			"said": [
 				{
 					"source": "pubchem_odor",
@@ -531,6 +564,10 @@
 			"cid": 402,
 			"decision": "described",
 			"words": "rotten eggs, sulfurous, rotten, foul, offensive",
+			"judged": [
+				"sulfurous",
+				"foul"
+			],
 			"said": [
 				{
 					"source": "pubchem_odor",
@@ -572,6 +609,11 @@
 			"cid": 6343,
 			"decision": "described",
 			"words": "skunk, garlic, leek, sulfurous, alliaceous, penetrating, foul",
+			"judged": [
+				"sulfurous",
+				"alliaceous",
+				"foul"
+			],
 			"said": [
 				{
 					"source": "pubchem_odor",
@@ -613,6 +655,11 @@
 			"cid": 878,
 			"decision": "described",
 			"words": "rotten cabbage, garlic, sulfurous, alliaceous, rotten, pungent, foul",
+			"judged": [
+				"sulfurous",
+				"alliaceous",
+				"foul"
+			],
 			"said": [
 				{
 					"source": "pubchem_odor",
@@ -654,6 +701,9 @@
 			"cid": 8471,
 			"decision": "described",
 			"words": "ammoniacal, fishy, pungent",
+			"judged": [
+				"pungent"
+			],
 			"said": [
 				{
 					"source": "pubchem_odor",
@@ -689,6 +739,9 @@
 			"cid": 1146,
 			"decision": "described",
 			"words": "fishy, ammoniacal, pungent, rotten",
+			"judged": [
+				"rotten"
+			],
 			"said": [
 				{
 					"source": "pubchem_odor",
@@ -732,6 +785,9 @@
 			"cid": 1049,
 			"decision": "described",
 			"words": "burnt, fishy, sharp, nauseating, sickening",
+			"judged": [
+				"fishy"
+			],
 			"said": [
 				{
 					"source": "pubchem_odor",
@@ -773,6 +829,13 @@
 			"cid": 273,
 			"decision": "described",
 			"words": "amine, ammoniacal, fishy, putrid, animal, foul",
+			"judged": [
+				"ammoniacal",
+				"fishy",
+				"putrid",
+				"animal",
+				"foul"
+			],
 			"said": [
 				{
 					"source": "pubchem_odor",
@@ -805,6 +868,12 @@
 			"cid": 264,
 			"decision": "described",
 			"words": "rancid butter, rancid, sour, cheesy, sweaty, penetrating",
+			"judged": [
+				"rancid butter",
+				"sour",
+				"cheesy",
+				"sweaty"
+			],
 			"said": [
 				{
 					"source": "pubchem_odor",
@@ -841,6 +910,10 @@
 			"cid": 176,
 			"decision": "described",
 			"words": "vinegar, sour, acetic, pungent, sharp",
+			"judged": [
+				"acetic",
+				"sharp"
+			],
 			"said": [
 				{
 					"source": "pubchem_odor",
@@ -934,6 +1007,9 @@
 			"cid": 24408,
 			"decision": "described",
 			"words": "suffocating, bleach, penetrating, harsh",
+			"judged": [
+				"harsh"
+			],
 			"said": [
 				{
 					"source": "pubchem_odor",
@@ -949,10 +1025,10 @@
 				}
 			],
 			"threshold": {
-				"ppm": 0.0233,
+				"ppm": 0.0437,
 				"kind": "calibrated",
 				"source": "pubchem_odor_threshold",
-				"said_ppm": 0.148
+				"said_ppm": 0.279
 			},
 			"pleasantness": {
 				"value": -0.6,
@@ -982,10 +1058,10 @@
 				}
 			],
 			"threshold": {
-				"ppm": 0.0835,
+				"ppm": 0.101,
 				"kind": "calibrated",
 				"source": "pubchem_odor_threshold",
-				"said_ppm": 0.533
+				"said_ppm": 0.645
 			},
 			"pleasantness": {
 				"value": -0.29,
@@ -1000,6 +1076,9 @@
 			"cid": 712,
 			"decision": "described",
 			"words": "pungent, suffocating, irritating, sharp",
+			"judged": [
+				"sharp"
+			],
 			"said": [
 				{
 					"source": "pubchem_odor",
@@ -1061,10 +1140,10 @@
 				}
 			],
 			"threshold": {
-				"ppm": 0.13,
+				"ppm": 0.248,
 				"kind": "calibrated",
 				"source": "pubchem_odor_threshold",
-				"said_ppm": 0.829
+				"said_ppm": 1.58
 			},
 			"pleasantness": {
 				"value": 0.26,
@@ -1079,6 +1158,9 @@
 			"cid": 8857,
 			"decision": "described",
 			"words": "ethereal, fruity, fragrant, pineapple, brandy, solvent",
+			"judged": [
+				"solvent"
+			],
 			"said": [
 				{
 					"source": "pubchem_odor",
@@ -1132,6 +1214,12 @@
 			"cid": 7762,
 			"decision": "described",
 			"words": "pineapple, fruity, sweet, juicy, tropical",
+			"judged": [
+				"fruity",
+				"sweet",
+				"juicy",
+				"tropical"
+			],
 			"said": [
 				{
 					"source": "pubchem_odor",
@@ -1160,6 +1248,11 @@
 			"cid": 4133,
 			"decision": "described",
 			"words": "wintergreen, minty, sweet, medicinal",
+			"judged": [
+				"minty",
+				"sweet",
+				"medicinal"
+			],
 			"said": [
 				{
 					"source": "pubchem_odor",
@@ -1186,6 +1279,11 @@
 			"cid": 240,
 			"decision": "described",
 			"words": "bitter almond, almond, cherry, sweet, aromatic",
+			"judged": [
+				"cherry",
+				"sweet",
+				"aromatic"
+			],
 			"said": [
 				{
 					"source": "pubchem_odor",
@@ -1219,6 +1317,10 @@
 			"cid": 768,
 			"decision": "described",
 			"words": "bitter almond, almond, bitter, faint, sweetish",
+			"judged": [
+				"faint",
+				"sweetish"
+			],
 			"said": [
 				{
 					"source": "pubchem_odor",
@@ -1239,10 +1341,10 @@
 				}
 			],
 			"threshold": {
-				"ppm": 0.42,
+				"ppm": 0.325,
 				"kind": "calibrated",
 				"source": "pubchem_odor_threshold",
-				"said_ppm": 2.68
+				"said_ppm": 2.07
 			},
 			"pleasantness": {
 				"value": 0.2,
@@ -1258,10 +1360,13 @@
 			"cid": 440917,
 			"decision": "described",
 			"words": "orange, citrus, fresh, sweet",
+			"judged": [
+				"sweet"
+			],
 			"said": [
 				{
 					"source": "Leffingwell, Chirality & Odour Perception: The Limonenes",
-					"text": "fresh citrus, orange-like",
+					"says": "of oranges: a fresh citrus smell",
 					"address": "http://www.leffingwell.com/chirality/limonene.htm"
 				},
 				{
@@ -1294,10 +1399,14 @@
 			"cid": 439250,
 			"decision": "described",
 			"words": "turpentine, lemon, piney, terpenic, harsh",
+			"judged": [
+				"piney",
+				"terpenic"
+			],
 			"said": [
 				{
 					"source": "Leffingwell, Chirality & Odour Perception: The Limonenes",
-					"text": "harsh, turpentine-like, lemon note",
+					"says": "harsh, of turpentine, with some lemon",
 					"address": "http://www.leffingwell.com/chirality/limonene.htm"
 				},
 				{
@@ -1330,10 +1439,13 @@
 			"cid": 439570,
 			"decision": "described",
 			"words": "spearmint, minty, sweet, fresh, herbal",
+			"judged": [
+				"minty"
+			],
 			"said": [
 				{
 					"source": "Leffingwell, Chirality & Odour Perception: The Carvones",
-					"text": "Sweet spearmint, fresh herbal",
+					"says": "of spearmint: sweet, fresh and herbal",
 					"address": "http://www.leffingwell.com/chirality/carvone.htm"
 				},
 				{
@@ -1367,10 +1479,13 @@
 			"cid": 16724,
 			"decision": "described",
 			"words": "caraway, spicy, fresh, herbal",
+			"judged": [
+				"spicy"
+			],
 			"said": [
 				{
 					"source": "Leffingwell, Chirality & Odour Perception: The Carvones",
-					"text": "caraway, fresh herbal",
+					"says": "of caraway: fresh and herbal",
 					"address": "http://www.leffingwell.com/chirality/carvone.htm"
 				},
 				{
@@ -1404,6 +1519,10 @@
 			"cid": 1119,
 			"decision": "described",
 			"words": "burnt matches, suffocating, pungent, irritating, acrid",
+			"judged": [
+				"burnt matches",
+				"acrid"
+			],
 			"said": [
 				{
 					"source": "pubchem_odor",
@@ -1444,6 +1563,11 @@
 			"cid": 313,
 			"decision": "described",
 			"words": "pungent, irritating, sharp, sour, acrid",
+			"judged": [
+				"sharp",
+				"sour",
+				"acrid"
+			],
 			"said": [
 				{
 					"source": "pubchem_odor",
@@ -1479,6 +1603,10 @@
 			"cid": 3032552,
 			"decision": "described",
 			"words": "acrid, pungent, sweetish, irritating, harsh",
+			"judged": [
+				"irritating",
+				"harsh"
+			],
 			"said": [
 				{
 					"source": "pubchem_odor",
@@ -1527,6 +1655,12 @@
 			"cid": 24823,
 			"decision": "described",
 			"words": "ozone, pungent, sharp, clean, fresh",
+			"judged": [
+				"ozone",
+				"sharp",
+				"clean",
+				"fresh"
+			],
 			"said": [
 				{
 					"source": "pubchem_odor",
@@ -1585,6 +1719,10 @@
 			"cid": 24404,
 			"decision": "described",
 			"words": "garlic, decaying fish, fishy, alliaceous, foul, disagreeable",
+			"judged": [
+				"fishy",
+				"alliaceous"
+			],
 			"said": [
 				{
 					"source": "pubchem_odor",
@@ -1606,10 +1744,10 @@
 				}
 			],
 			"threshold": {
-				"ppm": 0.0658,
+				"ppm": 0.105,
 				"kind": "calibrated",
 				"source": "pubchem_odor_threshold",
-				"said_ppm": 0.42
+				"said_ppm": 0.673
 			},
 			"pleasantness": {
 				"value": -0.75,
@@ -1625,6 +1763,10 @@
 			"cid": 6348,
 			"decision": "described",
 			"words": "foul, rotten, sulfurous, sweetish, ethereal",
+			"judged": [
+				"rotten",
+				"sulfurous"
+			],
 			"said": [
 				{
 					"source": "pubchem_odor",
@@ -1704,10 +1846,10 @@
 				}
 			],
 			"threshold": {
-				"ppm": 0.0665,
+				"ppm": 0.0833,
 				"kind": "calibrated",
 				"source": "pubchem_odor_threshold",
-				"said_ppm": 0.424
+				"said_ppm": 0.531
 			},
 			"irritation": {
 				"ppm": 60.1,
@@ -1728,6 +1870,10 @@
 			"cid": 241,
 			"decision": "described",
 			"words": "aromatic, sweet, gasoline, solvent",
+			"judged": [
+				"sweet",
+				"solvent"
+			],
 			"said": [
 				{
 					"source": "pubchem_odor",
@@ -1763,6 +1909,10 @@
 			"cid": 1140,
 			"decision": "described",
 			"words": "sweet, pungent, aromatic, solvent",
+			"judged": [
+				"aromatic",
+				"solvent"
+			],
 			"said": [
 				{
 					"source": "pubchem_odor",
@@ -1792,6 +1942,10 @@
 			"cid": 931,
 			"decision": "described",
 			"words": "mothballs, aromatic, tarry, dry",
+			"judged": [
+				"tarry",
+				"dry"
+			],
 			"said": [
 				{
 					"source": "pubchem_odor",
@@ -1807,10 +1961,10 @@
 				}
 			],
 			"threshold": {
-				"ppm": 0.0141,
+				"ppm": 0.0249,
 				"kind": "calibrated",
 				"source": "pubchem_odor_threshold",
-				"said_ppm": 0.0897
+				"said_ppm": 0.159
 			},
 			"pleasantness": {
 				"value": -0.35,
@@ -1825,6 +1979,10 @@
 			"cid": 6212,
 			"decision": "described",
 			"words": "ethereal, sweetish, heavy",
+			"judged": [
+				"sweetish",
+				"heavy"
+			],
 			"said": [
 				{
 					"source": "pubchem_odor",

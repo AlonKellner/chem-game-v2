@@ -16,6 +16,12 @@
 
 namespace lab {
 
+// whether a drop on a stand goes to the lab: it stands on the bench, (Stage 689) or with something on it already, which
+// the lab names
+inline bool takes_on(const ItemView &stand) {
+	return stand.place == "bench" || stand.under >= 0;
+}
+
 // what a kind's body in the picture is made with (compose's own: its body makers, the bodies, the item and where)
 struct KindBody {
 	using Thing = std::function<size_t(const std::string &, const char *, OpticsBody::Shape, Rect, float, const char *, const char *, bool)>;

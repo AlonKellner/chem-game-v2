@@ -1,0 +1,8 @@
+{
+	"format": "chem-evaluation-run/1",
+	"case": "glauber-epsom-astrakanite-dilatometer",
+	"gap": {
+		"kind": "species",
+		"what": "astrakanite (bloedite), Na2Mg(SO4)2.4H2O, the double salt the two hydrates make: not in data/species.json; and a dilatometer, an instrument the lab has not"
+	}
+}

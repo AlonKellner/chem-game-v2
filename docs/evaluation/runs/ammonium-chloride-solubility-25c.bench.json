@@ -1,0 +1,9 @@
+{
+	"format": "chem-bench/2",
+	"note": "The evaluation's development case ammonium-chloride-solubility-25c (docs/evaluation/cases.json): an excess of ammonium chloride stirred in water at 25 C to saturation, the liquid's salt the reading.",
+	"grid": [56, 30],
+	"room": { "celsius": 25.0, "air_mol": 1000 },
+	"items": [
+		{ "id": "cell", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 100, "celsius": 25.0, "at": [20, 21], "contents": { "water": { "g": 100 }, "ammonium_chloride": { "g": 60, "particles": 20000 } } }
+	]
+}

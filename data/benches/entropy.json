@@ -1,0 +1,67 @@
+{
+	"format": "chem-bench/2",
+	"note": "The entropy of dissolving (GAME_SPEC §8, §13.7; Stage 673; docs/CURRICULUM.md, experiment 45): four beakers of 10.0 g of water with 4, 5, 6.5 and 8 g of ground potassium nitrate, more than dissolves at room temperature. Read by instruments: each heated gently (solubility.json's micro-burner) and stirred until its last crystal dissolves, its temperature read then; the ions' product K at each temperature gives the heat and the entropy of solution by van 't Hoff's line.",
+	"readings": "instruments",
+	"seed": 45,
+	"grid": [56, 30],
+	"room": {"celsius": 20, "air_mol": 1000},
+	"items": [
+		{
+			"id": "k4",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 30,
+			"at": [18, 22],
+			"label": "4.00 g of potassium nitrate in 10.0 g of water",
+			"contents": {
+				"water": {"g": 10},
+				"potassium_nitrate": {"g": 4, "particles": 200000}
+			}
+		},
+		{
+			"id": "k5",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 30,
+			"at": [22, 22],
+			"label": "5.00 g of potassium nitrate in 10.0 g of water",
+			"contents": {
+				"water": {"g": 10},
+				"potassium_nitrate": {"g": 5, "particles": 200000}
+			}
+		},
+		{
+			"id": "k6",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 30,
+			"at": [26, 22],
+			"label": "6.50 g of potassium nitrate in 10.0 g of water",
+			"contents": {
+				"water": {"g": 10},
+				"potassium_nitrate": {"g": 6.5, "particles": 200000}
+			}
+		},
+		{
+			"id": "k8",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 30,
+			"at": [30, 22],
+			"label": "8.00 g of potassium nitrate in 10.0 g of water",
+			"contents": {
+				"water": {"g": 10},
+				"potassium_nitrate": {"g": 8, "particles": 200000}
+			}
+		},
+		{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25, "gas_ml_min": 10}
+	]
+}

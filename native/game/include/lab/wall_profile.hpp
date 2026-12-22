@@ -55,6 +55,9 @@ public:
 	// each cell's source (W/m: positive, its glass warmer than steady)
 	double wet_source() const { return wet_q_; }
 	double dry_source() const { return dry_q_; }
+	// (Stage 663) the glass's own conductance at a junction (W/K: 0 the foot, 1 the split): what a kelvin there drives
+	// into the glass on each side of it, K A m (K A / L on a stretch shorter than its decay length), summed
+	double admittance_w_k(int junction) const;
 	// (WP3) the lowest and highest of what the glass touches and holds (K: its foot, its cells, what each stretch
 	// exchanges with inside and out, each wider by the resolution); the heights it is held within them at; and one
 	// where it is held there, nought where the cells' own sources keep within them

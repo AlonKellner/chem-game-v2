@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "gravimetric",
 	"unresolved": 0,
-	"million_samples": 26,
+	"million_samples": 25,
 	"rows": [
 		{
 			"step": 4,
@@ -17,7 +17,7 @@
 			"title": "The crucible on the suction flask",
 			"thing": "beaker",
 			"frames": 1,
-			"eye": 10.5,
+			"eye": 9.3,
 			"tiles": 3
 		},
 		{
