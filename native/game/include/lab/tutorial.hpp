@@ -30,6 +30,10 @@ struct TutorialGesture {
 	bool drag = false; // a drag from `what` to `to`; otherwise a click on `what`
 	std::string what, to;
 	std::string type; // text typed into the focused field (then `what` is empty)
+	// (Stage 691, GAME_SPEC §13.2 "The button the card names") an item carried onto another: the button its card's text
+	// names for putting it there ("right-click the flask", "click the balance"), or none
+	enum Button : int8_t { Unnamed, Left, Right };
+	Button button = Unnamed;
 };
 
 // What the screen's part editor holds while it is open (§13.3), as a

@@ -53,13 +53,16 @@ struct Pupil {
 
 	// the bench and the tutorial as text; null, with why, where either is refused
 	static std::unique_ptr<Pupil> open(std::string_view bench, std::string_view tutorial, bool strict, std::string &why);
+	// (Stage 695, GAME_SPEC §12.8) a bench with no tutorial, left to itself as a person watches it: one step, the clock
+	// sped to 60x, then SECONDS of the lab's waited (the smooth walk's for an experiment with no tutorial)
+	static std::string watching_tutorial(const std::string &title, double seconds);
 
 	const TutorialView &tutorial() const { return ui->tutorial()->view(); }
 	// " (step N: its title)", for a reason
 	std::string where() const;
 	bool at(const std::string &what, float &x, float &y, std::string &why);
 	bool click(const std::string &what, std::string &why);
-	bool drag(const std::string &what, const std::string &to, std::string &why);
+	bool drag(const std::string &what, const std::string &to, std::string &why, TutorialGesture::Button button = TutorialGesture::Unnamed);
 	void type(const std::string &text);
 	bool carried_onto_vessel(const std::string &id, const std::string &to) { return lab::carried_onto_vessel(*ui, id, to); }
 	// a paused clock (a timer fired) played on, as the card says
