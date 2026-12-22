@@ -40,11 +40,19 @@ in this medium), alike on both sides, so their lines still cross at the ratio.
   person, strict, it completes; followed free, it completes.
 - `chem_tool verify job --modes strict,person,free`: ok, no tolerance warnings.
 
-## 5. Phases
+## 5. Records
+
+- `bench/verify/job.jsonl` and its readings; `bench/smooth/job.json` (run 51055904100: no row stands);
+  `data/times.json` (about 10 min at a person's pace).
+- **Main's, not this stage's:** `entropy`'s and `nernst`'s records made again, every reading within its resolution
+  (main's lab moved since Stage 673; Stage 719 carries the same), and `data/pace.json`'s parts gain `work_all` and
+  `work_most`.
+
+## 6. Phases
 
 | Phase | What | State |
 |---|---|---|
 | 1 | Bench, tutorial, experiments.json and sources entries | done |
 | 2 | Tests, verify in three modes | done |
-| 3 | Records (`make records`), the smooth walk once on the final commit | in progress |
+| 3 | Records (`make records`), the smooth walk once on the final commit | done |
 | 4 | Sign-off | |

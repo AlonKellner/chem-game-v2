@@ -227,6 +227,11 @@
 			"reading_s": 323.0,
 			"minutes": 7
 		},
+		"job": {
+			"screen_s": 264.8,
+			"reading_s": 357.5,
+			"minutes": 10
+		},
 		"kc": {
 			"screen_s": 100.8,
 			"reading_s": 105.0,
