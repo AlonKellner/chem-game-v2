@@ -127,11 +127,23 @@ def enqueued(items, entry):
 # B=stage-N P=n`). The conductor takes the highest priority queued alone, in the queue's order, as a train of its own
 # (and the train it stacks while one is gated): a stage that speeds every other's lands before them, and a riskier
 # one's failure does not hold it. The rest wait; a train under way is never changed.
-def priority_of(entry):
+# (Stage 767) A branch queued this long rides the priority trains: on 12-22 the tooling lane made priority-1 trains from
+# 15:11 on while Year1's 707, queued at 10:40, its gate passed, waited behind them (none starves). LAND_AGE_P1_H=0: never
+AGE_P1_H = float(os.environ.get("LAND_AGE_P1_H", "2"))
+
+
+def priority_of(entry, now=None):
     try:
-        return int(entry.get("priority") or 0)
+        p = int(entry.get("priority") or 0)
     except (TypeError, ValueError):
-        return 0
+        p = 0
+    try:
+        at = float(entry.get("at") or 0)
+    except (TypeError, ValueError):
+        at = 0
+    if p < 1 and AGE_P1_H > 0 and at and (now or time.time()) - at > AGE_P1_H * 3600:
+        return 1
+    return p
 
 
 def lane(items):
@@ -3728,6 +3740,10 @@ def self_tests():
     self_test_743()
     self_test_771()
     self_test_765()
+    now = time.time()
+    assert priority_of({"priority": None, "at": now - 3 * 3600}) == 1, "(Stage 767) queued three hours: priority 1"
+    assert priority_of({"priority": None, "at": now - 600}) == 0 and priority_of({"priority": 2, "at": now - 9 * 3600}) == 2
+    assert [e["b"] for e in lane([{"b": "old", "at": now - 3 * 3600}, {"b": "p", "priority": 1, "at": now}, {"b": "new", "at": now}])] == ["old", "p"]
     self_test_348()
     self_test_355()
     self_test_358()
