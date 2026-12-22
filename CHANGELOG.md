@@ -25,6 +25,20 @@
   - **Warned of, never refused**: before it boils, within a centimetre of its brim, and as it boils over.
   - The save keeps a vessel's swell (`swell`, `boil_warned`, `boil_near`, `boiled_over`): its format grows.
 
+## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
+
+- `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
+- No impact map had been made since 12-19 (the coverage build solved the flame fields until its limit; one late shard threw
+  seven others' maps away), so gates ran again every entry whose test file had changed since. The map takes the gates'
+  flame fields, keeps what each shard mapped, and by day maps its stale entries again every three hours.
+- The golden replays, the keyboard's and the carry's are in the map, and `chem_tool verify ID` opens ID's files alone: a
+  new experiment no longer runs the other hundred's replays again.
+
+## Unreleased (2026-12-22, Stage 808; the Godot suite's step on CI bounded near its own time)
+
+- `docs/TDD_808_SUITE_STEP_BOUND.md`. Tooling only: no behaviour of the lab and no record moves.
+- CI stops the Godot suite after 120 s, and its step after 4 minutes; it takes some 20 s.
+
 ## Unreleased (2026-12-22, Stage 787; a stage gates what it reaches, briefly; the rest is main's)
 
 - `docs/TDD_787_LESS_BEFORE_A_LAND.md` (the user, 2026-12-22). Tooling only: no behaviour of the lab and no record moves.
@@ -32,6 +46,25 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.835.3 (2026-12-22, Stage 820; a part's pace held to its points without a play)
+
+- `docs/TDD_820_PACE_POINTS.md`. Tooling only: no behaviour of the lab and no record moves.
+- ctest `pace_points`: a golden record in parts made again without its pace (Stage 670's alum) fails in a second.
+
+## 0.835.2 (2026-12-22, Stage 831; a validation case's harness mendable after its reading)
+
+- `docs/TDD_831_HARNESS_MEND.md`. The engine evaluation's protocol (EVALUATION.md §4; the user, inbox question 421: A):
+  a validation case's harness error may be mended after a reading, its working alone (`evaluate.py freeze --harness WHY
+  --e-before E`, held by the run's other parts' hashes), both workings and both scores logged; the test set is frozen
+  once as before. Silver chloride in ammonia mended (its "before" taken after the dissolving): E −11.59 → −1.10; the
+  validation set stays 1 of 24. Tooling and docs: no behaviour of the lab and no record moves.
+
+## 0.835.1 (2026-12-22, Stage 834; the user's run over the cap does not crash)
+
+- `docs/TDD_834_FIRST_OVER_CAP.md`. Tooling only: no behaviour of the lab and no record moves.
+- A first run (the user's `make run`, every train's recheck) that finds every slot held runs over the cap as Stage 792
+  meant, instead of failing on a division by zero.
 
 ## 0.835.0 (2026-12-22, Stage 835; the train's tier lines at its head)
 
