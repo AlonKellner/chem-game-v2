@@ -1634,6 +1634,16 @@ struct Ui::Impl {
 	double a11y_clock = 0.0, value_since = 0.0, said_at = -1.0e9;
 	std::string value_watched, said_value;
 	float readings_y = 0.0f; // (Stage 686) where the readout's readings of the item it shows begin, under its controls: as last painted
+	// (Stage 679, GAME_SPEC §13.1) what may be told of a vessel, the one door (ui_readout.cpp): a line of the readout, or
+	// its spectrum's place
+	struct Told {
+		std::string text;
+		uint32_t color = 0;
+		float size = 17.0f;
+		bool spectrum = false;
+	};
+	bool told_of(int i, std::vector<Told> &out) const;
+	int told_shown = -1; // (Stage 679) the item whose readout was last painted (-1: none)
 	static constexpr double SETTLED_S = 1.0, SAID_EVERY_S = 2.0;
 	const a11y::Element *focused_element(const std::vector<a11y::Element> &tree) const; // (a square's: what stands on it)
 	void say_settled(double seconds);

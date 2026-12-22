@@ -640,3 +640,44 @@ TEST_CASE("a11y: the tutorial's card is one stop of Tab's that reads all of it a
 	CHECK_FALSE(p.ui->locate("tutorial:check:99", x, y));
 	CHECK_FALSE(p.ui->locate("tutorial:nothing", x, y));
 }
+
+TEST_CASE("a11y: a vessel's value in the tree is what the readout draws of it, through the one door: by instruments and without, a thermometer's, a label's (Stage 679)") {
+	for (const char *bench : { "data/benches/titration.json", "data/benches/fizz.json", "data/benches/thermometer.json" }) {
+		std::string why;
+		std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read(bench), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		ui->frame(1.0 / 60.0);
+		float nx = 0, ny = 0;
+		REQUIRE(ui->locate("booknote:details", nx, ny));
+		ui->pointer(nx, ny, true); // (the details pinned open: what the readout draws on the screen)
+		ui->pointer(nx, ny, false);
+		ui->frame(1.0 / 60.0);
+		int told = 0;
+		for (const Element &item : ui->elements()) {
+			if (item.name.rfind("item:", 0) != 0 || item.name.find('@') != std::string::npos) {
+				continue;
+			}
+			float x = 0, y = 0;
+			if (!ui->locate(item.name, x, y)) {
+				continue;
+			}
+			ui->pointer(x, y, false);
+			ui->frame(1.0 / 60.0);
+			const std::vector<Element> tree = ui->elements();
+			const Element *e = find(tree, item.name);
+			REQUIRE(e != nullptr);
+			if (e->value.empty()) {
+				continue;
+			}
+			const std::string drawn = "|" + screen_text(*ui);
+			std::string part, value = e->value.substr(0, e->value.find("; colour: "));
+			for (std::istringstream in(value); std::getline(in, part, ';');) {
+				part.erase(0, part.find_first_not_of(' '));
+				CHECK_MESSAGE(drawn.find("|" + part + "|") != std::string::npos, std::string(bench) << " " << item.name << ": \"" << part << "\" not drawn");
+			}
+			++told;
+		}
+		MESSAGE(std::string(bench) << ": " << told << " vessels told");
+		CHECK(told > 0);
+	}
+}

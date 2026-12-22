@@ -394,7 +394,27 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			if ((e.state & a11y::Held) != 0) {
 				e.group = "hand"; // (what the hand carries goes where the focus goes: in no group, no stop of Tab's or the arrows')
 			}
-			e.value = headline(v); // (Stage 273) what the readout's first line under its title says, where it shows this item
+			// (Stage 273) what the readout's first line under its title says, where it shows this item; (Stage 679) a
+			// vessel's through the one door, what may be told of it (`told_of`), with its label first
+			if (std::vector<Told> told; told_shown == i && told_of(i, told)) {
+				std::string label;
+				for (const Told &t : told) {
+					if (t.spectrum || t.text.empty()) {
+						continue;
+					}
+					if (!v.label.empty() && label.empty() && t.text.front() == '"') {
+						label = t.text;
+						continue;
+					}
+					e.value = label.empty() ? t.text : label + "; " + t.text;
+					break;
+				}
+				if (e.value.empty()) {
+					e.value = label;
+				}
+			} else {
+				e.value = headline(v);
+			}
 			if (const std::string colour = colour_said(i); !colour.empty() && colour_reader.settled) {
 				e.value += (e.value.empty() ? "colour: " : "; colour: ") + colour; // (its colour as drawn, once read)
 				if (!v.spectrum.empty()) {

@@ -109,6 +109,11 @@ comes from runs whose pictures were looked at.
 - **One door for what is told of a vessel.** The words the screen says about a vessel (the debug view's readout, the
   tree's value, later the HUD and the widgets) come from one function, which the tree asks directly; the tree no
   longer reads the drawn text back (`headline`, Stage 686). Puzzles' secret vessels (a later stage) close that door.
+  Built as `Ui::Impl::told_of` (ui_readout.cpp): a vessel's lines under its controls, a thermometer's and every item's
+  whose readout its kind does not write; the readout draws them and the tree's value is its label and the first of
+  them. An instrument's, a burner's and a stopper's readouts are their kinds' own and still read back (`headline`),
+  until the HUD's track gives them a door of their own. A test holds the tree's value to what is drawn
+  (`test_a11y.cpp`, by instruments and without, a thermometer's, a label's).
 - **SM1.** A booknote's panel and the outline come and go over a few frames, never in one. The view's own move to the
   new size is no gesture.
 - **The lab is as it was.** No digest of a session moves. The records of the screen move: every smooth record
@@ -182,6 +187,6 @@ The commit gate's first run on the layout failed 72 entries of its third of the 
 | 0 | Mock-ups, the user's pick, the frame cost at the full size, the size chosen | done |
 | 1 | The layout: the view 1920 x 1016; the panels in spaces of their own, behind booknotes; the debug view | built; `test_booknotes.cpp`, the screen's tests green |
 | 2 | Booknotes: hover, carry, pin, keys, the tree; plays reach behind them | built; the gate's finds (§7) fixed; every lab entry on the runners |
-| 3 | One door for what is told of a vessel; the tree asks it | |
+| 3 | One door for what is told of a vessel; the tree asks it | built (`told_of`); its test |
 | 4 | The focus outline (after the user's two answers) | |
 | 5 | The records made again with the full walk; docs; the sign-off | |
