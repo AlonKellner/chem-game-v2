@@ -1,7 +1,7 @@
 # Stage 711: chemsim, the lab from a shell: its first verbs (T-HEAD-2)
 
 **Stage:** 711 (2026-12-22; R-HEAD-1, T-HEAD-2). The surface is Stage 710's (`docs/TDD_710_CHEMSIM_COMMANDS.md`, inbox
-question 195), this stage stacked on it. The inbox said to start it before the user's answer: none of 710's four choices
+question 195), this stage stacked on it. Begun before the user's answer, as the inbox said (the surface approved since, q195): none of 710's choices
 touches it. No behaviour of the lab and no record moves: a new binary on the C API.
 
 ## What it does
@@ -22,8 +22,8 @@ Global: `-C DIR`, `-q` (nothing on stderr but errors), `-v` (each command on std
 
 **Exit codes:** 0 done; 1 the lab refused a command (its index, its JSON and the lab's reason said); 2 a usage or file
 error; 3 a conservation law moved (which: each element, the energy, the charge); 130 interrupted. 3 is the inbox's
-change to 710's §2 (q195: a broken law is the engine's fault, not the command's); 710's document is updated with it once
-the user answers. The first ^C stops the run after the command it is in, writes `--save` where it stood, and exits 130;
+change to 710's §2 (q195: a broken law is the engine's fault, not the command's); the user approved 710 with it
+(q195, "chemsim as recommended"). The first ^C stops the run after the command it is in, writes `--save` where it stood, and exits 130;
 a second stops it at once.
 
 **How it runs a script:** the lab's checks off (`cg_lab_set_checking(lab, 0)`), as `chem_tool bench` runs: the same
