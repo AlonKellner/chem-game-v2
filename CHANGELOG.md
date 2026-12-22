@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## 0.694.0 (2026-12-22, Stage 694; the user's tracks of 2026-12-21 in the roadmap)
+
+- `docs/TDD_694_USER_TRACKS_IN_THE_ROADMAP.md`. Documents only: no behaviour of the lab and no record moves.
+- **The user's tracks of 2026-12-21 are in the roadmap**, each requirement quoting the user (source U13): textures,
+  realistic 3D, wires, puzzle lessons, plumes, sound, the engine's evaluation, AI agents at several levels, mishaps,
+  "more", and a headless build of the engine. Each track has its owner, and §5 the sessions' tracks and the rule of
+  seven sessions; the headless build waits for the first spare session slot.
+
 ## 0.690.3 (2026-12-21, Stage 687; a stage made on another waits for it)
 
 - `docs/TDD_687_STACKED_STAGES_WAIT.md`. Tooling only: no behaviour of the lab and no record moves.
