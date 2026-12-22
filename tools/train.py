@@ -418,6 +418,12 @@ NOT_ANSWERING = "GitHub not answering"
 OWN_GATE = {}  # tip -> (asked at, (verdict, commit judged, url, note))
 
 
+# (Stage 757) A branch whose own gate failed on golden records alone (verify_golden.*) boards, verdict 'records': Pack's
+# 693 and 675 merged main and their gates failed on the same eight records, which the train makes again on its tip;
+# 693 was out of the queue for three hours. LAND_RECORDS_BOARD=0: out of the queue, as before
+RECORDS_BOARD = os.environ.get("LAND_RECORDS_BOARD", "1")
+
+
 def own_gate(tip, api=None, now=None, failures=None, known=None):
     """(Stage 447) TIP's own gate: (verdict, the commit judged, its page, note) with verdict 'passed', 'running',
     'failed', 'main' (failed on main's known failures alone: not the branch's) or None (no gate judges it, GitHub not
@@ -446,6 +452,10 @@ def own_gate(tip, api=None, now=None, failures=None, known=None):
             note = ", ".join(sorted(entries)[:6]) + (f" and {len(entries) - 6} more" if len(entries) > 6 else "")
             if forgiven(entries, got_f.get("only_tests"), known if known is not None else main_known()):
                 v = "main"
+            elif RECORDS_BOARD != "0" and got_f.get("only_tests") and moved_ids(sorted(entries)):
+                # (Stage 757) golden records alone: the train makes them again on its tip (Stage 618's records_moved),
+                # and its full gate checks them; a reading beyond its resolution is listed for the user (Stage 597)
+                v = "records"
         except (ci.Offline, OSError, ValueError, KeyError, RuntimeError):
             pass
     out = (v, judged_sha, url, note)
@@ -2470,6 +2480,9 @@ TEST_SCRIPT = re.compile(r"(^|/)test_[\w-]+\.(py|sh)$")
 
 TOOLS_BOTH = os.environ.get("LAND_TOOLS_BOTH", "1")  # (Stage 771) 0: a tooling file both changed gates again
 RECHECK_MOST_S = float(os.environ.get("LAND_RECHECK_MOST_S", "300"))  # (Stage 656) the longest script run again here
+# (Stage 756) the slots a recheck asks: two, not JOBS (six). On 12-22 13:20 a recheck of 22 scripts (26 s on six) waited
+# 402 s for six slots behind a record's run, was refused past five minutes, and the train was gated again on CI (23 min)
+RECHECK_SLOTS = int(os.environ.get("LAND_RECHECK_SLOTS", "2"))
 RECHECK = {}  # (Stage 656) a tooling train's tip -> the scripts both changes reach, run again on its new main's tip
 
 
@@ -2482,12 +2495,17 @@ def script_cost(name, costs=None):
     return costs.get(name, 60.0)
 
 
+def recheck_slots(names):
+    """(Stage 756) The slots a recheck of NAMES asks (and its ctest's -j)."""
+    return max(1, min(RECHECK_SLOTS, jobs(), len(names)))
+
+
 def recheck_here(scratch, tip, names, run=None):
     """(Stage 656) The scripts NAMES run on SCRATCH's tree at TIP (its listing's tree configured, nothing built), under
     the machine's slots: whether they passed (a wait for slots past a minute is no pass: gated again on CI)."""
     build = os.path.join(scratch, "native", LISTING_DIR)
     logf = os.path.join(L.cache_dir(), f"train.recheck.{tip[:9]}.log")
-    slots = [sys.executable, "-I", os.path.join(ROOT, "tools", "slots.py"), "run", "--slots", str(min(jobs(), len(names))),
+    slots = [sys.executable, "-I", os.path.join(ROOT, "tools", "slots.py"), "run", "--slots", str(recheck_slots(names)),
              "--kind", "test", "--name", "train-recheck", "--"]
     pattern = "^(" + "|".join(re.escape(n) for n in names) + ")$"
     env = dict(os.environ, SLOTS_WAIT_MOST_S="60")
@@ -2497,7 +2515,7 @@ def recheck_here(scratch, tip, names, run=None):
                 subprocess.run(["cmake", "-S", os.path.join(scratch, "native"), "-B", build, "-G", "Ninja",
                                 "-DCHEM_BUILD_EXTENSION=OFF", "-DCHEM_BUILD_TESTS=ON"], cwd=scratch, check=True,
                                stdout=f, stderr=subprocess.STDOUT, timeout=300)
-            rc = (run or subprocess.run)(slots + ["ctest", "-R", pattern, "-j", str(len(names)), "--output-on-failure",
+            rc = (run or subprocess.run)(slots + ["ctest", "-R", pattern, "-j", str(recheck_slots(names)), "--output-on-failure",
                                                   "--timeout", str(int(RECHECK_MOST_S * 3))],
                                          cwd=build, env=env, stdout=f, stderr=subprocess.STDOUT,
                                          timeout=RECHECK_MOST_S * 4).returncode
@@ -3949,6 +3967,7 @@ def self_test_656():
         L.cache_dir = lambda: d
         try:
             assert recheck_here(d, "T" * 40, ["a_self_test", "x_test"], run=ok)
+            assert recheck_slots(["a"] * 22) == min(2, jobs()) and recheck_slots(["a"]) == 1, "(Stage 756) two slots, not six"
             assert not recheck_here(d, "T" * 40, ["a_self_test"], run=bad)
         finally:
             L.cache_dir = saved_cache
@@ -5277,6 +5296,16 @@ def self_test_447():
             assert got[0] == "main", got
             got = own_gate("t2", api=lambda p: {}, failures=mine, known=known)
             assert got[0] == "failed" and got[3] == "lab_tests.k.1, lab_tests.y.2", got
+            golden = lambda run: {"entries": {"shard": ["verify_golden.charles", "verify_golden.alum.2"]}, "only_tests": True}
+            got = own_gate("t4", api=lambda p: {}, failures=golden, known={})
+            assert got[0] == "records", ("(Stage 757) golden records alone board", got)
+            mixed = lambda run: {"entries": {"shard": ["verify_golden.charles", "lab_tests.y.2"]}, "only_tests": True}
+            assert own_gate("t5", api=lambda p: {}, failures=mixed, known={})[0] == "failed"
+            built = lambda run: {"entries": {"shard": ["verify_golden.charles"]}, "only_tests": False}
+            assert own_gate("t6", api=lambda p: {}, failures=built, known={})[0] == "failed", "a build's failure too: out"
+            board, held, out = boarding([{"branch": "b1", "tip": "t4"}, {"branch": "b2", "tip": "t2"}],
+                                        gate=lambda tip: {"t4": ("records", tip, "u", "x"), "t2": ("failed", tip, "u", "y")}[tip])
+            assert [e["branch"] for e in board] == ["b1"] and [e["branch"] for e, _ in out] == ["b2"], (board, out)
             def down(api, tip):
                 raise RuntimeError("503")
             commit_gate.judged = down

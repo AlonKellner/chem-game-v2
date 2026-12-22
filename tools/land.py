@@ -1245,8 +1245,8 @@ def carry_held(files, run=None, mac=None, mark=None, key=None):
     LAND_CARRY=0: not held, said."""
     if not (sys.platform == "darwin" if mac is None else mac) or not carry_moved(files):
         return True
-    if os.environ.get("LAND_CARRY", "1") == "0":
-        print("land: main's GPU carry record not held (LAND_CARRY=0)")
+    if os.environ.get("LAND_CARRY", "0") == "0":  # (Stage 776: on main after the land, tools/main_holds.py; 1: here too)
+        print("land: main's GPU carry record held on main after the land (tools/main_holds.py; LAND_CARRY=1: here too)")
         return True
     run = run or (lambda argv: subprocess.run(argv, cwd=ROOT).returncode)
     mark = mark or os.path.join(out("rev-parse", "--absolute-git-dir"), "carry-held")
@@ -1287,8 +1287,8 @@ def smooth_held(branch, files, base=None):
         return True
     for line in smooth_record.stale_said(branch, stale):
         print(line)
-    if os.environ.get("LAND_SMOOTH_STALE", "") == "1":
-        print("land: queued all the same (LAND_SMOOTH_STALE=1)")
+    if os.environ.get("LAND_SMOOTH_STALE", "1") == "1":  # (Stage 776: walks are main's; LAND_SMOOTH_STALE=0 refuses)
+        print("land: queued all the same: main's walk holds it (Stage 776; LAND_SMOOTH_STALE=0: refused)")
         return True
     return False
 
@@ -1300,8 +1300,8 @@ def pace_held(files, run=None, mac=None, tool=None, mark=None):
     A build that held is not run again (MARK keeps its digest). LAND_PACE=0: not held, said."""
     if not (sys.platform == "darwin" if mac is None else mac) or not pace_moved(files):
         return True
-    if os.environ.get("LAND_PACE", "1") == "0":
-        print("land: the experiments' instructions not held (LAND_PACE=0)")
+    if os.environ.get("LAND_PACE", "0") == "0":  # (Stage 776: on main after the land, tools/main_holds.py; 1: here too)
+        print("land: the experiments' instructions held on main after the land (tools/main_holds.py; LAND_PACE=1: here too)")
         return True
     run = run or (lambda argv: subprocess.run(argv, cwd=ROOT).returncode)
     tool = tool or os.path.join(ROOT, "native", "build-core", "chem_tool")
@@ -1783,6 +1783,7 @@ def self_test(args):
     ci.no_github()  # (Stage 626) a self-test asks GitHub nothing, nor the machine's shared reader
     import tempfile  # (Stage 597) never the user's own list of approvals
     os.environ["CHEM_APPROVALS"] = tempfile.mkdtemp(prefix="approvals.")
+    os.environ["LAND_PACE"] = os.environ["LAND_CARRY"] = "1"  # (Stage 776: main's by default; held here when asked)
     self_test_708()
     self_test_503()
     self_test_676()

@@ -1,0 +1,8 @@
+{
+	"format": "chem-evaluation-run/1",
+	"case": "tris-in-sodium-hydroxide-heat",
+	"gap": {
+		"kind": "species",
+		"what": "tris(hydroxymethyl)aminomethane (TRIS, SRM 724a) and its protonated cation are not in data/species.json, nor its protonation (the neutralisation by NaOH, TRISH+ + OH- -> TRIS + H2O) in data/reactions.json; sodium_hydroxide_aq is there"
+	}
+}
