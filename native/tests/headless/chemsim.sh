@@ -124,6 +124,14 @@ config)
 	exits 0 env CHEMSIM_NOTEBOOK=csv "$bin" config get notebook; [ "$(cat "$out/stdout")" = csv ] || no "the environment before the folder's"
 	exits 0 "$bin" -q run scripts/pressure.json --format json; grep -q '"format": "chem-notebook/1"' "$out/stdout" || no "a flag before every setting"
 	exits 0 "$bin" -q config unset notebook; exits 0 "$bin" config get notebook; [ "$(cat "$out/stdout")" = json ] || no "unset: the user's again"
+	# (Stage 809) set and unset edit the file's text: a person's comments and spacing stay
+	printf '// my settings\n{\n\t// how I read them\n\t"notebook": "csv" // csv for the sheet\n}\n' > chemsim.json
+	exits 0 "$bin" -q config set notebook wide; grep -q '"notebook": "wide" // csv for the sheet' chemsim.json || no "set: the value replaced in place"
+	grep -q '^// my settings' chemsim.json && grep -q 'how I read them' chemsim.json || no "set: the comments kept"
+	exits 0 "$bin" -q config set data "$root/data"; grep -q '"wide", // csv for the sheet' chemsim.json || no "set: a member added after the last"
+	exits 0 "$bin" config get notebook; [ "$(cat "$out/stdout")" = wide ] || no "the edited file read"
+	exits 0 "$bin" -q config unset data; ! grep -q '"data"' chemsim.json && grep -q '"wide" // csv for the sheet' chemsim.json || no "unset: the member taken out, its comma too"
+	exits 0 "$bin" -q config unset notebook; ! grep -q 'notebook\|csv for the sheet' chemsim.json && grep -q 'how I read them' chemsim.json || no "unset: the line taken out, the comments above kept"
 	printf '// mine\n{"notebook": "csv"}\n' > "$out/mine.json"
 	exits 0 "$bin" --config "$out/mine.json" config get notebook; [ "$(cat "$out/stdout")" = csv ] || no "--config FILE, comments and all"
 	exits 0 "$bin" config path; grep -q '/lab/chemsim.json$' "$out/stdout" || no "config path"
