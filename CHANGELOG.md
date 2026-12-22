@@ -6,6 +6,12 @@
 - The entries a train failed on are named in the Gate-Must line of the next commit-tier train carrying any of its
   branches, until a train carrying the branch passes: the commit tier no longer leaves a just-failed entry to main.
 
+## Unreleased (2026-12-22, Stage 840; a direct land waits for the game train it would void)
+
+- `docs/TDD_840_DIRECT_WAITS_FOR_THE_TRAIN.md`. Tooling only: no behaviour of the lab and no record moves.
+- While a game train gates, a game branch whose change is not apart from it waits instead of landing alone and voiding
+  the train's verdict; tooling branches still land alone.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.

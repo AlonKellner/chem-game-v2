@@ -3235,8 +3235,37 @@ def direct_lane(kind):
 DIRECT_SAID = {}
 
 
-def direct_round(tried, errors):
-    """(Stage 771) The first of TRIED ((entry, kind), oldest first) that holds landed alone; the others wait."""
+VOID_SAID = {}
+
+
+def not_voiding(tried, theirs, main, apart_of=None):
+    """(Stage 840, docs/TDD_840_DIRECT_WAITS_FOR_THE_TRAIN.md; Gate, 2026-12-22 23:20) TRIED's game branches apart from
+    THEIRS (the game trains gating now: their entries), as a second lane's (apart_from): one that is not would land
+    alone and void the train's verdict ("made again on it"). 123541c1f passed at 23:02 (188 runner-minutes) and was made
+    again for 797, landed alone at 22:51; f76fcb28d, the first game train at the commit tier, for 820 at 23:18. Tooling
+    branches pass: they void no game train."""
+    if not theirs:
+        return tried
+    game = [e for e, kind in tried if kind == "game"]
+    try:
+        ok = {x["branch"] for x in (apart_of or apart_from)(game, theirs, main)} if game else set()
+    except (ValueError, OSError):
+        ok = set()
+    out = []
+    for e, kind in tried:
+        if kind != "game" or e["branch"] in ok:
+            out.append((e, kind))
+        elif VOID_SAID.get(e["branch"]) != e["tip"]:
+            VOID_SAID[e["branch"]] = e["tip"]
+            log(f"{e['branch']}: not alone while the game train of {', '.join(x['branch'] for x in theirs)} gates: "
+                "landed now, it would void that train's verdict; it waits for it")
+    return out
+
+
+def direct_round(tried, errors, theirs=(), main=None):
+    """(Stage 771) The first of TRIED ((entry, kind), oldest first) that holds landed alone; the others wait. (Stage 840)
+    A game branch not apart from THEIRS (the game trains gating) waits."""
+    tried = not_voiding(tried, list(theirs), main) if main else tried
     for e, kind in tried:
         try:
             if direct_land(e, kind):
@@ -3438,8 +3467,11 @@ def conduct(args=None, restart=None, poll_s=None, lane_of=None, hand=None):
             kinds = {e["branch"]: (lane_of or (lambda x: lane_of_entry(x, main)))(e) for e in items}
             tried = [(e, kinds[e["branch"]]) for e in items if e["branch"] not in busy and not e.get("red")
                      and (kinds[e["branch"]] != "game" or DIRECT_GAME == "1")]
+            on_game = {e["branch"] for w in alive if kind_of(w) == "game" for e in workers[w].entries} | {
+                b for w, bs in elsewhere.items() if kind_of(w) == "game" for b in bs}  # (Stage 840)
+            theirs = [e for e in items if e["branch"] in on_game]
             if tried:
-                t = threading.Thread(target=direct_round, args=(tried, errors), daemon=True)
+                t = threading.Thread(target=direct_round, args=(tried, errors, theirs, main), daemon=True)
                 t.entries = []  # (its branch claimed while it is tried: the lanes leave it)
                 workers["direct"] = t
                 t.start()
@@ -4192,6 +4224,7 @@ def self_tests():
     self_test_814()
     self_test_835()
     self_test_841()
+    self_test_840()
     self_test_794()
     self_test_771()
     self_test_765()
@@ -4709,6 +4742,18 @@ def self_test_841():
             assert owed("stage-1") == [] and owed("stage-2") == ["lab_tests.optics.12.0", "pass_limits"]
         finally:
             L.cache_dir = real
+
+
+def self_test_840():
+    """(Stage 840) A game branch not apart from the game train gating waits; one apart, and a tooling one, are tried."""
+    a, b, c = ({"branch": f"stage-{n}", "tip": n} for n in "abc")
+    train_ = [{"branch": "stage-t", "tip": "t"}]
+    apart_of = lambda game, theirs, main: [x for x in game if x["branch"] != "stage-a"]
+    got = not_voiding([(a, "game"), (b, "game"), (c, "tools")], train_, "M", apart_of)
+    assert [e["branch"] for e, _ in got] == ["stage-b", "stage-c"], got
+    assert not_voiding([(a, "game")], [], "M", apart_of) == [(a, "game")], "no train gating: tried"
+    assert not_voiding([(a, "game")], train_, "M", lambda *x: 1 / 0 if False else (_ for _ in ()).throw(ValueError())) == [], \
+        "not known: it waits"
 
 
 def self_test_835():
