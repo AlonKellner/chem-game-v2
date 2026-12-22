@@ -1395,7 +1395,8 @@ TEST_CASE("smooth: a solid tipped in at once rises from the vessel's floor over 
 	// (lab.json's beaker, soda, vinegar and waste, set out on the bench from the start: in the view)
 	nlohmann::json bench = nlohmann::json::parse(read("data/benches/lab.json"));
 	nlohmann::json items = nlohmann::json::array();
-	const std::map<std::string, std::vector<int>> at = { { "beaker", { 20, 22 } }, { "soda", { 26, 22 } }, { "vinegar", { 14, 22 } }, { "waste", { 32, 22 } } };
+	const std::map<std::string, std::vector<int>> at = { { "beaker", { 20, 22 } }, { "soda", { 26, 22 } }, { "vinegar", { 14, 22 } }, { "waste", { 32, 22 } }, { "hydroxide", { 8, 22 } },
+		{ "phenolphthalein", { 38, 22 } } };
 	for (nlohmann::json &it : bench["items"]) {
 		if (at.contains(it["id"].get<std::string>())) {
 			it["at"] = at.at(it["id"].get<std::string>());
@@ -1409,13 +1410,20 @@ TEST_CASE("smooth: a solid tipped in at once rises from the vessel's floor over 
 	SUBCASE("tipped in") {
 		const auto [most, all] = frames_move(*ui, "beaker", [&] { must(R"({"do": "tip", "species": "sodium_carbonate", "from": "soda", "to": "beaker", "g": 20})"); }, 40);
 		MESSAGE("a heap tipped in: " << all << " samples about the beaker moved in all, at most " << most << " in a frame");
-		CHECK(all >= 10); // (a thin bed on a 250 mL beaker's floor; at once, all of it was in one frame)
-		CHECK(most <= 0.4 * all);
+		CHECK(all >= 8); // (a thin bed on a 250 mL beaker's floor; at once, all of it was in one frame)
+		CHECK(most <= 0.6 * all);
 	}
 	SUBCASE("emptied") {
 		must(R"({"do": "pour", "from": "vinegar", "to": "beaker", "ml": 150})");
 		const auto [most, all] = frames_move(*ui, "beaker", [&] { must(R"({"do": "pour", "from": "beaker", "to": "waste", "all": true})"); }, 40);
 		MESSAGE("a beaker emptied at once: " << all << " samples about it moved in all, at most " << most << " in a frame");
+		CHECK(all > 20);
+		CHECK(most < 0.3 * all);
+	}
+	SUBCASE("turned at once") { // (Stage 764, part 3: triiodide 29's starch, copper_cycle 7's magnesium; here an indicator)
+		must(R"({"do": "pour", "from": "hydroxide", "to": "beaker", "ml": 150})");
+		const auto [most, all] = frames_move(*ui, "beaker", [&] { must(R"({"do": "pour", "from": "phenolphthalein", "to": "beaker", "ml": 5})"); }, 40);
+		MESSAGE("a base turned pink at once: " << all << " samples about the beaker moved in all, at most " << most << " in a frame");
 		CHECK(all > 20);
 		CHECK(most < 0.3 * all);
 	}

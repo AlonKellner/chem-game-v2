@@ -932,7 +932,12 @@ struct Ui::Impl {
 		ItemView last;
 		struct Change { double since = 0.0, solid_ml = 0.0, liquid_ml = 0.0; ItemView from; }; // (solid_ml: gained; under nought: lost; liquid_ml: all of it gone)
 		std::vector<Change> changes;
+		// (Stage 764, part 3) what its liquid is changing at once beyond any flow (a starch stirred in, a magnesium's colour):
+		// drawn going from what was drawn then to what it is, over ARRIVE_S, its species (so its colour) a share of the way
+		struct Tint { double since = -1.0; std::vector<SubstanceView> from; std::vector<std::vector<SubstanceView>> layers; };
+		Tint tint;
 	};
+	static constexpr double TINT_AT_ONCE = 0.1; // (Stage 764) a liquid species changed by this share of itself in one step: at once
 	static constexpr double ARRIVE_S = 0.3;
 	static constexpr double RUNS_ON_S = 0.1; // steps noted further apart than this, on the screen's clock, are no flow (a design number)
 	bool arriving() const; // a layer is still coming in some vessel (the screen is composed at every frame until it is in)
