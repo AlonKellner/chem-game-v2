@@ -47,7 +47,7 @@ BUILD_CORE := native/build-core
 BUILD_EXT := native/build
 BUILD_ASAN := native/build-asan
 
-.PHONY: alarms ci-reads approvals ask ask-wait inbox inbox-show inbox-decide inbox-filtered inbox-user inbox-verdicts web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait flame-fields flame-share ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-priority land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check estimates-record smooth-check smooth-record shares-record shares-check shares-pending shares-smoke records schema screenshots
+.PHONY: alarms ci-reads approvals ask ask-wait inbox inbox-show inbox-decide inbox-filtered inbox-user inbox-verdicts web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait flame-fields flame-share ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool chemsim land land-priority land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check estimates-record smooth-check smooth-record shares-record shares-check shares-pending shares-smoke records schema screenshots
 
 # ---------------------------------------------------------------- native (C++)
 # The three trees (docs/WORKFLOW.md):
@@ -61,7 +61,7 @@ core-config:
 	@$(CMAKE) -S native -B $(BUILD_CORE) $(call gen,$(BUILD_CORE)) -DCMAKE_BUILD_TYPE=RelWithDebInfo \
 		-DCHEM_BUILD_EXTENSION=OFF -DCHEM_BUILD_TESTS=ON > /dev/null
 # (Stage 190) one binary of the tree, not every one: the inner loop's build (`make lab-tests`, then a filter)
-lab-tests chem-tests chem-tool: core-config
+lab-tests chem-tests chem-tool chemsim: core-config
 	$(SLOT) --slots $(JOBS) --kind build --name $@ --build $(BUILD_CORE) --targets $(subst -,_,$@) -- \
 		$(CMAKE) --build $(BUILD_CORE) -j $(JOBS) --target $(subst -,_,$@)
 
@@ -499,11 +499,22 @@ verify-check: core
 # (Stage 458) the records made with the experiments side by side (tools/records_fan.py), RECORD_JOBS at a time: the same
 # records as one run over the catalogue, in a fifth of the time
 RECORD_JOBS ?= $(JOBS)
+RECORDS_REMOTE ?= 1
+# (Stage 801; the user, 2026-12-22, inbox q371) on GitHub's runners by default, the records written back here (the lab is
+# Linux's bit for bit, Stage 257); LOCAL=only: on this Mac, as before. Times and pace stay the Mac's
+ifeq ($(if $(filter only,$(LOCAL)),,$(RECORDS_REMOTE)),1)
+verify-record:
+	@mkdir -p bench/verify; python3 -I tools/records_fan.py remote $(if $(filter 1,$(APPROVED)),--approved,$(if $(filter 0,$(APPROVED)),,--later)) > $(BUILD_CORE)/verify_record.txt 2>&1; c=$$?; \
+		grep -v '^ok \|(the same)$$' $(BUILD_CORE)/verify_record.txt; \
+		if [ $$c != 0 ]; then echo "!! a run failed (or, with APPROVED=0, a reading moved beyond its resolution: kept); LOCAL=only: on this Mac"; exit 1; fi; \
+		echo "verify-record: the digests made on the runners; a parted experiment's points are the Mac's: make pace-parts (make records runs it)"
+else
 verify-record: core
 	@mkdir -p bench/verify; $(SLOT) --slots $(RECORD_JOBS) --kind test --name verify-record --hint "it writes records, the Mac's: LOCAL=only REASON='records' (Stage 263: no macOS runs on CI)" -- \
 		python3 -I tools/records_fan.py record $(BUILD_CORE)/chem_tool --jobs $(RECORD_JOBS) $(if $(filter 1,$(APPROVED)),--approved,$(if $(filter 0,$(APPROVED)),,--later)) > $(BUILD_CORE)/verify_record.txt; c=$$?; \
 		grep -v '^ok \|(the same)$$' $(BUILD_CORE)/verify_record.txt; \
 		if [ $$c != 0 ]; then echo "!! a run failed (or, with APPROVED=0, a reading moved beyond its resolution: kept)"; exit 1; fi
+endif
 
 # (Stage 229, GAME_SPEC §13.7) each experiment's time at a person's pace: its person run's (the screen's seconds, its
 # cards' reading) kept in data/times.json, or held to it (the same minutes; within a tenth, 3)
@@ -846,6 +857,8 @@ prism-shots: native
 # played a tutorial already fixed)
 # (Stage 118) at once when `make play-ready` built it from what the tree holds now (tools/play_ready.py's stamp),
 # else built first
+# (Stage 792) the user's own runs take the slots first, over the cap after SLOTS_FIRST_WAIT_S (10 s): never a wait on a build
+run play-ready: export SLOTS_FIRST := 1
 run:
 	@python3 -I tools/play_ready.py check || $(MAKE) -s play-ready
 	$(GODOT) --path $(GODOT_PROJECT) $(RUN_ARGS)

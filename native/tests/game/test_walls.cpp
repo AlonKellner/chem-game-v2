@@ -698,3 +698,25 @@ TEST_CASE("walls: Charles's syringe from ice water to hot water: the hot bath's 
 	CHECK(inside_steam < 1.5e-5); // (its air's own water: 1.3e-5 mol, as main's rings hold it)
 	CHECK(lab::check_WP2(hot).empty());
 }
+
+// (Stage 680) what a kept vessel's radii are kept as, against a copy of it, which nothing is kept for
+TEST_CASE("glass: a kept vessel's radii, inside and out, are those its shape gives worked out afresh, bit for bit, asked in any order (Stage 680)") {
+	for (const auto &[kind, ml] : { std::pair{ "beaker", 250.0 }, std::pair{ "conical_flask", 250.0 }, std::pair{ "round_flask", 250.0 }, std::pair{ "test_tube", 18.0 } }) {
+		const lab::glass::Vessel *g = lab::glass::find(kind, ml);
+		CAPTURE(kind);
+		REQUIRE(g != nullptr);
+		const lab::glass::Vessel afresh = *g;
+		REQUIRE(lab::glass::kept(g));
+		REQUIRE_FALSE(lab::glass::kept(&afresh));
+		int apart = 0, asked = 0;
+		for (int turn = 0; turn < 2; ++turn) {
+			for (int i = -3; i <= 6003; ++i) {
+				const double y = g->height * ((i * 2477) % 6001) / 6000.0;
+				apart += g->radius_inside(y) != afresh.radius_inside(y) || g->radius_outside(y) != afresh.radius_outside(y) ? 1 : 0;
+				++asked;
+			}
+		}
+		CHECK(asked > 10000);
+		CHECK(apart == 0);
+	}
+}
