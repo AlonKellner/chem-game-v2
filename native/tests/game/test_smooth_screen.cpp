@@ -297,7 +297,7 @@ TEST_CASE("smooth: a supply taken from the cabinet is the hand's at its click, b
 	};
 	float x = 0, y = 0;
 	ui->frame(frame);
-	REQUIRE(ui->locate("item:burner_b", x, y));
+	REQUIRE(reach::locate(*ui, "item:burner_b", x, y)); // (Stage 679: Supplies opened by its booknote)
 	ui->pointer(x, y, true, 0);
 	ui->pointer(x, y, false, 0); // a click: a copy of what the box holds in hand, the pointer still
 	const std::string taken = ui->lab().last_taken();
