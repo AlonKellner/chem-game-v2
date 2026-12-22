@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## 0.690.2 (2026-12-21, Stage 672; the roadmap held to what has landed)
+
+- `docs/TDD_672_ROADMAP_AUDIT.md`. Documents only: no behaviour, no record moves.
+- **Every row of `docs/roadmap/` says Done (by which stages), Partly (what is left) or Open.** Of `ROADMAP.md` §2's 235:
+  113 done, 44 partly, 71 open. §5 says which session holds each track, and lists the open ones no session holds.
+- **Radioactivity** (the user, 2026-12-21) is a track for a later stage: T-RAD, R-RAD-1, its scope to be written. The
+  licences the user chose the same day are in T-LIC-1's row.
+
 ## 0.690.1 (2026-12-21, Stage 664; a flame's heat and a boil's cloud come and go smoothly)
 
 - `docs/TDD_664_SMOOTH_FIXES_4.md` (`SM1`, part 4). The drawing alone changed: no digest and no session's record moves.
