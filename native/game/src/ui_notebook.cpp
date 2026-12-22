@@ -73,7 +73,7 @@ auto Ui::Impl::default_view() const -> View {
 }
 
 auto Ui::Impl::room_at(float x, float y) const -> bool {
-	if (!VIEWED.has(x, y) || under_panel(x, y) || view_buttons_at(x, y) || draft.edit != Draft::None || panel || (hover_to >= 0 && panel_rect().has(x, y)) ||
+	if (!VIEWED.has(x, y) || under_panel(x, y) || view_buttons_at(x, y) || draft.edit != Draft::None || panel || (hovering_chips() && panel_rect().has(x, y)) ||
 			(!opened.empty() && circuit_panel().has(x, y))) { // (Stage 738: the hovered pair's chips, the screen's)
 		return false;
 	}

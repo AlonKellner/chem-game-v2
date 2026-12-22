@@ -1441,9 +1441,10 @@ struct Ui::Impl {
 	std::string chip_held;
 	double chip_since = 0.0, chip_from_ml = -1.0;
 	static constexpr double CHIP_HOLD_S = 0.35;
-	int pair_from() const { return panel ? from : hover_to >= 0 ? drag : -1; }
-	int pair_to() const { return panel ? to : hover_to; }
-	bool chips_shown() const { return panel || hover_to >= 0; }
+	bool hovering_chips() const { return !panel && hover_to >= 0 && carrying && drag >= 0 && !pouring; } // (only while it is carried)
+	int pair_from() const { return panel ? from : hovering_chips() ? drag : -1; }
+	int pair_to() const { return panel ? to : hovering_chips() ? hover_to : -1; }
+	bool chips_shown() const { return panel || hovering_chips(); }
 	void chips_hover(float sx, float sy, float x, float y); // the screen's point, and the room's
 	void pin_chips();
 	bool chips_press(float x, float y); // a press on the hovered chips: true where it was one

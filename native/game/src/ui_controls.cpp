@@ -666,7 +666,7 @@ auto Ui::Impl::tip_buttons() const -> std::vector<std::pair<std::string, Rect>> 
 }
 
 // (Stage 738) the chips' size, and the header over them: the amount typed and, where it holds a liquid, the slider
-constexpr float CHIP_W = 250, CHIP_H = 32, CHIP_GAP = 6, CHIPS_PAD = 10;
+constexpr float CHIP_W = 250, CHIP_H = 32, CHIP_GAP = 6, CHIPS_PAD = 10, CHIPS_TOP = 84;
 
 auto Ui::Impl::chips() const -> std::vector<std::pair<std::string, Rect>> {
 	std::vector<std::pair<std::string, Rect>> out;
@@ -691,7 +691,7 @@ auto Ui::Impl::chips() const -> std::vector<std::pair<std::string, Rect>> {
 	}
 	names.emplace_back("cancel");
 	const Rect p = panel_rect();
-	float y = p.y + (a.liquid_ml > 0.0 ? 84.0f : 46.0f);
+	float y = p.y + CHIPS_TOP; // (under the slider's row, there or not: a step may ask for it, Stage 256)
 	for (const std::string &n : names) {
 		out.emplace_back(n, Rect{ p.x + CHIPS_PAD, y, CHIP_W, CHIP_H });
 		y += CHIP_H + CHIP_GAP;
@@ -719,7 +719,7 @@ auto Ui::Impl::panel_rect() const -> Rect {
 		n += x.chip ? 1 : 0;
 	}
 	n += !(a.liquid_ml > 0.0) && tutorial ? 2 : 0;
-	const float w = CHIP_W + 2 * CHIPS_PAD, h = (a.liquid_ml > 0.0 ? 84.0f : 46.0f) + static_cast<float>(n) * (CHIP_H + CHIP_GAP) + CHIPS_PAD - CHIP_GAP;
+	const float w = CHIP_W + 2 * CHIPS_PAD, h = CHIPS_TOP + static_cast<float>(n) * (CHIP_H + CHIP_GAP) + CHIPS_PAD - CHIP_GAP;
 	// beside the placed element, on the side with room, on the screen's lab
 	const Rect r = on_screen(rect(b_at)); // (the screen's, the view zoomed or not: the chips are drawn over it)
 	float x = r.x + r.w + 16;
@@ -776,7 +776,7 @@ auto Ui::Impl::pin_chips() -> void {
 }
 
 auto Ui::Impl::chips_press(float x, float y) -> bool {
-	if (panel || hover_to < 0 || !carrying || drag < 0 || !panel_rect().has(x, y)) {
+	if (!hovering_chips() || !panel_rect().has(x, y)) {
 		return false;
 	}
 	std::string on;
