@@ -948,6 +948,13 @@ if(CHEM_BUILD_TESTS)
     foreach(t flame_light_source flame_light_source_self_test)
         set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/flame_light.py" "reads:data/optics/flame_ch.csv" "reads:data/optics/flame_c2.csv" "reads:data/optics/flame_co2.csv" "reads:data/optics/flame_soot.csv")
     endforeach()
+    # (Stage 684, docs/roadmap/SMELL.md step 4) the table of smells: every species that can be in the air has a row or is
+    # odourless, its rows whole, its licence and credits beside it; a copy without data/smell passes, and nothing smells
+    add_test(NAME smell_rows COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/smell_rows.py)
+    add_test(NAME smell_rows_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/smell_rows.py --self-test)
+    foreach(t smell_rows smell_rows_self_test)
+        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/smell_rows.py" "reads:tools/smell/lab_smells.json" "reads:data/smell" "reads:data/species.json")
+    endforeach()
     add_test(NAME colour_names_source COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/colour_names.py --check)
     add_test(NAME colour_names_source_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/colour_names.py --self-test)
     foreach(t colour_names_source colour_names_source_self_test)
