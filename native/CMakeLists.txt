@@ -204,6 +204,10 @@ configure_file(game/glassware_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/glass
 file(READ "${CHEM_DATA_DIR}/boiling.json" CHEM_BOILING_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/boiling.json")
 configure_file(game/boiling_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/boiling_data.hpp" @ONLY)
+# (Stage 715) The lab's sounds' data (data/sound.json, GAME_SPEC §13.22), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/sound.json" CHEM_SOUND_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/sound.json")
+configure_file(game/sound_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/sound_data.hpp" @ONLY)
 # A liquid's surface's data (data/surface.json, GAME_SPEC §11, Stage 165), embedded the same way.
 file(READ "${CHEM_DATA_DIR}/surface.json" CHEM_SURFACE_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/surface.json")
@@ -962,6 +966,12 @@ if(CHEM_BUILD_TESTS)
     foreach(t colour_names_source colour_names_source_self_test)
         set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/colour_names.py" "reads:data/colour_names.json" "reads:data/colour/kelly_1958.csv" "reads:data/colour/munsell_all.csv")
     endforeach()
+    # (Stage 675) water's and air's property rows are what the IAPWS releases, Lemmon and Jacobsen and NASA Glenn make
+    add_test(NAME water_air_rows COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/water_air.py)
+    add_test(NAME water_air_rows_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/water_air.py --self-test)
+    foreach(t water_air_rows water_air_rows_self_test)
+        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/water_air.py" "reads:data/liquids.json" "reads:data/walls.json")
+    endforeach()
     # (Stage 674) data/CREDITS.md is what data/sources.json writes (tools/credits.py --write)
     add_test(NAME credits_drift COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/credits.py)
     add_test(NAME credits_drift_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/credits.py --self-test)
@@ -1125,6 +1135,10 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME said_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/said.py --self-test)
     # (Stage 629) tools/status.py: each session's one line, every one shown with its branch's train and open requests
     add_test(NAME status_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/status.py --self-test)
+    # (Stage 730) tools/stuck.py: the idle sessions whose wait has ended, for the Inbox
+    add_test(NAME stuck_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/stuck.py --self-test)
+    # (Stage 709) tools/usage.py: the week's use of the plan by session, from the sessions' transcripts
+    add_test(NAME usage_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/usage.py --self-test)
     # (Stage 686) the game kept open between a session's shell calls, played by text
     add_test(NAME play_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/play.py --self-test)
     # (Stage 688) a model plays as a beginner (by hand only): its tool, its limits and what it may know, with no model
@@ -1149,6 +1163,10 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME worktrees_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/worktrees.py --self-test)
     # (Stage 210) tools/remote.py's pure parts: what runs where, items to shards, a run's outcome, what stays here
     add_test(NAME remote_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/remote.py --self-test)
+    # (Stage 724) a whole SM1 walk goes through tools/smooth_record.py's guard, over data/experiments.json's experiments
+    set_property(TEST remote_self_test APPEND PROPERTY LABELS "reads:tools/smooth_record.py" "reads:data/experiments.json")
+    # (Stage 726) tools/branch_cleanup.py: a merged branch deleted, an unmerged one kept, one in use kept, a landed one's
+    add_test(NAME branch_cleanup_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/branch_cleanup.py --self-test)
     # (Stage 678) tools/reads_audit.py: which files a cached entry opened that its key does not name (run by hand, on Linux)
     add_test(NAME reads_audit_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/reads_audit.py --self-test)
     # (Stage 678) tools/pace_daily.py: when the long experiments' daily hold is due, what it keeps, whose alarm it raises

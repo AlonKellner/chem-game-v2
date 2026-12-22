@@ -43,7 +43,7 @@
 			"minutes": 2
 		},
 		"boiling": {
-			"screen_s": 286.0,
+			"screen_s": 284.8,
 			"reading_s": 161.5,
 			"minutes": 7
 		},
@@ -313,7 +313,7 @@
 			"minutes": 6
 		},
 		"rate": {
-			"screen_s": 68.0,
+			"screen_s": 69.2,
 			"reading_s": 181.0,
 			"minutes": 4
 		},
@@ -378,7 +378,7 @@
 			"minutes": 10
 		},
 		"solubility": {
-			"screen_s": 6267.0,
+			"screen_s": 6259.5,
 			"reading_s": 381.5,
 			"minutes": 111
 		},
@@ -428,7 +428,7 @@
 			"minutes": 4
 		},
 		"thermometer": {
-			"screen_s": 119.7,
+			"screen_s": 122.2,
 			"reading_s": 121.0,
 			"minutes": 4
 		},

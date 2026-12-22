@@ -265,7 +265,7 @@ auto Ui::Impl::item_at(float x, float y, int except, bool on_bench, bool in_fron
 	float nearest_d = 0.0f;
 	for (int i = static_cast<int>(view.items.size()) - 1; i >= 0; --i) {
 		const std::string &place = view.items[static_cast<size_t>(i)].place;
-		if (i == except || view.items[static_cast<size_t>(i)].kind == "tray" || (on_bench && place != "bench" && place != "on" && place != "under" && place != "in" && place != "circuit") ||
+		if (i == except || view.items[static_cast<size_t>(i)].kind == "tray" || (on_bench && !in_reach(view.items[static_cast<size_t>(i)])) ||
 				!visible(i) || (place == "in") != in_front) {
 			continue;
 		}
@@ -1555,9 +1555,7 @@ auto Ui::Impl::pours_into(int carried, int target) const -> bool {
 	if (carried < 0 || target < 0 || carried == target) {
 		return false;
 	}
-	const ItemView &a = view.items[static_cast<size_t>(carried)], &b = view.items[static_cast<size_t>(target)];
-	// (a burette or a pipette delivers by its tip: Stage 52; a drained funnel's residue is scraped out: Stage 59)
-	return a.kind == "vessel" && !a.glassware.empty() && (!has_outlet(a) || residue_only(a)) && b.kind == "vessel" && !b.condenser && b.place == "bench";
+	return lab::pours_into(view.items[static_cast<size_t>(carried)], view.items[static_cast<size_t>(target)]); // (Stage 691: the plays' rule too)
 }
 
 auto Ui::Impl::put_back() -> void {
