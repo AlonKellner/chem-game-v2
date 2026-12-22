@@ -1023,20 +1023,20 @@
 			}
 		},
 		"quota": {
-			"all_steps": 2174,
-			"most_steps": 194,
+			"all_steps": 2205,
+			"most_steps": 204,
 			"samples": 28,
-			"worst": 54.6,
+			"worst": 63.2,
+			"work_all": 13896702315,
+			"work_most": 1394340923,
 			"x100": {
-				"all_steps": 1099,
-				"most_steps": 184,
+				"all_steps": 1146,
+				"most_steps": 206,
 				"samples": 28,
-				"worst": 65.7,
+				"worst": 68.0,
 				"work_all": 6361428474,
 				"work_most": 1168365309
 			},
-			"work_all": 13896702315,
-			"work_most": 1394340923,
 			"owed": {
 				"why": "since Stage 591; Wall owes the fix",
 				"x100": {
