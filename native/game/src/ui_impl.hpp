@@ -348,7 +348,7 @@ inline uint32_t surface_colour(const char *name) {
 constexpr int DRAWN_KINDS = 6; // the signal parts the cabinet holds (Stage 241: the drawer's until then); after them its glass tubing
 constexpr const char *SPEEDS_NAMED[] = { "gentle", "normal", "fast" }; // a controller's (§13.3, Stage 26)
 constexpr Rect NOTICES{ DETAILS_X, 64, 520, 700 }; // the notices, over the readout (§13.4; Stage 679: where the details open)
-constexpr Rect DEBUG{ DETAILS_X - 530, 64, 520, 1016 }; // the debug panel (§13.6; Stage 679: the debug view, beside the details it keeps open)
+constexpr Rect DEBUG{ LEFT_OPEN, 64, 520, 1016 }; // the debug panel (§13.6; Stage 679: the debug view, on the left, the lab's middle clear between it and the details it keeps open; under Supplies or Storage open, it is not shown: Ui::Impl::debug_shown)
 constexpr Rect SCAN{ DETAILS_X - 540, 64, 530, 330 }; // (Stage 546) an analytical ultracentrifuge's scan, while it is chosen: where the notebook opens over it
 constexpr Rect NOTEBOOK{ DETAILS_X - 540, 64, 530, 1010 }; // the notebook (Stage 54), over the bench's right: beside the readout and a report
 constexpr Comparison::Op OPS[] = { Comparison::Above, Comparison::Below, Comparison::AtLeast, Comparison::AtMost, Comparison::Reaches, Comparison::Between, Comparison::Outside };
@@ -1773,6 +1773,7 @@ struct Ui::Impl {
 	bool plan_fresh = false;
 	// the debug panel (§13.6): open, its first line shown, and a save for the host to write
 	bool debug_open = false;
+	bool debug_shown() const; // (Stage 679) open, and no panel of the left open over it
 	bool infrared = false; // the debug infrared view (Stage 46): the whole pass in the long-wave range
 	int debug_from = 0;
 	std::string exported;
@@ -1963,8 +1964,13 @@ struct Ui::Impl {
 	bool predict_press(float x, float y);
 	bool type_predict(Ui::Key key, uint32_t codepoint);
 	void paint_predict();
-	static Rect report_field(int k) { return Rect{ READOUT.x + 300, TUTOR.y + TUTOR.h + 70 + static_cast<float>(k) * 96, 150, 30 }; }
-	Rect report_check() const { return Rect{ READOUT.x + 16, TUTOR.y + TUTOR.h + 70 + static_cast<float>(tutorial->report().size()) * 96, 120, 34 }; }
+	// (Stage 679) a row 96 px apart under the card, where that would take "check" past the screen's foot closer (80 px at
+	// the least) and then begun higher, over the finished card's foot: a press there is a hand's, on the screen
+	float report_lines() const { return tutorial ? std::max(1.0f, static_cast<float>(tutorial->report().size())) : 1.0f; }
+	float report_pitch() const { return std::clamp((READOUT.y + READOUT.h - 44 - (TUTOR.y + TUTOR.h + 70)) / report_lines(), 80.0f, 96.0f); }
+	float report_top() const { return std::min(TUTOR.y + TUTOR.h + 70, READOUT.y + READOUT.h - 44 - report_lines() * report_pitch()); }
+	Rect report_field(int k) const { return Rect{ READOUT.x + 300, report_top() + static_cast<float>(k) * report_pitch(), 150, 30 }; }
+	Rect report_check() const { return Rect{ READOUT.x + 16, report_top() + static_cast<float>(tutorial->report().size()) * report_pitch(), 120, 34 }; }
 	// (Stage 85) a choice's chip, under its item's label: in rows across the readout, each as wide as its label
 	Rect report_chip(int k, int i) const;
 	// the chips picked of a choice item, as '1' and '0' in its answer

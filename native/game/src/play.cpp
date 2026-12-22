@@ -67,6 +67,31 @@ static bool behind_booknote(Ui &ui, std::string_view what, bool down) {
 	return false;
 }
 
+// (Stage 679) the points a glide from (x, y) goes by to reach a name a hand cannot go straight to: one laid out in a
+// panel's space, by the panel's booknote and into the panel beside it (in sight there or scrolled to after); one the open
+// panels cover, by an empty place of the top bar (they shut); none where it is in sight from there
+static std::vector<float> way_by_note(Ui &ui, std::string_view what, float x, float y, bool down) {
+	float px = 0.0f, py = 0.0f;
+	if (what.empty() || (!ui.place_of(what, px, py) && !(scroll_to(ui, what) && ui.place_of(what, px, py)))) {
+		return {}; // (a cabinet's item laid out once its tab is shown and scrolled to)
+	}
+	if (px >= 3000.0f) {
+		const int k = static_cast<int>(px / 4000.0f);
+		const char *note = k == 1 ? "booknote:supplies" : k == 2 ? "booknote:storage" : k == 3 ? "booknote:details" : nullptr;
+		float bx = 0.0f, by = 0.0f;
+		if (note != nullptr && ui.locate(note, bx, by)) {
+			return { bx, by, bx < 960.0f ? bx + 90.0f : bx - 90.0f, by };
+		}
+		return {};
+	}
+	ui.pointer(x, y, down);
+	if (ui.locate(what, px, py)) {
+		return {};
+	}
+	ui.pointer(1450.0f, 32.0f, down);
+	return ui.locate(what, px, py) ? std::vector<float>{ 1450.0f, 32.0f } : std::vector<float>{};
+}
+
 static bool off_panels(Ui &ui, std::string_view what, bool down) {
 	float x = 0.0f, y = 0.0f;
 	ui.pointer(1450.0f, 32.0f, down);
@@ -75,8 +100,10 @@ static bool off_panels(Ui &ui, std::string_view what, bool down) {
 
 bool tap(Ui &ui, const std::string &what, std::string &missed) {
 	float x = 0, y = 0;
-	if ((what.rfind("valve:", 0) == 0 || what.rfind("collar:", 0) == 0 || what.rfind("stir:", 0) == 0) && !ui.locate(what, x, y)) {
-		// an item's controls are shown for the item chosen (Stage 22): it is chosen first
+	if ((what.rfind("valve:", 0) == 0 || what.rfind("collar:", 0) == 0 || what.rfind("stir:", 0) == 0) && !ui.locate(what, x, y) &&
+			!behind_booknote(ui, what, false) && !off_panels(ui, what, false)) {
+		// an item's controls are shown for the item chosen (Stage 22): it is chosen first (Stage 679: not where the item is
+		// chosen already and its controls are in a shut panel)
 		const std::string item = what.substr(what.find(':') + 1);
 		if (!tap(ui, "item:" + item.substr(0, item.find('@')), missed)) {
 			return false;
@@ -123,14 +150,15 @@ bool drag(Ui &ui, const std::string &what, const std::string &to, std::string &m
 		ui.pointer(x1, y1, false, mods);
 		return true;
 	}
-	if (!ui.locate(to, x1, y1) && !behind_booknote(ui, to, false)) {
-		missed = to;
-		return false;
-	}
 	ui.pointer(x0, y0, false);
 	ui.pointer(x0, y0, true);
-	// (Stage 679) where it goes, behind a booknote: over the booknote with it, then there
-	const bool by_note = !ui.locate(to, x1, y1) && behind_booknote(ui, to, true);
+	// (Stage 679) where it goes, found once it is in hand, as a hand finds it: what it took out of a panel has shut the
+	// panel (the bench it covered seen again); behind a booknote, over the booknote with it; under a panel open, the
+	// pointer off the panels first
+	bool by_note = false;
+	if (!ui.locate(to, x1, y1)) {
+		by_note = behind_booknote(ui, to, true) || off_panels(ui, to, true);
+	}
 	if (!ui.locate(to, x1, y1)) {
 		ui.pointer(x0, y0, false);
 		missed = to;
@@ -205,9 +233,11 @@ bool scroll_to(Ui &ui, std::string_view what) {
 	if (off_panels(ui, what, false) || behind_booknote(ui, what, false)) {
 		return true;
 	}
-	// (Stage 290) a name of the bench the view does not show: its "whole" pressed, as a hand does
-	float vx = 0.0f, vy = 0.0f;
-	if (ui.past_view(what) && ui.locate("view:whole", vx, vy)) {
+	// (Stage 290) a name of the bench the view does not show: its "whole" pressed, as a hand does (Stage 679: and one a
+	// booknote on the screen's edge covers, in a view closer than the whole)
+	float vx = 0.0f, vy = 0.0f, px = 0.0f, py = 0.0f;
+	const bool covered = ui.place_of(what, px, py) && px < 3000.0f;
+	if ((ui.past_view(what) || covered) && ui.locate("view:whole", vx, vy)) {
 		ui.pointer(vx, vy, false);
 		ui.pointer(vx, vy, true);
 		ui.pointer(vx, vy, false);
@@ -448,6 +478,10 @@ bool Play::next(Ui &ui, double seconds) {
 		// where the step goes is looked up as it starts: the thing may have just come onto the screen
 		from_x_ = to_x_ = x_;
 		from_y_ = to_y_ = y_;
+		via_.clear();
+		if (!step.placed && !step.to.empty() && step.to.rfind("busiest", 0) != 0) {
+			via_ = way_by_note(ui, step.to, x_, y_, down_);
+		}
 		if (step.placed) {
 			to_x_ = step.x;
 			to_y_ = step.y;
@@ -462,8 +496,21 @@ bool Play::next(Ui &ui, double seconds) {
 	}
 	++frame_;
 	const float f = static_cast<float>(frame_) / static_cast<float>(step.frames);
-	x_ = from_x_ + (to_x_ - from_x_) * f;
-	y_ = from_y_ + (to_y_ - from_y_) * f;
+	if (via_.empty()) {
+		x_ = from_x_ + (to_x_ - from_x_) * f;
+		y_ = from_y_ + (to_y_ - from_y_) * f;
+	} else { // (Stage 679) by its points, a like share of the step's frames each leg
+		std::vector<float> way{ from_x_, from_y_ };
+		way.insert(way.end(), via_.begin(), via_.end());
+		way.push_back(to_x_);
+		way.push_back(to_y_);
+		const size_t legs = way.size() / 2 - 1;
+		const float s = f * static_cast<float>(legs);
+		const size_t i = std::min(legs - 1, static_cast<size_t>(s));
+		const float t = s - static_cast<float>(i);
+		x_ = way[2 * i] + (way[2 * i + 2] - way[2 * i]) * t;
+		y_ = way[2 * i + 1] + (way[2 * i + 3] - way[2 * i + 1]) * t;
+	}
 	if (float mx = 0.0f, my = 0.0f; step.middle && ui.locate("view:middle", mx, my)) {
 		// (Stage 537) the view moved under the pointer, the thing with it: by as much a frame as is left of the way
 		const float left = static_cast<float>(step.frames - frame_ + 1);

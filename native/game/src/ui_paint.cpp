@@ -1359,6 +1359,12 @@ auto Ui::Impl::paint_guide() -> void {
 		// where the view shows them (Stage 42)
 		a = room_name(g->what) ? on_screen(a) : a;
 		b = g->drag && room_name(g->to) ? on_screen(b) : b;
+		// (Stage 679, GAME_SPEC §13.1) in a shut panel: its booknote stands for it, where the hand opens it
+		for (Rect *r : { &a, &b }) {
+			if (const Drawer d = drawer_in(r->cx()); d != Drawer::None && !drawer_shown(d)) {
+				*r = booknote_rect(d);
+			}
+		}
 		if (drag >= 0 && g->drag) {
 			outline(b, colour, 3); // the item is in hand: only where it goes
 			return;

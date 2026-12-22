@@ -225,7 +225,7 @@ auto Ui::Impl::a11y_regions() const -> std::vector<std::pair<std::string, Rect>>
 	if (notices_open) {
 		out.emplace_back("notices", NOTICES);
 	}
-	if (debug_open) {
+	if (debug_shown()) {
 		out.emplace_back("debug", DEBUG);
 	}
 	return out;
@@ -1202,12 +1202,18 @@ std::string Ui::take_spoken() {
 
 std::vector<a11y::Element> Ui::elements() {
 	std::vector<a11y::Element> out = impl_->elements_now(impl_->drawn_now(*this));
-	// (Stage 679) a panel's elements where it is open on the screen; a shut one's are not on it. The tutorial's card
-	// and its checks stay (Dev, 2026-12-21): the tutorial's status, said as it changes, as a live region is; shut, at
+	// (Stage 679) a panel's elements where it is open on the screen; a shut one's are not on it. The tutorial's words
+	// stay, its card, its checks, why and its clock (Dev, 2026-12-21): the tutorial's status, said as it changes, as a live region is; shut, at
 	// the details' booknote, nothing to press (Ui::locate finds none of them; the focus on one opens the panel)
 	std::erase_if(out, [&](a11y::Element &e) {
 		if (impl_->from_panel(e.x, e.y)) return false;
-		if (e.name != "tutorial:card" && !e.name.starts_with("tutorial:check:")) return true;
+		if ((e.state & a11y::Held) != 0) { // (what is in hand, taken out of a panel shut since: where it is found now)
+			if (float hx = 0.0f, hy = 0.0f; locate(e.name, hx, hy)) {
+				e.x = hx - e.w / 2.0f, e.y = hy - e.h / 2.0f;
+			}
+			return false;
+		}
+		if (!e.name.starts_with("tutorial:") || e.name == "tutorial:strict") return true;
 		const Rect r = Impl::booknote_rect(Impl::Drawer::Details);
 		e.x = r.x, e.y = r.y, e.w = r.w, e.h = r.h;
 		e.actions.clear();

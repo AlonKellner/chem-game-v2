@@ -2965,8 +2965,10 @@ auto Ui::Impl::compose() -> void {
 	room_was = room; // (Stage 61: the wall a supply's picture is captured against)
 	room.held = true; // (Stage 496: the screen's; what a probe reads, `whole`, is as it is)
 	// while the view moves, the scene stands as it was made: the host carries its pixels to the view now
+	// (Stage 679) a panel open: its bodies from its own space onto the screen where it is, at any view (at_view)
+	const bool panel_open_now = drawer_shown(Drawer::Supplies) || drawer_shown(Drawer::Storage) || drawer_shown(Drawer::Details) || drawer_shown(Drawer::Circuit);
 	if (flat || !view_moving() || compose_now || scene.table.empty()) { // (Stage 244: flat, nothing carries the scene's pixels)
-		if (!scene_scaled()) {
+		if (!scene_scaled() && !panel_open_now) {
 			optics_compose(scene, room, bodies);
 			if (flat) {
 				flat_bodies = bodies;
@@ -2979,7 +2981,7 @@ auto Ui::Impl::compose() -> void {
 			optics_compose(scene, room, at_view(bodies, pass_scale));
 			clip_rectangles();
 			if (flat) {
-				flat_bodies = zoomed() ? at_view(bodies) : bodies;
+				flat_bodies = zoomed() || panel_open_now ? at_view(bodies) : bodies;
 			}
 		}
 		// (Stage 333) and the room past the screen, while zoomed: what a view in motion shows where no view has shown it
@@ -2992,7 +2994,7 @@ auto Ui::Impl::compose() -> void {
 		bar_capture(bodies); // (Stage 345) the pour bar's colours, from the scene as made
 	}
 	if (!flat && !(rays_ready && groups_ready)) { // (Stage 349) what may be painted flat over the pass, at the view now
-		flat_bodies = zoomed() ? at_view(bodies) : bodies;
+		flat_bodies = zoomed() || panel_open_now ? at_view(bodies) : bodies;
 	}
 	// (Stage 233, GAME_SPEC §11 Bubbles as a texture) the animation's phase: the lab's simulated seconds at the frame's
 	// clock (as what is in the air, Stage 208), wrapped at the texture's period; never state

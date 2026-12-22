@@ -255,7 +255,49 @@ bool Pupil::person(const TutorialGesture &g, std::string &why) {
 		x1 = x0;
 		y1 = y0;
 	}
-	move(x0 - 200, y0 - 100, x0, y0, false);
+	// (Stage 679) the hand comes to a thing as a person's does: from up and to the left of it; where that leaves it
+	// in a panel the hand's way shut, through the panel's booknote (over it the panel opens, and it stays open while the
+	// hand goes on across it); where an open panel covers it, the hand off the panels first. Its place where it is then.
+	float px = x0 - 200, py = y0 - 100;
+	const auto reach = [&](const std::string &name, float &x, float &y, bool down) {
+		move(px, py, x, y, down);
+		px = x, py = y;
+		if (ui->locate(name, x, y)) {
+			if (x != px || y != py) {
+				move(px, py, x, y, down);
+				px = x, py = y;
+			}
+			return true;
+		}
+		for (const a11y::Element &note : ui->elements()) {
+			if (note.group != "booknotes") {
+				continue;
+			}
+			const float bx = note.x + note.w / 2, by = note.y + note.h / 2;
+			move(px, py, bx, by, down);
+			px = bx, py = by;
+			if (!ui->locate(name, x, y)) {
+				continue;
+			}
+			const float ex = bx < 960.0f ? note.x + note.w + 24.0f : note.x - 24.0f; // (into the panel beside it)
+			move(px, py, ex, by, down);
+			move(ex, by, x, y, down);
+			px = x, py = y;
+			return true;
+		}
+		move(px, py, 1450.0f, 32.0f, down); // (off the panels: the top bar's empty part)
+		px = 1450.0f, py = 32.0f;
+		if (!ui->locate(name, x, y)) {
+			return false;
+		}
+		move(px, py, x, y, down);
+		px = x, py = y;
+		return true;
+	};
+	if (!reach(g.what, x0, y0, false)) {
+		why = "not on the screen: " + g.what + where();
+		return false;
+	}
 	if (g.what.rfind("item:", 0) == 0) {
 		// an item is carried (Stage 27): a click picks it up, it follows the pointer, a click puts it down (onto a vessel
 		// it pours into, with the right button: the menu); a click on it alone, put back where it was
@@ -266,7 +308,14 @@ bool Pupil::person(const TutorialGesture &g, std::string &why) {
 		if (g.to.rfind("depth:", 0) == 0 && !target(g.to, x1, y1, why)) { // (Stage 508) where the hand, now it holds it, puts its tip there
 			return false;
 		}
-		move(x0, y0, x1, y1, false);
+		if (g.drag && !reach(g.to, x1, y1, false)) { // (Stage 679: found again, a panel shut as it was taken)
+			why = "not on the screen: " + g.to + where();
+			return false;
+		}
+		if (g.to == "outbox" && !target(g.to, x1, y1, why)) { // (over what it holds, the outbox open)
+			return false;
+		}
+		move(px, py, x1, y1, false);
 		const int mods = g.drag && carried_onto_vessel(g.what.substr(5), g.to) ? Ui::ModRight : 0;
 		ui->pointer(x1, y1, true, mods);
 		frame(1.0 / 60.0);
@@ -276,7 +325,12 @@ bool Pupil::person(const TutorialGesture &g, std::string &why) {
 	}
 	ui->pointer(x0, y0, true);
 	frame(1.0 / 60.0);
-	move(x0, y0, x1, y1, true);
+	if (g.drag && !reach(g.to, x1, y1, true)) { // (Stage 679: found again, a panel shut as it was taken)
+		ui->pointer(px, py, false);
+		why = "not on the screen: " + g.to + where();
+		return false;
+	}
+	move(px, py, x1, y1, true);
 	if (g.what.rfind("plunger:", 0) == 0) {
 		// (Stage 89) a hand on a plunger holds it until it gets there or stands: what crosses a nozzle takes its time (a
 		// third of a second moved 6 mL of water through two of them), and a person feels it still going
@@ -437,6 +491,10 @@ bool Pupil::reach(const std::string &what, std::string &why, const std::string &
 			if (!find_in_cabinet(target, why)) {
 				return false;
 			}
+			continue;
+		}
+		if (float px = 0.0f, py = 0.0f; t == nullptr && ui->place_of(target, px, py)) {
+			press(Ui::KeyTab); // (Stage 679) in a shut panel: Tab on round the ring, which holds every panel's (the focus on it opens it)
 			continue;
 		}
 		if (t == nullptr) {

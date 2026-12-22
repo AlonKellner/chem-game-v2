@@ -648,7 +648,6 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 	// its space (on a booknote, the screen's: a press there pins its panel)
 	m.booknotes_hover(x, y);
 	m.to_panel(x, y);
-	const bool held_before = m.hand_full() || (m.drag >= 0 && m.moved);
 	if (m.tutor_rec) {
 		m.tutor_rec->pointer(x, y, down, (mods & ModRight) != 0); // (Stage 234) named before the screen takes it
 	}
@@ -897,12 +896,6 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 		}
 		m.follow();
 	}();
-	// (Stage 679) what the hand has just taken out of a panel shuts it (pinned, it stays): the bench under it is where it goes
-	if (!held_before && (m.hand_full() || (m.drag >= 0 && m.moved))) {
-		if (const Impl::Drawer d = Impl::drawer_in(m.press_x); d != Impl::Drawer::None) {
-			m.side_of(d).hover = Impl::Drawer::None;
-		}
-	}
 	if (m.tutor_rec && !m.alongside.on) {
 		m.tutor_rec->held(m.carrying);
 	}
@@ -2551,7 +2544,7 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (after("debug:", rest)) {
 		for (int k = 0; k < Impl::DEBUG_BUTTON_COUNT; ++k) {
 			if (rest == Impl::DEBUG_BUTTONS[k]) {
-				return m.debug_open && centre(Impl::debug_rect(k));
+				return m.debug_shown() && centre(Impl::debug_rect(k));
 			}
 		}
 		return false;
@@ -2814,7 +2807,7 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 			const int i = std::atoi(std::string(rest.substr(colon + 1)).c_str());
 			return i >= 0 && i < static_cast<int>(m.tutorial->report()[static_cast<size_t>(k)].choices.size()) && centre(m.report_chip(k, i));
 		}
-		return centre(Impl::report_field(k));
+		return centre(m.report_field(k));
 	}
 	if (after("predict:", rest)) { // (Stage 55) a prediction's field, by its order among them; "make"
 		if (!m.predict_shown()) {

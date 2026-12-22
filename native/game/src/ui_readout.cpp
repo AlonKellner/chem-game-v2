@@ -14,6 +14,7 @@ auto Ui::Impl::at_view(const std::vector<OpticsBody> &bodies, float s) const -> 
 	const float hx = hand_x(), hy = hand_y(); // (Stage 647: where the hand holds it)
 	float at_x = hx, at_y = hy;
 	to_screen(at_x, at_y);
+	from_panel(at_x, at_y); // (Stage 679) over an open panel, the hand's point is of its space: where it is on the screen
 	for (OpticsBody b : bodies) {
 		// (Stage 290) a body by where its middle is: the view's within VIEWED, the panels' (and what is in hand over them)
 		// as they are
@@ -21,10 +22,12 @@ auto Ui::Impl::at_view(const std::vector<OpticsBody> &bodies, float s) const -> 
 		// (Stage 369) a cloud by its foot's middle, its mouth: its box reaches far over it, and by its own middle it went
 		// in and out of the view's part as it grew, drawn at the view and then not, a frame to the next
 		const bool bar = b.shape == OpticsBody::Bar;
-		const bool by_view = bar ? in_view(0.5f * (b.x0 + b.x1), 0.5f * (b.y0 + b.y1)) : in_view(b.x + b.w / 2.0f, b.field_cloud ? b.y + b.h : b.y + b.h / 2.0f);
+		// (Stage 679) the tubing box's stock: Supplies', laid out from the bench's origin (its path from there)
+		const bool stock = b.tubing != nullptr && (static_cast<uint32_t>(b.hidden) & PANEL_BIT) != 0;
+		const bool by_view = !stock && (bar ? in_view(0.5f * (b.x0 + b.x1), 0.5f * (b.y0 + b.y1)) : in_view(b.x + b.w / 2.0f, b.field_cloud ? b.y + b.h : b.y + b.h / 2.0f));
 		const float scale = (b.carried ? held : by_view ? vw.scale : 1.0f) * s;
 		// (Stage 679) a panel's: from its own space onto the screen where it is open (shut, it stays past the screen's edge)
-		const Drawer in = b.carried || by_view ? Drawer::None : drawer_in(bar ? 0.5f * (b.x0 + b.x1) : b.x + b.w / 2.0f);
+		const Drawer in = b.carried || by_view ? Drawer::None : stock ? Drawer::Supplies : drawer_in(bar ? 0.5f * (b.x0 + b.x1) : b.x + b.w / 2.0f);
 		const float shift = drawer_shown(in) ? space_of(in) : 0.0f;
 		const auto qx = [&](float x) { return s * (b.carried ? at_x + (x - hx) * held : by_view ? sx(x) : x - shift); };
 		const auto qy = [&](float y) { return s * (b.carried ? at_y + (y - hy) * held : by_view ? sy(y) : y); };
@@ -100,7 +103,7 @@ auto Ui::Impl::covers() const -> std::vector<std::array<float, 4>> {
 	hides(drawer_shown(Drawer::Details), panel_open(Drawer::Details)); // (Stage 679: the details open over the room)
 	hides(notebook_open, NOTEBOOK);
 	hides(notices_open, NOTICES);
-	hides(debug_open, DEBUG);
+	hides(debug_shown(), DEBUG);
 	hides(draft.edit != Draft::None, EDITOR);
 	hides(panel, PANEL);
 	hides(menu && !(catalogue.empty() && journals_listed.empty()), menu_rect());

@@ -1,8 +1,8 @@
 // The booknotes (GAME_SPEC §13.1, Stage 679; docs/TDD_679_SCREEN_UX.md; the user, 2026-12-21: "The supply cabinet and
 // outbox should be hidden by default, with a small booknote indication of their positions, when the cursor is over the
 // booknotes, they should pop up and be available for interaction. When the cursor leaves them, they hide again. Same
-// should be true for all panels on screen."): a column of small tabs on each edge of the screen, each a panel's. The
-// panel opens beside its column while the pointer is over its booknote or over it, and shuts once the pointer has left
+// should be true for all panels on screen."): a small tab on the screen's edge for each panel, beside where it opens. The
+// panel opens beside its tab while the pointer is over its booknote or over it, and shuts once the pointer has left
 // both; a press on a booknote pins its panel open, or lets it go; the debug view keeps the details open.
 //
 // Each panel is laid out, pressed and named in a space of its own past the screen's right edge (PANEL_SPACE apart), as
@@ -119,18 +119,22 @@ auto Ui::Impl::from_panel(float &x, float &y) const -> bool {
 
 namespace {
 
-Rect column_of(bool left, size_t notes) {
-	return Rect{ left ? 0.0f : 1920.0f - BOOKNOTE_W, BOOKNOTE_TOP, BOOKNOTE_W, 16.0f + static_cast<float>(notes) * BOOKNOTE_H };
+// a booknote's tab on the screen's edge: the note with a margin about it (what the pointer may cross it by)
+Rect tab_of(Rect note) {
+	return Rect{ note.x, note.y - 8.0f, note.w, note.h + 16.0f };
 }
 
 } // namespace
 
+// (the user, 2026-12-21: "a small booknote indication of their positions") each beside where its panel opens: Supplies
+// and the details level with the room's middle, Storage low, by the outbox; the way from a note to its panel never
+// leaves the panel's reach (a straight move from a note far from its panel crossed the bench and shut it)
 auto Ui::Impl::booknote_rect(Drawer d) -> Rect {
 	const bool left = on_left(d);
-	const std::vector<Drawer> notes = booknotes(left);
-	for (size_t k = 0; k < notes.size(); ++k) {
-		if (notes[k] == d) {
-			return Rect{ left ? 0.0f : 1920.0f - BOOKNOTE_W, BOOKNOTE_TOP + 8.0f + static_cast<float>(k) * BOOKNOTE_H, BOOKNOTE_W, BOOKNOTE_H };
+	for (const Drawer n : booknotes(left)) {
+		if (n == d) {
+			const float top = d == Drawer::Storage ? OUTBOX.y + 8.0f : BOOKNOTE_TOP + 8.0f;
+			return Rect{ left ? 0.0f : 1920.0f - BOOKNOTE_W, top, BOOKNOTE_W, BOOKNOTE_H };
 		}
 	}
 	return Rect{};
@@ -165,8 +169,10 @@ auto Ui::Impl::booknote_label(Drawer d) const -> std::string {
 
 auto Ui::Impl::booknote_at(float x, float y) -> bool {
 	for (const bool left : { true, false }) {
-		if (column_of(left, booknotes(left).size()).has(x, y)) {
-			return true;
+		for (const Drawer d : booknotes(left)) {
+			if (tab_of(booknote_rect(d)).has(x, y)) {
+				return true;
+			}
 		}
 	}
 	return false;
@@ -206,10 +212,12 @@ auto Ui::Impl::booknotes_hover(float x, float y) -> void {
 		if (side.hover == Drawer::None) {
 			continue;
 		}
-		// kept while the pointer is over the open panel, its column, or the gap between them at the panel's height
+		// kept while the pointer is over the open panel, its tab, or the gap between them at the panel's height: the hand
+		// gone off it toward the bench, with what it took or with nothing, it shuts, the bench it covered seen again
+		// (pinned, it stays)
 		const Rect open = panel_open(side.hover);
 		const Rect reach = left ? Rect{ 0.0f, open.y, open.x + open.w, open.h } : Rect{ open.x, open.y, 1920.0f - open.x, open.h };
-		if (!reach.has(x, y) && !column_of(left, booknotes(left).size()).has(x, y)) {
+		if (!reach.has(x, y) && !tab_of(booknote_rect(side.hover)).has(x, y)) {
 			side.hover = Drawer::None;
 		}
 	}
@@ -232,9 +240,9 @@ auto Ui::Impl::booknote_press(float x, float y) -> bool {
 auto Ui::Impl::paint_booknotes() -> void {
 	for (const bool left : { true, false }) {
 		const std::vector<Drawer> notes = booknotes(left);
-		rect_fill(column_of(left, notes.size()), PANEL_FILL);
 		for (const Drawer d : notes) {
 			const Rect r = booknote_rect(d);
+			rect_fill(tab_of(r), PANEL_FILL);
 			if (drawer_shown(d)) {
 				rect_fill(r, BUTTON_ON); // (the tree reads it so: on)
 			}
