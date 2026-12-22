@@ -5,7 +5,8 @@
 - `docs/TDD_761_REMOTE_GEN_CACHE.md`. Tooling only: no behaviour of the lab and no record moves.
 - `make remote-check ASAN=1` takes the generators' outputs the gate keeps (gen-cache) and keeps what it adds. The
   glassware and flame generators run unsanitized in the sanitizers' tree, and every runner build takes the flame rungs'
-  store: an ASan remote build ran a generator under the sanitizers 85 minutes and was cancelled.
+  store, which keeps 1500 rungs (300 held less than two of the solver's versions, and main's were pushed out): an ASan
+  remote build ran a generator under the sanitizers 85 minutes and was cancelled.
 
 ## 0.751.2 (2026-12-22, Stage 715; the lab's sound: fizzing)
 
