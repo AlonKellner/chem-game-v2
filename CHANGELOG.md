@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 762; main's red is main's in a branch's first run)
+
+- `docs/TDD_762_MAINS_OWN.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A branch's gate no longer fails on main's known failures in its first run** (the entries its last gate failed on,
+  Stage 410): those main's verifications fail now are left to main. lab_tests.ghost.1 (main's, Stage 683 its fix) held
+  the chemsim chain's trains on 2026-12-22.
+
 ## 0.751.2 (2026-12-22, Stage 715; the lab's sound: fizzing)
 
 - `docs/TDD_715_SOUND_PATH.md` (GAME_SPEC §13.22, §18 AU1; T-SOUND-1, R-SOUND-1). No record moves.

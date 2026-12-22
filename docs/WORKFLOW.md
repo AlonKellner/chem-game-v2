@@ -729,7 +729,10 @@ packages): a job installs them with dpkg and asks no mirror; only a job on a new
 has none yet, main's is every branch's) asks the mirror, and keeps them.
 (Stage 410) A branch's commit gate runs first, in its build job, the entries its last gate failed on
 (`tools/ci.py branch-failures`): one that fails again ends the gate there, red, before any shard; the summary names
-them. Fix those and push: the next gate runs every shard.
+them. Fix those and push: the next gate runs every shard. (Stage 762) An entry main's own verifications fail now
+(`ci.py known`, on main's tip) is main's and left out of that first run, said in the step's log: its failure there
+failed the branch in its build job, which the train cannot forgive as main's; a shard that runs it fails on an entry,
+which the train does (main's verification runs it as ever).
 
 | When | Workflow | The check | What |
 |---|---|---|---|
