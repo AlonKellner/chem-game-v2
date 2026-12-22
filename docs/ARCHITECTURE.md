@@ -1401,6 +1401,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 630, `docs/TDD_630_RECORDS_BESIDE_THE_LANE.md`) `tools/train.py`'s `records_only`, `early_kept` (a tip moved by its records alone keeps its early run to its end), `Making`, `unmade` (a stacked train made on a thread; the train below settles first); `tools/ci.py` `train_states` takes its own ref's run before.
 - (Stage 629, `docs/TDD_629_SESSION_STATUS.md`) `tools/status.py`: each worktree's one status line in the inbox's folder (`status/`), `make status`, `make sessions-status` (with each branch's train state and open requests), `make status-clear`.
 - (Stage 732, `docs/TDD_732_WALKS_TOGETHER.md`) `tools/remote.py`: `together_of`, `TOGETHER_WALK` (2), a shard's items in a thread pool; `deal(items, shards, costs)`.
+- (Stage 748, `docs/TDD_748_WALK_SECONDS.md`) `tools/smooth_record.py`: `walk_seconds`, `seconds_kept`, `costs_of` by seconds; `tools/ci/walk_seconds.json` the seed.
 - (Stage 737, `docs/TDD_737_PROVISIONAL.md`) `tools/inbox.py`: `decide(..., provisional)`, `NEVER_PROVISIONAL`; `wait` returns on a provisional escalation; `not_signed` takes it.
 - (Stage 736, `docs/TDD_736_IDLE_LANE_BOARDS.md`) `tools/train.py` `boarding(..., idle)`, `boarded(..., idle)`: a free lane boards the oldest held branch alone.
 - (Stage 730, `docs/TDD_730_SESSIONS_STUCK.md`) `tools/stuck.py`: the idle background sessions (their job state) whose wait has ended, `make sessions-stuck`.
