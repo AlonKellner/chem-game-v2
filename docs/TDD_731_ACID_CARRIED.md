@@ -19,7 +19,16 @@ equilibrium, the bound's difference crossing by its own diffusion. Its gap is mu
 `1 + (D_bound / D) · L K / ((1 + K c)(1 + K c_eq))`. It was held to a molecule that dissolves whole. Stage 731 holds it
 to any species carried alone on its side of the film (`fellows == 1`, charged too), wherever a fast equilibrium binds it
 one to one with none of the reaction's other species. For a hydrogen ion used at a metal (`c_eq` about nought) the
-factor is `1 + (D_HA / D_H+) m_HA / m_H+`: for 0.105 M acetic acid 11.8. An ammonium salt carries its hydrogen ions as
+factor is `1 + (D_HA / D_H+) m_HA / m_H+`: for 0.105 M acetic acid 11.8.
+
+**K as the cell holds it.** The binding's constant is the cell's own `m_bound / (m_binds m_carried)`: its fast
+equilibrium is settled with every activity, and that ratio is what each side of the film is at. The ideal constant (from
+the Gibbs energies alone, as Stage 563 took it) is used only where one of the three is absent. For a charged pair the
+ideal one is far off: hydrogen sulfate's is some twenty times the cell's in copper_cycle's 0.42 mol/kg sulfate, and
+with it magnesium dissolved in the acid thirteen times as fast where the cell's ratio gives 1.8: copper_cycle's
+magnesium was used up by the acid before the copper was all put out (0.0136 g of copper ion left; 0.0008 with the
+cell's ratio, as before Stage 731). Iodine's triiodide, Stage 563's own, is a pair of like charge: its ratio is near
+its ideal constant. An ammonium salt carries its hydrogen ions as
 ammonium the same way; a strong acid's are bound by nothing, as before. No number is new: every D and K is the
 table's.
 

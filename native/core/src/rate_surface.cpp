@@ -97,7 +97,11 @@ static double carried_as(const SpeciesTable &table, const CellState &cell, const
 		if (!(d > 0.0)) {
 			continue;
 		}
-		const double k = exp(over_t), all = molality(table, cell, binds) + molality(table, cell, bound);
+		// (Stage 731) the binding's constant as the cell holds it: its fast equilibrium is settled with every
+		// activity, so bound / (binds carried) in molalities is what each side of the film is at (a charged pair's
+		// ideal constant is many times it: hydrogen sulfate's some twenty); the ideal one where one is not there
+		const double m_binds = molality(table, cell, binds), m_bound = molality(table, cell, bound);
+		const double k = m_binds > 0.0 && m_bound > 0.0 && here > 0.0 ? m_bound / (m_binds * here) : exp(over_t), all = m_binds + m_bound;
 		more += d / coefficient * all * k / ((1.0 + k * here) * (1.0 + k * there)); // (the bound's difference over its own)
 	}
 	return more;
