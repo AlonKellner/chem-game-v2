@@ -108,6 +108,18 @@ both fizz slowly, zinc the faster (`data/tutorials/activity_series.json`; the ex
 and the bench's note follow). copper_cycle recovers 99.8 % (its earlier failure was Stage 731's, fixed there).
 (Before the mends, 79 of 83: activity_series waited on zinc, three times; copper_cycle as above.)
 
+**The tutorial, not the chemistry** (request 311, the user's B, 2026-12-22). Its "Which fizz?" step waited for every
+metal's first 0.05 mg in solution, iron's now the last: some 6 min after the metals went in (was 2.5, zinc's), the
+experiment 11 min (was 7) and its pace's instructions 1.51 of the record's (four samples more; each sample as Stage
+731's build, 1.04). Filings of some 8 cm² at McCafferty's pure iron's 0.5 A/m² take that long; real filings (steel)
+fizz sooner (the declared Ea miss). So the step goes on once the magnesium is gone and the zinc fizzes, and says iron
+fizzes too, more slowly still, left to watch as one goes on. Then the strict run: 9,586 steps to that step (main's
+9,095: zinc's fizz is noticed a little later); the most a reading moves against main 3.6 of its resolution (tube 1
+0.36 C cooler at the step), 1007 readings within it or near; the experiment about 8 min (the longer words read);
+its pace within its record's steps exactly and within Wall's owed instructions (1.17 of the record's in all, 1.37 the
+dearest at 100x; Stage 731's build 1.16 and 1.36). A faster mixed-potential solve (Newton's step in the bracket) was
+measured on the dearest window, gained nothing and was not kept.
+
 ## 7. Phases
 
 | Phase | What | State |
@@ -117,5 +129,6 @@ and the bench's note follow). copper_cycle recovers 99.8 % (its earlier failure 
 | 744.3 | The iron material and the hydrogen couples; the calibration; the kernel tests | Done |
 | 744.3b | q283 A: zinc's one number (Abdallah), activation enthalpies, chloride's order; misses declared | Done |
 | 744.4 | The lab tests run; what moves listed (records judged after) | Done (§6) |
-| 744.5 | Every golden on the runners; the moved records made again, their readings listed | |
+| 744.5 | Every golden on the runners; the moved records made again, their readings listed | Done: activity_series (§6); 731's copper_cycle, demo, quota as 731's |
+| 744.5b | The tutorial goes on at zinc's fizz (request 311, B); its record, time and pace again | Done (§6) |
 | 744.6 | ASan, the commit gate; the sign-off | |

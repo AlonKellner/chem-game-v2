@@ -207,7 +207,7 @@
 		},
 		{
 			"title": "Which fizz?",
-			"text": "Watch: magnesium fizzes hard and is soon gone; zinc and iron fizz slowly; copper does nothing. Wait for the magnesium to be gone.",
+			"text": "Watch: magnesium fizzes hard and is soon gone; zinc fizzes slowly; iron fizzes too, more slowly still: leave it to watch as you go on; copper does nothing. Wait for the magnesium to be gone and the zinc to fizz.",
 			"why": "A metal more reactive than hydrogen gives its electrons to the acid's hydrogen ions: Mg + 2 H+ -> Mg2+ + H2. Magnesium's own hydrogen stirs the acid round it, so it goes as fast as the acid reaches it; zinc and iron are held back at their surfaces: each gives up its electrons only as fast as hydrogen forms on it, at the one potential where the two are equal (its mixed potential). Zinc dissolves the faster of the two. Copper is less reactive than hydrogen.",
 			"checks": [
 				{
@@ -225,15 +225,6 @@
 					"when": {
 						"item": "a2",
 						"species": "zinc_ion",
-						"above_g": 5e-05
-					}
-				},
-				{
-					"text": "iron in solution in tube 3",
-					"wait": true,
-					"when": {
-						"item": "a3",
-						"species": "iron_ii_ion",
 						"above_g": 5e-05
 					}
 				}

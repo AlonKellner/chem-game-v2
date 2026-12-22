@@ -10,7 +10,8 @@
   current on zinc its one calibrated number). Iron's own couple first order in chloride (Kuo and Nobe 1978); every
   couple's exchange current an activation enthalpy (Nesic et al. 1996: iron's 40, hydrogen's on iron 30 kJ/mol; none
   read for zinc, copper or graphite). Magnesium as before. A zinc electrode in a circuit now carries hydrogen's couple
-  too. The activity series' words follow: zinc and iron both fizz slowly.
+  too. The activity series' words follow: zinc fizzes slowly, iron more slowly still; its "Which fizz?" goes on once the
+  zinc fizzes, iron left to watch (request 311, the user's B: the tutorial, not the chemistry).
 
 ## Unreleased (2026-12-22, Stage 731; a weak acid's hydrogen ions carried to a metal as the acid)
 
