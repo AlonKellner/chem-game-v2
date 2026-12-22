@@ -40,4 +40,4 @@ inbox; nothing changed here.
 |---|-------|-------|
 | 1 | §4 and §1; `evaluate.py --setup` and its tests (evaluate_scorer: ok) | done |
 | 2 | The KCl case an instrument gap; frozen, scored; `evaluate.py check`: 36 runs, 0 refused | done |
-| 3 | Sign-off | |
+| 3 | Sign-off | the inbox, on the user's behalf, 2026-12-22 (inbox request 456) |
