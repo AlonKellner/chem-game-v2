@@ -101,15 +101,49 @@ auto Ui::Impl::note_flows() -> void {
 			continue;
 		}
 		Flowing &f = flowing[v.id];
-		if (f.ticks == view.ticks) {
+		// (Stage 666) a command run with no step (the tutorial's clock standing as a pipette draws up) changes it too, at once
+		const bool stood = f.ticks == view.ticks;
+		if (stood && v.liquid_ml == f.ml && v.condensed_ml == f.all) {
 			continue;
 		}
-		const double dt = seconds_of_ticks(view.ticks - f.ticks);
-		const bool on = f.ticks >= 0 && dt > 0.0;
-		f.was = on ? f.rate : 0.0;
-		f.rate = on ? (v.liquid_ml - f.ml) / dt : 0.0; // (a clock set back, a load: none, until two steps have run)
+		const double dt = stood ? 0.0 : seconds_of_ticks(view.ticks - f.ticks);
+		const bool on = f.ticks >= 0 && dt > 0.0, seen_before = on || (stood && f.ticks >= 0);
+		if (!stood) {
+			f.was = on ? f.rate : 0.0;
+			f.rate = on ? (v.liquid_ml - f.ml) / dt : 0.0; // (a clock set back, a load: none, until two steps have run)
+		}
+		const double held = seen_before ? v.condensed_ml - f.all : 0.0, // (its solids too)
+			liquid = seen_before ? v.liquid_ml - f.ml : 0.0;
 		f.ml = v.liquid_ml;
+		f.all = v.condensed_ml;
 		f.ticks = view.ticks;
+		// (Stage 666) what it gained beyond what was running into it comes in from nothing, from when the screen first has it
+		// (a command's steps, a pour's or an advance's, are run between two frames: the person sees none of them), given to
+		// its layers from the top down. What it held already, now in a layer of its own (a liquid parting), stays seen; at a
+		// load, or a clock set back, all is as it is
+		const int count = v.layers.empty() ? (v.liquid_ml > 0.0 ? 1 : 0) : static_cast<int>(v.layers.size());
+		std::erase_if(f.arriving, [&](const auto &a) { return count == 0 || clock - a.since >= ARRIVE_S; });
+		for (Flowing::Arriving &a : f.arriving) {
+			a.from_floor = std::min(a.from_floor, count - 1); // (its layer made one with the one under it)
+		}
+		const double ran = clock - f.seen < RUNS_ON_S ? f.was * dt : 0.0; // what the flow of the step before accounts for
+		// (what froze or melted where it was neither came nor went: no more than all it holds changed by)
+		const double change = liquid > 0.0 ? std::min(liquid, std::max(held, 0.0)) : std::max(liquid, std::min(held, 0.0));
+		double gained = std::max(change - std::max(ran, 0.0), 0.0), lost = std::max(std::min(ran, 0.0) - change, 0.0);
+		const glass::Vessel *g = gained + lost > 0.0 ? glass_of(v) : nullptr;
+		if (g != nullptr && std::fabs(g->level(v.liquid_ml) - g->level(std::max(v.liquid_ml - gained + lost, 0.0))) < SEEN_FLOW_PX * (bench_cm_x(1.0f) - bench_cm_x(0.0f))) {
+			gained = lost = 0.0; // (too little to see come or go)
+		}
+		for (int k = count - 1; k >= 0 && gained > 0.0; --k) {
+			const double ml = std::min(gained, v.layers.empty() ? v.liquid_ml : v.layers[v.layers.size() - 1 - static_cast<size_t>(k)].liquid_ml);
+			f.arriving.push_back({ k, clock, ml });
+			gained -= ml;
+		}
+		if (lost > 0.0 && count > 0 && count == f.count) {
+			f.arriving.push_back({ count - 1, clock, -lost }); // (poured off its top)
+		}
+		f.count = count;
+		f.seen = clock;
 	}
 }
 
@@ -164,7 +198,9 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 		const double moves_px = std::fabs(g->level(std::max(v.liquid_ml + more, 0.0)) - g->level(v.liquid_ml)) / (bench_cm_x(1.0f) - bench_cm_x(0.0f));
 		more = moves_px < SEEN_FLOW_PX ? 0.0 : more;
 	}
-	if (more == 0.0 && out == 0.0) {
+	const auto f = v.kind == "vessel" ? flowing.find(v.id) : flowing.end();
+	const bool comes = f != flowing.end() && std::any_of(f->second.arriving.begin(), f->second.arriving.end(), [&](const auto &a) { return clock - a.since < ARRIVE_S; });
+	if (more == 0.0 && out == 0.0 && !comes) {
 		return v;
 	}
 	ItemView &at = drawn_items.emplace_back(v);
@@ -174,7 +210,52 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 	if (!at.layers.empty()) {
 		at.layers.front().liquid_ml = std::max(at.layers.front().liquid_ml + more, 0.0); // (what runs is its top layer's)
 	}
+	// (Stage 666) a layer coming in: it, and what it holds, its share of the way in (smoothstep), the vessel's liquid less
+	// what it has yet to bring
+	const auto grow = [](std::vector<SubstanceView> &contents, double e) {
+		for (SubstanceView &c : contents) {
+			if (!c.wall && c.phase != 's' && c.phase != 'g') {
+				c.mol *= e;
+				c.g *= e;
+				c.ml *= e;
+			}
+		}
+	};
+	for (const auto &[from_floor, since, ml] : comes ? f->second.arriving : std::vector<Flowing::Arriving>{}) {
+		const size_t from_top = at.layers.size() - 1 - static_cast<size_t>(from_floor); // (its layers from the top)
+		const double there = at.layers.empty() ? at.liquid_ml : from_floor < static_cast<int>(at.layers.size()) ? at.layers[from_top].liquid_ml : 0.0;
+		const double u = std::clamp((clock - since) / ARRIVE_S, 0.0, 1.0);
+		const double yet = ml * (1.0 - u * u * (3.0 - 2.0 * u)); // what it has yet to bring
+		if (yet == 0.0 || there <= 0.0) {
+			continue;
+		}
+		const double e = std::max(1.0 - yet / there, 0.0); // its liquid's share drawn (over one: what has yet to go)
+		if (at.layers.empty()) { // (its first liquid, all one)
+			const double was = at.liquid_ml;
+			at.liquid_ml *= e;
+			at.condensed_ml -= was - at.liquid_ml;
+			grow(at.contents, e);
+			continue;
+		}
+		LayerView &l = at.layers[from_top];
+		const double liquid = l.liquid_ml, solution = l.solution_ml();
+		l.liquid_ml *= e;
+		l.solutes_mixing_ml *= e;
+		l.liquids_mixing_ml *= e;
+		grow(l.contents, e);
+		at.liquid_ml -= liquid - l.liquid_ml;
+		at.condensed_ml -= solution - l.solution_ml();
+	}
 	return at;
+}
+
+bool Ui::Impl::arriving() const {
+	const auto any = [this](const std::map<std::string, Flowing> &of) {
+		return std::any_of(of.begin(), of.end(), [this](const auto &f) {
+			return std::any_of(f.second.arriving.begin(), f.second.arriving.end(), [this](const auto &a) { return clock - a.since < ARRIVE_S; });
+		});
+	};
+	return any(flowing) || any(other_face.flowing);
 }
 
 auto Ui::Impl::plate_read(const std::vector<OpticsBody> &bodies) -> void {
@@ -257,6 +338,103 @@ auto Ui::Impl::lids_follow() -> void {
 		}
 	}
 	std::erase_if(lids, [&here](const auto &l) { return here.count(l.first) == 0; });
+}
+
+// (Stage 644) how much of a screw cap is drawn now: as a lid's share
+double Ui::Impl::Cap::share(double now) const {
+	const double u = std::clamp((now - since) / CAP_S, 0.0, 1.0), e = u * u * (3.0 - 2.0 * u);
+	return from + ((on ? 1.0 : 0.0) - from) * e;
+}
+
+auto Ui::Impl::caps_follow() -> void {
+	std::set<std::string> here;
+	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
+		const ItemView &v = view.items[static_cast<size_t>(i)];
+		const auto at = caps.find(v.id);
+		here.insert(v.id);
+		if (at == caps.end()) { // (first seen: as it is, on or off, so a cap put on later is put on over CAP_S)
+			caps[v.id] = Cap{ v.screwed, -1.0e9, v.screwed ? 1.0 : 0.0 };
+			continue;
+		}
+		if (at->second.on != v.screwed) { // (turned round half way: back from there)
+			at->second = Cap{ v.screwed, clock, at->second.share(clock) };
+		}
+	}
+	std::erase_if(caps, [&](const auto &c) { return here.count(c.first) == 0; });
+}
+
+auto Ui::Impl::cap_share(const ItemView &v) const -> float {
+	const auto at = caps.find(v.id);
+	return at != caps.end() ? static_cast<float>(at->second.share(clock)) : v.screwed ? 1.0f : 0.0f;
+}
+
+// (Stage 644) a held tube's bucket: its place among the rotor's, across the housing, its top under the housing's
+auto Ui::Impl::in_bucket(int index) const -> Rect {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	if (v.place != "held" || v.held_by < 0 || v.held_by >= static_cast<int>(view.items.size())) {
+		return Rect{ -10000, -10000, 0, 0 };
+	}
+	float w = 0, h = 0;
+	size_of(v, w, h);
+	const Rect housing = housing_of(rect(v.held_by));
+	const int places = std::max(1, static_cast<int>(view.items[static_cast<size_t>(v.held_by)].places.size()));
+	const float share = (static_cast<float>(std::clamp(v.held_at, 1, places)) - 0.5f) / static_cast<float>(places);
+	const float cx = housing.x + housing.w * (0.2f + 0.6f * share);
+	return Rect{ cx - w / 2, housing.y + 0.04f * housing.h, w, h };
+}
+
+auto Ui::Impl::rotoring_follow() -> void {
+	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
+		const ItemView &v = view.items[static_cast<size_t>(i)];
+		const bool held = v.place == "held" && v.held_by >= 0;
+		const auto was = buckets.find(v.id);
+		if (held && was == buckets.end()) { // in: from where it was let go (its landing's), or where it stood
+			const auto let_go = landings.find(v.id);
+			const Rect seen = let_go != landings.end() ? let_go->second.from : rect(i);
+			if (seen.x > -9000.0f) {
+				rotoring[v.id] = Rotoring{ true, clock, seen, in_bucket(i), id(v.held_by) };
+			}
+			landings.erase(v.id);
+		} else if (!held && was != buckets.end()) { // out: from its bucket
+			rotoring[v.id] = Rotoring{ false, clock, was->second.at, was->second.at, was->second.holder };
+			landings.erase(v.id);
+		}
+		if (held) {
+			buckets[v.id] = Bucket{ in_bucket(i), id(v.held_by) };
+		} else if (was != buckets.end()) {
+			buckets.erase(was);
+		}
+	}
+	std::erase_if(rotoring, [this](const auto &r) { return clock - r.second.since >= HAND_S + INTO_S; });
+}
+
+auto Ui::Impl::rotored(int index, Rect &at, bool &in_hand) const -> bool {
+	const auto r = index < supply_base ? rotoring.find(id(index)) : rotoring.end();
+	if (r == rotoring.end()) {
+		return false;
+	}
+	const Rotoring &o = r->second;
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	const Rect bucket = v.place == "held" ? in_bucket(index) : o.bucket;
+	// (out of it: the centrifuge it was in, so it comes up as clear over it as it went down)
+	const int holder = v.place == "held" && v.held_by >= 0 ? v.held_by : item_index(o.holder);
+	// clear over the centrifuge, its lid standing open at the back too: there the hand's layer gives it to the bench's with
+	// nothing behind it (a tube's tip in front of the lid showed the wall on the one and the lid on the other, at once)
+	const Rect whole = holder >= 0 && holder < supply_base ? rect(holder) : Rect{ bucket.x, bucket.y - 0.04f * bucket.h, bucket.w, bucket.h };
+	const Rect over{ bucket.x, std::min(bucket.y, whole.y - bucket.h - 2.0f), bucket.w, bucket.h };
+	const auto between = [](const Rect &a, const Rect &b, double u) {
+		const float e = static_cast<float>(std::clamp(u, 0.0, 1.0)), f = e * e * (3.0f - 2.0f * e);
+		return Rect{ a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, a.w + (b.w - a.w) * f, a.h + (b.h - a.h) * f };
+	};
+	const double t = clock - o.since;
+	if (o.in) {
+		in_hand = t < HAND_S;
+		at = in_hand ? between(o.from, over, t / HAND_S) : between(over, bucket, (t - HAND_S) / INTO_S);
+	} else {
+		in_hand = t >= INTO_S;
+		at = !in_hand ? between(o.bucket, over, t / INTO_S) : between(over, rect(index), (t - INTO_S) / HAND_S);
+	}
+	return true;
 }
 
 // (Stage 547) the scale what is in hand is drawn at, and when the pointer took it between the panels and the bench
@@ -398,8 +576,11 @@ auto Ui::Impl::behind_hand(int index) const -> float {
 auto Ui::Impl::hand_follow() -> void {
 	if (drag < 0) {
 		lifted = false;
-	} else if (const double need = static_cast<double>(lift_need()), gone = chem::portable::hypot(px - press_x, py - press_y); !lifted && (moved || carrying) && gone >= need && gone > 0.0) {
-		lifted = true; // (Stage 557: clear of where it stood, it is the hand's; Stage 588: and moved by it at all: a burner clicked for its valve, under a tripod, came before its gauze at once)
+	} else if (const double need = static_cast<double>(lift_need()), gone = chem::portable::hypot(px - press_x, py - press_y); !lifted && (moved || carrying) && gone >= need && (gone > 0.0 || drag >= supply_base || (!fresh_copy.empty() && view.items[static_cast<size_t>(drag)].id == fresh_copy))) {
+		// (Stage 557: clear of where it stood, it is the hand's; Stage 588: and moved by it at all: a burner clicked for its
+		// valve, under a tripod, came before its gauze at once; Stage 671: a supply taken from the cabinet (its copy, fresh), at its click,
+		// as before 588: its change of layer and the hand's ease came in its carry's first frames, torn)
+		lifted = true;
 		lifted_at = clock;
 	} else if (!lifted && (moved || carrying)) {
 		risen = std::max(risen, std::min(lift_need(), static_cast<float>(chem::portable::hypot(px - press_x, py - press_y)))); // (Stage 646)
@@ -501,6 +682,8 @@ auto Ui::Impl::supports_follow() -> void {
 		wants(key, s);
 	}
 	lids_follow();
+	caps_follow();
+	rotoring_follow();
 	bench_seen = true;
 	for (auto at = supports.begin(); at != supports.end();) {
 		Support &s = at->second;
@@ -516,7 +699,8 @@ auto Ui::Impl::supports_follow() -> void {
 bool Ui::Impl::unfolding() const {
 	return (drag >= 0 && clock - taken_at < UNFOLD_S) || !landings.empty() ||
 			std::any_of(nearness.begin(), nearness.end(), [this](const auto &n) { return clock - n.second.since < HAND_S; }) || std::any_of(supports.begin(), supports.end(), [this](const auto &s) { return clock - s.second.since < UNFOLD_S; }) ||
-			std::any_of(lids.begin(), lids.end(), [this](const auto &l) { return clock - l.second.since < LID_S; });
+			std::any_of(lids.begin(), lids.end(), [this](const auto &l) { return clock - l.second.since < LID_S; }) ||
+			std::any_of(caps.begin(), caps.end(), [this](const auto &c) { return clock - c.second.since < CAP_S; }) || !rotoring.empty() || arriving();
 }
 
 auto Ui::Impl::compose() -> void {
@@ -586,6 +770,12 @@ auto Ui::Impl::compose() -> void {
 		if (f.at < 0 || now < f.at) {
 			f.level = shows ? level : 0.0;
 			f.on = shows ? 1.0 : 0.0;
+			f.at = now;
+			f.shows = shows;
+			return f;
+		}
+		if (f.shows != shows) { // (Stage 664, SM1: lit or put out since it was last drawn: it goes from here, none of the lab's time
+			f.shows = shows; // before counted: a monitor's burner lit again within a step came a quarter lit in that frame)
 			f.at = now;
 			return f;
 		}
@@ -667,7 +857,11 @@ auto Ui::Impl::compose() -> void {
 				heat.bore_m = make->bore; // (Stage 595) its plume from its own mouth: a Meker's its head
 			}
 			heat.vessel_radius_m = gap > 0.0 ? over_m : 0.0;
-			bodies[mantle].shimmer = shimmer::of(held.field, look, view.room_celsius + 273.15, heat).slots();
+			heat.released_w *= fade; // (Stage 664, SM1) its heat comes and goes with its light: its plume was there at
+			heat.plume_w *= fade; // once as it was lit, and went at once as its fading light ended
+			shimmer::Shape shape = shimmer::of(held.field, look, view.room_celsius + 273.15, heat);
+			shape.refractivity *= fade; // (Stage 664: and its own hot gas's, in its box, with it)
+			bodies[mantle].shimmer = shape.slots();
 			if (gap > 0.0 && over >= 0) {
 				flame_heats.push_back(FlameHeat{ mantle, over, heat, &held.field, &look }); // (Stage 616: merged below, where its vessel's rises)
 			}
@@ -686,7 +880,12 @@ auto Ui::Impl::compose() -> void {
 	// the haze it turns the room's light back by, its puffs at its mouth's frequency
 	const auto cloud_bodies = [&](const std::string &who, const ItemView &v, const Rect &r, float ks, bool in_hand) {
 		CloudField &held = cloud_fields[v.id];
-		const cloud::Source src = cloud::rounded(v.cloud);
+		if (held.at < 0 || view.ticks < held.at) {
+			held.settle.reset();
+			held.at = view.ticks;
+		}
+		const cloud::Source src = cloud::rounded(held.settle.shown(v.cloud, static_cast<double>(view.ticks - held.at) / static_cast<double>(TICKS_PER_SECOND))); // (Stage 664, SM1)
+		held.at = view.ticks;
 		const uint64_t h = cloud::key(src);
 		if (held.key != h) {
 			held.cloud = cloud::make(src, std::hash<std::string>{}(v.id));
@@ -784,12 +983,15 @@ auto Ui::Impl::compose() -> void {
 				}
 			}
 			bodies.push_back(body);
-			if (v.kind == "vessel" && i < supply_base && body.angle == 0.0f && !body.flipped && v.cloud.any()) {
+			if (v.kind == "vessel" && i < supply_base && body.angle == 0.0f && !body.flipped && (v.cloud.any() || cloud_fields.contains(v.id))) {
 				cloud_bodies(who, v, r, ks, in_hand); // (Stage 369) its steam
 			}
 			const glass::Vessel *made = glass_of(v);
-			if (v.screwed && made != nullptr && made->syringe) { // (Stage 79) a syringe's nozzle capped, at its foot
-				thing(who, "cap", OpticsBody::Slab, Rect{ r.cx() - 6 * ks, r.y + r.h - 4 * ks, 12 * ks, 9 * ks }, 3.0f * ks, "cap_plastic", nullptr, in_hand);
+			// (Stage 644) a cap as it is put on or taken off: grown from nothing about where it sits, coming to it from beyond
+			const float capped = i < supply_base ? cap_share(v) : (v.screwed ? 1.0f : 0.0f);
+			const auto cap_at = [capped](Rect c, float away) { return Rect{ c.cx() - 0.5f * c.w * capped, c.y + 0.5f * c.h * (1.0f - capped) + away * (1.0f - capped), c.w * capped, c.h * capped }; };
+			if (capped > 0.0f && made != nullptr && made->syringe) { // (Stage 79) a syringe's nozzle capped, at its foot
+				thing(who, "cap", OpticsBody::Slab, cap_at(Rect{ r.cx() - 6 * ks, r.y + r.h - 4 * ks, 12 * ks, 9 * ks }, 12 * ks), 3.0f * ks, "cap_plastic", nullptr, in_hand);
 			} else if (made != nullptr && made->chamber) {
 				// (Stage 101) a bell jar: the rubber stopper in its neck, its glass stopcock's handle over it (along the bore,
 				// open; across it, shut); at its plate, its pump's lamp, lit while it runs
@@ -797,9 +999,9 @@ auto Ui::Impl::compose() -> void {
 				thing(who, "stopper", OpticsBody::Slab, Rect{ r.cx() - mouth / 2, r.y - 6 * ks, mouth, 14 * ks }, 4.0f * ks, "rubber", nullptr, in_hand);
 				thing(who, "stopcock", OpticsBody::Slab, v.screwed ? Rect{ r.cx() - 10 * ks, r.y - 13 * ks, 20 * ks, 5 * ks } : Rect{ r.cx() - 2.5f * ks, r.y - 22 * ks, 5 * ks, 16 * ks }, 3.0f * ks, "ground_glass", nullptr, in_hand);
 				thing(who, "lamp", OpticsBody::Slab, Rect{ r.x + r.w - 14 * ks, r.y + r.h - 14 * ks, 8 * ks, 8 * ks }, 4.0f * ks, "lamp_glass", v.pumping ? "lamp_green" : nullptr, in_hand);
-			} else if (v.screwed) { // its screw cap on (Stage 28)
+			} else if (capped > 0.0f && (made == nullptr || !made->syringe)) { // its screw cap on (Stage 28)
 				const float mouth = mouth_px(i) * fit + 8 * ks;
-				thing(who, "cap", OpticsBody::Slab, Rect{ r.cx() - mouth / 2, r.y - 8 * ks, mouth, 12 * ks }, 3.0f * ks, "cap_plastic", nullptr, in_hand);
+				thing(who, "cap", OpticsBody::Slab, cap_at(Rect{ r.cx() - mouth / 2, r.y - 8 * ks, mouth, 12 * ks }, -16 * ks), 3.0f * ks, "cap_plastic", nullptr, in_hand);
 			}
 			if (made != nullptr && made->syringe && !body.flipped && body.angle == 0.0f) {
 				// (Stage 79) its plunger: a rod of ground glass in its bore from the gas's top up out of the barrel, its
@@ -1146,7 +1348,64 @@ auto Ui::Impl::compose() -> void {
 	const bool drag_stands = drag_place != nullptr && drag < supply_base && (*drag_place == "bench" || *drag_place == "on" || *drag_place == "under");
 	const bool drag_apart = drag >= 0 && (hand_has(drag) || !drag_stands);
 	const auto stops_held = [&](int i) { return drag_apart && view.items[static_cast<size_t>(i)].kind == "stopper" && view.items[static_cast<size_t>(i)].place == "on" && view.items[static_cast<size_t>(i)].on == drag; };
+	// (Stage 644) a tube going down into a rotor or coming up out of it: its centrifuge's lid first, then the tube, and the
+	// rest of the centrifuge in its turn below, so the lid standing at the back is behind it and the housing's front before
+	// it (a thing of the lab bends nothing and joins no complex: on a layer, what is given later is in front)
+	std::vector<char> rotor_drawn(view.items.size(), 0);
+	std::vector<std::pair<int, Rect>> rising_tubes; // (Stage 644) tubes out of a rotor, on their way to the bench
+	lids_given.clear();
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
+		Rect rotor_at;
+		bool rotor_hand = false;
+		if (i == drag || stops_held(i) || !rotored(i, rotor_at, rotor_hand) || rotor_hand) {
+			continue;
+		}
+		const std::string &holder = rotoring.at(id(i)).holder;
+		const int c = item_index(holder);
+		// (on its centrifuge's layer: one chosen by a click, the pointer's, or carried, is given where it is drawn, and its
+		// lid and the tube with it; the walk found its lid in front of a tube at once as the centrifuge was clicked)
+		const bool holder_hand = c >= 0 && c < supply_base && hand_has(c);
+		const bool apart = c == drag && drag_apart; // (Stage 588: the pointer's, drawn after all only once the hand has it)
+		const auto as_holder = [&](size_t first) {
+			for (size_t k = first; k < bodies.size(); ++k) {
+				bodies[k].carried = holder_hand;
+				bodies[k].depth += bodies[k].layer == 1 ? behind_hand(c) : 0.0f;
+				if (holder_hand || apart) {
+					bodies[k].on_its_way = true;
+					bodies[k].axis_off = axis_off(c);
+				}
+			}
+		};
+		if (c >= 0 && c < supply_base && (apart || !hidden(c)) && lids_given.insert(holder).second) {
+			Rect stands = apart ? taken(drawn(c)) : drawn(c);
+			stands.y += apart || holder_hand ? 0.0f : rising(c);
+			const size_t first = bodies.size();
+			lid_only = true;
+			add(c, apart ? stands : landed(c, stands), holder_hand);
+			lid_only = false;
+			as_holder(first);
+		}
+		const size_t first = bodies.size();
+		add(i, rotor_at, holder_hand);
+		if (c >= 0 && c < supply_base) {
+			as_holder(first);
+		}
+		rotor_drawn[static_cast<size_t>(i)] = 1;
+	}
+	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
+		Rect rotor_at;
+		bool rotor_hand = false;
+		if (rotor_drawn[static_cast<size_t>(i)] != 0) {
+			continue;
+		}
+		if (i != drag && !stops_held(i) && rotored(i, rotor_at, rotor_hand)) {
+			if (rotor_hand && !rotoring.at(id(i)).in) { // (out of it: after everything on the bench, below)
+				rising_tubes.emplace_back(i, rotor_at);
+				continue;
+			}
+			add(i, rotor_at, rotor_hand); // (Stage 644) a tube on its way to a rotor's mouth, in hand
+			continue;
+		}
 		if ((i != drag || !drag_apart) && !hidden(i) && !stops_held(i)) {
 			// (Stage 61) a supply's box: its picture, captured ahead, shown by a screen of the box's size; drawn by the
 			// pass only until it has one (and while its own is being captured)
@@ -1184,6 +1443,12 @@ auto Ui::Impl::compose() -> void {
 				bodies[k].hidden |= PANEL_BIT; // (Stage 61: the panels' own: what is in hand over them does not see them)
 			}
 		}
+	}
+	// (Stage 644) a tube risen out of a rotor goes to its place on the bench's own layer, given after all that stands there,
+	// so in front of it as a hand's would be: the hand's layer is a gap nearer the eye, and a tube of clear liquid that
+	// stood there showed the wall behind it bent otherwise, changed at once as it came down to the bench's
+	for (const auto &[i, at] : rising_tubes) {
+		add(i, at, false);
 	}
 	// (Stage 246, GAME_SPEC §13.1 Supplies) the cabinet's parts as the bench shows them: each a fresh part (its lamp out, a
 	// timer's whole time left) at the bench's size (as small as fits its box), standing on its box's floor, a panel's

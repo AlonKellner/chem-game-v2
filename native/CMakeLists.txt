@@ -7,6 +7,7 @@
 #   chem_tests / lab_tests   doctest executables, a ctest entry a source file   tests/, tests/game/
 #   chem_datagen  embeds data/ in chem_core, refusing unbalanced reactions       datagen/
 #   chem_tool   the headless host                                             hosts/headless/
+#   chemsim     the lab from a shell, for anyone (Stage 711, T-HEAD)          hosts/chemsim/
 #
 # Configure/build from the repo root (docs/WORKFLOW.md):
 #   make core      # tests and tools alone (native/build-core, no godot-cpp)
@@ -204,6 +205,10 @@ configure_file(game/glassware_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/glass
 file(READ "${CHEM_DATA_DIR}/boiling.json" CHEM_BOILING_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/boiling.json")
 configure_file(game/boiling_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/boiling_data.hpp" @ONLY)
+# (Stage 715) The lab's sounds' data (data/sound.json, GAME_SPEC §13.22), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/sound.json" CHEM_SOUND_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/sound.json")
+configure_file(game/sound_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/sound_data.hpp" @ONLY)
 # A liquid's surface's data (data/surface.json, GAME_SPEC §11, Stage 165), embedded the same way.
 file(READ "${CHEM_DATA_DIR}/surface.json" CHEM_SURFACE_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/surface.json")
@@ -414,6 +419,15 @@ if(EMSCRIPTEN)
         "--pre-js=${CMAKE_CURRENT_SOURCE_DIR}/hosts/headless/node_env.js")
     set_property(TARGET chem_tool APPEND PROPERTY LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/hosts/headless/node_env.js")
 endif()
+
+# (Stage 711, T-HEAD-2, R-HEAD-1) chemsim: the lab from a shell for anyone (docs/TDD_710_CHEMSIM_COMMANDS.md), on the C API
+# and the formats' check; the repository not read at run time. Its name a build variable (TDD 710 §7.4: "for now").
+set(CHEMSIM_NAME "chemsim" CACHE STRING "the headless binary's name")
+add_executable(chemsim hosts/chemsim/chemsim.cpp)
+target_link_libraries(chemsim PRIVATE chem_capi chem_lab)
+target_compile_definitions(chemsim PRIVATE "CHEMSIM_NAME=\"${CHEMSIM_NAME}\"")
+set_target_properties(chemsim PROPERTIES OUTPUT_NAME "${CHEMSIM_NAME}")
+chem_apply_flags(chemsim)
 
 # ---------------------------------------------------------------------- chem_gd
 if(CHEM_BUILD_EXTENSION)
@@ -639,6 +653,11 @@ if(CHEM_BUILD_TESTS)
     target_compile_options(capi_c_smoke PRIVATE -Wall -Wextra -Wpedantic -Werror)
     target_link_libraries(capi_c_smoke PRIVATE chem_capi_shared)
     add_test(NAME capi_c_smoke COMMAND capi_c_smoke)
+    # (Stage 711, T-HEAD-2) chemsim run as a person runs it: its output and its exit code, a case an entry
+    foreach(c help version species reactions check run run_out exits examples)
+        add_test(NAME chemsim_${c} COMMAND sh ${CMAKE_SOURCE_DIR}/tests/headless/chemsim.sh $<TARGET_FILE:chemsim> ${CMAKE_SOURCE_DIR}/.. ${c})
+        set_property(TEST chemsim_${c} APPEND PROPERTY LABELS "reads:native/tests/headless" "reads:data/sessions" "reads:data/benches" "reads:bench/sessions")
+    endforeach()
     add_test(NAME chem_tool_version COMMAND chem_tool version)
     add_test(NAME chem_tool_tables COMMAND chem_tool tables)
     # (Stage 510, GAME_SPEC §4.1 "Where a value comes from") every value of the data with its class, source, pack and terms:
@@ -683,6 +702,8 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME chem_tool_save_at COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" run ../../data/sessions/pressure.json --quiet --record pressure_run.jsonl --save-at 0 pressure_at_0.json && \"$<TARGET_FILE:chem_tool>\" state pressure_at_0.json > pressure_at_0.txt && grep -qF \"digest $(head -1 pressure_run.jsonl | grep -oE '[0-9a-f]{64}'); saved again as chem-save/2, the same lab\" pressure_at_0.txt")
     # (Stage 199) every experiment of the catalogue checked and opened (chem_tool verify --static); one played in its three modes
     add_test(NAME chem_tool_verify COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" verify --static --catalogue ../../data/experiments.json && \"$<TARGET_FILE:chem_tool>\" verify dilution --catalogue ../../data/experiments.json")
+    # (Stage 689) the tutorials a step of which passed with a thing left where a later step needs it gone: none does now
+    add_test(NAME chem_tool_skips COMMAND "$<TARGET_FILE:chem_tool>" skips buffer antacid carbonate_curve conductivity quota vinegar yield --catalogue ../../data/experiments.json)
     # (Stage 204) each experiment's strict run held to its golden record (bench/verify/ID.jsonl): 0 the same digest for
     # digest, 3 a digest moved with every reading within its resolution (the outcome as it was); the long tier's
     file(READ "${CHEM_REPO_ROOT}/data/experiments.json" CHEM_EXPERIMENTS_JSON)
@@ -780,7 +801,7 @@ if(CHEM_BUILD_TESTS)
     # single build's frames; one asked, fewer rays
     add_test(NAME pass_limits COMMAND bash ${CHEM_REPO_ROOT}/tools/test_pass_limits.sh "$<TARGET_FILE:chem_tool>")
     set_tests_properties(pass_limits PROPERTIES PROCESSORS 3)
-    set_property(TEST pass_limits APPEND PROPERTY LABELS "reads:tools/test_pass_limits.sh" "reads:data/plays/zoom_beaker.json" "reads:data/plays/zoom_seams.json")
+    set_property(TEST pass_limits APPEND PROPERTY LABELS "reads:tools/test_pass_limits.sh" "reads:data")
     add_test(NAME chem_tool_study_cooling COMMAND chem_tool study cooling)
     add_test(NAME chem_tool_study_decomposition COMMAND chem_tool study decomposition)
     add_test(NAME chem_tool_study_balloon COMMAND chem_tool study balloon)
@@ -873,7 +894,7 @@ if(CHEM_BUILD_TESTS)
     set_property(TEST optics_globals_self_test APPEND PROPERTY LABELS "reads:native/cmake/optics_globals.cmake" "reads:native/cmake/optics_globals_test.cmake")
     # (Stage 247) the CPU profile's reading of a sampler's call trees, on a made-up one
     add_test(NAME pass_profile_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/pass_profile.py --self-test)
-    set_property(TEST pass_profile_self_test APPEND PROPERTY LABELS "reads:tools/pass_profile.py" "reads:tools/check_shader_budget.py")
+    set_property(TEST pass_profile_self_test APPEND PROPERTY LABELS "reads:tools/pass_profile.py" "reads:tools/check_shader_budget.py" "reads:native/game/shader")
     # (Stage 252) what of the source the study's plays run: the reading of the coverage's lines, on a made-up source
     add_test(NAME pass_coverage_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/pass_coverage.py --self-test)
     set_property(TEST pass_coverage_self_test APPEND PROPERTY LABELS "reads:tools/pass_coverage.py" "reads:tools/check_shader_budget.py" "reads:native/game/shader")
@@ -908,7 +929,7 @@ if(CHEM_BUILD_TESTS)
     set_tests_properties(carry_torn_without PROPERTIES PROCESSORS 4 ENVIRONMENT "LAB_THREADS=4")
     # (Stage 545) what changes at once in each experiment, against the record of what stands (SM1)
     add_test(NAME smooth_record_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/smooth_record.py --self-test)
-    set_property(TEST smooth_record_self_test APPEND PROPERTY LABELS "reads:tools/smooth_record.py")
+    set_property(TEST smooth_record_self_test APPEND PROPERTY LABELS "reads:tools/smooth_record.py" "reads:data/experiments.json")
     # (Stage 657) a red walk's rows attributed to their lands (smooth-blame.yml)
     add_test(NAME smooth_blame_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/smooth_blame.py --self-test)
     set_property(TEST smooth_blame_self_test APPEND PROPERTY LABELS "reads:tools/smooth_blame.py" "reads:tools/smooth_record.py")
@@ -924,7 +945,7 @@ if(CHEM_BUILD_TESTS)
     # (Stage 311) every experiment's frames as a person plays it (make census, on a GPU): the series' reading, the census's
     # play from its template, and the host's series as it prints them
     add_test(NAME census_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/census.py --self-test)
-    set_property(TEST census_self_test APPEND PROPERTY LABELS "reads:tools/census.py" "reads:data/plays/census.json" "reads:data/plays/census_close.json" "reads:data/experiments.json" "reads:native/hosts/godot/chem_lab.cpp")
+    set_property(TEST census_self_test APPEND PROPERTY LABELS "reads:tools/census.py" "reads:data/plays/census.json" "reads:data/plays/census_close.json" "reads:data/experiments.json" "reads:native/hosts/godot/chem_lab.cpp" "reads:data/times.json" "reads:tools/quiet_godot.m")
     set_property(TEST pass_times_self_test APPEND PROPERTY LABELS "reads:tools/pass_times.py" "reads:tools/gpu_snapshot.py" "reads:native/game/shader/optics_pixel.glsl" "reads:native/hosts/godot/chem_lab.cpp" "reads:engines/godot/tools/play.gd")
     foreach(t shader_compiles pass_compile_self_test compile_cost_self_test pass_times_self_test gpu_snapshot_self_test)
         set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/pass_compile.py" "reads:tools/pass_budget.json" "reads:native/game/shader"
@@ -948,10 +969,23 @@ if(CHEM_BUILD_TESTS)
     foreach(t flame_light_source flame_light_source_self_test)
         set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/flame_light.py" "reads:data/optics/flame_ch.csv" "reads:data/optics/flame_c2.csv" "reads:data/optics/flame_co2.csv" "reads:data/optics/flame_soot.csv")
     endforeach()
+    # (Stage 684, docs/roadmap/SMELL.md step 4) the table of smells: every species that can be in the air has a row or is
+    # odourless, its rows whole, its licence and credits beside it; a copy without data/smell passes, and nothing smells
+    add_test(NAME smell_rows COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/smell_rows.py)
+    add_test(NAME smell_rows_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/smell_rows.py --self-test)
+    foreach(t smell_rows smell_rows_self_test)
+        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/smell_rows.py" "reads:tools/smell/lab_smells.json" "reads:data/smell" "reads:data/species.json")
+    endforeach()
     add_test(NAME colour_names_source COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/colour_names.py --check)
     add_test(NAME colour_names_source_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/colour_names.py --self-test)
     foreach(t colour_names_source colour_names_source_self_test)
         set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/colour_names.py" "reads:data/colour_names.json" "reads:data/colour/kelly_1958.csv" "reads:data/colour/munsell_all.csv")
+    endforeach()
+    # (Stage 674) data/CREDITS.md is what data/sources.json writes (tools/credits.py --write)
+    add_test(NAME credits_drift COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/credits.py)
+    add_test(NAME credits_drift_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/credits.py --self-test)
+    foreach(t credits_drift credits_drift_self_test)
+        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/credits.py" "reads:data/sources.json" "reads:data/CREDITS.md" "reads:data/LICENSE.md")
     endforeach()
     # (Stage 223) GAME_SPEC §20 is what data/simplifications.json writes (tools/simplifications.py --write)
     add_test(NAME simplifications_drift COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/simplifications.py)
@@ -965,6 +999,9 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME qos COMMAND bash ${CHEM_REPO_ROOT}/tools/test_qos.sh)
     set_property(TEST qos APPEND PROPERTY LABELS "reads:tools/qos.sh" "reads:tools/test_qos.sh")
     # the result cache's key of the repo's data is its content's: the same edited, staged and committed
+    # (Stage 690) the engine's evaluation's scorer: its numbers and rules, one case played (docs/EVALUATION.md §4 to §7)
+    add_test(NAME evaluate_scorer COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/test_evaluate.py $<TARGET_FILE:chem_tool>)
+    set_property(TEST evaluate_scorer APPEND PROPERTY LABELS "reads:tools/evaluate.py" "reads:tools/test_evaluate.py" "reads:docs/evaluation")
     add_test(NAME gate_cache_fingerprint COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/test_gate_cache.py)
     add_test(NAME data_sources_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_sources.py --self-test)
     # (Stage 134) every bench the screen's shape, 30 rows at least unless it says why (GAME_SPEC §13, A taller bench)
@@ -1057,14 +1094,14 @@ if(CHEM_BUILD_TESTS)
     if(NOT CHEM_SANITIZE)
         add_test(NAME table_cost COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_table_cost.py $<TARGET_FILE:chem_tool>)
         set_tests_properties(table_cost PROPERTIES WORKING_DIRECTORY ${CHEM_REPO_ROOT})
-        set_property(TEST table_cost APPEND PROPERTY LABELS "reads:tools/check_table_cost.py" "reads:data")
+        set_property(TEST table_cost APPEND PROPERTY LABELS "reads:tools/check_table_cost.py" "reads:data" "reads:bench/verify/parts.json")
     endif()
     # (Stage 173) the tool's convergence rows (tools/converge_survey.py reads them): two points of a small experiment,
     # each with its short steps, its spread and each scale's steps and distance
     add_test(NAME pace_converge COMMAND chem_tool pace dilution --no-samples --to 2 --converge 1,s10,1@0.5)
     set_tests_properties(pace_converge PROPERTIES WORKING_DIRECTORY ${CHEM_REPO_ROOT}
         PASS_REGULAR_EXPRESSION "\"converge\":\\[\\{\"at\":.*\"1@0\\.5\":\\{.*\"short\":[0-9]+.*\"spread\":")
-    set_property(TEST pace_converge APPEND PROPERTY LABELS "reads:data")
+    set_property(TEST pace_converge APPEND PROPERTY LABELS "reads:data" "reads:bench/verify/parts.json")
     foreach(t data_sources data_sources_self_test data_sources_twin)
         set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/check_sources.py" "reads:data" "reads:docs/DATA_SOURCES.md"
             "reads:native/tests" "reads:engines/godot/tests")
@@ -1107,6 +1144,14 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME said_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/said.py --self-test)
     # (Stage 629) tools/status.py: each session's one line, every one shown with its branch's train and open requests
     add_test(NAME status_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/status.py --self-test)
+    # (Stage 730) tools/stuck.py: the idle sessions whose wait has ended, for the Inbox
+    add_test(NAME stuck_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/stuck.py --self-test)
+    # (Stage 709) tools/usage.py: the week's use of the plan by session, from the sessions' transcripts
+    add_test(NAME usage_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/usage.py --self-test)
+    # (Stage 686) the game kept open between a session's shell calls, played by text
+    add_test(NAME play_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/play.py --self-test)
+    # (Stage 688) a model plays as a beginner (by hand only): its tool, its limits and what it may know, with no model
+    add_test(NAME beginner_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/beginner.py --self-test)
     # (Stage 597) tools/approvals.py: readings recorded beyond their resolution, listed for the user (make approvals)
     add_test(NAME approvals_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/approvals.py --self-test)
     # (Stage 638) tools/asan_frames.py: the units that hold generated functions compiled as the asan tree does, each
@@ -1122,11 +1167,23 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME train_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/train.py --self-test)
     # (Stage 628) tools/alarms.py: main's known failures and branches out of the queue past their hours, to the Inbox and the owner
     add_test(NAME alarms_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/alarms.py --self-test)
+    # (Stage 776) tools/main_holds.py: the land's Mac-only holds (pace, GPU carry) on main after the land
+    add_test(NAME main_holds_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/main_holds.py --self-test)
     # (Stage 292) tools/worktrees.py: each kind of worktree (landed, a landed stage's pre-land tree, fresh, the train's,
     # elsewhere, open, with work of its own), what prune makes of it, on a repository of its own
     add_test(NAME worktrees_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/worktrees.py --self-test)
     # (Stage 210) tools/remote.py's pure parts: what runs where, items to shards, a run's outcome, what stays here
     add_test(NAME remote_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/remote.py --self-test)
+    # (Stage 724) a whole SM1 walk goes through tools/smooth_record.py's guard, over data/experiments.json's experiments
+    set_property(TEST remote_self_test APPEND PROPERTY LABELS "reads:tools/smooth_record.py" "reads:data/experiments.json")
+    # (Stage 726) tools/branch_cleanup.py: a merged branch deleted, an unmerged one kept, one in use kept, a landed one's
+    add_test(NAME branch_cleanup_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/branch_cleanup.py --self-test)
+    # (Stage 678) tools/reads_audit.py: which files a cached entry opened that its key does not name (run by hand, on Linux)
+    add_test(NAME reads_audit_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/reads_audit.py --self-test)
+    # (Stage 678) tools/pace_daily.py: when the long experiments' daily hold is due, what it keeps, whose alarm it raises
+    add_test(NAME pace_daily_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/pace_daily.py --self-test)
+    # (Stage 682) tools/remote_hold.py: a remote run held on this Mac for the trains, whose turn it is, the keeper's looks
+    add_test(NAME remote_hold_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/remote_hold.py --self-test)
     add_test(NAME dev_kpi_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/dev_kpi.py --self-test)
     # (Stage 332) tools/shares.py: each reason's share merged from the runners' files, by id
     add_test(NAME shares_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/shares.py --self-test)

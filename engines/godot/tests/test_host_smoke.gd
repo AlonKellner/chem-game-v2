@@ -667,8 +667,10 @@ func test_the_wheel_a_pinch_and_a_key_reach_the_rooms_view() -> void:
 func test_the_optical_pass_lies_between_the_two_flat_layers() -> void:
 	# (GAME_SPEC §12.2: a compute shader over the whole screen, which needs a GPU: headless it is
 	# off and says why; its settled picture against the truth: make screenshots)
-	# (Stage 250) the pass, the two screens side by side (hidden until two replays are), the overlay
-	assert_eq(_lab.get_child_count(), 4)
+	# (Stage 250) the pass, the two screens side by side (hidden until two replays are), the overlay; (Stage 715) the
+	# lab's sound, played through a generator
+	assert_eq(_lab.get_child_count(), 5)
+	assert_true(_lab.get_child(4) is AudioStreamPlayer, "the lab's sound")
 	for k in [1, 2]:
 		assert_false((_lab.get_child(k) as Node2D).visible, "no replays side by side")
 	var optics := _lab.get_child(0) as TextureRect

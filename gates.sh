@@ -37,6 +37,10 @@ if [ -z "${GATE_QUEUE_HELD:-}" ]; then
 	fi
 fi
 LEVEL="${LEVEL:-merge}"
+# (Stage 676) the tree this gate judges, its edits with it: a commit made while it runs is not what it ran (the pass was
+# written on whatever HEAD was at its end, and make gate then said nothing had changed since)
+gated_tree() { git rev-parse "$(git stash create 2> /dev/null | grep . || echo HEAD)^{tree}"; }
+tree0=$(gated_tree)
 LOGDIR=$(mktemp -d "${TMPDIR:-/tmp}/chem_gates.XXXXXX")
 declare -a NAMES SECS RESULTS
 status=0
@@ -193,7 +197,7 @@ printf "%-10s %6s  %s\n" gate secs result
 for i in "${!NAMES[@]}"; do
 	printf "%-10s %6d  %s\n" "${NAMES[$i]}" "${SECS[$i]}" "${RESULTS[$i]}"
 done
-grep -h "Passing (\|gate_cache:\|^step cost:\|^!! the step\|^!! flaky" "$LOGDIR"/{ctest,asan,godot,stepcost}.log 2>/dev/null
+grep -h "Passing (\|gate_cache:\|^step cost:\|^!! the step\|^!! flaky\|^!! pace" "$LOGDIR"/{ctest,asan,godot,stepcost}.log 2>/dev/null
 # what the time went to (Stage 68): each ctest run's summed seconds and its slowest entries, so a slow new test is
 # seen at its first gate
 for run in ctest asan; do
@@ -215,7 +219,9 @@ printf "%-10s %6d  %s   (wall; LEVEL=%s%s, LAB_SPARSE=$GATE_SPARSE, logs: %s)\n"
 # (Stage 118) the run in the shared history (tools/gate_report.py reads it): its level, wall, each gate's seconds, the
 # machine's load when it started and how long it waited its turn, what ran and what the cache kept
 # (Stage 121) a pass on a clean tree, by its commit: a pre-land with nothing to merge takes it (tools/land.py, gated)
-if [ $status = 0 ] && [ -z "$(git status --porcelain --untracked-files=no 2> /dev/null)" ]; then
+if [ $status = 0 ] && [ "$(git rev-parse 'HEAD^{tree}')" != "$tree0" ]; then
+	echo "gate: the tree changed while it ran: its pass is not kept for $(git rev-parse --short HEAD) (make gate again)"
+elif [ $status = 0 ] && [ -z "$(git status --porcelain --untracked-files=no 2> /dev/null)" ]; then
 	echo "$(git rev-parse HEAD) $LEVEL $(date +%s)" > "$(git rev-parse --git-dir)/gate_passed"
 fi
 GATE_RECORD_LOAD="$load0" GATE_RECORD_WAITED="${GATE_QUEUE_WAITED_S:-0}" GATE_RECORD_WALL=$(( $(date +%s) - wall0 )) \

@@ -1,7 +1,17 @@
 # The GPU quality knob: OFF to MAX
 
 **Requirements:** R-GPU-1 to R-GPU-6 (see `REQUIREMENTS.md`).
-**Status:** design. Nothing here is built.
+**Status** (2026-12-21; the rows are `ROADMAP.md`'s):
+
+| Stage | State |
+|---|---|
+| T-GPU-1, OFF | **Done: Stage 244** (§3.1); left of its design: the thermal camera's CPU picture |
+| T-GPU-2, tiers at 1080p | **Partly: Stage 187 (the governor of the rays' budget, on the C API and the host), Stages 465 and 484 (five limits on a ray, lifted by level while the frame holds); left: the tiers LOW to ULTRA and their setting, one quality block, the LEAN variant, the first-launch calibration, O4 per tier** |
+| T-GPU-3, render scale | **Open** (studied and not built in Stage 201; T-REN-ZOOM-7 is the same) |
+| T-GPU-4, the re-key throttle | **Partly: Stages 171, 187, 201, 216, 221, 248, 253, 293, 303, 304, 434, 440, 445 (the steaming bath by the governor and a lean pass, not a throttle by tier); left: views seen close still over 8.33 ms (`docs/TDD_651_ZOOM_TRACK_CLOSED.md`)** |
+| T-GPU-5, the CPU frame | **Partly: Stages 311, 312, 347, 377, 412, 422, 431, 502, 512, 559, 570, 577, 580, 586 (84 experiments at 119.5 frames a second on the mean, Stage 559); left: the experiments still short of it** |
+| T-GPU-6, MAX calibrated | **Open** |
+
 **Stage that wrote it:** 141 (2026-12-02).
 
 The user, 2026-12-02:
@@ -43,7 +53,7 @@ These steps run in `ChemLab::_process`, `native/hosts/godot/chem_lab.cpp:263`:
 4. **Settling.** A pixel stops asking when its content key is unchanged and it has at least 4 frames, 128 points and
    noise/TARGET² ≤ points (`optics_pixel.glsl:6565,6650-6657`).
 
-### 1.2 Two couplings the knob must break
+### 1.2 Two couplings the knob must break (**Done: Stage 244**)
 
 - **The probes depend on the GPU pass.** The probes and the thermal camera's readings are computed on the CPU, but
   only inside `compose()`, which runs only when the GPU pass does. With no RenderingDevice (`optics_compute.cpp:357`,
@@ -135,12 +145,12 @@ Each row comes from the code (R4's survey; file:line as given):
 
 | Dial | Today | Effect | Kind |
 |---|---|---|---|
-| Beams' ray budget `rays` | 300,000 a frame, env only (`optics_compute.hpp:118`, `:366`) | **Motion cost** (§1.3) | R, exists; needs a setter on the C API and the host |
+| Beams' ray budget `rays` | 300,000 a frame, env only (`optics_compute.hpp:118`, `:366`) | **Motion cost** (§1.3) | R, exists; needs a setter on the C API and the host (**Done: Stage 187**, `cg_ui_set_governor`) |
 | Screen budget `budget` | 16 points a pixel (`chem_lab.hpp:150`, `glsl:6559`) | A ceiling that does not bind on today's benches (§1.3) | R, exists |
 | Settled accuracy `TARGET` | 2.0 on the eye metric (`glsl:61-68`) | Points scale as 1/TARGET²; the settled picture's noise | C → R |
 | `SETTLED_POINTS`, `SETTLED_FRAMES`, `FRESH_POINTS`, `MOST_POINTS`, `DRIFT_MOST` | 128, 4, 64, 64, 4 | How fast and how far a pixel settles | C → R |
 | `LEAST_BATCH`, `PROXY_POINTS` | 16, 8 | **Floors in every tier.** Below them the colour is wrong, not just noisier (GAME_SPEC §12.2 item 5) | Stay |
-| Meetings `TRACE_MOST` / `TRACE_TURNS` | 16 / 4 (`glsl:1477`; mirrors `optics_trace.hpp:205-212`) | Rims and fillets; 8 meetings is 1.2–1.9 % visible against 128 (`docs/TDD_33_FAST.md:268-270`) | C → R (loop bounds) |
+| Meetings `TRACE_MOST` / `TRACE_TURNS` | 16 / 4 (`glsl:1477`; mirrors `optics_trace.hpp:205-212`) | Rims and fillets; 8 meetings is 1.2–1.9 % visible against 128 (`docs/TDD_33_FAST.md:268-270`) | C → R (loop bounds) (**Done: Stage 484**, on the GPU) |
 | Legs of `ray_met` | 3 (`glsl:4142`): the ray, the first clear reflection (Stage 109) and inner reflections (Stage 133) | The largest feature lever: 3–6 ms in motion for leg 2 | R as a bound; S or a code variant to remove the code |
 | `MAX_LAYERS` | 4 | Bodies a pixel looks through | R as a cap; C for registers |
 | Beam refinement `BEAM_DEEPEST`, `BEAM_BETWEEN`, `BEAM_RAYS_MOST`, `CORRECTION_STRIDE` | 2, 0.5 on the GPU, 100,000, 4 | Bent parts' rays; O8 and O10 | C → R |
@@ -209,7 +219,8 @@ What OFF does:
 
 ### 3.2 The steps above OFF (R-GPU-1, R-GPU-4)
 
-The ladder below is a starting design. Its numbers must be calibrated by §5's method. A tier sets **ceilings**, and a
+**Open: no tier is built** (Stage 187's governor and Stage 484's levels move one default). The ladder below is a starting
+design. Its numbers must be calibrated by §5's method. A tier sets **ceilings**, and a
 governor (§4) moves the continuous dials inside them.
 
 | | LOW | MEDIUM | HIGH (default on the M3 Pro) | ULTRA | MAX |
@@ -259,20 +270,21 @@ governor (§4) moves the continuous dials inside them.
    - The GPU part is the ray budget while moving (§1.3), plus the inner reflections' deferral.
    - The CPU part needs its own work (§7, Open): the 6.9 ms floor, and pouring at about 10 ms.
    - Le Chatelier's bench is tracked separately, with its own target, until the re-key throttle lands.
-2. **A first-launch calibration picks the tier on any machine.**
+2. **A first-launch calibration picks the tier on any machine.** (Open.)
    - It runs a bounded slice of `cost.json` (carry, pour, stir, a 10-frame restart) from HIGH down, in a window.
    - It picks the highest tier whose 95th-percentile frame fits the display's refresh, capped at 120 fps
      (GAME_SPEC §19).
    - The result is kept in `user://` and redone when the GPU or driver changes.
    - On the M3 Pro it lands on HIGH by construction.
-3. **A governor holds the frame inside the tier.**
+3. **A governor holds the frame inside the tier.** (Partly: Stage 187 for the rays, Stage 484 for the ray's limits; left:
+   the render scale.)
    - It moves `rays`, the screen budget and the render scale between the tier's bounds.
    - It is modelled on Unreal's dynamic resolution: a budget, a history, a change threshold, a least period between
      changes, and a drop after consecutive misses
      ([docs](https://dev.epicgames.com/documentation/en-us/unreal-engine/dynamic-resolution-in-unreal-engine)).
    - Metal gives no GPU timestamps in this host (`chem_lab.hpp:102`), so the governor counts missed refreshes.
    - It checks the CPU frame first: no pass dial helps a CPU-bound frame.
-4. **The player sees** the tier as a setting, OFF to MAX, with "Automatic" (calibrated) as the default. They also see
+4. (Open; Stage 238 has the governor alone as a setting.) **The player sees** the tier as a setting, OFF to MAX, with "Automatic" (calibrated) as the default. They also see
    whether the governor is lowering it right now.
 
 ## 5. Measuring and accepting a tier (R-GPU-6)

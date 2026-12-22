@@ -2533,7 +2533,8 @@ Refusal World::set_tube_gel(int tube, bool gel) {
 	if (stepping()) {
 		return Refusal::MidStep;
 	}
-	if (tube < 0 || static_cast<size_t>(tube) >= tubes_.size() || tubes_[static_cast<size_t>(tube)].off) {
+	// (Stage 689: one taken off too: it keeps its gel, and a save of it is loaded as it was)
+	if (tube < 0 || static_cast<size_t>(tube) >= tubes_.size()) {
 		return Refusal::BadValue;
 	}
 	tubes_[static_cast<size_t>(tube)].gel = gel;

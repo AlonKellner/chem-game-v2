@@ -245,6 +245,8 @@ struct ItemView {
 	double bed_share = 0.5;
 	// (Stage 554) what rests in it has grown into one piece: it neither pours nor slumps
 	bool block = false;
+	// (Stage 661) and it has let go of its glass, melted at its faces: one free piece, afloat where its liquid bears it
+	bool let_go = false;
 	// how much of a heap's slope what rests in it keeps: all of it at a heap's packing, none once it is a block (what filled
 	// its pores did so to its liquid's surface, level)
 	double heaps() const;
@@ -390,6 +392,12 @@ struct ItemView {
 	// number (its bubbles the gas's size and rise: the same departure in the same liquid)
 	double bubble_number = 0.0, bubble_radius_cm = 0.0, bubble_rise_cm_s = 0.0;
 	double gas_number = 0.0, gas_radius_cm = 0.0, gas_rise_cm_s = 0.0, plume_number = 0.0;
+	// (Stage 715, GAME_SPEC §13.22) what its sound is made of: the steam bubbles leaving the floor a second, a reaction's
+	// gas's bubbles a second (an electrode's plume's among them), and the plume's own size; the liquid's density
+	// (kg/m^3), its kinematic viscosity (m^2/s), the pressure over it, and that pressure less the bulk's own vapour
+	// pressure (Pa: what crushes a steam bubble that leaves the floor's hot layer)
+	double steam_per_s = 0.0, gas_per_s = 0.0, plume_per_s = 0.0, plume_bubble_cm = 0.0;
+	double liquid_kg_m3 = 0.0, liquid_nu = 0.0, liquid_pa = 0.0, subcooled_pa = 0.0;
 	// (Stage 369, GAME_SPEC §11 Steam over a mouth) what its open mouth sends out into the room, derived from the state
 	// (the step's exchange at the mouth's law, and what its last step's settling drove out), not state: each liquid's
 	// vapour, the heat its gases carry and their lightness; what the picture draws its steam by (none: no vapour leaves)
@@ -554,6 +562,10 @@ struct ItemView {
 // its wall's knots, none under nought, summed to its mol (to a billionth), and none at a knot its own cell does not own
 // (its wet wall's under its split, its dry wall's over it). "" where it holds; else what fails
 std::string check_WP2(const ItemView &v);
+// (Stage 661, GAME_SPEC §18 H4) a block is held where it froze until it melts: between two views of one vessel a step or
+// more apart, a block is off its floor only once it has let go, and it lets go only where its solid fell (it melted at
+// its faces). "" where it holds; else what fails
+std::string check_H4(const ItemView &before, const ItemView &after);
 
 // What the lab says happened (GAME_SPEC §13.4), at a level the player may
 // silence: a detail, an event, a warning, a danger.

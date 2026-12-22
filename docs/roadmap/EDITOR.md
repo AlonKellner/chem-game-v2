@@ -1,7 +1,7 @@
 # The editor: authoring experiments without C++
 
 **Requirements:** R-ED-1 to R-ED-8 (`REQUIREMENTS.md`).
-**Status:** design. Nothing here is built.
+**Status** (2026-12-21): built, §3's steps 1 to 6 (T-ED-1 to T-ED-5, Stages 143 to 245); step 7 (T-ED-6) in part.
 **Stage:** 141 (2026-12-02).
 **Research** (every loader's keys, draft JSON Schemas, comparable products): `research/R6_editor.md`.
 
@@ -11,6 +11,8 @@ The earlier answer it endorsed: a bench editor, a tutorial editor, and documente
 build their own experiments, unknowns and quotas to fit a syllabus.
 
 ## 1. What an experiment is made of today
+
+(As of Stage 141, before the stages of §3: strict keys and the JSON Schemas are Stage 143's.)
 
 An experiment is three files:
 - **a bench**, `chem-bench/2`, loaded by `Lab::open` (`native/game/src/lab.cpp:29-707`). Its keys are `format`,
@@ -235,33 +237,36 @@ play) and T-PACK-2 (the bake); a fictional reagent with estimated properties is 
 - **What already works.** It is safe in principle: `Reaction::make` refuses an unbalanced reaction at run time, so the
   build's `static_assert` is a second proof, not the only one. A `Simulation` already takes its own reaction list
   (`sim.hpp:133`).
-- **What blocks it:**
+- **What blocked it at Stage 141** (lifted in part since, by Stages 148, 470 and 478: a table owns its names, its
+  spectra and its electrodes, and is read in play; a set still holds the build's species first, until T-FND-4):
   - Ids are `string_view`s into static storage.
   - `builtin_species()` is a global singleton read everywhere.
   - A save stores a species count and assumes the table only grows at its end.
   - Spectra, solution data and liquid data are compiled per species, and the spectra are part of `RENDERER_KEY`.
 - **The order:**
-  1. Per-bench reaction subsets: disabling reactions is cheap and needs no new identity.
+  1. Per-bench reaction subsets: disabling reactions is cheap and needs no new identity. **Done: Stage 386** (a
+     bench's `laws`: a reaction rated, instant or inert).
   2. Fictional reagents ("unknown acid X", a custom pKa and spectrum), appended, keyed by id in saves, and marked
-     design. This is ChemCollective's most-used authoring feature.
-  3. Pack reactions over existing and pack species.
+     design. This is ChemCollective's most-used authoring feature. **Open** (T-GEN-12).
+  3. Pack reactions over existing and pack species. **Open** (T-PACK-2; Stage 478 reads them in play, no pack yet).
 - This shares its first step with the organic track's species identity by id (`UPPER_YEARS_ORGANIC_BIO_POLYMER.md`
   §2). Do it once, for both.
 
 ## 3. Order of work
 
 1. **The descriptor table:** strict keys, `chem_tool schema` and the drift ctests. No screen work, but every later
-   step is safer.
-2. **`Lab::bench()`**, round-trip tested.
+   step is safer. **Done: Stage 143** (T-ED-1).
+2. **`Lab::bench()`**, round-trip tested. **Done: Stage 198** (T-ED-2).
 3. **`chem_tool verify`**: the harness moved into `native/game`, the unknowns' sweep and the golden record, exposed
-   in the C API.
-4. **File-declared limits and per-student seeds** (§2.7). Stage 214; the seeds per student retired in Stage 231, the
-   limits kept as a level's rules.
+   in the C API. **Done: Stages 199, 203, 204** (T-ED-2). A pack's own golden records are T-PACK-4's.
+4. **File-declared limits and per-student seeds** (§2.7). **Done: Stage 214** (T-ED-3); the seeds per student retired in
+   Stage 231, the limits kept as a level's rules.
 5. **The author mode:** the palette, the inspector, the tutorial recorder and the text panels. Tested by `Ui::locate`
-   and a person-paced play in `data/plays/`.
-6. **Packs:** simplified (§2.6): a zip of levels, `user://packs/`, each level's identity. Versions and migrations
-   later.
-7. **Later:** reaction subsets, then fictional species and reactions (§2.8).
+   and a person-paced play in `data/plays/`. **Done: Stages 220, 227, 230, 234, 237, 240** (T-ED-4).
+6. **Packs:** simplified (§2.6): a zip of levels, `user://packs/`, each level's identity. **Done: Stage 245** (T-ED-5).
+   Versions and migrations later (T-PACK-1, T-PACK-14).
+7. **Later:** reaction subsets, then fictional species and reactions (§2.8; T-ED-6). **Partly: Stage 386** (the
+   subsets)**; left: fictional reagents (T-GEN-12), a pack's species and reactions (T-PACK-2).**
 
 ## 4. Open
 

@@ -265,7 +265,7 @@ auto Ui::Impl::item_at(float x, float y, int except, bool on_bench, bool in_fron
 	float nearest_d = 0.0f;
 	for (int i = static_cast<int>(view.items.size()) - 1; i >= 0; --i) {
 		const std::string &place = view.items[static_cast<size_t>(i)].place;
-		if (i == except || view.items[static_cast<size_t>(i)].kind == "tray" || (on_bench && place != "bench" && place != "on" && place != "under" && place != "in" && place != "circuit") ||
+		if (i == except || view.items[static_cast<size_t>(i)].kind == "tray" || (on_bench && !in_reach(view.items[static_cast<size_t>(i)])) ||
 				!visible(i) || (place == "in") != in_front) {
 			continue;
 		}
@@ -365,6 +365,9 @@ auto Ui::Impl::spectro_buttons(int index) const -> std::vector<std::pair<std::st
 
 auto Ui::Impl::stir_rect(int index, Rect &r) const -> bool {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
+	if (Rect track; valve_rect(index, track)) {
+		return false; // (Stage 686) a burette's, a pipette's: the readout draws its tap there, and no stirring
+	}
 	if (index != selected || v.kind != "vessel" || v.place != "bench" || !(v.liquid_ml > 0.0) || draft.edit != Draft::None || v.glassware == "thermometer") { // (Stage 100: sealed glass)
 		return false;
 	}
@@ -700,7 +703,21 @@ auto Ui::Impl::type_amount(Ui::Key key, uint32_t codepoint) -> void {
 
 auto Ui::Impl::act(const json &command) -> bool {
 	std::string why;
-	const bool ok = lab->command(command.dump(), why);
+	const std::string text = command.dump();
+	const bool tried = clearing;
+	if (clearing && !clears(text)) { // (Stage 689) not asked for, and it clears nothing: refused, nothing changed
+		return not_now();
+	}
+	const bool ok = lab->command(text, why);
+	if (ok) {
+		cleared = cleared || tried;
+		clearing = false;
+		if (command.value("do", "") == "take") {
+			last_take = text;
+		}
+	} else {
+		keep_refusal(command);
+	}
 	return acted(ok, why);
 }
 
@@ -713,6 +730,9 @@ auto Ui::Impl::acted(bool ok, const std::string &why) -> bool {
 	message = ideal_shown ? ideal_says : real_says;
 	if (faced) {
 		other_face.message = ideal_shown ? real_says : ideal_says;
+	}
+	if (cleared && ok && running()) { // (Stage 689) taken, and the step said again
+		message = "Out of the way, as the lab asked. The tutorial asks: " + tutorial->view().text;
 	}
 	return shown_ideal ? !ideal : ok;
 }
@@ -1535,9 +1555,7 @@ auto Ui::Impl::pours_into(int carried, int target) const -> bool {
 	if (carried < 0 || target < 0 || carried == target) {
 		return false;
 	}
-	const ItemView &a = view.items[static_cast<size_t>(carried)], &b = view.items[static_cast<size_t>(target)];
-	// (a burette or a pipette delivers by its tip: Stage 52; a drained funnel's residue is scraped out: Stage 59)
-	return a.kind == "vessel" && !a.glassware.empty() && (!has_outlet(a) || residue_only(a)) && b.kind == "vessel" && !b.condenser && b.place == "bench";
+	return lab::pours_into(view.items[static_cast<size_t>(carried)], view.items[static_cast<size_t>(target)]); // (Stage 691: the plays' rule too)
 }
 
 auto Ui::Impl::put_back() -> void {

@@ -568,6 +568,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		v.bed_share = item.grown;
 		v.cream_share = v.cream_share > 0.0 ? item.grown : v.cream_share;
 		v.block = Lab::Impl::block(item);
+		v.let_go = v.block && item.let_go;
 		for (ItemView::Stratum &s : v.strata) {
 			if (s.share < flocs::constants().packing) {
 				continue; // (a sludge, level as it is)
@@ -1211,6 +1212,10 @@ auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const
 		v.plume_radius_cm = radius * 100.0;
 		v.plume_foot_cm = rod.foot * 100.0;
 		v.plume_rod = names[static_cast<size_t>(most - rod_mol.begin())];
+		if (column.gas_diameter_m > 0.0) { // (Stage 715) its bubbles a second, for the sound
+			v.plume_per_s = p.gas_m3_s / (3.14159265358979323846 / 6.0 * column.gas_diameter_m * column.gas_diameter_m * column.gas_diameter_m);
+			v.plume_bubble_cm = column.gas_diameter_m * 50.0;
+		}
 		for (size_t k = 0; k < rod_mol.size(); ++k) {
 			gas_mol += k == static_cast<size_t>(most - rod_mol.begin()) ? 0.0 : rod_mol[k]; // (any other rod's: through the liquid)
 		}
@@ -1237,6 +1242,14 @@ auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const
 		v.gas_radius_cm = b.gas_diameter_m * 50.0;
 		v.gas_rise_cm_s = b.gas_rise * 100.0;
 	}
+	// (Stage 715, GAME_SPEC §13.22) what the sound takes: the bubbles a second, the liquid, what crushes a steam bubble
+	v.steam_per_s = b.boiling ? b.per_second : 0.0;
+	v.gas_per_s = b.gas_diameter_m > 0.0 ? f.gas_m3_s / (3.14159265358979323846 / 6.0 * b.gas_diameter_m * b.gas_diameter_m * b.gas_diameter_m) : 0.0;
+	const bubbles::Water liquid = bubbles::water_at(f.bulk_c, &table());
+	v.liquid_kg_m3 = liquid.rho;
+	v.liquid_nu = liquid.nu;
+	v.liquid_pa = f.pressure_pa;
+	v.subcooled_pa = std::max(f.pressure_pa - f.water_activity * bubbles::saturation_pressure(kelvin, &table()), 0.0);
 }
 
 // (Stage 369, GAME_SPEC §11 Steam over a mouth) what an open mouth sends out into the room, a second: each gas by the
@@ -1999,6 +2012,19 @@ auto Lab::Impl::puddle_views(LabView &out) const -> void {
 		v.gone = was(m.gone_cm, m.gone_ml, m.gone_made);
 		out.merges.push_back(std::move(v));
 	}
+}
+
+std::string check_H4(const ItemView &before, const ItemView &after) {
+	if (after.block && !after.let_go && after.off_ml > 0.0) {
+		return "H4: " + after.id + "'s block is held by its glass, yet " + std::to_string(after.off_ml) + " mL of it is off its floor";
+	}
+	if (after.let_go && !after.block) {
+		return "H4: " + after.id + " has let go of its glass with no block";
+	}
+	if (after.let_go && !before.let_go && before.block && !(after.solid_ml < before.solid_ml)) {
+		return "H4: " + after.id + "'s block let go of its glass with nothing of it melted (" + std::to_string(before.solid_ml) + " to " + std::to_string(after.solid_ml) + " mL)";
+	}
+	return "";
 }
 
 std::string check_WP2(const ItemView &v) {

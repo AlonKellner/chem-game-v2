@@ -2,31 +2,23 @@
 	"format": "chem-smooth-record/1",
 	"id": "settle_or_spin",
 	"unresolved": 0,
-	"million_samples": 5,
+	"million_samples": 7,
 	"rows": [
 		{
 			"step": 2,
 			"title": "Base into tube B",
 			"thing": "standing",
 			"frames": 1,
-			"eye": 26.0,
-			"tiles": 3
+			"eye": 13.2,
+			"tiles": 2
 		},
 		{
 			"step": 3,
 			"title": "Tube B and its balance in the centrifuge",
 			"thing": "spun",
 			"frames": 1,
-			"eye": 25.4,
-			"tiles": 3
-		},
-		{
-			"step": 3,
-			"title": "Tube B and its balance in the centrifuge",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 70.4,
-			"tiles": 3
+			"eye": 14.2,
+			"tiles": 2
 		}
 	]
 }

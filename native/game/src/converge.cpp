@@ -112,7 +112,14 @@ ConvergeRun converge_play(std::string_view bench_json, std::string_view script_j
 			run.failed = c.dump() + ": " + why;
 			break;
 		}
-		run.after.push_back(converge_readings(l->view()));
+		const LabView seen = l->view();
+		ConvergeReadings now = converge_readings(seen);
+		for (const ItemView &i : seen.items) {
+			if (i.absorbance) { // (Stage 690) an instrument's own absorbance (a spectrophotometer's, a centrifuge's cursor): the engine's evaluation reads it
+				now[i.id + " A"] = ConvergeReading{ *i.absorbance, 0.001 };
+			}
+		}
+		run.after.push_back(std::move(now));
 	}
 	run.ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
 	run.steps = l->step();

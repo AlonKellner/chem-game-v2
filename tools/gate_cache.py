@@ -68,12 +68,17 @@ written under a lock, so gates in several worktrees share what passed.
 """
 import glob
 import hashlib
+import html
 import json
 import os
 import re
 import statistics
 import subprocess
 import sys
+import tempfile
+import threading
+import time
+import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -381,6 +386,66 @@ def quiet_costs(kind):
         return {}
 
 
+# (Stage 678, docs/TDD_678_WHAT_THE_BUDGET_LEAVES.md) An entry this machine never timed costs what GitHub's runners
+# measured: the newest full gate's history, fetched once a day at most. Guessed at UNMEASURED_S, 484 of 3,320 entries
+# went last in the budget and were left out of every commit gate, 319 of them of under a second.
+RUNNERS_EVERY_S = 86400
+RUNNERS_RETRY_S = 3600
+RUNNERS_STATE = "gate-state-core-full"  # (the artifact of a passed full gate, preland.yml's: gate.yml)
+
+
+def runners_path(kind):
+    return os.path.join(COSTS, "runners-" + kind + ".json")
+
+
+def runners_costs(kind):
+    """An entry's least time on GitHub's runners, by its case: {} where none was fetched."""
+    try:
+        return json.load(open(runners_path(kind)))["costs"]
+    except (OSError, ValueError, KeyError):
+        return {}
+
+
+def runners_fetch(kind="build-core", now=None, gh=None):
+    """The newest passed full gate's costs into COSTS, where the last are over RUNNERS_EVERY_S old (a fetch that failed,
+    tried again after RUNNERS_RETRY_S). Whether they were fetched; a failure is said and costs nothing: the old ones stay."""
+    now = time.time() if now is None else now
+    path = runners_path(kind)
+    try:
+        kept = json.load(open(path))
+    except (OSError, ValueError):
+        kept = {}
+    if now - kept.get("made", 0) < RUNNERS_EVERY_S or now - kept.get("failed", 0) < RUNNERS_RETRY_S:
+        return False
+
+    def run_gh(*args):
+        return subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "ci.py"), "gh", *args], cwd=ROOT,
+                              capture_output=True, text=True, timeout=120)
+    gh, why = gh or run_gh, ""
+    try:
+        r = gh("run", "list", "--workflow", "preland.yml", "--status", "success", "--limit", "5", "--json", "databaseId")
+        for one in json.loads(r.stdout) if r.returncode == 0 else []:
+            with tempfile.TemporaryDirectory() as d:
+                if gh("run", "download", str(one["databaseId"]), "-n", RUNNERS_STATE, "-D", d).returncode != 0:
+                    continue
+                hist = json.load(open(os.path.join(d, "costs", kind + ".history.json")))
+            kept = {"made": now, "run": one["databaseId"], "costs": {k: min(v) for k, v in hist.items() if v}}
+            break
+        else:
+            why = "no run with its costs"
+    except (OSError, ValueError, subprocess.TimeoutExpired) as e:
+        why = str(e)[:120]
+    if why:
+        print(f"gate_cache: the runners' costs not fetched ({why})", flush=True)
+        kept["failed"] = now
+    os.makedirs(COSTS, exist_ok=True)
+    tmp = f"{path}.{os.getpid()}.tmp"
+    with open(tmp, "w") as f:
+        json.dump(kept, f, sort_keys=True)
+    os.replace(tmp, path)
+    return not why
+
+
 def costs_of(path):
     """ctest's measured seconds an entry (Testing/Temporary/CTestCostData.txt: name, runs, seconds). (Stage 379) An
     entry of no runs is not measured, not 0 s: ctest writes "name 0 0" for one it has never seen pass (a timeout
@@ -406,9 +471,9 @@ TOOLING = ("tools/", ".gitattributes", "Makefile", "gates.sh", ".github/", "nati
 TOOL_MOST_S = float(os.environ.get("GATE_TOOL_MOST_S", "60") or 0)
 
 
-def tooling_changed(root=None):
+def tooling_changed(root=None, only=TOOLING):
     """(Stage 459) The files of the tooling (TOOLING) the branch changed since it left main, its edits too: []
-    where none (or where it cannot be told)."""
+    where none (or where it cannot be told). (Stage 678) ONLY (): every file."""
     bases = [b for b in (git_or_empty("merge-base", "HEAD", ref).strip() for ref in ("main", "origin/main")) if b]
     if not bases:
         return []
@@ -418,7 +483,38 @@ def tooling_changed(root=None):
     base = bases[1] if newer else bases[0]
     names = set(git_or_empty("diff", "--name-only", base).split()) | set(git_or_empty("diff", "--name-only").split())
     names |= {l[3:].strip() for l in git_or_empty("status", "--porcelain").splitlines() if l.startswith("??")}
-    return sorted(n for n in names if n.startswith(TOOLING) or n in TOOLING)
+    return sorted(n for n in names if not only or n.startswith(only) or n in only)
+
+
+OWN_MOST = 150  # (Stage 678) a data file more entries read than this is no entry's own (data/benches/lab.json: 352)
+
+
+def changed_files():
+    """(Stage 678) The files the branch changed since it left main, its edits and new files too."""
+    return tooling_changed(only=())
+
+
+def own_first(run, impact_map, cost_of, changed, most_s):
+    """(Stage 678) Of RUN, the entries the budget leaves alone because the branch CHANGED their own test file, or a data
+    file of theirs (the impact map's: one at most OWN_MOST entries read), the cheapest first within MOST_S seconds: (those,
+    the rest, how many of theirs did not fit). A stage that adds a number to data/sources.json runs the test that reads it
+    (Stage 674's lab_tests.provenance.3 was left out, and failed on its train)."""
+    changed, readers = set(changed), {}
+    for e in impact_map.values():
+        for f in e.get("data") or []:
+            if f in changed:
+                readers[f] = readers.get(f, 0) + 1
+    data = {f for f, n in readers.items() if n <= OWN_MOST}
+
+    def owns(n):
+        e = impact_map.get(n) or {}
+        return (e.get("test_file") or test_file_of(n)) in changed or any(f in data for f in e.get("data") or [])
+    mine, took, own = [n for n in run if owns(n)], 0.0, set()
+    for n in sorted(mine, key=lambda n: (cost_of(n), n)):
+        if took + cost_of(n) <= most_s:
+            took += cost_of(n)
+            own.add(n)
+    return [n for n in run if n in own], [n for n in run if n not in own], len(mine) - len(own)
 
 
 def is_tool_entry(cmd):
@@ -491,11 +587,36 @@ def reached_key(name, t, props, cmd, build, deps, impact_map, env, cache, use_ca
 _outside = {}
 
 
-def read_outside(name, impact_map):
-    """(Stage 390) The files outside DATA an entry read (the map's: a test of the sources, a corpus under native/tests),
-    as one fingerprint: a binary's key holds them, so a pass at it is a pass of what the entry read. [] where it read
-    none or is not mapped (the key as before Stage 390)."""
-    outside = sorted(d for d in (impact_map.get(name) or {}).get("data", []) if d.split("/")[0] not in DATA)
+TEST_FILES = {"lab_tests": "native/tests/game/test_%s.cpp", "chem_tests": "native/tests/test_%s.cpp"}
+NAMED = re.compile(r'"/?((?:native|tools|engines|docs|\.github)/[^"\s\\]*[^"\s\\/])/?"')
+
+
+def test_file_of(name):
+    """The source of a test binary's entry, by its name ("lab_tests.state.1": native/tests/game/test_state.cpp)."""
+    binary, _, rest = name.partition(".")
+    return TEST_FILES.get(binary, "%s") % rest.split(".")[0]
+
+
+def named_outside(name, root=None, memo={}):
+    """(Stage 678) The files and directories outside DATA that an entry's own test source names in its strings: an entry the
+    impact map does not hold read them too, with nothing in its key to say so (the audit, tools/reads_audit.py: 13 entries,
+    a corpus, two saves, the pass's host and the lab's sources among what they read)."""
+    path = os.path.join(root or ROOT, test_file_of(name))
+    if path not in memo:
+        try:
+            text = re.sub(r'"\s*/\s*"', "/", open(path, encoding="utf-8").read())  # (root / "native" / "game": one path)
+        except OSError:
+            text = ""
+        memo[path] = sorted({f for f in NAMED.findall(text) if os.path.exists(os.path.join(root or ROOT, f))})
+    return memo[path]
+
+
+def read_outside(name, impact_map, root=None):
+    """(Stage 390) The files outside DATA an entry read (the map's: a test of the sources, a corpus under native/tests;
+    Stage 678: and what its own source names, mapped or not), as one fingerprint: a binary's key holds them, so a pass at
+    it is a pass of what the entry read. [] where it read none (the key as before Stage 390)."""
+    outside = sorted({d for d in (impact_map.get(name) or {}).get("data", []) if d.split("/")[0] not in DATA}
+                     | set(named_outside(name, root)))
     if not outside:
         return []
     if tuple(outside) not in _outside:
@@ -510,6 +631,10 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
     seed_costs(build)
     # a limit names a tree's costs by its file, or by its kind (build-core, build-asan): then this worktree's tree
     # of that kind and every other worktree's (the shared file)
+    if (budget > 0 or local > 0) and not os.environ.get("CI"):
+        runners_fetch()
+    theirs = runners_costs("build-core")
+
     def costs_for(spec, seeded=True):
         if os.path.sep in spec or spec.endswith(".txt"):
             return costs_of(spec)
@@ -518,6 +643,8 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
         # measured alone, for a time limit
         seed = seed_of(spec) if seeded else {}
         merged = {name: seed[i] for name, i in ident.items() if i in seed}
+        if seeded:  # (Stage 678) then the runners' own, where this machine has measured none
+            merged.update({name: theirs[i] for name, i in ident.items() if i in theirs})
         merged.update(costs_of(shared_costs(spec)))
         merged.update(costs_of(tree_costs(os.path.join(os.path.dirname(build), spec))))
         quiet = quiet_costs(spec)  # (Stage 118: an entry's quietest recent run, by its case, where it has one)
@@ -601,10 +728,14 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
             # (Stage 119) a script entry that names what it reads (CMake's `reads:PATH` labels): keyed by those paths'
             # content, its command (the repo's root left out), its environment, and any binary of the tree it is given
             reads = sorted(l[6:] for l in props["LABELS"] if l.startswith("reads:"))
-            given = [(os.path.relpath(a, build), sha_binary(a)) for a in cmd[1:]
-                     if os.path.isfile(a) and os.path.abspath(a).startswith(build + os.sep)]
+            given = tree_binaries(cmd[1:], build)
             key = hashlib.sha256(json.dumps(["reads", [c.replace(ROOT, "") for c in cmd], props.get("ENVIRONMENT"), env,
                                              fingerprint(reads), given]).encode()).hexdigest()
+            # (Stage 668) one that runs a binary of the tree: by its reach where the map has it, as a binary's entry
+            if given and deps is not None:
+                reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env)
+                if reach is not None:
+                    key, by_reach = ["reach:" + reach, key], by_reach + 1
             keys[name] = key
             if use_cache and passed(cache, entry_of(build, name), key):
                 skipped.append(name)
@@ -668,15 +799,24 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
             print(f"gate_cache: the branch changed the tooling ({', '.join(changed[:4])}"
                   + (", ..." if len(changed) > 4 else "") + f"): its {len(own)} tool entries run whatever the budget "
                   f"({sum(map(cost_of, own)):.0f} s of their quiet cost)", flush=True)
+        mine, rest, over = own_first(rest, impact_map, cost_of, changed_files(), budget * jobs)
+        if mine:
+            print(f"gate_cache: {len(mine)} entries whose own test or data file the branch changed run whatever the budget "
+                  f"({sum(map(cost_of, mine)):.0f} s of their quiet cost)" + (f"; {over} more of them past {budget * jobs:g} s"
+                                                                              if over else ""), flush=True)
         run, deferred = budget_select(rest, cost_of, budget, jobs, share)
-        run = own + run
+        run = own + mine + run
+        left_file = os.path.join(build, "Testing", "left_out.txt")
+        os.makedirs(os.path.dirname(left_file), exist_ok=True)
+        with open(left_file, "w") as f:  # (Stage 678) what the branch reaches and this gate did not run: a line each
+            f.write("".join(f"{n} {cost_of(n):.1f}\n" for n in deferred))
         if deferred:
             heavy = sorted(deferred, key=lambda n: -cost_of(n))[:6]
             print(f"gate_cache: within the land's budget of {budget:g} s on {jobs} cores ({share:.0%} of them free of "
                   f"the machine's other work, a load of {load1:.0f}): {len(run)} run "
                   f"({sum(map(cost_of, run)):.0f} s of their quiet cost), {len(deferred)} left to main's verification "
                   f"({sum(map(cost_of, deferred)):.0f} s: {', '.join(f'{n} {cost_of(n):.0f}s' for n in heavy)}"
-                  + (", ..." if len(deferred) > len(heavy) else "") + ")", flush=True)
+                  + (", ..." if len(deferred) > len(heavy) else "") + f"; every name: {os.path.relpath(left_file)})", flush=True)
     # (Stage 210) this machine's share (make quick: no local run past LOCAL_MOST_S): what fits, the cheapest first; the
     # rest on GitHub's runners (tools/remote.py), named in a file
     rest_file = os.path.join(build, "Testing", "local_rest.txt")
@@ -704,6 +844,30 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
                 subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "remote.py"), "check", "--entries",
                                 rest_file, "--no-wait"])
     return Selection(build, listing, ident, keys, run, skipped, costs_for)
+
+
+# (Stage 668) A path of the tree in a script's command: an argument of its own, or named inside one (`sh -c
+# "\"BUILD/chem_tool\" verify ..."`, every golden record's and carry's entry). Before, only an argument of its own
+# counted: a script that ran chem_tool inside its string was keyed by its labels alone, and a change to the game's code
+# that touched no data left its key, and its cached pass, as they were (carry_record failed on main unseen, 2026-12-21).
+TREE_PATH = r"[^\s\"';|&()<>]+"
+LINKED = {}  # (a binary's libraries, read once a run: a hundred golden records name one chem_tool)
+
+
+def tree_binaries(args, build):
+    """The files of BUILD that ARGS name, whole or inside them, and the shared libraries of BUILD they link, with their
+    binaries' hashes: [(path in BUILD, sha)]."""
+    out = {}
+    for a in args:
+        for p in [a] + re.findall(re.escape(build + os.sep) + TREE_PATH, a):
+            if os.path.isfile(p) and os.path.abspath(p).startswith(build + os.sep):
+                out.setdefault(os.path.relpath(p, build), p)
+    for p in list(out.values()):
+        if p not in LINKED:
+            LINKED[p] = linked_libs(p, build)
+        for lib in LINKED[p]:
+            out.setdefault(os.path.relpath(lib, build), lib)
+    return [(rel, sha_binary(p)) for rel, p in sorted(out.items())]
 
 
 def ctest(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, results_out=None, local=0.0):
@@ -764,7 +928,142 @@ def write_limits(build, names, cost):
     return limits
 
 
-def run_ctest(build, names, jobs, tag=""):
+# (Stage 760) A hang names itself: an entry still running near its time limit (Stage 346) has its process's threads'
+# stacks taken (gdb, else eu-stack) before ctest kills it, printed and kept in Testing/hangs/<entry>.txt. On 2026-12-22
+# smooth_screen.18 was cut at 300 s under the sanitizers, a hundred times its 3.2 s, and nothing said where it stood.
+# Linux alone (its /proc); GATE_STACKS=0: off. Taken LEAD_S before the limit (a tenth of it where that is less).
+STACKS = os.environ.get("GATE_STACKS", "1")
+STACKS_LEAD_S = float(os.environ.get("GATE_STACKS_LEAD_S", "30"))
+STACKS_MOST_LINES = 600  # (printed of a process; the file has all)
+
+
+def stacks_at(limit):
+    """(Stage 760) The seconds an entry with LIMIT has run when its stacks are taken."""
+    return limit - min(STACKS_LEAD_S, 0.1 * limit)
+
+
+def commands_of(listing, names):
+    """(Stage 760) {argv tuple: entry} of NAMES, from ctest's --show-only=json-v1 LISTING."""
+    wanted = set(names)
+    return {tuple(t["command"]): t["name"] for t in listing.get("tests", []) if t["name"] in wanted and t.get("command")}
+
+
+def procs(proc="/proc"):
+    """(Stage 760) {pid: (ppid, argv tuple)} of this machine's processes, from PROC."""
+    out = {}
+    for d in os.listdir(proc):
+        if not d.isdigit():
+            continue
+        try:
+            stat = open(os.path.join(proc, d, "stat")).read()
+            argv = open(os.path.join(proc, d, "cmdline"), "rb").read().split(b"\0")
+        except OSError:
+            continue
+        ppid = int(stat[stat.rindex(")") + 2:].split()[1])
+        out[int(d)] = (ppid, tuple(a.decode(errors="replace") for a in argv if a))
+    return out
+
+
+def tree_of(pid, table):
+    """(Stage 760) PID and every process under it, in TABLE ({pid: (ppid, argv)}), parents first."""
+    out, frontier = [pid], [pid]
+    while frontier:
+        frontier = [p for p, (pp, _) in sorted(table.items()) if pp in frontier and p not in out]
+        out += frontier
+    return out
+
+
+def due(running, commands, limits, now):
+    """(Stage 760) Of RUNNING ({pid: (argv, first seen)}), the (pid, entry, seconds, limit) whose entry (COMMANDS) has run
+    to its stacks' time under LIMITS."""
+    out = []
+    for pid, (argv, since) in sorted(running.items()):
+        name = commands.get(argv)
+        if name in limits and now - since >= stacks_at(limits[name]):
+            out.append((pid, name, now - since, limits[name]))
+    return out
+
+
+def stack_command(pid):
+    """(Stage 760) The command that prints PID's threads' stacks, or None: gdb (else eu-stack); through sudo where Yama
+    lets only a process's ancestors trace it (a runner's default: ctest's child is no child of gdb's)."""
+    import shutil
+    if shutil.which("gdb"):
+        cmd = ["gdb", "-batch", "-nx", "-p", str(pid), "-ex", "set pagination off", "-ex", "thread apply all bt", "-ex", "detach"]
+    elif shutil.which("eu-stack"):
+        cmd = ["eu-stack", "-p", str(pid)]
+    else:
+        return None
+    try:
+        scope = open("/proc/sys/kernel/yama/ptrace_scope").read().strip()
+    except OSError:
+        scope = "0"
+    if scope != "0" and os.geteuid() != 0 and shutil.which("sudo"):
+        cmd = ["sudo", "-n"] + cmd
+    return cmd
+
+
+class StackWatch:
+    """(Stage 760) While a ctest runs (CTEST, its Popen): each of its entries' processes near its limit has its stacks
+    taken, once, into BUILD's Testing/hangs/."""
+
+    def __init__(self, build, ctest, commands, limits, every=2.0, table=procs, command=stack_command, say=print):
+        self.build, self.ctest, self.commands, self.limits = build, ctest, commands, limits
+        self.every, self.table, self.command, self.say = every, table, command, say
+        self.taken, self.stop = [], threading.Event()
+        self.thread = threading.Thread(target=self.run, daemon=True)
+
+    def __enter__(self):
+        self.thread.start()
+        return self
+
+    def __exit__(self, *exc):
+        self.stop.set()
+        self.thread.join(timeout=120)
+
+    def run(self):
+        running, done = {}, set()
+        while not self.stop.wait(self.every):
+            try:
+                table = self.table()
+            except OSError:
+                continue
+            now = time.monotonic()
+            children = {p: argv for p, (pp, argv) in table.items() if pp == self.ctest.pid}
+            running = {p: running.get(p, (argv, now)) for p, argv in children.items()}
+            for pid, name, ran, limit in due(running, self.commands, self.limits, now):
+                if pid not in done:
+                    done.add(pid)
+                    self.take(pid, name, ran, limit, table)
+
+    def take(self, pid, name, ran, limit, table):
+        head = f"!! gate_cache: {name} still running at {ran:.0f} s of its {limit:.0f} s limit: its threads' stacks"
+        parts = []
+        for p in tree_of(pid, table):
+            cmd = self.command(p)
+            if cmd is None:
+                parts.append(f"(no gdb or eu-stack here: process {p} not read)")
+                break
+            try:
+                done = subprocess.run(cmd, capture_output=True, text=True, timeout=90)
+                text = done.stdout + done.stderr
+            except (OSError, subprocess.TimeoutExpired) as e:
+                text = f"({' '.join(cmd[:3])}: {e})"
+            parts.append(f"== process {p}: {' '.join(table.get(p, (0, ()))[1])[:300]}\n{text}")
+        folder = os.path.join(self.build, "Testing", "hangs")
+        os.makedirs(folder, exist_ok=True)
+        path = os.path.join(folder, re.sub(r"[^\w.-]", "_", name) + ".txt")
+        with open(path, "w") as f:
+            f.write(head + "\n" + "\n".join(parts))
+        self.taken.append((name, path))
+        shown = []
+        for part in parts:
+            lines = part.splitlines()
+            shown += lines[:STACKS_MOST_LINES] + ([f"... ({len(lines) - STACKS_MOST_LINES} lines more in {path})"] if len(lines) > STACKS_MOST_LINES else [])
+        self.say(head + f" (all in {path}):\n" + "\n".join(shown), flush=True)
+
+
+def run_ctest(build, names, jobs, tag="", limits=None):
     """One ctest run of NAMES in BUILD: (its code, the entries seen, those passed, their seconds, (Stage 385) the failed
     ones' seconds), from its junit."""
     junit = os.path.join(build, "Testing", f"gate_cache_junit{tag}.xml")
@@ -783,8 +1082,15 @@ def run_ctest(build, names, jobs, tag=""):
     # then starts none at all, its own first among them, while another's run keeps the load up, and a gate
     # waited out another worktree's whole run
     most_load = os.environ.get("GATE_TEST_LOAD", "")
-    code = subprocess.run(["ctest", "--test-dir", build, "-j", str(jobs)] + (["--test-load", most_load] if most_load else [])
-                          + ["--output-on-failure", "--tests-from-file", listed, "--output-junit", junit]).returncode
+    argv = (["ctest", "--test-dir", build, "-j", str(jobs)] + (["--test-load", most_load] if most_load else [])
+            + ["--output-on-failure", "--tests-from-file", listed, "--output-junit", junit])
+    if limits and STACKS == "1" and os.path.isdir("/proc"):  # (Stage 760) a hang names itself
+        listing = json.loads(subprocess.run(["ctest", "--test-dir", build, "--show-only=json-v1"], capture_output=True, text=True).stdout or "{}")
+        p = subprocess.Popen(argv)
+        with StackWatch(build, p, commands_of(listing, names), limits):
+            code = p.wait()
+    else:
+        code = subprocess.run(argv).returncode
     seen, ok, times, failed_times = set(), set(), {}, {}
     try:
         text = open(junit).read()
@@ -795,9 +1101,17 @@ def run_ctest(build, names, jobs, tag=""):
             n, t = re.search(r'name="([^"]+)"', tag_), re.search(r'time="([\d.]+)"', tag_)
             if n and t:
                 (times if n.group(1) in ok else failed_times)[n.group(1)] = float(t.group(1))
+        for line in pace_said(text):
+            print(line, flush=True)
     except OSError:
         pass
     return code, seen, ok, times, failed_times
+
+
+def pace_said(junit):
+    """(Stage 668) The CPU floors missed in a ctest run, from its JUNIT's text: check_pace's `!! pace: ...` lines, of a
+    floor known to be missed (its record's `owed`): the entry passes, and ctest prints nothing of one that passed."""
+    return sorted({html.unescape(l) for l in re.findall(r"(?:^|>)(!! pace: [^<\n]*)", junit, re.M)})
 
 
 def execute(build, run, keys, ident, jobs, results_out=None, cost=None):
@@ -814,12 +1128,12 @@ def execute(build, run, keys, ident, jobs, results_out=None, cost=None):
             if limits:
                 print(f"gate_cache: time limits for {len(limits)} entries, {min(limits.values()):.0f} to "
                       f"{max(limits.values()):.0f} s", flush=True)
-        status, seen, ok, times, failed_times = run_ctest(build, run, jobs)
+        status, seen, ok, times, failed_times = run_ctest(build, run, jobs, limits=limits)
         failed = [n for n in run if n in seen and n not in ok]
         if RETRY == "1" and failed and len(failed) <= RETRY_MOST:
             print(f"gate_cache: {len(failed)} failed: run once more ({', '.join(failed[:6])}"
                   + (", ..." if len(failed) > 6 else "") + ")", flush=True)
-            _, _, again_ok, _, _ = run_ctest(build, failed, jobs, tag="_retry")
+            _, _, again_ok, _, _ = run_ctest(build, failed, jobs, tag="_retry", limits=limits)
             flaky = sorted(n for n in failed if n in again_ok)
             for n in flaky:
                 print(f"!! flaky: {n} failed, then passed", flush=True)

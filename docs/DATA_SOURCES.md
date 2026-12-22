@@ -4266,6 +4266,7 @@ Nichols, Mineralogical Society of America, handbookofmineralogy.org), but pericl
 | copper_hydroxide | spertiniite: n_α 1.720, n_γ > 1.800, n_β not determined | 1.76 (a lower bound; webmineral's Gladstone–Dale estimate 1.79) | estimated |
 | silver_chloride | chlorargyrite: isotropic 2.071 | 2.071 | measured |
 | barium_sulfate | baryte: 1.636, 1.637, 1.648 | 1.640 | measured |
+| quartz | quartz: uniaxial (+), n_ω 1.544, n_ε 1.553 (Stage 727) | 1.547 | measured |
 | barium_carbonate | witherite: 1.529, 1.676, 1.677 | 1.627 | measured |
 | calcium_carbonate | calcite: n_ω 1.658, n_ε 1.486 | 1.601 | measured |
 | gypsum | gypsum: 1.521, 1.523, 1.530 | 1.525 | measured |
@@ -4622,8 +4623,8 @@ its own source works, and each method is scored on the game's measured and calib
 | `kopp` | Felder and Rousseau, *Elementary Principles of Chemical Processes*, Table B.10 (from Himmelblau 1974) | an atom's share, J/(mol K): C 7.5, H 9.6, Si 16, O 17, F 21, P 23, S 26, any other 26 | slaked lime, 79.2 | Medium: 8 % in the middle |
 | `ion_volumes/atom_nm3` | the 18 Å³ rule (Kempster and Lipson 1972), as M. Spillman's HofCalc page works it | 0.018 nm³ for each atom but hydrogen | chlorothiazide, 17 atoms, 306 Å³ | A first guess only: the ions' shares are fitted on it. Glasser and Jenkins's Table 1 prints it as for every atom, which would be far too much |
 | `ion_volumes/ridge`, `ion_enthalpies/ridge` | the game's own fit | how firmly an ion's fitted share is held towards nought: 0.3 and 3 | the hold-out, least among round values from 0.01 to 10 and flat about it | — |
-| `fuller` | Fuller, Schettler and Giddings's equation as Langenberg et al. 2020 print it (Atmos. Chem. Phys. 20, 3669, eqs. 9, 10); Fuller, Ensley and Giddings 1969's diffusion volumes as COMSOL's manual tabulates them | 0.00143 T^1.75 / (p √M (Σa^⅓ + Σb^⅓)²), bar and cm²/s; atoms, rings, molecules; air 19.7 | methane in air at 0 °C, 0.180 (Langenberg's Table 3); carbon dioxide in nitrogen at 305 K and 27.6 bar, 0.0062 (Dutta 2009) | High: 5 % in the middle |
-| `joback` | Joback and Reid 1987, Chem. Eng. Commun. 57, 233, as Wikipedia's "Joback method" tabulates it; sixteen groups checked against the `thermo` library's table | 24 of its 41 groups: enthalpy and Gibbs energy of formation, heat capacity | acetone: −217.83 and −154.54 kJ/mol, 75.33 J/(mol K) at 300 K | Medium: the original was not read; a ring's six CH₂ give cyclohexane 30 kJ/mol too much |
+| `fuller` | Fuller, Schettler and Giddings's equation as Langenberg et al. 2020 print it (Atmos. Chem. Phys. 20, 3669, eqs. 9, 10); Fuller, Ensley and Giddings 1969's diffusion volumes as Gu, Cheng and Tang 2018's Table 1 prints them (CC BY 4.0; Stage 674: read first in COMSOL's manual, every one the same) | 0.00143 T^1.75 / (p √M (Σa^⅓ + Σb^⅓)²), bar and cm²/s; atoms, rings, molecules; air 19.7 | methane in air at 0 °C, 0.180 (Langenberg's Table 3); carbon dioxide in nitrogen at 305 K and 27.6 bar, 0.0062 (Dutta 2009) | High: 5 % in the middle |
+| `joback` | Joback and Reid 1987, Chem. Eng. Commun. 57, 233, as the `thermo` library tabulates it (MIT; Stage 674: read first in Wikipedia's "Joback method", every value the same) | 24 of its 41 groups: enthalpy and Gibbs energy of formation, heat capacity | acetone: −217.83 and −154.54 kJ/mol, 75.33 J/(mol K) at 300 K | Medium: the original was not read; a ring's six CH₂ give cyclohexane 30 kJ/mol too much |
 
 The Royal Society of Chemistry's site refuses automated reading, so the published version of Glasser and Jenkins 2016 was
 not compared with the authors' copy. That copy is under CC BY-NC 3.0: its regression constants are cited, and its table of
@@ -4642,13 +4643,24 @@ advice, and a review by someone qualified comes before a public release** (`docs
 | `facts` | open | not read source by source | single values and a fit's constants, cited |
 | `us_gov` | open | nist.gov/open/license: "Works authored by NIST employees are not subject to Copyright protection within the United States"; foreign rights reserved; no date given for NBS's. USGS's page could not be read; the malachite file's header records the library as public domain (read 2026-11-21). The Journal of Research, Section A: "The papers are in the public domain and are not subject to copyright in the United States" (PubMed Central's record of Martin 1960). Not settled: neon's author was at Johns Hopkins, not the Bureau, so that statement alone covers the paper; NSRDS-NBS 22 (1969) came after the Standard Reference Data Act (1968), and prints no claim | Kelly's colour centroids, chromate, copper sulfate, the lamps' and the flames' lines (NBS, Stage 520); malachite (USGS) |
 | `cc0` | open | refractiveindex.info/about: "made freely available under the CC0 1.0 Universal Public Domain Dedication" | the metals' n and k, water's and silica's long-wave indices |
-| `table` | unread | the publications' terms for their tables were not looked for | spectra read off papers' figures and tables, Pitzer sets |
-| `unstated` | unread | RIT's Munsell page, OMLC's index and the ice table's page (University of Washington) state none; cvrl.org could not be reached. CIE's own file of the 1931 observer is CC BY-SA 4.0 (its metadata) | the Munsell renotation and the names made from it, crystal violet, the long-wave ice, the CIE observer and D65 |
+| `mit` | open | the `thermo` library's LICENSE.txt (Stage 674) | Joback and Reid's groups: every value the same as in its table |
+| `cc_by` | open | Gu, Cheng and Tang 2018 (R. Soc. Open Sci. 5, 171936): "published by the Royal Society under the terms of the Creative Commons Attribution License" 4.0 (Stage 674) | Fuller's diffusion volumes: its Table 1 has the same 19 constants, and air's; they had been read in COMSOL's manual, which may not be copied |
+| `cc_by_sa` | open | the CIE's own metadata for both files: "Creative Commons Attribution-ShareAlike 4.0 International" (Stage 674; cvrl.org, where they were read, did not answer; its archived pages state none) | the CIE 1931 observer and D65: every value the same as in the CIE's files. They stay under it |
+| `phreeqc` | open | PHREEQC's NOTICE.TXT: "You may, without any fee or cost, use, copy, modify, or distribute this software, and any derivative works thereof"; its notice goes with copies, changes are said (Stage 674; `THIRD_PARTY.md`) | the mixing terms; the parameters' change with temperature (some of them Silvester and Pitzer's, a Department of Energy report's whose record states no terms, and Höffler's, whose thesis refused reading) |
+| `no_terms` | unsaid | nothing on reuse, at most a copyright line (Stage 674): RIT's Munsell page; OMLC's crystal violet and haemoglobin pages; Iowa State's record of Lindstrom 1959; the Danish academy's scan of Bjerrum 1932; *Acta Chemica Scandinavica*'s archived front page; J-STAGE's page of Ozutsumi et al. 1992 | the Munsell renotation and the names made from it, crystal violet, oxyhaemoglobin, eriochrome black T's forms, the copper ammines, tetrachlorocobaltate, iron's thiocyanates |
+| `asks` | unsaid | the publisher in general, nothing of these numbers (Stage 674): AIP asks permission to "republish content (e.g., excerpts, figures, tables)"; the *Journal of Pyrotechnics*: "you may not distribute articles outside your immediate organisation"; IOP and Gordon and Breach reserve all rights; the ACS asks permission for "charts and graphs" | the ions' volumes (Krumgalz, Pogorelsky and Pitzer), the flames' molecular bands (Meyerriecks and Kosanke), CO₂*'s continuum (Raposo et al.), a diffusion flame's temperature (Norton et al.), three indicators' forms (Tamura, Hoang, Tobey) |
+| `forbids` | restricted | McBeath et al.'s manuscript: CC BY-NC-ND 4.0. Pursell and Pursell's supporting information: CC BY-NC 4.0. The thesis that reprints Kojima et al.: "it is not permitted to download, forward or distribute the text or part of it". Lienhard's textbook: "for your personal use or for non-profit instructional use" (Stage 674) | permanganate, triiodide and iodine in water, C₂* against CH*, water's property rows, air's. **Kept only until an open source replaces each** (`docs/TDD_674_LICENCES.md` §3) |
+
+The long-wave and the visible index of ice are cited from
+refractiveindex.info's CC0 copy: all 56 rows are the same as in the authors' file, whose page states no terms.
+
+**Not read** (Stage 674): cvrl.org and actachemscand.org did not answer; the ACS's, APS's, RSC's and DTIC's pages, eScholarship and
+Höffler's thesis refused; J-STAGE's page of terms was down.
 
 The NIST Chemistry WebBook is Standard Reference Data too ("All rights reserved"); the game cites single values from it
 (`facts`) and holds no extract of it. Three entries were under restricted terms until Stage 520 (the lamps' and the flames'
 lines an extract of NIST's Atomic Spectra Database, iodine vapour's spectrum under CC BY-NC-SA 2.5): they are replaced
-(`docs/TDD_520_OPEN_SPECTRA.md`), and none is now. The checker refuses another unless it says why it is kept.
+(`docs/TDD_520_OPEN_SPECTRA.md`). The checker refuses a restricted one that does not say why it is kept.
 
 ## Caesium chloride (Stage 508)
 
@@ -5220,6 +5232,25 @@ ones; low for the four estimated. The fragrance labels (GoodScents, Leffingwell)
 reference and are in no row yet: since the user's decision of 2026-12-21 (the row above) they may be, and the stage
 that describes a compound from every source together puts them there.
 
+## The table of smells (Stage 684)
+
+`data/smell/table.json` (`docs/TDD_684_SMELL_TABLE.md`), baked by `make smell-bake` from the rows above. **A part of its
+own, under CC BY-NC 4.0** (`data/smell/LICENSE.md`, `CREDITS.md`). Its numbers stand by column under the source each is of:
+
+| Column | Source | What was read | Held to | Confidence |
+|---|---|---|---|---|
+| `thresholds/abraham_2012` | Abraham et al. 2012, Chem. Senses 37:207 | the odour detection threshold in air, from log(1/ODT) with ODT in ppm by volume | `test_smells.cpp`: hydrogen sulfide 0.00041, ammonia 1.5, methanethiol 0.00007, sulfur dioxide 0.87 | High for the order of magnitude: laboratories differ by a factor of ten on one compound |
+| `thresholds/nagata_2003` | Nagata 2003, Table 2 | nine compounds, read at the source by hand | `test_smells.cpp`: trimethylamine 0.000032, propane 1,500, ozone 0.0032, nitrogen dioxide 0.12 | as above |
+| `thresholds/oecd_1996` | OECD SIDS 1996 | benzaldehyde, 0.2 mg/m3 | `test_smells.cpp`, at 24.45 L/mol | as above |
+| `thresholds/hsdb` | the Hazardous Substances Data Bank's statements (PubChem) | the logarithms' mean of the amounts given, moved down by 0.80 of a decade onto Abraham's scale (155 compounds in both) | calibrated | Medium: many methods |
+| `thresholds/structure` | Stage 593's student | an estimate from the structure; the game says it is one | estimated, 1.0 to 1.2 decades | Low |
+| `pleasantness/keller_2016` | Keller and Vosshall 2016, BMC Neurosci. 17:55 | the raters' mean of 0 to 100, about 50 and times 1.4 | `test_smells.cpp`: butyric acid 21.07, isoamyl acetate 59.28, benzaldehyde 61.51 | High for the means |
+| `pleasantness/words` | a ridge on Keller's ratings from the row's words | 336 molecules; r 0.63 on those it did not see | estimated | Low to medium |
+| `pleasantness/author`, `look_of` | — | choices | design | — |
+| `looks` | sixteen numbers a look, found by gradient so that an encoder reads the row's words in it | Stages 639, 654, 659 | the research's own measures (`bench/smell/tell.json`) | — |
+
+**Left out:** Haz-Map's thresholds. Its terms could not be read (2026-12-21), so no row rests on it.
+
 ## Sodium dodecyl sulfate (Stage 605)
 
 GAME_SPEC §6 "Drops", Soap; `docs/TDD_605_SOAP.md`. Read 2026-12-20, from the pages named. Gated in
@@ -5286,3 +5317,82 @@ NSRDS-NBS 36, a US government work, nvlpubs.nist.gov, SDS's table, p. 61 of the 
   share of salt and of soap is DLVO's. **Low confidence**: the measured tables (Bibette 1992, Tcholakova 2008, Feng 2013's
   Fig. 2.8) were not read; Dekker et al. 2020 (*Langmuir*, CC BY-NC-ND) found a squeezed SDS cream's rupture not set by
   this balance at all, at ionic strengths to 60 mM.
+
+
+## Sand (Stage 727)
+
+Sand, as a lab's washed white sand: pure alpha-quartz (SiO2, solid, its form "quartz"; the glass wall stays its own
+species, Stage 470's forms telling them apart). Read 2026-12-22.
+
+| Quantity | Value | Source | Class |
+|---|---|---|---|
+| Enthalpy of formation | −910.86 kJ/mol | NIST-JANAF (Chase 1998), as the NIST Chemistry WebBook gives it | measured |
+| Cp, S at 298.15 K | 44.58, 41.46 J/(mol K) | the WebBook's Shomate fit of Chase 1998 (298 to 847 K) at 298.15 K | measured |
+| Density | 2.65 g/cm³ | the Handbook of Mineralogy, quartz: D(meas.) 2.65 (D(calc.) 2.66) | measured |
+| Grains' index | 1.547 | the Handbook of Mineralogy: n_ω 1.544, n_ε 1.553, (2 n_ω + n_ε) / 3 | measured |
+| Colour | reflectance 0.85 | a white crystalline powder's, as the white precipitates' (Stage 76) | design |
+
+Inert on a bench: no reaction is listed for it. Its true solubility in water (some 6 mg/kg as silicic acid at 25 °C)
+and its slow attack by hot strong bases are left out (GAME_SPEC §20). The gate holds its thermochemical row and its
+density to these (`test_sources.cpp`), and its fit at 298.15 K to the Cp and S used.
+
+## Potassium nitrate's heat and entropy of solution (Stage 673)
+
+What the experiment `entropy` is held beside (its report's ideals; no input of the model's).
+- **The NBS tables** (measured, evaluated): Wagman, Evans, Parker, Schumm and Nuttall 1981, NBS Technical Note 270-8, Table
+  100, pp. 64 and 65 (a US government work, nvlpubs.nist.gov; the scan's pages read by eye, 2026-12-21). High confidence.
+
+| KNO₃ | ΔfH°, kcal/mol | ΔfG°, kcal/mol | S°, cal/(mol K) |
+|---|---|---|---|
+| crystal | −118.22 | −94.39 | 31.80 |
+| in solution (a) | −109.88 | −94.31 | 59.5 |
+
+- So dissolving takes 8.34 kcal/mol, **34.89 kJ/mol** (Parker 1965's, the table's own), and gains 27.7 cal/(mol K), **115.9 J/(mol K)**;
+  its ΔG° is +0.08 kcal/mol, +0.3 kJ/mol, by activities.
+- **Counted by concentration** the four beakers of ICT's curve (Stage 563) give 41.3 kJ/mol and 158 J/(mol K); the
+  model's, full up to 2.8 °C sooner at 8 g in 10 g (9 % more held, inside Stage 563's 15 %), 46.6 and 176.
+
+## Copper's cells, diluted (Stage 673)
+
+- **Nernst's slope** for two electrons at 25 °C: R T ln 10 / 2F = 29.58 mV a decade (the constants CODATA's). The model, in
+  1 mol/kg potassium nitrate: 29.8, 30.2 and 31.3 mV from 0.1 to 0.0001 mol/kg. Past Nernst's: the voltmeter's 10⁻⁷ A
+  through copper's exchange current in a solution without acid (0.167 A/m² at 1 mol/kg, to the half power: Stage 110's
+  source), some 1.5 mV at 0.0001; with 0.01 mol/kg nitric acid 29.7, 29.7 and 30.1.
+- **Copper sulfate's activity coefficient** at 1 mol/kg: 0.042 (the CRC's row, above, Stage 19's oracle); the model 0.042.
+
+## The lab's sounds (Stage 715)
+
+What a vessel's bubbles sound like (GAME_SPEC §13.22), made at runtime from §11's bubbles: `data/sound.json`, read
+2026-12-22. Read in full: Moss, Yeh, Hong, Lin and Manocha, *Sounding Liquids: Automatic Sound Synthesis from Fluid
+Simulation*, ACM Transactions on Graphics 28(4) 2009/2010, section 3 (its equations 1 to 6).
+
+**A bubble's ring**: **Minnaert**'s pitch, f0 = sqrt(3 γ p0 / ρ) / (2π r0) (Moss et al. eq. 1; "for air bubbles in
+water, Eqn. 1 reduces to a simple form: f0 r0 ≈ 3 m/s"): 3.26 kHz for a millimetre of air in water at 1 atm, γ 1.4
+for air. Its damping, δ = δth + δrad + δvis (Leighton, *The Acoustic Bubble*, 1994, §3.4, as Moss et al. cite it),
+the decay π f0 δ: radiation ω r / c (c 1482 m/s, water at 20 °C, Del Grosso and Mader 1972); viscosity 4 ν / (ω r²);
+heat by Devin's ratio in the gas's Péclet number X = r sqrt(2ω / D) (D 22.5e-6 m²/s, air at 300 K, Incropera and
+DeWitt Table A.4), δth = 3(γ − 1) [X(sinh X + sin X) − 2(cosh X − cos X)] / [X²(cosh X − cos X) + 3(γ − 1) X (sinh X −
+sin X)]. Devin's form is the code's (`lab::sound::ring`), not read from a page this stage: it is held to van den
+Doel's (2005) fitted decay, 0.13/r + 0.0072 r^−3/2, within a fifth from 0.3 to 3 mm (within 2 % at 0.3 and 1 mm; 16 %
+over it at 3 mm, where his fit is the coarser), and its δ to the few hundredths Leighton gives millimetre bubbles.
+Its first pressure at the listener l: 4π² ε r0³ f0² / l (Moss et al. eq. 4, after Longuet-Higgins 1992), ε a share of
+its radius, 1 % to 10 % (eq. 5), drawn by a power law (eq. 6; its exponent, 2, the game's). Its pitch rises as it
+nears the surface, f(t) = f0 (1 + ξ β0 t), ξ = 0.1 (van den Doel's user study, as Moss et al. give it).
+
+**A steam bubble's collapse** (code, `lab::sound::collapse`): one that leaves the floor's hot layer into a bulk under
+its boiling point is crushed by the pressure over the liquid less the bulk's own vapour pressure. An empty cavity
+collapses in **Rayleigh**'s time, 0.915 R sqrt(ρ / Δp) (Rayleigh 1917); its pulse at the listener a monopole's, of
+the order ρ V / (4π l t²). As Δp falls toward the boil, the collapses slow and fade: the kettle quietens before it
+boils.
+
+**Set by ear** (calibrated, the user's word on the design's samples, 2026-12-22: the fizz "a bit too clicky", the
+crackle "very non realistic"): a ring swells over one of its periods (the neck's pinching takes about one); a steam
+bubble leaving a floor swings an eighth of a pinched-off gas bubble's (it grows by evaporating, not by being
+pinched); a condensing collapse three times slower than an empty cavity's, its pulse 0.005 of one's (Rayleigh's
+collapse is inertia's; a steam bubble's is held back by its condensing); a bubble's radius within a quarter of its
+vessel's departure size. Together: the kettle's song some 10 dB over its rolling boil, the rolling boil over a
+moderate fizz.
+
+**The game's own** (design): the listener 0.5 m from the bench; 0.1 Pa (74 dB SPL) written as full scale at full
+volume (a microphone near the bench: the room's own level, 94 dB SPL full scale, put a fizz under −50 dBFS at the
+default volume); a vessel's rates move to each frame's over 0.1 s and the volume over 0.03 s (SM1).
