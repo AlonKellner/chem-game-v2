@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## 0.799.1 (2026-12-21, Stage 670; dew on a vessel's outside dries)
+
+- `docs/TDD_670_OUTSIDE_DEW_DRIES.md` (GAME_SPEC §11 "One side"; the user: "I expect liquid hanging on glass to
+  evaporate realistically over time, but it just stays forever").
+  - **Each face gives back what lies on its own side** (`Simulation::deposit_on_walls`), whichever side's gas holds the
+    more vapour. Before, once the air inside a beaker was wetter than the room's, its outside could never dry.
+  - A beaker of ice water's dew: 234 mg at an hour, gone within some two hours and ten minutes (before, 1.5 mg for good).
+  - Its rate held to a wetted wall's, measured (Tsuchikawa et al., AIVC 4338).
+
 ## 0.799.0 (2026-12-22, Stage 799; a train carries only what it names)
 
 - `docs/TDD_799_LEFT_OUT_LAST.md`. Tooling only: no behaviour of the lab and no record moves.
