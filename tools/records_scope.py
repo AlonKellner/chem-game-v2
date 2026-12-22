@@ -137,6 +137,10 @@ def main(argv):
     if argv[:1] == ["--self-test"]:
         return self_test()
     if argv[:1] == ["own"]:
+        if "--parted" in argv:  # (Stage 833) those of bench/verify/parts.json, comma-joined: their points the Mac's
+            parted = json.load(open(os.path.join(ROOT, "bench", "verify", "parts.json")))
+            print(",".join(i for i in own_ids() if i in parted))
+            return 0
         print(" ".join(own_ids()))
         return 0
     if argv[:1] == ["keep"]:
