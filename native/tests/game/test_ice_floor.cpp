@@ -43,5 +43,6 @@ TEST_CASE("experiment heating_curve: the ice's beaker over the flame, its floor'
 	});
 	REQUIRE_MESSAGE(ok, why);
 	MESSAGE("the floor at its hottest while a tenth of the ice lay on it: " << hottest << " C at " << hottest_at << " s; first melt " << first_melt << " s");
-	CHECK(hottest < 1000.0);
+	CHECK(hottest < 200.0); // (a floor under its melt: about its boiling, not the flame's)
+	CHECK(first_melt < 60.0);
 }
