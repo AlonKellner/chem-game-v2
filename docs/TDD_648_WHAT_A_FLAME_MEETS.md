@@ -183,7 +183,10 @@ The rest of what is simplified is in GAME_SPEC's table:
   curls: a yellow flame's minute lays 0.002 mg on its base and 0.032 mg up its sides (before, most on its base). A blue
   flame's ten minutes burn its base and the foot of its side clean and leave its cooler upper side black, 53 % of it.
 - **The lab:** the soot laid on a glass over a sooty flame is now read under that glass at the bench's gap, not under a
-  wide floor at 55 mm. The bench records' readings that move are listed by `make approvals` (Stage 597).
+  wide floor at 55 mm. The bench records' readings that move are listed by `make approvals` (Stage 597). Made again on
+  the second solve (2026-12-22): beyond their resolutions rate (85 readings, at most 2.58 of one), quota (554, 2.51),
+  heating_curve (201, 2.57), copper_cycle (1024, 1.07) and the pressure session (343, 3.08), each a vessel heated over
+  a Bunsen at the bench's gap; within theirs dumas, entropy, nernst.
 - No free rung moved.
 
 **Found, left to its own stage (question 109, the inbox on the user's behalf, 2026-12-21: A).** A spirit burner heats
