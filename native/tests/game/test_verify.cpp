@@ -464,3 +464,21 @@ TEST_CASE("verify: a record's points taken in its own run (an experiment's own t
 	REQUIRE(verified(text("experiments.json"), none, { id })[0].ok);
 	CHECK(told == 0);
 }
+
+TEST_CASE("verify: a bench with no tutorial watched left to itself: the clock sped up by a person's gesture, then its time waited (Stage 695)") {
+	const std::string tutorial = lab::Pupil::watching_tutorial("Iodine on a cold finger", 120.0);
+	const nlohmann::json t = nlohmann::json::parse(tutorial);
+	CHECK(t.at("title") == "Iodine on a cold finger");
+	REQUIRE(t.at("steps").size() == 1);
+	CHECK(t.at("steps")[0].at("title") == "Left to itself");
+	std::string why;
+	std::unique_ptr<lab::Pupil> p = lab::Pupil::open(text("benches/cold_finger.json"), tutorial, true, why);
+	REQUIRE_MESSAGE(p != nullptr, why);
+	int gestures = 0;
+	REQUIRE_MESSAGE(lab::play_as_person(*p, 86400.0, why, &gestures, {}), why);
+	CHECK(gestures == 1);
+	CHECK(p->ui->speed() >= 60.0);
+	CHECK(p->tutorial().state == lab::TutorialView::Complete);
+	CHECK(p->ui->lab().ticks() >= static_cast<int64_t>(120.0 * lab::TICKS_PER_SECOND));
+	CHECK(p->screen_s < 10.0); // (a person's gesture and two of the lab's minutes at 60x, not two minutes of the screen)
+}
