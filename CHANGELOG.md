@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## 0.699.0 (2026-12-22, Stage 699; a remote run's failure cleared by main's own verification)
+
+- `docs/TDD_699_REMOTE_FAILURE_CLEARED.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A failure a remote run found on main's tip is cleared once main's own verification, on that commit or later, runs
+  the entry and passes it.** `carry_record` stayed an alarm (request 183) from a remote run of the evening before,
+  though main's verification had passed it after Stage 671.
+
 ## 0.694.1 (2026-12-21, Stage 666; a new layer drawn growing as it arrives)
 
 - `docs/TDD_666_ARRIVING_LAYER.md` (GAME_SPEC §11, §18 SM1; the blend time's first part, the inbox's q115 A). The drawing
