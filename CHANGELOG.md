@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 709; the week's use of the plan by session)
+## 0.709.0 (2026-12-22, Stage 709; the week's use of the plan by session)
 
 - `docs/TDD_709_USAGE.md`. Tooling only: no behaviour of the lab and no record moves.
 - **`make usage`**: each session's share of the plan's week (since Saturday 01:00 UTC) and of the last 24 hours, read
