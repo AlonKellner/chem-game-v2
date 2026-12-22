@@ -58,6 +58,17 @@ On this machine, on b43d2c9e7's code (`chem_tool smooth`): freezing_ideal's step
 freezing_ideal's rows left are main's (step 2 salt, step 4 bath, both labs); freezing_point's are main's (steps 3, 5, 11,
 12), as Stage 661's walk of main found them.
 
+On the runners, the condition's walk (run/stage-693/c40a4bda6, run 50910839852): twelve walked. cold_finger, cold_flask
+and dew have no tutorial, which the walk plays, and are not among the 93. freezing_ideal's step 8 is gone; ten stand as
+main's or as 675's walk read them (alum's and ammine's bath rows exactly 675's); heating_curve's step 10 keeps main's
+ice rows less one (20.9 at 41 s). One worse: heating_curve step 12 (The first plateau), the stirred beaker of ice, 21.0
+on 3 tiles at the lab's 291.7 s, where main reads 6.4 on 1 tile at 279.0 s. It is 675's (675 alone: 17.7 on 2 tiles at
+279.2 s; 675's walk of ten did not take heating_curve), 693 moving it 12 s later. By its scene it is no lift: the last
+ice on the floor melts in one picture, so its pile (0.21 cm, some 2.5 px) goes, and the vortex, whose depth
+`contents::swirl` takes from what lies on the floor, deepens 3.59 to 3.89 cm (some 3.5 px). The user, 2026-12-22
+(inbox request 164, "all as recommended"): 675 and 693 land together, the row accepted; the last of a solid drawn
+going a pixel a picture, its vortex with it, is Pack's next stage (with dew's frosted heap, Stage 695's request 175).
+
 ## 5. Phases
 
 | Phase | What | State |
