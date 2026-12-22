@@ -131,4 +131,4 @@ measured on the dearest window, gained nothing and was not kept.
 | 744.4 | The lab tests run; what moves listed (records judged after) | Done (§6) |
 | 744.5 | Every golden on the runners; the moved records made again, their readings listed | Done: activity_series (§6); 731's copper_cycle, demo, quota as 731's |
 | 744.5b | The tutorial goes on at zinc's fizz (request 311, B); its record, time and pace again | Done (§6) |
-| 744.6 | ASan, the commit gate; the sign-off | |
+| 744.6 | The sign-off: the inbox's, on the user's behalf (request 323, after the user's B on 311); ASan after Stage 761 lands, then the land | Signed |
