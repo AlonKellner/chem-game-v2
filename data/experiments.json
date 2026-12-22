@@ -755,6 +755,13 @@
 			"summary": "A mercury thermometer stood in hot water, run twice side by side: as it is, and in its ideal lab, where the thermometer holds no heat. The real one climbs over a minute; the ideal one reads the water at once.",
 			"bench": "benches/thermometer_ideal.json",
 			"tutorial": "tutorials/thermometer_ideal.json"
+		},
+		{
+			"id": "hess_mgo",
+			"title": "Forming magnesium oxide (Hess's law)",
+			"summary": "Magnesium and magnesium oxide, each into acid in a foam cup: two heats that give the heat of forming MgO, which no cup could measure directly.",
+			"bench": "benches/hess_mgo.json",
+			"tutorial": "tutorials/hess_mgo.json"
 		}
 	]
 }

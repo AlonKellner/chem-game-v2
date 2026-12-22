@@ -1,0 +1,311 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §13.7, Stage 784) on data/benches/hess_mgo.json: Hess's law by magnesium oxide. Mg + 2 H+ -> Mg2+ + H2 (dH1) and MgO + 2 H+ -> Mg2+ + H2O (dH2) measured in foam cups; with water's formation, dHf(MgO) = dH1 - dH2 + dHf(H2O, l). The enthalpies of formation decide (GAME_SPEC §4.2).",
+	"title": "Experiment: the heat of forming magnesium oxide",
+	"bench": "../benches/hess_mgo.json",
+	"steps": [
+		{
+			"part": "The magnesium",
+			"title": "Cup 1: the temperature before",
+			"text": "Right-click cup 1, record its temperature, and in the notebook log it every 5 s.",
+			"why": "The acid stands at the room's temperature, about 20 C. The line in the notebook keeps where it starts, and how far it goes.",
+			"checks": [
+				{
+					"text": "cup 1's temperature logged",
+					"when": {
+						"item": "mg_cup",
+						"logging": "celsius"
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:mg_cup"
+				},
+				{
+					"click": "record:mg_cup:celsius"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "notebook:log:5"
+				},
+				{
+					"click": "notebook"
+				}
+			]
+		},
+		{
+			"title": "The magnesium into cup 1",
+			"text": "Pick up the dish of magnesium, then right-click cup 1. In the menu that opens, click \"tip in\".",
+			"why": "0.25 g of magnesium ribbon, 10.29 mmol. Mg + 2 H+ -> Mg2+ + H2: the hydrogen fizzes away.",
+			"checks": [
+				{
+					"text": "the magnesium in cup 1",
+					"when": {
+						"item": "ribbon",
+						"species": "magnesium",
+						"below_g": 0.001
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:ribbon",
+						"item:mg_cup"
+					]
+				},
+				{
+					"click": "panel:tip:magnesium"
+				}
+			]
+		},
+		{
+			"title": "Stir cup 1",
+			"text": "Right-click cup 1 to choose it, then \"stir\" in the column on the right.",
+			"checks": [
+				{
+					"text": "cup 1 is stirred",
+					"when": {
+						"item": "mg_cup",
+						"stirred": true
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:mg_cup"
+				},
+				{
+					"click": "stir:mg_cup"
+				}
+			]
+		},
+		{
+			"title": "Speed up time",
+			"text": "Click \"10x\" at the top.",
+			"checks": [
+				{
+					"text": "time runs at least 10 times faster",
+					"when": {
+						"speed_at_least": 10
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "speed:10"
+				}
+			]
+		},
+		{
+			"title": "Cup 1: the highest temperature",
+			"text": "Watch the thermometer climb, until the magnesium is gone and the thermometer has caught up with the solution. Speed up time if you like.",
+			"why": "The notebook's line keeps the highest reading. The thermometer follows a few seconds behind the solution and the cup slowly loses heat to the room, so the highest is a little under the rise the reaction gave.",
+			"checks": [
+				{
+					"text": "the magnesium gone",
+					"wait": true,
+					"when": {
+						"item": "mg_cup",
+						"species": "magnesium",
+						"below_g": 0.001
+					}
+				},
+				{
+					"text": "warmed past 27 C",
+					"wait": true,
+					"when": {
+						"item": "mg_cup",
+						"above_c": 27
+					}
+				},
+				{
+					"text": "the thermometer caught up",
+					"wait": true,
+					"when": {
+						"item": "mg_cup",
+						"caught_up": true
+					}
+				}
+			]
+		},
+		{
+			"part": "The magnesium oxide",
+			"title": "Cup 2: the temperature before",
+			"text": "Right-click cup 2, record its temperature, and in the notebook log it every 5 s.",
+			"why": "The acid stands at the room's temperature, about 20 C. The line in the notebook keeps where it starts, and how far it goes.",
+			"checks": [
+				{
+					"text": "cup 2's temperature logged",
+					"when": {
+						"item": "mgo_cup",
+						"logging": "celsius"
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:mgo_cup"
+				},
+				{
+					"click": "record:mgo_cup:celsius"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "notebook:log:5"
+				},
+				{
+					"click": "notebook"
+				}
+			]
+		},
+		{
+			"title": "The magnesium oxide into cup 2",
+			"text": "Pick up the dish of magnesium oxide, then right-click cup 2. In the menu that opens, click \"tip in\".",
+			"why": "0.50 g of magnesium oxide, 12.41 mmol. MgO + 2 H+ -> Mg2+ + H2O: the same ions as before, and water instead of hydrogen.",
+			"checks": [
+				{
+					"text": "the magnesium oxide in cup 2",
+					"when": {
+						"item": "oxide",
+						"species": "magnesium_oxide",
+						"below_g": 0.001
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:oxide",
+						"item:mgo_cup"
+					]
+				},
+				{
+					"click": "panel:tip:magnesium_oxide"
+				}
+			]
+		},
+		{
+			"title": "Stir cup 2",
+			"text": "Right-click cup 2 to choose it, then \"stir\" in the column on the right.",
+			"checks": [
+				{
+					"text": "cup 2 is stirred",
+					"when": {
+						"item": "mgo_cup",
+						"stirred": true
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:mgo_cup"
+				},
+				{
+					"click": "stir:mgo_cup"
+				}
+			]
+		},
+		{
+			"title": "Cup 2: the highest temperature",
+			"text": "Watch the thermometer climb, until the magnesium oxide is gone and the thermometer has caught up with the solution. Speed up time if you like.",
+			"why": "The notebook's line keeps the highest reading. The thermometer follows a few seconds behind the solution and the cup slowly loses heat to the room, so the highest is a little under the rise the reaction gave.",
+			"checks": [
+				{
+					"text": "the magnesium oxide gone",
+					"wait": true,
+					"when": {
+						"item": "mgo_cup",
+						"species": "magnesium_oxide",
+						"below_g": 0.001
+					}
+				},
+				{
+					"text": "warmed past 22 C",
+					"wait": true,
+					"when": {
+						"item": "mgo_cup",
+						"above_c": 22
+					}
+				},
+				{
+					"text": "the thermometer caught up",
+					"wait": true,
+					"when": {
+						"item": "mgo_cup",
+						"caught_up": true
+					}
+				}
+			]
+		}
+	],
+	"goal": [
+		{
+			"text": "every element, mass and energy unchanged",
+			"when": {
+				"conserved": true
+			}
+		}
+	],
+	"report": [
+		{
+			"label": "dH1: Mg + 2 H+ -> Mg2+ + H2, for each mole of Mg",
+			"unit": "kJ/mol",
+			"truth": "-466.85",
+			"answer": "-100 * 4.18 * (most(mg_cup.celsius) - first(mg_cup.celsius)) / 1000 / mg_cup.magnesium_ion.mol",
+			"ideal": -466.85,
+			"tolerance": 0.1,
+			"relative": true,
+			"why": "dH = -m c dT / n: the solution's 100 mL taken as 100 g, 4.18 J/(g K), the rise from the start to the highest, over the moles of magnesium (its mass over 24.305 g/mol; the engine's Mg2+ in the cup), in kJ/mol. The model's tables give -466.85 (Mg2+ in water, formed from the metal). The acid's real heat capacity is a little under 100 g of water's, and the cup, the thermometer and the room take a share."
+		},
+		{
+			"label": "dH2: MgO + 2 H+ -> Mg2+ + H2O, for each mole of MgO",
+			"unit": "kJ/mol",
+			"truth": "-151.08",
+			"answer": "-100 * 4.18 * (most(mgo_cup.celsius) - first(mgo_cup.celsius)) / 1000 / mgo_cup.magnesium_ion.mol",
+			"ideal": -151.08,
+			"tolerance": 0.1,
+			"relative": true,
+			"why": "The same, over the moles of magnesium oxide (its mass over 40.304 g/mol). The model's tables give -466.85 - 285.83 - (-601.6) = -151.08."
+		},
+		{
+			"label": "the heat of formation of MgO: dH1 - dH2 + dHf(H2O, l)",
+			"unit": "kJ/mol",
+			"truth": "-601.6",
+			"answer": "(-100 * 4.18 * (most(mg_cup.celsius) - first(mg_cup.celsius)) / 1000 / mg_cup.magnesium_ion.mol) - (-100 * 4.18 * (most(mgo_cup.celsius) - first(mgo_cup.celsius)) / 1000 / mgo_cup.magnesium_ion.mol) - 285.83",
+			"ideal": -601.6,
+			"tolerance": 0.05,
+			"relative": true,
+			"why": "Hess's law: heat depends on where a change starts and ends, not on the way taken. Mg + 1/2 O2 -> MgO cannot be run in a cup, but it is the first reaction, less the second, plus water's formation from its elements, H2 + 1/2 O2 -> H2O (-285.83 kJ/mol): dHf(MgO) = dH1 - dH2 - 285.83. Measured: -601.6 kJ/mol (NIST)."
+		}
+	],
+	"results": [
+		{
+			"label": "cup 1 (magnesium)",
+			"quantity": {
+				"item": "mg_cup",
+				"what": "celsius"
+			},
+			"show": [
+				"start",
+				"most"
+			]
+		},
+		{
+			"label": "cup 2 (magnesium oxide)",
+			"quantity": {
+				"item": "mgo_cup",
+				"what": "celsius"
+			},
+			"show": [
+				"start",
+				"most"
+			]
+		}
+	]
+}
