@@ -393,6 +393,12 @@ NOT_ANSWERING = "GitHub not answering"
 OWN_GATE = {}  # tip -> (asked at, (verdict, commit judged, url, note))
 
 
+# (Stage 757) A branch whose own gate failed on golden records alone (verify_golden.*) boards, verdict 'records': Pack's
+# 693 and 675 merged main and their gates failed on the same eight records, which the train makes again on its tip;
+# 693 was out of the queue for three hours. LAND_RECORDS_BOARD=0: out of the queue, as before
+RECORDS_BOARD = os.environ.get("LAND_RECORDS_BOARD", "1")
+
+
 def own_gate(tip, api=None, now=None, failures=None, known=None):
     """(Stage 447) TIP's own gate: (verdict, the commit judged, its page, note) with verdict 'passed', 'running',
     'failed', 'main' (failed on main's known failures alone: not the branch's) or None (no gate judges it, GitHub not
@@ -421,6 +427,10 @@ def own_gate(tip, api=None, now=None, failures=None, known=None):
             note = ", ".join(sorted(entries)[:6]) + (f" and {len(entries) - 6} more" if len(entries) > 6 else "")
             if forgiven(entries, got_f.get("only_tests"), known if known is not None else main_known()):
                 v = "main"
+            elif RECORDS_BOARD != "0" and got_f.get("only_tests") and moved_ids(sorted(entries)):
+                # (Stage 757) golden records alone: the train makes them again on its tip (Stage 618's records_moved),
+                # and its full gate checks them; a reading beyond its resolution is listed for the user (Stage 597)
+                v = "records"
         except (ci.Offline, OSError, ValueError, KeyError, RuntimeError):
             pass
     out = (v, judged_sha, url, note)
@@ -5094,6 +5104,16 @@ def self_test_447():
             assert got[0] == "main", got
             got = own_gate("t2", api=lambda p: {}, failures=mine, known=known)
             assert got[0] == "failed" and got[3] == "lab_tests.k.1, lab_tests.y.2", got
+            golden = lambda run: {"entries": {"shard": ["verify_golden.charles", "verify_golden.alum.2"]}, "only_tests": True}
+            got = own_gate("t4", api=lambda p: {}, failures=golden, known={})
+            assert got[0] == "records", ("(Stage 757) golden records alone board", got)
+            mixed = lambda run: {"entries": {"shard": ["verify_golden.charles", "lab_tests.y.2"]}, "only_tests": True}
+            assert own_gate("t5", api=lambda p: {}, failures=mixed, known={})[0] == "failed"
+            built = lambda run: {"entries": {"shard": ["verify_golden.charles"]}, "only_tests": False}
+            assert own_gate("t6", api=lambda p: {}, failures=built, known={})[0] == "failed", "a build's failure too: out"
+            board, held, out = boarding([{"branch": "b1", "tip": "t4"}, {"branch": "b2", "tip": "t2"}],
+                                        gate=lambda tip: {"t4": ("records", tip, "u", "x"), "t2": ("failed", tip, "u", "y")}[tip])
+            assert [e["branch"] for e in board] == ["b1"] and [e["branch"] for e, _ in out] == ["b2"], (board, out)
             def down(api, tip):
                 raise RuntimeError("503")
             commit_gate.judged = down

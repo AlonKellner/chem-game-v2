@@ -1427,6 +1427,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 746, `docs/TDD_746_GAME_CARRY.md`) `tools/train.py`: `soft_file`, `game_reached`, `GAME_CARRY`; `carried_over` for game trains by the impact map.
 - (Stage 730, `docs/TDD_730_SESSIONS_STUCK.md`) `tools/stuck.py`: the idle background sessions (their job state) whose wait has ended, `make sessions-stuck`.
 - (Stage 728, `docs/TDD_728_ALARMS_ASKED_ONCE.md`) `tools/alarms.py`: `asked_path` (`alarms_asked.json`), `asked_before` and `same_alarm` (an alarm asked once a day whatever tools ask), `MAIN_WORKFLOWS`.
+- (Stage 757, `docs/TDD_757_RECORDS_BOARD.md`) `tools/train.py`: `RECORDS_BOARD`; `own_gate`'s verdict `records`.
 - (Stage 756, `docs/TDD_756_RECHECK_TWO_SLOTS.md`) `tools/train.py`: `RECHECK_SLOTS`, `recheck_slots`.
 - (Stage 755, `docs/TDD_755_HOLD_LESS.md`) `tools/remote_hold.py`: `RELEASE_MOST`, `own_text`, `newest` (the keeper on main's code); `tools/remote.py`: `REMOTE_LEAST`.
 - (Stage 750, `docs/TDD_750_ALARMS_ANSWERED_AGAIN.md`) `tools/inbox.py`: `alarm_words`, `alarms_again` (run by `list`).
