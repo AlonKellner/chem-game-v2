@@ -6059,7 +6059,10 @@ cabinet, unlimited). Items:
     goes back over its screen when the camera leaves the bench.
   - **Its screen** shows each of its frame's sensor pixels (the layout's pixels there) as the renderer's
     sensor display: the band's mean signal, a temperature by its emissivity and the room it reflects, a
-    colour of its palette over its span. Over that it shows:
+    colour of its palette over its span. (Stage 782, `docs/TDD_782_THERMAL_DISPLAY_STRIPES.md`) Each sensor pixel is
+    an LCD pixel of three subpixels side by side; a sample takes what it covers of each over every LCD pixel it
+    reaches; under eight screen pixels an LCD pixel it is widened to the LCD pixel, so it shows their mean, not
+    stripes of colour; from sixteen, the subpixels as they are (between, in proportion). Over that it shows:
     - its palette's scale with the span's ends;
     - its centre's cross and spot reading;
     - its emissivity and AUTO or LOCK;

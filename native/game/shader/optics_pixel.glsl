@@ -11678,24 +11678,36 @@ float relay_step(Path q, vec2 p, int frame) {
 	return max(more, 0.0);
 }
 
-// how much of each subpixel of the display's LCD pixel under p a sample `size` across about p covers, over the
-// sample (the display's LCD pixels are its layout pixels; each subpixel a third across, its fill lit)
+// (Stage 782) how much of [0, u] lies within [from, to] of each unit (an LCD pixel's subpixel, or its lit rows)
+float lit_along(float u, float from, float to) {
+	float k = floor(u);
+	return k * (to - from) + clamp(u - k, from, to) - from;
+}
+
+// how much of each subpixel of the display's LCD pixels a sample `size` across about p covers, over the sample (the
+// display's LCD pixels are its layout pixels; each subpixel a third across, its fill lit). (Stage 782) Over every LCD
+// pixel the sample reaches, not that under p alone; and a sample too narrow for the subpixels it stands over to be shown
+// (an LCD pixel under three samples across: its subpixels under one, aliased into stripes of colour) is widened toward
+// the LCD pixel, so that it shows their mean: from six samples across, as it is
 vec3 relay_stripes(int body, vec2 p, float size) {
 	vec4 rect = scene_vec(HEADER_VECS + body * BODY_VECS);
 	int b = relay_block(body);
 	float px = image_vec(b + 1).w;
 	vec4 h3 = image_vec(b + 3);
-	float u0 = (p.x - 0.5 * size - rect.x) / px;
-	float u1 = (p.x + 0.5 * size - rect.x) / px;
-	float v0 = (p.y - 0.5 * size - rect.y) / px;
-	float v1 = (p.y + 0.5 * size - rect.y) / px;
-	float i = floor((p.x - rect.x) / px);
-	float j = floor((p.y - rect.y) / px);
+	// (Stage 782) judged by the screen's pixel (1 here), not the sample: the pass cuts a pixel into halves and quarters at edges, and
+	// a quarter resolving the subpixels its pixel cannot show would alias them again in the pixel's mean
+	float shown = clamp((px - 8.0) / 8.0, 0.0, 1.0); // (the mean under 8 screen pixels an LCD pixel, the subpixels from 16)
+	float w = mix(max(px, size), size, shown);
+	float u0 = (p.x - 0.5 * w - rect.x) / px;
+	float u1 = (p.x + 0.5 * w - rect.x) / px;
+	float v0 = (p.y - 0.5 * w - rect.y) / px;
+	float v1 = (p.y + 0.5 * w - rect.y) / px;
 	float gap = (1.0 - h3.z) / 6.0;
-	float down = max(min(v1, j + 0.5 * (1.0 + h3.w)) - max(v0, j + 0.5 * (1.0 - h3.w)), 0.0);
+	float lo = 0.5 * (1.0 - h3.w), hi = 0.5 * (1.0 + h3.w);
+	float down = lit_along(v1, lo, hi) - lit_along(v0, lo, hi);
 	float area = max((u1 - u0) * (v1 - v0), 1.0e-20);
-	return vec3(max(min(u1, i + 1.0 / 3.0 - gap) - max(u0, i + gap), 0.0), max(min(u1, i + 2.0 / 3.0 - gap) - max(u0, i + 1.0 / 3.0 + gap), 0.0),
-				   max(min(u1, i + 1.0 - gap) - max(u0, i + 2.0 / 3.0 + gap), 0.0)) * (down / area);
+	return vec3(lit_along(u1, gap, 1.0 / 3.0 - gap) - lit_along(u0, gap, 1.0 / 3.0 - gap), lit_along(u1, 1.0 / 3.0 + gap, 2.0 / 3.0 - gap) - lit_along(u0, 1.0 / 3.0 + gap, 2.0 / 3.0 - gap),
+				   lit_along(u1, 2.0 / 3.0 + gap, 1.0 - gap) - lit_along(u0, 2.0 / 3.0 + gap, 1.0 - gap)) * (down / area);
 }
 
 // what the display's primaries are driven to at p: its palette's colour at t (0 to RELAY_PALETTE - 1), or its overlay
