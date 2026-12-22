@@ -95,3 +95,5 @@ could read a thin orifice's choked discharge coefficients (e.g. Perry's or ISO 5
 No golden moved in part 1 (run 51174512803). Part 2 adds keys to a bench and a save only where they are used (`since
 780`). The records check (`verify_golden`, `verify_keys`): all 197 entries pass on the runners (run 51193664312): no golden
 moved.
+
+**Signed off** by the inbox, on the user's behalf (2026-12-22; inbox request 450).
