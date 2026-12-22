@@ -432,6 +432,9 @@ void Ui::Impl::finish_beside() {
 		other_face.viewed = 0;
 	}
 	const std::function<void(bool)> then = std::move(alongside.then);
+	if (!alongside.ok) {
+		keep_refusal(alongside.command); // (Stage 689)
+	}
 	then(acted(alongside.ok, alongside.why));
 	if (const auto back = landings.find(poured); back != landings.end()) {
 		back->second = way;

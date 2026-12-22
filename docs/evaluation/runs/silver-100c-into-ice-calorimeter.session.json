@@ -1,0 +1,11 @@
+{
+	"format": "chem-session/1",
+	"note": "silver-100c-into-ice-calorimeter: the hot silver dropped into the ice and its water, left to come to 0 C",
+	"bench": "silver-100c-into-ice-calorimeter.bench.json",
+	"script": [
+		{ "note": "before", "do": "wait", "seconds": 1 },
+		{ "do": "tip", "species": "silver", "from": "steam_bath", "to": "calorimeter", "all": true },
+		{ "do": "wait", "seconds": 600 },
+		{ "note": "at 0 C", "do": "wait", "seconds": 600 }
+	]
+}
