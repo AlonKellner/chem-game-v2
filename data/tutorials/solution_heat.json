@@ -88,7 +88,7 @@
 		{
 			"title": "Both dissolved",
 			"text": "Wait until no salt is left in either beaker. Both solutions are the same now: 0.050 mol of copper sulfate in about 50 g of water.",
-			"why": "The two ways to the same solution differ by the heat of five waters binding to the salt: the left gave out about 65 kJ for each mole, the right took in about 15 kJ. Then each beaker drifts back to the room's temperature.",
+			"why": "Two ways to the same solution, one giving out heat and one taking it in: they differ by the heat of five waters binding to the salt, which the report asks for. Then each beaker drifts back to the room's temperature.",
 			"checks": [
 				{"text": "no white salt left in the left beaker", "when": {"item": "warm", "species": "copper_sulfate", "below_g": 0.001}},
 				{"text": "no blue crystals left in the right beaker", "when": {"item": "cool", "species": "copper_sulfate_pentahydrate", "below_g": 0.001}}
@@ -122,7 +122,16 @@
 			"answer": "50 * 4.18 * (first(cool.celsius) - least(cool.celsius)) / 1000 / (12.5 / 249.69)",
 			"tolerance": 0.35,
 			"relative": true,
-			"why": "The same from the fall to the lowest, positive: heat taken in. 12.5 g of CuSO4.5H2O (249.69 g/mol) is the same 0.050 mol. The model's: the ions and five waters less the crystal, +14.56 kJ/mol. Their difference, 79 kJ/mol, is the heat of five waters binding to the bare salt (Hess's law)."
+			"why": "The same from the fall to the lowest, positive: heat taken in. 12.5 g of CuSO4.5H2O (249.69 g/mol) is the same 0.050 mol. The model's: the ions and five waters less the crystal, +14.56 kJ/mol."
+		},
+		{
+			"label": "the heat of hydration, CuSO4 + 5 H2O -> CuSO4.5H2O",
+			"unit": "kJ/mol",
+			"truth": "-79.15",
+			"answer": "-50 * 4.18 * (most(warm.celsius) - first(warm.celsius)) / 1000 / (8 / 159.61) - 50 * 4.18 * (first(cool.celsius) - least(cool.celsius)) / 1000 / (12.5 / 249.69)",
+			"tolerance": 0.35,
+			"relative": true,
+			"why": "Hess's law: heat depends on where a change starts and ends, not on the way taken. The white salt dissolved straight away, or first given its five waters and then dissolved as the blue one, ends as the same solution. So the hydration's heat is the white salt's heat of solution less the blue one's: -64.59 - 14.56 = -79.15 kJ/mol by the model's tables. It is hard to measure directly: five waters stirred into a dry powder do not reach every grain alike. Yours comes out short by what both beakers' glass and the room took."
 		}
 	],
 	"results": [

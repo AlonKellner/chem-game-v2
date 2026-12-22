@@ -18,7 +18,34 @@
 - **What others wrote taken out**: the labels copied from fragrance lists out of the records and the lab's rows (the
   scores stay); Haz-Map's numbers out (its terms unread).
 
-## Unreleased (2026-12-21, Stage 659; a look from several starts, a description from every source, an edge that learns its softness)
+## 0.688.3 (2026-12-21, Stage 676; what an experiment costs is held in instructions, at its own land)
+
+- `docs/TDD_676_PACE_IN_INSTRUCTIONS.md`. Tooling only: no behaviour of the lab and no record of the lab's moves.
+- **Each experiment's cost is held by the instructions it takes, a quarter over its record** (`data/pace.json`'s
+  `work_all`, `work_most`; `rules.work_over`), in place of its CPU's share of a half where the machine counts them (the
+  Mac): the same within 0.3 % under any load, where the CPU's seconds move by half. A ceiling only falls, unless the user
+  accepts a slower pace (`make pace-work ONLY=... WHY='Stage N: ... (the user, DATE)'`).
+- **`make land` holds the short experiments** (`make pace-hold`, about a minute) where the branch changed the game or its
+  data: the commit gate's budget leaves the dearest out, and GitHub's runners count no instructions.
+- **A slowdown known is a second ceiling** (`owed`, with who owes the fix), said at the gate's end and held in its
+  turn within a twentieth: the 31 experiments Stage 591 made over a quarter dearer, their ceilings from before it. It takes the place of `check_pace.py`'s `CPU_KNOWN` (Stage 668).
+- **A branch's tip is asked of `git ls-remote`** by `commit_gate.py ask`; the shared GitHub reader answers no `fresh` read
+  from its cache and serves nothing over ten minutes old near its limit, now 60 questions a minute; `remote.py wait`
+  asks less often of an older run (Wall's and Artifact's reports: branches just pushed were refused their gate).
+- **A gate's pass is kept for the tree it ran**, not for a commit made while it ran (`gates.sh`).
+
+## 0.688.2 (2026-12-21, Stage 673; Nernst's equation, the entropy of dissolving, Hess's law)
+
+- `docs/TDD_673_NERNST_ENTROPY_HESS.md` (T-Y1-1, R-Y1-1; experiments 24, 45 and 48).
+- **Two experiments**: `nernst` (a cell's voltage as its copper is diluted; two copper concentration cells) and `entropy`
+  (ΔH, ΔS and ΔG of dissolving potassium nitrate). `solution_heat`'s report asks also for the heat of hydration.
+- **A salt bridge taken off keeps its gel.** It ran out into the two beakers, some 3.5 mL into each.
+- **A command given while liquid spills onto the floor is no longer refused** ("cannot leave the world"), and a beaker
+  brought to its brim by a tubing let go no longer breaks an invariant.
+- **A laid tubing is chosen by a click under a strict tutorial**, in a step that asks for it, and reached by the
+  keyboard everywhere.
+
+## 0.688.1 (2026-12-21, Stage 659; a look from several starts, a description from every source, an edge that learns its softness)
 
 - `docs/TDD_659_SMELL_STARTS_AND_SOURCES.md` (T-SMELL-5c2; R-SMELL-9, R-SMELL-1). Research tools only
   (`tools/smell/`, outside every gate): the game is as it was, no digest or record of it moves.
@@ -54,6 +81,41 @@
   look 0.624 of the time (0.562), 6 pairs the same to the eye (23), recognised by red-blind, green-blind and no-hue
   eyes 0.40, 0.43, 0.29 (0.37, 0.38, 0.20); a mixture's walk a little less in order (0.887, 0.924). The lab's 43:
   0.942 (0.826). Recorded in `bench/smell/tell.json`.
+
+## 0.688.0 (2026-12-21, Stage 688; a model as the beginner)
+
+- `docs/TDD_688_A_MODEL_AS_THE_BEGINNER.md`. No behaviour of the lab, no picture and no record moves.
+- **`tools/beginner.py EXPERIMENT`**: a model plays an experiment's tutorial by text as a first-year student would, given the
+  screen and nothing else, and reports apart what it could not do and what it did not understand, in the words that
+  confused it, with the replay's frame. By hand only, on the user's plan, one at a time, within an action and a token limit.
+- **It is asked first what it knows of the project and which tools it has**: anything but the game's one tool, or a word of
+  the project, and it does not play.
+- **Its first run stopped at "Click 10x on the clock"**: the screen shows no "10x". Played by text, the clock's slider now says
+  how it is set, and a click on the card's words is answered. The card's note is named "about the clock" to a screen reader.
+- **A screen reader and a play by text name a vessel's glassware** ("buffer, volumetric flask"), where every one was a "vessel":
+  the second tutorial it played says "Click the volumetric flask", and it could not tell which of nine that was.
+
+## 0.686.1 (2026-12-21, Stage 671; a supply from the cabinet is the hand's at its click again)
+
+- `docs/TDD_671_CABINET_AT_ITS_CLICK.md`. Stage 588's fix-forward: main's carry records (`carry_record`,
+  `carried_gpu.json`) failed on the mark "across".
+- **A supply taken from the cabinet is the hand's at its click**, as before Stage 588. Stage 588 had made it wait for the
+  pointer to move, as a burner on the bench clicked for its valve waits under its gauze. Its change of layer and the
+  hand's ease then came in its carry's first frames, torn. What stands on the bench still waits (Stage 588).
+
+## 0.686.0 (2026-12-21, Stage 686; the game played by text)
+
+- `docs/TDD_686_PLAYED_BY_TEXT.md` (GAME_SPEC §13.21, D35). No behaviour of the lab, no picture and no record moves.
+- **`chem_tool play EXPERIMENT`**: the game played by lines of text: a line in for what a hand does (click, right, drag, hover,
+  wheel, type, key, wait), what the screen then shows out, by the names of the element tree. It gives nothing a player
+  could not see, and its journal replays in the game.
+- **`report stuck: ...` and `report confused: ...`** tell the makers apart what a player could not do and did not understand,
+  with the step and the replay's frame.
+- **A screen reader reads a chosen item's label and reading**, where it said the word of the item's first button ("base,
+  vessel, stir"): found by playing titration by text.
+- **No unseen buttons**: a click on the word "tap" of a chosen burette no longer stirs it, and the pour menu's buttons are in
+  the element tree only where they are drawn.
+- **`tools/play.py`** keeps a game open between a session's shell calls (`docs/WORKFLOW.md`, "Playing by text").
 
 ## 0.685.4 (2026-12-21, Stage 663; a wall's junctions continuous where its means meet)
 

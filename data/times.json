@@ -147,6 +147,11 @@
 			"reading_s": 311.5,
 			"minutes": 9
 		},
+		"entropy": {
+			"screen_s": 379.2,
+			"reading_s": 310.0,
+			"minutes": 11
+		},
 		"ethanol_rises": {
 			"screen_s": 141.0,
 			"reading_s": 213.5,
@@ -262,6 +267,11 @@
 			"reading_s": 63.0,
 			"minutes": 2
 		},
+		"nernst": {
+			"screen_s": 139.5,
+			"reading_s": 320.0,
+			"minutes": 8
+		},
 		"neutralisation": {
 			"screen_s": 49.1,
 			"reading_s": 175.0,
@@ -374,7 +384,7 @@
 		},
 		"solution_heat": {
 			"screen_s": 80.1,
-			"reading_s": 257.5,
+			"reading_s": 261.0,
 			"minutes": 6
 		},
 		"specific_heat": {
