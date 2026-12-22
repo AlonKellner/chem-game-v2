@@ -64,4 +64,4 @@ With step 2's three (NH4Cl's solubility, the copper ammine's absorbance, the per
 | 1 | The 24 written and frozen before their first run | done |
 | 2 | Scored; the findings (§4) | done |
 | 3 | The silver chloride case (question 192: mended before any reading); the report (`docs/evaluation/VALIDATION.md`), each finding sent by the inbox | done |
-| 4 | Gate, sign-off | |
+| 4 | Gate, sign-off | done (inbox request 215) |
