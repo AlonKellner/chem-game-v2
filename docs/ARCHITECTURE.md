@@ -1149,6 +1149,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 263) No macOS job in `workflows/gate.yml` or `remote.yml`; `smoke.yml`'s `os` input (its macOS job only when
   asked: `verify-main.yml`'s `macos smoke`); `impact.yml` by hand; `tools/remote.py`'s `left_to_the_mac` (a check's
   Mac entries left to this machine) and its refusals (`--os macos`, a record's command).
+- (Stage 788) `tools/alarms.py`'s `reached_by`, `files_of` (whose land reaches a failed entry).
 - (Stage 274) `workflows/impact.yml` on Linux, nightly (`ccache-cov-linux`); `tests/support/trace_reads.c`'s Linux
   half (`open`, `open64`, `openat`, `__open_2`, `fopen`, `fopen64` before libc's, by `LD_PRELOAD`); `tools/impact.py`'s
   `llvm_tool` (llvm's tools of clang's version), `LIB_SUFFIX` and `check-map`.
