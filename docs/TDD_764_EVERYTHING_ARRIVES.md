@@ -1,0 +1,56 @@
+# Stage 764: everything a vessel gains or loses at once arrives
+
+GAME_SPEC §12, §18 SM1. The drawing alone changes; no digest and no session's records move.
+
+## 1. Why
+
+The user, 2026-12-22, through the inbox: "I don't like exceptions to smoothness, they should be rare and deliberate, only
+when we want something to not be smooth, never by mistake." The rows that came at once were let past: Stage 691's
+(a filter's cake, a funnel drained), 719's (glassware's receiver emptied), 752's four (metal_unknown's lumps). Then
+triiodide 29 turned main's daily smooth check red (Wall's bisect, on Stage 664): flask_1 went from iodine's yellow to
+starch-iodine's blue-black in one frame as the stir mixed the starch in. The inbox asked for one general mechanism, ahead
+of U14.
+
+## 2. The decisions (inbox q302, q319; the inbox's split with Stage 720)
+
+| Question | Decision |
+|---|---|
+| How a solid arrives | Grows in place from the floor (Stage 666's smoothstep), the floor wherever no fall is drawn. A lump's fall from the mouth is Stage 720's (Artifact's: a tip's stream, a lump one large grain). 720 draws the giver's loss and the taker's gain where it pairs them, and adds its skip when it merges onto this. |
+| What leaves | The same way: a heap sinking, a vessel emptying. |
+| Where it lives | The screen. The lab's transfer stays at once. The lab's own timed transfer is roadmap row T-REN-ARRIVE ("simulationist everywhere"). |
+| A colour turning at once | Eased over the same 0.3 s, the iodine clock's too: a real turn mixes through in a fraction of a second, so this is faithful, not a declared exception. It is a floor under Stage 697's blend: it acts only where one step changes a species by a tenth of itself. |
+
+## 3. The mechanism (ui_compose.cpp, ui_impl.hpp)
+
+Stage 666 notes each vessel's liquid at each step (`note_flows`), and draws a layer gained or lost at once coming
+(`Flowing::arriving`). This stage adds:
+
+- **Solids** (`Flowing::changes`). A step's change of `solid_ml` beyond what was running is one change, where it moves
+  the level visibly. It is drawn by `scale_solids` on every solid amount together: `solid_ml`, `strata` (cm3, species,
+  grains), `slabs`, `held_sizes`, `off_ml`, `flocs_per_ml`, the solid species, and the level. The amount alone would
+  be wrong, because the heap is drawn from its strata. A vessel left with no solids is drawn from what it last held
+  (`take_solids`).
+- **A liquid emptied at once.** Stage 666 drew this as it was, at once. Now it is drawn from what the vessel last held,
+  going (`take_liquid`: its layers, species, volume of mixing and surface).
+- **What a liquid is** (`Flowing::tint`). A step that changes any of its liquid or dissolved species by
+  `TINT_AT_ONCE` (a tenth) of itself starts a tint. The species are drawn from what was drawn then to what they are, a
+  share of the way (`mixed`), for the item and for each layer where the layer count held. With an arrival as well
+  (an indicator poured in), both go over the same time. One that starts during another starts from what is drawn.
+
+All three use `ARRIVE_S` (0.3 s of the screen's clock) and a smoothstep, as Stage 666 does. `arriving()` keeps the
+frames coming while any of them goes on.
+
+## 4. Tests
+
+| Test | Result |
+|---|---|
+| `test_smooth_screen.cpp`: "a solid tipped in at once rises from the vessel's floor ..." (Stage 764). Three subcases on lab.json's vessels: 20 g of soda tipped in; a beaker emptied at once; 5 mL of phenolphthalein in base. Each counts the samples about the beaker that moved, frame by frame | heap: at most 6 of 10 in a frame (at once: all in one); emptied: 6 of 64; turned pink: 100 of 561 (at once: 104 of 115) |
+| Stage 666's four | pass |
+
+## 5. Walks
+
+Under the user's rule of 2026-12-22 (about 17:30 UTC, "reduce the amount of jobs which need to run per stage and move
+them to be on main"), no walk before the ask (the inbox: land 764 without one). Main's walk attributes its rows to this
+land. What it shows of the rows this stage is for (691's crucibles and funnels, 719's glassware, 752's metal_unknown once
+it lands, triiodide 29, copper_cycle 7), and of Stage 588's that remain (quota 6, alum 18), is fixed forward under Stage
+700's number (the inbox: 700's own code dropped, nothing lands from it).
