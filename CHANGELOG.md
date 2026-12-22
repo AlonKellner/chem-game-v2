@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 707; the engine's validation cases scored)
+## 0.765.2 (2026-12-22, Stage 707; the engine's validation cases scored)
 
 - `docs/TDD_707_VALIDATION_CASES.md` (`docs/EVALUATION.md` §8, step 3). No behaviour of the lab, no picture and no record
   moves.
