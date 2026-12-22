@@ -840,6 +840,31 @@ def versions_settled(scratch):
     return L.git("add", "GAME_SPEC.md", cwd=scratch, check=False).returncode == 0
 
 
+# (Stage 775, docs/TDD_775_COMMIT_TIER_TRAINS.md; the inbox's yes on q324, within the user's lever B) A train whose
+# branches all passed their own gates asks CI for the commit tier's limits: its last merge's message carries
+# COMMIT_TIER_LINE, which preland.yml reads (Gate's stage: `level` stays full, with its names and states; the entries
+# the limits leave have no pass, so main's verification runs them). Only once main's preland.yml reads the line;
+# a trailing commit of the train's own (records, shares made again) is gated in full. LAND_COMMIT_TIER=0: never.
+COMMIT_TIER = os.environ.get("LAND_COMMIT_TIER", "1")
+COMMIT_TIER_LINE = "Gate-Level: commit"
+
+
+def commit_tier_read(main_tip):
+    """(Stage 775) Whether main's preland.yml at MAIN_TIP reads COMMIT_TIER_LINE (and it is not turned off)."""
+    if COMMIT_TIER != "1":
+        return False
+    r = L.git("show", f"{main_tip}:.github/workflows/preland.yml", check=False)
+    return r.returncode == 0 and COMMIT_TIER_LINE in r.stdout
+
+
+def own_passed(e, gate=None):
+    """(Stage 775) Whether queued branch E's own gate passed (or failed on main's known failures alone) on its tip."""
+    try:
+        return (gate or own_gate)(e["tip"])[0] in ("passed", "main")
+    except Exception:  # (GitHub not to be asked: gated in full)
+        return False
+
+
 def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
     """make_train's merges: (tip, carried, left, doubt, marked); (Stage 367) DOUBT [(entry, parted ids its merge put
     in doubt)] and MARKED [(entry, ids its merge marked records of)], collected where not PER_ENTRY."""
@@ -851,6 +876,7 @@ def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
     subprocess.run(["tools/setup_git.sh"], cwd=scratch, capture_output=True)
     tip, carried, left, doubt, marked = main_tip, [], [], [], []
     git_dir = L.out("rev-parse", "--path-format=absolute", "--git-dir", cwd=scratch)
+    tier = commit_tier_read(main_tip)  # (Stage 775) every merge so far of a branch its own gate passed
     for e in entries:
         b, n = e["branch"], e["stage"]
         L.git("checkout", "--detach", "-q", e["tip"], cwd=scratch)
@@ -947,6 +973,8 @@ def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
         changelog = L.git("show", f"{branch_landed}:CHANGELOG.md", cwd=scratch).stdout
         summary = L.summary_of(changelog, n)
         msg = f"Merge Stage {n}: {summary}" + (f" (GAME_SPEC {version})" if version else "")
+        tier = tier and own_passed(e)
+        msg += f"\n\n{COMMIT_TIER_LINE}" if tier else ""
         r = sh("merge", "--no-ff", "-q", "-m", msg, branch_landed, cwd=scratch)
         if r.returncode != 0:  # (it holds the train's tip: a merge into it cannot conflict)
             sh("merge", "--abort", cwd=scratch)
@@ -4236,6 +4264,29 @@ def self_test_765():
     assert (0, "tools-2") in seen and (0, "game-2") in seen, ("every lane's scratch looked at", seen)
 
 
+def self_test_775():
+    """(Stage 775) The commit tier asked only where main's preland.yml reads its line and every branch passed."""
+    saved = {k: globals()[k] for k in ("COMMIT_TIER",)}
+    git_saved = L.git
+    try:
+        L.git = lambda *a, **k: subprocess.CompletedProcess(a, 0, f"x: '{COMMIT_TIER_LINE}'\n", "")
+        assert commit_tier_read("M")
+        L.git = lambda *a, **k: subprocess.CompletedProcess(a, 0, "level: full\n", "")
+        assert not commit_tier_read("M"), "main's preland.yml not reading it yet: full"
+        L.git = lambda *a, **k: subprocess.CompletedProcess(a, 128, "", "no such path")
+        assert not commit_tier_read("M")
+        L.git = lambda *a, **k: subprocess.CompletedProcess(a, 0, COMMIT_TIER_LINE, "")
+        globals()["COMMIT_TIER"] = "0"
+        assert not commit_tier_read("M")
+    finally:
+        L.git = git_saved
+        globals().update(saved)
+    assert own_passed({"tip": "a"}, gate=lambda t: ("passed", "a", "u", ""))
+    assert own_passed({"tip": "a"}, gate=lambda t: ("main", "a", "u", ""))
+    assert not own_passed({"tip": "a"}, gate=lambda t: ("running", None, None, ""))
+    assert not own_passed({"tip": "a"}, gate=lambda t: 1 / 0)
+
+
 def self_test_774():
     """(Stage 774) Every boarded branch in one train, the highest priority first, up to TRAIN_MOST; one lane a kind."""
     q = [{"branch": f"stage-{i}", "priority": 1 if i in (3, 5) else None, "at": time.time()} for i in range(1, 10)]
@@ -5572,6 +5623,7 @@ def main(argv):
         # (Stage 687) never this repository's main: a runner's checkout has no branch main (train 3991d3191 failed so);
         # `by_below`'s own cases hold the stacked stages' rule
         globals()["LAND_BELOW"] = "0"
+        self_test_775()
         self_test_774()  # (with the defaults: the cases after it run as they were written)
         return self_test()
     if argv[:1] == ["enqueue"] and len(argv) == 4:
