@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
+
+- **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
+  q346 A, on the user's behalf): carried over a beaker and let go with the right button, a panel offers to stand it in
+  or to heat (a plain drop heats, as before). Its flame draws the beaker's gas, read at its height; its plume leaves by
+  the mouth.
+  - **The candle**: carbon dioxide poured from a 2 L beaker into the 1 L beaker it burns in puts it out at once (a new
+    experiment, "A flame put out by carbon dioxide").
+  - **No record moves**: no bench stood a burner in a vessel before.
+
 ## Unreleased (2026-12-22, Stage 770; a flame put out by the gas it draws)
 
 - **A flame goes out where the gas it draws cannot keep it** (plumes, the candle's law; the inbox's q317/q321 A2, on the
