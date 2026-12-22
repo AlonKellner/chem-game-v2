@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## 0.760.1 (2026-12-22, Stage 754; mixtures' boiling row given back to its smooth record)
+
+- `docs/TDD_754_MIXTURES_ROW.md`. No behaviour of the lab moves: mixtures' step 11 "The ethanol boils" row, dropped by
+  Stage 666's records when its walk named that jump by the bath, given back as it stood (main's daily smooth check
+  failed on it as new).
+
 ## 0.760.0 (2026-12-22, Stage 760; a hang names itself)
 
 - `docs/TDD_760_HANG_STACKS.md`. Tooling only: no behaviour of the lab and no record moves.
