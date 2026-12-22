@@ -596,6 +596,17 @@ if os.path.isdir("/proc/self"):
     check("this machine's processes read: this one's parent and argv", table[os.getpid()][0] == os.getppid() and "python" in table[os.getpid()][1][0])
 
 
+# and on a machine with /proc and a debugger (GitHub's runners), a real process's stacks read
+if os.path.isdir("/proc/self") and gate_cache.stack_command(os.getpid()) is not None:
+    sleeper = subprocess.Popen(["sleep", "30"])
+    try:
+        got = subprocess.run(gate_cache.stack_command(sleeper.pid), capture_output=True, text=True, timeout=90)
+        check("a real process's stacks read (" + " ".join(gate_cache.stack_command(sleeper.pid)[:3]) + ")",
+              "#0" in got.stdout or "TID" in got.stdout or (print(got.stdout[-800:], got.stderr[-800:]) and False))
+    finally:
+        sleeper.kill()
+
+
 class Fake:
     pid = 1
 
