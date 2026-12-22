@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-21, Stage 690; the engine's evaluation scored, its method tried on twelve cases)
+## 0.690.0 (2026-12-21, Stage 690; the engine's evaluation scored, its method tried on twelve cases)
 
 - `docs/TDD_690_EVALUATION_SCORER.md` (`docs/EVALUATION.md` §8, step 2). No behaviour of the lab, no picture and no record
   moves.
