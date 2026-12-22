@@ -67,6 +67,11 @@ bool is_words(const std::string &text); // a file in words, not JSON
 void print_words(bool as_json);
 void print_fields();
 
+// (Stage 718) on an open lab (lab.cpp): a command done, its laws compared (REFUSED, MOVED, said); what it reads; its state
+int command_on(cg_lab *lab, const json &command);
+void print_readings(cg_lab *lab, const std::vector<std::string> &items, size_t from, bool as_json);
+void print_state(cg_lab *lab, const std::vector<std::string> &items, size_t from, bool as_json);
+
 // the verbs: data.cpp, lab.cpp
 int version(const Args &a);
 int species(const Args &a);
@@ -79,5 +84,6 @@ int read(const Args &a);
 int show(const Args &a);
 int export_(const Args &a);
 int diff(const Args &a);
+int shell(const Args &a);
 
 } // namespace chemsim
