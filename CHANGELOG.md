@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 803; standard addition against a matrix)
+
+- `docs/TDD_803_STANDARD_ADDITION.md`. A first-year experiment (R-Y1-2): a new experiment, no kernel or lab change.
+- **`standard_addition`**: iron(III) in a salty sample by its thiocyanate complex; plain standards read it 31 % low,
+  standard addition in the sample itself within 2 %: the matrix's ionic strength, from the engine's own activities.
+
 ## 0.805.0 (2026-12-22, Stage 805; a stage versioned goes below the other Unreleased entries)
 
 - `docs/TDD_805_VERSIONED_BELOW_UNRELEASED.md`. Tooling only: no behaviour of the lab and no record moves.

@@ -8253,6 +8253,10 @@ stand on.
     number, some twelvefold in activity) and which rod is positive.
   - `solution_heat`'s report (Stage 673; experiment 24) asks also for the heat of hydration, by Hess's law from its two
     beakers (−79.15 kJ/mol).
+  - `standard_addition`, *standard addition against a matrix* (Stage 803): an unknown iron(III) in a brackish sample
+    (0.6 M sodium nitrate), read as its thiocyanate complex at 460 nm. Plain standards (0 to 0.20 mM) read the sample
+    31 % low (0.074 against 0.107 mM): the salt's ionic strength weakens the complex. Spikes added to the sample itself
+    give 0.109 mM by the line's intercept. Its report: both answers and which to trust.
   - `glassware`, *how accurate glassware is* (Stage 719; experiment 1): about 10 mL of water measured by a 50 mL
     beaker's graduation, a 25 mL measuring cylinder, a 50 mL burette (its two readings, the tip left full) and a 10 mL
     pipette (rinsed first), each read and then delivered into one tared beaker on the analytical balance. A volume is
