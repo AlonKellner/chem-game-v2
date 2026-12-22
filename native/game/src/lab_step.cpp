@@ -627,6 +627,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	follow_loggers();
 	relieve_pressure(); // its ledger empty: a burst takes its edges off (Stage 28)
 	swell_liquids(); // (Stage 768: from the steam this step's floors boiled off)
+	bump_liquids(); // (Stage 802: a liquid with no nucleus held from boiling in its bulk, or let go)
 	if (!trials.empty()) {
 		run_trials();
 	}
