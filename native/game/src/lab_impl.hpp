@@ -1527,6 +1527,9 @@ struct Lab::Impl {
 	// layers each down one (the lowest must be spare), then its own cell's liquid, with what is dissolved and lies in
 	// it, into the layer under it. Nothing to push, or no spare layer: nothing is done.
 	void push_surface(Item &t);
+	// (Stage 697, GAME_SPEC §6 Blending) what drips or runs into a vessel lands as a layer of its own where its top is the
+	// bulk (no liquid under it, or alike what is under it): its top pushed down a place first (the knob M12 on)
+	void lands_fresh(Item &t);
 	// By instruments, each vessel's thermometer follows it a step (Stage 52): first order, its probe's time constant
 	// (Stage 82) what is in each flame fades, by its 1/e time, a step at a time; a trace under a picomole is gone
 	void fade_flames();

@@ -1654,6 +1654,11 @@ auto Lab::Impl::set_stirring() -> void {
 				// what the turning dissipates, which mixes a layered column as far as it pays (§6, Stage 49), its
 				// suspension's solids too (Stage 316: what lifts them)
 				world().set_stirring(x.cell, (x.swirl > 0.0 ? mean / SWIRL_SECONDS : 0.0) + shakes);
+				// (Stage 697, GAME_SPEC §6 Blending) what turns it: its stir bar, no longer than its share of the floor's width
+				// (data/glassware.json, stir_bar); shaken alone, the vessel whole (0: the column's own width)
+				const double floor_cm = g != nullptr ? 2.0 * g->radius_inside(g->floor + 0.1) : 0.0;
+				const double bar_cm = floor_cm > 0.0 ? std::min(glass::stir_bar_cm(), glass::stir_bar_most_of_width() * floor_cm) : glass::stir_bar_cm();
+				world().set_stirrer(x.cell, x.swirl > 0.0 ? bar_cm / 100.0 : 0.0);
 				gives = x.swirl / SWIRL_SECONDS + shakes;
 			}
 		}
@@ -3630,6 +3635,26 @@ auto Lab::Impl::column_under(CellId upper) const -> CellId {
 		}
 	}
 	return CellId{};
+}
+
+auto Lab::Impl::lands_fresh(Item &t) -> void {
+	if (!knob_on(t, knobs::Knob::MixingBlend) || !(liquid_m3(t.cell) > 0.0)) {
+		return;
+	}
+	const std::vector<CellId> layers = layers_of(t);
+	const CellId under = layers.empty() ? CellId{} : layers.front();
+	if (under.index >= 0 && layered_cell(under)) {
+		const chem::CellState &top = world().snapshot_cell(t.cell), &below = world().snapshot_cell(under);
+		bool wet = false;
+		for (size_t s = below.amount.first(); s < below.amount.size(); s = below.amount.after(s)) {
+			const chem::SpeciesDef &d = table().species(chem::SpeciesId{ static_cast<int32_t>(s) });
+			wet = wet || (below.amount[s] > 0 && !d.wall && d.phase == chem::Phase::Liquid);
+		}
+		if (wet && !chem::slugs_alike(table(), top, kelvin(t.cell), below, kelvin(under))) {
+			return; // a fresh layer is there already: it lands in that
+		}
+	}
+	push_surface(t);
 }
 
 auto Lab::Impl::push_surface(Item &t) -> void {

@@ -77,7 +77,9 @@ auto Lab::Impl::set_outlets() -> void {
 			out.law = rate;
 			out.bore_cm = g->tip_bore;
 			out.rim_cm = 0.5 * g->tip_bore + TIP_GLASS;
-			aired(x, out, world().edges()[static_cast<size_t>(edge.index)].a, x.drains_to);
+			if (aired(x, out, world().edges()[static_cast<size_t>(edge.index)].a, x.drains_to) && x.drains_to >= 0) {
+				lands_fresh(items[static_cast<size_t>(x.drains_to)]); // (Stage 697) a drop on the bulk: a layer of its own
+			}
 			world().set_drain(edge, 0.0, 0.0, 0.0);
 		}
 	}

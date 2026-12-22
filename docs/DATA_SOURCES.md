@@ -5318,3 +5318,17 @@ What the experiment `entropy` is held beside (its report's ideals; no input of t
   through copper's exchange current in a solution without acid (0.167 A/m² at 1 mol/kg, to the half power: Stage 110's
   source), some 1.5 mV at 0.0001; with 0.01 mol/kg nitric acid 29.7, 29.7 and 30.1.
 - **Copper sulfate's activity coefficient** at 1 mol/kg: 0.042 (the CRC's row, above, Stage 19's oracle); the model 0.042.
+
+## Blending in a stirred vessel (Stage 697)
+
+| Value | Used | Source | Test | Confidence |
+|---|---|---|---|---|
+| The time a stirred vessel's liquid takes to blend to 95 % (`data/flow.json`, `grenville`) | n θ95 Po^(1/3) (D/T)² = 5.20 (H/T = 1, turbulent; ± 10 %), so with P = Po ρ n³ D⁵: θ95 = 5.20 T² (ρ / (P D))^(1/3) (`blend_seconds`, `native/core/src/strata.cpp`) | Grenville and Nienow 2003, "Blending of miscible liquids", in Paul, Atiemo-Obeng and Kresta (eds.), *Handbook of Industrial Mixing*, Wiley, ch. 9, pp. 507–542, as Fořt and Jirout 2011, "A study on blending characteristics of axial flow impellers", *Chem. Process Eng.* 32(4), 311–319 (doi 10.2478/v10176-011-0025-3), eq. 1 quote it: "with the standard deviation of the constant on the right hand side of Eq. (1) ±10%" (the handbook not read). Fořt and Jirout's own pilot plant (T = 300 mm, four baffles b/T = 1/10, D/T = 1/3, H/T = 1, a conductivity probe) blends faster: their Table 3 gives a six-blade 45° pitched turbine (Po 1.65) n θ95 = 28.6 ± 2.2 at 133 rpm where the law gives 39.6 | `measured: a stirred vessel's blend time is Grenville and Nienow's (Stage 697)`: the law's constant from `blend_seconds` at the source's tank to 1e-9; the law slower than Fořt and Jirout's turbine by less than 45 % (it is 39.6 against 28.6, 38 %); a 250 mL beaker stirred at the game's 10 mW blends in 2 to 6 s | medium for a baffled impeller tank; **declared** for a stir bar in a beaker (below) |
+| How the rest of the blending goes (`grenville`, `homogeneity` 0.95) | a layer's departure from the mean falls as (1 − 0.95)^(t / θ95), so a step of dt blends the share 1 − 0.05^(dt / θ95) (`blend_share`) | Fořt and Jirout 2011, eq. 8 and Table 3: n θ98 / n θ95 = 1.30 ± 0.10 (6PBT45) and 1.30 ± 0.08 (TX335) measured, 1.305 from the logarithmic decay | `measured: the time to blend to 98 % over that to 95 % is Fort and Jirout's (Stage 697)` | high (the ratio, two impellers) |
+| A stir bar (`data/glassware.json`, `stir_bar`) | 25 mm, at most 0.6 of the vessel floor's inside width (the stirrer's D in the law) | design: a common PTFE bar (BRAND 137120, 25 × 6 mm; IKAFLON 25), read 2026-12-22 | (the lab's stirring, `set_stirrer`) | design |
+
+Declared (GAME_SPEC §20): Grenville and Nienow's law is for a baffled tank stirred by an impeller at H/T about 1. A
+stir bar turning in an unbaffled beaker swirls more than it blends; no measured blend time for one was found, and
+the law is taken for it as for an impeller of the bar's length, so a beaker's blending here is likely faster than a
+real one's. The game's stirring power is its own (Stage 49), and the blend time reads it through the law. A pour's
+jet mixes by its own law (Stage 51), not by this one.
