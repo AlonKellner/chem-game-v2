@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## 0.689.0 (2026-12-21, Stage 689; a guided step lets a hand clear what the lab names as in the way)
+
+- `docs/TDD_689_IN_THE_WAY.md` (GAME_SPEC §13.2 "What is in the way"). No reading and no record moves.
+- **No more dead end in a guided tutorial**: where the lab refuses what the step asks for because something is in the way (a
+  pipette left on the flask), that thing may be set aside, opened or shut, though the step does not ask for it.
+- **Ten steps in nine tutorials passed with a pipette or a beaker left where a later step needed it gone** (`buffer`,
+  `antacid`, `carbonate_curve`, `conductivity`, `extraction` twice, `quota`, `triiodide`, `vinegar`, `yield`): each now
+  asks for it, and `standard` with them. Found by `chem_tool skips`, which plays every tutorial with such a gesture left out.
+- A vessel put on a balance, or into a well, that holds another says which and what to do, not "takes nothing".
+- A lab saved after a salt bridge was taken off could not be opened again; it can.
+
 ## 0.688.6 (2026-12-21, Stage 678; what the commit gate's budget leaves)
 
 - `docs/TDD_678_WHAT_THE_BUDGET_LEAVES.md`. Tooling only: no behaviour of the lab and no record moves.

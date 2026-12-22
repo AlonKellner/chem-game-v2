@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.688.6 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.689.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -7576,6 +7576,15 @@ gestures, and a run with a tutorial is the same lab as one without.
   slider it names. Anything else is refused, with what the step asks for, and changes nothing.
   While the step waits on the lab, no gesture is taken. The clock's buttons and reset are always
   the player's. Once the run is complete or has failed, the screen is the player's again.
+- **What is in the way** (strict; Stage 689). Where the lab refuses a gesture the step asks for because of a thing in its
+  way (a pipette on the flask to pour from, a stopper in it, a beaker left on the balance, a lid shut), a hand may always
+  clear it, though the step does not ask for that: the screen keeps the refused command and why, and until the step
+  passes it takes an item set down on a free square, or a click that takes off, opens, shuts or lets go, wherever that
+  command, tried on a copy of the lab, is then no longer refused so. Nothing names the cases: the lab's own answer
+  decides. The step is then said again. What clears nothing is refused as before, and changes nothing.
+- **A step asks for all its text asks** (Stage 689). A step that has a thing set aside for a later step's sake checks that
+  it is: `chem_tool skips` plays each experiment with each such gesture left out, and names the steps that pass without it
+  and leave the play stuck later (none does).
 - **The clock waits for the player** (strict). While the step asks for a gesture, the lab's time does not
   pass; it runs only while every open check is waited on. The screen then advances the lab a
   second at a time and stops in the second the wait ends, at any speed: a player is never too
