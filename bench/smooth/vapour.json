@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "vapour",
 	"unresolved": 0,
-	"million_samples": 7,
+	"million_samples": 8,
 	"rows": [
 		{
 			"step": 6,
