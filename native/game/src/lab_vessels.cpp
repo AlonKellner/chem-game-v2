@@ -945,7 +945,7 @@ auto Lab::Impl::open_mouth(Item &x) -> void {
 		const Item &o = items[static_cast<size_t>(x.stands_in)];
 		EdgeId dip;
 		if (world().connect(x.cell, o.cell, PHASES_GAS | phase_bit(Phase::Liquid) | phase_bit(Phase::Aqueous), &dip) == Refusal::None) {
-			if (world().set_conduit(dip, nozzle_alone(*g), 3) == Refusal::None) { // (its foot, on the other's floor)
+			if (world().set_conduit(dip, nozzle_alone(*g, x), 3) == Refusal::None) { // (its foot, on the other's floor)
 				x.mouth = dip;
 				return;
 			}
@@ -953,6 +953,10 @@ auto Lab::Impl::open_mouth(Item &x) -> void {
 		}
 	}
 	world().connect(x.cell, gas_around(x), PHASES_GAS, &x.mouth);
+	if (g != nullptr && !x.pinhole.empty() && x.mouth.index >= 0 && world().set_conduit(x.mouth, nozzle_alone(*g, x), 1) != Refusal::None) {
+		world().disconnect(x.mouth); // (Stage 780: its pinhole, or shut where it cannot be: not at the room's pressure yet)
+		x.mouth = EdgeId{};
+	}
 }
 
 auto Lab::Impl::gas_around(const Item &x) const -> CellId {

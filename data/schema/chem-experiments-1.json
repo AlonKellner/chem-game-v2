@@ -339,6 +339,18 @@
             "capped": {
               "description": "(Stage 79) a syringe's nozzle capped; (Stage 101) a bell jar's stopcock shut",
               "type": "boolean"
+            },
+            "pinhole": {
+              "description": "(Stage 780) a gas syringe's pinhole plate on its nozzle (data/glassware.json: pinholes)",
+              "type": "string"
+            },
+            "weight_g": {
+              "description": "(Stage 780) a weight on a gas syringe's plunger, pressing it in [g]",
+              "type": "number"
+            },
+            "fill": {
+              "description": "(Stage 780) the gas that fills what its contents leave, its species by their mole fractions, where the room's air would (a syringe filled from a cylinder)",
+              "$ref": "#/$defs/fill"
             }
           },
           "required": [
@@ -1562,6 +1574,14 @@
         "conductance"
       ],
       "additionalProperties": false
+    },
+    "fill": {
+      "type": "object",
+      "description": "a gas's species by their mole fractions (any scale)",
+      "properties": {},
+      "additionalProperties": {
+        "type": "number"
+      }
     },
     "goal": {
       "type": "object",
