@@ -262,6 +262,10 @@ actually ready"). Every built puzzle is played by the automatic beginner before 
 2. Did it see that the idea failed? If not, the failure is not visible enough on the screen.
 3. Did it find the way by itself? If not, a clue is missing, or something the puzzle needs was never taught.
 
+The tools exist since Stages 686 and 688: a bench is played by text, with no window, by `tools/play.py` (`docs/WORKFLOW.md`, "Playing by
+text"), and the beginner is `tools/beginner.py` (`docs/TDD_688_A_MODEL_AS_THE_BEGINNER.md`). Whoever builds the first puzzles tells the Dev
+session when some are playable.
+
 It must be given only what a player sees: never the walkthrough, and never what a secret vessel holds. It may know its chemistry already, so a
 puzzle that it solves at once is not proved easy for a person. Whether a puzzle is fun stays the user's to say.
 
