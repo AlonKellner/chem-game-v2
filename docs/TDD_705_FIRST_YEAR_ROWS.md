@@ -25,4 +25,4 @@ met, and what the user answered on 2026-12-21. No behaviour of the lab and no re
 | 1 | The rows, the tally, the answers | done |
 | 2 | The kernel row | done |
 | 3 | CHANGELOG entry, changelog lint | done |
-| 4 | Sign-off | open |
+| 4 | Sign-off | done (inbox request 206) |
