@@ -397,7 +397,7 @@ apart first, mixtures one blended look. The user's decisions: `SMELL.md` §9. Wh
 
 | Label | Scope | Size | Needs | Meets |
 |---|---|---|---|---|
-| T-LIC-1 | (Stage 510: the `licence` field, its check and the terms read; Stage 520: the three entries under restricted terms replaced; left: the two licences.) The code's and the data's licences chosen (the user's call); a `licence` field on every `data/sources.json` entry, checked by `data_sources`; each source's terms recorded; restricted datasets only as an optional download the game reads if present | S | — | R-LIC-1 |
+| T-LIC-1 | (Stage 510: the `licence` field, its check and the terms read; Stage 520: the three entries under restricted terms replaced; Stage 674: the licences chosen, MIT and CC BY 4.0, and the rest of the terms read; left: five restricted sets of values replaced.) The code's and the data's licences chosen (the user's call); a `licence` field on every `data/sources.json` entry, checked by `data_sources`; each source's terms recorded; restricted datasets only as an optional download the game reads if present | S | — | R-LIC-1 |
 
 ### T-AP: analytical, physical, inorganic (`UPPER_YEARS_ANALYTICAL_PHYSICAL.md`)
 
