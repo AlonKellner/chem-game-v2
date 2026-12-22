@@ -211,9 +211,52 @@ def shared(costs, n):
     return [s[1] for s in shares]
 
 
-def costs_of(ids, kept_dir):
+SECONDS_SEED = os.path.join(ROOT, "tools", "ci", "walk_seconds.json")
+
+
+def seconds_path():
+    """(Stage 748) The walks' seconds this Mac's walks brought back, over the seed's (the land's cache, every worktree's)."""
+    return os.path.join(os.environ.get("CHEM_CACHE") or os.path.expanduser("~/Library/Caches/chem-game-v2"), "walk_seconds.json")
+
+
+def walk_seconds(seed=SECONDS_SEED, kept=None):
+    """(Stage 748) {experiment: a walk's seconds on a runner}: the seed's, and the walks brought back since over them."""
+    out = {}
+    for p in (seed, kept or seconds_path()):
+        try:
+            with open(p) as f:
+                out.update(json.load(f).get("seconds") or {})
+        except (OSError, ValueError, AttributeError):
+            pass
+    return out
+
+
+def seconds_kept(walked, kept=None):
+    """(Stage 748) WALKED ({experiment: seconds}) kept over what was (half each: a runner's pace varies by a third)."""
+    p = kept or seconds_path()
+    try:
+        with open(p) as f:
+            was = json.load(f).get("seconds") or {}
+    except (OSError, ValueError, AttributeError):
+        was = {}
+    for k, v in walked.items():
+        if isinstance(v, (int, float)) and v > 0:
+            was[k] = round((was[k] + v) / 2 if k in was else v, 1)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p + ".new", "w") as f:
+        json.dump({"seconds": was}, f, indent=1, sort_keys=True)
+    os.replace(p + ".new", p)
+
+
+def costs_of(ids, kept_dir, seconds=None):
+    """Each walk's cost, in MIN_PER_COST's units: (Stage 748) by its seconds on a runner where they are known (its
+    samples foretold them badly: beer 53, separate 16, for 47 s and 312 s), else by its samples."""
+    seconds = walk_seconds() if seconds is None else seconds
     out = {}
     for name in ids:
+        if seconds.get(name):
+            out[name] = round(seconds[name] / 60 / MIN_PER_COST, 1)
+            continue
         try:
             with open(os.path.join(kept_dir, name + ".json")) as f:
                 out[name] = 5 + json.load(f)["million_samples"]  # (playing it costs too)
@@ -286,7 +329,7 @@ def walk(ids, write, approved):
             print(said, flush=True)
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()  # (Stage 696)
     p = subprocess.Popen([sys.executable, "-I", "tools/remote.py", "cmd", "--build", "chem_tool", "--shards", str(min(8, len(ids))),
-                          "--items", " ".join(ids), "--", command], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                          "--items", " ".join(ids), "--costs", json.dumps(costs_of(ids, KEPT)), "--", command], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     out = None
     for line in p.stdout:
         sys.stdout.write(line)
@@ -300,6 +343,17 @@ def walk(ids, write, approved):
     for where, _, files in os.walk(out):
         if "walk.json" in files:
             found[os.path.basename(where)] = os.path.join(where, "walk.json")
+    try:  # (Stage 748) each walk's seconds kept, its shards dealt by them next time
+        got = {}
+        for i, p in found.items():
+            with open(p) as f:
+                d = json.load(f)
+            for w in (d if isinstance(d, list) else [d]):
+                if isinstance(w, dict) and w.get("seconds"):
+                    got[i] = got.get(i, 0) + w["seconds"]
+        seconds_kept(got)
+    except (OSError, ValueError):
+        pass
     missing = [i for i in ids if i not in found]
     for i in missing:
         print(f"{i}: no walk came back")
@@ -356,7 +410,15 @@ def self_test():
         # shares: every experiment once, of like cost
         shares = shared({"a": 90, "b": 40, "c": 30, "d": 20, "e": 1}, 2)
         assert sorted(sum(shares, [])) == list("abcde") and shares[0] == ["a", "e"]
-        assert costs_of(["x", "y"], kept) == {"x": 7, "y": 30}
+        assert costs_of(["x", "y"], kept, seconds={}) == {"x": 7, "y": 30}
+        # (Stage 748) by a walk's seconds where known, kept over the seed's, half each
+        assert costs_of(["x", "y"], kept, seconds={"x": 132}) == {"x": 10.0, "y": 30}
+        seed, mine = os.path.join(d, "seed.json"), os.path.join(d, "mine.json")
+        json.dump({"seconds": {"x": 100, "y": 50}}, open(seed, "w"))
+        seconds_kept({"x": 200, "z": 10}, kept=mine)
+        seconds_kept({"x": 100}, kept=mine)
+        assert walk_seconds(seed, mine) == {"x": 150.0, "y": 50, "z": 10}
+        assert all(walk_seconds().get(i) for i in ("separate", "extraction"))  # (the seed's)
         # a pair's two halves, one experiment; a walk that saw no picture is not a clean one
         pair = [walk(found(1, "flask", 9.0, 2), half="the real lab"), walk(half="the ideal lab", shown=0)]
         with open(path, "w") as f:
