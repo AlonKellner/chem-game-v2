@@ -155,13 +155,57 @@ BATCH = os.environ.get("LAND_BATCH", "1")
 TRAIN_MOST = max(1, int(os.environ.get("LAND_TRAIN_MOST") or 6))
 
 
+# (Stage 796, docs/TDD_796_BASES_INHERIT.md; the inbox, 2026-12-22 19:10) A branch made on stages not landed (Stage 687)
+# waits for them; where they are queued behind it, it held a high place while they waited at the back (734 4th on 717
+# and 718, 22nd and 23rd: 5 of 26 queued so at 19:10). Its bases take its place and priority now, each just before it,
+# so the chain boards together. LAND_INHERIT=0: the queue's order alone.
+INHERIT = os.environ.get("LAND_INHERIT", "1")
+UNDER_OF = {}
+
+
+def under_of(e):
+    """(Stage 796) The stages queued branch E is made on, not its own (its Unreleased entries'), cached a tip."""
+    tip = e.get("tip")
+    if not tip:
+        return set()
+    if tip not in UNDER_OF:
+        try:
+            UNDER_OF[tip] = {str(n) for n in stages_in(tip, UNRELEASED)} - {str(e.get("stage") or L.stage_of(e["branch"]))}
+        except Exception:  # (a tip not to be read: none)
+            UNDER_OF[tip] = set()
+    return UNDER_OF[tip]
+
+
+def inherited(items, under=None):
+    """(Stage 796) Each branch's rank (-priority, place) with its dependents' given to it: a base takes the highest
+    priority and the earliest place of the branches made on it, a half place before each."""
+    under = under or (under_of if INHERIT == "1" else (lambda e: set()))
+    stage = {e["branch"]: str(e.get("stage") or L.stage_of(e["branch"]) or "") for e in items}
+    by_stage = {v: b for b, v in stage.items() if v}
+    rank = {e["branch"]: (-priority_of(e), float(i)) for i, e in enumerate(items)}
+    for _ in range(len(items)):  # (to a fixed point: a base of a base too)
+        moved = False
+        for e in items:
+            for n in under(e):
+                b = by_stage.get(n)
+                if b is None or b == e["branch"]:
+                    continue
+                want = (min(rank[b][0], rank[e["branch"]][0]), min(rank[b][1], rank[e["branch"]][1] - 0.5))
+                if want < rank[b]:
+                    rank[b], moved = want, True
+        if not moved:
+            break
+    return rank
+
+
 def lane(items):
     """(Stage 371) ITEMS' entries of the highest priority among them, in their order: the next train's. (Stage 774)
     With BATCH: every one, the highest priority first (the queue's order within one), up to TRAIN_MOST."""
     if not items:
         return []
     if BATCH == "1":
-        return sorted(items, key=lambda e: -priority_of(e))[:TRAIN_MOST]
+        rank = inherited(items)
+        return sorted(items, key=lambda e: rank[e["branch"]])[:TRAIN_MOST]
     top = max(priority_of(e) for e in items)
     return [e for e in items if priority_of(e) == top]
 
@@ -3848,6 +3892,7 @@ def self_tests():
     self_test_632()
     self_test_506()
     self_test_743()
+    self_test_796()
     self_test_794()
     self_test_771()
     self_test_765()
@@ -4414,6 +4459,16 @@ def self_test_794():
         L.out = out_saved
         globals().update(saved)
         BELOW_SAID.pop("stage-9", None)
+
+
+def self_test_796():
+    """(Stage 796) Bases queued behind the branch made on them take its place and priority."""
+    q = [{"branch": f"stage-{n}", "stage": n, "priority": p} for n, p in ((1, None), (4, 1), (2, None), (3, None), (5, None))]
+    deps = {"stage-4": {"2", "3"}, "stage-3": {"5"}}
+    rank = inherited(q, under=lambda e: deps.get(e["branch"], set()))
+    order = [e["branch"] for e in sorted(q, key=lambda e: rank[e["branch"]])]
+    assert order == ["stage-5", "stage-2", "stage-3", "stage-4", "stage-1"], order
+    assert inherited(q, under=lambda e: set())["stage-2"] == (0, 2.0)
 
 
 def self_test_743():

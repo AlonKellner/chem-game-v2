@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 796; a queued branch's bases take its place)
+
+- `docs/TDD_796_BASES_INHERIT.md`. Tooling only: no behaviour of the lab and no record moves.
+- The stages a queued branch is made on take its place and priority in the train's order, so the chain boards
+  together. At 19:10, 5 of 26 queued branches were held behind their own bases queued later.
+
 ## 0.795.0 (2026-12-22, Stage 795; the train's re-run scripts take the slots first)
 
 - `docs/TDD_795_RECHECK_FIRST.md`. Tooling only: no behaviour of the lab and no record moves.
