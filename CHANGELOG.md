@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## 0.795.1 (2026-12-22, Stage 788; a failure on main is told to the lands that reach it)
+
+- `docs/TDD_788_WHOSE_FAILURE.md`. Tooling only: no behaviour of the lab and no record moves.
+- An alarm of main's known failure names, of the stages landed since the entry last passed, those that changed what it
+  reaches by the impact map, not every one.
+
 ## 0.795.0 (2026-12-22, Stage 795; the train's re-run scripts take the slots first)
 
 - `docs/TDD_795_RECHECK_FIRST.md`. Tooling only: no behaviour of the lab and no record moves.
