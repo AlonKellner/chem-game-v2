@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## 0.776.0 (2026-12-22, Stage 776; the land's holds move to main)
+
+- `docs/TDD_776_HOLDS_ON_MAIN.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make land` no longer runs the pace hold or the GPU carry record, and no longer refuses a smooth record walked on an
+  older base. `tools/main_holds.py` runs the two holds on main after a land, and a failure goes to the inbox as an
+  ALARM naming the lands (the user: "move them to be on main").
+
 ## 0.765.6 (2026-12-22, Stage 763; the remote runs' keeper stays up, on main's code)
 
 - `docs/TDD_763_KEEPER_STAYS.md`. Tooling only: no behaviour of the lab and no record moves.
