@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## 0.750.0 (2026-12-22, Stage 750; an alarm asked again is answered as it was)
+
+- `docs/TDD_750_ALARMS_ANSWERED_AGAIN.md`. Tooling only: no behaviour of the lab and no record moves.
+- **The inbox is not asked the same alarm twice in a day** (`make inbox`): an alarm question that a worktree on older
+  tools asks again is answered at once from the first one's answer (requests 261, 270, 274: the same SM1 rows).
+
 ## 0.749.3 (2026-12-21, Stage 691; a right click opens the pour menu wherever the vessel stands)
 
 - `docs/TDD_691_THE_BUTTON_THE_CARD_NAMES.md` (GAME_SPEC §13.2, §13.3). No reading and no record moves.
