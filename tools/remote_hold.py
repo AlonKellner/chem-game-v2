@@ -267,6 +267,7 @@ def listed():
 
 def self_test():
     import tempfile
+    os.environ["REMOTE_MOST"] = str(REMOTE_MOST)  # (Stage 729) twenty runners' arithmetic, whatever CI_RUNNERS says here
     e = lambda sha, made, jobs=4: {"sha": sha, "ref": f"run/stage-1/{sha}", "what": "w", "made": made, "jobs": jobs, "worktree": "stage-1"}
     # whose turn it is
     t = ["land/train"]
