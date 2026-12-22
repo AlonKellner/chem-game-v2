@@ -676,9 +676,10 @@ TEST_CASE("field: at four times standard gravity a split vessel's current runs t
 	run(b, 1);
 	const auto right = columns(b)[1];
 	REQUIRE(right.size() >= 2);
-	const double under = copper(b, right[1]) / cu * vh;
-	MESSAGE("a step's current at 4 g: " << under * 1e6 << " mL, against " << expected * 1e6 << " mL");
-	CHECK(under == doctest::Approx(expected).epsilon(0.02));
+	// (Stage 704: with it what leveled the two surfaces, half their difference, landed where its density belongs)
+	const double under = copper(b, right[1]) / cu * vh, leveled = 0.5 * (vh - vl);
+	MESSAGE("a step's current at 4 g: " << (under - leveled) * 1e6 << " mL (and " << leveled * 1e6 << " mL leveled), against " << expected * 1e6 << " mL");
+	CHECK(under - leveled == doctest::Approx(expected).epsilon(0.02));
 	// and growing with depth: what runs deeper runs faster still, every invariant held
 	Bench d = split_beaker(0.5, [](World::Builder &w, Bench &x) {
 		water(w, x.left[0], 50.0, 293.15);
