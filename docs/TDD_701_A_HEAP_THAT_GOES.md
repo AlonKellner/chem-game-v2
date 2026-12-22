@@ -63,6 +63,6 @@ are main's (20.9 at 41.7 s among them, as on main).
 |---|---|---|
 | 701.1 | The rule, the view, the scene, the vortex; float.12 | Done |
 | 701.2 | heating_curve walked here | Done |
-| 701.3 | dew walked, once Stage 695 (the experiments left to themselves) is on main | |
+| 701.3 | dew walked (Stage 695's walk, on the runners, 701 at 561eaf864): its two finds as on main, frosted 17.2 at 0.02 s (its first picture: no heap going, outside this stage) and 6.5 at 239 s; the record's row stands: nothing new or worse | Done |
 | 701.4 | The full walk on the runners, on the final commit; the gate | |
 | 701.5 | The sign-off: the inbox, on the user's behalf (request 236); dew's walk and the full walk still to run, a new or worse row to the inbox | Done |
