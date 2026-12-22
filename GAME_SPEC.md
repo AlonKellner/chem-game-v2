@@ -1913,6 +1913,12 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
     and is bound sum to the same on both (Olander 1960). Its gap is multiplied by
     `1 + (D_bound / D) · L K / ((1 + K c)(1 + K c_eq))`, `L` the binder's whole molality. Iodine in 0.12 mol/kg of potassium iodide
     dissolves some fifteen times as fast as in water.
+    (Stage 731) Not a dissolving molecule's alone: any species a surface reaction carries alone on its side of the film
+    (charged too), wherever a fast equilibrium binds it one to one with nothing else of that reaction. A weak acid so
+    brings its hydrogen ions to a metal dissolving in it undissociated, giving them up at the metal (an ammonium salt
+    as well): magnesium in 0.105 M acetic acid is transported some twelve times as fast as its free hydrogen ions
+    alone would be, Jones 1972's measured rate (Year1's evaluation, 5.3 mL of hydrogen in ten minutes where 62.3
+    were measured, before). A strong acid's hydrogen ion is bound by nothing, and goes as before.
   - The carried species is the driver, if any (the acid an oxide's dissolving uses up), else the
     reaction's dissolved species (a crystal's salt).
   - **A crystal dissolving** (Stage 57; `"dissolution": "transport"`, the copper sulfates): its surface step is a

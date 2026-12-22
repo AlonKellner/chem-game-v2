@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 731; a weak acid's hydrogen ions carried to a metal as the acid)
+
+- `docs/TDD_731_ACID_CARRIED.md` (T-PUZ-5 A1; inbox q239). Behaviour: a metal dissolving in a weak acid (or in an
+  ammonium salt) is carried its acid as Olander's film has it, the undissociated acid crossing by its own diffusion and
+  giving its hydrogen ion up at the metal: magnesium in 0.105 M acetic acid some twelve times as fast as before (Year1's
+  finding, Jones 1972: 5.3 against 62.3 mL of hydrogen in ten minutes). A strong acid as before.
+
 ## 0.710.3 (2026-12-22, Stage 696; a smooth record walked before the main it lands on is refused)
 
 - `docs/TDD_696_RECORDS_WALKED_ON.md`. Tooling only: no behaviour of the lab and no record moves.
