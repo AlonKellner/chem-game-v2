@@ -1,0 +1,8 @@
+{
+	"format": "chem-evaluation-run/1",
+	"case": "naphthalene-in-benzene-freezing-lowering-beckmann",
+	"gap": {
+		"kind": "species",
+		"what": "benzene and naphthalene (and the freezing of benzene, 5.5 C) are not in data/species.json or data/reactions.json; only water_freezing is there"
+	}
+}
