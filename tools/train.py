@@ -2561,6 +2561,9 @@ def recheck_slots(names):
     return max(1, min(RECHECK_SLOTS, jobs(), len(names)))
 
 
+RECHECK_FIRST = os.environ.get("LAND_RECHECK_FIRST", "1")
+
+
 def recheck_here(scratch, tip, names, run=None):
     """(Stage 656) The scripts NAMES run on SCRATCH's tree at TIP (its listing's tree configured, nothing built), under
     the machine's slots: whether they passed (a wait for slots past a minute is no pass: gated again on CI)."""
@@ -2569,7 +2572,9 @@ def recheck_here(scratch, tip, names, run=None):
     slots = [sys.executable, "-I", os.path.join(ROOT, "tools", "slots.py"), "run", "--slots", str(recheck_slots(names)),
              "--kind", "test", "--name", "train-recheck", "--"]
     pattern = "^(" + "|".join(re.escape(n) for n in names) + ")$"
-    env = dict(os.environ, SLOTS_WAIT_MOST_S="60")
+    # (Stage 795) the slots first (Stage 792's SLOTS_FIRST): a direct land's scripts (some 30 s on 2 slots) were refused
+    # behind the Mac's queue (12-22 19:06: 787 waited 181 s and went by a train); the train waits on them. LAND_RECHECK_FIRST=0: queued
+    env = dict(os.environ, SLOTS_WAIT_MOST_S="60", **({"SLOTS_FIRST": "1"} if RECHECK_FIRST == "1" else {}))
     try:
         with open(logf, "w") as f:
             if run is None:
@@ -4030,17 +4035,18 @@ def self_test_656():
     with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()) as said:
         os.makedirs(os.path.join(d, "native", LISTING_DIR))
         ran = []
-        ok = lambda args, **kw: (ran.append(args), subprocess.CompletedProcess(args, 0))[1]
+        ok = lambda args, **kw: (ran.append((args, kw.get("env", {}).get("SLOTS_FIRST"))), subprocess.CompletedProcess(args, 0))[1]
         bad = lambda args, **kw: subprocess.CompletedProcess(args, 8)
         saved_cache = L.cache_dir
         L.cache_dir = lambda: d
         try:
             assert recheck_here(d, "T" * 40, ["a_self_test", "x_test"], run=ok)
+            assert ran and ran[-1][1] == "1", "(Stage 795) the slots first"
             assert recheck_slots(["a"] * 22) == min(2, jobs()) and recheck_slots(["a"]) == 1, "(Stage 756) two slots, not six"
             assert not recheck_here(d, "T" * 40, ["a_self_test"], run=bad)
         finally:
             L.cache_dir = saved_cache
-        assert "^(a_self_test|x_test)$" in ran[0] and "slots.py" in " ".join(ran[0]), ran[0]
+        assert "^(a_self_test|x_test)$" in ran[0][0] and "slots.py" in " ".join(ran[0][0]), ran[0]
         assert "run again here: passed" in said.getvalue() and "failed" in said.getvalue()
     # (the shares measured after a land) written in by the game's trains alone
     wrote = []
