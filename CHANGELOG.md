@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 755; remote runs held 15 minutes at most, in turn, never one shard for life)
+## 0.755.0 (2026-12-22, Stage 755; remote runs held 15 minutes at most, in turn, never one shard for life)
 
 - `docs/TDD_755_HOLD_LESS.md`. Tooling only: no behaviour of the lab and no record moves.
 - A session's remote run waits on this Mac 15 minutes at most for the trains (3 hours before: 95 minutes at the median on
