@@ -193,6 +193,17 @@ auto Lab::Impl::pores_m3(const Item &x) const -> double {
 			grains += s.grains;
 		}
 	}
+	if (!(m3 > 0.0 && grains > 0.0)) { // (no strata yet: a lump put in lies as its cell's solids, their grains its own)
+		m3 = grains = 0.0;
+		const CellState state = layered(x) ? whole(x) : world().snapshot_cell(x.cell);
+		for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
+			const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
+			if (state.amount[s] > 0 && def.phase == Phase::Solid && !def.wall) {
+				m3 += static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * def.molar_volume;
+				grains += s < state.particles.size() ? static_cast<double>(state.particles[s]) : 0.0;
+			}
+		}
+	}
 	double deep = 1.0;
 	const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
 	if (g != nullptr && x.grown <= 0.0 && m3 > 0.0 && grains > 0.0) {
