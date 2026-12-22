@@ -16,7 +16,7 @@ has_all = cache.path_of("keller_2016", "behavior.csv").exists() and cache.path_o
 has_minilm = cache.path_of("minilm", "config.json").exists()
 
 GOOD = {
-    "id": "ethyl acetate", "group": "sweet", "smiles": "CCOC(C)=O", "decision": "described", "words": "fruity, ethereal, sweet",
+    "id": "ethyl acetate", "group": "sweet", "smiles": "CCOC(C)=O", "decision": "described", "words": "fruity, ethereal, sweet", "judged": ["sweet"],
     "said": [{"source": "pubchem_odor", "text": "Ether-like, fruity odor", "reference": "a handbook, p. 1"}],
     "threshold": {"ppm": 0.87, "kind": "measured", "source": "nagata_2003"},
     "pleasantness": {"value": 0.4, "basis": "its description: fragrant"}, "irritant": False,
@@ -53,6 +53,7 @@ def test_a_settled_row_has_no_fault():
         ({"irritant": None}, "whether it irritates"),
         ({"smiles": "not a molecule"}, "its structure is not read"),
         ({"group": "nice"}, "its group is none of"),
+        ({"judged": []}, "the ones it names as judged"),
     ],
 )
 def test_each_way_a_described_row_is_not_settled_is_said(change, says):
@@ -77,11 +78,11 @@ def test_a_species_that_can_be_in_the_air_without_a_row_says_the_command():
 
 
 def test_mirror_images_are_two_rows_with_other_words():
-    r = {**GOOD, "id": "(R)-carvone", "smiles": "CC1=CC[C@H](CC1=O)C(=C)C", "words": "minty, sweet, fresh"}
-    s = {**GOOD, "id": "(S)-carvone", "smiles": "CC1=CC[C@@H](CC1=O)C(=C)C", "words": "minty, sweet, fresh"}
+    r = {**GOOD, "id": "(R)-carvone", "smiles": "CC1=CC[C@H](CC1=O)C(=C)C", "words": "minty, sweet, fresh", "judged": ["minty", "sweet", "fresh"]}
+    s = {**GOOD, "id": "(S)-carvone", "smiles": "CC1=CC[C@@H](CC1=O)C(=C)C", "words": "minty, sweet, fresh", "judged": ["minty", "sweet", "fresh"]}
     wrong = lab.faults(doc_of(r, s))
     assert len(wrong) == 1 and "one constitution" in wrong[0] and "the same words" in wrong[0]
-    assert lab.faults(doc_of(r, {**s, "words": "spicy, herbal, warm"})) == []
+    assert lab.faults(doc_of(r, {**s, "words": "spicy, herbal, warm", "judged": ["spicy", "herbal", "warm"]})) == []
     assert lab.faults(doc_of(r, {**r})) != []  # and one id twice is said
 
 
@@ -170,3 +171,29 @@ def test_the_table_places_mirror_images_apart_and_the_users_groups_mostly_with_t
     assert pair["apart"] > 0.1
     assert t["groups"]["nearest_is_own_group"] > 0.6
     assert all(t["asked"][i] for i in t["ids"])
+
+
+def test_a_word_no_source_says_is_named_as_judged():
+    """(Stage 684) a row's words are its sources' or the author's, and it says which."""
+    r = {"words": "fruity, sour, rancid butter", "said": [{"source": "a handbook", "text": "Fruity odor"}, {"source": "a page", "says": "of butter gone rancid"}]}
+    assert lab.unsaid(r) == ["sour"]
+    doc = lab.load()
+    for row in doc["rows"]:
+        if row["decision"] == "described":
+            assert sorted(row.get("judged", [])) == sorted(lab.unsaid(row)), row["id"]
+    assert not any("effingwell" in s["source"] and "text" in s for row in doc["rows"] for s in row.get("said", []))
+
+
+def test_a_record_holds_no_sources_words():
+    """(Stage 684) the panel's and the pictures' records: how much was said, never what."""
+    from smell import dream, panel
+
+    kept = panel.recorded({"model": "m", "members": [{"name": "a", "said": "one, two; three", "words": ["four"]}]})
+    assert kept["members"] == [{"name": "a", "words": ["four"], "said_characters": 15}] and "TERMS.md" in kept["removed"]
+    ps = [{"key": "a", "words": "one, two", "said": "one, two, three"}]
+    assert dream.asked_of(ps, "experience") == {"words_asked": {"a": 2}} and dream.asked_of(ps, "things") == {"asked": {"a": "one, two"}}
+    root = panel.FILE.parents[2]
+    import json
+
+    assert all("said" not in m for m in json.loads((root / "bench/smell/panel.json").read_text())["members"])
+    assert all("asked" not in s for s in json.loads((root / "bench/smell/dream.json").read_text())["studies"].values() if s["study"] != "things")

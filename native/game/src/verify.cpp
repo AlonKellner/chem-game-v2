@@ -504,8 +504,10 @@ bool Pupil::reach(const std::string &what, std::string &why, const std::string &
 		const std::string focus = ui->focused();
 		const a11y::Element *f = focus.empty() ? nullptr : element_named(tree, focus);
 		Ui::Key key = Ui::KeyTab;
-		const bool control = t->group == "bench" && !begins(target, "item:") && !begins(target, "square:");
-		const std::string near = control ? "item:" + owner_of(target) : target; // a square's control: its item's square first
+		// (Stage 673) a laid tubing is a thing on the bench, as an item is; its button is its control
+		const bool tubing = begins(target, "tubing:") && element_named(tree, "tubing:" + owner_of(target)) != nullptr;
+		const bool control = t->group == "bench" && !begins(target, "item:") && !begins(target, "square:") && target != "tubing:" + owner_of(target);
+		const std::string near = control ? (tubing ? "tubing:" : "item:") + owner_of(target) : target; // a square's control: its item's square first
 		const auto arrow = [&] {
 			float fx = 0.0f, fy = 0.0f, tx = 0.0f, ty = 0.0f;
 			if (ui->place_of(focus, fx, fy) && ui->place_of(near, tx, ty)) { // (Stage 290: where each lies, as at 1x)

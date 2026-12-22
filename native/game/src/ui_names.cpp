@@ -39,6 +39,9 @@ std::string cm_text(double cm) {
 
 // a name's tier: a control's 0, an item's 1, a region's 2 (the bench's squares, the cabinet, the trash, the outbox)
 int tier_of(std::string_view name, bool laying) {
+	if (starts(name, "tubing:") && name.ends_with(":off")) {
+		return -1; // (Stage 673) a chosen tubing's menu, over what it stands on: the press takes it first (tubing_press)
+	}
 	if (starts(name, "square:") || starts(name, "inner:") || name == "cabinet" || name == "trash" || name == "outbox" || (starts(name, "tubing-point:") && !laying)) {
 		return 2;
 	}

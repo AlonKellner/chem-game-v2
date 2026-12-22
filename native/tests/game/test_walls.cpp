@@ -465,6 +465,49 @@ TEST_CASE("walls: a warm tube cooling in ice water goes on alike in a room a bil
 	CHECK(most < 1e-6);
 }
 
+TEST_CASE("walls: a warm tube cooling in ice water: its floor and walls cool smoothly, never a step's change past its neighbours' (Stage 663)") {
+	// (docs/TDD_663_WALL_JUNCTIONS.md) Stage 591's junction between the floor and the wet wall was the steady profile's
+	// heat over its means' difference, and the glass's plain link where the two disagreed: as the floor came within a
+	// tenth of a kelvin of the wet wall's steady mean the conductance climbed, then fell to a tenth of it, and the floor
+	// went 12.35, 13.22, 11.84, 12.38, 10.61 C from second to second
+	const std::string bench = R"({"format": "chem-bench/2", "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "bath", "at": [12, 7], "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "celsius": 0,
+		 "contents": {"ice": {"g": 80, "particles": 1200}, "water": {"g": 100}}},
+		{"id": "tube", "at": [4, 7], "kind": "vessel", "volume_ml": 18, "wall": "glass", "glassware": "test_tube", "wall_g": 25, "celsius": 60,
+		 "contents": {"water": {"g": 3}}}]})";
+	std::string why;
+	auto lab = lab::Lab::open(bench, why);
+	REQUIRE(lab != nullptr);
+	REQUIRE_MESSAGE(lab->command(R"({"do": "stand", "item": "tube", "in": "bath"})", why), why);
+	std::vector<std::vector<double>> at;
+	for (int s = 0; s < 300; ++s) {
+		REQUIRE_MESSAGE(lab->command(R"({"do": "wait", "seconds": 1})", why), why);
+		for (const lab::ItemView &v : lab->view().items) {
+			if (v.id == "tube") {
+				at.push_back(v.wall_c);
+			}
+		}
+	}
+	REQUIRE(at.size() == 300);
+	// each cell's change from second to second against the change before it (its second difference): past the first
+	// 20 s (the glass meeting the ice water, its cells falling kelvins a second on a time of a few seconds, bending as
+	// steeply as they fall) under 0.05 K, a hundredth of what 591's junction bent the floor by
+	double most = 0.0;
+	size_t cell = 0, when = 0;
+	for (size_t k = 0; k < at[0].size(); ++k) {
+		for (size_t s = 20; s < at.size(); ++s) {
+			const double bend = std::fabs(at[s][k] - 2.0 * at[s - 1][k] + at[s - 2][k]);
+			if (bend > most) {
+				most = bend;
+				cell = k;
+				when = s;
+			}
+		}
+	}
+	MESSAGE("the most a cell's change from second to second bent: " << most << " K, cell " << cell << " at " << when << " s");
+	CHECK(most < 0.05);
+}
+
 TEST_CASE("walls: a shape's rings are cut once and kept, the same as cut again, for every shape (Stage 570)") {
 	// what draws a vessel every frame reads its rings kept (its coat, its deposit): cutting them was half a boiling
 	// mixture's frame on the processor (TDD_570)
