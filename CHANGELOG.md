@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 791; a stacked train keeps its own verdict)
+## 0.794.1 (2026-12-22, Stage 791; a stacked train keeps its own verdict)
 
 - `docs/TDD_791_STACKED_KEPT.md`. Tooling only: no behaviour of the lab and no record moves.
 - A stacked train whose train below passed CI but did not land is no longer dropped. It is settled over main on its own
