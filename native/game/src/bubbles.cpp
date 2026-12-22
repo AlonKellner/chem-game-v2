@@ -291,6 +291,14 @@ double vapour_share(double j, double bore_m, double celsius, const chem::Species
 	return j / (data().c0 * j + drift(bore_m, celsius, table));
 }
 
+double slug_drift(double bore_m) {
+	return bore_m > 0.0 ? data().slug * std::sqrt(G * bore_m) : 0.0;
+}
+
+double distribution() {
+	return data().c0;
+}
+
 double drift(double bore_m, double celsius, const chem::SpeciesTable *table) {
 	const Data &d = data();
 	const chem::SpeciesTable &t = table_of(table);

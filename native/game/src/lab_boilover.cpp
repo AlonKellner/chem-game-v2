@@ -33,12 +33,14 @@ auto Lab::Impl::swell_walk(const glass::Vessel &g, double liquid_cm3, double vap
 		return out;
 	}
 	double placed = 0.0, below = 0.0;
+	const double bubbly = bubbles::drift(0.0, celsius, &table()), c0 = bubbles::distribution(); // (its liquid read once)
 	for (int i = 0; i < SLICES; ++i) {
 		const double y0 = floor + (top - floor) * i / SLICES, y1 = floor + (top - floor) * (i + 1) / SLICES;
 		const double space = g.volume_below(y1) - below;
 		const double r = g.radius_inside(0.5 * (y0 + y1)); // cm
 		const double section = PI_ * r * r; // cm^2
-		const double share = placed < bubbles_cm3 && section > 0.0 ? bubbles::vapour_share(vapour_cm3_s / section * 1e-2, 2.0 * r * 1e-2, celsius, &table()) : 0.0;
+		const double j = section > 0.0 ? vapour_cm3_s / section * 1e-2 : 0.0; // m/s
+		const double share = placed < bubbles_cm3 && j > 0.0 ? j / (c0 * j + std::max(bubbly, bubbles::slug_drift(2.0 * r * 1e-2))) : 0.0;
 		const double holds = space * (1.0 - share);
 		if (placed + holds >= liquid_cm3) {
 			const double part = holds > 0.0 ? (liquid_cm3 - placed) / holds : 0.0;
@@ -64,10 +66,18 @@ auto Lab::Impl::swell_liquids() -> void {
 		const CellMeta *meta = g != nullptr ? &world().meta(x.cell) : nullptr;
 		double kelvin = 0.0;
 		bubbles::Floor f;
-		if (meta != nullptr && meta->rigid && !meta->sealed && !meta->frozen && !x.burst && sim->temperature(x.cell, kelvin) && floor_now(x, kelvin, f)) {
+		// (its cost) under 60 C (a floor boils under a bulk below its boiling point) and not swollen, only what it would do once it boils, a quarter of a lab-second at a time
+		const bool known = meta != nullptr && sim->temperature(x.cell, kelvin);
+		const bool hot = known && kelvin > 333.15;
+		const bool quarter = world().ticks() / (READ_EVERY * STEP_TICKS) != (world().ticks() - sim->step_ticks()) / (READ_EVERY * STEP_TICKS);
+		if (!hot && !(x.swell > 0.0) && (x.boil_warned || !quarter)) {
+			x.swell = 0.0;
+			continue;
+		}
+		if (known && meta->rigid && !meta->sealed && !meta->frozen && !x.burst && floor_now(x, kelvin, f)) {
 			const Fill fill = this->fill(x);
 			const double liquid_cm3 = fill.defined ? fill.condensed * 1e6 : 0.0;
-			const bubbles::Bubbles b = bubbles::boil(f);
+			const bubbles::Bubbles b = hot ? bubbles::boil(f) : bubbles::Bubbles{};
 			if (b.boiling && b.vapour_m3_s > 0.0) {
 				const double reach = b.surface || !(f.depth_m > 0.0) ? 1.0 : std::clamp(b.end_m / f.depth_m, 0.0, 1.0);
 				// as far as its bubbles reach toward its surface (its bulk at its boiling point: all the way), all the heat its
@@ -107,7 +117,7 @@ auto Lab::Impl::swell_liquids() -> void {
 					x.boil_near = false;
 					x.boiled_over = false;
 				}
-			} else if (!x.boil_warned && liquid_cm3 > 0.0) {
+			} else if (!x.boil_warned && liquid_cm3 > 0.0 && quarter) {
 				// before it boils: what the heat its glass passes into it now would boil off once it boils, and the most it
 				// could hold so heated that would not swell past its brim
 				const StepFlows &flows = sim->flows();

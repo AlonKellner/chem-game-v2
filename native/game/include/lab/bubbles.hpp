@@ -145,6 +145,10 @@ Bubbles boil(const Floor &floor);
 double vapour_share(double j, double bore_m, double celsius, const chem::SpeciesTable *table = nullptr);
 // (Stage 768) the drift alone: how fast its vapour rises through the still liquid in that bore, m/s
 double drift(double bore_m, double celsius, const chem::SpeciesTable *table = nullptr);
+// (Stage 768) its parts, for a walk up a vessel that reads its liquid once: a slug's drift in a bore, m/s, and the
+// distribution parameter C0
+double slug_drift(double bore_m);
+double distribution();
 // (Stage 768) the steam a joule boils off water at its boiling point at `celsius` under the room's pressure, m^3/J
 double steam_per_joule(double celsius, const chem::SpeciesTable *table = nullptr);
 
