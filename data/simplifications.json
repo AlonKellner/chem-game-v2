@@ -580,6 +580,15 @@
 			"error": "A stir bar in an unbaffled beaker swirls more than it blends: no measured blend time for one was found, and a real beaker likely blends slower; tall or squat liquids (H/T far from 1) blend in the same law's time; a pour's jet keeps its own law (Stage 51)"
 		},
 		{
+			"id": "streak_drawn",
+			"about": "picture",
+			"touches": [
+				"phase:liquid"
+			],
+			"text": "The streak where a stream lands (Stage 716): drawn by the screen, not held by the kernel (which mixes what lands at once, Stage 51); its cone about the vessel's axis, the jet's top-hat width and share; what lands later fading with what landed sooner (one amount at one blend time); the liquid outside the cone drawn as the lab's whole, not short of what the cone holds; its mixes at the liquid's temperature, no heat of mixing, taken again each half second of the screen's clock; none in a split vessel",
+			"error": "A drop's colour where it lands shows a share of its truth (a cloud that sinks and spreads is drawn a cone that fades); its colour outside the cone is the vessel's as blended, a little ahead of it. A kernel-held unmixed share is T-SEP-17"
+		},
+		{
 			"id": "one_temperature_per",
 			"about": "model",
 			"touches": [
