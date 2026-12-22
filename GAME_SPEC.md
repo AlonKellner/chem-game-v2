@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.667.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.685.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1599,13 +1599,17 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   and holds, to the half-hundredth of a kelvin its temperatures are read to (WP3, the maximum principle): one source a
   cell is the shape of a wall warming or cooling evenly, and a wall warmed fast from its foot is far from that (one
   source over a crucible's dry wall took its rim to −58 °C over a burner, its gas at 270 °C, the room at 20 °C: frost
-  on a hot crucible). Where that profile would leave its bounds at any height read (65 over each cell, each knot), it
+  on a hot crucible). Where that profile would leave its bounds anywhere (its lowest and highest found exactly, each piece's ends and
+  the one height it may turn at, Stage 653), it
   is clamped to them, and what the clamp took from each cell's mean is given back where there is room: each height
   drawn toward a bound by a share of its room there, each cell's share within [0, 1], passing from the one cell's to
   the other's over a smoothstep ramp in the dry wall (the whole of it, else the widest that keeps the shares within
   [0, 1]; else in the wet), flat at the split. Within its bounds it is the cells' own, bit for bit, and as it leaves
   them the clamp and its shares grow from nought. The heat stays in the cells: the profile is the shape their means take,
-  read for the conductances (the junctions' and each contact's, by the profile's steady part), what lies on the wall
+  read for the conductances (each contact's by the profile's steady part; each junction's, Stage 663, the steady heat
+  through it over the steady means' difference drawn toward the glass's own admittance there, `g` the `K A m` of the
+  glass on each side, as the two means meet: `G = max(0, (q d + λ g) / (d² + λ))`, `λ = (q / g)² / 4`, continuous, never
+  past 1.62 g, nought where heat and difference disagree), what lies on the wall
   (its knots' temperatures) and the drawing. The split follows the level: once it is a millimetre off, the strip's
   glass and what lies on it move between the two cells by `transfer`, along the one edge that may carry glass
   (`Edge::glass`), before the step (a transfer opens the step's ledger, which locks every edge's setting until the
@@ -9102,6 +9106,19 @@ liquid absorbs is shown, said and logged, and every tutorial is played to its en
   - *an element's own point*: Enter presses where the element names its point within its area (the cabinet's, clear
     of the supplies its middle is under), not its area's middle.
 
+**Its fifth part** (Stage 685, `docs/TDD_685_TUTORIAL_WORDS.md`; D28): a tutorial can be followed without seeing its card.
+
+- **The tutorial's words in the tree**, while one runs, whether its card is painted or not (none of them a press; each one's
+  rectangle the card's):
+  - `tutorial:card`: its label the step's place and title ("Step 1 of 3: Malachite into the acid"), its value the step's
+    text alone; once it is over, "Tutorial complete" with what was measured, or why the run cannot be completed;
+  - `tutorial:why`, the step's reason; `tutorial:clock`, whether the clock waits or runs, as the card says it;
+  - `tutorial:check:N`, each check's text, on where it is done, its value "done" or "to do" and what it reads now.
+- **A step is said once as it comes**, its title and its text, as the tutorial opens and as each step passes, whoever's
+  gesture passed it; under the list or a replay it waits for the lab to be back.
+- **The card is one stop of Tab's**, which says all of it again: the step, why, the clock and each check. Its parts are no
+  stops of their own.
+
 ### 13.19 Physics knobs
 
 (Stages 269-271, `docs/TDD_269_KNOBS.md`, `docs/TDD_270_KNOBS_B.md`, `docs/TDD_271_KNOBS_C.md`; the roadmap's T-KNOB-1, R-KNOB-1..3, `docs/roadmap/FEATURE_KNOBS.md`; the
@@ -9605,7 +9622,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D24 | (Stage 245) A pack is its levels (§13.15): a pack made of levels reads back as those levels, each with the identity it was made from (its bench and tutorial the same files) and its `from`; made twice from the same files, the same bytes; every level a pack lists opens; a pack with a path outside it, an entry it lacks, a compressed entry or a level that does not open is refused whole, saying why; a pack's ids, named by it, meet none of the game's or another pack's (`lab_tests.packs`: every level of the game made into one pack and read back; `data/plays/packs.json`). Its self-test: a pack whose bench is changed after it was made reads back with another identity, and one missing a tutorial is refused | exact | 245 |
 | D25 | (Stage 249) A run read for a comparison is its journal's (§13.16): each moment it kept is the lab a replay played straight from the journal's start to that moment's frame holds (its digest and its clock), the moments are in the order played, and each step's moment is at the frame its chapter begins (`lab_tests.compare`: the dilution played twice, one with a step of its own, each read from the checkpoint before its level and its copies thinned). Its self-test: a moment given another's lab, its clock moved by a tick, a step's moment a frame late, two moments out of order: each found | exact | 249 |
 | D26 | (Stage 250) Two runs side by side are where their transport says (§13.17): in step by their steps, each at the frame its stretch maps the transport's time to (where they begin a step together, each at that step's frame); by their labs' clocks, each at the first frame from its level's start where its clock reaches the transport's, or where its level was left; and each screen's lab is the one a replay of its journal sought there holds (their digests), however it got there: sought ahead or back, played a frame at a time, the other way of keeping in step taken (`lab_tests.side_by_side`: the comparison's two runs of the dilution, one with a step of its own). Its self-test: a run a frame off where the transport says, in step and by clock, each found | exact | 250 |
-| D28 | (Stage 262) The element tree is the screen's (§13.18): every element it lists is found by `Ui::locate` under its name at its rectangle, with a label; every name the screen shows is in it; Tab and the arrows reach every element; an element pressed by the keyboard does what a click at its centre does, digest for digest and to the screen's next state (`lab_tests.a11y`: on the free lab, a bench of every kind, the list, its panels and the library; a tutorial played to its end by keys alone, `data/plays/keyboard.json`). Its self-test: a tree with an element's rectangle moved, a name left out, or a press sent elsewhere, each found | exact | 262 |
+| D28 | (Stage 262) The element tree is the screen's (§13.18): every element it lists is found by `Ui::locate` under its name at its rectangle, with a label; every name the screen shows is in it; Tab and the arrows reach every element; an element pressed by the keyboard does what a click at its centre does, digest for digest and to the screen's next state (`lab_tests.a11y`: on the free lab, a bench of every kind, the list, its panels and the library; a tutorial played to its end by keys alone, `data/plays/keyboard.json`; (Stage 685) at every step of two tutorials the tree holds the step's text and each check, and the step is said once). Its self-test: a tree with an element's rectangle moved, a name left out, or a press sent elsewhere, each found | exact | 262 |
 | D29 | (Stage 273) A colour named is the colour drawn (§13.18): once the reader has settled on a thing, its L*a*b* is within the eye metric's visible difference (§12.2, `EYE_VISIBLE`) of the disc's truth (the probe's truth, O19, through the observer under the room's light), and its name is the truth's, or where the truth lies nearer than that difference to another name's border, that name; every centroid of the list is named by its own name (the source's own conditions); a slider stepped by the arrows comes to the value one stop on, as a click there does (`lab_tests.a11y_colour`). Its self-test: a reader aimed beside the thing, a list with two names swapped, a step sent to the wrong value, each found | eye metric | 273 |
 | D30 | (Stage 278) Every drag has a twin and every control a key (§13.18): on every bench, every item's and handle's press area holds a 24-pixel square about its centre where no nearer centre takes the press; Tab from each square reaches every control of its item; a line drawn by two clicks, and a plunger moved by the arrows, leave the lab as the drag that does the same does, digest for digest (`lab_tests.a11y_twins`). Its self-test: a press area left at 12 pixels, a control left out of a square's Tab, a click's line ended a square off, each found | exact | 278 |
 | D31 | (Stage 288) A colour beyond its name is the liquid's (§13.18): on every bench, a vessel's absorbance curve in the readout, its peak's words, its lightness and its absorbance at a wavelength (as a monitor senses them) are Beer and Lambert's for what its liquid holds across its path at the middle of what it holds, and the lightness the L* of daylight through it; every experiment's tutorial played by keys alone reaches its end (`lab_tests.a11y_spectra`, `verify_keys.*`). Its self-test: a curve read across a path a centimetre off, a peak a nanometre off, a twin that presses a pointer, each found | exact | 288 |

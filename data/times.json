@@ -8,7 +8,7 @@
 			"minutes": 7
 		},
 		"alum": {
-			"screen_s": 1756.0,
+			"screen_s": 1753.5,
 			"reading_s": 395.5,
 			"minutes": 36
 		},
@@ -83,7 +83,7 @@
 			"minutes": 5
 		},
 		"charles": {
-			"screen_s": 113.4,
+			"screen_s": 110.9,
 			"reading_s": 121.5,
 			"minutes": 4
 		},
@@ -203,7 +203,7 @@
 			"minutes": 5
 		},
 		"hydrogen_volume": {
-			"screen_s": 3435.9,
+			"screen_s": 3432.1,
 			"reading_s": 126.5,
 			"minutes": 59
 		},
