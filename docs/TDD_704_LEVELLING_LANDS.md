@@ -24,6 +24,9 @@ still goes there, as before.
 - `measured: copper sulfate beside water runs under it as a lock exchange's current ... (Stage 112)`: its first step's
   bottom layer now holds the levelling too; less it (0.265 mL), the current is 1.8614 mL against Rotunno et al.'s
   1.8619. New: the water over it holds under 1e-4 of the copper (it held 0.47 %).
+- The Daniell cell's (Stage 110: `test_circuit.cpp`): what levels its two sides lands as a thin layer at the other's
+  floor, which its rod meets too; the tests read a couple at the rod's largest face (its side's own solution: 1 mol/kg
+  zinc's e_eq and Parsons' i0 as before). Stage 420's current at 4 g, as Stage 112's, less the half difference leveled.
 - Records: no golden record holds a split vessel (sides, divider and battery have none); `make records` made antacid,
   entropy and nernst again (within resolution; entropy's and nernst's alike Stage 697's, so main's were behind them).
 - The walk: sides, divider, battery (below).
