@@ -2202,7 +2202,9 @@ OWED_ENTRY = re.compile(r"^[A-Za-z0-9_.]+$")
 
 
 def owed_path():
-    return os.path.join(L.cache_dir(), "owed_entries.json")
+    # (Stage 851) a train's file by its name: land's refresh forgets any other JSON there with no branch of its name, and
+    # forgot owed_entries.json twice on 2026-12-22 (23:33 seeded, gone by 23:50)
+    return os.path.join(L.cache_dir(), "train.owed_entries.json")
 
 
 def owed(branch=None):
@@ -4740,6 +4742,7 @@ def self_test_774():
 def self_test_841():
     """(Stage 841) A train's failures kept with its branches, named for the next, cleared by a pass."""
     import tempfile
+    assert not L.a_state(owed_path(), {}), "(Stage 851) land's refresh keeps it"
     real = L.cache_dir
     with tempfile.TemporaryDirectory() as d:
         L.cache_dir = lambda: d
