@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-21, Stage 687; a stage made on another waits for it)
+## 0.690.3 (2026-12-21, Stage 687; a stage made on another waits for it)
 
 - `docs/TDD_687_STACKED_STAGES_WAIT.md`. Tooling only: no behaviour of the lab and no record moves.
 - **A stage made on one that has not landed is held until it has, or rides behind it in the same train**, and the log and
