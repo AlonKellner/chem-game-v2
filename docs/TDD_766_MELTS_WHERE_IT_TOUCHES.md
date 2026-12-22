@@ -51,4 +51,22 @@ The floor's middle is over 200 °C under boiling water too: the flame's flux thr
 
 ## 3. Records
 
-Pending.
+Seven experiments' verify records made again; beyond their instruments' resolution (listed for the user, `make
+approvals`; Stage 597, land first, approve after), each by an ice bath or an ice beaker whose ice now melts where it
+touches its floor:
+
+| Experiment | Readings moved | Most, resolutions | What |
+|---|---|---|---|
+| alum | 2678 | 743 | step 19, the bath's ice 30.09 -> 22.66 g (its floor at the room's melts what lies on it) |
+| ammine | 7526 | 328 | steps 31-37, the bath's ice 299.59 -> 296.31 g |
+| heating_curve | 260 | 69.9 | the ice beaker over the flame (§2) |
+| freezing_point | 212 | 39.3 | its ice-salt bath |
+| freezing_ideal | 101 | 37.3 | its ice-salt bath |
+| thermometer | 83 | 5.61 | its ice bath |
+| charles | 137 | 4.65 | its ice bath |
+
+isopycnic and solubility's records moved within their resolutions. heating_curve's time 6 min (moved); its shares
+measured again on main after the land (`shares_pending.txt`).
+
+The pace record (data/pace.json) moved for alum alone: its first part 5444 -> 5805 steps (+6.6 %; at 100x 1530 ->
+1598), its other three parts fewer (-1.6 to -4.5 %, their work -0.7 to -10.9 %); the whole 19904 -> 20041 steps (+0.7 %).
