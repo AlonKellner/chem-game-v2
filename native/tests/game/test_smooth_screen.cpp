@@ -9,9 +9,11 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <functional>
 #include <atomic>
 #include <cmath>
 #include <fstream>
+#include <map>
 #include <memory>
 #include <sstream>
 #include <string>
@@ -1354,4 +1356,67 @@ TEST_CASE("smooth: what a command draws up while the clock stands comes in over 
 	CHECK(ui->lab().ticks() == ticks); // (no step ran)
 	CHECK(was > stood + 1.0);
 	CHECK(most < 0.2 * (was - stood));
+}
+
+// (Stage 764, the user, 2026-12-22: "never by mistake") what a vessel gains or loses at once, its solids too, and all of it
+// emptied: drawn coming or going over a third of a second, no frame showing much of it (a heap tipped in appeared in one
+// frame: metal_unknown's lump, Stage 752; a receiver emptied went in one, glassware 15, Stage 719)
+namespace {
+// over `frames` frames after `act`: of the picture about `id` (its tiles within 160 px of its centre), how much moved in
+// each frame (its moved samples), the most of it in one frame and all of it
+std::pair<int, int> frames_move(lab::Ui &ui, const char *id, const std::function<void()> &act, int frames) {
+	const lab::SmoothMeasure measure;
+	for (int k = 0; k < 30; ++k) {
+		ui.frame(1.0 / 60.0);
+	}
+	float cx = 0.0f, cy = 0.0f;
+	REQUIRE(ui.locate(std::string("item:") + id, cx, cy));
+	act();
+	int most = 0, all = 0;
+	lab::SmoothPicture was(ui.optics());
+	for (int k = 0; k < frames; ++k) {
+		ui.frame(1.0 / 60.0);
+		lab::SmoothPicture now(ui.optics());
+		const lab::SmoothMove m = lab::smooth_move(was, now, measure, nullptr, lab::SmoothAbout::All);
+		int moved = 0;
+		for (const lab::SmoothMove::Tile &t : m.moved_tiles) {
+			moved += std::fabs(static_cast<float>(t.x) + 16.0f - cx) < 160.0f && std::fabs(static_cast<float>(t.y) + 16.0f - cy) < 160.0f ? t.samples : 0;
+		}
+		most = std::max(most, moved);
+		all += moved;
+		was = std::move(now);
+	}
+	return { most, all };
+}
+} // namespace
+
+TEST_CASE("smooth: a solid tipped in at once rises from the vessel's floor over a third of a second, and a vessel emptied at once is drawn emptying (Stage 764)") {
+	std::string why;
+	// (lab.json's beaker, soda, vinegar and waste, set out on the bench from the start: in the view)
+	nlohmann::json bench = nlohmann::json::parse(read("data/benches/lab.json"));
+	nlohmann::json items = nlohmann::json::array();
+	const std::map<std::string, std::vector<int>> at = { { "beaker", { 20, 22 } }, { "soda", { 26, 22 } }, { "vinegar", { 14, 22 } }, { "waste", { 32, 22 } } };
+	for (nlohmann::json &it : bench["items"]) {
+		if (at.contains(it["id"].get<std::string>())) {
+			it["at"] = at.at(it["id"].get<std::string>());
+			items.push_back(it);
+		}
+	}
+	bench["items"] = items;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(bench.dump(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const auto must = [&](const char *c) { REQUIRE_MESSAGE(ui->lab().command(c, why), why); };
+	SUBCASE("tipped in") {
+		const auto [most, all] = frames_move(*ui, "beaker", [&] { must(R"({"do": "tip", "species": "sodium_carbonate", "from": "soda", "to": "beaker", "g": 20})"); }, 40);
+		MESSAGE("a heap tipped in: " << all << " samples about the beaker moved in all, at most " << most << " in a frame");
+		CHECK(all >= 10); // (a thin bed on a 250 mL beaker's floor; at once, all of it was in one frame)
+		CHECK(most <= 0.4 * all);
+	}
+	SUBCASE("emptied") {
+		must(R"({"do": "pour", "from": "vinegar", "to": "beaker", "ml": 150})");
+		const auto [most, all] = frames_move(*ui, "beaker", [&] { must(R"({"do": "pour", "from": "beaker", "to": "waste", "all": true})"); }, 40);
+		MESSAGE("a beaker emptied at once: " << all << " samples about it moved in all, at most " << most << " in a frame");
+		CHECK(all > 20);
+		CHECK(most < 0.3 * all);
+	}
 }

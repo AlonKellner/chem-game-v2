@@ -925,6 +925,13 @@ struct Ui::Impl {
 		int count = 0; // its layers at its last step (one: a liquid all one; none: no liquid)
 		struct Arriving { int from_floor = 0; double since = 0.0, ml = 0.0; }; // (ml: what its layer gained; under nought: lost)
 		std::vector<Arriving> arriving; // what has yet to be drawn come, or gone, each in its layer from the floor
+		// (Stage 764, SM1; the user, 2026-12-22: "never by mistake") its solids at its last step, and what it was then: what
+		// comes or goes of its solids at once is drawn coming or going as its liquid's layers are, and an emptied vessel
+		// (its liquid, or its solids, all gone at once) is drawn with what it last held going
+		double solid = 0.0, solid_rate = 0.0, solid_was = 0.0;
+		ItemView last;
+		struct Change { double since = 0.0, solid_ml = 0.0, liquid_ml = 0.0; ItemView from; }; // (solid_ml: gained; under nought: lost; liquid_ml: all of it gone)
+		std::vector<Change> changes;
 	};
 	static constexpr double ARRIVE_S = 0.3;
 	static constexpr double RUNS_ON_S = 0.1; // steps noted further apart than this, on the screen's clock, are no flow (a design number)
