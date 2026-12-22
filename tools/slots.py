@@ -731,7 +731,9 @@ def run(argv):
     with open(hpath, "w") as f:
         # (a place's: no slots, as a tool from before Stage 541 adds them up)
         json.dump({"pid": os.getpid(), "name": name, "slots": 0 if in_quick else got, "places": got if in_quick else 0,
-                   "started": time.time(), "estimate": est and est * need / got, "kind": opts["kind"]}, f)
+                   "started": time.time(), "estimate": est and est * need / max(got, 1), "kind": opts["kind"]}, f)
+        # (Stage 834: a SLOTS_FIRST run over the cap holds none: it divided by zero, and every train's recheck and the
+        # user's own `make run` with it failed whenever every slot was held, 12-22 22:36)
     if got < need and not over:
         cmd = with_jobs(cmd, asked, got)
         print(f"slots: {name}: starts on {got} (asked {need}): no wait for the rest", file=sys.stderr, flush=True)
@@ -1596,7 +1598,7 @@ def self_test_792():
         hold = subprocess.Popen(me + ["hold", "--", sys.executable, "-c", "import time; time.sleep(6)"], env=env)
         time.sleep(1.5)
         t0 = time.time()
-        r = subprocess.run(me + ["first", "--", sys.executable, "-c", "print('ran')"], env=dict(env, SLOTS_FIRST="1"),
+        r = subprocess.run(me + ["first", "--estimate", "3", "--", sys.executable, "-c", "print('ran')"], env=dict(env, SLOTS_FIRST="1"),
                            capture_output=True, text=True, timeout=30)
         took = time.time() - t0
         hold.wait()
