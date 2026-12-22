@@ -43,8 +43,11 @@ LAND_CI=shadow: Stage 192's (CI beside the local tier, the local one decides); L
 nothing pushed (GitHub unreachable; the user's call).
 """
 import argparse
+import contextlib
 import fcntl
 import glob
+import hashlib
+import io
 import json
 import os
 import re
@@ -1212,6 +1215,52 @@ def signed_off(n, b, subjects):
     return None if None in whys else f"the inbox's sign-off is not the inbox's: {'; '.join(whys)}"
 
 
+PACE_MOVERS = ("native/core/", "native/game/", "native/tables/", "native/datagen/", "native/hosts/headless/",
+               "native/cmake/", "native/CMakeLists.txt", "native/third_party/", "data/")
+PACE_STILL = ("data/pace.json", "data/times.json", "data/shares.json", "data/sources.json", "data/schema/")
+
+
+def pace_moved(files):
+    """(Stage 676) The FILES that can move what an experiment costs: the kernel's, the lab's, chem_tool's and the data's."""
+    return [f for f in files if f.startswith(PACE_MOVERS) and not f.startswith(PACE_STILL) and not f.endswith(".md")]
+
+
+def pace_held(files, run=None, mac=None, tool=None, mark=None):
+    """(Stage 676) Whether the short experiments' instructions hold on this tree's build (make pace-hold, about a minute),
+    where FILES, the branch's own, can move them. GitHub's runners count no instructions, and the commit gate's budget
+    leaves the dearest experiments' records out: Stage 591 landed with hydrate at 2.9 times its cost and no gate said so.
+    A build that held is not run again (MARK keeps its digest). LAND_PACE=0: not held, said."""
+    if not (sys.platform == "darwin" if mac is None else mac) or not pace_moved(files):
+        return True
+    if os.environ.get("LAND_PACE", "1") == "0":
+        print("land: the experiments' instructions not held (LAND_PACE=0)")
+        return True
+    run = run or (lambda argv: subprocess.run(argv, cwd=ROOT).returncode)
+    tool = tool or os.path.join(ROOT, "native", "build-core", "chem_tool")
+    mark = mark or os.path.join(out("rev-parse", "--absolute-git-dir"), "pace-held")
+
+    def key():
+        h = hashlib.sha256()
+        for f in (tool, os.path.join(ROOT, "data", "pace.json"), os.path.join(ROOT, "tools", "check_pace.py")):
+            h.update(open(f, "rb").read() if os.path.exists(f) else b"-")
+        return h.hexdigest()
+    if run(["make", "-s", "chem-tool"]) != 0:
+        print("land: chem_tool does not build: nothing queued")
+        return False
+    if os.path.exists(mark) and open(mark).read() == key():
+        return True
+    print("land: the short experiments' instructions held to data/pace.json (make pace-hold, about a minute)", flush=True)
+    # (Stage 682) LOCAL=only: a land waits in the background as it is, so its hold waits for this Mac's slots however long;
+    # a busy Mac's refusal (slots.py's 75) was said as an experiment's slowdown
+    if run(["make", "-s", "pace-hold", "LOCAL=only", "REASON=the hold of a land: this Mac alone counts instructions"]) != 0:
+        print("land: the hold did not pass (its own lines are above): nothing queued. Where it names an experiment that costs "
+              "over a quarter more than its record: make it cheaper; a slower pace is the user's alone to accept (ask the "
+              "inbox): then make pace-work ONLY=... WHY='Stage N: ... (the user, DATE)', committed, and make land again")
+        return False
+    open(mark, "w").write(key())
+    return True
+
+
 def land(args):
     os.environ["LAND_LANDING"] = "1"
     b = branch()
@@ -1263,6 +1312,8 @@ def land(args):
                 # it rides alone (its train's gate its own), else asks its gate and holds it until it passes
                 print(f"land: no gate judges {tip[:9]}: it boards at once where it rides alone; beside others, the "
                       f"conductor asks its gate and holds it until it passes (at most {train.OWN_GATE_WAIT_S / 60:.0f} min)")
+        if not pace_held(out("diff", "--name-only", "main...HEAD").splitlines()):
+            return 1
         since = int(time.time())
         pr = os.environ.get("LAND_PRIORITY", "").strip()  # (Stage 371) make land PRIORITY=n: the user's say
         lane = os.environ.get("LAND_LANE_OF", "").strip()  # (Stage 375) make land LANE=game: kept off the tooling lane
@@ -1606,6 +1657,30 @@ def self_test_600():
                 os.environ["CHEM_INBOX"] = kept
 
 
+def self_test_676():
+    """(Stage 676) The land holds the experiments' instructions where the branch can move them, once a build."""
+    import tempfile
+    assert pace_moved(["docs/x.md", "tools/x.py", "data/pace.json", "native/tests/t.cpp", "bench/verify/a.jsonl"]) == []
+    assert pace_moved(["native/core/src/sim.cpp", "data/tables.json"]) == ["native/core/src/sim.cpp", "data/tables.json"]
+    with tempfile.TemporaryDirectory() as d:
+        tool, mark, ran, codes = os.path.join(d, "tool"), os.path.join(d, "mark"), [], {}
+        open(tool, "w").write("a")
+
+        def held(files, mac=True):
+            ran.clear()
+            return pace_held(files, lambda argv: ran.append(argv[2]) or codes.get(argv[2], 0), mac, tool, mark)
+        kernel = ["native/core/src/sim.cpp"]
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            assert held(["tools/x.py"]) and held(kernel, mac=False) and not ran
+            codes["pace-hold"] = 1
+            assert not held(kernel) and ran == ["chem-tool", "pace-hold"] and not held(kernel) and "nothing queued" in said.getvalue()
+            codes.clear()
+            assert held(kernel) and ran == ["chem-tool", "pace-hold"]
+            assert held(kernel) and ran == ["chem-tool"], "a build that held is not run again"
+            open(tool, "w").write("b")
+            assert held(kernel) and ran == ["chem-tool", "pace-hold"], "another build is"
+
+
 def self_test(args):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import ci
@@ -1613,6 +1688,7 @@ def self_test(args):
     import tempfile  # (Stage 597) never the user's own list of approvals
     os.environ["CHEM_APPROVALS"] = tempfile.mkdtemp(prefix="approvals.")
     self_test_503()
+    self_test_676()
     """refresh_plan's choices."""
     # (Stage 417) land-check's probe sends every merge driver's mark to a scratch file, never the worktree's
     body = open(os.path.abspath(__file__)).read().split("\ndef check(")[1].split("\ndef ")[0]

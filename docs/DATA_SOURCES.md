@@ -5209,6 +5209,25 @@ ones; low for the four estimated. The fragrance labels (GoodScents, Leffingwell)
 reference and are in no row yet: since the user's decision of 2026-12-21 (the row above) they may be, and the stage
 that describes a compound from every source together puts them there.
 
+## The table of smells (Stage 684)
+
+`data/smell/table.json` (`docs/TDD_684_SMELL_TABLE.md`), baked by `make smell-bake` from the rows above. **A part of its
+own, under CC BY-NC 4.0** (`data/smell/LICENSE.md`, `CREDITS.md`). Its numbers stand by column under the source each is of:
+
+| Column | Source | What was read | Held to | Confidence |
+|---|---|---|---|---|
+| `thresholds/abraham_2012` | Abraham et al. 2012, Chem. Senses 37:207 | the odour detection threshold in air, from log(1/ODT) with ODT in ppm by volume | `test_smells.cpp`: hydrogen sulfide 0.00041, ammonia 1.5, methanethiol 0.00007, sulfur dioxide 0.87 | High for the order of magnitude: laboratories differ by a factor of ten on one compound |
+| `thresholds/nagata_2003` | Nagata 2003, Table 2 | nine compounds, read at the source by hand | `test_smells.cpp`: trimethylamine 0.000032, propane 1,500, ozone 0.0032, nitrogen dioxide 0.12 | as above |
+| `thresholds/oecd_1996` | OECD SIDS 1996 | benzaldehyde, 0.2 mg/m3 | `test_smells.cpp`, at 24.45 L/mol | as above |
+| `thresholds/hsdb` | the Hazardous Substances Data Bank's statements (PubChem) | the logarithms' mean of the amounts given, moved down by 0.80 of a decade onto Abraham's scale (155 compounds in both) | calibrated | Medium: many methods |
+| `thresholds/structure` | Stage 593's student | an estimate from the structure; the game says it is one | estimated, 1.0 to 1.2 decades | Low |
+| `pleasantness/keller_2016` | Keller and Vosshall 2016, BMC Neurosci. 17:55 | the raters' mean of 0 to 100, about 50 and times 1.4 | `test_smells.cpp`: butyric acid 21.07, isoamyl acetate 59.28, benzaldehyde 61.51 | High for the means |
+| `pleasantness/words` | a ridge on Keller's ratings from the row's words | 336 molecules; r 0.63 on those it did not see | estimated | Low to medium |
+| `pleasantness/author`, `look_of` | — | choices | design | — |
+| `looks` | sixteen numbers a look, found by gradient so that an encoder reads the row's words in it | Stages 639, 654, 659 | the research's own measures (`bench/smell/tell.json`) | — |
+
+**Left out:** Haz-Map's thresholds. Its terms could not be read (2026-12-21), so no row rests on it.
+
 ## Sodium dodecyl sulfate (Stage 605)
 
 GAME_SPEC §6 "Drops", Soap; `docs/TDD_605_SOAP.md`. Read 2026-12-20, from the pages named. Gated in
@@ -5275,3 +5294,27 @@ NSRDS-NBS 36, a US government work, nvlpubs.nist.gov, SDS's table, p. 61 of the 
   share of salt and of soap is DLVO's. **Low confidence**: the measured tables (Bibette 1992, Tcholakova 2008, Feng 2013's
   Fig. 2.8) were not read; Dekker et al. 2020 (*Langmuir*, CC BY-NC-ND) found a squeezed SDS cream's rupture not set by
   this balance at all, at ionic strengths to 60 mM.
+
+## Potassium nitrate's heat and entropy of solution (Stage 673)
+
+What the experiment `entropy` is held beside (its report's ideals; no input of the model's).
+- **The NBS tables** (measured, evaluated): Wagman, Evans, Parker, Schumm and Nuttall 1981, NBS Technical Note 270-8, Table
+  100, pp. 64 and 65 (a US government work, nvlpubs.nist.gov; the scan's pages read by eye, 2026-12-21). High confidence.
+
+| KNO₃ | ΔfH°, kcal/mol | ΔfG°, kcal/mol | S°, cal/(mol K) |
+|---|---|---|---|
+| crystal | −118.22 | −94.39 | 31.80 |
+| in solution (a) | −109.88 | −94.31 | 59.5 |
+
+- So dissolving takes 8.34 kcal/mol, **34.89 kJ/mol** (Parker 1965's, the table's own), and gains 27.7 cal/(mol K), **115.9 J/(mol K)**;
+  its ΔG° is +0.08 kcal/mol, +0.3 kJ/mol, by activities.
+- **Counted by concentration** the four beakers of ICT's curve (Stage 563) give 41.3 kJ/mol and 158 J/(mol K); the
+  model's, full up to 2.8 °C sooner at 8 g in 10 g (9 % more held, inside Stage 563's 15 %), 46.6 and 176.
+
+## Copper's cells, diluted (Stage 673)
+
+- **Nernst's slope** for two electrons at 25 °C: R T ln 10 / 2F = 29.58 mV a decade (the constants CODATA's). The model, in
+  1 mol/kg potassium nitrate: 29.8, 30.2 and 31.3 mV from 0.1 to 0.0001 mol/kg. Past Nernst's: the voltmeter's 10⁻⁷ A
+  through copper's exchange current in a solution without acid (0.167 A/m² at 1 mol/kg, to the half power: Stage 110's
+  source), some 1.5 mV at 0.0001; with 0.01 mol/kg nitric acid 29.7, 29.7 and 30.1.
+- **Copper sulfate's activity coefficient** at 1 mol/kg: 0.042 (the CRC's row, above, Stage 19's oracle); the model 0.042.

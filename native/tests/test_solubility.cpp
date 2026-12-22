@@ -248,3 +248,69 @@ TEST_CASE("measured: each soluble salt is as dense as its crystal's unit cell (S
 	// (no cell read: the CRC Handbook (1926)'s 2.040 g/cm3)
 	CHECK(std::abs(137.99 / (table.species(species("sodium_dihydrogen_phosphate_monohydrate")).molar_volume * 1e6) - 2.04) < 0.001);
 }
+
+namespace {
+
+// (Stage 673) the experiment entropy's four beakers: grams of potassium nitrate in 10.0 g of water, and K = c^2 as its
+// tutorial has it written, c the solution's mol/L with 45 mL more a mole (its own volume's, within 3 %)
+struct Beaker {
+	double grams, k;
+	double molality() const { return grams / 101.103 / 0.0100; }
+};
+constexpr Beaker BEAKERS[4] = { { 4.0, 11.3 }, { 5.0, 16.4 }, { 6.5, 24.9 }, { 8.0, 34.0 } };
+
+// van 't Hoff's line through the first and the last: the heat, J/mol, and the entropy, J/(mol K)
+struct Line {
+	double heat, entropy;
+};
+Line line_of(const double (&celsius)[4]) {
+	const double t0 = celsius[0] + 273.15, t3 = celsius[3] + 273.15, r = 8.314462618;
+	const double heat = r * std::log(BEAKERS[3].k / BEAKERS[0].k) / (1.0 / t0 - 1.0 / t3);
+	return Line{ heat, r * std::log(BEAKERS[3].k) + heat / t3 };
+}
+
+} // namespace
+
+TEST_CASE("measured: potassium nitrate's four beakers are just full where ICT's curve says, their K the solution's own volume's, and van 't Hoff's line through them gives the curve's own heat within 15 %, over the tables' at no salt (Stage 673)") {
+	const SpeciesTable &table = builtin_species();
+	const std::vector<Curve> &all = curves();
+	const Curve &ict = *std::find_if(all.begin(), all.end(), [](const Curve &c) { return std::string(c.id) == "potassium_nitrate"; });
+	const Reaction &r = coming_out(species("potassium_nitrate"));
+	double model[4] = {}, curve[4] = {};
+	for (int k = 0; k < 4; ++k) {
+		const double m = BEAKERS[k].molality();
+		double lo = 0.0, hi = 100.0;
+		for (int i = 0; i < 40; ++i) {
+			const double t = 0.5 * (lo + hi);
+			(holds(r, t) < m ? lo : hi) = t;
+		}
+		model[k] = 0.5 * (lo + hi);
+		for (size_t i = 1; i < ict.points.size(); ++i) { // (between its points, ln m against 1/T)
+			const auto &[c0, m0] = ict.points[i - 1];
+			const auto &[c1, m1] = ict.points[i];
+			if (m0 <= m && m <= m1) {
+				const double x0 = 1.0 / (c0 + 273.15), x1 = 1.0 / (c1 + 273.15);
+				curve[k] = 1.0 / (x0 + (x1 - x0) * std::log(m / m0) / std::log(m1 / m0)) - 273.15;
+			}
+		}
+		// its volume, for the K the tutorial has written
+		CellState cell;
+		cell.amount.assign(static_cast<size_t>(table.species_count()), 0);
+		cell.particles.assign(static_cast<size_t>(table.species_count()), 0);
+		for (const Term &t : r.terms()) {
+			if (table.species(t.species).phase == Phase::Aqueous) {
+				put_amount(table, cell, t.species, static_cast<int64_t>(m * -t.nu * 1e12));
+			}
+		}
+		put_amount(table, cell, species("water"), static_cast<int64_t>(55.508 * 1e12));
+		const double litres = 1000.0 * chem::cell_liquid_volume(table, cell, model[k] + 273.15, true), c = m / litres;
+		MESSAGE(BEAKERS[k].grams << " g: " << m << " mol/kg, just full at " << model[k] << " C (ICT " << curve[k] << "), K " << c * c << " against the tutorial's " << BEAKERS[k].k);
+		CHECK(std::abs(model[k] - curve[k]) < 3.0); // (Stage 563 holds what a kilogram of water holds within 15 %: 3 C here)
+		CHECK(c * c == doctest::Approx(BEAKERS[k].k).epsilon(0.03));
+	}
+	const Line ours = line_of(model), theirs = line_of(curve);
+	MESSAGE("heat " << ours.heat / 1000.0 << " kJ/mol, entropy " << ours.entropy << " J/(mol K); on ICT's curve " << theirs.heat / 1000.0 << " and " << theirs.entropy);
+	CHECK(ours.heat == doctest::Approx(theirs.heat).epsilon(0.15));
+	CHECK(ours.entropy == doctest::Approx(theirs.entropy).epsilon(0.15));
+	CHECK(theirs.heat > 34890.0); // (crowded ions: counted by concentration, more than the tables' at no salt)
+}
