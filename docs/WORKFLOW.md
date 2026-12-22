@@ -842,6 +842,11 @@ them. Fix those and push: the next gate runs every shard.
     `remote.py wait` asks once a minute, a run waited for longer once in up to three.
   - **Who asked how much:** `make ci-reads [MINUTES=]`. `CI_READS=0` turns the reader off, and it is off on the
     runners.
+- **The plan's week, by session** (Stage 709): `make usage [TOP=] [SINCE=ISO]` reads the sessions' own transcripts
+  (`~/.claude/projects`, subagents counted with their session), weighs each answer by the API's list prices (a
+  relative measure, not a bill), and gives each session's share of the week since the reset (Saturday 01:00 UTC) and
+  of the last 24 hours, the week by day, and the plan's percent (the client's cached figure, with its age) carried to
+  the reset at the last day's pace. A session is named by its own name, else its worktree's status line.
 
 ## Packages
 

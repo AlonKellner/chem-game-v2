@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## 0.709.0 (2026-12-22, Stage 709; the week's use of the plan by session)
+
+- `docs/TDD_709_USAGE.md`. Tooling only: no behaviour of the lab and no record moves.
+- **`make usage`**: each session's share of the plan's week (since Saturday 01:00 UTC) and of the last 24 hours, read
+  from the sessions' own transcripts (each answer once, subagents with their session, weighed by the API's list
+  prices), the week by day, and the plan's percent carried to the reset at the last day's pace (the inbox, q186).
+
 ## 0.699.0 (2026-12-22, Stage 699; a remote run's failure cleared by main's own verification)
 
 - `docs/TDD_699_REMOTE_FAILURE_CLEARED.md`. Tooling only: no behaviour of the lab and no record moves.
