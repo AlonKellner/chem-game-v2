@@ -714,6 +714,6 @@ TEST_CASE("sound: a gas burner roars by Smith and Kilham's law: a Bunsen wide op
 	namespace ff = lab::flame_field;
 	for (const char *k : {"bunsen", "meker"}) { // (for the samples: each flame's height, its roar's peak, its flicker)
 		const ff::Box b = ff::box_at(*ff::kind(k), ff::Point(1.0, 1.0), 0.0), h = ff::box_at(*ff::kind(k), ff::Point(0.6, 1.0), 0.0);
-		MESSAGE(k << ": " << b.height_m << " m tall, its roar " << roar_hz(b.height_m) << " Hz, at 0.6 " << roar_hz(h.height_m) << " Hz; its flicker " << ff::flicker_hz(k) << " Hz");
+		MESSAGE(std::string(k) << ": " << b.height_m << " m tall, its roar " << roar_hz(b.height_m) << " Hz, at 0.6 " << roar_hz(h.height_m) << " Hz; its flicker " << ff::flicker_hz(k) << " Hz");
 	}
 }

@@ -136,6 +136,13 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 				};
 				const double ref_mol_s = 101325.0 * ref.gas_ml_min * 1e-6 / 60.0 / (8.314462618 * ref.metered_k);
 				s.flame_w = sound::data().roar_at_w * sound::jet_power(jet(*b, v.gas_mol_s)) / sound::jet_power(jet(ref, ref_mol_s));
+				// a grid's flamelets, a few mm tall, peak not by their height but by Smith and Kilham's constant Strouhal number
+				// on the port and its burning speed: a Bunsen's at the same setting, times its speed over its port
+				if (const flame_field::Grid *g = flame_field::grid_of(b->kind); g != nullptr && g->hole_m > 0.0) {
+					const flame_field::Kind *bk = flame_field::kind("bunsen");
+					const double at = bk != nullptr ? sound::roar_hz(flame_field::box_at(*bk, flame_param(v), 0.0).height_m) : 0.0;
+					s.roar_hz = at * (b->burning_m_s / ref.burning_m_s) * (ref.bore / g->hole_m);
+				}
 			}
 			s.flame_air = v.spirit ? 0.0 : v.air;
 			const flame_field::Kind *k = flame_field::kind(flame_kind(v));
