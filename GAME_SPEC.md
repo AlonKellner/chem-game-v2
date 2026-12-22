@@ -8253,6 +8253,11 @@ stand on.
     number, some twelvefold in activity) and which rod is positive.
   - `solution_heat`'s report (Stage 673; experiment 24) asks also for the heat of hydration, by Hess's law from its two
     beakers (−79.15 kJ/mol).
+  - `alkaline_earths`, *the alkaline earths by test tubes* (Stage 828): 2 mL of 0.1 M magnesium, calcium, strontium and
+    barium chlorides, each with 2 mL of 0.1 M sodium sulfate, carbonate and hydroxide. The sulfates grow less soluble
+    down the group (magnesium's stays clear, calcium's clouds a little, strontium's and barium's thickly), the hydroxides
+    more (magnesium's thick, calcium's faint, strontium's and barium's clear); every carbonate clouds. Its report: each
+    reagent's precipitates, the two trends and an unknown (magnesium) by its pattern.
   - `glassware`, *how accurate glassware is* (Stage 719; experiment 1): about 10 mL of water measured by a 50 mL
     beaker's graduation, a 25 mL measuring cylinder, a 50 mL burette (its two readings, the tip left full) and a 10 mL
     pipette (rinsed first), each read and then delivered into one tared beaker on the analytical balance. A volume is
