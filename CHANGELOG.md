@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 766; a solid melts where it touches a hot floor)
+
+- `docs/TDD_766_MELTS_WHERE_IT_TOUCHES.md` (GAME_SPEC §11 "A powder bed"; Mishap's finding, the inbox's question 345 A).
+  Only what lies is a floor's bed: ice its melt bears floats, and the floor under it is its melt's. A solid touching a
+  floor over its melting point melts there, through its melt (convection, and the solvent's boiling). heating_curve's
+  ice beaker: its floor's glass at most 204 °C under its ice (was 810 °C), no hotter than under its boiling water (250 °C);
+  the first melt at 40.7 s (was 166.5 s).
+
 ## 0.776.0 (2026-12-22, Stage 776; the land's holds move to main)
 
 - `docs/TDD_776_HOLDS_ON_MAIN.md`. Tooling only: no behaviour of the lab and no record moves.
