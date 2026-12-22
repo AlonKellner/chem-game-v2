@@ -1,0 +1,20 @@
+{
+ "branch": "HEAD",
+ "build": [
+  "chem_tool"
+ ],
+ "command": "timeout 3000 $(find . -name chem_tool -type f -perm -u+x | head -n 1) smooth {item} --json > $OUT/walk.json || echo \"{item}: exit $?\"",
+ "items": [
+  "mixtures",
+  "triiodide"
+ ],
+ "kind": "cmd",
+ "made": 1797936700,
+ "os_split": {
+  "linux": null
+ },
+ "shards": 2,
+ "version": 1,
+ "what": "timeout 3000 $(find . -name chem_tool -type f -perm -u+x | head -n 1) smooth {item} --json > $OUT/walk.json || echo \"{it",
+ "worktree": "scratch-main"
+}
