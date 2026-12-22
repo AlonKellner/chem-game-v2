@@ -48,9 +48,11 @@ support.
 ## 5. Records
 
 - `bench/verify/metal_unknown.jsonl` and its readings; `data/times.json` (about 11 min at a person's pace).
-- `bench/smooth/metal_unknown.json` (run 51077312000): four rows stand, each a lump tipped in arriving at once (into
-  cylinder A, step 3; into cylinder B, step 7; B into the acid, step 10; A into the iron(II) sulfate, step 12): the
-  kind of Stages 691's and 719's rows, a tip's arrival over time, Screen's.
+- `bench/smooth/metal_unknown.json` holds no row. The walk (run 51077312000) found four, each a lump tipped in arriving
+  at once (into cylinder A, step 3; into cylinder B, step 7; B into the acid, step 10; A into the iron(II) sulfate, step
+  12). The user would not have them recorded standing (inbox request 294: "I don't like exceptions to smoothness, they
+  should be rare and deliberate"): they are left for main's walk to find and Screen's Stage 764 (the general easing of
+  an arrival into a vessel) to make smooth (the inbox, 2026-12-22).
 - **Main's, not this stage's:** `entropy`'s and `nernst`'s records made again, every reading within its resolution
   (main's lab moved since Stage 673), and `data/pace.json`'s parts gain `work_all` and `work_most`.
 - Its tip steps say "right-click" (the pour menu's button since Stage 691, which landed while this was built).
@@ -62,4 +64,4 @@ support.
 | 1 | Bench, tutorial, experiments.json and sources entries | done |
 | 2 | Tests, verify in three modes | done |
 | 3 | Records (`make records`), the smooth walk once on the final commit | done |
-| 4 | Sign-off | the inbox, on the user's behalf, 2026-12-22, provisional (inbox request 294): its four SM1 rows wait for the user's word |
+| 4 | Sign-off | request 294 rejected for its four rows recorded standing; asked again with none recorded |

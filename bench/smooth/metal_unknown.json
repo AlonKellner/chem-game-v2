@@ -3,39 +3,6 @@
 	"id": "metal_unknown",
 	"unresolved": 0,
 	"million_samples": 11,
-	"rows": [
-		{
-			"step": 3,
-			"title": "Into the cylinder",
-			"thing": "cyl_a",
-			"frames": 1,
-			"eye": 8.3,
-			"tiles": 2
-		},
-		{
-			"step": 7,
-			"title": "Into the cylinder",
-			"thing": "cyl_b",
-			"frames": 1,
-			"eye": 10.8,
-			"tiles": 2
-		},
-		{
-			"step": 10,
-			"title": "Watch for gas",
-			"thing": "cyl_b",
-			"frames": 1,
-			"eye": 10.6,
-			"tiles": 4
-		},
-		{
-			"step": 12,
-			"title": "Iron comes out",
-			"thing": "iron_sulfate",
-			"frames": 1,
-			"eye": 9.9,
-			"tiles": 2
-		}
-	],
+	"rows": [],
 	"walked_on": "f2214bdfd0c9a65737ff7a12bfaedb07a8314d12"
 }
