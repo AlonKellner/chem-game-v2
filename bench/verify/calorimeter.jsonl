@@ -1,7 +1,7 @@
-{"digest":"4cda7b86904462361ab5d2d77fd5e29b3e7ab55df95c63fe498af79721efdb66","do":"step 1: 50 mL of the base","i":0,"step":216}
-{"digest":"8370a9d834a77be8cd429e0fb3c8af08f58a3b25e3e1864938c0a1c3107a29e8","do":"step 2: Into the cup","i":1,"step":486}
-{"digest":"5b81e7bae052d811590d7a7c4bb47abf7624bc38caefdf9fc1bfdece1e7d8e7c","do":"step 3: 25 mL of the acid","i":2,"step":583}
-{"digest":"1b071ae6dd1bc632c0230104aaaedc2ec5fee466730b8d6acb05f2e0689ae9db","do":"step 4: The acid into the cup","i":3,"step":704}
-{"digest":"430fbd22b1d43484df35f447a9ca77e2e72ea1029b501556946ba1f94accaf61","do":"step 5: The highest temperature","i":4,"step":1924}
-{"digest":"430fbd22b1d43484df35f447a9ca77e2e72ea1029b501556946ba1f94accaf61","do":"step 6: Record the highest","i":5,"step":1924}
-{"digest":"430fbd22b1d43484df35f447a9ca77e2e72ea1029b501556946ba1f94accaf61","do":"the report","i":6,"step":1924}
+{"digest":"f7c25012778936e223d8da64e8a807863a4cfaa7a3b8a359ff498410720dc71d","do":"step 1: 50 mL of the base","i":0,"step":216}
+{"digest":"f61a36910dfa7d14d7bbe41cb244f88c3b610ed013271758433a29b666f8d1b6","do":"step 2: Into the cup","i":1,"step":486}
+{"digest":"3932276f8f925b36f55d00308f17645bd32091791c3daa0c43ce9b9002d92c67","do":"step 3: 25 mL of the acid","i":2,"step":583}
+{"digest":"26457a8bf52049032f04631f84809ea51f39f5d598ffe57ce703379b2a47d2f8","do":"step 4: The acid into the cup","i":3,"step":704}
+{"digest":"eeb87da8ded013b960c5a78bcb114ff064a1c51df424d55d364e509967c6f8db","do":"step 5: The highest temperature","i":4,"step":1924}
+{"digest":"eeb87da8ded013b960c5a78bcb114ff064a1c51df424d55d364e509967c6f8db","do":"step 6: Record the highest","i":5,"step":1924}
+{"digest":"eeb87da8ded013b960c5a78bcb114ff064a1c51df424d55d364e509967c6f8db","do":"the report","i":6,"step":1924}
