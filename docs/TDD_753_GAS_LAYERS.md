@@ -27,10 +27,14 @@ dioxide; then T-SMELL-6.
 
 **What lies as the layer.** A vessel's own gases beyond the room's air (more than twice the room's share of them, as
 Stage 721 names them; its liquids' vapours not), but a vapour of any liquid (steam off a hydrate heated in a dish leaves
-warm and mixed: the first records found it moving hydrate's, quota's, titration's), are its layer's gases. Of them, what came since the last step (a pour
+warm and mixed: the first records found it moving hydrate's, quota's, titration's), are its layer's gases. Of them, what came over a step (a pour
 landing in it, a gas made in its liquid, which rises out of it at its surface) lies as the layer, young; what went took
 the layer's share of those gases at its mouth with it. The layer mixes into the rest at its rate and its edge widens by
-diffusion.
+diffusion. It is settled as each step ends, solved exactly at the step's rates: `L' = L e^(-k dt) + dN (1 - e^(-k dt)) /
+(k dt)` (what came, come evenly, less what mixed since; what went, at the layer's share at the mouth, likewise), what
+came half the step old. Gases named anew are mixed as the cell holds them (`World::set_gas_layer`; a bench as set out,
+before its first step, `laid`: its gases lie), and a vessel pouring its gas into another names its layer's gases there
+before any of it lands.
 
 **Its profile.** The cell's gas is its layer (its own gases, as their mix in the cell) and the rest (its other gases, and
 its own gases beyond the layer, mixed). The layer lies at the end its weight takes it to: a heavier mix than the rest's
@@ -80,6 +84,27 @@ what it pours lands there (Stage 721 drew it falling; it now arrives) and lies a
   stoppered or tipped into another), so what a step read of them was what was set last, a history no load had. Both
   saved now (`gas_layer_at`, written while a layer's gases are named: none, nothing reads the rest), and restored by
   `World::Builder::set_gas_layer`; the digests of the records with a layer move with that field, no reading.
+
+- The layer's law hung on the step's length (test_step_rates, Stage 260: the demo's cooling flask exchanged +0.0022 g/s,
+  its air in, where its carbon dioxide should go out). Measured, the demo from its burner turned off, one 1 s step
+  against sixty of 1/60 s: the flask's layer was 0.00476 mol after the second's step (all its carbon dioxide, age 0) and
+  0.00070 mol after the sixty (age 0.98 s). Its cause: the lab names a vessel's layer's gases only while its mouth is
+  open, so the flask's, made under its balloon while its burner convected it (k = 1.93/s), were named as the balloon
+  came off with `layer_seen` nought: its whole history read as come in one step, laid at once, then mixed at its rate,
+  read stale by a second's step for the whole second (its mouth read steam, lighter than the air: the air came in).
+  Settled at each step's end instead (the lab's read no longer a step late), the history was still smeared over the
+  step it was named in: 0.44 of it left by a second's step, 0.145 by sixty, the exchange's jump 1.8 %. Now: (1) gases
+  named anew, or a layer begun again, are mixed as the cell holds them (`layer_seen` the cell's own; a bench as set out,
+  before its first step, `laid`: its gases lie, as the stage's tests mean); (2) the layer settled as each step ends,
+  exactly at that step's rates (`e^-kt` of it kept, `(1 - e^-kt)/kt` of what came or went over the step, what came half
+  the step old); (3) a vessel pouring its gas into another names its layer's gases in the other before any lands (named
+  once it was the other's own, a second's step's first second of a pour, 2.6 of its 3.9 mmol, was mixed: the beaker's
+  layer 1.28 mmol, against 3.84 by 1/60 s steps). Measured after: the flask's layer nought at either length, its
+  exchange -0.005358 g/s after the second's step, -0.005349 after a sixtieth's (0.15 %); the pour into the beaker, ten
+  1 s steps against 600 of 1/60 s, the beaker's carbon dioxide 3.950893 and 3.950892 mmol, its layer 3.9309 at both,
+  and 30 s on 3.950854 and 3.950820. The flask's gas after the second's step still differs from the sixty's (its
+  carbon dioxide by 0.4 %, its nitrogen by 2.3 %) with no layer at either: none of the layer's law (it reads nothing
+  where none lies, bit for bit as before it).
 
 - A poured gas went to the room's air before this stage: Stage 721 drew it falling into the vessel under the lip, the
   kernel sent it to the room (`connect_drain` carries liquids alone; a mouth opened to the room's one air cell).

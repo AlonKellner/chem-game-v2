@@ -2794,6 +2794,20 @@ std::vector<double> Simulation::burned_in(const Edge &e, const CellState &a, con
 	return add;
 }
 
+// (Stage 753, GAME_SPEC §6 Gas layers) each gas cell's layer as the step ends, over the step: what came of its gases in it
+// lies as the layer, what went took the layer's share at its mouth, and it mixed at its rate. As the step ends, not as
+// its exchange began: what the lab reads of its gas at its mouth before the next step (its buoyancy's drive) is its layer
+// as it is, and the time it mixed over is the time the gas came in (a second's step read a layer a second old)
+void Simulation::settle_layers() {
+	const int32_t cells = world_.cell_count();
+	for (int32_t c = 0; c < cells; ++c) {
+		const CellMeta &m = world_.meta(CellId{ c });
+		if (m.gas_height > 0.0 && m.layer_species[0] >= 0) {
+			world_.settle_layer(CellId{ c }, world_.snapshot_cell(CellId{ c }), step_seconds_);
+		}
+	}
+}
+
 void Simulation::exchange_gases() {
 	exchanged_.clear();
 	guide_burned_.clear();
@@ -2819,16 +2833,13 @@ void Simulation::exchange_gases() {
 			}
 		}
 	}
-	// (Stage 753, GAME_SPEC §6 Gas layers) a cell's layer settled as the exchange begins, and its gas read at its mouth's
-	// height: what of a heavy gas lies low is not at the mouth, what of a light one lies high is
+	// (Stage 753, GAME_SPEC §6 Gas layers) a layered cell's gas read at its mouth's height, its layer as the last step left
+	// it (settle_layers): what of a heavy gas lies low is not at the mouth, what of a light one lies high is
 	std::map<int32_t, std::vector<double>> at_mouth;
 	for (const auto &[index, state] : began) {
 		const CellMeta &m = world_.meta(CellId{ index });
-		if (m.gas_height > 0.0 && m.layer_species[0] >= 0) {
-			world_.settle_layer(CellId{ index }, state, step_seconds_);
-			if (world_.meta(CellId{ index }).layered > 0.0) {
-				world_.gas_at(CellId{ index }, state, m.gas_mouth, at_mouth[index]);
-			}
+		if (m.gas_height > 0.0 && m.layer_species[0] >= 0 && m.layered > 0.0) {
+			world_.gas_at(CellId{ index }, state, m.gas_mouth, at_mouth[index]);
 		}
 	}
 	for (const int32_t at : mouths) {
@@ -5906,6 +5917,7 @@ void Simulation::run_processes() {
 		{ Process::Settle, Process::Settle, &Simulation::settle, Cost::Equilibria }, // (the closure's cost apart, within)
 		{ Process::Overflow, Process::Overflow, &Simulation::overflow, Cost::Overflow },
 		{ Process::Reaction, Process::Reaction, &Simulation::close_rates, Cost::React }, // (Stage 175)
+		{ Process::Exchange, Process::Exchange, &Simulation::settle_layers, Cost::Exchange }, // (Stage 753: last, over the whole step)
 	};
 	cost_lap(Cost::Begin);
 	if (world_.thermal()) {

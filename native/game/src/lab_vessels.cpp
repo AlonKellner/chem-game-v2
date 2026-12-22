@@ -2251,6 +2251,23 @@ auto Lab::Impl::set_exchanges() -> void {
 					layer[layer_n++] = s;
 				}
 			}
+			// (and a vessel's that pours its gas into this one, named before any of it lands: what lands lies from the first,
+			// whatever the step's length; named once enough had come to be its own, a second's step's first second of a pour
+			// was mixed, a sixtieth's a sixtieth)
+			for (const Item &y : items) {
+				if (&y == &x || y.kind != Kind::Vessel || y.retired || y.mouth.index < 0 || y.cell.index < 0) {
+					continue;
+				}
+				const Edge &into = world().edges()[static_cast<size_t>(y.mouth.index)];
+				if (!into.open || into.a != y.cell || into.b != x.cell) {
+					continue;
+				}
+				for (const int32_t s : world().meta(y.cell).layer_species) {
+					if (s >= 0 && layer_n < layer.size() && std::find(layer.begin(), layer.end(), s) == layer.end()) {
+						layer[layer_n++] = s;
+					}
+				}
+			}
 			const double turn = turn_of(x), up = std::max(1e-2 * (g->height - g->level(held)), 0.0), r = 1e-2 * g->radius_inside(g->height - 1e-6);
 			const bool upside = turn > 0.5 * PI;
 			const double height = upside ? up : up * chem::portable::cos(turn) + 2.0 * r * chem::portable::sin(turn), mouth_z = upside ? 0.0 : up * chem::portable::cos(turn);
@@ -2259,7 +2276,8 @@ auto Lab::Impl::set_exchanges() -> void {
 			mixing += world().meta(x.cell).stirring > 0.0 ? 1.0 : 0.0;
 			const chem::CellMeta &m = world().meta(x.cell);
 			if (m.layer_species != layer || std::fabs(m.gas_height - height) > 1e-6 || std::fabs(m.gas_mouth - mouth_z) > 1e-6 || std::fabs(m.gas_mixing - mixing) > 1e-3 * mixing) {
-				world().set_gas_layer(x.cell, layer, std::max(height, 0.0), std::clamp(mouth_z, 0.0, std::max(height, 0.0)), mixing);
+				// (a bench as set out, before its first step: its gases put in as they lie, a gas jar filled from below)
+				world().set_gas_layer(x.cell, layer, std::max(height, 0.0), std::clamp(mouth_z, 0.0, std::max(height, 0.0)), mixing, world().ticks() == 0);
 			}
 		}
 		// (its gas's density at its mouth: what of a heavy layer lies under it drives nothing, a light one's at it all)

@@ -988,7 +988,7 @@ Refusal World::set_landing(CellId cell, double speed) {
 	return Refusal::None;
 }
 
-Refusal World::set_gas_layer(CellId cell, const std::array<int32_t, 4> &species, double height, double mouth, double mixing) {
+Refusal World::set_gas_layer(CellId cell, const std::array<int32_t, 4> &species, double height, double mouth, double mixing, bool laid) {
 	if (!known(cell)) {
 		return Refusal::UnknownCell;
 	}
@@ -1005,6 +1005,25 @@ Refusal World::set_gas_layer(CellId cell, const std::array<int32_t, 4> &species,
 		if (!(height > 0.0) || species[0] < 0) { // (none: its layer mixed in, at once)
 			m.layered = 0.0;
 			m.layer_age = 0.0;
+		}
+		// (its gases named anew, or a gas it had none of: what the cell holds of them now is as it held them, its mean,
+		// mixed, unless `laid` (a bench as set out: its gases put in as they lie); what comes of them from now on lies. Not
+		// as come over the next step: a flask its burner kept convecting, its balloon taken off, pooled its carbon dioxide
+		// over one step's length, its whole history read as come in it, a second's step's layer three times a sixtieth's)
+		const auto named = [](const std::array<int32_t, 4> &of, int32_t s) { return std::find(of.begin(), of.end(), s) != of.end(); };
+		const bool anew = !(m.gas_height > 0.0) ||
+			std::any_of(species.begin(), species.end(), [&](int32_t s) { return s >= 0 && !named(m.layer_species, s); }) ||
+			std::any_of(m.layer_species.begin(), m.layer_species.end(), [&](int32_t s) { return s >= 0 && !named(species, s); });
+		if (anew && height > 0.0 && species[0] >= 0) {
+			double now = 0.0;
+			for (const int32_t s : species) {
+				now += s >= 0 ? static_cast<double>(cells_[static_cast<size_t>(cell.index)].amount[static_cast<size_t>(s)]) * MOL_PER_QUANTUM : 0.0;
+			}
+			m.layer_seen = now;
+			if (laid) {
+				m.layered = now;
+				m.layer_age = 0.0;
+			}
 		}
 		m.layer_species = species;
 		m.gas_height = height;
@@ -1092,9 +1111,10 @@ bool World::gas_at(CellId cell, const CellState &state, double z, std::vector<do
 	return profile_at(*table_, known(cell) ? meta_[static_cast<size_t>(cell.index)] : none, state, z, out, share);
 }
 
-// (Stage 753) its layer as the step's exchange begins: what of its gases came since the last (a pour landing, a gas made
-// under it) lies as the layer; of what went, the layer's share at its mouth of those gases there went from it; it
-// mixes at its rate and ages
+// (Stage 753) its layer as a step ends, over that step, solved exactly at the step's rates (its length none of the law's,
+// GAME_SPEC §3 The step's length): what it held mixes at its rate, e^-kt of it left; what of its gases came over the step
+// (a pour landing, a gas made under it), come evenly, lies but for what mixed since it came, (1 - e^-kt)/kt of it, half
+// the step old; of what went, the layer's share at its mouth went from it, as evenly
 void World::settle_layer(CellId cell, const CellState &state, double seconds) {
 	if (!known(cell)) {
 		return;
@@ -1107,11 +1127,13 @@ void World::settle_layer(CellId cell, const CellState &state, double seconds) {
 	for (const int32_t s : m.layer_species) {
 		f += s >= 0 ? static_cast<double>(state.amount[static_cast<size_t>(s)]) * MOL_PER_QUANTUM : 0.0;
 	}
-	const double came = f - m.layer_seen;
-	double layered = m.layered * (m.gas_mixing > 0.0 ? chem::exp(-m.gas_mixing * seconds) : 1.0), age = m.layer_age + seconds;
+	const double came = f - m.layer_seen, kt = m.gas_mixing > 0.0 ? m.gas_mixing * seconds : 0.0;
+	const double kept = kt > 0.0 ? chem::exp(-kt) : 1.0, unmixed = kt > 1e-9 ? (1.0 - kept) / kt : 1.0 - 0.5 * kt;
+	double layered = m.layered * kept, age = m.layer_age + seconds;
 	if (came > 0.0) {
-		age = age * layered / (layered + came); // (what came is young)
-		layered += came;
+		const double lies = came * unmixed;
+		age = (age * layered + 0.5 * seconds * lies) / (layered + lies); // (what came is young)
+		layered += lies;
 	} else if (came < 0.0 && layered > 0.0) {
 		std::vector<double> at;
 		double share = 0.0, there = 0.0;
@@ -1119,7 +1141,7 @@ void World::settle_layer(CellId cell, const CellState &state, double seconds) {
 		for (const int32_t s : m.layer_species) {
 			there += s >= 0 ? at[static_cast<size_t>(s)] : 0.0;
 		}
-		layered += came * (there > 0.0 ? std::min(share / there, 1.0) : 0.0);
+		layered += came * unmixed * (there > 0.0 ? std::min(share / there, 1.0) : 0.0);
 	}
 	const double now = std::clamp(layered, 0.0, f), aged = now > 0.0 ? age : 0.0;
 	m.layered = now; // (no touch, as set_gas_layer's: a solve again each step for a layer's age, alum's 54 times the work)
