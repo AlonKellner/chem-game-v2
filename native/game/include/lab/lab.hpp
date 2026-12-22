@@ -429,6 +429,7 @@ struct ItemView {
 	// under its surface, mL (its level stands as its contents' and this together would in it alone)
 	std::string stands_in;
 	double displaced_ml = 0.0;
+	double wall_g = 0.0; // (Stage 812) its wall's glass (its rings'), g
 	double liquid_ml = 0.0;
 	double solid_ml = 0.0; // its solids, not its wall: what rests on its floor (Stage 26: not what is condensed less what is liquid, which counts a solute's volume as solid)
 	double solutes_mixing_ml = 0.0, liquids_mixing_ml = 0.0; // (Stages 460, 558) as a layer's (LayerView), the whole of it
