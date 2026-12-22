@@ -2124,6 +2124,18 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   propan-2-ol's vapours too: Westbrook and Dryer's one-step rates); the lab takes its heat of burning from the table's
   rows, `CxHyOz + (x + y/4 − z/2) O2 → x CO2 + y/2 H2O`, and its flame's speed, temperature and limits from its fuel's
   row in `data/flame.json`.
+- **A flame put out** (Stage 770, `docs/TDD_770_A_FLAME_PUT_OUT.md`; `flame::adiabatic_k`, `critical_k`, `co2_limit`;
+  `Lab::Impl::spirit_starved`). A diffusion flame entrains the gas around it until it has its fuel's oxygen, and heats
+  all it entrains: its fuel's vapour burnt with that gas, from the gas's temperature, reaches `adiabatic_k` (the table's
+  heat capacities at 298 K, its products carbon dioxide and steam, nothing dissociated). It goes out where that falls
+  short of the critical flame temperature, 2333 K: the mean of methane's and heptane's at their measured cup-burner
+  limits in carbon dioxide (15.7 % and 20.7 %, `data/flame.json` spirit.extinction), never fitted to ethanol. The
+  literature's critical temperatures, 1600 to 1700 K, are a real flame's (dissociation, heat capacities rising with
+  temperature, radiation and the flame's own stretch): the model's own is higher by the same law that takes it, so the
+  limit it gives holds (ethanol's 19.0 % against its measured 20.8 %, within the gate's stated 4 %). A spirit burner
+  reads the gas its zone's air edge leads to, at its flame's height (§6 Gas layers): its wick unfed and its zone gone
+  cold, a match does not light it there; its picture goes out over FLAME_S (§12.5). In ordinary air it is far from it
+  (2836 K): no burner's behaviour moves.
 - A reaction runs in a cell only where every species it names has thermodynamic data.
 
 **Demo subset:** malachite decomposition `Cu2CO3(OH)2(s) → 2 CuO(s) + CO2(g) + H2O(g)`, first
@@ -10130,3 +10142,4 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 572) Starch is its amylose alone, a segment of 8 glucose units holding one I2 by Khan's constants: its amylopectin (some 78 % of potato starch, red-violet with iodine and some twenty times less avid) is left out; it holds I2 whether iodide is there or not (really triiodide, more firmly) and lets it go at once; dried out it stays as it was dissolved; it does not diffuse | A strong iodine solution's starch gives up its iodine to thiosulfate at once, where a lab's does so slowly (so starch is put in near the end point); a starch solution's blue a little bluer than a whole starch's (its peak 620 nm, potato starch's 571) |
 | (Stage 605) A soap between two liquids: micelles are only where the laws put them, past the critical micelle concentration, holding nothing and scattering nothing; what the boundary adsorbs takes nothing from the water; its tension is Szyszkowski's at once, never under 0.1 mN/m; a film's charge is held fixed as two drops near (DLVO's weak overlap, no hydration nor steric force), its zeta potential the surface's own; the cream holds by one length, L = 0.4986 um, calibrated to one measured pressure; one soap a column, the first its water holds; the Krafft point is not modelled | A tube's cream holds or breaks at a pressing within a factor of about two of a real one's (the measured span is 0.1 to 0.4 Pa m); a soap below its Krafft point (about 16 C) still lowers the tension; drops in a very dilute soap stay apart a little longer than real ones, which take what their boundary adsorbs from it |
 | (Stage 605) Sodium dodecyl sulfate's data: its ion's enthalpy of formation is dodecanol's and the hydrogen sulfate ion's, less water's, and its entropy is set by its measured solubility at 20 C; the solid's heat capacity and entropy are estimates; it dissolves and crystallises at the soluble salts' surface rates | Its heat of solution is about nought, and its solubility follows the right one at 20 C only: hot or cold it may be some tens of per cent off; it dissolves at a common salt's pace |
+| (Stage 770) A flame goes out where its fuel burnt with the gas it draws reaches less than a critical flame temperature, 2333 K, taken from methane's and heptane's measured carbon dioxide limits by the same law: an adiabatic temperature at the table's 298 K heat capacities, nothing dissociated, no radiation, no stretch. It is the model's own constant, not a flame's: the literature's 1600 to 1700 K are a real flame's | The limit it gives a fuel is about a tenth off where its own is measured (ethanol 19.0 % against 20.8 %, methane 16.7 % against 15.7 %); agents other than carbon dioxide (nitrogen, water vapour) and oxygen taken away go by the same law, untested against their own measured limits |

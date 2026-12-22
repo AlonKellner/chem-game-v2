@@ -197,7 +197,46 @@ auto Lab::Impl::follow_spirits() -> void {
 }
 
 auto Lab::Impl::spirit_lit(const Item &x) const -> bool {
-	return x.spirit.on && !x.spirit.capped && (x.spirit.struck > 0 || kelvin(x.cell) > spirit_make(x).autoignition);
+	return x.spirit.on && !x.spirit.capped && (x.spirit.struck > 0 || kelvin(x.cell) > spirit_make(x).autoignition) && !spirit_starved(x);
+}
+
+auto Lab::Impl::spirit_flame_z(const Item &x) const -> double {
+	(void)x;
+	return 0.0;
+}
+
+auto Lab::Impl::spirit_starved(const Item &x) const -> bool {
+	if (x.spirit.air.index < 0) {
+		return false;
+	}
+	const Edge &e = world().edges()[static_cast<size_t>(x.spirit.air.index)];
+	if (!e.open) {
+		return false;
+	}
+	const CellId drawn = e.a == x.cell ? e.b : e.a;
+	// its fuel: its liquid's vapour, the table's gas of which it is the liquid
+	const SpeciesId liquid = spirit_fuel(x);
+	auto known = fuels_known.find(liquid.index);
+	if (known == fuels_known.end()) {
+		std::pair<bool, flame::Fuel> f{ false, {} };
+		for (int32_t s = 0; s < table().species_count() && !f.first; ++s) {
+			if (table().liquid_of(SpeciesId{ s }).index == liquid.index) {
+				f.first = flame::fuel_of(table(), SpeciesId{ s }, f.second);
+			}
+		}
+		known = fuels_known.emplace(liquid.index, f).first;
+	}
+	if (!known->second.first) {
+		return false;
+	}
+	if (!(critical_known > 0.0)) {
+		critical_known = flame::critical_k(table());
+	}
+	std::vector<double> share;
+	if (!world().gas_at(drawn, world().snapshot_cell(drawn), spirit_flame_z(x), share)) {
+		return false;
+	}
+	return flame::adiabatic_k(table(), known->second.second, share, kelvin(drawn)) < critical_known;
 }
 
 auto Lab::Impl::set_spirits() -> void {

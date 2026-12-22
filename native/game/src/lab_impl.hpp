@@ -1710,6 +1710,13 @@ struct Lab::Impl {
 	void follow_spirits(); // (Stage 302) each spirit burner's account of its step's heat
 	void set_exhausts(); // (Stage 302, H10) each spirit burner's exhaust: the edge its gases give their heat along first
 	bool spirit_lit(const Item &x) const;
+	// (Stage 770, GAME_SPEC §7 A flame put out) whether the gas a spirit burner's zone draws (what its air edge leads
+	// to, read at its flame's height) puts its flame out: its fuel's vapour burnt with it, from that gas's temperature,
+	// short of the critical flame temperature (lab/flame.hpp); and where its flame stands over that gas's floor, m
+	bool spirit_starved(const Item &x) const;
+	double spirit_flame_z(const Item &x) const;
+	mutable std::map<int32_t, std::pair<bool, flame::Fuel>> fuels_known; // (Stage 770) a liquid's vapour as a fuel, by the liquid
+	mutable double critical_known = 0.0;
 	// the heat its fuel gives burned to carbon dioxide and steam, J/mol (the table's)
 	double spirit_heat_j_mol() const;
 	// (Stage 587) a spirit burner's make, its fuel's; its fuel's liquid; its heat of burning, J/mol (its liquid's to

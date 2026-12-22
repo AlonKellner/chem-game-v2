@@ -27,3 +27,35 @@ TEST_CASE("flame out: the critical flame temperature from methane's and heptane'
 	CHECK(critical > 1500.0);
 	CHECK(critical < in_air);
 }
+
+namespace {
+
+// a spirit burner lit by a match in a room of the given share of carbon dioxide, after `seconds`: lit, and its zone, C
+std::pair<bool, double> lamp_after(double co2, int seconds) {
+	std::string why;
+	const std::string text = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000, "co2_ppm": )" + std::to_string(co2 * 1e6) + R"(},
+		"items": [{"id": "lamp", "kind": "spirit_burner", "fuel_g": 30, "at": [10, 12]}]})";
+	auto l = lab::Lab::open(text, why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	REQUIRE_MESSAGE(l->command(R"({"do": "light", "burner": "lamp"})", why), why);
+	for (int s = 0; s < seconds; ++s) {
+		REQUIRE(l->advance(60, why));
+	}
+	for (const auto &i : l->view().items) {
+		if (i.id == "lamp") {
+			return { i.lit, i.celsius };
+		}
+	}
+	return { false, 0.0 };
+}
+
+} // namespace
+
+TEST_CASE("flame out: a spirit burner burns on in air and in a tenth of carbon dioxide, goes out past ethanol's limit and is not lit by a match there (Stage 770)") {
+	const auto air = lamp_after(0.0, 20), tenth = lamp_after(0.10, 20), past = lamp_after(0.25, 20);
+	MESSAGE("air: lit " << air.first << " at " << air.second << " C; 10 %: " << tenth.first << " at " << tenth.second << " C; 25 %: " << past.first << " at " << past.second << " C");
+	CHECK(air.first);
+	CHECK(tenth.first);
+	CHECK_FALSE(past.first);
+	CHECK(past.second < 100.0); // its zone gone cold: nothing burns in it
+}
