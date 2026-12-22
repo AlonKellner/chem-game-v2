@@ -75,6 +75,14 @@ turns (583) skip what bends no light: an opaque thing was never carried.
 - **The experiments a burner stands in, walked first** (rate, heating_curve, precipitate, copper_cycle; run
   [50866780647](https://github.com/AlonKellner/chem-game-v2/actions/runs/50866780647)): nothing of 665's. heating_curve's step 10 (the ice, 20.9 over 9 frames) is not
   in 588's record and is main's: main's own walks without 665 (45d18b38b, 41b4a2177) have the same nine frames, to the digit.
+- **The walk of all 93, once, on the final commit** (675723a45; run
+  [50884651317](https://github.com/AlonKellner/chem-game-v2/actions/runs/50884651317)): 81 hold SM1; nothing new is
+  665's. Every other row it finds is in walks without 665 to the digit: alum 4, 5, 18, ammine 5, 6, demo 31,
+  extraction 26, 27, hardness 2, iodine_clock 12, mixtures 11, quota 6, separating_funnel 14, specific_heat 6, heating_curve
+  10 (683's full walk 352882b84, 664's, 691's, main's 126cdcfd6). charles 3 is main's jump (the scene's order: Stage
+  652 mends it), the same frame, 14 tiles, 11.1 against 10.9: named `body 29` on 665 rather than the syringe, where the
+  pixel the walk samples first ends on another body now, so it counts as the screen's own. With 652 on main, charles is
+  walked again alone.
 
 ## Phases
 
@@ -85,7 +93,7 @@ turns (583) skip what bends no light: an opaque thing was never carried.
 | 665.3 | The test (`optics_refractor`); the shader's budget | done |
 | 665.4 | The lean pass: one just uncovered waits for no `moved_turn` (the burner's ghosts); O50 holds in every frame | done |
 | 665.5 | A pixel the thing's edge covers a part of takes the ended key too (the dashed outlines) | done |
-| 665.6 | The walk of all 93 (the shader's path is every picture's); the GPU's carry records; the look | |
+| 665.6 | The walk of all 93 (the shader's path is every picture's); the GPU's carry records; the look | walked; record and look asked |
 
 ## Open
 
