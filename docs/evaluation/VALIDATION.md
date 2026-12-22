@@ -14,7 +14,6 @@ density, radioactivity, and nearly all adsorption. Leaving them out flatters the
 | Case | Area | E | Engine against measured | Owner |
 |---|---|---|---|---|
 | potassium-chloride-freezing-point | transport | -0.65, reproduced | 0.3974 against 0.4014 C at 0.11679 mol/kg; 0.2020 against 0.2031 at 0.05818 | |
-| potassium-chloride-into-water-0.111-molal | heats | +5.31 | 20.27 against 17.61 kJ/mol taken up (U95 0.5): 15 % high, from the run's stand-in calorimeter, not the engine (Stage 844, below) | Pack |
 | magnesium-cylinder-in-tenth-molar-acetic-acid | surface | -7.13 | 5.30 against 62.3 mL of moist hydrogen in 10 min (U95 8): 12 times slow; the case's cylinder is one round grain, "stirred" stands for 300 r.p.m. | Pack |
 | iodine-water-absorbance-466nm | colour | -1.40 | 705 against 740 L/mol/cm (U95 23): 5 % low | Pack (spectra) |
 | silver-chloride-in-ammonia-25c | colour | -1.10 (Stage 831; -11.59 before its harness was mended) | 0.1327 against 0.147 mol/L of silver dissolved in 1.991 mol/L ammonia (U95 0.013): just outside, the open flask's ammonia leaving. Its harness read "before" after the dissolving (Chem's finding); mended to the 8.6 g weighed in, as EVALUATION.md §4 now allows a validation case (the user, 2026-12-22, inbox q421: A); both workings and both scores in `frozen.json` | Pack (near the line) |
@@ -37,6 +36,7 @@ density, radioactivity, and nearly all adsorption. Leaving them out flatters the
 | naphthalene-in-benzene-freezing-lowering-beckmann | phase | species | benzene and naphthalene (and the freezing of benzene, 5.5 C) are not in data/species.json or data/reactions.json; only water_freezing is there |
 | nitric-oxide-through-tenth-normal-nitric-acid | surface | species | nitric oxide (NO) and nitrous acid (HNO2) are not in data/species.json (nitric_acid_aq and nitrate_ion are); the reaction HNO3 + 2 NO + H2O = 3 HNO2 and its equilibrium are not in data/reactions.json |
 | o-methylbenzenediazonium-water-25c | rates | species | o-methylbenzenediazonium ion and its tetrafluoroborate, and o-cresol, are not in data/species.json; the dediazoniation (ArN2+ + H2O -> ArOH + N2 + H+) is not in data/reactions.json; nitrogen and water are there |
+| potassium-chloride-into-water-0.111-molal | heats | instrument | an electrically calibrated, closed, insulated calorimeter of some 300 mL: no heater in the lab heats a liquid (a resistor's heat goes to the room; GAME_SPEC §12's resistive element cell is not built), no lidded insulated vessel of that size (the foam cup holds 237 mL). Run before as a stand-in, E +5.31 (Stage 844, below); asked of Pack |
 | saturated-hydrogen-tartrate-ph-25c | acids | species | potassium hydrogen tartrate (and the hydrogen tartrate and tartrate ions, tartaric acid with its two dissociations): data/species.json holds none of them; the pH meter is there |
 | silver-iodate-both-sides-25c | solubility | species | silver iodate and the iodate ion: data/species.json holds neither (silver iodide, silver chloride and others only), so no solubility equilibrium of AgIO3, in water or in nitric acid |
 | tris-in-sodium-hydroxide-heat | heats | species | tris(hydroxymethyl)aminomethane (TRIS, SRM 724a) and its protonated cation are not in data/species.json, nor its protonation (the neutralisation by NaOH, TRISH+ + OH- -> TRIS + H2O) in data/reactions.json; sodium_hydroxide_aq is there |
@@ -51,11 +51,15 @@ flask's first reading, after the dissolving; now: the 8.6 g weighed in), E −11
 of 24); the median |E| of the five run falls from 5.31 to 1.40. For cases still to be written: an amount weighed in is
 taken from the bench, never from a first reading.
 
-**Traced, not mended** (Stage 844; Pack's trace, the inbox 2026-12-22): potassium-chloride-into-water-0.111-molal. The
-engine's heat of dissolving is right (17.48 kJ/mol in the water alone, E about −0.2). The run's stand-in is an open 1000 mL
-beaker read at 300 s with the paper's own energy equivalent, 1732 J/K: its 302 mL stands 3.5 cm deep, so 64 % of its 583 g
-of glass stays dry and tied to the room, and only about 1490 J/K takes part (+2.2 kJ/mol); its water evaporates and no
-drift is corrected (+0.6). The fix would change the setup and the bench, which §4 bars after a reading, so the case stays
-frozen and its E stands. (Stage 829's link of it to T-CORE-16, Stage 673's KNO3, is dropped: the engine's heat is right.)
-For cases still to be written: a calorimeter calibrates its own energy equivalent in the bench and corrects its drift, as
-the papers did (EVALUATION.md §1).
+**A stand-in made a gap** (Stage 844; Pack's trace; the user's rule, EVALUATION.md §4; inbox q454 A):
+potassium-chloride-into-water-0.111-molal. Its run was an open 1000 mL beaker, its glass (583 g) chosen to give the
+paper's own energy equivalent, 1732 J/K, and its formula multiplied by 1732.24: the setting the user rules out. Pack found
+the engine's heat of dissolving right (17.48 kJ/mol in the water alone, E about −0.2) and the stand-in wrong: 64 % of its
+glass dry and tied to the room, so about 1490 J/K takes part (+2.2 kJ/mol), and its evaporation not drift-corrected (+0.6);
+E +5.31. Mended to the paper's apparatus, the run would measure its own energy equivalent electrically in a closed,
+insulated, stirred vessel; the lab has neither the heater nor the vessel, so the case is an instrument gap
+(`evaluate.py freeze --setup`, the stand-in's hash and E in `frozen.json`; its bench and session in git before Stage 844).
+Counted not reproduced, as before: the headline is unchanged (1 of 24); the four now run have a median |E| of 1.25. Pack is asked for the apparatus; when it lands the case is
+mended to the paper's and scored once. (Stage 829's link of it to T-CORE-16, Stage 673's KNO3, is dropped.) For cases still
+to be written: a calorimeter calibrates its own energy equivalent in the bench and corrects its drift, as the papers did
+(EVALUATION.md §1).

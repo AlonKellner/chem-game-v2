@@ -1,11 +1,12 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 844; the KCl validation case traced to its stand-in calorimeter)
+## Unreleased (2026-12-22, Stage 844; a validation case's setup may be mended to the paper's, never fitted)
 
-- `docs/TDD_844_KCL_TRACED.md` (the inbox, 2026-12-22). Docs only: no behaviour of the lab and no record moves.
-- The case stays frozen, its E (+5.31) stands: the engine's heat is right, the run's open stand-in beaker is not the
-  paper's calorimeter. New cases calibrate their calorimeter in the bench and correct its drift (EVALUATION.md §1).
-
+- `docs/TDD_844_KCL_TRACED.md` (the user, 2026-12-22, through the inbox). No behaviour of the lab and no record moves.
+- EVALUATION.md §4 quotes the user: a validation case's setup that does not match the paper's, or has a bug, may be mended
+  after a reading (`evaluate.py freeze --setup`, both scores logged); never a value set to the experiment's own number.
+- The KCl-into-water case, whose stand-in was set by the paper's energy equivalent, is an instrument gap until the lab has
+  an electrically calibrated, closed, insulated calorimeter (headline unchanged).
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.

@@ -1,24 +1,43 @@
-# Stage 844: the KCl-into-water validation case traced to its stand-in, not mended
+# Stage 844: the user's setup rule; the KCl-into-water validation case made an instrument gap
 
-Docs only: no behaviour of the lab, no record, run or frozen entry moves. (The inbox, 2026-12-22, after Pack's trace:
-"(a) and (b) as one small docs stage".)
+No behaviour of the lab and no record moves. The evaluation's protocol, its scorer, and one validation case's run.
 
-## What
+## The rule (EVALUATION.md §4)
 
-Pack traced validation case potassium-chloride-into-water-0.111-molal (E +5.31): the engine's heat of dissolving is right
-(17.48 kJ/mol, E about −0.2); the run's open 1000 mL stand-in beaker, read with the paper's own 1732 J/K, takes part with
-about 1490 J/K (64 % of its glass dry) and is not drift-corrected. The fix (the run calibrating its own energy equivalent,
-a blank for drift) changes the setup and the bench, which EVALUATION.md §4 bars after a reading (Stage 831 widened it for
-a reading's working alone). The inbox first went on provisionally, then withdrew: a widening is the user's word alone.
+The user, 2026-12-22, through the inbox, verbatim: "I allow fixing the setup if it's really not matching the experiment
+setup or if there's a bug in the setup or engine. I do not approve of exact calibration and setting values following the
+values of the experiment. It could be used to try and find mistakes or inconsistencies with reality, but never for actual
+fitting." Written into §4: a validation case's setup may be mended after a reading where it does not match the paper's
+apparatus or procedure, or has a bug; never a value set to the experiment's own number. The test set's rule is unchanged.
+§1 gains "Writing a case's run": a calorimeter calibrates its own energy equivalent in the bench and corrects its drift.
 
-- (a) `docs/evaluation/VALIDATION.md`: the case stays frozen, its E stands; its row names the stand-in, a note gives the
-  trace; Stage 829's link of it to T-CORE-16 is dropped.
-- (b) `docs/EVALUATION.md` §1, "Writing a case's run": a calorimeter calibrates its own energy equivalent in the run's
-  bench and corrects its drift, as the papers did; an amount weighed in is taken from the bench (Stage 831's lesson).
+`tools/evaluate.py freeze CASE --setup WHY --e-before E`: validation cases alone; the session, bench and workings may
+change; both setups' hashes (`parts_before`, `parts_after`), both workings and both scores (`E_before`, and `E_after` at the
+next score) logged in `frozen.json`. `tools/test_evaluate.py`: a setup change refused as a harness mend, refused without
+`--e-before`, logged with it, E_after written, a test case refused.
+
+## The KCl case
+
+Pack traced potassium-chloride-into-water-0.111-molal (E +5.31): the engine's heat is right (17.48 kJ/mol), the run's
+stand-in was not the paper's calorimeter, and it was set by the paper's own numbers (583 g of glass chosen for 1732 J/K; the
+formula's 1732.24). Mended to the paper's, it would calibrate electrically in a closed, insulated, stirred vessel: the lab
+has no heater that heats a liquid and no such vessel (a survey of `data/glassware.json`, `native/core/src/circuit.cpp`:
+a resistor's heat goes to the room). So (inbox q454 A) the case is an instrument gap, frozen by `--setup` with the
+stand-in's hash and E in its history; counted not reproduced as before (headline 1 of 24 unchanged; the four run: median
+|E| 1.25). The inbox asks Pack for the apparatus; when it lands, the case is mended to the paper's and scored once.
+
+## An audit of the other runs (read only)
+
+Every run checked for values set to the experiment's own numbers: the development case
+copper-sulfate-heat-of-hydration-two-dissolutions multiplies by Thomsen's water equivalent (606, 608 x 4.184) with glass
+sized to it (likely the same kind; development counts for nothing in the score); silver-chloride-in-ammonia-25c sizes its
+ammonia's volume with the measured solubility (about 2 %; doubtful: the strength is a stated condition). Both told to the
+inbox; nothing changed here.
 
 ## Phases
 
 | # | Phase | State |
 |---|-------|-------|
-| 1 | VALIDATION.md and EVALUATION.md; `evaluate.py check`: 36 runs, 0 refused | done |
-| 2 | Sign-off | the inbox, on the user's behalf, 2026-12-22 (inbox request 451) |
+| 1 | §4 and §1; `evaluate.py --setup` and its tests (evaluate_scorer: ok) | done |
+| 2 | The KCl case an instrument gap; frozen, scored; `evaluate.py check`: 36 runs, 0 refused | done |
+| 3 | Sign-off | |
