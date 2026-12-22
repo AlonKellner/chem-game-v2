@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 746; a game train's verdict over another game land)
+## 0.751.1 (2026-12-22, Stage 746; a game train's verdict over another game land)
 
 - `docs/TDD_746_GAME_CARRY.md`. Tooling only: no behaviour of the lab and no record moves.
 - **A game train landing beside another is not gated again where nothing reaches both** (design C (b)): documents both
