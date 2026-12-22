@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 725; pouring heard)
+
+- `docs/TDD_725_POURING_HEARD.md` (GAME_SPEC §13.22; T-SOUND-1, R-SOUND-1). No record moves.
+- **Pouring is heard**: a stream landing in a vessel's liquid takes air down as bubbles that ring, and so do drops.
+  Each frame comes from the lab's own state: the receiver, its level, and the stream's flow and speed.
+- **A vessel's column rings**: the open air over a vessel's liquid shapes whatever sounds in it, so a filling vessel
+  sings higher as it fills.
+
 ## Unreleased (2026-12-22, Stage 715; the lab's sound: fizzing)
 
 - `docs/TDD_715_SOUND_PATH.md` (GAME_SPEC §13.22, §18 AU1; T-SOUND-1, R-SOUND-1). No record moves.

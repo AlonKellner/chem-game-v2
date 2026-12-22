@@ -9437,7 +9437,7 @@ takes one line for what a hand does and answers with what the screen then shows.
 bubbles do is made into sound at runtime from §11's bubbles, each frame's, through the game's own mixer
 (`lab/sound.hpp`), and the host plays what it is given (`cg_ui_sound`, §14). Simulated, not recorded (the user,
 2026-12-22: "simulated or procedural sounds are preferred, to match the simulationist approach"); the sounds still to
-come (pouring, glass, a flame) are T-SOUND-1's later stages.
+come (glass, a flame, the boil) are T-SOUND-1's later stages.
 
 - **A bubble rings** at Minnaert's pitch for its radius, the liquid's density and the pressure over it, damped by heat
   (Devin's), radiation and viscosity (Leighton), its pitch rising as it nears the surface (van den Doel), from a first
@@ -9450,6 +9450,14 @@ come (pouring, glass, a flame) are T-SOUND-1's later stages.
   yet**: the mixer holds the boil's model, but the user's ear (2026-12-22: 'it sounds too much like a noise and not like
   boiling') gave the boil a stage of its own, held against recordings of a heated beaker; until it lands, a boil is
   silent (its picture alone).
+- **Pouring** (Stage 725, `docs/TDD_725_POURING_HEARD.md`): a stream landing in a vessel's liquid takes air down by
+  a plunging jet's law (its flow, its speed at the surface: the speed it left at and its fall from 1 cm over the
+  receiver's brim down to its liquid, and that fall over the stream's width), none under a poured stream's inception
+  speed; the air goes into bubbles of a spread of sizes, each ringing as a bubble does. A drop landing rings once in
+  most drops, a bubble of half its size. Every frame from the lab's own state: the receiver and its level now.
+- **A vessel's column**: the open air over a vessel's liquid (none stoppered) rings with whatever sounds in it, a
+  quarter-wave resonator for its length and its mouth, so a vessel filling sings higher as its liquid rises, and a
+  fizz in a tall cylinder rings lower than in a beaker.
 - **What is heard is the moment's**: a vessel's rates are the lab's per second of its own clock, heard at that
   density whatever the clock's speed (at 600x the bench sounds as it would to a person standing there at that moment,
   never sped up); each vessel's rates move to the frame's over 0.1 s, so nothing heard changes at once (SM1's rule for

@@ -19,7 +19,7 @@
 	"column": { "end": 0.6133, "gain": 2.0, "least_q": 0.5, "most_q": 30 },
 	"jet": {
 		"bin": { "k": 0.04, "fr": 0.28, "hd": 0.4 },
-		"inception_m_s": 0.8,
+		"inception_m_s": 0.5,
 		"bubble": { "least_m": 0.25e-3, "most_m": 2.5e-3, "exponent": 2.5 }
 	},
 	"drop": { "bubble": 0.5, "share": 0.6 }

@@ -322,11 +322,11 @@ TEST_CASE("sound: an open column of air rings at its quarter wave, c / 4 (L + 0.
 	CHECK(tall.q <= data().most_q);
 	CHECK(tall.q >= data().least_q);
 	CHECK(column(0.0, 0.02).hz == 0.0);
-	// 10 mL/s at 1.5 m/s after 10 cm: Bin's air ratio, (1 - (0.8/1.5)^2) 0.04 Fr^0.28 (h/d)^0.4, as bubbles
+	// 10 mL/s at 1.5 m/s after 10 cm: Bin's air ratio, (1 - (0.5/1.5)^2) 0.04 Fr^0.28 (h/d)^0.4, as bubbles
 	const double d = 2.0 * std::sqrt(1e-5 / (3.14159265358979 * 1.5)), fr = 1.5 * 1.5 / (9.80665 * d);
-	const double ratio = (1.0 - (0.8 / 1.5) * (0.8 / 1.5)) * 0.04 * std::pow(fr, 0.28) * std::pow(0.1 / d, 0.4);
+	const double ratio = (1.0 - (0.5 / 1.5) * (0.5 / 1.5)) * 0.04 * std::pow(fr, 0.28) * std::pow(0.1 / d, 0.4);
 	CHECK(jet_bubbles_per_s(10.0, 1.5, 0.1) * jet_bubble_m3() == doctest::Approx(ratio * 1e-5));
-	CHECK(jet_bubbles_per_s(10.0, 0.7, 0.1) == 0.0);
+	CHECK(jet_bubbles_per_s(10.0, 0.45, 0.1) == 0.0);
 	CHECK(jet_bubbles_per_s(20.0, 1.5, 0.1) > jet_bubbles_per_s(10.0, 1.5, 0.1));
 	MESSAGE("10 mL/s at 1.5 m/s: " << jet_bubbles_per_s(10.0, 1.5, 0.1) << " bubbles a second, the air " << ratio << " of the water; a 20 cm column "
 	        << tall.hz << " Hz (Q " << tall.q << "), 5 cm " << short_one.hz << " Hz");
@@ -386,6 +386,8 @@ TEST_CASE("sound: a burette's tap open runs a stream into its flask and is heard
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "cap", "item": "burette", "to": 0.0})", why), why);
 	heard(4.0);
 	CHECK(all_zero(out));
+}
+
 TEST_CASE("sound: a heated beaker is not heard yet, its steam bubbles leaving the floor: the boil waits for its own stage (Stage 715)") {
 	std::string why;
 	auto ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [

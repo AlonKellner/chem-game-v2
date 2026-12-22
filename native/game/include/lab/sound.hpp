@@ -34,7 +34,7 @@ struct Data {
 	// pi / (k a)^2 by what its mouth radiates, held within [least_q, most_q]; what it rings added at `column_gain`
 	double air_sound = 343.0, column_end = 0.6133, column_gain = 2.0, least_q = 0.5, most_q = 30.0;
 	// a plunging jet's air (Bin 1993): Qa / Qw = k Fr^fr (h / d)^hd; its bubbles' radii by a power law on [least, most]
-	double bin_k = 0.04, bin_fr = 0.28, bin_hd = 0.4, inception_m_s = 0.8; // (none under its inception speed)
+	double bin_k = 0.04, bin_fr = 0.28, bin_hd = 0.4, inception_m_s = 0.5; // (none under its inception speed)
 	double jet_least_m = 0.25e-3, jet_most_m = 2.5e-3, jet_exponent = 2.5;
 	// a drop landing: a bubble of this share of its radius, in this share of the drops
 	double drop_bubble = 0.5, drop_share = 0.6;
