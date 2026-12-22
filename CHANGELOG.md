@@ -7734,7 +7734,7 @@
 
 - `docs/WORKFLOW.md` "Merging main" and "Landing" (Stage 118, `docs/TDD_118_LANDING.md`; the user's goal: a land in
   well under 5 minutes): **merging main without hand work**: CHANGELOG.md by git's union (a branch's entry headed
-## Unreleased`, its version given at landing; ctest `changelog_form`), GAME_SPEC's Version line written only by
+  `## Unreleased`, its version given at landing; ctest `changelog_form`), GAME_SPEC's Version line written only by
   landing, the data's JSON by value (`tools/merge_tables.py`: main's additions first, the formatting kept; on the last
   30 stages' merges as the hand resolution 51 times in 51), a session's record kept and marked for re-recording on the
   merged build (`tools/merge_golden.sh`), CLAUDE.md a map and `docs/ARCHITECTURE.md` a clause a line, no table's count
