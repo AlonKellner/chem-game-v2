@@ -163,6 +163,10 @@ try:
         "fetch: the map alone, not the cover")
     say(impact.fetch(True, True, now=1000, gh=fake(True, arts)) == 0 and os.path.exists(impact.cover_file()),
         "fetch: the cover where asked")
+    # (Stage 772) a run named: its map alone asked, no list
+    asked.clear()
+    say(impact.fetch(True, False, now=1000, gh=fake(True, {"impact-whole": {"e9": {"at": 1000}}}), run="12") == 0
+        and "e9" in impact.load() and [a[:3] for a in asked] == [("run", "download", "12")], "fetch: the run named")
     # (Stage 415) the newest run that mapped nothing (main mapped already): the one before it, which holds a map
     say(impact.fetch(True, False, now=1000, gh=fake(True, {"impact-0": {"e2": {"at": 1000}}}, empty=(9, 8))) == 0
         and "e2" in impact.load(), "fetch: past the newest runs that hold no map")
