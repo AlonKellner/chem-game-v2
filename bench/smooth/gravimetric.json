@@ -29,10 +29,44 @@
 			"tiles": 4
 		},
 		{
+			"step": 17,
+			"title": "Until it has run through",
+			"thing": "crucible",
+			"frames": 1,
+			"eye": 9.3,
+			"tiles": 1,
+			"owner": "Smooth: fix-forward of Stage 691 (inbox question 178): a vessel under a hand held over its mouth (Stage 647) drawn as it is; a tip's or pour's arrival over time"
+		},
+		{
+			"step": 17,
+			"title": "Until it has run through",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 77.6,
+			"tiles": 4
+		},
+		{
 			"step": 18,
 			"title": "Washed again",
 			"thing": "the screen's own",
 			"frames": 2,
+			"eye": 77.6,
+			"tiles": 4
+		},
+		{
+			"step": 19,
+			"title": "Until it has run through",
+			"thing": "crucible",
+			"frames": 1,
+			"eye": 8.9,
+			"tiles": 1,
+			"owner": "Smooth: fix-forward of Stage 691 (inbox question 178): a vessel under a hand held over its mouth (Stage 647) drawn as it is; a tip's or pour's arrival over time"
+		},
+		{
+			"step": 19,
+			"title": "Until it has run through",
+			"thing": "the screen's own",
+			"frames": 1,
 			"eye": 77.6,
 			"tiles": 4
 		},
