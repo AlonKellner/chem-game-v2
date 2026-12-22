@@ -152,7 +152,8 @@ def priority_of(entry, now=None):
 # every boarded branch, the highest priority first, up to LAND_TRAIN_MOST; a failure is searched for its culprit as
 # before. LAND_BATCH=0: the highest priority alone, as before.
 BATCH = os.environ.get("LAND_BATCH", "1")
-TRAIN_MOST = max(1, int(os.environ.get("LAND_TRAIN_MOST") or 6))
+# (Stage 826, docs/TDD_826_TRAINS_OF_TEN.md; the inbox, 2026-12-22 21:55: 32 queued, about 5 h to drain at 6 a train)
+TRAIN_MOST = max(1, int(os.environ.get("LAND_TRAIN_MOST") or 10))
 
 
 # (Stage 796, docs/TDD_796_BASES_INHERIT.md; the inbox, 2026-12-22 19:10) A branch made on stages not landed (Stage 687)
@@ -972,6 +973,22 @@ def must_read(main_tip):
     return False
 
 
+# (Stage 826; Gate, from the ctest list of 810's build, 2026-12-22 22:00) the entries that check the other records, by
+# file (a case's number moves): each a part of the Gate-Must line; and the records no test checks at either tier (the
+# commit tier loses nothing by them: smooth.yml, the Mac's GPU holds after the land, land.py's re-record)
+RECORD_ENTRIES = (
+    (re.compile(r"^bench/sessions/[^/]+\.results\.txt$"), ()),
+    (re.compile(r"^bench/sessions/pressure\."), (r"^(pressure_session|chem_tool_tables_in_play|chemsim_run)$",
+                                                  r"^lab_tests\.(record|table_set|tables)\.")),
+    (re.compile(r"^bench/sessions/demo\.readings\.jsonl$"), ()),
+    (re.compile(r"^bench/sessions/demo\."), (r"^lab_tests\.(demo_record|table_set)\.",)),
+    (re.compile(r"^bench/carry/carried(_over)?\.json$"), (r"^(carry_record|carry_record_over)$",)),
+    (re.compile(r"^bench/carry/[^/]+_gpu\.json$"), ()),
+    (re.compile(r"^bench/smooth/[^/]+\.json$"), ()),
+    (re.compile(r"^bench/o4/screenshots\.json$"), ()),
+)
+
+
 def record_ids(files, a, b, show=None):
     """(Stage 814) The experiments whose records FILES (a change from A to B) changes: bench/verify/<id>.*, and the
     entries of data/pace.json and data/times.json that differ. None where one is not to be named (a session's record,
@@ -989,13 +1006,19 @@ def record_ids(files, a, b, show=None):
                 return None
             ids |= {k for k in set(old) | set(new) if old.get(k) != new.get(k)}
         elif records_changed([f]):
-            return None
-    return ids if all(MUST_ID.match(i) for i in ids) else None
+            named = next((parts for rx, parts in RECORD_ENTRIES if rx.match(f)), None)  # (Stage 826)
+            if named is None:
+                return None
+            ids |= set(named)
+    return ids if all(i.startswith("^") or MUST_ID.match(i) for i in ids) else None
 
 
 def must_line(ids):
-    """(Stage 814) The Gate-Must line naming IDS' verify_golden and pace entries ("" where none)."""
-    return f"{MUST_LINE} ^(verify_golden\\.|pace_)({'|'.join(sorted(ids))})(\\.|$)" if ids else ""
+    """(Stage 814) The Gate-Must line naming IDS' verify_golden and pace entries ("" where none). (Stage 826) An id
+    beginning "^" is a part of its own (RECORD_ENTRIES'), joined by "|"."""
+    exps, parts = sorted(i for i in ids if not i.startswith("^")), sorted(i for i in ids if i.startswith("^"))
+    got = ([f"^(verify_golden\\.|pace_)({'|'.join(exps)})(\\.|$)"] if exps else []) + parts
+    return f"{MUST_LINE} {'|'.join(got)}" if got else ""
 
 
 def own_passed(e, gate=None):
@@ -4568,8 +4591,9 @@ def self_test_775():
 
 def self_test_774():
     """(Stage 774) Every boarded branch in one train, the highest priority first, up to TRAIN_MOST; one lane a kind."""
-    q = [{"branch": f"stage-{i}", "priority": 1 if i in (3, 5) else None, "at": time.time()} for i in range(1, 10)]
-    assert [e["branch"] for e in lane(q)] == ["stage-3", "stage-5", "stage-1", "stage-2", "stage-4", "stage-6"][:TRAIN_MOST]
+    q = [{"branch": f"stage-{i}", "priority": 1 if i in (3, 5) else None, "at": time.time()} for i in range(1, 14)]
+    want = ["stage-3", "stage-5"] + [f"stage-{i}" for i in range(1, 14) if i not in (3, 5)]
+    assert [e["branch"] for e in lane(q)] == want[:TRAIN_MOST]
     assert lane([]) == [] and len(lane(q[:2])) == 2
     if not os.environ.get("LAND_LANES"):
         assert LANES == KINDS, LANES
@@ -4580,7 +4604,20 @@ def self_test_814():
     pace = {"a": '{"experiments": {"alum": {"x": 1}, "ksp": {"x": 2}}}', "b": '{"experiments": {"alum": {"x": 3}, "ksp": {"x": 2}}}'}
     show = lambda rev, path: pace[rev]
     assert record_ids(["bench/verify/solubility.points.jsonl", "data/pace.json", "tools/x.py"], "a", "b", show) == {"alum", "solubility"}
-    assert record_ids(["bench/sessions/demo.jsonl"], "a", "b", show) is None, "a session's record: in full"
+    assert record_ids(["bench/sessions/other.jsonl"], "a", "b", show) is None, "a session's record not named: in full"
+    assert record_ids(["bench/smooth/alum.json", "bench/carry/carried_gpu.json", "bench/o4/screenshots.json",
+                       "bench/sessions/demo.results.txt", "bench/sessions/demo.readings.jsonl"], "a", "b", show) == set(), \
+        "(Stage 826) no test checks them at either tier"
+    got = record_ids(["bench/sessions/demo.jsonl", "bench/sessions/pressure.jsonl", "bench/carry/carried.json",
+                      "data/pace.json"], "a", "b", show)
+    line = must_line(got)
+    assert line == ("Gate-Must: ^(verify_golden\\.|pace_)(alum)(\\.|$)|^(carry_record|carry_record_over)$|"
+                    "^(pressure_session|chem_tool_tables_in_play|chemsim_run)$|^lab_tests\\.(demo_record|table_set)\\.|"
+                    "^lab_tests\\.(record|table_set|tables)\\."), line
+    rx = re.compile(line.split(": ", 1)[1])
+    assert rx.search("lab_tests.demo_record.1") and rx.search("carry_record_over") and rx.search("pressure_session")
+    assert not rx.search("carry_record_x") and not rx.search("lab_tests.ghost.1") and not rx.search("verify_golden.ksp.0")
+    assert set(line.split(": ", 1)[1]) <= set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.|()^$\\")
     assert record_ids(["tools/x.py"], "a", "b", show) == set()
     line = must_line({"solubility", "alum"})
     assert line == "Gate-Must: ^(verify_golden\\.|pace_)(alum|solubility)(\\.|$)", line
