@@ -417,6 +417,11 @@
 			"reading_s": 192.0,
 			"minutes": 4
 		},
+		"standard_addition": {
+			"screen_s": 249.1,
+			"reading_s": 340.5,
+			"minutes": 10
+		},
 		"standardise": {
 			"screen_s": 108.3,
 			"reading_s": 196.0,
@@ -481,11 +486,6 @@
 			"screen_s": 93.3,
 			"reading_s": 221.0,
 			"minutes": 5
-		},
-		"standard_addition": {
-			"screen_s": 249.1,
-			"reading_s": 340.5,
-			"minutes": 10
 		}
 	}
 }
