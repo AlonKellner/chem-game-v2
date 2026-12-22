@@ -372,11 +372,11 @@ scan, haemoglobin (the user's choice, in place of serum albumin: it is seen), `s
 - **Why it is planned.** The user chose to plan it. Its scope is approved when taken. Stage 382's Open items (the
   headspace's profile, a plume that sinks) meet it.
 - **Taken by Torch** (the inbox, 2026-12-22: gas layers joined the plumes track, as its P3 after P1 = Stage 706 and P2).
-- **A finding for it** (Stage 706, 2026-12-22). The mouth's exchange is too slow for a light gas: a 250 mL beaker at
-  36 % hydrogen sends 4.4e-5 mol/s (1 mL/s), where buoyant exchange through a mouth that wide (g' a)^(1/2) ~ 0.7 m/s
-  would empty it in about a second, some 300 times faster. A heavy gas in an upright beaker is stably stratified and
-  should leave slowly (as it does: carbon dioxide's 1e-5 mol/s), so the exchange should depend on the sign of the
-  weight across the mouth. P3 fixes it with the layers (a kernel change: records move, ASan before its land).
+- **A finding for it** (Stage 706, 2026-12-22). A wet vessel's mouth has no buoyant exchange (`lab_vessels.cpp`'s
+  `dry`: none while a liquid lies under its gas), so a gas over a liquid leaves by diffusion alone: a 250 mL beaker at
+  36 % hydrogen over a gram of water sends 1 mL/s, where dry it sends 42 mL/s (Epstein's exchange) and empties in about
+  two seconds, as it should. A gas made in a liquid (magnesium in acid, a carbonate in acid) is wet. P3 looks at it with
+  the layers (a kernel change: records move, ASan before its land).
 
 ## 7. What every stage keeps
 

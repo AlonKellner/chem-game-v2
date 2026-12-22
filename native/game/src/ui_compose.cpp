@@ -986,7 +986,8 @@ auto Ui::Impl::compose() -> void {
 			}
 			const size_t at_body = bodies.size();
 			bodies.push_back(body);
-			if (v.kind == "vessel" && i < supply_base && body.angle == 0.0f && !body.flipped && (v.cloud.any() || cloud_fields.contains(v.id))) {
+			// (Stage 706: or any gas its mouth sends, which its shimmer reads as the cloud's source settles it)
+			if (v.kind == "vessel" && i < supply_base && body.angle == 0.0f && !body.flipped && (v.cloud.any() || !v.cloud.gases.empty() || cloud_fields.contains(v.id))) {
 				cloud_bodies(who, v, r, ks, in_hand); // (Stage 369) its steam
 				// (Stage 706, GAME_SPEC §12.5 A mouth's gas) its outside's shimmer with what its mouth sends, as it is drawn
 				if (const auto wall = vessel_walls.find(at_body); wall != vessel_walls.end()) {

@@ -71,11 +71,12 @@ column, the same column A bends by, so the two never disagree. Steam (its cloud)
 
 ## 5. Findings
 
-- **A is invisible at the lab's rates.** A 250 mL beaker at 36 % carbon dioxide sends 1e-5 mol/s (0.24 mL/s), at 36 %
-  hydrogen 4.4e-5 mol/s: some 1.6e-6 rad of bend, under the least any zoom draws. Bench reactions make a few mL/s. Only
-  hot flows show, as before. This is the honest answer (q208).
-- **The kernel's exchange is too slow for a light gas** (P3's, written in SEPARATION.md's T-SEP-14): buoyant exchange
-  through a mouth that wide would empty a beaker of hydrogen in about a second, some 300 times faster.
+- **A is mostly invisible at the lab's rates.** A beaker of carbon dioxide, stably heavy, sends some 0.25 mL/s; a gas
+  over a liquid leaves by diffusion (below): some 1.6e-6 rad of bend, under the least any zoom draws. A dry beaker of
+  hydrogen sends 42 mL/s for a second or two, and that is seen. This is the honest answer (q208).
+- **A wet vessel's mouth has no buoyant exchange** (the kernel's `dry`: none while a liquid lies under its gas), so a
+  gas over a liquid leaves by diffusion alone: 36 % hydrogen over a gram of water sends 1 mL/s, dry 42 mL/s (Epstein's
+  exchange, empty in about two seconds, its plume seen). Written in SEPARATION.md's T-SEP-14, for P3.
 
 ## 6. Given up, or left
 
