@@ -91,7 +91,7 @@ auto Lab::Impl::bump_liquids() -> void {
 				x.swell = std::max(x.swell, s.swell_cm3 * 1e-6);
 				x.swell_ratio = std::max(x.swell_ratio, liquid_cm3 > 0.0 ? s.swell_cm3 / liquid_cm3 : 0.0);
 				events.push_back(Event{ static_cast<int64_t>(world().step()), world().ticks(), "bumped", x.id });
-				note(Notice::Danger, x.id, x.id + " bumped at " + reads + text_of(" s: %.1f K over its boiling point, it boiled at once, about %.1f g of steam", over_k, steam_mol * 18.015));
+				note(Notice::Danger, x.id, x.id + " bumped at " + reads + text_of(" s: %.1f K over its boiling point, it boiled at once, about %.1f g of steam", over_k, steam_mol * 18.015) + (s.over_cm3 > 0.5 ? text_of(", lifting about %.0f mL over its brim", s.over_cm3) : std::string()));
 			}
 			if (hold && over_k >= HOT_K && !x.bump_hot) {
 				x.bump_hot = true;
@@ -101,7 +101,7 @@ auto Lab::Impl::bump_liquids() -> void {
 			}
 			if (!sites && !x.bump_warned && over_k > -WARN_BELOW_K && over_k <= 0.0) {
 				x.bump_warned = true;
-				note(Notice::Warning, x.id, "the " + x.id + " has boiled before and has nothing to start its bubbles (no fresh boiling chip, not stirred): it may bump once it boils");
+				note(Notice::Warning, x.id, "the " + x.id + " has boiled before and has nothing to start its bubbles (no fresh boiling chip, not stirred): it may bump once it boils (a boiling chip added before it boils, or a stirrer, keeps it boiling smoothly)");
 			}
 		}
 		if (!hot) {

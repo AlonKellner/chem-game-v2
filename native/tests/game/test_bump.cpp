@@ -159,3 +159,23 @@ TEST_CASE("bump: a flask held over its boil saved and loaded goes on as the one 
 		CHECK(item(*back, "it").celsius == item(*l, "it").celsius);
 	}
 }
+
+TEST_CASE("bump: a fresh boiling chip dropped into water standing over its boil sets it off at once, warned, not refused (Stage 802)") {
+	auto l = open(flask());
+	ok(*l, R"({"do": "heat", "burner": "burner", "vessel": "it"})");
+	CHECK(!heat(*l, 60.0).bumped);
+	cool(*l, 120.0);
+	ok(*l, R"({"do": "valve", "burner": "burner", "to": 0.5})");
+	std::string why;
+	for (int s = 0; s < 480 && !(item(*l, "it").celsius > 102.0); ++s) {
+		REQUIRE(l->advance(30, why));
+	}
+	REQUIRE(item(*l, "it").celsius > 102.0);
+	CHECK(!said(*l, "it", "bumped", lab::Notice::Danger));
+	ok(*l, R"({"do": "tip", "from": "chips", "to": "it", "species": "quartz", "g": 0.2, "about": true})");
+	REQUIRE(l->advance(2, why));
+	CHECK(said(*l, "it", "bumped", lab::Notice::Danger));
+	REQUIRE(l->advance(60, why));
+	CHECK(item(*l, "it").celsius < 101.0);
+	CHECK(l->view().conserved);
+}
