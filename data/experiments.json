@@ -437,6 +437,13 @@
 			"tutorial": "tutorials/galvanic_cell.json"
 		},
 		{
+			"id": "glassware",
+			"title": "How accurate is glassware?",
+			"summary": "The same 10 mL of water measured by a beaker's graduation, a measuring cylinder, a burette and a volumetric pipette, each weighed on the analytical balance: a volume is a mass over water's density at the room's temperature, and each glass's error against its class. Then an unknown liquid's density by the pipette, and on the density meter.",
+			"bench": "benches/glassware.json",
+			"tutorial": "tutorials/glassware.json"
+		},
+		{
 			"id": "nernst",
 			"title": "Nernst's equation and concentration cells",
 			"summary": "A zinc-copper cell read as its copper is diluted tenfold, three times over: the voltage falls by the same 29 mV each time, two electrons an ion. Then copper against copper, 100 times weaker: 59 mV in a salt that keeps the ions alike, half of that in plain copper sulfate. A guess first.",

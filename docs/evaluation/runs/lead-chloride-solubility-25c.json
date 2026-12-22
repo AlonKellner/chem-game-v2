@@ -1,0 +1,8 @@
+{
+	"format": "chem-evaluation-run/1",
+	"case": "lead-chloride-solubility-25c",
+	"gap": {
+		"kind": "species",
+		"what": "lead chloride and the lead(II) ion: data/species.json holds only lead metal (Pb, s), no PbCl2 or Pb+2(aq), and no solubility reaction for it"
+	}
+}
