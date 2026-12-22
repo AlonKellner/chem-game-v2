@@ -662,7 +662,11 @@ if(CHEM_BUILD_TESTS)
     target_link_libraries(capi_c_smoke PRIVATE chem_capi_shared)
     add_test(NAME capi_c_smoke COMMAND capi_c_smoke)
     # (Stage 711, T-HEAD-2) chemsim run as a person runs it: its output and its exit code, a case an entry
-    foreach(c help version species reactions check run run_out exits examples resume until save words shell tty folder config completion)
+    # (Stage 739, T-HEAD-6) chemsim's tarball made from this build and used, unpacked away from the repository
+    add_test(NAME chemsim_dist COMMAND Python3::Interpreter -I ${CMAKE_SOURCE_DIR}/../tools/chemsim_dist.py --bin $<TARGET_FILE:chemsim> --out ${CMAKE_CURRENT_BINARY_DIR}/chemsim_dist --smoke)
+    set_property(TEST chemsim_dist APPEND PROPERTY LABELS "reads:tools/chemsim_dist.py" "reads:GAME_SPEC.md" "reads:LICENSE" "reads:THIRD_PARTY.md" "reads:data/LICENSE.md" "reads:data/CREDITS.md" "reads:data/smell")
+    add_test(NAME chemsim_dist_self_test COMMAND Python3::Interpreter -I ${CMAKE_SOURCE_DIR}/../tools/chemsim_dist.py --self-test)
+    foreach(c help version species reactions check run run_out exits examples resume until save words shell tty folder config completion man)
         add_test(NAME chemsim_${c} COMMAND sh ${CMAKE_SOURCE_DIR}/tests/headless/chemsim.sh $<TARGET_FILE:chemsim> ${CMAKE_SOURCE_DIR}/.. ${c})
         set_property(TEST chemsim_${c} APPEND PROPERTY LABELS "reads:native/tests/headless" "reads:data/sessions" "reads:data/benches" "reads:bench/sessions")
     endforeach()

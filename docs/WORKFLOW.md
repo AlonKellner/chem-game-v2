@@ -866,6 +866,14 @@ the Actions tab or by a push to `package/<anything>`. It builds the extension as
   on when the repository's secrets are set (`release.yml`'s header names them).
 - A new file the host reads from `res://` must be in each preset's `include_filter` (ctest `package_self_test`).
 
+### chemsim's tarball
+
+(Stage 739, `docs/TDD_739_CHEMSIM_MANUAL.md`.) `make chemsim-dist` makes `build/chemsim/chemsim-<v>-<os>-<arch>.tar.gz`
+from this build (`tools/chemsim_dist.py`: the binary stripped, `chemsim help --man` as `share/man/man1/chemsim.1`, the
+three shells' completions, a README, the licences) and uses it unpacked in an empty folder (`--smoke`; ctest
+`chemsim_dist` does the same). Linux x64's: `.github/workflows/chemsim.yml`, from the Actions tab alone (libstdc++
+linked in statically), its artifact 14 days. Nothing is published: a release is the user's to ask.
+
 ## The shared build cache
 
 Every tree compiles through the project's own ccache, `~/Library/Caches/chem-game-v2/ccache`

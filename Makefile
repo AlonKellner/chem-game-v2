@@ -64,6 +64,11 @@ core-config:
 lab-tests chem-tests chem-tool chemsim: core-config
 	$(SLOT) --slots $(JOBS) --kind build --name $@ --build $(BUILD_CORE) --targets $(subst -,_,$@) -- \
 		$(CMAKE) --build $(BUILD_CORE) -j $(JOBS) --target $(subst -,_,$@)
+# (Stage 739, T-HEAD-6) chemsim's tarball from this build: build/chemsim/chemsim-<v>-<os>-<arch>.tar.gz, unpacked and
+# used away from the repository (nothing published: tools/chemsim_dist.py)
+.PHONY: chemsim-dist
+chemsim-dist: chemsim
+	@python3 -I tools/chemsim_dist.py --smoke
 
 # (Stage 242, docs/WORKFLOW.md "The pass's digest") the optical pass's own frames through the plays, on the CPU: each
 # mark's digest (every sampled pixel's bits, in double and in single precision) and the work its frames took

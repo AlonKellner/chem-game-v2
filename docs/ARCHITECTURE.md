@@ -998,6 +998,9 @@ header. The clauses stage by stage follow, a section a layer.
   the settings and their order (`config`, `apply_settings` before a verb runs), `data check`; `completion` in `chemsim.cpp`
   from the verbs' table; the templates the data's own files, built in (`chemsim_templates.inc`, made at configure).
   Tests: `chemsim_folder`, `chemsim_config`, `chemsim_completion`.
+- (Stage 739, `docs/TDD_739_CHEMSIM_MANUAL.md`) `chemsim help --man` (the manual from the verbs' table);
+  `tools/chemsim_dist.py` (`make chemsim-dist`): the tarball and its smoke; `.github/workflows/chemsim.yml`: Linux x64's,
+  by hand. Tests: `chemsim_man`, `chemsim_dist`, `chemsim_dist_self_test`.
 
 ## `native/hosts/godot/`
 
