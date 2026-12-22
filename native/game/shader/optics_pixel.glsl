@@ -80,9 +80,6 @@ const int SHAPE_BLOCK = 20; // a body's vec4s in the shapes (the lab's SHAPE_BLO
 const int LIGHT_ENTRIES = 4097;
 const int LIGHT_SIZE = LIGHT_ENTRIES + ROW; // a light's table, then the way back (Stage 46: two lights, one a range)
 const int MAX_LAYERS = 4; // bodies one pixel looks through
-// (Stage 648, the inbox q359 A: a debug counter) the bodies path_of found reaching the pixel past MAX_LAYERS, dropped: the
-// truth's (optics_dropped) reads it; the pass's own is never read, nothing
-OPTICS_THREAD int dropped_bodies = 0;
 const int WALL_ROWS = 1080;
 const int WALL_COLUMNS = 1920;
 const int WALL_ROW_BASE = 2;
@@ -182,6 +179,9 @@ struct PixelState {
 OPTICS_THREAD int band_range = 0;
 // the bodies a ray passes by (Stage 46: bits of a body's GLOW w; a sensor's rays do not see its own body)
 OPTICS_THREAD int ray_hide = 0;
+// (Stage 648, the inbox q359 A: a debug counter) the bodies path_of found reaching the pixel past MAX_LAYERS, dropped: the
+// truth's (optics_dropped) reads it; the pass's own is never read, nothing
+OPTICS_THREAD int dropped_bodies = 0;
 OPTICS_THREAD bool range_fixed = false;
 // (Stage 61) the wall's table read: the wall as drawn (0), or behind glass (the second table, from the header's vec4
 // 5's w): a pixel within a body's outline reads it behind glass (path_of sets it), a bare one as drawn
