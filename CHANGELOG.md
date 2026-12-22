@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 833; make records makes the digests on the runners)
-
-- `docs/TDD_833_RECORDS_ON_RUNNERS.md`. Tooling only: no behaviour of the lab and no record moves.
-- `make records` makes the digest records on GitHub's runners (LOCAL=only: on this Mac), and the points of the stage's
-  own parted experiments here; `make verify-record ID=a,b` takes those alone.
-
 ## Unreleased (2026-12-22, Stage 787; a stage gates what it reaches, briefly; the rest is main's)
 
 - `docs/TDD_787_LESS_BEFORE_A_LAND.md` (the user, 2026-12-22). Tooling only: no behaviour of the lab and no record moves.
@@ -13,6 +7,12 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.833.0 (2026-12-22, Stage 833; make records makes the digests on the runners)
+
+- `docs/TDD_833_RECORDS_ON_RUNNERS.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make records` makes the digest records on GitHub's runners (LOCAL=only: on this Mac), and the points of the stage's
+  own parted experiments here; `make verify-record ID=a,b` takes those alone.
 
 ## 0.829.1 (2026-12-22, Stage 818; three rules in CLAUDE.md)
 
