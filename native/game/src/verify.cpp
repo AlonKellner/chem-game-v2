@@ -1465,7 +1465,8 @@ bool verify(std::string_view catalogue_json, const std::function<std::optional<s
 		catalogue["experiments"] = std::move(own);
 		own_json = catalogue.dump();
 		read_own = [&every](const std::string &path) -> std::optional<std::string> {
-			return every && path.find('/') != std::string::npos ? every(path) : std::nullopt;
+			static constexpr std::string_view TRUST[] = { "simplifications.json", "sources.json", "instruments.json", "times.json", "shares.json" };
+			return every && std::find(std::begin(TRUST), std::end(TRUST), path) == std::end(TRUST) ? every(path) : std::nullopt;
 		};
 	}
 	const std::string_view opened = ids.empty() ? catalogue_json : std::string_view(own_json);
