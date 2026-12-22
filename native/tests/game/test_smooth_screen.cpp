@@ -1319,7 +1319,7 @@ TEST_CASE("smooth: more of the same liquid poured in at once raises the surface 
 	CHECK(most[1] < 0.2 * (stood[1] - was[1]));
 }
 
-TEST_CASE("smooth: a heap tipped out whole leaves its jar and lands in the flask over the 0.4 s of a tip, not in a frame (Stage 720)") {
+TEST_CASE("smooth: a heap tipped out whole leaves its jar and lands in the flask over the 0.4 s of a tip, not in a frame, its grains seen falling (Stage 720)") {
 	namespace L = lab::optics_layout;
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/fizz.json"), why);
@@ -1337,9 +1337,13 @@ TEST_CASE("smooth: a heap tipped out whole leaves its jar and lands in the flask
 	const double stood[2] = { heap("jar"), heap("flask") };
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "tip", "from": "jar", "to": "flask", "all": true})", why), why);
 	double was[2] = { stood[0], stood[1] }, most[2] = { 0.0, 0.0 };
-	int moving[2] = { 0, 0 };
+	int moving[2] = { 0, 0 }, falling = 0, fell_last = -1;
 	for (int k = 0; k < 40; ++k) {
 		ui->frame(frame);
+		if (lab::optics_body(ui->optics(), "jar~stream") >= 0) { // its grains, falling from over the flask's mouth
+			++falling;
+			fell_last = k;
+		}
 		const double now[2] = { heap("jar"), heap("flask") };
 		for (int i = 0; i < 2; ++i) {
 			most[i] = std::max(most[i], std::fabs(now[i] - was[i]));
@@ -1353,6 +1357,9 @@ TEST_CASE("smooth: a heap tipped out whole leaves its jar and lands in the flask
 	CHECK(was[1] > stood[1] + 0.5); // the flask has it
 	CHECK(most[0] < 0.2 * (stood[0] - was[0]));
 	CHECK(most[1] < 0.2 * (was[1] - stood[1]));
+	MESSAGE("its grains seen falling in " << falling << " frames, the last " << fell_last);
+	CHECK(falling >= 10);
+	CHECK(fell_last < 26); // (none once the tip is done)
 	CHECK(moving[0] >= 12); // (0.4 s: some 24 frames)
 	CHECK(moving[1] >= 12);
 }

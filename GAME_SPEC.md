@@ -5063,6 +5063,12 @@ of every ray through its area, and its colour is their average (a box filter).
       layer taken whole, is as it is at once. Liquid that freezes or melts where it is neither came nor went. A command
       that runs no step (the clock standing for a gesture, a pipette drawn up) is noted as it is seen. The lab's
       liquid is the lab's at once; only the drawing eases, each lab's of a pair (§13.20) by its own flows.
+      (Stage 720, `SM1`; `docs/TDD_720_A_TIP_FALLS.md`) A heap tipped out (`tip`, which the lab moves whole) leaves its
+      vessel and lands in the other over 0.4 s of the screen's clock (`TIP_S`, a smoothstep), each solid species by
+      what it lost or gained, what it holds up and what lies in strata as much less; a heap from or to nothing by the
+      cube of the ease, so that its height (as its volume's cube root) falls or rises as the ease does. Its grains are
+      seen falling over the mouth of the vessel gaining it, a powder's stream (Stage 475) of what it lost, all left by
+      the time the last can land. What dissolves, settles out, freezes or melts where it is neither came nor went.
     So a pour begins at the lip and its front goes down to the surface; it thins from the top as the hand turns
     back; it leaves the lip and its last falls on; then some drops, and the lip's liquid drawn back behind it. At
     a hundredth of the clock's speed every one of these is a motion of a fraction of a pixel a frame.

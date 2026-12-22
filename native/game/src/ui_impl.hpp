@@ -928,6 +928,7 @@ struct Ui::Impl {
 	};
 	static constexpr double ARRIVE_S = 0.3;
 	static constexpr double TIP_S = 0.4; // (Stage 720; inbox question 213) a tip's heap leaving and arriving (a design number)
+	static constexpr double TIP_TURN = 1.2, TIP_HEAD_CM = 0.3; // the turn its grains are seen to leave at (rad), how deep they run over the lip (cm)
 	static constexpr double RUNS_ON_S = 0.1; // steps noted further apart than this, on the screen's clock, are no flow (a design number)
 	bool arriving() const; // a layer is still coming in some vessel (the screen is composed at every frame until it is in)
 	std::map<std::string, Flowing> flowing; // (the lab drawn's; the other face's its own)

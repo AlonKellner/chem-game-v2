@@ -9,6 +9,7 @@
 #include "ui_kinds.hpp"
 #include <cstdlib>
 #include <algorithm>
+#include <deque>
 #include <cstring>
 #include <mutex>
 #include <set>
@@ -326,6 +327,15 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 			c->ml = ml;
 		}
 		at.solid_ml = std::max(at.solid_ml, 0.0);
+		// (a species not there yet, or gone: none of it, not a solid of none; with no solid, nothing lies or is held up)
+		std::erase_if(at.contents, [](const SubstanceView &c) { return c.phase == 's' && !c.wall && !(c.ml > 0.0); });
+		if (!(at.solid_ml > 0.0)) {
+			at.strata.clear();
+			at.slabs.clear();
+			at.held_sizes.clear();
+			at.off_ml = at.over_ml = 0.0;
+			at.suspended = 0.0;
+		}
 		if (was_ml > 0.0 && at.solid_ml != was_ml) {
 			// (what lies of it in strata, off its floor or floating: as much less, or more)
 			const double k = at.solid_ml / was_ml;
@@ -346,6 +356,12 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 			at.off_ml *= k;
 			at.over_ml *= k;
 		}
+	}
+	// (Stage 720) a reaction's gas from what has come of the heap: as much of it as its solids drawn are of the lab's
+	if (heaps && v.solid_ml > 0.0 && at.solid_ml < v.solid_ml && v.gas_number > 0.0) {
+		const double share = std::clamp(at.solid_ml / v.solid_ml, 0.0, 1.0);
+		at.gas_number *= share;
+		at.gas_extinction *= share;
 	}
 	return at;
 }
@@ -2144,8 +2160,64 @@ auto Ui::Impl::compose() -> void {
 			blob(v, v.id + "~broken" + std::to_string(count++), bench_cm_x(x), bench_cm_z(static_cast<float>(middle)), 0.0, -1.0, radius, radius, radius, layer, its);
 		}
 	};
-	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
+	// (Stage 720, GAME_SPEC §12.3) a heap tipped out: the lab moves it at once, with nothing in the air. Its grains are
+	// seen to fall as it leaves its vessel (Flowing::Heaped, TIP_S): its vessel as it was given a powder's stream of
+	// them, all of them left by the time the last can land, falling over the mouth of the vessel gaining a heap at the
+	// same moment, of each species it lost
+	std::deque<ItemView> tipping;
+	const auto tipped_out = [&](int i) -> const ItemView * {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
+		const auto f = i < supply_base && v.kind == "vessel" && v.aloft.empty() ? flowing.find(v.id) : flowing.end();
+		for (const Flowing::Heaped &h : f != flowing.end() ? f->second.heaped : std::vector<Flowing::Heaped>{}) {
+			const double t = clock - h.since;
+			if (h.gained || !(t >= 0.0 && t < TIP_S)) {
+				continue;
+			}
+			int into = -1;
+			for (int j = 0; j < supply_base && j < static_cast<int>(view.items.size()) && into < 0; ++j) {
+				const auto g = j != i ? flowing.find(view.items[static_cast<size_t>(j)].id) : flowing.end();
+				if (g != flowing.end() && std::any_of(g->second.heaped.begin(), g->second.heaped.end(), [&](const auto &other) { return other.gained && other.since == h.since; })) {
+					into = j;
+				}
+			}
+			if (into < 0) {
+				continue;
+			}
+			ItemView &tipped = tipping.emplace_back(v);
+			std::erase_if(tipped.contents, [](const SubstanceView &c) { return c.phase == 's' && !c.wall; });
+			double ml = 0.0;
+			for (const SubstanceView &d : h.of) {
+				if (d.ml < 0.0) {
+					SubstanceView c = d;
+					c.ml = -d.ml;
+					c.mol = -d.mol;
+					c.g = -d.g;
+					c.particles = -d.particles;
+					tipped.contents.push_back(c);
+					ml += c.ml;
+				}
+			}
+			const double fall_cm = std::max(static_cast<double>(seen(into).y - (seen(i).y + seen(i).h)) / ppc, 2.0);
+			ItemView::Aloft a;
+			a.solid = true;
+			a.falls_s = std::sqrt(2.0 * fall_cm / 100.0 / contents::GRAVITY);
+			const double leaves_s = std::max(TIP_S - a.falls_s, 0.5 * TIP_S);
+			a.began_s = t;
+			a.ended_s = std::max(t - leaves_s, 0.0);
+			a.open = t < leaves_s;
+			a.ml = ml * (a.began_s - a.ended_s) / leaves_s;
+			a.turn = TIP_TURN;
+			a.head_cm = TIP_HEAD_CM;
+			tipped.aloft = { a };
+			tipped.solid_ml = ml;
+			tipped.lands_into = into;
+			return ml > 0.0 ? &tipped : nullptr;
+		}
+		return nullptr;
+	};
+	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
+		const ItemView *tipped = tipped_out(i);
+		const ItemView &v = tipped != nullptr ? *tipped : view.items[static_cast<size_t>(i)];
 		const glass::Vessel *made = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
 		if (made == nullptr || hidden(i) || (v.aloft.empty() && !(v.hangs_ml > 0.0))) {
 			continue;
