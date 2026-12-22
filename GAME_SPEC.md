@@ -100,7 +100,10 @@ solution, then recover pure water and grow copper sulfate crystals.
     probe needs a drop, a balance a
     milligram), and held by its own share it took the steps of the whole bench (the room's water as dew on ice
     cubes, freezing as it forms: the heating curve at 1/240 s while the cubes stood). A rated reaction held short
-    because it used up such a trace shortens no step (Stage 125's rule, `Short::trace`)) (Stage 342,
+    because it used up such a trace shortens no step (Stage 125's rule, `Short::trace`). (Stage 712,
+    `docs/TDD_712_TRACE_BY_ROOM.md`) A liquid's measure is the larger of its cell's matter and the liquid its room
+    would hold (its volume, or a column's, at the liquid's molar volume): dew in an empty 100 mL cylinder, 0.08 g of
+    air, is held by 1 % of 100 g, not of the air, and no longer cuts the whole bench's step to 0.07 s at 100x) (Stage 342,
     `docs/TDD_342_ALUM_PACE.md`: **a gas's trace, by its cell's gas**. A gas under a ten-thousandth of its cell's gas
     changes by its share of that part a step, not of itself, its fraction alike where a mouth makes up the gas: two
     parts per million of ethanol in a cooling dish's air, brought in from the room by its mouth and gone out by it, a
