@@ -7,6 +7,73 @@
 - A run takes half the slots at most where its width can be cut, so two big runs go at once. Before, runs asking 6
   slots waited a median of 101 s (90th percentile 283 s).
 
+## 0.776.4 (2026-12-22, Stage 775; a train of gated branches asks CI for the commit tier)
+
+- `docs/TDD_775_COMMIT_TIER_TRAINS.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train whose branches all passed their own gates writes `Gate-Level: commit` on its last merge. Once main's
+  preland.yml reads it (Gate's stage), CI applies the commit tier's limits, and main's verification runs the rest.
+
+## 0.776.3 (2026-12-22, Stage 774; bigger trains, one lane a kind)
+
+- `docs/TDD_774_BIGGER_TRAINS.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train takes every boarded branch, up to 6, the highest priority first, not the highest priority alone. One lane a
+  kind, not two. On 12-22, 57 of 79 trains carried one branch, at 108 runner-minutes a land.
+
+## 0.776.2 (2026-12-22, Stage 771; a branch whose own gate passed lands alone)
+
+- `docs/TDD_771_LANDS_ALONE.md`. Tooling only: no behaviour of the lab and no record moves.
+- A queued branch whose own gate passed lands with no train, made on main as a train is, where that verdict holds on
+  main as a train's would (no file both change, no entry both reach; the scripts both reach run again here). Main's
+  verification is the backstop (the user's yes, 2026-12-22). The trains used 5,343 runner-minutes on 12-22.
+
+## 0.776.1 (2026-12-22, Stage 767; a branch queued two hours rides the priority trains)
+
+- `docs/TDD_767_NONE_STARVES.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch queued two hours counts as priority 1, so it is not held behind a run of priority trains: Year1's 707 waited
+  five hours so on 12-22.
+
+## 0.776.0 (2026-12-22, Stage 776; the land's holds move to main)
+
+- `docs/TDD_776_HOLDS_ON_MAIN.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make land` no longer runs the pace hold or the GPU carry record, and no longer refuses a smooth record walked on an
+  older base. `tools/main_holds.py` runs the two holds on main after a land, and a failure goes to the inbox as an
+  ALARM naming the lands (the user: "move them to be on main").
+
+## 0.765.6 (2026-12-22, Stage 763; the remote runs' keeper stays up, on main's code)
+
+- `docs/TDD_763_KEEPER_STAYS.md`. Tooling only: no behaviour of the lab and no record moves.
+- The keeper of the remote runs held on this Mac stays up when nothing is held, so a worktree on older tools never starts
+  one with its older rules (3 hours' hold, six jobs beside a train).
+
+## 0.765.5 (2026-12-22, Stage 762; main's red is main's in a branch's first run)
+
+- `docs/TDD_762_MAINS_OWN.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A branch's gate no longer fails on main's known failures in its first run** (the entries its last gate failed on,
+  Stage 410): those main's verifications fail now are left to main. lab_tests.ghost.1 (main's, Stage 683 its fix) held
+  the chemsim chain's trains on 2026-12-22.
+
+## 0.765.4 (2026-12-22, Stage 757; a branch whose own gate failed on golden records alone boards)
+
+- `docs/TDD_757_RECORDS_BOARD.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch whose own gate failed on golden records alone (main merged in, say) boards its train, which makes them again
+  on its tip and checks them: Pack's 693 was out of the queue three hours for eight such records.
+
+## 0.765.3 (2026-12-22, Stage 756; a tooling train's recheck asks two slots)
+
+- `docs/TDD_756_RECHECK_TWO_SLOTS.md`. Tooling only: no behaviour of the lab and no record moves.
+- When main moves under a tooling train, the scripts run again here ask two of the machine's slots, not six: a recheck
+  refused behind a record's run sent 750, 751 and 746 through a second full gate on CI (23 min).
+
+## 0.765.2 (2026-12-22, Stage 707; the engine's validation cases scored)
+
+- `docs/TDD_707_VALIDATION_CASES.md` (`docs/EVALUATION.md` §8, step 3). No behaviour of the lab, no picture and no record
+  moves.
+  - **The 24 validation cases** written as runs from the lab's tables alone, frozen before their first run and scored:
+    1 of 24 reproduced (KCl's freezing-point lowering), 5 not, 19 gaps. The report in full, each finding with its
+    owner: `docs/evaluation/VALIDATION.md`.
+  - **A case written wrong is mended only before any reading of it** (the inbox, request 192): `evaluate.py score` marks a
+    validation or test case read, and `freeze --again WHY` refuses one read.
+
 ## 0.765.1 (2026-12-22, Stage 727; sand, white quartz)
 
 - `docs/TDD_727_SAND.md` (T-PUZ-4; inbox q218 a). A new substance, no behaviour of what was there: no record moves.
