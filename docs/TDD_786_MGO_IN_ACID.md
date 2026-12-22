@@ -49,4 +49,4 @@ its pH 5.46 → 5.56, its conductivity 1.33 → 1.20 µS/cm (slow Mg²⁺ for fa
 |---|---|---|
 | 786.1 | The reaction, its sources, its test (green on the runners) | Done |
 | 786.2 | magnesium_oxide's record made again | Done |
-| 786.3 | Docs; the sign-off | |
+| 786.3 | Docs; the sign-off: the inbox's, on the user's behalf (request 366) | Signed |
