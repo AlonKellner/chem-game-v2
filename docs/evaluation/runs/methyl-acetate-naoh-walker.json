@@ -1,0 +1,8 @@
+{
+	"format": "chem-evaluation-run/1",
+	"case": "methyl-acetate-naoh-walker",
+	"gap": {
+		"kind": "species",
+		"what": "methyl acetate (CH3COOCH3) is not in data/species.json, and the saponification CH3COOCH3 + OH- -> CH3COO- + CH3OH is not in data/reactions.json (nor is methanol in solution: only methanol and its vapour as liquid and gas); acetate_ion, hydroxide_ion and sodium_acetate_aq are there"
+	}
+}

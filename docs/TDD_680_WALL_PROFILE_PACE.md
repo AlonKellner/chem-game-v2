@@ -11,7 +11,7 @@ back with every digest as it is, in parts; the first two as this stage, the thir
 |---|---|---|
 | 680.1 | A bounded profile reads each height once (lab, `wall_profile.cpp`) | Done (§1) |
 | 680.2 | A kept vessel's radii worked out once (lab, `glassware.cpp`) | Done (§2) |
-| 680.3 | Every digest compared; the cost before 591, with it and now | §3, §4 |
+| 680.3 | Every digest compared; the cost before 591, with it and now | Done (§3, §4) |
 
 ## 1. A height read once
 
@@ -35,7 +35,10 @@ does. Its test: a kept vessel against a copy of it, for which nothing is kept, a
 
 ## 3. The digests
 
-@@DIGESTS@@
+Every verify record (93, the 72 experiments' sessions and their parts) was played again on 680 against the records 670
+leaves (`chem_tool verify ID --check bench/verify`, on the runners: run 50889487445, six shards, 99 minutes): every one
+held, digest for digest ("strict: ok"). Parts 1 and 2 change no reading and no state: they work out once what was
+worked out again each step.
 
 ## 4. The cost
 
