@@ -575,6 +575,7 @@ struct Item : Air {
 		uint64_t stamp = 0;
 		double was_ml = 0.0, last_ml = 0.0, solids_ml = 0.0;
 		double mass_g = 0.0, solid_g = 0.0, was_mass_g = 0.0, was_solid_g = 0.0; // (its contents' and its solids' mass: what went stayed in it)
+		double solid_ml = 0.0, was_solid_ml = 0.0, rest_ml = 0.0, was_rest_ml = 0.0; // (its solids' volume; what was drawn going)
 		std::vector<SubstanceView> solids;
 		std::vector<ItemView::Stratum> strata;
 	};

@@ -29,9 +29,20 @@ gives the least bulk the next picture may draw. Where the real heap is less, the
   solids to the solid's colour.
 - The vortex: `Lab::Impl::vortex(x, extra_cm3)` (the swirl with that much more on its floor and as much less liquid
   over it, not cached) where something is drawn going.
-- Not drawn going: a heap whose mass left the vessel with it (poured or tipped: the vessel's mass fell by half what
-  its solids lost, or more), which is gone at once where it lands; a level sludge (looser than a heap), drawn as it is.
-  A heap that grows is drawn as it is.
+- Only what left its solids is drawn going (its solids' volume fell), never more than the picture before drew going and
+  what went since: a heap stirred up into its liquid is drawn as it is held up. What goes is drawn as what went of each
+  solid (a mixed heap's dissolving part, not the one that stays).
+- Not drawn going: a heap whose mass left the vessel with it (poured or tipped: the vessel's condensed mass fell by half
+  what its solids lost, or more; its gases aside), which is gone at once where it lands; a level sludge (looser than a
+  heap), drawn as it is. A heap that grows is drawn as it is. With something afloat (its sediment then its strata's)
+  no strata are added for what goes.
+- The vortex over what goes: `vortex(x)` scaled by the swirl's share with that much more on its floor over its share as
+  it is, so the two are alike as what goes comes to nought.
+- As Stage 693's lift: a picture is a view's stamp, and SM1's reach is taken at the bench's fit (a view zoomed in sees
+  up to its zoom in pixels).
+- Reviewed (a subagent, on the diff): it found the strata added with something afloat counted twice, a stirred heap
+  drawn going, stale strata, gases counted as poured, the vortex's step at the end, a mixed heap's colour; all mended
+  as above.
 
 ## 3. Tests
 
@@ -43,8 +54,8 @@ gives the least bulk the next picture may draw. Where the real heap is less, the
 
 ## 4. Walked
 
-On this machine (`chem_tool smooth heating_curve`): step 12's row 6.0 on 2 tiles at the lab's 292.2 s (main 6.4; 693
-21.0). Step 10's rows are main's (20.9 at 41.7 s among them, as on main).
+On this machine (`chem_tool smooth heating_curve`): step 12's row gone (main 6.4 on 1 tile; 693 21.0). Step 10's rows
+are main's (20.9 at 41.7 s among them, as on main).
 
 ## 5. Phases
 
