@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-21, Stage 678; what the commit gate's budget leaves)
+## 0.688.6 (2026-12-21, Stage 678; what the commit gate's budget leaves)
 
 - `docs/TDD_678_WHAT_THE_BUDGET_LEAVES.md`. Tooling only: no behaviour of the lab and no record moves.
 - **An entry this Mac never timed costs what GitHub's runners measured** (fetched once a day), not a guess of 5 s: a change
