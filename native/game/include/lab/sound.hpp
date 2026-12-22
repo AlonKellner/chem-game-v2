@@ -54,10 +54,14 @@ struct Data {
 	// blow Stage 745 was heard by): another's is as its momentum, its mass (its wall and what is in it) over that, set
 	// down as fast
 	double set_down_g = 100.0;
-	// (Stage 832) a set-down rings each mode by its share of the stop: along the axis (n 0) all of it, the rest as it
-	// lands leaning by tilt_rad, sideways its share's (n 1), its wall's (n 2 and up) its swing at its foot
+	// (Stage 832) a blow rings each mode by its swing where it lands over its modal mass, as the modal mass of
+	// modes_kind's (of modes_ml) lowest mode of modes_n, whose ring Stage 745 was heard by; set down level, the foot's
+	// whole ring at once, only its axisymmetric modes (n 0); as it leans by tilt_rad, one point of it first, the rest
 	double tilt_rad = 0.1;
-	double strike_pa_s = 1.6e-3, contact_wood_s = 5e-4, contact_metal_s = 2e-4, contact_glass_s = 5e-5, contact_soft_s = 2e-3;
+	std::string modes_kind = "beaker";
+	double modes_ml = 250.0;
+	int modes_n = 2;
+	double strike_pa_s = 3.1e-4, contact_wood_s = 5e-4, contact_metal_s = 2e-4, contact_glass_s = 5e-5, contact_soft_s = 2e-3;
 	double burst_pa_s = 8e-3; // (Stage 745) a vessel's glass bursting: one hard blow over its whole wall
 	// (Stage 769) a burner's flame: its roar a share `roar_efficiency` of its heat release radiated as sound, the more
 	// as it premixes (roar_premix of it with its air shut, all of it at its air open, as the opening to roar_air_power),

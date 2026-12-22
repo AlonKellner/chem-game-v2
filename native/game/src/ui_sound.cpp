@@ -155,6 +155,16 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		}
 		return -1;
 	};
+	// (Stage 832) the reference's modal mass: the mode its blow was heard by
+	const double reference_mass = [&]() {
+		const shell::Wall r = shell::wall(d.modes_kind, d.modes_ml, 0.0, 0.0);
+		for (size_t m = 0; m < r.hz.size(); ++m) {
+			if (r.n[m] == d.modes_n) {
+				return r.mass[m];
+			}
+		}
+		return 0.0;
+	}();
 	const auto strike = [&](int i, double pa_s, double contact_s, bool at_brim) {
 		if (i < 0 || view.items[static_cast<size_t>(i)].kind != "vessel" || view.items[static_cast<size_t>(i)].glassware.empty()) {
 			return;
@@ -165,11 +175,12 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		k.id = v.id;
 		k.pa_s = pa_s;
 		k.contact_s = contact_s;
-		// (Stage 832) at its brim (a stopper, a burst), each mode by its swing there; set down, by its share of the stop:
-		// along its axis, and leaning by tilt_rad across it and at its foot's edge
+		// (Stage 832) each mode by its swing where it is struck over its modal mass (as the reference's); at its brim (a
+		// stopper, a burst) every mode; set down, its foot's whole ring its axisymmetric ones, leaning the rest
 		const double lean = chem::portable::sin(d.tilt_rad);
 		for (size_t m = 0; m < k.weight.size() && m < w.hz.size(); ++m) {
-			k.weight[m] = at_brim ? w.brim[m] : w.n[m] == 0 ? std::sqrt(w.share[m]) : w.n[m] == 1 ? lean * std::sqrt(w.share[m]) : lean * w.base[m];
+			const double by_mass = w.mass[m] > 0.0 && reference_mass > 0.0 ? reference_mass / w.mass[m] : 1.0;
+			k.weight[m] = (at_brim ? w.brim[m] : w.base[m] * (w.n[m] == 0 ? 1.0 : lean)) * by_mass;
 		}
 		out.strikes.push_back(k);
 		sounds[static_cast<size_t>(i)] = 1;

@@ -252,11 +252,12 @@ std::vector<Mode> modes(const std::vector<Node> &meridian, int n, int count, int
 		}
 	}
 	// (Stage 832) n 0: free, it moves along its axis and turns about it whole (two motions of no stiffness): K is shifted
-	// by its mass at (2 pi 10 Hz)^2 to be factored, the Ritz problem's K not; those two passed over below
-	const int rigid = n == 0 ? 2 : 0, want = count + rigid;
+	// by its mass at (2 pi 1 kHz)^2 to be factored (small enough beside its rings that they still come first, large enough
+	// that the two whole motions do not swamp the subspace), the Ritz problem's K not; those two passed over below
+	const int rigid = n == 0 ? 2 : 0, want = count + rigid + (n == 0 ? 2 : 0); // (n 0: two more, for twists passed over)
 	Dense L = K;
 	if (rigid > 0) {
-		const double shift = (2.0 * PI * 10.0) * (2.0 * PI * 10.0);
+		const double shift = (2.0 * PI * 1000.0) * (2.0 * PI * 1000.0);
 		for (size_t k = 0; k < L.a.size(); ++k) {
 			L.a[k] += shift * M.a[k];
 		}
@@ -373,50 +374,46 @@ std::vector<Mode> modes(const std::vector<Node> &meridian, int n, int count, int
 		}
 	}
 	const int brim = nodes - 1;
-	// (Stage 832) its straight fall along the axis (every node's axial dof 1): its mass, and each mode's share of it
-	std::vector<double> fall(static_cast<size_t>(size), 0.0), mfall(static_cast<size_t>(size), 0.0);
-	for (int k = 0; k < nodes; ++k) {
-		const int at = index[static_cast<size_t>(k * DOF + 1)];
-		if (at >= 0) {
-			fall[static_cast<size_t>(at)] = 1.0;
-		}
-	}
-	double whole = 0.0;
-	for (int i = 0; i < size; ++i) {
-		for (int k = std::max(0, i - BAND); k < size && k <= i + BAND; ++k) {
-			mfall[static_cast<size_t>(i)] += M.at(i, k) * fall[static_cast<size_t>(k)];
-		}
-		whole += fall[static_cast<size_t>(i)] * mfall[static_cast<size_t>(i)];
+	// (Stage 832) its glass's whole mass, 2 pi times what each element holds per radian
+	double glass_kg = 0.0;
+	for (int e = 0; e + 1 < nodes; ++e) {
+		const Node &a = meridian[static_cast<size_t>(e)], &b = meridian[static_cast<size_t>(e) + 1];
+		const double dr = b.r - a.r, dz = b.z - a.z;
+		glass_kg += 2.0 * PI * glass.kg_m3 * 0.5 * (a.h + b.h) * 0.5 * (a.r + b.r) * std::sqrt(dr * dr + dz * dz);
 	}
 	for (int j = 0; j < p && static_cast<int>(out.size()) < count; ++j) {
-		Mode m;
-		m.hz = std::sqrt(std::max(values[static_cast<size_t>(j)], 0.0)) / (2.0 * PI);
 		if (j < rigid) {
 			continue; // (it moving and turning whole)
 		}
-		if (n == 0) { // its effective mass in the fall, (x M r)^2 / (x M x), over the whole's
-			double xm = 0.0, xmx = 0.0;
-			for (int i = 0; i < size; ++i) {
-				xm += X[static_cast<size_t>(j)][static_cast<size_t>(i)] * mfall[static_cast<size_t>(i)];
-				double mx = 0.0;
-				for (int k = std::max(0, i - BAND); k < size && k <= i + BAND; ++k) {
-					mx += M.at(i, k) * X[static_cast<size_t>(j)][static_cast<size_t>(k)];
-				}
-				xmx += X[static_cast<size_t>(j)][static_cast<size_t>(i)] * mx;
-			}
-			m.share = whole > 0.0 && xmx > 0.0 ? xm * xm / xmx / whole : 0.0;
-		}
+		Mode m;
+		m.hz = std::sqrt(std::max(values[static_cast<size_t>(j)], 0.0)) / (2.0 * PI);
 		const auto swing = [&](int node) {
 			const int r0 = index[static_cast<size_t>(node * DOF)], z0 = index[static_cast<size_t>(node * DOF + 1)];
 			const double r = r0 >= 0 ? X[static_cast<size_t>(j)][static_cast<size_t>(r0)] : 0.0, z = z0 >= 0 ? X[static_cast<size_t>(j)][static_cast<size_t>(z0)] : 0.0;
 			return std::sqrt(r * r + z * z);
 		};
-		double most = 0.0;
+		double most = 0.0, turn = 0.0;
 		for (int k = 0; k < nodes; ++k) {
 			most = std::max(most, swing(k));
+			const int v0 = index[static_cast<size_t>(k * DOF + 2)];
+			turn = std::max(turn, v0 >= 0 ? std::abs(X[static_cast<size_t>(j)][static_cast<size_t>(v0)]) : 0.0);
+		}
+		if (n == 0 && turn > 3.0 * most) {
+			continue; // (Stage 832) a twist about its axis: no blow along it rings it, and it moves no air
 		}
 		m.base = most > 0.0 ? swing(std::clamp(base_node, 0, brim)) / most : 0.0;
 		m.brim = most > 0.0 ? swing(brim) / most : 0.0;
+		// (Stage 832) its modal mass, its greatest swing 1 (round it: 2 pi for n 0, pi for cos n theta), over the glass's:
+		// a blow J where it swings phi sets it going at J phi / its modal mass
+		double xmx = 0.0;
+		for (int i = 0; i < size; ++i) {
+			double mx = 0.0;
+			for (int k = std::max(0, i - BAND); k < size && k <= i + BAND; ++k) {
+				mx += M.at(i, k) * X[static_cast<size_t>(j)][static_cast<size_t>(k)];
+			}
+			xmx += X[static_cast<size_t>(j)][static_cast<size_t>(i)] * mx;
+		}
+		m.mass = most > 0.0 && glass_kg > 0.0 ? xmx / (most * most) * (n == 0 ? 2.0 * PI : PI) / glass_kg : 0.0;
 		out.push_back(m);
 	}
 	return out;
@@ -519,15 +516,11 @@ std::vector<Mode> beam_modes(const glass::Vessel &vessel, int elements, double l
 			}
 		}
 	}
-	// (Stage 832) its fall across its axis (every node's sideways dof 1): its mass, for each mode's share of it
+	// (Stage 832) its mass matrix kept, for each mode's modal mass; the glass's whole mass
 	const Dense mass_of = M;
-	std::vector<double> across(static_cast<size_t>(size), 0.0);
-	double whole = 0.0;
-	for (int i = 0; i < size; ++i) {
-		for (int k = 0; k < size; k += 2) {
-			across[static_cast<size_t>(i)] += mass_of.at(i, k);
-		}
-		whole += i % 2 == 0 ? across[static_cast<size_t>(i)] : 0.0;
+	double glass_kg = 0.0;
+	for (const double m : mass) {
+		glass_kg += m;
 	}
 	// K x = w^2 M x as L^-1 K L^-T y = w^2 y, M = L L^T
 	if (!cholesky(M, 3)) {
@@ -591,16 +584,15 @@ std::vector<Mode> beam_modes(const glass::Vessel &vessel, int elements, double l
 		m.hz = std::sqrt(std::max(values[static_cast<size_t>(j)], 0.0)) / (2.0 * PI);
 		m.base = most > 0.0 ? std::abs(x[0]) / most : 0.0;
 		m.brim = most > 0.0 ? std::abs(x[static_cast<size_t>(2 * (nodes - 1))]) / most : 0.0;
-		double xm = 0.0, xmx = 0.0;
+		double xmx = 0.0; // (Stage 832) its modal mass, its greatest swing 1, over the glass's
 		for (int i = 0; i < size; ++i) {
-			xm += x[static_cast<size_t>(i)] * across[static_cast<size_t>(i)];
 			double mx = 0.0;
-			for (int k = 0; k < size; ++k) {
+			for (int k = std::max(0, i - 3); k < size && k <= i + 3; ++k) {
 				mx += mass_of.at(i, k) * x[static_cast<size_t>(k)];
 			}
 			xmx += x[static_cast<size_t>(i)] * mx;
 		}
-		m.share = whole > 0.0 && xmx > 0.0 ? xm * xm / xmx / whole : 0.0;
+		m.mass = most > 0.0 && glass_kg > 0.0 ? xmx / (most * most) / glass_kg : 0.0;
 		out.push_back(m);
 	}
 	return out;
@@ -617,7 +609,7 @@ std::string table_json() {
 	const double fills[5] = {0.0, 0.25, 0.5, 0.75, 1.0};
 	std::string out = "{\n\t\"format\": \"chem-glass-modes/3\",\n\t\"note\": \"(Stage 745, GAME_SPEC 13.22) each glassware size's own modes, its outside a thin shell of revolution of "
 	                  "borosilicate glass 3.3 solved by conical elements (lab/shell.hpp), n waves round it (n 1: Stage 781, the vessel bent whole as a beam, its k-th bending mode; n 0: Stage 832, the floor's drum and its axisymmetric kin, its two whole motions passed over), empty and with water to a quarter, half, three quarters "
-	                  "and its brim of its inside height: each mode's Hz, its swing at the base's edge and at the brim, and (n 0 and 1) its share of the vessel's mass stopped short along or across its axis. Made by chem_tool glass-modes; never "
+	                  "and its brim of its inside height: each mode's Hz, its swing at the base's edge and at the brim, and its modal mass (its greatest swing 1) over its glass's. Made by chem_tool glass-modes; never "
 	                  "edited by hand.\",\n\t\"fills\": [0, 0.25, 0.5, 0.75, 1],\n\t\"vessels\": [";
 	bool first_vessel = true;
 	char buf[96];
@@ -637,7 +629,7 @@ std::string table_json() {
 			// (n 1, k 1 and 2); then its wall's lowest for n 2 to 5
 			for (int entry = 0; entry < 4 + MOST_N - 1; ++entry) {
 				const int n = entry < 2 ? 0 : entry < 4 ? 1 : entry - 2, k = entry < 4 ? entry % 2 + 1 : 1;
-				std::string hz, base, brim, share;
+				std::string hz, base, brim, mass;
 				for (const double fill : fills) {
 					int at = 0;
 					const double level = v->floor + fill * (v->height - v->floor);
@@ -657,12 +649,12 @@ std::string table_json() {
 					base += buf;
 					std::snprintf(buf, sizeof buf, "%s%.3f", sep, mode.brim);
 					brim += buf;
-					std::snprintf(buf, sizeof buf, "%s%.4f", sep, mode.share);
-					share += buf;
+					std::snprintf(buf, sizeof buf, "%s%.4f", sep, mode.mass);
+					mass += buf;
 				}
 				std::snprintf(buf, sizeof buf, "%s\n\t\t\t{\"n\": %d, \"k\": %d, ", entry == 0 ? "" : ",", n, k);
 				out += buf;
-				out += "\"hz\": [" + hz + "], \"base\": [" + base + "], \"brim\": [" + brim + "], \"share\": [" + share + "]}";
+				out += "\"hz\": [" + hz + "], \"base\": [" + base + "], \"brim\": [" + brim + "], \"mass\": [" + mass + "]}";
 			}
 			out += "]}";
 		}
@@ -685,12 +677,10 @@ Wall wall(std::string_view kind, double nominal_ml, double fill, double rho) {
 			++k;
 		}
 		const double f0 = fills[k].get<double>(), f1 = fills[k + 1].get<double>(), t = f1 > f0 ? std::clamp((f - f0) / (f1 - f0), 0.0, 1.0) : 0.0;
-		// (Stage 781) its lowest, its beam's and its wall's, by their frequency dry; (Stage 832) its n 0 and 1 where a
-		// straight stop rings them (not a turn about its axis)
+		// (Stage 781) its lowest, its beam's and its wall's, by their frequency dry; (Stage 832) with its axisymmetric modes
 		std::vector<const nlohmann::json *> modes;
 		for (const nlohmann::json &m : v.at("modes")) {
-			const int n = m.at("n").get<int>();
-			if (m.at("hz")[0].get<double>() > 0.0 && (n >= 2 || m.at("share")[0].get<double>() >= 1e-4)) {
+			if (m.at("hz")[0].get<double>() > 0.0) {
 				modes.push_back(&m);
 			}
 		}
@@ -704,7 +694,7 @@ Wall wall(std::string_view kind, double nominal_ml, double fill, double rho) {
 			out.hz[i] = dry > 0.0 ? dry / std::sqrt(1.0 + std::max(rho, 0.0) / 1000.0 * added) : 0.0;
 			out.base[i] = at("base");
 			out.brim[i] = at("brim");
-			out.share[i] = at("share");
+			out.mass[i] = at("mass");
 			out.n[i] = m.at("n").get<int>();
 		}
 		break;

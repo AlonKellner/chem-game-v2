@@ -97,7 +97,7 @@ TEST_CASE("sound: a slender vessel's wall gives its beam's clink, a squat one it
 	CHECK(full.hz[0] < tube.hz[0]);
 }
 
-TEST_CASE("measured: a beaker's floor drums (n 0) between a simply supported and a clamped disc of its floor, carrying a share of its mass stopped short, lower under water (Stage 832)") {
+TEST_CASE("measured: a beaker's floor drums (n 0) between a simply supported and a clamped disc of its floor, a share of its glass in motion, lower under water (Stage 832)") {
 	const lab::glass::Vessel *v = lab::glass::find("beaker", 250);
 	REQUIRE(v != nullptr);
 	const Material g;
@@ -110,19 +110,19 @@ TEST_CASE("measured: a beaker's floor drums (n 0) between a simply supported and
 	// a disc of the floor's inside radius and its thickness: (lambda^2 / 2 pi a^2) sqrt(D / rho h), 4.977 supported, 10.216 clamped
 	const double a = v->radius_inside(v->floor) * 1e-2, h = v->floor * 1e-2, pi = 3.14159265358979;
 	const double plate = std::sqrt(g.young_pa * h * h * h / (12.0 * (1.0 - g.poisson * g.poisson)) / (g.kg_m3 * h)) / (2.0 * pi * a * a);
-	MESSAGE("a 250 mL beaker's floor: " << dry[0].hz << " Hz (its share " << dry[0].share << "), then " << dry[1].hz << " Hz (" << dry[1].share << "); a disc " << 4.977 * plate << " to "
+	MESSAGE("a 250 mL beaker's floor: " << dry[0].hz << " Hz (its modal mass " << dry[0].mass << " of its glass's, its foot " << dry[0].base << "), then " << dry[1].hz << " Hz (" << dry[1].mass << "); a disc " << 4.977 * plate << " to "
 	                                    << 10.216 * plate << " Hz");
 	CHECK(dry[0].hz > 0.8 * 4.977 * plate);
 	CHECK(dry[0].hz < 1.2 * 10.216 * plate);
-	CHECK(dry[0].share > 0.05);
-	CHECK(dry[0].share < 1.0);
+	CHECK(dry[0].mass > 0.0);
+	CHECK(dry[0].mass < 1.0);
 	const std::vector<Mode> wet = modes(meridian(*v, 48, v->floor + 0.5 * (v->height - v->floor), 1000.0, 0, &at), 0, 1, at, g);
 	REQUIRE(wet.size() == 1);
 	CHECK(wet[0].hz < dry[0].hz);
 	const Wall w = wall("beaker", 250, 0.0, 0.0);
 	bool drum = false;
 	for (size_t i = 0; i < w.hz.size(); ++i) {
-		drum = drum || (w.n[i] == 0 && w.share[i] > 0.05);
+		drum = drum || (w.n[i] == 0 && w.hz[i] > 1000.0 && w.hz[i] < 8000.0);
 	}
 	CHECK(drum); // (its sound has its floor's drum)
 }
