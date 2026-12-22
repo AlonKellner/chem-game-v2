@@ -105,15 +105,18 @@ auto Lab::Impl::swell_liquids() -> void {
 				const std::string reads = text_of("%.1f", chem::ticks_seconds(world().ticks()));
 				// where it stands as it has swollen so far: over its brim's hold, it boils over
 				const double over_cm3 = (fill.condensed + swell - meta->volume - meta->brim) * 1e6;
-				const double level_cm = g->level(liquid_cm3 + swell * 1e6);
+				// how far under its brim it stands: the room left over its liquid (its cell's, less what stands in it) across
+				// its mouth (not its own liquid's level alone: a flask stood in a bath raises it)
+				const double mouth_cm2 = PI_ * g->radius_inside(g->height) * g->radius_inside(g->height);
+				const double under_cm = mouth_cm2 > 0.0 ? std::max(-over_cm3, 0.0) / mouth_cm2 : 0.0;
 				if (over_cm3 > 0.0 && !x.boiled_over) {
 					x.boiled_over = true;
 					events.push_back(Event{ static_cast<int64_t>(world().step()), world().ticks(), "boiled over", x.id });
 					note(Notice::Danger, x.id, x.id + " boiled over at " + reads + " s: its liquid, swollen by its boiling, runs over its brim and down its outside");
-				} else if (!x.boil_near && g->height - level_cm < NEAR_CM && over_cm3 <= 0.0) {
+				} else if (!x.boil_near && under_cm < NEAR_CM && over_cm3 <= 0.0) {
 					x.boil_near = true;
-					note(Notice::Warning, x.id, "the boiling " + x.id + text_of(" is %.1f cm from its brim", std::max(g->height - level_cm, 0.0)));
-				} else if (g->height - level_cm > CLEAR_CM) {
+					note(Notice::Warning, x.id, "the boiling " + x.id + text_of(" is %.1f cm from its brim", under_cm));
+				} else if (under_cm > CLEAR_CM) {
 					x.boil_near = false;
 					x.boiled_over = false;
 				}
