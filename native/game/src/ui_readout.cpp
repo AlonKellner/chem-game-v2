@@ -579,6 +579,7 @@ auto Ui::Impl::paint_readout() -> void {
 						DIM, 14);
 			}
 		}
+		readings_y = y; // (Stage 686) its controls are over this, what it reads under it
 		if (const UiKind *kind = ui_kind(v.kind); kind != nullptr && kind->readout != nullptr) {
 			kind->readout(*this, KindReadout{ row_of, y, v, showing }); // (Stage 183) its entry's; (Stage 185) an instrument's
 		} else if (v.kind == "burner" && v.spirit) {

@@ -1,0 +1,360 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §8, §13.7; Stage 673; docs/CURRICULUM.md, experiment 45) on data/benches/entropy.json: potassium nitrate's ion product at four temperatures, each the one at which a known mass's last crystal dissolves; ln K against 1/T, its heat and its entropy of solution.",
+	"title": "Experiment: the entropy of dissolving",
+	"bench": "../benches/entropy.json",
+	"report": [
+		{
+			"label": "100 g of water holds 40 g of it at",
+			"unit": "C",
+			"truth": "26.4",
+			"answer": "first(k4.celsius)",
+			"tolerance": 2,
+			"predict": true,
+			"why": "4.00 g in 10.0 g of water is 40 g in 100 g: the first beaker's temperature. The handbook's curve passes there at 26.6 C. A last crystal goes a little after its solution could have held it, so a beaker reads a little high."
+		},
+		{
+			"label": "the heat of solution",
+			"unit": "kJ/mol",
+			"truth": "46.7",
+			"answer": "(8.314 * ln(34.0 / 11.3) / (1 / (first(k4.celsius) + 273.15) - 1 / (first(k8.celsius) + 273.15)) / 1000)",
+			"ideal": 34.89,
+			"tolerance": 0.12,
+			"relative": true,
+			"why": "In the notebook: x the temperatures as 1/K, y the column K as ln, fit: the slope is -dH / R, so dH = -slope x 8.314 J/(mol K). Positive: dissolving takes heat in. The tables' 34.9 kJ/mol is for a very weak solution. These are strong, and their ions, crowded, act as fewer than they are, ever more so the stronger the solution: counted by concentration, K climbs too fast and the slope comes out too steep. The handbook's own curve, worked in this way, gives some 41 kJ/mol; this lab's salt dissolves a little better hot than the handbook's, which adds the rest."
+		},
+		{
+			"label": "the entropy of solution",
+			"unit": "J/(mol K)",
+			"truth": "176",
+			"answer": "(8.314 * ln(34.0) + 1000 * (8.314 * ln(34.0 / 11.3) / (1 / (first(k4.celsius) + 273.15) - 1 / (first(k8.celsius) + 273.15)) / 1000) / (first(k8.celsius) + 273.15))",
+			"ideal": 115.9,
+			"tolerance": 0.14,
+			"relative": true,
+			"why": "The same line's intercept is dS / R, so dS = intercept x 8.314 J/(mol K). Positive: ions set loose from a crystal into water have far more ways to be arranged. The tables', for a very weak solution, is 115.9 J/(mol K); yours is higher for the same reason as the heat."
+		},
+		{
+			"label": "the free energy of solution at 25 C, dG = dH - T dS",
+			"unit": "kJ/mol",
+			"truth": "-5.8",
+			"answer": "((8.314 * ln(34.0 / 11.3) / (1 / (first(k4.celsius) + 273.15) - 1 / (first(k8.celsius) + 273.15)) / 1000) - 298.15 * (8.314 * ln(34.0) + 1000 * (8.314 * ln(34.0 / 11.3) / (1 / (first(k4.celsius) + 273.15) - 1 / (first(k8.celsius) + 273.15)) / 1000) / (first(k8.celsius) + 273.15)) / 1000)",
+			"tolerance": 0.6,
+			"why": "298.15 K times the entropy, less the heat it took. Negative: into water with 1 mol/L of each ion already there, more still dissolves by itself. The tables give +0.3 kJ/mol, all but nought: they count the ions by how they act, and in a full solution these act as about a quarter of their number."
+		},
+		{
+			"label": "it takes heat in, and still dissolves by itself, because",
+			"single": true,
+			"choices": [
+				{"label": "the entropy it gains, times T, is more than the heat it takes in", "truth": "1"},
+				{"label": "the ions give out more heat than the crystal takes", "truth": "0"},
+				{"label": "the burner drives it", "truth": "0"}
+			],
+			"why": "dG = dH - T dS: with dH positive, only a larger T dS makes it negative. That is also why it dissolves better hot: T dS grows with T."
+		}
+	],
+	"steps": [
+		{
+			"part": "Predict",
+			"title": "Your guess",
+			"text": "100 g of water holds about 31 g of potassium nitrate at 20 C. At what temperature will it hold 40 g? Type your guess, then click \"predict\".",
+			"why": "Potassium nitrate takes heat in as it dissolves: a flask of it goes cold in the hand. Yet it dissolves by itself, and better the hotter it is. This experiment finds what drives it.",
+			"checks": [
+				{
+					"text": "a prediction made",
+					"when": {"predicted": 1}
+				}
+			],
+			"play": [
+				{"click": "predict:0"},
+				{"type": "30"},
+				{"click": "predict:make"}
+			]
+		},
+		{
+			"part": "1: 4 g",
+			"title": "4 g, gently",
+			"text": "Pick up the burner and click the beaker of 4 g. Right-click the beaker and click \"stir\". Right-click the burner and drag its valve to about 60% open.",
+			"checks": [
+				{
+					"text": "the burner under it",
+					"when": {"item": "burner", "under": "k4"}
+				},
+				{
+					"text": "stirred",
+					"when": {"item": "k4", "stirred": true}
+				},
+				{
+					"text": "a gentle flame",
+					"when": {"item": "burner", "valve_at_least": 0.55}
+				}
+			],
+			"play": [
+				{
+					"drag": ["item:burner", "item:k4"]
+				},
+				{"click": "item:k4"},
+				{"click": "stir:k4"},
+				{"click": "item:burner"},
+				{"click": "valve:burner@0.6"}
+			],
+			"why": "Warmed slowly and stirred, the solution stays close to saturated, and the last crystal goes at the temperature where these grams just saturate it."
+		},
+		{
+			"title": "Until the last crystal goes",
+			"text": "Click \"10x\" at the top, and watch the crystals shrink. The moment the last is gone is the one to catch.",
+			"play": [
+				{"click": "speed:10"}
+			],
+			"checks": [
+				{
+					"text": "time runs at least 10 times faster",
+					"when": {"speed_at_least": 10}
+				},
+				{
+					"text": "no crystals left",
+					"wait": true,
+					"when": {"item": "k4", "species": "potassium_nitrate", "below_g": 0.001}
+				}
+			]
+		},
+		{
+			"title": "Its temperature, and its K",
+			"text": "Right-click the beaker and click \"+ T\". 4.00 g is 0.0396 mol, in 11.8 mL of solution: 3.36 mol/L of K+ and as much of NO3-, so K = [K+][NO3-] = 11.3. Open the notebook and write the label \"K\" and the number 11.3, then \"write\". Close the notebook, right-click the burner and close its valve.",
+			"checks": [
+				{
+					"text": "its temperature recorded",
+					"when": {"item": "k4", "recorded": "celsius"}
+				},
+				{
+					"text": "K = 11.3 written",
+					"when": {"noted": "K", "noted_count": 1}
+				},
+				{
+					"text": "the flame off",
+					"when": {"item": "burner", "valve_at_most": 0}
+				}
+			],
+			"play": [
+				{"click": "item:k4"},
+				{"click": "record:k4:celsius"},
+				{"click": "notebook"},
+				{"click": "notebook:write:label"},
+				{"type": "K"},
+				{"click": "notebook:write:value"},
+				{"type": "11.3"},
+				{"click": "notebook:write"},
+				{"click": "notebook"},
+				{"click": "item:burner"},
+				{"click": "valve:burner@0"}
+			],
+			"why": "KNO3(s) = K+(aq) + NO3-(aq). Just saturated, the crystal and its ions are in balance, and K is the product of the two concentrations: the solid does not appear in it. Each formula unit gives one of each ion."
+		},
+		{
+			"part": "2: 5 g",
+			"title": "5 g, gently",
+			"text": "Pick up the burner and click the beaker of 5 g (it leaves the last one). Right-click the beaker and click \"stir\". Right-click the burner and drag its valve fully open.",
+			"checks": [
+				{
+					"text": "the burner under it",
+					"when": {"item": "burner", "under": "k5"}
+				},
+				{
+					"text": "stirred",
+					"when": {"item": "k5", "stirred": true}
+				},
+				{
+					"text": "a gentle flame",
+					"when": {"item": "burner", "valve_at_least": 0.93}
+				}
+			],
+			"play": [
+				{
+					"drag": ["item:burner", "item:k5"]
+				},
+				{"click": "item:k5"},
+				{"click": "stir:k5"},
+				{"click": "item:burner"},
+				{"click": "valve:burner@1"}
+			]
+		},
+		{
+			"title": "Until the last crystal goes",
+			"text": "Watch the crystals shrink. The moment the last is gone is the one to catch.",
+			"play": [],
+			"checks": [
+				{
+					"text": "no crystals left",
+					"wait": true,
+					"when": {"item": "k5", "species": "potassium_nitrate", "below_g": 0.001}
+				}
+			]
+		},
+		{
+			"title": "Its temperature, and its K",
+			"text": "Right-click the beaker and click \"+ T\". 5.00 g is 0.0495 mol, in 12.2 mL of solution: 4.05 mol/L of K+ and as much of NO3-, so K = [K+][NO3-] = 16.4. Open the notebook and write the number 16.4, then \"write\". Close the notebook, right-click the burner and close its valve.",
+			"checks": [
+				{
+					"text": "its temperature recorded",
+					"when": {"item": "k5", "recorded": "celsius"}
+				},
+				{
+					"text": "K = 16.4 written",
+					"when": {"noted": "K", "noted_count": 2}
+				},
+				{
+					"text": "the flame off",
+					"when": {"item": "burner", "valve_at_most": 0}
+				}
+			],
+			"play": [
+				{"click": "item:k5"},
+				{"click": "record:k5:celsius"},
+				{"click": "notebook"},
+				{"click": "notebook:write:value"},
+				{"type": "16.4"},
+				{"click": "notebook:write"},
+				{"click": "notebook"},
+				{"click": "item:burner"},
+				{"click": "valve:burner@0"}
+			]
+		},
+		{
+			"part": "3: 6.5 g",
+			"title": "6.5 g, gently",
+			"text": "Pick up the burner and click the beaker of 6.5 g (it leaves the last one). Right-click the beaker and click \"stir\". Right-click the burner and drag its valve fully open.",
+			"checks": [
+				{
+					"text": "the burner under it",
+					"when": {"item": "burner", "under": "k6"}
+				},
+				{
+					"text": "stirred",
+					"when": {"item": "k6", "stirred": true}
+				},
+				{
+					"text": "a gentle flame",
+					"when": {"item": "burner", "valve_at_least": 0.93}
+				}
+			],
+			"play": [
+				{
+					"drag": ["item:burner", "item:k6"]
+				},
+				{"click": "item:k6"},
+				{"click": "stir:k6"},
+				{"click": "item:burner"},
+				{"click": "valve:burner@1"}
+			]
+		},
+		{
+			"title": "Until the last crystal goes",
+			"text": "Watch the crystals shrink. The moment the last is gone is the one to catch.",
+			"play": [],
+			"checks": [
+				{
+					"text": "no crystals left",
+					"wait": true,
+					"when": {"item": "k6", "species": "potassium_nitrate", "below_g": 0.001}
+				}
+			]
+		},
+		{
+			"title": "Its temperature, and its K",
+			"text": "Right-click the beaker and click \"+ T\". 6.50 g is 0.0643 mol, in 12.9 mL of solution: 4.99 mol/L of K+ and as much of NO3-, so K = [K+][NO3-] = 24.9. Open the notebook and write the number 24.9, then \"write\". Close the notebook, right-click the burner and close its valve.",
+			"checks": [
+				{
+					"text": "its temperature recorded",
+					"when": {"item": "k6", "recorded": "celsius"}
+				},
+				{
+					"text": "K = 24.9 written",
+					"when": {"noted": "K", "noted_count": 3}
+				},
+				{
+					"text": "the flame off",
+					"when": {"item": "burner", "valve_at_most": 0}
+				}
+			],
+			"play": [
+				{"click": "item:k6"},
+				{"click": "record:k6:celsius"},
+				{"click": "notebook"},
+				{"click": "notebook:write:value"},
+				{"type": "24.9"},
+				{"click": "notebook:write"},
+				{"click": "notebook"},
+				{"click": "item:burner"},
+				{"click": "valve:burner@0"}
+			]
+		},
+		{
+			"part": "4: 8 g",
+			"title": "8 g, gently",
+			"text": "Pick up the burner and click the beaker of 8 g (it leaves the last one). Right-click the beaker and click \"stir\". Right-click the burner and drag its valve fully open.",
+			"checks": [
+				{
+					"text": "the burner under it",
+					"when": {"item": "burner", "under": "k8"}
+				},
+				{
+					"text": "stirred",
+					"when": {"item": "k8", "stirred": true}
+				},
+				{
+					"text": "a gentle flame",
+					"when": {"item": "burner", "valve_at_least": 0.93}
+				}
+			],
+			"play": [
+				{
+					"drag": ["item:burner", "item:k8"]
+				},
+				{"click": "item:k8"},
+				{"click": "stir:k8"},
+				{"click": "item:burner"},
+				{"click": "valve:burner@1"}
+			]
+		},
+		{
+			"title": "Until the last crystal goes",
+			"text": "Watch the crystals shrink. The moment the last is gone is the one to catch.",
+			"play": [],
+			"checks": [
+				{
+					"text": "no crystals left",
+					"wait": true,
+					"when": {"item": "k8", "species": "potassium_nitrate", "below_g": 0.001}
+				}
+			]
+		},
+		{
+			"title": "Its temperature, and its K",
+			"text": "Right-click the beaker and click \"+ T\". 8.00 g is 0.0791 mol, in 13.6 mL of solution: 5.84 mol/L of K+ and as much of NO3-, so K = [K+][NO3-] = 34.0. Open the notebook and write the number 34.0, then \"write\". Close the notebook, right-click the burner and close its valve.",
+			"checks": [
+				{
+					"text": "its temperature recorded",
+					"when": {"item": "k8", "recorded": "celsius"}
+				},
+				{
+					"text": "K = 34.0 written",
+					"when": {"noted": "K", "noted_count": 4}
+				},
+				{
+					"text": "the flame off",
+					"when": {"item": "burner", "valve_at_most": 0}
+				}
+			],
+			"play": [
+				{"click": "item:k8"},
+				{"click": "record:k8:celsius"},
+				{"click": "notebook"},
+				{"click": "notebook:write:value"},
+				{"type": "34.0"},
+				{"click": "notebook:write"},
+				{"click": "notebook"},
+				{"click": "item:burner"},
+				{"click": "valve:burner@0"}
+			]
+		}
+	]
+}

@@ -81,6 +81,17 @@ def _num(v) -> float | None:
     return None if np.isnan(v) else round(float(v), 3)
 
 
+REMOVED = ("What the rows say of each molecule (\"said\") is left out of this record: for many it is a third party's label list "
+           "word for word (tools/smell/TERMS.md). Each member keeps how many characters it had. Made again from the cache, on "
+           "the screen: tools/smell/run.py panel.")
+
+
+def recorded(report: dict) -> dict:
+    """The report as it is committed: with no source's words (Stage 684; the repository is public)."""
+    members = [{**{k: v for k, v in m.items() if k != "said"}, "said_characters": len(m["said"])} for m in report["members"]]
+    return {"removed": REMOVED, **{k: v for k, v in report.items() if k != "members"}, "members": members}
+
+
 def table_of(report: dict) -> str:
     def pair(p, width=11):
         t = "  -  " if p[0] is None else f"{p[0]:5.2f}"

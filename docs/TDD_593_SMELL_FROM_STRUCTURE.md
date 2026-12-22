@@ -154,26 +154,30 @@ Over the 41: odourless AUROC **0.85**, irritant 0.71, pleasantness r
 (19), its own description among the nearest tenth for 43 in a hundred of the 35
 described.
 
-| Molecule | Odourless: rows / predicted | Log threshold, ppm: rows / predicted | Nearest words predicted | The rows say |
-|---|---|---|---|---|
-| nitrogen | 1.00 / 0.14 | — / 0.78 | ethereal, ether, amine | (no odour) |
-| oxygen | 1.00 / 0.23 | — / -0.33 | sweet, sweetish, sharp penetrating | (no odour) |
-| carbon dioxide | 0.50 / 0.18 | — / 0.03 | sharp penetrating, sharp, penetrating | pungent |
-| water | 1.00 / 0.32 | — / 0.67 | ammonia-like, ammonia, solvent | (no odour) |
-| mercury | 1.00 / 0.95 | — / -0.09 | sweet, clean, burnt | (no odour) |
-| ammonia | 0.00 / 0.40 | 0.18 / 0.15 | sharp penetrating, sharp, penetrating | sharp, cloying; pungent, suffocating ; sharp, irritating ; p |
-| iodine | 0.00 / 0.25 | -0.28 / -0.38 | pungent, ammonia-like, ammonia | sharp ; irritating |
-| ethanol | 0.00 / 0.02 | 0.36 / -0.31 | ether-like, ammonia-like, gasoline-like | alcoholic, ethereal, medicinal, sweet; fragrant ; alcohol, e |
-| acetone | 0.00 / 0.02 | 0.61 / -0.51 | pungent, sweet pungent, aromatic | apple, ethereal, pear, solvent; fruity |
-| hydrogen sulfide | 0.00 / 0.24 | -3.39 / -2.60 | sulfur, sulfur dioxide, hydrogen sulfide | of rotten eggs |
-| chlorine | 0.00 / 0.17 | -0.51 / 0.17 | pungent, sweet pungent, chlorine-like | suffocating ; pungent, irritating; like concentrated bleach; |
-| sulfur dioxide | 0.00 / 0.25 | -0.06 / -2.32 | pungent, sharp penetrating, penetrating | suffocating, irritating, pungent |
-| acetic acid | 0.00 / 0.02 | -2.25 / -0.78 | acetic acid, solvent, ammonia-like | pungent, sharp, sour; pungent; sour, vinegar-like |
-| butyric acid | 0.00 / 0.01 | -3.25 / -3.12 | sulfur-like, sulfurous, pungent | buttery, cheesy, dairy, fruity, sharp, sour; rancid ; penetr |
-| isoamyl acetate | 0.00 / 0.00 | 0.30 / -1.06 | fruity, fruit-like, pear | banana, fruity, pear, ripe, solvent, sweet; pear-like ; frui |
-| trimethylamine | 0.00 / 0.01 | -3.48 / 0.95 | fishy, meaty, fish-like | fishy, fruity, oily, pungent, sweaty; pungent, fishy, ammoni |
-| benzene | 0.00 / 0.01 | 0.43 / -0.39 | aromatic, benzene-like, solvent | aromatic ; gasoline-like ; aromatic . threshold = 4.68 ppm |
-| methanethiol | 0.00 / 0.16 | -4.16 / -3.30 | sulfur-like, acrid, onion | alliaceous, cabbage, creamy, garlic, oily, savory, sulfurous |
+| Molecule | Odourless: rows / predicted | Log threshold, ppm: rows / predicted | Nearest words predicted |
+|---|---|---|---|
+| nitrogen | 1.00 / 0.14 | — / 0.78 | ethereal, ether, amine |
+| oxygen | 1.00 / 0.23 | — / -0.33 | sweet, sweetish, sharp penetrating |
+| carbon dioxide | 0.50 / 0.18 | — / 0.03 | sharp penetrating, sharp, penetrating |
+| water | 1.00 / 0.32 | — / 0.67 | ammonia-like, ammonia, solvent |
+| mercury | 1.00 / 0.95 | — / -0.09 | sweet, clean, burnt |
+| ammonia | 0.00 / 0.40 | 0.18 / 0.15 | sharp penetrating, sharp, penetrating |
+| iodine | 0.00 / 0.25 | -0.28 / -0.38 | pungent, ammonia-like, ammonia |
+| ethanol | 0.00 / 0.02 | 0.36 / -0.31 | ether-like, ammonia-like, gasoline-like |
+| acetone | 0.00 / 0.02 | 0.61 / -0.51 | pungent, sweet pungent, aromatic |
+| hydrogen sulfide | 0.00 / 0.24 | -3.39 / -2.60 | sulfur, sulfur dioxide, hydrogen sulfide |
+| chlorine | 0.00 / 0.17 | -0.51 / 0.17 | pungent, sweet pungent, chlorine-like |
+| sulfur dioxide | 0.00 / 0.25 | -0.06 / -2.32 | pungent, sharp penetrating, penetrating |
+| acetic acid | 0.00 / 0.02 | -2.25 / -0.78 | acetic acid, solvent, ammonia-like |
+| butyric acid | 0.00 / 0.01 | -3.25 / -3.12 | sulfur-like, sulfurous, pungent |
+| isoamyl acetate | 0.00 / 0.00 | 0.30 / -1.06 | fruity, fruit-like, pear |
+| trimethylamine | 0.00 / 0.01 | -3.48 / 0.95 | fishy, meaty, fish-like |
+| benzene | 0.00 / 0.01 | 0.43 / -0.39 | aromatic, benzene-like, solvent |
+| methanethiol | 0.00 / 0.16 | -4.16 / -3.30 | sulfur-like, acrid, onion |
+
+(The table's last column, what the rows say of each, was taken out by Stage 684: for many molecules it was a third
+party's label list word for word, `tools/smell/TERMS.md`. It is made again from the cache by `tools/smell/run.py
+panel`; the lab's own settled words are in `tools/smell/lab_smells.json`.)
 
 - **Organic molecules read well:** isoamyl acetate "fruity, pear", trimethylamine "fishy", benzene "aromatic",
   butyric acid and methanethiol with thresholds within a log unit of the measured. Not all: trimethylamine's

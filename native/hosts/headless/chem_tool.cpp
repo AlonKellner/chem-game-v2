@@ -22,10 +22,13 @@ int state(int argc, char **argv); // schema.cpp (Stage 177)
 int record(int argc, char **argv); // replay.cpp (Stage 186)
 int replay(int argc, char **argv); // replay.cpp (Stage 186)
 int verify(int argc, char **argv); // verify.cpp (Stage 199)
+int skips(int argc, char **argv); // skips.cpp (Stage 689)
+int play(int argc, char **argv); // play.cpp (Stage 686)
 int trust(int argc, char **argv); // trust.cpp (Stage 223)
 int provenance(int argc, char **argv); // provenance.cpp (Stage 510)
 int estimate(int argc, char **argv); // estimate.cpp (Stage 519)
 int shares(int argc, char **argv); // shares.cpp (Stage 332)
+int smell(int argc, char **argv); // smell.cpp (Stage 684)
 int levels(int argc, char **argv); // levels.cpp (Stage 236)
 int pack(int argc, char **argv); // pack.cpp (Stage 245)
 
@@ -37,6 +40,7 @@ int usage() {
 						 "  tables     the built-in species and reactions\n"
 						 "  tables --provenance [ID...] [--paths] [--data DIR]  where every value of the data comes from: its class, source, pack and terms (Stage 510)\n"
 						 "  estimate [ID...] [--missing] [--check FILE | --record FILE [--approved]] [--data DIR]  the general laws' estimators on the data's own rows, each value left out in turn (Stage 519)\n"
+						 "  smell [SPECIES|NAME...] [--table FILE]  how a compound smells, from data/smell/table.json, a file beside the game; every species that can be in the air has a row (Stage 684)\n"
 						 "  run SESSION [--record FILE | --check FILE] [--quiet] [--export DIR] [--bench FILE [--items]] [--save-at N FILE]\n"
 						 "             a session script played through the C API, every invariant checked;\n"
 						 "             --export: its notebook at the end, as JSON, CSV and wide CSV, into DIR;\n"
@@ -76,6 +80,8 @@ int usage() {
 						 "  record BENCH PLAY OUT [--catalogue EXPERIMENTS] [--frames N]  a play through the screen, recorded as a journal (Stage 186)\n"
 						 "  replay JOURNAL [--to N] [--check] [--save OUT]   a journal replayed, every record held (D5); 1 at a difference\n"
 						 "  replay JOURNAL --screen [--catalogue EXPERIMENTS]  a screen's journal replayed through a screen (D9), and sought\n"
+						 "  skips [ID...] [--catalogue FILE] [--steps A-B] [--all]   the steps that pass with a gesture left out, and where the play is then stuck\n"
+						 "  play EXPERIMENT [--actions N] [--script FILE] [--journal OUT] [--report OUT]  the game played by text: a line in, what the screen shows out (Stage 686)\n"
 						 "  verify [ID...] [--catalogue FILE] [--modes strict,person,free | --static] [--unknowns] [--record DIR | --check DIR] [--times FILE | --times-check FILE] [--wait S] [--json]\n"
 						 "             each experiment's files checked and opened, its tutorial played to its end in each mode (Stage 199);\n"
 						 "             --unknowns: each unknown at its points, played strict (Stage 203);\n"
@@ -123,8 +129,14 @@ int main(int argc, char **argv) {
 	if (std::strcmp(argv[1], "record") == 0) {
 		return record(argc - 2, argv + 2);
 	}
+	if (std::strcmp(argv[1], "skips") == 0) {
+		return skips(argc - 2, argv + 2);
+	}
 	if (std::strcmp(argv[1], "verify") == 0) {
 		return verify(argc - 2, argv + 2);
+	}
+	if (std::strcmp(argv[1], "play") == 0) {
+		return play(argc - 2, argv + 2);
 	}
 	if (std::strcmp(argv[1], "trust") == 0) {
 		return trust(argc - 2, argv + 2);
@@ -158,6 +170,9 @@ int main(int argc, char **argv) {
 	}
 	if (std::strcmp(argv[1], "tables") == 0 && argc >= 3 && std::strcmp(argv[2], "--provenance") == 0) {
 		return provenance(argc - 3, argv + 3);
+	}
+	if (std::strcmp(argv[1], "smell") == 0) {
+		return smell(argc - 2, argv + 2);
 	}
 	if (std::strcmp(argv[1], "estimate") == 0) {
 		return estimate(argc - 2, argv + 2);

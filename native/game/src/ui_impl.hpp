@@ -1594,6 +1594,7 @@ struct Ui::Impl {
 	// focused element's value watched, since when it has shown it, and what was said of it last, and when
 	double a11y_clock = 0.0, value_since = 0.0, said_at = -1.0e9;
 	std::string value_watched, said_value;
+	float readings_y = 0.0f; // (Stage 686) where the readout's readings of the item it shows begin, under its controls: as last painted
 	static constexpr double SETTLED_S = 1.0, SAID_EVERY_S = 2.0;
 	const a11y::Element *focused_element(const std::vector<a11y::Element> &tree) const; // (a square's: what stands on it)
 	void say_settled(double seconds);
@@ -2047,7 +2048,26 @@ struct Ui::Impl {
 		message = tutorial->waiting() ? "Not now: wait for the lab (" + t.title + ")" : "Not now. The tutorial asks: " + t.text;
 		return false;
 	}
-	bool allowed_click(const std::string &what) { return !guided() || asks_click(what) || not_now(); }
+	bool allowed_click(const std::string &what) { return !guided() || asks_click(what) || (frees(what) && may_clear()) || not_now(); }
+	// (Stage 689, GAME_SPEC §13.2 "What is in the way") A command of the step's own the lab refused, and why: until the
+	// step passes, a gesture the step does not ask for is taken where, tried on a copy of the lab, that command is no
+	// longer refused so. After it, what refused the clearing itself (a thing it named had something in its own way).
+	struct InTheWay {
+		std::vector<std::string> commands; // the refused one last (before it, a supply's taking out)
+		Reason reason;
+		int step = 0;
+	};
+	std::vector<InTheWay> in_the_way;
+	std::string last_take; // the last supply taken out, as its command
+	bool clearing = false; // a gesture not asked for, its next command taken only where it clears
+	bool cleared = false; // it did: the rest of the gesture is its own
+	static constexpr size_t MOST_IN_THE_WAY = 4;
+	// a click a hand takes a thing off, opens, shuts or lets go with
+	static bool frees(const std::string &what);
+	// whether the lab refused something of this step's; the gesture now made is then tried (act)
+	bool may_clear();
+	bool clears(const std::string &command);
+	void keep_refusal(const json &command);
 	// The editor's command, as the step's last gesture: tried on a copy of the
 	// lab first, and refused if the step's checks would not then hold (§13.2):
 	// a tutorial cannot be left with a part or a rig set wrong.

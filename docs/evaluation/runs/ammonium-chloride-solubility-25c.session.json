@@ -1,0 +1,41 @@
+{
+	"format": "chem-session/1",
+	"note": "ammonium-chloride-solubility-25c: stirred to saturation, read at the seventh hour, the water back at the room's 25 C (the dissolving cools it to 13 C; the stirrer then warms it past 25 C)",
+	"bench": "ammonium-chloride-solubility-25c.bench.json",
+	"script": [
+		{
+			"do": "stir",
+			"vessel": "cell",
+			"on": true
+		},
+		{
+			"do": "wait",
+			"seconds": 3600
+		},
+		{
+			"do": "wait",
+			"seconds": 3600
+		},
+		{
+			"do": "wait",
+			"seconds": 3600
+		},
+		{
+			"do": "wait",
+			"seconds": 3600
+		},
+		{
+			"do": "wait",
+			"seconds": 3600
+		},
+		{
+			"do": "wait",
+			"seconds": 3600
+		},
+		{
+			"note": "saturated",
+			"do": "wait",
+			"seconds": 3600
+		}
+	]
+}

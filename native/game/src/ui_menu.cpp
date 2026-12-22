@@ -431,7 +431,79 @@ auto Ui::Impl::guided_drop(int index, int target, float x, float y) -> bool {
 			return true;
 		}
 	}
-	return not_now();
+	return (target < 0 && BENCH.has(x, y) && may_clear()) || not_now(); // (Stage 689: set aside, where it was in the way)
+}
+
+// ---- what is in the way (Stage 689, GAME_SPEC §13.2)
+
+bool Ui::Impl::frees(const std::string &what) {
+	const std::string_view w(what);
+	if (w.starts_with("tubing:")) {
+		return w.ends_with(":off");
+	}
+	for (const std::string_view hand : { "lid:", "unload:", "spin:", "screw:", "valve:", "cap:", "snuff:", "lock:", "free:", "stir:", "divider:" }) {
+		if (w.starts_with(hand)) {
+			return true;
+		}
+	}
+	return false;
+}
+
+auto Ui::Impl::may_clear() -> bool {
+	std::erase_if(in_the_way, [&](const InTheWay &w) { return w.step != tutorial->view().step; });
+	clearing = !in_the_way.empty();
+	return clearing;
+}
+
+auto Ui::Impl::clears(const std::string &command) -> bool {
+	// why the commands are refused on l (a copy, let go after), none where they are taken; one that runs the lab's time
+	// (a pour) is taken once it runs, and is left at its first step: this is asked at a click
+	struct Runs {};
+	const auto refused = [](Lab &l, const std::vector<std::string> &commands) -> std::optional<Reason> {
+		std::string why;
+		try {
+			for (const std::string &c : commands) {
+				if (!l.command(c, why, [](const Lab &) { throw Runs{}; })) {
+					return l.refusal();
+				}
+			}
+		} catch (const Runs &) {
+		}
+		return std::nullopt;
+	};
+	const std::unique_ptr<Lab> after = lab->copy();
+	std::string why;
+	if (!after->command(command, why)) {
+		// the lab refuses it too: it says why, where it is of a thing the lab named (its own way cleared in turn)
+		return std::any_of(in_the_way.begin(), in_the_way.end(), [&](const InTheWay &w) {
+			return std::any_of(w.reason.values.begin(), w.reason.values.end(), [&](const auto &v) { return command.find(json(v.second).dump()) != std::string::npos; });
+		});
+	}
+	for (const InTheWay &w : in_the_way) {
+		if (refused(*lab->copy(), w.commands) == w.reason && refused(*after->copy(), w.commands) != w.reason) {
+			return true;
+		}
+	}
+	return false;
+}
+
+auto Ui::Impl::keep_refusal(const json &command) -> void {
+	const std::optional<Reason> why = lab->refusal();
+	if (!guided() || cleared || !why) {
+		return;
+	}
+	const std::string text = command.dump(), taken = lab->last_taken();
+	InTheWay w{ {}, *why, tutorial->view().step };
+	if (!last_take.empty() && !taken.empty() && text.find(json(taken).dump()) != std::string::npos) {
+		w.commands.push_back(last_take);
+	}
+	w.commands.push_back(text);
+	if (!clearing) {
+		in_the_way.clear();
+	}
+	if (in_the_way.size() < MOST_IN_THE_WAY) {
+		in_the_way.push_back(std::move(w));
+	}
 }
 
 } // namespace lab
