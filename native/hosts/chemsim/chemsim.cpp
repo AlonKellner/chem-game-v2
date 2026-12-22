@@ -35,6 +35,14 @@ void print_help(const Verb &v) {
 }
 
 int help(const Args &a) {
+	if (!a.words.empty() && a.words[0] == "words") {
+		if (a.words.size() > 1 && a.words[1] == "fields") {
+			print_fields();
+		} else {
+			print_words(a.has("--json"));
+		}
+		return DONE;
+	}
 	if (!a.words.empty()) {
 		for (const Verb &v : verbs()) {
 			if (a.words[0] == v.name) {
@@ -74,9 +82,9 @@ const std::vector<Verb> &verbs() {
 		{ "step", "step SAVE --for TIME [--save FILE]", "a save left to itself for TIME (90s, 15m, 2h); the save after it to stdout, or --save",
 				"  --for TIME      how long, with its unit\n  --save FILE     the save after it into FILE (else stdout)\n",
 				"step pressure.save.json --for 60s --save later.save.json", { "--for", "--save" }, {}, step },
-		{ "do", "do SAVE COMMAND [--save FILE]", "one command done to a save (the lab's command as JSON); the save after it to stdout, or --save",
+		{ "do", "do SAVE COMMAND [--save FILE]", "one command done to a save, in words (help words) or as JSON; the save after it to stdout, or --save",
 				"  --save FILE     the save after it into FILE (else stdout)\n",
-				"do later.save.json '{\"do\": \"valve\", \"burner\": \"burner\", \"to\": 0}' --save later.save.json", { "--save" }, {}, do_ },
+				"do later.save.json 'valve burner 0' --save later.save.json", { "--save" }, {}, do_ },
 		{ "read", "read SAVE [ITEM...] [--json]", "what the instruments read now, each reading with its resolution (an item's, or all)", "",
 				"read pressure.save.json flask", {}, { "--json" }, read },
 		{ "show", "show SAVE [ITEM...] [--json]", "the whole state, item by item: each vessel's temperature, volumes and contents", "",
@@ -93,7 +101,8 @@ const std::vector<Verb> &verbs() {
 				reactions },
 		{ "version", "version [--data DIR] [--json]", "the build, the C API's version, the data's species and reactions", "", "version --json", { "--data" },
 				{ "--json" }, version },
-		{ "help", "help [VERB]", "the verbs, or one verb's usage and example", "", "help run", {}, {}, help },
+		{ "help", "help [VERB | words [fields]] [--json]", "the verbs, or one verb's usage and example; words: commands in words, its phrases", "",
+				"help words", {}, { "--json" }, help },
 	};
 	return all;
 }

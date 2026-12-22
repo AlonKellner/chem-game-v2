@@ -127,6 +127,26 @@ int check(const Args &a) {
 		json doc;
 		if (!read_file(path, text)) {
 			why = "cannot read it";
+		} else if (is_words(text)) {
+			// (Stage 717) a script in words: each line read, the session it means shown with --json
+			json session;
+			row["format"] = "words";
+			if (words_to_session(text, session, why)) {
+				row["ok"] = true;
+				row["session"] = session;
+				if (!a.has("--json")) {
+					std::printf("%s: words, %zu commands\n", path.c_str(), session["script"].size());
+				}
+			} else {
+				row["ok"] = false;
+				row["why"] = why;
+				status = USAGE;
+				if (!a.has("--json")) {
+					std::fprintf(stderr, "%s: %s\n", path.c_str(), why.c_str());
+				}
+			}
+			files.push_back(row);
+			continue;
 		} else {
 			try {
 				doc = json::parse(text, nullptr, true, true);

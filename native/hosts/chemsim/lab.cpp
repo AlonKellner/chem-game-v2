@@ -136,12 +136,22 @@ int run(const Args &a) {
 		return fail(USAGE, "cannot read the script \"" + session_path + "\"");
 	}
 	json session;
-	try {
-		session = json::parse(text, nullptr, true, true);
-	} catch (const std::exception &e) {
-		return fail(USAGE, session_path + " is not JSON: " + e.what());
+	if (is_words(text)) {
+		// (Stage 717) a script in words (TDD 710 §5)
+		if (std::string why; !words_to_session(text, session, why)) {
+			return fail(USAGE, session_path + ": " + why);
+		}
+		if (!session.contains("bench") && a.values.count("--bench") == 0 && a.values.count("--from") == 0) {
+			return fail(USAGE, session_path + ": names no bench (a line `bench PATH`, or --bench FILE, or --from SAVE)");
+		}
+	} else {
+		try {
+			session = json::parse(text, nullptr, true, true);
+		} catch (const std::exception &e) {
+			return fail(USAGE, session_path + " is not JSON: " + e.what());
+		}
 	}
-	if (std::string why; !session.is_object() || session.value("format", "") != "chem-session/1" || !lab::schema::check(text, "chem-session/1", why)) {
+	if (std::string why; !session.is_object() || session.value("format", "") != "chem-session/1" || !lab::schema::check(session.dump(), "chem-session/1", why)) {
 		return fail(USAGE, session_path + ": " + (why.empty() ? std::string("not a \"chem-session/1\"") : why));
 	}
 	// (Stage 717) --until TIME: the lab's clock where the run stops (the script cut there, or the lab left to itself to it)
@@ -297,19 +307,14 @@ int step(const Args &a) {
 	return status;
 }
 
-// (Stage 717) do SAVE COMMAND: one command done to a save (the lab's JSON command; T-HEAD-3's words with q202)
+// (Stage 717) do SAVE COMMAND: one command done to a save, in words or as the lab's JSON
 int do_(const Args &a) {
 	if (a.words.size() != 2) {
 		return fail(USAGE, std::string("do: a save and one command (") + NAME + " do SAVE '{\"do\": \"wait\", \"seconds\": 60}')");
 	}
 	json command;
-	try {
-		command = json::parse(a.words[1]);
-	} catch (const std::exception &e) {
-		return fail(USAGE, std::string("do: not a command: ") + e.what());
-	}
-	if (std::string why; !command.is_object() || !lab::schema::check(command.dump(), "command", why)) {
-		return fail(USAGE, "do: " + (why.empty() ? std::string("not a command") : why));
+	if (std::string why; !words_to_command(a.words[1], command, why)) {
+		return fail(USAGE, "do: " + why);
 	}
 	cg_lab *lab = nullptr;
 	if (const int status = open_save(a.words[0], lab); status != DONE) {

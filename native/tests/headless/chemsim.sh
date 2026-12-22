@@ -106,6 +106,30 @@ save)
 	exits 1 "$bin" do "$out/s.json" '{"do": "heat", "burner": "burner", "vessel": "no_such_flask"}'
 	exits 2 "$bin" do "$out/s.json" '{"do": "valve", "burner": "burner", "to": 0, "too": 1}'; grep -q too "$out/stderr" || no "do: the stray key not named"
 	exits 2 "$bin" do "$out/s.json" 'not json'; exits 2 "$bin" export "$out/s.json" --format xml; exits 2 "$bin" read ;;
+words)
+	# (Stage 717, q202) the phrase table as the binary has it: each example means its JSON, field for field
+	exits 0 "$bin" help words --json; cp "$out/stdout" "$out/words.json"
+	python3 -I -c 'import json,sys; rows=json.load(open(sys.argv[1]))["phrases"]; assert len(rows) >= 20, len(rows); open(sys.argv[2], "w").write("".join(r["example"] + "\n" for r in rows))' "$out/words.json" "$out/ex.chem" || no "help words --json"
+	exits 0 "$bin" check --json "$out/ex.chem"
+	python3 -I -c '
+import json, sys
+rows = json.load(open(sys.argv[1]))["phrases"]
+got = json.load(open(sys.argv[2]))["files"][0]["session"]["script"]
+bad = [(r["example"], g, r["means"]) for r, g in zip(rows, got) if g != r["means"]]
+for b in bad: print("FAIL (words): %s: %s, not %s" % b, file=sys.stderr)
+sys.exit(1 if bad or len(got) != len(rows) else 0)' "$out/words.json" "$out/stdout" || no "a phrase does not mean its JSON"
+	# a script in words is the lab its JSON twin is
+	exits 0 "$bin" -q run "$here/short.json" --digest; json_digest=$(cat "$out/stdout")
+	exits 0 "$bin" -q run "$here/short.chem" --digest; [ "$(cat "$out/stdout")" = "$json_digest" ] || no "short.chem: not short.json's lab"
+	# the fields by name, key=value, units, and refusals that say why
+	exits 0 "$bin" check --json "$here/short.chem"; grep -q '"seconds": 30' "$out/stdout" || no "wait 30s"
+	printf 'bench x.json\nheat burner burner vessel flask\nheat vessel=flask burner=burner\nwait 0.5m\n' > "$out/f.chem"
+	exits 0 "$bin" check --json "$out/f.chem"; [ "$(grep -c '"seconds": 30' "$out/stdout")" = 1 ] || no "wait 0.5m"
+	printf 'heat flask with burner\nwait 30\n' > "$out/bad.chem"
+	exits 2 "$bin" check "$out/bad.chem"; grep -q 'line 2: seconds: 30 wants its unit' "$out/stderr" || no "a bare number: not refused by line"
+	printf 'valve burner 1\n' > "$out/nobench.chem"; exits 2 "$bin" run "$out/nobench.chem"; grep -q 'names no bench' "$out/stderr" || no "no bench"
+	exits 2 "$bin" do "$here/short.chem" 'frobnicate flask'; grep -q 'no command "frobnicate"' "$out/stderr" || no "an unknown verb"
+	exits 0 "$bin" help words fields; grep -q '^  valve takes burner (required), to (required)' "$out/stdout" || no "help words fields" ;;
 *) no "no case $case"; ;;
 esac
 exit $failed

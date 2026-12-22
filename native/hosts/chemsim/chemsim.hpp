@@ -53,6 +53,20 @@ int open_save(const std::string &path, cg_lab *&lab);
 // the lab's clock, in seconds
 double clock(const cg_lab *lab);
 
+// (Stage 717) the lab's commands in words (words.cpp): a phrase, what it reads as, an example and what it means
+struct Phrase {
+	const char *pattern;
+	const char *fixed;
+	const char *example;
+	const char *means;
+};
+const std::vector<Phrase> &phrases();
+bool words_to_command(const std::string &line, json &command, std::string &why);
+bool words_to_session(const std::string &text, json &session, std::string &why); // (`why`: "line N: ...")
+bool is_words(const std::string &text); // a file in words, not JSON
+void print_words(bool as_json);
+void print_fields();
+
 // the verbs: data.cpp, lab.cpp
 int version(const Args &a);
 int species(const Args &a);
