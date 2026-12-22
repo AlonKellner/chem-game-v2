@@ -124,7 +124,7 @@ The scope of the whole walk: every vessel that gains a layer or its first liquid
 |---|---|---|
 | 666.1 | The arriving layer drawn growing; the test, failing without it | Done |
 | 666.2 | All 93 walked; the rows gone recorded, main's new rows left as they are | Done |
-| 666.3 | Docs, gate, the sign-off asked of the inbox with a look | Asked |
+| 666.3 | Docs, gate, the sign-off asked of the inbox with a look | Signed (inbox request 174) |
 
 ## Open
 
