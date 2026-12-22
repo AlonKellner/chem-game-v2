@@ -1,0 +1,19 @@
+{
+	"format": "chem-evaluation-run/1",
+	"case": "silver-chloride-in-ammonia-25c",
+	"session": "silver-chloride-in-ammonia-25c.session.json",
+	"readings": [
+		{ "name": "silver dissolved in 1.991 mol/L ammonia", "after": "saturated",
+		  "value": "(({cell silver_chloride s g @ before} - {cell silver_chloride s g}) / 143.32) / ((96.5 + 0.2030 * 17.031 + ({cell silver_chloride s g @ before} - {cell silver_chloride s g})) / 1000)",
+		  "measured": 0.147, "U95": 0.013, "unit": "mol Ag per L", "from": "Whitney and Melcher's 0.147 at 1.991 mol/L (cases.json); the litre reckoned as the liquid's mass at 1.00 g/mL; the silver by the AgCl gone from the weighed excess" }
+	],
+	"conditions": [
+		{ "what": "25 C: the thermostat's tolerance not stated, 0.05 K taken", "set": [ { "file": "bench", "pointer": "/room/celsius" }, { "file": "bench", "pointer": "/items/0/celsius" } ], "low": 24.95, "high": 25.05 },
+		{ "what": "the ammonia's strength, 1.991 mol/L within 0.5 %", "set": [ { "file": "bench", "pointer": "/items/0/contents/ammonia_aq/mol" } ], "low": 0.2020, "high": 0.2040 }
+	],
+	"baseline": {
+		"values": [ 0.082 ],
+		"how": "AgCl + 2 NH3 = Ag(NH3)2+ + Cl-, K = Ksp x beta2 = 1.8e-10 x 1.1e7 = 2.0e-3 (concentrations for activities): x/(1.991 - 2x) = sqrt(K) = 0.0449, so x = 0.082 mol/L"
+	},
+	"simplifications": [ "an open conical flask, not Whitney and Melcher's closed bottle: some ammonia may leave", "the litre taken as the liquid's mass at 1.00 g/mL" ]
+}

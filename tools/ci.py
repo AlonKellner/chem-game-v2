@@ -81,6 +81,7 @@ Everything through `gh` (GitHub's command line, logged in): offline, each says s
 import calendar
 import datetime
 import fcntl
+import glob
 import hashlib
 import json
 import os
@@ -634,6 +635,18 @@ def main_red(runs=None, jobs=None):
     return False, None
 
 
+VERIFY_EVERY_S = 2 * 3600
+
+
+def recheck_due(run, runs, now):
+    """(Stage 787) Whether a land on a red main starts verify-main: none of its RUNS goes or waits, and RUN, which judged
+    main red, began VERIFY_EVERY_S ago or more. Every land started one: 48 runs and 3,500 runner-minutes on 2026-12-22."""
+    if any(r.get("status") != "completed" for r in runs):
+        return False
+    began = next((r.get("created_at") for r in runs if r.get("id") == run), None)
+    return began is None or now - iso_s(began) >= VERIFY_EVERY_S
+
+
 def lands_since(since):
     """{branch: the time it landed} from main's first-parent merges since SINCE ("Merge Stage N": stage-N)."""
     out = {}
@@ -867,6 +880,34 @@ def compare():
     return 1 if off else 0
 
 
+JOB_KEYS = {"name", "needs", "if", "runs-on", "permissions", "environment", "concurrency", "outputs", "env", "defaults", "steps",
+            "timeout-minutes", "strategy", "continue-on-error", "container", "services", "uses", "with", "secrets"}
+
+
+def workflow_faults(flows):
+    """(Stage 815) What GitHub would refuse in FLOWS {path: (the YAML read, its text)} that parses all the same: a job's key
+    it has none of, a job that neither runs on a runner nor calls a workflow, an input read and not declared, and one given
+    to a workflow of ours that does not declare it. [said]."""
+    declared, out = {}, []
+    for f, (y, _) in flows.items():
+        on = y.get("on", y.get("true"))  # (YAML 1.1 reads the key `on` as true)
+        on = on if isinstance(on, dict) else {}
+        declared[f] = {k for kind in ("workflow_call", "workflow_dispatch") for k in ((on.get(kind) or {}).get("inputs") or {})}
+    for f, (y, text) in flows.items():
+        if "jobs" not in y:
+            continue  # (an action)
+        out += [f"{f}: inputs.{i} is not declared" for i in sorted(set(re.findall(r"\binputs\.([A-Za-z_][\w-]*)", "\n".join(
+            re.findall(r"\$\{\{.*?\}\}", text)))) - declared[f])]
+        for name, job in y["jobs"].items():
+            out += [f"{f}: {name}: no job has '{k}'" for k in sorted(set(job) - JOB_KEYS)]
+            if "runs-on" not in job and "uses" not in job:
+                out.append(f"{f}: {name}: no runs-on")
+            callee = str(job.get("uses", "")).removeprefix("./")
+            if callee in declared:
+                out += [f"{f}: {name}: {callee} has no input '{k}'" for k in sorted(set(job.get("with") or {}) - declared[callee])]
+    return out
+
+
 def self_test():
     self_test_682()
     """The pure parts: a check's name, a run's id, a land's gated run, the shadow's folding and agreement."""
@@ -945,7 +986,7 @@ def self_test():
                                                         {"id": 91, "created_at": "2026-12-08T08:00:00Z"}]},
                # (Stage 309) a stacked train's run, between the two
                "branch=land/train2&": {"workflow_runs": [{"id": 95, "created_at": "2026-12-08T09:00:00Z"}]},
-               "branch=land/train-tools": {},  # (Stage 375) the tooling lane's trains: none here
+               "branch=land/train-tools": {}, "branch=land/train-2": {},  # (Stage 375) the tooling lane's trains: none here
                # (Stage 346) each stage's own commit gate: a cancelled one passed over, the newest finished taken
                "branch=stage-7&": {"workflow_runs": [{"id": 78, "conclusion": "cancelled"}, {"id": 77, "conclusion": "failure"}]},
                "branch=stage-8&": {"workflow_runs": []}}
@@ -961,11 +1002,11 @@ def self_test():
         with contextlib.redirect_stdout(io.StringIO()):
             got = train_states("t", "release", d, lookup, fetch, joined.append, timed=timed.append, own_ref="")
         assert got == ([7, 8], [(7, 70), ("train", 90), ("train", 95)]), got
-        assert joined == [[os.path.join(d, str(n), "gate_cache.json") for n in (70, 90, 95)]], joined
+        assert joined == [[os.path.join(d, str(n), "gate_cache.json") for n in (70, "times-77", 90, 95)]], joined
         assert timed == [[os.path.join(d, "times-77", "gate_cache.json")]], timed
     with tempfile.TemporaryDirectory() as d:  # (Stage 298) a pre-land: no stages of its own, the newest trains' states
         api = {"compare": {"commits": [{"commit": {"message": "Stage 9: main merged"}}]},
-               "branch=land/train&": {"workflow_runs": [{"id": 92}]}, "branch=land/train2&": {}, "branch=land/train-tools": {}}
+               "branch=land/train&": {"workflow_runs": [{"id": 92}]}, "branch=land/train2&": {}, "branch=land/train-tools": {}, "branch=land/train-2": {}}
         joined = []
         with contextlib.redirect_stdout(io.StringIO()):
             got = train_states("p", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
@@ -975,7 +1016,7 @@ def self_test():
         api = {"compare": {"commits": [{"commit": {"message": "Stage 9: main merged"}}]},
                "branch=land/train&status=cancelled": {"workflow_runs": [{"id": 93, "created_at": "2026-12-08T12:00:00Z"}]},
                "branch=land/train&": {"workflow_runs": [{"id": 92, "created_at": "2026-12-08T10:00:00Z"}]},
-               "branch=land/train2&": {}, "branch=land/train-tools": {}}
+               "branch=land/train2&": {}, "branch=land/train-tools": {}, "branch=land/train-2": {}}
         joined = []
         with contextlib.redirect_stdout(io.StringIO()):
             got = train_states("p", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
@@ -985,7 +1026,7 @@ def self_test():
         # six trains' states (a carried train's among them, its tip not main's), its ref's own
         trains = [{"id": 170 + k, "created_at": f"2026-12-14T1{k}:00:00Z"} for k in reversed(range(8))]  # (newest first)
         api = {"compare": {"commits": []}, "branch=land/train&status=success": {"workflow_runs": trains},
-               "branch=land/train&status=cancelled": {}, "branch=land/train2&": {}, "branch=land/train-tools": {}}
+               "branch=land/train&status=cancelled": {}, "branch=land/train2&": {}, "branch=land/train-tools": {}, "branch=land/train-2": {}}
         with contextlib.redirect_stdout(io.StringIO()):
             got = train_states("m", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
                                lambda files: None, recent=recent_trains("refs/heads/main"), timed=lambda files: None,
@@ -997,7 +1038,7 @@ def self_test():
                "branch=land/stage-9&": {"workflow_runs": []},
                "branch=land/train2&status=completed": {"workflow_runs": [{"id": 300}, {"id": 296, "conclusion": "failure"}]},
                "branch=land/train&": {"workflow_runs": [{"id": 92, "created_at": "2026-12-08T10:00:00Z"}]},
-               "branch=land/train2&": {}, "branch=land/train-tools": {}, "branch=stage-9&": {}}
+               "branch=land/train2&": {}, "branch=land/train-tools": {}, "branch=land/train-2": {}, "branch=stage-9&": {}}
         joined = []
         with contextlib.redirect_stdout(io.StringIO()):
             got = train_states("p", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
@@ -1381,7 +1422,7 @@ def recent_trains(ref):
     return RECENT_MAIN if ref == "refs/heads/main" else RECENT_TRAINS
 
 
-TRAIN_REFS = ("land/train", "land/train2", "land/train-tools", "land/train-tools2")  # (Stage 309) a train, and one stacked on it; (Stage 375) the tooling lane's
+TRAIN_REFS = ("land/train", "land/train2", "land/train-tools", "land/train-tools2", "land/train-2", "land/train-tools-2")  # (Stage 309) a train, and one stacked on it; (Stage 375) the tooling lane's; (Stage 743) the second lanes'
 
 
 def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=RECENT_TRAINS, timed=None, own_ref=None,
@@ -1447,6 +1488,9 @@ def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=R
                 break
     if times:
         timed(times)
+    # (Stage 787) and its passes: a runner runs an entry alike at either level (GATE_ANY_LEVEL), so what a branch's own
+    # gate passed on what the train reaches is passed. The train ran each again: some 40 minutes of runners a branch
+    files += times
     # (Stage 309) a stacked train's runs (land/train2) as well: the newest RECENT of both
     # (Stage 394) and a cancelled train's (gate.yml's `kept`: what its finished shards passed)
     runs = []
@@ -1872,6 +1916,34 @@ def self_test_393():
     jobs[3] = [("decide", 0.2, False, "success"), (VERIFY_VERDICT, 1.0, False, "success")]
     assert main_red(runs, lambda r: jobs[r["id"]]) == (False, 3)
     assert main_red([], lambda r: []) == (False, None)
+    # (Stage 787) the commit tier at the full level: the commit gate's limits, the full level's passes; full as it was
+    env = lambda level, tier: dict(l.split("=", 1) for l in subprocess.run(
+        ["bash", "-c", f". tools/ci/gate_env.sh core {level}; env"], cwd=ROOT, capture_output=True, text=True, check=True,
+        env={"PATH": os.environ["PATH"], "GATE_TIER": tier}).stdout.splitlines() if "=" in l)
+    fast, full, commit = env("full", "commit"), env("full", ""), env("commit", "")
+    assert (fast["LIMITS"], fast["GATE_REACHED_MOST_S"], fast["GATE_LEVEL"]) == (commit["LIMITS"], commit["GATE_REACHED_MOST_S"], "merge"), fast
+    assert full["LIMITS"] == "" and "GATE_REACHED_MOST_S" not in full and full["GATE_LEVEL"] == "merge", full
+    # (Stage 787) every workflow parses: GitHub runs nothing of one that does not, and a train would wait on it for hours (a
+    # ": " unquoted in preland.yml, met before it landed). By ruby's parser, on the runners and on macOS; without one, unsaid
+    import shutil
+    if shutil.which("ruby"):
+        files = sorted(glob.glob(os.path.join(ROOT, ".github", "**", "*.yml"), recursive=True))
+        parsed = subprocess.run(["ruby", "-ryaml", "-e", "ARGV.each { |f| begin; YAML.load(File.read(f)); rescue Psych::SyntaxError => e; "
+                                 "puts \"#{f}: #{e.message}\"; end }"] + files, capture_output=True, text=True, env=dict(os.environ, LC_ALL="C.UTF-8", RUBYOPT="-Ku"))
+        assert files and parsed.returncode == 0 and not parsed.stdout.strip(), parsed.stdout + parsed.stderr
+        # (Stage 815) and is a workflow GitHub takes: an input put inside a job parsed as YAML, and GitHub refused the gate
+        read = subprocess.run(["ruby", "-ryaml", "-rjson", "-e", "puts JSON.generate(ARGV.map { |f| [f, YAML.load(File.read(f))] }.to_h)"] + files,
+                              capture_output=True, text=True, env=dict(os.environ, LC_ALL="C.UTF-8", RUBYOPT="-Ku"))
+        flows = {os.path.relpath(f, ROOT): (y, open(f, encoding="utf-8").read()) for f, y in json.loads(read.stdout).items()}
+        assert not workflow_faults(flows), workflow_faults(flows)
+        bad = {".github/workflows/a.yml": ({"true": {"workflow_call": {"inputs": {"x": {}}}}, "jobs": {"j": {"steps": [], "message": {}}}}, "${{ inputs.y }}"),
+               ".github/workflows/b.yml": ({"true": {"push": None}, "jobs": {"k": {"uses": "./.github/workflows/a.yml", "with": {"z": 1}}}}, "")}
+        assert len(workflow_faults(bad)) == 4, workflow_faults(bad)  # (no runs-on, a key no job has, an input undeclared, one not a's)
+    # (Stage 787) a red main's recheck: two hours after the run that judged it began, and none going
+    at = iso_s("2026-12-10T03:00:00Z")
+    done = [dict(r, status="completed") for r in runs]
+    assert not recheck_due(2, done, at + VERIFY_EVERY_S - 1) and recheck_due(2, done, at + VERIFY_EVERY_S)
+    assert not recheck_due(2, done + [{"id": 9, "status": "pending"}], at + 9 * 3600)
     # (Stage 472) the long entries' verdict judges main too: red where it failed beside a passing sanitizers' one
     jobs[4] = [("decide", 0.2, False, "success"), (VERIFY_VERDICT, 1.0, False, "success"), (LONG_VERDICT, 1.0, False, "failure")]
     runs4 = runs + [{"id": 4, "created_at": "9999"}]
@@ -1887,13 +1959,13 @@ def self_test_391():
     import tempfile
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     import commit_gate
-    kept = commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN
+    kept = commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN, commit_gate.TRAIN_NEEDS
     # (Stage 722) its numbers are twenty runners': pinned to them (commit_gate's own self-test holds the forty's)
-    commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN = 20, 3, 14
+    commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN, commit_gate.TRAIN_NEEDS = 20, 3, 14, 14
     try:
         self_test_391_shares()
     finally:
-        commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN = kept
+        commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN, commit_gate.TRAIN_NEEDS = kept
 
 
 def self_test_391_shares():
@@ -1939,6 +2011,16 @@ def self_test_391_shares():
         many = {9: {"entries": {"core": [f"e.{i:02d}" for i in range(40)]}, "only_tests": True, "why": []}}
         look = fake_runs([(9, "failure")], {9: ["failure"]})
         assert len(branch_failures("stage-1", lookup=look, failures=many.get, own=12)[0]) == BRANCH_FAILURES_MOST
+        # (Stage 762) main's known failures are main's: left out, and said; main's unread, every one runs
+        look = fake_runs([(10, "success"), (11, "cancelled"), (9, "failure")], {10: ["skipped"], 9: ["failure"]})
+        got, said = branch_failures("stage-1", lookup=look, failures=fails.get, own=12, known=lambda: {"a.1": {}, "z.9": {}})
+        assert got == ["b.2"] and "1 of them main's known failures, left to main (a.1)" in said, (got, said)
+        got, said = branch_failures("stage-1", lookup=look, failures=fails.get, own=12, known=lambda: {"a.1": {}, "b.2": {}})
+        assert got == [] and "2 of them" in said
+
+        def offline():
+            raise Offline("no network")
+        assert branch_failures("stage-1", lookup=look, failures=fails.get, own=12, known=offline)[0] == ["a.1", "b.2"]
 
         def refused():
             raise RuntimeError("no token")
@@ -2050,7 +2132,28 @@ def job_kind(name):
 BRANCH_FAILURES_MOST = 30  # (Stage 410) a branch's known failures run first: this many at most
 
 
-def branch_failures(branch, tree="core", lookup=None, failures=None, own=None):
+def main_tip_sha(lookup=None):
+    """(Stage 762) Main's tip: origin/main where this checkout has it, else GitHub's (a runner's checkout of a merge)."""
+    try:
+        got = git_out("rev-parse", "--verify", "-q", "origin/main").strip()
+        if got:
+            return got
+    except (OSError, subprocess.CalledProcessError, RuntimeError):
+        pass
+    r = os.environ.get("GITHUB_REPOSITORY") or repo()
+    return ((lookup or (lambda p: json.loads(gh("api", p))))(f"repos/{r}/commits/main") or {}).get("sha", "")
+
+
+def mains_own(known=None):
+    """(Stage 762) The entries main's verifications fail now (ci.known_failures on main's tip), a set; empty where that
+    cannot be read (a branch's failures then run as before)."""
+    try:
+        return set((known or (lambda: known_failures(main_tip_sha())))() or {})
+    except (Offline, OSError, ValueError, KeyError, RuntimeError, subprocess.CalledProcessError):
+        return set()
+
+
+def branch_failures(branch, tree="core", lookup=None, failures=None, own=None, known=None):
     """(Stage 410, docs/TDD_410_KNOWN_FIRST.md) The entries BRANCH's newest commit gate failed on, to run first in its
     next: its newest finished stage.yml run that gave a verdict (a push skipped or cancelled gave none: the one before
     it is looked at). [] where that verdict passed, or failed on more than entries (a runner's setup, a build, a shard
@@ -2074,7 +2177,14 @@ def branch_failures(branch, tree="core", lookup=None, failures=None, own=None):
         got = (d.get("entries") or {}).get(tree, [])
         if not d.get("only_tests") or not got:
             return [], f"its gate on {(w.get('head_sha') or '')[:9]} failed on more than entries ({'; '.join(d.get('why') or [])[:120]})"
-        return sorted(got)[:BRANCH_FAILURES_MOST], f"its gate on {(w.get('head_sha') or '')[:9]} failed on {len(got)} entries (run {w.get('id')})"
+        # (Stage 762) an entry main's own verifications fail now is main's, not the branch's: not run first here, where its
+        # failure would fail the branch's gate in its build job, a failure the train cannot forgive as main's (run_failures
+        # sees no entry there: lab_tests.ghost.1 held the chemsim chain on 2026-12-22). A shard that runs it fails on an
+        # entry, which the train forgives as main's (forgiven); main's verification runs it as ever
+        mains = mains_own(known) & set(got)
+        said = f"its gate on {(w.get('head_sha') or '')[:9]} failed on {len(got)} entries (run {w.get('id')})" + (
+            f"; {len(mains)} of them main's known failures, left to main ({', '.join(sorted(mains)[:4])})" if mains else "")
+        return sorted(set(got) - mains)[:BRANCH_FAILURES_MOST], said
     return [], "no gate of the branch's to look at"
 
 
@@ -2519,6 +2629,11 @@ def main(argv):
             return 0 if name else 1
         if argv[0] == "main-red" and len(argv) == 1:
             red, run = main_red()
+            if red and not recheck_due(run, json.loads(gh("api", f"repos/{repo()}/actions/workflows/verify-main.yml/runs?"
+                                                                 "branch=main&per_page=30")).get("workflow_runs", []), time.time()):
+                print(f"ci: main is red by run {run}; one goes, or it began under {VERIFY_EVERY_S // 3600} h ago: none started",
+                      file=sys.stderr)
+                red = False
             print(f"red={'true' if red else 'false'}\nrun={run or ''}")
             return 0
         if argv[0] == "compare" and len(argv) == 1:
