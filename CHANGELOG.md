@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 737; escalated requests go on provisionally)
+## 0.737.0 (2026-12-22, Stage 737; escalated requests go on provisionally)
 
 - `docs/TDD_737_PROVISIONAL.md`. Workflow and tooling only: no behaviour of the lab and no record moves.
 - **A request the inbox brings to the user goes on meanwhile on the inbox's recommendation** (the user, 2026-12-22):
