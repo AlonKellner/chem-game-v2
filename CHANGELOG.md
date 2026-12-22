@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 805; a stage versioned goes below the other Unreleased entries)
+## 0.805.0 (2026-12-22, Stage 805; a stage versioned goes below the other Unreleased entries)
 
 - `docs/TDD_805_VERSIONED_BELOW_UNRELEASED.md`. Tooling only: no behaviour of the lab and no record moves.
 - A train no longer fails a stage because another stage's Unreleased entry is in the changelog: the new version goes
