@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 792; the user's own runs take the slots first)
+## 0.792.0 (2026-12-22, Stage 792; the user's own runs take the slots first)
 
 - `docs/TDD_792_USER_FIRST.md`. Tooling only: no behaviour of the lab and no record moves.
 - `make run` and `make play-ready` go ahead of every queued run on the Mac's slots. With no slot free after 10 s they
