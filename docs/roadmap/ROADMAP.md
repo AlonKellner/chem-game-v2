@@ -38,7 +38,8 @@ knobs come after T-CORE-6 and T-CORE-8. Every other stage keeps this file's orde
 
 | Label | Scope | Size | Needs | Meets |
 |---|---|---|---|---|
-| T-Y1-1 | Bench-only, batch A: 1 (density, glassware), 10 (sulfate by BaSO₄), 24 (hydration's heat in `solution_heat`, and Hess by MgO), 32 (boiling-point elevation), 45 (ΔS in `solubility`). **Partly: Stage 282 (10 and 32) and Stage 344 (24: each salt's heat asked, hydration's only in the report's text); left: 1; 24's heat of hydration asked for; Hess by MgO, which needs a reaction of MgO with an acid first; 45's ΔS; and of 48, the dilution (Nernst) and the concentration cell, which no other row holds (TDD 110, Open).** | S | — (T-TOOL-1 improves 1) | R-Y1-1, R-Y1-2 |
+| T-Y1-1 | Bench-only, batch A: 1 (density, glassware), 10 (sulfate by BaSO₄), 24 (hydration's heat in `solution_heat`, and Hess by MgO), 32 (boiling-point elevation), 45 (ΔS in `solubility`). **Partly done: Stages 282 (10 and 32), 344, 673 (`docs/TDD_673_NERNST_ENTROPY_HESS.md`: 24's heat of hydration asked, 45's ΔH and ΔS, 48's Nernst and concentration cell) and 719 (1: `glassware`, `docs/TDD_719_GLASSWARE.md`); left, of the row's first list: Hess by MgO, which needs a reaction of MgO with an acid first (T-Y1-2's chemistry).** | S | — (T-TOOL-1 improves 1) | R-Y1-1, R-Y1-2 |
+| T-Y1-1b | Experiment 1's replicates: each glass's 10 mL delivered and weighed several times, its mean, its spread and its error against its class (the user, inbox question 220, 2026-12-22). **Open.** | S | T-TOOL-1 (repeatability noise), R-TOOL-1 (the notebook's statistics) | R-Y1-1, R-TOOL-1 |
 | T-Y1-2 | Bench-only, batch B: Job's method, a metal unknown, the hand warmer, nucleation and soda, Henry's law against pressure. **Open.** Two are not bench-only: the hand warmer wants sodium acetate trihydrate, which the tables lack, and the soda a gas that stays dissolved past its saturation (Henry's balance is instant) | S | — | R-Y1-2 |
 | T-Y1-3 | **The membrane:** osmosis, reverse osmosis, dialysis; sucrose as a neutral solute. **Open.** T-CORE-8 is done (Stages 266 to 268), and T-CORE-6's solve is in the step (Stage 160) | M | T-CORE-8 (a kind of link); T-CORE-6 for water's potential | R-Y1-2 |
 | T-Y1-4 | Graham's law: HCl gas, diffusion along a tube, a Knudsen conductance. **Open** (no HCl gas in the tables; T-CORE-8 is done) | M | T-CORE-8 (a kind of link) | R-Y1-1 (31) |
@@ -49,7 +50,7 @@ knobs come after T-CORE-6 and T-CORE-8. Every other stage keeps this file's orde
 | T-Y1-9 | Alum's and the ammine salt's analyses (51). Stage 138 (`docs/TDD_138_ALUM_AMMINE_ANALYSES.md`). **Done: Stage 138.** | S | — | R-Y1-1 |
 | T-Y1-10 | On Stages 110/139/140: an ISE, a fuel cell, corrosion. **Open**; Stages 110, 139, 140, 151 and 155, which it stands on, landed | M | Stage 110 | R-Y1-2 |
 
-48 landed as Stage 110, but for the dilution and the concentration cell (T-Y1-1's rest); 49 as Stages 139 and 151, and the
+48 landed as Stage 110, and its dilution and concentration cell as Stage 673; 49 as Stages 139 and 151, and the
 battery as Stage 140. 51's analyses landed as Stage 138. 53 comes with T-ORG-4 and T-ORG-5.
 
 ### T-GPU: the quality knob (`GPU_QUALITY.md`)
@@ -237,6 +238,7 @@ measured results move, shown for approval.
 | T-CORE-13 | Threads as a choice: beside the lab, then islands (Bit). **Partly: Stage 332 (the shares' replays on threads), Stage 237 (the author's test on one); left: the shadow lab's own thread, islands.** | M | T-CORE-12 | R-CORE-3 |
 | T-CORE-14 | The lab's steps on a thread of their own, the same steps (Bit). Stage 164 (`docs/TDD_164_STEPPER.md`): a frame's steps run beside its painting and are collected by whatever next asks the screen of its lab; three quarters of a frame in place of 3 ms of it (2.1 times at 120 Hz). A whole core (a thread that runs through the frame's boundary, commands queued to it) is to come. **Partly: Stage 164; left: the whole core.** | M | — | R-CORE-1 |
 | T-CORE-15 | A step of higher order with its own error estimate, in place of the guide's calibrated limits (Δ). Its first part is Stage 175 (`docs/TDD_175_RATES_MEASURED.md`): each rated reaction read at both ends of its step, the trapezoid's, and its driver's change in place of the 2 % of every amount about it. Its measure is Stage 173's (`docs/TDD_173_CONVERGED_AT_100X.md`, `tools/converge_survey.py`: every experiment at 100x against short steps, limit by limit), which names what comes before it: an amount's share by what reads it, the hidden heat by what could have conducted, an outlet's flow over a step. **Partly: Stage 175, its measure Stage 173; left: the whole step's order and error estimate.** | L | T-CORE-7 | R-CORE-1 |
+| T-CORE-16 | Potassium nitrate's heat of dissolving reads 13 % over the handbook curve's: 46.6 kJ/mol by the model's balance against ICT's 41.3 (the NBS tables' 34.9 by activity), the model's water holding 9 % more salt than ICT's at 45 °C, by the activity model's change with temperature. Found by Stage 673's `entropy` (`docs/TDD_673_NERNST_ENTROPY_HESS.md` §2). **Open** (found, not mended: the sessions that mend the engine own it; the first-year session fixes nothing in the engine) | M | — | R-CORE-1, R-Y1-1 |
 | T-CORE-10 | The closure as a complementarity solve, if the measurements after Stage 132 ask for it (Δ). **Open** (not asked for yet) | L | T-CORE-6 | R-CORE-1 |
 | T-LAB-0 | The lab holds its species and reaction tables (Bit). Stage 148 (`docs/TDD_148_TABLES.md`), landed. **Done: Stage 148.** | S | — | R-LAB-1 |
 | T-LAB-1 | State declared once: save, load and digest made from it; saves by id; migrations (Bit). Stage 177 (`docs/TDD_177_DECLARED_STATE.md`): every field of the lab's state declared once in a record, save and load made from them; `chem-save/2` names its tables by id, checked against its declared format, `/1` migrates; D6 holds the structs' members and the digest's reading to the records (the digest made from them is T-LAB-2's). **Done: Stage 177.** | L | T-LAB-0 | R-LAB-1 |
@@ -468,7 +470,12 @@ sees starts with a question to the inbox carrying pictures or mock-ups; each des
 | T-MISHAP-1 | **Glass that cracks** from sudden heat or cold, by the wall's temperature profile (Stage 591) and sourced limits for each glass; warned, never refused; no existing experiment cracking; what becomes of the contents. Wall's, after its queue. **Open.** | M | — | R-MISHAP-1 |
 | T-MISHAP-2 | **A boil-over.** Wall's. **Open.** | M | T-MISHAP-1 | R-MISHAP-1 |
 | — | "More": compounds, vessels and instruments, by T-Y1 (Year1) and T-PACK (Pack) | | | R-MORE-1 |
-| T-HEAD-1 | **A headless build of the engine as a command-line product** for anyone (the user, 2026-12-21): no host and no pictures; a command line made for an outside user, with saves, files and configuration; on the engine-free core, the C API and the library under `chem_tool`, which stays the makers' tool. No owner: it starts at the first spare session slot (the user: "remember it for now, when we have a spare session slot we can start it"). Until then a stage that touches `chem_tool` keeps an outside user's needs apart from the makers' checks. **Open.** | L | — | R-HEAD-1 |
+| T-HEAD-1 | **A headless build of the engine as a command-line product** for anyone (the user, 2026-12-21): no host and no pictures; a command line made for an outside user, with saves, files and configuration; on the engine-free core, the C API and the library under `chem_tool`, which stays the makers' tool. Owner Dev (inbox q190: A, a separate binary, `chemsim` for now, macOS and Linux first, Windows later). Its surface: Stage 710 (`docs/TDD_710_CHEMSIM_COMMANDS.md`, approved q195). **Done (the surface); built by T-HEAD-2..6.** | L | — | R-HEAD-1 |
+| T-HEAD-2 | **The `chemsim` binary**: `version`, `help`, `species`, `reactions`, `check`, `run` on JSON sessions (`--out`, `--format`, `--digest`, `--json`); exit codes (710 §2); tests that run the binary. Dev, Stage 711 (`docs/TDD_711_CHEMSIM_BINARY.md`). **Done.** | M | T-HEAD-1 | R-HEAD-1 |
+| T-HEAD-3 | **The text commands** (710 §5) for scripts and `do`; `step`, `read`, `show`, `export`, `diff`; `run --from SAVE`, `--until`. Dev. | M | T-HEAD-2 | R-HEAD-1 |
+| T-HEAD-4 | **`chemsim shell`**: history, completion, undo by save. Dev. | M | T-HEAD-3 | R-HEAD-1 |
+| T-HEAD-5 | **Lab folders** (`init`, `runs`, `new`, templates), `config` and its order of settings, `completion`, `data check`. Dev. | M | T-HEAD-3 | R-HEAD-1 |
+| T-HEAD-6 | **The manual** (`help` and a man page from one source), the CI build on macOS arm64 and Linux x64, a tarball each (publishing asked of the user first); Windows later. Dev. | M | T-HEAD-5 | R-HEAD-1 |
 
 ## 3. Dependencies that set the order
 
@@ -553,4 +560,4 @@ What is left of each, from its rows in §2.
 | T-GLASS | glass working (its row is under T-BURN), its plan not written | T-BURN-13 (Torch's) |
 | T-RAD | radioactivity, its scope not written | — |
 | T-LESSON-2 | the first puzzles built and played | T-LESSON-1, T-UI-2 |
-| T-HEAD | a headless build of the engine, the first spare session slot | — |
+| T-HEAD | a headless build of the engine: `chemsim` (710's surface, approved q195) | Dev |
