@@ -261,7 +261,7 @@ private:
 	void tree_focused(const godot::Variant &data, const godot::String &name);
 	godot::String voice_, tree_;
 	// (Stage 715, GAME_SPEC §13.22) the lab's sound: a generator at the mix's rate, given each frame what the game makes
-	// of the bench for what it will take (LAB_SOUND=0: none)
+	// of the bench for what it will take (LAB_SOUND=0: none; headless: none, but LAB_SOUND=1)
 	void play_sound();
 	godot::AudioStreamPlayer *sound_player_ = nullptr;
 	godot::Ref<godot::AudioStreamGeneratorPlayback> sound_playback_;
