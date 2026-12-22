@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 750; an alarm asked again is answered as it was)
+
+- `docs/TDD_750_ALARMS_ANSWERED_AGAIN.md`. Tooling only: no behaviour of the lab and no record moves.
+- **The inbox is not asked the same alarm twice in a day** (`make inbox`): an alarm question that a worktree on older
+  tools asks again is answered at once from the first one's answer (requests 261, 270, 274: the same SM1 rows).
+
 ## 0.737.1 (2026-12-22, Stage 732; two walks at once on a runner)
 
 - `docs/TDD_732_WALKS_TOGETHER.md`. Tooling only: no behaviour of the lab and no record moves.
