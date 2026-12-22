@@ -112,7 +112,13 @@ def main(argv):
         assert code == 1 and "frozen once" in err, err
         code, out, err = run_main(["score", "v1"] + common)
         assert code == 1 and "not frozen as it is" in err, err
+        # (Stage 707) mended before any reading of it, with why; never after
+        code, out, err = run_main(["freeze", "v1", "--again", "written wrong"] + common)
+        assert code == 0, err
+        assert json.load(open(os.path.join(runs, "frozen.json")))["cases"]["v1"]["history"][0]["why"] == "written wrong"
         as_case("v1")
+        code, out, err = run_main(["freeze", "v1", "--again", "back as it was"] + common)
+        assert code == 0, err
         dev = json.load(open(os.path.join(runs, base + ".json")))
         dev["readings"][0]["measured"] = 0.0551
         json.dump(dev, open(os.path.join(runs, base + ".json"), "w"))
@@ -130,10 +136,17 @@ def main(argv):
         assert code == 0 and "summary" not in json.loads(out), out
         # the validation set: its headline with what the 60 do not cover; a gap counts as not reproduced
         code, out, err = run_main(["score", "--set", "validation"] + common)
+        assert json.load(open(os.path.join(runs, "frozen.json")))["cases"]["v1"].get("read"), "a validation case scored is read"
         assert code == 0, err
         assert "validation: 2 of 3 reproduced, 67 %" in out, out
         assert evaluate.NOT_COVERED in out
         assert "g1" in out and "gap (species)" in out
+        run_v1 = json.load(open(os.path.join(runs, "v1.json")))
+        run_v1["readings"][0]["measured"] = 0.057
+        json.dump(run_v1, open(os.path.join(runs, "v1.json"), "w"))
+        code, out, err = run_main(["freeze", "v1", "--again", "after its reading"] + common)
+        assert code == 1 and "it was read on" in err, err
+        as_case("v1")
         # the test set: its total, nothing of a case
         code, out, err = run_main(["score", "--set", "test"] + common)
         assert code == 0, err

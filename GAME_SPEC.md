@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.755.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.778.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -253,7 +253,9 @@ is shown, no longer its identity:
   is refused with their ids. An equation may mix the two, `dimethyl_ether + 3 O2(g) -> 2 CO2(g) + 3 H2O(g)`.
 - **Two species may share a formula and a phase** where something tells them apart: a **`smiles`** each, of different
   constitutions (ethanol and dimethyl ether), or a **`form`** (a name: a stereoisomer, a coordination isomer, a
-  solid's form such as aragonite). With neither, the second is refused as listed twice.
+  solid's form such as aragonite). With neither, the second is refused as listed twice. (Stage 727) Sand is the first
+  shipped such pair: `quartz` (SiO2, solid, its form `quartz`: white grains a player takes from the cabinet, inert,
+  §20 `sand_inert`) beside the wall's `glass` (SiO2, solid, no form).
 - **A structure is read at build only** (`chem/smiles.hpp`: a subset of SMILES). The build holds it to the formula's
   atoms and charge. Two structures are one constitution where the same atoms (element, isotope, charge, hydrogens)
   are joined the same way; bond orders are left out, so a ring written aromatic or with its double bonds, and two
@@ -8276,6 +8278,14 @@ stand on.
     number, some twelvefold in activity) and which rod is positive.
   - `solution_heat`'s report (Stage 673; experiment 24) asks also for the heat of hydration, by Hess's law from its two
     beakers (−79.15 kJ/mol).
+  - `glassware`, *how accurate glassware is* (Stage 719; experiment 1): about 10 mL of water measured by a 50 mL
+    beaker's graduation, a 25 mL measuring cylinder, a 50 mL burette (its two readings, the tip left full) and a 10 mL
+    pipette (rinsed first), each read and then delivered into one tared beaker on the analytical balance. A volume is
+    the mass over water's apparent density in air (0.9972 g/mL at 20 °C: 0.9982, less the air's buoyancy, ISO 4787).
+    Its report: each glass's error against its class (the beaker read to half its 10 mL mark, 5.5 mL; the cylinder
+    0.25 mL; the burette 0.05; the pipette 0.02), an unknown salt solution's density by the pipette (1.136 against the
+    density meter's 1.137 g/mL) and which glass to trust for 10 mL. A pour menu's typed amount is the source's own
+    guess: the glass's reading is what measures.
   - Stage 101's, the room's pressure (`docs/TDD_101_PRESSURE_AROUND.md`):
     - `mountain` ("Boiling up a mountain"): a laboratory about 3 km up, its room at 70 kPa: a beaker of water at full
       flame boils at 90 °C and stays there. Its report: the boiling temperature, and where the same water boils by
@@ -10144,3 +10154,4 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 572) Starch is its amylose alone, a segment of 8 glucose units holding one I2 by Khan's constants: its amylopectin (some 78 % of potato starch, red-violet with iodine and some twenty times less avid) is left out; it holds I2 whether iodide is there or not (really triiodide, more firmly) and lets it go at once; dried out it stays as it was dissolved; it does not diffuse | A strong iodine solution's starch gives up its iodine to thiosulfate at once, where a lab's does so slowly (so starch is put in near the end point); a starch solution's blue a little bluer than a whole starch's (its peak 620 nm, potato starch's 571) |
 | (Stage 605) A soap between two liquids: micelles are only where the laws put them, past the critical micelle concentration, holding nothing and scattering nothing; what the boundary adsorbs takes nothing from the water; its tension is Szyszkowski's at once, never under 0.1 mN/m; a film's charge is held fixed as two drops near (DLVO's weak overlap, no hydration nor steric force), its zeta potential the surface's own; the cream holds by one length, L = 0.4986 um, calibrated to one measured pressure; one soap a column, the first its water holds; the Krafft point is not modelled | A tube's cream holds or breaks at a pressing within a factor of about two of a real one's (the measured span is 0.1 to 0.4 Pa m); a soap below its Krafft point (about 16 C) still lowers the tension; drops in a very dilute soap stay apart a little longer than real ones, which take what their boundary adsorbs from it |
 | (Stage 605) Sodium dodecyl sulfate's data: its ion's enthalpy of formation is dodecanol's and the hydrogen sulfate ion's, less water's, and its entropy is set by its measured solubility at 20 C; the solid's heat capacity and entropy are estimates; it dissolves and crystallises at the soluble salts' surface rates | Its heat of solution is about nought, and its solubility follows the right one at 20 C only: hot or cold it may be some tens of per cent off; it dissolves at a common salt's pace |
+| (Stage 727) Sand is pure quartz, and inert: no reaction is listed for it, in water, acids or bases at a bench's temperatures | Real quartz dissolves a little in water (some 6 mg/kg as silicic acid at 25 C, more hot) and slowly in hot strong bases; real sand often carries an iron oxide coat (its yellow) and other minerals |

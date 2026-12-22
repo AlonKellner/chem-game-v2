@@ -1,0 +1,20 @@
+{
+	"format": "chem-bench/2",
+	"note": "How accurate is glassware? (GAME_SPEC §13, Readings; Stage 719; docs/CURRICULUM.md, first-year experiment 1: density and the accuracy of glassware): 10 mL of water measured by a beaker's graduation, a 25 mL measuring cylinder, a 50 mL burette and a 10 mL volumetric pipette (data/glassware.json: marks_error, tolerance_ml), each delivered into a receiving beaker on the analytical balance and weighed; the volume each truly gave is its mass over water's density at the room's temperature, its error compared with its class's tolerance. Then an unknown liquid (a salt solution, 0.4 mol of sodium chloride in 100 g of water) measured by the pipette, weighed, and read on the density meter. Read by instruments.",
+	"readings": "instruments",
+	"seed": 719,
+	"grid": [56, 30],
+	"room": {"celsius": 20, "air_mol": 1000},
+	"items": [
+		{"id": "scale", "kind": "balance", "model": "analytical", "at": [38, 27]},
+		{"id": "meter", "kind": "density_meter", "at": [50, 22]},
+		{"id": "thermo", "kind": "vessel", "glassware": "thermometer", "volume_ml": 0.6, "wall": "glass", "wall_g": 0.5, "at": [5, 20], "label": "the room's thermometer"},
+		{"id": "burette", "kind": "vessel", "glassware": "burette", "volume_ml": 50, "wall": "glass", "wall_g": 60, "at": [15, 17], "label": "50 mL burette"},
+		{"id": "pipette", "kind": "vessel", "glassware": "pipette", "volume_ml": 10, "wall": "glass", "wall_g": 15, "at": [18, 18], "label": "10 mL pipette"},
+		{"id": "cylinder", "kind": "vessel", "glassware": "measuring_cylinder", "volume_ml": 25, "wall": "glass", "wall_g": 40, "at": [21, 22], "label": "25 mL measuring cylinder"},
+		{"id": "graduated", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [25, 23], "label": "50 mL beaker (graduated)"},
+		{"id": "water", "kind": "vessel", "glassware": "bottle", "volume_ml": 500, "wall": "glass", "wall_g": 300, "at": [29, 22], "label": "water", "contents": {"water": {"g": 400}}},
+		{"id": "unknown", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [33, 23], "label": "unknown liquid", "contents": {"water": {"g": 100}, "sodium_chloride_aq": {"mol": 0.4}}},
+		{"id": "receiver", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [43, 22], "label": "receiving beaker"}
+	]
+}
