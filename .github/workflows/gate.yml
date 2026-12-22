@@ -65,6 +65,7 @@ on:
         default: ""
 
 env:
+  CI_RUNNERS: ${{ vars.CI_RUNNERS || '20' }}  # (Stage 729) GitHub's Linux runners at once: the repository variable, 20 unset
   GATE_CACHE_FILE: ${{ github.workspace }}/.ci/gate-state/gate_cache.json
   GATE_IMPACT: ${{ inputs.impact && '1' || '0' }}
   GATE_QUEUE: "0"
@@ -305,7 +306,7 @@ jobs:
       ASAN_OPTIONS: detect_leaks=0
     strategy:
       fail-fast: false
-      max-parallel: ${{ fromJSON(needs.build-linux.outputs.parallel || '20') }}  # (Stage 391, tools/ci.py's parallel_of)
+      max-parallel: ${{ fromJSON(needs.build-linux.outputs.parallel || '40') }}  # (Stage 391, tools/ci.py's parallel_of)
       matrix:
         index: ${{ fromJSON(needs.build-linux.outputs.shards) }}
     steps:

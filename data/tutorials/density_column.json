@@ -7,7 +7,7 @@
 		{
 			"part": "The column",
 			"title": "The densest first",
-			"text": "Pick up the beaker \"26 % salt (yellow)\" and click the cylinder; drag its slider all the way, and click \"gentle\".",
+			"text": "Pick up the beaker \"26 % salt (yellow)\" and right-click the cylinder; drag its slider all the way, and click \"gentle\".",
 			"why": "A density column is built from the bottom up: the densest liquid first. 26 % sodium chloride by mass is nearly saturated (26.4 % at 20 C): some 1.197 g/cm3, a fifth denser than water. A trace of potassium dichromate colours it yellow.",
 			"checks": [
 				{"text": "pouring it down the wall", "when": {"quantity": {"item": "salt_26", "what": "liquid_ml"}, "compare": "below", "value": 10}}
@@ -88,7 +88,7 @@
 		{
 			"part": "The beads",
 			"title": "Polypropylene",
-			"text": "Pick up the polypropylene beads and click the cylinder, then \"tip solid\".",
+			"text": "Pick up the polypropylene beads and right-click the cylinder, then \"tip solid\".",
 			"why": "Polypropylene is 0.905 g/cm3, lighter than water: the beads float at the top, a tenth of each bead above the surface.",
 			"checks": [
 				{"text": "the polypropylene beads in the cylinder", "when": {"item": "cylinder", "species": "polypropylene", "above_g": 0.1}},
