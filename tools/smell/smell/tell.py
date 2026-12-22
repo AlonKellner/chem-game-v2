@@ -214,6 +214,151 @@ def same_to_the_eye(pics: np.ndarray, apart: np.ndarray, names: list[str], jnd: 
     }
 
 
+# ---- a number at rest (Stage 659)
+
+REST = 0.01  # how much of the recognition (D1) the table may lose to its numbers put at rest
+SEEN = 0.02  # the share of a look's pixels that may change by more than a just-noticeable step (`JND`) and the look be called unchanged
+
+
+def changed(a: np.ndarray, b: np.ndarray, jnd: float = JND) -> np.ndarray:
+    """Of each look's pixels (`a`, `b`: (n, moments, h, w, 3) of bytes, the same moments), the share that differ by
+    more than `jnd` in OKLab: the greater of **as the eye pools a glyph** (`axes._oklab`'s blur) and **close up**
+    (every pixel its own: the overlay zoomed in, where an edge's softness is as wide as the bands make it). Pixel
+    by pixel, so it is stricter than D2's "the same look": a look whose bands have moved has changed."""
+    out = np.zeros(len(a))
+    for at in range(0, len(a), 32):  # (a wide table's looks a few at a time)
+        x, y = a[at : at + 32], b[at : at + 32]
+        pooled = (np.linalg.norm(axes._oklab(x) - axes._oklab(y), axis=-1) > jnd).reshape(len(x), -1).mean(axis=1)
+        near = (np.linalg.norm(axes.oklab_of(x.astype(np.float64) / 255.0) - axes.oklab_of(y.astype(np.float64) / 255.0), axis=-1) > jnd).reshape(len(x), -1).mean(axis=1)
+        out[at : at + 32] = np.maximum(pooled, near)
+    return out
+
+
+def same_kind(a: np.ndarray, b: np.ndarray, floor: float, jnd: float = JND) -> np.ndarray:
+    """The looser reading of "unchanged", D2's (`same_to_the_eye`): each look of `b` is **the same look in kind**
+    as `a`'s when its heap of colour is within `jnd` and its form within `floor` (a form's own spread: what moving
+    alone does). Where the bands are does not count. As a share to hold under a limit: 0 the same, 1 not."""
+    n = len(a)
+    ha, hb = heaps(a.reshape(n, -1, *a.shape[3:])), heaps(b.reshape(n, -1, *b.shape[3:]))
+    colour = np.array([np.abs(ha[i] - hb[i]).mean(axis=1).max() for i in range(n)])
+    form = 0.5 * np.abs(forms(a).mean(axis=1) - forms(b).mean(axis=1)).sum(axis=1)
+    return 1.0 - ((colour < jnd) & (form <= floor)).astype(np.float64)
+
+
+def at_rest(model, rows: np.ndarray, seen: float = SEEN, jnd: float = JND, moments: int = 2, size: int = SIZE, seed: int = 0, kind=False) -> tuple[np.ndarray, dict]:
+    """The rows with every number of the form put **at its nothing** where the eye sees no change (the user,
+    2026-12-21: "When values can be zeroed out without losing performance or changing a lot visually, I want to do
+    it ... a simple rule of zeroing if the visual change and performance change are small enough"). A number is
+    put at rest in a row when under `seen` of the look's pixels change by more than a just-noticeable step
+    (`changed`), at the same moments of its motion. The numbers are tried from the one that changes least, each on
+    the rows as they then stand, and **always against the look as found**: several put at rest together still
+    change under `seen` of it. `kind`: the looser reading, the same look in kind (`same_kind`), for every number
+    (True) or for the numbers named (a softness is not seen by it: the two softnesses pixel by pixel, the form's
+    four in kind, is the reading between). The report: by number, how many rows it is put at rest in, how many it could be
+    alone, and the share of pixels it changes (the rows' median)."""
+    names = learned.numbers_of(model.look)
+    paid = [(k, n) for k, n in enumerate(names) if n in learned.NOTHING]
+    rows = np.asarray(rows, dtype=np.float32)
+    see = lambda r: pictures(looks_from(model, r), None, moments, size, seed)  # noqa: E731
+    found = see(rows)
+    loose = {n for _, n in paid} if kind is True else set(kind or ())  # the numbers judged in kind (a tuple of names: those alone)
+    each = forms(found)
+    floor = float(np.percentile(0.5 * np.abs(each - each.mean(axis=1)[:, None]).sum(axis=2), 95))
+    far = lambda a, b, name: same_kind(a, b, floor, jnd) if name in loose else changed(a, b, jnd)  # noqa: E731
+    most = lambda name: 0.5 if name in loose else seen  # noqa: E731
+
+    def put(r, k, name):
+        r = r.copy()
+        r[:, k] = learned.NOTHING[name]
+        return r
+
+    alone = {name: far(found, see(put(rows, k, name)), name) for k, name in paid}
+    out, report = rows.copy(), {}
+    for k, name in sorted(paid, key=lambda kn: (kn[1] in loose, float(np.median(alone[kn[1]])))):  # (pixel by pixel first: once the form moves every pixel has)
+        ok = (far(found, see(put(out, k, name)), name) < most(name)) & (out[:, k] != learned.NOTHING[name])
+        out[ok, k] = learned.NOTHING[name]
+        report[name] = {"at_rest": int(ok.sum()), "could_alone": int((alone[name] < most(name)).sum()), "changes_median": round(float(np.median(alone[name])), 4),
+                        "found_at_most": round(float(rows[ok, k].max()), 3) if ok.any() else None}  # fmt: skip
+    return out, {"numbers": report, "rows": len(rows), "seen": seen, "jnd": jnd,
+                 "a_row": round(float(np.mean([(out[:, k] == learned.NOTHING[name]) for k, name in paid]) * len(paid)), 2), "of": len(paid)}  # fmt: skip
+
+
+def sighted(model, enc, smells: dict, seeds: tuple = (0, 1, 2)) -> float:
+    """D1 in short: the lab's looks' sightings recognised among them (`recognised`'s top-1), over `seeds`."""
+    looks = lab_looks(model, smells)
+    n = len(smells["ids"])
+    own, out = np.repeat(np.arange(n), MOMENTS), []
+    for seed in seeds:
+        pics = pictures(looks, None, MOMENTS, SIZE, seed)
+        seen = sightings(pics.reshape(n * MOMENTS, *pics.shape[2:]), seed)
+        out.append(recognised(enc.images(pics[:, 0]), enc.images(seen), own)["top1"])
+    return float(np.mean(out))
+
+
+def rested(model, enc, margin: float = REST, seen: float = SEEN, said=None, kind=False, seeds: tuple = (0, 1, 2), fresh: tuple = (10, 11, 12)) -> tuple[np.ndarray, dict]:
+    """A table's rows with their numbers at rest (`at_rest`), **held to the recognition, row by row**. Measured
+    (TDD 659 section 9.3): a softness no eye sees still tells the encoder something, a little (every unseen
+    softness at nothing: -0.013 of the lab's sightings recognised, ten seeds, paired; a jitter as unseen: +-0.004).
+    So a row's numbers go to rest only where **its own switch loses no sighting**: its sightings at rest still
+    taken for it among the table's looks, and no other row's sighting taken for it (over `seeds`, the other rows
+    as found). Then the whole table at rest is scored on sightings it was not chosen by (`fresh`): the
+    recognition (D1 among the table's own rows) may fall by `margin` at most; where it falls by more the share of
+    pixels that may change is halved and it is tried again (three times; then nothing is put at rest)."""
+    n = len(model.rows)
+    own = np.repeat(np.arange(n), MOMENTS)
+    names = learned.numbers_of(model.look)
+    paid = [(k, name) for k, name in enumerate(names) if name in learned.NOTHING]
+
+    def told(rows, seed):
+        pics = pictures(looks_from(model, rows), None, MOMENTS, SIZE, seed)
+        return enc.images(pics[:, 0]), enc.images(sightings(pics.reshape(n * MOMENTS, *pics.shape[2:]), seed))
+
+    def d1(rows, which):
+        return float(np.mean([recognised(*told(rows, s), own)["top1"] for s in which]))
+
+    before = d1(model.rows, fresh)
+    report: dict = {}
+    for _ in range(4):
+        rows, report = at_rest(model, model.rows, seen, kind=kind)
+        moved = np.flatnonzero((rows != model.rows).any(axis=1))
+        gain = np.zeros(n)
+        for s in seeds:
+            kb, sb = told(model.rows, s)
+            kr, sr = told(rows, s)
+            centre = kb.mean(axis=0)
+            kb, sb, kr, sr = (x - centre for x in (kb, sb, kr, sr))
+            kb, sb, kr, sr = (x / np.maximum(np.linalg.norm(x, axis=1, keepdims=True), 1e-9) for x in (kb, sb, kr, sr))
+            score = sb @ kb.T  # each sighting as found against each look as found
+            two = np.argsort(-score, axis=1)[:, :2]
+            top = np.take_along_axis(score, two, axis=1)
+            right = int((two[:, 0] == own).sum())
+            for i in moved:
+                mine = own == i
+                at = sr[mine] @ kb.T
+                at[:, i] = sr[mine] @ kr[i]
+                kept_mine = int((at.argmax(axis=1) == i).sum())
+                to_it = sb[~mine] @ kr[i]  # the others' sightings against its look at rest
+                first, second, best, next_ = two[~mine, 0], two[~mine, 1], top[~mine, 0], top[~mine, 1]
+                other = np.where(first == i, second, first)
+                said_ = np.where(to_it > np.where(first == i, next_, best), i, other)
+                gain[i] += kept_mine + int((said_ == own[~mine]).sum()) - right
+        keep = gain >= 0
+        out = np.where(keep[:, None], rows, model.rows)
+        after = d1(out, fresh)
+        for k, name in paid:
+            report["numbers"][name]["at_rest"] = int(((out[:, k] == learned.NOTHING[name]) & (model.rows[:, k] != learned.NOTHING[name])).sum())
+        report |= {"a_row": round(float(np.mean([(out[:, k] == learned.NOTHING[name]) for k, name in paid]) * len(paid)), 2), "rows_the_eye_passes": int(len(moved)),
+                   "rows_the_recognition_refuses": int((~keep[moved]).sum()), "recognised_before": round(before, 4), "recognised_after": round(after, 4), "margin": margin,
+                   "seen": seen, "kept": before - after <= margin}  # fmt: skip
+        if said:
+            said(f"under {seen:.3f} of the pixels changed: the eye passes {len(moved)} rows, the recognition refuses {int((~keep[moved]).sum())}; a row has {report['a_row']} of {report['of']} numbers at rest ("
+                 + ", ".join(f"{name} {v['at_rest']}" for name, v in report["numbers"].items()) + f"); recognised on other sightings {before:.3f} -> {after:.3f}")
+        if before - after <= margin or kind:
+            return out, report
+        seen *= 0.5
+    return model.rows.copy(), report
+
+
 # ---- other eyes
 
 _CVD = {  # Machado, Oliveira and Fernandes 2009, severity 1: linear RGB as a dichromat sees it
