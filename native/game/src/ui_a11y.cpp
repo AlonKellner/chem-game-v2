@@ -214,8 +214,12 @@ auto Ui::Impl::a11y_regions() const -> std::vector<std::pair<std::string, Rect>>
 	if (draft.edit != Draft::None) {
 		out.emplace_back("editor", EDITOR);
 	}
-	if (panel) {
-		out.emplace_back("panel", panel_rect());
+	if (panel) { // (Stage 738: its header and its chips, in a ring about the element, not the element)
+		const ChipRing ring = chip_ring();
+		out.emplace_back("panel", ring.head);
+		for (const auto &[name, r] : ring.chips) {
+			out.emplace_back("panel", r);
+		}
 	}
 	if (notebook_open) {
 		out.emplace_back("notebook", NOTEBOOK);

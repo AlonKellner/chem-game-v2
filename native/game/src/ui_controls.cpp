@@ -665,17 +665,18 @@ auto Ui::Impl::tip_buttons() const -> std::vector<std::pair<std::string, Rect>> 
 	return out;
 }
 
-// (Stage 738) the chips' size, and the header over them: the amount typed and, where it holds a liquid, the slider
-constexpr float CHIP_W = 250, CHIP_H = 32, CHIP_GAP = 6, CHIPS_PAD = 10, CHIPS_TOP = 84;
+// (Stage 738, the user's look, inbox request 354) the chips held in space in a ring about the placed element: each as wide
+// as its words, at its own angle about the element's middle, clear of it and of each other; the header (what goes into
+// what, the amount typed, the slider) over it, or under it where the screen's top is near; a ring wider where they meet
+constexpr float CHIP_H = 34, CHIP_GAP = 10, CHIP_CLEAR = 16, HEAD_W = 280, HEAD_H = 84, ZONE_MARGIN = 40;
 
-auto Ui::Impl::chips() const -> std::vector<std::pair<std::string, Rect>> {
-	std::vector<std::pair<std::string, Rect>> out;
+auto Ui::Impl::chip_names() const -> std::vector<std::string> {
+	std::vector<std::string> names;
 	const int a_at = pair_from(), b_at = pair_to();
 	if (a_at < 0 || b_at < 0) {
-		return out;
+		return names;
 	}
 	const ItemView &a = view.items[static_cast<size_t>(a_at)], &b = view.items[static_cast<size_t>(b_at)];
-	std::vector<std::string> names;
 	// (Stage 256) nothing liquid in it, and the step asks for a pour: the hand tips it over the other, nothing comes
 	if (!(a.liquid_ml > 0.0) && lab::pours_into(a, b) && tutorial) {
 		for (const char *n : { "pour", "gentle" }) {
@@ -690,13 +691,118 @@ auto Ui::Impl::chips() const -> std::vector<std::pair<std::string, Rect>> {
 		}
 	}
 	names.emplace_back("cancel");
-	const Rect p = panel_rect();
-	float y = p.y + CHIPS_TOP; // (under the slider's row, there or not: a step may ask for it, Stage 256)
-	for (const std::string &n : names) {
-		out.emplace_back(n, Rect{ p.x + CHIPS_PAD, y, CHIP_W, CHIP_H });
-		y += CHIP_H + CHIP_GAP;
+	return names;
+}
+
+auto Ui::Impl::chip_words(const std::string &name) const -> std::string {
+	const int a_at = pair_from(), b_at = pair_to();
+	if (a_at < 0 || b_at < 0) {
+		return name;
 	}
-	return out;
+	const ItemView &source = view.items[static_cast<size_t>(a_at)];
+	const std::optional<double> asked = typed();
+	if (name == "pour") {
+		return !panel || (pour_fraction >= 1.0 && !asked) ? "pour it all (hold: by hand)" : "pour";
+	}
+	if (name == "gentle") {
+		return "pour gently";
+	}
+	if (name.rfind("tip:", 0) == 0) {
+		const std::string species = name.substr(4);
+		const std::optional<double> g = amount_in_ml() ? std::nullopt : asked;
+		const std::string what = species == "solid" && view.instruments ? "the solid" : "the " + species;
+		return g ? text_of("tip %g g of ", *g) + what : "tip in " + what;
+	}
+	if (name == "cancel") {
+		return "cancel";
+	}
+	for (const PairAction &a : lab::actions(source, view.items[static_cast<size_t>(b_at)], view.instruments)) {
+		if (a.name == name) {
+			return a.label;
+		}
+	}
+	return name;
+}
+
+auto Ui::Impl::chip_ring() const -> ChipRing {
+	ChipRing ring;
+	const int b_at = pair_to();
+	const std::vector<std::string> names = chip_names();
+	if (b_at < 0 || names.empty()) {
+		return ring;
+	}
+	// the element as a press takes it (item_at: its rectangle and what is drawn of it, with its margin and its 24 px), on
+	// the screen (the chips are drawn over the view, zoomed or not), so a press on it never meets them
+	const ItemView &b = view.items[static_cast<size_t>(b_at)];
+	const Rect body = rect(b_at), seen = drawn(b_at), least = at_least(body);
+	const float m = is_part_kind(b.kind) ? 6.0f : 6.0f * px_scale();
+	const float l = std::min({ body.x - m, seen.x - m, least.x }), t = std::min({ body.y - m, seen.y - m, least.y });
+	const float rr = std::max({ body.x + body.w + m, seen.x + seen.w + m, least.x + least.w }), bb = std::max({ body.y + body.h + m, seen.y + seen.h + m, least.y + least.h });
+	const Rect r = on_screen(Rect{ l, t, rr - l, bb - t });
+	ring.target = r;
+	const float cx = r.cx(), cy = r.cy();
+	// the header over it (under it where the screen's top is near), the ring's open side; the chips about the rest of
+	// it. Where the screen's foot is near (an element on the bench, the view whole) none goes under it: the header at
+	// the top of an arc over it, the chips down its two sides
+	const bool low = VIEWED.y + VIEWED.h - (r.y + r.h) < CHIP_CLEAR + CHIP_H + 16.0f;
+	const bool above = low || r.y - CHIP_CLEAR - HEAD_H >= VIEWED.y + 8;
+	constexpr double HALF_TURN = 3.14159265358979323846;
+	const size_t n = names.size(), head_k = low ? (n + 1) / 2 : n; // (the header's place among them, low; else apart)
+	struct Item { float w, h; double a; };
+	std::vector<Item> items;
+	for (size_t k = 0; k < n; ++k) {
+		const float w = std::clamp(8.4f * static_cast<float>(chip_words(names[k]).size()) + 28.0f, 96.0f, 300.0f);
+		double a = 0.0;
+		if (low) { // (from its left round over it to its right, the header's turn the middle one)
+			const size_t j = k < head_k ? k : k + 1;
+			a = HALF_TURN + HALF_TURN * (static_cast<double>(j) + 0.5) / static_cast<double>(n + 1);
+		} else { // (from the arc's one end to its other, clockwise on the screen, over 300 degrees about its foot, or its top)
+			constexpr double ARC = 300.0 * HALF_TURN / 180.0;
+			const double middle = above ? HALF_TURN / 2 : -HALF_TURN / 2;
+			a = middle + ARC / 2 - ARC * (static_cast<double>(k) + 0.5) / static_cast<double>(n);
+		}
+		items.push_back({ w, CHIP_H, a });
+	}
+	const auto place = [&](const Item &it, float rx, float ry) {
+		const float ca = static_cast<float>(chem::portable::cos(it.a)), sa = static_cast<float>(chem::portable::sin(it.a));
+		const float x = cx + (rx + it.w / 2) * ca - it.w / 2, y = cy + (ry + it.h / 2) * sa - it.h / 2;
+		return Rect{ std::clamp(x, VIEWED.x + 8, VIEWED.x + VIEWED.w - 8 - it.w), std::clamp(y, VIEWED.y + 8, VIEWED.y + VIEWED.h - 8 - it.h), it.w, it.h };
+	};
+	const Item head_item{ HEAD_W, HEAD_H, HALF_TURN + HALF_TURN * (static_cast<double>(head_k) + 0.5) / static_cast<double>(n + 1) };
+	for (float grow = 0.0f; grow <= 400.0f; grow += 12.0f) {
+		ring.chips.clear();
+		const float rx = r.w / 2 + CHIP_CLEAR + grow, ry = r.h / 2 + CHIP_CLEAR + grow;
+		for (size_t k = 0; k < n; ++k) {
+			ring.chips.emplace_back(names[k], place(items[k], rx, ry));
+		}
+		ring.head = low ? place(head_item, rx, ry)
+				: Rect{ std::clamp(cx - HEAD_W / 2, VIEWED.x + 8, VIEWED.x + VIEWED.w - 8 - HEAD_W), above ? r.y - CHIP_CLEAR - HEAD_H : std::min(r.y + r.h + CHIP_CLEAR, VIEWED.y + VIEWED.h - 8 - HEAD_H), HEAD_W, HEAD_H };
+		const auto meet = [](const Rect &p, const Rect &q) {
+			return p.x < q.x + q.w + CHIP_GAP && q.x < p.x + p.w + CHIP_GAP && p.y < q.y + q.h + CHIP_GAP && q.y < p.y + p.h + CHIP_GAP;
+		};
+		bool clear = !meet(ring.head, r);
+		for (size_t p = 0; p < n && clear; ++p) {
+			clear = !meet(ring.chips[p].second, ring.head) && !(r.x < ring.chips[p].second.x + ring.chips[p].second.w && ring.chips[p].second.x < r.x + r.w && r.y < ring.chips[p].second.y + ring.chips[p].second.h && ring.chips[p].second.y < r.y + r.h);
+			for (size_t q = p + 1; q < n && clear; ++q) {
+				clear = !meet(ring.chips[p].second, ring.chips[q].second);
+			}
+		}
+		if (clear) {
+			break;
+		}
+	}
+	// the zone they are held in while the pointer is anywhere in it: the element, its ring, its header and the ways
+	// between them, with a margin
+	float zl = std::min(r.x, ring.head.x), zt = std::min(r.y, ring.head.y), zr = std::max(r.x + r.w, ring.head.x + ring.head.w), zb = std::max(r.y + r.h, ring.head.y + ring.head.h);
+	for (const auto &[name, c] : ring.chips) {
+		zl = std::min(zl, c.x), zt = std::min(zt, c.y), zr = std::max(zr, c.x + c.w), zb = std::max(zb, c.y + c.h);
+	}
+	ring.zone = Rect{ zl - ZONE_MARGIN, zt - ZONE_MARGIN, zr - zl + 2 * ZONE_MARGIN, zb - zt + 2 * ZONE_MARGIN };
+	return ring;
+}
+
+auto Ui::Impl::chips() const -> std::vector<std::pair<std::string, Rect>> {
+	return chip_ring().chips;
 }
 
 auto Ui::Impl::chip_rect(std::string_view name) const -> Rect {
@@ -708,38 +814,27 @@ auto Ui::Impl::chip_rect(std::string_view name) const -> Rect {
 	return Rect{ 0, 0, 0, 0 };
 }
 
+// what the chips cover: their header, and each of them (not the element they ring, nor the ways between)
+auto Ui::Impl::chip_at(float x, float y) const -> bool {
+	const ChipRing ring = chip_ring();
+	if (ring.head.has(x, y)) {
+		return true;
+	}
+	for (const auto &[n, r] : ring.chips) {
+		if (r.has(x, y)) {
+			return true;
+		}
+	}
+	return false;
+}
+
 auto Ui::Impl::panel_rect() const -> Rect {
-	const int a_at = pair_from(), b_at = pair_to();
-	if (a_at < 0 || b_at < 0) {
-		return Rect{ 0, 0, 0, 0 };
-	}
-	const ItemView &a = view.items[static_cast<size_t>(a_at)], &b = view.items[static_cast<size_t>(b_at)];
-	int n = 1; // (cancel)
-	for (const PairAction &x : lab::actions(a, b, view.instruments)) {
-		n += x.chip ? 1 : 0;
-	}
-	n += !(a.liquid_ml > 0.0) && tutorial ? 2 : 0;
-	const float w = CHIP_W + 2 * CHIPS_PAD, h = CHIPS_TOP + static_cast<float>(n) * (CHIP_H + CHIP_GAP) + CHIPS_PAD - CHIP_GAP;
-	// beside the placed element, on the side with room, on the screen's lab
-	// (the screen's, the view zoomed or not: the chips are drawn over it) beside all a press takes it by (item_at: its
-	// rectangle and what is drawn of it, with its margin and its 24 px), so a press on it never meets them
-	const Rect body = rect(b_at), seen = drawn(b_at), least = at_least(body);
-	const float m = is_part_kind(b.kind) ? 6.0f : 6.0f * px_scale();
-	const float l = std::min({ body.x - m, seen.x - m, least.x }), t = std::min({ body.y - m, seen.y - m, least.y });
-	const float rr = std::max({ body.x + body.w + m, seen.x + seen.w + m, least.x + least.w }), bb = std::max({ body.y + body.h + m, seen.y + seen.h + m, least.y + least.h });
-	const Rect r = on_screen(Rect{ l, t, rr - l, bb - t });
-	float x = r.x + r.w + 16;
-	if (x + w > VIEWED.x + VIEWED.w - 8) {
-		x = r.x - 16 - w;
-	}
-	x = std::clamp(x, VIEWED.x + 8, VIEWED.x + VIEWED.w - 8 - w);
-	const float y = std::clamp(r.y, VIEWED.y + 8, std::max(VIEWED.y + 8, VIEWED.y + VIEWED.h - 8 - h));
-	return Rect{ x, y, w, h };
+	return chip_ring().zone;
 }
 
 auto Ui::Impl::pour_slider() const -> Rect {
-	const Rect p = panel_rect();
-	return Rect{ p.x + CHIPS_PAD, p.y + 60, CHIP_W, 16 };
+	const Rect p = chip_ring().head;
+	return Rect{ p.x + 12, p.y + 60, p.w - 24, 16 };
 }
 
 auto Ui::Impl::chips_hover(float sx, float sy, float x, float y) -> void {
@@ -757,7 +852,7 @@ auto Ui::Impl::chips_hover(float sx, float sy, float x, float y) -> void {
 		return;
 	}
 	if (hover_to >= 0 && panel_rect().has(sx, sy)) {
-		return; // on its chips (the screen's point): kept
+		return; // (Stage 738, the user's look) anywhere in their zone, on the way to a chip too: held where they are
 	}
 	const int t = item_at(x, y, drag, true);
 	chips_shut = t == chips_shut ? chips_shut : -1;
@@ -801,8 +896,8 @@ auto Ui::Impl::pin_chips() -> void {
 auto Ui::Impl::chips_press(float, float) -> bool {
 	// the screen's point: a press in the room comes in the room's layout, which may fall on the chips' screen rectangle
 	const float x = pointer_screen_x, y = pointer_screen_y;
-	if (!hovering_chips() || !panel_rect().has(x, y)) {
-		return false;
+	if (!hovering_chips() || !chip_at(x, y)) {
+		return false; // (a press on the element itself, in the ring: its drop, as before)
 	}
 	std::string on;
 	bool held = false;

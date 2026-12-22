@@ -2534,6 +2534,16 @@ struct Ui::Impl {
 	// (Stage 738, GAME_SPEC §13.3 "What the pair can do") the pour menu as chips beside the placed element (`to`): the
 	// amount typed and the slider on top, then a chip for each of lab::actions' own, in its order, and "cancel"; the
 	// rects below are the chips' (w 0: none of that name)
+	// (the user's look, inbox request 354) held in space in a ring about it, the header over it; `zone` what keeps them
+	// (the element, its ring, its header, the ways between, a margin): panel_rect is the zone
+	struct ChipRing {
+		Rect target, head, zone;
+		std::vector<std::pair<std::string, Rect>> chips;
+	};
+	ChipRing chip_ring() const;
+	std::vector<std::string> chip_names() const;
+	std::string chip_words(const std::string &name) const;
+	bool chip_at(float x, float y) const; // on the header or a chip
 	Rect panel_rect() const;
 	std::vector<std::pair<std::string, Rect>> chips() const;
 	Rect chip_rect(std::string_view name) const;
@@ -2563,7 +2573,7 @@ struct Ui::Impl {
 	// "solid", which names none of them
 	std::vector<std::pair<std::string, Rect>> tip_buttons() const;
 	// the amount typed (Stage 50): its field, top right of the menu; what it is of (mL of the liquid, else g of the solid)
-	Rect amount_field() const { const Rect p = panel_rect(); return Rect{ p.x + p.w - 140, p.y + 8, 128, 30 }; }
+	Rect amount_field() const { const Rect p = chip_ring().head; return Rect{ p.x + p.w - 140, p.y + 8, 128, 30 }; }
 	// a typed amount is mL where what is in hand holds a liquid; grams where it holds solids that its liquid does not
 	// outweigh in volume: a damp powder or a drained filter cake is tipped by its mass, not poured (Stage 138)
 	bool amount_in_ml() const {

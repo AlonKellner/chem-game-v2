@@ -391,6 +391,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 			return;
 		}
 		if (cancel_button().has(x, y) || !panel_rect().has(x, y)) {
+			chips_shut = to; // (Stage 738: closed over it until the pointer leaves it)
 			panel = false; // still in hand
 		}
 		return;

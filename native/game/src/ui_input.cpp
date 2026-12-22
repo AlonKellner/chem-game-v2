@@ -355,6 +355,11 @@ auto Ui::Impl::type(Ui::Key key, uint32_t codepoint) -> void {
 			making_carried = false;
 			return;
 		}
+		if (key == Ui::KeyEscape && hovering_chips()) {
+			chips_shut = hover_to; // (Stage 738) the chips closed, still in hand: none again until the pointer leaves it
+			hover_to = -1;
+			return;
+		}
 		if (key == Ui::KeyEscape && carrying) {
 			lands(); // (Stage 547)
 			stop_pouring();

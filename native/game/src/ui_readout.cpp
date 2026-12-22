@@ -106,7 +106,13 @@ auto Ui::Impl::covers() const -> std::vector<std::array<float, 4>> {
 	hides(notices_open, NOTICES);
 	hides(debug_shown(), DEBUG);
 	hides(draft.edit != Draft::None, EDITOR);
-	hides(panel, panel_rect());
+	if (panel) { // (Stage 738: its header and its chips, the element in their ring seen)
+		const ChipRing ring = chip_ring();
+		hides(true, ring.head);
+		for (const auto &[name, r] : ring.chips) {
+			hides(true, r);
+		}
+	}
 	hides(menu && !(catalogue.empty() && journals_listed.empty()), menu_rect());
 	return out;
 }
@@ -1018,11 +1024,16 @@ auto Ui::Impl::paint_editor() -> void {
 }
 
 auto Ui::Impl::paint_panel() -> void {
-	// (Stage 738, GAME_SPEC §13.3) the pair's chips beside the placed element: what is in hand and where, the amount
-	// typed and the slider over them, then a chip for each thing the pair can do (lab::actions)
+	// (Stage 738, GAME_SPEC §13.3; the user's look, inbox request 354) the pair's chips held in space in a ring about the
+	// placed element: its header (what goes into what, the amount typed, the slider) over it, a chip for each thing the
+	// pair can do (lab::actions) about it, a thin line from each to it
 	const int a_at = pair_from(), b_at = pair_to();
 	const ItemView &source = view.items[static_cast<size_t>(a_at)];
-	const Rect p = panel_rect();
+	const ChipRing ring = chip_ring();
+	const Rect p = ring.head;
+	for (const auto &[name, r] : ring.chips) {
+		line(r.cx(), r.cy(), ring.target.cx(), ring.target.cy(), rgba(60, 62, 66, 90), 1.5f);
+	}
 	rect_fill(p, PANEL_FILL);
 	outline(p, GLASS, 1);
 	text(p.x + 10, p.y + 26, source.id + " into " + id(b_at), INK, 17);
@@ -1048,25 +1059,8 @@ auto Ui::Impl::paint_panel() -> void {
 		text(field.x + 8, field.y + 21, amount.empty() ? (amount_in_ml() ? "type mL" : "type g") : amount + (amount_in_ml() ? " mL" : " g") + "_", amount.empty() ? DIM : INK, 15);
 	}
 	const std::vector<PairAction> acts = lab::actions(source, view.items[static_cast<size_t>(b_at)], view.instruments);
-	for (const auto &[name, r] : chips()) {
-		std::string words;
-		if (name == "pour") {
-			words = !panel || (pour_fraction >= 1.0 && !asked) ? "pour it all (hold: by hand)" : "pour";
-		} else if (name == "gentle") {
-			words = "pour gently";
-		} else if (name.rfind("tip:", 0) == 0) {
-			const std::string species = name.substr(4);
-			const std::optional<double> g = amount_in_ml() ? std::nullopt : typed();
-			const std::string what = species == "solid" && view.instruments ? "the solid" : "the " + species;
-			words = g ? text_of("tip %g g of ", *g) + what : "tip in " + what;
-		} else if (name == "cancel") {
-			words = "cancel";
-		} else {
-			for (const PairAction &a : acts) {
-				words = a.name == name ? a.label : words;
-			}
-		}
-		button(r, words);
+	for (const auto &[name, r] : ring.chips) {
+		button(r, chip_words(name));
 		for (const PairAction &a : acts) {
 			if (a.name == name && !a.warn.empty()) {
 				outline(r, GUIDE, 2.0f); // (warned, never refused: its why where the pointer is, below)

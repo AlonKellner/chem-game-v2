@@ -1,11 +1,14 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 738; what a thing in hand can do with what it is over, as chips beside it)
+## Unreleased (2026-12-22, Stage 738; what a thing in hand can do with what it is over, as chips in a ring about it)
 
-- Carried over a vessel, or anything it can act on, the pair's chips are shown beside it: pour (a click all of it, held
+- Carried over a vessel, or anything it can act on, the pair's chips are held in space in a ring about it (the user's
+  look, inbox request 354): they stay while the pointer is anywhere in their zone, the ways from the element to each chip
+  included, and go as it leaves the zone, at Escape, or at a choice; over the element where the screen's foot is near.
+  The chips: pour (a click all of it, held
   a pour by hand counted as it goes), pour gently, tip each solid, to the mark, salt bridge, stand it in, on its mouth,
   upside down. One rule, `lab::actions`, for the chips, a drop and every player; the pour menu is the same chips, pinned
-  by the right button, beside the vessel instead of in the screen's middle. (GAME_SPEC §13 "What the pair can do"; R-UI-8)
+  by the right button, about the vessel instead of in the screen's middle. (GAME_SPEC §13 "What the pair can do"; R-UI-8)
 
 ## Unreleased (2026-12-21, Stage 691; a right click opens the pour menu wherever the vessel stands)
 

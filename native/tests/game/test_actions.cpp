@@ -10,6 +10,8 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cmath>
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -178,5 +180,86 @@ TEST_CASE("the pair's chips: carried over a vessel they are shown beside it; a c
 			p->frame(1.0 / 60.0);
 		}
 		CHECK(held_ml(*p) == doctest::Approx(after).epsilon(0.02));
+	}
+}
+
+namespace {
+
+// (the user's look, inbox request 354) a person's hand: from (x, y) to (tx, ty) at about 480 px a second, a frame at a time,
+// each frame asked whether the chips are still there (by `still`)
+int glide(lab::Pupil &p, float x, float y, float tx, float ty, const std::function<bool()> &still) {
+	const float d = std::hypot(tx - x, ty - y);
+	const int steps = std::max(1, static_cast<int>(std::ceil(d / 8.0f)));
+	int gone = 0;
+	for (int k = 1; k <= steps; ++k) {
+		const float u = static_cast<float>(k) / static_cast<float>(steps);
+		p.ui->pointer(x + (tx - x) * u, y + (ty - y) * u, false, 0);
+		p.frame(1.0 / 60.0);
+		gone += still() ? 0 : 1;
+	}
+	return gone;
+}
+
+} // namespace
+
+TEST_CASE("the pair's chips are held in space in a ring about the placed element: a person's hand goes from it to each chip and presses it; they go only as the hand leaves their zone, or at Escape (Stage 738, the user's look)") {
+	const json items = { vessel("held", "beaker", 250, 10, 20, 40), vessel("big", "beaker", 1000, 28, 20, 100) };
+	SUBCASE("from it to each chip, and pressed") {
+	for (const char *name : { "pour", "gentle", "stand", "cancel" }) {
+		CAPTURE(name);
+		const std::unique_ptr<lab::Pupil> p = free_bench(items);
+		hover(*p);
+		float x = 0, y = 0, cx = 0, cy = 0;
+		REQUIRE(p->ui->locate("item:big", x, y));
+		REQUIRE(p->ui->locate(std::string("panel:") + name, cx, cy));
+		const auto shown = [&] {
+			float a = 0, b = 0;
+			return p->ui->locate(std::string("panel:") + name, a, b);
+		};
+		CHECK(glide(*p, x, y, cx, cy, shown) == 0); // (never gone on the way: today's column beside it went in the gap)
+		for (int k = 0; k < 20; ++k) { // (rested on it)
+			p->ui->pointer(cx, cy, false, 0);
+			p->frame(1.0 / 60.0);
+		}
+		REQUIRE(shown());
+		const double before = held_ml(*p);
+		p->ui->pointer(cx, cy, true, 0);
+		p->frame(1.0 / 60.0);
+		p->ui->pointer(cx, cy, false, 0);
+		for (int k = 0; k < 120; ++k) {
+			p->frame(1.0 / 60.0);
+		}
+		if (std::string(name) == "pour" || std::string(name) == "gentle") {
+			CHECK(held_ml(*p) < before - 1.0); // (it pours)
+		} else if (std::string(name) == "stand") {
+			CHECK(item(p->ui->lab().view(), "held").place == "in");
+		} else {
+			CHECK_FALSE(shown()); // (cancelled: closed, still in hand)
+			CHECK(held_ml(*p) == doctest::Approx(before));
+		}
+	}
+	}
+	SUBCASE("the ways between: around the ring, chip to chip") {
+		const std::unique_ptr<lab::Pupil> p = free_bench(items);
+		hover(*p);
+		float ax = 0, ay = 0, bx = 0, by = 0;
+		REQUIRE(p->ui->locate("panel:pour", ax, ay));
+		REQUIRE(p->ui->locate("panel:cancel", bx, by));
+		CHECK(glide(*p, ax, ay, bx, by, [&] { float a = 0, b = 0; return p->ui->locate("panel:pour", a, b); }) == 0);
+	}
+	SUBCASE("gone as the hand leaves their zone, and at Escape") {
+		const std::unique_ptr<lab::Pupil> p = free_bench(items);
+		hover(*p);
+		float x = 0, y = 0;
+		REQUIRE(p->ui->locate("item:big", x, y));
+		glide(*p, x, y, x - 700, y, [] { return true; });
+		float a = 0, b = 0;
+		CHECK_FALSE(p->ui->locate("panel:pour", a, b));
+		const std::unique_ptr<lab::Pupil> q = free_bench(items);
+		hover(*q);
+		q->ui->key(lab::Ui::KeyEscape);
+		q->frame(1.0 / 60.0);
+		CHECK_FALSE(q->ui->locate("panel:pour", a, b));
+		CHECK(q->ui->locate("item:held", a, b)); // (still in hand)
 	}
 }
