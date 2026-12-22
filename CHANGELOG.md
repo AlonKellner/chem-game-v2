@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 755; remote runs held 15 minutes at most, in turn, never one shard for life)
+
+- `docs/TDD_755_HOLD_LESS.md`. Tooling only: no behaviour of the lab and no record moves.
+- A session's remote run waits on this Mac 15 minutes at most for the trains (3 hours before: 95 minutes at the median on
+  12-22). At most 16 jobs are pushed a minute, and each run starts at least 3 shards at once (1 before, for its whole life,
+  where many went together). The runs' keeper runs main's code.
+
 ## 0.751.1 (2026-12-22, Stage 746; a game train's verdict over another game land)
 
 - `docs/TDD_746_GAME_CARRY.md`. Tooling only: no behaviour of the lab and no record moves.
