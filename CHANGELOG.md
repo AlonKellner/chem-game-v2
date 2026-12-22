@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 719; how accurate glassware is)
+
+- `docs/TDD_719_GLASSWARE.md`. First-year experiment 1 (T-Y1-1, R-Y1-1): a new experiment, no kernel or lab change.
+- **`glassware`**: about 10 mL of water measured by a 50 mL beaker, a 25 mL measuring cylinder, a 50 mL burette and a
+  10 mL pipette, each read by its own marks and weighed on the analytical balance; each glass's error against its
+  class, an unknown's density by the pipette checked on the density meter, and which glass to trust. Replicates wait
+  for T-TOOL-1 and R-TOOL-1 (new row T-Y1-1b).
+
 ## 0.710.3 (2026-12-22, Stage 696; a smooth record walked before the main it lands on is refused)
 
 - `docs/TDD_696_RECORDS_WALKED_ON.md`. Tooling only: no behaviour of the lab and no record moves.
