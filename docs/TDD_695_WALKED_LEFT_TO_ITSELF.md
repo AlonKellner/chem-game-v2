@@ -33,7 +33,8 @@ finds goes to the user through the inbox, because a row there is a jump on main 
 Each of the nine played to its end: one gesture, 12.2 s of the screen's, nothing unresolved. Seven hold `SM1` with no
 row: complexes, mercury, iodine, cold_finger, cold_flask, round_flask, layers. Two have a row, each a jump on main
 today, sent to the user through the inbox (question 175) with pictures of before and after
-(`~/Library/Caches/chem-game-v2/evidence/stage695/`):
+(`~/Library/Caches/chem-game-v2/evidence/stage695/`). The user, 2026-12-22: "all as recommended": both recorded as
+standing, sides owned by Sep and dew's heap by Pack, so the daily walk holds all nine from now on:
 
 | Experiment | Row | When | How much | What it is |
 |---|---|---|---|---|
@@ -54,4 +55,4 @@ today, sent to the user through the inbox (question 175) with pictures of before
 |---|---|
 | The watched step and the walk's list | done |
 | The nine walked on the runners, their rows listed for the user | done: two rows (§4), inbox question 175 |
-| Their records written | waits for the inbox |
+| Their records written | done: the user, 2026-12-22 (question 175), "all as recommended": the two rows standing, sides owned by Sep, dew's heap by Pack |
