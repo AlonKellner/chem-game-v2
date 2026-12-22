@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 794; a stage below that is not queued is said so)
+## 0.794.0 (2026-12-22, Stage 794; a stage below that is not queued is said so)
 
 - `docs/TDD_794_BELOW_NOT_QUEUED.md`. Tooling only: no behaviour of the lab and no record moves.
 - A branch held for a stage below it that has left the queue is said loudly (`!!`), with what to do, not "held until it
