@@ -84,4 +84,12 @@ what it pours lands there (Stage 721 drew it falling; it now arrives) and lies a
 
 ## 6. Records
 
-To be filled at the ask.
+Made again on the Mac (`make sessions`, `make records`), against Stage 721's (this branch's base):
+
+- The sessions: every reading within its instrument's resolution (946 moved, the most by 0.207 of one).
+- One verify record beyond: **ammine** (5357 readings moved, the most by 2.8 of its resolution): the ice bath's water,
+  160.394 g recorded, 160.422 g now (0.028 g, its resolution 0.01 g), from step 23 on. Traced: the beaker's ammonia,
+  beyond the room's air where its solution holds no free ammonia of its own (its copper holds it; Stage 721 counts it
+  the solution's vapour only where its dissolved form is there), and the crucible's as the salt is heated, lie as light
+  layers under their tops and leave at their mouths' share. Listed for the user (`make approvals`).
+- Every other record within its resolution; the pace held (alum's, copper_cycle's: see §4).
