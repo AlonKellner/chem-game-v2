@@ -183,6 +183,96 @@ auto Lab::Impl::vortex(const Item &x) const -> double {
 	return x.share < 1.0 ? std::min(1.0, x.share * chem::portable::cbrt(x.swirl / x.share_energy)) : 1.0;
 }
 
+auto Lab::Impl::vortex(const Item &x, double extra_cm3) const -> double {
+	const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+	if (!(extra_cm3 > 0.0) || g == nullptr || !(x.swirl > 0.0)) {
+		return vortex(x);
+	}
+	double mixture = 0.0, sediment = 0.0;
+	lying_in(x, mixture, sediment);
+	const double share = contents::swirl(*g, turn_of(x), std::max(mixture - extra_cm3, 0.0), sediment + extra_cm3, liquid_g(x), x.swirl).share;
+	return share < 1.0 ? std::min(1.0, share) : 1.0;
+}
+
+// (Stage 701, GAME_SPEC §11 A heap that goes) a heap on its floor that melts or dissolves is drawn going, its height falling
+// by no more than SM1's reach a picture (as Stage 693's lift): what of it a picture still draws past what is real is the
+// picture's alone (going_ml, its solids as last drawn for their colour, its strata as last drawn where none is left), and
+// the vortex hangs over it as it is drawn. A heap that grows is drawn as it is
+auto Lab::Impl::going_into(const Item &x, ItemView &v) const -> void {
+	Item::Going &g = x.going;
+	if (g.stamp != stamp) {
+		g.stamp = stamp;
+		g.was_ml = g.last_ml;
+		g.was_mass_g = g.mass_g;
+		g.was_solid_g = g.solid_g;
+	}
+	const double real = v.liquid_ml > 0.0 || v.solid_ml > 0.0 ? std::max(v.sediment_ml(), 0.0) : 0.0;
+	// (what went stayed in it, as water or as a solute: a heap poured or tipped out is gone at once, where it lands)
+	double mass = 0.0, solid = 0.0;
+	for (const SubstanceView &s : v.contents) {
+		mass += s.wall ? 0.0 : s.g;
+		solid += s.phase == 's' && !s.wall ? s.g : 0.0;
+	}
+	const bool poured = g.was_solid_g - solid > 0.0 && g.was_mass_g - mass >= 0.5 * (g.was_solid_g - solid);
+	g.mass_g = mass;
+	g.solid_g = solid;
+	// (a sludge looser than a heap: level, its height its bulk over the floor; as the scene's bulk, to a thousandth in its log)
+	const bool level = v.bed_share > 0.0 && v.bed_share < contents::PACKING && std::round(1000.0 * std::log(contents::PACKING / v.bed_share)) > 0.0;
+	double drawn = real;
+	if (!level && !poured && real < g.was_ml && g.solids_ml > 0.0) {
+		const double cm = SmoothMeasure{}.reach_px / glass::fit_px_per_cm(cols, rows);
+		drawn = std::max(real, contents::heap_least(g.was_ml / contents::PACKING, contents::REPOSE * v.heaps(), cm) * contents::PACKING);
+	}
+	g.last_ml = drawn;
+	const double rest = drawn - real;
+	if (rest > 1e-9) {
+		v.going_ml = rest;
+		for (const SubstanceView &s : g.solids) {
+			SubstanceView out = s;
+			const double k = rest / g.solids_ml;
+			out.ml *= k;
+			out.g *= k;
+			out.mol *= k;
+			out.particles = static_cast<int64_t>(static_cast<double>(out.particles) * k);
+			v.going.push_back(std::move(out));
+		}
+		if (v.strata.empty()) {
+			double cm3 = 0.0;
+			for (const ItemView::Stratum &d : g.strata) {
+				cm3 += d.cm3;
+			}
+			for (const ItemView::Stratum &d : g.strata) {
+				ItemView::Stratum out = d;
+				const double k = cm3 > 0.0 ? rest / cm3 : 0.0;
+				out.cm3 *= k;
+				for (auto &[species, of] : out.solids) {
+					of *= k;
+				}
+				for (double &n : out.grains) {
+					n *= k;
+				}
+				v.strata.push_back(std::move(out));
+			}
+		}
+		if (v.vortex > 0.0) {
+			v.vortex = vortex(x, rest);
+		}
+	}
+	if (real > 0.0) {
+		g.solids.clear();
+		g.solids_ml = 0.0;
+		for (const SubstanceView &s : v.contents) {
+			if (s.phase == 's' && !s.wall && s.ml > 0.0) {
+				g.solids.push_back(s);
+				g.solids_ml += s.ml;
+			}
+		}
+		if (!v.strata.empty()) {
+			g.strata = v.strata;
+		}
+	}
+}
+
 // (Stage 316) a solid of fewer grains than flocs::SETTLING_GRAINS: a lump, whole, lying whatever a suspension does
 static bool lump(const CellState &c, size_t s) {
 	return !(s < c.particles.size() && c.particles[s] >= flocs::SETTLING_GRAINS);
