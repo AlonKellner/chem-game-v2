@@ -176,9 +176,15 @@ auto Ui::Impl::note_flows() -> void {
 			const auto seen_ml = [&](double ml) { // (too little to see come or go: none)
 				return g != nullptr && std::fabs(g->level(v.condensed_ml) - g->level(std::max(v.condensed_ml - ml, 0.0))) >= SEEN_FLOW_PX * (bench_cm_x(1.0f) - bench_cm_x(0.0f));
 			};
+			// (Stage 764, the inbox: falls are Stage 720's) solids gained while solids are in the air into it (a pourer's
+			// `lands_into` it, a solid `aloft`): drawn by their fall, not here
+			const bool falling = came > 0.0 && std::any_of(view.items.begin(), view.items.end(), [&](const ItemView &o) {
+				return o.lands_into == i && std::any_of(o.aloft.begin(), o.aloft.end(), [](const ItemView::Aloft &a) { return a.solid; });
+			});
 			const bool liquid_gone = !(v.liquid_ml > 0.0) && f.ml > 0.0 && seen_ml(-f.ml) && !(clock - f.seen < RUNS_ON_S && f.was < 0.0 && -f.was * dt >= f.ml);
-			if ((came != 0.0 && seen_ml(came)) || liquid_gone) {
-				f.changes.push_back({ clock, came != 0.0 && seen_ml(came) ? came : 0.0, liquid_gone ? f.ml : 0.0, f.last });
+			const bool solids = came != 0.0 && !falling && seen_ml(came);
+			if (solids || liquid_gone) {
+				f.changes.push_back({ clock, solids ? came : 0.0, liquid_gone ? f.ml : 0.0, f.last });
 			}
 		}
 		f.solid = v.solid_ml;
