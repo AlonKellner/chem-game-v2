@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 771; a branch whose own gate passed lands alone)
+## 0.776.2 (2026-12-22, Stage 771; a branch whose own gate passed lands alone)
 
 - `docs/TDD_771_LANDS_ALONE.md`. Tooling only: no behaviour of the lab and no record moves.
 - A queued branch whose own gate passed lands with no train, made on main as a train is, where that verdict holds on
