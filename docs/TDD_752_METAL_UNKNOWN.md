@@ -64,4 +64,4 @@ support.
 | 1 | Bench, tutorial, experiments.json and sources entries | done |
 | 2 | Tests, verify in three modes | done |
 | 3 | Records (`make records`), the smooth walk once on the final commit | done |
-| 4 | Sign-off | request 294 rejected for its four rows recorded standing; asked again with none recorded |
+| 4 | Sign-off | the inbox, on the user's behalf, 2026-12-22 (inbox request 328; request 294 rejected for its four rows recorded standing, now none recorded) |
