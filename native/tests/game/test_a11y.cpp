@@ -142,11 +142,11 @@ TEST_CASE("a11y: the demo's screen as a tree: every element located within its r
 	CHECK(bench->role == Role::Grid);
 	CHECK(bench->cols == 56);
 	CHECK(bench->rows == 30);
-	// an item: its id and kind in words
+	// an item: its id and what it is, in words (Stage 688: a vessel's glassware)
 	const Element *flask = find(tree, "item:flask");
 	REQUIRE(flask != nullptr);
 	CHECK(flask->role == Role::Item);
-	CHECK(flask->label == "flask, vessel");
+	CHECK(flask->label == "flask, conical flask");
 	CHECK(flask->group == "cabinet");
 	const Element *speed = find(tree, "speed:1");
 	REQUIRE(speed != nullptr);

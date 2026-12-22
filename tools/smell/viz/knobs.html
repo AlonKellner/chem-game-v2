@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The bands' knobs</title>
+<style>
+	:root { --paper: #f4f1ea; --ink: #1f1d1a; --faint: #6e6a64; --line: #d9d4c8; --card: #fbf9f4; --go: #2f5d8a; }
+	* { box-sizing: border-box; }
+	body { margin: 0; background: var(--paper); color: var(--ink); font: 14px/1.4 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+	main { display: grid; grid-template-columns: minmax(340px, 430px) 1fr; gap: 18px; padding: 14px 18px; align-items: start; }
+	h1 { font-size: 17px; margin: 0 0 2px; }
+	h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); margin: 14px 0 4px; }
+	p { margin: 2px 0 8px; color: var(--faint); max-width: 62em; }
+	.card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+	.row { display: grid; grid-template-columns: 118px 1fr 46px 58px; gap: 8px; align-items: center; min-height: 26px; }
+	.row label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.row output { font-variant-numeric: tabular-nums; text-align: right; color: var(--faint); }
+	.row .out { font-size: 12px; color: var(--faint); white-space: nowrap; }
+	.row.off label, .row.off output { color: #b3ada2; }
+	input[type=range] { width: 100%; margin: 0; }
+	select, button { font: inherit; padding: 3px 6px; border: 1px solid var(--line); border-radius: 5px; background: #fff; color: var(--ink); max-width: 100%; }
+	button { cursor: pointer; }
+	.pick { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 6px 8px; align-items: center; }
+	.pick select { width: 100%; }
+	.line { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin: 4px 0; }
+	.views { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; position: sticky; top: 10px; }
+	figure { margin: 0; }
+	figcaption { color: var(--faint); font-size: 12px; margin-top: 4px; max-width: 46em; }
+	canvas { display: block; border-radius: 6px; background: #ddd; max-width: 100%; height: auto; }
+	.sw { display: inline-block; width: 15px; height: 15px; border-radius: 3px; border: 1px solid var(--line); vertical-align: -3px; }
+	textarea { width: 100%; height: 62px; font: 11px/1.3 ui-monospace, Menlo, monospace; border: 1px solid var(--line); border-radius: 5px; background: #fff; color: var(--ink); }
+	#err { color: #a33; white-space: pre-wrap; }
+	@media (max-width: 900px) { main { grid-template-columns: 1fr; } .views { position: static; } }
+</style>
+</head>
+<body>
+<main>
+<section>
+	<h1>The bands' knobs</h1>
+	<p>Every number of a look, free to move. The large picture is what the sliders say, drawn by the game's own shader; the small one is the row as it was found, for comparison. "Out": the number set to the table's middle value, the same for every compound, which is what taking it out of the model would mean.</p>
+	<div class="card">
+		<div class="pick">
+			<label for="table">Table</label><select id="table"></select>
+			<label for="row">Compound</label><select id="row"></select>
+		</div>
+		<div class="line"><span id="words" style="color:var(--faint)"></span></div>
+		<div class="line"><button id="reset">Back to the row as found</button><button id="rand">A random look</button><button id="allin">Nothing out</button></div>
+	</div>
+	<h2>The two colours</h2>
+	<div class="card" id="colours"></div>
+	<h2>The form</h2>
+	<div class="card" id="knobs"></div>
+	<h2>The edge</h2>
+	<div class="card">
+		<p style="margin:0 0 6px">Two widths, added to the pixel: both at 0 is the edge a pixel wide, as the game draws it today. Each works whatever the other is.</p>
+		<div id="edge"></div>
+		<div class="line"><label><input type="checkbox" id="research"> draw the research's old soft edge instead (for comparison)</label></div>
+	</div>
+	<h2>The view</h2>
+	<div class="card" id="view">
+		<div class="line">
+			<label><input type="radio" name="mode" value="0" checked> the glyph</label>
+			<label><input type="radio" name="mode" value="1"> a whole screen of it</label>
+			<label><input type="checkbox" id="motion" checked> moving</label>
+			<label><input type="checkbox" id="pulse"> pleasantness pulse</label>
+		</div>
+	</div>
+	<h2>These numbers</h2>
+	<textarea id="numbers" readonly></textarea>
+	<div id="err"></div>
+</section>
+<section class="views">
+	<figure><canvas id="big" width="640" height="640" style="width:640px"></canvas><figcaption id="bigsaid">What the sliders say.</figcaption></figure>
+	<figure><canvas id="ref" width="300" height="300" style="width:300px"></canvas><figcaption id="refsaid">The row as found.</figcaption></figure>
+</section>
+</main>
+<script>
+const D = __DATA__;
+const $ = id => document.getElementById(id);
+const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else e.setAttribute(k, v); } for (const k of kids) e.append(k); return e; };
+const errors = [];
+const fail = m => { errors.push(String(m)); $('err').textContent = errors.join('\n'); };
+window.addEventListener('error', e => fail(e.message || e));
+
+// ---- a row's numbers to a colour (smell/learned.py's colour_torch)
+function linearOf(L, a, b) {
+	const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, s = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3;
+	return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s];
+}
+function colourOf(c) {
+	const L = 0.30 + 0.65 * c[0], dx = c[1] * 2 - 1, dy = c[2] * 2 - 1;
+	const share = Math.max(Math.abs(dx), Math.abs(dy)), n = Math.max(Math.hypot(dx, dy), 1e-6), ux = dx / n, uy = dy / n;
+	let lo = 0, hi = 0.4;
+	for (let i = 0; i < 9; i++) { const mid = 0.5 * (lo + hi); if (linearOf(L, ux * mid, uy * mid).every(v => v >= -0.0005 && v <= 1.0005)) lo = mid; else hi = mid; }
+	return linearOf(L, ux * lo * share, uy * lo * share).map(v => { v = Math.min(Math.max(v, 1e-6), 1); return v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055; });
+}
+const softOf = k => D.soft_most * Math.pow(k, 1.5);  // procedural.soft_of
+const css = c => 'rgb(' + c.map(v => Math.round(255 * v)).join(',') + ')';
+
+// ---- the state: 17 numbers (6 of colour, 9 knobs, the softness, how much of it before the morph), which are out, the view
+const NAMES = D.names;  // 17
+const SAID = D.said;    // what each does, a line
+const S = { v: NAMES.map(() => 0.5), out: NAMES.map(() => false), edge: 'pixel', mode: 0, motion: true, pulse: false, zoom: 1, pleasant: 0, shift: [0, 0], clock: 0, level: 0 };
+let table = null, found = null;
+const value = k => S.out[k] ? table.middle[k] : S.v[k];
+const numbers = v => ({ knobs: v.slice(6, 15), fg: colourOf(v.slice(0, 3)), bg: colourOf(v.slice(3, 6)), soft: v[15], after: v[16] });
+
+// ---- the shader
+const glc = document.createElement('canvas');
+glc.width = 1280; glc.height = 1280;
+const gl = glc.getContext('webgl2', { alpha: true, premultipliedAlpha: false, antialias: false, preserveDrawingBuffer: true });
+const U = {};
+let prog = null;
+function program() {
+	if (!gl) return fail('this browser has no WebGL 2');
+	const made = (type, text) => { const s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) fail(gl.getShaderInfoLog(s)); return s; };
+	prog = gl.createProgram();
+	gl.attachShader(prog, made(gl.VERTEX_SHADER, D.shader.vertex));
+	gl.attachShader(prog, made(gl.FRAGMENT_SHADER, D.shader.fragment));
+	gl.linkProgram(prog);
+	if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { fail(gl.getProgramInfoLog(prog) || 'the program did not link'); prog = null; return; }
+	gl.useProgram(prog);
+	gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+	gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+	const at = gl.getAttribLocation(prog, 'corner');
+	gl.enableVertexAttribArray(at);
+	gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
+	gl.disable(gl.BLEND);
+	for (const n of ['u_res', 'u_centre', 'u_unit', 'u_mode', 'u_sharp', 'u_a', 'u_b', 'u_a_bg', 'u_a_fg', 'u_b_bg', 'u_b_fg', 'u_shift', 'u_pleasant', 'u_pleasant_b', 'u_level', 'u_peak', 'u_face',
+		'u_dir', 'u_cell', 'u_plume_a', 'u_plume_b', 'u_gain', 'u_alpha', 'u_soft', 'u_after']) U[n] = gl.getUniformLocation(prog, n);
+}
+function paint(canvas, look, edge, o) {
+	if (!prog) return;
+	const w = canvas.width, h = canvas.height;
+	gl.viewport(0, 0, w, h);
+	gl.uniform2f(U.u_res, w, h);
+	gl.uniform2f(U.u_centre, 0, 0);
+	gl.uniform1f(U.u_unit, o.unit);
+	gl.uniform1i(U.u_mode, o.mode);
+	gl.uniform1i(U.u_sharp, edge === 'research' ? 0 : 1);
+	gl.uniform1f(U.u_soft, edge === 'own' ? softOf(look.soft) : 0);
+	gl.uniform1f(U.u_after, edge === 'own' ? softOf(look.after) : 0);
+	gl.uniform1fv(U.u_a, look.knobs); gl.uniform3fv(U.u_a_bg, look.bg); gl.uniform3fv(U.u_a_fg, look.fg);
+	gl.uniform1fv(U.u_b, look.knobs); gl.uniform3fv(U.u_b_bg, look.bg); gl.uniform3fv(U.u_b_fg, look.fg);
+	gl.uniform2f(U.u_shift, S.shift[0], S.shift[1]);
+	gl.uniform1f(U.u_pleasant, S.pulse ? S.pleasant : 0); gl.uniform1f(U.u_pleasant_b, 0);
+	gl.uniform1f(U.u_level, S.pulse ? S.level : 0);
+	gl.uniform1f(U.u_peak, D.design.peak);
+	gl.uniform1f(U.u_face, S.pulse ? D.design.face : 0);
+	gl.uniform1f(U.u_dir, look.knobs[2]);
+	gl.uniform1f(U.u_cell, D.design.cell);
+	gl.uniform4fv(U.u_plume_a, [0, 0, 1, 0]); gl.uniform4fv(U.u_plume_b, [0, 0, 1, 0]);
+	gl.uniform1f(U.u_gain, 0); gl.uniform1f(U.u_alpha, 1);
+	gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+	const ctx = canvas.getContext('2d');
+	ctx.clearRect(0, 0, w, h);
+	ctx.drawImage(glc, 0, glc.height - h, w, h, 0, 0, w, h);
+}
+let dirty = true;
+function draw() {
+	const big = $('big'), ref = $('ref');
+	const v = NAMES.map((_, k) => value(k));
+	paint(big, numbers(v), S.edge, { unit: big.height / 2 * S.zoom, mode: S.mode });
+	if (found) paint(ref, numbers(found.v), found.edge, { unit: ref.height / 2 * S.zoom, mode: S.mode });
+	dirty = false;
+}
+let last = 0;
+function frame(ms) {
+	const dt = Math.min((ms - last) / 1000, 0.1); last = ms;
+	if (S.motion) { S.shift[0] += D.design.speeds[0] * dt; S.shift[1] += D.design.speeds[1] * dt; dirty = true; }
+	if (S.pulse) { S.clock += dt; const s = (S.clock % D.design.period) / D.design.up; S.level = s < 1 ? 0.5 * (1 - Math.cos(2 * Math.PI * s)) : 0; dirty = true; }
+	if (dirty) draw();
+	requestAnimationFrame(frame);
+}
+
+// ---- the sliders
+const rows = [];
+function slider(into, k) {
+	const range = el('input', { type: 'range', min: '0', max: '1', step: '0.005', title: SAID[k] });
+	const out = el('output'), box = el('input', { type: 'checkbox', title: 'every compound given the table\'s middle value of it' });
+	const row = el('div', { class: 'row', title: SAID[k] }, el('label', { text: NAMES[k] }), range, out, el('label', { class: 'out' }, box, ' out'));
+	range.addEventListener('input', () => { S.v[k] = +range.value; if (k >= 15) S.edge = 'own'; said(); });
+	box.addEventListener('change', () => { S.out[k] = box.checked; said(); });
+	into.append(row);
+	rows[k] = { row, range, out, box };
+}
+function said() {
+	NAMES.forEach((_, k) => {
+		const r = rows[k];
+		r.range.value = value(k); r.range.disabled = S.out[k]; r.box.checked = S.out[k];
+		r.out.textContent = value(k).toFixed(2);
+		r.row.classList.toggle('off', S.out[k] || (k >= 15 && S.edge !== 'own'));
+	});
+	const v = NAMES.map((_, k) => value(k)), look = numbers(v);
+	$('sw').innerHTML = '';
+	$('sw').append('front ', el('span', { class: 'sw', style: 'background:' + css(look.fg) }), '  back ', el('span', { class: 'sw', style: 'background:' + css(look.bg) }));
+	const outs = NAMES.filter((_, k) => S.out[k] && (k < 15 || S.edge === 'own'));
+	$('bigsaid').textContent = 'What the sliders say' + (outs.length ? ', with ' + outs.join(', ') + ' out (the table\'s middle).' : '.') +
+		(S.edge === 'own' && (v[15] > 0 || v[16] > 0) ? ' The edge\'s softness: ' + softOf(v[15]).toFixed(2) + ' before the morph, ' + softOf(v[16]).toFixed(2) + ' after it (in the field\'s units; 0.5: about the research\'s soft pictures).' : '');
+	$('numbers').value = JSON.stringify({ table: table.name, compound: found ? found.id : null, edge: S.edge, out: outs, numbers: Object.fromEntries(NAMES.map((n, k) => [n, +v[k].toFixed(3)])) });
+	$('research').checked = S.edge === 'research';
+	dirty = true;
+}
+function load() {
+	table = D.tables[$('table').value];
+	const keep = $('row').value;
+	$('row').innerHTML = '';
+	table.ids.forEach((id, i) => $('row').append(el('option', { value: String(i), text: id })));
+	const again = table.ids.indexOf(keep);
+	$('row').value = String(again >= 0 ? again : Math.max(table.ids.indexOf('ammonia'), 0));
+	row();
+}
+function row() {
+	const i = +$('row').value;
+	found = { id: table.ids[i], v: table.rows[i].slice(), edge: 'own' };
+	S.v = found.v.slice();
+	S.edge = 'own';
+	S.pleasant = D.pleasant[found.id] || 0;
+	$('words').textContent = (D.words[found.id] || '') + (D.pleasant[found.id] !== undefined ? '  (pleasantness ' + D.pleasant[found.id].toFixed(2) + ')' : '');
+	$('refsaid').textContent = found.id + ', as found in "' + table.label + '".';
+	said();
+}
+function start() {
+	program();
+	const c = $('colours');
+	for (let k = 0; k < 6; k++) slider(c, k);
+	c.append(el('div', { class: 'line', id: 'sw' }));
+	for (let k = 6; k < 15; k++) slider($('knobs'), k);
+	for (let k = 15; k < 17; k++) slider($('edge'), k);
+	const zoom = el('input', { type: 'range', min: '-2', max: '3', step: '0.01', value: '0' }), zs = el('output', { text: '1.00x' });
+	zoom.addEventListener('input', () => { S.zoom = Math.pow(2, +zoom.value); zs.textContent = S.zoom.toFixed(2) + 'x'; dirty = true; });
+	$('view').append(el('div', { class: 'row' }, el('label', { text: 'zoom' }), zoom, zs, el('span')));
+	Object.entries(D.tables).forEach(([key, t]) => $('table').append(el('option', { value: key, text: t.label })));
+	$('table').addEventListener('change', load);
+	$('row').addEventListener('change', row);
+	$('reset').addEventListener('click', () => { S.out = NAMES.map(() => false); row(); });
+	$('allin').addEventListener('click', () => { S.out = NAMES.map(() => false); said(); });
+	$('rand').addEventListener('click', () => { S.v = NAMES.map((_, k) => k === 8 ? 0.15 : k >= 15 ? Math.random() * 0.6 : 0.05 + 0.9 * Math.random()); S.out = NAMES.map(() => false); said(); });
+	$('research').addEventListener('change', e => { S.edge = e.target.checked ? 'research' : 'own'; said(); });
+	document.querySelectorAll('input[name=mode]').forEach(r => r.addEventListener('change', () => { S.mode = +r.value; dirty = true; }));
+	$('motion').addEventListener('change', e => { S.motion = e.target.checked; });
+	$('pulse').addEventListener('change', e => { S.pulse = e.target.checked; S.clock = 0; S.level = 0; dirty = true; });
+	load();
+	requestAnimationFrame(frame);
+	if (location.hash === '#selftest') setTimeout(() => {
+		const px = $('big').getContext('2d').getImageData(0, 0, 64, 64).data;
+		let lo = 255, hi = 0;
+		for (let i = 0; i < px.length; i += 4) { lo = Math.min(lo, px[i]); hi = Math.max(hi, px[i]); }
+		document.body.append(el('pre', { id: 'selftest', text: JSON.stringify({ program: !!prog, errors, tables: Object.keys(D.tables).length, rows: table.ids.length, drawn: hi > lo }) }));
+	}, 600);
+}
+start();
+</script>
+</body>
+</html>
