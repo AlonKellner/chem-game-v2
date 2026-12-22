@@ -58,10 +58,18 @@ name.**
 
 So 3,225 cached entries read nothing their keys leave out.
 
+## 4. Found at the land (2026-12-22)
+
+The first train, 3991d3191 (run 50982384915), failed `train_self_test` on a Linux runner. The self-test's trains asked
+`hold_stacked`, which read the repository's own `main`, and a runner's checkout has no branch `main`. The Mac has one, so
+the gate passed here. The self-test now never reads it (`LAND_BELOW=0`), and `by_below`'s own cases still hold the rule.
+Checked in a clone with no `main`: the self-test failed before the fix and passes after it.
+
 ## Phases
 
 | Phase | Status |
 |---|---|
 | A stacked stage held, or behind the one it is made on | done: `train.py --self-test`, and the day's branches |
 | The stopped entries audited to their end | done, 2026-12-22: 271 run, none reads a file its key does not name (run 50935104421) |
+| The train's self-test on a checkout with no `main` | done, 2026-12-22 (§4) |
 | The gate | ok, 2026-12-22, with main and 678 merged: 1,716 entries run in 112 s, all 57 of the tooling's among them; 707 left to main's verification, none of them the tooling's |

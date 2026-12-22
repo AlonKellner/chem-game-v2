@@ -5037,6 +5037,9 @@ def main(argv):
         ci.no_github()  # (Stage 626)
         import tempfile  # (Stage 597) never the user's own list of approvals
         os.environ["CHEM_APPROVALS"] = tempfile.mkdtemp(prefix="approvals.")
+        # (Stage 687) never this repository's main: a runner's checkout has no branch main (train 3991d3191 failed so);
+        # `by_below`'s own cases hold the stacked stages' rule
+        globals()["LAND_BELOW"] = "0"
         return self_test()
     if argv[:1] == ["enqueue"] and len(argv) == 4:
         print(f"train: {argv[1]} queued, {enqueue(*argv[1:])} in the queue")
