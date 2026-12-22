@@ -73,7 +73,7 @@ Cost (`make pass-times`, the meniscus play, plain, three turns): the whole room 
 | 702.2 | The question (189): B | done |
 | 702.3 | B: the turn cut, then the meetings cut in the liquid; the cut ray's way kept | done |
 | 702.4 | ctest `meniscus_stripe`; the budget | done |
-| 702.5 | The gate; records; the ask | |
+| 702.5 | The ask (request 219, signed); the gate, which the land waits for | signed |
 
 ## Open
 
