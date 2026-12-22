@@ -8,6 +8,12 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.819.0 (2026-12-22, Stage 819; a game branch lands alone though main's measured shares are applied with it)
+
+- `docs/TDD_819_SHARES_THE_TRAINS.md`. Tooling only: no behaviour of the lab and no record moves.
+- The shares measured on main, written into a game train's tip, are the train's own: a direct land and a held train's
+  verdict no longer count them as the branch's stray files.
+
 ## 0.817.0 (2026-12-22, Stage 817; a repeated alarm answered whenever the inbox looks at it)
 
 - `docs/TDD_817_ALARMS_ANSWERED_WHEN_SEEN.md`. Tooling only: no behaviour of the lab and no record moves.

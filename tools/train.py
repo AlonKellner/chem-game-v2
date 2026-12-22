@@ -830,6 +830,9 @@ def make_train(entries, main_tip, scratch, per_entry=None, run=None, hold=None, 
 
 
 SHARES_FOLLOW = os.environ.get("LAND_SHARES_FOLLOW", "1")  # (Stage 416)
+# (Stage 819) the files the shares' follow-up writes on a game train's tip: the train's own, not a branch's (a direct
+# land of 810 was refused as "differs from what its gate judged" in them, 2026-12-22 21:19)
+SHARES_FILES = ("data/shares.json", "bench/verify/shares_pending.txt")
 
 
 def shares_module():
@@ -848,7 +851,7 @@ def shares_applied(scratch, tip, apply=None):
     except (OSError, ValueError, KeyError) as err:
         log(f"the train {tip[:9]}: the shares measured after a land not written in ({type(err).__name__}: {err})")
         return tip
-    if not done or not L.committed(scratch, ("data/shares.json", "bench/verify/shares_pending.txt"),
+    if not done or not L.committed(scratch, SHARES_FILES,
                                    f"{TRAIN_SUBJECT}{', '.join(done)}'s shares, measured on main after their land"):
         return tip
     top = L.out("rev-parse", "HEAD", cwd=scratch)
@@ -2817,7 +2820,7 @@ def remade_on(ref, tip, main_tip, new_main, carried, why, make=None, changed_of=
     if [e["branch"] for e, _ in again] != [e["branch"] for e, _ in carried]:
         log(f"the train {tip[:9]} on main's {new_main[:9]}: not every branch merged again: gated again")
         return None
-    stray = sorted(set(changed_of(tip, new_tip)) - set(changed_of(main_tip, new_main)) - set(VERSION_FILES))
+    stray = sorted(set(changed_of(tip, new_tip)) - set(changed_of(main_tip, new_main)) - set(VERSION_FILES) - set(SHARES_FILES))
     if stray:
         log(f"the train {tip[:9]} on main's {new_main[:9]}: its merges differ in {', '.join(stray[:5])}: gated again")
         return None
@@ -3198,7 +3201,8 @@ def direct_claimed(e, kind, judged, url, main_now, base, lane_name, scratch, car
             return True  # (left out by its merge: told, and out of the queue)
         tip, carried = made
         moved = set(changed(base, main_now))
-        stray = sorted(f for f in changed(judged, tip) if f not in moved and f not in VERSION_FILES and not soft_file(f))
+        stray = sorted(f for f in changed(judged, tip) if f not in moved and f not in VERSION_FILES and not soft_file(f)
+                       and f not in SHARES_FILES)  # (Stage 819: the shares' follow-up, the train's own)
         if stray:
             log(f"{e['branch']}: made on main's {main_now[:9]} it differs from what its gate judged in {', '.join(stray[:5])}: by a train")
             outcome(e["branch"], "queued")
@@ -4618,10 +4622,15 @@ def self_test_771():
         RECHECK["J"] = ["a_self_test"]
         assert not direct_land(e, "tools", gate=passed, carry=lambda *a: (True, ""), make=make, settle_=settle_,
                                recheck=lambda scratch, tip, names: False), "a script that fails here: by a train"
+        files[("J", "T")] = ["tools/x.py", "data/shares.json", "bench/verify/shares_pending.txt"]
+        DIRECT_SAID.clear()
+        RECHECK.pop("J", None)
+        assert direct_land(e, "tools", gate=passed, carry=lambda *a: (True, ""), make=make, settle_=settle_), \
+            "(Stage 819) the shares' follow-up is the train's own: lands"
         files[("J", "T")] = ["tools/x.py", "native/game/src/y.cpp"]
         DIRECT_SAID.clear()
         assert not direct_land(e, "tools", gate=passed, carry=lambda *a: (True, ""), make=make, settle_=settle_), "a stray file"
-        assert len(landed) == 1 and ("stage-9", "queued") in told
+        assert len(landed) == 2 and ("stage-9", "queued") in told
         assert not direct_land(e, "tools", gate=passed, carry=lambda *a: 1 / 0, make=make, settle_=settle_), \
             "told on this main already: not tried again"
         assert not CLAIMED, CLAIMED
