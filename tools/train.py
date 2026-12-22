@@ -2217,6 +2217,13 @@ class Gating:
         self.thread.join(s)
 
 
+# (Stage 791, docs/TDD_791_STACKED_KEPT.md) A stacked train whose train below passed CI but did not land (main moved,
+# its verdict not carried: made again) was dropped, its CI run cancelled: 7 from 14:00 to 18:30 on 12-22. Its own verdict
+# is kept now and settled over main as any train's is: its branches land where it carries over (carried_over: what the
+# train below changed counts as main's move), else they are made again. LAND_STACK_KEEP=0: dropped, as before.
+STACK_KEEP = os.environ.get("LAND_STACK_KEEP", "1")
+
+
 def unstacked(tip, carried, gating, why):
     """(Stage 309) A stacked train whose base did not land: its gates halted, its CI run cancelled, its branches
     queued again as they were (gated again on the next train)."""
@@ -2320,9 +2327,20 @@ def conduct_once(entries, which="game"):
             stacked = gated(made2)
     if stacked:
         tip2, carried2, gating2 = stacked
-        if not landed:
+        if not landed and not (state == "ok" and STACK_KEEP == "1"):
             unstacked(tip2, carried2, gating2, f"the train {tip[:9]} did not land")
             return landed
+        if not landed:  # (Stage 791) its own verdict kept: settled over main as any train's (carried_over, else made again)
+            log(f"the stacked train {tip2[:9]}: the train {tip[:9]} passed and did not land: its own verdict waited for, "
+                "then settled over main")
+            gating2.wait()
+            local2, state2, url2 = gating2.result
+            if state2 != "ok" or local2 != "ok":  # (its failure may be the train below's: queued again as they were)
+                unstacked(tip2, carried2, gating2, f"the train {tip[:9]} did not land")
+                return landed
+            landed2 = settle(tip2, tip, carried2, [e["branch"] for e, _ in carried2], local2, state2, url2,
+                             train_ref(1, which))
+            return landed2 or landed
         gating2.wait()
         local2, state2, url2 = gating2.result
         landed2 = settle(tip2, tip, carried2, [e["branch"] for e, _ in carried2], local2, state2, url2, train_ref(1, which))
@@ -3592,10 +3610,11 @@ def self_tests():
     import threading as th
     names_of = lambda c: [e["branch"] for e, _ in c]
     saved = {k: globals()[k] for k in ("prepare", "gates", "settle", "cancel_run", "outcome", "newer_entries",
-                                        "scratch_dir", "STACK_POLL_S", "LAND_STACK", "boarded")}
+                                        "scratch_dir", "STACK_POLL_S", "LAND_STACK", "boarded", "STACK_KEEP")}
     saved_out = L.out
     try:
-        for a_state, a_lands in (("ok", True), ("failed", False), ("ok", False)):
+        for a_state, a_lands, keep in (("ok", True, "0"), ("failed", False, "0"), ("ok", False, "0"), ("ok", False, "1"),
+                                       ("failed", False, "1")):
             b_made, said, settled, cancelled = th.Event(), [], [], []
 
             def fake_prepare(entries, base, scratch, on=None, ref=None):
@@ -3606,7 +3625,7 @@ def self_tests():
             def fake_gates(scratch, tip, entries, ref=None, halt=None):
                 if ref == train_ref(1):
                     b_made.set()
-                    halted = halt.wait(1 if a_state != "ok" or not a_lands else 0)
+                    halted = halt.wait(1 if a_state != "ok" or (not a_lands and keep == "0") else 0)
                     return ("ok", "stopped", "https://x/actions/runs/88") if halted else ("ok", "ok", "u2")
                 b_made.wait(2)
                 return "ok", a_state, "u1"
@@ -3616,6 +3635,7 @@ def self_tests():
                 return names if state == "ok" and (tip[0] == "B" or a_lands) else []
             globals().update(prepare=fake_prepare, gates=fake_gates, settle=fake_settle, cancel_run=cancelled.append,
                              outcome=lambda b, train, **more: said.append((b, train)), STACK_POLL_S=0.01, LAND_STACK="1",
+                             STACK_KEEP=keep,
                              newer_entries=lambda names, which="game": [{"branch": "stage-3"}], boarded=lambda es, aboard=(): es,
                              scratch_dir=lambda n=0, which="game": f"s{n}")
             L.out = lambda *a: "m" * 40
@@ -3624,6 +3644,9 @@ def self_tests():
             if a_lands:
                 assert got == ["stage-1", "stage-2", "stage-3"], got
                 assert settled == [("A", "m", "ok", "land/train"), ("B", "A", "ok", "land/train2")], settled
+                assert not cancelled and ("stage-3", "queued") not in said, (cancelled, said)
+            elif a_state == "ok" and keep == "1":  # (Stage 791) A passed, did not land: B's own verdict settled over main
+                assert got == ["stage-3"] and settled == [("A", "m", "ok", "land/train"), ("B", "A", "ok", "land/train2")], (got, settled)
                 assert not cancelled and ("stage-3", "queued") not in said, (cancelled, said)
             else:
                 assert got == [] and [t for t, *_ in settled] == ["A"], (got, settled)
