@@ -1,0 +1,6 @@
+{
+	"format": "chem-session/1",
+	"bench": "../../../data/benches/pressure.json",
+	"script": [{"do": "wait", "seconds": 1}],
+	"colour": "a key the format does not have"
+}
