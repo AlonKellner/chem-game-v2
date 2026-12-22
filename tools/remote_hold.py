@@ -51,6 +51,7 @@ REMOTE_MOST = 6  # (of twenty runners; remote_most() says it for the runners the
 HOLD_MOST_S = float(os.environ.get("REMOTE_HOLD_S", "900"))  # then in turn, whatever runs
 RELEASE_MOST = int(os.environ.get("REMOTE_RELEASE_MOST", "16"))  # (Stage 755) jobs pushed in one look, a train or none
 KEEP_POLL_S = 60
+STAY = os.environ.get("REMOTE_KEEPER_STAY", "1")  # (Stage 763) 0: the keeper ends when nothing is held, as before
 KEPT_S = 2 * 86400  # a file of a run gone on or dropped is kept this long (its wait reads it)
 
 
@@ -208,7 +209,8 @@ def lock_path():
 
 
 def keep():
-    """The keeper: one on the machine, until nothing is held."""
+    """The keeper: one on the machine. (Stage 763) It stays up when nothing is held (a look a minute, nothing asked of
+    GitHub then): while it holds the lock, a worktree on older tools never starts its own keeper with its older rules."""
     os.makedirs(folder(), exist_ok=True)
     lock = open(lock_path(), "a")
     try:
@@ -222,9 +224,9 @@ def keep():
     mine = own_text()
     while True:
         pause = step(api, lambda e: push(e, repo_dir), time.time(), lambda e: unref(e, repo_dir), say)
-        if not pause:
+        if not pause and STAY != "1":
             return 0
-        time.sleep(pause)
+        time.sleep(pause or KEEP_POLL_S)
         newer = newest()
         if newer and own_text(newer) != mine:
             # (Stage 755) the keeper is whichever worktree's make started it, its tools as old as that worktree's: on
@@ -251,9 +253,10 @@ def newest():
 
 
 def alive(start=True):
-    """Whether a keeper runs; where runs are held and none does, one is started (START)."""
-    if not held():
-        return True
+    """Whether a keeper runs; where none does, one is started (START): (Stage 763) whether or not a run is held, so
+    the keeper on main's code is the one that runs when an older worktree holds a run."""
+    if not held() and (STAY != "1" or os.environ.get("GITHUB_ACTIONS") or os.environ.get("CHEM_NO_KEEPER")):
+        return True  # (Stage 763: never a keeper of its own on a runner, nor for a test)
     os.makedirs(folder(), exist_ok=True)
     with open(lock_path(), "a") as lock:
         try:

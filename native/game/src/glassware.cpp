@@ -6,6 +6,7 @@
 #include "lab/contents.hpp"
 #include "lab/glassware_data.hpp"
 
+#include <bit>
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -51,7 +52,11 @@ double s_at(const Piece &p, double y) {
 	const bool up = p.at(1.0).y > p.at(0.0).y;
 	for (int i = 0; i < 80; ++i) {
 		const double mid = 0.5 * (lo + hi);
+		const bool still = mid == lo || mid == hi; // (as level's own search: from here every turn is the same)
 		((p.at(mid).y < y) == up ? lo : hi) = mid;
+		if (still) {
+			break;
+		}
 	}
 	return 0.5 * (lo + hi);
 }
@@ -616,12 +621,33 @@ double burst_default() {
 	return table().at("burst_kpa").get<double>() * 1000.0;
 }
 
+// (Stage 680) a kept vessel's radius at a height, a pure function of its shape (each a search along its outline): the
+// lab asks it at the same heights every step (its walls' cuts, its rings' middles, a flame's reach), so each thread keeps
+// the last answer of each slot. The same numbers, worked out once
+double radius_kept(const Vessel &v, const Chain &chain, bool out, double y) {
+	if (!kept(&v)) {
+		return radius_on(chain, y);
+	}
+	struct Slot {
+		uintptr_t of = 0; // (the vessel's address, its low bit its side; nought: empty)
+		double y = 0.0, r = 0.0;
+	};
+	thread_local std::vector<Slot> slots(4096);
+	const uintptr_t of = reinterpret_cast<uintptr_t>(&v) | (out ? 1u : 0u);
+	const uint64_t mixed = (std::bit_cast<uint64_t>(y) ^ (static_cast<uint64_t>(of) * 0x9e3779b97f4a7c15ull)) * 0xff51afd7ed558ccdull;
+	Slot &slot = slots[static_cast<size_t>(mixed >> 52)];
+	if (slot.of != of || slot.y != y) {
+		slot = Slot{ of, y, radius_on(chain, y) };
+	}
+	return slot.r;
+}
+
 double Vessel::radius_outside(double y) const {
-	return radius_on(outside, y);
+	return radius_kept(*this, outside, true, y);
 }
 
 double Vessel::radius_inside(double y) const {
-	return y < floor ? 0.0 : radius_on(inside, y);
+	return y < floor ? 0.0 : radius_kept(*this, inside, false, y);
 }
 
 // (Stage 312) The answer kept, on each thread, for the last few outlines asked (by the outline itself, piece for piece:
@@ -685,9 +711,19 @@ std::vector<std::unique_ptr<Vessel>> &kept_made() {
 } // namespace
 
 bool kept(const Vessel *v) {
+	// (Stage 680) once kept, kept as long as the program: each thread remembers those it has asked, no lock and no search
+	thread_local std::array<const Vessel *, 64> known{};
+	const Vessel *&slot = known[(reinterpret_cast<uintptr_t>(v) >> 4) % known.size()];
+	if (v != nullptr && slot == v) {
+		return true;
+	}
 	const std::lock_guard<std::mutex> hold(kept_lock());
 	const std::vector<std::unique_ptr<Vessel>> &made = kept_made();
-	return std::any_of(made.begin(), made.end(), [&](const std::unique_ptr<Vessel> &m) { return m.get() == v; });
+	const bool found = std::any_of(made.begin(), made.end(), [&](const std::unique_ptr<Vessel> &m) { return m.get() == v; });
+	if (found) {
+		slot = v;
+	}
+	return found;
 }
 
 const Vessel *find(std::string_view kind, double nominal_ml) {

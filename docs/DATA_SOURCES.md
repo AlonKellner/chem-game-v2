@@ -4208,6 +4208,28 @@ drops). Design: one hold a ring, its drops all of a mean size (no size distribut
 the side the condensate is on (the face whose gas holds the most of its vapour), into the vessel or what it stands
 in, or to the bench's puddle.
 
+## A wet wall dries (Stage 670)
+
+Dew leaves glass at the coefficient that laid it (Stage 425's analogy on Churchill and Chu's vertical wall), held here to
+a wall whose evaporation was weighed. Read 2026-12-21, the figures by eye from the scanned page.
+
+**A wetted wall in still air (measured).** T. Tsuchikawa, T. Ohsawa, A. Mizutani and A. Miyano, "Measurement of local
+vapor transfer from the vertical wetted surface" (AIVC airbase 4338, aivc.org): a wall 1.8 m high and 1 m wide of sixteen
+strips of wet filter paper on aluminium, each fed and its loss read apart, in a guard box at 20 °C and 35 % RH, air under
+0.1 m/s. The coefficient is the evaporation over the area and the vapour pressures' difference.
+
+- *Fig. 6*, a strip each: with the wall cooler (its case "Ts = Ta − 5") the air falls, and the top strip, which it meets
+  first, gives 13.2 g/(m² h mmHg); with it warmer ("+10") the bottom strip gives 15.2. Such a strip has nothing up its
+  flow: it is a wall 11 cm high, a beaker's height.
+- *Fig. 8*, the whole wall's mean at the difference reached: 5.3 at −4.75 K, 3.3 at −0.5, 6.1 at +4, 9.3 at +9. So the
+  two strips above are taken at −4.75 and +9 K.
+
+Gated by `test_condensation_lab.cpp`, "measured: a wet wall dries into still air": the lab's law on a wall of a strip's
+height, each within a quarter. Confidence: ±25 % (neighbouring strips scatter by as much and more: the cool wall's second
+strip reads 5.0, and the bottom strip at "+5" 7.6, some two thirds of the law's). Not modelled: the vapour's own lightness,
+which drives some of the flow where the glass is within a kelvin or two of the air (their finding: at −1.5 K it cancels
+the cold's).
+
 ## Frost's layer (Stage 441)
 
 How frost on a cold glass is drawn, from what frost is measured to be (the user's: "based on actual data";
@@ -4245,6 +4267,7 @@ Nichols, Mineralogical Society of America, handbookofmineralogy.org), but pericl
 | copper_hydroxide | spertiniite: n_α 1.720, n_γ > 1.800, n_β not determined | 1.76 (a lower bound; webmineral's Gladstone–Dale estimate 1.79) | estimated |
 | silver_chloride | chlorargyrite: isotropic 2.071 | 2.071 | measured |
 | barium_sulfate | baryte: 1.636, 1.637, 1.648 | 1.640 | measured |
+| quartz | quartz: uniaxial (+), n_ω 1.544, n_ε 1.553 (Stage 727) | 1.547 | measured |
 | barium_carbonate | witherite: 1.529, 1.676, 1.677 | 1.627 | measured |
 | calcium_carbonate | calcite: n_ω 1.658, n_ε 1.486 | 1.601 | measured |
 | gypsum | gypsum: 1.521, 1.523, 1.530 | 1.525 | measured |
@@ -5295,6 +5318,24 @@ NSRDS-NBS 36, a US government work, nvlpubs.nist.gov, SDS's table, p. 61 of the 
   share of salt and of soap is DLVO's. **Low confidence**: the measured tables (Bibette 1992, Tcholakova 2008, Feng 2013's
   Fig. 2.8) were not read; Dekker et al. 2020 (*Langmuir*, CC BY-NC-ND) found a squeezed SDS cream's rupture not set by
   this balance at all, at ionic strengths to 60 mM.
+
+
+## Sand (Stage 727)
+
+Sand, as a lab's washed white sand: pure alpha-quartz (SiO2, solid, its form "quartz"; the glass wall stays its own
+species, Stage 470's forms telling them apart). Read 2026-12-22.
+
+| Quantity | Value | Source | Class |
+|---|---|---|---|
+| Enthalpy of formation | −910.86 kJ/mol | NIST-JANAF (Chase 1998), as the NIST Chemistry WebBook gives it | measured |
+| Cp, S at 298.15 K | 44.58, 41.46 J/(mol K) | the WebBook's Shomate fit of Chase 1998 (298 to 847 K) at 298.15 K | measured |
+| Density | 2.65 g/cm³ | the Handbook of Mineralogy, quartz: D(meas.) 2.65 (D(calc.) 2.66) | measured |
+| Grains' index | 1.547 | the Handbook of Mineralogy: n_ω 1.544, n_ε 1.553, (2 n_ω + n_ε) / 3 | measured |
+| Colour | reflectance 0.85 | a white crystalline powder's, as the white precipitates' (Stage 76) | design |
+
+Inert on a bench: no reaction is listed for it. Its true solubility in water (some 6 mg/kg as silicic acid at 25 °C)
+and its slow attack by hot strong bases are left out (GAME_SPEC §20). The gate holds its thermochemical row and its
+density to these (`test_sources.cpp`), and its fit at 298.15 K to the Cp and S used.
 
 ## Potassium nitrate's heat and entropy of solution (Stage 673)
 
