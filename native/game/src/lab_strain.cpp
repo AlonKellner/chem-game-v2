@@ -73,7 +73,7 @@ auto Lab::Impl::wall_material(const Item &x) const -> const shock::Material * {
 }
 
 auto Lab::Impl::strain_walls() -> void {
-	const double dt = chem::ticks_seconds(sim->step_ticks());
+	const double dt = chem::ticks_seconds(STRAIN_EVERY * chem::STEP_TICKS); // (read a fifteenth of a lab-second at a time)
 	const uint16_t heat_bit = chem::process_bit(chem::Process::Heat);
 	const double warn = shock::warn_share();
 	for (size_t i = 0; i < items.size(); ++i) {
@@ -90,6 +90,23 @@ auto Lab::Impl::strain_walls() -> void {
 		const double strength = shock::strength(*m, table()), stiff = shock::stiffness(*m), own_e = shock::effusivity(p);
 		if (!(strength > 0.0) || !(p.conductivity > 0.0)) {
 			continue;
+		}
+		// (its cost) glass and contents all within a kelvin of the room, nothing carried of a contact: nothing strains it, and
+		// nothing is read (a contact that comes meanwhile is read as it comes against the last read, as an arrival)
+		{
+			const double room_k = world().meta(room).reservoir_temperature;
+			double tk = 0.0;
+			bool still = sim->temperature(x.cell, tk) && std::fabs(tk - room_k) < 1.0;
+			for (size_t k = 0; k < 3 && still; ++k) {
+				still = sim->temperature(x.rings[k], tk) && std::fabs(tk - room_k) < 1.0;
+			}
+			for (size_t k = 0; k < 6 && still && k < x.onset.size(); ++k) {
+				still = x.onset[k] < 0.05;
+			}
+			if (still && !x.cracked) {
+				x.strain = 0.0;
+				continue;
+			}
 		}
 		const std::vector<walls::Ring> rings = rings_now(x, g);
 		std::vector<CellId> column{ x.cell };
@@ -177,7 +194,10 @@ auto Lab::Impl::strain_walls() -> void {
 			}
 		}
 		// along its wall: once a profile is made, from a shell's length over its foot (lab/shock.hpp)
-		if (x.profile.length() > 0.0 && x.profile_made != x.hoop_made) {
+		// (its cost: every fourth read, about a quarter of a lab-second, each vessel at its own read of the four, not all at
+		// once; a profile changes over seconds)
+		const int64_t read = world().ticks() / (STRAIN_EVERY * chem::STEP_TICKS);
+		if (x.profile.length() > 0.0 && x.profile_made != x.hoop_made && ((read + static_cast<int64_t>(i)) % 4 == 0 || x.hoop_made == ~uint64_t{ 0 })) {
 			x.hoop_made = x.profile_made;
 			const walls::Ring &r = rings[1];
 			const double t = r.thickness_cm * 1e-2, beta = shock::shell_beta(std::max(r.radius * 1e-2 + 0.5 * t, 1e-4), t, m->poisson);

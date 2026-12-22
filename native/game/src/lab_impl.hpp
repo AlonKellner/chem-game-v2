@@ -1771,6 +1771,7 @@ struct Lab::Impl {
 
 	static constexpr size_t MAX_NOTICES = 2000;
 	static constexpr int64_t READ_EVERY = 15; // the detectors read a quarter of a lab-second at a time
+	static constexpr int64_t STRAIN_EVERY = 4; // (Stage 714) a glass's strain read a fifteenth of a lab-second at a time
 
 	void note(Notice::Level level, const std::string &about, const std::string &says);
 
