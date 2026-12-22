@@ -26,8 +26,8 @@ reuse them:
 - `liquids.json`, water's `solvent` rows (Lienhard, *A Heat Transfer Textbook*, Table A.3);
 - `walls.json`, `air` (the same, Table A.6).
 
-**`smell/` is apart.** Where that folder is present it is under CC BY-NC 4.0, not CC BY 4.0, with a licence file and
-credits of its own: its words come in part from Leffingwell & Associates' labels, which are CC BY-NC 4.0. A commercial
+**`smell/` is apart** (`smell/table.json`). Where that folder is present it is under CC BY-NC 4.0, not CC BY 4.0, with a licence file and
+credits of its own ([LICENSE.md](smell/LICENSE.md), [CREDITS.md](smell/CREDITS.md)): its words come in part from Leffingwell & Associates' labels, which are CC BY-NC 4.0. A commercial
 copy leaves it out.
 
 The code is under the MIT licence (`LICENSE` at the repository's root). This says what the sources' own pages say, as

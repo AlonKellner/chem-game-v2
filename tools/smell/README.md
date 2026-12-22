@@ -3,7 +3,9 @@
 The research and training pipeline of the smell track (`docs/roadmap/SMELL.md`, T-SMELL): a compound's smell
 predicted from its structure, a mixture's smell point, candidate looks, mappings from smell space to a look's
 parameters, and their cross-validated ranking. It has an environment of its own and is outside every gate; the game
-reads nothing here.
+reads nothing here. What the game reads is baked from it (Stage 684): `data/smell/table.json`, a part under CC BY-NC
+4.0 with its own licence and credits, checked by `tools/smell_rows.py` (Python's own library alone) and read by
+`lab/smells.hpp`.
 
 ```bash
 make smell-env      # the pipeline's interpreter (uv, Python 3.12) in ~/Library/Caches/chem-game-v2/smell/venv
@@ -70,8 +72,10 @@ The game ships a table of smells, looked up, not a model (the user, 2026-12-20).
    order. It writes the row as a **draft**.
 3. **Settle the row** in `lab_smells.json`, as one of three:
    - `"decision": "described"`: `words` (how it smells: things, families and qualities; at least one must be a
-     family or a quality of `experience.json`), `said` (the statements it rests on, each with `source`, `text` and
-     its `reference` or `address`), `threshold` (`ppm` in air, `kind` measured, calibrated or estimated, `source`),
+     family or a quality of `experience.json`), `judged` (those of the words that no statement below says: the
+     author's own judgement, named as such), `said` (the statements it rests on, each with `source`, its `reference`
+     or `address`, and what it says: `text` where it is quoted, `says`, in our words, where the source's terms do not
+     allow a quotation or are not known), `threshold` (`ppm` in air, `kind` measured, calibrated or estimated, `source`),
      `pleasantness` (`value` in −1 to 1 and its `basis`), `irritant`, and a `note` for the panel where there is
      something a player should know (the nose tires of hydrogen sulfide; some people cannot smell hydrogen cyanide).
      Keep the draft's threshold and pleasantness unless a source says otherwise, and then say which.
@@ -81,6 +85,10 @@ The game ships a table of smells, looked up, not a model (the user, 2026-12-20).
    Mirror images that smell differently are two rows (the carvones), each with its own `smiles`.
 4. **`make smell-table`**: refused, with every reason said, while a row is a draft, lacks a part, or a species has
    no row; else it prints each row's words of experience, its nearest rows, and the record (`RECORD=1`).
+5. **Its look and the game's table**: `make smell-found WIDE=1 NAME=<table> ... ADD=` finds the new row's look
+   against the kept table as it stands; `make smell-bake NAME=<table>` writes `data/smell/table.json` from it and
+   checks it (`tools/smell_rows.py`). The file is never edited by hand: a settled row changed and not baked again
+   fails the gate (`smell_rows`).
 
 How the draft's numbers are made (`smell/lab.py`):
 
