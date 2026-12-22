@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 705; the first-year rows after Stage 673)
+## 0.710.1 (2026-12-22, Stage 705; the first-year rows after Stage 673)
 
 - `docs/TDD_705_FIRST_YEAR_ROWS.md`. Documents only: no behaviour of the lab and no record moves.
   - Experiments 24, 45 and 48 are shipped (Stage 673), T-Y1-1 and R-Y1-1 say so; the tally is 50 shipped, 4 missing.
