@@ -1,0 +1,13 @@
+{
+ "area": "lab",
+ "branch": "stage-780",
+ "kind": "check",
+ "ltc": "*(Stage 780)*,*syringe*,*bell jar*,*Stage 79)*,*Stage 89)*,*Stage 94)*,*Stage 101)*,*supply*,*supplies*,*take*,*tub*,*palette*,*schema*,*save*",
+ "made": 1797983544,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check area=lab ltc=*(Stage 780)*,*syringe*,*bell jar*,*Stage 79)*,*Stage 89)*,*Stage 94)*,*Stage 101)*,*supply*,*supplies*,*take*,*tub*,*palette*,*schema*,*save*",
+ "worktree": "stage-780"
+}
