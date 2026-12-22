@@ -1,0 +1,17 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "sides",
+	"unresolved": 0,
+	"million_samples": 1,
+	"rows": [
+		{
+			"step": 1,
+			"title": "Left to itself",
+			"thing": "split",
+			"frames": 1,
+			"eye": 5.9,
+			"tiles": 20,
+			"owner": "Sep"
+		}
+	]
+}
