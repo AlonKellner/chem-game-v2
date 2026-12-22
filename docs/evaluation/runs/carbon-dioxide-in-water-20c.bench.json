@@ -1,0 +1,9 @@
+{
+	"format": "chem-bench/2",
+	"note": "The evaluation's development case carbon-dioxide-in-water-20c (docs/evaluation/cases.json): air-free water at 20.0 C under carbon dioxide, stirred to equilibrium. The room holds the most carbon dioxide a room may (10 % of its air), and the solubility is brought to 1 atm of the gas by Henry's law, as the paper brought its own from 1.037 bar.",
+	"grid": [56, 30],
+	"room": { "celsius": 20.0, "air_mol": 1000, "co2_ppm": 100000 },
+	"items": [
+		{ "id": "cell", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 100, "at": [20, 21], "contents": { "water": { "g": 100 } } }
+	]
+}

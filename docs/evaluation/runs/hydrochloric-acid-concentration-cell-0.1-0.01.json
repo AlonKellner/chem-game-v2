@@ -1,0 +1,8 @@
+{
+	"format": "chem-evaluation-run/1",
+	"case": "hydrochloric-acid-concentration-cell-0.1-0.01",
+	"gap": {
+		"kind": "instrument",
+		"what": "a silver-silver chloride electrode, two to a cell (data/electrodes.json has none); the hydrogen electrode is there"
+	}
+}

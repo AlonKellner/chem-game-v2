@@ -708,6 +708,15 @@
 			"why": "Starch is the indicator. Its amylose winds as a helix, and iodine threads into it as a deep blue chain: fifty times iodine's own yellow in water, and held so firmly that a hundred-millionth of a mole still shows. So little iodine is left in this water that it is hardly yellow at all: the blue shows where it is.",
 			"checks": [
 				{
+					"text": "the pipette off the flask",
+					"when": {
+						"not": {
+							"item": "pipette",
+							"on": "flask_1"
+						}
+					}
+				},
+				{
 					"text": "blue",
 					"when": {
 						"item": "flask_1",
