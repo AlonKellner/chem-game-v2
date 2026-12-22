@@ -84,6 +84,11 @@ false (a bath that full slops over), but a tutorial must not lead to a danger. T
   So 1300 mL in a 2000 mL beaker, the flask as deep and 5 cm under its brim, filled from the hot tap at 60 C (a
   building's hot water stored at 60 C, at least 50 C at a tap: HSE L8) so that it boils as soon: dumas's session 2218 s
   of lab time (2333 before), its answer 45.51 (45.53).
+- **Into the taller bath at a hand's pace** (the stage's gate, `smooth_screen.20`, Stage 647's): the flask held over
+  the 2000 mL beaker's mouth has 4 cm more to go down than over the 1000 mL's, in the same 0.15 s, and the bath's level
+  rose 1.0 cm of its 3.0 in one frame (a quarter the most). A vessel held over another and put into it now goes down
+  at 25 cm/s (`INTO_CM_S`, a hand lowering glass into a liquid; a choice), never faster than in HAND_S: the most in a
+  frame 0.2 cm. The screen alone: no record moves.
 
 No other experiment's record moved: none boils over, none comes within a centimetre of its brim.
 

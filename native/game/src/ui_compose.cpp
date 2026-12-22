@@ -450,7 +450,12 @@ auto Ui::Impl::lands() -> void {
 			float angle = 0.0f, pivot_x = 0.0f, pivot_y = 0.0f;
 			// (Stage 646: lifted out of it, let go; Stage 647: held over it, put in it)
 			const int in = view.items[static_cast<size_t>(i)].place == "in" ? holder_of(i) : i == drag && hand_held && to >= 0 && to < supply_base ? to : -1;
-			landings[id(i)] = Landing{ from_r, clock, turned(i, from_r, angle, pivot_x, pivot_y) ? static_cast<double>(angle) : 0.0, i != drag || lifted, in >= 0 ? id(in) : std::string() };
+			Landing &l = landings[id(i)] = Landing{ from_r, clock, turned(i, from_r, angle, pivot_x, pivot_y) ? static_cast<double>(angle) : 0.0, i != drag || lifted, in >= 0 ? id(in) : std::string() };
+			if (in >= 0 && i == drag && hand_held && to == in) { // (Stage 768: held over it, put into it, down to its floor)
+				const Rect into = drawn(in);
+				const double down_cm = static_cast<double>(into.y + into.h - (from_r.y + from_r.h)) / static_cast<double>(glass_px_per_cm());
+				l.hand_s = std::max(HAND_S, down_cm / INTO_CM_S);
+			}
 		}
 	}
 }
@@ -479,11 +484,11 @@ auto Ui::Impl::landed(int index, const Rect &r) const -> Rect {
 	if (at == landings.end() || let_into(index, at->second) || in_view(r.cx(), r.cy()) != in_view(at->second.from.cx(), at->second.from.cy())) {
 		return r;
 	}
-	const double u = std::clamp((clock - at->second.since) / HAND_S, 0.0, 1.0);
+	const double u = std::clamp((clock - at->second.since) / at->second.hand_s, 0.0, 1.0);
 	const float left = static_cast<float>(1.0 - u * u * (3.0 - 2.0 * u));
 	const Rect &f = at->second.from;
 	// (Stage 557) to above where it stands first, and then down: by no more than it has come, for one hardly moved
-	const double v = std::clamp((clock - at->second.since - HAND_S) / DOWN_S, 0.0, 1.0);
+	const double v = std::clamp((clock - at->second.since - at->second.hand_s) / DOWN_S, 0.0, 1.0);
 	const float above = !at->second.by_hand || glass_of(view.items[static_cast<size_t>(index)]) == nullptr ? 0.0f
 																												   : std::min(0.5f * r.w, static_cast<float>(chem::portable::hypot(f.x - r.x, f.y - r.y))) * static_cast<float>(1.0 - v * v * (3.0 - 2.0 * v));
 	const float y = r.y - above;
@@ -503,7 +508,7 @@ auto Ui::Impl::lands_in_hand(int index, const Rect &r) const -> bool {
 	if (at == landings.end() || !at->second.by_hand || let_into(index, at->second) || !in_view(r.cx(), r.cy())) {
 		return false;
 	}
-	if (clock - at->second.since < HAND_S) {
+	if (clock - at->second.since < at->second.hand_s) {
 		return true;
 	}
 	// (Stage 547) and while a part of it is past the view's edge: the bench's layer ends there, and that part was gone at once
@@ -585,7 +590,7 @@ auto Ui::Impl::hand_follow() -> void {
 	} else if (!lifted && (moved || carrying)) {
 		risen = std::max(risen, std::min(lift_need(), static_cast<float>(chem::portable::hypot(px - press_x, py - press_y)))); // (Stage 646)
 	}
-	std::erase_if(landings, [this](const auto &l) { return clock - l.second.since >= HAND_S + (l.second.by_hand ? DOWN_S : 0.0); });
+	std::erase_if(landings, [this](const auto &l) { return clock - l.second.since >= l.second.hand_s + (l.second.by_hand ? DOWN_S : 0.0); });
 	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
 		const bool up = hand_has(i) || (alongside.on && i == alongside.drag);
 		const auto at = nearness.find(id(i));
