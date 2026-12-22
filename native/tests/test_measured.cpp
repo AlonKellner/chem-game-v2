@@ -772,3 +772,63 @@ TEST_CASE("measured: ice's vapour pressure from the tables is Murphy and Koop's,
 	const Term liquid[] = { Term{ builtin::water, -1 }, Term{ builtin::steam, 1 } };
 	CHECK(saturation_fraction(t, liquid, 263.15, 101325.0) > saturation_fraction(t, terms, 263.15, 101325.0));
 }
+
+namespace {
+
+// (Stage 847) a magnesium cylinder's transport step in `acid` mol per litre of water of hydrochloric (`strong`) or acetic
+// acid at 25 C, on King and Cathcart's rotating cylinder (1937: 1.8 to 2.0 cm across, its surface at 2000 cm/min): the
+// film's Sherwood number Eisenberg, Tobias and Wilke's (1954), Sh = 0.0791 Re^0.70 Sc^0.356. The acid's unit rate
+// constant, k = flux / C (cm/min); `fast` the cell's fast equilibria, or none
+double cylinder_k(double acid, bool strong, bool fast) {
+	const SpeciesTable &t = builtin_species();
+	const double litres = litres_of_water() * 1000.0;
+	Cell c;
+	if (strong) {
+		c.put(builtin::hydrogen_ion, acid * litres).put(builtin::chloride_ion, acid * litres);
+	} else {
+		c.put(builtin::acetic_acid_aq, acid * litres);
+	}
+	c.put(builtin::magnesium, 21.34 / 24.305, 1); // (one grain: its own diameter is not the film's)
+	c.state = testing::settled(c.state, 298.15);
+	std::vector<Reaction> equilibria;
+	for (const Reaction &r : builtin_reactions()) {
+		if (fast && r.kinetics().law == Kinetics::Law::Equilibrium) {
+			equilibria.push_back(r);
+		}
+	}
+	const double across = 0.019, speed = 2000.0 / 6000.0; // m; m/s
+	const double kinematic = solvent_viscosity(t, 298.15) / 997.05;
+	Sherwood film{};
+	film.still = 0.0;
+	film.scale = 0.0791 * std::pow(speed * across / kinematic, 0.70);
+	film.power = 0.356;
+	film.across = across;
+	const Reaction &r = reaction(builtin::reaction::magnesium_in_acid);
+	const SurfaceSteps steps = surface_steps(t, c.state, r, 298.15, 1.0e5, 0.0, nullptr, 0.0, equilibria, &film);
+	REQUIRE(steps.transported);
+	return 2.0 * steps.transport / (acid * 1000.0) * 6000.0; // two hydrogen ions a magnesium
+}
+
+} // namespace
+
+TEST_CASE("measured: magnesium dissolves in a weak acid as fast as the whole acid diffuses to it, King and Cathcart's rotating cylinder in acetic acid; a strong acid's as before (Stage 847)") {
+	// King and Cathcart 1937 (J. Am. Chem. Soc. 59, 63; their Table, as Jones 1972 Table 57 gives it, at 340 r.p.m.):
+	// 0.0597 M acetic acid at 25 C, k 0.186, 0.177 and 0.182 cm/min; 0.050 M hydrochloric acid 0.497 (Jones's Table 52),
+	// benzenesulphonic 0.518, 0.499, 0.532. The acid's free hydrogen ions alone (some 1.7 % of it) would give a tenth of
+	// the measured rate; the undissociated acid carries its hydrogen ions too (Olander 1960), at its own Sherwood number
+	const double acetic = cylinder_k(0.0597, false, true), free = cylinder_k(0.0597, false, false);
+	const double strong = cylinder_k(0.050, true, true);
+	MESSAGE("acetic acid " << acetic << " cm/min (King and Cathcart 0.182), its free ions alone " << free << "; hydrochloric " << strong << " (0.497)");
+	CHECK(near(acetic, 0.182, 0.15));
+	CHECK(free < 0.1 * 0.182);
+	CHECK(near(strong, 0.497, 0.25)); // (the hydrogen ion's own diffusion, its chloride's pull on it not counted)
+	CHECK(strong == cylinder_k(0.050, true, false)); // a strong acid: nothing more carries it, to the bit
+	// the meeting of a hydrogen ion and a base (Smoluchowski, Debye's charges) against Eigen's (1964) measured rates,
+	// M^-1 s^-1: acetate 4.5e10, ammonia 4.3e10, hydroxide 1.4e11; within a factor of two
+	const SpeciesTable &t = builtin_species();
+	const double h = diffusion(t, builtin::hydrogen_ion, 298.15), eps = solvent_dielectric(t, 298.15);
+	CHECK(near(binding_rate(h, diffusion(t, builtin::acetate_ion, 298.15), -1, 298.15, eps) * 1e3, 4.5e10, 1.0));
+	CHECK(near(binding_rate(h, diffusion(t, builtin::ammonia_aq, 298.15), 0, 298.15, eps) * 1e3, 4.3e10, 0.5));
+	CHECK(near(binding_rate(h, diffusion(t, builtin::hydroxide_ion, 298.15), -1, 298.15, eps) * 1e3, 1.4e11, 0.5));
+	CHECK(binding_rate(h, h, 1, 298.15, eps) < binding_rate(h, h, 0, 298.15, eps)); // like charges push apart
+}

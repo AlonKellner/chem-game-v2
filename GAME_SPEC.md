@@ -1915,6 +1915,19 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
     and is bound sum to the same on both (Olander 1960). Its gap is multiplied by
     `1 + (D_bound / D) · L K / ((1 + K c)(1 + K c_eq))`, `L` the binder's whole molality. Iodine in 0.12 mol/kg of potassium iodide
     dissolves some fifteen times as fast as in water.
+    (Stage 847) Any species carried alone, charged or not, to any surface, whatever else the reaction makes: an acid's hydrogen
+    ion to a dissolving metal goes as the undissociated weak acid too (acetic acid, hydrogen sulfate), which comes apart where
+    the hydrogen ions are used up at the metal, so magnesium dissolves in a weak acid as fast as the whole acid diffuses to it
+    (King and Cathcart 1937: 0.182 cm/min in 0.0597 M acetic acid on their rotating cylinder, the model 0.17; its free ions
+    alone gave a tenth). Each form at its own Sherwood number, `Sh(D)`: stirred, Sano's `Sc^(1/3)` puts the bound's share at
+    `(D_bound / D)^(2/3)` of the linear ratio's `D_bound / D` at rest; a film's Sherwood number may be given (`Sherwood`: a
+    rotating cylinder's, Eisenberg, Tobias and Wilke 1954, `0.0791 Re^0.70 Sc^0.356`). Where the binding comes undone slowly
+    beside the film's transport, its share is less: linearised about the equilibrium, its excess `m` (the bound's `Sh D`
+    over the carried's, times the fraction above) becomes `m (1 − t) / (1 + m t)`, `t = tanh(Ha) / Ha`,
+    `Ha = (d / Sh_b) √(κ (1 + m) / D_b)`, `κ = k_on (1/K + c_eq)` the binding's relaxation at the surface, `k_on` the two's
+    meeting, Smoluchowski's `4π N_A (D_1 + D_2) R` with Debye's correction for their charges, `R` 0.5 nm (Eigen 1964's
+    measured rates within a factor 1.6). An equilibrium of four terms (carbonic acid, whose hydration is slow; ammonium, written
+    with hydroxide and water) is not counted.
   - The carried species is the driver, if any (the acid an oxide's dissolving uses up), else the
     reaction's dissolved species (a crystal's salt).
   - **A crystal dissolving** (Stage 57; `"dissolution": "transport"`, the copper sulfates): its surface step is a

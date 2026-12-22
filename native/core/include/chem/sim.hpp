@@ -128,6 +128,21 @@ struct SurfaceSteps {
 		return !(surface > 0.0) || !(carried > 0.0) ? 0.0 : carried == HUGE_VAL ? surface : surface * carried / (surface + carried);
 	}
 };
+// (Stage 847, GAME_SPEC §7 Surface law) A film's Sherwood number for a form of diffusion coefficient D:
+// Sh = still + scale (nu / D)^power on a length `across` (0: the grains' diameter). Sano, Yamaguchi and Adachi's (1974)
+// for stirred grains: 2, 0.4 (eps d^4 / nu^3)^(1/4), 1/3; a rotating cylinder's (Eisenberg, Tobias and Wilke 1954):
+// 0, 0.0791 Re^0.70, 0.356, its diameter
+struct Sherwood {
+	double still = 2.0;
+	double scale = 0.0;
+	double power = 1.0 / 3.0;
+	double across = 0.0;
+};
+// (Stage 847) How fast a dissolved acid's conjugate base takes a hydrogen ion back (any binding of two dissolved
+// species), m^3/mol/s: by their meeting, Smoluchowski's 4 pi N_A (D_1 + D_2) R, R the encounter distance
+// (BINDING_DISTANCE) under Debye's (1942) correction for their charges' pull, z_1 z_2 in water of dielectric `epsilon`
+double binding_rate(double d1, double d2, int z1z2, double temperature, double epsilon);
+inline constexpr double BINDING_DISTANCE = 0.5e-9; // m (docs/DATA_SOURCES.md, A weak acid carries its hydrogen ions)
 // A pour's stream (GAME_SPEC §6, Stage 51; docs/DATA_SOURCES.md). A round turbulent jet of volume flux `flux` (m^3/s)
 // leaving at `speed` (m/s) entrains this much of what it passes, m^3/s a metre of its path: its flux grows as
 // 0.32 Q0 x / d0 (Ricou and Spalding 1961), d0 the diameter of a jet of that flux and speed.
@@ -149,9 +164,12 @@ double split_chord(double area, double share);
 // (Stage 111) a gas driver's activity is its partial pressure over the standard's, at the cell's `pressure`, Pa; its
 // transport the gas's diffusion to the grains (Stage 101: none given, the room's of its `meta`, else one atmosphere)
 // (Stage 563) `fast`, the cell's fast equilibria: a substance that dissolves whole is carried through the film as what they
-// bind it in too (iodine as triiodide); none given, as itself alone
+// bind it in too (iodine as triiodide); none given, as itself alone. (Stage 847) Any species carried alone, charged or not,
+// to any surface (an acid's hydrogen ion to a metal, as the weak acid too), each form at its own Sherwood number, a
+// form whose binding is slow beside the film's transport by less
+// (Stage 847) `film`: the film's Sherwood number given (a rotating cylinder's, say), in place of the stirring's
 SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, const Reaction &reaction, double temperature, double a, double dissipation, const CellMeta *meta = nullptr,
-		double pressure = 0.0, std::span<const Reaction> fast = {});
+		double pressure = 0.0, std::span<const Reaction> fast = {}, const Sherwood *film = nullptr);
 // (Stage 87, GAME_SPEC §7) A solution law's rate, mol per kg of the cell's solvent per second, without its affinity
 // factor: k(T) prod_j m_j^order_j times their activity factor (`rate_activity`, Brønsted and Bjerrum's), the molalities as
 // `molality` reads them; 0 with no liquid.

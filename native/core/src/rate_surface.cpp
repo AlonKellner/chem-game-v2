@@ -54,23 +54,37 @@ double melt_kg(const SpeciesTable &table, const CellState &cell, const Reaction 
 
 } // namespace
 
-// (Stage 563, GAME_SPEC §7 Surface law) How much more of a substance that dissolves whole crosses the film than goes as
-// itself, where a fast equilibrium binds it one to one (iodine and iodide: triiodide): each side of the film is at that
-// equilibrium, what binds and what is bound sum to the same on both, and the bound's difference goes by its own diffusion
-// (Olander 1960). From `c` in the solution to `c_eq` at the crystal, mol per m^3 of solvent
-static double carried_as(const SpeciesTable &table, const CellState &cell, const Reaction &reaction, SpeciesId carried, double temperature, double c, double c_eq, double solvent, double coefficient,
-		std::span<const Reaction> fast) {
-	for (const Term &t : reaction.terms()) {
-		if (table.species(t.species).phase == Phase::Aqueous ? t.species != carried : t.species != reaction.kinetics().in) {
-			return 1.0; // (it does not dissolve whole)
-		}
+double binding_rate(double d1, double d2, int z1z2, double temperature, double epsilon) {
+	constexpr double AVOGADRO = 6.02214076e23, CHARGE = 1.602176634e-19, VACUUM = 8.8541878128e-12, BOLTZMANN = 1.380649e-23, PI = 3.14159265358979323846;
+	double reach = BINDING_DISTANCE; // Debye's R = r_c / (e^(r_c / a) - 1), r_c = z_1 z_2 Bjerrum's length
+	if (z1z2 != 0 && epsilon > 0.0 && temperature > 0.0) {
+		const double x = static_cast<double>(z1z2) * CHARGE * CHARGE / (4.0 * PI * VACUUM * epsilon * BOLTZMANN * temperature) / BINDING_DISTANCE;
+		reach = x < 700.0 ? BINDING_DISTANCE * x / (exp(x) - 1.0) : 0.0;
 	}
+	return 4.0 * PI * AVOGADRO * (d1 + d2) * reach;
+}
+
+// (Stage 563, GAME_SPEC §7 Surface law) What more than the carried species alone crosses the film, where a fast equilibrium
+// binds it one to one (iodine and iodide: triiodide; Stage 847: a hydrogen ion and acetate, acetic acid): each side of the
+// film at that equilibrium, what binds and what is bound sum to the same on both, and the bound's difference goes by its
+// own diffusion (Olander 1960). From `c` in the solution to `c_eq` at the surface, mol per m^3 of solvent; Sh D of the
+// bound forms together, m^2/s, beside the carried's own `alone` (Sh_c D_c), and `still` their part at rest (Sh's still).
+// (Stage 847) Each form at its own Sherwood number, `sherwood(D)`; and where the binding comes undone slowly beside the
+// film's transport, less: linearised about its equilibrium, the bound form is out of it only within lambda =
+// sqrt(D_b / (kappa (1 + m))) of the surface, kappa its relaxation there (k_off + k_on c_eq, k_on its meeting's,
+// `binding_rate`), m its share's excess over the carried's, so of its excess m (1 - t) / (1 + m t), t = tanh(Ha) / Ha,
+// Ha = delta / lambda, delta = d / Sh_b (the film's own; for a membrane, Smith, Meldon and Colton 1973)
+template <class Sh>
+static double carried_as(const SpeciesTable &table, const CellState &cell, const Reaction &reaction, SpeciesId carried, double temperature, double c, double c_eq, double solvent, double coefficient,
+		double alone, double across, const Sh &sherwood, double still_sh, std::span<const Reaction> fast, double &still) {
+	still = 0.0;
 	const double kg = liquid_quanta(table, cell) * MOL_PER_QUANTUM * WATER_KG_PER_MOL;
-	if (!(kg > 0.0) || !(coefficient > 0.0) || c == c_eq) {
-		return 1.0;
+	if (!(kg > 0.0) || !(coefficient > 0.0) || !(alone > 0.0) || !(across > 0.0) || c == c_eq) {
+		return 0.0;
 	}
 	const double here = c * solvent / kg, there = c_eq * solvent / kg; // mol/kg
-	double more = 1.0;
+	const double epsilon = solvent_dielectric(table, temperature);
+	double more = 0.0;
 	for (const Reaction &r : fast) {
 		const int32_t nu = r.nu(carried);
 		if ((nu != 1 && nu != -1) || r.terms().size() != 3) {
@@ -92,21 +106,30 @@ static double carried_as(const SpeciesTable &table, const CellState &cell, const
 				bound = t.species;
 			}
 		}
-		if (!table.has(binds) || !table.has(bound)) {
-			continue;
+		if (!table.has(binds) || !table.has(bound) || reaction.nu(binds) != 0 || reaction.nu(bound) != 0) {
+			continue; // (Stage 847: nor one the reaction itself makes or uses)
 		}
 		const double d = diffusion(table, bound, temperature);
 		if (!(d > 0.0)) {
 			continue;
 		}
 		const double k = exp(over_t), all = molality(table, cell, binds) + molality(table, cell, bound);
-		more += d / coefficient * all * k / ((1.0 + k * here) * (1.0 + k * there)); // (the bound's difference over its own)
+		const double share = all * k / ((1.0 + k * here) * (1.0 + k * there)); // the bound's difference over the carried's
+		const double own = sherwood(d) * d, m = own * share / alone;
+		const double on = binding_rate(coefficient, diffusion(table, binds, temperature), table.species(carried).charge * table.species(binds).charge, temperature, epsilon) *
+				(kg / solvent); // kg/mol/s
+		const double relax = on * (1.0 / k + there); // s^-1
+		const double ha = across / sherwood(d) * std::sqrt(relax * (1.0 + m) / d), e2 = ha < 350.0 ? exp(-2.0 * ha) : 0.0;
+		const double t = !(ha > 1e-6) ? 1.0 : (1.0 - e2) / ((1.0 + e2) * ha);
+		const double by = (1.0 - t) / (1.0 + m * t);
+		more += own * share * by;
+		still += still_sh * d * share * by;
 	}
 	return more;
 }
 
 SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, const Reaction &reaction, double temperature, double a, double dissipation, const CellMeta *meta, double pressure,
-		std::span<const Reaction> fast) {
+		std::span<const Reaction> fast, const Sherwood *film) {
 	if (!(pressure > 0.0)) {
 		pressure = meta != nullptr ? meta->room : P_ATMOSPHERE; // (Stage 101: none given, its room's)
 	}
@@ -373,22 +396,34 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 	}
 	const double c = static_cast<double>(cell.amount[x]) * MOL_PER_QUANTUM / solvent;
 	const double c_eq = static_cast<double>(n) * MOL_PER_QUANTUM / solvent * (ratio < -700.0 ? 0.0 : exp(ratio));
-	double gap = c > c_eq ? c - c_eq : c_eq - c;
-	if (!fast.empty() && fellows == 1 && table.species(carried).charge == 0) {
-		gap *= carried_as(table, cell, reaction, carried, temperature, c, c_eq, solvent, coefficient, fast);
+	const double gap = c > c_eq ? c - c_eq : c_eq - c;
+	// the film's: Sano, Yamaguchi and Adachi (1974), Sh = 2 + 0.4 (eps d^4 / nu^3)^(1/4) Sc^(1/3); 2 at rest (Stage 57);
+	// (Stage 847) or one given, on its own length
+	Sherwood sh{};
+	double kinematic = 0.0;
+	{
+		double rho = 0.0; // at T (Stage 67)
+		const double mu = cell_liquid_viscosity(table, cell, temperature); // (Stage 108: its own liquid's)
+		liquid_density(table, cell, temperature, rho);
+		kinematic = mu > 0.0 && rho > 0.0 ? mu / rho : 0.0;
 	}
-	// the film's: Sano, Yamaguchi and Adachi (1974), Sh = 2 + 0.4 (eps d^4 / nu^3)^(1/4) Sc^(1/3); 2 at rest (Stage 57)
-	double sherwood = 2.0;
-	double rho = 0.0; // at T (Stage 67)
-	const double mu = cell_liquid_viscosity(table, cell, temperature); // (Stage 108: its own liquid's)
-	liquid_density(table, cell, temperature, rho);
-	if (dissipation > 0.0 && mu > 0.0 && rho > 0.0) {
-		const double kinematic = mu / rho;
-		sherwood += 0.4 * pow(dissipation * d * d * d * d / (kinematic * kinematic * kinematic), 0.25) * pow(kinematic / coefficient, 1.0 / 3.0);
+	if (film != nullptr) {
+		sh = *film;
+	} else if (dissipation > 0.0 && kinematic > 0.0) {
+		sh.scale = 0.4 * pow(dissipation * d * d * d * d / (kinematic * kinematic * kinematic), 0.25);
 	}
-	steps.transport = sherwood * coefficient / d * gap / nu;
-	steps.still = steps.transport * d * (2.0 / sherwood);
-	steps.stirred = steps.transport * (1.0 - 2.0 / sherwood);
+	const double across = sh.across > 0.0 ? sh.across : d;
+	const auto sherwood_of = [&](double dc) { return sh.scale > 0.0 && kinematic > 0.0 ? sh.still + sh.scale * pow(kinematic / dc, sh.power) : sh.still; };
+	const double sherwood = sherwood_of(coefficient), alone = sherwood * coefficient;
+	// (Stage 563, 847) the carried alone, or with what a fast equilibrium binds it in, each at its own Sherwood number
+	double bound = 0.0, bound_still = 0.0;
+	if (!fast.empty() && fellows == 1) {
+		bound = carried_as(table, cell, reaction, carried, temperature, c, c_eq, solvent, coefficient, alone, across, sherwood_of, sh.still, fast, bound_still);
+	}
+	steps.transport = (alone + bound) / across * gap / nu;
+	const double at_rest = bound > 0.0 ? (sh.still * coefficient + bound_still) / (alone + bound) : sh.still / sherwood; // the share at rest
+	steps.still = steps.transport * across * at_rest;
+	steps.stirred = steps.transport * (1.0 - at_rest);
 	steps.transported = true;
 	steps.both = steps.surface > 0.0 && steps.transport > 0.0 ? steps.surface * steps.transport / (steps.surface + steps.transport) : 0.0;
 	return steps;
