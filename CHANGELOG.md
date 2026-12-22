@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 735; the train's gate in 24 shards on 40 runners)
+## 0.748.2 (2026-12-22, Stage 735; the train's gate in 24 shards on 40 runners)
 
 - `docs/TDD_735_TRAIN_IN_24.md`. Tooling only: no behaviour of the lab and no record moves.
 - **A train's CI gate runs in 24 shards where `CI_RUNNERS` is 40** (12 on 20): about 14 minutes a train with no wait for
