@@ -41,3 +41,17 @@ table's.
 | 731.3 | Jones 1972 through Year1's run | |
 | 731.4 | ASan, the commit gate | |
 | 731.5 | The sign-off | |
+
+## 5. For Puzzle: the iron and sand puzzles (T-PUZ-4, T-PUZ-5)
+
+The inbox (2026-12-22): Puzzle builds both puzzles on what the measured metals do.
+
+- Pure iron in hydrochloric acid at 25 C corrodes at 0.5, 2.3, 9 and 20 A/m² at 1, 3, 4.8 and 6 M (McCafferty and
+  Hackerman 1972, J. Electrochem. Soc. 119, 999: their corrosion currents). So 10 µm iron dust (0.076 m²/g) in 1 M acid
+  dissolves at some 0.04 g an hour a gram: a day or more for a gram, fizzing visibly from the start, never "fizzing
+  away within minutes". Stronger acid (6 M: some 40 times), warmth and finer dust speed it. The game's iron follows
+  this once T-PUZ-5's second stage (A2, the mixed potential) lands; before it, Diki 2021's mild steel, some nine
+  times as fast.
+- Magnesium in acid is as fast as transport brings the acid (Roald 1950), and in a weak acid as its undissociated acid
+  brings it too (this stage).
+- Sand: Stage 727, `quartz` (white, inert, 2.65 g/cm³; a jar in the cabinet).
