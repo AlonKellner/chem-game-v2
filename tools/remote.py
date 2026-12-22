@@ -215,10 +215,19 @@ def expand(items, root=ROOT):
     return [i for i in re.split(r"[\s,]+", items) if i]
 
 
-def deal(items, shards):
-    """Items to shards, one each in turn (what a shard holds is said in its plan)."""
+def deal(items, shards, costs=None):
+    """Items to shards, one each in turn (what a shard holds is said in its plan); (Stage 732) with COSTS ({item: cost}),
+    the dearest first, each to the lightest shard: a session's walk dealt in list order had its longest of eight shards
+    at 425 units of cost against 280 balanced."""
     n = max(1, min(shards, len(items)))
-    return [items[i::n] for i in range(n)]
+    if not costs:
+        return [items[i::n] for i in range(n)]
+    loads = [[0.0, []] for _ in range(n)]
+    for item in sorted(items, key=lambda i: (-float(costs.get(i, 0) or 0), items.index(i))):
+        least = min(loads, key=lambda x: x[0])
+        least[0] += float(costs.get(item, 0) or 0)
+        least[1].append(item)
+    return [l[1] for l in loads if l[1]]
 
 
 def entries_regex(names):
@@ -846,7 +855,7 @@ def runner_build(os_):
         if targets != ["none"]:
             rc = build_tree("core", [] if targets == ["all"] else targets, jobs, env)
         items = expand(r.get("items")) or [""]
-        json.dump({"kind": "cmd", "shards": deal(items, r.get("shards") or SHARDS_MOST[os_])},
+        json.dump({"kind": "cmd", "shards": deal(items, r.get("shards") or SHARDS_MOST[os_], r.get("costs"))},
                   open(os.path.join(ROOT, ".ci", "plan.json"), "w"))
     if rc != 0:
         print(f"!! remote: the build failed ({rc})")
@@ -894,6 +903,21 @@ def gate_share(os_, build, out, leave=None, only=None):
     return 0
 
 
+# (Stage 732) a remote command's items run this many at once on a runner where the request says so (--together K), and a
+# smooth walk's (`chem_tool smooth {item}`) TOGETHER_WALK: a walk keeps 1.3 to 1.8 of a runner's 4 cores busy (measured,
+# run 51040888077: separate 5:12 for 360 s of CPU) and 160 to 210 MB, and its findings are the same under load (its
+# clock is its own, Stage 529: the walks of LAB_THREADS 2 and 4 were byte for byte alike but for their seconds)
+TOGETHER_WALK = 2
+TOGETHER_MOST = 8
+
+
+def together_of(r):
+    k = r.get("together")
+    if k is None:
+        k = TOGETHER_WALK if re.search(r"\bsmooth\s+[\"']?\{item\}", r.get("command") or "") else 1
+    return max(1, min(TOGETHER_MOST, int(k)))
+
+
 def runner_shard(os_, index):
     r = load_request()
     env = run_env(r, os_)
@@ -918,14 +942,33 @@ def runner_shard(os_, index):
     elif plan.get("kind") == "cmd":
         items = plan["shards"][index]
         status["unit"], status["count"] = "items", len(items)
-        for item in items:
+        k = together_of(r)
+        status["together"] = k
+
+        def one(i, item):
             d = os.path.join(out, out_name(item))
             os.makedirs(d, exist_ok=True)
             cmd = r["command"].replace("{item}", item)
             e = dict(env, ITEM=item, OUT=d)
-            with open(log, "a") as f:
+            own = log if k == 1 else f"{log}.{i}"
+            with open(own, "a") as f:
                 f.write(f"\n=== {item or '(once)'}: {cmd}\n")
-            rc = sh(cmd, e, log)
+            return sh(cmd, e, own)
+        if k == 1:
+            rcs = [one(i, item) for i, item in enumerate(items)]
+        else:  # (Stage 732) K items at once, each its own log, joined in their order
+            import concurrent.futures
+            with concurrent.futures.ThreadPoolExecutor(max_workers=k) as pool:
+                rcs = list(pool.map(lambda a: one(*a), enumerate(items)))
+            with open(log, "a") as f:
+                for i in range(len(items)):
+                    try:
+                        with open(f"{log}.{i}") as g:
+                            f.write(g.read())
+                        os.remove(f"{log}.{i}")
+                    except OSError:
+                        pass
+        for item, rc in zip(items, rcs):
             if rc:
                 status["failed"].append(f"{item or 'the command'} (exit {rc})")
                 status["rc"] = rc
@@ -1079,8 +1122,43 @@ def self_test_682():
             os.environ.update({k: v for k, v in kept.items() if v is not None})
 
 
+def self_test_732():
+    """(Stage 732) a walk's items three at once on a runner, each its own log joined in order; others one at a time."""
+    global ROOT
+    assert together_of({"command": "timeout 3000 $(find . -name chem_tool) smooth {item} --json > $OUT/w.json"}) == TOGETHER_WALK
+    assert together_of({"command": 'chem_tool smooth "{item}" --json'}) == TOGETHER_WALK
+    assert together_of({"command": "chem_tool verify {item}"}) == 1 and together_of({"command": "x {item}", "together": 2}) == 2
+    assert together_of({"command": "chem_tool smooth {item}", "together": 1}) == 1 and together_of({"command": "x", "together": 99}) == TOGETHER_MOST
+    import tempfile
+    kept = ROOT
+    with tempfile.TemporaryDirectory() as d:
+        ROOT = d
+        try:
+            os.makedirs(os.path.join(d, ".remote"))
+            os.makedirs(os.path.join(d, ".ci"))
+            items = ["a", "b", "c"]
+            json.dump({"kind": "cmd", "command": "sleep 1; echo {item} > $OUT/got; [ {item} != b ]", "together": 3},
+                      open(os.path.join(d, REQUEST), "w"))
+            json.dump({"kind": "cmd", "shards": [items]}, open(os.path.join(d, ".ci", "plan.json"), "w"))
+            t0 = time.time()
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc = runner_shard("linux", 0)
+            took = time.time() - t0
+            st = json.load(open(os.path.join(d, ".ci", "out", "status-linux-0.json")))
+            assert rc == 1 and st["failed"] == ["b (exit 1)"] and st["together"] == 3, st
+            assert took < 2.5, took  # (three seconds' sleep in one)
+            for i in items:
+                assert open(os.path.join(d, ".ci", "out", i, "got")).read().strip() == i
+            log = open(os.path.join(d, ".ci", "out", "linux-0.log")).read()
+            assert log.index("=== a") < log.index("=== b") < log.index("=== c"), log
+            assert not [f for f in os.listdir(os.path.join(d, ".ci", "out")) if f.startswith("linux-0.log.")]
+        finally:
+            ROOT = kept
+
+
 def self_test():
     self_test_682()
+    self_test_732()
     assert [poll_after(a) for a in (0, 300, 900, 7200)] == [60, 60, 90, 180]  # (Stage 676)
     # (Stage 378) a train's gate under way: a few shards at a time; none, or not to be asked: all
     with contextlib.redirect_stdout(io.StringIO()):
@@ -1138,6 +1216,7 @@ def self_test():
     # items: dealt in turn, no shard empty
     assert deal(list("abcde"), 2) == [["a", "c", "e"], ["b", "d"]]
     assert deal(["a"], 8) == [["a"]]
+    assert deal(list("abcd"), 2, {"a": 1, "b": 9, "c": 5, "d": 5}) == [["b", "a"], ["c", "d"]]  # (Stage 732)
     assert expand("a, b c") == ["a", "b", "c"]
     assert len(expand("@experiments")) >= len(expand("@surveyed")) > 0
     assert out_name("") == "out" and out_name("a+b") == "a+b"
@@ -1254,7 +1333,8 @@ def main(argv):
             req = {"version": 1, "kind": "check", "what": what.strip(), **{k: v for k, v in o.items() if k != "no_wait"}}
             return submit(req, not o.get("no_wait"))
         if cmd == "cmd":
-            o = parse(args, {"os": str, "build": lambda s: s.split(","), "items": str, "shards": int, "no_wait": bool})
+            o = parse(args, {"os": str, "build": lambda s: s.split(","), "items": str, "shards": int, "no_wait": bool, "together": int,
+                             "costs": json.loads})
             command = " ".join(o.get("rest") or [])
             if not command:
                 raise SystemExit("remote: cmd needs -- COMMAND")
