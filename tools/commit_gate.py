@@ -272,12 +272,12 @@ def ask(api, branch, sha, dispatch=None, wait=True, sleep=time.sleep, most=ASK_S
     return "asked", sha, None, f"its gate asked on {sha[:9]}" + ("" if not wait else f" (not seen on it in {most:.0f} s)")
 
 
-def ask_here(wait=True, say=print):
-    """(Stage 477) `ask` for this worktree's branch at HEAD: 0 asked or judged already, 2 not pushed or not clean
-    (said), 3 GitHub refused."""
+def ask_here(wait=True, say=print, branch=None, sha=None):
+    """(Stage 477) `ask` for this worktree's branch at HEAD (Stage 723: or BRANCH at SHA, a gate/ ref's): 0 asked or
+    judged already, 2 not pushed or not clean (said), 3 GitHub refused."""
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     git = lambda *a: subprocess.run(["git", "-C", root, *a], capture_output=True, text=True).stdout.strip()
-    branch, sha = git("rev-parse", "--abbrev-ref", "HEAD"), git("rev-parse", "HEAD")
+    branch, sha = branch or git("rev-parse", "--abbrev-ref", "HEAD"), sha or git("rev-parse", "HEAD")
     if branch in ("main", "HEAD") or branch.startswith("land/"):
         say(f"gate: {branch} has no branch gate")
         return 2
