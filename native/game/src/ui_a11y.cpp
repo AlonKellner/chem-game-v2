@@ -1164,9 +1164,12 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 		return true;
 	}
 	if (a11y_grid(e.group)) {
-		// within a grid's group: the nearest in the arrow's direction
+		// within a grid's group: the nearest in the arrow's direction (Stage 679: the nearest within 45 degrees of it first,
+		// the nearest of the rest only where none is: an item's probe just above it and beside it took Up from it, and Left
+		// from the probe came back, so the cabinet's arrows went round the two)
 		int best = -1;
 		float best_d = 0.0f;
+		bool best_in = false;
 		for (int i = 0; i < static_cast<int>(tree.size()); ++i) {
 			const a11y::Element &o = tree[static_cast<size_t>(i)];
 			if (i == at || o.group != e.group || (o.state & a11y::Held) != 0) {
@@ -1181,9 +1184,11 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 				continue;
 			}
 			const float d = along + 2.0f * across;
-			if (best < 0 || d < best_d) {
+			const bool in = along >= across;
+			if (best < 0 || (in && !best_in) || (in == best_in && d < best_d)) {
 				best = i;
 				best_d = d;
+				best_in = in;
 			}
 		}
 		if (best >= 0) {
