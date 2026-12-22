@@ -2,16 +2,8 @@
 	"format": "chem-smooth-record/1",
 	"id": "ammine",
 	"unresolved": 0,
-	"million_samples": 48,
+	"million_samples": 42,
 	"rows": [
-		{
-			"step": 4,
-			"title": "Ammonia",
-			"thing": "ammonia",
-			"frames": 1,
-			"eye": 12.4,
-			"tiles": 19
-		},
 		{
 			"step": 5,
 			"title": "Water",
@@ -21,164 +13,52 @@
 			"tiles": 1
 		},
 		{
-			"step": 5,
-			"title": "Water",
-			"thing": "water",
-			"frames": 2,
-			"eye": 12.4,
-			"tiles": 19
-		},
-		{
 			"step": 6,
 			"title": "Deep blue",
 			"thing": "beaker",
 			"frames": 1,
-			"eye": 24.5,
+			"eye": 24.3,
 			"tiles": 1
-		},
-		{
-			"step": 7,
-			"title": "Ethanol",
-			"thing": "ethanol",
-			"frames": 2,
-			"eye": 73.7,
-			"tiles": 19
 		},
 		{
 			"step": 8,
 			"title": "Into the ice bath",
 			"thing": "beaker",
-			"frames": 2,
-			"eye": 137.5,
-			"tiles": 9
+			"frames": 1,
+			"eye": 137.6,
+			"tiles": 2
 		},
 		{
 			"step": 9,
 			"title": "Crystals",
 			"thing": "beaker",
 			"frames": 1,
-			"eye": 14.6,
-			"tiles": 4
+			"eye": 157.7,
+			"tiles": 2
 		},
 		{
 			"step": 11,
 			"title": "Out of the bath",
 			"thing": "beaker",
-			"frames": 2,
-			"eye": 116.4,
-			"tiles": 6
-		},
-		{
-			"step": 16,
-			"title": "Washed",
-			"thing": "flask",
-			"frames": 4,
-			"eye": 103.0,
-			"tiles": 1
-		},
-		{
-			"step": 16,
-			"title": "Washed",
-			"thing": "the screen's own",
 			"frames": 1,
-			"eye": 103.0,
-			"tiles": 4
-		},
-		{
-			"step": 16,
-			"title": "Washed",
-			"thing": "wash",
-			"frames": 1,
-			"eye": 24.6,
-			"tiles": 1
-		},
-		{
-			"step": 18,
-			"title": "Washed with ethanol",
-			"thing": "ethanol",
-			"frames": 1,
-			"eye": 73.7,
-			"tiles": 3
-		},
-		{
-			"step": 18,
-			"title": "Washed with ethanol",
-			"thing": "flask",
-			"frames": 1,
-			"eye": 134.8,
-			"tiles": 2
-		},
-		{
-			"step": 18,
-			"title": "Washed with ethanol",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 16.5,
-			"tiles": 4
-		},
-		{
-			"step": 20,
-			"title": "Washed with acetone",
-			"thing": "acetone",
-			"frames": 1,
-			"eye": 67.7,
-			"tiles": 1
-		},
-		{
-			"step": 20,
-			"title": "Washed with acetone",
-			"thing": "flask",
-			"frames": 4,
-			"eye": 132.4,
-			"tiles": 5
-		},
-		{
-			"step": 26,
-			"title": "The volumetric flask, tared",
-			"thing": "vol",
-			"frames": 1,
-			"eye": 37.3,
-			"tiles": 3
-		},
-		{
-			"step": 27,
-			"title": "About 0.3 g of your salt",
-			"thing": "crucible",
-			"frames": 1,
-			"eye": 16.8,
+			"eye": 15.9,
 			"tiles": 4
 		},
 		{
 			"step": 28,
 			"title": "Dissolved in ammonia",
-			"thing": "dilute",
-			"frames": 2,
-			"eye": 36.7,
-			"tiles": 18
-		},
-		{
-			"step": 28,
-			"title": "Dissolved in ammonia",
 			"thing": "vol",
-			"frames": 2,
+			"frames": 1,
 			"eye": 140.8,
-			"tiles": 2
-		},
-		{
-			"step": 30,
-			"title": "To the mark",
-			"thing": "dilute",
-			"frames": 1,
-			"eye": 10.4,
-			"tiles": 16
+			"tiles": 3
 		},
 		{
 			"step": 31,
 			"title": "A cuvette of it",
 			"thing": "vol",
-			"frames": 3,
-			"eye": 133.1,
-			"tiles": 9
+			"frames": 1,
+			"eye": 121.0,
+			"tiles": 4
 		},
 		{
 			"step": 32,
@@ -187,62 +67,6 @@
 			"frames": 1,
 			"eye": 56.5,
 			"tiles": 2
-		},
-		{
-			"step": 32,
-			"title": "The spectrophotometer",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 50.9,
-			"tiles": 3
-		},
-		{
-			"step": 33,
-			"title": "The blank",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 89.2,
-			"tiles": 3
-		},
-		{
-			"step": 34,
-			"title": "The 0.0050 M standard",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 89.2,
-			"tiles": 3
-		},
-		{
-			"step": 35,
-			"title": "The 0.0100 M standard",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 89.2,
-			"tiles": 4
-		},
-		{
-			"step": 36,
-			"title": "The 0.0150 M standard",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 89.2,
-			"tiles": 3
-		},
-		{
-			"step": 37,
-			"title": "The 0.0200 M standard",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 89.2,
-			"tiles": 3
-		},
-		{
-			"step": 38,
-			"title": "Your sample",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 89.2,
-			"tiles": 3
 		}
 	]
 }

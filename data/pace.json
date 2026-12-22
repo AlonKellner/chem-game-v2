@@ -30,48 +30,48 @@
 			},
 			"parts": [
 				{
-					"all_steps": 5204,
+					"all_steps": 5444,
 					"most_steps": 233,
-					"samples": 80,
+					"samples": 84,
 					"x100": {
-						"all_steps": 1469,
+						"all_steps": 1530,
 						"most_steps": 215,
-						"samples": 80
+						"samples": 84
 					},
-					"points": "24ca134e536f467165b33fc06d634f08216b"
+					"points": "d69e9579ed82e3f2db0c549d961bc5bea8df"
 				},
 				{
-					"all_steps": 4440,
+					"all_steps": 3960,
 					"most_steps": 60,
-					"samples": 74,
+					"samples": 66,
 					"x100": {
-						"all_steps": 860,
+						"all_steps": 772,
 						"most_steps": 16,
-						"samples": 74
+						"samples": 66
 					},
-					"points": "24ca134e536f467165b33fc06d634f08216b"
+					"points": "d69e9579ed82e3f2db0c549d961bc5bea8df"
 				},
 				{
-					"all_steps": 4440,
+					"all_steps": 3960,
 					"most_steps": 60,
-					"samples": 74,
+					"samples": 66,
 					"x100": {
-						"all_steps": 727,
+						"all_steps": 645,
 						"most_steps": 10,
-						"samples": 74
+						"samples": 66
 					},
-					"points": "24ca134e536f467165b33fc06d634f08216b"
+					"points": "d69e9579ed82e3f2db0c549d961bc5bea8df"
 				},
 				{
-					"all_steps": 5776,
-					"most_steps": 156,
-					"samples": 91,
+					"all_steps": 6540,
+					"most_steps": 161,
+					"samples": 102,
 					"x100": {
-						"all_steps": 1343,
-						"most_steps": 152,
-						"samples": 91
+						"all_steps": 1600,
+						"most_steps": 155,
+						"samples": 102
 					},
-					"points": "24ca134e536f467165b33fc06d634f08216b"
+					"points": "d69e9579ed82e3f2db0c549d961bc5bea8df"
 				}
 			]
 		},
@@ -756,29 +756,29 @@
 						"most_steps": 84,
 						"samples": 37
 					},
-					"points": "6997ca10354b89970f0d2c85"
+					"points": "7da860a0f9634799b4986dfc"
 				},
 				{
-					"all_steps": 2173,
+					"all_steps": 2111,
 					"most_steps": 63,
-					"samples": 35,
+					"samples": 34,
 					"x100": {
-						"all_steps": 430,
+						"all_steps": 418,
 						"most_steps": 20,
-						"samples": 35
+						"samples": 34
 					},
-					"points": "6997ca10354b89970f0d2c85"
+					"points": "7da860a0f9634799b4986dfc"
 				},
 				{
-					"all_steps": 2484,
+					"all_steps": 2546,
 					"most_steps": 63,
-					"samples": 40,
+					"samples": 41,
 					"x100": {
-						"all_steps": 544,
+						"all_steps": 559,
 						"most_steps": 33,
-						"samples": 40
+						"samples": 41
 					},
-					"points": "6997ca10354b89970f0d2c85"
+					"points": "7da860a0f9634799b4986dfc"
 				}
 			]
 		},

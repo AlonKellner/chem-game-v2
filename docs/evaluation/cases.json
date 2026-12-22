@@ -1,0 +1,1661 @@
+{
+	"format": "chem-evaluation-cases/1",
+	"seed": "b77c8bcd2bfb465f4363ef45eb8613eb6dd73234",
+	"list_sha256": "12f00faeb013a99c33f88c21b8a41a698010c83d2c68a1eb70d72b99112afaf6",
+	"cases": [
+		{
+			"set": "development",
+			"name": "ammonia-buffer-voltage-25c",
+			"area": "acids",
+			"topic": "Ammonia and ammonium hydroxide",
+			"setup": "Cell Pt, H2 (1 atm) | NH3 0.06499 mol/kg, NH4Cl 0.06499 mol/kg in water | AgCl, Ag at 25 C, the hydrogen first charged with ammonia and water over the same solution.",
+			"done": "Filled free of air, 4 to 6 h to equilibrium at 25 C, then read from 0 to 50 C.",
+			"read": "The cell's voltage at rest.",
+			"result": "0.85139 V at 25 C (absolute volts, hydrogen at 1 atm); 0.84090 V at 0.10773 mol/kg, 0.87625 V at 0.02069 mol/kg. From 19 solutions, pK of the ammonium ion 9.2449 at 25 C.",
+			"U95": "0.002 V",
+			"U95_from": "the repeats' spread: pK 9.215 to 9.245, 0.030 or 1.8 mV; the paper's own scatter is under 0.1 mV.",
+			"repeats": [
+				{
+					"result": "pK 9.215 at 25 C",
+					"url": "https://nvlpubs.nist.gov/nistpubs/jres/42/jresv42n5p419_A1b.pdf",
+					"who": "Everett and Wynne-Jones 1938 (as quoted, p. 425)"
+				},
+				{
+					"result": "pK 9.239",
+					"url": "https://nvlpubs.nist.gov/nistpubs/jres/42/jresv42n5p419_A1b.pdf",
+					"who": "Owen 1934 (silver iodide electrode; as quoted, p. 426)"
+				},
+				{
+					"result": "basic constant 1.81, 1.87, 1.81, 1.82e-5 at 25 C, against this paper's 1.77e-5",
+					"url": "https://nvlpubs.nist.gov/nistpubs/jres/42/jresv42n5p419_A1b.pdf",
+					"who": "Kanolt 1907; Lunden 1907; Noyes, Kato and Sosman 1910; Lewis and Schutz 1934 (conductivity; as quoted, p. 426)"
+				}
+			],
+			"source": "Bates, R. G.; Pinching, G. D., J. Res. Natl. Bur. Stand. 1949, 42, 419 on, Research Paper 1982 (Table 2, p. 425; Table 3, p. 426). DOI not read.",
+			"urls": [
+				"https://nvlpubs.nist.gov/nistpubs/jres/42/jresv42n5p419_A1b.pdf"
+			],
+			"terms": "facts only (a work of the US government, free at NIST)",
+			"missing": "Nothing the reading needs.",
+			"held_already": true
+		},
+		{
+			"set": "validation",
+			"name": "saturated-hydrogen-tartrate-ph-25c",
+			"area": "acids",
+			"topic": "Organic acids",
+			"setup": "Water shaken with an excess of potassium hydrogen tartrate (NBS Standard Sample 188) at 25 C for about 2 h, the excess filtered off through sintered glass: a saturated solution, about 0.034 mol/L, density 1.0036 g/mL. Atmospheric pressure.",
+			"done": "The pH assigned from hydrogen and silver-silver chloride cells without a liquid junction (chloride added at 0.015, 0.010 and 0.005 mol/kg and extrapolated to none); then ten such solutions read with a glass electrode set on the phthalate and phosphate standards.",
+			"read": "The pH of the clear saturated solution at 25 C (24 C for the glass electrode), at rest.",
+			"result": "pH 3.555 at 25 C. Also 0.03 M 3.564, 0.02 M 3.590, 0.01 M 3.637 at 25 C; the glass electrode gave 3.55 or 3.56 on all ten.",
+			"U95": "0.02",
+			"U95_from": "the paper's combined uncertainty is 0.012; the repeats' spread (3.555, 3.561, 3.57) and Lingane's own +-0.02 are wider.",
+			"repeats": [
+				{
+					"result": "3.57 +- 0.02, saturated",
+					"url": "https://nvlpubs.nist.gov/nistpubs/jres/47/jresv47n6p433_A1b.pdf",
+					"who": "Lingane 1947, Anal. Chem. 19, 810 (as quoted in the paper, p. 436)"
+				},
+				{
+					"result": "3.567 for the 0.03 M solution at 25 C, against this paper's 3.564",
+					"url": "https://nvlpubs.nist.gov/nistpubs/jres/47/jresv47n6p433_A1b.pdf",
+					"who": "Hitchcock and Taylor 1937, J. Am. Chem. Soc. 59, 1812 (as quoted, p. 436)"
+				},
+				{
+					"result": "3.561",
+					"url": "https://nvlpubs.nist.gov/nistpubs/jres/47/jresv47n6p433_A1b.pdf",
+					"who": "The same bureau earlier, by a cell with a liquid junction against the phosphate standard (p. 437; not independent)"
+				}
+			],
+			"source": "Bates, R. G.; Bower, V. E.; Miller, R. G.; Smith, E. R., J. Res. Natl. Bur. Stand. 1951, 47, 433 on, Research Paper 2268 (Table 3, p. 436). DOI not read.",
+			"urls": [
+				"https://nvlpubs.nist.gov/nistpubs/jres/47/jresv47n6p433_A1b.pdf"
+			],
+			"terms": "facts only (a work of the US government, free at NIST)",
+			"missing": "Nothing the reading needs."
+		},
+		{
+			"set": "validation",
+			"name": "urea-hydrochloride-methyl-acetate-rate-25c",
+			"area": "acids",
+			"topic": "Hydrolysis of urea hydrochloride in water",
+			"setup": "Stoppered bottle of about 15 mL: 0.0100 mol of urea and 10 mL of 1 N hydrochloric acid, in a thermostat at 25.0 to 25.1 C; then 1 mL of methyl acetate. Beside it the same without urea. Atmospheric pressure.",
+			"done": "Shaken, put back in the thermostat; 1 mL drawn at intervals (58 to 390 min with urea, 15 to 180 min without) and titrated with 0.05 to 0.1 N baryta to phenolphthalein; a last titre when it no longer changes.",
+			"read": "The titre against time: the first-order rate constant (1/t) log10(A/(A - x)), with urea and without; their ratio is the share of the acid left free.",
+			"result": "With an equal amount of urea 0.00174 /min in both runs (decimal logarithms; corrected to the urea-free volume by 1.06: 0.00184); without urea 0.00315 /min in both runs. Ratio 0.552 as read, 0.584 at equal volume. Corrected, with 1/2, 2, 3 and 4 urea to 1 acid: 0.00237, 0.00114, 0.00082, 0.00060.",
+			"U95": "0.05 on the ratio 0.584 (9 %)",
+			"U95_from": "the repeats' spread: the constants below, put into Walker's mixture (0.87 mol/L each, reckoned here), give 0.57 to 0.61. Walker's own duplicates agree within 2 %, his constant over five mixtures within 5 %.",
+			"repeats": [
+				{
+					"result": "0.5 N HCl 406.8; with 0.25, 0.5, 1, 1.6, 3.2 mol/L urea 353, 312, 250, 206, 147.6. Reckoned here, if the salt conducts like potassium chloride: 0.67 free at 1 to 1 and 0.5 N, as Walker's constant gives",
+					"url": "https://archive.org/details/sim_zeitschrift_physikalische_chemie_1904_48",
+					"who": "Fawsitt 1904, Z. phys. Chem. 48, 585, p. 588 (conductivity, 34.2 C)"
+				},
+				{
+					"result": "pK 0.18 at 25 C: ratio 0.57",
+					"url": "https://raw.githubusercontent.com/IUPAC/Dissociation-Constants/main/iupac_high-confidence_v2_4.csv",
+					"who": "Grube and Motz 1925, Z. physik. Chem. 118, 145 (methyl acetate), in the IUPAC table"
+				},
+				{
+					"result": "pK 0.1 at 21 C: ratio 0.60",
+					"url": "https://raw.githubusercontent.com/IUPAC/Dissociation-Constants/main/iupac_high-confidence_v2_4.csv",
+					"who": "Bell, Gillespie and Taylor 1943, Trans. Faraday Soc. 39, 137 (quinhydrone electrode), in the IUPAC table"
+				},
+				{
+					"result": "basic constant 1.2 to 1.5e-14 (hydrolysis), 1.6 and 3.4e-14 (inversion) at 25 C; the last, 3.4, is far out",
+					"url": "https://archive.org/download/electricalconduc00scudrich/electricalconduc00scudrich_djvu.txt",
+					"who": "von Zawidzki 1904, Ber. 37, 2289, in Scudder 1914"
+				}
+			],
+			"source": "Walker, J., Z. phys. Chem. 1889, 4, 319-343: the method p. 322, the runs pp. 324-326. DOI not read.",
+			"urls": [
+				"https://archive.org/details/sim_zeitschrift_physikalische_chemie_1889_4"
+			],
+			"terms": "facts only (1889)",
+			"missing": "The purity of the ester; the volume after mixing (about 11.5 mL, reckoned here from the parts)."
+		},
+		{
+			"set": "development",
+			"name": "ammonium-chloride-solubility-25c",
+			"area": "solubility",
+			"topic": "Solubility of ammonium chloride in water at 25 C",
+			"setup": "Excess ammonium chloride in water, thermostat at 25 C, atmospheric pressure.",
+			"done": "Stirred to saturation, the liquid sampled and analysed (gravimetric or by titration, by study).",
+			"read": "The mass per cent of NH4Cl in the saturated liquid.",
+			"result": "28.34 mass % at 25 C (the evaluation's fitted value); the 20 values listed at 25 C run from 28.30 to 28.64",
+			"U95": "0.25 mass %",
+			"U95_from": "the repeats' spread: the 20 listed values at 25 C, SD about 0.1, twice it 0.2; the furthest is 0.30 above the fit",
+			"repeats": [
+				{
+					"result": "28.30",
+					"url": "https://srdata.nist.gov/solubility/IUPAC/SDS-47/SDS-47.pdf",
+					"who": "Pearce and Pumplin 1937"
+				},
+				{
+					"result": "28.31",
+					"url": "https://srdata.nist.gov/solubility/IUPAC/SDS-47/SDS-47.pdf",
+					"who": "Mohr"
+				},
+				{
+					"result": "28.32",
+					"url": "https://srdata.nist.gov/solubility/IUPAC/SDS-47/SDS-47.pdf",
+					"who": "Armstrong and Eyre 1911"
+				},
+				{
+					"result": "28.33 each",
+					"url": "https://srdata.nist.gov/solubility/IUPAC/SDS-47/SDS-47.pdf",
+					"who": "Clendinnen and Rivett 1921; Prutton, Brosheer and Marron; Kurnakov and Voskresenskaya; Wishaw and Stokes 1953"
+				},
+				{
+					"result": "28.37",
+					"url": "https://srdata.nist.gov/solubility/IUPAC/SDS-47/SDS-47.pdf",
+					"who": "Ricci and Skarulis 1951"
+				},
+				{
+					"result": "28.44",
+					"url": "https://srdata.nist.gov/solubility/IUPAC/SDS-47/SDS-47.pdf",
+					"who": "Flatt and Burkhardt 1944"
+				},
+				{
+					"result": "28.48",
+					"url": "https://srdata.nist.gov/solubility/IUPAC/SDS-47/SDS-47.pdf",
+					"who": "Palitzsch 1928"
+				},
+				{
+					"result": "28.6",
+					"url": "https://srdata.nist.gov/solubility/IUPAC/SDS-47/SDS-47.pdf",
+					"who": "Zhuravlev and Bychkova 1959"
+				},
+				{
+					"result": "28.63",
+					"url": "https://srdata.nist.gov/solubility/IUPAC/SDS-47/SDS-47.pdf",
+					"who": "Kartzmark 1977"
+				},
+				{
+					"result": "28.64",
+					"url": "https://srdata.nist.gov/solubility/IUPAC/SDS-47/SDS-47.pdf",
+					"who": "Yarluikov 1936"
+				}
+			],
+			"source": "Cohen-Adad, R.; Vallee, P. (evaluators), IUPAC Solubility Data Series vol. 47, Alkali Metal and Ammonium Chlorides in Water and Heavy Water (Pergamon 1991), pp. 414-419, Tables 1 and 3",
+			"urls": [
+				"https://srdata.nist.gov/solubility/IUPAC/SDS-47/SDS-47.pdf"
+			],
+			"terms": "facts only (IUPAC-NIST Solubility Data Series, copyright IUPAC, free to read at NIST)",
+			"missing": "One paper's amounts and vessel (any excess of solid serves).",
+			"held_already": true
+		},
+		{
+			"set": "validation",
+			"name": "lead-chloride-solubility-25c",
+			"area": "solubility",
+			"topic": "Precipitation reactions of halogen ions",
+			"setup": "Excess precipitated lead chloride in water in a closed vessel, 25 C, atmospheric pressure.",
+			"done": "Kept at 25 C until the liquid is saturated; the clear liquid sampled, its density taken and its lead chloride found by analysis.",
+			"read": "The lead chloride left dissolved: the mass in 100 mL of the clear liquid, or in 100 g of water, at rest.",
+			"result": "1.0786 g in 100 mL of solution; 1.0842 g in 100 g of water (0.03899 mol/kg by Clever and Johnston's reckoning), density 1.0072 g/mL, at 25 C. Same paper: 0.9090 g in 100 g of water at 15 C, 1.3244 at 35 C, 1.5673 at 45 C.",
+			"U95": "0.0006 mol/kg (1.5 %) at 25 C",
+			"U95_from": "the repeats' spread: 12 groups at 298.15 K (those in mol/L put to mol/kg by the evaluation's own ratio), mean 0.03906, SD 0.00026, times t(11) = 2.2. Boettger's 0.0346 mol/L (conductivity, 1903), 11 % low, is left out; the evaluators' own is 0.03907 +- 0.00004.",
+			"repeats": [
+				{
+					"result": "0.03964 mol/kg",
+					"url": "https://srd.nist.gov/jpcrdreprint/1.555628.pdf",
+					"who": "Armstrong and Eyre 1913"
+				},
+				{
+					"result": "0.03937",
+					"url": "https://srd.nist.gov/jpcrdreprint/1.555628.pdf",
+					"who": "Burrage 1926"
+				},
+				{
+					"result": "0.03911 (0.03896 mol/L)",
+					"url": "https://srd.nist.gov/jpcrdreprint/1.555628.pdf",
+					"who": "Flottmann 1928"
+				},
+				{
+					"result": "0.03910",
+					"url": "https://srd.nist.gov/jpcrdreprint/1.555628.pdf",
+					"who": "Deacon 1927"
+				},
+				{
+					"result": "0.03908",
+					"url": "https://srd.nist.gov/jpcrdreprint/1.555628.pdf",
+					"who": "Goulden and Hill 1945"
+				},
+				{
+					"result": "0.03905",
+					"url": "https://srd.nist.gov/jpcrdreprint/1.555628.pdf",
+					"who": "Carmody 1929"
+				},
+				{
+					"result": "0.03871",
+					"url": "https://srd.nist.gov/jpcrdreprint/1.555628.pdf",
+					"who": "Talipov and Podgornova 1961"
+				},
+				{
+					"result": "0.03895 mol/L",
+					"url": "https://srd.nist.gov/jpcrdreprint/1.555628.pdf",
+					"who": "Herz and Hellebrandt 1923"
+				},
+				{
+					"result": "0.03880 mol/L",
+					"url": "https://srd.nist.gov/jpcrdreprint/1.555628.pdf",
+					"who": "von Ende 1901"
+				},
+				{
+					"result": "0.03878 mol/L",
+					"url": "https://srd.nist.gov/jpcrdreprint/1.555628.pdf",
+					"who": "Kendall and Sloan 1925"
+				},
+				{
+					"result": "0.03851 mol/L",
+					"url": "https://srd.nist.gov/jpcrdreprint/1.555628.pdf",
+					"who": "Dunning and Shutt 1938"
+				},
+				{
+					"result": "0.0346 mol/L (outlier)",
+					"url": "https://srd.nist.gov/jpcrdreprint/1.555628.pdf",
+					"who": "Boettger 1903"
+				},
+				{
+					"result": "0.03907 +- 0.00004 mol/kg; 0.03892 mol/L",
+					"url": "https://srd.nist.gov/jpcrdreprint/1.555628.pdf",
+					"who": "The evaluation's recommended value"
+				}
+			],
+			"source": "Lichty, D. M., J. Am. Chem. Soc. 1903, 25, 467-474 (DOI not given in the source read), as tabulated by A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (Van Nostrand 1919), 'Lead chloride', and evaluated by H. L. Clever and F. J. Johnston, J. Phys. Chem. Ref. Data 1980, 9, 751-784, DOI 10.1063/1.555628, Tables 5 and 6, p. 761",
+			"urls": [
+				"https://srd.nist.gov/jpcrdreprint/1.555628.pdf",
+				"https://archive.org/download/2ndsolubilitieso00seiduoft/2ndsolubilitieso00seiduoft_djvu.txt"
+			],
+			"terms": "facts only (Seidell 1919 is out of copyright in the United States)",
+			"missing": "Volumes, the mass of solid, the time and the analysis (not in the tables read)."
+		},
+		{
+			"set": "validation",
+			"name": "silver-iodate-both-sides-25c",
+			"area": "solubility",
+			"topic": "Approaching an equilibrium point from opposite directions",
+			"setup": "Excess solid silver iodate (precipitated from silver sulfate and potassium iodate, washed with hot water) in water, and in nitric acid of 0.125 to 8.00 mol/L; thermostat at 25 C, atmospheric pressure.",
+			"done": "Stirred one or two days, once from an undersaturated and once from a supersaturated liquid; the clear liquid's AgIO3 reduced with SO2 to AgI, filtered, dried at 120 C and weighed.",
+			"read": "The mass of AgIO3 dissolved in a litre of the saturated liquid, by the weight of AgI, at rest, from each side.",
+			"result": "In water: 0.0506 g/L from supersaturation, 0.0500 g/L from undersaturation; mean 0.178 mmol/L. In nitric acid (from above, from below; g/L): 0.125 mol/L 0.0876, 0.0852; 0.250: 0.1065, 0.1084; 0.500: 0.1433, 0.1394; 1.00: 0.2069, 0.2065.",
+			"U95": "0.005 mmol/L (2.7 %) on the 0.178 mmol/L in water",
+			"U95_from": "the repeats' spread: the six accepted groups' means 1.764, 1.746, 1.78, 1.78, 1.785, 1.80 (1e-4 mol/L), SD 0.0186, times t(5) = 2.57: 0.048. The evaluation's own is +-0.007 (98 %, of the mean of 30 measurements); the compiler gives the paper's precision as less than 2 %.",
+			"repeats": [
+				{
+					"result": "1.764e-4 mol/L",
+					"url": "https://srdata.nist.gov/solubility/IUPAC/SDS-44/SDS-44.pdf",
+					"who": "Kolthoff and Lingane 1938 (17 measurements)"
+				},
+				{
+					"result": "1.746e-4",
+					"url": "https://srdata.nist.gov/solubility/IUPAC/SDS-44/SDS-44.pdf",
+					"who": "Derr, Stockdale and Vosburgh 1941 (extrapolated)"
+				},
+				{
+					"result": "1.78e-4",
+					"url": "https://srdata.nist.gov/solubility/IUPAC/SDS-44/SDS-44.pdf",
+					"who": "Monk 1951"
+				},
+				{
+					"result": "1.785e-4",
+					"url": "https://srdata.nist.gov/solubility/IUPAC/SDS-44/SDS-44.pdf",
+					"who": "Li and Lo 1941 (3; its units are in some doubt, the evaluators say)"
+				},
+				{
+					"result": "1.80e-4",
+					"url": "https://srdata.nist.gov/solubility/IUPAC/SDS-44/SDS-44.pdf",
+					"who": "Ricci and Amron 1951 (6)"
+				},
+				{
+					"result": "1.89e-4",
+					"url": "https://srdata.nist.gov/solubility/IUPAC/SDS-44/SDS-44.pdf",
+					"who": "Noyes and Kohr 1902 (10), p. 174, also from both sides: 1.86e-4 from under-, 1.92e-4 from supersaturation; rejected by the evaluators as more than two SD off"
+				},
+				{
+					"result": "1.92e-4",
+					"url": "https://srdata.nist.gov/solubility/IUPAC/SDS-44/SDS-44.pdf",
+					"who": "Miyamoto and others 1967-1972 (3); rejected"
+				},
+				{
+					"result": "1.774e-4 +- 0.007e-4 (98 %)",
+					"url": "https://srdata.nist.gov/solubility/IUPAC/SDS-44/SDS-44.pdf",
+					"who": "The evaluation's recommended value, 1989"
+				}
+			],
+			"source": "Hill, A. E.; Simmons, J. P., J. Am. Chem. Soc. 1909, 31, 821-839 (DOI not given in the source read), as compiled by H. Miyamoto and evaluated by Miyamoto, Woolley and Salomon in IUPAC Solubility Data Series vol. 44, Copper and Silver Halates (Pergamon 1990), data sheet p. 194, evaluation pp. 164-166",
+			"urls": [
+				"https://srdata.nist.gov/solubility/IUPAC/SDS-44/SDS-44.pdf"
+			],
+			"terms": "facts only (IUPAC-NIST Solubility Data Series, copyright IUPAC, free to read at NIST)",
+			"missing": "Volumes, the mass of solid, how the supersaturated liquid was made (by warming, presumably), the control of the temperature (not specified)."
+		},
+		{
+			"set": "development",
+			"name": "weigert-copper-ammonia-normal-solution",
+			"area": "colour",
+			"topic": "Ammonio-cupric sulphate",
+			"setup": "Copper sulfate and potassium chromate in equal strengths in 2 mol/L ammonia: Bjerrum's solution 0.01005 mol/L CuSO4, 0.00996 mol/L K2CrO4, 2.002 mol/L NH3 in all (p. 29). Glass tubes of 5 cm at most with plate ends; room temperature (his main series 15 +- 1 C), 1 atm",
+			"done": "The deep blue solution is made up and its extinction measured through the visible",
+			"read": "Extinction (log10) per cm per mol/L of copper at 610 nm, and at 14 more wavelengths; past 530 nm the chromate takes no part (Bjerrum, p. 29)",
+			"result": {
+				"Weigert": {
+					"510": 17.5,
+					"530": 27.1,
+					"546": 35.4,
+					"560": 42.6,
+					"578": 50.1,
+					"590": 53.7,
+					"600": 55.4,
+					"610": 56.1,
+					"620": 56.4,
+					"630": 55.8,
+					"640": 54.7,
+					"650": 53.2,
+					"660": 51.3,
+					"670": 48.8,
+					"690": 43.4
+				},
+				"as_a_reading": "absorbance 0.564 in 1 cm at 0.01005 mol/L",
+				"note": "at 490 and 470 nm (15.3, 39.2) it is per mol/L of chromate",
+				"unit": "L/mol/cm of copper at 610 nm",
+				"value": 56.1
+			},
+			"U95": {
+				"unit": "L/mol/cm",
+				"value": 1.2
+			},
+			"U95_from": "the two groups' difference at 610 nm (56.1 and 57.3), 2.1 %; Bjerrum puts one extinction's uncertainty at about 0.5 % and finds his values about 2 % above Weigert's throughout",
+			"repeats": [
+				{
+					"result": "56.1 at 610 nm, 55.4 at 600, 50.1 at 578",
+					"url": "https://gymarkiv.sdu.dk/MFM/kdvs/mfm%2010-19/mfm-11-10.pdf",
+					"who": "Weigert, 1916-1927"
+				},
+				{
+					"result": "57.3 at 610 nm",
+					"url": "https://gymarkiv.sdu.dk/MFM/kdvs/mfm%2010-19/mfm-11-10.pdf",
+					"who": "Bjerrum (Copenhagen), 1932: 690 45.4, 670 49.8, 660 52.3, 650 54.1, 640 55.9, 630 56.8, 620 57.6, 610 57.3, 600 56.4, 590 54.5, 578 51.1, 560 43.2, 546 36.1, 530 27.5, 510 18.1, 490 15.1, 470 41.5"
+				},
+				{
+					"result": "about 1 to 2 % below Bjerrum's computed curve (p. 28)",
+					"url": "https://gymarkiv.sdu.dk/MFM/kdvs/mfm%2010-19/mfm-11-10.pdf",
+					"who": "Ley, Z. anorg. Chem. 164 (1927) 393 (0.01 mol/L CuSO4 in 6.74 mol/L NH3, no chromate), plotted by Bjerrum"
+				}
+			],
+			"source": "F. Weigert, Optische Methoden der Chemie (1927), p. 221 (the solution: Ber. deutsch. chem. Ges. 49 (1916) 1517), as printed beside his own repeat by J. Bjerrum, Untersuchungen ueber Kupferammoniakverbindungen II, Kgl. Danske Vid. Selsk. Math.-fys. Medd. XI, 10 (1932), Table 16, p. 29. No DOI",
+			"urls": [
+				"https://gymarkiv.sdu.dk/MFM/kdvs/mfm%2010-19/mfm-11-10.pdf"
+			],
+			"terms": "facts only",
+			"missing": "the temperature of this one solution (the main series' is 15 +- 1 C, others 18 C); Weigert's own strengths beyond 'equimolar, 2-molar ammonia' and his tube's length",
+			"held_already": true
+		},
+		{
+			"set": "validation",
+			"name": "iodine-water-absorbance-466nm",
+			"area": "colour",
+			"topic": "Properties of free bromine and iodine",
+			"setup": "Free iodine in water with no iodide added: a 1e-3 mol/L iodine solution diluted with 0.05 mol/L sulfuric acid (Labasque section 4.1); 25 C, 1 atm, 1 cm cell. Pai's equal: 0.0563 g of I2 flakes in 1 L of water, given as 224 umol/L in the text and 221 in Fig. 3's caption",
+			"done": "The iodine solution is made, kept closed (iodine escapes), and its spectrum taken from 400 to 600 nm against water",
+			"read": "Absorbance at 466 nm in a 1 cm cell at 25 C, soon after filling",
+			"result": {
+				"as_a_reading": "absorbance 0.166 for 0.224 mmol/L in 1 cm (740 x 0.000224)",
+				"unit": "L/mol/cm at 466 nm, 25 C",
+				"value": 740
+			},
+			"U95": {
+				"unit": "L/mol/cm",
+				"value": 23
+			},
+			"U95_from": "the repeats' spread: 740 (Labasque, printed 'approximately') against 717 (Pai) at the same wavelength and temperature, 3.1 %; at 460 nm 746 against 722, 3.3 %. None states its own",
+			"repeats": [
+				{
+					"result": "about 740 at 466 nm, 25 C (section 4.1, p. 4 of the archive's copy)",
+					"url": "https://archimer.ifremer.fr/doc/00000/1694/1327.pdf",
+					"who": "Labasque et al. 2004"
+				},
+				{
+					"result": "717 at 466 nm, 722 at 460 nm, 25 C (Table 3)",
+					"url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC11603272/fullTextXML",
+					"who": "Pai, Li and Stephens 2024 (ACS Omega)"
+				},
+				{
+					"result": "about 746 at 460 nm, 25 C",
+					"url": "https://archimer.ifremer.fr/doc/00000/1694/1327.pdf",
+					"who": "Awtrey and Connick 1951 (J. Am. Chem. Soc. 73, 1842), as Labasque quotes them; not opened"
+				}
+			],
+			"source": "T. Labasque, C. Chaumery, A. Aminot, G. Kergoat, Spectrophotometric Winkler determination of dissolved oxygen: re-examination of critical factors and reliability, Marine Chemistry (2004), doi 10.1016/j.marchem.2004.03.004 (read in Ifremer's archive, doc 1694)",
+			"urls": [
+				"https://archimer.ifremer.fr/doc/00000/1694/",
+				"https://archimer.ifremer.fr/doc/00000/1694/1327.pdf",
+				"https://www.ebi.ac.uk/europepmc/webservices/rest/PMC11603272/fullTextXML"
+			],
+			"terms": "facts only; Pai, Li and Stephens 2024's licence is CC BY 4.0",
+			"missing": "the exact strength of Labasque's diluted solution (the absorptivity is given, so the reading scales with it); the bandwidth"
+		},
+		{
+			"set": "validation",
+			"name": "silver-chloride-in-ammonia-25c",
+			"area": "colour",
+			"topic": "Silver",
+			"setup": "Silver chloride in excess with aqueous ammonia of a known total strength, 1.991 mol/L (13 more strengths from 0.0282 to 2.042), 25 C, closed vessel, 1 atm",
+			"done": "The solid is shaken with the ammonia until no more dissolves; the clear liquid is taken off and its silver found",
+			"read": "Silver dissolved, mol per litre of solution, at saturation at 25 C (equally the mass of AgCl gone from a weighed excess)",
+			"result": {
+				"series_NH3_total_to_Ag": [
+					[
+						0.0282,
+						0.00141
+					],
+					[
+						0.0288,
+						0.00149
+					],
+					[
+						0.059,
+						0.00304
+					],
+					[
+						0.118,
+						0.00621
+					],
+					[
+						0.253,
+						0.014
+					],
+					[
+						0.397,
+						0.0227
+					],
+					[
+						0.428,
+						0.0249
+					],
+					[
+						0.818,
+						0.0514
+					],
+					[
+						0.863,
+						0.0541
+					],
+					[
+						0.896,
+						0.0569
+					],
+					[
+						0.909,
+						0.0584
+					],
+					[
+						0.961,
+						0.0616
+					],
+					[
+						1.991,
+						0.147
+					],
+					[
+						2.042,
+						0.151
+					]
+				],
+				"unit": "mol Ag per L in 1.991 mol/L NH3 (total)",
+				"value": 0.147
+			},
+			"U95": {
+				"unit": "mol/L",
+				"value": 0.013
+			},
+			"U95_from": "the two groups' difference, 8 to 9 %: Ag per NH3 is 0.0775 for Straub at 1.688 mol NH3 per 1000 g water (0.1308), and 0.071 to 0.0715 for Whitney and Melcher at 1.6 to 1.69 mol/L, between their rows at 0.961 (0.0641) and 1.991 (0.0738) by a power law (worked out here; the two scales, per litre and per 1000 g of water, all but cancel in the ratio)",
+			"repeats": [
+				{
+					"result": "0.147 mol/L Ag in 1.991 mol/L NH3; 0.0616 in 0.961",
+					"url": "https://archive.org/stream/solubilinorganic00seidrich/solubilinorganic00seidrich_djvu.txt",
+					"who": "Whitney and Melcher 1903"
+				},
+				{
+					"result": "per 1000 g water: 0.1308 in 1.688, 0.372 in 3.782, 0.378 in 3.945 mol NH3; solid AgCl to about 6.26",
+					"url": "https://archive.org/stream/solubilinorganic00seidrich/solubilinorganic00seidrich_djvu.txt",
+					"who": "Straub 1911"
+				},
+				{
+					"result": "named by Seidell as further data at 25 C; the numbers not seen",
+					"url": "https://archive.org/stream/solubilinorganic00seidrich/solubilinorganic00seidrich_djvu.txt",
+					"who": "Bodlaender and Fittig 1901-02 (Z. physik. Chem. 39, 597)"
+				}
+			],
+			"source": "W. R. Whitney and A. C. Melcher, J. Am. Chem. Soc. 25 (1903) 78 (as Seidell's index gives it), as tabulated by A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 606",
+			"urls": [
+				"https://archive.org/stream/solubilinorganic00seidrich/solubilinorganic00seidrich_djvu.txt"
+			],
+			"terms": "public domain in the United States (1919)",
+			"missing": "the time of shaking and the analysis's own error (not in Seidell)"
+		},
+		{
+			"set": "development",
+			"name": "hydrochloric-acid-concentration-cell-0.1-0.01",
+			"area": "cells",
+			"topic": "Electromotive force of a hydrogen concentration cell",
+			"setup": "Two cells Pt; H2 (1 atm), HCl (m), AgCl; Ag, one with 0.1 and one with 0.01 mol/kg HCl, 25 C (bath within 0.02 C), no liquid junction; joined silver to silver they are one hydrogen concentration cell. Acid distilled twice and freed of bromide; two hydrogen and two thermal-electrolytic silver-silver chloride electrodes a cell, aged 24 h or more",
+			"done": "Hydrogen is bubbled at each platinum electrode until the voltage is steady; the voltage of each cell is read",
+			"read": "The voltage of each cell with a potentiometer, corrected to 1 atm of hydrogen; the result is their difference",
+			"result": {
+				"further_readings": "0.01 mol/kg 0.46412 V; 0.1 mol/kg 0.35233 V (Table 8, absolute volts)",
+				"unit": "V, difference of the two cells at 25 C",
+				"value": 0.11179
+			},
+			"U95": {
+				"single_cells": "0.0002 V",
+				"unit": "V",
+				"value": 5e-05
+			},
+			"U95_from": "the repeats' spread, worked out from Table 8: 0.11180, 0.11176, 0.11181 and 0.11179 V (two standard deviations 0.00004 V); a single cell's voltage differs by up to 0.0002 V between the groups",
+			"repeats": [
+				{
+					"result": "0.46423 and 0.35243 V: 0.11180 V",
+					"url": "https://nvlpubs.nist.gov/nistpubs/jres/53/jresv53n5p283_A1b.pdf",
+					"who": "Roberts 1930"
+				},
+				{
+					"result": "0.46412 and 0.35236 V: 0.11176 V",
+					"url": "https://nvlpubs.nist.gov/nistpubs/jres/53/jresv53n5p283_A1b.pdf",
+					"who": "Carmody 1932"
+				},
+				{
+					"result": "0.46433 and 0.35252 V: 0.11181 V",
+					"url": "https://nvlpubs.nist.gov/nistpubs/jres/53/jresv53n5p283_A1b.pdf",
+					"who": "Harned and Ehlers 1932 (0.46437 V at 0.01 in Harned and Paxton 1953)"
+				}
+			],
+			"source": "R. G. Bates and V. E. Bower, Standard Potential of the Silver-Silver-Chloride Electrode from 0 to 95 C and the Thermodynamic Properties of Dilute Hydrochloric Acid Solutions, J. Res. Natl. Bur. Stand. 53 (1954) 283-290 (RP2546), doi 10.6028/jres.053.037",
+			"urls": [
+				"https://nvlpubs.nist.gov/nistpubs/jres/53/jresv53n5p283_A1b.pdf"
+			],
+			"terms": "US government work, public domain",
+			"missing": "the cells' volume (it does not move the voltage)",
+			"held_already": true
+		},
+		{
+			"set": "validation",
+			"name": "ferrocyanide-ferricyanide-platinum-half-cell",
+			"area": "cells",
+			"topic": "Electromotive force of half-elements",
+			"setup": "Platinum in a solution of 1.4080 g K4Fe(CN)6.3H2O, 1.0975 g K3Fe(CN)6 and 7.4557 g KCl made up to 1000 mL with water (0.00333 mol/L of each and 0.10 mol/L KCl), 25 C, atmospheric pressure, joined to a saturated calomel electrode (KCl saturated) in the same solution",
+			"done": "The salts are dissolved, the bright platinum and the reference electrode are put in a beaker of the solution at 25 C, and the voltage is read once it is steady",
+			"read": "The voltage of the platinum against the saturated calomel electrode, at rest; with that electrode's 0.244 V added, against the hydrogen electrode",
+			"result": {
+				"further_readings": "0.430 V against the hydrogen electrode (p. 8 and Table 6.5-3, p. 9, from Nordstrom 1977); 0.467 at 10 C, 0.443 at 20 C, 0.418 at 30 C, 0.393 at 40 C. By Kolthoff and Tomsicek, without potassium chloride, against quinhydrone in 0.01 N HCl + 0.09 N KCl: 0.1178, 0.1490, 0.1610, 0.1753, 0.1930 V at 0.1, 0.02, 0.01, 0.004 and 0.001 mol/L of each (Table 1, p. 948), the quinhydrone side positive in every one (on the hydrogen scale 0.4586, 0.4276, 0.4154, 0.4011, 0.3834 V: 0.5764 V less the reading)",
+				"unit": "V, platinum against saturated calomel at 25 C (p. 8, 'the measured potential')",
+				"value": 0.1855
+			},
+			"U95": {
+				"unit": "V",
+				"value": 0.004
+			},
+			"U95_from": "the repeats' spread against the hydrogen electrode, worked out: 0.430 (Nordstrom), 0.428 (Barnes), 0.428 to 0.432 (Kolthoff and Tomsicek, carried to this solution): 4 mV from end to end, taken whole",
+			"repeats": [
+				{
+					"result": "0.428 V against the hydrogen electrode at 25 C, falling by 0.0022 V a degree",
+					"url": "https://pubs.usgs.gov/twri/twri1-d2/pdf/twri_1-D2_a.pdf",
+					"who": "I. Barnes, in W. W. Wood, USGS TWRI Book 1, Chapter D2 (printing of 1981), pp. 18-20: the same solution, 1.4080, 1.0975 and 7.4555 g in 1 L"
+				},
+				{
+					"result": "0.4244 V in 0.10 and 0.4422 V in 0.25 mol/L KCl, 25 C, hydrogen scale (quinhydrone's 0.5764 V added); interpolated here to this solution 0.428 V by its potassium (0.123 mol/L) and 0.432 V by its ionic strength (0.153)",
+					"url": "https://archive.org/details/dli.ernet.229332",
+					"who": "Kolthoff and Tomsicek 1935, Table 4, p. 950: 0.0004 mol/L of each salt in potassium chloride"
+				}
+			],
+			"source": "D. K. Nordstrom, Thermochemical redox equilibria of ZoBell's solution, Geochim. Cosmochim. Acta 41 (1977) 1835-1841, doi 10.1016/0016-7037(77)90215-0, as given by the U.S. Geological Survey, Techniques of Water-Resources Investigations, Book 9, Chapter A6.5, Reduction-Oxidation Potential, version 1.2 (2005), pp. 5-9; and I. M. Kolthoff and W. J. Tomsicek, J. Phys. Chem. 39 (1935) 945-954",
+			"urls": [
+				"https://pubs.usgs.gov/twri/twri9a6/twri9a65/twri9a_6.5_v_1.2.pdf",
+				"https://pubs.usgs.gov/twri/twri1-d2/pdf/twri_1-D2_a.pdf",
+				"https://archive.org/details/dli.ernet.229332"
+			],
+			"terms": "USGS: US government work, public domain; the 1935 and 1977 papers: facts only",
+			"missing": "the electrodes' sizes and the volume (they do not move a voltage at rest); how the calomel electrode is joined (its liquid potential is in the 0.244 V)"
+		},
+		{
+			"set": "validation",
+			"name": "hydrogen-calomel-cell-0.1n-acid-and-pressure",
+			"area": "cells",
+			"topic": "Gas cells",
+			"setup": "Pt; H2 (P) | HCl 0.1 N | Hg2Cl2; Hg, 25 C (within 0.1 C). Platinized platinum gauze, hydrogen bubbled past it and saturated with water; the acid saturated with calomel; for pressures above 1 atm the cell stands in a steel bomb",
+			"done": "The cell is filled, hydrogen passed at 1 atm until the voltage is steady; then the pressure is raised in steps and held about half an hour at each",
+			"read": "The cell's steady voltage at 1 atm of hydrogen (corrected for the water's vapour and the barometer), then at each pressure",
+			"result": {
+				"further_readings": "Table I: 0.4348 V at 16.3 atm, 0.4472 at 43.2, 0.4577 at 96.8, 0.4683 at 209.6, 0.4779 at 406.2",
+				"unit": "V at 1 atm of hydrogen",
+				"value": 0.399
+			},
+			"U95": {
+				"under_pressure": "0.0005 V",
+				"unit": "V at 1 atm",
+				"value": 0.0003
+			},
+			"U95_from": "the repeats' spread at 1 atm, 0.3988 to 0.3991 V (p. 1024, note 7: five values, two standard deviations 0.0002 V), taken as its whole width. Under pressure the paper gives 0.2 mV for its gauges; widened here to 0.5 mV, for the only repeat is the same laboratory's",
+			"repeats": [
+				{
+					"result": "0.3989 V",
+					"url": "https://zenodo.org/records/2007385",
+					"who": "Lewis, Brighton and Sebastian 1917"
+				},
+				{
+					"result": "0.3990 V",
+					"url": "https://zenodo.org/records/2007385",
+					"who": "Lewis and Randall 1914"
+				},
+				{
+					"result": "0.3991 V",
+					"url": "https://zenodo.org/records/2007385",
+					"who": "Harned"
+				},
+				{
+					"result": "0.3988 V",
+					"url": "https://zenodo.org/records/2007385",
+					"who": "Loomis and Meacham"
+				},
+				{
+					"result": "0.3989 V",
+					"url": "https://zenodo.org/records/2007385",
+					"who": "Ellis 1916"
+				},
+				{
+					"result": "0.3990 V at 1.0 atm, 0.4456 at 37.8, 0.4596 at 110.2",
+					"url": "https://archive.org/details/dli.ernet.474912",
+					"who": "Hainsworth, Rowley and MacInnes 1924 (the same laboratory; MacInnes 1939, p. 116, Table III)"
+				}
+			],
+			"source": "W. R. Hainsworth and D. A. MacInnes, The Effect of Hydrogen Pressure on the Electromotive Force of a Hydrogen-Calomel Cell. I, J. Am. Chem. Soc. 44 (1922) 1021-1032",
+			"urls": [
+				"https://zenodo.org/records/2007385",
+				"https://zenodo.org/records/2007385/files/article.pdf",
+				"https://archive.org/details/dli.ernet.474912"
+			],
+			"terms": "public domain in the United States (printed 1922)",
+			"missing": "the cell's volume"
+		},
+		{
+			"set": "development",
+			"name": "peroxide-iodide-oxygen-walton",
+			"area": "rates",
+			"topic": "Velocity constant for the decomposition of hydrogen peroxide",
+			"setup": "25 cm3 of neutral H2O2 solution holding about 60 mg of available oxygen (58.19 mg in the run below, by permanganate) in a steamed glass flask of about 60 cm3 at 25.00 C, room pressure; 1 cm3 of KI solution added, making 0.02317 mol/L KI in the mixture. pp. 187-194",
+			"done": "The KI is dropped in from a little tube, the flask shaken at 300 to 400 movements a minute (200 or more needed, or the oxygen stays supersaturated), the oxygen led to a water-jacketed gas burette over water saturated with oxygen.",
+			"read": "Volume of oxygen against time, from about 3 min after mixing to about 80 % decomposed",
+			"result": {
+				"also": "other KI strengths, means per min: 0.00699 M 0.00945, 0.01032 M 0.01393, 0.0308 M 0.0410, 0.0368 M 0.0476. The oxygen in all 99.78 % of the titration's",
+				"as": "first-order rate constant of the peroxide's loss by natural logarithms, 0.02317 M KI, 25.00 C (0.03009, and 0.03167 months later with other preparations; mean 0.03088)",
+				"unit": "1/min",
+				"value": 0.0309
+			},
+			"U95": {
+				"relative": 0.08,
+				"unit": "1/min",
+				"value": 0.0024
+			},
+			"U95_from": "worked out: Walton's two values and the three groups' below carried to this KI (0.0320, 0.0309, 0.0323); mean of the four groups 0.0315, sd 0.0007, twice it 0.0015; Walton's own two differ by 5 %, twice their sd 0.0022. The wider, rounded up",
+			"repeats": [
+				{
+					"result": "k1 = 1.15e-2 L/mol/s at 25 C for the oxygen's rate, the peroxide lost at twice it: 0.0320 /min at 0.02317 M",
+					"url": "http://www.chem.msu.ru/rus/teaching/levanov-etal-kinetics-h2o2-i.pdf",
+					"who": "H. A. Liebhafsky, J. Am. Chem. Soc. 54, 1792 (1932), as tabulated by Levanov, Isaikina, Bogdanov and Ignatieva (Moscow State University, 2018), Table 2, p. 13"
+				},
+				{
+					"result": "9.5e-3 L/mol/s at 23 C, 57 kJ/mol: 1.110e-2 at 25 C, 0.0309 /min",
+					"url": "http://www.chem.msu.ru/rus/teaching/levanov-etal-kinetics-h2o2-i.pdf",
+					"who": "Copper and Koubek (1999), the same table"
+				},
+				{
+					"result": "7.86e-3 L/mol/s at 20 C, 57 kJ/mol: 1.163e-2 at 25 C, 0.0323 /min",
+					"url": "http://www.chem.msu.ru/rus/teaching/levanov-etal-kinetics-h2o2-i.pdf",
+					"who": "Wong and Zhang (2008), the same table"
+				}
+			],
+			"source": "J. H. Walton jr., Die Jodionenkatalyse des Wasserstoffsuperoxyds, Z. phys. Chem. 47, 185-222 (1904)",
+			"urls": [
+				"https://archive.org/details/sim_zeitschrift_physikalische_chemie_1904_47",
+				"http://www.chem.msu.ru/rus/teaching/levanov-etal-kinetics-h2o2-i.pdf"
+			],
+			"terms": "Walton: public domain (1904). The manual: facts only",
+			"missing": "the volume of gas space beyond the flask, the barometer of each run",
+			"held_already": true
+		},
+		{
+			"set": "validation",
+			"name": "methyl-acetate-naoh-walker",
+			"area": "rates",
+			"topic": "Saponification of methyl acetate by caustic soda",
+			"setup": "Narrow Arrhenius conductivity cell in a thermostat at 25 C, room pressure. 4 cm3 of N/20 NaOH + 15 cm3 of water in the cell; 1 cm3 of N/5 methyl acetate added. The 20 cm3 mixture is N/100 (0.0100 mol/L) in each.",
+			"done": "The ester solution is run in, stirred with the electrodes, the cell closed with a rubber stopper against CO2, and the conductivity followed. The end reading is that of N/100 sodium acetate in the same cell.",
+			"read": "Conductivity (relative) at 3, 4, 5, 6, 7, 8, 10, 12, 15, 18, 21, 25 min; the fraction reacted x from it, linear between the start and the end (ratio of the start's conductivity to the end's 2.773 : 1). p. 158",
+			"result": {
+				"as": "second-order rate constant at 25 C (11.7 L/mol/min in the paper)",
+				"as_read": {
+					"fraction_reacted": [
+						0.26,
+						0.317,
+						0.366,
+						0.411,
+						0.45,
+						0.481,
+						0.536,
+						0.584,
+						0.637,
+						0.681,
+						0.712,
+						0.746
+					],
+					"t_min": [
+						3,
+						4,
+						5,
+						6,
+						7,
+						8,
+						10,
+						12,
+						15,
+						18,
+						21,
+						25
+					]
+				},
+				"unit": "L/mol/s",
+				"value": 0.195
+			},
+			"U95": {
+				"relative": 0.12,
+				"unit": "L/mol/s",
+				"value": 0.023
+			},
+			"U95_from": "the repeats' spread, worked out: 0.195 and 0.179, mean 0.187, sd 0.0113, twice the sd 0.023 (12 %). Walker's own statement is only 'the maximum divergence from the mean value does not exceed 1 to 2 per cent' within a run",
+			"repeats": [
+				{
+					"result": "k_B = 0.179 L/mol/s at 298 K",
+					"url": "https://srd.nist.gov/jpcrdreprint/1.555572.pdf",
+					"who": "A. Skrabal and A. Ruckert, Monatsh. Chem. 50, 369 (1928), as tabulated by W. Mabey and T. Mill, J. Phys. Chem. Ref. Data 7, 383 (1978), Table 4.8, p. 396, their ref. [7]"
+				}
+			],
+			"source": "J. Walker, A Method for Determining Velocities of Saponification, Proc. R. Soc. Lond. A 78, 157-160 (1906), DOI 10.1098/rspa.1906.0067",
+			"urls": [
+				"https://archive.org/details/philtrans05899153",
+				"https://srd.nist.gov/jpcrdreprint/1.555572.pdf"
+			],
+			"terms": "Walker: public domain (1906). Mabey and Mill: facts only",
+			"missing": "the barometer (room), the cell's constant and distance of the electrodes, the strengths' own error, the exact mixing time"
+		},
+		{
+			"set": "validation",
+			"name": "o-methylbenzenediazonium-water-25c",
+			"area": "rates",
+			"topic": "Decomposition of diazonium salts",
+			"setup": "o-Methylbenzenediazonium tetrafluoroborate in water at 25 C, room pressure: 2.3e-4 mol/L with 1.0e-4 mol/L HCl in a thermostatted spectrophotometer cell; or 1.5e-3 mol/L in water for the pH.",
+			"done": "At most 0.1 cm3 of a stock solution is added to the thermostatted solution and it is left to decompose to o-cresol (yield about 97 %) and nitrogen, about 250 min.",
+			"read": "Absorbance at 310 nm against time; in the second way the pH against time (the hydrogen ion rises by 1.46e-3 mol/L in all)",
+			"result": {
+				"as": "first-order rate constant at 25 C, natural logarithms (a half life of 55 min), the same by both readings",
+				"unit": "1/s",
+				"value": 0.00021
+			},
+			"U95": {
+				"relative": 0.1,
+				"unit": "1/s",
+				"value": 2e-05
+			},
+			"U95_from": "stated +/- 0.1e-4 taken as one standard deviation (the paper does not say which), twice it 0.2e-4; the other group is 5 % off, within it",
+			"repeats": [
+				{
+					"result": "9.58e-4 /s at 35.2 C with 26.2 kcal/mol (as in NBS Circular 510, Table 562.457, p. 503; their Table VI gives 26 200 cal/mol and ln Z 35.8): 2.22e-4 /s at 25 C",
+					"url": "https://diverdi.colostate.edu/C372/experiments/kinetics%20of%20decomposition/references/j_acs_1940_v62_p1400.pdf",
+					"who": "M. L. Crossley, R. H. Kienle, C. H. Benbrook, J. Am. Chem. Soc. 62, 1400 (1940), o-toluenediazonium chloride 0.1 mol/L at pH 1.6 to 1.8, nitrogen's volume, 80 cm3 stirred"
+				}
+			],
+			"source": "R. Costas-Costas, C. Bravo-Diaz, E. Gonzalez-Romero, M. A. Pazo-Llorente, Dediazoniations in Water: An Integrated Physical Organic Chemistry Experiment, J. Chem. Educ. 77, 384-386 (2000), DOI 10.1021/ed077p384",
+			"urls": [
+				"https://diverdi.colostate.edu/C372/experiments/kinetics%20of%20decomposition/references/j_chem_ed_2000_v77_p384.pdf",
+				"https://diverdi.colostate.edu/C372/experiments/kinetics%20of%20decomposition/references/j_acs_1940_v62_p1400.pdf",
+				"https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular510.pdf"
+			],
+			"terms": "facts only (copyrighted papers); NBS Circular 510 a US government work",
+			"missing": "the cell's path and volume, the molar absorbances, the barometer; a bench may start from the amine, acid and nitrite, which the 2000 paper does not do"
+		},
+		{
+			"set": "development",
+			"name": "acetone-iodination-dilute-sulfuric-acid",
+			"area": "surface",
+			"topic": "Catalysis",
+			"setup": "Water solution at 20 C (held to 0.05 C), stoppered flask in a thermostat, room pressure: acetone 15.5 g/L (0.267 mol/L), iodine 0.00782 mol/L, potassium iodide 0.02 mol/L, sulfuric acid 0.1 N (0.05 mol/L).",
+			"done": "The acid is added last, a known volume of standard acid to the known volume of the rest. At intervals measured portions are run into an excess of dilute sodium hydrogen carbonate, which stops the reaction, and the iodine titrated with thiosulfate.",
+			"read": "Iodine left, mol/L times 10^4, at min: 30 70.7, 92 56.7, 191 34.7, 236 24.4, 261 18.9, 309 7.7. It falls in a straight line whatever its own strength.",
+			"result": {
+				"also": "0.5 N HCl in place of the acid: 1.31e-4 mol/L/min; 5, 60 and 120 g/L of acetone with 0.1 N acid: 0.78e-5, 8.8e-5, 17.4e-5; 0.5 N sulfuric acid: 11.6e-5",
+				"as": "rate of the iodine's loss (the paper's x = 0.00782 - 0.0000228 t); all would be gone at 343 min. Per mol/L of acetone and per equivalent/L of acid: 8.54e-4 L/mol/min",
+				"unit": "mol/L/min",
+				"value": 2.28e-05
+			},
+			"U95": {
+				"relative": 0.075,
+				"unit": "mol/L/min",
+				"value": 1.7e-06
+			},
+			"U95_from": "the repeats' spread, worked out, for sulfuric acid at 0.1 N: 8.54e-4 and 8.99e-4 L/mol/min at 20 C, sd 0.32e-4, twice it 0.63e-4 (7.2 %). For strong acids of one hydrogen the three groups give 9.82e-4, 9.50e-4, 9.55e-4 at 20 C (twice the sd 3.6 %)",
+			"repeats": [
+				{
+					"result": "moles of iodine lost per L and min for 1 mol/L acetone and 1 equivalent/L acid, at 23 C: sulfuric acid 12.52e-4, nitric acid 13.58e-4 (acids about 0.1 N, acetone about 0.1 mol/L, 0.01 N iodine, 0.025 mol/L KI); with their Q of 19 070 and 20 540 cal/mol 8.99e-4 and 9.50e-4 at 20 C",
+					"url": "https://archive.org/details/dli.ernet.27765",
+					"who": "F. O. Rice and W. Lemkin, J. Am. Chem. Soc. 45, 1896-1903 (1923), Tables II and IV, New York University"
+				},
+				{
+					"result": "by the acid the reaction itself makes, 25 C: 0.1035 L/mol/h, 1.725e-3 L/mol/min, against Rice and Lemkin's 1.713e-3 for nitric acid at 25 C; 9.55e-4 at 20 C",
+					"url": "https://archive.org/details/sim_journal-of-the-chemical-society-transactions_1912_101_part-ii",
+					"who": "H. M. Dawson and F. Powis, J. Chem. Soc., Trans. 101, 1503 (1912), pp. 1507-1508 (the same laboratory as the case)"
+				}
+			],
+			"source": "H. M. Dawson and M. S. Leslie, Dynamics of the Reaction between Iodine and Acetone, J. Chem. Soc., Trans. 95, 1860-1870 (1909), Table A, experiment 2, p. 1862",
+			"urls": [
+				"https://archive.org/details/sim_journal-of-the-chemical-society-transactions_1909_95_part-i",
+				"https://archive.org/details/dli.ernet.27765",
+				"https://archive.org/details/sim_journal-of-the-chemical-society-transactions_1912_101_part-ii"
+			],
+			"terms": "public domain (1909, 1912, 1923)",
+			"missing": "the whole volume and the portions' volume, the strength of the thiosulfate, the light"
+		},
+		{
+			"set": "validation",
+			"name": "magnesium-cylinder-in-tenth-molar-acetic-acid",
+			"area": "surface",
+			"topic": "Magnesium",
+			"setup": "400 cm3 of fresh 0.105 M acetic acid in water at 25 C, in a 500 cm3 conical flask with a side tube (thermostat), closed by a mercury seal. A magnesium cylinder of 99.9 %, about 2 cm across (0.785 in, 1.99 cm) and 3.95 cm long, on a shaft turning at 300 r.p.m.; the ends covered with collodion, the curved side bare: 24.7 cm2. Atmospheric pressure 758.3 mmHg.",
+			"done": "The turning cylinder dissolves, and the hydrogen is led to a water-jacketed gas burette (0 to 100 cm3 by 0.1), levelled to the atmosphere's pressure. A new cylinder each run.",
+			"read": "Volume of hydrogen, moist, at 25 C and 758.3 mmHg, by the minute, cm3 (Table 33): 1 7.5; 2 14.3; 3 20.7; 4 27.1; 5 33.2; 6 39.4; 8 51.1; 10 62.3; 12 73.2; 14 83.7; 16 94.0",
+			"result": {
+				"also": "at 10 min 47.0 at 200 r.p.m. (761.8 mmHg), 70.6 at 400 r.p.m. (758.8 mmHg); 0.144 and 0.229 cm/min. All the acid would give 529.1 cm3 at 761.8 mmHg",
+				"as": "300 r.p.m.; the rate falls as the acid is used, first order: 0.192 cm/min (rate constant times volume over area, common logarithms' factor 2.303 taken in)",
+				"unit": "cm3 of moist hydrogen in 10 min",
+				"value": 62.3
+			},
+			"U95": {
+				"relative": 0.13,
+				"unit": "cm3 in 10 min",
+				"value": 8
+			},
+			"U95_from": "the repeats' spread, worked out as rate constants brought to 340 r.p.m. by the thesis's own power of the speed, 0.465: 0.204 (this run), 0.182 (the thesis's runs by weight lost), 0.182 (King and Cathcart, mean of three) cm/min: sd 0.013, twice it 0.025",
+			"repeats": [
+				{
+					"result": "0.186, 0.177, 0.182 cm/min; 0.167 to 0.182 with 0.10 to 0.40 N magnesium salt",
+					"url": "https://repository.royalholloway.ac.uk/items/133e8d5a-be98-4944-ad31-e68896bec64f/1/10098208.pdf",
+					"who": "C. V. King and W. H. Cathcart, J. Am. Chem. Soc. 59, 63 (1937), as tabled in the thesis, p. 187 (their paper not opened): 0.0597 M acetic acid, 25 C, cylinders 1.8 to 2.0 cm across and 2.6 cm long, surface speed 2000 cm/min (318 to 354 r.p.m.), by weight lost"
+				},
+				{
+					"result": "0.1695 cm/min at 300 r.p.m., 0.1986 at 400; 0.182 adjusted to 340",
+					"url": "https://repository.royalholloway.ac.uk/items/133e8d5a-be98-4944-ad31-e68896bec64f/1/10098208.pdf",
+					"who": "the same thesis, another method: 0.5288 M acetic acid, 400 cm3, weight lost in 3 minutes, Table 40, p. 115"
+				}
+			],
+			"source": "A. L. Jones, A study of the rate of dissolution of magnesium in acids, thesis, Royal Holloway College, University of London (1972), section II(m), pp. 99-104 (Table 33, p. 100), and Table 57, p. 187; no DOI read",
+			"urls": [
+				"https://repository.royalholloway.ac.uk/items/133e8d5a-be98-4944-ad31-e68896bec64f/1/10098208.pdf",
+				"https://repository.royalholloway.ac.uk/items/133e8d5a-be98-4944-ad31-e68896bec64f/1/"
+			],
+			"terms": "open access at the college's repository, no licence read: facts only",
+			"missing": "the depth of the cylinder in the liquid; how the first bubbles were let settle (the author sets his zero by the first readings); the collodion's exact cover"
+		},
+		{
+			"set": "validation",
+			"name": "nitric-oxide-through-tenth-normal-nitric-acid",
+			"area": "surface",
+			"topic": "Nitric acid as an oxidizing agent",
+			"setup": "Nitric acid 0.09957 N in water, nearly filling a glass conductivity cell with platinized electrodes, at 25.0 C (held to 0.02 C). Nitric oxide (from sodium nitrite, concentrated sulfuric acid and mercury, washed with water and caustic soda, stored over water) at atmospheric pressure, the barometer 0.992 atm on average, saturated with water vapour (0.031 atm): 0.961 atm of nitric oxide.",
+			"done": "The air is swept out with carbon dioxide. Nitric oxide is then bubbled through, 30 to 150 bubbles a minute, slower towards the end, 50 to 70 hours, until the conductivity stands still. The nitric acid oxidizes the nitric oxide: HNO3 + 2 NO + H2O = 3 HNO2.",
+			"read": "Specific conductivity at intervals; its first and its steady last value (Tables, pp. 295-296). Experiment 1: 0.03867 at 0 h, 0.03797 at 4 h, 0.03545 at 7 h, 0.03371 at 12 h, 0.03280 at 22 h, 0.03249 at 30 h, 0.03235 at 49 h.",
+			"result": {
+				"also": "by the paper's own working (p. 298): nitric acid left 0.08299 N, nitrous acid made 0.0497 mol/L; [HNO2]^3/([H+][NO3-]) = 0.0246 at 0.961 atm, 0.0267 at 1 atm, with 84.1 % of the nitric acid taken as ionized",
+				"as": "steady specific conductivity, the mean of five experiments (0.03235, 0.03244, 0.03234, 0.03245, 0.03238), from 0.03867 at the start: a fall of 0.00628",
+				"unit": "S/cm",
+				"value": 0.03239
+			},
+			"U95": {
+				"relative": 0.021,
+				"unit": "S/cm",
+				"value": 0.0007
+			},
+			"U95_from": "worked out from the repeats' spread, wider than the paper's own (0.13 % of the last value, 0.47 % of the fall, mean deviations). Each group's constant, put into the balance for 0.09957 N acid and 0.961 atm, gives nitrous acid 0.0497 (this paper), 0.0462 (Saposhnikov), 0.0512 (Abel and Schmid) mol/L; so nitric acid left 0.0830, 0.0842, 0.0825 N; so, by the paper's own two conductivities of pure nitric acid (0.08468 N 0.03291; 0.08299 N 0.03226), 0.0324, 0.0329, 0.0322 S/cm: sd 0.00033, twice it 0.0007. It is a tenth of the fall. SEE doubts: read as nitrous acid, twice the sd is 0.0051 mol/L, 10.3 %",
+			"repeats": [
+				{
+					"result": "constant 0.0175 by his own ionization, 0.0208 with Lewis and Edgar's, against their 0.0267: nitrous acid some 7 % lower",
+					"url": "https://archive.org/details/yvox_the-journal-of-the-american-chemical-society-vol-33-no-1-6-1911-easton-pa-the-jo",
+					"who": "A. V. Saposhnikov, J. Russ. Phys.-Chem. Soc. 32, 375 (1900); 33, 506 (1901), acid of the same strength, as recalculated by Lewis and Edgar, p. 298 (his own paper not opened)"
+				},
+				{
+					"result": "[H+][NO3-]p(NO)^2/[HNO2]^3: 44 at an ionic concentration of 0.12, 52 at 0.38 (Table 1, p. 431); the line in their Fig. 1 (p. 432) at about 48 at 0.17, read by eye, where they plot Lewis and Edgar's own result at about 52; at no ions 29, which they call in good agreement with the 1/0.032 = 31 of Lewis and Randall",
+					"url": "https://archive.org/details/sim_zeitschrift_physikalische_chemie_1928-09_136_6",
+					"who": "E. Abel and H. Schmid (with S. Babad), Technische Hochschule Vienna, Z. physik. Chem. 136, 135, 419 and 430 (1928), 25 C, from the speeds of both directions, by the volume of nitric oxide taken up or given off"
+				}
+			],
+			"source": "G. N. Lewis and A. Edgar, The Equilibrium between Nitric Acid, Nitrous Acid and Nitric Oxide, J. Am. Chem. Soc. 33, 292-299 (1911); no DOI read",
+			"urls": [
+				"https://archive.org/details/yvox_the-journal-of-the-american-chemical-society-vol-33-no-1-6-1911-easton-pa-the-jo",
+				"https://archive.org/details/sim_zeitschrift_physikalische_chemie_1928-09_136_6",
+				"https://archive.org/details/sim_zeitschrift_physikalische_chemie_1928-08_136_1-2"
+			],
+			"terms": "public domain (1911); the repeat of 1928 facts only",
+			"missing": "the cell's volume and constant, the volume of gas passed, the size of the bubbles: they set the speed, not the last reading. Eleven experiments were made, six set aside by the authors for named mishaps"
+		},
+		{
+			"set": "development",
+			"name": "copper-sulfate-heat-of-hydration-two-dissolutions",
+			"area": "heats",
+			"topic": "Heat of hydration of copper sulphate",
+			"setup": "(a) 1/12 mol (13.3 g) of anhydrous copper sulphate into 600 g of water (400 mol to 1 mol of salt); (b) 1/12 mol (20.8 g) of the pentahydrate into the same. Water and vessel together (\"a + p\") 606 g of water equivalent in (a), 608 in (b). Air temperature about 18 C; open platinum calorimeter, stirred. Grams of salt worked out here from the moles.",
+			"done": "The powdered salt is put into the stirred water and the thermometer read before (t1) and after (t2).",
+			"read": "The two temperature changes. (a) runs 1622, 1623: 15.700 -> 17.870 and 15.860 -> 18.035 C, a rise of 2.17 and 2.175 K. (b) runs 1632, 1633: 18.565 -> 18.185 and 18.583 -> 18.202 C, a fall of 0.380 and 0.381 K.",
+			"result": "(a) +15.80 kcal/mol given out (15,780 and 15,816 c); (b) -2.75 kcal/mol (-2772, -2779, and with 1/8 mol -2728, -2711 c); heat of hydration CuSO4 + 5 H2O(l) -> CuSO4.5H2O = 18.55 kcal/mol = 77.6 kJ/mol given out, about 18 C",
+			"U95": "0.57 kcal/mol = 2.4 kJ/mol (3.0 %) on the heat of hydration; 0.17 kcal/mol (1.1 %) on (a) alone",
+			"U95_from": "The repeats' spread, worked out: hydration 18.55 (Thomsen), 19.0 (Donnan and Hope, 15.7 + 3.3), 18.72 (Pickering, 15.92 + 2.80): s 0.227, 4.303 s/sqrt(3) = 0.565. Anhydrous salt 15.80, 15.7, 15.92, 15.93: s 0.109, 3.182 s/2 = 0.17 kcal/mol. Larson et al. 1968 at 25 C (18.99) is within.",
+			"repeats": [
+				{
+					"result": "anhydrous 15.92 (400 H2O), pentahydrate -2.80 kcal/mol",
+					"url": "https://archive.org/details/in.ernet.dli.2015.151600 (Bichowsky and Rossini, The Thermochemistry of the Chemical Substances, 1936, text on CuSO4(c), p. 284)",
+					"who": "Pickering"
+				},
+				{
+					"result": "anhydrous 15.7, pentahydrate -3.3 kcal/mol",
+					"url": "same",
+					"who": "Donnan and Hope"
+				},
+				{
+					"result": "anhydrous 15.93 (400 H2O)",
+					"url": "same",
+					"who": "Schottky"
+				},
+				{
+					"result": "pentahydrate -3.17",
+					"url": "same",
+					"who": "Favre"
+				},
+				{
+					"result": "-17.56 and +1.43 kcal/mol: +18.99 for the loss of 5 H2O(l)",
+					"url": "https://stacks.cdc.gov/view/cdc/206131/cdc_206131_DS1.pdf (DeKock, USBM IC 8910, 1982, p. 9)",
+					"who": "Larson, Cerutti, Garber and Hepler, J. Phys. Chem. 72, 2902 (1968), infinite dilution, 25 C"
+				}
+			],
+			"source": "J. Thomsen, Thermochemische Untersuchungen, vol. III, Leipzig 1883, pp. 140-141, runs 1622-1635; the same in his Thermochemistry (tr. K. A. Burke), London 1908, p. 62 (Table 2) and pp. 66-67 (no. 17, \"Copper sulphate\")",
+			"urls": [
+				"https://archive.org/details/thermochemische02thomgoog",
+				"https://archive.org/details/thermochemistry00thomuoft",
+				"https://archive.org/details/in.ernet.dli.2015.151600"
+			],
+			"terms": "public domain (1883, 1908)",
+			"missing": "The grain of the powders and how long each took to dissolve.",
+			"held_already": true
+		},
+		{
+			"set": "validation",
+			"name": "potassium-chloride-into-water-0.111-molal",
+			"area": "heats",
+			"topic": "Heat of solution of a solid",
+			"setup": "Table 6 (p. 476), experiment 1370: 2.49038 g of KCl (the sample had been heated at about 800 K) into 302.359 g of water (0.1105 mol/kg); reaction at 298.136 K; adiabatic calorimeter, stirred at 450 rpm; energy equivalents 1735.041 J/K before and 1729.432 J/K after.",
+			"done": "The dry salt is let into the water of the closed, stirred calorimeter; its temperature is followed until steady (reaction period 2300 s); the calorimeter is calibrated electrically before and after.",
+			"read": "The change of temperature, with the electrical heat: 587.171 J taken up in this run. Without compensation that is a fall of about 0.339 K (worked out here: 587.17 / 1732.2).",
+			"result": "+17.61 kJ/mol taken up, 0.111 mol/kg, 298.15 K",
+			"U95": "0.50 kJ/mol (2.8 %); the certificate states +-0.017 kJ/mol (+-0.23 J/g, 0.1 %)",
+			"U95_from": "the spread of four groups at this strength, the wider: 17.584, 17.55, 17.61, 16.96; s 0.312, times 3.182 / sqrt(4). Without the last (Suzuki 2013) it is 0.075 kJ/mol (0.4 %); no published paper was met that gives a reason to leave it out.",
+			"repeats": [
+				{
+					"result": "17.584 +- 0.017 kJ/mol in 500 mol of water (0.111 mol/kg), 298.15 K",
+					"url": "https://nvlpubs.nist.gov/nistpubs/jres/85/jresv85n6p467_A1b.pdf",
+					"who": "Kilday 1980, the certified value (J. Res. Natl. Bur. Stand. 85, 467-481)"
+				},
+				{
+					"result": "17.578 +- 0.075 kJ/mol in 500 H2O",
+					"url": "https://nvlpubs.nist.gov/nistpubs/jres/85/jresv85n6p467_A1b.pdf",
+					"who": "Kilday 1980, the same laboratory's isoperibol calorimeter (p. 480; not another group)"
+				},
+				{
+					"result": "17.55 +- 0.04 kJ/mol in 200 H2O; Kilday says it also applies at 500 H2O",
+					"url": "https://nvlpubs.nist.gov/nistpubs/jres/85/jresv85n6p467_A1b.pdf",
+					"who": "Olofsson, Sunner, Efimov and Laynez 1973 (J. Chem. Thermodyn. 5, 199), as quoted by Kilday; the base of the value recommended by IUPAC in 1974"
+				},
+				{
+					"result": "16.96 kJ/mol at 0.1092 mol/kg; 17.57 extrapolated to no salt",
+					"url": "https://kindai.repo.nii.ac.jp/record/12850/files/AA12315376-20130315-0085.pdf",
+					"who": "Suzuki 2013, Kindai University (conduction calorimeter, tens of mg)"
+				},
+				{
+					"result": "17.35 to 17.47 +- 0.15 kJ/mol at 0.028 mol/kg",
+					"url": "https://doi.org/10.1016/j.jct.2011.02.019",
+					"who": "Zaitseva 2011, through the NIST ThermoML archive, another strength"
+				},
+				{
+					"result": "17.53 +- 0.14 kJ/mol at 0.0509 mol/kg",
+					"url": "https://doi.org/10.1016/j.tca.2015.03.007",
+					"who": "Smirnov and Badelin 2015, through the NIST ThermoML archive, another strength"
+				},
+				{
+					"result": "17.50 to 17.53 kJ/mol at 0.28 to 0.33 mol/kg",
+					"url": "https://doi.org/10.1016/j.jct.2016.04.015",
+					"who": "Dai 2016, through the NIST ThermoML archive, another strength"
+				},
+				{
+					"result": "17.277 kJ/mol at mass fraction 0.0203",
+					"url": "https://doi.org/10.1016/j.jct.2018.07.002",
+					"who": "Luo 2018, through the NIST ThermoML archive, another strength"
+				},
+				{
+					"result": "17.55 +- 0.16 kJ/mol",
+					"url": "https://doi.org/10.1016/j.tca.2014.01.019",
+					"who": "Jozwiak 2014, through the NIST ThermoML archive"
+				}
+			],
+			"source": "A. Kustov and N. Smirnova, Standard Enthalpies and Heat Capacities of Solution of Urea and Tetramethylurea in Water, J. Chem. Eng. Data 55, 3055-3058 (2010), DOI 10.1021/je9010689: its potassium chloride measurement, as the NIST ThermoML archive gives it. (The bench as Kilday 1980's run 1370, the same strength.)",
+			"urls": [
+				"https://doi.org/10.1021/je9010689",
+				"https://nvlpubs.nist.gov/nistpubs/jres/85/jresv85n6p467_A1b.pdf",
+				"https://kindai.repo.nii.ac.jp/record/12850/files/AA12315376-20130315-0085.pdf"
+			],
+			"terms": "a work of the US government (public domain in the US); facts only from the others",
+			"missing": "the pressure (about 1 atm taken); the calorimeter's vessel is given by its heat capacity."
+		},
+		{
+			"set": "validation",
+			"name": "tris-in-sodium-hydroxide-heat",
+			"area": "heats",
+			"topic": "Heat of solution",
+			"setup": "TRIS (SRM 724a), 5 g to 1000 cm3 of solution (about 1.5 g in about 300 cm3), into 0.0500 N NaOH (used: 0.0487 to 0.0489 N, corrected), made from 10 N NaOH with water free of carbon dioxide; 25 C; a stirred adiabatic calorimeter vented to the air.",
+			"done": "The solid is let into the stirred solution and dissolves; the calorimeter is calibrated electrically.",
+			"read": "The change of temperature with the electrical heat. For 1.5 g about 212 J are taken up, a fall of about 0.12 K without compensation (worked out here from 17,361 to 17,382 J/ohm and 0.10104 ohm/K).",
+			"result": "+141.70 J/g (heat taken up; 4102.5 cal/mol) at 25 C, the certified value (Table 5, p. 23). With temperature: 141.70 + 1.033 (T - 25) J/g. With the strength N of the NaOH: 17.680 - 10.59 N + 5.19 N^2 kJ/mol.",
+			"U95": "1.3 J/g (0.9 %); the report states +-0.19 J/g (0.13 %)",
+			"U95_from": "two groups, 141.70 and 141.90: s 0.14, times 12.71 / sqrt(2), the wider. The stated one is made of precision 0.10 %, the analysis of the NaOH 0.07 %, the rest 0.05 %.",
+			"repeats": [
+				{
+					"result": "141.90 +- 0.04 J/g (standard deviation of the mean)",
+					"url": "https://nvlpubs.nist.gov/nistpubs/Legacy/RPT/nbsreport10621.pdf",
+					"who": "Hill, Ojelund and Wadso 1969, SRM 724 at the same strength and concentration, as quoted p. 30"
+				},
+				{
+					"result": "141.63 +- 0.03 J/g",
+					"url": "https://nvlpubs.nist.gov/nistpubs/Legacy/RPT/nbsreport10621.pdf",
+					"who": "The same laboratory, six runs with SRM 724 (not another group)"
+				}
+			],
+			"source": "M. V. Kilday and E. J. Prosen, \"The Enthalpies of Neutralization and of Hydrolysis of NBS Standard Reference Material No. 724a [tris(hydroxymethyl)aminomethane]\", NBS Report 10621 (October 1971), DOI 10.6028/NBS.RPT.10621.",
+			"urls": [
+				"https://nvlpubs.nist.gov/nistpubs/Legacy/RPT/nbsreport10621.pdf"
+			],
+			"terms": "a work of the US government (public domain in the US)",
+			"missing": "the mass of the NaOH solution in this series (the report's standard acid runs have 1.5 g in 302.4 g), the pressure."
+		},
+		{
+			"set": "development",
+			"name": "glauber-epsom-astrakanite-dilatometer",
+			"area": "phase",
+			"topic": "Transition of sodium sulphate decahydrate, dilatometer",
+			"setup": "A dilatometer (a large thermometer: a reservoir with an open stem on a millimetre scale) charged with finely powdered salts, evacuated and filled with oil. First dilatometer: Na2SO4.10H2O and MgSO4.7H2O in the molecular proportion of the equation (322 g to 246 g). Second: 27 g of the sodium salt, 21 g of the magnesium salt and 17 g of the double salt. Reaction: Na2SO4.10H2O + MgSO4.7H2O = Na2Mg(SO4)2.4H2O + 13 H2O.",
+			"done": "The mixtures were first worked through the change several times. Then (a) the dilatometer was held for 5 to 6 hours at each of 23.7, 22.6, 21.6 and 20.6 C and the rise of the oil noted; (b) after a while at 30 C it was cooled to 20.6 C and held 5 hours; (c) it was warmed degree by degree, each time until the oil stood still.",
+			"read": "(a) Rise of the oil in divisions of the stem, first and second dilatometer: 23.7 C, 5 h: 15 and 67; 22.6 C, 5 h: 4 and 19; 21.6 C, 6 h: 3 and 7; 20.6 C, 6 h: 0 and 0. (b) At 20.6 C the oil sinks (second instrument 18 divisions in 5 h). (c) Final level, first instrument: 15.6 C 134; 16.6 141; 17.6 148; 18.6 154; 19.6 161; 20.6 168; 21.6 241; 22.6 243; 23.6 251; 24.6 259: a rise of 73 between 20.6 and 21.6 C where the plain expansion is about 7.",
+			"result": "The two salts turn to the double salt and liquid water between 20.6 and 21.6 C; the authors take 21.5 C (their \"21 1/2\")",
+			"U95": "0.9 K (the shift below Glauber's salt alone, 32.38 C, is 10.9 K; a tenth of it is 1.1 K)",
+			"U95_from": "Worked out here, not stated by the authors: their own bracket is 20.6 to 21.6 C, and the repeats run from 20.6 to 22 C.",
+			"repeats": [
+				{
+					"result": "22 C",
+					"url": "https://archive.org/details/studiesinchemica00hoffrich (van 't Hoff's Studies in Chemical Dynamics, 1896, the table of solubilities and the text under it)",
+					"who": "H. W. Bakhuis Roozeboom, Z. physik. Chem. 2, 513 (1888), from solubilities"
+				},
+				{
+					"result": "no difference at 21.43 C; \"21.5\"",
+					"url": "https://archive.org/details/studiesinchemica00hoffrich (p. 179); the same group",
+					"who": "van 't Hoff's group by the tensimeter (difference of vapour pressure of the two moist mixtures)"
+				},
+				{
+					"result": "20.6 C (the double salt falls apart below it)",
+					"url": "https://archive.org/details/bub_gb_1b00AQAAMAAJ; the same group",
+					"who": "van 't Hoff, Zur Bildung der ozeanischen Salzablagerungen I (1905), p. 63"
+				}
+			],
+			"source": "J. H. van 't Hoff and Ch. M. van Deventer, Die Umwandlungstemperatur bei chemischer Zersetzung, Z. physik. Chem. 1, 165-185 (1887), section A, pp. 170-173, doi 10.1515/zpch-1887-0123; the table again in A. Findlay, The Phase Rule and its Applications, 1911, p. 337",
+			"urls": [
+				"https://archive.org/details/sim_zeitschrift_physikalische_chemie_1887_1 (pp. 170-173; p. 172 read on the page image)",
+				"https://archive.org/details/phaseruleitsappl00find (p. 337, page image)",
+				"https://archive.org/details/studiesinchemica00hoffrich (pp. 169-170, 179, 181-184, and Roozeboom's table)",
+				"https://archive.org/details/bub_gb_1b00AQAAMAAJ (p. 63)"
+			],
+			"terms": "public domain (1887, 1896, 1905, 1911)",
+			"missing": "The weight of the first dilatometer's charge and the bore of its stem (the rise in divisions cannot be turned into a volume; the temperature does not need it). The kind of oil in the 1887 paper."
+		},
+		{
+			"set": "validation",
+			"name": "cane-sugar-vapour-pressure-air-stream-30C",
+			"area": "phase",
+			"topic": "Molecular weight of cane sugar, Will and Bredig",
+			"setup": "Dry air is led slowly over weighed vessels in a bath at 30 C: first over the cane sugar solution (111.886 g of sugar to 100 g of water, about 3.27 mol/kg), then over pure water, then over sulphuric acid. Glass vessels with wide passages, no bubbling. Barometer 751 mm.",
+			"done": "Air is passed for 67 hours (7 February 1913). The vessels are weighed before and after. l1 is the water lost by the solution, l0 the water lost by solution and pure water together.",
+			"read": "Total loss l0 = 8.1202 g; l0/l1 = 1.08415 (so the solution lost 7.490 g and the pure water 0.630 g, worked out here). The other two runs near it: 111.814 g, 30.07 C, 8.0082 g, 1.08418; 111.864 g, 30.04 C, 7.8742 g, 1.08427.",
+			"result": "p0/p = 1.08058 (after the correction for the swelling of the air stream); brought to 112.00 g of sugar to 100 g of water at 30 C, ln(p0/p) = 0.07762 (mean of three): the vapour pressure is lowered by 7.47 %",
+			"U95": "0.15 % of p0 on the 7.47 % (2 % of the lowering)",
+			"U95_from": "The repeats' spread, worked out: the static measurements give 7.40 % at the same strength, 0.07 lower; twice that is taken. The three runs agree to 0.05 % of the lowering.",
+			"repeats": [
+				{
+					"result": "100(p0 - p)/(M p0) = 2.23 at 3.0 and 2.35 at 4.0 mol/kg: 2.263 at 3.272, a lowering of 7.40 %",
+					"url": "https://archive.org/details/international-critical-tables_1928_3 (vol. III, p. 293, refs 3 and 35)",
+					"who": "Beard 1922 and Parker 1921 (dissertations, Johns Hopkins University; static differential), as the International Critical Tables give them together, 20-25 C"
+				},
+				{
+					"result": "100.43 atm direct against 100.53 from the vapour pressure at 112.00 g to 100 g",
+					"url": "https://archive.org/details/philtrans09161073 (p. 344); the same group",
+					"who": "the same authors by direct osmotic pressure at 0 C"
+				}
+			],
+			"source": "Earl of Berkeley, E. G. J. Hartley and C. V. Burton, On osmotic pressures derived from vapour-pressure measurements: aqueous solutions of cane sugar and methyl glucoside, Phil. Trans. R. Soc. A 218, 295-349 (1919), Table XI p. 337, Table XIII p. 344, doi 10.1098/rsta.1919.0005",
+			"urls": [
+				"https://archive.org/details/philtrans09161073 (method pp. 314-320, Tables XI and XIII on the page images)",
+				"https://archive.org/details/international-critical-tables_1928_3 (p. 293, page image; references p. 300)"
+			],
+			"terms": "public domain (1919); the International Critical Tables 1928, facts only",
+			"missing": "The volume of the air and the size of the vessels' charge (the ratio does not need them)."
+		},
+		{
+			"set": "validation",
+			"name": "naphthalene-in-benzene-freezing-lowering-beckmann",
+			"area": "phase",
+			"topic": "Molecular weight of p-toluidine in benzene, freezing point",
+			"setup": "About 15 g of benzene (Kahlbaum, freezing at 5.44 C) weighed to a centigram in a thick test tube with a side neck, some platinum clippings, a stirrer of thick platinum wire and a thermometer reading hundredths and finer, in an air jacket inside a battery glass of ice and water, or ice, water and salt, 2 to 5 K below the point.",
+			"done": "The freezing point of the benzene is taken twice; naphthalene is put in through the neck and dissolved; the point is taken twice again; then more naphthalene. The liquid is stirred, cools a few hundredths below its point, fine crystals come out and the thermometer rises to its highest stand, which is read.",
+			"read": "The highest stand before and after. g of naphthalene to 100 g of benzene and lowering in K: 1.078, 0.440; 2.620, 1.050; 3.958, 1.580; 5.100, 2.030; 6.564, 2.600; 8.099, 3.180; 10.57, 4.115; 12.73, 4.900; 14.33, 5.495; 16.59, 6.275; 20.48, 7.580.",
+			"result": "A lowering of 1.580 K with 3.958 g of naphthalene to 100 g of benzene (molecular weight 123 with his constant 49)",
+			"U95": "0.04 K (2.5 %)",
+			"U95_from": "The repeats' spread, worked out: Raoult's 0.391 K for 1 g to 100 g gives 1.548 K, 0.032 lower. Raoult kept his lowerings between 1 and 2 K where he could (p. 69).",
+			"repeats": [
+				{
+					"result": "0.391 K for 1 g to 100 g of benzene (molecular lowering 50.0)",
+					"url": "https://archive.org/details/s696id13665450 (p. 75; the 1 to 2 K range p. 69)",
+					"who": "F.-M. Raoult, Ann. chim. phys. (6) 2, 66 (1884), Table III p. 75"
+				}
+			],
+			"source": "E. Beckmann, Über die Methode der Molekulargewichtsbestimmung durch Gefrierpunktserniedrigung, Z. physik. Chem. 2, 638-645 and 715-743 (1888), Table p. 734, doi 10.1515/zpch-1888-0275 and 10.1515/zpch-1888-0280",
+			"urls": [
+				"https://archive.org/details/sim_zeitschrift_physikalische_chemie_1888_2 (apparatus pp. 639-645, benzene p. 715, runs p. 734 on the page image)",
+				"https://archive.org/details/s696id13665450 (Raoult 1884, pp. 69, 75, page image)",
+				"https://archive.org/details/lagazzettachimi08italgoog (Paternò 1889, the p-toluidine runs)"
+			],
+			"terms": "public domain (1884, 1888, 1889)",
+			"missing": "Raoult's own strength of solution (only that the lowering lay between 1 and 2 K). The weight of benzene in this series exactly (the method says about 15 g)."
+		},
+		{
+			"set": "development",
+			"name": "carbon-dioxide-in-water-20c",
+			"area": "gases",
+			"topic": "Solubility of carbon dioxide in water at 18 C",
+			"setup": "Air-free water at 20.0 C (293.15 K) in a rocked, thermostatted cell; carbon dioxide (99.67 %) at a partial pressure of 1 atm (total 1.037 bar).",
+			"done": "Carbon dioxide bubbled through the water, gently rocked, to equilibrium at constant pressure; about 90 cm3 of the solution run into an excess of standard barium hydroxide and the excess titrated back.",
+			"read": "The amount of carbon dioxide in the solution, by the back titration, as mol per kg of water at 1 atm of the gas.",
+			"result": "0.03923 and 0.03928 mol/kg at 20 C and 1 atm of carbon dioxide (two runs). The same work: 15 C 0.04554, 25 C 0.03438 and 0.03458.",
+			"U95": "0.0019 mol/kg (4.8 %)",
+			"U95_from": "The groups' spread at 20 C, worked out in mol/kg: 0.0393 (Harned and Davis), 0.0392 (Li and Tsui), 0.0389 (Murray and Riley), 0.0377 (Kunerth, brought to 1 atm), 0.0397 (Bohr, read between 18.9 and 21.2 C), 0.0384 (Bartels and Wrbitzky): SD 0.00072, times 2.57. The authors state 0.2 %.",
+			"repeats": [
+				{
+					"result": "0.03911 mol/(L atm) at 20.0 C",
+					"url": "https://iupac.github.io/SolubilityDataSeries/volumes/SDS-62.pdf",
+					"who": "Li, Y.-H.; Tsui, T.-F., J. Geophys. Res. 76, 4203 (1971) (p. 58), infrared"
+				},
+				{
+					"result": "Bunsen coefficient 0.8652 at 20.00 C, x 7.009e-4",
+					"url": "https://iupac.github.io/SolubilityDataSeries/volumes/SDS-62.pdf",
+					"who": "Murray, C. N.; Riley, J. P., Deep-Sea Res. 18, 533 (1971) (p. 58), by weighing the gas"
+				},
+				{
+					"result": "Ostwald coefficient 0.900 at 20 C, x 6.627e-4 at 0.990 bar of the gas (+-1 %)",
+					"url": "https://iupac.github.io/SolubilityDataSeries/volumes/SDS-62.pdf",
+					"who": "Kunerth, W., Phys. Rev. 2, 512 (1922) (p. 26), volumetric"
+				},
+				{
+					"result": "Bunsen coefficient 0.9128 at 18.9 C, 0.8497 at 21.2 C (+-1 %)",
+					"url": "https://iupac.github.io/SolubilityDataSeries/volumes/SDS-62.pdf",
+					"who": "Bohr, C., Ann. Phys. Chem. 68, 500 (1899) (p. 21)"
+				},
+				{
+					"result": "Bunsen coefficient 0.8533 +- 0.0038 at 20 C",
+					"url": "https://iupac.github.io/SolubilityDataSeries/volumes/SDS-62.pdf",
+					"who": "Bartels, H.; Wrbitzky, R., Pfluegers Arch. 271, 162 (1960)"
+				}
+			],
+			"source": "Harned, H. S.; Davis, R., Jr., J. Am. Chem. Soc. 1943, 65, 2030-2037, as compiled by R. Crovetto in IUPAC Solubility Data Series vol. 62, Carbon Dioxide in Water and Aqueous Electrolyte Solutions (1996), data sheet p. 39. DOI not given in the sheet.",
+			"urls": [
+				"https://iupac.github.io/SolubilityDataSeries/volumes/SDS-62.pdf",
+				"https://srd.nist.gov/jpcrdreprint/1.555900.pdf"
+			],
+			"terms": "facts only (IUPAC Solubility Data Series, free to read)",
+			"missing": "The strength of the barium hydroxide, the volume of the cell, the time of bubbling.",
+			"held_already": true
+		},
+		{
+			"set": "validation",
+			"name": "benzene-vapour-displaced-air",
+			"area": "gases",
+			"topic": "Vapour density, Victor Meyer",
+			"setup": "Victor Meyer apparatus: vaporizing vessel 5 cm in diameter and 22 cm long, heated by the vapour of a boiling liquid (a water bath in most cases; linseed oil also used with benzene; the author asks for a bath at least 30 C above the liquid's boiling point), its side tube to a water-jacketed gas burette over water. Benzene in a sealed glass bulb, four runs of 0.1235, 0.1148, 0.1160 and 0.1359 g. Room 23, 23.5, 23 and 25.5 C; barometer 74.43, 74.37, 74.37, 74.82 cm Hg; the air in the apparatus at 51, 61, 52 and 58 % relative humidity (water's vapour pressure 2.08, 2.03, 2.08, 2.43 cm as printed).",
+			"done": "Heated at least 15 min until no more air came over; the bulb broken inside the hot vessel; the displaced air collected in the burette and left at least 15 min to come to the room's temperature.",
+			"read": "The volume of displaced air in the burette (levelled to the barometer) at room temperature, and from it the apparent molecular weight by the gas law.",
+			"result": "0.1235 g displaces 38.84 mL at 23 C and 74.43 cm Hg (corrected volume, Table II, printed p. 14, PDF p. 35); the others 35.90, 35.98 and 42.87 mL. Apparent molecular weight by the gas law 79.99, 80.13, 81.12 and about 80.0 (the last figure of the fourth is blurred) g/mol; the thesis takes 78.04 as the accepted weight.",
+			"U95": "1.6 % of the volume (0.6 mL of 38.84; 1.3 g/mol of the apparent weight)",
+			"U95_from": "The spread of three groups at about 1 atm, worked out: means 80.3 (Kreiling), 79.9 (Hicks-Bruun, worked out from her coefficient), 79.71 (Ramsay and Steele): SD 0.30, times 4.30 = 1.3 g/mol. Kreiling's own four runs span 79.99 to 81.12.",
+			"repeats": [
+				{
+					"result": "78.01 g/mol extrapolated to zero pressure, greatest deviation 0.19 %; its fall from ideal 0.0244 per atm, so about 79.9 by the plain gas law at 1 atm (worked out here)",
+					"url": "https://nvlpubs.nist.gov/nistpubs/jres/5/jresv5n3p575_A2b.pdf",
+					"who": "Hicks-Bruun, M. M., J. Res. NBS 5, 575 (1930), RP215: a constant-volume and displacement form of the method, 8 runs near 1 atm and 8 near 0.5 atm"
+				},
+				{
+					"result": "0.26700 g at 129.60 C fills 107.05 cm3 at 755.41 mm Hg: Pv/mT 782.52 (Table II, printed p. 511), an apparent weight of 79.7 g/mol",
+					"url": "https://zenodo.org/records/2303329",
+					"who": "Ramsay, W.; Steele, B. D., Phil. Mag. [6] 6, 492 (1903), doi 10.1080/14786440309463044: a Hofmann-type tube, not Victor Meyer's"
+				}
+			],
+			"source": "Kreiling, R. G., \"An improved Victor Meyer vapor density apparatus\", B.S. thesis, University of Illinois, 1917 (under D. A. MacInnes). Said by Hicks-Bruun 1930 to be published as MacInnes and Kreiling, J. Am. Chem. Soc. 39, 2350 (1917): that paper was not opened.",
+			"urls": [
+				"https://archive.org/details/improvedvictorme00krei",
+				"https://nvlpubs.nist.gov/nistpubs/jres/5/jresv5n3p575_A2b.pdf",
+				"https://zenodo.org/records/2303329"
+			],
+			"terms": "public domain (1917, US)",
+			"missing": "Which bath (steam or oil) each of the four runs had, and its temperature; the burette's size; the depth of the bulb's fall."
+		},
+		{
+			"set": "validation",
+			"name": "ethane-ethene-in-water",
+			"area": "gases",
+			"topic": "Saturated and unsaturated hydrocarbons",
+			"setup": "Two like runs, one with the saturated gas and one with the unsaturated: pure degassed water at 25.0 C (298.15 K) under ethane, and under ethene, each saturated with water vapour. Ethene (Morrison and Billett) at a total pressure of 1 atm; ethane stated at a partial pressure of 101.325 kPa.",
+			"done": "Ethene: degassed water runs down an absorption spiral filled with the gas and the gas taken up is followed on a burette. Ethane (Ben-Naim and Baer's way): a known volume of degassed water is stirred with the gas at constant pressure to equilibrium and the uptake read on a burette.",
+			"read": "The volume of gas taken up by a kilogram of water, on the gas burette at constant pressure once it no longer changes; and the ratio of the two.",
+			"result": "Ethene 107.2 cm3(STP) per kg of water at a total of 1 atm (mole fraction 8.67e-5 as the evaluation gives it at 101.325 kPa of the gas). Ethane 41.20 cm3(STP) per kg (Wen and Hung), mole fraction 3.35e-5; 3.40e-5 by Rettich et al. Ethene dissolves about 2.6 times as much as ethane (worked out).",
+			"U95": "ethene 5 %; ethane 2.2 %",
+			"U95_from": "The groups' spread, worked out from mole fractions times 1e5. Ethene 8.67, 8.63, 8.76, 8.41, 8.42, 8.77, 8.39: SD 0.17, times 2.45 = 0.41 (4.8 %). Ethane 3.402 (mean of four), 3.347, 3.37, 3.373: SD 0.023, times 3.18 = 0.072 (2.1 %).",
+			"repeats": [
+				{
+					"result": "x 3.4065, 3.4029, 3.4032, 3.3978 e-5 at 298.15 K",
+					"url": "https://srdata.nist.gov/solubility/IUPAC/SDS-9/SDS-9.pdf",
+					"who": "ethane: Rettich, Handa, Battino, Wilhelm 1981"
+				},
+				{
+					"result": "x 3.37e-5 (Ostwald 0.0453); 3.373e-5",
+					"url": "https://srdata.nist.gov/solubility/IUPAC/SDS-9/SDS-9.pdf",
+					"who": "ethane: Ben-Naim, Wilf, Yaacobi 1973; Yaacobi and Ben-Naim 1973 (one group)"
+				},
+				{
+					"result": "x 8.63; 8.76; 8.41 (131 +- 10 mg/kg); 8.419; 8.771; 8.39 e-5 at 298.15 K",
+					"url": "https://srdata.nist.gov/solubility/IUPAC/SDS-57/SDS-57.pdf",
+					"who": "ethene: Wu et al. 1985; Yano et al. 1968; McAuliffe 1966; Taft, Purlee and Riesz 1955; Orcutt and Seevers 1937; Grollman 1929"
+				}
+			],
+			"source": "Ethene: Morrison, T. J.; Billett, F., J. Chem. Soc. 1952, 3819. Ethane: Wen, W.-Y.; Hung, J. H., J. Phys. Chem. 1970, 74, 170; Ben-Naim, A.; Wilf, J.; Yaacobi, M., J. Phys. Chem. 1973, 77, 95; Rettich, T. R.; Handa, Y. P.; Battino, R.; Wilhelm, E., J. Phys. Chem. 1981, 85, 3230. All as compiled and evaluated by W. Hayduk in IUPAC Solubility Data Series vol. 9, Ethane (1982), and vol. 57, Ethene (1994). DOIs not given in the sheets read.",
+			"urls": [
+				"https://srdata.nist.gov/solubility/IUPAC/SDS-9/SDS-9.pdf",
+				"https://srdata.nist.gov/solubility/IUPAC/SDS-57/SDS-57.pdf"
+			],
+			"terms": "facts only (IUPAC-NIST Solubility Data Series, free to read at NIST)",
+			"missing": "The volumes of water and of gas in each run; the time to equilibrium."
+		},
+		{
+			"set": "development",
+			"name": "pure-water-conductivity-closed",
+			"area": "transport",
+			"topic": "Conductivity of distilled water",
+			"setup": "Ultrapure water circulating from bottom to top through a conductivity cell in a closed flow-through system, all air and its bubbles kept out, at 25 C (the reports lie from 25.00 to 25.06 C).",
+			"done": "Each institute ran its own closed circuit of ultrapure water through its own reference cell and a travelling comparison cell (Thornton 240-102, meter 200CR, its temperature compensation off).",
+			"read": "The conductivity of the water at its own temperature, once steady, uncompensated.",
+			"result": "Five institutes' own reference conductivities at the lowest level (Table 3, pp. 12-13), uS/cm: PTB 0.05490 (25.035 C), RISE 0.0556 (25.001), DFM 0.054588 (25.0009), CMI 0.05472 (25.01), NIM 0.05753 (25.063). Mean of the first four 0.0550 uS/cm.",
+			"U95": "0.0014 uS/cm (2.6 %) without NIM; 0.0034 (6.1 %) with it",
+			"U95_from": "The spread of the institutes, worked out: four, SD 0.00045, times 3.18; five, SD 0.00122, times 2.78. Stated (k = 2) by each: PTB 0.00026, RISE 0.0034, DFM 0.00016, CMI 0.00041, NIM 0.00064. The report's reference value for the \"linking conductivity\", which takes out the difference between the waters, is 0.05470 +- 0.00013 with all five in it.",
+			"repeats": [
+				{
+					"result": "0.05490; 0.0556; 0.054588; 0.05472; 0.05753 uS/cm",
+					"url": "https://bipm.org/documents/20126/44473623/EURAMET.QM-S12.pdf/79cecfba-d241-384e-c091-d267eb7875aa",
+					"who": "PTB (Germany), RISE (Sweden), DFM (Denmark), CMI (Czech Republic), NIM (China), each with its own water and cell"
+				}
+			],
+			"source": "Seitz, S., et al., \"Electrolytic conductivity at pure water level\", final report of EURAMET.QM-S12 (EURAMET project 1462), version 27/11/2020. An interlaboratory comparison piloted by PTB. No DOI read.",
+			"urls": [
+				"https://bipm.org/documents/20126/44473623/EURAMET.QM-S12.pdf/79cecfba-d241-384e-c091-d267eb7875aa"
+			],
+			"terms": "facts only (public report)",
+			"missing": "The volume of water and the flow; how the water was made in each institute.",
+			"held_already": true
+		},
+		{
+			"set": "validation",
+			"name": "cane-sugar-osmotic-pressure-0c",
+			"area": "transport",
+			"topic": "Osmotic pressure and molecular weight of cane sugar",
+			"setup": "Cane sugar twice recrystallised, 1.0 mol (about 342 g) to 1000 g of water (\"1.0 weight-normal\"), in a porous clay cell of about 20 cm3 with a copper ferrocyanide membrane laid down in its wall by a current, joined to a closed nitrogen manometer; the cell stands in water at 0 C, held to 0.01 to 0.02 C.",
+			"done": "The cell filled and closed, left until the pressure had been steady for days; the solution's rotation measured before and after to show that none had leaked, been diluted or inverted.",
+			"read": "The pressure on the closed manometer once steady, less the outside pressure.",
+			"result": "24.878 and 24.774 atm, mean 24.83 atm at 0 C for 1.0 mol per 1000 g of water. The same work: 0.9 mol 22.12 atm, 0.5 mol 11.90 atm at 0 C; 1.0 mol 27.05 atm (27.076, 27.030) and 0.5 mol 12.94 atm at 25 C.",
+			"U95": "0.3 atm (1.2 %)",
+			"U95_from": "The greatest disagreement of the two groups at 20 g per 100 g of water and above, 1.2 % (14.21 against 14.38 atm); near this strength they agree within 0.1 to 0.2 %. Morse's own pair differs by 0.4 %.",
+			"repeats": [
+				{
+					"result": "at 0 C 33.945 g per 100 g of water 24.55 atm (Morse's read off a curve 24.57), 30.608 g 21.87 (21.92), 20.525 g 14.21 (14.38), 10.184 g 6.85 (7.02)",
+					"url": "https://archive.org/details/osmopressure00findrich",
+					"who": "Berkeley, Earl of; Hartley, E. G. J., Proc. R. Soc. A 92, 477 (1916): pressure put on the solution until the flow of water turns; read as quoted in Findlay, Osmotic Pressure, 2nd ed., Tables VIII (p. 35) and XV (p. 41)"
+				},
+				{
+					"result": "202 g per kg of water 15.59 atm, against 15.48",
+					"url": "https://archive.org/details/osmopressure00findrich",
+					"who": "Frazer and Myrick, at 30 C, as quoted by Findlay, Table XVI (Frazer had worked with Morse)"
+				}
+			],
+			"source": "Morse, H. N., \"The Osmotic Pressure of Aqueous Solutions\", Carnegie Institution of Washington Publication 198 (1914): the determinations at 0 C by Morse, Frazer and Zies, Tables 47 (about pp. 164-165) and 60 (p. 184). No DOI.",
+			"urls": [
+				"https://archive.org/details/osmoticpressureo00morsuoft",
+				"https://archive.org/details/osmopressure00findrich"
+			],
+			"terms": "public domain (1914, US)",
+			"missing": "The days each run took at this strength; the outside barometer."
+		},
+		{
+			"set": "validation",
+			"name": "potassium-chloride-freezing-point",
+			"area": "transport",
+			"topic": "Osmotic pressure and dissociation of potassium chloride",
+			"setup": "Potassium chloride in water with much ice in a vacuum-jacketed vessel standing in melting ice, beside a like vessel of pure water and ice; atmospheric pressure. Several strengths, among them 0.05818 and 0.11679 mol per 1000 g of water at equilibrium.",
+			"done": "Stirred with the ice to equilibrium; the difference of temperature read between solution and pure water; a sample of the solution drawn at once and its strength found (by an interferometer).",
+			"read": "The difference between the freezing temperature of water and of the solution, by a 50-junction thermoelement (stated good to 0.0001 C).",
+			"result": "0.4014 C at 0.11679 mol/kg; 0.2031 at 0.05818; 0.1122 at 0.03170; 0.0590 at 0.01648. Per mole 3.437 at 0.11679 and 3.451 at 0.1 (interpolated by the author): i = 1.861 at 0.1.",
+			"U95": "0.005 C at 0.1168 mol/kg (1.2 %)",
+			"U95_from": "The spread of eight groups at 0.1 N, worked out: 3.451, 3.473, 3.443, 3.421, 3.426, 3.467, 3.455, 3.455 per mole, SD 0.018, times 2.36 = 0.043 (1.2 %). Wider than the stated 0.0001 C.",
+			"repeats": [
+				{
+					"result": "at 0.1 N, C per mole: 3.451; 3.473; 3.443; 3.421; 3.426; 3.467; 3.455; 3.455",
+					"url": "https://zenodo.org/records/2399936",
+					"who": "Jahn; Jones; Loomis; Ponsot; Raoult; Richards; Lewis; Barnes, as gathered by Noyes and Falk, J. Am. Chem. Soc. 32, 1011 (1910), Table I, p. 1020"
+				},
+				{
+					"result": "at 0.05 N: 3.503; 3.519; 3.495; 3.432; 3.534; 3.462; 3.524; 3.488; 3.500",
+					"url": "https://zenodo.org/records/2399936",
+					"who": "Jahn; Jones; Loomis; Abegg; Hebb; Raoult; Richards; Lewis; Barnes, the same table"
+				}
+			],
+			"source": "Adams, L. H., \"The measurement of the freezing-point depression of dilute solutions\", J. Am. Chem. Soc. 1915, 37, 481-496, Table III (p. 494). DOI not read.",
+			"urls": [
+				"https://zenodo.org/records/2236867",
+				"https://zenodo.org/records/2399936"
+			],
+			"terms": "public domain (1915, US)",
+			"missing": "The masses of solution and of ice."
+		},
+		{
+			"set": "development",
+			"name": "ammonia-water-chloroform-25c",
+			"area": "extraction",
+			"topic": "Distribution, the solute's molar weight the same in both solvents",
+			"setup": "25 C (thermostat, +-0.02 as the scan reads). A closed Pyrex distribution bulb of about 250 cc (the scan's figure is hard to read: 250 or 280) with capillary tubes, all air in it freed of carbon dioxide. Ammonia solution in conductivity water, and washed, distilled chloroform; for pure water no fixed ratio of the volumes was held ('unnecessary', thesis p. 24 to 25); in the later salt runs 60 cc of aqueous layer to 50 cc of chloroform. Take the run that ends with 0.49757 mol of ammonia per 1000 g of water in the water layer (Table I, row 2). Room pressure, vessel closed.",
+			"done": "The bulb shaken thoroughly, put in the thermostat, shaken violently two or three times at hourly intervals, left at least 18 h; two or three samples of each layer blown out through the capillary with the bulb still in the thermostat; each run into an excess of standard sulphuric acid and titrated back with caustic soda to bromocresol purple, all by weight.",
+			"read": "Ammonia in each layer by acid-base titration: moles per 1000 g of solvent. Their ratio, water over chloroform.",
+			"result": "35.333 (mol per 1000 g water over mol per 1000 g chloroform; 0.49757 over 0.01408), Table I, thesis p. 32. The table's eight rows run from 35.934 at 0.12890 to 32.868 at 3.0349 mol per 1000 g of water; corrected for ammonia's ionisation the row reads 35.121.",
+			"U95": "1.6 (4.6 %)",
+			"U95_from": "the repeats' spread: four other groups at 25 C on the volume basis, 25.10, 24.00, 23.85, 24.245 (mean of 24.23 and 24.26): mean 24.30, standard deviation 0.558, twice it 4.6 %. The thesis states none; its duplicates agree within about 0.1 %.",
+			"repeats": [
+				{
+					"result": "25.10 (volume basis, extrapolated to dilution)",
+					"url": "https://openresearch.surrey.ac.uk/view/pdfCoverPage?instCode=44SUR_INST&filePid=13140325730002346&download=true",
+					"who": "Hantzsch and Sebaldt (1899), 25 C, as tabled by Matthews p. 14"
+				},
+				{
+					"result": "24.00 (volume basis, extrapolated to dilution)",
+					"url": "https://openresearch.surrey.ac.uk/view/pdfCoverPage?instCode=44SUR_INST&filePid=13140325730002346&download=true",
+					"who": "Bell and Feild (1911), 25 C, as tabled by Matthews p. 14"
+				},
+				{
+					"result": "23.85 corrected for ionisation; 24.10 - 23.45 c' uncorrected (the slope is unclear in the scan), c' the molarity in chloroform",
+					"url": "https://openresearch.surrey.ac.uk/view/pdfCoverPage?instCode=44SUR_INST&filePid=13140325730002346&download=true",
+					"who": "Occleshaw (1931), 25 C, J. Chem. Soc. 1436, as tabled by Matthews p. 14"
+				},
+				{
+					"result": "24.23 at 0.00618 M and 24.26 at 0.00819 M in the chloroform",
+					"url": "https://openresearch.surrey.ac.uk/view/pdfCoverPage?instCode=44SUR_INST&filePid=13140325730002346&download=true",
+					"who": "Moore and Winmill (1912), 25 C, as tabled by Matthews p. 9"
+				},
+				{
+					"result": "about 35.4 to 35.8 (per 1000 g of solution), the scan partly unreadable",
+					"url": "https://openresearch.surrey.ac.uk/view/pdfCoverPage?instCode=44SUR_INST&filePid=13140325730002346&download=true",
+					"who": "Dietrich (1929), J. Phys. Chem. 33, 95, 25 C, three makers' chloroform, as tabled by Matthews p. 11"
+				},
+				{
+					"result": "22.7 where the water holds 1.02 mol/L, 25 C",
+					"url": "https://archive.org/download/2ndsolubilitieso00seiduoft/2ndsolubilitieso00seiduoft_djvu.txt",
+					"who": "Bell (1911), as told by Seidell 1919"
+				}
+			],
+			"source": "H. E. Matthews, The Activity of Ammonia in Water and in Aqueous Ammonium Chloride by Partition Coefficient Method, thesis, Battersea Polytechnic, University of London (now University of Surrey), May 1932. No DOI.",
+			"urls": [
+				"https://openresearch.surrey.ac.uk/esploro/outputs/doctoral/The-Activity-of-Ammonia-in-Water/99516845902346",
+				"https://openresearch.surrey.ac.uk/view/pdfCoverPage?instCode=44SUR_INST&filePid=13140325730002346&download=true"
+			],
+			"terms": "CC BY-NC-SA 4.0 (the repository's cover page); the numbers taken as facts only",
+			"missing": "the volumes of the two layers and the ammonia put in for this run: the ratio hardly depends on them (35.33 to 34.98 from 0.50 to 0.78 mol per 1000 g), so set them to end at the row's strength. Chloroform's stabiliser (Dietrich found it to move the ratio by about 1 %)."
+		},
+		{
+			"set": "validation",
+			"name": "acetic-acid-benzene-water-25c",
+			"area": "extraction",
+			"topic": "Partition of acetic acid between benzene and water",
+			"setup": "25 C bath. Measured amounts of acetic acid (melting at 16 C, 0.3 % of water), benzene and water. The amounts are not printed: they are to be chosen so that the balance ends at the row's strength, for example the two layers of the row themselves in equal masses: 31.3 g of acid, 97.28 g of benzene and 71.42 g of water for 100 g of each layer (worked out).",
+			"done": "Left in the bath at 25 C until the two liquid layers were in equilibrium; portions of each layer pipetted off and the acid titrated.",
+			"read": "Acetic acid in the lower (water) layer and in the upper (benzene) layer, g per 100 g of the layer, and the ratio of the two.",
+			"result": "28.2 g in 100 g of the water layer and 3.1 g in 100 g of the benzene layer (Table IV, p. 237): ratio 9.10 by mass (worked out). The whole layers: upper 3.1 acid, 96.75 benzene, 0.15 water; lower 28.2, 0.53, 71.27. Other rows analysed the same way, upper then lower: 0.46 and 9.4; 1.30 and 16.5; 5.2 and 37.7; 7.0 and 43.9; 8.7 and 48.3.",
+			"U95": "1.0 on the ratio by mass (11 %)",
+			"U95_from": "the repeats' spread, worked out in mol/L at the row's strength in water (4.85 mol/L), each group's own points joined by straight lines in logarithms: Waddell 10.7, Herz and Fischer 10.1, International Critical Tables 9.6. Twice their standard deviation is 10.8 %; Waddell and Herz and Fischer alone, 8.2 %. The same at the other rows: 14.5 % at 9.4 g, 5.7 % at 16.5 g, 9.6 % at 37.7 g. No group is left out. Waddell states no error for these titrations (about 3 % for his clouding points).",
+			"repeats": [
+				{
+					"result": "mmol in 10 cc of benzene and of water: 1.928 and 28.926; 2.559 and 32.984; 5.007 and 49.764; 7.586 and 63.660; 9.053 and 69.974. Ratio 9.94 at 4.976 mol/L in the water (worked out). Lower: 0.159 and 5.793; 0.261 and 8.557; 0.554 and 13.821; 1.075 and 20.543; 1.580 and 25.867",
+					"url": "https://zenodo.org/records/1699893",
+					"who": "W. Herz and H. Fischer, Ber. dtsch. chem. Ges. 38, 1138 (1905), DOI 10.1002/cber.190503801206: benzene distilled again, acid titrated in both layers (table p. 1140)"
+				},
+				{
+					"result": "water over benzene, by the strength in benzene (mol/L): 9.76 at 0.486; 8.87 at 0.614; 8.26 at 0.739; 12.9 at 0.256; 18.30 at 0.1015",
+					"url": "https://archive.org/details/international-critical-tables_1928_3",
+					"who": "International Critical Tables III (1928), p. 424, 25 C: made up from Brown and Bury 1923, Hantzsch and Sebaldt 1899, Herz and Fischer 1905, Kurilov 1898 and Seidell; which row is whose is not printed"
+				},
+				{
+					"result": "0.868 and 0.865 mol/L in the water with 0.0244 and 0.0243 in the benzene: ratio 35.6; there Herz and Fischer give 32.6 and the International Critical Tables 31.2 (worked out)",
+					"url": "https://zenodo.org/records/2040454",
+					"who": "R. C. Farmer, J. Chem. Soc. Trans. 83, 1440-1450 (1903), DOI 10.1039/ct9038301440, 25 C, a far weaker solution"
+				}
+			],
+			"source": "J. Waddell, Benzene, Acetic Acid and Water, J. Phys. Chem. 2, 233-241 (1898), DOI 10.1021/j150004a003",
+			"urls": [
+				"https://zenodo.org/records/2013298",
+				"https://zenodo.org/records/1699893",
+				"https://archive.org/download/2ndsolubilitieso00seiduoft/2ndsolubilitieso00seiduoft_djvu.txt",
+				"https://archive.org/details/international-critical-tables_1928_3",
+				"https://zenodo.org/records/2040454"
+			],
+			"terms": "public domain (published before 1929; on Zenodo)",
+			"missing": "the amounts put in (the ratio hangs on the strength, not on the volumes), the time in the bath, whether it was shaken, the titration's indicator."
+		},
+		{
+			"set": "validation",
+			"name": "wine-beverage-200ml-to-100ml-distillate",
+			"area": "extraction",
+			"topic": "Purification of spirit by distillation",
+			"setup": "200 mL of a wine-based beverage of 6.55 % vol ethanol (sample 6; 6.55 is the 18 laboratories' mean by the full 200 mL recovery, p. 38, reproducibility sd 0.038) measured in a flask at its own temperature (strengths are at 20 C), into a round-bottomed 1 L flask with a rectifying column about 20 cm high and a condenser; the measuring flask rinsed in with 4 x 5 mL of water; 10 mL of a 2 mol/L calcium hydroxide suspension; pumice. Room pressure.",
+			"done": "Distilled into a 100 mL flask: about 75 mL collected by plain distillation, or 98 to 99 mL by steam distillation; made up to 100 mL with water within 2 C of the first temperature, and mixed.",
+			"read": "The distillate's density (pycnometer, oscillating tube or hydrostatic balance), hence its ethanol in % vol; the study states it for the 200 mL taken.",
+			"result": "6.38 % vol referred to the 200 mL taken, that is 12.76 % vol in the 100 mL of distillate: 97.4 % of the spirit in half the volume (17 laboratories, p. 39)",
+			"U95": "0.36 % vol referred to the sample (5.6 %), 0.71 % vol in the distillate",
+			"U95_from": "stated: interlaboratory, reproducibility standard deviation 0.178 % vol (R limit 0.504), twice it; laboratories' values run from 6.01 to 6.59.",
+			"repeats": [
+				{
+					"result": "mean 6.38, reproducibility sd 0.178 (% vol, for the sample)",
+					"url": "https://www.oiv.int/public/medias/5158/oiv-ma-as312-01a.pdf",
+					"who": "17 laboratories of 19 in Portugal, Spain, Italy, France, Switzerland and the Czech Republic, double blind, in duplicate, sample 6"
+				},
+				{
+					"result": "mean 4.55, reproducibility sd 0.122",
+					"url": "https://www.oiv.int/public/medias/5158/oiv-ma-as312-01a.pdf",
+					"who": "the same laboratories, sample 5 (cider, 4.65 % vol by full recovery)"
+				}
+			],
+			"source": "OIV, Compendium of International Methods of Analysis of Wines and Musts, OIV-MA-AS312-01A (R2016), Alcoholic strength by volume: Annexe, validation of the method for beverages of low alcohol content, pp. 34-39. No DOI.",
+			"urls": [
+				"https://www.oiv.int/public/medias/5158/oiv-ma-as312-01a.pdf"
+			],
+			"terms": "facts only (the document states no licence)",
+			"missing": "the rate of heating, which laboratories used steam, the beverage's other contents (sugar, acids), the exact volume that came over. By either way nearly all the spirit is over by then, so a guess moves the result less than its uncertainty."
+		},
+		{
+			"set": "development",
+			"name": "silver-100c-into-ice-calorimeter",
+			"area": "burning",
+			"topic": "Specific heat of silver",
+			"setup": "Bunsen's ice calorimeter at 0 C. Cast silver, 3.6320 g, no glass or platinum with it, held 60 min at 100.00 C (Table 4, p. 24).",
+			"done": "The hot silver dropped in the calorimeter and left to cool to 0 C, the ice melting round it.",
+			"read": "The scale of the mercury thread: 297.7 divisions, at 14.657 divisions for each gram of water and degree (Table 4).",
+			"result": "0.0559, mean between 0 and 100 C (water's mean over 0 to 100 C = 1), Table 5, p. 25. As heat, worked out here: 3.6320 x 100.00 x 0.0559 = 20.30 cal; with the paper's 80.025 cal for a gram of ice, 0.254 g of ice melted.",
+			"U95": "2.0 % (0.0011; 0.005 g of ice)",
+			"U95_from": "the repeats' spread: 0.0559 (Bunsen), 0.0570 (Regnault), 0.05628 (Jaeger and others): twice the standard deviation 2.0 %. The paper states none for this row.",
+			"repeats": [
+				{
+					"result": "0.0570",
+					"url": "https://zenodo.org/records/2032577",
+					"who": "Regnault, by mixtures, as Bunsen tables him (Table 5, p. 25)"
+				},
+				{
+					"result": "0.05628, 0.05631, 0.05611 to 0.05613, 0.05641 near 100 C; 0.05612 for silver freed of oxygen",
+					"url": "https://dwc.knaw.nl/DL/publications/PU00016407.pdf",
+					"who": "Jaeger, Rosenbohm and Veenstra 1933, Proc. Kon. Akad. Amsterdam 36, 291, Tables I and II"
+				},
+				{
+					"result": "0.0514 mean of three (0.05133, 0.05147, 0.05129)",
+					"url": "https://zenodo.org/records/2390284",
+					"who": "Schmitz 1903, Proc. R. Soc. 72, 177, DOI 10.1098/rspl.1903.0036, silver of 98.06 % from liquid air's temperature, not the same span"
+				}
+			],
+			"source": "R. Bunsen, Calorimetrische Untersuchungen, Annalen der Physik und Chemie (Pogg.) 141, 1 (1870). DOI 10.1002/andp.18702170903",
+			"urls": [
+				"https://zenodo.org/records/2032577",
+				"https://dwc.knaw.nl/DL/publications/PU00016407.pdf"
+			],
+			"terms": "public domain (1870; the Zenodo copy); facts only for the 1933 paper",
+			"missing": "the calorimeter's own amounts of water, ice and mercury for this run; the silver's shape and purity ('cast').",
+			"held_already": true
+		},
+		{
+			"set": "validation",
+			"name": "benzoic-acid-bomb-calorimeter",
+			"area": "burning",
+			"topic": "Heat of combustion of benzoic acid",
+			"setup": "Table 4, experiment 1: 1.51865 g (weight in vacuum) of benzoic acid, Standard Sample 39e, in a bomb of 377 ml with 1 g of water and oxygen at 31.7 atm (30 C); the bomb in a calorimeter vessel with about 3.5 L of water, a jacket round it at constant temperature. Energy equivalent 13733.6 Int. J/C (Table 1, by electrical heating), + 1.21 for each gram of sample, + 0.32 for each atmosphere over 30.",
+			"done": "Fired with an iron wire; the temperature followed before, during and after, and corrected for the jacket and the stirring; the nitric acid formed titrated.",
+			"read": "The calorimeter's corrected rise, ending at 30 C.",
+			"result": "40145.3 Int. J in all (11.9 of them nitric acid, 18.6 the ignition): a rise of 2.923 C, worked out here (40145.3 / 13735.98). For the acid 26414.8 Int. J/g in this run; the paper's final value, bomb process at 25 C, 26428.4 Int. J/g.",
+			"U95": "0.1 % (0.003 C on the rise; 26 J/g)",
+			"U95_from": "the repeats' spread, the wider: Table 10's deviations run from -0.088 to +0.029 %. The paper states +-2.6 Int. J/g (0.01 %).",
+			"repeats": [
+				{
+					"result": "26,436 Int. J/g",
+					"url": "https://nvlpubs.nist.gov/nistpubs/jres/29/jresv29n4p247_A1b.pdf",
+					"who": "Fischer and Wrede 1909 (Table 10, p. 266, all as heat in the bomb at 25 C)"
+				},
+				{
+					"result": "26,427",
+					"url": "https://nvlpubs.nist.gov/nistpubs/jres/29/jresv29n4p247_A1b.pdf",
+					"who": "Wrede 1910"
+				},
+				{
+					"result": "26,434",
+					"url": "https://nvlpubs.nist.gov/nistpubs/jres/29/jresv29n4p247_A1b.pdf",
+					"who": "Dickinson 1914"
+				},
+				{
+					"result": "26,405",
+					"url": "https://nvlpubs.nist.gov/nistpubs/jres/29/jresv29n4p247_A1b.pdf",
+					"who": "Roth, Doepke and Banse 1928"
+				},
+				{
+					"result": "26,418",
+					"url": "https://nvlpubs.nist.gov/nistpubs/jres/29/jresv29n4p247_A1b.pdf",
+					"who": "Jaeger and von Steinwehr 1928"
+				},
+				{
+					"result": "26,428.9",
+					"url": "https://nvlpubs.nist.gov/nistpubs/jres/29/jresv29n4p247_A1b.pdf",
+					"who": "Prosen and Rossini 1939-41"
+				},
+				{
+					"result": "26,434.0 +- 3.3 J/g (absolute joules, standard bomb conditions)",
+					"url": "https://nvlpubs.nist.gov/nistpubs/jres/72A/jresv72An5p453_A1b.pdf",
+					"who": "Churney and Armstrong 1968, sample 39i"
+				}
+			],
+			"source": "R. S. Jessup, Heat of Combustion of Benzoic Acid, with Special Reference to the Standardization of Bomb Calorimeters, J. Research Natl. Bur. Standards 29, 247-270 (October 1942), RP1499. No DOI seen on the paper.",
+			"urls": [
+				"https://nvlpubs.nist.gov/nistpubs/jres/29/jresv29n4p247_A1b.pdf",
+				"https://nvlpubs.nist.gov/nistpubs/jres/72A/jresv72An5p453_A1b.pdf"
+			],
+			"terms": "a work of the US government (public domain in the US)",
+			"missing": "the exact water in the vessel (its heat capacity is given instead), the bomb's metal and mass, the rise as printed (it is worked out here)."
+		},
+		{
+			"set": "validation",
+			"name": "hydrogen-over-copper-oxide-water-weighed",
+			"area": "burning",
+			"topic": "Oxidation and reduction",
+			"setup": "0.4233 g of hydrogen (from zinc and hydrochloric acid, dried and purified through potash, calcium chloride, sulphuric acid and phosphorus pentoxide) in a glass globe of nearly 5 L, 570.5 g, weighed against a second globe of the same volume; 0.4253 g with the authors' later correction for the shrinking of the empty globe (+1.98 mg a run). Copper oxide, from pure electrolytic copper, hot in a combustion furnace.",
+			"done": "The hydrogen swept from the globe over the hot copper oxide by a stream of air first cleaned over hot copper and hot copper oxide and dried; the water caught in a condensing tube and a U tube of phosphorus pentoxide, a safety tube after them.",
+			"read": "The gain in weight of the condensing and drying tubes: the water formed. Weights corrected to a vacuum.",
+			"result": "3.8048 g of water (first run of the first series, p. 14): 8.947 g of water from each gram of hydrogen with the correction (8.988 without). By difference 3.38 g of oxygen taken from the oxide.",
+			"U95": "0.5 % (0.019 g of water)",
+			"U95_from": "the repeats' spread: Clarke's thirteen series (p. 23-24), each turned into water for a gram of hydrogen, (2 + O)/2: mean 8.950, twice the standard deviation 0.42 %, rounded up.",
+			"repeats": [
+				{
+					"result": "oxygen 15.894 to hydrogen 1 (atomic weight, H = 1): 8.947 g of water a gram",
+					"url": "https://archive.org/download/arecalculationa00clargoog/arecalculationa00clargoog_djvu.txt",
+					"who": "Dulong and Berzelius 1821, over copper oxide"
+				},
+				{
+					"result": "15.9607: 8.980",
+					"url": "https://archive.org/download/arecalculationa00clargoog/arecalculationa00clargoog_djvu.txt",
+					"who": "Dumas 1842, over copper oxide at dull redness, 10 to 12 h"
+				},
+				{
+					"result": "15.975: 8.988 (a run: 62.980 g of water holding 55.950 g of oxygen)",
+					"url": "https://archive.org/download/arecalculationa00clargoog/arecalculationa00clargoog_djvu.txt",
+					"who": "Erdmann and Marchand 1842, over copper oxide"
+				},
+				{
+					"result": "15.8966: 8.948 (a run: 0.9443 g of hydrogen took 7.5000 g of oxygen)",
+					"url": "https://archive.org/download/arecalculationa00clargoog/arecalculationa00clargoog_djvu.txt",
+					"who": "Noyes 1889-90, copper oxide in a closed bulb, the bulb weighed"
+				},
+				{
+					"result": "15.8667: 8.933",
+					"url": "https://archive.org/download/arecalculationa00clargoog/arecalculationa00clargoog_djvu.txt",
+					"who": "Dittmar and Henderson"
+				},
+				{
+					"result": "15.881: 8.941",
+					"url": "https://archive.org/download/arecalculationa00clargoog/arecalculationa00clargoog_djvu.txt",
+					"who": "Leduc, over copper oxide, reduced as cool as possible"
+				},
+				{
+					"result": "15.8790: 8.940",
+					"url": "https://archive.org/download/arecalculationa00clargoog/arecalculationa00clargoog_djvu.txt",
+					"who": "Morley 1895, the two gases burnt by sparks"
+				}
+			],
+			"source": "J. P. Cooke and T. W. Richards, hydrogen burnt over copper oxide and the water weighed (1887), with their correction, Proc. Amer. Acad. 23, 182 (also Amer. Chem. J. 10, 191); read as described and tabled in F. W. Clarke, A Recalculation of the Atomic Weights, Smithsonian Institution, pp. 13-15. No DOI.",
+			"urls": [
+				"https://archive.org/download/arecalculationa00clargoog/arecalculationa00clargoog_djvu.txt"
+			],
+			"terms": "public domain (Clarke's book, digitised by Google); facts only",
+			"missing": "the furnace's temperature (Dumas: dull redness), the weight of copper oxide, the speed of the stream."
+		}
+	]
+}

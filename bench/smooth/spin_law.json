@@ -2,71 +2,111 @@
 	"format": "chem-smooth-record/1",
 	"id": "spin_law",
 	"unresolved": 0,
-	"million_samples": 15,
+	"million_samples": 23,
 	"rows": [
 		{
 			"step": 6,
 			"title": "1000 rpm for 8 minutes",
-			"thing": "the screen's own",
+			"thing": "a",
+			"frames": 1,
+			"eye": 9.8,
+			"tiles": 3
+		},
+		{
+			"step": 6,
+			"title": "1000 rpm for 8 minutes",
+			"thing": "balance",
+			"frames": 19,
+			"eye": 40.8,
+			"tiles": 4
+		},
+		{
+			"step": 8,
+			"title": "How far the top came",
+			"thing": "balance",
 			"frames": 2,
-			"eye": 83.1,
+			"eye": 27.8,
 			"tiles": 3
 		},
 		{
 			"step": 8,
 			"title": "How far the top came",
-			"thing": "a",
-			"frames": 3,
-			"eye": 93.4,
-			"tiles": 8
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 28.7,
+			"tiles": 4
+		},
+		{
+			"step": 9,
+			"title": "2000 rpm for 2 minutes",
+			"thing": "b",
+			"frames": 1,
+			"eye": 9.8,
+			"tiles": 3
 		},
 		{
 			"step": 9,
 			"title": "2000 rpm for 2 minutes",
 			"thing": "balance",
-			"frames": 1,
-			"eye": 75.9,
-			"tiles": 3
-		},
-		{
-			"step": 9,
-			"title": "2000 rpm for 2 minutes",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 83.4,
-			"tiles": 3
+			"frames": 19,
+			"eye": 40.8,
+			"tiles": 5
 		},
 		{
 			"step": 11,
 			"title": "How far the top came",
-			"thing": "b",
+			"thing": "a",
+			"frames": 1,
+			"eye": 6.1,
+			"tiles": 5
+		},
+		{
+			"step": 11,
+			"title": "How far the top came",
+			"thing": "balance",
 			"frames": 3,
-			"eye": 75.9,
-			"tiles": 8
+			"eye": 26.4,
+			"tiles": 4
+		},
+		{
+			"step": 11,
+			"title": "How far the top came",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 20.8,
+			"tiles": 4
 		},
 		{
 			"step": 12,
 			"title": "1000 rpm for 4 minutes",
 			"thing": "balance",
-			"frames": 1,
-			"eye": 37.2,
-			"tiles": 2
+			"frames": 19,
+			"eye": 44.6,
+			"tiles": 3
 		},
 		{
 			"step": 12,
 			"title": "1000 rpm for 4 minutes",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 83.5,
+			"thing": "c",
+			"frames": 1,
+			"eye": 9.8,
 			"tiles": 3
 		},
 		{
 			"step": 14,
 			"title": "How far the top came",
-			"thing": "c",
+			"thing": "balance",
 			"frames": 1,
-			"eye": 7.9,
-			"tiles": 8
+			"eye": 9.1,
+			"tiles": 3
+		},
+		{
+			"step": 14,
+			"title": "How far the top came",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 24.4,
+			"tiles": 2
 		}
 	]
 }

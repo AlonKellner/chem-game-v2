@@ -150,14 +150,14 @@ check("shards for the work: nothing to run one (empty) shard", gate_cache.shards
 # (Stage 307) a run's estimate, nothing run: its makespan here on its cores (fixture groups whole), its longest group,
 # its longest shard as CI's plan cuts it
 import types
-chosen = types.SimpleNamespace(build="/x/build-core", listing=listing, run=names, ident={}, costs_for=lambda kind: cost)
+chosen = types.SimpleNamespace(build="/x/build-core", listing=listing, run=names, ident={}, costs_for=lambda kind, seeded=True: cost)
 got = gate_cache.estimate(chosen, 4, 8, 4)
 check("estimate: every entry, their seconds summed", got["entries"] == 8 and got["cost_s"] == sum(cost.values()))
 check("estimate: here, the work over the cores, never under its longest group (a: 100 s)",
       got["here_s"] == max(100.0, sum(cost.values()) / 4) and got["longest_s"] == 100.0)
 check("estimate: CI's longest shard at least the longest group", got["ci_shard_s"] >= 100.0 / 4 and got["ci_shards"] >= 1)
 none = gate_cache.estimate(types.SimpleNamespace(build="/x/build-core", listing=listing, run=[], ident={},
-                                                 costs_for=lambda kind: cost), 4, 8, 4)
+                                                 costs_for=lambda kind, seeded=True: cost), 4, 8, 4)
 check("estimate: nothing to run, nothing to wait for", none["entries"] == 0 and none["here_s"] == 0 and none["ci_shards"] == 0)
 
 # (Stage 308) a merge run takes a commit-level pass where both run alike (GATE_ANY_LEVEL, CI), else only a merge one
@@ -218,14 +218,26 @@ with tempfile.TemporaryDirectory() as h:
     try:
         check("median costs: each entry's median", gate_cache.median_costs("build-core") == {"a": 50.0, "b": 5.0})
         planned = types.SimpleNamespace(build="/x/build-core", listing={"tests": [{"name": "a"}, {"name": "b"}]},
-                                        run=["a", "b"], ident={"a": "a", "b": "b"}, costs_for=lambda k: {"a": 10.0, "b": 5.0})
+                                        run=["a", "b"], ident={"a": "a", "b": "b"}, costs_for=lambda k, seeded=True: {"a": 10.0, "b": 5.0})
         check("the plan: the quietest by default", gate_cache.plan_costs(planned, "build-core")["a"] == 10.0)
         # (Stage 363) an entry neither measured nor seeded: planned at its binary's median, its limit made from nothing
         guessed = types.SimpleNamespace(build="/x/build-core", listing={"tests": [{"name": "a"}, {"name": "c"}]},
-                                        run=["a", "c"], ident={"a": "a", "c": "c"}, costs_for=lambda k: {"a": 10.0})
+                                        run=["a", "c"], ident={"a": "a", "c": "c"}, costs_for=lambda k, seeded=True: {"a": 10.0})
         check("the plan: a guess at the binary's median", gate_cache.plan_costs(guessed, "build-core").get("c") == 10.0)
         check("a limit's costs: the guess left out (the most, not ten times a median)",
               "c" not in gate_cache.plan_costs(guessed, "build-core", known_only=True))
+        # (Stage 662) a seed's cost plans an entry but sets no limit: under the sanitizers it was 9 to 46 times short
+        seeded = types.SimpleNamespace(build="/x/build-core", listing={"tests": [{"name": "a"}, {"name": "s"}]},
+                                       run=["a", "s"], ident={"a": "a", "s": "case:s"},
+                                       costs_for=lambda k, seeded=True: {"a": 10.0, **({"s": 12.4} if seeded else {})})
+        saved_seed = gate_cache.seed_of
+        gate_cache.seed_of = lambda kind: {"case:s": 12.4}
+        try:
+            check("the plan: a seeded entry at its seed", gate_cache.plan_costs(seeded, "build-core").get("s") == 12.4)
+            check("a limit's costs: the seed left out (the most, until measured)",
+                  gate_cache.plan_costs(seeded, "build-core", known_only=True) == {"a": 10.0})
+        finally:
+            gate_cache.seed_of = saved_seed
         os.environ["GATE_PLAN_COST"] = "median"
         check("the plan on CI: the median", gate_cache.plan_costs(planned, "build-core")["a"] == 50.0)
     finally:
@@ -490,5 +502,25 @@ check("tooling changed: its tool entries first, none over the most", own == ["me
       and rest == ["lab_tests.a.1", "slow_tool", "verify_golden.x"])
 check("tooling not changed: the budget's as before", gate_cache.tools_first(run, cmds, cost, [], most=60) == ([], run))
 check("GATE_TOOL_MOST_S=0: never", gate_cache.tools_first(run, cmds, cost, ["tools/x.py"], most=0) == ([], run))
+
+# (Stage 668) a script's key takes the tree's binaries it names inside its strings (sh -c "\"BUILD/chem_tool\" ..."):
+# a golden record's, carry's; another binary there moves it, and a path outside the tree or one not built does not
+with tempfile.TemporaryDirectory() as d:
+    b = os.path.join(d, "build-core")
+    os.makedirs(b)
+    open(os.path.join(b, "chem_tool"), "wb").write(b"one")
+    inner = ["-c", f'"{b}/chem_tool" verify demo --check ../../bench/verify && "{b}/gone" x && /usr/bin/true']
+    first = gate_cache.tree_binaries(inner, b)
+    check("a binary named inside a string is the tree's", [r for r, _ in first] == ["chem_tool"])
+    check("given apart, the same", gate_cache.tree_binaries([f"{b}/chem_tool", "--x"], b) == first)
+    open(os.path.join(b, "chem_tool"), "wb").write(b"two")
+    gate_cache.sha_binary.__defaults__[0].clear()  # (its memo: the same path, built again)
+    check("the binary built again: the key's part moves", gate_cache.tree_binaries(inner, b) != first)
+    check("none of the tree's: none", gate_cache.tree_binaries(["-I", "/r/tools/x.py"], b) == [])
+
+check("a CPU floor missed is said from the junit, once, its text as it was", gate_cache.pace_said(
+    "<system-out>golden e: the same\n!! pace: e: at 100x&apos;s cap: 99.1 (Until it&apos;s white), under 113\ne: 9 steps\n"
+    "</system-out><system-out>!! pace: f: 1 &lt; 2</system-out>\n!! pace: f: 1 &lt; 2\n")
+      == ["!! pace: e: at 100x's cap: 99.1 (Until it's white), under 113", "!! pace: f: 1 < 2"])
 
 sys.exit(1 if failed else 0)

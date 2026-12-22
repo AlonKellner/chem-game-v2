@@ -2,16 +2,8 @@
 	"format": "chem-smooth-record/1",
 	"id": "titration",
 	"unresolved": 0,
-	"million_samples": 15,
+	"million_samples": 14,
 	"rows": [
-		{
-			"step": 1,
-			"title": "Fill the burette",
-			"thing": "base",
-			"frames": 2,
-			"eye": 81.6,
-			"tiles": 47
-		},
 		{
 			"step": 3,
 			"title": "Into the flask",

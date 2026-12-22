@@ -399,7 +399,8 @@ nor is replaced by it.
   this one ends with its train, its lane held until then (`lane-<lane>.lock`).
 - (Stage 337) **A stage's failure stays its own.** An entry main's own verification fails (`tools/ci.py known`: the
   newest run of `main.yml` and of `verify-main.yml`, traced back to the run that last passed it, the stages landed
-  between) does not fail a train: CI's gate (`tools/ci.py failures RUN`: entries alone, every shard's results there)
+  between; (Stage 667) and what a `make remote-check` on main's own tip failed, its commit main's with `.remote/`
+  alone added, until a newer such run passes it) does not fail a train: CI's gate (`tools/ci.py failures RUN`: entries alone, every shard's results there)
   and the local ones (`gates.sh`'s `GATE_RESULTS_OUT`) are let past it, said in the log and the branches' outcomes,
   for `LAND_KNOWN_MOST_H` (24) hours from main's first failing it; then the fix is owed and it counts again. A train
   of two or more that fails on entries new to main is not halved: they run here on its merges, bisected (`probe`,
@@ -519,7 +520,10 @@ always run. `make gate-clear-cache` empties it.
   tree in its command by its content) key it, so it is not run again while they are unchanged (`pictures_store`,
   `data_sources` and its self-test: 70 s of every pre-land before, a land's sign-off commit or a refresh on the same
   tree running nothing else). Every file it reads must be named, or a stale pass is kept; one without labels runs at
-  every gate.
+  every gate. (Stage 668) A binary of the tree counts wherever the command names it, inside a string too (`sh -c
+  "\"BUILD/chem_tool\" verify ..."`: every golden record and carry entry), with the libraries of the tree it links;
+  by its reach where the impact map has the entry. Before, only a binary given as an argument of its own counted, and
+  a change to the game's code alone left those entries' passes standing.
 
 - **The data's key is its content's** (2026-11-28): each file's blob id as the working tree has it, the same
   edited, staged and committed (`fingerprint`; ctest `gate_cache_fingerprint`, `tools/test_gate_cache.py`). Before,
@@ -686,6 +690,7 @@ them. Fix those and push: the next gate runs every shard.
 | (Stage 275) main quiet 30 min, from `verify-main.yml` (Stage 374: its daily backstop) | `determinism.yml` | (never a gate) | Linux x64 and wasm32 (Node): the sessions against their records (it ran after every land) |
 | a push to `run/**` (`tools/remote.py`) | `remote.yml` | (never a gate) | (Stage 210) a session's remote run: "Local runs and remote runs" above |
 | (Stage 545, the user) daily at 02:37 UTC where main moved | `smooth.yml` | `smooth` (in main's verification) | what changes at once on the bench (SM1): every experiment walked (`chem_tool smooth`, some 5 runner-hours, 4 shards at once) and held to `bench/smooth/` (`tools/smooth_record.py`); red stands until the next walk; by hand `make smooth-check`, `make smooth-record` (APPROVED=1 for a row new or worse, only after the user approved) |
+| (Stage 657, the inbox's q97) after `smooth.yml` failed on main | `smooth-blame.yml` | none (it judges no commit) | each row the red walk found new or worse attributed to the land that made it: the walks before read back to where it was not (their artifacts), then each experiment's lands bisected, built and walked at each probe, judged against the failing commit's record (`tools/smooth_blame.py`, 4 jobs at once; runner time only on a red day). `blame.json` (30 days) is read by `tools/alarms.py`: each owner's rows put to the Inbox as an alarm (Stage 628) while main's newest walk is red. A push to `smooth-blame/<ids>` (or `smooth-blame/all`) attributes main's newest failed walk's rows of those experiments |
 | (Stage 275) main quiet 30 min, from `verify-main.yml` (Stage 374: its daily backstop); a push to `smoke/**` | `smoke.yml` | `smoke` (in main's verification) | (Stage 212) the game on Windows and Linux: "The smoke" below (`os=macos\|all` by hand) |
 | nightly, when main moved | `impact.yml` | (never a gate) | (Stage 210) the map of what each entry reaches (`tools/impact.py`); (Stage 274) on Linux in 8 shards, each shard's map checked whole (`impact.py check-map`: sources ran and files read traced); `tools/impact.py fetch` (every `make quick`) takes it where newer; `make impact-map` makes it here |
 | (Stage 210) a merge to main | main's verification | | on GitHub's runners alone: `tools/verify_main.py` no longer runs here (`VERIFY_LOCAL=1`: as before); its banner reads the newest verdicts of `main.yml` and `verify-main.yml` (cached, refreshed in the background) |
@@ -724,7 +729,9 @@ them. Fix those and push: the next gate runs every shard.
   `gate.yml`, not every workflow.
 - **The gate state** (the result cache, the measured costs and their history) lives in Actions' cache
   (`gate-state-*`), apart from this machine's; an entry's cost where a runner has measured none is
-  `tools/ci/costs_seed.json`'s (this machine's quiet costs, by case).
+  `tools/ci/costs_seed.json`'s (this machine's quiet costs, by case). (Stage 662) The seed plans the shards and sets
+  no time limit: an entry no run has measured gets the tree's most (`GATE_LIMIT_MAX_S`), until a run measures it (or
+  cuts it, Stage 385's floor). The sanitizers' seed was 9 to 46 times short of a runner's for two entries.
 - **What reads the machine**: `CHEM_PACE_CPU=off` (a pace entry's CPU floor, the Mac's, a note on a runner);
   `CHEM_CI_IMAGE` (the runner's image) in every key.
 - **The determinism probe** (`.github/workflows/determinism.yml`): Linux x64 with clang and libc++, every session

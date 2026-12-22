@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "quota",
 	"unresolved": 0,
-	"million_samples": 22,
+	"million_samples": 15,
 	"rows": [
 		{
 			"step": 4,
@@ -11,22 +11,6 @@
 			"frames": 1,
 			"eye": 31.2,
 			"tiles": 1
-		},
-		{
-			"step": 4,
-			"title": "About 1.90 g of malachite",
-			"thing": "jar",
-			"frames": 2,
-			"eye": 20.6,
-			"tiles": 12
-		},
-		{
-			"step": 5,
-			"title": "The acid",
-			"thing": "acid",
-			"frames": 2,
-			"eye": 124.7,
-			"tiles": 32
 		},
 		{
 			"step": 5,
@@ -40,33 +24,17 @@
 			"step": 6,
 			"title": "Until the green is gone",
 			"thing": "beaker",
-			"frames": 2,
-			"eye": 53.5,
+			"frames": 1,
+			"eye": 18.8,
 			"tiles": 2
-		},
-		{
-			"step": 9,
-			"title": "Off, to cool",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 60.3,
-			"tiles": 2
-		},
-		{
-			"step": 15,
-			"title": "Into the dish",
-			"thing": "funnel",
-			"frames": 2,
-			"eye": 141.8,
-			"tiles": 18
 		},
 		{
 			"step": 16,
 			"title": "Hand them in",
-			"thing": "funnel",
+			"thing": "dish",
 			"frames": 1,
-			"eye": 65.0,
-			"tiles": 2
+			"eye": 63.2,
+			"tiles": 3
 		}
 	]
 }

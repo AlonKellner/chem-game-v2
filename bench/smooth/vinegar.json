@@ -2,15 +2,15 @@
 	"format": "chem-smooth-record/1",
 	"id": "vinegar",
 	"unresolved": 0,
-	"million_samples": 24,
+	"million_samples": 21,
 	"rows": [
 		{
-			"step": 4,
-			"title": "To the mark",
+			"step": 5,
+			"title": "Mixed",
 			"thing": "water",
-			"frames": 2,
-			"eye": 141.5,
-			"tiles": 38
+			"frames": 1,
+			"eye": 6.7,
+			"tiles": 2
 		},
 		{
 			"step": 7,
@@ -19,14 +19,6 @@
 			"frames": 3,
 			"eye": 13.9,
 			"tiles": 5
-		},
-		{
-			"step": 9,
-			"title": "Fill the burette",
-			"thing": "base",
-			"frames": 2,
-			"eye": 125.9,
-			"tiles": 38
 		}
 	]
 }
