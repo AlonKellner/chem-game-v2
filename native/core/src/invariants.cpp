@@ -1123,6 +1123,21 @@ Violations check_T2(const SpeciesTable &table, const StepTrace &trace) {
 		char buffer[200];
 		std::snprintf(buffer, sizeof buffer, "T2: step %lld: the world's entropy fell by %.6g J/K (tolerance %.3g)", static_cast<long long>(trace.step), -change, tolerance);
 		out.push_back(buffer);
+		if (std::getenv("CHEM_PROBE_T2") != nullptr) { // (Stage 692, probe, to be removed) each cell's part
+			for (size_t c = 0; c < trace.after.cells.size(); ++c) {
+				if (trace.before.cells[c] == trace.after.cells[c]) {
+					continue;
+				}
+				const Thermo &a = thermo_of(table, trace, trace.before, c);
+				const double sa = a.s, ta = a.kelvin;
+				const bool aok = a.s_ok;
+				const Thermo &b = thermo_of(table, trace, trace.after, c);
+				std::fprintf(stderr, "T2 cell %zu: S %.12g -> %.12g (%s%s) dS %.6g T %.6g -> %.6g E %lld -> %lld\n", c, sa, b.s, aok ? "ok" : "no", b.s_ok ? " ok" : " no", b.s - sa, ta, b.kelvin, static_cast<long long>(trace.before.cells[c].energy), static_cast<long long>(trace.after.cells[c].energy));
+			}
+			for (const Weighed &x : trace.weighed) {
+				std::fprintf(stderr, "T2 lift %.6g\n", x.lift);
+			}
+		}
 	}
 	return out;
 }
