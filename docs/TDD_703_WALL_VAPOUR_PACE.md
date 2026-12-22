@@ -79,7 +79,7 @@ its dearest frame, both at 100x):
 - **The user, 2026-12-22 (request 198): "as recommended".** Two decisions:
   - specific_heat's pace record is raised to what this stage measures (its dearest frame at 100x 1.62 of before 591),
     by `make pace-work ONLY=specific_heat WHY=...`. Its owed row is gone.
-  - A later stage (Wall's, after T-CORE-17, its design asked first) holds a liquid trace in a cell that is mostly gas
+  - A later stage (Wall's, after T-CORE-18, its design asked first) holds a liquid trace in a cell that is mostly gas
     against what a reading resolves, so that micrograms of dew stop holding the whole lab's step.
 - What is left in the step (specific_heat, sampled): saturations of wet knots, read in each pass of the heat solve and
   again in `deposit_on_walls` at the solve's means. Each is a different temperature, so none can be reused without
@@ -94,4 +94,4 @@ only owed row was specific_heat's, and it is gone too: its ceiling raised, its r
 ## 4. Open
 
 - A liquid trace in a mostly-gas cell held against what a reading resolves (the user, request 198): Wall's, after
-  T-CORE-17, its design asked of the inbox first.
+  T-CORE-18, its design asked of the inbox first.
