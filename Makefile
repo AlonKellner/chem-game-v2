@@ -397,6 +397,11 @@ remake:
 # (Stage 277) the land queue, the train on its way, the last day's outcomes
 land-status:
 	@python3 -I tools/train.py queue
+# (Stage 726) the remote's branches: those main holds that nothing uses (DELETE=1: deleted), those it does not (listed,
+# never deleted: the user's); a land deletes its own (tools/branch_cleanup.py)
+.PHONY: branches
+branches:
+	@python3 -I tools/branch_cleanup.py sweep $(if $(filter 1,$(DELETE)),--delete,)
 # (Stage 628) the alarms that hold (main's known failures, branches out of the queue past their hours), their owners
 alarms:
 	@python3 -I tools/alarms.py $(if $(filter 1,$(CHECK)),check --force,list)
