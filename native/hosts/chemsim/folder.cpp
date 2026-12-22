@@ -32,6 +32,22 @@ pour burette into flask 10mL
 wait 30s
 )";
 
+// (Stage 809) its readings say the salt stayed: water in the receiver, no sodium or chloride (ctest chemsim_folder)
+const char *const DISTILLATION_SCRIPT = R"(# Distillation (chemsim help words: the commands in words; # starts a note): salt water boiled in the flask, its
+# steam cooled in the condenser into the receiver; the salt stays behind
+bench ../benches/distillation.json
+attach condenser to flask
+put receiver under condenser
+heat flask with burner
+valve burner 1
+wait until flask above 99C, at most 20m
+wait 8m
+valve burner 0
+wait 2m
+read receiver water as distilled
+read flask water as left
+)";
+
 const char *const CONFIG_TEXT = R"(// chemsim's settings for this lab folder (chemsim config list: each setting, its value and where it came from).
 // A flag wins over CHEMSIM_<SETTING> in the environment, which wins over this file, then over the user's
 // (~/.config/chemsim/config.json), then over the built-in default.
@@ -55,6 +71,8 @@ const std::vector<Template> &templates() {
 				"scripts/pressure.json" },
 		{ "titration", "an acid measured out, a base run in from a burette", { { "benches/titration.json", "benches/titration.json" }, { "scripts/titration.chem", "" } },
 				"scripts/titration.chem" },
+		{ "distillation", "salt water boiled, its steam condensed into a receiver, the salt left behind",
+				{ { "benches/distillation.json", "benches/distillation.json" }, { "scripts/distillation.chem", "" } }, "scripts/distillation.chem" },
 	};
 	return all;
 }
@@ -76,7 +94,7 @@ std::string file_text(const Template &t, const std::pair<std::string, std::strin
 	if (!f.second.empty()) {
 		return built_in().at(f.second);
 	}
-	return std::string(t.name) == "titration" ? TITRATION_SCRIPT : "";
+	return std::string(t.name) == "titration" ? TITRATION_SCRIPT : (std::string(t.name) == "distillation" ? DISTILLATION_SCRIPT : "");
 }
 
 // the settings: their names, what each is, the option a verb takes it as
@@ -521,7 +539,7 @@ int new_(const Args &a) {
 	if (a.words[0] == "bench") {
 		const Template *t = template_named(a.values.count("--template") != 0 ? a.value("--template") : "demo");
 		if (t == nullptr || t->files.empty()) {
-			return fail(USAGE, "new bench: no template \"" + a.value("--template") + "\" with a bench (demo, pressure, titration)");
+			return fail(USAGE, "new bench: no template \"" + a.value("--template") + "\" with a bench (demo, pressure, titration, distillation)");
 		}
 		text = file_text(*t, t->files[0]);
 	} else {

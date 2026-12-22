@@ -79,13 +79,13 @@ examples)
 	done ;;
 folder)
 	# (Stage 734, T-HEAD-5) a lab folder: made from each template, a run in it kept in runs/, listed; new files
-	for t in empty demo pressure titration; do
+	for t in empty demo pressure titration distillation; do
 		exits 0 "$bin" -q init "$out/$t" --template "$t"
 		for d in benches scripts saves runs; do [ -d "$out/$t/$d" ] || no "init $t: no $d/"; done
 		[ -f "$out/$t/chemsim.json" ] || no "init $t: no chemsim.json"
 	done
 	exits 2 "$bin" init "$out/demo"; exits 2 "$bin" init "$out/x" --template no_such
-	for t in demo pressure titration; do
+	for t in demo pressure titration distillation; do
 		script=$(ls "$out/$t/scripts")
 		exits 0 "$bin" -C "$out/$t" -q run "scripts/$script" --digest
 		run=$(ls "$out/$t/runs"); [ "$(echo "$run" | wc -l)" = 1 ] || no "run in $t: runs/ holds $run"
@@ -97,6 +97,11 @@ folder)
 		exits 0 "$bin" -C "$out/$t/scripts" runs; grep -q "$run" "$out/stdout" || no "runs in $t (from scripts/): $run not listed"
 		exits 0 "$bin" -C "$out/$t" runs --json; grep -q '"format": "chemsim-runs/1"' "$out/stdout" || no "runs --json"
 	done
+	# (Stage 809) the distillation: the receiver holds the water, and none of the salt
+	run=$(ls "$out/distillation/runs")
+	exits 0 "$bin" read "$out/distillation/runs/$run/final.save.json" receiver --json
+	python3 -I -c 'import json,sys; r=json.load(open(sys.argv[1]))["readings"]; w=r.get("receiver water l g", {}).get("value", 0); salt=[k for k in r if "sodium" in k or "chloride" in k]; assert w > 50 and not salt, (w, salt)' "$out/stdout" || no "distillation: the receiver's water not salt-free"
+	exits 0 "$bin" read "$out/distillation/runs/$run/final.save.json" flask --json; grep -q '"flask sodium' "$out/stdout" && grep -q '"flask chloride' "$out/stdout" || no "distillation: the salt not left in the flask"
 	# the demo's script in the folder is the data's own: the same digest as the repository's
 	exits 0 "$bin" -q run data/sessions/demo.json --digest; demo=$(cat "$out/stdout")
 	exits 0 "$bin" -C "$out/demo" -q run scripts/demo.json --digest; [ "$(cat "$out/stdout")" = "$demo" ] || no "the demo template: another lab"

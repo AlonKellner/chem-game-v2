@@ -427,7 +427,8 @@ set_target_properties(chemsim PROPERTIES OUTPUT_NAME "${CHEMSIM_NAME}")
 chem_apply_flags(chemsim)
 # (Stage 734, T-HEAD-5) the lab folders' templates (chemsim init, new): the data's own benches and scripts, built in (the
 # binary reads no repository)
-set(CHEMSIM_TEMPLATE_FILES benches/demo.json sessions/demo.json benches/pressure.json sessions/pressure.json benches/titration.json)
+set(CHEMSIM_TEMPLATE_FILES benches/demo.json sessions/demo.json benches/pressure.json sessions/pressure.json benches/titration.json
+    benches/distillation.json)
 set(chemsim_templates "")
 foreach(f ${CHEMSIM_TEMPLATE_FILES})
     file(READ ${CMAKE_SOURCE_DIR}/../data/${f} chemsim_text)
