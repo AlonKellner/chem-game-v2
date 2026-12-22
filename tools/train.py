@@ -942,6 +942,49 @@ def commit_tier_read(main_tip):
     return r.returncode == 0 and COMMIT_TIER_LINE in r.stdout
 
 
+# (Stage 814, docs/TDD_814_GATE_MUST.md; Gate's form, 2026-12-22 21:20) A train at the commit tier names the records its
+# branches change in its merge's line `Gate-Must: <regex>`: their verify_golden and pace entries are never left out by
+# the tier's limits (670's hole). Read where main's preland.yml or gate_cache.py names it; until then a train changing a
+# record drops to the full tier (Stage 811)
+MUST_LINE = "Gate-Must:"
+MUST_ID = re.compile(r"^[A-Za-z0-9_]+$")
+
+
+def must_read(main_tip):
+    """(Stage 814) Whether main's gate at MAIN_TIP reads MUST_LINE."""
+    for path in (".github/workflows/preland.yml", "tools/gate_cache.py"):
+        r = L.git("show", f"{main_tip}:{path}", check=False)
+        if r.returncode == 0 and MUST_LINE in r.stdout:
+            return True
+    return False
+
+
+def record_ids(files, a, b, show=None):
+    """(Stage 814) The experiments whose records FILES (a change from A to B) changes: bench/verify/<id>.*, and the
+    entries of data/pace.json and data/times.json that differ. None where one is not to be named (a session's record,
+    an id outside MUST_ID, a file not read): the train is then gated in full."""
+    show = show or (lambda rev, path: L.git("show", f"{rev}:{path}", check=False).stdout)
+    ids = set()
+    for f in files:
+        m = re.match(r"^bench/verify/([^/.]+)\.", f)
+        if m:
+            ids.add(m.group(1))
+        elif f in ("data/pace.json", "data/times.json"):
+            try:
+                old, new = (json.loads(show(r, f) or "{}").get("experiments", {}) for r in (a, b))
+            except ValueError:
+                return None
+            ids |= {k for k in set(old) | set(new) if old.get(k) != new.get(k)}
+        elif records_changed([f]):
+            return None
+    return ids if all(MUST_ID.match(i) for i in ids) else None
+
+
+def must_line(ids):
+    """(Stage 814) The Gate-Must line naming IDS' verify_golden and pace entries ("" where none)."""
+    return f"{MUST_LINE} ^(verify_golden\\.|pace_)({'|'.join(sorted(ids))})(\\.|$)" if ids else ""
+
+
 def own_passed(e, gate=None):
     """(Stage 775) Whether queued branch E's own gate passed (or failed on main's known failures alone) on its tip."""
     try:
@@ -962,6 +1005,7 @@ def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
     tip, carried, left, doubt, marked = main_tip, [], [], [], []
     git_dir = L.out("rev-parse", "--path-format=absolute", "--git-dir", cwd=scratch)
     tier = commit_tier_read(main_tip)  # (Stage 775) every merge so far of a branch its own gate passed
+    musts = set()  # (Stage 814) the records the merges so far change
     for e in entries:
         b, n = e["branch"], e["stage"]
         L.git("checkout", "--detach", "-q", e["tip"], cwd=scratch)
@@ -1058,8 +1102,13 @@ def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
         changelog = L.git("show", f"{branch_landed}:CHANGELOG.md", cwd=scratch).stdout
         summary = L.summary_of(changelog, n)
         msg = f"Merge Stage {n}: {summary}" + (f" (GAME_SPEC {version})" if version else "")
-        tier = tier and own_passed(e) and not records_changed(changed(main_tip, e["tip"], three_dot=True))  # (Stage 811)
-        msg += f"\n\n{COMMIT_TIER_LINE}" if tier else ""
+        if tier:  # (Stage 811) a record changed: its entries named (Stage 814), else the full tier
+            own_files = changed(main_tip, e["tip"], three_dot=True)
+            ids = record_ids(own_files, main_tip, e["tip"]) if records_changed(own_files) else set()
+            must = must_read(main_tip) if ids else True
+            tier = own_passed(e) and ids is not None and must
+            musts |= ids or set()
+        msg += f"\n\n{COMMIT_TIER_LINE}" + (f"\n{must_line(musts)}" if musts else "") if tier else ""
         r = sh("merge", "--no-ff", "-q", "-m", msg, branch_landed, cwd=scratch)
         if r.returncode != 0:  # (it holds the train's tip: a merge into it cannot conflict)
             sh("merge", "--abort", cwd=scratch)
@@ -3991,6 +4040,7 @@ def self_tests():
     self_test_796()
     self_test_807()
     self_test_811()
+    self_test_814()
     self_test_794()
     self_test_771()
     self_test_765()
@@ -4484,6 +4534,21 @@ def self_test_774():
     assert lane([]) == [] and len(lane(q[:2])) == 2
     if not os.environ.get("LAND_LANES"):
         assert LANES == KINDS, LANES
+
+
+def self_test_814():
+    """(Stage 814) The records a change names, and the line."""
+    pace = {"a": '{"experiments": {"alum": {"x": 1}, "ksp": {"x": 2}}}', "b": '{"experiments": {"alum": {"x": 3}, "ksp": {"x": 2}}}'}
+    show = lambda rev, path: pace[rev]
+    assert record_ids(["bench/verify/solubility.points.jsonl", "data/pace.json", "tools/x.py"], "a", "b", show) == {"alum", "solubility"}
+    assert record_ids(["bench/sessions/demo.jsonl"], "a", "b", show) is None, "a session's record: in full"
+    assert record_ids(["tools/x.py"], "a", "b", show) == set()
+    line = must_line({"solubility", "alum"})
+    assert line == "Gate-Must: ^(verify_golden\\.|pace_)(alum|solubility)(\\.|$)", line
+    rx = re.compile(line.split(": ", 1)[1])
+    assert rx.search("verify_golden.alum.3") and rx.search("pace_alum") and rx.search("pace_solubility.1")
+    assert not rx.search("verify_goldenalum") and not rx.search("verify_golden.alumx") and must_line(set()) == ""
+    assert set(line.split(": ", 1)[1]) <= set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.|()^$\\"), "Gate's characters"
 
 
 def self_test_811():
