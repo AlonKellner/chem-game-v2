@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-21, Stage 676; what an experiment costs is held in instructions, at its own land)
+## 0.688.3 (2026-12-21, Stage 676; what an experiment costs is held in instructions, at its own land)
 
 - `docs/TDD_676_PACE_IN_INSTRUCTIONS.md`. Tooling only: no behaviour of the lab and no record of the lab's moves.
 - **Each experiment's cost is held by the instructions it takes, a quarter over its record** (`data/pace.json`'s
