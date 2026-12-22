@@ -1,0 +1,121 @@
+{
+ "cases": {
+  "acetone-iodination-dilute-sulfuric-acid": {
+   "at": "2026-12-21",
+   "files": [
+    "acetone-iodination-dilute-sulfuric-acid.json"
+   ],
+   "history": [],
+   "sha256": "18bca7c6b0c1234aa3dc1c690861d619b8c5779a074db468cb5ee6355e3ea351"
+  },
+  "ammonia-buffer-voltage-25c": {
+   "at": "2026-12-21",
+   "files": [
+    "ammonia-buffer-voltage-25c.json"
+   ],
+   "history": [],
+   "sha256": "bac413834e2d9f93809a91fcdc1aebb48f7cb822d10e1d0ff27ad0835bf12cff"
+  },
+  "ammonia-water-chloroform-25c": {
+   "at": "2026-12-21",
+   "files": [
+    "ammonia-water-chloroform-25c.json"
+   ],
+   "history": [],
+   "sha256": "9eabc31b22b418d7114b63fdc4bfd6c3b1a32e4a28b45cc3b95e2a961b08aebf"
+  },
+  "ammonium-chloride-solubility-25c": {
+   "at": "2026-12-21",
+   "files": [
+    "ammonium-chloride-solubility-25c.json",
+    "ammonium-chloride-solubility-25c.session.json",
+    "ammonium-chloride-solubility-25c.bench.json"
+   ],
+   "history": [],
+   "sha256": "d65a6deab404f709238644232663f1b2ad34db7bb895ec737a3e32503e86766e"
+  },
+  "carbon-dioxide-in-water-20c": {
+   "at": "2026-12-21",
+   "files": [
+    "carbon-dioxide-in-water-20c.json",
+    "carbon-dioxide-in-water-20c.session.json",
+    "carbon-dioxide-in-water-20c.bench.json"
+   ],
+   "history": [],
+   "sha256": "9b01564e87a8205e4a22c87619a49e0a8a4078b7bc18ae9a0e5f97666601bafd"
+  },
+  "copper-sulfate-heat-of-hydration-two-dissolutions": {
+   "at": "2026-12-21",
+   "files": [
+    "copper-sulfate-heat-of-hydration-two-dissolutions.json",
+    "copper-sulfate-heat-of-hydration-two-dissolutions.session.json",
+    "copper-sulfate-heat-of-hydration-two-dissolutions.bench.json"
+   ],
+   "history": [],
+   "sha256": "5631c4de89201767d4156c6936edaaca76386e3454c4f6a01ea2afd976196ddb"
+  },
+  "glauber-epsom-astrakanite-dilatometer": {
+   "at": "2026-12-21",
+   "files": [
+    "glauber-epsom-astrakanite-dilatometer.json"
+   ],
+   "history": [],
+   "sha256": "803a0fec3b890ad6e253f765373df3d9f313ac76aac0a96062b5a1c40988766b"
+  },
+  "hydrochloric-acid-concentration-cell-0.1-0.01": {
+   "at": "2026-12-21",
+   "files": [
+    "hydrochloric-acid-concentration-cell-0.1-0.01.json"
+   ],
+   "history": [],
+   "sha256": "b1ca28ef99e1907d608c5e57854487fb166ba2e25b797314cfc1902749b73804"
+  },
+  "peroxide-iodide-oxygen-walton": {
+   "at": "2026-12-21",
+   "files": [
+    "peroxide-iodide-oxygen-walton.json",
+    "peroxide-iodide-oxygen-walton.session.json",
+    "peroxide-iodide-oxygen-walton.bench.json"
+   ],
+   "history": [],
+   "sha256": "df68a4da8a9b579917178a275984f3ffede81480246706af80c560e3ee3b3432"
+  },
+  "pure-water-conductivity-closed": {
+   "at": "2026-12-21",
+   "files": [
+    "pure-water-conductivity-closed.json",
+    "pure-water-conductivity-closed.session.json",
+    "pure-water-conductivity-closed.bench.json"
+   ],
+   "history": [
+    {
+     "at": "2026-12-21",
+     "sha256": "ba944c07bafc1d1f2a993574a06487dd854fb8c3048874e4e8e3fb04b77d4482",
+     "why": "the bench named a 250 mL bottle, which the glassware table has not: 500 mL"
+    }
+   ],
+   "sha256": "324218b9ad77b2c17077fdb1d4d5bf967710212d82f001ed0f81cc9bca50e726"
+  },
+  "silver-100c-into-ice-calorimeter": {
+   "at": "2026-12-21",
+   "files": [
+    "silver-100c-into-ice-calorimeter.json",
+    "silver-100c-into-ice-calorimeter.session.json",
+    "silver-100c-into-ice-calorimeter.bench.json"
+   ],
+   "history": [],
+   "sha256": "e9819840d4ead8210b8b9e89422f226b3b149c921f44843b3b9d73d72c05895f"
+  },
+  "weigert-copper-ammonia-normal-solution": {
+   "at": "2026-12-21",
+   "files": [
+    "weigert-copper-ammonia-normal-solution.json",
+    "weigert-copper-ammonia-normal-solution.session.json",
+    "weigert-copper-ammonia-normal-solution.bench.json"
+   ],
+   "history": [],
+   "sha256": "38481ee2614617872d4939786064b6101a6af042db51687db7da1e3fd6cc5511"
+  }
+ },
+ "format": "chem-evaluation-frozen/1"
+}

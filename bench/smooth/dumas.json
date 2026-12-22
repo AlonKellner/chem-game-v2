@@ -2,15 +2,15 @@
 	"format": "chem-smooth-record/1",
 	"id": "dumas",
 	"unresolved": 0,
-	"million_samples": 37,
+	"million_samples": 34,
 	"rows": [
 		{
 			"step": 13,
 			"title": "Cooled",
 			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 17.6,
-			"tiles": 348
+			"frames": 1,
+			"eye": 18.1,
+			"tiles": 224
 		}
 	]
 }

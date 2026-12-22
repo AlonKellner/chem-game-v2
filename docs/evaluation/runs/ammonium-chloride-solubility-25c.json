@@ -1,0 +1,18 @@
+{
+	"format": "chem-evaluation-run/1",
+	"case": "ammonium-chloride-solubility-25c",
+	"session": "ammonium-chloride-solubility-25c.session.json",
+	"readings": [
+		{ "name": "NH4Cl in the saturated liquid", "after": "saturated",
+		  "value": "100 * ({cell ammonium_ion a g} + {cell chloride_ion a g} + {cell ammonia_aq a g} * 53.489 / 17.031) / ({cell ammonium_ion a g} + {cell chloride_ion a g} + {cell ammonia_aq a g} * 53.489 / 17.031 + {cell water l g})",
+		  "measured": 28.34, "U95": 0.25, "unit": "mass %", "from": "the evaluation's fitted value at 25 C; U95 the 20 listed values' spread (cases.json)" }
+	],
+	"conditions": [
+		{ "what": "the thermostat's 25 C: its tolerance not stated, 0.05 K taken", "set": [ { "file": "bench", "pointer": "/room/celsius" } ], "low": 24.95, "high": 25.05 }
+	],
+	"baseline": {
+		"values": [ 28.3 ],
+		"how": "the CRC Handbook's solubility table, 28.3 mass % at 25 C: there is no textbook calculation of a solubility from first principles, so the baseline is the handbook's own number"
+	},
+	"simplifications": [ "no thermostat: the room's 25 C, the liquid read once back at it" ]
+}

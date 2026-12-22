@@ -61,6 +61,7 @@
 			"title": "To the mark",
 			"text": "Pick up the pipette and click a free square. Then pick up the water bottle, right-click the volumetric flask and click \"to the mark\".",
 			"checks": [
+				{"text": "the pipette off the flask", "when": {"not": {"item": "pipette", "on": "dilute"}}},
 				{"text": "made up to its mark", "when": {"quantity": {"item": "dilute", "what": "mark_off_ml"}, "compare": "between", "values": [-0.002, 0.002]}}
 			],
 			"play": [{"drag": ["item:pipette", "square:40,18"]}, {"drag": ["item:water", "item:dilute"]}, {"click": "panel:mark"}]

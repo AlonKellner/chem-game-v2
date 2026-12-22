@@ -53,6 +53,7 @@
 			"text": "Pick up the pipette and click a free square. Then pick up the phenolphthalein, right-click the flask, type 0.15 and click \"pour\": the carbonate turns it pink.",
 			"why": "Sodium carbonate's solution is strongly basic, near pH 11.5: its carbonate takes hydrogen ions from water.",
 			"checks": [
+				{"text": "the pipette off the flask", "when": {"not": {"item": "pipette", "on": "flask"}}},
 				{"text": "the indicator in the flask", "when": {"item": "flask", "species": "phenolphthalein_dianion", "above_g": 0.00003}}
 			],
 			"play": [{"drag": ["item:pipette", "square:40,18"]}, {"drag": ["item:phenolphthalein", "item:flask"]}, {"type": "0.15"}, {"click": "panel:pour"}]
