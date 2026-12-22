@@ -1,5 +1,42 @@
 # GAME_SPEC version history
 
+## 0.688.1 (2026-12-21, Stage 659; a look from several starts, a description from every source, an edge that learns its softness)
+
+- `docs/TDD_659_SMELL_STARTS_AND_SOURCES.md` (T-SMELL-5c2; R-SMELL-9, R-SMELL-1). Research tools only
+  (`tools/smell/`, outside every gate): the game is as it was, no digest or record of it moves.
+- **The edge's two softnesses** (the user's design, 2026-12-21: "I approve of the learned soft edge parameters"):
+  a width set before the morph (wider where the bands are stretched, so it varies within a picture) and a width
+  laid on after it (the same everywhere), each added to the pixel's, each with an effect whatever the other is
+  (`procedural.edge`, `soft_of`; `viz/bands.glsl` `u_soft`, `u_after`). A look that learns them is sixteen numbers
+  (`make smell-found EDGE=two`); none of the kept tables moves.
+- **The pilots on the lab's 43** (the stage's TDD, sections 3 to 8): two starts agree 0.47 in colours and 0.26 in
+  knobs; the plain median of five starts loses recognition (0.79) where each row from its most central start keeps
+  it (0.90, polished 0.95); neither the picture's size nor its edge moves the scores; each number taken out; a
+  price on the form's numbers (the user's L1, on shape knobs only) brings nothing to rest at nothing up to 0.3 and
+  removes the softness first above it; what the four sources cover.
+- **The finder's handles**: `make smell-found START=<table> RATE=` (a polish), `PIN='name=value,...'` (numbers held
+  for every row), `SIDE=` (the picture's size), `L1=` (the price, default none).
+- **The knobs' panel** (`make smell-knobs`, `build/smell/knobs.html`): every number of a row a slider, any taken
+  out, kept tables' rows to begin from, drawn live by the shader. Local only.
+- **A compound described by every source together** (`smell/described.py`; the user, 2026-12-21): one prompt of
+  the six words most said, each source by its trust (how well it is found again by the others: Dravnieks 1.15,
+  PubChem and the fragrance labels 1.0, Keller 0.37), the sources and their agreement kept with the row; a
+  compound only compared to a chemical ("amine-like") takes that chemical's own row's words, and says so. 1,127
+  of the wide rows are described (867 before), 145 of them by what they are like.
+- **One table of several starts** (`make smell-middle`; `learned.middle_of`, `agree`): each row from its most
+  central start, then polished (`make smell-found START= RATE=`; the wide table a part at a time). On the lab's
+  43, five starts: recognised 0.903 (one start: 0.82 to 0.93); two such tables agree more than two starts do.
+- **A number at rest** (`make smell-rest`; `tell.rested`, `at_rest`, `changed`; the user's zeroing rule): a
+  softness at nothing only where under 2% of the pixels change, curl, wiggle, breakup and roughness where the
+  look stays the same in kind, a row's switch kept only where it loses no sighting by the finder's own encoder.
+  On the lab's table 1.86 of a row's 6 such numbers go to nothing and the recognition by the scoring encoder
+  rises 0.020 ± 0.005 (the strict reading, pixel by pixel for all: -0.012 ± 0.005).
+- **The wide table** (`wide16`, 578 looks, and the lab's `lab16`; five starts, their middle, a polish, numbers at
+  rest; about six hours of the GPU in holds of under fifteen minutes): against Stage 654's, a sighting finds its own
+  look 0.624 of the time (0.562), 6 pairs the same to the eye (23), recognised by red-blind, green-blind and no-hue
+  eyes 0.40, 0.43, 0.29 (0.37, 0.38, 0.20); a mixture's walk a little less in order (0.887, 0.924). The lab's 43:
+  0.942 (0.826). Recorded in `bench/smell/tell.json`.
+
 ## 0.688.0 (2026-12-21, Stage 688; a model as the beginner)
 
 - `docs/TDD_688_A_MODEL_AS_THE_BEGINNER.md`. No behaviour of the lab, no picture and no record moves.
