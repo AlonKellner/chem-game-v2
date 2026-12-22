@@ -197,7 +197,7 @@ TEST_CASE("experiment glassware: followed with its own gestures, free, it comple
 	completed(p);
 }
 
-TEST_CASE("measured: the experiment's magnesium oxide is a light-burned powder's grain, 3 to 8 um (Stage 784)") {
+TEST_CASE("measured: the experiment's magnesium oxide has a light-burned powder's surface area, 50 m2/g (Stage 784)") {
 	const nlohmann::json bench = nlohmann::json::parse(pupil::read("data/benches/hess_mgo.json"));
 	double grams = 0.0, grains = 0.0;
 	for (const auto &item : bench.at("items")) {
@@ -207,9 +207,8 @@ TEST_CASE("measured: the experiment's magnesium oxide is a light-burned powder's
 		}
 	}
 	REQUIRE(grains > 0.0);
-	const double um = std::cbrt(6.0 * grams / 3.585 / grains / 3.14159265358979323846) * 1e4; // the sphere's diameter
-	CHECK(um >= 3.0);
-	CHECK(um <= 8.0);
+	const double d = std::cbrt(6.0 * grams / 3.585 / grains / 3.14159265358979323846) * 1e-2; // m, the sphere's diameter
+	CHECK(6.0 / (3585.0 * d) / 1000.0 == doctest::Approx(50.0).epsilon(0.01)); // m2/g
 }
 
 TEST_CASE("experiment hess_mgo: followed with its own gestures, strict, the two heats and MgO's heat of formation are within their tolerances of the tables' (Stage 784)") {

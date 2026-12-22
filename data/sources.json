@@ -416,10 +416,10 @@
 		},
 		{
 			"data": ["benches/hess_mgo.json/items/oxide/contents/magnesium_oxide/particles"],
-			"measured": "(Stage 784) a light-burned magnesium oxide powder's median particle size, 3 to 8 um (Western Reserve Chemical, WESTCO Mag Oxide 150 technical data, revised 01/2016, read 2026-12-22): 5 um taken, which for 0.50 g at 3.585 g/cm3 is 2.131e9 spheres",
+			"measured": "(Stage 784) a light-burned magnesium oxide powder's surface area, at least 50 m2/g (Western Reserve Chemical, WESTCO Mag Oxide 150 technical data, revised 01/2016, read 2026-12-22): the grain the sphere of that area, 6/(rho S) = 33.5 nm at 3.585 g/cm3, 7.102e15 spheres for 0.50 g",
 			"licence": "facts",
 			"doc": ["Light magnesium oxide (Stage 784)"],
-			"tests": ["measured: the experiment's magnesium oxide is a light-burned powder's grain, 3 to 8 um (Stage 784)"]
+			"tests": ["measured: the experiment's magnesium oxide has a light-burned powder's surface area, 50 m2/g (Stage 784)"]
 		},
 		{
 			"data": ["reactions.json/reactions/magnesium_oxide_dissolution/kinetics/*"],

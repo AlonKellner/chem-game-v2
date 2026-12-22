@@ -5317,9 +5317,11 @@ strong acid (Raschman and Fedoročková 2004, 2006) is a sintered periclase's, n
 
 The grade Hess's law experiment (`hess_mgo`) tips into acid: light (light-burned) magnesium oxide, the reactive powder.
 Read 2026-12-22 from a supplier's technical data (Western Reserve Chemical, WESTCO Mag Oxide 150, revised 01/2016,
-wrchem.com): median particle size 3-8 µm, surface area at least 50 m²/g. A technical grade's sheet; no reagent grade's
-median was found. The bench takes 5 µm (2.131e9 spheres for 0.50 g). The model's grains are solid spheres, so their
-area (some 0.33 m²/g) is far under the porous powder's: it dissolves no faster than the real one.
+wrchem.com): surface area at least 50 m²/g, median particle size 3-8 µm, activity index (citric acid) 9 s at most.
+A technical grade's sheet; no reagent grade's figures were found. The model's grains are solid spheres and its surface
+law goes by their area, so the bench's grain is the sphere of the powder's area, 6/(ρS) = 33.5 nm (7.102e15 spheres for
+0.50 g), as a precipitate's grain is taken from its BET area (copper hydroxide, Stage 44). The 3-8 µm are the porous
+particles' own size, not used: as solid spheres of 5 µm (0.33 m²/g) the powder took some twenty minutes to go.
 
 ## Sand (Stage 727)
 

@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Hess's law by magnesium oxide (GAME_SPEC §13.7, Stage 784; docs/CURRICULUM.md, experiment 24's kind): two foam cups (2.6 g of expanded polystyrene, 0.12 W/K, the calorimeter's), each with 100 mL of 1.0 M hydrochloric acid (0.1 mol of HCl in 98.0 g of water: 101.6 g, the solution's 1.016 g/mL at 20 C); a dish of 0.25 g of magnesium ribbon (10.29 mmol; its area as 300 grains, the hydrogen experiment's ribbon) and a dish of 0.50 g of light (light-burned) magnesium oxide powder (12.41 mmol), its grains 5 um across (a supplier's median, 3 to 8 um: docs/DATA_SOURCES.md, Light magnesium oxide). The acid is in excess (0.1 mol against 0.021 and 0.025 asked). Every amount of the experiment is here.",
+	"note": "Hess's law by magnesium oxide (GAME_SPEC §13.7, Stage 784; docs/CURRICULUM.md, experiment 24's kind): two foam cups (2.6 g of expanded polystyrene, 0.12 W/K, the calorimeter's), each with 100 mL of 1.0 M hydrochloric acid (0.1 mol of HCl in 98.0 g of water: 101.6 g, the solution's 1.016 g/mL at 20 C); a dish of 0.25 g of magnesium ribbon (10.29 mmol; its area as 300 grains, the hydrogen experiment's ribbon) and a dish of 0.50 g of light (light-burned) magnesium oxide powder (12.41 mmol), its grains the spheres of its surface area, 50 m2/g, 33 nm across (a supplier's figure: docs/DATA_SOURCES.md, Light magnesium oxide). The acid is in excess (0.1 mol against 0.021 and 0.025 asked). Every amount of the experiment is here.",
 	"readings": "instruments",
 	"seed": 784,
 	"grid": [56, 30],
@@ -13,6 +13,6 @@
 		{"id": "ribbon", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [18, 23], "label": "0.25 g of magnesium ribbon",
 			"contents": {"magnesium": {"g": 0.25, "particles": 300}}},
 		{"id": "oxide", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [28, 23], "label": "0.50 g of light magnesium oxide",
-			"contents": {"magnesium_oxide": {"g": 0.5, "particles": 2131000000}}}
+			"contents": {"magnesium_oxide": {"g": 0.5, "particles": 7102000000000000}}}
 	]
 }
