@@ -446,6 +446,8 @@ header. The clauses stage by stage follow, a section a layer.
   Stage 653 (a wall's profile for less, `docs/TDD_653_WALL_PROFILE_COST.md`): `wall_profile.hpp`'s `Profile::fitted_range` (the cells' own profile's lowest and highest, exact: each piece's ends and its one turn; WP3's bound decided by it).
   Stage 663 (a wall's junctions continuous, `docs/TDD_663_WALL_JUNCTIONS.md`): `wall_profile.hpp`'s `Profile::admittance_w_k` (the glass's own `K A m` at a junction, each side's); the lab's junction conductance the least squares of the steady ratio and it (`lab_vessels.cpp`).
   Stage 766 (a solid melts where it touches a hot floor, `docs/TDD_766_MELTS_WHERE_IT_TOUCHES.md`): `lab_vessels.cpp`'s `melt_of` (a solid's liquid and melting point), the floor's bed by `floored_of` and `yet_to_rise`, its contact melting by `walls::into_water` and `bubbles::floor_through`.
+  Stage 670 (outside dew dries, `docs/TDD_670_OUTSIDE_DEW_DRIES.md`): `Simulation::deposit_on_walls` (`sim.cpp`): a face read at its knots gives back by what lies at them, not by its ring's wet face.
+  Stage 680 (the walls' pace, `docs/TDD_680_WALL_PROFILE_PACE.md`): `wall_profile.cpp`'s `Profile::each_part` (the parts every sum over a wall is read by) and each solved piece's waves kept in it; `glassware.cpp`'s `radius_kept` (a kept vessel's radii, a slot a height on each thread).
   Stage 437 (a vessel resting on another's mouth, `docs/TDD_437_RESTING_FLASK.md`): `glassware.hpp`'s `rests_at` (how deep a vessel sinks in a mouth), `rest_gap` (`data/glassware.json` `rest_gap_mm`); `lab_impl.hpp`'s `rests_on`, `rest_depth` (`attach`'s rest path, `detach`; `set_heights`; `set_facings` a resting vessel's rings under the rim facing the other's column; `set_exchanges` the mouth through the gap as a bore); `ui_impl.hpp`'s `could_rest`, `rests` (the panel's "on its mouth"; drawn sunk); `data/benches/cold_flask.json` (the experiment "cold_flask").
   light brighter than the display keeps its hue.
   Stage 91: redox in solution (manganese, iodine's forms, the sulfur oxyanions;
@@ -1148,6 +1150,8 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 263) No macOS job in `workflows/gate.yml` or `remote.yml`; `smoke.yml`'s `os` input (its macOS job only when
   asked: `verify-main.yml`'s `macos smoke`); `impact.yml` by hand; `tools/remote.py`'s `left_to_the_mac` (a check's
   Mac entries left to this machine) and its refusals (`--os macos`, a record's command).
+- (Stage 787) `workflows/gate.yml`'s input `tier` (`GATE_TIER`, `tools/ci/gate_env.sh`); `tools/ci.py`'s `recheck_due`.
+- (Stage 788) `tools/alarms.py`'s `reached_by`, `files_of` (whose land reaches a failed entry).
 - (Stage 274) `workflows/impact.yml` on Linux, nightly (`ccache-cov-linux`); `tests/support/trace_reads.c`'s Linux
   half (`open`, `open64`, `openat`, `__open_2`, `fopen`, `fopen64` before libc's, by `LD_PRELOAD`); `tools/impact.py`'s
   `llvm_tool` (llvm's tools of clang's version), `LIB_SUFFIX` and `check-map`.
