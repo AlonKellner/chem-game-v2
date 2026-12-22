@@ -86,7 +86,7 @@ def data(lab_table: str = "lab_d8", wide_table: str = "wide", behind: dict | Non
             "id": i, "group": r["group"], "words": r["words"], "params": _list(params[k]), "knobs": _list(looks["knobs"][k]), "colours": _list(looks["colours"][k]),
             "pleasantness": float(r["pleasantness"]["value"]), "pleasantness_basis": r["pleasantness"].get("basis", ""), "threshold_ppm": float(r["threshold"]["ppm"]),
             "threshold_kind": r["threshold"].get("kind", ""), "threshold_source": r["threshold"].get("source", ""), "irritant": bool(r.get("irritant")), "note": r.get("note", ""),
-            "said": [{"text": s.get("text", ""), "reference": s.get("reference", "")[:160], "address": s.get("address", "")} for s in r.get("said", [])], "nearest": near[k],
+            "said": [{"text": s.get("text") or s.get("says", ""), "reference": s.get("reference", "")[:160], "address": s.get("address", "")} for s in r.get("said", [])], "nearest": near[k],
         })  # fmt: skip
     others = [{"id": r["id"], "decision": r.get("decision"), "note": r.get("note", "")} for r in doc["rows"] if r.get("decision") != "described"]
 
@@ -158,6 +158,58 @@ def data(lab_table: str = "lab_d8", wide_table: str = "wide", behind: dict | Non
 
 def html(d: dict) -> str:
     return (Path(__file__).resolve().parent.parent / "viz" / "review.html").read_text(encoding="utf-8").replace("__DATA__", json.dumps(d, ensure_ascii=False).replace("</", "<\\/"))
+
+
+KNOBS_SAID = [
+    "the front colour's lightness", "the front colour, green to red", "the front colour, blue to yellow",
+    "the back colour's lightness", "the back colour, green to red", "the back colour, blue to yellow",
+    "how many bands: half a band across a glyph to sixteen", "how many teeth along a band (they show with the wiggle or the breakup)",
+    "which way the bands run (held at 0.15 in every table: the overlay draws one direction for the whole screen)",
+    "how far the middle is turned into a swirl", "how far the teeth swing the bands' edges", "the teeth's shape: blocks, waves, zigzag, thorns",
+    "how far the bands are broken across into pieces", "how rough: the bands bent and blotched by a slow noise", "how much of the picture is the front colour",
+    "the edge's softness set before the morph: wider where the bands are stretched (0 none, 0.4 about the research's soft pictures, 1 no edge at all)",
+    "the edge's softness laid on after the morph: as wide everywhere in the picture (the same scale)",
+]  # fmt: skip
+
+
+def knobs_data(tables: dict | None = None) -> dict:
+    """(Stage 659; the user, 2026-12-21: "an interactive panel where I can play with all knobs freely and see their
+    visual effects") What the knobs' panel holds: the shader's text and, a kept table a choice, the lab's rows as
+    seventeen numbers each (six of colour, the nine knobs, the edge's softness set before the morph and laid on
+    after it), with each number's middle over the table's rows (what a number taken out of the model would be)."""
+    import torch
+
+    from . import learned
+
+    smells = tell.lab_smells()
+    names = learned.PARTS + procedural.KNOBS["bands"] + ["soft before", "soft after"]
+    out = {}
+    for name, label in (tables or {"lab_d8": "today's table"}).items():
+        model = learned.found_table(name)
+        if model is None:
+            continue
+        ids = [i for i in smells["ids"] if i in model.ids]
+        rows = model.of(ids)
+        with torch.no_grad():
+            knobs = model.look.knobs(torch.tensor(rows[:, 6:])).numpy()
+        own = knobs.shape[1] - 9
+        full = np.concatenate([rows[:, :6], knobs[:, :9], knobs[:, 9:10] if own else np.zeros((len(ids), 1), np.float32),
+                               knobs[:, 10:11] if own > 1 else np.zeros((len(ids), 1), np.float32)], axis=1)  # fmt: skip
+        out[name] = {"name": name, "label": label, "ids": ids, "rows": [_list(r) for r in full], "middle": _list(np.median(full, axis=0)), "edge": "own" if own else "pixel"}
+    return {
+        "names": names, "said": KNOBS_SAID, "tables": out, "soft_most": procedural.SOFT_MOST,
+        "words": dict(zip(smells["ids"], smells["words"])), "pleasant": {i: round(float(v), 3) for i, v in zip(smells["ids"], smells["pleasantness"])},
+        "design": {"period": procedural.PERIOD, "up": procedural.UP, "peak": procedural.PEAK, "face": procedural.FACE, "speeds": list(procedural.SPEEDS), "cell": 2.0},
+        "shader": {"vertex": shader.vertex(es=True), "fragment": shader.source(es=True)},
+    }  # fmt: skip
+
+
+def knobs_write(path: str, tables: dict | None = None) -> str:
+    out = Path(path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    text = (Path(__file__).resolve().parent.parent / "viz" / "knobs.html").read_text(encoding="utf-8")
+    out.write_text(text.replace("__DATA__", json.dumps(knobs_data(tables), ensure_ascii=False).replace("</", "<\\/")), encoding="utf-8")
+    return str(out)
 
 
 def write(path: str, **kw) -> str:

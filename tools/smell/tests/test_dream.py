@@ -323,7 +323,7 @@ def test_mirrored_views_and_the_abstract_share():
 def test_a_description_is_read_without_its_things():
     from smell import experience
 
-    said = "banana, fruity, pear, ripe, solvent, sweet; pear-like ; sweetish, like bitter almonds"
+    said = "plum, fruity, quince, ripe, solvent, sweet; pear-like ; sweetish, like bitter almonds"
     assert experience.words(said) == ["fruity", "ripe", "solvent", "sweet", "bitter"]
     assert experience.words(said, experience.QUALITIES) == ["ripe", "sweet", "bitter"]
     assert experience.words("rose") == [] and experience.prompt("sharp penetrating; acrid") == "sharp, penetrating, acrid"

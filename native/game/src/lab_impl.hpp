@@ -1886,7 +1886,15 @@ struct Lab::Impl {
 	void cloud_into(const Item &item, ItemView &v) const; // (Stage 369) what its mouth sends out
 
 	// connections change at a step boundary: take the step in progress to its end
-	bool boundary(std::string &why) { return !mid_step || step_once(why); }
+	// (Stage 673: a step may end with matter moved again, puddles that touched made one on the floor: one more, then)
+	bool boundary(std::string &why) {
+		for (int k = 0; k < 4 && mid_step; ++k) {
+			if (!step_once(why)) {
+				return false;
+			}
+		}
+		return true;
+	}
 
 	double kelvin(CellId cell) const {
 		double t = 0.0;
