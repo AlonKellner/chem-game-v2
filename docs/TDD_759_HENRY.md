@@ -53,4 +53,4 @@ GAME_SPEC §13.7, §20.
 | 1 | Bench, tutorial, experiments.json and sources entries (Sander, NIST) | done |
 | 2 | Water's vapour taken off; tests, verify in three modes | done |
 | 3 | Records (`make records`); its smooth record holds no row: the walk (run 51096739408) found one of the screen's own at step 2 (the card's check drawn at once), Screen's to fix on main (the user, 2026-12-22: no row recorded standing) | done |
-| 4 | Sign-off | |
+| 4 | Sign-off | the inbox, on the user's behalf, 2026-12-22 (inbox request 400; 398 rejected for other experiments' pace) |
