@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## 0.749.1 (2026-12-22, Stage 743; a second lane of each kind)
+
+- `docs/TDD_743_PARALLEL_LANES.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A branch no longer waits for the train before it** (design C (a), the user's yes 2026-12-22): while a lane's train
+  runs, a second lane of its kind (`land/train-2`, `land/train-tools-2`; `LAND_LANES`, 2) takes the oldest boarding
+  branch alone, gated in full beside it (12 shards). Over the other's land it carries over or is gated again, as the
+  lanes already did. 91 of the last 120 trains rode alone; sign-off to merge was 144 min at the median.
+
 ## 0.749.0 (2026-12-22, Stage 749; .claude/ rides the tooling lane)
 
 - `docs/TDD_749_CLAUDE_TOOLING_LANE.md`. Tooling only: no behaviour of the lab and no record moves.
@@ -87,10 +95,6 @@
   were held, 7 runs waited, and the load was 29.6 on 12 cores.
 
 ## 0.722.0 (2026-12-22, Stage 722; CI's caps for forty runners)
-
-- `docs/TDD_722_FORTY_RUNNERS.md`. Tooling only: no behaviour of the lab and no record moves.
-  - **CI uses the forty runners of GitHub Pro** (the user, 2026-12-22): a run beside a train's gate takes up to 6 of its
-    shards at once (was 3), a remote run all 8 (was 3), the smooth walk 8 (was 4); the share counts 40 runners.
 
 ## 0.710.3 (2026-12-22, Stage 696; a smooth record walked before the main it lands on is refused)
 

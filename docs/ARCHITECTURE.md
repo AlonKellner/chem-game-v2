@@ -1406,6 +1406,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 748, `docs/TDD_748_WALK_SECONDS.md`) `tools/smooth_record.py`: `walk_seconds`, `seconds_kept`, `costs_of` by seconds; `tools/ci/walk_seconds.json` the seed.
 - (Stage 737, `docs/TDD_737_PROVISIONAL.md`) `tools/inbox.py`: `decide(..., provisional)`, `NEVER_PROVISIONAL`; `wait` returns on a provisional escalation; `not_signed` takes it.
 - (Stage 736, `docs/TDD_736_IDLE_LANE_BOARDS.md`) `tools/train.py` `boarding(..., idle)`, `boarded(..., idle)`: a free lane boards the oldest held branch alone.
+- (Stage 743, `docs/TDD_743_PARALLEL_LANES.md`) `tools/train.py`: `KINDS`, `LANES` (+ game-2, tools-2), `kind_of`, `lane_suffix`, `claim`/`unclaim`/`CLAIMED`; second lanes beside their first's train, one branch each.
 - (Stage 730, `docs/TDD_730_SESSIONS_STUCK.md`) `tools/stuck.py`: the idle background sessions (their job state) whose wait has ended, `make sessions-stuck`.
 - (Stage 728, `docs/TDD_728_ALARMS_ASKED_ONCE.md`) `tools/alarms.py`: `asked_path` (`alarms_asked.json`), `asked_before` and `same_alarm` (an alarm asked once a day whatever tools ask), `MAIN_WORKFLOWS`.
 - (Stage 709, `docs/TDD_709_USAGE.md`) `tools/usage.py`: the week's use of the plan by session from the sessions' transcripts, the plan's cached percent and a forecast to the reset, `make usage`; read-only, nothing sent anywhere.
