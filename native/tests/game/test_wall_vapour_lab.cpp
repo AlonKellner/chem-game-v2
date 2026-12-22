@@ -28,7 +28,7 @@ TEST_CASE("wall vapour: a bench left for twenty hours, an hour at a time, keeps 
 	for (const char *name : { "dew", "freezing_ideal", "freezing_point", "cold_finger", "cold_flask", "thermometer", "heating_curve", "alum", "ammine", "charles" }) {
 		CAPTURE(name);
 		std::string why;
-		std::unique_ptr<lab::Lab> l = lab::Lab::open(read(std::string("data/benches/") + name + ".json"), why);
+		std::unique_ptr<lab::Lab> l = lab::Lab::open(read(std::string(CHEM_REPO_ROOT) + "/data/benches/" + name + ".json"), why);
 		REQUIRE_MESSAGE(l != nullptr, why);
 		for (int hour = 1; hour <= 20; ++hour) {
 			CAPTURE(hour);

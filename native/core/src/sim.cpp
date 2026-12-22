@@ -2220,15 +2220,14 @@ bool Simulation::conduct_heat_once() {
 			if (l.edge < edges.size()) {
 				continue;
 			}
+			// (its heat a to b is g (T_a - T_b + d): an end sees the other's start, less d from a, more d from b)
 			if (l.a >= 0) {
 				vapour[static_cast<size_t>(l.a)] -= heat[l.edge];
-				dews_.emplace_back(cell_of[static_cast<size_t>(l.a)], l.b >= 0 ? t0[static_cast<size_t>(l.a)] + l.d : l.tb);
+				dews_.emplace_back(cell_of[static_cast<size_t>(l.a)], l.b >= 0 ? t0[static_cast<size_t>(l.b)] - l.d : l.tb - l.d);
 			}
 			if (l.b >= 0) {
 				vapour[static_cast<size_t>(l.b)] += heat[l.edge];
-				if (l.d != 0.0) {
-					dews_.emplace_back(cell_of[static_cast<size_t>(l.b)], t0[static_cast<size_t>(l.b)] - l.d);
-				}
+				dews_.emplace_back(cell_of[static_cast<size_t>(l.b)], l.a >= 0 ? t0[static_cast<size_t>(l.a)] + l.d : l.ta + l.d);
 			}
 		}
 		for (size_t u = 0; u < n; ++u) {
