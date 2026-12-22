@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-21, Stage 689; a guided step lets a hand clear what the lab names as in the way)
+## 0.689.0 (2026-12-21, Stage 689; a guided step lets a hand clear what the lab names as in the way)
 
 - `docs/TDD_689_IN_THE_WAY.md` (GAME_SPEC §13.2 "What is in the way"). No reading and no record moves.
 - **No more dead end in a guided tutorial**: where the lab refuses what the step asks for because something is in the way (a
