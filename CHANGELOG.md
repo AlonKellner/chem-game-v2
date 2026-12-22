@@ -5,6 +5,61 @@
 - `docs/TDD_749_CLAUDE_TOOLING_LANE.md`. Tooling only: no behaviour of the lab and no record moves.
 - A change to `.claude/` (the sessions' hooks and settings) rides the tooling lane, not the game's.
 
+## 0.748.2 (2026-12-22, Stage 735; the train's gate in 24 shards on 40 runners)
+
+- `docs/TDD_735_TRAIN_IN_24.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A train's CI gate runs in 24 shards where `CI_RUNNERS` is 40** (12 on 20): about 14 minutes a train with no wait for
+  runners, from 22. The runs beside a train leave it its 26 jobs.
+
+## 0.748.1 (2026-12-22, Stage 729; CI's runner count from a repository variable)
+
+- `docs/TDD_729_RUNNERS_FROM_A_VARIABLE.md`. Tooling only: no behaviour of the lab and no record moves.
+- **CI's caps follow the repository variable `CI_RUNNERS`** (20 where unset): Stage 722's caps for 40 apply once it says
+  40. On 2026-12-22 GitHub still ran 20 jobs at once with 30 waiting, though the account shows Pro.
+
+## 0.748.0 (2026-12-22, Stage 748; walk shards dealt by seconds)
+
+- `docs/TDD_748_WALK_SECONDS.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A full SM1 walk's shards are even** (`smooth_record.costs_of`): dealt by each walk's seconds on a runner
+  (`tools/ci/walk_seconds.json`, and the walks brought back since), not its samples: the slowest of eight shards holds
+  56 minutes of walks, not 76.
+
+## 0.737.1 (2026-12-22, Stage 732; two walks at once on a runner)
+
+- `docs/TDD_732_WALKS_TOGETHER.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A runner walks two SM1 walks at once** (`remote.py` `together_of`, `--together K`; `smooth.yml` `xargs -P 2`): a
+  walk keeps 1.3 to 1.8 of a runner's four cores busy; three walks took 286 s two at once against 562 s one after
+  another, their findings the same. Walk shards are dealt by the walks' kept costs (`deal`, `--costs`).
+
+## 0.737.0 (2026-12-22, Stage 737; escalated requests go on provisionally)
+
+- `docs/TDD_737_PROVISIONAL.md`. Workflow and tooling only: no behaviour of the lab and no record moves.
+- **A request the inbox brings to the user goes on meanwhile on the inbox's recommendation** (the user, 2026-12-22):
+  `make inbox-decide ... VERDICT=escalated PROVISIONAL='...'`; `make ask-wait` exits 0 at once, a sign-off lands and the
+  user approves it after, a question goes on with the option given. Never so: money, a test or limit loosened, a slower
+  pace record, new or worse goldens or SM1 rows, git history, releases, third-party content. The 44 requests brought to
+  the user in 48 hours waited about 64 session-hours.
+
+## 0.736.0 (2026-12-22, Stage 736; an idle lane boards the oldest branch held for its own gate)
+
+- `docs/TDD_736_IDLE_LANE_BOARDS.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A lane with no train never sits idle while every queued branch waits for its own gate**: the oldest queued boards
+  alone, its train's full gate its own (as one riding alone does, Stage 489); the rest stay held for their gates.
+
+## 0.730.0 (2026-12-22, Stage 730; make sessions-stuck)
+
+- `docs/TDD_730_SESSIONS_STUCK.md`. Tooling only: no behaviour of the lab and no record moves.
+- **`make sessions-stuck`** names the background sessions that sit idle while nothing would wake them, or while what
+  their status line waits on (an inbox request, a remote or GitHub run, their land) ended over ten minutes ago: for the
+  Inbox to wake them. About 37 session-hours in the 36 hours to 2026-12-22 went so (Sep 330 minutes, Torch 142).
+
+## 0.728.2 (2026-12-22, Stage 708; the land holds the GPU carry record)
+
+- `docs/TDD_708_CARRY_HELD_AT_THE_LAND.md`. Tooling only: no behaviour of the lab and no record moves.
+- **`make land` holds main's GPU carry record** (`make carry-gpu`, some 3 min on the Mac's GPU with no window shown)
+  where the branch changes what can move a carried body's picture: the pass, its host, the screen's composing, the
+  carry's own files. Once a tree. No gate runs the GPU, so such a change landed unseen. `LAND_CARRY=0`: not held, said.
+
 ## 0.728.1 (2026-12-22, Stage 726; the remote's branches cleaned up)
 
 - `docs/TDD_726_BRANCH_CLEANUP.md`. Tooling only: no behaviour of the lab and no record moves.

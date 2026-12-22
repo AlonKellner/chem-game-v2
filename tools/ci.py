@@ -1887,13 +1887,13 @@ def self_test_391():
     import tempfile
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     import commit_gate
-    kept = commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN
+    kept = commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN, commit_gate.TRAIN_NEEDS
     # (Stage 722) its numbers are twenty runners': pinned to them (commit_gate's own self-test holds the forty's)
-    commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN = 20, 3, 14
+    commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN, commit_gate.TRAIN_NEEDS = 20, 3, 14, 14
     try:
         self_test_391_shares()
     finally:
-        commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN = kept
+        commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN, commit_gate.TRAIN_NEEDS = kept
 
 
 def self_test_391_shares():
