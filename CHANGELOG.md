@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-21, Stage 670; dew on a vessel's outside dries)
+## 0.799.1 (2026-12-21, Stage 670; dew on a vessel's outside dries)
 
 - `docs/TDD_670_OUTSIDE_DEW_DRIES.md` (GAME_SPEC §11 "One side"; the user: "I expect liquid hanging on glass to
   evaporate realistically over time, but it just stays forever").
