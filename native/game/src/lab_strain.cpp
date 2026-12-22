@@ -14,32 +14,39 @@ namespace lab {
 
 namespace {
 
-// what a cell touching glass takes its surface to at once: its effusivity sqrt(k rho c) (J/(m^2 K s^1/2)), of its
-// condensed part alone (a liquid's: the solvent's conductivity; a solid's alone: its largest solid's); 0 for gas
-double contact_effusivity(const chem::SpeciesTable &table, const chem::CellState &cell, const chem::CellMeta *meta, double kelvin) {
-	const chem::Fill fill = chem::fill_of(table, cell, kelvin, meta);
-	if (!fill.defined || !(fill.condensed > 1e-12)) {
-		return 0.0;
-	}
-	bool liquid = false;
-	double solid_k = 0.0, solid_mol = 0.0, heat = 0.0;
+// what a cell touching glass takes its surface to at once, by its effusivity sqrt(k rho c) (J/(m^2 K s^1/2)): its liquid's
+// (the solvent's conductivity, its liquids' and solutes' heat over their volume) and its largest solid's, apart (a lump
+// lying in water touches the glass beside it: each a contact of its own); 0 for none (a gas touches it with none)
+struct Effusivities {
+	double liquid = 0.0, solid = 0.0;
+};
+Effusivities contact_effusivity(const chem::SpeciesTable &table, const chem::CellState &cell, double kelvin) {
+	Effusivities out;
+	double liquid_heat = 0.0, liquid_m3 = 0.0, solid_m3 = 0.0;
+	const chem::SpeciesDef *solid = nullptr;
 	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 		const chem::SpeciesDef &d = table.species(chem::SpeciesId{ static_cast<int32_t>(s) });
 		if (cell.amount[s] <= 0 || d.wall || d.phase == chem::Phase::Gas) {
 			continue;
 		}
 		const double mol = static_cast<double>(cell.amount[s]) * 1e-12;
-		heat += mol * d.cp;
 		if (d.phase == chem::Phase::Liquid || d.phase == chem::Phase::Aqueous) {
-			liquid = true;
-		} else if (d.conductivity > 0.0 && mol > solid_mol) {
-			solid_mol = mol;
-			solid_k = d.conductivity;
+			liquid_heat += mol * d.cp;
+			liquid_m3 += mol * std::max(d.molar_volume, 0.0);
+		} else if (d.conductivity > 0.0 && d.molar_volume > 0.0 && mol * d.molar_volume > solid_m3) {
+			solid_m3 = mol * d.molar_volume;
+			solid = &d;
 		}
 	}
-	const double k = liquid ? chem::solvent_at(table, kelvin).k : solid_k;
-	const double v = k * heat / fill.condensed;
-	return v > 0.0 ? std::sqrt(v) : 0.0;
+	if (liquid_heat > 0.0) {
+		const chem::SolventPoint w = chem::solvent_at(table, kelvin);
+		const double rho_c = liquid_m3 > 1e-15 ? liquid_heat / liquid_m3 : w.rho * w.cp;
+		out.liquid = w.k * rho_c > 0.0 ? std::sqrt(w.k * rho_c) : 0.0;
+	}
+	if (solid != nullptr) {
+		out.solid = std::sqrt(solid->conductivity * solid->cp / solid->molar_volume);
+	}
+	return out;
 }
 
 } // namespace
@@ -90,9 +97,9 @@ auto Lab::Impl::strain_walls() -> void {
 			if (!sim->temperature(x.rings[k], tw)) {
 				continue;
 			}
-			// what each face takes in (W); and its contact that takes its surface the most at once: its share of the step and
-			// the step (K, the surface colder)
-			double in_w = 0.0, out_w = 0.0, share_now[2] = { 0.0, 0.0 }, step_now[2] = { 0.0, 0.0 };
+			// what each face takes in (W); and on each face, of its liquids and of its solids apart, the contact that takes its
+			// surface the most at once: its share of the step and the step (K, the surface colder)
+			double in_w = 0.0, out_w = 0.0, share_now[2][2] = {}, step_now[2][2] = {};
 			for (const int32_t at : world().edges_of(x.rings[k])) {
 				const Edge &e = world().edges()[static_cast<size_t>(at)];
 				const CellId other = e.a == x.rings[k] ? e.b : e.a;
@@ -110,11 +117,15 @@ auto Lab::Impl::strain_walls() -> void {
 					std::any_of(x.contacts.begin(), x.contacts.end(), [&](const Item::Contact &c) { return c.cell == other; });
 				(inside ? in_w : out_w) += e.conductance * (to - tw);
 				if (other != room) {
-					const double share = shock::contact_share(own_e, contact_effusivity(table(), world().snapshot_cell(other), &world().meta(other), to));
+					const Effusivities eff = contact_effusivity(table(), world().snapshot_cell(other), to);
 					const int f = inside ? 0 : 1;
-					if (share * std::max(tw - to, 0.0) > share_now[f] * step_now[f] || (share > share_now[f] && !(tw > to))) {
-						share_now[f] = share;
-						step_now[f] = std::max(tw - to, 0.0);
+					const double step = std::max(tw - to, 0.0);
+					for (int c = 0; c < 2; ++c) {
+						const double share = (c == 0 ? eff.liquid : eff.solid) > 0.0 ? shock::contact_share(own_e, c == 0 ? eff.liquid : eff.solid) : 0.0;
+						if (share * step > share_now[f][c] * step_now[f][c] || (share > share_now[f][c] && !(step > 0.0))) {
+							share_now[f][c] = share;
+							step_now[f][c] = step;
+						}
 					}
 				}
 			}
@@ -126,12 +137,18 @@ auto Lab::Impl::strain_walls() -> void {
 			const double through = shock::through(shock::slab(q_out, q_in, t, p.conductivity), q_out, q_in, t, p.conductivity, k == 0);
 			const double fade = chem::portable::exp(-dt / std::max(shock::relax_s(t, p.conductivity, p.rho_c()), 1e-9));
 			double onset = 0.0;
-			x.onset.resize(12, 0.0);
+			x.onset.resize(18, 0.0);
 			for (size_t f = 0; f < 2; ++f) {
-				// (a contact's arrival alone: the glass warming under one that stays is the heat through it, (a))
-				double &carried = x.onset[2 * k + f], &was = x.onset[6 + 2 * k + f];
-				carried = x.strain_seen ? shock::onset(carried, share_now[f] * step_now[f], was * step_now[f], fade) : 0.0;
-				was = share_now[f];
+				// (a contact's arrival alone, a liquid's or a solid's: the glass warming under one that stays is the heat
+				// through it, (a))
+				double &carried = x.onset[2 * k + f];
+				double arrived = 0.0;
+				for (size_t c = 0; c < 2; ++c) {
+					double &was = x.onset[6 + 4 * k + 2 * f + c];
+					arrived += std::max(share_now[f][c] - was, 0.0) * step_now[f][c];
+					was = share_now[f][c];
+				}
+				carried = x.strain_seen ? shock::onset(carried, arrived, 0.0, fade) : 0.0;
 				onset = std::max(onset, carried);
 			}
 			const double s = stiff * std::max(through, onset) / strength;
@@ -227,7 +244,7 @@ auto Lab::Impl::warn_pour_shock(const Item &from, const Item &into) -> void {
 	if (sim->temperature(into.rings[1], wet)) {
 		glass_k = std::max(glass_k, wet);
 	}
-	const double e = contact_effusivity(table(), world().snapshot_cell(from.cell), &world().meta(from.cell), poured);
+	const double e = contact_effusivity(table(), world().snapshot_cell(from.cell), poured).liquid;
 	const double ratio = shock::stiffness(*m) * shock::contact_share(shock::effusivity(p), e) * (glass_k - poured) / strength;
 	if (ratio >= shock::warn_share()) {
 		note(Notice::Warning, into.id,

@@ -288,3 +288,24 @@ TEST_CASE("shock: a dry beaker heated on a full flame is warned of, then cracks:
 	CHECK(said(*l, "hot", "cracked at", lab::Notice::Danger));
 	CHECK(l->view().conserved);
 }
+
+TEST_CASE("shock: a lump of copper heated on a full flame in a dry beaker: its glass warming under it cracks nothing, cold water poured on the hot floor beside it does (Stage 714)") {
+	auto l = open(R"({"format": "chem-bench/2", "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "hot", "at": [8, 7], "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80,
+			"contents": {"copper": {"g": 40}}},
+		{"id": "water", "at": [16, 7], "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80,
+			"contents": {"water": {"g": 60}}},
+		{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})");
+	ok(*l, R"({"do": "heat", "burner": "burner", "vessel": "hot"})");
+	ok(*l, R"({"do": "valve", "burner": "burner", "to": 0.3})");
+	std::string why;
+	REQUIRE(l->advance(60 * 30, why));
+	const lab::ItemView heated = item(*l, "hot");
+	MESSAGE("after 30 s on the burner, its floor " << heated.wall_c[0] << " C; strain " << heated.strain << ", the most " << heated.cracked);
+	REQUIRE(!heated.cracked);
+	ok(*l, R"({"do": "unheat", "burner": "burner"})");
+	pour_and_wait(*l, 2.0);
+	const lab::ItemView v = item(*l, "hot");
+	MESSAGE("poured: strain " << v.strain << ", cracked " << v.cracked);
+	CHECK(v.cracked == (heated.wall_c[0] - 20.0 > 105.0));
+}
