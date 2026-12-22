@@ -2263,7 +2263,11 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 							}
 						}
 						const auto bands_of = [&](const std::vector<LayerView> &side, double share, std::vector<float> &table, std::vector<std::pair<double, double>> &its_held, std::vector<size_t> &band_of) {
-							const size_t layers = std::min(side.size(), static_cast<size_t>(MAX_BANDS));
+							// (Stage 758) a split side's film (its top cell, no liquid in it) is in no band: its liquid's top band runs on
+							// over its level, as a whole vessel's does. As a band of its own (nothing in it), a column graded under it (Stage
+							// 460) was traced without its surface, which came back as the sides joined (SM1: sides)
+							const size_t film = share < 1.0 && side.size() > 1 && !(side.front().liquid_ml > 0.0) && !(side.front().off_ml > 0.0) ? 1 : 0;
+							const size_t layers = std::min(side.size() - film, static_cast<size_t>(MAX_BANDS));
 							table.assign(1 + BAND_STRIDE * layers, 0.0f);
 							band_of.clear();
 							std::vector<bool> joined(layers, false), even(layers, false); // (a band's colour may run on into the band's under it)

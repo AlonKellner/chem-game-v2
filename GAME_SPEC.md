@@ -1797,6 +1797,16 @@ partition's length that chord (`split_chord`).
     distance. Each cell holds its own matter and what has crossed into it and reacts on it as one uniform liquid; the
     drawing alone shows where in it the crossed matter lies (§12; the user's choice: the cells react on their
     contents, the rendering shows the gradient).
+- **Seen as it runs across** (Stage 758, `docs/TDD_758_SIDES_SEEN.md`; SM1; the user, 2026-12-22: "as the liquid
+  collects at the bottom of the other side, the layer gets thicker"): open sides whose liquids are unlike as wholes
+  (each side's mean density more than a thousandth from the other's) exchange in a lab second or less (a lock
+  exchange). While they do, the screen's clock runs at half time at most, two lab seconds at most from when they began
+  (`Ui::Impl::clock_speed`, agreed with Stage 764's floor for sudden changes): the lab and the screen stay in step, and
+  the hand acts on what is shown. A side of one liquid till then that takes a layer at its floor or under its surface
+  draws that layer in from its own liquid's colour over 0.3 s, each the thickness the lab gives it, so the layer at
+  that end grows. A split side's film (its top cell, with no liquid) is in no band of the picture: its top liquid's
+  band runs on over the level, as a whole vessel's does (a band of its own lost the surface where the column under it
+  was graded, Stage 460).
 - **A porous divider** (`CellMeta::Divider`, `Simulation::set_divider`; asked for by the user, 2026-11-29, to see a
   gradient across and one down at once; the user's choice: its slowing from a measured source): a slab of sintered glass
   beads between the two sides (`data/walls.json`: 3 mm, porosity 0.40, formation factor 3.4, Bolève et al. 2007's for

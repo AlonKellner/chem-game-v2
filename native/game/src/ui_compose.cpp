@@ -171,30 +171,30 @@ static double kg_l(const LayerView &layer) {
 }
 
 // (Stage 758, GAME_SPEC §6 Side by side; SM1) a split vessel whose liquids run across: its sides open (no partition, no porous
-// divider) and their liquids unlike, at the floor or under the surface, by more than a thousandth of their density. Its
-// exchange runs in a lab second or less (a lock exchange's front at 0.47 sqrt(g'H)): the clock runs no faster than half
-// time while it does, so the person sees it come as the lab makes it (Ui::Impl::clock_speed)
+// divider) and their liquids unlike as wholes, each side's mean density more than a thousandth from the other's (its ends
+// are alike as soon as the exchange begins: the same liquid comes to both floors, and to both tops). Its exchange runs in a
+// lab second or less (a lock exchange's front at 0.47 sqrt(g'H)): the clock runs no faster than half time while it does,
+// so the person sees it come as the lab makes it (Ui::Impl::clock_speed)
 static bool runs_across(const ItemView &v) {
 	if (!(v.split > 0.0) || v.split_held || v.divider_mm > 0.0) {
 		return false;
 	}
-	double ends[2][2] = {};
+	double mean[2] = {};
 	for (int side = 0; side < 2; ++side) {
-		const LayerView *top = nullptr, *floor = nullptr;
+		double g = 0.0, ml = 0.0;
 		for (const LayerView &l : side == 0 ? v.layers : v.layers_right) {
 			if (l.liquid_ml > 0.0) {
-				top = top == nullptr ? &l : top;
-				floor = &l;
+				const double here = l.solution_ml();
+				g += kg_l(l) * here;
+				ml += here;
 			}
 		}
-		if (top == nullptr) {
+		if (!(ml > 0.0)) {
 			return false;
 		}
-		ends[side][0] = kg_l(*floor);
-		ends[side][1] = kg_l(*top);
+		mean[side] = g / ml;
 	}
-	const auto unlike = [](double a, double b) { return std::fabs(a - b) > 1e-3 * std::max(a, b); };
-	return unlike(ends[0][0], ends[1][0]) || unlike(ends[0][1], ends[1][1]);
+	return std::fabs(mean[0] - mean[1]) > 1e-3 * std::max(mean[0], mean[1]);
 }
 
 // (Stage 758, SM1) a split vessel's sides' layers new at their ends (Flowing::grown): a side that holds more liquid layers
@@ -222,18 +222,13 @@ auto Ui::Impl::note_grown(const ItemView &v, Flowing &f, bool seen_before) -> vo
 			}
 			const double was_floor = f.side_floor_kg_l[static_cast<size_t>(side)], was_top = f.side_top_kg_l[static_cast<size_t>(side)];
 			if (floor_kg_l > was_floor * (1.0 + 1e-3) && like(kg_l(*liquid[n - 2]), was_floor) && liquid.back()->liquid_ml < 0.25 * all) {
-				f.grown.push_back({ side, false, clock, floor_kg_l, was_floor, f.side_ml[static_cast<size_t>(side)] });
+				f.grown.push_back({ side, false, clock });
 			}
 			if (top_kg_l < was_top * (1.0 - 1e-3) && like(kg_l(*liquid[1]), was_top) && liquid.front()->liquid_ml < 0.25 * all) {
-				f.grown.push_back({ side, true, clock, top_kg_l, was_top, f.side_ml[static_cast<size_t>(side)] });
+				f.grown.push_back({ side, true, clock });
 			}
 		}
 
-		double ml = 0.0;
-		for (const LayerView *l : liquid) {
-			ml += l->solution_ml();
-		}
-		f.side_ml[static_cast<size_t>(side)] = ml;
 		f.side_count[static_cast<size_t>(side)] = count;
 		f.side_floor_kg_l[static_cast<size_t>(side)] = floor_kg_l;
 		f.side_top_kg_l[static_cast<size_t>(side)] = top_kg_l;
@@ -340,11 +335,11 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 		at.liquid_ml -= liquid - l.liquid_ml;
 		at.condensed_ml -= solution - l.solution_ml();
 	}
-	// (Stage 758) a split side's liquid new at its end: all of it that has run in, less its share of the way in
-	// (smoothstep), kept from view at that end. What has run in: each liquid layer's share of it by density, from the
-	// side's own liquid as it was (0) to what came (1), times its volume (a blend's in part; the same under the lab's
-	// cutting its layers again). It is taken from the end's layers, the end first, and the side's own liquid (its layer
-	// at the far end) holds it: the layer at that end grows in thickness, as the lab brings it
+	// (Stage 758) a split side's liquid new at its end, coming in: each of its layers but its own liquid's (the far end's,
+	// whatever the lab cuts between) drawn as the side's own liquid as much as it has yet to come (smoothstep over
+	// ARRIVE_S), by volume, its thickness the lab's. All alike: the lab cutting its layers again changes nothing drawn at
+	// once; and the layer at that end grows in thickness step by step as the lab brings it (the clock at half time
+	// while it does: runs_across)
 	for (const Flowing::Grown &g : grows ? f->second.grown : std::vector<Flowing::Grown>{}) {
 		const double u = std::clamp((clock - g.since) / ARRIVE_S, 0.0, 1.0), took = u * u * (3.0 - 2.0 * u);
 		std::vector<LayerView> &side = g.side == 0 ? at.layers : at.layers_right;
@@ -354,73 +349,39 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 				liquid.push_back(k);
 			}
 		}
-		if (liquid.size() < 2 || !(std::fabs(g.kg_l - g.was_kg_l) > 0.0)) {
+		if (liquid.size() < 2 || took >= 1.0) {
 			continue;
 		}
-		if (!g.top) {
-			std::reverse(liquid.begin(), liquid.end()); // (from the floor up)
-		}
-		double came = 0.0;
+		const LayerView theirs = side[g.top ? liquid.back() : liquid.front()]; // (the side's own: its far end's)
+		const double theirs_ml = theirs.solution_ml();
 		for (const size_t k : liquid) {
-			came += std::clamp((kg_l(side[k]) - g.was_kg_l) / (g.kg_l - g.was_kg_l), 0.0, 1.0) * side[k].solution_ml();
-		}
-		const size_t own = liquid.size() - 1; // (the far end's: the side's own liquid, whatever the lab cuts between)
-		double hide = (1.0 - took) * came, hidden = 0.0;
-
-		for (size_t k = 0; k < own && hide > 0.0; ++k) {
-			LayerView &l = side[liquid[k]];
-			// (a floor's: a thousandth of it kept, the layer stays one, a hair thin, as the lab has it: the floor's band is
-			// what is seen through its glass, whatever its height, and what its bands are does not change as it comes back)
-			const double ml = l.solution_ml(), t = std::min(hide, (g.top ? 1.0 : 0.999) * ml), keep = 1.0 - t / ml;
-			grow(l.contents, keep);
-			l.liquid_ml *= keep;
-			l.solutes_mixing_ml *= keep;
-			l.liquids_mixing_ml *= keep;
-			// (the end's: what is seen past its end, through the floor's glass or over the surface, is its band's, however
-			// thin; it is of what came as much as it has come back, of the side's own liquid the rest)
-			if (k == 0) {
-				const LayerView &theirs = side[liquid[own]];
-				const double of_own = (1.0 - keep) * l.liquid_ml / theirs.liquid_ml; // (by its liquids: the hair's volume stands)
-				for (SubstanceView &c : l.contents) {
-					if (!c.wall && c.phase != 's' && c.phase != 'g') {
-						c.mol *= keep;
-						c.g *= keep;
-						c.ml *= keep;
-					}
-				}
-				for (const SubstanceView &c : theirs.contents) {
-					if (c.wall || c.phase == 's' || c.phase == 'g') {
-						continue;
-					}
-					auto at_c = std::find_if(l.contents.begin(), l.contents.end(), [&](const SubstanceView &d) { return d.species == c.species && d.phase == c.phase && !d.wall; });
-					if (at_c == l.contents.end()) {
-						SubstanceView none = c;
-						none.mol = none.g = none.ml = 0.0;
-						l.contents.push_back(none);
-						at_c = l.contents.end() - 1;
-					}
-					at_c->mol += of_own * c.mol;
-					at_c->g += of_own * c.g;
-					at_c->ml += of_own * c.ml;
+			LayerView &l = side[k];
+			if (&l == &side[g.top ? liquid.back() : liquid.front()] || !(theirs_ml > 0.0)) {
+				continue;
+			}
+			const double of_own = (1.0 - took) * l.solution_ml() / theirs_ml;
+			for (SubstanceView &c : l.contents) {
+				if (!c.wall && c.phase != 's' && c.phase != 'g') {
+					c.mol *= took;
+					c.g *= took;
+					c.ml *= took;
 				}
 			}
-			hide -= t;
-			hidden += t;
-		}
-		// (and what the side's level did as it came, as much as it has yet to come: what ran out of it is not the volume of
-		// what ran in, a salt's solution for water)
-		double now = 0.0;
-		for (const size_t k : liquid) {
-			now += side[k].solution_ml();
-		}
-		hidden += g.was_ml > 0.0 ? (1.0 - took) * (g.was_ml - now) : 0.0;
-		LayerView &holds = side[liquid[own]];
-		if (hidden != 0.0 && holds.solution_ml() + hidden > 0.0) {
-			const double more_of = 1.0 + hidden / holds.solution_ml();
-			grow(holds.contents, more_of);
-			holds.liquid_ml *= more_of;
-			holds.solutes_mixing_ml *= more_of;
-			holds.liquids_mixing_ml *= more_of;
+			for (const SubstanceView &c : theirs.contents) {
+				if (c.wall || c.phase == 's' || c.phase == 'g') {
+					continue;
+				}
+				auto at_c = std::find_if(l.contents.begin(), l.contents.end(), [&](const SubstanceView &d) { return d.species == c.species && d.phase == c.phase && !d.wall; });
+				if (at_c == l.contents.end()) {
+					SubstanceView none = c;
+					none.mol = none.g = none.ml = 0.0;
+					l.contents.push_back(none);
+					at_c = l.contents.end() - 1;
+				}
+				at_c->mol += of_own * c.mol;
+				at_c->g += of_own * c.g;
+				at_c->ml += of_own * c.ml;
+			}
 		}
 	}
 	return at;
