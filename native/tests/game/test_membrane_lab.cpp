@@ -11,6 +11,7 @@
 
 #include <cmath>
 #include <string>
+#include <string_view>
 
 namespace {
 
@@ -46,7 +47,17 @@ TEST_CASE("BW30: its water's flux and its salt's rejection at its data sheet's c
 	const double flux_lmh = m->water_permeability * drive * 1e3 * 3600.0;
 	CHECK(flux_lmh == doctest::Approx(40.0 / 37.0 / 24.0 * 1e3).epsilon(0.02));
 	// the salt through its slab at the table's own D (Nernst and Planck's pair: 2 D+ D- / (D+ + D-)), B = D / slab
-	const double d_na = table.species(chem::builtin::sodium_ion).diffusion, d_cl = table.species(chem::builtin::chloride_ion).diffusion;
+	const auto d_of = [&](std::string_view name) {
+		for (const chem::IonDef &ion : table.solution().ions) {
+			if (ion.name == name) {
+				return ion.diffusion;
+			}
+		}
+		return 0.0;
+	};
+	const double d_na = d_of("Na+1"), d_cl = d_of("Cl-1");
+	REQUIRE(d_na > 0.0);
+	REQUIRE(d_cl > 0.0);
 	const double b = 2.0 * d_na * d_cl / (d_na + d_cl) / (m->thickness_m * m->formation);
 	const double flux = flux_lmh * 1e-3 / 3600.0;
 	CHECK(flux / (flux + b) == doctest::Approx(0.995).epsilon(0.0005));
