@@ -24,6 +24,7 @@
     other burner, to the bench's gap.
   - **The soot a sooty flame lays on its glass** is read under that glass at the bench's gap.
   - **What is given up**: one vessel width, one height, the four floors (TDD §6).
+  - **A flame is one optical body** (request 331's pale crucible; question 359 A): its soot and inner cone its parts, combined at each wavelength as the three stacked bodies were (equal to rounding), so a flame takes one of a pixel's four bodies; a crucible over a lazy Bunsen with its soot film is whole at every air. `lab::optics_dropped` counts pixels past four (tested to none). The full redraw costs some 1 ms more (question 438).
 
 ## 0.688.6 (2026-12-21, Stage 678; what the commit gate's budget leaves)
 

@@ -21,7 +21,8 @@ height, and what is given up said here (§6).
 | 648.5 | The new rungs on the runners (twice: the first at a wrong gap); the tests | done |
 | 648.6 | Docs, the gate, the look (request 110: rejected) | done |
 | 648.7 | The look's three faults, their causes (question 116), the fix, the rungs again on the runners, sweeps | in progress |
-| 648.8 | The look again, the sign-off | |
+| 648.8 | The look again (request 331: rejected, the crucible pale between 90 and 60 % air) | done |
+| 648.9 | Its cause (five bodies at a pixel), the fix (question 359, A: a flame one body), its cost (question 438), the look again | in progress |
 
 ## 1. The prototype
 
@@ -296,3 +297,42 @@ out of 648: here the light behind any glass is hidden as behind porcelain (GAME_
 (a beaker over a lazy flame, its light curling up beside it) and named at the look for the user to judge by eye.
 The user, 2026-12-22: "It's fine to have no flame behind the glass for now, but it needs to be solved at some stage":
 it is committed as T-BURN-11b (docs/roadmap/ROADMAP.md).
+
+## 10. The pale crucible (request 331) and a flame made one body (question 359)
+
+**The user, 2026-12-22 (request 331):** "the strange crucible color/brightness/opacity bug occurs, where with the valve on
+100% and the air on 90% it starts getting brighter from the bottom, and slowly rises as the air percentages drop, and
+around 60% it turns back to normal. Investigate".
+
+**The cause.** The optics pass keeps four bodies a pixel (`MAX_LAYERS`, in the GPU's and in the truth's path alike), and
+a fifth is left out of the path. A flame was three bodies (its mantle, its soot, its inner cone), each over its field's
+whole box. Under about 90 % air its soot body exists, over about 60 % its inner cone; between, all three. With the
+crucible, its soot film (Stage 538's print) and the triangle at its bottom, a pixel there held six rectangles; past
+four, the crucible itself was left out and the flame's light showed through it. The first sweep missed it: 1.5 s a
+setting was too short for the film to form, and O4 agreed with the GPU because the truth has the same limit.
+
+**The fix (question 359, A, on the user's behalf: "a flame's three field bodies drawn as one body with its channels
+inside, so a flame takes one layer whatever overlaps it").** The mantle stays the body (its shimmer, a metal's light and
+its narrow lines unchanged); the soot and inner cone become its parts: `BODY_VECS` 12 to 13, a block `FLAME_PARTS` with
+each part's spectra, channel and scale, their count in `FLAME_CYCLE.z`. The shader reads the field once a sample for all
+four channels, keeping each channel's path apart in two `Layer` fields a flame never uses (no more registers), and
+`flame_parts()` combines them at each wavelength in the old stacking order. The truth compiles the same source. One
+body against three, in the truth: at most 3.6e-15 apart at three settings. The flat tier draws each part.
+
+**The counter.** `path_of` counts a body that reaches a pixel past `MAX_LAYERS`; `lab::optics_dropped(scene, step, &x,
+&y)` counts such pixels on a 1920 by 1080 screen and names the first.
+
+**Its cost** (`pass-cost`, three runs each, the same build): the settled frame 1.82-1.87 to 1.91-1.97 ms (+0.1); the
+full redraw 10.2-11.0 to 11.3-11.5 ms, the worst frame 9.2-9.8 to 10.7-11.7 ms (8 to 15 %), likely the whole shader's
+registers grown by the inlined loop (not proven). Channels picked by index rather than by a vector saved 0.3 ms of it;
+padding the body to 16 vectors changed nothing (reverted). Asked of the inbox (question 438).
+
+**Tests** (`test_flame_layers.cpp`): five overlapping slabs drop 1,760 pixels and four none (the counter's self-test);
+one flame body equals three, and a flame under three more slabs drops nothing; the user's case, magnesium oxide over a
+Bunsen at 70 % air with its film laid: at most four bodies at any pixel of the crucible and no pixel dropped on the
+screen. **The margin:** four at the crucible's bottom is the limit; one more thing overlapping there drops again, and
+the test says so.
+
+**Pictures** (`~/Library/Caches/chem-game-v2/evidence/stage-648/`): `sweep_base_over_fixed.png`, the crucible at 90 to
+40 % air before (above: pale at 75 to 65 %) and after (whole at every setting); full frames in `gpu_sweep_base/` and
+`gpu_sweep_unified/`.

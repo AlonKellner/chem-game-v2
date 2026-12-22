@@ -5369,6 +5369,14 @@ drawn on the layer nearer the eye, in front of the other's glass and liquid.
   first): its axis stands at `-layer × gap + depth`, in both tracers, and a flat thing's plane with it.
 - **A body may stand in another** (`OpticsBody::within`: the index of the one it stands in). It is on that one's layer
   at its depth (the lab's `stand`: a test tube in a beaker, in an ice bath).
+- **A pixel holds four bodies** (`MAX_LAYERS`, the GPU's and the truth's alike). One more is left out of its path; the
+  truth counts each such pixel (`lab::optics_dropped`, Stage 648), and a test holds a bench's pixels to none, so a
+  fifth body fails a test instead of showing pale. **A flame is one body** (Stage 648, `docs/TDD_648_WHAT_A_FLAME_MEETS.md`
+  §10): its mantle the body itself, its soot and its inner cone its parts (`FLAME_PARTS`: each part's spectra, its
+  field's channel, its scale), one loop reading every channel of its field and combining them at each wavelength in the
+  order the three stacked bodies had (mantle, soot, inner cone), equal to them to rounding; so a flame takes one of a
+  pixel's four whatever stands over it (a crucible over a lazy Bunsen with its soot film laid: the crucible, its film,
+  the flame, the triangle).
 - **A vessel complex** (Stage 114, `docs/TDD_114_PASS_COST.md`; the user's rules): the glassware of one layer that
   stands in one another or whose rectangles on the screen overlap (a tipped vessel by its turned box), four bodies at
   most, by how deep each stands and then as given. A body made to no standard (a pour's stream's piece, a plain
