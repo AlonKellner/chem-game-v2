@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 740; a screen square lists 31 bodies)
+
+- `docs/TDD_740_SQUARE_SLOTS.md` (GAME_SPEC §12.3; Stage 591's SM1 rows, the user's, inbox request 170). A screen square
+  listed at most fifteen bodies, the furthest dropped past them: under a pipette's falling stream the flask behind it lost
+  its glass for three seconds (hardness 2), and a tripod's ring under a column a frame (mixtures 11). Now 31; a pixel reads
+  only what its square lists, so the frame costs no more (`make pass-cost`, within noise).
+
 ## 0.723.0 (2026-12-22, Stage 723; gates to GitHub's runners when this Mac's slots are full)
 
 - `docs/TDD_723_GATES_AWAY.md`. Tooling only: no behaviour of the lab and no record moves.
@@ -7727,13 +7734,6 @@
 
 - `docs/WORKFLOW.md` "Merging main" and "Landing" (Stage 118, `docs/TDD_118_LANDING.md`; the user's goal: a land in
   well under 5 minutes): **merging main without hand work**: CHANGELOG.md by git's union (a branch's entry headed
-  `## Unreleased (2026-12-22, Stage 740; a screen square lists 31 bodies)
-
-- `docs/TDD_740_SQUARE_SLOTS.md` (GAME_SPEC §12.3; Stage 591's SM1 rows, the user's, inbox request 170). A screen square
-  listed at most fifteen bodies, the furthest dropped past them: under a pipette's falling stream the flask behind it lost
-  its glass for three seconds (hardness 2), and a tripod's ring under a column a frame (mixtures 11). Now 31; a pixel reads
-  only what its square lists, so the frame costs no more (`make pass-cost`, within noise).
-
 ## Unreleased`, its version given at landing; ctest `changelog_form`), GAME_SPEC's Version line written only by
   landing, the data's JSON by value (`tools/merge_tables.py`: main's additions first, the formatting kept; on the last
   30 stages' merges as the hand resolution 51 times in 51), a session's record kept and marked for re-recording on the
