@@ -2772,6 +2772,33 @@ NASA Glenn's data, as ethanol's 2196 K): methanol 2151 K (its vapour 2222, as th
 **Their soot.** Methanol's none: one carbon, no carbon-carbon bond, a flame that is not luminous. Propan-2-ol's stands in
 as ethanol's (methane's, Stage 535). Not scored.
 
+## A flame put out (Stage 770)
+
+**Takahashi, Linteris and Katta (2005).** Physical and chemical aspects of cup-burner flame extinguishment (NIST, the
+Halon Options Technical Working Conference 2005; read in NIST's open copy, nist.gov R0501586): carbon dioxide's
+minimum extinguishing concentration for a methane cup-burner flame, 15.7 % +- 0.6 % by volume (k = 2), the fuel at
+0.92 cm/s, the air in the plateau region.
+
+**Heptane's limit.** Carbon dioxide's cup-burner concentration for n-heptane in three open primary reports: Senecal
+(Kidde-Fenwal), Flame extinguishing concentration by the cup burner method, Table 3, 20.7 and 20.9 % (ISO 14520 / NFPA
+2001 burner, 40 L/min of air); Preece, Mackay and Chattaway (Kidde Research), The cup burner method - a parametric
+analysis, Table 2, 22.2 % +- 0.5 %; Takahashi, Linteris and Katta (2006), Further studies of cup-burner flame
+extinguishment, 19.2 % +- 0.8 % (25 L/min of air, which they say reads low). The game's: their mean, 20.7 % (the three
+reports' own values: 20.8, 22.2, 19.2).
+
+**Heptane's enthalpy of formation.** The NIST Chemistry WebBook, n-heptane, gas phase: -187.8 +- 0.79 kJ/mol (Prosen
+and Rossini, 1945, combustion calorimetry; listed first).
+
+**Ethanol's limit, the gate.** Carbon dioxide's cup-burner concentration for ethanol, 20.8 % (unheated fuel; 23.0 %
+heated), VdS's data as Lee (Worcester Polytechnic Institute MSc thesis, 2004, Table 2) quotes DiNenno's SFPE Handbook
+(3rd ed., 2002): secondary, its conditions and uncertainty not given. Not taken into the law: the gate it is held to,
+within 0.04 either way, a band stated before the law was computed (one critical temperature scatters some 100 K over
+fuels; at the table's constant heat capacities that is some 0.04 of carbon dioxide's share).
+
+The game's: the critical flame temperature is the mean of methane's and heptane's adiabatic temperatures, each burnt
+with as much of air holding its limit's carbon dioxide as brings its oxygen, from 25 C, at the table's heat capacities
+(2333 K); ethanol's limit by the same law is 0.190 (methane's own 0.167).
+
 ## The Meker burner (Stage 595)
 
 **Meker's catalogue.** G. Meker's own catalogue of his burners (Paris, 1933; read 2026-12-19 in the Conservatoire
