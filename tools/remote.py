@@ -17,10 +17,11 @@ machine nothing: a person (or a session) goes on working, or waits in the backgr
       the fast tier and the long entries the change reaches, on its merge with main, from the passes before it.
       REMOTE_THOROUGH=1 (make THOROUGH=1): the run as before, every entry at every sample, no cache.
   remote.py cmd [--os auto|linux] [--build TARGET,...|all|none] [--items "A B ..."|@experiments|@surveyed|@sessions]
-                [--shards N] [--no-wait] -- COMMAND...
+                [--shards N] [--no-wait] [--again WHY] -- COMMAND...
       COMMAND (bash, at the repository's root, after the build) once for each item, the items spread over the shards:
       {item} in it is the item, $ITEM too; $OUT a directory whose files come back (one per item: $OUT is
-      .ci/out/<item>/). Without --items, once.
+      .ci/out/<item>/). Without --items, once. (Stage 724) A whole SM1 walk (`smooth {item}` over every experiment)
+      a stage walked already is refused, naming what its changes since reach, unless --again gives why.
   remote.py gate [--no-wait]
       (Stage 723) the commit gate (stage.yml) of the worktree as it stands, on GitHub's runners: HEAD's where the tree
       is HEAD's, else a snapshot's; asked on the branch where its pushed tip is that commit, else on gate/<branch>/<sha>
@@ -217,6 +218,22 @@ def expand(items, root=ROOT):
     if items == "@sessions":
         return sorted(f[:-5] for f in os.listdir(os.path.join(root, "data", "sessions")) if f.endswith(".json"))
     return [i for i in re.split(r"[\s,]+", items) if i]
+
+
+WALK = re.compile(r"\bsmooth\s+(\{item\}|\$\{?ITEM\b)")
+
+
+def full_walk_of(command, items, again=None, guard=None):
+    """(Stage 724) A whole SM1 walk asked here (`chem_tool smooth {item}` over every experiment smooth_record walks):
+    smooth_record's guard, one full walk a stage (goes, said); any other run goes. Not asked again where smooth_record
+    itself asked it (SMOOTH_GUARDED)."""
+    if not WALK.search(command) or os.environ.get("SMOOTH_GUARDED"):
+        return True, ""
+    import smooth_record
+    ids = expand(items)
+    if not ids or not set(smooth_record.experiments()) <= set(ids):
+        return True, ""
+    return (guard or smooth_record.full_walk_here)(smooth_record.experiments(), again)
 
 
 def deal(items, shards, costs=None):
@@ -1467,11 +1484,16 @@ def main(argv):
             return gate_away(no_wait=bool(o.get("no_wait")))
         if cmd == "cmd":
             o = parse(args, {"os": str, "build": lambda s: s.split(","), "items": str, "shards": int, "no_wait": bool, "together": int,
-                             "costs": json.loads})
+                             "costs": json.loads, "again": str})
             command = " ".join(o.get("rest") or [])
             if not command:
                 raise SystemExit("remote: cmd needs -- COMMAND")
             items = o.get("items")
+            goes, said = full_walk_of(command, items, o.pop("again", None))
+            if said:
+                print(said, flush=True)
+            if not goes:
+                return 2
             req = {"version": 1, "kind": "cmd", "command": command, "what": command[:120],
                    **{k: v for k, v in o.items() if k not in ("no_wait", "rest")}}
             if items and not items.startswith("@"):
