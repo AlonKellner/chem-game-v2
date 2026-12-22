@@ -2014,6 +2014,10 @@ struct Ui::Impl {
 	// (Stage 196, GAME_SPEC §13.9: ui_resume.cpp) the screen's work as chem-screen/1, and set from it (on the lab
 	// placed, where one is given): refused, nothing set
 	json screen_work() const;
+	// (Stage 196) a resume point: the lab's save and the screen's work; (Stage 822) with what stopped the lab, where it
+	// stopped on an invariant (Lab::failure), so its save names it
+	json resume_json() const;
+	static constexpr size_t FAILURE_RECORDS = 200; // (Stage 822) a stopped lab's export: at least its journal's last 200 records
 	bool set_screen_work(const json &work, std::unique_ptr<Lab> placed, std::string &why);
 	// ---- the experiments (§13.7, Stage 41): a button over the cabinet, the list over the bench
 	static Rect menu_button() { return Rect{ 10, 14, 240, 36 }; }

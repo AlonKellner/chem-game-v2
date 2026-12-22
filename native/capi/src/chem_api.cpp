@@ -46,6 +46,7 @@ struct cg_ui {
 	lab::Play play; // the gestures given before each frame, while it runs (Stage 33)
 	bool playing = false;
 	std::string text; // the last report handed out
+	std::string failure; // (Stage 822) the last failure handed out
 	std::vector<cg_part> parts; // the last parts handed out, and their strings
 	std::vector<std::string> part_text;
 	std::vector<lab::exports::File> files; // (Stage 145) the last exports handed out, and their views
@@ -1221,6 +1222,14 @@ cg_status cg_ui_set_progress(cg_ui *ui, const char *progress_json) {
 
 const char *cg_ui_message(cg_ui *ui) {
 	return ui != nullptr ? ui->ui->message().c_str() : "";
+}
+
+const char *cg_ui_failure(cg_ui *ui) {
+	if (ui == nullptr) {
+		return "";
+	}
+	ui->failure = ui->ui->lab().failure();
+	return ui->failure.c_str();
 }
 
 namespace {

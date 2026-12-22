@@ -1141,6 +1141,9 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME docs_only_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/docs_only.py --self-test)
     # (Stage 599) tools/inbox.py: sign-off requests, their verdicts, the user's kept
     add_test(NAME inbox_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/inbox.py --self-test)
+    # (Stage 822) GAME_SPEC §18's ids and names, as the lab names a failure by them (native/game/src/catalogue_names.inc)
+    add_test(NAME catalogue_names COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/catalogue_names.py --check)
+    add_test(NAME catalogue_names_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/catalogue_names.py --self-test)
     add_test(NAME said_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/said.py --self-test)
     # (Stage 629) tools/status.py: each session's one line, every one shown with its branch's train and open requests
     add_test(NAME status_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/status.py --self-test)
