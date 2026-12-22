@@ -209,6 +209,10 @@ Found by CI's gate after main was merged (Stages 684, 682, 678; run 50964909301)
   beyond it, 0.80 from the new eye (0.56 before), so its blue no longer stayed under the sludge's. What the test means
   holds: the band bluer for its red than the heap, and the heap's pixel grey.
 - **A count of held beams** (`test_lean.cpp`) is 135 with Supplies shut: over 100 asked, as `test_kept.cpp`'s.
+- **The Godot host's tests** pressed `item:flask`, `journal:keep` and the library's rows where `locate` found them: a
+  shut panel's are on no screen now, so nothing was taken, no journal kept, and every test after it in the same run
+  failed. `cg_ui_reveal` (`lab::bring_into_sight`) brings a name from behind its booknote as it scrolls one into sight;
+  the tests' presses go by it, and a drop under the panel it came from goes by the top bar first, as a hand does.
 
 ## 8. The records
 
