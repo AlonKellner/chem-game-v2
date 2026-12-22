@@ -5,6 +5,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <vector>
 
@@ -61,4 +62,37 @@ TEST_CASE("sound: data/glass_modes.json is the solver's table made again (Stage 
 	const std::string made = table_json();
 	CHECK(made.find("\"kind\": \"beaker\"") != std::string::npos);
 	CHECK(made.find("\"format\": \"chem-glass-modes/1\"") != std::string::npos);
+}
+
+TEST_CASE("measured: a test tube bent whole rings near a uniform free-free tube's beam modes, converged in its elements, lower as it fills (Stage 781)") {
+	const lab::glass::Vessel *v = lab::glass::find("test_tube", 18);
+	REQUIRE(v != nullptr);
+	const Material g;
+	const std::vector<Mode> m40 = beam_modes(*v, 40, 0.0, 0.0, 2, g), m80 = beam_modes(*v, 80, 0.0, 0.0, 2, g);
+	REQUIRE(m40.size() == 2);
+	REQUIRE(m80.size() == 2);
+	CHECK(m40[0].hz == doctest::Approx(m80[0].hz).epsilon(0.005));
+	CHECK(m40[1].hz == doctest::Approx(m80[1].hz).epsilon(0.005));
+	// a uniform thin tube of its outside's radius, its wall and its length, free at both ends: (beta L)^2 = 22.37, 61.67
+	const double ro = 0.5 * v->diameter * 1e-2, ri = ro - v->wall * 1e-2, length = v->height * 1e-2, pi = 3.14159265358979;
+	const double uniform = 22.373 / (2.0 * pi * length * length) * std::sqrt(g.young_pa * 0.25 * (ro * ro * ro * ro - ri * ri * ri * ri) / (g.kg_m3 * (ro * ro - ri * ri)));
+	MESSAGE("an 18 mL test tube bent: " << m40[0].hz << " Hz and " << m40[1].hz << " Hz; a uniform tube " << uniform << " Hz; its swing at its foot " << m40[0].base << ", its brim " << m40[0].brim);
+	CHECK(m40[0].hz == doctest::Approx(uniform).epsilon(0.2)); // (its round foot's mass at one end lowers it a little)
+	CHECK(m40[1].hz / m40[0].hz == doctest::Approx(61.67 / 22.373).epsilon(0.15));
+	CHECK(m40[0].base > 0.5);
+	CHECK(m40[0].brim > 0.5);
+	const std::vector<Mode> full = beam_modes(*v, 40, v->height * 0.9, 1000.0, 1, g);
+	REQUIRE(full.size() == 1);
+	CHECK(full[0].hz < 0.9 * m40[0].hz);
+}
+
+TEST_CASE("sound: a slender vessel's wall gives its beam's clink, a squat one its own ring, from the table (Stage 781)") {
+	const Wall tube = wall("test_tube", 18, 0.0, 0.0), beaker = wall("beaker", 250, 0.0, 0.0);
+	MESSAGE("a test tube's lowest: " << tube.hz[0] << " Hz, " << tube.hz[1] << " Hz; a beaker's " << beaker.hz[0] << " Hz");
+	CHECK(tube.hz[0] > 1000.0);
+	CHECK(tube.hz[0] < 8000.0); // (heard: its wall's own ring lies over 18 kHz)
+	CHECK(tube.hz[0] < tube.hz[1]);
+	CHECK(beaker.hz[0] == doctest::Approx(842.36).epsilon(0.01)); // (a beaker's beam far over its wall's four: its ring as before)
+	const Wall full = wall("test_tube", 18, 0.9, 1000.0);
+	CHECK(full.hz[0] < tube.hz[0]);
 }
