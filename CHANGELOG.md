@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 728; an alarm asked once, main's runs alone)
+## 0.728.0 (2026-12-22, Stage 728; an alarm asked once, main's runs alone)
 
 - `docs/TDD_728_ALARMS_ASKED_ONCE.md`. Tooling only: no behaviour of the lab and no record moves.
 - **An alarm is put to the Inbox once a day, whatever tools a worktree runs**: every ask is kept in
