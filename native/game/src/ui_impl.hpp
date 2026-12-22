@@ -919,6 +919,24 @@ struct Ui::Impl {
 		int count = 0; // its layers at its last step (one: a liquid all one; none: no liquid)
 		struct Arriving { int from_floor = 0; double since = 0.0, ml = 0.0; }; // (ml: what its layer gained; under nought: lost)
 		std::vector<Arriving> arriving; // what has yet to be drawn come, or gone, each in its layer from the floor
+		// (Stage 758, SM1; the user, 2026-12-22: "as the liquid collects at the bottom of the other side, the layer gets
+		// thicker") a split vessel's side that holds a layer more at its floor or under its surface than its step before,
+		// of a liquid unlike the one there before (what runs across from the other side: the denser under, the lighter
+		// over): that layer comes in from nothing over ARRIVE_S, the layer beside it holding the rest, so the side's level
+		// stands. Kept by its side and its end, not by its cell (a side's cells are made again as its layers change); each
+		// side's count of layers and the densities at its ends, as the step before had them
+		struct Grown {
+			int side = 0; // 0: the left (one column's), 1: the right
+			bool top = false; // its end: the floor's layer, or the one under the surface
+			double since = 0.0;
+			double kg_l = 0.0;     // its liquid's density
+			double was_kg_l = 0.0; // the side's own liquid's, at that end before it came
+			double was_ml = 0.0;   // the side's liquid (its solution's volume, mL) the step before it came
+		};
+		std::vector<Grown> grown;
+		double was_split = 0.0; // (the split as it was last seen: a side's liquid still coming in is drawn on its side after the two join)
+		std::array<int, 2> side_count{ -1, -1 };
+		std::array<double, 2> side_floor_kg_l{}, side_top_kg_l{}, side_ml{};
 	};
 	static constexpr double ARRIVE_S = 0.3;
 	static constexpr double RUNS_ON_S = 0.1; // steps noted further apart than this, on the screen's clock, are no flow (a design number)
@@ -926,6 +944,7 @@ struct Ui::Impl {
 	std::map<std::string, Flowing> flowing; // (the lab drawn's; the other face's its own)
 	std::map<std::string, Flowing> flows_found; // (Stage 527: as a command run beside the frames found them)
 	void note_flows(); // a step's changes, once a step (as the shown lab's view is taken: refresh)
+	void note_grown(const ItemView &v, Flowing &f, bool seen_before); // (Stage 758)
 	double flows_ml(const ItemView &v) const; // what the frame adds to its liquid, mL (ahead_s's share of its flow)
 	std::deque<ItemView> drawn_items; // (each frame's: a vessel as drawn at the frame's time, where that is not its step's)
 	static constexpr double SEEN_FLOW_PX = 0.05; // (Stage 265) a frame's change of a surface drawn, px at the least (a design number)
