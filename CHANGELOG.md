@@ -1,5 +1,40 @@
 # GAME_SPEC version history
 
+## 0.710.3 (2026-12-22, Stage 696; a smooth record walked before the main it lands on is refused)
+
+- `docs/TDD_696_RECORDS_WALKED_ON.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A smooth record names the commit it was walked on** (`walked_on`), and **`make land` refuses a branch whose changed
+  record was walked before the branch last merged main**, naming the experiments and the command. Stage 588's records,
+  walked on a base without four stages landed before it, read rows those stages made as new on main. A record changed in
+  its owners alone passes. `LAND_SMOOTH_STALE=1`: queued all the same.
+
+## 0.710.2 (2026-12-22, Stage 695; the smooth walk watches a bench with no tutorial)
+
+- `docs/TDD_695_WALKED_LEFT_TO_ITSELF.md`. No behaviour of the lab and no picture moves; nine experiments gain their
+  first `SM1` records.
+- **The smooth walk (`SM1`) watches an experiment with no tutorial, left to itself:** a person speeds the clock to 60x,
+  then its `watch_s` of the lab's time (600 s by default) is watched. Nine experiments no walk had checked are walked now
+  (complexes, mercury, iodine, cold_finger, cold_flask, dew, round_flask, layers, sides).
+- **What the walk leaves out is named with why** (`tools/smooth_record.py not-walked`, in `smooth.yml`'s log): the free
+  lab, and the optics' scenes.
+
+## 0.710.1 (2026-12-22, Stage 705; the first-year rows after Stage 673)
+
+- `docs/TDD_705_FIRST_YEAR_ROWS.md`. Documents only: no behaviour of the lab and no record moves.
+  - Experiments 24, 45 and 48 are shipped (Stage 673), T-Y1-1 and R-Y1-1 say so; the tally is 50 shipped, 4 missing.
+  - Radioactive decay is later, its own track (the user, 2026-12-21); the other additions stay (README question 23).
+  - An open kernel row, T-CORE-16: potassium nitrate's heat of dissolving reads 13 % over the handbook curve's.
+
+## 0.710.0 (2026-12-22, Stage 710; chemsim's command surface, approved)
+
+- `docs/TDD_710_CHEMSIM_COMMANDS.md` (T-HEAD-1, R-HEAD-1; the inbox's q190, the user's approval q195). A document alone:
+  no behaviour and no record moves.
+  - **`chemsim`**, the lab from a shell for anyone, a binary apart from `chem_tool`: verb first, data on stdout, `--json`
+    with named formats, units on every quantity, every file its format, exit codes 0 / 1 refused / 2 usage / 3 a
+    conservation law moved / 130 interrupted.
+  - **The choices:** a config in JSON with comments; scripts in words (JSON sessions still read); lab folders (`init`,
+    `runs/`); the name a build variable. The roadmap's T-HEAD-2..6 build it.
+
 ## 0.709.0 (2026-12-22, Stage 709; the week's use of the plan by session)
 
 - `docs/TDD_709_USAGE.md`. Tooling only: no behaviour of the lab and no record moves.
