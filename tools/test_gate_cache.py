@@ -401,7 +401,7 @@ with tempfile.TemporaryDirectory() as home:
                 ({"a"}, {"b", "c"}, "1", 1, 1, [], 1)):                 # more failed than RETRY_MOST: none again
             calls = []
 
-            def fake(build_, names, jobs, tag="", first=first, again=again):
+            def fake(build_, names, jobs, tag="", first=first, again=again, limits=None):
                 calls.append(list(names))
                 ok = first if not tag else again & set(names)
                 return (0 if set(names) <= ok else 8), set(names), set(ok) & set(names), {n: 1.0 for n in ok}, {}
@@ -442,7 +442,7 @@ with tempfile.TemporaryDirectory() as home:
               gate_cache.timed_out({"a.1": 599.0, "b.1": 100.0, "c.1": 9.0}, {"a.1": 606.0, "b.1": 606.0}) == {"a.1": 599.0})
         outcome = {"ok": set(), "times": {}, "failed": {"a.1": 606.1, "b.1": 5.0}}
 
-        def fake(build_, names, jobs, tag=""):
+        def fake(build_, names, jobs, tag="", limits=None):
             return (8 if outcome["failed"] else 0), set(names), set(outcome["ok"]), dict(outcome["times"]), dict(outcome["failed"])
         gate_cache.run_ctest = fake
         out = os.path.join(home, "results.json")
@@ -579,5 +579,44 @@ check("a CPU floor missed is said from the junit, once, its text as it was", gat
     "<system-out>golden e: the same\n!! pace: e: at 100x&apos;s cap: 99.1 (Until it&apos;s white), under 113\ne: 9 steps\n"
     "</system-out><system-out>!! pace: f: 1 &lt; 2</system-out>\n!! pace: f: 1 &lt; 2\n")
       == ["!! pace: e: at 100x's cap: 99.1 (Until it's white), under 113", "!! pace: f: 1 < 2"])
+
+# (Stage 760) a hang names itself: an entry's process near its limit has its stacks taken, once, kept and said
+check("stacks taken a tenth before a short limit, 30 s before a long one",
+      gate_cache.stacks_at(300) == 270 and gate_cache.stacks_at(3600) == 3570)
+listing = {"tests": [{"name": "a.1", "command": ["/b/lab_tests", "--first=1"]}, {"name": "b", "command": ["sh", "-c", "x"]},
+                     {"name": "c", "command": ["/b/c"]}]}
+commands = gate_cache.commands_of(listing, ["a.1", "b"])
+check("an entry known by its command", commands == {("/b/lab_tests", "--first=1"): "a.1", ("sh", "-c", "x"): "b"})
+running = {10: (("/b/lab_tests", "--first=1"), 0.0), 11: (("sh", "-c", "x"), 50.0), 12: (("/b/other",), 0.0)}
+check("due: past its stacks' time alone", gate_cache.due(running, commands, {"a.1": 300, "b": 300}, 280.0) == [(10, "a.1", 280.0, 300)])
+check("a tree: a process and those under it, parents first",
+      gate_cache.tree_of(5, {5: (1, ()), 7: (5, ()), 9: (7, ()), 8: (1, ())}) == [5, 7, 9])
+if os.path.isdir("/proc/self"):
+    table = gate_cache.procs()
+    check("this machine's processes read: this one's parent and argv", table[os.getpid()][0] == os.getppid() and "python" in table[os.getpid()][1][0])
+
+
+class Fake:
+    pid = 1
+
+
+with tempfile.TemporaryDirectory() as d:
+    said = []
+    table = lambda: {20: (1, ("/b/lab_tests", "--first=1")), 21: (20, ("/b/helper",)), 22: (2, ("/b/lab_tests", "--first=1"))}
+    watch = gate_cache.StackWatch(d, Fake(), commands, {"a.1": 0.3}, every=0.02, table=table,
+                                  command=lambda pid: ["sh", "-c", f"echo '#0 frame of {pid}'"], say=lambda t, flush=True: said.append(t))
+    import time as time_
+    with watch:
+        time_.sleep(0.6)
+    text = open(os.path.join(d, "Testing", "hangs", "a.1.txt")).read() if watch.taken else ""
+    check("a process near its limit: its stacks and its child's taken once, kept and said",
+          len(watch.taken) == 1 and "#0 frame of 20" in text and "#0 frame of 21" in text and "#0 frame of 22" not in text
+          and len(said) == 1 and said[0].startswith("!! gate_cache: a.1 still running at"))
+    said.clear()
+    none = gate_cache.StackWatch(d, Fake(), commands, {"a.1": 0.3}, every=0.02, table=table, command=lambda pid: None,
+                                 say=lambda t, flush=True: said.append(t))
+    with none:
+        time_.sleep(0.5)
+    check("no debugger: said so, not a failure", len(said) == 1 and "no gdb or eu-stack" in said[0])
 
 sys.exit(1 if failed else 0)

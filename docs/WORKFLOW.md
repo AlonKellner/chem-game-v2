@@ -445,6 +445,11 @@ nor is replaced by it.
   limit, `GATE_LIMIT_FACTOR` (10) times its planned seconds, `GATE_LIMIT_MIN_S` (300) to `GATE_LIMIT_MAX_S` (900),
   written at the end of the tree's `CTestTestfile.cmake` (a TIMEOUT of its own kept). A train's plan takes its stages'
   new entries' times from their branches' commit gates (`ci.py train-states`, `gate_cache.union_history`).
+  (Stage 760) **A hang names itself**: an entry under such a limit still running near it (30 s before, a tenth of it
+  where that is less) has its process's and its children's threads' stacks taken (gdb, installed on the runners by
+  `setup-linux`; else eu-stack; through `sudo -n` where Yama lets only ancestors trace) before ctest kills it: printed
+  in the job's log under `!! gate_cache: ENTRY still running at ...` and kept in the tree's `Testing/hangs/ENTRY.txt`.
+  Linux alone (`/proc`); `GATE_STACKS=0` off, `GATE_STACKS_LEAD_S` the lead.
 - (Stage 348) **What a train costs on CI is said with every train.** The conductor logs each train's run as CI's
   verdict comes in: its wall minutes, the minutes of them it waited for runners on its longest path, its
   runner-minutes by part, its shards' tests and setting up, the slowest (`land/train_costs.jsonl`); `make
