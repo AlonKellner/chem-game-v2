@@ -39,12 +39,21 @@ Stage 666 notes each vessel's liquid at each step (`note_flows`), and draws a la
 All three use `ARRIVE_S` (0.3 s of the screen's clock) and a smoothstep, as Stage 666 does. `arriving()` keeps the
 frames coming while any of them goes on.
 
+**Their time** (`Flowing::Eased`, `eased_u`). A change and a tint are timed by what the view shows, not by when a
+frame was composed. Each keeps the lab's ticks when it was seen, the clock's speed then, and the screen's seconds spent
+paused (`paused_s`: paused, held by a guided step, or failed). Its share of the way is the lab's seconds since, at that
+speed, plus the paused seconds since, over `ARRIVE_S`. A threaded screen composes a frame from the view its steps began
+from (Stage 164/502) and the plain one after them. Both draw a view alike, and a change goes on while the lab stands
+(paused), as Stage 666's arrivals do.
+
 ## 4. Tests
 
 | Test | Result |
 |---|---|
 | `test_smooth_screen.cpp`: "a solid tipped in at once rises from the vessel's floor ..." (Stage 764). Three subcases on lab.json's vessels: 20 g of soda tipped in; a beaker emptied at once; 5 mL of phenolphthalein in base. Each counts the samples about the beaker that moved, frame by frame | heap: at most 6 of 10 in a frame (at once: all in one); emptied: 6 of 64; turned pink: 100 of 561 (at once: 104 of 115) |
 | Stage 666's four | pass |
+| Threaded (Stage 164's pair and frame-after-frame) | pass. The second test now has both screens compose one scene of the view they start from (a frame of no time, then the scene) before its frames. A scene is made against the last one: Stage 431 holds a heap until it moves a 64th of a pixel. A threaded screen's first frame is made, under its painting, of the view its steps began from, which the plain screen never composes. The bench's malachite, tipped from the jar into the flask at once before the first frame, is drawn coming, so the jar's heap moves less than that hold in the first frame (11.0332 px against 11.0244). |
+| Strata (Stages 476, 487, 500) | pass. Each now lets the screen settle (paused, half a second of frames) before reading the picture: a solid's change is now drawn coming over 0.3 s |
 
 ## 5. Walks
 
