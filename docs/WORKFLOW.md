@@ -176,6 +176,15 @@ a stage, nearly all of it bookkeeping. The files two stages both change now merg
   The list merges by experiment (`tools/merge_lines.py`, the driver `pending`): an id either side took out stays out,
   one either side added or marked again is kept. git's union, before, brought back an id a train had taken out where
   a branch added another beside it, and its shares were measured again after the next land.
+- (Stage 801; the user, 2026-12-22, inbox q371: "Recommendation approved") **The digest records are made on GitHub's
+  runners.** `make verify-record` (and `make records`' first step) runs `tools/records_fan.py remote`: each experiment's
+  `chem_tool verify ID --record bench/verify` on the runners (`tools/remote.py cmd`, the experiments over its shards),
+  its digests and readings (`ID.jsonl`, `ID.readings.jsonl`) written back into `bench/verify` here, a reading beyond
+  its resolution listed for the user here as before. The lab is Linux's bit for bit (Stage 257), proven byte for byte
+  against the Mac's (runs 51155867679, 51158112445: 20 files of 20). A points file is placed by the machine's CPU share,
+  a timing record: refused from a runner, made here by `make pace-parts` (`make records` runs it next). `LOCAL=only`
+  (or `RECORDS_REMOTE=0`): on this Mac. The timing records (times, pace's parts and floors, points) and the sessions
+  stay the Mac's.
 - (Stage 416) **Shares are measured on main, after the land.** A behaviour stage makes its records with `make records`
   (`APPROVED=1` as `verify-record`'s): the golden records, pace's parts, the times (the Mac's, `LOCAL=only`; Stage 458:
   the experiments side by side, `RECORD_JOBS` at a time, `tools/records_fan.py`, some 15 minutes in all), then
