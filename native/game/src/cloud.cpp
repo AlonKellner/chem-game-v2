@@ -573,6 +573,77 @@ Source rounded(const Source &source) {
 	return out;
 }
 
+Source between(const Source &from, const Source &to, double share) {
+	if (share >= 1.0) {
+		return to;
+	}
+	const auto mix = [share](double a, double b) { return a + (b - a) * share; };
+	Source out = to.mouth_m > 0.0 && to.mouth_k > 0.0 ? to : from; // (its mouth, its room and its table: the lab's)
+	if (from.mouth_k > 0.0 && to.mouth_k > 0.0) {
+		out.mouth_k = mix(from.mouth_k, to.mouth_k);
+	}
+	out.sensible_w = mix(from.sensible_w, to.sensible_w);
+	out.light_kg_s = mix(from.light_kg_s, to.light_kg_s);
+	out.heater_w = mix(from.heater_w, to.heater_w);
+	out.heater_mol_s = mix(from.heater_mol_s, to.heater_mol_s);
+	out.heater_water_mol_s = mix(from.heater_water_mol_s, to.heater_water_mol_s);
+	// each kind in either: where one lacks it, none of it flows there (its fractions the other's)
+	const auto merge = [&](const auto &a, const auto &b, const auto &same) {
+		auto all = b;
+		for (auto &g : all) {
+			const auto was = std::find_if(a.begin(), a.end(), [&](const auto &o) { return same(o, g); });
+			g.mol_s = mix(was != a.end() ? was->mol_s : 0.0, g.mol_s);
+			if (was != a.end()) {
+				g.x_mouth = mix(was->x_mouth, g.x_mouth);
+				g.x_room = mix(was->x_room, g.x_room);
+			}
+		}
+		for (const auto &g : a) {
+			if (std::none_of(b.begin(), b.end(), [&](const auto &o) { return same(o, g); })) {
+				all.push_back(g);
+				all.back().mol_s = mix(g.mol_s, 0.0);
+			}
+		}
+		return all;
+	};
+	out.vapours = merge(from.vapours, to.vapours, [](const Vapour &a, const Vapour &b) { return a.dh == b.dh && a.ds == b.ds && a.molar_kg == b.molar_kg; });
+	out.gases = merge(from.gases, to.gases, [](const Source::Gas &a, const Source::Gas &b) { return a.species == b.species; });
+	return out;
+}
+
+Source Settle::shown(const Source &now, double seconds) {
+	if (!seen) {
+		seen = true;
+		last = now;
+		return now;
+	}
+	const double step = std::max(seconds, 0.0) / SETTLE_S;
+	// the most any flow moved since, a share of itself
+	double moved = 0.0;
+	const auto note = [&moved](double a, double b) {
+		if (const double most = std::max(std::abs(a), std::abs(b)); most > 0.0) {
+			moved = std::max(moved, std::abs(a - b) / most);
+		}
+	};
+	note(last.heater_w, now.heater_w);
+	note(last.sensible_w, now.sensible_w);
+	const auto flow = [](const Source &s) {
+		double all = 0.0;
+		for (const Vapour &v : s.vapours) {
+			all += v.mol_s;
+		}
+		return all;
+	};
+	note(flow(last), flow(now));
+	if (moved > step) {
+		from = between(from, last, share);
+		share = 0.0;
+	}
+	last = now;
+	share = std::min(1.0, share + step);
+	return between(from, now, share);
+}
+
 uint64_t key(const Source &src) {
 	uint64_t h = 1469598103934665603ULL;
 	const auto mix = [&](double x) {

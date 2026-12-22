@@ -158,6 +158,15 @@
 			"text": "Pick up the pipette and click a free square. Right-click the flask, click \"stir\", and click 60x on the clock.",
 			"checks": [
 				{
+					"text": "the pipette off the flask",
+					"when": {
+						"not": {
+							"item": "pipette",
+							"on": "flask"
+						}
+					}
+				},
+				{
 					"text": "stirred",
 					"when": {
 						"item": "flask",

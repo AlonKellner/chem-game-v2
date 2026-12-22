@@ -5,8 +5,9 @@
 - to serve the second and third years;
 - to serve the professor who teaches them.
 
-It also records the requirements the user set on 2026-12-02, and proposed stages to meet them. It describes main at
-e4a9352 (GAME_SPEC 0.137.1). Nothing in it is built yet; each stage that builds a part updates its rows.
+It also records the requirements the user set on 2026-12-02, and proposed stages to meet them. It was written
+at e4a9352 (GAME_SPEC 0.137.1); each stage that builds a part updates its rows, and Stage 672 held every row to what
+had landed by 2026-12-21.
 
 **Since 2026-12-06 the game is a community sandbox, not a classroom tool** (below, "The pivot"; `COMMUNITY.md`). The
 professor's lines above are history: the class layer is retired, the requirements it raised are dropped or rewritten.
@@ -70,22 +71,28 @@ players' replays loaded at once and navigated; nothing tied to a class, such as 
 
 ## Where things stand
 
-| Area | Met | Partial | Unmet |
-|---|---|---|---|
-| GPU knob (6) | — | — | all six. **Measured: stirring 20.8 ms against 8.3 ms on the M3 Pro** |
-| Feature knobs (6) | — | — | all six |
-| Editor (8) | — | R-ED-3, R-ED-4 (strict formats, Stage 143), R-ED-5 | five |
-| Exports and replay (6) | R-EXP-2, R-EXP-3, R-EXP-4 (Stages 186, 200, 206) | R-EXP-1 (Stage 145) | R-EXP-5 (rewritten 2026-12-06); R-EXP-6 dropped |
-| Tools (4) | — | R-TOOL-1 | R-TOOL-2, R-TOOL-3; R-TOOL-4 deferred by the user |
-| First year (2) | — | R-Y1-1: 43 of 54 shipped, 3 partial, 3 in progress (Stages 110/139/140, 138), 5 missing | R-Y1-2 |
-| Upper years (7) | — | R-Y2-AN, R-Y2-INORG, R-Y3-PHYS | R-Y2-ORG, R-Y3-INSTR, R-Y3-BIO, R-Y3-POLY |
-| Teaching (11) | R-TEACH-8 (Stage 223), R-TEACH-9 (Stage 229) | — | R-TEACH-3 (rewritten); R-TEACH-5 to R-TEACH-7 (moved to the community area). Dropped 2026-12-06: R-TEACH-1, R-TEACH-2, R-TEACH-10, R-TEACH-11; R-TEACH-4's mode (its parts to T-COM-3) |
-| Community (5) | — | — | all five (R-COM-1 to R-COM-5) |
-| General laws (4) | — | — | all four (R-GEN-1 to R-GEN-4): the tracks written down, Stage 466 |
-| Packs (7) | — | — | all seven (R-PACK-1 to R-PACK-7); a pack of levels alone since Stage 245 |
-| Burners and torches (4) | — | — | all four (R-BURN-1 to R-BURN-4): the track written down, Stage 480 |
-| The redesign (5) | R-DEV-1 (Stage 147) | R-CORE-2 (not by the species table, Stage 525; islands at rest still cost), R-CORE-3 (no fused multiply-add, no libm; one architecture checked) | R-CORE-1 (100x in every experiment: 10 of 71 there, 6 under 10x), R-LAB-1 |
-| Housekeeping and cross-cutting (3) | — | R-DOC-1 (pointers landed with Stage 141; the status rewrite is not done), R-SEED-1 (the bench seed exists) | R-LIC-1 |
+As of 2026-12-21 (Stage 672), by the status of each requirement in `REQUIREMENTS.md`, which says why. What is left, by
+track and by who holds it, is `ROADMAP.md` §5.
+
+| Area | Met | Partial | Unmet | Dropped or deferred |
+|---|---|---|---|---|
+| GPU quality (6) | R-GPU-2, R-GPU-3 | R-GPU-1, R-GPU-5 | R-GPU-4, R-GPU-6 | — |
+| Feature knobs (6) | R-KNOB-3, R-KNOB-4 | R-KNOB-1, R-KNOB-2, R-KNOB-5, R-KNOB-6 | — | — |
+| The editor (8) | R-ED-1, R-ED-2, R-ED-6, R-ED-8 | R-ED-3, R-ED-4, R-ED-5, R-ED-7 | — | — |
+| Exports and replay (6) | R-EXP-2, R-EXP-3, R-EXP-4, R-EXP-5 | R-EXP-1 | — | R-EXP-6 |
+| Tools for what is taught without a bench (4) | — | R-TOOL-1 | R-TOOL-2, R-TOOL-3 | R-TOOL-4 |
+| Experiments (9) | — | R-Y1-1, R-Y2-AN, R-Y2-INORG, R-Y3-PHYS | R-Y1-2, R-Y2-ORG, R-Y3-INSTR, R-Y3-BIO, R-Y3-POLY | — |
+| Teaching (11) | R-TEACH-3, R-TEACH-8, R-TEACH-9 | R-TEACH-5, R-TEACH-7 | R-TEACH-6 | R-TEACH-1, R-TEACH-2, R-TEACH-4, R-TEACH-10, R-TEACH-11 |
+| Community (5) | R-COM-1, R-COM-2, R-COM-3, R-COM-4, R-COM-5 | — | — | — |
+| Liquids, bubbles and flames (14) | R-LIQ-3, R-LIQ-4, R-LIQ-5, R-LIQ-11, R-LIQ-12, R-LIQ-9, R-LIQ-10 | R-LIQ-1, R-LIQ-2, R-LIQ-6, R-LIQ-7, R-LIQ-13, R-LIQ-8, R-SMOOTH-1 | — | — |
+| Separation in a field (8) | — | R-SEP-1, R-SEP-2, R-SEP-3, R-SEP-4, R-SEP-5, R-SEP-6, R-SEP-7 | R-SEP-8 | — |
+| Burners and torches (4) | R-BURN-2 | R-BURN-1, R-BURN-3, R-BURN-4 | — | — |
+| The general laws (4) | — | R-GEN-1, R-GEN-2, R-GEN-3 | R-GEN-4 | — |
+| The engine and its packs (7) | — | — | R-PACK-1, R-PACK-2, R-PACK-3, R-PACK-4, R-PACK-5, R-PACK-6, R-PACK-7 | — |
+| Smell (9) | — | R-SMELL-1, R-SMELL-2, R-SMELL-3, R-SMELL-4, R-SMELL-8, R-SMELL-9 | R-SMELL-5, R-SMELL-6, R-SMELL-7 | — |
+| Radioactivity (1) | — | — | R-RAD-1 | — |
+| The redesign (5) | R-CORE-3, R-DEV-1 | R-CORE-2, R-LAB-1 | R-CORE-1 | — |
+| Cross-cutting and housekeeping (3) | — | R-DOC-1, R-SEED-1, R-LIC-1 | — | — |
 
 ## What the findings changed
 
@@ -159,9 +166,13 @@ Gathered from the documents. Each is repeated, with its context, in the document
 20. Which language comes first, if any, before the tools and the editor?
 
 **First year (`EXPERIMENTS_FIRST_YEAR.md` §5)**
-21. Should the bench-only experiments wait for the editor, as its first use?
-22. Is the vanishing cross worth particle scattering, or is a turbidity readout enough?
-23. Which of the additions to keep (radioactivity is proposed out of scope)?
+21. ~~Should the bench-only experiments wait for the editor, as its first use?~~ **Answered 2026-12-21 (the inbox, on the
+    user's behalf; request 120, T-Y1's order):** no: they are its second step, built as benches and tutorials as now.
+22. ~~Is the vanishing cross worth particle scattering, or is a turbidity readout enough?~~ **Answered 2026-12-21 (the
+    inbox, request 120):** scattering: T-Y1-5's cross is drawn by the light the particles scatter.
+23. ~~Which of the additions to keep?~~ **Answered 2026-12-21 (the user):** "Keep all the additions except radioactive
+    decay. I do expect radioactivity in general to be simulated further down the road, but it may be at a later stage."
+    Radioactive decay is T-RAD's (a later track).
 
 **Upper years**
 24. ~~Commercial or closed-source?~~ **Answered:** open source for now; the user is open to suggestions if that blocks
@@ -170,7 +181,8 @@ Gathered from the documents. Each is repeated, with its context, in the document
 26. ~~Are estimated thermodynamics allowed, under an `estimated` class?~~ **Answered 2026-12-14 (U8):** yes, as the
     fallback under every measured value, each estimator scored against what is measured (`GENERAL_LAWS.md` §3).
 27. For gels: chemistry and flow only, or a mechanics stage?
-28. Is a rigid membrane acceptable as a declared simplification?
+28. Is a rigid membrane acceptable as a declared simplification? (Open: T-Y1-3's design goes to the inbox as a question
+    first, agreed with Pack; request 120.)
 
 ## Keeping it true
 

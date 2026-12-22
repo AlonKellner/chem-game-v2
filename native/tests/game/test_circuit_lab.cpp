@@ -237,6 +237,27 @@ TEST_CASE("circuit lab: a salt bridge taken off keeps its gel: neither beaker ga
 	CHECK(l->view().conserved);
 }
 
+TEST_CASE("circuit lab: saved after a salt bridge was taken off, and another laid, and loaded, the lab is the same to its digest, and goes on alike (Stage 689)") {
+	auto l = open();
+	wire(*l);
+	ok(*l, R"({"do": "bridge", "item": "bridge", "from": "zinc_beaker", "to": "copper_beaker"})");
+	run(*l, 1.0);
+	ok(*l, R"({"do": "untube", "tubing": "bridge"})");
+	for (const bool laid : { false, true }) {
+		if (laid) {
+			ok(*l, R"({"do": "bridge", "item": "bridge", "from": "zinc_beaker", "to": "copper_beaker"})");
+		}
+		run(*l, 1.0);
+		std::string why;
+		auto again = lab::Lab::load(l->save(), why);
+		REQUIRE_MESSAGE(again != nullptr, why);
+		CHECK(again->digest() == l->digest());
+		run(*l, 1.0);
+		run(*again, 1.0);
+		CHECK(again->digest() == l->digest());
+	}
+}
+
 TEST_CASE("circuit lab: a tubing of water let go into a beaker full to its brim spills over it with no invariant broken (Stage 673)") {
 	std::string why;
 	auto l = lab::Lab::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [

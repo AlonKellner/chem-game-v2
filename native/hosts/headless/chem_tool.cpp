@@ -22,6 +22,7 @@ int state(int argc, char **argv); // schema.cpp (Stage 177)
 int record(int argc, char **argv); // replay.cpp (Stage 186)
 int replay(int argc, char **argv); // replay.cpp (Stage 186)
 int verify(int argc, char **argv); // verify.cpp (Stage 199)
+int skips(int argc, char **argv); // skips.cpp (Stage 689)
 int play(int argc, char **argv); // play.cpp (Stage 686)
 int trust(int argc, char **argv); // trust.cpp (Stage 223)
 int provenance(int argc, char **argv); // provenance.cpp (Stage 510)
@@ -79,6 +80,7 @@ int usage() {
 						 "  record BENCH PLAY OUT [--catalogue EXPERIMENTS] [--frames N]  a play through the screen, recorded as a journal (Stage 186)\n"
 						 "  replay JOURNAL [--to N] [--check] [--save OUT]   a journal replayed, every record held (D5); 1 at a difference\n"
 						 "  replay JOURNAL --screen [--catalogue EXPERIMENTS]  a screen's journal replayed through a screen (D9), and sought\n"
+						 "  skips [ID...] [--catalogue FILE] [--steps A-B] [--all]   the steps that pass with a gesture left out, and where the play is then stuck\n"
 						 "  play EXPERIMENT [--actions N] [--script FILE] [--journal OUT] [--report OUT]  the game played by text: a line in, what the screen shows out (Stage 686)\n"
 						 "  verify [ID...] [--catalogue FILE] [--modes strict,person,free | --static] [--unknowns] [--record DIR | --check DIR] [--times FILE | --times-check FILE] [--wait S] [--json]\n"
 						 "             each experiment's files checked and opened, its tutorial played to its end in each mode (Stage 199);\n"
@@ -86,7 +88,7 @@ int usage() {
 						 "             --record, --check DIR: the strict run's golden record, a step a line (Stage 204);\n"
 						 "             --times FILE: each person run's time kept in FILE (chem-times/1); --times-check FILE: held to it (Stage 229)\n"
 						 "  trust [ID...] [--data DIR] [--format html|md|tex|docx] [--out DIR]  each experiment's trust page (all where none is named; Stage 223, D16)\n"
-						 "  smooth ID... [--frames N] [--shots DIR] [--json]  an experiment played as a person plays it and walked for what changes at once (SM1; Stage 526, GAME_SPEC 12.8)\n"
+						 "  smooth ID... [--frames N] [--shots DIR] [--json]  an experiment played as a person plays it (one with no tutorial watched, left to itself: Stage 695) and walked for what changes at once (SM1; Stage 526, GAME_SPEC 12.8)\n"
 						 "  shares [ID...] [--data DIR] [--record|--check|--drift FILE] [--golden DIR] [--jobs N] [--budget S]  each reason's share of each experiment's report items (Stage 332, D34)\n"
 						 "  levels [--data DIR]  each level's id, identity (SHA-256 of its files as played) and title (Stage 236, D20)\n"
 						 "  pack make DIR NAME [ID ...]  NAME.zip, a level pack of DIR's catalogue; pack check FILE.zip  each level as the game reads it (Stage 245, D24)\n");
@@ -126,6 +128,9 @@ int main(int argc, char **argv) {
 	}
 	if (std::strcmp(argv[1], "record") == 0) {
 		return record(argc - 2, argv + 2);
+	}
+	if (std::strcmp(argv[1], "skips") == 0) {
+		return skips(argc - 2, argv + 2);
 	}
 	if (std::strcmp(argv[1], "verify") == 0) {
 		return verify(argc - 2, argv + 2);

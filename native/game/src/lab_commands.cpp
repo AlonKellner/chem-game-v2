@@ -1293,8 +1293,10 @@ bool Lab::Impl::cmd_weigh(const json &c, std::string &why) {
 		why = refuse("trash", "\"{id}\" is in the trash", { { "id", scale.id } });
 		return false;
 	}
-	if (scale.under >= 0) {
-		why = refuse("already_under", "\"{id}\" is already under \"{id2}\"", { { "id", scale.id }, { "id2", items[static_cast<size_t>(scale.under)].id } });
+	if (scale.under >= 0) { // (Stage 689: what is in the way named, and how it is cleared)
+		const std::string &there = items[static_cast<size_t>(scale.under)].id;
+		why = weighs ? refuse("stands_take_off_first", "\"{id}\" stands on \"{id2}\": take it off first", { { "id", there }, { "id2", scale.id } })
+					 : refuse("well_take_out_first", "\"{id}\" is in \"{id2}\"'s well: take it out first", { { "id", there }, { "id2", scale.id } });
 		return false;
 	}
 	for (const Item &other : items) {
