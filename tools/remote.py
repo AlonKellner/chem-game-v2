@@ -17,10 +17,11 @@ machine nothing: a person (or a session) goes on working, or waits in the backgr
       the fast tier and the long entries the change reaches, on its merge with main, from the passes before it.
       REMOTE_THOROUGH=1 (make THOROUGH=1): the run as before, every entry at every sample, no cache.
   remote.py cmd [--os auto|linux] [--build TARGET,...|all|none] [--items "A B ..."|@experiments|@surveyed|@sessions]
-                [--shards N] [--no-wait] -- COMMAND...
+                [--shards N] [--no-wait] [--again WHY] -- COMMAND...
       COMMAND (bash, at the repository's root, after the build) once for each item, the items spread over the shards:
       {item} in it is the item, $ITEM too; $OUT a directory whose files come back (one per item: $OUT is
-      .ci/out/<item>/). Without --items, once.
+      .ci/out/<item>/). Without --items, once. (Stage 724) A whole SM1 walk (`smooth {item}` over every experiment)
+      a stage walked already is refused, naming what its changes since reach, unless --again gives why.
   remote.py gate [--no-wait]
       (Stage 723) the commit gate (stage.yml) of the worktree as it stands, on GitHub's runners: HEAD's where the tree
       is HEAD's, else a snapshot's; asked on the branch where its pushed tip is that commit, else on gate/<branch>/<sha>
@@ -29,7 +30,7 @@ machine nothing: a person (or a session) goes on working, or waits in the backgr
       until the run (its ref, its commit or its number; the newest of this worktree's by default) ends: its summary,
       its files fetched; exits 0 when every shard passed
       (Stage 682) A run of more than one job is held on this Mac while a train is at the runners and remote runs have
-      their share (tools/remote_hold.py: 6 jobs, 3 hours at most; REMOTE_PRIORITY=1 past it, for a fix of main's red);
+      their share (tools/remote_hold.py: 6 jobs, (Stage 755) 15 minutes at most; REMOTE_PRIORITY=1 past it, for a fix of main's red);
       the branch's older run of the same command is cancelled (REMOTE_KEEP=1: kept)
   remote.py list
       this machine's runs, newest first, with their state
@@ -85,7 +86,10 @@ SHARDS_MOST = {"linux": 8, "macos": 3}
 # a remote run's shards run YIELD_PARALLEL at a time (the matrix's max-parallel), not all at once: the same work, longer,
 # so the train meets free runners. GitHub's free Linux runners are some twenty at once; on 2026-12-09 16:20 to 17:10
 # a train waited for them while remote shards held 6 to 14 (TDD 378).
-YIELD_PARALLEL = 8  # (Stage 722: every shard of a remote run beside a train on 40 runners; 3 with 20)
+# (Stage 755) a run's shards at once, at the least, whatever the others hold: twenty runs pushed at 12:56 on 12-22 each
+# planned one, and a walk of eight shards ran them one after another for an hour
+REMOTE_LEAST = int(os.environ.get("REMOTE_LEAST", "3"))
+YIELD_PARALLEL = 3 if int(os.environ.get("CI_RUNNERS") or 20) < 40 else 8  # (Stage 722/729: every shard beside a train on 40 runners; 3 with 20)
 POLL_S = 60  # (Stage 626) a run's state asked once a minute, one jobs list each time (was 15 s, three questions)
 POLL_MOST_S = 600  # GitHub not answering: asked again after twice as long, ten minutes at most
 
@@ -219,10 +223,35 @@ def expand(items, root=ROOT):
     return [i for i in re.split(r"[\s,]+", items) if i]
 
 
-def deal(items, shards):
-    """Items to shards, one each in turn (what a shard holds is said in its plan)."""
+WALK = re.compile(r"\bsmooth\s+(\{item\}|\$\{?ITEM\b)")
+
+
+def full_walk_of(command, items, again=None, guard=None):
+    """(Stage 724) A whole SM1 walk asked here (`chem_tool smooth {item}` over every experiment smooth_record walks):
+    smooth_record's guard, one full walk a stage (goes, said); any other run goes. Not asked again where smooth_record
+    itself asked it (SMOOTH_GUARDED)."""
+    if not WALK.search(command) or os.environ.get("SMOOTH_GUARDED"):
+        return True, ""
+    import smooth_record
+    ids = expand(items)
+    if not ids or not set(smooth_record.experiments()) <= set(ids):
+        return True, ""
+    return (guard or smooth_record.full_walk_here)(smooth_record.experiments(), again)
+
+
+def deal(items, shards, costs=None):
+    """Items to shards, one each in turn (what a shard holds is said in its plan); (Stage 732) with COSTS ({item: cost}),
+    the dearest first, each to the lightest shard: a session's walk dealt in list order had its longest of eight shards
+    at 425 units of cost against 280 balanced."""
     n = max(1, min(shards, len(items)))
-    return [items[i::n] for i in range(n)]
+    if not costs:
+        return [items[i::n] for i in range(n)]
+    loads = [[0.0, []] for _ in range(n)]
+    for item in sorted(items, key=lambda i: (-float(costs.get(i, 0) or 0), items.index(i))):
+        least = min(loads, key=lambda x: x[0])
+        least[0] += float(costs.get(item, 0) or 0)
+        least[1].append(item)
+    return [l[1] for l in loads if l[1]]
 
 
 def entries_regex(names):
@@ -889,8 +918,8 @@ def parallel_now(shards, train=None, others=None):
         except Exception as e:
             print(f"remote: whether a train runs could not be asked ({str(e)[:120]}): every shard at once", flush=True)
             return max(1, shards)
-    k, why = commit_gate.share_now(shards, api, own_run=os.environ.get("GITHUB_RUN_ID"), most=YIELD_PARALLEL,
-                                   train=train, held=others)
+    k, why = commit_gate.share_now(shards, api, own_run=os.environ.get("GITHUB_RUN_ID"), most=max(YIELD_PARALLEL, REMOTE_LEAST),
+                                   train=train, held=others, least=min(max(1, shards), REMOTE_LEAST))
     print(f"remote: {why}", flush=True)
     return k
 
@@ -922,7 +951,7 @@ def runner_build(os_):
         if targets != ["none"]:
             rc = build_tree("core", [] if targets == ["all"] else targets, jobs, env)
         items = expand(r.get("items")) or [""]
-        json.dump({"kind": "cmd", "shards": deal(items, r.get("shards") or SHARDS_MOST[os_])},
+        json.dump({"kind": "cmd", "shards": deal(items, r.get("shards") or SHARDS_MOST[os_], r.get("costs"))},
                   open(os.path.join(ROOT, ".ci", "plan.json"), "w"))
     if rc != 0:
         print(f"!! remote: the build failed ({rc})")
@@ -970,6 +999,21 @@ def gate_share(os_, build, out, leave=None, only=None):
     return 0
 
 
+# (Stage 732) a remote command's items run this many at once on a runner where the request says so (--together K), and a
+# smooth walk's (`chem_tool smooth {item}`) TOGETHER_WALK: a walk keeps 1.3 to 1.8 of a runner's 4 cores busy (measured,
+# run 51040888077: separate 5:12 for 360 s of CPU) and 160 to 210 MB, and its findings are the same under load (its
+# clock is its own, Stage 529: the walks of LAB_THREADS 2 and 4 were byte for byte alike but for their seconds)
+TOGETHER_WALK = 2
+TOGETHER_MOST = 8
+
+
+def together_of(r):
+    k = r.get("together")
+    if k is None:
+        k = TOGETHER_WALK if re.search(r"\bsmooth\s+[\"']?\{item\}", r.get("command") or "") else 1
+    return max(1, min(TOGETHER_MOST, int(k)))
+
+
 def runner_shard(os_, index):
     r = load_request()
     env = run_env(r, os_)
@@ -994,14 +1038,33 @@ def runner_shard(os_, index):
     elif plan.get("kind") == "cmd":
         items = plan["shards"][index]
         status["unit"], status["count"] = "items", len(items)
-        for item in items:
+        k = together_of(r)
+        status["together"] = k
+
+        def one(i, item):
             d = os.path.join(out, out_name(item))
             os.makedirs(d, exist_ok=True)
             cmd = r["command"].replace("{item}", item)
             e = dict(env, ITEM=item, OUT=d)
-            with open(log, "a") as f:
+            own = log if k == 1 else f"{log}.{i}"
+            with open(own, "a") as f:
                 f.write(f"\n=== {item or '(once)'}: {cmd}\n")
-            rc = sh(cmd, e, log)
+            return sh(cmd, e, own)
+        if k == 1:
+            rcs = [one(i, item) for i, item in enumerate(items)]
+        else:  # (Stage 732) K items at once, each its own log, joined in their order
+            import concurrent.futures
+            with concurrent.futures.ThreadPoolExecutor(max_workers=k) as pool:
+                rcs = list(pool.map(lambda a: one(*a), enumerate(items)))
+            with open(log, "a") as f:
+                for i in range(len(items)):
+                    try:
+                        with open(f"{log}.{i}") as g:
+                            f.write(g.read())
+                        os.remove(f"{log}.{i}")
+                    except OSError:
+                        pass
+        for item, rc in zip(items, rcs):
             if rc:
                 status["failed"].append(f"{item or 'the command'} (exit {rc})")
                 status["rc"] = rc
@@ -1194,8 +1257,43 @@ def self_test_682():
             os.environ.update({k: v for k, v in kept.items() if v is not None})
 
 
+def self_test_732():
+    """(Stage 732) a walk's items three at once on a runner, each its own log joined in order; others one at a time."""
+    global ROOT
+    assert together_of({"command": "timeout 3000 $(find . -name chem_tool) smooth {item} --json > $OUT/w.json"}) == TOGETHER_WALK
+    assert together_of({"command": 'chem_tool smooth "{item}" --json'}) == TOGETHER_WALK
+    assert together_of({"command": "chem_tool verify {item}"}) == 1 and together_of({"command": "x {item}", "together": 2}) == 2
+    assert together_of({"command": "chem_tool smooth {item}", "together": 1}) == 1 and together_of({"command": "x", "together": 99}) == TOGETHER_MOST
+    import tempfile
+    kept = ROOT
+    with tempfile.TemporaryDirectory() as d:
+        ROOT = d
+        try:
+            os.makedirs(os.path.join(d, ".remote"))
+            os.makedirs(os.path.join(d, ".ci"))
+            items = ["a", "b", "c"]
+            json.dump({"kind": "cmd", "command": "sleep 1; echo {item} > $OUT/got; [ {item} != b ]", "together": 3},
+                      open(os.path.join(d, REQUEST), "w"))
+            json.dump({"kind": "cmd", "shards": [items]}, open(os.path.join(d, ".ci", "plan.json"), "w"))
+            t0 = time.time()
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc = runner_shard("linux", 0)
+            took = time.time() - t0
+            st = json.load(open(os.path.join(d, ".ci", "out", "status-linux-0.json")))
+            assert rc == 1 and st["failed"] == ["b (exit 1)"] and st["together"] == 3, st
+            assert took < 2.5, took  # (three seconds' sleep in one)
+            for i in items:
+                assert open(os.path.join(d, ".ci", "out", i, "got")).read().strip() == i
+            log = open(os.path.join(d, ".ci", "out", "linux-0.log")).read()
+            assert log.index("=== a") < log.index("=== b") < log.index("=== c"), log
+            assert not [f for f in os.listdir(os.path.join(d, ".ci", "out")) if f.startswith("linux-0.log.")]
+        finally:
+            ROOT = kept
+
+
 def self_test():
     self_test_682()
+    self_test_732()
     assert [poll_after(a) for a in (0, 300, 900, 7200)] == [60, 60, 90, 180]  # (Stage 676)
     # (Stage 378) a train's gate under way: a few shards at a time; none, or not to be asked: all
     with contextlib.redirect_stdout(io.StringIO()):
@@ -1204,13 +1302,20 @@ def self_test():
         assert parallel_now(2, lambda: True, none) == 2 and parallel_now(0, lambda: True, none) == 1
         # (Stage 408) the others' share; (Stage 501) three at least, on twenty runners; (Stage 722) all eight on forty
         import commit_gate
-        live = (commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN)
+        live = (commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN, commit_gate.TRAIN_NEEDS)
         try:
-            commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN = 20, 3, 14
+            commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN, commit_gate.TRAIN_NEEDS = 20, 3, 14, 14
             assert parallel_now(8, lambda: True, lambda: (5, {"stage.yml": 5})) == 3
+            assert parallel_now(8, lambda: True, lambda: (130, {"remote.yml": 130}, 40)) == REMOTE_LEAST, "(Stage 755) never one for life"
         finally:
-            commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN = live
-        assert parallel_now(8, lambda: True, lambda: (5, {"stage.yml": 5})) == 8
+            commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN, commit_gate.TRAIN_NEEDS = live
+        try:  # (Stage 729) forty where the repository variable says so
+            commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN, commit_gate.TRAIN_NEEDS = 40, 6, 34, 26
+            yielded, globals()["YIELD_PARALLEL"] = YIELD_PARALLEL, 8
+            assert parallel_now(8, lambda: True, lambda: (5, {"stage.yml": 5})) == 8
+        finally:
+            commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN, commit_gate.TRAIN_NEEDS = live
+            globals()["YIELD_PARALLEL"] = yielded
 
         def refused():
             raise RuntimeError("HTTP 502")
@@ -1262,6 +1367,7 @@ def self_test():
     # items: dealt in turn, no shard empty
     assert deal(list("abcde"), 2) == [["a", "c", "e"], ["b", "d"]]
     assert deal(["a"], 8) == [["a"]]
+    assert deal(list("abcd"), 2, {"a": 1, "b": 9, "c": 5, "d": 5}) == [["b", "a"], ["c", "d"]]  # (Stage 732)
     assert expand("a, b c") == ["a", "b", "c"]
     assert len(expand("@experiments")) >= len(expand("@surveyed")) > 0
     assert out_name("") == "out" and out_name("a+b") == "a+b"
@@ -1381,11 +1487,17 @@ def main(argv):
             o = parse(args, {"no_wait": bool})
             return gate_away(no_wait=bool(o.get("no_wait")))
         if cmd == "cmd":
-            o = parse(args, {"os": str, "build": lambda s: s.split(","), "items": str, "shards": int, "no_wait": bool})
+            o = parse(args, {"os": str, "build": lambda s: s.split(","), "items": str, "shards": int, "no_wait": bool, "together": int,
+                             "costs": json.loads, "again": str})
             command = " ".join(o.get("rest") or [])
             if not command:
                 raise SystemExit("remote: cmd needs -- COMMAND")
             items = o.get("items")
+            goes, said = full_walk_of(command, items, o.pop("again", None))
+            if said:
+                print(said, flush=True)
+            if not goes:
+                return 2
             req = {"version": 1, "kind": "cmd", "command": command, "what": command[:120],
                    **{k: v for k, v in o.items() if k not in ("no_wait", "rest")}}
             if items and not items.startswith("@"):

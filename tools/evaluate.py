@@ -341,8 +341,10 @@ def cmd_freeze(a, cases):
         if was and was["sha256"] == sha:
             print("%s: frozen already" % name)
             continue
-        if was and cases[name] != "development":
-            raise Refused("%s: a %s case is frozen once (§4): its files changed since %s" % (name, cases[name], was["at"]))
+        if was and cases[name] != "development" and (was.get("read") or not a.again):
+            # (Stage 707, the inbox's request 192) a case written wrong is mended, its reason kept, only before any reading
+            raise Refused("%s: a %s case is frozen once (§4): its files changed since %s%s" % (name, cases[name], was["at"],
+                          "; it was read on %s" % was["read"] if was.get("read") else "; --again WHY only before any reading of it"))
         if was and not a.again:
             raise Refused("%s: frozen at %s and changed since: --again WHY (a development case's fault of the method)" % (name, was["at"]))
         entry = {"sha256": sha, "at": datetime.date.today().isoformat(), "files": files_of(a.runs, run), "history": (was or {}).get("history", [])}
@@ -386,7 +388,13 @@ def cmd_score(a, cases):
             why.append("not frozen as it is: freeze it before its first run (§4)")
         if why:
             raise Refused("%s: %s" % (run["case"], "; ".join(why)))
-        results.append(dict(score_run(a.tool, a.runs, run), set=cases[run["case"]]))
+        result = score_run(a.tool, a.runs, run)
+        if cases[run["case"]] != "development" and not was.get("read"):
+            was["read"] = datetime.date.today().isoformat()  # (Stage 707) read: never frozen again
+            with open(os.path.join(a.runs, "frozen.json"), "w", encoding="utf-8") as f:
+                json.dump(frozen, f, indent=1, sort_keys=True)
+                f.write("\n")
+        results.append(dict(result, set=cases[run["case"]]))
     test = sets == {"test"}
     if a.json:
         out = {"results": [] if test else results}
@@ -421,7 +429,7 @@ def main(argv):
     p.add_argument("--cases", default=CASES, help="chem-evaluation-cases/1 (the sealed test set's own, where it is scored)")
     p.add_argument("--tool", default=TOOL)
     p.add_argument("--set", choices=("development", "validation", "test"))
-    p.add_argument("--again", help="why a development case's frozen files changed")
+    p.add_argument("--again", help="why a frozen case's files changed (a validation or test case only before any reading of it)")
     p.add_argument("--json", action="store_true")
     a = p.parse_args(argv)
     cases = {c["name"]: c["set"] for c in load(a.cases)["cases"]}
