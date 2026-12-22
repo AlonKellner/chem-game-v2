@@ -91,7 +91,7 @@ std::string TextPlayer::help() {
 		   "click NAME              press and let go of the left button on it (an item: picks it up; again elsewhere: puts it down)\n"
 		   "right NAME              the right button (an item: chooses it, or its menu while you hold another)\n"
 		   "drag NAME to NAME       press on the first, let go on the second\n"
-		   "hover NAME              move the pointer over it; its readout follows\n"
+		   "hover NAME              move the pointer over it; its readout follows; a booknote's panel opens\n"
 		   "wheel NAME up|down [N]  turn the wheel over it, N notches (a list scrolls, the bench zooms)\n"
 		   "type TEXT               into the field you clicked\n"
 		   "key NAME                enter, escape, backspace, tab, back-tab, up, down, left, right, undo\n"

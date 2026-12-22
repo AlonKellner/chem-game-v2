@@ -1217,7 +1217,9 @@ python3 -I tools/play.py close                  # what was told, the report and 
 
 - **What you see is a player's**: a name not on the screen is refused. A panel that is closed, a tab, a row of the cabinet
   or the list out of sight and a readout that follows the pointer have to be come to as a player does: `click` its
-  button or tab, `wheel cabinet down 3`, `hover item:flask` and then `read`.
+  button or tab, `wheel cabinet down 3`, `hover item:flask` and then `read`. Supplies, Storage and the details are shut
+  behind their booknotes (Stage 679): `hover booknote:supplies` opens Supplies, and what is in it is on the screen
+  while the pointer stays within its reach; `click` on a booknote pins its panel open.
 - **`report stuck:`** says you could not do it, **`report confused:`** that you did not understand it. Say it in the words
   that confused you: those are what a tutorial's or a puzzle's author needs. `bug:` and `note:` for the rest.
 - A play is kept between shell calls by a small process of its own, which ends by itself after half an hour with nothing
