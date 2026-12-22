@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## 0.765.1 (2026-12-22, Stage 727; sand, white quartz)
+
+- `docs/TDD_727_SAND.md` (T-PUZ-4; inbox q218 a). A new substance, no behaviour of what was there: no record moves.
+- **Sand** (`quartz`): pure alpha-quartz, SiO2, a solid of its own form beside the glass wall's species (Stage 470).
+  JANAF's enthalpy of formation (-910.86 kJ/mol) and its Shomate fit's Cp and S at 298.15 K (44.58, 41.46 J/(mol K));
+  the Handbook of Mineralogy's density (2.65 g/cm3) and grains' index (1.547); white as the white powders (0.85).
+  Inert: no reaction is listed for it (GAME_SPEC §20 `sand_inert`: its slight solubility and hot bases left out). The
+  cabinet gives a jar of it, as every solid with a thermodynamic row.
+
 ## 0.765.0 (2026-12-22, Stage 765; a second game lane takes a branch apart from its first lane's train)
 
 - `docs/TDD_765_SECOND_LANE_APART.md`. Tooling only: no behaviour of the lab and no record moves.

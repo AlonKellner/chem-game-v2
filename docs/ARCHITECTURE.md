@@ -1088,6 +1088,7 @@ header. The clauses stage by stage follow, a section a layer.
   Stage 238: `schema/chem-settings-1.json`; the command `rules`; chem-journal/1's `player`.
   Stage 243: chem-settings/1's `replay_folders`.
   Stage 282: `benches/boiling_point.json` and `tutorials/boiling_point.json` (the experiment `boiling_point`: two burners in a bench's supplies), `bench/verify/boiling_point.jsonl`; `benches/sulfate.json` and `tutorials/sulfate.json` (the experiment `sulfate`), `bench/verify/sulfate.jsonl`.
+  Stage 727 (`docs/TDD_727_SAND.md`): `species.json`'s `quartz` (sand: SiO2, its form `quartz`, beside `glass`), its rows in `optics/media.json`, `grains.json`, `sources.json`, `simplifications.json` (`sand_inert`); `native/tests/game/test_sand.cpp`.
   Stage 673: `benches/nernst.json`, `benches/entropy.json` and their `tutorials/` (the experiments `nernst` and `entropy`), their `bench/verify/` and `bench/smooth/` records; `native/tests/game/test_first_year.cpp`, the first-year track's experiments.
   Stage 719: `benches/glassware.json` and `tutorials/glassware.json` (the experiment `glassware`, first-year experiment 1), its `bench/verify/` and `bench/smooth/` records.
   Stage 689 (`docs/TDD_689_IN_THE_WAY.md`): `ui_impl.hpp`'s `InTheWay`, `in_the_way`, `may_clear`, `clears`, `keep_refusal`, `frees` (`ui_menu.cpp`), called by `act` (`ui_controls.cpp`), `allowed_click`, `guided_drop` and a pour's end (`ui.cpp`); `ui_kinds.hpp`'s `takes_on`; `hosts/headless/skips.cpp` (`chem_tool skips`; ctest `chem_tool_skips`); `native/tests/game/test_in_the_way.cpp`.
