@@ -25,13 +25,15 @@ for f in $(cd engines/godot && find tests $( [ -d scripts ] && echo scripts ) $(
 	fi
 done
 LOG=$(mktemp "${TMPDIR:-/tmp}/chem_gut.XXXXXX")
-"$GODOT" --headless --path engines/godot -s addons/gut/gut_cmdln.gd -gconfig= -gdir=res://tests -gprefix=test_ -gsuffix=.gd -gexit > "$LOG" 2>&1
+# (Stage 772) at most SUITE_MOST_S (it takes some 20 s): one that hung held a runner for 40 minutes and said nothing (12-22)
+perl -e 'alarm shift; exec @ARGV' "${SUITE_MOST_S:-600}" "$GODOT" --headless --path engines/godot -s addons/gut/gut_cmdln.gd -gconfig= -gdir=res://tests -gprefix=test_ -gsuffix=.gd -gexit > "$LOG" 2>&1
 clean=$(sed 's/\x1b\[[0-9;]*m//g' "$LOG")
 pass=$(grep -E "^Passing Tests" <<< "$clean" | awk '{print $3}')
 fail=$(grep -E "^Failing Tests" <<< "$clean" | awk '{print $3}')
 status=0
 if [ -z "$pass" ]; then
 	echo "!! the suite did not finish (see $LOG)"
+	tail -15 <<< "$clean" | sed 's/^/   /'
 	status=1
 fi
 if grep -qE "SCRIPT ERROR|Parse Error|Failed to load" <<< "$clean"; then
