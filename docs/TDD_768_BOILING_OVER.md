@@ -71,9 +71,29 @@ saved.
 
 ## 4. Every experiment
 
-The records (`make records`) hold every experiment's session: none boils over (none's readings take a "boiled over"
-danger). What moved: see §5.
+The records (`make records`, 2026-12-22, on main to Stage 798): one experiment moved, dumas. The first records found its
+bath boiling over in its tutorial's own steps (7.1 g over its brim at 938 s, five dangers): 750 mL in a 1000 mL beaker
+with the 250 mL flask stood in it is about 90 mL under its brim, and at half a valve it swells about 12%. Real, not
+false (a bath that full slops over), but a tutorial must not lead to a danger. Two findings:
+
+- **One notice a boil-over** (the five were the build's): how far under its brim it stood was read from its own
+  liquid's level, not counting the flask stood in it, so it seemed 2 cm clear each step after it ran over, and its
+  notice came again. Now from the room left over its liquid (its cell's, less what stands in it) across its mouth.
+- **dumas's bath** (the inbox for the user, q367: A): 650 mL in the 1000 mL beaker left the flask's top out of the bath,
+  its vapour condensing there (the molar mass 91 against 58, its tolerance 14.5): the method needs the flask as deep.
+  So 1300 mL in a 2000 mL beaker, the flask as deep and 5 cm under its brim, filled from the hot tap at 60 C (a
+  building's hot water stored at 60 C, at least 50 C at a tap: HSE L8) so that it boils as soon: dumas's session 2218 s
+  of lab time (2333 before), its answer 45.51 (45.53).
+
+No other experiment's record moved: none boils over, none comes within a centimetre of its brim.
 
 ## 5. Records and cost
 
-(made at the sign-off's ask)
+- dumas: its bath's readings (1300 g, 60 C at the start, its dissolved air and steam with it), the flask's vapour at
+  98.0 C (96.6) when the liquid has gone, the unknown's 7.39 g (7.37); the answer 45.51 (45.53). `data/times.json`:
+  dumas about 28 min. alum's and solubility's points in their last figures.
+- Cost: the swell is read only where a vessel is over 60 C or swollen (a floor boils under a bulk below its boiling
+  point); under, only its warning before it boils, a quarter of a lab-second at a time. Every experiment holds its pace
+  (`data/pace.json` unchanged).
+- The look (`build/boil/boil_play.json`, the evidence's pictures): the qualitative bench's first test tube with 13 mL of
+  its dilute acid on a full flame: warned at 7.3 s, boiling at 125 s, boiled over at 135.9 s (13.9 to 9.6 mL).
