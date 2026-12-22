@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 757; a branch whose own gate failed on golden records alone boards)
+## 0.765.4 (2026-12-22, Stage 757; a branch whose own gate failed on golden records alone boards)
 
 - `docs/TDD_757_RECORDS_BOARD.md`. Tooling only: no behaviour of the lab and no record moves.
 - A branch whose own gate failed on golden records alone (main merged in, say) boards its train, which makes them again
