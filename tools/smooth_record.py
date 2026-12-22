@@ -343,7 +343,7 @@ def walk(ids, write, approved, again=None):
         return 2
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()  # (Stage 696)
     p = subprocess.Popen([sys.executable, "-I", "tools/remote.py", "cmd", "--build", "chem_tool", "--shards", str(min(8, len(ids))),
-                          "--items", " ".join(ids), "--", command], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                          "--items", " ".join(ids), "--costs", json.dumps(costs_of(ids, KEPT)), "--", command], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                          env=dict(os.environ, SMOOTH_GUARDED="1"))
     out = None
     for line in p.stdout:
