@@ -1,61 +1,82 @@
-// (Stage 714 prototype) a wall's thermal stress, read from its cells' face fluxes
+// Glass that cracks from sudden heat or cold (GAME_SPEC §6 "Glass that cracks", Stage 714,
+// docs/TDD_714_GLASS_CRACKS.md): each step, each vessel's wall's thermal stress read from its cells (lab/shock.hpp);
+// past half its strength a warning, at it a crack where it peaked, its liquid let out below the crack into the floor's
+// puddle there. Warned, never refused (the user's rule); W3 off, its glass does not break.
 #include "lab_impl.hpp"
 
+#include "lab/shock.hpp"
+#include "chem/math.hpp"
+
+#include <algorithm>
 #include <cmath>
-#include <cstdio>
-#include <cstdlib>
+#include <cstdio> // SWEEP-ONLY
+#include <cstdlib> // SWEEP-ONLY
 
 namespace lab {
 
 namespace {
-// what a cell touching glass draws from its surface at the instant they meet: its effusivity sqrt(k rho c), J/(m2 K s^1/2)
-// (0: gas, or nothing condensed)
-double effusivity(const chem::SpeciesTable &table, const chem::CellState &cell, const chem::CellMeta *meta, double kelvin) {
+
+// what a cell touching glass takes its surface to at once: its effusivity sqrt(k rho c) (J/(m^2 K s^1/2)), of its
+// condensed part alone (a liquid's: the solvent's conductivity; a solid's alone: its largest solid's); 0 for gas
+double contact_effusivity(const chem::SpeciesTable &table, const chem::CellState &cell, const chem::CellMeta *meta, double kelvin) {
 	const chem::Fill fill = chem::fill_of(table, cell, kelvin, meta);
 	if (!fill.defined || !(fill.condensed > 1e-12)) {
 		return 0.0;
 	}
 	bool liquid = false;
-	double solid_k = 0.0, solid_v = 0.0;
+	double solid_k = 0.0, solid_mol = 0.0, heat = 0.0;
 	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 		const chem::SpeciesDef &d = table.species(chem::SpeciesId{ static_cast<int32_t>(s) });
-		if (cell.amount[s] <= 0 || d.wall) {
+		if (cell.amount[s] <= 0 || d.wall || d.phase == chem::Phase::Gas) {
 			continue;
 		}
+		const double mol = static_cast<double>(cell.amount[s]) * 1e-12;
+		heat += mol * d.cp;
 		if (d.phase == chem::Phase::Liquid || d.phase == chem::Phase::Aqueous) {
 			liquid = true;
-		} else if (d.phase == chem::Phase::Solid && d.conductivity > 0.0) {
-			const double v = static_cast<double>(cell.amount[s]) * 1e-12;
-			if (v > solid_v) {
-				solid_v = v;
-				solid_k = d.conductivity;
-			}
+		} else if (d.conductivity > 0.0 && mol > solid_mol) {
+			solid_mol = mol;
+			solid_k = d.conductivity;
 		}
 	}
 	const double k = liquid ? chem::solvent_at(table, kelvin).k : solid_k;
-	const chem::Thermal th = chem::thermal_state(table, cell, meta);
-	if (!(k > 0.0) || !th.defined) {
-		return 0.0;
-	}
-	return std::sqrt(k * th.heat_capacity / fill.condensed);
+	const double v = k * heat / fill.condensed;
+	return v > 0.0 ? std::sqrt(v) : 0.0;
 }
+
 } // namespace
 
-auto Lab::Impl::strain_walls() -> void {
-	static const bool show = std::getenv("CHEM_STRAIN") != nullptr;
-	if (!show) {
-		return;
+auto Lab::Impl::wall_material(const Item &x) const -> const shock::Material * {
+	if (x.rings.size() != 3) {
+		return nullptr;
 	}
-	const double E = 63e9, nu = 0.2, alpha = 3.3e-6, rho_c = 2230.0 * 800.0;
-	const double sigma_f = 13.5e6;
+	const chem::CellState &floor = world().snapshot_cell(x.rings.front());
+	for (size_t s = floor.amount.first(); s < floor.amount.size(); s = floor.amount.after(s)) {
+		const chem::SpeciesDef &d = table().species(chem::SpeciesId{ static_cast<int32_t>(s) });
+		if (d.wall && floor.amount[s] > 0) {
+			return shock::material(d.id);
+		}
+	}
+	return nullptr;
+}
+
+auto Lab::Impl::strain_walls() -> void {
 	const double dt = chem::ticks_seconds(sim->step_ticks());
 	const uint16_t heat_bit = chem::process_bit(chem::Process::Heat);
-	for (Item &x : items) {
-		if (x.rings.size() != 3 || x.retired || x.burst || world().meta(x.cell).frozen) {
+	const double warn = shock::warn_share();
+	for (size_t i = 0; i < items.size(); ++i) {
+		Item &x = items[i];
+		if (x.kind != Kind::Vessel || x.rings.size() != 3 || x.retired || x.burst || world().meta(x.cell).frozen) {
 			continue;
 		}
 		const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
-		if (g == nullptr) {
+		const shock::Material *m = g != nullptr ? wall_material(x) : nullptr;
+		if (m == nullptr) {
+			continue;
+		}
+		const shock::Props p = shock::props(*m, table());
+		const double strength = shock::strength(*m, table()), stiff = shock::stiffness(*m), own_e = shock::effusivity(p);
+		if (!(strength > 0.0) || !(p.conductivity > 0.0)) {
 			continue;
 		}
 		const std::vector<walls::Ring> rings = rings_now(x, g);
@@ -63,132 +84,153 @@ auto Lab::Impl::strain_walls() -> void {
 		for (const CellId c : layers_of(x)) {
 			column.push_back(c);
 		}
-		double worst = 0.0;
-		std::string why;
-		static const char *const names[5] = { "qs_floor", "qs_wall", "onset", "along_foot", "along_rest" };
-		const auto term = [&](int i, double v, const char *where) {
-			if (v > 1.05 * x.strain_term[i] && v > 2e6) {
-				x.strain_term[i] = v;
-				std::fprintf(stderr, "term %s %s t=%.1fs %.2f MPa %s\n", names[i], x.id.c_str(), chem::ticks_seconds(world().ticks()), v / 1e6, where);
-			}
-		};
-		const chem::CellState &floor_cell = world().snapshot_cell(x.rings.front());
-		const chem::SpeciesDef *wall = nullptr;
-		for (size_t s = floor_cell.amount.first(); s < floor_cell.amount.size() && wall == nullptr; s = floor_cell.amount.after(s)) {
-			const chem::SpeciesDef &d = table().species(chem::SpeciesId{ static_cast<int32_t>(s) });
-			wall = d.wall && floor_cell.amount[s] > 0 ? &d : nullptr;
-		}
-		if (wall == nullptr || !(wall->conductivity > 0.0)) {
-			continue;
-		}
-		const double kc = wall->conductivity;
-		why = std::string(wall->id) + " ";
+		double worst = 0.0, at_cm = 0.0;
+		int cause = 0; // 0 its heat through it, 1 a sudden contact, 2 along its wall
 		for (size_t k = 0; k < 3; ++k) {
 			const walls::Ring &r = rings[k];
 			double tw = 0.0;
 			if (!sim->temperature(x.rings[k], tw)) {
 				continue;
 			}
-			double q_in = 0.0, q_out = 0.0; // W into the glass through each face
-			double d_now[2] = { 0.0, 0.0 }; // the onset deviation each face's contacts would give, inside and out (K: + colder surface)
-			const double e_glass = std::sqrt(kc * rho_c);
+			// what each face takes in (W) and what its contacts would take its surface to at once (K, the surface colder)
+			double in_w = 0.0, out_w = 0.0, now[2] = { 0.0, 0.0 };
 			for (const int32_t at : world().edges_of(x.rings[k])) {
 				const Edge &e = world().edges()[static_cast<size_t>(at)];
 				const CellId other = e.a == x.rings[k] ? e.b : e.a;
-				if (!e.open || e.phases != PHASES_NONE || !(e.conductance > 0.0) || (e.off & heat_bit) != 0) {
-					continue;
-				}
-				if (std::find(x.rings.begin(), x.rings.end(), other) != x.rings.end()) {
+				if (!e.open || e.phases != PHASES_NONE || !(e.conductance > 0.0) || (e.off & heat_bit) != 0 ||
+					std::find(x.rings.begin(), x.rings.end(), other) != x.rings.end()) {
 					continue;
 				}
 				double to = 0.0;
-				const bool is_room = other == room;
-				if (is_room) {
+				if (other == room) {
 					to = world().meta(room).reservoir_temperature;
 				} else if (!sim->temperature(other, to) || !(to > 0.0)) {
 					continue;
 				}
 				const bool inside = std::find(column.begin(), column.end(), other) != column.end() ||
 					std::any_of(x.contacts.begin(), x.contacts.end(), [&](const Item::Contact &c) { return c.cell == other; });
-				(inside ? q_in : q_out) += e.conductance * (to - tw);
-				if (!is_room) {
-					const double ec = effusivity(table(), world().snapshot_cell(other), &world().meta(other), to);
-					const double d = ec / (ec + e_glass) * (tw - to);
-					double &slot = d_now[inside ? 0 : 1];
-					slot = std::max(slot, d);
+				(inside ? in_w : out_w) += e.conductance * (to - tw);
+				if (other != room) {
+					const double share = shock::contact_share(own_e, contact_effusivity(table(), world().snapshot_cell(other), &world().meta(other), to));
+					double &face = now[inside ? 0 : 1];
+					face = std::max(face, share * (tw - to));
 				}
 			}
-			const double diff = kc / rho_c;
-			const double t = r.thickness_cm * 1e-2;
-			const double a_in = r.inside_cm2 * 1e-4, a_out = r.outside_cm2 * 1e-4;
-			if (!(a_in > 0.0) || !(a_out > 0.0) || !(t > 0.0)) {
+			const double t = r.thickness_cm * 1e-2, a_in = r.inside_cm2 * 1e-4, a_out = r.outside_cm2 * 1e-4;
+			if (!(t > 0.0) || !(a_in > 0.0) || !(a_out > 0.0)) {
 				continue;
 			}
-			const double q0 = q_out / a_out, q1 = -q_in / a_in; // +x from the outside face (x=0) to the inside (x=t)
-			const double out_minus_mean = t * (2.0 * q0 + q1) / (6.0 * kc), in_minus_mean = -t * (q0 + 2.0 * q1) / (6.0 * kc);
-			// (a) quasi-steady: a floor is a plate free to bow: only the profile's curve stresses it; a wall's ring is held
-			// round by its curvature: its faces against its mean
-			const double qs = k == 0 ? std::max((q1 - q0) * t / (12.0 * kc), 0.0) : std::max({ -out_minus_mean, -in_minus_mean, 0.0 });
-			// (b) onset: what a face's contacts draw at once, relaxing over the slab's own time
-			const double tau = t * t / (PI * PI * diff), fade = std::exp(-dt / tau);
+			const double q_out = out_w / a_out, q_in = in_w / a_in;
+			const double through = shock::through(shock::slab(q_out, q_in, t, p.conductivity), q_out, q_in, t, p.conductivity, k == 0);
+			const double fade = chem::portable::exp(-dt / std::max(shock::relax_s(t, p.conductivity, p.rho_c()), 1e-9));
 			double onset = 0.0;
 			for (int f = 0; f < 2; ++f) {
-				double &xs = x.strain_x[k][f];
-				double &prev = x.strain_d[k][f];
-				xs = x.strain_seen ? xs * fade + std::max(d_now[f] - prev, 0.0) : 0.0;
-				prev = d_now[f];
-				onset = std::max(onset, xs);
+				x.onset_k[k][f] = x.strain_seen ? shock::onset(x.onset_k[k][f], now[f], x.onset_was[k][f], fade) : 0.0;
+				x.onset_was[k][f] = now[f];
+				onset = std::max(onset, x.onset_k[k][f]);
 			}
-			const double s = E * alpha / (1.0 - nu) * std::max(qs, onset);
-			{
-				char b[200];
-				std::snprintf(b, sizeof b, "ring %zu glass %.0fC", k, tw - 273.15);
-				term(k == 0 ? 0 : 1, E * alpha / (1.0 - nu) * qs, b);
-				term(2, E * alpha / (1.0 - nu) * onset, b);
-			}
+			const double s = stiff * std::max(through, onset) / strength;
 			if (s > worst) {
 				worst = s;
-				char b[200];
-				std::snprintf(b, sizeof b, "ring %zu glass %.0fC: qs %.1f K onset %.1f K", k, tw - 273.15, qs, onset);
-				why = std::string(wall->id) + " " + b;
+				cause = onset > through ? 1 : 0;
+				at_cm = k == 0 ? 0.0 : 0.5 * (r.from + r.to);
 			}
 		}
-		// (c) along the wall: the hoop stress of a shell held to its neighbours, the profile against its own smoothing
-		if (x.profile.length() > 0.0) {
+		// along its wall: once a profile is made, from a shell's length over its foot (lab/shock.hpp)
+		if (x.profile.length() > 0.0 && x.profile_made != x.hoop_made) {
+			x.hoop_made = x.profile_made;
 			const walls::Ring &r = rings[1];
-			const double t = r.thickness_cm * 1e-2, radius = std::max(r.radius * 1e-2 + 0.5 * t, 1e-4);
-			const double beta = std::pow(3.0 * (1.0 - nu * nu) / (radius * radius * t * t), 0.25);
-			const double len = x.profile.length();
-			const auto at = [&](double s) { return x.profile.at(std::clamp(s, 0.0, len)); };
-			const int n = 48, m = 24;
-			const double reach = 2.0 * PI / beta, h = reach / m;
-			for (int i = 0; i <= n; ++i) {
-				const double s = len * i / n;
-				double sum = 0.0, wsum = 0.0;
-				for (int j = -m; j <= m; ++j) {
-					const double u = h * j, w = std::exp(-beta * std::fabs(u)) * (std::cos(beta * u) + std::sin(beta * std::fabs(u)));
-					sum += w * at(s + u);
-					wsum += w;
-				}
-				const double hoop = E * alpha * (sum / wsum - at(s));
-				{
-					char b[200];
-					std::snprintf(b, sizeof b, "at %.1f cm of %.1f (split %.1f)", s * 100, len * 100, x.profile.split() * 100);
-					term(s < reach ? 3 : 4, hoop, b);
-				}
-				if (hoop > worst) {
-					worst = hoop;
-					char b[200];
-					std::snprintf(b, sizeof b, "along at %.1f cm of %.1f (split %.1f): %.1f K", s * 100, len * 100, x.profile.split() * 100, sum / wsum - at(s));
-					why = std::string(wall->id) + " " + b;
-				}
-			}
+			const double t = r.thickness_cm * 1e-2, beta = shock::shell_beta(std::max(r.radius * 1e-2 + 0.5 * t, 1e-4), t, m->poisson);
+			double where = 0.0;
+			x.hoop_k = beta > 0.0 ? shock::hoop([&](double s) { return x.profile.at(s); }, x.profile.length(), PI / beta, beta, 24, &where) : 0.0;
+			x.hoop_cm = x.profile_from + where * 100.0;
+		}
+		const double along = x.profile.length() > 0.0 ? m->young * m->expansion * x.hoop_k / strength : 0.0;
+		if (along > worst) {
+			worst = along;
+			cause = 2;
+			at_cm = x.hoop_cm;
 		}
 		x.strain_seen = true;
-		if (worst > 1.05 * x.strain_peak && worst > 0.2 * sigma_f) {
-			x.strain_peak = worst;
-			std::fprintf(stderr, "strain %s t=%.1fs %.2f MPa = %.2f of it: %s\n", x.id.c_str(), chem::ticks_seconds(world().ticks()), worst / 1e6, worst / sigma_f, why.c_str());
+		x.strain = worst;
+		if (static const bool shown = std::getenv("CHEM_STRAIN") != nullptr; shown && worst > 0.3 && worst > 1.05 * x.strain_most) { // SWEEP-ONLY
+			std::fprintf(stderr, "strain %s %s t=%.1fs %.3f cause %d at %.1f cm\n", x.id.c_str(), m->id.c_str(), chem::ticks_seconds(world().ticks()), worst, cause, at_cm); // SWEEP-ONLY
+		} // SWEEP-ONLY
+		x.strain_most = std::max(x.strain_most, worst);
+		if (x.cracked) {
+			continue;
 		}
+		static const char *const causes[3] = { "the heat through its glass", "a sudden cold on its hot glass", "its glass colder than the glass about it" };
+		if (worst >= 1.0 && knob_on(x, knobs::Knob::SafetyBurst)) {
+			crack(i, at_cm, worst, causes[cause]);
+			continue;
+		}
+		if (worst >= warn && !x.strain_warned) {
+			x.strain_warned = true;
+			note(Notice::Warning, x.id, x.id + text_of("'s glass is strained: %.0f %% of what cracks it", 100.0 * worst) + " (" + causes[cause] + ")");
+		} else if (worst < 0.8 * warn) {
+			x.strain_warned = false;
+		}
+	}
+}
+
+auto Lab::Impl::crack(size_t i, double at_cm, double ratio, const std::string &cause) -> void {
+	Item &x = items[i];
+	x.cracked = true;
+	x.crack_cm = std::max(at_cm, 0.0);
+	x.crack_ticks = world().ticks();
+	x.cracked_at = ratio;
+	events.push_back(Event{ static_cast<int64_t>(world().step()), world().ticks(), "cracked", x.id });
+	note(Notice::Danger, x.id,
+		x.id + text_of(" cracked at %.1f s", chem::ticks_seconds(world().ticks())) + " (" + cause + ")" +
+			(x.crack_cm > 0.0 ? text_of(": it leaks below %.1f cm", x.crack_cm) : std::string(": its floor leaks")));
+}
+
+auto Lab::Impl::set_cracks() -> void {
+	for (Item &x : items) {
+		if (!x.cracked || x.retired || x.burst || world().meta(x.cell).frozen) {
+			continue;
+		}
+		const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+		const int tray_at = find("tray");
+		const CellId onto = x.col >= 0 ? puddle_at(item_x_cm(x)) : tray_at >= 0 ? items[static_cast<size_t>(tray_at)].cell : CellId{};
+		if (g == nullptr || onto.index < 0) {
+			continue;
+		}
+		EdgeId edge = drain_from(x, onto);
+		if (edge.index < 0 && world().connect_drain(lowest_cell(x), onto, &edge) != Refusal::None) {
+			continue;
+		}
+		// its level over the crack, the liquid its slit lets out (the floor's across it under the whole head)
+		const Fill held = fill(x);
+		const double level_m = held.defined ? std::max(g->level(held.condensed * 1e6) - g->floor, 0.0) / 100.0 : 0.0;
+		const bool floor = !(x.crack_cm > g->floor);
+		const double rate = shock::slit_m3_s(shock::crack(), floor ? 0.0 : (x.crack_cm - g->floor) / 100.0, level_m, floor);
+		world().set_drain(edge, std::min(rate, liquid_m3(x.cell) / sim->step_seconds()), 0.0, 0.0);
+	}
+}
+
+auto Lab::Impl::warn_pour_shock(const Item &from, const Item &into) -> void {
+	// (Stage 714) before a pour: what the poured liquid would take the hottest glass it lands on to at once
+	const shock::Material *m = wall_material(into);
+	if (m == nullptr || into.cracked || !knob_on(into, knobs::Knob::SafetyBurst)) {
+		return;
+	}
+	const shock::Props p = shock::props(*m, table());
+	const double strength = shock::strength(*m, table());
+	double poured = 0.0, glass_k = 0.0, wet = 0.0;
+	if (!(strength > 0.0) || !sim->temperature(from.cell, poured) || !sim->temperature(into.rings[0], glass_k)) {
+		return;
+	}
+	if (sim->temperature(into.rings[1], wet)) {
+		glass_k = std::max(glass_k, wet);
+	}
+	const double e = contact_effusivity(table(), world().snapshot_cell(from.cell), &world().meta(from.cell), poured);
+	const double ratio = shock::stiffness(*m) * shock::contact_share(shock::effusivity(p), e) * (glass_k - poured) / strength;
+	if (ratio >= shock::warn_share()) {
+		note(Notice::Warning, into.id,
+			text_of("pouring %.0f C ", poured - 273.15) + from.id + " into the " + text_of("%.0f C ", glass_k - 273.15) + into.id + " can crack its glass" +
+				text_of(" (%.0f %% of what cracks it)", 100.0 * ratio));
 	}
 }
 

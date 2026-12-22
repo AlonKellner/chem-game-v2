@@ -1,0 +1,239 @@
+// Glass that cracks from sudden heat or cold (GAME_SPEC §6 "Glass that cracks", Stage 714): the materials and their
+// strength at their makers' own conditions, the three readings of a wall's thermal stress, a crack's slit, and CR1.
+#include "chem/species.hpp"
+#include "lab/shock.hpp"
+#include "lab/lab.hpp"
+#include "lab/tables.hpp"
+
+#include <doctest/doctest.h>
+
+#include <cmath>
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace {
+
+const chem::SpeciesTable &table() { return *lab::builtin_tables().species; }
+
+// the step that takes a material to its strength where water meets it at once (K)
+double water_step(const lab::shock::Material &m) {
+	using namespace lab::shock;
+	const double own = effusivity(props(m, table())), water = water_effusivity(table(), rated_kelvin());
+	return strength(m, table()) / (stiffness(m) * contact_share(own, water));
+}
+
+} // namespace
+
+TEST_CASE("measured: DURAN's glass cracks at the 100 K step its maker rates it to, quenched in water at 20 C (Stage 714)") {
+	using namespace lab::shock;
+	const Material *glass = material("glass");
+	REQUIRE(glass != nullptr);
+	// SCHOTT's DURAN data (E 63 GPa, nu 0.2, alpha 3.3e-6/K) and DWK's DURAN brochure's thermal shock resistance up to
+	// 100 K: the source's own step, at once into water, is the strength itself
+	CHECK(glass->young == doctest::Approx(63e9));
+	CHECK(glass->poisson == doctest::Approx(0.2));
+	CHECK(glass->expansion == doctest::Approx(3.3e-6));
+	CHECK(water_step(*glass) == doctest::Approx(100.0).epsilon(1e-12));
+	// water's effusivity near glass's: the surface takes a little over half the step (0.52), about 13.5 MPa
+	const double share = contact_share(effusivity(props(*glass, table())), water_effusivity(table(), rated_kelvin()));
+	CHECK(share == doctest::Approx(0.52).epsilon(0.01));
+	CHECK(strength(*glass, table()) == doctest::Approx(13.5e6).epsilon(0.01));
+}
+
+TEST_CASE("measured: soda-lime glass cracks at about 31 K in water, fused silica at about 550 K, porcelain at 300 K (Stage 714)") {
+	using namespace lab::shock;
+	const Material *soda = material("soda_lime"), *silica = material("fused_silica"), *porcelain = material("porcelain");
+	REQUIRE(soda != nullptr);
+	REQUIRE(silica != nullptr);
+	REQUIRE(porcelain != nullptr);
+	// soda-lime and fused silica take borosilicate's strength (the same annealed surface): their steps are its, scaled
+	// by their stiffness and their contact with water
+	CHECK(water_step(*soda) == doctest::Approx(31.0).epsilon(0.03));
+	CHECK(water_step(*silica) == doctest::Approx(547.0).epsilon(0.03));
+	CHECK(strength(*soda, table()) == doctest::Approx(strength(*material("glass"), table())));
+	// porcelain (CoorsTek's E 104 GPa, alpha 4.9e-6/K) rated by mullite's water-quench step on the same sheet
+	CHECK(water_step(*porcelain) == doctest::Approx(300.0).epsilon(1e-12));
+	CHECK(strength(*porcelain, table()) < 130e6); // under its modulus of rupture
+}
+
+TEST_CASE("shock: a slab's faces under its heat: through-flow is linear, a quench from one face a parabola (Stage 714)") {
+	using namespace lab::shock;
+	const double t = 1.1e-3, k = 1.2, q = 1e5;
+	// steady through-flow (in at the outside, out at the inside): each face q t / 2k from the mean
+	Faces f = slab(q, -q, t, k);
+	CHECK(f.outside == doctest::Approx(q * t / (2.0 * k)));
+	CHECK(f.inside == doctest::Approx(-q * t / (2.0 * k)));
+	// a wall held round: its cooler face in tension by that much; a floor free to bow: none
+	CHECK(through(f, q, -q, t, k, false) == doctest::Approx(q * t / (2.0 * k)));
+	CHECK(through(f, q, -q, t, k, true) == doctest::Approx(0.0));
+	// cooled from its inside alone: the inside q t / 3k under the mean; a plate's curve q t / 12 k
+	f = slab(0.0, -q, t, k);
+	CHECK(f.inside == doctest::Approx(-q * t / (3.0 * k)));
+	CHECK(f.outside == doctest::Approx(q * t / (6.0 * k)));
+	CHECK(through(f, 0.0, -q, t, k, false) == doctest::Approx(q * t / (3.0 * k)));
+	CHECK(through(f, 0.0, -q, t, k, true) == doctest::Approx(q * t / (12.0 * k)));
+	// warmed: no tension on a plate
+	CHECK(through(slab(q, 0.0, t, k), q, 0.0, t, k, true) == doctest::Approx(0.0));
+}
+
+TEST_CASE("shock: an onset grows only by what a contact newly takes, and fades over the slab's own time (Stage 714)") {
+	using namespace lab::shock;
+	const double tau = relax_s(1.1e-3, 1.2, 2230.0 * 800.0);
+	CHECK(tau == doctest::Approx(1.1e-3 * 1.1e-3 * 2230.0 * 800.0 / (9.8696044 * 1.2)).epsilon(1e-6));
+	double x = onset(0.0, 50.0, 0.0, 1.0); // water meets hot glass: the whole departure at once
+	CHECK(x == doctest::Approx(50.0));
+	const double fade = std::exp(-0.01 / tau);
+	x = onset(x, 49.0, 50.0, fade); // the glass cools under it: it fades, it does not grow
+	CHECK(x == doctest::Approx(50.0 * fade));
+	CHECK(onset(0.0, 10.0, 20.0, fade) == doctest::Approx(0.0)); // a contact drawing less: nothing new
+}
+
+TEST_CASE("shock: along a wall, a straight profile holds no hoop stress and a step half of itself (Stage 714)") {
+	using namespace lab::shock;
+	const double len = 0.09, beta = shell_beta(0.034, 1.1e-3, 0.2);
+	CHECK(beta == doctest::Approx(std::pow(3.0 * 0.96 / (0.034 * 0.034 * 1.1e-3 * 1.1e-3), 0.25)).epsilon(1e-9));
+	CHECK(hoop([](double s) { return 300.0 + 1000.0 * s; }, len, 0.0, beta, 48) == doctest::Approx(0.0).epsilon(1e-9));
+	// 100 K colder under a level at 4.5 cm: the glass just under it is held toward the warm glass over it
+	double where = 0.0;
+	const double step = hoop([](double s) { return s < 0.045 ? 300.0 : 400.0; }, len, 0.0, beta, 180, &where);
+	CHECK(step == doctest::Approx(50.0).epsilon(0.08));
+	CHECK(where == doctest::Approx(0.045).epsilon(0.02));
+}
+
+TEST_CASE("shock: a crack's slit lets out by its head, nothing over the level (Stage 714)") {
+	using namespace lab::shock;
+	const Crack c{ 1e-4, 0.02, 0.61, 0.3 };
+	CHECK(slit_m3_s(c, 0.05, 0.04, false) == doctest::Approx(0.0)); // over the level
+	CHECK(slit_m3_s(c, 0.0, 0.05, true) == doctest::Approx(0.61 * 1e-4 * 0.02 * std::sqrt(2.0 * 9.80665 * 0.05)));
+	// a slit up the wall wholly under the level: the integral of each height's head
+	const double h = 0.06, b = 0.01, top = b + 0.02;
+	const double want = 0.61 * 1e-4 * (2.0 / 3.0) * std::sqrt(2.0 * 9.80665) * (std::pow(h - b, 1.5) - std::pow(h - top, 1.5));
+	CHECK(slit_m3_s(c, b, h, false) == doctest::Approx(want));
+}
+
+TEST_CASE("invariants: CR1 fires on a crack under the glass's strength and on glass standing past it (Stage 714)") {
+	using namespace lab::shock;
+	CHECK(check_CR1({ { "beaker", 0.8, -1.0, false }, { "flask", 0.4, 1.2, false } }).empty());
+	CHECK(check_CR1({ { "beaker", 3.0, -1.0, true } }).empty()); // W3 off: unbreakable glass may stand past it
+	CHECK(check_CR1({ { "beaker", 0.6, 0.9, false } }).find("CR1") == 0);
+	CHECK(check_CR1({ { "beaker", 1.1, -1.0, false } }).find("CR1") == 0);
+}
+
+namespace {
+
+// a dry 250 mL beaker at `hot_c`, a beaker of 60 g of water at 20 C beside it
+std::string hot_beaker(double hot_c) {
+	return R"({"format": "chem-bench/2", "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "hot", "at": [8, 7], "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "celsius": )" +
+		std::to_string(hot_c) + R"(},
+		{"id": "water", "at": [16, 7], "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80,
+			"contents": {"water": {"g": 60}}}]})";
+}
+
+std::unique_ptr<lab::Lab> open(const std::string &bench) {
+	std::string why;
+	auto l = lab::Lab::open(bench, why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	return l;
+}
+
+void ok(lab::Lab &l, const std::string &c) {
+	std::string why;
+	REQUIRE_MESSAGE(l.command(c, why), c << ": " << why);
+}
+
+lab::ItemView item(lab::Lab &l, const std::string &id) {
+	for (const lab::ItemView &v : l.view().items) {
+		if (v.id == id) {
+			return v;
+		}
+	}
+	FAIL("no " << id);
+	return lab::ItemView{};
+}
+
+bool said(const lab::Lab &l, const std::string &item, const std::string &part, lab::Notice::Level level) {
+	for (const lab::Notice &n : l.view().notices) {
+		if (n.item == item && n.level == level && n.says.find(part) != std::string::npos) {
+			return true;
+		}
+	}
+	return false;
+}
+
+double floor_ml(lab::Lab &l) {
+	double ml = 0.0;
+	for (const lab::LabView::PuddleView &p : l.view().puddles) {
+		ml += p.made.liquid_ml;
+	}
+	return ml;
+}
+
+// pour all of the water into the hot beaker and wait `seconds`
+void pour_and_wait(lab::Lab &l, double seconds) {
+	ok(l, R"({"do": "pour", "from": "water", "to": "hot", "all": true})");
+	std::string why;
+	REQUIRE_MESSAGE(l.advance(static_cast<int64_t>(60 * seconds), why), why);
+}
+
+} // namespace
+
+TEST_CASE("shock: cold water poured into a dry beaker at 250 C cracks it, warned before; it leaks onto the floor (Stage 714)") {
+	auto l = open(hot_beaker(250.0));
+	pour_and_wait(*l, 1.0);
+	CHECK(said(*l, "hot", "can crack its glass", lab::Notice::Warning));
+	const lab::ItemView v = item(*l, "hot");
+	MESSAGE("strain " << v.strain << ", cracked " << v.cracked << " at " << v.crack_cm << " cm");
+	REQUIRE(v.cracked);
+	CHECK(said(*l, "hot", "cracked at", lab::Notice::Danger));
+	CHECK(!v.burst); // (cracked, not shattered: what it holds stays, but for what its crack lets out)
+	// its crack drawn growing over 0.3 s, then whole
+	std::string why;
+	REQUIRE(l->advance(60, why));
+	CHECK(item(*l, "hot").crack_grown == doctest::Approx(1.0));
+	const double held = item(*l, "hot").liquid_ml, spilt = floor_ml(*l);
+	REQUIRE(l->advance(60 * 20, why));
+	const double held_after = item(*l, "hot").liquid_ml, spilt_after = floor_ml(*l);
+	MESSAGE("held " << held << " -> " << held_after << " mL; the floor " << spilt << " -> " << spilt_after << " mL");
+	CHECK(held_after < held - 1.0);
+	CHECK(spilt_after > spilt + 1.0);
+	CHECK(l->view().conserved);
+}
+
+TEST_CASE("shock: cold water poured into a beaker at 100 C neither cracks nor warns of it (Stage 714)") {
+	auto l = open(hot_beaker(100.0));
+	pour_and_wait(*l, 5.0);
+	const lab::ItemView v = item(*l, "hot");
+	MESSAGE("strain " << v.strain);
+	CHECK(!v.cracked);
+	CHECK(!said(*l, "hot", "can crack", lab::Notice::Warning));
+	CHECK(!said(*l, "hot", "strained", lab::Notice::Warning));
+	CHECK(v.strain < lab::shock::warn_share());
+}
+
+TEST_CASE("shock: with W3 off a beaker's glass does not crack, warned of nothing (Stage 714)") {
+	auto l = open(hot_beaker(250.0));
+	ok(*l, R"({"do": "knob", "id": "safety.burst", "on": false, "item": "hot"})");
+	pour_and_wait(*l, 2.0);
+	const lab::ItemView v = item(*l, "hot");
+	MESSAGE("strain " << v.strain);
+	CHECK(!v.cracked);
+	CHECK(!said(*l, "hot", "can crack", lab::Notice::Warning));
+	CHECK(l->view().conserved);
+}
+
+TEST_CASE("shock: a cracked beaker saved and loaded is cracked still, and goes on as the one not saved (Stage 714)") {
+	auto l = open(hot_beaker(250.0));
+	pour_and_wait(*l, 1.0);
+	REQUIRE(item(*l, "hot").cracked);
+	std::string why;
+	const std::string saved = l->save();
+	auto back = lab::Lab::load(saved, why);
+	REQUIRE_MESSAGE(back != nullptr, why);
+	CHECK(item(*back, "hot").cracked);
+	CHECK(item(*back, "hot").crack_cm == item(*l, "hot").crack_cm);
+	REQUIRE(l->advance(60 * 5, why));
+	REQUIRE(back->advance(60 * 5, why));
+	CHECK(item(*back, "hot").liquid_ml == item(*l, "hot").liquid_ml);
+}

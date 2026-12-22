@@ -1,0 +1,84 @@
+# TDD 714: glass that cracks from sudden heat or cold (Stage 714)
+
+T-MISHAP-1, R-MISHAP-1 (`docs/roadmap/`): the first mishap with consequences. A vessel's glass is read each step for
+its thermal stress from its wall's cells and profile (Stage 591); past half its strength the player is warned, at it
+the glass cracks where the stress peaked and its liquid leaks out below the crack onto the floor. Warned and allowed,
+never refused (the user's standing rule). GAME_SPEC §6 "Glass that cracks", §18 CR1; `lab/shock.hpp`.
+
+**Status: built** (the design the inbox answered for the user, q201, A in all five, §2; what was built, §3).
+
+| Phase | What | Status |
+|---|---|---|
+| 714.1 | The design question, with pictures of the three readings and the outcomes (inbox q201) | A in all five (2026-12-22) |
+| 714.2 | The prototype: every experiment's three readings, the floor's corner found a lumped artefact (§4) | Done |
+| 714.3 | `lab/shock.hpp`: materials, strength at the maker's conditions, the readings, the slit, CR1; its tests | Done |
+| 714.4 | The lab: stress each step, warnings, the crack and its leak, saved, CR1 checked | Done |
+| 714.5 | The screen: the crack drawn growing over 0.3 s, the readout's rows | Done; its look the user's at the sign-off |
+| 714.6 | Every experiment swept: none cracks; those past half listed (§5) | See §5 |
+| 714.7 | Records, cost | See §6 |
+
+## 1. What there was
+
+A vessel broke only by pressure (Stage 28, W3): a sealed vessel past its glass's burst pressure shatters, its contents
+to the floor. Heat never stressed the glass. Stage 591 gave each vessel three wall cells (floor, wet wall, dry wall)
+and the fin equation's profile along the wall; the edges between the glass and what it touches carry each face's heat.
+
+## 2. The design (the inbox for the user, q201: A in all five)
+
+1. **The law**: thermal stress from the wall's own cells and profile, three readings, the greatest: (a) the steady
+   parabola through the glass from its two faces' fluxes, a wall held round (its faces against its mean), a floor a
+   plate free to bow (only the curve stresses it); (b) a sudden contact's step at the contact temperature, `e_c / (e_g +
+   e_c)` of the difference by the effusivities `√(k ρ c)`, carried and fading over the slab's own time `t² ρ c / (π² k)`;
+   (c) along the wall, the profile against its own smoothing by a shell's beam-on-elastic-foundation kernel. Stress
+   `E α / (1 − ν)` times (a) or (b), `E α` times (c).
+2. **The limits, sourced**: the strength is the maker's rated quench step read at the maker's conditions (into water at
+   20 °C): DURAN's 100 K gives 13.5 MPa. Soda-lime glass (about 31 K) and fused silica (about 550 K) are data kinds no
+   shelf item uses yet; porcelain (a crucible) its own (mullite's 300 K as a stand-in). `docs/DATA_SOURCES.md` "Glass
+   that cracks".
+3. **What becomes of it**: cracked, not shattered. A hairline slit 0.1 mm by 2 cm where the stress peaked (in the floor,
+   across it) lets the liquid over it out by the pour's law into the floor's puddle under the vessel (on a shelf, the
+   tray). The vessel keeps the rest and its uses. Drawn growing over 0.3 s (SM1).
+4. **Warned, never refused**: at half its strength a notice names the vessel, the share and the cause, once until it
+   falls back under 0.4; before a pour, the step the poured liquid would make on the hottest of the floor and the wet
+   wall, warned at half. W3 off: unbreakable glass, no crack, no warning.
+5. **The guard**: no shipped experiment cracks; those past half are listed for the user (§5).
+
+## 3. What was built
+
+- `lab/shock.hpp`, `shock.cpp` (pure): the materials from `data/walls.json`'s `shock`; `props` (a material's own
+  conductivity, density and heat capacity, or its species'), `effusivity`, `water_effusivity` (the solvent's table),
+  `stiffness`, `contact_share`, `rated_strength`, `strength` (`strength_as`: a stand-in's strength another's); `slab`,
+  `through` (a), `onset`, `relax_s` (b), `shell_beta`, `hoop` (c, a 24-point kernel over half a wave each side, read from
+  half a wave over the foot); `slit_m3_s`; `check_CR1`.
+- `lab_strain.cpp`: `strain_walls` (after `relieve_pressure`, the ledger empty): each wall cell's faces read from its
+  heat edges (inside: its column's cells and its contacts; outside: the rest), the contact's effusivity of its condensed
+  part alone; the hoop read once a profile is made (`profile_made`); the warning and the crack. `set_cracks` (after
+  `set_outlets`): a cracked vessel's drain edge to the floor's puddle, its rate the slit's. `warn_pour_shock` at a
+  pour's start.
+- Saved: `cracked`, `crack_cm`, `crack_ticks`, `cracked_at` (since 714, written only when cracked). The rest is read
+  again from the cells: a loaded lab's onsets start from nought.
+- CR1 (§18): checked on every checked step; its self-test in `test_shock.cpp`.
+- The screen: `print::crack` (a two-armed walk of 0.2 cm pieces, each turned within 0.6 rad of the last, its seed the
+  vessel's id), a print of `ground_glass` on the vessel; the readout's "cracked: it leaks below N cm" and "its glass
+  strained: N %"; the report's `cracked`, `crack_cm`.
+
+## 4. The prototype: what it found
+
+Every experiment's three readings through a prototype (glass properties for every wall, 13.5 MPa):
+
+- The floor-to-wall corner, read along the wall from the floor's single temperature, gave 18 to 52 MPa over every
+  burner: an artefact of the floor's one cell (its mid-plane, not its corner). The hoop reading starts half a wave over
+  the foot.
+- The steady through-flow of a burner under a floor, read with the floor held flat, gave 45 MPa; a plate free to bow
+  takes only its parabola's curve, 4 to 11 MPa.
+- Left over: the burner going off under a hot floor (heating_curve, specific_heat) at about 11 MPa, 0.83 of its
+  strength; the bell jar's onset at 0.66; precipitate's floor at 0.62. The porcelain crucible (magnesium_oxide) at
+  about 0.7 by its own properties.
+
+## 5. Every experiment
+
+(filled from the sweep of the built lab)
+
+## 6. Records and cost
+
+(filled from the records)

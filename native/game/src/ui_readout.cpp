@@ -1,4 +1,5 @@
 // the view's mapping, probes' readings, the readout, the editor's and the panel's paint (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
+#include "lab/shock.hpp"
 #include "lab/scan.hpp"
 #include "ui_kinds.hpp"
 
@@ -686,6 +687,12 @@ auto Ui::Impl::paint_readout() -> void {
 				row(v.bubbles_surface ? text_of("boiling: bubbles of %.1f mm reach the surface", v.bubble_mm) : text_of("bubbles from the floor, gone %.1f mm up", v.bubbles_end_cm * 10.0), DIM, 15);
 			} else if (v.gas_extinction > 0.0) {
 				row("bubbles of gas rise through it", DIM, 15);
+			}
+			if (!v.burst && v.kind == "vessel" && v.cracked) {
+				// (Stage 714, GAME_SPEC §6 "Glass that cracks")
+				row(v.crack_cm > 0.0 ? text_of("cracked: it leaks below %.1f cm", v.crack_cm) : std::string("cracked: its floor leaks"), WARN, 15);
+			} else if (!v.burst && v.kind == "vessel" && v.strain >= shock::warn_share()) {
+				row(text_of("its glass strained: %.0f %% of what cracks it", 100.0 * v.strain), WARN, 15);
 			}
 			if (v.burst && v.kind == "vessel") {
 				row("broken: its glass burst", WARN, 15);
