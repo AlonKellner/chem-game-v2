@@ -1,0 +1,8 @@
+{
+	"format": "chem-evaluation-run/1",
+	"case": "benzene-vapour-displaced-air",
+	"gap": {
+		"kind": "species",
+		"what": "benzene, C6H6, the substance whose vapour is weighed: not in data/species.json (nor a Victor Meyer vaporizing vessel with its water-jacketed gas burette over water)"
+	}
+}

@@ -72,6 +72,9 @@ public:
 		double from = 0.0, length = 0.0, along = 0.0, exchange = 0.0, far = 0.0, heat = 0.0, m = 0.0;
 		double src = 0.0; // (q / K where nothing is exchanged: a source with nowhere to go but along)
 		double theta0 = 0.0, theta1 = 0.0, flux0 = 0.0;
+		// (Stage 680) once solved, m L, and where that is one or more its two decaying waves' heights, from its foot and
+		// from its top: found once, not at every height read
+		double ml = 0.0, up_wave = 0.0, down_wave = 0.0;
 	};
 
 private:
@@ -81,7 +84,10 @@ private:
 	double low_ = 0.0, high_ = 0.0, mix_ = 0.0, ramp_ = 0.0, up_[2] = { 0.0, 0.0 }, down_[2] = { 0.0, 0.0 };
 	bool ramp_dry_ = true;
 	double clamped(double x) const;
-	double quad(double from, double to, const std::function<double(double)> &f, bool weighted_by_heat) const;
+	template <typename Read>
+	double quad(double from, double to, const Read &f, bool weighted_by_heat) const;
+	template <typename Part>
+	void each_part(double from, double to, const Part &part) const;
 	void bound(double wet_k, double dry_k);
 	double fitted(double s) const;
 	double h_of(double x) const;

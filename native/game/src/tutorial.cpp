@@ -23,6 +23,139 @@ using json = nlohmann::json;
 
 namespace {
 
+// ---- the button a card names (Stage 691)
+
+std::string lowered(std::string_view s) {
+	std::string out(s);
+	for (char &c : out) {
+		c = c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c;
+	}
+	return out;
+}
+
+// the words that tell one thing of a bench from another: no article, and nothing of one letter but a name's ("A", "1")
+std::vector<std::string> words_of(std::string_view s) {
+	std::vector<std::string> out(1);
+	for (const char c : lowered(s)) {
+		if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '.') {
+			out.back() += c;
+		} else if (!out.back().empty()) {
+			out.emplace_back();
+		}
+	}
+	std::erase_if(out, [](const std::string &w) { return w.empty() || w == "the" || w == "of" || w == "an" || w == "and" || w == "in" || w == "with"; });
+	return out;
+}
+
+// how many of `said`'s words are of `thing`'s
+int shared(const std::vector<std::string> &said, const std::vector<std::string> &thing) {
+	return static_cast<int>(std::count_if(said.begin(), said.end(), [&](const std::string &w) { return std::find(thing.begin(), thing.end(), w) != thing.end(); }));
+}
+
+// What a text asks of a hand, in its order: "pick up X", and each "right-click Y" or "click Y" (not a button's words in
+// quotes, nor a control's "+5" or "60x")
+struct Asked {
+	enum What { PickUp, Left, Right } what;
+	std::vector<std::string> of; // X's or Y's words
+};
+std::vector<Asked> asked_by(std::string_view text) {
+	const std::string t = lowered(text);
+	const auto until = [&](size_t at) { // its thing's words: to the next verb or stop
+		size_t end = t.find_first_of(",;:.", at);
+		while (end != std::string::npos && t[end] == '.' && end + 1 < t.size() && t[end + 1] >= '0' && t[end + 1] <= '9') { // (0.10 M)
+			end = t.find_first_of(",;:.", end + 1);
+		}
+		for (const char *verb : { " and ", "click", " (", " again" }) {
+			end = std::min(end, t.find(verb, at));
+		}
+		return words_of(std::string_view(t).substr(at, end == std::string::npos ? end : end - at));
+	};
+	std::vector<Asked> out;
+	for (size_t i = 0; i < t.size(); ++i) {
+		const std::string_view rest = std::string_view(t).substr(i);
+		if (rest.starts_with("pick up ")) {
+			out.push_back(Asked{ Asked::PickUp, until(i + 8) });
+		} else if (rest.starts_with("pick it up")) {
+			out.push_back(Asked{ Asked::PickUp, { "it" } });
+		} else if (rest.starts_with("click ") && rest.size() > 6 && (i == 0 || t[i - 1] == ' ' || t[i - 1] == '-')) {
+			const bool right = i >= 6 && t.compare(i - 6, 6, "right-") == 0;
+			const char next = rest[6];
+			if (right || (next >= 'a' && next <= 'z')) {
+				out.push_back(Asked{ right ? Asked::Right : Asked::Left, until(i + 6) });
+			}
+		}
+	}
+	return out;
+}
+
+// Each item carried onto another, given the button its card names for it: that of the first click after "pick up" it.
+// The same thing carried on ("then click the flask") takes the next one that names where it goes; what the card does not
+// say of a carry ("drag", "the same into tube 2") stays unnamed.
+void name_buttons(std::string_view text, std::vector<TutorialGesture> &gestures, const LabView &bench) {
+	const std::vector<Asked> asked = asked_by(text);
+	const auto thing = [&](const std::string &name) {
+		const std::string id = name.starts_with("item:") ? name.substr(5) : name.starts_with("depth:") ? name.substr(6, name.find(':', 6) - 6) : std::string();
+		std::vector<std::string> words = words_of(id);
+		for (const std::vector<ItemView> *all : { &bench.items, &bench.supplies }) {
+			for (const ItemView &v : *all) {
+				if (v.id == id) {
+					for (const std::string &from : { v.label, v.glassware, v.kind }) {
+						const std::vector<std::string> more = words_of(from);
+						words.insert(words.end(), more.begin(), more.end());
+					}
+				}
+			}
+		}
+		return words;
+	};
+	std::vector<TutorialGesture *> carried;
+	for (TutorialGesture &g : gestures) {
+		if (g.drag && g.what.starts_with("item:")) {
+			carried.push_back(&g);
+		}
+	}
+	const size_t picks = static_cast<size_t>(std::count_if(asked.begin(), asked.end(), [](const Asked &a) { return a.what == Asked::PickUp; }));
+	size_t at = 0; // what is read
+	for (size_t k = 0; k < carried.size(); ++k) {
+		TutorialGesture &g = *carried[k];
+		const std::vector<std::string> mine = thing(g.what), to = thing(g.to);
+		const auto next = [&](size_t from) { // the next click before another thing is picked up
+			for (; from < asked.size() && asked[from].what != Asked::PickUp; ++from) {
+				return from;
+			}
+			return asked.size();
+		};
+		size_t pick = at;
+		for (; pick < asked.size(); ++pick) {
+			if (asked[pick].what != Asked::PickUp) {
+				continue;
+			}
+			const std::vector<std::string> &said = asked[pick].of;
+			const int is = shared(said, mine);
+			bool better = false; // another of the step's carries is what it says
+			for (size_t o = k + 1; o < carried.size(); ++o) {
+				better = better || shared(said, thing(carried[o]->what)) > is;
+			}
+			if (picks == carried.size() || said == std::vector<std::string>{ "it" } || (is > 0 && !better)) {
+				break;
+			}
+			pick = asked.size();
+			break;
+		}
+		const bool goes_on = k > 0 && carried[k - 1]->what == g.what;
+		size_t click = asked.size();
+		if (const size_t on = next(at); goes_on && on < asked.size() && shared(asked[on].of, to) > 0) {
+			click = on;
+		} else if (pick < asked.size()) {
+			click = next(pick + 1);
+		}
+		if (click < asked.size()) {
+			at = click + 1;
+			g.button = !g.to.starts_with("item:") && !g.to.starts_with("depth:") ? TutorialGesture::Unnamed : asked[click].what == Asked::Right ? TutorialGesture::Right : TutorialGesture::Left;
+		}
+	}
+}
+
 struct Check {
 	std::string text;
 	bool wait = false;
@@ -514,6 +647,7 @@ std::unique_ptr<Tutorial> Tutorial::open(std::string_view tutorial_json, const L
 			}
 			s.gestures.push_back(std::move(gesture));
 		}
+		name_buttons(s.text, s.gestures, bench);
 		if (s.gestures.empty()) {
 			for (Check &c : s.checks) {
 				c.wait = true; // a step that asks for no gesture waits on the lab

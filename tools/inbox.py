@@ -138,6 +138,8 @@ def ask(summary, look="", question="", evidence="", kind="signoff", cwd=None, no
     if open_one:
         entry["history"] = open_one.get("history", []) + [{"at": entry["at"], "by": "session", "verdict": "asked again"}]
     save(entry)
+    if kind == "question":
+        alarms_again(only=entry["id"])  # (Stage 817) asked again by these tools: answered as it is put
     return entry["id"]
 
 
@@ -182,6 +184,42 @@ def decide(n, verdict, why, by="inbox", provisional=""):
     save(e)
     record(e, by, verdict, why)
     return e
+
+
+ALARM_AGAIN_H = 24.0  # (Stage 750) tools/alarms.py's: an answered alarm is not asked again sooner
+
+
+def alarm_words(summary):
+    """(Stage 750) An alarm's words, what grows as it waits taken out (alarms.same_alarm's); "" for any other request."""
+    if not (summary or "").startswith("ALARM:"):
+        return ""
+    return re.sub(r"\bfor \d+(\.\d+)? h\b|\(\d+ lands since\)|\s+", " ", summary).strip()
+
+
+def alarms_again(now=None, only=None):
+    """(Stage 750) Open alarm questions that ask again what the inbox answered in ALARM_AGAIN_H, answered at once with
+    that answer: a worktree on older tools (each make checks the alarms with its own alarms.py) asked SM1's 13 rows of
+    591 at 11:56, 12:09 and 12:31 (requests 261, 270, 274), each a turn of the inbox's. [(id, the earlier id)]."""
+    # (Stage 817) ONLY: that request alone. Run where a request is asked, shown, decided and listed: 750 ran it at `list`
+    # alone, and the inbox, told of a new request, shows and decides it without a list, so 591's alarm asked again by
+    # older tools reached it as requests 399 and 402
+    now = now or time.time()
+    every = requests()
+    done = []
+    for e in every:
+        if only is not None and e["id"] != only:
+            continue
+        words = alarm_words(e.get("summary"))
+        if e["status"] != "open" or kind_of(e) != "question" or not words:
+            continue
+        before = [x for x in every if x["id"] != e["id"] and x["status"] == "answered" and alarm_words(x.get("summary")) == words
+                  and now - (x.get("history") or [{"at": x.get("at", 0)}])[-1]["at"] < ALARM_AGAIN_H * 3600]
+        if not before:
+            continue
+        first = max(before, key=lambda x: x["history"][-1]["at"])
+        decide(e["id"], "answered", f"(Stage 750) the same alarm as request {first['id']}, answered there: {first.get('why', '')}")
+        done.append((e["id"], first["id"]))
+    return done
 
 
 def not_signed(rid, stage, branch):
@@ -397,6 +435,37 @@ def self_test():
             raise AssertionError("an unknown kind taken")
         except ValueError:
             pass
+        # (Stage 750) an alarm asked again (its hours grown) answered as the first was; another alarm, or one answered
+        # over a day ago, left open
+        a1 = ask("ALARM: SM1, 13 rows new or worse on main at 0931013f8 for 2 h", kind="question", cwd=repo)
+        decide(a1, "answered", "Wall fixes it in 740")
+        a2 = ask("ALARM: SM1, 13 rows new or worse on main at 0931013f8 for 3 h", kind="question", cwd=repo)
+        a3 = ask("ALARM: main's verification failed at abc", kind="question", cwd=repo)
+        # (Stage 817: answered as it is asked; an older tool's left open is the list's, below)
+        assert load(a2)["status"] == "answered" and "Wall fixes it in 740" in load(a2)["why"] and alarms_again() == []
+        assert load(a3)["status"] == "open" and alarms_again() == []
+        for old in (a1, a2):  # (their answers over a day old: the alarm asked again is the inbox's to look at)
+            e = load(old)
+            e["history"][-1]["at"] -= 25 * 3600
+            save(e)
+        a4 = ask("ALARM: SM1, 13 rows new or worse on main at 0931013f8 for 30 h", kind="question", cwd=repo)
+        assert load(a4)["status"] == "open" and alarms_again() == []
+        # (Stage 817) asked again by these tools: answered as it is put, not left for a list
+        decide(a4, "answered", "Screen fixes it in 800")
+        a5 = ask("ALARM: SM1, 13 rows new or worse on main at 0931013f8 for 31 h", kind="question", cwd=repo)
+        assert load(a5)["status"] == "answered" and "Screen fixes it in 800" in load(a5)["why"]
+        # ONLY: that request alone (an older tool's repeat, left open, is answered as the inbox shows or decides it)
+        a6 = ask("ALARM: main's verification failed at def", kind="question", cwd=repo)
+        decide(a6, "answered", "Gate's")
+        e7 = load(ask("ALARM: main's verification failed at zzz", kind="question", cwd=repo))
+        e7["summary"], e7["status"] = "ALARM: main's verification failed at def", "open"
+        save(e7)  # (as an older tool leaves it: open)
+        assert alarms_again(only=a3) == [] and load(e7["id"])["status"] == "open"
+        assert alarms_again(only=e7["id"]) == [(e7["id"], a6)] and load(e7["id"])["status"] == "answered"
+        e8 = load(ask("ALARM: main's verification failed at yyy", kind="question", cwd=repo))
+        e8["summary"], e8["status"] = "ALARM: main's verification failed at def", "open"
+        save(e8)
+        assert alarms_again() == [(e8["id"], e7["id"])]  # (750's list: every open one, as the newest answer)
         del os.environ["CHEM_INBOX"]
     print("inbox: self-test ok")
     return 0
@@ -451,6 +520,8 @@ def main(argv):
         save(e)
         return 0
     if args.cmd == "list":
+        for n, was in alarms_again():
+            print(f"inbox: request {n} answered as {was} was (the same alarm, asked again by older tools)")
         got = [e for e in requests() if args.all or e["status"] == "open"]
         print(f"inbox: {len(got)} {'requests' if args.all else 'open requests'}"
               + ("" if args.all else f"; {sum(e['status'] == 'escalated' for e in requests())} with the user"))
@@ -458,9 +529,14 @@ def main(argv):
             print(brief(e))
         return 0
     if args.cmd == "show":
+        for n, was in alarms_again(only=args.id):  # (Stage 817)
+            print(f"inbox: request {n} answered as {was} was (the same alarm, asked again): nothing to decide")
         print(brief(load(args.id), whole=True))
         return 0
     if args.cmd == "decide":
+        for n, was in alarms_again(only=args.id):  # (Stage 817) answered already as the same alarm was: kept so
+            print(f"inbox: request {n} answered as {was} was (the same alarm, asked again); this verdict not taken")
+            return 0
         e = decide(args.id, args.verdict, args.why, provisional=args.provisional)
         print(f"inbox: request {e['id']} {e['status']}" + (" (gone on with provisionally)" if e.get("provisional") else ""))
         return 0
