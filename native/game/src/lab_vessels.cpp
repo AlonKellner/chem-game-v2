@@ -955,10 +955,30 @@ auto Lab::Impl::open_mouth(Item &x) -> void {
 	world().connect(x.cell, gas_around(x), PHASES_GAS, &x.mouth);
 }
 
+// (Stage 753) its layer's gases heavier, a mole of them, than a mole of the room's air: what a tipped vessel pours down
+auto Lab::Impl::heavy_layer(CellId cell) const -> bool {
+	const chem::CellMeta &m = world().meta(cell);
+	const CellState &st = world().snapshot_cell(cell), &room_gas = world().snapshot_cell(air);
+	double n = 0.0, kg = 0.0, n_air = 0.0, kg_air = 0.0;
+	for (const int32_t s : m.layer_species) {
+		if (s >= 0) {
+			n += static_cast<double>(st.amount[static_cast<size_t>(s)]);
+			kg += static_cast<double>(st.amount[static_cast<size_t>(s)]) * static_cast<double>(table().molar_mass_ug(SpeciesId{ s }));
+		}
+	}
+	for (size_t s = room_gas.amount.first(); s < room_gas.amount.size(); s = room_gas.amount.after(s)) {
+		if (table().species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas) {
+			n_air += static_cast<double>(room_gas.amount[s]);
+			kg_air += static_cast<double>(room_gas.amount[s]) * static_cast<double>(table().molar_mass_ug(SpeciesId{ static_cast<int32_t>(s) }));
+		}
+	}
+	return n > 0.0 && n_air > 0.0 && kg / n > kg_air / n_air;
+}
+
 auto Lab::Impl::gas_around(const Item &x) const -> CellId {
 	// (Stage 753, GAME_SPEC §6 Gas layers) a vessel tipped over another, holding a gas of its own beyond the room's air
 	// (its layer's gases): its mouth opens into the other's gas, where what it pours lands (a heavy gas falls into it)
-	if (x.pours_into >= 0 && !x.inverted && x.tilt > 0.0 && world().meta(x.cell).layer_species[0] >= 0) {
+	if (x.pours_into >= 0 && !x.inverted && x.tilt > 0.0 && heavy_layer(x.cell)) {
 		const Item &into = items[static_cast<size_t>(x.pours_into)];
 		if (into.kind == Kind::Vessel && !into.retired && into.mouth.index >= 0 && world().edges()[static_cast<size_t>(into.mouth.index)].open && into.cell.index >= 0) {
 			return into.cell;
@@ -2222,6 +2242,15 @@ auto Lab::Impl::set_exchanges() -> void {
 		// how fast its layer mixes: a vessel warmer than the room's air convects (a fifth of the free fall speed of its
 		// warmth over its height, sqrt(g dT/T H), over that height: design), a stirrer at once
 		{
+			// (its layer's gases: its own that no liquid has for its vapour: a vapour, as steam off a hydrate heated in a dish,
+			// leaves warm and mixed; its liquid's vapours are none of its own already)
+			std::array<int32_t, 4> layer{ -1, -1, -1, -1 };
+			size_t layer_n = 0;
+			for (const int32_t s : own) {
+				if (s >= 0 && table().liquid_of(SpeciesId{ s }).index < 0) {
+					layer[layer_n++] = s;
+				}
+			}
 			const double turn = turn_of(x), up = std::max(1e-2 * (g->height - g->level(held)), 0.0), r = 1e-2 * g->radius_inside(g->height - 1e-6);
 			const bool upside = turn > 0.5 * PI;
 			const double height = upside ? up : up * std::cos(turn) + 2.0 * r * std::sin(turn), mouth_z = upside ? 0.0 : up * std::cos(turn);
@@ -2229,8 +2258,8 @@ auto Lab::Impl::set_exchanges() -> void {
 			double mixing = height > 0.0 && warm > 0.0 ? 0.2 * std::sqrt(chem::STANDARD_GRAVITY * warm / kelvin(air) * height) / height : 0.0;
 			mixing += world().meta(x.cell).stirring > 0.0 ? 1.0 : 0.0;
 			const chem::CellMeta &m = world().meta(x.cell);
-			if (m.layer_species != own || std::fabs(m.gas_height - height) > 1e-6 || std::fabs(m.gas_mouth - mouth_z) > 1e-6 || std::fabs(m.gas_mixing - mixing) > 1e-3 * mixing) {
-				world().set_gas_layer(x.cell, own, std::max(height, 0.0), std::clamp(mouth_z, 0.0, std::max(height, 0.0)), mixing);
+			if (m.layer_species != layer || std::fabs(m.gas_height - height) > 1e-6 || std::fabs(m.gas_mouth - mouth_z) > 1e-6 || std::fabs(m.gas_mixing - mixing) > 1e-3 * mixing) {
+				world().set_gas_layer(x.cell, layer, std::max(height, 0.0), std::clamp(mouth_z, 0.0, std::max(height, 0.0)), mixing);
 			}
 		}
 		// (its gas's density at its mouth: what of a heavy layer lies under it drives nothing, a light one's at it all)

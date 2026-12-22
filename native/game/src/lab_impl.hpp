@@ -1675,6 +1675,7 @@ struct Lab::Impl {
 	double gas_density(CellId cell) const;
 	double gas_density_without(CellId cell, const std::array<int32_t, 4> &without, double kelvin) const; // (Stage 721)
 	double gas_density_at_mouth(CellId cell, double kelvin) const; // (Stage 753: its gas as its layer has it at its mouth)
+	bool heavy_layer(CellId cell) const; // (Stage 753: its layer's gases heavier than the room's air)
 	// (Stage 85) what a filter crucible's frit and cake keep of their liquid, drained, m^3: its frit's own and its cake's
 	// pores full (the cake's solids' volume at its porosity)
 	double cake_keeps_m3(const Item &x, const glass::Vessel &g) const;

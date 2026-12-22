@@ -1856,7 +1856,8 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   (`lab::walls::exchange_flow_turned`; upright, Epstein's to the bit). Every edge's exchange is worked out from the fractions as the
   process began, so two vessels alike exchange alike. (Stage 753, `docs/TDD_753_GAS_LAYERS.md`; plumes P3, T-SEP-14; the
   inbox's q286, on the user's behalf: one cell with a profile, the user's rule for gradients) **Gas layers**: a vessel's
-  own gases beyond the room's air lie as a layer at the end their weight takes them to, its floor (its liquid's surface,
+  own gases beyond the room's air (but a vapour of any liquid: steam off a hydrate heated in a dish leaves warm and
+  mixed) lie as a layer at the end their weight takes them to, its floor (its liquid's surface,
   or its bottom) or under its top, one cell with a profile by height (`CellMeta::layer_species`, `gas_height`,
   `gas_mouth`, `gas_mixing`, set by the lab before each step; state `layered`, `layer_age`, `layer_seen`;
   `World::set_gas_layer`, `gas_at`, `settle_layer`). What of them came since the last exchange (a pour landing, a gas
@@ -1866,7 +1867,8 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   w) / 2` (from the top, light), `h` its moles' share of the gas's height; its mean by height is the cell's. Its
   exchange reads its gas at its mouth's height (tipped, its lip's, `H cos θ`; upside down, its floor), never against the
   cells' means nor past them (the world's entropy is the means', T2), and its buoyant drive is its density there. A
-  vessel tipped over another, holding its own gases, opens its mouth into the other's gas: what it pours lands in it. (Stage 507, `docs/TDD_507_BURNED_AS_IT_COMES.md`) **A gas burned as its mouth brings
+  vessel tipped over another, its layer heavier than the room's air, opens its mouth into the other's gas: what it pours
+  lands in it (a light one's rises past). (Stage 507, `docs/TDD_507_BURNED_AS_IT_COMES.md`) **A gas burned as its mouth brings
   it**: the rated reactions take a step's burning before the exchange, which alone would fill the cell as if none
   burned while it did. A gas they burned is held by both over the step, `n′ = r (x_out − n / N) − k n`, from what the
   cell held before the burning, `r` the mouth's rate and `k` the burning's (what it left of the gas is `e^(−kh)` of

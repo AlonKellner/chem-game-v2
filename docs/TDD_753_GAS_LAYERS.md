@@ -26,7 +26,8 @@ dioxide; then T-SMELL-6.
 ## 2. The law
 
 **What lies as the layer.** A vessel's own gases beyond the room's air (more than twice the room's share of them, as
-Stage 721 names them; its liquids' vapours not) are its layer's gases. Of them, what came since the last step (a pour
+Stage 721 names them; its liquids' vapours not), but a vapour of any liquid (steam off a hydrate heated in a dish leaves
+warm and mixed: the first records found it moving hydrate's, quota's, titration's), are its layer's gases. Of them, what came since the last step (a pour
 landing in it, a gas made in its liquid, which rises out of it at its surface) lies as the layer, young; what went took
 the layer's share of those gases at its mouth with it. The layer mixes into the rest at its rate and its edge widens by
 diffusion.
@@ -50,7 +51,8 @@ upside down, the mouth at its floor (a light gas held under the bottom turned up
 **Its mixing.** A vessel warmer than the room's air convects: a fifth of `sqrt(g dT/T H)` over `H` (design); a stirrer
 mixes it at once (1/s). At rest at the room's temperature it lies.
 
-**Poured into another.** A vessel tipped over another, holding its own gases, opens its mouth into the other's gas:
+**Poured into another.** A vessel tipped over another, its layer's gases heavier than the room's air, opens its mouth
+into the other's gas (a light gas rises past it; copper_cycle's beaker poured its hydrogen into the funnel before):
 what it pours lands there (Stage 721 drew it falling; it now arrives) and lies as the other's layer.
 
 ## 3. Tests
@@ -62,6 +64,9 @@ what it pours lands there (Stage 721 drew it falling; it now arrives) and lies a
 | a gas's layer: a heavy gas in a beaker leaves its mouth slower than mixed, a light one faster (Stage 753) | carbon dioxide's kept, hydrogen's gone |
 
 ## 4. Findings
+
+- The layer's state first touched its cell each step (its age moves each step), and a touch is the cell's solve made
+  again: alum's work 2 to 55 times its record's. Nothing kept of a cell's matter reads its layer: no touch.
 
 - A poured gas went to the room's air before this stage: Stage 721 drew it falling into the vessel under the lip, the
   kernel sent it to the room (`connect_drain` carries liquids alone; a mouth opened to the room's one air cell).

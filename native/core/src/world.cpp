@@ -994,8 +994,7 @@ Refusal World::set_gas_layer(CellId cell, const std::array<int32_t, 4> &species,
 		m.layer_species = species;
 		m.gas_height = height;
 		m.gas_mouth = mouth;
-		m.gas_mixing = mixing;
-		touch(static_cast<size_t>(cell.index)); // (Stage 75: set again as it was, it draws none)
+		m.gas_mixing = mixing; // (no touch: nothing kept of a cell's matter reads its layer, and a touch is a solve again)
 	}
 	return Refusal::None;
 }
@@ -1101,12 +1100,9 @@ void World::settle_layer(CellId cell, const CellState &state, double seconds) {
 		layered += came * (there > 0.0 ? std::min(share / there, 1.0) : 0.0);
 	}
 	const double now = std::clamp(layered, 0.0, f), aged = now > 0.0 ? age : 0.0;
-	if (now != m.layered || aged != m.layer_age || f != m.layer_seen) {
-		m.layered = now;
-		m.layer_age = aged;
-		m.layer_seen = f;
-		touch(static_cast<size_t>(cell.index));
-	}
+	m.layered = now; // (no touch, as set_gas_layer's: a solve again each step for a layer's age, alum's 54 times the work)
+	m.layer_age = aged;
+	m.layer_seen = f;
 }
 
 Refusal World::set_mixing(CellId cell, double mixing) {
