@@ -1608,9 +1608,9 @@ auto Lab::Impl::set_walls() -> void {
 					read.push_back(packed);
 				}
 				if (bed_read > 0.0 && r.floor && on_floor(c.cell)) { // (Stage 766) what of its bed melts, and where
-					for (const auto &[share, m] : melts_of(c.cell)) {
+					for (const auto &[share, melt] : melts_of(c.cell)) {
 						read.push_back(share);
-						read.push_back(m.kelvin);
+						read.push_back(melt.kelvin);
 					}
 				}
 				if (c.cell == x.cell) { // (Stage 589) where the dry wall over it starts, and what it radiates by
@@ -1644,12 +1644,12 @@ auto Lab::Impl::set_walls() -> void {
 						if (wall_k > cell_k) {
 							const double perimeter = 2.0 * 3.14159265358979323846 * r.radius * 1e-2 * wall_of(c.cell);
 							double melting_w = 0.0;
-							for (const auto &[share, m] : melts_of(c.cell)) {
-								if (wall_k > m.kelvin && share > 0.0) {
-									CellState melt;
-									melt.amount = chem::SparseCounts(static_cast<size_t>(table().species_count()));
-									melt.amount.set(static_cast<size_t>(m.liquid.index), static_cast<int64_t>(1.0 / MOL_PER_QUANTUM));
-									melting_w += share * across(area, walls::into_water(area / std::max(perimeter, 1e-9), wall_k, m.kelvin, &melt, &table())) * (wall_k - m.kelvin);
+							for (const auto &[share, of] : melts_of(c.cell)) {
+								if (wall_k > of.kelvin && share > 0.0) {
+									CellState melt_state;
+									melt_state.amount = chem::SparseCounts(static_cast<size_t>(table().species_count()));
+									melt_state.amount.set(static_cast<size_t>(of.liquid.index), static_cast<int64_t>(1.0 / MOL_PER_QUANTUM));
+									melting_w += share * across(area, walls::into_water(area / std::max(perimeter, 1e-9), wall_k, of.kelvin, &melt_state, &table())) * (wall_k - of.kelvin);
 								}
 							}
 							conductance = std::max(conductance, melting_w / (wall_k - cell_k));
