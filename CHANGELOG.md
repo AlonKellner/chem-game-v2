@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 696; a smooth record walked before the main it lands on is refused)
+
+- `docs/TDD_696_RECORDS_WALKED_ON.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A smooth record names the commit it was walked on** (`walked_on`), and **`make land` refuses a branch whose changed
+  record was walked before the branch last merged main**, naming the experiments and the command. Stage 588's records,
+  walked on a base without four stages landed before it, read rows those stages made as new on main. A record changed in
+  its owners alone passes. `LAND_SMOOTH_STALE=1`: queued all the same.
+
 ## Unreleased (2026-12-22, Stage 695; the smooth walk watches a bench with no tutorial)
 
 - `docs/TDD_695_WALKED_LEFT_TO_ITSELF.md`. No behaviour of the lab and no picture moves; nine experiments gain their
