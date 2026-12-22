@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 750; an alarm asked again is answered as it was)
+## 0.750.0 (2026-12-22, Stage 750; an alarm asked again is answered as it was)
 
 - `docs/TDD_750_ALARMS_ANSWERED_AGAIN.md`. Tooling only: no behaviour of the lab and no record moves.
 - **The inbox is not asked the same alarm twice in a day** (`make inbox`): an alarm question that a worktree on older
