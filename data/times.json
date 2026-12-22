@@ -3,9 +3,9 @@
 	"note": "Each experiment's time at a person's pace (Stage 229): verify's person run, the screen's seconds it passed and its cards read at 120 words a minute. Written by chem_tool verify --times (make times-record); held by verify_golden.",
 	"experiments": {
 		"activity_series": {
-			"screen_s": 275.9,
-			"reading_s": 158.0,
-			"minutes": 7
+			"screen_s": 495.9,
+			"reading_s": 170.5,
+			"minutes": 11
 		},
 		"alum": {
 			"screen_s": 1753.5,
