@@ -804,8 +804,13 @@ void ChemLab::_ready() {
 		sound_player_ = memnew(godot::AudioStreamPlayer);
 		sound_player_->set_stream(generator);
 		add_child(sound_player_);
-		sound_player_->play();
-		sound_playback_ = sound_player_->get_stream_playback();
+		// (Stage 797) headless, nobody hears it: made, not played (the suite, playing, hung at Godot's exit in one run in
+		// six on CI's runners; LAB_SOUND=1: played all the same)
+		godot::DisplayServer *display = godot::DisplayServer::get_singleton();
+		if (godot::OS::get_singleton()->get_environment("LAB_SOUND") == "1" || (display != nullptr && display->get_name() != "headless")) {
+			sound_player_->play();
+			sound_playback_ = sound_player_->get_stream_playback();
+		}
 	}
 	overlay_->connect("draw", godot::Callable(this, "_paint_over"));
 	set_process(true);

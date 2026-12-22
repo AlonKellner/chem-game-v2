@@ -1,0 +1,20 @@
+{
+ "branch": "stage-797",
+ "build": [
+  "none"
+ ],
+ "command": "bash tools/ci/godot_hang_try.sh {item}",
+ "items": [
+  "1",
+  "auto"
+ ],
+ "kind": "cmd",
+ "made": 1797966773,
+ "os_split": {
+  "linux": null
+ },
+ "shards": 2,
+ "version": 1,
+ "what": "bash tools/ci/godot_hang_try.sh {item}",
+ "worktree": "stage-797"
+}
