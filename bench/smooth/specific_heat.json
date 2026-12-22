@@ -5,22 +5,6 @@
 	"million_samples": 19,
 	"rows": [
 		{
-			"step": 2,
-			"title": "Into the cup",
-			"thing": "cup",
-			"frames": 1,
-			"eye": 13.2,
-			"tiles": 1
-		},
-		{
-			"step": 6,
-			"title": "Mixed in the cup",
-			"thing": "cup",
-			"frames": 1,
-			"eye": 5.2,
-			"tiles": 2
-		},
-		{
 			"step": 10,
 			"title": "Into the bath",
 			"thing": "dish",
@@ -42,7 +26,7 @@
 			"thing": "the screen's own",
 			"frames": 1,
 			"eye": 8.3,
-			"tiles": 320
+			"tiles": 319
 		},
 		{
 			"step": 16,

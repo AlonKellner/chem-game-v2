@@ -9,6 +9,9 @@ The game's code is under the MIT licence. Its own data, the choices, the fits an
 
 Single measured values and the constants of a fit, cited from a publication, a standard or a maker's sheet, in the game's own arrangement; nothing of its text or figures.
 
+- `sound.json`: (Stage 715) the bubble's gas and the liquid in Minnaert's pitch and Devin's damping: air's ratio of heat capacities, 1.4 (Moss et al. 2010, eq. 1, 'approximately 1.4 for air'); water's speed of sound at 20 C, 1482 m/s (Del Grosso and Mader 1972); air's thermal diffusivity at 300 K, 22.5e-6 m2/s (Incropera and DeWitt, Table A.4)
+- `sound.json`: (Stage 715) Rayleigh 1917: an empty cavity of radius R collapses under a pressure dp in 0.915 R sqrt(rho / dp)
+- `sound.json`: (Stage 715) taken as Moss et al. 2010 (section 3) give them, not measured by the game: the pitch's rise xi = 0.1, van den Doel 2005's user study's best; a bubble's first swing 1 % to 10 % of its radius (Longuet-Higgins 1992)
 - `liquids.json`: (Stage 427) Redlich and Kister's excess volume of ethanol and water at 25 C, fitted to Osborne, McKelvy and Bearce 1913 (Bull. Bur. Standards 9, 327, Table XLIX) with the game's own pure volumes
 - `liquids.json`: (Stage 427) Redlich and Kister's excess volume of acetone and water at 298.15 K, fitted to Estrada-Baltazar et al. 2003 (J. Chem. Eng. Data 48, 1425) with the game's own pure volumes
 - `optics/media.json`: (Stage 460) each ion's molar refraction at the D line in water at infinite dilution, 25 C: Fajans and Luehdemann 1935 (Z. physik. Chem. (B) 29, 150), Tabelle 2, on their split (R(Na+) = 0.200, H+ -0.52); a divalent ion's printed per-equivalent value doubled, aluminium's tripled
@@ -405,6 +408,8 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `solutions.json`: (Stage 605) Szyszkowski's constant, to Verhoeckx, de Bruyn and Overbeek 1987's 2.42 mN/m above the CMC in 0.30 M NaCl (Fig. 9's caption), from Rehfeld's clean 50 mN/m
 - `solutions.json`: (Stage 605) the share at the boundary that keeps its charge, to Urbina-Villalba, Di Scipio and Garcia-Valera 2013's -78.6 mV (arXiv:1401.1088) with 7.5 mM at an ionic strength of 10 mM, Grahame's potential taken for the zeta
 - `reactions.json`: (Stage 605) every soluble salt's growth and nucleation (potassium chloride's, itself copper sulfate's pentahydrate's), a stand-in: no rate read; it dissolves at transport's pace
+- `smell/table.json`: (Stage 684) Nagata 2003 (Ministry of the Environment, Japan), Table 2: odour thresholds by the triangle odour bag method, ppm by volume, read at the source by hand
+- `smell/table.json`: (Stage 684) benzaldehyde, 0.2 mg/m3: OECD SIDS 1996, as Bundesgesundheitsblatt 53, 636 (2010) gives it
 
 ## Works of the United States government
 
@@ -437,6 +442,14 @@ A work of the United States government (NBS, NIST, USGS, NASA): not subject to c
 - `flame.json`: (Stage 608) the temperatures at which a heater's rod-and-tube thermocouple's electromagnetic gas valve engaged (about 300 to 525 F) and disengaged (about 250 F), its tip heated in a dry-well calibrator: US Consumer Product Safety Commission staff, Technical Feasibility of a CO Shutdown System for Tank-Top Heaters (its incidents to June 2003), §5.3
 - `flame.json`: (Stage 608) a gas safety thermocouple's cold junction 0.8 to 1.2 in from its hot junction: the same CPSC staff report, §2.2.2.2.1
 - `solutions.json`: (Stage 605) Mukerjee and Mysels 1971 (NSRDS-NBS 36), SDS's table: 8.2 mM at 25 C (Elworthy and Mysels 1966); Corrin and Harkins' slope fitted to it and Williams, Phillips and Mysels 1955's 3.132 and 1.491 mM in 0.03 and 0.100 M NaCl and Mysels 1965's 0.90 in 0.2; the parabola fitted to Flockhart 1961's 15 to 40 C
+- `smell/table.json`: (Stage 684) the mean, in the logarithm, of the amounts the Hazardous Substances Data Bank's statements give (PubChem's "Odor Threshold"), moved down by 0.80 of a decade: the median difference to Abraham's over the 155 compounds both hold
+
+## CC BY-NC 4.0
+
+Creative Commons Attribution-NonCommercial 4.0: kept in a part of its own that a commercial copy leaves out.
+
+- `smell/table.json`: (Stage 684) each distinct description's look: sixteen numbers found by gradient, so that an encoder of pictures and words (LAION's CLIP) sees the description in the look and tells it from the others (Stages 639, 654, 659), scored by another encoder; made from words that come in part from Leffingwell's labels
+- `smell/table.json`: (Stage 684) from the row's own words: a ridge on Keller's ratings of 336 molecules from the words' vector, in equal parts with the description's own word where it says pleasant or foul; a row by its relatives takes its nearest relative's
 
 ## CC0 1.0
 
@@ -452,6 +465,7 @@ CC0 1.0, as refractiveindex.info gives its database.
 - `grains.json`: (Stage 490) ice's absorption index k every 20 nm from 400 to 780 nm, Warren and Brandt 2008 (J. Geophys. Res. 113, D14220), their table as refractiveindex.info gives it (main/H2O/nk/Warren-2008, CC0; every value the same as in the authors' own file at atmos.uw.edu, read 2026-12-14): 2.365e-11 at 400 nm, 2.289e-9 at 550 nm, 2.900e-8 at 700 nm, 1.020e-7 at 780 nm
 - `species.json`: (Stage 539) from each crystal's unit cell, its formula units' mass over its volume: the Crystallography Open Database, the entries of docs/DATA_SOURCES.md
 - `species.json`: (Stage 563) from each crystal's unit cell, its formula units' mass over its volume: the Crystallography Open Database, the entries of docs/DATA_SOURCES.md
+- `smell/table.json`: (Stage 684) Keller and Vosshall 2016, BMC Neurosci. 17, 55: the raters' mean of 0 to 100 at the dilution they smelled more strongly, where that is 40 of 100 or more; about 50, times 1.4, held to -1 to 1
 
 ## MIT licence
 
@@ -504,6 +518,7 @@ Numbers from a publication whose publisher reserves its articles, figures or tab
 - `optics/flame_co2.csv`: CO2*'s continuum, Raposo et al. (2021), Table S.1, at 2000 K, made by tools/flame_light.py
 - `flame.json`: Meyerriecks and Kosanke, J. Pyrotechnics 18 (2003), Table 2: copper monochloride's bands, nm and relative intensity
 - `optics/phenolphthalein_dianion.csv`, `optics/bromothymol_blue_yellow.csv`, `optics/bromothymol_blue_blue.csv`, `optics/methyl_red_acid.csv`, `optics/methyl_red_base.csv`: read from published plots (Tamura et al. 1996 Fig. 1; Hoang et al. 2026 Fig. 2(d) scaled to the IChO 2017 absorptivities; Tobey 1958 Fig. 2), each file's header saying how; nought past each plot's end (Stage 64)
+- `smell/table.json`: (Stage 684) Abraham, Sanchez-Moreno, Cometto-Muniz and Cain 2012, Chem. Senses 37, 207: odour detection thresholds in air, log(1/ODT) with ODT in ppm by volume
 
 ## Terms that forbid passing it on
 

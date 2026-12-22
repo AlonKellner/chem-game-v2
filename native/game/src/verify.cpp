@@ -46,6 +46,14 @@ std::unique_ptr<Pupil> Pupil::open(std::string_view bench, std::string_view tuto
 	return p;
 }
 
+std::string Pupil::watching_tutorial(const std::string &title, double seconds) {
+	const nlohmann::json step{ { "title", "Left to itself" }, { "text", "Speed the clock up, then watch the bench." },
+		{ "checks", nlohmann::json::array({ nlohmann::json{ { "text", "the clock at 60x" }, { "when", { { "speed_at_least", 60 } } } },
+								   nlohmann::json{ { "text", "the bench watched" }, { "wait", true }, { "when", { { "step_s", seconds } } } } }) },
+		{ "play", nlohmann::json::array({ nlohmann::json{ { "click", "speed:60" } } }) } };
+	return nlohmann::json{ { "format", "chem-tutorial/1" }, { "title", title }, { "steps", nlohmann::json::array({ step }) } }.dump();
+}
+
 std::string Pupil::where() const {
 	return ui->tutorial() == nullptr ? std::string(" (no tutorial)") : " (" + step_of(tutorial()) + ")"; // (Stage 220: authoring has none)
 }
@@ -76,9 +84,9 @@ bool Pupil::click(const std::string &what, std::string &why) {
 
 // what a drag names: an item is carried, a click to pick it up and a click to put it down (Stage 27), a vessel onto a
 // vessel with the right button (the menu: what to pour or tip); from a port, a part's box (Stage 241) or a slider, a drag
-bool Pupil::drag(const std::string &what, const std::string &to, std::string &why) {
+bool Pupil::drag(const std::string &what, const std::string &to, std::string &why, TutorialGesture::Button button) {
 	std::string missed;
-	if (!lab::drag(*ui, what, to, missed)) {
+	if (!lab::drag(*ui, what, to, missed, button)) {
 		why = "not on the screen: " + missed + where();
 		return false;
 	}
@@ -100,7 +108,7 @@ bool Pupil::play(const TutorialGesture &g, std::string &why) {
 		type(g.type);
 		return true;
 	}
-	return g.drag ? drag(g.what, g.to, why) : click(g.what, why);
+	return g.drag ? drag(g.what, g.to, why, g.button) : click(g.what, why);
 }
 
 std::optional<ItemView> Pupil::item(const std::string &id) const {
@@ -267,7 +275,8 @@ bool Pupil::person(const TutorialGesture &g, std::string &why) {
 			return false;
 		}
 		move(x0, y0, x1, y1, false);
-		const int mods = g.drag && carried_onto_vessel(g.what.substr(5), g.to) ? Ui::ModRight : 0;
+		// (Stage 691) with the button the card names: where a card and the game part, the person is stuck as a player is
+		const int mods = g.drag && (g.button == TutorialGesture::Unnamed ? carried_onto_vessel(g.what.substr(5), g.to) : g.button == TutorialGesture::Right) ? Ui::ModRight : 0;
 		ui->pointer(x1, y1, true, mods);
 		frame(1.0 / 60.0);
 		ui->pointer(x1, y1, false, mods);
@@ -446,8 +455,10 @@ bool Pupil::reach(const std::string &what, std::string &why, const std::string &
 		const std::string focus = ui->focused();
 		const a11y::Element *f = focus.empty() ? nullptr : element_named(tree, focus);
 		Ui::Key key = Ui::KeyTab;
-		const bool control = t->group == "bench" && !begins(target, "item:") && !begins(target, "square:");
-		const std::string near = control ? "item:" + owner_of(target) : target; // a square's control: its item's square first
+		// (Stage 673) a laid tubing is a thing on the bench, as an item is; its button is its control
+		const bool tubing = begins(target, "tubing:") && element_named(tree, "tubing:" + owner_of(target)) != nullptr;
+		const bool control = t->group == "bench" && !begins(target, "item:") && !begins(target, "square:") && target != "tubing:" + owner_of(target);
+		const std::string near = control ? (tubing ? "tubing:" : "item:") + owner_of(target) : target; // a square's control: its item's square first
 		const auto arrow = [&] {
 			float fx = 0.0f, fy = 0.0f, tx = 0.0f, ty = 0.0f;
 			if (ui->place_of(focus, fx, fy) && ui->place_of(near, tx, ty)) { // (Stage 290: where each lies, as at 1x)
@@ -744,7 +755,7 @@ bool Pupil::keys(const TutorialGesture &g, std::string &why) {
 	if (std::getenv("CHEM_KEYS_TRACE") != nullptr) {
 		std::fprintf(stderr, "keys: drop %s on %s (focus %s) message '%s'\n", g.what.c_str(), to.c_str(), ui->focused().c_str(), ui->message().c_str());
 	}
-	const bool onto = begins(g.what, "item:") && carried_onto_vessel(g.what.substr(5), g.to);
+	const bool onto = begins(g.what, "item:") && (g.button == TutorialGesture::Unnamed ? carried_onto_vessel(g.what.substr(5), g.to) : g.button == TutorialGesture::Right);
 	press(onto ? Ui::KeyMenu : Ui::KeyEnter); // onto a vessel it pours into: the menu
 	return true;
 }

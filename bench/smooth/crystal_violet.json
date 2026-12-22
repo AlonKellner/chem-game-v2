@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "crystal_violet",
 	"unresolved": 0,
-	"million_samples": 35,
+	"million_samples": 37,
 	"rows": [
 		{
 			"step": 6,
@@ -10,7 +10,7 @@
 			"thing": "c1",
 			"frames": 1,
 			"eye": 11.3,
-			"tiles": 2
+			"tiles": 1
 		},
 		{
 			"step": 6,
@@ -18,13 +18,13 @@
 			"thing": "c2",
 			"frames": 1,
 			"eye": 11.3,
-			"tiles": 4
+			"tiles": 2
 		},
 		{
 			"step": 8,
 			"title": "The violet fades",
 			"thing": "c1",
-			"frames": 520,
+			"frames": 118,
 			"eye": 44.4,
 			"tiles": 6
 		},
@@ -32,9 +32,9 @@
 			"step": 8,
 			"title": "The violet fades",
 			"thing": "c2",
-			"frames": 72,
+			"frames": 498,
 			"eye": 43.6,
-			"tiles": 5
+			"tiles": 4
 		}
 	]
 }

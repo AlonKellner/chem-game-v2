@@ -10,21 +10,23 @@ No dataset is committed: every fetched file stays in a cache outside the reposit
 fetched is committed"), and neither does the wide table's text (each compound's composed description): what is
 committed of a table is its numbers and its scores.
 
-## What is quoted, file by file (audited 2026-12-21, Stage 659; against the cached datasets)
+## What is quoted, file by file (audited 2026-12-21, Stage 659; stripped by Stage 684)
 
 The fragrance labels (GS-LF: Leffingwell's set, CC BY-NC 4.0, zenodo.org/record/4085098, merged with a scrape of
 The Good Scents Company's pages, which states no terms; 4,983 molecules by 138 descriptors):
 
 | File | What it holds of them |
 |---|---|
-| `bench/smell/panel.json` (Stage 593) | 17 lab-panel molecules' label lists in full (72 labels), in each member's `said` |
-| `bench/smell/dream.json` (Stage 619) | 25 molecules' label lists without their source words (150 of the 179 words asked), in each study's `asked` |
-| `docs/TDD_593_SMELL_FROM_STRUCTURE.md` | a few of the same lists in its tables of examples |
+| `bench/smell/panel.json`, `bench/smell/dream.json`, `docs/TDD_593_SMELL_FROM_STRUCTURE.md` | nothing since Stage 684. They held 17 and 25 molecules' label lists (72 and 150 words) and some of the same in a table; each now says what was removed and how it is made again from the cache, and the code that writes the records no longer writes them. The repository's history before Stage 684 holds them still |
 | `experience.json`, `priors.json` | the 138 descriptors themselves (a list of words), each with this project's own judgement or design value beside it; no molecule |
-| `lab_smells.json` | no label list and no quotation of them. Its rows' words were settled by hand from the sources each row quotes (`said`: PubChem's hazard databank 104 times, Friedman and Miller 1971 twice, Leffingwell's own pages on chirality four times, 109 characters in all, for the two limonenes and the two carvones). The labels were on screen for reference when a row was settled (`make smell-row`): 17 single words in 12 rows are also that molecule's labels and are in none of the row's quoted sources (sweet, sour, sharp, fruity, sulfurous and the like) |
+| `lab_smells.json` | no label list and no quotation of them. Its rows' words were settled by hand from the sources each row quotes (`said`: PubChem's hazard databank, Friedman and Miller 1971). The words none of a row's sources says are named in it as the author's judgement (`judged`, held by `smell/lab.py`'s `faults`); the labels were on screen for reference when a row was settled (`make smell-row`), so a judged word may agree with them: of the judged, 17 in 12 rows do |
 | `bench/smell/rows.json` | the same rows' words (`asked`) |
 
-That is under 1% of the labelled molecules. Dravnieks 1985 (an ASTM publication digitised by academics; no
+Leffingwell's own pages on chirality (leffingwell.com/chirality) are a source of four rows, the two limonenes and
+the two carvones: cited, and not quoted. Their terms could not be read (2026-12-21: the site's certificate had
+expired), so what they say is given in this project's words (`says`).
+
+Dravnieks 1985 (an ASTM publication digitised by academics; no
 licence stated): no profile, number or descriptor list of it is in any committed file. Keller 2016 (data under
 a public domain dedication) and PubChem (a U.S. government database) are quoted freely.
 

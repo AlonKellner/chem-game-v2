@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.688.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.755.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3842,6 +3842,10 @@ Derived from the state, never state: no save, digest or record holds it.
 - **Drawn**: a Cone over the box whose column is an optical depth: a haze (1 − e^(−τ)) that turns the room's light
   back by the fog's albedo (`scatterers.fog`, white) and glows with nothing; animated from a pixel's two colours, its
   light a straight line in the haze. The long-wave sees none of it (§20).
+- **It settles** (Stage 664, `SM1`): the cloud is what its source sends at rest, so a source that changes at once (a
+  burner shut under a boil: its hot gas, which held the fog off, gone in a step) is drawn going to its new state in a
+  line over the time its gas takes to rise through the cloud, 1.4 s of the lab's clock (`cloud::Settle`, `SETTLE_S`,
+  held to the plume's own rise). A change slower than that is drawn as it is.
 - **Smooth in every parameter** (decision 6): the cloud is a continuous function of what is sent, the temperatures
   and the mouth; it grows from nothing as the fog's least share is passed, and shrinks to nothing; its box's edges
   are found to their crossing, not a scan's step. The screen makes it again where `cloud::rounded`'s key moves (each
@@ -3879,7 +3883,7 @@ gas's vapour by the same flow:
   air, take crystals; and a flask of ice water resting on its mouth takes them on its floor (Stage 437: its outside
   under the rim faces the beaker's gas there, a cold surface facing down, Raithby and Hollands' disc over the mouth's
   width).
-- **Inside the step** (Stage 692, T-CORE-16; `docs/TDD_692_WALL_VAPOUR_HEAT.md`): a face's exchange is part of the
+- **Inside the step** (Stage 692, T-CORE-17; `docs/TDD_692_WALL_VAPOUR_HEAT.md`): a face's exchange is part of the
   step's heat solve (§6, conduction), not a change made after it. About a temperature the vapour a wall holds at its
   saturation is linear in it (Clausius and Clapeyron: its slope `held L / (R T²)`), so each face is a link of the
   network: to its gas's vapour, an end held at its dew point, weighed by `(1 − e^(−K h)) / (K h)` over a step of `h`
@@ -5064,6 +5068,14 @@ of every ray through its area, and its colour is their average (a box filter).
       last two steps both made (the lesser, and none where they differ in sign: a flow, not a liquid poured in at once
       by a command), times what the frame owes. A hand turns its vessel at every frame; at its step's liquid, its surface
       went up toward its lip and back at every step. What the screen reads to the person is the step's.
+      (Stage 666, `SM1`; `docs/TDD_666_ARRIVING_LAYER.md`) What a vessel gains at once, beyond what was running into it (a
+      command's pour, which the lab lays whole: a gentle pour's layer, a vessel's first liquid, more of what it has), is
+      drawn coming in from nothing over 0.3 s of the screen's clock (`ARRIVE_S`, a smoothstep), given to its layers from
+      the top down, the vessel's level with it. What it held already, now in a layer of its own (a liquid parting), stays
+      seen. What a vessel loses at once (the bottle poured from) goes the same way, of its top layer; one emptied, or a
+      layer taken whole, is as it is at once. Liquid that freezes or melts where it is neither came nor went. A command
+      that runs no step (the clock standing for a gesture, a pipette drawn up) is noted as it is seen. The lab's
+      liquid is the lab's at once; only the drawing eases, each lab's of a pair (§13.20) by its own flows.
     So a pour begins at the lip and its front goes down to the surface; it thins from the top as the hand turns
     back; it leaves the lip and its last falls on; then some drops, and the lip's liquid drawn back behind it. At
     a hundredth of the clock's speed every one of these is a motion of a fraction of a pixel a frame.
@@ -5732,7 +5744,9 @@ measured constants (`tools/flame_light.py`, `data/optics/flame_{ch,c2,co2}.csv`)
 **A flame comes and goes** (Stage 588, `SM1`). Lit, put out, its valve turned or its wick's fuel gone, the flame is
 drawn going to its new state over 0.25 s of the lab's clock (`FLAME_S`): its level, the valve's or the wick's, and its
 light together, its light from none as it is lit and to none as it goes out, drawn as it last burned. A spirit burner
-capped is smothered at once, as its cap comes. The lab's heat is the lab's at once: only the drawing eases.
+capped is smothered at once, as its cap comes. The lab's heat is the lab's at once: only the drawing eases. (Stage 664)
+Its shimmer goes with its light: the heat it is drawn to release and its own hot gas's bending, by the same fade. Lit or put out
+since it was last drawn, it goes from there: none of the lab's time before is its fade's.
 
 **A flame moves** (Stage 314; the roadmap's T-LIQ-6 part 2; `docs/TDD_314_FLAME_FLICKER.md`). A flame puffs. Its
 puffing is a closed form of the simulated time and the burner's state, never state, so any speed-up or slow-down
@@ -6001,6 +6015,10 @@ ramp, or the process behind it is made to unfold in time. `docs/TDD_526_SMOOTH.m
   `make smooth-record` (a row new or worse only with the user's approval).
 - `chem_tool smooth ID...` walks an experiment played as a person plays it, and prints each change at once: when,
   the tutorial's step, the body, the tile, with pictures of before and after (`--shots DIR`). `SM1` holds it (§18).
+  (Stage 695) An experiment with no tutorial is watched left to itself: one step, "Left to itself", the clock sped
+  to 60x by a person's gesture, then its `watch_s` of the lab's waited (600 s where its catalogue entry names none).
+  The walk leaves out by name only what it cannot walk (`smooth_record.py not-walked`): the free lab, the optics'
+  scenes.
   The body is the smallest whose shape holds the tile's point: a rectangle, but a bar only within half its width of
   its line (Stage 579: a stirring rod or a tripod's leg across a vessel had a rectangle over most of it, and took its
   changes from it, named as the screen's own).
@@ -6364,7 +6382,8 @@ layers")*. Rigid glass tubing laid on the bench: the core's tube (§6, Tubes), d
   square, across and down. A second click on the last point, `Enter`, or a click off the bench lays it;
   `Backspace` takes back its last point; `Escape` or the other button gives it up. What is laid so far is drawn
   flat over the room, with the run to the pointer. Clicks alone: no new kind of drag. A laid tubing is chosen by a
-  click on it (where no item is under the pointer) and taken off by the button that then stands beside it.
+  click on it (where no item is under the pointer) and taken off by the button that then stands beside it (Stage 673:
+  under a strict tutorial too, in a step that asks for it).
   `tubing:new`, `tubing:<id>`, `tubing:<id>:off`, `tubing-point:<x>,<z>` (`Ui::locate`). (Stage 98) Its button
   pressed again before a point is laid: wide tubing, 12 mm of bore (the button says which); (Stage 100) then 2, 1
   and 0.5 mm (`glass_tubing.sizes.offered_mm`); once more, the stock's.
@@ -6478,7 +6497,8 @@ thermometers. It reads what its own mercury does.
 - **A salt bridge**: `bridge {item, from, to}` lays glass tubing of 6 mm bore as an inverted U from one vessel into
   another, its legs at the two vessels' middles, its ends 1.5 cm over their floors, its top 3 cm over the higher rim,
   filled with potassium nitrate (1 mol/kg) set as a gel (§6: `"gel": true`, which `tubing` takes too, with a fill's
-  `"molal"`: what is dissolved in it). Taken off as tubing is (`untube`).
+  `"molal"`: what is dissolved in it). Taken off as tubing is (`untube`), its gel with it: (Stage 673) nothing of a
+  gel runs out into the vessels (until then its water did, some 3.5 mL into each).
 - **On the screen**: an electrode dropped on a vessel stands in it; on a balance, it is weighed. A lead is laid by
   clicking an instrument's jack, then an electrode's top or another jack (`jack:meter.com`, `clip:zinc`, `jack:psu.neg`);
   a jack clicked that has a lead takes it off. A supply chosen takes a typed number, set by its "set volts" or "set
@@ -7375,7 +7395,9 @@ left button pours by hand while it is held (§13: the vessel goes to the other's
 where its liquid first leaves its lip, in half a second, and pours at a hand's pace, §13 above; let go,
 what runs dies away and it is upright again and back in the hand in half a second; pressed again before
 that, it goes back to pouring), and the right button opens the full
-menu. Dragging is for wires, sensing,
+menu. (Stage 691) One rule says what it pours into, for both buttons: any vessel but a condenser that stands in reach,
+on the bench, in a flask's neck, in a bath, on a balance or over a burner. In a guided step the left button says that the
+step asks for the menu. Dragging is for wires, sensing,
 sliders and the selection's rectangle: a drag over an item moves nothing.
 
 | Gesture | Command |
@@ -7587,6 +7609,19 @@ gestures, and a run with a tutorial is the same lab as one without.
   slider it names. Anything else is refused, with what the step asks for, and changes nothing.
   While the step waits on the lab, no gesture is taken. The clock's buttons and reset are always
   the player's. Once the run is complete or has failed, the screen is the player's again.
+- **What is in the way** (strict; Stage 689). Where the lab refuses a gesture the step asks for because of a thing in its
+  way (a pipette on the flask to pour from, a stopper in it, a beaker left on the balance, a lid shut), a hand may always
+  clear it, though the step does not ask for that: the screen keeps the refused command and why, and until the step
+  passes it takes an item set down on a free square, or a click that takes off, opens, shuts or lets go, wherever that
+  command, tried on a copy of the lab, is then no longer refused so. Nothing names the cases: the lab's own answer
+  decides. The step is then said again. What clears nothing is refused as before, and changes nothing.
+- **A step asks for all its text asks** (Stage 689). A step that has a thing set aside for a later step's sake checks that
+  it is: `chem_tool skips` plays each experiment with each such gesture left out, and names the steps that pass without it
+  and leave the play stuck later (none does).
+- **The button the card names** (Stage 691). A tutorial's players (§13.7) carry an item onto another with the button its
+  step's text names for it, the first "right-click" or "click" after "pick up"; where the text names none ("Pour the
+  acid into the flask"), with the right one where it pours into what is there. A text and the screen that part from each
+  other stop the player that tests the tutorial, as they stop a person.
 - **The clock waits for the player** (strict). While the step asks for a gesture, the lab's time does not
   pass; it runs only while every open check is waited on. The screen then advances the lab a
   second at a time and stops in the second the wait ends, at any speed: a player is never too
@@ -8213,6 +8248,18 @@ stand on.
     boils and holds near 100 °C; the solution flattens 0.97 K higher (Clarke and Glew: 0.960 K) and climbs as its
     water boils away (§8: the boiling point lowered by the water's activity, §10). A guess first; its report: how much
     higher the solution boils, and the ebullioscopic constant from it (0.48 against an ideal 0.512).
+  - `entropy`, *the entropy of dissolving* (Stage 673; experiment 45): four beakers of 10 g of water with 4, 5, 6.5 and
+    8 g of potassium nitrate, each warmed gently and stirred until its last crystal goes, its temperature read then. K,
+    the product of the ions' concentrations, at each; ln K against 1/T gives the heat and the entropy of solution. A
+    guess first; its report: the first temperature (26.4 °C), ΔH (46.7 kJ/mol against the tables' 34.9), ΔS (176 against
+    115.9 J/(mol K)) and ΔG at 25 °C, each counted by concentration, and why it dissolves though it takes heat in.
+  - `nernst`, *Nernst's equation and concentration cells* (Stage 673; experiment 48): a zinc and copper cell read as its
+    copper is made ten times weaker three times over, the ions' strength held by potassium nitrate; then copper against
+    copper, 0.1 and 0.001 mol/kg, in that salt, and copper sulfate alone, 1 and 0.01. A guess first; its report: the fall
+    a decade (30.4 mV against 29.58), the electrons from it (2), the two cells' voltages (59 and 32 mV: a hundredfold in
+    number, some twelvefold in activity) and which rod is positive.
+  - `solution_heat`'s report (Stage 673; experiment 24) asks also for the heat of hydration, by Hess's law from its two
+    beakers (−79.15 kJ/mol).
   - Stage 101's, the room's pressure (`docs/TDD_101_PRESSURE_AROUND.md`):
     - `mountain` ("Boiling up a mountain"): a laboratory about 3 km up, its room at 70 kPa: a beaker of water at full
       flame boils at 90 °C and stays there. Its report: the boiling temperature, and where the same water boils by
@@ -9109,6 +9156,8 @@ liquid absorbs is shown, said and logged, and every tutorial is played to its en
     is a stop of that square's, after its item's controls, and its own controls after it (a zinc strip in its beaker,
     its clip); the bench's Tab comes back to a square, and the arrows from
     any of its stops but a slider's go back to the grid;
+  - (Stage 673) a laid tubing (a salt bridge) drawn over a square is a stop of it too, its "take off" button after it
+    once it is chosen: until then no key reached one;
   - *glass tubing being laid*: on the bench the arrows move a fine point, a quarter of a square a press from the
     square's middle (Stage 265: an eighth in a vessel's hollow, where a click lays its point at the height it is; the
     points on the bench's own centimetres), said in cm ("80.0 cm across, 8.2 cm up, in high"); Enter lays the
@@ -9353,7 +9402,8 @@ assumes and what happens are seen apart on one experiment, gesture for gesture.
   at once, each as a whole screen at half its size across the screen (§13.17's places: the real lab on the left, the
   ideal lab on the right), each with its own optical pass at half the pixels each way (§13.17, O18). They are one
   screen with two faces, not two screens: one selection, one hand, one view (its zoom and its pan), one set of panels;
-  each face draws its own lab (its view, its scene, its instruments' displays, its refusal). The pointer over either
+  each face draws its own lab (its view, its scene, its instruments' displays, its refusal; Stage 664: its flames and its
+  clouds as last drawn). The pointer over either
   half is the pointer of both: at the same point of each screen, the half it is over drawn with it and the other with
   a ghost of it. A gesture is made in the half the pointer is over (what it takes is read in that half's lab, as the
   toggle's shown lab), and its command goes to both (one input, above); a drag keeps the half it began in. The keys
@@ -9403,6 +9453,39 @@ takes one line for what a hand does and answers with what the screen then shows.
   apart from *confused* (did not understand it), a *bug*, or a *note*.
 - **A play ends** at `quit` or at its limit of actions; its report ("chem-play-report/1") says the steps passed, the step it
   stood at, and what was told.
+
+### 13.22 Sound
+
+(Stage 715, `docs/TDD_715_SOUND_PATH.md`; R-SOUND-1, T-SOUND-1) The lab is heard as well as seen: what a vessel's
+bubbles do is made into sound at runtime from §11's bubbles, each frame's, through the game's own mixer
+(`lab/sound.hpp`), and the host plays what it is given (`cg_ui_sound`, §14). Simulated, not recorded (the user,
+2026-12-22: "simulated or procedural sounds are preferred, to match the simulationist approach"); the sounds still to
+come (pouring, glass, a flame) are T-SOUND-1's later stages.
+
+- **A bubble rings** at Minnaert's pitch for its radius, the liquid's density and the pressure over it, damped by heat
+  (Devin's), radiation and viscosity (Leighton), its pitch rising as it nears the surface (van den Doel), from a first
+  swing of its wall drawn between 1 % and 10 % of its radius (Longuet-Higgins), swelling over its first period. A
+  reaction's gas: its bubbles a second are its volume a second over a bubble's at the departure size §11 gives it.
+- **A boil**: its steam bubbles a second leaving the floor (§11's `per_second`) ring as they leave; one that does not
+  reach the surface (the bulk under its boiling point) also collapses, in Rayleigh's time for the pressure over the
+  liquid less the bulk's vapour pressure, slowed by its condensing, and clicks. As the bulk nears its boiling point
+  that pressure falls and the clicks slow and fade: the kettle sings, then quietens into the rolling boil. **Not heard
+  yet**: the mixer holds the boil's model, but the user's ear (2026-12-22: 'it sounds too much like a noise and not like
+  boiling') gave the boil a stage of its own, held against recordings of a heated beaker; until it lands, a boil is
+  silent (its picture alone).
+- **What is heard is the moment's**: a vessel's rates are the lab's per second of its own clock, heard at that
+  density whatever the clock's speed (at 600x the bench sounds as it would to a person standing there at that moment,
+  never sped up); each vessel's rates move to the frame's over 0.1 s, so nothing heard changes at once (SM1's rule for
+  the picture); paused, the sound glides to silence as the picture stands.
+- **Placed by the bench**: each vessel panned by its footprint's middle, the bench's left end to its right, at equal
+  power. The listener 0.5 m from the bench; 0.1 Pa written as full scale at full volume.
+- **The player's volume and mute**: one volume (chem-settings/1 `volume`, 0 to 1, default 0.5; its gain the square)
+  stepped a tenth by the settings' − and +, and mute (`mute`; the settings' button, or **M** on the keyboard), both
+  kept between runs; the gain moves to them over 0.03 s.
+- **Nothing is said by sound alone**: every sound has its picture (§11's bubbles), so muted nothing is lost.
+- **Silence is exact** (AU1, §18): where nothing sounds every sample written is 0, so a quiet bench costs a host
+  nothing and a test can hold it bit for bit; the same scenes make the same samples however the host splits its asks.
+- `chem_tool sound SCENES.json OUT.wav` writes the mixer's sound of scenes given as key frames (a maker's ear).
 
 ## 14. C API and hosts
 
@@ -9726,6 +9809,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O51 | A changed pixel's second colour taken by ratio lies within an eighth of what is visible of the exact one (Stage 622; §12.2 "The second colour by ratio"; `lab::check_O51`, `OpticsFrames::ratio`). With the exact second colour read as well wherever one is taken by ratio, none lies over 1 on the eye metric from it, as the pixel shows them with no bubbles in front (where they lie furthest apart), and none is taken once its changes since an exact read count 16 (a change one, and one more for each hundredth its colour moved by). A boiling beaker of copper sulfate deepening a hundredth a step, seen through its own bending liquid (`test_bubble_texture.cpp`); every mark of a play by `chem_tool study pass --limits` with `LAB_RATIO_STUDY`. **Self-test:** fires on a ratio a quarter too bright, and on a count of 16 | 1 on the eye metric; 16 | 622 |
 | O52 | What a vessel does not hold, it lays nothing of (Stage 636; §12.3 "A level that moves"; `lab::check_O52`). Every vessel's body (not a path's) that holds no liquid lays its liquid's level and vortex (its lie's 15 to 18, 20 and 21) as 0: no ray reads them there, and a change in them would tell its content changed over the whole body. Checked at every close frame of the census's plays (`test_lay.cpp`, the freezing mixture's tubes frozen through); self-test: a dry beaker given a level, or a vortex, fires |
 | SM1 | Nothing on the bench changes at once (Stage 526; §12.8; `lab::check_SM1`, `lab/smooth.hpp`; R-SMOOTH-1). A play is walked frame by frame; a frame that moves the picture by much (more than 4 samples of a tile of 32 pixels, each by more than 4 on the eye metric and as far outside what the other picture shows about it) is played again from before it in halves, the tiles that moved most first, to a tick of the lab's clock; a frame of a tick that still moves it by much, by the truth's reading, is a change at once, but where it shows a cause `data/smooth.json` declares. Frames like one found, with no act of the hand between, are counted with it (Stage 529). A frame whose halving spends its budget is neither held nor broken, and fails the check as unresolved. **Self-test:** fires on a colour shown at once and on a ramp three frames long at any frame's length; passes a ramp of a millisecond and a vessel swept across the screen; a declared cause is reported as excluded | 4 on the eye metric, 4 samples of a tile | 526 |
+| AU1 | The sound is bounded and a silent bench silent (Stage 715; §13.22; `lab::sound::check_AU1`, `lab/sound.hpp`): every sample the mixer writes is finite and within [-1, 1], and once the scene has been empty (or muted) for its glide every sample is exactly 0. **Self-test:** fires on a sample past full scale and on one sounding on a silent bench; passes a bench of six vessels fizzing faster than any of the game's | exact | 715 |
 | H1 | What lies in a vessel adds up (Stage 30; `lab/contents.hpp`): the inside under the liquid's surface, less the powder in the part of the pile under it and less the vortex, holds the liquid (Stage 165: with what its surface's edge adds, `surface::band`; Stage 215: upright, the glass under the edge's foot, the column from the foot to the middle and the edge's band); the sediment's flat section and its pile hold the powder's bulk. At any turn, for any vessel | 1e-6 of the vessel | 30 |
 | B1 | A vessel's bubbles lie in its liquid: they end from its floor to its surface, their extinction and holdup are no less than nothing and the holdup under one, and the heat its steam bubbles take is no more than its floor took (Stage 45) | exact | 45 |
 | L1 | A vessel's column holds together: the layers in use are one run under its top (each side's, Stage 112) (nothing under an empty layer), its top is no larger than the vessel, and the column holds no more than fits in it, each layer's at its temperature (Stage 47; 67) | exact | 47, 67 |

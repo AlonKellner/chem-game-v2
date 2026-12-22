@@ -7,6 +7,9 @@ NCPU := $(shell sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 4)
 # (tools/slots.py: every worktree's runs share LOCAL_SLOTS, the cores less two; none waits past LOCAL_MOST_S, 300 s:
 # what is longer runs on GitHub's runners, make remote-check); a cold godot-cpp build (about 1100 TUs; an unbounded -j
 # swaps): 4 until its library exists
+# (Stage 678) $(call text,NAME): what was given as NAME=, letter by letter, one word of the shell: "$(NAME)" lost the
+# "$1" of "$10 a month" to make, and ran what stood between backquotes
+text = '$(subst ','\'',$(value $(1)))'
 JOBS ?= $(shell echo $$(( $(NCPU) / 2 )))
 GODOTCPP_LIB := $(wildcard native/build/bin/libgodot-cpp*.a)
 JOBS_EXT ?= $(if $(GODOTCPP_LIB),$(JOBS),4)
@@ -186,14 +189,15 @@ check_re_all := .
 check_re_core := ^chem_
 check_re_lab := ^lab|^capi
 # (Stage 210) each through this machine's slots: refused, with its remote run said, when its past runs say it would
-# pass LOCAL_MOST_S here (make remote-check, the same arguments)
+# pass LOCAL_MOST_S here (make remote-check, the same arguments). (Stage 723) A filter's run of over a minute whose slots
+# are full here: that remote run at once (LOCAL=here: it waits here)
 check_hint = make remote-check $(if $(filter-out all,$(AREA)),AREA=$(AREA),)$(if $(TC), TC='$(TC)',)$(if $(LTC), LTC='$(LTC)',)$(if $(LSF), LSF='$(LSF)',)
 check: $(if $(TC),chem-tests,$(if $(LTC)$(LSF),lab-tests,core))
 ifneq ($(TC),)
-	@$(SLOT) --slots 2 --kind test --name "chem_tests -tc=$(TC)" --hint "$(check_hint)" -- \
+	@$(SLOT) --slots 2 --kind test --name "chem_tests -tc=$(TC)" --hint "$(check_hint)" --away "$(check_hint)" -- \
 		tools/doctest_run.sh $(BUILD_CORE)/chem_tests -tc="$(TC)" $(if $(filter 0,$(SKIP)),--no-skip,)
 else ifneq ($(LTC)$(LSF),)
-	@$(SLOT) --slots 2 --kind test --name "lab_tests -tc=$(LTC) -sf=$(LSF)" --hint "$(check_hint)" -- \
+	@$(SLOT) --slots 2 --kind test --name "lab_tests -tc=$(LTC) -sf=$(LSF)" --hint "$(check_hint)" --away "$(check_hint)" -- \
 		tools/doctest_run.sh $(BUILD_CORE)/lab_tests $(if $(LTC),-tc="$(LTC)",) $(if $(LSF),-sf="*$(LSF)",) $(if $(filter 0,$(SKIP)),--no-skip,)
 else
 	@$(SLOT) --slots $(CTEST_JOBS) --kind test --name "check $(AREA)" --hint "$(check_hint)" -- \
@@ -216,7 +220,7 @@ remote-check:
 		$(if $(SPARSE),--sparse $(SPARSE),)
 # (Stage 601) CMD as written, one word for the runner's shell: $OUT and a redirect are the runner's, not make's or this shell's
 remote:
-	@python3 -I tools/remote.py cmd $(remote_os) $(if $(BUILD),--build $(BUILD),) $(if $(ITEMS),--items '$(ITEMS)',) -- '$(subst ','"'"',$(value CMD))'
+	@python3 -I tools/remote.py cmd $(remote_os) $(if $(BUILD),--build $(BUILD),) $(if $(ITEMS),--items '$(ITEMS)',) $(if $(AGAIN),--again $(call text,AGAIN),) -- '$(subst ','"'"',$(value CMD))'
 # (Stage 481) the flame fields' rungs this machine's cache lacks (a change to the solver or its data), solved on GitHub's
 # runners, a column a shard, and kept here, so the build solves nothing (WAIT=0: started; tools/flame_fields.py fetch RUN)
 flame-fields: core-config
@@ -357,9 +361,11 @@ gate_hint = commit and push, then make remote-check: CI's commit gate (stage.yml
 gates:
 	LEVEL=merge $(SLOT) --slots $(JOBS) --kind gate --name gates -- ./gates.sh
 # (Stage 283) documents alone since the gate last passed: nothing to gate, no slots taken (tools/docs_only.py); a gate
-# refused for slots says how CI's commit gate takes it
+# refused for slots says how CI's commit gate takes it. (Stage 723) Slots full here: CI's commit gate on the worktree as
+# it stands, waited for (tools/remote.py gate; LOCAL=here: it waits here)
 gate:
-	@python3 -I tools/docs_only.py || LEVEL=commit $(SLOT) --slots $(JOBS) --kind gate --name gate --hint "$(gate_hint)" -- ./gates.sh
+	@python3 -I tools/docs_only.py || LEVEL=commit $(SLOT) --slots $(JOBS) --kind gate --name gate --hint "$(gate_hint)" \
+		--away "python3 -I tools/remote.py gate" -- ./gates.sh
 # (Stage 68) every sample of the truth's comparisons and every entry under the sanitizers: before a release, and when
 # a change touches what only the long plays reach (docs/WORKFLOW.md)
 gates-full:
@@ -394,6 +400,11 @@ remake:
 # (Stage 277) the land queue, the train on its way, the last day's outcomes
 land-status:
 	@python3 -I tools/train.py queue
+# (Stage 726) the remote's branches: those main holds that nothing uses (DELETE=1: deleted), those it does not (listed,
+# never deleted: the user's); a land deletes its own (tools/branch_cleanup.py)
+.PHONY: branches
+branches:
+	@python3 -I tools/branch_cleanup.py sweep $(if $(filter 1,$(DELETE)),--delete,)
 # (Stage 628) the alarms that hold (main's known failures, branches out of the queue past their hours), their owners
 alarms:
 	@python3 -I tools/alarms.py $(if $(filter 1,$(CHECK)),check --force,list)
@@ -401,7 +412,7 @@ alarms:
 # free, or N=; TOPIC=, WHO=), the numbers claimed, the lands (every make says those since its last)
 .PHONY: claim claims news gpu-study
 claim:
-	@python3 -I tools/peers.py claim $(if $(TOPIC),--topic "$(TOPIC)",) $(if $(N),--n $(N),) $(if $(WHO),--who "$(WHO)",)
+	@python3 -I tools/peers.py claim $(if $(TOPIC),--topic $(call text,TOPIC),) $(if $(N),--n $(N),) $(if $(WHO),--who $(call text,WHO),)
 claims:
 	@python3 -I tools/peers.py claims
 news:
@@ -515,7 +526,7 @@ SMELL_CACHE ?= $(HOME)/Library/Caches/chem-game-v2/smell
 SMELL_PY := $(SMELL_CACHE)/venv/bin/python
 SMELL := $(SMELL_PY) -I tools/smell/run.py
 .PHONY: smell-row smell-table
-.PHONY: smell-review smell-knobs smell-middle smell-rest smell-store smell-env smell-fetch smell-check smell-e1 smell-remote smell-take smell-openpom smell-page smell-e0 smell-axes smell-cost smell-tables smell-rank smell-agree smell-dream smell-texts smell-learned smell-found smell-tell smell-relatives smell-told smell-procedural smell-speak smell-rendered smell-report smell-gallery smell-verdict smell-judge
+.PHONY: smell-bake smell-review smell-knobs smell-middle smell-rest smell-store smell-env smell-fetch smell-check smell-e1 smell-remote smell-take smell-openpom smell-page smell-e0 smell-axes smell-cost smell-tables smell-rank smell-agree smell-dream smell-texts smell-learned smell-found smell-tell smell-relatives smell-told smell-procedural smell-speak smell-rendered smell-report smell-gallery smell-verdict smell-judge
 smell-env:
 	@mkdir -p $(SMELL_CACHE)
 	$(if $(filter 1,$(COMPILE)),uv pip compile -q --python-version 3.12 tools/smell/requirements.in -o tools/smell/requirements.txt)
@@ -682,6 +693,12 @@ smell-verdict:
 smell-middle:
 	@test -n "$(OF)" -a -n "$(NAME)" || (echo "make smell-middle NAME=<kept as> OF=<start>,<start>,... [HOW=median] [AGAINST=<table>]"; exit 2)
 	@HF_HUB_OFFLINE=1 $(SLOT) --slots 2 --kind test --name smell-middle -- $(SMELL) middle --of "$(OF)" --name $(NAME) $(if $(HOW),--how $(HOW)) $(if $(AGAINST),--against $(AGAINST)) $(if $(OWN),--own $(OWN))
+# (Stage 684) the table the game ships (data/smell/table.json, CC BY-NC 4.0), baked from the settled rows, the wide rows
+# and a found table kept by words; ctest smell_rows holds the file to the rows and to the game's species
+smell-bake:
+	@test -n "$(NAME)" || (echo "make smell-bake NAME=<kept table by words> [OUT=file]"; exit 2)
+	@HF_HUB_OFFLINE=1 $(SLOT) --slots 2 --kind test --name smell-bake -- $(SMELL) bake --name $(NAME) $(if $(OUT),--out $(OUT))
+	@python3 -I tools/smell_rows.py $(if $(OUT),--table $(OUT))
 # (Stage 659) a kept table's numbers put at their nothing where the eye cannot tell and the recognition holds
 # (KEEP=<name>: kept; MARGIN=: of the recognition, 0.01; SEEN=0.02,0.05,0.1: the share of pixels that may change, the first kept, the others reported;
 # BY=: the encoder the recognition is held by: the finding's own, so the scoring encoder still takes no part in what it scores)
@@ -736,7 +753,7 @@ shares-smoke: core
 # escalated WHY='...', make inbox-filtered (what it brought to the user), make inbox-user ID= VERDICT=signed|rejected|
 # note NOTE='...' (the user's own), make inbox-verdicts
 ask:
-	@python3 -I tools/inbox.py ask --summary "$(SUMMARY)" --look "$(LOOK)" --question "$(QUESTION)" --evidence "$(EVIDENCE)" --kind $(or $(KIND),signoff)
+	@python3 -I tools/inbox.py ask --summary $(call text,SUMMARY) --look $(call text,LOOK) --question $(call text,QUESTION) --evidence $(call text,EVIDENCE) --kind $(or $(KIND),signoff)
 # (Stage 609, docs/TDD_609_QUESTIONS_TO_THE_INBOX.md; the user, 2026-12-20) every question for the user is asked of the
 # inbox first: make ask KIND=question SUMMARY='...' QUESTION='the options, your recommendation' [LOOK=], then make ask-wait
 # ID=n (0: answered, its answer; one the inbox brings to the user is waited for: they answer through it, Stage 617)
@@ -744,23 +761,28 @@ ask-wait:
 	@python3 -I tools/inbox.py wait $(ID) $(if $(MOST_H),--most-h $(MOST_H))
 # (Stage 629, docs/TDD_629_SESSION_STATUS.md) each session's one line (what it does, what it waits on, since when):
 # make status DOING='...' WAITING='...' [WHO=<its name>] in its worktree; make sessions-status every one (ALL=1 older)
-.PHONY: status status-clear sessions-status
+.PHONY: status status-clear sessions-status sessions-stuck
 status:
-	@python3 -I tools/status.py set --doing "$(DOING)" --waiting "$(WAITING)" --who "$(WHO)"
+	@python3 -I tools/status.py set --doing $(call text,DOING) --waiting $(call text,WAITING) --who $(call text,WHO)
 status-clear:
 	@python3 -I tools/status.py clear
+usage:
+	@python3 -I tools/usage.py $(if $(TOP),--top $(TOP)) $(if $(SINCE),--since $(SINCE))
 sessions-status:
 	@python3 -I tools/status.py show $(if $(filter 1,$(ALL)),--all)
+# (Stage 730) the idle sessions whose wait has ended (or that nothing would wake): for the Inbox to wake them
+sessions-stuck:
+	@python3 -I tools/stuck.py
 inbox:
 	@python3 -I tools/inbox.py list $(if $(ALL),--all)
 inbox-show:
 	@python3 -I tools/inbox.py show $(ID)
 inbox-decide:
-	@python3 -I tools/inbox.py decide $(ID) $(VERDICT) --why "$(WHY)"
+	@python3 -I tools/inbox.py decide $(ID) $(VERDICT) --why $(call text,WHY) $(if $(PROVISIONAL),--provisional $(call text,PROVISIONAL))
 inbox-filtered:
 	@python3 -I tools/inbox.py filtered
 inbox-user:
-	@python3 -I tools/inbox.py user $(ID) $(VERDICT) --note "$(NOTE)"
+	@python3 -I tools/inbox.py user $(ID) $(VERDICT) --note $(call text,NOTE)
 inbox-verdicts:
 	@python3 -I tools/inbox.py verdicts
 # (Stage 597, docs/TDD_597_LAND_FIRST.md; the user, 2026-12-19) the readings recorded beyond their instrument's
@@ -778,16 +800,28 @@ records:
 		&& $(if $(filter 0,$(SMOKE)),true,$(MAKE) -s shares-smoke)
 # (Stage 545, GAME_SPEC §12.8, SM1) what changes at once in each experiment, walked on the runners (some 7 runner-hours
 # for every one; ID=a,b: those) and held to the record of what stands (bench/smooth/), as smooth.yml does once a day on
-# main; smooth-record writes it: a row gone is taken out, one new or worse is refused until the user approved (APPROVED=1)
+# main; smooth-record writes it: a row gone is taken out, one new or worse is refused until the user approved (APPROVED=1).
+# (Stage 724) A stage's second full walk is refused, naming what its changes since reach; AGAIN='why': walked again
 smooth-check:
-	@python3 -I tools/smooth_record.py walk $(if $(ID),--ids $(ID))
+	@python3 -I tools/smooth_record.py walk $(if $(ID),--ids $(ID)) $(if $(AGAIN),--again $(call text,AGAIN))
 smooth-record:
-	@python3 -I tools/smooth_record.py walk $(if $(ID),--ids $(ID)) --write $(if $(filter 1,$(APPROVED)),--approved)
+	@python3 -I tools/smooth_record.py walk $(if $(ID),--ids $(ID)) --write $(if $(filter 1,$(APPROVED)),--approved) $(if $(AGAIN),--again $(call text,AGAIN))
 # (Stage 299) pace's parts of bench/verify/parts.json's experiments, each played from its points side by side and
 # recorded in data/pace.json (after make verify-record: a record made again makes its points again)
 pace-parts: core
 	@$(SLOT) --slots 4 --kind test --name pace-parts --hint "it writes a record, the Mac's: LOCAL=only REASON='records' (Stage 263: no macOS runs on CI)" -- \
 		python3 -I tools/check_pace.py --make-parts $(BUILD_CORE)/chem_tool
+# (Stage 676, docs/TDD_676_PACE_IN_INSTRUCTIONS.md) an experiment's cost in instructions (data/pace.json, work_all and
+# work_most; macOS counts them, the same within 0.3 % under any load). pace-hold: every short experiment's held to its
+# ceiling, about a minute (ONLY='a b': those). pace-work: the ceilings written, a lower one as it is, a dearer one only
+# with WHY='Stage N: what it pays for (the user, DATE)' (kept beside it; the user's alone to accept) or OWED='since Stage N; NAME owes the fix' (the ceiling stays)
+.PHONY: pace-hold pace-work
+pace-hold: chem-tool
+	@$(SLOT) --slots $(JOBS) --kind test --name pace-hold --hint "make pace-hold ONLY='hydrate fizz': some alone" -- \
+		python3 -I tools/check_pace.py --hold $(BUILD_CORE)/chem_tool $(ONLY)
+pace-work: chem-tool
+	@$(SLOT) --slots $(JOBS) --kind test --name pace-work --hint "it writes a record, the Mac's: LOCAL=only REASON='records'" -- \
+		python3 -I tools/check_pace.py --work $(BUILD_CORE)/chem_tool $(ONLY) $(if $(WHY),--why $(call text,WHY)) $(if $(OWED),--owed $(call text,OWED))
 times-check: core
 	@$(SLOT) --slots 1 --kind test --name times-check --hint "make remote CMD='make times-check' OS=linux" -- \
 		$(BUILD_CORE)/chem_tool verify --times-check data/times.json > $(BUILD_CORE)/times_check.txt 2>&1; c=$$?; \

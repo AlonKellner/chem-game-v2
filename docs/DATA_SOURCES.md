@@ -5231,6 +5231,25 @@ ones; low for the four estimated. The fragrance labels (GoodScents, Leffingwell)
 reference and are in no row yet: since the user's decision of 2026-12-21 (the row above) they may be, and the stage
 that describes a compound from every source together puts them there.
 
+## The table of smells (Stage 684)
+
+`data/smell/table.json` (`docs/TDD_684_SMELL_TABLE.md`), baked by `make smell-bake` from the rows above. **A part of its
+own, under CC BY-NC 4.0** (`data/smell/LICENSE.md`, `CREDITS.md`). Its numbers stand by column under the source each is of:
+
+| Column | Source | What was read | Held to | Confidence |
+|---|---|---|---|---|
+| `thresholds/abraham_2012` | Abraham et al. 2012, Chem. Senses 37:207 | the odour detection threshold in air, from log(1/ODT) with ODT in ppm by volume | `test_smells.cpp`: hydrogen sulfide 0.00041, ammonia 1.5, methanethiol 0.00007, sulfur dioxide 0.87 | High for the order of magnitude: laboratories differ by a factor of ten on one compound |
+| `thresholds/nagata_2003` | Nagata 2003, Table 2 | nine compounds, read at the source by hand | `test_smells.cpp`: trimethylamine 0.000032, propane 1,500, ozone 0.0032, nitrogen dioxide 0.12 | as above |
+| `thresholds/oecd_1996` | OECD SIDS 1996 | benzaldehyde, 0.2 mg/m3 | `test_smells.cpp`, at 24.45 L/mol | as above |
+| `thresholds/hsdb` | the Hazardous Substances Data Bank's statements (PubChem) | the logarithms' mean of the amounts given, moved down by 0.80 of a decade onto Abraham's scale (155 compounds in both) | calibrated | Medium: many methods |
+| `thresholds/structure` | Stage 593's student | an estimate from the structure; the game says it is one | estimated, 1.0 to 1.2 decades | Low |
+| `pleasantness/keller_2016` | Keller and Vosshall 2016, BMC Neurosci. 17:55 | the raters' mean of 0 to 100, about 50 and times 1.4 | `test_smells.cpp`: butyric acid 21.07, isoamyl acetate 59.28, benzaldehyde 61.51 | High for the means |
+| `pleasantness/words` | a ridge on Keller's ratings from the row's words | 336 molecules; r 0.63 on those it did not see | estimated | Low to medium |
+| `pleasantness/author`, `look_of` | — | choices | design | — |
+| `looks` | sixteen numbers a look, found by gradient so that an encoder reads the row's words in it | Stages 639, 654, 659 | the research's own measures (`bench/smell/tell.json`) | — |
+
+**Left out:** Haz-Map's thresholds. Its terms could not be read (2026-12-21), so no row rests on it.
+
 ## Sodium dodecyl sulfate (Stage 605)
 
 GAME_SPEC §6 "Drops", Soap; `docs/TDD_605_SOAP.md`. Read 2026-12-20, from the pages named. Gated in
@@ -5297,3 +5316,64 @@ NSRDS-NBS 36, a US government work, nvlpubs.nist.gov, SDS's table, p. 61 of the 
   share of salt and of soap is DLVO's. **Low confidence**: the measured tables (Bibette 1992, Tcholakova 2008, Feng 2013's
   Fig. 2.8) were not read; Dekker et al. 2020 (*Langmuir*, CC BY-NC-ND) found a squeezed SDS cream's rupture not set by
   this balance at all, at ionic strengths to 60 mM.
+
+## Potassium nitrate's heat and entropy of solution (Stage 673)
+
+What the experiment `entropy` is held beside (its report's ideals; no input of the model's).
+- **The NBS tables** (measured, evaluated): Wagman, Evans, Parker, Schumm and Nuttall 1981, NBS Technical Note 270-8, Table
+  100, pp. 64 and 65 (a US government work, nvlpubs.nist.gov; the scan's pages read by eye, 2026-12-21). High confidence.
+
+| KNO₃ | ΔfH°, kcal/mol | ΔfG°, kcal/mol | S°, cal/(mol K) |
+|---|---|---|---|
+| crystal | −118.22 | −94.39 | 31.80 |
+| in solution (a) | −109.88 | −94.31 | 59.5 |
+
+- So dissolving takes 8.34 kcal/mol, **34.89 kJ/mol** (Parker 1965's, the table's own), and gains 27.7 cal/(mol K), **115.9 J/(mol K)**;
+  its ΔG° is +0.08 kcal/mol, +0.3 kJ/mol, by activities.
+- **Counted by concentration** the four beakers of ICT's curve (Stage 563) give 41.3 kJ/mol and 158 J/(mol K); the
+  model's, full up to 2.8 °C sooner at 8 g in 10 g (9 % more held, inside Stage 563's 15 %), 46.6 and 176.
+
+## Copper's cells, diluted (Stage 673)
+
+- **Nernst's slope** for two electrons at 25 °C: R T ln 10 / 2F = 29.58 mV a decade (the constants CODATA's). The model, in
+  1 mol/kg potassium nitrate: 29.8, 30.2 and 31.3 mV from 0.1 to 0.0001 mol/kg. Past Nernst's: the voltmeter's 10⁻⁷ A
+  through copper's exchange current in a solution without acid (0.167 A/m² at 1 mol/kg, to the half power: Stage 110's
+  source), some 1.5 mV at 0.0001; with 0.01 mol/kg nitric acid 29.7, 29.7 and 30.1.
+- **Copper sulfate's activity coefficient** at 1 mol/kg: 0.042 (the CRC's row, above, Stage 19's oracle); the model 0.042.
+
+## The lab's sounds (Stage 715)
+
+What a vessel's bubbles sound like (GAME_SPEC §13.22), made at runtime from §11's bubbles: `data/sound.json`, read
+2026-12-22. Read in full: Moss, Yeh, Hong, Lin and Manocha, *Sounding Liquids: Automatic Sound Synthesis from Fluid
+Simulation*, ACM Transactions on Graphics 28(4) 2009/2010, section 3 (its equations 1 to 6).
+
+**A bubble's ring**: **Minnaert**'s pitch, f0 = sqrt(3 γ p0 / ρ) / (2π r0) (Moss et al. eq. 1; "for air bubbles in
+water, Eqn. 1 reduces to a simple form: f0 r0 ≈ 3 m/s"): 3.26 kHz for a millimetre of air in water at 1 atm, γ 1.4
+for air. Its damping, δ = δth + δrad + δvis (Leighton, *The Acoustic Bubble*, 1994, §3.4, as Moss et al. cite it),
+the decay π f0 δ: radiation ω r / c (c 1482 m/s, water at 20 °C, Del Grosso and Mader 1972); viscosity 4 ν / (ω r²);
+heat by Devin's ratio in the gas's Péclet number X = r sqrt(2ω / D) (D 22.5e-6 m²/s, air at 300 K, Incropera and
+DeWitt Table A.4), δth = 3(γ − 1) [X(sinh X + sin X) − 2(cosh X − cos X)] / [X²(cosh X − cos X) + 3(γ − 1) X (sinh X −
+sin X)]. Devin's form is the code's (`lab::sound::ring`), not read from a page this stage: it is held to van den
+Doel's (2005) fitted decay, 0.13/r + 0.0072 r^−3/2, within a fifth from 0.3 to 3 mm (within 2 % at 0.3 and 1 mm; 16 %
+over it at 3 mm, where his fit is the coarser), and its δ to the few hundredths Leighton gives millimetre bubbles.
+Its first pressure at the listener l: 4π² ε r0³ f0² / l (Moss et al. eq. 4, after Longuet-Higgins 1992), ε a share of
+its radius, 1 % to 10 % (eq. 5), drawn by a power law (eq. 6; its exponent, 2, the game's). Its pitch rises as it
+nears the surface, f(t) = f0 (1 + ξ β0 t), ξ = 0.1 (van den Doel's user study, as Moss et al. give it).
+
+**A steam bubble's collapse** (code, `lab::sound::collapse`): one that leaves the floor's hot layer into a bulk under
+its boiling point is crushed by the pressure over the liquid less the bulk's own vapour pressure. An empty cavity
+collapses in **Rayleigh**'s time, 0.915 R sqrt(ρ / Δp) (Rayleigh 1917); its pulse at the listener a monopole's, of
+the order ρ V / (4π l t²). As Δp falls toward the boil, the collapses slow and fade: the kettle quietens before it
+boils.
+
+**Set by ear** (calibrated, the user's word on the design's samples, 2026-12-22: the fizz "a bit too clicky", the
+crackle "very non realistic"): a ring swells over one of its periods (the neck's pinching takes about one); a steam
+bubble leaving a floor swings an eighth of a pinched-off gas bubble's (it grows by evaporating, not by being
+pinched); a condensing collapse three times slower than an empty cavity's, its pulse 0.005 of one's (Rayleigh's
+collapse is inertia's; a steam bubble's is held back by its condensing); a bubble's radius within a quarter of its
+vessel's departure size. Together: the kettle's song some 10 dB over its rolling boil, the rolling boil over a
+moderate fizz.
+
+**The game's own** (design): the listener 0.5 m from the bench; 0.1 Pa (74 dB SPL) written as full scale at full
+volume (a microphone near the bench: the room's own level, 94 dB SPL full scale, put a fizz under −50 dBFS at the
+default volume); a vessel's rates move to each frame's over 0.1 s and the volume over 0.03 s (SM1).

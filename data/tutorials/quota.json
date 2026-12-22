@@ -175,6 +175,15 @@
 			"why": "A little more acid than the plan, so the malachite all dissolves: fizzing, as its carbonate leaves as carbon dioxide.",
 			"checks": [
 				{
+					"text": "the beaker off the balance",
+					"when": {
+						"not": {
+							"item": "scale",
+							"under": "beaker"
+						}
+					}
+				},
+				{
 					"text": "acid on the malachite",
 					"when": {
 						"item": "beaker",

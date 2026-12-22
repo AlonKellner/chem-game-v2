@@ -121,7 +121,8 @@ auto Lab::Impl::set_brims() -> void {
 			world().set_brim(x.cell, hold);
 		}
 		// its coat: made when its liquid comes to its brim within the step (what runs into it counted)
-		if (open && x.coat.index < 0) {
+		// (Stage 673: not in a step a hand has already moved matter in, a tubing emptied into it say: at the next one)
+		if (open && x.coat.index < 0 && !world().mid_step()) {
 			const double capacity = meta.column_volume > 0.0 ? meta.column_volume : meta.volume;
 			double in = 0.0;
 			for (const Edge &e : world().edges()) {

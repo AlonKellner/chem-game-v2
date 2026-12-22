@@ -347,25 +347,69 @@ The research (approved 2026-12-19), done:
 
 | Label | Scope |
 |---|---|
-| T-SMELL-0 | This document, the roadmap's rows (Stage 592) |
-| T-SMELL-1 | **Smell from structure:** `tools/smell/` and its environment, the rows and their terms, the vocabulary, the lab panel, the thresholds, the teacher and the student, the mixture's rule, S1 to S3 and E1 scored (Stage 593) |
-| T-SMELL-2 | **The looks:** the GLSL contract, V0 to V7 and H0 to H3, rendered offline and on a page from one source, each parameter measured; **E0** (Stage 598) |
-| T-SMELL-3 | **Mappings and ranking:** the rendered tables, M0 to M5, the cross-validation, the record and its report (Stages 602, 607); pictures drawn by gradient and **the bands**, the look the user chose (Stage 619) |
-| T-SMELL-4 | **The judge and the verdict:** the gallery, the verdict's ranking and the judge built (Stage 603). The judge was never sent; **the gallery's verdict is replaced by the user's choice of the bands and their review of the lab's table** (T-SMELL-5c) |
+| T-SMELL-0 | This document, the roadmap's rows. **Done: Stage 592** |
+| T-SMELL-1 | **Smell from structure:** `tools/smell/` and its environment, the rows and their terms, the vocabulary, the lab panel, the thresholds, the teacher and the student, the mixture's rule, S1 to S3 and E1 scored. **Done: Stage 593** |
+| T-SMELL-2 | **The looks:** the GLSL contract, V0 to V7 and H0 to H3, rendered offline and on a page from one source, each parameter measured; **E0**. **Done: Stage 598** |
+| T-SMELL-3 | **Mappings and ranking:** the rendered tables, M0 to M5, the cross-validation, the record and its report (Stages 602, 607); pictures drawn by gradient and **the bands**, the look the user chose (Stage 619). **Done: Stages 602, 607, 619** |
+| T-SMELL-4 | **The judge and the verdict:** the gallery, the verdict's ranking and the judge built (Stage 603). The judge was never sent; **the gallery's verdict is replaced by the user's choice of the bands and their review of the lab's table** (T-SMELL-5c). **Done: Stage 603** |
 
 The game (the second plan, approved 2026-12-20: §9):
 
 | Label | Scope |
 |---|---|
-| T-SMELL-5a | **The lab's smell rows and the procedure that adds one** (Stage 637, `docs/TDD_637_SMELL_ROWS.md`): `tools/smell/lab_smells.json`, 53 compounds settled by hand; `make smell-row`, `make smell-table`; every airborne species of the game has a row |
-| T-SMELL-5b | **Smells told apart** (Stage 639, `docs/TDD_639_SMELL_TOLD_APART.md`): the measures D1 to D5, M1, M2, F1 to F3, P1, P2, S1, S2 (§9) in `smell/tell.py`; a mapping to the bands with a term so that looks spread as smells do; **a table of looks found with no mapping** (the user's question during the stage: each row's own numbers by gradient through the encoder, all rows together; a row added later found against the table as it stands), which tells the lab's smells apart far better than a mapping (recognised 0.81 against 0.53) and keeps the families with the term at 8: **recommended, the user's to choose** (§11); the bands' direction held; the motion in the look; pleasantness as a slow tint (a pulse every few seconds, lighter and bluer where pleasant, darker and more orange where not, by the magnitude), a face in the same colours for the cursor and their scale for the overlay; **how relatives' smells differ**, learned from the data, for a compound with no row |
-| T-SMELL-5b2 | **The wide table found, and a compound with no row** (Stage 654, `docs/TDD_654_SMELL_WIDE_TABLE.md`): the table kept by words (a look is its words': 519 distinct words for the 824 compounds the sources describe), found a part at a time against the rows found before it (562 looks for 867 compounds, an hour of the GPU); a sighting recognised among the 562 at 0.56, a picture its own words at 0.83, 23 pairs the same to the eye (drafts worded apart). A compound with no row: its nearest relative's own look altered by dice of its structure (0.3 of the spread; a sign of its kin, not a forecast: relatives' own looks are as far apart as strangers'), its five relatives' pleasantness and threshold. The user's choices during it: the bands grow with the zoom, sharp at every level; the motion by the host's time (§9, 18 and 19) |
-| T-SMELL-5c | **The review page** (Stage 658, `docs/TDD_658_SMELL_REVIEW_PAGE.md`): one self-contained page, every look drawn live by **the bands as a shader** (`viz/bands.glsl`, held to the Python pictures: the first text of the game's own), its edge a pixel wide at any zoom and what is too thin to draw left out (a sighting recognised 0.88 of the time among the lab's 43 drawn so, 0.81 with the soft edge); the lab's rows with what their sources say, the wide table's 562 looks, the pairs the same to the eye, mixtures at any share, the lab's rows as if they had none, the tint's pulse and its face with their design values as sliders, a look over the game's bench at any zoom, two plumes at three standard levels; a verdict and a note a row, nothing forced, the answers saved to a file. The smell store held to its most (12 GB). **Its sign-off is the user's review:** the rows to correct, the standard level, the go for the game |
-| T-SMELL-5c2 | **Several starts, every source, an edge that learns its softness** (Stage 659, `docs/TDD_659_SMELL_STARTS_AND_SOURCES.md`; decisions 21 to 26): the pilots on the lab's 43 (two starts agree 0.47 in colours, 0.26 in knobs; the plain median of five loses recognition, each row from its most central start keeps it; the size and the edge move no score; an L1 price brings nothing to rest); the edge's two softnesses, a row sixteen numbers; the knobs' panel (`make smell-knobs`). Then, by the plan asked of the inbox (question 107): every row described by every permitted source and found from five starts, each row from its most central start, polished, numbers at rest by the reading between: the wide table `wide16` (578 looks: D1 0.624 against 0.562, 6 pairs the same to the eye against 23; mixtures' walks a little less in order, 0.887) and the lab's `lab16` (D1 0.942) |
-| T-SMELL-5d | **The data and the reader:** `data/smells.json` (the rows with their baked numbers) embedded and read once; every number in `data/sources.json`; a ctest that every airborne species has a row and that a baked row is its words'; the relatives' rule in the tables layer, computed when a table set is made, held to the research by a parity test |
-| T-SMELL-6 | **The smell at a point:** each gas's mole fraction at a bench position and over a disc (the room's cell, the plumes), the mixture's rule, the mapping, the strength shown; `lab/smell.hpp`; the invariants (a neutral room untouched, a mixture without a jump, the rule kept) |
-| T-SMELL-7 | **Cursor mode:** the disc under the cursor, a side panel with the bands' glyph under its pleasantness' tint, the face in the scale's colour, **its top words written beside the glyph itself** (decision 31), its level in words; a guess or a borrowed smell said as one; the screen reader and the keyboard; a still version |
-| T-SMELL-8 | **Overlay mode:** the bands as a field over the picture, a shader of the host's with a flat fallback, sharp at any zoom (an edge a pixel wide by the field's slope; decision 18) and moving by the host's time (19); opacity nothing to a half by the strength shown; the pleasantness' tint pulsing over it and the scale with its faces as the legend; with nothing to show, nothing drawn |
+| T-SMELL-5a | **The lab's smell rows and the procedure that adds one** (Stage 637, `docs/TDD_637_SMELL_ROWS.md`): `tools/smell/lab_smells.json`, 53 compounds settled by hand; `make smell-row`, `make smell-table`; every airborne species of the game has a row. **Done: Stage 637** |
+| T-SMELL-5b | **Smells told apart** (Stage 639, `docs/TDD_639_SMELL_TOLD_APART.md`): the measures D1 to D5, M1, M2, F1 to F3, P1, P2, S1, S2 (§9) in `smell/tell.py`; a mapping to the bands with a term so that looks spread as smells do; **a table of looks found with no mapping** (the user's question during the stage: each row's own numbers by gradient through the encoder, all rows together; a row added later found against the table as it stands), which tells the lab's smells apart far better than a mapping (recognised 0.81 against 0.53) and keeps the families with the term at 8: **recommended, the user's to choose** (§11); the bands' direction held; the motion in the look; pleasantness as a slow tint (a pulse every few seconds, lighter and bluer where pleasant, darker and more orange where not, by the magnitude), a face in the same colours for the cursor and their scale for the overlay; **how relatives' smells differ**, learned from the data, for a compound with no row. **Done: Stage 639** |
+| T-SMELL-5b2 | **The wide table found, and a compound with no row** (Stage 654, `docs/TDD_654_SMELL_WIDE_TABLE.md`): the table kept by words (a look is its words': 519 distinct words for the 824 compounds the sources describe), found a part at a time against the rows found before it (562 looks for 867 compounds, an hour of the GPU); a sighting recognised among the 562 at 0.56, a picture its own words at 0.83, 23 pairs the same to the eye (drafts worded apart). A compound with no row: its nearest relative's own look altered by dice of its structure (0.3 of the spread; a sign of its kin, not a forecast: relatives' own looks are as far apart as strangers'), its five relatives' pleasantness and threshold. The user's choices during it: the bands grow with the zoom, sharp at every level; the motion by the host's time (§9, 18 and 19). **Done: Stage 654** |
+| T-SMELL-5c | **The review page** (Stage 658, `docs/TDD_658_SMELL_REVIEW_PAGE.md`): one self-contained page, every look drawn live by **the bands as a shader** (`viz/bands.glsl`, held to the Python pictures: the first text of the game's own), its edge a pixel wide at any zoom and what is too thin to draw left out (a sighting recognised 0.88 of the time among the lab's 43 drawn so, 0.81 with the soft edge); the lab's rows with what their sources say, the wide table's 562 looks, the pairs the same to the eye, mixtures at any share, the lab's rows as if they had none, the tint's pulse and its face with their design values as sliders, a look over the game's bench at any zoom, two plumes at three standard levels; a verdict and a note a row, nothing forced, the answers saved to a file. The smell store held to its most (12 GB). **Its sign-off is the user's review:** the rows to correct, the standard level, the go for the game. **Done: Stage 658** |
+| T-SMELL-5c2 | **Several starts, every source, an edge that learns its softness** (Stage 659, `docs/TDD_659_SMELL_STARTS_AND_SOURCES.md`; decisions 21 to 26): the pilots on the lab's 43 (two starts agree 0.47 in colours, 0.26 in knobs; the plain median of five loses recognition, each row from its most central start keeps it; the size and the edge move no score; an L1 price brings nothing to rest); the edge's two softnesses, a row sixteen numbers; the knobs' panel (`make smell-knobs`). Then, by the plan asked of the inbox (question 107): every row described by every permitted source and found from five starts, each row from its most central start, polished, numbers at rest by the reading between: the wide table `wide16` (578 looks: D1 0.624 against 0.562, 6 pairs the same to the eye against 23; mixtures' walks a little less in order, 0.887) and the lab's `lab16` (D1 0.942). **Done: Stage 659** |
+| T-SMELL-5d | **The data and the reader** (Stage 684, `docs/TDD_684_SMELL_TABLE.md`): `data/smell/table.json`, a file beside the game under CC BY-NC 4.0 and not in the binary (decisions 29, 33); the composed words of every described compound; its numbers by column under their sources in `data/sources.json`; `lab/smells.hpp` reads it strictly, `chem_tool smell` shows it; ctest `smell_rows`: a species that can be in the air without a row fails with the command to run. The copied labels taken out of the records. **Done: Stage 684** |
+| T-SMELL-5e | **A look for a compound with no row, worked out in the game** (after T-PACK-1: a pack's species are what has none; below, "What T-SMELL-5e takes"). Until it lands such a species says it has no smell row and shows no smell. **Open** |
+| T-SMELL-6 | **The smell at a point** (waits for the plumes' reader: decision 32)**:** each gas's mole fraction at a bench position and over a disc (the room's cell, the plumes), the mixture's rule, the mapping, the strength shown; `lab/smell.hpp`; the invariants (a neutral room untouched, a mixture without a jump, the rule kept). **Open** |
+| T-SMELL-7 | **Cursor mode:** the disc under the cursor, a side panel with the bands' glyph under its pleasantness' tint, the face in the scale's colour, **its top words written beside the glyph itself** (decision 31), its level in words; a guess or a borrowed smell said as one; the screen reader and the keyboard; a still version. **Open** |
+| T-SMELL-8 | **Overlay mode:** the bands as a field over the picture, a shader of the host's with a flat fallback, sharp at any zoom (an edge a pixel wide by the field's slope; decision 18) and moving by the host's time (19); opacity nothing to a half by the strength shown; the pleasantness' tint pulsing over it and the scale with its faces as the legend; with nothing to show, nothing drawn. **Open** |
+
+**What T-SMELL-5e takes** (written for a session that did not do this track). The rule is chosen, scored and written in
+Python; the stage is its twin in the tables layer (`native/tables`, beside the estimators), worked out when a table set is
+made and never in a step.
+
+1. *The structure's features*: `tools/smell/smell/features.py`. A heavy-atom graph (`graph.py`: what
+   `chemdata::Molecule` holds); `atom_marks`, then `neighbourhoods` to the shape's radius, each hashed by `fnv` (64-bit
+   FNV-1a over integers) into buckets of counts. Integers only, so C++ gives the same to the bit.
+2. *How alike*: `relatives.likeness`: each bucket's lesser count summed, over each bucket's greater summed.
+3. *Whether it has a relative*: its nearest row is `FLOOR` = 0.45 alike or more (decision 20); under that, no smell row.
+4. *Its look*: the nearest row's own sixteen numbers, before their sigmoid and over the rows' spread (`units`), plus 0.3
+   (`ALTERED`) of the spread learned at that likeness (`fit(k=1, shift=False)`: six bins of likeness, `EDGES`, a straight
+   line between their middles; the numbers to ship are its `spread`, bins by sixteen, and the rows' mean and spread),
+   times `dice(key_of(smiles), 16)`: a 64-bit mix seeded by the structure's spelling. A number at rest in the relative
+   stays at rest (`shipped.relatives_look`).
+5. *Its pleasantness and threshold*: its five nearest rows', weighted by likeness to the power 4, no dice (a threshold in
+   the logarithm).
+6. *Its words*: none; it says "like" its nearest row.
+7. *Held to the Python* by a parity test: some twenty structures with their features, nearest row, likeness, dice and look
+   written by `tools/smell` into the test's data, equal to the bit for 1 to 3 and to 1e-6 for 4 and 5 (`chem::portable`
+   for the sigmoid and the logarithm). The hashing already has fixed values in `tools/smell/tests/`.
+8. *What it needs shipped beside the table*: every row's hashed neighbourhoods, or their making at load from its `smiles`
+   (the file carries every row's, for this).
+
+**Where the track stands, for the next session** (2026-12-22; the smell session closed after Stages 659 and 684).
+
+- *Next*, in order: T-SMELL-6 (the smell at a point; waits for the plumes' reader, decision 32), T-SMELL-7 (cursor
+  mode, its words beside the glyph, decision 31; the card's place on the new screen agreed with the screen session),
+  T-SMELL-8 (overlay mode); T-SMELL-5e after T-PACK-1. The plan they follow: §8 and the decisions below (§9).
+- *The research environment*: `make smell-env` (the virtualenv), `make smell-fetch` (the sources, held to their
+  hashes), `make smell-check` (the pipeline's tests). Everything outside the tree is under
+  `~/Library/Caches/chem-game-v2/smell/`: `data/` (5.9 GB, the fetched sources and weights: fetched again by `make
+  smell-fetch`), `made/` (1.4 GB, what the pipeline made), `venv/` (1.1 GB, made again by `make smell-env`).
+- *Keep*: `made/learned/table_wide16.npz` and `table_lab16.npz`, the tables `data/smell/table.json` is baked from (about
+  six hours of the GPU: a row added later is found against them as they stand), and `table_lab_m5a_p.npz` (the lab's
+  before its numbers were put at rest).
+- *May be deleted*: every other kept table under `made/learned/` (the starts `wide_s0` to `wide_s4`, their middle and
+  polish, the pilots' `lab_*`); `made/embedded`, `e1`, `inputs`, `texts`, `rank`, `dream`, `openpom`, `surrogate`
+  (each made again by its command, from the fetched data); `build/smell/` in any worktree (sheets and pages).
+- *Lists for a person*, not changed by any rule: the eight compounds on which Mayhew's classes disagree, the 25 called
+  odourless by PubChem with words elsewhere (TDD 659, 9.1).
+- *To tighten before the game draws*: the shader's edge against the Python picture (`viz/bands.glsl`, the tolerance in
+  `tests/test_edge.py`).
 
 ## 9. The user's decisions
 
@@ -564,6 +608,16 @@ every smell":
     radius, not the gas's. Asked of it: the mean plume (no puffs: a reading does not flicker); plumes that
     overlap add their excesses, kept within 0 and 1; continuous in place and time; exactly the room's where no
     mouth reaches (N1); portable arithmetic, no allocation, cheap on the overlay's coarse grid.
+
+33. **The composed words ship for every described compound** (the user, 2026-12-21, through the inbox, of whether words
+    that rest on the fragrance labels may be in a public repository: "Publish them"): up to six words a row, chosen by
+    this project from every source together; the raw sets and any source's own list stay out; the credits name each
+    source and say plainly that GoodScents and Dravnieks state no terms. Where a compound has no words the cursor says
+    so. **The relatives' rule in the game is split off** as T-SMELL-5e, after T-PACK-1. **Haz-Map is left out** (its terms
+    could not be read): no number of its ships.
+34. **This track pauses after Stage 684** (the user, 2026-12-21, through the inbox: ten sessions to seven). T-SMELL-6 waits
+    for the plumes' reader (decision 32), T-SMELL-7 for the user's pick of the screen's layout (31), T-SMELL-5e for
+    T-PACK-1.
 
 **What "works" means (the second plan's measures),** scored on held-out smells by an encoder that took no part in
 training, and on the lab's rows as a set: D1 each lab smell recognised among the others; D2 no two different smells

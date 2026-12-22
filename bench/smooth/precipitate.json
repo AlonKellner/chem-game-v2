@@ -9,31 +9,15 @@
 			"title": "Base to spare",
 			"thing": "beaker",
 			"frames": 1,
-			"eye": 14.0,
-			"tiles": 14
-		},
-		{
-			"step": 3,
-			"title": "A burner under it",
-			"thing": "beaker",
-			"frames": 1,
-			"eye": 26.2,
-			"tiles": 9
-		},
-		{
-			"step": 7,
-			"title": "Acid on the oxide",
-			"thing": "beaker",
-			"frames": 1,
-			"eye": 86.2,
-			"tiles": 10
+			"eye": 11.5,
+			"tiles": 8
 		},
 		{
 			"step": 8,
 			"title": "The goal",
 			"thing": "beaker",
 			"frames": 1,
-			"eye": 60.0,
+			"eye": 60.5,
 			"tiles": 3
 		}
 	]

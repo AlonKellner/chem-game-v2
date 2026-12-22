@@ -1,0 +1,12 @@
+{
+	"format": "chem-bench/2",
+	"note": "The evaluation's development case copper-sulfate-heat-of-hydration-two-dissolutions (docs/evaluation/cases.json): Thomsen's two dissolutions, 1/12 mol of each salt into 600 g of water, the air about 18 C. His calorimeter was platinum, 6 g of water's worth with the stirrer: here 30 g of glass, the same heat capacity (25 J/K).",
+	"grid": [56, 30],
+	"room": { "celsius": 18.0, "air_mol": 1000 },
+	"items": [
+		{ "id": "a", "kind": "vessel", "volume_ml": 1000, "wall": "glass", "glassware": "beaker", "wall_g": 30, "celsius": 15.70, "at": [14, 20], "contents": { "water": { "g": 600 } }, "label": "(a) for the anhydrous salt" },
+		{ "id": "b", "kind": "vessel", "volume_ml": 1000, "wall": "glass", "glassware": "beaker", "wall_g": 30, "celsius": 18.565, "at": [30, 20], "contents": { "water": { "g": 600 } }, "label": "(b) for the pentahydrate" },
+		{ "id": "white", "kind": "vessel", "volume_ml": 50, "wall": "glass", "glassware": "beaker", "wall_g": 40, "celsius": 15.70, "at": [22, 21], "contents": { "copper_sulfate": { "mol": 0.0833333, "particles": 2000000 } } },
+		{ "id": "blue", "kind": "vessel", "volume_ml": 50, "wall": "glass", "glassware": "beaker", "wall_g": 40, "celsius": 18.565, "at": [38, 21], "contents": { "copper_sulfate_pentahydrate": { "mol": 0.0833333, "particles": 2000000 } } }
+	]
+}

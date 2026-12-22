@@ -161,21 +161,21 @@ layers:
 
 | Label | What | Size | Digests | Needs |
 |---|---|---|---|---|
-| T-SEP-0 | This document, the requirements, the roadmap's track (Stage 418) | S | Bit | — |
-| T-SEP-1 | The field as a parameter (Stage 420) | S | Bit | 411 (the walls' reader) |
-| T-SEP-2 | Holders: a rack, centrifuge tubes | M | Bit | — |
-| T-SEP-3 | The bench centrifuge | L | Bit for old records | 316, T-SEP-1, T-SEP-2 |
-| T-SEP-4 | A column read by height; the first experiment | M | new records | T-SEP-3 |
-| T-SEP-5 | Volumes that mix | M | Δ, beyond resolution: approval | — |
-| T-SEP-6 | The head in layers | M–L | Δ, within resolution expected | 413 |
-| T-SEP-7 | A column's potential energy in the ledger | M | Δ, layered records, within resolution | T-SEP-1 |
-| T-SEP-8 | The solution's gradient | L | Δ, about 1e-5 everywhere; new records | T-SEP-5, 6, 7 |
-| T-SEP-9 | The column drawn graded | M | Bit (pictures move) | T-SEP-8 |
-| T-SEP-10 | The ultracentrifuge | L | new records | T-SEP-8, 9 |
-| T-SEP-11 | Floating and banding | S–M | Δ, light grains | 316, T-SEP-8 |
-| T-SEP-12 | Size classes | M–L | Δ, mixed suspensions | 316 |
-| T-SEP-13 | Two liquids part in time: emulsions | L | Δ, immiscible records | 316, T-SEP-9 |
-| T-SEP-14 | Gas layers (approved separately) | L–XL | Δ, every vessel with gas | T-SEP-7 |
+| T-SEP-0 | This document, the requirements, the roadmap's track. **Done: Stage 418** | S | Bit | — |
+| T-SEP-1 | The field as a parameter. **Done: Stage 420** (the lab's readers with Stage 468) | S | Bit | 411 (the walls' reader) |
+| T-SEP-2 | Holders: a rack, centrifuge tubes. **Done: Stage 423** | M | Bit | — |
+| T-SEP-3 | The bench centrifuge. **Done: Stage 468** | L | Bit for old records | 316, T-SEP-1, T-SEP-2 |
+| T-SEP-4 | A column read by height; the first experiment. **Partly: Stage 474 (a draw at a height, the refractometer, the density meter, `settle_or_spin`), Stage 522 (turbidity in a cuvette, a cloud's top on the marks); left: the fractionator, the pycnometer** | M | new records | T-SEP-3 |
+| T-SEP-5 | Volumes that mix. **Done: Stage 427** | M | Δ, beyond resolution: approval | — |
+| T-SEP-6 | The head in layers. **Done: Stage 428** | M–L | Δ, within resolution expected | 413 |
+| T-SEP-7 | A column's potential energy in the ledger. **Done: Stage 426** | M | Δ, layered records, within resolution | T-SEP-1 |
+| T-SEP-8 | The solution's gradient. **Done: Stages 444, 452, 508 (the measured CsCl gate), 558 (the experiments)**; `mixing.brownian` with T-SEP-11 | L | Δ, about 1e-5 everywhere; new records | T-SEP-5, 6, 7 |
+| T-SEP-9 | The column drawn graded. **Partly: Stage 455 (the colour), Stage 460 (the view's rays bent); left: a laser through a graded column** | M | Bit (pictures move) | T-SEP-8 |
+| T-SEP-10 | The ultracentrifuge. **Done: Stages 508, 546** (interference optics left out) | L | new records | T-SEP-8, 9 |
+| T-SEP-11 | Floating and banding. **Partly: Stage 485; left: a sol's atmosphere (the Brownian counter-flux, `mixing.brownian`, `atmosphere`)** | S–M | Δ, light grains | 316, T-SEP-8 |
+| T-SEP-12 | Size classes. **Done: Stages 509, 513, 522** | M–L | Δ, mixed suspensions | 316 |
+| T-SEP-13 | Two liquids part in time: emulsions. **Done: Stages 560, 569, 572, 581, 605, 623** | L | Δ, immiscible records | 316, T-SEP-9 |
+| T-SEP-14 | Gas layers (approved separately). **Open** | L–XL | Δ, every vessel with gas | T-SEP-7 |
 
 **T-SEP-1, the field (Bit).**
 - **The constant.** One `chem` constant for standard gravity; a ctest lint allows no `9.80665` elsewhere.

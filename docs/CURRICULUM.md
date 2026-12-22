@@ -144,7 +144,7 @@ are missing.
 | 21 | A calorimeter's constant; a metal's specific heat | the cup's C; the metal's c | Now for water; a metal lump C1 | T7 T4 |
 | 22 | Enthalpy of neutralisation | ΔH per mole | Now | T7 T4 T3 |
 | 23 | Enthalpy of solution | ΔH, exo- and endothermic | Now (CuSO₄); other salts C1 | T7 T2 |
-| 24 | Hess's law: CuSO₄'s hydration from two dissolutions | ΔH of hydration | Now | T7 T2 S2 |
+| 24 | Hess's law: CuSO₄'s hydration from two dissolutions (`solution_heat`, Stage 673) | ΔH of hydration | Now | T7 T2 S2 |
 | 25 | Enthalpy of combustion (a spirit burner) | ΔH per gram of fuel | C9 C10 | T2 T4 |
 | 26 | A heating curve; ice's heat of fusion | the plateaus; ΔH of fusion | C8 | T7 S1 |
 | | **5. Gases** | | | |
@@ -169,11 +169,11 @@ are missing.
 | 42 | Le Chatelier (thiocyanate, cobalt chloride, chromate, copper and ammonia) | the shift's direction | C1 C2 C3 | T6 |
 | 43 | Kc of FeSCN²⁺ by absorbance | Kc | C3 | T5 S2 |
 | 44 | The Ksp of calcium hydroxide; a common ion | Ksp | C1 C3 | T3 T6 |
-| 45 | ΔH and ΔS from how a solubility changes with temperature | ΔH, ΔS | C15 (CuSO₄); borax C1 | T4 S1 |
+| 45 | ΔH and ΔS from how a solubility changes with temperature (`entropy`, Stage 673) | ΔH, ΔS | C15 (CuSO₄); borax C1 | T4 S1 |
 | | **9. Redox and electrochemistry** | | | |
 | 46 | The activity series of metals | the order | C1 C5 | T6 |
 | 47 | A redox titration (permanganate; iodometric) | a concentration | C1 C5 | T3 |
-| 48 | Galvanic cells; Nernst; a concentration cell | E, against Nernst | C6 | T9 |
+| 48 | Galvanic cells; Nernst; a concentration cell (`nernst`, Stage 673) | E, against Nernst | C6 | T9 |
 | 49 | Electrolysis: copper plated, Faraday's constant | F | C6 | T9 T2 |
 | | **10. Making something to a quota** | | | |
 | 50 | Copper sulfate crystals from malachite, to a quota at a purity | percent yield against the plan | Now (the demo) | S3 S2 T2 |
