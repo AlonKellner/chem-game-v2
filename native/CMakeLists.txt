@@ -423,11 +423,23 @@ endif()
 # (Stage 711, T-HEAD-2, R-HEAD-1) chemsim: the lab from a shell for anyone (docs/TDD_710_CHEMSIM_COMMANDS.md), on the C API
 # and the formats' check; the repository not read at run time. Its name a build variable (TDD 710 §7.4: "for now").
 set(CHEMSIM_NAME "chemsim" CACHE STRING "the headless binary's name")
-add_executable(chemsim hosts/chemsim/chemsim.cpp)
+file(GLOB CHEMSIM_SOURCES CONFIGURE_DEPENDS hosts/chemsim/*.cpp)
+add_executable(chemsim ${CHEMSIM_SOURCES})
 target_link_libraries(chemsim PRIVATE chem_capi chem_lab)
 target_compile_definitions(chemsim PRIVATE "CHEMSIM_NAME=\"${CHEMSIM_NAME}\"")
 set_target_properties(chemsim PROPERTIES OUTPUT_NAME "${CHEMSIM_NAME}")
 chem_apply_flags(chemsim)
+# (Stage 734, T-HEAD-5) the lab folders' templates (chemsim init, new): the data's own benches and scripts, built in (the
+# binary reads no repository)
+set(CHEMSIM_TEMPLATE_FILES benches/demo.json sessions/demo.json benches/pressure.json sessions/pressure.json benches/titration.json)
+set(chemsim_templates "")
+foreach(f ${CHEMSIM_TEMPLATE_FILES})
+    file(READ ${CMAKE_SOURCE_DIR}/../data/${f} chemsim_text)
+    string(APPEND chemsim_templates "{ \"${f}\", R\"chemsim(${chemsim_text})chemsim\" },\n")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/../data/${f})
+endforeach()
+file(CONFIGURE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/chemsim_generated/chemsim_templates.inc CONTENT "${chemsim_templates}" @ONLY)
+target_include_directories(chemsim PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/chemsim_generated)
 
 # ---------------------------------------------------------------------- chem_gd
 if(CHEM_BUILD_EXTENSION)
@@ -654,7 +666,7 @@ if(CHEM_BUILD_TESTS)
     target_link_libraries(capi_c_smoke PRIVATE chem_capi_shared)
     add_test(NAME capi_c_smoke COMMAND capi_c_smoke)
     # (Stage 711, T-HEAD-2) chemsim run as a person runs it: its output and its exit code, a case an entry
-    foreach(c help version species reactions check run run_out exits examples)
+    foreach(c help version species reactions check run run_out exits examples resume until save words shell tty folder config completion)
         add_test(NAME chemsim_${c} COMMAND sh ${CMAKE_SOURCE_DIR}/tests/headless/chemsim.sh $<TARGET_FILE:chemsim> ${CMAKE_SOURCE_DIR}/.. ${c})
         set_property(TEST chemsim_${c} APPEND PROPERTY LABELS "reads:native/tests/headless" "reads:data/sessions" "reads:data/benches" "reads:bench/sessions")
     endforeach()

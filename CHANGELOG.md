@@ -36,6 +36,36 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## Unreleased (2026-12-22, Stage 734; chemsim's lab folders, settings and completion)
+
+- `docs/TDD_734_CHEMSIM_FOLDERS.md` (T-HEAD-5, R-HEAD-1). No behaviour of the lab and no record moves.
+- **`chemsim init [DIR] [--template empty|demo|pressure|titration]`**: a lab folder (`chemsim.json`, `benches/`,
+  `scripts/`, `saves/`, `runs/`); a run in one keeps its outputs in `runs/<date>-<time>-<script>/` (the notebook in
+  each format, the final save, `log.txt`, `run.json` with its inputs' hashes), and **`chemsim runs`** lists them.
+  **`chemsim new bench|script FILE`** starts a file from a template.
+- **`chemsim config list|get|set|unset|path|edit`**: the settings `data` and `notebook`, in their order: a flag, then
+  `CHEMSIM_<SETTING>`, then the lab folder's `chemsim.json`, then the user's (`~/.config/chemsim/config.json`, or
+  `--config FILE`); `config list` says where each came from.
+- **`chemsim completion bash|zsh|fish`** and **`chemsim data check DIR`**.
+
+## Unreleased (2026-12-22, Stage 718; chemsim shell)
+
+- `docs/TDD_718_CHEMSIM_SHELL.md` (T-HEAD-4, R-HEAD-1; line editing the inbox's q207 A). No behaviour of the lab and no
+  record moves.
+  - **`chemsim shell BENCH|SAVE`**: a lab kept open, commands in words one by one, `read`, `show`, `export`, `digest`,
+    `clock`, `save FILE`, `undo`; on a terminal, chemsim's own line editor: arrows, home and end, the history, Tab
+    completing commands, the lab's items and fields.
+
+## Unreleased (2026-12-22, Stage 717; chemsim in words, and a save's state)
+
+- `docs/TDD_717_CHEMSIM_WORDS.md` (T-HEAD-3, R-HEAD-1; the inbox's q202 A). No behaviour of the lab and no record moves.
+  - **Scripts and commands in words**: `heat flask with burner`, `wait until flask above 95C, at most 15m`, `pour beaker
+    into flask 50mL`; any command as its verb and its fields by name (`heat burner burner vessel flask`); units turned
+    into each field's own, a bare number refused where a unit is meant. `chemsim help words` lists the phrases,
+    `check --json SCRIPT.chem` the JSON each line means.
+  - **On a save**: `step SAVE --for 60s`, `do SAVE 'valve burner 0'`, `read`, `show`, `export`, `diff`; `run --from
+    SAVE` goes on from where a save stood, `run --until 15m` stops the lab's clock there.
+
 ## 0.794.0 (2026-12-22, Stage 794; a stage below that is not queued is said so)
 
 - `docs/TDD_794_BELOW_NOT_QUEUED.md`. Tooling only: no behaviour of the lab and no record moves.
