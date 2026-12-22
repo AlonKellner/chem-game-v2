@@ -5296,6 +5296,24 @@ NSRDS-NBS 36, a US government work, nvlpubs.nist.gov, SDS's table, p. 61 of the 
   Fig. 2.8) were not read; Dekker et al. 2020 (*Langmuir*, CC BY-NC-ND) found a squeezed SDS cream's rupture not set by
   this balance at all, at ionic strengths to 60 mM.
 
+
+## Sand (Stage 727)
+
+Sand, as a lab's washed white sand: pure alpha-quartz (SiO2, solid, its form "quartz"; the glass wall stays its own
+species, Stage 470's forms telling them apart). Read 2026-12-22.
+
+| Quantity | Value | Source | Class |
+|---|---|---|---|
+| Enthalpy of formation | −910.86 kJ/mol | NIST-JANAF (Chase 1998), as the NIST Chemistry WebBook gives it | measured |
+| Cp, S at 298.15 K | 44.58, 41.46 J/(mol K) | the WebBook's Shomate fit of Chase 1998 (298 to 847 K) at 298.15 K | measured |
+| Density | 2.65 g/cm³ | the Handbook of Mineralogy, quartz: D(meas.) 2.65 (D(calc.) 2.66) | measured |
+| Grains' index | 1.547 | the Handbook of Mineralogy: n_ω 1.544, n_ε 1.553, (2 n_ω + n_ε) / 3 | measured |
+| Colour | reflectance 0.85 | a white crystalline powder's, as the white precipitates' (Stage 76) | design |
+
+Inert on a bench: no reaction is listed for it. Its true solubility in water (some 6 mg/kg as silicic acid at 25 °C)
+and its slow attack by hot strong bases are left out (GAME_SPEC §20). The gate holds its thermochemical row and its
+density to these (`test_sources.cpp`), and its fit at 298.15 K to the Cp and S used.
+
 ## Potassium nitrate's heat and entropy of solution (Stage 673)
 
 What the experiment `entropy` is held beside (its report's ideals; no input of the model's).
@@ -5319,21 +5337,3 @@ What the experiment `entropy` is held beside (its report's ideals; no input of t
   through copper's exchange current in a solution without acid (0.167 A/m² at 1 mol/kg, to the half power: Stage 110's
   source), some 1.5 mV at 0.0001; with 0.01 mol/kg nitric acid 29.7, 29.7 and 30.1.
 - **Copper sulfate's activity coefficient** at 1 mol/kg: 0.042 (the CRC's row, above, Stage 19's oracle); the model 0.042.
-
-## Sand (Stage 727)
-
-Sand, as a lab's washed white sand: pure alpha-quartz (SiO2, solid, its form "quartz"; the glass wall stays its own
-species, Stage 470's forms telling them apart). Read 2026-12-22.
-
-| Quantity | Value | Source | Class |
-|---|---|---|---|
-| Enthalpy of formation | −910.86 kJ/mol | NIST-JANAF (Chase 1998), as the NIST Chemistry WebBook gives it | measured |
-| Cp, S at 298.15 K | 44.58, 41.46 J/(mol K) | the WebBook's Shomate fit of Chase 1998 (298 to 847 K) at 298.15 K | measured |
-| Density | 2.65 g/cm³ | the Handbook of Mineralogy, quartz: D(meas.) 2.65 (D(calc.) 2.66) | measured |
-| Grains' index | 1.547 | the Handbook of Mineralogy: n_ω 1.544, n_ε 1.553, (2 n_ω + n_ε) / 3 | measured |
-| Colour | reflectance 0.85 | a white crystalline powder's, as the white precipitates' (Stage 76) | design |
-
-Inert on a bench: no reaction is listed for it. Its true solubility in water (some 6 mg/kg as silicic acid at 25 °C)
-and its slow attack by hot strong bases are left out (GAME_SPEC §20). The gate holds its thermochemical row and its
-density to these (`test_sources.cpp`), and its fit at 298.15 K to the Cp and S used.
-
