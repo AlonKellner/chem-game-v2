@@ -5313,6 +5313,14 @@ Its heat is the tables' (Mg²⁺, water and MgO's enthalpies of formation: some 
 own hydroxide holds the hydrogen ions down, and it barely goes (Stage 786's test). Dead-burned MgO's negative order in
 strong acid (Raschman and Fedoročková 2004, 2006) is a sintered periclase's, not a lab's powder: left out.
 
+## Light magnesium oxide (Stage 784)
+
+The grade Hess's law experiment (`hess_mgo`) tips into acid: light (light-burned) magnesium oxide, the reactive powder.
+Read 2026-12-22 from a supplier's technical data (Western Reserve Chemical, WESTCO Mag Oxide 150, revised 01/2016,
+wrchem.com): median particle size 3-8 µm, surface area at least 50 m²/g. A technical grade's sheet; no reagent grade's
+median was found. The bench takes 5 µm (2.131e9 spheres for 0.50 g). The model's grains are solid spheres, so their
+area (some 0.33 m²/g) is far under the porous powder's: it dissolves no faster than the real one.
+
 ## Sand (Stage 727)
 
 Sand, as a lab's washed white sand: pure alpha-quartz (SiO2, solid, its form "quartz"; the glass wall stays its own

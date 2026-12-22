@@ -5,6 +5,7 @@
 #include "lab/ui.hpp"
 
 #include <doctest/doctest.h>
+#include <nlohmann/json.hpp>
 
 #include "pupil.hpp"
 
@@ -196,52 +197,42 @@ TEST_CASE("experiment glassware: followed with its own gestures, free, it comple
 	completed(p);
 }
 
-namespace {
-
-// Stage 784: MgO's reaction with acid (magnesium_oxide_in_acid) is not in the kernel yet, so the tutorial stops at
-// its last step, the second cup's warming. Everything before it is held; what needs the reaction only WARNs.
-constexpr int HESS_MGO_LAST_STEP = 8;
-
-void hess_mgo_reached(Pupil &p, bool ran, const std::string &why) {
-	CHECK(p.tutorial().step >= HESS_MGO_LAST_STEP);
-	CHECK(p.ui->lab().view().conserved);
-	// WAITS FOR magnesium_oxide_in_acid: make this REQUIRE_MESSAGE(ran, why) and completed(p)
-	WARN_MESSAGE(ran, why);
-}
-
-} // namespace
-
-TEST_CASE("experiment hess_mgo: followed with its own gestures, strict, the magnesium's heat for each mole is the tables', and magnesium oxide's and MgO's heat of formation follow (Stage 784)") {
-	Pupil p("data/benches/hess_mgo.json", "data/tutorials/hess_mgo.json");
-	std::string why;
-	const bool ran = lab::follow_through(p, 1800, why);
-	hess_mgo_reached(p, ran, why);
-	const auto &rows = p.ui->tutorial()->report();
-	REQUIRE(rows.size() == 3);
-	const double start = value_of(p, "first(mg_cup.celsius)"), top = value_of(p, "most(mg_cup.celsius)");
-	const double h1 = value_of(p, rows[0].answer), truth1 = value_of(p, rows[0].truth);
-	MESSAGE("cup 1: ", start, " to ", top, " C; dH1 ", h1, " against ", truth1, " kJ/mol");
-	CHECK(std::abs(h1 - truth1) <= rows[0].tolerance * std::abs(truth1));
-	// WAITS FOR magnesium_oxide_in_acid: worked_out(p) for all three rows, and report(p, mine) within them
-	const double mg2 = value_of(p, "mgo_cup.magnesium_ion.mol");
-	WARN(mg2 > 0.012);
-	if (mg2 > 0.012) {
-		const std::vector<double> mine = worked_out(p);
-		report(p, mine);
-		CHECK(p.drawn("yours is within it"));
+TEST_CASE("measured: the experiment's magnesium oxide is a light-burned powder's grain, 3 to 8 um (Stage 784)") {
+	const nlohmann::json bench = nlohmann::json::parse(pupil::read("data/benches/hess_mgo.json"));
+	double grams = 0.0, grains = 0.0;
+	for (const auto &item : bench.at("items")) {
+		if (item.at("id") == "oxide") {
+			grams = item.at("contents").at("magnesium_oxide").at("g");
+			grains = item.at("contents").at("magnesium_oxide").at("particles");
+		}
 	}
+	REQUIRE(grains > 0.0);
+	const double um = std::cbrt(6.0 * grams / 3.585 / grains / 3.14159265358979323846) * 1e4; // the sphere's diameter
+	CHECK(um >= 3.0);
+	CHECK(um <= 8.0);
 }
 
-TEST_CASE("experiment hess_mgo: played as a person plays it, strict, it reaches the magnesium oxide's warming (Stage 784)") {
+TEST_CASE("experiment hess_mgo: followed with its own gestures, strict, the two heats and MgO's heat of formation are within their tolerances of the tables' (Stage 784)") {
 	Pupil p("data/benches/hess_mgo.json", "data/tutorials/hess_mgo.json");
-	std::string why;
-	const bool ran = lab::play_as_person(p, 1800, why);
-	hess_mgo_reached(p, ran, why);
+	pupil::follow_through(p, 1800);
+	completed(p);
+	MESSAGE("cup 1: ", value_of(p, "first(mg_cup.celsius)"), " to ", value_of(p, "most(mg_cup.celsius)"), " C; cup 2: ",
+			value_of(p, "first(mgo_cup.celsius)"), " to ", value_of(p, "most(mgo_cup.celsius)"), " C");
+	const std::vector<double> mine = worked_out(p);
+	REQUIRE(mine.size() == 3);
+	CHECK(mine[2] == doctest::Approx(mine[0] - mine[1] - 285.83));
+	report(p, mine);
+	CHECK(p.drawn("yours is within it"));
 }
 
-TEST_CASE("experiment hess_mgo: followed with its own gestures, free, it reaches the magnesium oxide's warming (Stage 784)") {
+TEST_CASE("experiment hess_mgo: played as a person plays it, strict, it completes (Stage 784)") {
+	Pupil p("data/benches/hess_mgo.json", "data/tutorials/hess_mgo.json");
+	pupil::play_as_person(p, 1800);
+	completed(p);
+}
+
+TEST_CASE("experiment hess_mgo: followed with its own gestures, free, it completes (Stage 784)") {
 	Pupil p("data/benches/hess_mgo.json", "data/tutorials/hess_mgo.json", false);
-	std::string why;
-	const bool ran = lab::follow_through(p, 1800, why);
-	hess_mgo_reached(p, ran, why);
+	pupil::follow_through(p, 1800);
+	completed(p);
 }
