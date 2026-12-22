@@ -481,6 +481,11 @@
 			"screen_s": 93.3,
 			"reading_s": 221.0,
 			"minutes": 5
+		},
+		"standard_addition": {
+			"screen_s": 249.1,
+			"reading_s": 340.5,
+			"minutes": 10
 		}
 	}
 }

@@ -47,5 +47,5 @@ why it reads low. The standard addition row is held to the truth.
 |---|---|---|
 | 1 | The probe: the matrix effect there (31 %) | done |
 | 2 | Bench, tutorial, experiments.json and sources entries; tests; verify in three modes | done |
-| 3 | Records (`make records`) | in progress |
+| 3 | Records: its own (`bench/verify/standard_addition*`, its times); no other experiment's | done |
 | 4 | Sign-off | |
