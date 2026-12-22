@@ -87,6 +87,9 @@ to any experiment that has one). The rest of q378 stands.
   heated again it is warned of, stands over its boil and bumps, back at its boil after (conserved); a fresh chip
   dropped in before it boils prevents it, a chip boiled and cooled with it is spent; a stirred flask does not bump; a
   held flask saved and loaded goes on as the one not saved; a chip dropped into one standing over sets it off at once.
+- **Again and again**: still with nothing to start a bubble, it is held again and bumps again as often as its heat
+  brings it back over: the look's test tube of 6 mL on a 0.6 flame chugged every 3 s or so and threw most of its
+  liquid out over three minutes. Its notices once: the first bump, and that it goes on (`bumps`, saved).
 - **SM1**: the burst is the one break (§13's table of sub-frame events: "a superheated liquid bumping, about 1 ms");
   its swell then subsides smoothly.
 

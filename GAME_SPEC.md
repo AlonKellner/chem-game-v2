@@ -3856,7 +3856,10 @@ boiling, and then boils at once, throwing its liquid up.
   sqrt(α t): about 2 s in a 250 mL conical flask 60% full, sooner the shallower), past its brim where it reaches: that
   flask throws about a fifth of its water. The swell then subsides over that time, as a
   share of the liquid left (what ran over took its own). The burst is the one break of SM1 (§13, a sub-frame event:
-  "a superheated liquid bumping"); what it throws falls and runs as a boil-over's does.
+  "a superheated liquid bumping"); what it throws falls and runs as a boil-over's does. Still with nothing to start a
+  bubble, it is held again and bumps again as often as its heat brings it back over (a test tube on a strong flame
+  chugs every few seconds and throws its liquid out over minutes, as a tube heated without chips does): told of
+  the first bump, and once that it goes on ("bumps again and again"), until it has cooled.
 - **Warned of, never refused**: before it boils again with no site ("the flask has boiled before and has nothing to
   start its bubbles (no fresh boiling chip, not stirred): it may bump once it boils"); held 2 K over its boil ("the flask
   stands 2.0 K over its boiling point, not boiling: it may bump"); and the event "bumped" with the Danger "the flask

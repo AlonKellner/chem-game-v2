@@ -343,6 +343,7 @@ struct Item : Air {
 	double boil_c = 0.0; // (Stage 802) its boiling point at its surface as last read (read only while its floor is heated)
 	bool solids_fresh = false, boiled_since = false, bump_held = false;
 	bool bump_warned = false, bump_hot = false;
+	int bumps = 0; // (Stage 802) how often it has bumped since it was last cool (told of the first, and that it goes on)
 	double air() const { return water_was > 0.0 ? 1.0 - std::min(degassed_mol / water_was, 1.0) : 1.0; }
 	// (Stage 271) its wall's knobs off (WallIdeal) as its walls were last worked out at (not saved: a lab loaded works
 	// them out again)

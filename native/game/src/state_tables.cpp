@@ -364,6 +364,7 @@ Record<Item> make_item_record() {
 	f.push_back(truth<Item>("boiled_since", ITEM(boiled_since)).when([](const Item &x) { return x.boiled_since; }).since(802).not_digested());
 	f.push_back(truth<Item>("bump_held", ITEM(bump_held)).when([](const Item &x) { return x.bump_held; }).since(802).not_digested());
 	f.push_back(truth<Item>("bump_warned", ITEM(bump_warned)).when([](const Item &x) { return x.bump_warned; }).since(802).not_digested());
+	f.push_back(whole<Item>("bumps", ITEM(bumps)).when([](const Item &x) { return x.bumps > 0; }).since(802).not_digested());
 	f.push_back(truth<Item>("bump_hot", ITEM(bump_hot)).when([](const Item &x) { return x.bump_hot; }).since(802).not_digested());
 	f.push_back(truth<Item>("boil_warned", ITEM(boil_warned)).when([](const Item &x) { return x.boil_warned; }).since(768).not_digested());
 	f.push_back(truth<Item>("boil_near", ITEM(boil_near)).when([](const Item &x) { return x.boil_near; }).since(768).not_digested());
