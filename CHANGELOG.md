@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 756; a tooling train's recheck asks two slots)
+## 0.765.3 (2026-12-22, Stage 756; a tooling train's recheck asks two slots)
 
 - `docs/TDD_756_RECHECK_TWO_SLOTS.md`. Tooling only: no behaviour of the lab and no record moves.
 - When main moves under a tooling train, the scripts run again here ask two of the machine's slots, not six: a recheck
