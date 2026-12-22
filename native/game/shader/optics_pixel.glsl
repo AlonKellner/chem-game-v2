@@ -11957,7 +11957,9 @@ float shimmer_column(int src, vec2 p) {
 		float tall = rect.w / half_w;
 		float over = along - tall;
 		float r = mix(wh.y, side.w, clamp((rect.y + rect.w - p.y) / max(rect.w, 1.0e-3), 0.0, 1.0)); // (its outside a frustum's)
-		float hand = over > 0.0 ? shimmer_ease(over) : 0.0;
+		// (Stage 706: with no sides' layer to hand it from, a mouth's gas, its plume whole a tenth of a half width over
+		// its box)
+		float hand = over > 0.0 ? shimmer_ease(side.y != 0.0 ? over : over / 0.1) : 0.0;
 		float col = shimmer_side(sh, side, abs(u) - r, r, min(along, tall)) * (1.0 - hand);
 		// (Stage 721) a sinking one's to where it lands, faded to nothing over its last half width there, and its layer
 		vec4 ground = scene_vec(at + S_GROUND);
@@ -12173,8 +12175,10 @@ vec4 shimmer_tinted(vec2 p, vec4 c) {
 		if (!(tint.w > 0.0) || !shimmer_near(k, p)) {
 			continue;
 		}
-		float half_w = max(scene_vec(at).z * 0.5, 1.0e-3);
-		float a = 1.0 - exp(-tint.w * abs(scene_vec(at + 1).x * half_w * shimmer_column(k, p)));
+		// (its column of index: the column of delta (m) times its refractivity, S_PLUME's x a metre of its half width
+		// times that half width in metres, S_PLUME's y)
+		vec4 sh = scene_vec(at + 1);
+		float a = 1.0 - exp(-tint.w * abs(sh.x * sh.y * shimmer_column(k, p)));
 		c = vec4(c.x + (tint.x - c.x) * a, c.y + (tint.y - c.y) * a, c.z + (tint.z - c.z) * a, c.w);
 	}
 	return c;

@@ -2,16 +2,21 @@
 // rising as a plume if lighter than the room's air, over the rim and down the vessel's sides if heavier (lab/shimmer.hpp's
 // mouth_of and of_wall). Drawn as a pixel is shown, never state.
 #include "lab/cloud.hpp"
+#include "lab/optics_scene.hpp"
 #include "lab/plume.hpp"
 #include "lab/shimmer.hpp"
 #include "lab/tables.hpp"
+#include "lab/ui.hpp"
 #include "lab/walls.hpp"
 
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <memory>
 #include <string>
+#include <vector>
 
 namespace sh = lab::shimmer;
 
@@ -180,4 +185,60 @@ TEST_CASE("shimmer: a mouth's gas goes smoothly from rising to falling as its we
 	}
 	CHECK(most > 0.0);
 	CHECK(step < 0.02 * most);
+}
+
+TEST_CASE("shimmer: the aid tints a mouth's gas faintly where it goes and nowhere else, as its column of the pure gas has it (Stage 706)") {
+	// a dry beaker of hydrogen, its gas leaving it at some 40 mL/s: drawn with the aid and without, its tint is seen over
+	// its mouth and is faint (1 - exp(-18 x), x metres of the pure gas: no pixel more than half the way to its colour)
+	const auto drawn = [](bool aid, std::vector<double> &out, int &x0, int &y0) {
+		std::string why;
+		auto ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [{"id": "pot", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [28, 22], "contents": {"hydrogen": {"mol": 0.008}}}]})", why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		REQUIRE_MESSAGE(ui->set_settings(aid ? R"({"format": "chem-settings/1", "gas_aid": true})" : R"({"format": "chem-settings/1"})", why), why);
+		for (int i = 0; i < 54; ++i) {
+			ui->frame(1.0 / 60.0);
+		}
+		const lab::OpticsScene &scene = ui->optics();
+		namespace L = lab::optics_layout;
+		REQUIRE(scene.table[static_cast<size_t>(L::SHIMMER_VEC) * 4] >= 1.0f);
+		const float *r = &scene.table[static_cast<size_t>(L::SOURCE_BASE) * 4];
+		const int w = 120, h = 120;
+		x0 = static_cast<int>(r[0] + 0.5f * r[2]) - w / 2;
+		y0 = static_cast<int>(r[1]) - h;
+		lab::OpticsFrames frames(x0, y0, w, h);
+		for (int k = 0; k < 4; ++k) {
+			frames.frame(scene);
+		}
+		out.assign(static_cast<size_t>(w * h * 3), 0.0);
+		for (int y = 0; y < h; ++y) {
+			for (int x = 0; x < w; ++x) {
+				double px[4];
+				frames.shown(scene, x0 + x, y0 + y, px);
+				for (int c = 0; c < 3; ++c) {
+					out[static_cast<size_t>((y * w + x) * 3 + c)] = px[c];
+				}
+			}
+		}
+	};
+	std::vector<double> bare, tinted;
+	int xa = 0, ya = 0, xb = 0, yb = 0;
+	drawn(false, bare, xa, ya);
+	drawn(true, tinted, xb, yb);
+	REQUIRE(xa == xb);
+	REQUIRE(ya == yb);
+	std::array<double, 3> blue{};
+	REQUIRE(lab::shimmer::aid_colour("hydrogen", blue));
+	double most = 0.0, moved = 0.0;
+	for (size_t i = 0; i + 2 < bare.size(); i += 3) {
+		for (size_t c = 0; c < 3; ++c) {
+			const double gap = blue[c] - bare[i + c];
+			if (std::abs(gap) > 0.2) {
+				most = std::max(most, (tinted[i + c] - bare[i + c]) / gap);
+			}
+			moved = std::max(moved, std::abs(tinted[i + c] - bare[i + c]));
+		}
+	}
+	MESSAGE("hydrogen over its beaker, the aid on: its most change " << moved << ", the most of the way to its colour " << most);
+	CHECK(moved > 2.0 / 255.0);
+	CHECK(most < 0.5);
 }
