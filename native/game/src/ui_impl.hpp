@@ -926,7 +926,7 @@ struct Ui::Impl {
 		// nearest), its radius (cm) and time unit (s), and its own small variation (stretched up to a twentieth, leaning a
 		// little); the lab's count of all that has landed (under nought: none seen yet); the blend time it fades at (s; 0:
 		// none drawn); its source, and the mixes at PLUME_SHARES (the lab's, taken again each PLUME_MIX_S of the screen's
-		// clock while one is drawn)
+		// clock while one is drawn; those taken before them, which they take over from over PLUME_MIX_S: SM1)
 		struct Plume {
 			double at = 0.0, a_cm = 0.0, unit_s = 0.0, stretch = 1.0, lean = 0.0;
 			const lab::drop_plume::Run *run = nullptr;
@@ -934,7 +934,7 @@ struct Ui::Impl {
 		std::vector<Plume> plumes;
 		double landed = -1.0, theta = 0.0, mixed_at = -1.0e9;
 		std::string from;
-		std::vector<LayerView> mixes;
+		std::vector<LayerView> mixes, mixes_was;
 		bool streaks() const { return !plumes.empty(); }
 	};
 	static constexpr double ARRIVE_S = 0.3;

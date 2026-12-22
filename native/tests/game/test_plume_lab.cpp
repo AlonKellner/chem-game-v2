@@ -16,12 +16,13 @@
 
 namespace {
 
-// a flask of dilute sulfuric acid with phenolphthalein, a little short of its end point, under a burette of 0.1 M base
+// a flask of dilute sulfuric acid with phenolphthalein, a little short of its end point, under a burette of 0.1 M base (150 mL:
+// some 4 cm deep, for a drop's plume to sink in)
 const char *const BENCH = R"({"format": "chem-bench/2", "seed": 7, "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
 	{"id": "burette", "kind": "vessel", "glassware": "burette", "volume_ml": 50, "wall": "glass", "wall_g": 60, "at": [15, 17],
 		"contents": {"water": {"g": 40}, "sodium_hydroxide_aq": {"mol": 0.004}}},
 	{"id": "flask", "kind": "vessel", "glassware": "conical_flask", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [22, 23],
-		"contents": {"water": {"g": 60}, "sulfuric_acid_aq": {"mol": 0.0002}, "phenolphthalein_aq": {"g": 0.002}}}]})";
+		"contents": {"water": {"g": 150}, "sulfuric_acid_aq": {"mol": 0.0005}, "phenolphthalein_aq": {"g": 0.005}}}]})";
 
 struct Seen {
 	double pink = 0.0; // the most pink (red and blue over green) over its liquid's middle
@@ -84,15 +85,17 @@ TEST_CASE("plume: a base's drops into an acid with phenolphthalein are pink wher
 	const auto run = [&](const char *command) { REQUIRE_MESSAGE(ui->lab().command(command, why), command << ": " << why); };
 	run(R"({"do": "attach", "item": "burette", "to": "flask"})");
 	run(R"({"do": "stir", "vessel": "flask", "on": true})");
-	for (int k = 0; k < 60; ++k) {
+	// (its vortex settled first: a stirrer coming up to speed changes the picture over its first seconds)
+	for (int k = 0; k < 900; ++k) {
 		ui->frame(frame);
 	}
 	const Seen before = seen(*ui);
 	shot(*ui, "before");
 	run(R"({"do": "cap", "item": "burette", "to": 0.05})");
-	for (int k = 0; k < 30; ++k) {
+	// (a drop forms at the tip and falls: the first lands some seconds on)
+	for (int k = 0; k < 240; ++k) {
 		ui->frame(frame);
-		if (k == 20) {
+		if (k == 200) {
 			shot(*ui, "running");
 		}
 	}
@@ -126,11 +129,15 @@ TEST_CASE("plume: a base's drops into an acid with phenolphthalein are pink wher
 		return d;
 	};
 	double whole = 0.0, step = 0.0;
+	size_t worst = 0;
 	for (size_t k = 1; k < frames.size(); ++k) {
 		whole = std::max(whole, apart(frames.front(), frames[k]));
-		step = k <= 120 ? std::max(step, apart(frames[k - 1], frames[k])) : step;
+		if (k <= 120 && apart(frames[k - 1], frames[k]) > step) {
+			step = apart(frames[k - 1], frames[k]);
+			worst = k;
+		}
 	}
-	MESSAGE("pink: before " << before.pink << ", most " << most << ", last " << frames.back().pink << "; the picture's change at most " << whole << ", a frame's " << step);
+	MESSAGE("pink: before " << before.pink << ", most " << most << ", last " << frames.back().pink << "; the picture's change at most " << whole << ", a frame's " << step << " (frame " << worst << ")");
 	CHECK(most > before.pink + 0.02); // (pink where it lands)
 	CHECK(frames.back().pink < before.pink + 0.002); // (and gone once blended)
 	CHECK(step < 0.35 * whole); // (and not at once)

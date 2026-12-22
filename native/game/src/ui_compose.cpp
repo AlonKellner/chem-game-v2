@@ -203,7 +203,9 @@ auto Ui::Impl::note_plumes(const ItemView &v, Flowing &f) -> void {
 		}
 	}
 	if (f.streaks() && clock - f.mixed_at >= PLUME_MIX_S && !f.from.empty()) {
-		f.mixes = lab->mixed(v.id, f.from, PLUME_SHARES);
+		std::vector<LayerView> now = lab->mixed(v.id, f.from, PLUME_SHARES);
+		f.mixes_was = f.mixes.size() == now.size() && clock - f.mixed_at < 2.0 * PLUME_MIX_S ? f.mixes : now; // (none drawn just before: at once)
+		f.mixes = std::move(now);
 		f.mixed_at = clock;
 	}
 }
@@ -364,7 +366,35 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 				}
 			}
 		}
-		grid.mixes = any ? s.mixes : std::vector<LayerView>{};
+		// (its mixes taken over from those before them, smoothstep over PLUME_MIX_S: what is in each band, by what of each
+		// it holds, as an absorbance is linear in what absorbs)
+		grid.mixes.clear();
+		const double over = std::clamp((clock - s.mixed_at) / PLUME_MIX_S, 0.0, 1.0), took = over * over * (3.0 - 2.0 * over);
+		for (size_t b = 0; any && b < s.mixes.size(); ++b) {
+			const LayerView &was = b < s.mixes_was.size() ? s.mixes_was[b] : s.mixes[b];
+			LayerView m = s.mixes[b];
+			for (SubstanceView &c : m.contents) {
+				const auto old = std::find_if(was.contents.begin(), was.contents.end(), [&](const SubstanceView &o) { return o.species == c.species && o.phase == c.phase && o.wall == c.wall; });
+				const bool had = old != was.contents.end();
+				const double was_mol = had ? old->mol : 0.0, was_g = had ? old->g : 0.0, was_ml = had ? old->ml : 0.0;
+				c.mol = was_mol + took * (c.mol - was_mol);
+				c.g = was_g + took * (c.g - was_g);
+				c.ml = was_ml + took * (c.ml - was_ml);
+			}
+			for (const SubstanceView &o : was.contents) {
+				if (std::none_of(m.contents.begin(), m.contents.end(), [&](const SubstanceView &c) { return o.species == c.species && o.phase == c.phase && o.wall == c.wall; })) {
+					SubstanceView gone = o;
+					gone.mol *= 1.0 - took;
+					gone.g *= 1.0 - took;
+					gone.ml *= 1.0 - took;
+					m.contents.push_back(gone);
+				}
+			}
+			m.liquid_ml = was.liquid_ml + took * (m.liquid_ml - was.liquid_ml);
+			m.solutes_mixing_ml = was.solutes_mixing_ml + took * (m.solutes_mixing_ml - was.solutes_mixing_ml);
+			m.liquids_mixing_ml = was.liquids_mixing_ml + took * (m.liquids_mixing_ml - was.liquids_mixing_ml);
+			grid.mixes.push_back(std::move(m));
+		}
 		if (!any) {
 			grid.columns.clear();
 		}

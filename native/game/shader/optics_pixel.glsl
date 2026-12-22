@@ -2382,7 +2382,7 @@ Wet liquid_place(int body, int rows, vec2 p) {
 			float chord = 2.0 * sqrt(max(half_w * half_w - x * x, 0.0));
 			float all = column.x + column.y + column.z + column.w;
 			if (chord > 0.0 && all > 0.0) {
-				at.plume_w = column / max(chord, all);
+				at.plume_w = column * (1.0 / max(chord, all));
 				at.plume = vec4(row_value(set + 7), row_value(set + 8), row_value(set + 9), row_value(set + 10)) * float(ROWS_PER_SET * ROW);
 			}
 		}
