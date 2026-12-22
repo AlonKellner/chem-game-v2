@@ -92,13 +92,27 @@ grain boundaries) carries hydrogen far faster than Trasatti's clean zinc. So zin
 trace (Parsons' order 0.5 against α_a/n 0.25): 0.038 at a fresh acid's nanomole against 0.160 at 1e-4. For the inbox:
 whether zinc wants a measured hydrogen path for commercial zinc (as copper's two paths, Stage 139).
 
-## 6. Phases
+## 6. The lab tests
+
+`make check LTC="*activity*,*hydrogen*,*copper_cycle*,*converge*,*knobs_rates*,*guided*,*copy*"`: 83 cases, 79 pass.
+
+- `experiment activity_series` (strict, as a person, free; Stage 92): each waits too long on step 4 ("Which fizz?"):
+  zinc in tube 2 never reaches its 5e-5 g in solution. Three granules (0.5 g, some 1.2 cm²) at the in-game rate
+  (0.038 A/m², the zinc(II) a quantum) need some nine hours for it; the iron filings (some 11 cm² at 0.5 A/m²) some five
+  minutes. The tutorial's and the bench's text ("zinc fizzes slowly, iron more slowly still") now contradict the model:
+  the tutorial wants the inbox's decision (§5).
+- `experiment copper_cycle: followed with its own gestures, strict` (Stage 92): 0.0136 g of copper ion left in the
+  flask (gate 0.005). The cycle holds no zinc and no iron (magnesium and sulfuric acid): not this stage's law; likely
+  Stage 731's (sulfuric acid's hydrogen sulfate carries its hydrogen ions to the magnesium), unverified on its base.
+- Every other case passes (hydrogen_volume, converge, knobs_rates, guided, copy). Records and goldens are judged later.
+
+## 7. Phases
 
 | Phase | What | State |
 |---|---|---|
 | 744.1 | `couple_at` out of `conduct`, unchanged (circuit tests green) | Done |
 | 744.2 | `Kinetics::electrode`, the tables' reader, datagen; `mixed_potential`; the surface law | Done |
 | 744.3 | The iron material and the hydrogen couples; the calibration; the kernel tests | Done |
-| 744.4 | The lab tests run; what moves listed (records judged after) | |
+| 744.4 | The lab tests run; what moves listed (records judged after) | Done (§6) |
 | 744.5 | Every golden on the runners; the moved records made again, their readings listed | |
 | 744.6 | ASan, the commit gate; the sign-off | |
