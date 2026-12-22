@@ -614,15 +614,30 @@ def by_below(board, landed, aboard=(), unreleased=None):
     return ride, [(e, sorted(under(e) - there, key=int)) for e in rest]
 
 
+def queued_stages():
+    """(Stage 794) The stages the queue holds (their numbers, as text)."""
+    with Queue() as q:
+        return {str(e.get("stage") or L.stage_of(e["branch"]) or "") for e in q.items} - {""}
+
+
 def hold_stacked(board, aboard=()):
     """`by_below` on main as it is, the held said once a tip."""
     if not board or LAND_BELOW == "0":
         return board
     ride, held = by_below(board, stages_in(L.out("rev-parse", L.MAIN), RELEASED), aboard)
+    queued = queued_stages() if held else set()
     for e, under in held:
-        if BELOW_SAID.get(e["branch"]) != (e["tip"], under):
-            BELOW_SAID[e["branch"]] = (e["tip"], under)
+        lost = [n for n in under if n not in queued]  # (Stage 794) a stage below left the queue: none lands it for this one
+        if BELOW_SAID.get(e["branch"]) != (e["tip"], under, tuple(lost)):
+            BELOW_SAID[e["branch"]] = (e["tip"], under, tuple(lost))
             names = "Stage " + ", ".join(under)
+            if lost:
+                gone = "Stage " + ", ".join(lost)
+                log(f"!! {e['branch']}: made on {names}, not landed, and {gone} not queued: held until "
+                    + ("it is landed (make land on its branch again)" if len(lost) == 1 else "they are landed (make land on their branches again)"))
+                outcome(e["branch"], "queued", train_hint=f"it holds {names}, not landed, and {gone} is out of the queue (left out: "
+                        "a conflict, a failure): make land on that branch again, or merge it into this one's base differently")
+                continue
             log(f"{e['branch']}: made on {names}, not landed: held until " + ("it does" if len(under) == 1 else "they do"))
             outcome(e["branch"], "queued", train_hint=f"it holds {names}, not landed: it waits for " + ("that one" if len(under) == 1 else "those")
                     + " (queued by its own make land), and needs nothing done here")
@@ -3299,6 +3314,8 @@ def show_queue(args=None):
     for f in glob.glob(os.path.join(L.cache_dir(), "*.json")):
         b = os.path.basename(f)[:-5]
         s = L.load_state(b) if b not in queued and b != "queue" else {}
+        if not isinstance(s, dict):  # (Stage 790) a list of the conductor's own (timeouts.json), not a branch's state
+            continue
         if s.get("train") and s.get("train_at", 0) > time.time() - 86400:
             done.append((s["train_at"], b, s))
     for at, b, s in sorted(done, reverse=True):
@@ -3826,6 +3843,7 @@ def self_tests():
     self_test_632()
     self_test_506()
     self_test_743()
+    self_test_794()
     self_test_771()
     self_test_765()
     now = time.time()
@@ -4363,6 +4381,33 @@ def self_test_771():
     finally:
         L.out, L.worktrees = out_saved, trees_saved
         globals().update(saved)
+
+
+def self_test_794():
+    """(Stage 794) A branch held for a stage below that left the queue is said so, loudly, with what to do."""
+    saved = {k: globals()[k] for k in ("by_below", "stages_in", "queued_stages", "log", "outcome", "LAND_BELOW")}
+    out_saved = L.out
+    said, told = [], []
+    try:
+        e = {"branch": "stage-9", "tip": "t9", "stage": 9}
+        globals().update(by_below=lambda board, landed, aboard=(): ([], [(e, ["7", "8"])]), stages_in=lambda *a: set(),
+                         queued_stages=lambda: {"8", "9"}, log=said.append, LAND_BELOW="1",
+                         outcome=lambda b, what, **k: told.append(k.get("train_hint", "")))
+        L.out = lambda *a, **k: "m"
+        BELOW_SAID.pop("stage-9", None)
+        assert hold_stacked([e]) == []
+        assert said and said[-1].startswith("!! stage-9") and "Stage 7 not queued" in said[-1], said
+        assert "out of the queue" in told[-1], told
+        globals()["queued_stages"] = lambda: {"7", "8", "9"}
+        hold_stacked([e])
+        assert not said[-1].startswith("!!") and "held until they do" in said[-1], said
+        n = len(said)
+        hold_stacked([e])
+        assert len(said) == n, "said once a tip and state"
+    finally:
+        L.out = out_saved
+        globals().update(saved)
+        BELOW_SAID.pop("stage-9", None)
 
 
 def self_test_743():
