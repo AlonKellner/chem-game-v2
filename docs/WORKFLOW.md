@@ -639,6 +639,13 @@ re-recorded). Everything else that is long goes to GitHub's runners.
   (`CI_SANITIZER_EVERY_S`): a run on main takes as many shards at once as end it within four hours of the last run
   that finished, by that run's own shards' mean length (`sanitizer_due`, `sanitizer_share`), three at least; every
   one where it is late already. Three at a time took 4.5 hours a run, and the run waiting behind it started only then.
+- **Remote runs give way to the trains** (Stage 682, `docs/TDD_682_REMOTE_RUNS_GIVE_WAY.md`): a run of more than one
+  job is held on this Mac while a train is at the runners and remote runs have six jobs already (`REMOTE_MOST`), and
+  pushed in its turn, after three hours at most. The keeper that pushes it outlives the session. `remote.py wait` says
+  what it waits for and when it starts; `python3 -I tools/remote_hold.py list` lists what is held. `REMOTE_PRIORITY=1`
+  goes past, for a fix of main's red alone. A newer run of the same command on the branch cancels the older
+  (`REMOTE_KEEP=1` keeps both, to compare two trees). `python3 -I tools/ci.py waits 2026-12-21T09:00Z [UNTIL]`: how
+  long whose jobs waited.
 
 | Command | What runs remotely |
 |---|---|

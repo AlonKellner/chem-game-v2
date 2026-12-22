@@ -161,10 +161,33 @@ def costs_of(ids, kept_dir):
     return out
 
 
+MIN_PER_COST = 0.22  # (Stage 682) runner-minutes for a unit of costs_of: 474 of 2,108 (smooth.yml's run 50715737092)
+
+
+def walk_args(argv):
+    """(Stage 682) (the experiments, write, approved) of `walk`'s arguments; an argument it does not know is refused: `walk
+    --help` walked every experiment on the runners, 2026-12-21."""
+    ids, i = None, 0
+    while i < len(argv):
+        if argv[i] == "--ids" and i + 1 < len(argv):
+            ids, i = [x for x in re.split(r"[ ,]+", argv[i + 1]) if x], i + 2
+        elif argv[i] in ("--write", "--approved"):
+            i += 1
+        else:
+            raise SystemExit(f"smooth_record: walk does not know {argv[i]} (--ids A,B, --write, --approved); nothing was walked")
+    unknown = sorted(set(ids or []) - set(experiments()))
+    if unknown:
+        raise SystemExit(f"smooth_record: no experiment {', '.join(unknown)}; nothing was walked")
+    return experiments() if ids is None else ids, "--write" in argv, "--approved" in argv
+
+
 def walk(ids, write, approved):
     """Walked on the runners (tools/remote.py), their files fetched, held to the record or written to it."""
     command = ("timeout 3000 $(find . -name chem_tool -type f -perm -u+x | head -n 1) smooth {item} --json > $OUT/walk.json "
                "|| echo \"{item}: exit $?\"")
+    cost = MIN_PER_COST * sum(costs_of(ids, KEPT).values())
+    print(f"smooth_record: {len(ids)} experiments to walk: about {cost:.0f} runner-minutes"
+          + (f", {cost / 20:.0f} min of all twenty runners (--ids A,B: those alone)" if cost > 60 else ""), flush=True)
     p = subprocess.Popen([sys.executable, "-I", "tools/remote.py", "cmd", "--build", "chem_tool", "--shards", str(min(8, len(ids))),
                           "--items", " ".join(ids), "--", command], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     out = None
@@ -244,6 +267,15 @@ def self_test():
         assert run([path], False, False, kept, lines.append) == 1 and "no picture" in lines[-1]
         pair[1]["shown"] = 9
         assert [(r["thing"], r["eye"]) for r in record_of(pair)["rows"]] == [("flask, the real lab", 9.0)]
+        # (Stage 682) an argument `walk` does not know, or an experiment there is not, walks nothing
+        assert walk_args(["--ids", "beer,ksp", "--write"]) == (["beer", "ksp"], True, False)
+        assert walk_args([]) == (experiments(), False, False)
+        for bad in (["--help"], ["beer"], ["--ids"], ["--ids", "beer,bear"]):
+            try:
+                walk_args(bad)
+                raise AssertionError(bad)
+            except SystemExit as e:
+                assert "nothing was walked" in str(e)
         # a walk that did not end, and a file that holds none
         assert go(walk(played=False, why="stuck")) == 1
         with open(path, "w") as f:
@@ -256,15 +288,17 @@ def self_test():
 def main(argv):
     if argv == ["--self-test"]:
         return self_test()
+    if "--help" in argv or "-h" in argv:
+        print(__doc__)
+        return 0
     if len(argv) == 3 and argv[0] == "shard":
         print(" ".join(shared(costs_of(experiments(), KEPT), int(argv[2]))[int(argv[1])]))
         return 0
     approved = "--approved" in argv
     if argv and argv[0] == "walk":
-        ids = re.split(r"[ ,]+", argv[argv.index("--ids") + 1]) if "--ids" in argv else experiments()
-        return walk([i for i in ids if i], "--write" in argv, approved)
+        return walk(*walk_args(argv[1:]))
     rest = [a for a in argv if a != "--approved"]
-    if len(rest) < 2 or rest[0] not in ("check", "write"):
+    if len(rest) < 2 or rest[0] not in ("check", "write") or any(a.startswith("-") for a in rest):
         print(__doc__)
         return 2
     return run(rest[1:], rest[0] == "write", approved, KEPT)
