@@ -48,6 +48,7 @@ put-in tables give the same digests command for command.
 | 2 | A save loaded on the build's reactions reversed | `state: a save names its species by id ... on reactions in another order, the same digest (Stage 177, 824)` |
 | 3 | The records made again: every digest moved, no reading | `test_state.cpp`'s three old saves' digests (053ad509..., e3af8efd..., 72f5c596... before); `make sessions` (demo, pressure: 0 readings moved); `make verify-record` (on the runners); alum's and solubility's points (`records_fan.py record --ids alum,solubility`, the Mac's) and `make pace-parts` |
 | 4 | Docs | GAME_SPEC §13 The digest, §18 D6, Ions as species ("grows only at its end" gone); ARCHITECTURE; CHANGELOG |
+| 5 | The sign-off: the inbox's, on the user's behalf (request 449); landed at the quiet moment Flow named (q418) | — |
 
 ## The cost, once
 
