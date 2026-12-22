@@ -37,7 +37,7 @@ The lab is as it was: only the drawing eases, so no digest and no record of a se
 | Tests | the shimmer lit and shut, its bend over a lattice of points, and lit after the lab has run on undrawn (`test_smooth_screen.cpp`: none in its first frame, 23.1 without the change); a burner shut under a boil, a frame half as long half the change, and a slow change drawn as it is (`test_steam_cloud.cpp`); the halves' scenes (`test_shadow.cpp`, Stage 301's) |
 | SM1, the 25 experiments with a burner, before the fade's start (run/stage-664/7f56f4f94) | no row of its own; `specific_heat` 15 and 16 gone; `rate` 10 stands (5.6, as on main); 12 rows main's own, each the same as on main without 664 (Stage 671's walk) |
 | `rate` walked here after it | step 10 gone |
-| SM1, the 25 again after it (run/stage-664/66799c3ca) | @WALK@ |
+| SM1, the 25 again after it (run/stage-664/66799c3ca) | no new or worse row of 664's own. Gone: `rate` 10, `dumas` 12, `specific_heat` 15 and 16 (`rate`'s and `dumas`' records made again without them). New or worse, and the same in a walk of those five without f3b04acdd (run/stage-664/128131877), so main's, come with the merge of Stage 671 (main's Stages 644, 653, 655, 661, 685): `mixtures` 11 the bath (15.9, new; the ethanol's 21 gone), `alum` 4 and 5 the bath (16.3, 15, new), `alum` 18 the crucible (19.1, was 10.2), `quota` 6 the beaker (53.5, was 18.8), `specific_heat` 6 the cup (11.3, was 5.2): not written into the records here, told to the Inbox |
 | The gate | passed at each commit (f3b04acdd the last) |
 
 ## 3. Open
@@ -53,6 +53,7 @@ Rows that stand in `bench/smooth/`, with what is known of each. None is worked o
 | `heating_curve` 10 (ice, up to 20.9) | crushed ice re-forming; not attributed | open |
 | `iodine_clock` 8, 11 to 14 | the clocks' colour turning; not classified | open |
 | `extraction` 38, 46 | a pipette emptied into a flask; not classified | open |
+| `mixtures` 11, `alum` 4, 5 (the bath); `alum` 18; `quota` 6; `specific_heat` 6 (worse) | come with main's merge (§2), not 664's | the stage of main's that made them (Inbox) |
 | `partial_molar_volume` 4 | gone on main already: its record's row is stale | taken out as its record is next made |
 
 ## Phases
@@ -61,5 +62,5 @@ Rows that stand in `bench/smooth/`, with what is known of each. None is worked o
 |---|---|---|
 | 1 | The walk names its bodies; the rows pictured | done |
 | 2 | The shimmer, the cloud, a face's own memory; their tests | done |
-| 3 | The walk of the 25, the docs, the gate | @P3@ |
+| 3 | The walk of the 25, the docs, the gate | done |
 | 4 | The sign-off, the land (after Stage 671) | |
