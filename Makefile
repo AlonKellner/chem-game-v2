@@ -220,7 +220,7 @@ remote-check:
 		$(if $(SPARSE),--sparse $(SPARSE),)
 # (Stage 601) CMD as written, one word for the runner's shell: $OUT and a redirect are the runner's, not make's or this shell's
 remote:
-	@python3 -I tools/remote.py cmd $(remote_os) $(if $(BUILD),--build $(BUILD),) $(if $(ITEMS),--items '$(ITEMS)',) -- '$(subst ','"'"',$(value CMD))'
+	@python3 -I tools/remote.py cmd $(remote_os) $(if $(BUILD),--build $(BUILD),) $(if $(ITEMS),--items '$(ITEMS)',) $(if $(AGAIN),--again $(call text,AGAIN),) -- '$(subst ','"'"',$(value CMD))'
 # (Stage 481) the flame fields' rungs this machine's cache lacks (a change to the solver or its data), solved on GitHub's
 # runners, a column a shard, and kept here, so the build solves nothing (WAIT=0: started; tools/flame_fields.py fetch RUN)
 flame-fields: core-config
@@ -400,6 +400,11 @@ remake:
 # (Stage 277) the land queue, the train on its way, the last day's outcomes
 land-status:
 	@python3 -I tools/train.py queue
+# (Stage 726) the remote's branches: those main holds that nothing uses (DELETE=1: deleted), those it does not (listed,
+# never deleted: the user's); a land deletes its own (tools/branch_cleanup.py)
+.PHONY: branches
+branches:
+	@python3 -I tools/branch_cleanup.py sweep $(if $(filter 1,$(DELETE)),--delete,)
 # (Stage 628) the alarms that hold (main's known failures, branches out of the queue past their hours), their owners
 alarms:
 	@python3 -I tools/alarms.py $(if $(filter 1,$(CHECK)),check --force,list)
@@ -756,7 +761,7 @@ ask-wait:
 	@python3 -I tools/inbox.py wait $(ID) $(if $(MOST_H),--most-h $(MOST_H))
 # (Stage 629, docs/TDD_629_SESSION_STATUS.md) each session's one line (what it does, what it waits on, since when):
 # make status DOING='...' WAITING='...' [WHO=<its name>] in its worktree; make sessions-status every one (ALL=1 older)
-.PHONY: status status-clear sessions-status
+.PHONY: status status-clear sessions-status sessions-stuck
 status:
 	@python3 -I tools/status.py set --doing $(call text,DOING) --waiting $(call text,WAITING) --who $(call text,WHO)
 status-clear:
@@ -765,12 +770,15 @@ usage:
 	@python3 -I tools/usage.py $(if $(TOP),--top $(TOP)) $(if $(SINCE),--since $(SINCE))
 sessions-status:
 	@python3 -I tools/status.py show $(if $(filter 1,$(ALL)),--all)
+# (Stage 730) the idle sessions whose wait has ended (or that nothing would wake): for the Inbox to wake them
+sessions-stuck:
+	@python3 -I tools/stuck.py
 inbox:
 	@python3 -I tools/inbox.py list $(if $(ALL),--all)
 inbox-show:
 	@python3 -I tools/inbox.py show $(ID)
 inbox-decide:
-	@python3 -I tools/inbox.py decide $(ID) $(VERDICT) --why $(call text,WHY)
+	@python3 -I tools/inbox.py decide $(ID) $(VERDICT) --why $(call text,WHY) $(if $(PROVISIONAL),--provisional $(call text,PROVISIONAL))
 inbox-filtered:
 	@python3 -I tools/inbox.py filtered
 inbox-user:
@@ -792,11 +800,12 @@ records:
 		&& $(if $(filter 0,$(SMOKE)),true,$(MAKE) -s shares-smoke)
 # (Stage 545, GAME_SPEC §12.8, SM1) what changes at once in each experiment, walked on the runners (some 7 runner-hours
 # for every one; ID=a,b: those) and held to the record of what stands (bench/smooth/), as smooth.yml does once a day on
-# main; smooth-record writes it: a row gone is taken out, one new or worse is refused until the user approved (APPROVED=1)
+# main; smooth-record writes it: a row gone is taken out, one new or worse is refused until the user approved (APPROVED=1).
+# (Stage 724) A stage's second full walk is refused, naming what its changes since reach; AGAIN='why': walked again
 smooth-check:
-	@python3 -I tools/smooth_record.py walk $(if $(ID),--ids $(ID))
+	@python3 -I tools/smooth_record.py walk $(if $(ID),--ids $(ID)) $(if $(AGAIN),--again $(call text,AGAIN))
 smooth-record:
-	@python3 -I tools/smooth_record.py walk $(if $(ID),--ids $(ID)) --write $(if $(filter 1,$(APPROVED)),--approved)
+	@python3 -I tools/smooth_record.py walk $(if $(ID),--ids $(ID)) --write $(if $(filter 1,$(APPROVED)),--approved) $(if $(AGAIN),--again $(call text,AGAIN))
 # (Stage 299) pace's parts of bench/verify/parts.json's experiments, each played from its points side by side and
 # recorded in data/pace.json (after make verify-record: a record made again makes its points again)
 pace-parts: core

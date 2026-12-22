@@ -26,7 +26,26 @@ if os.path.dirname(os.path.abspath(__file__)) not in sys.path:
 import ci  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-REMOTE_MOST = int(os.environ.get("REMOTE_MOST", "6"))  # 20 runners less a train's 14 (commit_gate.TRAIN_NEEDS)
+def runners_here():
+    """(Stage 729) The runners GitHub gives at once, as the repository variable CI_RUNNERS says (read through the shared
+    reader, cached); 20 where it is unset or GitHub does not answer."""
+    import commit_gate
+    if os.environ.get("CI_RUNNERS"):
+        return commit_gate.runners_of(os.environ["CI_RUNNERS"])
+    try:
+        return commit_gate.runners_of(json.loads(ci.gh("api", f"repos/{ci.repo()}/actions/variables/CI_RUNNERS")).get("value"))
+    except Exception:
+        return 20
+
+
+def remote_most():
+    """The remote runs' jobs beside a train: the runners less a train's needs (commit_gate's: 14 of 20, 6 left; (Stage
+    735) 26 of 40, 14 left)."""
+    n = runners_here()
+    return int(os.environ.get("REMOTE_MOST") or n - ((24 if n >= 40 else 12) + 2))
+
+
+REMOTE_MOST = 6  # (of twenty runners; remote_most() says it for the runners there are, Stage 729)
 HOLD_MOST_S = float(os.environ.get("REMOTE_HOLD_S", "10800"))  # then in turn, whatever runs
 KEEP_POLL_S = 60
 KEPT_S = 2 * 86400  # a file of a run gone on or dropped is kept this long (its wait reads it)
@@ -107,13 +126,13 @@ def looked(api, noted):
     return sorted(trains), jobs
 
 
-def turn(waiting, trains, jobs, now):
+def turn(waiting, trains, jobs, now, most=REMOTE_MOST):
     """(how many of WAITING, in their order, go now; why the next does not)."""
     go = 0
     for e in waiting:
-        if trains and now - e["made"] < HOLD_MOST_S and jobs > 0 and jobs + e["jobs"] > REMOTE_MOST:
+        if trains and now - e["made"] < HOLD_MOST_S and jobs > 0 and jobs + e["jobs"] > most:
             return go, (f"{len(trains)} train{'s' if len(trains) > 1 else ''} at the runners ({', '.join(trains)}) and remote runs have "
-                        f"{jobs} jobs already (at most {REMOTE_MOST} beside a train)")
+                        f"{jobs} jobs already (at most {most} beside a train)")
         jobs += e["jobs"]
         go += 1
     return go, ""
@@ -161,7 +180,7 @@ def step(api, push_, now, unref_, say=print, noted=None):
     except (ci.Offline, RuntimeError, OSError, ValueError, KeyError) as x:
         trains, jobs = ["GitHub not answering"], REMOTE_MOST
         say(f"remote_hold: GitHub not asked ({str(x)[:120]})")
-    go, why = turn(waiting, trains, jobs, now)
+    go, why = turn(waiting, trains, jobs, now, remote_most())
     for e in waiting[:go]:
         if (read(e["sha"]) or {}).get("state") != "held":
             continue  # (dropped meanwhile)
@@ -250,6 +269,7 @@ def listed():
 
 def self_test():
     import tempfile
+    os.environ["REMOTE_MOST"] = str(REMOTE_MOST)  # (Stage 729) twenty runners' arithmetic, whatever CI_RUNNERS says here
     e = lambda sha, made, jobs=4: {"sha": sha, "ref": f"run/stage-1/{sha}", "what": "w", "made": made, "jobs": jobs, "worktree": "stage-1"}
     # whose turn it is
     t = ["land/train"]
@@ -259,6 +279,7 @@ def self_test():
     assert turn([a, b], t, 2, 300)[0] == 1, "as many as fit beside the trains"
     assert turn([e("c", 100, 8)], t, 0, 300)[0] == 1, "a large one goes where no other remote run is"
     assert turn([a, b], t, 9, 150 + HOLD_MOST_S)[0] == 1, "held no longer than HOLD_MOST_S, in its turn"
+    assert turn([a, b], t, 9, 300, most=26)[0] == 2, "(Stage 729) on forty runners, 26 beside a train"
     # how many jobs
     for request, want in [({"kind": "check", "tc": "x*"}, 1), ({"kind": "check", "area": "lab"}, 8), ({"kind": "check", "entries_count": 2}, 1),
                           ({"kind": "cmd"}, 1), ({"kind": "cmd", "items": ["a", "b"]}, 2), ({"kind": "cmd", "items": "@experiments"}, 8),

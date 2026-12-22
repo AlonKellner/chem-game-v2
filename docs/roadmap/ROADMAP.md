@@ -459,7 +459,7 @@ sees starts with a question to the inbox carrying pictures or mock-ups; each des
 | T-PLUME-2 | **Gas layers and heavy gas poured:** T-SEP-14's layers in a vessel's headspace (from Sep), and a heavy gas poured from a tilted vessel. Torch's. **Open.** | L | T-PLUME-1 | R-PLUME-1, R-SEP-8 |
 | T-PLUME-3 | **A surface's evaporation rated** (the inbox, 2026-12-22, from Stage 721): a liquid's, and a solution's dissolved gas's, evaporation at its surface as a mass-transfer rate (its surface, the gas over it, a boundary layer), so a wet vessel's vapours leave by buoyancy at what the surface gives, not held to diffusion: a fizzing generator flask tipped pours its carbon dioxide, an open bottle of ammonia reeks at its true rate. Torch's, after the plumes. **Open.** | M–L | T-PLUME-2 | R-PLUME-1 |
 | T-PLUME-4 | **Britter's constant confirmed** (the inbox, 2026-12-22, at Stage 721's sign-off): 0.84 (+- 0.06) in r = 0.84 (g'Q)^(1/4) t^(3/4) was read from the abstract alone; read the full paper (Atmos. Environ. 13, 1241, 1979) or confirm it from a second source (an axisymmetric gravity current from a steady source: Simpson's *Gravity Currents*, Huppert 1982), and mark `data/sources.json`'s entry read in full. Torch's. **Open.** | S | T-PLUME-2 | R-PLUME-1 |
-| T-SOUND-1 | **Sound:** fizzing, boiling, pouring, a flame's roar and pop, glass on the bench, computed from the lab's state; a volume setting and mute; short samples for the user to hear first. Torch's, after T-PLUME-1. **Open.** | M | — | R-SOUND-1 |
+| T-SOUND-1 | **Sound:** fizzing, boiling, pouring, a flame's roar and pop, glass on the bench, computed from the lab's state; a volume setting and mute; short samples for the user to hear first. Session Sound's (moved from Torch, 2026-12-22). Each sound (a) made at runtime from the state, (b) computed at build time and played by the state, or (c) recorded only where neither sounds right (the user, 2026-12-22): fizz, boil and pour (a); glass's modes and a flame's roar and pops (b); none (c). **Partly: Stage 715** (the sound path: the mixer, `cg_ui_sound`, Godot's generator, volume and mute; fizzing). Left: the boil (its own stage, held against recordings of a heated beaker: inbox request 227), pouring (from the receiver and its level, each frame), glass on the bench, a flame's roar and pops (asked of Torch first). | M | — | R-SOUND-1 |
 | T-EVAL-1 | **The engine's evaluation, the protocol:** the list of published experiments, its split, the test set sealed (`docs/EVALUATION.md`). Stage 681. **Done: Stage 681.** | S (docs) | — | R-EVAL-1 |
 | T-EVAL-2 | **The scorer and the development cases.** Stage 690 (`tools/evaluate.py`). **Done: Stage 690.** | M | T-EVAL-1 | R-EVAL-1 |
 | T-EVAL-3 | **The validation cases,** reported in full to the sessions that mend the engine. Year1's. **Open.** | M | T-EVAL-2 | R-EVAL-1 |
@@ -534,7 +534,8 @@ a session opens only when one closes; the first spare slot goes to T-HEAD-1.
 | Year1 | T-Y1, T-EVAL; "more" with Pack |
 | Pack | T-FND, T-GEN, T-PACK, T-LIQ, T-LIC-1 (and T-ED-6, T-LAB-5 and T-REN-1, as parts of T-PACK); "more" with Year1 |
 | Sep | T-SEP (closing; T-SEP-14 to Torch) |
-| Torch | T-BURN, T-PLUME (with T-SEP-14), T-SOUND |
+| Torch | T-BURN, T-PLUME (with T-SEP-14) |
+| Sound | T-SOUND (from 2026-12-22) |
 | Smell | T-SMELL (closing; T-SMELL-5e to 8 open, `SMELL.md` "Where the track stands") |
 | Dev | T-DEV, T-AGENT |
 | Smooth | T-UI (the screen, the controls and HUD, rewind, the tutorials); the smoothness invariant (R-SMOOTH, SM1) |
