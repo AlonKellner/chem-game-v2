@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## 0.765.3 (2026-12-22, Stage 756; a tooling train's recheck asks two slots)
+
+- `docs/TDD_756_RECHECK_TWO_SLOTS.md`. Tooling only: no behaviour of the lab and no record moves.
+- When main moves under a tooling train, the scripts run again here ask two of the machine's slots, not six: a recheck
+  refused behind a record's run sent 750, 751 and 746 through a second full gate on CI (23 min).
+
 ## 0.765.2 (2026-12-22, Stage 707; the engine's validation cases scored)
 
 - `docs/TDD_707_VALIDATION_CASES.md` (`docs/EVALUATION.md` §8, step 3). No behaviour of the lab, no picture and no record

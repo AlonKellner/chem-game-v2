@@ -2442,6 +2442,9 @@ TEST_SCRIPT = re.compile(r"(^|/)test_[\w-]+\.(py|sh)$")
 
 
 RECHECK_MOST_S = float(os.environ.get("LAND_RECHECK_MOST_S", "300"))  # (Stage 656) the longest script run again here
+# (Stage 756) the slots a recheck asks: two, not JOBS (six). On 12-22 13:20 a recheck of 22 scripts (26 s on six) waited
+# 402 s for six slots behind a record's run, was refused past five minutes, and the train was gated again on CI (23 min)
+RECHECK_SLOTS = int(os.environ.get("LAND_RECHECK_SLOTS", "2"))
 RECHECK = {}  # (Stage 656) a tooling train's tip -> the scripts both changes reach, run again on its new main's tip
 
 
@@ -2454,12 +2457,17 @@ def script_cost(name, costs=None):
     return costs.get(name, 60.0)
 
 
+def recheck_slots(names):
+    """(Stage 756) The slots a recheck of NAMES asks (and its ctest's -j)."""
+    return max(1, min(RECHECK_SLOTS, jobs(), len(names)))
+
+
 def recheck_here(scratch, tip, names, run=None):
     """(Stage 656) The scripts NAMES run on SCRATCH's tree at TIP (its listing's tree configured, nothing built), under
     the machine's slots: whether they passed (a wait for slots past a minute is no pass: gated again on CI)."""
     build = os.path.join(scratch, "native", LISTING_DIR)
     logf = os.path.join(L.cache_dir(), f"train.recheck.{tip[:9]}.log")
-    slots = [sys.executable, "-I", os.path.join(ROOT, "tools", "slots.py"), "run", "--slots", str(min(jobs(), len(names))),
+    slots = [sys.executable, "-I", os.path.join(ROOT, "tools", "slots.py"), "run", "--slots", str(recheck_slots(names)),
              "--kind", "test", "--name", "train-recheck", "--"]
     pattern = "^(" + "|".join(re.escape(n) for n in names) + ")$"
     env = dict(os.environ, SLOTS_WAIT_MOST_S="60")
@@ -2469,7 +2477,7 @@ def recheck_here(scratch, tip, names, run=None):
                 subprocess.run(["cmake", "-S", os.path.join(scratch, "native"), "-B", build, "-G", "Ninja",
                                 "-DCHEM_BUILD_EXTENSION=OFF", "-DCHEM_BUILD_TESTS=ON"], cwd=scratch, check=True,
                                stdout=f, stderr=subprocess.STDOUT, timeout=300)
-            rc = (run or subprocess.run)(slots + ["ctest", "-R", pattern, "-j", str(len(names)), "--output-on-failure",
+            rc = (run or subprocess.run)(slots + ["ctest", "-R", pattern, "-j", str(recheck_slots(names)), "--output-on-failure",
                                                   "--timeout", str(int(RECHECK_MOST_S * 3))],
                                          cwd=build, env=env, stdout=f, stderr=subprocess.STDOUT,
                                          timeout=RECHECK_MOST_S * 4).returncode
@@ -3812,6 +3820,7 @@ def self_test_656():
         L.cache_dir = lambda: d
         try:
             assert recheck_here(d, "T" * 40, ["a_self_test", "x_test"], run=ok)
+            assert recheck_slots(["a"] * 22) == min(2, jobs()) and recheck_slots(["a"]) == 1, "(Stage 756) two slots, not six"
             assert not recheck_here(d, "T" * 40, ["a_self_test"], run=bad)
         finally:
             L.cache_dir = saved_cache
