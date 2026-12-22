@@ -10,7 +10,12 @@
 #include <cstdio>
 #include <cstring>
 
+#ifdef _WIN32
+#include <io.h> // (Stage 809, Windows) _write
+#define write _write
+#else
 #include <unistd.h>
+#endif
 
 namespace chemsim {
 

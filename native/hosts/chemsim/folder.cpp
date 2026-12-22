@@ -178,6 +178,11 @@ fs::path user_config() {
 	}
 	const char *xdg = std::getenv("XDG_CONFIG_HOME");
 	const char *home = std::getenv("HOME");
+#ifdef _WIN32
+	if (home == nullptr) { // (Stage 809) Windows: the user's profile, the folder HOME names elsewhere
+		home = std::getenv("USERPROFILE");
+	}
+#endif
 	const fs::path base = xdg != nullptr && xdg[0] != '\0' ? fs::path(xdg) : fs::path(home != nullptr ? home : ".") / ".config";
 	return base / "chemsim" / "config.json";
 }
