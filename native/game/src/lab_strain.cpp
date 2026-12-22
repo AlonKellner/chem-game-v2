@@ -9,8 +9,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstdio> // SWEEP-ONLY
-#include <cstdlib> // SWEEP-ONLY
 
 namespace lab {
 
@@ -153,9 +151,6 @@ auto Lab::Impl::strain_walls() -> void {
 		}
 		x.strain_seen = true;
 		x.strain = worst;
-		if (static const bool shown = std::getenv("CHEM_STRAIN") != nullptr; shown && worst > 0.3 && worst > 1.05 * x.strain_most) { // SWEEP-ONLY
-			std::fprintf(stderr, "strain %s %s t=%.1fs %.3f cause %d at %.1f cm\n", x.id.c_str(), m->id.c_str(), chem::ticks_seconds(world().ticks()), worst, cause, at_cm); // SWEEP-ONLY
-		} // SWEEP-ONLY
 		x.strain_most = std::max(x.strain_most, worst);
 		if (x.cracked) {
 			continue;
