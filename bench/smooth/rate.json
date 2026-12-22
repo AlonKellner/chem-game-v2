@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "rate",
 	"unresolved": 0,
-	"million_samples": 3,
+	"million_samples": 2,
 	"rows": [
 		{
 			"step": 9,
@@ -10,14 +10,6 @@
 			"thing": "stirred",
 			"frames": 2,
 			"eye": 95.5,
-			"tiles": 6
-		},
-		{
-			"step": 10,
-			"title": "Until the warm oxide is gone",
-			"thing": "the screen's own",
-			"frames": 3,
-			"eye": 5.6,
 			"tiles": 6
 		}
 	]

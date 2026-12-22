@@ -1,0 +1,8 @@
+{
+	"format": "chem-evaluation-run/1",
+	"case": "ammonia-buffer-voltage-25c",
+	"gap": {
+		"kind": "instrument",
+		"what": "a silver-silver chloride electrode: the lab's electrodes are zinc, copper, hydrogen, oxygen, iodine and graphite (data/electrodes.json)"
+	}
+}

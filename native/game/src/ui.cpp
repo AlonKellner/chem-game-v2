@@ -358,6 +358,7 @@ auto Ui::Impl::act_beside(const json &command, std::function<void(bool)> then) -
 	alongside.why.clear();
 	alongside.clock = clock;
 	flows_found = flowing;
+	other_face.flows_found = other_face.flowing;
 	// (Stage 557) it goes to the other's mouth first, over HAND_S: there upright, its lip's tip over the middle
 	alongside.approach = -1.0;
 	alongside.over = Rect{};
@@ -424,6 +425,7 @@ void Ui::Impl::finish_beside() {
 	alongside.on = false;
 	clock = alongside.clock;
 	flowing = std::move(flows_found);
+	other_face.flowing = std::move(other_face.flows_found);
 	drag = alongside.drag;
 	carrying = alongside.carrying;
 	panel = alongside.panel;
@@ -432,6 +434,9 @@ void Ui::Impl::finish_beside() {
 		other_face.viewed = 0;
 	}
 	const std::function<void(bool)> then = std::move(alongside.then);
+	if (!alongside.ok) {
+		keep_refusal(alongside.command); // (Stage 689)
+	}
 	then(acted(alongside.ok, alongside.why));
 	if (const auto back = landings.find(poured); back != landings.end()) {
 		back->second = way;
@@ -504,10 +509,9 @@ void Ui::Impl::frame_beside(Ui &ui, double seconds) {
 		}
 		lab_view = std::move(*on[k]);
 		view = composed(lab_view, supplies_query, capture_only, tab_shown(cabinet_tab) ? cabinet_tab : static_cast<int>(themes::All));
+		note_flows();
 		if (swaps) {
 			swap_face();
-		} else {
-			note_flows();
 		}
 		if (const int i = alongside.drag; !alongside.seen && i >= 0 && alongside.over.w > 0.0f) {
 			landings[id(i)] = Landing{ alongside.over, clock, 0.0, true, {} }; // (Stage 557: and turns there, as it begins)

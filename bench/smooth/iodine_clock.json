@@ -29,14 +29,6 @@
 			"tiles": 3
 		},
 		{
-			"step": 12,
-			"title": "Run C: pour, start the clock",
-			"thing": "c1",
-			"frames": 1,
-			"eye": 18.4,
-			"tiles": 3
-		},
-		{
 			"step": 13,
 			"title": "Run D: pour, start the clock",
 			"thing": "c1",

@@ -20,6 +20,14 @@ inbox`. Your verdict on it is one of:
   VERDICT=answered NOTE='their words'`, which ends its wait. Always give a recommendation: the user often answers
   "proceed with your recommendations".
 
+(Stage 737, the user, 2026-12-22: "Proceed with your recommendation about Flows proposals".) **Escalate with a
+provisional recommendation** wherever you can: `make inbox-decide ID=n VERDICT=escalated WHY='...' PROVISIONAL='what the
+session goes on with'`. The session's `make ask-wait` returns at once: an escalated sign-off lands now and the user
+approves it after (record their verdict as before; an overrule becomes a fix-forward stage you tell the session of); an
+escalated question goes on with the option given. **Never provisional** (escalate without it, and the session waits):
+money; loosening or dropping a test or a limit; a slower pace record; new or worse goldens or SM1 rows recorded standing;
+rewriting git history; releases; publishing third-party content.
+
 Sessions also send questions by SendMessage (to "Inbox"). Answer them the same way, and keep the lesson in `taste.md`.
 
 Run this from a worktree of your own on main (`git worktree add .claude/worktrees/inbox origin/main`, never
@@ -31,7 +39,7 @@ EnterWorktree). Merge main into it now and then. You change no stage's worktree,
 make inbox                    # the open requests (ALL=1: every one)
 make inbox-show ID=n          # one request: its summary, look, question, evidence, and what it changed (commits,
                               # files, CHANGELOG lines added, records and pictures' records moved, approvals listed, TDDs)
-make inbox-decide ID=n VERDICT=signed|rejected|escalated WHY='...'   # a verdict always says why; a final one is final
+make inbox-decide ID=n VERDICT=signed|rejected|escalated WHY='...' [PROVISIONAL='...']   # a verdict always says why; a final one is final
                               # (Stage 609) a question: VERDICT=answered|escalated
 make inbox-filtered           # what waits on the user (escalated): show this when the user asks for their inbox
 make inbox-user ID=n VERDICT=signed|rejected|answered|note NOTE='...'   # the user's own verdict, answer or remark, recorded

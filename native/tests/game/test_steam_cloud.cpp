@@ -537,6 +537,50 @@ TEST_CASE("steam: a smooth change of what is sent, of the mouth's temperature, o
 	CHECK(biggest < 0.05);
 }
 
+// (Stage 664, GAME_SPEC §18 SM1; specific_heat's rows 15 and 16) the burner shut under a boil, its hot gas that held the
+// fog off is gone in a step; the cloud drawn comes over the time its gas takes to rise through it
+TEST_CASE("steam: a burner shut at once under a boil brings its cloud over the time its gas takes to rise through it, a frame half as long half the change; a slow change is drawn as it is (Stage 664)") {
+	const cl::Source bare = boil();
+	cl::Source over = bare;
+	over.heater_w = 600.0; // (a Bunsen's gas past a beaker)
+	over.heater_mol_s = 0.0105;
+	over.heater_water_mol_s = 0.002;
+	const cl::Cloud after = cl::make(cl::rounded(bare), 7);
+	const double at_once = haze_step(cl::make(cl::rounded(over), 7), after);
+	REQUIRE(at_once > 0.05);
+	const double rise = cl::rise_of(bare).rise_s(after.field.height_m);
+	MESSAGE("a boil's gas rises through its cloud's " << after.field.height_m << " m in " << rise << " s; at once its haze moves by " << at_once);
+	CHECK(cl::SETTLE_S > 0.8 * rise);
+	CHECK(cl::SETTLE_S < 1.25 * rise);
+	const auto most = [&](double frame) {
+		cl::Settle settle;
+		cl::Cloud was = cl::make(cl::rounded(settle.shown(over, 0.0)), 7);
+		CHECK(haze_step(was, cl::make(cl::rounded(settle.shown(bare, 0.0)), 7)) == 0.0); // (no time passed: nothing moved)
+		double step = 0.0;
+		for (double t = 0.0; t < 1.2 * cl::SETTLE_S; t += frame) {
+			const cl::Cloud now = cl::make(cl::rounded(settle.shown(bare, frame)), 7);
+			step = std::max(step, haze_step(was, now));
+			was = now;
+		}
+		CHECK(haze_step(was, after) == 0.0); // (there)
+		return step;
+	};
+	const double whole = most(1.0 / 60.0), half = most(1.0 / 120.0), least = most(1.0 / 960.0);
+	MESSAGE("a frame's haze moves at most " << whole << ", " << half << " in one half as long, " << least << " in a sixteenth");
+	CHECK(whole < 0.35 * at_once);
+	CHECK(half < 0.75 * whole);
+	CHECK(least < 0.03); // (the steps its rounding leaves: Stage 369's own most)
+	// a change slower than that: as it is
+	cl::Settle settle;
+	(void)settle.shown(bare, 0.0);
+	double sent = 1.0;
+	for (int k = 1; k <= 60; ++k) {
+		sent *= 1.0 - 0.8 / 60.0 / cl::SETTLE_S; // (each frame four fifths of the fastest that is drawn as it is)
+		const cl::Source now = boil(sent);
+		CHECK(cl::key(cl::rounded(settle.shown(now, 1.0 / 60.0))) == cl::key(cl::rounded(now)));
+	}
+}
+
 TEST_CASE("steam: a boiling beaker's steam is drawn from each pixel's two colours as the truth at the frame's phase, its pixels kept while the phase moves; a frame a whole cycle long shows its mean, and an instrument reads its mean (Stage 369)") {
 	const Scene s = scene_of(boil(), 1400.0f, 200.0f, 380.0f, 400.0f, 400.0f);
 	REQUIRE(lab::check_O1(s.scene) == "");

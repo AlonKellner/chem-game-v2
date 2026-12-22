@@ -21,14 +21,6 @@
 			"tiles": 1
 		},
 		{
-			"step": 13,
-			"title": "Stir",
-			"thing": "flask",
-			"frames": 1,
-			"eye": 87.3,
-			"tiles": 3
-		},
-		{
 			"step": 17,
 			"title": "Wait for the oxide to dissolve",
 			"thing": "flask",

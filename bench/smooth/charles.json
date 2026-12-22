@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "charles",
 	"unresolved": 0,
-	"million_samples": 10,
+	"million_samples": 9,
 	"rows": [
 		{
 			"step": 3,
@@ -18,7 +18,7 @@
 			"thing": "the screen's own",
 			"frames": 1,
 			"eye": 65.6,
-			"tiles": 5
+			"tiles": 7
 		},
 		{
 			"step": 4,
@@ -41,7 +41,7 @@
 			"title": "It expands",
 			"thing": "the screen's own",
 			"frames": 3,
-			"eye": 29.4,
+			"eye": 14.0,
 			"tiles": 331
 		},
 		{

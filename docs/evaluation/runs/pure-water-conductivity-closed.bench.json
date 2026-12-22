@@ -1,0 +1,9 @@
+{
+	"format": "chem-bench/2",
+	"note": "The evaluation's development case pure-water-conductivity-closed (docs/evaluation/cases.json): ultrapure water kept from the air's carbon dioxide at 25 C. The flow-through cell is a closed vessel: the reading is the water's own.",
+	"grid": [56, 30],
+	"room": { "celsius": 25.0, "air_mol": 1000, "co2_ppm": 0 },
+	"items": [
+		{ "id": "cell", "kind": "vessel", "volume_ml": 500, "wall": "glass", "glassware": "bottle", "wall_g": 250, "at": [20, 21], "contents": { "water": { "g": 450 } } }
+	]
+}
