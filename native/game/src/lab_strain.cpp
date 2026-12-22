@@ -18,8 +18,10 @@ namespace {
 // (the solvent's conductivity, its liquids' and solutes' heat over their volume) and its largest solid's, apart (a lump
 // lying in water touches the glass beside it: each a contact of its own), and the face its largest solid lies on (cm^2:
 // a lump's, its volume to the two thirds); 0 for none (a gas touches it with none)
+// and the room its liquids, its largest solid and all its liquids and solids take (m^3)
 struct Effusivities {
 	double liquid = 0.0, solid = 0.0, solid_cm2 = 0.0;
+	double liquid_m3 = 0.0, solid_m3 = 0.0, condensed_m3 = 0.0;
 };
 Effusivities contact_effusivity(const chem::SpeciesTable &table, const chem::CellState &cell, double kelvin) {
 	Effusivities out;
@@ -31,6 +33,7 @@ Effusivities contact_effusivity(const chem::SpeciesTable &table, const chem::Cel
 			continue;
 		}
 		const double mol = static_cast<double>(cell.amount[s]) * 1e-12;
+		out.condensed_m3 += mol * std::max(d.molar_volume, 0.0);
 		if (d.phase == chem::Phase::Liquid || d.phase == chem::Phase::Aqueous) {
 			liquid_heat += mol * d.cp;
 			liquid_m3 += mol * std::max(d.molar_volume, 0.0);
@@ -39,6 +42,8 @@ Effusivities contact_effusivity(const chem::SpeciesTable &table, const chem::Cel
 			solid = &d;
 		}
 	}
+	out.liquid_m3 = liquid_m3;
+	out.solid_m3 = solid_m3;
 	if (liquid_heat > 0.0) {
 		const chem::SolventPoint w = chem::solvent_at(table, kelvin);
 		const double rho_c = liquid_m3 > 1e-15 ? liquid_heat / liquid_m3 : w.rho * w.cp;
@@ -100,8 +105,9 @@ auto Lab::Impl::strain_walls() -> void {
 				continue;
 			}
 			// what each face takes in (W); and on each face, of its liquids and of its solids apart, the contact that takes its
-			// surface the most at once: its share of the step and the step (K, the surface colder)
-			double in_w = 0.0, out_w = 0.0, share_now[2][2] = {}, step_now[2][2] = {};
+			// surface the most at once: its share of the step, the step (K, the surface colder), and the room it and all that
+			// touches the face with it take (m^3)
+			double in_w = 0.0, out_w = 0.0, share_now[2][2] = {}, step_now[2][2] = {}, own_now[2][2] = {}, all_now[2][2] = {};
 			for (const int32_t at : world().edges_of(x.rings[k])) {
 				const Edge &e = world().edges()[static_cast<size_t>(at)];
 				const CellId other = e.a == x.rings[k] ? e.b : e.a;
@@ -122,15 +128,18 @@ auto Lab::Impl::strain_walls() -> void {
 					const Effusivities eff = contact_effusivity(table(), world().snapshot_cell(other), to);
 					const int f = inside ? 0 : 1;
 					const double step = std::max(tw - to, 0.0);
-					// (a solid takes the face it covers alone: a lump dropped on a hot floor shocks a spot, not the floor)
+					// (a solid takes the face it covers alone: a lump dropped on a hot floor shocks a spot, not the floor; its liquid
+					// the rest)
 					const double face_cm2 = inside ? r.inside_cm2 : r.outside_cm2;
 					const double cover = face_cm2 > 0.0 ? std::min(eff.solid_cm2 / face_cm2, 1.0) : 0.0;
 					for (int c = 0; c < 2; ++c) {
-						const double share = c == 0 ? (eff.liquid > 0.0 ? shock::contact_share(own_e, eff.liquid) : 0.0)
+						const double share = c == 0 ? (eff.liquid > 0.0 ? (1.0 - cover) * shock::contact_share(own_e, eff.liquid) : 0.0)
 													: (eff.solid > 0.0 ? cover * shock::contact_share(own_e, eff.solid) : 0.0);
 						if (share * step > share_now[f][c] * step_now[f][c] || (share > share_now[f][c] && !(step > 0.0))) {
 							share_now[f][c] = share;
 							step_now[f][c] = step;
+							own_now[f][c] = c == 0 ? eff.liquid_m3 : eff.solid_m3;
+							all_now[f][c] = eff.condensed_m3;
 						}
 					}
 				}
@@ -143,15 +152,18 @@ auto Lab::Impl::strain_walls() -> void {
 			const double through = shock::through(shock::slab(q_out, q_in, t, p.conductivity), q_out, q_in, t, p.conductivity, k == 0);
 			const double fade = chem::portable::exp(-dt / std::max(shock::relax_s(t, p.conductivity, p.rho_c()), 1e-9));
 			double onset = 0.0;
-			x.onset.resize(18, 0.0);
+			x.onset.resize(30, 0.0);
 			for (size_t f = 0; f < 2; ++f) {
 				// (a contact's arrival alone, a liquid's or a solid's: the glass warming under one that stays is the heat
-				// through it, (a))
+				// through it, (a); and only as much of it as came: what melts or crystallises where it lies, its matter
+				// there before it, arrives at the face it touched already)
 				double &carried = x.onset[2 * k + f];
 				double arrived = 0.0;
 				for (size_t c = 0; c < 2; ++c) {
-					double &was = x.onset[6 + 4 * k + 2 * f + c];
-					arrived += std::max(share_now[f][c] - was, 0.0) * step_now[f][c];
+					double &was = x.onset[6 + 4 * k + 2 * f + c], &was_all = x.onset[18 + 4 * k + 2 * f + c];
+					const double came = own_now[f][c] > 0.0 ? std::clamp((all_now[f][c] - was_all) / own_now[f][c], 0.0, 1.0) : 0.0;
+					arrived += std::max(share_now[f][c] - was, 0.0) * step_now[f][c] * came;
+					was_all = all_now[f][c];
 					was = share_now[f][c];
 				}
 				carried = x.strain_seen ? shock::onset(carried, arrived, 0.0, fade) : 0.0;

@@ -67,6 +67,15 @@ and the fin equation's profile along the wall; the edges between the glass and w
   copper_cycle's beaker cracked at 69.9 s (2.3 of its strength) when its magnesium was dropped into the acid on a floor
   130 K hotter, the ribbon counted as covering the floor (share 0.92). Weighted by its cover it is a spot, and
   copper_cycle runs as before.
+- Only what came arrives, and a solid and its liquid share a face (the third records): heating_curve's ice cup cracked at
+  166.5 s, at eight times its strength, when its first meltwater appeared on a floor at 810 °C, and freezing_point's
+  tube and alum's beaker were warned as the ice-salt bath's brine and ice each counted as the whole face. A melt or a
+  crystal forms where its matter lay, on a face it touched already: a contact's rise counts as much as the room all
+  that touches the face takes grew (a pour, a lump dropped in, a bath set round it: all of it; a melt: none), and its
+  liquid takes the face its solid leaves. All four run as before (heating_curve warned at 0.83, the heat through its
+  floor; freezing_point under 0.45).
+- Left for Wall's model (Stage 591), not this stage's: heating_curve's ice cup's floor reaches 556-810 °C under its ice
+  on the flame, the ice taking little heat through its contact; the strain reads that floor as it is.
 - Saved: `cracked`, `crack_cm`, `crack_ticks`, `cracked_at` (since 714, written only when cracked). The rest is read
   again from the cells: a loaded lab's onsets start from nought.
 - CR1 (§18): checked on every checked step; its self-test in `test_shock.cpp`.

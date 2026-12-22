@@ -350,7 +350,7 @@ struct Item : Air {
 	uint64_t profile_made = 0; // (Stage 714) how many times its profile was made: what its hoop stress was read of
 	// (Stage 714, GAME_SPEC §6 "Glass that cracks") its glass's thermal stress over its strength now (read again each
 	// step), and the most it has been; each wall cell's onset on each face (inside, outside) carried (K), then its
-	// liquid's and its solid's contact's share of a step last step (`onset[2 k + f]`, `onset[6 + 4 k + 2 f + c]`; saved, so
+	// liquid's and its solid's contact's share of a step last step (`onset[2 k + f]`, `onset[6 + 4 k + 2 f + c]`, and the room it and all on that face with it took, `onset[18 + 4 k + 2 f + c]`; saved, so
 	// a loaded lab cracks as the one not saved); its hoop departure along its wall as last read (K) and where (cm over its base, a cache of its profile);
 	// whether it has been read and warned of
 	double strain = 0.0, strain_most = 0.0;
