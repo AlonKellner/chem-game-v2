@@ -81,6 +81,7 @@ Everything through `gh` (GitHub's command line, logged in): offline, each says s
 import calendar
 import datetime
 import fcntl
+import glob
 import hashlib
 import json
 import os
@@ -1894,6 +1895,14 @@ def self_test_393():
     fast, full, commit = env("full", "commit"), env("full", ""), env("commit", "")
     assert (fast["LIMITS"], fast["GATE_REACHED_MOST_S"], fast["GATE_LEVEL"]) == (commit["LIMITS"], commit["GATE_REACHED_MOST_S"], "merge"), fast
     assert full["LIMITS"] == "" and "GATE_REACHED_MOST_S" not in full and full["GATE_LEVEL"] == "merge", full
+    # (Stage 777) every workflow parses: GitHub runs nothing of one that does not, and a train would wait on it for hours (a
+    # ": " unquoted in preland.yml, met before it landed). By ruby's parser, on the runners and on macOS; without one, unsaid
+    import shutil
+    if shutil.which("ruby"):
+        files = sorted(glob.glob(os.path.join(ROOT, ".github", "**", "*.yml"), recursive=True))
+        parsed = subprocess.run(["ruby", "-ryaml", "-e", "ARGV.each { |f| begin; YAML.load(File.read(f)); rescue Psych::SyntaxError => e; "
+                                 "puts \"#{f}: #{e.message}\"; end }"] + files, capture_output=True, text=True, env=dict(os.environ, LC_ALL="C.UTF-8", RUBYOPT="-Ku"))
+        assert files and parsed.returncode == 0 and not parsed.stdout.strip(), parsed.stdout + parsed.stderr
     # (Stage 777) a red main's recheck: two hours after the run that judged it began, and none going
     at = iso_s("2026-12-10T03:00:00Z")
     done = [dict(r, status="completed") for r in runs]

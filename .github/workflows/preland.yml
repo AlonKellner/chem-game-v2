@@ -23,6 +23,6 @@ jobs:
       level: full
       # (Stage 777; the user, 2026-12-22: less before a land, more on main) the commit tier for a train whose every branch
       # passed its own gate: the conductor says so in its last merge's message (tools/train.py); else every entry reached
-      tier: ${{ contains(github.event.head_commit.message, 'Gate-Level: commit') && 'commit' || '' }}
+      tier: "${{ contains(github.event.head_commit.message, 'Gate-Level: commit') && 'commit' || '' }}"
       # (Stage 735) 24 shards on 40 runners (22 minutes a train to about 14: the Godot job's 9 then the longest), 12 on 20
       linux-shards: ${{ fromJSON(vars.CI_RUNNERS || '20') >= 40 && !endsWith(github.ref_name, '-2') && 24 || 12 }}  # (Stage 743) a second lane's train: 12
