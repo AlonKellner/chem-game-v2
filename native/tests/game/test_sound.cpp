@@ -7,6 +7,7 @@
 
 #include <doctest/doctest.h>
 
+#include <array>
 #include <cmath>
 #include <string>
 #include <vector>
@@ -441,7 +442,7 @@ TEST_CASE("sound: a glassware size's wall modes come from its table, lower as li
 	MESSAGE("a 250 mL beaker's (2, 0): " << dry.hz[0] << " Hz empty, " << half.hz[0] << " half full of water; (3, 0) " << dry.hz[1] << " Hz");
 }
 
-TEST_CASE("sound: a heated beaker's boil starts quiet, sings louder as its bulk warms, and is quieter and lower at its rolling boil, as the references (Stage 733)") {
+TEST_CASE("sound: a heated beaker's boil starts quiet, sings louder as its bulk warms, and at its rolling boil goes low, as open pans do, its surface's bursts heard one by one (Stage 733)") {
 	// three moments of the lab's own heated beaker (test_sound's trace): 30 C, 60 C, at the boil
 	const auto at = [](double per_s, double pa, double k, bool surface, double end_m, double void_share) {
 		Source s = fizzing(0.0, "beaker");
@@ -462,13 +463,27 @@ TEST_CASE("sound: a heated beaker's boil starts quiet, sings louder as its bulk 
 		m.set_volume(0.5, false);
 		m.set_scene(Scene{{s}, {}});
 		render(m, 0.5);
-		return 20.0 * std::log10(rms(render(m, 2.0)));
+		const std::vector<float> x = render(m, 4.0);
+		// its share under about 500 Hz (a one-pole low pass of the left channel) and its crest (peak over rms)
+		double low = 0.0, all = 0.0, y = 0.0, peak = 0.0;
+		const double a = 1.0 - std::exp(-2.0 * 3.14159265358979 * 500.0 / RATE);
+		for (size_t i = 0; i < x.size(); i += 2) {
+			y += a * (x[i] - y);
+			low += y * y;
+			all += static_cast<double>(x[i]) * x[i];
+			peak = std::max(peak, std::abs(static_cast<double>(x[i])));
+		}
+		const double level = rms(x);
+		return std::array<double, 3>{ 20.0 * std::log10(level), low / std::max(all, 1e-30), 20.0 * std::log10(peak / std::max(level, 1e-30)) };
 	};
-	const double cold = at(6627.0, 97209.0, 71.0, false, 0.0004, 3.0e-4), song = at(18235.0, 81724.0, 40.7, false, 0.0006, 1.2e-3), rolling = at(31481.0, 1384.0, 0.39, true, 0.044, 0.15);
-	MESSAGE("cold " << cold << " dBFS, singing " << song << ", rolling " << rolling);
-	CHECK(song > cold + 6.0);
-	CHECK(rolling < song - 2.0);
-	CHECK(song < -12.0); // (not the 715 sample's -10)
+	const auto cold = at(6627.0, 97209.0, 71.0, false, 0.0004, 3.0e-4), song = at(18235.0, 81724.0, 40.7, false, 0.0006, 1.2e-3), rolling = at(31481.0, 1384.0, 0.39, true, 0.044, 0.15);
+	MESSAGE("cold " << cold[0] << " dBFS, singing " << song[0] << ", rolling " << rolling[0] << "; under 500 Hz " << song[1] << " singing, " << rolling[1]
+	                << " rolling; crest " << song[2] << " dB singing, " << rolling[2] << " rolling");
+	CHECK(song[0] > cold[0] + 6.0);
+	CHECK(song[0] < -12.0); // (not the 715 sample's -10)
+	CHECK(std::abs(rolling[0] - song[0]) < 6.0);
+	CHECK(rolling[1] > 2.0 * song[1]); // (the references: open pans' energy under 500 Hz at the boil)
+	CHECK(rolling[2] > 12.0); // (their crest, 14 to 16 dB: single bursts heard)
 }
 
 TEST_CASE("sound: a blow on glass rings its wall's modes and dies away; a harder contact rings it brighter; a full vessel rings lower and shorter (Stage 745)") {

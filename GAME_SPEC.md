@@ -9451,6 +9451,9 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
   before it collapses, the smaller the colder the bulk, so a boil starts quiet and sings loudest near 60 °C; the
   steam's buoyant power as it rises burbles; the bubbly liquid has its own quarter wave over its depth at Wood's speed
   of sound, which falls from some 3 kHz to under 200 Hz as the steam's share grows, the rolling boil's low rumble.
+  (Stage 733, the user: "it sounds a bit closed") An open vessel's boil is its surface's: steam bubbles leave the floor
+  scattered about their departure size, and one in a thousand reaches the surface grown 3 to 15 times and bursts there,
+  its cavity ringing low and its film clicking, each heard alone, as open pans' recordings are.
 - **A vessel's wall rings** (Stage 733): what sounds in a glass vessel rings its wall's (n, 0) bending modes, a thin
   shell's, lowered by the liquid against it (Aljishi and Tatarkiewicz: a kettle's sound is its vessel's modes, rung).
 - **Pouring** (Stage 725, `docs/TDD_725_POURING_HEARD.md`): a stream landing in a vessel's liquid takes air down by

@@ -46,10 +46,19 @@ struct Data {
 	// a vessel's wall's own modes, rung by what sounds in it (Aljishi and Tatarkiewicz 1991) and struck (Stage 745): their
 	// Q empty and full (a liquid damps them), each added at mode_gain
 	double mode_q_dry = 300.0, mode_q_wet = 30.0, mode_gain = 4.0;
+	// (Stage 733) the glass's Young's modulus, density and Poisson's ratio: its modes' table is solved with them (Stage 745)
+	double glass_e_pa = 63e9, glass_kg_m3 = 2230.0, glass_poisson = 0.2;
 	// (Stage 745) a blow on glass: its impulse at the listener (Pa s) for a vessel set down (a fall of about 1 cm), and how
 	// long the contact lasts against each thing (s): the impulse the same, the shorter the brighter
-	double strike_pa_s = 4e-4, contact_wood_s = 5e-4, contact_metal_s = 2e-4, contact_glass_s = 5e-5, contact_soft_s = 2e-3;
-	double burst_pa_s = 2e-3; // (Stage 745) a vessel's glass bursting: one hard blow over its whole wall
+	double strike_pa_s = 1.6e-3, contact_wood_s = 5e-4, contact_metal_s = 2e-4, contact_glass_s = 5e-5, contact_soft_s = 2e-3;
+	double burst_pa_s = 8e-3; // (Stage 745) a vessel's glass bursting: one hard blow over its whole wall
+	// an open boil's surface: one in `merge` of its steam bubbles bursts there grown, its radius the departure's times a
+	// power law's draw on [burst_least, burst_most]: a ring of that size swung at burst_excitation (the cavity it leaves),
+	// and a click of its film, click_s long, click_pa at 1 mm of radius growing as its area
+	// steam bubbles leave the floor scattered about their departure radius: each drawn evenly in its logarithm over
+	// [r / steam_spread, r * steam_spread] (one size would ring as one line)
+	double steam_spread = 1.6;
+	double merge = 300.0, burst_least = 2.0, burst_most = 10.0, burst_exponent = 2.5, burst_excitation = 0.1, click_s = 0.001, click_pa = 2e-4;
 	double collapse_subcooling_k = 10.0, burble_efficiency = 1e-4, burble_hz = 2000.0, cloud_q = 4.0, cloud_gain = 8.0;
 	double jet_least_m = 0.25e-3, jet_most_m = 2.5e-3, jet_exponent = 2.5;
 	// a drop landing: a bubble of this share of its radius, in this share of the drops
@@ -194,6 +203,11 @@ private:
 		std::array<double, 4> weight{};
 		size_t slot = 0;
 	};
+	struct Click { // a bubble's film bursting at the surface: noise, falling away over its time
+		double pa = 0.0, fall = 0.0;
+		size_t slot = 0;
+		int left = 0;
+	};
 	double uniform();
 	double exponential();
 	void spawn_ring(size_t slot, double radius, int rate, double excitation = 1.0);
@@ -207,6 +221,7 @@ private:
 	std::vector<Pulse> pulses_;
 	std::vector<Blow> blows_;
 	std::vector<Strike> strikes_due_; // (the scene's, set off as the next render starts)
+	std::vector<Click> clicks_;
 	double gain_ = 0.0, gain_to_ = 0.25;
 	uint64_t rings_made_ = 0, collapses_made_ = 0;
 };

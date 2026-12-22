@@ -58,6 +58,9 @@ const Data &data() {
 		o.splash_efficiency = jet.at("splash").at("efficiency").get<double>();
 		o.splash_hz = jet.at("splash").at("hz").get<double>();
 		const auto &wall = j.at("wall");
+		o.glass_e_pa = wall.at("young_pa").get<double>();
+		o.glass_kg_m3 = wall.at("kg_m3").get<double>();
+		o.glass_poisson = wall.at("poisson").get<double>();
 		o.mode_q_dry = wall.at("q_dry").get<double>();
 		o.mode_q_wet = wall.at("q_wet").get<double>();
 		o.mode_gain = wall.at("gain").get<double>();
@@ -68,6 +71,15 @@ const Data &data() {
 		o.contact_glass_s = strike.at("contact_s").at("glass").get<double>();
 		o.contact_soft_s = strike.at("contact_s").at("soft").get<double>();
 		o.burst_pa_s = strike.at("burst_pa_s").get<double>();
+		const auto &surface = j.at("surface");
+		o.merge = surface.at("merge").get<double>();
+		o.steam_spread = j.at("boil").at("spread").get<double>();
+		o.burst_least = surface.at("grown").at("least").get<double>();
+		o.burst_most = surface.at("grown").at("most").get<double>();
+		o.burst_exponent = surface.at("grown").at("exponent").get<double>();
+		o.burst_excitation = surface.at("burst_excitation").get<double>();
+		o.click_s = surface.at("click_s").get<double>();
+		o.click_pa = surface.at("click_pa").get<double>();
 		const auto &boil = j.at("boil");
 		o.collapse_subcooling_k = boil.at("collapse_subcooling_k").get<double>();
 		o.burble_efficiency = boil.at("burble").at("efficiency").get<double>();
@@ -267,7 +279,7 @@ void Mixer::set_volume(double volume, bool mute) {
 }
 
 bool Mixer::silent() const {
-	return rings_.empty() && pulses_.empty() && blows_.empty() && strikes_due_.empty() && std::none_of(tracks_.begin(), tracks_.end(), [](const Track &t) { return t.used; });
+	return rings_.empty() && pulses_.empty() && blows_.empty() && clicks_.empty() && strikes_due_.empty() && std::none_of(tracks_.begin(), tracks_.end(), [](const Track &t) { return t.used; });
 }
 
 void Mixer::Resonator::tune(double hz, double q, double gain_at, int rate) {
@@ -452,10 +464,24 @@ void Mixer::render(float *lr, int frames, int rate) {
 				t.steam_due += exponential();
 				// (Stage 733) one crushed under the boiling point grows only so large before it collapses
 				const bool crushed = uniform() >= t.now.steam_surface;
-				const double r = crushed ? collapse_radius(t.now.steam_radius_m, t.now.subcooled_k) : t.now.steam_radius_m;
+				const double departed = t.now.steam_radius_m * chem::portable::exp((2.0 * uniform() - 1.0) * chem::portable::log(d.steam_spread));
+				const double r = crushed ? collapse_radius(departed, t.now.subcooled_k) : departed;
 				spawn_ring(k, r, rate, d.steam_excitation);
 				if (crushed) {
 					spawn_collapse(k, r, rate);
+				} else if (uniform() * d.merge < 1.0) {
+					// (an open boil) merged at the surface, it bursts: its cavity rings, its film clicks
+					const double merged = r * power_radius(uniform(), d.burst_least, d.burst_most, d.burst_exponent);
+					spawn_ring(k, merged, rate, d.burst_excitation);
+					if (clicks_.size() < MOST_RINGS) {
+						Click c;
+						c.pa = d.click_pa * (merged / 1e-3) * (merged / 1e-3);
+						c.left = std::max(1, static_cast<int>(d.click_s * rate * 4.0));
+						c.fall = chem::portable::exp(-1.0 / (d.click_s * rate));
+						c.slot = k;
+						clicks_.push_back(c);
+						++tracks_[k].voices;
+					}
 				}
 			}
 			t.gas_due -= t.now.gas_per_s * dt;
@@ -542,6 +568,16 @@ void Mixer::render(float *lr, int frames, int rate) {
 			p.re = pr;
 			p.at += 1.0;
 		}
+		for (Click &c : clicks_) {
+			tracks_[c.slot].sum += c.pa * (uniform() - 0.5) * 3.4641016151377544;
+			c.pa *= c.fall;
+			--c.left;
+		}
+		std::erase_if(clicks_, [&](const Click &c) {
+			const bool done = c.left <= 0;
+			tracks_[c.slot].voices -= done ? 1 : 0;
+			return done;
+		});
 		std::erase_if(pulses_, [&](const Pulse &p) {
 			const bool done = p.at >= p.length;
 			tracks_[p.slot].voices -= done ? 1 : 0;

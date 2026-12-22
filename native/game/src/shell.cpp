@@ -12,6 +12,7 @@
 #include "chem/math.hpp"
 #include "lab/glass_modes_data.hpp"
 #include "lab/glassware.hpp"
+#include "lab/sound.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -437,6 +438,8 @@ std::string table_json() {
 	                  "edited by hand.\",\n\t\"fills\": [0, 0.25, 0.5, 0.75, 1],\n\t\"vessels\": [";
 	bool first_vessel = true;
 	char buf[96];
+	const sound::Data &d = sound::data();
+	const Material glass{ d.glass_e_pa, d.glass_kg_m3, d.glass_poisson };
 	for (const glass::Offer &offer : glass::offered()) {
 		for (const double ml : offer.ml) {
 			const glass::Vessel *v = glass::find(offer.kind, ml);
@@ -453,7 +456,7 @@ std::string table_json() {
 					int at = 0;
 					const double level = v->floor + fill * (v->height - v->floor);
 					const std::vector<Node> m = meridian(*v, ELEMENTS, fill > 0.0 ? level : 0.0, fill > 0.0 ? 1000.0 : 0.0, n, &at);
-					const std::vector<Mode> found = modes(m, n, 1, at);
+					const std::vector<Mode> found = modes(m, n, 1, at, glass);
 					const Mode mode = found.empty() ? Mode{} : found.front();
 					const char *sep = hz.empty() ? "" : ", ";
 					std::snprintf(buf, sizeof buf, "%s%.5g", sep, mode.hz);

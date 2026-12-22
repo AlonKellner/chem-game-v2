@@ -21,8 +21,8 @@ struct Node {
 	double r = 0.0, z = 0.0, h = 0.0, wet = 0.0;
 };
 
-struct Material {
-	double young_pa = 63e9, kg_m3 = 2230.0, poisson = 0.2; // borosilicate glass 3.3 (ISO 3585)
+struct Material { // (the table's: data/sound.json's wall, borosilicate glass 3.3, ISO 3585)
+	double young_pa = 63e9, kg_m3 = 2230.0, poisson = 0.2;
 };
 
 // a mode: its frequency, and how far its shape swings at the node `base_node` (the base's edge) and at the brim (its
