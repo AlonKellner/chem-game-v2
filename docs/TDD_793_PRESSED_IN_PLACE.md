@@ -46,4 +46,4 @@ it (`hand_has`: the drag carries it), as one on the bench does.
 | 793.1 | The rows traced to the plunger's body changing number at a press | done |
 | 793.2 | `drag_stands` takes "in"; the test | done |
 | 793.3 | The walk of what it reaches; charles's record made again | done |
-| 793.4 | The ask | |
+| 793.4 | The ask (request 386, signed by the inbox on the user's behalf) | signed |
