@@ -118,4 +118,4 @@ to it, the nine find only main's six.
 | 2 | The card's button (`TutorialGesture::button`, `name_buttons`), pressed by every player | done |
 | 3 | The 95 played strict: three cards' words (§4); the count of §4 | done |
 | 4 | Tests: `test_pour_reach.cpp` (both buttons over five stands, in a step and out; the reader; a card that names the wrong button stops the pupil) | done |
-| 5 | Records, the nine's smooth walk (its 18 rows recorded: question 178), gate, sign-off | records done |
+| 5 | Records, the nine's smooth walk (its 18 rows recorded: question 178), gate (run 51015718810), sign-off (inbox request 204) | done |
