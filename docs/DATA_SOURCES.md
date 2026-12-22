@@ -5340,3 +5340,40 @@ What the experiment `entropy` is held beside (its report's ideals; no input of t
   through copper's exchange current in a solution without acid (0.167 A/m² at 1 mol/kg, to the half power: Stage 110's
   source), some 1.5 mV at 0.0001; with 0.01 mol/kg nitric acid 29.7, 29.7 and 30.1.
 - **Copper sulfate's activity coefficient** at 1 mol/kg: 0.042 (the CRC's row, above, Stage 19's oracle); the model 0.042.
+
+## The lab's sounds (Stage 715)
+
+What a vessel's bubbles sound like (GAME_SPEC §13.22), made at runtime from §11's bubbles: `data/sound.json`, read
+2026-12-22. Read in full: Moss, Yeh, Hong, Lin and Manocha, *Sounding Liquids: Automatic Sound Synthesis from Fluid
+Simulation*, ACM Transactions on Graphics 28(4) 2009/2010, section 3 (its equations 1 to 6).
+
+**A bubble's ring**: **Minnaert**'s pitch, f0 = sqrt(3 γ p0 / ρ) / (2π r0) (Moss et al. eq. 1; "for air bubbles in
+water, Eqn. 1 reduces to a simple form: f0 r0 ≈ 3 m/s"): 3.26 kHz for a millimetre of air in water at 1 atm, γ 1.4
+for air. Its damping, δ = δth + δrad + δvis (Leighton, *The Acoustic Bubble*, 1994, §3.4, as Moss et al. cite it),
+the decay π f0 δ: radiation ω r / c (c 1482 m/s, water at 20 °C, Del Grosso and Mader 1972); viscosity 4 ν / (ω r²);
+heat by Devin's ratio in the gas's Péclet number X = r sqrt(2ω / D) (D 22.5e-6 m²/s, air at 300 K, Incropera and
+DeWitt Table A.4), δth = 3(γ − 1) [X(sinh X + sin X) − 2(cosh X − cos X)] / [X²(cosh X − cos X) + 3(γ − 1) X (sinh X −
+sin X)]. Devin's form is the code's (`lab::sound::ring`), not read from a page this stage: it is held to van den
+Doel's (2005) fitted decay, 0.13/r + 0.0072 r^−3/2, within a fifth from 0.3 to 3 mm (within 2 % at 0.3 and 1 mm; 16 %
+over it at 3 mm, where his fit is the coarser), and its δ to the few hundredths Leighton gives millimetre bubbles.
+Its first pressure at the listener l: 4π² ε r0³ f0² / l (Moss et al. eq. 4, after Longuet-Higgins 1992), ε a share of
+its radius, 1 % to 10 % (eq. 5), drawn by a power law (eq. 6; its exponent, 2, the game's). Its pitch rises as it
+nears the surface, f(t) = f0 (1 + ξ β0 t), ξ = 0.1 (van den Doel's user study, as Moss et al. give it).
+
+**A steam bubble's collapse** (code, `lab::sound::collapse`): one that leaves the floor's hot layer into a bulk under
+its boiling point is crushed by the pressure over the liquid less the bulk's own vapour pressure. An empty cavity
+collapses in **Rayleigh**'s time, 0.915 R sqrt(ρ / Δp) (Rayleigh 1917); its pulse at the listener a monopole's, of
+the order ρ V / (4π l t²). As Δp falls toward the boil, the collapses slow and fade: the kettle quietens before it
+boils.
+
+**Set by ear** (calibrated, the user's word on the design's samples, 2026-12-22: the fizz "a bit too clicky", the
+crackle "very non realistic"): a ring swells over one of its periods (the neck's pinching takes about one); a steam
+bubble leaving a floor swings an eighth of a pinched-off gas bubble's (it grows by evaporating, not by being
+pinched); a condensing collapse three times slower than an empty cavity's, its pulse 0.005 of one's (Rayleigh's
+collapse is inertia's; a steam bubble's is held back by its condensing); a bubble's radius within a quarter of its
+vessel's departure size. Together: the kettle's song some 10 dB over its rolling boil, the rolling boil over a
+moderate fizz.
+
+**The game's own** (design): the listener 0.5 m from the bench; 0.1 Pa (74 dB SPL) written as full scale at full
+volume (a microphone near the bench: the room's own level, 94 dB SPL full scale, put a fizz under −50 dBFS at the
+default volume); a vessel's rates move to each frame's over 0.1 s and the volume over 0.03 s (SM1).
