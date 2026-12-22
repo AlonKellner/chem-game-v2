@@ -13,6 +13,7 @@ permissions:
   actions: read
 
 env:
+  CI_RUNNERS: ${{ vars.CI_RUNNERS || '20' }}  # (Stage 729) GitHub's Linux runners at once: the repository variable, 20 unset
   GATE_QUEUE: "0"
   GATE_IMPACT: "0"
   GATE_CACHE: "0"
