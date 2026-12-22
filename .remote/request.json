@@ -1,0 +1,13 @@
+{
+ "asan": true,
+ "branch": "stage-761",
+ "kind": "check",
+ "made": 1797950306,
+ "os_split": {
+  "linux": null
+ },
+ "regex": "^chem_tests_physics",
+ "version": 1,
+ "what": "check asan=True regex=^chem_tests_physics",
+ "worktree": "flow-gen"
+}
