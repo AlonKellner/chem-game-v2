@@ -131,7 +131,7 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `species.json`: Atkins (NBS 1982); NBS 1982; the acid's Cp a stand-in
 - `species.json`: fitted to the CRC's solubility through the model's activities
 - `species.json`: NBS 1982 (Wagman et al.): NaOH and Na2SO4 'ai', each the sum of its ions
-- `liquids.json`: Kell 1975 (J. Chem. Eng. Data 20, 97), eq. 16: air-free water at 1 atm, 0 to 150 C; held to Lienhard's Table A.3 rows and to the density's maximum at 3.98 C
+- `liquids.json`: Kell 1975 (J. Chem. Eng. Data 20, 97), eq. 16: air-free water at 1 atm, 0 to 150 C; held to IAPWS-IF97's rows and to the density's maximum at 3.98 C
 - `liquids.json`: Kell 1975 (J. Chem. Eng. Data 20, 97), the isothermal compressibility of air-free water at 1 atm, 0 to 100 C, as Jones and Harris reprint it (J. Res. NIST 97 (1992) 335, eq. 2, read from the page); held to that paper's stated 46.5 ppm per atmosphere at 20 C and to its authors' own fit of Kell's values (eq. 7, 5 to 40 C)
 - `solutions.json`: NBS 1982's OH-(aq) and H2O(l); held to IAPWS R11-24's pKw from 0 to 100 C
 - `species.json`: NETZSCH's heat capacity of natural rubber; a wall never reacts, so its formation terms are 0
@@ -173,6 +173,7 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `species.json`: Lienhard and Lienhard, A Heat Transfer Textbook, 6th ed. v6.00 (2024), Appendix A, Table A.1 (Properties of metallic solids), k at 20 C: aluminium (pure) 237, copper (pure) 398, iron (pure) 80, lead 35, magnesium 156, silver (99.99+ %) 427, zinc 121 W/(m K); a metal's grains in a vessel's bed (Stage 589)
 - `species.json`: Lienhard and Lienhard (2024), Appendix A, Table A.2 (Properties of nonmetallic solids), at 27 C: magnesium oxide, polycrystalline (98 % dense), 48 W/(m K); AGOT graphite 138 across its extrusion axis and 220 along it, a grain of random orientation their mean over its three axes, (2 x 138 + 220) / 3 = 165.3 (Stage 589)
 - `species.json`: searched and not found measured (2026-11-25): each the nearest mineral measured, as Robertson (USGS Open-File 88-441, 1988) tabulates them from Horai (1971) and others: malachite as calcite (a carbonate, 8.58 CU, 3.59 W/m K), the copper sulfate hydrates as gypsum (a hydrated sulfate, 3.15 CU, 1.32 W/m K), the anhydrous salt as anhydrite (14.12 CU, 5.91 W/m K); copper oxide and hydroxide none (a bed's grains are those with one)
+- `walls.json`: (Stage 675) dry air at 1 atm, 250 to 1000 K, an ideal gas, computed by tools/water_air.py: the viscosity and the thermal conductivity by Lemmon and Jacobsen 2004's fitted equations (Int. J. Thermophys. 25, 21), the heat capacity by NASA Glenn's coefficients of nitrogen and oxygen (McBride, Zehe and Gordon 2002, NASA TP-2002-211556)
 - `walls.json`: Lienhard and Lienhard, A Heat Transfer Textbook, 6th ed. (v6.00, 2024), Table 10.1, total emittances, p. 546: glass, smooth, 0.94 at 40 C; Pyrex 0.94 to 0.74 over 260 to 540 C
 - `walls.json`: Boleve, Crespy, Revil, Janod and Mattiuzzo 2007 (J. Geophys. Res. 112, B08204), as Thanh, Jougnot, Do and Nghia 2019 (Geophys. J. Int. 219, 866-876), sections 4.2 and 4.4, give them: glass-bead packs of porosity 0.40 at every bead size from 56 to 3000 um, formation factor 3.4 +- 0.2 (Stage 112)
 - `boiling.json`: Lienhard eq. 9.2a (IAPWS): water's surface tension against its vapour
@@ -492,6 +493,12 @@ From the U.S. Geological Survey's PHREEQC, free to use, copy, modify and distrib
 - `solutions.json`: (Stage 321) PHREEQC v3's pitzer.dat, -THETA and -PSI (Harvie, Moller and Weare 1984's set), every entry whose ions the game has, each its value at 25 C (A0); E-theta by Harvie's fit of J (Pitzer 1991, Appendix B); held to Harned's HCl-NaCl mixtures (Lietzke and Stoughton 1963, ORNL-3471), Ingham's NaCl and Linke's KCl in HCl, Chretien's NaCl with Na2SO4, D'Ans's and Babajewa's K2SO4 in H2SO4
 - `solutions.json`: (Stage 508) caesium chloride's fitted to the NBS tables' heats of dilution and Cohen-Adad's solubilities; (Stage 341) each parameter's change with temperature, A1 to A5: PHREEQC v3's pitzer.dat (16 pairs, 11 mixing terms); Silvester and Pitzer 1978's first derivatives at 25 C (11 pairs, through pytzer, unscaled) and Hoffler 2017's copper sulfate beta', each P' carried as A1 = -P' Tr^2 (a constant heat)
 
+## The IAPWS releases
+
+Publication in whole or in part is allowed in all countries provided that attribution is given to the International Association for the Properties of Water and Steam.
+
+- `liquids.json`: (Stage 675) saturated liquid water, 0.01 to 147 C, computed by tools/water_air.py from the releases of the International Association for the Properties of Water and Steam: IAPWS-IF97 (R7-97(2012)), regions 1 and 4; the viscosity's, 2008 (R12-08); the thermal conductivity's, 2011 (R15-11)
+
 ## No terms stated
 
 Numbers from a publication or a page that says nothing of their reuse, cited and credited.
@@ -527,5 +534,3 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - `flame.json`: C2* against CH*, photons, methane and air at phi 0.9 to 1.5 (Kojima, Ikeda and Nakajima, Combust. Flame 140, 34, 2005, as Chandra Sekharan's TU Delft thesis reprints it)
 - `optics/permanganate.csv`: McBeath, Wilkinson and Graham 2020 (Chemosphere 251, 126626), the accepted manuscript's figure of the direct method's spectra (its chart data: nine standards 0.63 to 63.3 uM KMnO4, pH 7.2 phosphate, 1 cm, 450 to 600 nm at 0.5 nm), each half-nanometre fitted against concentration, the three about each whole nanometre averaged: 3269 at 525 nm (the paper's calibration line 3340); design: held at 450 nm's below it, to nought from 600 to 640 nm
 - `optics/triiodide.csv`, `optics/iodine_aq.csv`: Pursell and Pursell 2016 (J. Phys. Chem. A 120, 2144), Supporting Information Figure 1 read off its vector drawing: triiodide 380 to 480 nm (Chia 1958's 5990 at 400.6 nm and Pai, Li and Stephens 2024's 2376 at 430 within 3 %), iodine 380 to 650 nm (its Table S1's 725 at 459 and 491 at 500); design: triiodide's tail past 480 nm an exponential to the SI's 225 at 500 nm, nought past 650; iodine's past 650 nm falling as from 600 to 650
-- `liquids.json`: Lienhard, A Heat Transfer Textbook 6.00 (2024), Table A.3: saturated liquid water, 0.01 to 147 C (Stage 45; the core's solvent from Stage 47)
-- `walls.json`: Lienhard and Lienhard, A Heat Transfer Textbook, 6th ed. (v6.00, 2024), Table A.6, air at 1 atm, p. 755: the rows from 250 to 1000 K as printed

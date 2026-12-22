@@ -30,6 +30,12 @@
   - A beaker of ice water's dew: 234 mg at an hour, gone within some two hours and ten minutes (before, 1.5 mg for good).
   - Its rate held to a wetted wall's, measured (Tsuchikawa et al., AIVC 4338).
 
+## Unreleased (2026-12-21, Stage 675; water's and air's properties from open sources)
+
+- `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
+  IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
+  terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
 ## 0.755.0 (2026-12-22, Stage 755; remote runs held 15 minutes at most, in turn, never one shard for life)
 
 - `docs/TDD_755_HOLD_LESS.md`. Tooling only: no behaviour of the lab and no record moves.

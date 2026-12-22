@@ -1533,7 +1533,7 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
     thin homogeneous layers, never by a cell that is not one: cells stay homogeneous (§4.2);
   - the top is the size its layers leave it.
 - **What is lighter.** A layer's density is its liquid's and its solutes' mass over their volume, the table's
-  molar volumes scaled by the solvent's own expansion from 25 °C (Lienhard's water, `data/solutions.json`'s
+  molar volumes scaled by the solvent's own expansion from 25 °C (by the IAPWS releases, `data/liquids.json`'s
   `solvent`).
 - **In the lab.** A layered vessel reads as a whole (its contents, its temperature as they would come to mixed); the
   readout and the debug panel say how it is layered. Every pour pushes the liquid there down a place and lands as a
@@ -1560,7 +1560,7 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   emittance (the foam cup) keeps its bench's `loss`, shared by outside area. It conducts to the ring over it through the glass
   (the wall species' `conductivity`; borosilicate 1.2 W/(m K)). Each step its contact with each cell of the column
   is what it touches there times how fast heat crosses: natural convection on a vertical wall (Churchill and Chu),
-  into the liquid (the liquid's depth its length) or into the gas over it (air: Lienhard's Table A.6). (Stage 411)
+  into the liquid (the liquid's depth its length) or into the gas over it (air: `data/walls.json`'s rows, Stage 675). (Stage 411)
   A liquid's layer is driven by its density's span across it: Boussinesq's `|β| ΔT` at its film's temperature where
   both its ends expand alike; where its expansion turns within the layer (water's densest, about 4 °C), the lesser
   side's span besides (β straight between its ends), so its drive is never nought while its temperatures differ and
@@ -10054,6 +10054,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A burst balloon's gas is the room's at once | No bang, no jet |
 | One item to a grid cell, and position decides nothing | A beaker "under" a condenser is a connection, not a place |
 | A vessel's wall is at its contents' temperature | The balloon's rubber and the flask's glass add heat capacity and nothing else |
+| Air's heat capacity (Stage 675), where a wall gives heat to the room's air or to the gas over its liquid: dry air's as an ideal gas's, from NASA Glenn's coefficients of nitrogen and oxygen and argon's 5/2 R, at one atmosphere | Real air's at one atmosphere is a little higher: 0.3 % at 250 K, 0.1 % at 300 K, less above; its moisture aside |
 | Every optical spectrum is calibrated to the substance's known colour, not measured | Colours are right in kind (the blue of copper sulfate deepens as it should with concentration and depth); the exact hue is the calibration's. `docs/DATA_SOURCES.md` |
 | A balloon is a ball, whatever it is drawn as; a vessel is its glassware turned about its axis, with no spout, no thread and no cap; its floor is a slab of calibrated thickness, and what a standard leaves open of its curves is calibrated (Stage 24; until then every vessel was a cylinder) | A beaker pours over its whole brim; a bottle stands open |
 | Glass, the acid and gases are perfectly clear; water absorbs as measured, and what it scatters is counted only as lost from the beam; nothing refracts (until Stage 11) | A clear liquid is seen by what it does to the light: it bends the view behind it otherwise than the air above it (until Stage 21 a line was drawn at its surface); metres of water would be blue, but the in-scattered light that makes a pool glow is not added |
