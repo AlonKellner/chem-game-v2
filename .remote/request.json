@@ -1,0 +1,22 @@
+{
+ "branch": "stage-739",
+ "build": [
+  "none"
+ ],
+ "command": "set -e\ncase \"$ITEM\" in\n  rel) T=\"-DCMAKE_BUILD_TYPE=RelWithDebInfo\"; TH=4 ;;\n  dbg) T=\"-DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS_DEBUG=-g\\ -O2 -DCMAKE_C_FLAGS_DEBUG=-g\\ -O2\"; TH=4 ;;\n  asan4) T=\"-DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS_DEBUG=-g\\ -O2 -DCMAKE_C_FLAGS_DEBUG=-g\\ -O2 -DCHEM_SANITIZE=address,undefined\"; TH=4 ;;\n  asan1) T=\"-DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS_DEBUG=-g\\ -O2 -DCMAKE_C_FLAGS_DEBUG=-g\\ -O2 -DCHEM_SANITIZE=address,undefined\"; TH=1 ;;\nesac\neval cmake -S native -B /tmp/b -G Ninja $T -DCHEM_BUILD_EXTENSION=OFF -DCHEM_BUILD_TESTS=OFF > /dev/null\ncmake --build /tmp/b -j 4 --target chem_tool > /dev/null\ns=$(date +%s)\nLAB_THREADS=$TH LAB_CHECK=0 /tmp/b/chem_tool study carry --play data/plays/carried.json --step 6 --json $OUT/run.json > $OUT/study.txt 2>&1 || true\necho \"took $(( $(date +%s) - s )) s\" >> $OUT/study.txt\npython3 -I tools/carry_record.py check $OUT/run.json > $OUT/check.txt 2>&1 || true\ntail -4 $OUT/check.txt",
+ "items": [
+  "rel",
+  "dbg",
+  "asan4",
+  "asan1"
+ ],
+ "kind": "cmd",
+ "made": 1797942513,
+ "os_split": {
+  "linux": null
+ },
+ "shards": 4,
+ "version": 1,
+ "what": "set -e\ncase \"$ITEM\" in\n  rel) T=\"-DCMAKE_BUILD_TYPE=RelWithDebInfo\"; TH=4 ;;\n  dbg) T=\"-DCMAKE_BUILD_TYPE=Debug -DCMAKE_",
+ "worktree": "stage-739"
+}
