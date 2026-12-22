@@ -178,6 +178,7 @@ thermometer_ideal hold SM1, charles keeps the three rows its record has and none
 | 652.4 | The walk of the nine whose rows 588's records do not hold: alum 8 and ammine 9 the same fault | done |
 | 652.5 | The scene's order: a complex's bodies together (main's); O53; the walk of the five it reaches; pictures, cost | done |
 | 652.6 | A thermometer's stem with its bulb on its way in; the walk of the three | done |
+| 652.7 | Main merged; the ask (request 356, signed by the inbox on the user's behalf) | signed |
 
 ## Open
 
