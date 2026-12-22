@@ -5,8 +5,20 @@
 - `docs/TDD_785_MEMBRANE.md`. A membrane passes water by its chemical potential (Kedem and Katchalsky, as an affinity),
   the levels either side free: water runs to the side with more dissolved until its head is the osmotic pressure; what
   is heavier than its cut-off is held back. `bw30` (a polyamide RO membrane) from its maker's sheet. A bench's
-  `"sides": {"membrane": "bw30"}`, the lab's `divider {vessel, on, membrane}`, the knob `mixing.osmosis` (M12). No record
+  `"sides": {"membrane": "bw30"}`, the lab's `divider {vessel, on, membrane}`, the knob `mixing.osmosis` (M13). No record
   moves.
+
+## Unreleased (2026-12-22, Stage 697; a stirred vessel blends in its own time)
+
+- `docs/TDD_697_BLEND_TIME.md` (GAME_SPEC §6 Blending, §18 BL1, §20; the blend time's second part, the inbox's q176).
+  - **A stirred vessel blends in its own time**: Grenville and Nienow's, from the turning's power, its stir bar and the
+    liquid's width and density, no faster than the work pays for. A 250 mL beaker stirred at the game's power blends to
+    95 % in about 4 s; the layers bench's two are one in 9 s (they were one in about a second).
+  - **A stir bar** turns a stirred vessel: 25 mm, no longer than 0.6 of its floor.
+  - **The seven titrations stir their flask** before the burette runs (vinegar, titration, titration_curve,
+    carbonate_curve, conductivity, hardness, ksp), as a chemist would.
+  - The knob M12 (`mixing.blend`) off, and in the textbook preset: stirring mixes at once as far as its work pays, as
+    before. A new invariant, BL1: no stirred column blends faster than its time.
 
 ## 0.798.0 (2026-12-22, Stage 798; a train never fails on its own changelog assembly)
 

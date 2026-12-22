@@ -38,6 +38,13 @@ height. Its sides are held apart while it stands (as a divider's).
 Visking (regenerated cellulose dialysis tubing) waits for Ginzburg and Katchalsky 1963, its L_p, σ and ω for urea,
 glucose and sucrose: paywalled at its publisher, behind PMC's browser check and refused by Europe PMC from here.
 
+## The knob's code (the inbox's request 405)
+
+Stage 697 (queued before it) gave M12 to `mixing.blend`, as this stage gave it to `mixing.osmosis`: 697 is merged in
+and the membrane's knob is M13 (`Knob::MixingOsmosis` 50, `Ideal::Osmosis` 14). ctest `knob_codes`
+(`tools/knob_codes.py`, its self-test `knob_codes_self_test`): no knob's code or id given twice in `data/knobs.json`,
+its ids knobs.hpp's `KNOB_IDS` in order, each code the one its enum's comment names.
+
 ## Moved to the next stage
 
 Sucrose's Pitzer self-interaction (q348's choice 4) moves to the funnel and bag stage, the first to read sucrose's rate:
@@ -56,7 +63,7 @@ L2 needs no widening (q348's choice 5): it bounds each side by its own share of 
 | 2 | `Simulation::sideways`: a membrane's water by its potential at each height; no levelling, no exchange by height | `a membrane: water runs to the sucrose until its head is its osmotic pressure`: at rest ρgΔh is RT/V̄_w Δln a_w within 2 %, the sucrose held |
 | 3 | the step's flow held to half the way | `a membrane: however permeable, its water comes to rest without passing its potential` (L_p 1e-3: no step turns back) |
 | 4 | a crossing salt spreads and gives the water back | `a membrane: a salt that crosses it comes to either side alike, and the levels with it` |
-| 5 | the knob `mixing.osmosis` (M12): off, a porous divider | `a membrane: off (the knob M12) ...` |
+| 5 | the knob `mixing.osmosis` (M13): off, a porous divider | `a membrane: off (the knob M13) ...` |
 | 6 | the lab: `data/walls.json` membranes, `divider {vessel, on, membrane}`, a bench's `"sides": {"membrane"}`, its save (since 785), the schema | `test_membrane_lab.cpp` |
 | 7 | BW30 held to its sheet: the table's feed Π 1.58 bar, 45.05 L m⁻² h⁻¹ and 99.5 % | `BW30: its water's flux and its salt's rejection at its data sheet's conditions` |
 | 8 | docs: GAME_SPEC §6 "A membrane", the knob's row, §20 `membrane_rigid`, DATA_SOURCES "Membranes (Stage 785)" | `make gate` |

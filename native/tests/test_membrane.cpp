@@ -1,7 +1,7 @@
 // A membrane between a split vessel's sides (GAME_SPEC §6 "A membrane", Stage 785): water crosses it by its chemical
 // potential (Kedem and Katchalsky's J_v = L_p (dP - sigma dPi), as an affinity), the levels on either side free; what is
 // heavier than its cut-off is held back. Water runs to the side with sucrose until the head it stands to is its osmotic
-// pressure; a salt that crosses comes to either side alike and gives the water back; off (the knob M12), it is a porous
+// pressure; a salt that crosses comes to either side alike and gives the water back; off (the knob M13), it is a porous
 // divider. Every invariant holds.
 #include "tables.hpp"
 #include "chem/builtin_ids.hpp"
@@ -183,7 +183,7 @@ TEST_CASE("a membrane: a salt that crosses it comes to either side alike, and th
 	CHECK(l2.m3 - r2.m3 < 0.5 * (l1.m3 - r1.m3));
 }
 
-TEST_CASE("a membrane: off (the knob M12), no water crosses it by its potential, and it is a porous divider (Stage 785)") {
+TEST_CASE("a membrane: off (the knob M13), no water crosses it by its potential, and it is a porous divider (Stage 785)") {
 	Riser t = tube(membrane(1e-9, 100.0), { SpeciesAmount{ builtin::sucrose_aq, amount_of(1e-5) } });
 	REQUIRE(t.sim->world().set_ideal(t.top, ideal_bit(Ideal::Osmosis)) == Refusal::None);
 	run(t, 300);

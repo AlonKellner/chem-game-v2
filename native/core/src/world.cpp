@@ -897,6 +897,20 @@ Refusal World::set_stirring(CellId cell, double watts) {
 	return Refusal::None;
 }
 
+Refusal World::set_stirrer(CellId cell, double metres) {
+	if (!known(cell)) {
+		return Refusal::UnknownCell;
+	}
+	if (!good_conductance(metres)) { // (at least 0 and finite)
+		return Refusal::BadValue;
+	}
+	if (meta_[static_cast<size_t>(cell.index)].stirrer != metres) {
+		meta_[static_cast<size_t>(cell.index)].stirrer = metres;
+		touch(static_cast<size_t>(cell.index));
+	}
+	return Refusal::None;
+}
+
 Refusal World::set_field(CellId top, double surface, double gradient) {
 	if (!known(top)) {
 		return Refusal::UnknownCell;

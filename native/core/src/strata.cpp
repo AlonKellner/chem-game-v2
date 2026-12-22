@@ -14,6 +14,7 @@
 // Every move is a transfer along the column's own edges: conserved, and checked as any other.
 #include "chem/sim.hpp"
 
+#include "chem/conduit.hpp" // (Stage 697: the blend time's constant, FlowLaw)
 #include "chem/emulsion.hpp"
 #include "chem/error.hpp"
 #include "chem/lamm.hpp"
@@ -24,6 +25,7 @@
 
 #include <algorithm>
 #include <functional>
+#include <limits>
 #include <cstdio>
 #include <cmath>
 #include <vector>
@@ -2349,6 +2351,127 @@ void Simulation::stratify(const Column &col) {
 			budget = 0.0;
 		}
 	};
+	// (Stage 697, GAME_SPEC §6 Blending) Stirred, a column blends in time: each run of layers whose liquids mix (no
+	// boundary between them) goes the share `most` of the way to one this step, every layer at once (Grenville's time is
+	// the whole vessel's, however finely a gradient is cut), and no further than the work pays. Its largest layer
+	// is the hub the eddies pass through: each other layer k exchanges with it the volume that takes the two that share
+	// of the way to one, f V_k V_hub / (V_k + V_hub), its own liquid and what is dissolved in it there and as much of the
+	// hub's, mixed, back; each parcel goes along the column's edges carrying
+	// the energy it left with, so the layers it passes are as they were. Runs from the bottom up (the stirrer stands on
+	// the floor); the most share any went, back
+	const auto blend = [&](double budget, double most) {
+		double went = 0.0;
+		if (!(area_m2 > 0.0)) {
+			return went;
+		}
+		const PhaseMask wet = phase_bit(Phase::Liquid) | phase_bit(Phase::Aqueous);
+		struct Parcel {
+			size_t from = 0, to = 0;
+			std::vector<SpeciesAmount> amounts;
+			Energy energy{};
+			double m3 = 0.0;
+		};
+		const auto share_of = [&](size_t from, double share) {
+			std::vector<SpeciesAmount> amounts;
+			const CellState &c = state(from);
+			for (size_t s = c.amount.first(); s < c.amount.size(); s = c.amount.after(s)) {
+				const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
+				const auto q = static_cast<int64_t>(static_cast<double>(c.amount[s]) * share);
+				if (c.amount[s] > 0 && !d.wall && (wet & phase_bit(d.phase)) != 0 && q > 0) {
+					amounts.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ q } });
+				}
+			}
+			return amounts;
+		};
+		const auto route = [&](const Parcel &p) { // hop by hop, the same amounts and energy at every hop
+			for (size_t at = p.from; at != p.to;) {
+				const size_t next = p.to > at ? at + 1 : at - 1;
+				const Refusal refused = transfer(col.up[std::min(at, next)], col.cells[at], p.amounts, p.energy);
+				CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+				moved_with(at, next, p.m3);
+				at = next;
+			}
+		};
+		for (size_t i = n; i-- > first;) {
+			if (!liquid(i)) {
+				continue;
+			}
+			size_t lo = i;
+			while (lo > first && liquid(lo - 1) && !boundary(lo - 1)) {
+				--lo;
+			}
+			const size_t hi = i;
+			i = lo;
+			if (lo == hi) {
+				continue;
+			}
+			std::vector<double> v(hi + 1, 0.0), m(hi + 1, 0.0);
+			bool known = true;
+			size_t hub = lo;
+			for (size_t k = lo; k <= hi && known; ++k) {
+				double d = 0.0;
+				v[k] = solution_m3(table, state(k), volume_kelvin(k));
+				known = v[k] > 0.0 && liquid_density(table, state(k), kelvin(k), d);
+				m[k] = d * v[k];
+				hub = v[k] > v[hub] ? k : hub;
+			}
+			if (!known) {
+				continue;
+			}
+			const Levels at = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double t) { return column_m3(c, t); }, col.share);
+			const double field = field_at(world_.meta(col.top), at.top[0] - 0.5 * (at.middle[lo] + at.middle[hi]));
+			// J the exchanges take at f = 1 (their volumes the share's: the work goes as f): each one's density across the
+			// heights it crosses, g q_k (rho_hub - rho_k) (z_k - z_hub)
+			double whole_j = 0.0;
+			for (size_t k = lo; k <= hi; ++k) {
+				whole_j += k == hub ? 0.0 : v[k] * v[hub] / (v[k] + v[hub]) * (m[hub] / v[hub] - m[k] / v[k]) * field * (at.middle[k] - at.middle[hub]);
+			}
+			double f = most;
+			if (whole_j > 0.0) {
+				f = std::min(f, budget / whole_j);
+				budget -= f * whole_j;
+			}
+			if (!(f > 0.0)) {
+				continue;
+			}
+			went = std::max(went, f);
+			// to the hub: each parcel made from its layer as the step left it, before any moves
+			std::vector<Parcel> in;
+			for (size_t k = lo; k <= hi; ++k) {
+				Parcel p{ k, hub, share_of(k, f * v[hub] / (v[k] + v[hub])), Energy{}, 0.0 };
+				if (k != hub && !p.amounts.empty()) {
+					p.energy = carried_from(k, p.amounts, kelvin(k));
+					p.m3 = moved_m3;
+					in.push_back(std::move(p));
+				}
+			}
+			for (const Parcel &p : in) {
+				route(p);
+			}
+			// and back, of the hub as it is now (its temperature read again: what came in warmed or cooled it)
+			const Thermal now = thermal_state(table, state(hub), hub == 0 ? &world_.meta(col.cells[hub]) : &world_.open_meta());
+			const double hub_v = solution_m3(table, state(hub), now.defined ? now.temperature : volume_kelvin(hub));
+			if (!now.defined || !(hub_v > 0.0)) {
+				continue;
+			}
+			std::vector<Parcel> out;
+			for (size_t k = lo; k <= hi; ++k) {
+				if (k == hub) {
+					continue;
+				}
+				Parcel p{ hub, k, share_of(hub, std::min(f * v[k] * v[hub] / (v[k] + v[hub]) / hub_v, 1.0)), Energy{}, 0.0 };
+				if (!p.amounts.empty()) {
+					p.energy = carried_from(hub, p.amounts, now.temperature);
+					p.m3 = moved_m3;
+					out.push_back(std::move(p));
+				}
+			}
+			for (const Parcel &p : out) {
+				route(p);
+			}
+		}
+		return went;
+	};
 	// (Stage 560) a share of a liquid in layer `from`, with its share of what that liquid dissolves
 	const auto part_of_it = [&](size_t from, const CellState &of, double share) {
 		std::vector<SpeciesAmount> out;
@@ -2486,7 +2609,38 @@ void Simulation::stratify(const Column &col) {
 		}
 	}
 	// stirred (Stage 49): what the turning dissipates, from the bottom up
-	mix(MIXING_EFFICIENCY * world_.meta(col.top).stirring * step_seconds_ * col.share, false); // (Stage 112: a side's share of it)
+	// (Stage 697, GAME_SPEC §6 Blending) as fast as Grenville's blend time lets it: each run of layers goes 1 - (1 - h)^(dt
+	// / theta) of the way to its mean this step, theta from the stirring's power, the stirrer's length, the column's width at
+	// its liquid's half height and its liquid's density (M12 off, Ideal::Blended: as far as the work pays, at once)
+	double cap = 1.0;
+	Blended blending;
+	const double watts = world_.meta(col.top).stirring * col.share;
+	if (watts > 0.0 && area_m2 > 0.0 && !world_.ideal(Ideal::Blended, col.top)) {
+		double held = 0.0, kg = 0.0;
+		for (size_t i = 0; i < n; ++i) {
+			double d = 0.0;
+			const double v = liquid(i) ? solution_m3(table, state(i), volume_kelvin(i)) : 0.0;
+			if (v > 0.0 && liquid_density(table, state(i), kelvin(i), d)) {
+				held += v;
+				kg += d * v;
+			}
+		}
+		const CellMeta &top = world_.meta(col.top);
+		const double across = column_area(top, 0.5 * column_height(top, std::min(held, top.column_volume))) * col.share;
+		blending.top = col.top;
+		blending.watts = watts;
+		blending.stirrer = top.stirrer;
+		blending.width = across > 0.0 ? 2.0 * std::sqrt(across / 3.14159265358979323846) : 0.0; // (the circle of that area's diameter)
+		blending.density = held > 0.0 ? kg / held : 0.0;
+		blending.seconds = blend_seconds(blending.watts, blending.stirrer, blending.width, blending.density);
+		cap = blend_share(step_seconds_, blending.seconds);
+	}
+	if (blending.top.index >= 0) {
+		blending.share = blend(MIXING_EFFICIENCY * world_.meta(col.top).stirring * step_seconds_ * col.share, cap); // (Stage 112: a side's share of it)
+		blended_.push_back(blending);
+	} else {
+		mix(MIXING_EFFICIENCY * world_.meta(col.top).stirring * step_seconds_ * col.share, false); // (Stage 112: a side's share of it)
+	}
 	// A pour's stream (Stage 51): what drained into the top this step landed at meta(top).landing: its kinetic energy,
 	// half its mass times that speed squared, is the work it does on the column. A jet of volume flux q and momentum
 	// flux M = q u, it passes the top (where it lands; it entrains the top's own liquid, its volume flux growing), then
@@ -4584,6 +4738,26 @@ bool slugs_alike(const SpeciesTable &table, const CellState &a, double kelvin_a,
 
 bool slugs_unlike(const SpeciesTable &table, const CellState &a, double kelvin_a, const CellState &b, double kelvin_b) {
 	return contrast(table, a, kelvin_a, b, kelvin_b) > SPLIT_ABOVE;
+}
+
+// (Stage 697, GAME_SPEC §6 Blending) Grenville and Nienow's blend time, its power written out (no speed, no power number)
+double blend_seconds(double watts, double stirrer_m, double width_m, double density) {
+	if (!(watts > 0.0) || !(width_m > 0.0) || !(density > 0.0)) {
+		return std::numeric_limits<double>::infinity();
+	}
+	const double d = stirrer_m > 0.0 ? stirrer_m : width_m;
+	return builtin_flow().blend * width_m * width_m * cbrt(density / (watts * d));
+}
+
+double blend_share(double seconds, double theta) {
+	if (!(seconds > 0.0)) {
+		return 0.0;
+	}
+	if (!(theta < std::numeric_limits<double>::infinity())) {
+		return 0.0;
+	}
+	// 1 - (1 - h)^(t / theta), as -expm1(t / theta ln(1 - h)): exact for a short step
+	return -expm1(seconds / theta * log(1.0 - builtin_flow().blend_homogeneity));
 }
 
 std::vector<Simulation::Wet> Simulation::wet_spans(const Column &col) {
