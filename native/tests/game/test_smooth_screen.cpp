@@ -56,6 +56,18 @@ bool body_of(const lab::OpticsScene &scene, const std::string &name, float rect[
 	return false;
 }
 
+// (Stage 644) a thing of the lab's place in the scene's table, by its name (-1: none)
+int thing_index(const lab::OpticsScene &scene, const std::string &name) {
+	namespace L = lab::optics_layout;
+	const float tag = static_cast<float>(1 + (std::hash<std::string>{}(name) % ((1u << 20) - 1)));
+	for (int b = 0; !scene.table.empty() && b < static_cast<int>(scene.table[0]); ++b) {
+		if (scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::IDS) * 4] == tag) {
+			return b;
+		}
+	}
+	return -1;
+}
+
 } // namespace
 
 TEST_CASE("smooth: a frame under a hand played again, whole or in halves, ends where the first screen's did (Stage 526)") {
@@ -256,6 +268,40 @@ TEST_CASE("smooth: what is carried from the cabinet onto a bench seen closer com
 	CHECK(large > 2.0f * small); // (this bench is seen closer than the cabinet)
 	carry(box, large);
 	CHECK(rect[2] == doctest::Approx(small));
+}
+
+// (Stage 671, GAME_SPEC §13.1; Stage 588's fix-forward) a supply taken from the cabinet is the hand's at its click, before
+// the pointer moves (Stage 588 had made it wait for the pointer, as an item standing on the bench waits: its change of
+// layer and the hand's ease came in its carry's first frames, torn: main's carry records); one standing on the bench
+// still stands until the pointer moves it (Stage 588's test, above)
+TEST_CASE("smooth: a supply taken from the cabinet is the hand's at its click, before the pointer moves (Stage 671)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/boiling_point.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const double frame = 1.0 / 60.0;
+	namespace L = lab::optics_layout;
+	const auto layer = [&](const std::string &name) {
+		const float tag = static_cast<float>(1 + (std::hash<std::string>{}(name) % ((1u << 20) - 1)));
+		const lab::OpticsScene &scene = ui->optics();
+		for (int b = 0; !scene.table.empty() && b < static_cast<int>(scene.table[0]); ++b) {
+			const size_t at = static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS) * 4;
+			if (scene.table[at + static_cast<size_t>(L::IDS) * 4] == tag) {
+				return static_cast<int>(scene.table[at + static_cast<size_t>(L::REFRACT) * 4 + 1]);
+			}
+		}
+		return -1;
+	};
+	float x = 0, y = 0;
+	ui->frame(frame);
+	REQUIRE(ui->locate("item:burner_b", x, y));
+	ui->pointer(x, y, true, 0);
+	ui->pointer(x, y, false, 0); // a click: a copy of what the box holds in hand, the pointer still
+	const std::string taken = ui->lab().last_taken();
+	REQUIRE(!taken.empty());
+	for (int k = 0; k < 20; ++k) {
+		ui->frame(frame);
+		CHECK(layer(taken + "/body") == 1); // (the hand's layer from its first frame)
+	}
 }
 
 TEST_CASE("smooth: what is let go goes from the hand to its place, and is pressed where it stands (Stage 547)") {
@@ -595,6 +641,209 @@ TEST_CASE("smooth: a centrifuge's lid is let down and raised over half a second,
 	CHECK(turns(40, true) == doctest::Approx(shut));
 }
 
+TEST_CASE("smooth: a screw cap is put on and taken off over a third of a second, from nothing about the mouth, and turns back from where it is (Stage 644)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/emulsion.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const double frame = 1.0 / 60.0;
+	const auto clicked = [&](const char *what) {
+		float x = 0, y = 0;
+		REQUIRE_MESSAGE(ui->locate(what, x, y), what);
+		ui->pointer(x, y, false, 0);
+		ui->pointer(x, y, true, 0);
+		ui->pointer(x, y, false, 0);
+	};
+	float cap[4] = {};
+	const auto wide = [&] { return body_of(ui->optics(), "tube_a/cap", cap) ? cap[2] : 0.0f; };
+	ui->frame(frame);
+	REQUIRE(wide() == 0.0f); // (uncapped as the bench opens)
+	{ // (chosen by the right button: its controls shown, the tube left standing)
+		float x = 0, y = 0;
+		REQUIRE(ui->locate("item:tube_a", x, y));
+		ui->pointer(x, y, false, lab::Ui::ModRight);
+		ui->pointer(x, y, true, lab::Ui::ModRight);
+		ui->pointer(x, y, false, lab::Ui::ModRight);
+	}
+	for (int k = 0; k < 10; ++k) { // (a while uncapped first: seen so, a cap put on later is put on, not first seen on)
+		ui->frame(frame);
+	}
+	clicked("screw:tube_a");
+	std::vector<float> grew{ wide() };
+	for (int k = 0; k < 30; ++k) { // on: it grows, by no more than a tenth of itself a frame
+		ui->frame(frame);
+		grew.push_back(wide());
+	}
+	const float full = grew.back();
+	REQUIRE(full > 0.0f);
+	for (size_t k = 1; k < grew.size(); ++k) {
+		CHECK(grew[k] >= grew[k - 1] - 1e-3f);
+		CHECK(grew[k] - grew[k - 1] < 0.1f * full);
+	}
+	float last = wide();
+	last = wide();
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(frame);
+		CHECK(std::abs(wide() - last) < 1e-3f); // (on, it stands)
+	}
+	clicked("screw:tube_a"); // off
+	const auto steps = [&](int frames, bool off) {
+		float was = wide();
+		for (int k = 0; k < frames; ++k) {
+			ui->frame(frame);
+			const float now = wide();
+			CHECK((off ? was - now : now - was) >= -1e-3f);
+			CHECK(std::abs(now - was) < 0.1f * full);
+			was = now;
+		}
+		return was;
+	};
+	const float some = steps(8, true);
+	CHECK(some > 0.1f * full);
+	CHECK(some < 0.9f * full);
+	clicked("screw:tube_a"); // on again, half way: from where it is
+	CHECK(steps(30, false) == doctest::Approx(full));
+	clicked("screw:tube_a");
+	CHECK(steps(30, true) == 0.0f);
+}
+
+// (Stage 644) the walk found a tube gone at once as it was let go over a centrifuge, and one taken out there at once beside it
+TEST_CASE("smooth: a tube goes down into a centrifuge's rotor behind its housing, and comes up out of it to where it is put, never cut off or shown at once (Stage 644)") {
+	// (soap's tube C, of clear water: its picture is the one that showed the hand's layer handed to the bench's)
+	for (const auto &[bench, name] : { std::pair{ "emulsion", "tube_a" }, std::pair{ "soap", "tube_c" } }) {
+		CAPTURE(bench);
+		const std::string item = std::string("item:") + name;
+		std::string why;
+		std::unique_ptr<lab::Ui> ui = lab::Ui::open(read(std::string("data/benches/") + bench + ".json"), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		const double frame = 1.0 / 60.0;
+		const auto clicked = [&](const char *what) {
+			float x = 0, y = 0;
+			REQUIRE_MESSAGE(ui->locate(what, x, y), what);
+			ui->pointer(x, y, false, 0);
+			ui->pointer(x, y, true, 0);
+			ui->pointer(x, y, false, 0);
+		};
+		for (int k = 0; k < 40; ++k) { // (its lid open as the bench opens)
+			ui->frame(frame);
+		}
+		float housing[4] = {};
+		REQUIRE(body_of(ui->optics(), "centrifuge/housing", housing));
+		const auto tube = [&](float r[4]) {
+			const lab::OpticsScene &scene = ui->optics();
+			const int b = lab::optics_body(scene, name);
+			if (b < 0) {
+				return false;
+			}
+			std::copy_n(&scene.table[static_cast<size_t>(lab::optics_layout::HEADER_VECS + b * lab::optics_layout::BODY_VECS + lab::optics_layout::RECT) * 4], 4, r);
+			return true;
+		};
+		// in: seen all the way until it is wholly behind the housing's front, never by a jump
+		{ // carried there as a hand does, over half a second
+			float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+			REQUIRE(ui->locate(item.c_str(), x0, y0));
+			REQUIRE(ui->locate("item:centrifuge", x1, y1));
+			clicked(item.c_str()); // (taken up by a click, put down by another)
+			ui->frame(frame);
+			for (int k = 1; k <= 30; ++k) {
+				const float u = static_cast<float>(k) / 30.0f;
+				ui->pointer(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u, false, 0);
+				ui->frame(frame);
+			}
+			ui->pointer(x1, y1, true, 0);
+			ui->pointer(x1, y1, false, 0);
+		}
+		const auto place_of = [&](const char *id) {
+			for (const lab::ItemView &v : ui->lab().view().items) {
+				if (v.id == id) {
+					return v.place;
+				}
+			}
+			return std::string();
+		};
+		REQUIRE(place_of(name) == "held");
+		float last[4] = {}, now[4] = {};
+		REQUIRE(tube(last));
+		// between the lid standing at the back and the housing's front: on a layer, what is given later is in front
+		const auto between = [&] {
+			const lab::OpticsScene &scene = ui->optics();
+			const int t = lab::optics_body(scene, name), lid = thing_index(scene, "centrifuge/lid"), front = thing_index(scene, "centrifuge/housing");
+			return lid >= 0 && lid < t && t < front;
+		};
+		int seen = 0;
+		float lid[4] = {}, highest = 1.0e9f; // (its foot's highest: clear over the lid standing open, where the hand's layer gives it to the bench's)
+		REQUIRE(body_of(ui->optics(), "centrifuge/lid", lid));
+		for (int k = 0; k < 60; ++k) {
+			ui->frame(frame);
+			if (!tube(now)) {
+				break;
+			}
+			highest = std::min(highest, now[1] + now[3]);
+			if (k >= 10) { // (past the hand's 0.15 s: going down)
+				CHECK(between());
+			}
+			if (k == 12) { // (the centrifuge taken up by a click as the tube goes down, as the walk does: its lid stays behind it)
+				clicked("item:centrifuge");
+			}
+			++seen;
+			CHECK(std::hypot(now[0] - last[0], now[1] - last[1]) < 0.5f * now[3]); // (as a landing goes: no jump)
+			std::copy_n(now, 4, last);
+		}
+		MESSAGE("in: seen for " << seen << " frames; at last its top " << last[1] << ", the housing's " << housing[1]);
+		CHECK(seen >= 20);
+		CHECK(highest < lid[1]); // (the walk found a tube's tip in front of the lid showing the wall, then the lid, at once)
+		CHECK(last[1] > housing[1]); // (gone only once it was all behind the housing)
+		CHECK_FALSE(tube(now));
+		clicked("item:centrifuge"); // (put down again where it stood)
+		for (int k = 0; k < 30; ++k) {
+			ui->frame(frame);
+		}
+		// out: from behind the housing, up and to the bench (the centrifuge chosen by the right button, its controls shown)
+		{
+			float x = 0, y = 0;
+			REQUIRE(ui->locate("item:centrifuge", x, y));
+			ui->pointer(x, y, false, lab::Ui::ModRight);
+			ui->pointer(x, y, true, lab::Ui::ModRight);
+			ui->pointer(x, y, false, lab::Ui::ModRight);
+		}
+		ui->frame(frame);
+		clicked("unload:centrifuge");
+		ui->frame(frame);
+		REQUIRE(tube(last));
+		CHECK(last[1] > housing[1]); // (where it went in: behind the housing)
+		CHECK(between());
+		// and once it stands in its place, its picture as it was the frame before: the walk found a tube of clear liquid that
+		// came down on the hand's layer, a gap nearer the eye, showing the wall behind it bent otherwise, changed at once as it
+		// was handed to the bench's
+		double seen_was[6] = {};
+		bool have = false; // (a frame before, read)
+		for (int k = 0; k < 60; ++k) {
+			ui->frame(frame);
+			REQUIRE(tube(now));
+			if (k < 15) { // (coming up, before the hand takes it: 0.3 s)
+				CHECK(between());
+			}
+			CHECK(std::hypot(now[0] - last[0], now[1] - last[1]) < 0.5f * now[3]); // (as a landing goes: no jump)
+			double seen_now[6] = {};
+			const int x = static_cast<int>(now[0] + 0.5f * now[2]);
+			lab::optics_area_truth(ui->optics(), x, static_cast<int>(now[1] + 0.5f * now[3]), 1, seen_now);
+			lab::optics_area_truth(ui->optics(), x, static_cast<int>(now[1] + 0.8f * now[3]), 1, seen_now + 3);
+			if (have && now[0] == last[0] && now[1] == last[1]) {
+				for (int c = 0; c < 6; ++c) {
+					CHECK(seen_now[c] == doctest::Approx(seen_was[c]).epsilon(1e-6));
+				}
+			}
+			have = true;
+			std::copy_n(seen_now, 6, seen_was);
+			std::copy_n(now, 4, last);
+		}
+		for (int k = 0; k < 5; ++k) {
+			ui->frame(frame);
+			REQUIRE(tube(now));
+			CHECK(now[0] == doctest::Approx(last[0])); // (and it stands)
+		}
+	}
+}
+
 // (Stage 588, GAME_SPEC §12.5 "A flame comes and goes") its valve shut, a burner's flame is drawn going out over FLAME_S of
 // the lab's clock, as it last burned (its temperature the lit flame's), and is gone after
 TEST_CASE("smooth: a flame shut off goes out over a quarter of a second, as it last burned, and is gone after (Stage 588)") {
@@ -701,6 +950,67 @@ TEST_CASE("smooth: a burner clicked stands where it stood, its bodies as they we
 }
 
 #include "../support/pupil.hpp"
+// (Stage 664, GAME_SPEC §12.5 "A flame comes and goes"; rate's SM1 row 10, its monitor lighting its burner again) a
+// flame's heat comes and goes with its light: its shimmer grows from none as it is lit, and fades to none as it goes out
+TEST_CASE("smooth: a flame's shimmer comes and goes with its light, lit and shut (Stage 664)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(R"({"format": "chem-bench/2", "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "place", "item": "burner", "at": [20, 7]})", why), why);
+	const double frame = 1.0 / 60.0;
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(frame); // (the screen has drawn it out before it is lit)
+	}
+	// its shimmer: how far the wall is seen moved past the air over and about the burner, summed over a lattice there
+	// (pixels), at the phase it is drawn at
+	lab::OpticsFrames frames(0, 0, 1, 1);
+	const auto shimmer = [&]() {
+		float at[4] = {};
+		REQUIRE(body_of(ui->optics(), "burner/body", at));
+		double sum = 0.0, b[2];
+		for (double y = at[1] + at[3]; y > at[1] - 12.0 * at[2]; y -= 4.0) {
+			for (double x = at[0] - 2.0 * at[2]; x < at[0] + 3.0 * at[2]; x += 4.0) {
+				frames.bend(ui->optics(), x, y, b);
+				sum += std::hypot(b[0], b[1]);
+			}
+		}
+		return sum;
+	};
+	const auto watch = [&](const char *valve, int count, double &first, double &most_step, double &last) {
+		REQUIRE_MESSAGE(ui->lab().command(valve, why), why);
+		double was = shimmer();
+		first = -1.0;
+		most_step = 0.0;
+		for (int k = 0; k < count; ++k) {
+			ui->frame(frame);
+			const double now = shimmer();
+			first = first < 0.0 ? now : first;
+			most_step = std::max(most_step, std::fabs(now - was));
+			was = now;
+		}
+		last = was;
+	};
+	double first = 0.0, step_lit = 0.0, lit = 0.0, step_out = 0.0, out = 0.0, ignored = 0.0;
+	watch(R"({"do": "valve", "burner": "burner", "to": 1})", 60, first, step_lit, lit);
+	MESSAGE("lit: its shimmer " << first << " (pixels summed) at its first frame, " << lit << " a second on; a frame's step at most " << step_lit);
+	REQUIRE(lit > 0.0);
+	CHECK(first < 0.3 * lit); // (none at once: a quarter of a second of the lab's clock to come, give or take a step)
+	CHECK(step_lit < 0.3 * lit);
+	watch(R"({"do": "valve", "burner": "burner", "to": 0})", 60, ignored, step_out, out);
+	MESSAGE("shut: a frame's step at most " << step_out << ", " << out << " px a second on");
+	CHECK(step_out < 0.3 * lit);
+	CHECK(out == 0.0);
+	// lit after the lab has run on undrawn (a step longer than a frame, a burner a monitor lights within it: rate's step 10): none of
+	// that time is the flame's, so its first frame has none of it
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "wait", "seconds": 0.2})", why), why);
+	watch(R"({"do": "valve", "burner": "burner", "to": 1})", 60, first, step_lit, lit);
+	MESSAGE("lit again after 0.2 s of the lab's undrawn: " << first << " at its first frame, a frame's step at most " << step_lit << ", " << lit << " a second on");
+	CHECK(first == 0.0);
+	CHECK(step_lit < 0.3 * lit);
+}
+
 // (Stage 646, dumas's SM1 row 12 "Out of the bath") a flask lifted out of the water bath rises out of it, the bath's level
 // falling as it rises, and goes to where it is put down with its stopper: it was back in the bath on the frame it was let go
 // (the click that put it down set its rise back), and the bath's level fell at once at the drop
@@ -877,4 +1187,171 @@ TEST_CASE("smooth: a flask in hand carried over the view's buttons stays at the 
 	}
 	CHECK(most_move < 0.25f * now[3]);
 	CHECK(most_off < 0.25f * now[3]);
+}
+
+// (Stage 666, SM1; docs/TDD_666_ARRIVING_LAYER.md) the lab lays a step's liquid whole: a cylinder's first liquid, and a
+// gentle pour's layer laid over it, came into the picture in a frame (density_column's "10 % on that", 48.1). Each is drawn
+// growing from nothing over ARRIVE_S: no frame takes more than a share of the picture's change
+TEST_CASE("smooth: a vessel's first liquid, and a layer laid on it, grow into the picture over a third of a second (Stage 666)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/density_column.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	const double frame = 1.0 / 60.0;
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(frame);
+	}
+	float r[4] = {};
+	const auto seen = [&] { // (down the cylinder's middle, its lower two thirds)
+		const lab::OpticsScene &scene = ui->optics();
+		const int b = lab::optics_body(scene, "cylinder");
+		REQUIRE(b >= 0);
+		std::copy_n(&scene.table[static_cast<size_t>(lab::optics_layout::HEADER_VECS + b * lab::optics_layout::BODY_VECS + lab::optics_layout::RECT) * 4], 4, r);
+		std::vector<double> out;
+		for (int k = 0; k < 24; ++k) {
+			double c[3] = {};
+			lab::optics_area_truth(scene, static_cast<int>(r[0] + 0.5f * r[2]), static_cast<int>(r[1] + r[3] * (0.35f + 0.6f * static_cast<float>(k) / 23.0f)), 1, c);
+			out.insert(out.end(), c, c + 3);
+		}
+		return out;
+	};
+	const auto poured = [&](const char *command) {
+		std::vector<double> was = seen();
+		REQUIRE_MESSAGE(ui->lab().command(command, why), command << ": " << why);
+		std::vector<std::vector<double>> frames{ was };
+		for (int k = 0; k < 40; ++k) {
+			ui->frame(frame);
+			frames.push_back(seen());
+		}
+		const auto apart = [](const std::vector<double> &a, const std::vector<double> &b) {
+			double d = 0.0;
+			for (size_t i = 0; i < a.size(); ++i) {
+				d += std::fabs(a[i] - b[i]);
+			}
+			return d;
+		};
+		const double whole = apart(frames.front(), frames.back());
+		double most = 0.0;
+		for (size_t k = 1; k < frames.size(); ++k) {
+			most = std::max(most, apart(frames[k - 1], frames[k]));
+		}
+		MESSAGE(std::string(command) << ": the picture's change " << whole << ", a frame's at most " << most);
+		CHECK(whole > 0.5); // (it is seen)
+		CHECK(most < 0.35 * whole); // (and not at once)
+	};
+	poured(R"({"do": "pour", "from": "salt_26", "to": "cylinder", "all": true})");
+	poured(R"({"do": "pour", "from": "salt_20", "to": "cylinder", "all": true, "gentle": true})");
+}
+
+// (Stage 666) a gentle pour's edge parts what lies under it into layers of their own: liquid that was there already, not
+// arriving. Drawn as arriving it went, and the surface fell by it, and came back (extraction's and emulsion's walks)
+TEST_CASE("smooth: a layer that parts from what is there already stays seen: the surface under a gentle pour never falls (Stage 666)") {
+	namespace L = lab::optics_layout;
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/density_column.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const double frame = 1.0 / 60.0;
+	const auto top = [&] { // the cylinder's surface as drawn, cm
+		const lab::OpticsScene &scene = ui->optics();
+		const int b = lab::optics_body(scene, "cylinder");
+		REQUIRE(b >= 0);
+		return static_cast<double>(scene.lies[static_cast<size_t>(b) * L::SHAPE_BLOCK * 4 + 15]);
+	};
+	const auto runs = [&](int frames) {
+		for (int k = 0; k < frames; ++k) {
+			ui->frame(frame);
+		}
+	};
+	runs(30);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "salt_26", "to": "cylinder", "all": true})", why), why);
+	runs(40);
+	const double stood = top();
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "salt_20", "to": "cylinder", "all": true, "gentle": true})", why), why);
+	double was = stood, most_fall = 0.0;
+	for (int k = 0; k < 40; ++k) {
+		ui->frame(frame);
+		const double now = top();
+		most_fall = std::max(most_fall, was - now);
+		was = now;
+	}
+	MESSAGE("the surface stood at " << stood << " cm, ends at " << was << ", fell in a frame by at most " << most_fall);
+	CHECK(was > stood + 1.0);
+	CHECK(most_fall < 0.005);
+}
+
+// (Stage 666) more of what a vessel has already is no layer of its own: its level went up in a frame (specific_heat's "Mixed
+// in the cup"). What it gains at once, whatever it lands in, comes in as a layer does
+TEST_CASE("smooth: more of the same liquid poured in at once raises the surface over a third of a second, and what it is poured from falls as long (Stage 666)") {
+	namespace L = lab::optics_layout;
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/density_column.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const double frame = 1.0 / 60.0;
+	const auto top = [&](const char *id) { // a vessel's surface as drawn, cm
+		const lab::OpticsScene &scene = ui->optics();
+		const int b = lab::optics_body(scene, id);
+		REQUIRE(b >= 0);
+		return static_cast<double>(scene.lies[static_cast<size_t>(b) * L::SHAPE_BLOCK * 4 + 15]);
+	};
+	const auto runs = [&](int frames) {
+		for (int k = 0; k < frames; ++k) {
+			ui->frame(frame);
+		}
+	};
+	runs(30);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "salt_26", "to": "cylinder", "ml": 8})", why), why);
+	runs(40);
+	const double stood[2] = { top("cylinder"), top("salt_26") };
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "salt_26", "to": "cylinder", "ml": 8})", why), why);
+	double was[2] = { stood[0], stood[1] }, most[2] = { 0.0, 0.0 };
+	for (int k = 0; k < 40; ++k) {
+		ui->frame(frame);
+		const double now[2] = { top("cylinder"), top("salt_26") };
+		for (int i = 0; i < 2; ++i) {
+			most[i] = std::max(most[i], std::fabs(now[i] - was[i]));
+			was[i] = now[i];
+		}
+	}
+	MESSAGE("poured into: from " << stood[0] << " to " << was[0] << " cm, in a frame by at most " << most[0] << "; poured from: from " << stood[1] << " to " << was[1] << ", at most " << most[1]);
+	CHECK(was[0] > stood[0] + 1.0);
+	CHECK(most[0] < 0.2 * (was[0] - stood[0]));
+	CHECK(was[1] < stood[1] - 0.1);
+	CHECK(most[1] < 0.2 * (stood[1] - was[1]));
+}
+
+// (Stage 666) a command run with no step (the clock standing: paused, or a tutorial's step asking for a gesture) changes a
+// vessel at once too: noted only at a step, the pipette drawn up in vinegar's first step was drawn coming in two seconds on,
+// in the flask's neck, as it ran out (vinegar 3, hardness 2)
+TEST_CASE("smooth: what a command draws up while the clock stands comes in over a third of a second as well, not at the next step (Stage 666)") {
+	namespace L = lab::optics_layout;
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/vinegar.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const double frame = 1.0 / 60.0;
+	const auto top = [&] {
+		const lab::OpticsScene &scene = ui->optics();
+		const int b = lab::optics_body(scene, "pipette");
+		REQUIRE(b >= 0);
+		return static_cast<double>(scene.lies[static_cast<size_t>(b) * L::SHAPE_BLOCK * 4 + 15]);
+	};
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(frame);
+	}
+	REQUIRE(ui->press("pause"));
+	REQUIRE(ui->paused());
+	ui->frame(frame);
+	const int64_t ticks = ui->lab().ticks();
+	const double stood = top();
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "fill", "item": "pipette", "from": "vinegar"})", why), why);
+	double was = stood, most = 0.0;
+	for (int k = 0; k < 40; ++k) {
+		ui->frame(frame);
+		const double now = top();
+		most = std::max(most, std::fabs(now - was));
+		was = now;
+	}
+	MESSAGE("paused: from " << stood << " to " << was << " cm, in a frame by at most " << most);
+	CHECK(ui->lab().ticks() == ticks); // (no step ran)
+	CHECK(was > stood + 1.0);
+	CHECK(most < 0.2 * (was - stood));
 }

@@ -172,6 +172,15 @@
 			"why": "Twelve millilitres of base into 25 mL of acid would dilute it by half, bending both lines; in 200 mL it dilutes it by a twentieth, and the arms stand straight.",
 			"checks": [
 				{
+					"text": "the pipette off the flask",
+					"when": {
+						"not": {
+							"item": "pipette",
+							"on": "flask"
+						}
+					}
+				},
+				{
 					"text": "water in the flask",
 					"when": {
 						"quantity": {

@@ -1,0 +1,10 @@
+{
+	"format": "chem-bench/2",
+	"note": "The evaluation's development case silver-100c-into-ice-calorimeter (docs/evaluation/cases.json): Bunsen's ice calorimeter is ice and its water at 0 C, kept from any other heat by ice about it; here a beaker of crushed ice and meltwater in a room at 0 C. 3.6320 g of cast silver held at 100.00 C is dropped in; the ice it melts is the reading.",
+	"grid": [56, 30],
+	"room": { "celsius": 0.0, "air_mol": 1000, "humidity_pct": 100 },
+	"items": [
+		{ "id": "calorimeter", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "celsius": 0, "at": [20, 21], "contents": { "ice": { "g": 60, "particles": 2000 }, "water": { "g": 40 } } },
+		{ "id": "steam_bath", "kind": "vessel", "volume_ml": 50, "wall": "glass", "glassware": "beaker", "wall_g": 40, "celsius": 100.0, "at": [34, 21], "contents": { "silver": { "g": 3.632, "particles": 1 } }, "label": "the silver at 100 C" }
+	]
+}

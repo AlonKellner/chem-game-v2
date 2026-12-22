@@ -2,8 +2,26 @@
 	"format": "chem-smooth-record/1",
 	"id": "ksp",
 	"unresolved": 0,
-	"million_samples": 39,
+	"million_samples": 40,
 	"rows": [
+		{
+			"step": 3,
+			"title": "Funnel B on its beaker",
+			"thing": "funnel_a",
+			"frames": 1,
+			"eye": 13.7,
+			"tiles": 3,
+			"owner": "Smooth: fix-forward of Stage 691 (inbox question 178): a vessel under a hand held over its mouth (Stage 647) drawn as it is; a tip's or pour's arrival over time"
+		},
+		{
+			"step": 5,
+			"title": "Until both have run through",
+			"thing": "funnel_b",
+			"frames": 1,
+			"eye": 12.0,
+			"tiles": 4,
+			"owner": "Smooth: fix-forward of Stage 691 (inbox question 178): a vessel under a hand held over its mouth (Stage 647) drawn as it is; a tip's or pour's arrival over time"
+		},
 		{
 			"step": 8,
 			"title": "Until it is empty",

@@ -2,6 +2,7 @@
 // the helpers and Ui::Impl. Internal to native/game/src: no header of the game includes it.
 #pragma once
 
+#include "lab/sound.hpp"
 #include "lab/flame_field.hpp"
 #include "lab/knobs.hpp"
 #include "lab/drops.hpp"
@@ -542,6 +543,11 @@ struct Ui::Impl {
 	bool pref_threaded = true, pref_governor = true;
 	std::string pref_journals = "ask"; // ask, always, never
 	bool pref_speak = false; // (Stage 262, §13.18) the game reads aloud where the keyboard's focus comes
+	// (Stage 715, §13.22) the sound's volume and mute, and the mixer the frames' scenes go to
+	double pref_volume = 0.5;
+	bool pref_mute = false;
+	sound::Mixer mixer;
+	auto sound_scene() const -> sound::Scene;
 	static Rect settings_button() { return Rect{ menu_rect().x + 300, menu_rect().y + 14, 160, 34 }; }
 	nlohmann::json settings_json() const;
 	bool rules_open() const; bool open_bench() const;
@@ -904,11 +910,26 @@ struct Ui::Impl {
 	// two where they go the same way, and none where they do not (a liquid poured in at once by a command is not drawn
 	// running on: a flow is what has run so for two steps). What the screen reads to the person (a balance, a readout)
 	// is the step's.
+	// (Stage 666, SM1) what a vessel gains at once, beyond what was running into it, is drawn coming in over ARRIVE_S of the
+	// screen's clock, as a cap or a landing is: a command lays its liquid whole between two frames (a gentle pour's layer,
+	// a cup's first, more on what a cup has), and it was there in a frame. Of its top layers, their places counted from the
+	// floor up (a layer is laid over those it finds); what a layer holds comes with it, so its colour is its own all the way.
+	// What a vessel loses at once (the bottle a command pours from) goes the same way, of its top layer, while it keeps its
+	// layers: one emptied, or a layer taken whole, has nothing left to draw it with, and is as it is at once. Liquid that
+	// freezes or melts where it is neither came nor went: it is what the vessel holds in all that comes or goes.
 	struct Flowing {
 		int64_t ticks = -1;
 		double ml = 0.0, rate = 0.0, was = 0.0;
+		double all = 0.0; // all it held at its last step, its solids too, mL
+		double seen = 0.0; // the screen's clock as its last step was noted
+		int count = 0; // its layers at its last step (one: a liquid all one; none: no liquid)
+		struct Arriving { int from_floor = 0; double since = 0.0, ml = 0.0; }; // (ml: what its layer gained; under nought: lost)
+		std::vector<Arriving> arriving; // what has yet to be drawn come, or gone, each in its layer from the floor
 	};
-	std::map<std::string, Flowing> flowing;
+	static constexpr double ARRIVE_S = 0.3;
+	static constexpr double RUNS_ON_S = 0.1; // steps noted further apart than this, on the screen's clock, are no flow (a design number)
+	bool arriving() const; // a layer is still coming in some vessel (the screen is composed at every frame until it is in)
+	std::map<std::string, Flowing> flowing; // (the lab drawn's; the other face's its own)
 	std::map<std::string, Flowing> flows_found; // (Stage 527: as a command run beside the frames found them)
 	void note_flows(); // a step's changes, once a step (as the shown lab's view is taken: refresh)
 	double flows_ml(const ItemView &v) const; // what the frame adds to its liquid, mL (ahead_s's share of its flow)
@@ -936,6 +957,7 @@ struct Ui::Impl {
 	struct FlameShown {
 		double level = 0.0, on = 0.0;
 		int64_t at = -1; // the lab's tick it was last brought to (none: as the lab has it)
+		bool shows = false; // whether the lab had it burning then
 		ItemView lit; // as it last burned: going out, it is drawn as that, not as what is capped or shut
 	};
 	std::map<std::string, FlameShown> flames_shown;
@@ -943,6 +965,8 @@ struct Ui::Impl {
 		uint64_t key = 0;
 		cloud::Cloud cloud;
 		bool moving = false;
+		cloud::Settle settle; // (Stage 664) the source as it is drawn, and the view's ticks it was last asked at
+		int64_t at = -1;
 	};
 	std::map<std::string, CloudField> cloud_fields;
 	std::map<std::string, OpticsPrint> prints; // (Stage 345) each vessel's print as the pass is given it (its body's own)
@@ -1318,6 +1342,43 @@ struct Ui::Impl {
 	};
 	std::map<std::string, Lid> lids;
 	void lids_follow();
+	// (Stage 644, GAME_SPEC §12.8 SM1) a screw cap as drawn: put on or taken off over CAP_S of the screen's clock, coming
+	// down onto the mouth from above as it grows from nothing about it (the lab's is on or off at once); by the item
+	static constexpr double CAP_S = 0.3;
+	struct Cap {
+		bool on = false;
+		double since = -1.0e9, from = 0.0; // the clock as it was last put on or taken off, and how much of it was there (0 to 1)
+		double share(double now) const;
+	};
+	std::map<std::string, Cap> caps;
+	// (Stage 644, GAME_SPEC §12.8 SM1, §13 centrifuge) a tube going into a centrifuge's rotor or out of it (the lab's is
+	// in or out at once): in, from where it was seen to over the rotor's mouth over HAND_S, in front as a hand has it,
+	// then down into its bucket over INTO_S, behind the housing's front; out, the other way. It changes layer only clear
+	// over the housing, so nothing of it is cut off or shown at once
+	static constexpr double INTO_S = 0.3;
+	struct Rotoring {
+		bool in = true;
+		double since = -1.0e9;
+		Rect from, bucket; // where it was seen as it went (in), and its bucket
+		std::string holder; // the centrifuge
+	};
+	std::map<std::string, Rotoring> rotoring; // by the item
+	struct Bucket {
+		Rect at;
+		std::string holder;
+	};
+	std::map<std::string, Bucket> buckets; // where each held tube is in its rotor (a tube taken out goes from there)
+	// a centrifuge whose lid was given before the tubes going through its mouth (a thing of the lab bends nothing and joins
+	// no complex: on a layer, what is given later is in front; so its lid, then those tubes, then its housing); lid_only:
+	// the lid alone is given now
+	std::set<std::string> lids_given;
+	bool lid_only = false;
+	void rotoring_follow();
+	static Rect housing_of(const Rect &r) { return Rect{ r.x, r.y + 0.22f * r.h, r.w, 0.78f * r.h }; } // (Stage 468) a centrifuge's housing
+	Rect in_bucket(int index) const; // a held tube in its rotor, behind its housing's front; nowhere for any other
+	bool rotored(int index, Rect &at, bool &in_hand) const; // a tube on its way in or out: where it is seen and on which layer
+	void caps_follow();
+	float cap_share(const ItemView &v) const; // how much of its cap is drawn now (0 to 1)
 	void supports_follow(); // which are needed now: as hand_follow
 	bool unfolding() const; // whether any of them is on its way
 	// (Stage 61) the supplies' pictures, by what is drawn of each (picture_key); the one being captured apart (its
@@ -1554,9 +1615,15 @@ struct Ui::Impl {
 	// focused element's value watched, since when it has shown it, and what was said of it last, and when
 	double a11y_clock = 0.0, value_since = 0.0, said_at = -1.0e9;
 	std::string value_watched, said_value;
+	float readings_y = 0.0f; // (Stage 686) where the readout's readings of the item it shows begin, under its controls: as last painted
 	static constexpr double SETTLED_S = 1.0, SAID_EVERY_S = 2.0;
 	const a11y::Element *focused_element(const std::vector<a11y::Element> &tree) const; // (a square's: what stands on it)
 	void say_settled(double seconds);
+	// (Stage 685, §13.18) the tutorial's words, for its card, the tree and the speech; the step last said (say_step: once)
+	std::vector<std::string> tutor_names() const;
+	std::string tutor_heading() const, tutor_text() const, tutor_clock() const;
+	std::string step_said;
+	void say_step();
 	bool a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint);
 	void kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const std::string &name);
 	void kb_press(Ui &ui, bool menu);
@@ -1773,6 +1840,10 @@ struct Ui::Impl {
 		std::map<std::string, Picture> balances, meters, spectro_shows;
 		std::map<std::string, std::array<double, 401>> flame_glows;
 		std::map<std::string, std::vector<std::pair<double, double>>> flame_spikes;
+		// (Stage 664) each lab's flames and clouds as last drawn: what they come from, and go to, is their own lab's
+		std::map<std::string, FlameField> flame_fields;
+		std::map<std::string, FlameShown> flames_shown;
+		std::map<std::string, CloudField> cloud_fields;
 		std::map<std::string, CameraState> cameras;
 		std::deque<OpticsRelay> relays_at_view;
 		std::map<std::string, OpticsPrint> prints; // (Stage 345)
@@ -1782,6 +1853,7 @@ struct Ui::Impl {
 		OpticsRoom room_was, room_drawn;
 		std::vector<ItemView> streams, tubing_glass;
 		std::vector<OpticsTube> stream_tubes, tubing_tubes;
+		std::map<std::string, Flowing> flowing, flows_found; // (Stage 666: each lab's own)
 	};
 	Face other_face;
 	bool faced = false; // a pair stands, and other_face is its other lab's
@@ -1998,7 +2070,26 @@ struct Ui::Impl {
 		message = tutorial->waiting() ? "Not now: wait for the lab (" + t.title + ")" : "Not now. The tutorial asks: " + t.text;
 		return false;
 	}
-	bool allowed_click(const std::string &what) { return !guided() || asks_click(what) || not_now(); }
+	bool allowed_click(const std::string &what) { return !guided() || asks_click(what) || (frees(what) && may_clear()) || not_now(); }
+	// (Stage 689, GAME_SPEC §13.2 "What is in the way") A command of the step's own the lab refused, and why: until the
+	// step passes, a gesture the step does not ask for is taken where, tried on a copy of the lab, that command is no
+	// longer refused so. After it, what refused the clearing itself (a thing it named had something in its own way).
+	struct InTheWay {
+		std::vector<std::string> commands; // the refused one last (before it, a supply's taking out)
+		Reason reason;
+		int step = 0;
+	};
+	std::vector<InTheWay> in_the_way;
+	std::string last_take; // the last supply taken out, as its command
+	bool clearing = false; // a gesture not asked for, its next command taken only where it clears
+	bool cleared = false; // it did: the rest of the gesture is its own
+	static constexpr size_t MOST_IN_THE_WAY = 4;
+	// a click a hand takes a thing off, opens, shuts or lets go with
+	static bool frees(const std::string &what);
+	// whether the lab refused something of this step's; the gesture now made is then tried (act)
+	bool may_clear();
+	bool clears(const std::string &command);
+	void keep_refusal(const json &command);
 	// The editor's command, as the step's last gesture: tried on a copy of the
 	// lab first, and refused if the step's checks would not then hold (§13.2):
 	// a tutorial cannot be left with a part or a rig set wrong.

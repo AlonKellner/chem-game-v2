@@ -16,8 +16,8 @@
 			"step": 6,
 			"title": "Dissolved",
 			"thing": "beaker",
-			"frames": 2,
-			"eye": 58.2,
+			"frames": 1,
+			"eye": 27.1,
 			"tiles": 1
 		},
 		{
@@ -25,8 +25,26 @@
 			"title": "The funnel on the flask",
 			"thing": "beaker",
 			"frames": 1,
-			"eye": 23.1,
-			"tiles": 3
+			"eye": 11.0,
+			"tiles": 2
+		},
+		{
+			"step": 11,
+			"title": "The rest of the powder",
+			"thing": "beaker",
+			"frames": 1,
+			"eye": 27.2,
+			"tiles": 9,
+			"owner": "Smooth: fix-forward of Stage 691 (inbox question 178): a vessel under a hand held over its mouth (Stage 647) drawn as it is; a tip's or pour's arrival over time"
+		},
+		{
+			"step": 12,
+			"title": "Until it has drained",
+			"thing": "funnel",
+			"frames": 1,
+			"eye": 27.0,
+			"tiles": 4,
+			"owner": "Smooth: fix-forward of Stage 691 (inbox question 178): a vessel under a hand held over its mouth (Stage 647) drawn as it is; a tip's or pour's arrival over time"
 		}
 	]
 }

@@ -164,6 +164,13 @@
 			"tutorial": "tutorials/solubility.json"
 		},
 		{
+			"id": "entropy",
+			"title": "The entropy of dissolving",
+			"summary": "Measured and written down: four beakers of potassium nitrate in water, each heated gently and stirred until its last crystal dissolves; its ion product at each temperature, and from ln K against 1/T the heat and the entropy of solution: why a salt that takes heat in dissolves by itself. A guess first.",
+			"bench": "benches/entropy.json",
+			"tutorial": "tutorials/entropy.json"
+		},
+		{
 			"id": "prepare",
 			"title": "A solution by calculation",
 			"summary": "Planned and measured: the calculator works out the crystals' molar mass and the mass for 100 mL of 0.0500 M; about that much is weighed into a flask and made up to the mark; the moles the balance says you took give the concentration you made.",
@@ -428,6 +435,20 @@
 			"summary": "A zinc rod in zinc sulfate and a copper rod in copper sulfate, read by a multimeter: nothing until a salt bridge of potassium nitrate in agar joins the two solutions, then 1.10 V, the copper positive. Its two halves' potentials' difference.",
 			"bench": "benches/galvanic_cell.json",
 			"tutorial": "tutorials/galvanic_cell.json"
+		},
+		{
+			"id": "glassware",
+			"title": "How accurate is glassware?",
+			"summary": "The same 10 mL of water measured by a beaker's graduation, a measuring cylinder, a burette and a volumetric pipette, each weighed on the analytical balance: a volume is a mass over water's density at the room's temperature, and each glass's error against its class. Then an unknown liquid's density by the pipette, and on the density meter.",
+			"bench": "benches/glassware.json",
+			"tutorial": "tutorials/glassware.json"
+		},
+		{
+			"id": "nernst",
+			"title": "Nernst's equation and concentration cells",
+			"summary": "A zinc-copper cell read as its copper is diluted tenfold, three times over: the voltage falls by the same 29 mV each time, two electrons an ion. Then copper against copper, 100 times weaker: 59 mV in a salt that keeps the ions alike, half of that in plain copper sulfate. A guess first.",
+			"bench": "benches/nernst.json",
+			"tutorial": "tutorials/nernst.json"
 		},
 		{
 			"id": "electroplating",

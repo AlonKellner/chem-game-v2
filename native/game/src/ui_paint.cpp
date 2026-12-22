@@ -1099,12 +1099,7 @@ auto Ui::Impl::paint_tutorial() -> void {
 			lines(t.why, 54, DIM, 15, 6);
 		}
 		y += 4;
-		text(x, y + 14,
-				!strict ? (paused ? "Free: the clock is yours, and paused." : "Free: the clock is yours.")
-				: !tutorial->waiting() ? "The clock waits for you."
-				: paused ? "The clock is paused: press play, or a speed."
-				: "The clock runs: 60x or 600x hurries it.",
-				WARN, 15);
+		text(x, y + 14, tutor_clock(), WARN, 15);
 		y += 38;
 	}
 	for (const TutorialCheck &c : t.checks) {

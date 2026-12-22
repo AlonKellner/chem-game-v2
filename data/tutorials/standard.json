@@ -247,6 +247,15 @@
 			"why": "25 mL made up to 100 mL: a quarter of the concentration. c2 = c1 x 25.00 / 100.0.",
 			"checks": [
 				{
+					"text": "the pipette off the flask",
+					"when": {
+						"not": {
+							"item": "pipette",
+							"on": "diluted"
+						}
+					}
+				},
+				{
 					"text": "the second flask made up",
 					"when": {
 						"quantity": {

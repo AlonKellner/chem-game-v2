@@ -142,11 +142,11 @@ TEST_CASE("a11y: the demo's screen as a tree: every element located within its r
 	CHECK(bench->role == Role::Grid);
 	CHECK(bench->cols == 56);
 	CHECK(bench->rows == 30);
-	// an item: its id and kind in words
+	// an item: its id and what it is, in words (Stage 688: a vessel's glassware)
 	const Element *flask = find(tree, "item:flask");
 	REQUIRE(flask != nullptr);
 	CHECK(flask->role == Role::Item);
-	CHECK(flask->label == "flask, vessel");
+	CHECK(flask->label == "flask, conical flask");
 	CHECK(flask->group == "cabinet");
 	const Element *speed = find(tree, "speed:1");
 	REQUIRE(speed != nullptr);
@@ -290,6 +290,9 @@ TEST_CASE("a11y: Tab and Shift+Tab reach every control and each grid's group onc
 	const std::vector<Element> tree = p.ui->elements();
 	std::set<std::string> controls, grids;
 	for (const Element &e : tree) {
+		if (e.actions.empty() && e.name != "tutorial:card") {
+			continue; // (Stage 685: the tutorial's words, one stop: its card)
+		}
 		(e.group == "bench" || e.group == "cabinet" || e.group == "storage" || e.group == "cabinet tabs" ? grids : controls).insert(e.group == "bench" || e.group == "cabinet" || e.group == "storage" || e.group == "cabinet tabs" ? e.group : e.name);
 	}
 	std::vector<std::string> path;
@@ -452,4 +455,134 @@ TEST_CASE("a11y: the fizz experiment played to its end by the keyboard alone at 
 		lab::Play refused;
 		CHECK_MESSAGE(!lab::Play::read(bad, refused, why), bad);
 	}
+}
+
+namespace {
+
+// (Stage 685) what is wrong with the tree's words of the tutorial P plays now ("" nothing): the card holds the step's text
+// alone, its heading the step's title, and every check has its element, on where it is done
+std::string words_wrong(lab::Ui &ui, const std::vector<Element> &tree) {
+	const lab::TutorialView &t = ui.tutorial()->view();
+	const Element *card = find(tree, "tutorial:card");
+	if (card == nullptr) {
+		return "no card";
+	}
+	std::ostringstream out;
+	if (t.state == lab::TutorialView::Running) {
+		if (card->value != t.text || t.text.empty()) {
+			out << "the card says \"" << card->value << "\", the step \"" << t.text << "\"; ";
+		}
+		if (card->label.find(t.title) == std::string::npos) {
+			out << "its heading \"" << card->label << "\" lacks \"" << t.title << "\"; ";
+		}
+		const Element *why = find(tree, "tutorial:why");
+		if (t.why.empty() ? why != nullptr : why == nullptr || why->value != t.why) {
+			out << "why is not said; ";
+		}
+	}
+	for (size_t k = 0; t.state != lab::TutorialView::Failed && k < t.checks.size(); ++k) {
+		const Element *c = find(tree, "tutorial:check:" + std::to_string(k));
+		if (c == nullptr || c->label != t.checks[k].text || ((c->state & lab::a11y::On) != 0) != t.checks[k].done) {
+			out << "check " << k << "; ";
+		}
+	}
+	return out.str();
+}
+
+int times(const std::string &s, const std::string &what) {
+	int n = 0;
+	for (size_t at = s.find(what); !what.empty() && at != std::string::npos; at = s.find(what, at + what.size())) {
+		++n;
+	}
+	return n;
+}
+
+} // namespace
+
+TEST_CASE("a11y: a tutorial's words in the tree at every step, the step's text apart from its checks, and each step said once as it comes, the pointer's gestures or none (fizz and titration, played to their ends) (Stage 685)") {
+	for (const char *id : { "fizz", "titration" }) {
+		pupil::Pupil p(std::string("data/benches/") + id + ".json", std::string("data/tutorials/") + id + ".json");
+		std::string said;
+		std::vector<std::string> texts; // (the steps' texts as they came)
+		int last = -1;
+		const auto look = [&] {
+			const lab::TutorialView &t = p.ui->tutorial()->view();
+			const std::string wrong = words_wrong(*p.ui, p.ui->elements());
+			REQUIRE_MESSAGE(wrong.empty(), id << ", step " << t.step << ": " << wrong);
+			said += p.ui->take_spoken() + "\n";
+			if (t.state == lab::TutorialView::Running && t.step != last) {
+				last = t.step;
+				texts.push_back(t.text);
+			}
+		};
+		p.frames(1);
+		look();
+		CHECK_MESSAGE(times(said, texts.front()) == 1, id << ": the first step not said as it opens");
+		for (int guard = 0; guard < 400 && p.ui->tutorial()->view().state == lab::TutorialView::Running; ++guard) {
+			const int step = p.ui->tutorial()->view().step;
+			for (const lab::TutorialGesture &g : std::vector<lab::TutorialGesture>(p.ui->tutorial()->gestures())) {
+				p.play(g);
+				if (p.ui->tutorial()->view().step != step) {
+					break;
+				}
+			}
+			p.frames(1);
+			look();
+			if (p.ui->tutorial()->waiting()) {
+				p.resume();
+				p.watch([&] { return p.ui->tutorial()->view().step != step || p.ui->tutorial()->view().state != lab::TutorialView::Running; }, 36000.0, 0.25);
+				p.frames(1);
+				look();
+			}
+		}
+		REQUIRE(p.ui->tutorial()->view().state == lab::TutorialView::Complete);
+		CHECK(find(p.ui->elements(), "tutorial:card")->label == "Tutorial complete");
+		CHECK(times(said, "Tutorial complete") == 1);
+		CHECK(static_cast<int>(texts.size()) >= p.ui->tutorial()->view().steps - 1); // (a step passed within another's frame is not stood at)
+		for (const std::string &t : std::set<std::string>(texts.begin(), texts.end())) {
+			CHECK_MESSAGE(times(said, t) == std::count(texts.begin(), texts.end(), t), id << ": \"" << t << "\" said " << times(said, t) << " times");
+		}
+	}
+}
+
+TEST_CASE("a11y: the tutorial's card is one stop of Tab's that reads all of it again; its words found by Ui::locate, gone with the tutorial and under the list; words_wrong's self-test (D28) (Stage 685)") {
+	pupil::Pupil p("data/benches/fizz.json", "data/tutorials/fizz.json");
+	p.frames(2);
+	p.ui->take_spoken();
+	const std::vector<Element> tree = p.ui->elements();
+	CHECK_MESSAGE(faults(*p.ui, tree, true).empty(), faults(*p.ui, tree, true));
+	const lab::TutorialView t = p.ui->tutorial()->view();
+	p.ui->focus("tutorial:card");
+	const std::string all = p.ui->take_spoken();
+	CHECK(all.rfind("Step 1 of 3: " + t.title + ". " + t.text, 0) == 0);
+	CHECK(all.find(t.why) != std::string::npos);
+	CHECK(all.find("The clock waits for you.") != std::string::npos);
+	CHECK(all.find(t.checks.front().text + ": to do") != std::string::npos);
+	p.frames(120);
+	CHECK(p.ui->take_spoken().empty()); // (said once)
+	// a checked tree with a word of its card changed, a check's state turned, the card left out: each found
+	REQUIRE(words_wrong(*p.ui, tree).empty());
+	std::vector<Element> bad = tree;
+	for (Element &e : bad) {
+		e.value += e.name == "tutorial:card" ? "x" : "";
+	}
+	CHECK(words_wrong(*p.ui, bad).find("the card says") != std::string::npos);
+	bad = tree;
+	for (Element &e : bad) {
+		e.state ^= e.name == "tutorial:check:0" ? lab::a11y::On : 0u;
+	}
+	CHECK(words_wrong(*p.ui, bad) == "check 0; ");
+	std::erase_if(bad, [](const Element &e) { return e.name == "tutorial:card"; });
+	CHECK(words_wrong(*p.ui, bad) == "no card");
+	// under the list: the list's alone, and the step not said again as the lab comes back
+	listed(p);
+	p.click("menu:experiments");
+	p.frames(2);
+	CHECK_FALSE(has(p.ui->elements(), "tutorial:card"));
+	p.click("menu:experiments");
+	p.frames(2);
+	CHECK(has(p.ui->elements(), "tutorial:card"));
+	float x = 0, y = 0;
+	CHECK_FALSE(p.ui->locate("tutorial:check:99", x, y));
+	CHECK_FALSE(p.ui->locate("tutorial:nothing", x, y));
 }

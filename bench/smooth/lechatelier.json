@@ -2,39 +2,15 @@
 	"format": "chem-smooth-record/1",
 	"id": "lechatelier",
 	"unresolved": 0,
-	"million_samples": 21,
+	"million_samples": 22,
 	"rows": [
-		{
-			"step": 1,
-			"title": "Three tubes of the red",
-			"thing": "tube_control",
-			"frames": 1,
-			"eye": 90.1,
-			"tiles": 3
-		},
-		{
-			"step": 1,
-			"title": "Three tubes of the red",
-			"thing": "tube_iron",
-			"frames": 1,
-			"eye": 89.2,
-			"tiles": 5
-		},
-		{
-			"step": 2,
-			"title": "More iron(III)",
-			"thing": "tube_scn",
-			"frames": 1,
-			"eye": 88.8,
-			"tiles": 6
-		},
 		{
 			"step": 3,
 			"title": "More thiocyanate",
 			"thing": "tube_iron",
 			"frames": 1,
 			"eye": 22.8,
-			"tiles": 4
+			"tiles": 3
 		},
 		{
 			"step": 4,
@@ -43,22 +19,6 @@
 			"frames": 1,
 			"eye": 28.8,
 			"tiles": 4
-		},
-		{
-			"step": 4,
-			"title": "Two tubes of chromate",
-			"thing": "tube_yellow",
-			"frames": 1,
-			"eye": 22.3,
-			"tiles": 4
-		},
-		{
-			"step": 5,
-			"title": "Acid",
-			"thing": "tube_acid",
-			"frames": 1,
-			"eye": 22.3,
-			"tiles": 3
 		},
 		{
 			"step": 6,
@@ -73,16 +33,16 @@
 			"title": "Two tubes of the cobalt",
 			"thing": "tube_cool",
 			"frames": 1,
-			"eye": 35.0,
-			"tiles": 4
+			"eye": 33.0,
+			"tiles": 1
 		},
 		{
 			"step": 7,
 			"title": "One into the warm bath",
 			"thing": "tube_warm",
 			"frames": 1,
-			"eye": 35.0,
-			"tiles": 6
+			"eye": 33.3,
+			"tiles": 1
 		},
 		{
 			"step": 8,

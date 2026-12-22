@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "extraction",
 	"unresolved": 0,
-	"million_samples": 71,
+	"million_samples": 72,
 	"rows": [
 		{
 			"step": 5,
@@ -24,8 +24,8 @@
 			"step": 9,
 			"title": "Open the tap",
 			"thing": "funnel_1",
-			"frames": 7,
-			"eye": 25.6,
+			"frames": 9,
+			"eye": 24.9,
 			"tiles": 1
 		},
 		{
@@ -56,17 +56,9 @@
 			"step": 32,
 			"title": "Open the tap",
 			"thing": "funnel_3",
-			"frames": 6,
+			"frames": 9,
 			"eye": 25.0,
 			"tiles": 1
-		},
-		{
-			"step": 38,
-			"title": "Into flask 1",
-			"thing": "pipette",
-			"frames": 1,
-			"eye": 11.0,
-			"tiles": 2
 		},
 		{
 			"step": 39,
@@ -81,7 +73,7 @@
 			"title": "The burette over the flask, stirred",
 			"thing": "flask_1",
 			"frames": 1,
-			"eye": 80.4,
+			"eye": 82.6,
 			"tiles": 2
 		},
 		{
@@ -90,14 +82,6 @@
 			"thing": "flask_1",
 			"frames": 6,
 			"eye": 20.0,
-			"tiles": 2
-		},
-		{
-			"step": 46,
-			"title": "Into flask 2",
-			"thing": "pipette",
-			"frames": 1,
-			"eye": 16.0,
 			"tiles": 2
 		},
 		{
@@ -113,14 +97,14 @@
 			"title": "The burette over the flask, stirred",
 			"thing": "flask_2",
 			"frames": 1,
-			"eye": 82.8,
+			"eye": 85.6,
 			"tiles": 2
 		},
 		{
 			"step": 51,
 			"title": "The end point",
 			"thing": "flask_2",
-			"frames": 4,
+			"frames": 5,
 			"eye": 24.8,
 			"tiles": 2
 		}
