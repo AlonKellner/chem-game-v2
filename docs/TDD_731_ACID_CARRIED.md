@@ -46,10 +46,10 @@ table's.
 | Phase | What | State |
 |---|---|---|
 | 731.1 | The law and its kernel test | Done |
-| 731.2 | Every golden checked; the moved records made again, their readings listed | |
+| 731.2 | Every golden checked; demo, quota (its pace floor: 204 steps at 100x) and copper_cycle made again, their readings listed; the demo session; copper_cycle's shares pending | Done |
 | 731.3 | Jones 1972 through Year1's run | |
 | 731.4 | ASan, the commit gate | |
-| 731.5 | The sign-off | |
+| 731.5 | The sign-off: the user's (request 303, "Approved, proceed with the recommendation"; quota's slower floor taken) | Done |
 
 ## 5. For Puzzle: the iron and sand puzzles (T-PUZ-4, T-PUZ-5)
 
