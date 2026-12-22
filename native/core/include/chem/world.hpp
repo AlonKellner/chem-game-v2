@@ -891,6 +891,9 @@ public:
 		// (Stage 474: a save's column's field history: the field it is in, CellMeta::field_since and its held field)
 		Builder &set_held(CellId top, double now, double now_gradient, int64_t field_since, double field, double gradient, double age, int64_t ticks);
 		Builder &set_ideal(CellId cell, uint16_t ideal); // (Stage 270: the ideal limits its rates are read at, CellMeta::ideal)
+		// (Stage 753: a save's gas layer, as its world held it: its gases, its gas's height, its mouth's, its mixing, and what
+		// lay as it, its age and what was seen, CellMeta::layer_species to layer_seen)
+		Builder &set_gas_layer(CellId cell, const std::array<int32_t, 4> &species, double height, double mouth, double mixing, double layered, double age, double seen);
 		// (Stage 94) a reservoir marked gravity's (a saved world's), and a cell's floor's height, m
 		Builder &set_gravity(CellId cell);
 		Builder &set_passing(CellId cell); // (Stage 174) a cell its liquid only passes through (a saved world's)

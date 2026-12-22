@@ -20,7 +20,7 @@ dioxide; then T-SMELL-6.
 | 2 | The exchange reads a layered cell's gas at its mouth's height | sim.cpp `exchange_gases` |
 | 3 | Each vessel's layer set: its own gases beyond the room's air, its gas's height and its lip's (tipped), its mixing | lab_vessels.cpp `set_exchanges`, `gas_density_at_mouth` |
 | 4 | A vessel tipped over another opens into it: what it pours lands in the other's gas | lab_vessels.cpp `gas_around` |
-| 5 | Saved and digested (a save with none as before) | state_tables.cpp `gas_layer` |
+| 5 | Saved and digested (a save with none as before): what lies as it, and the gases, heights and mixing the lab set last | state_tables.cpp `gas_layer`, `gas_layer_at`; lab_save.cpp `build_cells`, `World::Builder::set_gas_layer` |
 | 6 | Records, ASan, the ask | — |
 
 ## 2. The law
@@ -72,6 +72,14 @@ what it pours lands there (Stage 721 drew it falling; it now arrives) and lies a
 
 - The layer's state first touched its cell each step (its age moves each step), and a touch is the cell's solve made
   again: alum's work 2 to 55 times its record's. Nothing kept of a cell's matter reads its layer: no touch.
+
+- A lab loaded from a save drifted from the one saved (test_copy, test_lab's windows, a save loaded and saved again
+  not the same text): the save read `gas_layer` into the cell, but `build_cells` built the world without it (a
+  layer's state lost on every load); and the layer's gases, heights and mixing were declared derived, made again
+  before each step, while the lab sets them only where they move past a tolerance (and not at all for a vessel
+  stoppered or tipped into another), so what a step read of them was what was set last, a history no load had. Both
+  saved now (`gas_layer_at`, written while a layer's gases are named: none, nothing reads the rest), and restored by
+  `World::Builder::set_gas_layer`; the digests of the records with a layer move with that field, no reading.
 
 - A poured gas went to the room's air before this stage: Stage 721 drew it falling into the vessel under the lip, the
   kernel sent it to the room (`connect_drain` carries liquids alone; a mouth opened to the room's one air cell).

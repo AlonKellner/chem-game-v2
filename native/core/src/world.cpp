@@ -326,6 +326,21 @@ World::Builder &World::Builder::set_held(CellId top, double now, double now_grad
 	return *this;
 }
 
+World::Builder &World::Builder::set_gas_layer(CellId cell, const std::array<int32_t, 4> &species, double height, double mouth, double mixing, double layered, double age,
+	double seen) {
+	if (cell.index >= 0 && static_cast<size_t>(cell.index) < meta_.size()) {
+		CellMeta &m = meta_[static_cast<size_t>(cell.index)];
+		m.layer_species = species;
+		m.gas_height = height;
+		m.gas_mouth = mouth;
+		m.gas_mixing = mixing;
+		m.layered = layered;
+		m.layer_age = age;
+		m.layer_seen = seen;
+	}
+	return *this;
+}
+
 World::Builder &World::Builder::set_ideal(CellId cell, uint16_t ideal) {
 	if (cell.index >= 0 && static_cast<size_t>(cell.index) < meta_.size()) {
 		meta_[static_cast<size_t>(cell.index)].ideal = ideal;

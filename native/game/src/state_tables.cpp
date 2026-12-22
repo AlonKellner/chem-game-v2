@@ -897,7 +897,33 @@ Record<SavedCell> make_cell_record() {
 	}
 	f.push_back(derived<C>({ "meta.room" }, "the room's pressure, set by the world for every cell from the bench's (Stage 101)"));
 	f.push_back(derived<C>({ "meta.stirring", "meta.landing" }, "a stirrer's power and a stream's landing: set before each step by whoever acts (Stage 49, 51)"));
-	f.push_back(derived<C>({ "meta.layer_species", "meta.gas_height", "meta.gas_mouth", "meta.gas_mixing" }, "a gas's layer's gases, its height, its mouth's and its mixing: set before each step by whoever holds the vessel (Stage 753)"));
+	// (Stage 753) a gas's layer's gases, its gas's height, its mouth's and its mixing: set by whoever holds the vessel
+	// before a step, but only where they moved past what it reads (and not at all for a vessel stoppered, or tipped into
+	// another): what the step reads of them is what was set last, so saved, not made again. Written while it has a layer's
+	// gases (none: nothing reads the rest)
+	f.push_back(custom<C>(
+		"gas_layer_at", { "meta.layer_species", "meta.gas_height", "meta.gas_mouth", "meta.gas_mixing" }, schema::ARRAY,
+		[](const C &c) { return c.meta.layer_species[0] >= 0; },
+		[](const C &c, const Ctx &ctx) {
+			json out = json::array();
+			for (const int32_t s : c.meta.layer_species) {
+				out.push_back(s);
+			}
+			for (const double v : { c.meta.gas_height, c.meta.gas_mouth, c.meta.gas_mixing }) {
+				out.push_back(ctx.exact ? json(bits(v)) : json(v));
+			}
+			return out;
+		},
+		[](const json &j, C &c, const Ctx &) {
+			const size_t n = c.meta.layer_species.size();
+			bool read = j.is_array() && j.size() == n + 3;
+			for (size_t i = 0; read && i < n; ++i) {
+				read = j.at(i).is_number_integer() && j.at(i).get<int64_t>() >= -1;
+				c.meta.layer_species[i] = read ? j.at(i).get<int32_t>() : -1;
+			}
+			return read && from_bits(j.at(n), c.meta.gas_height) && from_bits(j.at(n + 1), c.meta.gas_mouth) && from_bits(j.at(n + 2), c.meta.gas_mixing);
+		}));
+	f.back().since(753);
 	// (Stage 753, GAME_SPEC §6 Gas layers) a gas's layer: what lies as it, how long since, and what of its gases there were as
 	// the last exchange began: a save with none saves and digests as before
 	f.push_back(tuple<C>("gas_layer", { num<C>("layered", META(layered)), num<C>("age", META(layer_age)), num<C>("seen", META(layer_seen)) })
