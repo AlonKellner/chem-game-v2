@@ -8,6 +8,12 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.835.1 (2026-12-22, Stage 834; the user's run over the cap does not crash)
+
+- `docs/TDD_834_FIRST_OVER_CAP.md`. Tooling only: no behaviour of the lab and no record moves.
+- A first run (the user's `make run`, every train's recheck) that finds every slot held runs over the cap as Stage 792
+  meant, instead of failing on a division by zero.
+
 ## 0.835.0 (2026-12-22, Stage 835; the train's tier lines at its head)
 
 - `docs/TDD_835_TIER_AT_THE_HEAD.md`. Tooling only: no behaviour of the lab and no record moves.
