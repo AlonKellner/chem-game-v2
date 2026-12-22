@@ -34,7 +34,7 @@
 		"barrel_q": 3,
 		"pop": { "pa": 0.15, "hz": 70, "s": 0.012, "crack_s": 0.002, "strike_back": 0.7, "blow_out": 0.3, "match_pa": 0.004, "match_s": 0.25 }
 	},
-	"strike": { "set_down_pa_s": 1.6e-3, "set_down_g": 100, "burst_pa_s": 8e-3, "contact_s": { "wood": 5e-4, "metal": 2e-4, "glass": 5e-5, "soft": 2e-3 } },
+	"strike": { "set_down_pa_s": 1.6e-3, "set_down_g": 100, "tilt_rad": 0.1, "burst_pa_s": 8e-3, "contact_s": { "wood": 5e-4, "metal": 2e-4, "glass": 5e-5, "soft": 2e-3 } },
 	"boil": {
 		"spread": 1.6,
 		"collapse_subcooling_k": 40,

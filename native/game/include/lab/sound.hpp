@@ -54,6 +54,9 @@ struct Data {
 	// blow Stage 745 was heard by): another's is as its momentum, its mass (its wall and what is in it) over that, set
 	// down as fast
 	double set_down_g = 100.0;
+	// (Stage 832) a set-down rings each mode by its share of the stop: along the axis (n 0) all of it, the rest as it
+	// lands leaning by tilt_rad, sideways its share's (n 1), its wall's (n 2 and up) its swing at its foot
+	double tilt_rad = 0.1;
 	double strike_pa_s = 1.6e-3, contact_wood_s = 5e-4, contact_metal_s = 2e-4, contact_glass_s = 5e-5, contact_soft_s = 2e-3;
 	double burst_pa_s = 8e-3; // (Stage 745) a vessel's glass bursting: one hard blow over its whole wall
 	// (Stage 769) a burner's flame: its roar a share `roar_efficiency` of its heat release radiated as sound, the more
@@ -124,7 +127,7 @@ struct Source {
 	// liquid over its depth, and that depth (m)
 	double subcooled_k = 0.0, steam_rise_m = 0.0, steam_void = 0.0, depth_m = 0.0;
 	// (Stage 745) its glass wall's modes (Hz, n 2 to 5: data/glass_modes.json at its fill; 0: none) and how full it is
-	std::array<double, 4> wall_hz{};
+	std::array<double, 6> wall_hz{}; // (Stage 832: six)
 	double wall_fill = 0.0;
 	// (Stage 769) a burner's flame: its heat release (W; none: no flame), its air's opening (0 to 1), its roar's peak and
 	// its flicker (Hz), its gas (mol/s), and struck back its barrel's quarter wave (Hz; 0: on its mouth)
@@ -174,7 +177,7 @@ double burble_pa(double per_s, double radius_m, double rise_m, double rho);
 struct Strike {
 	std::string id;
 	double pa_s = 0.0, contact_s = 5e-4;
-	std::array<double, 4> weight{};
+	std::array<double, 6> weight{};
 };
 
 // Every vessel that sounds, this frame (none: the bench is silent), and the blows on glass since the last
@@ -221,8 +224,8 @@ private:
 		double sum = 0.0, left = 0.0, right = 0.0; // a sample's sum; its pan's gains
 		double splash = 0.0, burble = 0.0; // its splash's and its boil's noise, low-passed
 		Resonator column, cloud; // its open column's, and its bubbly liquid's
-		std::array<Resonator, 4> modes; // its wall's
-		std::array<double, 4> struck{}; // what blows give each mode this sample
+		std::array<Resonator, 6> modes; // its wall's
+		std::array<double, 6> struck{}; // what blows give each mode this sample
 		Resonator roar, roar_low, hiss, barrel; // (Stage 769) its flame's
 		double flicker = 0.0; // its flicker's phase, turns
 		double flame_in = 0.0, hiss_in = 0.0, pops = 0.0; // this sample's noise into its flame's bands, and its pops
@@ -244,7 +247,7 @@ private:
 	};
 	struct Blow { // a strike: half a sine over its contact, into its vessel's modes
 		double pa = 0.0, at = 0.0, length = 1.0;
-		std::array<double, 4> weight{};
+		std::array<double, 6> weight{};
 		size_t slot = 0;
 	};
 	struct Burst { // (Stage 769) a burner's pop: a thump at pop_hz and a crack of noise, or a match's strike

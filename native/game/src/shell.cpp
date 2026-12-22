@@ -220,23 +220,29 @@ void jacobi(Dense a, std::vector<double> &values, Dense &v) {
 std::vector<Mode> modes(const std::vector<Node> &meridian, int n, int count, int base_node, const Material &glass) {
 	std::vector<Mode> out;
 	const int nodes = static_cast<int>(meridian.size());
-	if (nodes < 3 || n < 2 || count < 1) {
+	if (nodes < 3 || n < 0 || n == 1 || count < 1) {
 		return out;
 	}
-	// its first node held where it lies on the axis (n >= 2: nothing there moves)
+	// its first node held where it lies on the axis: n >= 2, nothing there moves; (Stage 832) n 0, it moves along the
+	// axis alone (no radius, no turn, no slope there)
 	const bool held = meridian.front().r < 1e-9;
-	const int first = held ? 1 : 0, size = (nodes - first) * DOF;
+	std::vector<int> index(static_cast<size_t>(nodes * DOF), 0);
+	int size = 0;
+	for (int k = 0; k < nodes * DOF; ++k) {
+		const bool fixed = held && k < DOF && (n >= 2 || k != 1);
+		index[static_cast<size_t>(k)] = fixed ? -1 : size++;
+	}
 	Dense K(size), M(size);
 	for (int e = 0; e + 1 < nodes; ++e) {
 		double ke[8][8], me[8][8];
 		element(meridian[static_cast<size_t>(e)], meridian[static_cast<size_t>(e) + 1], n, glass, ke, me);
 		for (int i = 0; i < 8; ++i) {
-			const int gi = (e + i / DOF - first) * DOF + i % DOF;
+			const int gi = index[static_cast<size_t>(e * DOF + i)];
 			if (gi < 0) {
 				continue;
 			}
 			for (int j = 0; j < 8; ++j) {
-				const int gj = (e + j / DOF - first) * DOF + j % DOF;
+				const int gj = index[static_cast<size_t>(e * DOF + j)];
 				if (gj < 0) {
 					continue;
 				}
@@ -245,12 +251,21 @@ std::vector<Mode> modes(const std::vector<Node> &meridian, int n, int count, int
 			}
 		}
 	}
+	// (Stage 832) n 0: free, it moves along its axis and turns about it whole (two motions of no stiffness): K is shifted
+	// by its mass at (2 pi 10 Hz)^2 to be factored, the Ritz problem's K not; those two passed over below
+	const int rigid = n == 0 ? 2 : 0, want = count + rigid;
 	Dense L = K;
+	if (rigid > 0) {
+		const double shift = (2.0 * PI * 10.0) * (2.0 * PI * 10.0);
+		for (size_t k = 0; k < L.a.size(); ++k) {
+			L.a[k] += shift * M.a[k];
+		}
+	}
 	if (!cholesky(L, BAND)) {
 		return out;
 	}
 	// subspace iteration: X <- K^-1 M X, M-orthogonalised by the Ritz problem each round
-	const int p = std::min(size, std::max(2 * count, count + 4));
+	const int p = std::min(size, std::max(2 * want, want + 4));
 	std::vector<std::vector<double>> X(static_cast<size_t>(p), std::vector<double>(static_cast<size_t>(size)));
 	for (int j = 0; j < p; ++j) {
 		for (int i = 0; i < size; ++i) {
@@ -348,8 +363,9 @@ std::vector<Mode> modes(const std::vector<Node> &meridian, int n, int count, int
 		}
 		X = Y;
 		bool settled = round > 2;
-		for (int j = 0; j < count; ++j) {
-			settled = settled && std::abs(values[static_cast<size_t>(j)] - last[static_cast<size_t>(j)]) <= 1e-12 * std::abs(values[static_cast<size_t>(j)]);
+		const double scale = std::abs(values[static_cast<size_t>(std::min(want, p) - 1)]);
+		for (int j = 0; j < want && j < p; ++j) {
+			settled = settled && std::abs(values[static_cast<size_t>(j)] - last[static_cast<size_t>(j)]) <= 1e-12 * std::max(std::abs(values[static_cast<size_t>(j)]), 1e-6 * scale);
 		}
 		last = values;
 		if (settled) {
@@ -357,15 +373,42 @@ std::vector<Mode> modes(const std::vector<Node> &meridian, int n, int count, int
 		}
 	}
 	const int brim = nodes - 1;
-	for (int j = 0; j < count && j < p; ++j) {
+	// (Stage 832) its straight fall along the axis (every node's axial dof 1): its mass, and each mode's share of it
+	std::vector<double> fall(static_cast<size_t>(size), 0.0), mfall(static_cast<size_t>(size), 0.0);
+	for (int k = 0; k < nodes; ++k) {
+		const int at = index[static_cast<size_t>(k * DOF + 1)];
+		if (at >= 0) {
+			fall[static_cast<size_t>(at)] = 1.0;
+		}
+	}
+	double whole = 0.0;
+	for (int i = 0; i < size; ++i) {
+		for (int k = std::max(0, i - BAND); k < size && k <= i + BAND; ++k) {
+			mfall[static_cast<size_t>(i)] += M.at(i, k) * fall[static_cast<size_t>(k)];
+		}
+		whole += fall[static_cast<size_t>(i)] * mfall[static_cast<size_t>(i)];
+	}
+	for (int j = 0; j < p && static_cast<int>(out.size()) < count; ++j) {
 		Mode m;
 		m.hz = std::sqrt(std::max(values[static_cast<size_t>(j)], 0.0)) / (2.0 * PI);
-		const auto swing = [&](int node) {
-			if (node < first) {
-				return 0.0;
+		if (j < rigid) {
+			continue; // (it moving and turning whole)
+		}
+		if (n == 0) { // its effective mass in the fall, (x M r)^2 / (x M x), over the whole's
+			double xm = 0.0, xmx = 0.0;
+			for (int i = 0; i < size; ++i) {
+				xm += X[static_cast<size_t>(j)][static_cast<size_t>(i)] * mfall[static_cast<size_t>(i)];
+				double mx = 0.0;
+				for (int k = std::max(0, i - BAND); k < size && k <= i + BAND; ++k) {
+					mx += M.at(i, k) * X[static_cast<size_t>(j)][static_cast<size_t>(k)];
+				}
+				xmx += X[static_cast<size_t>(j)][static_cast<size_t>(i)] * mx;
 			}
-			const size_t o = static_cast<size_t>((node - first) * DOF);
-			const double r = X[static_cast<size_t>(j)][o], z = X[static_cast<size_t>(j)][o + 1];
+			m.share = whole > 0.0 && xmx > 0.0 ? xm * xm / xmx / whole : 0.0;
+		}
+		const auto swing = [&](int node) {
+			const int r0 = index[static_cast<size_t>(node * DOF)], z0 = index[static_cast<size_t>(node * DOF + 1)];
+			const double r = r0 >= 0 ? X[static_cast<size_t>(j)][static_cast<size_t>(r0)] : 0.0, z = z0 >= 0 ? X[static_cast<size_t>(j)][static_cast<size_t>(z0)] : 0.0;
 			return std::sqrt(r * r + z * z);
 		};
 		double most = 0.0;
@@ -411,7 +454,10 @@ std::vector<Node> meridian(const glass::Vessel &vessel, int elements, double lev
 		node.z = y * 1e-2;
 		const bool on_floor = y < vessel.floor;
 		node.h = (on_floor ? vessel.floor : vessel.wall) * 1e-2;
-		node.wet = rho > 0.0 && y < level_cm ? rho * node.r / static_cast<double>(n) : 0.0;
+		// (Stage 832) n 0: the floor's drum moves the liquid over it, Lamb's clamped disc in a liquid (0.6689 rho a, a its
+		// radius), no more than the liquid's depth; the wall's as n 1's
+		const double depth = (level_cm - y) * 1e-2, disc = 0.6689 * vessel.radius_inside(vessel.floor) * 1e-2;
+		node.wet = rho > 0.0 && y < level_cm ? (n > 0 ? rho * node.r / static_cast<double>(n) : rho * (on_floor ? std::min(disc, depth) : node.r)) : 0.0;
 		if (base < 0 && !on_floor) {
 			base = e;
 		}
@@ -472,6 +518,16 @@ std::vector<Mode> beam_modes(const glass::Vessel &vessel, int elements, double l
 				M.at(2 * e + i, 2 * e + j) += m0 * me[i][j];
 			}
 		}
+	}
+	// (Stage 832) its fall across its axis (every node's sideways dof 1): its mass, for each mode's share of it
+	const Dense mass_of = M;
+	std::vector<double> across(static_cast<size_t>(size), 0.0);
+	double whole = 0.0;
+	for (int i = 0; i < size; ++i) {
+		for (int k = 0; k < size; k += 2) {
+			across[static_cast<size_t>(i)] += mass_of.at(i, k);
+		}
+		whole += i % 2 == 0 ? across[static_cast<size_t>(i)] : 0.0;
 	}
 	// K x = w^2 M x as L^-1 K L^-T y = w^2 y, M = L L^T
 	if (!cholesky(M, 3)) {
@@ -535,6 +591,16 @@ std::vector<Mode> beam_modes(const glass::Vessel &vessel, int elements, double l
 		m.hz = std::sqrt(std::max(values[static_cast<size_t>(j)], 0.0)) / (2.0 * PI);
 		m.base = most > 0.0 ? std::abs(x[0]) / most : 0.0;
 		m.brim = most > 0.0 ? std::abs(x[static_cast<size_t>(2 * (nodes - 1))]) / most : 0.0;
+		double xm = 0.0, xmx = 0.0;
+		for (int i = 0; i < size; ++i) {
+			xm += x[static_cast<size_t>(i)] * across[static_cast<size_t>(i)];
+			double mx = 0.0;
+			for (int k = 0; k < size; ++k) {
+				mx += mass_of.at(i, k) * x[static_cast<size_t>(k)];
+			}
+			xmx += x[static_cast<size_t>(i)] * mx;
+		}
+		m.share = whole > 0.0 && xmx > 0.0 ? xm * xm / xmx / whole : 0.0;
 		out.push_back(m);
 	}
 	return out;
@@ -549,9 +615,9 @@ double ring_hz(double radius_m, double thickness_m, int n, const Material &glass
 std::string table_json() {
 	constexpr int ELEMENTS = 48, MOST_N = 5, BEAM_ELEMENTS = 40;
 	const double fills[5] = {0.0, 0.25, 0.5, 0.75, 1.0};
-	std::string out = "{\n\t\"format\": \"chem-glass-modes/2\",\n\t\"note\": \"(Stage 745, GAME_SPEC 13.22) each glassware size's own modes, its outside a thin shell of revolution of "
-	                  "borosilicate glass 3.3 solved by conical elements (lab/shell.hpp), n waves round it (n 1: Stage 781, the vessel bent whole as a beam, its k-th bending mode), empty and with water to a quarter, half, three quarters "
-	                  "and its brim of its inside height: each mode's Hz and its swing at the base's edge and at the brim. Made by chem_tool glass-modes; never "
+	std::string out = "{\n\t\"format\": \"chem-glass-modes/3\",\n\t\"note\": \"(Stage 745, GAME_SPEC 13.22) each glassware size's own modes, its outside a thin shell of revolution of "
+	                  "borosilicate glass 3.3 solved by conical elements (lab/shell.hpp), n waves round it (n 1: Stage 781, the vessel bent whole as a beam, its k-th bending mode; n 0: Stage 832, the floor's drum and its axisymmetric kin, its two whole motions passed over), empty and with water to a quarter, half, three quarters "
+	                  "and its brim of its inside height: each mode's Hz, its swing at the base's edge and at the brim, and (n 0 and 1) its share of the vessel's mass stopped short along or across its axis. Made by chem_tool glass-modes; never "
 	                  "edited by hand.\",\n\t\"fills\": [0, 0.25, 0.5, 0.75, 1],\n\t\"vessels\": [";
 	bool first_vessel = true;
 	char buf[96];
@@ -567,10 +633,11 @@ std::string table_json() {
 			first_vessel = false;
 			std::snprintf(buf, sizeof buf, "\t\t{\"kind\": \"%s\", \"ml\": %g, \"modes\": [", offer.kind.c_str(), ml);
 			out += buf;
-			// (Stage 781) its beam's two lowest bending modes (n 1, k 1 and 2), then its wall's lowest for n 2 to 5
-			for (int entry = 0; entry < 2 + MOST_N - 1; ++entry) {
-				const int n = entry < 2 ? 1 : entry, k = entry < 2 ? entry + 1 : 1;
-				std::string hz, base, brim;
+			// (Stage 832) its two lowest axisymmetric modes (n 0, k 1 and 2); (Stage 781) its beam's two lowest bending modes
+			// (n 1, k 1 and 2); then its wall's lowest for n 2 to 5
+			for (int entry = 0; entry < 4 + MOST_N - 1; ++entry) {
+				const int n = entry < 2 ? 0 : entry < 4 ? 1 : entry - 2, k = entry < 4 ? entry % 2 + 1 : 1;
+				std::string hz, base, brim, share;
 				for (const double fill : fills) {
 					int at = 0;
 					const double level = v->floor + fill * (v->height - v->floor);
@@ -580,8 +647,8 @@ std::string table_json() {
 						mode = static_cast<int>(found.size()) >= k ? found[static_cast<size_t>(k - 1)] : Mode{};
 					} else {
 						const std::vector<Node> m = meridian(*v, ELEMENTS, fill > 0.0 ? level : 0.0, fill > 0.0 ? 1000.0 : 0.0, n, &at);
-						const std::vector<Mode> found = modes(m, n, 1, at, glass);
-						mode = found.empty() ? Mode{} : found.front();
+						const std::vector<Mode> found = modes(m, n, n == 0 ? 2 : 1, at, glass);
+						mode = static_cast<int>(found.size()) >= k ? found[static_cast<size_t>(k - 1)] : Mode{};
 					}
 					const char *sep = hz.empty() ? "" : ", ";
 					std::snprintf(buf, sizeof buf, "%s%.5g", sep, mode.hz);
@@ -590,10 +657,12 @@ std::string table_json() {
 					base += buf;
 					std::snprintf(buf, sizeof buf, "%s%.3f", sep, mode.brim);
 					brim += buf;
+					std::snprintf(buf, sizeof buf, "%s%.4f", sep, mode.share);
+					share += buf;
 				}
 				std::snprintf(buf, sizeof buf, "%s\n\t\t\t{\"n\": %d, \"k\": %d, ", entry == 0 ? "" : ",", n, k);
 				out += buf;
-				out += "\"hz\": [" + hz + "], \"base\": [" + base + "], \"brim\": [" + brim + "]}";
+				out += "\"hz\": [" + hz + "], \"base\": [" + base + "], \"brim\": [" + brim + "], \"share\": [" + share + "]}";
 			}
 			out += "]}";
 		}
@@ -616,10 +685,12 @@ Wall wall(std::string_view kind, double nominal_ml, double fill, double rho) {
 			++k;
 		}
 		const double f0 = fills[k].get<double>(), f1 = fills[k + 1].get<double>(), t = f1 > f0 ? std::clamp((f - f0) / (f1 - f0), 0.0, 1.0) : 0.0;
-		// (Stage 781) its lowest four, its beam's and its wall's, by their frequency dry
+		// (Stage 781) its lowest, its beam's and its wall's, by their frequency dry; (Stage 832) its n 0 and 1 where a
+		// straight stop rings them (not a turn about its axis)
 		std::vector<const nlohmann::json *> modes;
 		for (const nlohmann::json &m : v.at("modes")) {
-			if (m.at("hz")[0].get<double>() > 0.0) {
+			const int n = m.at("n").get<int>();
+			if (m.at("hz")[0].get<double>() > 0.0 && (n >= 2 || m.at("share")[0].get<double>() >= 1e-4)) {
 				modes.push_back(&m);
 			}
 		}
@@ -629,10 +700,12 @@ Wall wall(std::string_view kind, double nominal_ml, double fill, double rho) {
 			const auto at = [&](const char *key) { return m.at(key)[k].get<double>() * (1.0 - t) + m.at(key)[k + 1].get<double>() * t; };
 			const double dry = m.at("hz")[0].get<double>(), water = at("hz");
 			// f^2 = K / (M + m_liquid): the water's added mass scaled by rho over water's
-			const double share = water > 0.0 ? dry * dry / (water * water) - 1.0 : 0.0;
-			out.hz[i] = dry > 0.0 ? dry / std::sqrt(1.0 + std::max(rho, 0.0) / 1000.0 * share) : 0.0;
+			const double added = water > 0.0 ? dry * dry / (water * water) - 1.0 : 0.0;
+			out.hz[i] = dry > 0.0 ? dry / std::sqrt(1.0 + std::max(rho, 0.0) / 1000.0 * added) : 0.0;
 			out.base[i] = at("base");
 			out.brim[i] = at("brim");
+			out.share[i] = at("share");
+			out.n[i] = m.at("n").get<int>();
 		}
 		break;
 	}

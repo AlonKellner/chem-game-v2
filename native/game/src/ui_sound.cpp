@@ -165,7 +165,12 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		k.id = v.id;
 		k.pa_s = pa_s;
 		k.contact_s = contact_s;
-		k.weight = at_brim ? w.brim : w.base;
+		// (Stage 832) at its brim (a stopper, a burst), each mode by its swing there; set down, by its share of the stop:
+		// along its axis, and leaning by tilt_rad across it and at its foot's edge
+		const double lean = chem::portable::sin(d.tilt_rad);
+		for (size_t m = 0; m < k.weight.size() && m < w.hz.size(); ++m) {
+			k.weight[m] = at_brim ? w.brim[m] : w.n[m] == 0 ? std::sqrt(w.share[m]) : w.n[m] == 1 ? lean * std::sqrt(w.share[m]) : lean * w.base[m];
+		}
 		out.strikes.push_back(k);
 		sounds[static_cast<size_t>(i)] = 1;
 	};
