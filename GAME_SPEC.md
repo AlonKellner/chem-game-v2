@@ -7194,6 +7194,13 @@ Same should be true for all panels on screen."; the size theirs, inbox question 
   elements are not in the tree. The keyboard's focus on a panel's name opens the panel, as the pointer over its booknote
   does. A play's name in a shut panel is reached by the pointer over the booknotes, and one an open panel covers by the
   pointer moved off the panels (`lab::scroll_to`, `tap`, `drag`).
+- **In focus** (the user, 2026-12-21: "instead of a box border, and actual thick white outline of the selected element
+  complex, to signify it's in focus. The outline should be of the actual vessel, and the attached instruments and
+  elements, not its bounding box"; the inbox, question 167): what is chosen is outlined by its own shape together with
+  what stands in or on it and moves with it (on its mouth, standing in it, held in its places): a white line 4 px wide,
+  2 px off the glass, with a 1 px dark edge outside it. What is joined to it only by a line (a tubing, a lead, a rig, a
+  monitor's watch, a viewer's probe) gets a thin line of its own while the pointer is over it. It fades in and out over
+  0.15 s of the screen's own time; what is in hand has none.
 
 **Supplies** (Stage 48: the cabinet, the user's word; Stage 61: Supplies). Every supply is in a box of one size
 (100 px square), two to a row, as large as fits it, its name under it.

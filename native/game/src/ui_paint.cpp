@@ -644,12 +644,7 @@ auto Ui::Impl::paint_room_overlays() -> void {
 		paint_item(drag, drawn(drag));
 		paint_tip_mark(); // (Stage 474)
 	}
-	for (const int i : group) {
-		if (i != drag && !(alongside.on && i == alongside.drag) && visible(i)) { // (Stage 527: nor the one the panel pours, tilted)
-			const Rect r = drawn(i);
-			outline(Rect{ r.x - 6, r.y - 6, r.w + 12, r.h + 12 }, WALL_INK, i == selected ? 2.0f : 1.0f);
-		}
-	}
+	paint_focus_outline(); // (Stage 679, §13.1 In focus: what is chosen, by its own shape and what moves with it; Stage 527: not what the panel pours, tilted)
 	if (marquee && down) {
 		outline(marquee_rect(), WALL_INK, 1);
 	}

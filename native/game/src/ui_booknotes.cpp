@@ -12,7 +12,9 @@
 // (onto_screen)
 #include "ui_impl.hpp"
 
+#include <algorithm>
 #include <cmath>
+#include <cstdio>
 
 namespace lab {
 
@@ -318,6 +320,267 @@ auto Ui::Impl::onto_screen(const DrawList &painted) -> const DrawList & {
 		out.above = static_cast<int32_t>(out.commands.size());
 	}
 	return out;
+}
+
+// (Stage 679, GAME_SPEC §13.1 "In focus"; the user, 2026-12-21: "instead of a box border, and actual thick white outline
+// of the selected element complex, to signify it's in focus. The outline should be of the actual vessel, and the attached
+// instruments and elements, not its bounding box"; the inbox's question 167: a thin dark edge outside the white, and
+// "attached" what stands in or on it and moves with it) An item and what moves with it: what is on its mouth, what
+// stands in it, what it holds in its places, and theirs in turn
+std::vector<int> Ui::Impl::complex_of(int index) const {
+	std::vector<int> out;
+	const int n = static_cast<int>(view.items.size());
+	if (index < 0 || index >= n) {
+		return out;
+	}
+	out.push_back(index);
+	for (size_t k = 0; k < out.size(); ++k) {
+		const int at = out[k];
+		const ItemView &a = view.items[static_cast<size_t>(at)];
+		for (int j = 0; j < n; ++j) {
+			const ItemView &b = view.items[static_cast<size_t>(j)];
+			const bool rides = b.on == at || a.holds == j || (!b.stands_in.empty() && b.stands_in == a.id) || b.held_by == at;
+			if (rides && visible(j) && std::find(out.begin(), out.end(), j) == out.end()) {
+				out.push_back(j);
+			}
+		}
+	}
+	return out;
+}
+
+// what is joined to a complex only by a line of its own: a tubing's other end, an electrode's lead's meter, a part rigged
+// to one of its controls, a monitor or a notice part watching it, a viewer's probe on it
+std::vector<int> Ui::Impl::joined_to(const std::vector<int> &complex) const {
+	std::vector<int> out;
+	const auto in = [&](int i) { return std::find(complex.begin(), complex.end(), i) != complex.end(); };
+	const auto add = [&](int i) {
+		if (i >= 0 && !in(i) && visible(i) && std::find(out.begin(), out.end(), i) == out.end()) {
+			out.push_back(i);
+		}
+	};
+	const auto index_of = [&](std::string_view id) {
+		id = id.substr(0, id.find('.')); // ("meter.com": the meter)
+		for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
+			if (view.items[static_cast<size_t>(i)].id == id) {
+				return i;
+			}
+		}
+		return -1;
+	};
+	for (const TubingView &t : view.tubings) {
+		if (t.a.item >= 0 && in(t.a.item)) {
+			add(t.b.item);
+		}
+		if (t.b.item >= 0 && in(t.b.item)) {
+			add(t.a.item);
+		}
+	}
+	for (const auto &[x, y] : view.leads) {
+		const int a = index_of(x), b = index_of(y);
+		if (a >= 0 && in(a)) {
+			add(b);
+		}
+		if (b >= 0 && in(b)) {
+			add(a);
+		}
+	}
+	for (const int c : complex) {
+		const std::string &id = view.items[static_cast<size_t>(c)].id;
+		for (const Rig &r : view.rigs) {
+			if (r.item == id) {
+				add(index_of(r.from));
+			}
+		}
+		for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
+			const ItemView &v = view.items[static_cast<size_t>(i)];
+			if ((v.part.watching && v.part.quantity.item == id) || (!v.probe_on.empty() && v.probe_on == id)) {
+				add(i);
+			}
+		}
+	}
+	return out;
+}
+
+std::string Ui::Impl::focus_ring_key(const std::vector<int> &parts, float width) const {
+	std::string key = text_of("%.2f", width);
+	for (const int j : parts) {
+		const ItemView &v = view.items[static_cast<size_t>(j)];
+		const Rect r = on_screen(drawn(j));
+		char at[160];
+		std::snprintf(at, sizeof at, "|%d %.2f %.2f %.2f %.2f %.4f %d", j, r.x, r.y, r.w, r.h, v.tilt, v.inverted ? 1 : 0);
+		key += at;
+	}
+	return key;
+}
+
+// The ring about parts drawn together: their shapes filled on a mask of the screen's pixels about them (a vessel of
+// glassware by its outside's profile, row by row, upright; anything else by its drawn rectangle), each pixel's distance
+// from them (a chamfer of 3 and 4, a pixel 3), and the pixels FOCUS_GAP to FOCUS_GAP + width away white, the next
+// FOCUS_EDGE dark; as spans a row, a span the same in the next rows one span
+auto Ui::Impl::focus_ring(const std::vector<int> &parts, float width) const -> FocusRing {
+	FocusRing ring;
+	if (parts.empty()) {
+		return ring;
+	}
+	const float reach = FOCUS_GAP + width + FOCUS_EDGE + 2.0f;
+	float l = 1.0e9f, t = 1.0e9f, r = -1.0e9f, b = -1.0e9f;
+	for (const int j : parts) {
+		const Rect d = on_screen(drawn(j)); // (the screen's pixels: the ring as thick at any zoom)
+		l = std::min(l, d.x), t = std::min(t, d.y), r = std::max(r, d.x + d.w), b = std::max(b, d.y + d.h);
+	}
+	// (within the view's part of the screen: what the view puts past it is not seen)
+	const int x0 = static_cast<int>(std::floor(std::max(l - reach, VIEWED.x))), y0 = static_cast<int>(std::floor(std::max(t - reach, VIEWED.y)));
+	const int x1 = static_cast<int>(std::ceil(std::min(r + reach, VIEWED.x + VIEWED.w))), y1 = static_cast<int>(std::ceil(std::min(b + reach, VIEWED.y + VIEWED.h)));
+	const int w = x1 - x0, h = y1 - y0;
+	if (w <= 0 || h <= 0) {
+		return ring;
+	}
+	constexpr int FAR = 1 << 20;
+	std::vector<int> d(static_cast<size_t>(w) * static_cast<size_t>(h), FAR);
+	for (const int j : parts) {
+		const ItemView &v = view.items[static_cast<size_t>(j)];
+		const Rect at = on_screen(drawn(j));
+		const glass::Vessel *g = glass_of(v);
+		const bool shaped = g != nullptr && g->height > 0.0 && at.h > 0.0f && v.tilt == 0.0 && !v.inverted;
+		const int ya = std::max(0, static_cast<int>(std::floor(at.y)) - y0), yb = std::min(h, static_cast<int>(std::ceil(at.y + at.h)) - y0);
+		for (int y = ya; y < yb; ++y) {
+			const float mid = static_cast<float>(y + y0) + 0.5f;
+			float xa = at.x, xb = at.x + at.w;
+			if (shaped) {
+				const double cm = static_cast<double>(at.y + at.h - mid) * g->height / static_cast<double>(at.h);
+				const float half = static_cast<float>(g->radius_outside(cm) * static_cast<double>(at.h) / g->height);
+				xa = at.cx() - half;
+				xb = at.cx() + half;
+			}
+			for (int x = std::max(0, static_cast<int>(std::ceil(xa - 0.5f)) - x0); x < w && static_cast<float>(x + x0) + 0.5f < xb; ++x) {
+				d[static_cast<size_t>(y) * static_cast<size_t>(w) + static_cast<size_t>(x)] = 0;
+			}
+		}
+	}
+	const auto at = [&](int x, int y) -> int & { return d[static_cast<size_t>(y) * static_cast<size_t>(w) + static_cast<size_t>(x)]; };
+	for (int y = 0; y < h; ++y) {
+		for (int x = 0; x < w; ++x) {
+			int &c = at(x, y);
+			if (x > 0) c = std::min(c, at(x - 1, y) + 3);
+			if (y > 0) {
+				c = std::min(c, at(x, y - 1) + 3);
+				if (x > 0) c = std::min(c, at(x - 1, y - 1) + 4);
+				if (x + 1 < w) c = std::min(c, at(x + 1, y - 1) + 4);
+			}
+		}
+	}
+	for (int y = h - 1; y >= 0; --y) {
+		for (int x = w - 1; x >= 0; --x) {
+			int &c = at(x, y);
+			if (x + 1 < w) c = std::min(c, at(x + 1, y) + 3);
+			if (y + 1 < h) {
+				c = std::min(c, at(x, y + 1) + 3);
+				if (x + 1 < w) c = std::min(c, at(x + 1, y + 1) + 4);
+				if (x > 0) c = std::min(c, at(x - 1, y + 1) + 4);
+			}
+		}
+	}
+	const float white_in = 3.0f * FOCUS_GAP, white_out = 3.0f * (FOCUS_GAP + width), dark_out = 3.0f * (FOCUS_GAP + width + FOCUS_EDGE);
+	// each row's spans of a kind; one the same as the row before's lengthens that row's
+	const auto spans = [&](float lo, float hi, std::vector<std::array<float, 4>> &out) {
+		std::vector<size_t> open; // the spans of the row before, by their index in `out`
+		for (int y = 0; y < h; ++y) {
+			std::vector<size_t> now;
+			for (int x = 0; x < w;) {
+				const float c = static_cast<float>(at(x, y));
+				if (!(c > lo && c <= hi)) {
+					++x;
+					continue;
+				}
+				int e = x;
+				while (e < w && static_cast<float>(at(e, y)) > lo && static_cast<float>(at(e, y)) <= hi) {
+					++e;
+				}
+				const float sx = static_cast<float>(x + x0), sw = static_cast<float>(e - x);
+				size_t same = out.size();
+				for (const size_t o : open) {
+					if (out[o][0] == sx && out[o][2] == sw) {
+						same = o;
+						break;
+					}
+				}
+				if (same < out.size()) {
+					out[same][3] += 1.0f;
+				} else {
+					out.push_back({ sx, static_cast<float>(y + y0), sw, 1.0f });
+				}
+				now.push_back(same < out.size() ? same : out.size() - 1);
+				x = e;
+			}
+			open = std::move(now);
+		}
+	};
+	spans(white_in, white_out, ring.white);
+	spans(white_out, dark_out, ring.dark);
+	return ring;
+}
+
+// (Stage 679) the chosen's outlines, faded in over FOCUS_FADE_S of the screen's own time as the choice changes, the last
+// choice's faded out as long (SM1: nothing on the screen comes in one frame); the joined's thin line under the pointer
+std::vector<int> Ui::Impl::focus_chosen() const {
+	std::vector<int> now;
+	for (const int i : group) {
+		if (i != drag && !(alongside.on && i == alongside.drag) && visible(i)) {
+			now.push_back(i);
+		}
+	}
+	return now;
+}
+
+void Ui::Impl::focus_follow() {
+	if (std::vector<int> now = focus_chosen(); now != focus_now) {
+		focus_before = std::move(focus_now);
+		focus_now = std::move(now);
+		focus_changed_at = a11y_clock;
+	}
+}
+
+void Ui::Impl::paint_focus_outline() {
+	focus_follow(); // (a choice painted before a frame has passed: from now)
+	const float share = static_cast<float>(std::clamp((a11y_clock - focus_changed_at) / static_cast<double>(FOCUS_FADE_S), 0.0, 1.0));
+	if (focus_rings.size() > 64) {
+		focus_rings.clear();
+	}
+	const auto paint_ring = [&](const std::vector<int> &parts, float width, float alpha) {
+		if (alpha <= 0.0f || parts.empty()) {
+			return;
+		}
+		const std::string key = focus_ring_key(parts, width);
+		auto found = focus_rings.find(key);
+		if (found == focus_rings.end()) {
+			found = focus_rings.emplace(key, focus_ring(parts, width)).first;
+		}
+		const int a = static_cast<int>(std::lround(255.0f * alpha));
+		const int was = room_paint;
+		room_paint = 0; // (the ring's spans are the screen's pixels already)
+		for (const auto &s : found->second.dark) {
+			rect_fill(Rect{ s[0], s[1], s[2], s[3] }, rgba(20, 24, 30, a));
+		}
+		for (const auto &s : found->second.white) {
+			rect_fill(Rect{ s[0], s[1], s[2], s[3] }, rgba(255, 255, 255, a));
+		}
+		room_paint = was;
+	};
+	const auto still = [&](int i) { return i >= 0 && i < static_cast<int>(view.items.size()) && visible(i) && i != drag; };
+	for (const int i : focus_before) {
+		if (share < 1.0f && still(i) && std::find(focus_now.begin(), focus_now.end(), i) == focus_now.end()) {
+			paint_ring(complex_of(i), FOCUS_WIDTH, 1.0f - share);
+		}
+	}
+	for (const int i : focus_now) {
+		const std::vector<int> parts = complex_of(i);
+		paint_ring(parts, FOCUS_WIDTH, share);
+		if (std::find(parts.begin(), parts.end(), hover) != parts.end()) {
+			for (const int j : joined_to(parts)) {
+				paint_ring(complex_of(j), JOINED_WIDTH, share);
+			}
+		}
+	}
 }
 
 } // namespace lab

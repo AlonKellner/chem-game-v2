@@ -10,6 +10,7 @@
 #include "pupil.hpp"
 #include "reach.hpp"
 #include <algorithm>
+#include <array>
 
 #include <doctest/doctest.h>
 
@@ -306,4 +307,112 @@ TEST_CASE("booknotes: a supply's picture is made where Supplies opens: its glass
 	CHECK(corner > 400);
 	CHECK(darkest < corner - 60); // (the flask is in it: its glass's edges)
 	CHECK(least > corner * 6 / 10); // (and seen through, not dark)
+}
+
+namespace {
+
+// (Stage 679) the white of the focus outline the screen draws: each rectangle of it, and its opacity
+struct Whites {
+	std::vector<std::array<float, 4>> rects;
+	int alpha = 0;
+	bool covers(float x, float y) const {
+		return std::any_of(rects.begin(), rects.end(), [&](const auto &r) { return x >= r[0] && x < r[0] + r[2] && y >= r[1] && y < r[1] + r[3]; });
+	}
+};
+
+Whites whites_of(lab::Ui &ui) {
+	Whites out;
+	const lab::DrawList &d = ui.draw();
+	for (size_t k = static_cast<size_t>(d.above); k < d.commands.size(); ++k) {
+		const lab::DrawCommand &c = d.commands[k];
+		if (c.type == lab::DrawCommand::Rect && (c.color >> 8) == 0xffffffu && c.w <= 1920.0f) {
+			out.rects.push_back({ c.x, c.y, c.w, c.h });
+			out.alpha = std::max(out.alpha, static_cast<int>(c.color & 0xffu));
+		}
+	}
+	return out;
+}
+
+} // namespace
+
+TEST_CASE("booknotes: what is chosen is outlined in white by its own shape, not its box, with what is on it; the outline fades in and out (Stage 679)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/fizz.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->frame(1.0 / 60.0);
+	CHECK(whites_of(*ui).rects.empty());
+	const lab::OpticsScene &scene = ui->optics();
+	const int body = lab::optics_body(scene, "flask");
+	REQUIRE(body >= 0);
+	namespace L = lab::optics_layout;
+	const float *fr = &scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::RECT) * 4];
+	const float fx = fr[0], fy = fr[1], fw = fr[2], fh = fr[3];
+	float x = 0, y = 0;
+	REQUIRE(reach::locate(*ui, "item:flask", x, y));
+	ui->pointer(x, y, false, lab::Ui::ModShift);
+	ui->pointer(x, y, true, lab::Ui::ModShift); // (added to the choice, not taken up: Stage 27)
+	ui->pointer(x, y, false, lab::Ui::ModShift);
+	ui->pointer(1450.0f, 32.0f, false);
+	ui->frame(1.0 / 60.0); // (its first frame: none yet)
+	ui->frame(1.0 / 60.0);
+	const Whites first = whites_of(*ui);
+	REQUIRE(!first.rects.empty());
+	CHECK(first.alpha < 255); // (it comes over a few frames, not in one)
+	for (int k = 0; k < 20; ++k) {
+		ui->frame(1.0 / 60.0);
+	}
+	const Whites full = whites_of(*ui);
+	CHECK(full.alpha == 255);
+	// a conical flask is widest at its foot and narrow at its neck: beside its foot the outline, near its box's sides; at
+	// its box's top corners, beside its neck, none (a box's outline would pass there)
+	const auto beside = [&](float from, float step, float y) { // (white within 24 px of a side, going in)
+		for (int k = 0; k < 24; ++k) {
+			if (full.covers(from + step * static_cast<float>(k), y)) {
+				return true;
+			}
+		}
+		return false;
+	};
+	CHECK(beside(fx - 8.0f, 1.0f, fy + 0.85f * fh));
+	CHECK(beside(fx + fw + 8.0f, -1.0f, fy + 0.85f * fh));
+	CHECK(!full.covers(fx - 4.0f, fy + 2.0f));
+	CHECK(!full.covers(fx + fw + 4.0f, fy + 2.0f));
+	CHECK(!full.covers(fx + 0.5f * fw, fy + 0.5f * fh)); // (nothing over the glass itself)
+	CHECK(full.covers(fx + 0.5f * fw, fy - 4.0f)); // (over its mouth)
+	// taken out of the choice: it fades out as it faded in
+	ui->pointer(x, y, false, lab::Ui::ModShift);
+	ui->pointer(x, y, true, lab::Ui::ModShift);
+	ui->pointer(x, y, false, lab::Ui::ModShift);
+	ui->pointer(1450.0f, 32.0f, false);
+	ui->frame(1.0 / 60.0);
+	ui->frame(1.0 / 60.0);
+	const Whites going = whites_of(*ui);
+	MESSAGE("the outline: " << full.rects.size() << " rectangles; let go, " << going.rects.size() << " at " << going.alpha);
+	CHECK(!going.rects.empty());
+	CHECK(going.alpha < 255);
+	for (int k = 0; k < 20; ++k) {
+		ui->frame(1.0 / 60.0);
+	}
+	CHECK(whites_of(*ui).rects.empty());
+	// the balloon put on its mouth (the tutorial's second step, by hand): chosen, the flask's outline goes round it too
+	std::string missed;
+	REQUIRE_MESSAGE(lab::drag(*ui, "item:balloon", "item:flask", missed), missed);
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(1.0 / 60.0);
+	}
+	REQUIRE(reach::locate(*ui, "item:flask", x, y));
+	ui->pointer(x, y, false, lab::Ui::ModShift);
+	ui->pointer(x, y, true, lab::Ui::ModShift);
+	ui->pointer(x, y, false, lab::Ui::ModShift);
+	ui->pointer(1450.0f, 32.0f, false);
+	for (int k = 0; k < 20; ++k) {
+		ui->frame(1.0 / 60.0);
+	}
+	const lab::OpticsScene &with = ui->optics();
+	const int balloon = lab::optics_body(with, "balloon");
+	REQUIRE(balloon >= 0);
+	const float *br = &with.table[static_cast<size_t>(L::HEADER_VECS + balloon * L::BODY_VECS + L::RECT) * 4];
+	const Whites both = whites_of(*ui);
+	CHECK(both.covers(br[0] + 0.5f * br[2], br[1] - 4.0f)); // (over the balloon's top)
+	CHECK(!both.covers(br[0] + 0.5f * br[2], br[1] + 0.5f * br[3])); // (not across it)
 }

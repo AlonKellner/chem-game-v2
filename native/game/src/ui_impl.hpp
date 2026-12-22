@@ -1644,6 +1644,24 @@ struct Ui::Impl {
 	};
 	bool told_of(int i, std::vector<Told> &out) const;
 	int told_shown = -1; // (Stage 679) the item whose readout was last painted (-1: none)
+	// (Stage 679, GAME_SPEC §13.1 "In focus") the focus outline: what is chosen and what stands in or on it and moves with it
+	// (`complex_of`), outlined by their own shapes together, a thick white line with a thin dark edge outside it; what is
+	// joined to it only by tubing, a lead, a rig or a monitor's watch (`joined_to`), a thin line while the pointer is over
+	// it. Each ring as spans of the screen's pixels (x, y, w, h), white and dark, made again only when its parts move
+	std::vector<int> complex_of(int index) const;
+	std::vector<int> joined_to(const std::vector<int> &complex) const;
+	struct FocusRing {
+		std::vector<std::array<float, 4>> white, dark;
+	};
+	static constexpr float FOCUS_GAP = 2.0f, FOCUS_WIDTH = 4.0f, JOINED_WIDTH = 1.5f, FOCUS_EDGE = 1.0f, FOCUS_FADE_S = 0.15f;
+	FocusRing focus_ring(const std::vector<int> &parts, float width) const;
+	std::map<std::string, FocusRing> focus_rings; // by its parts and where each is drawn (focus_ring_key)
+	std::string focus_ring_key(const std::vector<int> &parts, float width) const;
+	std::vector<int> focus_now, focus_before; // the chosen, as last painted, and before that (fading out)
+	double focus_changed_at = -1.0e9;
+	std::vector<int> focus_chosen() const; // the chosen that are outlined: not what is in hand, nor what the panel pours
+	void focus_follow(); // the chosen as they are now, and when they changed
+	void paint_focus_outline();
 	static constexpr double SETTLED_S = 1.0, SAID_EVERY_S = 2.0;
 	const a11y::Element *focused_element(const std::vector<a11y::Element> &tree) const; // (a square's: what stands on it)
 	void say_settled(double seconds);

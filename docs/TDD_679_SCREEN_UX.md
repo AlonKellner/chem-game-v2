@@ -67,17 +67,26 @@ The size (inbox question 154): "Go with A." The full lab at every pixel.
 
 ## 3. The element in focus
 
-The chosen element (the selection, §13.1) is drawn with a thick white outline round its shape as the scene has it:
-the vessel's own outline and those of what is attached to it, not a box. "Attached" is what holds, heats, closes or
-stands in it: a stopper, a tube or a funnel in it, a probe in it, a clamp and its stand, a tripod and its gauze, the
-burner under it, what is on its pan.
+The chosen element (the selection, §13.1) is drawn with a thick white outline round its shape, not a box. The inbox
+answered the two open details on the user's behalf (question 167, 2026-12-22), both as recommended, to be shown at the
+look so the user can change them there:
+1. The white line (4 px, 2 px off the glass) has a thin dark edge (1 px) outside it, so it shows against a white heap or
+   the pale wall.
+2. "Attached" is what stands in or on it and moves with it: what is on its mouth (a stopper, a balloon, a funnel), what
+   stands in it (a probe, a thermometer, a tube), what it holds in its places, and theirs in turn (`complex_of`). What is
+   joined to it only by a line (a tubing's other end, an electrode's meter, a part rigged to its controls, a monitor or a
+   notice part watching it, a viewer's probe on it: `joined_to`) gets a thin line (1.5 px) of its own while the pointer
+   is over the element. The burner under it is not attached: it does not move with it.
 
-Asked of the user and not yet answered (2026-12-21):
-1. A thin (2 px) dark edge outside the white, so the outline shows against a white heap or the white wall (recommended:
-   yes; `W_outline.png`).
-2. Whether the parts at a wire's other end (a monitor, an alarm) count as attached (drawn: no).
-
-This phase is built last, after the answers.
+Built (`ui_booknotes.cpp`): the parts' shapes are filled on a mask of the screen's pixels about them (glassware by its
+outside's profile row by row, `radius_outside`, upright; anything else, or a vessel tilted or turned over, by its drawn
+rectangle), each pixel's distance from them found by a chamfer (3 and 4), and the ring's pixels sent as spans, one span
+for the rows it repeats over (a beaker's sides: one each). It is made in the screen's pixels, as thick at any zoom, and
+made again only when a part moves (`focus_rings`, by where each part is drawn). It fades in over 0.15 s of the screen's
+own time as the choice changes, the last choice's out as long, the change taken at the frame it was made in
+(`focus_follow`). What is in hand has none (the hand's own layer shows it). Its test (`test_booknotes.cpp`): a conical
+flask's outline beside its foot and over its mouth, none at its box's top corners or over its glass, faded in and out;
+with a balloon on its mouth, round the balloon too. The thin lines of what is joined are seen at the look: no test yet.
 
 ## 4. What it costs a frame
 
@@ -188,5 +197,5 @@ The commit gate's first run on the layout failed 72 entries of its third of the 
 | 1 | The layout: the view 1920 x 1016; the panels in spaces of their own, behind booknotes; the debug view | built; `test_booknotes.cpp`, the screen's tests green |
 | 2 | Booknotes: hover, carry, pin, keys, the tree; plays reach behind them | built; the gate's finds (§7) fixed; every lab entry on the runners |
 | 3 | One door for what is told of a vessel; the tree asks it | built (`told_of`); its test |
-| 4 | The focus outline (after the user's two answers) | |
+| 4 | The focus outline (the inbox's answers, question 167) | built; its test |
 | 5 | The records made again with the full walk; docs; the sign-off | |
