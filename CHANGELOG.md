@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 820; a part's pace held to its points without a play)
+
+- `docs/TDD_820_PACE_POINTS.md`. Tooling only: no behaviour of the lab and no record moves.
+- ctest `pace_points`: a golden record in parts made again without its pace (Stage 670's alum) fails in a second.
+
 ## Unreleased (2026-12-22, Stage 787; a stage gates what it reaches, briefly; the rest is main's)
 
 - `docs/TDD_787_LESS_BEFORE_A_LAND.md` (the user, 2026-12-22). Tooling only: no behaviour of the lab and no record moves.

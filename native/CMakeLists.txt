@@ -1060,6 +1060,9 @@ if(CHEM_BUILD_TESTS)
     # (tools/check_pace.py; data/pace.json, recorded from tools/pace_survey.py by `check_pace.py --record`)
     add_test(NAME pace_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_pace.py --self-test)
     set_property(TEST pace_self_test APPEND PROPERTY LABELS "reads:tools/check_pace.py")
+    # (Stage 820) the pace of a record in parts is of its points as they are: told in a second, before any play
+    add_test(NAME pace_points COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_pace.py --points)
+    set_property(TEST pace_points APPEND PROPERTY LABELS "reads:tools/check_pace.py" "reads:data" "reads:bench/verify")
     string(JSON pace_count LENGTH "${pace_json}" experiments)
     # (Stage 157) none in a sanitizer's tree: its CPU is several times the release build's the record was taken on, and
     # the steps alone are the release tree's to hold (main's verification, 2026-12-03: 24 entries under their floors
