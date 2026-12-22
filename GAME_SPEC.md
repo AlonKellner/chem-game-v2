@@ -9448,7 +9448,7 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
   liquid less the bulk's vapour pressure, slowed by its condensing, and clicks. As the bulk nears its boiling point
   that pressure falls and the clicks slow and fade: the kettle sings, then quietens into the rolling boil. (Stage 733,
   `docs/TDD_733_BOIL_HEARD.md`, held to three recordings of kettles and a pan) A crushed bubble grows only so large
-  before it collapses, the smaller the colder the bulk, so a boil starts quiet and sings loudest near 80 °C; the
+  before it collapses, the smaller the colder the bulk, so a boil starts quiet and sings loudest near 60 °C; the
   steam's buoyant power as it rises burbles; the bubbly liquid has its own quarter wave over its depth at Wood's speed
   of sound, which falls from some 3 kHz to under 200 Hz as the steam's share grows, the rolling boil's low rumble.
 - **A vessel's wall rings** (Stage 733): what sounds in a glass vessel rings its wall's (n, 0) bending modes, a thin

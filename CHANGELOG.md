@@ -4,7 +4,7 @@
 
 - `docs/TDD_733_BOIL_HEARD.md` (GAME_SPEC §13.22; T-SOUND-1, R-SOUND-1). No record moves.
 - **The boil is heard again**, reworked against three reference recordings (analysed, never shipped). It starts
-  quiet, sings loudest as the bulk nears 80 °C, and falls lower and quieter into the rolling boil's rumble, which comes
+  quiet, sings loudest as the bulk passes 60 °C, and falls lower and quieter into the rolling boil's rumble, which comes
   from the bubbly liquid's own resonance as the steam fills it.
 - **A glass vessel's wall rings** in its own modes, lower as it fills.
 

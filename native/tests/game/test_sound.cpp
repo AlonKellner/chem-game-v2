@@ -437,7 +437,7 @@ TEST_CASE("sound: a glass vessel's wall rings in its (n, 0) modes, higher in n, 
 }
 
 TEST_CASE("sound: a heated beaker's boil starts quiet, sings louder as its bulk warms, and is quieter and lower at its rolling boil, as the references (Stage 733)") {
-	// three moments of the lab's own heated beaker (test_sound's trace): 30 C, 88 C, at the boil
+	// three moments of the lab's own heated beaker (test_sound's trace): 30 C, 60 C, at the boil
 	const auto at = [](double per_s, double pa, double k, bool surface, double end_m, double void_share) {
 		Source s = fizzing(0.0, "beaker");
 		s.steam_per_s = per_s;
@@ -460,7 +460,7 @@ TEST_CASE("sound: a heated beaker's boil starts quiet, sings louder as its bulk 
 		render(m, 0.5);
 		return 20.0 * std::log10(rms(render(m, 2.0)));
 	};
-	const double cold = at(6627.0, 97209.0, 71.0, false, 0.0004, 3.0e-4), song = at(27859.0, 36545.0, 12.2, false, 0.0018, 5.4e-3), rolling = at(31481.0, 1384.0, 0.39, true, 0.044, 0.15);
+	const double cold = at(6627.0, 97209.0, 71.0, false, 0.0004, 3.0e-4), song = at(18235.0, 81724.0, 40.7, false, 0.0006, 1.2e-3), rolling = at(31481.0, 1384.0, 0.39, true, 0.044, 0.15);
 	MESSAGE("cold " << cold << " dBFS, singing " << song << ", rolling " << rolling);
 	CHECK(song > cold + 6.0);
 	CHECK(rolling < song - 2.0);

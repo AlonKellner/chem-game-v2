@@ -40,7 +40,7 @@ Stage 715's boil (its sample `v2/boil.wav`) was loudest at its start and stayed 
 
 `~/Library/Caches/chem-game-v2/evidence/sound/v3/boil.wav`: the lab's heated beaker (150 g of water, a 1927 °C
 burner), its 176 s heard four times faster, then 10 s of the rolling boil (`make_boil.py` from test_sound's trace).
-Its profile: −36 dBFS at first, −18 at its song (bulk about 80 °C), −25 at the rolling boil with 125–250 Hz on top;
+Its profile: −36 dBFS at first, −18 at its song (bulk about 60 to 65 °C), −25 at the rolling boil with 125–250 Hz on top;
 crest 12–14 dB. Its spectrogram `boil_spectrum.png` beside the references' (`ref_*_spectrum.png`).
 
 ## Checks
