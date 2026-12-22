@@ -32,6 +32,7 @@ const Constants &constants() {
 		o.layer_pr_offset = j.at("layer").at("pr_offset").get<double>();
 		o.layer_speed = j.at("layer").at("speed").get<double>();
 		o.draught_m_s = j.at("gases").at("draught_m_s").get<double>();
+		o.aid_per_m = j.at("aid").at("per_m").get<double>();
 		return o;
 	}();
 	return c;
@@ -50,6 +51,7 @@ constexpr double GAS_R = 8.314462618, AVOGADRO = 6.02214076e23, ATM = 101325.0;
 struct Gases {
 	std::map<std::string, double, std::less<>> by_id;
 	double air = 0.0;
+	std::map<std::string, std::array<double, 3>, std::less<>> aid;
 };
 
 const Gases &gases() {
@@ -68,6 +70,9 @@ const Gases &gases() {
 		}
 		for (const auto &id : gs.at("unknown")) {
 			o.by_id[id.get<std::string>()] = o.air;
+		}
+		for (const auto &[id, v] : j.at("aid").at("colours").items()) {
+			o.aid[id] = { v.at(0).get<double>(), v.at(1).get<double>(), v.at(2).get<double>() };
 		}
 		return o;
 	}();
@@ -91,6 +96,15 @@ double air_molar_refractivity() {
 	return gases().air;
 }
 
+bool aid_colour(std::string_view species, std::array<double, 3> &rgb) {
+	const auto it = gases().aid.find(species);
+	if (it == gases().aid.end()) {
+		return false;
+	}
+	rgb = it->second;
+	return true;
+}
+
 Mouth mouth_of(const cloud::Source &src) {
 	Mouth m;
 	const double room_k = src.room_k > 0.0 ? src.room_k : constants().kelvin;
@@ -99,6 +113,7 @@ Mouth mouth_of(const cloud::Source &src) {
 	const double air = air_molar_refractivity(), air_kg_mol = GAS_R / plume::constants().r_air;
 	const chem::SpeciesTable &table = table_of(src.table);
 	double x = 0.0, xr = 0.0, xm = 0.0; // its gas's: the fractions sent, their refractivity's and their mass's shares
+	double out = 0.0, tinted = 0.0; // (the moles it sends a second, and those of a gas with an aid's colour)
 	for (const cloud::Source::Gas &g : src.gases) {
 		if (!table.has(chem::SpeciesId{ g.species })) {
 			continue;
@@ -107,10 +122,21 @@ Mouth mouth_of(const cloud::Source &src) {
 		const double r = molar_refractivity(table.species(id).id), kg_mol = static_cast<double>(table.molar_mass_ug(id)) * 1e-9;
 		m.index_m3_s += g.mol_s * (r - air);
 		m.out_m3_s += std::max(g.mol_s, 0.0) * GAS_R * room_k / pa;
+		out += std::max(g.mol_s, 0.0);
+		if (std::array<double, 3> rgb{}; g.mol_s > 0.0 && aid_colour(table.species(id).id, rgb)) {
+			tinted += g.mol_s;
+			for (size_t k = 0; k < 3; ++k) {
+				m.tint[k] += g.mol_s * rgb[k];
+			}
+		}
 		x += g.x_mouth;
 		xr += g.x_mouth * r;
 		xm += g.x_mouth * kg_mol;
 	}
+	for (double &c : m.tint) {
+		c = tinted > 0.0 ? c / tinted : 0.0;
+	}
+	m.tinted = out > 0.0 ? tinted / out : 0.0;
 	m.heavy_kg_s = -src.light_kg_s;
 	m.heat_w = src.sensible_w;
 	m.radius_m = src.mouth_m;
@@ -351,6 +377,10 @@ Shape of_mouth(const Wall &w, double room_kelvin, const Mouth &m) {
 	// seen where its steepest bend, at its wall at its far end, is more than any zoom shows (as of_heat's)
 	const double delta_end = layer_m(w.height_m, side_k, room_kelvin), r_end = std::max(w.foot_m, w.top_m);
 	const bool layer_seen = side_n != 0.0 && delta_end > 0.0 && std::abs(side_n) * (16.0 / 15.0) * 2.5 * std::sqrt(2.0 * r_end * delta_end) / delta_end > plume::constants().least_rad;
+	// (the aid: as opaque as its column of its tinted gases, their share of what it bends light by and of its own gas)
+	if (m.tinted > 0.0 && m.index != 0.0) {
+		s.tint = { m.tint[0], m.tint[1], m.tint[2], c.aid_per_m * gas * m.tinted / std::abs(m.index) };
+	}
 	s.side_delta = layer_seen ? -side_n / s.refractivity : 0.0;
 	s.side_growth = layer_seen ? layer_m(w.half_width_m, side_k, room_kelvin) / w.half_width_m : 0.0;
 	return s.reach > 0.0 || layer_seen ? s : Shape{};

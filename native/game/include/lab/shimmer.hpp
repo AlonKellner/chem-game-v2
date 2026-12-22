@@ -37,6 +37,8 @@ struct Constants {
 	double layer_speed = 5.17;
 	// (Stage 706) a still room's draughts (m/s): a mouth's gas whose weight would move it slower neither rises nor falls
 	double draught_m_s = 0.05;
+	// (Stage 706) the aid's opacity: 1 - exp(-aid_per_m x) for x metres of a pure gas along the line of sight
+	double aid_per_m = 18.0;
 };
 const Constants &constants();
 
@@ -73,6 +75,9 @@ struct Shape {
 	// and its outside's radius at its foot and at its top, shares of its half width (a frustum's: a beaker's 1 and 1, a
 	// conical flask's 1 and its neck's)
 	double foot = 0.0, top = 0.0;
+	// (Stage 706) the aid: its colour, and its opacity a unit of its column of index (|n - n_room| metres) of its gas
+	// (none: no aid); not among its slots (OpticsBody::shimmer_tint)
+	std::array<double, 4> tint{};
 	// as the scene holds them (OpticsBody::shimmer): its refractivity a metre of its half width, its half width (m), its
 	// origin, rise; its fluctuation, excess, radius, reach; where it begins, its eddies, its tip; its sides' layer, its
 	// foot and top (a flame's none: 0, 0)
@@ -91,6 +96,9 @@ Shape of(const flame_field::Field &f, const flame_field::Look &look, double room
 // (data/shimmer.json "gases"). `air_molar_refractivity`: Edlen's standard air's
 double molar_refractivity(std::string_view species);
 double air_molar_refractivity();
+// (Stage 706) a gas's aid colour (as shown, sRGB), named as an aid's, not its own (data/shimmer.json "aid"): false for one
+// with none (steam, seen as its cloud; iodine, by its own colour)
+bool aid_colour(std::string_view species, std::array<double, 3> &rgb);
 // What an open mouth sends, as it bends light and weighs (cloud::Source's, as the screen shows it): its flux of index
 // (each gas's moles a second times its molar refractivity, less as many moles' of the room's air: m^3/s), of weight
 // (what its gases weigh over as many moles of the room's air, kg/s: a lighter one's negative), its heat over the room's
@@ -99,6 +107,9 @@ double air_molar_refractivity();
 struct Mouth {
 	double index_m3_s = 0.0, heavy_kg_s = 0.0, heat_w = 0.0, out_m3_s = 0.0, radius_m = 0.0;
 	double index = 0.0, delta = 0.0;
+	// the aid's: its tinted gases' colour (their moles sent's mean) and their share of the moles it sends
+	std::array<double, 3> tint{};
+	double tinted = 0.0;
 	bool any() const { return index_m3_s != 0.0 || heavy_kg_s != 0.0; }
 };
 Mouth mouth_of(const cloud::Source &s);

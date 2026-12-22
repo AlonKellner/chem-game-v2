@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 706; what an open mouth sends, seen)
+
+- `docs/TDD_706_MOUTH_GAS.md` (GAME_SPEC §12.5 A mouth's gas, §18 SM1; plumes P1, the inbox's q187 and q208). The
+  drawing alone changed.
+  - **A gas leaving an open vessel bends the light past it by its own index** (each of the lab's gases sourced): a light
+    one rising from the vessel's top, a heavy one over its rim and down its sides, one plume with the vessel's heat,
+    weaker the nearer its weight to the room's air's (no step through it).
+  - **At the lab's rates it is too faint to see**, as a real gas is without schlieren optics: only hot flows show.
+  - **An aid, "gases tinted"** (a setting, off): each gas tinted in a colour named as an aid's, where it bends light.
+
 ## 0.694.1 (2026-12-21, Stage 666; a new layer drawn growing as it arrives)
 
 - `docs/TDD_666_ARRIVING_LAYER.md` (GAME_SPEC §11, §18 SM1; the blend time's first part, the inbox's q115 A). The drawing

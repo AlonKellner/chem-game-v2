@@ -993,7 +993,9 @@ auto Ui::Impl::compose() -> void {
 					const shimmer::Mouth mouth = shimmer::mouth_of(cloud_fields[v.id].shown);
 					if (mouth.any()) {
 						vessel_mouths[at_body] = mouth;
-						bodies[at_body].shimmer = shimmer::of_wall(wall->second, view.room_celsius + 273.15, mouth).slots();
+						const shimmer::Shape shape = shimmer::of_wall(wall->second, view.room_celsius + 273.15, mouth);
+						bodies[at_body].shimmer = shape.slots();
+						bodies[at_body].shimmer_tint = pref_gas_aid ? shape.tint : std::array<double, 4>{};
 					}
 				}
 			}
@@ -1540,7 +1542,9 @@ auto Ui::Impl::compose() -> void {
 			shimmer::Wall wall = vessel_walls[k];
 			wall.convective_w += w;
 			const auto mouth = vessel_mouths.find(k);
-			bodies[k].shimmer = shimmer::of_wall(wall, room_k, mouth != vessel_mouths.end() ? mouth->second : shimmer::Mouth{}).slots();
+			const shimmer::Shape shape = shimmer::of_wall(wall, room_k, mouth != vessel_mouths.end() ? mouth->second : shimmer::Mouth{});
+			bodies[k].shimmer = shape.slots();
+			bodies[k].shimmer_tint = pref_gas_aid ? shape.tint : std::array<double, 4>{};
 		}
 	}
 	// (Stage 83) a vessel standing in another is in it: traced inside it, on its layer, at its depth (one lifted out
