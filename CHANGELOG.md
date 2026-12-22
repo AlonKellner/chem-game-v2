@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 724; one full smooth walk a stage, held)
+
+- `docs/TDD_724_ONE_WALK.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A stage's second full SM1 walk is refused** (the user's rule, Stage 678: one a stage, on its final commit; until now
+  only warned): it names what the stage changed since its last walk that a walk runs (the experiments its files name,
+  the code that may reach any, or nothing), and `AGAIN='why'` walks all again with the reason noted. In 34 hours to
+  2026-12-22, five stages walked fully again (652 three times, 666 and 665 twice): about 23 runner-hours.
+
 ## 0.709.0 (2026-12-22, Stage 709; the week's use of the plan by session)
 
 - `docs/TDD_709_USAGE.md`. Tooling only: no behaviour of the lab and no record moves.

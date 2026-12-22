@@ -20,9 +20,10 @@ once its row is taken; the record made again keeps it on the row while the row s
   smooth_record.py check WALK.json...   # held to bench/smooth/; 1: something new, worse, or no record
   smooth_record.py write WALK.json...   # written there; a row new or worse is refused unless --approved
   smooth_record.py shard K N            # the K-th of N shares of the experiments, of like cost by the record's samples
-  smooth_record.py walk [--ids A,B] [--write [--approved]]
+  smooth_record.py walk [--ids A,B] [--write [--approved]] [--again WHY]
       the experiments (every one where none is named) walked on GitHub's runners on this worktree's code, and held to
-      the record or written to it (make smooth-check, make smooth-record)
+      the record or written to it (make smooth-check, make smooth-record). (Stage 724) A stage's second full walk is
+      refused, naming what its changes since the last reach, unless --again gives why (make ... AGAIN='why')
   smooth_record.py --self-test
 """
 import json
@@ -168,62 +169,114 @@ MIN_PER_COST = 0.22  # (Stage 682) runner-minutes for a unit of costs_of: 474 of
 def walk_args(argv):
     """(Stage 682) (the experiments, write, approved) of `walk`'s arguments; an argument it does not know is refused: `walk
     --help` walked every experiment on the runners, 2026-12-21."""
-    ids, i = None, 0
+    ids, again, i = None, None, 0
     while i < len(argv):
         if argv[i] == "--ids" and i + 1 < len(argv):
             ids, i = [x for x in re.split(r"[ ,]+", argv[i + 1]) if x], i + 2
+        elif argv[i] == "--again" and i + 1 < len(argv) and argv[i + 1].strip():  # (Stage 724) its reason
+            again, i = argv[i + 1].strip(), i + 2
         elif argv[i] in ("--write", "--approved"):
             i += 1
         else:
-            raise SystemExit(f"smooth_record: walk does not know {argv[i]} (--ids A,B, --write, --approved); nothing was walked")
+            raise SystemExit(f"smooth_record: walk does not know {argv[i]} (--ids A,B, --write, --approved, --again WHY); "
+                             "nothing was walked")
     unknown = sorted(set(ids or []) - set(experiments()))
     if unknown:
         raise SystemExit(f"smooth_record: no experiment {', '.join(unknown)}; nothing was walked")
-    return experiments() if ids is None else ids, "--write" in argv, "--approved" in argv
+    return experiments() if ids is None else ids, "--write" in argv, "--approved" in argv, again
 
 
-def full_walk_before(branch, sha, now, path=None, note=True):
-    """(Stage 678; the user, 2026-12-21: one full walk a stage, on its final commit) What to say where BRANCH had a full
-    walk already ("" where none), this one of SHA noted. A warning: nothing is refused."""
-    path = path or os.path.join(os.path.expanduser("~/Library/Caches" if sys.platform == "darwin" else "~/.cache"),
-                                "chem-game-v2", "remote", "full_walks.json")
+def walks_path():
+    return os.path.join(os.path.expanduser("~/Library/Caches" if sys.platform == "darwin" else "~/.cache"),
+                        "chem-game-v2", "remote", "full_walks.json")
+
+
+def walk_reach(last, head="HEAD", main="origin/main", git_=None, ids=None):
+    """(Stage 724) What the stage changed since its last full walk (of LAST) that a walk runs: (the experiments named by
+    a changed file of theirs, the code and data it changed that name none, which may reach any). A file as main has it
+    came with a merge of main, not the stage; documents, tests and tools are run by no walk."""
+    git_ = git_ or (lambda *a: subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True).stdout.strip())
+    ids = experiments() if ids is None else ids
+    named, code = set(), []
+    for f in git_("diff", "--name-only", last, head).split():
+        if (f.startswith(("docs/", "tools/", "native/tests/", ".github/", "engines/")) or f.endswith(".md")
+                or (f.startswith("native/hosts/") and not f.startswith("native/hosts/headless/"))):
+            continue  # (a walk is chem_tool's, headless: the other hosts and Godot's project run in none)
+        if git_("rev-parse", "-q", "--verify", f"{head}:{f}") == git_("rev-parse", "-q", "--verify", f"{main}:{f}"):
+            continue  # main's
+        hits = [i for i in ids if re.search(rf"(^|[/._-]){re.escape(i)}([/._-]|$)", f)]
+        named.update(hits)
+        if not hits and f.startswith(("native/", "data/")):
+            code.append(f)
+    return sorted(named), code
+
+
+def full_walk_guard(branch, sha, now, again=None, path=None, reach=None):
+    """(Stage 724; the user's rule, Stage 678: one full walk a stage, on its final commit) (whether this full walk of
+    SHA goes, what to say). A stage's first goes and is noted; a second is refused, naming what the changes since the
+    last reach (REACH(last sha): walk_reach), unless AGAIN gives the reason, noted with it and said. Main's, and any
+    branch not a stage's, go unnoted."""
+    path = path or walks_path()
     if not branch.startswith("stage-"):
-        return ""
+        return True, ""
     try:
         with open(path) as f:
             kept = json.load(f)
     except (OSError, ValueError):
         kept = {}
     before = kept.get(branch, [])
-    if note:
-        kept = {b: w for b, w in kept.items() if now - w[-1]["at"] < 30 * 86400}
-        kept[branch] = before + [{"at": now, "sha": sha}]
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path + ".tmp", "w") as f:
-            json.dump(kept, f, indent=1, sort_keys=True)
-        os.replace(path + ".tmp", path)
-    if not before:
-        return ""
-    return (f"!! smooth: {branch} had a full walk already ({len(before)}, the last of {before[-1]['sha'][:9]}, "
-            f"{(now - before[-1]['at']) / 3600:.1f} h ago). One a stage, on its final commit (docs/WORKFLOW.md): after a narrow fix "
-            "walk what it reaches alone (make smooth-check ID=a,b) and say so in the ask; a merge of main alone needs none")
+    last = before[-1] if before else None
+    head = (f"{branch} had a full walk already ({len(before)}, the last of {last['sha'][:9]}, "
+            f"{(now - last['at']) / 3600:.1f} h ago)") if last else ""
+    if last and not again:
+        try:
+            named, code = (reach or walk_reach)(last["sha"])
+        except Exception as e:  # (a commit gone: said, refused all the same)
+            named, code = [], [f"(not read: {e})"]
+        if not named and not code:
+            since = "nothing a walk runs changed since (documents, tests, tools or main's alone): no walk is needed"
+        else:
+            since = ("since it the stage changed " + (f"what names {', '.join(named)}" if named else "")
+                     + (" and " if named and code else "")
+                     + (f"{len(code)} file(s) of code or data that may reach any experiment ({', '.join(code[:6])}"
+                        + (", ..." if len(code) > 6 else "") + ")" if code else ""))
+            since += (f": walk those alone (make smooth-check ID={','.join(named)})" if named else
+                      ": walk what the fix reaches alone (make smooth-check ID=a,b)")
+        return False, (f"!! smooth: refused: {head}. One a stage, on its final commit (docs/WORKFLOW.md); {since}; "
+                       "a whole walk again only with its reason: make smooth-check AGAIN='why' (said in the ask)")
+    kept = {b: w for b, w in kept.items() if now - w[-1]["at"] < 30 * 86400}
+    kept[branch] = before + [dict({"at": now, "sha": sha}, **({"again": again} if again else {}))]
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path + ".tmp", "w") as f:
+        json.dump(kept, f, indent=1, sort_keys=True)
+    os.replace(path + ".tmp", path)
+    return True, (f"!! smooth: {head}; walked again: {again}" if last else "")
 
 
-def walk(ids, write, approved):
+def full_walk_here(ids, again=None):
+    """(Stage 724) The guard for a walk of IDS from this worktree: (goes, said); a walk of some experiments always goes."""
+    if set(ids) != set(experiments()):
+        return True, ""
+    branch, sha = [subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+                   for a in (("symbolic-ref", "--short", "-q", "HEAD"), ("rev-parse", "HEAD"))]
+    return full_walk_guard(branch, sha, time.time(), again)
+
+
+def walk(ids, write, approved, again=None):
     """Walked on the runners (tools/remote.py), their files fetched, held to the record or written to it."""
     command = ("timeout 3000 $(find . -name chem_tool -type f -perm -u+x | head -n 1) smooth {item} --json > $OUT/walk.json "
                "|| echo \"{item}: exit $?\"")
     cost = MIN_PER_COST * sum(costs_of(ids, KEPT).values())
     print(f"smooth_record: {len(ids)} experiments to walk: about {cost:.0f} runner-minutes"
           + (f", {cost / 20:.0f} min of all twenty runners (--ids A,B: those alone)" if cost > 60 else ""), flush=True)
-    if set(ids) == set(experiments()):
-        at = [subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-              for a in (("symbolic-ref", "--short", "-q", "HEAD"), ("rev-parse", "HEAD"))]
-        said = full_walk_before(*at, time.time())
-        if said:
-            print(said, flush=True)
+    goes, said = full_walk_here(ids, again)
+    if said:
+        print(said, flush=True)
+    if not goes:
+        return 2
     p = subprocess.Popen([sys.executable, "-I", "tools/remote.py", "cmd", "--build", "chem_tool", "--shards", str(min(8, len(ids))),
-                          "--items", " ".join(ids), "--", command], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                          "--items", " ".join(ids), "--", command], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                         env=dict(os.environ, SMOOTH_GUARDED="1"))
     out = None
     for line in p.stdout:
         sys.stdout.write(line)
@@ -302,20 +355,43 @@ def self_test():
         pair[1]["shown"] = 9
         assert [(r["thing"], r["eye"]) for r in record_of(pair)["rows"]] == [("flask, the real lab", 9.0)]
         # (Stage 682) an argument `walk` does not know, or an experiment there is not, walks nothing
-        assert walk_args(["--ids", "beer,ksp", "--write"]) == (["beer", "ksp"], True, False)
-        assert walk_args([]) == (experiments(), False, False)
-        for bad in (["--help"], ["beer"], ["--ids"], ["--ids", "beer,bear"]):
+        assert walk_args(["--ids", "beer,ksp", "--write"]) == (["beer", "ksp"], True, False, None)
+        assert walk_args([]) == (experiments(), False, False, None)
+        assert walk_args(["--again", "a fix of the screen's paths"])[3] == "a fix of the screen's paths"
+        for bad in (["--help"], ["beer"], ["--ids"], ["--ids", "beer,bear"], ["--again"], ["--again", " "]):
             try:
                 walk_args(bad)
                 raise AssertionError(bad)
             except SystemExit as e:
                 assert "nothing was walked" in str(e)
-        # (Stage 678) a stage's second full walk is warned of; main's, another stage's first, are not
+        # (Stage 724) a stage's second full walk is refused, naming what its changes reach; with its reason it goes;
+        # main's, another stage's first, go
         walks_kept = os.path.join(d, "walks", "full.json")
-        assert full_walk_before("stage-9", "a" * 40, 1e9, walks_kept) == "" == full_walk_before("main", "b" * 40, 1e9, walks_kept)
-        assert "had a full walk already (1, the last of aaaaaaaaa, 2.0 h ago)" in full_walk_before("stage-9", "c" * 40, 1e9 + 7200, walks_kept)
-        assert "(2, the last of ccccccccc" in full_walk_before("stage-9", "d" * 40, 1e9 + 7300, walks_kept, note=False)
-        assert full_walk_before("stage-10", "e" * 40, 1e9 + 40 * 86400, walks_kept) == "" and "stage-9" not in open(walks_kept).read()
+        reach = lambda last: (["beer"], ["native/game/src/ui.cpp"])
+        g = lambda b, sha, at, again=None, r=reach: full_walk_guard(b, sha, at, again, walks_kept, r)
+        assert g("stage-9", "a" * 40, 1e9) == (True, "") and g("main", "b" * 40, 1e9) == (True, "")
+        goes, said = g("stage-9", "c" * 40, 1e9 + 7200)
+        assert not goes and "refused: stage-9 had a full walk already (1, the last of aaaaaaaaa, 2.0 h ago)" in said, said
+        assert "names beer" in said and "ui.cpp" in said and "ID=beer" in said and "AGAIN=" in said
+        goes, said = g("stage-9", "c" * 40, 1e9 + 7200, r=lambda last: ([], []))
+        assert not goes and "no walk is needed" in said
+        goes, said = g("stage-9", "d" * 40, 1e9 + 7300, "the full walk's fix reaches every experiment")
+        assert goes and "walked again: the full walk's fix" in said and "(1, the last of aaaaaaaaa" in said
+        assert json.load(open(walks_kept))["stage-9"][-1]["again"].startswith("the full walk's fix")
+        assert g("stage-10", "e" * 40, 1e9 + 40 * 86400) == (True, "") and "stage-9" not in open(walks_kept).read()
+        # what a walk runs, the stage's own since the last walk: an experiment's file names it; code names none;
+        # documents, tests, tools and main's files are none
+        files = {"bench/smooth/beer.json": ("x", "m"), "data/ksp_tables.json": ("y", "m"), "native/game/src/ui.cpp": ("z", "m"),
+                 "native/lab/main_same.cpp": ("w", "w"), "docs/TDD_9.md": ("v", "m"), "native/tests/game/test_ui.cpp": ("u", "m"),
+                 "tools/x.py": ("t", "m"), "data/sources.json": ("s", "m"), "native/hosts/chemsim/x.cpp": ("r", "m"),
+                 "engines/godot/x.gd": ("q", "m")}
+        def fake_git(*a):
+            if a[0] == "diff":
+                return "\n".join(files)
+            ref, f = a[-1].split(":", 1)
+            return files[f][0 if ref == "HEAD" else 1]
+        assert walk_reach("l", git_=fake_git, ids=["beer", "ksp", "rate"]) == (
+            ["beer", "ksp"], ["native/game/src/ui.cpp", "data/sources.json"])
         # a walk that did not end, and a file that holds none
         assert go(walk(played=False, why="stuck")) == 1
         with open(path, "w") as f:

@@ -259,7 +259,12 @@ nor is replaced by it.
   - First walk the few experiments the change is most likely to touch (`make smooth-check ID=a,b`).
   - Where the full walk finds a row and the fix is narrow, walk again only what the fix reaches, and say so in the ask.
   - A merge of main alone asks for no new walk. Nor does a stage whose digests all hold and that changes no drawing.
-  - A stage's second full walk is warned of as it starts (`!! smooth: ... had a full walk already`), not refused.
+  - (Stage 724, `docs/TDD_724_ONE_WALK.md`) A stage's second full walk is refused (`!! smooth: refused: ... had a full
+    walk already`), naming what the stage changed since the last that a walk runs: the experiments its changed files
+    name (walk those: `make smooth-check ID=a,b`), the code and data that may reach any, or that nothing a walk runs
+    changed (documents, tests, tools, other hosts, main's files alone). `AGAIN='why'` walks every experiment again, the
+    reason noted (say it in the ask). The same holds for a walk asked by hand (`make remote CMD='... smooth {item}'`
+    over every experiment, `AGAIN=` there too).
 - (Stage 678) **The long experiments' instructions, once a day** (`tools/pace_daily.py`, started by a `make` when no slot is
   held): main's tip held to `data/pace.json` where `make land`'s hold does not reach (`check_pace.py --hold TOOL long`); one
   dearer is an alarm to the inbox. By hand: `python3 -I tools/pace_daily.py run`; its log `~/Library/Caches/chem-game-v2/pace/daily.log`.
