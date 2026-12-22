@@ -61,7 +61,7 @@ struct Data {
 	std::string modes_kind = "beaker";
 	double modes_ml = 250.0;
 	int modes_n = 2;
-	double strike_pa_s = 3.1e-4, contact_wood_s = 5e-4, contact_metal_s = 2e-4, contact_glass_s = 5e-5, contact_soft_s = 2e-3;
+	double strike_pa_s = 2.05e-3, contact_wood_s = 5e-4, contact_metal_s = 2e-4, contact_glass_s = 5e-5, contact_soft_s = 2e-3;
 	double burst_pa_s = 8e-3; // (Stage 745) a vessel's glass bursting: one hard blow over its whole wall
 	// (Stage 769) a burner's flame: its roar a share `roar_efficiency` of its heat release radiated as sound, the more
 	// as it premixes (roar_premix of it with its air shut, all of it at its air open, as the opening to roar_air_power),
