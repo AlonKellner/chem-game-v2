@@ -284,7 +284,7 @@ def keep(files, cache):
 
 
 def run_ref(text):
-    m = re.search(r"pushed (run/\S+?);?\s", text)
+    m = re.search(r"(?:pushed |remote: )(run/[^\s:;]+)", text)  # (Stage 716: or given to the Mac's keeper)
     return m.group(1) if m else None
 
 
@@ -410,6 +410,7 @@ def self_test():
     self_test_store()
     assert run_ref("remote: pushed run/stage-481/728c0bfa8; `tools/remote.py wait ...`") == "run/stage-481/728c0bfa8"
     assert run_ref("nothing") is None
+    assert run_ref("remote: run/stage-716/e2a5162a2: 18 jobs, given to this Mac's keeper: pushed at once ...") == "run/stage-716/e2a5162a2"
     assert "{item}" in shard_command() and "$OUT" in shard_command()
     plume = KINDS["plume"]  # (Stage 716) the plumes' the same, by their own names
     assert shard_command(plume).startswith("g=$(ls native/build*/chem_plumegen") and '--run "{item}"' in shard_command(plume)

@@ -101,7 +101,7 @@ auto Ui::Impl::note_flows() -> void {
 			continue;
 		}
 		Flowing &f = flowing[v.id];
-		note_streak(v, f);
+		note_plumes(v, f);
 		// (Stage 666) a command run with no step (the tutorial's clock standing as a pipette draws up) changes it too, at once
 		const bool stood = f.ticks == view.ticks;
 		if (stood && v.liquid_ml == f.ml && v.condensed_ml == f.all) {
@@ -148,63 +148,62 @@ auto Ui::Impl::note_flows() -> void {
 	}
 }
 
-// (Stage 716, GAME_SPEC §11 What comes in) what has landed and is yet to blend: each landing's volume, coming in over
-// ARRIVE_S of the screen's clock (smoothstep), fading as the vessel blends it, 1 - 0.05^(t / theta) of it blended
-// after t s of the lab's (Stage 697's law, Fort and Jirout's logarithmic decay), its blend time its stirrer's or its
-// landing's own power's, the shorter. Those in are kept as one amount at a lab's second, so its closed form holds
-// over any time the blend time does not change at
-auto Ui::Impl::unmixed_ml(const Flowing &f, double at) const -> double {
-	if (!(f.theta > 0.0)) {
+// (Stage 716, GAME_SPEC §13.4 What it brings, where it lands) what of a drop's plume is drawn at the lab's second `at`:
+// coming in over ARRIVE_S of it (smoothstep: the drop as it enters), fading as its vessel blends it (1 - 0.05^(t /
+// theta) of it blended after t s, Stage 697's law, Fort and Jirout's logarithmic decay; its blend time its stirrer's or
+// its landing's own power's, the shorter), and over the last fifth of its run's ages (its run ends: what is left of it
+// is the vessel's own colour, which holds the drop already)
+auto Ui::Impl::plume_kept(const Flowing &f, const Flowing::Plume &p, double at) const -> double {
+	const double t = at - p.at;
+	if (!(f.theta > 0.0) || p.run == nullptr || p.run->ages.empty() || t < 0.0) {
 		return 0.0;
 	}
-	const auto kept = [&](double since) { return chem::portable::exp(-std::max(at - since, 0.0) / f.theta * 2.995732273553991); }; // (0.05^x: ln 20)
-	double ml = f.unmixed * kept(f.unmixed_at);
-	for (const Flowing::Landing &l : f.landing) {
-		const double u = std::clamp((clock - l.since) / ARRIVE_S, 0.0, 1.0);
-		ml += l.ml * u * u * (3.0 - 2.0 * u) * kept(l.at);
-	}
-	return ml;
+	const double u = std::clamp(t / ARRIVE_S, 0.0, 1.0), last = p.run->ages.back() * p.unit_s;
+	const double e = std::clamp((last - t) / (0.2 * last), 0.0, 1.0);
+	return u * u * (3.0 - 2.0 * u) * e * e * (3.0 - 2.0 * e) * chem::portable::exp(-t / f.theta * 2.995732273553991); // (0.05^x: ln 20)
 }
 
-// (Stage 716) a step's landings noted: those come in made one amount, the blend time as the step left it, what landed
-// since the last step (the lab's count's growth) a landing of its own, and the mixes taken again where they are due
-auto Ui::Impl::note_streak(const ItemView &v, Flowing &f) -> void {
+// (Stage 716) a step's landings noted: what landed since the last step, while it came as drops into a liquid it sinks
+// in, a drop's plume (several drops in one step: one plume of all of them); those gone dropped; the blend time as the
+// step left it; the mixes taken again where they are due
+auto Ui::Impl::note_plumes(const ItemView &v, Flowing &f) -> void {
+	namespace dp = lab::drop_plume;
 	const double now_s = seconds_of_ticks(view.ticks);
-	if (f.landed >= 0.0 && (v.landed_ml < f.landed || now_s < f.unmixed_at)) {
-		f.unmixed = 0.0; // (a load, a clock set back: none)
-		f.landing.clear();
+	if (f.landed >= 0.0 && (v.landed_ml < f.landed || (!f.plumes.empty() && now_s < f.plumes.back().at))) {
+		f.plumes.clear(); // (a load, a clock set back: none)
 	}
-	if (f.theta > 0.0) {
-		const auto kept = [&](double since) { return chem::portable::exp(-std::max(now_s - since, 0.0) / f.theta * 2.995732273553991); };
-		double ml = f.unmixed * kept(f.unmixed_at);
-		std::erase_if(f.landing, [&](const Flowing::Landing &l) {
-			if (clock - l.since < ARRIVE_S) {
-				return false;
-			}
-			ml += l.ml * kept(l.at);
-			return true;
-		});
-		f.unmixed = ml < STREAK_GONE_ML ? 0.0 : ml;
-	}
-	f.unmixed_at = now_s;
 	const double stirred = v.blend_s > 0.0 ? v.blend_s : 0.0, landing = v.landing_blend_s > 0.0 ? v.landing_blend_s : 0.0;
 	f.theta = stirred > 0.0 && landing > 0.0 ? std::min(stirred, landing) : std::max(stirred, landing);
-	if (!(f.theta > 0.0)) {
-		f.unmixed = 0.0;
-		f.landing.clear();
-	}
+	std::erase_if(f.plumes, [&](const Flowing::Plume &p) { return now_s - p.at > ARRIVE_S && plume_kept(f, p, now_s) < PLUME_GONE; });
 	const double came = f.landed >= 0.0 ? v.landed_ml - f.landed : 0.0;
 	f.landed = v.landed_ml;
-	if (came > 0.0 && f.theta > 0.0 && landing > 0.0 && !v.landed_from.empty()) {
-		f.landing.push_back({ clock, now_s, came });
-		f.stream_cm = v.landed_cm;
+	if (came > 0.0 && f.theta > 0.0 && v.landed_drops && v.landed_g > 0.0 && v.liquid_nu > 0.0 && v.liquid_cm > 0.0 && !v.landed_from.empty() && !(v.split > 0.0)) {
+		// its radius (all that came, as one drop), its buoyant Reynolds number, its ring's start (Peck and Sigurdson's
+		// sixth of its landing speed: data/drop_plume.json), its floor in its radii
+		Flowing::Plume p;
+		p.at = now_s;
+		p.a_cm = chem::portable::cbrt(3.0 * came / (4.0 * PI));
+		const double a = p.a_cm / 100.0, sinks = std::sqrt(v.landed_g * a); // (its buoyant speed, m/s)
+		p.unit_s = a / sinks;
+		p.run = &dp::nearest(sinks * a / v.liquid_nu, dp::ring_of_landing() * v.landed_m_s / sinks, v.liquid_cm / p.a_cm);
+		// (its own: a hash of the second it landed at, so the same drop is drawn alike at every frame and in every run)
+		uint64_t h = 1469598103934665603ULL;
+		const unsigned char *b = reinterpret_cast<const unsigned char *>(&p.at);
+		for (size_t i = 0; i < sizeof p.at; ++i) {
+			h = (h ^ b[i]) * 1099511628211ULL;
+		}
+		p.stretch = 1.0 + 0.1 * (static_cast<double>(h & 0xffff) / 65535.0 - 0.5);
+		p.lean = 0.15 * (static_cast<double>((h >> 16) & 0xffff) / 65535.0 - 0.5);
+		if (p.run->grid_x > 0) {
+			f.plumes.push_back(p);
+		}
 		if (v.landed_from != f.from) {
 			f.from = v.landed_from;
 			f.mixed_at = -1.0e9;
 		}
 	}
-	if (f.streaks() && clock - f.mixed_at >= STREAK_MIX_S && !f.from.empty()) {
-		f.mixes = lab->mixed(v.id, f.from, STREAK_SHARES);
+	if (f.streaks() && clock - f.mixed_at >= PLUME_MIX_S && !f.from.empty()) {
+		f.mixes = lab->mixed(v.id, f.from, PLUME_SHARES);
 		f.mixed_at = clock;
 	}
 }
@@ -262,9 +261,9 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 	}
 	const auto f = v.kind == "vessel" ? flowing.find(v.id) : flowing.end();
 	const bool comes = f != flowing.end() && std::any_of(f->second.arriving.begin(), f->second.arriving.end(), [&](const auto &a) { return clock - a.since < ARRIVE_S; });
-	// (Stage 716, GAME_SPEC §11 What comes in) what has landed and is yet to blend, at the frame's lab second
-	const double unmixed = f != flowing.end() && f->second.streaks() && f->second.mixes.size() == STREAK_SHARES.size() && !(v.split > 0.0) ? unmixed_ml(f->second, seconds_of_ticks(view.ticks) + ahead_s()) : 0.0;
-	if (more == 0.0 && out == 0.0 && !comes && !(unmixed > 0.0)) {
+	// (Stage 716, GAME_SPEC §13.4) its drops' plumes, at the frame's lab second
+	const bool plumes = f != flowing.end() && f->second.streaks() && f->second.mixes.size() == PLUME_SHARES.size() && !(v.split > 0.0);
+	if (more == 0.0 && out == 0.0 && !comes && !plumes) {
 		return v;
 	}
 	ItemView &at = drawn_items.emplace_back(v);
@@ -310,27 +309,65 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 		at.liquid_ml -= liquid - l.liquid_ml;
 		at.condensed_ml -= solution - l.solution_ml();
 	}
-	// (Stage 716) its streak: a cone down from where the stream lands (its axis), the stream's width at the surface and
-	// widening as a round jet whose flux grows by what it entrains (Ricou and Spalding's, the kernel's own law, Stage 51:
-	// Q / Q0 = 1 + 0.32 d / d0 at d down, so its top-hat radius grows 0.16 of the way), to the floor and no wider than the
-	// vessel. In it the stream's share of what is there 1 / (1 + 0.32 d / d0), as the jet carries it while it runs; what is
-	// yet to blend under what that jet holds, its share as much less all down it (a drop's, a stream's as it fades)
-	if (const glass::Vessel *g = unmixed > 0.0 ? glass_of(at) : nullptr; g != nullptr && at.liquid_ml > 0.0) {
+	// (Stage 716) its drops' plumes: each its run's frames at its age (between the two about it), scaled by its radius and
+	// time and placed at its axis (the vessel's: declared), its floor the vessel's, its own stretch and lean; summed on a
+	// grid over the vessel's liquid, each band's column (cm) along a line of sight, by how much of it is drawn
+	if (const glass::Vessel *g = plumes ? glass_of(at) : nullptr; g != nullptr && at.liquid_ml > 0.0) {
 		const Flowing &s = f->second;
-		const double level = g->level(at.liquid_ml), floor = g->floor, depth = level - floor;
-		const double r0 = std::max(0.5 * s.stream_cm, 0.01), spread = chem::jet_entrains(1.0, 1.0) / std::sqrt(PI), thins = spread / r0;
-		double holds = 0.0; // what the jet holds of the stream, mL
-		constexpr int SLICES = 16;
-		for (int k = 0; k < SLICES && depth > 0.0; ++k) {
-			const double d = (k + 0.5) / SLICES * depth, r = std::min(r0 + spread * d, g->radius_inside(level - d));
-			holds += PI * r * r * depth / SLICES / (1.0 + thins * d);
+		const double level = g->level(at.liquid_ml), floor = g->floor, depth = level - floor, now_s = seconds_of_ticks(view.ticks) + ahead_s();
+		ItemView::Plume &grid = at.plume;
+		grid.half_cm = g->radius_inside(0.5 * (level + floor));
+		grid.nx = PLUME_NX;
+		grid.nz = PLUME_NZ;
+		grid.left_cm = -grid.half_cm;
+		grid.cell_cm = 2.0 * grid.half_cm / PLUME_NX;
+		grid.cell_h_cm = depth / PLUME_NZ;
+		grid.columns.assign(static_cast<size_t>(PLUME_NX * PLUME_NZ * 4), 0.0f);
+		bool any = false;
+		for (const Flowing::Plume &p : s.plumes) {
+			const double kept = depth > 0.0 ? plume_kept(s, p, now_s) : 0.0;
+			if (!(kept > 0.0)) {
+				continue;
+			}
+			const lab::drop_plume::Run &r = *p.run;
+			const double age = (now_s - p.at) / p.unit_s;
+			const auto upper = std::upper_bound(r.ages.begin(), r.ages.end(), age);
+			const size_t hi = std::min(static_cast<size_t>(upper - r.ages.begin()), r.ages.size() - 1), lo = hi > 0 ? hi - 1 : 0;
+			const double between = hi > lo ? std::clamp((age - r.ages[lo]) / (r.ages[hi] - r.ages[lo]), 0.0, 1.0) : 0.0;
+			const double a = p.a_cm * p.stretch, cell_x = r.half_width_radii / r.grid_x, cell_z = r.height_radii / r.grid_z;
+			const double z_scale = r.height_radii / depth; // (its floor the vessel's: radii a cm down)
+			for (int z = 0; z < PLUME_NZ; ++z) {
+				const double deep = (z + 0.5) * grid.cell_h_cm, rz = deep * z_scale / cell_z - 0.5;
+				if (rz < -0.5 || rz > r.grid_z - 0.5) {
+					continue;
+				}
+				const int z0 = std::clamp(static_cast<int>(std::floor(rz)), 0, r.grid_z - 1), z1 = std::min(z0 + 1, r.grid_z - 1);
+				const double fz = std::clamp(rz - z0, 0.0, 1.0);
+				for (int x = 0; x < PLUME_NX; ++x) {
+					const double across = grid.left_cm + (x + 0.5) * grid.cell_cm - p.lean * deep;
+					const double rx = std::fabs(across) / a / cell_x - 0.5;
+					if (rx > r.grid_x - 0.5) {
+						continue;
+					}
+					const int x0 = std::clamp(static_cast<int>(std::floor(rx)), 0, r.grid_x - 1), x1 = std::min(x0 + 1, r.grid_x - 1);
+					const double fx = std::clamp(rx - x0, 0.0, 1.0);
+					for (int b = 0; b < 4; ++b) {
+						const auto read = [&](size_t k) {
+							return (1.0 - fz) * ((1.0 - fx) * r.column(k, x0, z0, b) + fx * r.column(k, x1, z0, b)) + fz * ((1.0 - fx) * r.column(k, x0, z1, b) + fx * r.column(k, x1, z1, b));
+						};
+						const double column = ((1.0 - between) * read(lo) + between * read(hi)) * a * kept;
+						if (column > 0.0) {
+							grid.columns[static_cast<size_t>((z * PLUME_NX + x) * 4 + b)] += static_cast<float>(column);
+							any = true;
+						}
+					}
+				}
+			}
 		}
-		at.streak.radius_cm = r0;
-		at.streak.spread = spread;
-		at.streak.share = holds > 0.0 ? std::min(unmixed / holds, 1.0) : 0.0;
-		at.streak.thins = thins;
-		at.streak.half_cm = g->radius_inside(0.5 * (level + floor));
-		at.streak.mixes = s.mixes;
+		grid.mixes = any ? s.mixes : std::vector<LayerView>{};
+		if (!any) {
+			grid.columns.clear();
+		}
 	}
 	return at;
 }

@@ -524,6 +524,9 @@ struct Item : Air {
 	// step it landed in (W, its kinetic energy a second), with the stream's width as it landed (cm: its flow over its speed)
 	double landed_m3 = 0.0, landed_w = 0.0, landed_cm = 0.0;
 	int landed_from = -1;
+	// (Stage 716, GAME_SPEC §13.4) and that landing's speed (m/s), and whether it came as drops (its tip dripping)
+	double landed_m_s = 0.0;
+	bool landed_drops = false;
 	// (Stage 560, GAME_SPEC §13 Shaken by hand) the power a hand shaking it gives each kilogram of its liquid, W/kg (0: not)
 	double shaken = 0.0;
 	// (Stage 473, GAME_SPEC §11 A sediment as strata) what lies, as the deposits it arrived in, from the floor up: each its
@@ -1451,6 +1454,8 @@ struct Lab::Impl {
 	// (Stage 716) the time its liquid takes to blend what lands in it (Stage 697's law, s; 0: never), by its stirrer as it
 	// turns now, and by the last landing's own power with the stream's width as its stirrer's
 	void blend_times(const Item &x, double &stirred, double &landing) const;
+	// (Stage 716, GAME_SPEC §13.4) what a drop's plume in it is solved by, as the last landed (ItemView's landed_drops on)
+	void plume_numbers(const Item &x, ItemView &v) const;
 	// what is aloft of the vessels no tip or lip was seen to this step lands too (a pour ended, an outlet taken off)
 	void air_lands();
 	static constexpr double LIP_BACK_S = 0.2; // a lip's liquid, no longer passed over it, is back behind it within this

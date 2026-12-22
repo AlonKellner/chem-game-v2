@@ -1,5 +1,5 @@
-// What comes in drawn as a streak where it lands, fading as the vessel blends it (Stage 716, GAME_SPEC §11 What comes
-// in, §18 SM1): a base's drops run into an acid with phenolphthalein are pink where they land and gone once stirred in.
+// A drop's plume where it lands, fading as the vessel blends it (Stage 716, GAME_SPEC §13.4 What it brings, where it
+// lands, §18 SM1): a base's drops into an acid with phenolphthalein are pink where they sink and gone once stirred in.
 #include "lab/lab.hpp"
 #include "lab/ui.hpp"
 #include "lab/optics_scene.hpp"
@@ -48,9 +48,9 @@ Seen seen(lab::Ui &ui) {
 	return out;
 }
 
-// (a look: STREAK_SHOTS=dir writes the flask as the truth draws it, a PPM)
+// (a look: PLUME_SHOTS=dir writes the flask as the truth draws it, a PPM)
 void shot(lab::Ui &ui, const std::string &name) {
-	const char *dir = std::getenv("STREAK_SHOTS");
+	const char *dir = std::getenv("PLUME_SHOTS");
 	if (dir == nullptr) {
 		return;
 	}
@@ -75,7 +75,7 @@ void shot(lab::Ui &ui, const std::string &name) {
 
 } // namespace
 
-TEST_CASE("streak: a base's drops into an acid with phenolphthalein are pink where they land, and fade as the stirred flask blends them (Stage 716)") {
+TEST_CASE("plume: a base's drops into an acid with phenolphthalein are pink where they sink, and fade as the stirred flask blends them (Stage 716)") {
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(BENCH, why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
@@ -89,7 +89,7 @@ TEST_CASE("streak: a base's drops into an acid with phenolphthalein are pink whe
 	}
 	const Seen before = seen(*ui);
 	shot(*ui, "before");
-	run(R"({"do": "cap", "item": "burette", "to": 0.3})");
+	run(R"({"do": "cap", "item": "burette", "to": 0.05})");
 	for (int k = 0; k < 30; ++k) {
 		ui->frame(frame);
 		if (k == 20) {
@@ -114,10 +114,10 @@ TEST_CASE("streak: a base's drops into an acid with phenolphthalein are pink whe
 		if (k % 120 == 0 && !frames.empty()) {
 			const lab::LabView v = ui->lab().view();
 			const auto f = std::find_if(v.items.begin(), v.items.end(), [](const lab::ItemView &i) { return i.id == "flask"; });
-			MESSAGE("frame " << k << ": pink " << frames.back().pink << "; landed " << f->landed_ml << " mL from '" << f->landed_from << "', blend " << f->blend_s << " s, the landing's " << f->landing_blend_s << " s");
+			MESSAGE("frame " << k << ": pink " << frames.back().pink << "; landed " << f->landed_ml << " mL from '" << f->landed_from << "' (drops: " << f->landed_drops << "), blend " << f->blend_s << " s, the landing's " << f->landing_blend_s << " s");
 		}
 	}
-	// (SM1: no frame changes it by more than a share of what the streak's coming and going does)
+	// (SM1: no frame changes it by more than a share of what the plume's coming and going does)
 	const auto apart = [](const Seen &a, const Seen &b) {
 		double d = 0.0;
 		for (size_t i = 0; i < a.grid.size(); ++i) {
@@ -136,7 +136,7 @@ TEST_CASE("streak: a base's drops into an acid with phenolphthalein are pink whe
 	CHECK(step < 0.35 * whole); // (and not at once)
 }
 
-TEST_CASE("streak: the lab counts what lands in a vessel and from which, and its mixes with the liquid it lands in are the kernel's solve of them, changing nothing (Stage 716)") {
+TEST_CASE("plume: the lab counts what lands in a vessel, from which and as drops, what a drop's plume is solved by, and its mixes with the liquid it lands in are the kernel's solve of them, changing nothing (Stage 716)") {
 	std::string why;
 	std::unique_ptr<lab::Lab> lab = lab::Lab::open(BENCH, why);
 	REQUIRE_MESSAGE(lab != nullptr, why);
@@ -148,15 +148,25 @@ TEST_CASE("streak: the lab counts what lands in a vessel and from which, and its
 	CHECK(flask().landed_ml == 0.0);
 	CHECK(flask().landed_from.empty());
 	run(R"({"do": "attach", "item": "burette", "to": "flask"})");
-	run(R"({"do": "cap", "item": "burette", "to": 0.3})");
-	run(R"({"do": "wait", "seconds": 1})");
-	run(R"({"do": "cap", "item": "burette", "to": 0})");
+	run(R"({"do": "cap", "item": "burette", "to": 0.05})");
+	run(R"({"do": "wait", "seconds": 4})");
 	const lab::ItemView f = flask();
-	MESSAGE("landed " << f.landed_ml << " mL from '" << f.landed_from << "', its stream " << f.landed_cm << " cm, the landing's blend " << f.landing_blend_s << " s");
+	MESSAGE("landed " << f.landed_ml << " mL from '" << f.landed_from << "' (drops " << f.landed_drops << ", each " << f.landed_drop_ml << " mL at " << f.landed_m_s << " m/s, g' " << f.landed_g
+	                  << " m/s^2), its liquid's nu " << f.liquid_nu << " m^2/s and depth " << f.liquid_cm << " cm, the landing's blend " << f.landing_blend_s << " s");
 	CHECK(f.landed_ml > 0.05);
 	CHECK(f.landed_from == "burette");
-	CHECK(f.landed_cm > 0.0);
 	CHECK(f.landing_blend_s > 0.0);
+	// what its plume is solved by: a burette's drop (Tate's law, some 0.05 mL), landing at a few tenths of a m/s, a 0.1 M
+	// base a little denser than the acid it lands in (Delta rho / rho some 0.4 %), water's viscosity, the flask's depth
+	CHECK(f.landed_drops);
+	CHECK(f.landed_drop_ml > 0.02);
+	CHECK(f.landed_drop_ml < 0.1);
+	CHECK(f.landed_m_s > 0.1);
+	CHECK(f.landed_g > 0.0);
+	CHECK(f.landed_g < 0.2);
+	CHECK(f.liquid_nu == doctest::Approx(1.0e-6).epsilon(0.1));
+	CHECK(f.liquid_cm > 1.0);
+	run(R"({"do": "cap", "item": "burette", "to": 0})");
 	CHECK(f.blend_s == 0.0); // (nothing stirs it)
 	run(R"({"do": "stir", "vessel": "flask", "on": true})");
 	run(R"({"do": "wait", "seconds": 1})");
@@ -164,10 +174,10 @@ TEST_CASE("streak: the lab counts what lands in a vessel and from which, and its
 	// the mixes: the base's share falling, phenolphthalein's coloured form with it (the flask stays acid as a whole)
 	const std::string digest = lab->digest();
 	const uint64_t stamp = lab->stamp();
-	const std::vector<lab::LayerView> mixes = lab->mixed("flask", "burette", lab::STREAK_SHARES);
+	const std::vector<lab::LayerView> mixes = lab->mixed("flask", "burette", lab::PLUME_SHARES);
 	CHECK(lab->digest() == digest);
 	CHECK(lab->stamp() == stamp);
-	REQUIRE(mixes.size() == lab::STREAK_SHARES.size());
+	REQUIRE(mixes.size() == lab::PLUME_SHARES.size());
 	const auto mol = [](const lab::LayerView &l, const std::string &species) {
 		double m = 0.0;
 		for (const lab::SubstanceView &s : l.contents) {
@@ -176,10 +186,10 @@ TEST_CASE("streak: the lab counts what lands in a vessel and from which, and its
 		return m;
 	};
 	for (size_t k = 0; k < mixes.size(); ++k) {
-		MESSAGE("share " << lab::STREAK_SHARES[k] << ": " << mixes[k].liquid_ml << " mL, hydroxide " << mol(mixes[k], "hydroxide_ion") << " mol, the pink form " << mol(mixes[k], "phenolphthalein_dianion") << " mol");
+		MESSAGE("share " << lab::PLUME_SHARES[k] << ": " << mixes[k].liquid_ml << " mL, hydroxide " << mol(mixes[k], "hydroxide_ion") << " mol, the pink form " << mol(mixes[k], "phenolphthalein_dianion") << " mol");
 		CHECK(mixes[k].liquid_ml > 0.0);
 	}
-	CHECK(mol(mixes[0], "hydroxide_ion") > mol(mixes[4], "hydroxide_ion"));
-	CHECK(mol(mixes[1], "phenolphthalein_dianion") > 10.0 * mol(mixes[4], "phenolphthalein_dianion")); // (pink where the base is a quarter)
-	CHECK(lab->mixed("flask", "nothing", lab::STREAK_SHARES).empty());
+	CHECK(mol(mixes[0], "hydroxide_ion") > mol(mixes[3], "hydroxide_ion"));
+	CHECK(mol(mixes[1], "phenolphthalein_dianion") > 10.0 * mol(mixes[3], "phenolphthalein_dianion")); // (pink where the base is a quarter)
+	CHECK(lab->mixed("flask", "nothing", lab::PLUME_SHARES).empty());
 }

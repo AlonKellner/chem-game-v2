@@ -59,8 +59,6 @@ const int LWIR_ROW = 301; // a row's long-wave segment (Stage 46): at 20 nm from
 const int ROWS_PER_SET = 11;
 const int BUBBLE_ROW = 6; // what a vessel's bubbles turn back, their albedo (Stage 45)
 const int BANDS_ROW = 7; // a layered vessel's bands (Stage 47)
-const int STREAK_KNOTS = 5; // (Stage 716) a streak's mixes, 4^-i the stream's share in the i-th (lab::STREAK_SHARES)
-const float STREAK_LAST = 256.0; // and over its last's share
 const int BAND_STRIDE = 8; // (Stage 455) a band's entry: its set, bottom, top, middle, the shares it runs on into its neighbours by
 const int BAND_INDEX_RUNS = 6; // (Stage 537) and from here those its index does
 const int MAX_BANDS = 41; // (Stage 316: under HELD_AT)
@@ -2303,6 +2301,9 @@ struct Wet {
 	float a_w;
 	int b_on; // and b's
 	float b_w;
+	// (Stage 716) a drop's plumes there: each band's mix's set (lab::PLUME_SHARES), and its share of the ray's chord
+	ivec4 plume;
+	vec4 plume_w;
 };
 
 Wet liquid_place(int body, int rows, vec2 p) {
@@ -2315,6 +2316,8 @@ Wet liquid_place(int body, int rows, vec2 p) {
 	at.a_w = 0.0;
 	at.b_on = -1;
 	at.b_w = 0.0;
+	at.plume = ivec4(-1);
+	at.plume_w = vec4(0.0);
 	// (Stage 112) a split vessel's gradient across: each side's band at the place's height, mixed by the share of the
 	// right's matter the error-function profile puts there (an absorbance is linear in what absorbs): on the left
 	// a * erfc(-x / l), on the right 1 - b * erfc(x / l), a and b the shares of the difference in each side's liquid (a
@@ -2346,29 +2349,40 @@ Wet liquid_place(int body, int rows, vec2 p) {
 			at.b_w = band.w;
 		}
 	}
-	// (Stage 716, GAME_SPEC §11 What comes in) a streak where a stream lands: a cone down from the surface about the
-	// vessel's axis, a mix of what landed and the liquid it took in, read as a split's other side is, by the share of the
-	// ray's chord through the liquid that the cone's chord is there (each taken as a circle's, about the axis). The
-	// stream's share of the mix there, its share at the surface over 1 + thins d; drawn between the two of the lab's mixes
-	// (STREAK_KNOTS, 4^-i the stream's share in the i-th) about it, by its share's log; one under the last as the last at
-	// its share of it
+	// (Stage 716, GAME_SPEC §13.4 What it brings, where it lands) drops' plumes: each band's column along the ray (cm) read
+	// between the grid's cells about the place (across from the vessel's axis, down from its surface), over the ray's
+	// chord through the liquid (taken as a circle's, about the axis): each band's share of what the ray crosses there,
+	// read as its mix's (an absorbance is linear in what absorbs), the rest the liquid's own
 	if (right < -0.5) {
 		int set = int(-right) * ROWS_PER_SET * ROW;
-		float depth = row_value(set + 2) - band_level(body, p);
-		if (depth >= 0.0) {
-			float r = row_value(set) + row_value(set + 1) * depth;
+		float nx = row_value(set);
+		float nz = row_value(set + 1);
+		float gx = (axis_cm(body, p) - row_value(set + 2)) / row_value(set + 3) - 0.5;
+		float gz = (row_value(set + 4) - band_level(body, p)) / row_value(set + 5) - 0.5;
+		if (gx > -0.5 && gx < nx - 0.5 && gz > -0.5 && gz < nz - 0.5) {
+			int x0 = clamp(int(floor(gx)), 0, int(nx) - 1);
+			int z0 = clamp(int(floor(gz)), 0, int(nz) - 1);
+			int x1 = min(x0 + 1, int(nx) - 1);
+			int z1 = min(z0 + 1, int(nz) - 1);
+			float fx = clamp(gx - float(x0), 0.0, 1.0);
+			float fz = clamp(gz - float(z0), 0.0, 1.0);
+			int grid = set + ROW;
+			int width = int(nx) * 4;
+			vec4 column = vec4(0.0);
+			for (int b = 0; b < 4; b++) {
+				float c00 = row_value(grid + z0 * width + x0 * 4 + b);
+				float c10 = row_value(grid + z0 * width + x1 * 4 + b);
+				float c01 = row_value(grid + z1 * width + x0 * 4 + b);
+				float c11 = row_value(grid + z1 * width + x1 * 4 + b);
+				column[b] = mix(mix(c00, c10, fx), mix(c01, c11, fx), fz);
+			}
 			float x = axis_cm(body, p);
-			float cone = sqrt(max(r * r - x * x, 0.0));
-			if (cone > 0.0) {
-				float half_w = max(row_value(set + 5), r);
-				float share = row_value(set + 3) / (1.0 + row_value(set + 4) * depth);
-				float knot = log(1.0 / share) * 0.72134752; // (1 / ln 4)
-				int lo = min(int(knot), STREAK_KNOTS - 2);
-				at.b = int(row_value(set + 6 + lo)) * ROWS_PER_SET * ROW;
-				at.b_on = int(row_value(set + 7 + lo)) * ROWS_PER_SET * ROW;
-				at.b_w = clamp(knot - float(lo), 0.0, 1.0);
-				float strength = knot > float(STREAK_KNOTS - 1) ? share * STREAK_LAST : 1.0;
-				at.w = strength * min(cone / sqrt(max(half_w * half_w - x * x, cone * cone)), 1.0);
+			float half_w = row_value(set + 6);
+			float chord = 2.0 * sqrt(max(half_w * half_w - x * x, 0.0));
+			float all = column.x + column.y + column.z + column.w;
+			if (chord > 0.0 && all > 0.0) {
+				at.plume_w = column / max(chord, all);
+				at.plume = ivec4(int(row_value(set + 7)), int(row_value(set + 8)), int(row_value(set + 9)), int(row_value(set + 10))) * (ROWS_PER_SET * ROW);
 			}
 		}
 	}
@@ -2384,9 +2398,19 @@ Wet liquid_place(int body, int rows, vec2 p) {
 float liquid_read(Wet at, int body, float nm) {
 	float side = at.b >= 0 ? 1.0 - at.w : 1.0;
 	float depth = 0.0;
+	// (Stage 716) a drop's plumes: each band's mix by its share of the chord, the liquid's own the rest
+	float plumed = at.plume_w.x + at.plume_w.y + at.plume_w.z + at.plume_w.w;
+	if (plumed > 0.0) {
+		for (int b = 0; b < 4; b++) {
+			if (at.plume[b] >= 0 && at.plume_w[b] > 0.0) {
+				depth = depth + at.plume_w[b] * row_at(at.plume[b], nm);
+			}
+		}
+		side = side * (1.0 - plumed);
+	}
 	for (int i = 0; i < 4; i++) {
 		int set = i == 0 ? at.a : (i == 1 ? at.a_on : (i == 2 ? at.b : at.b_on));
-		float share = i == 0 ? side * (1.0 - at.a_w) : (i == 1 ? side * at.a_w : (i == 2 ? at.w * (1.0 - at.b_w) : at.w * at.b_w));
+		float share = i == 0 ? side * (1.0 - at.a_w) : (i == 1 ? side * at.a_w : (i == 2 ? at.w * (1.0 - at.b_w) * (1.0 - plumed) : at.w * at.b_w * (1.0 - plumed)));
 		if (set >= 0 && share > 0.0) {
 			depth = depth + share * row_at(set, nm);
 		}
@@ -2880,6 +2904,8 @@ Spot spot_none() {
 	s.wet.a_w = 0.0;
 	s.wet.b_on = -1;
 	s.wet.b_w = 0.0;
+	s.wet.plume = ivec4(-1);
+	s.wet.plume_w = vec4(0.0);
 	s.warm.kind = 0;
 	s.warm.k_in = 0.0;
 	s.warm.k_wall = 0.0;

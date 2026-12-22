@@ -94,10 +94,9 @@ struct LayerView {
 	bool apart = false;
 };
 
-// (Stage 716, GAME_SPEC §11 What comes in) the stream's shares of the mixes a streak is drawn by: a quarter apart, the
-// first all stream (the shader's STREAK_KNOTS, base 4); one between two is drawn by their absorbances' mix, one under the
-// last as the last over its share of it
-inline constexpr std::array<double, 5> STREAK_SHARES{ 1.0, 0.25, 0.0625, 0.015625, 0.00390625 };
+// (Stage 716, GAME_SPEC §13.4 What it brings, where it lands) a drop's shares of the mixes its plume is drawn by: a quarter
+// apart, the first all drop (lab/drop_plume.hpp's KNOTS: its runs' bands)
+inline constexpr std::array<double, 4> PLUME_SHARES{ 1.0, 0.25, 0.0625, 0.015625 };
 
 struct ItemView {
 	std::string id;
@@ -447,16 +446,23 @@ struct ItemView {
 	double landed_ml = 0.0, blend_s = 0.0, landing_blend_s = 0.0;
 	double landed_cm = 0.0; // the stream's width as it last landed (cm: its flow over its speed)
 	std::string landed_from;
-	// and the streak as the screen draws it (the lab's view leaves it empty): a cone from where the stream lands, down its
-	// liquid, `radius_cm` in radius at its surface and `spread` cm wider a cm down; in it, a mix of what landed and the
-	// liquid it took in, the stream's share of it `share` at the surface and 1 + `thins` d times less d cm down (a jet's
-	// flux grows by what it entrains); `half_cm` the vessel's inside half width at its liquid's middle (the chord a ray
-	// crosses it by); `mixes` the lab's at STREAK_SHARES of the stream (none: no streak)
-	struct Streak {
-		double radius_cm = 0.0, spread = 0.0, share = 0.0, thins = 0.0, half_cm = 0.0;
+	// (Stage 716, GAME_SPEC §13.4) and what a drop's plume is solved by, as the last landed: whether it came as drops (a
+	// stream's plume is the next stage's: none), each drop's volume (mL: its tip's), its speed as it lands (m/s), its
+	// weight in the liquid it lands in (g (rho_drop - rho) / rho, m/s^2: under nought it rises), that liquid's kinematic
+	// viscosity (m^2/s) and its depth under where it lands (cm)
+	bool landed_drops = false;
+	double landed_drop_ml = 0.0, landed_m_s = 0.0, landed_g = 0.0, liquid_nu = 0.0, liquid_cm = 0.0;
+	// and the plumes as the screen draws them (the lab's view leaves it empty): each band's column along a line of sight
+	// (cm) on a grid across the vessel and down its liquid ([z][x][band], `nx` across from `left_cm` of its axis, `nz`
+	// down from its surface, each `cell_cm` by `cell_h_cm`), and the lab's mixes at PLUME_SHARES of what lands (none: no
+	// plume); `half_cm` the vessel's inside half width at its liquid's middle (the chord a ray crosses it by)
+	struct Plume {
+		int nx = 0, nz = 0;
+		double left_cm = 0.0, cell_cm = 0.0, cell_h_cm = 0.0, half_cm = 0.0;
+		std::vector<float> columns;
 		std::vector<LayerView> mixes;
 	};
-	Streak streak;
+	Plume plume;
 	// the gradient across their boundary: its profile's scale, 2 sqrt(D age) (its error function's argument's unit;
 	// 0: none, a sharp step), and the share of the difference across it that falls in the left's liquid and in the
 	// right's (each a half with no divider; the rest across the divider's slab)

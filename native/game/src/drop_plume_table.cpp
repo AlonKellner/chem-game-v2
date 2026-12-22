@@ -1,5 +1,6 @@
 // A drop's plume's runs as built (GAME_SPEC §13.4; Stage 716, lab/drop_plume.hpp): chem_plumegen's table, read once.
 #include "lab/drop_plume.hpp"
+#include "lab/drop_plume_table.hpp"
 #include "chem/math.hpp"
 
 #include <algorithm>
@@ -62,6 +63,8 @@ const std::vector<Run> &runs() {
 	}();
 	return all;
 }
+
+double ring_of_landing() { return RING_OF_LANDING; }
 
 const Run &nearest(double reynolds, double ring, double floor_radii) {
 	namespace pm = chem::portable;

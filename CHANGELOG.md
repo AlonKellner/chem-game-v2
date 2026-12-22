@@ -1,12 +1,17 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 716; what a stream brings drawn as a streak where it lands)
+## Unreleased (2026-12-22, Stage 716; a drop's plume where it lands, solved as the flames are)
 
-- What a stream brings into a vessel (a burette's drops, a pour) is drawn as a streak down from where it lands, of the
-  mix it makes there, fading as the vessel blends it (Stage 697's time, by its stirrer or by the landing's own power):
-  a base's drops are pink where they land in an acid with phenolphthalein and gone once blended (GAME_SPEC §11 What it
-  brings, where it lands; the inbox's q197 C). Its colour is the kernel's solve of each mix (`Lab::mixed`, changing
-  nothing). The drawing alone changed: no digest moves.
+- A drop that lands in a liquid it sinks in (a burette's, a pipette's) is drawn as its plume: solved ahead about its
+  axis as the flames are (`chem_plumegen`, `data/drop_plume.json`: 18 runs over its buoyant Reynolds number, its
+  ring's start and its floor, 19 cells a drop radius), each drop played by its age, scaled by its radius and time,
+  coming in smoothly, sinking as a ring and fading as the vessel blends it (Stage 697's time, by its stirrer or by the
+  landing's own power), a vessel's drops overlapping: a base's drops sink pink into an acid with phenolphthalein and
+  are gone once blended (GAME_SPEC §11 What it brings, where it lands; the user's look, q241; the inbox's q257, q273,
+  q277). Its colour is the kernel's solve of each mix (`Lab::mixed`, changing nothing). The drawing alone changed: no
+  digest moves.
+- The runs are solved once on the runners and shared as the flames' rungs (`make plume-fields`; `tools/flame_fields.py
+  --kind plume`, `refs/store/plume-rungs`).
 - The roadmap's T-SEP-15 met; T-SEP-17, what lands held apart by the kernel, a row of its own.
 
 ## Unreleased (2026-12-22, Stage 697; a stirred vessel blends in its own time)

@@ -57,6 +57,7 @@ struct Job {
 
 struct Table {
 	nlohmann::json solve;
+	double ring_of_landing = 0.0;
 	std::vector<Job> jobs;
 };
 
@@ -74,6 +75,7 @@ bool table_of(const std::string &data, const fs::path &root, Table &t) {
 		return false;
 	}
 	t.solve = j.at("solve");
+	t.ring_of_landing = j.at("ring_of_landing").get<double>();
 	std::string sources;
 	for (const char *s : SOURCES) {
 		const std::string x = text_of(root / s, ok);
@@ -193,6 +195,9 @@ bool write_inc(const std::string &out, const Table &t) {
 		}
 		o << "\tnullptr };\n";
 	}
+	char ring[64];
+	std::snprintf(ring, sizeof ring, "%a", t.ring_of_landing);
+	o << "static const double RING_OF_LANDING = " << ring << ";\n";
 	o << "static const char *const *const RUNS[] = { ";
 	for (size_t i = 0; i < t.jobs.size(); ++i) {
 		o << "RUN_" << i << ", ";

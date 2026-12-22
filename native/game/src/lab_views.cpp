@@ -368,6 +368,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		v.landed_cm = item.landed_cm;
 		v.landed_from = item.landed_from >= 0 && static_cast<size_t>(item.landed_from) < items.size() ? items[static_cast<size_t>(item.landed_from)].id : std::string{};
 		blend_times(item, v.blend_s, v.landing_blend_s);
+		plume_numbers(item, v);
 	}
 	// (Stage 264) what ran over its brim: on its wall, over its brim, under its foot
 	if (item.coat.index >= 0) {

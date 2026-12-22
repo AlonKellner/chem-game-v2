@@ -1606,14 +1606,43 @@ auto Lab::Impl::follow_landings() -> void {
 		x.landed_m3 += m3;
 		x.landed_w = seconds > 0.0 ? 0.5 * kg * speed * speed / seconds : 0.0;
 		x.landed_cm = seconds > 0.0 && speed > 0.0 ? 200.0 * std::sqrt(m3 / seconds / (speed * PI)) : 0.0;
+		x.landed_m_s = speed;
 		const int to = static_cast<int>(&x - items.data());
 		for (const Item &from : items) {
 			if (from.kind == Kind::Vessel && (from.pours_into == to || from.drains_to == to)) {
 				x.landed_from = static_cast<int>(&from - items.data());
+				x.landed_drops = from.drips_m3_s > 0.0 && !(from.streams_m3_s > 0.0);
 				break;
 			}
 		}
 	}
+}
+
+// (Stage 716, GAME_SPEC §13.4) a drop's plume's numbers: the drop's volume its tip's, its weight in the liquid by the two
+// liquids' densities (each at its own temperature), the liquid's kinematic viscosity, its depth at its axis
+auto Lab::Impl::plume_numbers(const Item &x, ItemView &v) const -> void {
+	v.landed_drops = false;
+	if (!x.landed_drops || x.landed_from < 0 || static_cast<size_t>(x.landed_from) >= items.size() || x.cell.index < 0) {
+		return;
+	}
+	const Item &from = items[static_cast<size_t>(x.landed_from)];
+	const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+	const Fill held = g != nullptr ? fill(x) : Fill{};
+	if (g == nullptr || !held.defined || !(held.condensed > 0.0) || from.cell.index < 0 || !(from.drop_m3 > 0.0)) {
+		return;
+	}
+	const CellId leaves = lowest_cell(from);
+	double held_rho = 0.0, drop_rho = 0.0;
+	const CellState &b = world().snapshot_cell(x.cell);
+	if (!chem::liquid_density(table(), b, kelvin(x.cell), held_rho) || !chem::liquid_density(table(), world().snapshot_cell(leaves), kelvin(leaves), drop_rho) || !(held_rho > 0.0)) {
+		return;
+	}
+	v.landed_drops = true;
+	v.landed_drop_ml = from.drop_m3 * 1e6;
+	v.landed_m_s = x.landed_m_s;
+	v.landed_g = chem::STANDARD_GRAVITY * (drop_rho - held_rho) / held_rho;
+	v.liquid_nu = chem::cell_liquid_viscosity(table(), b, kelvin(x.cell)) / held_rho;
+	v.liquid_cm = std::max(shape_of(g).level(held.condensed * 1e6) - g->floor, 0.0);
 }
 
 auto Lab::Impl::blend_times(const Item &x, double &stirred, double &landing) const -> void {
