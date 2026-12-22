@@ -887,7 +887,6 @@ auto Ui::Impl::compose() -> void {
 		}
 		const cloud::Source src = cloud::rounded(held.settle.shown(v.cloud, static_cast<double>(view.ticks - held.at) / static_cast<double>(TICKS_PER_SECOND))); // (Stage 664, SM1)
 		held.at = view.ticks;
-		held.shown = src;
 		const uint64_t h = cloud::key(src);
 		if (held.key != h) {
 			held.cloud = cloud::make(src, std::hash<std::string>{}(v.id));
@@ -989,9 +988,11 @@ auto Ui::Impl::compose() -> void {
 			// (Stage 706: or any gas its mouth sends, which its shimmer reads as the cloud's source settles it)
 			if (v.kind == "vessel" && i < supply_base && body.angle == 0.0f && !body.flipped && (v.cloud.any() || !v.cloud.gases.empty() || cloud_fields.contains(v.id))) {
 				cloud_bodies(who, v, r, ks, in_hand); // (Stage 369) its steam
-				// (Stage 706, GAME_SPEC §12.5 A mouth's gas) its outside's shimmer with what its mouth sends, as it is drawn
+				// (Stage 706, GAME_SPEC §12.5 A mouth's gas) its outside's shimmer with what its mouth sends, at the step as the
+				// wall's heat is (not as the cloud settles it: that reads how often the screen was made, and the thread's first
+				// frame, made over the first view as well, showed another flask's mouth than the frame without it)
 				if (const auto wall = vessel_walls.find(at_body); wall != vessel_walls.end()) {
-					const shimmer::Mouth mouth = shimmer::mouth_of(cloud_fields[v.id].shown);
+					const shimmer::Mouth mouth = shimmer::mouth_of(cloud::rounded(v.cloud));
 					if (mouth.any()) {
 						vessel_mouths[at_body] = mouth;
 						const shimmer::Shape shape = shimmer::of_wall(wall->second, view.room_celsius + 273.15, mouth);

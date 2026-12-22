@@ -968,7 +968,6 @@ struct Ui::Impl {
 		bool moving = false;
 		cloud::Settle settle; // (Stage 664) the source as it is drawn, and the view's ticks it was last asked at
 		int64_t at = -1;
-		cloud::Source shown; // (Stage 706) that source, as this frame draws it (its vessel's shimmer reads its gases)
 	};
 	std::map<std::string, CloudField> cloud_fields;
 	std::map<std::string, OpticsPrint> prints; // (Stage 345) each vessel's print as the pass is given it (its body's own)

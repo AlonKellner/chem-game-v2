@@ -21,7 +21,7 @@ The inbox, on the user's behalf:
 | 1 | Each gas's molar refractivity, sourced; the room's air from them is Edlen's within 1 % | data/shimmer.json `gases`, `shimmer::molar_refractivity` |
 | 2 | What a mouth sends: fluxes of index and weight, its own gas's index and density | `shimmer::mouth_of` (cloud::Source, as the screen shows it) |
 | 3 | One plume of the mouth's gas and the vessel's heat; a heavy gas's layer down the sides; the draughts' fade (SM1) | `shimmer::of_wall(w, room, mouth)` |
-| 4 | The screen: a vessel's shimmer with its mouth | ui_compose.cpp (`CloudField::shown`, `vessel_mouths`) |
+| 4 | The screen: a vessel's shimmer with its mouth | ui_compose.cpp (`vessel_mouths`: the mouth's source at the step, rounded as a cloud's) |
 | 5 | B: the aid, a setting (`gas_aid`, off), its colour a gas, S_TINT, the shader's tint | ui_settings.cpp, optics_scene, optics_pixel.glsl `shimmer_tinted` |
 | 6 | Pictures A and B, frame cost; the user's choice of B's default | the ask |
 
@@ -68,6 +68,12 @@ column, the same column A bends by, so the two never disagree. Steam (its cloud)
 - SM1: a warm beaker sending carbon dioxide from none through its weight's zero: no step over 2 % of the most drawn,
   past what no zoom shows (the Stage 380 cut, at 1e-5 rad).
 `test_shimmer_walls.cpp`: the beaker over a flame's plume now with its mouth's steam (0.7888 to 0.7896 where it begins).
+
+- The landing train's gate found the thread's first frame showing another flask's mouth than the frame without the
+  thread (`threaded.6`): the shimmer read the cloud's settled source, which reads how often the screen was made (the
+  thread makes one more over the first view). It reads the mouth's source at the step, rounded as a cloud's, as the
+  wall's heat is. The same gate found the aid's colours unentered by name (`colours/**`), the C smoke's vectors (a
+  source's six) and the shader's budget (+24 lines, +2 functions: the tint) not raised.
 
 ## 5. Findings
 
