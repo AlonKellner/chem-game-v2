@@ -1939,6 +1939,16 @@ def self_test_391_shares():
         many = {9: {"entries": {"core": [f"e.{i:02d}" for i in range(40)]}, "only_tests": True, "why": []}}
         look = fake_runs([(9, "failure")], {9: ["failure"]})
         assert len(branch_failures("stage-1", lookup=look, failures=many.get, own=12)[0]) == BRANCH_FAILURES_MOST
+        # (Stage 762) main's known failures are main's: left out, and said; main's unread, every one runs
+        look = fake_runs([(10, "success"), (11, "cancelled"), (9, "failure")], {10: ["skipped"], 9: ["failure"]})
+        got, said = branch_failures("stage-1", lookup=look, failures=fails.get, own=12, known=lambda: {"a.1": {}, "z.9": {}})
+        assert got == ["b.2"] and "1 of them main's known failures, left to main (a.1)" in said, (got, said)
+        got, said = branch_failures("stage-1", lookup=look, failures=fails.get, own=12, known=lambda: {"a.1": {}, "b.2": {}})
+        assert got == [] and "2 of them" in said
+
+        def offline():
+            raise Offline("no network")
+        assert branch_failures("stage-1", lookup=look, failures=fails.get, own=12, known=offline)[0] == ["a.1", "b.2"]
 
         def refused():
             raise RuntimeError("no token")
@@ -2050,7 +2060,28 @@ def job_kind(name):
 BRANCH_FAILURES_MOST = 30  # (Stage 410) a branch's known failures run first: this many at most
 
 
-def branch_failures(branch, tree="core", lookup=None, failures=None, own=None):
+def main_tip_sha(lookup=None):
+    """(Stage 762) Main's tip: origin/main where this checkout has it, else GitHub's (a runner's checkout of a merge)."""
+    try:
+        got = git_out("rev-parse", "--verify", "-q", "origin/main").strip()
+        if got:
+            return got
+    except (OSError, subprocess.CalledProcessError, RuntimeError):
+        pass
+    r = os.environ.get("GITHUB_REPOSITORY") or repo()
+    return ((lookup or (lambda p: json.loads(gh("api", p))))(f"repos/{r}/commits/main") or {}).get("sha", "")
+
+
+def mains_own(known=None):
+    """(Stage 762) The entries main's verifications fail now (ci.known_failures on main's tip), a set; empty where that
+    cannot be read (a branch's failures then run as before)."""
+    try:
+        return set((known or (lambda: known_failures(main_tip_sha())))() or {})
+    except (Offline, OSError, ValueError, KeyError, RuntimeError, subprocess.CalledProcessError):
+        return set()
+
+
+def branch_failures(branch, tree="core", lookup=None, failures=None, own=None, known=None):
     """(Stage 410, docs/TDD_410_KNOWN_FIRST.md) The entries BRANCH's newest commit gate failed on, to run first in its
     next: its newest finished stage.yml run that gave a verdict (a push skipped or cancelled gave none: the one before
     it is looked at). [] where that verdict passed, or failed on more than entries (a runner's setup, a build, a shard
@@ -2074,7 +2105,14 @@ def branch_failures(branch, tree="core", lookup=None, failures=None, own=None):
         got = (d.get("entries") or {}).get(tree, [])
         if not d.get("only_tests") or not got:
             return [], f"its gate on {(w.get('head_sha') or '')[:9]} failed on more than entries ({'; '.join(d.get('why') or [])[:120]})"
-        return sorted(got)[:BRANCH_FAILURES_MOST], f"its gate on {(w.get('head_sha') or '')[:9]} failed on {len(got)} entries (run {w.get('id')})"
+        # (Stage 762) an entry main's own verifications fail now is main's, not the branch's: not run first here, where its
+        # failure would fail the branch's gate in its build job, a failure the train cannot forgive as main's (run_failures
+        # sees no entry there: lab_tests.ghost.1 held the chemsim chain on 2026-12-22). A shard that runs it fails on an
+        # entry, which the train forgives as main's (forgiven); main's verification runs it as ever
+        mains = mains_own(known) & set(got)
+        said = f"its gate on {(w.get('head_sha') or '')[:9]} failed on {len(got)} entries (run {w.get('id')})" + (
+            f"; {len(mains)} of them main's known failures, left to main ({', '.join(sorted(mains)[:4])})" if mains else "")
+        return sorted(set(got) - mains)[:BRANCH_FAILURES_MOST], said
     return [], "no gate of the branch's to look at"
 
 
