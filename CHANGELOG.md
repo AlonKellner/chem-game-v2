@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 726; the remote's branches cleaned up)
+## 0.728.1 (2026-12-22, Stage 726; the remote's branches cleaned up)
 
 - `docs/TDD_726_BRANCH_CLEANUP.md`. Tooling only: no behaviour of the lab and no record moves.
 - **A landed branch leaves the remote** (the user, 2026-12-22): the train deletes it and its `land/` branch on origin
