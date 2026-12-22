@@ -78,4 +78,4 @@ value. Any reaction a later stage lists will move these digests the same way.
 | 800.1 | The data and its sources (Goldberg and Parker read from the scan, by OCR and by eye) | Done |
 | 800.2 | The tests | Done |
 | 800.3 | Docs; the smell row; two records made again by digest alone (0 readings); main merged | Done |
-| 800.4 | The sign-off | Open |
+| 800.4 | The sign-off: the inbox's, on the user's behalf (request 413) | Signed |
