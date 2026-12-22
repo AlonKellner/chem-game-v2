@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 710; chemsim's command surface, approved)
+## 0.710.0 (2026-12-22, Stage 710; chemsim's command surface, approved)
 
 - `docs/TDD_710_CHEMSIM_COMMANDS.md` (T-HEAD-1, R-HEAD-1; the inbox's q190, the user's approval q195). A document alone:
   no behaviour and no record moves.
