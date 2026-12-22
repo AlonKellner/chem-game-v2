@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 703; the walls' vapour step cheaper)
+
+- A dry wall knot above its air's dew point is passed without reading its saturation, and a wall's face is visited
+  once rather than once a knot. No digest, record or session moves (`docs/TDD_703_WALL_VAPOUR_PACE.md`).
+- specific_heat's dearest frame at 100x: 1.62 of its cost before Stage 591 (692: 1.78). Its step costs what 680's did;
+  692 takes more steps there, and finding out why is the next stage. gravimetric 0.99, activity_series 1.05.
+- The 29 experiments owed since Stage 591 have their pace ceilings made again; specific_heat stays owed.
+
 ## Unreleased (2026-12-22, Stage 692; a wall's vapour in the heat step)
 
 - `docs/TDD_692_WALL_VAPOUR_HEAT.md` (GAME_SPEC §11 "Inside the step", §18 T1; T-CORE-16, the entropy fault).
