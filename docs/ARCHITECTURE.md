@@ -1065,6 +1065,7 @@ header. The clauses stage by stage follow, a section a layer.
   Stage 238: `schema/chem-settings-1.json`; the command `rules`; chem-journal/1's `player`.
   Stage 243: chem-settings/1's `replay_folders`.
   Stage 282: `benches/boiling_point.json` and `tutorials/boiling_point.json` (the experiment `boiling_point`: two burners in a bench's supplies), `bench/verify/boiling_point.jsonl`; `benches/sulfate.json` and `tutorials/sulfate.json` (the experiment `sulfate`), `bench/verify/sulfate.jsonl`.
+  Stage 673: `benches/nernst.json`, `benches/entropy.json` and their `tutorials/` (the experiments `nernst` and `entropy`), their `bench/verify/` and `bench/smooth/` records; `native/tests/game/test_first_year.cpp`, the first-year track's experiments.
   Stage 269: `knobs.json` (chem-knobs/1: the physics knobs' catalogue, GAME_SPEC §13.19; `schema/chem-knobs-1.json`); `bench/verify/bell_jar.jsonl`, `torricelli.jsonl` made again within resolution (the pump's work at the warmer temperature).
   Stage 270: `knobs.json`'s nine kinetics and mixing knobs; `schema/chem-save-2.json` a cell's `ideal`.
   Stage 300: `schema/chem-bench-2.json` a bench's `shadow`; `schema/command.json` the command `shadow`, `knob`'s and `preset`'s `lab`; `schema/chem-save-2.json` the bench's `shadow`; `schema/chem-screen-1.json` `ideal_shown`; (Stage 301) `sides_shown`.

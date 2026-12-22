@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## 0.688.2 (2026-12-21, Stage 673; Nernst's equation, the entropy of dissolving, Hess's law)
+
+- `docs/TDD_673_NERNST_ENTROPY_HESS.md` (T-Y1-1, R-Y1-1; experiments 24, 45 and 48).
+- **Two experiments**: `nernst` (a cell's voltage as its copper is diluted; two copper concentration cells) and `entropy`
+  (ΔH, ΔS and ΔG of dissolving potassium nitrate). `solution_heat`'s report asks also for the heat of hydration.
+- **A salt bridge taken off keeps its gel.** It ran out into the two beakers, some 3.5 mL into each.
+- **A command given while liquid spills onto the floor is no longer refused** ("cannot leave the world"), and a beaker
+  brought to its brim by a tubing let go no longer breaks an invariant.
+- **A laid tubing is chosen by a click under a strict tutorial**, in a step that asks for it, and reached by the
+  keyboard everywhere.
+
 ## 0.688.1 (2026-12-21, Stage 659; a look from several starts, a description from every source, an edge that learns its softness)
 
 - `docs/TDD_659_SMELL_STARTS_AND_SOURCES.md` (T-SMELL-5c2; R-SMELL-9, R-SMELL-1). Research tools only
