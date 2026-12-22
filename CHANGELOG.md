@@ -8,6 +8,51 @@
 - **Radioactivity** (the user, 2026-12-21) is a track for a later stage: T-RAD, R-RAD-1, its scope to be written. The
   licences the user chose the same day are in T-LIC-1's row.
 
+## 0.688.4 (2026-12-22, Stage 684; the table of smells in the game's data, and its reader)
+
+- `docs/TDD_684_SMELL_TABLE.md` (T-SMELL-5d; R-SMELL-1, R-SMELL-8). Nothing shows a smell yet: no digest, record or
+  session moves.
+- **`data/smell/table.json`** (the user, 2026-12-21: "Publish them"; licence by the inbox): 1,171 compounds, 1,170
+  with their composed words (up to six, from every source together), 685 odourless, 579 looks of sixteen numbers;
+  thresholds, pleasantness and irritants by column under their sources. A part of its own under CC BY-NC 4.0
+  (`data/smell/LICENSE.md`, `CREDITS.md`), a file beside the game and not in the binary: a copy without it is whole
+  and nothing smells. Baked by `make smell-bake NAME=wide16` (Stage 659's table), never edited by hand.
+- **Its check** (`tools/smell_rows.py`; ctests `smell_rows`, `smell_rows_self_test`): a gas or vapour of the game
+  with neither a row nor a place among the odourless fails with the command to run (`make smell-row ID=`); a settled
+  row changed and not baked again fails; ten entries of `data/sources.json` (`from_structure`, `from_words`) and the
+  part's entries not stale where it is absent (`check_sources.py` `PARTS`).
+- **Its reader** (`lab/smells.hpp`: `Smells::read`, `of_species`, `named`, `odourless`, `without`) and `chem_tool
+  smell [SPECIES|NAME...]`; a package carries the part's licence and credits where the copy has it.
+- **What others wrote taken out**: the labels copied from fragrance lists out of the records and the lab's rows (the
+  scores stay); Haz-Map's numbers out (its terms unread).
+
+## 0.688.3 (2026-12-21, Stage 676; what an experiment costs is held in instructions, at its own land)
+
+- `docs/TDD_676_PACE_IN_INSTRUCTIONS.md`. Tooling only: no behaviour of the lab and no record of the lab's moves.
+- **Each experiment's cost is held by the instructions it takes, a quarter over its record** (`data/pace.json`'s
+  `work_all`, `work_most`; `rules.work_over`), in place of its CPU's share of a half where the machine counts them (the
+  Mac): the same within 0.3 % under any load, where the CPU's seconds move by half. A ceiling only falls, unless the user
+  accepts a slower pace (`make pace-work ONLY=... WHY='Stage N: ... (the user, DATE)'`).
+- **`make land` holds the short experiments** (`make pace-hold`, about a minute) where the branch changed the game or its
+  data: the commit gate's budget leaves the dearest out, and GitHub's runners count no instructions.
+- **A slowdown known is a second ceiling** (`owed`, with who owes the fix), said at the gate's end and held in its
+  turn within a twentieth: the 31 experiments Stage 591 made over a quarter dearer, their ceilings from before it. It takes the place of `check_pace.py`'s `CPU_KNOWN` (Stage 668).
+- **A branch's tip is asked of `git ls-remote`** by `commit_gate.py ask`; the shared GitHub reader answers no `fresh` read
+  from its cache and serves nothing over ten minutes old near its limit, now 60 questions a minute; `remote.py wait`
+  asks less often of an older run (Wall's and Artifact's reports: branches just pushed were refused their gate).
+- **A gate's pass is kept for the tree it ran**, not for a commit made while it ran (`gates.sh`).
+
+## 0.688.2 (2026-12-21, Stage 673; Nernst's equation, the entropy of dissolving, Hess's law)
+
+- `docs/TDD_673_NERNST_ENTROPY_HESS.md` (T-Y1-1, R-Y1-1; experiments 24, 45 and 48).
+- **Two experiments**: `nernst` (a cell's voltage as its copper is diluted; two copper concentration cells) and `entropy`
+  (ΔH, ΔS and ΔG of dissolving potassium nitrate). `solution_heat`'s report asks also for the heat of hydration.
+- **A salt bridge taken off keeps its gel.** It ran out into the two beakers, some 3.5 mL into each.
+- **A command given while liquid spills onto the floor is no longer refused** ("cannot leave the world"), and a beaker
+  brought to its brim by a tubing let go no longer breaks an invariant.
+- **A laid tubing is chosen by a click under a strict tutorial**, in a step that asks for it, and reached by the
+  keyboard everywhere.
+
 ## 0.688.1 (2026-12-21, Stage 659; a look from several starts, a description from every source, an edge that learns its softness)
 
 - `docs/TDD_659_SMELL_STARTS_AND_SOURCES.md` (T-SMELL-5c2; R-SMELL-9, R-SMELL-1). Research tools only

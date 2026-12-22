@@ -83,7 +83,23 @@ def uncovered(doc: dict, species: list[str]) -> list[str]:
 
 
 def _sourced(entry) -> bool:
-    return isinstance(entry, dict) and bool(str(entry.get("source", "")).strip()) and bool(str(entry.get("text", "")).strip())
+    """A statement with its source, and what it says: quoted (`text`), or in this project's own words (`says`), for a
+    source whose terms do not allow a quotation or are not known (Stage 684)."""
+    return isinstance(entry, dict) and bool(str(entry.get("source", "")).strip()) and bool(str(entry.get("text") or entry.get("says") or "").strip())
+
+
+UNREAD = "Haz-Map"  # a source PubChem quotes whose terms could not be read (2026-12-21): no number of it is taken
+
+
+STEM = 5  # the letters two forms of a word share ("sulfurous" and "sulfur", "rancid" and "rancidity")
+
+
+def unsaid(row: dict) -> list[str]:
+    """The words of a row that none of its own sources says (each of the word's parts by its first letters, in any
+    statement): the author's judgement, which a row names as such (`judged`; Stage 684)."""
+    told = " ".join(str(s.get("text") or s.get("says") or "") for s in row.get("said", [])).lower()
+    words = [w.strip().lower() for w in str(row.get("words", "")).split(",") if w.strip()]
+    return [w for w in words if not all(p[:STEM] in told for p in w.split())]
 
 
 def faults(doc: dict, species: list[str] | None = None) -> list[str]:
@@ -123,6 +139,9 @@ def faults(doc: dict, species: list[str] | None = None) -> list[str]:
                 out.append(f"{name}: described, and no words")
             elif not experience.words(words):
                 out.append(f"{name}: its words name only things: none is a family or a quality of experience.json ({words!r})")
+            judged, alone = r.get("judged", []), unsaid(r)
+            if said and all(_sourced(s) for s in said) and experience.words(words) and sorted(judged) != sorted(alone):
+                out.append(f"{name}: the words no source of the row says are not the ones it names as judged (unsaid: {', '.join(alone) or 'none'}; judged: {', '.join(judged) or 'none'})")
             t = r.get("threshold") or {}
             ppm = t.get("ppm")
             if not (isinstance(ppm, (int, float)) and math.isfinite(ppm) and ppm > 0.0):
@@ -233,7 +252,9 @@ def found(smiles: str, cid: int | None = None) -> dict:
     out = {"smiles": smiles, "constitution": key, "cids": cids, "said": said, "thresholds": thresholds}
     ab = datasets.thresholds()
     out["abraham_ppm"] = float(10.0 ** ab.at[key, "log_odt_ppm"]) if key in ab.index else None
-    in_air = [math.log10(v) for t in thresholds for v in t["ppm"]]
+    # (Stage 684) of PubChem's threshold statements the ones whose terms are known: the hazard databank's (HSDB, the
+    # National Library of Medicine's). Haz-Map's terms could not be read: shown (`told`), and in no row's number
+    in_air = [math.log10(v) for t in thresholds for v in t["ppm"] if not t["by"].startswith(UNREAD)]
     out["pubchem_ppm"] = float(10.0 ** np.mean(in_air)) if in_air else None
     hurts = [(v, t) for t in thresholds for v in t["irritation_ppm"]]
     out["irritation"] = {"ppm": float(f"{min(v for v, _ in hurts):.3g}"), "source": "pubchem_odor_threshold",

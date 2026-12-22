@@ -63,6 +63,8 @@ make smell-gallery              # (Stage 603) the blind gallery of a smell's fin
 make ask SUMMARY='...'          # (Stage 599) a stage's sign-off asked of the inbox (LOOK=, QUESTION=, EVIDENCE=); make ask-wait in the background: its verdict; make inbox: the inbox session's
 make ask KIND=question SUMMARY='...' QUESTION='...'   # (Stage 609) any other question for the user, asked of the inbox first; make ask-wait ID=n: 0 answered, 4 the user's (ask them now, with the inbox's opinion)
 make approvals                  # (Stage 597) the readings recorded beyond their resolution, the stages gone on, for the user to look at (DONE=1,2 or DONE=all: taken; Stage 631: each list's mover and its ranked moves, the answer's first; FULL=1 every big move; BISECT=n|all a train's lists' mover found on the runners)
+make pace-hold [ONLY='a b']     # (Stage 676) the short experiments' cost in instructions held to data/pace.json's ceilings, a quarter over at most (the Mac; about a minute; make land runs it where the branch changed the game or its data; LAND_PACE=0: not)
+make pace-work ONLY='a b' [WHY='Stage N: what it pays for (the user, DATE)'] [OWED='since Stage N; NAME owes the fix']  # (Stage 676) their ceilings made again: a lower cost written, one over a quarter dearer refused without WHY= (the ceiling raised, WHY kept: a slower pace is the user's alone to accept, asked of the inbox) or OWED= (the ceiling kept, the cost beside it a second one, said at every gate until it is fixed)
 make records                    # (Stage 416) a behaviour stage's records in one chain: verify-record (APPROVED=1 as its), pace-parts, times-record, then shares-pending (a record moved past its shares: named in bench/verify/shares_pending.txt, measured on main after the land, written in by the next train) and shares-smoke (once over on the runners; SMOKE=0 not)
 ```
 
@@ -732,7 +734,8 @@ them. Fix those and push: the next gate runs every shard.
   `tools/ci/costs_seed.json`'s (this machine's quiet costs, by case). (Stage 662) The seed plans the shards and sets
   no time limit: an entry no run has measured gets the tree's most (`GATE_LIMIT_MAX_S`), until a run measures it (or
   cuts it, Stage 385's floor). The sanitizers' seed was 9 to 46 times short of a runner's for two entries.
-- **What reads the machine**: `CHEM_PACE_CPU=off` (a pace entry's CPU floor, the Mac's, a note on a runner);
+- **What reads the machine**: `CHEM_PACE_CPU=off` (a pace entry's CPU floor, the Mac's, a note on a runner; since
+  Stage 676 the Mac holds its instructions in its place, and a runner counts none);
   `CHEM_CI_IMAGE` (the runner's image) in every key.
 - **The determinism probe** (`.github/workflows/determinism.yml`): Linux x64 with clang and libc++, every session
   against its record with one thread and four; never a gate. (Stage 257) Strict: a digest off the Mac's record is an
@@ -806,10 +809,12 @@ them. Fix those and push: the next gate runs every shard.
   - **The cache.** A read (`gh api` GET, `run list`, `run view`) is answered from a cache all sessions share, for 20 s
     (`CI_READS_TTL_S`).
   - **The backoff.** A rate-limit refusal starts a backoff that every session keeps: 60 s, doubled up to 15 minutes.
-  - **The order.** Near the limit (`CI_READS_SOFT`, 30 a minute) and during a backoff, everyone but the conductor
-    (`CI_PRIORITY=1`) is answered from the cache or waits.
+  - **The order.** Near the limit (`CI_READS_SOFT`, 60 a minute; 30 before Stage 676) and during a backoff, everyone
+    but the conductor (`CI_PRIORITY=1`) is answered from the cache or waits.
+  - **How old an answer** (Stage 676): ten minutes at most near the limit (`CI_READS_OLD_S`), any age in a backoff; a
+    read asked `fresh=True` is never answered from the cache. What a branch's head is, is asked of git (`ls-remote`).
   - **A session's own watch or loop** asks through `python3 -I tools/ci.py gh ARGS...`, never `gh` in a loop.
-    `remote.py wait` asks once a minute.
+    `remote.py wait` asks once a minute, a run waited for longer once in up to three.
   - **Who asked how much:** `make ci-reads [MINUTES=]`. `CI_READS=0` turns the reader off, and it is off on the
     runners.
 
@@ -1231,8 +1236,9 @@ user, 2026-12-21).
 
 The game ships a table of smells, looked up (the user, 2026-12-20: `docs/roadmap/SMELL.md` §9). A compound's smell
 is a row of `tools/smell/lab_smells.json`, settled by a person from what sources say. **Every species that can be
-in the air (a gas or a vapour of `data/species.json`) has a settled row**: until the table is in `data/` and a
-ctest holds this in the gate (T-SMELL-5's second part), `make smell-check` holds it, and names the command.
+in the air (a gas or a vapour of `data/species.json`) has a settled row**, and the table the game reads is made from
+them (Stage 684): the ctest `smell_rows` fails without one and names the command. A copy of the repository may leave
+`data/smell/` out (its licence is its own, CC BY-NC 4.0): it passes, and nothing smells in it.
 
 1. `make smell-row ID=<the species' id, or a compound's name>` (`SMILES='...'` for a compound the game does not
    hold, with its stereo marks where mirror images smell differently): what every source in the cache says of it,
@@ -1242,6 +1248,9 @@ ctest holds this in the gate (T-SMELL-5's second part), `make smell-check` holds
    statement that says so, or what was searched), or **by its relatives** (no public description: what was
    searched, the rows it is like).
 3. `make smell-table`: refused, with every reason, while a row is not settled.
+4. `make smell-found NAME=<the kept table> ADD=<id>`: its look, found beside the table's others (none of them moves); then
+   `make smell-bake NAME=<the kept table>`: `data/smell/table.json` made again. `python3 -I tools/smell_rows.py` (ctest
+   `smell_rows`) then passes; `chem_tool smell <id>` shows the row as the game reads it.
 
 In full, with what each part means and how a draft's numbers are made: `tools/smell/README.md`, "A compound's
 smell". It needs the smell pipeline's interpreter and cache (`make smell-env`, `make smell-fetch`).
