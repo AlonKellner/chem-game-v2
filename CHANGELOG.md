@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 846; a gate does not run again what has just passed)
+
+- `docs/TDD_846_LANDED_PASSES.md`. Tooling only: no behaviour of the lab and no record moves.
+- Gate states joined keep each one's newest passes (only the last one's were left), and a gate starts from the passes of the
+  stages that landed alone.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
