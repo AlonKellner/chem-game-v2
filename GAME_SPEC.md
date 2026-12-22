@@ -3846,7 +3846,9 @@ boiling, and then boils at once, throwing its liquid up.
   Nichols); a stirrer turning; or its floor nucleating already. With one, its floor boils as Boiling's bubbles have it.
 - **Held**: with none, its floor does not nucleate, and from 1 K under its boil to `held_k` = 7 K over it (Chang's water
   boiled and cooled in glass: still at 105-106 °C, bumping at 107-108 °C) its cell's settling is held off (§4.7,
-  `World::set_off`, the flame's way): the kernel does not boil it, and its heat raises it over its boiling point.
+  `World::set_off`, the flame's way): the kernel does not boil it, and its heat raises it over its boiling point. Only
+  in an open vessel (the hold is measured at the room's pressure: a sealed one boils as before) and only as it comes
+  up to its boil (one already over it as it comes to be held, a stoppered flask opened hot, flashes as the kernel has it).
 - **The burst**, at `held_k` (or a site arriving: a chip dropped in, a stirrer turned on, which is how a careless one
   bursts at once): its settling let go, the kernel boils its superheat at once at fixed enthalpy (energy conserved:
   `m c ΔT / L` of steam, 1.9 g from 150 g at 7 K), and the steam lifts its liquid as Boiling over's swell does, over as

@@ -72,7 +72,9 @@ auto Lab::Impl::bump_liquids() -> void {
 			x.boil_c = b.saturation_top_c > 0.0 ? b.saturation_top_c : x.boil_c;
 			const double over_k = x.boil_c > 0.0 ? f.bulk_c - x.boil_c : -1.0e9;
 			const bool sites = sites_now(x);
-			hold = !sites && over_k > -HELD_FROM_K && over_k < bubbles::bump_held_k();
+			// (held only as it comes up to its boil: one over it already as it comes to be held, a sealed vessel opened hot or
+			// its pressure let down, boils off its excess at once as the kernel has it, a flash)
+			hold = !sites && over_k > -HELD_FROM_K && over_k < bubbles::bump_held_k() && (x.bump_held || over_k <= 0.0);
 			const std::string reads = text_of("%.1f", chem::ticks_seconds(world().ticks()));
 			if (held && !hold && over_k > 1e-3) {
 				// the burst: its superheat boils at once in its next step (its settling let go: energy kept, the steam the heat

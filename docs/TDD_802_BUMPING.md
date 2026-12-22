@@ -59,7 +59,12 @@ to any experiment that has one). The rest of q378 stands.
   or its floor nucleating already. Its floor nucleates only with one (`lab_vessels.cpp`).
 - **Held** (`bump_liquids`, after `swell_liquids` at a step's end): with no site, from 1 K under its boil to
   `held_k` = 7 K over it, its cell's settling is held off (`World::set_off`, §4.7, keeping the cell's other bits as the
-  flame does): the kernel does not boil it, and its heat raises it over its boil. Its boiling point is read while its
+  flame does): the kernel does not boil it, and its heat raises it over its boil. Only in an open vessel (Chang's hold
+  is at the room's pressure; a sealed flask's floor nucleates as before) and only as it comes up to its boil (one over
+  it already as it comes under the hold, a stoppered flask opened hot, flashes as the kernel has it): the first
+  records found vacuum's flask, boiled, stoppered, cooled and boiled again at 13 kPa, held 0.3 K over and warned once
+  its stopper popped (the inbox, 2026-12-22: not by accident); with both, vacuum's record is the same, digest for
+  digest. Its boiling point is read while its
   floor takes heat, else as last read (a flame turned off leaves it held, cooling, not bursting). A held liquid does
   not swell (it does not boil).
 - **The burst**, at `held_k` or a site arriving (a chip dropped in, a stirrer turned on): its settling let go, the
