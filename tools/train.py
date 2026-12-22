@@ -507,6 +507,29 @@ def own_gate(tip, api=None, now=None, failures=None, known=None):
     return out
 
 
+# (Stage 807, docs/TDD_807_GATES_CAPPED.md; Gate, 2026-12-22 20:46: branch gates held 22 runners, the trains 12) at most
+# GATES_MOST branch gates asked and not yet judged at once, and while a train runs only the first GATES_AHEAD queued
+# behind it (by priority) asked: the trains first on the runners. One not asked for the cap is held, not boarded gateless
+GATES_MOST = int(os.environ.get("LAND_GATES_MOST", "6"))
+GATES_AHEAD = int(os.environ.get("LAND_GATES_AHEAD", "12"))
+CAPPED = "capped"
+
+
+def gates_in_flight(gate=None, now=None):
+    """(Stage 807) The tips whose own gate this conductor asked, within OWN_GATE_WAIT_S, not yet judged."""
+    gate = gate or own_gate
+    now = time.time() if now is None else now
+    return [t for t, at in list(OWN_GATE_ASKED.items())
+            if now - at < OWN_GATE_WAIT_S and gate(t)[0] in (None, "running")]
+
+
+def capped_ask(b, tip, gate=None, ask=None, now=None):
+    """(Stage 807) ask_gate, unless GATES_MOST gates run already: then CAPPED (true: its entry held for it)."""
+    if tip not in OWN_GATE_ASKED and GATES_MOST > 0 and len(gates_in_flight(gate, now)) >= GATES_MOST:
+        return CAPPED
+    return (ask or ask_gate)(b, tip)
+
+
 def ask_gate(b, tip, api=None, ask=None, now=None):
     """(Stage 477) TIP's own gate asked on B (stage.yml dispatched; once a tip, not waited for): whether it was."""
     now = time.time() if now is None else now
@@ -542,7 +565,7 @@ def boarding(entries, gate=None, now=None, asker=None, idle=False):
     one that would ride alone (the only entry whose gate has not failed) boards at once, its gate asked or running or
     not: its train's full gate holds all a commit gate would, and the gate it would wait for judges only it."""
     gate = gate or own_gate
-    asker = asker or ask_gate
+    asker = asker or (lambda b, tip: capped_ask(b, tip, gate))  # (Stage 807: capped, held)
     now = time.time() if now is None else now
     out, rest = [], []
     for e in entries:
@@ -595,8 +618,11 @@ def ask_waiting(entries, gate=None, asker=None):
     """(Stage 489) While a lane's train runs, the gates of the entries queued behind it that no gate judges are asked,
     so they run beside the train: at its end each has a verdict, or rides alone."""
     gate = gate or own_gate
-    asker = asker or ask_gate
-    for e in entries:
+    asker = asker or (lambda b, tip: capped_ask(b, tip, gate))
+    if LAND_OWN_GATE == "0":
+        return
+    # (Stage 807) the first GATES_AHEAD to board, by priority (the queue's order within one)
+    for e in sorted(entries, key=lambda e: -priority_of(e))[:GATES_AHEAD]:
         if e.get("red") or e["tip"] in OWN_GATE_ASKED:
             continue
         got = gate(e["tip"])
@@ -3918,6 +3944,7 @@ def self_tests():
     self_test_506()
     self_test_743()
     self_test_796()
+    self_test_807()
     self_test_794()
     self_test_771()
     self_test_765()
@@ -4494,6 +4521,33 @@ def self_test_796():
     order = [e["branch"] for e in sorted(q, key=lambda e: rank[e["branch"]])]
     assert order == ["stage-5", "stage-2", "stage-3", "stage-4", "stage-1"], order
     assert inherited(q, under=lambda e: set())["stage-2"] == (0, 2.0)
+
+
+def self_test_807():
+    """(Stage 807) The gates capped: none asked past GATES_MOST in flight, the capped entry held; ask_waiting asks only
+    the first GATES_AHEAD by priority."""
+    saved = dict(OWN_GATE_ASKED), globals()["GATES_MOST"], globals()["GATES_AHEAD"]
+    try:
+        OWN_GATE_ASKED.clear()
+        globals()["GATES_MOST"], globals()["GATES_AHEAD"] = 2, 2
+        asked = []
+        running = lambda t: ("running", None, None, None) if t in OWN_GATE_ASKED else (None, None, None, None)
+        fake_ask = lambda b, tip: (asked.append(b), OWN_GATE_ASKED.__setitem__(tip, time.time()), True)[2]
+        assert capped_ask("a", "A", running, fake_ask) is True and capped_ask("b", "B", running, fake_ask) is True
+        assert capped_ask("c", "C", running, fake_ask) == CAPPED and asked == ["a", "b"], asked
+        q = [{"branch": f"stage-{n}", "stage": n, "tip": f"T{n}", "at": time.time() + n} for n in (1, 2, 3)]
+        board, held, out = boarding(q, gate=running, asker=lambda b, tip: capped_ask(b, tip, running, fake_ask))
+        assert not board and len(held) == 3 and asked == ["a", "b"], (board, held, asked)
+        OWN_GATE_ASKED.clear()
+        asked.clear()
+        q[2]["priority"] = 1
+        globals()["GATES_MOST"] = 9
+        ask_waiting(q, gate=running, asker=fake_ask)
+        assert asked == ["stage-3", "stage-1"], asked
+    finally:
+        OWN_GATE_ASKED.clear()
+        OWN_GATE_ASKED.update(saved[0])
+        globals()["GATES_MOST"], globals()["GATES_AHEAD"] = saved[1], saved[2]
 
 
 def self_test_743():

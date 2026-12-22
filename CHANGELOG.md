@@ -37,6 +37,19 @@
 - **A vessel's column rings**: the open air over a vessel's liquid shapes whatever sounds in it, so a filling vessel
   sings higher as it fills.
 
+## 0.807.1 (2026-12-22, Stage 801; the digest records made on GitHub's runners)
+
+- `docs/TDD_801_DIGESTS_ON_RUNNERS.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make verify-record` makes the experiments' digest records on GitHub's runners and writes them back here (the user's
+  choice, inbox q371). Shown byte for byte the same as the Mac's on 10 experiments. Points, times and pace stay the
+  Mac's. `LOCAL=only`: here, as before.
+
+## 0.807.0 (2026-12-22, Stage 807; at most 6 branch gates asked at once)
+
+- `docs/TDD_807_GATES_CAPPED.md`. Tooling only: no behaviour of the lab and no record moves.
+- The conductor asks at most 6 branch gates at a time, the first 12 queued by priority, and holds the rest until a
+  slot frees. At 20:46, branch gates held 22 runners against the trains' 12.
+
 ## 0.805.0 (2026-12-22, Stage 805; a stage versioned goes below the other Unreleased entries)
 
 - `docs/TDD_805_VERSIONED_BELOW_UNRELEASED.md`. Tooling only: no behaviour of the lab and no record moves.
