@@ -1620,6 +1620,20 @@
 			"touches": ["species:quartz"],
 			"text": "(Stage 727) Sand is pure quartz, and inert: no reaction is listed for it, in water, acids or bases at a bench's temperatures",
 			"error": "Real quartz dissolves a little in water (some 6 mg/kg as silicic acid at 25 C, more hot) and slowly in hot strong bases; real sand often carries an iron oxide coat (its yellow) and other minerals"
+		},
+		{
+			"id": "sulfur_dioxide_species",
+			"about": "model",
+			"touches": ["species:sulfur_dioxide_aq", "species:bisulfite_ion", "species:sulfite_ion"],
+			"text": "(Stage 800) Sulfur(IV) in water is SO2(aq), HSO3- and SO3 2- alone, each species' heat capacity constant (Goldberg and Parker's own model, without the slope of the reactions' heat capacities they estimate to reach 100 C): the pyrosulfite ion S2O5 2- is left out, air does not oxidise sulfite to sulfate, and the three have no diffusion coefficient or Born radius of their own (none read)",
+			"error": "Their estimated slope would move pKa1 and pKa2 by 0.035 and 0.053 at 90 C; under one per cent of the sulfur(IV) is pyrosulfite at 0.1 mol/kg of hydrogen sulfite, some 6 per cent at 1 mol/kg; a sulfite solution open to air for hours keeps sulfite a real one loses slowly; the three do not spread through a still solution of themselves"
+		},
+		{
+			"id": "sulfur_unchanged",
+			"about": "model",
+			"touches": ["species:sulfur"],
+			"text": "(Stage 800) Sulfur is rhombic (alpha) sulfur at every temperature, and inert: no reaction is listed for it",
+			"error": "Real sulfur turns monoclinic at 95.3 C, melts at 115 C and burns in air to sulfur dioxide; a heated jar of the game's stays a yellow powder"
 		}
 	]
 }

@@ -5314,6 +5314,70 @@ Inert on a bench: no reaction is listed for it. Its true solubility in water (so
 and its slow attack by hot strong bases are left out (GAME_SPEC §20). The gate holds its thermochemical row and its
 density to these (`test_sources.cpp`), and its fit at 298.15 K to the Cp and S used.
 
+## Sulfur and sulfur dioxide (Stage 800)
+
+Rhombic (alpha) sulfur, sulfur dioxide gas, and the sulfur(IV) species of its solution, SO2(aq), HSO3- and SO3 2-: the
+first of three stages for the thiosulfate and acid experiment (sodium thiosulfate in acid gives sulfur's cloud and
+sulfur dioxide). Nothing on a bench uses them yet. Read 2026-12-22.
+
+**Thermochemistry: Goldberg and Parker 1985** (R. N. Goldberg and V. B. Parker, Thermodynamics of solution of SO2(g)
+in water and of aqueous sulfur dioxide solutions, J. Res. NBS 90, 341-358, nvlpubs.nist.gov, a scan read page by
+page), Table 10, 298.15 K and 1 bar, the ions on the convention H+ = 0, one consistent set with CODATA's auxiliary
+values (their S(cr) and SO2(g) rows CODATA's own selections):
+
+| Species | ΔfH° kJ/mol | ΔfG° kJ/mol (theirs) | S° J/(mol K) | Cp° J/(mol K) | The table's Cp | V° cm³/mol (OBIGT) |
+|---|---|---|---|---|---|---|
+| S(cr, rhombic) `sulfur` | 0 | 0 | 32.054 ± 0.050 | 22.686 ± 0.050 | 22.686 | — |
+| SO2(g) `sulfur_dioxide` | −296.81 ± 0.20 | −300.09 ± 0.21 | 248.223 ± 0.05 | 39.842 ± 0.020 | 39.842 | — |
+| SO2(aq) `sulfur_dioxide_aq` | −323.78 ± 0.32 | −300.60 ± 0.23 | 159.48 ± 0.75 | 195 ± 10 | 195 | 38.5 |
+| HSO3⁻ `bisulfite_ion` | −627.41 ± 0.32 | −527.14 ± 0.25 | 134.17 ± 0.65 | −2 ± 10 | 214.35 | 33.3 |
+| SO3²⁻ `sulfite_ion` | −631.06 ± 0.40 | −486.20 ± 0.33 | −15.40 ± 0.80 | −264 ± 10 | 168.7 | −3.1 |
+
+- The table stores ΔfH°, S° and Cp°; ΔfG° follows from them and the elements' entropies (the table's S, O2 and H2, an
+  ion's electrons half of H2's a unit of charge): each within 0.01 kJ/mol of theirs.
+- **The ions' heat capacities on the model's footing** (Stage 64): Cp − 216.35 z, so HSO3⁻ −2 + 216.35 = 214.35 and
+  SO3²⁻ −264 + 432.7 = 168.7; every reaction's ΔCp is theirs (water's Cp the table's 75.375 against their 75.300).
+- **Volumes: OBIGT** (the CHNOSZ package's inorganic_aq.csv, fetched 2026-12-22), V at 25 °C: SO2 38.5 (Shock, Helgeson
+  and Sverjensky 1989), HSO3⁻ 33.3 (Shock and Helgeson 1988), SO3²⁻ −3.1 cm³/mol (Shock, Sassani, Willis and
+  Sverjensky 1997), conventional (H⁺ nought, Stage 427). OBIGT's own heat capacities (SO2 148.4, HSO3⁻ −5.9, SO3²⁻
+  −282.4 J/(mol K)) are HKF estimates; Goldberg and Parker's, fitted to measured heats and constants from 278 to
+  393 K, are taken.
+
+**The equilibria** (`reactions.json`): SO2(g) → SO2(aq) (Henry's law), SO2(aq) + H2O(l) → HSO3⁻ + H⁺, and HSO3⁻ + OH⁻ →
+SO3²⁻ + H2O(l) (written with the hydroxide, as a weak acid's step near pH 7 is, Stage 64), each a fast equilibrium at
+the constant its species' rows give (GAME_SPEC principle 3: no constant in the reaction). Against Goldberg and
+Parker's Table 9 at 298.15 K:
+
+| Process | The table's | Theirs |
+|---|---|---|
+| SO2(g) = SO2(aq) | K 1.229 mol/(kg bar); ΔH −26.97 kJ; ΔCp 155.2 | 1.23 ± 0.05 (ΔG −0.51 ± 0.10); −26.97 ± 0.30; 155 ± 10 |
+| SO2(aq) + H2O = H⁺ + HSO3⁻ | pKa1 1.857; ΔH −17.80; ΔCp −272.4 | ΔG 10.60 ± 0.10 (pKa 1.857 ± 0.018); −17.80 ± 0.40; −272 ± 10 |
+| HSO3⁻ = H⁺ + SO3²⁻ | pKa2 7.173; ΔH −3.65; ΔCp −262.0 | ΔG 40.94 ± 0.20 (pKa 7.172 ± 0.035); −3.65 ± 0.10; −262 ± 14 |
+
+Carried to 5, 50 and 90 °C by the rows' constant heat capacities, each constant is within 0.005 in log K of their own
+temperature form with ΔCp constant (their model's, section 11); the slope of ΔCp they add to reach 373 K, an estimate
+(1.7, −2.7 and −0.035 J/(mol K²)), would move pKa1 and pKa2 by 0.035 and 0.053 at 90 °C, left out (GAME_SPEC §20).
+
+**Sulfur, the solid**: the Handbook of Mineralogy (Anthony, Bideaux, Bladh and Nichols, Mineralogical Society of
+America, handbookofmineralogy.org), sulfur: D(meas.) 2.07 g/cm³ (D(calc.) 2.076); biaxial (+), n_α 1.9579, n_β 2.0377,
+n_γ 2.2452 (Na), the grains' index their mean, 2.080 (Stage 457's rule); colour sulfur-yellow, streak white.
+
+| Quantity | Value | Source | Class |
+|---|---|---|---|
+| Density | 2.07 g/cm³ | the Handbook of Mineralogy, D(meas.) | measured |
+| Grains' index | 2.080 | the Handbook of Mineralogy, (n_α + n_β + n_γ) / 3 | measured |
+| Colour | reflectance 0.85, less a band at 430 nm (60 nm, −0.8): sRGB about 240, 236, 105 | a pale sulfur-yellow placed by eye; no measured reflectance read | design |
+
+**Sulfur dioxide in air**: Tang, Cox and Kalberer 2014 (Atmos. Chem. Phys. 14, 9233), Table 2: 94 ± 13 Torr cm²/s at
+296 K, the mean of Andrew 1955's and Fish and Durham 1971's measurements (0.1237 cm²/s at 1 atm), carried to 298.15 K
+by Fuller, Schettler and Giddings's power 1.75: 0.12526 cm²/s.
+
+Left out (GAME_SPEC §20 `sulfur_dioxide_species`, `sulfur_unchanged`): the pyrosulfite ion S2O5²⁻ (Goldberg and Parker's
+process C, K about 0.03: under one per cent of the sulfur(IV) at 0.1 mol/kg of hydrogen sulfite, some 6 per cent at
+1 mol/kg); air's slow oxidation of sulfite to
+sulfate; the dissolved species' diffusion coefficients and Born radii (none read: they do not move by diffusion, and
+take the default radius); sulfur's change to its monoclinic form at 95.3 °C, its melting at 115 °C, and its burning.
+
 ## Potassium nitrate's heat and entropy of solution (Stage 673)
 
 What the experiment `entropy` is held beside (its report's ideals; no input of the model's).
