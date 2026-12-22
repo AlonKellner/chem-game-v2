@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 774; bigger trains, one lane a kind)
+## 0.776.3 (2026-12-22, Stage 774; bigger trains, one lane a kind)
 
 - `docs/TDD_774_BIGGER_TRAINS.md`. Tooling only: no behaviour of the lab and no record moves.
 - A train takes every boarded branch, up to 6, the highest priority first, not the highest priority alone. One lane a
