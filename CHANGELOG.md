@@ -7,7 +7,8 @@
   (2333 K, taken from methane's and heptane's measured carbon dioxide limits, never ethanol's). Ethanol's limit by it
   is 19.0 % against the measured 20.8 % (the gate's band 4 %, stated first).
   - **A spirit burner** in a room of carbon dioxide past it goes out, its zone cold; a match does not light it there.
-    Standing a burner in a vessel of carbon dioxide is the next stage.
+    Standing a burner in a vessel of carbon dioxide is the next stage. A bench's room may now hold carbon dioxide to
+    half its air (`co2_ppm` to 500000; before, a tenth).
   - **No record moves**: in ordinary air the flame is 500 K over it.
 
 ## Unreleased (2026-12-22, Stage 753; a gas's layer, one cell with a profile by height)
