@@ -321,7 +321,7 @@
 				"phase:solid"
 			],
 			"text": "What freezes or crystallizes in a bed that reaches its liquid's surface fills the pores it grows in: the bed's bulk stays and its solid share rises to 1. Over what loose grains can fill (0.63) it is a block: it neither pours nor is lifted, and turns with its vessel (Stage 554)",
-			"error": "One share for all that rests in a vessel, whichever of its solids grew; a block does not slide or fall out, melts through its whole, not from its faces in, breaks by nothing, cracks no glass and stops no tube; its white is a look, not its trapped air's bubbles; tipped with liquid beside it, the liquid's level is a heap's of the same bulk (docs/TDD_554_A_BLOCK.md)"
+			"error": "One share for all that rests in a vessel, whichever of its solids grew; a block does not slide or fall out, breaks by nothing, lets go of its glass all at once once a molecule's film of it melts (Stage 661: not over the time the film takes to spread), cracks no glass and stops no tube; its white is a look, not its trapped air's bubbles; tipped with liquid beside it, the liquid's level is a heap's of the same bulk (docs/TDD_554_A_BLOCK.md)"
 		},
 		{
 			"id": "lip_hold_stream",
