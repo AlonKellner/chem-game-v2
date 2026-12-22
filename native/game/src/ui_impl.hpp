@@ -74,6 +74,10 @@ using json = nlohmann::json;
 
 inline namespace ui_impl {
 
+// (Stage 758) the clock's most while a split vessel's liquids run across (Ui::Impl::clock_speed)
+inline constexpr double EXCHANGE_SPEED = 0.5;
+inline constexpr double EXCHANGE_MOST_S = 2.0; // lab seconds: so long at most from when its sides began to run across
+
 // (Stage 190) the renderer's key (RENDERER_KEY, generated from the files a supply's picture is rendered by), from one
 // translation unit, renderer_key.cpp: the generated header moves with every optics edit, and included here it rebuilt
 // every screen unit
@@ -934,7 +938,7 @@ struct Ui::Impl {
 			double was_ml = 0.0;   // the side's liquid (its solution's volume, mL) the step before it came
 		};
 		std::vector<Grown> grown;
-		double was_split = 0.0; // (the split as it was last seen: a side's liquid still coming in is drawn on its side after the two join)
+		double across_since = -1.0; // (Stage 758) lab seconds: since when its sides run across (-1: they do not)
 		std::array<int, 2> side_count{ -1, -1 };
 		std::array<double, 2> side_floor_kg_l{}, side_top_kg_l{}, side_ml{};
 	};
@@ -2434,7 +2438,10 @@ struct Ui::Impl {
 	bool hand_working() const { return (pouring && drag >= 0) || plunging >= 0 || shaking.w_kg > 0.0 || shaking.key_left > 0.0; } // (Stage 560: or shakes it)
 	// (Stage 214, GAME_SPEC §13.10) the speed the clock runs at: the player's, no faster than the open file allows
 	double speed_now() const { return std::min(speed, lab_view.limits.speed_most); }
-	double clock_speed() const { return hand_working() ? std::min(speed_now(), 1.0) : speed_now(); }
+	// (Stage 758, GAME_SPEC §6 Side by side) and no faster than half time while a split vessel's liquids run across
+	// (runs_across: a lock exchange is over in a lab second or less): its layers come as the lab makes them
+	bool exchanging = false;
+	double clock_speed() const { return std::min(hand_working() ? std::min(speed_now(), 1.0) : speed_now(), exchanging ? EXCHANGE_SPEED : 1e300); }
 	void set_speed(float x) {
 		speed = std::min(speed_at(x), lab_view.limits.speed_most);
 	}

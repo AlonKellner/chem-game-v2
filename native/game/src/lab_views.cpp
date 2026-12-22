@@ -1650,6 +1650,7 @@ auto Lab::Impl::layers_into(const Item &x, ItemView &v) const -> void {
 	const std::vector<std::vector<CellId>> chains = chains_of(x);
 	v.split = chains.size() == 2 ? world().meta(chains[0].front()).share : 0.0;
 	v.divider_mm = v.split > 0.0 ? world().meta(chains[0].front()).divider.thickness * 1e3 : 0.0;
+	v.split_held = v.split > 0.0 && world().meta(chains[0].front()).held;
 	if (v.split > 0.0) {
 		// (Stage 112) the gradient across: its mean age over the side edges whose layers face each other, and what is
 		// dissolved's diffusion, by its moles, at the vessel's temperature
