@@ -364,11 +364,15 @@ vec4 field_columns(vec4 form, vec4 rect, vec4 more, vec2 p) {
 }
 
 // which of a field's channels a code reads (MORE's z: its visible channel, and 4 times one more than its long-wave's),
-// in the range the pass is read in: one of four, or none (none in the long-wave: no long-wave light)
-vec4 field_pick(float code) {
+// in the range the pass is read in: one of four, or none (-1; none in the long-wave: no long-wave light)
+int field_channel(float code) {
 	int c = int(code + 0.5);
-	int channel = band_range == 1 ? c / 4 - 1 : c - 4 * (c / 4);
-	return vec4(channel == 0 ? 1.0 : 0.0, channel == 1 ? 1.0 : 0.0, channel == 2 ? 1.0 : 0.0, channel == 3 ? 1.0 : 0.0);
+	return band_range == 1 ? c / 4 - 1 : c - 4 * (c / 4);
+}
+
+// a channel's column of a field's four (none: nought), none under nought
+float field_of(vec4 columns, int channel) {
+	return channel >= 0 ? max(columns[channel], 0.0) : 0.0;
 }
 
 // (Stage 345, GAME_SPEC §12.3 A vessel's print) its block from more.x in the images (optics_scene.cpp): a head (how many
@@ -520,8 +524,7 @@ vec2 thing_at(vec4 form, vec4 rect, vec4 more, vec2 p) {
 		if (channel < 0 || in_box < 0.0) {
 			return vec2(in_box, 0.0);
 		}
-		float column = dot(field_columns(form, rect, more, p), field_pick(more.z));
-		return vec2(in_box, max(column, 0.0) * more.w);
+		return vec2(in_box, field_of(field_columns(form, rect, more, p), channel) * more.w);
 	}
 	float reach = rect.z * 0.5 * (form.w > 0.5 ? 1.0 : clamp((p.y - rect.y) / max(rect.w, 1.0e-3), 0.0, 1.0));
 	float inside = min(reach - abs(from_axis), min(p.y - rect.y, rect.y + rect.w - p.y));
@@ -1672,9 +1675,9 @@ Layer layer_at(int i, vec2 p, float across, float up) {
 			// channel's path and a flame's parts' each apart (its first part's carried in its wall, its second's in its gas:
 			// a flame's have neither), the layer's path all of them (flame_parts)
 			vec4 parts = cycle.z > 0.5 ? scene_vec(at + FLAME_PARTS) : vec4(0.0);
-			vec4 pick = field_pick(more.z);
-			vec4 pick_one = cycle.z > 0.5 ? field_pick(parts.x - float(FIELD_PART_SETS * (int(parts.x + 0.5) / FIELD_PART_SETS))) : vec4(0.0);
-			vec4 pick_two = cycle.z > 1.5 ? field_pick(parts.z - float(FIELD_PART_SETS * (int(parts.z + 0.5) / FIELD_PART_SETS))) : vec4(0.0);
+			int own_channel = field_channel(more.z);
+			int channel_one = cycle.z > 0.5 ? field_channel(parts.x - float(FIELD_PART_SETS * (int(parts.x + 0.5) / FIELD_PART_SETS))) : -1;
+			int channel_two = cycle.z > 1.5 ? field_channel(parts.z - float(FIELD_PART_SETS * (int(parts.z + 0.5) / FIELD_PART_SETS))) : -1;
 			float half_w = max(rect.z * 0.5, 1.0e-3);
 			float one = 0.0;
 			float two = 0.0;
@@ -1686,9 +1689,9 @@ Layer layer_at(int i, vec2 p, float across, float up) {
 					covered = covered + share_k;
 					if (in_box >= 0.0 && share_k > 0.0) {
 						vec4 c = field_columns(form, rect, more, at_k);
-						glowing = glowing + max(dot(c, pick), 0.0) * more.w * share_k;
-						one = one + max(dot(c, pick_one), 0.0) * parts.y * share_k;
-						two = two + max(dot(c, pick_two), 0.0) * parts.w * share_k;
+						glowing = glowing + field_of(c, own_channel) * more.w * share_k;
+						one = one + field_of(c, channel_one) * parts.y * share_k;
+						two = two + field_of(c, channel_two) * parts.w * share_k;
 					}
 				}
 			}
