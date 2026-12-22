@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.728.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.823.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -253,7 +253,9 @@ is shown, no longer its identity:
   is refused with their ids. An equation may mix the two, `dimethyl_ether + 3 O2(g) -> 2 CO2(g) + 3 H2O(g)`.
 - **Two species may share a formula and a phase** where something tells them apart: a **`smiles`** each, of different
   constitutions (ethanol and dimethyl ether), or a **`form`** (a name: a stereoisomer, a coordination isomer, a
-  solid's form such as aragonite). With neither, the second is refused as listed twice.
+  solid's form such as aragonite). With neither, the second is refused as listed twice. (Stage 727) Sand is the first
+  shipped such pair: `quartz` (SiO2, solid, its form `quartz`: white grains a player takes from the cabinet, inert,
+  §20 `sand_inert`) beside the wall's `glass` (SiO2, solid, no form).
 - **A structure is read at build only** (`chem/smiles.hpp`: a subset of SMILES). The build holds it to the formula's
   atoms and charge. Two structures are one constitution where the same atoms (element, isotope, charge, hydrogens)
   are joined the same way; bond orders are left out, so a ring written aromatic or with its double bonds, and two
@@ -3894,7 +3896,11 @@ gas's vapour by the same flow:
 - **One side** (Stage 441): a ring is one cell, its glass and what lies on both its faces; its condensate is on the
   side whose gas holds the more of its vapour, and is given back to that side alone (taken on either): what one
   side's gas left there never crosses the glass. (Stage 591: a wall read at its knots keeps each side's at each knot,
-  and a face gives back only its own side's, through its ring's one wet face as here.)
+  and a face gives back only its own side's.) (Stage 670) Such a face gives back whichever side's gas holds the more:
+  its knots say what is its own. Until then it still went through its ring's one wet face, and a flask's dew stayed on
+  its outside for good once its ice had melted and the air over its water was wetter than the room's. A face read as
+  one (a floor's) keeps the rule. Dew dries at the coefficient that laid it, held to a wetted wall's measured rate
+  (`docs/DATA_SOURCES.md`, "A wet wall dries").
 - **Held, then runs** (Stage 441, the user's choice): the condensate of a liquid stays on the glass up to its hold,
   `ε r_slide depth(θ)` over the face's area: drops covering `ε = 1 − 0.005 θ` of it (θ in degrees; Beysens), caps of the liquid's
   angle `θ` with glass, sliding at a base radius `r_slide` of 0.3745 of its capillary length (Leonard and
@@ -7391,7 +7397,9 @@ left button pours by hand while it is held (§13: the vessel goes to the other's
 where its liquid first leaves its lip, in half a second, and pours at a hand's pace, §13 above; let go,
 what runs dies away and it is upright again and back in the hand in half a second; pressed again before
 that, it goes back to pouring), and the right button opens the full
-menu. Dragging is for wires, sensing,
+menu. (Stage 691) One rule says what it pours into, for both buttons: any vessel but a condenser that stands in reach,
+on the bench, in a flask's neck, in a bath, on a balance or over a burner. In a guided step the left button says that the
+step asks for the menu. Dragging is for wires, sensing,
 sliders and the selection's rectangle: a drag over an item moves nothing.
 
 | Gesture | Command |
@@ -7612,6 +7620,10 @@ gestures, and a run with a tutorial is the same lab as one without.
 - **A step asks for all its text asks** (Stage 689). A step that has a thing set aside for a later step's sake checks that
   it is: `chem_tool skips` plays each experiment with each such gesture left out, and names the steps that pass without it
   and leave the play stuck later (none does).
+- **The button the card names** (Stage 691). A tutorial's players (§13.7) carry an item onto another with the button its
+  step's text names for it, the first "right-click" or "click" after "pick up"; where the text names none ("Pour the
+  acid into the flask"), with the right one where it pours into what is there. A text and the screen that part from each
+  other stop the player that tests the tutorial, as they stop a person.
 - **The clock waits for the player** (strict). While the step asks for a gesture, the lab's time does not
   pass; it runs only while every open check is waited on. The screen then advances the lab a
   second at a time and stops in the second the wait ends, at any speed: a player is never too
@@ -8250,6 +8262,14 @@ stand on.
     number, some twelvefold in activity) and which rod is positive.
   - `solution_heat`'s report (Stage 673; experiment 24) asks also for the heat of hydration, by Hess's law from its two
     beakers (−79.15 kJ/mol).
+  - `glassware`, *how accurate glassware is* (Stage 719; experiment 1): about 10 mL of water measured by a 50 mL
+    beaker's graduation, a 25 mL measuring cylinder, a 50 mL burette (its two readings, the tip left full) and a 10 mL
+    pipette (rinsed first), each read and then delivered into one tared beaker on the analytical balance. A volume is
+    the mass over water's apparent density in air (0.9972 g/mL at 20 °C: 0.9982, less the air's buoyancy, ISO 4787).
+    Its report: each glass's error against its class (the beaker read to half its 10 mL mark, 5.5 mL; the cylinder
+    0.25 mL; the burette 0.05; the pipette 0.02), an unknown salt solution's density by the pipette (1.136 against the
+    density meter's 1.137 g/mL) and which glass to trust for 10 mL. A pour menu's typed amount is the source's own
+    guess: the glass's reading is what measures.
   - Stage 101's, the room's pressure (`docs/TDD_101_PRESSURE_AROUND.md`):
     - `mountain` ("Boiling up a mountain"): a laboratory about 3 km up, its room at 70 kPa: a beaker of water at full
       flame boils at 90 °C and stays there. Its report: the boiling temperature, and where the same water boils by
@@ -9444,6 +9464,39 @@ takes one line for what a hand does and answers with what the screen then shows.
 - **A play ends** at `quit` or at its limit of actions; its report ("chem-play-report/1") says the steps passed, the step it
   stood at, and what was told.
 
+### 13.22 Sound
+
+(Stage 715, `docs/TDD_715_SOUND_PATH.md`; R-SOUND-1, T-SOUND-1) The lab is heard as well as seen: what a vessel's
+bubbles do is made into sound at runtime from §11's bubbles, each frame's, through the game's own mixer
+(`lab/sound.hpp`), and the host plays what it is given (`cg_ui_sound`, §14). Simulated, not recorded (the user,
+2026-12-22: "simulated or procedural sounds are preferred, to match the simulationist approach"); the sounds still to
+come (pouring, glass, a flame) are T-SOUND-1's later stages.
+
+- **A bubble rings** at Minnaert's pitch for its radius, the liquid's density and the pressure over it, damped by heat
+  (Devin's), radiation and viscosity (Leighton), its pitch rising as it nears the surface (van den Doel), from a first
+  swing of its wall drawn between 1 % and 10 % of its radius (Longuet-Higgins), swelling over its first period. A
+  reaction's gas: its bubbles a second are its volume a second over a bubble's at the departure size §11 gives it.
+- **A boil**: its steam bubbles a second leaving the floor (§11's `per_second`) ring as they leave; one that does not
+  reach the surface (the bulk under its boiling point) also collapses, in Rayleigh's time for the pressure over the
+  liquid less the bulk's vapour pressure, slowed by its condensing, and clicks. As the bulk nears its boiling point
+  that pressure falls and the clicks slow and fade: the kettle sings, then quietens into the rolling boil. **Not heard
+  yet**: the mixer holds the boil's model, but the user's ear (2026-12-22: 'it sounds too much like a noise and not like
+  boiling') gave the boil a stage of its own, held against recordings of a heated beaker; until it lands, a boil is
+  silent (its picture alone).
+- **What is heard is the moment's**: a vessel's rates are the lab's per second of its own clock, heard at that
+  density whatever the clock's speed (at 600x the bench sounds as it would to a person standing there at that moment,
+  never sped up); each vessel's rates move to the frame's over 0.1 s, so nothing heard changes at once (SM1's rule for
+  the picture); paused, the sound glides to silence as the picture stands.
+- **Placed by the bench**: each vessel panned by its footprint's middle, the bench's left end to its right, at equal
+  power. The listener 0.5 m from the bench; 0.1 Pa written as full scale at full volume.
+- **The player's volume and mute**: one volume (chem-settings/1 `volume`, 0 to 1, default 0.5; its gain the square)
+  stepped a tenth by the settings' − and +, and mute (`mute`; the settings' button, or **M** on the keyboard), both
+  kept between runs; the gain moves to them over 0.03 s.
+- **Nothing is said by sound alone**: every sound has its picture (§11's bubbles), so muted nothing is lost.
+- **Silence is exact** (AU1, §18): where nothing sounds every sample written is 0, so a quiet bench costs a host
+  nothing and a test can hold it bit for bit; the same scenes make the same samples however the host splits its asks.
+- `chem_tool sound SCENES.json OUT.wav` writes the mixer's sound of scenes given as key frames (a maker's ear).
+
 ## 14. C API and hosts
 
 - `native/capi/include/chem_api.h` is the game for any host. Rules: every struct starts with its
@@ -9766,6 +9819,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O51 | A changed pixel's second colour taken by ratio lies within an eighth of what is visible of the exact one (Stage 622; §12.2 "The second colour by ratio"; `lab::check_O51`, `OpticsFrames::ratio`). With the exact second colour read as well wherever one is taken by ratio, none lies over 1 on the eye metric from it, as the pixel shows them with no bubbles in front (where they lie furthest apart), and none is taken once its changes since an exact read count 16 (a change one, and one more for each hundredth its colour moved by). A boiling beaker of copper sulfate deepening a hundredth a step, seen through its own bending liquid (`test_bubble_texture.cpp`); every mark of a play by `chem_tool study pass --limits` with `LAB_RATIO_STUDY`. **Self-test:** fires on a ratio a quarter too bright, and on a count of 16 | 1 on the eye metric; 16 | 622 |
 | O52 | What a vessel does not hold, it lays nothing of (Stage 636; §12.3 "A level that moves"; `lab::check_O52`). Every vessel's body (not a path's) that holds no liquid lays its liquid's level and vortex (its lie's 15 to 18, 20 and 21) as 0: no ray reads them there, and a change in them would tell its content changed over the whole body. Checked at every close frame of the census's plays (`test_lay.cpp`, the freezing mixture's tubes frozen through); self-test: a dry beaker given a level, or a vortex, fires |
 | SM1 | Nothing on the bench changes at once (Stage 526; §12.8; `lab::check_SM1`, `lab/smooth.hpp`; R-SMOOTH-1). A play is walked frame by frame; a frame that moves the picture by much (more than 4 samples of a tile of 32 pixels, each by more than 4 on the eye metric and as far outside what the other picture shows about it) is played again from before it in halves, the tiles that moved most first, to a tick of the lab's clock; a frame of a tick that still moves it by much, by the truth's reading, is a change at once, but where it shows a cause `data/smooth.json` declares. Frames like one found, with no act of the hand between, are counted with it (Stage 529). A frame whose halving spends its budget is neither held nor broken, and fails the check as unresolved. **Self-test:** fires on a colour shown at once and on a ramp three frames long at any frame's length; passes a ramp of a millisecond and a vessel swept across the screen; a declared cause is reported as excluded | 4 on the eye metric, 4 samples of a tile | 526 |
+| AU1 | The sound is bounded and a silent bench silent (Stage 715; §13.22; `lab::sound::check_AU1`, `lab/sound.hpp`): every sample the mixer writes is finite and within [-1, 1], and once the scene has been empty (or muted) for its glide every sample is exactly 0. **Self-test:** fires on a sample past full scale and on one sounding on a silent bench; passes a bench of six vessels fizzing faster than any of the game's | exact | 715 |
 | H1 | What lies in a vessel adds up (Stage 30; `lab/contents.hpp`): the inside under the liquid's surface, less the powder in the part of the pile under it and less the vortex, holds the liquid (Stage 165: with what its surface's edge adds, `surface::band`; Stage 215: upright, the glass under the edge's foot, the column from the foot to the middle and the edge's band); the sediment's flat section and its pile hold the powder's bulk. At any turn, for any vessel | 1e-6 of the vessel | 30 |
 | B1 | A vessel's bubbles lie in its liquid: they end from its floor to its surface, their extinction and holdup are no less than nothing and the holdup under one, and the heat its steam bubbles take is no more than its floor took (Stage 45) | exact | 45 |
 | L1 | A vessel's column holds together: the layers in use are one run under its top (each side's, Stage 112) (nothing under an empty layer), its top is no larger than the vessel, and the column holds no more than fits in it, each layer's at its temperature (Stage 47; 67) | exact | 47, 67 |
@@ -9956,7 +10010,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A liquid's solid that no row lists is made from its melting point and heat of fusion (Stage 532): one solid form, a constant heat capacity (Kopp's sum where none was read), a density of 1.12 of the liquid's where none was read; a liquid whose supercooling was not read supercools by dodecane's share of its melting point (1.1 %); it freezes as ice does, a mush of 100 µm grains, white; a solid does not melt to a liquid the table lacks (iodine, the metals) | The melting point and heat of fusion are the measured ones, so a mixture's freezing point is as good as its activities; a solid's volume within some 6 % and its heat capacity some 10 to 20 % off; a first crystal some kelvins early or late: real ones depend on the glass and the dust; cyclohexane's change of crystal form at -87 C is not made |
 | A vapour on a cold wall (Stage 425): each ring of a vessel's wall that faces a gas takes the gas's vapour down its fraction from its saturation at the ring's temperature, at the mass-transfer coefficient Chilton and Colburn's analogy gives from the ring's own heat coefficient (Lienhard eq. 11.73); bare glass takes the first molecule (no barrier to nucleating); a deposit adds nothing to the wall's resistance to heat; the vapour's own weight drives no flow at the wall; (Stage 441) every vapour by its phase: a ring takes it as the condensed species whose saturation is the lower at its temperature (frost under 0 C, dew over it) | The analogy at natural convection within some 30 % for iodine in air (a Lewis number of 2.7, not near one); a real deposit starts at a small supersaturation, so a wall barely under the gas's saturation takes a little too soon |
 | A vessel resting on another's mouth (Stage 437): it sinks till its outside meets the mouth and stays there, its weight and the gas's pressure under it never lifting or tipping it; the rim it rests on passes no heat between the two glasses (they meet along a line); the gap round the rim one width all round (0.2 mm, design), its buoyant exchange that of a round hole of its area; its outside under the rim faces the gas there as a cold or warm disc facing down over the mouth's width | A real flask rocks on a rim and leaves a gap that varies from a contact to half a millimetre, so what leaves the mouth may be some times more or less; a slit's buoyant exchange is smaller than a hole's of its area, so a little too much escapes; the rim's contact passes a few milliwatts a kelvin, nothing beside the faces' convection |
-| Dew on a wall (Stage 441): a ring's condensate is one pool on one side of its glass, the side whose gas holds the more of its vapour, given back only to that side (Stage 591: a wall read at its knots keeps each side's at each knot); it holds on the glass up to one hold a ring (Beysens's coverage of caps of the liquid's angle, sliding at 0.3745 of its capillary length: 108 g/m^2 for water), every drop of a mean size, and what is past it runs at once into its vessel, what it stands in, or the bench's puddle; a ring holds no fast equilibrium of its own (nothing boils on a wall); a ring's frost gives its vapour only by its face; a wall whose heat capacity is off (H7) keeps its temperature and takes no dew | The hold within some 40 %; drops of one size run all together where real ones grow, merge and slide one at a time; a wall's dew on both its faces at once, rare (a ring colder than the gas on both sides), is pooled on one; a film of a liquid that wets glass (ethanol) runs as it comes, not as a draining film |
+| Dew on a wall (Stage 441): a ring's condensate is one pool on one side of its glass, the side whose gas holds the more of its vapour, given back only to that side (Stage 591: a wall read at its knots keeps each side's at each knot, and since Stage 670 gives each back to its own gas; a floor is still one); it holds on the glass up to one hold a ring (Beysens's coverage of caps of the liquid's angle, sliding at 0.3745 of its capillary length: 108 g/m^2 for water), every drop of a mean size, and what is past it runs at once into its vessel, what it stands in, or the bench's puddle; a ring holds no fast equilibrium of its own (nothing boils on a wall); a ring's frost gives its vapour only by its face; a wall whose heat capacity is off (H7) keeps its temperature and takes no dew | The hold within some 40 %; drops of one size run all together where real ones grow, merge and slide one at a time; a wall's dew on both its faces at once, rare (a ring colder than the gas on both sides), is pooled on one; a film of a liquid that wets glass (ethanol) runs as it comes, not as a draining film |
 | A gas's colour (Stage 382): a vessel's headspace drawn uniform, the cell's gas at its mean; what a mouth sends out a tracer on Stage 369's plume, its rise counting the mouth's buoyant exchange whole; a heavy gas's tint weighed by the square of the plume's net buoyancy over its gross, and none drawn where the plume would sink; a vapour cooled on its mixing line stays a vapour | An open beaker's headspace drawn as dark at its mouth as over its crystals; a plume that barely rises shown fainter than its mouth's gas, and one that sinks not at all, where real iodine vapour pours down a vessel's side; no smoke of fine crystals where the plume cools past saturation |
 | Bubbles are drawn as a texture on their haze (Stage 233): each a soft disc at its true size, born on a lattice of lanes and birth times fixed in the vessel, through its volume (more seen through its middle than at its sides), rising at the model's speed and shrinking as it says, as many as it counts on average; the picture's phase the lab's clock, wrapped at 64 s | A real bubble is a sphere that refracts and glints (here a disc of haze, white where it is dense; TDD_159's glints still Open); real bubbles come from nucleation sites fixed in the floor and wobble as they rise (here hashed places on lanes, rising straight); two vessels boiling alike show the same bubbles at the same places, and the pattern repeats every 64 s; a bubble slower than some 2 cm/s is drawn from fewer birth times than reach it (none of the model's are); a vessel's own bubbles are drawn where the pixel looks into it, not magnified by its curved wall; seen through another vessel that bends the light, they are placed by where its beams meet them, not by every ray (up to half of what an eye tells apart); instruments read the mean haze, not the bubbles in front of them at a moment (docs/TDD_233_BUBBLE_TEXTURE.md) |
 | A settling precipitate is seen hazy by height, its held-up solids drawn at 64 heights from its floor to its level as its zones hold them; its flocs drawn falling on the bubbles' lattice, at their true size, their clock 256 times slower than the bubbles' (Stage 316) | The haze by height is its zones', a sharp front at each, not the blurred edge a range of floc sizes gives; the haze thins as its grains clump, but the instruments read the grains; flocs are drawn only where the cohesive share is past half and they are more than twice their grains, so a coarse powder settles as a haze that clears from the top (docs/TDD_316_FLOCS.md) |
@@ -10084,3 +10138,4 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 572) Starch is its amylose alone, a segment of 8 glucose units holding one I2 by Khan's constants: its amylopectin (some 78 % of potato starch, red-violet with iodine and some twenty times less avid) is left out; it holds I2 whether iodide is there or not (really triiodide, more firmly) and lets it go at once; dried out it stays as it was dissolved; it does not diffuse | A strong iodine solution's starch gives up its iodine to thiosulfate at once, where a lab's does so slowly (so starch is put in near the end point); a starch solution's blue a little bluer than a whole starch's (its peak 620 nm, potato starch's 571) |
 | (Stage 605) A soap between two liquids: micelles are only where the laws put them, past the critical micelle concentration, holding nothing and scattering nothing; what the boundary adsorbs takes nothing from the water; its tension is Szyszkowski's at once, never under 0.1 mN/m; a film's charge is held fixed as two drops near (DLVO's weak overlap, no hydration nor steric force), its zeta potential the surface's own; the cream holds by one length, L = 0.4986 um, calibrated to one measured pressure; one soap a column, the first its water holds; the Krafft point is not modelled | A tube's cream holds or breaks at a pressing within a factor of about two of a real one's (the measured span is 0.1 to 0.4 Pa m); a soap below its Krafft point (about 16 C) still lowers the tension; drops in a very dilute soap stay apart a little longer than real ones, which take what their boundary adsorbs from it |
 | (Stage 605) Sodium dodecyl sulfate's data: its ion's enthalpy of formation is dodecanol's and the hydrogen sulfate ion's, less water's, and its entropy is set by its measured solubility at 20 C; the solid's heat capacity and entropy are estimates; it dissolves and crystallises at the soluble salts' surface rates | Its heat of solution is about nought, and its solubility follows the right one at 20 C only: hot or cold it may be some tens of per cent off; it dissolves at a common salt's pace |
+| (Stage 727) Sand is pure quartz, and inert: no reaction is listed for it, in water, acids or bases at a bench's temperatures | Real quartz dissolves a little in water (some 6 mg/kg as silicic acid at 25 C, more hot) and slowly in hot strong bases; real sand often carries an iron oxide coat (its yellow) and other minerals |

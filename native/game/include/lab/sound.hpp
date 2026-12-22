@@ -1,0 +1,127 @@
+#pragma once
+// The lab's sounds (GAME_SPEC §13.22, Stage 715): made at runtime from the bench's state, each frame's, pure and
+// deterministic. A vessel's bubbles ring at Minnaert's pitch, damped by heat, radiation and viscosity (Devin, as
+// Leighton gives it), their pitch rising as they near the surface (van den Doel); a steam bubble that leaves the hot
+// floor into a bulk under its boiling point collapses, in Rayleigh's time for the pressure that crushes it, and
+// clicks: the kettle's song, quieter as the bulk nears its boiling point. Each is a pressure at the listener, in Pa,
+// written as samples by the full scale's pressure; the player's volume and mute over it. Nothing is said by sound
+// alone: each sound has its picture (§11's bubbles). The data: data/sound.json (docs/DATA_SOURCES.md, "The lab's
+// sounds (Stage 715)").
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace lab::sound {
+
+// data/sound.json, read once
+struct Data {
+	double gamma = 1.4; // the bubbles' gas's ratio of heat capacities
+	double gas_diffusivity = 2.25e-5; // its thermal diffusivity, m^2/s
+	double liquid_sound = 1482.0; // the liquid's speed of sound, m/s
+	double rise = 0.1; // the pitch's rise: f(t) = f0 (1 + rise beta t)
+	double radius_spread = 0.25; // a bubble's radius about the vessel's departure size, +- this share
+	double attack_cycles = 1.0; // a bubble's ring swells over so many of its periods (its neck's pinching: no click)
+	double excitation_least = 0.01, excitation_most = 0.1, excitation_exponent = 2.0; // a bubble's wall's first swing, a share of its radius
+	double rayleigh = 0.915; // a cavity's collapse time, R sqrt(rho / dp) times this
+	double slowing = 3.0; // a condensing steam bubble's collapse, slower than an empty cavity's by this
+	double cushion = 0.005; // the share of an empty cavity's pulse (at its slowed time) a condensing steam bubble gives
+	double steam_excitation = 0.125; // a steam bubble leaving the floor swings less than a gas's pinched off, by this
+	double listener_m = 0.5; // the player's distance from the bench
+	double full_scale_pa = 0.1; // the pressure written as a sample of 1, at full volume (74 dB SPL)
+	double glide_s = 0.1; // a vessel's rates move to the frame's over this
+	double gain_glide_s = 0.03; // the volume moves to the player's over this
+};
+const Data &data();
+
+// One bubble's ring (GAME_SPEC §13.22): its pitch, Hz, and its decay, 1/s, of its radius (m) in a liquid of a density
+// (kg/m^3) and a kinematic viscosity (m^2/s) under a pressure (Pa)
+struct Ring {
+	double hz = 0.0, decay = 0.0;
+	double thermal = 0.0, radiation = 0.0, viscous = 0.0; // the damping's parts (delta: decay = pi hz delta)
+};
+Ring ring(double radius_m, double rho, double nu, double pressure_pa);
+// the pressure a bubble's ring starts at, at the listener, Pa (Longuet-Higgins, as Moss et al. give it):
+// 4 pi^2 excitation r^3 f^2 / l
+double ring_pa(double radius_m, double hz, double excitation);
+// a steam bubble's collapse: its time (s) and its pulse at the listener (Pa), crushed by dp (Pa)
+struct Collapse {
+	double seconds = 0.0, pa = 0.0;
+};
+Collapse collapse(double radius_m, double rho, double dp_pa);
+
+// What one vessel sounds by, this frame (from its view: §11's bubbles)
+struct Source {
+	std::string id; // its item's: a vessel's voice from frame to frame
+	double pan = 0.0; // -1 the bench's left end, 1 its right
+	double steam_per_s = 0.0, steam_radius_m = 0.0; // steam bubbles leaving the floor
+	double steam_surface = 0.0; // the share of them that reach the surface (the rest collapse in the bulk)
+	double subcooled_pa = 0.0; // the pressure over the liquid less the bulk's vapour pressure: what crushes them
+	double gas_per_s = 0.0, gas_radius_m = 0.0; // a reaction's gas's bubbles
+	double rho = 1000.0, nu = 1e-6, pressure_pa = 101325.0; // the liquid's density and kinematic viscosity, the pressure over it
+};
+
+// Every vessel that sounds, this frame (none: the bench is silent)
+struct Scene {
+	std::vector<Source> sources;
+};
+
+// The sound's own state between frames: each vessel's rates gliding to the frame's, the rings and pulses still
+// sounding, the volume's gain gliding to the player's; its random numbers seeded once (the same scenes, the same
+// samples, however the host asks for them)
+class Mixer {
+public:
+	explicit Mixer(uint64_t seed = 715);
+	// the frame's scene: each vessel's rates move to it over glide_s (SM1: nothing changes at once); a vessel gone
+	// glides to nothing, its rings ringing out
+	void set_scene(const Scene &scene);
+	// the player's volume (0 to 1; the gain its square) and mute; the gain moves over gain_glide_s
+	void set_volume(double volume, bool mute);
+	// `frames` stereo frames (left, right) at `rate` Hz, in [-1, 1]; exactly 0 where nothing sounds
+	void render(float *lr, int frames, int rate);
+	// nothing sounds and nothing will until a scene says so: every sample it writes is 0
+	bool silent() const;
+	// what it has made: bubbles rung and collapses (a test's counts)
+	uint64_t rings_made() const { return rings_made_; }
+	uint64_t collapses_made() const { return collapses_made_; }
+	size_t voices() const { return rings_.size() + pulses_.size(); }
+
+private:
+	struct Track {
+		std::string id;
+		Source now, to; // what it sounds by, and the frame's
+		double steam_due = 0.0, gas_due = 0.0; // unit-rate exponential time left to the next bubble of each
+		bool gone = false;
+	};
+	struct Voice {
+		double re = 0.0, im = 0.0; // a ring as a rotating phasor: its sample im
+		double step_re = 0.0, step_im = 0.0; // a sample's turn and decay
+		double chirp_re = 0.0, chirp_im = 0.0; // the turn's own turn every TUNE samples: its pitch rising linearly in time
+		double swell_re = 1.0, swell_im = 0.0, swell_step_re = 1.0, swell_step_im = 0.0; // its swell's half turn
+		double left = 0.0, right = 0.0;
+		int until_tune = 0;
+		int n = 0, attack = 1; // its samples made, and its swell's
+	};
+	struct Pulse { // a collapse: one cycle of a sine over its time (no mean: the liquid rests after it)
+		double pa = 0.0, left = 0.0, right = 0.0;
+		double re = 1.0, im = 0.0, step_re = 1.0, step_im = 0.0; // its cycle as a turning phasor (no sine a sample)
+		double at = 0.0, length = 0.0; // samples, fractional: each collapse its own (no comb of equal pulses)
+	};
+	double uniform();
+	double exponential();
+	void spawn_ring(const Track &t, double radius, int rate, double excitation = 1.0);
+	void spawn_collapse(const Track &t, double radius, int rate);
+
+	uint64_t state_;
+	uint64_t sample_ = 0; // the samples made: the rates glide on its blocks, however the host asks
+	std::vector<Track> tracks_;
+	std::vector<Voice> rings_;
+	std::vector<Pulse> pulses_;
+	double gain_ = 0.0, gain_to_ = 0.25;
+	uint64_t rings_made_ = 0, collapses_made_ = 0;
+};
+
+// AU1 (GAME_SPEC §18): the sound is bounded and a silent bench silent: every sample finite and in [-1, 1], and from
+// `silent_from` (a frame index) on, every sample exactly 0; "" when it holds
+std::string check_AU1(const float *lr, int frames, int silent_from);
+
+} // namespace lab::sound
