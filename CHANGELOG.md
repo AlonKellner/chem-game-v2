@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 842; every gas burner roars by its jet)
+
+- `docs/TDD_842_BURNERS_ROAR.md` (GAME_SPEC §13.22; T-SOUND-1, R-SOUND-1). No record moves.
+- **A Meker sounds its own**: softer and higher than a Bunsen, its many small flames quiet; a Bunsen turned down falls
+  quieter faster.
+
 ## Unreleased (2026-12-22, Stage 769; a Bunsen heard)
 
 - `docs/TDD_769_BUNSEN_HEARD.md` (GAME_SPEC §13.22; T-SOUND-1, R-SOUND-1). No record moves.

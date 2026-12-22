@@ -9491,6 +9491,9 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
   field (a shorter, blue flame roars higher); a yellow flame's roar swung at its flicker; its gas's hiss as its flow's
   square, heard blown out too; struck back, its roar rung in its barrel's quarter wave; a pop when it lights, strikes
   back or blows out, and a match's strike.
+- **Every gas burner by its jet** (Stage 842, `docs/TDD_842_BURNERS_ROAR.md`): a gas burner roars as the Bunsen heard
+  wide open, scaled by Smith and Kilham's law (rho U^2 D^2 S_L^2 a port, a grid's holes heard apart), its peak a
+  grid's by their Strouhal number; turned down, softer as its flow's square; a Meker's laminar holes softer and higher.
 - **Pouring** (Stage 725, `docs/TDD_725_POURING_HEARD.md`): a stream landing in a vessel's liquid takes air down by
   a plunging jet's law (its flow, its speed at the surface: the speed it left at and its fall from 1 cm over the
   receiver's brim down to its liquid, and that fall over the stream's width), none under a poured stream's inception
