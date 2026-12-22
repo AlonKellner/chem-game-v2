@@ -7,11 +7,22 @@
 # clang with libc++ as the gates', the reads traced by LD_PRELOAD (tests/support/trace_reads.c), llvm's tools of
 # clang's version. The map is of paths, the same on either OS since Stage 257 (no entry the Mac's alone); a machine
 # keys them by its own contents and compile commands.
+# (Stage 772, docs/TDD_772_THE_MAP_WHOLE.md) Three nights running (2026-12-20 to 22) made no map, and every gate keyed a
+# third of its entries by their binary: twice the build solved the flame fields until its limit (now taken as the gates
+# take them: gen-cache), once one shard of eight met its limit and the other seven's maps went unread (now the entries
+# have a time to stop at, and `whole` joins what was mapped to the map before it). And every three hours by day the
+# entries whose map is missing or whose test file changed since it was made, alone (`--only-stale`).
 name: impact
 on:
   schedule:
     - cron: "17 2 * * *"
+    - cron: "47 5,8,11,14,17,20,23 * * *"  # (Stage 772) the stale entries alone
   workflow_dispatch:
+    inputs:
+      whole:
+        description: (Stage 772) every entry, not the stale ones alone
+        type: boolean
+        default: false
 
 concurrency:
   group: impact
@@ -23,18 +34,22 @@ permissions:
 
 env:
   GATE_QUEUE: "0"
-  SHARDS: "8"
 
 jobs:
   decide:
     runs-on: ubuntu-latest
     outputs:
       go: ${{ steps.d.outputs.go }}
+      whole: ${{ steps.d.outputs.whole }}
+      shards: ${{ steps.d.outputs.shards }}
     steps:
       - id: d
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          whole=${{ github.event.schedule == '17 2 * * *' || inputs.whole == true }}
+          echo "whole=$whole" >> "$GITHUB_OUTPUT"
+          if [ "$whole" = true ]; then echo "shards=[0,1,2,3,4,5,6,7]"; else echo "shards=[0,1,2]"; fi >> "$GITHUB_OUTPUT"
           sha=$(gh api "repos/${{ github.repository }}/commits/main" --jq .sha)
           last=$(gh run list -R "${{ github.repository }}" --workflow impact.yml --branch main --status success --limit 1 --json headSha --jq '.[0].headSha' || true)
           if [ "${{ github.event_name }}" = schedule ] && [ "$sha" = "$last" ]; then
@@ -53,6 +68,10 @@ jobs:
       - uses: ./.github/actions/setup-linux
         with:
           cache: ccache-cov-linux
+      - uses: ./.github/actions/gen-cache  # (Stage 772) the flame fields solved for the gates' builds (a rung is of its
+        with:                              # inputs, no build's: Stage 481)
+          do: restore
+          kind: core
       - run: |
           cmake -S native -B native/build-cov -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCHEM_BUILD_EXTENSION=OFF \
             -DCHEM_BUILD_TESTS=ON -DCHEM_COVERAGE=ON -DCHEM_CCACHE_SIZE=1500M > /dev/null
@@ -73,13 +92,13 @@ jobs:
           retention-days: 1
 
   map:
-    needs: build
+    needs: [decide, build]
     runs-on: ubuntu-latest
     timeout-minutes: 240
     strategy:
       fail-fast: false
       matrix:
-        index: [0, 1, 2, 3, 4, 5, 6, 7]
+        index: ${{ fromJSON(needs.decide.outputs.shards) }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -96,10 +115,21 @@ jobs:
           name: kit-cov
           path: .ci
       - run: tar -xzf .ci/kit.tgz
-      - run: |
-          export IMPACT_FILE="$PWD/.ci/impact/impact.json" CHEM_PACE_CPU=off
-          python3 -I tools/impact.py map native/build-cov --jobs 4 --shard "${{ matrix.index }}/$SHARDS"
-          python3 -I tools/impact.py check-map .ci/impact/impact.json
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          N: ${{ join(fromJSON(needs.decide.outputs.shards), ' ') }}
+          WHOLE: ${{ needs.decide.outputs.whole }}
+        run: |
+          set -- $N
+          export CHEM_PACE_CPU=off
+          only=""
+          if [ "$WHOLE" != true ]; then  # (Stage 772) against the newest map and cover; the shard's own beside them
+            python3 -I tools/impact.py fetch --force --cover
+            only="--only-stale --against $HOME/.cache/chem-game-v2/impact.json"
+          fi
+          export IMPACT_FILE="$PWD/.ci/impact/impact.json"
+          python3 -I tools/impact.py map native/build-cov --jobs 4 --shard "${{ matrix.index }}/$#" --most 9000 $only
+          [ "$WHOLE" != true ] || python3 -I tools/impact.py check-map .ci/impact/impact.json
       # (Stage 305) the map (what each entry reaches: some 300 KB a shard) apart from the cover (each line run: 8 MB):
       # every gate on the runners fetches the map at its plan; the cover is the sanitizers' cover's alone
       - uses: actions/upload-artifact@v4
@@ -110,5 +140,37 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: cover-${{ matrix.index }}
+          path: .ci/impact/cover.json
+          retention-days: 14
+
+  # (Stage 772) this run's shards, whichever of them ended well, joined to the map before them: one artifact each
+  # (impact-whole, cover-whole) that `impact.py fetch` takes of the newest run that has one
+  whole:
+    needs: [decide, map]
+    if: ${{ !cancelled() && needs.decide.outputs.go == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: "{impact,cover}-*"
+          path: .ci/shards
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          export IMPACT_FILE="$PWD/.ci/impact/impact.json"
+          python3 -I tools/impact.py fetch --force --cover || true
+          python3 -I tools/impact.py join .ci/shards
+      - uses: actions/upload-artifact@v4
+        with:
+          name: impact-whole
+          path: .ci/impact/impact.json
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cover-whole
           path: .ci/impact/cover.json
           retention-days: 14

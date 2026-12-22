@@ -1218,6 +1218,14 @@ if(CHEM_BUILD_TESTS)
         get_property(chem_every_test DIRECTORY PROPERTY TESTS)
         foreach(t IN LISTS chem_every_test)
             set_property(TEST ${t} APPEND PROPERTY ENVIRONMENT CHEM_CTEST_NAME=${t})
+            # (Stage 772) an entry no launcher runs (a script that runs chem_tool: the golden records, the carry's; a command
+            # that names it by its file) says its profile and its reads the same way; the launcher sets its own over these
+            set_property(TEST ${t} APPEND PROPERTY ENVIRONMENT
+                "LLVM_PROFILE_FILE=${CMAKE_BINARY_DIR}/Testing/impact/${t}/%p.profraw"
+                "CHEM_TRACE_READS_FILE=${CMAKE_BINARY_DIR}/Testing/impact/${t}/reads.txt")
+            if(NOT APPLE)
+                set_property(TEST ${t} APPEND PROPERTY ENVIRONMENT "LD_PRELOAD=${CMAKE_BINARY_DIR}/libtrace_reads.so")
+            endif()
         endforeach()
     endif()
 endif()

@@ -733,7 +733,8 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
                                              fingerprint(reads), given]).encode()).hexdigest()
             # (Stage 668) one that runs a binary of the tree: by its reach where the map has it, as a binary's entry
             if given and deps is not None:
-                reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env)
+                reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env,
+                                      [r for r in reads if os.path.isfile(os.path.join(ROOT, r))])
                 if reach is not None:
                     key, by_reach = ["reach:" + reach, key], by_reach + 1
             keys[name] = key
