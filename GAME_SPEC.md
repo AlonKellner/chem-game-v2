@@ -5300,7 +5300,8 @@ showed one radiance, the room's faces' mean, and every liquid bent as water.
   pass and chord, coloured where the beam is read) and brings the wall's light at the pixel. (2) A ray is traced at one
   wavelength, 550 nm, and the spectrum's rays land where it does; a prism's and a grating's are traced at four. (3) A
   ray turned back inside a body goes straight on with what its surfaces passed, (4) as does one that has met four
-  surfaces of a body. (Stage 702, `docs/TDD_702_THE_MENISCUS_STRIPE.md`) One cut by either within a liquid takes the
+  surfaces of a body. (Stage 702, `docs/TDD_702_THE_MENISCUS_STRIPE.md`) Under fewer than the truth's limits (sixteen
+  meetings, four turns: the game's), one cut by either within a liquid takes the
   turn, or the meeting, and the chord after it through the liquid first, and goes on from where that ends as it was
   when cut: a coloured liquid's surface seen from below is its colour, not that of the thin layer the ray had crossed
   (dichromate's a stripe of yellow; ctest `meniscus_stripe` holds the surface's hue to the frames with none). (5) A pixel whose rays all go one way asks no corrections: its beam's estimate is shown as it is.

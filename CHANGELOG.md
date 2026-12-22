@@ -8,6 +8,8 @@
     Dichromate's surface at 2.4x is a thin pink and orange edge, as with no limit. No frame cost measured; the limits
     the user chose stay.
   - ctest `meniscus_stripe`: the surface's hue under the game's limits held to the frames with none.
+  - Under the game's limits only: at the truth's (the CPU's frames, `FULL=1`) a ray at a limit goes on as it is, the
+    truth's rule (O9).
 
 ## 0.694.1 (2026-12-21, Stage 666; a new layer drawn growing as it arrives)
 

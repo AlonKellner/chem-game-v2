@@ -30,8 +30,13 @@ user's behalf: **B**, held to the picture with no limit at the surface; the limi
   wall, as the old rule sent it. (Ended on its turned way it went toward the eye and found nothing: black specks.)
 - The loops take one step more (`+ 1`), so the cut ray's last chord is never refused by the loop's count.
 
-With the limits lifted (the truth, the CPU's frames, `make run FULL=1`, O4) a ray is cut only past four turns or
-sixteen meetings, so little there moves (§5).
+**Only under the truth's limits** (`TRACE_CUTS`: fewer than four turns or sixteen meetings, the game's). At the truth's
+own (the CPU's frames, `make run FULL=1`, O4) a ray at a limit goes on as it is, as the truth's does (`optics_trace.cpp`,
+`MEETINGS_MOST`, `TURNS_MOST`). The first gate (run 51058062711) failed O9 there: with the cut at every limit the pass's
+rays went another way than the truth's (reflection.2 and .14, stream.1, .6 and .7, next_body.8, ui.44, surface_optics.2,
+tubing.8; 147 of 4,416 rays in one). Giving the truth the cut too was tried and left tubing worse (its tubes are traced
+by the truth's group, the pass's by `trace_passage`, which has no cut); the cut is a mend of the game's limits, so it is
+theirs alone, and at the truth's limits nothing of the pass moves.
 
 ## 4. Measured
 
@@ -63,7 +68,8 @@ Cost (`make pass-times`, the meniscus play, plain, three turns): the whole room 
 - ctest `meniscus_stripe` (`tools/test_meniscus_stripe.sh`, 3 s): the play's close mark, the surface's rows, under
   `--level 0` (the game's five) and with none; at most 100 pixels yellower. 36 on 702; 601 with main's shader (fails).
 - `shader_budget` written, `shader_compiles`, `shader_words`, `lab_no_libm`, `data_sources` pass.
-- GitHub's commit gate on the branch.
+- GitHub's commit gate on the branch: the first (run 51058062711) failed O9 at the truth's limits (§3); after the gate
+  on the limits, the nine entries pass here (`lab_tests -sf` of the five files, ui.44), `meniscus_stripe` still 36.
 
 ## Phases
 
@@ -74,6 +80,7 @@ Cost (`make pass-times`, the meniscus play, plain, three turns): the whole room 
 | 702.3 | B: the turn cut, then the meetings cut in the liquid; the cut ray's way kept | done |
 | 702.4 | ctest `meniscus_stripe`; the budget | done |
 | 702.5 | The ask (request 219, signed); the gate, which the land waits for | signed |
+| 702.6 | The gate's O9 failure: the cut only under the truth's limits (`TRACE_CUTS`) | done |
 
 ## Open
 

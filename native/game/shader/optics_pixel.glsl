@@ -5093,6 +5093,13 @@ bool branch_take(float share, float whole, float total, float best) {
 	return false;
 }
 
+// (Stage 702) Under the truth's limits (sixteen meetings, four turnings back: the CPU's own, and the truth's,
+// optics_trace.hpp's MEETINGS_MOST and TURNS_MOST) a ray at a limit goes on as it is, the truth's rule (O9). Under fewer
+// (the game's, Stage 465) a ray turned back once too often takes that turn and its next chord, and from there goes on as
+// it came; one out of meetings in the liquid takes its next chord: so a surface's band is not cut off in a stripe of
+// another colour (the meniscus stripe, TDD 649 §5)
+#define TRACE_CUTS (TRACE_TURNS < 4 || TRACE_MOST < 16)
+
 Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, int block, float alpha_glass, float alpha_core, float k_core, float nm, vec4 from_here) {
 	Traced r;
 	vec3 o = from;
@@ -5127,7 +5134,7 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 	float reach = shape_vec(s).y; // how far from its axis the shape reaches
 	for (int m = 0; m < TRACE_MOST + TRACE_BENDS + 1; m++) {
 		if (r.meetings >= TRACE_MOST) {
-			if (cut || here != 2) {
+			if (cut || here != 2 || !TRACE_CUTS) {
 				break;
 			}
 			cut = true; // (Stage 702) cut by the meetings allowed while in the liquid: its next chord is its last
@@ -5299,7 +5306,7 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 				if (csin2 >= 1.0) {
 					turned = turned + 1;
 					if (turned > TRACE_TURNS) {
-						if (cut) {
+						if (cut || !TRACE_CUTS) {
 							break;
 						}
 						cut = true; // (Stage 702) once too often: the turn is taken and its next chord is its last,
@@ -5452,7 +5459,7 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 			// turned back, all of it
 			turned = turned + 1;
 			if (turned > TRACE_TURNS) {
-				if (cut) {
+				if (cut || !TRACE_CUTS) {
 					break;
 				}
 				cut = true; // (Stage 702) once too often: the turn is taken and its next chord is its last,
@@ -5605,7 +5612,7 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 		}
 		if (r.meetings >= most) {
 			bool wet = abs(here.x - 2.0) < 0.5 || abs(here.y - 2.0) < 0.5 || abs(here.z - 2.0) < 0.5 || abs(here.w - 2.0) < 0.5;
-			if (cut || !wet) {
+			if (cut || !wet || !TRACE_CUTS) {
 				break;
 			}
 			cut = true; // (Stage 702) cut by the meetings allowed while in the liquid: its next chord is its last
@@ -5852,7 +5859,7 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 				if (csin2 >= 1.0) {
 					turned = turned + 1;
 					if (turned > turns) {
-						if (cut) {
+						if (cut || !TRACE_CUTS) {
 							break;
 						}
 						cut = true; // (Stage 702) once too often: the turn is taken and its next chord is its last,
@@ -6076,7 +6083,7 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 			// turned back, all of it
 			turned = turned + 1;
 			if (turned > turns) {
-				if (cut) {
+				if (cut || !TRACE_CUTS) {
 					break;
 				}
 				cut = true; // (Stage 702) once too often: the turn is taken and its next chord is its last,
