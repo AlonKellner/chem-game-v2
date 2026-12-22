@@ -62,7 +62,7 @@ double pores_ml(const lab::ItemView &v) {
 std::string wet_bench(double chalk_g, const std::string &more = "") {
 	char text[1024];
 	std::snprintf(text, sizeof text, R"({"format": "chem-bench/2", "room": {"celsius": 20}, "items": [
-		{"id": "wet", "at": [4, 8], "kind": "vessel", "volume_ml": 100, "wall": "glass", "glassware": "beaker", "wall_g": 50,
+		{"id": "wet", "at": [4, 8], "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80,
 			"contents": {"water": {"g": 40}%s%s}},
 		{"id": "beaker", "at": [10, 8], "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80}]})",
 			chalk_g > 0.0 ? (", \"calcium_carbonate\": {\"g\": " + std::to_string(chalk_g) + ", \"particles\": " + std::to_string(static_cast<long>(chalk_g * 50000)) + "}").c_str() : "",

@@ -288,7 +288,7 @@ TEST_CASE("pour: by hand, the liquid first and then its bed: at the full tilt th
 		const lab::ItemView v = item(l->view(), "muddy"); // (a copy: the view is gone at the line's end, Stage 551)
 		if (v.pours_solid_ml_s > 0.0) {
 			began = true;
-			CHECK_FALSE(v.pours_ml_s > 0.0);
+			CHECK(v.pours_ml_s < 0.01); // (Stage 773: only the trickle its bed's freed pores give, a film the lip holds)
 			CHECK(v.liquid_ml < 0.05 * water); // (what its lip and its bed's gaps keep)
 			CHECK(v.head_cm > 0.0); // (the bed's own head: its stream leaves the lip as a liquid's does)
 			CHECK(grams(*l, "muddy", "copper_oxide") == doctest::Approx(oxide).epsilon(1e-5));

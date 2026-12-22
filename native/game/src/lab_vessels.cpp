@@ -66,8 +66,9 @@ auto Lab::Impl::set_outlets() -> void {
 				rate = x.cap * k * 2.0 * PI * chem::portable::tan(a) / chem::portable::cos(a) * (h * h * h / 6.0 + g->stem * h * h / 2.0) * 1e-6;
 			}
 			// (Stage 773, GAME_SPEC §11 A wet solid holds its liquid) its paper's pores and its residue's keep their liquid:
-			// through the paper or out of its stem, no step takes it under what they hold
-			rate = std::min(rate, std::max(liquid_m3(x.cell) - cake_keeps_m3(x, *g), 0.0) / sim->step_seconds());
+			// through the paper or out of its stem, no step takes it under what they hold (what a drop at its tip already
+			// owes counted gone)
+			rate = std::min(rate, std::max(liquid_m3(x.cell) - x.owed_m3 - cake_keeps_m3(x, *g), 0.0) / sim->step_seconds());
 		}
 		// (Stage 174, GAME_SPEC §11 Drops) from its tip: in drops while its law passes less than a stream's rate. Its
 		// tip's rim, where a drop hangs, is its bore and its glass about it (TIP_GLASS each side). A
