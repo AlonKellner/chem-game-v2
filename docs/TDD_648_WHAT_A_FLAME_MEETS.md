@@ -172,10 +172,13 @@ The rest of what is simplified is in GAME_SPEC's table:
   - in the triangle it spreads past the crucible's base (18 to 25 mm of half width against its 15 mm) and a lazy one's
     light curls up its sides, 2 to 6 % of it; a roaring, blue one keeps its light in its cone, under the bottom.
 - **The shimmer under a vessel:** at the bench's gap its hot gas is a thin layer turned along the cold bottom, seen
-  across the beaker's 70 mm: a lens. At 7x its bend changes by up to 1.42 px from a pixel to the next (0.48 under no
-  vessel) and a pixel sees from 0.30 to 2.5 px of the wall (1.4 at most under none); its pixels' boxes still tile the
-  wall. `test_shimmer` holds the free cases to their limits as before and the ones under a vessel to these. Asked at
-  the look.
+  across the beaker's 70 mm: a lens. Solved as drawn (§9), the layer is 2 to 3 mm thick: the hot channel's column
+  0.041, 0.089 and 0.081 of its scale over the last three rows under the bottom, 0.035 over it. At 7x its bend changes
+  by up to 1.89 px from a pixel to the next (0.53 under no vessel) and a pixel sees up to 3.0 px of the wall (1.4 at
+  most under none); past the lens's focus a sliver of the wall, 0.09 px, is seen turned over (the wall's read takes a
+  folded box by its span, `wall_box`). Its pixels' boxes still tile the wall (2e-5 px apart). At 1x all of it is a
+  fifth of that. `test_shimmer` holds the free cases to their limits as before and the ones under a vessel to these
+  (a step under 2.1 px, a box no more turned over than 0.2 px, none wider than 3.3). Asked at the look.
 - **The soot on a crucible:** its sides now take the soot of the gas leaving its base's edge, up which its flame
   curls: a yellow flame's minute lays 0.002 mg on its base and 0.032 mg up its sides (before, most on its base). A blue
   flame's ten minutes burn its base and the foot of its side clean and leave its cooler upper side black, 53 % of it.
@@ -258,6 +261,27 @@ Every rung under the bench re-keys (the Body hash gains the shape and the seeing
 - *The valve under a gauze or a crucible*: the inner cone's light changed 2.9 and 3.1 % of its most in one of 400 steps
   at 0.753 (SM1's allowance 2.5 %), between two rungs of boxes of unlike heights.
 Both corrections re-key the rungs under the bench again; free rungs keep their bits.
+
+**The second solve** (run/stage-648/c1a9d593c, 380 runner minutes, 87 rungs, none missing). The tallest box under the
+bench is 135.9 mm (a lazy Bunsen's, opened), none at 330 or 660. Over a crucible every box's top row holds at most 0.4 %
+of its brightest (air 0: 0.1 %, 0.25: 0.04 %, 0.5: 0.4 %): its light fades out within its box over some ten rows.
+The flame tests pass on the runners (run/stage-648/67782b9ee); the shimmer's under a beaker set the limits above.
+
+**The sweep, as the user swept it** (run/stage-648/3484cee6f; sheets in the evidence, stage-648/look2): a crucible
+and a 250 mL beaker over a Bunsen, the air from 100 % to 0 at full gas (14 settings, 86 to 90 % among them) and the gas
+from 100 % to 5 at half air (7).
+- Fault 1: no band. The crucible stays opaque from 100 % air to 64 %; the first light beside it shows at 70 % as an
+  orange edge at its base's sides, growing as the air closes.
+- Fault 2: what shows over the crucible is the sheath curling up the side toward the eye. At 38 % it covers the
+  crucible's lower sides; from 25 % down it rises past the rim and the crucible's outline is seen through it, as a
+  luminous flame in front of it would show it.
+- Fault 3: at 0 % the flame over the crucible ends in a rounded top with tongues. At 25 % its top is near the rim,
+  across it: the sheath leaving the rim at one height and fading over some 20 mm (none of it cut, above).
+- Over the beaker a lazy flame spreads under the bottom and up the sides to about the 50 mL mark, its edges brighter
+  (the sheath seen along its side). Only its near half is drawn; the far half, which a clear beaker would show through
+  its glass, is the simplification below, named at the look.
+- The gas swept down at half air: the flame shrinks smoothly from the bottom's whole width to a thin column short of it
+  (the beaker at 15 % and under), with no step.
 
 **Left to its own stage: the light behind a glass seen through it** (the inbox, on the fix, 2026-12-21). A beaker is
 clear: a flame curling up behind it should be seen through its glass and what it holds, dimmed by them. The flame is
