@@ -5385,3 +5385,12 @@ bubbly liquid's speed of sound is Wood's equation (Wood 1930): 1 / (ρm cm²) = 
 limits by the test "measured: a bubbly liquid's speed of sound by Wood's equation ...". A glass vessel's wall is a
 thin shell's (n, 0) modes (French 1983, Am. J. Phys. 51, 688) in borosilicate glass 3.3 (ISO 3585: E 63 GPa,
 2230 kg/m³, ν 0.20), lowered by the liquid at French's loading of 1.25 (calibrated).
+
+**Glass on the bench** (Stage 745): French's formula gives way to a solve. Every glassware size's modes are a thin
+shell's of its own outline (data/glassware.json) in the same glass, by finite elements (Love's strains) with the
+liquid's added mass ρ r / n, written to data/glass_modes.json by `chem_tool glass-modes` (computed; its ctest
+`glass_modes_drift`). Held to Rayleigh's inextensional ring (Lord Rayleigh, The Theory of Sound, 1894, §233:
+f = (1/2π)(h/R²) √(E/(12ρ(1−ν²))) n(n²−1)/√(n²+1)) for a long tube within 2 % by the test "measured: a long thin tube free
+at both ends rings at Rayleigh's inextensional ring's frequencies ...". A struck mode's Q, 300 empty and 30 full, a
+set-down's impulse (1.6e-3 Pa s at the listener) and the contacts' times (wood 0.5 ms, metal 0.2 ms, glass 0.05 ms, a
+rubber stopper 2 ms) are calibrated by ear for the user (docs/TDD_745_GLASS_ON_THE_BENCH.md).
