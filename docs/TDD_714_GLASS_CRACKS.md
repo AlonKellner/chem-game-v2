@@ -116,10 +116,19 @@ the stress printed wherever it passed 0.3; 94 of 95, solubility's past the sweep
 Under half: vacuum and vapour 0.42, antacid 0.40, rate 0.38, alum 0.36, bell_jar 0.34, dumas 0.34; the rest under
 0.3.
 
+That sweep was the first onset's (§4's findings after it). The records with the last (§6) warn, against main's, in
+eight sessions and crack none: copper_cycle (67.2 s, twice, and 218.3 s), the demo (1793.5 s), heating_curve (166.5 s,
+its first meltwater on a floor at 810 °C, and 275.3 s, the heat through it), magnesium_oxide (1045.9 s), precipitate
+(103.1 s), quota (666.5 s), specific_heat (277.8 s), thermometer_ideal (its first step). hydrate's 44 s warning was the
+first onset's over-count of a contact that stays, and is gone.
+
 ## 6. Records and cost
 
-`make records` (2026-12-22, on the branch with main to Stage 696): every experiment's session holds; no reading
-beyond its instrument's resolution (none listed by `make approvals`). What moved:
+`make records` (2026-12-22, on the branch with main to Stage 751, the onset's last form): every experiment's session
+holds. Beyond their resolution only the warnings, new readings (`make approvals`): heating_curve's two and
+magnesium_oxide's 1045.9 s, inserted before its warning that was at 1051 s (the list for the user). Two records before
+this one were dropped, each finding a false crack (§4: copper_cycle's magnesium; heating_curve's meltwater, its list
+44 in `make approvals` stale). What moved:
 
 - **The warnings, new readings**: each strain warning is a reading of its session (its time): copper_cycle (two, at
   67.2 s), the demo, heating_curve, hydrate (43.9 s), magnesium_oxide, precipitate, specific_heat (277.8 s),
