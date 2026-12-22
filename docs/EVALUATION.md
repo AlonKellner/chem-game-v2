@@ -142,9 +142,10 @@ not published, for what is left of them would be the test set.
   it encrypted.
 - It is run at the first score and then at most once a milestone, each run logged here.
 - (Stage 690) **The sealed set, encrypted**: `docs/evaluation/sealed.tar.enc`, SHA-256
-  `2a5c4942b68859f5220c7d2adb58b43124994a10a0440ea15311dbe0c59d0b2b`, AES-256-CBC with PBKDF2 (600 000 rounds; `openssl enc
+  `f57e61e74691505ca53eaf922e2688d7f866149084eec49682dfb453a3e1966a` (Stage 713; Stage 690's was `2a5c4942...0b2b`), AES-256-CBC with PBKDF2 (600 000 rounds; `openssl enc
   -d -aes-256-cbc -pbkdf2 -iter 600000`). It holds the list of 60, the split, the exclusions, the pool, the topics, the
-  salt and the searchers' notes; not the papers. Its key is the environment's secret `SEALED_TEST_KEY`.
+  salt and the searchers' notes; not the papers. (Stage 713) And `test/`: the test set's own `cases.json` and its 24 runs,
+  written from the lab's tables alone and frozen (`test/runs/frozen.json`) before their first run. Its key is the environment's secret `SEALED_TEST_KEY`.
 
 **What this does not close.** Sessions on this project use the user's own GitHub login, so a session could technically approve
 such a run itself: that is forbidden, and would show in the environment's log. The session that made the list (Year1, with its subagents) has
@@ -162,3 +163,5 @@ transcript or its files, and Year1 mends nothing in the engine. These are rules,
    1 of 24 reproduced.)
 4. The first score of the test set. It is encrypted (§7) as soon as the environment exists, not only just before the score:
    until then its 24 cases are on one Mac alone.
+   (Stage 713: the runs written, frozen and sealed; `.github/workflows/sealed-test.yml` scores them, run by hand on main
+   in the environment, once the user has made it and approves the run.)
