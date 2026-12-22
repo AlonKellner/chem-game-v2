@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 784; Hess's law by MgO)
+
+- `docs/TDD_784_HESS_MGO.md`. A first-year experiment (T-Y1-1, R-Y1-1): a new experiment on Stage 786's reaction of
+  magnesium oxide with an acid; no kernel or lab change.
+- **`hess_mgo`**: magnesium, then magnesium oxide, in hydrochloric acid in a foam cup; the two heats and water's give
+  MgO's heat of formation (about −594 against −601.6 kJ/mol) by Hess's law.
+
 ## 0.776.0 (2026-12-22, Stage 776; the land's holds move to main)
 
 - `docs/TDD_776_HOLDS_ON_MAIN.md`. Tooling only: no behaviour of the lab and no record moves.

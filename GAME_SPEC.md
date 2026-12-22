@@ -8249,6 +8249,10 @@ stand on.
     number, some twelvefold in activity) and which rod is positive.
   - `solution_heat`'s report (Stage 673; experiment 24) asks also for the heat of hydration, by Hess's law from its two
     beakers (−79.15 kJ/mol).
+  - `hess_mgo`, *Hess's law by magnesium oxide* (Stage 784): 0.25 g of magnesium ribbon, then 0.50 g of light
+    magnesium oxide, each into 100 mL of 1.0 M hydrochloric acid in a foam cup, the temperature read before and at its
+    top. Its report: each reaction's heat per mole (Mg about −463 kJ/mol, MgO about −155) and, with water's heat of
+    formation (−285.83), MgO's (about −594 against the tables' −601.6 kJ/mol).
   - `glassware`, *how accurate glassware is* (Stage 719; experiment 1): about 10 mL of water measured by a 50 mL
     beaker's graduation, a 25 mL measuring cylinder, a 50 mL burette (its two readings, the tip left full) and a 10 mL
     pipette (rinsed first), each read and then delivered into one tared beaker on the analytical balance. A volume is

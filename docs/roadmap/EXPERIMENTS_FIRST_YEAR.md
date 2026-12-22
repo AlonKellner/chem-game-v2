@@ -98,7 +98,7 @@ of absence: the survey's search budget ran out. The **nearness** column opens wi
 | Experiment | Evidence | Needs | Nearness |
 |---|---|---|---|
 | **Osmosis, reverse osmosis, dialysis** (a thistle-funnel osmometer; an RO cell on a syringe with conductivity on the permeate; a dialysis bag of salt and starch) | The user. Not seen as a first-year lab; osmosis appears as a lecture topic | The membrane partition (`UPPER_YEARS_ANALYTICAL_PHYSICAL.md` §2.2). Sucrose exists as a solute (Stage 558) | **Open.** Medium: one core stage |
-| **Hess's law by MgO** (Mg + HCl and MgO + HCl give ΔHf of MgO) | Hope College; the classic route | Mg, MgO, HCl and the calorimeter exist; no reaction of MgO with an acid does (`data/reactions.json`) | **Open.** That reaction with a sourced rate, then a bench |
+| **Hess's law by MgO** (Mg + HCl and MgO + HCl give ΔHf of MgO) | Hope College; the classic route | Mg, MgO, HCl and the calorimeter exist; no reaction of MgO with an acid does (`data/reactions.json`) | Shipped (Stage 784): `hess_mgo`, on Stage 786's `magnesium_oxide_dissolution` |
 | **Descriptive chemistry of the groups** (alkaline earths by test-tube reactions; halogen displacement) | MSUT, 2 labs | Mg, Ca, Sr, Ba, Cl, Br and I exist. Needs aqueous Br₂ and Cl₂ and their colours | **Open.** Near to medium |
 | **Paper or thin-layer chromatography** of dyes or inks | MSUT; MIT's techniques course | The plate chain or analytic bands (`UPPER_YEARS_ANALYTICAL_PHYSICAL.md` §2.3) | **Open.** Medium |
 | **Job's method** (continuous variation) for a complex's formula | Common in analytical and general labs | The spectrophotometer, FeSCN²⁺ and copper ammines exist | **Open.** Near: a bench |
