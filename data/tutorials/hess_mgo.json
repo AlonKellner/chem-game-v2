@@ -38,7 +38,7 @@
 		},
 		{
 			"title": "The magnesium into cup 1",
-			"text": "Pick up the dish of magnesium, then right-click cup 1. In the menu that opens, click \"tip in\".",
+			"text": "Pick up the dish of magnesium, then right-click cup 1. In the menu that opens, click \"tip in the solid\".",
 			"why": "0.25 g of magnesium ribbon, 10.29 mmol. Mg + 2 H+ -> Mg2+ + H2: the hydrogen fizzes away.",
 			"checks": [
 				{
@@ -58,7 +58,7 @@
 					]
 				},
 				{
-					"click": "panel:tip:magnesium"
+					"click": "panel:tip:solid"
 				}
 			]
 		},
@@ -166,7 +166,7 @@
 		},
 		{
 			"title": "The magnesium oxide into cup 2",
-			"text": "Pick up the dish of magnesium oxide, then right-click cup 2. In the menu that opens, click \"tip in\".",
+			"text": "Pick up the dish of magnesium oxide, then right-click cup 2. In the menu that opens, click \"tip in the solid\".",
 			"why": "0.50 g of magnesium oxide, 12.41 mmol. MgO + 2 H+ -> Mg2+ + H2O: the same ions as before, and water instead of hydrogen.",
 			"checks": [
 				{
@@ -186,7 +186,7 @@
 					]
 				},
 				{
-					"click": "panel:tip:magnesium_oxide"
+					"click": "panel:tip:solid"
 				}
 			]
 		},
