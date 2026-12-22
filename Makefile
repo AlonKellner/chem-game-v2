@@ -437,6 +437,7 @@ kpi-trend:
 pre-land:
 	JOBS=$(JOBS) python3 -I tools/land.py pre
 land:
+	@python3 -I tools/records_scope.py check
 	JOBS=$(JOBS) LAND_PRIORITY=$(PRIORITY) LAND_LANE_OF=$(LANE) python3 -I tools/land.py land
 # (Stage 371) a queued branch's priority, the user's say: the highest queued make the next train of their own
 land-priority:
@@ -764,7 +765,7 @@ shares-smoke: core
 # escalated WHY='...', make inbox-filtered (what it brought to the user), make inbox-user ID= VERDICT=signed|rejected|
 # note NOTE='...' (the user's own), make inbox-verdicts
 ask:
-	@python3 -I tools/inbox.py ask --summary $(call text,SUMMARY) --look $(call text,LOOK) --question $(call text,QUESTION) --evidence $(call text,EVIDENCE) --kind $(or $(KIND),signoff)
+	@$(if $(filter-out signoff,$(or $(KIND),signoff)),true,python3 -I tools/records_scope.py check) && python3 -I tools/inbox.py ask --summary $(call text,SUMMARY) --look $(call text,LOOK) --question $(call text,QUESTION) --evidence $(call text,EVIDENCE) --kind $(or $(KIND),signoff)
 # (Stage 609, docs/TDD_609_QUESTIONS_TO_THE_INBOX.md; the user, 2026-12-20) every question for the user is asked of the
 # inbox first: make ask KIND=question SUMMARY='...' QUESTION='the options, your recommendation' [LOOK=], then make ask-wait
 # ID=n (0: answered, its answer; one the inbox brings to the user is waited for: they answer through it, Stage 617)
@@ -805,7 +806,8 @@ approvals:
 # parts, the times, the shares named pending (measured after the land) and smoked on the runners (SMOKE=0: not)
 records:
 	@$(MAKE) -s verify-record LOCAL=only REASON='records' $(if $(APPROVED),APPROVED=$(APPROVED)) \
-		&& $(MAKE) -s pace-parts LOCAL=only REASON='records' \
+		&& python3 -I tools/records_scope.py keep \
+		&& ids="$$(python3 -I tools/records_scope.py own)" && { [ -z "$$ids" ] || $(MAKE) -s pace-parts LOCAL=only REASON='records' ONLY="$$ids"; } \
 		&& $(MAKE) -s times-record LOCAL=only REASON='records' \
 		&& $(MAKE) -s shares-pending \
 		&& $(if $(filter 0,$(SMOKE)),true,$(MAKE) -s shares-smoke)
@@ -819,9 +821,10 @@ smooth-record:
 	@python3 -I tools/smooth_record.py walk $(if $(ID),--ids $(ID)) --write $(if $(filter 1,$(APPROVED)),--approved) $(if $(AGAIN),--again $(call text,AGAIN))
 # (Stage 299) pace's parts of bench/verify/parts.json's experiments, each played from its points side by side and
 # recorded in data/pace.json (after make verify-record: a record made again makes its points again)
+comma := ,
 pace-parts: core
 	@$(SLOT) --slots 4 --kind test --name pace-parts --hint "it writes a record, the Mac's: LOCAL=only REASON='records' (Stage 263: no macOS runs on CI)" -- \
-		python3 -I tools/check_pace.py --make-parts $(BUILD_CORE)/chem_tool
+		python3 -I tools/check_pace.py --make-parts $(BUILD_CORE)/chem_tool $(ONLY) $(subst $(comma), ,$(ID))
 # (Stage 676, docs/TDD_676_PACE_IN_INSTRUCTIONS.md) an experiment's cost in instructions (data/pace.json, work_all and
 # work_most; macOS counts them, the same within 0.3 % under any load). pace-hold: every short experiment's held to its
 # ceiling, about a minute (ONLY='a b': those). pace-work: the ceilings written, a lower one as it is, a dearer one only
