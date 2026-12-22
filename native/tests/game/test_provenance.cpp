@@ -10,6 +10,7 @@
 #include "lab/ui.hpp"
 
 #include "../support/pupil.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
@@ -196,7 +197,7 @@ TEST_CASE("provenance: a supply's readout says where the numbers of what it hold
 		ui->frame(1.0 / 60.0);
 		REQUIRE(lab::scroll_to(*ui, "item:bicarbonate"));
 		float x = 0, y = 0;
-		REQUIRE(ui->locate("item:bicarbonate", x, y));
+		REQUIRE(reach::locate(*ui, "item:bicarbonate", x, y));
 		ui->pointer(x, y, true, lab::Ui::ModRight);
 		ui->pointer(x, y, false, lab::Ui::ModRight);
 		ui->frame(1.0 / 60.0);

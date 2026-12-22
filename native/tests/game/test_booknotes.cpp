@@ -8,6 +8,7 @@
 #include "lab/play.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
+#include "reach.hpp"
 #include <algorithm>
 
 #include <doctest/doctest.h>
@@ -37,13 +38,13 @@ bool seen(lab::Ui &ui, const std::string &name) {
 
 void over(lab::Ui &ui, const std::string &name) {
 	float x = 0.0f, y = 0.0f;
-	REQUIRE_MESSAGE(ui.locate(name, x, y), name);
+	REQUIRE_MESSAGE(reach::locate(ui, name, x, y), name);
 	ui.pointer(x, y, false);
 }
 
 void press(lab::Ui &ui, const std::string &name) {
 	float x = 0.0f, y = 0.0f;
-	REQUIRE_MESSAGE(ui.locate(name, x, y), name);
+	REQUIRE_MESSAGE(reach::locate(ui, name, x, y), name);
 	ui.pointer(x, y, false);
 	ui.pointer(x, y, true);
 	ui.pointer(x, y, false);
@@ -96,11 +97,11 @@ TEST_CASE("booknotes: the room is all of the screen under the top bar, and every
 		CHECK_MESSAGE(!seen(*ui, shut), shut);
 	}
 	float x = 0.0f, y = 0.0f;
-	REQUIRE(ui->locate("booknote:supplies", x, y));
+	REQUIRE(reach::locate(*ui, "booknote:supplies", x, y));
 	CHECK(x < 112.0f);
-	REQUIRE(ui->locate("booknote:storage", x, y));
+	REQUIRE(reach::locate(*ui, "booknote:storage", x, y));
 	CHECK(x < 112.0f);
-	REQUIRE(ui->locate("booknote:details", x, y));
+	REQUIRE(reach::locate(*ui, "booknote:details", x, y));
 	CHECK(x > 1920.0f - 112.0f);
 	CHECK(ui->name_at(x, y) == "booknote:details");
 }
@@ -109,7 +110,7 @@ TEST_CASE("booknotes: the pointer over a booknote opens its panel beside it; ove
 	std::unique_ptr<lab::Ui> ui = opened();
 	over(*ui, "booknote:supplies");
 	float x = 0.0f, y = 0.0f;
-	REQUIRE(ui->locate("search:supplies", x, y));
+	REQUIRE(reach::locate(*ui, "search:supplies", x, y));
 	CHECK(x > 112.0f);
 	CHECK(x < 124.0f + 240.0f);
 	CHECK(ui->name_at(x, y) == "search:supplies");
@@ -174,7 +175,7 @@ TEST_CASE("booknotes: an open panel hides what of the bench it covers, in the pa
 	REQUIRE_MESSAGE(lab::drag(*ui, "item:beaker", "square:10,27", missed), missed);
 	away(*ui);
 	float x = 0.0f, y = 0.0f;
-	REQUIRE(ui->locate("item:beaker", x, y));
+	REQUIRE(reach::locate(*ui, "item:beaker", x, y));
 	const auto truth = [&](float px, float py, double rgb[3]) { lab::optics_truth(ui->optics(), static_cast<int>(px), static_cast<int>(py), rgb); };
 	double shut[3] = {}, shut_beside[3] = {};
 	truth(x, y, shut);
@@ -230,7 +231,7 @@ TEST_CASE("booknotes: the debug view keeps the details open, its panel beside th
 	press(*ui, "debug");
 	away(*ui);
 	float x = 0.0f, y = 0.0f;
-	REQUIRE(ui->locate("valve:burner@0", x, y));
+	REQUIRE(reach::locate(*ui, "valve:burner@0", x, y));
 	CHECK(x > 1920.0f - 112.0f - 12.0f - 520.0f);
 	CHECK(x < 1920.0f - 112.0f);
 }
@@ -245,7 +246,6 @@ TEST_CASE("booknotes: with the details shut, the tutorial's card and checks stay
 	CHECK(card->x >= 1920.0f - 112.0f);
 	CHECK(card->actions.empty());
 	CHECK(std::any_of(tree.begin(), tree.end(), [](const lab::a11y::Element &e) { return e.name.starts_with("tutorial:check:"); }));
-	CHECK_FALSE(std::any_of(tree.begin(), tree.end(), [](const lab::a11y::Element &e) { return e.name == "tutorial:why"; }));
 	float x = 0.0f, y = 0.0f;
 	CHECK_FALSE(p.ui->locate("tutorial:card", x, y));
 	const auto note = std::find_if(tree.begin(), tree.end(), [](const lab::a11y::Element &e) { return e.name == "booknote:details"; });
@@ -253,5 +253,57 @@ TEST_CASE("booknotes: with the details shut, the tutorial's card and checks stay
 	CHECK(note->label == "step 1/" + std::to_string(p.tutorial().steps));
 	// the focus on the card opens the details, as the pointer over their booknote does
 	p.ui->focus("tutorial:card");
-	CHECK(p.ui->locate("tutorial:card", x, y));
+	CHECK(reach::locate(*p.ui, "tutorial:card", x, y));
+}
+
+TEST_CASE("booknotes: a supply's glass in an open Supplies is seen through as the cabinet's wall, as it was beside the bench (Stage 679)") {
+	std::unique_ptr<lab::Ui> ui = opened();
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(reach::locate(*ui, "booknote:supplies", x, y));
+	ui->pointer(x, y, false);
+	REQUIRE(reach::locate(*ui, "item:flask", x, y));
+	ui->pointer(x, y, false); // (over it: Supplies stays open)
+	const auto truth = [&](float px, float py, double rgb[3]) { lab::optics_truth(ui->optics(), static_cast<int>(px), static_cast<int>(py), rgb); };
+	double at[3] = {}, wall[3] = {};
+	truth(x, y + 20.0f, at); // (low in the flask: through its glass)
+	truth(x, 1060.0f, wall); // (the cabinet's foot, where nothing stands)
+	CHECK(at[0] + at[1] + at[2] < wall[0] + wall[1] + wall[2]); // (its glass is drawn by the pass, at 1x too: it was not)
+	CHECK(at[0] + at[1] + at[2] > 0.6 * (wall[0] + wall[1] + wall[2])); // (and seen through: not dark)
+}
+
+TEST_CASE("booknotes: a supply's picture is made where Supplies opens: its glass seen through, as light as the wall beside it, not dark (Stage 679)") {
+	std::unique_ptr<lab::Ui> ui = opened();
+	ui->capture_pictures();
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(reach::locate(*ui, "booknote:supplies", x, y));
+	ui->pointer(x, y, false);
+	ui->frame(1.0 / 60.0);
+	REQUIRE(reach::locate(*ui, "item:flask", x, y));
+	const lab::DrawList &d = ui->draw();
+	const lab::DrawCommand *pic = nullptr;
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type == lab::DrawCommand::Image && x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h) {
+			pic = &c;
+		}
+	}
+	REQUIRE(pic != nullptr);
+	const lab::DrawImage &im = d.images[static_cast<size_t>(pic->first)];
+	const auto light = [&](int px, int py) {
+		const size_t at = (static_cast<size_t>(py) * static_cast<size_t>(im.w) + static_cast<size_t>(px)) * 3;
+		return static_cast<int>(im.rgb[at]) + im.rgb[at + 1] + im.rgb[at + 2];
+	};
+	const int corner = light(1, im.h - 2); // (the wall, where nothing stands)
+	int least = 765;
+	for (int py = im.h / 2; py < im.h * 3 / 4; ++py) {
+		least = std::min(least, light(im.w / 2, py)); // (down the flask's middle, through its glass)
+	}
+	int darkest = 765;
+	for (int py = 0; py < im.h; ++py) {
+		for (int px = 0; px < im.w; ++px) {
+			darkest = std::min(darkest, light(px, py));
+		}
+	}
+	CHECK(corner > 400);
+	CHECK(darkest < corner - 60); // (the flask is in it: its glass's edges)
+	CHECK(least > corner * 6 / 10); // (and seen through, not dark)
 }

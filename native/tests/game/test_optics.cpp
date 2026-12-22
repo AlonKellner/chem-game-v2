@@ -13,6 +13,7 @@
 #include "scene_file.hpp"
 #include "sparse.hpp"
 #include "../support/approx.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
@@ -503,14 +504,14 @@ TEST_CASE("optics: through the demo the screen's scene holds O1 and O2, and the 
 		for (int b = 0; b < static_cast<int>(scene.table[0]); ++b) {
 			const float *r = &scene.table[static_cast<size_t>(lab::optics_layout::HEADER_VECS + b * lab::optics_layout::BODY_VECS + lab::optics_layout::RECT) * 4];
 			const bool print = r[(lab::optics_layout::FORM - lab::optics_layout::RECT) * 4 + 3] < -0.5f; // (Stage 345: a vessel's print, with its vessel)
-			n += r[0] + r[2] > 255.0f && !print ? 1 : 0;
+			n += r[0] + r[2] > 255.0f && r[0] < 3000.0f && !print ? 1 : 0; // (Stage 679: not in a panel's space)
 		}
 		return n;
 	};
 	CHECK(benched(ui->optics()) == 10);
 	const lab::CieLab empty = [&] {
 		float x = 0, y = 0;
-		REQUIRE(ui->locate("item:flask", x, y));
+		REQUIRE(reach::locate(*ui, "item:flask", x, y));
 		ui->frame(0.0);
 		return flask_colour(ui->optics(), x, y);
 	}();

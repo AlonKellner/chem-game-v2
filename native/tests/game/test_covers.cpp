@@ -2,6 +2,7 @@
 // rectangles less their boxes, every pixel beside them as it was; the boxes what is open now, each under a panel painted opaque.
 #include "lab/optics_scene.hpp"
 #include "lab/ui.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 
@@ -117,7 +118,7 @@ TEST_CASE("covers: an open panel's place is left out of the pass from the frame 
 		painted();
 	}
 	float ax = 0, ay = 0;
-	REQUIRE(ui->locate("item:flask", ax, ay));
+	REQUIRE(reach::locate(*ui, "item:flask", ax, ay));
 	ui->zoom(ax, ay, 3.0f);
 	for (int i = 0; i < 60; ++i) {
 		painted();
@@ -125,7 +126,7 @@ TEST_CASE("covers: an open panel's place is left out of the pass from the frame 
 	REQUIRE(!ui->view_moving());
 	const auto click = [&](const std::string &what) {
 		float x = 0, y = 0;
-		REQUIRE_MESSAGE(ui->locate(what, x, y), what);
+		REQUIRE_MESSAGE(reach::locate(*ui, what, x, y), what);
 		ui->pointer(x, y, true);
 		ui->pointer(x, y, false);
 	};

@@ -10,6 +10,7 @@
 
 #include "fixtures.hpp"
 #include "scene_file.hpp"
+#include "reach.hpp"
 
 #include <algorithm>
 #include <array>
@@ -142,7 +143,7 @@ TEST_CASE("demo: the session reproduces its golden record, its results are what 
 		const lab::OpticsScene &scene = ui->optics();
 		const std::array<uint64_t, 3> now{ scene.revision, scene.wall_revision, scene.shapes_revision };
 		float fx = -1, fy = -1;
-		REQUIRE(ui->locate("item:flask", fx, fy));
+		REQUIRE(reach::locate(*ui, "item:flask", fx, fy));
 		scenes.push_back(json{ { "step", l.step() }, { "changed", index == 0 || now != last }, { "flask", { fx, fy } } });
 		last = now;
 		// and the lab saved and its report, where D2's windows start (test_lab.cpp: every command, Stage 69)
