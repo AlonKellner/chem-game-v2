@@ -1048,7 +1048,7 @@ auto Ui::Impl::compose() -> void {
 						const float hw = static_cast<float>(half_m) * px_m, hh = 1e-3f * px_m;
 						const float x = heavy > 0.0 ? body.pivot_x + static_cast<float>(body.side) * hw : top[0], y = heavy > 0.0 ? body.pivot_y : top[1];
 						OpticsBody &b = bodies[at_body];
-						b.shimmer = shape.slots();
+						b.shimmer = (pref_gas_aid ? shape.aided() : shape).slots();
 						b.shimmer_box = { x - hw, y - hh, 2.0f * hw, hh };
 						b.shimmer_tint = pref_gas_aid ? shape.tint : std::array<double, 4>{};
 						// (into what it is poured into: to its mouth)
