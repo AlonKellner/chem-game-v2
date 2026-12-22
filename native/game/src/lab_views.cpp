@@ -477,7 +477,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		v.suspended = item.suspended;
 	}
 	v.bed_share = item.bed_share > 0.0 ? item.bed_share : flocs::constants().packing;
-	v.pores_ml = pores_m3(item) * 1e6; // (Stage 773)
+	v.pores_ml = item.kind == Kind::Vessel && item.cell.index >= 0 ? pores_m3(item) * 1e6 : 0.0; // (Stage 773)
 	// (Stage 650, GAME_SPEC §11 What floats) rising from its floor: its floor's strata as they lay when it came off them, each
 	// solid in them less the share of it that left the floor as far as it has risen
 	const bool lifting = item.afloat.m3 > 0.0 && item.lift.running();
