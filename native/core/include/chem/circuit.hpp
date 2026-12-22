@@ -27,5 +27,16 @@ double electron_gibbs(const SpeciesTable &table, double kelvin, double *enthalpy
 double interface_current(double i0, double alpha_c, double alpha_a, double limit_c, double limit_a, double kelvin, double eta, double *slope = nullptr);
 // no limit (an interface's way that nothing caps)
 inline constexpr double NO_LIMIT = __builtin_huge_val();
+// (Stage 744) a couple on an electrode's material in `cell` at `kelvin`: its equilibrium potential (V, on the hydrogen
+// scale: the half's affinity as a reduction over n F, an aqueous ion absent taken at a quantum, a gas as a bubble of
+// it alone) and its exchange current density (A/m^2: its paths', the ion's molality taken at least `floor`, the
+// circuit's a micromole a kilogram); `probe`: the cell as the couple takes it. False where its affinity is not defined
+bool couple_at(const SpeciesTable &table, const CellState &cell, const CoupleKinetics &couple, double kelvin, const CellMeta *meta, double &e_eq, double &i0, CellState *probe = nullptr,
+		double floor = 1e-6);
+// (Stage 744, GAME_SPEC §7 Surface law) a piece of `material` alone in the liquid of `cell`: its mixed potential (V),
+// where every couple on it passes nought together, and its own couple's anodic current there (A/m^2; `electrons`:
+// that half's). The ion's molality taken as it is (no floor). False where its own couple is not defined
+bool mixed_potential(const SpeciesTable &table, const CellState &cell, int32_t material, double kelvin, const CellMeta *meta, double &potential, double &metal_current,
+		int32_t *electrons = nullptr);
 
 } // namespace chem

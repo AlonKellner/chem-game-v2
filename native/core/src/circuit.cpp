@@ -188,6 +188,118 @@ double interface_current(double i0, double alpha_c, double alpha_a, double limit
 	return i0 * n / d;
 }
 
+// (Stage 744; Stage 110's and 139's, from Simulation::conduct) a couple's equilibrium potential: the half-reaction's
+// affinity as a reduction over n F (an ion it needs that is not there taken at a quantum: a trace; Stage 139: a gas it
+// makes or takes as a bubble of it alone, at the cell's pressure: where an electrode makes a gas it forms as bubbles on
+// it); its exchange current the sum of its paths', each in its own solution
+bool couple_at(const SpeciesTable &table, const CellState &cell, const CoupleKinetics &couple, double kelvin, const CellMeta *meta, double &e_eq, double &i0, CellState *probe_out, double floor) {
+	const HalfReaction &half = table.electrodes().halves()[static_cast<size_t>(couple.half)];
+	CellState probe = cell;
+	SpeciesId ion;
+	bool gas = false;
+	for (const Term &t : half.terms()) {
+		const SpeciesDef &d = table.species(t.species);
+		if (d.phase == Phase::Aqueous) {
+			probe.amount[static_cast<size_t>(t.species.index)] = std::max<int64_t>(probe.amount[static_cast<size_t>(t.species.index)], 1);
+			ion = t.nu < 0 && ion.index < 0 ? t.species : ion;
+		}
+		gas = gas || d.phase == Phase::Gas;
+	}
+	if (gas) {
+		for (size_t s = probe.amount.first(); s < probe.amount.size(); s = probe.amount.after(s)) {
+			if (table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas) {
+				probe.amount[s] = 0;
+			}
+		}
+		for (const Term &t : half.terms()) {
+			if (table.species(t.species).phase == Phase::Gas) {
+				probe.amount[static_cast<size_t>(t.species.index)] = std::max<int64_t>(cell.amount[static_cast<size_t>(t.species.index)], 1);
+			}
+		}
+	}
+	bool defined = false;
+	const double a = affinity(table, probe, half.terms(), kelvin, defined, meta);
+	if (!defined || !(a - a == 0.0)) {
+		return false;
+	}
+	// (the electrons, reactants of the reduction, on the hydrogen scale)
+	const double n = static_cast<double>(half.electrons());
+	e_eq = (a + n * electron_gibbs(table, kelvin)) / (n * FARADAY);
+	const double m = ion.index >= 0 ? std::max(molality(table, probe, ion), floor) : 1.0;
+	i0 = 0.0;
+	for (const CouplePath &path : couple.paths) { // (Stage 139) the sum of its paths, each in its own solution
+		double one = path.i0 * pow(m / path.molal, path.order);
+		if (path.with.index >= 0) {
+			one *= pow(std::max(molality(table, probe, path.with), 0.0) / path.with_molal, path.with_order);
+		}
+		i0 += one;
+	}
+	if (probe_out != nullptr) {
+		*probe_out = std::move(probe);
+	}
+	return true;
+}
+
+// (Stage 744, GAME_SPEC §7 Surface law, §9) a metal alone in its liquid: every couple on its material at its own
+// equilibrium potential and exchange current, the metal at the one potential where their currents sum to nought (each
+// Butler and Volmer's, unlimited: their sum rises with E, so it lies between the lowest and the highest equilibrium
+// potential: bisection to a nanovolt). The metal's own couple (the half its metal is in) there: its anodic current
+bool mixed_potential(const SpeciesTable &table, const CellState &cell, int32_t material, double kelvin, const CellMeta *meta, double &potential, double &metal_current, int32_t *electrons) {
+	const std::span<const ElectrodeMaterial> materials = table.electrodes().materials();
+	if (material < 0 || static_cast<size_t>(material) >= materials.size() || !(kelvin > 0.0)) {
+		return false;
+	}
+	const ElectrodeMaterial &m = materials[static_cast<size_t>(material)];
+	struct At {
+		double e_eq, i0, alpha_c, alpha_a;
+		bool metal;
+	};
+	std::vector<At> at;
+	at.reserve(m.couples.size());
+	int32_t n = 0;
+	for (const CoupleKinetics &couple : m.couples) {
+		double e_eq = 0.0, i0 = 0.0;
+		if (!couple_at(table, cell, couple, kelvin, meta, e_eq, i0, nullptr, 0.0)) {
+			continue;
+		}
+		const HalfReaction &half = table.electrodes().halves()[static_cast<size_t>(couple.half)];
+		bool metal = false;
+		for (const Term &t : half.terms()) {
+			metal = metal || t.species == m.metal;
+		}
+		n = metal ? half.electrons() : n;
+		at.push_back({ e_eq, i0, couple.alpha_c, couple.alpha_a, metal });
+	}
+	if (n == 0) {
+		return false; // its own couple not defined here
+	}
+	const auto sum = [&](double e) {
+		double i = 0.0;
+		for (const At &c : at) {
+			i += interface_current(c.i0, c.alpha_c, c.alpha_a, NO_LIMIT, NO_LIMIT, kelvin, e - c.e_eq);
+		}
+		return i;
+	};
+	double lo = at.front().e_eq, hi = lo;
+	for (const At &c : at) {
+		lo = std::min(lo, c.e_eq);
+		hi = std::max(hi, c.e_eq);
+	}
+	for (int k = 0; k < 80 && hi - lo > 1e-9; ++k) {
+		const double mid = 0.5 * (lo + hi);
+		(sum(mid) > 0.0 ? hi : lo) = mid;
+	}
+	potential = 0.5 * (lo + hi);
+	metal_current = 0.0;
+	for (const At &c : at) {
+		metal_current += c.metal ? interface_current(c.i0, c.alpha_c, c.alpha_a, NO_LIMIT, NO_LIMIT, kelvin, potential - c.e_eq) : 0.0;
+	}
+	if (electrons != nullptr) {
+		*electrons = n;
+	}
+	return true;
+}
+
 
 void Simulation::touch_layers() {
 	contacts_.clear();
@@ -370,57 +482,22 @@ void Simulation::conduct() {
 		}
 		for (const CoupleKinetics &couple : material.couples) {
 			const HalfReaction &half = table.electrodes().halves()[static_cast<size_t>(couple.half)];
-			// its equilibrium potential: the half-reaction's affinity as a reduction over n F (an ion it needs that is not
-			// there taken at a quantum: a trace; Stage 139: a gas it makes or takes as a bubble of it alone, at the layer's
-			// pressure: where an electrode makes a gas it forms as bubbles on it)
-			CellState probe = cell;
-			SpeciesId ion;
-			bool gas = false;
-			for (const Term &t : half.terms()) {
-				const SpeciesDef &d = table.species(t.species);
-				if (d.phase == Phase::Aqueous) {
-					probe.amount[static_cast<size_t>(t.species.index)] = std::max<int64_t>(probe.amount[static_cast<size_t>(t.species.index)], 1);
-					ion = t.nu < 0 && ion.index < 0 ? t.species : ion;
-				}
-				gas = gas || d.phase == Phase::Gas;
-			}
-			if (gas) {
-				for (size_t s = probe.amount.first(); s < probe.amount.size(); s = probe.amount.after(s)) {
-					if (table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas) {
-						probe.amount[s] = 0;
-					}
-				}
-				for (const Term &t : half.terms()) {
-					if (table.species(t.species).phase == Phase::Gas) {
-						probe.amount[static_cast<size_t>(t.species.index)] = std::max<int64_t>(cell.amount[static_cast<size_t>(t.species.index)], 1);
-					}
-				}
-			}
-			bool defined = false;
-			const double a = affinity(table, probe, half.terms(), kelvin, defined, &world_.meta(c.layer));
-			if (!defined || !(a - a == 0.0)) {
+			// its equilibrium potential and its exchange current, in the cell as the couple takes it (Stage 744: couple_at)
+			CellState probe;
+			double e_eq = 0.0, i0 = 0.0;
+			if (!couple_at(table, cell, couple, kelvin, &world_.meta(c.layer), e_eq, i0, &probe)) {
 				continue;
 			}
 			Branch b;
 			b.kind = Branch::Kind::Interface;
 			b.p = static_cast<size_t>(c.electrode);
 			b.q = surface;
-			// (the electrons, reactants of the reduction, on the hydrogen scale)
-			const double n = static_cast<double>(half.electrons());
-			b.e_eq = (a + n * electron_gibbs(table, kelvin)) / (n * FARADAY);
+			b.e_eq = e_eq;
 			b.area = area;
 			b.alpha_c = couple.alpha_c;
 			b.alpha_a = couple.alpha_a;
 			b.kelvin = kelvin;
-			const double m = ion.index >= 0 ? std::max(molality(table, probe, ion), 1e-6) : 1.0;
-			b.i0 = 0.0;
-			for (const CouplePath &path : couple.paths) { // (Stage 139) the sum of its paths, each in its own solution
-				double i0 = path.i0 * pow(m / path.molal, path.order);
-				if (path.with.index >= 0) {
-					i0 *= pow(std::max(molality(table, probe, path.with), 0.0) / path.with_molal, path.with_order);
-				}
-				b.i0 += i0;
-			}
+			b.i0 = i0;
 			// each way's limit, by what it uses (§9): an ion by its reaching a vertical surface by natural convection over
 			// its height; a gas, none (Stage 139: no gas is dissolved, so a couple runs only the way that makes its gas);
 			// a solid or the solvent, no limit
