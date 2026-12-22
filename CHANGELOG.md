@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 699; a remote run's failure cleared by main's own verification)
+## 0.699.0 (2026-12-22, Stage 699; a remote run's failure cleared by main's own verification)
 
 - `docs/TDD_699_REMOTE_FAILURE_CLEARED.md`. Tooling only: no behaviour of the lab and no record moves.
 - **A failure a remote run found on main's tip is cleared once main's own verification, on that commit or later, runs
