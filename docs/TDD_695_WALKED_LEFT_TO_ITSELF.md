@@ -28,7 +28,17 @@ hand: vapour that deposits, dew and frost, layers that blur.
 The inbox's condition: these nine records are new `SM1` goldens. Before they are written, every row their first walk
 finds goes to the user through the inbox, because a row there is a jump on main today, not a baseline.
 
-(The rows: §4, after the walk.)
+## 4. What the first walk found (run 50998516654, 10 runner-minutes)
+
+Each of the nine played to its end: one gesture, 12.2 s of the screen's, nothing unresolved. Seven hold `SM1` with no
+row: complexes, mercury, iodine, cold_finger, cold_flask, round_flask, layers. Two have a row, each a jump on main
+today, sent to the user through the inbox (question 175) with pictures of before and after
+(`~/Library/Caches/chem-game-v2/evidence/stage695/`):
+
+| Experiment | Row | When | How much | What it is |
+|---|---|---|---|---|
+| sides | step 1 (Left to itself), split | the lab's 0 s, as the clock first runs | eye 5.9, 20 tiles, 1 frame | the split beaker's clear half turns pale blue at once: the horizontal gradient's first step tints the whole side, with no front moving across it |
+| dew | step 1 (Left to itself), frosted | the lab's 0.02 s and 239 s | eye 17.2 and 6.5, 1 tile, 2 frames | the ice and salt's heap: its peak drops at once, twice, instead of slumping |
 
 ## Checks
 
@@ -43,5 +53,5 @@ finds goes to the user through the inbox, because a row there is a jump on main 
 | Phase | Status |
 |---|---|
 | The watched step and the walk's list | done |
-| The nine walked on the runners, their rows listed for the user | in progress |
+| The nine walked on the runners, their rows listed for the user | done: two rows (§4), inbox question 175 |
 | Their records written | waits for the inbox |
