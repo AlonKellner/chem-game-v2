@@ -207,6 +207,11 @@
 			"reading_s": 258.5,
 			"minutes": 7
 		},
+		"henry": {
+			"screen_s": 2580.9,
+			"reading_s": 288.0,
+			"minutes": 48
+		},
 		"hydrate": {
 			"screen_s": 67.5,
 			"reading_s": 258.0,
@@ -481,11 +486,6 @@
 			"screen_s": 93.3,
 			"reading_s": 221.0,
 			"minutes": 5
-		},
-		"henry": {
-			"screen_s": 2580.9,
-			"reading_s": 288.0,
-			"minutes": 48
 		}
 	}
 }
