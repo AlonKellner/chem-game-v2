@@ -32,6 +32,7 @@ header. The clauses stage by stage follow, a section a layer.
   `planner.hpp`), the journal and its replays (`journal.hpp`, `screen_replay.hpp`; `library.hpp`, the replay library's reading of a journal; `compare.hpp`, two runs read by replay and compared; `side_by_side.hpp`, two replays on one transport), `text_player.hpp` (the game played by lines of text), `verify.hpp` (an experiment verified by playing it), `colour.hpp`, `mie.hpp` (a sphere's scattering by Mie's series; a powder's colour under a liquid), `view.hpp`, `search.hpp`, `play.hpp`, `governor.hpp` (the frame's ray budget held to its cost), `pass_digest.hpp` (the optical pass's frames as a digest: what a change of the per-pixel source is held to), `smooth.hpp` and `smooth_screen.hpp` (nothing on the bench changes at once, SM1: a play walked frame by frame, a frame that moves the picture by much halved to a tick of the lab's clock; `chem_tool smooth`, `data/smooth.json` the declared exceptions), `tear.hpp` (what moves is shown where it is, O50: each frame of a move held to the truth of its scene, the pixels that show an earlier frame; `chem_tool study carry`, `bench/carry/` the record).
 - `native/capi/` — `chem_api.h`: the game behind a plain C ABI (size-prefixed structs, borrowed views, statuses).
 - `native/hosts/headless/` — `chem_tool`: the game without an engine (`run`, `bench`, `capture`, `study <name>`, `play`, `verify`, `trust`, `levels`, `pack`).
+- `native/hosts/chemsim/` — `chemsim` (Stage 711, T-HEAD): the lab from a shell for anyone, on the C API (`run`, `step`, `do`, `read`, `show`, `export`, `diff`, `check`, `species`, `reactions`, `version`, `help`; commands in words); `native/tests/headless/` its tests, the binary run as a person runs it.
 - `native/hosts/godot/` — the Godot host: `ChemLab`, one `Node2D` that forwards input, calls a frame and paints (the
   optical pass in compute shaders). No game logic.
 - `engines/godot/` — the Godot project (`make native` builds the extension and copies `data/` and the shader in).
@@ -988,6 +989,26 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 622) `study pass --limits` with `LAB_SECOND_RATIO=N` (the second colour by ratio while its changes count under N; 1 every one read) and `LAB_RATIO_STUDY` (each one by ratio held to the exact one: a `ratio` line a mark, its distances by quarters and by changes since a read, and O51; `pass_limits.cpp` `optics_ratio_report`).
 - (Stage 715) `sound SCENES.json OUT.wav [--rate HZ]` (`sound.cpp`): the lab's sound of scenes given as key frames, a 1/60 s frame each, through `lab::sound::Mixer`, as a 16-bit stereo WAV (a maker's ear: the samples asked of the user).
 
+## `native/hosts/chemsim/`
+
+- (Stage 711, `docs/TDD_711_CHEMSIM_BINARY.md`; the surface: `docs/TDD_710_CHEMSIM_COMMANDS.md`) `chemsim.cpp`: `chemsim`,
+  its name the build variable `CHEMSIM_NAME`. The C API alone drives the lab; `lab/schema.hpp` checks the files (`check`,
+  and a script before it runs). It reads no file of the repository: the data is the build's, or a table set given with
+  `--data`. A verb is a row of `verbs()` (its usage, options, example); options a verb does not take are refused. Exit
+  codes: 0 done, 1 a command refused, 2 a usage or file error, 3 a conservation law moved, 130 interrupted. Tests:
+  `native/tests/headless/chemsim.sh` (ctest `chemsim_<case>`; `chemsim_examples` runs every verb's help example).
+- (Stage 717, `docs/TDD_717_CHEMSIM_WORDS.md`) split by subject: `chemsim.hpp` (what the verbs share), `common.cpp`,
+  `data.cpp`, `lab.cpp` (`run`, `step`, `do`, `read`, `show`, `export`, `diff`: a save opened by `cg_lab_load`),
+  `words.cpp` (commands in words: `phrases()`, the one table the parser, `help words` and the tests read; a value's unit
+  turned into its field's by the unit `lab/schema.hpp` gives it), `chemsim.cpp` (`help`, `verbs()`, `main`).
+- (Stage 718, `docs/TDD_718_CHEMSIM_SHELL.md`) `shell.cpp`: `chemsim shell`, undo by save; `line_editor.cpp`:
+  `LineEditor` (a terminal's line, raw by termios, no dependency; plain lines from a pipe); `words.cpp`'s
+  `completions`. Tests: `chemsim_shell`, `chemsim_tty` (`native/tests/headless/chemsim_tty.py`, a pseudo-terminal).
+- (Stage 734, `docs/TDD_734_CHEMSIM_FOLDERS.md`) `folder.cpp`: lab folders (`init`, `new`, `runs`, a run's own folder),
+  the settings and their order (`config`, `apply_settings` before a verb runs), `data check`; `completion` in `chemsim.cpp`
+  from the verbs' table; the templates the data's own files, built in (`chemsim_templates.inc`, made at configure).
+  Tests: `chemsim_folder`, `chemsim_config`, `chemsim_completion`.
+
 ## `native/hosts/godot/`
 
 - The Godot host: `ChemLab`, a `Node2D` that reads the bench, forwards the mouse, calls a frame and paints: the draw list's first part, the optical pass (a compute shader over the screen and two over the rectangles `cg_optics` names, the corners' and the beams', `optics_compute.cpp`: the per-pixel source with its state in four float images and each pixel's kept beam on the GPU, fed `cg_ui_optics`, shown by a child `TextureRect`), the list's second part (`cg_ui_*`);
@@ -1083,7 +1104,9 @@ header. The clauses stage by stage follow, a section a layer.
   Stage 238: `schema/chem-settings-1.json`; the command `rules`; chem-journal/1's `player`.
   Stage 243: chem-settings/1's `replay_folders`.
   Stage 282: `benches/boiling_point.json` and `tutorials/boiling_point.json` (the experiment `boiling_point`: two burners in a bench's supplies), `bench/verify/boiling_point.jsonl`; `benches/sulfate.json` and `tutorials/sulfate.json` (the experiment `sulfate`), `bench/verify/sulfate.jsonl`.
+  Stage 727 (`docs/TDD_727_SAND.md`): `species.json`'s `quartz` (sand: SiO2, its form `quartz`, beside `glass`), its rows in `optics/media.json`, `grains.json`, `sources.json`, `simplifications.json` (`sand_inert`); `native/tests/game/test_sand.cpp`.
   Stage 673: `benches/nernst.json`, `benches/entropy.json` and their `tutorials/` (the experiments `nernst` and `entropy`), their `bench/verify/` and `bench/smooth/` records; `native/tests/game/test_first_year.cpp`, the first-year track's experiments.
+  Stage 719: `benches/glassware.json` and `tutorials/glassware.json` (the experiment `glassware`, first-year experiment 1), its `bench/verify/` and `bench/smooth/` records.
   Stage 689 (`docs/TDD_689_IN_THE_WAY.md`): `ui_impl.hpp`'s `InTheWay`, `in_the_way`, `may_clear`, `clears`, `keep_refusal`, `frees` (`ui_menu.cpp`), called by `act` (`ui_controls.cpp`), `allowed_click`, `guided_drop` and a pour's end (`ui.cpp`); `ui_kinds.hpp`'s `takes_on`; `hosts/headless/skips.cpp` (`chem_tool skips`; ctest `chem_tool_skips`); `native/tests/game/test_in_the_way.cpp`.
   Stage 691 (`docs/TDD_691_THE_BUTTON_THE_CARD_NAMES.md`): `lab/play.hpp`'s `pours_into` and `in_reach`, the one rule of what a hand could pour into, used by the screen (`Ui::Impl::pours_into`, `item_at`), `carried_onto_vessel` and the tests' pupils; `lab/tutorial.hpp`'s `TutorialGesture::button`, read by `name_buttons` (`tutorial.cpp`) and pressed by `lab::drag`, `Pupil::play`, `person` and `keys`; `native/tests/game/test_pour_reach.cpp`.
   Stage 269: `knobs.json` (chem-knobs/1: the physics knobs' catalogue, GAME_SPEC §13.19; `schema/chem-knobs-1.json`); `bench/verify/bell_jar.jsonl`, `torricelli.jsonl` made again within resolution (the pump's work at the warmer temperature).
@@ -1420,6 +1443,8 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 746, `docs/TDD_746_GAME_CARRY.md`) `tools/train.py`: `soft_file`, `game_reached`, `GAME_CARRY`; `carried_over` for game trains by the impact map.
 - (Stage 730, `docs/TDD_730_SESSIONS_STUCK.md`) `tools/stuck.py`: the idle background sessions (their job state) whose wait has ended, `make sessions-stuck`.
 - (Stage 728, `docs/TDD_728_ALARMS_ASKED_ONCE.md`) `tools/alarms.py`: `asked_path` (`alarms_asked.json`), `asked_before` and `same_alarm` (an alarm asked once a day whatever tools ask), `MAIN_WORKFLOWS`.
+- (Stage 757, `docs/TDD_757_RECORDS_BOARD.md`) `tools/train.py`: `RECORDS_BOARD`; `own_gate`'s verdict `records`.
+- (Stage 756, `docs/TDD_756_RECHECK_TWO_SLOTS.md`) `tools/train.py`: `RECHECK_SLOTS`, `recheck_slots`.
 - (Stage 755, `docs/TDD_755_HOLD_LESS.md`) `tools/remote_hold.py`: `RELEASE_MOST`, `own_text`, `newest` (the keeper on main's code); `tools/remote.py`: `REMOTE_LEAST`.
 - (Stage 750, `docs/TDD_750_ALARMS_ANSWERED_AGAIN.md`) `tools/inbox.py`: `alarm_words`, `alarms_again` (run by `list`).
 - (Stage 709, `docs/TDD_709_USAGE.md`) `tools/usage.py`: the week's use of the plan by session from the sessions' transcripts, the plan's cached percent and a forecast to the reset, `make usage`; read-only, nothing sent anywhere.
@@ -1427,6 +1452,8 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 723, `docs/TDD_723_GATES_AWAY.md`) `tools/slots.py run --away COMMAND`: a gate, or a run over a minute, whose slots are full here runs COMMAND (GitHub's runners) instead of waiting; `tools/remote.py gate`: CI's commit gate (`stage.yml`) on the worktree as it stands, on its own `gate/<branch>/<sha>` ref where the branch's pushed tip is not that commit, the ref deleted after (`prune` too); `make gate` and `make check`'s filters name theirs.
 - (Stage 722, `docs/TDD_722_FORTY_RUNNERS.md`) `tools/commit_gate.py`: `RUNNERS` 40 (GitHub Pro), `OTHERS_RUN` 34, `SHARE_BESIDE` 6; `tools/remote.py` `YIELD_PARALLEL` 8; `smooth.yml` `max-parallel` 8; `gate.yml`'s default 40. The self-tests hold the share arithmetic on twenty runners and on forty.
 - (Stage 726, `docs/TDD_726_BRANCH_CLEANUP.md`) `tools/branch_cleanup.py`: a landed branch and its `land/` branch deleted on origin by the train where main holds their tips (`landed`, with leases); `sweep` (`make branches`, `DELETE=1`) deletes origin's branches main holds that nothing uses (worktrees, the queue, open inbox requests) and lists, never deletes, those it does not.
+- (Stage 762, `docs/TDD_762_MAINS_OWN.md`) `tools/ci.py`'s `branch_failures` leaves out main's known failures (`mains_own`: `known_failures` on `main_tip_sha`); unread, none left out.
+- (Stage 760, `docs/TDD_760_HANG_STACKS.md`) `tools/gate_cache.py`'s `StackWatch`: while ctest runs under time limits (Linux), an entry's process near its limit has its and its children's threads' stacks taken (`stack_command`: gdb, else eu-stack) into `Testing/hangs/` and the log; `setup-linux` installs gdb.
 - (Stage 627, `docs/TDD_627_STALE_EXTENSION_REFUSED.md`) `tools/gpu_snapshot.py`'s `extension_stale` (`EXT_INPUTS`, `newest_input`): `snapshot` refuses the tree's own project when its extension is older than its sources (`GPU_STALE_OK=1`).
 - (Stage 604, `docs/TDD_604_SESSION_RECORDS_HELD.md`) `tools/test_session_record.py`: its record made as it begins, not `bench/sessions`; `make sessions-check` fails when a session is not digest for digest.
 - (Stage 601, `docs/TDD_601_SLIMMER_CONTEXT.md`) `tools/said.py`: every make's banners said once a worktree (an hour, or till they change; `BANNERS=all`).

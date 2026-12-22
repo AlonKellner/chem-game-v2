@@ -1,0 +1,8 @@
+{
+	"format": "chem-evaluation-run/1",
+	"case": "o-methylbenzenediazonium-water-25c",
+	"gap": {
+		"kind": "species",
+		"what": "o-methylbenzenediazonium ion and its tetrafluoroborate, and o-cresol, are not in data/species.json; the dediazoniation (ArN2+ + H2O -> ArOH + N2 + H+) is not in data/reactions.json; nitrogen and water are there"
+	}
+}
