@@ -1415,6 +1415,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 746, `docs/TDD_746_GAME_CARRY.md`) `tools/train.py`: `soft_file`, `game_reached`, `GAME_CARRY`; `carried_over` for game trains by the impact map.
 - (Stage 730, `docs/TDD_730_SESSIONS_STUCK.md`) `tools/stuck.py`: the idle background sessions (their job state) whose wait has ended, `make sessions-stuck`.
 - (Stage 728, `docs/TDD_728_ALARMS_ASKED_ONCE.md`) `tools/alarms.py`: `asked_path` (`alarms_asked.json`), `asked_before` and `same_alarm` (an alarm asked once a day whatever tools ask), `MAIN_WORKFLOWS`.
+- (Stage 755, `docs/TDD_755_HOLD_LESS.md`) `tools/remote_hold.py`: `RELEASE_MOST`, `own_text`, `newest` (the keeper on main's code); `tools/remote.py`: `REMOTE_LEAST`.
 - (Stage 750, `docs/TDD_750_ALARMS_ANSWERED_AGAIN.md`) `tools/inbox.py`: `alarm_words`, `alarms_again` (run by `list`).
 - (Stage 709, `docs/TDD_709_USAGE.md`) `tools/usage.py`: the week's use of the plan by session from the sessions' transcripts, the plan's cached percent and a forecast to the reset, `make usage`; read-only, nothing sent anywhere.
 - (Stage 724, `docs/TDD_724_ONE_WALK.md`) `tools/smooth_record.py`: `full_walk_guard` refuses a stage's second full SM1 walk unless `--again WHY` (noted), naming `walk_reach`'s experiments and code since the last; `tools/remote.py cmd` holds a whole walk asked by hand to it (`full_walk_of`, `--again`).
