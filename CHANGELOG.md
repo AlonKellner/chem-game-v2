@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 815; the commit tier runs what its train names)
-
-- `docs/TDD_815_GATE_MUST.md`. Tooling only: no behaviour of the lab and no record moves.
-- A train's `Gate-Must` line (the replays and paces of the records it changes) is run by the commit tier whatever its limits.
-
 ## Unreleased (2026-12-22, Stage 787; a stage gates what it reaches, briefly; the rest is main's)
 
 - `docs/TDD_787_LESS_BEFORE_A_LAND.md` (the user, 2026-12-22). Tooling only: no behaviour of the lab and no record moves.
@@ -12,6 +7,11 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.815.0 (2026-12-22, Stage 815; the commit tier runs what its train names)
+
+- `docs/TDD_815_GATE_MUST.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train's `Gate-Must` line (the replays and paces of the records it changes) is run by the commit tier whatever its limits.
 
 ## 0.814.0 (2026-12-22, Stage 814; a train names the records it changes)
 
