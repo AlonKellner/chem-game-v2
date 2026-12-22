@@ -261,3 +261,30 @@ TEST_CASE("shock: a cracked beaker saved and loaded is cracked still, and goes o
 	REQUIRE(back->advance(60 * 5, why));
 	CHECK(item(*back, "hot").liquid_ml == item(*l, "hot").liquid_ml);
 }
+
+TEST_CASE("shock: a dry beaker heated on a full flame is warned of, then cracks: never heat glass empty (Stage 714)") {
+	auto l = open(R"({"format": "chem-bench/2", "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "hot", "at": [8, 7], "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80},
+		{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})");
+	ok(*l, R"({"do": "heat", "burner": "burner", "vessel": "hot"})");
+	ok(*l, R"({"do": "valve", "burner": "burner", "to": 1.0})");
+	std::string why;
+	double warned_s = -1.0, cracked_s = -1.0;
+	for (int s = 1; s <= 180 && cracked_s < 0.0; ++s) {
+		REQUIRE(l->advance(60, why));
+		if (warned_s < 0.0 && said(*l, "hot", "glass is strained", lab::Notice::Warning)) {
+			warned_s = s;
+		}
+		if (item(*l, "hot").cracked) {
+			cracked_s = s;
+		}
+	}
+	const lab::ItemView v = item(*l, "hot");
+	MESSAGE("warned at " << warned_s << " s, cracked at " << cracked_s << " s, its floor " << v.wall_c[0] << " C, its wall " << v.wall_c[1] << " C, at "
+					   << v.crack_cm << " cm");
+	REQUIRE(warned_s > 0.0);
+	REQUIRE(cracked_s > 0.0);
+	CHECK(warned_s < cracked_s);
+	CHECK(said(*l, "hot", "cracked at", lab::Notice::Danger));
+	CHECK(l->view().conserved);
+}

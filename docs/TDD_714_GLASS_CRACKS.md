@@ -77,7 +77,23 @@ Every experiment's three readings through a prototype (glass properties for ever
 
 ## 5. Every experiment
 
-(filled from the sweep of the built lab)
+Every shipped experiment played through its strict session with the built lab (`chem_tool verify ID --modes strict`,
+the stress printed wherever it passed 0.3; 94 of 95, solubility's past the sweep's 280 s, held by the records instead):
+**none cracks**, every one passes. Those past half, warned of (the inbox's list for the user, the design's item 5):
+
+| Experiment | Vessel | Most | When | What |
+|---|---|---|---|---|
+| hydrate | the dish | 0.89 | 44 s | a sudden contact on its hot floor |
+| specific_heat | the bath | 0.83 | 278 s | the heat through its floor as its burner goes off |
+| magnesium_oxide | the crucible (porcelain) | 0.72 | 1052 s | a sudden contact on its hot floor |
+| precipitate | the beaker | 0.62 | 103 s | the heat through its floor |
+| heating_curve | the ice's beaker | 0.59 | 276 s | the heat through its floor |
+| thermometer_ideal | the thermometer | 0.57 | its first step | the heat through its glass, 1.6 cm up |
+| copper_cycle | the beaker | 0.51 | 67 s | the heat through its floor |
+| (the demo) | the flask | 0.51 | step 5835 | the heat through its floor as it boils dry |
+
+Under half: vacuum and vapour 0.42, antacid 0.40, rate 0.38, alum 0.36, bell_jar 0.34, dumas 0.34; the rest under
+0.3.
 
 ## 6. Records and cost
 
