@@ -292,7 +292,18 @@ auto Lab::Impl::profile_wall(Item &x, const glass::Vessel &g, const std::vector<
 	// sign: heat never runs up between two means; else the glass between the rings' middles, Stage 53's)
 	const auto junction = [&](double heat, double difference, size_t k) {
 		const double plain = ring_link_w_k(rings, k, wall.conductivity);
-		return heat * difference > 0.0 && std::fabs(difference) > 1e-6 ? heat / difference : plain;
+		const double own = x.profile.admittance_w_k(k == 1 ? 0 : 1);
+		if (!(own > 0.0)) {
+			return plain;
+		}
+		// (Stage 663, docs/TDD_663_WALL_JUNCTIONS.md) the steady heat over the steady means' difference has a pole where
+		// the two means meet while heat still runs: the least-squares G of G d = q and G = own, the second weighted by a
+		// quarter of (q / own)^2. The ratio where it is the glass's own, the glass's own where the means meet (never past
+		// 1.62 of it), nought where heat and difference disagree; continuous in both. (A full weight held a crucible's
+		// junction under its ratio; a tenth let the supply lab's thin layers break J3)
+		const double lambda = 0.25 * (heat / own) * (heat / own), under = difference * difference + lambda;
+		const double g = under > 0.0 ? std::max((heat * difference + lambda * own) / under, 0.0) : own;
+		return g;
 	};
 	const double wet_ss = x.profile.steady_mean(0.0, split_m), dry_ss = x.profile.steady_mean(split_m, length_m);
 	const std::array<double, 3> want{ 0.0, junction(x.profile.steady_heat(0.0), ring_k[0] - wet_ss, 1), junction(x.profile.steady_heat(split_m), wet_ss - dry_ss, 2) };

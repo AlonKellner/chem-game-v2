@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.667.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.688.6 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -290,9 +290,13 @@ is shown, no longer its identity:
   (no measurement of its own was read: taken from something else, with the method and the error expected of it) or a
   *design* (the game's choice, no claim about the world);
 - **its source,** the rows of `docs/DATA_SOURCES.md` that document it, and the tests that hold it;
-- **the terms its source is used under,** each kind declared open, unread or restricted. A value under restricted terms
-  says why it is kept, or is left out;
+- **the terms its source is used under,** each kind declared open, unsaid (read, and nothing said of
+  these numbers), unread or restricted. A value under restricted terms says why it is kept, or is left out;
 - **its pack:** who supplies it (`official` for all of them, until the data is cut into packs, T-PACK-10).
+
+**What the game is given under** (Stage 674; `docs/TDD_674_LICENCES.md`): its code MIT, its own data CC BY 4.0, a value taken
+from a source that source's terms. Every trust page and every package says so, and `data/CREDITS.md`, written from the
+entries, credits every source.
 
 The game reads the same entries in play (`chemdata::Sources`, `native/tables`): the trust page (§13.7), a supply's
 readout (§13.1) and `chem_tool tables --provenance`. An estimate yields to a measurement when one is read; the order in
@@ -1595,13 +1599,17 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   and holds, to the half-hundredth of a kelvin its temperatures are read to (WP3, the maximum principle): one source a
   cell is the shape of a wall warming or cooling evenly, and a wall warmed fast from its foot is far from that (one
   source over a crucible's dry wall took its rim to −58 °C over a burner, its gas at 270 °C, the room at 20 °C: frost
-  on a hot crucible). Where that profile would leave its bounds at any height read (65 over each cell, each knot), it
+  on a hot crucible). Where that profile would leave its bounds anywhere (its lowest and highest found exactly, each piece's ends and
+  the one height it may turn at, Stage 653), it
   is clamped to them, and what the clamp took from each cell's mean is given back where there is room: each height
   drawn toward a bound by a share of its room there, each cell's share within [0, 1], passing from the one cell's to
   the other's over a smoothstep ramp in the dry wall (the whole of it, else the widest that keeps the shares within
   [0, 1]; else in the wet), flat at the split. Within its bounds it is the cells' own, bit for bit, and as it leaves
   them the clamp and its shares grow from nought. The heat stays in the cells: the profile is the shape their means take,
-  read for the conductances (the junctions' and each contact's, by the profile's steady part), what lies on the wall
+  read for the conductances (each contact's by the profile's steady part; each junction's, Stage 663, the steady heat
+  through it over the steady means' difference drawn toward the glass's own admittance there, `g` the `K A m` of the
+  glass on each side, as the two means meet: `G = max(0, (q d + λ g) / (d² + λ))`, `λ = (q / g)² / 4`, continuous, never
+  past 1.62 g, nought where heat and difference disagree), what lies on the wall
   (its knots' temperatures) and the drawing. The split follows the level: once it is a millimetre off, the strip's
   glass and what lies on it move between the two cells by `transfer`, along the one edge that may carry glass
   (`Edge::glass`), before the step (a transfer opens the step's ledger, which locks every edge's setting until the
@@ -3782,6 +3790,14 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
   it is held where it froze, whatever its liquid would bear, and turns with its vessel; the liquid over it pours as over any bed. A bed's slope falls from a heap's to none as it comes
   to be a block, and its heat crosses it at its own porosity. A block is drawn white: what freezes fast shuts the liquid's
   air in between its grains.
+- **A block melts from its faces** (Stage 661, `docs/TDD_661_BLOCK_LETS_GO.md`; T-LIQ-21). It is frozen to its glass where
+  it grew, and heat comes in through the glass, so that is where it melts first. Once what has melted of it (the step's
+  reactions' own extents, summed while it is held: short steps as long ones) is more than a film one molecule thick over
+  the glass it touches (its floor and its wall up to its top; the molecule its liquid's, the cube root of its molar volume
+  over Avogadro's number: 0.31 nm for water), it lets go (`Item::let_go`, with what had melted, `melted_m3`; saved): one
+  free piece, its share as it was. It floats where its liquid bears it (What floats), rising as the one piece it is (a
+  sphere of its bulk across, Stage 650's rise), and still neither pours as grains nor is lifted by a stirrer. With no
+  liquid left beside it, it is frozen to its glass again. **H4** (§18) holds it.
 - **Read**: the readout and the debug panel say where the bubbles end and how hot the floor is; a monitor
   reads `bubbles_cm` (§13.3).
 - **B1** (§18) holds the bubbles to the liquid and to the heat the floor took.
@@ -6335,7 +6351,8 @@ layers")*. Rigid glass tubing laid on the bench: the core's tube (§6, Tubes), d
   square, across and down. A second click on the last point, `Enter`, or a click off the bench lays it;
   `Backspace` takes back its last point; `Escape` or the other button gives it up. What is laid so far is drawn
   flat over the room, with the run to the pointer. Clicks alone: no new kind of drag. A laid tubing is chosen by a
-  click on it (where no item is under the pointer) and taken off by the button that then stands beside it.
+  click on it (where no item is under the pointer) and taken off by the button that then stands beside it (Stage 673:
+  under a strict tutorial too, in a step that asks for it).
   `tubing:new`, `tubing:<id>`, `tubing:<id>:off`, `tubing-point:<x>,<z>` (`Ui::locate`). (Stage 98) Its button
   pressed again before a point is laid: wide tubing, 12 mm of bore (the button says which); (Stage 100) then 2, 1
   and 0.5 mm (`glass_tubing.sizes.offered_mm`); once more, the stock's.
@@ -6449,7 +6466,8 @@ thermometers. It reads what its own mercury does.
 - **A salt bridge**: `bridge {item, from, to}` lays glass tubing of 6 mm bore as an inverted U from one vessel into
   another, its legs at the two vessels' middles, its ends 1.5 cm over their floors, its top 3 cm over the higher rim,
   filled with potassium nitrate (1 mol/kg) set as a gel (§6: `"gel": true`, which `tubing` takes too, with a fill's
-  `"molal"`: what is dissolved in it). Taken off as tubing is (`untube`).
+  `"molal"`: what is dissolved in it). Taken off as tubing is (`untube`), its gel with it: (Stage 673) nothing of a
+  gel runs out into the vessels (until then its water did, some 3.5 mL into each).
 - **On the screen**: an electrode dropped on a vessel stands in it; on a balance, it is weighed. A lead is laid by
   clicking an instrument's jack, then an electrode's top or another jack (`jack:meter.com`, `clip:zinc`, `jack:psu.neg`);
   a jack clicked that has a lead takes it off. A supply chosen takes a typed number, set by its "set volts" or "set
@@ -6891,6 +6909,10 @@ input to them, and a session script is a list of them.
   burner stands on the bench throughout. A support stands for as long as what it holds is joined to what is under it: either of the two taken in hand leaves it
   standing, until that is put down elsewhere. On a bench as it is opened they stand whole. (Stage 558) A centrifuge's lid
   is raised and let down the same way, over half a second, its foot on the housing; the lab's is open or shut at once.
+  (Stage 644) A screw cap is put on and taken off over 0.3 s, growing from nothing a little over the mouth (a syringe's
+  from beside its nozzle), and turns back from where it is if the lab turns again. A tube put into a centrifuge goes over
+  its rotor's mouth in the hand's 0.15 s and then down into its bucket over 0.3 s, drawn behind the housing's front; it
+  comes up out of the bucket the same way, and then to where it is put.
 - **An instrument stays on its own squares** as what it holds changes (Stage 557, `SM1`; the user): what is put on its
   pan or in its well is drawn at its middle (the lab sets it by whole squares, so half a square from it where the two
   widths differ by an odd number), and the hand holds it by the square of its footprint where it is drawn. Taken off, the
@@ -6911,7 +6933,8 @@ input to them, and a session script is a list of them.
   0.15 s. A press that hardly moves lifts it a little and sets it down again on the bench's layer: nothing of the stand under it, or of the liquid it
   stood in, is in its glass or behind it at once. (Stage 588, `SM1`) Clicked and not yet moved, it stands where it stood,
   on the bench's layer and in its place among the rest: a burner picked up to reach its valve, under a tripod, kept its
-  flame behind the gauze, where its flame had come before the gauze at once. (Stage 646) It rises no lower for the pointer coming back, nor for the
+  flame behind the gauze, where its flame had come before the gauze at once. (Stage 671) A supply taken from the cabinet
+  stood nowhere on the bench: it is the hand's at its click. (Stage 646) It rises no lower for the pointer coming back, nor for the
   press that puts it down: let go before it is clear, it goes to its place from where it is seen, with what stands on it,
   out of what it stood in. As it rises out of a vessel's liquid, that liquid falls by what of its outside is no longer
   under the surface, and in hand it displaces none: the lab has it standing there until it is set down elsewhere.
@@ -8179,6 +8202,18 @@ stand on.
     boils and holds near 100 °C; the solution flattens 0.97 K higher (Clarke and Glew: 0.960 K) and climbs as its
     water boils away (§8: the boiling point lowered by the water's activity, §10). A guess first; its report: how much
     higher the solution boils, and the ebullioscopic constant from it (0.48 against an ideal 0.512).
+  - `entropy`, *the entropy of dissolving* (Stage 673; experiment 45): four beakers of 10 g of water with 4, 5, 6.5 and
+    8 g of potassium nitrate, each warmed gently and stirred until its last crystal goes, its temperature read then. K,
+    the product of the ions' concentrations, at each; ln K against 1/T gives the heat and the entropy of solution. A
+    guess first; its report: the first temperature (26.4 °C), ΔH (46.7 kJ/mol against the tables' 34.9), ΔS (176 against
+    115.9 J/(mol K)) and ΔG at 25 °C, each counted by concentration, and why it dissolves though it takes heat in.
+  - `nernst`, *Nernst's equation and concentration cells* (Stage 673; experiment 48): a zinc and copper cell read as its
+    copper is made ten times weaker three times over, the ions' strength held by potassium nitrate; then copper against
+    copper, 0.1 and 0.001 mol/kg, in that salt, and copper sulfate alone, 1 and 0.01. A guess first; its report: the fall
+    a decade (30.4 mV against 29.58), the electrons from it (2), the two cells' voltages (59 and 32 mV: a hundredfold in
+    number, some twelvefold in activity) and which rod is positive.
+  - `solution_heat`'s report (Stage 673; experiment 24) asks also for the heat of hydration, by Hess's law from its two
+    beakers (−79.15 kJ/mol).
   - Stage 101's, the room's pressure (`docs/TDD_101_PRESSURE_AROUND.md`):
     - `mountain` ("Boiling up a mountain"): a laboratory about 3 km up, its room at 70 kPa: a beaker of water at full
       flame boils at 90 °C and stays there. Its report: the boiling temperature, and where the same water boils by
@@ -8378,7 +8413,7 @@ them, its equipment); where it differs from the textbook as reality does (its tu
 it differs from reality (§20's rows about the model that touch it, each with its error); the data behind it (the
 `data/sources.json` entries it reads, measured, calibrated, estimated (with the method and the error expected) or a
 design, each with its source's terms and its tests, the part of an entry that is the experiment's alone, and the general
-ones by file: Stage 510); what the pictures are not (the picture spectral, §20's rows about
+ones by file: Stage 510; what the game's code and data are given under: Stage 674); what the pictures are not (the picture spectral, §20's rows about
 the picture that touch it, overlays flat); its instruments' errors (each instrument's resolution and stated error from
 `data/instruments.json`, and §20's rows about instruments). §20 is data (`data/simplifications.json`,
 `chem-simplifications/1`): each row's text, its error, what it is about (`model`, `picture`, `instrument`) and the facts
@@ -9075,6 +9110,8 @@ liquid absorbs is shown, said and logged, and every tutorial is played to its en
     is a stop of that square's, after its item's controls, and its own controls after it (a zinc strip in its beaker,
     its clip); the bench's Tab comes back to a square, and the arrows from
     any of its stops but a slider's go back to the grid;
+  - (Stage 673) a laid tubing (a salt bridge) drawn over a square is a stop of it too, its "take off" button after it
+    once it is chosen: until then no key reached one;
   - *glass tubing being laid*: on the bench the arrows move a fine point, a quarter of a square a press from the
     square's middle (Stage 265: an eighth in a vessel's hollow, where a click lays its point at the height it is; the
     points on the bench's own centimetres), said in cm ("80.0 cm across, 8.2 cm up, in high"); Enter lays the
@@ -9085,6 +9122,19 @@ liquid absorbs is shown, said and logged, and every tutorial is played to its en
     the pour's share a millilitre of what the vessel holds (at most a twentieth), said in mL as the panel writes it;
   - *an element's own point*: Enter presses where the element names its point within its area (the cabinet's, clear
     of the supplies its middle is under), not its area's middle.
+
+**Its fifth part** (Stage 685, `docs/TDD_685_TUTORIAL_WORDS.md`; D28): a tutorial can be followed without seeing its card.
+
+- **The tutorial's words in the tree**, while one runs, whether its card is painted or not (none of them a press; each one's
+  rectangle the card's):
+  - `tutorial:card`: its label the step's place and title ("Step 1 of 3: Malachite into the acid"), its value the step's
+    text alone; once it is over, "Tutorial complete" with what was measured, or why the run cannot be completed;
+  - `tutorial:why`, the step's reason; `tutorial:clock`, whether the clock waits or runs, as the card says it;
+  - `tutorial:check:N`, each check's text, on where it is done, its value "done" or "to do" and what it reads now.
+- **A step is said once as it comes**, its title and its text, as the tutorial opens and as each step passes, whoever's
+  gesture passed it; under the list or a replay it waits for the lab to be back.
+- **The card is one stop of Tab's**, which says all of it again: the step, why, the clock and each check. Its parts are no
+  stops of their own.
 
 ### 13.19 Physics knobs
 
@@ -9334,6 +9384,28 @@ assumes and what happens are seen apart on one experiment, gesture for gesture.
     start, side by side, its tutorial played by keys alone as any (D30); the experiments they pair are as they were.
 - **Each reason's share** (Stage 332): how much of the gap between the real lab and the ideal one each knob makes,
   measured ahead for every experiment (§13.7 Each reason's share; D34).
+
+### 13.21 Played by text
+
+(Stage 686, `docs/TDD_686_PLAYED_BY_TEXT.md`; D35) The game can be played by lines of text: by a person at a terminal, a
+script, a session trying its own feature, or a model playing as a beginner. `lab::TextPlayer` (`chem_tool play EXPERIMENT`)
+takes one line for what a hand does and answers with what the screen then shows.
+
+- **The names are the element tree's** (§13.18): `look` lists every element now on the screen by region, a line each: its
+  name, its label, its role, its value, whether it is on or in the hand, and the bench square an item stands on. `read`
+  gives what is written on the screen (readouts, panels, notices), which no element holds.
+- **The actions are the pointer's and the keys'**: click, right, drag A to B, hover, wheel, type, key, wait. Each goes to
+  the screen as a hand's would, the pointer moved across in a third of a second and the clock running, so the journal it
+  leaves is a play's and replays as any (D9). Nothing is scrolled, opened or found for the player: what is out of sight has
+  no name until the wheel, a button or a hover brings it, and `look` says where there is more.
+- **It says and takes nothing a player could not see**: a name not on the screen is refused, and the lab's report, its save,
+  the tutorial's stored gestures and its checks' conditions are never given.
+- **What changed is the answer to an action**: what the screen said aloud, its notice, and the elements come, changed and
+  gone. A wait ends early when a step passes or a notice comes.
+- **`report KIND: TEXT`** tells the makers, with the step and the journal's frame it was told at: *stuck* (could not do it)
+  apart from *confused* (did not understand it), a *bug*, or a *note*.
+- **A play ends** at `quit` or at its limit of actions; its report ("chem-play-report/1") says the steps passed, the step it
+  stood at, and what was told.
 
 ## 14. C API and hosts
 
@@ -9589,12 +9661,13 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D24 | (Stage 245) A pack is its levels (§13.15): a pack made of levels reads back as those levels, each with the identity it was made from (its bench and tutorial the same files) and its `from`; made twice from the same files, the same bytes; every level a pack lists opens; a pack with a path outside it, an entry it lacks, a compressed entry or a level that does not open is refused whole, saying why; a pack's ids, named by it, meet none of the game's or another pack's (`lab_tests.packs`: every level of the game made into one pack and read back; `data/plays/packs.json`). Its self-test: a pack whose bench is changed after it was made reads back with another identity, and one missing a tutorial is refused | exact | 245 |
 | D25 | (Stage 249) A run read for a comparison is its journal's (§13.16): each moment it kept is the lab a replay played straight from the journal's start to that moment's frame holds (its digest and its clock), the moments are in the order played, and each step's moment is at the frame its chapter begins (`lab_tests.compare`: the dilution played twice, one with a step of its own, each read from the checkpoint before its level and its copies thinned). Its self-test: a moment given another's lab, its clock moved by a tick, a step's moment a frame late, two moments out of order: each found | exact | 249 |
 | D26 | (Stage 250) Two runs side by side are where their transport says (§13.17): in step by their steps, each at the frame its stretch maps the transport's time to (where they begin a step together, each at that step's frame); by their labs' clocks, each at the first frame from its level's start where its clock reaches the transport's, or where its level was left; and each screen's lab is the one a replay of its journal sought there holds (their digests), however it got there: sought ahead or back, played a frame at a time, the other way of keeping in step taken (`lab_tests.side_by_side`: the comparison's two runs of the dilution, one with a step of its own). Its self-test: a run a frame off where the transport says, in step and by clock, each found | exact | 250 |
-| D28 | (Stage 262) The element tree is the screen's (§13.18): every element it lists is found by `Ui::locate` under its name at its rectangle, with a label; every name the screen shows is in it; Tab and the arrows reach every element; an element pressed by the keyboard does what a click at its centre does, digest for digest and to the screen's next state (`lab_tests.a11y`: on the free lab, a bench of every kind, the list, its panels and the library; a tutorial played to its end by keys alone, `data/plays/keyboard.json`). Its self-test: a tree with an element's rectangle moved, a name left out, or a press sent elsewhere, each found | exact | 262 |
+| D28 | (Stage 262) The element tree is the screen's (§13.18): every element it lists is found by `Ui::locate` under its name at its rectangle, with a label; every name the screen shows is in it; Tab and the arrows reach every element; an element pressed by the keyboard does what a click at its centre does, digest for digest and to the screen's next state (`lab_tests.a11y`: on the free lab, a bench of every kind, the list, its panels and the library; a tutorial played to its end by keys alone, `data/plays/keyboard.json`; (Stage 685) at every step of two tutorials the tree holds the step's text and each check, and the step is said once). Its self-test: a tree with an element's rectangle moved, a name left out, or a press sent elsewhere, each found | exact | 262 |
 | D29 | (Stage 273) A colour named is the colour drawn (§13.18): once the reader has settled on a thing, its L*a*b* is within the eye metric's visible difference (§12.2, `EYE_VISIBLE`) of the disc's truth (the probe's truth, O19, through the observer under the room's light), and its name is the truth's, or where the truth lies nearer than that difference to another name's border, that name; every centroid of the list is named by its own name (the source's own conditions); a slider stepped by the arrows comes to the value one stop on, as a click there does (`lab_tests.a11y_colour`). Its self-test: a reader aimed beside the thing, a list with two names swapped, a step sent to the wrong value, each found | eye metric | 273 |
 | D30 | (Stage 278) Every drag has a twin and every control a key (§13.18): on every bench, every item's and handle's press area holds a 24-pixel square about its centre where no nearer centre takes the press; Tab from each square reaches every control of its item; a line drawn by two clicks, and a plunger moved by the arrows, leave the lab as the drag that does the same does, digest for digest (`lab_tests.a11y_twins`). Its self-test: a press area left at 12 pixels, a control left out of a square's Tab, a click's line ended a square off, each found | exact | 278 |
 | D31 | (Stage 288) A colour beyond its name is the liquid's (§13.18): on every bench, a vessel's absorbance curve in the readout, its peak's words, its lightness and its absorbance at a wavelength (as a monitor senses them) are Beer and Lambert's for what its liquid holds across its path at the middle of what it holds, and the lightness the L* of daylight through it; every experiment's tutorial played by keys alone reaches its end (`lab_tests.a11y_spectra`, `verify_keys.*`). Its self-test: a curve read across a path a centimetre off, a peak a nanometre off, a twin that presses a pointer, each found | exact | 288 |
 | D32 | (Stage 300) A pair's clocks are one and its input one (§13.20): after every command and every run of a lab with an ideal lab, the ideal lab's clock is the real lab's, tick for tick, and the ideal lab was given every command the real lab was but a wait, `shadow` and one addressed to one lab (`lab::check_D32`; its self-test a pair whose ideal lab ran alone, and one given a command alone) | exact | 300 |
 | D34 | (Stage 332) Each reason's share adds up (§13.7 Each reason's share): for each measured item of each experiment of `data/shares.json`, its shares and the method's own add to its real value (`f(∅)`, to a millionth of its largest term); each knob of its reasons is named once, a player's, a group's, a subject or untouched, and is a knob of the catalogue; each experiment has a player for each share (`lab::shares::check_D34`; ctest `shares_drift`; its self-test a share changed, and a knob named twice) | exact | 332 |
+| D35 | (Stage 686) A play by text is a play (§13.21): every name `look` gives is the element tree's and every name off the screen is refused, changing nothing; a play's journal replays through a screen with every lab record reproduced (D9); and what the player is told holds none of the tutorial's stored gestures | exact | 686 |
 | A1 | (Stage 205) Each writer is its format's (§13.9): a lab report written as HTML has its tags closed in order, its attributes quoted and `&` only as an entity; as LaTeX, its braces and environments balance, no special is bare and a table's rows have its columns; as Markdown, every table row has its header's columns (`lab_tests.report_doc`, `lab_tests.lab_report`: a document of every block holding every special; Beer and Lambert's experiment followed through; the cost play). A zip reads back to its entries, each CRC-32 checked (`lab_tests.zip`). (Stage 206) As Word, the package is whole: every part well-formed XML, every part of a content type and every override's part there, every relationship's target a part, an embedded workbook the same; its body holds each heading's, cell's and item's text, and each chart's cached numbers and its workbook's are the plot's points (`lab_tests.report_docx`). Its self-test: each special left unescaped in turn is found; a zip with a byte changed or an entry compressed is refused; a Word part with a bare `&`, a relationship to a missing part, a part of no content type, a chart's cached point changed, a workbook broken: each found. (The LaTeX and the Word are checked by their structure: neither TeX nor Word runs in a gate) | exact | 205, 206 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |
@@ -9661,6 +9734,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | L1 | A vessel's column holds together: the layers in use are one run under its top (each side's, Stage 112) (nothing under an empty layer), its top is no larger than the vessel, and the column holds no more than fits in it, each layer's at its temperature (Stage 47; 67) | exact | 47, 67 |
 | L2 | A vessel split side by side is a left and a right column under its one top, every layer of each on its column's side at its share, the two shares the whole; neither side holds more than its share of the vessel while the other holds anything; a side edge joins two layers of one vessel on its two sides (Stage 112) | exact | 112 |
 | H3 | A liquid's surface does not jump (Stage 165; `lab/surface.hpp`, `lab/contents.hpp`; R-LIQ-8). As a vessel fills, a hundredth of its volume at a step, where its surface stands at its middle and at its edge and how far it reaches each move by no more than half again what a level surface's moves and a little (0.01 cm, 0.02 cm, 0.04 cm and a hundredth of its reach); a pool comes to its floor's end and goes over to the level surface with no step (Stage 215: upright, one surface whose foot slides along the glass, as a round-bottomed flask, a test tube and a beaker fill from a drop: each step within half again what a level surface's middle and its cut's half width move, and a little); as a vessel turns, 0.004 rad at a step, each end's edge moves by under 0.02 cm. For water, mercury and a liquid that spreads | as stated | 165 |
+| H4 | A block is held where it froze until it melts (Stage 661; §11 "A block melts from its faces"; `lab::check_H4`). Between two views of a vessel, a block is off its floor only once it has let go of its glass, and it lets go only in a step where its solid fell with liquid beside it; the self-test corrupts each | exact | 661 |
 | H2 | A pile is no steeper than the angle of repose and stands on its flat section; a vortex is no wider than the liquid's surface and no deeper than the liquid under its middle (Stage 30) | exact | 30 |
 | WP1 | A wall's profile holds its cells (Stage 591; §6 "The wall"; `walls::check_WP1`, `lab/wall_profile.hpp`): each wall cell's mean over its stretch, weighted by its glass's heat capacity, is the cell's temperature; at the split the profile's temperature and its heat along the glass are each one, where its glass conducts along it there (a foam cup's, which conducts nothing along it, is each height its own) (each side read at the split from two points a picometre apart, so that a cell's steep slope is not read as a step); the brim passes no heat. Checked on every checked step of the lab. It fires on a cell's mean moved, a step at the split in the temperature or in the heat, and heat through the brim | 1e-9 K the means; 1e-6 K and 1e-6 of the heat at the split; 1e-9 W the brim | 591 |
 | WP3 | A wall's profile keeps the maximum principle (Stage 591; §6 "The wall"; `walls::check_WP3`, `lab/wall_profile.hpp`): at 65 heights over each wall cell and at each knot it lies between the lowest and the highest of what its glass touches and holds (its foot, its two cells, what each stretch exchanges with inside and out), each a half-hundredth of a kelvin wider (the grid its temperatures are read on). Checked on every checked step of the lab. It fires on the profile of the cells' own sources alone where a crucible's wall is warmed fast over a burner (its rim at −28 °C, the room at 20 °C), and on a knot read over the highest | 1e-6 K | 591 |
@@ -9833,7 +9907,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | Grains settle at Ferguson and Church's speed (Stokes' where it is slow), through their liquid's viscosity at its temperature (Stage 316; Stokes' through water's at 20 °C before it); each size of them by itself where they do not clump (Stage 513), a size's solids in a narrowing vessel over the widest section they fill, what lands on its wall sliding to the bed at once (Stage 522) | Ferguson and Church's drag is fitted to natural sands (C2 1.0 for smooth grains): within some 10 % of a sphere's fall to a Reynolds number of 1000; each size is slowed by all the solids there are, which runs fast for a crowded mixture; no grain takes time to slide down a wall, and no tilted tube clears faster |
 | A precipitate is born held up through its liquid, and its fine grains clump into one floc size a vessel: fractal (D 2.2), grown by Smoluchowski's three rates for like flocs to a cap of the shear (0.995 mm up to 30 s⁻¹) or of a gel; crowded, they settle together, hindered (Richardson and Zaki) or as their network drains (Kozeny and Carman), onto a sludge at their gel point that packs as it drains; a vessel's suspension is Kynch's three zones in its one liquid cell, a clear top, a cloud at one share and a bed, their fronts moving at the shocks' speeds (Stage 513: grains that fall alone a front a size, every one hindered by all there are, over the vessel's mean section), and a stirrer lifts what its work pays for at the mixing efficiency (Stage 316) | Real flocs span a range of sizes and the large sweep the small (here one size, like meeting like); the cloud has one share from the bed to its top (no profile inside it: Kynch's rarefaction under it, a blurred top), and each deposit in its bed one share (the mean of a sludge packed more deeply than at its top; Stage 500: each its own); the solids' weight settling within one cell is not booked (Stage 426 books what crosses between cells: a precipitate's settling, some microjoules); a few grains are a lump that lies at once; a filter cake keeps its pores' liquor; the sludge's bulk is drawn but the lab reads its solids as a heap's; D and the cap are calibrated together to one measurement, Guerra et al.'s iron(III) hydroxide flocs at 1.42 mm/s, and other solids' flocs may fall at half or twice that (docs/TDD_316_FLOCS.md) |
 | What lies is kept as the deposits it arrived in (Stage 473), drawn as one level and one pile on it: a tip falls as a clump onto a point where its grains are coarse or the vessel is dry, a cloud rains over the floor, a pile is draped by rain at a slope and buried by a sludge's; a pile stands its own size at its repose, its apex where it arrived along the level's line; as a liquid spins down, what lies with a slope gathers to the middle (tea leaves); each deposit holds its own solids and is drawn in their colour, the level's as bands by height and the pile its points' (Stage 476); a hand's pour runs the top deposit first, and what settles out of a liquid arrives graded by each solid's fall (Stage 482); what is held up is drawn in its own solids' colour, each solid less what the deposits hold (Stage 487); each deposit packs at its own share, by its own grains under the weight on it, and the cloud clumps, falls and shades by its own grains (Stage 500) | Points at two places are one pile at their volumes' mean place; a burial counts the pile a free cone (the walls not); a powder poured from a tilted mouth rains; tea leaves gather at a design rate (all of what lies loose a turn of the liquid, its speed a solid body's), not by the floor's boundary layer's flow, and only as it slows; the strata are what is seen: the lab's pour reads its solids' head as a heap at the middle whatever their strata (a hand's pour takes its top deposit's solids first, Stage 482), and no reading reads them (docs/TDD_473_SEDIMENT_STRATA.md); a deposit's solids are one mix through it (one colour), graded only from one step's arrival to the next (a deposit of the same solids in shares within a quarter one), a rain that buries the pile hides it whole behind its own colour, however thin or clear the sludge (docs/TDD_476_STRATA_COLOURS.md); a reaction on a solid sees one mean grain of it in a vessel, its heap's and its cloud's together, and the vessel's heat crosses its bed as a heap's whatever its packing, but for what grew in its pores (Stage 554; docs/TDD_500_EACH_DEPOSIT.md) |
-| What freezes or crystallizes in a bed that reaches its liquid's surface fills the pores it grows in: the bed's bulk stays and its solid share rises to 1. Over what loose grains can fill (0.63) it is a block: it neither pours nor is lifted, and turns with its vessel (Stage 554) | One share for all that rests in a vessel, whichever of its solids grew; a block does not slide or fall out, melts through its whole, not from its faces in, breaks by nothing, cracks no glass and stops no tube; its white is a look, not its trapped air's bubbles; tipped with liquid beside it, the liquid's level is a heap's of the same bulk (docs/TDD_554_A_BLOCK.md) |
+| What freezes or crystallizes in a bed that reaches its liquid's surface fills the pores it grows in: the bed's bulk stays and its solid share rises to 1. Over what loose grains can fill (0.63) it is a block: it neither pours nor is lifted, and turns with its vessel (Stage 554) | One share for all that rests in a vessel, whichever of its solids grew; a block does not slide or fall out, breaks by nothing, lets go of its glass all at once once a molecule's film of it melts (Stage 661: not over the time the film takes to spread), cracks no glass and stops no tube; its white is a look, not its trapped air's bubbles; tipped with liquid beside it, the liquid's level is a heap's of the same bulk (docs/TDD_554_A_BLOCK.md) |
 | A lip's hold and a stream as drawn (Stage 172): a lip holds a puddle's thickness whatever its turn and its shape, dry again the moment none stands over it, and lets go at once along its whole wet width; a stream's middle falls straight from its shoulder, which is a quarter of a circle of constant thickness, 1.5 cm at most; an outlet's stream is a thread at once, whatever its rate (no drops: T-LIQ-3) | A real lip's edge pins more than a puddle's thickness (some 3 to 5 mm of water over a sharp rim) and stays wet (the next pour starts at once, a drop hangs); a real stream keeps its sideways speed (an arc: 4 cm out in a fall of 10 cm from a head of 5 mm), clings under a lip at a trickle, and is a sheet as wide as the wet lip before it draws into a thread |
 | A puddle on the floor evaporates by diffusion through still air (Stage 350: a sessile drop's rate, Hu and Larson's), at one temperature through it, its shape its pool's as it dries; the heat of its evaporation in a step past what cools it by 1 K is the room's air's | Right for a drop of a few millimetres in still air; a puddle of centimetres in a room's air evaporates faster, by a factor of up to a few, by its own convection and the room's draughts; a real drop's edge is cooler than its middle and its contact line stays pinned before it recedes |
 | A pour by hand is an ideal jet's: no air coming in against the liquid (a full mouth does not glug), the last of it dribbles as the head falls, the stream falls straight (Stage 172: a dry lip holds, above) | A bottle turned right over empties in about 2 s where a real one takes 5 to 10 |

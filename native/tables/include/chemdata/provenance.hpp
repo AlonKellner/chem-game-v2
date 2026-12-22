@@ -24,7 +24,7 @@ const char *name_of(ValueClass c); // "measured"
 
 // the terms a source is used under, as the file declares them
 struct Licence {
-	std::string id, status, terms; // status: open, unread, restricted
+	std::string id, status, terms; // status: open, unsaid (read, and nothing said of these), unread, restricted
 };
 
 struct SourceEntry {
@@ -48,6 +48,8 @@ public:
 	std::vector<const SourceEntry *> under(std::string_view path) const;
 	// by its id; null where the file declares none such
 	const Licence *licence(std::string_view id) const;
+	// (Stage 674) what the game itself is given under, code and data, in a sentence or two; "" where the file does not say
+	const std::string &given() const { return given_; }
 	// a method's words, or ""
 	std::string_view method(std::string_view id) const;
 
@@ -55,6 +57,7 @@ private:
 	friend std::shared_ptr<const Sources> read_sources(std::string_view text, std::string_view pack, std::string &why);
 	std::vector<SourceEntry> entries_;
 	std::vector<Licence> licences_;
+	std::string given_;
 	std::map<std::string, std::string, std::less<>> methods_;
 	std::map<std::string, std::vector<std::pair<size_t, size_t>>, std::less<>> by_first_; // a path's first segment: (entry, pattern)
 };
