@@ -45,11 +45,21 @@ support.
   B; played as a person, strict, it completes; followed free, it completes.
 - `chem_tool verify metal_unknown --modes strict,person,free`: ok, no tolerance warnings.
 
-## 5. Phases
+## 5. Records
+
+- `bench/verify/metal_unknown.jsonl` and its readings; `data/times.json` (about 11 min at a person's pace).
+- `bench/smooth/metal_unknown.json` (run 51077312000): four rows stand, each a lump tipped in arriving at once (into
+  cylinder A, step 3; into cylinder B, step 7; B into the acid, step 10; A into the iron(II) sulfate, step 12): the
+  kind of Stages 691's and 719's rows, a tip's arrival over time, Screen's.
+- **Main's, not this stage's:** `entropy`'s and `nernst`'s records made again, every reading within its resolution
+  (main's lab moved since Stage 673), and `data/pace.json`'s parts gain `work_all` and `work_most`.
+- Its tip steps say "right-click" (the pour menu's button since Stage 691, which landed while this was built).
+
+## 6. Phases
 
 | Phase | What | State |
 |---|---|---|
 | 1 | Bench, tutorial, experiments.json and sources entries | done |
 | 2 | Tests, verify in three modes | done |
-| 3 | Records (`make records`), the smooth walk once on the final commit | in progress |
+| 3 | Records (`make records`), the smooth walk once on the final commit | done |
 | 4 | Sign-off | |
