@@ -12,6 +12,81 @@
   now finds a bench that does not open before the case is frozen.
 - **The sealed test set is in the repository, encrypted.**
 
+## 0.689.0 (2026-12-21, Stage 689; a guided step lets a hand clear what the lab names as in the way)
+
+- `docs/TDD_689_IN_THE_WAY.md` (GAME_SPEC §13.2 "What is in the way"). No reading and no record moves.
+- **No more dead end in a guided tutorial**: where the lab refuses what the step asks for because something is in the way (a
+  pipette left on the flask), that thing may be set aside, opened or shut, though the step does not ask for it.
+- **Ten steps in nine tutorials passed with a pipette or a beaker left where a later step needed it gone** (`buffer`,
+  `antacid`, `carbonate_curve`, `conductivity`, `extraction` twice, `quota`, `triiodide`, `vinegar`, `yield`): each now
+  asks for it, and `standard` with them. Found by `chem_tool skips`, which plays every tutorial with such a gesture left out.
+- A vessel put on a balance, or into a well, that holds another says which and what to do, not "takes nothing".
+- A lab saved after a salt bridge was taken off could not be opened again; it can.
+
+## 0.688.6 (2026-12-21, Stage 678; what the commit gate's budget leaves)
+
+- `docs/TDD_678_WHAT_THE_BUDGET_LEAVES.md`. Tooling only: no behaviour of the lab and no record moves.
+- **An entry this Mac never timed costs what GitHub's runners measured** (fetched once a day), not a guess of 5 s: a change
+  that reaches everything runs 2,246 entries in the same budget in place of 1,984.
+- **An entry whose own test or data file the branch changed runs whatever the budget**, up to one more budget of them.
+- **The gate names what it left out**: how many, and the file with every name (`Testing/left_out.txt`).
+- **The long experiments' instructions are held once a day** on main, when this Mac is quiet (`tools/pace_daily.py`); one
+  dearer than its record is an alarm to the inbox with the stages landed since the last hold.
+- `tools/reads_audit.py`: the files a cached entry reads that its key does not name. Of 3,225 entries, 19 did (a corpus, two old
+  saves, the shader, every bench ...): a change to one left a stale pass standing. All 19 keys name them now, and a test
+  binary's entry holds what its own source names whether the impact map has it or not.
+- **The train's conductor starts again when any tool it has loaded changes**, not `train.py` and `land.py` alone: Stage 667's
+  list of main's failures never reached the one that ran, and Stage 668 failed its train on `carry_record`.
+- **A failure a remote run showed on main's tip is kept a day**: a hundred remote runs are read, not thirty (four hours).
+- **An alarm the inbox answered is quiet a day**, or until the stage its answer names has landed and main still fails with it.
+- **A text given to `make`** (`SUMMARY=`, `QUESTION=`, `WHY=`, ...) **reaches its tool letter by letter**: "$10" arrived as "0".
+- **One full smooth walk a stage** (the user, 2026-12-21; `docs/WORKFLOW.md`): a second one is warned of as it starts.
+
+## 0.688.5 (2026-12-21, Stage 682; remote runs give way to the trains)
+
+- `docs/TDD_682_REMOTE_RUNS_GIVE_WAY.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A remote run of more than one job is held on this Mac** while a train is at GitHub's twenty runners and remote runs
+  have six jobs already (`tools/remote_hold.py`): pushed in turn, after three hours at most. It says what it waits for and
+  how many are ahead, and outlives the session that asked. `REMOTE_PRIORITY=1`: past it, for a fix of main's red.
+- **A newer run of the same command on a branch cancels the older** (`REMOTE_KEEP=1` keeps both).
+- **A run says what it will cost** where its command ran before, and a walk of every experiment always (some 464
+  runner-minutes). `smooth_record.py`, `shares.py` and `flame_study.py` refuse an argument they do not know.
+- `tools/ci.py waits SINCE [UNTIL]`: how long the trains' jobs and the others' waited for a runner.
+
+## 0.688.4 (2026-12-22, Stage 684; the table of smells in the game's data, and its reader)
+
+- `docs/TDD_684_SMELL_TABLE.md` (T-SMELL-5d; R-SMELL-1, R-SMELL-8). Nothing shows a smell yet: no digest, record or
+  session moves.
+- **`data/smell/table.json`** (the user, 2026-12-21: "Publish them"; licence by the inbox): 1,171 compounds, 1,170
+  with their composed words (up to six, from every source together), 685 odourless, 579 looks of sixteen numbers;
+  thresholds, pleasantness and irritants by column under their sources. A part of its own under CC BY-NC 4.0
+  (`data/smell/LICENSE.md`, `CREDITS.md`), a file beside the game and not in the binary: a copy without it is whole
+  and nothing smells. Baked by `make smell-bake NAME=wide16` (Stage 659's table), never edited by hand.
+- **Its check** (`tools/smell_rows.py`; ctests `smell_rows`, `smell_rows_self_test`): a gas or vapour of the game
+  with neither a row nor a place among the odourless fails with the command to run (`make smell-row ID=`); a settled
+  row changed and not baked again fails; ten entries of `data/sources.json` (`from_structure`, `from_words`) and the
+  part's entries not stale where it is absent (`check_sources.py` `PARTS`).
+- **Its reader** (`lab/smells.hpp`: `Smells::read`, `of_species`, `named`, `odourless`, `without`) and `chem_tool
+  smell [SPECIES|NAME...]`; a package carries the part's licence and credits where the copy has it.
+- **What others wrote taken out**: the labels copied from fragrance lists out of the records and the lab's rows (the
+  scores stay); Haz-Map's numbers out (its terms unread).
+
+## 0.688.3 (2026-12-21, Stage 676; what an experiment costs is held in instructions, at its own land)
+
+- `docs/TDD_676_PACE_IN_INSTRUCTIONS.md`. Tooling only: no behaviour of the lab and no record of the lab's moves.
+- **Each experiment's cost is held by the instructions it takes, a quarter over its record** (`data/pace.json`'s
+  `work_all`, `work_most`; `rules.work_over`), in place of its CPU's share of a half where the machine counts them (the
+  Mac): the same within 0.3 % under any load, where the CPU's seconds move by half. A ceiling only falls, unless the user
+  accepts a slower pace (`make pace-work ONLY=... WHY='Stage N: ... (the user, DATE)'`).
+- **`make land` holds the short experiments** (`make pace-hold`, about a minute) where the branch changed the game or its
+  data: the commit gate's budget leaves the dearest out, and GitHub's runners count no instructions.
+- **A slowdown known is a second ceiling** (`owed`, with who owes the fix), said at the gate's end and held in its
+  turn within a twentieth: the 31 experiments Stage 591 made over a quarter dearer, their ceilings from before it. It takes the place of `check_pace.py`'s `CPU_KNOWN` (Stage 668).
+- **A branch's tip is asked of `git ls-remote`** by `commit_gate.py ask`; the shared GitHub reader answers no `fresh` read
+  from its cache and serves nothing over ten minutes old near its limit, now 60 questions a minute; `remote.py wait`
+  asks less often of an older run (Wall's and Artifact's reports: branches just pushed were refused their gate).
+- **A gate's pass is kept for the tree it ran**, not for a commit made while it ran (`gates.sh`).
+
 ## 0.688.2 (2026-12-21, Stage 673; Nernst's equation, the entropy of dissolving, Hess's law)
 
 - `docs/TDD_673_NERNST_ENTROPY_HESS.md` (T-Y1-1, R-Y1-1; experiments 24, 45 and 48).

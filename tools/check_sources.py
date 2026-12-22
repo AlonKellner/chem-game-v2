@@ -34,6 +34,7 @@ KINDS = ("measured", "calibrated", "estimated", "design")
 STATUSES = ("open", "unsaid", "unread", "restricted")  # what a licence's terms let the repository do (Stage 674: "unsaid", read, and nothing said of these)
 TEST_CASE = re.compile(r'TEST_CASE\("((?:[^"\\]|\\.)*)"')
 GUT_TEST = re.compile(r"^func (test_\w+)", re.M)
+PARTS = ("smell",)  # folders a copy may leave out (Stage 684; data/smell/LICENSE.md): their entries are not stale without them
 
 
 def leaves(value, path, out):
@@ -183,6 +184,9 @@ def check(files, registry, names, doc):
 					covered.add(v)
 					if first.setdefault(v, n) != n:
 						errors.append(f"data/{v}: two entries say where it comes from ({first[v]} and {n}): a value has one")
+			part = pattern.split("/")[0]
+			if part in PARTS and not any(f.startswith(part + "/") for f in files):
+				continue
 			# each of its names, alone: a misspelt or vanished one is stale too
 			for single in expand(pattern):
 				regex, _ = compile_pattern(single)
@@ -262,6 +266,13 @@ def self_test():
 	r["licences"]["shut"] = {"status": "restricted", "terms": "all rights reserved"}  # (the data has none since Stage 520)
 	e["licence"] = "shut"
 	cases.append(("restricted with no reason", files, r, names, doc, "its source's terms are restricted"))
+	# (Stage 684) an entry of a part a copy may leave out: stale where the part is there without the value, not where it is not
+	r = copy.deepcopy(registry)
+	r["entries"] = [e for e in r["entries"] if not any(p.split("/")[0] in PARTS for p in e["data"])]
+	r["entries"].append({"data": ["smell/table.json/gone/#"], "design": "a value that is not there"})
+	f = {k: v for k, v in files.items() if k.split("/")[0] not in PARTS}
+	assert not check(f, r, names, doc), "a copy without data/smell passes"
+	cases.append(("a stale entry of a part that is there", {**f, "smell/table.json": {}}, r, names, doc, "'smell/table.json/gone/#' matches no value"))
 	failed = 0
 	for what, f, r, n, d, expected in cases:
 		errors = check(f, r, n, d)
