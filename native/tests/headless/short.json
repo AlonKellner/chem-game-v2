@@ -1,0 +1,10 @@
+{
+	"format": "chem-session/1",
+	"note": "chemsim's tests (Stage 711): the pressure bench's flask heated half a minute",
+	"bench": "../../../data/benches/pressure.json",
+	"script": [
+		{"do": "heat", "burner": "burner", "vessel": "flask"},
+		{"do": "valve", "burner": "burner", "to": 1},
+		{"do": "wait", "seconds": 30}
+	]
+}
