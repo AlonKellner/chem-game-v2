@@ -180,7 +180,7 @@
 		{
 			"id": "separate",
 			"title": "Separating a mixture",
-			"summary": "Measured: blue copper sulfate crystals mixed with black copper oxide; water dissolves the one and not the other, a filter paper keeps the powder, and the balance weighs it. A guess first.",
+			"summary": "Measured: blue copper sulfate crystals mixed with black copper oxide; water dissolves the one and not the other, a filter paper keeps the powder, water washes it, an oven dries it, and the balance weighs it. A guess first.",
 			"bench": "benches/separate.json",
 			"tutorial": "tutorials/separate.json"
 		},
@@ -619,7 +619,7 @@
 		{
 			"id": "copper_cycle",
 			"title": "The copper cycle",
-			"summary": "Copper from copper nitrate through blue hydroxide, black oxide in hot base and blue sulfate, and back to the metal by magnesium, filtered and weighed: the percent recovered. A guess first.",
+			"summary": "Copper from copper nitrate through blue hydroxide, black oxide in hot base and blue sulfate, and back to the metal by magnesium, filtered, washed, dried and weighed: the percent recovered. A guess first.",
 			"bench": "benches/copper_cycle.json",
 			"tutorial": "tutorials/copper_cycle.json"
 		},

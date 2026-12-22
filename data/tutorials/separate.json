@@ -182,6 +182,50 @@
 			]
 		},
 		{
+			"part": "Washing",
+			"title": "Washed",
+			"text": "Pick up the water, right-click the funnel, type 10 and click \"pour\".",
+			"why": "The paper and the powder hold the blue filtrate in their pores: its copper sulfate would dry onto the oxide and weigh with it. Water washes it through.",
+			"checks": [
+				{
+					"text": "washed once",
+					"when": {
+						"item": "water",
+						"species": "water",
+						"below_g": 402
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:water",
+						"item:funnel"
+					]
+				},
+				{
+					"type": "10"
+				},
+				{
+					"click": "panel:pour"
+				}
+			]
+		},
+		{
+			"title": "Until it has drained again",
+			"text": "Wait while the wash water drips through.",
+			"checks": [
+				{
+					"text": "the funnel drained",
+					"wait": true,
+					"when": {
+						"item": "funnel",
+						"drained": true
+					}
+				}
+			]
+		},
+		{
 			"part": "Weighing",
 			"title": "The dish on the balance",
 			"text": "Pick up the weighing dish and click the balance; right-click the balance and click \"tare\".",
@@ -227,6 +271,7 @@
 		{
 			"title": "The powder into the dish",
 			"text": "Pick up the funnel and right-click the dish; click \"tip in the solid\": scrape the powder off the paper.",
+			"why": "It comes off wet: its pores hold the wash water. Weighed now, it would read high by that water: a mistake. It is dried first.",
 			"checks": [
 				{
 					"text": "the powder in the dish",
@@ -250,9 +295,94 @@
 			]
 		},
 		{
-			"title": "Its mass",
-			"text": "Right-click the balance and click \"+ mass\".",
+			"part": "Drying",
+			"title": "Into the oven",
+			"text": "Pick up the dish and click the oven.",
+			"why": "At 110 C the water leaves the powder; copper oxide is not changed by it.",
 			"checks": [
+				{
+					"text": "the dish in the oven",
+					"when": {
+						"item": "oven",
+						"under": "dish"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:dish",
+						"item:oven"
+					]
+				}
+			]
+		},
+		{
+			"title": "Until it is dry",
+			"text": "Click 60x on the clock and watch the powder dry: point at the dish, its water falls to nothing.",
+			"why": "Dry is when its mass stops falling. Weighed before, the powder reads high by the water still in it.",
+			"checks": [
+				{
+					"text": "dry",
+					"wait": true,
+					"when": {
+						"item": "dish",
+						"species": "water",
+						"below_g": 0.0005,
+						"walls": true
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "speed:60"
+				}
+			]
+		},
+		{
+			"title": "Out, to cool",
+			"text": "Pick up the dish and click a free square. Let it cool to the room's temperature.",
+			"why": "A warm dish weighs light: the air it warms rises past the pan.",
+			"checks": [
+				{
+					"text": "out of the oven",
+					"when": {
+						"not": {
+							"item": "oven",
+							"under": "dish"
+						}
+					}
+				},
+				{
+					"text": "cool",
+					"wait": true,
+					"when": {
+						"item": "dish",
+						"below_c": 20.5
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:dish",
+						"square:33,22"
+					]
+				}
+			]
+		},
+		{
+			"part": "Weighed dry",
+			"title": "Its mass",
+			"text": "Pick up the dish and click the balance. Right-click the balance and click \"+ mass\".",
+			"checks": [
+				{
+					"text": "the dish on the balance",
+					"when": {
+						"item": "scale",
+						"under": "dish"
+					}
+				},
 				{
 					"text": "its mass recorded",
 					"when": {
@@ -262,6 +392,12 @@
 				}
 			],
 			"play": [
+				{
+					"drag": [
+						"item:dish",
+						"item:scale"
+					]
+				},
 				{
 					"click": "item:scale"
 				},
@@ -280,7 +416,7 @@
 			"tolerance": 0.01,
 			"relative": true,
 			"predict": true,
-			"why": "The balance's reading of the dish, tared: every grain transferred, none through the paper. A real residue is weighed dried: a paper and its powder hold water until an oven drives it off."
+			"why": "The balance's reading of the dish, tared: every grain transferred, none through the paper, and dried: a residue holds the water of its pores until it is driven off."
 		}
 	]
 }

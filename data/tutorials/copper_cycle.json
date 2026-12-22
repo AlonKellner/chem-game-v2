@@ -370,6 +370,91 @@
 			]
 		},
 		{
+			"title": "Washed",
+			"text": "Pick up the water, right-click the funnel, type 10 and click \"pour\". Then again, once it has drained.",
+			"why": "The paper and the copper hold the filtrate in their pores: magnesium salts and acid, which would dry onto the copper and weigh with it. Two washes take nearly all of it.",
+			"checks": [
+				{
+					"text": "washed once",
+					"when": {
+						"item": "water",
+						"species": "water",
+						"below_g": 442
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:water",
+						"item:funnel"
+					]
+				},
+				{
+					"type": "10"
+				},
+				{
+					"click": "panel:pour"
+				}
+			]
+		},
+		{
+			"title": "Until it has run through",
+			"text": "Wait while the wash water drips through. Then wash it once more.",
+			"checks": [
+				{
+					"text": "the funnel drained",
+					"wait": true,
+					"when": {
+						"item": "funnel",
+						"drained": true
+					}
+				}
+			]
+		},
+		{
+			"title": "Washed again",
+			"text": "Pick up the water, right-click the funnel, type 10 and click \"pour\".",
+			"checks": [
+				{
+					"text": "washed twice",
+					"when": {
+						"item": "water",
+						"species": "water",
+						"below_g": 432
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:water",
+						"item:funnel"
+					]
+				},
+				{
+					"type": "10"
+				},
+				{
+					"click": "panel:pour"
+				}
+			]
+		},
+		{
+			"title": "Until it has drained again",
+			"text": "Wait while the wash water drips through.",
+			"checks": [
+				{
+					"text": "the funnel drained",
+					"wait": true,
+					"when": {
+						"item": "funnel",
+						"drained": true
+					}
+				}
+			]
+		},
+		{
 			"title": "The dish on the balance",
 			"text": "Pick up the dish and click the balance; right-click the balance and tare it.",
 			"checks": [
@@ -437,10 +522,64 @@
 			]
 		},
 		{
-			"title": "Let it cool",
-			"text": "The copper came off the paper warm, and warms the air in the dish: wait until the dish is back at the room's temperature.",
+			"part": "6: Drying",
+			"title": "Into the oven",
+			"text": "Pick up the dish and click the oven.",
+			"why": "The copper came off the paper wet: its pores hold the wash water. Weighed now, it would read high by that water: a mistake. At 110 C the water leaves it.",
+			"checks": [
+				{
+					"text": "the dish in the oven",
+					"when": {
+						"item": "oven",
+						"under": "dish"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:dish",
+						"item:oven"
+					]
+				}
+			]
+		},
+		{
+			"title": "Until it is dry",
+			"text": "Click 60x on the clock and watch the copper dry: point at the dish, its water falls to nothing.",
+			"why": "Dry is when its mass stops falling. Weighed before, the copper reads high by the water still in it.",
+			"checks": [
+				{
+					"text": "dry",
+					"wait": true,
+					"when": {
+						"item": "dish",
+						"species": "water",
+						"below_g": 0.0005,
+						"walls": true
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "speed:60"
+				}
+			]
+		},
+		{
+			"title": "Out, to cool",
+			"text": "Pick up the dish and click a free square. Let it cool to the room's temperature.",
 			"why": "Warm air in and over the dish is lighter than the room's: it buoys the load, and the balance reads low (here by some 10 mg). Never weigh anything warm.",
 			"checks": [
+				{
+					"text": "out of the oven",
+					"when": {
+						"not": {
+							"item": "oven",
+							"under": "dish"
+						}
+					}
+				},
 				{
 					"text": "the dish under 20.5 C",
 					"wait": true,
@@ -449,12 +588,28 @@
 						"below_c": 20.5
 					}
 				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:dish",
+						"square:41,23"
+					]
+				}
 			]
 		},
 		{
+			"part": "7: Weighed dry",
 			"title": "Its mass",
-			"text": "Right-click the balance and write down what it reads.",
+			"text": "Pick up the dish and click the balance. Right-click the balance and write down what it reads.",
 			"checks": [
+				{
+					"text": "the dish on the balance",
+					"when": {
+						"item": "scale",
+						"under": "dish"
+					}
+				},
 				{
 					"text": "its mass recorded",
 					"when": {
@@ -464,6 +619,12 @@
 				}
 			],
 			"play": [
+				{
+					"drag": [
+						"item:dish",
+						"item:scale"
+					]
+				},
 				{
 					"click": "item:scale"
 				},
