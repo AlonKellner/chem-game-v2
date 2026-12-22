@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 708; the land holds the GPU carry record)
+## 0.728.2 (2026-12-22, Stage 708; the land holds the GPU carry record)
 
 - `docs/TDD_708_CARRY_HELD_AT_THE_LAND.md`. Tooling only: no behaviour of the lab and no record moves.
 - **`make land` holds main's GPU carry record** (`make carry-gpu`, some 3 min on the Mac's GPU with no window shown)
