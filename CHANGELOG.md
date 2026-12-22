@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 735; the train's gate in 24 shards on 40 runners)
+
+- `docs/TDD_735_TRAIN_IN_24.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A train's CI gate runs in 24 shards where `CI_RUNNERS` is 40** (12 on 20): about 14 minutes a train with no wait for
+  runners, from 22. The runs beside a train leave it its 26 jobs.
+
+## Unreleased (2026-12-22, Stage 729; CI's runner count from a repository variable)
+
+- `docs/TDD_729_RUNNERS_FROM_A_VARIABLE.md`. Tooling only: no behaviour of the lab and no record moves.
+- **CI's caps follow the repository variable `CI_RUNNERS`** (20 where unset): Stage 722's caps for 40 apply once it says
+  40. On 2026-12-22 GitHub still ran 20 jobs at once with 30 waiting, though the account shows Pro.
+
 ## 0.723.0 (2026-12-22, Stage 723; gates to GitHub's runners when this Mac's slots are full)
 
 - `docs/TDD_723_GATES_AWAY.md`. Tooling only: no behaviour of the lab and no record moves.
@@ -10,6 +22,8 @@
   were held, 7 runs waited, and the load was 29.6 on 12 cores.
 
 ## 0.722.0 (2026-12-22, Stage 722; CI's caps for forty runners)
+
+## Unreleased (2026-12-22, Stage 722; CI's caps for forty runners)
 
 - `docs/TDD_722_FORTY_RUNNERS.md`. Tooling only: no behaviour of the lab and no record moves.
   - **CI uses the forty runners of GitHub Pro** (the user, 2026-12-22): a run beside a train's gate takes up to 6 of its
