@@ -223,6 +223,13 @@ nor is replaced by it.
 
 (Stage 118; the user's goal: a land in well under 5 minutes, 5 minutes the bound.)
 
+- (Stage 726, the user, 2026-12-22: "a remote cleanup phase which deletes unused branches from remote") **The remote
+  cleaned up.** Once a train lands a branch, the branch and its `land/` branch are deleted on origin where main holds
+  their tips (one queued again, or pushed since, kept: each deletion has its lease); the worktree's local branch stays.
+  `make branches` lists origin's branches main holds that nothing uses (a worktree here on it, the train's queue, an
+  inbox request still open) and `DELETE=1` deletes them; a branch main does not hold is listed and never deleted (the
+  user decides those). The tools' own refs are left to them (`run/`, `gate/`: `tools/remote.py prune`; `land/train*`,
+  `smoke/`, `package/`, `smooth-blame/`).
 - **`make pre-land`** (optional since Stage 306), in the background while the user tests: main merged into a scratch copy of the branch
   (`.claude/worktrees/<worktree>.land`, kept for its builds) and its **fast tier** run there: the commit gate with
   no entry measured over 10 s (`GATE_FAST_S`), at full priority and out of the queue. Its result is kept by the
@@ -618,6 +625,14 @@ re-recorded). Everything else that is long goes to GitHub's runners.
   alone** changed since the gate last passed (`docs/`, `CHANGELOG.md`; `tools/docs_only.py`) takes no slots: nothing
   to gate; a gate refused for slots says to commit and push, CI's commit gate (`stage.yml`) gating the commit
   (Stage 477: asked, `make remote-check`).
+- (Stage 723, `docs/TDD_723_GATES_AWAY.md`) **Slots full: to GitHub's runners, not a wait.** A run with an away
+  command (`slots.py run --away`) whose slots would not be free within `SLOTS_AWAY_WAIT_S` (20 s), and which is a
+  gate or expected to take over `SLOTS_AWAY_S` (60 s), runs that command at once instead; so does one that would have
+  been refused past `LOCAL_MOST_S`. `make gate` goes to CI's commit gate on the worktree as it stands (`tools/remote.py
+  gate`: HEAD's own where the tree is HEAD's, else a snapshot commit's; asked on the branch where its pushed tip is
+  that commit, else on `gate/<branch>/<sha>`, a ref of its own deleted once the gate ends: the branch never moves),
+  waited for, its failures said; `make check TC=|LTC=|LSF=` goes to `make remote-check` with the same filter. A
+  quick check (a minute or less) stays here. `LOCAL=here`: wait here as before; `LOCAL=gpu|only` never go.
 - (Stage 541, `docs/TDD_541_FREE_CORES.md`) **A build starts on the slots that are free**, three (`SLOTS_LEAST`) or
   more, its `-j` cut to what it got: two builds of six never fitted in ten. Gates, tests and records keep their width.
   **A build expected to take 15 seconds or less** (`SLOTS_QUICK_S`) that no slot would take now has two places beside

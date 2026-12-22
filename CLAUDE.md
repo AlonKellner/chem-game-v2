@@ -82,7 +82,8 @@ make play-ready                 # before a look: the game built and warmed; make
    Every other question for the user goes to the inbox first too (Stage 609, below). At the sign-off,
    `make land` (in the background) queues the stage: the train's CI full gate is its one full gate (Stage 306; `make
    pre-land` is optional). Trust it and go on: a train's failure is fixed on the branch and queued again, no new
-   sign-off; a failure found on main after a land is fixed forward by a new stage, never by a revert
+   sign-off; a failure found on main after a land is fixed forward by a new stage, never by a revert. The remote is
+   cleaned up (Stage 726): a landed branch is deleted there by the train; `make branches` lists the rest
 7. Failing interactive tests become automated tests; fix and re-run until all pass
 
 **The user reads the inbox session alone** (Stage 617, the user, 2026-12-20: "by default I will no longer read sessions
