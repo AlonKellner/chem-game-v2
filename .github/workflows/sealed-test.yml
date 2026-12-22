@@ -1,0 +1,44 @@
+# (Stage 713, docs/EVALUATION.md §7 and §8 step 4) The engine's evaluation: the sealed test set scored. Run by hand
+# (workflow_dispatch) on main alone, in the environment `sealed-test`, whose secret SEALED_TEST_KEY opens
+# docs/evaluation/sealed.tar.enc and whose run the user approves. It prints the total (§4's numbers for the whole set)
+# and nothing else: no area, no case, no gap. On any failure it says only that it failed: a scorer's message names a
+# case. At the first score and then at most once a milestone, each run logged in docs/EVALUATION.md §7.
+name: sealed-test
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  score:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: sealed-test
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-linux
+      - run: |
+          cmake -S native -B native/build-core -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCHEM_BUILD_EXTENSION=OFF \
+            -DCHEM_BUILD_TESTS=ON -DCHEM_CCACHE_SIZE=1500M > /dev/null
+          cmake --build native/build-core -j 4 --target chem_tool > /dev/null
+      - name: the total
+        env:
+          SEALED_TEST_KEY: ${{ secrets.SEALED_TEST_KEY }}
+        run: |
+          set +x
+          sealed="$RUNNER_TEMP/sealed"
+          mkdir -m 700 "$sealed"
+          if ! printf '%s' "$SEALED_TEST_KEY" | openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass stdin \
+              -in docs/evaluation/sealed.tar.enc 2>/dev/null | tar -x -C "$sealed" 2>/dev/null; then
+            echo "the sealed set did not open"; exit 1
+          fi
+          if python3 -I tools/evaluate.py score --set test --runs "$sealed/test/runs" --cases "$sealed/test/cases.json" \
+              --tool native/build-core/chem_tool > "$sealed/total.txt" 2>/dev/null; then
+            cat "$sealed/total.txt"
+          else
+            echo "the test set's score failed: its messages stay sealed (run evaluate.py check on the sealed set by hand)"
+            exit 1
+          fi
+          rm -rf "$sealed"
