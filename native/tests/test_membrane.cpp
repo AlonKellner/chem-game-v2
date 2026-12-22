@@ -32,7 +32,7 @@ Amount amount_of(double mol) {
 	return a;
 }
 
-struct Tube {
+struct Riser {
 	CellId top;
 	std::vector<CellId> left, right;
 	std::unique_ptr<Simulation> sim;
@@ -51,11 +51,14 @@ std::vector<CellId> chain(World::Builder &b, CellId top, const std::string &name
 }
 
 // a tall tube split down its middle by a membrane: 25 mL of water each side, `left` dissolved in the left's
-Tube tube(const CellMeta::Divider &membrane, const std::vector<SpeciesAmount> &left) {
+Riser tube(const CellMeta::Divider &membrane, const std::vector<SpeciesAmount> &left) {
 	World::Builder b(builtin_species());
-	Tube out;
+	Riser out;
 	const double whole = PI * RADIUS * RADIUS * TALL;
+	const CellId air = b.add_cell("air");
+	b.set_amount(air, builtin::nitrogen, amount_of(10.0)).set_amount(air, builtin::oxygen, amount_of(2.6)).set_temperature(air, KELVIN);
 	out.top = b.add_rigid_cell("tube", whole);
+	b.add_edge(out.top, air, PHASES_GAS); // (open to the room's air)
 	b.set_amount(out.top, builtin::glass, amount_of(20.0 / 60.08));
 	const double n = P_ATMOSPHERE * whole / (GAS_CONSTANT * KELVIN);
 	b.set_amount(out.top, builtin::nitrogen, amount_of(0.79 * n)).set_amount(out.top, builtin::oxygen, amount_of(0.21 * n)).set_temperature(out.top, KELVIN);
@@ -87,12 +90,12 @@ Tube tube(const CellMeta::Divider &membrane, const std::vector<SpeciesAmount> &l
 struct Side {
 	double m3 = 0.0, ln_a = 0.0, kg_m3 = 0.0;
 };
-Side side_of(const Tube &t, const std::vector<CellId> &cells) {
+Side side_of(const Riser &t, const std::vector<CellId> &cells) {
 	const SpeciesTable &table = builtin_species();
 	Side out;
 	double kg = 0.0;
 	for (const CellId c : cells) {
-		const CellState &s = t.sim->world().cell(c);
+		const CellState &s = t.sim->world().snapshot_cell(c);
 		const double v = cell_liquid_volume(table, s, KELVIN, true);
 		if (v > 0.0) {
 			out.ln_a = out.m3 == 0.0 ? std::log(activity(table, s, builtin::water)) : out.ln_a;
@@ -106,7 +109,7 @@ Side side_of(const Tube &t, const std::vector<CellId> &cells) {
 	return out;
 }
 
-void run(Tube &t, int steps, int check_every = 50) {
+void run(Riser &t, int steps, int check_every = 50) {
 	for (int s = 0; s < steps; ++s) {
 		t.sim->set_checking(s % check_every == 0);
 		const StepTrace trace = t.sim->step();
@@ -132,7 +135,7 @@ CellMeta::Divider membrane(double permeability, double holds_above_g) {
 TEST_CASE("a membrane: water runs to the sucrose until its head is its osmotic pressure (Stage 785)") {
 	// 10 umol of sucrose in 25 g of water: about 1 kPa, a head of about 10 cm. A permeability far above a real one's, so
 	// it comes in some hours
-	Tube t = tube(membrane(1e-9, 100.0), { SpeciesAmount{ builtin::sucrose_aq, amount_of(1e-5) } });
+	Riser t = tube(membrane(1e-9, 100.0), { SpeciesAmount{ builtin::sucrose_aq, amount_of(1e-5) } });
 	const Side l0 = side_of(t, t.left), r0 = side_of(t, t.right);
 	run(t, 3000);
 	const Side l = side_of(t, t.left), r = side_of(t, t.right);
@@ -149,13 +152,13 @@ TEST_CASE("a membrane: water runs to the sucrose until its head is its osmotic p
 	// and the sucrose stayed where it was (held: 342 g/mol over the cut-off's 100)
 	Amount sugar{};
 	for (const CellId c : t.right) {
-		sugar.quanta += t.sim->world().cell(c).amount[static_cast<size_t>(builtin::sucrose_aq.index)];
+		sugar.quanta += t.sim->world().snapshot_cell(c).amount[static_cast<size_t>(builtin::sucrose_aq.index)];
 	}
 	CHECK(sugar.quanta == 0);
 }
 
 TEST_CASE("a membrane: however permeable, its water comes to rest without passing its potential (Stage 785)") {
-	Tube t = tube(membrane(1e-3, 100.0), { SpeciesAmount{ builtin::sucrose_aq, amount_of(1e-5) } });
+	Riser t = tube(membrane(1e-3, 100.0), { SpeciesAmount{ builtin::sucrose_aq, amount_of(1e-5) } });
 	double last = 0.0;
 	int turned = 0;
 	for (int s = 0; s < 400; ++s) {
@@ -171,7 +174,7 @@ TEST_CASE("a membrane: however permeable, its water comes to rest without passin
 
 TEST_CASE("a membrane: a salt that crosses it comes to either side alike, and the levels with it (Stage 785)") {
 	// sodium chloride crosses (under the cut-off): water first runs to it, then back as the salt spreads
-	Tube t = tube(membrane(1e-9, 100.0), { SpeciesAmount{ builtin::sodium_ion, amount_of(5e-6) }, SpeciesAmount{ builtin::chloride_ion, amount_of(5e-6) } });
+	Riser t = tube(membrane(1e-9, 100.0), { SpeciesAmount{ builtin::sodium_ion, amount_of(5e-6) }, SpeciesAmount{ builtin::chloride_ion, amount_of(5e-6) } });
 	run(t, 200);
 	const Side l1 = side_of(t, t.left), r1 = side_of(t, t.right);
 	CHECK(l1.m3 > r1.m3);
@@ -181,7 +184,7 @@ TEST_CASE("a membrane: a salt that crosses it comes to either side alike, and th
 }
 
 TEST_CASE("a membrane: off (the knob M12), no water crosses it by its potential, and it is a porous divider (Stage 785)") {
-	Tube t = tube(membrane(1e-9, 100.0), { SpeciesAmount{ builtin::sucrose_aq, amount_of(1e-5) } });
+	Riser t = tube(membrane(1e-9, 100.0), { SpeciesAmount{ builtin::sucrose_aq, amount_of(1e-5) } });
 	REQUIRE(t.sim->world().set_ideal(t.top, ideal_bit(Ideal::Osmosis)) == Refusal::None);
 	run(t, 300);
 	const Side l = side_of(t, t.left), r = side_of(t, t.right);

@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 785; a membrane between a split vessel's sides)
+
+- `docs/TDD_785_MEMBRANE.md`. A membrane passes water by its chemical potential (Kedem and Katchalsky, as an affinity),
+  the levels either side free: water runs to the side with more dissolved until its head is the osmotic pressure; what
+  is heavier than its cut-off is held back. `bw30` (a polyamide RO membrane) from its maker's sheet. A bench's
+  `"sides": {"membrane": "bw30"}`, the lab's `divider {vessel, on, membrane}`, the knob `mixing.osmosis` (M12). No record
+  moves.
+
 ## 0.778.0 (2026-12-22, Stage 778; the slots, fair to the big runs)
 
 - `docs/TDD_778_SLOTS_FAIR.md`. Tooling only: no behaviour of the lab and no record moves.
