@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## 0.807.1 (2026-12-22, Stage 801; the digest records made on GitHub's runners)
+
+- `docs/TDD_801_DIGESTS_ON_RUNNERS.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make verify-record` makes the experiments' digest records on GitHub's runners and writes them back here (the user's
+  choice, inbox q371). Shown byte for byte the same as the Mac's on 10 experiments. Points, times and pace stay the
+  Mac's. `LOCAL=only`: here, as before.
+
 ## 0.807.0 (2026-12-22, Stage 807; at most 6 branch gates asked at once)
 
 - `docs/TDD_807_GATES_CAPPED.md`. Tooling only: no behaviour of the lab and no record moves.
