@@ -732,6 +732,7 @@ auto Ui::Impl::compose() -> void {
 	std::vector<FlameHeat> flame_heats;
 	std::map<size_t, shimmer::Wall> vessel_walls;
 	std::map<size_t, shimmer::Mouth> vessel_mouths; // (Stage 706) what each one's open mouth sends, by its body
+	gas_emitters.clear(); // (Stage 813)
 	const auto thing = [&](const std::string &who, const char *role, OpticsBody::Shape shape, Rect r, float size, const char *surface, const char *light, bool in_hand) {
 		OpticsBody b;
 		b.shape = shape;
@@ -1025,6 +1026,38 @@ auto Ui::Impl::compose() -> void {
 						bodies[at_body].shimmer_tint = pref_gas_aid ? shape.tint : std::array<double, 4>{};
 						// (Stage 721) standing on the bench, its heavy gas's layer about its foot
 						bodies[at_body].shimmer_ground = ground_of(v, wall->second, mouth, r.y + r.h, 0.0, v.place == "bench");
+						// (Stage 813, T-SMELL-6) and the plumes' reader's: where its mouth is, what it sends, its pool
+						const float px_m = ks * GLASS_PX_PER_CM * 100.0f;
+						const double room_k = view.room_celsius + 273.15, cp = plume::constants().cp;
+						const cloud::Source &sent = cloud_fields[v.id].shown;
+						CloudField &held = cloud_fields[v.id];
+						gas_share::Emitter e;
+						e.x = r.cx() / px_m;
+						e.y = -r.y / px_m;
+						e.radius_m = mouth.radius_m;
+						e.out_m3_s = mouth.out_m3_s;
+						e.plume_w = wall->second.convective_w + mouth.heat_w - mouth.heavy_kg_s * cp * room_k;
+						e.room_k = room_k;
+						e.foot_x = e.pool_x = e.x;
+						e.foot_y = -(r.y + r.h) / px_m;
+						e.foot_radius_m = wall->second.foot_m;
+						e.floor_y = v.place == "bench" ? e.foot_y : e.foot_y - 1.0;
+						for (const cloud::Source::Gas &g : sent.gases) {
+							if (g.x_top != g.x_room) {
+								e.excess.emplace_back(g.species, g.x_top - g.x_room);
+							}
+						}
+						if (shimmer::landing_of(wall->second, room_k, mouth, 0.0).q_m3_s > 0.0) {
+							held.pool_excess = e.excess; // (what lands now: its mouth's)
+						}
+						if (held.pool.any()) {
+							e.pool_radius_m = held.pool.radius_m;
+							e.pool_depth_m = held.pool.depth_m();
+							e.pool_share = held.pool.share();
+							e.pool_excess = held.pool_excess;
+						}
+						gas_emitters.push_back(std::move(e));
+						gas_px_m = px_m;
 					}
 				}
 			}

@@ -1302,6 +1302,11 @@ auto Lab::Impl::cloud_into(const Item &x, ItemView &v) const -> void {
 	}
 	cloud::Source &src = v.cloud;
 	src.table = &table(); // (Stage 478)
+	// (Stage 813) its gas at its mouth's height, by its layer (§6 Gas layers): what the plumes' reader sends
+	std::vector<double> at_mouth;
+	if (!world().gas_at(x.cell, in, world().meta(x.cell).gas_mouth, at_mouth)) {
+		at_mouth.clear();
+	}
 	src.mouth_m = 0.01 * g->mouth();
 	if (x.holds >= 0 && items[static_cast<size_t>(x.holds)].kind == Kind::Stopper && items[static_cast<size_t>(x.holds)].bore_mm > 0.0) {
 		src.mouth_m = 0.5e-3 * items[static_cast<size_t>(x.holds)].bore_mm; // (through its stopper's bore)
@@ -1392,7 +1397,7 @@ auto Lab::Impl::cloud_into(const Item &x, ItemView &v) const -> void {
 		const double own = std::max(mol_s - c_q * e.convection_of(id) * (xa - xb), 0.0);
 		src.sensible_w += own * d.cp * (tin - tout);
 		src.light_kg_s += own * (air_molar - mass);
-		src.gases.push_back(cloud::Source::Gas{ id.index, mol_s, xa, xb });
+		src.gases.push_back(cloud::Source::Gas{ id.index, mol_s, xa, xb, at_mouth.size() > s ? at_mouth[s] : xa });
 		// a liquid's vapour: the table's liquid of the same atoms
 		if (const SpeciesId l = t.liquid_of(id); t.has(l) && !frozen_on_the_line(t, t.species(l), std::max(tin, tout))) {
 			const chem::SpeciesDef &liquid = t.species(l);

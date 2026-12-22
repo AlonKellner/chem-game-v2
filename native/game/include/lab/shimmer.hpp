@@ -138,6 +138,7 @@ Shape of_wall(const Wall &w, double room_kelvin, const Mouth &mouth = Mouth{});
 // its radius (m), and the share of it drawn (of_wall's: less the stiller)
 struct Landing {
 	double q_m3_s = 0.0, delta = 0.0, radius_m = 0.0, shown = 0.0;
+	double sent_m3_s = 0.0; // (Stage 813) its mouth's own gas among what lands (what it sends, at the room's)
 };
 Landing landing_of(const Wall &w, double room_kelvin, const Mouth &mouth, double fall_m);
 // What has landed spreads over the bench as a gravity current (Britter's): its front at Fr (g' h)^(1/2), h its layer's
@@ -148,6 +149,8 @@ struct Pool {
 	double weight = 0.0; // g' V (m^4/s^2): kept as it spreads, lost as the room mixes it
 	double radius_m = 0.0;
 	double shown = 0.0; // what it landed by's share drawn
+	double sent_m3 = 0.0; // (Stage 813) its mouth's own gas in it, lost as the room mixes it as its weight is
+	double share() const { return volume_m3 > 0.0 ? std::min(sent_m3 / volume_m3, 1.0) : 0.0; } // and its share of its layer
 	double depth_m() const;
 	double delta() const; // its layer's density deficit (negative)
 	bool any() const { return weight > 0.0 && volume_m3 > 0.0; }

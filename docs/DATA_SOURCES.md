@@ -5404,3 +5404,20 @@ moderate fizz.
 **The game's own** (design): the listener 0.5 m from the bench; 0.1 Pa (74 dB SPL) written as full scale at full
 volume (a microphone near the bench: the room's own level, 94 dB SPL full scale, put a fizz under −50 dBFS at the
 default volume); a vessel's rates move to each frame's over 0.1 s and the volume over 0.03 s (SM1).
+
+## A mouth's gas at a point (Stage 813)
+
+What the plumes' reader (`lab/gas_share.hpp`, T-SMELL-6) spreads a weak mouth's gas by, in `data/shimmer.json`
+`reader`. A source too weak to rise or sink on its own leaves the mouth into the room's eddies: its steady near field is
+c = Q / (4 pi K r) (a point source in a turbulent diffusion coefficient K), giving way to the room's well-mixed mean
+over L = (K / ACH)^(1/2).
+
+| Value | Data | Source | Conditions |
+|---|---|---|---|
+| K = 0.0019 m²/s | `reader.eddy_m2_s` | Cheng et al. 2011 (Environ. Sci. Technol. 45, 4016), Table 1: the least of eleven fits | a naturally ventilated house's room, 0.17 air changes an hour, a continuous point source, monitors 0.25 to 5 m away |
+| 0.17 /h | `reader.air_changes_h` | the same row | the same |
+| 4 L | `reader.reach` | design | its share brought to nought smoothly there: exactly the room's air beyond |
+
+The paper's range: K from 0.001 to 0.013 m²/s, growing with the air changes (K / L² = 0.52 ACH + 0.31 /h, L the
+room's cube root). A still teaching laboratory with no forced draught is taken as their stillest room. The gate: the
+reader's own test holds Q / (4 pi K r) at the paper's distances (`test_gas_share.cpp`).

@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 813; T-SMELL-6, the smell at a point)
+
+- **The plumes' reader** (`lab/gas_share.hpp`; SMELL.md decision 32): each gas at any point of the bench, the room's
+  air's and every open mouth's share of its excess there: its mean plume, or a weak mouth's gas spread in a still room's
+  eddies (Cheng et al. 2011's K), and a heavy gas's pool, which now keeps its mouth's gas. A vessel's gas at its mouth's
+  height (§6's layer) goes with it. The inbox answered A in all three of q395, on the user's behalf.
+- **The smell there** (`lab/smell.hpp`): the mixture's rule in the game, term for term `tools/smell/smell/mixture.py`
+  (a parity test to 13 digits); `Ui::gases_at`, `Ui::smell_at`. The invariants `SM-R1`, `SM-N1`, `SM-M1` to `SM-M3`
+  (GAME_SPEC §18), each with a self-test.
+- **Nothing shown yet** (the cursor, the panel and the overlay are T-SMELL-7 and 8); no record moves: no picture reads
+  what was added.
+
 ## Unreleased (2026-12-22, Stage 753; a gas's layer, one cell with a profile by height)
 
 - **A heavy gas lies in a layer** (plumes P3, T-SEP-14; the inbox's q286, on the user's behalf): a vessel's own gases
