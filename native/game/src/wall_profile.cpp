@@ -438,8 +438,9 @@ double Profile::quad(double from, double to, const std::function<double(double)>
 		at[n] = b;
 		for (int k = 0; k < n; ++k) {
 			const double u = at[k], v = at[k + 1];
-			// (eight parts, or four to each decay length where the stretch is longer: its profile's turns all seen)
-			const int N = std::clamp(2 * static_cast<int>(std::ceil(2.0 * p.m * (v - u))), 8, 128);
+			// (eight parts, or two to each decay length where the stretch is longer: its profile's turns all seen; Stage 653,
+			// four in 591: two hold the burner-warmed flask's 14 cm piece as well)
+			const int N = std::clamp(2 * static_cast<int>(std::ceil(p.m * (v - u))), 8, 128);
 			const double h = (v - u) / N;
 			double part = f(u) + f(v);
 			for (int i = 1; i < N; ++i) {
@@ -521,6 +522,24 @@ double Profile::heat(double s) const {
 	const double clamped_heat = t > low_ && t < high_ ? u : 0.0;
 	const double da = (up_[1] - up_[0]) * slope_of(s), db = (down_[1] - down_[0]) * slope_of(s);
 	return (1.0 - a - b) * clamped_heat - k * (da * (high_ - c) + db * (low_ - c));
+}
+
+double Profile::admittance_w_k(int junction) const {
+	if (steady_.empty()) {
+		return 0.0;
+	}
+	const auto of = [](const Piece &p) { return p.along > 0.0 && p.length > 0.0 ? p.along * std::max(p.m, 1.0 / p.length) : 0.0; };
+	if (junction == 0) {
+		return of(steady_.front());
+	}
+	double g = 0.0;
+	for (size_t i = 0; i < steady_.size(); ++i) { // (the pieces that meet at the split: one ends there, the next begins)
+		const Piece &p = steady_[i];
+		if (std::fabs(p.from + p.length - split_) < 1e-12 || std::fabs(p.from - split_) < 1e-12) {
+			g += of(p);
+		}
+	}
+	return g;
 }
 
 double Profile::steady_heat(double s) const {

@@ -2,6 +2,7 @@
 // made from the screen's own names (what Ui::locate finds), the rectangles they are found at and what is painted in
 // them; each element's group the screen's region it lies in; an element under an open panel, or on a layer a press
 // does not reach (the list over the lab, the closing question over everything), left out.
+#include "lab/about.hpp"
 #include "lab/scan.hpp"
 #include "ui_impl.hpp"
 #include "ui_kinds.hpp"
@@ -307,21 +308,35 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		}
 		return s;
 	};
-	// (Stage 273) an item's headline: the line the readout draws under its title ("flask (vessel, bench)"), as shown
+	// (Stage 273) an item's headline: the line the readout draws under its title ("flask (vessel, bench)"), as shown;
+	// (Stage 686) past the item's own controls, which stand between ("stir", "tap"; `readings_y`), and with its label, where it has one
+	// ("\"sodium hydroxide, 0.100 M\"; thermometer 20.1 C, ...")
 	const auto headline = [&](const ItemView &v) {
 		const std::string title = v.id + " (";
 		bool after = false;
+		std::string label;
+		const DrawCommand *button = nullptr; // the last button painted: its words follow it
 		for (const DrawCommand &c : drawn.commands) {
-			if (c.type != DrawCommand::Text || c.x < READOUT.x || c.x >= READOUT.x + READOUT.w || c.y < READOUT.y) {
+			if (c.x < READOUT.x || c.x >= READOUT.x + READOUT.w || c.y < READOUT.y) {
+				continue;
+			}
+			if (c.type == DrawCommand::Rect && (c.color == BUTTON || c.color == BUTTON_ON)) {
+				button = &c;
+			}
+			if (c.type != DrawCommand::Text || (button != nullptr && c.x >= button->x && c.x <= button->x + button->w && c.y >= button->y && c.y <= button->y + button->h)) {
 				continue;
 			}
 			const std::string t(drawn.text.data() + c.first, static_cast<size_t>(c.count));
-			if (after && !t.empty()) {
-				return t;
+			if (after && !t.empty() && c.y >= readings_y) {
+				if (!v.label.empty() && label.empty() && t.front() == '"') {
+					label = t;
+					continue;
+				}
+				return label.empty() ? t : label + "; " + t;
 			}
 			after = after || t.rfind(title, 0) == 0;
 		}
-		return std::string();
+		return label;
 	};
 	const auto painted_on = [&](const Rect &r) {
 		for (const DrawCommand &c : drawn.commands) {
@@ -369,7 +384,9 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		if (starts(name, "item:")) {
 			const int i = item_index(name.substr(5));
 			const ItemView &v = view.items[static_cast<size_t>(i)];
-			e.label = a11y::words_of(v.id) + (v.kind == v.id ? std::string() : ", " + a11y::words_of(v.kind));
+			// (Stage 688) a vessel's glassware, as its shape says it to who sees it: "buffer, volumetric flask"
+			const std::string key = about::key_of(v), made = key.substr(key.find(':') + 1);
+			e.label = a11y::words_of(v.id) + (made == v.id ? std::string() : ", " + a11y::words_of(made));
 			e.state |= (carrying && drag == i) ? a11y::Held : 0u;
 			if ((e.state & a11y::Held) != 0) {
 				e.group = "hand"; // (what the hand carries goes where the focus goes: in no group, no stop of Tab's or the arrows')
@@ -433,7 +450,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 				e.label = "why";
 				e.value = t.why;
 			} else if (name == "tutorial:clock") {
-				e.label = "the clock";
+				e.label = "about the clock"; // (Stage 688: it is no clock)
 				e.value = tutor_clock();
 			} else {
 				const TutorialCheck &c = t.checks[static_cast<size_t>(std::atoi(name.c_str() + std::string_view("tutorial:check:").size()))];
@@ -967,6 +984,18 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 					const a11y::Element &k = tree[static_cast<size_t>(j)];
 					if (k.group == "bench" && (k.state & a11y::Held) == 0 && !starts(k.name, "item:") && control_of(k.name, over) &&
 							std::find(out.begin(), out.end(), j) == out.end()) {
+						out.push_back(j);
+					}
+				}
+			}
+		}
+		// (Stage 673) and a laid tubing drawn over the square, once it is chosen its button after it
+		for (int i = 0; i < static_cast<int>(tree.size()); ++i) {
+			const a11y::Element &c = tree[static_cast<size_t>(i)];
+			if (c.group == "bench" && c.role == a11y::Role::Item && starts(c.name, "tubing:") && c.x < r.x + r.w && r.x < c.x + c.w && c.y < r.y + r.h && r.y < c.y + c.h) {
+				out.push_back(i);
+				for (int j = 0; j < static_cast<int>(tree.size()); ++j) {
+					if (tree[static_cast<size_t>(j)].name == c.name + ":off") {
 						out.push_back(j);
 					}
 				}

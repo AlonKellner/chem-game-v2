@@ -591,6 +591,9 @@ auto Lab::Impl::take_tubing(const std::string &id, std::string &why) -> bool {
 	const double section = tube.section(), length = tube.path.length();
 	double from = 0.0, spilled = 0.0;
 	for (const CellId c : tube.cells) {
+		if (tube.gel) {
+			break; // (Stage 673) a gel is set in its glass: nothing of it runs out, and it leaves the world with it (`retired`)
+		}
 		const double span = world().meta(c).volume / section, middle = from + 0.5 * span;
 		from += span;
 		const CellState state = world().snapshot_cell(c);
