@@ -2072,6 +2072,34 @@ apart, this 0.79 r); the surfaces stand at one level within 1 µm (`LEVEL_WITHIN
 takes more than half a layer (`ACROSS_AT_MOST`); a stirred vessel's turbulence crosses at u = (ε w)^⅓ (Kolmogorov's
 scaling, its coefficient taken as 1).
 
+## Membranes (Stage 785)
+
+`data/walls.json` (`membranes`); GAME_SPEC §6 "A membrane". A membrane between a split vessel's sides passes water by its
+chemical potential at its permeability L_p (Kedem and Katchalsky 1961's J_v = L_p (ΔP − σΔΠ), written as an affinity) and
+what is dissolved through its slab (thickness times formation factor) at each solute's own D, the slab so setting the
+solution-diffusion model's salt permeability B = D / slab.
+
+**BW30.** DuPont FilmTec BW30-400, Product Data Sheet Form No. 45-D01505-en Rev. 4 (October 2020), read 2026-12-22 from
+https://cdn.shopify.com/s/files/1/0529/9529/3345/files/RO-FilmTec-BW30-400-PDS-45-D01505-en.pdf: a spiral-wound polyamide
+thin-film composite element, 400 ft² (37 m²) of active area, 10,500 gpd (40 m³/d) of permeate, salt rejection 99.5 %
+stabilised (99.0 % least), at 2,000 ppm NaCl, 225 psi (15.5 bar), 77 °F (25 °C), pH 8 and 15 % recovery.
+
+| Number | Value | How |
+|---|---|---|
+| water_permeability_lmh_bar | 3.34 L m⁻² h⁻¹ bar⁻¹ (9.28e-12 m s⁻¹ Pa⁻¹) | calibrated: 45.05 L m⁻² h⁻¹ over 15.5 bar less 1.25 × the feed's osmotic pressure (the table's own, 1.58 bar) |
+| formation_factor | 128,000 | calibrated: B = J (1 − R)/R = 6.29e-8 m/s; the slab D/B at the table's NaCl D (1.608e-9 m²/s) = 0.0256 m, over 0.2 µm |
+| thickness_um | 0.2 | estimated: a polyamide active layer's 0.1–0.2 µm (Okamoto and Lienhard 2019) |
+| holds_above_g, reflection | 0, 1 | design: solution-diffusion, every solute through the slab, its whole ΔΠ driving water |
+
+The factor 1.25 is the element's mean osmotic pressure over its feed's: its brine is concentrated by its 15 % recovery
+(2,353 ppm at its end) and polarised at the membrane's surface; Okamoto and Lienhard 2019 (J. Membr. Sci., "How RO membrane
+permeability and other performance factors affect process cost and energy use: a review") put the mean near 2 bar for
+this sheet's conditions. The gate (`test_membrane_lab.cpp`) holds the table's own osmotic pressure of the feed to 1.58 bar
+within 2 %, the flux to 45.05 L m⁻² h⁻¹ within 2 % and the rejection to 99.5 % within 0.05 %.
+
+**Not read.** Ginzburg and Katchalsky 1963 (J. Gen. Physiol. 47, 403: Visking and wet gel cellophane's L_p, σ and ω for
+urea, glucose and sucrose) is behind its publisher's paywall and PMC's browser check; Visking tubing waits for it.
+
 ## A long bubble's rise in a tube (Stage 98)
 
 How fast the lighter passes the heavier within a bore (GAME_SPEC §6, Tubes): `data/flow.json`, `viana`,
