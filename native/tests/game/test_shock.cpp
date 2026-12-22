@@ -93,12 +93,30 @@ TEST_CASE("shock: along a wall, a straight profile holds no hoop stress and a st
 	using namespace lab::shock;
 	const double len = 0.09, beta = shell_beta(0.034, 1.1e-3, 0.2);
 	CHECK(beta == doctest::Approx(std::pow(3.0 * 0.96 / (0.034 * 0.034 * 1.1e-3 * 1.1e-3), 0.25)).epsilon(1e-9));
-	CHECK(hoop([](double s) { return 300.0 + 1000.0 * s; }, len, 0.0, beta, 48) == doctest::Approx(0.0).epsilon(1e-9));
-	// 100 K colder under a level at 4.5 cm: the glass just under it is held toward the warm glass over it
+	CHECK(std::fabs(hoop([](double s) { return 300.0 + 1000.0 * s; }, len, 0.0, beta, 48)) < 1e-9);
+	// 100 K colder under a level at 4.5 cm, over 2 mm of glass (a wall's profile is smooth: the fin's own length): the
+	// glass just under it is held toward the warm glass over it, as the kernel's own integral holds it (a fine sum)
+	const auto wall = [](double s) { return 350.0 + 50.0 * std::tanh((s - 0.045) / 0.002); };
+	const auto kernel = [&](double u) { return 0.5 * beta * std::exp(-beta * std::fabs(u)) * (std::cos(beta * u) + std::sin(beta * std::fabs(u))); };
+	double fine = 0.0;
+	for (int i = 0; i <= 900; ++i) {
+		const double s = 0.03 + 0.03 * i / 900.0;
+		double sum = 0.0;
+		const int n = 20000;
+		const double reach = 12.0 / beta, h = 2.0 * reach / n;
+		for (int j = 0; j <= n; ++j) {
+			const double u = -reach + h * j;
+			sum += (j == 0 || j == n ? 0.5 : 1.0) * h * kernel(u) * wall(s + u);
+		}
+		fine = std::max(fine, sum - wall(s));
+	}
 	double where = 0.0;
-	const double step = hoop([](double s) { return s < 0.045 ? 300.0 : 400.0; }, len, 0.0, beta, 180, &where);
-	CHECK(step == doctest::Approx(50.0).epsilon(0.08));
-	CHECK(where == doctest::Approx(0.045).epsilon(0.02));
+	const double read = hoop(wall, len, 0.0, beta, 180, &where);
+	MESSAGE("the kernel's own " << fine << " K, read " << read << " K at " << where * 100.0 << " cm");
+	CHECK(fine > 15.0);
+	CHECK(read == doctest::Approx(fine).epsilon(0.05));
+	CHECK(where < 0.045);
+	CHECK(where > 0.040);
 }
 
 TEST_CASE("shock: a crack's slit lets out by its head, nothing over the level (Stage 714)") {
@@ -201,15 +219,21 @@ TEST_CASE("shock: cold water poured into a dry beaker at 250 C cracks it, warned
 	CHECK(l->view().conserved);
 }
 
-TEST_CASE("shock: cold water poured into a beaker at 100 C neither cracks nor warns of it (Stage 714)") {
-	auto l = open(hot_beaker(100.0));
+TEST_CASE("shock: cold water poured into a beaker at 100 C is warned of (80 % of DURAN's rated step) and does not crack; at 50 C nothing is said (Stage 714)") {
+	{
+		auto l = open(hot_beaker(100.0));
+		pour_and_wait(*l, 5.0);
+		const lab::ItemView v = item(*l, "hot");
+		MESSAGE("strain " << v.strain);
+		CHECK(said(*l, "hot", "can crack its glass (80 %", lab::Notice::Warning));
+		CHECK(!v.cracked);
+		CHECK(v.strain < lab::shock::warn_share());
+	}
+	auto l = open(hot_beaker(50.0));
 	pour_and_wait(*l, 5.0);
-	const lab::ItemView v = item(*l, "hot");
-	MESSAGE("strain " << v.strain);
-	CHECK(!v.cracked);
+	CHECK(!item(*l, "hot").cracked);
 	CHECK(!said(*l, "hot", "can crack", lab::Notice::Warning));
 	CHECK(!said(*l, "hot", "strained", lab::Notice::Warning));
-	CHECK(v.strain < lab::shock::warn_share());
 }
 
 TEST_CASE("shock: with W3 off a beaker's glass does not crack, warned of nothing (Stage 714)") {

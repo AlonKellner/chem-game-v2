@@ -163,7 +163,7 @@ double hoop(const std::function<double(double)> &at, double length, double from,
 	const auto read = [&](double s) { return s < 0.0 ? t0 + slope0 * s : s > length ? t1 + slope1 * (s - length) : at(s); };
 	// the kernel of w'''' + 4 beta^4 w = 4 beta^4 alpha T, (beta / 2) e^(-beta |u|) (cos beta u + sin beta |u|), over
 	// two of its wavelengths each side, its weights summed to one
-	constexpr int HALF = 12;
+	constexpr int HALF = 24;
 	const double reach = 2.0 * PI / beta, h = reach / HALF;
 	double weights[2 * HALF + 1];
 	double total = 0.0;
