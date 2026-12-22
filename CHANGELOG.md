@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 769; a Bunsen heard)
+
+- `docs/TDD_769_BUNSEN_HEARD.md` (GAME_SPEC §13.22; T-SOUND-1, R-SOUND-1). No record moves.
+- **A burner's flame is heard**: its roar from its heat release, higher as its collar opens and its flame shortens, a
+  yellow flame's flicker thumping in it, its gas's hiss, a hollow tone struck back, and a pop as it lights, strikes back
+  or blows out.
+
 ## Unreleased (2026-12-22, Stage 745; glass on the bench)
 
 - `docs/TDD_745_GLASS_ON_THE_BENCH.md` (GAME_SPEC §13.22; T-SOUND-1, R-SOUND-1). No record moves.

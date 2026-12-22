@@ -9466,6 +9466,11 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
   time by what it lands on: wood, metal, or glass, when the vessel it is set into rings too), a stopper pushed in from
   its brim, a burst hard over its whole wall; the impulse the same, the shorter the contact the brighter the clink, and a
   liquid in it lowers and shortens the ring.
+- **A burner's flame** (Stage 769, `docs/TDD_769_BUNSEN_HEARD.md`): a laminar flame's roar, a small share of its heat
+  release radiated (the more as its collar premixes it), band noise peaked by its flame's height in the build-time
+  field (a shorter, blue flame roars higher); a yellow flame's roar swung at its flicker; its gas's hiss as its flow's
+  square, heard blown out too; struck back, its roar rung in its barrel's quarter wave; a pop when it lights, strikes
+  back or blows out, and a match's strike.
 - **Pouring** (Stage 725, `docs/TDD_725_POURING_HEARD.md`): a stream landing in a vessel's liquid takes air down by
   a plunging jet's law (its flow, its speed at the surface: the speed it left at and its fall from 1 cm over the
   receiver's brim down to its liquid, and that fall over the stream's width), none under a poured stream's inception
