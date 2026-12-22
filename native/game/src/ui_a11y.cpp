@@ -608,8 +608,8 @@ auto Ui::Impl::reveal(const std::string &name) -> void {
 	}
 	float sx0 = x, sy0 = y;
 	to_screen(sx0, sy0);
-	if (in_view(sx0, sy0)) {
-		return;
+	if (in_view(sx0, sy0) && !under_panel(sx0, sy0)) {
+		return; // (Stage 679: nor under a booknote or an open panel, where a press of the keys would be the panel's)
 	}
 	set_view(view_within(view_centred_on(VIEW_ROOM, x, y, vw.scale), VIEW_ROOM));
 }
@@ -818,6 +818,9 @@ auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const 
 		right_notes.hover = d != Drawer::None && !on_left(d) ? d : Drawer::None;
 	}
 	const bool square = starts(name, "square:");
+	if (square) {
+		reveal(name); // (Stage 679) the square itself, its middle under a booknote at the screen's edge
+	}
 	if (Rect r; square && kb_rect(name, r)) {
 		if (const int it = item_shown_at(r.cx(), r.cy()); it >= 0) {
 			reveal("item:" + id(it)); // (Stage 288) and what a square stands for, its middle past the view (behind a panel)
