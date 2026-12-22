@@ -178,7 +178,8 @@ The rest of what is simplified is in GAME_SPEC's table:
   most under none); past the lens's focus a sliver of the wall, 0.09 px, is seen turned over (the wall's read takes a
   folded box by its span, `wall_box`). Its pixels' boxes still tile the wall (2e-5 px apart). At 1x all of it is a
   fifth of that. `test_shimmer` holds the free cases to their limits as before and the ones under a vessel to these
-  (a step under 2.1 px, a box no more turned over than 0.2 px, none wider than 3.3). Asked at the look.
+  (a step under 2.1 px, a box no more turned over than 0.2 px, none wider than 3.3). Asked at the look: the user took
+  these limits (A, 2026-12-22, through the inbox).
 - **The soot on a crucible:** its sides now take the soot of the gas leaving its base's edge, up which its flame
   curls: a yellow flame's minute lays 0.002 mg on its base and 0.032 mg up its sides (before, most on its base). A blue
   flame's ten minutes burn its base and the foot of its side clean and leave its cooler upper side black, 53 % of it.
@@ -293,3 +294,5 @@ bodies, its own columns (a second grid in each rung under the bench: the rungs s
 vessel's axis so the pass carries it through the glass. That is a renderer change with its own cost in the pass, kept
 out of 648: here the light behind any glass is hidden as behind porcelain (GAME_SPEC §20), shown in the sweep sheets
 (a beaker over a lazy flame, its light curling up beside it) and named at the look for the user to judge by eye.
+The user, 2026-12-22: "It's fine to have no flame behind the glass for now, but it needs to be solved at some stage":
+it is committed as T-BURN-11b (docs/roadmap/ROADMAP.md).
