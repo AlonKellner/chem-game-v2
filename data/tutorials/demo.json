@@ -262,8 +262,8 @@
 		{
 			"title": "Pour off the liquor",
 			"text": "Pick up the flask, then right-click the waste beaker. Drag the menu's slider to the right end, then click \"pour it all\".",
-			"why": "The liquor holds the leftover acid and the copper sulfate still dissolved. Poured off, it leaves the crystals clean.",
-			"checks": [{"text": "no liquid left in the flask", "when": {"item": "flask", "liquid_below_ml": 0.01}}],
+			"why": "The liquor holds the leftover acid and the copper sulfate still dissolved. Poured off, it leaves the crystals wet with only the little of it their pores hold.",
+			"checks": [{"text": "only what the crystals hold left in the flask", "when": {"item": "flask", "drained": true}}],
 			"play": [{"drag": ["item:flask", "item:waste"]}, {"click": "panel:slider@1"}, {"click": "panel:pour"}]
 		},
 		{

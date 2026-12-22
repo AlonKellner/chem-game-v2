@@ -243,6 +243,7 @@ struct ItemView {
 	double field = chem::STANDARD_GRAVITY, field_gradient = 0.0;
 	// (zone settling) the share of its bulk what lies in it fills (a sludge's; a heap's packing where none: 0.5)
 	double bed_share = 0.5;
+	double pores_ml = 0.0; // (Stage 773) the liquid its solids' pores hold, drained (GAME_SPEC §11 A wet solid holds its liquid)
 	// (Stage 554) what rests in it has grown into one piece: it neither pours nor slumps
 	bool block = false;
 	// (Stage 661) and it has let go of its glass, melted at its faces: one free piece, afloat where its liquid bears it

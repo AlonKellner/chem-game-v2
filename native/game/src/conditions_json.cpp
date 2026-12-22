@@ -204,6 +204,8 @@ bool CondReader::cond(const json &j, Cond &c) {
 			ok = flag(v, "lit", c.lit);
 		} else if (key == "capped") { // (Stage 101)
 			ok = flag(v, "capped", c.capped);
+		} else if (key == "drained") { // (Stage 773)
+			ok = flag(v, "drained", c.drained);
 		} else if (key == "pumping") {
 			ok = flag(v, "pumping", c.pumping);
 		} else if (key == "walls") { // (Stage 441)

@@ -183,7 +183,24 @@ auto Lab::Impl::pores_m3(const Item &x) const -> double {
 		}
 		per = m3 > 0.0 ? gaps / m3 : per;
 	}
-	return std::min(rests * std::max(per, 0.0), liquid);
+	// (Stage 773) a bed holds its pores' liquid where it is a bed: a grain or more deep. Grains scattered thinner over its
+	// floor (a lump in a dish, a few crystals) touch little but the floor, and keep only what their contacts hold: the
+	// pores' liquid in the share of a grain's depth the bed's bulk reaches
+	double m3 = 0.0, grains = 0.0;
+	for (const Item::Stratum &d : x.strata) {
+		for (const Item::Stratum::Solid &s : d.solids) {
+			m3 += s.m3;
+			grains += s.grains;
+		}
+	}
+	double deep = 1.0;
+	const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+	if (g != nullptr && x.grown <= 0.0 && m3 > 0.0 && grains > 0.0) {
+		const double grain_m = chem::portable::cbrt(m3 / grains * 6.0 / 3.14159265358979323846);
+		const double depth_m = (g->level(rests * (1.0 + std::max(per, 0.0)) * 1e6) - g->level(0.0)) * 1e-2;
+		deep = grain_m > 0.0 ? std::clamp(depth_m / grain_m, 0.0, 1.0) : 1.0;
+	}
+	return std::min(rests * std::max(per, 0.0) * deep, liquid);
 }
 
 auto Lab::Impl::swirl_of(const Item &x) const -> contents::Swirl {

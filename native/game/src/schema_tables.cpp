@@ -1024,6 +1024,7 @@ const Object &condition() {
 			K("capped", BOOL).d("its cap is on; (Stage 101) a bell jar's stopcock shut"),
 			K("pumping", BOOL).d("(Stage 101) a bell jar's pump runs"),
 			K("caught_up", BOOL).d("(Stage 111) its thermometer has caught up with it"),
+			K("drained", BOOL).d("(Stage 773) it holds no more liquid than its paper's and its residue's pores keep, a drop at its tip allowed"),
 			K("divided", BOOL).d("(Stage 112) a porous divider stands in it"),
 			K("burst", BOOL).d("it has burst"),
 			K("conserved", BOOL).d("the world's conservation holds"),

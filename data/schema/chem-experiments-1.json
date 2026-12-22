@@ -4517,6 +4517,10 @@
           "description": "(Stage 111) its thermometer has caught up with it",
           "type": "boolean"
         },
+        "drained": {
+          "description": "(Stage 773) it holds no more liquid than its paper's and its residue's pores keep, a drop at its tip allowed",
+          "type": "boolean"
+        },
         "divided": {
           "description": "(Stage 112) a porous divider stands in it",
           "type": "boolean"

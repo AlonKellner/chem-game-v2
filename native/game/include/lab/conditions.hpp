@@ -129,6 +129,9 @@ struct Cond {
 	std::optional<bool> lit; // (Stage 124) a spirit burner: its flame lit (a match struck at it, or its zone burning)
 	std::optional<bool> capped, pumping; // (Stage 101) its cap on (a bell jar's stopcock shut); a bell jar's pump running
 	std::optional<bool> caught_up; // (Stage 111) a vessel's thermometer has caught up with it: within 0.05 K
+	// (Stage 773) it holds no more liquid than its paper and its solids' pores keep, and a drop: a filter drained, or
+	// crystals with their liquor poured off
+	std::optional<bool> drained;
 	std::optional<double> valve_at_least, valve_at_most, collar_at_least, collar_at_most, above_c, below_c, liquid_above_ml, liquid_below_ml, above_g, below_g, purity_above, speed_at_least;
 	std::string species;
 	// (Stage 441) above_g and below_g count what its walls hold too (dew, crystals): a vessel dry to its glass; else its

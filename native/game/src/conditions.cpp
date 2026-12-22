@@ -1181,6 +1181,13 @@ bool holds(const Cond &c, const CondContext &x) {
 	if ((c.liquid_above_ml && !(v.liquid_ml > *c.liquid_above_ml)) || (c.liquid_below_ml && !(v.liquid_ml < *c.liquid_below_ml))) {
 		return false;
 	}
+	if (c.drained) { // (Stage 773) what its paper and its residue keep, and a drop at its tip
+		const glass::Vessel *g = v.kind == "vessel" && !v.glassware.empty() ? glass::find(v.glassware, v.nominal_ml) : nullptr;
+		const double keeps = std::max(g != nullptr ? g->drained_ml(v.solid_ml) : 0.0, (g != nullptr ? g->holds_ml : 0.0) + v.pores_ml);
+		if (!(v.liquid_ml < keeps + 0.1) != !*c.drained) {
+			return false;
+		}
+	}
 	if (!c.species.empty()) {
 		const double g = grams(v, c.species) + (c.walls.value_or(false) ? grams_on_walls(v, c.species) : 0.0);
 		if ((c.above_g && !(g > *c.above_g)) || (c.below_g && !(g < *c.below_g)) || (c.purity_above && !(purity(v, c.species) > *c.purity_above))) {

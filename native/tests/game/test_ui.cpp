@@ -609,7 +609,9 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	p.drag("item:flask", "item:waste");
 	p.click("panel:slider@1");
 	p.click("panel:pour");
-	CHECK(p.item("flask").liquid_ml == 0.0);
+	// (Stage 773: its crystals keep their pores' liquor, a little of it, and its acid with it)
+	MESSAGE("the flask keeps " << p.item("flask").liquid_ml << " mL of the liquor, its crystals' pores " << p.item("flask").pores_ml << " mL");
+	CHECK(p.item("flask").liquid_ml < p.item("flask").pores_ml + 0.1);
 	p.drag("item:beaker", "outbox");
 	p.drag("item:flask", "outbox");
 	CHECK(p.ui->message().empty());
@@ -644,7 +646,8 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	CHECK(as_pentahydrate > 8.0);
 	CHECK(crystals > 0.5 * as_pentahydrate);
 	CHECK(p.grams("flask", "copper_sulfate") == 0.0);
-	CHECK(p.grams("flask", "sulfuric_acid_aq") == 0.0);
+	MESSAGE("the acid its crystals' liquor keeps: " << p.grams("flask", "sulfuric_acid_aq") << " g");
+	CHECK(p.grams("flask", "sulfuric_acid_aq") < 0.5); // (Stage 773: only what its crystals' liquor keeps)
 	CHECK(crystals / (crystals + p.grams("flask", "malachite") + p.grams("flask", "copper_oxide")) > 0.999);
 	well_formed(p.ui->draw());
 	MESSAGE("played with the pointer: " << p.grams("balloon", "carbon_dioxide") << " g of CO2, " << p.grams("beaker", "water") << " g of water, " << crystals
