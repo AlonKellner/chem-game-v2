@@ -16,9 +16,10 @@
 			"step": 6,
 			"title": "Until the green is gone",
 			"thing": "beaker",
-			"frames": 1,
-			"eye": 18.8,
-			"tiles": 2
+			"frames": 2,
+			"eye": 53.5,
+			"tiles": 2,
+			"owner": "Smooth (Stage 588's merge; the fix-forward after Stage 679, inbox request 179)"
 		},
 		{
 			"step": 16,

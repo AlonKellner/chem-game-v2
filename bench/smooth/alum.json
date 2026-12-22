@@ -16,9 +16,10 @@
 			"step": 18,
 			"title": "Until it has run through",
 			"thing": "crucible",
-			"frames": 3,
-			"eye": 10.2,
-			"tiles": 2
+			"frames": 2,
+			"eye": 19.1,
+			"tiles": 2,
+			"owner": "Smooth (Stage 588's merge; the fix-forward after Stage 679, inbox request 179)"
 		},
 		{
 			"step": 19,
