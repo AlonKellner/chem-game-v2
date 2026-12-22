@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 757; a branch whose own gate failed on golden records alone boards)
+
+- `docs/TDD_757_RECORDS_BOARD.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch whose own gate failed on golden records alone (main merged in, say) boards its train, which makes them again
+  on its tip and checks them: Pack's 693 was out of the queue three hours for eight such records.
+
 ## 0.751.1 (2026-12-22, Stage 746; a game train's verdict over another game land)
 
 - `docs/TDD_746_GAME_CARRY.md`. Tooling only: no behaviour of the lab and no record moves.
