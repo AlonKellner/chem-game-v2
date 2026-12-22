@@ -7,6 +7,23 @@
   where the branch changes what can move a carried body's picture: the pass, its host, the screen's composing, the
   carry's own files. Once a tree. No gate runs the GPU, so such a change landed unseen. `LAND_CARRY=0`: not held, said.
 
+## 0.728.1 (2026-12-22, Stage 726; the remote's branches cleaned up)
+
+- `docs/TDD_726_BRANCH_CLEANUP.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A landed branch leaves the remote** (the user, 2026-12-22): the train deletes it and its `land/` branch on origin
+  where main holds their tips. **`make branches`** lists origin's branches main holds that nothing uses (`DELETE=1`:
+  deleted) and those main does not hold (never deleted: the user's). The remote held 786 branches: 643 merged and
+  unused, 50 main does not hold, 41 merged and in use, the rest the tools' own.
+
+## 0.728.0 (2026-12-22, Stage 728; an alarm asked once, main's runs alone)
+
+- `docs/TDD_728_ALARMS_ASKED_ONCE.md`. Tooling only: no behaviour of the lab and no record moves.
+- **An alarm is put to the Inbox once a day, whatever tools a worktree runs**: every ask is kept in
+  `alarms_asked.json`, which older tools never rewrite, and one asked by them is found among the inbox's requests by its
+  words. The same SM1 rows went to the Inbox four times in five hours (requests 200, 209, 231, 235).
+- **Alarms of main's failures read main's own runs alone** (`main.yml`, `verify-main.yml`): request 234's
+  `carry_record` came from a remote check of a branch.
+
 ## 0.723.0 (2026-12-22, Stage 723; gates to GitHub's runners when this Mac's slots are full)
 
 - `docs/TDD_723_GATES_AWAY.md`. Tooling only: no behaviour of the lab and no record moves.

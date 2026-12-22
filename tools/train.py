@@ -2526,6 +2526,18 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
         log(f"landed {', '.join(names)}: main at {tip[:9]}" + (f" (past main's known failures: {FORGIVEN[tip]})"
                                                               if tip in FORGIVEN else ""))
         if L.MAIN == "main":
+            # (Stage 726, the user: the remote's cleanup phase) each landed branch and its land/ branch deleted on
+            # origin where main holds their tips (one queued again, or pushed since, kept)
+            try:
+                import branch_cleanup
+                heads = branch_cleanup.remote_heads()
+                for b in names:
+                    if b not in again and b not in held:
+                        gone = branch_cleanup.landed(b, tip, heads=heads)
+                        if gone:
+                            log(f"{b}: deleted on origin: {', '.join(gone)}")
+            except (OSError, RuntimeError, ValueError) as err:
+                log(f"the landed branches not deleted on origin ({err})")
             try:  # (Stage 448) every session told at its next make (tools/peers.py), not by a message each
                 import peers
                 peers.told([L.stage_of(b) for b in names if L.stage_of(b)], tip, before=main_tip)
