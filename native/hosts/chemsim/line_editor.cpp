@@ -29,12 +29,12 @@ struct Raw {
 			raw.c_iflag &= ~static_cast<tcflag_t>(IXON | ICRNL);
 			raw.c_cc[VMIN] = 1;
 			raw.c_cc[VTIME] = 0;
-			on = tcsetattr(0, TCSADRAIN, &raw) == 0; // (TCSADRAIN: what was typed while a command ran kept)
+			on = tcsetattr(0, TCSANOW, &raw) == 0; // (TCSANOW: what was typed while a command ran kept, no wait on output)
 		}
 	}
 	~Raw() {
 		if (on) {
-			tcsetattr(0, TCSADRAIN, &before);
+			tcsetattr(0, TCSANOW, &before);
 		}
 	}
 };

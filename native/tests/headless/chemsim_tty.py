@@ -64,7 +64,21 @@ keys("clock\r")
 again = until(r"([0-9.]+) s\r?\n")
 until(r"chemsim 60\.0s> ")
 keys("\x04")                       # ^D on an empty line: the end
-_, status = os.waitpid(pid, 0)
+status = None
+end = time.monotonic() + 30.0
+while status is None and time.monotonic() < end:  # (read on while it ends: a terminal not read holds its writes)
+    done, code = os.waitpid(pid, os.WNOHANG)
+    if done:
+        status = code
+        break
+    if select.select([fd], [], [], 0.2)[0]:
+        try:
+            seen += os.read(fd, 4096).decode("utf-8", "replace")
+        except OSError:
+            pass
+if status is None:
+    os.kill(pid, 9)
+    sys.exit("FAIL (tty): ^D did not end the shell")
 
 after = float(clock.group(1))
 if abs(float(again.group(1)) - after) > 1e-9:
