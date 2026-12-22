@@ -122,6 +122,10 @@ def daemon_pid():
 
 def merged(sha):
     write("last_merge.json", {"sha": sha, "at": int(time.time())})
+    if sys.platform == "darwin" and os.environ.get("MAIN_HOLDS", "1") != "0":  # (Stage 776) the land's holds, on main
+        log = open(path("holds.log"), "a")
+        subprocess.Popen([sys.executable, "-I", os.path.join(ROOT, "tools", "main_holds.py"), "run", sha], cwd=ROOT,
+                         stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
     if not LOCAL:
         print("verify: main is verified on GitHub's runners (main.yml now, verify-main.yml once main is quiet): "
               "`tools/verify_main.py status`")

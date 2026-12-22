@@ -23,7 +23,7 @@ status section still describes GAME_SPEC 0.45.0. It also lists the experiments t
 
 | # | Experiment | Status | Where, or what is missing |
 |---|---|---|---|
-| 1 | Density; how accurate glassware is | **Missing** (bench only) | Balance, glassware tolerances (`mark_ml`), a density meter (Stage 474) and the notebook exist. Needs a bench and tutorial, and wants the statistics tools (`TEACHING.md` §2.1) |
+| 1 | Density; how accurate glassware is | Shipped (Stage 719) | `glassware`: the same 10 mL by a beaker, a cylinder, a burette and a pipette, each read and weighed, each error against its class; an unknown's density by the pipette, checked on the density meter. Replicates wait for T-TOOL-1's noise and R-TOOL-1's statistics (T-Y1-1b) |
 | 2 | A standard solution and a dilution series | Shipped | `standard`, `prepare`, `dilution` |
 | 3 | Separating a mixture | Shipped | `separate` |
 | 4 | Recrystallisation; a solubility curve | Shipped | `solubility` |
@@ -79,10 +79,10 @@ status section still describes GAME_SPEC 0.45.0. It also lists the experiments t
 | 54 | Atomic spectra | Shipped | `spectra`, `flames` |
 
 **Tally:**
-- 50 shipped;
-- 4 missing (1, 31, 41, 53).
+- 51 shipped;
+- 3 missing (31, 41, 53).
 
-(Stage 282 shipped 10 and 32, and refreshed 48, 49 and 51. Stage 344 gave 24 its report. Stage 673 shipped 24, 45 and 48. The tally stands on 2026-12-22.)
+(Stage 282 shipped 10 and 32, and refreshed 48, 49 and 51. Stage 344 gave 24 its report. Stage 673 shipped 24, 45 and 48, Stage 719 shipped 1. The tally stands on 2026-12-22.)
 
 **The canon's curriculum steps:**
 - A to I are complete, except G's Graham's law (H's Nernst slope and concentration cell: Stage 673).

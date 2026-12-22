@@ -1,0 +1,8 @@
+{
+	"format": "chem-evaluation-run/1",
+	"case": "ethane-ethene-in-water",
+	"gap": {
+		"kind": "species",
+		"what": "ethane and ethene, the two gases: neither is in data/species.json (methane is the only hydrocarbon gas); nor is a degassed-water absorption spiral"
+	}
+}
