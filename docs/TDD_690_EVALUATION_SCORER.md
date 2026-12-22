@@ -40,7 +40,7 @@ What `score` prints:
 
 Two changes in the game's code, both tooling:
 - `converge` takes `CHEM_CONVERGE_SHOW=*` for every item.
-- `converge_play` puts a spectrophotometer's own absorbance among a command's readings (`spec A`). The golden records'
+- `converge_play` puts an instrument's own absorbance (a spectrophotometer's, a centrifuge's cursor; by its reading, not its kind: ctest `lab_kinds`) among a command's readings (`spec A`). The golden records'
   readings (`converge_readings`, `record.cpp`) are not changed.
 
 ## 2. The twelve development cases

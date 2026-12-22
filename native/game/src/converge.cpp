@@ -115,8 +115,8 @@ ConvergeRun converge_play(std::string_view bench_json, std::string_view script_j
 		const LabView seen = l->view();
 		ConvergeReadings now = converge_readings(seen);
 		for (const ItemView &i : seen.items) {
-			if (i.kind == "spectrophotometer" && i.absorbance) {
-				now[i.id + " A"] = ConvergeReading{ *i.absorbance, 0.001 }; // (Stage 690) an instrument's own reading: the engine's evaluation reads it
+			if (i.absorbance) { // (Stage 690) an instrument's own absorbance (a spectrophotometer's, a centrifuge's cursor): the engine's evaluation reads it
+				now[i.id + " A"] = ConvergeReading{ *i.absorbance, 0.001 };
 			}
 		}
 		run.after.push_back(std::move(now));
