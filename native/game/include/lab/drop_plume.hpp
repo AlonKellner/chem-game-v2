@@ -1,13 +1,14 @@
 #pragma once
-// A drop's plume (GAME_SPEC §13.4, What it brings, where it lands; Stage 716, the inbox's q257 B). What a stream or a
-// drop brings into a liquid is not drawn as a shape: it is solved, ahead of time, as the flames are (Stage 313): a
-// three-dimensional incompressible flow of the liquid it lands in, the drop's liquid a passive share carried by it and
-// weighing by its density's excess (Boussinesq), started as the drop just under the surface moving down at the speed
-// its landing gives the ring it makes. Such a drop rolls into a vortex ring, sinks, entrains and spreads; unevenly where
-// its seed makes it a little uneven, as a real drop's ring breaks into its fingers.
+// A drop's plume (GAME_SPEC §13.4, What it brings, where it lands; Stage 716; the user's look, q241; the inbox's q257,
+// q272, q273). What a stream or a drop brings into a liquid is not drawn as a shape: it is solved, ahead of time, as the
+// flames are (Stage 313): an incompressible flow about the drop's axis of the liquid it lands in, the drop's liquid a
+// share carried by it and weighing by its density's excess (Boussinesq), started just under the surface as the vortex
+// ring its landing makes. Such a drop sinks as a ring, entrains, spreads, and lies at the floor as a lens. Lengths scale
+// by its radius a and times by sqrt(a / g'); what does not scale (its buoyant Reynolds number, its ring's start, its
+// depth) is what the built runs are taken over.
 //
-// What is kept of a solve is what a view through the vessel sees: at each age, each share band's column along the line
-// of sight, on a grid across the box's whole width and down its height. A band's column is the length of the line of
+// What is kept of a solve is what a view through the vessel sees (Abel's projection): at each age, each share band's
+// column along the line of sight, on a grid across its half width from its axis and down its height. A band's column is the length of the line of
 // sight through liquid of that share of the drop's (hat-weighted between the knots, in the log of the share; under the
 // last knot its share of it): a pixel's light is then taken by each band's mix (the kernel's own, Lab::mixed) over its
 // column, and the colour fades by itself where the drop is diluted past what its chemistry keeps. Pure: nothing here is
@@ -30,16 +31,15 @@ struct Drop {
 	double viscosity = 1.0e-6;      // the liquid's, m^2/s
 	double diffusivity = 1.0e-9;    // the drop's liquid's in it, m^2/s
 	double depth_m = 0.03;
-	uint32_t seed = 0;              // nought: a perfectly round drop (its plume symmetric about its axis)
 };
 struct Options {
 	int cells_per_radius = 5;
-	double box_radii = 6.0;   // the box's half width, in drop radii
+	double box_radii = 6.0;   // its side wall's radius, in drop radii
 	double most_radii = 30.0; // its most depth, in drop radii (a deeper liquid: the plume never reaches its floor)
 	double frame_s = 0.1;     // how often it is kept
 	double end_s = 12.0;      // how long
 	int threads = 0;          // nought: the machine's
-	int grid_x = 48, grid_z = 96; // what is kept: across the box's whole width, down its height from the surface
+	int grid_x = 32, grid_z = 96; // what is kept: across its half width from the axis, down its height from the surface
 };
 struct Frames {
 	double half_width_m = 0.0, height_m = 0.0, frame_s = 0.0;

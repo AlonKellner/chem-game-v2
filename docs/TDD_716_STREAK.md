@@ -63,8 +63,8 @@ SM1: no frame changed the liquid's colours by more than 0.13 of the 0.58 the str
 | 716.2 | The screen: the streak's closed form, the scene's set, the shader's cone | done |
 | 716.3 | Tests (the lab's count and mixes; the streak's look and SM1); docs | done |
 | 716.4 | The gate, the walk of the titrations, the look (the starch's blue, the indicator's pink), the sign-off | rejected (§5) |
-| 716.5 | The plume's solver (`lab/drop_plume.hpp`, `drop_plume_solve.cpp`) and its tests | in progress |
-| 716.6 | Its table at build time (`chem_plumegen`, its rungs cached by key as the flames') | |
+| 716.5 | The plume's solver (`lab/drop_plume.hpp`, `drop_plume_solve.cpp`): 3D (q257), then about its axis (q273) | done |
+| 716.6 | Its table at build time (`chem_plumegen`: 18 drop runs, 64 x 192 x 4 bands x 48 ages, packed; cached and shared as the flames' rungs) | in progress |
 | 716.7 | The screen: each drop by its age, a vessel's drops summed, its bands coloured by the kernel's mixes; the cone dropped | |
 | 716.8 | The shader: a liquid's plume grid read by its bands; tests (SM1, the look), docs, the sign-off | |
 
@@ -108,3 +108,21 @@ kept as what a view through the vessel sees at each age:
   Olson 2014, JFM 749:478, doi:10.1017/jfm.2014.202, full text). The gate: a solved drop's alpha within that range, by
   its Richardson number.
 - Not found: a measured time for an indicator's colour to vanish; laminar thermals of 0.1 to 1 % excess.
+
+### 5.2 The plume as built (the inbox's q272, q273, q277, on the user's behalf, 2026-12-22)
+
+- **About its axis, not 3D** (q273; the user: "I'm fine with losing the swirls... The important part is the realism...
+  This is just a visual effect... how much is worth it?"): a 3D solve at a usable resolution was minutes a drop and
+  soft; side on, the axisymmetric drop reads as the 3D one does (`axi_vs_3d.png`), in seconds.
+- **At 19 cells a drop radius** (the user, on `axi_vs_3d.png`: "The third (bottom) option is actually the best looking
+  one... it's the kick it needs. Also, there's a semi-swirls visible at the first frame, it's cool"): 86 s a run here.
+- **Kept at 64 x 192 over the half width** (q277): 32 x 96 blurs the first frame's semi-swirls (`grids.png`). 4 bands x
+  48 ages (log-spaced), 8-bit, 2.4 MB a run raw; only 9 % of a frame holds anything, so packed some 8 MB in all.
+- **What is run** (self-similar: lengths by the drop's radius a, times by sqrt(a / g')): the buoyant Reynolds number
+  sqrt(g' a) a / nu at 8, 25, 60; the ring's start over sqrt(g' a) at 3, 15; the floor 8, 16, 32 radii down: 18 runs.
+  Each drop takes the run nearest it when it lands (in the logs of the three), and keeps it: nothing it shows jumps.
+  Streams (a starting jet, 12 runs) as the next stage if they would hold this one up (the inbox allows it).
+- **Played**: each drop by its age (the lab's clock), a vessel's drops summed, coloured by the kernel's mix in each
+  band; varied a little per drop (mirrored, stretched a tenth, leaning; declared); clipped at the vessel's wall; stirred,
+  carried round at the stir's rate and aged to 697's blend time (declared). Dropped: 3D, the splash and crater, a jet's
+  air, immiscible and viscous liquids, the stirred flow solved.

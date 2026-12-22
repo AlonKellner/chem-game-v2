@@ -1,7 +1,7 @@
 // chem_plumegen: drops' plumes solved ahead of time (GAME_SPEC §13.4; Stage 716, lab/drop_plume.hpp), as chem_flamegen
 // solves the flames.
 //
-//   chem_plumegen --one SEED [--cells N] [--ring M_S] [--gravity M_S2] [--radius M] [--depth M] [--box RADII]
+//   chem_plumegen --one [--cells N] [--ring M_S] [--gravity M_S2] [--radius M] [--depth M] [--box RADII]
 //                 [--end S] [--frame S] [--grid X Z] --out FILE
 //     one drop solved: its frames (float32, little-endian, [age][z][x][band]) in FILE, what they are in FILE.txt
 #include "lab/drop_plume.hpp"
@@ -29,7 +29,6 @@ int main(int argc, char **argv) {
 		};
 		if (a == "--one") {
 			one = true;
-			d.seed = static_cast<uint32_t>(next());
 		} else if (a == "--cells") {
 			o.cells_per_radius = static_cast<int>(next());
 		} else if (a == "--ring") {
@@ -57,7 +56,7 @@ int main(int argc, char **argv) {
 		}
 	}
 	if (!one || out.empty()) {
-		std::fprintf(stderr, "usage: chem_plumegen --one SEED [--cells N] [--ring M_S] ... --out FILE\n");
+		std::fprintf(stderr, "usage: chem_plumegen --one [--cells N] [--ring M_S] ... --out FILE\n");
 		return 2;
 	}
 	const auto began = std::chrono::steady_clock::now();
@@ -78,6 +77,6 @@ int main(int argc, char **argv) {
 								 f.height_m, f.frame_s, f.held.front(), f.held.back(), took);
 		std::fclose(txt);
 	}
-	std::fprintf(stderr, "chem_plumegen: seed %u, %zu frames of %d x %d in %.0f s; its liquid %.6g -> %.6g m^3\n", d.seed, f.frames.size(), f.grid_x, f.grid_z, took, f.held.front(), f.held.back());
+	std::fprintf(stderr, "chem_plumegen: %zu frames of %d x %d in %.0f s; its liquid %.6g -> %.6g m^3\n", f.frames.size(), f.grid_x, f.grid_z, took, f.held.front(), f.held.back());
 	return 0;
 }

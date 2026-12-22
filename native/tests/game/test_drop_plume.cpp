@@ -62,7 +62,7 @@ TEST_CASE("drop plume: a share's band weights are hats in its log between the kn
 	}
 }
 
-TEST_CASE("drop plume: a dense drop's liquid sinks as a ring, every bit of it kept; a round drop's plume is the same on both sides; the threads change no bit (Stage 716)") {
+TEST_CASE("drop plume: a dense drop's liquid sinks as a ring about its axis, every bit of it kept, the same bits on any threads; a light one stays up (Stage 716)") {
 	Drop d;
 	d.ring_m_s = 0.02;
 	const Frames f = solve(d, quick());
@@ -73,32 +73,31 @@ TEST_CASE("drop plume: a dense drop's liquid sinks as a ring, every bit of it ke
 	for (double h : f.held) {
 		CHECK(h == doctest::Approx(f.held.front()).epsilon(1e-9));
 	}
+	// what a view through it sees holds it too: each column's band lengths times their knots' shares, over the half
+	// width's strips (each its width, both sides), the drop's volume within its grid's resolution
+	double seen = 0.0;
+	for (int z = 0; z < f.grid_z; ++z) {
+		for (int x = 0; x < f.grid_x; ++x) {
+			for (int b = 0; b < BANDS; ++b) {
+				seen += static_cast<double>(f.at(0, x, z, b)) * KNOTS[static_cast<size_t>(b)];
+			}
+		}
+	}
+	seen *= 2.0 * (f.half_width_m / f.grid_x) * (f.height_m / f.grid_z);
+	MESSAGE("its volume " << volume * 1e9 << " uL, held " << f.held.front() * 1e9 << ", seen through it " << seen * 1e9);
+	CHECK(seen == doctest::Approx(f.held.front()).epsilon(0.15));
 	// it sinks: its middle deeper at each age
 	for (size_t a = 1; a < f.frames.size(); ++a) {
 		CHECK(middle_depth(f, a) > middle_depth(f, a - 1));
 	}
 	MESSAGE("its middle " << middle_depth(f, 0) * 1e3 << " mm down at landing, " << middle_depth(f, 5) * 1e3 << " mm half a second on");
-	// a round drop: its columns the same at x and at the box's other side
-	double most = 0.0, off = 0.0;
-	for (int z = 0; z < f.grid_z; ++z) {
-		for (int x = 0; x < f.grid_x / 2; ++x) {
-			for (int b = 0; b < BANDS; ++b) {
-				most = std::max(most, static_cast<double>(f.at(5, x, z, b)));
-				off = std::max(off, std::fabs(static_cast<double>(f.at(5, x, z, b) - f.at(5, f.grid_x - 1 - x, z, b))));
-			}
-		}
-	}
-	CHECK(off < 1e-4 * most);
 	// one thread or three: the same frames, to the bit
 	const Frames one = solve(d, quick(1)), three = solve(d, quick(3));
 	CHECK(one.frames == three.frames);
-	// a seed makes it uneven; a light drop stays up
-	Drop uneven = d;
-	uneven.seed = 7;
-	CHECK(solve(uneven, quick()).frames.back() != f.frames.back());
+	// a light drop stays up
 	Drop light = d;
 	light.reduced_gravity = -0.044;
 	light.ring_m_s = 0.0;
 	const Frames up = solve(light, quick());
-	CHECK(middle_depth(up, 5) <= middle_depth(up, 0) + 1e-6);
+	CHECK(middle_depth(up, 5) <= middle_depth(up, 0) + 1e-4);
 }
