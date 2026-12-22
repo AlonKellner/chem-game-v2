@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 775; a train of gated branches asks CI for the commit tier)
+## 0.776.4 (2026-12-22, Stage 775; a train of gated branches asks CI for the commit tier)
 
 - `docs/TDD_775_COMMIT_TIER_TRAINS.md`. Tooling only: no behaviour of the lab and no record moves.
 - A train whose branches all passed their own gates writes `Gate-Level: commit` on its last merge. Once main's
