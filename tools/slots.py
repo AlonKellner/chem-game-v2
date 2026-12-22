@@ -288,10 +288,22 @@ def tree_env(build, env=None):
     return env
 
 
+FILTERED = re.compile(r"(-tc=|-sf=|-ts=|--test-case=| -R )")
+
+
 def history_estimate(history, key):
-    """A run's seconds from its last five runs of the same key (the median), or None."""
-    runs = [h["run_s"] for h in history if h.get("key") == key and h.get("rc") == 0][-5:]
-    return statistics.median(runs) if runs else None
+    """A run's seconds from its last five runs of the same key (the median), or None. (Stage 825) A failed test's run
+    (rc 1) counts: it ran (a session's run of one failing test case is its most common). A filtered test's key not
+    seen (`lab_tests -tc=x`): the median of the last twenty filtered runs of the same binary."""
+    runs = [h["run_s"] for h in history if h.get("key") == key and h.get("rc") in (0, 1)][-5:]
+    if runs:
+        return statistics.median(runs)
+    if key and FILTERED.search(key):
+        head = key.split()[0]
+        runs = [h["run_s"] for h in history if h.get("rc") in (0, 1) and str(h.get("key", "")).split(" ")[0] == head
+                and FILTERED.search(str(h.get("key", "")))][-20:]
+        return statistics.median(runs) if runs else None
+    return None
 
 
 def wait_estimate(holders, free, need, now):
@@ -366,9 +378,23 @@ def with_jobs(cmd, asked, got):
     return out if cut else None
 
 
-def quick_run(kind, est):
-    """(Stage 541) Whether a run may take one of the places beside the slots: a build or a picture soon done."""
-    return QUICK > 0 and kind in NARROW_KINDS and est is not None and est <= QUICK_S
+# (Stage 825, docs/TDD_825_SHORT_RUNS_FIRST.md; the inbox, 2026-12-22 21:45: 4 s test runs waited 230 s behind wide
+# builds) a short small run, SHORT_SLOTS slots at most and SHORT_S seconds at most by its history, takes a place beside
+# the slots like a quick build, and a free slot ahead of runs waiting long (starved): its wait bounded, theirs by it too
+SHORT_S = float(os.environ.get("SLOTS_SHORT_S") or 30)
+SHORT_SLOTS = int(os.environ.get("SLOTS_SHORT_SLOTS") or 2)
+
+
+def short_run(need, est):
+    """(Stage 825) Whether a run is short and small: NEED slots and EST seconds."""
+    return est is not None and need <= SHORT_SLOTS and est <= SHORT_S
+
+
+def quick_run(kind, est, need=None):
+    """(Stage 541) Whether a run may take one of the places beside the slots: a build or a picture soon done. (Stage
+    824) Any short small run too."""
+    return QUICK > 0 and est is not None and ((kind in NARROW_KINDS and est <= QUICK_S)
+                                               or (need is not None and short_run(need, est)))
 
 
 def quick_open(d, godots=None):
@@ -604,7 +630,7 @@ def run(argv):
     asked = int(opts["slots"] or SLOTS // 2)
     narrows = opts["kind"] in NARROW_KINDS and with_jobs(cmd, asked, 1) is not None
     least = min(need, LEAST) if narrows else need
-    quick, got, in_quick, looked, is_open = quick_run(opts["kind"], est), 0, False, 0.0, False
+    quick, got, in_quick, looked, is_open = quick_run(opts["kind"], est, need), 0, False, 0.0, False
     ticket = ("0-" if FIRST else "") + f"{time.time():.6f}-{os.getpid()}"  # (Stage 792: "0-" sorts before every time)
     if FIRST:
         least = 1
@@ -649,7 +675,7 @@ def run(argv):
                 break
             # (Stage 283) a short run takes slots the runs ahead cannot use yet, if it ends before any of them could
             # start (each one's wait from what holds the slots now): it delays none of them
-            if not at_head and mine and est is not None and not starved(q[:mine[0]], time.time()):
+            if not at_head and mine and est is not None and (short_run(need, est) or not starved(q[:mine[0]], time.time())):
                 hs = with_estimates(s.holders(), hist)
                 free = s.free_count()
                 ahead_waits = [wait_estimate(hs, free, a.get("least") or a["slots"], time.time()) for _, a in q[:mine[0]]]
@@ -1593,6 +1619,13 @@ def self_test():
     # the history: the median of the last five passes of the same key
     h = [{"key": "k", "run_s": t, "rc": 0} for t in (100, 1, 2, 3, 4, 5)] + [{"key": "k", "run_s": 999, "rc": 2}]
     assert history_estimate(h, "k") == 3 and history_estimate(h, "other") is None
+    # (Stage 825) a failed test's run counts; a filtered key not seen: the binary's filtered runs
+    h = [{"key": "lab_tests -tc=a*", "run_s": 4, "rc": 1}, {"key": "lab_tests -tc=b*", "run_s": 6, "rc": 0},
+         {"key": "lab_tests", "run_s": 300, "rc": 0}]
+    assert history_estimate(h, "lab_tests -tc=a*") == 4 and history_estimate(h, "lab_tests -tc=new*") == 5
+    assert history_estimate(h, "lab_tests -x") is None
+    assert short_run(2, 20) and not short_run(3, 20) and not short_run(1, 31) and not short_run(1, None)
+    assert quick_run("test", 20, 1) == (QUICK > 0) and not quick_run("test", 20) and not quick_run("test", 40, 1)
     # the wait: none with enough free; else until enough holders end
     assert wait_estimate([], 4, 4, 0) == 0.0
     hs = [{"slots": 4, "started": 0, "estimate": 100}, {"slots": 4, "started": 0, "estimate": 300}]
@@ -1634,7 +1667,7 @@ def self_test():
     with tempfile.TemporaryDirectory() as d:
         os.makedirs(os.path.join(d, "queue"))
         os.makedirs(os.path.join(d, "holders"))
-        env = dict(os.environ, SLOTS_DIR=d)
+        env = dict(os.environ, SLOTS_DIR=d, SLOTS_QUICK="0")  # (Stage 825: no places beside)
         for k in ("SLOTS_HELD", "LOCAL", "SLOTS_WAIT_MOST_S"):
             env.pop(k, None)
         held = Slots(d)
