@@ -28,8 +28,16 @@ unused branches from remote". The remote held 786 branches (693 stage and other 
 
 786 branches: 643 main holds that nothing uses (to delete), 41 main holds that are in use (kept), 50 main does not
 hold (listed for the user: 10 old `land/` branches of Stages 268-304, five old work branches, 35 stages in flight or
-waiting on the train), the rest the tools' own. The one-time sweep runs once the stage is signed (`make branches
-DELETE=1`); its outcome is added here.
+waiting on the train), the rest the tools' own.
+
+## The sweep (2026-12-22, after the sign-off, inbox request 232)
+
+`branch_cleanup.py sweep --delete`: 785 branches read; 643 main held that nothing used, all 643 deleted; 45 main holds
+kept in use; 47 main does not hold, listed for the user and none deleted: `land/stage-268`, `-269`, `-270`, `-275`,
+`-278`, `-281`, `-289`, `-290`, `-294`, `-304`; `mercury`, `reflection-branches-wip`, `scratch-342-conv`,
+`spirit-burner-wip`, `stage-112-columns-wip`, `stage-171`, `stage-228`, `stage-404`; and 29 stages in flight or on the
+train (648, 652, 665, 669, 670, 675, 677, 679, 680, 683, 691-693, 697, 698, 702-704, 707, 708, 711, 713, 715, 717,
+718, 722-724, 726). The remote holds 143 branches after it.
 
 ## Checks
 
@@ -44,5 +52,5 @@ does not hold kept; a batch refused deletes each alone, the refused one kept. `t
 |---|---|---|
 | 1 | `branch_cleanup.py`, its self-test | done |
 | 2 | The train's deletion after a land; `make branches`; docs | done |
-| 3 | Sign-off (the inbox; CLAUDE.md's line the user's) | |
-| 4 | The one-time sweep, its outcome here; land | |
+| 3 | Sign-off (inbox request 232; CLAUDE.md's line kept: the user's own words) | done |
+| 4 | The one-time sweep (643 deleted), its outcome here; land | done; land |
