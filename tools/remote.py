@@ -936,7 +936,8 @@ def runner_plan():
     shares = r.get("os_split") or split(r)
     output(linux="true" if "linux" in shares else "false", macos="true" if "macos" in shares else "false",
            tree=tree_of(r),  # (Stage 235: the Linux build restores that tree's compiler cache)
-           main=(r.get("reuse") or {}).get("main", ""))  # (Stage 789) the Linux jobs merge it, as the branch's gate did
+           main=(r.get("reuse") or {}).get("main", ""),  # (Stage 789) the Linux jobs merge it, as the branch's gate did
+           reuse="true" if r.get("reuse") else "false")
     print(f"remote: {r['what']} ({r['kind']}), on {', '.join(shares)}")
     return 0
 
@@ -980,7 +981,21 @@ def take_gate(r, tree, env):
         print(f"remote: the gate's state not had ({str(e)[:160]}): every entry asked runs", flush=True)
     sh("python3 -I tools/impact.py fetch --force || true", env)
     print(f"remote: the gate's kit {'taken: nothing built' if taken else 'not found: built here'}", flush=True)
+    if taken:
+        open(TAKEN, "w").close()
     return taken
+
+
+TAKEN = os.path.join(ROOT, ".ci", "kit-taken")  # (Stage 789) remote.yml's take step took the gate's kit
+
+
+def runner_take(os_):
+    """(Stage 789) remote.yml's take step, before the runner is set up: the gate's kit and state (take_gate); hit=true
+    where the kit was taken (no compiler cache, objects or generators' outputs then fetched)."""
+    r = load_request()
+    os.makedirs(os.path.join(ROOT, ".ci"), exist_ok=True)
+    output(hit="true" if take_gate(r, tree_of(r), run_env(r, os_)) else "false")
+    return 0
 
 
 def sparse_of(r):
@@ -1036,7 +1051,7 @@ def runner_build(os_):
     rc = 0
     if r["kind"] == "check":
         target = "chem_tests" if r.get("tc") else ("lab_tests" if r.get("ltc") or r.get("lsf") else "")
-        taken = bool(r.get("reuse")) and os_ == "linux" and take_gate(r, tree, env)
+        taken = bool(r.get("reuse")) and os.path.exists(TAKEN)
         if not (taken and os.path.exists(os.path.join(ROOT, f"native/build-{tree}", target or "lab_tests"))):
             rc = build_tree(tree, [target] if target else [], jobs, env)
         if rc == 0 and target:
@@ -1605,6 +1620,8 @@ def main(argv):
         return runner_plan()
     if cmd == "build" and len(args) == 1:
         return runner_build(args[0])
+    if cmd == "take" and len(args) == 1:
+        return runner_take(args[0])
     if cmd == "shard" and len(args) == 2:
         return runner_shard(args[0], int(args[1]))
     if cmd == "collect" and len(args) == 1:
