@@ -305,7 +305,7 @@ jobs:
       ASAN_OPTIONS: detect_leaks=0
     strategy:
       fail-fast: false
-      max-parallel: ${{ fromJSON(needs.build-linux.outputs.parallel || '20') }}  # (Stage 391, tools/ci.py's parallel_of)
+      max-parallel: ${{ fromJSON(needs.build-linux.outputs.parallel || '40') }}  # (Stage 391, tools/ci.py's parallel_of)
       matrix:
         index: ${{ fromJSON(needs.build-linux.outputs.shards) }}
     steps:

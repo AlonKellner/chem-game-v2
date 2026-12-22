@@ -48,7 +48,7 @@ make estimates-record           # (Stage 519) each estimator's hold-out kept (be
 make smooth-check ID=a,b        # (Stage 545) SM1: what changes at once on the bench (experiments walked on the runners, some 5 runner-hours for all) against the record of what stands (bench/smooth/); smooth.yml does it daily on main; make smooth-record writes it (APPROVED=1 for a row new or worse, only after the user approved)
                                 # (Stage 678; the user, 2026-12-21) one full walk a stage, on its final commit: "Smooth walks", below
 make carry-check                # (Stage 578) O50: a bottle carried by hand (data/plays/carried.json), each frame of its moves held to the truth on the pass's own frames (some 4 min; ctest carry_record, the long tier), against the record of how torn each mark stands (bench/carry/; make carry-record writes it, APPROVED=1 for a row worse); make carry-study SHOTS=dir: each mark's worst frame as a picture (CARRY=0: as before the stage)
-make carry-gpu                  # (Stage 578) the same measure of the GPU's own frames: the play in the game, each frame as the pass shows it read back and held to the truth (LAB_TEAR; a window, time-limited, some 3 min; Stage 649: under the full ray limits, as make screenshots), against bench/carry/<play>_gpu.json (make carry-gpu-record writes it; CARRY=0: without the carry)
+make carry-gpu                  # (Stage 578) the same measure of the GPU's own frames: the play in the game, each frame as the pass shows it read back and held to the truth (LAB_TEAR; a window, time-limited, some 3 min; Stage 649: under the full ray limits, as make screenshots), against bench/carry/<play>_gpu.json (make carry-gpu-record writes it; CARRY=0: without the carry); (Stage 708) make land runs it where the branch changes the carry's picture (the pass, its host, the screen's composing, the carry's files), once a tree (LAND_CARRY=0: not held, said)
 make shares-record ID=a,b       # (Stage 332) each reason's share measured on the runners and merged into data/shares.json (none named: every experiment); ctest shares_drift holds it to the golden records: a record moved past a tenth of its gap wants it again
 make smell-check                # (Stage 593) the smell pipeline's own tests (tools/smell/README.md: smell-env, smell-fetch, smell-e1, smell-remote; outside every gate)
 make smell-page                 # (Stage 598) every candidate look of a smell on one page (smell-e0, smell-axes, smell-cost: tools/smell/README.md)
@@ -223,6 +223,13 @@ nor is replaced by it.
 
 (Stage 118; the user's goal: a land in well under 5 minutes, 5 minutes the bound.)
 
+- (Stage 726, the user, 2026-12-22: "a remote cleanup phase which deletes unused branches from remote") **The remote
+  cleaned up.** Once a train lands a branch, the branch and its `land/` branch are deleted on origin where main holds
+  their tips (one queued again, or pushed since, kept: each deletion has its lease); the worktree's local branch stays.
+  `make branches` lists origin's branches main holds that nothing uses (a worktree here on it, the train's queue, an
+  inbox request still open) and `DELETE=1` deletes them; a branch main does not hold is listed and never deleted (the
+  user decides those). The tools' own refs are left to them (`run/`, `gate/`: `tools/remote.py prune`; `land/train*`,
+  `smoke/`, `package/`, `smooth-blame/`).
 - **`make pre-land`** (optional since Stage 306), in the background while the user tests: main merged into a scratch copy of the branch
   (`.claude/worktrees/<worktree>.land`, kept for its builds) and its **fast tier** run there: the commit gate with
   no entry measured over 10 s (`GATE_FAST_S`), at full priority and out of the queue. Its result is kept by the
@@ -505,6 +512,7 @@ nor is replaced by it.
   queued and the conductor holds it until it passes (45 minutes at most, `LAND_OWN_GATE_WAIT_S`; 90 since Stage 477), taking it out of
   the queue if it fails. Before, a train found the same failure again: the last four trains that failed (Stages 411,
   382, 426, 427) each carried a branch whose own gate had already failed. `LAND_OWN_GATE=0`: never asked.
+  (Stage 736) **A lane with no train boards the oldest branch held for its own gate alone**, where every queued one is held.
   (Stage 687, `docs/TDD_687_STACKED_STAGES_WAIT.md`) **A stage made on another that has not landed waits for it**, or rides
   behind it in the same train: queue both and do nothing more. `LAND_BELOW=0`: never held so.
   (Stage 499, `docs/TDD_499_ONE_WAY_ABOARD.md`) A stacked train keeps the same rule. A gate is red once its build or
@@ -618,6 +626,14 @@ re-recorded). Everything else that is long goes to GitHub's runners.
   alone** changed since the gate last passed (`docs/`, `CHANGELOG.md`; `tools/docs_only.py`) takes no slots: nothing
   to gate; a gate refused for slots says to commit and push, CI's commit gate (`stage.yml`) gating the commit
   (Stage 477: asked, `make remote-check`).
+- (Stage 723, `docs/TDD_723_GATES_AWAY.md`) **Slots full: to GitHub's runners, not a wait.** A run with an away
+  command (`slots.py run --away`) whose slots would not be free within `SLOTS_AWAY_WAIT_S` (20 s), and which is a
+  gate or expected to take over `SLOTS_AWAY_S` (60 s), runs that command at once instead; so does one that would have
+  been refused past `LOCAL_MOST_S`. `make gate` goes to CI's commit gate on the worktree as it stands (`tools/remote.py
+  gate`: HEAD's own where the tree is HEAD's, else a snapshot commit's; asked on the branch where its pushed tip is
+  that commit, else on `gate/<branch>/<sha>`, a ref of its own deleted once the gate ends: the branch never moves),
+  waited for, its failures said; `make check TC=|LTC=|LSF=` goes to `make remote-check` with the same filter. A
+  quick check (a minute or less) stays here. `LOCAL=here`: wait here as before; `LOCAL=gpu|only` never go.
 - (Stage 541, `docs/TDD_541_FREE_CORES.md`) **A build starts on the slots that are free**, three (`SLOTS_LEAST`) or
   more, its `-j` cut to what it got: two builds of six never fitted in ten. Gates, tests and records keep their width.
   **A build expected to take 15 seconds or less** (`SLOTS_QUICK_S`) that no slot would take now has two places beside

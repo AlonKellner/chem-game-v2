@@ -66,7 +66,7 @@ jobs:
     timeout-minutes: 150
     strategy:
       fail-fast: false
-      max-parallel: 4  # (the runners are the trains' first: twenty in all)
+      max-parallel: 8  # (Stage 722: every shard at once on 40 runners, GitHub Pro; 4 with twenty)
       matrix:
         shard: [0, 1, 2, 3, 4, 5, 6, 7]
     steps:
