@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 817; a repeated alarm answered whenever the inbox looks at it)
-
-- `docs/TDD_817_ALARMS_ANSWERED_WHEN_SEEN.md`. Tooling only: no behaviour of the lab and no record moves.
-- An alarm asked again by older tools is answered as the earlier one was when it is asked, shown or decided, not only
-  at `make inbox`. The inbox went straight to `show` and `decide` without a list, so 591's SM1 alarm reached it three
-  times (requests 392, 399, 402).
-
 ## Unreleased (2026-12-22, Stage 787; a stage gates what it reaches, briefly; the rest is main's)
 
 - `docs/TDD_787_LESS_BEFORE_A_LAND.md` (the user, 2026-12-22). Tooling only: no behaviour of the lab and no record moves.
@@ -14,6 +7,13 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.817.0 (2026-12-22, Stage 817; a repeated alarm answered whenever the inbox looks at it)
+
+- `docs/TDD_817_ALARMS_ANSWERED_WHEN_SEEN.md`. Tooling only: no behaviour of the lab and no record moves.
+- An alarm asked again by older tools is answered as the earlier one was when it is asked, shown or decided, not only
+  at `make inbox`. The inbox went straight to `show` and `decide` without a list, so 591's SM1 alarm reached it three
+  times (requests 392, 399, 402).
 
 ## 0.815.1 (2026-12-22, Stage 810; alum's pace parts made again)
 
