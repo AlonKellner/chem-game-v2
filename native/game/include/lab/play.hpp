@@ -59,6 +59,12 @@ namespace lab {
 // cabinet, "cabinet:scroll", down then up, a notch at a time, no more than the items' count each way.)
 bool scroll_to(Ui &ui, std::string_view what);
 
+// (Stage 679, GAME_SPEC §13.1) The points a hand's glide from (x, y) goes by to reach WHAT where it cannot go straight to
+// it: a name in a shut panel, by the panel's booknote and into the panel beside it; one the open panels cover, by an
+// empty place of the top bar (they shut). Empty where it is in sight from (x, y), or nowhere. (It moves the pointer to
+// look: the glide starts again from (x, y).)
+std::vector<float> way_by_note(Ui &ui, std::string_view what, float x, float y, bool down);
+
 // (Stage 537) The vessel on the screen a person looks at most closely, by what it holds: the one with the most vessels
 // standing in it; of those, the one that holds the most; then the largest. As the name of a thing ("item:<id>" and `at`,
 // "@u,v" or nothing); "" with no vessel on the screen.

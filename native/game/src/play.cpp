@@ -70,7 +70,7 @@ static bool behind_booknote(Ui &ui, std::string_view what, bool down) {
 // (Stage 679) the points a glide from (x, y) goes by to reach a name a hand cannot go straight to: one laid out in a
 // panel's space, by the panel's booknote and into the panel beside it (in sight there or scrolled to after); one the open
 // panels cover, by an empty place of the top bar (they shut); none where it is in sight from there
-static std::vector<float> way_by_note(Ui &ui, std::string_view what, float x, float y, bool down) {
+std::vector<float> way_by_note(Ui &ui, std::string_view what, float x, float y, bool down) {
 	float px = 0.0f, py = 0.0f;
 	if (what.empty() || (!ui.place_of(what, px, py) && !(scroll_to(ui, what) && ui.place_of(what, px, py)))) {
 		return {}; // (a cabinet's item laid out once its tab is shown and scrolled to)
