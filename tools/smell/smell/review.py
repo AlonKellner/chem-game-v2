@@ -86,7 +86,7 @@ def data(lab_table: str = "lab_d8", wide_table: str = "wide", behind: dict | Non
             "id": i, "group": r["group"], "words": r["words"], "params": _list(params[k]), "knobs": _list(looks["knobs"][k]), "colours": _list(looks["colours"][k]),
             "pleasantness": float(r["pleasantness"]["value"]), "pleasantness_basis": r["pleasantness"].get("basis", ""), "threshold_ppm": float(r["threshold"]["ppm"]),
             "threshold_kind": r["threshold"].get("kind", ""), "threshold_source": r["threshold"].get("source", ""), "irritant": bool(r.get("irritant")), "note": r.get("note", ""),
-            "said": [{"text": s.get("text", ""), "reference": s.get("reference", "")[:160], "address": s.get("address", "")} for s in r.get("said", [])], "nearest": near[k],
+            "said": [{"text": s.get("text") or s.get("says", ""), "reference": s.get("reference", "")[:160], "address": s.get("address", "")} for s in r.get("said", [])], "nearest": near[k],
         })  # fmt: skip
     others = [{"id": r["id"], "decision": r.get("decision"), "note": r.get("note", "")} for r in doc["rows"] if r.get("decision") != "described"]
 

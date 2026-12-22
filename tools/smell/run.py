@@ -219,6 +219,9 @@ def _main(argv: list[str] | None = None) -> int:
     p.add_argument("--how", default="medoid", choices=["medoid", "median"])
     p.add_argument("--against", help="another kept table: how far the two agree")
     p.add_argument("--own", help="a kept table of the lab's own rows (by name), final: a table kept by words takes the lab's rows from it, and a polish passes them over")
+    p = sub.add_parser("bake", help="(Stage 684) the table the game ships, data/smell/table.json, of the rows and a found table kept by words")
+    p.add_argument("--name", required=True, help="the found table (wide16)")
+    p.add_argument("--out", help="write it here and not to data/smell/table.json")
     p = sub.add_parser("rest", help="(Stage 659) a kept table's numbers put at their nothing where the eye cannot tell and the recognition holds")
     p.add_argument("--device", default="cpu")
     p.add_argument("--name", required=True, help="the kept table")
@@ -715,6 +718,28 @@ def _main(argv: list[str] | None = None) -> int:
             a = learned.agree(rows, learned.found_table(args.against).of(ids))
             print(f"against {args.against}: " + ", ".join(f"{k} {v:.2f}" for k, v in a.items() if k != "each"))
         return 0
+    if args.cmd == "bake":  # (Stage 684)
+        from smell import lab, learned, shipped, tell
+
+        model, doc = learned.found_table(args.name), lab.load()
+        if model is None or model.config.get("by") != "words":
+            print(f"{args.name}: no kept table by words")
+            return 2
+        wrong = lab.faults(doc, lab.airborne())
+        if wrong:
+            print("not baked, the rows are not settled:\n  " + "\n  ".join(wrong))
+            return 1
+        wide = lab.wide(doc)["rows"]
+        lacks = sorted({r["words"] for r in doc["rows"] + wide if r.get("decision") == "described"} - set(model.ids))
+        if lacks:
+            print(f"not baked: {len(lacks)} rows' words have no look in {args.name} (make smell-found WIDE=1 NAME={args.name}): " + "; ".join(lacks[:5]))
+            return 1
+        table = shipped.bake(model, doc, wide, tell.ALTERED)
+        to = Path(args.out) if args.out else shipped.FILE
+        to.parent.mkdir(parents=True, exist_ok=True)
+        to.write_text(shipped.text_of(table), encoding="utf-8")
+        print(f"{to}: " + ", ".join(f"{v} {k}" for k, v in shipped.counts(table).items()))
+        return 0
     if args.cmd == "rest":  # (Stage 659) numbers at their nothing where neither the eye nor the recognition can tell
         import json as _json
 
@@ -947,7 +972,7 @@ def _main(argv: list[str] | None = None) -> int:
                     again = f"  the same smell drawn twice: {v['consistency']:.2f}" if "consistency" in v else ""
                     print(f"  {mode:<5}{'(mask) ' if part == 'mask' else ''}{attr:<14} mean {v['mean']:.3f}  spread {v['spread']:.3f}  ({v['least']:.3f} to {v['most']:.3f}){again}")
         if args.record:
-            doc = json.loads(Path(args.record).read_text()) if Path(args.record).exists() else {"format": "smell-dream/2", "studies": {}}
+            doc = json.loads(Path(args.record).read_text()) if Path(args.record).exists() else {"format": "smell-dream/2", "removed": dream.REMOVED, "studies": {}}
             doc["studies"][name] = out
             Path(args.record).write_text(json.dumps(doc, indent="\t") + "\n")
         return 0
@@ -1098,7 +1123,7 @@ def _main(argv: list[str] | None = None) -> int:
         print(panel.table_of(report))
         if args.record:
             with open(args.record, "w", encoding="utf-8") as f:
-                json.dump(report, f, indent="\t")
+                json.dump(panel.recorded(report), f, indent="\t")
                 f.write("\n")
         return 0
     return 2

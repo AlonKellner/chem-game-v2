@@ -39,6 +39,8 @@
       land/<branch>), and main's verification beside CI's: the log ~/Library/Caches/chem-game-v2/land/ci_shadow.jsonl
       brought up to date, its table printed; a disagreement is what Stage 193's switch waits on
 
+  ci.py waits SINCE [UNTIL]
+      (Stage 682) how long the jobs asked in between waited for a runner (UTC, 2026-12-21T09:00Z), the trains' apart
   ci.py usage [--since DATE] [--json FILE]
       (Stage 275) what CI spent since DATE (default: two days ago): each workflow's runs and runner-minutes (its jobs'
       own minutes, a macOS job's apart), and the minutes spent on what nothing used: a run cancelled, a pre-land
@@ -77,11 +79,13 @@
 Everything through `gh` (GitHub's command line, logged in): offline, each says so and exits 3.
 """
 import calendar
+import datetime
 import fcntl
 import hashlib
 import json
 import os
 import re
+import statistics
 import subprocess
 import sys
 import time
@@ -751,6 +755,41 @@ def usage(since, json_out=None):
     return 0
 
 
+def waited(jobs, since, until):
+    """(Stage 682) JOBS ((who, created, started or None), epochs) by who: {who: [the minutes each waited for a runner]}, those asked
+    from SINCE to UNTIL; one still waiting has waited until UNTIL at least."""
+    out = {}
+    for who, created, started in jobs:
+        if since <= created < until:
+            out.setdefault(who, []).append(max(0.0, ((started or until) - created) / 60))
+    return out
+
+
+def waits(since, until=None):
+    """(Stage 682) How long the jobs asked between SINCE and UNTIL (YYYY-MM-DDTHH:MMZ, UTC) waited for a runner, the trains'
+    apart: what the hold of remote runs (tools/remote_hold.py) is judged by."""
+    at = lambda t: datetime.datetime.fromisoformat(t.replace("Z", "+00:00")).timestamp()
+    a, b = at(since), at(until) if until else time.time()
+    jobs, minutes = [], {}
+    for run in runs_since(since[:10]):
+        if at(run["created_at"]) >= b or run.get("updated_at") and at(run["updated_at"]) < a:
+            continue
+        who = "trains" if (run.get("head_branch") or "").startswith("land/train") else run["name"]
+        for j in json.loads(gh("api", f"repos/{repo()}/actions/runs/{run['id']}/jobs?per_page=100"))["jobs"]:
+            if j.get("conclusion") == "skipped" or (j.get("status") == "completed" and not ran(j)):
+                continue
+            going = j.get("status") != "queued" and j.get("started_at")
+            jobs.append((who, at(j["created_at"]), at(j["started_at"]) if going else None))
+            if going:
+                end = at(j["completed_at"]) if j.get("completed_at") else b
+                minutes[who] = minutes.get(who, 0.0) + max(0.0, min(end, b) - max(at(j["started_at"]), a)) / 60
+    print(f"{'who':14} {'jobs':>5} {'median':>7} {'p90':>6} {'most':>6}   runner-minutes ({(b - a) / 60 * 20:.0f} of twenty runners)")
+    for who, w in sorted(waited(jobs, a, b).items(), key=lambda kv: -minutes.get(kv[0], 0)):
+        w.sort()
+        print(f"{who:14} {len(w):5d} {statistics.median(w):6.1f}m {w[int(len(w) * .9)]:5.0f}m {w[-1]:5.0f}m   {minutes.get(who, 0):.0f}")
+    return 0
+
+
 def agree(entry):
     """yes / NO once both verdicts are in, else '' (one still to come)."""
     local, ci = entry.get("local"), entry.get("ci")
@@ -829,6 +868,7 @@ def compare():
 
 
 def self_test():
+    self_test_682()
     """The pure parts: a check's name, a run's id, a land's gated run, the shadow's folding and agreement."""
     runs = [{"name": "gate (full) / verdict", "started_at": "2026-12-05T10:00:00Z", "status": "completed",
              "conclusion": "failure", "html_url": "https://x/actions/runs/11/job/1"},
@@ -1289,6 +1329,19 @@ def self_test_337():
     got = remote_known("m5", "o/r", look, lambda run: rfails[run], first_parent=lambda sha: {"m5", "m4", "m3"})
     assert list(got) == ["carry_record"] and got["carry_record"]["run"] == 30 and got["carry_record"]["since"] == "m5", got
     assert got["carry_record"]["workflow"] == "remote.yml" and got["carry_record"]["stages"] == [], got
+    # (Stage 678) not read is not "none": what was known before stands, and it is said
+    def down(p):
+        if "remote.yml" in p:
+            raise OSError("limit")
+        return {"workflow_runs": []}
+    said_down = []
+    kept_known = {"carry_record": {"workflow": "remote.yml", "since_at": "x"}, "old.1": {"workflow": "main.yml", "since_at": "x"}}
+    assert remote_known("m5", "o/r", down, None, first_parent=lambda sha: set()) is None
+    assert list(known_failures("m5", lookup=down, failures=lambda run: {}, say=said_down.append, before=lambda: kept_known)) == ["carry_record"]
+    assert "carry_record" in said_down[0], said_down
+    # (Stage 678) a run's commit read from this machine's git, as GitHub gives it; none that is not here
+    head = git_out("rev-parse", "HEAD").strip()
+    assert [p["sha"] for p in commit_here(head)["parents"]] == git_out("rev-parse", "HEAD^@").split() and commit_here("0" * 40) is None
 
 
 def train_stages(messages):
@@ -1753,6 +1806,12 @@ def self_test_543():
             os.environ["GITHUB_REPOSITORY"] = saved
 
 
+def self_test_682():
+    """(Stage 682) A job's wait: from when it was asked until it started, or until now; one asked outside the time left out."""
+    jobs = [("trains", 100, 160), ("trains", 110, None), ("remote", 50, 60), ("remote", 100, 100)]
+    assert waited(jobs, 100, 400) == {"trains": [1.0, 290 / 60], "remote": [0.0]}, waited(jobs, 100, 400)
+
+
 def self_test_486():
     """(Stage 486) A job no runner ran (waited in a concurrency group, replaced) counts no minutes; a file kept in the
     older form is read again."""
@@ -2078,7 +2137,7 @@ def landed_stages(since, until, log=None):
     return list(reversed(re.findall(r"^Merge Stage (\d+)", log(since, until), re.M)))
 
 
-def known_failures(main_sha, lookup=None, failures=None, ancestor=None, log=None, depth=KNOWN_RUNS, first_parent=None):
+def known_failures(main_sha, lookup=None, failures=None, ancestor=None, log=None, depth=KNOWN_RUNS, first_parent=None, before=None, say=None):
     """(Stage 337) Main's known failures: the entries the newest finished run of each of main's verifications
     (KNOWN_WORKFLOWS) on main up to MAIN_SHA failed, {entry: {"workflow", "tree", "run", "since" (the first of its
     runs in a row to fail it, read back until one passed it), "since_at", "passed" (that run's commit, or ""),
@@ -2115,12 +2174,36 @@ def known_failures(main_sha, lookup=None, failures=None, ancestor=None, log=None
                         "stages": landed_stages(passed, since["head_sha"], log)}
                 if n not in known or info["since_at"] < known[n]["since_at"]:
                     known[n] = info
-    for n, info in remote_known(main_sha, r, lookup, failures, first_parent).items():
+    shown = remote_known(main_sha, r, lookup, failures, first_parent)
+    if shown is None:  # (Stage 678) not read: what they last showed stands, a day at most (forgiven's own bound)
+        shown = {n: i for n, i in ((before or known_before)() or {}).items() if i.get("workflow") == "remote.yml"}
+        (say or (lambda t: print(t, file=sys.stderr, flush=True)))(f"the remote runs on main's tip not read: kept as known before: {', '.join(sorted(shown)) or 'none'}")
+    for n, info in shown.items():
         known.setdefault(n, info)
     return known
 
 
-REMOTE_RUNS = 30  # (Stage 667) the remote runs read for those on main's own tip
+def known_before():
+    """(Stage 678) Main's known failures as the conductor last kept them (tools/alarms.py note_known)."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import alarms
+    return alarms.load(alarms.known_path(), {}).get("known") or {}
+
+
+# (Stage 667) the remote runs read for those on main's own tip. (Stage 678) A page of them, a day's or so: of the newest
+# thirty (four hours of a busy day) the one that showed carry_record would have left the list while main still failed it
+REMOTE_RUNS = 100
+REMOTE_ASKED = 30  # (Stage 678) of them, the commits asked of GitHub at most: those of this machine's git cost nothing
+
+
+def commit_here(sha):
+    """(Stage 678) A commit as GitHub's API gives it ({"parents", "files"}), from this machine's git; None where it is not
+    here (a runner; another machine's run)."""
+    r = subprocess.run(["git", "-C", ROOT, "show", "--no-renames", "--format=%P", "--name-only", sha, "--"], capture_output=True, text=True)
+    if r.returncode != 0 or not r.stdout.strip():
+        return None
+    first, *files = r.stdout.splitlines()
+    return {"parents": [{"sha": p} for p in first.split()], "files": [{"filename": f} for f in files if f]}
 
 
 def remote_known(main_sha, r, lookup, failures, first_parent=None, depth=REMOTE_RUNS):
@@ -2133,17 +2216,22 @@ def remote_known(main_sha, r, lookup, failures, first_parent=None, depth=REMOTE_
         git_out("rev-list", "--first-parent", "-n", "400", main_sha).split())
     try:
         got = lookup(f"repos/{r}/actions/workflows/remote.yml/runs?status=completed&per_page={depth}")
-    except Exception:  # (offline, or no such workflow: none read)
-        return {}
+    except Exception:  # (offline, GitHub's limit: not read, which is not "none")
+        return None
     runs = sorted((w for w in got.get("workflow_runs", []) if w.get("conclusion") in ("success", "failure")
                    and str(w.get("head_branch", "")).startswith("run/") and w.get("head_sha")),
                   key=lambda w: w.get("created_at", ""), reverse=True)
-    known, seen = {}, set()
+    known, seen, asked = {}, set(), 0
     for w in runs:
-        try:
-            c = lookup(f"repos/{r}/commits/{w['head_sha']}")
-        except Exception:
-            continue
+        c = commit_here(w["head_sha"])
+        if c is None:
+            asked += 1
+            if asked > REMOTE_ASKED:
+                break
+            try:
+                c = lookup(f"repos/{r}/commits/{w['head_sha']}")
+            except Exception:
+                continue
         parents = [p.get("sha", "") for p in c.get("parents", [])]
         files = [f.get("filename", "") for f in c.get("files", [])]
         if len(parents) != 1 or parents[0] not in line or not files or not all(f.startswith(".remote/") for f in files):
@@ -2414,6 +2502,8 @@ def main(argv):
             run = preland_run(argv[1])
             print(f"{state_of(run)} {run.get('html_url', '')}" if run else "none ")
             return 0
+        if argv[0] == "waits" and len(argv) in (2, 3):
+            return waits(*argv[1:])
         if argv[0] == "usage":
             args = argv[1:]
             since = time.strftime("%Y-%m-%d", time.gmtime(time.time() - 2 * 86400))
