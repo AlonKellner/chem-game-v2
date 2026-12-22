@@ -1,0 +1,9 @@
+{
+	"format": "chem-session/1",
+	"note": "chemsim's tests (Stage 711): a command the lab refuses (no such vessel), after one it does",
+	"bench": "../../../data/benches/pressure.json",
+	"script": [
+		{"do": "wait", "seconds": 1},
+		{"do": "heat", "burner": "burner", "vessel": "no_such_flask"}
+	]
+}

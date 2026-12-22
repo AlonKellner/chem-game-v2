@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.755.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.760.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -8247,6 +8247,14 @@ stand on.
     number, some twelvefold in activity) and which rod is positive.
   - `solution_heat`'s report (Stage 673; experiment 24) asks also for the heat of hydration, by Hess's law from its two
     beakers (−79.15 kJ/mol).
+  - `glassware`, *how accurate glassware is* (Stage 719; experiment 1): about 10 mL of water measured by a 50 mL
+    beaker's graduation, a 25 mL measuring cylinder, a 50 mL burette (its two readings, the tip left full) and a 10 mL
+    pipette (rinsed first), each read and then delivered into one tared beaker on the analytical balance. A volume is
+    the mass over water's apparent density in air (0.9972 g/mL at 20 °C: 0.9982, less the air's buoyancy, ISO 4787).
+    Its report: each glass's error against its class (the beaker read to half its 10 mL mark, 5.5 mL; the cylinder
+    0.25 mL; the burette 0.05; the pipette 0.02), an unknown salt solution's density by the pipette (1.136 against the
+    density meter's 1.137 g/mL) and which glass to trust for 10 mL. A pour menu's typed amount is the source's own
+    guess: the glass's reading is what measures.
   - Stage 101's, the room's pressure (`docs/TDD_101_PRESSURE_AROUND.md`):
     - `mountain` ("Boiling up a mountain"): a laboratory about 3 km up, its room at 70 kPa: a beaker of water at full
       flame boils at 90 °C and stays there. Its report: the boiling temperature, and where the same water boils by
