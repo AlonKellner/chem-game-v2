@@ -210,6 +210,9 @@ std::shared_ptr<const Sources> read_sources(std::string_view text, std::string_v
 		return nullptr;
 	}
 	auto out = std::make_shared<Sources>();
+	if (j.contains("given") && j.at("given").is_object()) {
+		out->given_ = text_at(j.at("given"), "words");
+	}
 	if (j.contains("licences") && j.at("licences").is_object()) {
 		for (const auto &[id, l] : j.at("licences").items()) {
 			out->licences_.push_back({ id, text_at(l, "status"), text_at(l, "terms") });

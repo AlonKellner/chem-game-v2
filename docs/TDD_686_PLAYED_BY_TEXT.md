@@ -70,6 +70,11 @@ takes the press, which sets the vessel back (Stage 256). Found only where drawn,
 tutorials stopped. It is found where it is drawn or where the step asks for it. The ten tutorials played here before the
 sign-off held neither, and the local gate had left both to main's verification, by its budget.
 
+So a player by text or by a screen reader may press there a button that a player at the screen cannot see. It gives them nothing:
+both steps pass by what is drawn alone (played so on 2026-12-21, on the build that found the button only where drawn). In
+`calorimeter` the first pour drains the cylinder; the second menu shows no "pour", "cancel" closes it, and the temperature
+recorded ends the step. In `gravimetric` the menu shows "tip in the solid", which ends it.
+
 ## Phases
 
 | Phase | State |

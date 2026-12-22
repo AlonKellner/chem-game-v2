@@ -55,6 +55,8 @@ make smell-rank                 # (Stage 602) a smell's mappings by the looks, c
 make smell-learned KIND=bands   # (Stage 619) a mapping trained through a look's own pictures, on the GPU (SPACE= LINEAR=1 WARM= ; SPEND= MOST=: in short holds, the same command goes on); smell-dream (pictures by gradient), smell-procedural and smell-speak (the bands), smell-told, smell-texts: tools/smell/README.md
 make smell-found WIDE=1 NAME=wide  # (Stage 654) the wide table of looks (a look for each distinct words of the lab's rows and of every compound the sources describe), a part at a time on the GPU, kept after each part: the same command goes on where it stopped (SPEND=860 within a hold); smell-tell MODEL=table:wide its measures; smell-relatives TABLE=wide a compound with no row, on the rows' own numbers
 make smell-review [CHECK=1] [BACKDROP=<a picture of the game's screen> BOX=l,t,r,b] [FILE=<saved answers> RECORD=1]  # (Stage 658) the review page, every look drawn live by the bands' shader (build/smell/review.html; CHECK=1: a headless Chrome has it check itself); FILE=: what its saved answers hold. make smell-store [MOST_GB=] [DRY=1]: the smell store's size by its parts, held to its most (12 GB of what it downloads and makes, SMELL_STORE_MOST_GB) after every smell command; make smell-tell SHARP=1: the measures on the looks with their edge a pixel wide
+make smell-found EDGE=two [SIDE=224] [START=<kept table> RATE=0.02 STEPS=60] [PIN='name=value,...'] [L1=]  # (Stage 659) a table whose looks learn their edge's two softnesses (EDGE=sharp: found with a pixel's edge); START=: begun from a kept table's rows (a polish); PIN=: numbers held for every row; L1=: a price on the form's numbers by their distance from nothing. make smell-knobs TABLES='name=label;...' [CHECK=1]: the knobs' panel (build/smell/knobs.html), every number of a row a slider, drawn live
+make smell-middle NAME=<kept as> OF=<start>,<start>,... [AGAINST=<table>] [OWN=<the lab's final table>]  # (Stage 659) one table of several starts': each row from its most central start (the L1 medoid; HOW=median: the plain middle). make smell-rest NAME=<table> [KEEP=<kept as>] [KEEP_LAB=] [SEEN=0.02,0.05] [KIND=1]: its numbers put at their nothing where under SEEN of a look's pixels change noticeably and the recognition holds. make smell-found WIDE=1 NAME=<kept as> START=<table> RATE=0.02 STEPS=60: a wide table polished a part at a time
 make smell-tell MODEL=<name>    # (Stage 639) whether smells are told apart by a kept mapping's looks, or a found table's (smell-found: a table with no mapping, ADD=id a row added to it; smell-learned TELL=2: a mapping trained to; smell-relatives: a compound with no row): tools/smell/README.md
 make smell-row ID=<species>     # (Stage 637) a compound's smell, the one procedure ("A compound's smell", below): what every source says of it and its row drafted; then make smell-table
 make smell-gallery              # (Stage 603) the blind gallery of a smell's finalists (CHECK=1: walked by a headless browser); smell-verdict FILE= ranks its saved choices; smell-judge STEP=estimate|sheet|send YES=1|take (send is paid: the user's go first)
@@ -1218,6 +1220,13 @@ python3 -I tools/play.py close                  # what was told, the report and 
   asked. `--name` keeps two at once; `--actions N` ends it at N actions.
 - By a script: `chem_tool play fizz --script FILE --journal OUT --report OUT`, a line an action, `#` a comment.
 - It is no picture: a look, a colour or a motion is still judged on the screen (`make run`, the smooth walk).
+
+**A model as the beginner** (Stage 688, `docs/TDD_688_A_MODEL_AS_THE_BEGINNER.md`): `python3 -I tools/beginner.py fizz`. A run of
+Claude Code apart from every session plays the tutorial by the same lines, given nothing but the screen, and tells what it
+could not do and what it did not understand, apart. **It spends the user's plan: ask the inbox before each play by a
+model** (`make ask KIND=question`); playing by text yourself needs no asking. Started by hand only, one at a time, never by a
+make, a gate or a schedule. Its next use is on puzzles, once some can be played; tutorials are not played so any more (the
+user, 2026-12-21).
 
 ## A compound's smell (Stage 637)
 
