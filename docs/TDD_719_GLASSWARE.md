@@ -50,12 +50,22 @@ The unknown: 11.3603 g by the pipette, 1.136 g/mL, against the density meter's 1
   pipette's density within 1 % of the meter's; played as a person, strict, it completes; followed free, it completes.
 - `chem_tool verify glassware --modes strict,person,free`: ok (265 to 285 s each).
 
-## 5. Phases
+## 5. Records
+
+- `bench/verify/glassware.jsonl` and its readings, `bench/smooth/glassware.json` (run 51045998140: three rows stand,
+  the pipette's water arriving: the rinse run back into the bottle, step 12, and its two deliveries into the receiving
+  beaker, steps 15 and 19; the kind Smooth carries from Stage 691), `data/times.json` (about 12 min at a person's pace).
+- **Main's, not this stage's:** `entropy`'s and `nernst`'s records, made at Stage 673, were behind main's lab (Stages
+  666, 689, 690, 695 since): made again here, every reading within its resolution (`entropy`'s steps two or three lab
+  steps sooner, its largest move a tenth of a resolution; `nernst`'s none to speak of). `data/pace.json`'s parts gain
+  main's pace tool's `work_all` and `work_most`.
+
+## 6. Phases
 
 | Phase | What | State |
 |---|---|---|
 | 1 | Bench, tutorial, experiments.json entry; sources | done |
 | 2 | Each glass read by itself, the burette by two readings, the report's four errors | done |
 | 3 | Tests (`test_first_year.cpp`), verify in three modes | done |
-| 4 | Records (`make records`), the smooth walk once on the final commit; roadmap rows and T-Y1-1b | in progress |
+| 4 | Records (`make records`), the smooth walk once on the final commit; roadmap rows and T-Y1-1b | done |
 | 5 | Sign-off | |
