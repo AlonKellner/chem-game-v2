@@ -176,6 +176,12 @@ std::array<double, 15> Shape::slots() const {
 	return { refractivity / half_width_m, half_width_m, zeta, rise, fluctuation, excess, radius, reach, start, eddies, tip, side_delta, side_growth, foot, top };
 }
 
+Shape Shape::aided() const {
+	Shape s = *this;
+	s.reach = std::max(reach, tint_reach);
+	return s;
+}
+
 Shape of(const flame_field::Field &f, const flame_field::Look &look, double room_kelvin, const Heat &heat) {
 	using namespace flame_field;
 	const double drawn = look.drawn;
@@ -380,6 +386,21 @@ Shape of_mouth(const Wall &w, double room_kelvin, const Mouth &m) {
 	// (the aid: as opaque as its column of its tinted gases, their share of what it bends light by and of its own gas)
 	if (m.tinted > 0.0 && m.index != 0.0) {
 		s.tint = { m.tint[0], m.tint[1], m.tint[2], c.aid_per_m * gas * m.tinted / std::abs(m.index) };
+	}
+	// (and drawn as far up its plume as its tint is seen, a two-hundred-and-fiftieth of the way to its colour on its
+	// centreline, where that is past where it bends light by what any zoom shows)
+	if (s.tint[3] > 0.0) {
+		double z = zeta_m;
+		for (int i = 0; i < 96 && z < zeta_m + 4.0; ++i) {
+			const plume::Slice here = plume::at(p, z);
+			const double e = here.excess * k;
+			const double column = 1.7724538509055159 * std::abs(e / (1.0 + e)) * here.radius_m;
+			if (s.tint[3] * std::abs(s.refractivity) * column < 0.5 / 255.0) {
+				break;
+			}
+			z += 0.25 * std::max(here.radius_m, 1e-3);
+		}
+		s.tint_reach = std::max(s.reach, std::clamp(z - zeta_m, 0.0, 4.0) / s.half_width_m);
 	}
 	s.side_delta = layer_seen ? -side_n / s.refractivity : 0.0;
 	s.side_growth = layer_seen ? layer_m(w.half_width_m, side_k, room_kelvin) / w.half_width_m : 0.0;

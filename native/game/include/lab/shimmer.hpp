@@ -78,6 +78,8 @@ struct Shape {
 	// (Stage 706) the aid: its colour, and its opacity a unit of its column of index (|n - n_room| metres) of its gas
 	// (none: no aid); not among its slots (OpticsBody::shimmer_tint)
 	std::array<double, 4> tint{};
+	double tint_reach = 0.0; // and how far its plume is drawn with the aid on: as far as its tint is seen (half widths)
+	Shape aided() const; // as the aid draws it: its reach that far
 	// as the scene holds them (OpticsBody::shimmer): its refractivity a metre of its half width, its half width (m), its
 	// origin, rise; its fluctuation, excess, radius, reach; where it begins, its eddies, its tip; its sides' layer, its
 	// foot and top (a flame's none: 0, 0)

@@ -995,7 +995,7 @@ auto Ui::Impl::compose() -> void {
 					if (mouth.any()) {
 						vessel_mouths[at_body] = mouth;
 						const shimmer::Shape shape = shimmer::of_wall(wall->second, view.room_celsius + 273.15, mouth);
-						bodies[at_body].shimmer = shape.slots();
+						bodies[at_body].shimmer = (pref_gas_aid ? shape.aided() : shape).slots();
 						bodies[at_body].shimmer_tint = pref_gas_aid ? shape.tint : std::array<double, 4>{};
 					}
 				}
@@ -1544,7 +1544,7 @@ auto Ui::Impl::compose() -> void {
 			wall.convective_w += w;
 			const auto mouth = vessel_mouths.find(k);
 			const shimmer::Shape shape = shimmer::of_wall(wall, room_k, mouth != vessel_mouths.end() ? mouth->second : shimmer::Mouth{});
-			bodies[k].shimmer = shape.slots();
+			bodies[k].shimmer = (pref_gas_aid ? shape.aided() : shape).slots();
 			bodies[k].shimmer_tint = pref_gas_aid ? shape.tint : std::array<double, 4>{};
 		}
 	}
