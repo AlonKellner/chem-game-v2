@@ -44,12 +44,24 @@ Stage 678's audit ran each of 3,225 cached entries under `strace` for 20 s at mo
 not pass under `strace`, 241 were not seen to their end.) `tools/reads_audit.py` now writes the stopped ones' names in its `--out`,
 and `--part K/N` takes a runner's share.
 
-@@AUDIT@@
+Those were run again on GitHub's runners on 2026-12-22, each for up to 300 s, in four shares (run 50935104421, 113
+runner-minutes, 208 minutes in all, 56 of them held behind the trains). There were 271: the stopped ones, the four that had
+not passed under `strace`, and what had been added since. **None read a file of the repository that its key does not
+name.**
+
+- 224 ran to their end.
+- 29 were stopped again after 300 s: what they had opened by then is counted, and they read their data at their start.
+- 18 did not pass under `strace`, which slows them past their own clocks: `lab_tests.optics.12.0` to `.11`,
+  `side_by_side.1` to `.3`, `footprint.8` and `refraction.12`, and `asan_frames`, which needs the sanitizers' build. What
+  they opened before they failed is counted too. None of them fails on main's own runs. Two of the four from before,
+  `compare.3` and `compare.4`, passed this time.
+
+So 3,225 cached entries read nothing their keys leave out.
 
 ## Phases
 
 | Phase | Status |
 |---|---|
 | A stacked stage held, or behind the one it is made on | done: `train.py --self-test`, and the day's branches |
-| The stopped entries audited to their end | @@ |
+| The stopped entries audited to their end | done, 2026-12-22: 271 run, none reads a file its key does not name (run 50935104421) |
 | The gate | ok, 2026-12-21: 245 entries run, 112 s |

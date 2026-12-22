@@ -6,7 +6,8 @@
 - **A stage made on one that has not landed is held until it has, or rides behind it in the same train**, and the log and
   its `make land` name the stage it waits for. Stages 676 and 682 were each made a train alone, without the 668 they are
   made on, and refused with a hint about their entry's place that was not the cause. `LAND_BELOW=0`: as before.
-- `tools/reads_audit.py` writes the names of the entries it stopped and takes a runner's share (`--part K/N`).
+- `tools/reads_audit.py` writes the names of the entries it stopped and takes a runner's share (`--part K/N`). The 271 that Stage 678's audit stopped or could not run, audited again for up to 300 s on the runners: none
+  reads a file of the repository that its key does not name.
 
 ## Unreleased (2026-12-21, Stage 678; what the commit gate's budget leaves)
 
