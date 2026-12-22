@@ -7,6 +7,67 @@
   walk keeps 1.3 to 1.8 of a runner's four cores busy; three walks took 286 s two at once against 562 s one after
   another, their findings the same. Walk shards are dealt by the walks' kept costs (`deal`, `--costs`).
 
+## 0.737.0 (2026-12-22, Stage 737; escalated requests go on provisionally)
+
+- `docs/TDD_737_PROVISIONAL.md`. Workflow and tooling only: no behaviour of the lab and no record moves.
+- **A request the inbox brings to the user goes on meanwhile on the inbox's recommendation** (the user, 2026-12-22):
+  `make inbox-decide ... VERDICT=escalated PROVISIONAL='...'`; `make ask-wait` exits 0 at once, a sign-off lands and the
+  user approves it after, a question goes on with the option given. Never so: money, a test or limit loosened, a slower
+  pace record, new or worse goldens or SM1 rows, git history, releases, third-party content. The 44 requests brought to
+  the user in 48 hours waited about 64 session-hours.
+
+## 0.736.0 (2026-12-22, Stage 736; an idle lane boards the oldest branch held for its own gate)
+
+- `docs/TDD_736_IDLE_LANE_BOARDS.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A lane with no train never sits idle while every queued branch waits for its own gate**: the oldest queued boards
+  alone, its train's full gate its own (as one riding alone does, Stage 489); the rest stay held for their gates.
+
+## 0.730.0 (2026-12-22, Stage 730; make sessions-stuck)
+
+- `docs/TDD_730_SESSIONS_STUCK.md`. Tooling only: no behaviour of the lab and no record moves.
+- **`make sessions-stuck`** names the background sessions that sit idle while nothing would wake them, or while what
+  their status line waits on (an inbox request, a remote or GitHub run, their land) ended over ten minutes ago: for the
+  Inbox to wake them. About 37 session-hours in the 36 hours to 2026-12-22 went so (Sep 330 minutes, Torch 142).
+
+## 0.728.2 (2026-12-22, Stage 708; the land holds the GPU carry record)
+
+- `docs/TDD_708_CARRY_HELD_AT_THE_LAND.md`. Tooling only: no behaviour of the lab and no record moves.
+- **`make land` holds main's GPU carry record** (`make carry-gpu`, some 3 min on the Mac's GPU with no window shown)
+  where the branch changes what can move a carried body's picture: the pass, its host, the screen's composing, the
+  carry's own files. Once a tree. No gate runs the GPU, so such a change landed unseen. `LAND_CARRY=0`: not held, said.
+
+## 0.728.1 (2026-12-22, Stage 726; the remote's branches cleaned up)
+
+- `docs/TDD_726_BRANCH_CLEANUP.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A landed branch leaves the remote** (the user, 2026-12-22): the train deletes it and its `land/` branch on origin
+  where main holds their tips. **`make branches`** lists origin's branches main holds that nothing uses (`DELETE=1`:
+  deleted) and those main does not hold (never deleted: the user's). The remote held 786 branches: 643 merged and
+  unused, 50 main does not hold, 41 merged and in use, the rest the tools' own.
+
+## 0.728.0 (2026-12-22, Stage 728; an alarm asked once, main's runs alone)
+
+- `docs/TDD_728_ALARMS_ASKED_ONCE.md`. Tooling only: no behaviour of the lab and no record moves.
+- **An alarm is put to the Inbox once a day, whatever tools a worktree runs**: every ask is kept in
+  `alarms_asked.json`, which older tools never rewrite, and one asked by them is found among the inbox's requests by its
+  words. The same SM1 rows went to the Inbox four times in five hours (requests 200, 209, 231, 235).
+- **Alarms of main's failures read main's own runs alone** (`main.yml`, `verify-main.yml`): request 234's
+  `carry_record` came from a remote check of a branch.
+
+## 0.723.0 (2026-12-22, Stage 723; gates to GitHub's runners when this Mac's slots are full)
+
+- `docs/TDD_723_GATES_AWAY.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A gate or a long run no longer waits for this Mac's slots**: where they would not be free within 20 s, `make gate`
+  runs CI's commit gate on the worktree as it stands (`tools/remote.py gate`, its own `gate/` ref, the branch never
+  pushed) and `make check`'s filters of over a minute run `make remote-check`; a quick check stays here (`LOCAL=here`:
+  wait as before). The inbox, 2026-12-22: at 10:33 UTC the runners had room (22 of Pro's 40 jobs) while all 10 slots
+  were held, 7 runs waited, and the load was 29.6 on 12 cores.
+
+## 0.722.0 (2026-12-22, Stage 722; CI's caps for forty runners)
+
+- `docs/TDD_722_FORTY_RUNNERS.md`. Tooling only: no behaviour of the lab and no record moves.
+  - **CI uses the forty runners of GitHub Pro** (the user, 2026-12-22): a run beside a train's gate takes up to 6 of its
+    shards at once (was 3), a remote run all 8 (was 3), the smooth walk 8 (was 4); the share counts 40 runners.
+
 ## 0.710.3 (2026-12-22, Stage 696; a smooth record walked before the main it lands on is refused)
 
 - `docs/TDD_696_RECORDS_WALKED_ON.md`. Tooling only: no behaviour of the lab and no record moves.
