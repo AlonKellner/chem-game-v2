@@ -7,6 +7,13 @@
   runners): in the job's log and the tree's `Testing/hangs/`. smooth_screen.18 was cut at 300 s under the sanitizers
   on 2026-12-22, a hundred times its 3.2 s, with nothing to say where it stood.
 
+## 0.755.0 (2026-12-22, Stage 755; remote runs held 15 minutes at most, in turn, never one shard for life)
+
+- `docs/TDD_755_HOLD_LESS.md`. Tooling only: no behaviour of the lab and no record moves.
+- A session's remote run waits on this Mac 15 minutes at most for the trains (3 hours before: 95 minutes at the median on
+  12-22). At most 16 jobs are pushed a minute, and each run starts at least 3 shards at once (1 before, for its whole life,
+  where many went together). The runs' keeper runs main's code.
+
 ## 0.751.2 (2026-12-22, Stage 715; the lab's sound: fizzing)
 
 - `docs/TDD_715_SOUND_PATH.md` (GAME_SPEC §13.22, §18 AU1; T-SOUND-1, R-SOUND-1). No record moves.
