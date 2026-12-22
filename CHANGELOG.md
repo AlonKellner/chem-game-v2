@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 747; a wait sent off with & is refused)
+
+- `docs/TDD_747_WAITS_WAKE.md`. Tooling only: no behaviour of the lab and no record moves.
+- **"In the background" is run_in_background, never `&`**: a background session's `make land`, `make ask-wait`,
+  `remote.py wait` sent off with `&` or `nohup` is refused by the PreToolUse hook (`tools/session_hooks.py`): its end
+  would wake nobody.
+
 ## Unreleased (2026-12-22, Stage 741; the sessions' hooks)
 
 - `docs/TDD_741_SESSION_HOOKS.md`. Tooling only: no behaviour of the lab and no record moves.

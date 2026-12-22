@@ -94,7 +94,8 @@ the user to your session do they talk to you there.
 **Every question for the user is asked of the inbox first, and waited for** (Stage 609, the user, 2026-12-20: "everything
 should first get your own opinion before it comes to me"). Not only sign-offs: a design choice, an option, a look, a
 "proceed?", anything AskUserQuestion would ask. `make ask KIND=question SUMMARY='...' QUESTION='the options, your
-recommendation' [LOOK='cd <worktree> && make ...']`, then `make ask-wait ID=n` in the background. Exit 0: answered (by
+recommendation' [LOOK='cd <worktree> && make ...']`, then `make ask-wait ID=n` in the background (Stage 747: everywhere here, the Bash tool's
+run_in_background, never `&`, whose end wakes nobody; the hooks refuse it). Exit 0: answered (by
 the inbox on the user's behalf, or by the user through it); go on. One the inbox brings to the user is still waited for:
 the user answers through the inbox. (Stage 614) Once `make ask-wait` says signed, commit
 the sign-off and `make land` at once: the land waits for the branch's gate itself. **Whenever you say you are
