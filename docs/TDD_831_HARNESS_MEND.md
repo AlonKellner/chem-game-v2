@@ -38,6 +38,6 @@ falls from 5.31 to 1.40.
 |---|---|---|
 | 1 | §4's rule; the scorer's `--harness` and its tests | done |
 | 2 | Every case's parts kept; the case mended and frozen; the set scored again | done |
-| 3 | Sign-off | |
+| 3 | Sign-off | the inbox, on the user's behalf, 2026-12-22 (inbox request 436) |
 
 Stage 829 (the provisional note, before the user's answer) is superseded by this: its VALIDATION.md row is this one's.
