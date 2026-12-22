@@ -6,6 +6,67 @@
 - An alarm of main's known failure names, of the stages landed since the entry last passed, those that changed what it
   reaches by the impact map, not every one.
 
+## 0.795.0 (2026-12-22, Stage 795; the train's re-run scripts take the slots first)
+
+- `docs/TDD_795_RECHECK_FIRST.md`. Tooling only: no behaviour of the lab and no record moves.
+- The scripts a direct land re-runs here go ahead of the Mac's queue, so a 30 s check no longer sends a branch to a
+  train when the Mac is busy, as happened to 787 at 19:06.
+
+## 0.794.1 (2026-12-22, Stage 791; a stacked train keeps its own verdict)
+
+- `docs/TDD_791_STACKED_KEPT.md`. Tooling only: no behaviour of the lab and no record moves.
+- A stacked train whose train below passed CI but did not land is no longer dropped. It is settled over main on its own
+  verdict, where that carries over. 7 were dropped from 14:00 to 18:30 on 12-22.
+
+## 0.794.0 (2026-12-22, Stage 794; a stage below that is not queued is said so)
+
+- `docs/TDD_794_BELOW_NOT_QUEUED.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch held for a stage below it that has left the queue is said loudly (`!!`), with what to do, not "held until it
+  does". At 19:05 it named 692 and 703, held all day behind 670 and 680.
+
+## 0.792.1 (2026-12-22, Stage 790; land-status reads past timeouts.json)
+
+- `docs/TDD_790_STATUS_PAST_LISTS.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make land-status` no longer crashes on the conductor's `timeouts.json`, a list beside the branches' states.
+
+## 0.792.0 (2026-12-22, Stage 792; the user's own runs take the slots first)
+
+- `docs/TDD_792_USER_FIRST.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make run` and `make play-ready` go ahead of every queued run on the Mac's slots. With no slot free after 10 s they
+  run over the cap: the user never waits on a build.
+
+## 0.778.0 (2026-12-22, Stage 778; the slots, fair to the big runs)
+
+- `docs/TDD_778_SLOTS_FAIR.md`. Tooling only: no behaviour of the lab and no record moves.
+- A run queued for more than 2 minutes is not backfilled past.
+- A run takes half the slots at most where its width can be cut, so two big runs go at once. Before, runs asking 6
+  slots waited a median of 101 s (90th percentile 283 s).
+
+## 0.776.4 (2026-12-22, Stage 775; a train of gated branches asks CI for the commit tier)
+
+- `docs/TDD_775_COMMIT_TIER_TRAINS.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train whose branches all passed their own gates writes `Gate-Level: commit` on its last merge. Once main's
+  preland.yml reads it (Gate's stage), CI applies the commit tier's limits, and main's verification runs the rest.
+
+## 0.776.3 (2026-12-22, Stage 774; bigger trains, one lane a kind)
+
+- `docs/TDD_774_BIGGER_TRAINS.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train takes every boarded branch, up to 6, the highest priority first, not the highest priority alone. One lane a
+  kind, not two. On 12-22, 57 of 79 trains carried one branch, at 108 runner-minutes a land.
+
+## 0.776.2 (2026-12-22, Stage 771; a branch whose own gate passed lands alone)
+
+- `docs/TDD_771_LANDS_ALONE.md`. Tooling only: no behaviour of the lab and no record moves.
+- A queued branch whose own gate passed lands with no train, made on main as a train is, where that verdict holds on
+  main as a train's would (no file both change, no entry both reach; the scripts both reach run again here). Main's
+  verification is the backstop (the user's yes, 2026-12-22). The trains used 5,343 runner-minutes on 12-22.
+
+## 0.776.1 (2026-12-22, Stage 767; a branch queued two hours rides the priority trains)
+
+- `docs/TDD_767_NONE_STARVES.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch queued two hours counts as priority 1, so it is not held behind a run of priority trains: Year1's 707 waited
+  five hours so on 12-22.
+
 ## 0.776.0 (2026-12-22, Stage 776; the land's holds move to main)
 
 - `docs/TDD_776_HOLDS_ON_MAIN.md`. Tooling only: no behaviour of the lab and no record moves.

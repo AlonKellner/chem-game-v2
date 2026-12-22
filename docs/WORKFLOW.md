@@ -223,6 +223,19 @@ nor is replaced by it.
 
 (Stage 118; the user's goal: a land in well under 5 minutes, 5 minutes the bound.)
 
+- (Stage 774, `docs/TDD_774_BIGGER_TRAINS.md`) **Bigger trains.** A train takes every boarded branch, the highest
+  priority first, up to `LAND_TRAIN_MOST` (6). There is one lane a kind (`LAND_LANES=1`). `LAND_BATCH=0` and
+  `LAND_LANES=2` restore the earlier behaviour: priority 1 apart, and second lanes.
+
+- (Stage 771, `docs/TDD_771_LANDS_ALONE.md`; Flow's levers A and B, the inbox's yes for tooling, the user's for the
+  game: "Recommendation approved", 2026-12-22) **A branch whose own gate passed lands alone.** Each round, the
+  conductor takes one queued branch, of either kind, whose own gate (stage.yml, commit level) passed on its tip or
+  below it through documents. Where that verdict holds on main as a train's holds over main's moves (`carried_over`: no
+  file both change but documents, and no entry both reach; the scripts both reach run again here), it is made on main
+  as a train is and pushed, with no train and no full gate. Main's verification is the backstop, and failures are
+  fixed forward. Otherwise it waits for its lane's train, as before. `LAND_DIRECT=0` sends every branch by a train;
+  `LAND_DIRECT_GAME=0` sends the game's.
+
 - (Stage 726, the user, 2026-12-22: "a remote cleanup phase which deletes unused branches from remote") **The remote
   cleaned up.** Once a train lands a branch, the branch and its `land/` branch are deleted on origin where main holds
   their tips (one queued again, or pushed since, kept: each deletion has its lease); the worktree's local branch stays.
