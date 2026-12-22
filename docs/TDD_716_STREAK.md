@@ -64,9 +64,9 @@ SM1: no frame changed the liquid's colours by more than 0.13 of the 0.58 the str
 | 716.3 | Tests (the lab's count and mixes; the streak's look and SM1); docs | done |
 | 716.4 | The gate, the walk of the titrations, the look (the starch's blue, the indicator's pink), the sign-off | rejected (§5) |
 | 716.5 | The plume's solver (`lab/drop_plume.hpp`, `drop_plume_solve.cpp`): 3D (q257), then about its axis (q273) | done |
-| 716.6 | Its table at build time (`chem_plumegen`: 18 drop runs, 64 x 192 x 4 bands x 48 ages, packed; cached and shared as the flames' rungs) | in progress |
-| 716.7 | The screen: each drop by its age, a vessel's drops summed, its bands coloured by the kernel's mixes; the cone dropped | |
-| 716.8 | The shader: a liquid's plume grid read by its bands; tests (SM1, the look), docs, the sign-off | |
+| 716.6 | Its table at build time (`chem_plumegen`: 18 drop runs, 64 across x as fine down x 4 bands x 48 ages, packed; cached and shared as the flames' rungs, `make plume-fields`) | done (solved on the runners) |
+| 716.7 | The lab's drop numbers; the screen: each drop by its age, a vessel's drops summed, its bands coloured by the kernel's mixes; the cone dropped | done |
+| 716.8 | The shader: a liquid's plume grid read by its bands; tests (SM1, the look), docs, the sign-off | in progress |
 
 ## 5. The user's look and the plume (q241, q257)
 
@@ -126,3 +126,25 @@ kept as what a view through the vessel sees at each age:
   band; varied a little per drop (mirrored, stretched a tenth, leaning; declared); clipped at the vessel's wall; stirred,
   carried round at the stir's rate and aged to 697's blend time (declared). Dropped: 3D, the splash and crater, a jet's
   air, immiscible and viscous liquids, the stirred flow solved.
+
+### 5.3 How it is built and played (Stage 716's last commits)
+
+- **The solver's cost.** The pressure's cosine transform down was a dense sum (nz^2 a column a step); a mixed-radix FFT
+  (Makhoul's DCT through one complex FFT, every radix summed in a fixed order, the twiddles `chem::portable`'s) makes
+  the same frames (to float's last bit at the sheet's drop) 2.3 times faster; one thread or four the same bits.
+- **The table.** `chem_plumegen` keys each run by the text of `drop_plume_solve.cpp`, `drop_plume_pack.cpp`,
+  `drop_plume.hpp`, `chem/math.{hpp,cpp}`, the data's `solve` and the run's own numbers; what only the play reads is in
+  `drop_plume_table.hpp`, apart, so it solves nothing again. A run packed: each band's column a level 0 to 255, its
+  square the share of that band's most (finer where it is faint), zeros' runs counted; base64 in the built include.
+- **The store.** `tools/flame_fields.py` serves both: `Kind` (the generator, its data, its cache's and store's names,
+  its shard's flag), `--kind plume` for the plumes (`make plume-fields`, `make plume-share`; the actions pull both).
+  A run given to the Mac's keeper is now read as started (it said `pushed` only of one pushed at once).
+- **The play.** The lab says what a plume is solved by as the last landing was (`plume_numbers`): drops (its tip
+  dripping, not streaming), a drop's volume, its landing speed, g' from the two liquids' densities, the liquid's
+  kinematic viscosity and depth. The screen notes each step's landing as a drop (all of a step's drops one plume),
+  its run the nearest in the logs of its three numbers; at each frame each plume is read between its run's two frames
+  about its age, its lengths by its radius (stretched by its own twentieth), its depth so its run's floor is the
+  vessel's, leaning by its own little, summed on 48 x 96 over the liquid; it comes in over ARRIVE_S of the lab's time
+  and fades by the blend time and over its run's last fifth. The scene puts the grid in sets of the vessel's own after
+  a head row (its size, where it lies, the four mixes' sets); the shader reads its four columns between the cells, each
+  over the ray's chord through the liquid, as that band's mix's share of the ray (`Wet::plume`, `plume_w`).

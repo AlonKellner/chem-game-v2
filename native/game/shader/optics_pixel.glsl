@@ -2301,8 +2301,9 @@ struct Wet {
 	float a_w;
 	int b_on; // and b's
 	float b_w;
-	// (Stage 716) a drop's plumes there: each band's mix's set (lab::PLUME_SHARES), and its share of the ray's chord
-	ivec4 plume;
+	// (Stage 716) a drop's plumes there: each band's mix's set (lab::PLUME_SHARES; its first row's place, under nought:
+	// none), and its share of the ray's chord
+	vec4 plume;
 	vec4 plume_w;
 };
 
@@ -2316,7 +2317,7 @@ Wet liquid_place(int body, int rows, vec2 p) {
 	at.a_w = 0.0;
 	at.b_on = -1;
 	at.b_w = 0.0;
-	at.plume = ivec4(-1);
+	at.plume = vec4(-1.0);
 	at.plume_w = vec4(0.0);
 	// (Stage 112) a split vessel's gradient across: each side's band at the place's height, mixed by the share of the
 	// right's matter the error-function profile puts there (an absorbance is linear in what absorbs): on the left
@@ -2382,7 +2383,7 @@ Wet liquid_place(int body, int rows, vec2 p) {
 			float all = column.x + column.y + column.z + column.w;
 			if (chord > 0.0 && all > 0.0) {
 				at.plume_w = column / max(chord, all);
-				at.plume = ivec4(int(row_value(set + 7)), int(row_value(set + 8)), int(row_value(set + 9)), int(row_value(set + 10))) * (ROWS_PER_SET * ROW);
+				at.plume = vec4(row_value(set + 7), row_value(set + 8), row_value(set + 9), row_value(set + 10)) * float(ROWS_PER_SET * ROW);
 			}
 		}
 	}
@@ -2402,8 +2403,8 @@ float liquid_read(Wet at, int body, float nm) {
 	float plumed = at.plume_w.x + at.plume_w.y + at.plume_w.z + at.plume_w.w;
 	if (plumed > 0.0) {
 		for (int b = 0; b < 4; b++) {
-			if (at.plume[b] >= 0 && at.plume_w[b] > 0.0) {
-				depth = depth + at.plume_w[b] * row_at(at.plume[b], nm);
+			if (at.plume[b] > -0.5 && at.plume_w[b] > 0.0) {
+				depth = depth + at.plume_w[b] * row_at(int(at.plume[b] + 0.5), nm);
 			}
 		}
 		side = side * (1.0 - plumed);
@@ -2904,7 +2905,7 @@ Spot spot_none() {
 	s.wet.a_w = 0.0;
 	s.wet.b_on = -1;
 	s.wet.b_w = 0.0;
-	s.wet.plume = ivec4(-1);
+	s.wet.plume = vec4(-1.0);
 	s.wet.plume_w = vec4(0.0);
 	s.warm.kind = 0;
 	s.warm.k_in = 0.0;
