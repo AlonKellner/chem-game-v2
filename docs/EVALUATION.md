@@ -103,6 +103,17 @@ case may be its area's development case, marked so; an area has at most one.
   constant, the setup, the session or the bench; the scorer holds this by the run's other parts' hashes). Its why, the
   working before and after and the score before and after are logged in `frozen.json` and `docs/evaluation/VALIDATION.md`
   (`evaluate.py freeze CASE --harness WHY --e-before E`). The test set's rule is unchanged: frozen once.
+  (Stage 844; the user, 2026-12-22, through the inbox, verbatim: "I allow fixing the setup if it's really not matching the
+  experiment setup or if there's a bug in the setup or engine. I do not approve of exact calibration and setting values
+  following the values of the experiment. It could be used to try and find mistakes or inconsistencies with reality, but
+  never for actual fitting.") **A validation case's setup may be mended after a reading** where it does not match the
+  paper's apparatus or procedure, or where the setup or the engine has a bug: its session, bench and workings made to do
+  what the paper did. **Never is a run's value set to the experiment's own number**: not the paper's energy equivalent, not a
+  mass, a time or a grain moved toward a match; a quantity the paper measured in its apparatus (an energy equivalent, a
+  cell constant) is measured in the run's own, by the paper's procedure. A comparison with the paper's numbers may find a
+  mistake or an inconsistency with reality, never fit. Its why, both setups' hashes and both scores are logged in
+  `frozen.json` and `docs/evaluation/VALIDATION.md` (`evaluate.py freeze CASE --setup WHY --e-before E`). The test set's
+  rule is unchanged: frozen once.
 - **U_c** is what the uncertainty of the published conditions does to the result: the engine run at their ends.
 - **E = (engine − measured) / √(U² + U_c²).** A case is reproduced where |E| ≤ 1; one with several readings, where the root
   mean square of its E is.
