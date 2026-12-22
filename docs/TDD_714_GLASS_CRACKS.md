@@ -97,4 +97,18 @@ Under half: vacuum and vapour 0.42, antacid 0.40, rate 0.38, alum 0.36, bell_jar
 
 ## 6. Records and cost
 
-(filled from the records)
+`make records` (2026-12-22, on the branch with main to Stage 696): every experiment's session holds; no reading
+beyond its instrument's resolution (none listed by `make approvals`). What moved:
+
+- **The warnings, new readings**: each strain warning is a reading of its session (its time): copper_cycle (two, at
+  67.2 s), the demo, heating_curve, hydrate (43.9 s), magnesium_oxide, precipitate, specific_heat (277.8 s),
+  thermometer_ideal: §5's list.
+- **Digits far under their resolution**: nernst's conductivities, its pH and its temperatures in the thirteenth figure
+  (c4's 101366.94923961812 to …63452 uS/cm), entropy's and quota's alike. The stage reads temperatures
+  (`Simulation::temperature`, its cache `kept_thermal`) where nothing read them before; that a read moves the
+  thirteenth figure says a cache is filled at a different moment and kept: a kernel finding left for a stage of its
+  own (the reads change nothing the kernel holds).
+- `data/pace.json`: alum's and solubility's parts with their work.
+
+Cost: the stress a vessel a step, its contacts' effusivity from their fill (`chem::fill_of`), and the hoop reading
+once a profile is made (24 heights by 49 points of the kernel); the records' pace held.
