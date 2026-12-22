@@ -184,6 +184,37 @@ def decide(n, verdict, why, by="inbox", provisional=""):
     return e
 
 
+ALARM_AGAIN_H = 24.0  # (Stage 750) tools/alarms.py's: an answered alarm is not asked again sooner
+
+
+def alarm_words(summary):
+    """(Stage 750) An alarm's words, what grows as it waits taken out (alarms.same_alarm's); "" for any other request."""
+    if not (summary or "").startswith("ALARM:"):
+        return ""
+    return re.sub(r"\bfor \d+(\.\d+)? h\b|\(\d+ lands since\)|\s+", " ", summary).strip()
+
+
+def alarms_again(now=None):
+    """(Stage 750) Open alarm questions that ask again what the inbox answered in ALARM_AGAIN_H, answered at once with
+    that answer: a worktree on older tools (each make checks the alarms with its own alarms.py) asked SM1's 13 rows of
+    591 at 11:56, 12:09 and 12:31 (requests 261, 270, 274), each a turn of the inbox's. [(id, the earlier id)]."""
+    now = now or time.time()
+    every = requests()
+    done = []
+    for e in every:
+        words = alarm_words(e.get("summary"))
+        if e["status"] != "open" or kind_of(e) != "question" or not words:
+            continue
+        before = [x for x in every if x["id"] != e["id"] and x["status"] == "answered" and alarm_words(x.get("summary")) == words
+                  and now - (x.get("history") or [{"at": x.get("at", 0)}])[-1]["at"] < ALARM_AGAIN_H * 3600]
+        if not before:
+            continue
+        first = max(before, key=lambda x: x["history"][-1]["at"])
+        decide(e["id"], "answered", f"(Stage 750) the same alarm as request {first['id']}, answered there: {first.get('why', '')}")
+        done.append((e["id"], first["id"]))
+    return done
+
+
 def not_signed(rid, stage, branch):
     """(Stage 600) Why request RID is not the inbox's sign-off of STAGE on BRANCH (None: it is): make land's check of a
     commit `Stage N: signed off by the inbox, on the user's behalf (DATE; inbox request R)`."""
@@ -397,6 +428,16 @@ def self_test():
             raise AssertionError("an unknown kind taken")
         except ValueError:
             pass
+        # (Stage 750) an alarm asked again (its hours grown) answered as the first was; another alarm, or one answered
+        # over a day ago, left open
+        a1 = ask("ALARM: SM1, 13 rows new or worse on main at 0931013f8 for 2 h", kind="question", cwd=repo)
+        decide(a1, "answered", "Wall fixes it in 740")
+        a2 = ask("ALARM: SM1, 13 rows new or worse on main at 0931013f8 for 3 h", kind="question", cwd=repo)
+        a3 = ask("ALARM: main's verification failed at abc", kind="question", cwd=repo)
+        assert alarms_again() == [(a2, a1)] and load(a2)["status"] == "answered" and "Wall fixes it in 740" in load(a2)["why"]
+        assert load(a3)["status"] == "open" and alarms_again() == []
+        a4 = ask("ALARM: SM1, 13 rows new or worse on main at 0931013f8 for 30 h", kind="question", cwd=repo)
+        assert alarms_again(now=time.time() + 25 * 3600) == [] and load(a4)["status"] == "open"
         del os.environ["CHEM_INBOX"]
     print("inbox: self-test ok")
     return 0
@@ -451,6 +492,8 @@ def main(argv):
         save(e)
         return 0
     if args.cmd == "list":
+        for n, was in alarms_again():
+            print(f"inbox: request {n} answered as {was} was (the same alarm, asked again by older tools)")
         got = [e for e in requests() if args.all or e["status"] == "open"]
         print(f"inbox: {len(got)} {'requests' if args.all else 'open requests'}"
               + ("" if args.all else f"; {sum(e['status'] == 'escalated' for e in requests())} with the user"))

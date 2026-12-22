@@ -158,7 +158,44 @@ def prioritised(b, n):
 # self-test registered) rides the tooling lane: trains of their own, made and gated beside the game's (land/train-tools,
 # CI alone: the entries it reaches, by the impact map). A game train's verdict holds over a tooling train's land where
 # their files are apart (carried_over); a tooling train is gated again over a game train's.
-LANES = ("game", "tools")
+KINDS = ("game", "tools")
+# (Stage 743, docs/TDD_743_PARALLEL_LANES.md; Flow's design C (a), the user's yes 2026-12-22) Each kind has LAND_LANES
+# lanes (2): while its first lane's train runs, a second lane takes the oldest boarding branch alone, made on main and
+# gated beside it (land/train-2, land/train-tools-2: CI's 12-shard gate). Whichever passes first lands; the other's
+# verdict carries over that land as any lane's does (carried_over), else it is made again on the new main and gated
+# again. A second lane stacks no train on its own; a branch is one lane's at a time (claim). 91 of the last 120 trains
+# rode alone: the second train beside is what each waited for.
+LAND_LANES = max(1, int(os.environ.get("LAND_LANES") or 2))
+LANES = KINDS + tuple(f"{k}-{n}" for n in range(2, LAND_LANES + 1) for k in KINDS)
+
+
+def kind_of(which):
+    """(Stage 743) A lane's kind: "game" or "tools" ("game-2" a second game lane)."""
+    return which.split("-")[0]
+
+
+CLAIMED = {}  # (Stage 743) branch -> the lane whose train (or stacked train) carries it, while it runs
+CLAIM_LOCK = threading.Lock()
+
+
+def claim(which, branches):
+    """(Stage 743) Those of BRANCHES no other lane carries, taken for lane WHICH."""
+    with CLAIM_LOCK:
+        got = [b for b in branches if CLAIMED.get(b, which) == which]
+        for b in got:
+            CLAIMED[b] = which
+        return got
+
+
+def unclaim(which):
+    with CLAIM_LOCK:
+        for b in [b for b, w in CLAIMED.items() if w == which]:
+            del CLAIMED[b]
+
+
+def claimed_elsewhere(which):
+    with CLAIM_LOCK:
+        return {b for b, w in CLAIMED.items() if w != which}
 
 
 class PushLock:
@@ -223,7 +260,7 @@ def lane_elsewhere(which):
                 return json.loads(f.read() or "[]")
             except ValueError:
                 return []
-TOOLS_LANE_DIRS = ("tools/", ".github/", "docs/")
+TOOLS_LANE_DIRS = ("tools/", ".github/", "docs/", ".claude/")  # (Stage 749: the sessions' hooks and settings)
 TOOLS_LANE_FILES = ("Makefile", "gates.sh", "CHANGELOG.md", "GAME_SPEC.md", "CLAUDE.md", "README.md", ".gitignore",
                     ".gitattributes")
 SELF_TEST_CMAKE = "native/CMakeLists.txt"
@@ -278,7 +315,7 @@ def lane_of_entry(e, main=None):
     game's, as before Stage 375)."""
     if os.environ.get("LAND_LANE", "") == "game":
         return "game"
-    if e.get("lane") in LANES:  # (given at make land: LANE=game)
+    if e.get("lane") in KINDS:  # (given at make land: LANE=game)
         return e["lane"]
     main = main or main_now()
     key = (main, e.get("tip", ""))
@@ -296,7 +333,7 @@ def lane_of_entry(e, main=None):
 def in_lane(items, which, lane_of=None):
     """(Stage 375) ITEMS' entries of lane WHICH, in their order."""
     lane_of = lane_of or lane_of_entry
-    return [e for e in items if lane_of(e) == which]
+    return [e for e in items if lane_of(e) == kind_of(which)]  # (Stage 743: a second lane takes its kind's)
 
 
 def dequeued(items, branches):
@@ -356,6 +393,12 @@ NOT_ANSWERING = "GitHub not answering"
 OWN_GATE = {}  # tip -> (asked at, (verdict, commit judged, url, note))
 
 
+# (Stage 757) A branch whose own gate failed on golden records alone (verify_golden.*) boards, verdict 'records': Pack's
+# 693 and 675 merged main and their gates failed on the same eight records, which the train makes again on its tip;
+# 693 was out of the queue for three hours. LAND_RECORDS_BOARD=0: out of the queue, as before
+RECORDS_BOARD = os.environ.get("LAND_RECORDS_BOARD", "1")
+
+
 def own_gate(tip, api=None, now=None, failures=None, known=None):
     """(Stage 447) TIP's own gate: (verdict, the commit judged, its page, note) with verdict 'passed', 'running',
     'failed', 'main' (failed on main's known failures alone: not the branch's) or None (no gate judges it, GitHub not
@@ -384,6 +427,10 @@ def own_gate(tip, api=None, now=None, failures=None, known=None):
             note = ", ".join(sorted(entries)[:6]) + (f" and {len(entries) - 6} more" if len(entries) > 6 else "")
             if forgiven(entries, got_f.get("only_tests"), known if known is not None else main_known()):
                 v = "main"
+            elif RECORDS_BOARD != "0" and got_f.get("only_tests") and moved_ids(sorted(entries)):
+                # (Stage 757) golden records alone: the train makes them again on its tip (Stage 618's records_moved),
+                # and its full gate checks them; a reading beyond its resolution is listed for the user (Stage 597)
+                v = "records"
         except (ci.Offline, OSError, ValueError, KeyError, RuntimeError):
             pass
     out = (v, judged_sha, url, note)
@@ -602,24 +649,33 @@ def scratch_dir(n=0, lane="game"):
     """The train's scratch worktree; (Stage 309) N=1 the one stacked on it; (Stage 375) the tooling lane's apart."""
     _, primary = L.worktrees()
     return os.path.join(primary, ".claude", "worktrees", ("train" if not DRY else "train-dry")
-                        + ("-tools" if lane == "tools" else "") + ("2" if n else ""))
+                        + lane_suffix(lane) + ("2" if n else ""))
+
+
+def lane_suffix(lane):
+    """(Stage 743) "", "-tools", and a second lane's "-2", "-tools-2"."""
+    return ("-tools" if kind_of(lane) == "tools" else "") + ("-" + lane.split("-")[1] if "-" in lane else "")
 
 
 def tooling_scratch(scratch):
     """(Stage 656) Whether SCRATCH is one of the tooling lane's (scratch_dir's "-tools", "-tools2")."""
-    return re.search(r"-tools2?$", os.path.basename(os.path.normpath(scratch))) is not None
+    return re.search(r"-tools(-\d+)?2?$", os.path.basename(os.path.normpath(scratch))) is not None
 
 
 def train_ref(n=0, lane="game"):
     """(Stage 309) The branch CI's full gate runs on: land/train, land/train2 for the train stacked on it; (Stage 375)
     land/train-tools, land/train-tools2 for the tooling lane's (land/train* to CI and its readers alike)."""
-    return TRAIN_REF + ("-tools" if lane == "tools" else "") + ("2" if n else "")
+    return TRAIN_REF + lane_suffix(lane) + ("2" if n else "")
 
 
 def lane_of_ref(ref):
     """(Stage 375) The lane whose train REF is, and whether it is the stacked one: (lane, n)."""
     ref = ref or TRAIN_REF
-    return ("tools" if ref.startswith(TRAIN_REF + "-tools") else "game"), (1 if ref.endswith("2") else 0)
+    m = re.match(re.escape(TRAIN_REF) + r"(-tools)?(?:-(\d+))?(2)?$", ref)
+    if not m:
+        return ("tools" if ref.startswith(TRAIN_REF + "-tools") else "game"), (1 if ref.endswith("2") else 0)
+    kind = "tools" if m.group(1) else "game"
+    return kind + (f"-{m.group(2)}" if m.group(2) else ""), (1 if m.group(3) else 0)
 
 
 def sh(*args, cwd):
@@ -1596,7 +1652,7 @@ def gates(scratch, tip, entries, local_tier=None, ci=None, cancel=None, here=Non
             if EARLY.pop(tip, None):  # (Stage 397) gated here: CI's early run not wanted
                 cancel_early(tip, cancel=cancel)
             return verdict
-    if local_tier is None and lane_of_ref(ref)[0] == "tools":  # (Stage 375) its scratch has no build: CI alone
+    if local_tier is None and kind_of(lane_of_ref(ref)[0]) == "tools":  # (Stage 375) its scratch has no build: CI alone
         local_tier = lambda scratch, tip: ("ok", "(the tooling lane: CI's gate alone)")
     local_tier, ci, cancel = local_tier or fast_tier, ci or ci_gate, cancel or cancel_run
     box = {}
@@ -2125,8 +2181,9 @@ def unstacked(tip, carried, gating, why):
 def newer_entries(names, which="game", lane_of=None):
     """(Stage 309) The queue's branches not in a train under way (NAMES): queued since it was made; (Stage 375) of lane
     WHICH alone."""
+    taken = claimed_elsewhere(which)  # (Stage 743) a second lane's branch rides no stacked train of the first's
     with Queue() as q:
-        items = [e for e in q.items if e["branch"] not in names]
+        items = [e for e in q.items if e["branch"] not in names and e["branch"] not in taken]
     return lane(in_lane(items, which, lane_of))  # (Stage 371) the highest priority's alone
 
 
@@ -2189,8 +2246,10 @@ def conduct_once(entries, which="game"):
             made2, making = making.result, None
             if made2:
                 stacked = gated(made2)
-        if stacked is None and making is None and LAND_STACK != "0" and gating.alive():
+        if stacked is None and making is None and LAND_STACK != "0" and "-" not in which and gating.alive():
             newer = boarded(newer_entries(names, which), [e.get("stage") for e, _ in carried])  # (Stage 499: the queue's own rule, not past it)
+            got = claim(which, [e["branch"] for e in newer])  # (Stage 743: none a second lane took meanwhile)
+            newer = [e for e in newer if e["branch"] in got]
             if newer:
                 making = Making(newer, tip, which)
     local, state, url = gating.result
@@ -2270,7 +2329,52 @@ def note_flakes(tip, url, names, flakes, owner=None):
     return flakes
 
 
-def carried_over(which, tip, main_tip, new_main, changed_of=None, lane_of=None, gated_of=None, same_of=None):
+def soft_file(f):
+    """(Stage 746) A file two lands both change and still merge apart: the documents (every stage adds its lines)."""
+    return f.startswith("docs/") or f in ("README.md", "CLAUDE.md")
+
+
+HARD_REACH = re.compile(r"(\.(h|hpp|hh|inc|inl|cmake)$|(^|/)CMakeLists\.txt$|^data/|^native/datagen/|^native/tables/)")
+
+
+def game_reached(own, moved, impact_map=None):
+    """(Stage 746) The entries a game train's change (OWN: its game files) and main's (MOVED: main's game files since the
+    train was made) both reach, by the impact map's sources, data and test file; None where it cannot be told: a
+    header, a CMakeLists.txt, data/ or the generated tables' sources on either side (they reach every entry that
+    includes or embeds them, which the map does not hold), or a test file of the train's no entry is mapped from."""
+    if not own or not moved:
+        return []
+    if any(HARD_REACH.search(f) for f in set(own) | set(moved)):
+        return None
+    if impact_map is None:
+        import impact
+        impact_map = impact.load() or {}
+    if not impact_map:
+        return None
+    files_of = lambda m: {x for x in (m.get("sources") or []) if not x.startswith("gen:")} | set(m.get("data") or []) \
+        | ({m["test_file"]} if m.get("test_file") else set())
+    mapped = set()
+    both = []
+    own, moved = set(own), set(moved)
+    for name, m in impact_map.items():
+        files = files_of(m)
+        mapped |= files
+        if files & own and files & moved:
+            both.append(name)
+    tests = {f for f in own if f.startswith("native/tests/")}
+    if tests - mapped:
+        return None  # (a new test file's entries: what they read is not known yet)
+    return sorted(both)
+
+
+# (Stage 746, docs/TDD_746_GAME_CARRY.md; design C (b)) A game train's verdict over another game train's land: before, any
+# game file main changed meanwhile gated it again, and any file both changed (docs/ARCHITECTURE.md, which every stage
+# adds lines to) too. With two lanes of each kind (Stage 743) two game trains land side by side as a rule. It holds now
+# where the documents alone are both's, and no entry (the impact map's) reaches both changes. LAND_GAME_CARRY=0: as before.
+GAME_CARRY = os.environ.get("LAND_GAME_CARRY", "1")
+
+
+def carried_over(which, tip, main_tip, new_main, changed_of=None, lane_of=None, gated_of=None, same_of=None, reached_of=None):
     """(Stage 375) Whether a train's verdict, gated on TIP made on MAIN_TIP, holds on NEW_MAIN, main moved meanwhile by
     another lane's land: (holds, why). It holds where main moved by its versions alone; or, a game train (WHICH), where
     main moved by the tooling lane's files alone and none of them is the train's own. (Stage 656) A tooling train's
@@ -2283,6 +2387,7 @@ def carried_over(which, tip, main_tip, new_main, changed_of=None, lane_of=None, 
     moved = set(changed_of(main_tip, new_main)) - set(VERSION_FILES)
     if not moved:
         return True, "main moved by its versions alone"
+    which = kind_of(which)  # (Stage 743: a second lane's train as its kind's)
     if which == "tools":
         own = set(changed_of(main_tip, tip)) - set(VERSION_FILES) - set(ADDED_FILES)
         if TOOLS_CARRY != "1":
@@ -2312,12 +2417,27 @@ def carried_over(which, tip, main_tip, new_main, changed_of=None, lane_of=None, 
             return True, (f"main moved by {len(apart)} files that {len(scripts)} scripts the train's change reaches read "
                           f"({said(scripts)}): run again here on the new main")
         return True, f"main moved by {len(apart)} files no entry the train's change reaches reads"
-    both = sorted(moved & (set(changed_of(main_tip, tip)) - set(VERSION_FILES) - set(ADDED_FILES)))
+    own = set(changed_of(main_tip, tip)) - set(VERSION_FILES) - set(ADDED_FILES)
+    both = sorted(moved & own)
+    if GAME_CARRY == "1":  # (Stage 746) the documents both add to merge apart (remade_on: its merges again, the same)
+        same_of = same_of or same_file
+        both = [f for f in both if not soft_file(f) and not same_of(tip, new_main, f)]
     if both:
         return False, f"main and the train both changed {', '.join(both[:5])}"
-    if lane_of(main_tip, new_main) != "tools":
+    if lane_of(main_tip, new_main) == "tools":
+        return True, f"main moved by the tooling lane's {len(moved)} files alone, none the train's"
+    if GAME_CARRY != "1":
         return False, f"main moved by the game's files ({len(moved)})"
-    return True, f"main moved by the tooling lane's {len(moved)} files alone, none the train's"
+    game_moved = sorted(f for f in moved - set(ADDED_FILES) if not tooling_path(f) and not soft_file(f))
+    game_own = sorted(f for f in own if not tooling_path(f) and not soft_file(f))
+    if not game_moved:
+        return True, f"main moved by {len(moved)} documents and tooling files alone, none the train's"
+    reached = (reached_of or game_reached)(game_own, game_moved)
+    if reached is None:
+        return False, f"main moved by the game's files ({len(game_moved)}), what both reach not known (a header, CMake, data, a new test)"
+    if reached:
+        return False, f"main changed {len(game_moved)} game files that {len(reached)} entries the train's change reaches read: {', '.join(reached[:4])}"
+    return True, f"main moved by {len(game_moved)} game files no entry the train's change reaches reads (the impact map)"
 
 
 # (Stage 656, the inbox's q97, 2026-12-21) A tooling train's verdict over a game train's land. Before, any change of
@@ -2332,6 +2452,9 @@ TEST_SCRIPT = re.compile(r"(^|/)test_[\w-]+\.(py|sh)$")
 
 
 RECHECK_MOST_S = float(os.environ.get("LAND_RECHECK_MOST_S", "300"))  # (Stage 656) the longest script run again here
+# (Stage 756) the slots a recheck asks: two, not JOBS (six). On 12-22 13:20 a recheck of 22 scripts (26 s on six) waited
+# 402 s for six slots behind a record's run, was refused past five minutes, and the train was gated again on CI (23 min)
+RECHECK_SLOTS = int(os.environ.get("LAND_RECHECK_SLOTS", "2"))
 RECHECK = {}  # (Stage 656) a tooling train's tip -> the scripts both changes reach, run again on its new main's tip
 
 
@@ -2344,12 +2467,17 @@ def script_cost(name, costs=None):
     return costs.get(name, 60.0)
 
 
+def recheck_slots(names):
+    """(Stage 756) The slots a recheck of NAMES asks (and its ctest's -j)."""
+    return max(1, min(RECHECK_SLOTS, jobs(), len(names)))
+
+
 def recheck_here(scratch, tip, names, run=None):
     """(Stage 656) The scripts NAMES run on SCRATCH's tree at TIP (its listing's tree configured, nothing built), under
     the machine's slots: whether they passed (a wait for slots past a minute is no pass: gated again on CI)."""
     build = os.path.join(scratch, "native", LISTING_DIR)
     logf = os.path.join(L.cache_dir(), f"train.recheck.{tip[:9]}.log")
-    slots = [sys.executable, "-I", os.path.join(ROOT, "tools", "slots.py"), "run", "--slots", str(min(jobs(), len(names))),
+    slots = [sys.executable, "-I", os.path.join(ROOT, "tools", "slots.py"), "run", "--slots", str(recheck_slots(names)),
              "--kind", "test", "--name", "train-recheck", "--"]
     pattern = "^(" + "|".join(re.escape(n) for n in names) + ")$"
     env = dict(os.environ, SLOTS_WAIT_MOST_S="60")
@@ -2359,7 +2487,7 @@ def recheck_here(scratch, tip, names, run=None):
                 subprocess.run(["cmake", "-S", os.path.join(scratch, "native"), "-B", build, "-G", "Ninja",
                                 "-DCHEM_BUILD_EXTENSION=OFF", "-DCHEM_BUILD_TESTS=ON"], cwd=scratch, check=True,
                                stdout=f, stderr=subprocess.STDOUT, timeout=300)
-            rc = (run or subprocess.run)(slots + ["ctest", "-R", pattern, "-j", str(len(names)), "--output-on-failure",
+            rc = (run or subprocess.run)(slots + ["ctest", "-R", pattern, "-j", str(recheck_slots(names)), "--output-on-failure",
                                                   "--timeout", str(int(RECHECK_MOST_S * 3))],
                                          cwd=build, env=env, stdout=f, stderr=subprocess.STDOUT,
                                          timeout=RECHECK_MOST_S * 4).returncode
@@ -2430,7 +2558,9 @@ def gated_reached(tip, own, moved, scratches=None):
     too, by the ctest listing of TIP's tree (its scratch, configured in LISTING_DIR: about a second, nothing built) and
     the impact map. None where they cannot be told (no scratch at TIP, the configure or the listing failed)."""
     import impact
-    for scratch in (scratches if scratches is not None else [scratch_dir(0, "tools"), scratch_dir(1, "tools")]):
+    # (Stage 765) every lane's scratches: a second lane's tooling train (land/train-tools-2) had none listed, and 755's
+    # train 7b8de5b2d, CI ok at 14:43, was gated again in full (40 minutes, 109 runner-minutes) for it
+    for scratch in (scratches if scratches is not None else [scratch_dir(n, w) for w in LANES for n in (0, 1)]):
         if not os.path.isdir(scratch) or sh("rev-parse", "HEAD", cwd=scratch).stdout.strip() != tip:
             continue
         build = os.path.join(scratch, "native", LISTING_DIR)
@@ -2609,7 +2739,7 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
     found = None
     if LAND_CULPRIT != "0" and local == "ok" and (builds or not search):
         found = (builds or build_culprit)(tip, main_tip, carried, url)
-    if not found and LAND_CULPRIT != "0" and (search or lane_of_ref(ref)[0] != "tools"):  # (Stage 375: no build here)
+    if not found and LAND_CULPRIT != "0" and (search or kind_of(lane_of_ref(ref)[0]) != "tools"):  # (Stage 375: no build here)
         found = (search or culprit_search)(scratch_dir(lane_of_ref(ref)[1], lane_of_ref(ref)[0]), tip, main_tip, carried,
                                            local, url)
     if found:
@@ -2680,8 +2810,43 @@ def lane_round(which, entries, errors, stops, held=None):
     try:
         lane_trains(which, entries, errors, stops)
     finally:
+        unclaim(which)  # (Stage 743)
         if held is not None:
             held.close()
+
+
+def apart(own, theirs, reached_of=None):
+    """(Stage 765) Whether a game branch's change (OWN, its files) and a game train's (THEIRS) are apart as carried_over
+    holds a verdict over the other's land: no file both change but documents, and no entry both reach (the impact map;
+    not known: not apart)."""
+    both = [f for f in set(own) & set(theirs) if not soft_file(f) and f not in VERSION_FILES and f not in ADDED_FILES]
+    if both:
+        return False
+    game = lambda fs: sorted(f for f in fs if not tooling_path(f) and not soft_file(f) and f not in VERSION_FILES)
+    if not game(own) or not game(theirs):
+        return True
+    reached = (reached_of or game_reached)(game(own), game(theirs))
+    return reached is not None and not reached
+
+
+SECOND_APART = os.environ.get("LAND_SECOND_APART", "1")  # (Stage 765) 0: a second game lane takes the oldest, as before
+
+
+def apart_from(entries, theirs, main, changed_of=None, reached_of=None):
+    """(Stage 765, docs/TDD_765_SECOND_LANE_APART.md) ENTRIES a second game lane may take beside its first lane's train
+    (THEIRS: its entries), those apart from it (`apart`). Two game trains side by side, the second to pass was gated
+    again where main's land reached it: 05afb69b1, daa636ccd and a7ad82f4b on 12-22 13:00 to 15:15, CI ok each, then 35 to
+    80 minutes again (546 runner-minutes)."""
+    def three_dot(a, b):
+        r = L.git("diff", "--name-only", f"{a}...{b}", check=False)
+        if r.returncode != 0:
+            raise ValueError(f"{b[:9]} not read")
+        return [f for f in r.stdout.split() if f]
+    changed_of = changed_of or three_dot
+    theirs_files = set()
+    for e in theirs:
+        theirs_files |= set(changed_of(main, e["tip"]))
+    return [e for e in entries if apart(changed_of(main, e["tip"]), theirs_files, reached_of)]
 
 
 def lane_trains(which, entries, errors, stops):
@@ -2698,6 +2863,8 @@ def lane_trains(which, entries, errors, stops):
             outcome(e["branch"], "failed", train_hint=f"its tip {e['tip'][:9]} is gone: make land again")
     if which == "tools":
         log(f"the tooling lane: {', '.join(e['branch'] for e in entries)}")
+    elif "-" in which:  # (Stage 743)
+        log(f"the {which} lane (beside the {kind_of(which)} lane's train): {', '.join(e['branch'] for e in entries)} alone")
     try:
         (globals()["conduct_once"])(entries, which)
         errors[which] = ""
@@ -2760,6 +2927,7 @@ def conduct(args=None, restart=None, poll_s=None, lane_of=None, hand=None):
         main = main_now()
         elsewhere = {w: bs for w in LANES if w not in alive and (bs := lane_elsewhere(w)) is not None}  # (Stage 506)
         busy = {e["branch"] for w in alive for e in workers[w].entries} | {b for bs in elsewhere.values() for b in bs}
+        busy |= claimed_elsewhere("")  # (Stage 743) the stacked trains' too
         for which in LANES:
             entries = in_lane([e for e in items if e["branch"] not in busy], which,
                               lane_of or (lambda e: lane_of_entry(e, main) if main else "game"))
@@ -2767,11 +2935,26 @@ def conduct(args=None, restart=None, poll_s=None, lane_of=None, hand=None):
                 ask_waiting(entries)  # (Stage 489) their gates beside the train under way
                 continue
             # (Stage 447) a branch whose own gate failed: out; one whose gate runs: held for it
+            if "-" in which and kind_of(which) not in alive and kind_of(which) not in elsewhere:
+                continue  # (Stage 743) a second lane only beside its first's train: a free first lane takes them all
             entries = boarded(entries, idle=True)  # (Stage 736: the lane is free)
+            if "-" in which:  # (Stage 743) one branch, the oldest boarding, none its first lane's stacked train carries
+                entries = [e for e in entries if e["branch"] not in claimed_elsewhere(which)]
+                if kind_of(which) == "game" and SECOND_APART == "1" and main:
+                    first = kind_of(which)
+                    names = {e["branch"] for e in workers[first].entries} if first in alive else set(elsewhere.get(first) or [])
+                    theirs = [e for e in items if e["branch"] in names]
+                    try:
+                        entries = apart_from(entries, theirs, main) if theirs else entries
+                    except Exception as err:  # (a branch not to be read: the oldest, as before)
+                        log(f"the {which} lane: what is apart not told ({err})")
+                entries = entries[:1]
+            entries = [e for e in entries if e["branch"] in claim(which, [e["branch"] for e in entries])]
             if not entries:
                 continue
             held = lane_taken(which, [e["branch"] for e in entries])
             if held is None:
+                unclaim(which)
                 continue
             rounds += 1
             t = threading.Thread(target=lane_round, args=(which, entries, errors, stops, held), daemon=True)
@@ -3464,6 +3647,8 @@ def self_tests():
     self_test_630()
     self_test_632()
     self_test_506()
+    self_test_743()
+    self_test_765()
     self_test_348()
     self_test_355()
     self_test_358()
@@ -3645,6 +3830,7 @@ def self_test_656():
         L.cache_dir = lambda: d
         try:
             assert recheck_here(d, "T" * 40, ["a_self_test", "x_test"], run=ok)
+            assert recheck_slots(["a"] * 22) == min(2, jobs()) and recheck_slots(["a"]) == 1, "(Stage 756) two slots, not six"
             assert not recheck_here(d, "T" * 40, ["a_self_test"], run=bad)
         finally:
             L.cache_dir = saved_cache
@@ -3677,6 +3863,7 @@ def self_test_375():
     assert lane_of_change(["tools/train.py", ".github/workflows/gate.yml", "docs/TDD_375.md", "Makefile",
                            "CHANGELOG.md", "GAME_SPEC.md"]) == "tools"
     assert lane_of_change(["tools/train.py", "native/core/src/sim.cpp"]) == "game"
+    assert lane_of_change([".claude/settings.json", "tools/session_hooks.py"]) == "tools"  # (Stage 749)
     assert lane_of_change(["data/benches/a.json"]) == "game" and lane_of_change(["engines/godot/x.gd"]) == "game"
     assert lane_of_change(["run_tests_parallel.sh"]) == "game" and lane_of_change([]) == "tools"
     assert lane_of_change(["native/CMakeLists.txt"], lambda: cm("+" + st, "+    # (Stage 375) a note", "+")) == "tools"
@@ -3707,7 +3894,21 @@ def self_test_375():
     assert carried_over("game", "T", "M", "N", ch, ln) == (True, "main moved by the tooling lane's 1 files alone, none the train's")
     assert carried_over("game", "T", "M", "V", ch, ln)[0]  # (versions alone)
     assert carried_over("tools", "U", "M", "V", ch, ln)[0]
-    assert not carried_over("game", "T", "M", "G", ch, ln)[0]  # (a game train landed: gated again)
+    assert not carried_over("game", "T", "M", "G", ch, ln, reached_of=lambda o, m: ["lab_tests.lab.1"])[0]  # (a game train landed, an entry reaching both: gated again)
+    # (Stage 746) a game train over a game land: holds where no entry reaches both; not known: gated again
+    assert carried_over("game", "T", "M", "G", ch, ln, reached_of=lambda o, m: (o, m) == (["native/core/src/sim.cpp"], ["native/game/src/lab.cpp"]) and [])[0]
+    assert not carried_over("game", "T", "M", "G", ch, ln, reached_of=lambda o, m: None)[0]
+    imap = {"chem_tests.sim.1": {"sources": ["native/core/src/sim.cpp", "gen:builtin_tables.cpp"], "test_file": "native/tests/test_sim.cpp"},
+            "lab_tests.lab.1": {"sources": ["native/game/src/lab.cpp", "native/core/src/world.cpp"], "data": ["bench/x.json"],
+                                "test_file": "native/tests/game/test_lab.cpp"}}
+    assert game_reached(["native/core/src/sim.cpp"], ["native/game/src/lab.cpp"], imap) == []
+    assert game_reached(["native/core/src/world.cpp"], ["native/game/src/lab.cpp"], imap) == ["lab_tests.lab.1"]
+    assert game_reached(["native/core/src/sim.cpp"], ["bench/x.json", "native/tests/test_sim.cpp"], imap) == ["chem_tests.sim.1"]
+    assert game_reached(["native/core/include/chem/world.hpp"], ["native/game/src/lab.cpp"], imap) is None  # (a header)
+    assert game_reached(["native/core/src/sim.cpp"], ["data/species.json"], imap) is None  # (data: the tables)
+    assert game_reached(["native/tests/test_new.cpp"], ["native/game/src/lab.cpp"], imap) is None  # (a test not mapped)
+    assert game_reached(["native/core/src/sim.cpp"], ["native/game/src/lab.cpp"], {}) is None
+    assert game_reached([], ["native/game/src/lab.cpp"], imap) == []
     assert not carried_over("tools", "U", "M", "G", ch, ln, gated_of=lambda *a: None)[0]  # (Stage 656: not listed)
     assert not carried_over("tools", "U", "M", "N", ch, ln, same_of=lambda *a: False)[0]  # (both changed train.py)
     files[("M", "T")] = ["tools/train.py", "native/core/src/sim.cpp"]
@@ -3719,7 +3920,13 @@ def self_test_375():
     assert carried_over("game", "T", "M", "N", ch, ln) == (True, "main moved by the tooling lane's 2 files alone, none the train's")
     files[("M", "T")] = ["docs/WORKFLOW.md", "native/core/src/sim.cpp"]
     files[("M", "N")] = ["tools/train.py", "docs/WORKFLOW.md"]
-    assert not carried_over("game", "T", "M", "N", ch, ln)[0]  # (another document both changed: gated again)
+    assert carried_over("game", "T", "M", "N", ch, ln)[0]  # (Stage 746: another document both changed: merged apart)
+    saved_carry = GAME_CARRY
+    globals()["GAME_CARRY"] = "0"
+    try:
+        assert not carried_over("game", "T", "M", "N", ch, ln)[0]  # (LAND_GAME_CARRY=0: gated again, as before)
+    finally:
+        globals()["GAME_CARRY"] = saved_carry
     # a train made again on the new main
     e1, e2 = {"branch": "stage-1"}, {"branch": "stage-2"}
     files.update({("T", "T2"): ["tools/train.py", "GAME_SPEC.md"], ("M", "N"): ["tools/train.py"],
@@ -3848,9 +4055,100 @@ def self_test_506():
                 for t in seconds:
                     t.join(10)
             assert not over and len(seconds) == 1 and rcs == [0, 0], (over, rcs, said.getvalue())
-            assert order == [("game", ["stage-401"]), ("tools", ["stage-402"]), ("game", ["stage-403"])], order
+            # (Stage 743) the game lane's held by the conductor before: stage-403 rides the second game lane beside it
+            assert order[0] == ("game", ["stage-401"]) and sorted(order[1:]) == [("game-2", ["stage-403"]), ("tools", ["stage-402"])], order
             assert "this one ends with the game lane's train" in said.getvalue(), said.getvalue()
-            assert lane_elsewhere("game") is None and lane_elsewhere("tools") is None
+            assert all(lane_elsewhere(w) is None for w in LANES) and not CLAIMED
+        finally:
+            globals().update(saved)
+            if saved_dir is None:
+                os.environ.pop("LAND_STATE_DIR")
+            else:
+                os.environ["LAND_STATE_DIR"] = saved_dir
+
+
+def self_test_765():
+    """(Stage 765) A second game lane takes a branch apart from its first lane's train; every lane's scratch is listed."""
+    import contextlib
+    import io
+    none = lambda own, moved: []
+    some = lambda own, moved: ["lab_tests.x.1"]
+    unknown = lambda own, moved: None
+    assert apart(["native/game/src/a.cpp"], ["native/game/src/b.cpp"], none)
+    assert not apart(["native/game/src/a.cpp"], ["native/game/src/b.cpp"], some), "an entry both reach"
+    assert not apart(["native/game/src/a.cpp"], ["native/game/src/b.cpp"], unknown), "not known: not apart"
+    assert not apart(["bench/smooth/alum.json"], ["bench/smooth/alum.json"], none), "a file both change"
+    assert apart(["CHANGELOG.md", "native/game/src/a.cpp"], ["CHANGELOG.md", "tools/x.py"], unknown), "documents and tools"
+    files = {"t1": ["native/game/src/b.cpp"], "a": ["native/game/src/a.cpp"], "c": ["native/game/src/b.cpp"]}
+    got = apart_from([{"branch": "A", "tip": "a"}, {"branch": "C", "tip": "c"}], [{"branch": "T", "tip": "t1"}], "M",
+                     changed_of=lambda m, t: files[t], reached_of=none)
+    assert [e["branch"] for e in got] == ["A"], got
+    seen = []
+    globals_saved = globals()["scratch_dir"]
+    try:
+        globals()["scratch_dir"] = lambda n=0, lane="game": (seen.append((n, lane)), "/nonexistent")[1]
+        with contextlib.redirect_stdout(io.StringIO()):
+            saved_log = globals()["log"]
+            globals()["log"] = lambda *a, **k: None
+            try:
+                assert gated_reached("T" * 40, [], []) is None
+            finally:
+                globals()["log"] = saved_log
+    finally:
+        globals()["scratch_dir"] = globals_saved
+    assert (0, "tools-2") in seen and (0, "game-2") in seen, ("every lane's scratch looked at", seen)
+
+
+def self_test_743():
+    """(Stage 743) A second lane of each kind: its refs and scratch apart; one branch alone beside its first lane's
+    train, never while that lane is free; a branch one lane's at a time."""
+    import contextlib
+    import io
+    import tempfile
+    assert LANES == ("game", "tools", "game-2", "tools-2"), LANES
+    for w in LANES:
+        for n in ((0, 1) if "-" not in w else (0,)):
+            assert lane_of_ref(train_ref(n, w)) == (w, n), (w, n, train_ref(n, w))
+    assert [train_ref(0, w) for w in LANES] == [TRAIN_REF, TRAIN_REF + "-tools", TRAIN_REF + "-2", TRAIN_REF + "-tools-2"]
+    assert train_ref(1, "tools") == TRAIN_REF + "-tools2" and lane_of_ref(TRAIN_REF + "2") == ("game", 1)
+    assert tooling_scratch(scratch_dir(0, "tools-2")) and not tooling_scratch(scratch_dir(0, "game-2"))
+    assert len({scratch_dir(0, w) for w in LANES}) == 4 and kind_of("tools-2") == "tools"
+    assert carried_over("game-2", "T", "M", "V", lambda a, b: ["GAME_SPEC.md"] if b == "V" else ["x.cpp"])[0]
+    assert claim("game", ["a", "b"]) == ["a", "b"] and claim("game-2", ["b", "c"]) == ["c"] and claimed_elsewhere("game") == {"c"}
+    unclaim("game"), unclaim("game-2")
+    assert not CLAIMED
+    with tempfile.TemporaryDirectory() as d:
+        saved = {k: globals()[k] for k in ("conduct_once", "tools_print", "STOP_RETRY_S", "LAND_OWN_GATE")}
+        saved_dir = os.environ.get("LAND_STATE_DIR")
+        os.environ["LAND_STATE_DIR"] = d
+        try:
+            with Queue() as q:
+                q.items = [{"branch": f"stage-{n}", "tip": "x", "at": n, "stage": n} for n in (501, 502, 503)]
+            order, running, second = [], [], threading.Event()
+
+            def once(entries, which="game"):
+                names = [e["branch"] for e in entries]
+                assert which not in running
+                running.append(which)
+                order.append((which, names))
+                if which == "game" and len(order) == 1:  # (the first train: two more queued meanwhile, one rides beside)
+                    with Queue() as q:
+                        q.items += [{"branch": f"stage-{n}", "tip": "x", "at": n, "stage": n} for n in (504, 505)]
+                    second.wait(5)
+                    time.sleep(0.05)
+                if which == "game-2":
+                    second.set()
+                with Queue() as q:
+                    q.items = dequeued(q.items, set(names))
+                running.remove(which)
+                return names
+            globals().update(conduct_once=once, tools_print=lambda root=None: {}, STOP_RETRY_S=0, LAND_OWN_GATE="0")
+            with contextlib.redirect_stdout(io.StringIO()):
+                assert conduct(poll_s=0.01, lane_of=lambda e: "game") == 0
+            # the first lane free: all three its train's; then stage-504 beside it alone, stage-505 after
+            assert order[0] == ("game", ["stage-501", "stage-502", "stage-503"]), order
+            assert order[1] == ("game-2", ["stage-504"]) and order[2][1] == ["stage-505"] and len(order) == 3, order
+            assert all(lane_elsewhere(w) is None for w in LANES) and not CLAIMED
         finally:
             globals().update(saved)
             if saved_dir is None:
@@ -4806,6 +5104,16 @@ def self_test_447():
             assert got[0] == "main", got
             got = own_gate("t2", api=lambda p: {}, failures=mine, known=known)
             assert got[0] == "failed" and got[3] == "lab_tests.k.1, lab_tests.y.2", got
+            golden = lambda run: {"entries": {"shard": ["verify_golden.charles", "verify_golden.alum.2"]}, "only_tests": True}
+            got = own_gate("t4", api=lambda p: {}, failures=golden, known={})
+            assert got[0] == "records", ("(Stage 757) golden records alone board", got)
+            mixed = lambda run: {"entries": {"shard": ["verify_golden.charles", "lab_tests.y.2"]}, "only_tests": True}
+            assert own_gate("t5", api=lambda p: {}, failures=mixed, known={})[0] == "failed"
+            built = lambda run: {"entries": {"shard": ["verify_golden.charles"]}, "only_tests": False}
+            assert own_gate("t6", api=lambda p: {}, failures=built, known={})[0] == "failed", "a build's failure too: out"
+            board, held, out = boarding([{"branch": "b1", "tip": "t4"}, {"branch": "b2", "tip": "t2"}],
+                                        gate=lambda tip: {"t4": ("records", tip, "u", "x"), "t2": ("failed", tip, "u", "y")}[tip])
+            assert [e["branch"] for e in board] == ["b1"] and [e["branch"] for e, _ in out] == ["b2"], (board, out)
             def down(api, tip):
                 raise RuntimeError("503")
             commit_gate.judged = down
