@@ -1667,13 +1667,13 @@ Layer layer_at(int i, vec2 p, float across, float up) {
 			field_factors(bubble_phase * cycle.y, bubble_span * cycle.y);
 			field_moving = true;
 		}
-		if (field && cycle.z > 0.5) {
-			// (Stage 648, GAME_SPEC §12.5 A flame's fields) a flame with parts: every channel read at once at each place, its
-			// own channel's path and each part's apart (its first part's carried in its wall, its second's in its gas: a
-			// flame's have neither), the layer's path all of them (flame_parts)
-			vec4 parts = scene_vec(at + FLAME_PARTS);
+		if (field) {
+			// (Stage 648, GAME_SPEC §12.5 A flame's fields) a field: every channel read at once at each place, its own
+			// channel's path and a flame's parts' each apart (its first part's carried in its wall, its second's in its gas:
+			// a flame's have neither), the layer's path all of them (flame_parts)
+			vec4 parts = cycle.z > 0.5 ? scene_vec(at + FLAME_PARTS) : vec4(0.0);
 			vec4 pick = field_pick(more.z);
-			vec4 pick_one = field_pick(parts.x - float(FIELD_PART_SETS * (int(parts.x + 0.5) / FIELD_PART_SETS)));
+			vec4 pick_one = cycle.z > 0.5 ? field_pick(parts.x - float(FIELD_PART_SETS * (int(parts.x + 0.5) / FIELD_PART_SETS))) : vec4(0.0);
 			vec4 pick_two = cycle.z > 1.5 ? field_pick(parts.z - float(FIELD_PART_SETS * (int(parts.z + 0.5) / FIELD_PART_SETS))) : vec4(0.0);
 			float half_w = max(rect.z * 0.5, 1.0e-3);
 			float one = 0.0;
