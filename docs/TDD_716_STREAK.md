@@ -62,4 +62,49 @@ SM1: no frame changed the liquid's colours by more than 0.13 of the 0.58 the str
 | 716.1 | The lab: what lands counted, its blend times, `Lab::mixed` | done |
 | 716.2 | The screen: the streak's closed form, the scene's set, the shader's cone | done |
 | 716.3 | Tests (the lab's count and mixes; the streak's look and SM1); docs | done |
-| 716.4 | The gate, the walk of the titrations, the look (the starch's blue, the indicator's pink), the sign-off | in progress |
+| 716.4 | The gate, the walk of the titrations, the look (the starch's blue, the indicator's pink), the sign-off | rejected (§5) |
+| 716.5 | The plume's solver (`lab/drop_plume.hpp`, `drop_plume_solve.cpp`) and its tests | in progress |
+| 716.6 | Its table at build time (`chem_plumegen`, its rungs cached by key as the flames') | |
+| 716.7 | The screen: each drop by its age, a vessel's drops summed, its bands coloured by the kernel's mixes; the cone dropped | |
+| 716.8 | The shader: a liquid's plume grid read by its bands; tests (SM1, the look), docs, the sign-off | |
+
+## 5. The user's look and the plume (q241, q257)
+
+The user, at the look (request 241, 2026-12-22): "It looks quite silly and bad. If we're going for this, I think we'll
+need textures of colored drop plumes slowly mixing, simulated like we simulated the flames, and then displayed. It should
+then fade slowly as the color mixes into the liquid itself. The animation should give the feeling that a drop actually
+diffused into the liquid. It could either have realistic non symmetric swirling, or idealistic perfectly symmetrical
+plume, either case - it should look like the fluid simulation of a plume, should come in smoothly and fade out smoothly,
+and even maybe overlap with the plumes of other drops." The cone is dropped; what the lab gives (what lands, from which,
+its blend times, `Lab::mixed`) is kept.
+
+The design (question 257, a prototype's pictures; the inbox, provisionally on the user's behalf: B, the colour by the
+kernel's mix in share bands): a three-dimensional solve at build time of a drop landing in a liquid, a few seeds a rung,
+kept as what a view through the vessel sees at each age:
+
+- **The solve.** An incompressible flow on a staggered grid in a box (free-slip walls; the surface flat), the drop's
+  liquid a share weighing by its density's excess (Boussinesq), carried in flux form (MUSCL, Heun's rule: none made or
+  lost, a test holds it to 1e-9), the flow by MacCormack's rule (limited), an exact projection (cosine transforms across,
+  a tridiagonal down). The drop starts just under the surface, moving down at the speed its landing gives its ring.
+- **What is kept.** At each age, four share bands' columns along the line of sight (hats in the log of the share between
+  the knots 1, 1/4, 1/16, 1/64; under the last its share of it), on a 48 x 96 grid across the box's width and down it.
+- **The colour.** Each band's mix is the kernel's (`Lab::mixed` at the knots): a pixel's light is taken by each band's
+  mix over its column. The pink fades by itself where the drop is diluted past what neutralises it.
+- **The screen.** Each drop by its age (the lab's clock, a closed form); a vessel's drops summed into one grid (overlaps
+  add); a stream is drops at its rate. Eased in over 0.3 s (Stage 666), out over its last frames.
+
+
+### 5.1 What the drop's ring starts at, and what it is held to (sources found, 2026-12-22; read at 716.6)
+
+- **A ring forms** below a Weber number U (rho D / sigma)^1/2 of about 8 (Hsiao, Lichter and Quintero 1988, Phys. Fluids
+  31:3560, doi:10.1063/1.866872, abstract): a 3 mm water drop under about 1.2 m/s, every burette's and pipette's.
+- **Its speed**: Peck and Sigurdson 1995 (Exp. Fluids 18:351, doi:10.1007/BF00211391, abstract): a 2.6 mm water drop at
+  We 23.2 and 16.6 (about 0.80 and 0.68 m/s) makes a ring of Re_D about 320 to 390, some 0.13 m/s, about a sixth of its
+  landing speed; Saylor and Grizzard 2004 (Exp. Fluids 36:783, doi:10.1007/s00348-003-0760-4, full text): 3.6 mm drops
+  falling 4.8 to 46 mm, rings past 100 mm/s, oscillating with the drop's shape at landing. A drop set down at rest:
+  v0 = (6 sigma / (5 rho r))^1/2 from its surface's energy (Buah-Bassuah et al., arXiv nlin/0512011, full text).
+- **Its spread**: a ring's radius grows with its depth, alpha = dR/dz: 0.012 +- 0.003 for a ring with no weight, 0.24 +-
+  0.05 for a miscible turbulent thermal, buoyant rings between, rising with the Richardson number (Landeau, Deguen and
+  Olson 2014, JFM 749:478, doi:10.1017/jfm.2014.202, full text). The gate: a solved drop's alpha within that range, by
+  its Richardson number.
+- Not found: a measured time for an indicator's colour to vanish; laminar thermals of 0.1 to 1 % excess.
