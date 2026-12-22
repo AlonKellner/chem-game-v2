@@ -25,6 +25,16 @@ auto Ui::Impl::at_view(const std::vector<OpticsBody> &bodies, float s) const -> 
 		const float scale = (b.carried ? held : by_view ? vw.scale : 1.0f) * s;
 		const auto qx = [&](float x) { return s * (b.carried ? at_x + (x - hx) * held : by_view ? sx(x) : x); };
 		const auto qy = [&](float y) { return s * (b.carried ? at_y + (y - hy) * held : by_view ? sy(y) : y); };
+		// (Stage 721) its shimmer's own box (a tipped vessel's lip) as its body is; where its gas lands, on the bench's
+		// own view (what it falls onto is not in hand)
+		if (b.shimmer_box[2] > 0.0f) {
+			const float bx = b.shimmer_box[0], by = b.shimmer_box[1];
+			b.shimmer_box = { qx(bx), qy(by), b.shimmer_box[2] * scale, b.shimmer_box[3] * scale };
+		}
+		if (b.shimmer_ground[0] > 0.0) {
+			const float gy = static_cast<float>(b.shimmer_ground[0]);
+			b.shimmer_ground[0] = s * (in_view(b.x + b.w / 2.0f, gy) ? sy(gy) : gy);
+		}
 		b.x = qx(b.x);
 		b.y = qy(b.y);
 		b.axis_off *= scale;

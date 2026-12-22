@@ -1037,8 +1037,9 @@ auto Ui::Impl::compose() -> void {
 					// (its outflow over the lip half its mouth's height as it is tipped, Linden's: as wide as half that)
 					const double half_m = std::max(0.5 * (mouth.radius_m > 0.0 ? mouth.radius_m : g->widest() * 1e-2) * std::fabs(chem::portable::sin(static_cast<double>(body.angle))), 2e-3);
 					const shimmer::Wall lip{ 1e-3, half_m, half_m, half_m, room_k, 0.0 };
-					const shimmer::Shape shape = shimmer::of_wall(lip, room_k, mouth);
+					shimmer::Shape shape = shimmer::of_wall(lip, room_k, mouth);
 					if (shape.half_width_m > 0.0) {
+						shape.side_delta = shape.side_growth = 0.0; // (no wall: no sides' layer, its plume whole from the lip)
 						const float c = std::cos(body.angle), sn = std::sin(body.angle);
 						const auto turned_at = [&](float x, float y) { return std::array<float, 2>{ body.pivot_x + (x - body.pivot_x) * c - (y - body.pivot_y) * sn, body.pivot_y + (x - body.pivot_x) * sn + (y - body.pivot_y) * c }; };
 						// (the rim's other end as tipped: the higher of its two turns is the one it has)
