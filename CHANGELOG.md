@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## 0.778.0 (2026-12-22, Stage 778; the slots, fair to the big runs)
+
+- `docs/TDD_778_SLOTS_FAIR.md`. Tooling only: no behaviour of the lab and no record moves.
+- A run queued for more than 2 minutes is not backfilled past.
+- A run takes half the slots at most where its width can be cut, so two big runs go at once. Before, runs asking 6
+  slots waited a median of 101 s (90th percentile 283 s).
+
 ## 0.776.4 (2026-12-22, Stage 775; a train of gated branches asks CI for the commit tier)
 
 - `docs/TDD_775_COMMIT_TIER_TRAINS.md`. Tooling only: no behaviour of the lab and no record moves.
