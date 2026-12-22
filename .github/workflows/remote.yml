@@ -26,6 +26,7 @@ jobs:
     outputs:
       linux: ${{ steps.plan.outputs.linux }}
       tree: ${{ steps.plan.outputs.tree }}
+      main: ${{ steps.plan.outputs.main }}  # (Stage 789) main's commit the branch's gate merged, its tree this run's
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,6 +47,14 @@ jobs:
       parallel: ${{ steps.build.outputs.parallel }}  # (Stage 378) fewer at once while a land train's gate runs or waits
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: ${{ needs.plan.outputs.main != '' && '0' || '1' }}  # (Stage 789) a merge needs the history
+          filter: ${{ needs.plan.outputs.main != '' && 'blob:none' || '' }}
+      # (Stage 789, tools/remote.py gate_reuse) a check on a pushed tip its branch's gate ran on: that gate's tree (the
+      # branch merged with the main it merged), so its kit and its passes are this run's
+      - uses: ./.github/actions/merge-main
+        with:
+          rev: ${{ needs.plan.outputs.main }}
       - uses: ./.github/actions/setup-linux
         with:
           cache: ${{ needs.plan.outputs.tree == 'asan' && 'ccache-asan-linux' || 'ccache-linux' }}  # (Stage 235)
@@ -90,7 +99,7 @@ jobs:
           retention-days: 1
 
   shard-linux:
-    needs: build-linux
+    needs: [plan, build-linux]
     if: needs.build-linux.outputs.empty == 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 180
@@ -103,6 +112,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: true  # (godot_api_matches_binary reads godot-cpp's extension_api-*.json)
+          fetch-depth: ${{ needs.plan.outputs.main != '' && '0' || '1' }}  # (Stage 789) the build's tree, merged alike
+          filter: ${{ needs.plan.outputs.main != '' && 'blob:none' || '' }}
+      - uses: ./.github/actions/merge-main
+        with:
+          rev: ${{ needs.plan.outputs.main }}
       - uses: ./.github/actions/setup-linux
         with:
           ccache: "false"
