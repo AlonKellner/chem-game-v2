@@ -3,6 +3,7 @@
 # output and its exit code. sh chemsim.sh BINARY REPO_ROOT CASE (a ctest entry a case: native/CMakeLists.txt)
 set -u
 bin=$1 root=$2 case=$3
+case $bin in /*) ;; *) bin=$(pwd)/$bin ;; esac
 here=$root/native/tests/headless
 out=${TMPDIR:-/tmp}/chemsim_test.$$
 mkdir -p "$out"
@@ -66,13 +67,45 @@ exits)
 	exits 2 "$bin" run "$here/short.json" --bench no_such_bench.json; exits 2 "$bin" run "$here/short.json" --format xml
 	exits 2 "$bin" run "$here/short.json" --data no_such_folder ;;
 examples)
-	# every verb's help ends with an example that runs as written, from the repository's root (TDD 710 §2)
+	# every verb's help ends with an example that runs as written (TDD 710 §2): in the order help lists them, in a
+	# folder beside the repository's data (run's makes the save the later ones read)
+	mkdir -p "$out/ex" && ln -s "$root/data" "$out/ex/data" && cd "$out/ex" || exit 1
 	for v in $("$bin" help | sed -n 's/^  \([a-z]*\) .*/\1/p'); do
 		ex=$("$bin" help "$v" | sed -n '/^example:/{n;s/^  [^ ]* //;p;}')
 		[ -n "$ex" ] || { no "$v: no example"; continue; }
-		# shellcheck disable=SC2086
-		exits 0 "$bin" $ex
+		eval "exits 0 \"\$bin\" $ex"
 	done ;;
+resume)
+	# (Stage 717) a lab saved and gone on with is the lab that never stopped: run --from and step against one run
+	exits 0 "$bin" -q run "$here/short.json" --save "$out/whole.json" --digest; whole=$(cat "$out/stdout")
+	exits 0 "$bin" -q run "$here/lit.json" --save "$out/lit.json" --digest
+	exits 0 "$bin" -q run "$here/wait30.json" --from "$out/lit.json" --digest; [ "$(cat "$out/stdout")" = "$whole" ] || no "run --from: another lab"
+	exits 0 "$bin" step "$out/lit.json" --for 30s --save "$out/stepped.json"
+	exits 0 "$bin" diff "$out/whole.json" "$out/stepped.json"; grep -q '^the same lab' "$out/stdout" || no "step: another lab"
+	exits 0 "$bin" step "$out/lit.json" --for 0.5m; cmp -s "$out/stdout" "$out/stepped.json" || no "step to stdout: another save"
+	exits 0 "$bin" diff "$out/lit.json" "$out/whole.json" --json; grep -q '"same": false' "$out/stdout" || no "diff --json"
+	grep -q '"what": "celsius"' "$out/stdout" || no "diff: the flask's temperature not among the changes"
+	exits 2 "$bin" run "$here/wait30.json" --from "$out/lit.json" --bench data/benches/pressure.json
+	exits 2 "$bin" step "$out/lit.json" --for 30; exits 2 "$bin" step "$out/lit.json"; exits 2 "$bin" step no_such_save.json --for 1s
+	exits 2 "$bin" step "$here/short.json" --for 1s ;;
+until)
+	exits 0 "$bin" -q run "$here/short.json" --until 10s --save "$out/u10.json"
+	exits 0 "$bin" show "$out/u10.json" --json; grep -q '"seconds": 10.0' "$out/stdout" || no "--until 10s: not at 10 s"
+	exits 0 "$bin" -q run "$here/short.json" --until 1m --save "$out/u60.json"
+	exits 0 "$bin" show "$out/u60.json" --json; grep -q '"seconds": 60.0' "$out/stdout" || no "--until 1m: not at 60 s"
+	exits 2 "$bin" run "$here/short.json" --until soon ;;
+save)
+	exits 0 "$bin" -q run "$here/short.json" --save "$out/s.json" --out "$out/run"
+	exits 0 "$bin" read "$out/s.json" flask; grep -q '^flask celsius ' "$out/stdout" || no "read flask"
+	exits 0 "$bin" read "$out/s.json" --json; grep -q '"format": "chemsim-readings/1"' "$out/stdout" || no "read --json"
+	exits 0 "$bin" show "$out/s.json" flask; grep -q '^  H2O(l) ' "$out/stdout" || no "show flask: no water"
+	exits 0 "$bin" show "$out/s.json" --json; grep -q '"format": "chemsim-show/1"' "$out/stdout" || no "show --json"
+	exits 0 "$bin" export "$out/s.json" --format csv; cmp -s "$out/stdout" "$out/run/notebook.csv" || no "export SAVE: not run's notebook"
+	exits 0 "$bin" export "$out/run" --format wide --out "$out/w.csv"; cmp -s "$out/w.csv" "$out/run/notebook-wide.csv" || no "export RUN"
+	exits 0 "$bin" do "$out/s.json" '{"do": "valve", "burner": "burner", "to": 0}' --save "$out/off.json"
+	exits 1 "$bin" do "$out/s.json" '{"do": "heat", "burner": "burner", "vessel": "no_such_flask"}'
+	exits 2 "$bin" do "$out/s.json" '{"do": "valve", "burner": "burner", "to": 0, "too": 1}'; grep -q too "$out/stderr" || no "do: the stray key not named"
+	exits 2 "$bin" do "$out/s.json" 'not json'; exits 2 "$bin" export "$out/s.json" --format xml; exits 2 "$bin" read ;;
 *) no "no case $case"; ;;
 esac
 exit $failed

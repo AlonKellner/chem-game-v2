@@ -419,7 +419,8 @@ endif()
 # (Stage 711, T-HEAD-2, R-HEAD-1) chemsim: the lab from a shell for anyone (docs/TDD_710_CHEMSIM_COMMANDS.md), on the C API
 # and the formats' check; the repository not read at run time. Its name a build variable (TDD 710 §7.4: "for now").
 set(CHEMSIM_NAME "chemsim" CACHE STRING "the headless binary's name")
-add_executable(chemsim hosts/chemsim/chemsim.cpp)
+file(GLOB CHEMSIM_SOURCES CONFIGURE_DEPENDS hosts/chemsim/*.cpp)
+add_executable(chemsim ${CHEMSIM_SOURCES})
 target_link_libraries(chemsim PRIVATE chem_capi chem_lab)
 target_compile_definitions(chemsim PRIVATE "CHEMSIM_NAME=\"${CHEMSIM_NAME}\"")
 set_target_properties(chemsim PROPERTIES OUTPUT_NAME "${CHEMSIM_NAME}")
@@ -650,7 +651,7 @@ if(CHEM_BUILD_TESTS)
     target_link_libraries(capi_c_smoke PRIVATE chem_capi_shared)
     add_test(NAME capi_c_smoke COMMAND capi_c_smoke)
     # (Stage 711, T-HEAD-2) chemsim run as a person runs it: its output and its exit code, a case an entry
-    foreach(c help version species reactions check run run_out exits examples)
+    foreach(c help version species reactions check run run_out exits examples resume until save)
         add_test(NAME chemsim_${c} COMMAND sh ${CMAKE_SOURCE_DIR}/tests/headless/chemsim.sh $<TARGET_FILE:chemsim> ${CMAKE_SOURCE_DIR}/.. ${c})
         set_property(TEST chemsim_${c} APPEND PROPERTY LABELS "reads:native/tests/headless" "reads:data/sessions" "reads:data/benches" "reads:bench/sessions")
     endforeach()

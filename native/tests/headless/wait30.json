@@ -1,0 +1,8 @@
+{
+	"format": "chem-session/1",
+	"note": "chemsim's tests (Stage 717): short.json's second half, run on lit.json's save (--from)",
+	"bench": "../../../data/benches/pressure.json",
+	"script": [
+		{"do": "wait", "seconds": 30}
+	]
+}
