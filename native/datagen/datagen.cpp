@@ -135,6 +135,13 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 		for (size_t i = 0; i < static_cast<size_t>(chem::MAX_BASIS); ++i) {
 			cpp << (i ? ", " : " ") << "BasisCount{ " << (i < row.basis.size() ? row.basis[i].first : -1) << ", " << (i < row.basis.size() ? row.basis[i].second : 0) << " }";
 		}
+		cpp << " } }, { {"; // (Stage 780) a gas's own viscosity
+		for (size_t i = 0; i < static_cast<size_t>(chem::MAX_GAS_VISCOSITY); ++i) {
+			char point[80];
+			const chem::ViscosityPoint v = i < row.viscosity.size() ? row.viscosity[i] : chem::ViscosityPoint{};
+			std::snprintf(point, sizeof point, "%sViscosityPoint{ %.17g, %.17g }", i ? ", " : " ", v.kelvin, v.pascal_seconds);
+			cpp << point;
+		}
 		cpp << " } } },\n";
 	}
 	cpp << "};\n\n// the solution model (GAME_SPEC §10): data/solutions.json\nconstexpr IonDef IONS[] = {\n";

@@ -5374,3 +5374,46 @@ moderate fizz.
 **The game's own** (design): the listener 0.5 m from the bench; 0.1 Pa (74 dB SPL) written as full scale at full
 volume (a microphone near the bench: the room's own level, 94 dB SPL full scale, put a fizz under −50 dBFS at the
 default volume); a vessel's rates move to each frame's over 0.1 s and the volume over 0.03 s (SM1).
+
+## Gases' own viscosities (Stage 780)
+
+Each gas's own dynamic viscosity (`data/species.json`, a gas's `viscosity`: `kelvin` and `upa_s`, every 50 K), in
+place of air's for every gas (GAME_SPEC §6, Flow between vessels: a conduit's Reynolds number). Read between points
+linearly in ln µ against ln T, and on along the end points' slope beyond them (a power of T). Retrieved 2026-12-22.
+
+| Gas | Rows | µ at 300 K (µPa s) | Isobar | Source |
+|---|---|---|---|---|
+| H₂ | 200–600 K | 8.9385 | 1 atm | NIST Chemistry WebBook, *Thermophysical Properties of Fluid Systems* (Lemmon, McLinden and Friend), normal hydrogen |
+| He | 200–600 K | 19.930 | 1 atm | the same |
+| N₂ | 200–600 K | 17.890 | 1 atm | the same |
+| O₂ | 200–600 K | 20.652 | 1 atm | the same |
+| CO₂ | 250–600 K | 15.003 | 1 atm | the same |
+| CH₄ | 200–600 K | 11.136 | 1 atm | the same |
+| NH₃ | 200–600 K | 10.181 | 1 kPa | the same |
+| H₂O | 300–600 K | 9.7682 | 0.1 kPa | the same (IAPWS's) |
+| propane | 200–600 K | 8.1772 | 1 kPa | the same |
+| butane | 200–550 K | 7.4533 | 1 kPa | the same |
+| methanol | 300–600 K | 9.7142 | 1 kPa | the same |
+| cyclohexane | 300–600 K | 7.0574 | 1 kPa | the same |
+| dodecane | 300–600 K | 4.4122 | 10 Pa | the same |
+
+A condensable gas's isobar is one on which it is a vapour at its first row: the dilute gas's viscosity, which differs
+from 1 atm's by 0.07 % for N₂ and 0.06 % for CO₂ at 300 K (1 kPa against 1 atm) and 0.6 % for steam at 400 K (0.1 kPa
+against 1 atm). Held by `measured: each gas's viscosity is the NIST WebBook's (Stage 780)`: every gas at 300 K within
+1 %, and between rows at 325 and 475 K (the WebBook's own values there) within 1 %. Confidence: high (the reference
+correlations, 0.5–3 % by their authors).
+
+**None read** (`data/simplifications.json`, `gas_viscosity_air`): ethanol's, acetone's, propan-2-ol's, mercury's and
+iodine's vapours (the WebBook's fluids hold none of them), and a vapour a pack makes: air's (`solutions.json`,
+`gas_viscosity`).
+
+**Helium** (Stage 780): its atomic weight CIAAW's abridged 4.0026; its gas NIST-JANAF's (Chase 1998, He-001: Cp
+20.786, S 126.153 J/mol K at 298.15 K, its formation nought). Held by `measured: helium is NIST-JANAF's (Stage 780)`.
+
+**A mixture's** (code, `chem::wilke_viscosity`): Wilke's rule (Wilke 1950, *J. Chem. Phys.* 18, 517), µ = Σ x_i µ_i /
+Σ_j x_j Φ_ij, Φ_ij = [1 + (µ_i/µ_j)^½ (M_j/M_i)^¼]² / [8 (1 + M_i/M_j)]^½. Held to measured mixtures as Brokaw 1968
+(NASA TN D-4496, *Viscosity of gas mixtures*, Table I) tabulates them, each against the source's own pure gases:
+helium–argon at 293.15 K (Iwasaki and Kestin 1963): within 1.6 %; hydrogen–nitrogen at 292.15 K (Trautz and Baumann
+1929): 1.5 % over at 20 % hydrogen, 4.0 % at 51 %, 6.6 % at 67 % and 7.9 % at 81 % (Wilke's rule is known to overstate
+mixtures rich in hydrogen); air (N₂ 79 %, O₂ 21 %, the table's composition) within 0.4 % of Lemmon and Jacobsen's
+18.54 µPa s at 300 K.
