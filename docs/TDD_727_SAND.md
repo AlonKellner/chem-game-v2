@@ -40,4 +40,4 @@ T-PUZ-4 (docs/roadmap/ROADMAP.md, the puzzles' track: a new element, sand). The 
 | 727.1 | The data and its sources | Done |
 | 727.2 | The tests | Done |
 | 727.3 | Docs, the commit gate | Done |
-| 727.4 | The sign-off | |
+| 727.4 | The sign-off: the inbox, on the user's behalf (request 242); Year1 told once it lands | Done |
