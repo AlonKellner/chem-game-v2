@@ -5297,6 +5297,22 @@ NSRDS-NBS 36, a US government work, nvlpubs.nist.gov, SDS's table, p. 61 of the 
   this balance at all, at ionic strengths to 60 mM.
 
 
+## Magnesium oxide in acid (Stage 786)
+
+MgO(s) + 2 H+ -> Mg2+ + H2O at the oxide's surface, in series with the acid's transport to it (GAME_SPEC §7 Surface
+law), as copper oxide's (Majima's, above). Read 2026-12-22, from secondary sources only (low confidence).
+
+| Quantity | Value | Source | Class |
+|---|---|---|---|
+| Rate per area | 1.2e-4 mol/(m² s) at pH 1, 30 °C | Segall, Smart and Turner 1978, J. Chem. Soc. Faraday Trans. 1 74, 2907, as Fedoročková and Raschman 2006 (Chem. Listy 100, 337) tabulate it, Table I; 5e-4 below pH 1 | measured |
+| Order in H⁺ | 0.5 | the same table: 0.47-0.49 for MgO in HCl or HNO₃; Raschman and Fedoročková 2008 (Chem. Eng. Sci. 63, 576): 0.4-0.7 | measured |
+| Activation energy | 57 kJ/mol | Bugajski and Gamsjäger 1986 (Monatsh. Chem. 117, 763), in HCl, as Aguilar-Pozo et al. 2024 (Sep. Purif. Technol. 353, 128406) cite it | measured |
+| Prefactor | 2.5145e6 mol/(m² s) per (mol/kg)^0.5 | the law at 0.1 mol/kg H⁺ and 303.15 K set to the rate above | calibrated |
+
+Its heat is the tables' (Mg²⁺, water and MgO's enthalpies of formation: some −151 kJ/mol). In plain water the oxide's
+own hydroxide holds the hydrogen ions down, and it barely goes (Stage 786's test). Dead-burned MgO's negative order in
+strong acid (Raschman and Fedoročková 2004, 2006) is a sintered periclase's, not a lab's powder: left out.
+
 ## Sand (Stage 727)
 
 Sand, as a lab's washed white sand: pure alpha-quartz (SiO2, solid, its form "quartz"; the glass wall stays its own
