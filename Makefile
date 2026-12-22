@@ -189,14 +189,15 @@ check_re_all := .
 check_re_core := ^chem_
 check_re_lab := ^lab|^capi
 # (Stage 210) each through this machine's slots: refused, with its remote run said, when its past runs say it would
-# pass LOCAL_MOST_S here (make remote-check, the same arguments)
+# pass LOCAL_MOST_S here (make remote-check, the same arguments). (Stage 723) A filter's run of over a minute whose slots
+# are full here: that remote run at once (LOCAL=here: it waits here)
 check_hint = make remote-check $(if $(filter-out all,$(AREA)),AREA=$(AREA),)$(if $(TC), TC='$(TC)',)$(if $(LTC), LTC='$(LTC)',)$(if $(LSF), LSF='$(LSF)',)
 check: $(if $(TC),chem-tests,$(if $(LTC)$(LSF),lab-tests,core))
 ifneq ($(TC),)
-	@$(SLOT) --slots 2 --kind test --name "chem_tests -tc=$(TC)" --hint "$(check_hint)" -- \
+	@$(SLOT) --slots 2 --kind test --name "chem_tests -tc=$(TC)" --hint "$(check_hint)" --away "$(check_hint)" -- \
 		tools/doctest_run.sh $(BUILD_CORE)/chem_tests -tc="$(TC)" $(if $(filter 0,$(SKIP)),--no-skip,)
 else ifneq ($(LTC)$(LSF),)
-	@$(SLOT) --slots 2 --kind test --name "lab_tests -tc=$(LTC) -sf=$(LSF)" --hint "$(check_hint)" -- \
+	@$(SLOT) --slots 2 --kind test --name "lab_tests -tc=$(LTC) -sf=$(LSF)" --hint "$(check_hint)" --away "$(check_hint)" -- \
 		tools/doctest_run.sh $(BUILD_CORE)/lab_tests $(if $(LTC),-tc="$(LTC)",) $(if $(LSF),-sf="*$(LSF)",) $(if $(filter 0,$(SKIP)),--no-skip,)
 else
 	@$(SLOT) --slots $(CTEST_JOBS) --kind test --name "check $(AREA)" --hint "$(check_hint)" -- \
@@ -360,9 +361,11 @@ gate_hint = commit and push, then make remote-check: CI's commit gate (stage.yml
 gates:
 	LEVEL=merge $(SLOT) --slots $(JOBS) --kind gate --name gates -- ./gates.sh
 # (Stage 283) documents alone since the gate last passed: nothing to gate, no slots taken (tools/docs_only.py); a gate
-# refused for slots says how CI's commit gate takes it
+# refused for slots says how CI's commit gate takes it. (Stage 723) Slots full here: CI's commit gate on the worktree as
+# it stands, waited for (tools/remote.py gate; LOCAL=here: it waits here)
 gate:
-	@python3 -I tools/docs_only.py || LEVEL=commit $(SLOT) --slots $(JOBS) --kind gate --name gate --hint "$(gate_hint)" -- ./gates.sh
+	@python3 -I tools/docs_only.py || LEVEL=commit $(SLOT) --slots $(JOBS) --kind gate --name gate --hint "$(gate_hint)" \
+		--away "python3 -I tools/remote.py gate" -- ./gates.sh
 # (Stage 68) every sample of the truth's comparisons and every entry under the sanitizers: before a release, and when
 # a change touches what only the long plays reach (docs/WORKFLOW.md)
 gates-full:
@@ -758,6 +761,8 @@ status:
 	@python3 -I tools/status.py set --doing $(call text,DOING) --waiting $(call text,WAITING) --who $(call text,WHO)
 status-clear:
 	@python3 -I tools/status.py clear
+usage:
+	@python3 -I tools/usage.py $(if $(TOP),--top $(TOP)) $(if $(SINCE),--since $(SINCE))
 sessions-status:
 	@python3 -I tools/status.py show $(if $(filter 1,$(ALL)),--all)
 inbox:
