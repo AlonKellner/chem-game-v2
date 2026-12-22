@@ -21,4 +21,4 @@ a reading's working alone). The inbox first went on provisionally, then withdrew
 | # | Phase | State |
 |---|-------|-------|
 | 1 | VALIDATION.md and EVALUATION.md; `evaluate.py check`: 36 runs, 0 refused | done |
-| 2 | Sign-off | |
+| 2 | Sign-off | the inbox, on the user's behalf, 2026-12-22 (inbox request 451) |
