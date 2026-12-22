@@ -189,6 +189,27 @@ auto Ui::Impl::note_flows() -> void {
 		f.solid = v.solid_ml;
 		f.solids = std::move(solids);
 	}
+	// (Stage 720) a heap came or went by a tip only where another vessel lost or gained the same solid at the same moment:
+	// one a reagent poured in made where it is (a precipitate) is as the lab has it
+	std::vector<std::pair<const Flowing *, Flowing::Heaped *>> heaps_now;
+	for (auto &[id, f] : flowing) {
+		for (Flowing::Heaped &h : f.heaped) {
+			if (h.since == clock) {
+				heaps_now.push_back({ &f, &h });
+			}
+		}
+	}
+	for (size_t k = 0; k < heaps_now.size(); ++k) {
+		const Flowing *owner = heaps_now[k].first;
+		std::erase_if(heaps_now[k].second->of, [&](const SubstanceView &d) {
+			return std::none_of(heaps_now.begin(), heaps_now.end(), [&](const auto &other) {
+				return other.first != owner && std::any_of(other.second->of.begin(), other.second->of.end(), [&](const SubstanceView &e) { return e.species == d.species && (e.ml > 0.0) != (d.ml > 0.0); });
+			});
+		});
+	}
+	for (auto &[id, f] : flowing) {
+		std::erase_if(f.heaped, [](const Flowing::Heaped &h) { return h.of.empty(); });
+	}
 }
 
 auto Ui::Impl::flows_ml(const ItemView &v) const -> double {
