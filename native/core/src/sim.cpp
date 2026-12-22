@@ -19,6 +19,7 @@
 #include <array>
 #include <cmath>
 #include <bit>
+#include <cstdio>
 #include <cstdlib>
 #include <cstdint>
 #include <utility>
@@ -1903,6 +1904,19 @@ bool Simulation::conduct_heat_once() {
 			const double ta = l.a >= 0 ? ts[static_cast<size_t>(l.a)] : l.ta, tb = l.b >= 0 ? ts[static_cast<size_t>(l.b)] : l.tb;
 			const double ma = l.a >= 0 ? moved[static_cast<size_t>(l.a)] : 0.0, mb = l.b >= 0 ? moved[static_cast<size_t>(l.b)] : 0.0;
 			heat[l.edge] = l.g * ((ta - tb + l.d) * h + (ma - mb));
+		}
+		if (std::getenv("CHEM_PROBE_T2") != nullptr && h > 30000.0) { // (Stage 692, probe, to be removed) the long step's links
+			for (const Link &l : links) {
+				const int32_t ca = l.a >= 0 ? cell_of[static_cast<size_t>(l.a)] : -1, cb = l.b >= 0 ? cell_of[static_cast<size_t>(l.b)] : -1;
+				const double ta = l.a >= 0 ? ts[static_cast<size_t>(l.a)] : l.ta, tb = l.b >= 0 ? ts[static_cast<size_t>(l.b)] : l.tb;
+				std::fprintf(stderr, "HEAT link edge %zu%s cells %d->%d g %.6g d %.6g ta %.6f tb %.6f heat %.6g J\n", l.edge, l.edge >= edges.size() ? "(face)" : "", ca, cb, l.g, l.d, ta, tb, heat[l.edge]);
+			}
+			for (size_t u = 0; u < n; ++u) {
+				std::fprintf(stderr, "HEAT node cell %d c %.6g t0 %.6f ended %.6f mean %.6f source %.6g extra %.6g\n", cell_of[u], c[u], ts[u], ended[u], ts[u] + moved[u] / h, source[u], extra[u]);
+			}
+			for (const WallHeat &p : planned) {
+				std::fprintf(stderr, "HEAT planned %d->%d g %.6g p %.6g\n", p.from, p.to, p.g, p.p);
+			}
 		}
 		// (Stage 483) each node's change by its links alone: what its links carried, its source apart
 		for (size_t u = 0; u < n; ++u) {
