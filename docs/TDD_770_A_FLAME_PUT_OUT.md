@@ -54,6 +54,9 @@ of its liquid (the table's gas whose liquid it is), burnt from that gas's temper
 starved: the wick is fed nothing, the zone cools under its autoignition within seconds, and a match struck there does
 not keep it (it is starved while the match burns too). The state is read, never stored: nothing saved, nothing digested.
 
+**A room of it**: a bench's room may hold carbon dioxide to half its air (`co2_ppm` to 500000; before, a tenth), so a
+flame can be put out by the room's own air (the test's, and a teacher's bench) before it can stand in a vessel.
+
 **Entrainment in ordinary air** (condition 2): the zone's air exchange is as it was; entrainment enters only the starved
 test. No burner's behaviour moves: no record moves (the gate's verify-check and sessions-check hold every digest).
 

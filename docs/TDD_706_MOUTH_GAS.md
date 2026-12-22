@@ -21,7 +21,7 @@ The inbox, on the user's behalf:
 | 1 | Each gas's molar refractivity, sourced; the room's air from them is Edlen's within 1 % | data/shimmer.json `gases`, `shimmer::molar_refractivity` |
 | 2 | What a mouth sends: fluxes of index and weight, its own gas's index and density | `shimmer::mouth_of` (cloud::Source, as the screen shows it) |
 | 3 | One plume of the mouth's gas and the vessel's heat; a heavy gas's layer down the sides; the draughts' fade (SM1) | `shimmer::of_wall(w, room, mouth)` |
-| 4 | The screen: a vessel's shimmer with its mouth | ui_compose.cpp (`CloudField::shown`, `vessel_mouths`) |
+| 4 | The screen: a vessel's shimmer with its mouth | ui_compose.cpp (`vessel_mouths`: the mouth's source at the step, rounded as a cloud's) |
 | 5 | B: the aid, a setting (`gas_aid`, off), its colour a gas, S_TINT, the shader's tint | ui_settings.cpp, optics_scene, optics_pixel.glsl `shimmer_tinted` |
 | 6 | Pictures A and B, frame cost; the user's choice of B's default | the ask |
 
@@ -69,6 +69,12 @@ column, the same column A bends by, so the two never disagree. Steam (its cloud)
   past what no zoom shows (the Stage 380 cut, at 1e-5 rad).
 `test_shimmer_walls.cpp`: the beaker over a flame's plume now with its mouth's steam (0.7888 to 0.7896 where it begins).
 
+- The landing train's gate found the thread's first frame showing another flask's mouth than the frame without the
+  thread (`threaded.6`): the shimmer read the cloud's settled source, which reads how often the screen was made (the
+  thread makes one more over the first view). It reads the mouth's source at the step, rounded as a cloud's, as the
+  wall's heat is. The same gate found the aid's colours unentered by name (`colours/**`), the C smoke's vectors (a
+  source's six) and the shader's budget (+24 lines, +2 functions: the tint) not raised.
+
 ## 5. Findings
 
 - **A is mostly invisible at the lab's rates.** A beaker of carbon dioxide, stably heavy, sends some 0.25 mL/s; a gas
@@ -77,6 +83,16 @@ column, the same column A bends by, so the two never disagree. Steam (its cloud)
 - **A wet vessel's mouth has no buoyant exchange** (the kernel's `dry`: none while a liquid lies under its gas), so a
   gas over a liquid leaves by diffusion alone: 36 % hydrogen over a gram of water sends 1 mL/s, dry 42 mL/s (Epstein's
   exchange, empty in about two seconds, its plume seen). Written in SEPARATION.md's T-SEP-14, for P3.
+
+- The aid's first build took its gas's refractivity per metre of half width times that half width in pixels: about
+  1700 times too opaque, a solid patch. Unseen until a gas visibly flowed (the reference picture, `optics_picture`,
+  draws no shimmer and no aid: they are the display's; pictures of them are the display's frames, `OpticsFrames`). The
+  test "the aid tints a mouth's gas faintly" holds it: a dry beaker of hydrogen 0.9 s in changes the picture by 12 %,
+  at most a fifth of the way to its colour.
+- A vessel's plume is handed in from its sides' layer over a half width over its top (Stage 380). A mouth's gas with no
+  layer (a light one's) was so drawn from a half width over the mouth, a band apart from it; it is now whole a tenth of
+  a half width over its box. With the aid on, the plume is drawn as far up as its tint is seen (`Shape::tint_reach`),
+  past where its bend is under what any zoom shows; with it off, as before.
 
 ## 6. Given up, or left
 

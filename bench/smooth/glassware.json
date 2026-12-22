@@ -1,0 +1,36 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "glassware",
+	"unresolved": 0,
+	"million_samples": 18,
+	"rows": [
+		{
+			"step": 12,
+			"title": "Until it has run back",
+			"thing": "water",
+			"frames": 1,
+			"eye": 10.0,
+			"tiles": 2,
+			"owner": "Screen: Stage 719's rows, signed by the user (inbox request 249): the pipette's water arriving, the kind of Stage 691's (inbox question 178)"
+		},
+		{
+			"step": 15,
+			"title": "Until it is empty",
+			"thing": "receiver",
+			"frames": 2,
+			"eye": 9.1,
+			"tiles": 4,
+			"owner": "Screen: Stage 719's rows, signed by the user (inbox request 249): the pipette's water arriving, the kind of Stage 691's (inbox question 178)"
+		},
+		{
+			"step": 19,
+			"title": "Until it is empty",
+			"thing": "receiver",
+			"frames": 2,
+			"eye": 9.1,
+			"tiles": 4,
+			"owner": "Screen: Stage 719's rows, signed by the user (inbox request 249): the pipette's water arriving, the kind of Stage 691's (inbox question 178)"
+		}
+	],
+	"walked_on": "112c82eb66c329baac66c74ff36b5ece15a0fcff"
+}

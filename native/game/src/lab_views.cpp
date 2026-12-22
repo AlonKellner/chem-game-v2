@@ -1215,6 +1215,10 @@ auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const
 		v.plume_radius_cm = radius * 100.0;
 		v.plume_foot_cm = rod.foot * 100.0;
 		v.plume_rod = names[static_cast<size_t>(most - rod_mol.begin())];
+		if (column.gas_diameter_m > 0.0) { // (Stage 715) its bubbles a second, for the sound
+			v.plume_per_s = p.gas_m3_s / (3.14159265358979323846 / 6.0 * column.gas_diameter_m * column.gas_diameter_m * column.gas_diameter_m);
+			v.plume_bubble_cm = column.gas_diameter_m * 50.0;
+		}
 		for (size_t k = 0; k < rod_mol.size(); ++k) {
 			gas_mol += k == static_cast<size_t>(most - rod_mol.begin()) ? 0.0 : rod_mol[k]; // (any other rod's: through the liquid)
 		}
@@ -1241,6 +1245,14 @@ auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const
 		v.gas_radius_cm = b.gas_diameter_m * 50.0;
 		v.gas_rise_cm_s = b.gas_rise * 100.0;
 	}
+	// (Stage 715, GAME_SPEC §13.22) what the sound takes: the bubbles a second, the liquid, what crushes a steam bubble
+	v.steam_per_s = b.boiling ? b.per_second : 0.0;
+	v.gas_per_s = b.gas_diameter_m > 0.0 ? f.gas_m3_s / (3.14159265358979323846 / 6.0 * b.gas_diameter_m * b.gas_diameter_m * b.gas_diameter_m) : 0.0;
+	const bubbles::Water liquid = bubbles::water_at(f.bulk_c, &table());
+	v.liquid_kg_m3 = liquid.rho;
+	v.liquid_nu = liquid.nu;
+	v.liquid_pa = f.pressure_pa;
+	v.subcooled_pa = std::max(f.pressure_pa - f.water_activity * bubbles::saturation_pressure(kelvin, &table()), 0.0);
 }
 
 // (Stage 369, GAME_SPEC §11 Steam over a mouth) what an open mouth sends out into the room, a second: each gas by the
