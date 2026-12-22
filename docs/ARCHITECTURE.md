@@ -1408,6 +1408,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 737, `docs/TDD_737_PROVISIONAL.md`) `tools/inbox.py`: `decide(..., provisional)`, `NEVER_PROVISIONAL`; `wait` returns on a provisional escalation; `not_signed` takes it.
 - (Stage 736, `docs/TDD_736_IDLE_LANE_BOARDS.md`) `tools/train.py` `boarding(..., idle)`, `boarded(..., idle)`: a free lane boards the oldest held branch alone.
 - (Stage 743, `docs/TDD_743_PARALLEL_LANES.md`) `tools/train.py`: `KINDS`, `LANES` (+ game-2, tools-2), `kind_of`, `lane_suffix`, `claim`/`unclaim`/`CLAIMED`; second lanes beside their first's train, one branch each.
+- (Stage 746, `docs/TDD_746_GAME_CARRY.md`) `tools/train.py`: `soft_file`, `game_reached`, `GAME_CARRY`; `carried_over` for game trains by the impact map.
 - (Stage 730, `docs/TDD_730_SESSIONS_STUCK.md`) `tools/stuck.py`: the idle background sessions (their job state) whose wait has ended, `make sessions-stuck`.
 - (Stage 728, `docs/TDD_728_ALARMS_ASKED_ONCE.md`) `tools/alarms.py`: `asked_path` (`alarms_asked.json`), `asked_before` and `same_alarm` (an alarm asked once a day whatever tools ask), `MAIN_WORKFLOWS`.
 - (Stage 750, `docs/TDD_750_ALARMS_ANSWERED_AGAIN.md`) `tools/inbox.py`: `alarm_words`, `alarms_again` (run by `list`).

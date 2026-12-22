@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## 0.751.1 (2026-12-22, Stage 746; a game train's verdict over another game land)
+
+- `docs/TDD_746_GAME_CARRY.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A game train landing beside another is not gated again where nothing reaches both** (design C (b)): documents both
+  changed merge apart, and game files main changed meanwhile hold the verdict where no entry of the impact map reads
+  both changes (a header, CMake, data or an unmapped test: gated again). `LAND_GAME_CARRY=0`: as before.
+
 ## 0.751.0 (2026-12-22, Stage 751; documents over a failed gate are gated again)
 
 - `docs/TDD_751_DOCUMENTS_OVER_RED.md`. Tooling only: no behaviour of the lab and no record moves.

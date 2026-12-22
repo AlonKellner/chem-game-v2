@@ -2319,7 +2319,52 @@ def note_flakes(tip, url, names, flakes, owner=None):
     return flakes
 
 
-def carried_over(which, tip, main_tip, new_main, changed_of=None, lane_of=None, gated_of=None, same_of=None):
+def soft_file(f):
+    """(Stage 746) A file two lands both change and still merge apart: the documents (every stage adds its lines)."""
+    return f.startswith("docs/") or f in ("README.md", "CLAUDE.md")
+
+
+HARD_REACH = re.compile(r"(\.(h|hpp|hh|inc|inl|cmake)$|(^|/)CMakeLists\.txt$|^data/|^native/datagen/|^native/tables/)")
+
+
+def game_reached(own, moved, impact_map=None):
+    """(Stage 746) The entries a game train's change (OWN: its game files) and main's (MOVED: main's game files since the
+    train was made) both reach, by the impact map's sources, data and test file; None where it cannot be told: a
+    header, a CMakeLists.txt, data/ or the generated tables' sources on either side (they reach every entry that
+    includes or embeds them, which the map does not hold), or a test file of the train's no entry is mapped from."""
+    if not own or not moved:
+        return []
+    if any(HARD_REACH.search(f) for f in set(own) | set(moved)):
+        return None
+    if impact_map is None:
+        import impact
+        impact_map = impact.load() or {}
+    if not impact_map:
+        return None
+    files_of = lambda m: {x for x in (m.get("sources") or []) if not x.startswith("gen:")} | set(m.get("data") or []) \
+        | ({m["test_file"]} if m.get("test_file") else set())
+    mapped = set()
+    both = []
+    own, moved = set(own), set(moved)
+    for name, m in impact_map.items():
+        files = files_of(m)
+        mapped |= files
+        if files & own and files & moved:
+            both.append(name)
+    tests = {f for f in own if f.startswith("native/tests/")}
+    if tests - mapped:
+        return None  # (a new test file's entries: what they read is not known yet)
+    return sorted(both)
+
+
+# (Stage 746, docs/TDD_746_GAME_CARRY.md; design C (b)) A game train's verdict over another game train's land: before, any
+# game file main changed meanwhile gated it again, and any file both changed (docs/ARCHITECTURE.md, which every stage
+# adds lines to) too. With two lanes of each kind (Stage 743) two game trains land side by side as a rule. It holds now
+# where the documents alone are both's, and no entry (the impact map's) reaches both changes. LAND_GAME_CARRY=0: as before.
+GAME_CARRY = os.environ.get("LAND_GAME_CARRY", "1")
+
+
+def carried_over(which, tip, main_tip, new_main, changed_of=None, lane_of=None, gated_of=None, same_of=None, reached_of=None):
     """(Stage 375) Whether a train's verdict, gated on TIP made on MAIN_TIP, holds on NEW_MAIN, main moved meanwhile by
     another lane's land: (holds, why). It holds where main moved by its versions alone; or, a game train (WHICH), where
     main moved by the tooling lane's files alone and none of them is the train's own. (Stage 656) A tooling train's
@@ -2362,12 +2407,27 @@ def carried_over(which, tip, main_tip, new_main, changed_of=None, lane_of=None, 
             return True, (f"main moved by {len(apart)} files that {len(scripts)} scripts the train's change reaches read "
                           f"({said(scripts)}): run again here on the new main")
         return True, f"main moved by {len(apart)} files no entry the train's change reaches reads"
-    both = sorted(moved & (set(changed_of(main_tip, tip)) - set(VERSION_FILES) - set(ADDED_FILES)))
+    own = set(changed_of(main_tip, tip)) - set(VERSION_FILES) - set(ADDED_FILES)
+    both = sorted(moved & own)
+    if GAME_CARRY == "1":  # (Stage 746) the documents both add to merge apart (remade_on: its merges again, the same)
+        same_of = same_of or same_file
+        both = [f for f in both if not soft_file(f) and not same_of(tip, new_main, f)]
     if both:
         return False, f"main and the train both changed {', '.join(both[:5])}"
-    if lane_of(main_tip, new_main) != "tools":
+    if lane_of(main_tip, new_main) == "tools":
+        return True, f"main moved by the tooling lane's {len(moved)} files alone, none the train's"
+    if GAME_CARRY != "1":
         return False, f"main moved by the game's files ({len(moved)})"
-    return True, f"main moved by the tooling lane's {len(moved)} files alone, none the train's"
+    game_moved = sorted(f for f in moved - set(ADDED_FILES) if not tooling_path(f) and not soft_file(f))
+    game_own = sorted(f for f in own if not tooling_path(f) and not soft_file(f))
+    if not game_moved:
+        return True, f"main moved by {len(moved)} documents and tooling files alone, none the train's"
+    reached = (reached_of or game_reached)(game_own, game_moved)
+    if reached is None:
+        return False, f"main moved by the game's files ({len(game_moved)}), what both reach not known (a header, CMake, data, a new test)"
+    if reached:
+        return False, f"main changed {len(game_moved)} game files that {len(reached)} entries the train's change reaches read: {', '.join(reached[:4])}"
+    return True, f"main moved by {len(game_moved)} game files no entry the train's change reaches reads (the impact map)"
 
 
 # (Stage 656, the inbox's q97, 2026-12-21) A tooling train's verdict over a game train's land. Before, any change of
@@ -3769,7 +3829,21 @@ def self_test_375():
     assert carried_over("game", "T", "M", "N", ch, ln) == (True, "main moved by the tooling lane's 1 files alone, none the train's")
     assert carried_over("game", "T", "M", "V", ch, ln)[0]  # (versions alone)
     assert carried_over("tools", "U", "M", "V", ch, ln)[0]
-    assert not carried_over("game", "T", "M", "G", ch, ln)[0]  # (a game train landed: gated again)
+    assert not carried_over("game", "T", "M", "G", ch, ln, reached_of=lambda o, m: ["lab_tests.lab.1"])[0]  # (a game train landed, an entry reaching both: gated again)
+    # (Stage 746) a game train over a game land: holds where no entry reaches both; not known: gated again
+    assert carried_over("game", "T", "M", "G", ch, ln, reached_of=lambda o, m: (o, m) == (["native/core/src/sim.cpp"], ["native/game/src/lab.cpp"]) and [])[0]
+    assert not carried_over("game", "T", "M", "G", ch, ln, reached_of=lambda o, m: None)[0]
+    imap = {"chem_tests.sim.1": {"sources": ["native/core/src/sim.cpp", "gen:builtin_tables.cpp"], "test_file": "native/tests/test_sim.cpp"},
+            "lab_tests.lab.1": {"sources": ["native/game/src/lab.cpp", "native/core/src/world.cpp"], "data": ["bench/x.json"],
+                                "test_file": "native/tests/game/test_lab.cpp"}}
+    assert game_reached(["native/core/src/sim.cpp"], ["native/game/src/lab.cpp"], imap) == []
+    assert game_reached(["native/core/src/world.cpp"], ["native/game/src/lab.cpp"], imap) == ["lab_tests.lab.1"]
+    assert game_reached(["native/core/src/sim.cpp"], ["bench/x.json", "native/tests/test_sim.cpp"], imap) == ["chem_tests.sim.1"]
+    assert game_reached(["native/core/include/chem/world.hpp"], ["native/game/src/lab.cpp"], imap) is None  # (a header)
+    assert game_reached(["native/core/src/sim.cpp"], ["data/species.json"], imap) is None  # (data: the tables)
+    assert game_reached(["native/tests/test_new.cpp"], ["native/game/src/lab.cpp"], imap) is None  # (a test not mapped)
+    assert game_reached(["native/core/src/sim.cpp"], ["native/game/src/lab.cpp"], {}) is None
+    assert game_reached([], ["native/game/src/lab.cpp"], imap) == []
     assert not carried_over("tools", "U", "M", "G", ch, ln, gated_of=lambda *a: None)[0]  # (Stage 656: not listed)
     assert not carried_over("tools", "U", "M", "N", ch, ln, same_of=lambda *a: False)[0]  # (both changed train.py)
     files[("M", "T")] = ["tools/train.py", "native/core/src/sim.cpp"]
@@ -3781,7 +3855,13 @@ def self_test_375():
     assert carried_over("game", "T", "M", "N", ch, ln) == (True, "main moved by the tooling lane's 2 files alone, none the train's")
     files[("M", "T")] = ["docs/WORKFLOW.md", "native/core/src/sim.cpp"]
     files[("M", "N")] = ["tools/train.py", "docs/WORKFLOW.md"]
-    assert not carried_over("game", "T", "M", "N", ch, ln)[0]  # (another document both changed: gated again)
+    assert carried_over("game", "T", "M", "N", ch, ln)[0]  # (Stage 746: another document both changed: merged apart)
+    saved_carry = GAME_CARRY
+    globals()["GAME_CARRY"] = "0"
+    try:
+        assert not carried_over("game", "T", "M", "N", ch, ln)[0]  # (LAND_GAME_CARRY=0: gated again, as before)
+    finally:
+        globals()["GAME_CARRY"] = saved_carry
     # a train made again on the new main
     e1, e2 = {"branch": "stage-1"}, {"branch": "stage-2"}
     files.update({("T", "T2"): ["tools/train.py", "GAME_SPEC.md"], ("M", "N"): ["tools/train.py"],
