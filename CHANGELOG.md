@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 763; the remote runs' keeper stays up, on main's code)
+## 0.765.6 (2026-12-22, Stage 763; the remote runs' keeper stays up, on main's code)
 
 - `docs/TDD_763_KEEPER_STAYS.md`. Tooling only: no behaviour of the lab and no record moves.
 - The keeper of the remote runs held on this Mac stays up when nothing is held, so a worktree on older tools never starts
