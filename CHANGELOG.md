@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
+
+- `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
+- No impact map had been made since 12-19 (the coverage build solved the flame fields until its limit; one late shard threw
+  seven others' maps away), so gates ran again every entry whose test file had changed since. The map takes the gates'
+  flame fields, keeps what each shard mapped, and by day maps its stale entries again every three hours.
+- The golden replays, the keyboard's and the carry's are in the map, and `chem_tool verify ID` opens ID's files alone: a
+  new experiment no longer runs the other hundred's replays again.
+
 ## 0.765.0 (2026-12-22, Stage 765; a second game lane takes a branch apart from its first lane's train)
 
 - `docs/TDD_765_SECOND_LANE_APART.md`. Tooling only: no behaviour of the lab and no record moves.

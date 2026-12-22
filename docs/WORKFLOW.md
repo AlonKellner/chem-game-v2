@@ -608,6 +608,10 @@ always run. `make gate-clear-cache` empties it.
   `impact.yml`'s new map) and Sundays uncached, every two quiet hours between by reach. `make quick`'s fetch, which timed out on the
   map and the cover together (64 MB in 20 s) from 2026-12-05 on, takes the map alone; a failure is said and tried
   again in ten minutes, a map over two days old said.
+  (Stage 772) **An experiment's replay** (`verify_golden.ID`, `verify_keys.ID`) is in the map, and its key holds its own row
+  of the files every experiment shares (`impact.py`'s `BY_EXPERIMENT`). The map is made whole at night and its stale
+  entries (none mapped, or a test file changed) every three hours by day (`--only-stale`); a run's shards that ended
+  well are joined to the map before it (`impact.py join`, the artifact `impact-whole`), so a late shard loses its own alone.
 
 ## Local runs and remote runs
 
