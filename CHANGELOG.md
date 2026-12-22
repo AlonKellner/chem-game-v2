@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-21, Stage 672; the roadmap held to what has landed)
+## 0.690.2 (2026-12-21, Stage 672; the roadmap held to what has landed)
 
 - `docs/TDD_672_ROADMAP_AUDIT.md`. Documents only: no behaviour, no record moves.
 - **Every row of `docs/roadmap/` says Done (by which stages), Partly (what is left) or Open.** Of `ROADMAP.md` §2's 235:
