@@ -618,6 +618,14 @@ re-recorded). Everything else that is long goes to GitHub's runners.
   alone** changed since the gate last passed (`docs/`, `CHANGELOG.md`; `tools/docs_only.py`) takes no slots: nothing
   to gate; a gate refused for slots says to commit and push, CI's commit gate (`stage.yml`) gating the commit
   (Stage 477: asked, `make remote-check`).
+- (Stage 723, `docs/TDD_723_GATES_AWAY.md`) **Slots full: to GitHub's runners, not a wait.** A run with an away
+  command (`slots.py run --away`) whose slots would not be free within `SLOTS_AWAY_WAIT_S` (20 s), and which is a
+  gate or expected to take over `SLOTS_AWAY_S` (60 s), runs that command at once instead; so does one that would have
+  been refused past `LOCAL_MOST_S`. `make gate` goes to CI's commit gate on the worktree as it stands (`tools/remote.py
+  gate`: HEAD's own where the tree is HEAD's, else a snapshot commit's; asked on the branch where its pushed tip is
+  that commit, else on `gate/<branch>/<sha>`, a ref of its own deleted once the gate ends: the branch never moves),
+  waited for, its failures said; `make check TC=|LTC=|LSF=` goes to `make remote-check` with the same filter. A
+  quick check (a minute or less) stays here. `LOCAL=here`: wait here as before; `LOCAL=gpu|only` never go.
 - (Stage 541, `docs/TDD_541_FREE_CORES.md`) **A build starts on the slots that are free**, three (`SLOTS_LEAST`) or
   more, its `-j` cut to what it got: two builds of six never fitted in ten. Gates, tests and records keep their width.
   **A build expected to take 15 seconds or less** (`SLOTS_QUICK_S`) that no slot would take now has two places beside

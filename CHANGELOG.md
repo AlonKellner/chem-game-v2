@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 723; gates to GitHub's runners when this Mac's slots are full)
+
+- `docs/TDD_723_GATES_AWAY.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A gate or a long run no longer waits for this Mac's slots**: where they would not be free within 20 s, `make gate`
+  runs CI's commit gate on the worktree as it stands (`tools/remote.py gate`, its own `gate/` ref, the branch never
+  pushed) and `make check`'s filters of over a minute run `make remote-check`; a quick check stays here (`LOCAL=here`:
+  wait as before). The inbox, 2026-12-22: at 10:33 UTC the runners had room (22 of Pro's 40 jobs) while all 10 slots
+  were held, 7 runs waited, and the load was 29.6 on 12 cores.
+
 ## 0.709.0 (2026-12-22, Stage 709; the week's use of the plan by session)
 
 - `docs/TDD_709_USAGE.md`. Tooling only: no behaviour of the lab and no record moves.
