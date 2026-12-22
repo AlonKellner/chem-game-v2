@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 807; at most 6 branch gates asked at once)
+## 0.807.0 (2026-12-22, Stage 807; at most 6 branch gates asked at once)
 
 - `docs/TDD_807_GATES_CAPPED.md`. Tooling only: no behaviour of the lab and no record moves.
 - The conductor asks at most 6 branch gates at a time, the first 12 queued by priority, and holds the rest until a
