@@ -59,6 +59,10 @@ and the fin equation's profile along the wall; the edges between the glass and w
   stays: the first build counted both, and the crack's own picture (specific_heat's dish of a metal lump under a full
   flame) cracked at 4.8 s, the lump's contact read again each step as the floor warmed past it. That is the heat
   through the glass, which (a) reads.
+- A contact's liquid and its largest solid are each a contact of their own (a lump lying in water touches the glass
+  beside it): the second picture, the same dish dry on the flame and then cold water poured in, did not crack, the
+  lump's share of the floor (copper's, near 1) hiding the water's arrival (0.52). A test holds both: copper heated in a
+  dry beaker cracks nothing; cold water poured on its 314 °C floor beside it cracks it.
 - Saved: `cracked`, `crack_cm`, `crack_ticks`, `cracked_at` (since 714, written only when cracked). The rest is read
   again from the cells: a loaded lab's onsets start from nought.
 - CR1 (§18): checked on every checked step; its self-test in `test_shock.cpp`.
