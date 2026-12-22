@@ -201,10 +201,14 @@ class Offline(Exception):
 # read (gh api GET, run list, run view) is answered from one cache all sessions share while it is younger than
 # CI_READS_TTL_S; GitHub's rate limit (a 403 or 429 that names it) sets a backoff all sessions keep (60 s, doubled
 # to 15 minutes); near the limit (CI_READS_SOFT reads asked in the last minute) and in a backoff, a caller that is
-# not the conductor is answered from the cache however old, or waits, and the conductor is always asked first.
+# not the conductor is answered from the cache (however old in a backoff; no older than CI_READS_OLD_S near the limit,
+# and never where it asked afresh: Stage 676), or waits, and the conductor is always asked first.
 # Every question is logged (ci.py reads: who asked how much)
 READS_TTL_S = float(os.environ.get("CI_READS_TTL_S", "20"))
-READS_SOFT = int(os.environ.get("CI_READS_SOFT", "30"))  # questions a minute from this machine before the rest wait
+READS_OLD_S = float(os.environ.get("CI_READS_OLD_S", "600"))  # (Stage 676) over the soft limit alone, no answer older serves
+READS_SOFT = int(os.environ.get("CI_READS_SOFT", "60"))  # questions a minute from this machine before the rest wait
+# (Stage 676: 30 before, met by the waits of fifteen remote runs alone, with 4,870 of the hour's 5,000 left; 60 a minute
+# is 3,600 an hour, the rest the conductor's)
 BACKOFF_FIRST_S, BACKOFF_MOST_S = 60.0, 900.0
 READS_KEEP_S = 7200.0  # the log and the answers kept two hours
 PRIORITY = os.environ.get("CI_PRIORITY") == "1"  # the conductor's (tools/train.py conduct sets it)
@@ -318,7 +322,8 @@ def _ask(args):
 
 def gh(*args, fresh=False, now=time.time, sleep=time.sleep):
     """GitHub's answer to `gh ARGS` (Offline when there is none), through the shared reader (Stage 626). FRESH: a read
-    asked of GitHub whatever the cache holds (a mutation always is)."""
+    asked of GitHub whatever the cache holds (a mutation always is); (Stage 676) never answered from it, in a backoff
+    neither: Offline then."""
     args = list(args)
     d = reads_dir()
     read = is_read(args)
@@ -347,7 +352,10 @@ def gh(*args, fresh=False, now=time.time, sleep=time.sleep):
                 busy = _asked_lately(d, t) >= READS_SOFT
                 if not (off or busy):
                     break
-                if cached:  # an older answer serves while GitHub is spared
+                # an older answer serves while GitHub is spared; (Stage 676) over the soft limit alone, neither a fresh read
+                # nor one ten minutes old: it waits its turn and is asked (a branch pushed minutes before was read at
+                # its old tip, however long ago that was, and refused its gate)
+                if cached and not fresh and (off or t - cached["at"] <= READS_OLD_S):
                     _reads_log(d, "stale", args, t)
                     return cached["out"]
                 if off:
@@ -367,7 +375,7 @@ def gh(*args, fresh=False, now=time.time, sleep=time.sleep):
                            if was.get("until", 0) > t - BACKOFF_MOST_S else BACKOFF_FIRST_S)
                 _set_backoff(d, {"until": t + step, "step": step, "at": t, "who": who_asks()})
                 _reads_log(d, "limited", args, t)
-                if cached:
+                if cached and not fresh:
                     return cached["out"]
             elif d:
                 _reads_log(d, "asked", args, t)
@@ -1030,6 +1038,28 @@ def self_test_626():
                 assert False, "a read with no answer in a backoff is refused"
             except Offline as e:
                 assert "rate limit" in str(e) and len(asked) == 10
+            # (Stage 676) over the soft limit with no backoff: a young answer serves, a fresh read and an old one are asked
+            with tempfile.TemporaryDirectory() as d2:
+                os.environ["CI_READS_DIR"] = d2
+                n = len(asked)
+                assert gh(*q, now=now) == "a" and len(asked) == n + 1
+                for _ in range(int(READS_SOFT)):
+                    _reads_log(d2, "asked", ["api", "x"], clock[0] + READS_TTL_S)
+                clock[0] += READS_TTL_S + 1
+                assert gh(*q, now=now, sleep=lambda s: None) == "a" and len(asked) == n + 1
+                assert gh(*q, fresh=True, now=now, sleep=lambda s: None) == "a" and len(asked) == n + 2
+                clock[0] += READS_OLD_S + 1
+                for _ in range(int(READS_SOFT)):
+                    _reads_log(d2, "asked", ["api", "x"], clock[0])
+                assert gh(*q, now=now, sleep=lambda s: None) == "a" and len(asked) == n + 3
+                del asked[n:]
+                clock[0] = b["at"]
+                os.environ["CI_READS_DIR"] = d
+            try:                                                          # (Stage 676) a fresh read in it: never an old answer
+                gh(*q, fresh=True, now=now)
+                assert False, "a fresh read in a backoff is refused"
+            except Offline:
+                assert len(asked) == 10
             PRIORITY = True                                               # the conductor is asked first
             assert gh("api", "repos/o/r/conductor", now=now) == "a" and len(asked) == 11
             PRIORITY = False

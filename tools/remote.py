@@ -467,6 +467,12 @@ def submit(request, wait_after=True):
     return wait(ref) if wait_after else 0
 
 
+def poll_after(age):
+    """(Stage 676) The seconds to a run's next question, AGE seconds after it was made: a tenth of its age, a minute at
+    least and three at most. Fifteen waits on runs queued an hour asked twice a minute each, the machine's whole share."""
+    return min(3 * POLL_S, max(POLL_S, age / 10))
+
+
 def run_of(sha):
     out = json.loads(gh("api", f"repos/{repo()}/actions/runs?head_sha={sha}&per_page=20"))["workflow_runs"]
     out = [r for r in out if r.get("name") == "remote"]
@@ -567,7 +573,7 @@ def wait(what=None, most=float(os.environ.get("REMOTE_WAIT_S", "10800"))):
         if line != said:
             print(f"remote: {time.strftime('%H:%M:%S')} {line}", flush=True)
             said = line
-        time.sleep(min(POLL_S, max(0.0, end - time.time())))
+        time.sleep(min(poll_after(time.time() - (n.get("made") or time.time())), max(0.0, end - time.time())))
     if run is None or run["status"] != "completed":
         print(f"remote: not done after {most:.0f} s: {run['html_url'] if run else n['ref']}")
         return 4
@@ -913,6 +919,7 @@ def self_test_417():
 
 
 def self_test():
+    assert [poll_after(a) for a in (0, 300, 900, 7200)] == [60, 60, 90, 180]  # (Stage 676)
     # (Stage 378) a train's gate under way: a few shards at a time; none, or not to be asked: all
     with contextlib.redirect_stdout(io.StringIO()):
         none = lambda: (0, {})

@@ -25,6 +25,22 @@
   - **The soot a sooty flame lays on its glass** is read under that glass at the bench's gap.
   - **What is given up**: one vessel width, one height, the four floors (TDD §6).
 
+## 0.688.3 (2026-12-21, Stage 676; what an experiment costs is held in instructions, at its own land)
+
+- `docs/TDD_676_PACE_IN_INSTRUCTIONS.md`. Tooling only: no behaviour of the lab and no record of the lab's moves.
+- **Each experiment's cost is held by the instructions it takes, a quarter over its record** (`data/pace.json`'s
+  `work_all`, `work_most`; `rules.work_over`), in place of its CPU's share of a half where the machine counts them (the
+  Mac): the same within 0.3 % under any load, where the CPU's seconds move by half. A ceiling only falls, unless the user
+  accepts a slower pace (`make pace-work ONLY=... WHY='Stage N: ... (the user, DATE)'`).
+- **`make land` holds the short experiments** (`make pace-hold`, about a minute) where the branch changed the game or its
+  data: the commit gate's budget leaves the dearest out, and GitHub's runners count no instructions.
+- **A slowdown known is a second ceiling** (`owed`, with who owes the fix), said at the gate's end and held in its
+  turn within a twentieth: the 31 experiments Stage 591 made over a quarter dearer, their ceilings from before it. It takes the place of `check_pace.py`'s `CPU_KNOWN` (Stage 668).
+- **A branch's tip is asked of `git ls-remote`** by `commit_gate.py ask`; the shared GitHub reader answers no `fresh` read
+  from its cache and serves nothing over ten minutes old near its limit, now 60 questions a minute; `remote.py wait`
+  asks less often of an older run (Wall's and Artifact's reports: branches just pushed were refused their gate).
+- **A gate's pass is kept for the tree it ran**, not for a commit made while it ran (`gates.sh`).
+
 ## 0.688.2 (2026-12-21, Stage 673; Nernst's equation, the entropy of dissolving, Hess's law)
 
 - `docs/TDD_673_NERNST_ENTROPY_HESS.md` (T-Y1-1, R-Y1-1; experiments 24, 45 and 48).
