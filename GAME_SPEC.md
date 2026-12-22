@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.748.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.751.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -7382,7 +7382,9 @@ left button pours by hand while it is held (§13: the vessel goes to the other's
 where its liquid first leaves its lip, in half a second, and pours at a hand's pace, §13 above; let go,
 what runs dies away and it is upright again and back in the hand in half a second; pressed again before
 that, it goes back to pouring), and the right button opens the full
-menu. Dragging is for wires, sensing,
+menu. (Stage 691) One rule says what it pours into, for both buttons: any vessel but a condenser that stands in reach,
+on the bench, in a flask's neck, in a bath, on a balance or over a burner. In a guided step the left button says that the
+step asks for the menu. Dragging is for wires, sensing,
 sliders and the selection's rectangle: a drag over an item moves nothing.
 
 | Gesture | Command |
@@ -7603,6 +7605,10 @@ gestures, and a run with a tutorial is the same lab as one without.
 - **A step asks for all its text asks** (Stage 689). A step that has a thing set aside for a later step's sake checks that
   it is: `chem_tool skips` plays each experiment with each such gesture left out, and names the steps that pass without it
   and leave the play stuck later (none does).
+- **The button the card names** (Stage 691). A tutorial's players (§13.7) carry an item onto another with the button its
+  step's text names for it, the first "right-click" or "click" after "pick up"; where the text names none ("Pour the
+  acid into the flask"), with the right one where it pours into what is there. A text and the screen that part from each
+  other stop the player that tests the tutorial, as they stop a person.
 - **The clock waits for the player** (strict). While the step asks for a gesture, the lab's time does not
   pass; it runs only while every open check is waited on. The screen then advances the lab a
   second at a time and stops in the second the wait ends, at any speed: a player is never too
