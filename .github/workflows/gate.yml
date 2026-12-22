@@ -69,6 +69,10 @@ on:
       tier:
         type: string
         default: ""
+      # (Stage 815) a train's last merge's message, whose Gate-Must line names what no limit leaves out
+      message:
+        type: string
+        default: ""
 
 env:
   GATE_TIER: ${{ inputs.tier }}
@@ -100,10 +104,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
-      message:
-        description: (Stage 815) a train's last merge's message, whose Gate-Must line names what no limit leaves out
-        type: string
-        default: ""
       ASAN_OPTIONS: detect_leaks=0  # (Stage 235) the Mac's sanitizers check no leaks: the same entries on Linux
     outputs:
       shards: ${{ steps.plan.outputs.shards }}

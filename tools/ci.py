@@ -880,6 +880,34 @@ def compare():
     return 1 if off else 0
 
 
+JOB_KEYS = {"name", "needs", "if", "runs-on", "permissions", "environment", "concurrency", "outputs", "env", "defaults", "steps",
+            "timeout-minutes", "strategy", "continue-on-error", "container", "services", "uses", "with", "secrets"}
+
+
+def workflow_faults(flows):
+    """(Stage 815) What GitHub would refuse in FLOWS {path: (the YAML read, its text)} that parses all the same: a job's key
+    it has none of, a job that neither runs on a runner nor calls a workflow, an input read and not declared, and one given
+    to a workflow of ours that does not declare it. [said]."""
+    declared, out = {}, []
+    for f, (y, _) in flows.items():
+        on = y.get("on", y.get("true"))  # (YAML 1.1 reads the key `on` as true)
+        on = on if isinstance(on, dict) else {}
+        declared[f] = {k for kind in ("workflow_call", "workflow_dispatch") for k in ((on.get(kind) or {}).get("inputs") or {})}
+    for f, (y, text) in flows.items():
+        if "jobs" not in y:
+            continue  # (an action)
+        out += [f"{f}: inputs.{i} is not declared" for i in sorted(set(re.findall(r"\binputs\.([A-Za-z_][\w-]*)", "\n".join(
+            re.findall(r"\$\{\{.*?\}\}", text)))) - declared[f])]
+        for name, job in y["jobs"].items():
+            out += [f"{f}: {name}: no job has '{k}'" for k in sorted(set(job) - JOB_KEYS)]
+            if "runs-on" not in job and "uses" not in job:
+                out.append(f"{f}: {name}: no runs-on")
+            callee = str(job.get("uses", "")).removeprefix("./")
+            if callee in declared:
+                out += [f"{f}: {name}: {callee} has no input '{k}'" for k in sorted(set(job.get("with") or {}) - declared[callee])]
+    return out
+
+
 def self_test():
     self_test_682()
     """The pure parts: a check's name, a run's id, a land's gated run, the shadow's folding and agreement."""
@@ -1903,6 +1931,14 @@ def self_test_393():
         parsed = subprocess.run(["ruby", "-ryaml", "-e", "ARGV.each { |f| begin; YAML.load(File.read(f)); rescue Psych::SyntaxError => e; "
                                  "puts \"#{f}: #{e.message}\"; end }"] + files, capture_output=True, text=True, env=dict(os.environ, LC_ALL="C.UTF-8", RUBYOPT="-Ku"))
         assert files and parsed.returncode == 0 and not parsed.stdout.strip(), parsed.stdout + parsed.stderr
+        # (Stage 815) and is a workflow GitHub takes: an input put inside a job parsed as YAML, and GitHub refused the gate
+        read = subprocess.run(["ruby", "-ryaml", "-rjson", "-e", "puts JSON.generate(ARGV.map { |f| [f, YAML.load(File.read(f))] }.to_h)"] + files,
+                              capture_output=True, text=True, env=dict(os.environ, LC_ALL="C.UTF-8", RUBYOPT="-Ku"))
+        flows = {os.path.relpath(f, ROOT): (y, open(f, encoding="utf-8").read()) for f, y in json.loads(read.stdout).items()}
+        assert not workflow_faults(flows), workflow_faults(flows)
+        bad = {".github/workflows/a.yml": ({"true": {"workflow_call": {"inputs": {"x": {}}}}, "jobs": {"j": {"steps": [], "message": {}}}}, "${{ inputs.y }}"),
+               ".github/workflows/b.yml": ({"true": {"push": None}, "jobs": {"k": {"uses": "./.github/workflows/a.yml", "with": {"z": 1}}}}, "")}
+        assert len(workflow_faults(bad)) == 4, workflow_faults(bad)  # (no runs-on, a key no job has, an input undeclared, one not a's)
     # (Stage 787) a red main's recheck: two hours after the run that judged it began, and none going
     at = iso_s("2026-12-10T03:00:00Z")
     done = [dict(r, status="completed") for r in runs]
