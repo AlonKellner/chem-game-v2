@@ -94,21 +94,22 @@ private:
 	};
 	struct Voice {
 		double re = 0.0, im = 0.0; // a ring as a rotating phasor: its sample im
-		double hz = 0.0, decay = 0.0, rise = 0.0, age = 0.0;
-		double step_re = 0.0, step_im = 0.0;
+		double step_re = 0.0, step_im = 0.0; // a sample's turn and decay
+		double chirp_re = 0.0, chirp_im = 0.0; // the turn's own turn every TUNE samples: its pitch rising linearly in time
+		double swell_re = 1.0, swell_im = 0.0, swell_step_re = 1.0, swell_step_im = 0.0; // its swell's half turn
 		double left = 0.0, right = 0.0;
 		int until_tune = 0;
 		int n = 0, attack = 1; // its samples made, and its swell's
 	};
 	struct Pulse { // a collapse: one cycle of a sine over its time (no mean: the liquid rests after it)
 		double pa = 0.0, left = 0.0, right = 0.0;
+		double re = 1.0, im = 0.0, step_re = 1.0, step_im = 0.0; // its cycle as a turning phasor (no sine a sample)
 		double at = 0.0, length = 0.0; // samples, fractional: each collapse its own (no comb of equal pulses)
 	};
 	double uniform();
 	double exponential();
 	void spawn_ring(const Track &t, double radius, int rate, double excitation = 1.0);
 	void spawn_collapse(const Track &t, double radius, int rate);
-	static void tune(Voice &v, int rate);
 
 	uint64_t state_;
 	uint64_t sample_ = 0; // the samples made: the rates glide on its blocks, however the host asks

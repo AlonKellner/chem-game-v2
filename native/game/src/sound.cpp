@@ -139,14 +139,6 @@ bool Mixer::silent() const {
 	return tracks_.empty() && rings_.empty() && pulses_.empty();
 }
 
-void Mixer::tune(Voice &v, int rate) {
-	const double w = 2.0 * PI * v.hz * (1.0 + v.rise * v.decay * v.age);
-	const double k = chem::portable::exp(-v.decay / rate);
-	v.step_re = k * chem::portable::cos(w / rate);
-	v.step_im = k * chem::portable::sin(w / rate);
-	v.until_tune = TUNE;
-}
-
 void Mixer::spawn_ring(const Track &t, double radius, int rate, double excitation) {
 	if (rings_.size() >= MOST_RINGS) {
 		return;
@@ -163,14 +155,21 @@ void Mixer::spawn_ring(const Track &t, double radius, int rate, double excitatio
 	                            : chem::portable::pow(chem::portable::pow(a, k) + uniform() * (chem::portable::pow(b, k) - chem::portable::pow(a, k)), 1.0 / k);
 	Voice v;
 	v.re = ring_pa(r, g.hz, eps * excitation);
-	v.hz = g.hz;
-	v.decay = g.decay;
-	v.rise = d.rise;
+	// its pitch f0 (1 + rise beta t): a sample's turn at f0, turned again by a fixed angle every TUNE samples (linear
+	// in time: no sine or exponential a sample)
+	const double fall = chem::portable::exp(-g.decay / rate), w = 2.0 * PI * g.hz / rate;
+	v.step_re = fall * chem::portable::cos(w);
+	v.step_im = fall * chem::portable::sin(w);
+	const double dw = w * d.rise * g.decay * TUNE / rate;
+	v.chirp_re = chem::portable::cos(dw);
+	v.chirp_im = chem::portable::sin(dw);
+	v.until_tune = TUNE;
 	v.attack = std::max(1, static_cast<int>(std::lround(d.attack_cycles * rate / g.hz)));
+	v.swell_step_re = chem::portable::cos(PI / v.attack);
+	v.swell_step_im = chem::portable::sin(PI / v.attack);
 	const double angle = (t.now.pan + 1.0) * PI / 4.0;
 	v.left = chem::portable::cos(angle);
 	v.right = chem::portable::sin(angle);
-	tune(v, rate);
 	rings_.push_back(v);
 	++rings_made_;
 }
@@ -184,6 +183,8 @@ void Mixer::spawn_collapse(const Track &t, double radius, int rate) {
 	Pulse p;
 	p.pa = c.pa;
 	p.length = std::max(2.0, c.seconds * rate);
+	p.step_re = chem::portable::cos(2.0 * PI / p.length);
+	p.step_im = chem::portable::sin(2.0 * PI / p.length);
 	const double angle = (t.now.pan + 1.0) * PI / 4.0;
 	p.left = chem::portable::cos(angle);
 	p.right = chem::portable::sin(angle);
@@ -245,23 +246,36 @@ void Mixer::render(float *lr, int frames, int rate) {
 		double left = 0.0, right = 0.0;
 		for (Voice &v : rings_) {
 			// its swell over its first periods, a raised cosine
-			const double s = v.n < v.attack ? v.im * 0.5 * (1.0 - chem::portable::cos(PI * v.n / v.attack)) : v.im;
+			double s = v.im;
+			if (v.n < v.attack) {
+				s *= 0.5 * (1.0 - v.swell_re);
+				const double sr = v.swell_re * v.swell_step_re - v.swell_im * v.swell_step_im;
+				v.swell_im = v.swell_re * v.swell_step_im + v.swell_im * v.swell_step_re;
+				v.swell_re = sr;
+			}
 			++v.n;
 			left += s * v.left;
 			right += s * v.right;
 			const double re = v.re * v.step_re - v.im * v.step_im;
 			v.im = v.re * v.step_im + v.im * v.step_re;
 			v.re = re;
-			v.age += dt;
 			if (--v.until_tune == 0) {
-				tune(v, rate);
+				const double sr = v.step_re * v.chirp_re - v.step_im * v.chirp_im;
+				v.step_im = v.step_re * v.chirp_im + v.step_im * v.chirp_re;
+				v.step_re = sr;
+				v.until_tune = TUNE;
 			}
 		}
-		std::erase_if(rings_, [](const Voice &v) { return v.re * v.re + v.im * v.im < QUIET_PA * QUIET_PA; });
+		if (sample_ % TUNE == 0) { // (the faint ones let go a tune's samples at a time)
+			std::erase_if(rings_, [](const Voice &v) { return v.re * v.re + v.im * v.im < QUIET_PA * QUIET_PA; });
+		}
 		for (Pulse &p : pulses_) {
-			const double s = p.pa * chem::portable::sin(2.0 * PI * p.at / p.length);
+			const double s = p.pa * p.im;
 			left += s * p.left;
 			right += s * p.right;
+			const double pr = p.re * p.step_re - p.im * p.step_im;
+			p.im = p.re * p.step_im + p.im * p.step_re;
+			p.re = pr;
 			p.at += 1.0;
 		}
 		std::erase_if(pulses_, [](const Pulse &p) { return p.at >= p.length; });

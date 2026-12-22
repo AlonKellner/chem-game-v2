@@ -79,8 +79,12 @@ The new samples, rendered by the game's mixer (`chem_tool sound`), the boil alon
 - The rolling boil's bubbles are all near the floor's departure size; at the surface they have grown. A wider spread
   where the bulk is at its boiling point, if the user finds it still cartoonish.
 - The gas's γ is air's (1.4) for every gas: carbon dioxide's 1.29 would lower its pitch 4 %.
-- A steam rate of 31,000 a second keeps some 900 rings sounding; the mixer's cost at the boil is to be read in the
-  game's frame (a later stage's, with pouring).
+- **The mixer's cost**: the lab's boil (up to 31,000 steam bubbles a second, some 900 rings sounding) took 1.8 s of
+  this machine's time for 16 s of sound; each ring's rising pitch is now a fixed turn of its turn every 32 samples and
+  each collapse a turning phasor (no sine or exponential a sample), the faint rings let go every 32 samples: 0.73 s,
+  under 5 % of a core, some 0.4 to 0.5 ms of a 120 Hz frame at the heaviest boil, on Godot's main thread. To take it
+  off the frame: the mix on Godot's audio thread (an `AudioStreamPlaybackExtension`'s `_mix`, the scene handed over
+  each frame), a later stage's if the frame's time asks.
 - Flashback (the user's question): a premixed flame burning back down the burner's tube to its jet, when the gas's
   speed out of the tube falls below the flame's burning speed (gas turned low with the air hole open); the lab models
   it (`struck_back`, Torch's T-BURN). Its pop is the flame stage's.
