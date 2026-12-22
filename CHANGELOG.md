@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 797; the Godot suite ends)
+
+- `docs/TDD_797_SUITE_ENDS.md`. No behaviour of the lab, no record and nothing a player hears moves.
+- The lab run headless does not play its sound (`LAB_SOUND=1` does): since Stage 715 the Godot suite hung at its end in one
+  CI run in six. The suite has a time limit, and fails by it.
+
 ## 0.796.0 (2026-12-22, Stage 796; a queued branch's bases take its place)
 
 - `docs/TDD_796_BASES_INHERIT.md`. Tooling only: no behaviour of the lab and no record moves.
