@@ -45,7 +45,7 @@ Stage 715's boil (its sample `v2/boil.wav`) was loudest at its start and stayed 
 | The bubbly liquid's ring | its quarter wave over its depth at Wood's speed for the steam's share (`ItemView::steam_void`): ~3 kHz with 0.03 % steam, ~400 Hz with 2 %, ~150 Hz at the rolling boil's 15 % | (a) |
 | The wall's modes | a glass vessel's (n, 0) modes, n 2 to 5, French's thin shell lowered by its liquid; Q 30, at the vessel's sum (the rework: four times it was a fixed line at 3.3 kHz, a closed vessel's colour) | (a) |
 | Scattered sizes (the rework) | each steam bubble's radius drawn evenly in its logarithm within 1.6 times its departure radius either way (one size rang as one line) | (a) |
-| The open surface (the rework) | one steam bubble in 1000 reaches it grown 3 to 15 times its radius (a power law, exponent 2) and bursts: its cavity rings at 0.18 of a gas bubble's swing, its film clicks (1 ms of noise, 2e-4 Pa at 1 mm, growing as its area) | (a) |
+| The open surface (the rework) | one steam bubble in 1000 reaches it grown 3 to 15 times its radius (a power law, exponent 2; no wider than a quarter of the depth) and bursts: its open cavity rings at 0.25 of a gas bubble's swing and dies within 3 of its periods, its film clicks (1 ms of noise, 2e-4 Pa at 1 mm, growing as its area); a steam bubble rising whole swings 0.012 of a gas bubble's | (a) |
 | The levels | a steam bubble's swing 0.08 of a gas bubble's, a collapse 0.0004 of an empty cavity's pulse | calibrated to the references |
 
 ## The sample
@@ -59,11 +59,24 @@ The rework's (`v3/open/`): `boil.wav` the same heating, `rolling.wav` 10 s of th
 the four open references' (`ref_*_spectrum.png`). Its profile: −44 dBFS at first, −19 at its song, −18 to −19 at the
 rolling boil with 125–250 Hz on top, 4 kHz 13 dB and 8 kHz 16 dB under, a crest of 14 dB and bursts heard one by one.
 
+### Request 279 (the user: "both sound much better! However the balance of the rolling bubble sounds is a bit too
+high ... some of the bubbles make sounds which are wayyy too long for any real bubble in such a small vessel")
+
+- **The long tones** were the surface bursts' rings: a 1 cm bubble's own damping (δ ≈ kR, some 0.015) rang it for 0.1
+  to 0.3 s at 200–300 Hz. A burst's cavity is open to the air: it now dies within three of its periods, its width at
+  most a quarter of the liquid's depth. The open pans' low events last 20 to 50 ms in their spectrograms (2 s zooms,
+  `ref_197797_zoom.png`, `ref_181614_zoom.png`); the boil's now the same (`rolling_zoom.png`).
+- **The balance**: the bubbles rising whole now swing 0.012 of a gas bubble's (their 1–2 kHz hiss had come up once the
+  long rings went), the wall's modes at 0.4 of the sum. The rolling boil −28 dBFS, 8 dB under the song (the kettles' 5
+  to 8), 125 Hz–1 kHz within 4 dB of each other, 4 kHz 13 dB and 8 kHz 15 dB under, a crest of 18 dB and about one
+  burst a second over the bed (the pans: 14 to 18 dB, 0.1 to 1 a second). Left: a band near 1.1 kHz, the beaker's
+  open column over the liquid rung by the bubbles near its pitch, 4 dB over the low octaves.
+
 ## Checks
 
 - `test_sound.cpp`: Wood's equation at its limits; the wall's modes and a crushed bubble's size; a heated beaker
   quiet when cold, louder singing, its rolling boil low (over half its energy under 500 Hz, the song's under a tenth)
-  and impulsive (a crest over 12 dB), and heard from the bench's view (Stage 733).
+  and impulsive (a crest over 12 dB), quieter than its song by more than 3 dB, and heard from the bench's view (Stage 733).
 - No record moves.
 
 ## Open
@@ -81,4 +94,5 @@ rolling boil with 125–250 Hz on top, 4 kHz 13 dB and 8 kHz 16 dB under, a cres
 | The boil's model (size, burble, cloud, wall) | done |
 | The sample | done |
 | Rejected (request 263: closed, a kettle's); reworked against open pans | done |
+| Rejected (request 279: rolling too loud, rings too long); bursts damped as open cavities, rising bubbles quieter | done |
 | Sign-off | open |

@@ -437,7 +437,7 @@ TEST_CASE("sound: a glass vessel's wall rings in its (n, 0) modes, higher in n, 
 	MESSAGE("a 250 mL beaker's (2, 0): " << dry2 << " Hz empty, " << wet2 << " Hz 8 cm full; (3, 0) " << dry3 << " Hz");
 }
 
-TEST_CASE("sound: a heated beaker's boil starts quiet, sings louder as its bulk warms, and at its rolling boil goes low, as open pans do, its surface's bursts heard one by one (Stage 733)") {
+TEST_CASE("sound: a heated beaker's boil starts quiet, sings louder as its bulk warms, and at its rolling boil goes quieter and low, as open pans do, its surface's bursts heard one by one (Stage 733)") {
 	// three moments of the lab's own heated beaker (test_sound's trace): 30 C, 60 C, at the boil
 	const auto at = [](double per_s, double pa, double k, bool surface, double end_m, double void_share) {
 		Source s = fizzing(0.0, "beaker");
@@ -477,7 +477,7 @@ TEST_CASE("sound: a heated beaker's boil starts quiet, sings louder as its bulk 
 	                << " rolling; crest " << song[2] << " dB singing, " << rolling[2] << " rolling");
 	CHECK(song[0] > cold[0] + 6.0);
 	CHECK(song[0] < -12.0); // (not the 715 sample's -10)
-	CHECK(std::abs(rolling[0] - song[0]) < 6.0);
+	CHECK(rolling[0] < song[0] - 3.0); // (request 279: the rolling boil under the song, as the kettles)
 	CHECK(rolling[1] > 2.0 * song[1]); // (the references: open pans' energy under 500 Hz at the boil)
 	CHECK(rolling[2] > 12.0); // (their crest, 14 to 16 dB: single bursts heard)
 }
