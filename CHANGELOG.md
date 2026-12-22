@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## 0.749.0 (2026-12-22, Stage 749; .claude/ rides the tooling lane)
+
+- `docs/TDD_749_CLAUDE_TOOLING_LANE.md`. Tooling only: no behaviour of the lab and no record moves.
+- A change to `.claude/` (the sessions' hooks and settings) rides the tooling lane, not the game's.
+
 ## 0.748.2 (2026-12-22, Stage 735; the train's gate in 24 shards on 40 runners)
 
 - `docs/TDD_735_TRAIN_IN_24.md`. Tooling only: no behaviour of the lab and no record moves.
