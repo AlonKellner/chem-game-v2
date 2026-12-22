@@ -507,6 +507,29 @@ def own_gate(tip, api=None, now=None, failures=None, known=None):
     return out
 
 
+# (Stage 807, docs/TDD_807_GATES_CAPPED.md; Gate, 2026-12-22 20:46: branch gates held 22 runners, the trains 12) at most
+# GATES_MOST branch gates asked and not yet judged at once, and while a train runs only the first GATES_AHEAD queued
+# behind it (by priority) asked: the trains first on the runners. One not asked for the cap is held, not boarded gateless
+GATES_MOST = int(os.environ.get("LAND_GATES_MOST", "6"))
+GATES_AHEAD = int(os.environ.get("LAND_GATES_AHEAD", "12"))
+CAPPED = "capped"
+
+
+def gates_in_flight(gate=None, now=None):
+    """(Stage 807) The tips whose own gate this conductor asked, within OWN_GATE_WAIT_S, not yet judged."""
+    gate = gate or own_gate
+    now = time.time() if now is None else now
+    return [t for t, at in list(OWN_GATE_ASKED.items())
+            if now - at < OWN_GATE_WAIT_S and gate(t)[0] in (None, "running")]
+
+
+def capped_ask(b, tip, gate=None, ask=None, now=None):
+    """(Stage 807) ask_gate, unless GATES_MOST gates run already: then CAPPED (true: its entry held for it)."""
+    if tip not in OWN_GATE_ASKED and GATES_MOST > 0 and len(gates_in_flight(gate, now)) >= GATES_MOST:
+        return CAPPED
+    return (ask or ask_gate)(b, tip)
+
+
 def ask_gate(b, tip, api=None, ask=None, now=None):
     """(Stage 477) TIP's own gate asked on B (stage.yml dispatched; once a tip, not waited for): whether it was."""
     now = time.time() if now is None else now
@@ -542,7 +565,7 @@ def boarding(entries, gate=None, now=None, asker=None, idle=False):
     one that would ride alone (the only entry whose gate has not failed) boards at once, its gate asked or running or
     not: its train's full gate holds all a commit gate would, and the gate it would wait for judges only it."""
     gate = gate or own_gate
-    asker = asker or ask_gate
+    asker = asker or (lambda b, tip: capped_ask(b, tip, gate))  # (Stage 807: capped, held)
     now = time.time() if now is None else now
     out, rest = [], []
     for e in entries:
@@ -595,8 +618,11 @@ def ask_waiting(entries, gate=None, asker=None):
     """(Stage 489) While a lane's train runs, the gates of the entries queued behind it that no gate judges are asked,
     so they run beside the train: at its end each has a verdict, or rides alone."""
     gate = gate or own_gate
-    asker = asker or ask_gate
-    for e in entries:
+    asker = asker or (lambda b, tip: capped_ask(b, tip, gate))
+    if LAND_OWN_GATE == "0":
+        return
+    # (Stage 807) the first GATES_AHEAD to board, by priority (the queue's order within one)
+    for e in sorted(entries, key=lambda e: -priority_of(e))[:GATES_AHEAD]:
         if e.get("red") or e["tip"] in OWN_GATE_ASKED:
             continue
         got = gate(e["tip"])
@@ -916,6 +942,49 @@ def commit_tier_read(main_tip):
     return r.returncode == 0 and COMMIT_TIER_LINE in r.stdout
 
 
+# (Stage 814, docs/TDD_814_GATE_MUST.md; Gate's form, 2026-12-22 21:20) A train at the commit tier names the records its
+# branches change in its merge's line `Gate-Must: <regex>`: their verify_golden and pace entries are never left out by
+# the tier's limits (670's hole). Read where main's preland.yml or gate_cache.py names it; until then a train changing a
+# record drops to the full tier (Stage 811)
+MUST_LINE = "Gate-Must:"
+MUST_ID = re.compile(r"^[A-Za-z0-9_]+$")
+
+
+def must_read(main_tip):
+    """(Stage 814) Whether main's gate at MAIN_TIP reads MUST_LINE."""
+    for path in (".github/workflows/preland.yml", "tools/gate_cache.py"):
+        r = L.git("show", f"{main_tip}:{path}", check=False)
+        if r.returncode == 0 and MUST_LINE in r.stdout:
+            return True
+    return False
+
+
+def record_ids(files, a, b, show=None):
+    """(Stage 814) The experiments whose records FILES (a change from A to B) changes: bench/verify/<id>.*, and the
+    entries of data/pace.json and data/times.json that differ. None where one is not to be named (a session's record,
+    an id outside MUST_ID, a file not read): the train is then gated in full."""
+    show = show or (lambda rev, path: L.git("show", f"{rev}:{path}", check=False).stdout)
+    ids = set()
+    for f in files:
+        m = re.match(r"^bench/verify/([^/.]+)\.", f)
+        if m:
+            ids.add(m.group(1))
+        elif f in ("data/pace.json", "data/times.json"):
+            try:
+                old, new = (json.loads(show(r, f) or "{}").get("experiments", {}) for r in (a, b))
+            except ValueError:
+                return None
+            ids |= {k for k in set(old) | set(new) if old.get(k) != new.get(k)}
+        elif records_changed([f]):
+            return None
+    return ids if all(MUST_ID.match(i) for i in ids) else None
+
+
+def must_line(ids):
+    """(Stage 814) The Gate-Must line naming IDS' verify_golden and pace entries ("" where none)."""
+    return f"{MUST_LINE} ^(verify_golden\\.|pace_)({'|'.join(sorted(ids))})(\\.|$)" if ids else ""
+
+
 def own_passed(e, gate=None):
     """(Stage 775) Whether queued branch E's own gate passed (or failed on main's known failures alone) on its tip."""
     try:
@@ -936,6 +1005,7 @@ def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
     tip, carried, left, doubt, marked = main_tip, [], [], [], []
     git_dir = L.out("rev-parse", "--path-format=absolute", "--git-dir", cwd=scratch)
     tier = commit_tier_read(main_tip)  # (Stage 775) every merge so far of a branch its own gate passed
+    musts = set()  # (Stage 814) the records the merges so far change
     for e in entries:
         b, n = e["branch"], e["stage"]
         L.git("checkout", "--detach", "-q", e["tip"], cwd=scratch)
@@ -1032,8 +1102,13 @@ def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
         changelog = L.git("show", f"{branch_landed}:CHANGELOG.md", cwd=scratch).stdout
         summary = L.summary_of(changelog, n)
         msg = f"Merge Stage {n}: {summary}" + (f" (GAME_SPEC {version})" if version else "")
-        tier = tier and own_passed(e)
-        msg += f"\n\n{COMMIT_TIER_LINE}" if tier else ""
+        if tier:  # (Stage 811) a record changed: its entries named (Stage 814), else the full tier
+            own_files = changed(main_tip, e["tip"], three_dot=True)
+            ids = record_ids(own_files, main_tip, e["tip"]) if records_changed(own_files) else set()
+            must = must_read(main_tip) if ids else True
+            tier = own_passed(e) and ids is not None and must
+            musts |= ids or set()
+        msg += f"\n\n{COMMIT_TIER_LINE}" + (f"\n{must_line(musts)}" if musts else "") if tier else ""
         r = sh("merge", "--no-ff", "-q", "-m", msg, branch_landed, cwd=scratch)
         if r.returncode != 0:  # (it holds the train's tip: a merge into it cannot conflict)
             sh("merge", "--abort", cwd=scratch)
@@ -3040,14 +3115,47 @@ def direct_round(tried, errors):
             log(f"{e['branch']}: not landed alone ({type(err).__name__}: {str(err)[:200]}): by a train")
 
 
-def direct_land(e, kind="tools", gate=None, carry=None, make=None, recheck=None, settle_=None):
+# (Stage 811, docs/TDD_811_DIRECT_LANDS_TOLD.md; the inbox, 2026-12-22 21:00) A tooling branch (tools/, .github/,
+# docs/, the Makefile, the versions) lands alone with no own gate yet where the scripts its change reaches pass here:
+# its self-tests are its gate, said as "self-tested (tooling)". One reaching a binary of the game's waits for its gate.
+# Any other branch lands alone on its real own gate alone. A branch that changes a record (bench/, data/pace.json,
+# data/times.json) never lands alone: 670's own gate left alum out by its budget, its points moved without their pace
+# parts, and main was red from 19:41; a train's full gate runs every record. LAND_SELF_TESTED=0: the real gate alone
+SELF_TESTED = os.environ.get("LAND_SELF_TESTED", "1")
+SELF_TESTED_PATHS = ("tools/", ".github/", "docs/")
+SELF_TESTED_FILES = ("Makefile", "CLAUDE.md") + VERSION_FILES
+RECORD_PATHS = re.compile(r"^(bench/|data/pace\.json$|data/times\.json$)")
+
+
+def self_testable(files):
+    """(Stage 811) Whether a change of FILES is tooling alone: its self-tests its gate."""
+    return bool(files) and all(f.startswith(SELF_TESTED_PATHS) or f in SELF_TESTED_FILES for f in files)
+
+
+def records_changed(files):
+    """(Stage 811) The record files among FILES."""
+    return sorted(f for f in files if RECORD_PATHS.match(f))
+
+
+def direct_land(e, kind="tools", gate=None, carry=None, make=None, recheck=None, settle_=None, own_of=None, reach=None):
     """(Stage 771) Queued branch E (of KIND) landed alone on its own gate's verdict, where it holds: whether it was
-    (landed, or left out by its merge: out of the queue either way). Else it waits for its lane's train, as before."""
+    (landed, or left out by its merge: out of the queue either way). Else it waits for its lane's train, as before.
+    (Stage 811) A tooling branch with no verdict yet: on its self-tests run here. One changing a record: by a train."""
     got = (gate or own_gate)(e["tip"])
-    if got[0] not in ("passed", "main"):
-        return False
-    judged, url = got[1], got[2]
     main_now = L.out("rev-parse", L.MAIN)
+    own = (own_of or (lambda t: changed(L.out("merge-base", main_now, t), t)))(e["tip"])
+    recs = records_changed(own)
+    if recs:
+        if DIRECT_SAID.get(e["branch"]) != ("records", main_now):
+            DIRECT_SAID[e["branch"]] = ("records", main_now)
+            log(f"{e['branch']}: it changes records ({', '.join(recs[:4])}): not alone, by a train (its full gate runs them)")
+        return False
+    self_tested = None
+    if got[0] not in ("passed", "main"):
+        if SELF_TESTED != "1" or kind != "tools" or not self_testable(own):
+            return False
+        self_tested, got = own, ("passed", e["tip"], "", "self-tested (tooling)")
+    judged, url = got[1], got[2]
     if DIRECT_SAID.get(e["branch"]) == (judged, main_now):
         return False  # (told already: not held on this main)
     base = L.out("merge-base", main_now, judged)
@@ -3056,23 +3164,34 @@ def direct_land(e, kind="tools", gate=None, carry=None, make=None, recheck=None,
     if not claim(lane_name, [e["branch"]]):
         return False
     try:
-        return direct_claimed(e, kind, judged, url, main_now, base, lane_name, scratch, carry, make, recheck, settle_)
+        return direct_claimed(e, kind, judged, url, main_now, base, lane_name, scratch, carry, make, recheck, settle_,
+                              self_tested, reach)
     finally:
         unclaim(lane_name)
 
 
-def direct_claimed(e, kind, judged, url, main_now, base, lane_name, scratch, carry, make, recheck, settle_):
+def direct_claimed(e, kind, judged, url, main_now, base, lane_name, scratch, carry, make, recheck, settle_,
+                   self_tested=None, reach=None):
     if carry is None:  # (the scratch at the commit judged: its entries listed there, as a train's are at its tip)
         if not os.path.isdir(scratch):
             L.git("worktree", "add", "--detach", scratch, judged)
         else:
             sh("merge", "--abort", cwd=scratch)
             L.git("checkout", "--detach", "-q", "-f", judged, cwd=scratch)
+    gate_said = "self-tested (tooling)" if self_tested is not None else "its own gate passed"
     holds, why = (carry or carried_over)(kind, judged, base, main_now)
     if not holds:
         DIRECT_SAID[e["branch"]] = (judged, main_now)
-        log(f"{e['branch']}: its own gate passed on {judged[:9]}, but not alone onto main's {main_now[:9]} ({why}): by a train")
+        log(f"{e['branch']}: {gate_said} on {judged[:9]}, but not alone onto main's {main_now[:9]} ({why}): by a train")
         return False
+    if self_tested is not None:  # (Stage 811) the scripts its own change reaches, run here on the tip made below
+        r = (reach or gated_reached)(judged, self_tested, self_tested, [scratch])
+        if r is None or r[1]:
+            DIRECT_SAID[e["branch"]] = (judged, main_now)
+            log(f"{e['branch']}: " + ("its entries not listed" if r is None else
+                                      f"it reaches the game's binaries ({', '.join(r[1][:3])})") + ": waits for its own gate")
+            return False
+        RECHECK[judged] = sorted(set(RECHECK.get(judged) or []) | set(r[0]))
     if True:
         made = (make or (lambda es: prepare(es, main_now, scratch)))([e])
         if made is None:
@@ -3091,7 +3210,8 @@ def direct_claimed(e, kind, judged, url, main_now, base, lane_name, scratch, car
             outcome(e["branch"], "queued")
             DIRECT_SAID[e["branch"]] = (judged, main_now)
             return False
-        log(f"{e['branch']}: its own gate passed on {judged[:9]} and holds on main's {main_now[:9]} ({why}): landed alone, no train")
+        log(f"{e['branch']}: {gate_said} on {judged[:9]}" + (f" ({len(scripts or [])} scripts run here)" if self_tested
+            is not None else "") + f" and holds on main's {main_now[:9]} ({why}): landed alone, no train")
         return bool((settle_ or settle)(tip, main_now, carried, [e["branch"]], "ok", "ok", url,
                                        TRAIN_REF + lane_suffix(lane_name)))
 
@@ -3918,6 +4038,9 @@ def self_tests():
     self_test_506()
     self_test_743()
     self_test_796()
+    self_test_807()
+    self_test_811()
+    self_test_814()
     self_test_794()
     self_test_771()
     self_test_765()
@@ -4413,6 +4536,55 @@ def self_test_774():
         assert LANES == KINDS, LANES
 
 
+def self_test_814():
+    """(Stage 814) The records a change names, and the line."""
+    pace = {"a": '{"experiments": {"alum": {"x": 1}, "ksp": {"x": 2}}}', "b": '{"experiments": {"alum": {"x": 3}, "ksp": {"x": 2}}}'}
+    show = lambda rev, path: pace[rev]
+    assert record_ids(["bench/verify/solubility.points.jsonl", "data/pace.json", "tools/x.py"], "a", "b", show) == {"alum", "solubility"}
+    assert record_ids(["bench/sessions/demo.jsonl"], "a", "b", show) is None, "a session's record: in full"
+    assert record_ids(["tools/x.py"], "a", "b", show) == set()
+    line = must_line({"solubility", "alum"})
+    assert line == "Gate-Must: ^(verify_golden\\.|pace_)(alum|solubility)(\\.|$)", line
+    rx = re.compile(line.split(": ", 1)[1])
+    assert rx.search("verify_golden.alum.3") and rx.search("pace_alum") and rx.search("pace_solubility.1")
+    assert not rx.search("verify_goldenalum") and not rx.search("verify_golden.alumx") and must_line(set()) == ""
+    assert set(line.split(": ", 1)[1]) <= set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.|()^$\\"), "Gate's characters"
+
+
+def self_test_811():
+    """(Stage 811) A tooling branch with no gate yet: landed on the scripts it reaches, run here, said "self-tested";
+    one reaching a game binary, or not tooling, waits; one changing a record never lands alone."""
+    saved = {k: globals()[k] for k in ("log", "outcome", "RECHECK")}
+    out_saved, trees_saved, said, landed, ran = L.out, L.worktrees, [], [], []
+    L.worktrees = lambda: ([], "/nonexistent")
+    try:
+        globals().update(log=said.append, outcome=lambda b, what, **k: None, RECHECK={})
+        L.out = lambda *a, **k: "M" if a[:2] == ("rev-parse", L.MAIN) else ("B" if a[0] == "merge-base" else "")
+        e = {"branch": "stage-9", "tip": "J"}
+        running = lambda t: ("running", None, None, "")
+        settle_ = lambda tip, main, carried, names, local, state, url, ref: (landed.append(tip), names)[1]
+        make = lambda es: ("T", [(es[0], "T")])
+        common = dict(gate=running, carry=lambda *a: (True, "apart"), make=make, settle_=settle_,
+                      recheck=lambda scratch, tip, scripts: (ran.append(list(scripts)), True)[1])
+        DIRECT_SAID.clear()
+        assert direct_land(e, "tools", own_of=lambda t: ["tools/x.py", "docs/a.md"], reach=lambda *a: (["x_self_test"], []), **common)
+        assert landed == ["T"] and ran == [["x_self_test"]] and any("self-tested (tooling)" in x for x in said), said
+        DIRECT_SAID.clear()
+        assert not direct_land(e, "tools", own_of=lambda t: ["tools/x.py"], reach=lambda *a: (["a"], ["lab_tests.x"]), **common)
+        assert any("reaches the game's binaries" in x for x in said), said
+        DIRECT_SAID.clear()
+        assert not direct_land(e, "tools", own_of=lambda t: ["native/CMakeLists.txt", "tools/x.py"], **common), "not tooling"
+        assert not direct_land(e, "game", own_of=lambda t: ["docs/a.md"], **common), "a game lane's: its real gate"
+        passed = lambda t: ("passed", "J", "u", "")
+        assert not direct_land(e, "game", **dict(common, gate=passed), own_of=lambda t: ["native/x.cpp", "bench/verify/alum.points.jsonl"])
+        assert any("changes records" in x for x in said), said
+        assert records_changed(["data/pace.json", "data/sources.json", "bench/sessions/a.jsonl"]) == ["bench/sessions/a.jsonl", "data/pace.json"]
+    finally:
+        L.out, L.worktrees = out_saved, trees_saved
+        DIRECT_SAID.clear()
+        globals().update(saved)
+
+
 def self_test_771():
     """(Stage 771) A branch its own gate passed lands alone where the verdict holds; else it waits for a train."""
     saved = {k: globals()[k] for k in ("log", "outcome")}
@@ -4494,6 +4666,33 @@ def self_test_796():
     order = [e["branch"] for e in sorted(q, key=lambda e: rank[e["branch"]])]
     assert order == ["stage-5", "stage-2", "stage-3", "stage-4", "stage-1"], order
     assert inherited(q, under=lambda e: set())["stage-2"] == (0, 2.0)
+
+
+def self_test_807():
+    """(Stage 807) The gates capped: none asked past GATES_MOST in flight, the capped entry held; ask_waiting asks only
+    the first GATES_AHEAD by priority."""
+    saved = dict(OWN_GATE_ASKED), globals()["GATES_MOST"], globals()["GATES_AHEAD"]
+    try:
+        OWN_GATE_ASKED.clear()
+        globals()["GATES_MOST"], globals()["GATES_AHEAD"] = 2, 2
+        asked = []
+        running = lambda t: ("running", None, None, None) if t in OWN_GATE_ASKED else (None, None, None, None)
+        fake_ask = lambda b, tip: (asked.append(b), OWN_GATE_ASKED.__setitem__(tip, time.time()), True)[2]
+        assert capped_ask("a", "A", running, fake_ask) is True and capped_ask("b", "B", running, fake_ask) is True
+        assert capped_ask("c", "C", running, fake_ask) == CAPPED and asked == ["a", "b"], asked
+        q = [{"branch": f"stage-{n}", "stage": n, "tip": f"T{n}", "at": time.time() + n} for n in (1, 2, 3)]
+        board, held, out = boarding(q, gate=running, asker=lambda b, tip: capped_ask(b, tip, running, fake_ask))
+        assert not board and len(held) == 3 and asked == ["a", "b"], (board, held, asked)
+        OWN_GATE_ASKED.clear()
+        asked.clear()
+        q[2]["priority"] = 1
+        globals()["GATES_MOST"] = 9
+        ask_waiting(q, gate=running, asker=fake_ask)
+        assert asked == ["stage-3", "stage-1"], asked
+    finally:
+        OWN_GATE_ASKED.clear()
+        OWN_GATE_ASKED.update(saved[0])
+        globals()["GATES_MOST"], globals()["GATES_AHEAD"] = saved[1], saved[2]
 
 
 def self_test_743():

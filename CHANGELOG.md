@@ -5,6 +5,45 @@
 - `docs/TDD_810_ALUM_PARTS.md`. A record alone: no behaviour of the lab moves.
 - Main's gates pass alum again: its parts' pace is recorded from the points Stage 670 gave it.
 
+## Unreleased (2026-12-22, Stage 787; a stage gates what it reaches, briefly; the rest is main's)
+
+- `docs/TDD_787_LESS_BEFORE_A_LAND.md` (the user, 2026-12-22). Tooling only: no behaviour of the lab and no record moves.
+- A train whose every branch passed its own gate runs the commit gate's entries (to 10 s, and 1,200 s of the longer ones the
+  change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
+- No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
+  starts its sanitizers two hours apart at least, not at every land.
+
+## 0.815.0 (2026-12-22, Stage 815; the commit tier runs what its train names)
+
+- `docs/TDD_815_GATE_MUST.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train's `Gate-Must` line (the replays and paces of the records it changes) is run by the commit tier whatever its limits.
+
+## 0.814.0 (2026-12-22, Stage 814; a train names the records it changes)
+
+- `docs/TDD_814_GATE_MUST.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train at the commit tier names the records its branches change in a `Gate-Must:` line, and Gate's gate always runs
+  their entries. Until Gate's gate reads the line, a train that changes a record gets the full gate.
+
+## 0.811.0 (2026-12-22, Stage 811; a direct land says what judged it, records go by a train)
+
+- `docs/TDD_811_DIRECT_LANDS_TOLD.md`. Tooling only: no behaviour of the lab and no record moves.
+- A tooling-only branch lands alone on its self-tests, run here, and says "self-tested (tooling)". Any other branch
+  waits for its real own gate. A branch that changes a record always goes by a train with the full gate. 670's direct
+  land skipped alum's entries and left main red from 19:41.
+
+## 0.807.1 (2026-12-22, Stage 801; the digest records made on GitHub's runners)
+
+- `docs/TDD_801_DIGESTS_ON_RUNNERS.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make verify-record` makes the experiments' digest records on GitHub's runners and writes them back here (the user's
+  choice, inbox q371). Shown byte for byte the same as the Mac's on 10 experiments. Points, times and pace stay the
+  Mac's. `LOCAL=only`: here, as before.
+
+## 0.807.0 (2026-12-22, Stage 807; at most 6 branch gates asked at once)
+
+- `docs/TDD_807_GATES_CAPPED.md`. Tooling only: no behaviour of the lab and no record moves.
+- The conductor asks at most 6 branch gates at a time, the first 12 queued by priority, and holds the rest until a
+  slot frees. At 20:46, branch gates held 22 runners against the trains' 12.
+
 ## 0.805.0 (2026-12-22, Stage 805; a stage versioned goes below the other Unreleased entries)
 
 - `docs/TDD_805_VERSIONED_BELOW_UNRELEASED.md`. Tooling only: no behaviour of the lab and no record moves.

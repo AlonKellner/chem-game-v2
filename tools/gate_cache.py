@@ -99,6 +99,38 @@ LEVEL = os.environ.get("GATE_LEVEL", "commit")
 # has not passed at that key (the change reaches it: its sources, headers, data), the cheapest first, S seconds of
 # their measured cost at most; CI's commit gate (tools/ci/gate_env.sh). 0 (the default): every entry over a limit left
 REACHED_MOST_S = float(os.environ.get("GATE_REACHED_MOST_S", "0") or 0)
+MUST_LINE = "Gate-Must:"
+MUST_CHARS = re.compile(r"[A-Za-z0-9_.|()^$\\]+")
+
+
+def must_of(message):
+    """(Stage 815, docs/TDD_815_GATE_MUST.md) What a train's last merge MESSAGE says no limit leaves out: `Gate-Must: REGEX`
+    on a line of its own, as a compiled regex; None where it has no such line. One that is empty, given twice, of other
+    characters or no regex is not guessed at: everything (no entry is left out, the full tier)."""
+    said = [l[len(MUST_LINE):].strip() for l in (message or "").splitlines() if l.startswith(MUST_LINE)]
+    if not said:
+        return None
+    try:
+        if len(said) == 1 and MUST_CHARS.fullmatch(said[0]):
+            return re.compile(said[0])
+    except re.error:
+        pass
+    print(f"gate_cache: !! {MUST_LINE} not understood ({said!r}): no entry is left out by a limit", flush=True)
+    return re.compile("")
+
+
+def must_names(listing, must):
+    """The entries of LISTING (ctest's) that MUST names, and those that set up a fixture one of them needs."""
+    if must is None:
+        return set()
+    props = {t["name"]: {p["name"]: p["value"] for p in t.get("properties", [])} for t in listing["tests"]}
+    names = {n for n in props if must.search(n)}
+    more = names
+    while more:
+        need = {f for n in more for f in (props[n].get("FIXTURES_REQUIRED") or [])}
+        more = {n for n, p in props.items() if n not in names and need & set(p.get("FIXTURES_SETUP") or [])}
+        names |= more
+    return names
 KEEP = 32  # passing keys kept per entry (a revert, a branch switch back, another worktree: still cached); (Stage 390)
 #   32, not 16: a pass keeps two keys (its reach and its binary)
 # what the native tests read from the repo (CHEM_REPO_ROOT)
@@ -666,7 +698,11 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
         import remote
         left_main = remote.mac_closure(listing, remote.mac_patterns(os.environ["GATE_LEAVE"]))
     measured = [(costs_for(f), most) for f, most in limits if most > 0]
-    too_long = lambda name: any(m.get(name, 0.0) > most for m, most in measured)
+    must = must_names(listing, must_of(os.environ.get("GATE_MESSAGE"))) if measured else set()  # (Stage 815)
+    if must:
+        print(f"gate_cache: {len(must)} entries no limit leaves out ({MUST_LINE[:-1]}): " + ", ".join(sorted(must)[:8])
+              + (", ..." if len(must) > 8 else ""), flush=True)
+    too_long = lambda name: name not in must and any(m.get(name, 0.0) > most for m, most in measured)
     left = []
     # an entry left out takes the fixtures it sets up with it, and every entry that needs one of them: ctest would
     # run a fixture's setup for any entry that needs it
