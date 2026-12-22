@@ -84,9 +84,9 @@ bool Pupil::click(const std::string &what, std::string &why) {
 
 // what a drag names: an item is carried, a click to pick it up and a click to put it down (Stage 27), a vessel onto a
 // vessel with the right button (the menu: what to pour or tip); from a port, a part's box (Stage 241) or a slider, a drag
-bool Pupil::drag(const std::string &what, const std::string &to, std::string &why) {
+bool Pupil::drag(const std::string &what, const std::string &to, std::string &why, TutorialGesture::Button button) {
 	std::string missed;
-	if (!lab::drag(*ui, what, to, missed)) {
+	if (!lab::drag(*ui, what, to, missed, button)) {
 		why = "not on the screen: " + missed + where();
 		return false;
 	}
@@ -108,7 +108,7 @@ bool Pupil::play(const TutorialGesture &g, std::string &why) {
 		type(g.type);
 		return true;
 	}
-	return g.drag ? drag(g.what, g.to, why) : click(g.what, why);
+	return g.drag ? drag(g.what, g.to, why, g.button) : click(g.what, why);
 }
 
 std::optional<ItemView> Pupil::item(const std::string &id) const {
@@ -275,7 +275,8 @@ bool Pupil::person(const TutorialGesture &g, std::string &why) {
 			return false;
 		}
 		move(x0, y0, x1, y1, false);
-		const int mods = g.drag && carried_onto_vessel(g.what.substr(5), g.to) ? Ui::ModRight : 0;
+		// (Stage 691) with the button the card names: where a card and the game part, the person is stuck as a player is
+		const int mods = g.drag && (g.button == TutorialGesture::Unnamed ? carried_onto_vessel(g.what.substr(5), g.to) : g.button == TutorialGesture::Right) ? Ui::ModRight : 0;
 		ui->pointer(x1, y1, true, mods);
 		frame(1.0 / 60.0);
 		ui->pointer(x1, y1, false, mods);
@@ -754,7 +755,7 @@ bool Pupil::keys(const TutorialGesture &g, std::string &why) {
 	if (std::getenv("CHEM_KEYS_TRACE") != nullptr) {
 		std::fprintf(stderr, "keys: drop %s on %s (focus %s) message '%s'\n", g.what.c_str(), to.c_str(), ui->focused().c_str(), ui->message().c_str());
 	}
-	const bool onto = begins(g.what, "item:") && carried_onto_vessel(g.what.substr(5), g.to);
+	const bool onto = begins(g.what, "item:") && (g.button == TutorialGesture::Unnamed ? carried_onto_vessel(g.what.substr(5), g.to) : g.button == TutorialGesture::Right);
 	press(onto ? Ui::KeyMenu : Ui::KeyEnter); // onto a vessel it pours into: the menu
 	return true;
 }
@@ -1439,6 +1440,36 @@ bool verify(std::string_view catalogue_json, const std::function<std::optional<s
 		why = "the catalogue is not a \"chem-experiments/1\"";
 		return false;
 	}
+	for (const std::string &id : ids) {
+		bool found = false;
+		for (const json &e : catalogue.at("experiments")) {
+			found = found || (e.is_object() && e.value("id", "") == id);
+		}
+		if (!found) {
+			why = "the catalogue has no experiment \"" + id + "\"";
+			return false;
+		}
+	}
+	// (Stage 772) with ids given, those entries alone, and none of the trust page's files: a replay reads what it plays,
+	// so its result is kept while another experiment changes; the whole catalogue is chem_tool_verify's (--static)
+	const std::function<std::optional<std::string>(const std::string &)> &every = read;
+	std::function<std::optional<std::string>(const std::string &)> read_own = read;
+	std::string own_json;
+	if (!ids.empty()) {
+		json own = json::array();
+		for (const json &e : catalogue.at("experiments")) {
+			if (std::find(ids.begin(), ids.end(), e.is_object() ? e.value("id", "") : std::string()) != ids.end()) {
+				own.push_back(e);
+			}
+		}
+		catalogue["experiments"] = std::move(own);
+		own_json = catalogue.dump();
+		read_own = [&every](const std::string &path) -> std::optional<std::string> {
+			static constexpr std::string_view TRUST[] = { "simplifications.json", "sources.json", "instruments.json", "times.json", "shares.json" };
+			return every && std::find(std::begin(TRUST), std::end(TRUST), path) == std::end(TRUST) ? every(path) : std::nullopt;
+		};
+	}
+	const std::string_view opened = ids.empty() ? catalogue_json : std::string_view(own_json);
 	const json &list = catalogue.at("experiments");
 	// the catalogue opened whole, as a screen opens it (its own checks: each entry's files opened)
 	std::optional<std::string> first;
@@ -1453,19 +1484,9 @@ bool verify(std::string_view catalogue_json, const std::function<std::optional<s
 		return false;
 	}
 	std::unique_ptr<Ui> screen = Ui::open(*first, why);
-	if (screen == nullptr || !screen->experiments(catalogue_json, why, read)) {
+	if (screen == nullptr || !screen->experiments(opened, why, read_own)) {
 		why = "the catalogue: " + why;
 		return false;
-	}
-	for (const std::string &id : ids) {
-		bool found = false;
-		for (const json &e : list) {
-			found = found || (e.is_object() && e.value("id", "") == id);
-		}
-		if (!found) {
-			why = "the catalogue has no experiment \"" + id + "\"";
-			return false;
-		}
 	}
 	for (const json &e : list) {
 		const std::string id = e.value("id", "");

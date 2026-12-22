@@ -1,12 +1,31 @@
 {
  "cases": {
+  "acetic-acid-benzene-water-25c": {
+   "at": "2026-12-22",
+   "files": [
+    "acetic-acid-benzene-water-25c.json"
+   ],
+   "history": [],
+   "parts": {
+    "frame": "d6c42da50c7fab46e22f9158f1cfcc8f313c330689d29c34e72349e878cf3075",
+    "rest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "read": "2026-12-22",
+   "sha256": "d7c59dbbe4bf8958bb4b2ca22a945536d3410394910e615a53d4484f2a6500e3",
+   "values": []
+  },
   "acetone-iodination-dilute-sulfuric-acid": {
    "at": "2026-12-21",
    "files": [
     "acetone-iodination-dilute-sulfuric-acid.json"
    ],
    "history": [],
-   "sha256": "18bca7c6b0c1234aa3dc1c690861d619b8c5779a074db468cb5ee6355e3ea351"
+   "parts": {
+    "frame": "330fec9911ccd7a96f4e0cd07883a469c14f91025d1b47e7cf00970c1acdf857",
+    "rest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "sha256": "18bca7c6b0c1234aa3dc1c690861d619b8c5779a074db468cb5ee6355e3ea351",
+   "values": []
   },
   "ammonia-buffer-voltage-25c": {
    "at": "2026-12-21",
@@ -14,7 +33,12 @@
     "ammonia-buffer-voltage-25c.json"
    ],
    "history": [],
-   "sha256": "bac413834e2d9f93809a91fcdc1aebb48f7cb822d10e1d0ff27ad0835bf12cff"
+   "parts": {
+    "frame": "54d81201ff5c34d77f1f7d578a874772774c62a121ca774179cb4526795a4e90",
+    "rest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "sha256": "bac413834e2d9f93809a91fcdc1aebb48f7cb822d10e1d0ff27ad0835bf12cff",
+   "values": []
   },
   "ammonia-water-chloroform-25c": {
    "at": "2026-12-21",
@@ -22,7 +46,12 @@
     "ammonia-water-chloroform-25c.json"
    ],
    "history": [],
-   "sha256": "9eabc31b22b418d7114b63fdc4bfd6c3b1a32e4a28b45cc3b95e2a961b08aebf"
+   "parts": {
+    "frame": "e9e3aae96e569edc14e84274f07697ded447d594b090316136d6a83e2d3b09d0",
+    "rest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "sha256": "9eabc31b22b418d7114b63fdc4bfd6c3b1a32e4a28b45cc3b95e2a961b08aebf",
+   "values": []
   },
   "ammonium-chloride-solubility-25c": {
    "at": "2026-12-21",
@@ -32,7 +61,70 @@
     "ammonium-chloride-solubility-25c.bench.json"
    ],
    "history": [],
-   "sha256": "d65a6deab404f709238644232663f1b2ad34db7bb895ec737a3e32503e86766e"
+   "parts": {
+    "frame": "f8791efcfc5a8952bf37ce7d7208863f4145e2b946dd064918b2de19692547ce",
+    "rest": "01bae8495bc05663b4328ac60d5476bd833bf61ea41952ee4f4f4763123a1444"
+   },
+   "sha256": "d65a6deab404f709238644232663f1b2ad34db7bb895ec737a3e32503e86766e",
+   "values": [
+    "100 * ({cell ammonium_ion a g} + {cell chloride_ion a g} + {cell ammonia_aq a g} * 53.489 / 17.031) / ({cell ammonium_ion a g} + {cell chloride_ion a g} + {cell ammonia_aq a g} * 53.489 / 17.031 + {cell water l g})"
+   ]
+  },
+  "benzene-vapour-displaced-air": {
+   "at": "2026-12-22",
+   "files": [
+    "benzene-vapour-displaced-air.json"
+   ],
+   "history": [],
+   "parts": {
+    "frame": "a08e4ac2bfabc6dd7c5d08fe317f5773b9b91c747de780a1c4774a8f1ba3f11e",
+    "rest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "read": "2026-12-22",
+   "sha256": "0d8b6092c7d8e5e1490ec14f014d92e9239852d76a3e1159046f5c6c3b200522",
+   "values": []
+  },
+  "benzoic-acid-bomb-calorimeter": {
+   "at": "2026-12-22",
+   "files": [
+    "benzoic-acid-bomb-calorimeter.json"
+   ],
+   "history": [],
+   "parts": {
+    "frame": "62ab0b7955e1afc7e10971761fe59def4a806c1857c84c9daba0696f12a7fd0f",
+    "rest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "read": "2026-12-22",
+   "sha256": "470cc56b921c51e4512e06d934ecaea058e4ddea90d4f1ca50b03d9173c7e953",
+   "values": []
+  },
+  "cane-sugar-osmotic-pressure-0c": {
+   "at": "2026-12-22",
+   "files": [
+    "cane-sugar-osmotic-pressure-0c.json"
+   ],
+   "history": [],
+   "parts": {
+    "frame": "b60ba574b7dcd8b7ee86843d3ede2f64b0105aef7e718d12cb6286941cf5e338",
+    "rest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "read": "2026-12-22",
+   "sha256": "7e165f1ad1ba126812db8bc8f1b430d322528dbf54504c35056e75df2592a7cb",
+   "values": []
+  },
+  "cane-sugar-vapour-pressure-air-stream-30C": {
+   "at": "2026-12-22",
+   "files": [
+    "cane-sugar-vapour-pressure-air-stream-30C.json"
+   ],
+   "history": [],
+   "parts": {
+    "frame": "a25a1ac93628dec5ef4a8728987738bbeab97fb1460938523a417d9b97249df3",
+    "rest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "read": "2026-12-22",
+   "sha256": "316ada67aa4135df0f3a0694906bca4f45e613da69e7c71d2a74a3b93059c664",
+   "values": []
   },
   "carbon-dioxide-in-water-20c": {
    "at": "2026-12-21",
@@ -42,7 +134,14 @@
     "carbon-dioxide-in-water-20c.bench.json"
    ],
    "history": [],
-   "sha256": "9b01564e87a8205e4a22c87619a49e0a8a4078b7bc18ae9a0e5f97666601bafd"
+   "parts": {
+    "frame": "147158a73498ee60b3a4e083929d2b2007046b1c770cb9350d033733d5ed0df3",
+    "rest": "92bd9a652571ae3a12cc4584b6a62779663629b7b228c02a1a7085d8eff7b1a2"
+   },
+   "sha256": "9b01564e87a8205e4a22c87619a49e0a8a4078b7bc18ae9a0e5f97666601bafd",
+   "values": [
+    "({cell carbon_dioxide_aq a g} / 44.0095 + {cell bicarbonate_ion a g} / 61.0168 + {cell carbonate_ion a g} / 60.0089) / ({cell water l g} / 1000) * 101.325 / ({cell kPa} * ({cell carbon_dioxide g g} / 44.0095) / ({cell carbon_dioxide g g} / 44.0095 + {cell nitrogen g g} / 28.0134 + {cell oxygen g g} / 31.9988 + {cell steam g g} / 18.0153))"
+   ]
   },
   "copper-sulfate-heat-of-hydration-two-dissolutions": {
    "at": "2026-12-21",
@@ -52,7 +151,43 @@
     "copper-sulfate-heat-of-hydration-two-dissolutions.bench.json"
    ],
    "history": [],
-   "sha256": "5631c4de89201767d4156c6936edaaca76386e3454c4f6a01ea2afd976196ddb"
+   "parts": {
+    "frame": "b56c599c88906a7885337e9a3254b391510488d1cb982f07983c524b4a56db98",
+    "rest": "6417460896960b714952c458dbcdda6b37185e6fe4e1787748b006ea3dc27bfd"
+   },
+   "sha256": "5631c4de89201767d4156c6936edaaca76386e3454c4f6a01ea2afd976196ddb",
+   "values": [
+    "(606 * 4.184 * ({a celsius} - {a celsius @ before}) - 608 * 4.184 * ({b celsius} - {b celsius @ before})) * 12 / 1000",
+    "606 * 4.184 * ({a celsius} - {a celsius @ before}) * 12 / 1000"
+   ]
+  },
+  "ethane-ethene-in-water": {
+   "at": "2026-12-22",
+   "files": [
+    "ethane-ethene-in-water.json"
+   ],
+   "history": [],
+   "parts": {
+    "frame": "7976b1fbdd1493714531e95b70954b223626bd4312d7a2e782fff50bfb21c2b3",
+    "rest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "read": "2026-12-22",
+   "sha256": "1548d4df86cff98679177c00f566d5d154c28fd144177f6a72080dfd1500a5e0",
+   "values": []
+  },
+  "ferrocyanide-ferricyanide-platinum-half-cell": {
+   "at": "2026-12-22",
+   "files": [
+    "ferrocyanide-ferricyanide-platinum-half-cell.json"
+   ],
+   "history": [],
+   "parts": {
+    "frame": "f63029402a6c1e1acb53f33aa1fa8fc90344d47f0d6d5ef868986b3160ae558f",
+    "rest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "read": "2026-12-22",
+   "sha256": "27b7d0e24c224564eb3d0d0aa0cad517e990a8dc15963215d68723057fdc7488",
+   "values": []
   },
   "glauber-epsom-astrakanite-dilatometer": {
    "at": "2026-12-21",
@@ -60,7 +195,12 @@
     "glauber-epsom-astrakanite-dilatometer.json"
    ],
    "history": [],
-   "sha256": "803a0fec3b890ad6e253f765373df3d9f313ac76aac0a96062b5a1c40988766b"
+   "parts": {
+    "frame": "1b1c03b22f23007a80aa4492e02eb5918b0c4cfba146baf2e95d50f9783e951a",
+    "rest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "sha256": "803a0fec3b890ad6e253f765373df3d9f313ac76aac0a96062b5a1c40988766b",
+   "values": []
   },
   "hydrochloric-acid-concentration-cell-0.1-0.01": {
    "at": "2026-12-21",
@@ -68,7 +208,146 @@
     "hydrochloric-acid-concentration-cell-0.1-0.01.json"
    ],
    "history": [],
-   "sha256": "b1ca28ef99e1907d608c5e57854487fb166ba2e25b797314cfc1902749b73804"
+   "parts": {
+    "frame": "fdf16f156f8e406fc36b213935a3480953548a88230746c56f63ebf301ecf6a5",
+    "rest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "sha256": "b1ca28ef99e1907d608c5e57854487fb166ba2e25b797314cfc1902749b73804",
+   "values": []
+  },
+  "hydrogen-calomel-cell-0.1n-acid-and-pressure": {
+   "at": "2026-12-22",
+   "files": [
+    "hydrogen-calomel-cell-0.1n-acid-and-pressure.json"
+   ],
+   "history": [],
+   "parts": {
+    "frame": "3df7ebe06ee2accf687880ba811b6d8715648837948493b84602239c281030b6",
+    "rest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "read": "2026-12-22",
+   "sha256": "f1b882a42cca108c22f136012a93de322dc745f605a3864cff7ae07e29d60f49",
+   "values": []
+  },
+  "hydrogen-over-copper-oxide-water-weighed": {
+   "at": "2026-12-22",
+   "files": [
+    "hydrogen-over-copper-oxide-water-weighed.json"
+   ],
+   "history": [],
+   "parts": {
+    "frame": "37f337dc1a855f30df61dcf4e0ccf1531440da1e01e1d60ecdb22bbcbc579ae0",
+    "rest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "read": "2026-12-22",
+   "sha256": "b1e3bfdc990061cea331b355e5c50473ecd3d67100fcdb18ea75dc4b3694abe1",
+   "values": []
+  },
+  "iodine-water-absorbance-466nm": {
+   "at": "2026-12-22",
+   "files": [
+    "iodine-water-absorbance-466nm.json",
+    "iodine-water-absorbance-466nm.session.json",
+    "iodine-water-absorbance-466nm.bench.json"
+   ],
+   "history": [],
+   "parts": {
+    "frame": "617e4effd9d63be19ab10100b37767a050ba852c0848ef08df0ff09b9012d257",
+    "rest": "9370f5c7b610c966a023e0d16cec2f7de7e468afc6e1c005b69049a1b904150b"
+   },
+   "read": "2026-12-22",
+   "sha256": "d29189642c67ced65455eef2e5966fc46264920cda252d9b02f6806efab63d83",
+   "values": [
+    "{spec A} / 0.000224"
+   ]
+  },
+  "lead-chloride-solubility-25c": {
+   "at": "2026-12-22",
+   "files": [
+    "lead-chloride-solubility-25c.json"
+   ],
+   "history": [],
+   "parts": {
+    "frame": "6b63bbe4c9340e52a7f5039916a4bc944487b34973d9873268a38de6cef25a28",
+    "rest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "read": "2026-12-22",
+   "sha256": "83369cfe8ab00eec31a423306d1123cdb04da43f11ac9a1344030e0b71311a71",
+   "values": []
+  },
+  "magnesium-cylinder-in-tenth-molar-acetic-acid": {
+   "at": "2026-12-22",
+   "files": [
+    "magnesium-cylinder-in-tenth-molar-acetic-acid.json",
+    "magnesium-cylinder-in-tenth-molar-acetic-acid.session.json",
+    "magnesium-cylinder-in-tenth-molar-acetic-acid.bench.json"
+   ],
+   "history": [],
+   "parts": {
+    "frame": "7459ea09bad4d3765f738a31ab0c7daaf15bcd017764dfe9500c26b92139eee2",
+    "rest": "e4c801424b760a2793fed0844c43b59d63170664232e39cf4d68dbbfd89ec21e"
+   },
+   "read": "2026-12-22",
+   "sha256": "cecdc1b4eafc20eb2be13dd2d3efa8bae719523aa9b13e5390cdff4279576a14",
+   "values": [
+    "({burette hydrogen g g} + {flask hydrogen g g}) * 12556"
+   ]
+  },
+  "methyl-acetate-naoh-walker": {
+   "at": "2026-12-22",
+   "files": [
+    "methyl-acetate-naoh-walker.json"
+   ],
+   "history": [],
+   "parts": {
+    "frame": "9bce6838cce75482ed5f1ece07884e366ddfb25faaa71b259f09f72be1ccb21c",
+    "rest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "read": "2026-12-22",
+   "sha256": "31fe732f191f6c5412dd16a27002306170ec2bbff5b6f624c6d4720836166e91",
+   "values": []
+  },
+  "naphthalene-in-benzene-freezing-lowering-beckmann": {
+   "at": "2026-12-22",
+   "files": [
+    "naphthalene-in-benzene-freezing-lowering-beckmann.json"
+   ],
+   "history": [],
+   "parts": {
+    "frame": "3c1441a528d6d2d9b79ea65891455315c75e7a27ff4dd6c630f96814bbe29bb1",
+    "rest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "read": "2026-12-22",
+   "sha256": "602a03710844ae3869be538e8b5c87ba6c50d8d599dc5614adf6b5d6e2d589fe",
+   "values": []
+  },
+  "nitric-oxide-through-tenth-normal-nitric-acid": {
+   "at": "2026-12-22",
+   "files": [
+    "nitric-oxide-through-tenth-normal-nitric-acid.json"
+   ],
+   "history": [],
+   "parts": {
+    "frame": "611a32384edeb8cfdae281aa041c52733648aff3c24e4cfcc02a3242231a84f5",
+    "rest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "read": "2026-12-22",
+   "sha256": "2f0bd96e4d434dfc76139834cffaf29dfd4c232d0c15bd64bef8d36e61c433be",
+   "values": []
+  },
+  "o-methylbenzenediazonium-water-25c": {
+   "at": "2026-12-22",
+   "files": [
+    "o-methylbenzenediazonium-water-25c.json"
+   ],
+   "history": [],
+   "parts": {
+    "frame": "094bb62c92c68b818c6a2f30b948dff2ead2b994a2f3112b0ea1191351878006",
+    "rest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "read": "2026-12-22",
+   "sha256": "ab6018fcb96a73e474169c20af25ed9207ece972b1f59dade8355ed122dbcd52",
+   "values": []
   },
   "peroxide-iodide-oxygen-walton": {
    "at": "2026-12-21",
@@ -78,7 +357,51 @@
     "peroxide-iodide-oxygen-walton.bench.json"
    ],
    "history": [],
-   "sha256": "df68a4da8a9b579917178a275984f3ffede81480246706af80c560e3ee3b3432"
+   "parts": {
+    "frame": "969438b74b351497dac9719820aad9a418a6f516972a18fcfe347ac51f9b477f",
+    "rest": "7b32af456bd86c381f04d6bc2486ad527648526dc4bdab25cae6a472217b1f5a"
+   },
+   "sha256": "df68a4da8a9b579917178a275984f3ffede81480246706af80c560e3ee3b3432",
+   "values": [
+    "ln({flask hydrogen_peroxide_aq a g @ 3 min} / {flask hydrogen_peroxide_aq a g}) / 37"
+   ]
+  },
+  "potassium-chloride-freezing-point": {
+   "at": "2026-12-22",
+   "files": [
+    "potassium-chloride-freezing-point.json",
+    "potassium-chloride-freezing-point.session.json",
+    "potassium-chloride-freezing-point.bench.json"
+   ],
+   "history": [],
+   "parts": {
+    "frame": "70fd38be69ad00d75e70679137e4d63e2809d537d0d33fe29e624bbf6204d48c",
+    "rest": "cb9cb52986bd71cfa1763c9af021647533ad167b27dfb08ae7e4a13cd1f48bce"
+   },
+   "read": "2026-12-22",
+   "sha256": "0beda4484d55806f46591b078bb563c210a1e288984f867fa2379a3ecde1feeb",
+   "values": [
+    "{water celsius} - {strong celsius}",
+    "{water celsius} - {weak celsius}"
+   ]
+  },
+  "potassium-chloride-into-water-0.111-molal": {
+   "at": "2026-12-22",
+   "files": [
+    "potassium-chloride-into-water-0.111-molal.json",
+    "potassium-chloride-into-water-0.111-molal.session.json",
+    "potassium-chloride-into-water-0.111-molal.bench.json"
+   ],
+   "history": [],
+   "parts": {
+    "frame": "0a08d0dd81ca9d077948a588600a5550d10ae8d2b156ea068c7573b3e38e464f",
+    "rest": "f6d78137f3b8c9169c5b064eb1396edb6677ffd42edaebdccd0147b5152e6822"
+   },
+   "read": "2026-12-22",
+   "sha256": "fa9fc9afa19c28f572c840225f473045af790051d86d1619f66407119ac6e5d6",
+   "values": [
+    "1732.24 * ({calorimeter celsius @ before} - {calorimeter celsius}) / 33.4049"
+   ]
   },
   "pure-water-conductivity-closed": {
    "at": "2026-12-21",
@@ -94,7 +417,28 @@
      "why": "the bench named a 250 mL bottle, which the glassware table has not: 500 mL"
     }
    ],
-   "sha256": "324218b9ad77b2c17077fdb1d4d5bf967710212d82f001ed0f81cc9bca50e726"
+   "parts": {
+    "frame": "fd336dfeb0737e02306e3588dc9dd172ae4d070b812e6e18bdfa13c39594900d",
+    "rest": "453bad67b7c26f0154bee0f4ed27fee80b646fcc53114b5aeaa48c51959e0ae7"
+   },
+   "sha256": "324218b9ad77b2c17077fdb1d4d5bf967710212d82f001ed0f81cc9bca50e726",
+   "values": [
+    "{cell uS/cm}"
+   ]
+  },
+  "saturated-hydrogen-tartrate-ph-25c": {
+   "at": "2026-12-22",
+   "files": [
+    "saturated-hydrogen-tartrate-ph-25c.json"
+   ],
+   "history": [],
+   "parts": {
+    "frame": "fe6da1352335564be51fc0960a8e962853dd9a6c43877ed99d44991893b1b381",
+    "rest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "read": "2026-12-22",
+   "sha256": "413d7808806d8e4126b20aa30a3d5bfc510db792d0d7cbc58cbb21ea77f68a2c",
+   "values": []
   },
   "silver-100c-into-ice-calorimeter": {
    "at": "2026-12-21",
@@ -104,7 +448,94 @@
     "silver-100c-into-ice-calorimeter.bench.json"
    ],
    "history": [],
-   "sha256": "e9819840d4ead8210b8b9e89422f226b3b149c921f44843b3b9d73d72c05895f"
+   "parts": {
+    "frame": "b8846acd1944bd744f5be8338ddc37e82941ac983393391bd925e26ab24c6ddf",
+    "rest": "cb62ee1937384d918c5cdffa2d9ac2786293c2b090639cf81ff2d239572e87f0"
+   },
+   "sha256": "e9819840d4ead8210b8b9e89422f226b3b149c921f44843b3b9d73d72c05895f",
+   "values": [
+    "{calorimeter ice s g @ before} - {calorimeter ice s g}"
+   ]
+  },
+  "silver-chloride-in-ammonia-25c": {
+   "at": "2026-12-22",
+   "files": [
+    "silver-chloride-in-ammonia-25c.json",
+    "silver-chloride-in-ammonia-25c.session.json",
+    "silver-chloride-in-ammonia-25c.bench.json"
+   ],
+   "history": [
+    {
+     "at": "2026-12-22",
+     "sha256": "a3d85989b2ee9e15e6b7930b97a7c19af5abf5b7c8ca583912568241ff0e98e6",
+     "why": "written wrong: its run read a moment (before) its session never noted; the note put on the stir that starts it, before any reading (the inbox, request 192)"
+    },
+    {
+     "E_after": -1.1013988658605058,
+     "E_before": -11.59,
+     "at": "2026-12-22",
+     "read": "2026-12-22",
+     "sha256": "1e19b09388ef921d838e42de4ff0884785c4ab2b013628c9c4239a3f5bc3c409",
+     "values_after": [
+      "((8.6 - {cell silver_chloride s g}) / 143.32) / ((96.5 + 0.2030 * 17.031 + (8.6 - {cell silver_chloride s g})) / 1000)"
+     ],
+     "values_before": [
+      "(({cell silver_chloride s g @ before} - {cell silver_chloride s g}) / 143.32) / ((96.5 + 0.2030 * 17.031 + ({cell silver_chloride s g @ before} - {cell silver_chloride s g})) / 1000)"
+     ],
+     "why": "harness: its 'before' was the flask's first reading, taken after the silver chloride had come to its balance with the ammonia (before less after about 0); before is now the 8.6 g weighed in, the bench's own (Chem's finding, 2026-12-22)"
+    }
+   ],
+   "parts": {
+    "frame": "f98267c89f98a3b0a73cd4f053d7b5dd534f9c0db8aeefd07be570a5950fe825",
+    "rest": "06fec749f4d14afb22125fc8899a678795e995f782f2a0e0fcfb069cccd2f0e4"
+   },
+   "read": "2026-12-22",
+   "sha256": "c40b345e765a7713726cd12894fffa1692ae73c2c0686fb77351bc85e04b75dd",
+   "values": [
+    "((8.6 - {cell silver_chloride s g}) / 143.32) / ((96.5 + 0.2030 * 17.031 + (8.6 - {cell silver_chloride s g})) / 1000)"
+   ]
+  },
+  "silver-iodate-both-sides-25c": {
+   "at": "2026-12-22",
+   "files": [
+    "silver-iodate-both-sides-25c.json"
+   ],
+   "history": [],
+   "parts": {
+    "frame": "e0a8b7ab0b0a7a83cd91e94be393d6c02106ab09a85fdec60991264fb13307d4",
+    "rest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "read": "2026-12-22",
+   "sha256": "58a0f5b22aa675d520aa8fe9cc8023d45203a3a565d79496a6b3a75dbee6396c",
+   "values": []
+  },
+  "tris-in-sodium-hydroxide-heat": {
+   "at": "2026-12-22",
+   "files": [
+    "tris-in-sodium-hydroxide-heat.json"
+   ],
+   "history": [],
+   "parts": {
+    "frame": "f1fbb4caf0f529429a1a2902e1476545d67f5bf38a2e807694c1efbb849b71c1",
+    "rest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "read": "2026-12-22",
+   "sha256": "39a3013b79f576cb6a3ebc44d0c8c765777fd2b2d8e11dc8b8adf84b6382767b",
+   "values": []
+  },
+  "urea-hydrochloride-methyl-acetate-rate-25c": {
+   "at": "2026-12-22",
+   "files": [
+    "urea-hydrochloride-methyl-acetate-rate-25c.json"
+   ],
+   "history": [],
+   "parts": {
+    "frame": "0269f8c0522d62200cc6a85eeda2b9fe443bae96d9a9a6921c360ef9d6cafa7d",
+    "rest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "read": "2026-12-22",
+   "sha256": "5903dc911c726e0b245709eb65fd846b99067731c4fa297c61e4c20ed97299c5",
+   "values": []
   },
   "weigert-copper-ammonia-normal-solution": {
    "at": "2026-12-21",
@@ -114,7 +545,28 @@
     "weigert-copper-ammonia-normal-solution.bench.json"
    ],
    "history": [],
-   "sha256": "38481ee2614617872d4939786064b6101a6af042db51687db7da1e3fd6cc5511"
+   "parts": {
+    "frame": "5bde16b69de3094c9533d6770287dea432bc72bf2a95678a6d8ad7588605e483",
+    "rest": "3e2ed097b78f3900cacee86ee828c34473eb78d4a545b26fbf63191a229ba483"
+   },
+   "sha256": "38481ee2614617872d4939786064b6101a6af042db51687db7da1e3fd6cc5511",
+   "values": [
+    "{spec A} / (0.01005 * 1)"
+   ]
+  },
+  "wine-beverage-200ml-to-100ml-distillate": {
+   "at": "2026-12-22",
+   "files": [
+    "wine-beverage-200ml-to-100ml-distillate.json"
+   ],
+   "history": [],
+   "parts": {
+    "frame": "ddbc68ae72d3acad31eecb5244b7cc9cb2ca6e8f58bb301bcabaf08c1c86ad95",
+    "rest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "read": "2026-12-22",
+   "sha256": "193008036f612d75c0f00c87c0bc9090f33bf13464b453b5a32af9bac8ef4a4d",
+   "values": []
   }
  },
  "format": "chem-evaluation-frozen/1"
