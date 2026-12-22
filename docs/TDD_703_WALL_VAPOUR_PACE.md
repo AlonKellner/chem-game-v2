@@ -14,7 +14,7 @@ Stage 680 won back most of the pace Stage 591 cost, in parts. This is the third 
 |---|---|---|
 | 703.1 | A dry knot above its gas's dew point is passed without its saturation read (kernel) | Done (§1) |
 | 703.2 | A face visited once, not once for each of its knots (kernel) | Done (§1) |
-| 703.3 | The cost, and what specific_heat's owed frame is | Done (§2) |
+| 703.3 | The cost; what specific_heat's frame is; its ceiling raised (the user, request 198) | Done (§2) |
 | 703.4 | The 29 owed ceilings made again (`make pace-work`); specific_heat's kept owed | Done (§3) |
 
 ## 1. What changed
@@ -59,9 +59,28 @@ its dearest frame, both at 100x):
   The guide cuts those steps for the measuring cylinder's water changing by more than its share in a step: 44 times
   under 692, 36 under 680. Under 692 that water changes faster per step. That is 692's physics, which this stage cannot
   change without moving digests.
-- The inbox, on the user's behalf (2026-12-22, request 191), chose B: specific_heat stays owed. A short stage after this
-  one finds out why the cylinder's water changes faster under 692. If the change is right, the slower pace goes to the
-  user with that evidence. If it is wrong, it is fixed and the readings that move are listed.
+- The inbox, on the user's behalf (2026-12-22, request 191), chose B: find why first. Found (a probe of each step's
+  length, the guide's reason and the cylinder's water, not committed):
+  - **The water is dew forming inside the empty measuring cylinder.** While the bath boils, the room's damp rises, and
+    the cylinder's water grows from 0.2 micrograms to 0.5 mg over the 10 lab-seconds sampled.
+  - **Stage 256's trace rule holds the steps.** A liquid under 1 % of its cell's matter is held to a share of that 1 %.
+    The cylinder's cell is mostly its 0.08 g of air, so the dew may change by about 15 micrograms a step. The steps fall
+    to 0.07 s at 100x, under 680 as well.
+  - **692's faster dew is the more accurate one.** Each build was compared with itself at finer steps, its 10x sample,
+    over the same 10 lab-seconds. The dew at the end:
+
+    | Build | 100x | 10x |
+    |---|---|---|
+    | 680 | 0.471 mg | 0.725 mg |
+    | 692 | 0.582 mg | 0.760 mg |
+
+    The finer answers agree within 5 %. 692's 100x is 23 % short of its finer answer, 680's 35 %: 680 under-counted the
+    dew at coarse steps.
+- **The user, 2026-12-22 (request 198): "as recommended".** Two decisions:
+  - specific_heat's pace record is raised to what this stage measures (its dearest frame at 100x 1.62 of before 591),
+    by `make pace-work ONLY=specific_heat WHY=...`. Its owed row is gone.
+  - A later stage (Wall's, after T-CORE-17, its design asked first) holds a liquid trace in a cell that is mostly gas
+    against what a reading resolves, so that micrograms of dew stop holding the whole lab's step.
 - What is left in the step (specific_heat, sampled): saturations of wet knots, read in each pass of the heat solve and
   again in `deposit_on_walls` at the solve's means. Each is a different temperature, so none can be reused without
   moving a digest.
@@ -70,8 +89,9 @@ its dearest frame, both at 100x):
 
 `make pace-work` on the 29 experiments owed since 591, with 703's build; specific_heat not among them. All 29 ceilings
 were made again and none was refused: each is within a quarter of its ceiling, and none is owed now. `data/pace.json`'s
-only owed row is specific_heat's ("since Stage 591; Wall owes the fix").
+only owed row was specific_heat's, and it is gone too: its ceiling raised, its reason kept beside it (§2).
 
 ## 4. Open
 
-- Why the measuring cylinder's water changes faster per step under 692 (specific_heat's owed frame): the next stage.
+- A liquid trace in a mostly-gas cell held against what a reading resolves (the user, request 198): Wall's, after
+  T-CORE-17, its design asked of the inbox first.

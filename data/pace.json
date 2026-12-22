@@ -1030,20 +1030,12 @@
 				"most_steps": 37,
 				"samples": 19,
 				"worst": 266.2,
-				"work_all": 2482906902,
-				"work_most": 219561197
+				"work_all": 4025703447,
+				"work_most": 352465470
 			},
-			"work_all": 11231322594,
+			"work_all": 11138500867,
 			"work_most": 643673234,
-			"owed": {
-				"why": "since Stage 591; Wall owes the fix",
-				"work_all": 16378200730,
-				"work_most": 1387177638,
-				"x100": {
-					"work_all": 5816333730,
-					"work_most": 577672735
-				}
-			}
+			"work_why": "Stage 703: 692's extra steps there follow a more accurate dew in the empty measuring cylinder (the user, 2026-12-22, inbox request 198)"
 		},
 		"spectra": {
 			"all_steps": 567,
