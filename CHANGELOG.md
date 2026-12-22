@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 801; the digest records made on GitHub's runners)
+## 0.807.1 (2026-12-22, Stage 801; the digest records made on GitHub's runners)
 
 - `docs/TDD_801_DIGESTS_ON_RUNNERS.md`. Tooling only: no behaviour of the lab and no record moves.
 - `make verify-record` makes the experiments' digest records on GitHub's runners and writes them back here (the user's
