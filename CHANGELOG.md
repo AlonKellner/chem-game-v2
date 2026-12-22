@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 845; a train of one branch or of tooling takes the commit tier)
+
+- `docs/TDD_845_ONE_BRANCH_TIER.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train of one branch, or of tooling and documents alone, runs at the commit tier though no gate of its own was asked:
+  its train's commit gate is that gate.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
