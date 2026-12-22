@@ -344,6 +344,10 @@ struct Item : Air {
 	// saved: worked out again from its cells)
 	walls::Profile profile;
 	double profile_from = 0.0;
+	double strain_peak = 0.0; // (Stage 714 prototype)
+	double strain_x[3][2] = {}, strain_d[3][2] = {};
+	bool strain_seen = false;
+	double strain_term[5] = {};
 	double profile_wet_k = 0.0, profile_dry_k = 0.0; // (Stage 591) the cells' temperatures its profile was made to hold (WP1)
 	double split_to = -1.0; // (Stage 591) where set_walls found its liquid's level, for move_splits (-1: none)
 	// (Stage 591) where on its wall what comes to it by no face's knot is laid, by species, a weight a knot (a flame's
@@ -1789,6 +1793,7 @@ struct Lab::Impl {
 	// open to the room again, the stopper beside it. Else its glass bursts: what is on it comes off, its gas goes
 	// into the room's air, the rest into the tray, and it is broken: empty, in the cabinet.
 	void relieve_pressure();
+	void strain_walls(); // (Stage 714)
 	void shatter(size_t i, double kpa);
 
 	// A balloon filled past its capacity bursts (GAME_SPEC §13): it comes off

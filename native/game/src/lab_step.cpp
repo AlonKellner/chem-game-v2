@@ -625,6 +625,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	follow_burners(); // (Stage 514)
 	follow_loggers();
 	relieve_pressure(); // its ledger empty: a burst takes its edges off (Stage 28)
+	strain_walls(); // (Stage 714)
 	if (!trials.empty()) {
 		run_trials();
 	}
