@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 705; the first-year rows after Stage 673)
+
+- `docs/TDD_705_FIRST_YEAR_ROWS.md`. Documents only: no behaviour of the lab and no record moves.
+  - Experiments 24, 45 and 48 are shipped (Stage 673), T-Y1-1 and R-Y1-1 say so; the tally is 50 shipped, 4 missing.
+  - Radioactive decay is later, its own track (the user, 2026-12-21); the other additions stay (README question 23).
+  - An open kernel row, T-CORE-16: potassium nitrate's heat of dissolving reads 13 % over the handbook curve's.
+
 ## 0.694.1 (2026-12-21, Stage 666; a new layer drawn growing as it arrives)
 
 - `docs/TDD_666_ARRIVING_LAYER.md` (GAME_SPEC §11, §18 SM1; the blend time's first part, the inbox's q115 A). The drawing

@@ -152,7 +152,7 @@ Constraint on R-TOOL-1 to R-TOOL-3: tools only, with no teaching yet (U1). R-TOO
 
 | Id | Requirement | Source | Met when | Status |
 |---|---|---|---|---|
-| R-Y1-1 | Every first-year canon experiment | U1, C | The 54 shipped, each played in three modes | **Partial: 47 shipped, 3 partial, 4 missing** (Stage 282) (`EXPERIMENTS_FIRST_YEAR.md` §1) |
+| R-Y1-1 | Every first-year canon experiment | U1, C | The 54 shipped, each played in three modes | **Partial: 50 shipped, 4 missing** (1, 31, 41, 53; Stage 673 shipped 24, 45 and 48: Nernst, the entropy of dissolving, Hess's law; T-Y1-1 met) (`EXPERIMENTS_FIRST_YEAR.md` §1) |
 | R-Y1-2 | Other reasonable experiments, reverse osmosis among them | U1 | `EXPERIMENTS_FIRST_YEAR.md` §2's list shipped, or cut by the user | Unmet |
 | R-Y2-ORG | Second-year organic labs | U1, U2 | `UPPER_YEARS_ORGANIC_BIO_POLYMER.md` §4 | Unmet. Isomers can exist since Stage 470 (a species is its id); the organic liquid phase and the labs are not built |
 | R-Y2-AN | Second-year analytical labs | U1 | `UPPER_YEARS_ANALYTICAL_PHYSICAL.md` §2.1–2.4 | Partial. Titrations, EDTA and Beer exist; no statistics or chromatography |

@@ -168,7 +168,9 @@ Gathered from the documents. Each is repeated, with its context, in the document
 **First year (`EXPERIMENTS_FIRST_YEAR.md` §5)**
 21. Should the bench-only experiments wait for the editor, as its first use?
 22. Is the vanishing cross worth particle scattering, or is a turbidity readout enough?
-23. Which of the additions to keep (radioactivity is proposed out of scope)?
+23. ~~Which of the additions to keep?~~ **Answered 2026-12-21 (the user):** "Keep all the additions except radioactive
+    decay. I do expect radioactivity in general to be simulated further down the road, but it may be at a later stage."
+    Radioactive decay is T-RAD's (a later track).
 
 **Upper years**
 24. ~~Commercial or closed-source?~~ **Answered:** open source for now; the user is open to suggestions if that blocks
