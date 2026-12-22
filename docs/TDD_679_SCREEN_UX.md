@@ -189,6 +189,16 @@ The commit gate's first run on the layout failed 72 entries of its third of the 
 - **A zoom about a fixed point** (`test_flocs_lab.cpp`) went black when the beaker moved: it zooms about the beaker found
   where it is (`item:beaker@0.5,1.0`), its liquid's floor read 1.46 at the most off the truth in double.
 
+## 8. The records
+
+- **The carry record** (`bench/carry/carried.json`, `make carry-check`, this Mac, 2b240ab4b): ten marks worse, none
+  better. The play now takes its bottle out of Supplies by its booknote, and the bench is seen at the new size, so more
+  of the screen changes in each move. All frames: the share over another body 11.4 % (8.2 recorded). Before another
+  bottle: worst share 10.3 % (7.7), over another 5.5 % (4.2), its worst 21.7 % (16.4), its jumps 10.2 % (7.4). The pour:
+  7.5 % (5.9), over another 13.8 % (4.7). Set down: ghost at the most 8 pixels (2). To the pour: worst 8.1 % (6.0).
+  Upright: worst 50 % (32.6, in a frame of 43 changed pixels). For the user's approval with the sign-off: it is
+  another golden (CLAUDE.md, step 4).
+
 ## Phases
 
 | Phase | What | State |
