@@ -1649,7 +1649,19 @@ auto Lab::Impl::set_walls() -> void {
 									CellState melt_state;
 									melt_state.amount = chem::SparseCounts(static_cast<size_t>(table().species_count()));
 									melt_state.amount.set(static_cast<size_t>(of.liquid.index), static_cast<int64_t>(1.0 / MOL_PER_QUANTUM));
-									melting_w += share * across(area, walls::into_water(area / std::max(perimeter, 1e-9), wall_k, of.kelvin, &melt_state, &table())) * (wall_k - of.kelvin);
+									double w = across(area, walls::into_water(area / std::max(perimeter, 1e-9), wall_k, of.kelvin, &melt_state, &table())) * (wall_k - of.kelvin);
+									if (of.liquid == builtin::water) { // (and the solvent's own boiling there, its melt at its melting point)
+										bubbles::Floor f;
+										f.table = &table();
+										f.floor_m2 = area;
+										f.perimeter_m = perimeter;
+										f.depth_m = std::max(0.5 * bed_cm * 1e-2, 1e-4);
+										f.bulk_c = of.kelvin - 273.15;
+										f.pressure_pa = pressure_pa(x);
+										f.nucleating = x.floor_nucleating;
+										w = std::max(w, bubbles::floor_through(f, wall_k - 273.15, half / area).heat_w);
+									}
+									melting_w += share * w;
 								}
 							}
 							conductance = std::max(conductance, melting_w / (wall_k - cell_k));
