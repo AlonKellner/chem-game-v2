@@ -5,8 +5,8 @@
 		"gs_lf": {
 			"what": "OpenPOM's curated merge of The Good Scents Company's and Leffingwell's odour labels: 4,983 molecules, 138 descriptors",
 			"cite": "Lee et al. 2023, Science 381:999; OpenPOM (github.com/BioMachineLearning/openpom)",
-			"terms": "The repository's code is MIT. The labels are Leffingwell's (CC BY-NC 4.0, zenodo.org/record/4085098) and a scrape of thegoodscentscompany.com (no licence stated). Research only: nothing derived from it ships (R-LIC-1).",
-			"ships": false,
+			"terms": "The repository's code is MIT. The labels are Leffingwell's (CC BY-NC 4.0, zenodo.org/record/4085098) and a scrape of thegoodscentscompany.com (no licence stated). Allowed into rows and training by the user, 2026-12-21 (SMELL.md §9, 21: \"I approve of using the non-commercial fragrance data. It falls under fair use, and we're not selling this game anyway.\"): a row says which source its words are of; Leffingwell's asks credit; selling the game reopens it.",
+			"ships": true,
 			"files": {
 				"curated_GS_LF_merged_4983.csv": {
 					"url": "https://raw.githubusercontent.com/BioMachineLearning/openpom/main/openpom/data/curated_datasets/curated_GS_LF_merged_4983.csv",
@@ -64,8 +64,8 @@
 		"dravnieks_1985": {
 			"what": "Dravnieks' Atlas of Odor Character Profiles: odorants rated by a panel on 146 descriptors",
 			"cite": "Dravnieks A. Atlas of Odor Character Profiles. ASTM Data Series DS 61 (1985)",
-			"terms": "An ASTM publication digitised by academics; no licence stated in pyrfume-data's manifest. Research only until its terms are read.",
-			"ships": false,
+			"terms": "An ASTM publication digitised by academics; no licence stated in pyrfume-data's manifest. Allowed into rows and training by the user, 2026-12-21 (SMELL.md §9, 21), as the fragrance labels are: a row says which source its words are of; selling the game reopens it.",
+			"ships": true,
 			"files": {
 				"behavior_1.csv": {
 					"url": "https://raw.githubusercontent.com/pyrfume/pyrfume-data/main/dravnieks_1985/behavior_1.csv",

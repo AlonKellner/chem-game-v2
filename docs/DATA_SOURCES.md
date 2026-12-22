@@ -5316,3 +5316,27 @@ NSRDS-NBS 36, a US government work, nvlpubs.nist.gov, SDS's table, p. 61 of the 
   share of salt and of soap is DLVO's. **Low confidence**: the measured tables (Bibette 1992, Tcholakova 2008, Feng 2013's
   Fig. 2.8) were not read; Dekker et al. 2020 (*Langmuir*, CC BY-NC-ND) found a squeezed SDS cream's rupture not set by
   this balance at all, at ionic strengths to 60 mM.
+
+## Potassium nitrate's heat and entropy of solution (Stage 673)
+
+What the experiment `entropy` is held beside (its report's ideals; no input of the model's).
+- **The NBS tables** (measured, evaluated): Wagman, Evans, Parker, Schumm and Nuttall 1981, NBS Technical Note 270-8, Table
+  100, pp. 64 and 65 (a US government work, nvlpubs.nist.gov; the scan's pages read by eye, 2026-12-21). High confidence.
+
+| KNO₃ | ΔfH°, kcal/mol | ΔfG°, kcal/mol | S°, cal/(mol K) |
+|---|---|---|---|
+| crystal | −118.22 | −94.39 | 31.80 |
+| in solution (a) | −109.88 | −94.31 | 59.5 |
+
+- So dissolving takes 8.34 kcal/mol, **34.89 kJ/mol** (Parker 1965's, the table's own), and gains 27.7 cal/(mol K), **115.9 J/(mol K)**;
+  its ΔG° is +0.08 kcal/mol, +0.3 kJ/mol, by activities.
+- **Counted by concentration** the four beakers of ICT's curve (Stage 563) give 41.3 kJ/mol and 158 J/(mol K); the
+  model's, full up to 2.8 °C sooner at 8 g in 10 g (9 % more held, inside Stage 563's 15 %), 46.6 and 176.
+
+## Copper's cells, diluted (Stage 673)
+
+- **Nernst's slope** for two electrons at 25 °C: R T ln 10 / 2F = 29.58 mV a decade (the constants CODATA's). The model, in
+  1 mol/kg potassium nitrate: 29.8, 30.2 and 31.3 mV from 0.1 to 0.0001 mol/kg. Past Nernst's: the voltmeter's 10⁻⁷ A
+  through copper's exchange current in a solution without acid (0.167 A/m² at 1 mol/kg, to the half power: Stage 110's
+  source), some 1.5 mV at 0.0001; with 0.01 mol/kg nitric acid 29.7, 29.7 and 30.1.
+- **Copper sulfate's activity coefficient** at 1 mol/kg: 0.042 (the CRC's row, above, Stage 19's oracle); the model 0.042.
