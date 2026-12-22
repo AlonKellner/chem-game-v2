@@ -2,7 +2,8 @@
 
 ## Unreleased (2026-12-22, Stage 800; sulfur and sulfur dioxide join the tables)
 
-- `docs/TDD_800_SULFUR_FAMILY.md`. Behaviour: new substances only, which no bench uses: no record moves.
+- `docs/TDD_800_SULFUR_FAMILY.md`. Behaviour: new substances only, which no bench uses. Two records move by digest
+  alone, 0 readings (pressure and demo: the three listed equilibria come before the generated ones, which move down).
 - **Sulfur** (`sulfur`, rhombic) and **sulfur dioxide** (`sulfur_dioxide`; in solution `sulfur_dioxide_aq`,
   `bisulfite_ion`, `sulfite_ion`), on Goldberg and Parker 1985's one consistent set (J. Res. NBS 90, 341): Henry's law
   and sulfurous acid's two steps, fast equilibria at the constants the rows give (1.229 mol/kg/bar, pKa 1.857 and

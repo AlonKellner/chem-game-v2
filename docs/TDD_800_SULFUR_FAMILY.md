@@ -33,8 +33,30 @@ substances, their sources and the equilibria among them. No bench uses them, so 
   (`sulfur_unchanged`). Sulfur has no `grain_um`: no fast equilibrium makes it; the next stage's reaction decides its
   particles.
 - The cabinet gives a jar of sulfur (every uncharged non-wall solid with thermo: `palette.cpp`), as it did quartz.
+- Sulfur dioxide the species smells as the lab's settled `sulfur dioxide` row, which was there already
+  (`tools/smell/lab_smells.json`: burnt matches, suffocating, pungent; its threshold Abraham et al. 2012's measured
+  0.87 ppm, its irritation Ruth 1986's 1.9 ppm): `make smell-row ID=sulfur_dioxide` named the species in it, and
+  `make smell-bake NAME=wide16` baked `data/smell/table.json` again (that row's `species` alone changed).
 
-## 2. Tests
+## 2. Records
+
+No behaviour moved, yet two records moved by digest alone, 0 readings: `bench/sessions/pressure.jsonl` (from command 2)
+and `bench/sessions/demo.jsonl`, made again by `make sessions`, and the demo's verify record `bench/verify/demo.jsonl`
+(`tools/records_fan.py record ... --ids demo`; its readings file unchanged). The cause is the reaction list's layout: the three
+equilibria listed in `reactions.json` come before the equilibria the build generates (the precipitations and
+hydrolyses from `species.json`'s `dissolves` and `from_acid`), so those move three places down, and the save's lists
+kept by a reaction's place (`flows/extent`, `notices/present`) hold the same numbers three places on. The pressure
+session's save at command 2, read side by side with main's (each list put in one order), is the same in every other
+value. Any reaction a later stage lists will move these digests the same way.
+
+## 3. Left for part 2
+
+- The dissolved species' diffusion coefficients (SO2(aq), HSO3-, SO3 2-) and their Born radii: none read yet. Part 2
+  (thiosulfate in acid, sulfur dioxide leaving the solution) needs them: without one a species does not diffuse
+  between cells (GAME_SPEC §20 `sulfur_dioxide_species`).
+- Sulfur's particles: no `grain_um` here (no fast equilibrium makes it); part 2's reaction decides them.
+
+## 4. Tests
 
 - `measured: sulfur dioxide's Henry's constant and sulfurous acid's two constants are Goldberg and Parker's at 25 C,
   and carried by their heat capacities to 90 C as their model; the dissolved species' volumes OBIGT's (Stage 800)`
@@ -46,13 +68,14 @@ substances, their sources and the equilibria among them. No bench uses them, so 
 - `sources: molar masses are IUPAC's atomic weights, and molar volumes the cited densities (Stage 23)`: the five molar
   masses, sulfur's density.
 - `measured: gases diffuse in air at NIST's and Incropera's coefficients (Stage 50)`: SO2's 94 Torr cm2/s at 296 K.
-- `data_sources`, `credits_drift`, `simplifications_drift`.
+- `data_sources`, `credits_drift`, `simplifications_drift`, `smell_rows`, `smells` (every airborne species has a
+  smell row).
 
-## 3. Phases
+## 5. Phases
 
 | Phase | What | State |
 |---|---|---|
 | 800.1 | The data and its sources (Goldberg and Parker read from the scan, by OCR and by eye) | Done |
 | 800.2 | The tests | Done |
-| 800.3 | Docs; every record held (runners) | Done |
+| 800.3 | Docs; the smell row; two records made again by digest alone (0 readings); main merged | Done |
 | 800.4 | The sign-off | Open |
