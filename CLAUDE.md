@@ -78,7 +78,10 @@ make play-ready                 # before a look: the game built and warmed; make
    SUMMARY='...'` (what the stage does, what moved, what to look at: `LOOK='cd <worktree> && make run'`, `QUESTION=`,
    `EVIDENCE=` pictures), then `make ask-wait` in the background. The inbox session signs it off on the user's behalf,
    rejects it (its why: fix and ask again), or brings it to the user, who tests interactively (or reviews the headless
-   report). Where a look is asked, start `make play-ready` in the background first: the user never waits on a build.
+   report). (Stage 737, the user, 2026-12-22: "Proceed with your recommendation about Flows proposals") One brought to
+   the user with the inbox's provisional recommendation is gone on with at once: `make ask-wait` exits 0 and says
+   PROVISIONALLY; commit the sign-off and land (an overrule after is a fix-forward stage); a question goes on with the
+   option given. Where a look is asked, start `make play-ready` in the background first: the user never waits on a build.
    Every other question for the user goes to the inbox first too (Stage 609, below). At the sign-off,
    `make land` (in the background) queues the stage: the train's CI full gate is its one full gate (Stage 306; `make
    pre-land` is optional). Trust it and go on: a train's failure is fixed on the branch and queued again, no new
@@ -96,8 +99,8 @@ the user to your session do they talk to you there.
 should first get your own opinion before it comes to me"). Not only sign-offs: a design choice, an option, a look, a
 "proceed?", anything AskUserQuestion would ask. `make ask KIND=question SUMMARY='...' QUESTION='the options, your
 recommendation' [LOOK='cd <worktree> && make ...']`, then `make ask-wait ID=n` in the background. Exit 0: answered (by
-the inbox on the user's behalf, or by the user through it); go on. One the inbox brings to the user is still waited for:
-the user answers through the inbox. (Stage 614) Once `make ask-wait` says signed, commit
+the inbox on the user's behalf, or by the user through it); go on. One the inbox brings to the user is still waited for,
+unless it gave a provisional recommendation (Stage 737): then go on with it; the user answers through the inbox. (Stage 614) Once `make ask-wait` says signed, commit
 the sign-off and `make land` at once: the land waits for the branch's gate itself. **Whenever you say you are
 waiting, name on what**: the inbox's request N (open or brought to the user), a run's URL, or the user's answer to a
 question the inbox gave them. Never "waiting" alone. (Stage 617, the user, 2026-12-20) **When you have no active work**
