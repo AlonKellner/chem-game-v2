@@ -6,7 +6,7 @@
   - **A split vessel's two halves level without mixing the clear one**: what runs across to bring the two surfaces to
     one level lands where its density belongs. In the sides beaker it went into the water half's whole layer, 0.47 % of
     the copper sulfate in one step, and the clear half turned pale blue in a frame.
-  - `docs/roadmap/SEPARATION.md` §9: where the track stands; the blend's part 3 to Smooth, gas layers to Torch.
+  - `docs/roadmap/SEPARATION.md` §9: where the track stands; gas layers to Torch.
 
 ## 0.694.1 (2026-12-21, Stage 666; a new layer drawn growing as it arrives)
 

@@ -412,11 +412,11 @@ scan, haemoglobin (the user's choice, in place of serum albumin: it is seen), `s
 
 ## 9. Where the track stands (handover, 2026-12-22)
 
-Session Sep closes after Stages 697 (the blend time's part 2) and 704 (a split vessel's levelling lands by density, the
-sides row of Stage 695's walk) land (the user, through the inbox, 2026-12-22). Landed: T-SEP-0 to 13 (with T-SEP-12's and
-13's parts), T-SEP-15 parts 1 and 2. Left: T-SEP-14 (to Torch), T-SEP-15 part 3 (to Smooth), T-SEP-16 (unowned).
+Stages 697 (the blend time's part 2) and 704 (a split vessel's levelling lands by density, the sides row of Stage 695's
+walk); then part 3, Sep's again (the inbox, 2026-12-22). Landed: T-SEP-0 to 13 (with T-SEP-12's and
+13's parts), T-SEP-15 parts 1 and 2. Left: T-SEP-14 (to Torch), T-SEP-15 part 3 (Sep), T-SEP-16 (unowned).
 
-### 9.1 T-SEP-15 part 3: the fresh layer drawn in time (to Smooth)
+### 9.1 T-SEP-15 part 3: the fresh layer drawn in time (Sep, next)
 
 - **What**: what comes into a vessel is drawn arriving and fading into the bulk over the time it really takes, not at
   once: a pour's or a burette's stream as a streak that fades as the stirred vessel blends (its law: Stage 697,
