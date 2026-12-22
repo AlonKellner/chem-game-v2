@@ -431,6 +431,10 @@ public:
 	double landed_kg(CellId top) const {
 		return top.index >= 0 && static_cast<size_t>(top.index) < landed_kg_.size() ? landed_kg_[static_cast<size_t>(top.index)] : 0.0;
 	}
+	// (Stage 716) and its volume, m^3 (as it landed: its species' molar volumes at their temperature)
+	double landed_m3(CellId top) const {
+		return top.index >= 0 && static_cast<size_t>(top.index) < landed_m3_.size() ? landed_m3_[static_cast<size_t>(top.index)] : 0.0;
+	}
 	// the rated reactions the last step held short of what their rates asked (by what the cell held, or where their
 	// affinity ended): the cell, the reaction (its place among `rated()`), what it asked and what it took. Not state.
 	struct Short {

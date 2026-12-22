@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 716; what a stream brings drawn as a streak where it lands)
+
+- What a stream brings into a vessel (a burette's drops, a pour) is drawn as a streak down from where it lands, of the
+  mix it makes there, fading as the vessel blends it (Stage 697's time, by its stirrer or by the landing's own power):
+  a base's drops are pink where they land in an acid with phenolphthalein and gone once blended (GAME_SPEC §11 What it
+  brings, where it lands; the inbox's q197 C). Its colour is the kernel's solve of each mix (`Lab::mixed`, changing
+  nothing). The drawing alone changed: no digest moves.
+- The roadmap's T-SEP-15 met; T-SEP-17, what lands held apart by the kernel, a row of its own.
+
 ## Unreleased (2026-12-22, Stage 697; a stirred vessel blends in its own time)
 
 - `docs/TDD_697_BLEND_TIME.md` (GAME_SPEC §6 Blending, §18 BL1, §20; the blend time's second part, the inbox's q176).

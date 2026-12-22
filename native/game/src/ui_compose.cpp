@@ -101,6 +101,7 @@ auto Ui::Impl::note_flows() -> void {
 			continue;
 		}
 		Flowing &f = flowing[v.id];
+		note_streak(v, f);
 		// (Stage 666) a command run with no step (the tutorial's clock standing as a pipette draws up) changes it too, at once
 		const bool stood = f.ticks == view.ticks;
 		if (stood && v.liquid_ml == f.ml && v.condensed_ml == f.all) {
@@ -144,6 +145,67 @@ auto Ui::Impl::note_flows() -> void {
 		}
 		f.count = count;
 		f.seen = clock;
+	}
+}
+
+// (Stage 716, GAME_SPEC §11 What comes in) what has landed and is yet to blend: each landing's volume, coming in over
+// ARRIVE_S of the screen's clock (smoothstep), fading as the vessel blends it, 1 - 0.05^(t / theta) of it blended
+// after t s of the lab's (Stage 697's law, Fort and Jirout's logarithmic decay), its blend time its stirrer's or its
+// landing's own power's, the shorter. Those in are kept as one amount at a lab's second, so its closed form holds
+// over any time the blend time does not change at
+auto Ui::Impl::unmixed_ml(const Flowing &f, double at) const -> double {
+	if (!(f.theta > 0.0)) {
+		return 0.0;
+	}
+	const auto kept = [&](double since) { return chem::portable::exp(-std::max(at - since, 0.0) / f.theta * 2.995732273553991); }; // (0.05^x: ln 20)
+	double ml = f.unmixed * kept(f.unmixed_at);
+	for (const Flowing::Landing &l : f.landing) {
+		const double u = std::clamp((clock - l.since) / ARRIVE_S, 0.0, 1.0);
+		ml += l.ml * u * u * (3.0 - 2.0 * u) * kept(l.at);
+	}
+	return ml;
+}
+
+// (Stage 716) a step's landings noted: those come in made one amount, the blend time as the step left it, what landed
+// since the last step (the lab's count's growth) a landing of its own, and the mixes taken again where they are due
+auto Ui::Impl::note_streak(const ItemView &v, Flowing &f) -> void {
+	const double now_s = seconds_of_ticks(view.ticks);
+	if (f.landed >= 0.0 && (v.landed_ml < f.landed || now_s < f.unmixed_at)) {
+		f.unmixed = 0.0; // (a load, a clock set back: none)
+		f.landing.clear();
+	}
+	if (f.theta > 0.0) {
+		const auto kept = [&](double since) { return chem::portable::exp(-std::max(now_s - since, 0.0) / f.theta * 2.995732273553991); };
+		double ml = f.unmixed * kept(f.unmixed_at);
+		std::erase_if(f.landing, [&](const Flowing::Landing &l) {
+			if (clock - l.since < ARRIVE_S) {
+				return false;
+			}
+			ml += l.ml * kept(l.at);
+			return true;
+		});
+		f.unmixed = ml < STREAK_GONE_ML ? 0.0 : ml;
+	}
+	f.unmixed_at = now_s;
+	const double stirred = v.blend_s > 0.0 ? v.blend_s : 0.0, landing = v.landing_blend_s > 0.0 ? v.landing_blend_s : 0.0;
+	f.theta = stirred > 0.0 && landing > 0.0 ? std::min(stirred, landing) : std::max(stirred, landing);
+	if (!(f.theta > 0.0)) {
+		f.unmixed = 0.0;
+		f.landing.clear();
+	}
+	const double came = f.landed >= 0.0 ? v.landed_ml - f.landed : 0.0;
+	f.landed = v.landed_ml;
+	if (came > 0.0 && f.theta > 0.0 && landing > 0.0 && !v.landed_from.empty()) {
+		f.landing.push_back({ clock, now_s, came });
+		f.stream_cm = v.landed_cm;
+		if (v.landed_from != f.from) {
+			f.from = v.landed_from;
+			f.mixed_at = -1.0e9;
+		}
+	}
+	if (f.streaks() && clock - f.mixed_at >= STREAK_MIX_S && !f.from.empty()) {
+		f.mixes = lab->mixed(v.id, f.from, STREAK_SHARES);
+		f.mixed_at = clock;
 	}
 }
 
@@ -200,7 +262,9 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 	}
 	const auto f = v.kind == "vessel" ? flowing.find(v.id) : flowing.end();
 	const bool comes = f != flowing.end() && std::any_of(f->second.arriving.begin(), f->second.arriving.end(), [&](const auto &a) { return clock - a.since < ARRIVE_S; });
-	if (more == 0.0 && out == 0.0 && !comes) {
+	// (Stage 716, GAME_SPEC §11 What comes in) what has landed and is yet to blend, at the frame's lab second
+	const double unmixed = f != flowing.end() && f->second.streaks() && f->second.mixes.size() == STREAK_SHARES.size() && !(v.split > 0.0) ? unmixed_ml(f->second, seconds_of_ticks(view.ticks) + ahead_s()) : 0.0;
+	if (more == 0.0 && out == 0.0 && !comes && !(unmixed > 0.0)) {
 		return v;
 	}
 	ItemView &at = drawn_items.emplace_back(v);
@@ -246,13 +310,35 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 		at.liquid_ml -= liquid - l.liquid_ml;
 		at.condensed_ml -= solution - l.solution_ml();
 	}
+	// (Stage 716) its streak: a cone down from where the stream lands (its axis), the stream's width at the surface and
+	// widening as a round jet whose flux grows by what it entrains (Ricou and Spalding's, the kernel's own law, Stage 51:
+	// Q / Q0 = 1 + 0.32 d / d0 at d down, so its top-hat radius grows 0.16 of the way), to the floor and no wider than the
+	// vessel. In it the stream's share of what is there 1 / (1 + 0.32 d / d0), as the jet carries it while it runs; what is
+	// yet to blend under what that jet holds, its share as much less all down it (a drop's, a stream's as it fades)
+	if (const glass::Vessel *g = unmixed > 0.0 ? glass_of(at) : nullptr; g != nullptr && at.liquid_ml > 0.0) {
+		const Flowing &s = f->second;
+		const double level = g->level(at.liquid_ml), floor = g->floor, depth = level - floor;
+		const double r0 = std::max(0.5 * s.stream_cm, 0.01), spread = chem::jet_entrains(1.0, 1.0) / std::sqrt(PI), thins = spread / r0;
+		double holds = 0.0; // what the jet holds of the stream, mL
+		constexpr int SLICES = 16;
+		for (int k = 0; k < SLICES && depth > 0.0; ++k) {
+			const double d = (k + 0.5) / SLICES * depth, r = std::min(r0 + spread * d, g->radius_inside(level - d));
+			holds += PI * r * r * depth / SLICES / (1.0 + thins * d);
+		}
+		at.streak.radius_cm = r0;
+		at.streak.spread = spread;
+		at.streak.share = holds > 0.0 ? std::min(unmixed / holds, 1.0) : 0.0;
+		at.streak.thins = thins;
+		at.streak.half_cm = g->radius_inside(0.5 * (level + floor));
+		at.streak.mixes = s.mixes;
+	}
 	return at;
 }
 
 bool Ui::Impl::arriving() const {
 	const auto any = [this](const std::map<std::string, Flowing> &of) {
 		return std::any_of(of.begin(), of.end(), [this](const auto &f) {
-			return std::any_of(f.second.arriving.begin(), f.second.arriving.end(), [this](const auto &a) { return clock - a.since < ARRIVE_S; });
+			return f.second.streaks() || std::any_of(f.second.arriving.begin(), f.second.arriving.end(), [this](const auto &a) { return clock - a.since < ARRIVE_S; });
 		});
 	};
 	return any(flowing) || any(other_face.flowing);

@@ -2498,6 +2498,41 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					liquid_index = &rows[static_cast<size_t>((set * ROWS_PER_SET + LIQUID_INDEX_ROW) * ROW)];
 					wall_index = &rows[static_cast<size_t>((set * ROWS_PER_SET + WALL_INDEX_ROW) * ROW)];
 				}
+				// (Stage 716, GAME_SPEC §11 What comes in) a streak where a stream lands: its mixes' sets, and a set of its own whose
+				// liquid row holds its cone (its radius at the surface, cm, and its spread a cm down; the surface's level; the
+				// stream's share at the surface and how it thins a cm down; the vessel's half width about it, cm) and its mixes'
+				// sets; its own band table's last place names that set under nought (a split vessel's right's over it: a split
+				// vessel draws none). Its share to 2 % (a gradient's profile's: a pixel's history holds while it fades slowly),
+				// the rest to a hundredth of a mm
+				if (v.streak.share > 0.0 && l.liquid && !(v.split > 0.0) && v.streak.mixes.size() == STREAK_SHARES.size()) {
+					std::array<int, STREAK_SHARES.size()> knots{};
+					for (size_t k = 0; k < knots.size(); ++k) {
+						knots[k] = band_set_of(v.streak.mixes[k]);
+					}
+					const int own = static_cast<int>(rows.size()) / (ROWS_PER_SET * ROW);
+					rows.resize(static_cast<size_t>((own + 1) * ROWS_PER_SET * ROW), 0.0f);
+					lwir.resize(static_cast<size_t>((own + 1) * ROWS_PER_SET * LWIR_ROW), 0.0f);
+					lw = &lwir[static_cast<size_t>(set * ROWS_PER_SET * LWIR_ROW)]; // (the resize moves it)
+					float *cone = &rows[static_cast<size_t>((own * ROWS_PER_SET + LIQUID_ROW) * ROW)];
+					const auto mm = [](double cm) { return static_cast<float>(std::round(cm * 1000.0) / 1000.0); };
+					cone[0] = mm(v.streak.radius_cm);
+					cone[1] = mm(v.streak.spread);
+					cone[2] = static_cast<float>(drawn(l.liquid_level));
+					cone[3] = static_cast<float>(std::min(std::exp(std::round(std::log(v.streak.share) / 0.02) * 0.02), 1.0));
+					cone[4] = mm(v.streak.thins);
+					cone[5] = mm(v.streak.half_cm);
+					for (size_t k = 0; k < knots.size(); ++k) {
+						cone[6 + k] = static_cast<float>(knots[k]);
+						right_sets.push_back(knots[k]);
+					}
+					rows[static_cast<size_t>((set * ROWS_PER_SET + BANDS_ROW) * ROW + ROW - 1)] = static_cast<float>(-own);
+					right_sets.push_back(own);
+					liquid = &rows[static_cast<size_t>((set * ROWS_PER_SET + LIQUID_ROW) * ROW)];
+					solid = &rows[static_cast<size_t>((set * ROWS_PER_SET + SOLID_ROW) * ROW)];
+					wall = &rows[static_cast<size_t>((set * ROWS_PER_SET + WALL_ROW) * ROW)];
+					liquid_index = &rows[static_cast<size_t>((set * ROWS_PER_SET + LIQUID_INDEX_ROW) * ROW)];
+					wall_index = &rows[static_cast<size_t>((set * ROWS_PER_SET + WALL_INDEX_ROW) * ROW)];
+				}
 				lie[2] = 1.0;
 				lie[12] = l.up_x;
 				lie[13] = l.up_y;

@@ -13,6 +13,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -92,6 +93,11 @@ struct LayerView {
 	// mix (GAME_SPEC §6): the picture's strata (§12.3), the quantity `liquids`
 	bool apart = false;
 };
+
+// (Stage 716, GAME_SPEC §11 What comes in) the stream's shares of the mixes a streak is drawn by: a quarter apart, the
+// first all stream (the shader's STREAK_KNOTS, base 4); one between two is drawn by their absorbances' mix, one under the
+// last as the last over its share of it
+inline constexpr std::array<double, 5> STREAK_SHARES{ 1.0, 0.25, 0.0625, 0.015625, 0.00390625 };
 
 struct ItemView {
 	std::string id;
@@ -434,6 +440,23 @@ struct ItemView {
 	// surface film (over both) down
 	double split = 0.0;
 	double divider_mm = 0.0; // a porous divider between them, its thickness (0: none)
+	// (Stage 716, GAME_SPEC §11 What comes in) What lands in it from a stream, for the screen's streak: all that has landed
+	// in it since the lab was made or loaded (mL: it only grows), the item it last came from (its id; empty: none), and
+	// the time its liquid takes to blend what lands (Stage 697's law, s; 0: never): by its stirrer as it turns now
+	// (`blend_s`), and by the last landing's own power, with the stream's width as its stirrer's (`landing_blend_s`)
+	double landed_ml = 0.0, blend_s = 0.0, landing_blend_s = 0.0;
+	double landed_cm = 0.0; // the stream's width as it last landed (cm: its flow over its speed)
+	std::string landed_from;
+	// and the streak as the screen draws it (the lab's view leaves it empty): a cone from where the stream lands, down its
+	// liquid, `radius_cm` in radius at its surface and `spread` cm wider a cm down; in it, a mix of what landed and the
+	// liquid it took in, the stream's share of it `share` at the surface and 1 + `thins` d times less d cm down (a jet's
+	// flux grows by what it entrains); `half_cm` the vessel's inside half width at its liquid's middle (the chord a ray
+	// crosses it by); `mixes` the lab's at STREAK_SHARES of the stream (none: no streak)
+	struct Streak {
+		double radius_cm = 0.0, spread = 0.0, share = 0.0, thins = 0.0, half_cm = 0.0;
+		std::vector<LayerView> mixes;
+	};
+	Streak streak;
 	// the gradient across their boundary: its profile's scale, 2 sqrt(D age) (its error function's argument's unit;
 	// 0: none, a sharp step), and the share of the difference across it that falls in the left's liquid and in the
 	// right's (each a half with no divider; the rest across the divider's slab)
@@ -917,6 +940,12 @@ public:
 	bool rang() const;
 	// What is where, measured, as plain data.
 	LabView view() const;
+	// (Stage 716, GAME_SPEC §11 What comes in) What the liquid a stream from `from` brings and the liquid of `into` it lands
+	// in (its top's) make together at each share of the stream's in it (0 to 1, of the volume), each mix taken to its
+	// balance by the kernel's own solve (Stage 161's speciation) at `into`'s temperature: the screen's streak, a drop's
+	// colour where it lands (the indicator's at the base's drop) before the vessel's liquid has blended it. Changes
+	// nothing; empty where either holds no liquid.
+	std::vector<LayerView> mixed(const std::string &into, const std::string &from, std::span<const double> shares) const;
 	// (Stage 174, GAME_SPEC §13, A hand's pace) The tilt (0 to 1, a share of its full tilt) at which a vessel held
 	// over another lets `ml_s` run over its lip as it is filled now (its law's own, with its lip let go): what a hand
 	// that means to pour at that rate turns it to. 1 where no tilt gives so much; under nought where it is held over

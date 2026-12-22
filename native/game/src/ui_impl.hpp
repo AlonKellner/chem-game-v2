@@ -919,8 +919,24 @@ struct Ui::Impl {
 		int count = 0; // its layers at its last step (one: a liquid all one; none: no liquid)
 		struct Arriving { int from_floor = 0; double since = 0.0, ml = 0.0; }; // (ml: what its layer gained; under nought: lost)
 		std::vector<Arriving> arriving; // what has yet to be drawn come, or gone, each in its layer from the floor
+		// (Stage 716, GAME_SPEC §11 What comes in) its streak: what landed in it and is yet to blend (mL) as at the lab's
+		// second `unmixed_at`, fading at its blend time `theta` (s; 0: none drawn); each landing still coming in (over
+		// ARRIVE_S of the screen's clock, as a layer does) with the lab's second it landed at; the lab's count of all
+		// that has landed (under nought: none seen yet); the stream's width (cm) and its source; the mixes at
+		// STREAK_SHARES (the lab's, taken again each STREAK_MIX_S of the screen's clock while it is drawn)
+		double unmixed = 0.0, unmixed_at = 0.0, theta = 0.0, landed = -1.0, stream_cm = 0.0, mixed_at = -1.0e9;
+		struct Landing { double since = 0.0, at = 0.0, ml = 0.0; };
+		std::vector<Landing> landing;
+		std::string from;
+		std::vector<LayerView> mixes;
+		bool streaks() const { return unmixed > 0.0 || !landing.empty(); }
 	};
 	static constexpr double ARRIVE_S = 0.3;
+	// (Stage 716) how often a streak's mixes (STREAK_SHARES) are taken again while it is drawn (s: a design number); what
+	// is yet to blend under STREAK_GONE_ML is none
+	static constexpr double STREAK_MIX_S = 0.5, STREAK_GONE_ML = 1.0e-5;
+	void note_streak(const ItemView &v, Flowing &f);
+	double unmixed_ml(const Flowing &f, double at) const; // what of its streak is yet to blend at the lab's second `at`, mL
 	static constexpr double RUNS_ON_S = 0.1; // steps noted further apart than this, on the screen's clock, are no flow (a design number)
 	bool arriving() const; // a layer is still coming in some vessel (the screen is composed at every frame until it is in)
 	std::map<std::string, Flowing> flowing; // (the lab drawn's; the other face's its own)

@@ -5092,6 +5092,20 @@ of every ray through its area, and its colour is their average (a box filter).
   - **An outlet's stream** (a burette's and a pipette's tip, a funnel's stem, a filter crucible's)
     falls from its tip, the vessel's foot on its axis, at the speed its bore gives what runs, onto
     the middle of what stands under it.
+  - **What it brings, where it lands** (Stage 716, `SM1`; `docs/TDD_716_STREAK.md`; the inbox's q197 C). What a
+    stream brings mixes in the lab at once by its own landing (Stage 51), and a stirred vessel's layers blend in their
+    time (Stage 697); the screen draws it as it is before it has: a streak down from where it lands, of the mix it makes
+    there. A cone about the vessel's axis, the stream's width at the surface, widening as a round jet whose flux grows by
+    what it entrains (Ricou and Spalding's, the kernel's law: its radius 0.16 of the way), to the floor; in it, the
+    stream's share of what is there 1 / (1 + 0.32 d / d0) d down. What has landed is yet to blend at the rate the vessel
+    blends it, 1 - 0.05^(t / theta) blended after t s of the lab's, theta Stage 697's time by its stirrer as it turns or
+    by the landing's own power (its kinetic energy a second, the stream's width its stirrer's), the shorter; what is yet
+    to blend under what the running jet holds is its share all down it. Each landing comes in over `ARRIVE_S` (as a
+    layer does). Its colour is the kernel's: the lab's mixes of the stream's liquid and the liquid it lands in at the
+    stream's shares 1, 1/4, 1/16, 1/64 and 1/256, each taken to its balance by the solve that settles a cell (Stage 161),
+    changing nothing (`Lab::mixed`), drawn between the two about the share at a place by their absorbances; so a base's
+    drop is pink where it lands in an acid with phenolphthalein and gone as the flask blends it, though the flask as a
+    whole stays acid. Read as a split vessel's other side is (Stage 112): by the cone's share of a ray's chord.
 - **Beyond the screen** (Stage 30; Stage 33). A ray may land past the screen's edges (a turned
   vessel throws rays far): the wall's table has a row over the screen's rows and one under them,
   and cells to the left and to the right, all the room's wall beyond the screen (above). Far off
@@ -9977,6 +9991,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A pour's stream (Stage 51): a free round jet's entrainment (Ricou and Spalding's, from gas jets far from their nozzle) and a forced fountain's reach, from where it lands; all of its kinetic energy work on the column at Linden's 0.2 | A stream a few centimetres long in a beaker is near its nozzle and confined, ± 30%; the energy that stays in the layer it lands in is counted as if it reached the interfaces below, so a pour mixes at most as much as it could |
 | Stirring a column (Stage 49): the mixing efficiency a constant, Linden's maximum (0.2); the stirring's work spent from the bottom up, at the interfaces alone | A weakly stratified column mixes faster than it would (its efficiency would be lower); the layer the stirrer stirs deepens up the column, the top's mixed last |
 | Blending (Stage 697): a stirred vessel blends in Grenville and Nienow's time (a baffled tank's turbulent law at H/T about 1, from a book read as Fořt and Jirout quote it), the game's stir bar taken as an impeller of its length; a column's layers relax to their hub's mix, each layer whole; a reading takes its vessel's whole (a probe in one layer is a later stage) | A stir bar in an unbaffled beaker swirls more than it blends: no measured blend time for one was found, and a real beaker likely blends slower; tall or squat liquids (H/T far from 1) blend in the same law's time; a pour's jet keeps its own law (Stage 51) |
+| The streak where a stream lands (Stage 716): drawn by the screen, not held by the kernel (which mixes what lands at once, Stage 51); its cone about the vessel's axis, the jet's top-hat width and share; what lands later fading with what landed sooner (one amount at one blend time); the liquid outside the cone drawn as the lab's whole, not short of what the cone holds; its mixes at the liquid's temperature, no heat of mixing, taken again each half second of the screen's clock; none in a split vessel | A drop's colour where it lands shows a share of its truth (a cloud that sinks and spreads is drawn a cone that fades); its colour outside the cone is the vessel's as blended, a little ahead of it. A kernel-held unmixed share is T-SEP-17 |
 | One temperature per vessel (a vessel of no standard shape; any vessel while it is mixed) | The whole flask reaches the solid's temperature in stage 1; heat losses are overstated |
 | Constant heat capacities | A few percent over the demo's temperature range |
 | Activity coefficients change with temperature to second order about 25 °C, fitted from 0 to 100 °C; pairs with no source keep their 25 °C values; CuSO₄(aq)'s `Hf`, `S°` and `Cp` are fitted to its solubility | NaCl's ln γ± is within 0.012 (1 % in γ±) of PHREEQC's pitzer.dat from 0 to 100 °C up to 6 mol/kg. The heat of dilution's own heat capacity is constant at a composition. Past an ionic strength of 10 the temperature terms are the edge's. Some twenty pairs (NiSO₄, ZnSO₄, (NH₄)₂SO₄, the acetates, most phosphates, the ammines) have no temperature source. CuSO₄'s solubility is within 3 % of the handbook from 0 to 100 °C in water alone (rms 1.9 %) |

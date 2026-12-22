@@ -59,6 +59,8 @@ const int LWIR_ROW = 301; // a row's long-wave segment (Stage 46): at 20 nm from
 const int ROWS_PER_SET = 11;
 const int BUBBLE_ROW = 6; // what a vessel's bubbles turn back, their albedo (Stage 45)
 const int BANDS_ROW = 7; // a layered vessel's bands (Stage 47)
+const int STREAK_KNOTS = 5; // (Stage 716) a streak's mixes, 4^-i the stream's share in the i-th (lab::STREAK_SHARES)
+const float STREAK_LAST = 256.0; // and over its last's share
 const int BAND_STRIDE = 8; // (Stage 455) a band's entry: its set, bottom, top, middle, the shares it runs on into its neighbours by
 const int BAND_INDEX_RUNS = 6; // (Stage 537) and from here those its index does
 const int MAX_BANDS = 41; // (Stage 316: under HELD_AT)
@@ -2205,6 +2207,23 @@ float across_cm(int body, int rows, vec2 p) {
 	return (across - row_value(other + BANDS_ROW * ROW + ROW - 1) * 0.5 * upright.z) * scene_vec(HEADER_VECS + body * BODY_VECS + 1).y;
 }
 
+// (Stage 716) a place's distance across from a vessel's axis (cm), turned back to where it stands upright, and its level
+// as its bands' are read (cm up the room from its frame's origin: band_in's)
+float axis_cm(int body, vec2 p) {
+	vec4 turned = shape_vec(body * SHAPE_BLOCK + 1); // its pivot, the turn's cosine and sine
+	vec4 upright = shape_vec(body * SHAPE_BLOCK + 2); // its rectangle upright
+	float dx = p.x - turned.x;
+	float dy = p.y - turned.y;
+	return (turned.x + turned.z * dx + turned.w * dy - (upright.x + 0.5 * upright.z)) * scene_vec(HEADER_VECS + body * BODY_VECS + 1).y;
+}
+
+float band_level(int body, vec2 p) {
+	vec4 turned = shape_vec(body * SHAPE_BLOCK + 1);
+	vec4 upright = shape_vec(body * SHAPE_BLOCK + 2);
+	float origin = turned.y + (upright.x + 0.5 * upright.z - turned.x) * turned.w + (upright.y + upright.w - turned.y) * turned.z;
+	return (origin - p.y) * scene_vec(HEADER_VECS + body * BODY_VECS + 1).y;
+}
+
 float erfc_of(float x) {
 	float a = abs(x);
 	float t = 1.0 / (1.0 + 0.3275911 * a);
@@ -2325,6 +2344,32 @@ Wet liquid_place(int body, int rows, vec2 p) {
 			at.b = band.a;
 			at.b_on = band.b;
 			at.b_w = band.w;
+		}
+	}
+	// (Stage 716, GAME_SPEC §11 What comes in) a streak where a stream lands: a cone down from the surface about the
+	// vessel's axis, a mix of what landed and the liquid it took in, read as a split's other side is, by the share of the
+	// ray's chord through the liquid that the cone's chord is there (each taken as a circle's, about the axis). The
+	// stream's share of the mix there, its share at the surface over 1 + thins d; drawn between the two of the lab's mixes
+	// (STREAK_KNOTS, 4^-i the stream's share in the i-th) about it, by its share's log; one under the last as the last at
+	// its share of it
+	if (right < -0.5) {
+		int set = int(-right) * ROWS_PER_SET * ROW;
+		float depth = row_value(set + 2) - band_level(body, p);
+		if (depth >= 0.0) {
+			float r = row_value(set) + row_value(set + 1) * depth;
+			float x = axis_cm(body, p);
+			float cone = sqrt(max(r * r - x * x, 0.0));
+			if (cone > 0.0) {
+				float half_w = max(row_value(set + 5), r);
+				float share = row_value(set + 3) / (1.0 + row_value(set + 4) * depth);
+				float knot = log(1.0 / share) * 0.72134752; // (1 / ln 4)
+				int lo = min(int(knot), STREAK_KNOTS - 2);
+				at.b = int(row_value(set + 6 + lo)) * ROWS_PER_SET * ROW;
+				at.b_on = int(row_value(set + 7 + lo)) * ROWS_PER_SET * ROW;
+				at.b_w = clamp(knot - float(lo), 0.0, 1.0);
+				float strength = knot > float(STREAK_KNOTS - 1) ? share * STREAK_LAST : 1.0;
+				at.w = strength * min(cone / sqrt(max(half_w * half_w - x * x, cone * cone)), 1.0);
+			}
 		}
 	}
 	if (other < 0 && at.a == rows) {

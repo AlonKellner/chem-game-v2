@@ -1591,6 +1591,51 @@ auto Lab::Impl::follow_jets() -> void {
 	}
 }
 
+// (Stage 716, GAME_SPEC §11 What comes in) what landed in each vessel in the step, and from which: the first item, in the
+// bench's order, that pours or drains into it. Read by the screen alone (its streak), changing nothing
+auto Lab::Impl::follow_landings() -> void {
+	for (Item &x : items) {
+		if (x.kind != Kind::Vessel || x.cell.index < 0) {
+			continue;
+		}
+		const double m3 = sim->landed_m3(x.cell);
+		if (!(m3 > 0.0)) {
+			continue;
+		}
+		const double kg = sim->landed_kg(x.cell), speed = world().meta(x.cell).landing, seconds = sim->step_seconds();
+		x.landed_m3 += m3;
+		x.landed_w = seconds > 0.0 ? 0.5 * kg * speed * speed / seconds : 0.0;
+		x.landed_cm = seconds > 0.0 && speed > 0.0 ? 200.0 * std::sqrt(m3 / seconds / (speed * PI)) : 0.0;
+		const int to = static_cast<int>(&x - items.data());
+		for (const Item &from : items) {
+			if (from.kind == Kind::Vessel && (from.pours_into == to || from.drains_to == to)) {
+				x.landed_from = static_cast<int>(&from - items.data());
+				break;
+			}
+		}
+	}
+}
+
+auto Lab::Impl::blend_times(const Item &x, double &stirred, double &landing) const -> void {
+	stirred = landing = 0.0;
+	const glass::Vessel *g = x.cell.index >= 0 ? glass::find(x.glassware, x.nominal_ml) : nullptr;
+	const Fill held = g != nullptr ? fill(x) : Fill{};
+	double density = 0.0;
+	if (g == nullptr || !held.defined || !(held.condensed > 0.0) || !chem::liquid_density(table(), world().snapshot_cell(x.cell), kelvin(x.cell), density)) {
+		return;
+	}
+	// (its width at its liquid's middle, as the kernel's column's: Stage 697)
+	const double level = std::max(shape_of(g).level(held.condensed * 1e6), g->floor);
+	const double width_m = 2.0 * g->radius_inside(0.5 * (g->floor + level)) / 100.0;
+	const CellMeta &top = world().meta(x.cell);
+	if (top.stirring > 0.0) {
+		stirred = chem::blend_seconds(top.stirring, top.stirrer, width_m, density);
+	}
+	if (x.landed_w > 0.0 && x.landed_cm > 0.0) {
+		landing = chem::blend_seconds(x.landed_w, x.landed_cm / 100.0, width_m, density);
+	}
+}
+
 auto Lab::Impl::shut(const Item &x) const -> bool {
 	if (x.screwed) {
 		return true;
