@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## 0.690.3 (2026-12-21, Stage 687; a stage made on another waits for it)
+
+- `docs/TDD_687_STACKED_STAGES_WAIT.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A stage made on one that has not landed is held until it has, or rides behind it in the same train**, and the log and
+  its `make land` name the stage it waits for. Stages 676 and 682 were each made a train alone, without the 668 they are
+  made on, and refused with a hint about their entry's place that was not the cause. `LAND_BELOW=0`: as before.
+- `tools/reads_audit.py` writes the names of the entries it stopped and takes a runner's share (`--part K/N`). The 271 that Stage 678's audit stopped or could not run, audited again for up to 300 s on the runners: none
+  reads a file of the repository that its key does not name.
+
 ## 0.690.2 (2026-12-21, Stage 672; the roadmap held to what has landed)
 
 - `docs/TDD_672_ROADMAP_AUDIT.md`. Documents only: no behaviour, no record moves.
