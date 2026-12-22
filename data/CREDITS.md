@@ -408,6 +408,8 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `reactions.json`: (Stage 605) every soluble salt's growth and nucleation (potassium chloride's, itself copper sulfate's pentahydrate's), a stand-in: no rate read; it dissolves at transport's pace
 - `smell/table.json`: (Stage 684) Nagata 2003 (Ministry of the Environment, Japan), Table 2: odour thresholds by the triangle odour bag method, ppm by volume, read at the source by hand
 - `smell/table.json`: (Stage 684) benzaldehyde, 0.2 mg/m3: OECD SIDS 1996, as Bundesgesundheitsblatt 53, 636 (2010) gives it
+- `drop_plume.json`: water's kinematic viscosity near 20 C, 1.0e-6 m^2/s (the IAPWS formulation's 1.002 mPa s over 998 kg/m^3)
+- `drop_plume.json`: (Stage 716) a drop-formed vortex ring's speed over the drop's landing speed: Peck and Sigurdson 1995 (Exp. Fluids 18:351, doi:10.1007/BF00211391), a 2.6 mm water drop at We 23.2 and 16.6 (0.80 and 0.68 m/s) makes a ring of Re_D 320 to 390 (some 0.12 to 0.15 m/s): about a sixth; Saylor and Grizzard 2004 (Exp. Fluids 36:783) rings past 100 mm/s from 3.6 mm drops falling up to 46 mm
 
 ## Works of the United States government
 

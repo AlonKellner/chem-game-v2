@@ -1,8 +1,14 @@
 // A drop's plume solved (GAME_SPEC §13.4; Stage 716): its share bands, its liquid conserved, its symmetry, its sinking
 #include "lab/drop_plume.hpp"
 
+#include "chem/thermo.hpp"
+#include "chemdata/tables.hpp"
+#include <nlohmann/json.hpp>
+#include <fstream>
+
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cmath>
 
 using namespace lab::drop_plume;
@@ -100,4 +106,69 @@ TEST_CASE("drop plume: a dense drop's liquid sinks as a ring about its axis, eve
 	light.ring_m_s = 0.0;
 	const Frames up = solve(light, quick());
 	CHECK(middle_depth(up, 5) <= middle_depth(up, 0) + 1e-4);
+}
+
+TEST_CASE("drop plume: a run packed and read back is the same, its columns within a level of the solve's (Stage 716)") {
+	Drop d;
+	d.ring_m_s = 0.02;
+	const Frames f = solve(d, quick());
+	const double unit = std::sqrt(d.radius_m / d.reduced_gravity);
+	const Run r = run_of(f, d.radius_m, unit, 23.0, 1.8, 12.0);
+	const std::vector<uint8_t> bytes = pack(r);
+	Run back;
+	REQUIRE(unpack(bytes.data(), bytes.size(), back));
+	CHECK(back.levels == r.levels);
+	CHECK(back.ages == r.ages);
+	CHECK(back.grid_x == f.grid_x);
+	CHECK(back.height_radii == doctest::Approx(f.height_m / d.radius_m));
+	MESSAGE(r.levels.size() << " levels packed into " << bytes.size() << " bytes");
+	CHECK(bytes.size() < r.levels.size());
+	// each column within half a level's step of the solve's (the levels the square roots of the share of the most)
+	double worst = 0.0;
+	for (size_t a = 0; a < f.frames.size(); ++a) {
+		for (int z = 0; z < f.grid_z; ++z) {
+			for (int x = 0; x < f.grid_x; ++x) {
+				for (int b = 0; b < BANDS; ++b) {
+					const double most = static_cast<double>(r.most[static_cast<size_t>(b)]), solved = static_cast<double>(f.at(a, x, z, b)) / d.radius_m;
+					const double level = std::sqrt(solved / most) * 255.0;
+					const double step = most * (2.0 * level + 1.0) / (255.0 * 255.0);
+					worst = std::max(worst, std::fabs(back.column(a, x, z, b) - solved) - 0.5 * step);
+				}
+			}
+		}
+	}
+	CHECK(worst <= 1e-12);
+	// what is not a run is refused
+	std::vector<uint8_t> bad = bytes;
+	bad[0] ^= 1u;
+	CHECK_FALSE(unpack(bad.data(), bad.size(), back));
+	CHECK_FALSE(unpack(bytes.data(), bytes.size() - 1, back));
+}
+
+namespace {
+nlohmann::json plume_data() {
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/data/drop_plume.json");
+	REQUIRE(static_cast<bool>(in));
+	return nlohmann::json::parse(in);
+}
+} // namespace
+
+TEST_CASE("measured: the drop plume's water is the kernel's water at 20 C (Stage 716)") {
+	std::string why;
+	const auto set = chemdata::load_tables(chemdata::directory(std::string(CHEM_REPO_ROOT) + "/data"), why);
+	REQUIRE_MESSAGE(set != nullptr, why);
+	const double nu = plume_data().at("solve").at("viscosity_m2_s").get<double>();
+	const double kernel = chem::solvent_viscosity(set->table(), 293.15) / 998.2; // (the IAPWS density at 20 C)
+	MESSAGE("the plume's " << nu << " m^2/s, the kernel's " << kernel);
+	CHECK(nu == doctest::Approx(kernel).epsilon(0.02));
+}
+
+TEST_CASE("measured: a drop's ring starts at a sixth of its landing speed, within Peck and Sigurdson's 0.15 to 0.22 (Stage 716)") {
+	// Peck and Sigurdson 1995: a 2.6 mm water drop at 0.80 and 0.68 m/s makes a ring of Re_D 320 to 390 (D its
+	// diameter, nu 1e-6): 0.12 to 0.15 m/s
+	const double share = plume_data().at("ring_of_landing").get<double>();
+	const double least = 320 * 1e-6 / 2.6e-3 / 0.80, most = 390 * 1e-6 / 2.6e-3 / 0.80;
+	MESSAGE("their rings " << least << " to " << most << " of the landing speed (at 0.68 m/s up to " << 390 * 1e-6 / 2.6e-3 / 0.68 << "); taken " << share);
+	CHECK(share >= least);
+	CHECK(share <= 390 * 1e-6 / 2.6e-3 / 0.68);
 }

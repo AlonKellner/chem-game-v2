@@ -14,6 +14,7 @@
 // column, and the colour fades by itself where the drop is diluted past what its chemistry keeps. Pure: nothing here is
 // state.
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <vector>
 
@@ -38,12 +39,14 @@ struct Options {
 	double most_radii = 30.0; // its most depth, in drop radii (a deeper liquid: the plume never reaches its floor)
 	double frame_s = 0.1;     // how often it is kept
 	double end_s = 12.0;      // how long
+	std::vector<double> ages_s; // (or) the ages it is kept at, rising (none: every frame_s to end_s)
 	int threads = 0;          // nought: the machine's
 	int grid_x = 32, grid_z = 96; // what is kept: across its half width from the axis, down its height from the surface
 };
 struct Frames {
 	double half_width_m = 0.0, height_m = 0.0, frame_s = 0.0;
 	int grid_x = 0, grid_z = 0;
+	std::vector<double> ages_s; // each frame's age
 	std::vector<std::vector<float>> frames; // by age, from its landing: [z][x][band]
 	std::vector<double> held;               // (checks) the drop's liquid in the box at each kept age, m^3
 	float at(size_t age, int x, int z, int band) const { return frames[age][static_cast<size_t>((z * grid_x + x) * BANDS + band)]; }
@@ -52,5 +55,33 @@ struct Frames {
 // from the first knot to the last); over the first, the first's; under the last, its share of the last
 std::array<double, BANDS> weights(double share);
 Frames solve(const Drop &d, const Options &o = {});
+
+// A run as built (chem_plumegen, data/drop_plume.json): a drop at one buoyant Reynolds number sqrt(g' a) a / nu, one
+// ring start (over sqrt(g' a)) and one floor (in its radii), its lengths in its radius a and its times in sqrt(a / g'),
+// so a drop of any size plays it scaled. Each band's column a level of 0 to 255, its square the share of the band's
+// most (finer where it is faint, where a plume fades).
+struct Run {
+	double reynolds = 0.0, ring = 0.0, floor_radii = 0.0, half_width_radii = 0.0, height_radii = 0.0;
+	int grid_x = 0, grid_z = 0;
+	std::vector<double> ages;          // each frame's, in sqrt(a / g')
+	std::array<float, BANDS> most{};   // each band's most column, in drop radii
+	std::vector<uint8_t> levels;       // [age][z][x][band]
+	size_t at(size_t age, int x, int z, int band) const { return ((age * static_cast<size_t>(grid_z) + static_cast<size_t>(z)) * static_cast<size_t>(grid_x) + static_cast<size_t>(x)) * BANDS + static_cast<size_t>(band); }
+	// a band's column at a frame, in drop radii
+	double column(size_t age, int x, int z, int band) const {
+		const double l = levels[at(age, x, z, band)] / 255.0;
+		return l * l * static_cast<double>(most[static_cast<size_t>(band)]);
+	}
+};
+// its bytes (a zero level's runs counted: most of a frame is empty), and back (false: not a run's)
+std::vector<uint8_t> pack(const Run &r);
+bool unpack(const uint8_t *bytes, size_t size, Run &r);
+// a solve's frames as a run (its drop's radius `radius_m`, its time unit `unit_s`)
+Run run_of(const Frames &f, double radius_m, double unit_s, double reynolds, double ring, double floor_radii);
+
+// the runs built (lab/drop_plume_built.inc), read once; and the one nearest a drop, in the logs of its buoyant Reynolds
+// number, its ring's start and its floor (each over its runs' span: no one of them counts for more)
+const std::vector<Run> &runs();
+const Run &nearest(double reynolds, double ring, double floor_radii);
 
 } // namespace lab::drop_plume

@@ -75,13 +75,95 @@ struct Field {
 	}
 };
 
+// (the cosine transforms down a column through a mixed-radix FFT, Makhoul's 1980: every radix's sums in a fixed order,
+// the twiddles chem::portable's, so the same bits everywhere; its prime factors past five summed directly)
+struct Cx {
+	double re = 0.0, im = 0.0;
+};
+Cx mul(Cx a, Cx b) { return { a.re * b.re - a.im * b.im, a.re * b.im + a.im * b.re }; }
+Cx add(Cx a, Cx b) { return { a.re + b.re, a.im + b.im }; }
+struct Cosines {
+	int n = 0, most_radix = 1;
+	std::vector<int> radix;
+	std::vector<Cx> w, shift; // exp(-2 pi i j / n), exp(-i pi j / (2 n))
+	struct Work {
+		std::vector<Cx> v, big, tmp;
+	};
+	explicit Cosines(int nn) : n(nn) {
+		for (int m = n, p = 2; m > 1;) {
+			if (m % p == 0) {
+				radix.push_back(p);
+				most_radix = std::max(most_radix, p);
+				m /= p;
+			} else {
+				++p;
+			}
+		}
+		w.resize(static_cast<size_t>(n));
+		shift.resize(static_cast<size_t>(n));
+		for (int j = 0; j < n; ++j) {
+			w[static_cast<size_t>(j)] = { pm::cos(2.0 * PI * j / n), -pm::sin(2.0 * PI * j / n) };
+			shift[static_cast<size_t>(j)] = { pm::cos(PI * j / (2.0 * n)), -pm::sin(PI * j / (2.0 * n)) };
+		}
+	}
+	Work work() const { return { std::vector<Cx>(static_cast<size_t>(n)), std::vector<Cx>(static_cast<size_t>(n)), std::vector<Cx>(radix.size() * static_cast<size_t>(most_radix) + 1) }; }
+	// y = the DFT of x (every xs-th), m long, its twiddles every fs-th of w
+	void dft(const Cx *x, int xs, Cx *y, int m, int fs, size_t depth, Work &k) const {
+		if (m == 1) {
+			y[0] = x[0];
+			return;
+		}
+		const int p = radix[depth], q = m / p;
+		for (int r = 0; r < p; ++r) {
+			dft(x + r * xs, xs * p, y + r * q, q, fs * p, depth + 1, k);
+		}
+		Cx *t = &k.tmp[depth * static_cast<size_t>(most_radix)];
+		for (int j = 0; j < q; ++j) {
+			for (int r = 0; r < p; ++r) {
+				t[r] = mul(y[r * q + j], w[static_cast<size_t>((r * j % m) * fs)]);
+			}
+			for (int s = 0; s < p; ++s) {
+				Cx acc = t[0];
+				for (int r = 1; r < p; ++r) {
+					acc = add(acc, mul(t[r], w[static_cast<size_t>(((r * s) % p) * q * fs)]));
+				}
+				y[j + s * q] = acc;
+			}
+		}
+	}
+	int order(int i) const { return i % 2 == 0 ? i / 2 : n - 1 - (i - 1) / 2; }
+	// X[m] = sum_i x[i] cos(pi m (i + 1/2) / n)
+	void forward(const double *x, double *X, Work &k) const {
+		for (int i = 0; i < n; ++i) {
+			k.v[static_cast<size_t>(order(i))] = { x[i], 0.0 };
+		}
+		dft(k.v.data(), 1, k.big.data(), n, 1, 0, k);
+		for (int m = 0; m < n; ++m) {
+			X[m] = mul(k.big[static_cast<size_t>(m)], shift[static_cast<size_t>(m)]).re;
+		}
+	}
+	// its inverse: x[i] = (X[0] + 2 sum_m X[m] cos(pi m (i + 1/2) / n)) / n
+	void backward(const double *X, double *x, Work &k) const {
+		for (int m = 0; m < n; ++m) {
+			const Cx sh = shift[static_cast<size_t>(m)];
+			const Cx e = mul({ X[m], m == 0 ? 0.0 : -X[n - m] }, { sh.re, -sh.im });
+			k.big[static_cast<size_t>(m)] = { e.re, -e.im };
+		}
+		dft(k.big.data(), 1, k.v.data(), n, 1, 0, k);
+		for (int i = 0; i < n; ++i) {
+			x[i] = k.v[static_cast<size_t>(order(i))].re / n;
+		}
+	}
+};
+
 struct Solver {
 	const Drop &d;
 	int nr, nz, threads;
 	double h;
 	Field u, w, c; // radial faces (i at r = i h), axial faces (k at z = k h, down), the drop's share at the centres
 	Field fu, fw;  // the flow a step carries by: as it was at the step's start
-	std::vector<double> cz, lz; // the cosine transform down: its table [m][k], its modes' eigenvalues (h^2 times)
+	Cosines cz{ 1 };
+	std::vector<double> lz; // the cosine transform down; its modes' eigenvalues (h^2 times)
 
 	Solver(const Drop &dd, const Options &o) : d(dd) {
 		h = d.radius_m / o.cells_per_radius;
@@ -91,14 +173,31 @@ struct Solver {
 		u = Field(nr + 1, nz, 0.0, 0.5, true);
 		w = Field(nr, nz + 1, 0.5, 0.0, false);
 		c = Field(nr, nz, 0.5, 0.5, false);
-		cz.assign(static_cast<size_t>(nz) * static_cast<size_t>(nz), 0.0);
+		cz = Cosines(nz);
 		lz.assign(static_cast<size_t>(nz), 0.0);
 		for (int m = 0; m < nz; ++m) {
-			for (int k = 0; k < nz; ++k) {
-				cz[static_cast<size_t>(m * nz + k)] = pm::cos(PI * m * (k + 0.5) / nz);
-			}
 			lz[static_cast<size_t>(m)] = 2.0 * pm::cos(PI * m / nz) - 2.0;
 		}
+	}
+	// each column down (a cell's centres, [k][i]) through the cosine transform (`back`: its inverse)
+	void transform(bool back_, const std::vector<double> &from, std::vector<double> &to) const {
+		rows(threads, 0, nr, [&](int i0, int i1) {
+			Cosines::Work k = cz.work();
+			std::vector<double> col(static_cast<size_t>(nz)), out(static_cast<size_t>(nz));
+			for (int i = i0; i < i1; ++i) {
+				for (int z = 0; z < nz; ++z) {
+					col[static_cast<size_t>(z)] = from[c.at(i, z)];
+				}
+				if (back_) {
+					cz.backward(col.data(), out.data(), k);
+				} else {
+					cz.forward(col.data(), out.data(), k);
+				}
+				for (int z = 0; z < nz; ++z) {
+					to[c.at(i, z)] = out[static_cast<size_t>(z)];
+				}
+			}
+		});
 	}
 	// where what is at (r, z) now was dt ago (a midpoint step), in cells
 	void back(double r, double z, double dt, double &br, double &bz) const {
@@ -223,17 +322,7 @@ struct Solver {
 				p[c.at(i, k)] = ((i + 1.0) * u(i + 1, k) - i * u(i, k)) / (i + 0.5) * h + (w(i, k + 1) - w(i, k)) * h;
 			}
 		}
-		rows(threads, 0, nr, [&](int i0, int i1) {
-			for (int i = i0; i < i1; ++i) {
-				for (int m = 0; m < nz; ++m) {
-					double s = 0.0;
-					for (int k = 0; k < nz; ++k) {
-						s += cz[static_cast<size_t>(m * nz + k)] * p[c.at(i, k)];
-					}
-					t[c.at(i, m)] = s;
-				}
-			}
-		});
+		transform(false, p, t);
 		rows(threads, 0, nz, [&](int m0, int m1) {
 			std::vector<double> cp(static_cast<size_t>(nr)), dp(static_cast<size_t>(nr));
 			for (int m = m0; m < m1; ++m) {
@@ -259,17 +348,7 @@ struct Solver {
 				}
 			}
 		});
-		rows(threads, 0, nr, [&](int i0, int i1) {
-			for (int i = i0; i < i1; ++i) {
-				for (int k = 0; k < nz; ++k) {
-					double s = t[c.at(i, 0)];
-					for (int m = 1; m < nz; ++m) {
-						s += 2.0 * cz[static_cast<size_t>(m * nz + k)] * t[c.at(i, m)];
-					}
-					p[c.at(i, k)] = s / nz;
-				}
-			}
-		});
+		transform(true, t, p);
 		for (int k = 0; k < nz; ++k) {
 			for (int i = 1; i < nr; ++i) {
 				u(i, k) -= (p[c.at(i, k)] - p[c.at(i - 1, k)]) / h;
@@ -433,8 +512,16 @@ Frames solve(const Drop &d, const Options &o) {
 	s.start();
 	double t = 0.0;
 	const double most_dt = std::min(0.15 * s.h * s.h / std::max(d.viscosity, d.diffusivity), 0.02);
-	for (int kept = 0; kept * o.frame_s <= o.end_s + 1e-9; ++kept) {
-		const double until = kept * o.frame_s;
+	std::vector<double> ages = o.ages_s;
+	for (int kept = 0; ages.empty() && kept * o.frame_s <= o.end_s + 1e-9; ++kept) {
+		out.ages_s.push_back(kept * o.frame_s);
+	}
+	if (ages.empty()) {
+		ages = out.ages_s;
+	} else {
+		out.ages_s = ages;
+	}
+	for (const double until : ages) {
 		while (t < until - 1e-12) {
 			const double dt = std::min({ most_dt, 0.4 * s.h / std::max(s.fastest(), 1e-9), until - t });
 			s.step(dt);
