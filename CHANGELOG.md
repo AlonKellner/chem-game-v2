@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 794; a stage below that is not queued is said so)
+
+- `docs/TDD_794_BELOW_NOT_QUEUED.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch held for a stage below it that has left the queue is said loudly (`!!`), with what to do, not "held until it
+  does". At 19:05 it named 692 and 703, held all day behind 670 and 680.
+
 ## 0.792.1 (2026-12-22, Stage 790; land-status reads past timeouts.json)
 
 - `docs/TDD_790_STATUS_PAST_LISTS.md`. Tooling only: no behaviour of the lab and no record moves.
