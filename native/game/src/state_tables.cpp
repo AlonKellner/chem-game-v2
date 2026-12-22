@@ -466,6 +466,13 @@ Record<Item> make_item_record() {
 	f.push_back(num<Item>("crack_cm", ITEM(crack_cm)).when(cracked).since(714));
 	f.push_back(time<Item>("crack_ticks", ITEM(crack_ticks)).when(cracked).since(714));
 	f.push_back(num<Item>("cracked_at", ITEM(cracked_at)).when(cracked).since(714));
+	// (Stage 714) what its glass carries of a sudden contact, the most it was strained and whether warned of it: a reading
+	// of its glass, not digested
+	const auto strained = [](const Item &x) { return x.strain_seen; };
+	f.push_back(truth<Item>("strain_seen", ITEM(strain_seen)).when(strained).since(714).not_digested());
+	f.push_back(nums<Item>("onset", ITEM(onset)).when(strained).since(714).not_digested());
+	f.push_back(num<Item>("strain_most", ITEM(strain_most)).when(strained).since(714).not_digested());
+	f.push_back(truth<Item>("strain_warned", ITEM(strain_warned)).when([](const Item &x) { return x.strain_warned; }).since(714).not_digested());
 	// (Stage 513) a cloud of several sizes, let go: where it began, its clock, how far its flocs came, what it held up
 	f.push_back(tuple<Item>("falling", { num<Item>("began_m3", IN(falling.began_m3)), num<Item>("clock_s", IN(falling.clock_s)), num<Item>("flocs_m3", IN(falling.flocs_m3)), num<Item>("held_m3", IN(falling.held_m3)), num<Item>("level_m3", IN(falling.level_m3)) })
 			.when([](const Item &x) { return x.falling.began_m3 > 0.0; })
@@ -604,6 +611,7 @@ Record<Item> make_item_record() {
 	// not saved: made again as a lab loads, or worked out at each step (D6)
 	f.push_back(derived<Item>({ "profile", "profile_from", "profile_wet_k", "profile_dry_k", "split_to", "laid_at", "burnt_at", "contact_span", "facing_span", "room_span", "facing_pieces", "face_knots" },
 		"(Stage 591) its wall's profile, where its split goes, where what comes to it is laid, its faces' stretches and knots: worked out again at each step from what is saved"));
+	f.push_back(derived<Item>({ "strain", "hoop_k", "hoop_cm", "hoop_made", "profile_made" }, "(Stage 714) its glass's stress read again from its cells each step, its hoop reading a cache of its profile"));
 	f.push_back(derived<Item>({ "walls_knobs" }, "its wall's knobs as its walls were last worked out at (Stage 271): worked out again at a loaded lab's first step"));
 	f.push_back(derived<Item>({ "contacts", "contact_read", "outside", "outside_read", "wall_amounts", "walls_were", "facing", "room_faces", "oven_faces", "oven_cell", "sky", "sky_sought" },
 		"a vessel's wall's contacts, found again from the world's edges at its first step (Stage 53, 71, 80)"));

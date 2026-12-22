@@ -226,8 +226,11 @@ TEST_CASE("demo: the session reproduces its golden record, its results are what 
 	// poured and tipped by hand: no news
 	CHECK(count(l, Notice::Event, "Cu2CO3(OH)2(s) appeared") == 0);
 	CHECK(count(l, Notice::Event, "H2SO4(aq) appeared") == 0);
-	// nothing went wrong
-	CHECK(count(l, Notice::Warning, "") == 0);
+	// nothing went wrong (Stage 714: its flask's glass warned of, strained past half of what cracks it as it boils dry;
+	// never cracked)
+	CHECK(count(l, Notice::Warning, "") == count(l, Notice::Warning, "glass is strained"));
+	CHECK(count(l, Notice::Warning, "glass is strained") <= 1);
+	CHECK(count(l, Notice::Danger, "cracked") == 0);
 	CHECK(count(l, Notice::Danger, "") == 0);
 	// in order, and of the step they happened in
 	const std::vector<Notice> n = l.view().notices;

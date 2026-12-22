@@ -122,10 +122,12 @@ auto Lab::Impl::strain_walls() -> void {
 			const double through = shock::through(shock::slab(q_out, q_in, t, p.conductivity), q_out, q_in, t, p.conductivity, k == 0);
 			const double fade = chem::portable::exp(-dt / std::max(shock::relax_s(t, p.conductivity, p.rho_c()), 1e-9));
 			double onset = 0.0;
-			for (int f = 0; f < 2; ++f) {
-				x.onset_k[k][f] = x.strain_seen ? shock::onset(x.onset_k[k][f], now[f], x.onset_was[k][f], fade) : 0.0;
-				x.onset_was[k][f] = now[f];
-				onset = std::max(onset, x.onset_k[k][f]);
+			x.onset.resize(12, 0.0);
+			for (size_t f = 0; f < 2; ++f) {
+				double &carried = x.onset[2 * k + f], &was = x.onset[6 + 2 * k + f];
+				carried = x.strain_seen ? shock::onset(carried, now[f], was, fade) : 0.0;
+				was = now[f];
+				onset = std::max(onset, carried);
 			}
 			const double s = stiff * std::max(through, onset) / strength;
 			if (s > worst) {
