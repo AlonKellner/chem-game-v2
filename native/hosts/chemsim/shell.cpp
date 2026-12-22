@@ -16,6 +16,7 @@ namespace chemsim {
 namespace {
 
 constexpr size_t UNDO_MOST = 64; // (a save a step back: about 0.2 MB each)
+constexpr size_t HISTORY_MOST = 1000;
 
 // The history file: CHEMSIM_HISTORY, else $XDG_STATE_HOME/chemsim/history, else ~/.local/state/chemsim/history
 fs::path history_path() {
@@ -87,12 +88,34 @@ int shell(const Args &a) {
 	std::vector<std::string> undo;
 	int worst = DONE;
 	std::string line;
-	for (;;) {
-		if (terminal) {
-			std::fprintf(stderr, "%s %.1fs> ", NAME, clock(lab));
-			std::fflush(stderr);
+	// (Stage 718, q207 A) the history the terminal had (its last HISTORY_MOST lines), and Tab completing from the lab
+	std::vector<std::string> past;
+	if (std::ifstream old(history); terminal && old) {
+		for (std::string l; std::getline(old, l);) {
+			past.push_back(l);
 		}
-		if (!std::getline(std::cin, line)) {
+		if (past.size() > HISTORY_MOST) {
+			past.erase(past.begin(), past.end() - static_cast<std::ptrdiff_t>(HISTORY_MOST));
+		}
+	}
+	LineEditor editor(std::move(past));
+	const auto complete = [&](const std::string &before) {
+		std::vector<std::string> items;
+		for (const json &item : json::parse(cg_lab_report(lab)).value("items", json::array())) {
+			items.push_back(item.value("id", ""));
+		}
+		std::vector<std::string> may = completions(before, items);
+		if (before.find_first_not_of(' ') == std::string::npos) {
+			for (const char *own : { "read", "show", "export", "digest", "clock", "save", "undo", "help", "quit" }) {
+				may.push_back(own);
+			}
+		}
+		return may;
+	};
+	for (;;) {
+		char prompt[64];
+		std::snprintf(prompt, sizeof prompt, "%s %.1fs> ", NAME, clock(lab));
+		if (!editor.read(terminal ? prompt : "", line, complete)) {
 			break;
 		}
 		const std::vector<std::string> words = split(line);

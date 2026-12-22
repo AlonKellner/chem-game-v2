@@ -148,6 +148,11 @@ shell)
 	exits 1 "$bin" shell "$out/lit.json" < "$out/in"; [ "$(wc -l < "$out/stdout")" = 1 ] || no "the shell stopped at a refusal"
 	grep -q 'wants its unit' "$out/stderr" || no "the shell's refusal not said"
 	exits 2 "$bin" shell; exits 2 "$bin" shell no_such_file.json; exits 2 "$bin" shell "$here/short.json" < /dev/null ;;
+tty)
+	# (Stage 718, q207) the shell's keys on a pseudo-terminal (chemsim_tty.py)
+	exits 0 "$bin" -q run "$here/lit.json" --save "$out/lit.json" --digest
+	python3 -I "$here/chemsim_tty.py" "$bin" "$out/lit.json" "$out/history" > "$out/tty" 2>&1 || { no "the shell on a terminal"; cat "$out/tty" >&2; }
+	grep -q 'the clock at 60' "$out/tty" || no "the clock after two waits of 30 s" ;;
 *) no "no case $case"; ;;
 esac
 exit $failed
