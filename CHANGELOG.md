@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-21, Stage 691; a right click opens the pour menu wherever the vessel stands)
+## 0.749.3 (2026-12-21, Stage 691; a right click opens the pour menu wherever the vessel stands)
 
 - `docs/TDD_691_THE_BUTTON_THE_CARD_NAMES.md` (GAME_SPEC §13.2, §13.3). No reading and no record moves.
 - **With a vessel in hand, a right click on a crucible or a funnel standing in a flask opens the pour menu.** Before, it did
