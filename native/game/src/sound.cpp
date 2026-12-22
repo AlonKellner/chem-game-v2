@@ -73,6 +73,9 @@ const Data &data() {
 		o.burst_pa_s = strike.at("burst_pa_s").get<double>();
 		const auto &surface = j.at("surface");
 		o.merge = surface.at("merge").get<double>();
+		o.burst_cycles = surface.at("cycles").get<double>();
+		o.rising_excitation = surface.at("rising_excitation").get<double>();
+		o.burst_depth = surface.at("depth").get<double>();
 		o.steam_spread = j.at("boil").at("spread").get<double>();
 		o.burst_least = surface.at("grown").at("least").get<double>();
 		o.burst_most = surface.at("grown").at("most").get<double>();
@@ -319,16 +322,19 @@ void Mixer::tune(Track &t, int rate) const {
 	}
 }
 
-void Mixer::spawn_ring(size_t slot, double radius, int rate, double excitation) {
+void Mixer::spawn_ring(size_t slot, double radius, int rate, double excitation, double cycles) {
 	if (rings_.size() >= MOST_RINGS) {
 		return;
 	}
 	const Data &d = data();
 	const Track &t = tracks_[slot];
 	const double r = radius * (1.0 + d.radius_spread * (2.0 * uniform() - 1.0));
-	const Ring g = ring(r, t.now.rho, t.now.nu, t.now.pressure_pa);
+	Ring g = ring(r, t.now.rho, t.now.nu, t.now.pressure_pa);
 	if (!(g.hz > 0.0) || g.hz >= 0.45 * rate) {
 		return; // (beyond what the rate can write)
+	}
+	if (cycles > 0.0) { // (an open cavity: rung out within so many periods)
+		g.decay = std::max(g.decay, g.hz / cycles);
 	}
 	// the excitation by a power law between its ends (Moss et al.: most bubbles swing little)
 	const double eps = power_radius(uniform(), d.excitation_least, d.excitation_most, d.excitation_exponent);
@@ -466,13 +472,14 @@ void Mixer::render(float *lr, int frames, int rate) {
 				const bool crushed = uniform() >= t.now.steam_surface;
 				const double departed = t.now.steam_radius_m * chem::portable::exp((2.0 * uniform() - 1.0) * chem::portable::log(d.steam_spread));
 				const double r = crushed ? collapse_radius(departed, t.now.subcooled_k) : departed;
-				spawn_ring(k, r, rate, d.steam_excitation);
+				spawn_ring(k, r, rate, crushed ? d.steam_excitation : d.rising_excitation);
 				if (crushed) {
 					spawn_collapse(k, r, rate);
 				} else if (uniform() * d.merge < 1.0) {
 					// (an open boil) merged at the surface, it bursts: its cavity rings, its film clicks
-					const double merged = r * power_radius(uniform(), d.burst_least, d.burst_most, d.burst_exponent);
-					spawn_ring(k, merged, rate, d.burst_excitation);
+					const double widest = t.now.depth_m > 0.0 ? d.burst_depth * t.now.depth_m : r * d.burst_most;
+					const double merged = std::min(r * power_radius(uniform(), d.burst_least, d.burst_most, d.burst_exponent), std::max(widest, r));
+					spawn_ring(k, merged, rate, d.burst_excitation, d.burst_cycles);
 					if (clicks_.size() < MOST_RINGS) {
 						Click c;
 						c.pa = d.click_pa * (merged / 1e-3) * (merged / 1e-3);

@@ -58,6 +58,12 @@ struct Data {
 	// steam bubbles leave the floor scattered about their departure radius: each drawn evenly in its logarithm over
 	// [r / steam_spread, r * steam_spread] (one size would ring as one line)
 	double steam_spread = 1.6;
+	// (the user, request 279: "some of the bubbles make sounds which are wayyy too long") a burst's cavity is open to the
+	// air: it rings out within burst_cycles of its periods, and is no wider than burst_depth of the liquid's depth
+	double burst_cycles = 3.0, burst_depth = 0.25;
+	// (request 279: "the rolling bubble sounds ... louder than expected") a steam bubble that rises whole to an open
+	// surface swings rising_excitation of a gas bubble's (one crushed on its way, steam_excitation)
+	double rising_excitation = 0.012;
 	double merge = 300.0, burst_least = 2.0, burst_most = 10.0, burst_exponent = 2.5, burst_excitation = 0.1, click_s = 0.001, click_pa = 2e-4;
 	double collapse_subcooling_k = 10.0, burble_efficiency = 1e-4, burble_hz = 2000.0, cloud_q = 4.0, cloud_gain = 8.0;
 	double jet_least_m = 0.25e-3, jet_most_m = 2.5e-3, jet_exponent = 2.5;
@@ -210,7 +216,7 @@ private:
 	};
 	double uniform();
 	double exponential();
-	void spawn_ring(size_t slot, double radius, int rate, double excitation = 1.0);
+	void spawn_ring(size_t slot, double radius, int rate, double excitation = 1.0, double cycles = 0.0);
 	void spawn_collapse(size_t slot, double radius, int rate);
 	void tune(Track &t, int rate) const;
 
