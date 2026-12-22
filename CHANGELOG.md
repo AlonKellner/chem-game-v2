@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## 0.805.0 (2026-12-22, Stage 805; a stage versioned goes below the other Unreleased entries)
+
+- `docs/TDD_805_VERSIONED_BELOW_UNRELEASED.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train no longer fails a stage because another stage's Unreleased entry is in the changelog: the new version goes
+  below it. 717 and 761 were refused for it tonight, and every land would have been once 675 and 693 reached main
+  unversioned.
+
 ## 0.799.2 (2026-12-21, Stage 680; the pace Stage 591 cost, won back)
 
 - `docs/TDD_680_WALL_PROFILE_PACE.md` (no behaviour, no record moves: every digest as it was).
