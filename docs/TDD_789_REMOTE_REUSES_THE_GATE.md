@@ -60,6 +60,17 @@ outputs, and packed and uploaded a kit no shard read (0.75 min). Since then, the
 up (`remote.py take`): taken, no compiler cache, objects or generators' outputs are fetched, and no kit is packed for no
 shard.
 
+After that change, `AREA=lab RE='^lab_tests\.(state|optics|pour|filter)'` (61 entries) on 4ccd9a41d, its gate run
+51191906064 (red only on main's `ghost.1`, which these entries are not):
+
+| | Run | Runner-minutes | Wall | What ran |
+|---|---|---|---|---|
+| Before (`THOROUGH=1`) | 51197154536 | 9: build, 1 shard (61 entries in 316 s) | 25.5 min | built, every entry |
+| After | 51195877645 | 1: the build job alone, no shard | 4.9 min | the gate's kit and passes taken; nothing ran |
+
+A check whose entries the branch's gate already passed at their keys costs a runner-minute and five minutes, against
+nine and twenty-five.
+
 ## Checks
 
 `remote.py --self-test` (ctest `remote_self_test`), `self_test_789`:
@@ -77,5 +88,5 @@ shard.
 |---|---|---|
 | 1 | `gate_reuse`, `gated_main`, `take_gate`, `run_env`; remote.yml merges main | done |
 | 2 | Self-test, docs | done |
-| 3 | Measured on GitHub: one check, before and after | |
+| 3 | Measured on GitHub: one check, before and after | done |
 | 4 | Sign-off (the inbox), land PRIORITY=1 | |
