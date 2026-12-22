@@ -34,5 +34,5 @@ folder is marked read by hand and sealed again, so the frozen-once rule (§4) ho
 |---|---|---|
 | 1 | The 24 runs written and frozen in the sealed folder | done |
 | 2 | Sealed again; the workflow; the docs | done |
-| 3 | Gate, sign-off | |
+| 3 | Gate, sign-off | done (inbox request 217) |
 | 4 | The first score: the user's environment, then a run the user approves | waits for the user |
