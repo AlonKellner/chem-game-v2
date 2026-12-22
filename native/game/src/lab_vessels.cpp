@@ -2152,8 +2152,12 @@ auto Lab::Impl::set_exchanges() -> void {
 		size_t vapours_n = 0;
 		bool many = false; // (more of them than an edge names: all held to diffusion, as before)
 		for (size_t k = over.amount.first(); wet && k < over.amount.size(); k = over.amount.after(k)) {
-			const SpeciesId of = table().species(SpeciesId{ static_cast<int32_t>(k) }).phase == Phase::Gas ? table().liquid_of(SpeciesId{ static_cast<int32_t>(k) }) : SpeciesId{};
-			const bool lies = of.index >= 0 && std::any_of(cells.begin(), cells.end(), [&](CellId c) { return world().snapshot_cell(c).amount[static_cast<size_t>(of.index)] > 0; });
+			// (Stage 721) its liquids' own vapours: a gas whose liquid lies there, or its dissolved form (ammonia over its
+			// solution: held at the solution's equilibrium as water's vapour is at its liquid's)
+			const bool gas = table().species(SpeciesId{ static_cast<int32_t>(k) }).phase == Phase::Gas;
+			const SpeciesId of = gas ? table().liquid_of(SpeciesId{ static_cast<int32_t>(k) }) : SpeciesId{}, solute = gas ? table().dissolved_of(SpeciesId{ static_cast<int32_t>(k) }) : SpeciesId{};
+			const auto there = [&](SpeciesId in) { return in.index >= 0 && std::any_of(cells.begin(), cells.end(), [&](CellId c) { return world().snapshot_cell(c).amount[static_cast<size_t>(in.index)] > 0; }); };
+			const bool lies = there(of) || (wet && there(solute));
 			vapour += lies ? static_cast<double>(over.amount[k]) : 0.0;
 			if (lies && over.amount[k] > 0) { // (Stage 721) its liquids' own vapours
 				many = many || vapours_n == vapours.size();

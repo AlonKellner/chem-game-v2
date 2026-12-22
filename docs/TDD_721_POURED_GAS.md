@@ -54,6 +54,15 @@ Epstein's exchange goes as the square root of the density difference, so a trace
 used drove a large exchange, and with every species at it, the hot beaker's whole air was swapped for the room's: the
 heat the 2026-12-01 rule held in. Only the vessel's own gases at the full exchange, a trace moves a trace.
 
+Traced further, those lists were not that swap (the 12:00 and 12:30 lists alike): copper_cycle's beaker is read after
+its contents are poured off, and under the old rule a film of 58 ug of water kept the emptied beaker's hot air in at
+those readings (75.8 C); with the magnesium's hydrogen leaving by buoyancy the pour drains a little sooner, the film is
+gone, and the empty beaker cools as a dry one (66.3 C): a law this stage means. Ammine's were ammonia over its
+solutions leaving by buoyancy; the inbox (2026-12-22, option A): a gas whose dissolved form lies in the liquid is the
+liquid's vapour too, held at its solution's equilibrium (`SpeciesTable::dissolved_of`: ammonia, carbon dioxide,
+iodine), its leaving set by an evaporation not rated. Its cost, in §20: a fizzing generator flask tipped pours little
+of its carbon dioxide (a jar of the gas pours); a row in the roadmap (T-PLUME-3) rates a surface's evaporation.
+
 **Where it lands.** A heavy gas's plume (Stage 706's, its weight's) carries, where it lands `fall` under where it
 begins, what it sent over its deficit there, so what lands weighs what left (`landing_of`, the gate's test). From a
 vessel standing on the bench it lands at its foot; poured into another, at that vessel's mouth.

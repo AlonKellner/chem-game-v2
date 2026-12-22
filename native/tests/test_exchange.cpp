@@ -362,3 +362,11 @@ TEST_CASE("exchange: an edge's buoyant gases cross at all of its buoyant exchang
 	CHECK(world->set_damped(EdgeId{}, { -1, -1, -1, -1 }, 0.5) == Refusal::UnknownEdge);
 	CHECK(world->set_damped(mouth, { -1, -1, -1, -1 }, 1.0) == Refusal::None);
 }
+
+TEST_CASE("exchange: a gas's dissolved form is its own atoms in solution, held as its liquid's vapour at a wet vessel's mouth (Stage 721)") {
+	const SpeciesTable &t = builtin_species();
+	CHECK(t.dissolved_of(builtin::ammonia).index == builtin::ammonia_aq.index);
+	CHECK(t.dissolved_of(builtin::carbon_dioxide).index == builtin::carbon_dioxide_aq.index);
+	CHECK(t.dissolved_of(builtin::hydrogen).index < 0);
+	CHECK(t.dissolved_of(builtin::water).index < 0); // (a liquid: none)
+}
