@@ -227,6 +227,15 @@ sys.exit(1 if bad or len(got) != len(rows) else 0)' "$out/words.json" "$out/stdo
 	grep -q '^wait until flask above 100.3C, at most 900s$' "$out/pressure.chem" || no "words: a phrase, its units"
 	exits 0 "$bin" check "$here/short.chem" --words; exits 2 "$bin" check "$out/bad.chem" --words
 	exits 2 "$bin" check "$root/data/benches/pressure.json" --words; exits 2 "$bin" check a.json b.json --words ;;
+every)
+	# (Stage 809) run --every TIME: every reading at each multiple of TIME and as the run begins (the waits cut there)
+	exits 0 "$bin" -q run "$root/data/sessions/pressure.json" --every 60s; cp "$out/stdout" "$out/every.csv"
+	head -1 "$out/every.csv" | grep -q '^seconds,.*flask celsius' || no "--every: its columns"
+	[ "$(sed -n 2p "$out/every.csv" | cut -d, -f1)" = 0 ] && [ "$(sed -n 3p "$out/every.csv" | cut -d, -f1)" = 60 ] || no "--every: a row as it begins, then each minute"
+	exits 0 "$bin" -q run "$root/data/sessions/pressure.json" --every 60s --json
+	python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); r=d["readings"]; t=[x[0] for x in r["rows"]]; assert t[0] == 0 and all(abs(b - a - 60) < 1e-6 for a, b in zip(t, t[1:])), t; assert len(t) == int(d["seconds"] // 60) + 1, (len(t), d["seconds"])' "$out/stdout" || no "--every --json: a row every 60 s to the end"
+	exits 0 "$bin" -q run "$root/data/sessions/pressure.json" --every 2m --out "$out/ev"; [ -s "$out/ev/readings.csv" ] && [ -s "$out/ev/notebook.csv" ] || no "--every --out: readings.csv beside the notebook"
+	exits 2 "$bin" run "$root/data/sessions/pressure.json" --every 0.5s; exits 2 "$bin" run "$root/data/sessions/pressure.json" --every 2h ;;
 shell)
 	# (Stage 718) a lab kept open, fed lines: the lab short.json's script makes, undo the lab before, save a save
 	exits 0 "$bin" -q run "$here/short.json" --digest; whole=$(cat "$out/stdout")
