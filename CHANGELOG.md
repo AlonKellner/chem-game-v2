@@ -8,6 +8,53 @@
   `"sides": {"membrane": "bw30"}`, the lab's `divider {vessel, on, membrane}`, the knob `mixing.osmosis` (M12). No record
   moves.
 
+## 0.798.0 (2026-12-22, Stage 798; a train never fails on its own changelog assembly)
+
+- `docs/TDD_798_RELEASED_COPIES.md`. Tooling only: no behaviour of the lab and no record moves.
+- When a train versions a stage, an older Unreleased copy of that stage carried by another branch in the same train is
+  dropped, not refused. That refusal sent 12 branches out of their trains over two days, 7 at once at 19:14 today.
+
+## 0.796.0 (2026-12-22, Stage 796; a queued branch's bases take its place)
+
+- `docs/TDD_796_BASES_INHERIT.md`. Tooling only: no behaviour of the lab and no record moves.
+- The stages a queued branch is made on take its place and priority in the train's order, so the chain boards
+  together. At 19:10, 5 of 26 queued branches were held behind their own bases queued later.
+
+## 0.795.1 (2026-12-22, Stage 788; a failure on main is told to the lands that reach it)
+
+- `docs/TDD_788_WHOSE_FAILURE.md`. Tooling only: no behaviour of the lab and no record moves.
+- An alarm of main's known failure names, of the stages landed since the entry last passed, those that changed what it
+  reaches by the impact map, not every one.
+
+## 0.795.0 (2026-12-22, Stage 795; the train's re-run scripts take the slots first)
+
+- `docs/TDD_795_RECHECK_FIRST.md`. Tooling only: no behaviour of the lab and no record moves.
+- The scripts a direct land re-runs here go ahead of the Mac's queue, so a 30 s check no longer sends a branch to a
+  train when the Mac is busy, as happened to 787 at 19:06.
+
+## 0.794.1 (2026-12-22, Stage 791; a stacked train keeps its own verdict)
+
+- `docs/TDD_791_STACKED_KEPT.md`. Tooling only: no behaviour of the lab and no record moves.
+- A stacked train whose train below passed CI but did not land is no longer dropped. It is settled over main on its own
+  verdict, where that carries over. 7 were dropped from 14:00 to 18:30 on 12-22.
+
+## 0.794.0 (2026-12-22, Stage 794; a stage below that is not queued is said so)
+
+- `docs/TDD_794_BELOW_NOT_QUEUED.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch held for a stage below it that has left the queue is said loudly (`!!`), with what to do, not "held until it
+  does". At 19:05 it named 692 and 703, held all day behind 670 and 680.
+
+## 0.792.1 (2026-12-22, Stage 790; land-status reads past timeouts.json)
+
+- `docs/TDD_790_STATUS_PAST_LISTS.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make land-status` no longer crashes on the conductor's `timeouts.json`, a list beside the branches' states.
+
+## 0.792.0 (2026-12-22, Stage 792; the user's own runs take the slots first)
+
+- `docs/TDD_792_USER_FIRST.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make run` and `make play-ready` go ahead of every queued run on the Mac's slots. With no slot free after 10 s they
+  run over the cap: the user never waits on a build.
+
 ## 0.778.0 (2026-12-22, Stage 778; the slots, fair to the big runs)
 
 - `docs/TDD_778_SLOTS_FAIR.md`. Tooling only: no behaviour of the lab and no record moves.

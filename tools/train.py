@@ -155,13 +155,57 @@ BATCH = os.environ.get("LAND_BATCH", "1")
 TRAIN_MOST = max(1, int(os.environ.get("LAND_TRAIN_MOST") or 6))
 
 
+# (Stage 796, docs/TDD_796_BASES_INHERIT.md; the inbox, 2026-12-22 19:10) A branch made on stages not landed (Stage 687)
+# waits for them; where they are queued behind it, it held a high place while they waited at the back (734 4th on 717
+# and 718, 22nd and 23rd: 5 of 26 queued so at 19:10). Its bases take its place and priority now, each just before it,
+# so the chain boards together. LAND_INHERIT=0: the queue's order alone.
+INHERIT = os.environ.get("LAND_INHERIT", "1")
+UNDER_OF = {}
+
+
+def under_of(e):
+    """(Stage 796) The stages queued branch E is made on, not its own (its Unreleased entries'), cached a tip."""
+    tip = e.get("tip")
+    if not tip:
+        return set()
+    if tip not in UNDER_OF:
+        try:
+            UNDER_OF[tip] = {str(n) for n in stages_in(tip, UNRELEASED)} - {str(e.get("stage") or L.stage_of(e["branch"]))}
+        except Exception:  # (a tip not to be read: none)
+            UNDER_OF[tip] = set()
+    return UNDER_OF[tip]
+
+
+def inherited(items, under=None):
+    """(Stage 796) Each branch's rank (-priority, place) with its dependents' given to it: a base takes the highest
+    priority and the earliest place of the branches made on it, a half place before each."""
+    under = under or (under_of if INHERIT == "1" else (lambda e: set()))
+    stage = {e["branch"]: str(e.get("stage") or L.stage_of(e["branch"]) or "") for e in items}
+    by_stage = {v: b for b, v in stage.items() if v}
+    rank = {e["branch"]: (-priority_of(e), float(i)) for i, e in enumerate(items)}
+    for _ in range(len(items)):  # (to a fixed point: a base of a base too)
+        moved = False
+        for e in items:
+            for n in under(e):
+                b = by_stage.get(n)
+                if b is None or b == e["branch"]:
+                    continue
+                want = (min(rank[b][0], rank[e["branch"]][0]), min(rank[b][1], rank[e["branch"]][1] - 0.5))
+                if want < rank[b]:
+                    rank[b], moved = want, True
+        if not moved:
+            break
+    return rank
+
+
 def lane(items):
     """(Stage 371) ITEMS' entries of the highest priority among them, in their order: the next train's. (Stage 774)
     With BATCH: every one, the highest priority first (the queue's order within one), up to TRAIN_MOST."""
     if not items:
         return []
     if BATCH == "1":
-        return sorted(items, key=lambda e: -priority_of(e))[:TRAIN_MOST]
+        rank = inherited(items)
+        return sorted(items, key=lambda e: rank[e["branch"]])[:TRAIN_MOST]
     top = max(priority_of(e) for e in items)
     return [e for e in items if priority_of(e) == top]
 
@@ -614,15 +658,30 @@ def by_below(board, landed, aboard=(), unreleased=None):
     return ride, [(e, sorted(under(e) - there, key=int)) for e in rest]
 
 
+def queued_stages():
+    """(Stage 794) The stages the queue holds (their numbers, as text)."""
+    with Queue() as q:
+        return {str(e.get("stage") or L.stage_of(e["branch"]) or "") for e in q.items} - {""}
+
+
 def hold_stacked(board, aboard=()):
     """`by_below` on main as it is, the held said once a tip."""
     if not board or LAND_BELOW == "0":
         return board
     ride, held = by_below(board, stages_in(L.out("rev-parse", L.MAIN), RELEASED), aboard)
+    queued = queued_stages() if held else set()
     for e, under in held:
-        if BELOW_SAID.get(e["branch"]) != (e["tip"], under):
-            BELOW_SAID[e["branch"]] = (e["tip"], under)
+        lost = [n for n in under if n not in queued]  # (Stage 794) a stage below left the queue: none lands it for this one
+        if BELOW_SAID.get(e["branch"]) != (e["tip"], under, tuple(lost)):
+            BELOW_SAID[e["branch"]] = (e["tip"], under, tuple(lost))
             names = "Stage " + ", ".join(under)
+            if lost:
+                gone = "Stage " + ", ".join(lost)
+                log(f"!! {e['branch']}: made on {names}, not landed, and {gone} not queued: held until "
+                    + ("it is landed (make land on its branch again)" if len(lost) == 1 else "they are landed (make land on their branches again)"))
+                outcome(e["branch"], "queued", train_hint=f"it holds {names}, not landed, and {gone} is out of the queue (left out: "
+                        "a conflict, a failure): make land on that branch again, or merge it into this one's base differently")
+                continue
             log(f"{e['branch']}: made on {names}, not landed: held until " + ("it does" if len(under) == 1 else "they do"))
             outcome(e["branch"], "queued", train_hint=f"it holds {names}, not landed: it waits for " + ("that one" if len(under) == 1 else "those")
                     + " (queued by its own make land), and needs nothing done here")
@@ -2217,6 +2276,13 @@ class Gating:
         self.thread.join(s)
 
 
+# (Stage 791, docs/TDD_791_STACKED_KEPT.md) A stacked train whose train below passed CI but did not land (main moved,
+# its verdict not carried: made again) was dropped, its CI run cancelled: 7 from 14:00 to 18:30 on 12-22. Its own verdict
+# is kept now and settled over main as any train's is: its branches land where it carries over (carried_over: what the
+# train below changed counts as main's move), else they are made again. LAND_STACK_KEEP=0: dropped, as before.
+STACK_KEEP = os.environ.get("LAND_STACK_KEEP", "1")
+
+
 def unstacked(tip, carried, gating, why):
     """(Stage 309) A stacked train whose base did not land: its gates halted, its CI run cancelled, its branches
     queued again as they were (gated again on the next train)."""
@@ -2320,9 +2386,20 @@ def conduct_once(entries, which="game"):
             stacked = gated(made2)
     if stacked:
         tip2, carried2, gating2 = stacked
-        if not landed:
+        if not landed and not (state == "ok" and STACK_KEEP == "1"):
             unstacked(tip2, carried2, gating2, f"the train {tip[:9]} did not land")
             return landed
+        if not landed:  # (Stage 791) its own verdict kept: settled over main as any train's (carried_over, else made again)
+            log(f"the stacked train {tip2[:9]}: the train {tip[:9]} passed and did not land: its own verdict waited for, "
+                "then settled over main")
+            gating2.wait()
+            local2, state2, url2 = gating2.result
+            if state2 != "ok" or local2 != "ok":  # (its failure may be the train below's: queued again as they were)
+                unstacked(tip2, carried2, gating2, f"the train {tip[:9]} did not land")
+                return landed
+            landed2 = settle(tip2, tip, carried2, [e["branch"] for e, _ in carried2], local2, state2, url2,
+                             train_ref(1, which))
+            return landed2 or landed
         gating2.wait()
         local2, state2, url2 = gating2.result
         landed2 = settle(tip2, tip, carried2, [e["branch"] for e, _ in carried2], local2, state2, url2, train_ref(1, which))
@@ -2528,6 +2605,9 @@ def recheck_slots(names):
     return max(1, min(RECHECK_SLOTS, jobs(), len(names)))
 
 
+RECHECK_FIRST = os.environ.get("LAND_RECHECK_FIRST", "1")
+
+
 def recheck_here(scratch, tip, names, run=None):
     """(Stage 656) The scripts NAMES run on SCRATCH's tree at TIP (its listing's tree configured, nothing built), under
     the machine's slots: whether they passed (a wait for slots past a minute is no pass: gated again on CI)."""
@@ -2536,7 +2616,9 @@ def recheck_here(scratch, tip, names, run=None):
     slots = [sys.executable, "-I", os.path.join(ROOT, "tools", "slots.py"), "run", "--slots", str(recheck_slots(names)),
              "--kind", "test", "--name", "train-recheck", "--"]
     pattern = "^(" + "|".join(re.escape(n) for n in names) + ")$"
-    env = dict(os.environ, SLOTS_WAIT_MOST_S="60")
+    # (Stage 795) the slots first (Stage 792's SLOTS_FIRST): a direct land's scripts (some 30 s on 2 slots) were refused
+    # behind the Mac's queue (12-22 19:06: 787 waited 181 s and went by a train); the train waits on them. LAND_RECHECK_FIRST=0: queued
+    env = dict(os.environ, SLOTS_WAIT_MOST_S="60", **({"SLOTS_FIRST": "1"} if RECHECK_FIRST == "1" else {}))
     try:
         with open(logf, "w") as f:
             if run is None:
@@ -3281,6 +3363,8 @@ def show_queue(args=None):
     for f in glob.glob(os.path.join(L.cache_dir(), "*.json")):
         b = os.path.basename(f)[:-5]
         s = L.load_state(b) if b not in queued and b != "queue" else {}
+        if not isinstance(s, dict):  # (Stage 790) a list of the conductor's own (timeouts.json), not a branch's state
+            continue
         if s.get("train") and s.get("train_at", 0) > time.time() - 86400:
             done.append((s["train_at"], b, s))
     for at, b, s in sorted(done, reverse=True):
@@ -3592,10 +3676,11 @@ def self_tests():
     import threading as th
     names_of = lambda c: [e["branch"] for e, _ in c]
     saved = {k: globals()[k] for k in ("prepare", "gates", "settle", "cancel_run", "outcome", "newer_entries",
-                                        "scratch_dir", "STACK_POLL_S", "LAND_STACK", "boarded")}
+                                        "scratch_dir", "STACK_POLL_S", "LAND_STACK", "boarded", "STACK_KEEP")}
     saved_out = L.out
     try:
-        for a_state, a_lands in (("ok", True), ("failed", False), ("ok", False)):
+        for a_state, a_lands, keep in (("ok", True, "0"), ("failed", False, "0"), ("ok", False, "0"), ("ok", False, "1"),
+                                       ("failed", False, "1")):
             b_made, said, settled, cancelled = th.Event(), [], [], []
 
             def fake_prepare(entries, base, scratch, on=None, ref=None):
@@ -3606,7 +3691,7 @@ def self_tests():
             def fake_gates(scratch, tip, entries, ref=None, halt=None):
                 if ref == train_ref(1):
                     b_made.set()
-                    halted = halt.wait(1 if a_state != "ok" or not a_lands else 0)
+                    halted = halt.wait(1 if a_state != "ok" or (not a_lands and keep == "0") else 0)
                     return ("ok", "stopped", "https://x/actions/runs/88") if halted else ("ok", "ok", "u2")
                 b_made.wait(2)
                 return "ok", a_state, "u1"
@@ -3616,6 +3701,7 @@ def self_tests():
                 return names if state == "ok" and (tip[0] == "B" or a_lands) else []
             globals().update(prepare=fake_prepare, gates=fake_gates, settle=fake_settle, cancel_run=cancelled.append,
                              outcome=lambda b, train, **more: said.append((b, train)), STACK_POLL_S=0.01, LAND_STACK="1",
+                             STACK_KEEP=keep,
                              newer_entries=lambda names, which="game": [{"branch": "stage-3"}], boarded=lambda es, aboard=(): es,
                              scratch_dir=lambda n=0, which="game": f"s{n}")
             L.out = lambda *a: "m" * 40
@@ -3624,6 +3710,9 @@ def self_tests():
             if a_lands:
                 assert got == ["stage-1", "stage-2", "stage-3"], got
                 assert settled == [("A", "m", "ok", "land/train"), ("B", "A", "ok", "land/train2")], settled
+                assert not cancelled and ("stage-3", "queued") not in said, (cancelled, said)
+            elif a_state == "ok" and keep == "1":  # (Stage 791) A passed, did not land: B's own verdict settled over main
+                assert got == ["stage-3"] and settled == [("A", "m", "ok", "land/train"), ("B", "A", "ok", "land/train2")], (got, settled)
                 assert not cancelled and ("stage-3", "queued") not in said, (cancelled, said)
             else:
                 assert got == [] and [t for t, *_ in settled] == ["A"], (got, settled)
@@ -3674,11 +3763,11 @@ def self_tests():
         os.makedirs(os.path.join(d, "scratch"))
         open(os.path.join(d, "scratch", "CHANGELOG.md"), "w").write(
             "# h\n\n## Unreleased (2026-12-08, Stage 297; k)\n\n- k\n\n## 0.303.1 (2026-12-08, Stage 299; t)\n\n- a\n\n"
-            "## Unreleased (2026-12-08, Stage 299; t)\n\n- a, edited after 297 merged it\n")
+            "## Unreleased (2026-12-08, Stage 297; k)\n\n- k, edited on both sides of a merge\n")  # (Stage 798: its own)
         open(os.path.join(d, "scratch", "GAME_SPEC.md"), "w").write("# s\n\nVersion 0.303.1\n")
         # (Stage 306: a copy, or the stage's own entry put low, is settled; a second entry not a copy is refused)
         version, refused = versioned(os.path.join(d, "scratch"), 297)
-        assert version is None and refused and any("Stage 299" in r for r in refused), (version, refused)
+        assert version is None and refused and any("Stage 297" in r for r in refused), (version, refused)
         assert "## Unreleased (2026-12-08, Stage 297" in open(os.path.join(d, "scratch", "CHANGELOG.md")).read()
         saved_dir, saved_once, saved_retry = os.environ.get("LAND_STATE_DIR"), globals()["conduct_once"], globals()["STOP_RETRY_S"]
         saved_own, saved_below = globals()["LAND_OWN_GATE"], globals()["LAND_BELOW"]
@@ -3803,6 +3892,8 @@ def self_tests():
     self_test_632()
     self_test_506()
     self_test_743()
+    self_test_796()
+    self_test_794()
     self_test_771()
     self_test_765()
     now = time.time()
@@ -3989,17 +4080,18 @@ def self_test_656():
     with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()) as said:
         os.makedirs(os.path.join(d, "native", LISTING_DIR))
         ran = []
-        ok = lambda args, **kw: (ran.append(args), subprocess.CompletedProcess(args, 0))[1]
+        ok = lambda args, **kw: (ran.append((args, kw.get("env", {}).get("SLOTS_FIRST"))), subprocess.CompletedProcess(args, 0))[1]
         bad = lambda args, **kw: subprocess.CompletedProcess(args, 8)
         saved_cache = L.cache_dir
         L.cache_dir = lambda: d
         try:
             assert recheck_here(d, "T" * 40, ["a_self_test", "x_test"], run=ok)
+            assert ran and ran[-1][1] == "1", "(Stage 795) the slots first"
             assert recheck_slots(["a"] * 22) == min(2, jobs()) and recheck_slots(["a"]) == 1, "(Stage 756) two slots, not six"
             assert not recheck_here(d, "T" * 40, ["a_self_test"], run=bad)
         finally:
             L.cache_dir = saved_cache
-        assert "^(a_self_test|x_test)$" in ran[0] and "slots.py" in " ".join(ran[0]), ran[0]
+        assert "^(a_self_test|x_test)$" in ran[0][0] and "slots.py" in " ".join(ran[0][0]), ran[0]
         assert "run again here: passed" in said.getvalue() and "failed" in said.getvalue()
     # (the shares measured after a land) written in by the game's trains alone
     wrote = []
@@ -4340,6 +4432,43 @@ def self_test_771():
     finally:
         L.out, L.worktrees = out_saved, trees_saved
         globals().update(saved)
+
+
+def self_test_794():
+    """(Stage 794) A branch held for a stage below that left the queue is said so, loudly, with what to do."""
+    saved = {k: globals()[k] for k in ("by_below", "stages_in", "queued_stages", "log", "outcome", "LAND_BELOW")}
+    out_saved = L.out
+    said, told = [], []
+    try:
+        e = {"branch": "stage-9", "tip": "t9", "stage": 9}
+        globals().update(by_below=lambda board, landed, aboard=(): ([], [(e, ["7", "8"])]), stages_in=lambda *a: set(),
+                         queued_stages=lambda: {"8", "9"}, log=said.append, LAND_BELOW="1",
+                         outcome=lambda b, what, **k: told.append(k.get("train_hint", "")))
+        L.out = lambda *a, **k: "m"
+        BELOW_SAID.pop("stage-9", None)
+        assert hold_stacked([e]) == []
+        assert said and said[-1].startswith("!! stage-9") and "Stage 7 not queued" in said[-1], said
+        assert "out of the queue" in told[-1], told
+        globals()["queued_stages"] = lambda: {"7", "8", "9"}
+        hold_stacked([e])
+        assert not said[-1].startswith("!!") and "held until they do" in said[-1], said
+        n = len(said)
+        hold_stacked([e])
+        assert len(said) == n, "said once a tip and state"
+    finally:
+        L.out = out_saved
+        globals().update(saved)
+        BELOW_SAID.pop("stage-9", None)
+
+
+def self_test_796():
+    """(Stage 796) Bases queued behind the branch made on them take its place and priority."""
+    q = [{"branch": f"stage-{n}", "stage": n, "priority": p} for n, p in ((1, None), (4, 1), (2, None), (3, None), (5, None))]
+    deps = {"stage-4": {"2", "3"}, "stage-3": {"5"}}
+    rank = inherited(q, under=lambda e: deps.get(e["branch"], set()))
+    order = [e["branch"] for e in sorted(q, key=lambda e: rank[e["branch"]])]
+    assert order == ["stage-5", "stage-2", "stage-3", "stage-4", "stage-1"], order
+    assert inherited(q, under=lambda e: set())["stage-2"] == (0, 2.0)
 
 
 def self_test_743():
