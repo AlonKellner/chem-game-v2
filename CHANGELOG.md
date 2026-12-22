@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 801; the digest records made on GitHub's runners)
+
+- `docs/TDD_801_DIGESTS_ON_RUNNERS.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make verify-record` makes the experiments' digest records on GitHub's runners and writes them back here (the user's
+  choice, inbox q371). Shown byte for byte the same as the Mac's on 10 experiments. Points, times and pace stay the
+  Mac's. `LOCAL=only`: here, as before.
+
 ## 0.799.1 (2026-12-21, Stage 670; dew on a vessel's outside dries)
 
 - `docs/TDD_670_OUTSIDE_DEW_DRIES.md` (GAME_SPEC §11 "One side"; the user: "I expect liquid hanging on glass to

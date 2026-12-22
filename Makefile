@@ -499,11 +499,22 @@ verify-check: core
 # (Stage 458) the records made with the experiments side by side (tools/records_fan.py), RECORD_JOBS at a time: the same
 # records as one run over the catalogue, in a fifth of the time
 RECORD_JOBS ?= $(JOBS)
+RECORDS_REMOTE ?= 1
+# (Stage 801; the user, 2026-12-22, inbox q371) on GitHub's runners by default, the records written back here (the lab is
+# Linux's bit for bit, Stage 257); LOCAL=only: on this Mac, as before. Times and pace stay the Mac's
+ifeq ($(if $(filter only,$(LOCAL)),,$(RECORDS_REMOTE)),1)
+verify-record:
+	@mkdir -p bench/verify; python3 -I tools/records_fan.py remote $(if $(filter 1,$(APPROVED)),--approved,$(if $(filter 0,$(APPROVED)),,--later)) > $(BUILD_CORE)/verify_record.txt 2>&1; c=$$?; \
+		grep -v '^ok \|(the same)$$' $(BUILD_CORE)/verify_record.txt; \
+		if [ $$c != 0 ]; then echo "!! a run failed (or, with APPROVED=0, a reading moved beyond its resolution: kept); LOCAL=only: on this Mac"; exit 1; fi; \
+		echo "verify-record: the digests made on the runners; a parted experiment's points are the Mac's: make pace-parts (make records runs it)"
+else
 verify-record: core
 	@mkdir -p bench/verify; $(SLOT) --slots $(RECORD_JOBS) --kind test --name verify-record --hint "it writes records, the Mac's: LOCAL=only REASON='records' (Stage 263: no macOS runs on CI)" -- \
 		python3 -I tools/records_fan.py record $(BUILD_CORE)/chem_tool --jobs $(RECORD_JOBS) $(if $(filter 1,$(APPROVED)),--approved,$(if $(filter 0,$(APPROVED)),,--later)) > $(BUILD_CORE)/verify_record.txt; c=$$?; \
 		grep -v '^ok \|(the same)$$' $(BUILD_CORE)/verify_record.txt; \
 		if [ $$c != 0 ]; then echo "!! a run failed (or, with APPROVED=0, a reading moved beyond its resolution: kept)"; exit 1; fi
+endif
 
 # (Stage 229, GAME_SPEC §13.7) each experiment's time at a person's pace: its person run's (the screen's seconds, its
 # cards' reading) kept in data/times.json, or held to it (the same minutes; within a tenth, 3)
