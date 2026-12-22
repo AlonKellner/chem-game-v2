@@ -1,7 +1,7 @@
 # TDD 744: a metal in acid by its mixed potential
 
 T-PUZ-5's second stage (A2; the inbox on the user's behalf, 2026-12-22, question 239 A: two general stages, no
-fitting; request 260 A: iron's own exchange current the one calibrated number, provisional). Stage 731 (A1) carried a
+fitting; request 260 A: iron's own exchange current the one calibrated number, provisional; q283 A: one a metal, zinc's hydrogen, temperature and chloride). Stage 731 (A1) carried a
 weak acid's hydrogen ions to a metal; this stage gives iron and zinc in acid their rate from the couples on them.
 
 ## 1. Why
@@ -32,79 +32,81 @@ the measured pure iron.
   series as before (the driver H⁺, Stage 731's carrying), the K2 knob unchanged.
 - Magnesium in acid stays transport's (Roald 1950; no hydrogen exchange current on magnesium read).
 
-## 3. The data and the one calibrated number
+## 3. The data: one calibrated number a metal (q283 A)
 
-`data/electrodes.json` (sources in `docs/DATA_SOURCES.md`, "Metals in acid by their mixed potential (Stage 744)"):
+`data/electrodes.json` (sources in `docs/DATA_SOURCES.md`, "Metals in acid by their mixed potential (Stage 744)",
+with the sources' own words):
 
 - half `iron`, `Fe+2(aq) + 2 e- -> Fe(s)`; material `iron` (Fe(s)):
-  - its own couple: α_a 0.789 (McCafferty and Hackerman's anodic 75 mV a decade: 2.303 RT / (0.075 F)), α_c 0.5
-    (design); path `calibrated`: **i0 1.52e-4 A/m² at 1 mol/kg Fe²⁺, order α_a/n = 0.3945**. The order makes the
-    anodic branch independent of the iron(II) trace (`i0 e^(-α_a f e_eq)` cancels; Bockris, Drazic and Despic 1961:
-    iron's dissolution does not go with Fe²⁺), so the calibration does not depend on the trace chosen, and a fresh
-    acid's single quantum gives the same rate (0.501 at 1e-9 mol/kg as at 1e-4).
-  - hydrogen: Kuznetsov and Iofa 1947 (Kita and Kurisu 1973's appendix), Fe in 1 N HCl, 2.51e-2 A/m², 125 mV (α_c
-    0.473), first order in H⁺ (design).
-- material `zinc`: a hydrogen couple added, Trasatti's 3.2e-7 A/m² (McCafferty 2010, Table 7.3), 118 mV (α_c 0.50,
-  Frumkin et al. 1952), first order (design). Its own couple (Parsons) unchanged. A zinc electrode in a circuit now
-  carries it too (a few 1e-8 A/m² in neutral zinc sulfate: circuit digests may move).
-- Calibration: pure iron in deaerated 1 M HCl (1.021 mol/kg), 25 C, iron(II) a trace of 1e-4 mol/kg, to 0.5 A/m².
-  The model gives 0.5009 (+0.2 %). Against Kaesche and Hackerman 1958's i0 for iron in 1 M HCl, 4e-4 to 1e-3 A/m²: the
-  calibrated 1.52e-4 at 1 mol/kg is 2.6 times below the band's foot (4.0e-6 at the 1e-4 trace). Below it either way:
-  with Kuznetsov and Iofa's fast hydrogen, an iron couple in the band corrodes faster than McCafferty measured.
+  - its own couple: α_a 0.789 (McCafferty and Hackerman's anodic 75 mV a decade), α_c 0.5 (design); path
+    `calibrated`: **i0 1.48e-4 A/m² at 1 mol/kg Fe²⁺ and 1 mol/kg Cl⁻**; order α_a/n = 0.3945 in Fe²⁺ (the anodic
+    branch then independent of the iron(II) trace; Nesic et al. 1996: "no dependence of the iron dissolution rate on
+    Fe2+ concentration was found"); first order in chloride (`with` Cl⁻; Kuo and Nobe 1978, J. Electrochem. Soc. 125,
+    853, abstract: "first-order dependence on both H+ and Cl−" in highly acidic concentrated chloride); ΔH‡ 40 kJ/mol
+    (Nesic, Postlethwaite and Olsen 1996, Corrosion 52, 280).
+  - hydrogen: Kuznetsov and Iofa 1947 (Kita and Kurisu 1973's appendix), 2.51e-2 A/m², 125 mV (α_c 0.473), first order
+    in H⁺ (design), ΔH‡ 30 kJ/mol (Nesic et al. 1996).
+- material `zinc`: a hydrogen couple, path `calibrated`: **i0 7.26e-4 A/m² at 1 mol/kg H⁺**, so 99.99 % zinc in 1 M HCl at
+  294 K corrodes at Abdallah et al. 2026's 8.49 A/m² (the source Stage 92 used; at its own temperature, 21 C), 118 mV
+  (α_c 0.50, Frumkin et al. 1952), first order (design). Some 2300 times Trasatti's clean zinc. Its own couple (Parsons)
+  unchanged. A zinc electrode in a circuit carries it too.
+- **Activation enthalpy** (`dh_kj` on a path; `CouplePath::activation`; read by `tables.cpp`, emitted by datagen):
+  `i0(T) = i0(25 C) e^(-ΔH/R (1/T - 1/T0))` in `couple_at`, so in the circuit as in the surface law. Given only where
+  read: iron's two couples. None read for zinc's couples (two searches; Abdallah's 16.48 kJ/mol is the overall rate's,
+  a gate only), copper's or graphite's: nought, as before. So no existing circuit's couple moves with temperature.
+- Iron's calibration: pure iron in deaerated 1 M HCl (1.021 mol/kg), 25 C, iron(II) a trace of 1e-4 mol/kg, to 0.5
+  A/m²: the model 0.4997. Against Kaesche and Hackerman 1958 (4e-4 to 1e-3 A/m², 1 M HCl): 1.48e-4 at 1 mol/kg, 2.7
+  times below the band's foot (4.0e-6 in the acid at the trace).
 
 ## 4. Tests (`native/tests/test_mixed_potential.cpp`, chem_tests), every number they print
 
-- `measured: iron dissolves in 1 M hydrochloric acid at McCafferty and Hackerman's 0.5 A/m2 ... (Stage 744)`:
-  0.50085 A/m² (gate: 2 %); mixed potential −0.1665 V SHE against McCafferty's −0.51 V SCE (−0.269 V SHE), a reading;
-  i0 1.52e-4 at 1 mol/kg, 4.016e-6 at the trace; at 1e-9 mol/kg iron(II) 0.50085 (gate: 1 %); at 45 C 0.3603 A/m², an
-  apparent activation energy of −13.0 kJ/mol (the couples' i0 have none: reported).
-- `measured: iron in 3, 4.8 and 6 M hydrochloric acid, held out ... (Stage 744)`, not fitted:
+- `measured: iron dissolves in 1 M hydrochloric acid at McCafferty and Hackerman's 0.5 A/m2 ... (Stage 744)`: 0.49975
+  A/m² (gate 2 %) at −0.1664 V SHE (McCafferty −0.269, a reading); i0 3.99e-6 in the acid; at 1e-9 mol/kg iron(II)
+  0.49971 (gate 1 %); at 45 C 0.8464 A/m², **Ea 20.8 kJ/mol** against Diki et al.'s 92.23 (mild steel, aerated): gate
+  positive and under three times it; the factor-of-three floor a `WARN` (missed).
+- `measured: iron in 3, 4.8 and 6 M hydrochloric acid, held out ... (Stage 744)`, not fitted, every point gated within a
+  factor of three and the rise monotonic:
 
 | HCl | mol/kg | Model A/m² | McCafferty A/m² | Ratio | Model V SHE | McCafferty V SHE |
 |---|---|---|---|---|---|---|
-| 1 M | 1.0208 | 0.5009 | 0.5 | 1.00 | −0.1665 | −0.269 |
-| 3 M | 3.1908 | 1.606 | 2.3 | 0.70 | −0.1249 | −0.259 |
-| 4.8 M | 5.3116 | 2.814 | 9 | 0.31 | −0.0981 | −0.229 |
-| 6 M | 6.8265 | 3.775 | 20 | 0.19 | −0.0814 | −0.209 |
+| 1 M | 1.0208 | 0.4997 | 0.5 | 1.00 | −0.1664 | −0.269 |
+| 3 M | 3.1908 | 2.458 | 2.3 | 1.07 | −0.1479 | −0.259 |
+| 4.8 M | 5.3116 | 5.214 | 9 | 0.58 | −0.1316 | −0.229 |
+| 6 M | 6.8265 | 7.683 | 20 | 0.38 | −0.1200 | −0.209 |
 
-  Gates: the rise monotonic, within a factor of 3 at 3 M; at 4.8 and 6 M the model misses (3.2 and 5.3 times short):
-  held as doctest `WARN`s, not tuned. The model's potential lies 0.10 to 0.13 V above McCafferty's throughout.
-- `measured: zinc in 0.1 and 1 M hydrochloric acid by its mixed potential, nothing calibrated ... (Stage 744)`: 0.0252
-  A/m² in 0.1 M at −0.7629 V SHE; 0.1604 in 1 M at −0.6783 V (iron there 0.5009); at 1e-9 mol/kg zinc(II), 0.0380 in
-  1 M. Gates: positive, rising with the acid, below commercial zinc's 3.6 A/m² floor.
-- `a metal's mixed potential: ... (Stage 744)`: the surface step nought at an affinity of nought, and nought where the
-  affinity runs backward while the couples say dissolve; along the reaction's path in 1 M HCl (two H⁺ for each Fe²⁺)
-  0.4907, 0.4438, 0.3500, 0.2076, 0.0576 A/m² at 1e-4, 0.05, 0.15, 0.3, 0.45 mol/kg dissolved: falling.
-- `iron and zinc dissolve in hydrochloric acid at their mixed potentials ... (Stage 92; Stage 744)`
-  (`test_displacement.cpp`, Stage 92's calibrated-rate test rewritten): the surface step exactly the metal's current over
-  `n F`, transport in series, faster in 1 M than in 0.1 M. Magnesium's and the displacements' tests unchanged.
-- The refactor: every circuit test (Stages 110, 139, 140, 151, 155, 420, 478) unchanged before the data moved.
+  (Before chloride's order: 1.61, 2.81, 3.78 at 3, 4.8, 6 M: ratios 0.70, 0.31, 0.19.)
+- `measured: zinc dissolves in 1 M hydrochloric acid at Abdallah et al.'s 8.5 A/m2 ... (Stage 744)`: 8.4841 A/m² at
+  294 K (Abdallah 8.4860; gate 2 %) at −0.4785 V SHE; held out, 0.1 M HCl at 294 K 1.338 A/m² (−0.5622 V) against
+  commercial zinc's 3.6 to 65 (a `WARN` below the band, under 65 gated); 1.205 at 25 C; at 1e-9 mol/kg zinc(II) 2.012
+  in 1 M; at 41 C 5.169 A/m², **Ea −19.0 kJ/mol** against Abdallah's 16.48 (a `WARN`: zinc's couples have no ΔH‡ read).
+- `a metal's mixed potential: ... (Stage 744)`: nought at an affinity of nought and where the affinity runs backward;
+  along the reaction's path in 1 M HCl (chloride 1 mol/kg) 0.4858, 0.4394, 0.3466, 0.2055, 0.0570 A/m² at 1e-4, 0.05,
+  0.15, 0.3, 0.45 mol/kg dissolved: falling.
+- `iron and zinc dissolve in hydrochloric acid at their mixed potentials ... (Stage 92; Stage 744)` (`test_displacement.cpp`):
+  the surface step exactly the metal's current over `n F`, transport in series, faster in 1 M than 0.1 M.
+- Electrochemistry (Stages 110, 139, 140, 151, 155, 420, 478, 673, Daniell) with Stages 92, 731, 744: 44 cases pass.
+  What moves in a circuit: only a zinc electrode, by hydrogen's couple on zinc (calibrated, no ΔH‡); no existing couple
+  gained an activation enthalpy.
 
-## 5. The zinc finding
+## 5. What still misses (declared: data/simplifications.json, `metals_in_acid_mixed_potential`; never tuned)
 
-With nothing calibrated, pure zinc dissolves at 0.025 A/m² in 0.1 M and 0.16 in 1 M HCl: far below commercial zinc in
-0.1 M (3.6, Saleh and Khalil 2014, to 65 A/m², Rajappa and Venkatesha 2003), as pure zinc is known to be (hydrogen
-forms slowly on it: Trasatti's 3.2e-11 A/cm², five orders below iron's). But Stage 92's own source, Abdallah et al.
-2026's 99.99 % zinc in 1 M HCl, measured 12.72 mm/year (8.5 A/m²), 53 times the model, and Kamel et al. 2025 near it:
-"99.99 %" zinc in a corrosion study is not hydrogen-slow pure zinc, or its surface (oxide, roughness, impurities at
-grain boundaries) carries hydrogen far faster than Trasatti's clean zinc. So zinc in acid is now slower than iron
-(0.16 against 0.50 A/m² in 1 M), where Stage 92 had it about twice as fast. Zinc's own couple also goes with its ion's
-trace (Parsons' order 0.5 against α_a/n 0.25): 0.038 at a fresh acid's nanomole against 0.160 at 1e-4. For the inbox:
-whether zinc wants a measured hydrogen path for commercial zinc (as copper's two paths, Stage 139).
+- Iron's rise past 3 M too shallow (0.58 and 0.38 of McCafferty's at 4.8 and 6 M): hydrogen's exchange current by
+  molality, not activity, and Kuo and Nobe's first order in H⁺ on iron's own couple not taken (a path has one `with`).
+- Iron's potential 0.09 to 0.10 V above McCafferty's throughout.
+- Iron's apparent activation energy 20.8 kJ/mol against 92 measured on aerated mild steel (pure iron's not read).
+- Zinc in 0.1 M HCl 1.3 A/m², under commercial zinc's 3.6 to 65; zinc slower warm (−19 kJ/mol) where Abdallah measured
+  +16.5: no ΔH‡ read for zinc's couples.
+- Zinc's own couple goes with its ion's trace (Parsons' order 0.5 against α_a/n 0.25): 2.0 A/m² at a fresh acid's
+  nanomole against 8.5 at 1e-4 mol/kg.
 
 ## 6. The lab tests
 
-`make check LTC="*activity*,*hydrogen*,*copper_cycle*,*converge*,*knobs_rates*,*guided*,*copy*"`: 83 cases, 79 pass.
-
-- `experiment activity_series` (strict, as a person, free; Stage 92): each waits too long on step 4 ("Which fizz?"):
-  zinc in tube 2 never reaches its 5e-5 g in solution. Three granules (0.5 g, some 1.2 cm²) at the in-game rate
-  (0.038 A/m², the zinc(II) a quantum) need some nine hours for it; the iron filings (some 11 cm² at 0.5 A/m²) some five
-  minutes. The tutorial's and the bench's text ("zinc fizzes slowly, iron more slowly still") now contradict the model:
-  the tutorial wants the inbox's decision (§5).
-- `experiment copper_cycle: followed with its own gestures, strict` (Stage 92): 0.0136 g of copper ion left in the
-  flask (gate 0.005). The cycle holds no zinc and no iron (magnesium and sulfuric acid): not this stage's law; likely
-  Stage 731's (sulfuric acid's hydrogen sulfate carries its hydrogen ions to the magnesium), unverified on its base.
-- Every other case passes (hydrogen_volume, converge, knobs_rates, guided, copy). Records and goldens are judged later.
+After the mends and the merge of Stage 731's 8c0b1ddff: `make check LTC="*activity*,*hydrogen*,*copper_cycle*,*converge*,
+*knobs_rates*,*guided*,*copy*,*galvan*,*Daniell*,*electro*"`: 102 cases, all pass. The activity series (strict): by the
+time tube 3's iron reaches 5.05e-5 g in solution, tube 2's zinc has 1.33e-4 g; its tutorial now says zinc and iron
+both fizz slowly, zinc the faster (`data/tutorials/activity_series.json`; the explain texts in `data/reactions.json`
+and the bench's note follow). copper_cycle recovers 99.8 % (its earlier failure was Stage 731's, fixed there).
+(Before the mends, 79 of 83: activity_series waited on zinc, three times; copper_cycle as above.)
 
 ## 7. Phases
 
@@ -113,6 +115,7 @@ whether zinc wants a measured hydrogen path for commercial zinc (as copper's two
 | 744.1 | `couple_at` out of `conduct`, unchanged (circuit tests green) | Done |
 | 744.2 | `Kinetics::electrode`, the tables' reader, datagen; `mixed_potential`; the surface law | Done |
 | 744.3 | The iron material and the hydrogen couples; the calibration; the kernel tests | Done |
+| 744.3b | q283 A: zinc's one number (Abdallah), activation enthalpies, chloride's order; misses declared | Done |
 | 744.4 | The lab tests run; what moves listed (records judged after) | Done (§6) |
 | 744.5 | Every golden on the runners; the moved records made again, their readings listed | |
 | 744.6 | ASan, the commit gate; the sign-off | |
