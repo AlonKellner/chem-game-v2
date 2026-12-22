@@ -3763,11 +3763,11 @@ def self_tests():
         os.makedirs(os.path.join(d, "scratch"))
         open(os.path.join(d, "scratch", "CHANGELOG.md"), "w").write(
             "# h\n\n## Unreleased (2026-12-08, Stage 297; k)\n\n- k\n\n## 0.303.1 (2026-12-08, Stage 299; t)\n\n- a\n\n"
-            "## Unreleased (2026-12-08, Stage 299; t)\n\n- a, edited after 297 merged it\n")
+            "## Unreleased (2026-12-08, Stage 297; k)\n\n- k, edited on both sides of a merge\n")  # (Stage 798: its own)
         open(os.path.join(d, "scratch", "GAME_SPEC.md"), "w").write("# s\n\nVersion 0.303.1\n")
         # (Stage 306: a copy, or the stage's own entry put low, is settled; a second entry not a copy is refused)
         version, refused = versioned(os.path.join(d, "scratch"), 297)
-        assert version is None and refused and any("Stage 299" in r for r in refused), (version, refused)
+        assert version is None and refused and any("Stage 297" in r for r in refused), (version, refused)
         assert "## Unreleased (2026-12-08, Stage 297" in open(os.path.join(d, "scratch", "CHANGELOG.md")).read()
         saved_dir, saved_once, saved_retry = os.environ.get("LAND_STATE_DIR"), globals()["conduct_once"], globals()["STOP_RETRY_S"]
         saved_own, saved_below = globals()["LAND_OWN_GATE"], globals()["LAND_BELOW"]
