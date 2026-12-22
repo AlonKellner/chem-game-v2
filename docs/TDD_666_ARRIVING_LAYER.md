@@ -105,13 +105,26 @@ The lab's layer is the lab's at once: the step's liquid, every reading, the note
 The scope of the whole walk: every vessel that gains a layer or its first liquid, so every experiment that pours: all
 93 (`make smooth-check`).
 
+- **The one full walk on the final code** (833b2e433, `run/stage-666/196d137d6`, actions run 50916133926, 479.5 min):
+  all 93 walked to their end, no frame unresolved. 56 rows gone: all four of the stage's own (triiodide 4 and 15, 117.7
+  and 125.0; density_column 5, 48.1; specific_heat 2 and 6, 13.2 and 5.2), and others a pour or a pipette made at once
+  (vinegar 5, hardness 1, lechatelier 1, 2, 4 and 5, extraction 38 and 46, calorimeter, carbonate_curve,
+  redox_titration, precipitate, prepare, titration, standard, standardise, buffer, conductivity, copper_cycle,
+  partial_molar_volume, separate, dumas, activity_series). None of the first walk's eleven of this stage's is found
+  (vinegar 3, lechatelier 6 and 7, emulsion 14, extraction 4, 6, 15, 17 and 26, density_column 16; hardness 2's are the
+  base's). 12 new or worse, every one on the base's own walk (e51bafa77) and none this stage's: demo 31, quota 6,
+  heating_curve 10, mixtures 11, separating_funnel 14, iodine_clock 12, alum 4, 5 and 18, ammine 5 and 6, hardness 2
+  (its rows at 31.96 s and 35.03 s, 10.4). Those twelve are left unrecorded, as they are; the records drop the rows gone
+  (84 written by `smooth_record.py write`, the nine with a base row by dropping only their gone rows). One full walk was
+  spent before the rule of one (3171c23bd), and this one; the narrow walks between are above.
+
 ## 4. Phases
 
 | Phase | What | State |
 |---|---|---|
 | 666.1 | The arriving layer drawn growing; the test, failing without it | Done |
-| 666.2 | All 93 walked; the rows gone recorded, main's new rows left as they are | |
-| 666.3 | Docs, gate, the sign-off asked of the inbox with a look | |
+| 666.2 | All 93 walked; the rows gone recorded, main's new rows left as they are | Done |
+| 666.3 | Docs, gate, the sign-off asked of the inbox with a look | Asked |
 
 ## Open
 

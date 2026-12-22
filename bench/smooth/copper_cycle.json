@@ -9,7 +9,7 @@
 			"title": "Base in excess",
 			"thing": "beaker",
 			"frames": 1,
-			"eye": 19.2,
+			"eye": 18.1,
 			"tiles": 2
 		},
 		{
@@ -17,15 +17,7 @@
 			"title": "Magnesium",
 			"thing": "beaker",
 			"frames": 1,
-			"eye": 73.3,
-			"tiles": 2
-		},
-		{
-			"step": 8,
-			"title": "The leftover magnesium",
-			"thing": "beaker",
-			"frames": 1,
-			"eye": 27.0,
+			"eye": 76.1,
 			"tiles": 2
 		}
 	]

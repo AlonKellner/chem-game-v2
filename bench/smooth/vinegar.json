@@ -2,16 +2,8 @@
 	"format": "chem-smooth-record/1",
 	"id": "vinegar",
 	"unresolved": 0,
-	"million_samples": 21,
+	"million_samples": 22,
 	"rows": [
-		{
-			"step": 5,
-			"title": "Mixed",
-			"thing": "water",
-			"frames": 1,
-			"eye": 6.7,
-			"tiles": 2
-		},
 		{
 			"step": 7,
 			"title": "Until it is empty",
