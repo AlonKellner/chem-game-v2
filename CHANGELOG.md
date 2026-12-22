@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## 0.795.0 (2026-12-22, Stage 795; the train's re-run scripts take the slots first)
+
+- `docs/TDD_795_RECHECK_FIRST.md`. Tooling only: no behaviour of the lab and no record moves.
+- The scripts a direct land re-runs here go ahead of the Mac's queue, so a 30 s check no longer sends a branch to a
+  train when the Mac is busy, as happened to 787 at 19:06.
+
 ## 0.794.1 (2026-12-22, Stage 791; a stacked train keeps its own verdict)
 
 - `docs/TDD_791_STACKED_KEPT.md`. Tooling only: no behaviour of the lab and no record moves.
