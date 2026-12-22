@@ -223,6 +223,13 @@ nor is replaced by it.
 
 (Stage 118; the user's goal: a land in well under 5 minutes, 5 minutes the bound.)
 
+- (Stage 726, the user, 2026-12-22: "a remote cleanup phase which deletes unused branches from remote") **The remote
+  cleaned up.** Once a train lands a branch, the branch and its `land/` branch are deleted on origin where main holds
+  their tips (one queued again, or pushed since, kept: each deletion has its lease); the worktree's local branch stays.
+  `make branches` lists origin's branches main holds that nothing uses (a worktree here on it, the train's queue, an
+  inbox request still open) and `DELETE=1` deletes them; a branch main does not hold is listed and never deleted (the
+  user decides those). The tools' own refs are left to them (`run/`, `gate/`: `tools/remote.py prune`; `land/train*`,
+  `smoke/`, `package/`, `smooth-blame/`).
 - **`make pre-land`** (optional since Stage 306), in the background while the user tests: main merged into a scratch copy of the branch
   (`.claude/worktrees/<worktree>.land`, kept for its builds) and its **fast tier** run there: the commit gate with
   no entry measured over 10 s (`GATE_FAST_S`), at full priority and out of the queue. Its result is kept by the

@@ -8,6 +8,14 @@
   the code that may reach any, or nothing), and `AGAIN='why'` walks all again with the reason noted. In 34 hours to
   2026-12-22, five stages walked fully again (652 three times, 666 and 665 twice): about 23 runner-hours.
 
+## Unreleased (2026-12-22, Stage 726; the remote's branches cleaned up)
+
+- `docs/TDD_726_BRANCH_CLEANUP.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A landed branch leaves the remote** (the user, 2026-12-22): the train deletes it and its `land/` branch on origin
+  where main holds their tips. **`make branches`** lists origin's branches main holds that nothing uses (`DELETE=1`:
+  deleted) and those main does not hold (never deleted: the user's). The remote held 786 branches: 643 merged and
+  unused, 50 main does not hold, 41 merged and in use, the rest the tools' own.
+
 ## 0.723.0 (2026-12-22, Stage 723; gates to GitHub's runners when this Mac's slots are full)
 
 - `docs/TDD_723_GATES_AWAY.md`. Tooling only: no behaviour of the lab and no record moves.
