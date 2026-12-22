@@ -50,6 +50,7 @@ header. The clauses stage by stage follow, a section a layer.
   (Stage 639) smells told apart: `make smell-tell` (the measures), `smell-found` (a table of looks with no mapping), `smell-learned TELL=` (a mapping trained to), `smell-relatives` (a compound with no row); the bands' motion, the pleasantness' tint.
   (Stage 654) the wide table: `make smell-found WIDE=1` (a look for each distinct words, a part at a time), `smell-relatives TABLE=` (a compound with no row, on the rows' own numbers).
   (Stage 658) `viz/bands.glsl` (`smell/shader.py`): the bands as a shader; `make smell-review`: the review page (`smell/review.py`, `viz/review.html`); `make smell-store`: the store held to its most.
+  (Stage 659) the edge's two softnesses (`procedural.edge`, `soft_of`; `bands.glsl` `u_soft`, `u_after`); `make smell-found EDGE= SIDE= START= RATE= PIN= L1=`; `make smell-knobs`: the knobs' panel (`viz/knobs.html`); `smell/described.py`: a compound described by every permitted source together; `make smell-middle`, `smell-rest`: several starts' table, numbers at rest.
 - `.github/` — the gates on GitHub's runners (Stage 191, `docs/WORKFLOW.md` "CI"): `gate.yml` (one build, its ctest
   entries in shards, the Godot suite, one verdict), the Linux determinism probe; since Stage 193 a land waits for CI's full gate (Stage 306: the train's, the one full gate a stage has).
 - `docs/DATA_SOURCES.md` — every physical value with its source and confidence. A value is used only once its row is
@@ -1064,6 +1065,7 @@ header. The clauses stage by stage follow, a section a layer.
   Stage 238: `schema/chem-settings-1.json`; the command `rules`; chem-journal/1's `player`.
   Stage 243: chem-settings/1's `replay_folders`.
   Stage 282: `benches/boiling_point.json` and `tutorials/boiling_point.json` (the experiment `boiling_point`: two burners in a bench's supplies), `bench/verify/boiling_point.jsonl`; `benches/sulfate.json` and `tutorials/sulfate.json` (the experiment `sulfate`), `bench/verify/sulfate.jsonl`.
+  Stage 673: `benches/nernst.json`, `benches/entropy.json` and their `tutorials/` (the experiments `nernst` and `entropy`), their `bench/verify/` and `bench/smooth/` records; `native/tests/game/test_first_year.cpp`, the first-year track's experiments.
   Stage 269: `knobs.json` (chem-knobs/1: the physics knobs' catalogue, GAME_SPEC §13.19; `schema/chem-knobs-1.json`); `bench/verify/bell_jar.jsonl`, `torricelli.jsonl` made again within resolution (the pump's work at the warmer temperature).
   Stage 270: `knobs.json`'s nine kinetics and mixing knobs; `schema/chem-save-2.json` a cell's `ideal`.
   Stage 300: `schema/chem-bench-2.json` a bench's `shadow`; `schema/command.json` the command `shadow`, `knob`'s and `preset`'s `lab`; `schema/chem-save-2.json` the bench's `shadow`; `schema/chem-screen-1.json` `ideal_shown`; (Stage 301) `sides_shown`.
