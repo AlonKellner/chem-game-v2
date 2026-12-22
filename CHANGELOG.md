@@ -10,6 +10,26 @@
 - **What the walk leaves out is named with why** (`tools/smooth_record.py not-walked`, in `smooth.yml`'s log): the free
   lab, and the optics' scenes.
 
+## 0.694.1 (2026-12-21, Stage 666; a new layer drawn growing as it arrives)
+
+- `docs/TDD_666_ARRIVING_LAYER.md` (GAME_SPEC §11, §18 SM1; the blend time's first part, the inbox's q115 A). The drawing
+  alone changed.
+  - **What a vessel gains at once comes in over 0.3 s** of the screen's clock, its level with it: a gentle pour's layer, a
+    vessel's first liquid, more of what it has. It came in one frame (density_column's "10 % on that", triiodide's
+    "Stopper it", specific_heat 2 and 6). A steady pour is drawn as before.
+  - **What a vessel is poured from falls as smoothly**, over the same 0.3 s, unless it is emptied or loses a layer whole.
+  - **Side by side, each lab's liquids are drawn by its own flows.** The lab not chosen was drawn on by the other's.
+  - **A pipette drawn up while the clock stands** fills over the same 0.3 s where it is, not 2 s later in the flask it runs
+    into (vinegar 3, hardness 2).
+
+## 0.694.0 (2026-12-22, Stage 694; the user's tracks of 2026-12-21 in the roadmap)
+
+- `docs/TDD_694_USER_TRACKS_IN_THE_ROADMAP.md`. Documents only: no behaviour of the lab and no record moves.
+- **The user's tracks of 2026-12-21 are in the roadmap**, each requirement quoting the user (source U13): textures,
+  realistic 3D, wires, puzzle lessons, plumes, sound, the engine's evaluation, AI agents at several levels, mishaps,
+  "more", and a headless build of the engine. Each track has its owner, and §5 the sessions' tracks and the rule of
+  seven sessions; the headless build waits for the first spare session slot.
+
 ## 0.690.3 (2026-12-21, Stage 687; a stage made on another waits for it)
 
 - `docs/TDD_687_STACKED_STAGES_WAIT.md`. Tooling only: no behaviour of the lab and no record moves.

@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "hydrogen_volume",
 	"unresolved": 0,
-	"million_samples": 27,
+	"million_samples": 28,
 	"rows": [
 		{
 			"step": 3,

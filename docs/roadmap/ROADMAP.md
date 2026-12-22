@@ -438,6 +438,38 @@ The user expects radioactivity in general to be simulated further down the road,
 is to be written:** nuclides, their decay, its heat and its radiation, and the detectors that read it. No stage is
 scoped, and no session owns the track.
 
+### The user's tracks of 2026-12-21 (`REQUIREMENTS.md` U13)
+
+The user's own words, to the inbox (`~/Library/Caches/chem-game-v2/inbox/user-tracks-2026-12-21.md`, quoted in each
+track's first stage's TDD): "I have other tracks I want to address at some point". The order and the owners were
+approved the same day, with the inbox's ideas of an automatic beginner, rewind, sound and mishaps. The screen, its
+controls and HUD, rewind and the tutorials are T-UI (Smooth's, Stage 679). Every track that changes what the player
+sees starts with a question to the inbox carrying pictures or mock-ups; each design is asked before it is built.
+
+| Label | Scope | Size | Needs | Meets |
+|---|---|---|---|---|
+| T-TEX-1 | **Material textures:** physical textures over existing geometry (beads, crystals, grains), as dew and frost are. Artifact's, after its queue. **Open.** | M | — | R-TEX-1 |
+| T-3D-1 | **Realistic 3D, the pilot:** the corks and the tripod as solids of real materials (cork, metal) lit by the lab's lights, their look and their frame cost shown before anything more; agreed with Pack (T-REN-1 and T-PACK-6, the scene from one description, are the same ground). Artifact's. **Open.** | M-L | — | R-3D-1 |
+| T-3D-2 | **Realistic 3D, the rest:** the instruments of plastic, coated or bare metal; reflections where a surface is shiny enough. **Open.** | L | T-3D-1 | R-3D-1 |
+| T-WIRE-1 | **Wires:** plastic, colour coded by meaning; a sensor's probe on the vessel's wall, tilted to its slope; paths in 45 degree directions round what stands on the bench, margins, crossings bumped apart in depth; adjusted by hand. Artifact's, after Smooth's new screen. **Open.** | M-L | T-UI-1 | R-WIRE-1 |
+| T-LESSON-1 | **Puzzle lessons, the design:** levels, breakthroughs, kinds of puzzle, the first puzzles (`PUZZLES.md`); the engine's gaps the puzzles found are T-PUZ. Stage 677 (Puzzle, which closes after it lands). **Open.** | S (docs) | — | R-LESSON-1 |
+| T-LESSON-2 | **The first puzzles built and played,** secret vessels and labels with them; the automatic beginner plays them first (T-AGENT-3). No owner yet. **Open.** | L | T-LESSON-1, T-UI-2 | R-LESSON-1, R-LESSON-2 |
+| T-PLUME-1 | **Plumes:** the gas over an open mouth and where it goes, up if lighter than air, down over the rim if heavier, solved and drawn as the flames are; one description of an open mouth shared with T-SEP-14 and T-SMELL-6. Torch's, after Stage 648. **Open.** | L | — | R-PLUME-1 |
+| T-PLUME-2 | **Gas layers and heavy gas poured:** T-SEP-14's layers in a vessel's headspace (from Sep), and a heavy gas poured from a tilted vessel. Torch's. **Open.** | L | T-PLUME-1 | R-PLUME-1, R-SEP-8 |
+| T-SOUND-1 | **Sound:** fizzing, boiling, pouring, a flame's roar and pop, glass on the bench, computed from the lab's state; a volume setting and mute; short samples for the user to hear first. Torch's, after T-PLUME-1. **Open.** | M | — | R-SOUND-1 |
+| T-EVAL-1 | **The engine's evaluation, the protocol:** the list of published experiments, its split, the test set sealed (`docs/EVALUATION.md`). Stage 681. **Done: Stage 681.** | S (docs) | — | R-EVAL-1 |
+| T-EVAL-2 | **The scorer and the development cases.** Stage 690 (`tools/evaluate.py`). **Done: Stage 690.** | M | T-EVAL-1 | R-EVAL-1 |
+| T-EVAL-3 | **The validation cases,** reported in full to the sessions that mend the engine. Year1's. **Open.** | M | T-EVAL-2 | R-EVAL-1 |
+| T-EVAL-4 | **The test set's first score** (`EVALUATION.md` §7). Year1's. **Open.** | S | T-EVAL-3 | R-EVAL-1 |
+| T-AGENT-1 | **The game played by text:** the tutorial's words in the element tree (Stage 685), `chem_tool play` and `tools/play.py` (Stage 686). **Done: Stages 685, 686.** | M | — | R-AGENT-1 |
+| T-AGENT-2 | **A model as the beginner:** `tools/beginner.py`, a closed-off run on the user's plan, by hand only (Stage 688). **Done: Stage 688.** | M | T-AGENT-1 | R-AGENT-1 |
+| T-AGENT-3 | **The beginner on puzzles,** once some can be played (the user, 2026-12-21: "let's try puzzles once they are actually ready"); asked of the inbox then. Dev's. **Open.** | S | T-LESSON-2 | R-AGENT-1 |
+| T-AGENT-4 | **A visual level:** a model plays from the screen's pictures and clicks (a browser or the window). Dev's. **Open.** | M | T-UI-1 | R-AGENT-1 |
+| T-MISHAP-1 | **Glass that cracks** from sudden heat or cold, by the wall's temperature profile (Stage 591) and sourced limits for each glass; warned, never refused; no existing experiment cracking; what becomes of the contents. Wall's, after its queue. **Open.** | M | — | R-MISHAP-1 |
+| T-MISHAP-2 | **A boil-over.** Wall's. **Open.** | M | T-MISHAP-1 | R-MISHAP-1 |
+| — | "More": compounds, vessels and instruments, by T-Y1 (Year1) and T-PACK (Pack) | | | R-MORE-1 |
+| T-HEAD-1 | **A headless build of the engine as a command-line product** for anyone (the user, 2026-12-21): no host and no pictures; a command line made for an outside user, with saves, files and configuration; on the engine-free core, the C API and the library under `chem_tool`, which stays the makers' tool. No owner: it starts at the first spare session slot (the user: "remember it for now, when we have a spare session slot we can start it"). Until then a stage that touches `chem_tool` keeps an outside user's needs apart from the makers' checks. **Open.** | L | — | R-HEAD-1 |
+
 ## 3. Dependencies that set the order
 
 - **T-GPU-1 comes early.** It is the only route to machines without compute (the web, Chromebooks, old PCs:
@@ -485,17 +517,22 @@ scoped, and no session owns the track.
 Each track belongs to at most one session, which takes its stages in its own order. Each stage takes its number with
 `make claim` when it starts.
 
+Ten sessions become seven (the user, 2026-12-21): Smell closes after its table is in the game (Stage 684), Puzzle
+after its design lands (Stage 677), Sep after its blend's three parts, its gas layers (T-SEP-14) going to Torch. Then
+a session opens only when one closes; the first spare slot goes to T-HEAD-1.
+
 | Session | Tracks |
 |---|---|
-| Year1 | T-Y1 |
-| Pack | T-FND, T-GEN, T-PACK, T-LIQ, T-LIC-1 (and T-ED-6, T-LAB-5 and T-REN-1, as parts of T-PACK) |
-| Sep | T-SEP |
-| Torch | T-BURN |
-| Smell | T-SMELL |
-| Dev | T-DEV |
-| Smooth | the smoothness invariant (R-SMOOTH, SM1): no track of its own |
-| Artifact | what a player sees go wrong in the picture (T-REN-4): no track of its own |
-| Wall | vessels' glass walls (Stage 591's line): no track of its own |
+| Year1 | T-Y1, T-EVAL; "more" with Pack |
+| Pack | T-FND, T-GEN, T-PACK, T-LIQ, T-LIC-1 (and T-ED-6, T-LAB-5 and T-REN-1, as parts of T-PACK); "more" with Year1 |
+| Sep | T-SEP (closing; T-SEP-14 to Torch) |
+| Torch | T-BURN, T-PLUME (with T-SEP-14), T-SOUND |
+| Smell | T-SMELL (closing; T-SMELL-5e to 8 open, `SMELL.md` "Where the track stands") |
+| Dev | T-DEV, T-AGENT |
+| Smooth | T-UI (the screen, the controls and HUD, rewind, the tutorials); the smoothness invariant (R-SMOOTH, SM1) |
+| Artifact | T-TEX, T-3D, T-WIRE; what a player sees go wrong in the picture (T-REN-4) |
+| Wall | T-MISHAP; vessels' glass walls (Stage 591's line) |
+| Puzzle | T-LESSON-1 (closing after it lands) |
 
 ### Open tracks with no owner (audited 2026-12-21, Stage 672)
 
@@ -503,7 +540,7 @@ What is left of each, from its rows in §2.
 
 | Track | Left | Needs first |
 |---|---|---|
-| T-CORE | T-CORE-2 (a species' slot of state), 3 (a stream's and a circuit's heat as sources), 4 (water's ionisation from one source), 5 (the sealed cell and the pressed layer), 6 (the last readers of whole amounts; the settling retired), 7 (equilibria inside a rated step), 9 (heat solved in enthalpy), 11 (tubes' runs and ports), 12 (islands), 13 (a lab on its own thread), 14 and 15 (the whole core; the step's error estimate); 10 only if asked for | `REDESIGN.md` §5 |
+| T-CORE | T-CORE-2 (a species' slot of state), 3 (a stream's and a circuit's heat as sources), 4 (water's ionisation from one source), 5 (the sealed cell and the pressed layer), 6 (the last readers of whole amounts; the settling retired), 7 (equilibria inside a rated step), 9 (heat solved in enthalpy), 11 (tubes' runs and ports), 12 (islands), 13 (a lab on its own thread), 14 and 15 (the whole core; the step's error estimate); 10 only if asked for | `REDESIGN.md` §5; an owner after the evaluation's first score (T-EVAL-4; the user, 2026-12-21) |
 | T-REN | T-REN-2 (closed forms, keys from revisions), T-REN-3 (the rest of Phase 3) | T-REN-1 (Pack's) |
 | T-GPU | T-GPU-2 (LOW to ULTRA as one setting, calibration), T-GPU-3 (render scale), T-GPU-4 and 5 (the close views still over 8.33 ms), T-GPU-6 (MAX: needs a 4090 or 5090) | — |
 | T-REN-LEAN | 0 (work counted per function), 1 (the source in modules), 2 (the copies left), 3 (a pixel's state made small), 5 (the passes decided by cost) | — |
@@ -514,3 +551,5 @@ What is left of each, from its rows in §2.
 | T-ORG | T-ORG-2, 3, 4, 6 and 7, and all but the funnel and the iodine extraction of T-ORG-5 | T-CORE-5, 6 and 7 for T-ORG-4 and 5, T-AP-1 for 6, T-CORE-2 for 7; 2 and 3 nothing |
 | T-GLASS | glass working (its row is under T-BURN), its plan not written | T-BURN-13 (Torch's) |
 | T-RAD | radioactivity, its scope not written | — |
+| T-LESSON-2 | the first puzzles built and played | T-LESSON-1, T-UI-2 |
+| T-HEAD | a headless build of the engine, the first spare session slot | — |

@@ -82,6 +82,14 @@ A requirement is closed only by the user's sign-off on the stage that meets it, 
 - **U12:** the user, 2026-12-21, on the first year's additions: "Keep all the additions except radioactive decay. I do
   expect radioactivity in general to be simulated further down the road, but it may be at a later stage."
 - **C:** `docs/CURRICULUM.md` (the user, 2026-11-24): the first-year canon and its principles.
+- **U13:** the user, 2026-12-21, to the inbox: "I have other tracks I want to address at some point": material
+  textures, the screen's UX, the controls and a HUD, puzzle lessons, plumes, simple 2D made realistic 3D, an engine
+  evaluation, the tutorials refined, and "More: More of the stuff which is expected to be found in a chemistry lab".
+  The same day they approved the inbox's order and its ideas ("let's start with the automatic beginner, rewind, sound,
+  and mishaps"), and added "AI agent friendly interfaces to allow AI agents to play at different levels"; later that
+  day, labels and secret vessels for puzzles, progress bars and widgets on vessels, and a headless build of the engine.
+  Their words in full: `~/Library/Caches/chem-game-v2/inbox/user-tracks-2026-12-21.md`, quoted in each track's first
+  stage's TDD.
 
 ## GPU quality (`GPU_QUALITY.md`)
 
@@ -266,6 +274,25 @@ The user's 2026-12-06 asks (U6). Constraint on all of them: nothing tied to a cl
 | Id | Requirement | Source | Met when | Status |
 |---|---|---|---|---|
 | R-RAD-1 | **Radioactivity in general is simulated,** at a later stage | U12 | To be written with the track's scope (T-RAD): nuclides, their decay, its heat and radiation, and the detectors that read it | Unmet; no stage is scoped yet |
+
+## The user's tracks of 2026-12-21 (`ROADMAP.md`)
+
+The screen, the controls and the HUD, rewind and the tutorials are R-UI-1 to R-UI-6 (Smooth's Stage 679, T-UI).
+
+| Id | Requirement | Source | Met when | Status |
+|---|---|---|---|---|
+| R-TEX-1 | **Materials have textures** (the user: "beads could have some texture to them, or crystals, etc. These should mainly be physical property textures over existing geometris, like dew and frost") | U13 | Beads, crystals and grains drawn with a texture from their physical properties, as dew and frost are | Open (T-TEX-1) |
+| R-3D-1 | **What is drawn flat becomes a solid of a real material** (the user: "rendering elements as if they are made of real materials and have full volumetric geometris. For example the tripod, or the corks"; instruments "made of plastic or color coats or metal, and simulated accordingly to look relaistic") | U13 | The pilot (the corks and the tripod) and then the instruments, lit by the lab's lights, judged by the user's eye | Open (T-3D-1, T-3D-2) |
+| R-WIRE-1 | **Wires are plastic, colour coded, and lay themselves:** a sensor's wire ends in a probe on the vessel's wall, tilted to its slope; paths in 45 degree directions round what stands on the bench, with margins, bumping apart in depth where they cross; "The user may adjust the wire placement by themselves with simple controls" | U13 | Every wired bench laid so, and a wire moved by hand | Open (T-WIRE-1) |
+| R-LESSON-1 | **Puzzle lessons:** "engaging, thrilling and rewarding as a good puzzle game, but also educating, practical and interesting as a good chemistry course"; levels of a steady theory, and breakthroughs between them by tests and puzzles that need the science; anyone may stop at a level they are comfortable with | U13 | The design (`PUZZLES.md`), then its first level's puzzles playable | Open: the design is Stage 677's (Puzzle) |
+| R-LESSON-2 | **Secret vessels and labels in puzzles** (the user, 2026-12-21: "all vessels be secret by default. Labels are given with information about contents, could be partial"; open once solved; a second label the player writes; weight and temperature shown freely) | U13 | A puzzle's bench so, the free lab and the tutorials telling all | Open (T-UI-2 for the screen, T-LESSON-2 for the puzzles) |
+| R-PLUME-1 | **Gas plumes over open vessels** (the user: "some shape above the top of the vessel for gas, and then some animation as the gas moves from the mouth of the vessel, up if it's ligther then air, down if it's heavier. This should look realistic, similar to how flames are simulated and rendered") | U13 | Every open mouth with a gas leaving it, drawn so, judged by the user's eye | Open (T-PLUME-1, T-PLUME-2) |
+| R-SOUND-1 | **Sound** (the inbox's idea; the user: "let's start with ... sound"): fizzing, boiling, pouring, a flame's roar and pop, glass on the bench, computed from the lab's state; a volume setting and mute; nothing said by sound alone | U13 | Each sound from the state, heard by the user | Open (T-SOUND-1) |
+| R-EVAL-1 | **The engine reproduces published experiments without fitting** (the user: "taking well recorded experiments which have been reproduced more than once, and try to reproduce them in our engine without and fitting ... a validation set for any fixes we want to make, and a test set, which is just to calculate the final score of the engine") | U13 | The test set's score (`docs/EVALUATION.md` §4, §7) | Partly (Stage 681: the protocol, the list and its split; Stage 690: the scorer and the development cases). Left: the validation cases, the test set's first score |
+| R-AGENT-1 | **AI agents can play, at several levels** (the user: "one level could be pure CLI, but another level could be with actual visual controls (with a web browser maybe?) or something, and more levels could exist in between"), so a weak model shows where a beginner runs into trouble, and sessions test their own features by hand | U13 | A model plays at each level, from what a player sees alone | Partly (Stages 685, 686, 688: the tutorial's words in the element tree; the game played by text, `chem_tool play`, `tools/play.py`; a model as the beginner, `tools/beginner.py`). Left: a visual level; the beginner on puzzles once they can be played (the user, 2026-12-21: "let's try puzzles once they are actually ready") |
+| R-MISHAP-1 | **Mishaps with consequences** (the inbox's idea; the user: "let's start with ... mishaps"): glass that cracks from sudden heat or cold, then a boil-over; warned and allowed, never refused (the user's rule) | U13 | Each by the physics, with sourced limits; no existing experiment cracking | Open (T-MISHAP-1, T-MISHAP-2) |
+| R-MORE-1 | **More of a chemistry lab** (the user: "More of the stuff which is expected to be found in a chemistry lab, compounds, vessels, instruments, etc.") | U13 | No single end: each addition its own stage | Open (T-Y1, T-PACK) |
+| R-HEAD-1 | **A headless build of the engine as an open-source command-line product** (the user, 2026-12-21: "It should enable easy open source realistic chemical simulation for anyone, without any of the heavy visual related stuff. The CLI should be clear and optimized for CLI interactions and flexibility. It should also support saving, file managements, configuration management, and any of the expected experience of a polished CLI product") | U13 | A build with no host and no pictures, its command line documented for an outside user | Open (T-HEAD-1). What is there: the engine-free core and lab, the C API, sessions and saves, runs exported as JSON and CSV, `chem_tool play`; `chem_tool` is the makers' tool, not this product |
 
 ## The redesign (`REDESIGN.md`)
 

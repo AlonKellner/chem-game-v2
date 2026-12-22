@@ -13,14 +13,6 @@
 			"tiles": 1
 		},
 		{
-			"step": 4,
-			"title": "Water, stirred",
-			"thing": "flask",
-			"frames": 1,
-			"eye": 8.3,
-			"tiles": 4
-		},
-		{
 			"step": 5,
 			"title": "Until it is dissolved",
 			"thing": "flask",

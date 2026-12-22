@@ -13,20 +13,12 @@
 			"tiles": 1
 		},
 		{
-			"step": 6,
-			"title": "Water to dissolve them",
-			"thing": "flask",
-			"frames": 1,
-			"eye": 52.6,
-			"tiles": 4
-		},
-		{
 			"step": 9,
 			"title": "The moles you weighed",
 			"thing": "flask",
 			"frames": 1,
-			"eye": 14.3,
-			"tiles": 7
+			"eye": 7.6,
+			"tiles": 3
 		}
 	]
 }
