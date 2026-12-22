@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 819; a game branch lands alone though main's measured shares are applied with it)
+
+- `docs/TDD_819_SHARES_THE_TRAINS.md`. Tooling only: no behaviour of the lab and no record moves.
+- The shares measured on main, written into a game train's tip, are the train's own: a direct land and a held train's
+  verdict no longer count them as the branch's stray files.
+
 ## Unreleased (2026-12-22, Stage 787; a stage gates what it reaches, briefly; the rest is main's)
 
 - `docs/TDD_787_LESS_BEFORE_A_LAND.md` (the user, 2026-12-22). Tooling only: no behaviour of the lab and no record moves.
