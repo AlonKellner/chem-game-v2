@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 810; alum's pace parts made again)
+
+- `docs/TDD_810_ALUM_PARTS.md`. A record alone: no behaviour of the lab moves.
+- Main's gates pass alum again: its parts' pace is recorded from the points Stage 670 gave it.
+
 ## 0.805.0 (2026-12-22, Stage 805; a stage versioned goes below the other Unreleased entries)
 
 - `docs/TDD_805_VERSIONED_BELOW_UNRELEASED.md`. Tooling only: no behaviour of the lab and no record moves.
