@@ -37,7 +37,7 @@ frame cost beyond noise would have sent it to a measure weighted by what each bo
 A pixel's loop stops at its square's count, so a pixel reads only the bodies its square lists: more slots cost nothing
 where squares are not crowded. The table grows by 48 x 27 x 4 vec4s.
 
-`make pass-cost` on the M3 Pro, the mean frame (ms), two runs in each order (the first run of a pair is about 10 %
+`make pass-cost` on the M3 Pro, the mean frame (ms), one pair of runs in each order (the first run of a pair is about 10 %
 slower, whichever it is):
 
 | Mark | 740 first | main second | main first | 740 second |
