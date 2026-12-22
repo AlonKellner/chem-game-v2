@@ -49,6 +49,41 @@ def land_dir():
 	return land.cache_dir()
 
 
+MAIN_WORKFLOWS = ("main.yml", "verify-main.yml")  # (Stage 728) an alarm of main's failures reads main's own runs alone
+
+
+def asked_path():
+	"""(Stage 728) Every alarm put to the Inbox, {key: {"raised", "id", "what"}}: a file of its own, which a worktree on
+	older tools (a make there checks too, with its own alarms.py) never rewrites: requests 200, 209, 231 and 235 asked the
+	same rows four times as such a make dropped the alarm from alarms.json."""
+	return os.path.join(land_dir(), "alarms_asked.json")
+
+
+def same_alarm(what):
+	"""(Stage 728) An alarm's words with what grows as it waits (its hours, the lands since) taken out."""
+	return re.sub(r"\bfor \d+(\.\d+)? h\b|\(\d+ lands since\)|\s+", " ", what or "").strip()
+
+
+def asked_before(key, what, now, asked=None, requests=None):
+	"""(Stage 728) The newest request in ALARM_AGAIN_H that put this alarm to the Inbox, as kept ({"raised", "id"}), or
+	None: by its key in the asked file, else by its words among the inbox's requests (asked by any tools' version)."""
+	got = []
+	a = (asked if asked is not None else load(asked_path(), {})).get(key)
+	if a and now - a.get("raised", 0) < ALARM_AGAIN_H * 3600:
+		got.append({"raised": a["raised"], "id": a.get("id")})
+	if requests is None:
+		try:
+			import inbox
+			requests = inbox.requests()
+		except (OSError, ValueError, ImportError):
+			requests = []
+	words = same_alarm(what)
+	for e in requests:
+		if words and now - e.get("at", 0) < ALARM_AGAIN_H * 3600 and same_alarm(e.get("summary")) == words:
+			got.append({"raised": e.get("at", 0), "id": e.get("id")})
+	return max(got, key=lambda h: h["raised"]) if got else None
+
+
 def state_path():
 	return os.path.join(land_dir(), "alarms.json")
 
@@ -104,6 +139,8 @@ def known_alarms(known, now, claims, lands_since=lambda sha: None, pending=lambd
 	from the failure: a failure 12 h old whose newer run had run 4.7 h was not held."""
 	groups = {}
 	for name, info in sorted((known or {}).items()):
+		if info.get("workflow") not in MAIN_WORKFLOWS:
+			continue  # (Stage 728, the inbox's requests 234: a remote check's failure is the train's to let past, not an alarm)
 		try:
 			at = time.mktime(time.strptime(info.get("since_at", ""), "%Y-%m-%dT%H:%M:%SZ")) - time.timezone
 		except ValueError:
@@ -356,7 +393,8 @@ def pending_run(workflow, sha):
 	return max(made) if made else None
 
 
-def check(now=None, force=False, known_reader=None, ask=None, status=None, say=None, pending=None, smooth_reader=None, fixed=None):
+def check(now=None, force=False, known_reader=None, ask=None, status=None, say=None, pending=None, smooth_reader=None, fixed=None,
+          requests=None):
 	"""At most once in CHECK_EVERY_S on the machine (FORCE: now): the alarms that hold kept (alarms.json), those due put
 	to the Inbox. The alarms that hold."""
 	now = time.time() if now is None else now
@@ -376,6 +414,11 @@ def check(now=None, force=False, known_reader=None, ask=None, status=None, say=N
 		quiet = {k: v for k, v in {**held.get("_quiet", {}), **{k: v for k, v in held.items() if not k.startswith("_")}}.items()
 		         if now - v.get("raised", 0) < ALARM_AGAIN_H * 3600}
 		kept = {k: held.get(k) or quiet[k] for k in alarms_by if k in held or k in quiet}
+		asked = load(asked_path(), {})
+		for k, (o, w, q) in alarms_by.items():  # (Stage 728) asked before, whatever alarms.json says now
+			before = asked_before(k, w, now, asked, requests)
+			if before and (k not in kept or before["raised"] > kept[k].get("raised", 0)):
+				kept[k] = before
 		runs = {f"known:{i.get('workflow')}:{str(i.get('since', ''))[:12]}": i.get("run_sha")
 		        for i in (load(known_path(), {}).get("known") or {}).values()}
 		for key, owners, what, question in due(alarms, kept, now, status or inbox_status,
@@ -386,6 +429,11 @@ def check(now=None, force=False, known_reader=None, ask=None, status=None, say=N
 				(say or print)(f"alarms: not put to the Inbox ({e})")
 				continue
 			kept[key] = {"raised": now, "id": n}
+			asked[key] = {"raised": now, "id": n, "what": what[:300]}
+			try:
+				save(asked_path(), {k: v for k, v in asked.items() if now - v.get("raised", 0) < 7 * 86400})
+			except OSError:
+				pass
 			(say or (lambda t: print(t, file=sys.stderr)))(f"!! alarm: put to the Inbox (request {n}): {what[:200]}")
 		for key in kept:
 			kept[key].update(owners=alarms_by[key][0], what=alarms_by[key][1])
@@ -423,6 +471,8 @@ def self_test():
 	         "z.none": {"workflow": "verify-main.yml", "tree": "asan", "run": 8, "since": "f" * 40,
 	                    "since_at": iso(t0 - 5 * 3600), "passed": "f" * 40, "stages": []}}
 	got = known_alarms(known, t0, claims, lambda sha: 7)
+	# (Stage 728) a remote check's failure is no alarm (request 234: a branch's run, main's own verification passing it)
+	assert known_alarms({"carry_record": dict(known["z.none"], workflow="remote.yml")}, t0, claims) == []
 	keys = [k for k, _, _, _ in got]
 	assert len(got) == 3 and not any("x.young" in w for _, _, w, _ in got), got        # young: not yet
 	rest = next(a for a in got if "rest.8" in a[2])
@@ -498,6 +548,19 @@ def self_test():
 				later = t0 + ALARM_AGAIN_H * 3600 + 4 * CHECK_EVERY_S
 				check(later, ask=ask, status=st, say=said.append, known_reader=lambda: reads.append(1) or {}, pending=nope)
 				assert reads == [1]
+				# (Stage 728) a worktree on older tools rewrote alarms.json without them: the asked file keeps them quiet
+				n = len(asked)
+				save(state_path(), {})
+				check(later + CHECK_EVERY_S, ask=ask, status=st, say=said.append, pending=nope, requests=[])
+				assert len(asked) == n, asked[n:]
+				# and one asked by such tools alone (in no asked file) is found by its words, its hours grown since
+				os.remove(asked_path())
+				save(state_path(), {})
+				reqs = [{"id": i + 1, "at": later, "summary": w.replace(" h, since", "1 h, since")} for i, (w, _) in enumerate(asked)]
+				check(later + 2 * CHECK_EVERY_S, ask=ask, status=st, say=said.append, pending=nope, requests=reqs)
+				assert len(asked) == n, asked[n:]
+				check(later + 2 * CHECK_EVERY_S + ALARM_AGAIN_H * 3600, ask=ask, status=st, say=said.append, pending=nope, requests=reqs)
+				assert len(asked) > n                                                     # a day on: asked again
 			finally:
 				L.cache_dir = real_cache
 		finally:
