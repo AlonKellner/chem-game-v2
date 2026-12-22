@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 751; documents over a failed gate are gated again)
+
+- `docs/TDD_751_DOCUMENTS_OVER_RED.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch's documents-only fix over its failed gate (a CHANGELOG for `changelog_form`) is gated again, not refused its
+  land on the failure below it (`commit_gate.judged`).
+
 ## 0.737.1 (2026-12-22, Stage 732; two walks at once on a runner)
 
 - `docs/TDD_732_WALKS_TOGETHER.md`. Tooling only: no behaviour of the lab and no record moves.
