@@ -28,7 +28,7 @@
 	"wall": { "young_pa": 63e9, "kg_m3": 2230, "poisson": 0.2, "q_dry": 300, "q_wet": 30, "gain": 0.4 },
 	"surface": { "merge": 1000, "grown": { "least": 3, "most": 15, "exponent": 2 }, "burst_excitation": 0.25, "cycles": 3, "depth": 0.25, "rising_excitation": 0.012, "click_s": 0.001, "click_pa": 2e-4 },
 	"flame": {
-		"roar": { "efficiency": 5e-10, "at_w": 960, "premix": 0.4, "air_power": 1.5, "m_s": 18, "q": 0.8, "below": 0.5 },
+		"roar": { "efficiency": 5e-10, "at_w": 950.6, "premix": 0.4, "air_power": 1.5, "m_s": 18, "q": 0.8, "below": 0.5 },
 		"flicker_depth": 0.45,
 		"hiss": { "pa": 0.0008, "at_mol_s": 1.2e-3, "hz": 3000, "q": 0.5 },
 		"barrel_q": 3,

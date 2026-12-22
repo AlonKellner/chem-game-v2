@@ -2,6 +2,7 @@
 // conditions (docs/DATA_SOURCES.md, "The lab's sounds (Stage 715)"); the mixer's S1 (§18); a bench's sound from its view.
 #include "lab/shell.hpp"
 #include "lab/sound.hpp"
+#include "lab/flame_field.hpp"
 #include "lab/lab.hpp"
 #include "lab/ui.hpp"
 
@@ -710,4 +711,9 @@ TEST_CASE("sound: a gas burner roars by Smith and Kilham's law: a Bunsen wide op
 	CHECK(open.w == doctest::Approx(data().roar_at_w).epsilon(0.02)); // (the heat 769's level was heard at)
 	CHECK(half.db < open.db - 4.0); // (its roar's power as its flow's square: 6 dB down, its hiss as well)
 	CHECK(meker.db < open.db);
+	namespace ff = lab::flame_field;
+	for (const char *k : {"bunsen", "meker"}) { // (for the samples: each flame's height, its roar's peak, its flicker)
+		const ff::Box b = ff::box_at(*ff::kind(k), ff::Point(1.0, 1.0), 0.0), h = ff::box_at(*ff::kind(k), ff::Point(0.6, 1.0), 0.0);
+		MESSAGE(k << ": " << b.height_m << " m tall, its roar " << roar_hz(b.height_m) << " Hz, at 0.6 " << roar_hz(h.height_m) << " Hz; its flicker " << ff::flicker_hz(k) << " Hz");
+	}
 }

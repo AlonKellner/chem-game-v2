@@ -62,7 +62,7 @@ struct Data {
 	// strike match_pa of noise over match_s
 	// (Stage 842) a gas burner's heat release roars as a Bunsen's wide open releasing roar_at_w would, scaled by Smith
 	// and Kilham's law (`jet_power`)
-	double roar_at_w = 960.0;
+	double roar_at_w = 950.6;
 	double roar_efficiency = 5e-10, roar_premix = 0.4, roar_air_power = 1.5, roar_m_s = 18.0, roar_q = 0.8, roar_below = 0.5;
 	double flicker_depth = 0.45;
 	double hiss_pa = 0.0008, hiss_at_mol_s = 1.2e-3, hiss_hz = 3000.0, hiss_q = 0.5;
