@@ -1,8 +1,9 @@
 # Stage 710: chemsim's command surface (T-HEAD-1, for the user's approval)
 
 **Stage:** 710 (2026-12-22; the inbox, question 190: A, a separate binary named `chemsim` for now, macOS and Linux
-first, Windows later; R-HEAD-1). A document alone: no code, no behaviour of the lab and no record moves. What it
-proposes is built in the stages of §6 once approved.
+first, Windows later; R-HEAD-1). A document alone: no code, no behaviour of the lab and no record moves. **Approved by
+the user (2026-12-22, inbox question 195: "chemsim as recommended")**: as written, the four choices of §7 as recommended,
+with the inbox's one change (§2: a conservation law that moves exits 3, not 1). It is built in the stages of §6.
 
 ## 1. Who it is for, and what it is not
 
@@ -22,8 +23,9 @@ the same library (`chem_lab`, `chem_capi`) and shares none of its command line.
 - **Every file says its format** (`"format": "chem-bench/2"` ...) and `chemsim check` holds any of them to its JSON
   Schema (the schemas exist: `data/schema`), each refusal with its path and line.
 - **Same inputs, same lab**: a run's digest is printed with `--digest`; two machines give the same (R-CORE-3).
-- **Exit codes**: 0 done; 1 the lab refused a command, or a conservation law moved (said which); 2 a usage or file
-  error; 130 interrupted (a run interrupted saves where it stood when `--save` was given).
+- **Exit codes**: 0 done; 1 the lab refused a command (said which); 2 a usage or file error; 3 a conservation law moved
+  (said which: the engine's fault, not the command's; the inbox's change, q195); 130 interrupted (a run interrupted
+  saves where it stood when `--save` was given).
 - **Quiet by default, colour only on a terminal** (`NO_COLOR` and `--no-color` honoured), progress on stderr past 2 s.
 
 ## 3. The files
@@ -111,7 +113,7 @@ A `chem-session/1` file runs the same; `chemsim check --json SCRIPT.chem` turns 
 Each is held by tests in `native/tests/headless/` that run the binary as a person would (its output and exit code), and
 the help's examples are run as tests.
 
-## 7. Choices for the user (the recommendation first)
+## 7. The choices (the user took each recommendation, q195)
 
 1. **Config format**: JSON with comments, as every other file of the project, read by the parser the game already has
    (recommended); or TOML, more usual for a CLI's config, a parser to add.
@@ -124,4 +126,5 @@ the help's examples are run as tests.
 
 | Phase | Status |
 |---|---|
-| The surface, for the user's approval (inbox) | asked |
+| The surface, for the user's approval (inbox) | approved (q195, 2026-12-22) |
+| Roadmap rows T-HEAD-2..6 | done |
