@@ -684,19 +684,6 @@ void ChemLab::_ready() {
 		}
 	}
 	cg_ui_set_capture_ahead(ui_, capture_pictures_ ? 1 : 0);
-	// (Stage 715) the lab's sound: a generator at the mix's rate, its buffer 60 ms (a few frames of the display)
-	if (godot::OS::get_singleton()->get_environment("LAB_SOUND") != "0") {
-		sound_rate_ = static_cast<int>(godot::AudioServer::get_singleton()->get_mix_rate());
-		godot::Ref<godot::AudioStreamGenerator> generator;
-		generator.instantiate();
-		generator->set_mix_rate(static_cast<float>(sound_rate_));
-		generator->set_buffer_length(0.06f);
-		sound_player_ = memnew(godot::AudioStreamPlayer);
-		sound_player_->set_stream(generator);
-		add_child(sound_player_);
-		sound_player_->play();
-		sound_playback_ = sound_player_->get_stream_playback();
-	}
 	if (!tutorial_path_.is_empty()) {
 		const godot::String tutorial = godot::FileAccess::get_file_as_string(tutorial_path_);
 		if (tutorial.is_empty() || cg_ui_tutor(ui_, tutorial.utf8().get_data()) != CG_OK) {
@@ -806,6 +793,20 @@ void ChemLab::_ready() {
 	}
 	overlay_ = memnew(godot::Node2D);
 	add_child(overlay_);
+	// (Stage 715) the lab's sound (the node's last child): a generator at the mix's rate, its buffer 60 ms (a few frames
+	// of the display)
+	if (godot::OS::get_singleton()->get_environment("LAB_SOUND") != "0") {
+		sound_rate_ = static_cast<int>(godot::AudioServer::get_singleton()->get_mix_rate());
+		godot::Ref<godot::AudioStreamGenerator> generator;
+		generator.instantiate();
+		generator->set_mix_rate(static_cast<float>(sound_rate_));
+		generator->set_buffer_length(0.06f);
+		sound_player_ = memnew(godot::AudioStreamPlayer);
+		sound_player_->set_stream(generator);
+		add_child(sound_player_);
+		sound_player_->play();
+		sound_playback_ = sound_player_->get_stream_playback();
+	}
 	overlay_->connect("draw", godot::Callable(this, "_paint_over"));
 	set_process(true);
 	set_process_input(true);
