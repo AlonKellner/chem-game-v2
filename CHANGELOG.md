@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## 0.751.2 (2026-12-22, Stage 715; the lab's sound: fizzing)
+
+- `docs/TDD_715_SOUND_PATH.md` (GAME_SPEC §13.22, §18 AU1; T-SOUND-1, R-SOUND-1). No record moves.
+- **The lab is heard**: a vessel's bubbles are made into sound at runtime from the state. A reaction's gas fizzes, each
+  bubble ringing at Minnaert's pitch for its size. The mixer holds a boil's model too (steam bubbles collapsing under
+  the boiling point, the rolling boil at it), not heard yet: the user's ear gave the boil its own stage. At any speed of the clock it is
+  what a person there would hear at that moment; paused, it falls silent; each vessel placed left to right by the bench.
+- **Volume and mute**: the settings' − and + (a tenth each, default a half) and mute, or M on the keyboard; kept.
+- `cg_ui_sound` (C API); the Godot host plays it through an `AudioStreamGenerator`. `chem_tool sound` writes the
+  mixer's sound of key-framed scenes as a WAV.
+
 ## 0.751.1 (2026-12-22, Stage 746; a game train's verdict over another game land)
 
 - `docs/TDD_746_GAME_CARRY.md`. Tooling only: no behaviour of the lab and no record moves.
