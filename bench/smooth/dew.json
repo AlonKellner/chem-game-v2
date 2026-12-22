@@ -1,0 +1,17 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "dew",
+	"unresolved": 0,
+	"million_samples": 1,
+	"rows": [
+		{
+			"step": 1,
+			"title": "Left to itself",
+			"thing": "frosted",
+			"frames": 2,
+			"eye": 17.2,
+			"tiles": 1,
+			"owner": "Pack"
+		}
+	]
+}
