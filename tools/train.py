@@ -690,11 +690,21 @@ def queued_stages():
         return {str(e.get("stage") or L.stage_of(e["branch"]) or "") for e in q.items} - {""}
 
 
+def on_main(main, stages_of=None):
+    """(Stage 823, docs/TDD_823_ON_MAIN_HOLDS_NOTHING.md) The stages landed for `by_below`: those MAIN's CHANGELOG released,
+    and those whose Unreleased entry is on main already (a stage that rode another's land unnamed: its commits are on
+    main). 787 rode 815's land at 21:14 on 12-22, then left the queue on its own gate: every branch that merged main
+    after it held "made on Stage 787, not landed" (816, 713 at 21:35)."""
+    stages_of = stages_of or stages_in
+    return stages_of(main, RELEASED) | stages_of(main, UNRELEASED)
+
+
 def hold_stacked(board, aboard=()):
     """`by_below` on main as it is, the held said once a tip."""
     if not board or LAND_BELOW == "0":
         return board
-    ride, held = by_below(board, stages_in(L.out("rev-parse", L.MAIN), RELEASED), aboard)
+    main = L.out("rev-parse", L.MAIN)
+    ride, held = by_below(board, on_main(main), aboard)
     queued = queued_stages() if held else set()
     for e, under in held:
         lost = [n for n in under if n not in queued]  # (Stage 794) a stage below left the queue: none lands it for this one
@@ -3910,6 +3920,9 @@ def self_tests():
     assert by_below([at[676], at[668]], {"667"}, unreleased=below) == ([at[668], at[676]], []), "behind the one it is made on"
     assert by_below([at[676]], {"667", "668"}, unreleased=below) == ([at[676]], []), "landed: it rides"
     assert by_below([at[676]], {"667"}, [668], unreleased=below) == ([at[676]], []), "on the train it is stacked on"
+    assert on_main("a", lambda r, p: stages_in(r, p, log_of.get)) == {"667", "668"}, "(Stage 823) unreleased on main: landed"
+    assert by_below([at[676]], on_main("a", lambda r, p: stages_in(r, p, log_of.get)) | {"667"},
+                    unreleased=below) == ([at[676]], []), "(Stage 823) 668's entry on main: 676 rides"
     ran = []
     again("/x/train.py", execv=lambda exe, argv: ran.append(argv))
     assert ran == [[sys.executable, "-I", "/x/train.py", "conduct"]], ran
