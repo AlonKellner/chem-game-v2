@@ -1,0 +1,13 @@
+{
+ "area": "core",
+ "branch": "stage-731",
+ "kind": "check",
+ "made": 1797938685,
+ "os_split": {
+  "linux": null
+ },
+ "regex": "^verify_golden",
+ "version": 1,
+ "what": "check area=core regex=^verify_golden",
+ "worktree": "stage-731"
+}
