@@ -8241,6 +8241,11 @@ stand on.
     number, some twelvefold in activity) and which rod is positive.
   - `solution_heat`'s report (Stage 673; experiment 24) asks also for the heat of hydration, by Hess's law from its two
     beakers (−79.15 kJ/mol).
+  - `job`, *Job's method: a complex's formula* (Stage 742; Job, 1928): iron(III) and thiocyanate adding to 2.00 mM in
+    kc's medium (0.10 M nitric acid, ionic strength 0.40), at x(Fe) = 0.1 to 0.9, read at 460 nm against a blank;
+    the middle mixture made by the pupil from 5 mL of each stock. The absorbance rises to 0.595 at x = 0.5 and falls
+    back alike. Its report: where the two arms' lines cross (0.497 against a half), where the top is, and the formula
+    (1 : 1); the top rounded because the complex is weak (K about 146).
   - Stage 101's, the room's pressure (`docs/TDD_101_PRESSURE_AROUND.md`):
     - `mountain` ("Boiling up a mountain"): a laboratory about 3 km up, its room at 70 kPa: a beaker of water at full
       flame boils at 90 °C and stays there. Its report: the boiling temperature, and where the same water boils by

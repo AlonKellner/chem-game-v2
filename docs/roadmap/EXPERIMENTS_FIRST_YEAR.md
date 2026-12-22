@@ -101,7 +101,7 @@ of absence: the survey's search budget ran out. The **nearness** column opens wi
 | **Hess's law by MgO** (Mg + HCl and MgO + HCl give ΔHf of MgO) | Hope College; the classic route | Mg, MgO, HCl and the calorimeter exist; no reaction of MgO with an acid does (`data/reactions.json`) | **Open.** That reaction with a sourced rate, then a bench |
 | **Descriptive chemistry of the groups** (alkaline earths by test-tube reactions; halogen displacement) | MSUT, 2 labs | Mg, Ca, Sr, Ba, Cl, Br and I exist. Needs aqueous Br₂ and Cl₂ and their colours | **Open.** Near to medium |
 | **Paper or thin-layer chromatography** of dyes or inks | MSUT; MIT's techniques course | The plate chain or analytic bands (`UPPER_YEARS_ANALYTICAL_PHYSICAL.md` §2.3) | **Open.** Medium |
-| **Job's method** (continuous variation) for a complex's formula | Common in analytical and general labs | The spectrophotometer, FeSCN²⁺ and copper ammines exist | **Open.** Near: a bench |
+| **Job's method** (continuous variation) for a complex's formula | Common in analytical and general labs | The spectrophotometer, FeSCN²⁺ and copper ammines exist | Shipped (Stage 742): `job`, FeSCN²⁺ by nine mixtures at 460 nm, the middle one made by the pupil; the arms cross at 0.497 |
 | **Standard addition** (vitamin C, or a metal by absorbance) | UC Davis 2C | Statistics (`TEACHING.md` §2.1) | **Open.** Near, after the tools |
 | **An ion-selective electrode; water analysis** (slope near −59 mV per decade) | Truman | Stage 110's electrodes (landed); Nikolsky | **Open.** Medium |
 | **A Co(III) complex**: synthesis, isomers, visible spectrum, aquation kinetics | UC Davis 2C (three sessions), Truman, Hope | Co(III) ammines and ethylenediamine, their spectra and kinetics. Isomers can exist (Stage 470) | **Open.** Medium: a chemistry-data stage like Stage 130 |
@@ -123,7 +123,7 @@ of absence: the survey's search budget ran out. The **nearness** column opens wi
 - **Bench-only work, about ten experiments:**
   - 1 (density, glassware); done: 10 (sulfate) and 32 (elevation), Stage 282; 24 (hydration's heat), 45 (ΔS) and
     48 (Nernst), Stage 673;
-  - Job's method, a metal unknown, Henry's law, and, each needing new chemistry first (§2), the hand warmer (sodium
+  - Job's method (Stage 742); a metal unknown, Henry's law, and, each needing new chemistry first (§2), the hand warmer (sodium
     acetate's trihydrate), nucleation and soda (a gas held over its equilibrium) and Hess by MgO (the oxide with an
     acid). **All open.**
 
