@@ -42,12 +42,19 @@ The size (inbox question 154): "Go with A." The full lab at every pixel.
   it is put away, as today.
 - **Pinned**: a click on a booknote keeps its panel open until clicked again. That serves a hand without a hover (a
   touch screen, a pen) and a player who wants a panel open.
-- **What the hand takes out of a panel shuts it** (pinned, it stays): a supply taken from Supplies goes to the bench
-  the cabinet covered. Without this, a drop on the part of the bench under the open panel would put it back.
+- **What the hand takes out of a panel shuts it as the hand leaves the panel** (pinned, it stays): a supply taken from
+  Supplies goes to the bench the cabinet covered; shut, it opens again only over its booknote. (First it shut at the
+  press: a click's own release, on the same spot, then fell beside the bench, and a part went back in its drawer.)
+- **The tutorial while the details are shut** (Dev, 2026-12-21): the details' booknote says the step ("step 3/7",
+  "done" at its end), so a step passed is seen with the panel shut; the element tree keeps the tutorial's words (its
+  card, its checks, why, its clock) as a live region is kept, at the booknote, nothing to press (`Ui::locate` finds
+  none), the focus on one opening the details. The text player plays as a person: over a booknote, never opening one.
 - **An opened circuit** (Stage 14) opens beside Supplies, over where Storage opens, while it is open (before, it opened
   over the outbox beside the cabinet: the two still side by side).
 - **The debug view** (the top bar's "debug", as before): the details kept open at their place, the debug panel
-  (§13.6) beside them, no longer over them. Nothing of the lab differs between the two views.
+  (§13.6) on the screen's left, no longer over them, the lab's middle clear between the two (where it first opened
+  beside the details, it covered the bench's middle, the very thing selected to look inside). Supplies or Storage
+  opened over it hides it while they are open. Nothing of the lab differs between the two views.
 - **Where a panel is laid out.** Before, the cabinet and the outbox lay beyond the view's part of the screen, and the
   screen told a panel's point from the bench's by where it was. A panel opened over the full-screen view would have
   made that ambiguous (Storage opens over the bench's floor, where most vessels stand). So each panel is laid out,
@@ -111,13 +118,70 @@ comes from runs whose pictures were looked at.
 - **Room for what comes next**: the focused element's HUD (the next track) beside it; a vessel's widgets and its labels
   (a later stage) over it, readable without focus.
 
+## 6. Found by the look (2026-12-21, the pictures in the GPU's pass)
+
+- **The first view of an empty bench** (Stage 290, the user's word: "nothing placed, the room's middle at 2x") showed
+  the wall above the bench: the room is now all of the screen, and its middle is the bench's no longer (it was, the
+  old room the bench and a margin). The bench's middle at 2x now (`default_view`): the picture Stage 290 chose.
+- **A panel's glass at 1x**: the bodies went to the pass as laid out unless the view was zoomed, so a panel's, in its
+  own space, were drawn nowhere. Mapped onto the screen whenever a panel is open (`ui_compose.cpp`); the truth's test:
+  a supply's glass in Supplies is seen.
+- **The supplies' pictures** were made in the cabinet's own space, past the screen, where the pass draws nothing of
+  the room behind the glass: dark glass. Made where Supplies opens now; the pictures' key's format 4 (the store
+  shared by every worktree keys a picture by it and by the renderer's key, which reads the renderer's files alone: the
+  same key would have kept the dark ones). Its test fails without the fix (a picture with no flask in it, or a dark one).
+- Left as it was: the readout's own layout (its buttons over its first line), the selection's box (phase 4 replaces it).
+
+## 7. Found by the gate (2026-12-22)
+
+The commit gate's first run on the layout failed 72 entries of its third of the lab; what they found:
+
+- **Storage's booknote** stood under Supplies' on the left edge, at y 378: a hand going from it to the outbox (y 760 and
+  under, beside the bench's foot) left the panel's reach on the way and shut it. Each booknote is now a tab beside where
+  its panel opens: Storage's at the outbox's top (y 768), the others at y 308.
+- **The scripted hands** went straight to a thing in a shut panel, or pressed a booknote's thing before it was in hand
+  and so opened the panel the thing was dragged over. Each goes as a hand goes now, and they share one way of doing it:
+  `lab::drag` (the thing in hand first, then where it goes, by its booknote), the pupil's person (`Pupil::person`, its
+  `reach`), the keys' pupil (Tab on round the ring, which holds every panel's, where a name is in a shut panel), a play's
+  step (`Play::next`: its glide by the booknote and into the panel, a like share of the step's frames each leg, or by the
+  top bar's empty part where an open panel covers it), and the tests' own hands (`tests/support/reach.hpp`:
+  `reach::way_to` for a hand that glides, `reach::locate` for a test's click that jumps). A test that asks whether a thing
+  is found asks it as a hand finds it; one that asks that it is not found asks the screen as it is.
+- **What is held** stays in the tree where it is, though it came out of a panel shut since.
+- **The tutorial's guide** outlined a thing in a shut panel where nothing is drawn: the panel's booknote stands for it
+  now, the arrow from there.
+- **The debug view** first opened beside the details, over the bench's middle: the very thing selected to look inside
+  was under it. It opens on the screen's left now, the lab's middle clear between it and the details; Supplies or
+  Storage opened over it hides it while they are open.
+- **A report of five or more** put its "check" under the screen's foot (y 1133 for five): a press no hand can make (the
+  tests pressed there). A row is 96 px apart under the card as before; where that would take "check" past the foot,
+  closer (80 px at the least), and then begun higher, over the finished card's foot (six: from y 556).
+- **Tests that count the screen's pixels or walls** (`test_work.cpp`, `test_kept_walls.cpp`) were set on a screen with
+  the cabinet's glass always on it: Supplies is pinned open for them at the play's "settled", the scene they were set by.
+  Tests that read the scene's bodies by place skip those in a panel's space (a supply's beaker is the tallest vessel).
+- **A lone beaker fitted** to the room across the screen comes to the view's most, 4x (in the old room it came to less):
+  there the pass's beam reads an iodine headspace's chord off the truth by up to 0.01 of the room's light at 450 nm
+  (0.0013 at 1x). Any player could zoom to 4x before this stage: the renderer's, at that zoom (T-REN-ZOOM's), not the
+  layout's. Its test (`test_iodine_lab.cpp`, Stage 382) reads the bench whole.
+- **What is carried over an open panel** was laid out in that panel's own space and never brought onto the screen: it
+  left the hand while over Supplies or Storage. The hand's point is brought onto the screen first (`at_view`).
+- **A play's step to a cabinet's item** chose its way before the item was laid out (its tab shown, its row scrolled to),
+  so it went straight, the panel shut, and pressed nothing (`data/plays/carried.json` took no bottle). The item is
+  scrolled to first, then its way chosen by the panel it is laid out in.
+- **The O12 tests' counts** (`test_kept.cpp`): their bench seen with Supplies shut holds 135 of the sampled pixels' beams
+  (over 250 with the cabinet's glass); the tests whose play counts its held beams pin Supplies open from the start, and the
+  one that dyes every body asks for over 100 read again (it was set at 500 with the cabinet's glass). The torn share of a
+  carry shown two moves behind (`test_tear.cpp`) is 0.064 at the least on the new screen, over the 0.05 it is fired at.
+- **A zoom about a fixed point** (`test_flocs_lab.cpp`) went black when the beaker moved: it zooms about the beaker found
+  where it is (`item:beaker@0.5,1.0`), its liquid's floor read 1.46 at the most off the truth in double.
+
 ## Phases
 
 | Phase | What | State |
 |---|---|---|
 | 0 | Mock-ups, the user's pick, the frame cost at the full size, the size chosen | done |
 | 1 | The layout: the view 1920 x 1016; the panels in spaces of their own, behind booknotes; the debug view | built; `test_booknotes.cpp`, the screen's tests green |
-| 2 | Booknotes: hover, carry, pin, keys, the tree; plays reach behind them | built; every lab entry on the runners next (run/stage-679/376a682bb was before the last fixes) |
+| 2 | Booknotes: hover, carry, pin, keys, the tree; plays reach behind them | built; the gate's finds (§7) fixed; every lab entry on the runners |
 | 3 | One door for what is told of a vessel; the tree asks it | |
 | 4 | The focus outline (after the user's two answers) | |
 | 5 | The records made again with the full walk; docs; the sign-off | |

@@ -7164,14 +7164,17 @@ over the booknotes, they should pop up and be available for interaction. When th
 Same should be true for all panels on screen."; the size theirs, inbox question 154: "Go with A")*:
 - **The room** is all of the screen under the top bar, 1920 × 1016, and the view (Stage 290) is all of it; the bench
   stands in its middle on its floor, its squares and its scale as before (no session's digest moves).
-- **Booknotes**: a column of small tabs on each edge of the screen, Supplies and Storage on the left, the details (the
-  readout, the tutorial's card at its head: "tutorial" while one runs) on the right. Each panel is shut at the start.
-  It opens beside its column while the pointer is over its booknote or over it (the gap between them too), and shuts
+- **Booknotes**: a small tab on the screen's edge for each panel, beside where it opens: Supplies on the left level with
+  the room's middle, Storage on the left low, by the outbox, the details (the readout, the tutorial's card at its head:
+  the step, "step 3/7", while one runs) on the right. Each panel is shut at the start.
+  It opens beside its tab while the pointer is over its booknote or over it (the gap between them too), and shuts
   once the pointer has left both; one panel a side at a time. A press on a booknote pins its panel open until pressed
-  again. What the hand takes out of a panel shuts it (pinned, it stays): the bench it covered is where it goes. A
+  again. What the hand takes out of a panel shuts it as the hand leaves the panel (pinned, it stays): the bench it
+  covered is where it goes. A
   carried thing opens a panel over its booknote, as the pointer does. An opened circuit (Stage 14) opens beside
   Supplies, over where Storage opens, while it is open.
-- **The debug view** (the top bar's "debug") keeps the details open, the debug panel (§13.6) beside them.
+- **The debug view** (the top bar's "debug") keeps the details open, the debug panel (§13.6) on the screen's left, the
+  lab's middle clear between them; Supplies or Storage open over it hides it while they are open.
 - **A panel is the screen's, never the room's** (as the cabinet and the outbox were beyond the view, Stage 290): each
   is laid out, pressed and named in a space of its own past the screen's right edge, and shown where it opens only
   while it is open. Under an open panel nothing of the bench is seen, in the pass and its truth alike (a pixel in an
