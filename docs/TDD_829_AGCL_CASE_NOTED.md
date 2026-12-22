@@ -25,4 +25,4 @@ scored again in a later stage.
 | Phase | What | State |
 |---|---|---|
 | 1 | VALIDATION.md's row and its note for cases still to be written; CHANGELOG | done |
-| 2 | Sign-off | |
+| 2 | Sign-off | the inbox, on the user's behalf, 2026-12-22 (inbox request 422) |
