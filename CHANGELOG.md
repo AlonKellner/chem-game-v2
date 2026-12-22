@@ -14,6 +14,22 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.823.2 (2026-12-22, Stage 713; the sealed test set ready to score)
+
+- `docs/TDD_713_SEALED_TEST_RUNS.md` (`docs/EVALUATION.md` §7, §8 step 4). No behaviour of the lab, no picture and no
+  record moves.
+  - **The 24 test cases written as runs inside the sealed set** and frozen before their first run; the set sealed again
+    (`docs/evaluation/sealed.tar.enc`, its new hash in §7).
+  - **`.github/workflows/sealed-test.yml`** scores them on main by hand, in the `sealed-test` environment the user
+    approves, and prints the total alone.
+
+## 0.823.1 (2026-12-22, Stage 816; a stage's records touch only its own experiments)
+
+- `docs/TDD_816_RECORDS_SCOPE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make records` and `make pace-parts ID=x` touch only the stage's own experiments. Another experiment's points, pace
+  or times entry changed on a branch is refused at the sign-off ask and at `make land`, unless REASON names it. A
+  change to the gate's own workflows waits for one real gate run before a direct land.
+
 ## 0.823.0 (2026-12-22, Stage 823; a stage whose entry is on main holds nothing)
 
 - `docs/TDD_823_ON_MAIN_HOLDS_NOTHING.md`. Tooling only: no behaviour of the lab and no record moves.
