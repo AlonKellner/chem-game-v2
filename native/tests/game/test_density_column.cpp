@@ -156,7 +156,9 @@ TEST_CASE("density column: the picture's boundaries stand where the liquids' are
 	// than bands, those whose salt is nearest)
 	std::vector<size_t> highest;
 	const auto bands = [&](lab::OpticsScene &scene, int &body) {
-		ui->frame(1.0 / 60.0);
+		for (int k = 0; k < 20; ++k) { // (the screen on for the 0.3 s a layer it had not shown takes to come in, Stage 666)
+			ui->frame(1.0 / 60.0);
+		}
 		scene = ui->optics();
 		body = lab::optics_body(scene, "cylinder");
 		REQUIRE(body >= 0);

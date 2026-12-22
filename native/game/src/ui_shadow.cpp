@@ -57,6 +57,8 @@ auto Ui::Impl::swap_face() -> void {
 	swap(tubing_glass, f.tubing_glass);
 	swap(stream_tubes, f.stream_tubes);
 	swap(tubing_tubes, f.tubing_tubes);
+	swap(flowing, f.flowing);
+	swap(flows_found, f.flows_found);
 }
 
 auto Ui::Impl::same_items() const -> bool {

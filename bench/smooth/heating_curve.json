@@ -21,28 +21,12 @@
 			"tiles": 2
 		},
 		{
-			"step": 10,
-			"title": "Ice warming",
-			"thing": "cup",
-			"frames": 1,
-			"eye": 16.9,
-			"tiles": 4
-		},
-		{
 			"step": 12,
 			"title": "The first plateau",
 			"thing": "ice",
 			"frames": 2,
 			"eye": 8.3,
 			"tiles": 9
-		},
-		{
-			"step": 13,
-			"title": "The rise, and the second plateau",
-			"thing": "ice",
-			"frames": 1,
-			"eye": 22.5,
-			"tiles": 7
 		}
 	]
 }

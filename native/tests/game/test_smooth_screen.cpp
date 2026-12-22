@@ -1192,3 +1192,170 @@ TEST_CASE("smooth: a flask in hand carried over the view's buttons stays at the 
 	CHECK(most_move < 0.25f * now[3]);
 	CHECK(most_off < 0.25f * now[3]);
 }
+
+// (Stage 666, SM1; docs/TDD_666_ARRIVING_LAYER.md) the lab lays a step's liquid whole: a cylinder's first liquid, and a
+// gentle pour's layer laid over it, came into the picture in a frame (density_column's "10 % on that", 48.1). Each is drawn
+// growing from nothing over ARRIVE_S: no frame takes more than a share of the picture's change
+TEST_CASE("smooth: a vessel's first liquid, and a layer laid on it, grow into the picture over a third of a second (Stage 666)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/density_column.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	const double frame = 1.0 / 60.0;
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(frame);
+	}
+	float r[4] = {};
+	const auto seen = [&] { // (down the cylinder's middle, its lower two thirds)
+		const lab::OpticsScene &scene = ui->optics();
+		const int b = lab::optics_body(scene, "cylinder");
+		REQUIRE(b >= 0);
+		std::copy_n(&scene.table[static_cast<size_t>(lab::optics_layout::HEADER_VECS + b * lab::optics_layout::BODY_VECS + lab::optics_layout::RECT) * 4], 4, r);
+		std::vector<double> out;
+		for (int k = 0; k < 24; ++k) {
+			double c[3] = {};
+			lab::optics_area_truth(scene, static_cast<int>(r[0] + 0.5f * r[2]), static_cast<int>(r[1] + r[3] * (0.35f + 0.6f * static_cast<float>(k) / 23.0f)), 1, c);
+			out.insert(out.end(), c, c + 3);
+		}
+		return out;
+	};
+	const auto poured = [&](const char *command) {
+		std::vector<double> was = seen();
+		REQUIRE_MESSAGE(ui->lab().command(command, why), command << ": " << why);
+		std::vector<std::vector<double>> frames{ was };
+		for (int k = 0; k < 40; ++k) {
+			ui->frame(frame);
+			frames.push_back(seen());
+		}
+		const auto apart = [](const std::vector<double> &a, const std::vector<double> &b) {
+			double d = 0.0;
+			for (size_t i = 0; i < a.size(); ++i) {
+				d += std::fabs(a[i] - b[i]);
+			}
+			return d;
+		};
+		const double whole = apart(frames.front(), frames.back());
+		double most = 0.0;
+		for (size_t k = 1; k < frames.size(); ++k) {
+			most = std::max(most, apart(frames[k - 1], frames[k]));
+		}
+		MESSAGE(std::string(command) << ": the picture's change " << whole << ", a frame's at most " << most);
+		CHECK(whole > 0.5); // (it is seen)
+		CHECK(most < 0.35 * whole); // (and not at once)
+	};
+	poured(R"({"do": "pour", "from": "salt_26", "to": "cylinder", "all": true})");
+	poured(R"({"do": "pour", "from": "salt_20", "to": "cylinder", "all": true, "gentle": true})");
+}
+
+// (Stage 666) a gentle pour's edge parts what lies under it into layers of their own: liquid that was there already, not
+// arriving. Drawn as arriving it went, and the surface fell by it, and came back (extraction's and emulsion's walks)
+TEST_CASE("smooth: a layer that parts from what is there already stays seen: the surface under a gentle pour never falls (Stage 666)") {
+	namespace L = lab::optics_layout;
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/density_column.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const double frame = 1.0 / 60.0;
+	const auto top = [&] { // the cylinder's surface as drawn, cm
+		const lab::OpticsScene &scene = ui->optics();
+		const int b = lab::optics_body(scene, "cylinder");
+		REQUIRE(b >= 0);
+		return static_cast<double>(scene.lies[static_cast<size_t>(b) * L::SHAPE_BLOCK * 4 + 15]);
+	};
+	const auto runs = [&](int frames) {
+		for (int k = 0; k < frames; ++k) {
+			ui->frame(frame);
+		}
+	};
+	runs(30);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "salt_26", "to": "cylinder", "all": true})", why), why);
+	runs(40);
+	const double stood = top();
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "salt_20", "to": "cylinder", "all": true, "gentle": true})", why), why);
+	double was = stood, most_fall = 0.0;
+	for (int k = 0; k < 40; ++k) {
+		ui->frame(frame);
+		const double now = top();
+		most_fall = std::max(most_fall, was - now);
+		was = now;
+	}
+	MESSAGE("the surface stood at " << stood << " cm, ends at " << was << ", fell in a frame by at most " << most_fall);
+	CHECK(was > stood + 1.0);
+	CHECK(most_fall < 0.005);
+}
+
+// (Stage 666) more of what a vessel has already is no layer of its own: its level went up in a frame (specific_heat's "Mixed
+// in the cup"). What it gains at once, whatever it lands in, comes in as a layer does
+TEST_CASE("smooth: more of the same liquid poured in at once raises the surface over a third of a second, and what it is poured from falls as long (Stage 666)") {
+	namespace L = lab::optics_layout;
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/density_column.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const double frame = 1.0 / 60.0;
+	const auto top = [&](const char *id) { // a vessel's surface as drawn, cm
+		const lab::OpticsScene &scene = ui->optics();
+		const int b = lab::optics_body(scene, id);
+		REQUIRE(b >= 0);
+		return static_cast<double>(scene.lies[static_cast<size_t>(b) * L::SHAPE_BLOCK * 4 + 15]);
+	};
+	const auto runs = [&](int frames) {
+		for (int k = 0; k < frames; ++k) {
+			ui->frame(frame);
+		}
+	};
+	runs(30);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "salt_26", "to": "cylinder", "ml": 8})", why), why);
+	runs(40);
+	const double stood[2] = { top("cylinder"), top("salt_26") };
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "salt_26", "to": "cylinder", "ml": 8})", why), why);
+	double was[2] = { stood[0], stood[1] }, most[2] = { 0.0, 0.0 };
+	for (int k = 0; k < 40; ++k) {
+		ui->frame(frame);
+		const double now[2] = { top("cylinder"), top("salt_26") };
+		for (int i = 0; i < 2; ++i) {
+			most[i] = std::max(most[i], std::fabs(now[i] - was[i]));
+			was[i] = now[i];
+		}
+	}
+	MESSAGE("poured into: from " << stood[0] << " to " << was[0] << " cm, in a frame by at most " << most[0] << "; poured from: from " << stood[1] << " to " << was[1] << ", at most " << most[1]);
+	CHECK(was[0] > stood[0] + 1.0);
+	CHECK(most[0] < 0.2 * (was[0] - stood[0]));
+	CHECK(was[1] < stood[1] - 0.1);
+	CHECK(most[1] < 0.2 * (stood[1] - was[1]));
+}
+
+// (Stage 666) a command run with no step (the clock standing: paused, or a tutorial's step asking for a gesture) changes a
+// vessel at once too: noted only at a step, the pipette drawn up in vinegar's first step was drawn coming in two seconds on,
+// in the flask's neck, as it ran out (vinegar 3, hardness 2)
+TEST_CASE("smooth: what a command draws up while the clock stands comes in over a third of a second as well, not at the next step (Stage 666)") {
+	namespace L = lab::optics_layout;
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/vinegar.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const double frame = 1.0 / 60.0;
+	const auto top = [&] {
+		const lab::OpticsScene &scene = ui->optics();
+		const int b = lab::optics_body(scene, "pipette");
+		REQUIRE(b >= 0);
+		return static_cast<double>(scene.lies[static_cast<size_t>(b) * L::SHAPE_BLOCK * 4 + 15]);
+	};
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(frame);
+	}
+	REQUIRE(ui->press("pause"));
+	REQUIRE(ui->paused());
+	ui->frame(frame);
+	const int64_t ticks = ui->lab().ticks();
+	const double stood = top();
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "fill", "item": "pipette", "from": "vinegar"})", why), why);
+	double was = stood, most = 0.0;
+	for (int k = 0; k < 40; ++k) {
+		ui->frame(frame);
+		const double now = top();
+		most = std::max(most, std::fabs(now - was));
+		was = now;
+	}
+	MESSAGE("paused: from " << stood << " to " << was << " cm, in a frame by at most " << most);
+	CHECK(ui->lab().ticks() == ticks); // (no step ran)
+	CHECK(was > stood + 1.0);
+	CHECK(most < 0.2 * (was - stood));
+}

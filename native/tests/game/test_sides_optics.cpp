@@ -76,9 +76,12 @@ TEST_CASE("sides: on the screen a split vessel is its two columns, the blue on i
 		CHECK(p.o2(-0.2, 0.5) == "");
 		CHECK(p.o2(0.2, 0.5) == "");
 	}
-	// five seconds on: the blue under the water on both sides
+	// five seconds on: the blue under the water on both sides (and the screen on for the 0.3 s a layer it had not shown
+	// takes to come in, Stage 666)
 	REQUIRE_MESSAGE(ui->lab().advance(60 * 5, why), why);
-	ui->frame(0.0);
+	for (int k = 0; k < 20; ++k) {
+		ui->frame(1.0 / 60.0);
+	}
 	{
 		const lab::OpticsScene &scene = ui->optics();
 		REQUIRE(lab::check_O1(scene) == "");

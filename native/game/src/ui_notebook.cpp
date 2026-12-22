@@ -144,6 +144,7 @@ auto Ui::Impl::refresh() -> void {
 	if (faced) {
 		swap_face();
 		refresh_face();
+		note_flows();
 		swap_face();
 	}
 	if (!tab_shown(cabinet_tab)) {

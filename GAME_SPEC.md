@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.694.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.694.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -5055,6 +5055,14 @@ of every ray through its area, and its colour is their average (a box filter).
       last two steps both made (the lesser, and none where they differ in sign: a flow, not a liquid poured in at once
       by a command), times what the frame owes. A hand turns its vessel at every frame; at its step's liquid, its surface
       went up toward its lip and back at every step. What the screen reads to the person is the step's.
+      (Stage 666, `SM1`; `docs/TDD_666_ARRIVING_LAYER.md`) What a vessel gains at once, beyond what was running into it (a
+      command's pour, which the lab lays whole: a gentle pour's layer, a vessel's first liquid, more of what it has), is
+      drawn coming in from nothing over 0.3 s of the screen's clock (`ARRIVE_S`, a smoothstep), given to its layers from
+      the top down, the vessel's level with it. What it held already, now in a layer of its own (a liquid parting), stays
+      seen. What a vessel loses at once (the bottle poured from) goes the same way, of its top layer; one emptied, or a
+      layer taken whole, is as it is at once. Liquid that freezes or melts where it is neither came nor went. A command
+      that runs no step (the clock standing for a gesture, a pipette drawn up) is noted as it is seen. The lab's
+      liquid is the lab's at once; only the drawing eases, each lab's of a pair (§13.20) by its own flows.
     So a pour begins at the lip and its front goes down to the surface; it thins from the top as the hand turns
     back; it leaves the lip and its last falls on; then some drops, and the lip's liquid drawn back behind it. At
     a hundredth of the clock's speed every one of these is a motion of a fraction of a pixel a frame.

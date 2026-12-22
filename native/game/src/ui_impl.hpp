@@ -946,11 +946,26 @@ struct Ui::Impl {
 	// two where they go the same way, and none where they do not (a liquid poured in at once by a command is not drawn
 	// running on: a flow is what has run so for two steps). What the screen reads to the person (a balance, a readout)
 	// is the step's.
+	// (Stage 666, SM1) what a vessel gains at once, beyond what was running into it, is drawn coming in over ARRIVE_S of the
+	// screen's clock, as a cap or a landing is: a command lays its liquid whole between two frames (a gentle pour's layer,
+	// a cup's first, more on what a cup has), and it was there in a frame. Of its top layers, their places counted from the
+	// floor up (a layer is laid over those it finds); what a layer holds comes with it, so its colour is its own all the way.
+	// What a vessel loses at once (the bottle a command pours from) goes the same way, of its top layer, while it keeps its
+	// layers: one emptied, or a layer taken whole, has nothing left to draw it with, and is as it is at once. Liquid that
+	// freezes or melts where it is neither came nor went: it is what the vessel holds in all that comes or goes.
 	struct Flowing {
 		int64_t ticks = -1;
 		double ml = 0.0, rate = 0.0, was = 0.0;
+		double all = 0.0; // all it held at its last step, its solids too, mL
+		double seen = 0.0; // the screen's clock as its last step was noted
+		int count = 0; // its layers at its last step (one: a liquid all one; none: no liquid)
+		struct Arriving { int from_floor = 0; double since = 0.0, ml = 0.0; }; // (ml: what its layer gained; under nought: lost)
+		std::vector<Arriving> arriving; // what has yet to be drawn come, or gone, each in its layer from the floor
 	};
-	std::map<std::string, Flowing> flowing;
+	static constexpr double ARRIVE_S = 0.3;
+	static constexpr double RUNS_ON_S = 0.1; // steps noted further apart than this, on the screen's clock, are no flow (a design number)
+	bool arriving() const; // a layer is still coming in some vessel (the screen is composed at every frame until it is in)
+	std::map<std::string, Flowing> flowing; // (the lab drawn's; the other face's its own)
 	std::map<std::string, Flowing> flows_found; // (Stage 527: as a command run beside the frames found them)
 	void note_flows(); // a step's changes, once a step (as the shown lab's view is taken: refresh)
 	double flows_ml(const ItemView &v) const; // what the frame adds to its liquid, mL (ahead_s's share of its flow)
@@ -1903,6 +1918,7 @@ struct Ui::Impl {
 		OpticsRoom room_was, room_drawn;
 		std::vector<ItemView> streams, tubing_glass;
 		std::vector<OpticsTube> stream_tubes, tubing_tubes;
+		std::map<std::string, Flowing> flowing, flows_found; // (Stage 666: each lab's own)
 	};
 	Face other_face;
 	bool faced = false; // a pair stands, and other_face is its other lab's

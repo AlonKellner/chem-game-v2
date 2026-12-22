@@ -8,9 +8,9 @@
 			"step": 3,
 			"title": "Water to dissolve them",
 			"thing": "flask",
-			"frames": 2,
+			"frames": 1,
 			"eye": 67.2,
-			"tiles": 5
+			"tiles": 2
 		},
 		{
 			"step": 4,
@@ -25,24 +25,16 @@
 			"title": "25 mL of it in the pipette",
 			"thing": "flask",
 			"frames": 1,
-			"eye": 21.6,
-			"tiles": 7
-		},
-		{
-			"step": 7,
-			"title": "Into the second flask",
-			"thing": "pipette",
-			"frames": 1,
-			"eye": 16.2,
-			"tiles": 7
+			"eye": 9.3,
+			"tiles": 4
 		},
 		{
 			"step": 10,
 			"title": "The goal",
 			"thing": "diluted",
 			"frames": 1,
-			"eye": 15.0,
-			"tiles": 9
+			"eye": 13.7,
+			"tiles": 5
 		}
 	]
 }
