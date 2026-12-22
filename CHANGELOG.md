@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 816; a stage's records touch only its own experiments)
+
+- `docs/TDD_816_RECORDS_SCOPE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make records` and `make pace-parts ID=x` touch only the stage's own experiments. Another experiment's points, pace
+  or times entry changed on a branch is refused at the sign-off ask and at `make land`, unless REASON names it. A
+  change to the gate's own workflows waits for one real gate run before a direct land.
+
 ## 0.814.0 (2026-12-22, Stage 814; a train names the records it changes)
 
 - `docs/TDD_814_GATE_MUST.md`. Tooling only: no behaviour of the lab and no record moves.

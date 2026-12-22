@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""(Stage 816, docs/TDD_816_RECORDS_SCOPE.md; the inbox, q398, 2026-12-22) A stage's records touch only its own
+experiments: those whose digests it moved (bench/verify/ID.jsonl or ID.readings.jsonl) or that it adds. Another
+experiment's points (bench/verify/ID.points.jsonl), pace entry (data/pace.json) or times entry (data/times.json)
+changed on the branch is refused at `make ask` (a sign-off) and at `make land`, unless REASON names it.
+
+Year1's 759 added henry alone, and its records step also re-picked alum's and solubility's points and re-recorded alum's
+pace parts (+14% on part 0), across Gate's 810: points are placed by the machine's CPU share (Stage 801), so a records
+step on a busy Mac re-picks the points of experiments it never touched.
+
+    records_scope.py check [--base REV]   # exit 1 with the experiments named, where one is not the stage's own
+    records_scope.py own                  # the experiments whose digests the tree moved from main (pace-parts' ids)
+    records_scope.py keep                 # points made again of experiments whose digests did not move: put back
+    records_scope.py --self-test
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DIGEST = re.compile(r"^bench/verify/([A-Za-z0-9_]+)\.(jsonl|readings\.jsonl)$")
+POINTS = re.compile(r"^bench/verify/([A-Za-z0-9_]+)\.points\.jsonl$")
+ENTRIES = ("data/pace.json", "data/times.json")
+
+
+def git(*args, cwd=None):
+    r = subprocess.run(["git", *args], cwd=cwd or ROOT, capture_output=True, text=True)
+    return r.stdout if r.returncode == 0 else None
+
+
+def entries_changed(path, base, tip, show):
+    """The experiments whose entry in PATH (its "experiments") differs from BASE to TIP."""
+    try:
+        old, new = (json.loads(show(r, path) or "{}").get("experiments", {}) for r in (base, tip))
+    except ValueError:
+        return set()
+    return {k for k in set(old) | set(new) if old.get(k) != new.get(k)}
+
+
+def foreign(files, base, tip, show, added=None):
+    """The experiments FILES (the branch's change, BASE to TIP) re-records but does not own: {id: [what]}. Its own: a
+    digest or readings file changed, or an experiment added (in ADDED, or none of its digest at BASE)."""
+    own = {m.group(1) for f in files for m in [DIGEST.match(f)] if m}
+    touched = {}
+    for f in files:
+        m = POINTS.match(f)
+        if m:
+            touched.setdefault(m.group(1), []).append("points")
+    for path in ENTRIES:
+        if path in files:
+            for i in entries_changed(path, base, tip, show):
+                touched.setdefault(i, []).append(os.path.basename(path).split(".")[0])
+    new = set(added or ())
+    return {i: what for i, what in sorted(touched.items()) if i not in own and i not in new
+            and show(base, f"bench/verify/{i}.jsonl") is not None}
+
+
+def named(ids, reason):
+    """The ids of IDS that REASON does not name (each a word of it)."""
+    words = set(re.findall(r"[A-Za-z0-9_]+", reason or ""))
+    return [i for i in ids if i not in words]
+
+
+def check(base=None, tip="HEAD", reason=None, cwd=None):
+    """What `make ask`/`make land` say (None: nothing foreign, or each named)."""
+    main = "origin/main" if git("rev-parse", "-q", "--verify", "origin/main", cwd=cwd) else "main"
+    base = base or (git("merge-base", main, tip, cwd=cwd) or "").strip()
+    if not base:
+        return None
+    files = (git("diff", "--name-only", f"{base}..{tip}", cwd=cwd) or "").split()
+    got = foreign(files, base, tip, lambda r, p: git("show", f"{r}:{p}", cwd=cwd))
+    left = named(got, reason)
+    if not left:
+        return None
+    return ("records: this branch changes the records of experiments it does not own (their digests did not move): "
+            + "; ".join(f"{i} ({', '.join(got[i])})" for i in left)
+            + ". A records step on a busy Mac re-picks points by its CPU share (Stage 816). Restore them "
+            "(git checkout origin/main -- bench/verify/ID.points.jsonl, and the entries of data/pace.json and "
+            "data/times.json), or name each in REASON='id: why' if the stage means to change them")
+
+
+def own_ids(cwd=None):
+    """The experiments whose digest or readings file the working tree changed from its merge base with main."""
+    main = "origin/main" if git("rev-parse", "-q", "--verify", "origin/main", cwd=cwd) else "main"
+    base = (git("merge-base", main, "HEAD", cwd=cwd) or "").strip()
+    files = (git("diff", "--name-only", base, cwd=cwd) or "").split() + \
+        (git("ls-files", "--others", "--exclude-standard", "bench/verify", cwd=cwd) or "").split()
+    return sorted({m.group(1) for f in files for m in [DIGEST.match(f)] if m})
+
+
+def keep_points(cwd=None):
+    """Each points file the working tree changed whose experiment's digests it did not: put back as HEAD has it. Its ids."""
+    changed = (git("diff", "--name-only", "HEAD", "--", "bench/verify", cwd=cwd) or "").split()
+    moved = {m.group(1) for f in changed for m in [DIGEST.match(f)] if m}
+    back = [m.group(1) for f in changed for m in [POINTS.match(f)] if m and m.group(1) not in moved]
+    if back:
+        git("checkout", "HEAD", "--", *[f"bench/verify/{i}.points.jsonl" for i in back], cwd=cwd)
+    return back
+
+
+def self_test():
+    shows = {
+        ("B", "bench/verify/alum.jsonl"): "d", ("B", "bench/verify/solubility.jsonl"): "d",
+        ("B", "data/pace.json"): '{"experiments": {"alum": {"p": 1}, "henry": null}}',
+        ("T", "data/pace.json"): '{"experiments": {"alum": {"p": 2}, "henry": {"p": 1}}}',
+    }
+    show = lambda r, p: shows.get((r, p))
+    files = ["bench/verify/henry.jsonl", "bench/verify/henry.points.jsonl", "bench/verify/alum.points.jsonl",
+             "bench/verify/solubility.points.jsonl", "data/pace.json", "data/experiments.json"]
+    got = foreign(files, "B", "T", show)
+    assert got == {"alum": ["points", "pace"], "solubility": ["points"]}, got  # (759's case: henry its own)
+    assert foreign(files + ["bench/verify/alum.jsonl"], "B", "T", show) == {"solubility": ["points"]}, "alum moved: its own"
+    assert foreign(["data/pace.json"], "B", "T", show) == {"alum": ["pace"]}, "810's case: alum's parts alone"
+    assert named(["alum", "solubility"], "alum: Gate's 810, main red") == ["solubility"]
+    assert named(["alum"], None) == ["alum"] and named([], "") == []
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:  # keep_points: a points file put back where its digests did not move
+        g = lambda *a: subprocess.run(["git", *a], cwd=d, check=True, capture_output=True)
+        g("init", "-q")
+        os.makedirs(os.path.join(d, "bench", "verify"))
+        for f in ("alum.jsonl", "alum.points.jsonl", "ksp.jsonl", "ksp.points.jsonl"):
+            open(os.path.join(d, "bench", "verify", f), "w").write("1\n")
+        g("add", ".")
+        g("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "r")
+        for f in ("alum.points.jsonl", "ksp.jsonl", "ksp.points.jsonl"):
+            open(os.path.join(d, "bench", "verify", f), "w").write("2\n")
+        assert keep_points(d) == ["alum"], "alum's digests did not move: its points put back"
+        assert open(os.path.join(d, "bench", "verify", "alum.points.jsonl")).read() == "1\n"
+        assert open(os.path.join(d, "bench", "verify", "ksp.points.jsonl")).read() == "2\n"
+    print("records_scope: self-test ok")
+    return 0
+
+
+def main(argv):
+    if argv[:1] == ["--self-test"]:
+        return self_test()
+    if argv[:1] == ["own"]:
+        print(" ".join(own_ids()))
+        return 0
+    if argv[:1] == ["keep"]:
+        back = keep_points()
+        if back:
+            print(f"records: {', '.join(back)}'s points put back: their digests did not move (a busy Mac re-picks points "
+                  "by its CPU share; Stage 816)")
+        return 0
+    if argv[:1] != ["check"]:
+        print(__doc__)
+        return 2
+    base = argv[argv.index("--base") + 1] if "--base" in argv else None
+    said = check(base, reason=os.environ.get("REASON"))
+    if said:
+        print(said, file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
