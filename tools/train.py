@@ -3173,11 +3173,15 @@ SELF_TESTED = os.environ.get("LAND_SELF_TESTED", "1")
 SELF_TESTED_PATHS = ("tools/", ".github/", "docs/")
 SELF_TESTED_FILES = ("Makefile", "CLAUDE.md") + VERSION_FILES
 RECORD_PATHS = re.compile(r"^(bench/|data/pace\.json$|data/times\.json$)")
+# (Stage 816; Gate and the inbox, 2026-12-22 21:30) the gate's own files: a change to them waits for one real gate run
+# (815 changed gate.yml and landed on its self-tests; its first draft, every self-test passing, would have stopped all gates)
+GATE_OWN = re.compile(r"^(\.github/workflows/|tools/(gate_cache|impact|commit_gate)\.py$|tools/gate_env\.sh$)")
 
 
 def self_testable(files):
-    """(Stage 811) Whether a change of FILES is tooling alone: its self-tests its gate."""
-    return bool(files) and all(f.startswith(SELF_TESTED_PATHS) or f in SELF_TESTED_FILES for f in files)
+    """(Stage 811) Whether a change of FILES is tooling alone: its self-tests its gate. (Stage 816) Not the gate's own."""
+    return bool(files) and all((f.startswith(SELF_TESTED_PATHS) or f in SELF_TESTED_FILES) and not GATE_OWN.match(f)
+                               for f in files)
 
 
 def records_changed(files):
@@ -4650,6 +4654,8 @@ def self_test_811():
         assert any("reaches the game's binaries" in x for x in said), said
         DIRECT_SAID.clear()
         assert not direct_land(e, "tools", own_of=lambda t: ["native/CMakeLists.txt", "tools/x.py"], **common), "not tooling"
+        assert not self_testable([".github/workflows/gate.yml"]) and not self_testable(["tools/gate_cache.py", "docs/a.md"])
+        assert self_testable(["tools/train.py", ".github/CODEOWNERS"]), "(Stage 816) the gate's own files alone wait"
         assert not direct_land(e, "game", own_of=lambda t: ["docs/a.md"], **common), "a game lane's: its real gate"
         passed = lambda t: ("passed", "J", "u", "")
         assert not direct_land(e, "game", **dict(common, gate=passed), own_of=lambda t: ["native/x.cpp", "bench/verify/alum.points.jsonl"])
