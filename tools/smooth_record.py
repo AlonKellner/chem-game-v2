@@ -3,7 +3,8 @@
 
 `chem_tool smooth ID --json` walks an experiment played as a person plays it and tells each change at once it found.
 Many stand today and are mended a family at a time, so they are recorded (bench/smooth/ID.json) and a run fails only
-where there is more: a ratchet. A row is a step of the tutorial and the thing that changed (an item of the bench, or
+where there is more: a ratchet. A row is a step of the tutorial (one with no tutorial watched left to itself, its one step
+"Left to itself": Stage 695) and the thing that changed (an item of the bench, or
 "the screen's own", whose numbers mean nothing between two builds); it keeps how many frames it was found in, the most
 a sample moved on the eye metric and the most tiles one frame of it changed. A run fails where
 
@@ -20,6 +21,7 @@ once its row is taken; the record made again keeps it on the row while the row s
   smooth_record.py check WALK.json...   # held to bench/smooth/; 1: something new, worse, or no record
   smooth_record.py write WALK.json...   # written there; a row new or worse is refused unless --approved
   smooth_record.py shard K N            # the K-th of N shares of the experiments, of like cost by the record's samples
+  smooth_record.py not-walked           # (Stage 695) the experiments the walk leaves out, and why
   smooth_record.py walk [--ids A,B] [--write [--approved]]
       the experiments (every one where none is named) walked on GitHub's runners on this worktree's code, and held to
       the record or written to it (make smooth-check, make smooth-record)
@@ -136,9 +138,29 @@ def run(paths, write, approved, kept_dir, out=print):
     return 1 if bad else 0
 
 
-def experiments():
+# (Stage 695; the inbox, question 172) every experiment with a bench is walked, one with no tutorial left to itself
+# (`chem_tool smooth`: the clock sped up, its watch_s of the lab's watched); these alone are not, by name
+NOT_WALKED = {"free_lab": "the demo's bench with no steps: supplies alone, nothing on it happens by itself"}
+
+
+def catalogue():
     with open(os.path.join(ROOT, "data", "experiments.json")) as f:
-        return [e["id"] for e in json.load(f)["experiments"] if e.get("bench") and e.get("tutorial")]
+        return json.load(f)["experiments"]
+
+
+def experiments(entries=None):
+    return [e["id"] for e in (entries or catalogue()) if e.get("bench") and e["id"] not in NOT_WALKED]
+
+
+def not_walked(entries=None):
+    """(Stage 695) Every experiment of the catalogue the walk leaves out, and why: no gap read as a pass."""
+    return {e["id"]: NOT_WALKED.get(e["id"], "a scene of the optics alone, no bench" if e.get("scene") else "no bench")
+            for e in (entries or catalogue()) if e["id"] not in experiments(entries)}
+
+
+def said_not_walked(entries=None):
+    left = not_walked(entries)
+    return ("smooth_record: not walked (" + str(len(left)) + "): " + "; ".join(f"{k} ({v})" for k, v in sorted(left.items()))) if left else ""
 
 
 def shared(costs, n):
@@ -216,6 +238,8 @@ def walk(ids, write, approved):
     cost = MIN_PER_COST * sum(costs_of(ids, KEPT).values())
     print(f"smooth_record: {len(ids)} experiments to walk: about {cost:.0f} runner-minutes"
           + (f", {cost / 20:.0f} min of all twenty runners (--ids A,B: those alone)" if cost > 60 else ""), flush=True)
+    if set(ids) == set(experiments()):
+        print(said_not_walked(), flush=True)
     if set(ids) == set(experiments()):
         at = [subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True).stdout.strip()
               for a in (("symbolic-ref", "--short", "-q", "HEAD"), ("rev-parse", "HEAD"))]
@@ -304,6 +328,13 @@ def self_test():
         # (Stage 682) an argument `walk` does not know, or an experiment there is not, walks nothing
         assert walk_args(["--ids", "beer,ksp", "--write"]) == (["beer", "ksp"], True, False)
         assert walk_args([]) == (experiments(), False, False)
+        # (Stage 695) one with no tutorial walked, left to itself; what is not walked named, with why
+        entries = [{"id": "a", "bench": "a.json", "tutorial": "a.json"}, {"id": "b", "bench": "b.json", "tutorial": None},
+                   {"id": "free_lab", "bench": "lab.json", "tutorial": None}, {"id": "prism", "scene": "prism"}]
+        assert experiments(entries) == ["a", "b"], experiments(entries)
+        assert not_walked(entries) == {"free_lab": NOT_WALKED["free_lab"], "prism": "a scene of the optics alone, no bench"}
+        assert said_not_walked(entries).startswith("smooth_record: not walked (2): free_lab (")
+        assert set(experiments()) | set(not_walked()) == {e["id"] for e in catalogue()} and "dew" in experiments()
         for bad in (["--help"], ["beer"], ["--ids"], ["--ids", "beer,bear"]):
             try:
                 walk_args(bad)
@@ -330,6 +361,9 @@ def main(argv):
         return self_test()
     if "--help" in argv or "-h" in argv:
         print(__doc__)
+        return 0
+    if argv == ["not-walked"]:
+        print(said_not_walked() or "smooth_record: every experiment walked")
         return 0
     if len(argv) == 3 and argv[0] == "shard":
         print(" ".join(shared(costs_of(experiments(), KEPT), int(argv[2]))[int(argv[1])]))
