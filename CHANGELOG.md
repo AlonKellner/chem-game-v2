@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 713; the sealed test set ready to score)
+
+- `docs/TDD_713_SEALED_TEST_RUNS.md` (`docs/EVALUATION.md` §7, §8 step 4). No behaviour of the lab, no picture and no
+  record moves.
+  - **The 24 test cases written as runs inside the sealed set** and frozen before their first run; the set sealed again
+    (`docs/evaluation/sealed.tar.enc`, its new hash in §7).
+  - **`.github/workflows/sealed-test.yml`** scores them on main by hand, in the `sealed-test` environment the user
+    approves, and prints the total alone.
+
 ## Unreleased (2026-12-22, Stage 707; the engine's validation cases scored)
 
 - `docs/TDD_707_VALIDATION_CASES.md` (`docs/EVALUATION.md` §8, step 3). No behaviour of the lab, no picture and no record
