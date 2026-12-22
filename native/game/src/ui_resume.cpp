@@ -240,10 +240,14 @@ std::string journal_tail(const std::string &text, size_t most) {
 	if (starts.size() < 2) {
 		return text;
 	}
-	const auto begins = [&](size_t i, std::string_view r) { return text.compare(starts[i], r.size(), r) == 0; };
+	const auto begins = [&](size_t i, std::string_view r) { // (a record's keys are in order: "r" is not its first)
+		const size_t end = i + 1 < starts.size() ? starts[i + 1] : text.size();
+		const size_t at = text.find(r, starts[i]);
+		return at != std::string::npos && at < end;
+	};
 	size_t from = 1; // (line 0 is the header)
 	for (size_t i = 1; i < starts.size(); ++i) {
-		if ((begins(i, R"({"r":"open")") || begins(i, R"({"r":"checkpoint")")) && starts.size() - i >= most) {
+		if ((begins(i, R"("r":"open")") || begins(i, R"("r":"checkpoint")")) && starts.size() - i >= most) {
 			from = i; // the latest place a replay begins with at least MOST records after it
 		}
 	}

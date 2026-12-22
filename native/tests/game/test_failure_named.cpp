@@ -79,7 +79,7 @@ TEST_CASE("failure named: a lab stopped on an invariant names it, and the screen
 	CHECK_MESSAGE(lab::schema::check(exported, "chem-resume/1", why), why);
 	const json e = json::parse(exported).at("failure");
 	CHECK(e.at("invariant") == "T3");
-	CHECK(e.at("journal").get<std::string>().find(R"({"r":"open")") != std::string::npos);
+	CHECK(e.at("journal").get<std::string>().find(R"("r":"open")") != std::string::npos);
 	REQUIRE_MESSAGE(e.contains("before"), e.value("before_why", std::string()));
 
 	// the lab as the failing step began: it loads, at that clock, and fails on its next step as the screen's did
@@ -93,17 +93,19 @@ TEST_CASE("failure named: a lab stopped on an invariant names it, and the screen
 	CHECK(again.at("invariant") == "T3");
 	CHECK(again.at("violation") == f.at("violation"));
 
-	// the journal replays to the same failure: checked, its run fails where the screen's did
+	// the journal replays to the same failure: its records (the run up to the failing step, then `fail`) bring a lab
+	// of its own to where that step began, and that step fails there as the screen's did
 	std::unique_ptr<lab::Replay> replay = lab::Replay::open(e.at("journal").get<std::string>(), why);
 	REQUIRE_MESSAGE(replay != nullptr, why);
 	replay->set_checking(true);
 	while (replay->step()) {
 	}
+	CHECK_MESSAGE(replay->difference().empty(), replay->difference());
 	REQUIRE(replay->lab() != nullptr);
-	CHECK(replay->lab()->failed());
-	if (replay->lab()->failed()) {
-		CHECK(json::parse(replay->lab()->failure()).at("invariant") == "T3");
-	}
+	CHECK(replay->lab()->ticks() == f.at("from_ticks").get<int64_t>());
+	replay->lab()->advance(1, why);
+	REQUIRE(replay->lab()->failed());
+	CHECK(json::parse(replay->lab()->failure()).at("violation") == f.at("violation"));
 
 	// (a lab placed again names nothing)
 	std::unique_ptr<lab::Lab> copy = before->copy();
