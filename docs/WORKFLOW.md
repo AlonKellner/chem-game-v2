@@ -176,6 +176,15 @@ a stage, nearly all of it bookkeeping. The files two stages both change now merg
   The list merges by experiment (`tools/merge_lines.py`, the driver `pending`): an id either side took out stays out,
   one either side added or marked again is kept. git's union, before, brought back an id a train had taken out where
   a branch added another beside it, and its shares were measured again after the next land.
+- (Stage 801; the user, 2026-12-22, inbox q371: "Recommendation approved") **The digest records are made on GitHub's
+  runners.** `make verify-record` (and `make records`' first step) runs `tools/records_fan.py remote`: each experiment's
+  `chem_tool verify ID --record bench/verify` on the runners (`tools/remote.py cmd`, the experiments over its shards),
+  its digests and readings (`ID.jsonl`, `ID.readings.jsonl`) written back into `bench/verify` here, a reading beyond
+  its resolution listed for the user here as before. The lab is Linux's bit for bit (Stage 257), proven byte for byte
+  against the Mac's (runs 51155867679, 51158112445: 20 files of 20). A points file is placed by the machine's CPU share,
+  a timing record: refused from a runner, made here by `make pace-parts` (`make records` runs it next). `LOCAL=only`
+  (or `RECORDS_REMOTE=0`): on this Mac. The timing records (times, pace's parts and floors, points) and the sessions
+  stay the Mac's.
 - (Stage 416) **Shares are measured on main, after the land.** A behaviour stage makes its records with `make records`
   (`APPROVED=1` as `verify-record`'s): the golden records, pace's parts, the times (the Mac's, `LOCAL=only`; Stage 458:
   the experiments side by side, `RECORD_JOBS` at a time, `tools/records_fan.py`, some 15 minutes in all), then
@@ -222,6 +231,19 @@ nor is replaced by it.
 ## Landing
 
 (Stage 118; the user's goal: a land in well under 5 minutes, 5 minutes the bound.)
+
+- (Stage 774, `docs/TDD_774_BIGGER_TRAINS.md`) **Bigger trains.** A train takes every boarded branch, the highest
+  priority first, up to `LAND_TRAIN_MOST` (6). There is one lane a kind (`LAND_LANES=1`). `LAND_BATCH=0` and
+  `LAND_LANES=2` restore the earlier behaviour: priority 1 apart, and second lanes.
+
+- (Stage 771, `docs/TDD_771_LANDS_ALONE.md`; Flow's levers A and B, the inbox's yes for tooling, the user's for the
+  game: "Recommendation approved", 2026-12-22) **A branch whose own gate passed lands alone.** Each round, the
+  conductor takes one queued branch, of either kind, whose own gate (stage.yml, commit level) passed on its tip or
+  below it through documents. Where that verdict holds on main as a train's holds over main's moves (`carried_over`: no
+  file both change but documents, and no entry both reach; the scripts both reach run again here), it is made on main
+  as a train is and pushed, with no train and no full gate. Main's verification is the backstop, and failures are
+  fixed forward. Otherwise it waits for its lane's train, as before. `LAND_DIRECT=0` sends every branch by a train;
+  `LAND_DIRECT_GAME=0` sends the game's.
 
 - (Stage 726, the user, 2026-12-22: "a remote cleanup phase which deletes unused branches from remote") **The remote
   cleaned up.** Once a train lands a branch, the branch and its `land/` branch are deleted on origin where main holds
