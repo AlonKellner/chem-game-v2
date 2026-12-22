@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 684; the table of smells in the game's data, and its reader)
+## 0.688.4 (2026-12-22, Stage 684; the table of smells in the game's data, and its reader)
 
 - `docs/TDD_684_SMELL_TABLE.md` (T-SMELL-5d; R-SMELL-1, R-SMELL-8). Nothing shows a smell yet: no digest, record or
   session moves.
