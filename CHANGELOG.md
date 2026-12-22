@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## 0.728.0 (2026-12-22, Stage 728; an alarm asked once, main's runs alone)
+
+- `docs/TDD_728_ALARMS_ASKED_ONCE.md`. Tooling only: no behaviour of the lab and no record moves.
+- **An alarm is put to the Inbox once a day, whatever tools a worktree runs**: every ask is kept in
+  `alarms_asked.json`, which older tools never rewrite, and one asked by them is found among the inbox's requests by its
+  words. The same SM1 rows went to the Inbox four times in five hours (requests 200, 209, 231, 235).
+- **Alarms of main's failures read main's own runs alone** (`main.yml`, `verify-main.yml`): request 234's
+  `carry_record` came from a remote check of a branch.
+
 ## 0.723.0 (2026-12-22, Stage 723; gates to GitHub's runners when this Mac's slots are full)
 
 - `docs/TDD_723_GATES_AWAY.md`. Tooling only: no behaviour of the lab and no record moves.
