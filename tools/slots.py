@@ -21,7 +21,10 @@ which no ordinary slot would take now: on the cores kept for the screen and the 
 is held or a game's window is open.
 
   slots.py run [--slots N] [--kind K] [--name NAME] [--build DIR [--targets T ...]] [--hint TEXT]
-               [--estimate S] [--most S] -- COMMAND...
+               [--estimate S] [--most S] [--away COMMAND] -- COMMAND...
+      (Stage 723: --away, the same run on GitHub's runners: run instead, at once, where the slots cannot start it
+      within SLOTS_AWAY_WAIT_S (20) and it is a gate or expected to take over SLOTS_AWAY_S (60) seconds, or where its
+      wait or length would pass LOCAL_MOST_S; LOCAL=here: it waits here as before)
       (Stage 307: --estimate, the run's length if its caller knows it; --most, its bound if under LOCAL_MOST_S: its
       wait and run past it refused at once, its wait given up past it less the run, no grace)
   slots.py gpu [--name NAME] [--class short|long] -- COMMAND...   # (Stage 224) the GPU alone: one run at a time times
@@ -80,6 +83,9 @@ NARROW_KINDS = ("build", "pictures")
 LEAST = int(os.environ.get("SLOTS_LEAST") or 3)
 QUICK = max(0, min(int(os.environ.get("SLOTS_QUICK") or 2), NCPU - SLOTS))
 QUICK_S = float(os.environ.get("SLOTS_QUICK_S") or 15)
+# (Stage 723, docs/TDD_723_GATES_AWAY.md) where a run with --away goes to GitHub's runners instead of waiting here
+AWAY_S = float(os.environ.get("SLOTS_AWAY_S") or 60)
+AWAY_WAIT_S = float(os.environ.get("SLOTS_AWAY_WAIT_S") or 20)
 GRACE_S = 60.0  # (Stage 283) a wait past LOCAL_MOST_S kept while the slots are this near
 POLL_S = 0.5
 
@@ -489,9 +495,31 @@ def refuse(what, why, hint):
     return 75
 
 
+class Away(Exception):
+    """(Stage 723) Leave the queue, then run --away's command instead."""
+
+
+def goes_away(away, local, kind, est, wait0):
+    """(Stage 723) Whether a run goes to GitHub's runners now: it names how (AWAY), it is not held here (LOCAL=gpu, only,
+    here), the slots cannot start it soon, and it is a gate or a run of more than AWAY_S (a quick check stays)."""
+    return bool(away) and local not in EXEMPT + ("here",) and wait0 > AWAY_WAIT_S and (kind == "gate" or (est or 0) > AWAY_S)
+
+
+def go_away(name, why, command, entry):
+    """(Stage 723) The run on GitHub's runners (its command, at the repository's root), logged as gone."""
+    print(f"slots: {name}: {why}: on GitHub's runners instead (LOCAL=here: wait here): {command}", file=sys.stderr, flush=True)
+    t1 = time.time()
+    try:
+        rc = subprocess.run(["sh", "-c", command], cwd=ROOT).returncode
+    except KeyboardInterrupt:
+        rc = 130
+    log(dict(entry, away=round(time.time() - t1, 1), rc=rc))
+    return rc
+
+
 def run(argv):
     opts, i = {"slots": None, "kind": "run", "name": None, "build": None, "targets": [], "hint": "", "estimate": None,
-               "most": None}, 0
+               "most": None, "away": None}, 0
     while i < len(argv) and argv[i] != "--":
         k = argv[i][2:]
         if k == "targets":
@@ -563,6 +591,10 @@ def run(argv):
         # (Stage 283) told at once, never after the whole wait: the wait alone (a build's own length a guess: a
         # compiler cache's hits), or the wait and the run, past LOCAL_MOST_S
         long_by = wait0 + (est or 0) if opts["kind"] != "build" else wait0
+        if goes_away(opts["away"], local, opts["kind"], est, wait0) or (
+                opts["away"] and not exempt and local != "here" and long_by > most and wait0 != float("inf")):
+            raise Away(f"{least} slots not free here for about {min(wait0, 1e6):.0f} s (held: "
+                       f"{held_text(hs, hist, time.time())})")
         # (inf: slots held by none it can see; a quick one has places of its own: it waits and sees)
         if not exempt and not quick and long_by > most and wait0 != float("inf"):
             log({"at": int(t0), "key": key, "kind": opts["kind"], "slots": need, "wait_s": 0, "run_s": 0, "rc": 75,
@@ -611,17 +643,27 @@ def run(argv):
                 if left <= GRACE_S and waited <= wait_most + 2 * GRACE_S and opts["most"] is None:
                     time.sleep(POLL_S)
                     continue
+                if opts["away"] and local != "here":
+                    raise Away(f"waited {waited:.0f} s for slots (held: {held_text(hs, hist, time.time())})")
                 log({"at": int(t0), "key": key, "kind": opts["kind"], "slots": need, "wait_s": waited, "run_s": 0,
                      "rc": 75, "refused": "waited too long", "wait_est": round(min(wait0, 1e6), 1),
                      "worktree": os.path.basename(ROOT)})
                 return refuse(name, f"waited {waited:.0f} s for slots (held: {held_text(hs, hist, time.time())})",
                               opts["hint"])
             time.sleep(POLL_S)
+    except Away as e:
+        gone = str(e)
+    else:
+        gone = None
     finally:
         try:
             os.unlink(qpath)
         except OSError:
             pass
+    if gone is not None:
+        return go_away(name, gone, opts["away"], {"at": int(t0), "key": key, "kind": opts["kind"], "slots": need,
+                                                    "wait_s": round(time.time() - t0, 1), "run_s": 0,
+                                                    "wait_est": round(min(wait0, 1e6), 1), "worktree": os.path.basename(ROOT)})
     wait_s = time.time() - t0
     hpath = os.path.join(s.d, "holders", f"{os.getpid()}.json")
     with open(hpath, "w") as f:
@@ -1600,8 +1642,47 @@ def self_test():
         free = subprocess.run([sys.executable, "-I", "-c", probe, tree_lock_path(tree, d)], capture_output=True, text=True)
         assert free.stdout.strip() == "taken" and tree_free(tree, d), free
         assert tree_env(tree, {TREES_ENV: "/x"})[TREES_ENV] == os.pathsep.join(["/x", os.path.realpath(tree)])
+    # (Stage 723) away: a gate, or a run over AWAY_S, whose slots are not soon free; never a quick one, never held here
+    assert goes_away("x", "", "gate", None, 30) and goes_away("x", "", "test", 61, 30)
+    assert not goes_away("x", "", "test", 59, 30) and not goes_away("x", "", "test", None, 30)  # a quick check stays
+    assert not goes_away("x", "", "gate", 200, AWAY_WAIT_S) and not goes_away("x", "", "gate", 200, 0)  # slots soon
+    assert not goes_away(None, "", "gate", 200, 300) and not goes_away("", "", "gate", 200, 300)  # no way away
+    assert not any(goes_away("x", l, "gate", 200, 300) for l in ("gpu", "only", "here"))
+    self_test_away()
     print("slots: self-test ok")
     return 0
+
+
+def self_test_away():
+    """(Stage 723) A run with --away whose slots are full runs its away command, leaves the queue and holds no slot;
+    LOCAL=here: it waits (here, given up past its bound as before)."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        env = dict(os.environ, SLOTS_DIR=d, LOCAL_SLOTS="2", SLOTS_QUICK="0", LOCAL="", SLOTS_HELD="")
+        env.pop("SLOTS_HELD")
+        for sub in ("queue", "holders"):
+            os.makedirs(os.path.join(d, sub))
+        holder = subprocess.Popen([sys.executable, "-I", __file__, "run", "--slots", "2", "--kind", "test", "--estimate",
+                                   "120", "--name", "holder", "--", "sleep", "30"], env=env)
+        try:
+            for _ in range(100):  # until it holds both (of its two: this process counts its own SLOTS)
+                if Slots(d).holders():
+                    break
+                time.sleep(0.1)
+            assert Slots(d).holders()
+            out = os.path.join(d, "went")
+            done = subprocess.run([sys.executable, "-I", __file__, "run", "--slots", "2", "--kind", "gate", "--name",
+                                   "g", "--away", f"echo away > {out}; exit 7", "--", "sh", "-c", "exit 0"],
+                                  env=env, capture_output=True, text=True, timeout=60)
+            assert done.returncode == 7 and open(out).read().strip() == "away", (done.returncode, done.stderr)
+            assert "on GitHub's runners instead" in done.stderr and not Slots(d).queue()
+            here = subprocess.run([sys.executable, "-I", __file__, "run", "--slots", "2", "--kind", "gate", "--name",
+                                   "g", "--most", "3", "--away", f"echo away > {out}.2", "--", "sh", "-c", "exit 0"],
+                                  env=dict(env, LOCAL="here"), capture_output=True, text=True, timeout=60)
+            assert here.returncode == 75 and not os.path.exists(out + ".2"), (here.returncode, here.stderr)
+        finally:
+            holder.kill()
+            holder.wait()
 
 
 def main(argv):
