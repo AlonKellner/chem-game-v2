@@ -91,6 +91,9 @@ WORSE = 0.05  # (Stage 868) an experiment's cost over its record, this much over
 BACK = 0.03
 
 
+PACES = 12  # (Stage 1074) how many of main's tips keep their figures: some hours of lands, for branches merged since
+
+
 def figures_of(said):
     """(Stage 991) The instructions check_pace's hold printed for each experiment ({} where none)."""
     m = re.search(r"^check_pace: figures (\{.*\})$", said or "", re.M)
@@ -181,7 +184,7 @@ def hold_once(sha, held, changed, run, tell, log, asked=None, entry=None, lands=
     todo = needed(files)
     kept = kept or {}
     state = {"sha": sha, "at": int(time.time()), "ran": [n for n, _ in todo], "failed": [], "asked": None,
-             **{k: kept.get(k) for k in ("held_figures", "before", "partly")}}
+             **{k: kept.get(k) for k in ("held_figures", "before", "partly", "paces")}}
     causes, figures = {}, {}
     for name, argv in todo:
         log(f"main_holds: {sha[:9]}: {name} ({' '.join(argv[2:3])})")
@@ -196,6 +199,8 @@ def hold_once(sha, held, changed, run, tell, log, asked=None, entry=None, lands=
             causes.update(causes_of(name, said))
         if name == "pace":
             figures = figures_of(said)
+            if figures:  # (Stage 1074) as played on this very tip, held or not: a branch that merged it is held beside them
+                state["paces"] = [{"sha": sha, "figures": figures}, *(state["paces"] or [])][:PACES]
     if state["failed"]:
         # (Stage 991) the alarm's experiments as they stood on the tip that last held: what a fix forward wins back to
         was = state["held_figures"] or {}
@@ -295,6 +300,14 @@ def self_test():
     ran.clear()
     run_holds("s3", run=run, tell=lambda *a: told.append(a), changed=changed, log=lambda *a: None, tree="")
     assert ran == [] and read("holds.json", {})["held"] == "s3", "nothing that moves a hold: held, none run"
+    # (Stage 1074) each tip's figures kept, held or not, the newest first
+    say = lambda n: (1, f'check_pace: figures {{"e": {{"work_all": {n}}}}}\n  !! pace: e: work_all 1.05 G, 1.39 of the record\'s\n')
+    kept = None
+    for n in range(PACES + 3):
+        kept = hold_once(f"p{n}", "p", lambda a, b: ["native/game/src/lab.cpp"], lambda argv: say(n), lambda *a: None,
+                         lambda *a: None, entry=dict, lands=lambda a, b: [], kept=kept)
+    got = [(p["sha"], p["figures"]["e"]["work_all"]) for p in kept["paces"]]
+    assert len(got) == PACES and got[0] == (f"p{PACES + 2}", PACES + 2), got
     # (Stage 868) one request a cause
     line = "  !! pace: {}: at 100x's cap: work_all 1.05 G instructions, {} of the record's 0.82 G and a 25% margin (step 4)\n"
     known = "!! pace: vapour: known, since Stage 591; Wall owes the fix: at 100x's cap: work_most 0.08 G, 1.35 of the record's 0.06 G\n"
