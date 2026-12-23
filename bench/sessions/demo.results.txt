@@ -1,4 +1,6 @@
 measured after 13877 s of simulated time (7487 steps)
+  warnings and dangers:
+    1796.7 s  warning flask's glass is strained: 51 % of what cracks it (the heat through its glass)
   submitted: flask, at 20.30 C, 347.2 mL of gas, 4.19 mL of solids and liquids
     CO2(g)             0.000493 g    0.08% of the gas
     H2O(g)             0.005861 g    2.26% of the gas
