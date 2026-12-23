@@ -66,5 +66,5 @@ placed (counted now only in the room's mean); T-PLUME-3 the dispersal's rates.
 beaker, 2 s settled), by height over its located point: 42 ppm at 0, 255 at 2 cm, a peak of 763 ppm at 2.5 cm (its
 mouth), 153 at 3, 37 at 5, 13 at 10, 6 at 20 cm. Close over an open acetone beaker people measure hundreds of ppm: the
 reader's 763 at the mouth and 255 just under it are of that order, so it is not listed as known wrong. Its fall is
-steep (a fifth by 5 cm over the mouth): the plume's Gaussian over a weak mouth's slow rise; T-SMELL-7, which shows it
+steep (a twentieth 2.5 cm over the mouth): the plume's Gaussian over a weak mouth's slow rise; T-SMELL-7, which shows it
 under the cursor, faces it with the user's look.
