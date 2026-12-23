@@ -622,6 +622,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	step_began = static_cast<int64_t>(world().ticks()); // (Stage 822) where a failure's step began
 	set_circuit(); // (Stage 110) the electrodes and leads as they stand (Stage 139: first, before anything moves)
 	set_heights(); // (Stage 94: where everything stands now)
+	set_mouths(); // (Stage 900: a tied vessel's mouth in the liquid it stands in)
 	set_fields(); // (Stage 468: a centrifuge's field on each tube it holds, before anything reads it: settling first)
 	set_stirring();
 	step_kinds(); // (Stage 56: a spectrophotometer's cell holder; Stage 184: each kind's entry's step)
