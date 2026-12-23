@@ -50,3 +50,22 @@ Waite's constants, and Table 5 above, are for 25 to 100 nM. The lab's rusty wate
   picture); and Mundra, Tits, Wieland and Angst 2023 (*Chemosphere* 335, 138955), p. 5, 20 uM under air, 1 mM HEPES, no carbonate added:
   half lives of about 58 min at pH 7 and 4.5 min at pH 8 (their temperature for these runs not found stated).
 - Nanomolar iron, and the superoxide that speeds it, are left out: to be said in `simplifications.json`.
+
+## 3. What came out (2026-12-23, the first run; nothing moved after it)
+
+- The metal: 8.80 uA/cm2 at its surface (its own source: 7.6 to 10). One lump of 2.8 g in a closed flask loses 3.6 umol in a day under air, none without.
+- Iron(II), against the limit of a factor of 3 set beforehand:
+
+| Points at 20 uM | pH | Ours, 1/min | Measured | Ours over theirs |
+|---|---|---|---|---|
+| Santana-Casiano 2005 | 7.39 | 0.00272 | 0.0140 | 0.19 |
+| | 7.60 | 0.00692 | 0.0640 | 0.11 |
+| | 7.98 | 0.0383 | 0.630 | 0.061 |
+| | 8.05 | 0.0526 | 0.769 | 0.068 |
+| Mundra 2023 | 7.0 | 0.00151 | 0.0120 | 0.13 |
+| | 8.0 | 0.131 | 0.154 | 0.85 |
+
+**Five of six miss, all too slow.** They are written known wrong and not held. No bug found: at pH 8 with no salt the constants by hand give 0.135.
+The likely cause for the first four, not shown: they hold 2 mM bicarbonate, against this document's own condition of little carbonate. In
+King's set the dicarbonate form (log k 3.68) would carry most of the rate there by a rough estimate, and it is left out. For pH 7 without
+carbonate no cause is known; that paper calls its own pH 5 value far above others'.

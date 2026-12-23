@@ -717,6 +717,17 @@
 			"error": "The measured rate spans 7.6 to 10 µA/cm², its middle taken. Oxygen's way to the metal stands in series with it, so the whole rate is below the measured one, by half where the two are equal. Fresh iron rusts faster than one months old; warm water's rate is not known here"
 		},
 		{
+			"id": "iron_ii_oxidation_routes",
+			"about": "model",
+			"touches": [
+				"reaction:iron_ii_oxidation",
+				"reaction:iron_ii_hydroxo_oxidation",
+				"reaction:iron_ii_alkaline_oxidation"
+			],
+			"text": "Iron(II) is oxidised by oxygen as the sum over Fe2+, FeOH+ and dissolved Fe(OH)2, by one set of constants for micromolar iron at an ionic strength of 0.1 (Stage 890); its carbonate complexes, the superoxide and peroxide made on the way, and rust's own speeding of it are left out",
+			"error": "Three published sets differ by up to 70 times in the constant for dissolved Fe(OH)2. Under pH 7, iron at nanomolar levels goes up to a hundred times faster than here; strong salt slows it several times more than here. Held to six measured points it is within a factor of 3 at one: 15 % slow in almost pure water at pH 8, 8 times slow at pH 7, and 5 to 16 times slow in salt water with 2 mM of bicarbonate (pH 7.4 to 8.05)"
+		},
+		{
 			"id": "copper_hydrolysis_cuoh",
 			"about": "model",
 			"touches": [

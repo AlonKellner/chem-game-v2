@@ -5485,4 +5485,13 @@ Confidence: high for silver iodate, good for lead chloride to 100 °C and in dil
   NaCl solution at 23 °C, 7.6 µA/cm² at 3.5 % and 8 to 10 at 0.0035 to 0.35 %. The middle, 8.8, is 2.28e-07 mol/(m² s) by 4 F; over the oxygen water
   holds under air at 23 °C (Benson and Krause, 8.58 mg/L), 0.000848 mol/(m² s) for each mol/kg.
 - **The check** is at the conditions the constant came from: it says the number was carried over, and no more.
-- No temperature dependence and no effect of salt (theirs shows none that speeds it from 0.0035 to 3.5 %).
+- **Iron(II) by oxygen** (`iron_ii_oxidation`, `iron_ii_hydroxo_oxidation`, `iron_ii_alkaline_oxidation`; measured): −d[Fe(II)]/dt = (k0 [Fe²⁺] + k1 [FeOH⁺] +
+  k2 [Fe(OH)2]) [O2], King 1998's constants for micromolar iron, log k −6.40, 0.48, 5.58 in 1/(M s), 25 °C, I = 0.1. **Second hand**: his paper
+  (*Environ. Sci. Technol.* 32, 2997) is not openly readable; from A. N. Pham and T. D. Waite, *Geochim. Cosmochim. Acta* 72 (2008) 3616, Table 4,
+  p. 3621, read as a picture. As printed there, at I = 0.1. Dissolved Fe(OH)2 is no species here: k2 [Fe(OH)2] is
+  written in [Fe²⁺][OH⁻]² by their Table 2 (log K −20.6, water's 14.0).
+- Its activation energy: 29 ± 2 kJ/mol, Millero, Sotolongo and Izaguirre 1987 (the abstract alone), for all three.
+- **The independent checks**, a factor of 3 set before they were looked for: Santana-Casiano, González-Dávila and Millero 2005 (*Environ.
+  Sci. Technol.* 39, 2073), Table 1, 20 µM in 0.7 M NaCl and 2 mM NaHCO3, 25 °C, air; Mundra, Tits, Wieland and Angst 2023 (*Chemosphere* 335,
+  138955, CC BY), p. 5, 20 µM, 1 mM HEPES, air: a weaker check, their temperature for these runs not being stated (25 °C taken).
+- The metal: no temperature dependence and no effect of salt (theirs shows none that speeds it from 0.0035 to 3.5 %).
