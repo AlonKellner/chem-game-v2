@@ -334,6 +334,47 @@ TEST_CASE("bubbles as a texture: a corner's rays are the same shared or a pixel'
 	CHECK_MESSAGE(differing == 0, differing << " of " << samples << " samples' estimates not the same bits");
 }
 
+TEST_CASE("kept corners: a corner held through a change of what lies in a vessel is the corner traced again, its rays a row from the change as a pixel's are: a level rising by small steps, shared and own the same bits (Stage 1081, O12)") {
+	// (Stage 1081: a corner's record held where the rows changed ended within 0.05 of the rows its ray passed, a pixel's
+	// within 1 and a quarter of its rows' span; at a level's edge a corner's ray is bent by what moved a row away, and the
+	// shared corners of lab_tests.kept.1 on Stage 779's bench were 4 px off the corners traced afresh)
+	lab::ItemView v;
+	lab::OpticsScene first = boiling_scene(v, nullptr, true);
+	v.boiling = false;
+	v.bubble_number = 0.0;
+	v.bubble_extinction = 0.0;
+	lab::OpticsRoom room;
+	room.w = room.h = 1000;
+	room.bench = 0.7305;
+	room.elsewhere = 0.02;
+	room.refraction = true;
+	lab::OpticsScene scene;
+	constexpr int X0 = 104, Y0 = 140, W = 82, H = 70;
+	lab::OpticsFrames shared(X0, Y0, W, H), own(X0, Y0, W, H);
+	own.share(false);
+	int64_t differing = 0, samples = 0;
+	for (int k = 0; k < 40; ++k) {
+		v.liquid_ml = v.condensed_ml = 100.0 + 0.37 * k; // (about a sixth of a row a frame)
+		v.contents[0].g = v.liquid_ml;
+		v.contents[0].mol = v.liquid_ml / 18.0;
+		const std::vector<lab::OpticsBody> bodies = { lab::OpticsBody{ &v, 100, 100, 90, 112.5f } };
+		lab::optics_compose(scene, room, bodies);
+		shared.frame(scene);
+		own.frame(scene);
+		for (int y = Y0; y < Y0 + H; ++y) {
+			for (int x = X0; x < X0 + W; ++x) {
+				double h1[4], p1[4], a1[4], h2[4], p2[4], a2[4];
+				shared.state(x, y, h1, p1, a1);
+				own.state(x, y, h2, p2, a2);
+				differing += p1[0] != p2[0] || p1[1] != p2[1] || p1[2] != p2[2] ? 1 : 0;
+				++samples;
+			}
+		}
+	}
+	(void)first;
+	CHECK_MESSAGE(differing == 0, differing << " of " << samples << " samples' estimates not the same bits");
+}
+
 TEST_CASE("bubbles as a texture: a thermal camera's view of a boiling beaker shows the long-wave signal at the phase from its two colours, the palette after it (Stage 233)") {
 	lab::ItemView v;
 	const lab::OpticsScene scene = boiling_scene(v, nullptr, false, 1);
