@@ -422,6 +422,57 @@ bool by_fields(const std::vector<Token> &line, json &out, std::string &why) {
 
 } // namespace
 
+std::vector<std::string> completions(const std::string &before, const std::vector<std::string> &items) {
+	std::vector<std::string> out;
+	std::istringstream in(before);
+	std::vector<std::string> said;
+	for (std::string x; in >> x;) {
+		said.push_back(lowered(x));
+	}
+	const lab::schema::Object *command = lab::schema::format("command");
+	if (said.empty()) {
+		// the first word: a command, a phrase's first word
+		if (command != nullptr) {
+			for (const auto &[name, object] : command->variants) {
+				(void)object;
+				out.push_back(name);
+			}
+		}
+		for (const Phrase &p : phrases()) {
+			const std::string pattern = p.pattern;
+			out.push_back(pattern.substr(0, pattern.find(' ')));
+		}
+		return out;
+	}
+	// later words: the lab's items, the verb's fields, the words of its phrases
+	out = items;
+	if (const lab::schema::Object *v = variant_of(said[0])) {
+		for (const lab::schema::Key &k : v->keys) {
+			if (std::string(k.name) != "do") {
+				out.push_back(k.name);
+			}
+		}
+	}
+	for (const Phrase &p : phrases()) {
+		std::istringstream words(p.pattern);
+		std::string first;
+		words >> first;
+		if (first != said[0]) {
+			continue;
+		}
+		for (std::string x; words >> x;) {
+			x.erase(std::remove_if(x.begin(), x.end(), [](char c) { return c == '[' || c == ']' || c == ','; }), x.end());
+			if (!x.empty() && x.front() != '{') {
+				out.push_back(x);
+			}
+		}
+	}
+	for (const char *on : { "on", "off", "all" }) {
+		out.push_back(on);
+	}
+	return out;
+}
+
 bool words_to_command(const std::string &line, json &command, std::string &why) {
 	why.clear();
 	const size_t first = line.find_first_not_of(" \t");

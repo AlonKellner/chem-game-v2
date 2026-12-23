@@ -71,18 +71,6 @@ int put_save(cg_lab *lab, const Args &a) {
 	return write_file(a.value("--save"), saved) ? DONE : fail(USAGE, "cannot write the save \"" + a.value("--save") + "\"");
 }
 
-// A command done to a lab, its laws compared after (exit 3 where one moved)
-int command_on(cg_lab *lab, const json &command) {
-	const json start = json::parse(cg_lab_report(lab));
-	if (cg_lab_command(lab, command.dump().c_str()) != CG_OK) {
-		return fail(REFUSED, "refused: " + command.dump() + ": " + cg_last_error());
-	}
-	const json conserved = json::parse(cg_lab_report(lab)).at("conserved");
-	if (!conserved.at("unchanged").get<bool>()) {
-		return fail(MOVED, "a conservation law moved: " + what_moved(conserved, start));
-	}
-	return DONE;
-}
 
 // "flask celsius" is ITEM's where its name begins with ITEM and a space
 bool of_items(const std::string &name, const std::vector<std::string> &items, size_t from) {
@@ -121,6 +109,19 @@ std::vector<std::array<std::string, 3>> rows_of(const json &report) {
 }
 
 } // namespace
+
+// A command done to a lab, its laws compared after (exit 3 where one moved)
+int command_on(cg_lab *lab, const json &command) {
+	const json start = json::parse(cg_lab_report(lab));
+	if (cg_lab_command(lab, command.dump().c_str()) != CG_OK) {
+		return fail(REFUSED, "refused: " + command.dump() + ": " + cg_last_error());
+	}
+	const json conserved = json::parse(cg_lab_report(lab)).at("conserved");
+	if (!conserved.at("unchanged").get<bool>()) {
+		return fail(MOVED, "a conservation law moved: " + what_moved(conserved, start));
+	}
+	return DONE;
+}
 
 int run(const Args &a) {
 	if (a.words.size() != 1) {
@@ -330,6 +331,54 @@ int do_(const Args &a) {
 	return status;
 }
 
+// (Stage 718) what the instruments of a lab read now (ITEMs from items[from]: theirs alone), as read prints it
+void print_readings(cg_lab *lab, const std::vector<std::string> &items, size_t from, bool as_json) {
+	const json readings = json::parse(cg_lab_readings(lab));
+	json out = json::object();
+	for (const auto &[name, r] : readings.items()) {
+		if (of_items(name, items, from) && r.is_array() && r.size() >= 2) {
+			out[name] = { { "value", r[0] }, { "resolution", r[1] } };
+			if (r.size() >= 3 && r[2].is_boolean() && r[2].get<bool>()) {
+				out[name]["resolution_is_share"] = true;
+			}
+		}
+	}
+	if (as_json) {
+		std::printf("%s\n", json{ { "format", "chemsim-readings/1" }, { "seconds", clock(lab) }, { "readings", out } }.dump(1, '\t').c_str());
+	} else {
+		for (const auto &[name, r] : out.items()) {
+			const bool share = r.value("resolution_is_share", false);
+			std::printf("%-36s %14s  +/- %s%s\n", name.c_str(), scalar(r["value"]).c_str(), share ? scalar(json(r["resolution"].get<double>() * 100.0)).c_str() : scalar(r["resolution"]).c_str(), share ? " %" : "");
+		}
+	}
+	if (out.empty() && items.size() > from) {
+		std::fprintf(stderr, "%s: no reading of %s\n", NAME, items[from].c_str());
+	}
+}
+
+// (Stage 718) a lab's state, item by item (the lab's report), as show prints it
+void print_state(cg_lab *lab, const std::vector<std::string> &items, size_t from, bool as_json) {
+	json report = json::parse(cg_lab_report(lab));
+	json kept = json::array();
+	for (const json &item : report.value("items", json::array())) {
+		if (of_items(item.value("id", ""), items, from)) {
+			kept.push_back(item);
+		}
+	}
+	if (as_json) {
+		std::printf("%s\n", json{ { "format", "chemsim-show/1" }, { "seconds", clock(lab) }, { "items", kept }, { "conserved", report.value("conserved", json()) } }.dump(1, '\t').c_str());
+		return;
+	}
+	std::string last;
+	for (const auto &row : rows_of(json{ { "seconds", clock(lab) }, { "items", kept } })) {
+		if (row[0] != last) {
+			std::printf("%s%s\n", last.empty() ? "" : "\n", row[0].c_str());
+			last = row[0];
+		}
+		std::printf("  %-28s %s\n", row[1].c_str(), row[2].c_str());
+	}
+}
+
 // (Stage 717) read SAVE [ITEM...]: what the instruments read now, each with its resolution
 int read(const Args &a) {
 	if (a.words.empty()) {
@@ -339,29 +388,8 @@ int read(const Args &a) {
 	if (const int status = open_save(a.words[0], lab); status != DONE) {
 		return status;
 	}
-	const json readings = json::parse(cg_lab_readings(lab));
-	const double seconds = clock(lab);
+	print_readings(lab, a.words, 1, a.has("--json"));
 	cg_lab_close(lab);
-	json out = json::object();
-	for (const auto &[name, r] : readings.items()) {
-		if (of_items(name, a.words, 1) && r.is_array() && r.size() >= 2) {
-			out[name] = { { "value", r[0] }, { "resolution", r[1] } };
-			if (r.size() >= 3 && r[2].is_boolean() && r[2].get<bool>()) {
-				out[name]["resolution_is_share"] = true;
-			}
-		}
-	}
-	if (a.has("--json")) {
-		std::printf("%s\n", json{ { "format", "chemsim-readings/1" }, { "seconds", seconds }, { "readings", out } }.dump(1, '\t').c_str());
-	} else {
-		for (const auto &[name, r] : out.items()) {
-			const bool share = r.value("resolution_is_share", false);
-			std::printf("%-36s %14s  +/- %s%s\n", name.c_str(), scalar(r["value"]).c_str(), share ? scalar(json(r["resolution"].get<double>() * 100.0)).c_str() : scalar(r["resolution"]).c_str(), share ? " %" : "");
-		}
-	}
-	if (out.empty() && a.words.size() > 1) {
-		std::fprintf(stderr, "%s: no reading of %s\n", NAME, a.words[1].c_str());
-	}
 	return DONE;
 }
 
@@ -374,27 +402,8 @@ int show(const Args &a) {
 	if (const int status = open_save(a.words[0], lab); status != DONE) {
 		return status;
 	}
-	json report = json::parse(cg_lab_report(lab));
-	report["seconds"] = clock(lab);
+	print_state(lab, a.words, 1, a.has("--json"));
 	cg_lab_close(lab);
-	json items = json::array();
-	for (const json &item : report.value("items", json::array())) {
-		if (of_items(item.value("id", ""), a.words, 1)) {
-			items.push_back(item);
-		}
-	}
-	if (a.has("--json")) {
-		std::printf("%s\n", json{ { "format", "chemsim-show/1" }, { "seconds", report["seconds"] }, { "items", items }, { "conserved", report.value("conserved", json()) } }.dump(1, '\t').c_str());
-		return DONE;
-	}
-	std::string last;
-	for (const auto &row : rows_of(json{ { "seconds", report["seconds"] }, { "items", items } })) {
-		if (row[0] != last) {
-			std::printf("%s%s\n", last.empty() ? "" : "\n", row[0].c_str());
-			last = row[0];
-		}
-		std::printf("  %-28s %s\n", row[1].c_str(), row[2].c_str());
-	}
 	return DONE;
 }
 

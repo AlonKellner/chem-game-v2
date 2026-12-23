@@ -6,6 +6,7 @@
 #include <nlohmann/json.hpp>
 
 #include <filesystem>
+#include <functional>
 #include <map>
 #include <set>
 #include <string>
@@ -65,7 +66,25 @@ bool words_to_command(const std::string &line, json &command, std::string &why);
 bool words_to_session(const std::string &text, json &session, std::string &why); // (`why`: "line N: ...")
 bool is_words(const std::string &text); // a file in words, not JSON
 void print_words(bool as_json);
+// (Stage 718) what the word after `before` may be: a command first, then the lab's items, the verb's fields, its phrases' words
+std::vector<std::string> completions(const std::string &before, const std::vector<std::string> &items);
+
+// (Stage 718) a line from a terminal, edited (line_editor.cpp); plain lines from a pipe
+class LineEditor {
+public:
+	using Completer = std::function<std::vector<std::string>(const std::string &before)>;
+	explicit LineEditor(std::vector<std::string> history);
+	bool read(const std::string &prompt, std::string &line, const Completer &complete);
+
+private:
+	std::vector<std::string> history_;
+};
 void print_fields();
+
+// (Stage 718) on an open lab (lab.cpp): a command done, its laws compared (REFUSED, MOVED, said); what it reads; its state
+int command_on(cg_lab *lab, const json &command);
+void print_readings(cg_lab *lab, const std::vector<std::string> &items, size_t from, bool as_json);
+void print_state(cg_lab *lab, const std::vector<std::string> &items, size_t from, bool as_json);
 
 // the verbs: data.cpp, lab.cpp
 int version(const Args &a);
@@ -79,5 +98,6 @@ int read(const Args &a);
 int show(const Args &a);
 int export_(const Args &a);
 int diff(const Args &a);
+int shell(const Args &a);
 
 } // namespace chemsim

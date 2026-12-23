@@ -73,7 +73,7 @@ examples)
 	for v in $("$bin" help | sed -n 's/^  \([a-z]*\) .*/\1/p'); do
 		ex=$("$bin" help "$v" | sed -n '/^example:/{n;s/^  [^ ]* //;p;}')
 		[ -n "$ex" ] || { no "$v: no example"; continue; }
-		eval "exits 0 \"\$bin\" $ex"
+		eval "exits 0 \"\$bin\" $ex" < /dev/null
 	done ;;
 resume)
 	# (Stage 717) a lab saved and gone on with is the lab that never stopped: run --from and step against one run
@@ -130,6 +130,29 @@ sys.exit(1 if bad or len(got) != len(rows) else 0)' "$out/words.json" "$out/stdo
 	printf 'valve burner 1\n' > "$out/nobench.chem"; exits 2 "$bin" run "$out/nobench.chem"; grep -q 'names no bench' "$out/stderr" || no "no bench"
 	exits 2 "$bin" do "$here/short.chem" 'frobnicate flask'; grep -q 'no command "frobnicate"' "$out/stderr" || no "an unknown verb"
 	exits 0 "$bin" help words fields; grep -q '^  valve takes burner (required), to (required)' "$out/stdout" || no "help words fields" ;;
+shell)
+	# (Stage 718) a lab kept open, fed lines: the lab short.json's script makes, undo the lab before, save a save
+	exits 0 "$bin" -q run "$here/short.json" --digest; whole=$(cat "$out/stdout")
+	exits 0 "$bin" -q run "$here/lit.json" --save "$out/lit.json" --digest; lit=$(cat "$out/stdout")
+	printf 'heat flask with burner\n{"do": "valve", "burner": "burner", "to": 1}\nwait 30s\ndigest\nclock\n' > "$out/in"
+	exits 0 "$bin" shell data/benches/pressure.json < "$out/in"; [ "$(sed -n 1p "$out/stdout")" = "$whole" ] || no "shell: not short.json's lab"
+	[ "$(sed -n 2p "$out/stdout")" = "30.000 s" ] || no "clock"
+	printf 'wait 30s\nwait 10s\nundo\nundo\ndigest\nundo\nsave %s\nquit\nwait 1s\n' "$out/back.json" > "$out/in"
+	exits 0 "$bin" shell "$out/lit.json" < "$out/in"; [ "$(cat "$out/stdout")" = "$lit" ] || no "undo: not the lab before"
+	grep -q 'nothing to undo' "$out/stderr" || no "undo past the start"
+	exits 0 "$bin" diff "$out/lit.json" "$out/back.json"; grep -q '^the same lab' "$out/stdout" || no "save in the shell"
+	printf 'read flask celsius\nshow flask --json\nexport wide\n' > "$out/in"
+	exits 0 "$bin" shell "$out/lit.json" < "$out/in"; grep -q '^flask celsius ' "$out/stdout" || no "read in the shell"
+	grep -q '"format": "chemsim-show/1"' "$out/stdout" || no "show --json in the shell"
+	printf 'heat flask with no_such_burner\nwait 30\nwait 1s\ndigest\n' > "$out/in"
+	exits 1 "$bin" shell "$out/lit.json" < "$out/in"; [ "$(wc -l < "$out/stdout")" = 1 ] || no "the shell stopped at a refusal"
+	grep -q 'wants its unit' "$out/stderr" || no "the shell's refusal not said"
+	exits 2 "$bin" shell; exits 2 "$bin" shell no_such_file.json; exits 2 "$bin" shell "$here/short.json" < /dev/null ;;
+tty)
+	# (Stage 718, q207) the shell's keys on a pseudo-terminal (chemsim_tty.py)
+	exits 0 "$bin" -q run "$here/lit.json" --save "$out/lit.json" --digest
+	python3 -I "$here/chemsim_tty.py" "$bin" "$out/lit.json" "$out/history" > "$out/tty" 2>&1 || { no "the shell on a terminal"; cat "$out/tty" >&2; }
+	grep -q 'the clock at 60' "$out/tty" || no "the clock after two waits of 30 s" ;;
 *) no "no case $case"; ;;
 esac
 exit $failed

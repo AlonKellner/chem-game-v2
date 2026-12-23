@@ -93,6 +93,8 @@ const std::vector<Verb> &verbs() {
 				"export pressure.save.json --format wide", { "--format", "--out" }, {}, export_ },
 		{ "diff", "diff SAVE SAVE [--json]", "what differs between two labs, item by item (the same digest: the same lab)", "",
 				"diff pressure.save.json later.save.json", {}, { "--json" }, diff },
+		{ "shell", "shell BENCH|SAVE", "a lab kept open: commands one by one, the clock moved by hand, undo, save (help in it)", "",
+				"shell pressure.save.json", {}, {}, shell },
 		{ "check", "check FILE... [--json]", "each file held to the format it names (\"format\": \"chem-bench/2\" ...)", "",
 				"check data/benches/lab.json data/sessions/demo.json", {}, { "--json" }, check },
 		{ "species", "species [QUERY] [--json]", "the built-in species: id, formula, phase, charge, molar mass (QUERY: a part of an id or a formula)", "",
