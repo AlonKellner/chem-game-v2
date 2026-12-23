@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 1061; vapour's accepted pace allowance is on main ahead of Stage 827)
+
+- `docs/TDD_1061_VAPOURS_ALLOWANCE_ON_MAIN.md`. No behaviour of the lab and no record of it moves.
+- `data/pace.json`: vapour's owed `work_most` at 100x is 86,190,476, as accepted by the inbox on the user's behalf (request
+  729, and again for main with Stage 881 in it); Stage 998 mends it.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
