@@ -69,7 +69,20 @@ auto Ui::Impl::default_view() const -> View {
 	const std::optional<Rect> placed = placed_bounds();
 	// nothing placed: the bench's middle at EMPTY_SCALE (Stage 679: the room all of the screen, its middle the bench's no
 	// longer; Stage 290's "the room's middle" was the bench's)
-	return placed ? view_fit(VIEW_ROOM, ViewRoom{ placed->x, placed->y, placed->w, placed->h }) : view_centred_on(VIEW_ROOM, BENCH.cx(), BENCH.cy(), EMPTY_SCALE);
+	View v = placed ? view_fit(VIEW_ROOM, ViewRoom{ placed->x, placed->y, placed->w, placed->h }) : view_centred_on(VIEW_ROOM, BENCH.cx(), BENCH.cy(), EMPTY_SCALE);
+	// (Stage 779, the mockup) the bench at the screen's foot: its top BENCH_SHOWN px over the screen's bottom
+	const float top = BENCH.y + static_cast<float>(view.rows) * square() - stand_px();
+	float want = top - (VIEW_ROOM.y + VIEW_ROOM.h - BENCH_SHOWN - VIEW_ROOM.y) / v.scale;
+	if (placed) {
+		// never past what is placed: its foot (a condenser's outlet, a vessel on a back row seen close) kept on the screen,
+		// PLACED_CLEAR px over its foot
+		want = std::max(want, placed->y + placed->h - (VIEW_ROOM.h - PLACED_CLEAR) / v.scale);
+	}
+	if (want < v.y) {
+		v.y = want; // (what is placed only goes down the screen, onto the bench at its foot)
+		v = view_within(v, VIEW_ROOM);
+	}
+	return v;
 }
 
 auto Ui::Impl::room_at(float x, float y) const -> bool {
@@ -253,7 +266,7 @@ auto Ui::Impl::paint_notices() -> void {
 			if (line.size() > 42) {
 				line = line.substr(0, 40) + ".."; // short of the lights' button (Stage 90)
 			}
-			text(1230, 40, line, level_colour(n->level), 15);
+			text(MENU_X + 16, MENU_CARD.y + MENU_CARD.h - 14, line, level_colour(n->level), 14); // (Stage 779: the clock's menu's foot)
 			break;
 		}
 	}

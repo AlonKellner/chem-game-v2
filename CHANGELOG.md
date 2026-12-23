@@ -1,5 +1,19 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 779; the screen as the approved mockup)
+
+- `docs/TDD_779_THE_MOCKUP.md`, GAME_SPEC §13.1 "The look: the approved mockup"; the roadmap's T-UI-1b. The user looked at
+  Stage 679 (2026-12-22): "it doesn't look like the mockup, which was way more pretty"; the inbox closed all nine
+  differences with the mockup's choice (question 335). No behaviour of the lab moves: no session's digest. The screen's
+  records do (O4's, the smooth walk's, the carries'): made again on main's run and listed for approval.
+- **No top bar**: the goals' pill and the clock's pill float over the room; the clock's pill opens **a menu** of the
+  bar's other controls. The booknotes are narrow upright tabs; Supplies, Storage and the menu dark floating cards.
+- **Supplies in four columns of light tiles**, a reagent a tube in its contents' own colour as the optics give it.
+- **What is chosen is told on a card beside it** (its first reading large, its level a gauge), a gas burner's gas and
+  air as two knobs; the details' panel in full behind its booknote and in the debug view.
+- **The bench's front down to the screen's foot.** The draw list's Rect has rounded corners and a shadow, its Text bold
+  and upright styles (the same ABI: `width` and `count`, unused for them before).
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.

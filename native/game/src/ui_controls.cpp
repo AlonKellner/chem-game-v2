@@ -9,7 +9,7 @@ namespace lab {
 
 auto Ui::Impl::cabinet_rows() const -> int {
 	// (Stage 241) its supplies' boxes, then its parts' (refresh counts them)
-	return (cabinet_count + static_cast<int>(cabinet_parts.size()) + 1) / 2;
+	return (cabinet_count + static_cast<int>(cabinet_parts.size()) + CAB_COLS - 1) / CAB_COLS;
 }
 
 auto Ui::Impl::tab_press(float x, float y) -> bool {
@@ -23,11 +23,11 @@ auto Ui::Impl::tab_press(float x, float y) -> bool {
 }
 
 auto Ui::Impl::cabinet_box(int k) const -> std::optional<Rect> {
-	const int row = k / 2 - std::clamp(cabinet_from, 0, cabinet_most_from());
+	const int row = k / CAB_COLS - std::clamp(cabinet_from, 0, cabinet_most_from());
 	if (row < 0 || row >= cabinet_shown_rows()) {
 		return std::nullopt;
 	}
-	return Rect{ CABINET.x + 10 + static_cast<float>(k % 2) * (CAB_BOX + 8), CAB_TOP + static_cast<float>(row) * CAB_ROW, CAB_BOX, CAB_BOX };
+	return Rect{ CABINET.x + 16 + static_cast<float>(k % CAB_COLS) * (CAB_BOX + CAB_GAP), CAB_TOP + static_cast<float>(row) * CAB_ROW, CAB_BOX, CAB_BOX };
 }
 
 auto Ui::Impl::cabinet_thumb() const -> Rect {

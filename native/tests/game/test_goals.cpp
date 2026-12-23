@@ -307,7 +307,7 @@ TEST_CASE("goals: on the screen: a slot for each, a drop onto a slot, the player
 	CHECK(ui->draw().text.find(std::string("\0met\0", 5)) == std::string::npos); // nothing met yet
 	// a notice part hears one goal, by its id
 	click("tab:parts"); // (Stage 241: the parts, the cabinet's, in their tab)
-	drag("drawer:notice", "square:0,0");
+	drag("drawer:notice", "square:10,0"); // (Stage 779: right of the Supplies card, 512 px wide)
 	click("edit:level:event");
 	click("edit:item:crystals");
 	click("edit:set");

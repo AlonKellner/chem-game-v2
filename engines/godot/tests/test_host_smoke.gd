@@ -486,7 +486,7 @@ func test_the_game_resumes_where_it_was_left() -> void:
 	var path := "user://resume-test/resume.json"
 	var lab := _resuming(path)
 	await wait_process_frames(2)
-	var at := lab.locate("notebook")
+	var at := lab.reveal("notebook") # (Stage 779: in the clock's menu)
 	lab.pointer(at.x, at.y, true)
 	lab.pointer(at.x, at.y, false)
 	lab.frame(1.0 / 60.0)
@@ -628,7 +628,7 @@ func test_frames_advance_the_clock_and_keep_every_total() -> void:
 	assert_gt(int(JSON.parse_string(_lab.report())["step"]), int(report["step"]))
 
 func test_the_engines_mouse_reaches_the_screen() -> void:
-	var at := _lab.locate("pause")
+	var at := _lab.reveal("pause") # (Stage 779: in the clock's menu, opened from its pill)
 	var press := InputEventMouseButton.new()
 	press.button_index = MOUSE_BUTTON_LEFT
 	press.pressed = true
@@ -760,7 +760,7 @@ func test_a_level_pack_in_its_folder_is_listed_named_by_it() -> void: # (Stage 2
 
 func test_tab_moves_the_keyboards_focus_and_the_tree_is_published() -> void: # (Stage 262, GAME_SPEC §13.18)
 	var tree: Array = _lab.elements()
-	assert_gt(tree.size(), 10, "the screen's elements")
+	assert_gt(tree.size(), 4, "the screen's elements") # (Stage 779: the bar's controls in the clock's menu, shut)
 	var tab := InputEventKey.new()
 	tab.pressed = true
 	tab.keycode = KEY_TAB

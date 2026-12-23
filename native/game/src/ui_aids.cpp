@@ -42,8 +42,10 @@ auto Ui::Impl::type_search(Ui::Key key, uint32_t codepoint) -> bool {
 auto Ui::Impl::paint_search(int which) -> void {
 	const Rect r = search_rect(which);
 	const std::string &q = which == 1 ? supplies_query : storage_query;
-	rect_fill(r, PANEL_FILL);
-	outline(r, search_focus == which ? GUIDE : GRID, search_focus == which ? 2.0f : 1.0f);
+	card(r, PANEL_FILL, r.h / 2.0f); // (Stage 779, the mockup: a rounded field, lit while typed in)
+	if (search_focus == which) {
+		outline(r, GUIDE, 2.0f);
+	}
 	text(r.x + 8, r.y + 18, q.empty() && search_focus != which ? "search" : q + (search_focus == which ? "_" : ""), q.empty() ? DIM : INK, 14);
 }
 

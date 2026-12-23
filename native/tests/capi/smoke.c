@@ -336,11 +336,12 @@ int main(void) {
 	}
 	/* Stage 13: signals with the pointer and the keys: a timer of 2 s out of the drawer, an alarm, a wire between them */
 	float x = 0, y = 0, x1 = 0, y1 = 0;
-	const char *drags[][2] = { { "drawer:timer", "square:0,0" }, { "drawer:alarm", "square:3,0" } };
+	const char *drags[][2] = { { "drawer:timer", "square:2,0" }, { "drawer:alarm", "square:3,0" } }; /* (Stage 779: the two right of the Supplies card, 512 px wide, as a hand reveals it) */
 	for (int i = 0; i < 2; ++i) {
 		/* (Stage 679) the drawer's box in Supplies, shut behind its booknote: revealed as a hand reaches it */
-		if (!cg_ui_reveal(ui, drags[i][0], &x, &y) || !cg_ui_locate(ui, drags[i][1], &x1, &y1)) {
-			fprintf(stderr, "not on the screen: %s or %s\n", drags[i][0], drags[i][1]);
+		const int revealed = cg_ui_reveal(ui, drags[i][0], &x, &y), to = revealed && cg_ui_locate(ui, drags[i][1], &x1, &y1);
+		if (!revealed || !to) {
+			fprintf(stderr, "not on the screen: %s\n", !revealed ? drags[i][0] : drags[i][1]);
 			return 1;
 		}
 		cg_ui_pointer(ui, x, y, CG_POINTER_DOWN);
@@ -434,7 +435,7 @@ int main(void) {
 	cg_ui_set_threaded(ui, 1, 6.0);
 	signals.size = sizeof signals;
 	if (cg_ui_signals(ui, &signals) == CG_OK && signals.paused != 0) { /* (the alarm's pause, kept by the screen: the clock set going) */
-		if (!cg_ui_locate(ui, "pause", &x, &y)) {
+		if (!cg_ui_reveal(ui, "pause", &x, &y)) { /* (Stage 779: in the clock's menu, opened as a hand reaches it) */
 			fprintf(stderr, "the pause button is not on the screen\n");
 			return 1;
 		}

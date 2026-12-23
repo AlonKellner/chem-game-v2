@@ -294,12 +294,13 @@ CG_API const char *cg_ui_playing(cg_ui *ui);
 CG_API const char *cg_ui_play_shot(cg_ui *ui);
 
 enum {
-	CG_DRAW_RECT = 0, /* x, y, w, h: filled */
+	CG_DRAW_RECT = 0, /* x, y, w, h: filled. (Stage 779) width from 2 up: its corners' radius; count: a soft shadow's reach */
 	CG_DRAW_OUTLINE = 1, /* x, y, w, h; width */
 	CG_DRAW_LINE = 2, /* from (x, y) to (w, h); width */
 	CG_DRAW_POLYGON = 3, /* points[2 * first .. 2 * (first + count)): filled */
 	CG_DRAW_CIRCLE = 4, /* centre x, y; radius w: filled */
-	CG_DRAW_TEXT = 5, /* text + first, count bytes (also NUL-ended); baseline starts at x, y; size h */
+	CG_DRAW_TEXT = 5, /* text + first, count bytes (also NUL-ended); baseline starts at x, y; size h. (Stage 779) width: 1
+	                     plain, 2 bold, 3 turned a quarter (reading upward, about its start), 4 bold and turned */
 	CG_DRAW_IMAGE = 6 /* (Stage 61) images[first] stretched over x, y, w, h: a picture the screen paints */
 };
 

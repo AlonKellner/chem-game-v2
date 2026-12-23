@@ -113,7 +113,7 @@ TEST_CASE("booknotes: the pointer over a booknote opens its panel beside it; ove
 	float x = 0.0f, y = 0.0f;
 	REQUIRE(reach::locate(*ui, "search:supplies", x, y));
 	CHECK(x > 112.0f);
-	CHECK(x < 124.0f + 240.0f);
+	CHECK(x < 60.0f + 512.0f); // (Stage 779: at the top of the cabinet's card, to its right)
 	CHECK(ui->name_at(x, y) == "search:supplies");
 	ui->pointer(x, y, false); // over the panel: it stays
 	CHECK(seen(*ui, "search:supplies"));
@@ -257,56 +257,67 @@ TEST_CASE("booknotes: with the details shut, the tutorial's card and checks stay
 	CHECK(reach::locate(*p.ui, "tutorial:card", x, y));
 }
 
-TEST_CASE("booknotes: a supply's glass in an open Supplies is seen through as the cabinet's wall, as it was beside the bench (Stage 679)") {
+// (Stage 779, the mockup; inbox q335 b) a supply vessel in an open Supplies is a tile the screen paints, not glass the pass
+// draws: no body of it in the scene, with no picture made (Stage 679's glass drawn by the pass there replaced)
+TEST_CASE("booknotes: a supply vessel in an open Supplies is a painted tile, no body in the optics' scene (Stage 779)") {
 	std::unique_ptr<lab::Ui> ui = opened();
 	float x = 0.0f, y = 0.0f;
 	REQUIRE(reach::locate(*ui, "booknote:supplies", x, y));
 	ui->pointer(x, y, false);
 	REQUIRE(reach::locate(*ui, "item:flask", x, y));
 	ui->pointer(x, y, false); // (over it: Supplies stays open)
-	const auto truth = [&](float px, float py, double rgb[3]) { lab::optics_truth(ui->optics(), static_cast<int>(px), static_cast<int>(py), rgb); };
-	double at[3] = {}, wall[3] = {};
-	truth(x, y + 20.0f, at); // (low in the flask: through its glass)
-	truth(x, 1060.0f, wall); // (the cabinet's foot, where nothing stands)
-	CHECK(at[0] + at[1] + at[2] < wall[0] + wall[1] + wall[2]); // (its glass is drawn by the pass, at 1x too: it was not)
-	CHECK(at[0] + at[1] + at[2] > 0.6 * (wall[0] + wall[1] + wall[2])); // (and seen through: not dark)
+	ui->frame(1.0 / 60.0);
+	const lab::OpticsScene &scene = ui->optics();
+	CHECK(lab::optics_body(scene, "supply:flask") < 0);
+	CHECK(lab::optics_body(scene, "supply:acid") < 0);
 }
 
-TEST_CASE("booknotes: a supply's picture is made where Supplies opens: its glass seen through, as light as the wall beside it, not dark (Stage 679)") {
+// (Stage 779, the mockup; inbox q335 b) Supplies' tiles are light cards with simple icons: a vessel a tube, its contents
+// in their own colour as the optics give them (not a hand-picked colour), an empty one the tube alone; no picture of it
+TEST_CASE("booknotes: a supply vessel's tile is a light card with a tube in its contents' own colour as the optics give it, an empty one's the tube alone (Stage 779)") {
 	std::unique_ptr<lab::Ui> ui = opened();
-	ui->capture_pictures();
-	float x = 0.0f, y = 0.0f;
+	float x = 0.0f, y = 0.0f; // (no picture made: a vessel's tile needs none)
 	REQUIRE(reach::locate(*ui, "booknote:supplies", x, y));
 	ui->pointer(x, y, false);
 	ui->frame(1.0 / 60.0);
-	REQUIRE(reach::locate(*ui, "item:flask", x, y));
-	const lab::DrawList &d = ui->draw();
-	const lab::DrawCommand *pic = nullptr;
-	for (const lab::DrawCommand &c : d.commands) {
-		if (c.type == lab::DrawCommand::Image && x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h) {
-			pic = &c;
+	// the fills painted in a tile about where the name is, and whether a picture is
+	const auto tile = [&](const std::string &name, std::vector<uint32_t> &fills, bool &picture) {
+		fills.clear();
+		picture = false;
+		if (!reach::locate(*ui, name, x, y)) {
+			lab::scroll_to(*ui, name); // (lower in Supplies: scrolled to)
+			ui->frame(1.0 / 60.0);
 		}
-	}
-	REQUIRE(pic != nullptr);
-	const lab::DrawImage &im = d.images[static_cast<size_t>(pic->first)];
-	const auto light = [&](int px, int py) {
-		const size_t at = (static_cast<size_t>(py) * static_cast<size_t>(im.w) + static_cast<size_t>(px)) * 3;
-		return static_cast<int>(im.rgb[at]) + im.rgb[at + 1] + im.rgb[at + 2];
+		REQUIRE_MESSAGE(reach::locate(*ui, name, x, y), name);
+		const lab::DrawList &d = ui->draw();
+		for (const lab::DrawCommand &c : d.commands) {
+			const bool in = x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h;
+			picture = picture || (c.type == lab::DrawCommand::Image && in);
+			if (c.type == lab::DrawCommand::Rect && c.w < 40.0f && c.x >= x - 60.0f && c.x + c.w <= x + 60.0f && c.y >= y - 60.0f && c.y + c.h <= y + 60.0f) {
+				fills.push_back(c.color); // (the tube's contents: a card narrower than the tile, within it)
+			}
+		}
 	};
-	const int corner = light(1, im.h - 2); // (the wall, where nothing stands)
-	int least = 765;
-	for (int py = im.h / 2; py < im.h * 3 / 4; ++py) {
-		least = std::min(least, light(im.w / 2, py)); // (down the flask's middle, through its glass)
-	}
-	int darkest = 765;
-	for (int py = 0; py < im.h; ++py) {
-		for (int px = 0; px < im.w; ++px) {
-			darkest = std::min(darkest, light(px, py));
-		}
-	}
-	CHECK(corner > 400);
-	CHECK(darkest < corner - 60); // (the flask is in it: its glass's edges)
-	CHECK(least > corner * 6 / 10); // (and seen through, not dark)
+	const auto rgb = [](uint32_t c) { return std::array<int, 3>{ static_cast<int>(c >> 24), static_cast<int>((c >> 16) & 0xffu), static_cast<int>((c >> 8) & 0xffu) }; };
+	std::vector<uint32_t> fills;
+	bool picture = true;
+	tile("item:flask", fills, picture);
+	CHECK_FALSE(picture);
+	CHECK(fills.empty()); // (empty: the tube alone)
+	tile("item:bromothymol", fills, picture);
+	CHECK_FALSE(picture);
+	REQUIRE(fills.size() == 1u);
+	const auto dyed = rgb(fills[0]);
+	CHECK(std::max({ dyed[0], dyed[1], dyed[2] }) - std::min({ dyed[0], dyed[1], dyed[2] }) > 60); // (an indicator: coloured, as the optics give it)
+	tile("item:jar", fills, picture);
+	REQUIRE(fills.size() == 1u);
+	const auto green = rgb(fills[0]);
+	CHECK(green[1] > green[0]); // (malachite, green)
+	CHECK(green[1] > green[2]);
+	tile("item:acid", fills, picture);
+	REQUIRE(fills.size() == 1u);
+	const auto clear = rgb(fills[0]);
+	CHECK(clear[0] + clear[1] + clear[2] > 3 * 200); // (a colourless acid: as light as water)
 }
 
 namespace {

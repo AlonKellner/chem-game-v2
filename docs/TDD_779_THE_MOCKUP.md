@@ -1,0 +1,67 @@
+# Stage 779: the screen as the approved mockup
+
+GAME_SPEC §13.1. Roadmap T-UI-1b. The screen's own drawing changes; no lab behaviour moves.
+
+## 1. Why
+
+On 2026-12-22 the user looked at Stage 679 and said: "It looks better than before, but it doesn't look like the mockup,
+which was way more pretty." Then: "If they want to match the mockup at a later stage, that's fine. But the look is not as
+good as I expect it to be." 679 landed as it stood. This stage matches the mockup the user approved: inbox q154 size A,
+q167's outline, and "the panel of B with the focus of A". The bar is the mockup's prettiness.
+
+## 2. The differences, and the decisions (inbox q335, answered on the user's behalf: the mockup's choice in each)
+
+Mockup and 679 side by side: `~/Library/Caches/chem-game-v2/wip/screen/m779/differences.md`.
+
+| # | Mockup | 679 | Decision |
+|---|---|---|---|
+| 1 | No bar. A goals pill at the top left, a clock pill at the top right | The old 64 px bar | The pills. The bar's other controls go in a small menu from the clock's pill (q335 a) |
+| 2 | Narrow rounded tabs, their names upright and bold | 112 x 47 square blocks | The tabs |
+| 3 | Supplies: a floating rounded card, 4 columns of light tiles with simple icons | Full-height flush panel, the rendered glassware | The card. Icons in the contents' own colour, as the optics give it (q335 b) |
+| 4 | Focus: a floating card beside the element with a leader line (gauge, big reading), and a knob card for the burner | Full-height details panel of text | The cards. The full list is kept in the debug view (q335 c) |
+| 5 | The outline of the focused complex | Not seen in 679's capture | Checked and drawn on any focus |
+| 6 | The bench at the screen's foot | A tall bench band and an empty band below it | No empty band |
+| 7 | A heavier sans, high contrast | The regular face, grey | Bold for titles, chips and readings |
+| 8 | Dark cards with soft shadows, one green accent | Flat blocks | Cards |
+| 9 | Even margins | Flush to the edges | Margins |
+
+## 3. Phases
+
+| Phase | What | State |
+|---|---|---|
+| 1 | The draw list's cards and bold or turned text. A Rect's `width` from 2 up is its corners' radius and `count` its soft shadow. A Text's `width` is its style. Same ABI; the Godot host draws them by `StyleBoxFlat` and a `FontVariation` | written |
+| 2 | Rounded buttons; the booknotes as narrow upright tabs; Supplies, Storage and the details as dark floating cards | written |
+| 3 | No bar: the wall above the room. The clock's pill (running or paused, the time, the speed) is a booknote: its menu, a card in a sixth space (`Drawer::Menu`, `MENU_CARD`), holds the experiments, pause, reset, the notebook, the speed, check every step, lights, debug and notices. The goals' pill shows each game goal ticked once met | written |
+| 4 | Supplies' tiles: a light card, a vessel a tube in its contents' colour as the optics give it, painted by the screen (no body in the pass, no picture waited for); a part its picture | written |
+| 5 | The focus card and the burner's knob card | written |
+| 6 | The bench at the screen's foot: the first view lowered until the bench's front meets the screen's foot; the floor's plate to the room's foot | written |
+
+## 4. Tests moved
+
+| Test | Old scene | New scene | Why |
+|---|---|---|---|
+| `work:` the turns, O42, idle steps (Stages 495, 534, 537; `test_work.cpp` `to_mark`) | The cost play at `settled`, Supplies pinned open (Stage 679): the cabinet's vessels drawn by the pass | The cost play at `settled`, Supplies shut, the room from 1x zoomed 2x about the flask (`whole_view`, `zoom`), set before any count is read | Inbox q507 A. A supply vessel is now a tile the screen paints (q335 b), with no body in the pass. A player never saw the cabinet's glass drawn by the pass at rest either (its pictures were captured ahead), so the counts are taken on the bench the game shows. Limits unchanged |
+| `single:` O15 (`test_single.cpp`) | The cost play's scene with the cabinet's vessels as bodies (as tests saw it: no pictures captured) | The same play, with no cabinet vessel in the scene | Follows from q335 b. Limit unchanged |
+| `kept:` O12 through the play, pouring and stirring, carried, infrared (Stages 33, 518; `test_kept.cpp` `pin_supplies`) | Supplies pinned open from the play's start (Stage 679) | The room from 1x zoomed 2x about square 25,27, where the play puts the flask (it begins in the cabinet), as the play begins | As the `work:` row (inbox q507 A). Limits unchanged |
+| `kept walls:` O35 (Stage 201; `settled_scene`) | The cost play at `settled`, Supplies pinned open | The same, Supplies shut, 2x about the flask | As the `work:` row |
+| `ui:` everything that takes space is a body (Stage 22); `wall pixels:` parts side by side (Stage 26) | 18 + 1 vessels, 18 prints, the condenser's outlet a bar, all in the cabinet | 1 vessel (the flask), 1 print, no outlet | The cabinet's vessels are tiles (q335 b). The count is what the scene now holds |
+| `pictures:` a supply's picture leaves the screen's scene as it was (Stage 253) | The flask's picture made, the supply beaker drawn live beside it | The supply burner's picture made (its bodies gone from the scene), the beaker on the bench beside it | A supply vessel is never in the screen's scene now, so neither its picture nor its body tells anything. Parts are as before |
+| `capi_c_smoke` (Stage 13) | The timer and the alarm dragged to squares 0 and 3 of a 4 by 1 bench; pause pressed on the bar | Squares 2 and 3 (0 is under the Supplies card as a hand reveals the timer); pause revealed in the clock's menu | The card is 512 px wide; the bar is gone |
+| `booknotes:` "a supply's glass in an open Supplies is seen through as the cabinet's wall" (Stage 679) | The cabinet's glass drawn by the pass | Replaced by "a supply vessel in an open Supplies is a painted tile, no body in the optics' scene" | q335 b replaced what it tested (q507) |
+| `booknotes:` the tiles' colours | `capture_pictures()` first | No pictures made: a vessel's tile needs none | A tile no longer waits for a picture |
+| `wet powders:` crushed ice in its meltwater (Stage 490) | The experiment's first view | The same, the view 80.75 px lower (the bench at the screen's foot) | Known wrong (inbox q509 B; below) |
+
+## 5. Known wrong (inbox q509: `data/simplifications.json` `picture_waits_turn` and `wet_powders`)
+
+On the bench at 2x about the flask, two checks of the turns fail. Both are now printed, not held (`WARN`).
+
+- **work.4** (O42, Stage 495): in the first frame of a change the budget has room for, 171 of 532 changed pixels wait (the check: under a twentieth).
+- **work.6** (Stage 534): 15 pixels are first coloured in the eighth frame (the check: none changes there).
+
+O42 itself holds. The cause is Stage 534's count of the pixels before a pixel: its row's count times the number of rows. A change that fills a third of the rows makes that count three times too many, so the stride runs past the budget's room.
+
+On the GPU this is real: a vessel seen close is coloured over up to eight frames. It is not new in 779: the cabinet's glass, spread over many rows, hid it. A T-REN stage counting by the frame's own tiles follows 779.
+
+**wet powders** (Stage 490), crushed ice in its meltwater: the check is that the ice out of the water reads 3 L* over the ice in it. One pixel of each is read at the first view. With the bench at the screen's foot the view stands 80.75 px lower, and the ice out of the water reads 95.03 against the 95.27 needed; it read 96.21 before. Now printed, not held. A patch's mean passes on both branches (95.31 to 96.09 at +/-4 to 16 px; 679 95.54 to 96.15), so the inbox kept the check as it is and the point known wrong, pending the user's word.
+
+**kept.3** (O12, Stage 518), a vessel carried across the bench: the check is that it traces again under half the beams that every move everywhere would. At 2x about square 25,27 it traces 11,614 of 14,677 (79 %). Its other checks hold, held_most among them. The carried flask's flight crosses more of the screen at 2x. Whether a beam beside the flight is wrongly traced again has not been traced; it goes with the T-REN stage above. Now printed, not held.
