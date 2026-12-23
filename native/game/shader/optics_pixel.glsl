@@ -11715,11 +11715,6 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 				} else {
 					now = batch(q, PROXY_POINTS, 0.5, cuts);
 				}
-#ifdef OPTICS_CORRECTIONS_APART
-				if (std::getenv("PROBE_CORNER") != nullptr && floor(q.x) == 876.0 && floor(q.y) == 980.0) { // PROBE
-					std::fprintf(stderr, "PROX read %d now %.17g,%.17g,%.17g fixed %.17g,%.17g,%.17g tap %d count %g\n", int(read), to_double(now.x), to_double(now.y), to_double(now.z), to_double(pair.fixed_estimate.x), to_double(pair.fixed_estimate.y), to_double(pair.fixed_estimate.z), int(tap_on), to_double(tap_count));
-				}
-#endif
 				tap_on = false;
 				anim = vec4(0.0);
 				tap = vec4(0.0);
