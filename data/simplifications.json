@@ -553,6 +553,15 @@
 			"error": "Against the glass's own transient (the fin equation in time over half-millimetre nodes), a wall two minutes into cooling: the wet wall's mean within 0.15 K, the dry wall's 0.4 K cooler, the profile off a node by at most 1.8 K; a cold finger's deposit edge to a knot, about 3 % of the wall's height"
 		},
 		{
+			"id": "glass_cracks",
+			"about": "model",
+			"touches": [
+				"all"
+			],
+			"text": "Glass that cracks (Stage 714): a wall cell's stress the greatest of its steady slab's parabola, a sudden contact's step at the contact temperature (carried and fading over the slab's own time) and its hoop departure along a shell held to its neighbours; its strength its maker's rated quench step in water at 20 °C; a crack a fixed slit, drawn over 0.3 s",
+			"error": "The glass's own transient through its thickness (a slab of nodes) not solved: the onset's fade is its first mode's; the floor and its corner a cell's one temperature, so the hoop term starts half a wave over its foot; the maker's rating read as a quench into 20 °C water, its conditions unstated; one strength a material, no flaw statistics (every DURAN beaker cracks at the same step); a crack does not grow or join others"
+		},
+		{
 			"id": "pour_stream_free",
 			"about": "model",
 			"touches": [

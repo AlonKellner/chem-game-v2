@@ -7,6 +7,7 @@
 #include "lab/tables.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 
@@ -32,9 +33,10 @@ inline std::string inspector_catalogue() {
 	return json{ { "format", "chem-experiments/1" }, { "experiments", experiments } }.dump();
 }
 
+// (Stage 679) as a hand finds it: in a shut panel, by its booknote
 inline bool on_screen(lab::Ui &ui, const std::string &what) {
 	float x = 0.0f, y = 0.0f;
-	return ui.locate(what, x, y);
+	return reach::locate(ui, what, x, y);
 }
 
 inline const json &spec_of(lab::Ui &ui, const std::string &id) {
