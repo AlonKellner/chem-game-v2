@@ -34,6 +34,108 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.904.1 (2026-12-23, Stage 899; a tooling change's gate leaves main the tests earlier lands left)
+
+- `docs/TDD_899_THE_CHANGE_ALONE.md`. Tooling only: no behaviour of the lab and no record moves.
+- A gate whose tree differs from main's in nothing of the game no longer runs the long tests main has yet to run.
+
+## 0.904.0 (2026-12-23, Stage 904; a lone branch's train failed on a golden entry whose records come out the same is not run again)
+
+- `docs/TDD_904_SAME_RECORDS_NOT_AGAIN.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch made again for the golden records its CI failed on, whose records come out the same, is left out with
+  the why (the entry's pace or time) instead of riding CI a second time.
+
+## 0.893.11 (2026-12-22, Stage 741; the sessions' hooks)
+
+- `docs/TDD_741_SESSION_HOOKS.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A background session never sits idle with nothing to wake it, nor in a long foreground wait** (the user, 2026-12-22,
+  Flow's proposal B): `.claude/settings.json`'s Stop hook tells a session once when its status line names a wait and
+  nothing is in flight to wake it; its PreToolUse hook refuses foreground sleeps of 240 s or more, polling loops and
+  foreground `make land`/`ask-wait`/`remote.py wait` (`tools/session_hooks.py`). Never the Inbox; never a loop. Lost
+  wake-ups were 14 % of the sessions' waits.
+
+## 0.893.10 (2026-12-22, Stage 766; a solid melts where it touches a hot floor)
+
+- `docs/TDD_766_MELTS_WHERE_IT_TOUCHES.md` (GAME_SPEC §11 "A powder bed"; Mishap's finding, the inbox's question 345 A).
+  Only what lies is a floor's bed: ice its melt bears floats, and the floor under it is its melt's. A solid touching a
+  floor over its melting point melts there, through its melt (convection, and the solvent's boiling). heating_curve's
+  ice beaker: its floor's glass at most 204 °C under its ice (was 810 °C), no hotter than under its boiling water (250 °C);
+  the first melt at 40.7 s (was 166.5 s).
+
+## 0.893.9 (2026-12-22, Stage 718; chemsim shell)
+
+- `docs/TDD_718_CHEMSIM_SHELL.md` (T-HEAD-4, R-HEAD-1; line editing the inbox's q207 A). No behaviour of the lab and no
+  record moves.
+  - **`chemsim shell BENCH|SAVE`**: a lab kept open, commands in words one by one, `read`, `show`, `export`, `digest`,
+    `clock`, `save FILE`, `undo`; on a terminal, chemsim's own line editor: arrows, home and end, the history, Tab
+    completing commands, the lab's items and fields.
+
+## 0.893.8 (2026-12-22, Stage 717; chemsim in words, and a save's state)
+
+- `docs/TDD_717_CHEMSIM_WORDS.md` (T-HEAD-3, R-HEAD-1; the inbox's q202 A). No behaviour of the lab and no record moves.
+  - **Scripts and commands in words**: `heat flask with burner`, `wait until flask above 95C, at most 15m`, `pour beaker
+    into flask 50mL`; any command as its verb and its fields by name (`heat burner burner vessel flask`); units turned
+    into each field's own, a bare number refused where a unit is meant. `chemsim help words` lists the phrases,
+    `check --json SCRIPT.chem` the JSON each line means.
+  - **On a save**: `step SAVE --for 60s`, `do SAVE 'valve burner 0'`, `read`, `show`, `export`, `diff`; `run --from
+    SAVE` goes on from where a save stood, `run --until 15m` stops the lab's clock there.
+
+## 0.893.7 (2026-12-22, Stage 758; a split vessel's sides seen as they run across)
+
+- `docs/TDD_758_SIDES_SEEN.md` (GAME_SPEC §6 Side by side; SM1; the user's q293 and the inbox's q344 B). Clears the
+  sides row Stage 704 left standing (82.2 by eye).
+  - **The clock at half time at most while open sides run across**, two lab seconds at most: the exchange, over in
+    0.3 lab s, plays over some 0.6 s of the screen's.
+  - **The layer new at a side's end grows**: drawn in from the side's own colour over 0.3 s, each layer the lab's
+    thickness.
+  - **A split side's surface stays drawn** once a layer is graded under it (its empty film is in no band).
+
+## 0.893.6 (2026-12-22, Stage 698; Stage 588's rows recorded as standing)
+
+- `docs/TDD_698_588_ROWS_STANDING.md` (GAME_SPEC §18 SM1). Records only.
+  - **Three of main's SM1 rows from Stage 588's merge recorded as standing**, owner Smooth (the user, inbox request 179):
+    alum 18 (crucible, 19.1), quota 6 (beaker, 53.5), iodine_clock 12 (c2, 7.0). specific_heat 6 is gone since Stage
+    666. All are fixed forward in Smooth's stage after Stage 679.
+
+## 0.893.5 (2026-12-22, Stage 745; glass on the bench)
+
+- `docs/TDD_745_GLASS_ON_THE_BENCH.md` (GAME_SPEC §13.22; T-SOUND-1, R-SOUND-1). No record moves.
+- **Glass rings in its own modes**: every glassware size solved at build time as a thin shell of its own outline
+  (`data/glass_modes.json`, `chem_tool glass-modes`, ctest `glass_modes_drift`). Set down on the bench, over a burner,
+  into another vessel (both ring), stoppered or burst, a vessel clinks at its own pitches, lower and shorter as it fills.
+
+## 0.893.4 (2026-12-22, Stage 733; the boil heard, held to recordings)
+
+- `docs/TDD_733_BOIL_HEARD.md` (GAME_SPEC §13.22; T-SOUND-1, R-SOUND-1). No record moves.
+- **The boil is heard again**, reworked against reference recordings of kettles and open pans (analysed, never
+  shipped). It starts quiet, sings loudest as the bulk passes 60 °C, and falls lower into the rolling boil's rumble,
+  which comes from the bubbly liquid's own resonance as the steam fills it and from big bubbles bursting one by one
+  at the open surface, as an open pan's boil sounds rather than a kettle's.
+- **A glass vessel's wall rings** in its own modes, lower as it fills.
+
+## 0.893.3 (2026-12-21, Stage 683; what stands behind a vessel's dew and frost is drawn)
+
+- `docs/TDD_683_FOUR_ALONG_A_LINE.md` (GAME_SPEC §12.3 "Four along a line"). Only the picture changes: every digest,
+  record and session is as it was.
+- **A flat band of the wall no longer shows through an ice bath's pile.** A line of sight keeps four things. Since Stage
+  591 four coats of dew and frost can overlap at one height of the glass, too thin to see, and what stood behind them was
+  not drawn. Now what shows least gives way, fading out before it does (`lab_tests.ghost.1`, main's failure since 591).
+
+## 0.893.2 (2026-12-21, Stage 665; an opaque thing before a vessel)
+
+- `docs/TDD_665_OPAQUE_BEFORE_A_VESSEL.md` (R-SMOOTH-1; GAME_SPEC §12.3, §18 O50). The drawing alone changed.
+  - **An instrument or a burner held before a vessel is whole as it moves.** It was cut into columns of the vessel behind
+    it, and left pieces of itself on the glass (the user's report). A pixel it wholly covers ends its view on it; one its
+    edge crosses, or it has just left, waits for no turn. Torn of what a move changed, on the GPU: the thermal camera 4.8 %
+    -> 0.1 %, the burner 8.1 % -> 0.6 %; O50 failed in 76 frames of the two moves, in none now.
+  - `data/plays/carried_opaque.json`, `bench/carry/carried_opaque_gpu.json` (new); `lab::optics_refractor`.
+
+## 0.893.1 (2026-12-22, Stage 803; standard addition against a matrix)
+
+- `docs/TDD_803_STANDARD_ADDITION.md`. A first-year experiment (R-Y1-2): a new experiment, no kernel or lab change.
+- **`standard_addition`**: iron(III) in a salty sample by its thiocyanate complex; plain standards read it 31 % low,
+  standard addition in the sample itself within 2 %: the matrix's ionic strength, from the engine's own activities.
+
 ## 0.893.0 (2026-12-23, Stage 893; Windows and the web built on a schedule of their own)
 
 - `docs/TDD_893_PLATFORMS_ALONE.md`. Tooling only: no behaviour of the lab and no record moves.
