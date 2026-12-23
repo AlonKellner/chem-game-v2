@@ -782,12 +782,12 @@ which the train does (main's verification runs it as ever).
 | a merge to main | `main.yml` | `main (full) / verdict` | the full gate from the land's gate state (only what the version changed); (Stage 469, the user) no sanitizers' short tier after it: verify-main's runs are main's sanitizers; (Stage 472, the user) nor `tools/ci/main_only.txt`'s long entries: verify-main's `long (full)` |
 | (Stage 469, the user) every 6 h where main is unverified, no wait for quiet (before: main quiet 30 min, checked every 2 h); (Stage 374) daily at 01:11 UTC where main moved that day; Sundays uncached | `verify-main.yml` | `asan (full) / verdict`, (Stage 472) `long (full) / verdict`, `macos smoke` | every entry under the sanitizers (Stage 235: on Linux, 10 shards); (Stage 374) every two hours (Stage 469: six) keyed by reach (what the lands reached), daily and Sundays by binary (the backstop: `backstop=true` by hand); (Stage 398) the two-hourly runs the cover alone (`--cover`: the cheapest entries that between them run every line and branch the others run), what it spares the backstop's; (Stage 263) the macOS smoke, CI's one macOS run, (Stage 374) with the backstop alone |
 | by hand | `dispatch.yml` | `gate (<level>, <tree>) / verdict` | `tools/ci.py dispatch dispatch.yml [REF] level=full tree=asan shards=10` (Linux shards) |
-| (Stage 275) main quiet 30 min, from `verify-main.yml` (Stage 374: its daily backstop) | `determinism.yml` | (never a gate) | Linux x64 and wasm32 (Node): the sessions against their records (it ran after every land) |
+| (Stage 893) every six hours where main moved, from `platforms.yml` (before: `verify-main.yml`'s daily backstop) | `determinism.yml` | (never a gate) | Linux x64 and wasm32 (Node): the sessions against their records (it ran after every land) |
 | a push to `run/**` (`tools/remote.py`) | `remote.yml` | (never a gate) | (Stage 210) a session's remote run: "Local runs and remote runs" above |
 | (Stage 545, the user) daily at 02:37 UTC where main moved | `smooth.yml` | `smooth` (in main's verification) | what changes at once on the bench (SM1): every experiment with a bench walked (`chem_tool smooth`, some 5 runner-hours, 4 shards at once; Stage 695: one with no tutorial watched left to itself, and those not walked named with why) and held to `bench/smooth/` (`tools/smooth_record.py`); red stands until the next walk; by hand `make smooth-check`, `make smooth-record` (APPROVED=1 for a row new or worse, only after the user approved; Stage 696: a record names the commit it was walked on, `walked_on`, and `make land` says when a branch's changed record was walked before the branch last merged main; Stage 776: queued all the same, main's walk holds it; LAND_SMOOTH_STALE=0 refuses it) |
 | (Stage 657, the inbox's q97) after `smooth.yml` failed on main | `smooth-blame.yml` | none (it judges no commit) | each row the red walk found new or worse attributed to the land that made it: the walks before read back to where it was not (their artifacts), then each experiment's lands bisected, built and walked at each probe, judged against the failing commit's record (`tools/smooth_blame.py`, 4 jobs at once; runner time only on a red day). `blame.json` (30 days) is read by `tools/alarms.py`: each owner's rows put to the Inbox as an alarm (Stage 628) while main's newest walk is red. A push to `smooth-blame/<ids>` (or `smooth-blame/all`) attributes main's newest failed walk's rows of those experiments |
 | (Stage 713) by hand, on main, the user approving (`sealed-test` environment) | `sealed-test.yml` | none (never a gate) | the engine's evaluation: the sealed test set scored, its total alone printed (`docs/EVALUATION.md` §7) |
-| (Stage 275) main quiet 30 min, from `verify-main.yml` (Stage 374: its daily backstop); a push to `smoke/**` | `smoke.yml` | `smoke` (in main's verification) | (Stage 212) the game on Windows and Linux: "The smoke" below (`os=macos\|all` by hand) |
+| (Stage 893) every six hours where main moved, from `platforms.yml` (before: `verify-main.yml`'s daily backstop); a push to `smoke/**` | `smoke.yml` | `smoke` (in main's verification) | (Stage 212) the game on Windows and Linux: "The smoke" below (`os=macos\|all` by hand) |
 | nightly, when main moved | `impact.yml` | (never a gate) | (Stage 210) the map of what each entry reaches (`tools/impact.py`); (Stage 274) on Linux in 8 shards, each shard's map checked whole (`impact.py check-map`: sources ran and files read traced); `tools/impact.py fetch` (every `make quick`) takes it where newer; `make impact-map` makes it here |
 | (Stage 210) a merge to main | main's verification | | on GitHub's runners alone: `tools/verify_main.py` no longer runs here (`VERIFY_LOCAL=1`: as before); its banner reads the newest verdicts of `main.yml` and `verify-main.yml` (cached, refreshed in the background) |
 
@@ -842,7 +842,7 @@ which the train does (main's verification runs it as ever).
   flags): the engine-free tree, `tools/ci/smoke.txt`'s entries (a few of each layer) and the demo against its record
   (within its instruments' resolution passes); the Godot extension built and the Godot suite headless. Linux x64: the
   extension on libstdc++ (Godot's own; libc++ beside it corrupted the heap) and the Godot suite. A change that builds
-  only on the Mac shows here in main's verification, once main is quiet (Stage 275; after each land before); to try one before, push it to `smoke/<anything>`. (Stage 224) macOS
+  only on the Mac shows here within six hours (Stage 893, `platforms.yml`; by hand `gh workflow run platforms.yml`); to try one before, push it to `smoke/<anything>`. (Stage 224) macOS
   arm64: the release tree, the smoke's entries, the demo digest for digest, the Godot extension and its suite; since
   Stage 263 only from main's verification (`verify-main.yml`'s `macos smoke`, `os: macos`), or by hand
   (`gh workflow run smoke.yml -f os=macos`), never after a land.
@@ -943,6 +943,14 @@ the Actions tab or by a push to `package/<anything>`. It builds the extension as
 - **Unsigned**: macOS asks to open the app by right-click, Open; Windows' SmartScreen asks "Run anyway". Signing turns
   on when the repository's secrets are set (`release.yml`'s header names them).
 - A new file the host reads from `res://` must be in each preset's `include_filter` (ctest `package_self_test`).
+
+### chemsim's tarball
+
+(Stage 739, `docs/TDD_739_CHEMSIM_MANUAL.md`.) `make chemsim-dist` makes `build/chemsim/chemsim-<v>-<os>-<arch>.tar.gz`
+from this build (`tools/chemsim_dist.py`: the binary stripped, `chemsim help --man` as `share/man/man1/chemsim.1`, the
+three shells' completions, a README, the licences) and uses it unpacked in an empty folder (`--smoke`; ctest
+`chemsim_dist` does the same). Linux x64's: `.github/workflows/chemsim.yml`, from the Actions tab alone (libstdc++
+linked in statically), its artifact 14 days. Nothing is published: a release is the user's to ask.
 
 ## The shared build cache
 

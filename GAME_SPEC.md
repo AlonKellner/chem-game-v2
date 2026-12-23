@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.889.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.916.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1665,7 +1665,8 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   would make with the hottest of its floor and wet wall, warned at half (warned, never refused: the user's rule). At its
   strength it **cracks** where the stress peaked: a hairline slit 0.1 mm by 2 cm (in the floor, across it), its liquid
   let out by the pour's law, `Q = C_d w (2/3) √(2g) [(H − b)^{3/2} − (H − b − ℓ)^{3/2}]` (across the floor `C_d w ℓ
-  √(2gH)`), into the floor's puddle under it (on a shelf, the tray), drawn growing over 0.3 s (SM1); it holds the rest,
+  √(2gH)`), into the floor's puddle under it (on a shelf, the tray), drawn growing over 0.3 s (SM1; Stage 902: the screen's 0.3 s
+  from the frame it is first shown, the lab running ahead of the screen; one in a lab opened or loaded so, whole); it holds the rest,
   its other uses its own. Saved (`cracked`, where, when, at what share). With W3 off its glass does not crack (a
   stopper still pops). CR1 (§18).
 - **A powder bed** (Stage 53): solids lying on a floor take its heat through their bed over half its thickness, at
@@ -1673,6 +1674,14 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   grew in its pores, Stage 554), with the liquid over them as its fluid, or the gas. A grain's conductivity is its species'
   (Stage 589: the metals', magnesium oxide's and graphite's measured, Lienhard's Tables A.1 and A.2); one with none
   measured, its class's middle, the measured metals' or the rest's (estimated, `Lab::Impl::inside`).
+  (Stage 766, `docs/TDD_766_MELTS_WHERE_IT_TOUCHES.md`) Only what lies is the bed: a solid its liquid bears (ice in its
+  own melt) floats (What floats), and the floor under it is its liquid's; what is still rising from where it lay lies
+  until it has risen. A solid touching a floor over its melting point melts where it touches: between them its melt, the
+  floor into it as into a liquid at its melting point (natural convection, and the solvent's boiling where it is the
+  solvent), each solid by its share of the bed; the floor's heat through to the bed at least that. Its melting point is
+  where it and its table's liquid of its formula have one Gibbs energy at 1 atm (their formation enthalpies and
+  entropies, constant heat capacities). One cell holds the bed at one temperature, so what melts at its foot and what it
+  warms over it are one heat: the melt is seen once the bed is at its melting point.
 - **What lies in a vessel** (Stage 589, `docs/TDD_589_WHAT_LIES_IN_A_VESSEL.md`): a bed against a ring of the wall's side
   takes its heat as on the floor, over half the wall's radius, where no liquid fills it. Its top (a dry bed's bulk, else
   the liquid's surface) is a disc, and each ring over it radiates to it and it to the ring, grey to grey:
@@ -1842,6 +1851,16 @@ partition's length that chord (`split_chord`).
     distance. Each cell holds its own matter and what has crossed into it and reacts on it as one uniform liquid; the
     drawing alone shows where in it the crossed matter lies (§12; the user's choice: the cells react on their
     contents, the rendering shows the gradient).
+- **Seen as it runs across** (Stage 758, `docs/TDD_758_SIDES_SEEN.md`; SM1; the user, 2026-12-22: "as the liquid
+  collects at the bottom of the other side, the layer gets thicker"): open sides whose liquids are unlike as wholes
+  (each side's mean density more than a thousandth from the other's) exchange in a lab second or less (a lock
+  exchange). While they do, the screen's clock runs at half time at most, two lab seconds at most from when they began
+  (`Ui::Impl::clock_speed`, agreed with Stage 764's floor for sudden changes): the lab and the screen stay in step, and
+  the hand acts on what is shown. A side of one liquid till then that takes a layer at its floor or under its surface
+  draws that layer in from its own liquid's colour over 0.3 s, each the thickness the lab gives it, so the layer at
+  that end grows. A split side's film (its top cell, with no liquid) is in no band of the picture: its top liquid's
+  band runs on over the level, as a whole vessel's does (a band of its own lost the surface where the column under it
+  was graded, Stage 460).
 - **A porous divider** (`CellMeta::Divider`, `Simulation::set_divider`; asked for by the user, 2026-11-29, to see a
   gradient across and one down at once; the user's choice: its slowing from a measured source): a slab of sintered glass
   beads between the two sides (`data/walls.json`: 3 mm, porosity 0.40, formation factor 3.4, Bolève et al. 2007's for
@@ -4903,6 +4922,11 @@ of every ray through its area, and its colour is their average (a box filter).
     rather than in strips of earlier frames that catch up each on a frame of its own (the user's choice, 2026-12-19).
     Held by the truth: in every frame of a straight move, of the pixels the move changed no more
     than a fifth show an earlier frame, and no more than 8 % a body that has gone or lack one that has come (`O50`).
+    *Before a vessel* (Stage 665, `docs/TDD_665_OPAQUE_BEFORE_A_VESSEL.md`). An opaque thing (an instrument's case, a burner)
+    nearer the eye than what stands behind it ends the view of each pixel it wholly covers, as the truth's rays end on it: the
+    vessel behind bends nothing there, and the pixel is drawn at once. One its edge covers a part of looks through the vessel
+    still. Neither waits for a turn, covered or just uncovered: such a thing was cut into columns of the vessel behind it and
+    left pieces of itself on the glass.
   - **A pixel within a body's rectangle and beyond its outline** is not its pixel (each shape
     carries its reach in 32 bands of its height).
 - **Brightness is not made or lost by bending.** Glass that squeezes a larger patch of wall into
@@ -4963,6 +4987,10 @@ of every ray through its area, and its colour is their average (a box filter).
     ones standing in a body or overlapping it traced with it; turned back, the layers in front);
     behind the last it goes on to the room. A pixel looks through four
     bodies at most.
+  - **Four along a line** (Stage 683, `docs/TDD_683_FOUR_ALONG_A_LINE.md`): where a line of sight meets a fifth, what
+    shows least of it gives way. A print (a coat of dew or frost, soot, a mark) shows its own share, by what is open past
+    those before it; anything else is never given up for a print. No print is swapped for another while it is seen: one
+    kept is drawn whole from twice the share of what gave way, and fades to nothing as it nears it.
   - **Each body is read where the rays cross it:** a vessel's liquid along the rays' own chords
     there, its haze, its heap of solid, what its surfaces turn away; a body that bends nothing (a
     balloon, a slab) where the ray crosses its layer's plane. What the bodies do is gathered from
@@ -8393,6 +8421,10 @@ stand on.
     number, some twelvefold in activity) and which rod is positive.
   - `solution_heat`'s report (Stage 673; experiment 24) asks also for the heat of hydration, by Hess's law from its two
     beakers (−79.15 kJ/mol).
+  - `standard_addition`, *standard addition against a matrix* (Stage 803): an unknown iron(III) in a brackish sample
+    (0.6 M sodium nitrate), read as its thiocyanate complex at 460 nm. Plain standards (0 to 0.20 mM) read the sample
+    31 % low (0.074 against 0.107 mM): the salt's ionic strength weakens the complex. Spikes added to the sample itself
+    give 0.109 mM by the line's intercept. Its report: both answers and which to trust.
   - `glassware`, *how accurate glassware is* (Stage 719; experiment 1): about 10 mL of water measured by a 50 mL
     beaker's graduation, a 25 mL measuring cylinder, a 50 mL burette (its two readings, the tip left full) and a 10 mL
     pipette (rinsed first), each read and then delivered into one tared beaker on the analytical balance. A volume is
@@ -9626,10 +9658,32 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
 - **A boil**: its steam bubbles a second leaving the floor (§11's `per_second`) ring as they leave; one that does not
   reach the surface (the bulk under its boiling point) also collapses, in Rayleigh's time for the pressure over the
   liquid less the bulk's vapour pressure, slowed by its condensing, and clicks. As the bulk nears its boiling point
-  that pressure falls and the clicks slow and fade: the kettle sings, then quietens into the rolling boil. **Not heard
-  yet**: the mixer holds the boil's model, but the user's ear (2026-12-22: 'it sounds too much like a noise and not like
-  boiling') gave the boil a stage of its own, held against recordings of a heated beaker; until it lands, a boil is
-  silent (its picture alone).
+  that pressure falls and the clicks slow and fade: the kettle sings, then quietens into the rolling boil. (Stage 733,
+  `docs/TDD_733_BOIL_HEARD.md`, held to three recordings of kettles and a pan) A crushed bubble grows only so large
+  before it collapses, the smaller the colder the bulk, so a boil starts quiet and sings loudest near 60 °C; the
+  steam's buoyant power as it rises burbles; the bubbly liquid has its own quarter wave over its depth at Wood's speed
+  of sound, which falls from some 3 kHz to under 200 Hz as the steam's share grows, the rolling boil's low rumble.
+  (Stage 733, the user: "it sounds a bit closed") An open vessel's boil is its surface's: steam bubbles leave the floor
+  scattered about their departure size, and one in a thousand reaches the surface grown 3 to 15 times and bursts there,
+  its cavity ringing low and its film clicking, each heard alone, as open pans' recordings are.
+- **A vessel's wall rings** (Stage 733): what sounds in a glass vessel rings its wall's (n, 0) bending modes, a thin
+  shell's, lowered by the liquid against it (Aljishi and Tatarkiewicz: a kettle's sound is its vessel's modes, rung).
+- **Glass on the bench** (Stage 745, `docs/TDD_745_GLASS_ON_THE_BENCH.md`): every glassware size's modes are solved at
+  build time as a thin shell of its own outline, n from 2 to 5 at five fills of water (`data/glass_modes.json`,
+  `chem_tool glass-modes`), and the wall's ring reads them. A vessel set down rings them from its base (the contact's
+  time by what it lands on: wood, metal, or glass, when the vessel it is set into rings too), a stopper pushed in from
+  its brim, a burst hard over its whole wall; the impulse the same, the shorter the contact the brighter the clink, and a
+  liquid in it lowers and shortens the ring.
+- **A burner's flame** (Stage 769, `docs/TDD_769_BUNSEN_HEARD.md`): a laminar flame's roar, a small share of its heat
+  release radiated (the more as its collar premixes it), band noise peaked by its flame's height in the build-time
+  field (a shorter, blue flame roars higher); a yellow flame's roar swung at its flicker; its gas's hiss as its flow's
+  square, heard blown out too; struck back, its roar rung in its barrel's quarter wave; a pop when it lights, strikes
+  back or blows out, and a match's strike.
+- **Slender glass** (Stage 781, `docs/TDD_781_SLENDER_GLASS.md`): a vessel bent whole as a free-free beam too, its two
+  lowest bending modes in the build-time table beside its wall's; its sound the lowest four of them all, so a test
+  tube, a burette or a pipette clinks at its beam's pitch, a beaker rings as before.
+- **A set-down's blow** (Stage 812, `docs/TDD_812_SET_DOWN_MOMENTUM.md`): its momentum, the vessel's wall and contents'
+  mass over the palette's empty 250 mL beaker's, set down as fast.
 - **Pouring** (Stage 725, `docs/TDD_725_POURING_HEARD.md`): a stream landing in a vessel's liquid takes air down by
   a plunging jet's law (its flow, its speed at the surface: the speed it left at and its fall from 1 cm over the
   receiver's brim down to its liquid, and that fall over the stream's width), none under a poured stream's inception
@@ -9971,7 +10025,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O47 | What an open panel hides is stepped by no pass, and nothing else is left out (Stage 549; §12.3 "What a panel hides is not drawn"; `test_covers.cpp`). Over random rectangles and boxes: no pixel in a box is in a rectangle, and every other is stepped by the rectangle that stepped it, its body's and its group's. On the screen: each panel's box is in the scene of the frame it opens in and in none from the frame it shuts in, and lies under a box painted opaque over the pass | exact | 549 |
 | O48 | A pixel goes on only where it shows what it would (Stage 553; §12.3 "A level that moves"; `lab::check_O48`). Every pixel that went on as it was, only what lies in its vessels having moved and off the rows its rays pass, shows the estimate it would were it read again; through fizz, the mountain's flask at the boil and the mixtures, opened and played by a person, then seen 2.4 and 6 times closer. **Self-test:** fires on frames that do not ask the rows | 1e-5 of the room's white | 553 |
 | O49 | A slight move of the rays is taken up once by each tile, in its turn (Stage 564; §12.3 "A slight move of the rays"; `lab::check_O49`). Between two scenes in which only liquids' indices moved, each by less than a pixel: a pixel is told of it in the frame its tile's turn comes and in no other; none waits for it again once it has taken it up; and no frame turns more than half as much again as 8,192 pixels and eight tiles. Over 1,500 steps of a brine strengthening, at each. **Self-test:** fires on a move that goes at once, on one every tile takes up in one frame, and on one taken back | exact; 8,192 pixels a frame | 564 |
-| O50 | What moves is shown where it is (Stage 578; §12.3 "What moves is shown where it is"; `lab::check_O50`, `lab/tear.hpp`; R-SMOOTH-1). A play is played as a host plays it and the pass's own frames stepped as the GPU steps them; in each frame within 16 of a body's move, each sampled pixel of the moved bodies' boxes is held to the truth of that frame's scene. One visibly off it (above 8 on the eye metric) that is nearer an earlier scene's truth at its place is torn: a ghost (no moved body covers it now), a hole (one does, and did not then) or a lagging piece (one did and does). Of the pixels the moves changed, no more than 20 % are torn, no more than 8 % ghosts and no more than 8 % holes (counts of 8 sampled pixels or fewer let be: a rim's row); a bottle carried by hand across the bench, before another, set down, seen 2.4 times closer and to a beaker (`data/plays/carried.json`, ctest `carry_record`), each mark also held to its row of `bench/carry/carried.json`; and (Stage 583) a bottle carried in front of two others and past them (`data/plays/carried_over.json`), what a move changed over another body counted apart and its torn share held to its own row (`bench/carry/carried_over.json`), the frames twelve and more after a move counted as the pass at rest. And what jumps: of the places a move changed, those whose shown picture changed in a frame by visibly more than their truth did (a piece that waited and catches up at once), recorded with the rows and ratcheted, not held. The same on the GPU's own frames, by hand as the screenshots are: each frame of the play as the game's pass shows it, read back and held to the truth (`LAB_TEAR`, `make carry-gpu`, `bench/carry/carried_gpu.json`). A body turned in hand is measured and not held. (Stage 621) A view's move is a move of the whole room's part of the screen: its frames, the view still in motion, held to the truth at the view now (`Ui::optics_now`, the scene made at the view as it is), for 40 frames after it (an arrival's turns): a bench panned and zoomed (`data/plays/view_moves.json`, `bench/carry/view_moves_gpu.json`, the GPU's alone: the CPU's frames carry no view). **Self-test:** fires on a picture two moves behind, by each kind; and on the frames with no carry, as they were before the stage (ctest `carry_torn_without`) | 20 % torn, 8 % ghosts, 8 % holes of what a move changed | 578, 583, 621 |
+| O50 | What moves is shown where it is (Stage 578; §12.3 "What moves is shown where it is"; `lab::check_O50`, `lab/tear.hpp`; R-SMOOTH-1). A play is played as a host plays it and the pass's own frames stepped as the GPU steps them; in each frame within 16 of a body's move, each sampled pixel of the moved bodies' boxes is held to the truth of that frame's scene. One visibly off it (above 8 on the eye metric) that is nearer an earlier scene's truth at its place is torn: a ghost (no moved body covers it now), a hole (one does, and did not then) or a lagging piece (one did and does). Of the pixels the moves changed, no more than 20 % are torn, no more than 8 % ghosts and no more than 8 % holes (counts of 8 sampled pixels or fewer let be: a rim's row); a bottle carried by hand across the bench, before another, set down, seen 2.4 times closer and to a beaker (`data/plays/carried.json`, ctest `carry_record`), each mark also held to its row of `bench/carry/carried.json`; and (Stage 583) a bottle carried in front of two others and past them (`data/plays/carried_over.json`), what a move changed over another body counted apart and its torn share held to its own row (`bench/carry/carried_over.json`), the frames twelve and more after a move counted as the pass at rest. And what jumps: of the places a move changed, those whose shown picture changed in a frame by visibly more than their truth did (a piece that waited and catches up at once), recorded with the rows and ratcheted, not held. The same on the GPU's own frames, by hand as the screenshots are: each frame of the play as the game's pass shows it, read back and held to the truth (`LAB_TEAR`, `make carry-gpu`, `bench/carry/carried_gpu.json`). A body turned in hand is measured and not held. (Stage 621) A view's move is a move of the whole room's part of the screen: its frames, the view still in motion, held to the truth at the view now (`Ui::optics_now`, the scene made at the view as it is), for 40 frames after it (an arrival's turns): a bench panned and zoomed (`data/plays/view_moves.json`, `bench/carry/view_moves_gpu.json`, the GPU's alone: the CPU's frames carry no view). (Stage 665) An opaque thing carried before two bottles, the thermal camera and the burner (`data/plays/carried_opaque.json`, `bench/carry/carried_opaque_gpu.json`, the GPU's alone: the CPU's frames show it as the truth without the rule), and that no vessel bends a pixel it wholly covers (`lab::optics_refractor`, ctest `tear`). **Self-test:** fires on a picture two moves behind, by each kind; and on the frames with no carry, as they were before the stage (ctest `carry_torn_without`) | 20 % torn, 8 % ghosts, 8 % holes of what a move changed | 578, 583, 621, 665 |
 | O51 | A changed pixel's second colour taken by ratio lies within an eighth of what is visible of the exact one (Stage 622; §12.2 "The second colour by ratio"; `lab::check_O51`, `OpticsFrames::ratio`). With the exact second colour read as well wherever one is taken by ratio, none lies over 1 on the eye metric from it, as the pixel shows them with no bubbles in front (where they lie furthest apart), and none is taken once its changes since an exact read count 16 (a change one, and one more for each hundredth its colour moved by). A boiling beaker of copper sulfate deepening a hundredth a step, seen through its own bending liquid (`test_bubble_texture.cpp`); every mark of a play by `chem_tool study pass --limits` with `LAB_RATIO_STUDY`. **Self-test:** fires on a ratio a quarter too bright, and on a count of 16 | 1 on the eye metric; 16 | 622 |
 | O52 | What a vessel does not hold, it lays nothing of (Stage 636; §12.3 "A level that moves"; `lab::check_O52`). Every vessel's body (not a path's) that holds no liquid lays its liquid's level and vortex (its lie's 15 to 18, 20 and 21) as 0: no ray reads them there, and a change in them would tell its content changed over the whole body. Checked at every close frame of the census's plays (`test_lay.cpp`, the freezing mixture's tubes frozen through); self-test: a dry beaker given a level, or a vortex, fires |
 | O53 | What stands before the eye is met by its rays (Stage 652; §12.3, a vessel complex traced at once; `lab::check_O53`). Of the rays aimed at an upright vessel's middle (nine heights, 550 nm) where no body but its complex's and its own print stands in the way, at least half meet it, by the pass's tracer and by the truth's; seen through what it stands in, where its light is bent, some ray of that height does. One that ends in what the outer vessel holds is not counted. Whatever order a bench lists its things in: every bench of the catalogue as it opens, and with each vessel stood in each other that takes it (`test_next_body.cpp`). The truth reads the same scene as the pass, so no check that holds one to the other sees a body neither can find. **Self-test:** fires where a complex's first says nothing follows it | half of the rays | 652 |
