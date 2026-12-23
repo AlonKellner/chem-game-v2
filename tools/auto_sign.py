@@ -128,10 +128,28 @@ def log(entry, verdict, why):
         f.write(f"{time.strftime('%m-%d %H:%M', time.gmtime())}\t{entry.get('id')}\t{entry.get('branch')}\t{tag}\t{why}\n")
 
 
+RULES = ("tools/auto_sign.py", "tools/inbox.py", "tools/ask_runs.py")
+
+
+def rules_live(blob=None, main_blob=None):
+    """(Stage 1020, as alarms.live_tools: Flow's 1018 guard) whether the rules signing here are main's own, blob for blob:
+    a branch's own auto_sign or inbox (changed, or broken) never signs anything by rule."""
+    blob = blob or (lambda f: subprocess.run(["git", "hash-object", os.path.join(ROOT, f)], capture_output=True,
+                                             text=True).stdout.strip())
+    main_blob = main_blob or (lambda f: subprocess.run(["git", "rev-parse", "-q", "--verify", f"origin/main:{f}"], cwd=ROOT,
+                                                       capture_output=True, text=True).stdout.strip())
+    try:
+        return all(blob(f) and blob(f) == main_blob(f) for f in RULES)
+    except OSError:
+        return False
+
+
 def consider(entry, cwd=None, incomplete=False, runs_said=False):
     """(Called by inbox.py ask) ENTRY judged by rule: (verdict, why); nothing signed where AUTO_SIGN=0."""
     if os.environ.get("AUTO_SIGN", "1") == "0":
         return "hand", "AUTO_SIGN=0"
+    if not rules_live():
+        return "hand", "the signing rules here are not main's own (a branch's auto_sign.py, inbox.py or ask_runs.py)"
     files = changed(cwd)
     text = " ".join(str(entry.get(k) or "") for k in ("summary", "question")) + " " + " ".join(entry.get("evidence") or [])
     try:
@@ -185,6 +203,8 @@ def self_test():
         log(e, "hand", "every 5th is judged by hand; x")
         log(e, "hand", "(a) not tooling")
         assert signed_so_far() == 2
+        assert rules_live(lambda f: "a", lambda f: "a") and not rules_live(lambda f: "a", lambda f: "b")
+        assert not rules_live(lambda f: "", lambda f: "")
         os.environ["AUTO_SIGN"] = "0"
         assert consider(e, d) == ("hand", "AUTO_SIGN=0")
         os.environ.pop("AUTO_SIGN")

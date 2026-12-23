@@ -25,7 +25,7 @@ Left for the inbox's hand, said in the log:
 - any that touches the train (`tools/train.py`), the gate's workflow (`.github/workflows/gate.yml`), or the inbox and
   this rule themselves (`tools/inbox.py`, `auto_sign.py`, `ask_runs.py`, `ask_complete.py`).
 
-`AUTO_SIGN=0` turns it off. Each, signed or left, is a line in `~/Library/Caches/chem-game-v2/inbox/auto_signed.log`
+`AUTO_SIGN=0` turns it off. The rules sign only where they are main's own (`auto_sign.py`, `inbox.py`, `ask_runs.py` blob for blob, as Stage 1018's `alarms.live_tools`): a branch's changed copy signs nothing by rule. Each, signed or left, is a line in `~/Library/Caches/chem-game-v2/inbox/auto_signed.log`
 (when, request, branch, signed / hand / every-5th, why).
 
 ## Self-tests
