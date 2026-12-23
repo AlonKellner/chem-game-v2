@@ -44,8 +44,20 @@ and datagen (ctest `excess_behind_interface` knows `solution.neutrals` and `Neut
 
 ## 4. What moved
 
-- No digest of a record with no sucrose: the model adds after the others, nothing where a table has no neutral terms.
-- spin_a_solution (sucrose spun, T-SEP-8): sucrose's gradient at equilibrium reads its activity. [the gate's report]
+- **No other record.** The records on the runners (run 51218638393) moved spin_a_solution's alone; every other
+  experiment the same. That run's exit 1 came from prism and tubes (scenes with no bench, on main too, fixed by Stage
+  865), not from this stage.
+- **spin_a_solution** (T-SEP-8): 281 readings moved, every one within its resolution, the most 0.04 of it (the foot drop's
+  sugar, 0.01742 g to 0.01706 g: sugar's own pull against its activity now non-ideal).
+- **The settlings' corpus**: six of spin_a_solution's twelve kept settlings (lines 1333 to 1341, step 3, sealed tubes)
+  leave 61 to 100 quanta (1e-10 mol) less steam over the sugar water: its water is less active. Each line's outcome is
+  made again from the same cell, as Stage 539's was; its cell, rounds and joint solve are as they were, and the other six
+  are the same to the byte.
+- **The ultracentrifuge's molar mass** (`test_spun_solution.cpp`, "three drops weigh sugar's molecule"): the gradient
+  gives 320.7 g/mol where 342.3 was held. A solute that is not ideal sediments by its apparent mass, M / (1 + d ln γ /
+  d ln m), 332.8 at the tube's 0.12 mol/kg by the table's own terms: the test is held to that within its 6 %, as before.
+  (A run's readings taken to no concentration would give M itself; that is a later experiment's.) A change to what a
+  test holds: named in the sign-off.
 
 ## 5. Phases
 
@@ -54,4 +66,4 @@ and datagen (ctest `excess_behind_interface` knows `solution.neutrals` and `Neut
 | 850.1 | `NeutralDef`, read, padded, embedded, checked, emptied by S1 | `test_neutral_solute.cpp`: S1 off, ideal |
 | 850.2 | `excess::neutral()`, the last model | Gibbs and Duhem; ln γ its closed form |
 | 850.3 | sucrose's terms, the sources, the gate | "measured: sucrose: water's activity ..." |
-| 850.4 | records, the gate, the ask | in progress |
+| 850.4 | records, the gate, the ask | the records above; the gate on 62e221586 |
