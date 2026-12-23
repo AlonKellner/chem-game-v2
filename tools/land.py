@@ -1464,7 +1464,29 @@ def smooth_held(branch, files, base=None):
 LAND_PACE_BRANCH = os.environ.get("LAND_PACE_BRANCH", "1")
 
 
-def pace_held(files, run=None, mac=None, tool=None, mark=None):
+def main_pace(moved=None, state=None, entry=None, base=None):
+    """(Stage 1074; 914 refused on 2026-12-23 for syringes, which Stage 992 had made dearer on main) Main's own instructions
+    for a branch's hold to stand beside, as a train's floors do (Stage 974): {"sha", "said", "figures"} of one of main's
+    holds (tools/main_holds.py), or None. Only of the very main this branch has merged: a tip nothing that moves an
+    instruction tells from it. LAND_PACE_BESIDE=0: None, held to the record alone."""
+    if os.environ.get("LAND_PACE_BESIDE", "1") == "0":
+        return None
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import main_holds
+    paces = (state if state is not None else main_holds.read("holds.json", {})).get("paces") or []
+    base = base or out("merge-base", "HEAD", "main")
+
+    def differs(a, b):  # (a tip this clone lacks tells nothing: taken as another)
+        got = subprocess.run(["git", "diff", "--name-only", a, b], cwd=ROOT, capture_output=True, text=True)
+        return ["?"] if got.returncode != 0 else pace_moved(got.stdout.splitlines())
+    for got in paces:
+        if got.get("figures") and got.get("sha") and not (moved or differs)(got["sha"], base):
+            e = main_holds.ledger_entry() if entry is None else entry
+            return {**got, "said": f"{e.get('owner') or 'no owner yet'}: {e.get('note') or 'the error ledger has no note'}"[:300]}
+    return None
+
+
+def pace_held(files, run=None, mac=None, tool=None, mark=None, beside=main_pace):
     """(Stage 676) Whether the short experiments' instructions hold on this tree's build (make pace-hold, about a minute),
     where FILES, the branch's own, can move them. GitHub's runners count no instructions, and the commit gate's budget
     leaves the dearest experiments' records out: Stage 591 landed with hydrate at 2.9 times its cost and no gate said so.
@@ -1493,7 +1515,18 @@ def pace_held(files, run=None, mac=None, tool=None, mark=None):
     print("land: the short experiments' instructions held to data/pace.json (make pace-hold, about a minute)", flush=True)
     # (Stage 682) LOCAL=only: a land waits in the background as it is, so its hold waits for this Mac's slots however long;
     # a busy Mac's refusal (slots.py's 75) was said as an experiment's slowdown
-    if run(["make", "-s", "pace-hold", "LOCAL=only", "REASON=the hold of a land: this Mac alone counts instructions"]) != 0:
+    mains, env = beside(), os.environ.pop("PACE_BESIDE", None)  # (Stage 1074) (a caller's own is not a land's)
+    try:
+        if mains:
+            with open(mark + ".beside", "w") as f:
+                json.dump(mains, f)
+            os.environ["PACE_BESIDE"] = os.path.abspath(mark + ".beside")
+        rc = run(["make", "-s", "pace-hold", "LOCAL=only", "REASON=the hold of a land: this Mac alone counts instructions"])
+    finally:
+        os.environ.pop("PACE_BESIDE", None)
+        if env is not None:
+            os.environ["PACE_BESIDE"] = env
+    if rc != 0:
         print("land: the hold did not pass (its own lines are above): nothing queued. Where it names an experiment that costs "
               "over a quarter more than its record: make it cheaper; a slower pace is the user's alone to accept (ask the "
               "inbox): then make pace-work ONLY=... WHY='Stage N: ... (the user, DATE)', committed, and make land again")
@@ -2093,6 +2126,41 @@ def self_test_676():
             assert held(kernel) and ran == ["chem-tool", "pace-hold"], "another build is"
 
 
+def self_test_1074():
+    """(Stage 1074) A branch's hold stands beside main's own figures only of the very main it has merged; an off switch."""
+    import tempfile
+    one = lambda sha: {"sha": sha, "figures": {"syringes": {"work_all": 5}}}
+    state = {"paces": [one("s2"), one("s1")]}
+    ask = lambda like=("s1",), st=state: main_pace(lambda a, b: [] if a in like else ["native/core/src/sim.cpp"], st,
+                                                   {"owner": "Chem", "note": "Stage 992"}, "b1")
+    saved = os.environ.pop("LAND_PACE_BESIDE", None)
+    try:
+        got = ask()
+        assert got["sha"] == "s1" and got["said"] == "Chem: Stage 992" and got["figures"], got
+        assert ask(like=()) is None, "another main merged than those measured"
+        assert ask(like=("s1", "s2"))["sha"] == "s2", "the newest alike"
+        assert ask(st={}) is None, "main never measured"
+        os.environ["LAND_PACE_BESIDE"] = "0"
+        assert ask() is None, "off"
+    finally:
+        os.environ.pop("LAND_PACE_BESIDE", None)
+        if saved is not None:
+            os.environ["LAND_PACE_BESIDE"] = saved
+    with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
+        tool, seen = os.path.join(d, "tool"), []
+        open(tool, "w").write("a")
+
+        def run(argv):
+            p = os.environ.get("PACE_BESIDE")
+            seen.append((argv[2], json.load(open(p))["sha"] if p else None))
+            return 0
+        kernel = ["native/core/src/sim.cpp"]
+        assert pace_held(kernel, run, True, tool, os.path.join(d, "m1"), lambda: one("s1"))
+        assert pace_held(kernel, run, True, tool, os.path.join(d, "m2"), lambda: None)
+        assert seen == [("chem-tool", None), ("pace-hold", "s1"), ("chem-tool", None), ("pace-hold", None)], seen
+        assert "PACE_BESIDE" not in os.environ
+
+
 def self_test_708():
     """(Stage 708) The land holds main's GPU carry record where the branch can move it, once a tree."""
     import tempfile
@@ -2125,6 +2193,7 @@ def self_test(args):
     os.environ["CHEM_APPROVALS"] = tempfile.mkdtemp(prefix="approvals.")
     self_test_798()
     self_test_805()
+    self_test_1074()
     self_test_1023()
     self_test_1059()
     os.environ["LAND_PACE"] = os.environ["LAND_CARRY"] = "1"  # (Stage 776: main's by default; held here when asked)
