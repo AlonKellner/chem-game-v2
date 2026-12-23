@@ -89,8 +89,9 @@ none cracked, none warned.
 - Rows (`docs/roadmap/ROADMAP.md`): T-MISHAP-4 (the brim's source), T-MISHAP-5 (the one mixed cell under a quench),
   T-MISHAP-6 (soot's burn rate on a cooler floor), T-MISHAP-7 (the flame's power into a narrow vessel: a test tube
   boils some 6 mL of its 12 in a minute on a low flame, some 225 W, high by Watch's reading).
-- (the user, inbox question 898, A) `crucible: over a burner its lid on ... (Stage 111)` (`test_crucible_lab.cpp`) held
-  known wrong, owed to Chem's Stage 1069 (a metal's ignition): its floor at 719 °C, its ribbon burns at its solid's
+- (the user, inbox question 898, A) Stage 111's crucible test split in two, its checks unchanged: never lifted (it
+  passes, its floor over 700 °C), and `crucible: lifted, its ribbon flares ... (Stage 111)` (`test_crucible_lab.cpp`) held
+  known wrong, the flare alone, owed to Chem's Stage 1069 (a metal's ignition): its floor at 719 °C, its ribbon burns at its solid's
   oxidation rate alone and flares 3.4 mg in ten seconds, not 30 (a ribbon that hot lights and burns as vapour); the
   magnesium left after its lid's lift 0.0041 mol, not under 0.0005. Its limits unchanged. magnesium_oxide's three plays
   and controller.4 pass on the merged tip (run 51446847745). Stage 1075 (a controller's identification, Mishap's) mends
