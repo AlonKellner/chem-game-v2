@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 802; bumping)
+
+- `docs/TDD_802_BUMPING.md` (GAME_SPEC §11 "Bumping", §4.7; T-MISHAP-3, R-MISHAP-1; the inbox's q378, A in all five,
+  its hold taken from measurements).
+  - **Water boiled and cooled bumps.** Heated again with nothing to start a bubble (its air stripped by the boil, no
+    fresh boiling chip, not stirred) it is held from boiling in its bulk to 7 K over its boil (Chang's degassed water in
+    glass), and then boils at once: its superheat's steam lifts it, past its brim where it reaches.
+  - **Cures**: a fresh boiling chip (spent once boiled and cooled), a stirrer; a chip dropped into water standing over
+    its boil sets it off at once.
+  - **Warned of, never refused**: before it boils, as it stands over, and as it bumps.
+  - Boiling over's swell past a brim no longer runs over twice what passes it.
+  - The save keeps a vessel's air, its solids' freshness and its hold: its format grows.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -13,6 +26,14 @@
 
 - `docs/TDD_808_SUITE_STEP_BOUND.md`. Tooling only: no behaviour of the lab and no record moves.
 - CI stops the Godot suite after 120 s, and its step after 4 minutes; it takes some 20 s.
+
+## Unreleased (2026-12-22, Stage 766; a solid melts where it touches a hot floor)
+
+- `docs/TDD_766_MELTS_WHERE_IT_TOUCHES.md` (GAME_SPEC §11 "A powder bed"; Mishap's finding, the inbox's question 345 A).
+  Only what lies is a floor's bed: ice its melt bears floats, and the floor under it is its melt's. A solid touching a
+  floor over its melting point melts there, through its melt (convection, and the solvent's boiling). heating_curve's
+  ice beaker: its floor's glass at most 204 °C under its ice (was 810 °C), no hotter than under its boiling water (250 °C);
+  the first melt at 40.7 s (was 166.5 s).
 
 ## Unreleased (2026-12-22, Stage 787; a stage gates what it reaches, briefly; the rest is main's)
 

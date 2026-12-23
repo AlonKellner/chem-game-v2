@@ -353,6 +353,19 @@ Record<Item> make_item_record() {
 	// (Stage 768, GAME_SPEC §11 Boiling over) the room its boiling liquid's vapour takes, worked out at the last step's end
 	// (the next step's overflow reads it), and what it was warned of: a reading of its boiling, not digested
 	f.push_back(num<Item>("swell", ITEM(swell)).when([](const Item &x) { return x.swell > 0.0; }).since(768).not_digested());
+	// (Stage 802) its water's air and its solids' state, its liquid held from boiling, its warnings
+	f.push_back(num<Item>("degassed_mol", ITEM(degassed_mol)).when([](const Item &x) { return x.degassed_mol > 0.0; }).since(802).not_digested());
+	f.push_back(num<Item>("water_was", ITEM(water_was)).when([](const Item &x) { return x.water_was > 0.0; }).since(802).not_digested());
+	f.push_back(num<Item>("swell_ratio", ITEM(swell_ratio)).when([](const Item &x) { return x.swell_ratio > 0.0; }).since(802).not_digested());
+	f.push_back(num<Item>("swell_s", ITEM(swell_s)).when([](const Item &x) { return x.swell_s > 0.0; }).since(802).not_digested());
+	f.push_back(num<Item>("boil_c", ITEM(boil_c)).when([](const Item &x) { return x.boil_c > 0.0; }).since(802).not_digested());
+	f.push_back(num<Item>("solid_was", ITEM(solid_was)).when([](const Item &x) { return x.solid_was > 0.0; }).since(802).not_digested());
+	f.push_back(truth<Item>("solids_fresh", ITEM(solids_fresh)).when([](const Item &x) { return x.solids_fresh; }).since(802).not_digested());
+	f.push_back(truth<Item>("boiled_since", ITEM(boiled_since)).when([](const Item &x) { return x.boiled_since; }).since(802).not_digested());
+	f.push_back(truth<Item>("bump_held", ITEM(bump_held)).when([](const Item &x) { return x.bump_held; }).since(802).not_digested());
+	f.push_back(truth<Item>("bump_warned", ITEM(bump_warned)).when([](const Item &x) { return x.bump_warned; }).since(802).not_digested());
+	f.push_back(whole<Item>("bumps", ITEM(bumps)).when([](const Item &x) { return x.bumps > 0; }).since(802).not_digested());
+	f.push_back(truth<Item>("bump_hot", ITEM(bump_hot)).when([](const Item &x) { return x.bump_hot; }).since(802).not_digested());
 	f.push_back(truth<Item>("boil_warned", ITEM(boil_warned)).when([](const Item &x) { return x.boil_warned; }).since(768).not_digested());
 	f.push_back(truth<Item>("boil_near", ITEM(boil_near)).when([](const Item &x) { return x.boil_near; }).since(768).not_digested());
 	f.push_back(truth<Item>("boiled_over", ITEM(boiled_over)).when([](const Item &x) { return x.boiled_over; }).since(768).not_digested());

@@ -51,10 +51,11 @@ auto Lab::Impl::swell_walk(const glass::Vessel &g, double liquid_cm3, double vap
 		placed += holds;
 		below += space;
 	}
-	// past its brim: what is left over runs over, its room the swell's beyond what the inside holds
+	// past its brim: what is left over runs over, the room its vapour takes in it the swell (Stage 802: not more by what runs
+	// over, which the kernel then ran over twice)
 	out.level_cm = top;
 	out.over_cm3 = liquid_cm3 - placed;
-	out.swell_cm3 = below - placed + out.over_cm3;
+	out.swell_cm3 = below - placed;
 	return out;
 }
 
@@ -78,7 +79,7 @@ auto Lab::Impl::swell_liquids() -> void {
 			const Fill fill = this->fill(x);
 			const double liquid_cm3 = fill.defined ? fill.condensed * 1e6 : 0.0;
 			const bubbles::Bubbles b = hot ? bubbles::boil(f) : bubbles::Bubbles{};
-			if (b.boiling && b.vapour_m3_s > 0.0) {
+			if (b.boiling && b.vapour_m3_s > 0.0 && !x.bump_held) { // (Stage 802: held, it does not boil)
 				const double reach = b.surface || !(f.depth_m > 0.0) ? 1.0 : std::clamp(b.end_m / f.depth_m, 0.0, 1.0);
 				// as far as its bubbles reach toward its surface (its bulk at its boiling point: all the way), all the heat its
 				// glass passes into it boils it, its walls' as its floor's (a test tube takes most of a flame through its wall)
@@ -148,7 +149,21 @@ auto Lab::Impl::swell_liquids() -> void {
 				x.boil_warned = false;
 			}
 		}
+		const Fill now = g != nullptr ? this->fill(x) : Fill{};
+		const double liquid_m3 = now.defined ? now.condensed : 0.0;
+		if (g != nullptr && x.swell_ratio > 0.0 && swell < x.swell_ratio * liquid_m3) {
+			// (Stage 802) a swell its boiling no longer holds up (a bump's, a flame turned off) subsides over a bubble's rise
+			// up its height, not at once: its vapour's share of what liquid it has (what ran over its brim took its own)
+			const double rise_s = std::max(g->height - g->floor, 0.1) * 1e-2 / std::max(bubbles::drift(2.0 * g->radius_inside(0.5 * (g->floor + g->height)) * 1e-2, 100.0, &table()), 1e-3);
+			swell = std::max(swell, x.swell_ratio * chem::portable::exp(-sim->step_seconds() / (x.swell_s > 0.0 ? x.swell_s : rise_s)) * liquid_m3);
+			if (swell < 1e-9) {
+				swell = 0.0;
+			}
+		} else {
+			x.swell_s = 0.0; // (its boiling's own swell over a burst's)
+		}
 		x.swell = swell;
+		x.swell_ratio = liquid_m3 > 0.0 ? swell / liquid_m3 : 0.0;
 	}
 }
 
