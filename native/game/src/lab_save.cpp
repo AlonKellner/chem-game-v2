@@ -288,6 +288,9 @@ state::SavedLab saved_of(const Lab::Impl &m) {
 	for (const auto &[key, rest] : m.sim->carried()) {
 		out.carried.emplace_back(key, rest);
 	}
+	for (const auto &[key, value] : m.sim->fresh_parts()) { // PROTOTYPE (Stage 837): beside them, their top bit set
+		out.carried.emplace_back(key | 1ull << 62, value);
+	}
 	for (const auto &[of, share] : m.sim->fronts()) { // (Stage 546)
 		out.fronts.push_back({ of.first, of.second, share });
 	}
@@ -513,7 +516,7 @@ bool to_tables(state::SavedLab &top, Lab::Impl &m, const TableIds &ids, std::str
 		std::stable_sort(cell.state.grades.begin(), cell.state.grades.end(), [](const chem::Grade &x, const chem::Grade &y) { return x.species < y.species; });
 	}
 	for (auto &[key, rest] : top.carried) {
-		if (!Simulation::carries_species(key)) {
+		if ((key >> 62 & 1) != 0 || !Simulation::carries_species(key)) { // (PROTOTYPE, Stage 837: a fresh part, its species as saved)
 			continue;
 		}
 		// (Stage 591) a wall face's knot over the species (bits 16 to 23), kept
@@ -752,6 +755,12 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 	impl->sim->set_solving(solve_asked()); // (Stage 158)
 	scale_guide(*impl->sim); // (Stage 161)
 	impl->sim->restore_remainders(std::move(top.heat), std::move(top.reaction), std::move(top.nucleation), std::move(top.work));
+	for (const auto &[key, value] : top.carried) { // PROTOTYPE (Stage 837)
+		if ((key >> 62 & 1) != 0) {
+			impl->sim->restore_fresh(key & ~(1ull << 62), value);
+		}
+	}
+	std::erase_if(top.carried, [](const auto &x) { return (x.first >> 62 & 1) != 0; });
 	if (!top.carried.empty()) { // (Stage 116)
 		impl->sim->restore_carried(std::map<uint64_t, double>(top.carried.begin(), top.carried.end()));
 	}
