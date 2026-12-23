@@ -19,6 +19,13 @@ An entry left out is not recorded as passed, so a train's gate, which runs no co
 Since 2026-12-20, 152 branch gates failed. One failed in Godot and nothing else. 92 named a failed test: 43 are met by a
 test the cover keeps, 25 by a golden record or a script, 24 by a test the map does not hold; none is missed.
 
+## Measured
+
+This stage's gate with `world.hpp` touched, so that nearly every entry is reached (run 51215653495, 2026-12-23): 1,883 entries
+instead of 3,175 (of the 2,109 the map holds, 817), all passed. Its four shards took 24 runner-minutes; those of four game
+branches' gates the evening before, 40, 38, 36 and 29 (other branches, so not the same work). Choosing the cover took 23
+seconds of the build. Its Godot job ran (10 minutes), as this stage changes `gate.yml`; theirs took 6 to 9.
+
 ## What is given up
 
 To run a line is not to check it: a branch can pass its own gate and fail its train. The inbox asks for a day's measure:
