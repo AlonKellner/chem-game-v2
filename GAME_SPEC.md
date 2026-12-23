@@ -1842,7 +1842,7 @@ partition's length that chord (`split_chord`).
   its salt held at 2,000 ppm and 15.5 bar). A bench's `"sides": {..., "membrane": "bw30"}`, the lab's `divider {vessel,
   on, membrane}`; the knob `mixing.osmosis` (M13) off: no water crosses by its potential, the membrane a porous divider.
   Rigid and flat (§20).
-- **A membrane's own solutes** (Stage 882, `docs/TDD_882_MEMBRANE_BETWEEN_VESSELS.md`; T-Y1-3, the inbox's q518): Kedem
+- **A membrane's own solutes** (Stage 882, `docs/TDD_882_MEMBRANE_SOLUTES.md`; T-Y1-3, the inbox's q518): Kedem
   and Katchalsky in full. A membrane may list solutes (`CellMeta::Divider::solutes`: a species, its σ and its permeability
   P_s = ωRT, m/s). A listed solute crosses at its own P_s, J_s = P_s Δc over the two layers' facing area (at most half
   the way to one concentration a step), not at its D over the slab; drives the water at its own σ (the water's σ the
