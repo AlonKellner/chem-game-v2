@@ -8,7 +8,7 @@
 {"digest":"640f1e39e6f78c4575c1a1b304cf9c76c872933ec344290f7a9ed4f0bd86a13f","do":"step 8: Log the 50 % mixture's","i":7,"step":0}
 {"digest":"640f1e39e6f78c4575c1a1b304cf9c76c872933ec344290f7a9ed4f0bd86a13f","do":"step 9: Log the 20 % mixture's","i":8,"step":0}
 {"digest":"640f1e39e6f78c4575c1a1b304cf9c76c872933ec344290f7a9ed4f0bd86a13f","do":"step 10: Speed up time","i":9,"step":0}
-{"digest":"f2e245491fe679ff06c0ed8984f50075c46e82e8a71498187314528ee38a720e","do":"step 11: The ethanol boils","i":10,"step":2092}
-{"digest":"ffd818526f28db304766b57c80d34813aeffa9c78419a7d0786732e95d2583f0","do":"step 12: The mixtures boil","i":11,"step":2238}
-{"digest":"0462f05d675c9b37d94fa807d6b8eb7ff96008d5e840626298d67d8bdb682414","do":"step 13: The burner off","i":12,"step":2238}
-{"digest":"0462f05d675c9b37d94fa807d6b8eb7ff96008d5e840626298d67d8bdb682414","do":"the report","i":13,"step":2238}
+{"digest":"a46b1fce4d6321b83cd40bfc7aeb8b7fa2a5adbc3dc8bea3d921413c6de939c9","do":"step 11: The ethanol boils","i":10,"step":2092}
+{"digest":"3a055f5570323a1ca5e6ad6f7a81bff1958791e0bf3606afdc3fbca3a765f5f0","do":"step 12: The mixtures boil","i":11,"step":2238}
+{"digest":"8863dfc586f062fc0c14a036b4561696cbf14b2e961777f45b456bb03cb8d184","do":"step 13: The burner off","i":12,"step":2238}
+{"digest":"8863dfc586f062fc0c14a036b4561696cbf14b2e961777f45b456bb03cb8d184","do":"the report","i":13,"step":2238}

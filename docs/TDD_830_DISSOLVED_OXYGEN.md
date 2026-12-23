@@ -29,8 +29,11 @@ Every vessel with water under air now holds some 8 to 9 mg/L of it, so the state
   oxygen, which nothing else reads, it cost short plays 13 to 30 % more steps. A dissolved gas that no other reaction names is now held by its gas
   where that is beside it, and by the usual share elsewhere; `standard`, `boiling_point`, `separate` and `yield` take their old steps again. Once
   a reaction takes dissolved oxygen (rusting), the limit is back by itself.
-- `alum`, whole: 19,876 to 19,978 steps, its work 3.7 % more (4 % at 100x).
-- The experiments (records made on GitHub's runners, against Stage 827's with the same main): 100, 111,792 readings shared, 88 experiments
+- `alum`, whole, in instructions against Stage 827: all its work 3.2 % more, its dearest reading 2.6 % (3.2 % and 2.8 % at 100x), its steps
+  19,925 and 19,924. It was 7.4 % for a while: a rule of this stage's, which finishes a trace dissolved in a trace of liquid to its quantum by the
+  slow settling, compared the rounding with the least liquid there, so a trace of ethanol in much water set it off (365,000 of 1.2 million asked).
+  It now compares with all the liquid that dissolves; no experiment's reading moved beyond its resolution by that.
+- The experiments (records made on GitHub's runners, against Stage 827's with the same main): 100, 111,809 readings shared, 88 experiments
   with none beyond its instrument's resolution. The other twelve, each by its furthest reading. `henry` was traced: the oxygen its CO2
   syringe's water brings (0.21 mg) leaves for the gas, 0.26 % more of it, which is its 145.8 to 146.2 kPa; its 790 kPa is the first
   instant, before the plunger has moved, and it stands at 101.685 kPa both ways after. The others were not traced:
