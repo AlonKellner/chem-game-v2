@@ -1010,7 +1010,9 @@ TEST_CASE("sound: at a person's pace, zoomed in on a roaring burner's beaker fro
 		}
 		settled();
 	}
-	// back to the whole view: farther (as far as the opening zoom, up to 4x, over 1), no farther than 4 m
+	// back to the whole view (its button: the view at once, the ears gliding after it): farther (as far as the opening
+	// zoom, up to 4x, over 1), no farther than 4 m
+	const size_t notched = windows.size();
 	ui->whole_view();
 	for (int k = 0; k < 5; ++k) {
 		window();
@@ -1027,7 +1029,7 @@ TEST_CASE("sound: at a person's pace, zoomed in on a roaring burner's beaker fro
 	CHECK(levels[4] < levels[0] + 1.0); // (the whole view no nearer than the opening's 2 m)
 	CHECK(levels[4] > levels[0] - 8.0); // (no farther than 4 m: 6 dB under 2 m, the wander aside)
 	double most = 0.0;
-	for (size_t i = 1; i < windows.size(); ++i) {
+	for (size_t i = 1; i < notched; ++i) { // (the wheel's notches)
 		most = std::max(most, std::abs(windows[i] - windows[i - 1]));
 		each << " " << std::round(windows[i] * 10.0) / 10.0;
 	}

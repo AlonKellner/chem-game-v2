@@ -49,8 +49,7 @@ sound::Ears Ui::Impl::sound_ears() const {
 	// (Stage 978) ears_m at the experiment's opening view; zoomed from it, as far as a camera of a fixed angle stands to
 	// show what is shown: nearer zoomed in, farther zoomed out, between near_m and far_m (the mixer glides them there)
 	const double zoom = vw.scale > 0.0f ? static_cast<double>(vw.scale) : 1.0;
-	const float opening_scale = default_view().scale;
-	const double opening = opening_scale > 0.0f ? static_cast<double>(opening_scale) : 1.0;
+	const double opening = sound_opening > 0.0f ? static_cast<double>(sound_opening) : 1.0;
 	const double z = std::clamp(d.ears_m * opening / zoom, std::min(d.near_m, d.ears_m), std::max(d.far_m, d.ears_m));
 	e.left = { x - 0.5 * d.head_m, y, z };
 	e.right = { x + 0.5 * d.head_m, y, z };
