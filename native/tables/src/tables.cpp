@@ -924,8 +924,8 @@ void read(const Files &files, TableSet &set) {
 			} else if (law == "autocatalytic") { // (Stage 914)
 				row.kinetics.law = chem::Kinetics::Law::Autocatalytic;
 				row.kinetics.in = chem::SpeciesId{ species_named(k.at("in").get<std::string>(), reactions_file, "reaction " + row.id + ": kinetics") };
-				row.kinetics.driver = chem::SpeciesId{ species_named(k.at("into").get<std::string>(), reactions_file, "reaction " + row.id + ": kinetics") };
-				row.kinetics.seed = k.at("seed").get<double>();
+				row.kinetics.driver = chem::SpeciesId{ species_named(k.at("product_solid").get<std::string>(), reactions_file, "reaction " + row.id + ": kinetics") };
+				row.kinetics.nuclei_share = k.at("nuclei_share").get<double>();
 				row.kinetics.prefactor = k.at("prefactor").get<double>();
 				row.kinetics.activation = k.at("activation_kj").get<double>() * 1000.0;
 			} else if (law == "surface") {

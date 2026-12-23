@@ -1952,8 +1952,8 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   the amount of one reactant, `r = k(T) · n_in · f(A)`. Over one step `h` the extent is the exact
   solution of that decay, `(n_in / |ν_in|)(1 − e^(−k |f| h))` in the direction of `f`: any rate is
   stable, and a reaction that could finish many times over in one step simply finishes.
-- **Autocatalytic law** (`"law": "autocatalytic"`, Stage 914): a solid `in` turned into the solid `into` where the two meet, `x` the
-  share turned, `dx/dt = k(T) (a + x)(1 − x) · f(A)`, `a` its `seed`. Over a step the extent is its exact solution, `(a + x)/(1 − x)`
+- **Autocatalytic law** (`"law": "autocatalytic"`, Stage 914): a solid `in` turned into the solid `product_solid` where the two meet, `x` the
+  share turned, `dx/dt = k(T) (a + x)(1 − x) · f(A)`, `a` its `nuclei_share`. Over a step the extent is its exact solution, `(a + x)/(1 − x)`
   growing as `e^((1 + a) k |f| h)`. `x` is read from the two solids in the cell.
 - **Surface law** (`"law": "surface"`): the reaction happens at the surface of one of its solids,
   `in`, a reactant (it dissolves) or a product (it grows). Two steps in series, each a rate per
