@@ -1633,6 +1633,7 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   through it over the steady means' difference drawn toward the glass's own admittance there, `g` the `K A m` of the
   glass on each side, as the two means meet: `G = max(0, (q d + λ g) / (d² + λ))`, `λ = (q / g)² / 4`, continuous, never
   past 1.62 g, nought where heat and difference disagree), what lies on the wall
+  (Stage 992: a split within a picometre of a stretch's end is that end, so no sliver of wall is cut between them)
   (its knots' temperatures) and the drawing. The split follows the level: once it is a millimetre off, the strip's
   glass and what lies on it move between the two cells by `transfer`, along the one edge that may carry glass
   (`Edge::glass`), before the step (a transfer opens the step's ledger, which locks every edge's setting until the
