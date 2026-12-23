@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-23, Stage 969; a pace hold names what it did not compare)
-
-- `docs/TDD_969_HOLD_SAYS_UNCOMPARED.md`. Tooling only: no behaviour of the lab and no record moves.
-- `make pace-hold`: a part played from other points than its record's (or with no samples at 100x's cap) is named,
-  not counted as held, and fails the hold; it said "ok" before (Sep's alum:0, 1.40 times its record).
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -27,6 +21,12 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.972.1 (2026-12-23, Stage 969; a pace hold names what it did not compare)
+
+- `docs/TDD_969_HOLD_SAYS_UNCOMPARED.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make pace-hold`: a part played from other points than its record's (or with no samples at 100x's cap) is named,
+  not counted as held, and fails the hold; it said "ok" before (Sep's alum:0, 1.40 times its record).
 
 ## 0.972.0 (2026-12-23, Stage 972; a branch left out while its train is made is said at once)
 
