@@ -1,0 +1,15 @@
+{"format": "chem-play/1", "note": "Stage 683 (docs/TDD_683_FOUR_ALONG_A_LINE.md): the freezing point's ice bath over the experiment's first ten seconds, seen close: the user's 'strange transparent band going through the ice pile', where the coats on its glass took every place along a line of sight. Pictures with LAB_SHOTS.", "steps": [
+	{"to": "menu:experiments", "button": "click"},
+	{"to": "experiment:freezing_point", "button": "click"},
+	{"frames": 4},
+	{"to": "tutorial:strict", "button": "click"},
+	{"to": "item:bath@0.5,0.4", "frames": 10},
+	{"frames": 2, "zoom": 1.25},
+	{"frames": 2, "zoom": 1.25},
+	{"frames": 2, "zoom": 1.25},
+	{"rest": true, "frames": 24},
+	{"frames": 30, "mark": "2 s", "shot": "bath-1-start"},
+	{"frames": 180, "mark": "5 s", "shot": "bath-2-five"},
+	{"frames": 300, "mark": "10 s", "shot": "bath-3-ten"},
+	{"frames": 10}
+]}
