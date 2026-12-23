@@ -439,9 +439,9 @@ TEST_CASE("flame: its cone turns from blue to green as its air is closed, smooth
 	CHECK(ff::blend("spirit", 1.0).toward == std::array<double, ff::CHANNELS>{}); // a wick's flame, a diffusion flame
 }
 
-TEST_CASE("flame: its box asked for alone is its field's, to the bit: every burner, under, on and past its ladder, free and under a floor (Stage 559)") {
+TEST_CASE("flame: its box asked for alone is its field's, to the bit: every burner, under, on and past its ladder, free and under what stands over it (Stage 559)") {
 	namespace ff = lab::flame_field;
-	int kinds = 0, floored = 0;
+	int kinds = 0, floored = 0; // (Stage 648: under what stands over it on the bench, a gauze or a crucible)
 	for (const char *name : { "spirit", "bunsen" }) {
 		const ff::Kind *k = ff::kind(name);
 		if (k == nullptr || k->rungs.empty()) {
@@ -450,18 +450,21 @@ TEST_CASE("flame: its box asked for alone is its field's, to the bit: every burn
 		++kinds;
 		const double most = k->rungs.back().param;
 		for (const double of : { 0.0, 0.03, 0.21, 0.5, 0.777, 1.0, 1.4 }) {
-			for (const double gap : { 0.0, 0.004, 0.02, 0.047, 0.11, 0.6 }) {
-				const ff::Field f = ff::at(*k, of * most, gap);
-				const ff::Box b = ff::box_at(*k, of * most, gap);
-				CHECK(b.half_width_m == f.half_width_m);
-				CHECK(b.height_m == f.height_m);
-				floored += gap > 0.0 && b.height_m == gap ? 1 : 0;
-				for (const double air : { 0.0, 0.1, 0.35, 0.8, 1.0 }) { // (its gas and its air apart, Stage 523)
-					const ff::Point p(of * most, air);
-					const ff::Field g = ff::at(*k, p, gap);
-					const ff::Box c = ff::box_at(*k, p, gap);
-					CHECK(c.half_width_m == g.half_width_m);
-					CHECK(c.height_m == g.height_m);
+			for (const double gap : { 0.0, 0.004, 0.02, 0.047, k->bench_gap_m, 0.07, 0.11, 0.6 }) {
+				for (const int over : { ff::GAUZE, ff::CRUCIBLE }) {
+					const ff::Field f = ff::at(*k, of * most, gap, over);
+					const ff::Box b = ff::box_at(*k, of * most, gap, over);
+					CHECK(b.half_width_m == f.half_width_m);
+					CHECK(b.height_m == f.height_m);
+					const ff::Box free = ff::box_at(*k, of * most, 0.0);
+					floored += b.half_width_m != free.half_width_m || b.height_m != free.height_m ? 1 : 0;
+					for (const double air : { 0.0, 0.1, 0.35, 0.8, 1.0 }) { // (its gas and its air apart, Stage 523)
+						const ff::Point p(of * most, air);
+						const ff::Field g = ff::at(*k, p, gap, over);
+						const ff::Box c = ff::box_at(*k, p, gap, over);
+						CHECK(c.half_width_m == g.half_width_m);
+						CHECK(c.height_m == g.height_m);
+					}
 				}
 			}
 		}

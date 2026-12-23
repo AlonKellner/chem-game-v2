@@ -579,17 +579,42 @@ def row_of(experiments, i):
 	return (part_record(row, int(k)) or {}) if k else row
 
 
-def hold(tool, ids=None, jobs=6, runs=None):
+def beside_main(rec, mains, rules):
+	"""(Stage 1074) REC as a hold beside main's own figures reads it: where MAINS (that experiment's in a hold's `figures`
+	line, played on the main the branch has merged) is over REC's margin, that figure is a slowdown known, as an `owed`
+	one is: held to it and `owed_over` (5 %), so what the branch adds past that still fails. REC itself where main holds."""
+	was = rec.get('owed') or {}
+	over = lambda key, cap: (mains or {}).get(cap + key) or 0
+	base = lambda key, cap: (rec if not cap else rec.get('x100') or {}).get(key) or 0
+	new = {}
+	for cap in ('', 'x100_'):
+		row = dict((was if not cap else was.get('x100')) or {})
+		for key in WORK:
+			if base(key, cap) and over(key, cap) > base(key, cap) * (1.0 + rules['work_over']):
+				row[key] = max(row.get(key) or 0, over(key, cap))
+				new[cap + key] = row[key]
+		was = {**was, **row} if not cap else {**was, 'x100': row}
+	return {**rec, 'owed': {**was, 'why': was.get('why') or "main's own"}} if new else rec
+
+
+def hold(tool, ids=None, jobs=6, runs=None, beside=None):
 	"""(Stage 676) The instructions of IDS' samples (every short experiment's by default) held to the record: 1 where one is
-	over, 0 with none (or none counted: said)."""
+	over, 0 with none (or none counted: said). (Stage 1074) BESIDE: {"sha", "said", "figures"} of main's own hold on the main
+	the branch has merged (tools/land.py main_pace): an experiment over its record is let through, said, where main is."""
 	pace = json.load(open(PACE))
+	mains = (beside or {}).get('figures') or {}
+	asked = list(ids or [])
 	ids = longs(pace['experiments']) if ids == ['long'] else ids or shorts(pace['experiments'])
 	got = (runs or played)(tool, ids, jobs)
 	bad, seen, unseen = 0, 0, 0
+	figures = {}  # (Stage 991) every experiment's instructions as played, for main's holds to keep beside the tip
 	for i in ids:
 		run, rec = got.get(i), row_of(pace['experiments'], i)
 		if run is None or run.get('ended') != 'complete' or not counted(run, rec):
 			continue  # (an experiment that does not complete is its golden record's failure; no count here: nothing held)
+		figures[i] = {**{k: run[k] for k in WORK}, **{f'x100_{k}': run['x100'][k] for k in WORK if run.get('x100', {}).get(k)},
+			'of_record': round(max([run[k] / rec[k] for k in WORK] + [run['x100'][k] / rec['x100'][k] for k in WORK
+				if run.get('x100', {}).get(k) and rec.get('x100', {}).get(k)]), 3)}
 		every = misses(run, rec, pace['rules'])
 		# (Stage 969) what could not be compared (played from other points than its record's; no samples at 100x's cap)
 		# is said by name, is not counted as held, and fails: its record must be made again. It hid in "ok" before
@@ -605,11 +630,22 @@ def hold(tool, ids=None, jobs=6, runs=None):
 		if rec.get('owed') and not found:
 			print(f"  {i}: no longer dearer than its record: make pace-work ONLY={i.partition(':')[0]} takes its `owed` out")
 		found = owed_said(found, i, rec)
+		if found and i in mains:  # (Stage 1074)
+			left = [(k, m) for k, m in misses(run, beside_main(rec, mains[i], pace['rules']), pace['rules']) if k == 'work']
+			for m in [m for _, m in found if m not in [n for _, n in left]]:
+				print(f"!! pace: main's own: {i}: {m}; main at {str(beside.get('sha'))[:9]} is as dear ({beside.get('said')})")
+			found = left
 		for _, m in found:
 			print(f'  !! pace: {i}: {m}')
 		bad += bool(found)
 	said = [f'{bad} dearer'] * bool(bad) + [f'{unseen} not compared'] * bool(unseen)
+	print(f"check_pace: figures {json.dumps(figures, sort_keys=True)}")  # (Stage 991) one line: tools/main_holds.py reads it
 	print(f"check_pace: {seen} of {len(ids)} experiments' instructions held to {PACE}: " + (', '.join(said) or 'ok'))
+	here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+	if runs is None and os.path.realpath(tool).startswith(os.path.realpath(here) + os.sep):
+		sys.path.insert(0, os.path.join(here, 'tools'))
+		import ask_complete  # (Stage 1001) what was held, for the sign-off's ask: this tree's own build alone
+		ask_complete.pace_seen(here, asked, 1 if bad or unseen else 0)
 	return 1 if bad or unseen else 0
 
 
@@ -878,6 +914,19 @@ def self_test():
 		if got != (0, 1, 1) or (after['e']['work_all'], after['f']['work_all']) != (800, 1000):
 			print(f'check_pace --self-test: held and written: {got}, {after}')
 			bad += 1
+		# (Stage 1074) a hold beside main's own figures: as dear as main (and 5 %) let through, said; dearer than that, or
+		# where main itself holds its record, or another figure than main's dear one: refused; without main's: as before
+		mild = {**good, 'work_all': 1500, 'work_most': 100}
+		main_at = lambda w, m=100: {'sha': 'abc', 'said': 'Chem: Stage 9', 'figures': {'e': {'work_all': w, 'work_most': m}}}
+		for what, run, beside, want in (('as dear as main', mild, main_at(1480), 0), ('main holds', mild, main_at(1200), 1),
+				('dearer than main', {**mild, 'work_all': 1600}, main_at(1480), 1), ('no figures', mild, None, 1),
+				('another figure', {**mild, 'work_most': 140}, main_at(1480), 1), ('another experiment', mild, {'figures': {'x': {}}}, 1)):
+			json.dump({'rules': r9, 'experiments': {'e': {**good, 'work_all': 1000, 'work_most': 100}}}, open(PACE, 'w'))
+			with contextlib.redirect_stdout(io.StringIO()) as said:
+				got = hold('t', ['e'], runs=lambda t, i, j: {'e': run}, beside=beside)
+			if got != want or ("main's own: e:" in said.getvalue() and 'Chem: Stage 9' in said.getvalue()) != (what in ('as dear as main', 'another figure')):
+				print(f'check_pace --self-test: a hold beside main: {what}: {got}, {said.getvalue()!r}')
+				bad += 1
 		# (Stage 974) a floor over its record, beside main's tip's survey: main as dear (within the margin) is main's own,
 		# the old ceiling kept and nothing refused; worse than main's refused; no main's figures, refused as before
 		rec = {'all_steps': 100, 'most_steps': 10, 'samples': 5, 'worst': 9.0, 'work_all': 1000, 'work_most': 100}
@@ -1012,7 +1061,8 @@ if __name__ == '__main__':
 		print(json.dumps(got) if got is not None else '')
 		sys.exit(0 if got is not None else 1)
 	if len(a) >= 2 and a[0] == '--hold':  # (Stage 676)
-		sys.exit(hold(a[1], a[2:], int(os.environ.get('SLOTS_HELD') or 6)))
+		beside = os.environ.get('PACE_BESIDE')  # (Stage 1074) a land's: main's own figures (tools/land.py main_pace)
+		sys.exit(hold(a[1], a[2:], int(os.environ.get('SLOTS_HELD') or 6), beside=json.load(open(beside)) if beside else None))
 	if len(a) >= 2 and a[0] == '--work':
 		why, owed = None, None
 		for flag in ('--why', '--owed'):
