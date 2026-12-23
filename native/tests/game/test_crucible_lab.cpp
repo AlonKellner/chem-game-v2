@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <tuple>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
@@ -217,8 +218,11 @@ TEST_CASE("measured: a porcelain crucible is CoorsTek's 66136, 50 mm across its 
 
 TEST_CASE("a speck of liquid leaves a vessel's mouth as it is with none: what it holds must outlast the vapour over it to hold its gas at saturation (Stage 548)") {
 	// hydrogen in three open flasks, 2 mg of water in each as vapour: one with no more, one with a quantum of sulfuric acid,
-	// whose hold on water leaves a speck of liquid that never dries, one with 20 g of water, which keeps to diffusion (Stage
-	// 111). The speck kept its flask to diffusion too
+	// whose hold on water leaves a speck of liquid that never dries, one with 20 g of water. The speck kept its flask to
+	// diffusion too. (Stage 721, the user: "narrow the wet vessel rule as recommended": only the liquid's own vapour keeps
+	// to diffusion; every other gas, this hydrogen, crosses a wet vessel's mouth by buoyancy as a dry one's. So the wet
+	// flask's hydrogen goes as the dry one's, a little faster (its water's vapour, rising to saturation, pushes gas out),
+	// and the speck's is the dry one's)
 	const auto left = [](const std::string &more) {
 		auto l = open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
 			{"id": "flask", "kind": "vessel", "glassware": "conical_flask", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [12, 7],
@@ -227,14 +231,28 @@ TEST_CASE("a speck of liquid leaves a vessel's mouth as it is with none: what it
 		const lab::ItemView flask = item(*l, "flask");
 		MESSAGE(more << ": " << lab::grams(flask, "hydrogen") << " g of hydrogen after 10 s, " << lab::grams(flask, "water") << " g of water, " << lab::grams(flask, "steam") << " of steam");
 		CHECK(l->view().conserved);
-		return std::pair{ lab::grams(flask, "hydrogen"), lab::grams(flask, "water") };
+		return std::tuple{ lab::grams(flask, "hydrogen"), lab::grams(flask, "water"), flask.gas_ml, lab::grams(flask, "steam") };
 	};
 	const auto dry = left(R"("water": {"g": 0.002})"), speck = left(R"("water": {"g": 0.002}, "sulfuric_acid_aq": {"mol": 1e-12})"), wet = left(R"("water": {"g": 20})");
-	CHECK(dry.second == 0.0);
-	CHECK(speck.second > 0.0);
-	CHECK(speck.second < 1e-8);
-	CHECK(wet.first > 1.3 * dry.first);
-	CHECK(std::fabs(speck.first - dry.first) < 0.1 * (wet.first - dry.first)); // (a few quanta: within a tenth of the fading, not through it)
+	const auto [dry_h, dry_w, dry_ml, dry_steam] = dry;
+	const auto [speck_h, speck_w, speck_ml, speck_steam] = speck;
+	const auto [wet_h, wet_w, wet_ml, wet_steam] = wet;
+	CHECK(dry_w == 0.0);
+	CHECK(speck_w > 0.0);
+	CHECK(speck_w < 1e-8);
+	// (Stage 721) the wet flask's hydrogen, expected from the dry one's: the mouth's buoyant exchange carries the same
+	// volume a second out of each (its law reads the mouth, not the gas behind it), so a share of its gas goes as exp(-Q t
+	// / V), V its gas's volume: the dry flask's share left raised to V_dry / V_wet. And the water's vapour, rising to
+	// saturation, pushes out as much gas as it adds, its hydrogen at its share: (1 - the steam it gained over the gas's
+	// moles). Left out: the exchange's drive reads the gas without its vapour (some 2 % of it at 20 C, 18 g/mol against the
+	// mixture's 10), its speed as the root of the density's deficit, so about 1 % of the rate, some 1 % of what is left.
+	// Held to 3 %, set from that before the numbers were read
+	const double h0 = 0.015, gas_mol = 101325.0 * wet_ml * 1e-6 / (8.314462618 * 293.15);
+	const double expected = h0 * std::pow(dry_h / h0, dry_ml / wet_ml) * (1.0 - (wet_steam - 0.002) / 18.015 / gas_mol);
+	MESSAGE("the wet flask's hydrogen: " << wet_h << " g, expected " << expected << " g (gas " << wet_ml << " mL against the dry one's " << dry_ml << ")");
+	CHECK(wet_h < dry_h); // (the narrowed rule: as from a dry flask, and a little faster)
+	CHECK(wet_h == doctest::Approx(expected).epsilon(0.03));
+	CHECK(std::fabs(speck_h - dry_h) < 1e-3 * dry_h); // (a few quanta: the dry one's, not a wet one's)
 }
 
 TEST_CASE("a speck of water in a bed heats its crucible's wall no more than none: a film wets the wall by what it covers (Stage 548)") {

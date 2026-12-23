@@ -2552,7 +2552,8 @@ void Simulation::overflow() {
 			continue; // a sealed cell lets nothing out (Stage 28); a frozen one does nothing (Stage 61); nor one it is held off in (Stage 266)
 		}
 		// (Stage 264) and what stands over its brim
-		const double holds = meta.volume + meta.brim;
+		// (Stage 768) less the room its boiling liquid's vapour takes in it: what that lifts past the brim runs over
+		const double holds = std::max(meta.volume + meta.brim - meta.swell, 0.0);
 		// (Stage 411) read again at the temperature a spill leaves: its solutes rounded to whole quanta, what runs
 		// out is not quite a share of the solution, nor its excess heat the share's; where most of a small vessel's
 		// warm water runs out at once (a syringe's plunger pushed home) the rest's temperature moves by some 3e-7 K, and
@@ -2603,7 +2604,7 @@ void Simulation::overflow() {
 			const Fill f = fill_of(table, world_.snapshot_cell(other->cells[i]), kelvin_of(other->cells[i]), &world_.open_meta());
 			held += f.defined ? f.condensed : 0.0;
 		}
-		double excess = held - top.column_volume - top.brim; // (Stage 264: and what stands over its brim)
+		double excess = held - std::max(top.column_volume + top.brim - top.swell, 0.0); // (Stage 264: and what stands over its brim; Stage 768: less its vapour's room)
 		if (!(excess > top.column_volume * 1e-9)) {
 			continue; // within what L1 allows: as it was
 		}
@@ -2794,6 +2795,20 @@ std::vector<double> Simulation::burned_in(const Edge &e, const CellState &a, con
 	return add;
 }
 
+// (Stage 753, GAME_SPEC §6 Gas layers) each gas cell's layer as the step ends, over the step: what came of its gases in it
+// lies as the layer, what went took the layer's share at its mouth, and it mixed at its rate. As the step ends, not as
+// its exchange began: what the lab reads of its gas at its mouth before the next step (its buoyancy's drive) is its layer
+// as it is, and the time it mixed over is the time the gas came in (a second's step read a layer a second old)
+void Simulation::settle_layers() {
+	const int32_t cells = world_.cell_count();
+	for (int32_t c = 0; c < cells; ++c) {
+		const CellMeta &m = world_.meta(CellId{ c });
+		if (m.gas_height > 0.0 && m.layer_species[0] >= 0) {
+			world_.settle_layer(CellId{ c }, world_.snapshot_cell(CellId{ c }), step_seconds_);
+		}
+	}
+}
+
 void Simulation::exchange_gases() {
 	exchanged_.clear();
 	guide_burned_.clear();
@@ -2819,16 +2834,18 @@ void Simulation::exchange_gases() {
 			}
 		}
 	}
-	// (Stage 753, GAME_SPEC §6 Gas layers) a cell's layer settled as the exchange begins, and its gas read at its mouth's
-	// height: what of a heavy gas lies low is not at the mouth, what of a light one lies high is
+	// (Stage 753, GAME_SPEC §6 Gas layers) a layered cell's gas read at its mouth's height, its layer's mean over the step
+	// from where the last step left it (settle_layers) and what of its gases came since (this step's reactions): what of
+	// a heavy gas lies low is not at the mouth, what of a light one lies high is
 	std::map<int32_t, std::vector<double>> at_mouth;
 	for (const auto &[index, state] : began) {
 		const CellMeta &m = world_.meta(CellId{ index });
-		if (m.gas_height > 0.0 && m.layer_species[0] >= 0) {
-			world_.settle_layer(CellId{ index }, state, step_seconds_);
-			if (world_.meta(CellId{ index }).layered > 0.0) {
-				world_.gas_at(CellId{ index }, state, m.gas_mouth, at_mouth[index]);
-			}
+		double f = 0.0;
+		for (const int32_t s : m.layer_species) {
+			f += s >= 0 ? static_cast<double>(state.amount[static_cast<size_t>(s)]) * MOL_PER_QUANTUM : 0.0;
+		}
+		if (m.gas_height > 0.0 && m.layer_species[0] >= 0 && (m.layered > 0.0 || f > m.layer_seen)) {
+			world_.gas_at_over(CellId{ index }, state, m.gas_mouth, step_seconds_, at_mouth[index]);
 		}
 	}
 	for (const int32_t at : mouths) {
@@ -5066,6 +5083,7 @@ void Simulation::begin_step() {
 	conducted_.clear(); // (Stage 110)
 	fell_.clear();
 	weighed_.clear(); // (Stage 426)
+	blended_.clear(); // (Stage 697)
 	process_ = Process::Reaction;
 	configure_columns();
 	configure_tubes(); // (Stage 95)
@@ -5906,6 +5924,7 @@ void Simulation::run_processes() {
 		{ Process::Settle, Process::Settle, &Simulation::settle, Cost::Equilibria }, // (the closure's cost apart, within)
 		{ Process::Overflow, Process::Overflow, &Simulation::overflow, Cost::Overflow },
 		{ Process::Reaction, Process::Reaction, &Simulation::close_rates, Cost::React }, // (Stage 175)
+		{ Process::Exchange, Process::Exchange, &Simulation::settle_layers, Cost::Exchange }, // (Stage 753: last, over the whole step)
 	};
 	cost_lap(Cost::Begin);
 	if (world_.thermal()) {
@@ -5993,6 +6012,7 @@ void Simulation::step(StepTrace &trace) {
 		trace.slid = slid_;
 		trace.fell = fell_;
 		trace.weighed = weighed_; // (Stage 426)
+		trace.blended = blended_; // (Stage 697)
 		trace.pumped = pumped_; // (Stage 101)
 		trace.deposited = deposited_; // (Stage 425)
 		trace.burned = burned_; // (Stage 514)

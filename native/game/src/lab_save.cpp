@@ -223,6 +223,7 @@ std::unique_ptr<Lab> Lab::Impl::copied() const {
 	m.check = checks_allowed();
 	m.trial = false; // (a trial's copies are made so by their trial: Trial's copy)
 	m.broken = false;
+	m.failure = nullptr; // (Stage 822)
 	m.refusal_kept.reset();
 	m.pair_taken = m.pair_given = 0; // (Stage 300, D32: counted from the copy; its ideal lab copied with it, Shadow's copy)
 	m.ideal_refused.reset();
@@ -377,6 +378,9 @@ bool build_cells(World::Builder &b, const state::SavedLab &saved, size_t species
 		}
 		if (meta.ideal != 0) {
 			b.set_ideal(id, meta.ideal); // (Stage 270)
+		}
+		if (meta.layer_species[0] >= 0 || meta.layered != 0.0 || meta.layer_age != 0.0 || meta.layer_seen != 0.0) {
+			b.set_gas_layer(id, meta.layer_species, meta.gas_height, meta.gas_mouth, meta.gas_mixing, meta.layered, meta.layer_age, meta.layer_seen); // (Stage 753)
 		}
 	}
 	for (const Edge &e : saved.edges) {

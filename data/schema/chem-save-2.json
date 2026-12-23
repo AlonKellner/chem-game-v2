@@ -245,6 +245,9 @@
         "grades": {
           "type": "array"
         },
+        "gas_layer_at": {
+          "type": "array"
+        },
         "gas_layer": {
           "type": "array",
           "items": {
@@ -938,6 +941,18 @@
         "nucleating": {
           "type": "boolean"
         },
+        "swell": {
+          "type": "string"
+        },
+        "boil_warned": {
+          "type": "boolean"
+        },
+        "boil_near": {
+          "type": "boolean"
+        },
+        "boiled_over": {
+          "type": "boolean"
+        },
         "stirs": {
           "type": "integer",
           "minimum": -1.0
@@ -1016,6 +1031,36 @@
         },
         "melted_m3": {
           "type": "string"
+        },
+        "cracked": {
+          "type": "boolean"
+        },
+        "crack_cm": {
+          "type": "string"
+        },
+        "crack_ticks": {
+          "type": [
+            "integer",
+            "object"
+          ]
+        },
+        "cracked_at": {
+          "type": "string"
+        },
+        "strain_seen": {
+          "type": "boolean"
+        },
+        "onset": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "strain_most": {
+          "type": "string"
+        },
+        "strain_warned": {
+          "type": "boolean"
         },
         "falling": {
           "type": "array",

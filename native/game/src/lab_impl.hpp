@@ -56,6 +56,9 @@
 #include <vector>
 
 namespace lab {
+namespace shock {
+struct Material;
+} // namespace shock
 
 using json = nlohmann::json;
 using namespace chem;
@@ -329,6 +332,11 @@ struct Item : Air {
 	std::vector<std::array<double, 5>> outside_read; // (Stage 591: and its ring's stretch, which moves with its split)
 	// its floor's cavities hold nuclei (Stage 53): it boiled and has not cooled under its boiling point since
 	bool floor_nucleating = false;
+	// (Stage 768, GAME_SPEC §11 Boiling over) the room its boiling liquid's own vapour takes in it, m^3: worked out at a
+	// step's end from the steam its floor boiled off, set on its cell before the next (saved: a loaded lab boils over as
+	// the one not saved); whether it was warned of boiling over before it boiled, of coming near its brim, and boiled over
+	double swell = 0.0;
+	bool boil_warned = false, boil_near = false, boiled_over = false;
 	// (Stage 271) its wall's knobs off (WallIdeal) as its walls were last worked out at (not saved: a lab loaded works
 	// them out again)
 	uint32_t walls_knobs = 0;
@@ -344,6 +352,21 @@ struct Item : Air {
 	// saved: worked out again from its cells)
 	walls::Profile profile;
 	double profile_from = 0.0;
+	uint64_t profile_made = 0; // (Stage 714) how many times its profile was made: what its hoop stress was read of
+	// (Stage 714, GAME_SPEC §6 "Glass that cracks") its glass's thermal stress over its strength now (read again each
+	// step), and the most it has been; each wall cell's onset on each face (inside, outside) carried (K), then its
+	// liquid's and its solid's contact's share of a step last step (`onset[2 k + f]`, `onset[6 + 4 k + 2 f + c]`, and the room it and all on that face with it took, `onset[18 + 4 k + 2 f + c]`; saved, so
+	// a loaded lab cracks as the one not saved); its hoop departure along its wall as last read (K) and where (cm over its base, a cache of its profile);
+	// whether it has been read and warned of
+	double strain = 0.0, strain_most = 0.0;
+	std::vector<double> onset;
+	uint64_t hoop_made = ~uint64_t{ 0 };
+	double hoop_k = 0.0, hoop_cm = 0.0;
+	bool strain_seen = false, strain_warned = false;
+	// (Stage 714) cracked: where (cm over its base; at its floor, across it), when (ticks), at what share of its strength
+	bool cracked = false;
+	double crack_cm = 0.0, cracked_at = 0.0;
+	int64_t crack_ticks = 0;
 	double profile_wet_k = 0.0, profile_dry_k = 0.0; // (Stage 591) the cells' temperatures its profile was made to hold (WP1)
 	double split_to = -1.0; // (Stage 591) where set_walls found its liquid's level, for move_splits (-1: none)
 	// (Stage 591) where on its wall what comes to it by no face's knot is laid, by species, a weight a knot (a flame's
@@ -1056,6 +1079,16 @@ struct Lab::Impl {
 	double cost_lab = 0.0, cost_check = 0.0;
 	uint64_t stamp = next_stamp(); // (Stage 68: Lab::stamp)
 	bool broken = false;
+	// (Stage 822) what stopped the lab, where it stopped on an invariant (null: it did not): the catalogue's id, the step
+	// and the lab's tick, the cell and its name where the violation names one, the vessel, the readout's message.
+	// Kept in a resume point and logged by the host, so a stopped lab is replayed knowing what failed. Not state.
+	json failure;
+	int64_t step_began = -1; // (Stage 822) the lab's clock as the last step began (a failure's "from_ticks"). Not state.
+	// (Stage 822) the lab stopped on VIOLATION (WHY: the refusal said) (an invariant's text, its id first: "C2: step 41: ..."), in VESSEL where
+	// one is known: broken, the refusal said, the notice given, the failure kept. False, for the step's return.
+	// NOTICED: the danger notice given (the controls' G1 gives none, as before).
+	bool stop(std::string &why, const std::string &violation, const std::string &vessel = {}, bool noticed = true);
+	void keep_failure(const std::string &violation, const std::string &vessel, const std::string &message);
 	std::optional<Reason> refusal_kept; // (Stage 180) the last command's reason, where it was refused (Lab::refusal)
 	// a command has moved matter since the last step ended: a step is in
 	// progress, and a change of connections waits for its end
@@ -1440,6 +1473,14 @@ struct Lab::Impl {
 	};
 	CoatLaw coat_law(size_t index, const CoatEnd &end) const;
 	void set_brims();
+	// (Stage 768) a boiling liquid's swell: walked up its vessel's inside, liquid in cm^3, its vapour cm^3/s, the liquid
+	// the bubbles rise through, cm^3; where its level comes to, the swell's room, and what runs over its brim
+	struct Swell {
+		double level_cm = 0.0, swell_cm3 = 0.0, over_cm3 = 0.0;
+	};
+	Swell swell_walk(const glass::Vessel &g, double liquid_cm3, double vapour_cm3_s, double bubbles_cm3, double celsius) const;
+	void swell_liquids();
+	void set_swells();
 	void follow_coats();
 	void follow_jets(); // (Stage 316)
 	// what is aloft of the vessels no tip or lip was seen to this step lands too (a pour ended, an outlet taken off)
@@ -1756,6 +1797,7 @@ struct Lab::Impl {
 
 	static constexpr size_t MAX_NOTICES = 2000;
 	static constexpr int64_t READ_EVERY = 15; // the detectors read a quarter of a lab-second at a time
+	static constexpr int64_t STRAIN_EVERY = 4; // (Stage 714) a glass's strain read a fifteenth of a lab-second at a time
 
 	void note(Notice::Level level, const std::string &about, const std::string &says);
 
@@ -1792,6 +1834,13 @@ struct Lab::Impl {
 	// open to the room again, the stopper beside it. Else its glass bursts: what is on it comes off, its gas goes
 	// into the room's air, the rest into the tray, and it is broken: empty, in the cabinet.
 	void relieve_pressure();
+	// (Stage 714, GAME_SPEC §6 "Glass that cracks") each wall's thermal stress, its warning and its crack; a cracked
+	// vessel's slit let out into the floor's puddle (before the step); a pour's warning; what its wall is made of
+	void strain_walls();
+	void crack(size_t i, double at_cm, double ratio, const std::string &cause);
+	void set_cracks();
+	void warn_pour_shock(const Item &from, const Item &into);
+	const shock::Material *wall_material(const Item &x) const;
 	void shatter(size_t i, double kpa);
 
 	// A balloon filled past its capacity bursts (GAME_SPEC §13): it comes off
@@ -1881,6 +1930,11 @@ struct Lab::Impl {
 	// its bulk, its liquid's depth, and the gas its reactions gave off in the liquid; an upright vessel of a
 	// standard shape on the bench, holding water as a liquid
 	void bubbles_into(const Item &item, double kelvin, ItemView &v) const;
+	double floor_heat_w(const Item &item) const; // (Stage 867) what its floor passed into it in the step, W (floor_now's)
+	double walls_heat_in(const Item &x, double floor_w) const; // (Stage 867) and with its walls', as a boil-over's warning reads it
+	double heat_in(const Item &x) const;
+	void warn_boil_over(Item &x, const glass::Vessel &g, double liquid_cm3, double in_w); // (Stage 768's warning, Stage 867 its own)
+	bool floor_now(const Item &item, double kelvin, bubbles::Floor &f) const;
 	void cloud_into(const Item &item, ItemView &v) const; // (Stage 369) what its mouth sends out
 
 	// connections change at a step boundary: take the step in progress to its end
