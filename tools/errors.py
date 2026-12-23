@@ -19,6 +19,9 @@ nothing). Kinds:
   main_unverified a verification of main's that has finished no run for longer than FINISH_H,
                   or (LAND_FINISH_H) none that judges a land for so long after it
   main_hold       main's own holds (pace, carry) failed after a land
+  main_fails      (Stage 1022) a test entry that failed on main alone when a train's search asked it (Stage 1021's
+                  land/main_fails.jsonl): a row does not go when its fault does, so it is closed by hand (errors.py fixed),
+                  and a later row opens it again, with the owner it had
   out_of_queue    a branch the train left out, not queued again
   held_in_queue   a queued branch the conductor holds because a stage under it is not queued itself, for HELD_S
   signed_idle     a stage signed and neither queued nor landed nor left out, SIGNED_IDLE_S after
@@ -105,7 +108,8 @@ ANSWER_S = 30 * MIN          # told and no answer: to the Inbox
 PROGRESS_S = 2 * HOUR        # answered and still open: to the Inbox
 READ_EVERY_S = 150.0
 GONE_READS = 2
-BLOCKS = ("land_stalled", "conductor_down", "main_red", "main_hold", "disk_low")   # the Inbox is told at once
+BY_HAND = ("reported", "main_fails")   # (Stage 1022) closed by errors.py fixed alone
+BLOCKS = ("land_stalled", "conductor_down", "main_red", "main_fails", "main_hold", "disk_low")   # the Inbox is told at once
 TOOL_OWNER = {"train_failed": "Flow", "land_held": "Flow", "land_stalled": "Flow", "conductor_down": "Flow", "gate_loop": "Flow",
               "main_unverified": "Flow", "slots_refused": "Dev", "local_hung": "Dev", "local_overrun": "?", "alarm_open": "Inbox", "source_unread": "Watch"}
 MAIN_WORKFLOWS = ("main", "verify-main", "smooth", "platforms")  # (Stage 893: Windows, Linux, the web)
@@ -333,6 +337,23 @@ def of_land(queue, states, news, log_at, now, own, passed_held=()):
 	return out
 
 
+def of_main_fails(rows, closed):
+	"""(Stage 1022) Main's own failures, by entry: ROWS [{at, main, entries, log}] later than the entry's last fix in CLOSED."""
+	last, by, out = {}, {}, {}
+	for h in closed:
+		if h.get("kind") == "main_fails" and h["fixed"] >= last.get(h["key"], h)["fixed"]:
+			last[h["key"]] = h
+	for r in sorted(rows, key=lambda r: r["at"]):
+		for e in r.get("entries", []):
+			k = f"main_fails:{e}"
+			if r["at"] > last.get(k, {"fixed": 0})["fixed"]:
+				by.setdefault(k, []).append(r)
+	for k, rs in by.items():
+		out[k] = error("main_fails", rs[0]["at"], f"{k.split(':', 1)[1]} fails on main alone ({len(rs)} times, last at "
+		    f"{str(rs[-1].get('main'))[:9]}; {rs[-1].get('log')})", last.get(k, {}).get("owner", "?"))
+	return out
+
+
 def of_inbox(requests, alarms, queue, states, landed, now, own):
 	"""The inbox's requests and the alarms that hold: a signed stage going nowhere, an alarm not answered."""
 	out, queued, signed = {}, {e.get("branch") for e in queue}, {}
@@ -499,6 +520,8 @@ def gather(now):
 		held = held_trains(open(log, errors="replace"), now)
 	source("github", None, lambda: of_runs(gh_runs(), gh_jobs, now, own, landed, early))
 	source("land", None, lambda: of_land(queue, {b: s for b, s in states.items() if b not in landed}, news, os.path.getmtime(log), now, own, held))
+	fails = os.path.join(d, "main_fails.jsonl")
+	source("main_fails", None, lambda: of_main_fails(lines_of(fails) if os.path.exists(fails) else [], closed_rows(now, now)))
 	source("inbox", None, lambda: of_inbox(inbox.requests(), load(os.path.join(d, "alarms.json"), {}), queue, states, landed, now, own))
 	source("machine", None, lambda: of_machine(load(os.path.join(c, "verify", "holds.json"), {}),
 	       [h["at"] for h in lines_of(os.path.join(c, "slots", "history.jsonl")) if h.get("rc") == 75 and h.get("at")], stuck.stuck(now), now, local_waits(c), shutil.disk_usage(c).free / 2**30,
@@ -508,7 +531,7 @@ def gather(now):
 
 SOURCE_OF = {"gate_failed": "github", "remote_failed": "github", "gate_loop": "github", "train_failed": "github", "run_long": "github",
              "main_red": "github", "main_unverified": "github", "out_of_queue": "land", "held_in_queue": "land", "land_stalled": "land", "land_held": "land",
-             "conductor_down": "land", "signed_idle": "inbox", "alarm_open": "inbox", "main_hold": "machine",
+             "conductor_down": "land", "main_fails": "main_fails", "signed_idle": "inbox", "alarm_open": "inbox", "main_hold": "machine",
              "slots_refused": "machine", "disk_low": "machine", "local_hung": "machine", "local_overrun": "machine", "session_stuck": "machine"}
 
 
@@ -534,7 +557,7 @@ def merge(led, found, read, now):
 			h.pop("escalated", None)
 	for k in list(op):
 		h = op[k]
-		if k in found or h["kind"] == "reported" or read.get(SOURCE_OF.get(h["kind"], "")):
+		if k in found or h["kind"] in BY_HAND or read.get(SOURCE_OF.get(h["kind"], "")):
 			continue
 		h["gone"] = h.get("gone", 0) + 1
 		if h["gone"] >= GONE_READS:
@@ -753,6 +776,7 @@ def main(argv):
 			h["known"] = sorted({*h.get("known", []), *h.get("causes", [])})  # (Stage 931)
 		if args.cmd == "fixed":
 			led["_closed"] = [dict(led["open"].pop(k), key=k, fixed=now, note=args.note)]
+			led["read_at"] = now  # (Stage 1022) a read begun before the fix does not open it again
 		print(f"{k}: {args.cmd}")
 	return 0
 
@@ -941,6 +965,21 @@ def self_test():
 	assert "errors: 3 failures open (median age" in said.getvalue() and "3 waits; 0 due" in said.getvalue(), said.getvalue()
 	gone = dict(mk("gate_failed", age=8 * HOUR), fixed=now - HOUR)
 	assert rates([old, gone, mk("gate_failed", age=HOUR), op["out_of_queue:stage-675:1"], dict(gone, fixed=now - 7 * HOUR)], now) == (1, 1, 2, 13 * HOUR)
+	# (Stage 1022) main's own failures: one entry each, open until closed by hand, opened again by a later row alone
+	rows = [{"at": now - 50, "main": "a" * 40, "entries": ["verify_golden.kc", "verify_golden.beer"], "log": "x.log"},
+	        {"at": now - 20, "main": "b" * 40, "entries": ["verify_golden.kc"], "log": "y.log"}]
+	mf = of_main_fails(rows, [])
+	assert sorted(mf) == ["main_fails:verify_golden.beer", "main_fails:verify_golden.kc"] and mf["main_fails:verify_golden.kc"]["at"] == now - 50
+	assert "2 times, last at bbbbbbbbb; y.log" in mf["main_fails:verify_golden.kc"]["what"]
+	led = {}
+	merge(led, mf, ok, now)
+	assert next_of(led["open"]["main_fails:verify_golden.kc"], now)[1]
+	assert [merge(led, {}, ok, now + i) for i in range(1, 5)] == [[]] * 4 and len(led["open"]) == 2, "not closed by its file's going"
+	mended = [dict(mf["main_fails:verify_golden.kc"], key="main_fails:verify_golden.kc", owner="Speed", fixed=now - 10)]
+	assert sorted(of_main_fails(rows, mended)) == ["main_fails:verify_golden.beer"]
+	again = of_main_fails(rows + [dict(rows[1], at=now)], mended)["main_fails:verify_golden.kc"]
+	assert (again["owner"], again["at"]) == ("Speed", now) and "1 times" in again["what"]
+	fired.add("main_fails")
 	# one said by hand stays until it is closed by hand
 	led = {"open": {"reported:1": dict(error("reported", now, "T2", "Pack"), seen=now, state="new")}}
 	assert merge(led, {}, ok, now) == merge(led, {}, ok, now + 1) == merge(led, {}, ok, now + 2) == [] and led["open"]
