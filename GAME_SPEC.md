@@ -6152,7 +6152,7 @@ cabinet, unlimited). Items:
   (`glassware`: a kind of `data/glassware.json` and its nominal capacity, `volume_ml`): its volume
   is the glassware's capacity to the brim, and its wall's and floor's thicknesses are the
   glassware's (§12.3, Stage 24). It starts open to the room's air and full of it. One with a
-  `coolant` is a condenser.
+  `coolant` is a condenser. An item's water begins with the oxygen the room's air gives it (Stage 830); `boiled_out`: with none.
 - **balloon:** an elastic cell with a wall, and a capacity.
 - **burner:** a Bunsen burner (Stage 514, below): `gas_ml_min`, its gas with its valve wide open (a laboratory
   Bunsen's 1750 mL/min of methane where it says none); and what it is with its gas's burning off (H11, §13.19), a

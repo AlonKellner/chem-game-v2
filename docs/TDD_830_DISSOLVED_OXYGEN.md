@@ -14,6 +14,8 @@ next stage's.
 - `data/species.json` `oxygen_aq`; `data/reactions.json` `oxygen_dissolution` O2(g) -> O2(aq), a fast equilibrium with no constant of
   its own; `data/solutions.json` its diffusion coefficient. Sources: `docs/DATA_SOURCES.md`, "Dissolved oxygen (Stage 830)".
 - The rows are OBIGT's as they stand. They give Benson and Krause's dissolved oxygen within 0.5 % from 0 to 40 °C; nothing was fitted.
+- Water that a bench sets out has stood in air: it begins with the oxygen the room's air gives it at its temperature, by the same two
+  rows (inbox question 545). An item that says `boiled_out` begins with none; `salts_ph`, whose note says freshly boiled water, says so.
 - Left out (`dissolved_oxygen`, GAME_SPEC §20): salt's lowering of it, nitrogen, the hours still water takes to fill.
 
 ## 2. Reach
