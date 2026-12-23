@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.964.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.972.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1898,6 +1898,20 @@ partition's length that chord (`split_chord`).
   one's σ is 1, an unlisted crossing one's the membrane's own. `visking` (regenerated cellulose dialysis tubing):
   Ginzburg and Katchalsky's L_p and sucrose's σ 0.163 and ω (docs/DATA_SOURCES.md, Membranes (Stage 882)), so sucrose
   leaks: the water it draws rises and then falls back as it comes to either side alike. P_s held at 25 °C's (§20).
+- **A membrane between two vessels** (Stage 900, `docs/TDD_900_MEMBRANE_BETWEEN_VESSELS.md`; T-Y1-3, the inbox's
+  request 541): a vessel's mouth (its open floor, a thistle funnel's bell) tied over with a membrane and stood in another
+  vessel's liquid (`CellMeta::Mouth` on its top: the vessel it stands in, the mouth's height there and its area, and the
+  membrane's terms, those of a divider) joins the two columns by membrane edges (`LinkKind::Membrane`), kept as either's
+  layers change. Each step (after the sides, held off with the column's process) the mouth's facing pair crosses by the
+  split vessel's same law (`native/core/src/membrane.cpp`): the inner's lowest liquid layer and the outer's layer at the
+  mouth's height; the pressure across, the outer's head from its surface down to the mouth less the inner's from its
+  surface to its floor, each by its own field (and each top's gas pressure where it is sealed); the water's stiffness
+  from each column's area at its surface; the solutes each at its own σ and P_s. So a thistle funnel of sugar solution,
+  tied with Visking and stood in water, draws water up its stem until its head stands against the osmotic pressure, then
+  lets it fall back as the sugar leaks (`data/benches/osmosis.json`). Each column is weighed with its floor where it
+  stands. M13 off: the solution crosses whole by the heads (the porous limit). No heat crosses the membrane (§20).
+  In the lab: `{"do": "tie", "item": ID, "membrane": NAME}` and `untie`; `stand` takes `at_mm`, the mouth's height
+  over the outer's floor (a tied vessel 10 mm by default); a tied vessel is refused a divider, a cap and pours.
 - **In the lab**: a vessel's layers are both sides' (its whole, its fill, its contents); its view lists its left's in
   `layers` and its right's in `layers_right`, each from the film down, and `split` (the left's share); a burner heats
   each side's lowest layer through its share of the floor, each ring meets each side's layers on its arc of the wall;
@@ -10152,6 +10166,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | B1 | A vessel's bubbles lie in its liquid: they end from its floor to its surface, their extinction and holdup are no less than nothing and the holdup under one, and the heat its steam bubbles take is no more than its floor took (Stage 45) | exact | 45 |
 | L1 | A vessel's column holds together: the layers in use are one run under its top (each side's, Stage 112) (nothing under an empty layer), its top is no larger than the vessel, and the column holds no more than fits in it, each layer's at its temperature (Stage 47; 67) | exact | 47, 67 |
 | L2 | A vessel split side by side is a left and a right column under its one top, every layer of each on its column's side at its share, the two shares the whole; neither side holds more than its share of the vessel while the other holds anything; a side edge joins two layers of one vessel on its two sides (Stage 112) | exact | 112 |
+| L3 | A column's mouth set in another's liquid is into another vessel's top, neither split nor frozen, at a height within it, its area and its membrane's L_p above nought; an open membrane edge joins a cell of such a mouth's column to a cell of the column it stands in, liquid alone, never a column's edge or a side's (Stage 900) | exact | 900 |
 | H3 | A liquid's surface does not jump (Stage 165; `lab/surface.hpp`, `lab/contents.hpp`; R-LIQ-8). As a vessel fills, a hundredth of its volume at a step, where its surface stands at its middle and at its edge and how far it reaches each move by no more than half again what a level surface's moves and a little (0.01 cm, 0.02 cm, 0.04 cm and a hundredth of its reach); a pool comes to its floor's end and goes over to the level surface with no step (Stage 215: upright, one surface whose foot slides along the glass, as a round-bottomed flask, a test tube and a beaker fill from a drop: each step within half again what a level surface's middle and its cut's half width move, and a little); as a vessel turns, 0.004 rad at a step, each end's edge moves by under 0.02 cm. For water, mercury and a liquid that spreads | as stated | 165 |
 | H4 | A block is held where it froze until it melts (Stage 661; §11 "A block melts from its faces"; `lab::check_H4`). Between two views of a vessel, a block is off its floor only once it has let go of its glass, and it lets go only in a step where its solid fell with liquid beside it; the self-test corrupts each | exact | 661 |
 | H2 | A pile is no steeper than the angle of repose and stands on its flat section; a vortex is no wider than the liquid's surface and no deeper than the liquid under its middle (Stage 30) | exact | 30 |
@@ -10475,3 +10490,4 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 786) Magnesium oxide dissolves in acid at one powder's rate per area: Segall, Smart and Turner's at pH 1 and 30 C, half order in the hydrogen ions, 57 kJ/mol, read second-hand; the grains' area is geometric, from the table's 10 um | Real MgO's rate depends on how it was burned: light-burned powder has tens of m2/g and goes in a minute or two, dead-burned periclase is slower by orders and its order in strong acid falls below nought (Raschman and Fedorockova); its slow hydration to Mg(OH)2 in water goes only by the acid's path here |
 | (Stage 727) Sand is pure quartz, and inert: no reaction is listed for it, in water, acids or bases at a bench's temperatures | Real quartz dissolves a little in water (some 6 mg/kg as silicic acid at 25 C, more hot) and slowly in hot strong bases; real sand often carries an iron oxide coat (its yellow) and other minerals |
 | (Stage 785) A membrane between a split vessel's sides is rigid and flat down the vessel's middle: it neither stretches nor bulges under the head across it; one reflection coefficient for every solute that crosses it but those it lists (Stage 882: each its own, its permeability held at 25 C's), every unlisted solute through its one slab at its own D; no unstirred layers beside it (concentration polarisation) but what the sides' own layers hold | A real membrane under some tens of centimetres of head bulges a little (a dialysis bag swells markedly); each solute's sigma is its own (Ginzburg and Katchalsky's for urea, glucose and sucrose differ); the unstirred layers either side slow a real osmometer's rate by some tens of per cent (polarisation: the BW30's calibration carries its element's mean) |
+| (Stage 900) A membrane between two vessels crosses at one facing pair: the inner's lowest liquid layer and the outer's layer at the mouth's height, the mouth's area flat across the inner's floor; no heat crosses it, and the outer's own layers beside the mouth feel it only through that one | A real thistle funnel's membrane is a little bag, bulging under the head; it meets the outer's liquid over its whole face and conducts heat (a few W/(m2 K) across a wet film); the unstirred layers either side slow its rate by some tens of per cent |
