@@ -3856,15 +3856,17 @@ auto Ui::Impl::compose() -> void {
 			points.push_back(tubing::Point{ p[0], p[1] });
 		}
 		int layer = t.layer, carried = -1, stem_within = -1;
+		double lift = 1.0; // (the share of its layer's lift it has: its stem on its way into what it stands in)
 		if (t.stem && t.from >= 0 && t.from < static_cast<int>(view.items.size())) {
 			// (Stage 100) a thermometer's stem is of its glass: in hand it is carried with its bulb (the lab lays it where
 			// the bulb is put down), from where the bulb is drawn, in no vessel, on the hand's layer; put away, with it
 			const int owner = t.from;
 			const std::string &place = view.items[static_cast<size_t>(owner)].place;
 			const Rect r = landed(owner, drawn(owner)); // (Stage 557: and on its way from the hand, with its bulb)
-			const bool rising_out = owner == drag && (moved || carrying) && !lifted; // (Stage 557: in its vessel still, on its way out)
-			// (Stage 652) and on its way down into what it stands in, its bulb under the mouth: with its bulb too, as rising out
 			const Rect there = drawn(owner);
+			// (Stage 557: in its vessel still, on its way out; Stage 985: a click that has not moved it: where it stands, as it stands)
+			const bool rising_out = owner == drag && (moved || carrying) && !lifted && (risen > 0.0f || r.x != there.x || r.y != there.y);
+			// (Stage 652) and on its way down into what it stands in, its bulb under the mouth: with its bulb too, as rising out
 			const bool going_in = place == "in" && !lands_in_hand(owner, r) && (r.x != there.x || r.y != there.y);
 			const bool held = hand_has(owner) || rising_out || going_in || lands_in_hand(owner, r);
 			if ((rising_out || going_in) && holder_of(owner) >= 0 && vessel_body[static_cast<size_t>(holder_of(owner))] >= 0) {
@@ -3876,13 +3878,24 @@ auto Ui::Impl::compose() -> void {
 			if (held) {
 				const double x = bench_cm_x(r.cx()), z = bench_cm_z(r.y), along = t.length_cm;
 				points = { tubing::Point{ x, z }, tubing::Point{ x, z + along } };
-				a = tubing::End{};
-				b = tubing::End{};
-				layer = 0;
-				carried = vessel_body[static_cast<size_t>(owner)] >= 0 ? bodies[static_cast<size_t>(vessel_body[static_cast<size_t>(owner)])].layer : 1;
+				if (going_in && !rising_out && t.a.item >= 0 && t.a.item == holder_of(owner) && t.a.rim_cm > 0.0) {
+					// (Stage 985: on its way down into what it stands in, as it will stand there: its foot in it as far as
+					// its rim, the rest lifted to its layer by as much of its foot as is in it, so that its landing ends as it
+					// stands, not lifted at once)
+					const double dz = z - bench_cm_z(there.y), in = std::clamp(t.a.rim_cm - dz, 0.0, t.a.rim_cm);
+					a = tubing::End{ t.a.item, t.a.port_cm, in };
+					b = tubing::End{};
+					lift = in / t.a.rim_cm;
+					stem_within = -1;
+				} else {
+					a = tubing::End{};
+					b = tubing::End{};
+					layer = 0;
+					carried = vessel_body[static_cast<size_t>(owner)] >= 0 ? bodies[static_cast<size_t>(vessel_body[static_cast<size_t>(owner)])].layer : 1;
+				}
 			}
 		}
-		const tubing::Pictured p = tubing::pictured(points, 0.1 * t.bend_mm, a, b, static_cast<double>(layer) * gap_cm, glass::glass_tubing().bridge * static_cast<double>(layer));
+		const tubing::Pictured p = tubing::pictured(points, 0.1 * t.bend_mm, a, b, lift * static_cast<double>(layer) * gap_cm, glass::glass_tubing().bridge * lift * static_cast<double>(layer));
 		if (!p.path.good()) {
 			continue;
 		}
@@ -3958,7 +3971,7 @@ auto Ui::Impl::compose() -> void {
 		}
 		if (OpticsBody *rest = stretch(p.cuts[1], p.cuts[2], -1); rest != nullptr && carried < 0) {
 			rest->layer = layer;
-			rest->depth = static_cast<float>(static_cast<double>(layer) * gap_px);
+			rest->depth = static_cast<float>(lift * static_cast<double>(layer) * gap_px);
 		}
 		if (OpticsBody *bridge = stretch(p.cuts[2], p.cuts[3], -1)) {
 			bridge->layer_to = layer;
