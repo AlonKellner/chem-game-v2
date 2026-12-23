@@ -453,6 +453,21 @@ double under_disc(double diameter_m, double wall_k, double air_k) {
 	return unstable_plate(ra, a.pr) * a.k / l;
 }
 
+double over_disc(double diameter_m, double surface_k, double air_k) {
+	if (!(diameter_m > 0.0) || !(surface_k > 0.0) || !(air_k > 0.0)) {
+		return 0.0;
+	}
+	const double film = 0.5 * (surface_k + air_k);
+	const Air a = air_at(film);
+	const double g = GRAVITY / film * std::fabs(surface_k - air_k) / (a.nu * a.alpha); // (an ideal gas: beta = 1 / T)
+	if (surface_k <= air_k) { // colder, facing up: stable (8.39)
+		const double ra = g * diameter_m * diameter_m * diameter_m;
+		return 0.82 * chem::portable::pow(ra, 0.2) * chem::portable::pow(a.pr, 0.034) * a.k / diameter_m;
+	}
+	const double l = 0.25 * diameter_m, ra = g * l * l * l; // warmer, facing up: unstable, over L* = A/P
+	return unstable_plate(ra, a.pr) * a.k / l;
+}
+
 double unstable_plate(double ra, double pr) {
 	if (!(ra > 0.0)) {
 		return 0.0;

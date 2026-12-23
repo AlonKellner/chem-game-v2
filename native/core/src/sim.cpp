@@ -3229,7 +3229,7 @@ void Simulation::weigh_vapour(const FaceList &faces, int32_t gas_index, int32_t 
 			return w != faces.wet.end() && w->second.second == list[i];
 		};
 		gives[i] = holds && (knots[i] >= 0 || wet_face()) ? 1 : 0;
-		if (gives[i] == 0 && (coldest_dry == 0.0 || kelvin[i] < coldest_dry)) {
+		if (gives[i] == 0 && !e.column && (coldest_dry == 0.0 || kelvin[i] < coldest_dry)) {
 			coldest_dry = kelvin[i];
 		}
 	}
@@ -3239,10 +3239,36 @@ void Simulation::weigh_vapour(const FaceList &faces, int32_t gas_index, int32_t 
 	const bool dry_take = coldest_dry > 0.0 && n_held > 0.0 && n_held > least_held(coldest_dry, unused);
 	for (size_t i = 0; i < list.size(); ++i) {
 		const Edge &e = edges[static_cast<size_t>(list[i])];
-		if (!(kelvin[i] > 0.0) || (gives[i] == 0 && !dry_take)) {
+		if (!(kelvin[i] > 0.0) || (gives[i] == 0 && !dry_take && !e.column)) {
 			continue; // (bare glass over the gas's dew point: nothing to take, nothing to give)
 		}
-		out.held[i] = least_held(kelvin[i], out.stable[i]);
+		if (e.column) {
+			// (Stage 838, GAME_SPEC §11 "Deposits") a layer's surface: each pair's saturation at the activity its condensed
+			// has in the layer's solution (Raoult's, and its excess: a brine holds its gas drier than water does); none
+			// there, nought, so the gas's vapour comes down into it
+			// there, nought, so the gas's vapour comes down into it as the phase stable at the surface's temperature. Of
+			// the pairs whose condensed the layer holds, the least (ice's over a melt's under 0 C)
+			const CellState &layer = world_.snapshot_cell(e.a);
+			bool any = false;
+			for (size_t p = 0; p < group.size(); ++p) {
+				const SpeciesId condensed = wall_condensed(*group[p]);
+				if (layer.amount[static_cast<size_t>(condensed.index)] <= 0) {
+					continue;
+				}
+				const double h = saturation_fraction(table, group[p]->terms(), kelvin[i], pressure, &world_.meta(gas)) * n_gas * activity(table, layer, condensed, &world_.meta(e.a));
+				if (!any || h < out.held[i]) {
+					out.held[i] = h;
+					out.stable[i] = p;
+					any = true;
+				}
+			}
+			if (!any) {
+				least_held(kelvin[i], out.stable[i]);
+				out.held[i] = 0.0;
+			}
+		} else {
+			out.held[i] = least_held(kelvin[i], out.stable[i]);
+		}
 		if (!(n_held > out.held[i]) && gives[i] == 0) {
 			continue; // (bare glass under the gas's saturation, or its condensate the other side's: nothing to give)
 		}

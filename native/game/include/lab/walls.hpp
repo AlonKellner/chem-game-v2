@@ -80,6 +80,9 @@ double densest_span(double wall_k, double fluid_k, const chem::CellState *liquid
 // (Stage 411) the highest temperature (K) below which some liquid's expansion turns sign in its rows; 0: none does
 double expansion_turns_k(const chem::SpeciesTable &table);
 double into_air(double height_m, double wall_k, double fluid_k);
+// (Stage 838) a horizontal disc facing up into air, W/m^2 K: a liquid's surface under its vessel's gas. Warmer than the
+// air, unstable (Lienhard 8.35, 8.37 over L* = A/P); colder, stable (8.39): under_disc's two cases, mirrored
+double over_disc(double diameter_m, double surface_k, double air_k);
 
 // (Stage 425, GAME_SPEC §11 "Deposits") a face's mass-transfer coefficient, m/s, from its heat coefficient h (W/m^2 K)
 // into a gas of volumetric heat capacity `rho_cp` (J/m^3 K) and Lewis number `lewis` (its thermal diffusivity over the

@@ -1794,6 +1794,29 @@ auto Lab::Impl::set_walls() -> void {
 				all_known = false; // (refused mid-step: set again at the next)
 			}
 		}
+		// (Stage 838, GAME_SPEC §11 "Deposits") its first layer's surface to its top's gas, a face of its own: h A over a
+		// horizontal disc of the inside's width at the surface (Lienhard 8.35-8.39: warmer than the gas, unstable; colder,
+		// stable), and h_m A by the analogy, as a wall's face's; nothing where a split vessel's top keeps its film
+		if (chains.size() == 1 && !chains[0].empty()) {
+			for (const int32_t at : world().edges_of(x.cell)) {
+				const Edge &e = world().edges()[static_cast<size_t>(at)];
+				if (!e.open || !e.column || e.b != x.cell || e.a != chains[0].front()) {
+					continue;
+				}
+				const auto top_known = cell_temperature.find(x.cell.index), layer_known = cell_temperature.find(e.a.index);
+				const double top_k = top_known == cell_temperature.end() ? 0.0 : top_known->second, layer_k = layer_known == cell_temperature.end() ? 0.0 : layer_known->second;
+				const double radius_m = g->radius_inside(std::max(surface, g->floor + 1e-6 * g->height)) * 1e-2, area = 3.14159265358979323846 * radius_m * radius_m;
+				const double h = top_k > 0.0 && layer_k > 0.0 && area > 0.0 ? walls::over_disc(2.0 * radius_m, layer_k, top_k) : 0.0;
+				const double conductance = h * area;
+				const double deposit = conductance > 0.0 ? deposit_of(conductance, 0.5 * (layer_k + top_k), x.cell, e.a) : 0.0;
+				if (e.deposit != deposit && world().set_deposit(EdgeId{ at }, deposit) != Refusal::None) {
+					all_known = false;
+				}
+				if (world().edges()[static_cast<size_t>(at)].conductance != conductance && world().set_conductance(EdgeId{ at }, conductance) != Refusal::None) {
+					all_known = false;
+				}
+			}
+		}
 		// (Stage 589) its contents' top to the room, out of its mouth where that opens to the room's air, through what of it
 		// is open (a bored lid's bore): the room's surfaces at its temperature, as a black room, along an edge of its own
 		// (`sky`: the room's air is a node of the heat's networks, and every vessel's mouth to it made one of them all);

@@ -1294,6 +1294,9 @@ void Simulation::configure_columns() {
 		const double area = world_.meta(col.top).column_area;
 		const Levels at = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double t) { return column_m3(c, t); }, col.share);
 		for (size_t i = 0; i + 1 < col.cells.size(); ++i) {
+			if (i == 0 && col.share >= 1.0) {
+				continue; // (Stage 838) its top's gas to its first layer's surface: the lab's h A, as a wall's face's
+			}
 			const CellState &upper = world_.snapshot_cell(col.cells[i]), &lower = world_.snapshot_cell(col.cells[i + 1]);
 			double g = 0.0;
 			const Thermal &tu = thermal(col.cells[i]), &tl = thermal(col.cells[i + 1]);
