@@ -13,6 +13,7 @@ permissions:
   actions: read
 
 env:
+  CI_RUNNERS: ${{ vars.CI_RUNNERS || '20' }}  # (Stage 729) GitHub's Linux runners at once: the repository variable, 20 unset
   GATE_QUEUE: "0"
   GATE_IMPACT: "0"
   GATE_CACHE: "0"
@@ -48,10 +49,21 @@ jobs:
       - uses: ./.github/actions/setup-linux
         with:
           cache: ${{ needs.plan.outputs.tree == 'asan' && 'ccache-asan-linux' || 'ccache-linux' }}  # (Stage 235)
+      # (Stage 761) the generators' outputs, as the gate restores them (Stage 365): without them run 51063197151's ASan
+      # build ran a generator under the sanitizers for 85 minutes, nothing printed, and was cancelled at 90
+      - uses: ./.github/actions/gen-cache
+        with:
+          do: restore
+          kind: ${{ needs.plan.outputs.tree == 'asan' && 'asan' || 'core' }}
       - id: build
         env:
           GH_TOKEN: ${{ github.token }}  # (Stage 378: whether a land train's gate runs, asked of GitHub)
         run: python3 -I tools/remote.py build linux
+      - uses: ./.github/actions/gen-cache
+        if: steps.build.outcome == 'success'
+        with:
+          do: save
+          kind: ${{ needs.plan.outputs.tree == 'asan' && 'asan' || 'core' }}
       # (Stage 543) the objects this build used left for the branch's next run, its gate and its train (gate.yml's)
       - id: objects
         continue-on-error: true

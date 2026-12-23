@@ -309,10 +309,19 @@ with tempfile.TemporaryDirectory() as home:
                "odd": {"not": "keys"}}, open(other, "w"))
     check("union: two new passes", gate_cache.union([other, os.path.join(home, "missing.json")]) == 2)
     cache = gate_cache.load()
-    check("union: an entry's keys theirs then ours", cache.get("merge|ctest:build-core:a") == ["k-a2", "k-a"])
+    check("union: an entry's keys ours and theirs", cache.get("merge|ctest:build-core:a") == ["k-a", "k-a2"])
     check("union: an entry new to us taken", cache.get("merge|ctest:build-core:e") == ["k-e"])
     check("union: our passes kept where theirs has none", "k-c" in gate_cache.keys_of(cache, "merge|ctest:build-core:c"))
     check("union: the same again adds nothing", gate_cache.union([other]) == 0)
+    # (Stage 846) full states joined together: the newest passes of each are left, not the last one's alone
+    fulls = []
+    for n in range(16):
+        fulls.append(os.path.join(home, f"full{n}.json"))
+        json.dump({"ctest:build-core:f": [f"s{n}-{k}" for k in range(gate_cache.KEEP)]}, open(fulls[-1], "w"))
+    gate_cache.union(fulls)
+    left = gate_cache.keys_of(gate_cache.load(), "ctest:build-core:f")
+    check("union: of sixteen full states each one's two newest left", all(f"s{n}-{k}" in left for n in range(16) for k in range(2)))
+    check("union: no more kept than said", len(left) <= gate_cache.UNION_KEEP)
     gate_cache.CACHE, gate_cache.COSTS, gate_cache.LEVEL = saved
 
 # (Stage 191) a shard refuses a kit that is not its plan's: another binary, another environment, another level
@@ -356,6 +365,18 @@ cost = {"a.1": 30.0, "b.1": 200.0, "c.1": 60.0, "d.1": 900.0}.get
 chosen, over, took = gate_cache.reached_chosen([("b.1", "k"), ("a.1", "k"), ("d.1", "k"), ("c.1", "k")], cost, 300.0)
 check("reached: the cheapest first within the budget", (chosen, over, took) == (["a.1", "c.1", "b.1"], ["d.1"], 290.0))
 check("reached: none within a budget of nothing", gate_cache.reached_chosen([("a.1", "k")], cost, 0.0)[0] == [])
+
+# (Stage 815) a train's Gate-Must line: what it names, and the fixtures that needs, are left out by no limit
+L815 = lambda n, **p: {"name": n, "properties": [{"name": k, "value": v} for k, v in p.items()]}
+listing815 = {"tests": [L815("verify_golden.alum.0"), L815("verify_golden.alum.person", FIXTURES_REQUIRED=["alum_play"]),
+                        L815("play_alum", FIXTURES_SETUP=["alum_play"], FIXTURES_REQUIRED=["deep"]), L815("deepest", FIXTURES_SETUP=["deep"]),
+                        L815("pace_alum.1"), L815("verify_golden.alumina"), L815("lab_tests.ghost.1")]}
+line815 = "Merge Stage 9: x\n\nGate-Level: commit\nGate-Must: ^(verify_golden\\.|pace_)(alum|solubility)(\\.|$)\n"
+check("must: the entries named and what they need", gate_cache.must_names(listing815, gate_cache.must_of(line815))
+      == {"verify_golden.alum.0", "verify_golden.alum.person", "play_alum", "deepest", "pace_alum.1"})
+check("must: no line, nothing", gate_cache.must_of("Merge Stage 9\n\nsee Gate-Must: x") is None and gate_cache.must_names(listing815, None) == set())
+for bad in ("Gate-Must: a;b", "Gate-Must:", "Gate-Must: (a", "Gate-Must: a\nGate-Must: b"):
+    check(f"must: {bad!r} leaves nothing out", len(gate_cache.must_names(listing815, gate_cache.must_of(bad))) == 7)
 check("reached: an entry that sets up or needs a fixture is not run alone",
       gate_cache.reached_key("f.1", {}, {"FIXTURES_SETUP": ["demo"]}, ["/x"], "/b", None, {}, [], {}, True) is None
       and gate_cache.reached_key("f.2", {}, {"FIXTURES_REQUIRED": ["demo"]}, ["/x"], "/b", None, {}, [], {}, True) is None)
@@ -401,7 +422,7 @@ with tempfile.TemporaryDirectory() as home:
                 ({"a"}, {"b", "c"}, "1", 1, 1, [], 1)):                 # more failed than RETRY_MOST: none again
             calls = []
 
-            def fake(build_, names, jobs, tag="", first=first, again=again):
+            def fake(build_, names, jobs, tag="", first=first, again=again, limits=None):
                 calls.append(list(names))
                 ok = first if not tag else again & set(names)
                 return (0 if set(names) <= ok else 8), set(names), set(ok) & set(names), {n: 1.0 for n in ok}, {}
@@ -442,7 +463,7 @@ with tempfile.TemporaryDirectory() as home:
               gate_cache.timed_out({"a.1": 599.0, "b.1": 100.0, "c.1": 9.0}, {"a.1": 606.0, "b.1": 606.0}) == {"a.1": 599.0})
         outcome = {"ok": set(), "times": {}, "failed": {"a.1": 606.1, "b.1": 5.0}}
 
-        def fake(build_, names, jobs, tag=""):
+        def fake(build_, names, jobs, tag="", limits=None):
             return (8 if outcome["failed"] else 0), set(names), set(outcome["ok"]), dict(outcome["times"]), dict(outcome["failed"])
         gate_cache.run_ctest = fake
         out = os.path.join(home, "results.json")
@@ -579,5 +600,55 @@ check("a CPU floor missed is said from the junit, once, its text as it was", gat
     "<system-out>golden e: the same\n!! pace: e: at 100x&apos;s cap: 99.1 (Until it&apos;s white), under 113\ne: 9 steps\n"
     "</system-out><system-out>!! pace: f: 1 &lt; 2</system-out>\n!! pace: f: 1 &lt; 2\n")
       == ["!! pace: e: at 100x's cap: 99.1 (Until it's white), under 113", "!! pace: f: 1 < 2"])
+
+# (Stage 760) a hang names itself: an entry's process near its limit has its stacks taken, once, kept and said
+check("stacks taken a tenth before a short limit, 30 s before a long one",
+      gate_cache.stacks_at(300) == 270 and gate_cache.stacks_at(3600) == 3570)
+listing = {"tests": [{"name": "a.1", "command": ["/b/lab_tests", "--first=1"]}, {"name": "b", "command": ["sh", "-c", "x"]},
+                     {"name": "c", "command": ["/b/c"]}]}
+commands = gate_cache.commands_of(listing, ["a.1", "b"])
+check("an entry known by its command", commands == {("/b/lab_tests", "--first=1"): "a.1", ("sh", "-c", "x"): "b"})
+running = {10: (("/b/lab_tests", "--first=1"), 0.0), 11: (("sh", "-c", "x"), 50.0), 12: (("/b/other",), 0.0)}
+check("due: past its stacks' time alone", gate_cache.due(running, commands, {"a.1": 300, "b": 300}, 280.0) == [(10, "a.1", 280.0, 300)])
+check("a tree: a process and those under it, parents first",
+      gate_cache.tree_of(5, {5: (1, ()), 7: (5, ()), 9: (7, ()), 8: (1, ())}) == [5, 7, 9])
+if os.path.isdir("/proc/self"):
+    table = gate_cache.procs()
+    check("this machine's processes read: this one's parent and argv", table[os.getpid()][0] == os.getppid() and "python" in table[os.getpid()][1][0])
+
+
+# and on a machine with /proc and a debugger (GitHub's runners), a real process's stacks read
+if os.path.isdir("/proc/self") and gate_cache.stack_command(os.getpid()) is not None:
+    sleeper = subprocess.Popen(["sleep", "30"])
+    try:
+        got = subprocess.run(gate_cache.stack_command(sleeper.pid), capture_output=True, text=True, timeout=90)
+        check("a real process's stacks read (" + " ".join(gate_cache.stack_command(sleeper.pid)[:3]) + ")",
+              "#0" in got.stdout or "TID" in got.stdout or (print(got.stdout[-800:], got.stderr[-800:]) and False))
+    finally:
+        sleeper.kill()
+
+
+class Fake:
+    pid = 1
+
+
+with tempfile.TemporaryDirectory() as d:
+    said = []
+    table = lambda: {20: (1, ("/b/lab_tests", "--first=1")), 21: (20, ("/b/helper",)), 22: (2, ("/b/lab_tests", "--first=1"))}
+    watch = gate_cache.StackWatch(d, Fake(), commands, {"a.1": 0.3}, every=0.02, table=table,
+                                  command=lambda pid: ["sh", "-c", f"echo '#0 frame of {pid}'"], say=lambda t, flush=True: said.append(t))
+    import time as time_
+    with watch:
+        time_.sleep(0.6)
+    text = open(os.path.join(d, "Testing", "hangs", "a.1.txt")).read() if watch.taken else ""
+    check("a process near its limit: its stacks and its child's taken once, kept and said",
+          len(watch.taken) == 1 and "#0 frame of 20" in text and "#0 frame of 21" in text and "#0 frame of 22" not in text
+          and len(said) == 1 and said[0].startswith("!! gate_cache: a.1 still running at"))
+    said.clear()
+    none = gate_cache.StackWatch(d, Fake(), commands, {"a.1": 0.3}, every=0.02, table=table, command=lambda pid: None,
+                                 say=lambda t, flush=True: said.append(t))
+    with none:
+        time_.sleep(0.5)
+    check("no debugger: said so, not a failure", len(said) == 1 and "no gdb or eu-stack" in said[0])
 
 sys.exit(1 if failed else 0)

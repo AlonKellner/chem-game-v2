@@ -1,0 +1,12 @@
+{
+	"format": "chem-session/1",
+	"note": "magnesium-cylinder-in-tenth-molar-acetic-acid: the acid stirred (the cylinder's 300 r.p.m.), the cylinder put in, the gas burette on the flask; the hydrogen read at 10 minutes",
+	"bench": "magnesium-cylinder-in-tenth-molar-acetic-acid.bench.json",
+	"script": [
+		{ "do": "stir", "vessel": "flask", "on": true },
+		{ "do": "tip", "species": "magnesium", "from": "jar", "to": "flask", "all": true },
+		{ "do": "attach", "item": "burette", "to": "flask" },
+		{ "do": "wait", "seconds": 300 },
+		{ "note": "10 min", "do": "wait", "seconds": 300 }
+	]
+}

@@ -63,8 +63,21 @@ on:
       main-only:
         type: string
         default: ""
+      # (Stage 787, docs/TDD_787_LESS_BEFORE_A_LAND.md) "commit" at the full level: the commit gate's entries alone (those
+      # to 10 s, and the longer ones the change reaches, 1200 s of them); what is left has no pass in the gate state, so
+      # main's gate after the land, which starts from it, runs it. The artifacts and the check keep the full level's names
+      tier:
+        type: string
+        default: ""
+      # (Stage 815) a train's last merge's message, whose Gate-Must line names what no limit leaves out
+      message:
+        type: string
+        default: ""
 
 env:
+  GATE_TIER: ${{ inputs.tier }}
+  GATE_MESSAGE: ${{ inputs.message }}  # (Stage 815, tools/gate_cache.py must_of)
+  CI_RUNNERS: ${{ vars.CI_RUNNERS || '20' }}  # (Stage 729) GitHub's Linux runners at once: the repository variable, 20 unset
   GATE_CACHE_FILE: ${{ github.workspace }}/.ci/gate-state/gate_cache.json
   GATE_IMPACT: ${{ inputs.impact && '1' || '0' }}
   GATE_QUEUE: "0"
@@ -441,6 +454,11 @@ jobs:
           path: ~/.cache/chem-game-v2/ccache
           key: ccache-ext-linux-${{ steps.bucket.outputs.b }}
       - name: suite
+        # (Stage 808) 17 s at the median, 22 at most over 155 runs (12-22): stopped by the script at 120 s, by the step at 4 min
+        # (each script's parse check starts a Godot too, which the script does not bound). Not the job: its build may be cold
+        timeout-minutes: 4
+        env:
+          SUITE_MOST_S: "120"
         run: |
           SKIP_BUILD=1 ./run_tests_parallel.sh || { cat /tmp/chem_gut.* | sed 's/\x1b\[[0-9;]*m//g' | grep -vE '^\s*$' | tail -80; exit 1; }
           mkdir -p .ci/godot-passed && git rev-parse HEAD > .ci/godot-passed/sha

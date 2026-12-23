@@ -1,0 +1,8 @@
+{
+	"format": "chem-evaluation-run/1",
+	"case": "urea-hydrochloride-methyl-acetate-rate-25c",
+	"gap": {
+		"kind": "species",
+		"what": "urea, urea hydrochloride and methyl acetate (and its acid-catalysed hydrolysis, a reaction; baryta for the titration): none is in data/species.json or data/reactions.json"
+	}
+}

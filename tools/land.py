@@ -1158,7 +1158,66 @@ def settled_changelog(changelog, n):
     between entries. What is still wrong, the lint says."""
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python3 -I leaves the script's own directory out
     import merge_changelog
-    return merge_changelog.settle(changelog, own=n)
+    changelog, done = merge_changelog.settle(changelog, own=n)
+    changelog, dropped = released_copies_dropped(changelog, n)
+    return changelog, done + dropped
+
+
+ENTRY_HEAD = re.compile(r"^## (Unreleased|\d+\.\d+\.\d+) \((.*)\)\s*$")
+
+
+def released_copies_dropped(changelog, n):
+    """(Stage 798, docs/TDD_798_RELEASED_COPIES.md) CHANGELOG.md with every Unreleased entry of a stage this changelog has
+    released already dropped (not Stage N's, not a part of a stage landed in parts): an older copy a branch carried of a
+    stage it was made on (693 carried 12 of 675's commits; in their train 675 was versioned, then 693's merge brought
+    675's older entry back: the lint refused it, and 7 branches left the train at 19:14 on 12-22). (text, [said])."""
+    lines = changelog.split("\n")
+    starts = [i for i, line in enumerate(lines) if line.startswith("## ")]
+    stage_of_head = lambda h: (re.search(r"Stage (\d+)", h) or [None, None])[1]
+    released = set()
+    for i in starts:
+        m = ENTRY_HEAD.match(lines[i])
+        if m and m.group(1) != "Unreleased" and stage_of_head(m.group(2)):
+            released.add(stage_of_head(m.group(2)))
+    drop, said = [], []
+    for k, i in enumerate(starts):
+        m = ENTRY_HEAD.match(lines[i])
+        if not m or m.group(1) != "Unreleased" or re.search(r"\bpart\b", m.group(2)):
+            continue
+        st = stage_of_head(m.group(2))
+        if st and st != str(n) and st in released:
+            end = starts[k + 1] if k + 1 < len(starts) else len(lines)
+            drop.append((i, end))
+            said.append(f"an Unreleased copy of Stage {st}, released above, dropped (a branch carried it)")
+    for i, end in reversed(drop):
+        del lines[i:end]
+    return "\n".join(lines), said
+
+
+def below_unreleased(changelog, version):
+    """(Stage 805, docs/TDD_805_VERSIONED_BELOW_UNRELEASED.md) CHANGELOG.md with VERSION's entry put below every
+    Unreleased entry (the newest version, above every other): another stage's Unreleased entry left in it (a stage
+    that rode a train unnamed, 12-22 19:13: 675 and 693) stays first, as the lint wants. Before, every stage versioned
+    after it was refused ("an Unreleased entry below a released one"): 717 at 20:00, 761 at 20:11."""
+    lines = changelog.split("\n")
+    starts = [i for i, line in enumerate(lines) if line.startswith("## ")]
+    mine = next((k for k, i in enumerate(starts) if lines[i].startswith(f"## {version} (")), None)
+    if mine is None:
+        return changelog
+    after = [k for k in range(mine + 1, len(starts)) if lines[starts[k]].startswith("## Unreleased ")]
+    if not after:
+        return changelog
+    last = after[-1]
+    a, b = starts[mine], starts[mine + 1]
+    block = lines[a:b]
+    end = starts[last + 1] if last + 1 < len(starts) else len(lines)
+    rest = lines[:a] + lines[b:end]
+    tail = lines[end:]
+    if rest and rest[-1] != "":
+        rest.append("")
+    if block and block[-1] != "" and tail:
+        block.append("")
+    return "\n".join(rest + block + tail)
 
 
 def versioned_texts(changelog, spec, n):
@@ -1171,6 +1230,7 @@ def versioned_texts(changelog, spec, n):
         return changelog, spec, None
     version = next_version(spec, n)
     changelog = changelog[:heading.start()] + f"## {version} ({heading.group(1)})" + changelog[heading.end():]
+    changelog = below_unreleased(changelog, version)
     spec = re.sub(r"^Version \d+\.\d+\.\d+", f"Version {version}", spec, count=1, flags=re.M)
     return changelog, spec, version
 
@@ -1203,16 +1263,19 @@ def versioning_errors(changelog, spec, n):
 def signed_off(n, b, subjects):
     """Why the branch B's commits (SUBJECTS, a line each) hold no sign-off of Stage N (None: they do): the user's, or
     (Stage 600) the inbox's on the user's behalf, its request signed for that stage and branch (tools/inbox.py)."""
-    if re.search(rf"^Stage {n}: signed off by the user", subjects, re.M):
-        return None
     ids = re.findall(rf"^Stage {n}: signed off by the inbox, on the user's behalf \(.*?inbox request (\d+)\)", subjects, re.M)
+    # (Stage 864) the user's names its request too: their verdict is recorded on it, and is looked up as the inbox's is
+    ids += re.findall(rf"^Stage {n}: signed off by the user\b.*?inbox request (\d+)", subjects, re.M)
+    if not ids and re.search(rf"^Stage {n}: signed off by the user", subjects, re.M):
+        return ("the user's sign-off names no inbox request: the inbox records the user's verdict on the stage's request (make "
+                "inbox-user ID=R VERDICT=signed), then make ask-wait ID=R COMMIT=1 makes the commit that names it")
     if not ids:
         return (f"no sign-off on the branch (a commit 'Stage {n}: signed off by the user ...', or the inbox's: make ask, "
                 "make ask-wait): no stage is complete without its sign-off")
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import inbox
     whys = [inbox.not_signed(int(r), n, b) for r in ids]
-    return None if None in whys else f"the inbox's sign-off is not the inbox's: {'; '.join(whys)}"
+    return None if None in whys else f"the sign-off is not in the inbox's records: {'; '.join(whys)}"
 
 
 PACE_MOVERS = ("native/core/", "native/game/", "native/tables/", "native/datagen/", "native/hosts/headless/",
@@ -1245,8 +1308,8 @@ def carry_held(files, run=None, mac=None, mark=None, key=None):
     LAND_CARRY=0: not held, said."""
     if not (sys.platform == "darwin" if mac is None else mac) or not carry_moved(files):
         return True
-    if os.environ.get("LAND_CARRY", "1") == "0":
-        print("land: main's GPU carry record not held (LAND_CARRY=0)")
+    if os.environ.get("LAND_CARRY", "0") == "0":  # (Stage 776: on main after the land, tools/main_holds.py; 1: here too)
+        print("land: main's GPU carry record held on main after the land (tools/main_holds.py; LAND_CARRY=1: here too)")
         return True
     run = run or (lambda argv: subprocess.run(argv, cwd=ROOT).returncode)
     mark = mark or os.path.join(out("rev-parse", "--absolute-git-dir"), "carry-held")
@@ -1287,8 +1350,8 @@ def smooth_held(branch, files, base=None):
         return True
     for line in smooth_record.stale_said(branch, stale):
         print(line)
-    if os.environ.get("LAND_SMOOTH_STALE", "") == "1":
-        print("land: queued all the same (LAND_SMOOTH_STALE=1)")
+    if os.environ.get("LAND_SMOOTH_STALE", "1") == "1":  # (Stage 776: walks are main's; LAND_SMOOTH_STALE=0 refuses)
+        print("land: queued all the same: main's walk holds it (Stage 776; LAND_SMOOTH_STALE=0: refused)")
         return True
     return False
 
@@ -1300,8 +1363,8 @@ def pace_held(files, run=None, mac=None, tool=None, mark=None):
     A build that held is not run again (MARK keeps its digest). LAND_PACE=0: not held, said."""
     if not (sys.platform == "darwin" if mac is None else mac) or not pace_moved(files):
         return True
-    if os.environ.get("LAND_PACE", "1") == "0":
-        print("land: the experiments' instructions not held (LAND_PACE=0)")
+    if os.environ.get("LAND_PACE", "0") == "0":  # (Stage 776: on main after the land, tools/main_holds.py; 1: here too)
+        print("land: the experiments' instructions held on main after the land (tools/main_holds.py; LAND_PACE=1: here too)")
         return True
     run = run or (lambda argv: subprocess.run(argv, cwd=ROOT).returncode)
     tool = tool or os.path.join(ROOT, "native", "build-core", "chem_tool")
@@ -1717,7 +1780,12 @@ def self_test_600():
                 inbox.save({"id": rid, "stage": stage, "branch": branch, "status": status, "history": []})
             by_inbox = "Stage 593: signed off by the inbox, on the user's behalf (2026-12-19; inbox request 1)"
             assert signed_off(593, "stage-593", "Stage 593: x\n" + by_inbox + "\n") is None
-            assert signed_off(593, "stage-593", "Stage 593: signed off by the user (2026-12-19)\n") is None
+            # (Stage 864) the user's: its request named, and signed
+            assert "names no inbox request" in signed_off(593, "stage-593", "Stage 593: signed off by the user (2026-12-19)\n")
+            for by_user in ("by the user (2026-12-22; inbox request 1)", "by the user, through the inbox (d; inbox request 1: 'yes')",
+                            "by the user (d; inbox request 1, with a follow-up); its rows taken"):
+                assert signed_off(593, "stage-593", f"Stage 593: signed off {by_user}\n") is None, by_user
+            assert "rejected" in signed_off(594, "stage-594", "Stage 594: signed off by the user (d; inbox request 2, with a follow-up)")
             assert "no sign-off" in signed_off(593, "stage-593", "Stage 593: x\n")
             assert "not Stage 595's" in signed_off(595, "stage-595", by_inbox.replace("593", "595"))  # another's request
             assert "rejected" in signed_off(594, "stage-594", by_inbox.replace("593", "594").replace("request 1", "request 2"))
@@ -1727,6 +1795,26 @@ def self_test_600():
                 os.environ.pop("CHEM_INBOX", None)
             else:
                 os.environ["CHEM_INBOX"] = kept
+
+
+def self_test_805():
+    """(Stage 805) The stage versioned goes below another's Unreleased entry left in the changelog."""
+    text = ("# h\n\n## Unreleased (d, Stage 761; x)\n\n- x\n\n## Unreleased (d, Stage 693; y)\n\n- y\n\n"
+            "## 0.9.0 (d, Stage 9; z)\n\n- z\n")
+    spec = "# s\n\nVersion 0.9.0\n"
+    assert versioning_errors(text, spec, 761) == [], versioning_errors(text, spec, 761)
+    got, _, version = versioned_texts(text, spec, 761)
+    assert got.index("Stage 693") < got.index(f"## {version} (d, Stage 761") < got.index("## 0.9.0"), got
+    assert "\n\n\n" not in got and got.endswith("- z\n"), repr(got)
+
+
+def self_test_798():
+    """(Stage 798) An Unreleased copy of a stage released above is dropped; the stage's own, and a part, stay."""
+    text = ("# h\n\n## Unreleased (d, Stage 693; x)\n\n- a\n\n## 0.9.1 (d, Stage 675; y)\n\n- new\n\n"
+            "## Unreleased (d, Stage 675; y)\n\n- old\n\n## Unreleased (d, Stage 675; y, part 2)\n\n- p\n\n## 0.9.0 (d, Stage 9; z)\n")
+    got, said = released_copies_dropped(text, 693)
+    assert "- old" not in got and "- new" in got and "- p" in got and "- a" in got and len(said) == 1, (got, said)
+    assert released_copies_dropped(text, 675)[0] == text, "Stage N's own entry is never dropped"
 
 
 def self_test_676():
@@ -1783,6 +1871,9 @@ def self_test(args):
     ci.no_github()  # (Stage 626) a self-test asks GitHub nothing, nor the machine's shared reader
     import tempfile  # (Stage 597) never the user's own list of approvals
     os.environ["CHEM_APPROVALS"] = tempfile.mkdtemp(prefix="approvals.")
+    self_test_798()
+    self_test_805()
+    os.environ["LAND_PACE"] = os.environ["LAND_CARRY"] = "1"  # (Stage 776: main's by default; held here when asked)
     self_test_708()
     self_test_503()
     self_test_676()
@@ -1839,7 +1930,10 @@ def self_test(args):
     joined = first.replace("- a\n\n## 0.303.0", "- a\n## 0.303.0")
     assert settled_changelog(joined, 318) == (first, ["a blank line put between entries"])
     edited = dup.replace("## Unreleased (2026-12-08, Stage 299; t)\n\n- a\n", "## Unreleased (2026-12-08, Stage 299; t)\n\n- a, edited\n")
-    assert settled_changelog(edited, 297)[1] == [] and versioning_errors(edited, "Version 0.303.2\n", 297)
+    # (Stage 798) an edited copy too: the released entry is the stage's, a carried older one is dropped (a train never
+    # fails on its own changelog; before, the lint refused it and the branch left the train)
+    assert settled_changelog(edited, 297)[1] == ["an Unreleased copy of Stage 299, released above, dropped (a branch carried it)"]
+    assert versioning_errors(edited, "Version 0.303.2\n", 297) == []
     # (Stage 121) what a sign-off may change and still find its gate's pass
     assert SIGN_OFF_ONLY.match("CHANGELOG.md") and SIGN_OFF_ONLY.match("docs/TDD_121_UI_SPLIT.md")
     assert not SIGN_OFF_ONLY.match("docs/DATA_SOURCES.md") and not SIGN_OFF_ONLY.match("native/game/src/ui.cpp")
