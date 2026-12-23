@@ -8,10 +8,10 @@
 {"digest":"6ca0e23c3970a0491db012f88438d84e9e3315eafd5e8eaa9f239a543ae310af","do":"step 8: The stopper out","i":7,"step":2099}
 {"digest":"23826d9cda04d45f93a7d253f4b82cc8eb9136d350cc4ac85d214f8129b93acd","do":"step 9: Open the tap","i":8,"step":2699}
 {"digest":"f0360a6fa8adec9bcb266c63686ae8a9ed399e9e5aff050d9cdb2fc3a52921d1","do":"step 10: Slowly now","i":9,"step":2699}
-{"digest":"a45ef7ac430d5903a232d161f63707b0acf510d7801bb8b8dc03acc90b74f133","do":"step 11: Watch the line","i":10,"step":4354}
-{"digest":"d4ad128d63e3b8e8a922524451a14f41d2fe062d84bbb51799b64d2c8ef3240a","do":"step 12: Shut it","i":11,"step":4354}
-{"digest":"9a558a9c2ff0c50c2fded4721fec74e296cdb5f75d8274507b3fcd96ffce9716","do":"step 13: Over flask B","i":12,"step":4354}
-{"digest":"e605e2889774010f29cb2846f006842a8b3729f99e3f31a509e1b47d5404baae","do":"step 14: Until it is empty","i":13,"step":4799}
-{"digest":"0ee0b6e5f46bcce210cd9ddf5aaf063f45c14d081a123daa582014fab6c8ba45","do":"step 15: Flask A","i":14,"step":4799}
-{"digest":"110e0e286c8db3a20147fdfe303a58ae40f895d3195465a6ebb62f904b135c07","do":"step 16: Flask B","i":15,"step":4799}
-{"digest":"110e0e286c8db3a20147fdfe303a58ae40f895d3195465a6ebb62f904b135c07","do":"the report","i":16,"step":4799}
+{"digest":"6c5d28071505e0599a372dfc8b574b3687d3038e049189ac8553cc05f42e056f","do":"step 11: Watch the line","i":10,"step":4316}
+{"digest":"094672043de0db90893667c365ea4501ccda0ea97b24ef83642461df6d8230c8","do":"step 12: Shut it","i":11,"step":4316}
+{"digest":"081434f43cc6820afc395d4974166cd41daa08861e771613bd125276f2aac612","do":"step 13: Over flask B","i":12,"step":4316}
+{"digest":"de8afa3e49f25e8e3f5cef42f248eaa002f20ae02788a77b0964fc1c25ab18df","do":"step 14: Until it is empty","i":13,"step":4764}
+{"digest":"abcee0cfb084d7a51035e8f4d00ef311de878d7ac5ce6165177bd5fc878d9ff5","do":"step 15: Flask A","i":14,"step":4764}
+{"digest":"f713a389ba1658b77e97f31de0d0b3c1b2c2dedf66178ae11bbdd01bc772651e","do":"step 16: Flask B","i":15,"step":4764}
+{"digest":"f713a389ba1658b77e97f31de0d0b3c1b2c2dedf66178ae11bbdd01bc772651e","do":"the report","i":16,"step":4764}
