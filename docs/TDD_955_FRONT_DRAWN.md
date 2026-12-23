@@ -61,7 +61,7 @@ set out over blue copper sulfate.
 - **Digests**: none. The lab's digests do not read the view; no golden was re-recorded.
 - **Budgets**: `tools/shader_budget.json` written out +24 (`corner_step`), +40 (`relay_step`), +284 (`step_pixel`);
   `tools/pass_budget.json` +32 SPIR-V instructions in each of 10 passes, written out +0.06 % to +0.15 %.
-- **§20**: no row "bands_sharp" was there to remove (909 had not added it at this branch's point; its TDD said it would).
+- **§20**: 909's row `bands_sharp` (the bands drawn sharp) narrowed to `front_index_stepped`: the colour blends, but the index still steps, and the blend is capped at an eighth of the thinner layer.
 
 ## A look
 

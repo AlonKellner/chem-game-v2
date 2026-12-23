@@ -535,13 +535,13 @@
 			"error": "The two media are taken as deep: a layer thinner than its front's profile exchanges as if it were not, its mean some 16 % short of a fine grid's at h^2/D (a 1 mm layer over 5 cm, test_front.cpp), 8 % at 4 h^2/D; the drive is the two layers' means, not their far faces; an ion's path is its own D's, not its salt's (a few % for an acid)"
 		},
 		{
-			"id": "bands_sharp",
+			"id": "front_index_stepped",
 			"about": "picture",
 			"touches": [
 				"phase:aqueous"
 			],
-			"text": "(Stage 909) The bands of a layered vessel are drawn sharp at a front between two layers, until the next stage draws the front's profile",
-			"error": "A boundary is shown as a step where the matter lies as an error function about it, 2 sqrt(D t) wide: under a millimetre in the first ten minutes of a fresh front, some millimetres in hours"
+			"text": "(Stage 955) A front between two layers is drawn blended by its profile (an error function, sqrt(D t) its half-width, from the link's age), but its refractive index still steps at the boundary, and the blend is no wider than an eighth of the thinner layer",
+			"error": "Rays are not bent by the front's index gradient (a mirage over a fresh front is not drawn); a front older than a thin layer's h^2/D is drawn narrower than it lies"
 		},
 		{
 			"id": "gentle_pour_copper_on_top",
