@@ -31,7 +31,6 @@
 #include "lab/spectro.hpp"
 #include "lab/tables.hpp"
 
-#include "chem/builtin_ids.hpp"
 #include "lab/calculator.hpp"
 #include "lab/planner.hpp"
 #include "lab/search.hpp"
