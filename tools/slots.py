@@ -34,7 +34,7 @@ is held or a game's window is open.
       train's Godot suite is in no queue), 10 minutes at most. A study of many runs (a script, an A/B) holds the GPU
       once for them all: the runs it makes through the Makefile's GPU targets pass straight through (GPU_HELD).
       (Stage 516) The Godot it runs opens no window on the screen and takes no focus (tools/quiet_godot.py);
-      GPU_WINDOW=1: shown.
+      GPU_WINDOW=1: shown. (Stage 1030) and plays no sound on the speakers (`--audio-driver Dummy`); GPU_AUDIO=1: heard.
       (Stage 641) --minutes M (SLOTS_GPU_MINUTES): its expected length, declared; else its name's past runs' median,
       else its class's (short 2, long 30). Its waiters ranked by their minutes, the shortest first (the class no
       longer ranks: a 3-minute look waited behind a 2-hour study as both were "long"). A hold past its minutes gives
