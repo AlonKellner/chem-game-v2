@@ -1569,6 +1569,9 @@ auto Lab::Impl::whole(const Item &x) const -> CellState {
 }
 
 auto Lab::Impl::holds_condensed(CellId c) const -> bool {
+	if (c.index < 0 || c.index >= static_cast<int32_t>(world().cell_count())) {
+		return false; // (an item with no cell of its own)
+	}
 	const chem::SparseCounts &held = world().snapshot_cell(c).amount;
 	for (size_t s = held.first(); s < held.size(); s = held.after(s)) {
 		const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
