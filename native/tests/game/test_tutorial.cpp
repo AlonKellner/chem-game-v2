@@ -66,7 +66,7 @@ TEST_CASE("tutorial: followed with its own gestures, step by step, it completes 
 	// GAME_SPEC §17: done when
 	CHECK(p.item("balloon").submitted);
 	CHECK(p.item("beaker").submitted);
-	CHECK(p.item("flask").submitted);
+	CHECK(p.item("crucible").submitted); // (Stage 773: the crystals handed in on their filter crucible)
 	// (Stage 591, the user 2026-12-20: 0.75 g. The wall's profile reads its neck colder than a 1 cm ring's mean did, as the
 	// half-millimetre reference has it: more of the malachite's steam lies there as dew, and more CO2 stays in the flask in its
 	// place, 0.218 g of 0.994 g, the total as it was: 0.776 g in the balloon)
@@ -75,11 +75,11 @@ TEST_CASE("tutorial: followed with its own gestures, step by step, it completes 
 	// slows at its end, the sulfate made holding the last of the acid as bisulfate, and the flask is warm meanwhile;
 	// Stage 321: the mixing terms lower the copper-laden acid's free hydrogen ions, the oxide's rate's driver: 24.9 g)
 	CHECK(p.grams("beaker", "water") > 24.0);
-	CHECK(p.grams("flask", "copper_sulfate_pentahydrate") > 8.9);
+	CHECK(p.grams("crucible", "copper_sulfate_pentahydrate") > 8.9);
 	CHECK(p.ui->lab().view().conserved);
 	REQUIRE(p.tutorial().results.size() == 4);
 	CHECK(p.drawn("Tutorial complete"));
-	CHECK(p.drawn("crystals in the flask: "));
+	CHECK(p.drawn("crystals in the crucible: "));
 	CHECK(p.ui->tutorial()->gestures().empty());
 	for (const std::string &r : p.tutorial().results) {
 		MESSAGE(r);
@@ -129,7 +129,7 @@ TEST_CASE("tutorial: played as a person plays it, slowly, at the speed it asks f
 		}
 	}
 	REQUIRE(p.tutorial().state == TutorialView::Complete);
-	CHECK(p.grams("flask", "copper_sulfate_pentahydrate") > 8.0);
+	CHECK(p.grams("crucible", "copper_sulfate_pentahydrate") > 8.0);
 	for (const std::string &r : p.tutorial().results) {
 		MESSAGE(r);
 	}

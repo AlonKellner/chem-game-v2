@@ -62,57 +62,6 @@
 			"wall_g": 80
 		},
 		{
-			"id": "suction",
-			"kind": "vessel",
-			"volume_ml": 250,
-			"wall": "glass",
-			"glassware": "conical_flask",
-			"wall_g": 100,
-			"label": "suction flask"
-		},
-		{
-			"id": "crucible",
-			"kind": "vessel",
-			"volume_ml": 30,
-			"wall": "glass",
-			"glassware": "filter_crucible",
-			"wall_g": 25,
-			"label": "filter crucible, P16"
-		},
-		{
-			"id": "bath",
-			"kind": "vessel",
-			"volume_ml": 1000,
-			"wall": "glass",
-			"glassware": "beaker",
-			"wall_g": 250,
-			"celsius": 0,
-			"label": "an ice bath: crushed ice and its meltwater",
-			"contents": {
-				"ice": {
-					"g": 400,
-					"particles": 6000
-				},
-				"water": {
-					"g": 60
-				}
-			}
-		},
-		{
-			"id": "wash",
-			"kind": "vessel",
-			"volume_ml": 50,
-			"wall": "glass",
-			"glassware": "beaker",
-			"wall_g": 30,
-			"label": "wash water",
-			"contents": {
-				"water": {
-					"g": 40
-				}
-			}
-		},
-		{
 			"id": "jar",
 			"kind": "vessel",
 			"volume_ml": 50,
@@ -198,7 +147,58 @@
 		{"id": "potassium_chloride", "kind": "vessel", "volume_ml": 50, "wall": "glass", "glassware": "beaker", "wall_g": 40, "label": "potassium chloride, 0.1 M", "contents": {"water": {"g": 25.0}, "potassium_chloride_aq": {"mol": 0.0025}}},
 		{"id": "lithium_chloride", "kind": "vessel", "volume_ml": 50, "wall": "glass", "glassware": "beaker", "wall_g": 40, "label": "lithium chloride, 0.1 M", "contents": {"water": {"g": 25.0}, "lithium_chloride_aq": {"mol": 0.0025}}},
 		{"id": "strontium_chloride", "kind": "vessel", "volume_ml": 50, "wall": "glass", "glassware": "beaker", "wall_g": 40, "label": "strontium chloride, 0.1 M", "contents": {"water": {"g": 25.0}, "strontium_chloride_aq": {"mol": 0.0025}}},
-		{"id": "copper_sulfate", "kind": "vessel", "volume_ml": 50, "wall": "glass", "glassware": "beaker", "wall_g": 40, "label": "copper(II) sulfate, 0.1 M", "contents": {"water": {"g": 25.0}, "copper_sulfate_aq": {"mol": 0.0025}}}
+		{"id": "copper_sulfate", "kind": "vessel", "volume_ml": 50, "wall": "glass", "glassware": "beaker", "wall_g": 40, "label": "copper(II) sulfate, 0.1 M", "contents": {"water": {"g": 25.0}, "copper_sulfate_aq": {"mol": 0.0025}}},
+		{
+			"id": "suction",
+			"kind": "vessel",
+			"volume_ml": 250,
+			"wall": "glass",
+			"glassware": "conical_flask",
+			"wall_g": 100,
+			"label": "suction flask"
+		},
+		{
+			"id": "crucible",
+			"kind": "vessel",
+			"volume_ml": 30,
+			"wall": "glass",
+			"glassware": "filter_crucible",
+			"wall_g": 25,
+			"label": "filter crucible, P16"
+		},
+		{
+			"id": "bath",
+			"kind": "vessel",
+			"volume_ml": 1000,
+			"wall": "glass",
+			"glassware": "beaker",
+			"wall_g": 250,
+			"celsius": 0,
+			"label": "an ice bath: crushed ice and its meltwater",
+			"contents": {
+				"ice": {
+					"g": 400,
+					"particles": 6000
+				},
+				"water": {
+					"g": 60
+				}
+			}
+		},
+		{
+			"id": "wash",
+			"kind": "vessel",
+			"volume_ml": 50,
+			"wall": "glass",
+			"glassware": "beaker",
+			"wall_g": 30,
+			"label": "wash water",
+			"contents": {
+				"water": {
+					"g": 40
+				}
+			}
+		}
 	],
 	"goals": [
 		{

@@ -639,7 +639,7 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	CHECK(p.grams("wash", "water") < 32.0);
 	MESSAGE("the wash water at " << p.item("wash").celsius << " C after the washing");
 	CHECK(p.item("wash").celsius < 5.0);
-	p.watch([&] { return p.grams("crucible", "water") < 0.005; }, 7200);
+	p.watch([&] { return p.grams("crucible", "water") < 0.005; }, 6 * 3600.0); // (some 4 hours: its pump's air at the cake's wet bulb)
 	p.drag("item:beaker", "outbox");
 	p.drag("item:crucible", "outbox");
 	CHECK(p.ui->message().empty());
