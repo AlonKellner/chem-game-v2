@@ -112,6 +112,7 @@ const Object &sides() {
 			K("left", ARRAY).req().el(OBJECT).of_(contents()).d("what each layer of the left side holds, from the top down"),
 			K("right", ARRAY).req().el(OBJECT).of_(contents()).d("what each layer of the right side holds, from the top down"),
 			K("divider", BOOL).d("(Stage 112) a porous divider between them"),
+			K("membrane", STRING).d("(Stage 785) a membrane between them, by its name (data/walls.json's membranes): held apart, water crossing by its potential"),
 			K("held", BOOL).d("held apart (not one again once alike)"),
 		} };
 	return o;
@@ -181,6 +182,7 @@ const Object &item() {
 			K("pinhole", STRING).d("(Stage 780) a gas syringe's pinhole plate on its nozzle (data/glassware.json: pinholes)"),
 			K("weight_g", NUMBER).u("g").d("(Stage 780) a weight on a gas syringe's plunger, pressing it in"),
 			K("fill", OBJECT).of_(fill_shares()).d("(Stage 780) the gas that fills what its contents leave, its species by their mole fractions, where the room's air would (a syringe filled from a cylinder)"),
+			K("membrane", STRING).d("(Stage 900) a membrane tied over its mouth, by its name (data/walls.json's membranes): stood in another's liquid, its mouth there"),
 		}) };
 	static const Object balloon{ .name = "a balloon", .keys = matter({ K("capacity_ml", NUMBER).u("mL").d("what it holds before it is taut") }) };
 	static const Object stopper{ .name = "a stopper",
@@ -612,6 +614,7 @@ const Object &command() {
 		.keys = {
 			K("vessel", STRING).req().d("(Stage 112) the vessel"),
 			K("on", BOOL).d("set down or lifted"),
+			K("membrane", STRING).d("(Stage 785) a membrane in its place, by its name (data/walls.json's membranes)"),
 		} };
 	static const Object hold{ .name = "hold",
 		.keys = {
@@ -669,7 +672,14 @@ const Object &command() {
 		.keys = {
 			K("item", STRING).req().d("(Stage 71) the vessel stood in another; (Stage 110) or an electrode"),
 			K("in", STRING).req().d("the vessel it stands in"),
+			K("at_mm", NUMBER).u("mm").d("(Stage 900) held this far over the other's floor (a tied vessel 10 mm unless said; at most half a centimetre under its brim)"),
 		} };
+	static const Object tie{ .name = "tie",
+		.keys = {
+			K("item", STRING).req().d("(Stage 900) the vessel a membrane is tied over the mouth of, before it is stood in another"),
+			K("membrane", STRING).req().d("the membrane, by its name (data/walls.json's membranes)"),
+		} };
+	static const Object untie{ .name = "untie", .keys = { K("item", STRING).req().d("(Stage 900) the vessel its membrane is taken off, standing in nothing") } };
 	static const Object lead{ .name = "lead",
 		.keys = {
 			K("a", STRING).req().d("(Stage 110) one end: an electrode, a multimeter's terminal (meter.com, meter.v; Stage 151 meter.a, its mA input), a supply's (psu.pos, psu.neg), an LED's (led.anode, led.cathode; Stage 140) or a resistor's (r.a, r.b)"),
@@ -881,6 +891,8 @@ const Object &command() {
 			{ "stir", &stir },
 			{ "shake", &shake },
 			{ "divider", &divider },
+			{ "tie", &tie },
+			{ "untie", &untie },
 			{ "hold", &hold },
 			{ "invert", &invert },
 			{ "unpour", &unpour },
@@ -1649,12 +1661,37 @@ const Object &screen_work() {
 	return o;
 }
 
+const Object &lab_failure() {
+	static const Object o{ .name = "an invariant's failure",
+		.keys = {
+			K("invariant", STRING).req().d("its id in GAME_SPEC §18's catalogue (\"C2\", \"WP1\"; \"\" where the text names none)"),
+			K("message", STRING).req().d("the readout's message"),
+			K("violation", STRING).req().d("the check's own text"),
+			K("step", INTEGER).req().d("the step that failed, as the checks count it"),
+			K("ticks", INTEGER).req().d("the lab's clock then, in ticks"),
+			K("cell", INTEGER).d("the cell the text names"),
+			K("cell_name", STRING).d("that cell's name"),
+			K("vessel", STRING).d("the vessel: the check's own, or the one whose cell or wall the text names"),
+			K("name", STRING).d("its name in the catalogue (GAME_SPEC §18's words)"),
+			K("species", ARRAY).el(STRING).d("the species the text names, by id"),
+			K("from_ticks", INTEGER).req().d("the lab's clock as the failing step began"),
+			K("seconds", NUMBER).req().d("the lab's clock then, in seconds"),
+			K("journal", STRING).d("the screen's journal (chem-journal/1) from the open or checkpoint before its last 200 records: every command, run and hand's input, replayed to the failure"),
+			K("before", STRING).d("the lab's save (chem-save/2) as the failing step began: it loads and fails on its next step"),
+			K("before_command", STRING).d("where the step's start was not reached: the lab as the command whose steps failed began"),
+			K("before_why", STRING).d("why there is no `before`"),
+		},
+		.doc = "(Stage 822) what stopped the lab: kept in a resume point and logged by the host" };
+	return o;
+}
+
 const Object &resume_point() {
 	static const Object o{ .name = "a resume point",
 		.keys = {
 			K("format", STRING).req().words({ "chem-resume/1" }).d("the format"),
 			K("save", STRING).req().d("the lab's save (chem-save/2), as text"),
 			K("screen", OBJECT).req().of_(screen_work()).d("the screen's work"),
+			K("failure", OBJECT).of_(lab_failure()).d("(Stage 822) what stopped the lab, where an invariant failed (none: it runs)"),
 		},
 		.doc = "chem-resume/1 (Stage 196): where the game stands, the lab and the screen's work" };
 	return o;

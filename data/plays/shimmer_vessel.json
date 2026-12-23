@@ -1,6 +1,6 @@
 {
 	"format": "chem-play/1",
-	"note": "Stage 319: a Bunsen wide open under a beaker of 150 mL of water (the boiling play's), its plume rising from the beaker's floor as wide as it, carrying what the beaker does not take; zoomed about the burner's top as data/plays/shimmer.json is, pictures five frames apart (LAB_SHOTS).",
+	"note": "Stage 319: a Bunsen wide open under a beaker of 150 mL of water (the boiling play's), its plume rising from the beaker's floor as wide as it, carrying what the beaker does not take; zoomed about the burner's top as data/plays/shimmer.json is, pictures five frames apart (LAB_SHOTS). (Stage 679: the view panned 200 px down first, as data/plays/shimmer.json is: the room across the screen put the burner's top where the air over it showed no wall's lines at 4x)",
 	"steps": [
 		{
 			"do": {
@@ -56,6 +56,13 @@
 		},
 		{
 			"frames": 120
+		},
+		{
+			"frames": 20,
+			"pan": [
+				0,
+				10
+			]
 		},
 		{
 			"to": "item:burner@0.5,0.0",

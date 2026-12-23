@@ -381,7 +381,7 @@
 				"kind:oven"
 			],
 			"text": "Boiling's bubbles are derived each step from a vessel's floor and its bulk, over the floor's whole area, as a haze (Stage 45)",
-			"error": "A bulk that superheats, bumping and boiling chips are not modelled (the floor's onset has its hysteresis, Stage 53); bubbles rise in a column the floor's width, not narrowing with the vessel; at a strong flame the floor boils from the start (450 W through 34 cm² is more than convection carries at any bulk temperature); a bubble does not grow as the pressure falls up the column, nor merge"
+			"error": "A bulk superheats only where nothing starts a bubble (Stage 802: water boiled and cooled, its hold Chang's 7 K whatever its glass and its heating); a chip or a stirrer keeps the floor's own onset (its hysteresis, Stage 53); bubbles rise in a column the floor's width, not narrowing with the vessel; at a strong flame the floor boils from the start (450 W through 34 cm² is more than convection carries at any bulk temperature); a bubble does not grow as the pressure falls up the column, nor merge"
 		},
 		{
 			"id": "steam_drawn",
@@ -553,6 +553,15 @@
 			"error": "Against the glass's own transient (the fin equation in time over half-millimetre nodes), a wall two minutes into cooling: the wet wall's mean within 0.15 K, the dry wall's 0.4 K cooler, the profile off a node by at most 1.8 K; a cold finger's deposit edge to a knot, about 3 % of the wall's height"
 		},
 		{
+			"id": "glass_cracks",
+			"about": "model",
+			"touches": [
+				"all"
+			],
+			"text": "Glass that cracks (Stage 714): a wall cell's stress the greatest of its steady slab's parabola, a sudden contact's step at the contact temperature (carried and fading over the slab's own time) and its hoop departure along a shell held to its neighbours; its strength its maker's rated quench step in water at 20 °C; a crack a fixed slit, drawn over 0.3 s",
+			"error": "The glass's own transient through its thickness (a slab of nodes) not solved: the onset's fade is its first mode's; the floor and its corner a cell's one temperature, so the hoop term starts half a wave over its foot; the maker's rating read as a quench into 20 °C water, its conditions unstated; one strength a material, no flaw statistics (every DURAN beaker cracks at the same step); a crack does not grow or join others"
+		},
+		{
 			"id": "pour_stream_free",
 			"about": "model",
 			"touches": [
@@ -628,6 +637,15 @@
 			],
 			"text": "Between the acid's and the salt's ions one term alone, copper's with the bisulfate (Stage 63: its β0 calibrated to one old measurement; no θ or ψ)",
 			"error": "The acid lowers the salt's solubility to 0.54 of it at 15 °C with 1 mol/kg of acid, as that measurement (Holler and Peffer, on an unclear basis); elsewhere the trend only"
+		},
+		{
+			"id": "neutral_solute_alone",
+			"about": "model",
+			"touches": [
+				"species:sucrose_aq"
+			],
+			"text": "A neutral solute's activity by its own Pitzer terms alone (Stage 850): sucrose's lambda and mu at 25 °C at every temperature, no term with ions (lambda_nc, lambda_na), so in a salt solution it and the salt are each their own; every other neutral solute ideal (gamma 1)",
+			"error": "Sucrose's water activity within 0.0021 of three sets to 2.35 mol/kg at 25 °C (DATA_SOURCES, A neutral solute); off at other temperatures by its heat of dilution (not read); in salt water off by the salting-out its lambda_nc would give (not read)"
 		},
 		{
 			"id": "sulfuric_acid_pitzer",
@@ -947,7 +965,7 @@
 				"kind:stopper"
 			],
 			"text": "A sealed vessel boils while its water goes to steam under a gas that is nearly all steam; a vessel is sealed only at the room's pressure (Stage 28)",
-			"error": "No superheating, no bumping; a flask stoppered while starved (its gas short of an atmosphere) is refused rather than given the vacuum it would have"
+			"error": "No superheating in a sealed vessel (bumping, Stage 802, is an open vessel's); a flask stoppered while starved (its gas short of an atmosphere) is refused rather than given the vacuum it would have"
 		},
 		{
 			"id": "burst_balloon_gas",
@@ -1260,6 +1278,15 @@
 			],
 			"text": "On the GPU, pixels whose work a frame cannot hold wait their turn as they are (Stage 382, 464, 495, 511; §12.3): one with no kept rays and one whose rays moved are traced again in turns, a view just come to rest shows the picture carried until each pixel's turn, 32 frames at most, and one whose content alone changed (a liquid's colour, a bath's temperature at each step) is coloured again on its tile's turn, the stride set by the rays' budget, eight frames at most",
 			"error": "A changing vessel seen close shows its content up to seven frames (a twentieth of a second) behind, tile by tile (2 by 32 pixels); at the fitted view, and whenever the changed pixels fit the budget, none waits"
+		},
+		{
+			"id": "heap_first_grain",
+			"about": "picture",
+			"touches": [
+				"all"
+			],
+			"text": "A vessel's sediment is drawn as a sheet over its whole floor from its first grain (Stage 30's level surface): what lies on the floor is a layer, its thickness the only thing that grows (Stage 764 eases a solid tipped in by its volume, the sheet comes in its first frame)",
+			"error": "A first grain of a precipitate, or the start of a heap tipped in, whitens the whole floor of the vessel in one frame; seen at the first view's 2x, 22 of the 23 samples about a 250 mL beaker that move when 20 g of soda is tipped in move in that frame (Stage 764's check holds at most 0.6 of them); known wrong (Stage 764, inbox q547) until the renderer draws a thin sediment as thin"
 		},
 		{
 			"id": "picture_drawn_until_seen",
@@ -1646,11 +1673,32 @@
 		{"id": "soap_films", "about": "model", "touches": ["species:dodecyl_sulfate_ion", "species:sodium_dodecyl_sulfate"], "text": "(Stage 605) A soap between two liquids: micelles are only where the laws put them, past the critical micelle concentration, holding nothing and scattering nothing; what the boundary adsorbs takes nothing from the water; its tension is Szyszkowski's at once, never under 0.1 mN/m; a film's charge is held fixed as two drops near (DLVO's weak overlap, no hydration nor steric force), its zeta potential the surface's own; the cream holds by one length, L = 0.4986 um, calibrated to one measured pressure; one soap a column, the first its water holds; the Krafft point is not modelled", "error": "A tube's cream holds or breaks at a pressing within a factor of about two of a real one's (the measured span is 0.1 to 0.4 Pa m); a soap below its Krafft point (about 16 C) still lowers the tension; drops in a very dilute soap stay apart a little longer than real ones, which take what their boundary adsorbs from it"},
 		{"id": "soap_as_parts", "about": "model", "touches": ["species:dodecyl_sulfate_ion", "species:sodium_dodecyl_sulfate"], "text": "(Stage 605) Sodium dodecyl sulfate's data: its ion's enthalpy of formation is dodecanol's and the hydrogen sulfate ion's, less water's, and its entropy is set by its measured solubility at 20 C; the solid's heat capacity and entropy are estimates; it dissolves and crystallises at the soluble salts' surface rates", "error": "Its heat of solution is about nought, and its solubility follows the right one at 20 C only: hot or cold it may be some tens of per cent off; it dissolves at a common salt's pace"},
 		{
+			"id": "magnesium_oxide_rate_secondhand",
+			"about": "model",
+			"touches": ["reaction:magnesium_oxide_dissolution"],
+			"text": "(Stage 786) Magnesium oxide dissolves in acid at one powder's rate per area: Segall, Smart and Turner's at pH 1 and 30 C, half order in the hydrogen ions, 57 kJ/mol, read second-hand; the grains' area is geometric, from the table's 10 um",
+			"error": "Real MgO's rate depends on how it was burned: light-burned powder has tens of m2/g and goes in a minute or two, dead-burned periclase is slower by orders and its order in strong acid falls below nought (Raschman and Fedorockova); its slow hydration to Mg(OH)2 in water goes only by the acid's path here"
+		},
+		{
 			"id": "sand_inert",
 			"about": "model",
 			"touches": ["species:quartz"],
 			"text": "(Stage 727) Sand is pure quartz, and inert: no reaction is listed for it, in water, acids or bases at a bench's temperatures",
 			"error": "Real quartz dissolves a little in water (some 6 mg/kg as silicic acid at 25 C, more hot) and slowly in hot strong bases; real sand often carries an iron oxide coat (its yellow) and other minerals"
+		},
+		{
+			"id": "membrane_rigid",
+			"about": "model",
+			"touches": ["sides"],
+			"text": "(Stage 785) A membrane between a split vessel's sides is rigid and flat down the vessel's middle: it neither stretches nor bulges under the head across it; one reflection coefficient for every solute that crosses it but those it lists (Stage 882: each its own, its permeability held at 25 C's), every unlisted solute through its one slab at its own D; no unstirred layers beside it (concentration polarisation) but what the sides' own layers hold",
+			"error": "A real membrane under some tens of centimetres of head bulges a little (a dialysis bag swells markedly); each solute's sigma is its own (Ginzburg and Katchalsky's for urea, glucose and sucrose differ); the unstirred layers either side slow a real osmometer's rate by some tens of per cent (polarisation: the BW30's calibration carries its element's mean)"
+		},
+		{
+			"id": "membrane_mouth_pair",
+			"about": "model",
+			"touches": ["sides"],
+			"text": "(Stage 900) A membrane between two vessels crosses at one facing pair: the inner's lowest liquid layer and the outer's layer at the mouth's height, the mouth's area flat across the inner's floor; no heat crosses it, and the outer's own layers beside the mouth feel it only through that one",
+			"error": "A real thistle funnel's membrane is a little bag, bulging under the head; it meets the outer's liquid over its whole face and conducts heat (a few W/(m2 K) across a wet film); the unstirred layers either side slow its rate by some tens of per cent"
 		}
 	]
 }

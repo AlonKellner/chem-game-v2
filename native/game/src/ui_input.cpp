@@ -360,6 +360,11 @@ auto Ui::Impl::type(Ui::Key key, uint32_t codepoint) -> void {
 			making_carried = false;
 			return;
 		}
+		if (key == Ui::KeyEscape && hovering_chips()) {
+			chips_shut = hover_to; // (Stage 738) the chips closed, still in hand: none again until the pointer leaves it
+			hover_to = -1;
+			return;
+		}
 		if (key == Ui::KeyEscape && carrying) {
 			lands(); // (Stage 547)
 			stop_pouring();
@@ -662,7 +667,9 @@ auto Ui::Impl::text(float x, float y, const std::string &s, uint32_t color, floa
 // a handle (or the body nearer), an item
 std::string Ui::press_takes(float x, float y, float least) const {
 	const Impl &m = *impl_;
-	m.to_layout(x, y); // (Stage 290) a press on the screen: the bench's through the view
+	if (!m.to_panel(x, y)) { // (Stage 679: over an open panel, its space's)
+		m.to_layout(x, y); // (Stage 290) a press on the screen: the bench's through the view
+	}
 	const float was = m.least_px;
 	m.least_px = least;
 	std::string out;

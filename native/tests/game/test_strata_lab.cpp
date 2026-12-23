@@ -14,6 +14,21 @@
 
 namespace {
 
+// (Stage 764) the screen let settle with the lab standing: what a command changed at once is drawn as it comes over a third
+// of a second of the screen's clock (SM1); these read what the lab made, as drawn once it has come
+void settled(lab::Ui &ui) {
+	for (const bool resume : { false, true }) {
+		float x = 0.0f, y = 0.0f;
+		REQUIRE(ui.locate("pause", x, y));
+		ui.pointer(x, y, true);
+		ui.pointer(x, y, false);
+		for (int k = 0; !resume && k < 30; ++k) {
+			ui.frame(1.0 / 60.0);
+		}
+	}
+	ui.frame(0.0);
+}
+
 using nlohmann::json;
 
 std::string bench(const std::string &items) {
@@ -242,6 +257,7 @@ TEST_CASE("strata: drawn by their own solids: copper hydroxide's sludge rained o
 	}
 	MESSAGE("strata:" << made_of(item(ui->lab(), "copper")));
 	ui->frame(1.0 / 60.0);
+	settled(*ui);
 	const lab::OpticsScene scene = ui->optics();
 	namespace L = lab::optics_layout;
 	const auto vec = [&](int body, int k, int part) { return static_cast<double>(scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + k) * 4 + static_cast<size_t>(part)]); };
@@ -280,7 +296,9 @@ TEST_CASE("strata: drawn by their own solids: copper hydroxide's sludge rained o
 	lab::optics_truth(scene, static_cast<int>(across), over_row, over_rgb);
 	MESSAGE("the truth at column " << static_cast<int>(across) << ": row " << under_row << " " << under_rgb[0] << " " << under_rgb[1] << " " << under_rgb[2] << "; row " << over_row << " " << over_rgb[0] << " " << over_rgb[1] << " " << over_rgb[2]);
 	CHECK(over_rgb[2] / over_rgb[0] > under_rgb[2] / under_rgb[0]);
-	CHECK(over_rgb[2] > under_rgb[2]);
+	// (Stage 679: the heap's pixel grey, not blue; how bright it is is what the bent line of sight meets beyond it, 0.56
+	// at the old layout's eye and 0.80 with the room across the screen, so its blue no longer held under the band's)
+	CHECK(under_rgb[2] < 1.1 * under_rgb[0]);
 }
 
 TEST_CASE("strata: what is held up drawn by its own solids: copper hydroxide's cloud over copper oxide lying is blue, not the mix of both; its key at SEDIMENT_CLOUD (Stage 487)") {
@@ -295,6 +313,7 @@ TEST_CASE("strata: what is held up drawn by its own solids: copper hydroxide's c
 	MESSAGE("strata:" << made_of(v) << "; held up " << v.suspended);
 	REQUIRE(v.suspended > 0.1);
 	ui->frame(1.0 / 60.0);
+	settled(*ui);
 	lab::OpticsScene scene = ui->optics();
 	namespace L = lab::optics_layout;
 	const auto vec = [&](int body, int k, int part) { return static_cast<double>(scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + k) * 4 + static_cast<size_t>(part)]); };
@@ -546,6 +565,7 @@ TEST_CASE("strata: a heap of grains stands while a sludge rises about it: its pi
 	for (int k = 0; k < 120; ++k) {
 		ok(ui->lab(), R"({"do": "wait", "seconds": 0.5})");
 		ui->frame(1.0 / 60.0);
+		settled(*ui);
 		const lab::OpticsScene scene = ui->optics();
 		const int b = lab::optics_body(scene, "copper");
 		const double *lie = &scene.lies[static_cast<size_t>(b) * L::SHAPE_BLOCK * 4];

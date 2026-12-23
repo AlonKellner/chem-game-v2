@@ -2,6 +2,7 @@
 // docs/TDD_196_SCREEN_WORK.md)
 #include "ui_impl.hpp"
 
+#include "lab/journal.hpp"
 #include "lab/schema.hpp"
 
 namespace lab {
@@ -225,9 +226,70 @@ bool Ui::set_screen_work(std::string_view text, std::string &why) {
 	return impl_->set_screen_work(w, nullptr, why);
 }
 
+namespace {
+
+// (Stage 822) a journal's last records, at least MOST of them where it has them, from the open or checkpoint before
+// them (a replay begins there), its header first: what the export of a stopped lab replays
+std::string journal_tail(const std::string &text, size_t most) {
+	std::vector<size_t> starts; // where each line begins
+	for (size_t at = 0; at < text.size();) {
+		starts.push_back(at);
+		const size_t nl = text.find('\n', at);
+		at = nl == std::string::npos ? text.size() : nl + 1;
+	}
+	if (starts.size() < 2) {
+		return text;
+	}
+	const auto begins = [&](size_t i, std::string_view r) { // (a record's keys are in order: "r" is not its first)
+		const size_t end = i + 1 < starts.size() ? starts[i + 1] : text.size();
+		const size_t at = text.find(r, starts[i]);
+		return at != std::string::npos && at < end;
+	};
+	size_t from = 1; // (line 0 is the header)
+	for (size_t i = 1; i < starts.size(); ++i) {
+		if ((begins(i, R"("r":"open")") || begins(i, R"("r":"checkpoint")")) && starts.size() - i >= most) {
+			from = i; // the latest place a replay begins with at least MOST records after it
+		}
+	}
+	return text.substr(0, starts[1]) + text.substr(starts[from]);
+}
+
+} // namespace
+
+json Ui::Impl::resume_json() const {
+	json r{ { "format", "chem-resume/1" }, { "save", lab->save() }, { "screen", screen_work() } };
+	if (const std::string f = lab->failure(); !f.empty()) {
+		json failure = json::parse(f);
+		// (Stage 822, the user, 2026-12-22: "Why doesn't the debug export include the invariant that failed with info
+		// about it?") what replays to it: the journal's last records (every command, run and hand's input, with the
+		// lab's clock), and the lab as the failing step began (a save that loads and fails on its next step)
+		if (journal) {
+			const std::string tail = journal_tail(journal->text(), FAILURE_RECORDS);
+			failure["journal"] = tail;
+			std::string why;
+			if (std::unique_ptr<Replay> replay = Replay::open(tail, why); replay && failure.contains("from_ticks")) {
+				if (replay->run_to(failure.at("from_ticks").get<int64_t>()) && replay->lab() != nullptr) {
+					failure["before"] = replay->lab()->save();
+				} else {
+					failure["before_why"] = replay->difference().empty() ? "the journal's records do not reach where the step began (a command's own steps passed it)" : replay->difference();
+					if (replay->lab() != nullptr) {
+						failure["before_command"] = replay->lab()->save(); // (the lab as the command whose steps failed began)
+					}
+				}
+			} else {
+				failure["before_why"] = why.empty() ? "no clock where the step began" : why;
+			}
+		} else {
+			failure["before_why"] = "no journal kept (the screen does not record)";
+		}
+		r["failure"] = std::move(failure);
+	}
+	return r;
+}
+
 std::string Ui::resume_point() const {
 	impl_->collect();
-	return json{ { "format", "chem-resume/1" }, { "save", impl_->lab->save() }, { "screen", impl_->screen_work() } }.dump();
+	return impl_->resume_json().dump();
 }
 
 // the lab of the resume point placed (a journal records it as `load`), and the screen's work set on it; either refused,

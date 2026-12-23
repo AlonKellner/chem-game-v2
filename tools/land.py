@@ -828,6 +828,23 @@ PARTS_BESIDE = {}  # scratch -> path
 PARTS_MAIN_OWN = {}  # scratch -> [lines]
 
 
+# (Stage 974, Watch, 2026-12-23: 800 left out of its train for battery's and vapour's floors, as dear on main) a train's
+# way to main's tip's survey of the experiments whose floors the merge's are over (tools/train.py main_floors):
+# scratch -> callable(ids) -> the survey's path, or None (not known: refused as before)
+PACE_MAIN = {}
+FLOOR_OVER = re.compile(r"!! (\S+): dearer than its record: (.*?)\. Make it cheaper")
+
+
+def floor_failed(paced, said):
+    """(Stage 974) A refused pace floor said with each experiment's figures first (the run's tail lost them: 800's
+    "en make pace-work ONLY=battery"), the experiments refused named at its head; else as before."""
+    over = FLOOR_OVER.findall(said or "")
+    if not over:
+        return f"{', '.join(paced)}: the pace floor not made: {(said or '')[-300:]}"
+    return (f"{', '.join(i for i, _ in over)}: the pace floor not made: " + "; ".join(f"{i}: {f}" for i, f in over)
+            + " (over the record's and, where measured, main's tip's by more than the margin)")
+
+
 def parts_argv(scratch, tool, ids):
     beside = PARTS_BESIDE.get(scratch)
     return [sys.executable, "-I", "tools/check_pace.py", "--make-parts", tool, *ids] + (["--beside", beside] if beside else [])
@@ -1043,8 +1060,13 @@ def records_remade(scratch, branch, ids, run=None, commit=True, sides=(), build=
         code, said = surveyed
         if code == 0:
             code, said = run([sys.executable, "-I", "tools/check_pace.py", "--update", survey], scratch)
+            dear = [i for i, _ in FLOOR_OVER.findall(said or "")] if code != 0 else []
+            beside = PACE_MAIN[scratch](dear) if dear and scratch in PACE_MAIN else None
+            if beside:  # (Stage 974) once more, beside main's tip's survey of those over: main's own let through
+                code, said = run([sys.executable, "-I", "tools/check_pace.py", "--update", survey, "--beside", beside], scratch)
+                parts_said(scratch, said)
         if code != 0:
-            return ids, [f"{', '.join(paced)}: the pace floor not made: {said[-300:]}"]
+            return ids, [floor_failed(paced, said)]
         split = [i for i in paced if json_in(scratch, "bench/verify/parts.json").get(i, 1) > 1]
         if split:
             code, said = run(parts_argv(scratch, tool, split), scratch)  # (Stage 873)
@@ -2149,6 +2171,27 @@ def self_test(args):
         got = records_remade(d, "stage-7", ["ksp"], lambda argv, cwd: (1 if argv[1:2] == ["verify"] else 0, "MOVED"))
         assert got[0] == ["ksp"] and "beyond its readings' resolution" in got[1][0] and g("rev-parse", "HEAD") == head, got
         assert records_remade(d, "stage-7", ["gone"], run2) == ([], [])
+        # (Stage 974) a refused floor: figures first; beside main's tip's survey of those over, once more, main's own said
+        refusal = ("check_pace: !! ksp: dearer than its record: at 100x: work_most 1.64 of the record's. Make it cheaper; a "
+                   "slower pace is the user's alone to accept (ask the inbox): then make pace-work ONLY=ksp WHY='...'")
+        def run4(argv, cwd):
+            if "--update" in argv:
+                ran.append(argv[-2:])
+                return (0, "check_pace: main's own: ksp: at 100x: work_most 1.64 of the record's (x)") if "--beside" in argv else (1, refusal)
+            return 0, ""
+        ran, asked = [], []
+        got = records_remade(d, "stage-7", ["ksp"], run4, commit=False)
+        assert got[1] == ["ksp: the pace floor not made: ksp: at 100x: work_most 1.64 of the record's (over the record's "
+                          "and, where measured, main's tip's by more than the margin)"], got
+        PACE_MAIN[d] = lambda ids: asked.append(ids) or "m.json"
+        ran = []
+        got = records_remade(d, "stage-7", ["ksp"], run4, commit=False)
+        assert got == (["ksp"], []) and asked == [["ksp"]] and ran[-1] == ["--beside", "m.json"], (got, asked, ran)
+        assert PARTS_MAIN_OWN.pop(d) == ["ksp: at 100x: work_most 1.64 of the record's (x)"]
+        PACE_MAIN[d] = lambda ids: None  # (main's not known: refused as before)
+        assert records_remade(d, "stage-7", ["ksp"], run4, commit=False)[1][0].startswith("ksp: the pace floor not made")
+        PACE_MAIN.pop(d)
+        g("reset", "-q", "--hard", head)
         # held to the kept record, then to a side's: ksp moved from ours, within main's (m)
         put("bench/verify/ksp.jsonl", "mine\n"); g("commit", "-qm", "ours"); head = g("rev-parse", "HEAD")
         tries = []

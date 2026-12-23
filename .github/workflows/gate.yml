@@ -3,7 +3,7 @@
 # runner of its own on a kit of the build, the Godot host's suite beside them, and one verdict: the check
 # `gate (<level>)`. The verdict merges the shards' results into the gate state (the result cache, the measured costs)
 # the next run starts from.
-# (Stage 224) The release tree on Linux (20 runners at once, against macOS's 5): every entry but the Mac's
+# (Stage 224) The release tree on Linux (40 runners at once, against macOS's 5): every entry but the Mac's
 # (tools/ci/mac_only.txt and the fixtures they set up, whose records hold the Mac's digests: `tools/remote.py share`),
 # and the Godot suite. (Stage 235) The sanitizers' tree the same way (ASan's leak check off, as on the Mac).
 # (Stage 263) No macOS job (the user's rule): the Mac's share is checked on this Mac by hand.
@@ -84,8 +84,10 @@ env:
   LAB_SPARSE: "3"
   # the pace entries' CPU floors are the Mac's (data/pace.json): on a runner the steps alone are held
   CHEM_PACE_CPU: "off"
-  CTEST_JOBS: "3"
-  JOBS: "3"
+  # (Stage 961, docs/TDD_961_FOUR_AT_ONCE.md) four entries at once on a runner's four cores, a tenth sooner than three; the
+  # sanitizers' three as they were (not measured). The plan's --cores stays 3: as many shards as before
+  CTEST_JOBS: ${{ inputs.tree == 'core' && '4' || '3' }}
+  JOBS: "4"
   GATE_CACHE: ${{ inputs.cache && '1' || '0' }}
   # (Stage 354) the flame fields (10 to 12 minutes of the build's and of the Godot job's) taken from the compiler cache's
   # directory by chem_flamegen's objects (native/cmake/cached_gen.cmake); the weekly run without the result cache solves
@@ -256,7 +258,16 @@ jobs:
           # (Stage 398) the cover chosen at the plan alone: the shards run the plan's entries
           export GATE_ASAN_COVER=${{ inputs.cover && inputs.impact && '1' || '0' }}
           export GATE_CORE_COVER="$GATE_ASAN_COVER"  # (Stage 870) the release tree's: stage.yml's gate
-          make -s "$RUN" GATE_ARGS="$LIMITS --regex @.ci/share.txt --plan-out .ci/plan.json --shards ${{ inputs.linux-shards }} --cores 3"
+          # (Stage 899) main's commit this tree is held to: the one a branch was merged with, a train's the newest main
+          # (one moved since only adds what differs: the plan as before). main's own gates have none
+          base="${{ inputs.merge-main }}"
+          if [ -z "$base" ] && [ "${{ startsWith(github.ref, 'refs/heads/land/') }}" = true ]; then
+            git fetch -q --no-tags --depth=1 origin main && base=$(git rev-parse FETCH_HEAD) || base=""
+          fi
+          export GATE_BASE="$base"
+          # (Stage 938) a branch's own gate: its quick checks apart, run below before a shard starts
+          quick=${{ inputs.merge-main != '' && inputs.tree == 'core' && inputs.level == 'commit' && '--quick-first' || '' }}
+          make -s "$RUN" GATE_ARGS="$LIMITS --regex @.ci/share.txt $quick --plan-out .ci/plan.json --shards ${{ inputs.linux-shards }} --cores 3"
           python3 -I tools/ci.py shards .ci/plan.json "${{ inputs.tree }}" "${{ github.ref }}" >> "$GITHUB_OUTPUT"
       - name: kit
         run: |
@@ -309,6 +320,29 @@ jobs:
             } >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
+      # (Stage 938, docs/TDD_938_QUICK_CHECKS_FIRST.md) a branch's commit gate: the plan's quick checks (its lists, records
+      # and tools, 3 s at most each), here, once; one that fails, and is not main's own failure, stops the gate before a
+      # shard starts. Their results are the verdict's as a shard's are (41 of 63 red gates from 12-22 failed on one)
+      - name: the quick checks first
+        if: inputs.merge-main != '' && inputs.tree == 'core' && inputs.level == 'commit'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          . tools/ci/gate_env.sh core commit
+          make -s "$RUN" GATE_ARGS="--plan .ci/plan.json --index first --results-out .ci/results/linux-first.json" && ok=1 || ok=0
+          d=$(git status --porcelain -- bench data)  # (as after a shard: goldens unchanged)
+          [ -z "$d" ] || { echo "$d"; exit 1; }
+          [ "$ok" = 0 ] || exit 0
+          python3 -I tools/ci.py quick-failed .ci/results/linux-first.json && exit 0
+          echo "### Stopped at the quick checks: no shard ran (Stage 938)" >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && inputs.merge-main != '' && inputs.tree == 'core' && inputs.level == 'commit' }}
+        with:
+          name: results-core-commit-linux-first
+          path: .ci/results
+          if-no-files-found: ignore
+          retention-days: 7
 
   shard-linux:
     needs: build-linux

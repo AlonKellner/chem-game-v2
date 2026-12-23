@@ -56,6 +56,9 @@
 #include <vector>
 
 namespace lab {
+namespace shock {
+struct Material;
+} // namespace shock
 
 using json = nlohmann::json;
 using namespace chem;
@@ -77,6 +80,22 @@ inline chem::CellMeta::Divider porous_divider(const chem::SpeciesTable &table, d
 	const walls::Divider &d = walls::divider();
 	return chem::CellMeta::Divider{ d.thickness_m, d.formation,
 		walls::bed_conductivity(chem::solvent_at(table, kelvin).k, table.species(chem::builtin::glass).conductivity, d.porosity, walls::SPHERES) };
+}
+
+// (Stage 785, GAME_SPEC §6 A membrane) a membrane (data/walls.json "membranes") as a divider: its slab's heat at the
+// water's own conductivity (a wet film a fraction of a micrometre thick)
+inline chem::CellMeta::Divider membrane_divider(const chem::SpeciesTable &table, double kelvin, const walls::Membrane &m) {
+	chem::CellMeta::Divider d{ m.thickness_m, m.formation, chem::solvent_at(table, kelvin).k };
+	d.water_permeability = m.water_permeability;
+	d.holds_above_g = m.holds_above_g;
+	d.reflection = m.reflection;
+	for (const walls::Membrane::Solute &x : m.solutes) { // (Stage 882) its solutes' permeability P_s = omega R T, held at 25 C's
+		const chem::SpeciesId id = table.find(x.species);
+		if (table.has(id)) {
+			d.solutes.push_back(chem::CellMeta::Divider::Solute{ id.index, x.reflection, x.omega * chem::GAS_CONSTANT * 298.15 });
+		}
+	}
+	return d;
 }
 
 // (Stage 68) Lab::stamp's: one count for the process
@@ -334,6 +353,22 @@ struct Item : Air {
 	// the one not saved); whether it was warned of boiling over before it boiled, of coming near its brim, and boiled over
 	double swell = 0.0;
 	bool boil_warned = false, boil_near = false, boiled_over = false;
+	// (Stage 802, GAME_SPEC §11 "Bumping") its water's air: what of it boiling stripped (mol of water, its share), its
+	// solids fresh (brought since it last boiled and cooled: their pores hold air), boiled since, its liquid held from
+	// boiling in its bulk (its cell's settling off), and its warnings
+	double degassed_mol = 0.0, water_was = 0.0, solid_was = 0.0;
+	double swell_ratio = 0.0; // (Stage 802) its swell, of its liquid's volume (as it subsides, what runs over takes its own)
+	double swell_s = 0.0; // (Stage 802) how long a burst's swell takes to subside (none: a bubble's rise up its height)
+	double boil_c = 0.0; // (Stage 802) its boiling point at its surface as last read (read only while its floor is heated)
+	bool solids_fresh = false, boiled_since = false, bump_held = false;
+	// (Stage 953, its cost) its floor and its boil as swell_liquids read them this step (the step's number; -1: none),
+	// bump_liquids' after it in the same step, nothing between them changed: not saved
+	int64_t boil_read_step = -1;
+	bubbles::Floor floor_read;
+	bubbles::Bubbles boil_read;
+	bool bump_warned = false, bump_hot = false;
+	int bumps = 0; // (Stage 802) how often it has bumped since it was last cool (told of the first, and that it goes on)
+	double air() const { return water_was > 0.0 ? 1.0 - std::min(degassed_mol / water_was, 1.0) : 1.0; }
 	// (Stage 271) its wall's knobs off (WallIdeal) as its walls were last worked out at (not saved: a lab loaded works
 	// them out again)
 	uint32_t walls_knobs = 0;
@@ -344,11 +379,31 @@ struct Item : Air {
 	// of its rings and each cell of that one's column, set each step by what of the ring faces what of the cell
 	int stands_in = -1;
 	std::vector<Contact> facing;
+	// (Stage 900, GAME_SPEC §6 "A membrane between two vessels") its mouth tied over with a membrane (data/walls.json's
+	// `membranes`; "": none), and, standing in another, its base this far over that one's inside floor, cm (0: on it). A
+	// tied vessel standing in another's liquid is its mouth there (set_mouths)
+	std::string membrane;
+	double lift_cm = 0.0;
 	// (Stage 591, GAME_SPEC §6 "The wall") its wall's profile as last worked out (s from its floor's top, `profile_from` cm
 	// over its base): what its deposits, its drawing and its readings take its glass's temperature by height from (not
 	// saved: worked out again from its cells)
 	walls::Profile profile;
 	double profile_from = 0.0;
+	uint64_t profile_made = 0; // (Stage 714) how many times its profile was made: what its hoop stress was read of
+	// (Stage 714, GAME_SPEC §6 "Glass that cracks") its glass's thermal stress over its strength now (read again each
+	// step), and the most it has been; each wall cell's onset on each face (inside, outside) carried (K), then its
+	// liquid's and its solid's contact's share of a step last step (`onset[2 k + f]`, `onset[6 + 4 k + 2 f + c]`, and the room it and all on that face with it took, `onset[18 + 4 k + 2 f + c]`; saved, so
+	// a loaded lab cracks as the one not saved); its hoop departure along its wall as last read (K) and where (cm over its base, a cache of its profile);
+	// whether it has been read and warned of
+	double strain = 0.0, strain_most = 0.0;
+	std::vector<double> onset;
+	uint64_t hoop_made = ~uint64_t{ 0 };
+	double hoop_k = 0.0, hoop_cm = 0.0;
+	bool strain_seen = false, strain_warned = false;
+	// (Stage 714) cracked: where (cm over its base; at its floor, across it), when (ticks), at what share of its strength
+	bool cracked = false;
+	double crack_cm = 0.0, cracked_at = 0.0;
+	int64_t crack_ticks = 0;
 	double profile_wet_k = 0.0, profile_dry_k = 0.0; // (Stage 591) the cells' temperatures its profile was made to hold (WP1)
 	double split_to = -1.0; // (Stage 591) where set_walls found its liquid's level, for move_splits (-1: none)
 	// (Stage 591) where on its wall what comes to it by no face's knot is laid, by species, a weight a knot (a flame's
@@ -1074,6 +1129,16 @@ struct Lab::Impl {
 	double cost_lab = 0.0, cost_check = 0.0;
 	uint64_t stamp = next_stamp(); // (Stage 68: Lab::stamp)
 	bool broken = false;
+	// (Stage 822) what stopped the lab, where it stopped on an invariant (null: it did not): the catalogue's id, the step
+	// and the lab's tick, the cell and its name where the violation names one, the vessel, the readout's message.
+	// Kept in a resume point and logged by the host, so a stopped lab is replayed knowing what failed. Not state.
+	json failure;
+	int64_t step_began = -1; // (Stage 822) the lab's clock as the last step began (a failure's "from_ticks"). Not state.
+	// (Stage 822) the lab stopped on VIOLATION (WHY: the refusal said) (an invariant's text, its id first: "C2: step 41: ..."), in VESSEL where
+	// one is known: broken, the refusal said, the notice given, the failure kept. False, for the step's return.
+	// NOTICED: the danger notice given (the controls' G1 gives none, as before).
+	bool stop(std::string &why, const std::string &violation, const std::string &vessel = {}, bool noticed = true);
+	void keep_failure(const std::string &violation, const std::string &vessel, const std::string &message);
 	std::optional<Reason> refusal_kept; // (Stage 180) the last command's reason, where it was refused (Lab::refusal)
 	// a command has moved matter since the last step ended: a step is in
 	// progress, and a change of connections waits for its end
@@ -1465,6 +1530,8 @@ struct Lab::Impl {
 	};
 	Swell swell_walk(const glass::Vessel &g, double liquid_cm3, double vapour_cm3_s, double bubbles_cm3, double celsius) const;
 	void swell_liquids();
+	void bump_liquids(); // (Stage 802)
+	bool sites_now(const Item &x) const; // (Stage 802) its floor can start a bubble: air in its cavities, fresh solids, a stirrer, a boil going on
 	void set_swells();
 	void follow_coats();
 	void follow_jets(); // (Stage 316)
@@ -1654,6 +1721,13 @@ struct Lab::Impl {
 	bool set_pumping(Item &jar, bool on);
 
 	void leave_bath(int inner);
+	// (Stage 900, GAME_SPEC §6 "A membrane between two vessels") each tied vessel standing in another as its mouth in that one's
+	// liquid (Simulation::tie_mouth), tied again where anything changed, untied where it left; and a refusal of what a tied
+	// vessel is not done to (a divider, a cap, a pour)
+	void set_mouths();
+	bool refuse_tied(const Item &x, std::string &why) const;
+	// (Stage 900) how far over the outer's inside floor a vessel standing in it stands, cm (0: on it)
+	double lift_of(const Item &x) const { return x.stands_in >= 0 && x.lift_cm > 0.0 ? x.lift_cm : 0.0; }
 	// A vessel's wall as rings (GAME_SPEC §6, Stage 53): each step, the conductance between each ring and each cell of
 	// its column is what the ring touches of that cell (the height of the cell's liquid, or of the gas over the
 	// liquid, along the ring) times how fast heat crosses there: natural convection on a vertical wall into the
@@ -1779,6 +1853,7 @@ struct Lab::Impl {
 
 	static constexpr size_t MAX_NOTICES = 2000;
 	static constexpr int64_t READ_EVERY = 15; // the detectors read a quarter of a lab-second at a time
+	static constexpr int64_t STRAIN_EVERY = 4; // (Stage 714) a glass's strain read a fifteenth of a lab-second at a time
 
 	void note(Notice::Level level, const std::string &about, const std::string &says);
 
@@ -1815,6 +1890,13 @@ struct Lab::Impl {
 	// open to the room again, the stopper beside it. Else its glass bursts: what is on it comes off, its gas goes
 	// into the room's air, the rest into the tray, and it is broken: empty, in the cabinet.
 	void relieve_pressure();
+	// (Stage 714, GAME_SPEC §6 "Glass that cracks") each wall's thermal stress, its warning and its crack; a cracked
+	// vessel's slit let out into the floor's puddle (before the step); a pour's warning; what its wall is made of
+	void strain_walls();
+	void crack(size_t i, double at_cm, double ratio, const std::string &cause);
+	void set_cracks();
+	void warn_pour_shock(const Item &from, const Item &into);
+	const shock::Material *wall_material(const Item &x) const;
 	void shatter(size_t i, double kpa);
 
 	// A balloon filled past its capacity bursts (GAME_SPEC §13): it comes off
@@ -1904,6 +1986,10 @@ struct Lab::Impl {
 	// its bulk, its liquid's depth, and the gas its reactions gave off in the liquid; an upright vessel of a
 	// standard shape on the bench, holding water as a liquid
 	void bubbles_into(const Item &item, double kelvin, ItemView &v) const;
+	double floor_heat_w(const Item &item) const; // (Stage 867) what its floor passed into it in the step, W (floor_now's)
+	double walls_heat_in(const Item &x, double floor_w) const; // (Stage 867) and with its walls', as a boil-over's warning reads it
+	double heat_in(const Item &x) const;
+	void warn_boil_over(Item &x, const glass::Vessel &g, double liquid_cm3, double in_w); // (Stage 768's warning, Stage 867 its own)
 	bool floor_now(const Item &item, double kelvin, bubbles::Floor &f) const;
 	void cloud_into(const Item &item, ItemView &v) const; // (Stage 369) what its mouth sends out
 
@@ -1966,7 +2052,7 @@ struct Lab::Impl {
 	mutable std::vector<std::vector<int32_t>> below_of; // each cell's lowers along the open column edges
 	// (Stage 132) each vessel's shape less what stands in it, kept by the glass it is and the glass of what stands in it
 	// (the walls, the facings and the stems asked it three times a step: a fifth of a thermometer's step)
-	mutable std::map<int, std::pair<std::vector<const glass::Vessel *>, Shape>> shaped_with;
+	mutable std::map<int, std::pair<std::pair<std::vector<const glass::Vessel *>, std::vector<double>>, Shape>> shaped_with; // (Stage 900: and their lifts)
 	// (Stage 112) each column under a vessel's cell, from the top down: one, or a split vessel's left and right
 	std::vector<std::vector<CellId>> chains_of(const Item &x) const;
 	// every layer under it, each column's from the top down, the left's first
@@ -2393,6 +2479,7 @@ struct Lab::Impl {
 	bool cmd_stir(const json &c, std::string &why);
 	bool cmd_shake(const json &c, std::string &why); // (Stage 560)
 	bool cmd_divider(const json &c, std::string &why);
+	bool cmd_tie(const json &c, std::string &why); // (Stage 900) `tie`, `untie`
 	bool cmd_hold(const json &c, std::string &why);
 	bool cmd_unpour(const json &c, std::string &why);
 	bool cmd_cap(const json &c, std::string &why);

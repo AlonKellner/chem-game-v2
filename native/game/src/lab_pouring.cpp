@@ -32,6 +32,9 @@ auto Lab::Impl::start_pour(int thing, int over, bool inverted, std::string &why)
 		why = refuse("vessel_not_poured_into_itself", "a vessel is not poured into itself");
 		return false;
 	}
+	if (refuse_tied(x, why) || refuse_tied(t, why)) { // (Stage 900)
+		return false;
+	}
 	if (x.kind != Kind::Vessel || t.kind != Kind::Vessel || glass::find(x.glassware, x.nominal_ml) == nullptr) {
 		why = refuse("vessel_made_glassware_pours_into_vessel", "a vessel made as glassware pours, into a vessel");
 		return false;
@@ -85,6 +88,7 @@ auto Lab::Impl::start_pour(int thing, int over, bool inverted, std::string &why)
 	x.owed_m3 = x.drips_m3_s = x.streams_m3_s = 0.0;
 	x.owed_began = -1;
 	forget(x.id, "cap"); // the cap it has now is another control (Stage 28)
+	warn_pour_shock(x, t); // (Stage 714) warned, never refused
 	return true;
 }
 

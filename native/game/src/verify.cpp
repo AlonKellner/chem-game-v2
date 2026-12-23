@@ -263,7 +263,49 @@ bool Pupil::person(const TutorialGesture &g, std::string &why) {
 		x1 = x0;
 		y1 = y0;
 	}
-	move(x0 - 200, y0 - 100, x0, y0, false);
+	// (Stage 679) the hand comes to a thing as a person's does: from up and to the left of it; where that leaves it
+	// in a panel the hand's way shut, through the panel's booknote (over it the panel opens, and it stays open while the
+	// hand goes on across it); where an open panel covers it, the hand off the panels first. Its place where it is then.
+	float px = x0 - 200, py = y0 - 100;
+	const auto reach = [&](const std::string &name, float &x, float &y, bool down) {
+		move(px, py, x, y, down);
+		px = x, py = y;
+		if (ui->locate(name, x, y)) {
+			if (x != px || y != py) {
+				move(px, py, x, y, down);
+				px = x, py = y;
+			}
+			return true;
+		}
+		for (const a11y::Element &note : ui->elements()) {
+			if (note.group != "booknotes") {
+				continue;
+			}
+			const float bx = note.x + note.w / 2, by = note.y + note.h / 2;
+			move(px, py, bx, by, down);
+			px = bx, py = by;
+			if (!ui->locate(name, x, y)) {
+				continue;
+			}
+			const float ex = x > bx ? note.x + note.w + 24.0f : note.x - 24.0f; // (into the panel beside it, on its side: a split screen's notes in its half)
+			move(px, py, ex, by, down);
+			move(ex, by, x, y, down);
+			px = x, py = y;
+			return true;
+		}
+		move(px, py, 1450.0f, 32.0f, down); // (off the panels: the top bar's empty part)
+		px = 1450.0f, py = 32.0f;
+		if (!ui->locate(name, x, y)) {
+			return false;
+		}
+		move(px, py, x, y, down);
+		px = x, py = y;
+		return true;
+	};
+	if (!reach(g.what, x0, y0, false)) {
+		why = "not on the screen: " + g.what + where();
+		return false;
+	}
 	if (g.what.rfind("item:", 0) == 0) {
 		// an item is carried (Stage 27): a click picks it up, it follows the pointer, a click puts it down (onto a vessel
 		// it pours into, with the right button: the menu); a click on it alone, put back where it was
@@ -274,7 +316,14 @@ bool Pupil::person(const TutorialGesture &g, std::string &why) {
 		if (g.to.rfind("depth:", 0) == 0 && !target(g.to, x1, y1, why)) { // (Stage 508) where the hand, now it holds it, puts its tip there
 			return false;
 		}
-		move(x0, y0, x1, y1, false);
+		if (g.drag && !reach(g.to, x1, y1, false)) { // (Stage 679: found again, a panel shut as it was taken)
+			why = "not on the screen: " + g.to + where();
+			return false;
+		}
+		if (g.to == "outbox" && !target(g.to, x1, y1, why)) { // (over what it holds, the outbox open)
+			return false;
+		}
+		move(px, py, x1, y1, false);
 		// (Stage 691) with the button the card names: where a card and the game part, the person is stuck as a player is
 		const int mods = g.drag && (g.button == TutorialGesture::Unnamed ? carried_onto_vessel(g.what.substr(5), g.to) : g.button == TutorialGesture::Right) ? Ui::ModRight : 0;
 		ui->pointer(x1, y1, true, mods);
@@ -285,7 +334,12 @@ bool Pupil::person(const TutorialGesture &g, std::string &why) {
 	}
 	ui->pointer(x0, y0, true);
 	frame(1.0 / 60.0);
-	move(x0, y0, x1, y1, true);
+	if (g.drag && !reach(g.to, x1, y1, true)) { // (Stage 679: found again, a panel shut as it was taken)
+		ui->pointer(px, py, false);
+		why = "not on the screen: " + g.to + where();
+		return false;
+	}
+	move(px, py, x1, y1, true);
 	if (g.what.rfind("plunger:", 0) == 0) {
 		// (Stage 89) a hand on a plunger holds it until it gets there or stands: what crosses a nozzle takes its time (a
 		// third of a second moved 6 mL of water through two of them), and a person feels it still going
@@ -446,6 +500,10 @@ bool Pupil::reach(const std::string &what, std::string &why, const std::string &
 			if (!find_in_cabinet(target, why)) {
 				return false;
 			}
+			continue;
+		}
+		if (float px = 0.0f, py = 0.0f; t == nullptr && ui->place_of(target, px, py)) {
+			press(Ui::KeyTab); // (Stage 679) in a shut panel: Tab on round the ring, which holds every panel's (the focus on it opens it)
 			continue;
 		}
 		if (t == nullptr) {
@@ -1592,21 +1650,24 @@ int golden_compare(const VerifyRun &run, std::string_view whole_digests, std::st
 	const std::string part_readings = run.part ? lines_of(whole_readings, run.first_line, run.readings.size()) : std::string();
 	const std::string_view digests = run.part ? std::string_view(part_digests) : whole_digests;
 	const std::string_view readings = run.part ? std::string_view(part_readings) : whole_readings;
-	if (golden_text(run.digests) == digests) {
+	const bool same = golden_text(run.digests) == digests;
+	if (same && golden_text(run.readings) == readings) {
 		report = "the same, digest for digest";
 		return 0;
 	}
 	const RecordDifference d = record_compare(readings, golden_text(run.readings));
+	// (Stage 912) the digests this run's and the readings another build's: a merge took the record's two files from two sides
+	const std::string stale = same ? "its digests are this run's and its readings another build's (make verify-record): " : "";
 	if (!d.comparable) {
-		report = "its record is not to be compared with this run's: " + d.why;
+		report = stale + "its record is not to be compared with this run's: " + d.why;
 		return 1;
 	}
 	char head[160];
-	std::snprintf(head, sizeof head, "%s (%zu readings moved, the most by %.3g of its resolution)\n", d.beyond == 0 ? "a digest moved, every reading within its resolution of the record's" : "A READING MOVED BEYOND ITS RESOLUTION",
+	std::snprintf(head, sizeof head, "%s (%zu readings moved, the most by %.3g of its resolution)\n", d.beyond == 0 ? (same ? "every reading within its resolution of the record's" : "a digest moved, every reading within its resolution of the record's") : "A READING MOVED BEYOND ITS RESOLUTION",
 			d.moved.size(), d.worst);
 	// (Stage 463) CHEM_RECORD_ROWS=n: n rows of the readings that moved, not the first few (a behaviour change's evidence)
 	const char *rows = std::getenv("CHEM_RECORD_ROWS");
-	report = head + (rows != nullptr && std::atoi(rows) > 0 ? record_table(d, static_cast<size_t>(std::atoi(rows))) : record_table(d));
+	report = stale + head + (rows != nullptr && std::atoi(rows) > 0 ? record_table(d, static_cast<size_t>(std::atoi(rows))) : record_table(d));
 	return d.beyond == 0 ? 3 : 1;
 }
 

@@ -861,6 +861,17 @@ void read(const Files &files, TableSet &set) {
 				solution.psis.push_back(chem::PsiDef{ named(p, 0), named(p, 1), named(p, 2), p.at("psi").get<double>(), tempered(p, "t") });
 			}
 			solution.unsymmetrical = mixing.value("unsymmetrical", true);
+			for (const json &n : mixing.value("neutral", json::array())) { // (Stage 850) a neutral solute's own terms
+				const std::string name = n.at("particle").get<std::string>();
+				int32_t at = -1;
+				for (size_t i = 0; i < ions.size(); ++i) {
+					at = ions[i].name == name ? static_cast<int32_t>(i) : at;
+				}
+				if (at < 0) {
+					fail(solutions_file, "a neutral term names particle " + name + ", which no species is made of");
+				}
+				solution.neutrals.push_back(chem::NeutralDef{ at, n.at("lambda").get<double>(), n.value("mu", 0.0) });
+			}
 		}
 		// (Stage 427, GAME_SPEC §10, Volumes that mix) Debye and Hückel's limiting slope of volume (cm^3 kg^1/2 mol^-3/2) and
 		// each pair's Pitzer volume terms (kg/mol/bar), at 25 C
