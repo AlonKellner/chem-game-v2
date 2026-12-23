@@ -805,7 +805,7 @@ TEST_CASE("sound: at a person's pace, the cursor moved across the bench while a 
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "heat", "burner": "burner", "vessel": "beaker"})", why), why);
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "valve", "burner": "burner", "to": 1})", why), why);
-	const float y = 440.0f + 0.5f * static_cast<float>(glass::BENCH_H_PX), x0 = 401.0f, x1 = 400.0f + static_cast<float>(glass::BENCH_W_PX) - 1.0f;
+	const float y = 440.0f + 0.5f * static_cast<float>(lab::glass::BENCH_H_PX), x0 = 401.0f, x1 = 400.0f + static_cast<float>(lab::glass::BENCH_W_PX) - 1.0f;
 	ui->pointer(x0, y, false);
 	ears_rms(*ui, 60); // (its roar risen)
 	// four seconds from the bench's left end to its right, a frame's move at a time; each sixth of a second's balance
