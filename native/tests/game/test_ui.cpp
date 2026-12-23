@@ -343,7 +343,7 @@ TEST_CASE("ui: everything on the bench that takes space is a body of the optical
 	}
 	const lab::OpticsScene &scene = p.ui->optics();
 	REQUIRE(lab::check_O1(scene) == "");
-	int slabs = 0, bars = 0, cones = 0, vessels = 0, prints = 0;
+	int slabs = 0, bars = 0, cones = 0, parts = 0, vessels = 0, prints = 0;
 	for (int b = 0; b < static_cast<int>(scene.table[0]); ++b) {
 		const float kind = scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::FORM) * 4];
 		const bool print = scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::FORM) * 4 + 3] < -0.5f; // (Stage 345: a bar of many strokes)
@@ -351,10 +351,12 @@ TEST_CASE("ui: everything on the bench that takes space is a body of the optical
 		bars += kind == 4.0f && !print ? 1 : 0;
 		prints += kind == 4.0f && print ? 1 : 0;
 		cones += kind == 5.0f ? 1 : 0;
+		parts += kind == 5.0f ? static_cast<int>(scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::FLAME_CYCLE) * 4 + 2]) : 0;
 		vessels += kind == 0.0f ? 1 : 0;
 	}
 	CHECK(vessels == 6 + 1); // the flask, and the vessels in the cabinet, as they always were; (Stage 61) and the flask's own box in Supplies, which never runs out
-	CHECK(cones == 3); // the burner's flame: (Stage 313) its mantle and, at 0.7 open, its inner cone; (Stage 535) and its soot, still some there as solved (its brightest two thirds of its mantle's under a flask)
+	CHECK(cones == 1); // (Stage 648: one body, its soot and inner cone its parts)
+	CHECK(parts == 2); // the burner's flame: (Stage 313) its mantle and, at 0.7 open, its inner cone; (Stage 535) and its soot, still some there as solved (its brightest two thirds of its mantle's under a flask)
 	CHECK(slabs == 1 + 1 + 2 * 2 + 1 + 1 + 1 + 1 + 1 + 3 + 2 + 3 + 1); // (Stage 265: the first, the floor's plate) (Stage 61: the last, the burner's own box in Supplies, which never runs out) the burner; two faces and two lamps; the monitor's port and sensing port; the rig's knob; the gauze (Stage 27); the stopper, in the cabinet (Stage 28); the spectral viewer's case, screen and holder, in the cabinet (Stage 42); the thermal camera's case and its dark screen, in the cabinet (Stage 48); the balance's case, pan and dark display, in the cabinet (Stage 50)
 	CHECK(prints == 6); // (Stage 345) the graduated vessels' prints: the flask's and the cabinet's
 	CHECK(bars == 3 + 2 + 6 + 1 + 6); // the wire and the rig; the condenser's outlet, in the cabinet; the tripod's two legs (Stage 27); the viewer's probe in its holder: its ring, its handle, its cable (Stage 42)
