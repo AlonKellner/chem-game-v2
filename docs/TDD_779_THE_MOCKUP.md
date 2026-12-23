@@ -96,3 +96,8 @@ pointer carried a little a frame, never set at its end):
 | 4 | Details by level | A vessel's card tells what it holds whole: its liquid (mL, g, how many layers), its solids, its gas, its mass. The pointer on a layer (in the vessel, upright, at the layer's height in its glass, or on the card's bar) tells that layer's own: its volume, temperature and solids, then its species by mass. The details panel tells all, as before | "the focus card's readings are its own vessel's, told at its level"; "the pointer down a card's bar tells each layer's own" (oil over water: the top layer names the oil first, the bottom the water first) |
 
 The old sliders stay in the details panel, so every play that names `valve:` or `collar:` is unchanged.
+
+The burner card stands where it covers nothing on the bench (its left, its right, then a card higher; sampled every 16 px
+by `item_at`), and the right button passes through its knobs: verify's boiling_point found the card over the solution's
+stand, its step's click taken by a knob. Times: job's moves from 10 to 12 minutes (its screen 264.8 s to 344.1 s: the
+Supplies card's reaches; Dev's note that 679's kept times are stale), the divider's from 11.1 to 14.1 s on the screen.

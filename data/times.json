@@ -243,9 +243,9 @@
 			"minutes": 7
 		},
 		"job": {
-			"screen_s": 264.8,
+			"screen_s": 344.1,
 			"reading_s": 357.5,
-			"minutes": 10
+			"minutes": 12
 		},
 		"kc": {
 			"screen_s": 100.8,
