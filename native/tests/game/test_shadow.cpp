@@ -11,6 +11,7 @@
 #include "lab/ui.hpp"
 #include "lab/verify.hpp"
 #include "pupil.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
@@ -247,8 +248,8 @@ bool reads(lab::Pupil &p, double celsius) {
 TEST_CASE("shadow: on a pair's screen the room's corner shows real | ideal; the one pressed is the one drawn, the other running on in step; the screen's work holds the choice (Stage 300)") {
 	lab::Pupil p = screen_on(bench(R"("shadow": {"preset": "no_losses"},)"));
 	float x = 0.0f, y = 0.0f;
-	CHECK(p.ui->locate("shadow:real", x, y));
-	CHECK(p.ui->locate("shadow:ideal", x, y));
+	CHECK(reach::locate(*p.ui, "shadow:real", x, y));
+	CHECK(reach::locate(*p.ui, "shadow:ideal", x, y));
 	ok(p.ui->lab(), R"({"do": "wait", "seconds": 300})");
 	p.frames(30);
 	const lab::Lab &l = p.ui->lab();
@@ -560,7 +561,7 @@ TEST_CASE("shadow sides: one pointer: over either half it is the pointer of both
 	CHECK(painted(half_list(p, 0), lab::DrawCommand::Polygon, GHOST) == 0);
 	// a drag begun in the real lab's half keeps it while it crosses into the other
 	float x0 = 0, y0 = 0;
-	REQUIRE(p.ui->locate("item:hot", x0, y0));
+	REQUIRE(reach::locate(*p.ui, "item:hot", x0, y0));
 	p.ui->pointer(x0, y0, false);
 	p.ui->pointer(x0, y0, true);
 	p.frames(1);

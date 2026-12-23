@@ -36,6 +36,18 @@ def ids_of(catalogue=None):
         return [e["id"] for e in json.load(f)["experiments"]]
 
 
+def ids_asked(argv, every):
+    """(Stage 878) The ids to run: --ids' in the catalogue's order, or EVERY one. A name the catalogue
+    does not have is refused, never passed over."""
+    if "--ids" not in argv:
+        return every
+    names = argv[argv.index("--ids") + 1].split(",")
+    none = [i for i in names if i not in every]
+    if none:
+        sys.exit(f"records_fan: no such experiment in {CATALOGUE}: {', '.join(none)}")
+    return [i for i in every if i in names]
+
+
 def costs():
     """verify_golden.ID's measured seconds where known (this machine's quiet costs): the longest started first."""
     try:
@@ -203,9 +215,7 @@ def remote_run(cmd, ids):
 
 def main(argv):
     if argv and argv[0] == "remote":  # (Stage 801)
-        ids = ids_of()
-        if "--ids" in argv:
-            ids = argv[argv.index("--ids") + 1].split(",")
+        ids = ids_asked(argv, ids_of())
         done = remote_records(ids, "--approved" in argv, "--later" in argv)
         for i in ids:
             print(done[i][1], end="" if done[i][1].endswith("\n") else "\n")
@@ -218,8 +228,7 @@ def main(argv):
     def value(flag, default=None):
         return argv[argv.index(flag) + 1] if flag in argv and argv.index(flag) + 1 < len(argv) else default
     jobs = int(value("--jobs") or os.environ.get("JOBS") or max(1, (os.cpu_count() or 2) // 2))
-    every = ids_of()
-    ids = [i for i in every if i in value("--ids").split(",")] if value("--ids") else every
+    ids = ids_asked(argv, ids_of())
     scratch = tempfile.mkdtemp(prefix="records_fan.")
     try:
         def run(i):
@@ -259,6 +268,14 @@ def main(argv):
 
 
 def self_test():
+    # (Stage 878) a name the catalogue does not have is refused, alone or beside a good one
+    assert ids_asked(["remote"], ["a", "b"]) == ["a", "b"] and ids_asked(["remote", "--ids", "b,a"], ["a", "b"]) == ["a", "b"]
+    for name in ("typo", "a,typo"):
+        try:
+            ids_asked(["remote", "--ids", name], ["a", "b"])
+            assert False, f"{name} passed over"
+        except SystemExit as e:
+            assert name.split(",")[-1] in str(e), e
     assert status_of([0, 0]) == 0 and status_of([0, 3, 1]) == 1 and status_of([0, 3]) == 3 and status_of([]) == 0
     # the longest first; one not measured taken as the median of those measured
     assert order(["a", "b", "c", "d"], {"verify_golden.a": 1.0, "verify_golden.c": 9.0, "verify_golden.d": 5.0}) == ["c", "b", "d", "a"]
