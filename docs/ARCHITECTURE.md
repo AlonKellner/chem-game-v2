@@ -32,7 +32,7 @@ header. The clauses stage by stage follow, a section a layer.
   `planner.hpp`), the journal and its replays (`journal.hpp`, `screen_replay.hpp`; `library.hpp`, the replay library's reading of a journal; `compare.hpp`, two runs read by replay and compared; `side_by_side.hpp`, two replays on one transport), `text_player.hpp` (the game played by lines of text), `verify.hpp` (an experiment verified by playing it), `colour.hpp`, `mie.hpp` (a sphere's scattering by Mie's series; a powder's colour under a liquid), `view.hpp`, `search.hpp`, `play.hpp`, `governor.hpp` (the frame's ray budget held to its cost), `pass_digest.hpp` (the optical pass's frames as a digest: what a change of the per-pixel source is held to), `smooth.hpp` and `smooth_screen.hpp` (nothing on the bench changes at once, SM1: a play walked frame by frame, a frame that moves the picture by much halved to a tick of the lab's clock; `chem_tool smooth`, `data/smooth.json` the declared exceptions), `tear.hpp` (what moves is shown where it is, O50: each frame of a move held to the truth of its scene, the pixels that show an earlier frame; `chem_tool study carry`, `bench/carry/` the record). `shock.hpp` (a vessel's glass under heat: its thermal stress, its strength and its crack; Stage 714).
 - `native/capi/` — `chem_api.h`: the game behind a plain C ABI (size-prefixed structs, borrowed views, statuses).
 - `native/hosts/headless/` — `chem_tool`: the game without an engine (`run`, `bench`, `capture`, `study <name>`, `play`, `verify`, `trust`, `levels`, `pack`).
-- `native/hosts/chemsim/` — `chemsim` (Stage 711, T-HEAD): the lab from a shell for anyone, on the C API (`run`, `check`, `species`, `reactions`, `version`, `help`); `native/tests/headless/` its tests, the binary run as a person runs it.
+- `native/hosts/chemsim/` — `chemsim` (Stage 711, T-HEAD): the lab from a shell for anyone, on the C API (`run`, `step`, `do`, `read`, `show`, `export`, `diff`, `check`, `species`, `reactions`, `version`, `help`; commands in words); `native/tests/headless/` its tests, the binary run as a person runs it.
 - `native/hosts/godot/` — the Godot host: `ChemLab`, one `Node2D` that forwards input, calls a frame and paints (the
   optical pass in compute shaders). No game logic.
 - `engines/godot/` — the Godot project (`make native` builds the extension and copies `data/` and the shader in).
@@ -1019,6 +1019,10 @@ header. The clauses stage by stage follow, a section a layer.
   `--data`. A verb is a row of `verbs()` (its usage, options, example); options a verb does not take are refused. Exit
   codes: 0 done, 1 a command refused, 2 a usage or file error, 3 a conservation law moved, 130 interrupted. Tests:
   `native/tests/headless/chemsim.sh` (ctest `chemsim_<case>`; `chemsim_examples` runs every verb's help example).
+- (Stage 717, `docs/TDD_717_CHEMSIM_WORDS.md`) split by subject: `chemsim.hpp` (what the verbs share), `common.cpp`,
+  `data.cpp`, `lab.cpp` (`run`, `step`, `do`, `read`, `show`, `export`, `diff`: a save opened by `cg_lab_load`),
+  `words.cpp` (commands in words: `phrases()`, the one table the parser, `help words` and the tests read; a value's unit
+  turned into its field's by the unit `lab/schema.hpp` gives it), `chemsim.cpp` (`help`, `verbs()`, `main`).
 
 ## `native/hosts/godot/`
 
