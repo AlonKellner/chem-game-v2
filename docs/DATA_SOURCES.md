@@ -5566,3 +5566,11 @@ only, never shipped or committed): 250 Hz on top, 500 Hz 5 dB, 1 kHz 11 dB, 2–
 (docs/TDD_769_BUNSEN_HEARD.md). (Stage 842) Another gas burner, or the Bunsen turned down, is scaled from it by Smith and
 Kilham's law (J. Acoust. Soc. Am. 35 (5), May 1963: a premixed flame's power rho U^4 D^2 / c (S_L / U)^2, its peak at a
 constant Strouhal number f D / S_L), the reference the lab's Bunsen wide open, 950.6 W (docs/TDD_842_BURNERS_ROAR.md).
+
+**A grain's tick on glass** (Stage 965): L. Cremer, M. Heckl and B. A. T. Petersson, *Structure-Borne Sound* (3rd ed.,
+Springer 2005), the sound a point force radiates from an infinite thin plate under its coincidence frequency: power
+rho0 F^2 / (2 pi c m''^2), independent of frequency, so the pressure follows the force, p = rho0 F / (2 pi r m'') (one
+side). A grain's blow of momentum J, its contact (Hertz) a few microseconds, so in the hearing's band an impulse of
+area rho0 J / (2 pi r m''); m'' the glass's density (2230 kg/m3, already here) times its floor's thickness (the view's
+`floor_mm`). Coincidence for 2 mm borosilicate glass some 5.8 kHz: above it a plate radiates more, left out (the tick a
+little quiet in its top octaves). No new number.

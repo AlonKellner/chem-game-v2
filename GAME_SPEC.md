@@ -9759,7 +9759,9 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
   poured lands in a vessel over its fall's time: into its liquid, its grains' splash as a stream's of their volume; onto
   its glass, each grain a blow on its floor as its momentum over a set-down's (Stage 745's, from 1 cm), their count a
   sample a Poisson draw. A fine powder is all but silent on glass; the same mass in coarser grains louder as each
-  grain's mass.
+  grain's mass. (Stage 965, `docs/TDD_965_GRAIN_TICKS.md`) Each grain ticks too: the glass's near field, a point force
+  on a thin plate under its coincidence radiating as the force (Heckl), the impulse rho0 J / (2 pi r m'') straight to
+  the ears: a salt's grains plainly heard on a dry beaker, a fine powder some 22 dB under them.
 - **Pouring** (Stage 725, `docs/TDD_725_POURING_HEARD.md`): a stream landing in a vessel's liquid takes air down by
   a plunging jet's law (its flow, its speed at the surface: the speed it left at and its fall from 1 cm over the
   receiver's brim down to its liquid, and that fall over the stream's width), none under a poured stream's inception
