@@ -307,6 +307,33 @@ TEST_CASE("bubbles as a texture: seen through another vessel that bends the ligh
 	CHECK(r.spread > r.mean_spread + 1.0);
 }
 
+TEST_CASE("bubbles as a texture: a corner's rays are the same shared or a pixel's own, in a boiling beaker that bends its light, its bubbles read where each ray meets them (Stage 1081, O12)") {
+	// (Stage 1081: the corners' pass read a vessel's bubbles where its rays met them, a pixel's own corners at the pixel:
+	// a few ulps apart where bubbles stand, and sharing promises them bit for bit; lab_tests.kept.1 met it on 779's bench)
+	lab::ItemView v;
+	const lab::OpticsScene base = boiling_scene(v, nullptr, true);
+	lab::OpticsFrames shared(128, 188, 34, 22), own(128, 188, 34, 22);
+	own.share(false);
+	int64_t differing = 0, samples = 0;
+	for (int k = 0; k < 6; ++k) {
+		lab::OpticsScene scene = base;
+		scene.phase = static_cast<float>(5.0 + k / 60.0);
+		scene.phase_moved = k > 0;
+		shared.frame(scene);
+		own.frame(scene);
+		for (int y = 188; y < 188 + 22; ++y) {
+			for (int x = 128; x < 128 + 34; ++x) {
+				double h1[4], p1[4], a1[4], h2[4], p2[4], a2[4];
+				shared.state(x, y, h1, p1, a1);
+				own.state(x, y, h2, p2, a2);
+				differing += p1[0] != p2[0] || p1[1] != p2[1] || p1[2] != p2[2] ? 1 : 0;
+				++samples;
+			}
+		}
+	}
+	CHECK_MESSAGE(differing == 0, differing << " of " << samples << " samples' estimates not the same bits");
+}
+
 TEST_CASE("bubbles as a texture: a thermal camera's view of a boiling beaker shows the long-wave signal at the phase from its two colours, the palette after it (Stage 233)") {
 	lab::ItemView v;
 	const lab::OpticsScene scene = boiling_scene(v, nullptr, false, 1);
