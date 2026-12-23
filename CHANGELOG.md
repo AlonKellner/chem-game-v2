@@ -1,13 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 725; pouring heard)
-
-- `docs/TDD_725_POURING_HEARD.md` (GAME_SPEC §13.22; T-SOUND-1, R-SOUND-1). No record moves.
-- **Pouring is heard**: a stream landing in a vessel's liquid takes air down as bubbles that ring, and so do drops.
-  Each frame comes from the lab's own state: the receiver, its level, and the stream's flow and speed.
-- **A vessel's column rings**: the open air over a vessel's liquid shapes whatever sounds in it, so a filling vessel
-  sings higher as it fills.
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -29,6 +21,14 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.861.10 (2026-12-22, Stage 725; pouring heard)
+
+- `docs/TDD_725_POURING_HEARD.md` (GAME_SPEC §13.22; T-SOUND-1, R-SOUND-1). No record moves.
+- **Pouring is heard**: a stream landing in a vessel's liquid takes air down as bubbles that ring, and so do drops.
+  Each frame comes from the lab's own state: the receiver, its level, and the stream's flow and speed.
+- **A vessel's column rings**: the open air over a vessel's liquid shapes whatever sounds in it, so a filling vessel
+  sings higher as it fills.
 
 ## 0.861.9 (2026-12-22, Stage 768; a boil-over)
 
