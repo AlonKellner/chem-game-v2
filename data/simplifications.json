@@ -589,6 +589,15 @@
 			"error": "A stir bar in an unbaffled beaker swirls more than it blends: no measured blend time for one was found, and a real beaker likely blends slower; tall or squat liquids (H/T far from 1) blend in the same law's time; a pour's jet keeps its own law (Stage 51)"
 		},
 		{
+			"id": "plume_drawn",
+			"about": "picture",
+			"touches": [
+				"phase:liquid"
+			],
+			"text": "A drop's plume where it lands (Stage 716): drawn by the screen, not held by the kernel (which mixes what lands at once, Stage 51); solved ahead about its axis (no swirl, no splash or crater, no air it takes in), at the nearest of 18 runs, scaled by its radius and time; on the vessel's axis, its floor the vessel's, clipped at its wall; varied a little per drop (stretched, leaning); fading by the blend time, not by its own mixing; the liquid outside it drawn as the lab's whole, not short of what it holds; its mixes at the liquid's temperature, no heat of mixing, taken again each half second of the screen's clock; none for a stream, a lighter drop, a stirred flow solved or a split vessel",
+			"error": "A real drop's ring breaks into fingers and swirls, lands off the axis and is swept by a stirrer: drawn as a round plume sinking where it lands; its colour outside it is the vessel's as blended, a little ahead of it. A kernel-held unmixed share is T-SEP-17"
+		},
+		{
 			"id": "one_temperature_per",
 			"about": "model",
 			"touches": [
@@ -724,6 +733,20 @@
 			],
 			"text": "Ammonia and carbon dioxide at Henry's equilibrium with the gas in their cell (Stage 64)",
 			"error": "An open vessel's headspace trades with the room at its mouth (Stage 50); what is dissolved meets the headspace at once, where a real surface takes minutes"
+		},
+		{
+			"id": "halogens_in_water",
+			"about": "model",
+			"touches": [
+				"species:chlorine_aq",
+				"species:bromine_aq",
+				"species:tribromide_ion",
+				"species:pentabromide_ion",
+				"species:hypochlorous_acid",
+				"species:hypobromous_acid"
+			],
+			"text": "Bromine's and chlorine's reactions in water are at their balance at once, and there is no liquid bromine; BrCl, Cl3-, chlorate and bromate, and the light that slowly turns chlorine water to acid and oxygen, are left out (Stage 898)",
+			"error": "Chlorine takes a few hundredths of a second to react with water at 25 C, longer in the cold; bromine past its solubility, 34 g/L, stays dissolved here; bleach kept hot, or bromine in base, would go on to chlorate and bromate; bromine's solubility in 1 mol/L of bromide is 8 % low"
 		},
 		{
 			"id": "copper_hydrolysis_cuoh",
@@ -1041,8 +1064,8 @@
 			"touches": [
 				"kind:burner"
 			],
-			"text": "A yellow flame's soot goes to the glass over it as its heat does (Stage 538): drawn down the gas's fall in temperature, its share of the gas as that flame is solved under a wide flat floor, and laid on each ring of the glass's outside as carbon of the gas burned",
-			"error": "The share of soot in a methane flame is good to some third (Stage 535), and is that under a floor wider than the glass; the sides take the floor's share at the same distance from the middle; a gauze catches none of it; only a vessel of glassware over a Bunsen takes it, not a spirit burner's, a rod or a loop; it does not slow the heat or change what the glass radiates; where the glass is hot it burns off in the room's air, though a flame's burnt gas may stand against it; its film is drawn on the near face of the glass alone, one darkness for every colour"
+			"text": "A yellow flame's soot goes to the glass over it as its heat does (Stage 538): drawn down the gas's fall in temperature, its share of the gas as that flame is solved under the glass on the bench (Stage 648: under a beaker's bottom on its gauze, or a crucible's), and laid on each ring of the glass's outside as carbon of the gas burned",
+			"error": "The share of soot in a methane flame is good to some third (Stage 535), and is that under a 250 mL beaker's bottom whatever the glass (Stage 648); its side takes the share of the gas that left its base's edge, thinned on the way up as it lays it (Stage 648); a gauze catches none of it; only a vessel of glassware over a Bunsen takes it, not a spirit burner's, a rod or a loop; it does not slow the heat or change what the glass radiates; where the glass is hot it burns off in the room's air, though a flame's burnt gas may stand against it; its film is drawn on the near face of the glass alone, one darkness for every colour"
 		},
 		{
 			"id": "balloon_seen_only",
@@ -1052,8 +1075,8 @@
 				"kind:burner",
 				"kind:spirit_burner"
 			],
-			"text": "A balloon is seen only by the light through it; a flame's shape is solved ahead of time, not by the lab (Stage 313): a jet without chemistry burnt as Burke and Schumann's sheet, its mean and its cycle's first three harmonics (Stage 314), its soot by measured rates (Stage 535); under what stands over it a Bunsen's flame is solved again against a cold, endless floor at four gaps and read between them (Stage 320)",
-			"error": "No sheen on the rubber; a flame is some quarter shorter than Roper's height (a lazy Bunsen's at a laboratory burner's gas up to a third, a spirit burner's up to two fifths); a flame puffs at its bore's frequency where its solved fluctuation is near it, and draws only what of it repeats (Stage 336), a spirit burner's at a third of its rate standing still (its fluctuation noise), and where soot and mantle mix as it puffs their hue is off by a few units; a small flame's soot is some five times too much over its area and a tall one's thickest a third of what was measured, its shell as wide as the solver's cell; soot does not cool what it glows from, so no flame smokes; a spirit burner's soot forms as methane's; a floor is as wide as the flame spreads (a narrow crucible's flame does not curl up its sides), cold whatever its temperature, and solid (a gauze's mesh lets no flame through); its quench layer is below the solver's cell (only the wall's cell faded); a spirit burner's flame is not spread by a floor, only cut at it"
+			"text": "A balloon is seen only by the light through it; a flame's shape is solved ahead of time, not by the lab (Stage 313): a jet without chemistry burnt as Burke and Schumann's sheet, its mean and its cycle's first three harmonics (Stage 314), its soot by measured rates (Stage 535); under what stands over it on the bench, at the bench's one gap, a flame is solved again against a 250 mL beaker on a wire gauze and against a crucible, each as drawn (Stage 648), what is behind either hidden by it",
+			"error": "No sheen on the rubber; a flame is some quarter shorter than Roper's height (a lazy Bunsen's at a laboratory burner's gas up to a third, a spirit burner's up to two fifths); a flame puffs at its bore's frequency where its solved fluctuation is near it, and draws only what of it repeats (Stage 336), a spirit burner's at a third of its rate standing still (its fluctuation noise), and where soot and mantle mix as it puffs their hue is off by a few units; a small flame's soot is some five times too much over its area and a tall one's thickest a third of what was measured, its shell as wide as the solver's cell; soot does not cool what it glows from, so no flame smokes; a spirit burner's soot forms as methane's; (Stage 648) whatever stands on a gauze is a 250 mL beaker (a 50 mL beaker and a litre flask alike), and nothing stands over a flame at another gap than the bench's (a vessel being set down is between its free flame and the one solved at the bench's, mixed, not solved); the light behind a glass on the gauze is hidden by it as behind the crucible's porcelain (through clear glass some of it would be seen); what it meets is cold whatever its temperature; the gauze is a pressure loss in one layer of cells, a flame passing it where its gas does (a cold gauze holds back a premixed flame, Davy's lamp; the solver's sheet burns wherever its mixture is), and catches no soot; its quench layer is below the solver's cell (only the wall's cell faded)"
 		},
 		{
 			"id": "heat_shimmer",
@@ -1660,11 +1683,32 @@
 		{"id": "soap_films", "about": "model", "touches": ["species:dodecyl_sulfate_ion", "species:sodium_dodecyl_sulfate"], "text": "(Stage 605) A soap between two liquids: micelles are only where the laws put them, past the critical micelle concentration, holding nothing and scattering nothing; what the boundary adsorbs takes nothing from the water; its tension is Szyszkowski's at once, never under 0.1 mN/m; a film's charge is held fixed as two drops near (DLVO's weak overlap, no hydration nor steric force), its zeta potential the surface's own; the cream holds by one length, L = 0.4986 um, calibrated to one measured pressure; one soap a column, the first its water holds; the Krafft point is not modelled", "error": "A tube's cream holds or breaks at a pressing within a factor of about two of a real one's (the measured span is 0.1 to 0.4 Pa m); a soap below its Krafft point (about 16 C) still lowers the tension; drops in a very dilute soap stay apart a little longer than real ones, which take what their boundary adsorbs from it"},
 		{"id": "soap_as_parts", "about": "model", "touches": ["species:dodecyl_sulfate_ion", "species:sodium_dodecyl_sulfate"], "text": "(Stage 605) Sodium dodecyl sulfate's data: its ion's enthalpy of formation is dodecanol's and the hydrogen sulfate ion's, less water's, and its entropy is set by its measured solubility at 20 C; the solid's heat capacity and entropy are estimates; it dissolves and crystallises at the soluble salts' surface rates", "error": "Its heat of solution is about nought, and its solubility follows the right one at 20 C only: hot or cold it may be some tens of per cent off; it dissolves at a common salt's pace"},
 		{
+			"id": "magnesium_oxide_rate_secondhand",
+			"about": "model",
+			"touches": ["reaction:magnesium_oxide_dissolution"],
+			"text": "(Stage 786) Magnesium oxide dissolves in acid at one powder's rate per area: Segall, Smart and Turner's at pH 1 and 30 C, half order in the hydrogen ions, 57 kJ/mol, read second-hand; the grains' area is geometric, from the table's 10 um",
+			"error": "Real MgO's rate depends on how it was burned: light-burned powder has tens of m2/g and goes in a minute or two, dead-burned periclase is slower by orders and its order in strong acid falls below nought (Raschman and Fedorockova); its slow hydration to Mg(OH)2 in water goes only by the acid's path here"
+		},
+		{
 			"id": "sand_inert",
 			"about": "model",
 			"touches": ["species:quartz"],
 			"text": "(Stage 727) Sand is pure quartz, and inert: no reaction is listed for it, in water, acids or bases at a bench's temperatures",
 			"error": "Real quartz dissolves a little in water (some 6 mg/kg as silicic acid at 25 C, more hot) and slowly in hot strong bases; real sand often carries an iron oxide coat (its yellow) and other minerals"
+		},
+		{
+			"id": "membrane_rigid",
+			"about": "model",
+			"touches": ["sides"],
+			"text": "(Stage 785) A membrane between a split vessel's sides is rigid and flat down the vessel's middle: it neither stretches nor bulges under the head across it; one reflection coefficient for every solute that crosses it but those it lists (Stage 882: each its own, its permeability held at 25 C's), every unlisted solute through its one slab at its own D; no unstirred layers beside it (concentration polarisation) but what the sides' own layers hold",
+			"error": "A real membrane under some tens of centimetres of head bulges a little (a dialysis bag swells markedly); each solute's sigma is its own (Ginzburg and Katchalsky's for urea, glucose and sucrose differ); the unstirred layers either side slow a real osmometer's rate by some tens of per cent (polarisation: the BW30's calibration carries its element's mean)"
+		},
+		{
+			"id": "membrane_mouth_pair",
+			"about": "model",
+			"touches": ["sides"],
+			"text": "(Stage 900) A membrane between two vessels crosses at one facing pair: the inner's lowest liquid layer and the outer's layer at the mouth's height, the mouth's area flat across the inner's floor; no heat crosses it, and the outer's own layers beside the mouth feel it only through that one",
+			"error": "A real thistle funnel's membrane is a little bag, bulging under the head; it meets the outer's liquid over its whole face and conducts heat (a few W/(m2 K) across a wet film); the unstirred layers either side slow its rate by some tens of per cent"
 		},
 		{
 			"id": "lead_and_tartrate_species",

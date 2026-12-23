@@ -2,6 +2,7 @@
 // that grows with its temperature, its stem (the core's tube, joined to the bulb, closed at its top) laid, followed
 // and warmed by what is about it, its scale and what it reads (docs/TDD_100_LIQUID_IN_GLASS.md)
 #include "lab_impl.hpp"
+#include "chem/builtin_ids.hpp"
 #include "chem/math.hpp"
 #include "chem/quantity.hpp"
 #include "lab/reasons.hpp"
@@ -335,7 +336,10 @@ auto Lab::Impl::set_stems() -> void {
 			const double glass_a_metre = 2.0 * PI * g->glass_conducts / chem::portable::log(r_o / r_i); // W/K a metre of stem
 			// a stretch's conductance to a fluid about it: its glass and the film outside in series
 			const auto through = [&](double metres, double film) -> double { return metres > 0.0 && film > 0.0 ? 1.0 / (1.0 / (glass_a_metre * metres) + 1.0 / (film * 2.0 * PI * r_o * metres)) : 0.0; };
-			const double foot = go != nullptr ? go->floor + g->height : 0.0; // the stem's foot over the vessel's base, cm
+			double foot = go != nullptr ? go->floor + g->height : 0.0; // the stem's foot over the vessel's base, cm
+			if (go != nullptr && lift_of(x) > 0.0) {
+				foot += lift_of(x); // (Stage 900: held over its floor)
+			}
 			double along = 0.0; // cm up the stem
 			for (size_t k = 0; k < tube.cells.size(); ++k) {
 				const double volume = world().meta(tube.cells[k]).volume, from = along;
