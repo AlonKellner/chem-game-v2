@@ -2659,7 +2659,7 @@ def protect(lane_name, names, tip, main_tip, path=None, now=None):
         proven_write(path, got)
 
 
-def protected_against(which, own, queued, path=None, now=None, changed_of=None):
+def protected_against(which, own, queued, path=None, now=None, changed_of=None, carried=()):
     """(Stage 892) The lane (not WHICH) whose remade train OWN (files) would land over: (lane, the files both change),
     or None. Its record holds while every branch of it is in QUEUED (names) and for PROTECT_MOST_S."""
     path = path or protected_path()
@@ -2670,6 +2670,8 @@ def protected_against(which, own, queued, path=None, now=None, changed_of=None):
         if lane_name == which or not isinstance(p, dict) or now - p.get("at", 0) > PROTECT_MOST_S:
             continue
         if not p.get("names") or not all(n in queued for n in p["names"]):
+            continue
+        if set(p["names"]) & set(carried):  # (Stage 963) its own branches' record (one boarded in another lane): not held
             continue
         if PROTECT_ALL == "1":
             return lane_name, [EVERY_LAND]
@@ -2683,7 +2685,7 @@ def protected_against(which, own, queued, path=None, now=None, changed_of=None):
     return None
 
 
-def protected_wait(which, tip, main_tip, sleep=None, queued_of=None, changed_of=None, most_s=None):
+def protected_wait(which, tip, main_tip, sleep=None, queued_of=None, changed_of=None, most_s=None, carried=()):
     """(Stage 892) A passed train of lane WHICH (TIP on MAIN_TIP) held before its land while another lane's remade train
     changes its files too, until that one lands or leaves the queue (PROTECT_MOST_S at most). Seconds held."""
     changed_of = changed_of or changed
@@ -2695,7 +2697,7 @@ def protected_wait(which, tip, main_tip, sleep=None, queued_of=None, changed_of=
     sleep, most_s = sleep or time.sleep, PROTECT_MOST_S if most_s is None else most_s
     t0, said = time.time(), False
     while True:
-        hit = protected_against(which, own, queued_of(), changed_of=changed_of)
+        hit = protected_against(which, own, queued_of(), changed_of=changed_of, carried=carried)
         if not hit or time.time() - t0 > most_s:
             if said:
                 log(f"the train {tip[:9]}: held {time.time() - t0:.0f} s for the {said} lane's train: lands now")
@@ -3512,7 +3514,7 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
         except OSError:
             pass
         try:  # (Stage 892) another lane's remade train over the same files lands first
-            protected_wait(lane_of_ref(ref)[0], tip, main_tip)
+            protected_wait(lane_of_ref(ref)[0], tip, main_tip, carried=names)  # (Stage 963) never by its own
         except Exception as e:
             log(f"the train {tip[:9]}: the remade trains not asked ({type(e).__name__}: {e})")
         with PUSH_LOCK:  # (Stage 375) one lane's push at a time: main checked, pushed and its checkout brought along
@@ -5717,6 +5719,11 @@ def self_test_892_files():
         assert protected_against("tools", {"tools/x.py"}, q, path, 1001.0, ch) is None, "apart: lands"
         assert protected_against("tools", {"CHANGELOG.md"}, q, path, 1001.0, ch) is None, "versions: not the train's"
         assert protected_against("game-2", {"data/sources.json"}, {"stage-683"}, path, 1001.0, ch) is None, "one landed"
+        # (Stage 963; Watch, 2026-12-23 11:58: 957's train remade in tools-2, boarded in tools, held by its own record 40 min)
+        assert protected_against("game-2", {"native/game/include/lab/lab.hpp", "x"}, q, path, 1001.0, ch,
+                                 carried=["stage-683"]) is None, "its own branches' record: never held by it"
+        assert protected_against("game-2", {"native/game/include/lab/lab.hpp", "x"}, q, path, 1001.0, ch,
+                                 carried=["stage-960"]) is not None, "another's: held"
         assert protected_against("game-2", {"data/sources.json"}, q, path, 1000.0 + PROTECT_MOST_S + 1, ch) is None
         saved = protected_path
         globals()["protected_path"] = lambda: path

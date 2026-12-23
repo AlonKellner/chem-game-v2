@@ -462,6 +462,7 @@ header. The clauses stage by stage follow, a section a layer.
   Stage 768 (a boil-over, `docs/TDD_768_BOILING_OVER.md`): `bubbles.hpp`'s `Bubbles::vapour_m3_s`, `vapour_share` (Zuber and Findlay's drift flux), `drift`, `steam_per_joule`; `src/lab_boilover.cpp` (new: `Lab::Impl::swell_walk`, `swell_liquids` at a step's end, `set_swells` before `set_brims`; `floor_now` from `bubbles_into`); the kernel's `CellMeta::swell`, `World::set_swell`, the overflow, V1, V2 and L1 less it; `ItemView::swell_ml`, the liquid drawn swollen.
   Stage 867 (a boil-over's warning for less, `docs/TDD_867_BOILOVER_PACE.md`): `Lab::Impl::floor_heat_w` (`floor_now`'s heat, taken out), `walls_heat_in`, `heat_in`, `warn_boil_over` (`lab_boilover.cpp`): a cool vessel's warning read without its floor.
   Stage 802 (bumping, `docs/TDD_802_BUMPING.md`): `bubbles.hpp`'s `bump_held_k`, `bump_air_sites`, `burst_s` (data/boiling.json's `bumping`); `src/lab_bump.cpp` (new: `Lab::Impl::bump_liquids` after `swell_liquids`, `sites_now`; a vessel's air, fresh solids and hold on `Item`; its cell's settling held off by `World::set_off`); `lab_vessels.cpp`'s floor nucleating only with a site; `swell_liquids`' swell subsiding as a share of the liquid.
+  Stage 953 (`docs/TDD_953_BUMP_READ_ONCE.md`): `Item::boil_read_step`, `floor_read`, `boil_read`: `swell_liquids`' floor and boil for its step, which `bump_liquids` takes (not saved).
   Stage 670 (outside dew dries, `docs/TDD_670_OUTSIDE_DEW_DRIES.md`): `Simulation::deposit_on_walls` (`sim.cpp`): a face read at its knots gives back by what lies at them, not by its ring's wet face.
   Stage 680 (the walls' pace, `docs/TDD_680_WALL_PROFILE_PACE.md`): `wall_profile.cpp`'s `Profile::each_part` (the parts every sum over a wall is read by) and each solved piece's waves kept in it; `glassware.cpp`'s `radius_kept` (a kept vessel's radii, a slot a height on each thread).
   Stage 437 (a vessel resting on another's mouth, `docs/TDD_437_RESTING_FLASK.md`): `glassware.hpp`'s `rests_at` (how deep a vessel sinks in a mouth), `rest_gap` (`data/glassware.json` `rest_gap_mm`); `lab_impl.hpp`'s `rests_on`, `rest_depth` (`attach`'s rest path, `detach`; `set_heights`; `set_facings` a resting vessel's rings under the rim facing the other's column; `set_exchanges` the mouth through the gap as a bore); `ui_impl.hpp`'s `could_rest`, `rests` (the panel's "on its mouth"; drawn sunk); `data/benches/cold_flask.json` (the experiment "cold_flask").
@@ -1513,6 +1514,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 935, `docs/TDD_935_LANDS_UNJUDGED.md`) `tools/errors.py`: `main_unverified` of main's gate after each land (`LAND_FINISH_H`).
 - (Stage 943, `docs/TDD_943_RUNS_OVER.md`) `tools/errors.py`: `local_overrun` (`overruns` of slots.py's holders and their estimates).
 - (Stage 954, `docs/TDD_954_HELD_AGAIN.md`) `tools/errors.py`: `COMES_BACK`, the kinds whose acknowledgement outlives a gap.
+- (Stage 960, `docs/TDD_960_PRUNE_CAREFULLY.md`) `tools/worktrees.py`: `said_trees`, `named`, `own_files`: what a prune keeps beside work not committed.
 - (Stage 949, `docs/TDD_949_BLAME_KEPT.md`) `tools/smooth_blame.py`: its part file written after each probe, `among` the stages left, `SKIPS_MOST`.
 - (Stage 931, `docs/TDD_931_NEW_CAUSE_DUE.md`) `tools/errors.py`: an error's `causes`, and those `known` at its acknowledgement.
 - (Stage 908, `docs/TDD_908_ALARMS_ALONE.md`) `tools/alarms.py`, `tools/pace_daily.py`: the self-test's own folder; the lands left out said.
@@ -1579,6 +1581,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 925, `docs/TDD_925_CARRY_MAPPED.md`) `native/CMakeLists.txt`: `carry_record`, `carry_record_over` on one thread in the coverage tree.
 - (Stage 930, `docs/TDD_930_OWED_TAKEN_OUT.md`) `data/pace.json`: no `owed` where the hold says no longer dearer.
 - (Stage 962, `docs/TDD_962_CHECKS_KEPT.md`) `native/CMakeLists.txt` `chem_add_cases`: `// ctest: checks`, `LAB_CHECK=1` in every tree.
+- (Stage 957, `docs/TDD_957_NO_SECOND_PACE_RUN.md`) `tools/check_pace.py`: `judged(..., cpu)`; the second of a `--from` run is verify's play.
 - (Stage 888, `docs/TDD_888_HELD_LINES.md`) `native/tests/game/test_held_lines.cpp`: short cases for the lines only long cases ran.
 - (Stage 884, `docs/TDD_884_CARRY_ALONE_UNDER_ASAN.md`) `native/CMakeLists.txt`: `carry_record` is `RUN_SERIAL` in a sanitized tree.
 - (Stage 886, `docs/TDD_886_PARTS_TOLD_AS_PACE.md`) `tools/train.py`: `records_hint` (pace parts or moved readings).
