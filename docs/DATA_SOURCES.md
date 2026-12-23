@@ -5563,7 +5563,9 @@ flame's own roar, a small share of its heat release radiated, its gas's hiss and
 shape to the one Bunsen recording found, "Bunsen burner" (eduardvlog, CC BY-NC 4.0, freesound.org 766176; analysed
 only, never shipped or committed): 250 Hz on top, 500 Hz 5 dB, 1 kHz 11 dB, 2–8 kHz 13 to 15 dB under. Its share 5e-10
 (a 1 kW flame 52 dB SPL at 0.5 m), its peak 18 m/s over its flame's height, its pops and its hiss by ear for the user
-(docs/TDD_769_BUNSEN_HEARD.md).
+(docs/TDD_769_BUNSEN_HEARD.md). (Stage 842) Another gas burner, or the Bunsen turned down, is scaled from it by Smith and
+Kilham's law (J. Acoust. Soc. Am. 35 (5), May 1963: a premixed flame's power rho U^4 D^2 / c (S_L / U)^2, its peak at a
+constant Strouhal number f D / S_L), the reference the lab's Bunsen wide open, 950.6 W (docs/TDD_842_BURNERS_ROAR.md).
 
 ## A black card (Stage 945)
 

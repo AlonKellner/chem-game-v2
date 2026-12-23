@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.938.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.949.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -5214,6 +5214,16 @@ of every ray through its area, and its colour is their average (a box filter).
       layer taken whole, is as it is at once. Liquid that freezes or melts where it is neither came nor went. A command
       that runs no step (the clock standing for a gesture, a pipette drawn up) is noted as it is seen. The lab's
       liquid is the lab's at once; only the drawing eases, each lab's of a pair (§13.20) by its own flows.
+      (Stage 720, `SM1`; `docs/TDD_720_A_TIP_FALLS.md`) A heap tipped out (`tip`, which the lab moves whole) leaves its
+      vessel and lands in the other over 0.4 s of the screen's clock (`TIP_S`, a smoothstep), each solid species by
+      what it lost or gained, what it holds up and what lies in strata as much less; a heap from or to nothing by the
+      cube of the ease, so that its height (as its volume's cube root) falls or rises as the ease does. Its grains are
+      seen falling over the mouth of the vessel gaining it, a powder's stream (Stage 475) of what it lost, all left by
+      the time the last can land. What dissolves, settles out, freezes or melts where it is neither came nor went;
+      a heap is a tip's only where another vessel lost or gained the same solid at that moment (a precipitate stays as
+      the lab has it). A reaction's gas comes as its heap arrives (its share of the gas the lab's solids drawn are of
+      it). A vessel a tip empties draws what goes as it lay: its grains (one at least while any is left), its strata and
+      packing, the liquid in its pores and its wetting of the glass, less what has gone.
       (Stage 764, `SM1`; the user, 2026-12-22: "never by mistake"; `docs/TDD_764_EVERYTHING_ARRIVES.md`) The same for all
       else a vessel gains or loses at once: its solids (a heap tipped in rises from its floor, one taken out sinks to it,
       every amount of them together: its strata, slabs, held sizes and species, its level with them); all its liquid
@@ -9749,6 +9759,9 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
 - **Glass that cracks** (Stage 894, `docs/TDD_894_GLASS_CRACKING_HEARD.md`): as a vessel cracks, a click and its wall
   struck where it cracked, by a burst's blow as the root of its crack's share of its wall; its crack's ticks over the
   screen's 0.3 s as it grows.
+- **Every gas burner by its jet** (Stage 842, `docs/TDD_842_BURNERS_ROAR.md`): a gas burner roars as the Bunsen heard
+  wide open, scaled by Smith and Kilham's law (rho U^2 D^2 S_L^2 a port, a grid's holes heard apart), its peak a
+  grid's by their Strouhal number; turned down, softer as its flow's square; a Meker's laminar holes softer and higher.
 - **Pouring** (Stage 725, `docs/TDD_725_POURING_HEARD.md`): a stream landing in a vessel's liquid takes air down by
   a plunging jet's law (its flow, its speed at the surface: the speed it left at and its fall from 1 cm over the
   receiver's brim down to its liquid, and that fall over the stream's width), none under a poured stream's inception
