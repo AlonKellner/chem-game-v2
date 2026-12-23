@@ -1,5 +1,27 @@
 # Workflow
 
+## The target: landings per usage week (the user, 2026-12-23; Stage 1009)
+
+What every session maximises is how many stages LAND on main in one usage week (Sat 01:00 UTC to Sat 01:00 UTC; extra
+usage is off, so 100 % stops every session).
+
+    weekly landings = min( by rate, by usage )
+      by rate  = landed so far + (the recent landing rate) x (hours left to the reset)
+      by usage = (landings so far per % of usage) x 100 %
+
+- A fast day that burns the week's usage early does not count: if usage runs out three days early, the week is only what
+  that usage bought.
+- A frugal day that leaves usage unspent at the reset does not count either: unspent usage is lost.
+- So: when the rate binds, land faster: unblock, queue, fix the train, don't wait. When usage binds, cut the cost of
+  each landing (fewer calls, smaller context, cheaper subagents, no reruns).
+- Only LANDED stages count: built, signed or queued ones count for nothing until they are on main. A stage held behind
+  another, a record remade for nothing, a re-ask, a rework round, a fix forward of something that should not have
+  landed: each costs usage and lands nothing.
+- Judge a stage by how it raises that number, and report it the same way.
+- `make efficiency`: the number now (`tools/efficiency.py`: the landings from main's merges, the land queue, the usage as
+  the inbox last measured it; nothing written). The inbox measures it hourly (`--record --usage`: the log
+  `~/Library/Caches/chem-game-v2/inbox/efficiency.log`).
+
 ## Commands (Stage 601: moved here from CLAUDE.md, verbatim)
 
 Every make target with what it does, the stage that made it and its knobs. CLAUDE.md keeps the everyday ones.
@@ -168,7 +190,10 @@ a stage, nearly all of it bookkeeping. The files two stages both change now merg
   `bench/verify`) and the experiment marked (`.git/.../records_remake`). The train (and `make pre-land`) makes its
   golden record, time and pace floor again on the merged build (`tools/land.py`'s `records_remade`: the record within
   its readings' resolutions of the kept one, else left out for the user) and commits them; in a worktree, `make
-  remake` does, and the gate fails while the mark stands. (Stage 503, `docs/TDD_503_RECORDS_CHECKED_FIRST.md`) First its
+  remake` does; (Stage 1008) the gate warns while the mark stands and does not fail: the train makes them once on its
+  tip. A branch does not run `make records` after merging main unless its own code moved them: (Stage 1008) the train
+  marks the branch's own records made before main's game files moved (at most ten; a larger set CI's runners judge,
+  and those it finds moved are made after, Stage 618) and makes them on its tip before its CI. (Stage 503, `docs/TDD_503_RECORDS_CHECKED_FIRST.md`) First its
   files are taken whole from the side that moved it and checked on the merged build: there digest for digest, nothing
   is made again. Shares are not measured on a merge: `shares_drift` holds
   them. (Stage 416) An experiment whose record moved past its shares is named in `bench/verify/shares_pending.txt`
@@ -390,7 +415,9 @@ nor is replaced by it.
   tip (or the build fails), the train is made again with the check at each merge, which leaves out the branch whose
   merge moved it (`records`; `LAND_POINTS_ONCE=0`: at each merge always). (Stage 397) CI's run starts on the merged tip
   while the check runs (`push_early`; `LAND_EARLY=0`: after it): a tip that holds is gated by that run, one that moves is
-  pushed again (the ref's run in progress cancelled). (Stage 461) What a tip's check made (or that it held) is kept by what the records are
+  pushed again (the ref's run in progress cancelled); (Stage 1010) one its records alone moved is pushed at once to
+  `land/train-moved*`, beside the early run left to its end, and its plan starts from what that run's shards have
+  finished (`ci.py early-results`; `LAND_MOVED_AT_ONCE=0`: the early run waited for, Stage 630). (Stage 461) What a tip's check made (or that it held) is kept by what the records are
   made from (the tree but for the tooling lane's files; `land/train.records.json`): a train made again where main moved
   by tools alone takes it as it was, nothing run (`LAND_RECORDS_REUSE=0`: made again). A remake's record, person run
   and pace survey run side by side. A pre-land checks its one merge. The train's fast tier runs here (if the machine's slots are free within a minute,
@@ -988,7 +1015,7 @@ extension, and saved after them where the build added an entry, keyed by what it
 into it: without this each of their builds solved the flame fields again until main's next save.
 
 **A branch's rungs reach every build on GitHub through a store** (Stage 505, `docs/TDD_505_FLAMES_SHARED.md`): the ref
-`refs/store/flame-rungs`, which every build there reads (`setup-linux`, `setup-mac`). `make remote-check`,
+`refs/store/flame-rungs-2` (Stage 1002), which every build there reads (`setup-linux`, `setup-mac`). `make remote-check`,
 `make remote` and `make land` put this tree's rungs in it themselves where the solver or its data changed, and
 `make remote-check` has the runners solve first what nobody has. By hand: `make flame-share`. `FLAME_SHARE=0`: not shared.
 

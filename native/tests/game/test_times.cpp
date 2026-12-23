@@ -38,11 +38,17 @@ TEST_CASE("times: a tutorial's cards read at 120 words a minute; a time in whole
 	CHECK(lab::reading_seconds("not json") == 0.0);
 	CHECK(lab::ExperimentTime{ 10.0, 5.0 }.minutes() == 1); // (at least one)
 	CHECK(lab::ExperimentTime{ 114.0, 270.0 }.minutes() == 6);
-	CHECK(lab::time_compare({ 114.0, 270.0 }, { 100.0, 280.0 }) == 0);
-	CHECK(lab::time_compare({ 114.0, 270.0 }, { 160.0, 270.0 }) == 3); // (a minute: a tenth of six rounds to one)
-	CHECK(lab::time_compare({ 114.0, 270.0 }, { 300.0, 270.0 }) == 1);
-	CHECK(lab::time_compare({ 1200.0, 0.0 }, { 1320.0, 0.0 }) == 3); // (two of twenty)
-	CHECK(lab::time_compare({ 1200.0, 0.0 }, { 1380.0, 0.0 }) == 1);
+	// (Stage 936) each of the seconds, to the file's tenth: the same, within a tenth of the kept, beyond
+	CHECK(lab::time_compare({ 114.0, 270.0 }, { 114.04, 270.0 }) == 0);
+	CHECK(lab::time_compare({ 114.0, 270.0 }, { 125.0, 270.0 }) == 3);
+	CHECK(lab::time_compare({ 114.0, 270.0 }, { 114.0, 290.0 }) == 3);
+	CHECK(lab::time_compare({ 114.0, 270.0 }, { 126.0, 270.0 }) == 1);
+	CHECK(lab::time_compare({ 114.0, 270.0 }, { 125.0, 300.0 }) == 1); // (the reading's moved beyond)
+	CHECK(lab::time_compare({ 1200.0, 0.0 }, { 1320.0, 0.0 }) == 3);
+	CHECK(lab::time_compare({ 1200.0, 0.0 }, { 1321.0, 0.0 }) == 1);
+	// what Stage 679 did unasked: the same minute (about one), 38 % longer on the screen
+	CHECK(lab::ExperimentTime{ 12.3, 58.0 }.minutes() == lab::ExperimentTime{ 17.0, 58.0 }.minutes());
+	CHECK(lab::time_compare({ 12.3, 58.0 }, { 17.0, 58.0 }) == 1);
 
 	// written and read again, to the tenth of a second
 	const std::map<std::string, lab::ExperimentTime> times{ { "a", { 114.04, 270.0 } }, { "b", { 3.0, 1.26 } } };
