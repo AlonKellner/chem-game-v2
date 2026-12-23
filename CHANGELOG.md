@@ -22,6 +22,14 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.976.4 (2026-12-23, Stage 923; the four longest waits paced)
+
+- `docs/TDD_923_LONGEST_WAITS_PACED.md`. No behaviour of the lab changes and no golden record moves.
+- `ethanol_rises`, `isopycnic`, `sedimentation_equilibrium` and `spin_a_solution` get pace records, taken from their
+  golden runs (`chem_tool verify --pace-out`), which wait as long as their tutorials do. Every experiment with a golden
+  record is now paced.
+- `check_pace.py --update` keeps `data/pace.json`'s `"unpaced"`.
+
 ## 0.976.3 (2026-12-23, Stage 921; every experiment with a golden record has a pace record, or says why not)
 
 - `docs/TDD_921_EVERY_RECORD_PACED.md`. No behaviour of the lab changes and no golden record moves.
