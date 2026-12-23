@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 886; a train's refused pace parts told as pace, not as readings to approve)
+
+- `docs/TDD_886_PARTS_TOLD_AS_PACE.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch a train leaves out because its pace parts were over the record's is told so, with the remedies (merge main
+  and make the step cheaper, or ask the inbox about a re-cut), and no longer told to approve moved readings.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
