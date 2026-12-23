@@ -32,5 +32,18 @@ apart in the median of 332 counts, 95 of 100 within 0.7 %, the worst `boiling_po
 ones and parts count 0.94 of the Mac's in the median (0.91 to 0.995), the short 0.92 (0.70 to 0.99). The short take 5.3 minutes, the
 long 6.1. `tools/ci/pace_arm.json` holds the 101 rows. GitHub bills these runs nothing (its `timing`: 0 ms; the repository is public).
 
-To do before it may refuse, shown to the inbox first: a planted slowdown of 30 %, and a day's false alarms against what `main_holds.py` counts on the Mac for the same tips. A ratio is measured again when either
-compiler changes.
+**A planted slowdown** (run 51411611083, scratch): three tenths of each sample's own work done again for nothing, 1.300 times in the
+median. Of the 83 short experiments that play to their end:
+
+| Counted on | Over the 25 % margin |
+|---|---|
+| the Mac, no plant | 4, each with its `owed` (Stage 591) |
+| ARM by the ratios, no plant | the same 4 |
+| the Mac's counts times 1.3 | 70 |
+| ARM by the ratios, planted | 69 of those 70, no other; `boiling_point` missed, the least steady |
+| ARM as counted, planted | 31 |
+
+The other 13 stay under the margin on the Mac too: they cost less now than their records.
+
+To do before it may refuse, shown to the inbox first: a day's false alarms on main against what `main_holds.py` counts on
+the Mac for the same tips. A ratio is measured again when either compiler changes.
