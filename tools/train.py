@@ -465,6 +465,13 @@ def queued_again(items, carried):
 FINAL = ("landed", "conflict", "records", "failed", "version", "stopped")
 
 
+def held_since(b, held, now=None):
+    """(Stage 1003) When B was first held for HELD: its state's train_held_at where it was held for the same before (a
+    conductor's restart says it again, and the alarm of a base not queued counts from the first), else now."""
+    s = L.load_state(b)
+    return s.get("train_held_at") or int(now or time.time()) if s.get("train_held") == held else int(now or time.time())
+
+
 def outcome(b, train, **more):
     L.save_state(b, {**L.load_state(b), "train": train, "train_at": int(time.time()), **more})
 
@@ -851,13 +858,14 @@ def hold_stacked(board, aboard=()):
                     + ("it is landed (make land on its branch again)" if len(lost) == 1 else "they are landed (make land on their branches again)"))
                 outcome(e["branch"], "queued", train_hint=f"it holds {names}, not landed, and {gone} is out of the queue (left out: "
                         "a conflict, a failure): make land on that branch again, or merge it into this one's base differently",
-                        train_held=f"made on {names}, {gone} not queued: make land on it", train_held_at=int(time.time()))
+                        train_held=f"made on {names}, {gone} not queued: make land on it",
+                        train_held_at=held_since(e["branch"], f"made on {names}, {gone} not queued: make land on it"))
                 continue
             log(f"{e['branch']}: made on {names}, not landed: held until " + ("it does" if len(under) == 1 else "they do"))
             outcome(e["branch"], "queued", train_hint=f"it holds {names}, not landed: it waits for " + ("that one" if len(under) == 1 else "those")
                     + " (queued by its own make land), and needs nothing done here",
                     train_held=f"made on {names}, not landed: waits for " + ("it" if len(under) == 1 else "them"),
-                    train_held_at=int(time.time()))
+                    train_held_at=held_since(e["branch"], f"made on {names}, not landed: waits for " + ("it" if len(under) == 1 else "them")))
     held_cleared(ride)
     return ride
 
@@ -1047,9 +1055,45 @@ def make_train(entries, main_tip, scratch, per_entry=None, run=None, hold=None, 
         if now != main_tip:
             log(f"the train {tip[:9]}: made again on main as it is, {now[:9]} (it was formed on {main_tip[:9]})")
             main_tip = REBASED[scratch] = now
+    es = [e for e, _ in carried]
+    bad = bisect_whose(es, main_tip, scratch, run, hold) if LAND_BISECT == "1" and len(es) >= 3 else None  # (Stage 1004)
+    if bad is not None:
+        rest = [e for e in es if e is not bad]
+        log(f"the train {tip[:9]}: bisected: {bad['branch']}'s merge brings it: left out; "
+            f"{', '.join(e['branch'] for e in rest)} made a train again")
+        tip, carried, more = make_train(rest, main_tip, scratch, False, run, hold)
+        return tip, carried, left + [(bad, "records", why)] + more
     tip, carried, more, _, _ = merged_train([e for e, _ in carried], main_tip, scratch, True, run, hold)
     tip = shares_applied(scratch, tip) if carried and not tooling_scratch(scratch) else tip
     return tip, carried, left + more
+
+
+# (Stage 1004; Flow's measure of 2026-12-23: the day's two searches "to find whose" took 107 and 75 min, every stage's
+# merge checked in turn; the inbox's B on q708) A train whose tip's records or points do not hold is bisected: its
+# first half merged and checked, then the half that holds the failure, until one branch is left: about log2(N) checks,
+# not N. The failure taken to come with one merge and stay (a later one that mends it is not looked for); where a
+# prefix cannot be merged (a conflict), the merge-by-merge search as before. LAND_BISECT=0: as before.
+LAND_BISECT = os.environ.get("LAND_BISECT", "1")
+
+
+def bisect_whose(entries, main_tip, scratch, run=None, hold=None, merged=None, check=None):
+    """(Stage 1004) The entry of ENTRIES whose merge first brings the train's failure (every entry merged fails), by
+    halves; None where a prefix left a branch out (searched merge by merge instead)."""
+    merged = merged or merged_train
+    check = check or (lambda c, d, m: points_once(scratch, main_tip, c, d, m, run, hold)[1] if (d or m) else [])
+    lo, hi, n = 0, len(entries), 0
+    while hi - lo > 1:
+        mid = (lo + hi) // 2
+        _, carried, left, doubt, marked = merged(entries[:mid], main_tip, scratch, False, run, hold)
+        if left:
+            log(f"bisecting: the first {mid} merged with {len(left)} left out: searched merge by merge")
+            return None
+        n += 1
+        failed = bool(check(carried, doubt, marked))
+        log(f"bisecting: the first {mid} ({entries[mid - 1]['branch']} last) " + ("fail" if failed else "hold"))
+        lo, hi = (lo, mid) if failed else (mid, hi)
+    log(f"bisecting: {entries[lo]['branch']} in {n} checks of {len(entries)} merges")
+    return entries[lo]
 
 
 SHARES_FOLLOW = os.environ.get("LAND_SHARES_FOLLOW", "1")  # (Stage 416)
@@ -2896,10 +2940,17 @@ def protected_against(which, own, queued, path=None, now=None, changed_of=None, 
             theirs = set(changed_of(p["main"], p["tip"])) - set(VERSION_FILES)
         except Exception:
             continue
-        both = sorted(set(own) & theirs)
+        both = sorted(f for f in set(own) & theirs if not merged_apart(f))  # (Stage 993)
         if both:
             return lane_name, both
     return None
+
+
+def merged_apart(f):
+    """(Stage 993; Flow's measure of 2026-12-23: of 478 train-minutes passed trains were held for another lane's, 230
+    cited docs/ARCHITECTURE.md alone, the longest 74 min) A file two lands both change that merges apart, by the added
+    driver or as a document (soft_file): no hold over it."""
+    return soft_file(f) or f in ("data/CREDITS.md",)
 
 
 def protected_wait(which, tip, main_tip, sleep=None, queued_of=None, changed_of=None, most_s=None, carried=()):
@@ -2990,8 +3041,52 @@ def culprit_search(scratch, tip, main_tip, carried, local, url, failures=None, k
         owe([e["branch"] for e, _ in carried], new)  # (Stage 841)
     except OSError as err:
         log(f"the train {tip[:9]}: its failures not kept for the next ({err})")
+    quick = impact_culprit(main_tip, carried, new) if LAND_IMPACT_CULPRIT == "1" else None  # (Stage 1004)
+    if quick:
+        log(f"the train {tip[:9]}: {quick[0]['branch']}'s change alone reaches {', '.join(new[:6])}"
+            + (", ..." if len(new) > 6 else "") + f" (the impact map): left out, no merge-by-merge search ({quick[1]})")
+        return quick[0], new, quick[1]
     found = culprit_of(scratch, tip, main_tip, carried, new, run)
     return (found[0], new, found[1]) if found else None
+
+
+# (Stage 1004; Flow's measure of 2026-12-23: 182 min of the day's trains went to merging and checking each stage again
+# "to find whose"; the inbox's B on q708) The culprit read off the impact map first: where one carried branch's own
+# change reaches every entry the train failed on new to main, and no other's reaches any, it is left out at once and the
+# rest made a train again; else the merge-by-merge search as before. A change to a file the map cannot follow (a header,
+# a CMakeLists.txt, data/, the generated tables: HARD_REACH) reaches every entry. LAND_IMPACT_CULPRIT=0: as before.
+LAND_IMPACT_CULPRIT = os.environ.get("LAND_IMPACT_CULPRIT", "1")
+
+
+def impact_culprit(main_tip, carried, entries, impact_map=None, changed_of=None):
+    """(Stage 1004) (entry, why) of the one carried branch whose own change reaches every one of ENTRIES by the impact
+    map, none other reaching any; else None."""
+    try:
+        if impact_map is None:
+            import impact
+            impact_map = impact.load() or {}
+        changed_of = changed_of or (lambda e: changed(main_tip, e.get("tip") or e["branch"], three_dot=True))
+        files_of = lambda m: {x for x in (m.get("sources") or []) if not x.startswith("gen:")} | set(m.get("data") or []) \
+            | ({m["test_file"]} if m.get("test_file") else set())
+        reach = {}
+        for name in entries:
+            m = impact_map.get(name) or impact_map.get(name.rsplit(".", 1)[0])  # (a shard's entry: its experiment's)
+            if not m:
+                return None
+            reach[name] = files_of(m)
+        hits = []
+        for e, _ in carried:
+            own = set(changed_of(e)) - set(VERSION_FILES)
+            hard = any(HARD_REACH.search(f) for f in own)
+            got = [name for name, files in reach.items() if hard or files & own]
+            hits.append((e, got, hard))
+        whole = [(e, hard) for e, got, hard in hits if len(got) == len(entries)]
+        if len(whole) != 1 or sum(1 for _, got, _ in hits if got) != 1 or whole[0][1]:
+            return None  # (none, several, or one reaching all by a file the map cannot follow: searched)
+        return whole[0][0], "its change reaches them all, no other's any"
+    except Exception as err:  # (not told: searched)
+        log(f"the impact map's culprit not read ({type(err).__name__}: {str(err)[:80]}): searched")
+        return None
 
 
 # (Stage 493, docs/TDD_493_BUILD_CULPRIT.md) A train failed on its build (CI's build or Godot job), not its entries:
@@ -5191,6 +5286,9 @@ def self_tests():
     self_test_887()
     self_test_904()
     self_test_979()
+    self_test_1003()
+    self_test_1004_bisect()
+    self_test_1004()
     self_test_987()
     self_test_981()
     self_test_976()
@@ -5972,7 +6070,8 @@ def self_test_892_files():
     import tempfile
     with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
         path = os.path.join(d, "train.protected.json")
-        files = {("M", "T"): ["native/game/include/lab/lab.hpp", "data/sources.json", "CHANGELOG.md"], ("M", "S"): ["lab.hpp"]}
+        files = {("M", "T"): ["native/game/include/lab/lab.hpp", "data/sources.json", "CHANGELOG.md", "docs/ARCHITECTURE.md",
+                              "data/CREDITS.md"], ("M", "S"): ["lab.hpp"]}
         ch = lambda a, b: files.get((a, b), [])
         assert protected_against("game-2", {"native/game/include/lab/lab.hpp"}, {"stage-683"}, path, changed_of=ch) is None
         protect("game", ["stage-683", "stage-665"], "T", "M", path, now=1000.0)
@@ -5982,6 +6081,8 @@ def self_test_892_files():
         assert protected_against("game", {"native/game/include/lab/lab.hpp"}, q, path, 1001.0, ch) is None, "its own lane"
         assert protected_against("tools", {"tools/x.py"}, q, path, 1001.0, ch) is None, "apart: lands"
         assert protected_against("tools", {"CHANGELOG.md"}, q, path, 1001.0, ch) is None, "versions: not the train's"
+        assert protected_against("tools", {"docs/ARCHITECTURE.md", "data/CREDITS.md"}, q, path, 1001.0, ch) is None, (
+            "(Stage 993) the documents merge apart: not held")
         assert protected_against("game-2", {"data/sources.json"}, {"stage-683"}, path, 1001.0, ch) is None, "one landed"
         # (Stage 963; Watch, 2026-12-23 11:58: 957's train remade in tools-2, boarded in tools, held by its own record 40 min)
         assert protected_against("game-2", {"native/game/include/lab/lab.hpp", "x"}, q, path, 1001.0, ch,
@@ -6243,6 +6344,64 @@ def self_test_987():
         assert taken_out("stage-1", "x", "y", riding=[]) is None and "stage-1" not in states
     finally:
         globals().update(Queue=saved[0], outcome=saved[1], log=saved[2])
+
+
+def self_test_1003():
+    """(Stage 1003) A hold said again for the same keeps its first time; another hold starts its own."""
+    saved = L.load_state
+    try:
+        L.load_state = lambda b: {"train_held": "made on Stage 827, Stage 827 not queued: make land on it", "train_held_at": 100}
+        assert held_since("stage-880", "made on Stage 827, Stage 827 not queued: make land on it", now=900) == 100
+        assert held_since("stage-880", "made on Stage 827, not landed: waits for it", now=900) == 900
+        L.load_state = lambda b: {}
+        assert held_since("stage-880", "x", now=900) == 900
+    finally:
+        L.load_state = saved
+
+
+def self_test_1004():
+    """(Stage 1004) The one branch whose change alone reaches the failing entries is the culprit; several, none, or one by
+    a header: searched."""
+    m = {"verify_golden.beer": {"sources": ["native/game/src/beer.cpp"], "data": []},
+         "lab_tests.kc.1": {"sources": ["native/game/src/kc.cpp"], "data": [], "test_file": "native/tests/game/test_kc.cpp"}}
+    a, b, c = {"branch": "stage-827"}, {"branch": "stage-936"}, {"branch": "stage-9"}
+    own = {"stage-827": ["native/game/src/beer.cpp", "native/game/src/kc.cpp"], "stage-936": ["docs/x.md"],
+           "stage-9": ["native/game/src/kc.cpp"]}
+    ch = lambda e: own[e["branch"]]
+    got = impact_culprit("M", [(a, 0), (b, 0)], ["verify_golden.beer.2", "lab_tests.kc.1"], m, ch)
+    assert got and got[0] is a, got
+    assert impact_culprit("M", [(a, 0), (c, 0)], ["lab_tests.kc.1"], m, ch) is None, "two reach it: searched"
+    assert impact_culprit("M", [(b, 0)], ["lab_tests.kc.1"], m, ch) is None, "none: searched"
+    assert impact_culprit("M", [(a, 0)], ["lab_tests.unmapped.1"], m, ch) is None, "an entry not in the map: searched"
+    own["stage-827"] = ["native/game/include/lab/lab.hpp"]
+    assert impact_culprit("M", [(a, 0), (b, 0)], ["lab_tests.kc.1"], m, ch) is None, "by a header: searched"
+
+
+def self_test_1004_bisect():
+    """(Stage 1004) A failing train bisected to the merge that brings it, in about log2(N) checks; a prefix with a
+    conflict: searched merge by merge."""
+    es = [{"branch": f"stage-{i}"} for i in range(8)]
+    for bad in range(8):
+        checks = []
+        def merged(entries, main_tip, scratch, per_entry, run=None, hold=None):
+            return "T", [(e, None) for e in entries], [], [(e, ["alum"]) for e in entries], []
+        def check(c, d, m):
+            checks.append(len(c))
+            return ["alum's points"] if any(e is es[bad] for e, _ in c) else []
+        saved = globals()["log"]
+        globals()["log"] = lambda t: None
+        try:
+            got = bisect_whose(es, "M", "s", merged=merged, check=check)
+        finally:
+            globals()["log"] = saved
+        assert got is es[bad] and len(checks) == 3, (bad, got, checks)
+    saved = globals()["log"]
+    globals()["log"] = lambda t: None
+    try:
+        assert bisect_whose(es, "M", "s", merged=lambda e, *a, **k: ("T", [], [(e[0], "conflict", [])], [], []),
+                            check=lambda *a: []) is None
+    finally:
+        globals()["log"] = saved
 
 
 def self_test_979():
