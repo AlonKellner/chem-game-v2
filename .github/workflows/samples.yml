@@ -1,0 +1,50 @@
+# (Stage 995, docs/TDD_995_EVERY_SAMPLE.md, docs/WORKFLOW.md "CI") The tests that sample their comparisons with the truth
+# (sparse(), native/tests/support/sparse.hpp), at every sample. Every gate takes each third, main's too, so what goes wrong
+# only between them was never seen (lab_tests.next_body.8, found by hand 2026-12-23). Once a day on main's newest commit,
+# what main's lands reached since it last passed so; its passes are its own (level `every`). Never a gate: no land waits.
+# Known red since Stage 679, owner Screen: lab_tests.next_body.8.0 to .2 (not left out; take this line away with the mend).
+name: samples
+on:
+  schedule:
+    - cron: "52 5 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: samples
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+  checks: read
+
+jobs:
+  decide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      go: ${{ steps.d.outputs.go }}
+    steps:
+      - id: d
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          go=true
+          if [ "${{ github.event_name }}" = schedule ]; then
+            # this commit's verdict stands: a run that judged nothing and passed would clear a red
+            last=$(gh api "repos/${{ github.repository }}/actions/workflows/samples.yml/runs?head_sha=${{ github.sha }}&status=completed" \
+              --jq '[.workflow_runs[] | select(.conclusion == "success" or .conclusion == "failure")][0].conclusion // ""' || echo "")
+            if [ "$last" = success ]; then echo "judged already: passed"; go=false; fi
+            if [ "$last" = failure ]; then echo "judged already: failed, as it stands"; exit 1; fi
+          fi
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+
+  every:
+    name: every sample
+    needs: decide
+    if: needs.decide.outputs.go == 'true'
+    uses: ./.github/workflows/gate.yml
+    with:
+      level: every
+      linux-shards: 3  # (100 runner-minutes, 58 of them next_body.8's, three parts of an hour side by side)
+      godot: false
