@@ -36,6 +36,7 @@ struct Data {
 	// (Stage 978; the inbox's q670 A, request 672) ears_m at the experiment's opening view; zoomed from it, as a camera of
 	// a fixed angle would stand to show what is shown (ears_m times the opening zoom over the zoom), between near_m and far_m
 	double near_m = 0.5, far_m = 4.0;
+	double knock_cos = 0.57735; // (Stage 980) a knock's direction to the listener: every direction's rms cosine
 	double head_m = 0.15, ears_m = 2.0, shadow_least = 0.1, shadow_deg = 150.0, reverb_s = 0.6, reverb_wet = 0.12;
 	double glide_s = 0.1; // a vessel's rates move to the frame's over this
 	double gain_glide_s = 0.03; // the volume moves to the player's over this
@@ -176,6 +177,11 @@ double grain_pa_s(double grain_g, double m_s);
 // Cremer and Heckl, Structure-Borne Sound): in the hearing's band, so short a contact (under a sample: a grain's some
 // microseconds) is the impulse rho0 J / (2 pi r m''), J the blow's momentum (g m/s), whatever the contact's time
 double tick_pa_s(double grain_g, double m_s, double glass_mm);
+// (Stage 980) a body stopped from m_s over contact_s heard at listener_m by its acceleration noise: a rigid sphere of its
+// volume, the dipole's far field rho0 a^3 cos(theta) U''(t) / (2 r c) (Koss and Alfredson 1973), its stop a half sine of
+// force (U'' half a cosine's cycle, its peak pi^2 v / (2 tau^2)), cos(theta) knock_cos (every direction's rms); its time
+// no shorter than the sphere's own 2a/c (past ka of 1 its radiation no longer grows). Returns its peak, and its time.
+double knock_pa(double volume_m3, double m_s, double contact_s, double *knock_s);
 
 // (Stage 769) the roar's pressure at the listener, Pa (root mean square), of a flame releasing `w` with its air open `air`
 double roar_pa(double w, double air);
@@ -243,6 +249,8 @@ double burble_pa(double per_s, double radius_m, double rise_m, double rho);
 struct Strike {
 	std::string id;
 	double pa_s = 0.0, contact_s = 5e-4;
+	// (Stage 980) the vessel's own stop, heard straight (its acceleration noise): its peak at listener_m (Pa) and its time
+	double knock_pa = 0.0, knock_s = 0.0;
 	std::array<double, 6> weight{};
 };
 
@@ -322,6 +330,10 @@ private:
 		int until_tune = 0;
 		int n = 0, attack = 1; // its samples made, and its swell's
 	};
+	struct Knock { // (Stage 980) a vessel stopped: half a cosine's cycle over its stop (no mean), straight to the ears
+		size_t slot = 0;
+		double pa = 0.0, at = 0.0, length = 0.0;
+	};
 	struct Pulse { // a collapse: one cycle of a sine over its time (no mean: the liquid rests after it)
 		double pa = 0.0;
 		size_t slot = 0;
@@ -363,6 +375,7 @@ private:
 	double reverb_peak_ = 0.0; // its loudest lately, falling as it should: none, its state set to exact zero
 	std::vector<Voice> rings_;
 	std::vector<Pulse> pulses_;
+	std::vector<Knock> knocks_; // (Stage 980)
 	std::vector<Burst> bursts_;
 	std::vector<Pop> pops_due_;
 	std::vector<Release> releases_due_; // (Stage 959)

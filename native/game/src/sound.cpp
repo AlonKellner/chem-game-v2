@@ -101,6 +101,7 @@ const Data &data() {
 		}
 		o.set_down_g = strike.at("set_down_g").get<double>();
 		o.tilt_rad = strike.at("tilt_rad").get<double>();
+		o.knock_cos = strike.value("knock_cos", o.knock_cos); // (Stage 980)
 		o.modes_kind = strike.at("modes_as").at("kind").get<std::string>();
 		o.modes_ml = strike.at("modes_as").at("ml").get<double>();
 		o.modes_n = strike.at("modes_as").at("n").get<int>();
@@ -278,6 +279,22 @@ double tick_pa_s(double grain_g, double m_s, double glass_mm) {
 	return d.air_kg_m3 * grain_g * 1e-3 * m_s / (2.0 * PI * d.listener_m * surface_kg_m2);
 }
 
+double knock_pa(double volume_m3, double m_s, double contact_s, double *knock_s) {
+	const Data &d = data();
+	if (knock_s != nullptr) {
+		*knock_s = 0.0;
+	}
+	if (!(volume_m3 > 0.0) || !(m_s > 0.0) || !(contact_s > 0.0)) {
+		return 0.0;
+	}
+	const double a = chem::portable::cbrt(3.0 * volume_m3 / (4.0 * PI));
+	const double tau = std::max(contact_s, 2.0 * a / d.air_sound);
+	if (knock_s != nullptr) {
+		*knock_s = tau;
+	}
+	return d.air_kg_m3 * a * a * a * d.knock_cos * (PI * PI * m_s / (2.0 * tau * tau)) / (2.0 * d.listener_m * d.air_sound);
+}
+
 double splash_pa(double ml_s, double m_s, double rho) {
 	const Data &d = data();
 	if (!(ml_s > 0.0) || !(m_s > 0.0)) {
@@ -417,7 +434,7 @@ void Mixer::set_ears(const Ears &ears) {
 }
 
 bool Mixer::silent() const {
-	return releases_due_.empty() && reverb_peak_ == 0.0 && rings_.empty() && pulses_.empty() && blows_.empty() && clicks_.empty() && strikes_due_.empty() && bursts_.empty() && pops_due_.empty() && std::none_of(tracks_.begin(), tracks_.end(), [](const Track &t) { return t.used; });
+	return releases_due_.empty() && reverb_peak_ == 0.0 && rings_.empty() && pulses_.empty() && blows_.empty() && knocks_.empty() && clicks_.empty() && strikes_due_.empty() && bursts_.empty() && pops_due_.empty() && std::none_of(tracks_.begin(), tracks_.end(), [](const Track &t) { return t.used; });
 }
 
 void Mixer::Resonator::tune(double hz, double q, double gain_at, int rate) {
@@ -557,6 +574,10 @@ void Mixer::render(float *lr, int frames, int rate) {
 			b.slot = slot;
 			blows_.push_back(b);
 			++t.voices;
+			if (k.knock_pa > 0.0 && k.knock_s > 0.0) { // (Stage 980) its own stop, straight to the ears
+				knocks_.push_back(Knock{ slot, k.knock_pa, 0.0, std::max(2.0, k.knock_s * rate) });
+				++t.voices;
+			}
 			break;
 		}
 	}
@@ -869,6 +890,15 @@ void Mixer::render(float *lr, int frames, int rate) {
 		std::erase_if(bursts_, [&](const Burst &b) {
 			const bool done = b.at >= rate * 12.0 * std::max({ d.pop_s, d.crack_s, b.noise_s }); // (e^-12: 104 dB down)
 			tracks_[b.slot].voices -= done ? 1 : 0;
+			return done;
+		});
+		for (Knock &k : knocks_) { // (Stage 980)
+			tracks_[k.slot].pops += k.pa * chem::portable::cos(PI * (k.at + 0.5) / k.length);
+			k.at += 1.0;
+		}
+		std::erase_if(knocks_, [&](const Knock &k) {
+			const bool done = k.at >= k.length;
+			tracks_[k.slot].voices -= done ? 1 : 0;
 			return done;
 		});
 		for (Click &c : clicks_) {

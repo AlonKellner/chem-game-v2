@@ -242,6 +242,9 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		k.id = v.id;
 		k.pa_s = pa_s;
 		k.contact_s = contact_s;
+		if (at < 0.0) { // (Stage 980) set down: the vessel's own stop, as a sphere of its size set down from set_down_cm
+			k.knock_pa = sound::knock_pa(v.nominal_ml * 1e-6, std::sqrt(2.0 * chem::STANDARD_GRAVITY * d.set_down_cm * 1e-2), contact_s, &k.knock_s);
+		}
 		// (Stage 832) each mode by its swing where it is struck over its modal mass (as the reference's); at its brim (a
 		// stopper, a burst) every mode; set down, its foot's whole ring its axisymmetric ones, leaning the rest
 		const double lean = chem::portable::sin(d.tilt_rad);

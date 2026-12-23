@@ -759,6 +759,60 @@ static std::pair<double, double> set_down(const char *item) {
 	return std::pair<double, double>{ heard, wall };
 }
 
+// (Stage 980) the samples (left ear) from a vessel's release on the bench on, after it is carried there at a person's pace
+static std::vector<float> set_down_heard(const char *item) {
+	std::string why;
+	auto ui = lab::Ui::open(std::string(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [)") + item + "]}", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	std::vector<float> out(2 * 800), left;
+	const auto frame = [&](bool keep) {
+		ui->frame(1.0 / 60.0);
+		ui->sound(out.data(), 800, RATE);
+		for (size_t n = 0; keep && n < 800; ++n) {
+			left.push_back(out[2 * n]);
+		}
+	};
+	for (int k = 0; k < 10; ++k) {
+		frame(false);
+	}
+	float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+	REQUIRE(ui->locate("item:v", x0, y0));
+	REQUIRE(ui->locate("square:18,7", x1, y1));
+	ui->pointer(x0, y0, true);
+	frame(false);
+	for (int k = 1; k <= 10; ++k) {
+		ui->pointer(x0 + (x1 - x0) * static_cast<float>(k) / 10.0f, y0 + (y1 - y0) * static_cast<float>(k) / 10.0f, true);
+		frame(false);
+	}
+	ui->pointer(x1, y1, false);
+	for (int k = 0; k < 30; ++k) {
+		frame(true);
+	}
+	return left;
+}
+
+TEST_CASE("sound: a beaker set down is heard on the physical scale: its own stop's knock (a sphere of its size, its acceleration noise) and its glass's ring after it, the ring as recordings of glass set down hear it beside the knock (Stage 980)") {
+	const std::vector<float> x = set_down_heard(R"({"id": "v", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [10, 7], "contents": {}})");
+	size_t at = 0;
+	for (size_t n = 0; n < x.size(); ++n) {
+		at = std::abs(x[n]) > std::abs(x[at]) ? n : at;
+	}
+	const double knock = std::abs(x[at]);
+	const size_t ms = RATE / 1000;
+	REQUIRE(at + 40 * ms < x.size());
+	double ring = 0.0;
+	for (size_t n = at + 10 * ms; n < at + 40 * ms; ++n) {
+		ring += static_cast<double>(x[n]) * static_cast<double>(x[n]) / static_cast<double>(30 * ms);
+	}
+	const double ring_db = 10.0 * std::log10(ring) - 20.0 * std::log10(knock);
+	double knock_s = 0.0;
+	const double pa = knock_pa(250e-6, std::sqrt(2.0 * 9.80665 * 0.01), 5e-4, &knock_s);
+	MESSAGE("an empty 250 mL beaker set down on wood: its knock " << pa << " Pa at 0.5 m over " << knock_s * 1e3 << " ms, heard at " << 20.0 * std::log10(knock) << " dBFS (left ear); its ring 10 to 40 ms after it " << ring_db << " dB under the knock's peak");
+	CHECK(pa == doctest::Approx(1.04).epsilon(0.05)); // (rho0 a^3 cos U'' / (2 r c), a 3.9 cm, U'' 8.7e6 m/s^3)
+	CHECK(ring_db == doctest::Approx(-13.0).epsilon(4.0 / 13.0)); // (four CC0 recordings' clean set-downs: -13 dB the median, -7 to -23)
+	CHECK(check_AU1(x.data(), 0, 0).empty());
+}
+
 TEST_CASE("sound: a set-down's blow is its momentum: a test tube set down is softer than a beaker, its floor drumming (Stage 832)") {
 	const auto [tube, tube_g] = set_down(R"({"id": "v", "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 25, "at": [10, 7], "contents": {}})");
 	const auto [empty, empty_g] = set_down(R"({"id": "v", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [10, 7], "contents": {}})");
