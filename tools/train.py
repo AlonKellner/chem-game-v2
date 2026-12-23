@@ -7830,8 +7830,10 @@ def self_test_367():
                 return run(argv, cwd)
             top, moved = points_once(d, main_tip, carried, [(e1, ["alum", "ksp"])], [(e1, ["ksp"]), (e2, ["ksp", "dry"]), (e9, ["one"])],
                                      run_records, hold)
-            assert not moved and calls[0] == "make -s core" and "verify ksp dry --record bench/verify" in calls, calls
-            assert "chem_tool verify ksp dry --times data/times.json" in calls and calls[3] == "hold alum 4", calls
+            # (Stage 1082) each record its own run, side by side
+            assert not moved and calls[0] == "make -s core" and {"verify ksp --record bench/verify",
+                                                                  "verify dry --record bench/verify"} <= set(calls), calls
+            assert "chem_tool verify ksp dry --times data/times.json" in calls and calls[4] == "hold alum 4", calls
             assert L.git("log", "-1", "--format=%s", top, cwd=d).stdout.startswith("The train: ksp, dry's records and alum's points"), top
             assert L.git("rev-parse", f"{top}^", cwd=d).stdout.strip() == tip
             # (Stage 503) the marked ones the build gives digest for digest: not made again, nor their points looked at,
