@@ -480,14 +480,15 @@ def log(text):
     print(f"{time.strftime('%m-%d %H:%M:%S')} train: {text}", flush=True)
 
 
-def enqueue(b, tip, worktree, priority=None, lane_given=None, red=False, behind=()):
+def enqueue(b, tip, worktree, priority=None, lane_given=None, red=False, behind=(), signoff=None):
     """B queued at TIP; (Stage 371) PRIORITY; (Stage 375) LANE_GIVEN, a lane given (make land LANE=game), else its
     change's; (Stage 447) RED, queued past its own gate's failure (make land LAND_RED=1); (Stage 859) BEHIND, the
     branches queued ahead it conflicts with: held until none of them is queued."""
     with Queue() as q:
         q.items = enqueued(q.items, {"branch": b, "tip": tip, "worktree": worktree, "stage": L.stage_of(b),
                                      "at": int(time.time()), "tip_at": int(time.time()), "priority": priority, "red": bool(red),
-                                     "behind": sorted(behind), **({"lane": lane_given} if lane_given else {})})
+                                     "behind": sorted(behind), **({"lane": lane_given} if lane_given else {}),
+                                     **({"signoff": signoff} if signoff else {})})  # (Stage 1018) queued by it
         place = [it["branch"] for it in q.items].index(b) + 1
     outcome(b, "queued", train_tip=tip, train_partly=None,
             train_behind=sorted(behind) or None)  # (Stage 859: land-status says whom it waits behind)

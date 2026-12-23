@@ -3,8 +3,9 @@
 ## Unreleased (2026-12-23, Stage 1018; the inbox's sign-off queues the signed tip itself)
 
 - `docs/TDD_1018_SIGNED_IS_QUEUED.md`. Tooling only: no behaviour of the lab and no record moves.
-- A stage signed by the inbox (or the user through it) is queued at the tip asked, its sign-off commit made in its
-  worktree and `make land` started there; one still signed and not queued after 30 min is an alarm to its owner.
+- A stage signed by the inbox (or the user through it) is queued at the tip asked, no session's worktree touched
+  (`land.py queue-signed`; the queue entry carries the sign-off); one still signed and not queued after 30 min is an
+  alarm to its owner. A branch's own alarms write to a scratch inbox, never the live one.
 
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
