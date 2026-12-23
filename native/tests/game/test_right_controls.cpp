@@ -176,5 +176,5 @@ TEST_CASE("right controls: an empty flask clicked onto a gas burner is refused w
 	p.ui->pointer(bx, by, true);
 	p.ui->pointer(bx, by, false);
 	p.ui->frame(1.0 / 60.0);
-	CHECK_MESSAGE(p.ui->message().find(how) != std::string::npos, "said: " << p.ui->message() << "; the flask " << p.item("flask").place);
+	CHECK_MESSAGE(p.ui->message().find(how) != std::string::npos, "said: " << p.ui->message() << "; the flask " << p.item("flask").place << " at " << p.item("flask").col << "," << p.item("flask").row << " on " << p.item("flask").on << "; the burner under " << p.item("burner").under << " at " << p.item("burner").col << "," << p.item("burner").row << "; the press there means '" << p.ui->name_at(bx, by, "item:flask") << "'; flask " << fx << "," << fy << " burner " << bx << "," << by);
 }
