@@ -228,3 +228,39 @@ needs, by time:
   - The transient: the Galerkin projection on Mason–Weaver modes of σ_b with σ read from the profile, N = 2 for the
     brief's 1 % and 3 %, and N = 8 to stay within 3e-4. Reading σ at 4N points through the kernel is the step's whole
     cost (about 90 µs at N 8). A table of σ(c) built ahead makes it under 1 µs.
+
+## The design built (the inbox, question 943, A, on the user's behalf, 2026-12-23)
+
+This supersedes "The design (A)" above, where the two differ. It follows the one model: GAME_SPEC §6 "Cells and profiles", REDESIGN §3.
+
+**No 512-part grid and no field split.** Stage 546's `Simulation::Fronts` and `lamm::carry`, and Stages 444's and 508's split, are removed. A field-ordered layer is one cell. Each dissolved species in it keeps a few-parameter shape, chosen per case as follows.
+
+**Dilute** (Mason–Weaver):
+- The rest is Boltzmann's exponential, the amount alone.
+- On the way: the rest plus Mason–Weaver's own modes, N of them, with N following its own error bound each step (1 % L1, set first). The study had N falling from 16 to 1 for BSA at 100,000 g, and N = 2 for sucrose.
+- Before τ = tD/h² of 0.005: the meniscus and floor closed forms, with no free parameter. The series cannot be summed that early.
+
+**Concentrated** (CsCl):
+- The rest is the equilibrium ODE, d ln a/dr = M(1 − v̄ρ)ω²r/RT, with the kernel's density and activity.
+- On the way: a Galerkin on the same modes, N following its bound (8 at most in the study).
+- σ is read from a table built ahead of time (GAME_SPEC's precompute rule).
+- The fix: `rest_exponents` gains d ln a±/d ln c. Without it, CsCl's rest is 1.51× too steep. With it, the gradient is 0.137 g/mL over 1.2 cm, against Ifft's 0.139.
+
+**Spin, then stop:** the floor's image, then up to 4 cosines.
+
+**Beads:** a Gaussian band at the isopycnic height (Meselson–Stahl–Vinograd), with three parameters: centre, width and amount.
+
+**Splits, and only these:**
+- a new phase;
+- a pellet or bed at random close packing (0.64 for spheres, sourced);
+- a cream, by the emulsion stages' film law;
+- a parting;
+- a shape's own fit failing: two bead bands farther apart than 3 widths become two cells, merged again when one band fits within 1 %.
+
+Never by steepness.
+
+**Reactions** in a profiled layer are summed over 8 quadrature points that hold no state, through `parts(cell)`, the read Chem's 1045 takes: each point's share of the volume and its concentrations.
+
+**Cost:** about 1 µs a step, against 12 µs a sub-step for the grid.
+
+**Records:** isopycnic, spin_a_solution and ethanol_rises (the census); readings beyond resolution go to the approvals list. The TDD states the largest N used.
