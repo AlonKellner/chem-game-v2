@@ -165,7 +165,9 @@ auto Lab::Impl::strain_walls() -> void {
 			if (!(t > 0.0) || !(a_in > 0.0) || !(a_out > 0.0)) {
 				continue;
 			}
-			const double q_out = out_w / a_out, q_in = in_w / a_in;
+			// (Stage 924) each face's heat over the glass's mean face: a bowl's outside is larger than its inside, and what passes
+			// through it steady is no heat the glass keeps (its faces' own areas would read it as a glass cooling)
+			const double a_mean = 0.5 * (a_in + a_out), q_out = out_w / a_mean, q_in = in_w / a_mean;
 			const double through = shock::through(shock::slab(q_out, q_in, t, p.conductivity), q_out, q_in, t, p.conductivity, k == 0);
 			const double fade = chem::portable::exp(-dt / std::max(shock::relax_s(t, p.conductivity, p.rho_c()), 1e-9));
 			double onset = 0.0;

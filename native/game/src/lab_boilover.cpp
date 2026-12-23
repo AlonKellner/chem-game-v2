@@ -135,9 +135,11 @@ auto Lab::Impl::swell_liquids() -> void {
 					x.boil_near = false;
 					x.boiled_over = false;
 				}
-			} else if (!x.boil_warned && liquid_cm3 > 0.0 && quarter) {
-				// before it boils: what the heat its glass passes into it now would boil off once it boils, and the most it
-				// could hold so heated that would not swell past its brim
+			}
+			if (!x.boil_warned && liquid_cm3 > 0.0 && quarter && !b.surface) {
+				// before it boils (Stage 924: its floor's bubbles not yet reaching its surface, a floor that boils under a cooler
+				// bulk among them): what the heat its glass passes into it now would boil off once it boils, and the most it could
+				// hold so heated that would not swell past its brim
 				warn_boil_over(x, *g, liquid_cm3, walls_heat_in(x, f.heat_w));
 			}
 			if (!(f.heat_w > 0.0) && !b.boiling) {
