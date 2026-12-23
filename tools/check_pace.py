@@ -554,21 +554,32 @@ def hold(tool, ids=None, jobs=6, runs=None):
 	pace = json.load(open(PACE))
 	ids = longs(pace['experiments']) if ids == ['long'] else ids or shorts(pace['experiments'])
 	got = (runs or played)(tool, ids, jobs)
-	bad, seen = 0, 0
+	bad, seen, unseen = 0, 0, 0
 	for i in ids:
 		run, rec = got.get(i), row_of(pace['experiments'], i)
 		if run is None or run.get('ended') != 'complete' or not counted(run, rec):
 			continue  # (an experiment that does not complete is its golden record's failure; no count here: nothing held)
+		every = misses(run, rec, pace['rules'])
+		# (Stage 969) what could not be compared (played from other points than its record's; no samples at 100x's cap)
+		# is said by name, is not counted as held, and fails: its record must be made again. It hid in "ok" before
+		# (Sep's alum:0, 1.40 times its record by pace-parts, held "ok"), and an `owed` row was told it was no longer dearer
+		apart = [m for k, m in every if k == 'ended']
+		if apart:
+			unseen += 1
+			for m in apart:
+				print(f'  !! pace: {i}: not compared: {m}')
+			continue
 		seen += 1
-		found = [(k, m) for k, m in misses(run, rec, pace['rules']) if k in ('work', 'owed')]
+		found = [(k, m) for k, m in every if k in ('work', 'owed')]
 		if rec.get('owed') and not found:
 			print(f"  {i}: no longer dearer than its record: make pace-work ONLY={i.partition(':')[0]} takes its `owed` out")
 		found = owed_said(found, i, rec)
 		for _, m in found:
 			print(f'  !! pace: {i}: {m}')
 		bad += bool(found)
-	print(f"check_pace: {seen} of {len(ids)} experiments' instructions held to {PACE}: " + (f'{bad} dearer' if bad else 'ok'))
-	return 1 if bad else 0
+	said = [f'{bad} dearer'] * bool(bad) + [f'{unseen} not compared'] * bool(unseen)
+	print(f"check_pace: {seen} of {len(ids)} experiments' instructions held to {PACE}: " + (', '.join(said) or 'ok'))
+	return 1 if bad or unseen else 0
 
 
 def write_work(tool, ids=None, why=None, jobs=6, runs=None, owed=None):
@@ -832,6 +843,17 @@ def self_test():
 		after = json.load(open(PACE))['experiments']
 		if got != (0, 1, 1) or (after['e']['work_all'], after['f']['work_all']) != (800, 1000):
 			print(f'check_pace --self-test: held and written: {got}, {after}')
+			bad += 1
+		# (Stage 969) other points than the record's, with and without `owed`: named, not held, not "ok", and failing;
+		# an owed one not told it is no longer dearer
+		json.dump({'rules': r9, 'experiments': {'p': {**w, 'points': 'abc'}, 'q': {**w, 'points': 'abc', 'owed': {'why': 'since Stage 1', **w}}, 'e': dict(w)}}, open(PACE, 'w'))
+		moved = {**cheap, 'points': 'abd'}
+		with contextlib.redirect_stdout(io.StringIO()) as said:
+			got = hold('t', ['p', 'q', 'e'], runs=lambda t, i, j: {'p': moved, 'q': moved, 'e': cheap})
+		text = said.getvalue()
+		if got != 1 or text.count('not compared: played from other points') != 2 or 'no longer dearer' in text \
+				or not text.rstrip().endswith('1 of 3 experiments\' instructions held to ' + PACE + ': 2 not compared'):
+			print(f'check_pace --self-test: other points in a hold: {got}, {text!r}')
 			bad += 1
 	PACE = saved
 	# (Stage 820) the parts' points against the golden record's: alike, made again (670's alum), one part left, none
