@@ -195,7 +195,11 @@ std::vector<Ring> rings_made(const glass::Vessel &v) {
 		f.floor = true;
 		f.from = 0.0;
 		f.to = top;
-		const Integrals i = integrate(v, 0.0, top);
+		// (its glass under its inside's lowest point, then its bowl's in eight: a corner's round changes its radius fast)
+		Integrals i = integrate(v, 0.0, v.floor);
+		for (int k = 0; k < 8; ++k) {
+			i.glass += integrate(v, v.floor + (top - v.floor) * k / 8.0, v.floor + (top - v.floor) * (k + 1) / 8.0).glass;
+		}
 		const double ri = v.radius_inside(v.floor + nudge), ro = v.radius_outside(top - nudge), rim = v.radius_inside(top - nudge),
 					 base = v.radius_outside(nudge);
 		f.glass_cm3 = i.glass;
