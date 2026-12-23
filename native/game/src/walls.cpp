@@ -57,7 +57,8 @@ const Data &data() {
 			const double lp = m.contains("water_permeability_cm3_dyne_s") ? m.at("water_permeability_cm3_dyne_s").get<double>() * 0.1 :
 																			 m.at("water_permeability_lmh_bar").get<double>() * 1e-3 / 3600.0 / 1e5;
 			Membrane made{ id, m.at("thickness_um").get<double>() * 1e-6, m.at("formation_factor").get<double>(), lp, m.at("holds_above_g").get<double>(), m.at("reflection").get<double>(), {} };
-			for (const auto &[species, x] : m.value("solutes", nlohmann::json::object()).items()) { // (omega mol/(dyne s) to mol/(m^2 s Pa): x 1e5)
+			const nlohmann::json solutes = m.value("solutes", nlohmann::json::object()); // (held: items() of a temporary dangles)
+			for (const auto &[species, x] : solutes.items()) { // (omega mol/(dyne s) to mol/(m^2 s Pa): x 1e5)
 				made.solutes.push_back(Membrane::Solute{ species, x.at("omega_mol_dyne_s").get<double>() * 1e5, x.at("reflection").get<double>() });
 			}
 			d.membranes.push_back(std::move(made));

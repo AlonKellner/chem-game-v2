@@ -2100,6 +2100,26 @@ within 2 %, the flux to 45.05 L m⁻² h⁻¹ within 2 % and the rejection to 99
 **Not read.** Ginzburg and Katchalsky 1963 (J. Gen. Physiol. 47, 403: Visking and wet gel cellophane's L_p, σ and ω for
 urea, glucose and sucrose) is behind its publisher's paywall and PMC's browser check; Visking tubing waits for it.
 
+## Membranes (Stage 882)
+
+GAME_SPEC §6 "A membrane", its own solutes. `data/walls.json` `membranes.visking`, regenerated cellulose dialysis tubing.
+
+- **Ginzburg and Katchalsky** (measured): Ginzburg and Katchalsky 1963 (J. Gen. Physiol. 47, 403), as Katchalsky's review
+  "Thermodynamic treatment of membrane transport" gives them (Table 1, "Properties of membranes", p. 237, its footnote d;
+  read 2026-12-23 at https://d-nb.info/1377291448/34; the paper itself is behind PMC's browser check and its publisher's
+  subscription from here). Visking dialysis tubing: L_p 3.2 × 10⁻¹¹ cm³ dyne⁻¹ s⁻¹ (3.2 × 10⁻¹² m s⁻¹ Pa⁻¹, 1.15 L m⁻² h⁻¹
+  bar⁻¹); sucrose's ω 3.9 × 10⁻¹⁵ mol dyne⁻¹ s⁻¹ (3.9 × 10⁻¹⁰ mol m⁻² s⁻¹ Pa⁻¹, P_s = ωRT 9.67 × 10⁻⁷ m/s at 25 °C)
+  and σ 0.163. The same table's urea (20.8, 0.013) and glucose (7.2, 0.123) are not in the table's species. Its
+  temperature is not in the review's table: P_s is held at 25 °C's (§20). Held by the test "measured: Visking: its
+  water's flow and sucrose's are Ginzburg and Katchalsky's terms".
+- **Its slab** (calibrated): sucrose's D in the table (5.2 × 10⁻¹⁰ m²/s, Stage 558) over its P_s, 5.38 × 10⁻⁴ m, a
+  50 µm wall (estimated: a dialysis tubing's wet wall 20 to 50 µm, Cuprophan's 20.7 µm in Sakai et al. 1987, J. Chem.
+  Eng. Japan 20, 351; Visking's own not read) at a formation factor of 10.8. A solute it does not list (a salt) crosses
+  at its D over it, and drives the water at urea's σ, 0.013 (estimated: the smallest measured; a salt's own on cellulose
+  not read).
+- **What it holds** (design): a cut-off of 12,000 g/mol, the order dialysis tubing's makers state (not read); starch's
+  chains held whole (σ 1), the table's starch a segment of one.
+
 ## A long bubble's rise in a tube (Stage 98)
 
 How fast the lighter passes the heavier within a bore (GAME_SPEC §6, Tubes): `data/flow.json`, `viana`,

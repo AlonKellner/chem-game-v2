@@ -27,12 +27,12 @@
 	"membranes": {
 		"bw30": {"thickness_um": 0.2, "formation_factor": 128000, "water_permeability_lmh_bar": 3.34, "holds_above_g": 0, "reflection": 1.0},
 		"visking": {
-			"note": "(Stage 882) regenerated cellulose dialysis tubing. Its water's and its solutes' terms Ginzburg and Katchalsky 1963's (J. Gen. Physiol. 47, 403), as Katchalsky's review gives them (Table 1, p. 237): L_p 3.2e-11 cm3/(dyne s); each solute's omega, mol/(dyne s), and sigma. Its slab (thickness times formation) calibrated: what crosses unlisted at its D over it as the listed ones at their own, about. Starch's chains are held whole (the table's starch is a segment of one).",
+			"note": "(Stage 882) regenerated cellulose dialysis tubing. Its water's and its solutes' terms Ginzburg and Katchalsky 1963's (J. Gen. Physiol. 47, 403), as Katchalsky's review gives them (Table 1, p. 237): L_p 3.2e-11 cm3/(dyne s); each solute's omega, mol/(dyne s), and sigma. Its slab (thickness times formation) calibrated so sucrose's D over it is its own permeability: an unlisted solute crosses at its D over it, driving the water at urea's reflection (the smallest measured; a salt's ions are as small). Starch's chains are held whole (the table's starch is a segment of one).",
 			"thickness_um": 50,
-			"formation_factor": 7.6,
+			"formation_factor": 10.8,
 			"water_permeability_cm3_dyne_s": 3.2e-11,
 			"holds_above_g": 12000,
-			"reflection": 1.0,
+			"reflection": 0.013,
 			"solutes": {
 				"sucrose_aq": {
 					"omega_mol_dyne_s": 3.9e-15,

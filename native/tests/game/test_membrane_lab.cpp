@@ -81,3 +81,41 @@ TEST_CASE("a bench's membrane between two sides: water runs to the salt, the sid
 	CHECK(none == nullptr);
 	CHECK(why.find("no membrane") != std::string::npos);
 }
+
+TEST_CASE("measured: Visking: its water's flow and sucrose's are Ginzburg and Katchalsky's terms (Stage 882)") {
+	// Ginzburg and Katchalsky 1963, as Katchalsky's review gives them (Table 1, p. 237): L_p 3.2e-11 cm3/(dyne s); sucrose's
+	// omega 3.9e-15 mol/(dyne s), sigma 0.163. In SI: L_p x 0.1 m/(s Pa); omega x 1e5 mol/(m2 s Pa)
+	const lab::walls::Membrane *m = lab::walls::membrane("visking");
+	REQUIRE(m != nullptr);
+	CHECK(m->water_permeability == doctest::Approx(3.2e-12).epsilon(1e-12));
+	const lab::walls::Membrane::Solute *sucrose = nullptr;
+	for (const lab::walls::Membrane::Solute &x : m->solutes) {
+		sucrose = x.species == "sucrose_aq" ? &x : sucrose;
+	}
+	REQUIRE(sucrose != nullptr);
+	CHECK(sucrose->omega == doctest::Approx(3.9e-10).epsilon(1e-12));
+	CHECK(sucrose->reflection == doctest::Approx(0.163).epsilon(1e-12));
+	// a 0.1 M sucrose's van 't Hoff osmotic pressure against water: J_s = omega dPi at no water's flow (about 9.7e-5
+	// mol m-2 s-1); its water's flow under a bar with no difference of solutes, L_p dP (1.15 L m-2 h-1)
+	CHECK(sucrose->omega * chem::GAS_CONSTANT * KELVIN * 100.0 == doctest::Approx(9.67e-5).epsilon(0.005));
+	CHECK(m->water_permeability * 1e5 * 1e3 * 3600.0 == doctest::Approx(1.152).epsilon(0.001));
+	// its slab passes sucrose by its D at its own permeability (the calibration: docs/DATA_SOURCES.md, Membranes)
+	const chem::SpeciesTable &table = chem::builtin_species();
+	CHECK(chem::diffusion(table, table.find("sucrose_aq"), KELVIN) / (m->thickness_m * m->formation) == doctest::Approx(sucrose->omega * chem::GAS_CONSTANT * KELVIN).epsilon(0.03));
+}
+
+TEST_CASE("a bench's Visking between two sides: sucrose crosses and draws water; its own solutes saved and read back (Stage 882)") {
+	const std::string bench = R"({"format": "chem-bench/2", "readings": "instruments", "seed": 1, "grid": [56, 30], "room": {"celsius": 25, "air_mol": 1000},
+		"items": [{"id": "pot", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [16, 22],
+		"sides": {"share": 0.5, "membrane": "visking", "left": [{"water": {"g": 80.0}, "sucrose_aq": {"mol": 0.008}}], "right": [{"water": {"g": 80.0}}]}}]})";
+	std::string why;
+	auto lab = lab::Lab::open(bench, why);
+	REQUIRE_MESSAGE(lab, why);
+	REQUIRE(lab->advance(200, why));
+	auto again = lab::Lab::load(lab->save(), why);
+	REQUIRE_MESSAGE(again, why);
+	CHECK(again->digest() == lab->digest());
+	REQUIRE(lab->advance(200, why));
+	REQUIRE(again->advance(200, why));
+	CHECK(again->digest() == lab->digest()); // (the same membrane: its solutes read back)
+}
