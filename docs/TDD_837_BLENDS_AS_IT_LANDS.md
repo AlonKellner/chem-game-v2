@@ -81,3 +81,23 @@ Every tube ends with today's solid. The blend time is 1.8 to 2.5 s.
 
 Not done: the fresh part is not in the saved state, nor carried when a layer moves; P1 does not yet speak of the blended part; the
 invariants' verdict on a run with it on.
+
+## The verdict of the smoothness walk (2026-12-23): the jumps are the screen's, not the chemistry's
+
+`chem_tool smooth alkaline_earths` on Stage 828's data: 9 changes at once today, 7 with the prototype (6 of the nine, and `x_oh` new). The same 7
+with the fresh part carried in the save.
+
+Why, by what the renderer was handed (a trace in `optics_scene.cpp`, `sr_so4`): the first solid it ever draws is the finished pour's.
+
+| | Liquid drawn | Solid drawn with it |
+|---|---|---|
+| today | 2.003 mL, on its way to 4.007 | 35.67 mg, all of it |
+| the prototype | 2.003 mL | 11.41 mg, all there is as the pour ends |
+
+The kernel's own first step is 1.19 mg today and 0.0064 mg with the prototype, and no frame shows either. A click's pour runs all its steps
+in one command (`cmd_pour`); the liquid's level is then eased on the screen, what is in it is not. In a played-back run the command is simply
+done by the next frame (`Ui::Impl::act_beside`); in the live game it runs beside the frames and views in between can be shown: how many a player
+sees was not measured. Where the level is eased was not found in the time given.
+
+Flaw found in the prototype: a solid's grains are counted once, by what forms in its first step. The less forms first, the fewer and larger they
+end: strontium sulfate's 17.7 um against 3.1. Today's count depends on the first step's length in the same way.

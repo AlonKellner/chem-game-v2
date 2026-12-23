@@ -24,6 +24,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <cmath>
+#include <cstdio>
 #include <map>
 #include <string>
 #include <tuple>
@@ -2787,6 +2788,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				}
 				// (Stage 500: of several solids, what is held up is the cloud's own grains, not a share of all of theirs)
 				const double haze = (own_cloud ? 1.0 : held_up) * shades * std::max(extinction_cm2, 0.0) / v.liquid_ml;
+				if (static const bool trace = std::getenv("CHEM_FRESH_TRACE") != nullptr; trace) { // PROTOTYPE (Stage 837)
+					std::fprintf(stderr, "HAZE %s haze %.4g /cm held_up %.3g shades %.3g own %d solid %.4g mg liquid %.4g mL grain %.3g um floc %.3g um flocs/mL %.3g fine %.3g\n", v.id.c_str(), haze, held_up, shades, own_cloud ? 1 : 0, 1e3 * solid_g, v.liquid_ml, v.grain_um, v.floc_um, v.flocs_per_ml, v.fine_share);
+				}
 				// (Stage 316, GAME_SPEC §11 A precipitate's flocs) clumped, its flocs drawn falling, each at its true size: its
 				// solids' haze (MORE's x, under its front) is then theirs, drawn as bubbles are, at their number, radius and
 				// fall (as finely as bubbles')

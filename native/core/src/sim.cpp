@@ -4525,6 +4525,10 @@ void Simulation::settle() {
 				const SpeciesId id{ static_cast<int32_t>(s) };
 				if (!table.species(id).wall && table.species(id).phase == Phase::Solid) {
 					mg += static_cast<double>(cell.amount[s]) * MOL_PER_QUANTUM * static_cast<double>(table.molar_mass_ug(id)) * 1e-3;
+					const double here = static_cast<double>(cell.amount[s]) * MOL_PER_QUANTUM * static_cast<double>(table.molar_mass_ug(id)) * 1e-3;
+					const double n = s < cell.particles.size() ? static_cast<double>(cell.particles[s]) : 0.0;
+					const double um = n > 0.0 ? 1e6 * std::cbrt(6.0 / 3.14159265358979323846 * static_cast<double>(cell.amount[s]) * MOL_PER_QUANTUM * table.species(id).molar_volume / n) : 0.0;
+					std::fprintf(stderr, "SOLID %llu cell %d %s %.6g mg n %.4g d %.4g um in %.4g mL dt %.4g\n", static_cast<unsigned long long>(world_.step()), c, std::string(table.species(id).id).c_str(), here, n, um, 1e6 * liquid_m3_of(table, cell, 298.15), step_seconds_);
 				}
 			}
 		}
