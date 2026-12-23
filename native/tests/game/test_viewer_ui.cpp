@@ -9,6 +9,8 @@
 
 #include <doctest/doctest.h>
 
+#include "reach.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <fstream>
@@ -56,7 +58,7 @@ struct Hand {
 			frame();
 		}
 	}
-	void point(const std::string &what, float &px, float &py) { REQUIRE_MESSAGE(ui->locate(what, px, py), "not on the screen: " << what); }
+	void point(const std::string &what, float &px, float &py) { REQUIRE_MESSAGE(reach::locate(*ui, what, px, py), "not on the screen: " << what); }
 	// the pointer to a place over `frames` frames, as a hand moves it (eased), the button as it is
 	void move_to(float tx, float ty, int frames = 30) {
 		const float sx = x, sy = y;
@@ -68,9 +70,11 @@ struct Hand {
 		}
 	}
 	void move_to(const std::string &what, int frames = 30) {
-		float tx = 0, ty = 0;
-		point(what, tx, ty);
-		move_to(tx, ty, frames);
+		std::vector<std::array<float, 2>> way; // (Stage 679: by a booknote, where it is in a shut panel)
+		REQUIRE_MESSAGE(reach::way_to(*ui, what, x, y, down, way), "not on the screen: " << what);
+		for (size_t k = 0; k < way.size(); ++k) {
+			move_to(way[k][0], way[k][1], k + 1 == way.size() ? frames : 10);
+		}
 	}
 	void press() {
 		down = true;
@@ -252,8 +256,8 @@ TEST_CASE("viewer: the reading is the light there: the wall's light, and a blue 
 	float fx = 0, fy = 0;
 	h.point("item:burner", fx, fy);
 	// (the flame stands on the burner's top, 21 px tall wide open: the probe low in it, where it is widest; squares of
-	// 20 px, everything at the bench's half scale, Stage 134)
-	h.must(std::string(R"({"do":"probe","viewer":"viewer","at":[)") + std::to_string((fx - 260.0f) / 20.0f) + "," + std::to_string((fy - 0.5f * (13.0f + 8.0f) - 120.0f) / 20.0f) + "]}");
+	// 20 px, everything at the bench's half scale, Stage 134; the bench's corner at 400, 440 since Stage 679)
+	h.must(std::string(R"({"do":"probe","viewer":"viewer","at":[)") + std::to_string((fx - 400.0f) / 20.0f) + "," + std::to_string((fy - 0.5f * (13.0f + 8.0f) - 440.0f) / 20.0f) + "]}");
 	h.frame();
 	h.read_for(64);
 	const std::array<double, lab::SPECTRUM_NM> flame = h.probe().curve();

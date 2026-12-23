@@ -1,5 +1,6 @@
 // spectro, holders, item_view, bubbles, pistons, layers, item, move (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
+#include "lab/shock.hpp"
 #include "kinds.hpp"
 #include "lab/reasons.hpp"
 
@@ -592,6 +593,10 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 	v.submitted = item.submitted;
 	v.slot = item.slot;
 	v.burst = item.burst;
+	v.strain = item.strain;
+	v.cracked = item.cracked;
+	v.crack_cm = item.crack_cm;
+	v.crack_grown = item.cracked ? std::clamp(chem::ticks_seconds(world().ticks() - item.crack_ticks) / shock::crack().grows_s, 0.0, 1.0) : 0.0;
 	v.screwed = item.screwed;
 	v.chamber = chamber_of(item) != nullptr; // (Stage 101)
 	v.pumping = item.pumping;
@@ -744,6 +749,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 				v.displaced_ml = m.displaced_cm3(index, m.shape_with(index, g).level(v.condensed_ml));
 			}
 		}
+		v.swell_ml = item.swell * 1e6; // (Stage 768)
 		for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 			if (cell.amount[s] == 0) {
 				continue;
@@ -1017,6 +1023,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		v.light_kj = item.gas.light_j * 1e-3;
 		v.released_w = m.released_w(item.cell);
 		v.plume_w = m.edge_w(item.gas.plume, item.cell);
+		v.gas_mol_s = item.valve > 0.0 ? m.gas_of(item, item.valve).mol_s : 0.0; // (Stage 769)
 		if (!item.gas.make.empty()) { // (Stage 565) a cartridge's can; (Stage 595) a Meker's on the main, no can
 			v.make = item.gas.make;
 			const flame::Bunsen &make = m.make_of(item);
@@ -1107,17 +1114,20 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 // bubbles spread to as they rise from a rod (seen either side of the rod, which stands in front of it)
 constexpr double PLUME_RADIUS_M = 0.008;
 
-auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const -> void {
+// (Stage 45; Stage 768: the step's boil-over reads it too) what a vessel's floor is under its liquid: the heat it passed
+// in the last step (its contacts' flows, a burner's under a vessel with no rings), its depth, its pressure; false for
+// one with no water in it on the bench, upright
+auto Lab::Impl::floor_now(const Item &item, double kelvin, bubbles::Floor &f) const -> bool {
 	const CellState &cell = world().snapshot_cell(item.cell);
 	if (item.place != Place::Bench || item.inverted || item.pours_into >= 0 || cell.amount[static_cast<size_t>(builtin::water.index)] <= 0) {
-		return;
+		return false;
 	}
 	const glass::Vessel *g = glass::find(item.glassware, item.nominal_ml);
 	const Fill fill = fill_of(table(), cell, kelvin, &world().meta(item.cell));
 	if (g == nullptr || !fill.defined) {
-		return;
+		return false;
 	}
-	bubbles::Floor f;
+	f = bubbles::Floor{};
 	f.table = &table(); // (Stage 148)
 	const double r = g->radius_inside(g->floor + 1e-3) * 1e-2; // m
 	f.floor_m2 = 3.14159265358979323846 * r * r;
@@ -1128,13 +1138,19 @@ auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const
 	f.water_activity = activity(table(), cell, builtin::water, &world().meta(item.cell));
 	f.nucleating = item.floor_nucleating;
 	f.level = !knob_on(item, knobs::Knob::PressureHead); // (Stage 428)
+	f.heat_w = floor_heat_w(item);
+	return true;
+}
+
+auto Lab::Impl::floor_heat_w(const Item &item) const -> double {
+	double heat_w = 0.0;
 	const StepFlows &flows = sim->flows();
 	const std::span<const Edge> edges = world().edges();
 	for (const Item::Contact &c : item.contacts) { // (Stage 53) what its floor passed into its column
 		const size_t slot = static_cast<size_t>(c.edge.index) * PROCESSES + static_cast<size_t>(Process::Heat);
 		if (c.ring == 0 && c.edge.index >= 0 && slot < flows.energy.size()) {
 			const Edge &e = edges[static_cast<size_t>(c.edge.index)];
-			f.heat_w += (e.b == c.cell ? 1.0 : -1.0) * static_cast<double>(flows.energy[slot]) * JOULE_PER_QUANTUM / sim->flows_seconds();
+			heat_w += (e.b == c.cell ? 1.0 : -1.0) * static_cast<double>(flows.energy[slot]) * JOULE_PER_QUANTUM / sim->flows_seconds();
 		}
 	}
 	for (const Item &b : items) {
@@ -1146,9 +1162,19 @@ auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const
 		const std::vector<CellId> column = layers_of(item);
 		const bool ours = e.a == item.cell || e.b == item.cell || std::find(column.begin(), column.end(), e.a) != column.end();
 		if (ours && slot < flows.energy.size()) {
-			f.heat_w += (e.b == item.cell ? 1.0 : -1.0) * static_cast<double>(flows.energy[slot]) * JOULE_PER_QUANTUM / sim->flows_seconds();
+			heat_w += (e.b == item.cell ? 1.0 : -1.0) * static_cast<double>(flows.energy[slot]) * JOULE_PER_QUANTUM / sim->flows_seconds();
 		}
 	}
+	return heat_w;
+}
+
+auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const -> void {
+	bubbles::Floor f;
+	if (!floor_now(item, kelvin, f)) {
+		return;
+	}
+	const CellState &cell = world().snapshot_cell(item.cell);
+	const StepFlows &flows = sim->flows();
 	// the gas its rated reactions made this step in the liquid, at its temperature and pressure. (Stage 316) A vapour of
 	// its own liquid (water's from a hydroxide's dehydration) condenses in it under its boiling point and leaves in no
 	// bubble of its own: what boils is the heat's (bubbles::boil)
@@ -1223,6 +1249,10 @@ auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const
 	f.gas_m3_s = gas_mol * GAS_CONSTANT * kelvin / f.pressure_pa / sim->flows_seconds();
 	const bubbles::Bubbles b = bubbles::boil(f);
 	v.depth_cm = f.depth_m * 100.0;
+	if (const glass::Vessel *g = glass::find(item.glassware, item.nominal_ml); g != nullptr && item.swell > 0.0) {
+		// (Stage 768) swollen by its vapour: its bubbles to its swollen surface
+		v.depth_cm = std::max(g->level(fill_of(table(), cell, kelvin, &world().meta(item.cell)).condensed * 1e6 + item.swell * 1e6) - g->floor, v.depth_cm);
+	}
 	v.floor_c = b.floor_c;
 	v.floor_boils_c = b.saturation_floor_c;
 	v.boiling = b.boiling;
@@ -1250,6 +1280,8 @@ auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const
 	v.liquid_nu = liquid.nu;
 	v.liquid_pa = f.pressure_pa;
 	v.subcooled_pa = std::max(f.pressure_pa - f.water_activity * bubbles::saturation_pressure(kelvin, &table()), 0.0);
+	v.subcooled_k = b.boiling ? std::max(b.saturation_top_c - f.bulk_c, 0.0) : 0.0;
+	v.steam_void = b.boiling && f.depth_m > 0.0 ? b.holdup_floor * std::min(b.end_m / f.depth_m, 1.0) / (b.exponent + 1.0) : 0.0;
 }
 
 // (Stage 369, GAME_SPEC §11 Steam over a mouth) what an open mouth sends out into the room, a second: each gas by the
@@ -1662,6 +1694,7 @@ auto Lab::Impl::layers_into(const Item &x, ItemView &v) const -> void {
 	const std::vector<std::vector<CellId>> chains = chains_of(x);
 	v.split = chains.size() == 2 ? world().meta(chains[0].front()).share : 0.0;
 	v.divider_mm = v.split > 0.0 ? world().meta(chains[0].front()).divider.thickness * 1e3 : 0.0;
+	v.split_held = v.split > 0.0 && world().meta(chains[0].front()).held;
 	if (v.split > 0.0) {
 		// (Stage 112) the gradient across: its mean age over the side edges whose layers face each other, and what is
 		// dissolved's diffusion, by its moles, at the vessel's temperature
