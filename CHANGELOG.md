@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-23, Stage 1030; a Godot run with no player plays no sound)
-
-- `docs/TDD_1030_HIDDEN_RUNS_SILENT.md`. Tooling only: no behaviour of the lab and no record moves.
-- Every run under `tools/slots.py gpu` starts Godot with `--audio-driver Dummy`, as its window is hidden: no sound on the
-  speakers (`GPU_AUDIO=1` or `GPU_WINDOW=1`: heard); `make run` keeps its sound.
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -27,6 +21,12 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.1030.0 (2026-12-23, Stage 1030; a Godot run with no player plays no sound)
+
+- `docs/TDD_1030_HIDDEN_RUNS_SILENT.md`. Tooling only: no behaviour of the lab and no record moves.
+- Every run under `tools/slots.py gpu` starts Godot with `--audio-driver Dummy`, as its window is hidden: no sound on the
+  speakers (`GPU_AUDIO=1` or `GPU_WINDOW=1`: heard); `make run` keeps its sound.
 
 ## 0.1022.2 (2026-12-23, Stage 1015; a gate run an ask cites is checked)
 
