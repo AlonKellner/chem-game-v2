@@ -36,6 +36,12 @@ burner on the bench changes the picture at once about 0.8 s after (two SM1 rows,
   (not the view's clock, which can step a whole lab step at once).
 - Kept: the Bunsen's flames, its puffing (a premixed flame's own, measured), every rung but spirit's.
 
+**What it shows otherwise.** Steady, a settled ethanol flame (burning 1.38, its wick up) stands 35 px, about 40 mm:
+short of a flask on its tripod, 51 mm over the wick, which only its puffs reached before. Stage 616's test that it meets
+the flask is now that its box never passes through it. The heat the flask takes is the lab's and does not move. Whether
+a spirit flame should reach the flask is asked of the user's eye (a wick flame of 6 mm is some 4-5 cm in the
+literature: the solved flames are known short, 12-35 % of Roper, T-BURN-L1).
+
 ## 4. Tests (each failed on main first: run 51406404221)
 
 - `test_flame_flicker.cpp`: each spirit fuel at shares 0.65, 1.0 and 1.32 the same at every phase over 2 s (on main:
