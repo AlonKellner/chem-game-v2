@@ -47,3 +47,6 @@ The other 13 stay under the margin on the Mac too: they cost less now than their
 
 To do before it may refuse, shown to the inbox first: a day's false alarms on main against what `main_holds.py` counts on
 the Mac for the same tips. A ratio is measured again when either compiler changes.
+
+And (Watch, Stage 1074): a land's hold lets an experiment through where main itself is as dear (`PACE_BESIDE`, main's own figures). This
+job has none, and while it only reports it needs none. Before it refuses a branch it must have them, or say "main's own?".
