@@ -254,6 +254,8 @@ TEST_CASE("column weight: a stir mixing a stratified column raises its potential
 	step(b);
 	step(b);
 	const double watts = 1e-3;
+	// (Stage 697) the work's law alone, at once (M12 off): blending in its own time, the work pays for less (test_blending.cpp)
+	REQUIRE(b.sim->world().set_ideal(b.top, ideal_bit(Ideal::Blended)) == Refusal::None);
 	REQUIRE(b.sim->world().set_stirring(b.top, watts) == Refusal::None);
 	const int steps = 6;
 	int64_t taken = 0;
