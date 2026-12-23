@@ -3,11 +3,22 @@
 #include "kinds.hpp"
 #include "schema_check.hpp"
 
+#include "chem/builtin_ids.hpp"
 #include "chem/grades.hpp"
 
 #include <algorithm>
 
 namespace lab {
+
+inline namespace lab_impl {
+
+chem::CellMeta::Divider porous_divider(const chem::SpeciesTable &table, double kelvin) {
+	const walls::Divider &d = walls::divider();
+	return chem::CellMeta::Divider{ d.thickness_m, d.formation,
+		walls::bed_conductivity(chem::solvent_at(table, kelvin).k, table.species(chem::builtin::glass).conductivity, d.porosity, walls::SPHERES) };
+}
+
+} // namespace lab_impl
 
 // (Stage 110) a rod's loss to a still room's air by natural convection from its side, W/(m^2 K) (design: some 10 about a
 // thin rod)
@@ -540,7 +551,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				continue;
 			}
 			if (kind != "vessel" && kind != "balloon" && kind != "stopper") {
-				why = "item \"" + item.id + "\": a kind is vessel, balloon, stopper, burner, viewer, thermal, balance, spectrophotometer, electrode, multimeter, supply, led, resistor, rack, centrifuge, refractometer or density_meter";
+				why = "item \"" + item.id + "\": a kind is vessel, balloon, stopper, burner, viewer, thermal, balance, spectrophotometer, electrode, multimeter, supply, led, resistor, rack, centrifuge, refractometer, density_meter or black_card";
 				return nullptr;
 			}
 			if (j.contains("label") && !j.at("label").is_string()) {

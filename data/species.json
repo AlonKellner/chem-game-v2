@@ -318,6 +318,17 @@
 		{"id": "isopropanol_vapour", "formula": "C3H8O", "phase": "g", "smiles": "CC(C)O", "thermo": {"hf_kj": -270.968, "cp": 83.21, "s0": 311.25}, "air_diffusion": {"cm2_s": 0.104, "exponent": 1.75}},
 		{"id": "dodecyl_sulfate_ion", "formula": "C12H25SO4-1", "phase": "aq", "smiles": "CCCCCCCCCCCCOS(=O)(=O)[O-]", "ions": {"C12H25SO4-1": 1}, "volume_cm3": 249.75, "thermo": {"hf_kj": -1135.832, "cp": 619.95, "s0": 370.88}},
 		{"id": "sodium_dodecyl_sulfate", "formula": "NaC12H25SO4", "phase": "s", "smiles": "CCCCCCCCCCCCOS(=O)(=O)[O-].[Na+]", "density": 1.497, "thermo": {"hf_kj": -1375.952, "cp": 450.0, "s0": 450.0}},
-		{"id": "quartz", "formula": "SiO2", "phase": "s", "form": "quartz", "density": 2.65, "thermo": {"hf_kj": -910.86, "cp": 44.58, "s0": 41.46}}
+		{"id": "quartz", "formula": "SiO2", "phase": "s", "form": "quartz", "density": 2.65, "thermo": {"hf_kj": -910.86, "cp": 44.58, "s0": 41.46}},
+		{"id": "chlorine", "formula": "Cl2", "phase": "g", "thermo": {"hf_kj": 0, "cp": 33.907, "s0": 223.066}, "air_diffusion": {"cm2_s": 0.128, "exponent": 1.75}},
+		{"id": "bromine_vapour", "formula": "Br2", "phase": "g", "thermo": {"hf_kj": 30.907, "cp": 36.02, "s0": 245.463}, "air_diffusion": {"cm2_s": 0.0932, "exponent": 1.75}},
+		{"id": "chlorine_aq", "formula": "Cl2", "phase": "aq", "volume_cm3": 45.4, "thermo": {"hf_kj": -23.4, "cp": 26.36, "s0": 121}},
+		{"id": "bromine_aq", "formula": "Br2", "phase": "aq", "volume_cm3": 51.5, "thermo": {"hf_kj": -2.59, "cp": 75.689, "s0": 130.5}},
+		{"id": "bromide_ion", "formula": "Br-1", "phase": "aq", "ions": {"Br-1": 1}, "volume_cm3": 24.85, "thermo": {"hf_kj": -121.55, "cp": 74.55, "s0": 82.4}},
+		{"id": "tribromide_ion", "formula": "Br3-1", "phase": "aq", "ions": {"Br3-1": 1}, "volume_cm3": 51.5, "thermo": {"hf_kj": -130.42, "cp": 239.78, "s0": 215.5}},
+		{"id": "hypochlorite_ion", "formula": "ClO-1", "phase": "aq", "ions": {"ClO-1": 1}, "volume_cm3": 0.7, "thermo": {"hf_kj": -107.1, "cp": 100.03, "s0": 42}},
+		{"id": "hypochlorous_acid", "formula": "HClO", "phase": "aq", "basis": {"ClO-1": 1, "H+1": 1}, "volume_cm3": 28.4, "thermo": {"hf_kj": -120.9, "cp": 38.07, "s0": 142}},
+		{"id": "hypobromite_ion", "formula": "BrO-1", "phase": "aq", "ions": {"BrO-1": 1}, "volume_cm3": 0.4, "thermo": {"hf_kj": -94.1, "cp": 99.2, "s0": 42}},
+		{"id": "hypobromous_acid", "formula": "HBrO", "phase": "aq", "basis": {"BrO-1": 1, "H+1": 1}, "volume_cm3": 28.3, "thermo": {"hf_kj": -113.0, "cp": 37.66, "s0": 142}},
+		{"id": "pentabromide_ion", "formula": "Br5-1", "phase": "aq", "ions": {"Br5-1": 1}, "volume_cm3": 103.0, "thermo": {"hf_kj": -142.3, "cp": 315.47, "s0": 316.7}}
 	]
 }
