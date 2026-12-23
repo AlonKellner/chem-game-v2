@@ -143,6 +143,9 @@ def read(path, default=""):
         return default
 
 
+NOTHING_EXPECTED = "no tutorial to play"  # (Stage 863) what a run that writes no record says
+
+
 def remote_records(ids, approved, later, remote=None, root=None):
     """IDS' records made on the runners and written into bench/verify here: {id: (code, output)}, as `record` gives
     them (LATER: one kept for a move beyond its resolution is listed for the user, here). REMOTE(command, ids) -> the
@@ -155,7 +158,8 @@ def remote_records(ids, approved, later, remote=None, root=None):
         d = next((os.path.join(r, i) for r in [where] if r and os.path.isdir(os.path.join(r, i))), None)
         if d is None:
             for at, _, _ in os.walk(where or "/nonexistent"):
-                if os.path.basename(at) == i and os.path.isdir(os.path.join(at, "files")):
+                # (Stage 863) or its code alone: an experiment whose run wrote nothing (no tutorial to play: 12 of 731's)
+                if os.path.basename(at) == i and any(os.path.exists(os.path.join(at, x)) for x in ("files", "code1")):
                     d = at
                     break
         if d is None:
@@ -167,6 +171,16 @@ def remote_records(ids, approved, later, remote=None, root=None):
                                             read(os.path.join(d, "out2.txt")))] if second else []))
         code, said = recorded(i, ["remote", i], later and not approved, run=lambda c: next(answers, (code1, out1)))
         files = os.path.join(d, "files")
+        # (Stage 863; the inbox, request 477) a run that wrote nothing passes only where nothing was expected: no record
+        # of it here, and its run says why. One with a record here that wrote none is an error naming it
+        wrote = os.path.isdir(files) and any(from_runner(f, i) for f in os.listdir(files))
+        if not wrote and code == 0:
+            had = os.path.exists(os.path.join(root or ROOT, RECORDS, f"{i}.jsonl"))
+            if had or NOTHING_EXPECTED not in out1:
+                done[i] = (2, f"{i}: its run on the runners passed but wrote no record" + (
+                    f", and {RECORDS}/{i}.jsonl exists: a record that should have come back did not\n" if had else
+                    f", and did not say why ('{NOTHING_EXPECTED}')\n"))
+                continue
         for f in sorted(os.listdir(files)) if os.path.isdir(files) else []:
             if not from_runner(f, i):
                 print(f"records_fan: {f} from the runners refused: a timing record, the Mac's (make pace-parts)",
@@ -297,6 +311,14 @@ def self_test():
                 tempfile.TemporaryDirectory() as lists2:
             os.environ["CHEM_APPROVALS"] = lists2  # (a list like one taken already is not listed again)
             os.makedirs(os.path.join(root, RECORDS))
+            # (Stage 863) runs that wrote nothing, their codes alone: iodine expected nothing (no record, and says why);
+            # dew has a record here, and mercury says no why: both errors
+            open(os.path.join(root, RECORDS, "dew.jsonl"), "w").write("dew digests\n")
+            for i, out1 in (("iodine", "ok iodine (opened; no tutorial to play)\n"), ("dew", "ok dew (opened; no tutorial to play)\n"),
+                            ("mercury", "ok mercury\n")):
+                os.makedirs(os.path.join(back, ".ci", "out", i))
+                open(os.path.join(back, ".ci", "out", i, "code1"), "w").write("0\n")
+                open(os.path.join(back, ".ci", "out", i, "out1.txt"), "w").write(out1)
             for i, code1, out1, code2 in (("a", 0, "golden     a: the same\n", None), ("ksp", 1, said, 0)):
                 os.makedirs(os.path.join(back, ".ci", "out", i, "files"))
                 open(os.path.join(back, ".ci", "out", i, "files", f"{i}.jsonl"), "w").write(f"{i} digests\n")
@@ -307,8 +329,12 @@ def self_test():
                     open(os.path.join(back, ".ci", "out", i, "code2"), "w").write(f"{code2}\n")
                     open(os.path.join(back, ".ci", "out", i, "out2.txt"), "w").write("golden     ksp: recorded\n")
             asked = []
-            got = remote_records(["a", "ksp", "gone"], False, True, remote=lambda c, ids: (asked.append(c), back)[1], root=root)
+            got = remote_records(["a", "ksp", "gone", "iodine", "dew", "mercury"], False, True,
+                                 remote=lambda c, ids: (asked.append(c), back)[1], root=root)
             assert got["a"] == (0, "golden     a: the same\n") and got["ksp"][0] == 0 and got["gone"][0] == 2, got
+            assert got["iodine"][0] == 0, got  # (Stage 863: nothing expected)
+            assert got["dew"][0] == 2 and "dew.jsonl exists" in got["dew"][1], got  # (a record that did not come back)
+            assert got["mercury"][0] == 2 and "did not say why" in got["mercury"][1], got
             assert open(os.path.join(root, RECORDS, "ksp.jsonl")).read() == "ksp digests\n"
             assert not os.path.exists(os.path.join(root, RECORDS, "a.points.jsonl")), "a points file from a runner"
             assert from_runner("a.readings.jsonl", "a") and not from_runner("a.points.jsonl", "a")
