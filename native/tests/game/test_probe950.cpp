@@ -35,7 +35,7 @@ TEST_CASE("probe950 freezing_point (Stage 950)") {
 			was_step = p.ui->tutorial()->view().step;
 			std::printf("P950 tutorial step %d at %.4f\n", was_step + 1, t);
 		}
-		if (!((t > 77.5 && t < 80.0) || (t > 550.0 && t < 552.0))) {
+		if (!((t > 72.0 && t < 86.0) || (t > 204.0 && t < 211.0) || (t > 228.0 && t < 233.0))) {
 			return;
 		}
 		for (const lab::ItemView &v : lab.view().items) {
@@ -77,7 +77,7 @@ TEST_CASE("probe950 freezing_point (Stage 950)") {
 			shown = t;
 			std::printf("P950 at %.2f step %lld\n", t, static_cast<long long>(lab.step()));
 		}
-		if (!((t > 77.5 && t < 80.0) || (t > 550.0 && t < 552.0))) {
+		if (!((t > 72.0 && t < 86.0) || (t > 204.0 && t < 211.0) || (t > 228.0 && t < 233.0))) {
 			return;
 		}
 		for (const lab::ItemView &v : lab.view().items) {
