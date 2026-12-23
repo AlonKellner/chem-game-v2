@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-23, Stage 1007; a compiler cache a newer one replaced is deleted)
-
-- `docs/TDD_1007_CACHES_REPLACED.md`. Tooling only: no behaviour of the lab changes and no record moves.
-- GitHub's 10 GB of caches held two generations of the Linux ones, and dropped Windows'.
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -26,6 +21,11 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.1009.3 (2026-12-23, Stage 1007; a compiler cache a newer one replaced is deleted)
+
+- `docs/TDD_1007_CACHES_REPLACED.md`. Tooling only: no behaviour of the lab changes and no record moves.
+- GitHub's 10 GB of caches held two generations of the Linux ones, and dropped Windows'.
 
 ## 0.1009.2 (2026-12-23, Stage 1003; a stage held behind a base nobody queued, told to the base's owner and the inbox)
 
