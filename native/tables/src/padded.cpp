@@ -56,6 +56,10 @@ std::shared_ptr<const Padded> padded(const chem::SpeciesTable &table, std::span<
 			t.a = ion(t.a), t.b = ion(t.b);
 			solution.thetas.push_back(t);
 		}
+		for (NeutralDef d : first.neutrals) { // (Stage 850)
+			d.particle = ion(d.particle);
+			solution.neutrals.push_back(d);
+		}
 		for (PsiDef p : first.psis) {
 			p.a = ion(p.a), p.b = ion(p.b), p.c = ion(p.c);
 			solution.psis.push_back(p);

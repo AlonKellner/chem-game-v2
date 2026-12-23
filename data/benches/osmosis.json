@@ -1,0 +1,13 @@
+{
+	"format": "chem-bench/2",
+	"note": "An osmometer (GAME_SPEC §6 \"A membrane between two vessels\", Stage 900; T-Y1-3): a thistle funnel, its bell tied over with Visking dialysis tubing, holds about 20 mL of sucrose solution (about 1 mol/L); it stands stem up in a 250 mL beaker of water, its mouth 10 mm over the beaker's floor. Water crosses the membrane into the sugar by its chemical potential: the solution climbs the stem, and falls back over days as the sucrose leaks through the membrane (Visking's reflection for sucrose is 0.163).",
+	"grid": [56, 30],
+	"room": {"celsius": 20, "air_mol": 1000},
+	"items": [
+		{"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [27, 22], "label": "water", "celsius": 20, "contents": {"water": {"g": 200}}},
+		{"id": "funnel", "kind": "vessel", "glassware": "thistle_funnel", "volume_ml": 25, "wall": "glass", "wall_g": 30, "at": [40, 2], "label": "sucrose", "membrane": "visking", "celsius": 20, "contents": {"water": {"g": 15.8}, "sucrose_aq": {"mol": 0.02}}}
+	],
+	"setup": [
+		{"do": "stand", "item": "funnel", "in": "beaker", "at_mm": 10}
+	]
+}
