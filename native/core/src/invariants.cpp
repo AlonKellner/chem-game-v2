@@ -1300,23 +1300,6 @@ Violations check_V1(const SpeciesTable &table, const StepTrace &trace) {
 		const bool starved = c < trace.starved.size() && trace.starved[c] != 0;
 		// (Stage 768) a boiling cell's room its vapour takes (its swell) may stand empty of gas: what the swell spilled
 		if ((excess > tolerance && !holds_over) || (excess < -tolerance - (meta.sealed ? 0.0 : meta.swell) && !starved)) {
-			std::fprintf(stderr, "PROBE1042 V1 cell %zu T %.9g P %.9g gas %.12g condensed %.12g room %.12g volume %.12g brim %.6g swell %.6g starved %d tol %.6g\n", c, thermal.temperature, thermal.pressure, fill.gas, fill.condensed, room, meta.volume, meta.brim, meta.swell, starved ? 1 : 0, tolerance);
-			for (size_t s = 0; s < trace.after.cells[c].amount.size(); ++s) {
-				const int64_t a = trace.after.cells[c].amount[s], b = s < trace.before.cells[c].amount.size() ? trace.before.cells[c].amount[s] : 0;
-				if (a != 0 || b != 0) {
-					std::fprintf(stderr, "PROBE1042   %s before %lld after %lld\n", std::string(table.species(SpeciesId{ static_cast<int32_t>(s) }).id).c_str(), static_cast<long long>(b), static_cast<long long>(a));
-				}
-			}
-			for (size_t i = 0; i < trace.ledger.size(); ++i) {
-				const LedgerEntry &e = trace.ledger[i];
-				if (static_cast<size_t>(e.from.index) == c || static_cast<size_t>(e.to.index) == c) {
-					std::fprintf(stderr, "PROBE1042   entry %zu kind %d from %d to %d edge %d", i, static_cast<int>(e.kind), e.from.index, e.to.index, e.edge.index);
-					for (const SpeciesAmount &d : e.delta) {
-						std::fprintf(stderr, " %s:%lld", std::string(table.species(d.species).id).c_str(), static_cast<long long>(d.amount.quanta));
-					}
-					std::fprintf(stderr, "\n");
-				}
-			}
 			char buffer[200];
 			std::snprintf(buffer, sizeof buffer, "V1: step %lld: rigid cell %lld of %.6g m^3 is %s by %.6g m^3", static_cast<long long>(trace.step),
 					static_cast<long long>(c), meta.volume, excess > 0.0 ? "over-full" : "under-full", excess > 0.0 ? excess : -excess);
