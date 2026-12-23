@@ -353,6 +353,19 @@ Record<Item> make_item_record() {
 	// (Stage 768, GAME_SPEC §11 Boiling over) the room its boiling liquid's vapour takes, worked out at the last step's end
 	// (the next step's overflow reads it), and what it was warned of: a reading of its boiling, not digested
 	f.push_back(num<Item>("swell", ITEM(swell)).when([](const Item &x) { return x.swell > 0.0; }).since(768).not_digested());
+	// (Stage 802) its water's air and its solids' state, its liquid held from boiling, its warnings
+	f.push_back(num<Item>("degassed_mol", ITEM(degassed_mol)).when([](const Item &x) { return x.degassed_mol > 0.0; }).since(802).not_digested());
+	f.push_back(num<Item>("water_was", ITEM(water_was)).when([](const Item &x) { return x.water_was > 0.0; }).since(802).not_digested());
+	f.push_back(num<Item>("swell_ratio", ITEM(swell_ratio)).when([](const Item &x) { return x.swell_ratio > 0.0; }).since(802).not_digested());
+	f.push_back(num<Item>("swell_s", ITEM(swell_s)).when([](const Item &x) { return x.swell_s > 0.0; }).since(802).not_digested());
+	f.push_back(num<Item>("boil_c", ITEM(boil_c)).when([](const Item &x) { return x.boil_c > 0.0; }).since(802).not_digested());
+	f.push_back(num<Item>("solid_was", ITEM(solid_was)).when([](const Item &x) { return x.solid_was > 0.0; }).since(802).not_digested());
+	f.push_back(truth<Item>("solids_fresh", ITEM(solids_fresh)).when([](const Item &x) { return x.solids_fresh; }).since(802).not_digested());
+	f.push_back(truth<Item>("boiled_since", ITEM(boiled_since)).when([](const Item &x) { return x.boiled_since; }).since(802).not_digested());
+	f.push_back(truth<Item>("bump_held", ITEM(bump_held)).when([](const Item &x) { return x.bump_held; }).since(802).not_digested());
+	f.push_back(truth<Item>("bump_warned", ITEM(bump_warned)).when([](const Item &x) { return x.bump_warned; }).since(802).not_digested());
+	f.push_back(whole<Item>("bumps", ITEM(bumps)).when([](const Item &x) { return x.bumps > 0; }).since(802).not_digested());
+	f.push_back(truth<Item>("bump_hot", ITEM(bump_hot)).when([](const Item &x) { return x.bump_hot; }).since(802).not_digested());
 	f.push_back(truth<Item>("boil_warned", ITEM(boil_warned)).when([](const Item &x) { return x.boil_warned; }).since(768).not_digested());
 	f.push_back(truth<Item>("boil_near", ITEM(boil_near)).when([](const Item &x) { return x.boil_near; }).since(768).not_digested());
 	f.push_back(truth<Item>("boiled_over", ITEM(boiled_over)).when([](const Item &x) { return x.boiled_over; }).since(768).not_digested());
@@ -802,6 +815,36 @@ Record<SavedCell> make_cell_record() {
 			.when([](const C &c) { return c.meta.layer && c.meta.share > 0.0 && c.meta.divider.thickness > 0.0; })
 			.since(112)
 			.refused_as("the save holds a divider that is none"));
+	// (Stage 785) a membrane's own terms
+	f.push_back(tuple<C>("membrane", { num<C>("water_permeability", META(divider.water_permeability)), num<C>("holds_above_g", META(divider.holds_above_g)), num<C>("reflection", META(divider.reflection)) })
+			.when([](const C &c) { return c.meta.layer && c.meta.share > 0.0 && c.meta.divider.water_permeability > 0.0; })
+			.since(785)
+			.refused_as("the save holds a membrane that is none"));
+	// (Stage 882) a membrane's own solutes: [species, reflection, permeability] each, the species by its place (as amounts)
+	f.push_back(custom<C>(
+		"membrane_solutes", { "meta.divider.solutes" }, schema::ARRAY, [](const C &c) { return c.meta.layer && c.meta.share > 0.0 && !c.meta.divider.solutes.empty(); },
+		[](const C &c, const Ctx &) {
+			json out = json::array();
+			for (const chem::CellMeta::Divider::Solute &x : c.meta.divider.solutes) {
+				out.push_back(json::array({ x.species, bits(x.reflection), bits(x.permeability) }));
+			}
+			return out;
+		},
+		[](const json &j, C &c, const Ctx &) {
+			if (!j.is_array()) {
+				return false;
+			}
+			c.meta.divider.solutes.clear();
+			for (const json &x : j) {
+				chem::CellMeta::Divider::Solute s;
+				if (!x.is_array() || x.size() != 3 || !x.at(0).is_number_integer() || x.at(0).get<int64_t>() < 0 || !from_bits(x.at(1), s.reflection) || !from_bits(x.at(2), s.permeability)) {
+					return false;
+				}
+				s.species = static_cast<int32_t>(x.at(0).get<int64_t>());
+				c.meta.divider.solutes.push_back(s);
+			}
+			return true;
+		}).since(882));
 	{
 		Field<C> over = tuple<C>("over", { num<C>("over", META(over)), num<C>("cushion", META(cushion)) });
 		over.when([](const C &c) { return c.meta.layer && c.meta.pressed && (c.meta.over != 0.0 || c.meta.volume != 0.0 || c.meta.cushion != 0.0); }).since(88);

@@ -177,7 +177,7 @@ else()
     # (Stage 478) the tables' reader (native/tables) is what reads the data here, compiled in with the core's sources it
     # stands on: the species' validation, the core's math and the media
     add_executable(chem_datagen datagen/datagen.cpp tables/src/tables.cpp tables/src/media.cpp tables/src/phases.cpp tables/src/salts.cpp tables/src/acids.cpp tables/src/groups.cpp core/src/species.cpp core/src/math.cpp core/src/media.cpp # (Stage 341: species.cpp fits with chem::log)
-        core/src/thermo.cpp core/src/excess.cpp core/src/excess_pitzer.cpp core/src/excess_born.cpp core/src/excess_nrtl.cpp core/src/excess_redlich_kister.cpp core/src/conduit.cpp core/src/emulsion.cpp) # (Stage 563: a salt's constant from how much water holds, by the activities)
+        core/src/thermo.cpp core/src/excess.cpp core/src/excess_pitzer.cpp core/src/excess_born.cpp core/src/excess_nrtl.cpp core/src/excess_redlich_kister.cpp core/src/excess_neutral.cpp core/src/conduit.cpp core/src/emulsion.cpp) # (Stage 563: a salt's constant from how much water holds, by the activities)
     target_include_directories(chem_datagen PRIVATE core/include datagen tables/include)
     target_include_directories(chem_datagen SYSTEM PRIVATE extern)
     chem_apply_flags(chem_datagen)
@@ -444,9 +444,10 @@ if(EMSCRIPTEN)
     # (Stage 254, R-CORE-3) chem_tool for wasm32, run by Node: the page's compiler, flags and libc (the same Emscripten,
     # musl's libm), so its sessions' digests are the page's. The repository's files through Node's own (NODERAWFS),
     # the environment passed in (node_env.js), main on a thread of its own so that it may wait on others, a step's
-    # stack as a native thread's.
+    # stack as a native thread's. (Stage 896) Its first memory 64 MB: its static data and main's 8 MB stack passed the
+    # 16 MB default (wasm-ld: "initial memory too small, 25325856 bytes needed"); it grows from there as before.
     target_link_options(chem_tool PRIVATE -sENVIRONMENT=node -sNODERAWFS=1 -sPROXY_TO_PTHREAD=1 -sEXIT_RUNTIME=1
-        -sALLOW_MEMORY_GROWTH=1 -sMAXIMUM_MEMORY=4GB -sSTACK_SIZE=8MB -sDEFAULT_PTHREAD_STACK_SIZE=8MB
+        -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=64MB -sMAXIMUM_MEMORY=4GB -sSTACK_SIZE=8MB -sDEFAULT_PTHREAD_STACK_SIZE=8MB
         "--pre-js=${CMAKE_CURRENT_SOURCE_DIR}/hosts/headless/node_env.js")
     set_property(TARGET chem_tool APPEND PROPERTY LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/hosts/headless/node_env.js")
 endif()
@@ -462,7 +463,8 @@ set_target_properties(chemsim PROPERTIES OUTPUT_NAME "${CHEMSIM_NAME}")
 chem_apply_flags(chemsim)
 # (Stage 734, T-HEAD-5) the lab folders' templates (chemsim init, new): the data's own benches and scripts, built in (the
 # binary reads no repository)
-set(CHEMSIM_TEMPLATE_FILES benches/demo.json sessions/demo.json benches/pressure.json sessions/pressure.json benches/titration.json)
+set(CHEMSIM_TEMPLATE_FILES benches/demo.json sessions/demo.json benches/pressure.json sessions/pressure.json benches/titration.json
+    benches/distillation.json)
 set(chemsim_templates "")
 foreach(f ${CHEMSIM_TEMPLATE_FILES})
     file(READ ${CMAKE_SOURCE_DIR}/../data/${f} chemsim_text)
@@ -719,7 +721,7 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME chemsim_dist COMMAND Python3::Interpreter -I ${CMAKE_SOURCE_DIR}/../tools/chemsim_dist.py --bin $<TARGET_FILE:chemsim> --out ${CMAKE_CURRENT_BINARY_DIR}/chemsim_dist --smoke)
     set_property(TEST chemsim_dist APPEND PROPERTY LABELS "reads:tools/chemsim_dist.py" "reads:GAME_SPEC.md" "reads:LICENSE" "reads:THIRD_PARTY.md" "reads:data/LICENSE.md" "reads:data/CREDITS.md" "reads:data/smell")
     add_test(NAME chemsim_dist_self_test COMMAND Python3::Interpreter -I ${CMAKE_SOURCE_DIR}/../tools/chemsim_dist.py --self-test)
-    foreach(c help version species reactions check run run_out exits examples resume until save words shell tty folder config completion man)
+    foreach(c help version species reactions check run run_out exits examples resume until save words every shell tty folder config completion man)
         add_test(NAME chemsim_${c} COMMAND sh ${CMAKE_SOURCE_DIR}/tests/headless/chemsim.sh $<TARGET_FILE:chemsim> ${CMAKE_SOURCE_DIR}/.. ${c})
         set_property(TEST chemsim_${c} APPEND PROPERTY LABELS "reads:native/tests/headless" "reads:data/sessions" "reads:data/benches" "reads:bench/sessions")
     endforeach()
@@ -1000,6 +1002,13 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME carry_record_over COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" study carry --play data/plays/carried_over.json --step 6 --json carry_over_run.json && \"$<TARGET_FILE:Python3::Interpreter>\" -I ../../tools/carry_record.py check carry_over_run.json")
     set_property(TEST carry_record_over APPEND PROPERTY LABELS "reads:data" "reads:bench/carry" "reads:tools/carry_record.py")
     set_tests_properties(carry_record_over PROPERTIES PROCESSORS 4 ENVIRONMENT "LAB_THREADS=4")
+    if(CHEM_COVERAGE)
+        # (Stage 925) in the coverage tree alone, one thread: on four the optics loop's shared counters are fought over
+        # (a GitHub runner: carry_record not done in 3300 s on four threads, done in 1398 s on one), so the map never had
+        # them and main's gates ran both at every change. The pool's own lines are carry_torn_without's (four threads).
+        # Under ASan and in the gates the four threads stay: they are part of what these two test.
+        set_tests_properties(carry_record carry_record_over PROPERTIES PROCESSORS 1 ENVIRONMENT "LAB_THREADS=1")
+    endif()
     # and its self-test: with no carry (the pass as it was before Stage 578) the close-up carry is torn past O50, and said so
     add_test(NAME carry_torn_without COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" study carry --play data/plays/carried.json --marks close --step 6 --carry 0 > carry_without.txt && grep -q '^carry carried close: O50 does not hold' carry_without.txt")
     set_property(TEST carry_torn_without APPEND PROPERTY LABELS "reads:data")
@@ -1057,6 +1066,12 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME colour_names_source_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/colour_names.py --self-test)
     foreach(t colour_names_source colour_names_source_self_test)
         set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/colour_names.py" "reads:data/colour_names.json" "reads:data/colour/kelly_1958.csv" "reads:data/colour/munsell_all.csv")
+    endforeach()
+    # (Stage 785) every knob's code and id its own, and knobs.hpp's (the inbox's request 405)
+    add_test(NAME knob_codes COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/knob_codes.py)
+    add_test(NAME knob_codes_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/knob_codes.py --self-test)
+    foreach(t knob_codes knob_codes_self_test)
+        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/knob_codes.py" "reads:data/knobs.json" "reads:native/game/include/lab/knobs.hpp")
     endforeach()
     # (Stage 674) data/CREDITS.md is what data/sources.json writes (tools/credits.py --write)
     add_test(NAME credits_drift COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/credits.py)

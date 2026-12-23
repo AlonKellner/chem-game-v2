@@ -82,6 +82,22 @@ inline chem::CellMeta::Divider porous_divider(const chem::SpeciesTable &table, d
 		walls::bed_conductivity(chem::solvent_at(table, kelvin).k, table.species(chem::builtin::glass).conductivity, d.porosity, walls::SPHERES) };
 }
 
+// (Stage 785, GAME_SPEC §6 A membrane) a membrane (data/walls.json "membranes") as a divider: its slab's heat at the
+// water's own conductivity (a wet film a fraction of a micrometre thick)
+inline chem::CellMeta::Divider membrane_divider(const chem::SpeciesTable &table, double kelvin, const walls::Membrane &m) {
+	chem::CellMeta::Divider d{ m.thickness_m, m.formation, chem::solvent_at(table, kelvin).k };
+	d.water_permeability = m.water_permeability;
+	d.holds_above_g = m.holds_above_g;
+	d.reflection = m.reflection;
+	for (const walls::Membrane::Solute &x : m.solutes) { // (Stage 882) its solutes' permeability P_s = omega R T, held at 25 C's
+		const chem::SpeciesId id = table.find(x.species);
+		if (table.has(id)) {
+			d.solutes.push_back(chem::CellMeta::Divider::Solute{ id.index, x.reflection, x.omega * chem::GAS_CONSTANT * 298.15 });
+		}
+	}
+	return d;
+}
+
 // (Stage 68) Lab::stamp's: one count for the process
 inline uint64_t next_stamp() {
 	static std::atomic<uint64_t> last{ 0 };
@@ -337,6 +353,17 @@ struct Item : Air {
 	// the one not saved); whether it was warned of boiling over before it boiled, of coming near its brim, and boiled over
 	double swell = 0.0;
 	bool boil_warned = false, boil_near = false, boiled_over = false;
+	// (Stage 802, GAME_SPEC §11 "Bumping") its water's air: what of it boiling stripped (mol of water, its share), its
+	// solids fresh (brought since it last boiled and cooled: their pores hold air), boiled since, its liquid held from
+	// boiling in its bulk (its cell's settling off), and its warnings
+	double degassed_mol = 0.0, water_was = 0.0, solid_was = 0.0;
+	double swell_ratio = 0.0; // (Stage 802) its swell, of its liquid's volume (as it subsides, what runs over takes its own)
+	double swell_s = 0.0; // (Stage 802) how long a burst's swell takes to subside (none: a bubble's rise up its height)
+	double boil_c = 0.0; // (Stage 802) its boiling point at its surface as last read (read only while its floor is heated)
+	bool solids_fresh = false, boiled_since = false, bump_held = false;
+	bool bump_warned = false, bump_hot = false;
+	int bumps = 0; // (Stage 802) how often it has bumped since it was last cool (told of the first, and that it goes on)
+	double air() const { return water_was > 0.0 ? 1.0 - std::min(degassed_mol / water_was, 1.0) : 1.0; }
 	// (Stage 271) its wall's knobs off (WallIdeal) as its walls were last worked out at (not saved: a lab loaded works
 	// them out again)
 	uint32_t walls_knobs = 0;
@@ -1480,6 +1507,8 @@ struct Lab::Impl {
 	};
 	Swell swell_walk(const glass::Vessel &g, double liquid_cm3, double vapour_cm3_s, double bubbles_cm3, double celsius) const;
 	void swell_liquids();
+	void bump_liquids(); // (Stage 802)
+	bool sites_now(const Item &x) const; // (Stage 802) its floor can start a bubble: air in its cavities, fresh solids, a stirrer, a boil going on
 	void set_swells();
 	void follow_coats();
 	void follow_jets(); // (Stage 316)

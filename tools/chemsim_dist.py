@@ -114,7 +114,7 @@ def smoke(tarball):
         with tarfile.open(tarball) as t:
             t.extractall(d, filter="data")
         top = os.path.join(d, os.listdir(d)[0])
-        exe = os.path.join(top, "bin", "chemsim")
+        exe = os.path.join(top, "bin", "chemsim" + (".exe" if sys.platform == "win32" else ""))
         env = dict(os.environ, XDG_CONFIG_HOME=os.path.join(d, "xdg"), HOME=d)
         env.pop("CHEMSIM_DATA", None)
         env.pop("CHEMSIM_NOTEBOOK", None)
