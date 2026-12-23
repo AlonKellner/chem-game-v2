@@ -16,7 +16,8 @@ nothing). Kinds:
                   tip moved (Stage 874): the gate on the tip it moved to judges that train
   run_long        a run under way past its workflow's bound (LONG_MIN), or a job of one past JOB_LONG_MIN
   main_red        a verification of main's failed (its newest finished run, or a job of one still going)
-  main_unverified a verification of main's that has finished no run for longer than FINISH_H
+  main_unverified a verification of main's that has finished no run for longer than FINISH_H,
+                  or (LAND_FINISH_H) none that judges a land for so long after it
   main_hold       main's own holds (pace, carry) failed after a land
   out_of_queue    a branch the train left out, not queued again
   held_in_queue   a queued branch the conductor holds because a stage under it is not queued itself, for HELD_S
@@ -70,6 +71,7 @@ LONG_MIN = {"stage": 90, "preland": 75, "main": 90, "remote": 120, "impact": 360
 JOB_LONG_MIN = {"stage": 45, "preland": 45, "main": 45}   # a job itself (the Godot suite's hangs, 2026-12-22)
 JOBS_READ = 12               # runs whose jobs one read asks for, at most
 FINISH_H = {"verify-main": 12, "smooth": 30, "impact": 60, "platforms": 14}
+LAND_FINISH_H = {"main": 2}  # (Stage 935) a workflow each land starts: a land no finished run judges for longer than this
 HELD_S = 0.5 * HOUR          # (Stage 916) a branch held in the queue for a stage under it that nobody has queued
 SIGNED_IDLE_S = 1 * HOUR
 SIGNED_OLD_S = 24 * HOUR
@@ -218,6 +220,14 @@ def of_runs(runs, jobs_of, now, own, landed=(), early=()):
 				out[f"main_unverified:{wf}"] = error("main_unverified", last + FINISH_H[wf] * HOUR if last else now,
 				    f"main's {wf} has finished no run {'for ' + ago(now - last) if last else 'among those read'} "
 				    f"({n} cancelled since)", url=rs[0]["url"])
+		if wf in LAND_FINISH_H and ref == "main":  # (Stage 935) by the runs begun since the last that finished, so a night with no land is none
+			began = max([iso_s(r["createdAt"]) for r in rs if done(r)], default=0)
+			later = [r for r in rs if iso_s(r["createdAt"]) > began]
+			first = min([iso_s(r["createdAt"]) for r in later], default=now)
+			if now - first > LAND_FINISH_H[wf] * HOUR:
+				n = sum(1 for r in later if r.get("conclusion") == "cancelled")
+				out[f"main_unverified:{wf}"] = error("main_unverified", first + LAND_FINISH_H[wf] * HOUR, f"main's own gate has judged no "
+				    f"land for {ago(now - first)}: {len(later)} runs begun since the last that finished, {n} of them cancelled", "Gate", later[0]["url"])
 		if wf == "preland" and ref.startswith("land/train"):
 			fin = [r for r in rs if done(r)]
 			if fin and fin[0]["conclusion"] != "success" and now - iso_s(fin[0]["updatedAt"]) < RUN_OLD_S:
@@ -350,7 +360,7 @@ def gh_runs():
 	import ci
 	fields = "databaseId,workflowName,headBranch,headSha,status,conclusion,createdAt,updatedAt,url,displayTitle"
 	got = {}
-	asks = [["--limit", str(RUNS_READ)]] + [["--workflow", f"{w}.yml", "--branch", "main", "--limit", "60"] for w in FINISH_H] \
+	asks = [["--limit", str(RUNS_READ)]] + [["--workflow", f"{w}.yml", "--branch", "main", "--limit", "60"] for w in (*FINISH_H, *LAND_FINISH_H)] \
 		+ [["--status", s, "--limit", "100"] for s in ("queued", "in_progress")]  # one queued since the morning is past the 200
 	with concurrent.futures.ThreadPoolExecutor(len(asks)) as pool:  # (each may wait its turn at the shared reader)
 		for rows in pool.map(lambda a: json.loads(ci.gh("run", "list", *a, "--json", fields)), asks):
@@ -699,6 +709,10 @@ def self_test():
 	vm = [run("verify-main", "main", "success", 200, 100), run("verify-main", "main", "", 90, status="in_progress")]
 	fires("main_red", R(vm, [job("long (0)", "completed", "failure"), job("asan (1)", "queued")]), R(vm, [job("asan (1)", "queued")]))
 	old = run("verify-main", "main", "success", 1000, 900)
+	lands = [run("main", "main", "cancelled", m) for m in (20, 50, 90, 130)]  # (Stage 935) each replaced by the next land's
+	going = [run("main", "main", "", 65, status="in_progress")]
+	fires("main_unverified", R([run("main", "main", "success", 200, 150)] + lands + going), R([run("main", "main", "success", 200, 150)] + lands[:3] + going),
+	      R([run("main", "main", "success", 600, 560)]), R(lands + [run("main", "main", "success", 15, 1)]))
 	fires("main_unverified", R([old] + [run("verify-main", "main", "cancelled", 20 * i) for i in range(1, 34)]),
 	      R([old, run("verify-main", "main", "success", 300, 100)]))
 	q = [{"branch": "stage-1", "at": now - 5 * HOUR}]
