@@ -5732,11 +5732,18 @@ void Simulation::guide_after() {
 	// layers' gas, what they boil as a step ends (settle) and give it the next, is measured with its gas (the steam in a
 	// boiling flask's first layer, its step's worth, held it alike)
 	std::vector<int32_t> top_group(cells, -1);
+	// and the heat its gas's own changes of phase hide is its whole column's to misjudge: what condenses in it goes down
+	// with its heat's share, its gas held at its layers' vapour, so it is measured against their capacity with its own
+	// (a boiling flask's steam meeting its cooler gas held it to an eighth of a second)
+	std::vector<double> column_capacity(cells, 0.0);
 	for (const Column &col : columns_) {
 		const auto group = static_cast<int32_t>(tops.size());
 		tops.push_back(col.cells.size() > 1 ? col.cells[1].index : col.top.index);
 		if (col.share >= 1.0 && col.cells.size() > 1 && static_cast<size_t>(col.top.index) < cells) {
 			top_group[static_cast<size_t>(col.top.index)] = group;
+			for (const CellId k : col.cells) {
+				column_capacity[static_cast<size_t>(col.top.index)] += static_cast<size_t>(k.index) < cells ? guide_cells_[static_cast<size_t>(k.index)].capacity : 0.0;
+			}
 		}
 		for (size_t k = 1; k < col.cells.size(); ++k) { // (its layers: [0] is its top, its gas)
 			if (static_cast<size_t>(col.cells[k].index) < cells) {
@@ -6073,7 +6080,7 @@ void Simulation::guide_after() {
 			// what was hidden over twice that difference
 			const double drive = guide_conductance_[c] > 0.0 ? std::fabs(guide_heat_[c]) / (guide_conductance_[c] * step_seconds_) : 0.0;
 			// (Stage 132) or what a few joules make of its temperature, however small it is
-			const double least = std::max({ HIDDEN, guide_limits_.hidden_share * drive, guide_limits_.hidden_joules / g.capacity });
+			const double least = std::max({ HIDDEN, guide_limits_.hidden_share * drive, guide_limits_.hidden_joules / std::max(g.capacity, column_capacity[c]) });
 			// (Stage 178) The heat solve took the cell to hide the share of its heat it hid in the last step (hides_):
 			// what it misjudged is the hidden heat that share did not foretell. And a cell so held is warmed, in the
 			// solve's own account, by its links' conductance times the step over its capacity of the difference driving
@@ -6086,7 +6093,8 @@ void Simulation::guide_after() {
 			// taken off whole, it was a heat of its own, and held the jar's steps
 			// (Stage 615) less what the solve took as a source over the step (conduct_heat): no heat hidden from it
 			const double unforetold = taken + (c < sourced_.size() ? sourced_[c] : 0.0) - foretold * guide_heat_[c];
-			note(std::min(std::fabs(unforetold), std::fabs(unforetold - walls_drew[c])) / g.capacity / least, -2);
+			const double capacity = std::max(g.capacity, column_capacity[c]);
+			note(std::min(std::fabs(unforetold), std::fabs(unforetold - walls_drew[c])) / capacity / least, -2);
 			if (static const char *hid = std::getenv("P838_HID"); hid != nullptr && std::atoi(hid) == static_cast<int>(c)) { // PROBE838
 				std::fprintf(stderr, "HID c %zu taken %.4g sourced %.4g foretold %.4g heat %.4g drew %.4g cap %.4g least %.4g share %.3g\n", c, taken, c < sourced_.size() ? sourced_[c] : 0.0, foretold,
 						guide_heat_[c], walls_drew[c], g.capacity, least, std::min(std::fabs(unforetold), std::fabs(unforetold - walls_drew[c])) / g.capacity / least);
@@ -6107,7 +6115,7 @@ void Simulation::guide_after() {
 				// 0.23 J/K, took the steam's condensing at 31 W, 0.13 J a step of 1/240 s against 0.1 J: held at the
 				// least for fifteen seconds, its readings within a resolution of themselves without it
 				// (docs/TDD_471_PINNED_AT_THE_LEAST.md)
-				const double pinned_share = foretold * std::fabs(guide_heat_[c]) / g.capacity / std::max({ HIDDEN, guide_limits_.pinned * drive, guide_limits_.hidden_joules / g.capacity });
+				const double pinned_share = foretold * std::fabs(guide_heat_[c]) / g.capacity / std::max({ HIDDEN, guide_limits_.pinned * drive, guide_limits_.hidden_joules / std::max(g.capacity, column_capacity[c]) });
 				const double least_step = static_cast<double>(STEP_TICKS) / 4.0 / TICKS_PER_SECOND;
 				if (pinned_share * least_step <= step_seconds_) {
 					note(pinned_share, -3);
