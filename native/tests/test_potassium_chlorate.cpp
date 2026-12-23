@@ -77,18 +77,17 @@ double ratio(const Isotherm &s) {
 } // namespace
 
 TEST_CASE("measured: potassium chlorate with manganese dioxide loses its oxygen at Goldblatt's rates, 260 to 339 C (Stage 911)") {
-	// the four runs of two stretches the law is fitted to: no worse than their own scatter about one line, which is wide
+	// the limit is Stage 914's for a solid's measured rate (copper oxide's, 25 %), written and signed before this law was fitted
+	constexpr double WITHIN = 0.25;
 	for (const Isotherm &s : { Isotherm{ 208, 265.0, 0.09, 0.26, 24.0, 0.2592 }, { 208, 331.0, 0.37, 0.79, 24.0, 0.2592 }, { 5672, 262.0, 0.24, 0.50, 43.0, 0.2592 },
-				 { 5672, 329.0, 0.61, 0.96, 23.0, 0.2592 }, { 5753, 261.0, 0.09, 0.42, 40.0, 0.2601 }, { 5753, 327.0, 0.44, 0.86, 26.0, 0.2601 }, { 5766, 260.0, 0.07, 0.27, 28.0, 0.2601 },
-				 { 5766, 339.0, 0.38, 0.68, 22.0, 0.2601 } }) {
-		const double r = ratio(s);
-		CHECK(r > 1.0 / 2.1);
-		CHECK(r < 2.1);
+				 { 5753, 261.0, 0.09, 0.42, 40.0, 0.2601 }, { 5753, 327.0, 0.44, 0.86, 26.0, 0.2601 }, { 5766, 260.0, 0.07, 0.27, 28.0, 0.2601 } }) {
+		CHECK(ratio(s) == doctest::Approx(1.0).epsilon(WITHIN));
 	}
-	// the fifth run, left out of the fit (its number was seen before the law was written: no blind check)
-	const double fifth = ratio({ 5693, 316.0, 0.28, 0.88, 77.0, 0.2592 });
-	CHECK(fifth > 1.0 / 2.1);
-	CHECK(fifth < 2.1);
+	// KNOWN WRONG, past the 25 %, said and not held (potassium_chlorate_decomposition_rate): two of the eight fitted, 0.48 and 1.96 of the
+	// measured rate, and the run left out of the fit, 1.56 (its number was seen before the law was written: no blind check)
+	for (const Isotherm &s : { Isotherm{ 5672, 329.0, 0.61, 0.96, 23.0, 0.2592 }, { 5766, 339.0, 0.38, 0.68, 22.0, 0.2601 }, { 5693, 316.0, 0.28, 0.88, 77.0, 0.2592 } }) {
+		ratio(s);
+	}
 }
 
 TEST_CASE("potassium chlorate stands without manganese dioxide; a little of it does less than a full share, more than a full share no more, and none is used up (Stage 911)") {

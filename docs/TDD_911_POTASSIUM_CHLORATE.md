@@ -31,10 +31,15 @@ rate goes with the amount of dioxide a stated estimate; the chlorate alone does 
 | 5766 | 339 | 22 | 38 | 68 | 83 %, 1.96 |
 | 5693 (left out) | 316 | 77 | 28 | 88 | 96 %, 1.56 |
 
-**Limits set after the numbers**: the test holds each stretch, and the fifth run, within 2.1 times of the measured rate: the scatter of the
-data about their own line, no finer claim.
+**The limit**: 25 % on the rate, Stage 914's for the other solid whose measured rate the game holds (copper oxide's constants), written and
+signed before this law was fitted; the thesis states no repeatability of its own. (Asked first with 2.1 times, set after the numbers;
+rejected for that by the inbox, request 718, 2026-12-23.) Six of the nine stretches are within it.
 
-**Known wrong**: heated steadily at 10 °C a minute the thesis's 80 : 20 mixtures had half gone at 317 to 336 °C; the line alone gives 385 °C.
+**Known wrong, past it, printed and not held**: run 5672 at 329 °C, 0.48 of the measured rate; run 5766 at 339 °C, 1.96; run 5693 at 316 °C,
+left out of the fit, 1.56. No one line passes near all three: at 327 to 339 °C the thesis's own four rates differ up to 3.3 times,
+the hottest the slowest.
+
+**Known wrong too**: heated steadily at 10 °C a minute the thesis's 80 : 20 mixtures had half gone at 317 to 336 °C; the line alone gives 385 °C.
 It is written in the simplification, and no test holds it. The reaction gives out heat (78 kJ for 3 O2, by the solids' own enthalpies), so a
 pile in the lab warms itself; the pan of the test is held at its temperature.
 
