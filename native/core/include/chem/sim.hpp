@@ -863,6 +863,16 @@ private:
 	std::vector<double> work_remainder_; // per edge; empty while no edge has done work
 	// what drained into each cell this step (Stage 51): its liquid's volume, m^3, and mass, kg (a column's jet)
 	std::vector<double> landed_m3_, landed_kg_;
+	// PROTOTYPE (Stage 837, CHEM_FRESH=1): what has landed in a cell and not yet blended, its own part of the cell's amounts,
+	// and the time it takes to blend (0: none lands)
+	struct Fresh {
+		std::vector<double> quanta;
+		double seconds = 0.0;
+		int64_t step = -1;
+	};
+	std::map<int32_t, Fresh> fresh_;
+	void fresh_landed(CellId cell, std::span<const SpeciesAmount> amounts, double m3);
+	bool settle_blended(CellId cell, Fresh &fresh, bool &moved);
 	std::vector<double> reaction_remainder_;
 	std::vector<double> nucleation_remainder_;
 	std::vector<SparseCounts> tally_; // by cell, then reaction
