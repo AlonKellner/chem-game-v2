@@ -35,6 +35,35 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.887.1 (2026-12-23, Stage 886; a train's refused pace parts told as pace, not as readings to approve)
+
+- `docs/TDD_886_PARTS_TOLD_AS_PACE.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch a train leaves out because its pace parts were over the record's is told so, with the remedies (merge main
+  and make the step cheaper, or ask the inbox about a re-cut), and no longer told to approve moved readings.
+
+## 0.887.0 (2026-12-23, Stage 887; a train CI passed, made again on a moved main, keeps its set)
+
+- `docs/TDD_887_PROVEN_SET_KEPT.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train that passed CI and is made again because main moved takes its own branches again alone, not newcomers.
+
+## 0.885.0 (2026-12-23, Stage 885; the error ledger: a claim signed by the folder names no session)
+
+- `docs/TDD_885_CLAIM_BY_FOLDER.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make errors` no longer gives the session Chem the errors of stages claimed in the main checkout (786, 800): "?".
+
+## 0.883.0 (2026-12-23, Stage 883; a refusal that asking again cannot change says so plainly)
+
+- `docs/TDD_883_REFUSED_PLAINLY.md`. Tooling only: no behaviour of the lab and no record moves. No limit changes.
+- When a run alone is over `LOCAL_MOST_S`, or the same run has been refused three times in ten minutes, the slots'
+  refusal says that asking again does not help, and gives only the GitHub line to run instead.
+
+## 0.879.3 (2026-12-22, Stage 752; a metal unknown)
+
+- `docs/TDD_752_METAL_UNKNOWN.md`. A first-year experiment (T-Y1-2, R-Y1-2): a new experiment, no kernel or lab change.
+- **`metal_unknown`**: two metal lumps weighed and read in a measuring cylinder; each density too coarse to tell it
+  from iron, so a second property settles it: copper gives no gas in dilute acid, zinc takes iron out of iron(II)
+  sulfate.
+
 ## 0.879.2 (2026-12-21, Stage 679; the lab across the screen, its panels behind booknotes)
 
 - `docs/TDD_679_SCREEN_UX.md`, GAME_SPEC §13.1 "The lab across the screen, its panels behind booknotes"; the roadmap's

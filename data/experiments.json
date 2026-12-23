@@ -659,6 +659,13 @@
 			"tutorial": "tutorials/ammine.json"
 		},
 		{
+			"id": "metal_unknown",
+			"title": "Two unknown metals",
+			"summary": "A measurement's limit: two metals weighed and dipped in a cylinder, their densities too near iron's to tell, then told apart by what an acid and a solution of iron do to them.",
+			"bench": "benches/metal_unknown.json",
+			"tutorial": "tutorials/metal_unknown.json"
+		},
+		{
 			"id": "specific_heat",
 			"title": "A metal's specific heat",
 			"summary": "A foam cup's constant by warm and cold water, then an unknown metal lump heated in a boiling bath and dropped in: its specific heat, and Dulong and Petit name the metal.",

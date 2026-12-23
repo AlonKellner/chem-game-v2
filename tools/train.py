@@ -1406,6 +1406,24 @@ def records_reused(scratch, tip, was, checked):
 
 
 PARTS_FAILED = re.compile(r"^([\w, ]+): pace's parts not made: ")
+MOVED_HINT = ("its sessions' readings on the merged build moved beyond their instruments' resolution (train_files: what "
+              "moved): with the user's approval, make pre-land APPROVED=1 on the branch, then make land again")
+PARTS_HINT = ("its pace parts on the merged build are over the record's (train_files: which; no reading moved, nothing "
+              "to approve): the merge is dearer than main by more than the record allows, so merge main into the branch "
+              "and make the step cheaper; or, where the experiment's points moved, ask the inbox about a re-cut "
+              "(make ask KIND=question); then make land again")
+
+
+def records_hint(what):
+    """(Stage 886, Watch's ledger reported:1797995921) A branch left out for its records, told by what refused it: pace
+    parts alone (PARTS_FAILED) are not readings that moved, and approving is not their remedy (786 and 800, 2026-12-23,
+    were told to approve); moved readings as before; both where both."""
+    parts = [w for w in what if PARTS_FAILED.match(w)]
+    if parts and len(parts) == len(what):
+        return PARTS_HINT
+    if parts:
+        return MOVED_HINT + "; and " + PARTS_HINT
+    return MOVED_HINT
 MAIN_PARTS = {}  # (Stage 873) (main's tip, ids) -> the path of main's tip's parts' figures, or None
 
 
@@ -2339,6 +2357,66 @@ def culprit_of(scratch, tip, main_tip, carried, entries, run=None):
 OWED_ENTRY = re.compile(r"^[A-Za-z0-9_.]+$")
 
 
+# (Stage 887, docs/TDD_887_PROVEN_SET_KEPT.md; Watch, 2026-12-23) a train CI passed and made again only because main
+# moved keeps its set: 01ae16215 (eight, 683 main's fix among them) passed at 03:14, main had moved, and its lane's next
+# train took 766 and 741 too, risking another merge by merge search for the eight. Its names kept by lane (on disk: a
+# handover starts a new conductor), the lane's next train is those alone where every one is queued still; used once.
+PROVEN_KEEP = os.environ.get("LAND_PROVEN_KEEP", "1")
+
+
+PROVEN_LOCK = threading.Lock()
+
+
+def proven_path():
+    return os.path.join(L.cache_dir(), "train.proven.json")
+
+
+def proven_read(path):
+    try:
+        got = json.load(open(path))
+        return got if isinstance(got, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def proven_write(path, got):
+    tmp = path + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(got, f)
+    os.replace(tmp, path)
+
+
+def proven_kept(lane_name, names, path=None):
+    if PROVEN_KEEP != "1":
+        return
+    path = path or proven_path()
+    with PROVEN_LOCK:
+        got = proven_read(path)
+        got[lane_name] = list(names)
+        proven_write(path, got)
+
+
+def proven_taken(lane_name, entries, path=None):
+    """(Stage 887) ENTRIES (lane LANE_NAME's queued) cut to its proven set, where one is kept and every branch of it is
+    among them; the set forgotten either way. ENTRIES as they are where none is kept."""
+    path = path or proven_path()
+    if not os.path.exists(path):
+        return entries
+    with PROVEN_LOCK:
+        got = proven_read(path)
+        names = got.pop(lane_name, None)
+        if names is not None:
+            proven_write(path, got)
+    if not names:
+        return entries
+    by = {e["branch"]: e for e in entries}
+    if not all(n in by for n in names):
+        log(f"the {lane_name} lane's proven set ({', '.join(names)}) not all queued still: a train as the queue gives")
+        return entries
+    log(f"the {lane_name} lane: {', '.join(names)}, the set CI passed before main moved, again alone (Stage 887)")
+    return [by[n] for n in names]
+
+
 def owed_path():
     # (Stage 851) a train's file by its name: land's refresh forgets any other JSON there with no branch of its name, and
     # forgot owed_entries.json twice on 2026-12-22 (23:33 seeded, gone by 23:50)
@@ -2579,9 +2657,7 @@ def prepare(entries, base, scratch, on=None, ref=None, push=None):
             log(f"the train's early run on {pushed[0][:9]}: {early_kept(pushed[0])}")
     for e, why, what in left:
         hint = {"conflict": "merge main in by hand (the drivers do the bookkeeping), then make land again",
-                "records": "its sessions' readings on the merged build moved beyond their instruments' resolution "
-                           "(train_files: what moved): with the user's approval, make pre-land APPROVED=1 on the "
-                           "branch, then make land again",
+                "records": records_hint(what),
                 "build": "the merged build its records are made on failed (train_files: its last lines): merge main "
                          "into the branch and fix its build, then make land again",
                 "version": "its CHANGELOG.md with its version given does not lint (train_files: the lint's lines): "
@@ -3155,6 +3231,12 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
                     again_on, why = None, f"{why}; they failed here"
                 if again_on is None:
                     log(f"main moved while the train was gated ({why}): made again on it")
+                    lane_name, stacked = lane_of_ref(ref)
+                    if not stacked:  # (Stage 887) its set kept for the lane's next train
+                        try:
+                            proven_kept(lane_name, names)
+                        except OSError as e:
+                            log(f"the train {tip[:9]}: its set not kept ({e})")
                     return None
                 tip, main_tip, carried = again_on
                 names = [e["branch"] for e, _ in carried]
@@ -3590,7 +3672,10 @@ def lane_trains(which, entries, errors, stops):
     """(Stage 375) One round of lane WHICH on its queued ENTRIES (a train, its stacked one, their settling), on a thread
     of its own. (Stage 371) The highest priority queued alone. (Stage 318) An error is tried again once; the same
     twice running ends its branches' waits ("stopped": STOPS counts them). ERRORS: each lane's last."""
-    if len(lane(entries)) < len(entries):  # (Stage 371) the highest priority queued: a train of their own
+    kept = proven_taken(which, entries)  # (Stage 887)
+    if kept is not entries:
+        entries = kept
+    elif len(lane(entries)) < len(entries):  # (Stage 371) the highest priority queued: a train of their own
         entries = lane(entries)
         log(f"priority {priority_of(entries[0])}: {', '.join(e['branch'] for e in entries)} first, a train of their own"
             if BATCH != "1" else f"{', '.join(e['branch'] for e in entries)}: a train of {TRAIN_MOST} at most, the "
@@ -4533,7 +4618,9 @@ def self_tests():
     self_test_852()
     self_test_869()
     self_test_873()
+    self_test_886()
     self_test_859()
+    self_test_887()
     self_test_814()
     self_test_835()
     self_test_841()
@@ -5209,6 +5296,15 @@ def self_test_869():
                 os.environ["LAND_STATE_DIR"] = saved
 
 
+def self_test_886():
+    parts = "alum, solubility: pace's parts not made: of the record's; part 1: at 100x: work_all 1.38 of the record's"
+    assert records_hint([parts]) == PARTS_HINT and "APPROVED=1" not in PARTS_HINT  # (786's and 800's, 2026-12-23)
+    assert records_hint(["alum: the golden record moved"]) == MOVED_HINT
+    assert records_hint([]) == MOVED_HINT
+    both = records_hint([parts, "alum: the golden record moved"])
+    assert both.startswith(MOVED_HINT) and PARTS_HINT in both
+
+
 def self_test_873():
     """(Stage 873) A train's refused pace parts checked again beside main's own tip's; main's own told once a text."""
     import contextlib
@@ -5233,6 +5329,23 @@ def self_test_873():
             "main: alum: pace parts over the record's (a train's check, Stage 873)"], told
         assert main_owes_told("T", "M", told.append) == [] and len(told) == 1
         L.PARTS_BESIDE.clear()
+
+
+def self_test_887():
+    """(Stage 887) A passed train's set, kept when main moved, is its lane's next train once, where all still queued."""
+    import contextlib
+    import io
+    import tempfile
+    with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
+        path = os.path.join(d, "train.proven.json")
+        q = [{"branch": b} for b in ("stage-739", "stage-665", "stage-683", "stage-766", "stage-741")]
+        assert proven_taken("game", q, path) is q, "none kept: as the queue gives"
+        proven_kept("game", ["stage-665", "stage-683"], path)
+        assert [e["branch"] for e in proven_taken("game-2", q, path)] == [e["branch"] for e in q], "another lane's"
+        assert [e["branch"] for e in proven_taken("game", q, path)] == ["stage-665", "stage-683"]
+        assert proven_taken("game", q, path) is q, "used once"
+        proven_kept("game", ["stage-665", "stage-800"], path)
+        assert proven_taken("game", q, path) is q and proven_taken("game", q, path) is q, "one gone: forgotten"
 
 
 def self_test_814():
