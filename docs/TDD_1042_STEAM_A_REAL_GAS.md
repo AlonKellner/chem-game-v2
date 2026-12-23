@@ -22,7 +22,28 @@ tables 79.86) and 120.30 °C at 200 kPa (120.21).
 - Steam's row: Harvey and Lemmon 2004 (Eq. 6, Table 4), cited in `data/sources.json` and `docs/DATA_SOURCES.md` ("Steam
   as a real gas").
 
+## The scope widened (the inbox, 2026-12-23, after the first gate)
+
+The first gate failed T1 (a transform left a cell with less entropy, 2.46e-8 J/K, the pressure session) and T2 (1.9e114
+J/K, `study flow`: B(T) read near nought kelvin). The first is structural: with B(T) in G and not in H and S, the solve's
+rest (equal potentials at the temperature its energy gives) is not the model's own entropy's maximum at fixed H, by
+n p (B/T^2 - B'/T) times its temperature's step. No tolerance mends it. And the Lewis rule (each gas's own B at the whole
+pressure) is wrong for a dilute vapour: steam in air at 20 C would take ln phi = -0.054, its pressure over water 5.6 % high
+(the real enhancement is about 0.4 %). The inbox's answer, both in this stage:
+
+1. The residual enthalpy and entropy from the same B(T) as G, every gas's enthalpy first folded into one function. T1
+   holds exactly, never by a tolerance.
+2. The second virial mixture rule: ln phi_i = (2 sum_j y_j B_ij - B_mix) p / R T, B_mix = sum y_i y_j B_ij, with a
+   cross term B_ij not known taken as nought (the other gases ideal). Pure steam reads as before.
+
 ## Limits, set before the run
+
+- (the widened scope, written before its numbers) T1 and T2 hold exactly, as they are.
+- Water's latent heat at 100.00 C and 101.325 kPa within 0.05 kJ/mol of 40.657 kJ/mol (IAPWS-95 by way of the steam
+  tables: 2256.4 kJ/kg).
+- Pure water still boils within 0.05 K of 100.00 C at 101.325 kPa.
+- Steam over water in air at 20 C: its partial pressure's rise over the pure vapour's, told (the simplification, listed:
+  about +0.25 % against the real enhancement factor's +0.4 %).
 
 - Steam's `B` at 325, 375, 400, 500 and 1000 K within 0.005 cm³/mol of Harvey and Lemmon's Table 5 (their two decimals).
 - Pure water boils within 0.05 K of 100.00 °C at 101.325 kPa. At 47 kPa (79.86 °C) and 200 kPa (120.21 °C) the same 0.05 K
