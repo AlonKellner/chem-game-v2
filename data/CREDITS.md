@@ -159,6 +159,7 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `optics/media.json`: SCHOTT's Sellmeier coefficients for N-SF11
 - `optics/media.json`: Fluke Process Instruments' emissivity tables, 8-14 um: plastic, opaque; rubber; glass, plate; steel, oxidised; and the Fluke 64 Max manual's nominal emissivities (8-14 um): paint, 0.93 (the bench's plate, Stage 265)
 - `optics/media.json`: searched and not found measured over the band: a powder as Fluke's non-metals; the latex's membrane; a flame's gas set so the burner reads as thermal images of a Bunsen flame show, and its soot as Rayleigh soot
+- `optics/media.json`: (Stage 945) Marshall, Williams, Rheault, Prochaska, Allen and DePoy, "Characterization of the Reflectivity of Various Black Materials" (arXiv 1407.8265; Proc. SPIE 9147, 2014), Fig. 4: total reflectance (diffuse and specular, about 3 % of it specular, Fig. 6) of flat black enamel paint, a card painted matte black: 4.5 to 5 % across 400 to 700 nm, read from the figure to about 0.3 of a percent; taken as 0.047 flat
 - `benches/{demo.json`: the condenser, made to no standard yet: a 50 mL beaker's least wall (ISO 3819) and the calibrated floor
 - `glassware.json`: ISO 3819, ISO 1773 and ISO 4796-1: each kind's row for its nominal capacity
 - `glassware.json`: (Stage 215) a round-bottomed boiling flask: DURAN's narrow neck with a beaded rim to DIN ISO 1773, 250 mL (DWK 21721360), 85 mm across, its neck 34 mm, 144 mm high; its wall ISO 1773's least at 250 mL
