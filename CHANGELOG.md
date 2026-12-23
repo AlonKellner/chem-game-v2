@@ -28,6 +28,21 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.871.2 (2026-12-23, Stage 859; a conflict with a branch ahead held behind it, not refused)
+
+- `docs/TDD_859_HELD_BEHIND.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make land` queues a branch that conflicts with a branch queued ahead held behind it; it boards once that one has
+  left the queue. A conflict with main is written to the branch's state. native/CMakeLists.txt keeps both sides' added
+  add_test lines.
+
+## 0.871.1 (2026-12-22, Stage 849; one ledger of what is red, stuck or wasting)
+
+- `docs/TDD_849_ERRORS_LEDGER.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make errors` (`tools/errors.py`): every failed gate or train, run past its time, main red or unverified, branch out of the
+  queue, signed stage going nowhere and stalled land, with its owner, its age and what to do next. It is new once, due again
+  when nobody answers, closed when its signal is gone.
+- Main's known failures are found past any number of cancelled runs (33 hid `lab_tests.ghost.1` on 2026-12-22).
+
 ## 0.871.0 (2026-12-23, Stage 871; game branches by a train, not landed alone)
 
 - `docs/TDD_871_GAME_BY_A_TRAIN.md`. Tooling only: no behaviour of the lab and no record moves.

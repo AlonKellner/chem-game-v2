@@ -1410,6 +1410,7 @@ def land(args):
         tip = out("rev-parse", "HEAD")
         # (Stage 357) a conflict the train would meet, said now, not a train later: with main, or with a branch queued
         # ahead (LAND_CONFLICTS=0: queued all the same)
+        behind = []
         if os.environ.get("LAND_CONFLICTS", "1") != "0":
             with train.Queue() as q:
                 ahead = [it for it in q.items if it["branch"] != b]
@@ -1417,7 +1418,15 @@ def land(args):
             if with_main or found:
                 for line in conflicts_said(b, with_main, found):
                     print(line)
+            if with_main:  # (Stage 859: said in its state too, for land-status and make errors)
+                save_state(b, {**load_state(b), "train": "conflict", "train_at": int(time.time()),
+                               "train_files": sorted(with_main), "train_hint": "refused at make land: conflicts with "
+                               "main; merge main in by hand, then make land again"})
                 return 1
+            behind = [x for x, _ in found]  # (Stage 859) queued held behind them, not refused
+            if behind:
+                print(f"land: {b} queued held behind {', '.join(behind)}: it boards once they have left the queue, "
+                      "merged with main then (the drivers may settle it; if not, it leaves with 'conflict')")
         if git("remote", check=False).stdout.strip():
             git("push", "-q", "origin", b, check=False)
             import flame_fields  # (Stage 505) its train's builds take the flame fields' rungs from the store
@@ -1453,7 +1462,7 @@ def land(args):
         pr = os.environ.get("LAND_PRIORITY", "").strip()  # (Stage 371) make land PRIORITY=n: the user's say
         lane = os.environ.get("LAND_LANE_OF", "").strip()  # (Stage 375) make land LANE=game: kept off the tooling lane
         place = train.enqueue(b, tip, trees.get(b, ROOT), int(pr) if re.fullmatch(r"-?\d+", pr) else None,
-                              lane if lane in train.LANES else None, red=red)
+                              lane if lane in train.LANES else None, red=red, behind=behind)
         print(f"land: {b} at {tip[:9]} queued, {place} in the queue (tools/train.py queue); the conductor "
               + ("starts" if train.start_conductor() else "runs already") + f" (its log: {cache_dir()}/train.log)")
         if os.environ.get("LAND_WAIT", "1") == "0":
