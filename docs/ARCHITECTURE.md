@@ -1562,6 +1562,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 432, `docs/TDD_432_ONE_BUILD_A_TREE.md`) `tools/slots.py`'s `tree_lock` (a run with `--build DIR` holds DIR's
   lock in `slots/trees/` once it has its slots; `SLOTS_TREES`, `tree_env`: a nested run its parent's) and `heal_deps`
   (`no_deps`: objects ninja's deps log holds with no header removed before a build, logged in `stale_deps.jsonl`).
+- (Stage 925, `docs/TDD_925_CARRY_MAPPED.md`) `native/CMakeLists.txt`: `carry_record`, `carry_record_over` on one thread in the coverage tree.
 - (Stage 930, `docs/TDD_930_OWED_TAKEN_OUT.md`) `data/pace.json`: no `owed` where the hold says no longer dearer.
 - (Stage 888, `docs/TDD_888_HELD_LINES.md`) `native/tests/game/test_held_lines.cpp`: short cases for the lines only long cases ran.
 - (Stage 884, `docs/TDD_884_CARRY_ALONE_UNDER_ASAN.md`) `native/CMakeLists.txt`: `carry_record` is `RUN_SERIAL` in a sanitized tree.
