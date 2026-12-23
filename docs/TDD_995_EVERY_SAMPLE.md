@@ -17,6 +17,7 @@ no gate saw. `lab_tests.next_body.8` was found so by hand on 2026-12-23.
 which `next_body.8`'s three parts took 3,020, 3,687 and 3,747 s side by side; the rest some 40 minutes. The result cache
 leaves what no land reached since the last pass.
 
-**Known red as it begins**: `lab_tests.next_body.8` (O9, the freezing point's ice bath: of 25,662 rays, 287 go another way
-than the truth's and 130 are not where the truth's are), main's own, looked for by Watch. It is not left out: this run is red
-until it is mended.
+**Known red as it begins**: `lab_tests.next_body.8.0` to `.2` (O9, the freezing point's ice bath), since Stage 679 (its
+parent 2db758b72 passes, its merge fc16fbfbd fails: Watch). Owner: Screen. Of 25,662 rays, 287 go another way than the
+truth's, 268 of them within 0.001 px of it, and 130 are not where the truth's are. They are not left out: this run is red
+until they are mended, and any other failure in it is new.

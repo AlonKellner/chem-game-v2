@@ -2,6 +2,7 @@
 # (sparse(), native/tests/support/sparse.hpp), at every sample. Every gate takes each third, main's too, so what goes wrong
 # only between them was never seen (lab_tests.next_body.8, found by hand 2026-12-23). Once a day on main's newest commit,
 # what main's lands reached since it last passed so; its passes are its own (level `every`). Never a gate: no land waits.
+# Known red since Stage 679, owner Screen: lab_tests.next_body.8.0 to .2 (not left out; take this line away with the mend).
 name: samples
 on:
   schedule:
