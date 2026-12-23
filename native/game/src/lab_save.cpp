@@ -352,6 +352,9 @@ bool build_cells(World::Builder &b, const state::SavedLab &saved, size_t species
 				b.set_divider(id, meta.divider);
 			}
 		}
+		if (meta.mouth.into >= 0) { // (Stage 900) its mouth a membrane in another's liquid
+			b.set_mouth(id, meta.mouth);
+		}
 		if (meta.column_volume > 0.0) { // a column's top (Stage 47), its shape (Stage 51)
 			b.set_column(id, meta.column_area, meta.column_volume);
 			if (!meta.column_shape.empty()) {
