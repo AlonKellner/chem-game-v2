@@ -349,7 +349,26 @@ def main_own(part, mains, was, over):
 	return main_over and not worse
 
 
-def record_parts(run_paths, why=None, owed=None, beside=None):
+def recut_over(part, mains, over):
+	"""(Stage 940; the user's re-cut rule, inbox q529) PART's figures (a re-cut part, played on the merged build) more
+	than OVER above MAINS' (main's build, on the same cut), at both caps: what is over, said; None where main's are not
+	known (refused: the rule holds a re-cut to main's on that cut)."""
+	if not mains:
+		return None
+	out = []
+	for cap in (None, 'x100'):
+		a, m = (part, mains) if cap is None else (part.get(cap), mains.get(cap))
+		if a is None:
+			continue
+		if not m:
+			return None
+		for key in STEPS + WORK:
+			if a.get(key) and m.get(key) and a[key] > m[key] * (1.0 + over):
+				out.append(f"{'' if cap is None else 'at 100x: '}{key} {a[key] / m[key]:.2f} of main's")
+	return out
+
+
+def record_parts(run_paths, why=None, owed=None, beside=None, recut=None):
 	"""(Stage 299) Each experiment's parts' steps into data/pace.json, from its parts' own runs (every part, each once;
 	their CPU is held to the whole's), with the points they were played from. (Stage 873) BESIDE: main's tip's part
 	rows ({id: [row]}): a part over its record's where main's is too, and the part no more than the margin over main's,
@@ -366,6 +385,25 @@ def record_parts(run_paths, why=None, owed=None, beside=None):
 			continue
 		parts = [part_row(got[k]) for k in range(n)]
 		was = kept.get('parts') or []
+		if recut is not None:  # (Stage 940) a re-cut: its ceilings made again, held to main's build on this cut
+			mains = recut.get(i) or []
+			over, said = [], []
+			for k in range(n):
+				got_over = recut_over(parts[k], mains[k] if k < len(mains) else None, pace['rules'].get('work_over', 0.25))
+				if got_over is None:
+					said.append(f'part {k}: main\'s figures on this cut not had')
+				over += [f'part {k}: {m}' for m in got_over or []]
+			if said or over or not why:
+				print(f"check_pace: !! {i}: re-cut not recorded: " + '; '.join(said + over + ([] if why else ["no WHY (the user's words)"]))
+					  + f" (held to main's build on the same cut, {pace['rules'].get('work_over', 0.25):.0%} at most)")
+				bad += 1
+				continue
+			for part in parts:
+				part['work_why'] = why
+			kept['parts'] = parts
+			print(f"check_pace: {i}: re-cut, {n} parts made again within main's on this cut: their steps "
+				  f"{[p['all_steps'] for p in parts]} (the whole's {kept['all_steps']}; judged by it)")
+			continue
 		if len(was) == n:  # (Stage 676) a part's ceiling as an experiment's
 			mains = (beside or {}).get(i) or []
 			over = []
@@ -404,7 +442,7 @@ def parts_figures(tool, ids):
 	return {i: [part_row(r[k]) for k in sorted(r)] for i, r in got.items()}
 
 
-def make_parts(tool, ids=None, why=None, owed=None, beside=None):
+def make_parts(tool, ids=None, why=None, owed=None, beside=None, recut=None):
 	"""(Stage 299) bench/verify/parts.json's experiments (or IDS): every part played at once by `TOOL pace ID --part K`,
 	each its own process (its JSON in a temporary directory), then recorded (record_parts)."""
 	import tempfile
@@ -421,7 +459,7 @@ def make_parts(tool, ids=None, why=None, owed=None, beside=None):
 	if failed:
 		print(f"check_pace: !! failed: {', '.join(failed)} (their output: {out})")
 		return 1
-	return record_parts(paths, why, owed, beside) if paths else 0
+	return record_parts(paths, why, owed, beside, recut) if paths else 0
 
 
 def record(survey_paths, update=False):
@@ -778,6 +816,37 @@ def self_test():
 		if main_own(part, mains, rec, 0.25) != want:
 			bad += 1
 			print(f"check_pace --self-test: main's own: {what}")
+	# (Stage 940) a re-cut held to main's build on the same cut, 25 %, both caps; recorded with WHY only
+	m = {'all_steps': 100, 'most_steps': 10, 'samples': 50, 'work_all': 100, 'work_most': 10,
+		 'x100': {'all_steps': 100, 'most_steps': 10, 'samples': 50, 'work_all': 100, 'work_most': 10}}
+	up = lambda key, f, cap=None: {**m, key: m[key] * f} if cap is None else {**m, cap: {**m[cap], key: m[cap][key] * f}}
+	for what, part, mains, want in (('as main', m, m, []), ('within', up('work_all', 1.2), m, []),
+			('over', up('work_all', 1.3), m, ['work_all 1.30 of main\'s']),
+			('over at 100x', up('all_steps', 1.3, 'x100'), m, ['at 100x: all_steps 1.30 of main\'s']),
+			('main unknown', m, None, None), ('main has no 100x', m, {k: v for k, v in m.items() if k != 'x100'}, None)):
+		if recut_over(part, mains, 0.25) != want:
+			bad += 1
+			print(f"check_pace --self-test: re-cut: {what}: {recut_over(part, mains, 0.25)}")
+	with tempfile.TemporaryDirectory() as d:
+		saved_pace, PACE = PACE, os.path.join(d, 'pace.json')
+		try:
+			old_parts = [{**m, 'work_all': 50}, {**m, 'work_all': 50}]
+			for what, mains, why, want, ceiling in (('recorded', [m, m], 'the user, q529', 0, 120),
+					('no WHY', [m, m], None, 1, 50), ('over main', [m, up('work_all', 0.8)], 'w', 1, 50),
+					('main short', [m], 'w', 1, 50)):
+				json.dump({'rules': {'work_over': 0.25}, 'experiments': {'alum': {**m, 'parts': old_parts}}}, open(PACE, 'w'))
+				runs = os.path.join(d, 'runs.jsonl')
+				with open(runs, 'w') as f:
+					for k in range(2):
+						f.write(json.dumps({**up('work_all', 1.2), 'id': 'alum', 'part': k, 'parts_of': 2, 'ended': 'complete', 'points': 'p'}) + '\n')
+				with contextlib.redirect_stdout(io.StringIO()):
+					code = record_parts([runs], why, recut={'alum': mains})
+				got = json.load(open(PACE))['experiments']['alum']['parts']
+				if code != want or got[0]['work_all'] != ceiling or (want == 0) != ('work_why' in got[0]):
+					bad += 1
+					print(f"check_pace --self-test: re-cut recorded: {what}: {code}, {got[0]}")
+		finally:
+			PACE = saved_pace
 	print('check_pace --self-test:', 'ok' if bad == 0 else f'{bad} wrong')
 	return 1 if bad else 0
 
@@ -807,7 +876,14 @@ if __name__ == '__main__':
 		if '--beside' in a:  # (Stage 873) main's tip's parts (--parts-figures' JSON)
 			k = a.index('--beside')
 			beside, a = json.load(open(a[k + 1])), a[:k] + a[k + 2:]
-		sys.exit(make_parts(a[1], a[2:], beside=beside))
+		recut, why = None, None
+		if '--recut' in a:  # (Stage 940) main's build's parts on this cut (train.py main-parts), and the user's words
+			k = a.index('--recut')
+			recut, a = json.load(open(a[k + 1])), a[:k] + a[k + 2:]
+			if '--why' in a:
+				k = a.index('--why')
+				why, a = ' '.join(a[k + 1:]).strip() or None, a[:k]
+		sys.exit(make_parts(a[1], a[2:], why=why, beside=beside, recut=recut))
 	if len(a) >= 3 and a[0] == '--parts-figures':  # (Stage 873)
 		got = parts_figures(a[1], a[2:])
 		print(json.dumps(got) if got is not None else '')

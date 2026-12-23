@@ -161,6 +161,12 @@ struct ThetaDef {
 	Tempered t{}; // (Stage 341)
 	Warm w{}; // (Stage 341) its fit (warm_fit), when the table is made
 };
+// (Stage 850, GAME_SPEC §10, A neutral solute) Pitzer's terms of a neutral solute with itself at 25 C: G_ex / (w RT) gains
+// lambda m^2 + mu m^3 (m its molality), so ln gamma 2 lambda m + 3 mu m^2 and phi - 1 lambda m + 2 mu m^2 (its own alone)
+struct NeutralDef {
+	int32_t particle = -1; // a particle of no charge
+	double lambda = 0.0, mu = 0.0; // kg/mol, kg^2/mol^2
+};
 struct PsiDef {
 	int32_t a = -1, b = -1, c = -1; // a and b of one sign, c of the other
 	double psi = 0.0;
@@ -272,6 +278,8 @@ struct SolutionDef {
 	std::vector<ThetaDef> thetas{};
 	std::vector<PsiDef> psis{};
 	bool unsymmetrical = true;
+	// (Stage 850) each neutral solute's terms with itself (none: it mixes ideally, gamma 1)
+	std::vector<NeutralDef> neutrals{};
 	// (Stage 341) A_phi by temperature (Archer and Wang's table: kelvin, A_phi), and its change's fit (warm_fit) as a
 	// share of a_phi, (kg/mol)^1/2 per K and per K^2: worked out when a table is made (SpeciesTable::make); none: nought
 	std::vector<std::pair<double, double>> a_phi_by_temperature{};
