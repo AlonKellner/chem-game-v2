@@ -346,6 +346,13 @@
 			"tutorial": "tutorials/kc.json"
 		},
 		{
+			"id": "job",
+			"title": "Job's method: a complex's formula",
+			"summary": "Iron(III) and thiocyanate in nine shares of one total, the half-and-half made by hand: their absorbance at 460 nm, two arms whose lines cross at the complex's ratio (Job's continuous variation).",
+			"bench": "benches/job.json",
+			"tutorial": "tutorials/job.json"
+		},
+		{
 			"id": "standard_addition",
 			"title": "Standard addition: iron in a salty water",
 			"summary": "Iron(III) in a brackish sample, as its red thiocyanate complex at 460 nm: once against standards in plain acid, once by adding known amounts of iron to the sample itself.",
