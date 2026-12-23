@@ -9,7 +9,7 @@ against its allowance of 89.8 M, held Stage 827's train). Inbox request 678: A, 
 | 998.1 | Where the steps go: mountain's and vapour's worst minutes at 100x held by "beaker nitrogen" and "flask nitrogen" | Done |
 | 998.2 | The exact washout tried, and dropped (below) | Done |
 | 998.3 | Beside a vapour over its own liquid that is most of its cell's gas, another gas is held by the gas's measure, not its own | Done |
-| 998.4 | Its paces and records on main | |
+| 998.4 | Its paces and records on main | Done |
 
 ## The cause
 
@@ -40,4 +40,7 @@ allowance 89.8 M); boiling_point 166 / 15, as before.
 
 ## Records
 
-Made on GitHub's runners: listed when the run is in.
+Its gate on GitHub's runners (run 51388274936, on main's merge): every golden record the same, digest for digest; only
+the sessions move. Made again here (`make sessions`): pressure (23 lines beyond their resolution, listed for the user:
+1340 steps for 1472, its bottle bursting at 1289.4 s and 405 kPa where it did at 1288.7 s and 403 kPa) and demo (7107
+steps for 7182; its strain warning at 1793.5 s, 51 %).
