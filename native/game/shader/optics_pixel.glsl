@@ -8460,7 +8460,10 @@ void corner_step(vec2 corner) {
 		if (passed.z == content.x) {
 			return;
 		}
-		if (passed.z == content.y && (passed.y < passed.x || passed.y + 0.05 < zone.x || passed.x - 0.05 > zone.y)) {
+		// (Stage 1081) a row from what changed and a quarter of its rows' span, as a pixel's record (record_lies): one rule for
+		// the one question (0.05 held a corner whose ray the change a thousandth of a row away had moved 4 px)
+		float beside = 1.0 + 0.25 * max(passed.y - passed.x, 0.0);
+		if (passed.z == content.y && (passed.y < passed.x || passed.y + beside < zone.x || passed.x - beside > zone.y)) {
 			corner_put(at + 3, vec4(passed.x, passed.y, content.x, passed.w));
 			return;
 		}
