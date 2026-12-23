@@ -693,6 +693,150 @@ struct Frames final : OpticsFramesCore {
 			lattice_now = nullptr;
 		});
 		std::vector<std::vector<OpticsPixelWork>> studied(f.study != nullptr ? static_cast<size_t>(h_) : 0);
+		// (Stage 907) the pixels put by for their count, a row's in its order
+		constexpr int64_t COUNT_GROUP_X = 2, COUNT_GROUP_Y = 32; // (the GPU's pixel passes' groups: optics_compute.hpp, GROUP_X and GROUP_Y)
+		struct Counted {
+			int col, kind, waited_was; // kind: 0 a colouring, 1 a moved record, 2 a carried one over another
+			double before; // its history's points as it came
+			int64_t rays, walls; // what its look before took
+			double before_it; // how many of its kind the GPU's counter had before it
+		};
+		std::vector<std::vector<Counted>> counted_of(static_cast<size_t>(h_));
+		// (Stage 907) a pixel's step past its turn: in the frame's pass, or once its count is known
+		const auto finish = [&](int row, int col, size_t i, int x, int y, const Path &q, PixelState &st, bool by_rays, double before, int64_t rays_before, int64_t walls_before) {
+			(void)col;
+			double &asked = asked_of[static_cast<size_t>(row)], &points = points_of[static_cast<size_t>(row)];
+			bool stepped = false;
+			if (f.splitting && by_rays && q.relay < 0) {
+				// (Stage 201) as the GPU's: the lean pass's step first, kept where it did not miss; else the full pass's
+				lean_pass = true;
+				lean_blind = f.lean_blind;
+				lean_missed = false;
+				// (Stage 407) its parts put apart, as the full step's: a lean step that missed leaves them (the GPU's
+				// lean pass empties its pending record), and the full step puts its own
+				parts_apart = f.apart;
+				parts_blind = f.apart_blind;
+				parts_now.clear();
+				parts_pending = false;
+				PixelState lean = step_pixel(q, st, vec2(x + 0.5, y + 0.5), f.number, ray_scale);
+				lean_pass = false;
+				lean_blind = false;
+				stepped = !lean_missed;
+				lean_missed = false;
+				if (stepped && parts_pending) {
+					// (the step's tallies, read after it, are the step's: the parts' fresh globals leave them)
+					const int took_corrections = corrections_taken;
+					const bool took_traced = beam_deferred;
+					lean = parts_finished(lean, [&] {
+						if (f.fresh) { // (a part is an invocation of the parts pass: its globals as declared)
+							globals_fresh();
+							at(x, y);
+							kept_slot = 0;
+							kept_read = f.keeping;
+							lattice_on = f.sharing;
+						}
+					});
+					corrections_taken = took_corrections;
+					beam_deferred = took_traced;
+				}
+				parts_now.clear();
+				parts_pending = false;
+				parts_apart = false;
+				parts_blind = false;
+				if (stepped) {
+					st = lean;
+					++lean_of[static_cast<size_t>(row)];
+				}
+			}
+			if (!stepped) {
+				if (f.fresh && f.splitting && by_rays && q.relay < 0) {
+					// the full pass's is another invocation than the lean pass's: its globals as declared, its
+					// own look at the pixel (what that leaves in them), and what its main sets
+					globals_fresh();
+					at(x, y);
+					kept_slot = 0;
+					kept_read = f.keeping;
+					lattice_on = f.sharing;
+				}
+				// (Stage 221) a study's record of the step: its time and what it did
+				const bool studying = f.study != nullptr && by_rays && q.relay < 0;
+				int64_t work_before[8] = {};
+				std::copy(work_done, work_done + 8, work_before);
+				const int64_t study_rays = rays_followed, study_walls = walls_found;
+				const auto began = std::chrono::steady_clock::now();
+				keep_why = -1;
+				parts_apart = f.apart && by_rays && q.relay < 0;
+				parts_frames = f.apart && by_rays;
+				parts_blind = f.apart_blind;
+				parts_now.clear();
+				parts_pending = false;
+				st = step_pixel(q, st, vec2(x + 0.5, y + 0.5), f.number, by_rays ? ray_scale : scale);
+				if (parts_pending) {
+					// (the step's tallies, read after it, are the step's: the parts' fresh globals leave them)
+					const int took_corrections = corrections_taken;
+					const bool took_traced = beam_deferred;
+					st = parts_finished(st, [&] {
+						if (f.fresh) { // (Stage 242) a part is an invocation of the parts pass: its globals as declared
+							globals_fresh();
+							at(x, y);
+							kept_slot = 0;
+							kept_read = f.keeping;
+							lattice_on = f.sharing; // (as the GPU's parts pass, whose corners were traced before it)
+						}
+					});
+					corrections_taken = took_corrections;
+					beam_deferred = took_traced;
+				}
+				parts_now.clear();
+				parts_apart = false;
+				parts_frames = false;
+				parts_blind = false;
+				if (studying) {
+					OpticsPixelWork w;
+					w.x = x;
+					w.y = y;
+					w.lean_tried = f.splitting;
+					w.us = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - began).count();
+					w.rays = rays_followed - study_rays;
+					w.walls = walls_found - study_walls;
+					w.corrections = corrections_taken;
+					w.traced = beam_deferred;
+					w.keep = keep_why;
+					std::copy(keep_span, keep_span + 4, w.keep_span);
+					for (int k = 0; k < 8; ++k) {
+						w.work[k] = work_done[k] - work_before[k];
+					}
+					studied[static_cast<size_t>(row)].push_back(w);
+				}
+			}
+			lattice_on = false;
+			kept_slot = -1;
+			if (q.relay >= 0) {
+				// a sensor's display: its record's step (Stage 46), what it asks for added to the pixel's
+				if (f.fresh && by_rays) {
+					// (Stage 430) on the GPU a beamed display's record is stepped by a pass of its own after the beams'
+					// (the relay pass): an invocation, its globals as declared, its own look at the pixel
+					globals_fresh();
+					at(x, y);
+				}
+				relay_now = states_[i].relay.data();
+				relay_slot = 0;
+				st.aux.z = st.aux.z + relay_step(q, vec2(x + 0.5, y + 0.5), f.number);
+				relay_slot = -1;
+			}
+			const int64_t followed = rays_followed - rays_before;
+			++read_of[static_cast<size_t>(row)];
+			rays_of[static_cast<size_t>(row)] += followed;
+			corrections_of[static_cast<size_t>(row)] += by_rays ? corrections_taken : 0;
+			walls_of[static_cast<size_t>(row)] += walls_found - walls_before;
+			most_of[static_cast<size_t>(row)] = std::max(most_of[static_cast<size_t>(row)], followed);
+			// a history that had points and is now one frame old (or none) started again
+			restarted[i] = before > 0.0 && to_double(st.aux.y) <= 1.0 ? 1 : 0;
+			asked += to_double(st.aux.z);
+			ray_asked_of[static_cast<size_t>(row)] += by_rays ? to_double(st.aux.z) : 0.0;
+			traced_of[static_cast<size_t>(row)] += beam_deferred ? 1.0 : 0.0;
+			points += to_double(st.aux.w);
+		};
 		in_pieces(h_, [&](int row) {
 			const Use use(scene);
 			bubble_phase = -1.0; // (Stage 233: as the corners')
@@ -791,170 +935,100 @@ struct Frames final : OpticsFramesCore {
 						continue;
 					}
 					const int waits_for = f.turns && f.keeping ? record_waits(q, st.key) : 0;
-					if (waits_for == 2) {
-						// (Stage 537) its own record's rays moved: traced again on its tile's turn (of the whole screen's count, the
-						// sample's as many times over; how many came before it as below)
-						// (Stage 583) one that looks through a carried vessel and another that stood, its carried picture not the
-						// one that stood at its place: among its own, by their count
-						const bool urgent = f.carry && to_double(st.key.w) == to_double(CARRIED_APART) && carried_over_another(q);
-						const double whole = static_cast<double>(step_) * step_, before_it = static_cast<double>((urgent ? urgent_of : moved_of)[static_cast<size_t>(row)]++) * h_;
-						const real found = real(f.turns_unforeseen ? 0.0 : before_it * whole);
-						const real stride = urgent ? urgent_stride(real(f.urgent_kept * whole), found) : moved_stride(real(f.moved_kept * whole), found);
-						const int turn_frame = f.turns_blind ? 0 : f.number;
-						if (!(urgent && f.urgent_interleaved ? interleaved_turn(col, row, turn_frame, stride) : colour_turn(centre, turn_frame, stride))) {
-							st.aux.w = 0.0;
-							++(urgent ? urgent_waiting_of : moved_waiting_of)[static_cast<size_t>(row)];
-							waited_[i] = waited_was + 1;
-							lattice_on = false;
-							kept_slot = -1;
-							continue;
+					if (waits_for != 0) {
+						// (Stage 907) a pixel whose turn is counted (a colouring's, a moved record's, a carried one's: Stages 495, 537,
+						// 583) is put by until the frame has found them all, then counted as the GPU's counters count it (below)
+						const bool urgent = waits_for == 2 && f.carry && to_double(st.key.w) == to_double(CARRIED_APART) && carried_over_another(q);
+						const int kind = waits_for == 1 ? 0 : urgent ? 2 : 1;
+						++(kind == 0 ? changed_of : kind == 1 ? moved_of : urgent_of)[static_cast<size_t>(row)];
+						counted_of[static_cast<size_t>(row)].push_back(Counted{ col, kind, waited_was, before, rays_followed - rays_before, walls_found - walls_before, 0.0 });
+						lattice_on = false;
+						kept_slot = -1;
+						continue;
+					}
+				}
+				finish(row, col, i, x, y, q, st, by_rays, before, rays_before, walls_before);
+			}
+		});
+		// (Stage 907, GAME_SPEC §12.3 "A frame's work under one budget") how many came before each, as the GPU's counters
+		// have them: its groups (COUNT_GROUP_X by COUNT_GROUP_Y pixels of the screen) in their order, a row of groups after
+		// another, and a group's threads in theirs; each kind its own count. Stage 534 had every row step side by side, so a
+		// change in a few rows was counted as if every row held as much of it, and waited where the GPU colours it at once.
+		{
+			struct Place {
+				int64_t key;
+				size_t row, at;
+			};
+			std::vector<Place> places[3];
+			for (size_t row = 0; row < counted_of.size(); ++row) {
+				const int64_t y = y_ + static_cast<int64_t>(row) * step_;
+				for (size_t k = 0; k < counted_of[row].size(); ++k) {
+					const Counted &c = counted_of[row][k];
+					const int64_t x = x_ + static_cast<int64_t>(c.col) * step_;
+					const int64_t group = (y / COUNT_GROUP_Y) * 65536 + x / COUNT_GROUP_X, thread = (y % COUNT_GROUP_Y) * COUNT_GROUP_X + x % COUNT_GROUP_X;
+					places[c.kind].push_back(Place{ group * (COUNT_GROUP_X * COUNT_GROUP_Y) + thread, row, k });
+				}
+			}
+			for (std::vector<Place> &v : places) {
+				std::sort(v.begin(), v.end(), [](const Place &a, const Place &b) { return a.key < b.key; });
+				for (size_t n = 0; n < v.size(); ++n) {
+					counted_of[v[n].row][v[n].at].before_it = static_cast<double>(n);
+				}
+			}
+		}
+		in_pieces(h_, [&](int row) {
+			const Use use(scene);
+			bubble_phase = -1.0;
+			for (const Counted &c : counted_of[static_cast<size_t>(row)]) {
+				const size_t i = static_cast<size_t>(row) * static_cast<size_t>(w_) + static_cast<size_t>(c.col);
+				const int x = x_ + c.col * step_, y = y_ + row * step_;
+				if (f.stale) {
+					range_fixed = true;
+					band_range = 1;
+				}
+				struct Unstale {
+					bool on;
+					~Unstale() {
+						if (on) {
+							range_fixed = false;
+							band_range = 0;
 						}
 					}
-					if (waits_for == 1) {
-						// (Stage 534) how many came before it: the rows are stepped side by side, as the GPU's groups are, so as many
-						// as its row has had, a row (the same whatever thread steps which)
-						const real before_it = real(static_cast<double>(changed_of[static_cast<size_t>(row)]++) * h_);
-						const real every = f.turns_unforeseen ? colour_every : colour_stride_past(real(f.kept), real(ray_room), before_it);
-						if (!colour_turn(centre, f.turns_blind ? 0 : f.number, every)) {
-							st.aux.w = 0.0;
-							++waiting_of[static_cast<size_t>(row)];
-							waited_[i] = waited_was + 1;
-							lattice_on = false;
-							kept_slot = -1;
-							continue;
-						}
-					}
+				} unstale{ f.stale };
+				if (f.fresh) {
+					globals_fresh();
 				}
-				bool stepped = false;
-				if (f.splitting && by_rays && q.relay < 0) {
-					// (Stage 201) as the GPU's: the lean pass's step first, kept where it did not miss; else the full pass's
-					lean_pass = true;
-					lean_blind = f.lean_blind;
-					lean_missed = false;
-					// (Stage 407) its parts put apart, as the full step's: a lean step that missed leaves them (the GPU's
-					// lean pass empties its pending record), and the full step puts its own
-					parts_apart = f.apart;
-					parts_blind = f.apart_blind;
-					parts_now.clear();
-					parts_pending = false;
-					PixelState lean = step_pixel(q, st, vec2(x + 0.5, y + 0.5), f.number, ray_scale);
-					lean_pass = false;
-					lean_blind = false;
-					stepped = !lean_missed;
-					lean_missed = false;
-					if (stepped && parts_pending) {
-						// (the step's tallies, read after it, are the step's: the parts' fresh globals leave them)
-						const int took_corrections = corrections_taken;
-						const bool took_traced = beam_deferred;
-						lean = parts_finished(lean, [&] {
-							if (f.fresh) { // (a part is an invocation of the parts pass: its globals as declared)
-								globals_fresh();
-								at(x, y);
-								kept_slot = 0;
-								kept_read = f.keeping;
-								lattice_on = f.sharing;
-							}
-						});
-						corrections_taken = took_corrections;
-						beam_deferred = took_traced;
-					}
-					parts_now.clear();
-					parts_pending = false;
-					parts_apart = false;
-					parts_blind = false;
-					if (stepped) {
-						st = lean;
-						++lean_of[static_cast<size_t>(row)];
-					}
+				const Path q = at(x, y);
+				PixelState &st = states_[i].s;
+				ratio_mode = f.ratio;
+				kept_now = states_[i].kept.data();
+				kept_slot = 0;
+				kept_read = f.keeping;
+				lattice_now = &corners_;
+				lattice_on = f.sharing;
+				const vec2 centre = vec2(x + 0.5, y + 0.5);
+				bool turn = true;
+				if (c.kind == 0) {
+					const real every = f.turns_unforeseen ? colour_every : colour_stride_past(real(f.kept), real(ray_room), real(c.before_it));
+					turn = colour_turn(centre, f.turns_blind ? 0 : f.number, every);
+				} else {
+					// (of the whole screen's count, the sample's as many times over)
+					const bool urgent = c.kind == 2;
+					const double whole = static_cast<double>(step_) * step_;
+					const real found = real(f.turns_unforeseen ? 0.0 : c.before_it * whole);
+					const real stride = urgent ? urgent_stride(real(f.urgent_kept * whole), found) : moved_stride(real(f.moved_kept * whole), found);
+					const int turn_frame = f.turns_blind ? 0 : f.number;
+					turn = urgent && f.urgent_interleaved ? interleaved_turn(c.col, row, turn_frame, stride) : colour_turn(centre, turn_frame, stride);
 				}
-				if (!stepped) {
-					if (f.fresh && f.splitting && by_rays && q.relay < 0) {
-						// the full pass's is another invocation than the lean pass's: its globals as declared, its
-						// own look at the pixel (what that leaves in them), and what its main sets
-						globals_fresh();
-						at(x, y);
-						kept_slot = 0;
-						kept_read = f.keeping;
-						lattice_on = f.sharing;
-					}
-					// (Stage 221) a study's record of the step: its time and what it did
-					const bool studying = f.study != nullptr && by_rays && q.relay < 0;
-					int64_t work_before[8] = {};
-					std::copy(work_done, work_done + 8, work_before);
-					const int64_t study_rays = rays_followed, study_walls = walls_found;
-					const auto began = std::chrono::steady_clock::now();
-					keep_why = -1;
-					parts_apart = f.apart && by_rays && q.relay < 0;
-					parts_frames = f.apart && by_rays;
-					parts_blind = f.apart_blind;
-					parts_now.clear();
-					parts_pending = false;
-					st = step_pixel(q, st, vec2(x + 0.5, y + 0.5), f.number, by_rays ? ray_scale : scale);
-					if (parts_pending) {
-						// (the step's tallies, read after it, are the step's: the parts' fresh globals leave them)
-						const int took_corrections = corrections_taken;
-						const bool took_traced = beam_deferred;
-						st = parts_finished(st, [&] {
-							if (f.fresh) { // (Stage 242) a part is an invocation of the parts pass: its globals as declared
-								globals_fresh();
-								at(x, y);
-								kept_slot = 0;
-								kept_read = f.keeping;
-								lattice_on = f.sharing; // (as the GPU's parts pass, whose corners were traced before it)
-							}
-						});
-						corrections_taken = took_corrections;
-						beam_deferred = took_traced;
-					}
-					parts_now.clear();
-					parts_apart = false;
-					parts_frames = false;
-					parts_blind = false;
-					if (studying) {
-						OpticsPixelWork w;
-						w.x = x;
-						w.y = y;
-						w.lean_tried = f.splitting;
-						w.us = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - began).count();
-						w.rays = rays_followed - study_rays;
-						w.walls = walls_found - study_walls;
-						w.corrections = corrections_taken;
-						w.traced = beam_deferred;
-						w.keep = keep_why;
-						std::copy(keep_span, keep_span + 4, w.keep_span);
-						for (int k = 0; k < 8; ++k) {
-							w.work[k] = work_done[k] - work_before[k];
-						}
-						studied[static_cast<size_t>(row)].push_back(w);
-					}
+				if (!turn) {
+					st.aux.w = 0.0;
+					++(c.kind == 0 ? waiting_of : c.kind == 1 ? moved_waiting_of : urgent_waiting_of)[static_cast<size_t>(row)];
+					waited_[i] = c.waited_was + 1;
+					lattice_on = false;
+					kept_slot = -1;
+					continue;
 				}
-				lattice_on = false;
-				kept_slot = -1;
-				if (q.relay >= 0) {
-					// a sensor's display: its record's step (Stage 46), what it asks for added to the pixel's
-					if (f.fresh && by_rays) {
-						// (Stage 430) on the GPU a beamed display's record is stepped by a pass of its own after the beams'
-						// (the relay pass): an invocation, its globals as declared, its own look at the pixel
-						globals_fresh();
-						at(x, y);
-					}
-					relay_now = states_[i].relay.data();
-					relay_slot = 0;
-					st.aux.z = st.aux.z + relay_step(q, vec2(x + 0.5, y + 0.5), f.number);
-					relay_slot = -1;
-				}
-				const int64_t followed = rays_followed - rays_before;
-				++read_of[static_cast<size_t>(row)];
-				rays_of[static_cast<size_t>(row)] += followed;
-				corrections_of[static_cast<size_t>(row)] += by_rays ? corrections_taken : 0;
-				walls_of[static_cast<size_t>(row)] += walls_found - walls_before;
-				most_of[static_cast<size_t>(row)] = std::max(most_of[static_cast<size_t>(row)], followed);
-				// a history that had points and is now one frame old (or none) started again
-				restarted[i] = before > 0.0 && to_double(st.aux.y) <= 1.0 ? 1 : 0;
-				asked += to_double(st.aux.z);
-				ray_asked_of[static_cast<size_t>(row)] += by_rays ? to_double(st.aux.z) : 0.0;
-				traced_of[static_cast<size_t>(row)] += beam_deferred ? 1.0 : 0.0;
-				points += to_double(st.aux.w);
+				finish(row, c.col, i, x, y, q, st, true, c.before, rays_followed - c.rays, walls_found - c.walls);
 			}
 		});
 		for (const std::vector<OpticsPixelWork> &r : studied) {
