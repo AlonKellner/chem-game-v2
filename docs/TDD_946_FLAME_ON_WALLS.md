@@ -10,7 +10,7 @@ whole of its flame's heat went into its floor ring (`heats`, the burner to `ring
 | 946.2 | Two more burner edges (`heats_wet`, `heats_dry`), kept and cut with `heats` (`heat_walls`); saved (`since(946)`) | Done |
 | 946.3 | Stage 924's test tube row turned on; the old tests that moved decided (inbox request 620) | Done |
 | 946.3b | A vessel's outside where the flame stands loses nothing to the room's air by convection (`flame::covered_by`; inbox request 654: A) | Done |
-| 946.4 | Records made again; the moved listed | |
+| 946.4 | Records made again; the moved listed | Done |
 
 ## The change
 
@@ -71,4 +71,15 @@ none cracked, none warned.
 
 ## Records
 
-Made again on GitHub's runners: listed when the run is in.
+`make records` (2026-12-23, digests on GitHub's runners, on Stage 924's tip; times and sessions here). Every experiment
+completes; no report's answer moved beyond its resolution. Golden records made again with readings beyond their
+resolution, listed for the user (`make approvals`): alum, boiling, boiling_point, carbonate, copper_cycle, demo, dumas,
+heating_curve, hydrate, magnesium_oxide, mixtures, mountain, precipitate, quota, solubility, vacuum. The sessions demo and
+pressure made again (the demo's strain warning, Stage 714's: 51 % at 1765.8 s).
+
+- **magnesium_oxide's time**: its crucible red hot at some 611 °C on a lidless probe, just over its step 8's 600 °C, so
+  it comes to it slowly: about 52 min on the screen (15 min with Stage 924 alone).
+- **Its cost** (inbox request 675): against Stage 924's records alum's drying (part 3) work_most 1.69, its parts 1–2
+  work_all 1.26–1.27; solubility's part 1 work_all 1.36; manometer at 100x all_steps 107 (94), most_steps 43 (39),
+  work_all 1.25; vapour at 100x most_steps 47 (38), work_most 1.69: the flame on the walls it reaches and its faces
+  covered, a heated vessel takes its heat faster, the guide's steps shorter. The cost stage after this one.
