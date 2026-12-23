@@ -252,6 +252,60 @@ double by_one_number(const Case &c, int points, double *seconds_a_step = nullptr
 	}
 	return x;
 }
+
+// the same by Newton in ln dose, from the last step's dose, one pass over the points a round: what the points have used grows with the dose at
+// their own rate, so the pass that gives the rate gives the slope. Bracketed: a step that leaves the bracket halves it
+double by_newton(const Case &c, int points, double *seconds_a_step = nullptr, double *rounds_a_step = nullptr) {
+	const double dmax = std::max(c.da, c.db), dy = 6.0 / points, ds = std::log(2.0) / 4.0;
+	const int steps = static_cast<int>(std::ceil(std::log(1000.0) / ds));
+	std::vector<double> a(points), b(points);
+	for (int i = 0; i < points; ++i) {
+		const double y = -3.0 + (i + 0.5) * dy;
+		a[i] = 0.5 * c.a0 * std::erfc(-y * std::sqrt(dmax / c.da));
+		b[i] = 0.5 * c.b0 * std::erfc(y * std::sqrt(dmax / c.db));
+	}
+	long rounds = 0;
+	struct Sums {
+		double used = 0.0, rate = 0.0, used_slope = 0.0, rate_slope = 0.0; // the slopes by ln dose
+	};
+	const auto pass = [&](double dose) {
+		Sums n;
+		for (int i = 0; i < points; ++i) {
+			const double x = reacted(c, a[i], b[i], dose), u = a[i] - x, v = b[i] - x;
+			const double f = c.k * (c.m == 2 ? u * u : u) * v, falls = c.k * (c.m == 2 ? 2.0 * u * v + u * u : u + v); // -df/dx
+			const double grows = c.m == 2 ? dose * f / (1.0 + dose * falls) : dose * f; // dx / d ln dose
+			n.used += x, n.rate += f, n.used_slope += grows, n.rate_slope -= falls * grows;
+		}
+		n.used *= dy, n.rate *= dy, n.used_slope *= dy, n.rate_slope *= dy;
+		return n;
+	};
+	double t = T_END / 1000.0, x = std::min(c.k * overlap(c) * std::pow(t, 1.5) / 1.5, 0.999 * pass(1e30).used * 2.0 * std::sqrt(dmax * t));
+	double at = std::log(t);
+	const auto began = std::chrono::steady_clock::now(); // (the steps alone: the start is made once, when the front is)
+	for (int j = 0; j < steps; ++j) {
+		const double to = j == steps - 1 ? T_END : t * std::exp(ds), dt = to - t, w = 2.0 * std::sqrt(dmax * to);
+		double lo = -60.0, hi = 60.0;
+		Sums n;
+		for (int i = 0; i < 60; ++i) {
+			++rounds;
+			n = pass(std::exp(at));
+			const double off = (n.used - dt * n.rate) * w - x, slope = (n.used_slope - dt * n.rate_slope) * w;
+			if (std::fabs(off) <= 1e-9 * n.used * w) {
+				break;
+			}
+			(off < 0.0 ? lo : hi) = at;
+			const double next = slope > 0.0 ? at - off / slope : 100.0;
+			at = next > lo && next < hi ? next : 0.5 * (lo + hi);
+		}
+		x = n.used * w;
+		t = to;
+	}
+	if (seconds_a_step != nullptr) {
+		*seconds_a_step = std::chrono::duration<double>(std::chrono::steady_clock::now() - began).count() / steps;
+		*rounds_a_step = static_cast<double>(rounds) / steps;
+	}
+	return x;
+}
 } // namespace
 
 int main() {
@@ -319,6 +373,26 @@ int main() {
 			worst[i] = std::max(worst[i], o.worst[i]);
 		}
 	}
+	double apart = 0.0, most_us = 0.0, sum_us = 0.0, most_rounds = 0.0;
+	int cases = 0;
+	for (int m : { 1, 2 }) {
+		for (double b0 : { 1.0, 10.0 }) {
+			for (double da : { 1.0, 3.0 }) {
+				for (double tau : { 0.01, 0.1, 1.0, 10.0, 100.0, 1000.0 }) {
+					const Case c = make(b0, da, m, tau);
+					double seconds = 0.0, rounds = 0.0, best = 1.0;
+					double x = 0.0;
+					for (int again = 0; again < 20; ++again) { // (the least of twenty: the machine is busy)
+						x = by_newton(c, 8, &seconds, &rounds);
+						best = std::min(best, seconds);
+					}
+					apart = std::max(apart, std::fabs(x / by_one_number(c, 8) - 1.0));
+					most_us = std::max(most_us, best * 1e6), sum_us += best * 1e6, most_rounds = std::max(most_rounds, rounds), ++cases;
+				}
+			}
+		}
+	}
+	std::printf("\none number, 8 points by Newton: at most %.1e from the bisection's; %.2f us a step on the mean, %.2f at most; %.1f rounds at most\n", apart, sum_us / cases, most_us, most_rounds);
 	std::printf("\nthe worst: p = 1 off by %.3f, p = 2 by %.3f; the link's profile in 16, 32, 64 parts %.3f %.3f %.3f \n"
 				"           one number, 8, 16, 32 points %.3f %.3f %.3f (the limit 0.15); %.2g s a step at 32\n", worst[0], worst[1], worst[2], worst[3],
 			worst[4], worst[5], worst[6], worst[7], outs[0].seconds);

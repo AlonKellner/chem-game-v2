@@ -114,3 +114,12 @@ the objection holds for them too. What is wanted: a shape of a few numbers, its 
 5. A cell with a profile of its own (Stage 1041, its design now with the user) is read through the same call, `parts(cell)`: shares of volume and concentrations at
    the shape's points, which hold nothing. Sep will offer it.
 6. Equilibria, and two reactions sharing a species, are later stages, each measured first in this way.
+
+## Accepted (inbox question 888, A, on the user's behalf, 2026-12-23)
+
+Built after Stage 909 lands. It is timed in the engine before a land is asked; more than a few % of a step on a bench with a front goes to the inbox first. Two rated
+reactions that share a species in one front stay mixed, listed known wrong. Equilibria (acid under base) are the next stage, measured this way first. Stage 1041's
+profiled cells come through the same call once their design is settled.
+
+**The solver** (after the acceptance): Newton in ln dose from the last step's dose, the slope from the same pass over the points. at most 1.1e-09 from the bisection's; 0.57 us a step on the mean, 0.95 at most; 5.0 rounds at most
+(the program's bare power law, on a busy Mac; the engine's activities and its transforms come on top).
