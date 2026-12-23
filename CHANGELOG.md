@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 979; a passed train settled over main carries its own records commit)
+
+- `docs/TDD_979_RECORDS_CARRIED_OVER.md`. Tooling only: no behaviour of the lab and no record moves.
+- A passed train settled over a main moved by none of its records' files carries its records commit over instead of
+  making them again (d462fd97b's, made again for 592 s, differed in one pace figure and was gated again).
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
