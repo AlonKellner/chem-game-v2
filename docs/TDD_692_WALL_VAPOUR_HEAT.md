@@ -16,6 +16,7 @@ show; a test in the long tier that runs the bench long enough in one-hour waits,
 | 692.4 | A day in one-hour waits: the dew bench and nine others in the long tier; all 104 benches by hand | Done (§4) |
 | 692.5 | The centrifuge's windage read where its hour no longer depends on the step (the inbox, question 160) | Done (§5) |
 | 692.7 | The Exchange at the pressure and gas the solve planned its faces at (the ultracentrifuge's two days, on main) | Done (§9) |
+| 692.8 | Its cost: a face's vapour weighed only where it can move (a dry entry over the dew point at its face's coldest dry knot is not), each face's wall read once in `list_faces`; alum's pace taken at +8.9 % instructions (the user, 2026-12-23, inbox q476 A). Battery's pace, 3.07x its record on main itself, is main's (Stage 704; Stage 909 its cure): not written here | Done |
 | 692.6 | Records; the sanitizers; the cost | §6, §7 done; chem_tests under ASan and UBSan passed on 7a46e38dd (run 50959805855) |
 
 ## 1. Why the entropy fell
