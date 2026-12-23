@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 720; a tip falls over time)
+
+- `docs/TDD_720_A_TIP_FALLS.md` (GAME_SPEC §12.3, §18 SM1; the inbox's q213 B). The drawing alone changed.
+  - **A heap tipped out leaves its vessel and lands in the other over 0.4 s**, not in a frame: each species by what moved,
+    what it holds up and its strata with it; a heap from or to nothing by its height.
+  - **Its grains are seen falling**, a short powder's stream over the mouth of the vessel it lands in, in its colour.
+  - **Only a tip's heap is eased**: a vessel's solids that came or went at once are a tip's only where another vessel lost
+    or gained the same solid at that step; a precipitate, a deposit or a crop stays as the lab has it.
+  - **A reaction's gas comes as its heap arrives** (fizz's carbon dioxide over the acid as the malachite lands in it).
+  - **What goes lies as it lay while it goes**: a vessel emptied by a tip draws what it had as it was (its grains, its
+    strata, its packing, the liquid in its pores and how it wet the glass), less what has gone: a tray of wet ice stays
+    a wet bed seen through, not a white heap at the tip's first frame (heating_curve 4).
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -21,6 +34,24 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.889.0 (2026-12-23, Stage 889; a branch's gate runs every record check and script)
+
+- `docs/TDD_889_RECORDS_ALWAYS_RUN.md`. Tooling only, a fix of Stage 870: no behaviour of the lab and no record moves.
+- The cover a branch's gate runs is chosen among the C++ test cases alone.
+
+## 0.887.2 (2026-12-22, Stage 714; glass that cracks from sudden heat or cold)
+
+- `docs/TDD_714_GLASS_CRACKS.md` (GAME_SPEC §6 "Glass that cracks", §18 CR1; T-MISHAP-1, R-MISHAP-1; the inbox's q201,
+  A in all five).
+  - **A vessel's glass cracks from sudden heat or cold.** Each step its wall's thermal stress is read from its cells:
+    the heat through its glass, a sudden contact (cold water on hot glass), and the glass along its wall held by the
+    glass about it. At its strength, its maker's rated 100 K quench step (DURAN), it cracks where the stress peaked.
+  - **A cracked vessel leaks.** A hairline slit lets the liquid over it out onto the floor, into the puddle under the
+    vessel; it keeps the rest and its uses. The crack is drawn growing over 0.3 s; the readout says where it leaks.
+  - **Warned, never refused.** At half its strength a warning names the vessel and the cause; a pour into hot glass is
+    warned of before it begins. With W3 off its glass does not crack.
+  - Soda-lime glass and fused silica are in the data for a later stage; no shelf item is made of them.
 
 ## 0.887.1 (2026-12-23, Stage 886; a train's refused pace parts told as pace, not as readings to approve)
 

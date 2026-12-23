@@ -5,10 +5,12 @@
 #include "lab/shimmer.hpp"
 #include "lab/tables.hpp"
 #include "lab/optics_print.hpp"
+#include "lab/shock.hpp"
 #include "lab/coat.hpp"
 #include "ui_kinds.hpp"
 #include <cstdlib>
 #include <algorithm>
+#include <deque>
 #include <cstring>
 #include <mutex>
 #include <set>
@@ -144,6 +146,88 @@ auto Ui::Impl::note_flows() -> void {
 		}
 		f.count = count;
 		f.seen = clock;
+		// (Stage 720) its solids: what came or went with what it holds (a tip), not what dissolved, settled out, froze or
+		// melted where it was (all it holds changed by less), each species' share of it
+		std::vector<SubstanceView> solids;
+		for (const SubstanceView &c : v.contents) {
+			if (c.phase == 's' && !c.wall) {
+				solids.push_back(c);
+			}
+		}
+		std::erase_if(f.heaped, [&](const auto &h) { return clock - h.since >= TIP_S; });
+		const double solid_change = v.solid_ml - f.solid;
+		const double heap_moved = solid_change > 0.0 ? std::min(solid_change, std::max(held, 0.0)) : std::max(solid_change, std::min(held, 0.0));
+		const glass::Vessel *heap_glass = heap_moved != 0.0 ? glass_of(v) : nullptr;
+		const bool heap_seen = heap_moved != 0.0 && seen_before
+			&& (heap_glass == nullptr || std::fabs(heap_glass->level(v.solid_ml) - heap_glass->level(std::max(v.solid_ml - heap_moved, 0.0))) >= SEEN_FLOW_PX * (bench_cm_x(1.0f) - bench_cm_x(0.0f)));
+		if (heap_seen) {
+			const double share = heap_moved / solid_change;
+			Flowing::Heaped h{ clock, {}, std::min(f.solid, v.solid_ml) <= 1e-3 * std::max(f.solid, v.solid_ml), solid_change > 0.0, f.block && solid_change < 0.0, {}, 0.5 };
+			if (h.bare && !h.gained) {
+				h.strata = f.strata;
+				h.bed_share = f.bed_share;
+				// (what it held beyond its solids, its liquid in their pores: the wet bed it was, drawn wet as it goes)
+				h.wet_ml = std::max((v.condensed_ml - held) - f.solid, 0.0);
+				h.liquid_ml = std::max(-liquid, 0.0);
+				h.capillary_cm = f.capillary_cm;
+				h.wall_cos = f.wall_cos;
+				h.dry_cos = f.dry_cos;
+			}
+			const auto put = [&](const SubstanceView &c, double k) {
+				SubstanceView d = c;
+				d.mol = k * c.mol;
+				d.g = k * c.g;
+				d.ml = k * c.ml;
+				d.particles = static_cast<int64_t>(std::llround(k * static_cast<double>(c.particles))); // (a species gone whole: its grains as many fewer)
+				h.of.push_back(d);
+			};
+			for (const SubstanceView &c : solids) {
+				const auto was = std::find_if(f.solids.begin(), f.solids.end(), [&](const SubstanceView &w) { return w.species == c.species; });
+				SubstanceView d = c;
+				if (was != f.solids.end()) {
+					d.mol -= was->mol;
+					d.g -= was->g;
+					d.ml -= was->ml;
+					d.particles -= was->particles;
+				}
+				put(d, share);
+			}
+			for (const SubstanceView &w : f.solids) {
+				if (std::none_of(solids.begin(), solids.end(), [&](const SubstanceView &c) { return c.species == w.species; })) {
+					put(w, -share); // (gone whole)
+				}
+			}
+			f.heaped.push_back(std::move(h));
+		}
+		f.solid = v.solid_ml;
+		f.solids = std::move(solids);
+		f.block = v.block;
+		f.strata = v.strata;
+		f.bed_share = v.bed_share;
+		f.capillary_cm = v.capillary_cm;
+		f.wall_cos = v.wall_cos;
+		f.dry_cos = v.dry_cos;
+	}
+	// (Stage 720) a heap came or went by a tip only where another vessel lost or gained the same solid at the same moment:
+	// one a reagent poured in made where it is (a precipitate) is as the lab has it
+	std::vector<std::pair<const Flowing *, Flowing::Heaped *>> heaps_now;
+	for (auto &[id, f] : flowing) {
+		for (Flowing::Heaped &h : f.heaped) {
+			if (h.since == clock) {
+				heaps_now.push_back({ &f, &h });
+			}
+		}
+	}
+	for (size_t k = 0; k < heaps_now.size(); ++k) {
+		const Flowing *owner = heaps_now[k].first;
+		std::erase_if(heaps_now[k].second->of, [&](const SubstanceView &d) {
+			return std::none_of(heaps_now.begin(), heaps_now.end(), [&](const auto &other) {
+				return other.first != owner && std::any_of(other.second->of.begin(), other.second->of.end(), [&](const SubstanceView &e) { return e.species == d.species && (e.ml > 0.0) != (d.ml > 0.0); });
+			});
+		});
+	}
+	for (auto &[id, f] : flowing) {
+		std::erase_if(f.heaped, [](const Flowing::Heaped &h) { return h.of.empty(); });
 	}
 }
 
@@ -200,7 +284,8 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 	}
 	const auto f = v.kind == "vessel" ? flowing.find(v.id) : flowing.end();
 	const bool comes = f != flowing.end() && std::any_of(f->second.arriving.begin(), f->second.arriving.end(), [&](const auto &a) { return clock - a.since < ARRIVE_S; });
-	if (more == 0.0 && out == 0.0 && !comes) {
+	const bool heaps = f != flowing.end() && std::any_of(f->second.heaped.begin(), f->second.heaped.end(), [&](const auto &h) { return clock - h.since < TIP_S; });
+	if (more == 0.0 && out == 0.0 && !comes && !heaps) {
 		return v;
 	}
 	ItemView &at = drawn_items.emplace_back(v);
@@ -246,13 +331,119 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 		at.liquid_ml -= liquid - l.liquid_ml;
 		at.condensed_ml -= solution - l.solution_ml();
 	}
+	// (Stage 720) its solids coming or going: each species less what it has yet to bring (more, what it has yet to lose)
+	for (const Flowing::Heaped &h : heaps ? f->second.heaped : std::vector<Flowing::Heaped>{}) {
+		const double u = std::clamp((clock - h.since) / TIP_S, 0.0, 1.0), gone_by = 1.0 - u * u * (3.0 - 2.0 * u);
+		// (a pile from or to nothing stands as high as its volume's cube root: its volume eased as the cube, its height
+		// falls or rises as eased, the last of it not gone in a frame)
+		const double yet = !h.bare ? gone_by : h.gained ? 1.0 - (1.0 - gone_by) * (1.0 - gone_by) * (1.0 - gone_by) : gone_by * gone_by * gone_by;
+		at.block = at.block || (h.block && yet > 0.0); // (Stage 720: a piece tipped out goes as the piece it was)
+		const double was_ml = at.solid_ml;
+		for (const SubstanceView &d : yet > 0.0 ? h.of : std::vector<SubstanceView>{}) {
+			auto c = std::find_if(at.contents.begin(), at.contents.end(), [&](const SubstanceView &s) { return s.phase == 's' && !s.wall && s.species == d.species; });
+			if (c == at.contents.end()) {
+				if (!(d.ml < 0.0)) {
+					continue;
+				}
+				SubstanceView none = d;
+				none.mol = none.g = none.ml = 0.0;
+				at.contents.push_back(none);
+				c = at.contents.end() - 1;
+			}
+			const double ml = std::max(c->ml - yet * d.ml, 0.0);
+			const double k = c->ml > 0.0 ? ml / c->ml : 0.0;
+			if (!(c->ml > 0.0) && d.size_um > 0.0) {
+				c->size_um = d.size_um; // (an emptied vessel's entry of none keeps no grains' size: what goes, its own)
+			}
+			c->mol = c->ml > 0.0 ? c->mol * k : std::max(-yet * d.mol, 0.0);
+			c->g = c->ml > 0.0 ? c->g * k : std::max(-yet * d.g, 0.0);
+			// (its grains as many fewer, or more: its grains' size kept, what it holds up as much less)
+			const double grains = c->ml > 0.0 ? static_cast<double>(c->particles) * k : std::max(-yet * static_cast<double>(d.particles), 0.0);
+			c->particles = ml > 0.0 && grains > 0.0 ? std::max<int64_t>(static_cast<int64_t>(grains + 0.5), 1) : static_cast<int64_t>(grains + 0.5); // (one grain at least while any is left)
+			for (ItemView::Held &held : at.held_sizes) {
+				if (held.species == d.species && c->ml > 0.0) {
+					held.cm3 *= k;
+					held.grains *= k;
+				}
+			}
+			at.solid_ml += ml - c->ml;
+			at.condensed_ml += ml - c->ml;
+			c->ml = ml;
+		}
+		at.solid_ml = std::max(at.solid_ml, 0.0);
+		// (a species not there yet, or gone: none of it, not a solid of none; with no solid, nothing lies or is held up)
+		std::erase_if(at.contents, [](const SubstanceView &c) { return c.phase == 's' && !c.wall && !(c.ml > 0.0); });
+		if (!(at.solid_ml > 0.0)) {
+			at.strata.clear();
+			at.slabs.clear();
+			at.held_sizes.clear();
+			at.off_ml = at.over_ml = 0.0;
+			at.suspended = 0.0;
+		}
+		if (was_ml > 0.0 && at.solid_ml != was_ml) {
+			// (what lies of it in strata, off its floor or floating: as much less, or more)
+			const double k = at.solid_ml / was_ml;
+			for (ItemView::Stratum &st : at.strata) {
+				st.cm3 *= k;
+				for (auto &[species, cm3] : st.solids) {
+					cm3 *= k;
+				}
+				for (double &grains : st.grains) {
+					grains *= k;
+				}
+			}
+			for (ItemView::Slab &slab : at.slabs) {
+				for (auto &[species, cm3] : slab.solids) {
+					cm3 *= k;
+				}
+			}
+			at.off_ml *= k;
+			at.over_ml *= k;
+		}
+		// (an emptied vessel: what goes lies as it lay, its strata as much less)
+		const bool none_lay = std::none_of(at.strata.begin(), at.strata.end(), [](const ItemView::Stratum &st) { return st.cm3 > 0.0; });
+		if (!(was_ml > 0.0) && at.solid_ml > 0.0 && none_lay && !h.strata.empty()) {
+			double lay = 0.0;
+			for (const ItemView::Stratum &st : h.strata) {
+				lay += st.cm3;
+			}
+			const double k = lay > 0.0 ? at.solid_ml / lay : 0.0;
+			at.strata = h.strata;
+			at.bed_share = h.bed_share;
+			at.liquid_ml += h.liquid_ml;
+			at.condensed_ml = std::max(at.condensed_ml, at.solid_ml + h.wet_ml);
+			at.capillary_cm = h.capillary_cm;
+			at.wall_cos = h.wall_cos;
+			at.dry_cos = h.dry_cos;
+			for (ItemView::Stratum &st : at.strata) {
+				st.cm3 *= k;
+				for (auto &[species, cm3] : st.solids) {
+					cm3 *= k;
+				}
+				for (double &grains : st.grains) {
+					grains *= k;
+				}
+			}
+		}
+	}
+		std::string c;
+		for (const auto &x : at.contents) {
+			if (x.phase == 's' || x.phase == 'l') c += x.species + ":" + std::string(1, x.phase) + ":" + std::to_string(x.ml) + ":" + std::to_string(x.size_um) + ":" + std::to_string(x.particles) + (x.wall ? "w" : "") + " ";
+		}
+	// (Stage 720) a reaction's gas from what has come of the heap: as much of it as its solids drawn are of the lab's
+	if (heaps && v.solid_ml > 0.0 && at.solid_ml < v.solid_ml && v.gas_number > 0.0) {
+		const double share = std::clamp(at.solid_ml / v.solid_ml, 0.0, 1.0);
+		at.gas_number *= share;
+		at.gas_extinction *= share;
+	}
 	return at;
 }
 
 bool Ui::Impl::arriving() const {
 	const auto any = [this](const std::map<std::string, Flowing> &of) {
 		return std::any_of(of.begin(), of.end(), [this](const auto &f) {
-			return std::any_of(f.second.arriving.begin(), f.second.arriving.end(), [this](const auto &a) { return clock - a.since < ARRIVE_S; });
+			return std::any_of(f.second.arriving.begin(), f.second.arriving.end(), [this](const auto &a) { return clock - a.since < ARRIVE_S; })
+				|| std::any_of(f.second.heaped.begin(), f.second.heaped.end(), [this](const auto &h) { return clock - h.since < TIP_S; });
 		});
 	};
 	return any(flowing) || any(other_face.flowing);
@@ -1243,6 +1434,16 @@ auto Ui::Impl::compose() -> void {
 					}
 				}
 			}
+			if (const glass::Vessel *g = glass_of(v); g != nullptr && v.cracked && v.crack_grown > 0.0 && g->height > 0.0) {
+				// (Stage 714, GAME_SPEC §6 "Glass that cracks") its crack, a hairline grown over 0.3 s from where it peaked
+				OpticsPrint &line = prints[who + "/crack"];
+				line.own = true;
+				const Rect box = place_print(line, print::crack(*g, v.crack_cm, v.crack_grown, shock::crack().length * 100.0, print::seed_of(v.id)), static_cast<double>(r.h) / g->height);
+				if (!line.strokes.empty()) {
+					const size_t k = thing(who, "crack", OpticsBody::Print, box, 0.0f, "ground_glass", nullptr, in_hand);
+					bodies[k].print = &line;
+				}
+			}
 			if (const glass::Vessel *g = glass_of(v); g != nullptr && !v.soot_mg.empty() && g->height > 0.0) {
 				// (Stage 538, GAME_SPEC §11 "Soot") what a flame left on its outside: a dark film, over its dew
 				std::vector<print::Coat> coats;
@@ -2092,8 +2293,64 @@ auto Ui::Impl::compose() -> void {
 			blob(v, v.id + "~broken" + std::to_string(count++), bench_cm_x(x), bench_cm_z(static_cast<float>(middle)), 0.0, -1.0, radius, radius, radius, layer, its);
 		}
 	};
-	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
+	// (Stage 720, GAME_SPEC §12.3) a heap tipped out: the lab moves it at once, with nothing in the air. Its grains are
+	// seen to fall as it leaves its vessel (Flowing::Heaped, TIP_S): its vessel as it was given a powder's stream of
+	// them, all of them left by the time the last can land, falling over the mouth of the vessel gaining a heap at the
+	// same moment, of each species it lost
+	std::deque<ItemView> tipping;
+	const auto tipped_out = [&](int i) -> const ItemView * {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
+		const auto f = i < supply_base && v.kind == "vessel" && v.aloft.empty() ? flowing.find(v.id) : flowing.end();
+		for (const Flowing::Heaped &h : f != flowing.end() ? f->second.heaped : std::vector<Flowing::Heaped>{}) {
+			const double t = clock - h.since;
+			if (h.gained || !(t >= 0.0 && t < TIP_S)) {
+				continue;
+			}
+			int into = -1;
+			for (int j = 0; j < supply_base && j < static_cast<int>(view.items.size()) && into < 0; ++j) {
+				const auto g = j != i ? flowing.find(view.items[static_cast<size_t>(j)].id) : flowing.end();
+				if (g != flowing.end() && std::any_of(g->second.heaped.begin(), g->second.heaped.end(), [&](const auto &other) { return other.gained && other.since == h.since; })) {
+					into = j;
+				}
+			}
+			if (into < 0) {
+				continue;
+			}
+			ItemView &tipped = tipping.emplace_back(v);
+			std::erase_if(tipped.contents, [](const SubstanceView &c) { return c.phase == 's' && !c.wall; });
+			double ml = 0.0;
+			for (const SubstanceView &d : h.of) {
+				if (d.ml < 0.0) {
+					SubstanceView c = d;
+					c.ml = -d.ml;
+					c.mol = -d.mol;
+					c.g = -d.g;
+					c.particles = -d.particles;
+					tipped.contents.push_back(c);
+					ml += c.ml;
+				}
+			}
+			const double fall_cm = std::max(static_cast<double>(seen(into).y - (seen(i).y + seen(i).h)) / ppc, 2.0);
+			ItemView::Aloft a;
+			a.solid = true;
+			a.falls_s = std::sqrt(2.0 * fall_cm / 100.0 / contents::GRAVITY);
+			const double leaves_s = std::max(TIP_S - a.falls_s, 0.5 * TIP_S);
+			a.began_s = t;
+			a.ended_s = std::max(t - leaves_s, 0.0);
+			a.open = t < leaves_s;
+			a.ml = ml * (a.began_s - a.ended_s) / leaves_s;
+			a.turn = TIP_TURN;
+			a.head_cm = TIP_HEAD_CM;
+			tipped.aloft = { a };
+			tipped.solid_ml = ml;
+			tipped.lands_into = into;
+			return ml > 0.0 ? &tipped : nullptr;
+		}
+		return nullptr;
+	};
+	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
+		const ItemView *tipped = tipped_out(i);
+		const ItemView &v = tipped != nullptr ? *tipped : view.items[static_cast<size_t>(i)];
 		const glass::Vessel *made = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
 		if (made == nullptr || hidden(i) || (v.aloft.empty() && !(v.hangs_ml > 0.0))) {
 			continue;

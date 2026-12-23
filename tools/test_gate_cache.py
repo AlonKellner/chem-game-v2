@@ -97,6 +97,11 @@ check("the cover holds every line", set().union(*(items[n] for n in chosen)) == 
 check("the cover: what passed already ran is not run again", impact.cover_select(pool, items, cost, done={7}) == ["a", "b", "c"])
 check("the cover: none of the dearest whose every line another chosen runs",
       impact.cover_select(["d", "a", "c"], items, {"d": 1.0, "a": 1.0, "c": 1.5}.get) == ["d", "a"])
+mixed = ["lab_tests.a.1", "verify_golden.ksp", "chem_tests.b.2", "chem_tool_replay", "lab_tests.new.1"]
+in_map = dict.fromkeys(mixed[:4])
+check("the cover: a branch's gate chooses among the test cases alone, records and scripts all run (Stage 889)",
+      gate_cache.cover_pool(mixed, in_map, "native/build-core") == ["lab_tests.a.1", "chem_tests.b.2"])
+check("the cover: the sanitizers choose among all the map holds", gate_cache.cover_pool(mixed, in_map, "/x/native/build-asan") == mixed[:4])
 check("the cover: nothing to run, nothing chosen", impact.cover_select([], items, cost) == [])
 check("the cover: every line done, nothing chosen", impact.cover_select(pool, items, cost, done=set(range(10))) == [])
 check("the cover's items as stored", impact.decode_items(impact.encode_items({5, 2**32 - 1, 0, 77})) == {0, 5, 77, 2**32 - 1})

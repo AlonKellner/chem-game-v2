@@ -968,8 +968,28 @@ struct Ui::Impl {
 		int count = 0; // its layers at its last step (one: a liquid all one; none: no liquid)
 		struct Arriving { int from_floor = 0; double since = 0.0, ml = 0.0; }; // (ml: what its layer gained; under nought: lost)
 		std::vector<Arriving> arriving; // what has yet to be drawn come, or gone, each in its layer from the floor
+		// (Stage 720, SM1) its solids as its liquid: what a command gives or takes at once (a tip) is drawn arriving, or
+		// leaving, over TIP_S; each species' share, so a heap tipped out whole is drawn going, its colour its own
+		double solid = 0.0; // its solids at its last step, mL
+		std::vector<SubstanceView> solids; // and each of them (its contents' solids, not its wall's)
+		bool block = false; // (Stage 720) what rested in it was one piece at its last step (a tray of ice frozen together)
+		std::vector<ItemView::Stratum> strata; // (Stage 720) and how it lay there: its strata, their packing
+		double bed_share = 0.5;
+		double capillary_cm = 0.0, wall_cos = 1.0, dry_cos = 1.0; // (Stage 720: and how its liquid wet its glass)
+		struct Heaped {
+			double since = 0.0;
+			std::vector<SubstanceView> of;
+			bool bare = false, gained = false, block = false;
+			std::vector<ItemView::Stratum> strata; // (emptied: how what goes lay, its grains and packing, drawn as it lay)
+			double bed_share = 0.5;
+			double wet_ml = 0.0, liquid_ml = 0.0; // (emptied: what it held beyond its solids that went with them, of it liquid)
+			double capillary_cm = 0.0, wall_cos = 1.0, dry_cos = 1.0; // (and its surface's shape on the glass, as it was)
+		}; // (block: it went as one piece: drawn one as it goes) // (bare: from or to no solid at all: a pile from nothing, its height as its volume's cube root) // (of: each species' gain; under nought: loss)
+		std::vector<Heaped> heaped;
 	};
 	static constexpr double ARRIVE_S = 0.3;
+	static constexpr double TIP_S = 0.4; // (Stage 720; inbox question 213) a tip's heap leaving and arriving (a design number)
+	static constexpr double TIP_TURN = 1.2, TIP_HEAD_CM = 0.3; // the turn its grains are seen to leave at (rad), how deep they run over the lip (cm)
 	static constexpr double RUNS_ON_S = 0.1; // steps noted further apart than this, on the screen's clock, are no flow (a design number)
 	bool arriving() const; // a layer is still coming in some vessel (the screen is composed at every frame until it is in)
 	std::map<std::string, Flowing> flowing; // (the lab drawn's; the other face's its own)

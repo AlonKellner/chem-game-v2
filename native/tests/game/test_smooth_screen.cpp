@@ -1480,6 +1480,51 @@ TEST_CASE("smooth: more of the same liquid poured in at once raises the surface 
 	CHECK(most[1] < 0.2 * (stood[1] - was[1]));
 }
 
+TEST_CASE("smooth: a heap tipped out whole leaves its jar and lands in the flask over the 0.4 s of a tip, not in a frame, its grains seen falling (Stage 720)") {
+	namespace L = lab::optics_layout;
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/fizz.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const double frame = 1.0 / 60.0;
+	const auto heap = [&](const char *id) { // a vessel's heap as drawn: its pile's height, cm (lie 23)
+		const lab::OpticsScene &scene = ui->optics();
+		const int b = lab::optics_body(scene, id);
+		REQUIRE(b >= 0);
+		return static_cast<double>(scene.lies[static_cast<size_t>(b) * L::SHAPE_BLOCK * 4 + 23]);
+	};
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(frame);
+	}
+	const double stood[2] = { heap("jar"), heap("flask") };
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "tip", "from": "jar", "to": "flask", "all": true})", why), why);
+	double was[2] = { stood[0], stood[1] }, most[2] = { 0.0, 0.0 };
+	int moving[2] = { 0, 0 }, falling = 0, fell_last = -1;
+	for (int k = 0; k < 40; ++k) {
+		ui->frame(frame);
+		if (lab::optics_body(ui->optics(), "jar~stream") >= 0) { // its grains, falling from over the flask's mouth
+			++falling;
+			fell_last = k;
+		}
+		const double now[2] = { heap("jar"), heap("flask") };
+		for (int i = 0; i < 2; ++i) {
+			most[i] = std::max(most[i], std::fabs(now[i] - was[i]));
+			moving[i] += std::fabs(now[i] - was[i]) > 1e-6 ? 1 : 0;
+			was[i] = now[i];
+		}
+	}
+	MESSAGE("the jar's heap: from " << stood[0] << " to " << was[0] << " cm, in a frame by at most " << most[0] << " (" << moving[0] << " frames); the flask's: from " << stood[1] << " to " << was[1] << ", at most " << most[1] << " (" << moving[1] << " frames)");
+	CHECK(was[0] < 0.01); // the jar emptied
+	CHECK(stood[0] > 0.5);
+	CHECK(was[1] > stood[1] + 0.5); // the flask has it
+	CHECK(most[0] < 0.2 * (stood[0] - was[0]));
+	CHECK(most[1] < 0.2 * (was[1] - stood[1]));
+	MESSAGE("its grains seen falling in " << falling << " frames, the last " << fell_last);
+	CHECK(falling >= 10);
+	CHECK(fell_last < 26); // (none once the tip is done)
+	CHECK(moving[0] >= 12); // (0.4 s: some 24 frames)
+	CHECK(moving[1] >= 12);
+}
+
 // (Stage 666) a command run with no step (the clock standing: paused, or a tutorial's step asking for a gesture) changes a
 // vessel at once too: noted only at a step, the pipette drawn up in vinegar's first step was drawn coming in two seconds on,
 // in the flask's neck, as it ran out (vinegar 3, hardness 2)
@@ -1515,6 +1560,41 @@ TEST_CASE("smooth: what a command draws up while the clock stands comes in over 
 	CHECK(ui->lab().ticks() == ticks); // (no step ran)
 	CHECK(was > stood + 1.0);
 	CHECK(most < 0.2 * (was - stood));
+}
+
+TEST_CASE("smooth: a tray of wet ice tipped out goes as the wet bed it lay as, seen through, not white at once (Stage 720)") {
+	// (heating_curve 4: the drawn tray's ice came back with no grains and dry, an opaque heap at the tip's first frame)
+	namespace L = lab::optics_layout;
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/heating_curve.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const double frame = 1.0 / 60.0;
+	const auto lie = [&](int i) {
+		const lab::OpticsScene &scene = ui->optics();
+		const int b = lab::optics_body(scene, "cubes");
+		REQUIRE(b >= 0);
+		return scene.lies[static_cast<size_t>(b) * L::SHAPE_BLOCK * 4 + static_cast<size_t>(i)];
+	};
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(frame);
+	}
+	REQUIRE(lie(19) == 0.0); // (its bed seen through, not an opaque sediment)
+	REQUIRE(lie(14) > 0.5); // (its surface wet)
+	const double stood = lie(22);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "tip", "from": "cubes", "to": "cup", "species": "ice", "all": true})", why), why);
+	double was = stood, most = 0.0;
+	int seen_through = 0, wet = 0;
+	for (int k = 0; k < 12; ++k) { // (the first half of the tip's 0.4 s)
+		ui->frame(frame);
+		seen_through += lie(19) == 0.0 ? 1 : 0;
+		wet += lie(14) > 0.5 ? 1 : 0;
+		most = std::max(most, std::fabs(lie(22) - was));
+		was = lie(22);
+	}
+	CHECK(seen_through == 12);
+	CHECK(wet == 12);
+	CHECK(was < stood); // (it goes)
+	CHECK(most < 0.25 * (stood - was)); // (by a little a frame)
 }
 
 // (Stage 793, SM1: charles 4 and 5) a syringe standing in a bath, right-clicked: pressed, it stays in its place in the scene's

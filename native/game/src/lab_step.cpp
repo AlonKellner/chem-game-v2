@@ -3,6 +3,7 @@
 #include "kinds.hpp"
 #include "lab/reasons.hpp"
 #include "state_tables.hpp"
+#include "lab/shock.hpp"
 
 #include <algorithm>
 #include <array>
@@ -627,6 +628,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	follow_columns(); // (Stage 49: before the pours' rates are set, a drain it moves among them)
 	set_pours();
 	set_outlets();
+	set_cracks(); // (Stage 714) a cracked vessel's slit
 	set_exchanges();
 	set_spirits(); // (Stage 124)
 	set_burners(); // (Stage 514)
@@ -691,6 +693,25 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	follow_burners(); // (Stage 514)
 	follow_loggers();
 	relieve_pressure(); // its ledger empty: a burst takes its edges off (Stage 28)
+	// (Stage 714, GAME_SPEC §6 "Glass that cracks") its ledger empty: a crack opens its slit next step; read each time the
+	// clock passes a fifteenth of a lab-second (its cost: every fourth step at steps of 1/60 s)
+	if (world().ticks() / (STRAIN_EVERY * STEP_TICKS) != (world().ticks() - sim->step_ticks()) / (STRAIN_EVERY * STEP_TICKS)) {
+		strain_walls();
+	}
+	if (check && traceable) { // (Stage 714, GAME_SPEC §18 CR1) cracked only at its strength, none standing past it
+		std::vector<shock::Row> strained;
+		for (const Item &x : items) {
+			if (x.kind == Kind::Vessel && x.rings.size() == 3 && !x.retired && !x.burst) {
+				strained.push_back(shock::Row{ x.id, x.strain, x.cracked ? x.cracked_at : -1.0, !knob_on(x, knobs::Knob::SafetyBurst) });
+			}
+		}
+		if (const std::string cr1 = shock::check_CR1(strained); !cr1.empty()) {
+			broken = true;
+			why = refuse("invariant_failed", "an invariant failed: {value}", { { "value", cr1 } });
+			note(Notice::Danger, "", why + ": the lab stopped");
+			return false;
+		}
+	}
 	swell_liquids(); // (Stage 768: from the steam this step's floors boiled off)
 	if (!trials.empty()) {
 		run_trials();
