@@ -27,6 +27,10 @@ its margin as it is.
 | 2 | `check_pace.py --hold TOOL --arm`: counts over `tools/ci/pace_arm.json`'s ratios; an experiment with none is named and held to nothing. `--ratios` writes the table, with both compilers' names | `check_pace.py --self-test` |
 | 3 | `pace-arm.yml`: after a land on main that can move a count, reports only. No branch runs it: there the Mac's hold stands (Flow's `LAND_PACE_BRANCH`), and never both | |
 
-To do before it may refuse, shown to the inbox first: one machine twice, the experiments in parts, a planted slowdown of
-30 %, and a day's false alarms against what `main_holds.py` counts on the Mac for the same tips. A ratio is measured again when either
+**Measured on this stage's own code** (run 51405698344, a Neoverse-N2, and the Mac at 965b28e95). One machine twice: 0.009 %
+apart in the median of 332 counts, 95 of 100 within 0.7 %, the worst `boiling_point` 3.8 % and `manometer` 2.5 %. The 18 long
+ones and parts count 0.94 of the Mac's in the median (0.91 to 0.995), the short 0.92 (0.70 to 0.99). The short take 5.3 minutes, the
+long 6.1. `tools/ci/pace_arm.json` holds the 101 rows. GitHub bills these runs nothing (its `timing`: 0 ms; the repository is public).
+
+To do before it may refuse, shown to the inbox first: a planted slowdown of 30 %, and a day's false alarms against what `main_holds.py` counts on the Mac for the same tips. A ratio is measured again when either
 compiler changes.
