@@ -1021,6 +1021,14 @@ Violations check_T1(const SpeciesTable &table, const StepTrace &trace) {
 				const Thermal a = thermal_state(table, replay.cells[from], &trace.meta[from]), b = thermal_state(table, replay.cells[to], &trace.meta[to]);
 				if (a.defined && b.defined && !(a.pressure > b.pressure) && out.size() < MAX_MESSAGES) {
 					char buffer[200];
+					if (entry.edge.index >= 0 && static_cast<size_t>(entry.edge.index) < trace.edges.size()) { // PROBE838
+						const Edge &pe = trace.edges[static_cast<size_t>(entry.edge.index)];
+						std::fprintf(stderr, "PROBE838 T1 edge %d a %d b %d from %d to %d column %d deposit %g drain %d species", entry.edge.index, pe.a.index, pe.b.index, entry.from.index, entry.to.index, pe.column ? 1 : 0, pe.deposit, pe.drain ? 1 : 0);
+						for (const SpeciesAmount &d : entry.delta) {
+							std::fprintf(stderr, " %s:%lld", std::string(table.species(d.species).id).c_str(), static_cast<long long>(d.amount.quanta));
+						}
+						std::fprintf(stderr, "\n");
+					}
 					std::snprintf(buffer, sizeof buffer, "T1: step %lld: transfer %lld moves gas from a sealed cell at %.9g Pa to one at %.9g Pa", static_cast<long long>(trace.step),
 							static_cast<long long>(i), a.pressure, b.pressure);
 					out.push_back(buffer);
