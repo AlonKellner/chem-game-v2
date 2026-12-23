@@ -1719,7 +1719,8 @@ def branch_states(ref, tree, level, outdir, lookup=None, fetch=None, join=None, 
 # a gate run whose only failures are ctest entries' fails in these jobs' steps alone (gate.yml): a shard's ctest run,
 # the verdict's merge of the shards' results and the verdict itself; any other (a build, the Godot suite, goldens
 # unchanged, a shard's own set-up) is not an entry's
-ENTRY_STEPS = {"shard-linux": {"run"}, "verdict": {"merge", "verdict"}}
+QUICK_STEP = "the quick checks first"  # (Stage 938, gate.yml)
+ENTRY_STEPS = {"build-linux": {QUICK_STEP}, "shard-linux": {"run"}, "verdict": {"merge", "verdict"}}
 # (Stage 415) a job's steps that make a runner ready, before anything of the tree runs: a failure there (a mirror's
 # empty index, a runner lost at its start) is the runner's, never the branch's (run_failures' "infra")
 # (Stage 596) "Godot" is the Godot job's download of Godot (gate.yml): a runner made ready, as a checkout is
@@ -2110,6 +2111,18 @@ def self_test_391_shares():
         assert parallel_of("asan", "refs/heads/land/train", 10, lambda: True, none) == 10
         assert parallel_of("asan", "refs/heads/main", 2, lambda: True, none) == 2 and parallel_of("asan", "", 0, lambda: True, none) == 1
 
+        # (Stage 938) the quick checks stop a gate where one failed that is not main's own, or they left nothing
+        with tempfile.TemporaryDirectory() as d:
+            q = os.path.join(d, "linux-first.json")
+
+            def stops(ok, known=lambda: {}):
+                json.dump({"kind": "build-core", "ran": ["a", "b"], "ok": ok}, open(q, "w"))
+                with contextlib.redirect_stdout(io.StringIO()):
+                    return quick_failed(q, known)
+            assert not stops(["a", "b"]) and stops(["a"]) and not stops(["a"], lambda: {"b": {}}) and stops([], lambda: {"b": {}})
+            with contextlib.redirect_stdout(io.StringIO()):
+                assert quick_failed(q + ".none")
+
         # (Stage 410) a branch's known failures: its newest gate's verdict, skipped and cancelled runs passed over
         def fake_runs(runs, jobs):
             def lookup(path):
@@ -2346,6 +2359,20 @@ def mains_own(known=None):
         return set()
 
 
+def quick_failed(path, known=None):
+    """(Stage 938) Whether the quick checks' results at PATH stop a branch's gate before its shards: an entry failed that
+    main's own verifications do not fail now, or none were left. What failed is said."""
+    try:
+        failed = {n for v in results_failed([json.load(open(path))])[0].values() for n in v}
+    except (OSError, ValueError):
+        print("ci: the quick checks left no results")
+        return True
+    mains = mains_own(known) & failed if failed else set()
+    for n in sorted(failed):
+        print(f"!! failed: {n}" + (" (main's own: the shards run)" if n in mains else ""))
+    return bool(failed - mains)
+
+
 def branch_failures(branch, tree="core", lookup=None, failures=None, own=None, known=None):
     """(Stage 410, docs/TDD_410_KNOWN_FIRST.md) The entries BRANCH's newest commit gate failed on, to run first in its
     next: its newest finished stage.yml run that gave a verdict (a push skipped or cancelled gave none: the one before
@@ -2431,7 +2458,7 @@ def run_failures(run, lookup=None, fetch=None, cache=True):
             else:
                 other += 1
     import tempfile
-    results = []
+    results, quick = [], 0
     with tempfile.TemporaryDirectory() as d:
         try:
             # (Stage 667) a remote run's results are in its out-* artifacts (results-*.json beside its logs)
@@ -2444,9 +2471,10 @@ def run_failures(run, lookup=None, fetch=None, cache=True):
                 if f.endswith(".json") and (f.startswith("results-") or not str(info.get("path", "")).endswith("remote.yml")):
                     try:
                         results.append(json.load(open(os.path.join(root, f))))
+                        quick += f == "linux-first.json"  # (Stage 938: the build job's, no shard's)
                     except (OSError, ValueError):
                         pass
-    missing = max(0, shards - len(results))
+    missing = max(0, shards - (len(results) - quick))
     if missing:
         why.append(f"{missing} of {shards} shards left no results")
     entries, ran = results_failed(results)
@@ -2801,6 +2829,8 @@ def main(argv):
         if argv[0] == "branch-states" and len(argv) == 5:
             branch_states(*argv[1:])
             return 0
+        if argv[0] == "quick-failed" and len(argv) == 2:
+            return 1 if quick_failed(argv[1]) else 0
         if argv[0] == "branch-failures" and len(argv) in (2, 3):
             # (Stage 410) a ctest regex of the entries the branch's last gate failed on (nothing: none), why on stderr
             got, why = branch_failures(*argv[1:])
