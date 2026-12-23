@@ -158,7 +158,9 @@ jobs:
           key: ccache-release-windows-${{ github.sha }}
           restore-keys: ccache-release-windows-
       # (Stage 655) the flame fields' rungs from the store, as every runner takes them (Stage 505)
-      - run: python -I tools/flame_fields.py pull ~/.cache/chem-game-v2/ccache/chem-gen/flame-rungs || true
+      - run: |
+          python -I tools/flame_fields.py pull ~/.cache/chem-game-v2/ccache/chem-gen/flame-rungs || true
+          python -I tools/flame_fields.py --kind plume pull ~/.cache/chem-game-v2/ccache/chem-gen/plume-rungs || true
       - name: extension
         run: |
           cmake -S native -B native/build-release -G Ninja -DCMAKE_BUILD_TYPE=Release -DGODOTCPP_TARGET=template_release \
@@ -291,7 +293,7 @@ jobs:
           # the generators, natively
           cmake -S native -B native/build-host -G Ninja -DCMAKE_BUILD_TYPE=Release -DCHEM_BUILD_EXTENSION=OFF \
             -DCHEM_BUILD_TESTS=OFF -DCHEM_CCACHE_SIZE=1500M > /dev/null
-          cmake --build native/build-host -j 4 --target chem_datagen chem_glassgen chem_flamegen
+          cmake --build native/build-host -j 4 --target chem_datagen chem_glassgen chem_flamegen chem_plumegen
           # the extension, for the web
           emcmake cmake -S native -B native/build-web -G Ninja -DCMAKE_BUILD_TYPE=Release -DGODOTCPP_TARGET=template_release \
             -DCHEM_BUILD_EXTENSION=ON -DCHEM_HOST_TOOLS="$PWD/native/build-host" -DCHEM_CCACHE_SIZE=1500M \

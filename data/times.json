@@ -138,9 +138,9 @@
 			"minutes": 2
 		},
 		"dumas": {
-			"screen_s": 1525.9,
+			"screen_s": 1541.7,
 			"reading_s": 168.5,
-			"minutes": 28
+			"minutes": 29
 		},
 		"electroplating": {
 			"screen_s": 662.7,
@@ -278,7 +278,7 @@
 			"minutes": 11
 		},
 		"mixtures": {
-			"screen_s": 103.5,
+			"screen_s": 119.8,
 			"reading_s": 140.5,
 			"minutes": 4
 		},
@@ -333,7 +333,7 @@
 			"minutes": 3
 		},
 		"quota": {
-			"screen_s": 112.0,
+			"screen_s": 133.0,
 			"reading_s": 254.5,
 			"minutes": 6
 		},
@@ -403,9 +403,9 @@
 			"minutes": 10
 		},
 		"solubility": {
-			"screen_s": 6267.0,
+			"screen_s": 6308.7,
 			"reading_s": 381.5,
-			"minutes": 111
+			"minutes": 112
 		},
 		"solution_heat": {
 			"screen_s": 80.1,
