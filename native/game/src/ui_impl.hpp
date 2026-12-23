@@ -948,6 +948,7 @@ struct Ui::Impl {
 	};
 	ColourReader colour_reader;
 	static constexpr int COLOUR_RAYS_LEAST = 16;
+	static constexpr int COLOUR_SAME_LONG = 8; // (Stage 922) frames named alike that settle it however few its rays
 	static constexpr int64_t COLOUR_RAYS_MOST = 4096; // a frame's
 	static constexpr double COLOUR_BUDGET_MS = 1.0;
 	// (Stage 312) the rays a frame reads whatever the time (a slow machine's frames still name it), where every

@@ -248,7 +248,10 @@ auto Ui::Impl::read_colour(int index) -> void {
 	colour_reader.same = named.name == colour_reader.named.name && named.lightness == colour_reader.named.lightness ? colour_reader.same + 1 : 0;
 	colour_reader.named = named;
 	const int least = *std::min_element(colour_reader.probe.counts().begin(), colour_reader.probe.counts().end());
-	colour_reader.settled = colour_reader.settled || (colour_reader.same >= 3 && least >= COLOUR_RAYS_LEAST);
+	// (Stage 922) or named alike for COLOUR_SAME_LONG frames running, its scene made again between: a liquid that changes at
+	// every reading (a reaction at 10x) has its rays begun again each time, and never gathered COLOUR_RAYS_LEAST a
+	// nanometre while the copper dissolved
+	colour_reader.settled = colour_reader.settled || (colour_reader.same >= 3 && least >= COLOUR_RAYS_LEAST) || colour_reader.same >= COLOUR_SAME_LONG;
 	if (colour_reader.settled) {
 		colour_reader.ever = true;
 		colour_reader.told = colour_reader.named;
