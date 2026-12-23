@@ -821,8 +821,9 @@ TEST_CASE("rekey: a tube's slug's end is drawn to a 16th of a pixel: a thermomet
 	MESSAGE("thermometer's waiting: its sections' slugs drawn anew in " << moved << " of " << compared << " frames");
 	CHECK(compared > 500);
 	CHECK(moved > 0); // (it creeps: drawn anew, as it moves)
-	// (299 of 599 before, on this Mac; 160 with Stage 445: early in the waiting it creeps faster)
-	CHECK(moved * 3 <= compared);
+	// (299 of 599 before, on this Mac; 160 with Stage 445: early in the waiting it creeps faster; Stage 679: 237, the bench
+	// first seen at 2x on the screen across, its column twice the pixels a second)
+	CHECK(moved * 2 <= compared);
 }
 
 namespace {

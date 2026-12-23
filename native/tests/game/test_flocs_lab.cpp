@@ -5,6 +5,7 @@
 #include "lab/optics_scene.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
@@ -151,7 +152,12 @@ TEST_CASE("flocs: a thick cloud's floor, its flocs drawn, is shown at the phase 
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	ok(ui->lab(), R"({"do": "pour", "from": "base", "to": "beaker", "ml": 10})");
 	ui->frame(1.0 / 60.0);
-	ui->zoom(1127.0f, 560.0f, 16.0f);
+	// (Stage 679) the beaker found where it is now: fitted at 4x, its liquid's floor 8 px over its foot (the glass's floor
+	// between); zoomed to the view's most, 16x, about its middle 59 px over its foot, the floor 4 x 51 px under that
+	float zx = 0.0f, zy = 0.0f;
+	REQUIRE(ui->locate("item:beaker@0.5,1.0", zx, zy)); // (its foot's middle)
+	zy -= 59.0f;
+	ui->zoom(zx, zy, 16.0f);
 	wait(ui->lab(), 60.0); // (Stage 485: its fronts over the beaker's own section, it clears by some 85 s; a minute, its flocs drawn)
 	ui->frame(1.0 / 60.0);
 	lab::OpticsScene scene = ui->optics();
@@ -159,7 +165,7 @@ TEST_CASE("flocs: a thick cloud's floor, its flocs drawn, is shown at the phase 
 	REQUIRE(body >= 0);
 	namespace L = lab::optics_layout;
 	REQUIRE(scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::FLOCS_DRAWN) * 4] > 0.0f); // (its flocs drawn)
-	const int x0 = 1000, y0 = 590, w = 40, h = 30; // (its liquid's floor at about y 598, its glass's under it)
+	const int x0 = static_cast<int>(zx) - 127, y0 = static_cast<int>(zy) + 4 * 51 - 8, w = 40, h = 30; // (its liquid's floor some 8 px under y0, its glass's under it)
 	lab::OpticsFrames single(x0, y0, w, h, 16.0, 1, true), exact(x0, y0, w, h, 16.0, 1, false);
 	for (int k = 0; k < 24; ++k) {
 		scene.phase = static_cast<float>(5.0 + k / 60.0);
@@ -384,7 +390,7 @@ TEST_CASE("flocs: a settling bed's edge at a tenth of the clock, through the pas
 	ok(ui->lab(), R"({"do": "wait", "seconds": 55})");
 	{
 		float x = 0, y = 0;
-		REQUIRE(ui->locate("speed:0.1", x, y));
+		REQUIRE(reach::locate(*ui, "speed:0.1", x, y));
 		ui->pointer(x, y, false);
 		ui->pointer(x, y, true);
 		ui->pointer(x, y, false);

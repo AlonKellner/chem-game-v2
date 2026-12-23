@@ -6,6 +6,7 @@
 #include "lab/ui.hpp"
 
 #include "../support/pupil.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 
@@ -24,7 +25,7 @@ namespace {
 
 void press(lab::Ui &ui, const std::string &what) {
 	float x = 0.0f, y = 0.0f;
-	REQUIRE_MESSAGE(ui.locate(what, x, y), what);
+	REQUIRE_MESSAGE(reach::locate(ui, what, x, y), what);
 	ui.pointer(x, y, true);
 	ui.pointer(x, y, false);
 }
@@ -57,7 +58,7 @@ struct Hand {
 	}
 	void click(const std::string &what, int mods = 0) {
 		float x = 0.0f, y = 0.0f;
-		REQUIRE_MESSAGE(ui.locate(what, x, y), what);
+		REQUIRE_MESSAGE(reach::locate(ui, what, x, y), what);
 		point(x, y, false);
 		point(x, y, true, mods);
 		point(x, y, false, mods);
@@ -406,7 +407,7 @@ TEST_CASE("threaded: the pour panel's vessel goes to the other's mouth, turns th
 	Hand hand{ *ui, {} };
 	hand.over("acid", "flask");
 	float x = 0.0f, y = 0.0f;
-	REQUIRE(ui->locate("panel:pour", x, y));
+	REQUIRE(reach::locate(*ui, "panel:pour", x, y));
 	ui->pointer(x, y, false); // (in hand it goes with the pointer to the panel's button)
 	ui->frame(1.0 / 120.0);
 	const Seen held = seen();
@@ -452,7 +453,7 @@ TEST_CASE("threaded: a pour the lab refuses, given beside the frames, leaves the
 		CHECK(ui->message().size() > 0); // (asked: waited for)
 		CHECK_FALSE(ui->command_running());
 		float x = 0.0f, y = 0.0f;
-		CHECK(ui->locate("panel:pour", x, y));
+		CHECK(reach::locate(*ui, "panel:pour", x, y));
 	}
 	CHECK(beside->message() == plain->message());
 	for (lab::Ui *ui : { plain.get(), beside.get() }) {
@@ -495,7 +496,7 @@ TEST_CASE("threaded: a frame that finds its steps still running gives its time t
 	CHECK(unwaited->lab().digest() == plain->lab().digest());
 	// a hand at work: every frame its own, though the steps run on
 	float x = 0.0f, y = 0.0f;
-	REQUIRE(unwaited->locate("item:flask", x, y));
+	REQUIRE(reach::locate(*unwaited, "item:flask", x, y));
 	unwaited->pointer(x, y, true);
 	const int64_t kept = unwaited->frames_kept();
 	for (int frame = 0; frame < 60; ++frame) {

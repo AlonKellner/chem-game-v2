@@ -5,6 +5,7 @@
 #include "lab/lab.hpp"
 #include "lab/palette.hpp"
 #include "lab/tables.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 
@@ -419,7 +420,7 @@ std::string demo_catalogue() {
 
 bool on_screen(lab::Ui &ui, const std::string &what) {
 	float x = 0.0f, y = 0.0f;
-	return ui.locate(what, x, y);
+	return reach::locate(ui, what, x, y); // (Stage 679: as a hand finds it, in a shut panel by its booknote)
 }
 
 const json *item_in(const json &file, const std::string &id) {

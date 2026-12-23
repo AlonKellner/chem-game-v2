@@ -7,6 +7,7 @@
 #include "lab/schema.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 
@@ -52,6 +53,9 @@ std::string faults(lab::Ui &ui, const std::vector<Element> &tree, bool everythin
 		}
 		float x = 0, y = 0;
 		if (!ui.locate(e.name, x, y)) {
+			if (e.name.rfind("tutorial:", 0) == 0 && e.actions.empty() && ui.name_at(e.x + e.w / 2, e.y + e.h / 2) == "booknote:details") {
+				continue; // (Stage 679) the tutorial's words, the details shut: said at their booknote, nothing to point at
+			}
 			out << e.name << ": not located; ";
 		} else if (!inside(e, x, y)) {
 			out << e.name << ": located at " << x << "," << y << ", not within its rectangle; ";
@@ -110,6 +114,56 @@ const Element *find(const std::vector<Element> &tree, const std::string &name) {
 	return nullptr;
 }
 
+// (Stage 679) the pointer away from every panel ("") or over a booknote, its panel open
+const std::vector<std::string> PANELS{ "", "booknote:supplies", "booknote:storage", "booknote:details" };
+void pointed(lab::Ui &ui, const std::string &note) {
+	float x = 960.0f, y = 200.0f;
+	if (!note.empty()) {
+		REQUIRE_MESSAGE(reach::locate(ui, note, x, y), note);
+	}
+	ui.pointer(x, y, false);
+}
+
+// (Stage 679) the tree as each panel open in turn shows it, every element once, as the keys reach them all; the
+// pointer away after
+std::vector<Element> every_panel(lab::Ui &ui) {
+	std::vector<Element> out;
+	std::set<std::string> names;
+	for (const std::string &note : PANELS) {
+		pointed(ui, note);
+		for (const Element &e : ui.elements()) {
+			if (names.insert(e.name).second) {
+				out.push_back(e);
+			}
+		}
+	}
+	pointed(ui, "");
+	return out;
+}
+
+// (Stage 679) D28's tree half with each panel open in turn ("" each fine)
+std::string faults_by_panel(lab::Ui &ui, bool everything, int step = 12) {
+	std::string out;
+	for (const std::string &note : PANELS) {
+		pointed(ui, note);
+		const std::string wrong = faults(ui, ui.elements(), everything, step);
+		out += wrong.empty() ? std::string() : (note.empty() ? "none open" : note) + ": " + wrong;
+	}
+	pointed(ui, "");
+	return out;
+}
+
+// (Stage 679) where a name is, as a hand finds it: over a booknote where its panel is shut
+bool reach_any(lab::Ui &ui, const std::string &name, float &x, float &y) {
+	for (const std::string &note : PANELS) {
+		pointed(ui, note);
+		if (ui.locate(name, x, y)) {
+			return true;
+		}
+	}
+	return false;
+}
+
 void listed(pupil::Pupil &p) {
 	std::string why;
 	REQUIRE_MESSAGE(p.ui->experiments(pupil::read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); }), why);
@@ -120,14 +174,14 @@ void listed(pupil::Pupil &p) {
 TEST_CASE("a11y: the demo's screen as a tree: every element located within its rectangle and labelled, every name the screen shows in it; grouped by the screen's regions, the bench one grid (D28) (Stage 262)") {
 	pupil::Pupil p;
 	p.frames(2);
-	const std::vector<Element> tree = p.ui->elements();
+	const std::vector<Element> tree = every_panel(*p.ui);
 	REQUIRE(tree.size() > 20);
 	if (std::getenv("A11Y_PRINT")) {
 		for (const Element &e : tree) {
 			MESSAGE(e.group << " | " << e.name << " | " << e.label << " | " << e.x << "," << e.y << " " << e.w << "x" << e.h);
 		}
 	}
-	const std::string wrong = faults(*p.ui, tree, true);
+	const std::string wrong = faults_by_panel(*p.ui, true);
 	CHECK_MESSAGE(wrong.empty(), wrong);
 	const std::set<std::string> groups = groups_of(tree);
 	for (const char *g : { "top", "cabinet", "cabinet tabs", "bench", "storage", "tutorial" }) {
@@ -197,8 +251,8 @@ TEST_CASE("a11y: the tree follows the layer a press reaches: the list over the l
 	tree = p.ui->elements();
 	CHECK(groups_of(tree).count("notebook") == 1);
 	for (const Element &e : tree) {
-		if (e.group != "notebook" && e.group != "top") {
-			CHECK_MESSAGE(!(e.x + e.w / 2 > 860 && e.x + e.w / 2 < 1390 && e.y + e.h / 2 > 64), e.name << " (" << e.group << ") is under the notebook");
+		if (e.group != "notebook" && e.group != "top" && e.role != Role::Grid) { // (Stage 679: the bench's grid all the room, partly under it)
+			CHECK_MESSAGE(!(e.x + e.w / 2 > 736 && e.x + e.w / 2 < 1266 && e.y + e.h / 2 > 64), e.name << " (" << e.group << ") is under the notebook");
 		}
 	}
 }
@@ -210,9 +264,9 @@ TEST_CASE("a11y: the author's screen, its palette every kind in the cabinet: eve
 	p.frames(2);
 	p.click("menu:author:new");
 	p.frames(3);
-	const std::vector<Element> tree = p.ui->elements();
+	const std::vector<Element> tree = every_panel(*p.ui);
 	REQUIRE(tree.size() > 40);
-	const std::string wrong = faults(*p.ui, tree, true, 20);
+	const std::string wrong = faults_by_panel(*p.ui, true, 20);
 	CHECK_MESSAGE(wrong.empty(), wrong);
 }
 
@@ -266,7 +320,7 @@ std::string pressed_alike(const std::string &by_key, const std::string &by_click
 		}
 	}
 	float x = 0, y = 0;
-	if (!b.ui->locate(by_click, x, y)) {
+	if (!reach_any(*b.ui, by_click, x, y)) { // (Stage 679: over its booknote, where its panel is shut)
 		return by_click + ": not located";
 	}
 	b.ui->pointer(x, y, false);
@@ -287,7 +341,7 @@ const std::function<void(pupil::Pupil &)> demo = [](pupil::Pupil &p) { p.frames(
 TEST_CASE("a11y: Tab and Shift+Tab reach every control and each grid's group once, round to where they began; the arrows within a group; the ring drawn at the focus, gone at a pointer's press (D28) (Stage 262)") {
 	pupil::Pupil p;
 	p.frames(2);
-	const std::vector<Element> tree = p.ui->elements();
+	const std::vector<Element> tree = every_panel(*p.ui); // (Stage 679: the keys reach a shut panel's, opening it)
 	std::set<std::string> controls, grids;
 	for (const Element &e : tree) {
 		if (e.actions.empty() && e.name != "tutorial:card") {
@@ -360,7 +414,7 @@ TEST_CASE("a11y: the flask taken from the cabinet and set on the bench by keys a
 	// (by hand: the pointer moved there, pressed and let go, at each)
 	for (const char *at : { "item:flask", "square:19,10" }) {
 		float x = 0, y = 0;
-		REQUIRE(b.ui->locate(at, x, y));
+		REQUIRE(reach_any(*b.ui, at, x, y)); // (Stage 679: over Supplies' booknote first)
 		b.ui->pointer(x, y, false);
 		b.frames(1);
 		b.ui->pointer(x, y, true);
@@ -378,7 +432,7 @@ TEST_CASE("a11y: every element of the demo's screen pressed by the keyboard does
 	pupil::Pupil p;
 	p.frames(2);
 	int pressed = 0;
-	for (const Element &e : p.ui->elements()) {
+	for (const Element &e : every_panel(*p.ui)) {
 		if (e.role == Role::Grid || e.role == Role::Region) {
 			continue;
 		}
@@ -585,4 +639,45 @@ TEST_CASE("a11y: the tutorial's card is one stop of Tab's that reads all of it a
 	float x = 0, y = 0;
 	CHECK_FALSE(p.ui->locate("tutorial:check:99", x, y));
 	CHECK_FALSE(p.ui->locate("tutorial:nothing", x, y));
+}
+
+TEST_CASE("a11y: a vessel's value in the tree is what the readout draws of it, through the one door: by instruments and without, a thermometer's, a label's (Stage 679)") {
+	for (const char *bench : { "data/benches/titration.json", "data/benches/fizz.json", "data/benches/thermometer.json" }) {
+		std::string why;
+		std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read(bench), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		ui->frame(1.0 / 60.0);
+		float nx = 0, ny = 0;
+		REQUIRE(ui->locate("booknote:details", nx, ny));
+		ui->pointer(nx, ny, true); // (the details pinned open: what the readout draws on the screen)
+		ui->pointer(nx, ny, false);
+		ui->frame(1.0 / 60.0);
+		int told = 0;
+		for (const Element &item : ui->elements()) {
+			if (item.name.rfind("item:", 0) != 0 || item.name.find('@') != std::string::npos) {
+				continue;
+			}
+			float x = 0, y = 0;
+			if (!ui->locate(item.name, x, y)) {
+				continue;
+			}
+			ui->pointer(x, y, false);
+			ui->frame(1.0 / 60.0);
+			const std::vector<Element> tree = ui->elements();
+			const Element *e = find(tree, item.name);
+			REQUIRE(e != nullptr);
+			if (e->value.empty()) {
+				continue;
+			}
+			const std::string drawn = "|" + screen_text(*ui);
+			std::string part, value = e->value.substr(0, e->value.find("; colour: "));
+			for (std::istringstream in(value); std::getline(in, part, ';');) {
+				part.erase(0, part.find_first_not_of(' '));
+				CHECK_MESSAGE(drawn.find("|" + part + "|") != std::string::npos, std::string(bench) << " " << item.name << ": \"" << part << "\" not drawn");
+			}
+			++told;
+		}
+		MESSAGE(std::string(bench) << ": " << told << " vessels told");
+		CHECK(told > 0);
+	}
 }
