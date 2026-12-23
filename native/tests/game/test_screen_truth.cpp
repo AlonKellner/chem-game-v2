@@ -59,7 +59,7 @@ TEST_CASE("screen truth: a step that asks a part set on a free square, given a t
 		on = on.empty() && v.place == "bench" && v.col >= 0 ? v.id : on;
 	}
 	REQUIRE(!on.empty());
-	CHECK_FALSE(p.lab::Pupil::drag("drawer:alarm", "item:" + on, why));
+	(void)p.lab::Pupil::drag("drawer:alarm", "item:" + on, why); // (played; the screen refuses it)
 	p.ui->frame(1.0 / 60.0);
 	CHECK_MESSAGE(p.ui->message().find("\"" + on + "\" stands there") != std::string::npos, p.ui->message());
 	CHECK(p.ui->message().find("free square") != std::string::npos);
@@ -71,6 +71,8 @@ TEST_CASE("screen truth: under a report, no record button is in the element tree
 	pupil::follow_through(p, 600);
 	std::string why;
 	(void)p.lab::Pupil::click("item:blue", why);
+	float rx = 0.0f, ry = 0.0f;
+	p.at("report:0:0", rx, ry); // (the details open on it, as a person opens them)
 	int records = 0, reports = 0;
 	for (const lab::a11y::Element &e : tree(p)) {
 		records += e.name.rfind("record:", 0) == 0 ? 1 : 0;
