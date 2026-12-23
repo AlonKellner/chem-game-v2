@@ -22,6 +22,13 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.861.3 (2026-12-22, Stage 742; Job's method)
+
+- `docs/TDD_742_JOB.md`. A first-year experiment (T-Y1-2, R-Y1-2): a new experiment, no kernel or lab change.
+- **`job`**: FeSCN²⁺'s formula by continuous variation: nine mixtures of iron(III) and thiocyanate at 2.00 mM total,
+  read at 460 nm, the middle one made by the pupil; the two arms cross at 0.497, a 1 : 1 complex, from the engine's
+  own constants with no fitting.
+
 ## 0.861.2 (2026-12-21, Stage 652; what goes into a vessel goes in all at once, from under its mouth)
 
 - `docs/TDD_652_ONE_LAYER_IN.md` (GAME_SPEC §13.3; a fix forward of Stages 646 and 647, from main's daily SM1 walk).

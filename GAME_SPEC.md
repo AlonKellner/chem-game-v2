@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.861.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.861.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -8263,6 +8263,11 @@ stand on.
     0.25 mL; the burette 0.05; the pipette 0.02), an unknown salt solution's density by the pipette (1.136 against the
     density meter's 1.137 g/mL) and which glass to trust for 10 mL. A pour menu's typed amount is the source's own
     guess: the glass's reading is what measures.
+  - `job`, *Job's method: a complex's formula* (Stage 742; Job, 1928): iron(III) and thiocyanate adding to 2.00 mM in
+    kc's medium (0.10 M nitric acid, ionic strength 0.40), at x(Fe) = 0.1 to 0.9, read at 460 nm against a blank;
+    the middle mixture made by the pupil from 5 mL of each stock. The absorbance rises to 0.595 at x = 0.5 and falls
+    back alike. Its report: where the two arms' lines cross (0.497 against a half), where the top is, and the formula
+    (1 : 1); the top rounded because the complex is weak (K about 146).
   - Stage 101's, the room's pressure (`docs/TDD_101_PRESSURE_AROUND.md`):
     - `mountain` ("Boiling up a mountain"): a laboratory about 3 km up, its room at 70 kPa: a beaker of water at full
       flame boils at 90 °C and stays there. Its report: the boiling temperature, and where the same water boils by

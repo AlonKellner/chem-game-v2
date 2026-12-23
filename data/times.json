@@ -189,7 +189,7 @@
 		},
 		"glassware": {
 			"screen_s": 229.3,
-			"reading_s": 476.0,
+			"reading_s": 475.0,
 			"minutes": 12
 		},
 		"gravimetric": {
@@ -231,6 +231,11 @@
 			"screen_s": 88.2,
 			"reading_s": 323.0,
 			"minutes": 7
+		},
+		"job": {
+			"screen_s": 264.8,
+			"reading_s": 357.5,
+			"minutes": 10
 		},
 		"kc": {
 			"screen_s": 100.8,
