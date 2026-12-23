@@ -10,6 +10,7 @@
 #include <doctest/doctest.h>
 
 #include "part.hpp"
+#include "reach.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -139,7 +140,7 @@ TEST_CASE("flat: a vessel's liquid is the colour of the room's light through it 
 	ui->set_flat(true);
 	frames(*ui, 10);
 	float x = 0, y = 0;
-	REQUIRE(ui->locate("item:copper_sulfate", x, y));
+	REQUIRE(reach::locate(*ui, "item:copper_sulfate", x, y));
 	const lab::DrawList list = ui->draw();
 	// the polygons painted flat whose middle is the beaker's: its liquid, blue (copper(II) absorbs the red)
 	int blue = 0, near = 0;
@@ -180,7 +181,7 @@ TEST_CASE("flat: a vessel's layers each lie between their own levels, inside its
 	}
 	REQUIRE(blue.layers.size() >= 2);
 	float x = 0, y = 0;
-	REQUIRE(ui->locate("item:blue", x, y));
+	REQUIRE(reach::locate(*ui, "item:blue", x, y));
 	const lab::DrawList list = ui->draw();
 	CHECK(badly_painted(list, 0, list.above) == 0);
 	int near = 0;
@@ -286,7 +287,7 @@ TEST_CASE("flat: a supply's picture is the visible's, flat or not, whatever the 
 	// Flat, it is captured against the wall as painted without the flat bodies
 	const auto click = [](lab::Ui &ui, const std::string &what) {
 		float x = 0, y = 0;
-		REQUIRE_MESSAGE(ui.locate(what, x, y), what);
+		REQUIRE_MESSAGE(reach::locate(ui, what, x, y), what);
 		ui.pointer(x, y, false);
 		ui.pointer(x, y, true);
 		ui.pointer(x, y, false);
@@ -319,7 +320,7 @@ TEST_CASE("ui: a supply's picture is the supply's alone, whatever the hand holds
 	std::unique_ptr<lab::Ui> ui = open("data/benches/lab.json");
 	frames(*ui, 2);
 	float x = 0, y = 0;
-	REQUIRE(ui->locate("item:flask", x, y));
+	REQUIRE(reach::locate(*ui, "item:flask", x, y));
 	ui->pointer(x, y, false);
 	ui->pointer(x, y, true);
 	ui->pointer(x, y, false); // (picked up: it follows the pointer)
@@ -329,7 +330,7 @@ TEST_CASE("ui: a supply's picture is the supply's alone, whatever the hand holds
 	REQUIRE(ui->capture_picture("beaker"));
 	CHECK(ui->pictures() == alone);
 	// and it is in hand still: put down on the bench
-	REQUIRE(ui->locate("square:25,27", x, y));
+	REQUIRE(reach::locate(*ui, "square:25,27", x, y));
 	ui->pointer(x, y, false);
 	ui->pointer(x, y, true);
 	ui->pointer(x, y, false);

@@ -77,10 +77,19 @@ lab::OpticsScene reshaped(const lab::OpticsScene &scene) {
 }
 
 // the cost play to its mark
-void to_mark(lab::Ui &ui, lab::Play &play, const std::string &mark) {
+void to_mark(lab::Ui &ui, lab::Play &play, const std::string &mark, bool supplies = true) {
 	for (int i = 0; i < 6000 && play.next(ui) && play.mark() != mark; ++i) {
 		ui.frame(1.0 / 120.0);
 	}
+	if (!supplies) {
+		return;
+	}
+	// (Stage 679) Supplies pinned open: the cabinet's glass on the screen, as in the scene these counts were set by
+	float nx = 0, ny = 0;
+	REQUIRE(ui.locate("booknote:supplies", nx, ny));
+	ui.pointer(nx, ny, true);
+	ui.pointer(nx, ny, false);
+	ui.frame(1.0 / 120.0);
 }
 
 // the rays' budget that holds a fifth of the bench's asks: most pixels wait many frames for a batch
@@ -503,7 +512,7 @@ TEST_CASE("work: O42 fires on turns that never move on (Stage 495)") {
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	lab::Play play;
 	REQUIRE_MESSAGE(lab::Play::read(read("data/plays/cost.json"), play, why), why);
-	to_mark(*ui, play, "settled");
+	to_mark(*ui, play, "settled", false); // (Stage 679: the bench alone, Supplies shut, as the play leaves it: its turns stall as this self-test needs)
 	lab::OpticsScene scene = ui->optics();
 	lab::OpticsFrames turned(STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP);
 	turned.split(true);

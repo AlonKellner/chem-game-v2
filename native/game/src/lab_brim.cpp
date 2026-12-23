@@ -129,7 +129,8 @@ auto Lab::Impl::set_brims() -> void {
 				in += e.open && e.drain && e.b == x.cell && e.rate > 0.0 ? e.rate : 0.0;
 			}
 			const Fill f = fill(x);
-			if (f.defined && f.condensed + in * dt >= capacity * (1.0 - 1e-6)) {
+			// (Stage 768) a boiling liquid swollen by its vapour's room
+			if (f.defined && f.condensed + meta.swell + in * dt >= capacity * (1.0 - 1e-6)) {
 				Refusal why = Refusal::None;
 				CellMeta coat = world().open_meta();
 				coat.passing = true;

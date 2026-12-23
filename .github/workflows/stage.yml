@@ -30,6 +30,7 @@ jobs:
     outputs:
       go: ${{ steps.decide.outputs.go }}
       shards: ${{ steps.decide.outputs.shards }}
+      godot: ${{ steps.decide.outputs.godot }}
       main: ${{ steps.main.outputs.sha }}
     steps:
       # (Stage 364) tools/commit_gate.py decides: nothing where main holds the commit or its tree but its documents
@@ -57,3 +58,8 @@ jobs:
       level: commit
       linux-shards: ${{ fromJSON(needs.decide.outputs.shards) }}
       merge-main: ${{ needs.decide.outputs.main }}  # (Stage 372) gated on its merge with main
+      # (Stage 870, docs/TDD_870_BRANCH_GATE_COVER.md) a branch's own gate alone: the Godot suite where the branch changes
+      # what it tests; of the tests the cover map holds, those that between them run every line the others run. A train's
+      # gate runs what is left: it has no pass
+      godot: ${{ needs.decide.outputs.godot != 'false' }}
+      cover: true
