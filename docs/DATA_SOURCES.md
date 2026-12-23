@@ -3014,6 +3014,30 @@ rising from its top as wide as its top (sinking from its floor as wide as its fo
 warm vessel's plume carries the heat its outside gives the air ...` (read back from what it bends within 3 %), and in
 the game a beaker over a Bunsen's sides to the walls' law at their mean temperature within a tenth.
 
+## A mouth's gas (Stage 706)
+
+A gas leaving an open vessel's mouth bends the light that passes through it by its own index, as a flame's hot gas does
+by its heat's (GAME_SPEC §12.5). Each gas's molar refractivity, (n - 1) times its molar volume, is the same at any
+temperature and pressure (Gladstone and Dale's), so one number a gas serves every room.
+
+| Gas | n - 1 at 0 C, 1 atm, 589.3 nm | Source |
+|---|---|---|
+| nitrogen, oxygen, hydrogen, methane | 298, 271, 132, 444 (x 1e-6) | Particle Data Group 2023, from Kaye and Laby 2.5.7 |
+| carbon dioxide | 449e-6 | Bideau-Mehu et al. 1973, Opt. Commun. 9, 432 (its dispersion formula at 589.3 nm) |
+| ammonia | 376.6e-6 | C. and M. Cuthbertson 1914, Phil. Trans. R. Soc. A 213, 1 |
+| steam, ethanol, acetone, cyclohexane, propane, butane, methanol, 2-propanol | from the static polarizability | NIST CCCBDB's experimental polarizabilities (Olney et al. 1997; Gussoni et al. 1998; Gray and Gubbins 1984; the CRC Handbook) |
+
+- A polarizability gives n - 1 = 2 pi N alpha (Lorentz and Lorenz's, a dilute gas): a static polarizability is a few per
+  cent under the index at 589 nm (carbon dioxide's 6 % under its measured index).
+- Mercury's, dodecane's and iodine's vapours have neither here: they bend light as the room's air does, mole for mole
+  (GAME_SPEC §20). Iodine's is drawn by its colour already.
+- The room's air from its gases' indices (nitrogen's, oxygen's, argon taken as air) is Edlen's standard air's within 1 %
+  (the gate's test).
+- A heavy gas over a vessel's rim runs down its sides as a laminar layer of its weight: Squire's thickness (Stage 380) and
+  Eckert's air speed across it, u_x = 5.17 nu (0.952 + Pr)^(-1/2) Gr_x^(1/2) / x (Holman), which with that thickness
+  carries up exactly the heat its wall gives (the gate's test, within 1 %).
+- A still room's draughts, 5 cm/s (design): a gas whose weight would move it slower is drawn the less, none at none.
+
 ## A flame under a floor (Stage 320)
 
 **A cold floor's quench layer (calibrated).** No flame lives within a little of a cold wall: the wall takes its heat
@@ -5359,6 +5383,20 @@ What the experiment `entropy` is held beside (its report's ideals; no input of t
   through copper's exchange current in a solution without acid (0.167 A/m² at 1 mol/kg, to the half power: Stage 110's
   source), some 1.5 mV at 0.0001; with 0.01 mol/kg nitric acid 29.7, 29.7 and 30.1.
 - **Copper sulfate's activity coefficient** at 1 mol/kg: 0.042 (the CRC's row, above, Stage 19's oracle); the model 0.042.
+
+## Blending in a stirred vessel (Stage 697)
+
+| Value | Used | Source | Test | Confidence |
+|---|---|---|---|---|
+| The time a stirred vessel's liquid takes to blend to 95 % (`data/flow.json`, `grenville`) | n θ95 Po^(1/3) (D/T)² = 5.20 (H/T = 1, turbulent; ± 10 %), so with P = Po ρ n³ D⁵: θ95 = 5.20 T² (ρ / (P D))^(1/3) (`blend_seconds`, `native/core/src/strata.cpp`) | Grenville and Nienow 2003, "Blending of miscible liquids", in Paul, Atiemo-Obeng and Kresta (eds.), *Handbook of Industrial Mixing*, Wiley, ch. 9, pp. 507–542, as Fořt and Jirout 2011, "A study on blending characteristics of axial flow impellers", *Chem. Process Eng.* 32(4), 311–319 (doi 10.2478/v10176-011-0025-3), eq. 1 quote it: "with the standard deviation of the constant on the right hand side of Eq. (1) ±10%" (the handbook not read). Fořt and Jirout's own pilot plant (T = 300 mm, four baffles b/T = 1/10, D/T = 1/3, H/T = 1, a conductivity probe) blends faster: their Table 3 gives a six-blade 45° pitched turbine (Po 1.65) n θ95 = 28.6 ± 2.2 at 133 rpm where the law gives 39.6 | `measured: a stirred vessel's blend time is Grenville and Nienow's (Stage 697)`: the law's constant from `blend_seconds` at the source's tank to 1e-9; the law slower than Fořt and Jirout's turbine by less than 45 % (it is 39.6 against 28.6, 38 %); a 250 mL beaker stirred at the game's 10 mW blends in 2 to 6 s | medium for a baffled impeller tank; **declared** for a stir bar in a beaker (below) |
+| How the rest of the blending goes (`grenville`, `homogeneity` 0.95) | a layer's departure from the mean falls as (1 − 0.95)^(t / θ95), so a step of dt blends the share 1 − 0.05^(dt / θ95) (`blend_share`) | Fořt and Jirout 2011, eq. 8 and Table 3: n θ98 / n θ95 = 1.30 ± 0.10 (6PBT45) and 1.30 ± 0.08 (TX335) measured, 1.305 from the logarithmic decay | `measured: the time to blend to 98 % over that to 95 % is Fort and Jirout's (Stage 697)` | high (the ratio, two impellers) |
+| A stir bar (`data/glassware.json`, `stir_bar`) | 25 mm, at most 0.6 of the vessel floor's inside width (the stirrer's D in the law) | design: a common PTFE bar (BRAND 137120, 25 × 6 mm; IKAFLON 25), read 2026-12-22 | (the lab's stirring, `set_stirrer`) | design |
+
+Declared (GAME_SPEC §20): Grenville and Nienow's law is for a baffled tank stirred by an impeller at H/T about 1. A
+stir bar turning in an unbaffled beaker swirls more than it blends; no measured blend time for one was found, and
+the law is taken for it as for an impeller of the bar's length, so a beaker's blending here is likely faster than a
+real one's. The game's stirring power is its own (Stage 49), and the blend time reads it through the law. A pour's
+jet mixes by its own law (Stage 51), not by this one.
 
 ## The lab's sounds (Stage 715)
 
