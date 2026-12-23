@@ -93,7 +93,80 @@ auto Ui::Impl::room_continued(OpticsRoom &room, const OpticsRoom &whole, OpticsR
 }
 
 // (Stage 265, GAME_SPEC §12.3 Drawn at the frame's time) each vessel's liquid as its steps change it: the change over the
+// (Stage 764) a share of the way, eased in and out (smoothstep), as Stage 666's layers come
+static double smooth_share(double u) {
+	u = std::clamp(u, 0.0, 1.0);
+	return u * u * (3.0 - 2.0 * u);
+}
+static bool of_liquid(const SubstanceView &c) { return !c.wall && (c.phase == 'l' || c.phase == 'a'); }
+// (Stage 764) a liquid's species a share of the way from one to another, each by its amount (what one lacks: none of it)
+static std::vector<SubstanceView> mixed(const std::vector<SubstanceView> &from, const std::vector<SubstanceView> &to, double s) {
+	std::vector<SubstanceView> out = to;
+	for (SubstanceView &c : out) {
+		if (!of_liquid(c)) {
+			continue;
+		}
+		const auto was = std::find_if(from.begin(), from.end(), [&](const SubstanceView &x) { return x.species == c.species && x.phase == c.phase; });
+		const double mol = was != from.end() ? was->mol : 0.0, g = was != from.end() ? was->g : 0.0, ml = was != from.end() ? was->ml : 0.0;
+		c.mol = mol + (c.mol - mol) * s;
+		c.g = g + (c.g - g) * s;
+		c.ml = ml + (c.ml - ml) * s;
+	}
+	for (const SubstanceView &c : from) {
+		if (of_liquid(c) && std::none_of(to.begin(), to.end(), [&](const SubstanceView &x) { return x.species == c.species && x.phase == c.phase; })) {
+			SubstanceView gone = c;
+			gone.mol *= 1.0 - s;
+			gone.g *= 1.0 - s;
+			gone.ml *= 1.0 - s;
+			out.push_back(gone);
+		}
+	}
+	return out;
+}
+// (Stage 764) whether what a liquid is changed at once, so that it is seen: its colour through TINT_PATH_CM of it, by
+// each of its species' own molar absorptivity (the scene's, `Media::spectrum`), at some wavelength by TINT_SEEN of the
+// light or more (a trace species' tenth, or a colourless one's all, is no colour)
+static bool at_once(const chem::SpeciesTable &table, const ItemView &was, const ItemView &now) {
+	if (!(was.liquid_ml > 0.0) || !(now.liquid_ml > 0.0)) {
+		return false;
+	}
+	const chem::optics::Media &media = table.media();
+	std::vector<double> before, after;
+	const auto absorb = [&](const ItemView &v, std::vector<double> &a) {
+		for (const SubstanceView &c : v.contents) {
+			if (!of_liquid(c) || !(c.mol > 0.0)) {
+				continue;
+			}
+			const chem::SpeciesId id = table.find(c.species);
+			if (id.index < 0 || media.kind(id) != chem::optics::Kind::Absorb) {
+				continue;
+			}
+			const auto &e = media.spectrum(id);
+			a.resize(std::max(a.size(), e.size()), 0.0);
+			const double molar = c.mol / (v.liquid_ml / 1000.0);
+			for (size_t k = 0; k < e.size(); ++k) {
+				a[k] += e[k] * molar * Ui::Impl::TINT_PATH_CM;
+			}
+		}
+	};
+	absorb(was, before);
+	absorb(now, after);
+	before.resize(std::max(before.size(), after.size()), 0.0);
+	after.resize(before.size(), 0.0);
+	for (size_t k = 0; k < before.size(); ++k) {
+		if (std::fabs(chem::portable::pow(10.0, -before[k]) - chem::portable::pow(10.0, -after[k])) >= Ui::Impl::TINT_SEEN) {
+			return true;
+		}
+	}
+	return false;
+}
+
 // last step and the one before, a lab second's
+auto Ui::Impl::eased_u(const Flowing::Eased &e) const -> double {
+	const double ran = view.ticks > e.ticks && e.speed > 0.0 ? seconds_of_ticks(view.ticks - e.ticks) / e.speed : 0.0;
+	return std::clamp((ran + paused_s - e.paused) / ARRIVE_S, 0.0, 1.0);
+}
+
 auto Ui::Impl::note_flows() -> void {
 	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
@@ -114,6 +187,43 @@ auto Ui::Impl::note_flows() -> void {
 		}
 		const double held = seen_before ? v.condensed_ml - f.all : 0.0, // (its solids too)
 			liquid = seen_before ? v.liquid_ml - f.ml : 0.0;
+		// (Stage 764) its solids, as its liquid: what came or went beyond what was running, from when the screen first has it
+		if (!stood) {
+			f.solid_was = on ? f.solid_rate : 0.0;
+			f.solid_rate = on ? (v.solid_ml - f.solid) / dt : 0.0;
+		}
+		std::erase_if(f.changes, [&](const auto &c) { return eased_u(c.at) >= 1.0; });
+		const bool at_once_seen = seen_before;
+		if (at_once_seen) {
+			const double ran_s = clock - f.seen < RUNS_ON_S ? f.solid_was * dt : 0.0;
+			const double solid = v.solid_ml - f.solid;
+			// (what came in or went out: its solids' mass, no more than all it holds, its gas apart, changed by. Water freezing, a
+			// precipitate forming, a lump dissolving: none, the vessel's own; Stage 666's rule for its liquid, by mass, as
+			// ice is not the volume of its water)
+			const auto grams = [](const ItemView &x, bool solid_only) {
+				double g = 0.0;
+				for (const SubstanceView &c : x.contents) {
+					g += !c.wall && c.phase != 'g' && (!solid_only || c.phase == 's') ? c.g : 0.0;
+				}
+				return g;
+			};
+			const double solid_g = grams(v, true) - grams(f.last, true), total_g = grams(v, false) - grams(f.last, false);
+			const double share = solid_g != 0.0 ? std::clamp(total_g / solid_g, 0.0, 1.0) : 0.0;
+			double came = solid > 0.0 ? std::max(solid - std::max(ran_s, 0.0), 0.0) : std::min(solid - std::min(ran_s, 0.0), 0.0);
+			came *= share;
+			const glass::Vessel *g = glass_of(v);
+			const auto seen_ml = [&](double ml) { // (too little to see come or go: none)
+				return g != nullptr && std::fabs(g->level(v.condensed_ml) - g->level(std::max(v.condensed_ml - ml, 0.0))) >= SEEN_FLOW_PX * (bench_cm_x(1.0f) - bench_cm_x(0.0f));
+			};
+			const bool liquid_gone = !(v.liquid_ml > 0.0) && f.ml > 0.0 && seen_ml(-f.ml) && !(clock - f.seen < RUNS_ON_S && f.was < 0.0 && -f.was * dt >= f.ml);
+			// (falls are Stage 720's, the inbox's split: a tip's solids, both the giver's and the taker's, are drawn by its
+			// fall where it draws one; it leaves the rest here)
+			const bool solids = came != 0.0 && seen_ml(came);
+			if (solids || liquid_gone) {
+				f.changes.push_back({ eased_now(), solids ? came : 0.0, liquid_gone ? f.ml : 0.0, f.last });
+			}
+		}
+		f.solid = v.solid_ml;
 		f.ml = v.liquid_ml;
 		f.all = v.condensed_ml;
 		f.ticks = view.ticks;
@@ -142,6 +252,23 @@ auto Ui::Impl::note_flows() -> void {
 		if (lost > 0.0 && count > 0 && count == f.count) {
 			f.arriving.push_back({ count - 1, clock, -lost }); // (poured off its top)
 		}
+		// (Stage 764, part 3) what its liquid is, changed at once (what came in mixed through it, or turned it): from what is
+		// drawn now. With an arrival as well, both go the same third of a second, the layer as it comes, its colour with it
+		if (at_once_seen && at_once(lab_table(), f.last, v)) {
+			const double u = eased_u(f.tint.at);
+			const bool tinting = u < 1.0;
+			const double s = tinting ? smooth_share(u) : 1.0;
+			f.tint.from = tinting ? mixed(f.tint.from, f.last.contents, s) : f.last.contents;
+			std::vector<std::vector<SubstanceView>> layers;
+			if (f.last.layers.size() == v.layers.size()) {
+				for (size_t k = 0; k < v.layers.size(); ++k) {
+					layers.push_back(tinting && f.tint.layers.size() == v.layers.size() ? mixed(f.tint.layers[k], f.last.layers[k].contents, s) : f.last.layers[k].contents);
+				}
+			}
+			f.tint.layers = std::move(layers);
+			f.tint.at = eased_now();
+		}
+		f.last = v;
 		f.count = count;
 		f.seen = clock;
 	}
@@ -188,6 +315,158 @@ auto Ui::Impl::risen_out_ml(const ItemView &v) const -> double {
 	return under > 0.0 ? std::min(v.displaced_ml * out / under, v.displaced_ml) : 0.0;
 }
 
+// (Stage 764) a vessel's solids drawn at k of what they are: all its amounts together (its total, its strata and slabs,
+// its held sizes, its solid species), its level with them; their shapes and shares as they are
+// (Stage 764) each solid species by its own share: `k(species)` of it (a heap that went stays its own, a cloud that formed
+// comes as itself; nothing else in the vessel grows or shrinks for it)
+template <typename K> static void scale_each(ItemView &a, const K &k) {
+	const auto scaled = [&](std::vector<std::pair<std::string, double>> &solids) {
+		double was = 0.0, now = 0.0;
+		for (auto &[species, cm3] : solids) {
+			was += cm3;
+			cm3 *= k(species);
+			now += cm3;
+		}
+		return was > 0.0 ? now / was : 1.0;
+	};
+	double was = 0.0, now = 0.0;
+	for (SubstanceView &c : a.contents) {
+		if (c.phase == 's' && !c.wall) {
+			const double f = k(c.species);
+			was += c.ml;
+			c.mol *= f;
+			c.g *= f;
+			c.ml *= f;
+			c.particles = static_cast<int64_t>(std::llround(static_cast<double>(c.particles) * f));
+			now += c.ml;
+		}
+	}
+	const double all = was > 0.0 ? now / was : 1.0;
+	for (ItemView::Stratum &s : a.strata) {
+		const double f = s.solids.empty() ? all : scaled(s.solids);
+		s.cm3 *= f;
+		for (double &n : s.grains) {
+			n *= f;
+		}
+	}
+	for (ItemView::Slab &s : a.slabs) {
+		const double f = s.solids.empty() ? all : scaled(s.solids);
+		s.from_ml *= f;
+		s.to_ml *= f;
+	}
+	for (auto &h : a.held_sizes) {
+		const double f = k(h.species);
+		h.cm3 *= f;
+		h.grains *= f;
+	}
+	a.off_ml *= all;
+	a.flocs_per_ml *= all;
+	const double before = a.solid_ml;
+	a.solid_ml *= all;
+	a.condensed_ml -= before - a.solid_ml;
+}
+
+static void scale_solids(ItemView &a, double k) {
+	const double was = a.solid_ml;
+	a.solid_ml *= k;
+	for (ItemView::Stratum &s : a.strata) {
+		s.cm3 *= k;
+		for (auto &[_, cm3] : s.solids) {
+			cm3 *= k;
+		}
+		for (double &n : s.grains) {
+			n *= k;
+		}
+	}
+	for (ItemView::Slab &s : a.slabs) {
+		s.from_ml *= k;
+		s.to_ml *= k;
+		for (auto &[_, cm3] : s.solids) {
+			cm3 *= k;
+		}
+	}
+	for (auto &h : a.held_sizes) {
+		h.cm3 *= k;
+		h.grains *= k;
+	}
+	a.off_ml *= k;
+	a.flocs_per_ml *= k;
+	for (SubstanceView &c : a.contents) {
+		if (c.phase == 's' && !c.wall) {
+			c.mol *= k;
+			c.g *= k;
+			c.ml *= k;
+			c.particles = static_cast<int64_t>(std::llround(static_cast<double>(c.particles) * k));
+		}
+	}
+	a.condensed_ml -= was - a.solid_ml;
+}
+
+// (Stage 764) the solids a vessel no longer has, drawn from what it last held, at k of them
+static void take_solids(ItemView &a, const ItemView &from, double k) {
+	a.solid_ml = from.solid_ml;
+	a.strata = from.strata;
+	a.slabs = from.slabs;
+	a.held_sizes = from.held_sizes;
+	a.held_by_height = from.held_by_height;
+	a.off_ml = from.off_ml;
+	a.bed_share = from.bed_share;
+	a.block = from.block;
+	a.suspended = from.suspended;
+	a.grain_um = from.grain_um;
+	a.floc_um = from.floc_um;
+	a.floc_mm_s = from.floc_mm_s;
+	a.fine_share = from.fine_share;
+	a.flocs_shade = from.flocs_shade;
+	a.flocs_per_ml = from.flocs_per_ml;
+	for (const SubstanceView &c : from.contents) {
+		if (c.phase == 's' && !c.wall) {
+			a.contents.push_back(c);
+		}
+	}
+	a.condensed_ml += from.solid_ml;
+	scale_solids(a, k);
+}
+
+// (Stage 764) the liquid a vessel no longer has (emptied at once), drawn from what it last held, at k of it
+static void take_liquid(ItemView &a, const ItemView &from, double k) {
+	const auto grow = [k](std::vector<SubstanceView> &contents) {
+		for (SubstanceView &c : contents) {
+			if (!c.wall && c.phase != 's' && c.phase != 'g') {
+				c.mol *= k;
+				c.g *= k;
+				c.ml *= k;
+			}
+		}
+	};
+	a.layers = from.layers;
+	a.layers_right = from.layers_right;
+	a.split = from.split;
+	a.solutes_mixing_ml = from.solutes_mixing_ml * k;
+	a.liquids_mixing_ml = from.liquids_mixing_ml * k;
+	a.capillary_cm = from.capillary_cm;
+	a.wall_cos = from.wall_cos;
+	a.dry_cos = from.dry_cos;
+	for (std::vector<LayerView> *ls : { &a.layers, &a.layers_right }) {
+		for (LayerView &l : *ls) {
+			l.liquid_ml *= k;
+			l.solutes_mixing_ml *= k;
+			l.liquids_mixing_ml *= k;
+			grow(l.contents);
+		}
+	}
+	std::vector<SubstanceView> liquid;
+	for (const SubstanceView &c : from.contents) {
+		if (!c.wall && c.phase != 's' && c.phase != 'g') {
+			liquid.push_back(c);
+		}
+	}
+	grow(liquid);
+	a.contents.insert(a.contents.end(), liquid.begin(), liquid.end());
+	a.liquid_ml = from.liquid_ml * k;
+	a.condensed_ml += a.liquid_ml;
+}
+
 auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 	double more = flows_ml(v);
 	const double out = v.kind == "vessel" ? risen_out_ml(v) : 0.0;
@@ -199,7 +478,8 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 		more = moves_px < SEEN_FLOW_PX ? 0.0 : more;
 	}
 	const auto f = v.kind == "vessel" ? flowing.find(v.id) : flowing.end();
-	const bool comes = f != flowing.end() && std::any_of(f->second.arriving.begin(), f->second.arriving.end(), [&](const auto &a) { return clock - a.since < ARRIVE_S; });
+	const bool comes = f != flowing.end() && (std::any_of(f->second.arriving.begin(), f->second.arriving.end(), [&](const auto &a) { return clock - a.since < ARRIVE_S; }) ||
+		std::any_of(f->second.changes.begin(), f->second.changes.end(), [&](const auto &c) { return eased_u(c.at) < 1.0; }) || eased_u(f->second.tint.at) < 1.0);
 	if (more == 0.0 && out == 0.0 && !comes) {
 		return v;
 	}
@@ -246,13 +526,53 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 		at.liquid_ml -= liquid - l.liquid_ml;
 		at.condensed_ml -= solution - l.solution_ml();
 	}
+	// (Stage 764) its solids coming or going (a heap tipped in rises from its floor, one taken out sinks to it), and what
+	// all went at once drawn going from what it last held: each its share of the way (smoothstep), as a layer's is
+	static const std::vector<Flowing::Change> no_changes; // (stays empty)
+	for (const Flowing::Change &c : comes ? f->second.changes : no_changes) {
+		const double u = eased_u(c.at), left = 1.0 - u * u * (3.0 - 2.0 * u);
+		if (c.solid_ml != 0.0 && left > 0.0) {
+			const double yet = c.solid_ml * left; // (under nought: what has yet to go)
+			if (at.solid_ml > 0.0) {
+				// each species from what it was to what it is, a share of the way; one all gone goes at once, one new comes
+				const auto ml_of = [](const ItemView &v, const std::string &species) {
+					double ml = 0.0;
+					for (const SubstanceView &x : v.contents) {
+						ml += x.phase == 's' && !x.wall && x.species == species ? x.ml : 0.0;
+					}
+					return ml;
+				};
+				scale_each(at, [&](const std::string &species) {
+					const double now = ml_of(at, species), was = ml_of(c.from, species);
+					return now > 0.0 ? std::max(now - (now - was) * left, 0.0) / now : 1.0;
+				});
+			} else if (yet < 0.0 && c.from.solid_ml > 0.0) {
+				take_solids(at, c.from, std::min(-yet / c.from.solid_ml, 1.0));
+			}
+		}
+		if (c.liquid_ml > 0.0 && left > 0.0 && !(at.liquid_ml > 0.0) && c.from.liquid_ml > 0.0) {
+			take_liquid(at, c.from, left);
+		}
+	}
+	// (Stage 764, part 3) what its liquid is, changing at once: from what was drawn then, a share of the way
+	if (comes && eased_u(f->second.tint.at) < 1.0) {
+		const Flowing::Tint &t = f->second.tint;
+		const double s = smooth_share(eased_u(t.at));
+		at.contents = mixed(t.from, at.contents, s);
+		if (t.layers.size() == at.layers.size()) {
+			for (size_t k = 0; k < at.layers.size(); ++k) {
+				at.layers[k].contents = mixed(t.layers[k], at.layers[k].contents, s);
+			}
+		}
+	}
 	return at;
 }
 
 bool Ui::Impl::arriving() const {
 	const auto any = [this](const std::map<std::string, Flowing> &of) {
 		return std::any_of(of.begin(), of.end(), [this](const auto &f) {
-			return std::any_of(f.second.arriving.begin(), f.second.arriving.end(), [this](const auto &a) { return clock - a.since < ARRIVE_S; });
+			return std::any_of(f.second.arriving.begin(), f.second.arriving.end(), [this](const auto &a) { return clock - a.since < ARRIVE_S; }) ||
+				std::any_of(f.second.changes.begin(), f.second.changes.end(), [this](const auto &c) { return eased_u(c.at) < 1.0; }) || eased_u(f.second.tint.at) < 1.0; // (Stage 764)
 		});
 	};
 	return any(flowing) || any(other_face.flowing);

@@ -5116,6 +5116,14 @@ of every ray through its area, and its colour is their average (a box filter).
       layer taken whole, is as it is at once. Liquid that freezes or melts where it is neither came nor went. A command
       that runs no step (the clock standing for a gesture, a pipette drawn up) is noted as it is seen. The lab's
       liquid is the lab's at once; only the drawing eases, each lab's of a pair (§13.20) by its own flows.
+      (Stage 764, `SM1`; the user, 2026-12-22: "never by mistake"; `docs/TDD_764_EVERYTHING_ARRIVES.md`) The same for all
+      else a vessel gains or loses at once: its solids (a heap tipped in rises from its floor, one taken out sinks to it,
+      every amount of them together: its strata, slabs, held sizes and species, its level with them); all its liquid
+      emptied at once, drawn from what it last held, going; and what its liquid is, changed at once (an indicator turned,
+      a starch stirred in, the iodine clock's turn: in one step, its colour through 3 cm by 4 % of the light at some wavelength, by its species' own absorptivities), drawn from what
+      was drawn then to what it is, its species (so its colour) a share of the way. Over the same 0.3 s. A floor, never
+      in the way of a law that takes its own time (Stage 697's blend: a change spread over steps is not at once); a fall
+      drawn (Stage 720's tip) is the fall's own.
     So a pour begins at the lip and its front goes down to the surface; it thins from the top as the hand turns
     back; it leaves the lip and its last falls on; then some drops, and the lip's liquid drawn back behind it. At
     a hundredth of the clock's speed every one of these is a motion of a fraction of a pixel a frame.
