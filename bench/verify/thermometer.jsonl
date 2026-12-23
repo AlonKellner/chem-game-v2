@@ -1,6 +1,6 @@
-{"digest":"2fb3e8fca8fadf2925f63f105deb615ef8dbf36ccd179c6a9fd1ba5b2f027a4d","do":"step 1: A mercury thermometer","i":0,"step":0}
-{"digest":"b6dae29d2a3997f4bafbff701b9ef39e3dbe6899e17a139340cc9e086ab43a43","do":"step 2: Into the ice water","i":1,"step":0}
-{"digest":"a7b4fcc8295cd9e8e1328d285f160ebf805af42d636c196fd8f65cd8f9ce4d4d","do":"step 3: Wait for it","i":2,"step":5050}
-{"digest":"4ed73a517ee669b307b3c0118e1cdc88791caed2553675eba5600cf0016adc13","do":"step 4: Into the hot water","i":3,"step":5050}
-{"digest":"bfe1509c4f161e7167835bc99b1d680730006ec994ffad344fa4b2862eb61ee9","do":"step 5: And read it","i":4,"step":5912}
-{"digest":"bfe1509c4f161e7167835bc99b1d680730006ec994ffad344fa4b2862eb61ee9","do":"the report","i":5,"step":5912}
+{"digest":"c03b28e2dc35b17ad99bc0ddb941e3ca7d2795f02936ffc1f3b51e8e75e740a2","do":"step 1: A mercury thermometer","i":0,"step":0}
+{"digest":"e901cf82c32f39143129c907a8c223e6d8d04b13ced1a00644af8c4c576c472b","do":"step 2: Into the ice water","i":1,"step":0}
+{"digest":"8cd288fca7b8dd1a04ad9c5762dc3d8f996a99cece01953ef92b5c3fdfb069bd","do":"step 3: Wait for it","i":2,"step":5050}
+{"digest":"50421c04213a8e421ee00747fccaf2a958888e6629af7f6e9fe568bfb0278e14","do":"step 4: Into the hot water","i":3,"step":5050}
+{"digest":"1f693d9dbfd48878b1e1d1757257741504c2dbceffbb5ea81fd13d502750fd4b","do":"step 5: And read it","i":4,"step":5912}
+{"digest":"1f693d9dbfd48878b1e1d1757257741504c2dbceffbb5ea81fd13d502750fd4b","do":"the report","i":5,"step":5912}
