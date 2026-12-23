@@ -1,3 +1,4 @@
+#include <cstdio>
 // outlets, shapes, baths, heights, walls, facings, contacts, exchanges, drains, columns (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
 #include "chem/builtin_ids.hpp"
@@ -1466,6 +1467,12 @@ auto Lab::Impl::set_walls() -> void {
 				read = { wall_k, around_k, rings[k].from, rings[k].to, outside_of(rings[k], *g, *wall, wall_k, around_k, !(wk & WALL_GLASS)) };
 			}
 			const double conductance = oven >= 0 || in_vacuum ? 0.0 : read[4];
+			if (x.id == "flask") {
+				static thread_local long probe_n = 0;
+				if ((probe_n++ / 3) % 1800 == 0) {
+					std::fprintf(stderr, "PROBELOSS n %ld ring %zu from %.4f to %.4f out %.3f base %.3f wall %.3f K around %.3f K G %.6g W/K -> %.4g W\n", probe_n, k, rings[k].from, rings[k].to, rings[k].outside_cm2, rings[k].base_cm2, wall_k, around_k, conductance, conductance * (wall_k - around_k));
+				}
+			}
 			if (world().edges()[static_cast<size_t>(x.outside[k].index)].conductance != conductance && world().set_conductance(x.outside[k], conductance) != Refusal::None) {
 				all_known = false;
 			}
