@@ -757,6 +757,15 @@
 			"error": "Three published sets differ by up to 70 times in the constant for dissolved Fe(OH)2. Under pH 7, iron at nanomolar levels goes up to a hundred times faster than here; strong salt slows it several times more than here. Held to six measured points it is within a factor of 3 at five: 0.4 to 1.2 of the rate in salt water with 2 mM of bicarbonate (pH 7.4 to 8.05) and 0.85 in almost pure water at pH 8; there at pH 7 it is 8 times too slow, no cause known"
 		},
 		{
+			"id": "zinc_in_acid_purity",
+			"about": "model",
+			"touches": [
+				"reaction:zinc_in_acid"
+			],
+			"text": "Zinc dissolves in acid at the rate measured for 99.99 % zinc in still 1 M hydrochloric acid, first order in the acid by design; what a bottle's granules hold besides zinc, copper put out on them and the stirring of the acid do not speed it",
+			"error": "Less pure zinc is said to go faster: 99.3 % sheet in 0.5 M hydrochloric acid at 30 C lost about 11 times as much over a day (Ali and others 2014), zinc wired to a copper plate in sulfuric acid 6 times as much as alone (Stanojevic and others 2005), a disc turned at 1600 rpm 15 to 20 times (Hauser 1984). No rate of a bottle's granules in 1 to 5 M acid was found: a hydrogen generator here may be some ten times too slow"
+		},
+		{
 			"id": "copper_hydrolysis_cuoh",
 			"about": "model",
 			"touches": [

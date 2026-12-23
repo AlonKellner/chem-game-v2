@@ -2086,6 +2086,9 @@ gives 0.264 cm/min at 0.1 mol/kg against his 0.20 (+32 %), still liquid alone 0.
 - First order in H⁺ (design: none measured). Each the blank of a corrosion-inhibitor study, one study each: medium-low.
   Hauser 1984 (LBL-17461, a zinc disc at 1600 rpm, de-aerated) found 12 mA/cm², 15–20 times more: flow and impurity.
   Kamel et al. 2025 (RSC Adv. 15, 8506; 99.2 % zinc) found 1.53 mg/cm²/h, near Abdallah's.
+- Bottle zinc (searched 2026-12-23, for a hydrogen generator; no rate of granules in 1 to 5 M acid was found, and none is taken): Ali et al. 2014
+  (J. Mater. Environ. Sci. 5, 923, Table 1; 99.3 % sheet, 0.5 M HCl, 30 °C, 24 h) 6.99 mg/cm²/h, 3.0e-4 mol/m²/s, 11 times the row's; Stanojević et al.
+  2005 (J. Min. Metall. 41B, 47; 99.995 %, 20 % H₂SO₄) 0.22 g/h alone, 1.34 g/h wired to copper. Simplification `zinc_in_acid_purity`.
 - So in 1 M HCl magnesium (transport-limited) is far the fastest, zinc about twice iron, copper none: the series.
 
 **Copper's hydroxo complexes and the base route to copper oxide**:
