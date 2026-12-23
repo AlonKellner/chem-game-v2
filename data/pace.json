@@ -1062,49 +1062,52 @@
 			},
 			"parts": [
 				{
-					"all_steps": 2454,
+					"all_steps": 2392,
 					"most_steps": 107,
-					"samples": 37,
-					"work_all": 25551576620,
-					"work_most": 1051078584,
+					"samples": 36,
+					"work_all": 23821691052,
+					"work_most": 973423588,
 					"x100": {
-						"all_steps": 664,
+						"all_steps": 653,
 						"most_steps": 84,
-						"samples": 37,
-						"work_all": 5851456452,
-						"work_most": 710938977
+						"samples": 36,
+						"work_all": 5487160208,
+						"work_most": 651185489
 					},
-					"points": "7da860a0f9634799b4986dfc"
+					"points": "d12726dff27202f5c09b2046",
+					"work_why": "Stage 648: solubility's pace points chosen again, judged by its total (0.95 of the record), each part held to main's on the same cut: the user's re-cut rule (inbox q529, 2026-12-23)"
 				},
 				{
-					"all_steps": 2111,
+					"all_steps": 2796,
 					"most_steps": 63,
-					"samples": 34,
-					"work_all": 20754343781,
-					"work_most": 699316194,
+					"samples": 45,
+					"work_all": 25957699188,
+					"work_most": 616740004,
 					"x100": {
-						"all_steps": 418,
+						"all_steps": 569,
 						"most_steps": 20,
-						"samples": 34,
-						"work_all": 3543043131,
-						"work_most": 165003767
+						"samples": 45,
+						"work_all": 4529628214,
+						"work_most": 158701932
 					},
-					"points": "7da860a0f9634799b4986dfc"
+					"points": "d12726dff27202f5c09b2046",
+					"work_why": "Stage 648: solubility's pace points chosen again, judged by its total (0.95 of the record), each part held to main's on the same cut: the user's re-cut rule (inbox q529, 2026-12-23)"
 				},
 				{
-					"all_steps": 2546,
+					"all_steps": 1923,
 					"most_steps": 63,
-					"samples": 41,
-					"work_all": 24915094400,
-					"work_most": 693351295,
+					"samples": 31,
+					"work_all": 18741854193,
+					"work_most": 711118316,
 					"x100": {
-						"all_steps": 559,
-						"most_steps": 33,
-						"samples": 41,
-						"work_all": 4610538149,
-						"work_most": 263075010
+						"all_steps": 421,
+						"most_steps": 27,
+						"samples": 31,
+						"work_all": 3463919815,
+						"work_most": 198384432
 					},
-					"points": "7da860a0f9634799b4986dfc"
+					"points": "d12726dff27202f5c09b2046",
+					"work_why": "Stage 648: solubility's pace points chosen again, judged by its total (0.95 of the record), each part held to main's on the same cut: the user's re-cut rule (inbox q529, 2026-12-23)"
 				}
 			]
 		},
