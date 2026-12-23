@@ -93,6 +93,7 @@ Where the excess comes from, in umol (base 0.050003 M):
     once (9 to 10).
   - 5 at the three end points (steps 24, 29, 34): the pink changes at once (8 to 32).
   - `ksp`'s own record (`bench/smooth/ksp.json`) stands rows of these last kinds.
+- With Stage 764 merged (main, 9415bee33; run 51300492847): 7 rows. The end-point pinks are gone; left: a slurry's cloudy top band as its funnel is set on (in_water, kcl_a, kcl_b, lab 900-910 s), a filtrate's first drops in flask_a (916 s), a thin film at each titration flask's foot as indicator goes in (1021 s). All the screen's drawing: sent to Screen, none recorded; the stage waits on its word.
 
 ## 5. The decision: three rows known wrong (inbox question 618)
 
