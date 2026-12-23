@@ -2678,24 +2678,27 @@ void Simulation::stratify(const Column &col) {
 	// work; what is left of the work mixes the layers from the top down.
 	{
 		const size_t top_at = static_cast<size_t>(col.top.index);
+		// (Stage 838) it lands in the liquid's surface layer: the top where that holds liquid, else the first layer (the
+		// top is then the vessel's gas, and what landed in it went down to the first layer with the step)
+		const size_t s0 = !liquid(0) && n > 1 && liquid(1) ? 1 : 0;
 		const double speed = world_.meta(col.top).landing;
 		const double q = top_at < landed_m3_.size() ? landed_m3_[top_at] / step_seconds_ : 0.0;
-		if (q > 0.0 && speed > 0.0 && area_m2 > 0.0 && liquid(0) && !split) { // (Stage 112: none in a split vessel, yet)
+		if (q > 0.0 && speed > 0.0 && area_m2 > 0.0 && liquid(s0) && !split) { // (Stage 112: none in a split vessel, yet)
 			double budget = MIXING_EFFICIENCY * 0.5 * landed_kg_[top_at] * speed * speed; // J
 			const double momentum = q * speed, per_metre = jet_entrains(q, speed); // m^2/s
 			const double jet_density = landed_kg_[top_at] / landed_m3_[top_at];
 			double top_density = 0.0;
-			const bool top_known = liquid_density(table, state(0), kelvin(0), top_density);
+			const bool top_known = liquid_density(table, state(s0), kelvin(s0), top_density);
 			const Levels at = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double t) { return column_m3(c, t); }, col.share);
-			double flux = q + per_metre * (top_known ? at.thick(0) : 0.0);
+			double flux = q + per_metre * (top_known ? at.thick(s0) : 0.0);
 			const double mixture = (q * jet_density + (flux - q) * top_density) / flux;
 			double reach = -1.0; // how far it plunges, once it meets a denser layer (m)
 			// the layers between the top and the one it entrains: their height and their density times it (a cubic
 			// metre lifted from layer k into the top raises the column by g [sum over them of (rho_k - rho_j) h_j +
 			// (rho_k - rho_top) h_top / 2]: the layers between sink as layer k thins)
-			const double top_h = 2.0 * (at.middle[0] - at.bottom[0]); // (twice its middle's height over its bottom)
+			const double top_h = 2.0 * (at.middle[s0] - at.bottom[s0]); // (twice its middle's height over its bottom)
 			double between_h = 0.0, between_mass = 0.0;
-			for (size_t k = 1; k < n && liquid(k) && top_known && budget > 0.0; ++k) {
+			for (size_t k = s0 + 1; k < n && liquid(k) && top_known && budget > 0.0; ++k) {
 				double d = 0.0;
 				const double v = solution_m3(table, state(k), volume_kelvin(k));
 				if (!liquid_density(table, state(k), kelvin(k), d) || !(v > 0.0)) {
@@ -2704,29 +2707,29 @@ void Simulation::stratify(const Column &col) {
 				const double h = at.thick(k);
 				if (d > mixture && reach < 0.0) {
 					// (Stage 420) the field where the stream meets the denser layer
-					const double buoyancy = field_at(world_.meta(col.top), at.top[0] - at.top[k]) * (d - mixture) / d * flux;
+					const double buoyancy = field_at(world_.meta(col.top), at.top[s0] - at.top[k]) * (d - mixture) / d * flux;
 					reach = fountain_reach(momentum, buoyancy);
 				}
 				const double length = reach < 0.0 ? h : std::min(h, reach);
 				// what it entrains of this layer, as far as the work pays to lift it to the top's middle
 				// (Stage 420) the field halfway along the lift, from this layer's middle to the top's
-				const double lift_field = field_at(world_.meta(col.top), at.top[0] - 0.5 * (at.middle[k] + at.middle[0]));
+				const double lift_field = field_at(world_.meta(col.top), at.top[s0] - 0.5 * (at.middle[k] + at.middle[s0]));
 				double raises = lift_field * (d * between_h - between_mass + (d - top_density) * 0.5 * top_h);
 				double lift = std::min(per_metre * length * step_seconds_, v);
 				// (Stage 427, GAME_SPEC §10 Volumes that mix) what it lifts takes another volume mixed into the top (a strong
 				// solution diluted shrinks): the top's surface falls or rises by it, its liquid's middle half of that, at
 				// the entrained lift's share (nought where nothing mixes: the same bits)
 				if (lift > 0.0) {
-					const CellState &from = state(k), &into = state(0);
+					const CellState &from = state(k), &into = state(s0);
 					CellState part = from, joined = into;
 					for (size_t s = from.amount.first(); s < from.amount.size(); s = from.amount.after(s)) {
 						part.amount[s] = static_cast<int64_t>(static_cast<double>(from.amount[s]) * (lift / v));
 						joined.amount[s] += part.amount[s];
 					}
-					const double t = volume_kelvin(0);
+					const double t = volume_kelvin(s0);
 					const double shrink = volume_of_mixing(table, joined, t) - volume_of_mixing(table, into, t) - volume_of_mixing(table, part, t);
 					if (shrink != 0.0) {
-						const double top_field = field_at(world_.meta(col.top), at.top[0] - at.middle[0]);
+						const double top_field = field_at(world_.meta(col.top), at.top[s0] - at.middle[s0]);
 						raises += top_field * top_density * 0.5 * (top_h + lift / area_m2) * shrink / lift;
 					}
 				}
@@ -2748,11 +2751,11 @@ void Simulation::stratify(const Column &col) {
 				if (!lifted.empty()) {
 					const Energy carried = carried_from(k, lifted, kelvin(k));
 					const double m3 = moved_m3;
-					for (size_t j2 = k; j2 >= 1; --j2) {
+					for (size_t j2 = k; j2 >= s0 + 1; --j2) {
 						const Refusal refused = transfer(col.up[j2 - 1], col.cells[j2], lifted, carried);
 						CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
 					}
-					moved_with(k, 0, m3);
+					moved_with(k, s0, m3);
 				}
 				flux += per_metre * length;
 				between_h += h;
