@@ -5,9 +5,9 @@
 {"digest":"4f16c3cb257f2d4625d3792929223bbbd78534954764bd5d40bf8562883cf6ac","do":"step 5: Shake tube A","i":4,"step":113}
 {"digest":"1dd25118c98e5715275acdc0e05643f0735d3e0318de8e0028f888dc1bc2e930","do":"step 6: Shake tube B","i":5,"step":114}
 {"digest":"8692c31d276472771509885f432175db8d8245c9dc9f6748acb12843cf9d0f11","do":"step 7: Shake tube C","i":6,"step":252}
-{"digest":"23f31c72e6f0a1744c58e13c8c9607bf3aba8d9c64a605e71c22008f930d27b2","do":"step 8: Shake tube D","i":7,"step":586}
-{"digest":"fb6b25904fd667c94af718618266deb92f1c1ff53c19630ae49d57b573cba2a3","do":"step 9: Tube C and the balance in the centrifuge","i":8,"step":586}
-{"digest":"a23f92c1e3ac2bbddaf994e04a710c9008c84dfdb0046cb9be6a1e8fab7e8f26","do":"step 10: Three minutes at 3000 rpm","i":9,"step":586}
-{"digest":"57e34a24cce87cd419eb88eab16b943fc709bb37260baa390cae056d0ae4a158","do":"step 11: Watch them","i":10,"step":12776}
-{"digest":"1ada53b8beb40e0dcf7d73edf2e226604881e0e4a8f4a82187f53f3ac3e9a8cc","do":"step 12: Out of the centrifuge","i":11,"step":12776}
-{"digest":"1ada53b8beb40e0dcf7d73edf2e226604881e0e4a8f4a82187f53f3ac3e9a8cc","do":"the report","i":12,"step":12776}
+{"digest":"97c7eb60d0cd6343b3f737f19f8911ae007c71919d2ed2b1b95437cd6fd20655","do":"step 8: Shake tube D","i":7,"step":559}
+{"digest":"22ae32cd4536877c90796f86584799d83fdc99cd6b710686a72106abc170dbf5","do":"step 9: Tube C and the balance in the centrifuge","i":8,"step":559}
+{"digest":"2933228fb7b4f4beaefe90c19cb579566ce3f0cd38716c5aac561593c4b6b93d","do":"step 10: Three minutes at 3000 rpm","i":9,"step":559}
+{"digest":"2d82f807d68fdb6c04d2a74f794ee531f1b3b5a6a947d5f69245b66de21c4664","do":"step 11: Watch them","i":10,"step":12749}
+{"digest":"0636c085b2de53597a4ed94d3ed84b5236337ff98303a254d6692b87f2f1dcfd","do":"step 12: Out of the centrifuge","i":11,"step":12749}
+{"digest":"0636c085b2de53597a4ed94d3ed84b5236337ff98303a254d6692b87f2f1dcfd","do":"the report","i":12,"step":12749}

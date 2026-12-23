@@ -1,15 +1,15 @@
 {"digest":"9912e174215199f16468b8178a59a1593f72003114abbea98090d83af37087d9","do":"step 1: 25 mL of the vinegar","i":0,"step":0}
 {"digest":"2abc7ff8a9aa461653c7612c95bae04e5cd81d4c59bb26940201123af4292a2e","do":"step 2: Into the volumetric flask","i":1,"step":1}
-{"digest":"d1a27d82e159700ac528384e4b0ea03871d75c24d08bf8512e1bc337d89012be","do":"step 3: Until it is empty","i":2,"step":2079}
-{"digest":"dfdea2dd5675545f2251c893cf5b9005d128def16e9b7b4333b71c8ab364da56","do":"step 4: To the mark","i":3,"step":2079}
-{"digest":"ba8df7a8843a5cf67660bc44261ea7d0105113a1a0096bc626055cf1ddc21d7f","do":"step 5: Mixed","i":4,"step":2080}
-{"digest":"a128ca4a7edcddf4410c89c701aaa1a8e317e7895495346ef3f76c822f4bbcb3","do":"step 6: 25 mL of the diluted","i":5,"step":2081}
-{"digest":"cd3f233b9193941c1bb28332d1d1d962e355b79f82b5a92f6302ecdd9cd8ea1d","do":"step 7: Until it is empty","i":6,"step":4227}
-{"digest":"e6addda77194dd18650761eae279c167ac4a34bb111a769e54368d282aa7cc10","do":"step 8: The pipette away","i":7,"step":4227}
-{"digest":"9e313d3c3976911ae5ad06385bdcc4c5f34e5d64fbaa45c0df86757e06ddd2e8","do":"step 9: Fill the burette","i":8,"step":4458}
-{"digest":"9e313d3c3976911ae5ad06385bdcc4c5f34e5d64fbaa45c0df86757e06ddd2e8","do":"step 10: Log the pH","i":9,"step":4458}
-{"digest":"9e313d3c3976911ae5ad06385bdcc4c5f34e5d64fbaa45c0df86757e06ddd2e8","do":"step 11: Log the burette","i":10,"step":4458}
-{"digest":"af06b8a7f68298c72cd1a7603ccf15c938d1a4d856e386b8c74a8d920af72e29","do":"step 12: A slow stream","i":11,"step":4458}
-{"digest":"fb22ed67e1c4a4371c9e4443ec8fe9bc4ac025b378f1f7180f0f53d35d433448","do":"step 13: Past the end point","i":12,"step":4645}
-{"digest":"2db428dfe26c8c42d49e51f9ac89e225b400b1a27dd331d0b29d1b36c318f8b4","do":"step 14: Shut it","i":13,"step":4645}
-{"digest":"2db428dfe26c8c42d49e51f9ac89e225b400b1a27dd331d0b29d1b36c318f8b4","do":"the report","i":14,"step":4645}
+{"digest":"fe3a942d5c0e5e8eef9479c1fae52cb37ed04ccbb351f82cdd3deeca5ee51592","do":"step 3: Until it is empty","i":2,"step":2074}
+{"digest":"67092c7a6ebf349c6c9916194068546d9dbb7ef242c18529d0fa4b2f04b6bc3a","do":"step 4: To the mark","i":3,"step":2074}
+{"digest":"e7c99fa70c7bea45192dcbd6518e22598f553411cbc9479c67b8ea6730196168","do":"step 5: Mixed","i":4,"step":2075}
+{"digest":"779c0cc4982cbd9ee4814a95bbf6e8d696d9c6285299c05aa6a5509849bc2ca0","do":"step 6: 25 mL of the diluted","i":5,"step":2076}
+{"digest":"8cfda3766203c88f0dfe6c0fa3d56b0c36645f452547b50e4df6cffa7ec8c1f6","do":"step 7: Until it is empty","i":6,"step":4217}
+{"digest":"58f5589fa7683c4c19e10cd3e30a7adb82e16474e1f1ff9c425efe9eff48a394","do":"step 8: The pipette away","i":7,"step":4217}
+{"digest":"3ae87f5be3ebb298d25b0352c340598e0941ce41109b3359450cd1d685efe7de","do":"step 9: Fill the burette","i":8,"step":4448}
+{"digest":"3ae87f5be3ebb298d25b0352c340598e0941ce41109b3359450cd1d685efe7de","do":"step 10: Log the pH","i":9,"step":4448}
+{"digest":"3ae87f5be3ebb298d25b0352c340598e0941ce41109b3359450cd1d685efe7de","do":"step 11: Log the burette","i":10,"step":4448}
+{"digest":"03ac1631d6dd9d2f2ffc1b28be40156933b786a4793632d33fe97b82bc7e8a5b","do":"step 12: A slow stream","i":11,"step":4448}
+{"digest":"0a00ec1f8ce40352859bf901f37e4c4ef2baaff68ad389a5de414da90b1ea0b9","do":"step 13: Past the end point","i":12,"step":4635}
+{"digest":"7a3761de854cc7bd6ea9a03f9690357e2748340941ee2638f03bc964a38cf3d5","do":"step 14: Shut it","i":13,"step":4635}
+{"digest":"7a3761de854cc7bd6ea9a03f9690357e2748340941ee2638f03bc964a38cf3d5","do":"the report","i":14,"step":4635}

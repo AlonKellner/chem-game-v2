@@ -32,13 +32,13 @@
 {"digest":"eda9f890aa2d68f0e9852e3c2824e6bef1a53552ba12b8eec6bbfe6992afc1a6","do":"step 32: Shut it, read it","i":31,"step":14851}
 {"digest":"eb6f6f9e3217a48cd56f29fde6ed8d18c727cbb41b8ad1ad6f94aa805e053dd0","do":"step 33: 25 mL of beaker B","i":32,"step":14851}
 {"digest":"5a81e148f28a2f0461b08cab0ded292005e07888d2e8f9e091aab8ee61825c37","do":"step 34: Into flask 2","i":33,"step":14852}
-{"digest":"84635f04b8e39584e039957a6893f6fe07b209353665174f1cbfd8c68fe61b26","do":"step 35: Until it is empty","i":34,"step":17006}
-{"digest":"aac95aaa326d41957a24e38cbbec1b9ebeb9559c93aa164f52674d79e4b6ad2f","do":"step 36: The burette over the flask, stirred","i":35,"step":17006}
-{"digest":"421e668c846bdd9f89aa7a40944a6fcac86354d1c15966b2cd5bb0c29cf970ff","do":"step 37: Fast to a pale yellow","i":36,"step":17006}
-{"digest":"ee02943fdf494bb5f1df861d1bd3bae5c47abc2cb9d83af4e4ccdfe6c30fb633","do":"step 38: A pale straw yellow","i":37,"step":23007}
-{"digest":"ab25f48424a8b548277008380cf130ca293dab145e1fa1fc3777c162b1d906ad","do":"step 39: Shut it","i":38,"step":23007}
-{"digest":"fcd730405eea99932bfacceeebf280c628a0b281a86d1b2d4be0579b0045fef2","do":"step 40: A little starch","i":39,"step":23010}
-{"digest":"1738a85dda3f8fb2d0c9eca4a4be295c7ccfd96471b45409522c7f931645b3cb","do":"step 41: Drop by drop","i":40,"step":23010}
-{"digest":"ff869386c5f3ababfc5b11964e79c163ec634c294d0befaaa841ea56ae955014","do":"step 42: The end point","i":41,"step":39058}
-{"digest":"a62826ba52bc927ed70c610f88e5f419be9a5461dc18f83b3fadb4b700a3f706","do":"step 43: Shut it, read it","i":42,"step":39058}
-{"digest":"a62826ba52bc927ed70c610f88e5f419be9a5461dc18f83b3fadb4b700a3f706","do":"the report","i":43,"step":39058}
+{"digest":"94012d15e28ff3f984aba9dc8ff0911a50b6a831b57c9305145da0cf2384d102","do":"step 35: Until it is empty","i":34,"step":17006}
+{"digest":"80bf0ec131e0562a801245ef9a7bbf94d4ee1f7df23e10ca284965e64f242a70","do":"step 36: The burette over the flask, stirred","i":35,"step":17006}
+{"digest":"108e099f5352bc5bf7a74b7c1983d36ccc55a42ab81709096a85abbe17b4a46f","do":"step 37: Fast to a pale yellow","i":36,"step":17006}
+{"digest":"a82e770f8245d86a8ec88580dffc6f97063e58182c925d7a1b8fee5c96fbcce5","do":"step 38: A pale straw yellow","i":37,"step":23007}
+{"digest":"43950ce20aa3bbd3b2872b8a1ac6b4dcdd9850ace35b18d01c7ccb35d8196219","do":"step 39: Shut it","i":38,"step":23007}
+{"digest":"f0ca09703692e0416bfb8ea2fca152f6aa484c9107f94b4bd9da8669e378d95e","do":"step 40: A little starch","i":39,"step":23010}
+{"digest":"d5bdb507ad00f1474692cbea04cbae98887cc2977a0d7e25b629160c3365c677","do":"step 41: Drop by drop","i":40,"step":23010}
+{"digest":"4586c8ce8ce86ddbec4b5cfd6b87a24aec91b3c820d96f350c1ab214cc9cc496","do":"step 42: The end point","i":41,"step":39058}
+{"digest":"8829b0ddde6efc9c85f823ee50693703927dc6cbb153af9a727fcd37c8b9fe30","do":"step 43: Shut it, read it","i":42,"step":39058}
+{"digest":"8829b0ddde6efc9c85f823ee50693703927dc6cbb153af9a727fcd37c8b9fe30","do":"the report","i":43,"step":39058}

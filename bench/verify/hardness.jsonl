@@ -1,10 +1,10 @@
 {"digest":"6f65482f2925a5d2b96985707b6eecea52f951adf91dde3193e0d65e250c2807","do":"step 1: 25.00 mL of the water","i":0,"step":1}
-{"digest":"254346324a83f60133922889277c03121d7c9a5f313428b31829790f4141fd42","do":"step 2: Until it is empty","i":1,"step":2155}
-{"digest":"aaa3b7170243d97b17aefe9fb33a1972ac23af6e01ea5261a157dff69ef27b63","do":"step 3: The pipette away","i":2,"step":2155}
-{"digest":"f27eb5bc9232c5da866c916f18ac47cc38c00fadfa39b2c5e6c16f7a9defeb76","do":"step 4: The buffer","i":3,"step":2164}
-{"digest":"40d826927494c0278799445f6e2c4f80ef721393fb52e848d8952a1ff2af87b4","do":"step 5: The indicator","i":4,"step":2165}
-{"digest":"bcd4943b137c307bc4ec77a899f12b807d09616267506b336a2570e1e1e8cb0b","do":"step 6: Fill the burette","i":5,"step":2389}
-{"digest":"9068f3553f111c98b4a4408b1b895667c0842bc9265684604f67836af6828bd2","do":"step 7: The burette over the flask, slowly","i":6,"step":2389}
-{"digest":"4905795f07bf677f170044811fd337a0545557f18c6392fef6266ee337267451","do":"step 8: Until it turns blue","i":7,"step":22142}
-{"digest":"47acefaff3b0cdfea752fb8d475a4fd96dce1e1d6927744df5bb590e2be3a5d1","do":"step 9: Shut it, and read it","i":8,"step":22142}
-{"digest":"47acefaff3b0cdfea752fb8d475a4fd96dce1e1d6927744df5bb590e2be3a5d1","do":"the report","i":9,"step":22142}
+{"digest":"25014905d390e3e8b15d697fc47766fb29714bdd9f32be49b6e3c7d75cdf48af","do":"step 2: Until it is empty","i":1,"step":2150}
+{"digest":"25d7db79915e462f73cfd962be70c00a12d81b074dd35acb1b62d0c513b6966c","do":"step 3: The pipette away","i":2,"step":2150}
+{"digest":"9f9137de5d50aa77872189bf2856015982b3d517be3bde3f35d79af7efa1f4f2","do":"step 4: The buffer","i":3,"step":2159}
+{"digest":"4013362f9571e54ef473fead6b0d4333953a821a1ad8829565a500decce2f44f","do":"step 5: The indicator","i":4,"step":2160}
+{"digest":"902671b019686853f8483d36d985e323ce7ca0e66a1d0d0501d41b2042eec3e2","do":"step 6: Fill the burette","i":5,"step":2384}
+{"digest":"6839a072f5f919fb33315ea92b5921e148cefc6b8bba7371e152c4e79c194d15","do":"step 7: The burette over the flask, slowly","i":6,"step":2384}
+{"digest":"02c60e3de9726de0b86587c3450549f627c17f9a1014549da54d11c24d464753","do":"step 8: Until it turns blue","i":7,"step":22137}
+{"digest":"e56f1641df61b4bbfd94bf087700d6ad40085cd54cb45bf00857a5e485a008c6","do":"step 9: Shut it, and read it","i":8,"step":22137}
+{"digest":"e56f1641df61b4bbfd94bf087700d6ad40085cd54cb45bf00857a5e485a008c6","do":"the report","i":9,"step":22137}
