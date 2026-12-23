@@ -1,5 +1,5 @@
 // (Stage 1045, GAME_SPEC §7 "Reactions on an overlap") two reactants that lie apart react where their front overlaps them
-#include "doctest.h"
+#include <doctest/doctest.h>
 
 #include "chem/overlap.hpp"
 

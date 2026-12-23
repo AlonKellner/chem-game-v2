@@ -388,3 +388,40 @@ TEST_CASE("front: FP1 holds every front's age, and fires on an age under nought,
 	grown.edges[at].age = good.ages_before[at] + 3.0 * good.seconds;
 	CHECK_FALSE(check_FP1(builtin_species(), grown).empty());
 }
+
+TEST_CASE("front: persulfate over iodide react on their overlap, k a0 b0 sqrt((Da + Db) t / pi) while little is used, not through the layers it reached (Stage 1045)") {
+	// 100 mL of potassium persulfate at 10 mM over as much potassium iodide at 10 mM, both in the one half-molar salt (the
+	// medium that sets their rate, and carries the current: each spreads by its own D), a little sucrose holding the lower down
+	const auto fill = [](World::Builder &w, Vessel &x) {
+		for (const CellId c : { x.top, x.layers[0] }) {
+			water(w, c, 100.0, 293.15);
+			w.set_amount(c, builtin::sodium_ion, amount_of(0.05)).set_amount(c, builtin::nitrate_ion, amount_of(0.05));
+		}
+		w.set_amount(x.top, builtin::persulfate_ion, amount_of(0.001)).set_amount(x.top, builtin::potassium_ion, amount_of(0.002));
+		w.set_amount(x.layers[0], builtin::iodide_ion, amount_of(0.001)).set_amount(x.layers[0], builtin::potassium_ion, amount_of(0.001));
+		w.set_amount(x.layers[0], builtin::sucrose_aq, amount_of(0.004));
+	};
+	Shape shape;
+	shape.reactions = true;
+	Vessel v = vessel(shape, fill);
+	const SpeciesTable &table = builtin_species();
+	const Reaction &reaction = builtin_reactions()[builtin::reaction::persulfate_iodide];
+	// its rate in the one medium, m^3/(mol s): the law's own, with both in one cell
+	CellState both = v.sim->world().snapshot_cell(v.top);
+	both.amount[static_cast<size_t>(builtin::iodide_ion.index)] = both.amount[static_cast<size_t>(builtin::persulfate_ion.index)];
+	const double vu = liquid_m3(v, v.top), vl = liquid_m3(v, v.layers[0]), a0 = 0.001 / vu, b0 = 0.001 / vl;
+	const double k = solution_rate(table, both, reaction.kinetics(), 293.15) * 0.1 / vu / (a0 * a0); // (mol/kg/s in a tenth of a kilogram)
+	const double d = diffusion(table, builtin::persulfate_ion, 293.15) + diffusion(table, builtin::iodide_ion, 293.15);
+	const double seconds = 300.0;
+	const double expected = k * a0 * b0 * std::sqrt(d / PI) * std::pow(seconds, 1.5) / 1.5 * v.area;
+	const EdgeId e = link(v, v.layers[0], v.top);
+	run(v, static_cast<int>(seconds * 60.0), 600);
+	const double made = 0.5 * (mol(v, v.top, builtin::sulfate_ion) + mol(v, v.layers[0], builtin::sulfate_ion));
+	MESSAGE("five minutes on " << made << " mol of extent, the overlap's " << expected << " (k " << k << "), " << made / expected << " of it; two mixed layers' is 1.4 of it");
+	CHECK(made / expected == doctest::Approx(1.0).epsilon(0.15));
+	CHECK(liquid_cells(v) == 2);
+	// its link holds what it has reacted, all of it, in each layer
+	const Edge &front = v.sim->world().edges()[static_cast<size_t>(e.index)];
+	REQUIRE(front.front.size() == 1);
+	CHECK((front.front[0].upper + front.front[0].lower) * v.area == doctest::Approx(made).epsilon(0.02));
+}
