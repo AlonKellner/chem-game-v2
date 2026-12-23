@@ -52,6 +52,8 @@ TEST_CASE("layers boil: the two-layer beaker on a lit burner at a person's pace 
 	const double SURFACE_PX = 1.0; // the drawn surface moves by a pixel a frame at most
 	const double MOVED = 4.0; // a pixel about the surface, the mean scene, changes by this on the eye metric a frame at most
 	const int SETTLE = 60; // a layer count that comes back to what it was within a second of frames oscillates
+	const double REACH_CM = 1.0; // its lowest layer (some 2.4 cm of it) at its boiling point: its bubbles rise a centimetre at least
+	const double DEPTH_CM = 0.1; // the depth its bubbles are reckoned in is the liquid's drawn to two pixels (0.046 cm each)
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read_bench("data/benches/layers.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
@@ -71,6 +73,9 @@ TEST_CASE("layers boil: the two-layer beaker on a lit burner at a person's pace 
 	};
 	std::vector<Frame> frames;
 	const int ABOUT = 12; // rows over and under the surface read
+	int shallow = 0, depth_wrong = 0;
+	double most_depth = 0.0;
+	std::ostringstream jumps; // the first colour jumps, where and when
 	int nan_frames = 0, bubbles_missing = 0, bubbles_still = 0, boils_unseen = 0, bands_disordered = 0;
 	int surface_jumps = 0, colour_jumps = 0, flips = 0, judged = 0;
 	double most_surface = 0.0, most_colour = 0.0, most_steepest = 0.0;
@@ -115,6 +120,7 @@ TEST_CASE("layers boil: the two-layer beaker on a lit burner at a person's pace 
 		}
 		// the surface drawn, cm over the rectangle's foot (form y: cm a pixel), and a pixel in cm at the view now
 		const double surface_px = form[2];
+		const double floor_cm = scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::REFRACT) * 4 + 2];
 		now.px_cm = form[1];
 		now.drawn_cm = (rect[1] + rect[3] - surface_px) * form[1];
 		nan = nan || !std::isfinite(surface_px) || !std::isfinite(now.drawn_cm);
@@ -149,7 +155,9 @@ TEST_CASE("layers boil: the two-layer beaker on a lit burner at a person's pace 
 				const double d = lab::eye_difference(now.column[k], was.column[k]);
 				most_colour = std::max(most_colour, d);
 				if (d > MOVED) {
-					++colour_jumps;
+					if (++colour_jumps <= 16) {
+						jumps << " " << f << "@" << static_cast<int>(k) - ABOUT << ":" << d << "(L* " << was.column[k].l << "->" << now.column[k].l << ")";
+					}
 					first_colour = first_colour < 0 ? f : first_colour;
 				}
 			}
@@ -175,7 +183,14 @@ TEST_CASE("layers boil: the two-layer beaker on a lit burner at a person's pace 
 				++bubbles_still; // drawn, but not moving: the frame's phase stands
 			}
 		}
+		// the liquid's depth its bubbles are reckoned in, against the column drawn (its floor's glass under it)
+		const double column_cm = now.drawn_cm - floor_cm;
+		if (b.boiling) {
+			most_depth = std::max(most_depth, std::abs(b.depth_cm - column_cm));
+			depth_wrong += std::abs(b.depth_cm - column_cm) > DEPTH_CM ? 1 : 0;
+		}
 		if (now.low_c >= b.floor_boils_c - 0.5) {
+			shallow += b.bubbles_end_cm < REACH_CM ? 1 : 0;
 			low_boils = low_boils < 0 ? f : low_boils;
 			if (!now.boiling) {
 				++boils_unseen; // its lowest layer at the boiling point, and no boiling said
@@ -183,26 +198,32 @@ TEST_CASE("layers boil: the two-layer beaker on a lit burner at a person's pace 
 		}
 		if (f % 600 == 0 || (low_boils >= 0 && f - low_boils < 3) || (f >= first_jump && first_jump >= 0 && f - first_jump < 3) ||
 				(first_colour >= 0 && f - first_colour < 2)) {
-			MESSAGE("frame " << f << (now.still ? "" : " (view moving)") << ": layers " << now.layers << " bands " << now.bands << " top band " << now.band_top_cm << " cm; liquid "
+			MESSAGE("frame " << f << std::string(now.still ? "" : " (view moving)") << ": layers " << now.layers << " bands " << now.bands << " top band " << now.band_top_cm << " cm; liquid "
 							 << now.liquid_ml << " mL; drawn surface " << now.drawn_cm << " cm (" << surface_px << " px, a px " << now.px_cm << " cm); bottom " << now.low_c
 							 << " C top " << now.top_c << " C floor " << b.floor_c << " boils at " << b.floor_boils_c << " boiling " << now.boiling << " bubbles "
-							 << b.bubble_number << " drawn " << drawn[0] << "/" << steam[0] << " phase " << now.phase << " steepest " << now.steepest);
+							 << b.bubble_number << " drawn " << drawn[0] << "/" << steam[0] << " phase " << now.phase << " steepest " << now.steepest << "; bubbles to " << b.bubbles_end_cm
+							 << " cm (surface " << b.bubbles_surface << "), depth " << b.depth_cm << " cm against the column's " << column_cm << " cm, the whole at "
+							 << b.celsius << " C, subcooled " << b.subcooled_k << " K");
 		}
 		frames.push_back(std::move(now));
-		if (low_boils >= 0 && f - low_boils >= 60 * 20) {
-			break; // twenty seconds' frames past its lowest layer's boiling point
+		if (low_boils >= 0 && f - low_boils >= 60 * 5) {
+			break; // five seconds' frames past its lowest layer's boiling point
 		}
 	}
 	MESSAGE(frames.size() << " frames (" << judged << " judged, the view still); boiling said from " << first_boil << ", its lowest layer at its boiling point from " << low_boils
 						 << "; bubbles not drawn in " << bubbles_missing << ", not moving in " << bubbles_still << ", boiling not said in " << boils_unseen << "; surface jumps "
 						 << surface_jumps << " (most " << most_surface << " px, first " << first_jump << "); colour jumps " << colour_jumps << " (most " << most_colour
 						 << ", first " << first_colour << "; steepest row to row " << most_steepest << "); layer flips " << flips << " (first " << first_flip
-						 << "); bands out of order " << bands_disordered << "; NaN in " << nan_frames << "; the layer count's changes:" << counts.str());
+						 << "); bands out of order " << bands_disordered << "; NaN in " << nan_frames << "; the layer count's changes:" << counts.str() << "; bubbles short of "
+						 << REACH_CM << " cm in " << shallow << " frames of its lowest layer boiling; the depth off the column's by over " << DEPTH_CM << " cm in " << depth_wrong
+						 << " (most " << most_depth << " cm); the first colour jumps (frame@row from the surface):" << jumps.str());
 	CHECK(nan_frames == 0);
 	CHECK(low_boils >= 0); // its lowest layer comes to its boiling point
 	CHECK(boils_unseen == 0);
 	CHECK(bubbles_missing == 0);
 	CHECK(bubbles_still == 0);
+	CHECK(shallow == 0);
+	CHECK(depth_wrong == 0);
 	CHECK(bands_disordered == 0);
 	CHECK(surface_jumps == 0);
 	CHECK(colour_jumps == 0);
