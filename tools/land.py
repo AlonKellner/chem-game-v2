@@ -1431,6 +1431,14 @@ def smooth_held(branch, files, base=None):
     return False
 
 
+# (Stage 1023, docs/TDD_1023_PACE_HELD_BEFORE_BOARDING.md; the inbox's q852, with Gate's q853) a game branch's pace held
+# here again before it boards: the trains of 12-23 failed on kc's, vapour's and beer's instructions on the Mac (1.26-1.65
+# times, the limit 1.25), which no branch gate counts (Linux has none), and each failure sent its train-mates round
+# again. Until Gate's ARM pace job refuses in the branch gate (Stage 997's step 1, then the swap): LAND_PACE_BRANCH=0
+# puts Stage 776's default back (held on main after the land), and the two never both run on a branch.
+LAND_PACE_BRANCH = os.environ.get("LAND_PACE_BRANCH", "1")
+
+
 def pace_held(files, run=None, mac=None, tool=None, mark=None):
     """(Stage 676) Whether the short experiments' instructions hold on this tree's build (make pace-hold, about a minute),
     where FILES, the branch's own, can move them. GitHub's runners count no instructions, and the commit gate's budget
@@ -1438,7 +1446,7 @@ def pace_held(files, run=None, mac=None, tool=None, mark=None):
     A build that held is not run again (MARK keeps its digest). LAND_PACE=0: not held, said."""
     if not (sys.platform == "darwin" if mac is None else mac) or not pace_moved(files):
         return True
-    if os.environ.get("LAND_PACE", "0") == "0":  # (Stage 776: on main after the land, tools/main_holds.py; 1: here too)
+    if os.environ.get("LAND_PACE", LAND_PACE_BRANCH) == "0":  # (Stage 776: on main; Stage 1023: here till the ARM job)
         print("land: the experiments' instructions held on main after the land (tools/main_holds.py; LAND_PACE=1: here too)")
         return True
     run = run or (lambda argv: subprocess.run(argv, cwd=ROOT).returncode)
@@ -1530,6 +1538,10 @@ def land(args):
         if not smooth_held(b, out("diff", "--name-only", "main...HEAD").splitlines()):
             return 1
         if not pace_held(out("diff", "--name-only", "main...HEAD").splitlines()):
+            # (Stage 1023) queued already by its sign-off (Stage 1018, no worktree, no hold): out until it holds
+            said = train.taken_out(b, "its land", "its pace did not hold on this Mac (make pace-hold)")
+            if said:
+                print(f"land: {said}")
             return 1
         if not carry_held(out("diff", "--name-only", "main...HEAD").splitlines()):
             return 1
@@ -1905,6 +1917,26 @@ def self_test_798():
     assert released_copies_dropped(text, 675)[0] == text, "Stage N's own entry is never dropped"
 
 
+def self_test_1023():
+    """(Stage 1023) A game branch's pace held at its land by default; LAND_PACE_BRANCH=0 (the ARM job's swap): not."""
+    import tempfile
+    global LAND_PACE_BRANCH
+    saved, saved_b = os.environ.pop("LAND_PACE", None), LAND_PACE_BRANCH
+    try:
+        with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
+            tool, ran = os.path.join(d, "tool"), []
+            open(tool, "w").write("a")
+            run = lambda argv: ran.append(argv[2]) or 0
+            assert pace_held(["native/game/src/kc.cpp"], run, True, tool, os.path.join(d, "m1")) and "pace-hold" in ran
+            ran.clear()
+            LAND_PACE_BRANCH = "0"
+            assert pace_held(["native/game/src/kc.cpp"], run, True, tool, os.path.join(d, "m2")) and not ran
+    finally:
+        LAND_PACE_BRANCH = saved_b
+        if saved is not None:
+            os.environ["LAND_PACE"] = saved
+
+
 def self_test_676():
     """(Stage 676) The land holds the experiments' instructions where the branch can move them, once a build."""
     import tempfile
@@ -1961,6 +1993,7 @@ def self_test(args):
     os.environ["CHEM_APPROVALS"] = tempfile.mkdtemp(prefix="approvals.")
     self_test_798()
     self_test_805()
+    self_test_1023()
     os.environ["LAND_PACE"] = os.environ["LAND_CARRY"] = "1"  # (Stage 776: main's by default; held here when asked)
     self_test_708()
     self_test_503()

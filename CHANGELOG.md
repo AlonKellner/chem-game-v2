@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 1023; a game branch's pace held on the Mac before it boards)
+
+- `docs/TDD_1023_PACE_HELD_BEFORE_BOARDING.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch that can move an experiment's cost has its instructions held at its land again (make pace-hold), until
+  Gate's ARM pace job holds them in the branch gate (LAND_PACE_BRANCH=0, the swap).
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
