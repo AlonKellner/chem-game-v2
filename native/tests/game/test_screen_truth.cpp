@@ -201,7 +201,7 @@ TEST_CASE("screen truth: standard_addition's step 1 at a person's pace: the spec
 	CHECK(hand.ui->message().find("free square") != std::string::npos);
 	CHECK(hand.ui->tutorial()->view().step == 0);
 	// again, onto the square the step names (free)
-	if (hand.item("spec") != nullptr && hand.item("spec")->place != "bench") {
+	if (hand.item("spec") == nullptr || hand.item("spec")->place != "bench") { // (back in Storage, refused)
 		hand.play(R"({"to": "item:spec", "button": "click"}, {"to": [960, 300], "frames": 30})");
 	}
 	float fx = 0.0f, fy = 0.0f;
