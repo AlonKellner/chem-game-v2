@@ -66,6 +66,7 @@ private:
 	void frames(int n);
 	void move(float x, float y, bool down);
 	bool point(std::string_view name, float &x, float &y, std::string &why);
+	bool reach(std::string_view name, bool down); // (Stage 679) by a booknote, where a hand cannot go straight to it
 	bool click(std::string_view name, bool right, std::string &why);
 	bool drag(std::string_view from, std::string_view to, std::string &why);
 	std::string wait(double seconds);

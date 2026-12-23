@@ -1,0 +1,8 @@
+{
+	"format": "chem-evaluation-run/1",
+	"case": "cane-sugar-vapour-pressure-air-stream-30C",
+	"gap": {
+		"kind": "process",
+		"what": "the measurement is the water a stream of dry air carries off in turn from weighed vessels of the sugar solution, of pure water and of sulphuric acid; the lab has no carrier-gas stream through vessels in series that saturates and is weighed (only closed headspaces), and sucrose_aq has no activity data (its enthalpy, entropy and heat capacity are nought: data/species.json), so the solution's vapour-pressure lowering at 3.27 mol/kg would not be its own"
+	}
+}

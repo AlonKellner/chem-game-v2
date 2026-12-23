@@ -313,6 +313,11 @@ struct ItemView {
 	bool submitted = false;
 	int slot = 0; // in the outbox: its slot, 1 to 6 (§13.5)
 	bool burst = false; // a balloon, burst; a vessel, broken (its glass burst, Stage 28)
+	// (Stage 714, GAME_SPEC §6 "Glass that cracks") its glass's thermal stress over its strength; cracked, where (cm over
+	// its base: 0 its floor) and how far its crack has grown across the screen's 0.3 s (0 to 1)
+	double strain = 0.0;
+	bool cracked = false;
+	double crack_cm = 0.0, crack_grown = 0.0;
 	// pressure (GAME_SPEC §13, Stage 28): its own (an open one's the room's), kPa; sealed (no way out for its gas);
 	// an upright bottle's screw cap on; what it gives way at, sealed (its stopper's hold over its neck, or its
 	// glass's), kPa; a stopper's hold, N
@@ -392,6 +397,12 @@ struct ItemView {
 	// number (its bubbles the gas's size and rise: the same departure in the same liquid)
 	double bubble_number = 0.0, bubble_radius_cm = 0.0, bubble_rise_cm_s = 0.0;
 	double gas_number = 0.0, gas_radius_cm = 0.0, gas_rise_cm_s = 0.0, plume_number = 0.0;
+	// (Stage 715, GAME_SPEC §13.22) what its sound is made of: the steam bubbles leaving the floor a second, a reaction's
+	// gas's bubbles a second (an electrode's plume's among them), and the plume's own size; the liquid's density
+	// (kg/m^3), its kinematic viscosity (m^2/s), the pressure over it, and that pressure less the bulk's own vapour
+	// pressure (Pa: what crushes a steam bubble that leaves the floor's hot layer)
+	double steam_per_s = 0.0, gas_per_s = 0.0, plume_per_s = 0.0, plume_bubble_cm = 0.0;
+	double liquid_kg_m3 = 0.0, liquid_nu = 0.0, liquid_pa = 0.0, subcooled_pa = 0.0;
 	// (Stage 369, GAME_SPEC §11 Steam over a mouth) what its open mouth sends out into the room, derived from the state
 	// (the step's exchange at the mouth's law, and what its last step's settling drove out), not state: each liquid's
 	// vapour, the heat its gases carry and their lightness; what the picture draws its steam by (none: no vapour leaves)
@@ -419,6 +430,9 @@ struct ItemView {
 	// under its surface, mL (its level stands as its contents' and this together would in it alone)
 	std::string stands_in;
 	double displaced_ml = 0.0;
+	// (Stage 768, GAME_SPEC §11 Boiling over) the room its boiling liquid's vapour takes in it, mL: drawn as its liquid
+	// is, its level as high as its liquid and this together would stand
+	double swell_ml = 0.0;
 	double liquid_ml = 0.0;
 	double solid_ml = 0.0; // its solids, not its wall: what rests on its floor (Stage 26: not what is condensed less what is liquid, which counts a solute's volume as solid)
 	double solutes_mixing_ml = 0.0, liquids_mixing_ml = 0.0; // (Stages 460, 558) as a layer's (LayerView), the whole of it
@@ -907,6 +921,9 @@ public:
 	// Every invariant on every step (GAME_SPEC §18). On by default.
 	void set_checking(bool on);
 	bool failed() const;
+	// (Stage 822) What stopped the lab (JSON: invariant, message, violation, step, ticks, and cell, cell_name, vessel
+	// where known), "" while it runs: kept in a resume point, logged by the host.
+	std::string failure() const;
 
 	int64_t step() const;
 	// A stamp of the lab's state (Stage 68): another after every command or advance, whatever it did, and no two labs'
