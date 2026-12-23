@@ -575,6 +575,9 @@
 		"soot_deposit": {
 			"base": 0.04
 		},
+		"black_card": {
+			"base": 0.047
+		},
 		"probe_head": {
 			"base": 0.35
 		},
@@ -737,6 +740,7 @@
 			"probe_head": 0.95,
 			"probe_cable": 0.95,
 			"rubber": 0.95,
+			"black_card": 0.93,
 			"ground_glass": 0.9,
 			"burner_metal": 0.8,
 			"bench_plate": 0.93,

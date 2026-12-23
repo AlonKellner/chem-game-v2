@@ -5712,6 +5712,18 @@ only, never shipped or committed): 250 Hz on top, 500 Hz 5 dB, 1 kHz 11 dB, 2–
 Kilham's law (J. Acoust. Soc. Am. 35 (5), May 1963: a premixed flame's power rho U^4 D^2 / c (S_L / U)^2, its peak at a
 constant Strouhal number f D / S_L), the reference the lab's Bunsen wide open, 950.6 W (docs/TDD_842_BURNERS_ROAR.md).
 
+## A black card (Stage 945)
+
+`data/optics/media.json`, `surfaces.black_card`, a card painted matte black: **0.047, flat** across 380 to 780 nm.
+Marshall, J. L., Williams, P., Rheault, J.-P., Prochaska, T., Allen, R. D. and DePoy, D. L., "Characterization of the
+Reflectivity of Various Black Materials" (arXiv 1407.8265; Proc. SPIE 9147, 2014): total (diffuse and specular)
+reflectance measured with a Hitachi U-4100 and an integrating sphere against a 5 % standard. Fig. 4's flat black
+enamels (Valspar's and Rust-Oleum's) read 4.5 to 5 % from 400 to 700 nm, about 3 % of it specular (Fig. 6), so it is
+taken as diffuse. Read from the figure, to about 0.3 of a percent (no table is given). The same figure's black
+construction paper is 7 to 11 % and climbs past 600 nm to 60 % at 750 nm: the paint's flat curve is taken, as a
+black card that reads black.
+
+Its long-wave emissivity is 0.93, a paint's (Fluke's table, as the bench's plate).
 **The listener's two ears** (Stage 948): two ears `head_m` 0.15 m apart (the ears' openings across a head; Brown and
 Duda's sphere has radius 8.75 cm), at the cursor's place across the bench and its height, `ears_m` in front of the
 bench's placed layer. Each source is heard by each ear at its own distance (pressure as `listener_m` over it: the

@@ -545,7 +545,7 @@
 			"tests": ["measured: glass's long-wave reflectance peaks as Kitamura's fused silica does"]
 		},
 		{
-			"data": ["optics/media.json/lwir/emissivity/{timer_face,monitor_face,alarm_face,notice_face,writer_face,controller_face,part_face,circuit_face,wire,sense,rig,cap_plastic,viewer_case,probe_head,probe_cable,rubber,burner_metal,bench_plate,outlet_glass,lamp_glass,lcd_black}"],
+			"data": ["optics/media.json/lwir/emissivity/{timer_face,monitor_face,alarm_face,notice_face,writer_face,controller_face,part_face,circuit_face,wire,sense,rig,cap_plastic,viewer_case,probe_head,probe_cable,rubber,burner_metal,bench_plate,outlet_glass,lamp_glass,lcd_black,black_card}"],
 			"measured": "Fluke Process Instruments' emissivity tables, 8-14 um: plastic, opaque; rubber; glass, plate; steel, oxidised; and the Fluke 64 Max manual's nominal emissivities (8-14 um): paint, 0.93 (the bench's plate, Stage 265)", "licence": "facts",
 			"doc": ["Grey emissivities over 8–14 µm", "Fluke Process Instruments"],
 			"tests": ["measured: each long-wave emissivity is its table's"]
@@ -577,6 +577,12 @@
 			"calibrated": "the lab's things that are no substance: the colours the screen drew them in, until measured",
 			"licence": "own",
 			"doc": ["Calibrated things of the lab"]
+		},
+		{
+			"data": ["optics/media.json/surfaces/black_card/**"],
+			"measured": "(Stage 945) Marshall, Williams, Rheault, Prochaska, Allen and DePoy, \"Characterization of the Reflectivity of Various Black Materials\" (arXiv 1407.8265; Proc. SPIE 9147, 2014), Fig. 4: total reflectance (diffuse and specular, about 3 % of it specular, Fig. 6) of flat black enamel paint, a card painted matte black: 4.5 to 5 % across 400 to 700 nm, read from the figure to about 0.3 of a percent; taken as 0.047 flat", "licence": "facts",
+			"doc": ["A black card (Stage 945)", "Marshall"],
+			"tests": ["measured: a black card's reflectance is Marshall et al.'s flat black paint's, 0.045 to 0.05 across the visible (Stage 945)"]
 		},
 		{
 			"data": [
