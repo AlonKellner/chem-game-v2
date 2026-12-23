@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 847; a weak acid carries its hydrogen ions to a dissolving surface)
+
+- `docs/TDD_847_WEAK_ACID_CARRIES.md`. Behaviour: records move (land first, approve after).
+- In 0.1 M acetic acid only the free hydrogen ions (1.4 mM) reached a dissolving magnesium surface. Across the film each
+  side is at the acid's equilibrium; at the metal the hydrogen ions are used up, so the acid comes apart there, and the
+  undissociated acid carries them by its own diffusion (Olander 1960, already the iodine's). Two guards kept it to an
+  uncharged species and a solid dissolving whole: gone, so it is any species carried alone, to any surface.
+- Each form crosses the film at its own Sherwood number (Sano's Sc^(1/3) when stirred); a film's may be given (a rotating
+  cylinder's, Eisenberg, Tobias and Wilke 1954). A binding that comes undone slowly beside the film's transport counts by
+  less (its Hatta number, from Smoluchowski and Debye's meeting rate and the constant).
+- Gate: King and Cathcart 1937, magnesium on their rotating cylinder in 0.0597 M acetic acid, 0.176 cm/min against their
+  0.182 (the free ions alone 0.010); hydrochloric acid unchanged to the bit.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.

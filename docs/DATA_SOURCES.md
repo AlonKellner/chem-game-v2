@@ -4905,6 +4905,27 @@ diffusion within 1.5 % of its three most dilute, ethanol and water's thirteen in
   not be opened. Replace these values when one is read.
 - Confidence: medium, some 10 %. What reads them: how fast iodine dissolves, and how far triiodide carries a current.
 
+## A weak acid carries its hydrogen ions (Stage 847)
+
+- **The gate**: C. V. King and W. H. Cathcart, *The Rate of Dissolution of Magnesium in Acids*, J. Am. Chem. Soc. 59, 63
+  (1937), doi 10.1021/ja01280a015 (closed; read through A. L. Jones's 1972 thesis, Royal Holloway, Tables 52 and 57, which give
+  their values "adjusted to a cylinder speed of 340 r.p.m."). Magnesium cylinders 2.6 cm long, 1.8 to 2.0 cm across, turned
+  so their surface moved at 2000 cm/min, in 250 cm³ of acid at 25 °C, by weight lost over 5 to 15 minutes; k the first-order
+  unit rate constant, cm/min. 0.0597 M acetic acid: 0.186, 0.177, 0.182; 0.050 M hydrochloric: 0.497; 0.050 M
+  benzenesulphonic: 0.518, 0.499, 0.532. Jones's own runs (the evaluation's case) are not read here.
+- **The cylinder's film**: Eisenberg, Tobias and Wilke 1954 (J. Electrochem. Soc. 101, 306), Sh = 0.0791 Re^0.70 Sc^0.356, Re
+  on the cylinder's diameter and its surface's speed, for turbulent flow about a rotating inner cylinder; the gate takes 1.9 cm
+  and 2000 cm/min (Re 7100).
+- **The physics**: Olander 1960 (AIChE J. 6, 233): across a film each side at the fast equilibrium. A slow one by less: the
+  linearised reaction layer at the surface, of the form Smith, Meldon and Colton (1973, AIChE J. 19, 102) give a membrane,
+  derived for one film in `docs/TDD_847_WEAK_ACID_CARRIES.md`.
+- **The meeting rate** (`BINDING_DISTANCE`, 0.5 nm, calibrated): Smoluchowski's 4π N_A (D₁ + D₂) R with Debye's (1942)
+  R = r_c / (e^(r_c/R₀) − 1), r_c = z₁z₂ e² / (4π ε₀ ε k T). R₀ 0.5 nm, a molecule's size, chosen so it gives Eigen's (1964,
+  Angew. Chem. Int. Ed. 3, 1) measured H⁺ + CH₃COO⁻ 4.5e10, H⁺ + NH₃ 4.3e10 and H⁺ + OH⁻ 1.4e11 M⁻¹ s⁻¹ as
+  7.4e10, 4.4e10 and 1.0e11. Ammonium's dissociation from it, 4.4e10 / 10^9.25 = 25 s⁻¹, against Eigen's 24.
+- Confidence: the gate within 4 %; the meeting rate within a factor of 1.6, which moves nothing for an acid as fast as
+  acetic acid (its Hatta number in the lab's films some 10³).
+
 ## Salts by how much of them water holds (Stage 563)
 
 **How fast their crystals come and go** (`estimators.json`, `soluble_salt`). Where no reaction lists a soluble salt, it takes the
