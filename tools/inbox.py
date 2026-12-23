@@ -6,6 +6,7 @@ user. The user's own verdicts, and their overrulings, are kept for the inbox to 
 
     inbox.py ask --summary S [--look CMD] [--question Q] [--evidence PATHS] [--kind signoff]   # from a stage's worktree
     inbox.py wait [ID] [--most-h H]       # the verdict: exit 0 signed, 1 rejected, 3 still open at the limit
+    inbox.py wait [ID] --commit           # (Stage 864) and signed, the sign-off commit made here; 2 where it cannot be
     inbox.py withdraw ID                  # the session's own request, taken back
     inbox.py list [--all]                 # the inbox session's: open requests, each with its context
     inbox.py show ID                      # one request whole
@@ -238,7 +239,56 @@ def not_signed(rid, stage, branch):
     return None
 
 
-def wait(n=None, most_h=24.0, poll_s=20.0, cwd=None, out=sys.stdout):
+def signoff_subject(e):
+    """The sign-off commit's subject for the signed (or provisionally signed) request E: what make land reads."""
+    if e["status"] == "signed" and e.get("by") == "user":
+        return f"Stage {e['stage']}: signed off by the user ({time.strftime('%Y-%m-%d')}; inbox request {e['id']})"
+    return (f"Stage {e['stage']}: signed off by the inbox, on the user's behalf ({time.strftime('%Y-%m-%d')}; "
+            f"{'provisional; ' if e['status'] == 'escalated' else ''}inbox request {e['id']})")
+
+
+def commit_signoff(e, cwd=None):
+    """(Stage 864, docs/TDD_864_SIGNOFF_BY_THE_TOOL.md) The sign-off commit of request E made on its branch, empty, and
+    only where E is signed: (True, what was done) or (False, why not). It ends with the last commit's own trailers."""
+    why = not_signed(e["id"], e.get("stage"), e.get("branch"))
+    if why or kind_of(e) != "signoff":
+        return False, why or f"inbox request {e['id']} is a question"
+    here = git("symbolic-ref", "--short", "-q", "HEAD", cwd=cwd)
+    if here != e["branch"]:
+        return False, f"this worktree is on {here or 'no branch'}, request {e['id']} is {e['branch']}'s"
+    staged = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=cwd, capture_output=True).returncode
+    if staged or git("rev-parse", "-q", "--verify", "MERGE_HEAD", cwd=cwd):
+        return False, "changes are staged or a merge is under way: the sign-off commit holds nothing else"
+    had = re.search(rf"^Stage {e['stage']}: signed off by .*inbox request {e['id']}\b.*$",
+                    git("log", "--format=%s", "origin/main..HEAD", cwd=cwd), re.M)
+    if had:
+        return True, f"already there: {had[0]}"
+    subject = signoff_subject(e)
+    trailers = git("log", "-1", "--no-merges", "--format=%(trailers:key=Co-Authored-By)", cwd=cwd)
+    r = subprocess.run(["git", "commit", "-q", "--allow-empty", "-m", subject] + (["-m", trailers] if trailers else []),
+                       cwd=cwd, capture_output=True, text=True)
+    return (True, f"committed: {subject}") if r.returncode == 0 else (False, f"git commit: {(r.stderr or r.stdout).strip()}")
+
+
+def wait(n=None, most_h=24.0, poll_s=20.0, cwd=None, out=sys.stdout, commit=False):
+    """`verdict_of`, and (Stage 864) with COMMIT a signed request's sign-off commit made: 2 where it cannot be. What
+    follows a sign-off never hangs on a shell's reading of this exit code (a pipe hides it: Stage 863's, 2026-12-23)."""
+    if commit and n is None:
+        mine = [e for e in requests() if e.get("branch") == git("symbolic-ref", "--short", "-q", "HEAD", cwd=cwd)
+                and kind_of(e) == "signoff"]
+        if not mine:
+            print("inbox: no sign-off request of this branch's", file=out)
+            return 2
+        n = mine[-1]["id"]
+    code = verdict_of(n, most_h, poll_s, cwd, out)
+    if code or not commit:
+        return code
+    done, said = commit_signoff(load(n), cwd)
+    print(f"inbox: {said if done else 'the sign-off is NOT committed: ' + said}", file=out)
+    return 0 if done else 2
+
+
+def verdict_of(n=None, most_h=24.0, poll_s=20.0, cwd=None, out=sys.stdout):
     """The verdict on request N (else this worktree's newest): 0 signed (a question: answered), 1 rejected or withdrawn,
     3 still open at MOST_H. (Stage 617) One brought to the user is waited for: the user answers through the inbox."""
     if n is None:
@@ -362,11 +412,29 @@ def self_test():
         s = io.StringIO()
         assert wait(cwd=repo, poll_s=0, out=s) == 0 and "signed by the user" in s.getvalue(), s.getvalue()
         assert "make land at once" in s.getvalue() and "wait for nothing else" in s.getvalue(), s.getvalue()  # (Stage 614)
+        # (Stage 864) the sign-off commit made by the wait: signed alone, on its branch, holding nothing else, once
+        def waited(rid, code, words, commits):
+            s, before = io.StringIO(), int(g("rev-list", "--count", "HEAD"))
+            assert wait(rid, most_h=0, poll_s=0, cwd=repo, out=s, commit=True) == code and words in s.getvalue(), s.getvalue()
+            assert int(g("rev-list", "--count", "HEAD")) - before == commits, (rid, s.getvalue())
+        open(os.path.join(repo, "x"), "w").write("x"); g("add", "x")
+        waited(n, 2, "staged", 0)
+        g("rm", "-qf", "--cached", "x")
+        g("commit", "-q", "--allow-empty", "-m", "Stage 7: z", "-m", "Co-Authored-By: C <c@c>")
+        waited(None, 0, "committed: Stage 7: signed off by the user (", 1)
+        assert f"inbox request {n})" in g("log", "-1", "--format=%s") and "Co-Authored-By: C <c@c>" in g("log", "-1", "--format=%b")
+        assert g("diff", "HEAD~1", "HEAD") == ""
+        waited(n, 0, "already there", 0)
         g("checkout", "-qb", "stage-8", "main")
+        waited(n, 2, "is stage-7's", 0)
         m = ask("Stage 8: a refactor", cwd=repo)
         assert m == n + 1
         decide(m, "rejected", "its CHANGELOG says no behaviour moves, yet a record moved")
         assert wait(m, poll_s=0, out=io.StringIO()) == 1
+        waited(m, 1, "rejected", 0)
+        r = subprocess.run(f"python3 -I {os.path.abspath(__file__)} wait {m} --commit | tail -1; git log -1 --format=%s", shell=True,
+                           cwd=repo, capture_output=True, text=True).stdout  # (863's own shape: a pipe after the wait)
+        assert "signed off" not in r.splitlines()[-1], r
         try:
             decide(m, "signed", "late")
             raise AssertionError("a final verdict changed by the inbox")
@@ -392,6 +460,7 @@ def self_test():
         s = io.StringIO()
         assert wait(p_, most_h=0, poll_s=0, out=s) == 0 and "PROVISIONALLY" in s.getvalue() and "provisional; inbox request" in s.getvalue(), s.getvalue()
         assert not_signed(p_, 9, "stage-9") is None
+        waited(p_, 0, "provisional; inbox request", 1)
         decide(p_, "rejected", "the colour is wrong", by="user")
         assert not_signed(p_, 9, "stage-9") == f"inbox request {p_} is rejected, not signed"
         q_ = ask("which way?", kind="question", cwd=repo)
@@ -485,6 +554,7 @@ def main(argv):
     w = sub.add_parser("wait")
     w.add_argument("id", nargs="?", type=int)
     w.add_argument("--most-h", type=float, default=24.0)
+    w.add_argument("--commit", action="store_true", help="(Stage 864) signed: the sign-off commit made")
     x = sub.add_parser("withdraw")
     x.add_argument("id", type=int)
     li = sub.add_parser("list")
@@ -508,11 +578,11 @@ def main(argv):
     if args.cmd == "ask":
         n = ask(args.summary, args.look, args.question, args.evidence, args.kind)
         print(f"inbox: {'question' if args.kind == 'question' else 'request'} {n} put in the inbox; its "
-              f"{'answer' if args.kind == 'question' else 'verdict'}: make ask-wait ID={n} (in the background)"
+              f"{'answer' if args.kind == 'question' else 'verdict'}: make ask-wait ID={n}{'' if args.kind == 'question' else ' COMMIT=1 && make land'} (in the background)"
               + ("; ask the user nothing of it until then" if args.kind == "question" else ""))
         return 0
     if args.cmd == "wait":
-        return wait(args.id, args.most_h)
+        return wait(args.id, args.most_h, commit=args.commit)
     if args.cmd == "withdraw":
         e = load(args.id)
         e["status"], e["by"], e["why"] = "withdrawn", "session", "taken back by its session"

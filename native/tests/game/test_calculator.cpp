@@ -8,6 +8,7 @@
 
 #include <cmath>
 
+#include "reach.hpp"
 using namespace lab::calc;
 
 namespace {
@@ -110,6 +111,6 @@ TEST_CASE("calculator screen: the notebook's tabs, the reference's pages from th
 	p.type("Cu2CO3(OH)2");
 	CHECK(p.drawn("M = 221.114 g/mol"));
 	p.click("notebook:calc:reaction");
-	CHECK(p.ui->locate("notebook:calc:field:4", x, y)); // its terms and the yield's field
+	CHECK(reach::locate(*p.ui, "notebook:calc:field:4", x, y)); // its terms and the yield's field
 	CHECK_FALSE(p.ui->locate("notebook:calc:field:6", x, y));
 }
