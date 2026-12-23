@@ -42,3 +42,8 @@ The strict runs of alkaline_earths and metal_unknown now do what they did not (t
 supplies are part of the demo's digests. Those records (`bench/verify`, the demo's session, the times) are to be made
 again. `data/times.json`'s reading time for alkaline_earths is set from the longer card (144.5 to 156 s, computed from the
 text); its screen time is not.
+
+## Records (verify made again on the runners)
+
+- alkaline_earths and demo: digests moved, every reading unchanged (the card's gestures at step 3; the card in the lab bench's cabinet).
+- metal_unknown: 65 readings at step 12 moved beyond their resolution because the stir now happens (iron at the step's end 0.0005 g -> 0.0029 g; pH and conductivity with it); every report row still passes. Listed for the user's approval (make approvals; Stage 597: land first, approve after).
