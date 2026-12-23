@@ -12,6 +12,8 @@
 #include <map>
 #include <set>
 #include <string>
+#include <memory>
+#include <tuple>
 #include <vector>
 
 namespace {
@@ -416,4 +418,41 @@ TEST_CASE("a11y twins: by the keyboard alone at a person's pace: a monitor out o
 	CHECK_FALSE(plunger["the syringe chosen"].second); // (let go as the focus went back to its square)
 	CHECK(plunger["drawn in"].first == doctest::Approx(60.0).epsilon(0.01));
 	CHECK(plunger["drawn in"].second);
+}
+
+// (Stage 900, D30) what stands in a vessel and covers its middle (a thistle funnel's bell) leaves the vessel the press
+// about its centre, where the vessel's centre is the nearer; a press at what stands in it still takes that, and a small
+// thing stood in a big vessel (a dish in a bell jar) keeps both
+TEST_CASE("a11y twins: a press about a vessel's centre takes it over what stands in it; a press at that takes that (Stage 900)") {
+	const auto open = [](const std::string &bench) {
+		std::string why;
+		std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read(bench), why);
+		REQUIRE_MESSAGE(ui != nullptr, bench << ": " << why);
+		ui->frame(1.0 / 60.0);
+		return ui;
+	};
+	const auto target = [](const lab::Ui &ui, const std::string &name) {
+		for (const lab::Ui::PressTarget &t : ui.press_targets()) {
+			if (t.name == name) {
+				return t;
+			}
+		}
+		FAIL("no target " << name);
+		return lab::Ui::PressTarget{};
+	};
+	for (const auto &[bench, outer, inner] : { std::tuple<std::string, std::string, std::string>{ "data/benches/osmosis.json", "item:beaker", "item:funnel" },
+				 { "data/benches/torricelli.json", "item:jar", "item:dish" } }) {
+		std::unique_ptr<lab::Ui> ui = open(bench);
+		const lab::Ui::PressTarget o = target(*ui, outer), i = target(*ui, inner);
+		CHECK_MESSAGE(ui->press_takes(o.x, o.y) == outer, bench);
+		CHECK_MESSAGE(ui->press_takes(i.x, i.y) == inner, bench);
+		// (about the outer's centre, where its centre is the nearer: the outer)
+		for (const float dx : { -11.5f, 11.5f }) {
+			const float x = o.x + dx, y = o.y;
+			const float to_o = dx * dx, to_i = (i.x - x) * (i.x - x) + (i.y - y) * (i.y - y);
+			if (to_o < to_i) {
+				CHECK_MESSAGE(ui->press_takes(x, y) == outer, bench << " at " << dx);
+			}
+		}
+	}
 }

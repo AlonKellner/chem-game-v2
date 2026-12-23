@@ -33,9 +33,10 @@ struct Point {
 struct Kind {
 	std::string name; // "bunsen", "spirit"
 	std::vector<Rung> rungs; // by their parameter, rising
-	// (Stage 320) its rungs solved again against a floor at each share of their free box's height (falling), each list as
-	// `rungs`, parameter for parameter (none: its flames are short of any floor)
-	std::vector<double> floor_shares;
+	// (Stage 648) its rungs solved again under what stands over it on the bench (Over: GAUZE, CRUCIBLE), its bottom
+	// `bench_gap_m` over the burner's mouth, each list as `rungs`, parameter for parameter (a rung whose free flame is short
+	// of the gap: its free rung itself); none: nothing over it is solved
+	double bench_gap_m = 0.0;
 	std::vector<std::vector<Rung>> floors;
 	// (Stage 523, GAME_SPEC §12.5 "Gas and air apart") a Bunsen's sides, by how far `toward`, rising: ladders of the same
 	// airs (a rung's parameter) and floors, each its gas that share of the way from the line (its air's own opening: `rungs`)
@@ -87,19 +88,20 @@ struct Field {
 // (Stage 523) its gas and air apart: between the two ladders its gas lies between, at its air: on the line the line's
 // field to the last bit, and from it continuous every way
 Field at(const Kind &k, Point p);
-// (Stage 320) under a floor `gap_m` over its burner (0 or less: none): at a share of its free box's height of 1 or more
-// as it is free; under it, between the free field and its first floor's, its floors' and under its last the last's,
-// bilinear in the parameter and the share, its box's top the floor
-Field at(const Kind &k, Point p, double gap_m);
-// (Stage 538) the soot just under what stands `gap_m` over it, at a distance (m) from the middle along its outside: its
-// share of the gas by mass (a Bunsen's; none past what is solved). The last flames asked for are kept
-double soot_under(Point p, double gap_m, double along_m);
-double soot_under(const std::string &kind, Point p, double gap_m, double along_m); // (Stage 565) a burner's of its kind
+// (Stage 648) under what stands `gap_m` over its burner (0 or less: nothing; `over` which, GAUZE or CRUCIBLE): at its
+// free box's height or more as it is free; at the bench's gap (and under it) the rung solved under it; between the two
+// the free field and that one mixed by the gap's share of the way down (a vessel set down onto its tripod)
+Field at(const Kind &k, Point p, double gap_m, int over = GAUZE);
+// (Stage 538) the soot just under what stands over it at the bench's gap, at a distance (m) from the middle along its
+// outside: its share of the gas by mass (a Bunsen's; none past what is solved). The last flames asked for are kept
+double soot_under(const std::string &kind, Point p, double along_m, int over = GAUZE); // (Stage 565) a burner's of its kind
 // (Stage 559) its box alone, the same to the bit: where a flame stands is asked several times a frame
 struct Box {
 	double half_width_m = 0.0, height_m = 0.0;
 };
-Box box_at(const Kind &k, Point p, double gap_m);
+Box box_at(const Kind &k, Point p, double gap_m, int over = GAUZE);
+// (Stage 648) the share of the way from its free field (0) to the one solved under what stands over it (1), at a gap
+double under_share(const Kind &k, Point p, double gap_m);
 // (Stage 314) how fast a burner's flame puffs (Hz), to a 64th of a hertz, so a whole number of cycles fits the pass's
 // 64 s of phase and its wrap is no step: (Stage 488) the mean of its free rungs' that puff (`puffs`); none, its bore's
 // (Cetegen and Ahmed, 1.5 / sqrt(D))

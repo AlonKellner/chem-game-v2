@@ -162,6 +162,20 @@
         "membrane_solutes": {
           "type": "array"
         },
+        "mouth": {
+          "type": "array",
+          "items": {
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "minItems": 9,
+          "maxItems": 9
+        },
+        "mouth_solutes": {
+          "type": "array"
+        },
         "over": {
           "type": "array",
           "items": {
@@ -354,6 +368,9 @@
           "type": "string"
         },
         "glass": {
+          "type": "boolean"
+        },
+        "membrane": {
           "type": "boolean"
         },
         "burnt": {
@@ -739,7 +756,8 @@
             "refractometer",
             "density_meter",
             "ultracentrifuge",
-            "analytical_ultracentrifuge"
+            "analytical_ultracentrifuge",
+            "black_card"
           ]
         },
         "place": {
@@ -917,6 +935,12 @@
         },
         "stands_in": {
           "type": "integer"
+        },
+        "membrane": {
+          "type": "string"
+        },
+        "lift_cm": {
+          "type": "string"
         },
         "held": {
           "type": "array",

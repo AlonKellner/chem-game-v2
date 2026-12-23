@@ -58,6 +58,11 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -I tools/ci.py cancel-landed "${{ github.sha }}"
+      # (Stage 1007) main's compiler caches a newer one replaced: 3.2 of the 10 GB GitHub keeps, while Windows' was dropped
+      - if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I tools/ci.py caches-trim
 
   landed:
     runs-on: ubuntu-latest

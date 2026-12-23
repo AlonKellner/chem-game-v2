@@ -23,6 +23,7 @@ nothing). Kinds:
   held_in_queue   a queued branch the conductor holds because a stage under it is not queued itself, for HELD_S
   signed_idle     a stage signed and neither queued nor landed nor left out, SIGNED_IDLE_S after
   land_stalled    branches queued and none that changes the game landed for STALL_S
+  land_held       a train that passed held before its land for another lane's (Stage 892) longer than PASSED_HELD_S
   conductor_down  branches queued and the conductor's log still for CONDUCTOR_S
   alarm_open      an alarm the Inbox has not answered in ALARM_OPEN_S
   disk_low        less than DISK_LOW_GB free on the disk the worktrees and caches are on
@@ -78,6 +79,7 @@ SIGNED_IDLE_S = 1 * HOUR
 SIGNED_OLD_S = 24 * HOUR
 OUT_OLD_S = 72 * HOUR
 STALL_S = 2 * HOUR
+PASSED_HELD_S = 20 * MIN     # (Stage 964) a passed train held for another lane's
 CONDUCTOR_S = 15 * MIN
 ALARM_OPEN_S = 30 * MIN
 REFUSED_MOST = 100
@@ -93,7 +95,7 @@ PROGRESS_S = 2 * HOUR        # answered and still open: to the Inbox
 READ_EVERY_S = 150.0
 GONE_READS = 2
 BLOCKS = ("land_stalled", "conductor_down", "main_red", "main_hold", "disk_low")   # the Inbox is told at once
-TOOL_OWNER = {"train_failed": "Flow", "land_stalled": "Flow", "conductor_down": "Flow", "gate_loop": "Flow",
+TOOL_OWNER = {"train_failed": "Flow", "land_held": "Flow", "land_stalled": "Flow", "conductor_down": "Flow", "gate_loop": "Flow",
               "main_unverified": "Flow", "slots_refused": "Dev", "local_hung": "Dev", "local_overrun": "?", "alarm_open": "Inbox", "source_unread": "Watch"}
 MAIN_WORKFLOWS = ("main", "verify-main", "smooth", "platforms")  # (Stage 893: Windows, Linux, the web)
 RENAMED = {"dev-cycle": "Dev", "smooth": "Screen", "mod": "Pack", "haze": "Wall", "dense": "Sep", "plumes": "Torch"}
@@ -272,7 +274,23 @@ def of_runs(runs, jobs_of, now, own, landed=(), early=()):
 	return out
 
 
-def of_land(queue, states, news, log_at, now, own):
+HELD_LINE = re.compile(r"^(\d\d-\d\d \d\d:\d\d:\d\d) train: the train ([0-9a-f]{9}): (?:passed; held until the (\S+) lane's|held \d+ s for)")
+
+
+def held_trains(lines, now):
+	"""(Stage 964) The conductor's log's trains that passed and are held for another lane's still: {tip: (since, that lane)}."""
+	out = {}
+	for line in lines:
+		m = HELD_LINE.match(line)
+		if m and m[3]:
+			at = time.mktime(time.strptime(f"{time.localtime(now).tm_year}-{m[1]}", "%Y-%m-%d %H:%M:%S"))
+			out[m[2]] = (at if at <= now + HOUR else at - 365 * 24 * HOUR, m[3])
+		elif m:
+			out.pop(m[2], None)
+	return {t: h for t, h in out.items() if now - h[0] < 3 * HOUR}  # (a conductor ended says no end)
+
+
+def of_land(queue, states, news, log_at, now, own, passed_held=()):
 	"""The land's queue [{branch}], states {branch: state}, news [{at, stages, subjects}], the conductor's log's time."""
 	out, queued = {}, {e.get("branch") for e in queue}
 	for b, s in states.items():
@@ -284,6 +302,13 @@ def of_land(queue, states, news, log_at, now, own):
 		held = s.get("train_held") or ""
 		if b in queued and "not queued" in held and now - s.get("train_held_at", now) > HELD_S:
 			out[f"held_in_queue:{b}"] = error("held_in_queue", s["train_held_at"] + HELD_S, f"{b} is in the queue and held: {held[:200]}", own(b))
+	# (Stage 964) 2026-12-23: 957's train waited for its own protection, and three passed trains for 957, 40 minutes unseen
+	long = {t: h for t, h in dict(passed_held).items() if now - h[0] > PASSED_HELD_S}
+	if queue and long:
+		first = min(at for at, _ in long.values())
+		out["land_held"] = error("land_held", first + PASSED_HELD_S, f"{len(long)} passed trains held before their land for "
+		    f"{ago(now - first)} at most: " + ", ".join(f"{t} for the {l} lane's" for t, (_, l) in sorted(long.items(), key=lambda x: x[1]))
+		    + " (does one wait for itself? land/train.protected.json)", causes=sorted(long))
 	if queue:
 		tooling = re.compile(r"Tooling only|Docs only|A record alone")
 		game = [n["at"] for n in news if any(not tooling.search(t) for t in (n.get("subjects") or {"": ""}).values())]
@@ -457,11 +482,12 @@ def gather(now):
 		news = lines_of(os.path.join(c, "peers", "news.jsonl"))
 	landed = {f"stage-{n}" for e in news for n in e.get("stages", [])} | {b for b, s in states.items() if s.get("train") == "landed"}
 	log = os.path.join(d, "train.log")
-	early = set()
+	early, held = set(), {}
 	with contextlib.suppress(OSError):
 		early = early_runs(open(log, errors="replace"))
+		held = held_trains(open(log, errors="replace"), now)
 	source("github", None, lambda: of_runs(gh_runs(), gh_jobs, now, own, landed, early))
-	source("land", None, lambda: of_land(queue, {b: s for b, s in states.items() if b not in landed}, news, os.path.getmtime(log), now, own))
+	source("land", None, lambda: of_land(queue, {b: s for b, s in states.items() if b not in landed}, news, os.path.getmtime(log), now, own, held))
 	source("inbox", None, lambda: of_inbox(inbox.requests(), load(os.path.join(d, "alarms.json"), {}), queue, states, landed, now, own))
 	source("machine", None, lambda: of_machine(load(os.path.join(c, "verify", "holds.json"), {}),
 	       [h["at"] for h in lines_of(os.path.join(c, "slots", "history.jsonl")) if h.get("rc") == 75 and h.get("at")], stuck.stuck(now), now, local_waits(c), shutil.disk_usage(c).free / 2**30,
@@ -470,7 +496,7 @@ def gather(now):
 
 
 SOURCE_OF = {"gate_failed": "github", "remote_failed": "github", "gate_loop": "github", "train_failed": "github", "run_long": "github",
-             "main_red": "github", "main_unverified": "github", "out_of_queue": "land", "held_in_queue": "land", "land_stalled": "land",
+             "main_red": "github", "main_unverified": "github", "out_of_queue": "land", "held_in_queue": "land", "land_stalled": "land", "land_held": "land",
              "conductor_down": "land", "signed_idle": "inbox", "alarm_open": "inbox", "main_hold": "machine",
              "slots_refused": "machine", "disk_low": "machine", "local_hung": "machine", "local_overrun": "machine", "session_stuck": "machine"}
 
@@ -755,6 +781,16 @@ def self_test():
 	      L([], under(HOUR)), L(Q3, {"stage-3": {"train": "queued", "train_at": now - 3 * HOUR}}))
 	fires("out_of_queue", L(states=st), L([{"branch": "stage-3", "at": now}], st), L(states={"stage-3": {"train": "landed", "train_at": now}}))
 	fires("land_stalled", L(q, news=[game(3), tool]), L(q, news=[game(1), tool]), L((), news=[game(9)]))
+	# (Stage 964) one passed and held 40 minutes, one 5, one held 40 whose hold has ended
+	stamp = lambda ago_s: time.strftime("%m-%d %H:%M:%S", time.localtime(now - ago_s))
+	says = lambda ago_s, tip: f"{stamp(ago_s)} train: the train {tip}: passed; held until the tools-2 lane's train, made again before, lands (both"
+	ends = f"{stamp(60)} train: the train {'c' * 9}: held 2340 s for the tools-2 lane's train: lands now"
+	log_ = [says(40 * MIN, "a" * 9), says(40 * MIN, "c" * 9), says(5 * MIN, "b" * 9), "land: a line of another", ends]
+	h_ = held_trains(log_, now)
+	assert set(h_) == {"a" * 9, "b" * 9} and h_["a" * 9][1] == "tools-2" and abs(now - h_["a" * 9][0] - 40 * MIN) < 2, h_
+	H = lambda held, queue=q: of_land(list(queue), {}, [game(1)], now, now, own, held)
+	fires("land_held", H(h_), H({"b" * 9: h_["b" * 9]}), H({}), H(h_, ()))
+	assert H(h_)["land_held"]["causes"] == ["a" * 9] and not held_trains([says(4 * HOUR, "a" * 9)], now)
 	fires("conductor_down", L(q, news=[game(1)], log=now - 20 * MIN), L((), log=now - 20 * MIN))
 	req = {"id": 5, "branch": "stage-4", "kind": "signoff", "status": "signed", "at": now - 3 * HOUR, "history": [{"at": now - 2 * HOUR}]}
 	I = lambda reqs, alarms={}, queue=(), states={}, landed=(): of_inbox(reqs, alarms, queue, states, landed, now, own)

@@ -90,6 +90,25 @@ def own_ids(cwd=None):
     return sorted({m.group(1) for f in files for m in [DIGEST.match(f)] if m})
 
 
+# (Stage 1000, docs/TDD_1000_TIMES_IN_SCOPE.md; the inbox, 2026-12-23: the Mac is the landing's bottleneck) what moves a
+# time with no digest moving: the screen's person run (its hand, the frames it takes: Pupil, the screen's code) and the
+# catalogue; a tutorial's own text moves its reading
+SCREEN = ("native/game/src/ui", "native/game/include/lab/ui", "native/game/src/verify.cpp", "native/game/include/lab/verify.hpp",
+          "native/game/src/times.cpp", "native/game/include/lab/times.hpp", "native/hosts/headless/verify.cpp",
+          "data/experiments.json")
+
+
+def times_ids(files, catalogue, own):
+    """(Stage 1000) The experiments whose times a branch's change (FILES, from its merge base) can move: None for every one
+    (the screen's person run or the catalogue changed), else OWN (their digests moved) and those whose tutorial changed
+    (CATALOGUE: {id: its tutorial's path under data/}). Since Stage 936 a time is the run's own (nominal frames, the
+    tutorial's text), the same on any machine; main's full verification holds every experiment's (verify_golden.*)."""
+    if any(f.startswith(SCREEN) for f in files):
+        return None
+    tutorials = {f"data/{t}": i for i, t in catalogue.items() if t}
+    return sorted(set(own) | {tutorials[f] for f in files if f in tutorials})
+
+
 def keep_points(cwd=None):
     """Each points file the working tree changed whose experiment's digests it did not: put back as HEAD has it. Its ids."""
     changed = (git("diff", "--name-only", "HEAD", "--", "bench/verify", cwd=cwd) or "").split()
@@ -109,6 +128,12 @@ def self_test():
     show = lambda r, p: shows.get((r, p))
     files = ["bench/verify/henry.jsonl", "bench/verify/henry.points.jsonl", "bench/verify/alum.points.jsonl",
              "bench/verify/solubility.points.jsonl", "data/pace.json", "data/experiments.json"]
+    # (Stage 1000) the times a change can move: the screen's or the catalogue's, every one; else its own and its tutorials'
+    cat = {"alum": "tutorials/alum.json", "kc": "tutorials/kc.json", "demo": None}
+    assert times_ids(["native/game/src/ui_controls.cpp"], cat, ["alum"]) is None
+    assert times_ids(["data/experiments.json"], cat, []) is None
+    assert times_ids(["native/game/src/lab_boilover.cpp", "data/tutorials/kc.json"], cat, ["alum"]) == ["alum", "kc"]
+    assert times_ids(["tools/x.py"], cat, []) == []
     got = foreign(files, "B", "T", show)
     assert got == {"alum": ["points", "pace"], "solubility": ["points"]}, got  # (759's case: henry its own)
     assert foreign(files + ["bench/verify/alum.jsonl"], "B", "T", show) == {"solubility": ["points"]}, "alum moved: its own"
@@ -142,6 +167,14 @@ def main(argv):
             print(",".join(i for i in own_ids() if i in parted))
             return 0
         print(" ".join(own_ids()))
+        return 0
+    if argv[:1] == ["times"]:  # (Stage 1000) "all", or the ids comma-joined ("" none)
+        main = "origin/main" if git("rev-parse", "-q", "--verify", "origin/main") else "main"
+        base = (git("merge-base", main, "HEAD") or "").strip()
+        files = (git("diff", "--name-only", base) or "").split()
+        catalogue = {e["id"]: e.get("tutorial") for e in json.load(open(os.path.join(ROOT, "data", "experiments.json")))["experiments"]}
+        got = times_ids(files, catalogue, own_ids())
+        print("all" if got is None else ",".join(got))
         return 0
     if argv[:1] == ["keep"]:
         back = keep_points()
