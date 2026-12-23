@@ -99,7 +99,7 @@ TEST_CASE("right controls: standard_addition's step 2 as a person does it: the s
 	REQUIRE(hand.ui->tutorial() != nullptr);
 	// step 1, as its own gestures do it: the spectrophotometer from Storage onto its square
 	hand.play(R"({"to": "item:spec", "button": "click"}, {"to": "square:17,28", "button": "click"}, {"to": [960, 140], "frames": 60})");
-	REQUIRE(hand.ui->tutorial()->step == 1);
+	REQUIRE(hand.ui->tutorial()->view().step == 1);
 	float sx = 0.0f, sy = 0.0f;
 	REQUIRE_MESSAGE(hand.seen("item:spec", sx, sy), "the spectrophotometer on the bench, in sight");
 	hand.glide(sx, sy, 0.7, 16.0f);
@@ -130,5 +130,5 @@ TEST_CASE("right controls: standard_addition's step 2 as a person does it: the s
 		CHECK_MESSAGE((nm[k] - nm[k - 1]) * (460.0 - from) >= -1e-9, "frame " << k << ": " << nm[k - 1] << " to " << nm[k] << " nm");
 	}
 	CHECK(hand.item("spec")->nm == doctest::Approx(460.0).epsilon(0.002));
-	CHECK_MESSAGE(hand.ui->tutorial()->step >= 2, "the step passed: at step " << hand.ui->tutorial()->step);
+	CHECK_MESSAGE(hand.ui->tutorial()->view().step >= 2, "the step passed: at step " << hand.ui->tutorial()->view().step);
 }
