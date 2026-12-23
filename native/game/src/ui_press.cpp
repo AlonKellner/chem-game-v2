@@ -139,6 +139,8 @@ auto Ui::Impl::drop(int index, float x, float y) -> void {
 			} else {
 				act({ { "do", "load" }, { holder->name, t.id }, { "item", v.id } });
 			}
+		} else if (t.kind == "burner" && v.kind == "vessel") {
+			message = "\"" + t.id + "\" takes nothing put onto it. " + HEAT_HOW; // (Stage 1028, Playtest)
 		} else if (t.kind != "vessel") {
 			message = "\"" + t.id + "\" takes nothing";
 		} else if (v.kind == "balloon" || v.kind == "stopper" || v.condenser) {
@@ -691,6 +693,12 @@ auto Ui::Impl::press(float x, float y) -> void {
 			choose_only(chose); // as a click chose it before: it changes nothing in the lab, under a tutorial too
 			if (chose >= supply_base) {
 				about_of = "item:" + id(chose); // (Stage 246) a supply: what it is, under what it holds
+			} else {
+				// (Stage 1028, Playtest: "Right-click the spectrophotometer and drag its wavelength", three of three players
+				// stopped there) its controls are in the details, shut since Stage 679 with nothing pointing at them: the
+				// right button opens them, pinned, as a press on their booknote does
+				right_notes.pinned = Drawer::Details;
+				right_notes.hover = Drawer::Details;
 			}
 		}
 		return;

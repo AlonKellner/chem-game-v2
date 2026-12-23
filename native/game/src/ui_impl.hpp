@@ -2321,8 +2321,14 @@ struct Ui::Impl {
 	bool not_now() {
 		const TutorialView &t = tutorial->view();
 		message = tutorial->waiting() ? "Not now: wait for the lab (" + t.title + ")" : "Not now. The tutorial asks: " + t.text;
+		if (carrying && drag >= 0 && drag < static_cast<int>(view.items.size()) && view.items[static_cast<size_t>(drag)].kind == "burner") {
+			message += " " + HEAT_HOW; // (Stage 1028, Playtest: a burner set on the square under a crucible)
+		}
 		return false;
 	}
+	// (Stage 1028, Playtest: "putting a burner under a vessel works only by clicking the burner onto the vessel, and no
+	// refusal says so") said by every refusal about a burner and a vessel
+	inline static const std::string HEAT_HOW = "To heat a vessel, pick up the burner and click it onto the vessel: it goes under it, on a stand.";
 	bool allowed_click(const std::string &what) { return !guided() || asks_click(what) || (frees(what) && may_clear()) || not_now(); }
 	// (Stage 689, GAME_SPEC §13.2 "What is in the way") A command of the step's own the lab refused, and why: until the
 	// step passes, a gesture the step does not ask for is taken where, tried on a copy of the lab, that command is no

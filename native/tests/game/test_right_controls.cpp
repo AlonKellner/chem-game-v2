@@ -3,6 +3,7 @@
 // stopped for good there, the controls in the details panel, shut since Stage 679, nothing pointing at them). Played at a
 // person's pace: the pointer goes where a person's hand goes, a frame at a time, and finds the control only where the
 // screen shows it (never brought into sight by a test's helper).
+#include "lab/a11y.hpp"
 #include "lab/play.hpp"
 #include "lab/tutorial.hpp"
 #include "lab/ui.hpp"
@@ -131,4 +132,38 @@ TEST_CASE("right controls: standard_addition's step 2 as a person does it: the s
 	}
 	CHECK(hand.item("spec")->nm == doctest::Approx(460.0).epsilon(0.002));
 	CHECK_MESSAGE(hand.ui->tutorial()->view().step >= 2, "the step passed: at step " << hand.ui->tutorial()->view().step);
+}
+
+// (Playtest, 2026-12-23: a chosen answer of a report read the same in the element tree as one not chosen; players were
+// told "Nothing on the screen changed", clicked again and undid it) chosen, an answer reads [on], as every toggle on does
+TEST_CASE("right controls: a report's answer chosen reads on in the element tree, and the others of its question not; chosen again, off (Stage 1028)") {
+	pupil::Pupil p("data/benches/oil_and_water.json", "data/tutorials/oil_and_water.json");
+	pupil::follow_through(p, 600);
+	const auto on = [&](const std::string &name) {
+		for (const lab::a11y::Element &e : p.ui->elements()) {
+			if (e.name == name) {
+				return (e.state & lab::a11y::On) != 0u ? 1 : 0;
+			}
+		}
+		return -1; // (not in the tree)
+	};
+	p.click("report:0:0");
+	p.ui->frame(1.0 / 60.0);
+	p.ui->draw();
+	CHECK(on("report:0:0") == 1);
+	CHECK(on("report:0:1") == 0);
+	p.click("report:0:0");
+	p.ui->frame(1.0 / 60.0);
+	p.ui->draw();
+	CHECK(on("report:0:0") == 0);
+}
+
+// (Playtest, 2026-12-23: "putting a burner under a vessel works only by clicking the burner onto the vessel, and no refusal
+// says so") every refusal about a vessel and a burner says how a vessel is heated
+TEST_CASE("right controls: an empty beaker clicked onto a gas burner, or set on the burner's square, is refused with how to heat it: the burner clicked onto the vessel (Stage 1028)") {
+	pupil::Pupil p("data/benches/demo.json", "data/tutorials/demo.json", false);
+	const std::string how = "pick up the burner and click it onto the vessel";
+	p.drag("item:beaker", "item:burner");
+	p.ui->frame(1.0 / 60.0);
+	CHECK_MESSAGE(p.ui->message().find(how) != std::string::npos, p.ui->message());
 }
