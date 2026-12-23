@@ -22,6 +22,12 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.947.6 (2026-12-23, Stage 930; owed pace ceilings taken out where no longer dearer)
+
+- `docs/TDD_930_OWED_TAKEN_OUT.md`. No behaviour of the lab changes and no golden record moves.
+- Twenty experiments that main's hold says are no longer dearer than their record lose their lifted (`owed`) ceiling,
+  and their instruction ceilings fall to today's; the ten still owed keep theirs.
+
 ## 0.947.5 (2026-12-23, Stage 922; what is read aloud is told as it settles, and is what is read)
 
 - `docs/TDD_922_TOLD_AS_IT_SETTLES.md` (GAME_SPEC §13.18, D29; Watch's find on fizz by ear, its clock running).
