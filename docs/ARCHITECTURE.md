@@ -1514,6 +1514,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 935, `docs/TDD_935_LANDS_UNJUDGED.md`) `tools/errors.py`: `main_unverified` of main's gate after each land (`LAND_FINISH_H`).
 - (Stage 943, `docs/TDD_943_RUNS_OVER.md`) `tools/errors.py`: `local_overrun` (`overruns` of slots.py's holders and their estimates).
 - (Stage 954, `docs/TDD_954_HELD_AGAIN.md`) `tools/errors.py`: `COMES_BACK`, the kinds whose acknowledgement outlives a gap.
+- (Stage 964, `docs/TDD_964_HELD_TRAINS_SEEN.md`) `tools/errors.py`: `held_trains`, and the kind `land_held`.
 - (Stage 960, `docs/TDD_960_PRUNE_CAREFULLY.md`) `tools/worktrees.py`: `said_trees`, `named`, `own_files`: what a prune keeps beside work not committed.
 - (Stage 949, `docs/TDD_949_BLAME_KEPT.md`) `tools/smooth_blame.py`: its part file written after each probe, `among` the stages left, `SKIPS_MOST`.
 - (Stage 931, `docs/TDD_931_NEW_CAUSE_DUE.md`) `tools/errors.py`: an error's `causes`, and those `known` at its acknowledgement.
@@ -1580,6 +1581,8 @@ header. The clauses stage by stage follow, a section a layer.
   (`no_deps`: objects ninja's deps log holds with no header removed before a build, logged in `stale_deps.jsonl`).
 - (Stage 925, `docs/TDD_925_CARRY_MAPPED.md`) `native/CMakeLists.txt`: `carry_record`, `carry_record_over` on one thread in the coverage tree.
 - (Stage 930, `docs/TDD_930_OWED_TAKEN_OUT.md`) `data/pace.json`: no `owed` where the hold says no longer dearer.
+- (Stage 962, `docs/TDD_962_CHECKS_KEPT.md`) `native/CMakeLists.txt` `chem_add_cases`: `// ctest: checks`, `LAB_CHECK=1` in every tree.
+- (Stage 957, `docs/TDD_957_NO_SECOND_PACE_RUN.md`) `tools/check_pace.py`: `judged(..., cpu)`; the second of a `--from` run is verify's play.
 - (Stage 888, `docs/TDD_888_HELD_LINES.md`) `native/tests/game/test_held_lines.cpp`: short cases for the lines only long cases ran.
 - (Stage 884, `docs/TDD_884_CARRY_ALONE_UNDER_ASAN.md`) `native/CMakeLists.txt`: `carry_record` is `RUN_SERIAL` in a sanitized tree.
 - (Stage 886, `docs/TDD_886_PARTS_TOLD_AS_PACE.md`) `tools/train.py`: `records_hint` (pace parts or moved readings).
