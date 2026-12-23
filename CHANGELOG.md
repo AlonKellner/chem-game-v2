@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 890; iron rusts, and iron(II) turns to rust, by the oxygen in its water)
+
+- `docs/TDD_890_IRON_RUSTS.md`. Iron in water under air loses about 0.1 mm a year, none with no oxygen; iron(II) goes to iron(III) hydroxide by
+  King 1998's five routes, in minutes above pH 8 and hardly at all in acid. Within a factor of 3 at five of six measured points.
+- Known wrong: iron(II) at pH 7 in water with no carbonate goes 8 times too slowly.
+- A gas dissolved in a cell where nothing can use it no longer shortens the step.
+- `activity_series`'s iron(II) sulfate reads 0.03 of a pH lower, by a trace of rust; every other reading within its resolution.
+
 ## Unreleased (2026-12-22, Stage 827; lead chloride, silver iodate and cream of tartar dissolve and come out as measured)
 
 - `docs/TDD_827_LEAD_CHLORIDE_IODATE_TARTAR.md`. Three sparingly soluble salts and their ions, each by its source: lead chloride with

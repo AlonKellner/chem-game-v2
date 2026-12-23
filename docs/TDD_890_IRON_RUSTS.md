@@ -92,4 +92,12 @@ worked out: the four would then stand lower than the table says.
 |---|---|
 | The metal; iron(II)'s five routes; their tests | done |
 | The step's length where oxygen has nothing to take | done |
-| Reach on the experiments, records, the spec, the gate | to do |
+| The experiments' records (seven with iron) | done |
+| The pace, the gate, the sign-off | to do |
+
+### On the experiments
+
+Of the seven with iron and a record, readings move beyond their resolution in `activity_series` alone: 7, the most by 3.1 of it, all one
+effect. Its iron(II) sulfate makes 4.7 ug of iron(III) hydroxide by step 4, whose acid takes the pH from 5.720 to 5.689, and tube d2's, filled from
+it, alike. That bottle is near 1 mol/L of iron, far past the micromolar iron the constants were measured with: the law is stretched there, its
+error unknown.
