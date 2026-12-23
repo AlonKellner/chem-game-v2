@@ -103,6 +103,13 @@ stopper popped its hot water was held over its boil and warned of. Neither was a
 measured at the room's pressure in an open vessel, and a liquid already over its boil as it comes under the hold
 flashes (§3). With both, vacuum is the same, digest for digest.
 
+**The pressure session** (`data/sessions/pressure.json`, not an experiment: the gate's `lab_tests.record.1` on GitHub,
+2026-12-23) warns once more, no digest moved: its flask boiled sealed, its stopper popped at 990.6 s, and at 1030.5 s,
+open and 3 K under its boil with nothing to start a bubble, it is told "the flask has boiled before and has nothing to
+start its bubbles ...: it may bump once it boils". It is true of that flask (boiled, so degassed; no chip), and it does
+not bump (it cools from there). Explained, not fixed: the session's record made again (`make sessions`), the one
+reading that moved the warning list (`pressure.results.txt`: one line added).
+
 ## 5. Not built
 
 - **The throw** (q378 2A): what passes the brim runs down the outside, a boil-over's way, not thrown as drops arcing
