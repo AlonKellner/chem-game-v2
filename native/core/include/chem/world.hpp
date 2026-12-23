@@ -892,6 +892,7 @@ public:
 		// layers beside each other (any missing between a split vessel's sides are added as its first step starts)
 		Builder &set_side(CellId layer, double share, uint8_t side, bool held = false);
 		Builder &set_divider(CellId layer, const CellMeta::Divider &divider);
+		Builder &set_mouth(CellId top, const CellMeta::Mouth &mouth); // (Stage 900) as World::set_mouth keeps it (a save's: L3 holds it)
 		EdgeId add_side_edge(CellId a, CellId b);
 		Builder &set_column(CellId top, double area, double whole = 0.0); // whole: the vessel's volume (0: its own now)
 		// (Stage 88) a sealed vessel's layer as it stood (a save's): its pressure over the room's and what it had taken

@@ -236,6 +236,13 @@ World::Builder &World::Builder::set_divider(CellId layer, const CellMeta::Divide
 	return *this;
 }
 
+World::Builder &World::Builder::set_mouth(CellId top, const CellMeta::Mouth &mouth) {
+	if (top.index >= 0 && static_cast<size_t>(top.index) < meta_.size() && mouth.membrane.formation >= 1.0 && divider_valid(mouth.membrane, table_->species_count())) {
+		meta_[static_cast<size_t>(top.index)].mouth = mouth;
+	}
+	return *this;
+}
+
 EdgeId World::Builder::add_side_edge(CellId a, CellId b) {
 	Edge e{ a, b, static_cast<PhaseMask>(PHASES_LIQUID | phase_bit(Phase::Solid)), true, 0.0 };
 	e.side = true;
