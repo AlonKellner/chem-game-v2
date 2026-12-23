@@ -927,6 +927,42 @@
         "swell": {
           "type": "string"
         },
+        "degassed_mol": {
+          "type": "string"
+        },
+        "water_was": {
+          "type": "string"
+        },
+        "swell_ratio": {
+          "type": "string"
+        },
+        "swell_s": {
+          "type": "string"
+        },
+        "boil_c": {
+          "type": "string"
+        },
+        "solid_was": {
+          "type": "string"
+        },
+        "solids_fresh": {
+          "type": "boolean"
+        },
+        "boiled_since": {
+          "type": "boolean"
+        },
+        "bump_held": {
+          "type": "boolean"
+        },
+        "bump_warned": {
+          "type": "boolean"
+        },
+        "bumps": {
+          "type": "integer"
+        },
+        "bump_hot": {
+          "type": "boolean"
+        },
         "boil_warned": {
           "type": "boolean"
         },
@@ -1014,6 +1050,36 @@
         },
         "melted_m3": {
           "type": "string"
+        },
+        "cracked": {
+          "type": "boolean"
+        },
+        "crack_cm": {
+          "type": "string"
+        },
+        "crack_ticks": {
+          "type": [
+            "integer",
+            "object"
+          ]
+        },
+        "cracked_at": {
+          "type": "string"
+        },
+        "strain_seen": {
+          "type": "boolean"
+        },
+        "onset": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "strain_most": {
+          "type": "string"
+        },
+        "strain_warned": {
+          "type": "boolean"
         },
         "falling": {
           "type": "array",

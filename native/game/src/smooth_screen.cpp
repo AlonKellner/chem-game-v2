@@ -190,7 +190,9 @@ bool SmoothScreen::place(const Place &to) {
 	}
 	while (at_.step < to.step) {
 		const int64_t ticks = to.base->steps[at_.step].ticks;
-		if (at_.pieces.empty() && at_.step > 0 && ticks >= 0 && again_->lab().ticks() != ticks && why_.empty()) {
+		// (Stage 837) a step whose own input acts (a click that pours) had its time told after it, and here it is not given yet:
+		// the step after it says whether it did the same
+		if (at_.pieces.empty() && at_.step > 0 && !to.base->steps[at_.step].acts && ticks >= 0 && again_->lab().ticks() != ticks && why_.empty()) {
 			why_ = "played again, the screen stood at another time than the first had (" + std::to_string(again_->lab().ticks()) + " ticks for " + std::to_string(ticks) + ")";
 		}
 		piece(1.0);
