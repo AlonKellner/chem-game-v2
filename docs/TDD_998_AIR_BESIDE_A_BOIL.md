@@ -40,7 +40,11 @@ allowance 89.8 M); boiling_point 166 / 15, as before.
 
 ## Records
 
-Its gate on GitHub's runners (run 51388274936, on main's merge): every golden record the same, digest for digest; only
-the sessions move. Made again here (`make sessions`): pressure (23 lines beyond their resolution, listed for the user:
+(Corrected by Stage 946, 2026-12-23: run 51388274936 stopped in its build and compared no golden record.) Watch's run
+51393235466 found three moved, made again on the runners and listed for the user (inbox request 705, A): quota (451
+readings, at most 2.58 of their resolution: step 7 "Boil it down", a warning at step 8 at 663.9 s where it was 666.5 s),
+vacuum (169, 6.34: step 4 "Boil the air out", its water 63 mg lighter) and vapour (78, 6.34: its flask's water 53 mg
+lighter): the air beside a boil held to the whole gas's measure lets the boil sweep it out a little faster. The rest the
+same; the sessions move. Made again here (`make sessions`): pressure (23 lines beyond their resolution, listed for the user:
 1340 steps for 1472, its bottle bursting at 1289.4 s and 405 kPa where it did at 1288.7 s and 403 kPa) and demo (7107
 steps for 7182; its strain warning at 1793.5 s, 51 %).
