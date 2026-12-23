@@ -988,7 +988,7 @@ extension, and saved after them where the build added an entry, keyed by what it
 into it: without this each of their builds solved the flame fields again until main's next save.
 
 **A branch's rungs reach every build on GitHub through a store** (Stage 505, `docs/TDD_505_FLAMES_SHARED.md`): the ref
-`refs/store/flame-rungs`, which every build there reads (`setup-linux`, `setup-mac`). `make remote-check`,
+`refs/store/flame-rungs-2` (Stage 1002), which every build there reads (`setup-linux`, `setup-mac`). `make remote-check`,
 `make remote` and `make land` put this tree's rungs in it themselves where the solver or its data changed, and
 `make remote-check` has the runners solve first what nobody has. By hand: `make flame-share`. `FLAME_SHARE=0`: not shared.
 
