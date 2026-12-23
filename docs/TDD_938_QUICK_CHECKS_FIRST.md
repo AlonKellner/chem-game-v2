@@ -18,3 +18,7 @@ A train's gate and main's are as they were: a train runs what it holds to the en
 
 What it costs: a gate that would have failed on both a quick check and a test now says the first alone, and the second at
 the next gate. The build job is longer by the half minute the shards are shorter.
+
+**On the runners.** This stage's own gate (run 51284146653) passed: 67 quick checks in 34 s, one shard of 5 entries after them.
+A branch broken on purpose, a line too many in `data/CREDITS.md` (run 51284161244): stopped there, no shard started, and its
+verdict names `credits_drift`; 17 runner-minutes, 7 of them the Godot job's, which starts beside the build.
