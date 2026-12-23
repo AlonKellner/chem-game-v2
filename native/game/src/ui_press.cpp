@@ -276,7 +276,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 		return;
 	}
 	if (panel) {
-		if (pour_slider().has(x, y) && view.items[static_cast<size_t>(from)].liquid_ml > 0.0) {
+		if (pour_slider().has(x, y) && view.items[static_cast<size_t>(from)].kind != "burner" && view.items[static_cast<size_t>(from)].liquid_ml > 0.0) {
 			if (guided() && !asks_click("panel:pour") && !asks_click("panel:slider@")) {
 				not_now();
 				return;

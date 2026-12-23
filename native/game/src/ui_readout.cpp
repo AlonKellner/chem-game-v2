@@ -1073,7 +1073,7 @@ auto Ui::Impl::paint_panel() -> void {
 	// the amount typed (Stage 50): what a pour or a tip aims at; by instruments, a hand's
 	const Rect field = amount_field();
 	const std::optional<double> asked = typed();
-	if (source.liquid_ml > 0.0) {
+	if (source.liquid_ml > 0.0 && source.kind != "burner") { // (Stage 783: a burner's fuel is not poured)
 		const Rect s = pour_slider();
 		const double shown = asked ? std::min(*asked, source.liquid_ml) / source.liquid_ml : pour_fraction;
 		rect_fill(s, BUTTON);

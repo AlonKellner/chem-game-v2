@@ -17,7 +17,7 @@ heat ... a burner that doesn't fit gets the panel's reason, not silence".
 | 1 | Anything with an outside stands in a vessel: a spirit burner's, a cylinder | `outside_glass`; `cmd_stand`, `displaced_cm3`, `shape_with` take it |
 | 2 | Its zone draws the gas it stands in, at its flame's height; its plume leaves by the mouth | `burner_gas`, `repoint_burners` (from `repoint_mouths`), `spirit_flame_z` |
 | 3 | It heats nothing while it stands there; the view says where it stands | `cmd_heat`; `lab_views.cpp` |
-| 4 | The screen: the right-button drop's panel (stand in, heat); its bodies traced inside the glass | `ui_press.cpp`, `ui_controls.cpp`, `ui_readout.cpp`, `ui_compose.cpp` |
+| 4 | The screen: the pair's chips (heat, stand it in), Stage 738's; its bodies traced inside the glass | `ui_press.cpp`, `ui_controls.cpp`, `ui_readout.cpp`, `ui_compose.cpp` |
 | 5 | The candle's bench, an experiment without steps | `data/benches/candle.json`, `data/experiments.json` |
 | 6 | Docs, the ask | — |
 
@@ -46,8 +46,14 @@ stands at 60 to 90 C and the poured gas stays.
     1516 C, the beaker's gas 93 C); taken out, it stands on the bench again;
   - carbon dioxide poured from a 2 L beaker (0.037 mol held of 0.06 given) into the beaker it burns in puts it out
     within the first second.
-- `test_ui_candle.cpp` (lab_tests): the right-button drop opens the panel and its stand stands it in; its heat heats; a
-  plain drop heats with no panel; a burner that does not fit (an 18 mL test tube) is told so.
+- `test_ui_candle.cpp` (lab_tests): the right-button drop pins the chips and "stand it in" stands it in; "heat" heats; a
+  plain drop heats; a burner that does not fit (an 18 mL test tube) is told so.
+- `test_actions.cpp`: a spirit burner over a vessel is heat then stand, both chips; a gas burner heats by its drop alone.
+
+**Stage 738 merged.** The panel first built here (`burner_panel`, its own buttons) is gone: q346's choice now sits in
+Stage 738's rule. `lab::actions` gives a spirit burner over a bench vessel `heat` (first: a plain drop's, as before) and
+`stand`, each a chip, so they are held in the ring as the hand rests over the vessel, and pinned by the right button or
+Shift+Enter; the rule itself is unchanged, two rows added. A burner's fuel is not poured: no pour, slider or amount.
 
 ## 4. Records
 
