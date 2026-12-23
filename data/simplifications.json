@@ -544,6 +544,24 @@
 			"error": "A boundary is shown as a step where the matter lies as an error function about it, 2 sqrt(D t) wide: under a millimetre in the first ten minutes of a fresh front, some millimetres in hours"
 		},
 		{
+			"id": "gentle_pour_copper_on_top",
+			"about": "model",
+			"touches": [
+				"phase:aqueous"
+			],
+			"text": "(Stage 909, known wrong, the user's request 624) While a liquid is gently poured over a denser one, what crosses their front is two deep media's from a sharp step",
+			"error": "The layered bench's gentle pour of 40 mL leaves 2.7e-4 mol of the copper in the top layer, 2.7 times the 1e-4 mol it was held under (printed by test_column_lab.cpp, not held)"
+		},
+		{
+			"id": "stirred_front_merge",
+			"about": "model",
+			"touches": [
+				"phase:aqueous"
+			],
+			"text": "(Stage 909, known wrong, the user's request 624) A stirred column's last two layers become one only once what tells them apart is under a merge's contrast, the blend's tail",
+			"error": "The layered bench, stirred, is one layer at about 16 s, 1 s past the 15 s it was held to (printed by test_column_lab.cpp, not held)"
+		},
+		{
 			"id": "vessel_side_side",
 			"about": "model",
 			"touches": [

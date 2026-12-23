@@ -151,8 +151,8 @@ Stage 444's field splits: none in any of them, before or after. density_column's
 - `test_sides.cpp`, a split's share (Stage 112): the share of what the layers hold, the top's film apart (its first
   step's front carried some thousandths of the copper up into it).
 - `test_column_lab.cpp`, the layered bench (Stage 47): two layers, the copper on top and the nickel at the bottom a few
-  % of theirs, in place of `> 2` layers and `< 1e-4`; a gentle pour (three tests): the top under a hundredth of the
-  copper, what a front crosses in a pour's ten seconds (some 3e-4 mol), in place of `< 1e-4` (the top a thin layer).
+  % of theirs, in place of `> 2` layers and `< 1e-4`; a gentle pour (three tests): the layers over the copper told by
+  under a hundredth of it, the top's `< 1e-4` printed and not held (known wrong, below).
 - `test_sides_lab.cpp`, the split bench (Stage 112): the water read as the first layer, not the second of the thin
   layers its boundary was resolved into.
 
@@ -166,9 +166,14 @@ Mason and Weaver test).
 the lab set it after the pour had moved its liquid (a transfer in the step's ledger), and `World::set_ideal` refuses
 then, unheard. The middles' law moved 4e-9 mol in that step, under `test_knobs_rates.cpp`'s 1e-7; a fresh front moves
 6e-6. The lab now sets every vessel's ideal limits at the step's head too (`set_ideals`), before anything moves; the
-test unchanged. A stirred column's last two layers take some 16 s to be one (Stage 697's blend, its tail under a merge's
-contrast), where its thin layers took under 15: `test_column_lab.cpp`'s stir now checks Grenville's 95 % at 15 s and one
-layer at 30 s.
+test unchanged.
+
+**Known wrong, the lab's** (the user's request 624: the old limits kept, the points that miss printed and not held;
+`data/simplifications.json`): a gentle pour of 40 mL leaves 2.7e-4 mol of the copper on top, against 1e-4
+("gentle_pour_copper_on_top": a front crosses it while the pour lands); the stirred layered bench is one layer at
+16.25 s from the stir, against 15.25 s ("stirred_front_merge": Stage 697's blend, its tail under a merge's contrast,
+where its thin layers took under 15). `battery`'s pace is recorded at 1.54x under the same request, its left side 2
+layers where it held 1 before Stage 704; a later stage makes it cheaper (ROADMAP T-CORE-11b).
 
 **A test's conditions moved after its first run:** the closed form's (a) first ran at 0.2 mol/L of sucrose and ammonia,
 and sucrose crossed 2.1 % over the closed form (its activity: the solve drives by it, the closed form by concentration).
