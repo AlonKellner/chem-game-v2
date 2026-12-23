@@ -923,7 +923,19 @@ struct Ui::Impl {
 		// leaving, over TIP_S; each species' share, so a heap tipped out whole is drawn going, its colour its own
 		double solid = 0.0; // its solids at its last step, mL
 		std::vector<SubstanceView> solids; // and each of them (its contents' solids, not its wall's)
-		struct Heaped { double since = 0.0; std::vector<SubstanceView> of; bool bare = false, gained = false; }; // (bare: from or to no solid at all: a pile from nothing, its height as its volume's cube root) // (of: each species' gain; under nought: loss)
+		bool block = false; // (Stage 720) what rested in it was one piece at its last step (a tray of ice frozen together)
+		std::vector<ItemView::Stratum> strata; // (Stage 720) and how it lay there: its strata, their packing
+		double bed_share = 0.5;
+		double capillary_cm = 0.0, wall_cos = 1.0, dry_cos = 1.0; // (Stage 720: and how its liquid wet its glass)
+		struct Heaped {
+			double since = 0.0;
+			std::vector<SubstanceView> of;
+			bool bare = false, gained = false, block = false;
+			std::vector<ItemView::Stratum> strata; // (emptied: how what goes lay, its grains and packing, drawn as it lay)
+			double bed_share = 0.5;
+			double wet_ml = 0.0, liquid_ml = 0.0; // (emptied: what it held beyond its solids that went with them, of it liquid)
+			double capillary_cm = 0.0, wall_cos = 1.0, dry_cos = 1.0; // (and its surface's shape on the glass, as it was)
+		}; // (block: it went as one piece: drawn one as it goes) // (bare: from or to no solid at all: a pile from nothing, its height as its volume's cube root) // (of: each species' gain; under nought: loss)
 		std::vector<Heaped> heaped;
 	};
 	static constexpr double ARRIVE_S = 0.3;

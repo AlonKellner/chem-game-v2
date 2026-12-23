@@ -1400,3 +1400,38 @@ TEST_CASE("smooth: what a command draws up while the clock stands comes in over 
 	CHECK(was > stood + 1.0);
 	CHECK(most < 0.2 * (was - stood));
 }
+
+TEST_CASE("smooth: a tray of wet ice tipped out goes as the wet bed it lay as, seen through, not white at once (Stage 720)") {
+	// (heating_curve 4: the drawn tray's ice came back with no grains and dry, an opaque heap at the tip's first frame)
+	namespace L = lab::optics_layout;
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/heating_curve.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const double frame = 1.0 / 60.0;
+	const auto lie = [&](int i) {
+		const lab::OpticsScene &scene = ui->optics();
+		const int b = lab::optics_body(scene, "cubes");
+		REQUIRE(b >= 0);
+		return scene.lies[static_cast<size_t>(b) * L::SHAPE_BLOCK * 4 + static_cast<size_t>(i)];
+	};
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(frame);
+	}
+	REQUIRE(lie(19) == 0.0); // (its bed seen through, not an opaque sediment)
+	REQUIRE(lie(14) > 0.5); // (its surface wet)
+	const double stood = lie(22);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "tip", "from": "cubes", "to": "cup", "species": "ice", "all": true})", why), why);
+	double was = stood, most = 0.0;
+	int seen_through = 0, wet = 0;
+	for (int k = 0; k < 12; ++k) { // (the first half of the tip's 0.4 s)
+		ui->frame(frame);
+		seen_through += lie(19) == 0.0 ? 1 : 0;
+		wet += lie(14) > 0.5 ? 1 : 0;
+		most = std::max(most, std::fabs(lie(22) - was));
+		was = lie(22);
+	}
+	CHECK(seen_through == 12);
+	CHECK(wet == 12);
+	CHECK(was < stood); // (it goes)
+	CHECK(most < 0.25 * (stood - was)); // (by a little a frame)
+}

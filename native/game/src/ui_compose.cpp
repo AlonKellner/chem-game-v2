@@ -161,12 +161,23 @@ auto Ui::Impl::note_flows() -> void {
 			&& (heap_glass == nullptr || std::fabs(heap_glass->level(v.solid_ml) - heap_glass->level(std::max(v.solid_ml - heap_moved, 0.0))) >= SEEN_FLOW_PX * (bench_cm_x(1.0f) - bench_cm_x(0.0f)));
 		if (heap_seen) {
 			const double share = heap_moved / solid_change;
-			Flowing::Heaped h{ clock, {}, std::min(f.solid, v.solid_ml) <= 1e-3 * std::max(f.solid, v.solid_ml), solid_change > 0.0 };
+			Flowing::Heaped h{ clock, {}, std::min(f.solid, v.solid_ml) <= 1e-3 * std::max(f.solid, v.solid_ml), solid_change > 0.0, f.block && solid_change < 0.0, {}, 0.5 };
+			if (h.bare && !h.gained) {
+				h.strata = f.strata;
+				h.bed_share = f.bed_share;
+				// (what it held beyond its solids, its liquid in their pores: the wet bed it was, drawn wet as it goes)
+				h.wet_ml = std::max((v.condensed_ml - held) - f.solid, 0.0);
+				h.liquid_ml = std::max(-liquid, 0.0);
+				h.capillary_cm = f.capillary_cm;
+				h.wall_cos = f.wall_cos;
+				h.dry_cos = f.dry_cos;
+			}
 			const auto put = [&](const SubstanceView &c, double k) {
 				SubstanceView d = c;
 				d.mol = k * c.mol;
 				d.g = k * c.g;
 				d.ml = k * c.ml;
+				d.particles = static_cast<int64_t>(std::llround(k * static_cast<double>(c.particles))); // (a species gone whole: its grains as many fewer)
 				h.of.push_back(d);
 			};
 			for (const SubstanceView &c : solids) {
@@ -176,6 +187,7 @@ auto Ui::Impl::note_flows() -> void {
 					d.mol -= was->mol;
 					d.g -= was->g;
 					d.ml -= was->ml;
+					d.particles -= was->particles;
 				}
 				put(d, share);
 			}
@@ -188,6 +200,12 @@ auto Ui::Impl::note_flows() -> void {
 		}
 		f.solid = v.solid_ml;
 		f.solids = std::move(solids);
+		f.block = v.block;
+		f.strata = v.strata;
+		f.bed_share = v.bed_share;
+		f.capillary_cm = v.capillary_cm;
+		f.wall_cos = v.wall_cos;
+		f.dry_cos = v.dry_cos;
 	}
 	// (Stage 720) a heap came or went by a tip only where another vessel lost or gained the same solid at the same moment:
 	// one a reagent poured in made where it is (a precipitate) is as the lab has it
@@ -318,6 +336,7 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 		// (a pile from or to nothing stands as high as its volume's cube root: its volume eased as the cube, its height
 		// falls or rises as eased, the last of it not gone in a frame)
 		const double yet = !h.bare ? gone_by : h.gained ? 1.0 - (1.0 - gone_by) * (1.0 - gone_by) * (1.0 - gone_by) : gone_by * gone_by * gone_by;
+		at.block = at.block || (h.block && yet > 0.0); // (Stage 720: a piece tipped out goes as the piece it was)
 		const double was_ml = at.solid_ml;
 		for (const SubstanceView &d : yet > 0.0 ? h.of : std::vector<SubstanceView>{}) {
 			auto c = std::find_if(at.contents.begin(), at.contents.end(), [&](const SubstanceView &s) { return s.phase == 's' && !s.wall && s.species == d.species; });
@@ -332,11 +351,14 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 			}
 			const double ml = std::max(c->ml - yet * d.ml, 0.0);
 			const double k = c->ml > 0.0 ? ml / c->ml : 0.0;
+			if (!(c->ml > 0.0) && d.size_um > 0.0) {
+				c->size_um = d.size_um; // (an emptied vessel's entry of none keeps no grains' size: what goes, its own)
+			}
 			c->mol = c->ml > 0.0 ? c->mol * k : std::max(-yet * d.mol, 0.0);
 			c->g = c->ml > 0.0 ? c->g * k : std::max(-yet * d.g, 0.0);
 			// (its grains as many fewer, or more: its grains' size kept, what it holds up as much less)
 			const double grains = c->ml > 0.0 ? static_cast<double>(c->particles) * k : std::max(-yet * static_cast<double>(d.particles), 0.0);
-			c->particles = static_cast<int64_t>(grains + 0.5);
+			c->particles = ml > 0.0 && grains > 0.0 ? std::max<int64_t>(static_cast<int64_t>(grains + 0.5), 1) : static_cast<int64_t>(grains + 0.5); // (one grain at least while any is left)
 			for (ItemView::Held &held : at.held_sizes) {
 				if (held.species == d.species && c->ml > 0.0) {
 					held.cm3 *= k;
@@ -377,7 +399,36 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 			at.off_ml *= k;
 			at.over_ml *= k;
 		}
+		// (an emptied vessel: what goes lies as it lay, its strata as much less)
+		const bool none_lay = std::none_of(at.strata.begin(), at.strata.end(), [](const ItemView::Stratum &st) { return st.cm3 > 0.0; });
+		if (!(was_ml > 0.0) && at.solid_ml > 0.0 && none_lay && !h.strata.empty()) {
+			double lay = 0.0;
+			for (const ItemView::Stratum &st : h.strata) {
+				lay += st.cm3;
+			}
+			const double k = lay > 0.0 ? at.solid_ml / lay : 0.0;
+			at.strata = h.strata;
+			at.bed_share = h.bed_share;
+			at.liquid_ml += h.liquid_ml;
+			at.condensed_ml = std::max(at.condensed_ml, at.solid_ml + h.wet_ml);
+			at.capillary_cm = h.capillary_cm;
+			at.wall_cos = h.wall_cos;
+			at.dry_cos = h.dry_cos;
+			for (ItemView::Stratum &st : at.strata) {
+				st.cm3 *= k;
+				for (auto &[species, cm3] : st.solids) {
+					cm3 *= k;
+				}
+				for (double &grains : st.grains) {
+					grains *= k;
+				}
+			}
+		}
 	}
+		std::string c;
+		for (const auto &x : at.contents) {
+			if (x.phase == 's' || x.phase == 'l') c += x.species + ":" + std::string(1, x.phase) + ":" + std::to_string(x.ml) + ":" + std::to_string(x.size_um) + ":" + std::to_string(x.particles) + (x.wall ? "w" : "") + " ";
+		}
 	// (Stage 720) a reaction's gas from what has come of the heap: as much of it as its solids drawn are of the lab's
 	if (heaps && v.solid_ml > 0.0 && at.solid_ml < v.solid_ml && v.gas_number > 0.0) {
 		const double share = std::clamp(at.solid_ml / v.solid_ml, 0.0, 1.0);
