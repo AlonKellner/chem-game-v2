@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 944; a heated liquor dries to its salts: anhydrous aluminium sulfate and burnt alum come out of a solution)
+
+- `docs/TDD_944_RESIDUE_DRIES.md`. Alum's liquor heated in a crucible kept liquid water at 447 C: no solid in the tables
+  took its aluminium, and past an ionic strength of 20 water leaves only as ions crystallize.
+- New: anhydrous Al2(SO4)3(s) (NBS 1982; density from COD 1545122) and two rated crystallizations out of solution,
+  `aluminium_sulfate_crystallization` and `burnt_alum_crystallization`, their rates estimated (KHSO4's).
+- Declared: its heat of solution by the tables' ions, 0.34 % from NBS's (`aluminium_sulfate_heat_of_solution`).
+- A liquor of potassium and acid alone still keeps its water at the edge (ROADMAP T-CORE-PSC).
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.

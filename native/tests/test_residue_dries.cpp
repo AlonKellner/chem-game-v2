@@ -3,7 +3,7 @@
 // These cases print what the kernel holds: the water's activity, its effective vapour pressure against the gas's,
 // the ionic strength against the activity model's range (MOST_IONIC_STRENGTH), each step. (Stage 944, part 1) The real
 // exits: anhydrous aluminium sulfate and burnt alum crystallize out of a solution at the range's edge; the acid's own way
-// out, and the water a solution keeps there, are part 2's.
+// out, and the water a solution keeps there, are not this stage's (ROADMAP T-CORE-PSC).
 #include "tables.hpp"
 #include "chem/builtin_ids.hpp"
 #include "chem/sim.hpp"
@@ -110,7 +110,7 @@ TEST_CASE("diagnosis: dilute sulfuric acid in dry air at 450 C keeps its water a
 		}
 	}
 	MESSAGE("water left: " << water_g(sim) << " g of 0.1");
-	CHECK(water_g(sim) > 1e-3); // the fault, part 2's: the water stays (a fix turns this round)
+	CHECK(water_g(sim) > 1e-3); // the fault, T-CORE-PSC's: the water stays (a fix turns this round)
 }
 
 TEST_CASE("diagnosis: alum's residue held at 447 C gives its aluminium up as burnt alum, and keeps some of its liquid water with the potassium and the acid (Stage 944)") {
@@ -131,7 +131,7 @@ TEST_CASE("diagnosis: alum's residue held at 447 C gives its aluminium up as bur
 	}
 	// (part 1) the dissolved aluminium has a solid to go to: none of it is left in the liquid
 	CHECK(mol_of(sim.world().snapshot_cell(CellId{ 0 }), aluminium_ion) < 1e-9);
-	CHECK(water_g(sim) > 1e-3); // the fault, part 2's: the potassium and the acid keep their water at the edge
+	CHECK(water_g(sim) > 1e-3); // the fault, T-CORE-PSC's: the potassium and the acid keep their water at the edge
 }
 
 TEST_CASE("a gram of alum and 15 mg of its acid liquor heated to 447 C dry: the liquor's aluminium comes out of it with no potassium to take it (Stage 944)") {
