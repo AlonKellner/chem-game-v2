@@ -190,6 +190,15 @@ auto Ui::Impl::drop(int index, float x, float y) -> void {
 
 auto Ui::Impl::press(float x, float y) -> void {
 	clearing = cleared = false; // (Stage 689)
+	if (details_by_right) {
+		// (Stage 1028) the details the right button opened: a press on what they hold is theirs; anywhere else, even on
+		// what lies under them, shuts them and goes on to what is there
+		details_by_right = false;
+		const std::string on = name_at(screen_px, screen_py, {});
+		if (!panel_open(Drawer::Details).has(screen_px, screen_py) || on.empty() || room_name(on)) {
+			right_notes.hover = right_notes.hover == Drawer::Details ? Drawer::None : right_notes.hover;
+		}
+	}
 	about_of.clear(); // (Stage 246) any press lets the cabinet's description go; the right button on an entry shows one
 	if (chips_press(x, y)) {
 		return; // (Stage 738) a press on the hovered pair's chips, over everything: pinned, and theirs
@@ -696,9 +705,10 @@ auto Ui::Impl::press(float x, float y) -> void {
 			} else {
 				// (Stage 1028, Playtest: "Right-click the spectrophotometer and drag its wavelength", three of three players
 				// stopped there) its controls are in the details, shut since Stage 679 with nothing pointing at them: the
-				// right button opens them, pinned, as a press on their booknote does
-				right_notes.pinned = Drawer::Details;
+				// right button opens them, as a hand on their booknote does, and holds them open until the pointer has been
+				// in them, or a press falls anywhere but on them (a menu's way: the bench under them not covered for long)
 				right_notes.hover = Drawer::Details;
+				details_by_right = true;
 			}
 		}
 		return;

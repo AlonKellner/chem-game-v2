@@ -2143,8 +2143,8 @@ bool Ui::locate_screen(std::string_view what, float &x, float &y) const {
 		if (by_view && !Impl::in_view(x, y)) {
 			return false; // (Stage 290) the bench's, past the view's part of the screen: not on the screen
 		}
-		if (impl_->under_panel(x, y)) {
-			return false; // (Stage 679) under an open panel, or a booknote: not on the screen
+		if (impl_->under_panel(x, y, false)) {
+			return false; // (Stage 679) under an open panel, or a booknote: not on the screen (Stage 1028: not the right button's details)
 		}
 	}
 	return impl_->from_panel(x, y); // (Stage 679) a panel's: where it is open; shut, not on the screen
