@@ -39,6 +39,160 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.920.8 (2026-12-23, Stage 837; a precipitate a pour makes comes in with the pour)
+
+- `docs/TDD_837_BLENDS_AS_IT_LANDS.md`. The screen alone: no behaviour of the lab and no record moves.
+- A solid too little to raise the level, but clouding its liquid, is eased in as Stage 764's solids are: Stage 828's nine tubes
+  no longer turn cloudy in one frame.
+- The smoothness walker no longer reports a click's own pour as a screen it could not place.
+- `docs/TDD_764_EVERYTHING_ARRIVES.md` (GAME_SPEC §12, §18 SM1; the user: exceptions to smoothness "rare and deliberate,
+  never by mistake"). The drawing alone changed.
+  - **A solid tipped in rises from the vessel's floor over 0.3 s**, and one taken out sinks to it, as Stage 666's layers
+    of liquid come: a lump, a powder, a crystal, a filter's cake.
+  - **Known wrong** (inbox q547): seen at the first view's 2x, a heap's first frame still whitens the vessel's whole floor
+    (the sediment's sheet comes with its first grain; `heap_first_grain`, GAME_SPEC §20): printed by its check, not held,
+    until the renderer draws a thin sediment as thin. An emptied vessel no longer keeps a residue in its drawn volume.
+  - **A vessel emptied at once is drawn emptying** over the same time, from what it last held.
+  - **A liquid whose colour turns at once turns over the same time**: an indicator, a starch stirred in, the iodine
+    clock (triiodide 29, copper_cycle 7). A law that takes its own time (the blend) is drawn as it goes.
+
+## 0.920.7 (2026-12-22, Stage 764; everything a vessel gains or loses at once is drawn coming or going)
+
+- `docs/TDD_764_EVERYTHING_ARRIVES.md` (GAME_SPEC §12, §18 SM1; the user: exceptions to smoothness "rare and deliberate,
+  never by mistake"). The drawing alone changed.
+  - **A solid tipped in rises from the vessel's floor over 0.3 s**, and one taken out sinks to it, as Stage 666's layers
+    of liquid come: a lump, a powder, a crystal, a filter's cake.
+  - **Known wrong** (inbox q547): seen at the first view's 2x, a heap's first frame still whitens the vessel's whole floor
+    (the sediment's sheet comes with its first grain; `heap_first_grain`, GAME_SPEC §20): printed by its check, not held,
+    until the renderer draws a thin sediment as thin. An emptied vessel no longer keeps a residue in its drawn volume.
+  - **A vessel emptied at once is drawn emptying** over the same time, from what it last held.
+  - **A liquid whose colour turns at once turns over the same time**: an indicator, a starch stirred in, the iodine
+    clock (triiodide 29, copper_cycle 7). A law that takes its own time (the blend) is drawn as it goes.
+
+## 0.920.6 (2026-12-22, Stage 802; bumping)
+
+- `docs/TDD_802_BUMPING.md` (GAME_SPEC §11 "Bumping", §4.7; T-MISHAP-3, R-MISHAP-1; the inbox's q378, A in all five,
+  its hold taken from measurements).
+  - **Water boiled and cooled bumps.** Heated again with nothing to start a bubble (its air stripped by the boil, no
+    fresh boiling chip, not stirred) it is held from boiling in its bulk to 7 K over its boil (Chang's degassed water in
+    glass), and then boils at once: its superheat's steam lifts it, past its brim where it reaches.
+  - **Cures**: a fresh boiling chip (spent once boiled and cooled), a stirrer; a chip dropped into water standing over
+    its boil sets it off at once.
+  - **Warned of, never refused**: before it boils, as it stands over, and as it bumps.
+  - Boiling over's swell past a brim no longer runs over twice what passes it.
+  - The save keeps a vessel's air, its solids' freshness and its hold: its format grows.
+
+## 0.920.5 (2026-12-22, Stage 809; chemsim's follow-ups: words back, readings at an interval, distillation, Windows)
+
+- `docs/TDD_809_CHEMSIM_FOLLOW_UPS.md` (T-HEAD-7). No behaviour of the lab and no record moves.
+- `chemsim config set` and `unset` keep a person's comments in the settings file.
+- `chemsim check SCRIPT --words` says a JSON session in words: the same lab, its notes as comments.
+- `chemsim run --every TIME` reads every instrument at that interval (stdout's CSV, `readings.csv`, `--json`). A wait
+  is cut at those moments, as a logger's steps are.
+- `chemsim init --template distillation`: salt water boiled, the steam condensed into a receiver, the salt left behind
+  (`data/benches/distillation.json`, the demo's equipment).
+- Windows x64: a dispatch-only job in `chemsim.yml` (clang, the runtime linked in), the same tarball and smoke.
+
+## 0.920.4 (2026-12-23, Stage 896; main builds on Windows and on the web again)
+
+- `docs/TDD_896_MAIN_BUILDS_EVERYWHERE.md`. No behaviour of the lab changes and no record moves.
+- (chemsim's Windows build is Stage 809's: Stages 717-739 since reworked chemsim.)
+- `walls.cpp`'s memo hash is mixed in 64 bits and cast to `size_t` explicitly, which has 32 bits on the web's wasm.
+- wasm's `chem_tool` starts with 64 MB of memory: its static data and stack had passed the 16 MB default.
+
+## 0.920.3 (2026-12-23, Stage 919; a test keeps its map while its own text is unchanged)
+
+- `docs/TDD_919_A_TESTS_OWN_TEXT.md`. Tooling only: no behaviour of the lab and no record moves.
+- A test case changed no longer makes the gates run every other case of its file again at each change to the game.
+- Fixed: the map filed the lab's tests of six files under the core's file of the same name.
+
+## 0.920.2 (2026-12-23, Stage 894; glass that cracks is heard)
+
+- `docs/TDD_894_GLASS_CRACKING_HEARD.md` (GAME_SPEC §13.22; T-SOUND-1, R-SOUND-1). No record moves.
+- **A cracking beaker is heard**: a sharp crack and its glass's ring where it cracked, then its crack ticking as it
+  runs.
+
+## 0.920.1 (2026-12-22, Stage 832; a set-down drums the floor)
+
+- `docs/TDD_832_FLOOR_DRUMS.md` (GAME_SPEC §13.22; T-SOUND-2, R-SOUND-1). No record moves.
+- **Glass set down drums its floor**: a beaker, a flask or a cylinder set down rings its floor's own note; a test tube,
+  light and without a floor to drum, only ticks; a burette rings along its length.
+
+## 0.920.0 (2026-12-23, Stage 920; a landed branch's own gates cancelled by the conductor at its land)
+
+- `docs/TDD_920_GATES_CANCELLED_AT_LAND.md`. Tooling only: no behaviour of the lab and no record moves.
+- Right after a land's push the conductor cancels the landed branches' own gates (857's main.yml job stays the net).
+
+## 0.918.4 (2026-12-23, Stage 908; the alarms' self-test reads no real state)
+
+- `docs/TDD_908_ALARMS_ALONE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `alarms_self_test` failed on this Mac while a real pace alarm stood, and with it every tooling train checked here.
+- A pace alarm says how many lands it does not name.
+
+## 0.918.3 (2026-12-23, Stage 901; a remote check of a few tests compiles their files alone)
+
+- `docs/TDD_901_FILES_OF_A_FILTER.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make remote-check` with `TC=`, `LTC=` or `LSF=` builds the test files that hold a test the filter names, not every one.
+
+## 0.918.2 (2026-12-22, Stage 828; the alkaline earths by test tubes)
+
+- `docs/TDD_828_ALKALINE_EARTHS.md`. A first-year experiment (T-Y1-6, R-Y1-2): a new experiment on main's data, no
+  kernel or lab change.
+- **`alkaline_earths`**: Mg, Ca, Sr and Ba with sulfate, carbonate and hydroxide: the sulfates' solubility falls down
+  the group and the hydroxides' rises; an unknown by its pattern.
+
+## 0.918.1 (2026-12-23, Stage 888; short cases for the lines only long cases ran)
+
+- `docs/TDD_888_HELD_LINES.md`. Tests only: no behaviour of the lab changes and no record moves.
+- Five short cases (`test_held_lines.cpp`) reach the few lines five long cases alone ran (ghost.1, cabinet_tabs.13,
+  controller.4, knobs_rates.9, verify.10), so main's sanitizer cover leaves those out of its six-hourly runs
+  (about 10,400 s a run). They still run in the backstop runs and every release gate.
+
+## 0.918.0 (2026-12-23, Stage 918; a golden entry failed on its pace alone is not made again as a record)
+
+- `docs/TDD_918_PACE_NOT_A_RECORD.md`. Tooling only: no behaviour of the lab and no record moves.
+- Where CI's log says a golden record is the same and its pace failed, the train makes no record again (Stage 618's
+  remake is for moved records).
+
+## 0.917.0 (2026-12-23, Stage 917; a train made again once for its records stays once across a handover)
+
+- `docs/TDD_917_ONCE_ACROSS_A_HANDOVER.md`. Tooling only: no behaviour of the lab and no record moves.
+- Stage 618's "made again once" is kept on disk, so a conductor that takes over does not make the train a third time.
+
+## 0.916.3 (2026-12-23, Stage 903; a branch's gate starts from the newest trains' passes)
+
+- `docs/TDD_903_TRAINS_PASSES.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch's gate no longer runs again what a train passed at the same inputs.
+
+## 0.916.2 (2026-12-23, Stage 906; no branch on two trains at once; land-status through the hook)
+
+- `docs/TDD_906_ONE_TRAIN_A_BRANCH.md`. Tooling only: no behaviour of the lab and no record moves.
+- A stacked train's branches are held from a conductor that takes over; a passed train whose branches all landed
+  meanwhile lands nothing; the land-status target is no longer refused in the foreground.
+
+## 0.916.1 (2026-12-23, Stage 915; a branch held below is said held in the queue and its state)
+
+- `docs/TDD_915_HELD_SAID.md`. Tooling only: no behaviour of the lab and no record moves.
+- The queue's listing and the branch's state say a branch held on a stage below (`train_held`, `train_held_at`).
+
+## 0.916.0 (2026-12-23, Stage 916; the ledger lists a branch held in the queue)
+
+- `docs/TDD_916_HELD_IN_QUEUE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make errors` lists `held_in_queue`: a queued branch the conductor holds for a stage under it that is not queued itself.
+
+## 0.910.0 (2026-12-23, Stage 910; the long experiments held after a land that changes the simulation)
+
+- `docs/TDD_910_HELD_AFTER_A_LAND.md`. Tooling only: no behaviour of the lab and no record moves. No limit changes.
+- The long experiments' cost on main is held two hours after the last hold at the soonest when a land changed the simulation, not a day.
+- Where several lands may be to blame, the middle one is held next, until one is left; the alarm names that one.
+
+## 0.905.1 (2026-12-23, Stage 902; a crack drawn growing on the screen's clock)
+
+- `docs/TDD_902_CRACK_ON_THE_SCREEN.md`. A fix forward of Stage 714 (Sound's finding, Stage 894): a crack is drawn growing
+  over the screen's 0.3 s from the frame it is first shown, not the lab's (the lab runs ahead of the screen: a pour's
+  command runs its own time, so the crack was drawn whole at once); one in a lab opened or loaded so is whole. The screen
+  only: no record moves.
+
 ## 0.905.0 (2026-12-23, Stage 905; a remade train's hold, files only by default)
 
 - `docs/TDD_905_PROTECT_FILES_ONLY.md`. Tooling only: no behaviour of the lab and no record moves.

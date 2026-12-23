@@ -562,8 +562,9 @@ def self_test():
 			ask = lambda w, q, o: (asked.append((w, o)), len(asked))[1]
 			st = lambda n: statuses.get(n, "open")
 			import land as L
-			real_cache = L.cache_dir
-			L.cache_dir = lambda: d
+			import pace_daily
+			real_cache, real_pace = L.cache_dir, pace_daily.folder
+			L.cache_dir = pace_daily.folder = lambda: d  # (Stage 908: this Mac's own pace alarm failed the test, and every tooling train)
 			try:
 				nope = lambda wf, sha: False
 				held = check(t0, ask=ask, status=st, say=said.append, pending=nope)
@@ -616,7 +617,7 @@ def self_test():
 				check(later + 2 * CHECK_EVERY_S + ALARM_AGAIN_H * 3600, ask=ask, status=st, say=said.append, pending=nope, requests=reqs)
 				assert len(asked) > n                                                     # a day on: asked again
 			finally:
-				L.cache_dir = real_cache
+				L.cache_dir, pace_daily.folder = real_cache, real_pace
 		finally:
 			land_dir = saved
 	# (Stage 657) a red walk's rows by their owners, while main's newest walk is red
