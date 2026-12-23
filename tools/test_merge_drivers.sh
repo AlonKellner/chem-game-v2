@@ -181,4 +181,33 @@ git switch -q stage-9
 git merge -q --no-edit main > merge.out 2>&1 || { cat merge.out; fail "the pending list conflicted"; }
 [ "$(cat bench/verify/shares_pending.txt)" = "$(printf '# pending\nbell_jar  # moved on stage-9')" ] \
 	|| { cat bench/verify/shares_pending.txt; fail "the pending list: an id taken out came back, or one added lost"; }
+# (Stage 947) docs/roadmap/ROADMAP.md: rows added by both at one place kept; a row edited by both (827 and 828 on
+# T-Y1-6) still stops for a person
+git switch -q main
+mkdir -p docs/roadmap
+printf '| id | what |\n|---|---|\n| T-Y1-5 | five |\n| T-Y1-6 | six |\n' > docs/roadmap/ROADMAP.md
+git add docs && git commit -qm "the roadmap"
+git switch -q -c stage-11
+printf '| id | what |\n|---|---|\n| T-Y1-5 | five |\n| T-Y1-6 | six |\n| T-Y1-8 | the branch\x27s |\n' > docs/roadmap/ROADMAP.md
+git commit -qam "Stage 11"
+git switch -q main
+printf '| id | what |\n|---|---|\n| T-Y1-5 | five |\n| T-Y1-6 | six |\n| T-Y1-7 | main\x27s |\n' > docs/roadmap/ROADMAP.md
+git commit -qam "Stage 10"
+git switch -q stage-11
+git merge -q --no-edit main > merge.out 2>&1 || { cat merge.out; fail "ROADMAP.md: both added at one place, a conflict"; }
+[ "$(tail -2 docs/roadmap/ROADMAP.md)" = "$(printf '| T-Y1-8 | the branch\x27s |\n| T-Y1-7 | main\x27s |')" ] \
+	|| { cat docs/roadmap/ROADMAP.md; fail "ROADMAP.md: a side's row lost, or not ours (the branch's) first"; }
+git switch -q -c stage-13 main
+sed -i.bak 's/| T-Y1-6 | six |/| T-Y1-6 | six, done by 13 |/' docs/roadmap/ROADMAP.md && rm docs/roadmap/ROADMAP.md.bak
+git commit -qam "Stage 13"
+git switch -q main
+sed -i.bak 's/| T-Y1-6 | six |/| T-Y1-6 | six, done by 12 |/' docs/roadmap/ROADMAP.md && rm docs/roadmap/ROADMAP.md.bak
+git commit -qam "Stage 12"
+git switch -q stage-13
+if git merge -q --no-edit main > merge.out 2>&1; then fail "ROADMAP.md: one row edited by both merged without a person"; fi
+grep -q '^<<<<<<<' docs/roadmap/ROADMAP.md || fail "ROADMAP.md: the row edited by both not marked"
+git merge --abort
+for f in docs/DATA_SOURCES.md docs/roadmap/ROADMAP.md data/CREDITS.md GAME_SPEC.md; do
+	[ "$(git check-attr merge -- "$f" | sed 's/.*: //')" = added ] || fail "$f is not merged by added"
+done
 echo "merge drivers: ok"
