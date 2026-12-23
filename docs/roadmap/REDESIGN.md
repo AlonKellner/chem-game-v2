@@ -92,6 +92,13 @@ rate move a state that is always at equilibrium for its fast reactions. The rede
   stay realistic; one is added only where a measurement shows the simpler form misses a limit written first.
   merges where one shape fits both, and never splits by steepness alone. Each kernel design names its profile family,
   its number of parameters, and its split and merge tests with their bounds.
+  The stored grids still to fold into it (2026-12-23; each its owner):
+  - Stage 444's and 508's field split (cells by a field) and Stage 546's 512-part Lamm grid (`lamm::PARTS`, saved): Sep,
+    Stage 1041.
+  - Stage 591's 32 wall knots for dew and deposit (`walls::KNOTS`: `Item::lying`, `FaceKnots`, saved): Wall, Stage 1049.
+  - Stage 1045's link grid: withdrawn before it was built (Chem: one number per reaction on the link).
+  - Stage 265's rivulet way, 32 cells of liquid on a wall (`rivulet::WAY_CELLS`, `Way::m3`, likely not saved): unowned.
+  - Stage 473's sediment strata, up to 8 (`STRATA_MOST`, `Item::strata`, likely not saved): unowned.
 - **The same bits on arm64, x86-64 and wasm, on one thread and on several.** The build has forbidden fused
   multiply-adds since Stage 0 (`native/cmake/fp.cmake`). Another player's journal replayed on any machine (T-COM-3;
   the server of T-EXP-7 dropped in Stage 231) and a shadow lab "on one thread and on

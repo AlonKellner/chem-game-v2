@@ -22,3 +22,14 @@ First the user saw seven cells between two liquids and asked that "nothing may c
   - it removes Stage 444's and 508's field split and Stage 546's free 512-part Lamm grid;
   - it replaces them with few-parameter shapes (Mason–Weaver modes; CsCl's equilibrium solution, its transient's amplitudes measured against today's grid before the choice; a Gaussian band for beads);
   - it adds CC1 to §18.
+
+## The stored grids still to fold (REDESIGN §3)
+
+Found by a search of the kernel and the lab for fixed-size state arrays that evolve:
+
+- Stage 444's and 508's field split (cells by a field) and Stage 546's 512-part Lamm grid (`lamm::PARTS`, saved): Sep,
+  Stage 1041.
+- Stage 591's 32 wall knots for dew and deposit (`walls::KNOTS`: `Item::lying`, `FaceKnots`, saved): Wall, Stage 1049.
+- Stage 1045's link grid: withdrawn before it was built (Chem: one number per reaction on the link).
+- Stage 265's rivulet way, 32 cells of liquid on a wall (`rivulet::WAY_CELLS`, `Way::m3`, likely not saved): unowned.
+- Stage 473's sediment strata, up to 8 (`STRATA_MOST`, `Item::strata`, likely not saved): unowned.
