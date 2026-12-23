@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-23, Stage 873; a train blamed for pace parts only beyond main's own tip)
-
-- `docs/TDD_873_PACE_BEYOND_MAIN.md`. Tooling only: no behaviour of the lab and no record moves.
-- A train's pace parts refused are checked again beside main's own tip's, played the same way: a part main's tip
-  fails too is blamed on a merge only where it is worse than main's by more than the margin; main's own goes to the
-  errors ledger, the record's ceiling kept (Stage 337's rule, for pace).
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -28,6 +21,13 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.874.1 (2026-12-23, Stage 873; a train blamed for pace parts only beyond main's own tip)
+
+- `docs/TDD_873_PACE_BEYOND_MAIN.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train's pace parts refused are checked again beside main's own tip's, played the same way: a part main's tip
+  fails too is blamed on a merge only where it is worse than main's by more than the margin; main's own goes to the
+  errors ledger, the record's ceiling kept (Stage 337's rule, for pace).
 
 ## 0.874.0 (2026-12-23, Stage 874; the error ledger without what is no error)
 
