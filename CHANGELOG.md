@@ -4,6 +4,7 @@
 
 - `docs/TDD_1034_COMPILED_SIDE_BY_SIDE.md`. Tooling only: no behaviour of the lab and no record moves.
 - Where a game train must compile 150 sources or more, three more runners each compile a quarter and hand their objects on.
+- A remote run's kit holds the compile commands: ctest `asan_frames` failed in every one that named it.
 
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
