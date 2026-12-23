@@ -719,7 +719,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 				v.wall_profile.emplace_back(0.5 * g->floor, v.wall_c.front());
 				for (size_t j = 0; j < ItemView::PROFILE_SAMPLES; ++j) {
 					const double s = length * (static_cast<double>(j) + 0.5) / static_cast<double>(ItemView::PROFILE_SAMPLES);
-					v.wall_profile.emplace_back(item.profile_from + s * 100.0, item.profile.at(s) - 273.15);
+					v.wall_profile.emplace_back(g->floor + (static_cast<double>(j) + 0.5) / static_cast<double>(ItemView::PROFILE_SAMPLES) * (g->height - g->floor), item.profile.at(s) - 273.15); // (SPLIT, not for landing: main's heights, 924's temperatures)
 				}
 			}
 		}
