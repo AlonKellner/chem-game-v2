@@ -381,7 +381,7 @@
 				"kind:oven"
 			],
 			"text": "Boiling's bubbles are derived each step from a vessel's floor and its bulk, over the floor's whole area, as a haze (Stage 45)",
-			"error": "A bulk that superheats, bumping and boiling chips are not modelled (the floor's onset has its hysteresis, Stage 53); bubbles rise in a column the floor's width, not narrowing with the vessel; at a strong flame the floor boils from the start (450 W through 34 cm² is more than convection carries at any bulk temperature); a bubble does not grow as the pressure falls up the column, nor merge"
+			"error": "A bulk superheats only where nothing starts a bubble (Stage 802: water boiled and cooled, its hold Chang's 7 K whatever its glass and its heating); a chip or a stirrer keeps the floor's own onset (its hysteresis, Stage 53); bubbles rise in a column the floor's width, not narrowing with the vessel; at a strong flame the floor boils from the start (450 W through 34 cm² is more than convection carries at any bulk temperature); a bubble does not grow as the pressure falls up the column, nor merge"
 		},
 		{
 			"id": "steam_drawn",
@@ -943,7 +943,7 @@
 				"kind:stopper"
 			],
 			"text": "A sealed vessel boils while its water goes to steam under a gas that is nearly all steam; a vessel is sealed only at the room's pressure (Stage 28)",
-			"error": "No superheating, no bumping; a flask stoppered while starved (its gas short of an atmosphere) is refused rather than given the vacuum it would have"
+			"error": "No superheating in a sealed vessel (bumping, Stage 802, is an open vessel's); a flask stoppered while starved (its gas short of an atmosphere) is refused rather than given the vacuum it would have"
 		},
 		{
 			"id": "burst_balloon_gas",
