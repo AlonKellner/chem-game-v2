@@ -12,6 +12,7 @@ machine nothing: a person (or a session) goes on working, or waits in the backgr
       ctest's entries (the area's, or RE's), every one run (no result cache), at every sample (LAB_SPARSE=1, as
       `make check`) unless --sparse (--entries: the entries a file names, a line each: `make quick`'s rest,
       tools/gate_cache.py --local); or one doctest filter in chem_tests (--tc) or lab_tests (--ltc, --lsf).
+      (Stage 901) Of a filter's binary the test files that hold a case it names are compiled, and no others.
       (Stage 417) With no filter (no RE, entries, TC, LTC, LSF, sparse, sanitizers; an area at most), the branch's
       own commit gate on its pushed tip is waited for and said, and nothing more is run: CI's gate on every push runs
       the fast tier and the long entries the change reaches, on its merge with main, from the passes before it.
