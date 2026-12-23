@@ -543,6 +543,9 @@ nor is replaced by it.
   main or with a branch queued ahead is not queued, and is told the files, the branch, and what to do (merge main; or
   wait for that branch to land, merge main, then make land again; the sign-off stands). About a second a branch;
   `LAND_CONFLICTS=0` queues it all the same.
+  (Stage 870) **A branch's own gate runs the cover** (the tests that between them run every line; those the map does not
+  hold, the golden records and the scripts all run) and the Godot suite only where the branch changes what it tests: its
+  train runs what is left.
   (Stage 447) **A branch whose own gate failed boards no train.** Its own gate is CI's commit gate on its tip (stage.yml,
   the branch merged with main), or on the nearest commit below it whose gate judged something, every commit since it
   documents alone (a sign-off). Failed, `make land` names the failures and the run and queues nothing: fix them, push,
