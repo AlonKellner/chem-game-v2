@@ -434,16 +434,27 @@ def log(text):
     print(f"{time.strftime('%m-%d %H:%M:%S')} train: {text}", flush=True)
 
 
-def enqueue(b, tip, worktree, priority=None, lane_given=None, red=False):
+def enqueue(b, tip, worktree, priority=None, lane_given=None, red=False, behind=()):
     """B queued at TIP; (Stage 371) PRIORITY; (Stage 375) LANE_GIVEN, a lane given (make land LANE=game), else its
-    change's; (Stage 447) RED, queued past its own gate's failure (make land LAND_RED=1)."""
+    change's; (Stage 447) RED, queued past its own gate's failure (make land LAND_RED=1); (Stage 859) BEHIND, the
+    branches queued ahead it conflicts with: held until none of them is queued."""
     with Queue() as q:
         q.items = enqueued(q.items, {"branch": b, "tip": tip, "worktree": worktree, "stage": L.stage_of(b),
                                      "at": int(time.time()), "tip_at": int(time.time()), "priority": priority, "red": bool(red),
-                                     **({"lane": lane_given} if lane_given else {})})
+                                     "behind": sorted(behind), **({"lane": lane_given} if lane_given else {})})
         place = [it["branch"] for it in q.items].index(b) + 1
-    outcome(b, "queued", train_tip=tip, train_partly=None)
+    outcome(b, "queued", train_tip=tip, train_partly=None,
+            train_behind=sorted(behind) or None)  # (Stage 859: land-status says whom it waits behind)
     return place
+
+
+# (Stage 859, docs/TDD_859_HELD_BEHIND.md; Watch, 2026-12-23) A branch that would conflict with a branch queued ahead is
+# queued held behind it, not refused: six signed stages (731, 740, 785, 812, 832, 849) were refused tonight and waited
+# out of the queue unseen. Once none of those is queued it boards, merged with main as any branch: where the drivers
+# settle the conflict (two add_test lines at one place), it lands; where not, it leaves with "conflict", as before
+def held_behind(entry, queued):
+    """(Stage 859) Whether ENTRY waits behind a branch still in QUEUED (names)."""
+    return any(x in queued for x in entry.get("behind") or ())
 
 
 # (Stage 447, docs/TDD_447_RED_BOARDS_NOT.md) A branch's own gate (stage.yml's commit gate, on the branch merged with
@@ -1105,6 +1116,9 @@ def gateless_tier(entries, main_tip, files_of=None):
 
 
 def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
+    if not per_entry:  # (Stage 873) a new train: main's parts measured again on its own tip
+        L.PARTS_BESIDE.pop(scratch, None)
+        L.PARTS_MAIN_OWN.pop(scratch, None)
     """make_train's merges: (tip, carried, left, doubt, marked); (Stage 367) DOUBT [(entry, parted ids its merge put
     in doubt)] and MARKED [(entry, ids its merge marked records of)], collected where not PER_ENTRY."""
     if not os.path.isdir(scratch):
@@ -1198,6 +1212,11 @@ def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
                     doubt.append((e, ids))
             else:
                 remade, moved = L.points_remade(scratch, b, [tip, e["tip"]], run, hold)
+                if moved and main_beside(scratch, main_tip, moved, run):  # (Stage 873) again, beside main's tip's
+                    sh("reset", "--hard", "-q", cwd=scratch)
+                    remade, moved = L.points_remade(scratch, b, [tip, e["tip"]], run, hold)
+                if not moved:
+                    main_owes_told(scratch, main_tip)
                 if moved:
                     sh("reset", "--hard", "-q", cwd=scratch)
                     left.append((e, "build" if L.build_failed(moved) else "records", moved[:20]))
@@ -1386,7 +1405,76 @@ def records_reused(scratch, tip, was, checked):
     return made, []
 
 
-def points_once(scratch, main_tip, carried, doubt, marked, run=None, hold=None, check=None):
+PARTS_FAILED = re.compile(r"^([\w, ]+): pace's parts not made: ")
+MAIN_PARTS = {}  # (Stage 873) (main's tip, ids) -> the path of main's tip's parts' figures, or None
+
+
+def main_parts_figures(main_tip, ids, run=None, where=None):
+    """(Stage 873) IDS' (parted experiments') pace parts played on main's own tip as a train's are (`make core`, then
+    check_pace.py --parts-figures, in a worktree of main's tip kept for it), nothing written there: the path of their
+    JSON, kept by tip; None where not known (main not built, a part failed): then a train is judged as before."""
+    k = (main_tip, tuple(sorted(ids)))
+    if k in MAIN_PARTS:
+        return MAIN_PARTS[k]
+    run = run or L.records_run
+    where = where or os.path.join(L.cache_dir(), "main-parts")
+    out = os.path.join(L.cache_dir(), f"main-parts.{main_tip[:12]}.{'-'.join(sorted(ids))}.json")
+    try:
+        if not os.path.isdir(where):
+            L.git("worktree", "add", "-q", "--detach", where, main_tip)
+        L.git("checkout", "-q", "--detach", "--force", main_tip, cwd=where)
+    except Exception as e:  # (not made: not known)
+        log(f"main's {main_tip[:9]}: its pace parts not measured ({str(e)[:80]})")
+        return None
+    code, said = run(["make", "-s", "core"], where)
+    if code == 0:
+        tool = os.path.join(where, "native", "build-core", "chem_tool")
+        code, said = run([sys.executable, "-I", "tools/check_pace.py", "--parts-figures", tool, *sorted(ids)], where)
+    lines = [l for l in (said or "").splitlines() if l.startswith("{")]
+    if code != 0 or not lines:
+        log(f"main's {main_tip[:9]}: its pace parts not measured (code {code})")
+        return None
+    with open(out, "w") as f:
+        f.write(lines[-1] + "\n")
+    MAIN_PARTS[k] = out
+    log(f"main's {main_tip[:9]}: {', '.join(sorted(ids))}'s pace parts measured there: {lines[-1][:300]}")
+    return out
+
+
+def main_beside(scratch, main_tip, moved, run=None, measure=None):
+    """(Stage 873) Where every line of MOVED is a parted experiment's pace parts refused: main's tip's parts measured
+    (main_parts_figures) and set beside SCRATCH's (L.PARTS_BESIDE), so the check made again blames the merge only for
+    a part worse than main's by more than the margin. Whether they were set (the caller checks once more)."""
+    got = [PARTS_FAILED.match(m) for m in moved]
+    if not moved or not all(got) or scratch in L.PARTS_BESIDE:
+        return False
+    ids = {i.strip() for m in got for i in m.group(1).split(",") if i.strip()}
+    path = (measure or main_parts_figures)(main_tip, ids, run)
+    if not path:
+        return False
+    L.PARTS_BESIDE[scratch] = path
+    log(f"{', '.join(sorted(ids))}: pace's parts refused: checked again beside main's own tip {main_tip[:9]}'s (Stage 873)")
+    return True
+
+
+def main_owes_told(scratch, main_tip, report=None):
+    """(Stage 873) The parts a check beside main's found main's own (L.PARTS_MAIN_OWN): logged with main's tip and
+    their figures, and told to the errors' ledger once a text (Watch finds the owner); main's rows were kept."""
+    own = L.PARTS_MAIN_OWN.pop(scratch, [])
+    if not own:
+        return []
+    log(f"main's own tip {main_tip[:9]}: {'; '.join(own)[:400]}: main's failure, not this train's; main's rows kept")
+    ids = sorted({o.split(" part ")[0] for o in own})
+    what = f"main: {', '.join(ids)}: pace parts over the record's (a train's check, Stage 873)"
+    if report:
+        report(what)
+    elif not DRY:
+        subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "errors.py"), "report", what, "Watch"],
+                       cwd=ROOT, capture_output=True)
+    return ids
+
+
+def points_once(scratch, main_tip, carried, doubt, marked, run=None, hold=None, check=None, measure=None):
     """(Stage 367) The train's tip (SCRATCH's HEAD, every merge made) put right once: one build; the records its merges
     marked (MARKED) made again (records_remade, held to main's tip's and each carried branch's); the parted
     experiments in doubt (DOUBT) checked by their parts side by side and made again where they do not hold
@@ -1416,9 +1504,17 @@ def points_once(scratch, main_tip, carried, doubt, marked, run=None, hold=None, 
     if not moved:  # (a record made again made its points on this build too)
         stale, moved = L.points_checked(scratch, [i for i in points if i not in made], run, hold, build=False,
                                         who=trains)
+    if moved and main_beside(scratch, main_tip, moved, run, measure):  # (Stage 873) once again, beside main's tip's
+        sh("reset", "--hard", "-q", cwd=scratch)
+        made, moved = L.records_remade(scratch, trains, records, run=run, commit=False, build=False,
+                                       sides=(main_tip, *[e["tip"] for e, _ in carried])) if records else ([], [])
+        if not moved:
+            stale, moved = L.points_checked(scratch, [i for i in points if i not in made], run, hold, build=False,
+                                            who=trains)
     if moved:
         sh("reset", "--hard", "-q", cwd=scratch)
         return tip, moved
+    main_owes_told(scratch, main_tip)
     checked = f"the train {tip[:9]}: " + ", ".join(dict.fromkeys(held + records + points)) + f" on its tip ({time.time() - t0:.0f} s)"
     what = " and ".join(([f"{', '.join(made)}'s records"] if made else [])
                         + ([f"{', '.join(stale)}'s points and pace parts"] if stale else []))
@@ -3257,7 +3353,11 @@ def apart(own, theirs, reached_of=None):
     return reached is not None and not reached
 
 
-SECOND_APART = os.environ.get("LAND_SECOND_APART", "1")  # (Stage 765) 0: a second game lane takes the oldest, as before
+# (Stage 765) 1: a second game lane takes only branches apart from its first lane's train. (Stage 872, docs/TDD_872_SECOND_
+# LANE_NOT_APART.md) 0 now: almost every game change reaches lab_tests, so none was apart (01:15 on 12-23: 0 of 10 queued
+# beside a train of 17) and the second lane made no game train after 848 turned it on. Its train is gated beside the
+# first's; where the first's land reaches it, it is made again on the new main and gated again, from the gate's cache
+SECOND_APART = os.environ.get("LAND_SECOND_APART", "0")
 
 
 def apart_from(entries, theirs, main, changed_of=None, reached_of=None):
@@ -3333,11 +3433,23 @@ TIP_ON_MAIN = {}  # (tip, main) -> whether main has the tip
 ON_MAIN_DROP = os.environ.get("LAND_ON_MAIN_DROP", "1")  # 0: never (the conductor's cases queue this tree's own HEAD)
 
 
+def merges_nothing(tip, main):
+    """(Stage 877; Watch, 2026-12-23: 859 landed three times, twice changing no file) Whether TIP merged into MAIN
+    leaves MAIN's tree as it is: a tip that only merged main in after its stage landed. A conflict: not nothing."""
+    r = L.git("merge-tree", "--write-tree", main, tip, check=False)
+    if r.returncode != 0:
+        return False
+    tree = (r.stdout or "").split("\n", 1)[0].strip()
+    return bool(tree) and tree == L.out("rev-parse", f"{main}^{{tree}}")
+
+
 def already_on_main(items, main, is_ancestor=None):
-    """(Stage 869) The ITEMS whose tip MAIN has: each dequeued here, told, its outcome landed."""
+    """(Stage 869) The ITEMS whose tip MAIN has: each dequeued here, told, its outcome landed. (Stage 877) And those
+    whose merge would change no file on MAIN (merges_nothing)."""
     if not main:
         return []
-    is_ancestor = is_ancestor or (lambda tip: L.git("merge-base", "--is-ancestor", tip, main, check=False).returncode == 0)
+    is_ancestor = is_ancestor or (lambda tip: L.git("merge-base", "--is-ancestor", tip, main, check=False).returncode == 0
+                                  or merges_nothing(tip, main))
     gone = []
     for e in items:
         k = (e.get("tip"), main)
@@ -3349,7 +3461,8 @@ def already_on_main(items, main, is_ancestor=None):
         with Queue() as q:
             q.items = dequeued(q.items, {e["branch"] for e in gone})
         for e in gone:
-            log(f"{e['branch']}: its tip {e['tip'][:9]} is on main's {main[:9]} already: out of the queue, landed (Stage 869)")
+            log(f"{e['branch']}: its tip {e['tip'][:9]} is on main's {main[:9]} already, or its merge changes no file there: "
+                "out of the queue, landed (Stages 869, 877)")
             outcome(e["branch"], "landed", train_note="on main already: not landed again")
     return gone
 
@@ -3647,6 +3760,8 @@ def conduct(args=None, restart=None, poll_s=None, lane_of=None, hand=None):
         if main and ON_MAIN_DROP == "1":  # (Stage 869) a tip main has already: dequeued, never landed again
             landed_ = {e["branch"] for e in already_on_main([e for e in items if e["branch"] not in busy], main)}
             items = [e for e in items if e["branch"] not in landed_]
+        queued_now = {e["branch"] for e in items}
+        items = [e for e in items if not held_behind(e, queued_now)]  # (Stage 859) behind a branch still queued
         if DIRECT == "1" and main and "direct" not in alive:  # (Stage 771) one branch its own gate passed, landed alone
             kinds = {e["branch"]: (lane_of or (lambda x: lane_of_entry(x, main)))(e) for e in items}
             tried = [(e, kinds[e["branch"]]) for e in items if e["branch"] not in busy and not e.get("red")
@@ -3683,6 +3798,8 @@ def conduct(args=None, restart=None, poll_s=None, lane_of=None, hand=None):
                         apart_known = False
                     # (Stage 848) a train of those apart, the highest priority first, up to TRAIN_MOST
                     entries = lane(entries) if SECOND_BATCH == "1" and apart_known else entries[:1]
+                elif kind_of(which) == "game" and SECOND_BATCH == "1":
+                    entries = lane(entries)  # (Stage 872) a train of the next, apart or not
                 else:
                     entries = entries[:1]
             entries = [e for e in entries if e["branch"] in claim(which, [e["branch"] for e in entries])]
@@ -4415,6 +4532,8 @@ def self_tests():
     self_test_854()
     self_test_852()
     self_test_869()
+    self_test_873()
+    self_test_859()
     self_test_814()
     self_test_835()
     self_test_841()
@@ -5052,6 +5171,12 @@ def self_test_852():
         globals().update(LAND_OWN_GATE=saved[1], DRY=saved[2])
 
 
+def self_test_859():
+    """(Stage 859) A branch queued behind another waits until that one has left the queue."""
+    a, b = {"branch": "stage-a"}, {"branch": "stage-b", "behind": ["stage-a"]}
+    assert held_behind(b, {"stage-a", "stage-b"}) and not held_behind(b, {"stage-b"}) and not held_behind(a, {"stage-a"})
+
+
 def self_test_869():
     """(Stage 869) A queued tip main has already: out of the queue, landed; another stays."""
     import contextlib
@@ -5072,12 +5197,42 @@ def self_test_869():
                 assert [e["branch"] for e in q.items] == ["stage-2"], q.items
             assert L.load_state("stage-1").get("train") == "landed"
             assert already_on_main(items, "", is_ancestor=lambda tip: 1 / 0) == [], "no main: nothing told"
+            # (Stage 877) 859's tip that only merged main in (dc60ac0f4) changes nothing on 50d61e233; 859's own did
+            have = lambda c: L.git("cat-file", "-e", f"{c}^{{commit}}", check=False).returncode == 0
+            if all(have(c) for c in ("dc60ac0f4", "50d61e233", "720eafcc8", "283ae8661")):  # (not in a shallow checkout)
+                assert merges_nothing("dc60ac0f4", "50d61e233") and not merges_nothing("283ae8661", "720eafcc8")
         finally:
             TIP_ON_MAIN.clear()
             if saved is None:
                 os.environ.pop("LAND_STATE_DIR", None)
             else:
                 os.environ["LAND_STATE_DIR"] = saved
+
+
+def self_test_873():
+    """(Stage 873) A train's refused pace parts checked again beside main's own tip's; main's own told once a text."""
+    import contextlib
+    import io
+    moved = ["alum, solubility: pace's parts not made: of the record's; part 1: at 100x: work_all 1.38 of the record's"]
+    asked = []
+    with contextlib.redirect_stdout(io.StringIO()):
+        L.PARTS_BESIDE.clear()
+        assert main_beside("S", "M", moved, measure=lambda m, ids, run: asked.append(sorted(ids)) or "f.json")
+        assert L.PARTS_BESIDE == {"S": "f.json"} and asked == [["alum", "solubility"]]
+        assert not main_beside("S", "M", moved, measure=lambda *a: "g.json"), "once a scratch"
+        L.PARTS_BESIDE.clear()
+        assert not main_beside("S", "M", moved, measure=lambda *a: None) and not L.PARTS_BESIDE, "not known: as before"
+        assert not main_beside("S", "M", moved + ["x: the golden record moved"], measure=lambda *a: "f.json")
+        assert not main_beside("S", "M", [], measure=lambda *a: "f.json")
+        assert L.parts_argv("T", "tool", ["alum"])[-1] == "alum"
+        L.PARTS_BESIDE["T"] = "f.json"
+        assert L.parts_argv("T", "tool", ["alum"])[-2:] == ["--beside", "f.json"]
+        L.parts_said("T", "check_pace: main's own: alum part 1: work_all 1.38 of the record's (x)\ncheck_pace: alum: 4 parts")
+        told = []
+        assert main_owes_told("T", "M", told.append) == ["alum"] and told == [
+            "main: alum: pace parts over the record's (a train's check, Stage 873)"], told
+        assert main_owes_told("T", "M", told.append) == [] and len(told) == 1
+        L.PARTS_BESIDE.clear()
 
 
 def self_test_814():

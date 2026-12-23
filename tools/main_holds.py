@@ -96,6 +96,13 @@ def causes_of(name, said):
     return out or {name: 0.0}
 
 
+def refused(said):
+    """(Stage 876) Why a hold's run played nothing, by what it printed (a GPU run's snapshot refused, the slots refused):
+    a tool's error, which says nothing of the hold; None where it played."""
+    m = re.search(r"^(?:gpu_snapshot: refused: |!! slots: )(.*)$", said, re.M)
+    return m[1][:200] if m else None
+
+
 def ledger_entry():
     """(Stage 868) The error ledger's open main_hold (tools/errors.py, Stage 849), {} where there is none."""
     p = os.environ.get("ERRORS_LEDGER") or os.path.join(os.path.dirname(cache_dir()), "errors", "ledger.json")
@@ -134,16 +141,21 @@ def hold_once(sha, held, changed, run, tell, log, asked=None, entry=None, lands=
         log(f"main_holds: {sha[:9]}: {name} ({' '.join(argv[2:3])})")
         rc = run(argv)
         rc, said = rc if isinstance(rc, tuple) else (rc, "")
-        if rc != 0:
+        why_not = refused(said) if rc != 0 else None
+        if why_not:
+            state["failed"].append(f"{name} (not played, a tool's error)")
+            causes[f"{name} not played: {why_not}"] = 0.0
+        elif rc != 0:
             state["failed"].append(name)
             causes.update(causes_of(name, said))
     if state["failed"]:
         why = ask_why(causes, asked, (ledger_entry if entry is None else entry)(), lands(asked["sha"], sha) if asked else [])
         if why:
-            stages = lands(held, sha)
+            stages, tool = lands(held, sha), all("not played" in c for c in causes)
             tell(f"ALARM: main's {', '.join(state['failed'])} hold failed at {sha[:9]} "
                  f"({', '.join(c + (f' {r:.2f} of its record' if r else '') for c, r in sorted(causes.items()))}; {why}), after the "
                  f"lands of Stage {', '.join(stages) or '?'} (since {str(held)[:9]} last held); its lines: {path('holds.log')}",
+                 "a fix of the tool that refused it: no stage has moved the hold" if tool else
                  "a fix-forward stage by the stage that moved it (a slower pace record only with the user's word)")
             state["asked"] = {"causes": causes, "sha": sha}
         else:  # (what holds again is forgotten; what still fails keeps the figure it was asked with, so none creeps up)
@@ -259,6 +271,14 @@ def self_test():
     assert land("b2", both) is None
     assert land("b3", "") is None and state["asked"] is None and state["held"] == "b3"
     assert "new" in land("b4", one)
+    # (Stage 876) a hold refused is a tool's error, not the hold's; it is held no further, and asked as one
+    no = "ninja: no work to do.\ngpu_snapshot: refused: the extension (12-23 00:45) is older than native/CMakeLists.txt\nmake: *** Error 1\n"
+    assert refused(no).startswith("the extension") and refused("!! slots: x would take 6 min") and refused(both) is None
+    state.clear()
+    said = land("c1", no)
+    assert "not played: the extension" in said and "a tool's error" in said and "fix of the tool" in told[-1][1], told[-1]
+    assert "held" not in state and state["failed"] == ["pace (not played, a tool's error)"]
+    assert "new: pace beer" in land("c2", one) and "fix-forward" in told[-1][1]  # (played, and dearer: the hold's own)
     os.environ["ERRORS_LEDGER"] = os.path.join(d, "none.json")
     assert ledger_entry() == {}
     json.dump({"open": {"main_hold": {"owner": "Mishap"}}}, open(os.environ["ERRORS_LEDGER"], "w"))
