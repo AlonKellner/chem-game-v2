@@ -3,10 +3,11 @@
 {"digest":"57359603b52ea66c0a962b22dd4108de45edb51be900baac3e7740a26891516e","do":"step 3: Into the flask","i":2,"step":200}
 {"digest":"80629854e6613daeec3aadc3c53ec6245439292935e1346e678167b99e744270","do":"step 4: Until it is empty","i":3,"step":2351}
 {"digest":"964bfeb46927189d53e16ae5a7dd08db619b7957f19083c7be0df3d31c68059a","do":"step 5: The burette over the flask","i":4,"step":2351}
-{"digest":"43990c0939ac3db2506b04a10792989a593999e1d606e8e9d5ca728a5248669d","do":"step 6: Open the tap","i":5,"step":2351}
-{"digest":"646b831f990c66205f67443d39531274f51216d0f0504bcc22242481e20c0e3f","do":"step 7: Nearly there","i":6,"step":2400}
-{"digest":"c9b60f608b2e5019b21d6d9163f024cb2cf7acda286aa65ff47e6d09d3fab5fd","do":"step 8: Shut it","i":7,"step":2400}
-{"digest":"011cf2fcb030c767ef04462c178ae450acbf731e8291ab276028f83a8f56b37a","do":"step 9: Drop by drop","i":8,"step":2400}
-{"digest":"337e99f3ebf2e88ea403785eed64df6d0ca2241b5e39f013137c1adc2563140d","do":"step 10: The end point","i":9,"step":2612}
-{"digest":"7fa2f514b70cf925a2a5d22b26bf3cd76afe92dc2875f70c854cbf8eab7013b9","do":"step 11: Shut it, read it","i":10,"step":2612}
-{"digest":"7fa2f514b70cf925a2a5d22b26bf3cd76afe92dc2875f70c854cbf8eab7013b9","do":"the report","i":11,"step":2612}
+{"digest":"b58672c2e5698867dbbae5913e63906f41bff8c90cea2b15a967b77dd6f07f79","do":"step 6: Stirred","i":5,"step":2351}
+{"digest":"e8efab4b64556c233d7a2019f8f1410f15809e3467f2bad54e6cf3ef6af72fdc","do":"step 7: Open the tap","i":6,"step":2351}
+{"digest":"1f2ccf0617967eced883a0db01af174915f9dccafaa7d54308045d0d2fb75b14","do":"step 8: Nearly there","i":7,"step":2400}
+{"digest":"864383757785d8a88509e1a323d167ed75ccec9605a397f76dc3ac3c4bfb727b","do":"step 9: Shut it","i":8,"step":2400}
+{"digest":"343e132d13ba8d5724619126f2812eb5f217c36ea3aad97fb9de6e47277ffe32","do":"step 10: Drop by drop","i":9,"step":2400}
+{"digest":"01128f2407d70342af3e2819856aa0865ae764f22e27cdffbdde28ee4874b97b","do":"step 11: The end point","i":10,"step":2612}
+{"digest":"0cf60b3206c5036b70b12d6087802257b1895039969ef04ee150793a0fc06190","do":"step 12: Shut it, read it","i":11,"step":2612}
+{"digest":"0cf60b3206c5036b70b12d6087802257b1895039969ef04ee150793a0fc06190","do":"the report","i":12,"step":2612}

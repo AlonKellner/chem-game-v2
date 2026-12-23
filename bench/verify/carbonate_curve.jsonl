@@ -2,11 +2,12 @@
 {"digest":"eec42b2302f9b228f263a54e5f27cdf0fb55d2216936aab0a650e1a9d5e275f2","do":"step 2: Until it is empty","i":1,"step":2157}
 {"digest":"e2258c703a4046a9e85718700d34f7724c390854d3fa4e7e1593aac45af4887d","do":"step 3: Phenolphthalein","i":2,"step":2158}
 {"digest":"a86024c681687871a9dd3121bc949cd6c3a4e433f58d2051c83a7f4a8d1fe658","do":"step 4: Fill the burette","i":3,"step":2370}
-{"digest":"a86024c681687871a9dd3121bc949cd6c3a4e433f58d2051c83a7f4a8d1fe658","do":"step 5: Log the pH","i":4,"step":2370}
-{"digest":"a86024c681687871a9dd3121bc949cd6c3a4e433f58d2051c83a7f4a8d1fe658","do":"step 6: Log the burette","i":5,"step":2370}
-{"digest":"c2376479e8dd4cc922b63ba7d13ee804aaf13233d299863c6e26330da134e163","do":"step 7: A slow stream","i":6,"step":2370}
-{"digest":"f2a804228ecd9f75d2c0b8c6752aaabc41c06e4cc01af2bbf9f1ecba8977181b","do":"step 8: The pink goes","i":7,"step":2582}
-{"digest":"cfcee022801f03694e638903dc1f995d4037daa53c2627fa84b51ddb3a4ecabb","do":"step 9: Methyl red","i":8,"step":2583}
-{"digest":"07a2c3d27a713d9d6315da69f5f1b2b1f3df31805fcb5a99c0e3f32c9981bbf9","do":"step 10: Past it","i":9,"step":2722}
-{"digest":"92b3ad64b553949909c7a29ea08bef1767599139fdc1b9b1da3c631d836d220c","do":"step 11: Shut it","i":10,"step":2722}
-{"digest":"92b3ad64b553949909c7a29ea08bef1767599139fdc1b9b1da3c631d836d220c","do":"the report","i":11,"step":2722}
+{"digest":"bb1d38e44def409c97311f722e065dedf88be4e4ca20369e9ae5d72f4eee4c09","do":"step 5: Stirred","i":4,"step":2370}
+{"digest":"bb1d38e44def409c97311f722e065dedf88be4e4ca20369e9ae5d72f4eee4c09","do":"step 6: Log the pH","i":5,"step":2370}
+{"digest":"bb1d38e44def409c97311f722e065dedf88be4e4ca20369e9ae5d72f4eee4c09","do":"step 7: Log the burette","i":6,"step":2370}
+{"digest":"064ff507a6c2399f356b05f82e584e760b32481d649509736e24c7866939c67b","do":"step 8: A slow stream","i":7,"step":2370}
+{"digest":"dfada9e3b80fb3238945d50fb2fb2eccd0dcb6ab5c88fbbf1aaf7d93a4b06dfb","do":"step 9: The pink goes","i":8,"step":2582}
+{"digest":"eec1f2c723638a932879994e192f766b643048562c1acfadc73ced62a6790605","do":"step 10: Methyl red","i":9,"step":2583}
+{"digest":"3d3e5bc063e4d0b8ae8fc7010e5ca38fd8adbf5490fbcfd6343f086a23197ac3","do":"step 11: Past it","i":10,"step":2722}
+{"digest":"cc8849430661a9c7f035b8bb64764e38fdf22ac1f002cdc8f719f568fd7f9af7","do":"step 12: Shut it","i":11,"step":2722}
+{"digest":"cc8849430661a9c7f035b8bb64764e38fdf22ac1f002cdc8f719f568fd7f9af7","do":"the report","i":12,"step":2722}
