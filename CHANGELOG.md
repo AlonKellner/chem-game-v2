@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-23, Stage 867; a boil-over's warning for less)
-
-- `docs/TDD_867_BOILOVER_PACE.md` (a fix forward of Stage 768; GAME_SPEC §11 "Boiling over"): a cool vessel's warning
-  before it boils read from the heat coming into it, its floor not read; main's pace hold green again (beer, salts_ph, kc
-  at 100x within their records). No behaviour change: no digest moves.
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -27,6 +21,12 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.877.5 (2026-12-23, Stage 867; a boil-over's warning for less)
+
+- `docs/TDD_867_BOILOVER_PACE.md` (a fix forward of Stage 768; GAME_SPEC §11 "Boiling over"): a cool vessel's warning
+  before it boils read from the heat coming into it, its floor not read; main's pace hold green again (beer, salts_ph, kc
+  at 100x within their records). No behaviour change: no digest moves.
 
 ## 0.877.4 (2026-12-23, Stage 865; an optics-only scene is verified by its id again)
 
