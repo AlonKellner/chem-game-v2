@@ -533,11 +533,7 @@
 				"work_most": 1555832057
 			},
 			"work_all": 4346560035,
-			"work_most": 2312905968,
-			"owed": {
-				"why": "Stage 830: oxygen dissolved in the water, 8 % a step; accepted as owed (the inbox, on the user's behalf, 2026-12-23, question 879); Speed owes the fix, the reactions of a cell sharing the solution state they read",
-				"work_all": 5544982983
-			}
+			"work_most": 2312905968
 		},
 		"dumas": {
 			"all_steps": 3666,
@@ -1006,10 +1002,9 @@
 			},
 			"owed": {
 				"why": "Stage 890: five iron(II) oxidations, each reading the solution anew; accepted as owed (the inbox, on the user's behalf, 2026-12-23, question 879); Speed owes the fix, the reactions of a cell sharing the solution state they read",
-				"work_most": 641480772,
 				"x100": {
-					"work_all": 1716846661,
-					"work_most": 148940672
+					"work_all": 1647776821,
+					"work_most": 141111467
 				}
 			}
 		},
