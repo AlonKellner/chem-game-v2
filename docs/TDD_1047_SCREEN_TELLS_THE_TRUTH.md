@@ -31,7 +31,7 @@ square; 34,24 lay below the screen at that view.
 - oil_and_water's report, the details open on it: no `record:` element in the tree.
 - flames step 5, sodium in the flame: the burner's element says "its flame coloured orange".
 
-Each fails on main (run named in the ask).
+Each fails on main (run 51424302271): two buttons named "purity"; "Not now"; five record buttons under the report; no flame colour.
 
 ## 4. Left
 
