@@ -28,6 +28,9 @@
   ci.py trains-first N
       (Stage 1013; smooth.yml, before its N walks) returns once no job of a train's gate waits for a runner, 10 minutes at
       most; a gate's and a remote run's plan hold so by themselves (commit_gate.trains_first)
+  ci.py early-results SHA TREE DIR
+      (Stage 1010; gate.yml on land/train-moved*, before the plan) a train's tip its records moved, pushed at once:
+      its early run's finished shards' results (results-TREE-full-linux-K) into DIR, merged into this run's state
   ci.py branch-states REF TREE LEVEL DIR
       (Stage 305; gate.yml on a stage's branch or its pre-land) the branch's newest runs' gate states (the artifact
       gate-state-TREE-LEVEL; a pre-land's land/stage-N also its stage-N's commit gate's) joined to this run's: the
@@ -682,6 +685,59 @@ def cancel_landed(sha, runs=None, inside=None, cancel=None):
     return gone
 
 
+CACHE_KEPT_S = 3600  # (Stage 1007) an older cache stays this long beside its successor: a job may be reading it
+
+
+def caches_spent(caches, now):
+    """(Stage 1007) Of main's compiler CACHES (GitHub's rows) those a newer one of the same kind replaced CACHE_KEPT_S ago
+    or more: a restore takes a kind's newest, so they are read no more. GitHub keeps 10 GB a repository and drops what was
+    read longest ago: 3.2 GB of these were kept on 2026-12-23, and Windows', read every six hours, was not."""
+    kinds = {}
+    for c in caches:
+        m = re.fullmatch(r"(ccache(?:-[a-z]+)+)-[0-9a-f].*", c.get("key") or "")
+        if m and c.get("ref") == "refs/heads/main":
+            kinds.setdefault(m.group(1), []).append(c)
+    out = []
+    for rows in kinds.values():
+        rows.sort(key=lambda c: c["created_at"], reverse=True)
+        made = iso_s(rows[0]["created_at"][:19] + "Z")  # (a cache's time has fractions)
+        out += rows[1:] if now - made >= CACHE_KEPT_S else rows[2:]
+    return out
+
+
+def caches_trim(now=None, caches=None, delete=None):
+    """(Stage 1007) caches_spent's, deleted (main.yml, after a land)."""
+    if caches is None:
+        caches = json.loads(gh("api", f"repos/{repo()}/actions/caches?per_page=100&key=ccache-&ref=refs/heads/main")).get("actions_caches", [])
+    delete = delete or (lambda id_: gh("api", "-X", "DELETE", f"repos/{repo()}/actions/caches/{id_}"))
+    gone = []
+    for c in caches_spent(caches, now or time.time()):
+        try:
+            delete(c["id"])
+            gone.append(c["key"])
+        except Exception as e:  # (gone meanwhile)
+            print(f"ci: cache {c['key']} not deleted ({str(e)[:120]})", file=sys.stderr)
+    print(f"ci: caches-trim: {len(gone)} replaced by a newer: {', '.join(gone) or 'none'}")
+    return gone
+
+
+def self_test_1007():
+    """(Stage 1007) The older caches of a kind go once the newest has stood an hour; kinds apart, main's alone."""
+    row = lambda id_, key, at, ref="refs/heads/main": {"id": id_, "key": key, "created_at": f"2026-12-23T{at}:52.644405Z", "ref": ref}
+    rows = [row(1, "ccache-linux-20261223-3", "12:00"), row(2, "ccache-linux-20261223-4", "16:20"),
+            row(3, "ccache-ext-linux-20261223-4", "16:34"), row(4, "ccache-windows-51371895609-1", "17:25"),
+            row(5, "ccache-windows-51300000000-1", "09:44"), row(6, "ccache-windows-51200000000-1", "03:44"),
+            row(7, "ccache-linux-20261223-2", "08:00", "refs/heads/x"), row(8, "gate-state-core-full-1-1", "01:00")]
+    now = iso_s("2026-12-23T18:00:00Z")
+    # (Windows' newest is 35 min old: the one before it is kept yet, the third not)
+    assert sorted(c["id"] for c in caches_spent(rows, now)) == [1, 6], caches_spent(rows, now)
+    import contextlib
+    import io
+    asked = []
+    with contextlib.redirect_stdout(io.StringIO()):
+        assert caches_trim(now, rows, asked.append) == ["ccache-linux-20261223-3", "ccache-windows-51200000000-1"] and asked == [1, 6]
+
+
 def main_red(runs=None, jobs=None):
     """(Stage 393) Whether main is red by verify-main: its newest run that judged main (its verdict job passed or
     failed; a run of `decide` alone, a cancelled one, judge nothing) failed. (red, run's id or None)."""
@@ -972,6 +1028,30 @@ def workflow_faults(flows):
     return out
 
 
+def self_test_1010():
+    """(Stage 1010) A moved tip's run takes its early run's finished shards: the run on its train's ref under it, not one
+    on another tip, and nothing off a moved ref."""
+    import contextlib, io, tempfile
+    api = {"branch=land/train-2&": {"workflow_runs": [{"id": 7, "head_sha": "other"}, {"id": 5, "head_sha": "early"}]},
+           "compare/other...tip": {"behind_by": 3, "ahead_by": 2}, "compare/early...tip": {"behind_by": 0, "ahead_by": 1},
+           "runs/5/artifacts": {"artifacts": [{"name": "results-core-full-linux-0"}, {"name": "results-core-full-linux-3"},
+                                              {"name": "results-asan-full-linux-1"}, {"name": "gate-state-core-full"},
+                                              {"name": "results-core-full-linux-9", "expired": True}]}}
+    look = lambda path: next(v for k, v in api.items() if k in path)
+    merged = []
+
+    def fetch(run, name, d):
+        os.makedirs(d, exist_ok=True)
+        open(os.path.join(d, name[-1] + ".json"), "w").write("{}")
+    with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
+        got = early_results("tip", "core", d, "refs/heads/land/train-moved-2", look, fetch, merged.extend)
+        assert got == [(5, ["results-core-full-linux-0", "results-core-full-linux-3"])], got
+        assert sorted(os.path.basename(f) for f in merged) == ["0.json", "3.json"], merged
+        assert early_results("tip", "core", d, "refs/heads/land/train-2", look, fetch, merged.extend) == []
+    assert "land/train-moved" in TRAIN_REFS and "land/train-moved-2" in GAME_REFS
+    assert objects_who("land/train-moved2") == "train"
+
+
 def self_test():
     self_test_682()
     """The pure parts: a check's name, a run's id, a land's gated run, the shadow's folding and agreement."""
@@ -1050,7 +1130,7 @@ def self_test():
                                                         {"id": 91, "created_at": "2026-12-08T08:00:00Z"}]},
                # (Stage 309) a stacked train's run, between the two
                "branch=land/train2&": {"workflow_runs": [{"id": 95, "created_at": "2026-12-08T09:00:00Z"}]},
-               "branch=land/train-tools": {}, "branch=land/train-2": {},  # (Stage 375) the tooling lane's trains: none here
+               "branch=land/train-tools": {}, "branch=land/train-2": {}, "branch=land/train-moved": {},  # (Stage 375) the tooling lane's trains: none here
                # (Stage 346) each stage's own commit gate: a cancelled one passed over, the newest finished taken
                "branch=stage-7&": {"workflow_runs": [{"id": 78, "conclusion": "cancelled"}, {"id": 77, "conclusion": "failure"}]},
                "branch=stage-8&": {"workflow_runs": []}}
@@ -1070,7 +1150,7 @@ def self_test():
         assert timed == [[os.path.join(d, "times-77", "gate_cache.json")]], timed
     with tempfile.TemporaryDirectory() as d:  # (Stage 298) a pre-land: no stages of its own, the newest trains' states
         api = {"commits?sha=main": [], "compare": {"commits": [{"commit": {"message": "Stage 9: main merged"}}]},
-               "branch=land/train&": {"workflow_runs": [{"id": 92}]}, "branch=land/train2&": {}, "branch=land/train-tools": {}, "branch=land/train-2": {}}
+               "branch=land/train&": {"workflow_runs": [{"id": 92}]}, "branch=land/train2&": {}, "branch=land/train-tools": {}, "branch=land/train-2": {}, "branch=land/train-moved": {}}
         joined = []
         with contextlib.redirect_stdout(io.StringIO()):
             got = train_states("p", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
@@ -1080,7 +1160,7 @@ def self_test():
         api = {"commits?sha=main": [], "compare": {"commits": [{"commit": {"message": "Stage 9: main merged"}}]},
                "branch=land/train&status=cancelled": {"workflow_runs": [{"id": 93, "created_at": "2026-12-08T12:00:00Z"}]},
                "branch=land/train&": {"workflow_runs": [{"id": 92, "created_at": "2026-12-08T10:00:00Z"}]},
-               "branch=land/train2&": {}, "branch=land/train-tools": {}, "branch=land/train-2": {}}
+               "branch=land/train2&": {}, "branch=land/train-tools": {}, "branch=land/train-2": {}, "branch=land/train-moved": {}}
         joined = []
         with contextlib.redirect_stdout(io.StringIO()):
             got = train_states("p", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
@@ -1090,7 +1170,7 @@ def self_test():
         # six trains' states (a carried train's among them, its tip not main's), its ref's own
         trains = [{"id": 170 + k, "created_at": f"2026-12-14T1{k}:00:00Z"} for k in reversed(range(8))]  # (newest first)
         api = {"commits?sha=main": [], "compare": {"commits": []}, "branch=land/train&status=success": {"workflow_runs": trains},
-               "branch=land/train&status=cancelled": {}, "branch=land/train2&": {}, "branch=land/train-tools": {}, "branch=land/train-2": {}}
+               "branch=land/train&status=cancelled": {}, "branch=land/train2&": {}, "branch=land/train-tools": {}, "branch=land/train-2": {}, "branch=land/train-moved": {}}
         with contextlib.redirect_stdout(io.StringIO()):
             got = train_states("m", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
                                lambda files: None, recent=recent_trains("refs/heads/main"), timed=lambda files: None,
@@ -1102,7 +1182,7 @@ def self_test():
                "branch=land/stage-9&": {"workflow_runs": []},
                "branch=land/train2&status=completed": {"workflow_runs": [{"id": 300}, {"id": 296, "conclusion": "failure"}]},
                "branch=land/train&": {"workflow_runs": [{"id": 92, "created_at": "2026-12-08T10:00:00Z"}]},
-               "branch=land/train2&": {}, "branch=land/train-tools": {}, "branch=land/train-2": {}, "branch=stage-9&": {}}
+               "branch=land/train2&": {}, "branch=land/train-tools": {}, "branch=land/train-2": {}, "branch=land/train-moved": {}, "branch=stage-9&": {}}
         joined = []
         with contextlib.redirect_stdout(io.StringIO()):
             got = train_states("p", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
@@ -1119,7 +1199,7 @@ def self_test():
                                        "Merge Stage 23: d", "Merge Stage 24: too old"), "compare": {"commits": msg("Merge Stage 7: a")},
                "branch=land/stage-7&": {}, "branch=stage-7&": {"workflow_runs": [{"id": 77, "conclusion": "success"}]},
                **{f"branch=stage-{n}&": {"workflow_runs": [{"id": 77, "conclusion": "success"}] if n == 20 else []} for n in (20, 21, 22, 23)},
-               "branch=land/train&": {}, "branch=land/train2&": {}, "branch=land/train-tools": {}, "branch=land/train-2": {}}
+               "branch=land/train&": {}, "branch=land/train2&": {}, "branch=land/train-tools": {}, "branch=land/train-2": {}, "branch=land/train-moved": {}}
         asked, joined = [], []
 
         def look(path):
@@ -1156,11 +1236,13 @@ def self_test():
     self_test_391()
     self_test_893()
     self_test_857()
+    self_test_1007()
     self_test_642()
     self_test_393()
     self_test_486()
     self_test_543()
     self_test_626()
+    self_test_1010()
     print("ci: self-test ok")
     return 0
 
@@ -1513,7 +1595,9 @@ def recent_trains(ref):
     return RECENT_MAIN if ref == "refs/heads/main" else RECENT_TRAINS
 
 
-TRAIN_REFS = ("land/train", "land/train2", "land/train-tools", "land/train-tools2", "land/train-2", "land/train-tools-2")  # (Stage 309) a train, and one stacked on it; (Stage 375) the tooling lane's; (Stage 743) the second lanes'
+# (Stage 1010) a game train's tip its records moved, pushed at once beside its early run (tools/train.py moved_ref)
+MOVED_REFS = ("land/train-moved", "land/train-moved2", "land/train-moved-2")
+TRAIN_REFS = ("land/train", "land/train2", "land/train-tools", "land/train-tools2", "land/train-2", "land/train-tools-2") + MOVED_REFS  # (Stage 309) a train, and one stacked on it; (Stage 375) the tooling lane's; (Stage 743) the second lanes'
 
 
 def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=RECENT_TRAINS, timed=None, own_ref=None,
@@ -1651,9 +1735,72 @@ def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=R
 
 # (Stage 903, docs/TDD_903_TRAINS_PASSES.md) the trains whose passes a branch's gate starts from: the newest of the game's
 # lanes (a tooling train runs next to nothing, and its state holds none of what the game's passed)
-GAME_REFS = ("land/train", "land/train2", "land/train-2")
+GAME_REFS = ("land/train", "land/train2", "land/train-2") + MOVED_REFS  # (Stage 1010) the moved tips' too
 BRANCH_TRAINS = 4
 BRANCH_RUNS = 3  # (Stage 305) a branch's newest finished runs looked in for its gate state
+
+
+EARLY_BACK = 4  # (Stage 1010) the records' commits a moved tip is at most past its early run's
+
+
+def early_results(sha, tree, outdir, ref=None, lookup=None, fetch=None, merge=None):
+    """(Stage 1010) A tip its records moved (REF a moved ref, MOVED_REFS): its early run (on its train's own ref, on an
+    ancestor of SHA at most EARLY_BACK commits back), and what that run's shards have finished by now
+    (results-TREE-full-linux-K, each uploaded at its shard's end) merged into this run's state as the verdict merges
+    them (gate_cache merge-state), so the plan leaves what they passed: [(run, [artifact])]. A shard that ends after the
+    plan saves nothing. A pass is of its key: an entry whose inputs the records moved runs again."""
+    ref = os.environ.get("GITHUB_REF", "") if ref is None else ref
+    name = ref[len("refs/heads/"):] if ref.startswith("refs/heads/") else ref
+    if name not in MOVED_REFS:
+        return []
+    base = name.replace("land/train-moved", "land/train", 1)
+    r = os.environ.get("GITHUB_REPOSITORY") or repo()
+    lookup = lookup or (lambda path: json.loads(gh("api", path)))
+    fetch = fetch or (lambda run, n, d: gh("run", "download", str(run), "-R", r, "-n", n, "-D", d))
+
+    def merge_default(files):
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import gate_cache
+        return gate_cache.merge_state(files)
+    merge = merge or merge_default
+    try:
+        runs = lookup(f"repos/{r}/actions/workflows/preland.yml/runs?branch={base}&per_page=3").get("workflow_runs") or []
+    except Offline as e:
+        print(f"ci: early-results: {base}'s runs not read ({e})", flush=True)
+        return []
+    for w in runs:
+        head = w.get("head_sha")
+        if not head or not w.get("id") or head == sha:
+            continue
+        try:
+            cmp = lookup(f"repos/{r}/compare/{head}...{sha}")
+        except Offline:
+            continue
+        if cmp.get("behind_by") != 0 or not 0 < int(cmp.get("ahead_by") or 0) <= EARLY_BACK:
+            continue
+        try:
+            arts = lookup(f"repos/{r}/actions/runs/{w['id']}/artifacts?per_page=100").get("artifacts") or []
+        except Offline as e:
+            print(f"ci: early-results: run {w['id']}'s artifacts not read ({e})", flush=True)
+            return []
+        names = sorted(a["name"] for a in arts if str(a.get("name", "")).startswith(f"results-{tree}-full-linux-")
+                       and not a.get("expired"))
+        files = []
+        for n in names:
+            d = os.path.join(outdir, n)
+            try:
+                fetch(w["id"], n, d)
+            except Offline as e:
+                print(f"ci: early-results: {n} not had ({e})", flush=True)
+                continue
+            files += sorted(os.path.join(d, f) for f in os.listdir(d) if f.endswith(".json")) if os.path.isdir(d) else []
+        if files:
+            merge(files)  # (its 1 where an entry failed: a failure is the early run's, not this one's)
+        print(f"ci: early-results: the early run {w['id']} on {head[:9]}: {len(names)} shards finished, "
+              f"{len(files)} results merged", flush=True)
+        return [(w["id"], names)]
+    print(f"ci: early-results: no early run on {base} under {sha[:9]}", flush=True)
+    return []
 
 
 def branch_states(ref, tree, level, outdir, lookup=None, fetch=None, join=None, own=None):
@@ -2205,7 +2352,7 @@ def self_test_903():
         ref = re.search(r"branch=([^&]+)", path)[1]
         if ref == "stage-9":
             return {"workflow_runs": [{"id": 90}]}
-        return {"workflow_runs": [{"id": i, "created_at": t} for i, t in at[ref]] if "status=success" in path else []}
+        return {"workflow_runs": [{"id": i, "created_at": t} for i, t in at.get(ref, [])] if "status=success" in path else []}
 
     def fetch(run, name, out):
         if run == 5:
@@ -2846,6 +2993,9 @@ def main(argv):
         if argv[0] == "train-states" and len(argv) == 4:
             train_states(*argv[1:], recent=recent_trains(os.environ.get("GITHUB_REF", "")))
             return 0
+        if argv[0] == "early-results" and len(argv) == 4:  # (Stage 1010)
+            early_results(*argv[1:])
+            return 0
         if argv[0] == "branch-states" and len(argv) == 5:
             branch_states(*argv[1:])
             return 0
@@ -2882,6 +3032,9 @@ def main(argv):
             return 0
         if argv[0] == "cancel-landed" and len(argv) == 2:
             cancel_landed(argv[1])
+            return 0
+        if argv[0] == "caches-trim" and len(argv) == 1:
+            caches_trim()
             return 0
         if argv[0] == "main-red" and len(argv) == 1:
             red, run = main_red()
