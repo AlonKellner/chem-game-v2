@@ -1,17 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-21, Stage 679; the lab across the screen, its panels behind booknotes)
-
-- `docs/TDD_679_SCREEN_UX.md`, GAME_SPEC §13.1 "The lab across the screen, its panels behind booknotes"; the roadmap's
-  T-UI-1, R-UI-1 (the user's screen tracks, 2026-12-21). No behaviour of the lab moves: no session's digest. Every
-  record of the screen does (the smooth walk's, the carries', O4's): made again at the stage's end, for approval.
-- **The room is all of the screen under the top bar** (1920 x 1016, the user's size, inbox question 154), the bench in
-  its middle; **Supplies, Storage and the details shut behind booknotes** on the screen's edges, open under the
-  pointer, shut as it leaves, pinned by a press; the debug view keeps the details open. A panel is the screen's in a
-  space of its own past the screen's edge; under an open panel nothing of the bench is seen or found.
-- **Plays and the keys reach them as a hand does**: over the booknote, or off the panels (`lab::scroll_to`); the
-  keyboard's focus opens a panel; the booknotes a tab group of the element tree.
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -33,6 +21,18 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.879.2 (2026-12-21, Stage 679; the lab across the screen, its panels behind booknotes)
+
+- `docs/TDD_679_SCREEN_UX.md`, GAME_SPEC §13.1 "The lab across the screen, its panels behind booknotes"; the roadmap's
+  T-UI-1, R-UI-1 (the user's screen tracks, 2026-12-21). No behaviour of the lab moves: no session's digest. Every
+  record of the screen does (the smooth walk's, the carries', O4's): made again at the stage's end, for approval.
+- **The room is all of the screen under the top bar** (1920 x 1016, the user's size, inbox question 154), the bench in
+  its middle; **Supplies, Storage and the details shut behind booknotes** on the screen's edges, open under the
+  pointer, shut as it leaves, pinned by a press; the debug view keeps the details open. A panel is the screen's in a
+  space of its own past the screen's edge; under an open panel nothing of the bench is seen or found.
+- **Plays and the keys reach them as a hand does**: over the booknote, or off the panels (`lab::scroll_to`); the
+  keyboard's focus opens a panel; the booknotes a tab group of the element tree.
 
 ## 0.879.1 (2026-12-22, Stage 822; an invariant's failure named in the export and the log)
 
