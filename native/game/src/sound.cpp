@@ -344,6 +344,7 @@ void Mixer::set_scene(const Scene &scene) {
 	for (Track &t : tracks_) {
 		if (t.gone) {
 			t.to.steam_per_s = t.to.gas_per_s = t.to.jet_ml_s = t.to.drops_per_s = 0.0;
+			t.to.grains_per_s = t.to.grains_ml_s = 0.0; // (Stage 956)
 			t.to.flame_w = t.to.gas_mol_s = 0.0; // (Stage 769) a burner gone: its flame glides out
 		}
 	}

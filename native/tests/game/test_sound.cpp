@@ -820,12 +820,12 @@ TEST_CASE("sound: glass that cracks is heard: a click and its wall struck where 
 	CHECK(whole_most == 0.0); // (the same pour into glass that holds: nothing)
 }
 
-TEST_CASE("sound: a heap tipped out is heard as it lands: its grains rattling an empty beaker's glass, or splashing into its water; silent while it falls and after (Stage 956)") {
-	const auto tipped = [](const char *into) {
+TEST_CASE("sound: a heap tipped out is heard as it lands: its grains rattling an empty beaker's glass by their momentum (a fine powder all but silent, coarse grains louder by their mass), or splashing into its water; silent while it falls and after (Stage 956)") {
+	const auto tipped = [](const char *particles, const char *into) {
 		std::string why;
 		auto ui = lab::Ui::open(std::string(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
-			{"id": "jar", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [3, 9], "contents": {"malachite": {"g": 2, "particles": 1000000}}},
-			{"id": "into", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [14, 7], "contents": )") + into + "}]}", why);
+			{"id": "jar", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [3, 9], "contents": {"malachite": {"g": 2, "particles": )") + particles + R"(}}},
+			{"id": "into", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [14, 7], "contents": )" + into + "}]}", why);
 		REQUIRE_MESSAGE(ui != nullptr, why);
 		std::vector<float> out(2 * 800);
 		for (int k = 0; k < 30; ++k) {
@@ -847,19 +847,17 @@ TEST_CASE("sound: a heap tipped out is heard as it lands: its grains rattling an
 			after.insert(after.end(), out.begin(), out.end());
 		}
 		CHECK(check_AU1(after.data(), static_cast<int>(after.size() / 2), static_cast<int>(after.size() / 2) - 60 * 800) == "");
-		return std::make_pair(before, frames);
-	};
-	for (const char *into : { "{}", R"({"water": {"g": 100}})" }) {
-		const auto [before, frames] = tipped(into);
-		const auto loudest = std::max_element(frames.begin(), frames.end());
-		const int first = static_cast<int>(std::find_if(frames.begin(), frames.end(), [](double r) { return r > 0.0; }) - frames.begin());
-		std::ostringstream said;
-		for (int k = 0; k < 40; k += 2) {
-			said << " " << std::round(20.0 * std::log10(std::max(frames[static_cast<size_t>(k)], 1e-12)));
-		}
-		MESSAGE("tipped into " << into << ": first heard frame " << first << ", loudest " << 20.0 * std::log10(std::max(*loudest, 1e-12)) << " dBFS at frame " << loudest - frames.begin() << "; every other frame's dBFS:" << said.str());
 		CHECK(before == 0.0);
-		CHECK(*loudest > 1e-4); // (heard: over -80 dBFS)
-		CHECK(first >= 2); // (its grains first fall: some 0.12 s to an empty beaker's floor)
-	}
+		const double loudest = *std::max_element(frames.begin(), frames.end());
+		const int first = static_cast<int>(std::find_if(frames.begin(), frames.end(), [](double r) { return r > 0.0; }) - frames.begin());
+		MESSAGE("2 g of malachite as " << particles << " grains tipped into " << into << ": first heard frame " << first << ", loudest " << 20.0 * std::log10(std::max(loudest, 1e-12)) << " dBFS");
+		CHECK(first >= 2); // (its grains first fall: some 0.1 s to the beaker's floor or water)
+		CHECK(loudest > 0.0);
+		return 20.0 * std::log10(std::max(loudest, 1e-12));
+	};
+	const double fine = tipped("1000000", "{}"), coarse = tipped("6600", "{}"), wet = tipped("1000000", R"({"water": {"g": 100}})");
+	// on glass the grains' sound's power as their count times each's momentum squared: the same mass in grains 150 times as
+	// heavy, 150 times it (22 dB)
+	CHECK(coarse - fine == doctest::Approx(21.8).epsilon(0.15));
+	CHECK(wet > -50.0); // (into water: its splash, as a stream's)
 }
