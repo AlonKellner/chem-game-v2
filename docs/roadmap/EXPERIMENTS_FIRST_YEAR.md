@@ -101,7 +101,7 @@ of absence: the survey's search budget ran out. The **nearness** column opens wi
 | **Hess's law by MgO** (Mg + HCl and MgO + HCl give ΔHf of MgO) | Hope College; the classic route | Mg, MgO, HCl and the calorimeter exist; no reaction of MgO with an acid does (`data/reactions.json`) | **Open.** That reaction with a sourced rate, then a bench |
 | **Descriptive chemistry of the groups** (alkaline earths by test-tube reactions; halogen displacement) | MSUT, 2 labs | Mg, Ca, Sr, Ba, Cl, Br and I exist. Needs aqueous Br₂ and Cl₂ and their colours | **Open.** Near to medium |
 | **Paper or thin-layer chromatography** of dyes or inks | MSUT; MIT's techniques course | The plate chain or analytic bands (`UPPER_YEARS_ANALYTICAL_PHYSICAL.md` §2.3) | **Open.** Medium |
-| **Job's method** (continuous variation) for a complex's formula | Common in analytical and general labs | The spectrophotometer, FeSCN²⁺ and copper ammines exist | **Open.** Near: a bench |
+| **Job's method** (continuous variation) for a complex's formula | Common in analytical and general labs | The spectrophotometer, FeSCN²⁺ and copper ammines exist | Shipped (Stage 742): `job`, FeSCN²⁺ by nine mixtures at 460 nm, the middle one made by the pupil; the arms cross at 0.497 |
 | **Standard addition** (vitamin C, or a metal by absorbance) | UC Davis 2C | Statistics (`TEACHING.md` §2.1) | **Open.** Near, after the tools |
 | **An ion-selective electrode; water analysis** (slope near −59 mV per decade) | Truman | Stage 110's electrodes (landed); Nikolsky | **Open.** Medium |
 | **A Co(III) complex**: synthesis, isomers, visible spectrum, aquation kinetics | UC Davis 2C (three sessions), Truman, Hope | Co(III) ammines and ethylenediamine, their spectra and kinetics. Isomers can exist (Stage 470) | **Open.** Medium: a chemistry-data stage like Stage 130 |
@@ -114,7 +114,7 @@ of absence: the survey's search budget ran out. The **nearness** column opens wi
 | **A cloud by adiabatic expansion** | FSU | The bell jar and pump (Stage 101); condensation exists. Needs fog drawn as droplets (Stage 369 draws steam over an open mouth) | **Open.** Medium (the picture) |
 | **A metal unknown by density or reactivity** | FSU | The balance, displacement and metals exist. `specific_heat` names an unknown metal by its specific heat | **Open.** Near: a bench |
 | **A hand warmer** (supersaturated sodium acetate set off by a seed) | Widely used demonstration | Sodium acetate (the bare salt), seeds and the heat of crystallisation exist. Missing: the trihydrate, the crystal a hand warmer makes | **Open.** Near: a species' data and a bench |
-| **Henry's law: CO₂ in water against pressure** | Common demonstration | Henry exchange and syringes exist (instant within a cell: §20) | **Open.** Near |
+| **Henry's law: CO₂ in water against pressure** | Common demonstration | Henry exchange and syringes exist (instant within a cell: §20) | Shipped (Stage 759): `henry`, CO₂ over water in a capped syringe pushed in, P V (less water's vapour) falling against an air control's; k_H 0.0385 from the readings, the engine's 0.0391, Sander's 0.0379. Left (the inbox, question 295): the dissolved CO₂ coming out as the plunger is pulled back, once Henry's exchange has a rate (today instant: a reading, no fizz) |
 | **Molecular models, VSEPR** | 4 sources | Not bench chemistry: a study tool on species structure (`TEACHING.md` §2.2). The identity change landed (Stage 470) | **Open.** Medium |
 | **Radioactive decay (a simulation)** | One source | Not chemistry the engine models. Not built with the first-year list; the notebook's statistics can serve a decay-counting dataset | **Later:** radioactivity simulated in general, its own track (the user, 2026-12-21; T-RAD) |
 
@@ -123,7 +123,7 @@ of absence: the survey's search budget ran out. The **nearness** column opens wi
 - **Bench-only work, about ten experiments:**
   - 1 (density, glassware); done: 10 (sulfate) and 32 (elevation), Stage 282; 24 (hydration's heat), 45 (ΔS) and
     48 (Nernst), Stage 673;
-  - Job's method, a metal unknown, Henry's law, and, each needing new chemistry first (§2), the hand warmer (sodium
+  - Job's method (Stage 742); a metal unknown, Henry's law (Stage 759); and, each needing new chemistry first (§2), the hand warmer (sodium
     acetate's trihydrate), nucleation and soda (a gas held over its equilibrium) and Hess by MgO (the oxide with an
     acid). **All open.**
 

@@ -223,6 +223,7 @@ std::unique_ptr<Lab> Lab::Impl::copied() const {
 	m.check = checks_allowed();
 	m.trial = false; // (a trial's copies are made so by their trial: Trial's copy)
 	m.broken = false;
+	m.failure = nullptr; // (Stage 822)
 	m.refusal_kept.reset();
 	m.pair_taken = m.pair_given = 0; // (Stage 300, D32: counted from the copy; its ideal lab copied with it, Shadow's copy)
 	m.ideal_refused.reset();
