@@ -28,6 +28,27 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.938.0 (2026-12-23, Stage 938; a branch gate's quick checks before its shards)
+
+- `docs/TDD_938_QUICK_CHECKS_FIRST.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch's gate runs its short checks of lists, records and tools first, and starts no shard where one fails.
+
+## 0.935.0 (2026-12-23, Stage 935; the ledger lists main's own gate that judges no land)
+
+- `docs/TDD_935_LANDS_UNJUDGED.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make errors` lists `main_unverified:main`: a land that no finished run of main's own gate has judged for two hours.
+
+## 0.934.1 (2026-12-23, Stage 931; an acknowledged red of main that gets a new cause is due again)
+
+- `docs/TDD_931_NEW_CAUSE_DUE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make errors`: an acknowledgement holds for the causes known at it; one more under the same key (main's holds, main's runs) is due.
+
+## 0.934.0 (2026-12-23, Stage 934; main's gate ends within the hour)
+
+- `docs/TDD_934_MAIN_WITHIN_THE_HOUR.md`. Tooling only: no behaviour of the lab and no record moves.
+- Main's gate runs at least four of its shards at once beside a train. Told one, it ran two and a half hours, and a test
+  that broke with a land went unsaid.
+
 ## 0.932.0 (2026-12-23, Stage 932; an entry said to be main's by hand counts as main's known failure)
 
 - `docs/TDD_932_KNOWN_BY_HAND.md`. Tooling only: no behaviour of the lab and no record moves.
