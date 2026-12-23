@@ -117,6 +117,26 @@ TEST_CASE("measured: copper oxide dissolves at Majima's rate, half order in the 
 	CHECK(near(still.both, 1.0 / (1.0 / still.surface + 1.0 / still.transport), 1e-12));
 }
 
+TEST_CASE("measured: magnesium oxide dissolves in acid at Segall's rate, half order in the hydrogen ions (Stage 786)") {
+	// 1.2e-4 mol/m2/s at pH 1 and 30 C (Segall, Smart and Turner 1978, as Fedorockova and Raschman 2006 tabulate it),
+	// half order in the hydrogen ions, 57 kJ/mol (Bugajski and Gamsjager 1986): docs/DATA_SOURCES.md
+	const Reaction &r = reaction(builtin::reaction::magnesium_oxide_dissolution);
+	const auto steps_at = [&](double acid, double kelvin) {
+		Cell c;
+		c.put(builtin::hydrogen_ion, acid).put(builtin::chloride_ion, acid).put(builtin::magnesium_oxide, 0.01, 240000000); // grains of 10 um
+		return surface_steps(builtin_species(), c.state, r, kelvin, affinity_of(c, r, kelvin), 0.0);
+	};
+	const SurfaceSteps at = steps_at(0.1, 303.15);
+	MESSAGE("MgO at pH 1, 30 C: " << at.surface << " mol/m2/s; transport " << at.transport);
+	CHECK(near(at.surface, 1.2e-4, 0.01));
+	CHECK(near(steps_at(0.4, 303.15).surface / at.surface, 2.0, 0.01)); // half order
+	CHECK(near(steps_at(0.1, 313.15).surface / at.surface, std::exp(57000.0 / GAS_CONSTANT * (1.0 / 303.15 - 1.0 / 313.15)), 0.01));
+	REQUIRE(at.transported);
+	CHECK(near(at.both, 1.0 / (1.0 / at.surface + 1.0 / at.transport), 1e-12));
+	// in water the oxide barely goes: its hydrogen ions a ten-millionth, a thousandth of the rate in 0.1 M acid
+	CHECK(steps_at(1e-7, 303.15).surface < 2e-3 * at.surface);
+}
+
 TEST_CASE("measured: the pentahydrate grows at Tanimoto's surface rate, in series with transport to it (Stage 23)") {
 	// Tanimoto, Kobayashi and Fujita 1963, Table 1: the surface step N = kr (C - C_s), kr in m/h, in series with
 	// mass transfer (1/K = 1/kd + 1/kr); seeds of -28+32 mesh, about half a millimetre

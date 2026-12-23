@@ -44,7 +44,7 @@ auto Lab::Impl::coat_end(size_t index) const -> CoatEnd {
 		if (go != nullptr) {
 			const Fill f = fill(o);
 			const double level = shape_with(x.stands_in, go).level(f.defined ? f.condensed * 1e6 : 0.0);
-			out.stop_cm = std::max(level - go->floor, 0.0);
+			out.stop_cm = std::max(level - (lift_of(x) > 0.0 ? go->floor + lift_of(x) : go->floor), 0.0); // (Stage 900: its base held over it)
 		}
 		return out;
 	}

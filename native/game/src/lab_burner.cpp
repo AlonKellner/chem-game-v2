@@ -4,6 +4,7 @@
 // from what its burnt gas carries a kelvin: what stands over it takes a share 1 - exp(-UA / C) of that over its own
 // temperature, its light its radiant share of what it burns, its plume the rest, so the zone stands at its flame's
 // temperature whatever the step's length.
+#include "chem/builtin_ids.hpp"
 #include "chem/math.hpp"
 #include "lab/flame.hpp"
 #include "lab/flame_field.hpp"
@@ -69,7 +70,11 @@ auto Lab::Impl::lay_soot(Item &x, const flame::Flame *f) -> void {
 	}
 	if (f != nullptr && g != nullptr && !v->rings.empty() && knob_on(x, knobs::Knob::BurnerSoot) && x.gas.stands == Item::AT_MOUTH) {
 		const flame_field::Point set{ x.valve, x.air_open() };
-		if (const auto share = [&](double along) { return flame_field::soot_under(make_of(x).kind, set, make_of(x).gap, along); }; share(0.0) > 0.0 || share(0.02) > 0.0 || share(0.05) > 0.0) {
+		// (Stage 648) solved under its bottom, at its bench's gap: the gas under its base by how far from the middle, and
+		// what sweeps its side the gas that left its base's edge (the field holds the gas under the gap, not beside the
+		// side over it; soot_laid takes what each piece lays from it on the way up)
+		const double edge_m = g->radius_outside(0.0) * 1e-2;
+		if (const auto share = [&](double along) { return flame_field::soot_under(make_of(x).kind, set, std::min(along, edge_m), v->glassware == "crucible" ? flame_field::CRUCIBLE : flame_field::GAUZE); }; share(0.0) > 0.0 || share(0.02) > 0.0 || share(0.05) > 0.0) {
 			const std::vector<walls::Ring> shape = rings_now(*v, g); // (Stage 591: as its wall stands)
 			std::vector<double> heights;
 			for (size_t k = 1; k < shape.size(); ++k) {
