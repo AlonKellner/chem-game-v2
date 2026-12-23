@@ -148,6 +148,7 @@ TEST_CASE("black card: a tube carried onto it by the pointer stands in the place
 	ui->pointer(x0, y0, false);
 	ui->pointer(x0, y0, true);
 	ui->pointer(x0, y0, false);
+	sy = cy; // (over the place's column, the card's drawn middle)
 	for (int k = 1; k <= 10; ++k) {
 		const float s = static_cast<float>(k) / 10.0f;
 		ui->pointer(x0 + s * (sx - x0), y0 + s * (sy - y0), false);
@@ -157,6 +158,7 @@ TEST_CASE("black card: a tube carried onto it by the pointer stands in the place
 	ui->pointer(sx, sy, true);
 	ui->pointer(sx, sy, false);
 	ui->frame(1.0 / 30.0);
+	INFO("said: " << ui->message() << "; from " << x0 << "," << y0 << " to " << sx << "," << sy << "; card at " << cx << "," << cy);
 	CHECK(item(ui->lab(), "tube").held_by >= 0);
 	CHECK(item(ui->lab(), "tube").held_at == 4);
 }
