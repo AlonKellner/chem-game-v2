@@ -2368,15 +2368,21 @@ reaction may be given to the simulation at another law, the whole bench's, betwe
   slope, its amount's inverse, does not make a plentiful species' reaction look like the others' combination; and one
   that left as a combination comes back once one of those it combined leaves (copper hydroxide's dissolving as its
   ammine, once free copper ion is a trace). The joint extents are rounded and applied, each only while it runs down its own
-  affinity (T1) and (Stage 944) no further than leaves a solution's particles their solvent (`keeps_solvent`); the next round's
+  affinity (T1) and (Stage 256) no further than the activity model's range, as each round's own (X3); the next round's
   own projections finish each to its quantum (P1 unchanged).
-- **The activity model's range** (Stage 63; Stage 944). Pitzer's fits hold to about 6 mol/kg of a salt; past an ionic
-  strength of 20 mol/kg (a 2:2 salt at 5 mol/kg, a 1:1 at 20) the activities are a mole-fraction law's, joined to
-  Pitzer's there (§10, Past the open solve's edge), and every equilibrium goes on as within it: the water leaves a
-  solution wherever `a_w p* > p`. (Stages 63 to 943: a fast equilibrium among dissolved species alone stood past 20, and
-  none, fast or rated, carried a solution there: `within_range`; a solution boiled down stood at the edge with its water.)
-  No reaction takes a solution's last solvent while its particles stay (`keeps_solvent`): a solution whose ions no solid
-  takes keeps a trace of water, as the law's `a_w`, falling to nought with its fraction, has it.
+- **The activity model's range** (Stage 63). Past an ionic strength of 20 mol/kg (a 2:2 salt at 5 mol/kg, a 1:1
+  at 20; Pitzer's fits hold to about 6 mol/kg of a salt) a fast equilibrium among dissolved species alone
+  stands as it was: the game cannot say how such a solution's ions share themselves. A solution boiled
+  nearly dry keeps the traces its ions held; what crystallizes out of it still does. (Stage 85) And no fast
+  equilibrium carries a solution there: its extent is bounded where the ionic strength reaches 20 (along an
+  extent the strength is K (A + B x) / (L + D x), so the bound is exact; `within_range`), and an equilibrium held
+  at that edge is as far as it may go (P1 reads the same bound). Water boils off a solution down to the edge and
+  no further, unless its salt crystallizes first; a funnel's first drop, a milligram drying in an empty beaker's
+  air, stays a solution. (Before: its ions were left with a quantum of water, where Pitzer's sums diverge, ln
+  gamma near -3.5e5, and its entropy was no function of its state: the next drop diluted it, and the world's
+  entropy fell.) (Stage 130) A rated reaction is bound the same way: none takes a solution past the edge, and none
+  strengthens one already past it (a dried crystal of the ammine salt dissolved into the last milligram of its wash,
+  its own water of crystallisation keeping the film alive at tens of mol/kg, and lost its ammonia to the air).
 - **A solution dried out** (Stage 256; the user, 2026-12-06: as a solution's last solvent leaves past the range, its
   ions come out as the most stable solids they can form, never ions without water). A solution the solve leaves at
   the range's edge (an ionic strength of 0.999 of 20 or more) is solved again with its crystallizations at their
@@ -2389,13 +2395,16 @@ reaction may be given to the simulation at another law, the whole bench's, betwe
   crystals and its water in the gas within a minute; a copper-ammonia liquor dried on its cake leaves the ammine
   salt, ammonium sulfate and brochantite (the basic copper sulfate: a solution's crystallization with no nucleation,
   it grows only on crystals of its own); alum's liquor, in the room's humid air, potassium sulfate and then
-  potassium hydrogen sulfate, which stands for the acid salts K₃H(SO₄)₂ and Ky between them (Stage 297). (Stage 944)
-  The dry solve is asked of a solution at the edge or past it; what no solid of the tables can take stays as ions with a
-  trace of water (the acid of alum's residue at 447 °C, its water under a hundredth of its ions).
-  - **A salt that is more soluble hot than the edge** (Stage 563; Stage 944: the special case is gone). Potassium nitrate,
-    24 mol/kg at 100 °C, is never at its saturation at the edge, and its last solvent was held there; from Stage 563 to 943 the
-    salt and the solvent its ions held left together where the two gained (`boiled_out`). Past the edge the water leaves by
-    the law's own activity, until the salt saturates and comes out by the dry solve: ordinary boiling covers it.
+  potassium hydrogen sulfate, which stands for the acid salts K₃H(SO₄)₂ and Ky between them (Stage 297). A cell
+  past the range already (a quantum's rounding) is taken no further by any reaction, fast or rated (X3); what no
+  solid of the tables can take stays at the edge.
+  - **A salt that is more soluble hot than the edge** (Stage 563: potassium nitrate, 24 mol/kg at 100 °C) is never at its
+    saturation there, and its last solvent was held at any heat. Where nothing crystallizes by itself (or a trace alone, to and
+    fro), the salt and the solvent its ions hold at the edge leave together, if the two together gain:
+    `A_crystal + n A_boiling > 0`, `n` the solvent a unit of the salt holds there. The salt of the greatest gain is taken, of
+    its extents from the whole down by quarters the most whose cell, at the edge still, has gained entropy; none where less
+    than 1/256 of the liquid would go with it, and none in a film the cell's gas outnumbers ten thousand to one. A dish of potassium nitrate solution
+    on a burner is dry crystals; a real one melts at 334 °C, which is not in the tables.
 - **A crystal whose ion is taken as it comes** (Stage 256). A rated reaction's step ends where its affinity would
   pass zero; where the reaction makes a species the cell has none of, its affinity is boundless, and where one
   quantum already passes zero, its balance lies inside its first quantum: the fast equilibria hold that species
@@ -3053,31 +3062,6 @@ taken to second order about T0 = 298.15 K:
   activity a thousand times too high). They are the nitrates of potassium, sodium, ammonium and silver, and potassium's dihydrogen phosphate.
 - At 25 °C every activity is as before; only the energy holds the heat of dilution.
 - A pair with no temperature source keeps its 25 °C values (`docs/TDD_341_ACTIVITIES_WITH_TEMPERATURE.md`, §7).
-
-**Past the open solve's edge** (Stage 944; inbox q613). Past an ionic strength of 20 (`MOST_IONIC_STRENGTH`) the
-water's activity, and with it the ions', is carried on by a mole-fraction law, so the edge no longer sets how a
-solution's ions share themselves, and water leaves wherever `a_w p* > p`. Below the edge nothing changes.
-- The law: ideal mole fractions counting the water and every particle, `x_w = n_w / (n_w + n_d)`, and the Debye–Hückel
-  term of Pitzer and Simonson's mole-fraction model (1986; the forms as Sonawane and Kumar 2002, eqs. 2–4, give them), with
-  infinite dilution as the reference: `I_x = ½ Σ x_i z_i²`; `G_DH / (n_t RT) = −(4 A_x I_x / ρ) ln(1 + ρ√I_x)`;
-  `ln f_w = 2 A_x I_x^{3/2} / (1 + ρ√I_x)`; `ln f_i = −z_i² A_x [(2/ρ) ln(1 + ρ√I_x) + √I_x (1 − 2I_x/z_i²) / (1 + ρ√I_x)]`.
-  `A_x = A_φ(T) √(1000/M_w)` and `ρ = b √(1000/M_w)` (b = 1.2, ρ ≈ 8.94): the bench's own Debye–Hückel term on a
-  mole-fraction basis (A_x 2.921 at 25 °C from the table's A_φ 0.392; `data/simplifications.json`, `mole_fraction_slope`).
-- In the excess's terms it is one Gibbs energy, `G_L/RT = n_t ln x_w + n_d + G_DH/RT`: `ln γ_i = ln f_i + ln x_w`, the
-  solvent's excess `ln x_w + n_d/n_w + ln f_w`. Each layer (value, slope, curve in T) is the law's with A_φ's own layer;
-  the ideal part is the value layer's alone.
-- **The join**, C² at the edge: with `D = G_Pitzer − G_L` and `n_e` the solvent that puts the solution at I = 20, past it
-  (`n_w < n_e`) `G = G_L(n_w) + D(n_e) + (n_w − n_e) D_w(n_e) + ½ (n_w − n_e)² D_ww(n_e)`; the ions' ln γ are its
-  derivatives. D's derivatives in n_w at the edge are central differences of Pitzer's own (seven points, 1 % apart), and
-  `D_ww`, `D_www` are taken from Euler's relations (D's derivatives are of degree 0), so Gibbs and Duhem hold exactly
-  as the solvent leaves. Only a cell past the edge pays for it (seven passes of Pitzer's); any other pays a comparison.
-- Past the edge the solvent's ln a is read straight from the law (`Mix::ln_solvent`: `ln x_w + ln f_w` and the carried
-  terms), never as `−n_d/n_w + ` its excess, which cancels for a film. `a_w / x_w` stays bounded as the water goes, and
-  every ion's activity stays finite: `ln m_i + ln x_w` is `ln (n_i / n_t)` and a constant.
-- So nothing holds a solution at the edge (until Stage 944: the solve's bound, `within_range`, the rule that a fast
-  equilibrium among dissolved species stands past it, and boiled_out). A reaction leaves a solution's particles a quantum
-  of their solvent at least (`keeps_solvent`; the user, 2026-12-06: never ions without water) unless its solids take them
-  with it; the water's activity falls to nought with its fraction, so a solution whose ions no solid takes keeps a trace.
 
 **Ideal solutions** (Stage 362; `docs/TDD_362_MODEL_KNOBS.md`; the model knobs S1-S3, §13.19). A table's
 solution model with parts left out (`SpeciesTable::idealised`), every species, ion and number else as its own: the
@@ -10066,7 +10050,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | V4 | A tube's slugs fill it (Stage 95; `chem/invariants.hpp`): as a step ends, the volumes of a tube's cells come to the volume of its bore along its path, none below nought (a span that holds nothing is a void), each cell marked the tube's own | 1e-9 of the tube's volume | 95 |
 | X1 | A solid has particles exactly when it is there: count > 0 where its amount is > 0, 0 where it is 0; nothing else has particles | exact | 6 |
 | X2 | A cell that holds a dissolved species holds a liquid to hold it | exact | 6 |
-| X3 | (Stage 256; Stage 944) Every solution a step changes is one Gibbs energy's: each liquid of it that dissolves has an activity in (0, 1], and Gibbs and Duhem hold, `n_w d ln a_w + Σ n_i d ln a_i = 0` as its solvent changes by a part in 1e3 (fourth-order central differences), to 1e-9 of `Σ |n_k d ln a_k|` and what float64's rounding of each ln a leaves (`gibbs_duhem_off`, `chem/thermo.hpp`: a film's ions' ln a move by x_w of the water's; some 2e-12 / x_w). It fires on a film whose water is taken from its ions (a_w 0), and the check on activities skewed by 1e-6 of ln a off one energy's derivatives; not on the film's water halved, or cut to under 1 % of its ions (the mole-fraction law's). (Stages 256 to 943: no step carried a solution past an ionic strength of 20) | 1e-9 of the activities' change, and their rounding; a_w ≤ 1 + 1e-12 | 256, 563, 944 |
+| X3 | (Stage 256) No step carries a solution past the activity model's range (§8): a cell's ionic strength after a step is within 20, or no further past it than before, to a part in a million or (Stage 563) one quantum of its liquid, whichever is more (`chem/invariants.hpp`). It fires on a film's water halved as a step ends, and not on a film past the range before and after alike | 1e-6 relative, or a quantum of the liquid | 256, 563 |
 | X4 | (Stage 509) A solid's sizes come to it: where it has classes there are two at least, the widest first, their counts its particles and what they hold its amount | exact; 1e-9 | 509 |
 | D1 | Batching invariance: N steps give the same digest however grouped into frames, and whether or not they are checked and traced | exact | 7 |
 | D2 | Save, load, continue equals the uninterrupted run: the demo saved after every command (Stage 69; at six points until then), those in the middle of a step among them, reproduces its record to the next command, every invariant held; (Stage 202) and a lab whose metal fizzes in acid, its bubbles stirring its surface, copied and loaded mid-run goes on as it does, digest for digest (until then the save dropped the stirring and a loaded lab's first step went slower) | exact | 8, 202 |
