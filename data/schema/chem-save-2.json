@@ -773,7 +773,8 @@
             "refractometer",
             "density_meter",
             "ultracentrifuge",
-            "analytical_ultracentrifuge"
+            "analytical_ultracentrifuge",
+            "black_card"
           ]
         },
         "place": {

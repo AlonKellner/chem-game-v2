@@ -32,7 +32,6 @@
 #include "lab/spectro.hpp"
 #include "lab/tables.hpp"
 
-#include "chem/builtin_ids.hpp"
 #include "lab/calculator.hpp"
 #include "lab/planner.hpp"
 #include "lab/search.hpp"
@@ -574,6 +573,8 @@ struct Ui::Impl {
 	// ticks heard as it grows
 	mutable std::map<std::string, std::pair<double, int>> sound_cracks;
 	auto sound_scene() const -> sound::Scene;
+	std::array<double, 3> sound_place(const ItemView &v) const; // (Stage 948)
+	sound::Ears sound_ears() const;
 	bool pref_gas_aid = false; // (Stage 706, §12.5 A mouth's gas) an aid: each gas a mouth sends tinted, a colour named as an aid
 	static Rect settings_button() { return Rect{ menu_rect().x + 300, menu_rect().y + 14, 160, 34 }; }
 	nlohmann::json settings_json() const;
@@ -1102,6 +1103,7 @@ struct Ui::Impl {
 	struct FlameField { // (Stage 313) each lit burner's flame's field, at its parameter, and its hash
 		flame_field::Point param{ -1.0 };
 		double gap = -1.0; // (Stage 320) its floor's gap (0: none)
+		int over = flame_field::FREE; // (Stage 648) what stands over it
 		uint64_t hash = 0;
 		flame_field::Field field;
 		bool moving = false; // (Stage 314) whether it has a cycle (any harmonic not none)
@@ -2428,8 +2430,9 @@ struct Ui::Impl {
 	// wick's rate: a step's burning moves by less, and a pixel keeps its history while its flame is the same)
 	static const char *flame_kind(const ItemView &v) { return v.spirit ? (v.make.empty() ? "spirit" : v.spirit_kind.c_str()) : v.make.empty() ? "bunsen" : v.make.c_str(); } // (Stage 565: a cartridge's own; Stage 587: a spirit burner's fuel's)
 	static flame_field::Point flame_param(const ItemView &v) { return v.spirit ? flame_field::Point(std::round(v.burning * 200.0) / 200.0) : flame_field::Point(v.make.empty() ? v.valve : v.flame_valve, v.air); }
-	// (Stage 320) under a floor `gap_m` over its bore (0: none): its field there, its box's top the floor
-	static Rect flame_rect(const Rect &r, const ItemView &v, double gap_m = 0.0);
+	// (Stage 320) under what stands `gap_m` over its bore (0: nothing; Stage 648: `over` which, flame_field::Over): its
+	// field's box there
+	static Rect flame_rect(const Rect &r, const ItemView &v, double gap_m = 0.0, int over = flame_field::GAUZE);
 	// (Stage 124) a spirit burner's cap over its collar
 	static Rect spirit_cap_rect(const Rect &r) {
 		const float k = r.w / 40.0f;
@@ -2449,6 +2452,9 @@ struct Ui::Impl {
 	double flame_over_m(int i, const ItemView *as = nullptr) const;
 	// (Stage 616) what stands over burner i's flame, its floor: an item's index, or -1: nothing (Stage 588: of its flame as drawn)
 	int flame_floor_item(int i, const ItemView *as = nullptr) const;
+	// (Stage 648) what that is on the bench (flame_field::Over): a crucible in its triangle, or a vessel on a gauze (of its
+	// flame as drawn, where that is given)
+	int flame_over(int i, const ItemView *as = nullptr) const;
 	// letting go of a probe: on its own screen it reads that (a frame late); on the rest of its viewer it goes home;
 	// on an item or a part it is fixed there, at that place of it (Stage 90: on a lit burner's flame, on the burner, at
 	// that place over it); on the room, there; anywhere else, home
