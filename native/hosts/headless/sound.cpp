@@ -5,7 +5,8 @@
 //
 // SCENES.json: {"seconds": S, "volume": 0..1, "keys": [{"t": SECONDS, "sources": [lab::sound::Source's fields]}]};
 // between two keys each source's numbers are drawn straight from one to the next (a source in one key alone is in
-// that key's span alone), a scene a 1/60 s frame, as the screen gives them.
+// that key's span alone), a scene a 1/60 s frame, as the screen gives them; (Stage 745) "strikes": blows on glass, each
+// in the frame of its "t" (lab::sound::Strike's fields), on a source of that frame.
 #include "lab/sound.hpp"
 
 #include <nlohmann/json.hpp>
@@ -36,6 +37,29 @@ lab::sound::Source source_of(const json &j) {
 	s.rho = j.value("rho", 998.2);
 	s.nu = j.value("nu", 1.0e-6);
 	s.pressure_pa = j.value("pressure_pa", 101325.0);
+	s.column_m = j.value("column_m", 0.0);
+	s.mouth_m = j.value("mouth_m", 0.0);
+	s.jet_ml_s = j.value("jet_ml_s", 0.0);
+	s.jet_m_s = j.value("jet_m_s", 0.0);
+	s.jet_fall_m = j.value("jet_fall_m", 0.0);
+	s.drops_per_s = j.value("drops_per_s", 0.0);
+	s.drop_radius_m = j.value("drop_radius_m", 0.0);
+	s.subcooled_k = j.value("subcooled_k", 0.0);
+	s.steam_rise_m = j.value("steam_rise_m", 0.0);
+	s.steam_void = j.value("steam_void", 0.0);
+	s.depth_m = j.value("depth_m", 0.0);
+	if (j.contains("wall_hz")) {
+		for (size_t i = 0; i < s.wall_hz.size() && i < j.at("wall_hz").size(); ++i) {
+			s.wall_hz[i] = j.at("wall_hz")[i].get<double>();
+		}
+	}
+	s.wall_fill = j.value("wall_fill", 0.0);
+	s.flame_w = j.value("flame_w", 0.0); // (Stage 769)
+	s.flame_air = j.value("flame_air", 0.0);
+	s.roar_hz = j.value("roar_hz", 0.0);
+	s.flicker_hz = j.value("flicker_hz", 0.0);
+	s.gas_mol_s = j.value("gas_mol_s", 0.0);
+	s.barrel_hz = j.value("barrel_hz", 0.0);
 	return s;
 }
 
@@ -52,6 +76,25 @@ lab::sound::Source between(const lab::sound::Source &a, const lab::sound::Source
 	s.rho = mix(a.rho, b.rho);
 	s.nu = mix(a.nu, b.nu);
 	s.pressure_pa = mix(a.pressure_pa, b.pressure_pa);
+	s.column_m = mix(a.column_m, b.column_m);
+	s.mouth_m = mix(a.mouth_m, b.mouth_m);
+	s.jet_ml_s = mix(a.jet_ml_s, b.jet_ml_s);
+	s.jet_m_s = mix(a.jet_m_s, b.jet_m_s);
+	s.jet_fall_m = mix(a.jet_fall_m, b.jet_fall_m);
+	s.drops_per_s = mix(a.drops_per_s, b.drops_per_s);
+	s.drop_radius_m = mix(a.drop_radius_m, b.drop_radius_m);
+	s.subcooled_k = mix(a.subcooled_k, b.subcooled_k);
+	s.steam_rise_m = mix(a.steam_rise_m, b.steam_rise_m);
+	s.steam_void = mix(a.steam_void, b.steam_void);
+	s.depth_m = mix(a.depth_m, b.depth_m);
+	for (size_t i = 0; i < s.wall_hz.size(); ++i) {
+		s.wall_hz[i] = mix(a.wall_hz[i], b.wall_hz[i]);
+	}
+	s.wall_fill = mix(a.wall_fill, b.wall_fill);
+	s.flame_w = mix(a.flame_w, b.flame_w);
+	s.flame_air = mix(a.flame_air, b.flame_air);
+	s.roar_hz = mix(a.roar_hz, b.roar_hz);
+	s.gas_mol_s = mix(a.gas_mol_s, b.gas_mol_s);
 	return s;
 }
 
@@ -113,6 +156,27 @@ int sound(int argc, char **argv) {
 					}
 				}
 				scene.sources.push_back(between(from, to, u));
+			}
+		}
+		// (Stage 745) the blows on glass in this frame: {"t", "id", "pa", "contact_s", "weight": [4]}
+		for (const json &k : scenes.value("strikes", json::array())) {
+			const double at = k.value("t", 0.0);
+			if (at >= t && at < t + 1.0 / 60.0) {
+				lab::sound::Strike s;
+				s.id = k.value("id", "vessel");
+				s.pa_s = k.value("pa_s", 0.0);
+				s.contact_s = k.value("contact_s", 5e-4);
+				for (size_t i = 0; i < s.weight.size() && i < k.value("weight", json::array()).size(); ++i) {
+					s.weight[i] = k.at("weight")[i].get<double>();
+				}
+				scene.strikes.push_back(s);
+			}
+		}
+		// (Stage 769) a burner's pops in this frame: {"t", "id", "pa", "noise_s"}
+		for (const json &k : scenes.value("pops", json::array())) {
+			const double at = k.value("t", 0.0);
+			if (at >= t && at < t + 1.0 / 60.0) {
+				scene.pops.push_back(lab::sound::Pop{ k.value("id", "burner"), k.value("pa", 0.0), k.value("noise_s", 0.0) });
 			}
 		}
 		mixer.set_scene(scene);

@@ -821,6 +821,24 @@ def records_run(argv, cwd):
     return r.returncode, (r.stdout + r.stderr).strip()
 
 
+# (Stage 873, docs/TDD_873_PACE_BEYOND_MAIN.md; the inbox's A on q495) main's tip's pace parts for a scratch
+# (check_pace.py --parts-figures' JSON, a path): its parts made beside them, a part over its record's where main's is
+# as dear is main's own (`main's own:` lines, kept here for the train to tell), a part worse than main's the merge's
+PARTS_BESIDE = {}  # scratch -> path
+PARTS_MAIN_OWN = {}  # scratch -> [lines]
+
+
+def parts_argv(scratch, tool, ids):
+    beside = PARTS_BESIDE.get(scratch)
+    return [sys.executable, "-I", "tools/check_pace.py", "--make-parts", tool, *ids] + (["--beside", beside] if beside else [])
+
+
+def parts_said(scratch, said):
+    own = [l.split("main's own: ", 1)[1] for l in (said or "").splitlines() if "main's own: " in l]
+    if own:
+        PARTS_MAIN_OWN.setdefault(scratch, []).extend(own)
+
+
 def points_checked(scratch, doubt, run=None, hold=None, build=True, who=None):
     """(Stage 310; Stage 367 its own, for the train's tip) The parted experiments DOUBT checked by their parts on
     SCRATCH's build (made first: BUILD); where one does not hold, its golden record and points made again (held to the
@@ -844,9 +862,10 @@ def points_checked(scratch, doubt, run=None, hold=None, build=True, who=None):
                                lambda: run([tool, "verify", *stale, "--record", "bench/verify", "--approved"], scratch), who):
         return stale, [f"{', '.join(stale)}: the golden record moved beyond its readings' resolution on the merged "
                        f"build: {said[-300:]}"]
-    code, said = run([sys.executable, "-I", "tools/check_pace.py", "--make-parts", tool, *stale], scratch)
+    code, said = run(parts_argv(scratch, tool, stale), scratch)  # (Stage 873)
     if code != 0:
         return stale, [f"{', '.join(stale)}: pace's parts not made: {said[-300:]}"]
+    parts_said(scratch, said)
     return stale, []
 
 
@@ -1028,9 +1047,10 @@ def records_remade(scratch, branch, ids, run=None, commit=True, sides=(), build=
             return ids, [f"{', '.join(paced)}: the pace floor not made: {said[-300:]}"]
         split = [i for i in paced if json_in(scratch, "bench/verify/parts.json").get(i, 1) > 1]
         if split:
-            code, said = run([sys.executable, "-I", "tools/check_pace.py", "--make-parts", tool, *split], scratch)
+            code, said = run(parts_argv(scratch, tool, split), scratch)  # (Stage 873)
             if code != 0:
                 return ids, [f"{', '.join(split)}: pace's parts not made: {said[-300:]}"]
+            parts_said(scratch, said)
     shares_pending(scratch, ids, f"its record made again on the merged build ({branch})")
     if commit:
         git("add", *[f for f in ("bench/verify", "data/pace.json", "data/times.json")
@@ -1263,16 +1283,19 @@ def versioning_errors(changelog, spec, n):
 def signed_off(n, b, subjects):
     """Why the branch B's commits (SUBJECTS, a line each) hold no sign-off of Stage N (None: they do): the user's, or
     (Stage 600) the inbox's on the user's behalf, its request signed for that stage and branch (tools/inbox.py)."""
-    if re.search(rf"^Stage {n}: signed off by the user", subjects, re.M):
-        return None
     ids = re.findall(rf"^Stage {n}: signed off by the inbox, on the user's behalf \(.*?inbox request (\d+)\)", subjects, re.M)
+    # (Stage 864) the user's names its request too: their verdict is recorded on it, and is looked up as the inbox's is
+    ids += re.findall(rf"^Stage {n}: signed off by the user\b.*?inbox request (\d+)", subjects, re.M)
+    if not ids and re.search(rf"^Stage {n}: signed off by the user", subjects, re.M):
+        return ("the user's sign-off names no inbox request: the inbox records the user's verdict on the stage's request (make "
+                "inbox-user ID=R VERDICT=signed), then make ask-wait ID=R COMMIT=1 makes the commit that names it")
     if not ids:
         return (f"no sign-off on the branch (a commit 'Stage {n}: signed off by the user ...', or the inbox's: make ask, "
                 "make ask-wait): no stage is complete without its sign-off")
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import inbox
     whys = [inbox.not_signed(int(r), n, b) for r in ids]
-    return None if None in whys else f"the inbox's sign-off is not the inbox's: {'; '.join(whys)}"
+    return None if None in whys else f"the sign-off is not in the inbox's records: {'; '.join(whys)}"
 
 
 PACE_MOVERS = ("native/core/", "native/game/", "native/tables/", "native/datagen/", "native/hosts/headless/",
@@ -1407,6 +1430,7 @@ def land(args):
         tip = out("rev-parse", "HEAD")
         # (Stage 357) a conflict the train would meet, said now, not a train later: with main, or with a branch queued
         # ahead (LAND_CONFLICTS=0: queued all the same)
+        behind = []
         if os.environ.get("LAND_CONFLICTS", "1") != "0":
             with train.Queue() as q:
                 ahead = [it for it in q.items if it["branch"] != b]
@@ -1414,7 +1438,15 @@ def land(args):
             if with_main or found:
                 for line in conflicts_said(b, with_main, found):
                     print(line)
+            if with_main:  # (Stage 859: said in its state too, for land-status and make errors)
+                save_state(b, {**load_state(b), "train": "conflict", "train_at": int(time.time()),
+                               "train_files": sorted(with_main), "train_hint": "refused at make land: conflicts with "
+                               "main; merge main in by hand, then make land again"})
                 return 1
+            behind = [x for x, _ in found]  # (Stage 859) queued held behind them, not refused
+            if behind:
+                print(f"land: {b} queued held behind {', '.join(behind)}: it boards once they have left the queue, "
+                      "merged with main then (the drivers may settle it; if not, it leaves with 'conflict')")
         if git("remote", check=False).stdout.strip():
             git("push", "-q", "origin", b, check=False)
             import flame_fields  # (Stage 505) its train's builds take the flame fields' rungs from the store
@@ -1450,7 +1482,7 @@ def land(args):
         pr = os.environ.get("LAND_PRIORITY", "").strip()  # (Stage 371) make land PRIORITY=n: the user's say
         lane = os.environ.get("LAND_LANE_OF", "").strip()  # (Stage 375) make land LANE=game: kept off the tooling lane
         place = train.enqueue(b, tip, trees.get(b, ROOT), int(pr) if re.fullmatch(r"-?\d+", pr) else None,
-                              lane if lane in train.LANES else None, red=red)
+                              lane if lane in train.LANES else None, red=red, behind=behind)
         print(f"land: {b} at {tip[:9]} queued, {place} in the queue (tools/train.py queue); the conductor "
               + ("starts" if train.start_conductor() else "runs already") + f" (its log: {cache_dir()}/train.log)")
         if os.environ.get("LAND_WAIT", "1") == "0":
@@ -1777,7 +1809,12 @@ def self_test_600():
                 inbox.save({"id": rid, "stage": stage, "branch": branch, "status": status, "history": []})
             by_inbox = "Stage 593: signed off by the inbox, on the user's behalf (2026-12-19; inbox request 1)"
             assert signed_off(593, "stage-593", "Stage 593: x\n" + by_inbox + "\n") is None
-            assert signed_off(593, "stage-593", "Stage 593: signed off by the user (2026-12-19)\n") is None
+            # (Stage 864) the user's: its request named, and signed
+            assert "names no inbox request" in signed_off(593, "stage-593", "Stage 593: signed off by the user (2026-12-19)\n")
+            for by_user in ("by the user (2026-12-22; inbox request 1)", "by the user, through the inbox (d; inbox request 1: 'yes')",
+                            "by the user (d; inbox request 1, with a follow-up); its rows taken"):
+                assert signed_off(593, "stage-593", f"Stage 593: signed off {by_user}\n") is None, by_user
+            assert "rejected" in signed_off(594, "stage-594", "Stage 594: signed off by the user (d; inbox request 2, with a follow-up)")
             assert "no sign-off" in signed_off(593, "stage-593", "Stage 593: x\n")
             assert "not Stage 595's" in signed_off(595, "stage-595", by_inbox.replace("593", "595"))  # another's request
             assert "rejected" in signed_off(594, "stage-594", by_inbox.replace("593", "594").replace("request 1", "request 2"))

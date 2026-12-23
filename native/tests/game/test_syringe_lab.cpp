@@ -6,6 +6,7 @@
 #include "lab/lab.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/ui.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 
@@ -248,8 +249,8 @@ TEST_CASE("syringe ui: the plunger's handle is a control on the bench: held and 
 		return lab::ItemView{};
 	};
 	float hx = 0, hy = 0, tx = 0, ty = 0;
-	REQUIRE(ui->locate("plunger:s", hx, hy));
-	REQUIRE(ui->locate("plunger:s@50", tx, ty));
+	REQUIRE(reach::locate(*ui, "plunger:s", hx, hy));
+	REQUIRE(reach::locate(*ui, "plunger:s@50", tx, ty));
 	CHECK(ty > hy); // in is down
 	ui->pointer(hx, hy, false);
 	ui->pointer(hx, hy, true);
@@ -536,7 +537,7 @@ TEST_CASE("syringe ui: an uncapped syringe stood in one bath of charles and then
 		for (size_t b = 0; b < s.lies.size() / block; ++b) {
 			const double *lie = &s.lies[b * block];
 			const float *r = &s.table[static_cast<size_t>(lab::optics_layout::HEADER_VECS + static_cast<int>(b) * lab::optics_layout::BODY_VECS + lab::optics_layout::RECT) * 4];
-			if (lie[10] > 0.0 && lie[11] > 0.0 && r[0] + r[2] > 255.0f) { // (Stage 246: not the cabinet's, left of the bench)
+			if (lie[10] > 0.0 && lie[11] > 0.0 && r[0] + r[2] > 255.0f && r[0] < 3000.0f) { // (Stage 246: not the cabinet's, left of the bench; Stage 679: in its panel's space)
 				d.sizes.emplace_back(lie[10], lie[11]);
 				d.within += lie[39] > 0.5 ? 1 : 0;
 			}
