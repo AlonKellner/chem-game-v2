@@ -5098,23 +5098,31 @@ void Simulation::guide_before() {
 				}
 			}
 		}
-		// (Stage 830) one that no other reaction names, fast or rated, only follows its gas: the gas's own share holds it, and
-		// nothing else reads it (carbon dioxide's makes the ions a conductivity reads, so it keeps its own)
+		// (Stage 830) one that nothing else could take or make in the cell only follows its gas: the gas's own share holds it,
+		// and nothing else reads it (carbon dioxide's makes the ions a conductivity reads, so it keeps its own).
+		// (Stage 890) for each other reaction that names it, what else that needs on either side (the solvent apart): where one
+		// of each side's is not there, it cannot run (rusting, where there is no iron)
 		guide_follows_.assign(guide_dissolved_gas_.size(), -1);
-		std::vector<int> named(guide_dissolved_gas_.size(), 0);
+		guide_needs_.assign(guide_dissolved_gas_.size(), {});
 		for (const std::vector<Reaction> *all : { &reactions_, &equilibria_ }) {
 			for (const Reaction &r : *all) {
-				for (const Term &term : r.terms()) {
-					++named[static_cast<size_t>(term.species.index)];
-				}
-			}
-		}
-		for (const Reaction &r : equilibria_) {
-			if (r.terms().size() == 2) {
-				for (size_t k = 0; k < 2; ++k) {
+				for (size_t k = 0; k < r.terms().size(); ++k) {
 					const auto s = static_cast<size_t>(r.terms()[k].species.index);
-					if (guide_dissolved_gas_[s] != 0 && named[s] == 1) {
-						guide_follows_[s] = r.terms()[1 - k].species.index;
+					if (guide_dissolved_gas_[s] == 0) {
+						continue;
+					}
+					if (all == &equilibria_ && r.terms().size() == 2 && guide_follows_[s] < 0 && species_table.species(r.terms()[1 - k].species).phase == Phase::Gas) {
+						guide_follows_[s] = r.terms()[1 - k].species.index; // (its own exchange)
+						continue;
+					}
+					for (const bool consumed : { true, false }) {
+						std::vector<int32_t> needs;
+						for (const Term &term : r.terms()) {
+							if ((term.nu < 0) == consumed && static_cast<size_t>(term.species.index) != s && species_table.species(term.species).phase != Phase::Liquid) {
+								needs.push_back(term.species.index);
+							}
+						}
+						guide_needs_[s].push_back(std::move(needs));
 					}
 				}
 			}
@@ -5724,8 +5732,11 @@ void Simulation::guide_after() {
 			const double loosely = took[c] != 0 ? guide_limits_.apart : guide_limits_.measured;
 			for (const int32_t sp : either) {
 				const auto s = static_cast<size_t>(sp);
-				if (s < guide_follows_.size() && guide_follows_[s] >= 0 && now[static_cast<size_t>(guide_follows_[s])] > 0) {
-					continue; // (Stage 830) it follows its gas, here beside it
+				if (s < guide_follows_.size() && guide_follows_[s] >= 0 && now[static_cast<size_t>(guide_follows_[s])] > 0 &&
+						std::none_of(guide_needs_[s].begin(), guide_needs_[s].end(), [&](const std::vector<int32_t> &needs) {
+							return std::all_of(needs.begin(), needs.end(), [&](int32_t other) { return now[static_cast<size_t>(other)] > 0; });
+						})) {
+					continue; // (Stage 830) it follows its gas, here beside it, and nothing else here could take or make it
 				}
 				if (s < n && now[s] != g.amount[s] && counted(c, s)) {
 					const bool is_gas = table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas;

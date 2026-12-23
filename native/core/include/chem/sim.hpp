@@ -477,6 +477,7 @@ private:
 	std::vector<char> guide_dissolved_gas_; // (Stage 256) each species: a gas's dissolved form
 	// (Stage 830) and of those the ones no other reaction names (oxygen's): the gas each follows, -1 for every other species
 	std::vector<int32_t> guide_follows_;
+	std::vector<std::vector<std::vector<int32_t>>> guide_needs_; // (Stage 890) and what each side of each other reaction of it needs beside it
 	// (Stage 195) per species: its bit as a vapour of a liquid (a fast equilibrium of the two alone), or -1; per bit, the
 	// liquid; per cell, the vapours whose liquid lies in it or in a vessel within it (guide_after's)
 	std::vector<int32_t> guide_vapour_bit_, guide_vapour_liquid_;

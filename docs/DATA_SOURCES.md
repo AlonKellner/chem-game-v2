@@ -5476,3 +5476,13 @@ Confidence: high for silver iodate, good for lead chloride to 100 °C and in dil
   their equations: fresh water under air at 1 atm holds 14.62, 11.29, 9.09, 8.26, 7.56 and 6.41 mg/L at 0, 10, 20, 25, 30 and 40 °C;
   the rows give 14.69, 11.34, 9.12, 8.28, 7.57 and 6.43.
 - Salt's lowering of it is left out (a fifth at 35 g/kg and 25 °C).
+
+## Iron rusting (Stage 890)
+
+2 Fe + O2(aq) + 2 H2O -> 2 Fe²⁺ + 4 OH⁻ (`iron_rusts`), a surface law with dissolved oxygen its driver.
+
+- **Its rate** (calibrated): E. Escalante, S. Oka and U. Bertocci, NISTIR 90-4266 (1990, public domain), Fig. 15, p. 29: steel in still aerated
+  NaCl solution at 23 °C, 7.6 µA/cm² at 3.5 % and 8 to 10 at 0.0035 to 0.35 %. The middle, 8.8, is 2.28e-07 mol/(m² s) by 4 F; over the oxygen water
+  holds under air at 23 °C (Benson and Krause, 8.58 mg/L), 0.000848 mol/(m² s) for each mol/kg.
+- **The check** is at the conditions the constant came from: it says the number was carried over, and no more.
+- No temperature dependence and no effect of salt (theirs shows none that speeds it from 0.0035 to 3.5 %).

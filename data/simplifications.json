@@ -708,6 +708,15 @@
 			"error": "In sea water (35 g/kg of salt) a fifth less oxygen dissolves at 25 °C; water met by air takes hours to fill where it stands still, and minutes stirred, where the game's surface fills at once; warmed water gives off no bubbles of air's nitrogen"
 		},
 		{
+			"id": "iron_rusting",
+			"about": "model",
+			"touches": [
+				"reaction:iron_rusts"
+			],
+			"text": "Iron rusts all over at one rate, set by one measurement on steel in still aerated salt water at 23 °C (Stage 890): first order in dissolved oxygen, no change with temperature or salt, no pits, no passive film, and no rust layer slowing it",
+			"error": "The measured rate spans 7.6 to 10 µA/cm², its middle taken. Oxygen's way to the metal stands in series with it, so the whole rate is below the measured one, by half where the two are equal. Fresh iron rusts faster than one months old; warm water's rate is not known here"
+		},
+		{
 			"id": "copper_hydrolysis_cuoh",
 			"about": "model",
 			"touches": [
