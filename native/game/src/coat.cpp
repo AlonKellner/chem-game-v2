@@ -27,9 +27,7 @@ Texture of(const glass::Vessel &g, const std::vector<walls::Ring> &rings, const 
 	for (size_t k = 0; k < rings.size(); ++k) {
 		const walls::Ring &r = rings[k];
 		Ring out;
-		// (Stage 924: the floor ring up to the bowl's top, walls::foot) an inside coat's floor ring from the inside's floor,
-		// where its glass's inside begins, not from the base under it
-		out.from = r.floor ? (t.outside ? 0.0 : g.floor) : r.from;
+		out.from = r.floor ? 0.0 : r.from;
 		out.to = std::max(r.to, out.from + 1e-6);
 		out.r_from = radius(out.from);
 		out.r_to = radius(out.to);
