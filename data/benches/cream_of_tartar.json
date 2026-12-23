@@ -1,0 +1,26 @@
+{
+	"format": "chem-bench/2",
+	"note": "The solubility product of cream of tartar, potassium hydrogen tartrate (KHT), and the common ion (GAME_SPEC \u00a713.7, Stage 927): KHT in excess in water, in 0.0500 M and in 0.100 M potassium chloride (200 mL each), stirred at the room's 25 C until saturated, each filtered; 25.00 mL of each filtrate pipetted into a flask and titrated with 0.0500 M sodium hydroxide to phenolphthalein's pink: HT- + OH- -> T2- + H2O, so c V / 25.00 mL is what of the salt has dissolved, s. In water [K+] = [HT-] = s and Ksp = s^2; in the chloride [K+] = s + [KCl]. The room's carbon dioxide is left out, as the standard base stands covered.",
+	"readings": "instruments",
+	"seed": 927,
+	"grid": [56, 30],
+	"room": {"celsius": 25, "air_mol": 1000, "co2_ppm": 0},
+	"items": [
+		{"id": "in_water", "kind": "vessel", "glassware": "conical_flask", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [14, 22], "label": "cream of tartar in water, over its solid", "contents": {"water": {"g": 199.4}, "potassium_hydrogen_tartrate": {"g": 3.0, "particles": 1000000}}},
+		{"id": "kcl_a", "kind": "vessel", "glassware": "conical_flask", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [18, 22], "label": "cream of tartar in 0.0500 M potassium chloride, over its solid", "contents": {"water": {"g": 199.1}, "potassium_chloride_aq": {"mol": 0.01}, "potassium_hydrogen_tartrate": {"g": 3.0, "particles": 1000000}}},
+		{"id": "kcl_b", "kind": "vessel", "glassware": "conical_flask", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [22, 22], "label": "cream of tartar in 0.100 M potassium chloride, over its solid", "contents": {"water": {"g": 198.9}, "potassium_chloride_aq": {"mol": 0.02}, "potassium_hydrogen_tartrate": {"g": 3.0, "particles": 1000000}}},
+		{"id": "funnel_a", "kind": "vessel", "glassware": "filter_funnel", "volume_ml": 100, "wall": "glass", "wall_g": 40, "at": [26, 15], "label": "filter funnel A"},
+		{"id": "filtrate_a", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [26, 22], "label": "filtrate A (in water)"},
+		{"id": "funnel_b", "kind": "vessel", "glassware": "filter_funnel", "volume_ml": 100, "wall": "glass", "wall_g": 40, "at": [29, 15], "label": "filter funnel B"},
+		{"id": "filtrate_b", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [29, 22], "label": "filtrate B (in 0.050 M potassium chloride)"},
+		{"id": "funnel_c", "kind": "vessel", "glassware": "filter_funnel", "volume_ml": 100, "wall": "glass", "wall_g": 40, "at": [32, 15], "label": "filter funnel C"},
+		{"id": "filtrate_c", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [32, 22], "label": "filtrate C (in 0.100 M potassium chloride)"},
+		{"id": "pipette", "kind": "vessel", "glassware": "pipette", "volume_ml": 25, "wall": "glass", "wall_g": 20, "at": [42, 15], "label": "25 mL pipette"},
+		{"id": "flask_a", "kind": "vessel", "glassware": "conical_flask", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [36, 22], "label": "flask A"},
+		{"id": "flask_b", "kind": "vessel", "glassware": "conical_flask", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [39, 22], "label": "flask B"},
+		{"id": "flask_c", "kind": "vessel", "glassware": "conical_flask", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [42, 22], "label": "flask C"},
+		{"id": "burette", "kind": "vessel", "glassware": "burette", "volume_ml": 50, "wall": "glass", "wall_g": 60, "at": [38, 15], "label": "50 mL burette"},
+		{"id": "base", "kind": "vessel", "glassware": "bottle", "volume_ml": 500, "wall": "glass", "wall_g": 300, "at": [14, 15], "label": "sodium hydroxide, 0.0500 M", "contents": {"water": {"g": 398.8}, "sodium_hydroxide_aq": {"mol": 0.02}}},
+		{"id": "phenolphthalein", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [18, 15], "label": "phenolphthalein, 0.05 %", "contents": {"water": {"g": 25.0}, "phenolphthalein_aq": {"g": 0.0125}}}
+	]
+}

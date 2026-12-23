@@ -325,6 +325,13 @@
 			"tutorial": "tutorials/ksp.json"
 		},
 		{
+			"id": "cream_of_tartar",
+			"title": "The solubility product of cream of tartar",
+			"summary": "Potassium hydrogen tartrate over its solid in water and in 0.050 and 0.100 M potassium chloride, stirred and filtered, 25 mL of each titrated with 0.0500 M sodium hydroxide to phenolphthalein's pink: its solubility product, and how a common ion holds it back.",
+			"bench": "benches/cream_of_tartar.json",
+			"tutorial": "tutorials/cream_of_tartar.json"
+		},
+		{
 			"id": "hardness",
 			"title": "Water's hardness by EDTA",
 			"summary": "A sample of hard water, 25 mL pipetted, buffered at pH 10 with Eriochrome Black T, titrated with 0.0100 M EDTA from wine red to blue: its calcium and magnesium as milligrams of calcium carbonate a litre.",

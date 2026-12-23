@@ -1,0 +1,1117 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §13.7, Stage 927; docs/TDD_927_CREAM_OF_TARTAR.md) on data/benches/cream_of_tartar.json: the solubility product of potassium hydrogen tartrate by titration, in water and with a common ion. KHC4H4O6(s) <=> K+ + HC4H4O6-; HC4H4O6- + OH- -> C4H4O6^2- + H2O.",
+	"title": "Experiment: the solubility product of cream of tartar",
+	"bench": "../benches/cream_of_tartar.json",
+	"report": [
+		{
+			"label": "solubility s in water",
+			"unit": "mol/L",
+			"truth": "1000 * (filtrate_a.hydrogen_tartrate_ion.mol + filtrate_a.tartrate_ion.mol + filtrate_a.tartaric_acid_aq.mol) / filtrate_a.condensed_ml",
+			"answer": "(0.0500 * (entry(burette.scale_ml, 2) - entry(burette.scale_ml, 1)) / 25.00)",
+			"tolerance": 0.0051,
+			"relative": true,
+			"why": "s = c V / 25.00 mL: the base's 0.0500 M times the burette's difference, over the pipette's 25.00 mL. Every formula unit that dissolved gave one hydrogen for the base to take."
+		},
+		{
+			"label": "Ksp in water",
+			"unit": "",
+			"truth": "(1000 * filtrate_a.potassium_ion.mol / filtrate_a.condensed_ml) * (1000 * (filtrate_a.hydrogen_tartrate_ion.mol + filtrate_a.tartrate_ion.mol + filtrate_a.tartaric_acid_aq.mol) / filtrate_a.condensed_ml)",
+			"answer": "(0.0500 * (entry(burette.scale_ml, 2) - entry(burette.scale_ml, 1)) / 25.00) * (0.0500 * (entry(burette.scale_ml, 2) - entry(burette.scale_ml, 1)) / 25.00)",
+			"tolerance": 0.0101,
+			"relative": true,
+			"why": "KHT(s) <=> K+ + HT-, and in water each K+ came with one HT-: Ksp = [K+][HT-] = s x s. This takes all the hydrogen tartrate to stay HT-: some of it, in truth, passes a hydrogen to another (2 HT- <=> H2T + T2-), which the titration cannot see. A table's constant, a product of activities, is smaller still."
+		},
+		{
+			"label": "s in 0.0500 M potassium chloride",
+			"unit": "mol/L",
+			"truth": "1000 * (filtrate_b.hydrogen_tartrate_ion.mol + filtrate_b.tartrate_ion.mol + filtrate_b.tartaric_acid_aq.mol) / filtrate_b.condensed_ml",
+			"answer": "(0.0500 * (entry(burette.scale_ml, 3) - entry(burette.scale_ml, 2)) / 25.00)",
+			"tolerance": 0.0078,
+			"relative": true,
+			"why": "The same titration of filtrate B."
+		},
+		{
+			"label": "s in 0.100 M potassium chloride",
+			"unit": "mol/L",
+			"truth": "1000 * (filtrate_c.hydrogen_tartrate_ion.mol + filtrate_c.tartrate_ion.mol + filtrate_c.tartaric_acid_aq.mol) / filtrate_c.condensed_ml",
+			"answer": "(0.0500 * (entry(burette.scale_ml, 4) - entry(burette.scale_ml, 3)) / 25.00)",
+			"tolerance": 0.0115,
+			"relative": true,
+			"why": "The same of filtrate C. Here [K+] = s + 0.100 M, and [K+][HT-] comes out near, though not at, water's: the chloride's ions also lower each ion's activity, so a little more dissolves than water's Ksp would say."
+		},
+		{
+			"label": "why less dissolves in potassium chloride",
+			"single": true,
+			"choices": [
+				{
+					"label": "the potassium already there pushes KHT(s) <=> K+ + HT- back to the solid",
+					"truth": "1"
+				},
+				{
+					"label": "the chloride reacts with the tartrate and takes it out",
+					"truth": "0"
+				},
+				{
+					"label": "the salt takes up the water, leaving less to dissolve in",
+					"truth": "0"
+				}
+			],
+			"why": "The common ion, Le Chatelier: more K+ on one side, and the balance moves back toward the solid. At one temperature Ksp stays, so where [K+] is more, [HT-] must be less."
+		}
+	],
+	"steps": [
+		{
+			"part": "Saturating",
+			"title": "All three stirred",
+			"text": "Right-click each of the three flasks of cream of tartar and click \"stir\": a stir bar turns in each. Then click 60x on the clock.",
+			"why": "A saturated solution is one in balance with its solid. Stirring brings fresh liquid to the crystals, and excess solid must be left at the end.",
+			"checks": [
+				{
+					"text": "the flask in water stirred",
+					"when": {
+						"item": "in_water",
+						"stirred": true
+					}
+				},
+				{
+					"text": "the flask in 0.050 M potassium chloride stirred",
+					"when": {
+						"item": "kcl_a",
+						"stirred": true
+					}
+				},
+				{
+					"text": "the flask in 0.100 M potassium chloride stirred",
+					"when": {
+						"item": "kcl_b",
+						"stirred": true
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:in_water"
+				},
+				{
+					"click": "stir:in_water"
+				},
+				{
+					"click": "item:kcl_a"
+				},
+				{
+					"click": "stir:kcl_a"
+				},
+				{
+					"click": "item:kcl_b"
+				},
+				{
+					"click": "stir:kcl_b"
+				},
+				{
+					"click": "speed:60"
+				}
+			]
+		},
+		{
+			"title": "Fifteen minutes",
+			"text": "Watch the flasks: solid must be left in each.",
+			"why": "Until the solution holds all it can, a titration of it finds less than its solubility.",
+			"checks": [
+				{
+					"text": "15 minutes of stirring",
+					"wait": true,
+					"when": {
+						"step_s": 900
+					}
+				}
+			],
+			"play": null
+		},
+		{
+			"part": "Filtering",
+			"title": "Funnel A on its beaker",
+			"text": "Pick up filter funnel A and click the beaker \"filtrate A\".",
+			"why": "Only the clear solution is titrated: a crystal of the solid would take base too and read as dissolved.",
+			"checks": [
+				{
+					"text": "funnel A on its beaker",
+					"when": {
+						"item": "funnel_a",
+						"on": "filtrate_a"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:funnel_a",
+						"item:filtrate_a"
+					]
+				}
+			]
+		},
+		{
+			"title": "The solution in water through it",
+			"text": "Pick up the flask of cream of tartar in water, right-click funnel A, type 60 and click \"pour\".",
+			"checks": [
+				{
+					"text": "about 60 mL poured into funnel A",
+					"when": {
+						"item": "in_water",
+						"species": "water",
+						"below_g": 145
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:in_water",
+						"item:funnel_a"
+					]
+				},
+				{
+					"type": "60"
+				},
+				{
+					"click": "panel:pour"
+				}
+			]
+		},
+		{
+			"title": "Funnel B on its beaker",
+			"text": "Pick up filter funnel B and click the beaker \"filtrate B\".",
+			"checks": [
+				{
+					"text": "funnel B on its beaker",
+					"when": {
+						"item": "funnel_b",
+						"on": "filtrate_b"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:funnel_b",
+						"item:filtrate_b"
+					]
+				}
+			]
+		},
+		{
+			"title": "The solution in 0.050 M potassium chloride through it",
+			"text": "Pick up the flask of cream of tartar in 0.050 M potassium chloride, right-click funnel B, type 60 and click \"pour\".",
+			"checks": [
+				{
+					"text": "about 60 mL poured into funnel B",
+					"when": {
+						"item": "kcl_a",
+						"species": "water",
+						"below_g": 145
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:kcl_a",
+						"item:funnel_b"
+					]
+				},
+				{
+					"type": "60"
+				},
+				{
+					"click": "panel:pour"
+				}
+			]
+		},
+		{
+			"title": "Funnel C on its beaker",
+			"text": "Pick up filter funnel C and click the beaker \"filtrate C\".",
+			"checks": [
+				{
+					"text": "funnel C on its beaker",
+					"when": {
+						"item": "funnel_c",
+						"on": "filtrate_c"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:funnel_c",
+						"item:filtrate_c"
+					]
+				}
+			]
+		},
+		{
+			"title": "The solution in 0.100 M potassium chloride through it",
+			"text": "Pick up the flask of cream of tartar in 0.100 M potassium chloride, right-click funnel C, type 60 and click \"pour\".",
+			"checks": [
+				{
+					"text": "about 60 mL poured into funnel C",
+					"when": {
+						"item": "kcl_b",
+						"species": "water",
+						"below_g": 145
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:kcl_b",
+						"item:funnel_c"
+					]
+				},
+				{
+					"type": "60"
+				},
+				{
+					"click": "panel:pour"
+				}
+			]
+		},
+		{
+			"title": "Until all three have run through",
+			"text": "Watch the beakers fill with the clear filtrates.",
+			"checks": [
+				{
+					"text": "filtrate A, 30 mL or more",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "filtrate_a",
+							"what": "condensed_ml"
+						},
+						"compare": "above",
+						"value": 30
+					}
+				},
+				{
+					"text": "filtrate B, 30 mL or more",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "filtrate_b",
+							"what": "condensed_ml"
+						},
+						"compare": "above",
+						"value": 30
+					}
+				},
+				{
+					"text": "filtrate C, 30 mL or more",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "filtrate_c",
+							"what": "condensed_ml"
+						},
+						"compare": "above",
+						"value": 30
+					}
+				}
+			],
+			"play": null
+		},
+		{
+			"title": "The funnels away",
+			"text": "Pick up funnel A and click a free square; then funnel B and funnel C.",
+			"checks": [
+				{
+					"text": "funnel A off its beaker",
+					"when": {
+						"not": {
+							"item": "funnel_a",
+							"on": "filtrate_a"
+						}
+					}
+				},
+				{
+					"text": "funnel B off its beaker",
+					"when": {
+						"not": {
+							"item": "funnel_b",
+							"on": "filtrate_b"
+						}
+					}
+				},
+				{
+					"text": "funnel C off its beaker",
+					"when": {
+						"not": {
+							"item": "funnel_c",
+							"on": "filtrate_c"
+						}
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:funnel_a",
+						"square:25,18"
+					]
+				},
+				{
+					"drag": [
+						"item:funnel_b",
+						"square:29,18"
+					]
+				},
+				{
+					"drag": [
+						"item:funnel_c",
+						"square:33,18"
+					]
+				}
+			]
+		},
+		{
+			"part": "Pipetting",
+			"title": "25.00 mL of filtrate A",
+			"text": "Click 1x on the clock. Pick up the pipette and click filtrate A: it draws to its mark. Then click flask A: it stands in the flask and drains.",
+			"why": "A pipette delivers its 25.00 mL within 0.03 mL: the volume every result is divided by.",
+			"checks": [
+				{
+					"text": "the pipette on flask A",
+					"when": {
+						"item": "pipette",
+						"on": "flask_a"
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "speed:1"
+				},
+				{
+					"drag": [
+						"item:pipette",
+						"item:filtrate_a"
+					]
+				},
+				{
+					"drag": [
+						"item:pipette",
+						"item:flask_a"
+					]
+				}
+			]
+		},
+		{
+			"title": "Until it is empty",
+			"text": "Watch the pipette drain.",
+			"checks": [
+				{
+					"text": "the pipette empty",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "pipette",
+							"what": "condensed_ml"
+						},
+						"compare": "below",
+						"value": 0.0005
+					}
+				}
+			],
+			"play": null
+		},
+		{
+			"title": "25.00 mL of filtrate B",
+			"text": "Pick up the pipette and click filtrate B: it draws to its mark. Then click flask B: it stands in the flask and drains.",
+			"checks": [
+				{
+					"text": "the pipette on flask B",
+					"when": {
+						"item": "pipette",
+						"on": "flask_b"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:pipette",
+						"item:filtrate_b"
+					]
+				},
+				{
+					"drag": [
+						"item:pipette",
+						"item:flask_b"
+					]
+				}
+			]
+		},
+		{
+			"title": "Until it is empty",
+			"text": "Watch the pipette drain.",
+			"checks": [
+				{
+					"text": "the pipette empty",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "pipette",
+							"what": "condensed_ml"
+						},
+						"compare": "below",
+						"value": 0.0005
+					}
+				}
+			],
+			"play": null
+		},
+		{
+			"title": "25.00 mL of filtrate C",
+			"text": "Pick up the pipette and click filtrate C: it draws to its mark. Then click flask C: it stands in the flask and drains.",
+			"checks": [
+				{
+					"text": "the pipette on flask C",
+					"when": {
+						"item": "pipette",
+						"on": "flask_c"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:pipette",
+						"item:filtrate_c"
+					]
+				},
+				{
+					"drag": [
+						"item:pipette",
+						"item:flask_c"
+					]
+				}
+			]
+		},
+		{
+			"title": "Until it is empty",
+			"text": "Watch the pipette drain.",
+			"checks": [
+				{
+					"text": "the pipette empty",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "pipette",
+							"what": "condensed_ml"
+						},
+						"compare": "below",
+						"value": 0.0005
+					}
+				}
+			],
+			"play": null
+		},
+		{
+			"title": "The pipette away",
+			"text": "Pick up the pipette and click a free square.",
+			"checks": [
+				{
+					"text": "the pipette off flask C",
+					"when": {
+						"not": {
+							"item": "pipette",
+							"on": "flask_c"
+						}
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:pipette",
+						"square:20,18"
+					]
+				}
+			]
+		},
+		{
+			"title": "Phenolphthalein in all three",
+			"text": "Pick up the phenolphthalein, right-click flask A, type 0.15 and click \"pour\". Then the same into flask B and flask C.",
+			"why": "Phenolphthalein is colourless in the acid solution and turns pink just above the point where the base has met all of the hydrogen tartrate.",
+			"checks": [
+				{
+					"text": "phenolphthalein in flask A",
+					"when": {
+						"item": "flask_a",
+						"species": "phenolphthalein_aq",
+						"above_g": 3e-05
+					}
+				},
+				{
+					"text": "phenolphthalein in flask B",
+					"when": {
+						"item": "flask_b",
+						"species": "phenolphthalein_aq",
+						"above_g": 3e-05
+					}
+				},
+				{
+					"text": "phenolphthalein in flask C",
+					"when": {
+						"item": "flask_c",
+						"species": "phenolphthalein_aq",
+						"above_g": 3e-05
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:phenolphthalein",
+						"item:flask_a"
+					]
+				},
+				{
+					"type": "0.15"
+				},
+				{
+					"click": "panel:pour"
+				},
+				{
+					"drag": [
+						"item:phenolphthalein",
+						"item:flask_b"
+					]
+				},
+				{
+					"type": "0.15"
+				},
+				{
+					"click": "panel:pour"
+				},
+				{
+					"drag": [
+						"item:phenolphthalein",
+						"item:flask_c"
+					]
+				},
+				{
+					"type": "0.15"
+				},
+				{
+					"click": "panel:pour"
+				}
+			]
+		},
+		{
+			"title": "The three flasks stirred",
+			"text": "Right-click each of flask A, B and C and click \"stir\": a stir bar turns in each.",
+			"why": "What runs in from the burette lies on the top until it is mixed, and the indicator there turns before the flask has.",
+			"checks": [
+				{
+					"text": "flask A stirred",
+					"when": {
+						"item": "flask_a",
+						"stirred": true
+					}
+				},
+				{
+					"text": "flask B stirred",
+					"when": {
+						"item": "flask_b",
+						"stirred": true
+					}
+				},
+				{
+					"text": "flask C stirred",
+					"when": {
+						"item": "flask_c",
+						"stirred": true
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:flask_a"
+				},
+				{
+					"click": "stir:flask_a"
+				},
+				{
+					"click": "item:flask_b"
+				},
+				{
+					"click": "stir:flask_b"
+				},
+				{
+					"click": "item:flask_c"
+				},
+				{
+					"click": "stir:flask_c"
+				}
+			]
+		},
+		{
+			"part": "Titrating",
+			"title": "Fill the burette",
+			"text": "Pick up the sodium hydroxide, right-click the burette, type 55 and click \"pour\". Then right-click the burette and click \"+ mL\".",
+			"checks": [
+				{
+					"text": "the burette filled",
+					"when": {
+						"quantity": {
+							"item": "burette",
+							"what": "condensed_ml"
+						},
+						"compare": "above",
+						"value": 45
+					}
+				},
+				{
+					"text": "its first reading recorded",
+					"when": {
+						"item": "burette",
+						"recorded": "scale_ml"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:base",
+						"item:burette"
+					]
+				},
+				{
+					"type": "55"
+				},
+				{
+					"click": "panel:pour"
+				},
+				{
+					"click": "item:burette"
+				},
+				{
+					"click": "record:burette:scale_ml"
+				}
+			]
+		},
+		{
+			"title": "Most of flask A, fast",
+			"text": "Pick up the burette and click flask A, then right-click the burette and drag its tap to about 30 %.",
+			"why": "In water about 17 mL will be needed (cream of tartar's handbook solubility is some 6.5 g a litre): the first 15 can run in fast. With potassium chloride less dissolves, and less base is needed.",
+			"checks": [
+				{
+					"text": "the burette on flask A",
+					"when": {
+						"item": "burette",
+						"on": "flask_a"
+					}
+				},
+				{
+					"text": "the tap open",
+					"when": {
+						"quantity": {
+							"item": "burette",
+							"what": "tap"
+						},
+						"compare": "between",
+						"values": [
+							20,
+							40
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:burette",
+						"item:flask_a"
+					]
+				},
+				{
+					"click": "item:burette"
+				},
+				{
+					"click": "cap:burette@0.3"
+				}
+			]
+		},
+		{
+			"title": "To 15 mL more",
+			"text": "Watch the burette until it reads 15 mL more than it did.",
+			"checks": [
+				{
+					"text": "15 mL run in",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "flask_a",
+							"what": "condensed_ml"
+						},
+						"compare": "above",
+						"value": 40.15
+					}
+				}
+			],
+			"play": null
+		},
+		{
+			"title": "Then drop by drop",
+			"text": "Drag the burette's tap nearly shut, to about 2 %.",
+			"checks": [
+				{
+					"text": "the tap nearly shut",
+					"when": {
+						"quantity": {
+							"item": "burette",
+							"what": "tap"
+						},
+						"compare": "between",
+						"values": [
+							1,
+							3
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "cap:burette@0.02"
+				}
+			]
+		},
+		{
+			"title": "The first lasting pink",
+			"text": "Watch flask A until it turns pink and stays pink.",
+			"checks": [
+				{
+					"text": "flask A pink",
+					"wait": true,
+					"when": {
+						"item": "flask_a",
+						"species": "phenolphthalein_dianion",
+						"above_g": 2e-05
+					}
+				}
+			],
+			"play": null
+		},
+		{
+			"title": "Shut it, and read it",
+			"text": "Drag the tap shut, then right-click the burette and click \"+ mL\".",
+			"checks": [
+				{
+					"text": "the tap shut",
+					"when": {
+						"quantity": {
+							"item": "burette",
+							"what": "tap"
+						},
+						"compare": "below",
+						"value": 1
+					}
+				},
+				{
+					"text": "its reading recorded",
+					"when": {
+						"item": "burette",
+						"recorded": "scale_ml",
+						"recorded_count": 2
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "cap:burette@0"
+				},
+				{
+					"click": "item:burette"
+				},
+				{
+					"click": "record:burette:scale_ml"
+				}
+			]
+		},
+		{
+			"title": "Most of flask B, fast",
+			"text": "Pick up the burette and click flask B, then right-click the burette and drag its tap to about 30 %.",
+			"checks": [
+				{
+					"text": "the burette on flask B",
+					"when": {
+						"item": "burette",
+						"on": "flask_b"
+					}
+				},
+				{
+					"text": "the tap open",
+					"when": {
+						"quantity": {
+							"item": "burette",
+							"what": "tap"
+						},
+						"compare": "between",
+						"values": [
+							20,
+							40
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:burette",
+						"item:flask_b"
+					]
+				},
+				{
+					"click": "item:burette"
+				},
+				{
+					"click": "cap:burette@0.3"
+				}
+			]
+		},
+		{
+			"title": "To 7 mL more",
+			"text": "Watch the burette until it reads 7 mL more than it did.",
+			"checks": [
+				{
+					"text": "7 mL run in",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "flask_b",
+							"what": "condensed_ml"
+						},
+						"compare": "above",
+						"value": 32.15
+					}
+				}
+			],
+			"play": null
+		},
+		{
+			"title": "Then drop by drop",
+			"text": "Drag the burette's tap nearly shut, to about 2 %.",
+			"checks": [
+				{
+					"text": "the tap nearly shut",
+					"when": {
+						"quantity": {
+							"item": "burette",
+							"what": "tap"
+						},
+						"compare": "between",
+						"values": [
+							1,
+							3
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "cap:burette@0.02"
+				}
+			]
+		},
+		{
+			"title": "The first lasting pink",
+			"text": "Watch flask B until it turns pink and stays pink.",
+			"checks": [
+				{
+					"text": "flask B pink",
+					"wait": true,
+					"when": {
+						"item": "flask_b",
+						"species": "phenolphthalein_dianion",
+						"above_g": 2e-05
+					}
+				}
+			],
+			"play": null
+		},
+		{
+			"title": "Shut it, and read it",
+			"text": "Drag the tap shut, then right-click the burette and click \"+ mL\".",
+			"checks": [
+				{
+					"text": "the tap shut",
+					"when": {
+						"quantity": {
+							"item": "burette",
+							"what": "tap"
+						},
+						"compare": "below",
+						"value": 1
+					}
+				},
+				{
+					"text": "its reading recorded",
+					"when": {
+						"item": "burette",
+						"recorded": "scale_ml",
+						"recorded_count": 3
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "cap:burette@0"
+				},
+				{
+					"click": "item:burette"
+				},
+				{
+					"click": "record:burette:scale_ml"
+				}
+			]
+		},
+		{
+			"title": "Most of flask C, fast",
+			"text": "Pick up the burette and click flask C, then right-click the burette and drag its tap to about 30 %.",
+			"checks": [
+				{
+					"text": "the burette on flask C",
+					"when": {
+						"item": "burette",
+						"on": "flask_c"
+					}
+				},
+				{
+					"text": "the tap open",
+					"when": {
+						"quantity": {
+							"item": "burette",
+							"what": "tap"
+						},
+						"compare": "between",
+						"values": [
+							20,
+							40
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:burette",
+						"item:flask_c"
+					]
+				},
+				{
+					"click": "item:burette"
+				},
+				{
+					"click": "cap:burette@0.3"
+				}
+			]
+		},
+		{
+			"title": "To 3.5 mL more",
+			"text": "Watch the burette until it reads 3.5 mL more than it did.",
+			"checks": [
+				{
+					"text": "3.5 mL run in",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "flask_c",
+							"what": "condensed_ml"
+						},
+						"compare": "above",
+						"value": 28.65
+					}
+				}
+			],
+			"play": null
+		},
+		{
+			"title": "Then drop by drop",
+			"text": "Drag the burette's tap nearly shut, to about 2 %.",
+			"checks": [
+				{
+					"text": "the tap nearly shut",
+					"when": {
+						"quantity": {
+							"item": "burette",
+							"what": "tap"
+						},
+						"compare": "between",
+						"values": [
+							1,
+							3
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "cap:burette@0.02"
+				}
+			]
+		},
+		{
+			"title": "The first lasting pink",
+			"text": "Watch flask C until it turns pink and stays pink.",
+			"checks": [
+				{
+					"text": "flask C pink",
+					"wait": true,
+					"when": {
+						"item": "flask_c",
+						"species": "phenolphthalein_dianion",
+						"above_g": 2e-05
+					}
+				}
+			],
+			"play": null
+		},
+		{
+			"title": "Shut it, and read it",
+			"text": "Drag the tap shut, then right-click the burette and click \"+ mL\".",
+			"checks": [
+				{
+					"text": "the tap shut",
+					"when": {
+						"quantity": {
+							"item": "burette",
+							"what": "tap"
+						},
+						"compare": "below",
+						"value": 1
+					}
+				},
+				{
+					"text": "its reading recorded",
+					"when": {
+						"item": "burette",
+						"recorded": "scale_ml",
+						"recorded_count": 4
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "cap:burette@0"
+				},
+				{
+					"click": "item:burette"
+				},
+				{
+					"click": "record:burette:scale_ml"
+				}
+			]
+		}
+	]
+}
