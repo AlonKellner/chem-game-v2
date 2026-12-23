@@ -14,3 +14,6 @@ approved for Stage 995, no schedule of its own; a day's delay accepted; no land 
 
 One job, not an entry an experiment: an entry would have to be left out of every gate, the map and every session's own runs. So all
 are played each day main moved, not only those reached.
+
+**Tried** (run 51438205510, 2026-12-23, before Stage 1066): 101 experiments in 16.6 minutes on one runner, titration alone failed, with its
+answer and its truth said. The longest was solubility, 616 s. The kit's way from `every sample` to this job is first seen in the daily run.
