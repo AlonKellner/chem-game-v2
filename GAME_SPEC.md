@@ -9833,6 +9833,9 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
   second derivative over 4 pi r, one sine cycle of it over tau (its peak rho0 m3 / (2 r tau^2) at the listener), into
   the vessel's column (which rings after).
   Every sound is physical; a peak limiter at -1 dBFS (release 80 ms) keeps one past full scale under the soft clip.
+  (Stage 1011, `docs/TDD_1011_STOPPER_PULLED.md`) Pulled out by hand, a stopper slides its grip out sealed (the gas
+  under it grown by its neck's share, adiabatic), then clears: the air rushes in through the gap the hand opens at
+  0.2 m/s round its rim (dV = pi r v sqrt(2 dP / rho0) t^2), heard as the pop's monopole into its column.
 - **Pouring** (Stage 725, `docs/TDD_725_POURING_HEARD.md`): a stream landing in a vessel's liquid takes air down by
   a plunging jet's law (its flow, its speed at the surface: the speed it left at and its fall from 1 cm over the
   receiver's brim down to its liquid, and that fall over the stream's width), none under a poured stream's inception
