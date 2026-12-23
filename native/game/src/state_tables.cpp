@@ -2,7 +2,7 @@
 // its state, once. A field added to a struct of the lab's state is declared here (or named derived, with what makes
 // it again as a lab loads), so a save writes and reads it with no other edit.
 #include "state_tables.hpp"
-#include "chem/lamm.hpp"
+#include "chem/sediment.hpp"
 #include "lab/declared.hpp"
 
 #include <algorithm>
@@ -1292,15 +1292,15 @@ Record<SavedLab> make_saved_record() {
 			.always()
 			.req());
 	f.push_back(custom<L>(
-			"fronts", { "fronts" }, schema::ARRAY, [](const L &l) { return !l.fronts.empty(); },
+			"profiles", { "profiles" }, schema::ARRAY, [](const L &l) { return !l.profiles.empty(); },
 			[](const L &l, const Ctx &) {
 				json out = json::array();
-				for (const L::Front &f : l.fronts) {
-					json share = json::array();
-					for (const double s : f.share) {
-						share.push_back(bits(s));
+				for (const L::Profile &f : l.profiles) {
+					json a = json::array();
+					for (const double x : f.a) {
+						a.push_back(bits(x));
 					}
-					out.push_back({ f.top, f.species, std::move(share) });
+					out.push_back({ f.cell, f.species, bits(f.field), bits(f.gradient), bits(f.sb), bits(f.h), std::move(a) });
 				}
 				return out;
 			},
@@ -1309,21 +1309,31 @@ Record<SavedLab> make_saved_record() {
 					return false;
 				}
 				for (const json &f : j) {
-					if (!f.is_array() || f.size() != 3 || !f.at(0).is_number_integer() || !f.at(1).is_number_integer() || !f.at(2).is_array() || f.at(2).size() != chem::lamm::PARTS) {
+					if (!f.is_array() || f.size() != 7 || !f.at(0).is_number_integer() || !f.at(1).is_number_integer() || !f.at(6).is_array() ||
+							f.at(6).size() > static_cast<size_t>(chem::sediment::GALERKIN_MODES)) {
 						return false;
 					}
-					L::Front front{ f.at(0).get<int32_t>(), f.at(1).get<int32_t>(), {} };
-					for (const json &s : f.at(2)) {
-						double share = 0.0;
-						if (!from_bits(s, share) || !(share >= 0.0)) {
+					L::Profile profile{ f.at(0).get<int32_t>(), f.at(1).get<int32_t>(), 0.0, 0.0, 0.0, 0.0, {} };
+					if (!from_bits(f.at(2), profile.field) || !from_bits(f.at(3), profile.gradient) || !from_bits(f.at(4), profile.sb) || !from_bits(f.at(5), profile.h) || !(profile.h > 0.0)) {
+						return false;
+					}
+					for (const json &x : f.at(6)) {
+						double a = 0.0;
+						if (!from_bits(x, a)) {
 							return false;
 						}
-						front.share.push_back(share);
+						profile.a.push_back(a);
 					}
-					l.fronts.push_back(std::move(front));
+					l.profiles.push_back(std::move(profile));
 				}
 				return true;
 			})
+			.since(1041));
+	// (Stage 1041) Stage 546's fronts, its 512-part grid's shares, gone with it: never written, read past (an older save
+	// loads, its column's profiles made again from its cells, uniform from its last mixing where it held a front)
+	f.push_back(custom<L>(
+			"fronts", { "fronts" }, schema::ARRAY, [](const L &) { return false; }, [](const L &, const Ctx &) { return json::array(); },
+			[](const json &j, L &, const Ctx &) { return j.is_array(); })
 			.since(546));
 	f.push_back(object<L>("flows",
 		{ plain<L>("energy", IN(flows.energy), schema::ARRAY), nums<L>("grams", IN(flows.grams)), plain<L>("extent", IN(extent), schema::ARRAY),

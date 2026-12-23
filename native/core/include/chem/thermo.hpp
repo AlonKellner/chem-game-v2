@@ -232,8 +232,12 @@ void drift_terms(const SpeciesTable &table, const CellState &cell, double temper
 // (Stage 444) each species' rest exponent in a cell's liquid in a field `field` m/s^2, 1/m: sigma = (M - v rho) a / RT,
 // its buoyant weight a metre down over RT (its rest, c ~ e^(-sigma z) up from a floor); an ion's with the field that holds
 // its salt together, sum z c sigma / sum z^2 c (a 1:1 salt's ions each half the salt's); nought for what is not
-// dissolved nor liquid, and all nought with no liquid
+// dissolved nor liquid, and all nought with no liquid. (Stage 1041) Each over d ln a / d ln c (a salt's ions' mean activity
+// as their amounts scale together): the slope of ln c at rest, not of ln a (caesium chloride's at 1.7 g/mL 1.51 times less)
 std::vector<double> rest_exponents(const SpeciesTable &table, const CellState &cell, double temperature, double volume, double field);
+// (Stage 1041) the field that holds a cell's ions together in a field `field` m/s^2, per metre in F/RT's units: sum z c sigma
+// / sum z^2 c of their buoyant exponents (nought with no ions): over a layer h at rest, its sedimentation potential h RT/F
+double ions_held(const SpeciesTable &table, const CellState &cell, double temperature, double volume, double field);
 // (Stage 444, GAME_SPEC §6 "What is dissolved in a field") Mason and Weaver's closed form (1924): a closed layer of
 // height h, uniform when it was last mixed `age` seconds ago, of a species of rest exponent sigma (1/m) and diffusion d
 // (m^2/s): its concentration `z` m over the layer's floor, over its mean. Its rest, sigma h e^(-sigma z) / (1 - e^(-sigma h)),

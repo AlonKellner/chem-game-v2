@@ -960,7 +960,7 @@ auto Lab::Impl::graded_of(const Item &x) const -> Graded {
 	std::vector<CellId> cells(chains[0].rbegin(), chains[0].rend());
 	cells.push_back(x.cell);
 	const size_t n = cells.size();
-	std::vector<double> foot(n + 1, 0.0), rho(n, 0.0), slope(n, 0.0);
+	std::vector<double> foot(n + 1, 0.0), rho(n, 0.0);
 	std::vector<double> solid; // each solid's own volume in the whole column, m^3
 	for (size_t k = 0; k < n; ++k) {
 		const CellState &state = world().snapshot_cell(cells[k]);
@@ -977,16 +977,11 @@ auto Lab::Impl::graded_of(const Item &x) const -> Graded {
 			}
 		}
 	}
-	// each layer's line through its mean: the lesser of its two neighbours' slopes (its one's at the column's ends), none
-	// where they differ in sign; whole in a layer under a sixteenth of the column, none in one over an eighth
-	const auto between = [&](size_t k) { return (rho[k + 1] - rho[k]) / (0.5 * (foot[k + 2] - foot[k])); };
-	for (size_t k = 0; k < n && n > 1; ++k) {
-		const double under = between(k > 0 ? k - 1 : 0), over = between(k + 1 < n ? k : n - 2);
-		const double thin = std::clamp(2.0 - 16.0 * (foot[k + 1] - foot[k]) / foot[n], 0.0, 1.0);
-		slope[k] = under < 0.0 && over < 0.0 ? thin * std::max(under, over) : 0.0;
-	}
-	// where each solid's density is the liquid's, from the floor up
+	// (Stage 1041, GAME_SPEC §6 "Cells and profiles") where each solid's density is the liquid's, from the floor up: its band in
+	// the first layer whose liquid's density by height (its profile's) meets it (chem::sediment::band), at that layer's foot
+	// where the one under it was lighter, or at the surface
 	const CellState every = whole(x);
+	Simulation &column = const_cast<Simulation &>(*sim); // (its shapes read: a memo, nothing of its state)
 	const size_t species = solid.size();
 	std::vector<double> mark(species, 0.0);
 	out.at.assign(species, Graded::None);
@@ -1004,15 +999,17 @@ auto Lab::Impl::graded_of(const Item &x) const -> Graded {
 		out.lump[s] = lump(every, s);
 		mark[s] = foot[n];
 		for (size_t k = 0; k < n; ++k) {
-			const double half = 0.5 * (foot[k + 1] - foot[k]);
-			if (own >= rho[k] - slope[k] * half) {
+			const double h = column.layer_thickness(cells[k]);
+			const chem::sediment::Band b = h > 0.0 ? column.band(cells[k], id) : chem::sediment::Band{};
+			const double rho_foot = h > 0.0 ? column.density_at(cells[k], 0.0) : rho[k];
+			if (own >= rho_foot) {
 				out.at[s] = k == 0 ? Graded::Floor : Graded::Within;
 				mark[s] = foot[k];
 				break;
 			}
-			if (own > rho[k] + slope[k] * half) {
+			if (h > 0.0 && b.at == chem::sediment::Band::At::Within) {
 				out.at[s] = Graded::Within;
-				mark[s] = foot[k] + half + (own - rho[k]) / slope[k];
+				mark[s] = foot[k] + (foot[k + 1] - foot[k]) * std::clamp(b.centre / h, 0.0, 1.0);
 				break;
 			}
 		}

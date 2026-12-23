@@ -26,6 +26,12 @@ double cos(double x);
 double atan(double x);
 double atan2(double y, double x);
 
+// (Stage 1041) The complementary error function, 1 - erf(x), and its scaled form e^(x^2) erfc(x) (which does not underflow
+// where erfc does: past x = 26.5), fdlibm's s_erf.c, under 1 ulp, the same everywhere. A sedimentation profile's early
+// half-lines and a stopped column's image ask them (chem/sediment.hpp).
+double erfc(double x);
+double erfcx(double x);
+
 // (Stage 257, R-CORE-3) The C library's functions with the C library's meaning in every domain (a negative base to
 // an integer power, a cube root of a negative, pow(x, 0) = 1, a sine of any size), from the functions above, +, -, *,
 // / and the exact sqrt, floor and fmod alone: the same bits on every platform. The lab calls these where it called

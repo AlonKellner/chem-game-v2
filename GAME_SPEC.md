@@ -1389,7 +1389,8 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   saved). A layer's bottom, middle (by volume) and top heights, and the area across each interface, come from it,
   so a conical flask's narrowing is in its diffusion, conduction and mixing; a column given none is a cylinder of
   its floor's area.
-- **Grown as it needs.** A vessel starts as one cell. A column with no spare layer, where a steep step wants one,
+- **Grown as it needs.** (Superseded in part: Stage 909 split no layer for a steep step, and Stage 1041 none for a
+  field; a column grows layers for a pour, a new phase and a parting alone.) A vessel starts as one cell. A column with no spare layer, where a steep step wants one,
   grows by four empty layers under its bottom at the next step's start (from the state alone: a saved lab grows as
   an unsaved one); one a gentle pour needs grows the same way. Emptied layers stay as spares (a world's cell ids are
   never reused). The bounds: no layer is split below half a millimetre, and (Stage 116) a column (a side) grows to
@@ -1400,8 +1401,8 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   `Edge::age` (a side edge's since Stage 112). Across it each species exchanges, and heat at κ = k / (ρ c_p), as two
   uniform media meeting do: D Δc / (2 √(π D t)), over a step the path dt √(πD) / (√(t + dt) − √t) (`front_path`), no
   longer than the layers' middles are apart, so an old front comes to the middles' law. The drift in a field stays
-  over the middles' distance. No steep step splits a layer; Stage 444's field split stays, its halves linked
-  `SETTLED` (no step between them), as two alike layers standing apart are. A link ages where the same two layers stay
+  over the middles' distance. No steep step splits a layer, nor (Stage 1041) a field: a field-ordered layer is one cell
+  with its profile (§6 What is dissolved in a field). A link ages where the same two layers stay
   neighbours, its age carried with them; a layer made, an overturn, stirring or a stream's entrainment sets it to
   nought. A parcel landing between two front-joined layers (Stage 704) mixes into the nearer and thickens the front:
   its age grows by what a front of the parcel's thickness takes. A save from before the stage loads its column links
@@ -1481,21 +1482,26 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   system is an M-matrix, its fixed point the rest. Liquids cross (`liquids_cross`) by the
   same law on their activities: B(−Φ) aᵤ − B(Φ) aₗ, Φ the buoyancy alone (ethanol rises from water). Between a
   split vessel's sides and along a tube's slugs, across no field, the drift is the activity's alone.
-  - **A layer splits where its field orders it.** A layer's rest in its field differs from its top to its floor by
-    Σ wᵢ |σᵢ| h (w the species' mass share, σ its exponent a metre: the ions' at the linear field that holds them,
-    Σ z c σ / Σ z² c, `rest_exponents`); past a step's worth (a thousandth, as a steep step's) the layer splits in halves,
-    and two alike layers do not merge where they would, as one, be ordered past it. A column grows layers for it as
-    for a steep step. NaCl at 1 g orders a 10 cm column to some 1e-5: one layer. 3 M NaCl at 4,000 g in a 5 cm
-    tube splits; at 100,000 g it resolves into 16 layers and more. (Stage 508) Its
-    halves, alike still, overturn only where the step's own drift would leave the lower the lighter: the lower starts a
-    hair the warmer, by what sinks into it.
-  - **Each layer's profile** (`Simulation::profile`, derived, never state). Within a layer a species stands, about
-    the layer's own mean (its whole-number amounts, its chemistry), as Mason and Weaver's closed form has it: its
-    rest σ h e^(−σ z) / (1 − e^(−σ h)), and on its way there the series of its modes, each fading at
-    D (k² + σ²/4), from uniform at the moment its column was last mixed (`CellMeta::mixed_ticks` on its top, in
-    the world's ticks: stamped on a stir, a pour landing, an overturn; saved, not digested). A profile integrates
-    to its layer's amount exactly. D is Stokes and Einstein's for a liquid. Read by height (instruments and
-    samples, T-SEP-4); the cells' fluxes read the layers' means.
+  - **A field-ordered layer is one cell** (Stage 1041, `docs/TDD_1041_FIELD_PROFILE.md`; it split in halves by its field
+    from Stage 444, into 32 layer cells at 100,000 g). However far its field orders it, a layer stays one cell, its
+    amounts whole, and holds the order in its profile (below): no field splits a layer (CC1, §18), and two alike layers
+    merge as any do. `rest_exponents` reads each species' σ by its activity's own slope: (M − v̄ρ) a / (RT d ln a/d ln c)
+    (a caesium chloride rest was 1.51 times too steep without it).
+  - **Each layer's profile** (`Simulation::profile`; `chem/sediment.hpp`, Stage 1041). Within a layer a species stands,
+    about the layer's own mean (its whole-number amounts, its chemistry), as a few-parameter shape of the equation's own
+    solution, uniform at the moment its column was last mixed (`CellMeta::mixed_ticks` on its top, in the world's ticks:
+    stamped on a stir, a pour landing, an overturn; saved, not digested). Each shape is held to 1 % L1, of the whole and of
+    its own structure (`sediment::BOUND`, set before any run). A **dilute** species (under a hundredth of its liquid's
+    mass): Mason and Weaver's rest σ h e^(−σ z) / (1 − e^(−σ h)) and its modes, each fading at D (k² + σ²/4), N chosen
+    each step by its own tail's bound (256 at most); before t D/h² = 0.005 the meniscus' and the floor's half-lines in
+    closed form (erfc). A **concentrated** one: at rest its equilibrium by height, d ln p/dy = σ(y, p) (the field and its
+    own exponent by height, from a table of σ over the field and the concentration its layer's state makes), and on the
+    way eight Galerkin modes of the same equation (exponential time differencing; saved, `Simulation::profiles`, not
+    digested). A field changed (spun and stopped), the profile held relaxes by its own diffusion into the new field's
+    modes, the floor's image while it was steep and is young. The solvent is the rest. D is Stokes and Einstein's for a
+    liquid, an ion's by its salt's Nernst and Hartley. A profile integrates to its layer's amount exactly; `parts` cuts a
+    layer at Gauss's eight points into whole quanta (no state). Read by height (instruments, samples, the picture,
+    T-SEP-4); the cells' fluxes and reactions read the layers' means (§20).
   - **A profile keeps its field** (Stage 474, `docs/TDD_474_COLUMN_READ_BY_HEIGHT.md`). A profile formed in one field
     does not vanish when the field changes: a spun tube's gradient stays in it when the rotor stops, and fades at
     diffusion's pace. A column's top keeps when its field last moved (`CellMeta::field_since`: a move of its surface by
@@ -1503,9 +1509,9 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
     (`held_field`, `held_gradient`, `held_age`, `held_ticks` when it was left). Of the epoch left and the one held, the
     stronger is kept: its field (at 5 cm down) times its age (at most 1e6 s), the held one's faded by e^(−t/1e6 s).
     The profile is then this epoch's, aged from its start or the column's mixing, whichever is later, and the held one's
-    difference from uniform, Mason and Weaver's at its own field and age, fading at the slowest mode's rate in this
-    field, D (π²/h² + σ²/4); never below nought. A mixing clears it (held before the last mixing: none). Mason and
-    Weaver's equation is linear, so the two relax on their own; the fade by the first mode alone is §20's. Saved, not
+    difference from uniform projected on this field's modes and relaxed by them (Stage 1041; the first mode's fade alone
+    before); never below nought. A mixing clears it (held before the last mixing: none). Mason and Weaver's equation is
+    linear, so the two relax on their own. Saved, not
     digested: the step reads no profile (SD3).
   - **Two solutions spun to their rest** (Stage 558, `docs/TDD_558_SPUN_SOLUTIONS.md`). Sucrose, dissolved, an ideal neutral
     solute of 212 cm³/mol: 2 mL of 4 % at 50,000 rpm stands after four days some four times as strong at 3 mm over the
@@ -1514,8 +1520,9 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
     days to some 4 % more at the top than at the foot. A column's weight is its ledger's however its layers are cut: psi's
     mean over a layer's volume is taken run by run of the column's shape (`mean_between`), so a layer split across a
     tube's round foot moves no energy, and T2 holds.
-  - **The sedimentation potential** (`Simulation::sedimentation_potential`): Σ over a column's gaps of Δ RT / F,
-    the potential its foot stands at over its top, on the conventional ionic volumes (H⁺'s nought). 1 M NaCl at
+  - **The sedimentation potential** (`Simulation::sedimentation_potential`): Σ over a column's gaps of Δ RT / F and,
+    within each layer (Stage 1041), the field that holds its ions over its height (`ions_held` h RT / F): the potential its
+    foot stands at over its top, on the conventional ionic volumes (H⁺'s nought). 1 M NaCl at
     rest at 100,000 g in a 15 mL tube: 1.64 mV, the closed form's (RT/F) (σ_Na − σ_Cl) / 2 over its span 1.65.
   - Off (the knob M9, `mixing.sedimentation`, a vessel's: `Ideal::Sedimentation`): no field pulls on what is
     dissolved; its activity alone drives it (a diffusion potential stays), and its column's ledger weighs none of it
@@ -3353,19 +3360,13 @@ any angle about the eye's axis:
     log–log line (exact for a power of the field: Stokes's a¹, Newton's a^½; a coarse grain's fall is in both tables);
     a floc's growth by its falling and the bed's packing as its network drains at the field at the bed's top. At g everywhere the two
     laws are one and every front moves as before, bit for bit. A capped tube settles as an open one.
-  - (Stage 546, T-SEP-10) **A front kept inside a layer** (`chem/lamm.hpp`, `docs/TDD_546_SCANNED_WHILE_IT_SPINS.md`). A
-    protein under 10⁵ g is swept: its solution clears from the top behind a front a millimetre or two wide that travels to the
-    foot. The mode above is one field's and one breadth's; here both grow with the radius. So a column keeps the solute's own
-    profile down its whole height, 512 parts of even volume, moved by **Lamm's equation**: the flux across each part's end
-    Scharfetter and Gummel's, its rest the exact one, in time by a two-stage step that is stable however long (its substeps
-    such that nothing falls over two parts in one, 4096 at most).
-    - **Which:** an uncharged dissolved species, under 1 % of its liquid by mass, whose drift over its diffusion down the whole
-      column, |σ| h, is over 0.5. Once kept it stays until the column is mixed or it is gone. Any other keeps the law above.
-    - Its layers' whole amounts come first: what the front carries between layers is moved as whole quanta, the rest carried,
-      and the front takes its layers' amounts again where anything else changed them by over 2.5 quanta (**FR1**, §18). It
-      splits no layer; a layer split for another's sake shares it as the front lies.
-    - `profile` reads it, so a drop drawn at a height, a scan (§13) and the picture do. The picture cuts a layer that holds a
-      coloured one into at most 24 slabs of even volume, those alike to a hundredth of the mean as one.
+  - (Stage 546, T-SEP-10) **A front kept inside a layer** (`docs/TDD_546_SCANNED_WHILE_IT_SPINS.md`). A protein under 10⁵ g
+    is swept: its solution clears from the top behind a front a millimetre or two wide that travels to the foot. Stage 546
+    kept it on 512 parts of even volume moved by Lamm's equation (`chem/lamm.hpp`, FR1); since Stage 1041 it is the layer's
+    profile above: Mason and Weaver's series, its terms as many as its front needs (22 at σ h 85 just past the half-lines),
+    the half-lines while it is young.
+    - `profile` reads it, so a drop drawn at a height, a scan (§13) and the picture do. The picture cuts a layer whose profile
+      orders what it holds into 24 slabs of even height, those alike to a hundredth of the mean as one.
   - (Stage 485, T-SEP-11) **Floating and banding.** A solid of grains lighter than the liquid it is in rises by the
     same law, mirrored: a second set of zones (`Item::rise_lying_m3`, `rise_cloud_m3`, `rise_bed_share`,
     `rise_floc_m`, saved), heights measured down from the surface: a cream packed under it, the cloud's foot rising
@@ -3375,10 +3376,10 @@ any angle about the eye's axis:
     rests on that interface, a rising set's cream under it, the set's heights shifted by the bulk beyond its band
     (`base_m3`, derived each step), and its law reads the liquid it crosses. A set whose solids band at several
     interfaces rests at their mean, by volume (§20). (Stage 508) In a **gradient a rotor made** (its column in a field over 2 g, or its
-    profiles formed in one and not stirred since) a lump stands at its mark inside a layer, not at the layer's face: each
-    layer's density is a straight line through its mean, its slope the lesser of its two neighbours' (whole in a layer
-    thinner than a sixteenth of the column, none in one over an eighth), and a lump rests where that line is its own
-    density, by the liquid's own heights, the solids under it and half its own volume added; its beads are drawn about it.
+    profiles formed in one and not stirred since) a lump stands at its mark inside a layer, not at the layer's face: since
+    Stage 1041 where its layer's density by its profile (`Simulation::density_at`) is its own, its band's centre
+    (`Simulation::band`: a Gaussian of the beads' own diffusion against the gradient's pull, centre, width and amount,
+    derived), on the floor where the foot is lighter, under the surface where the top is denser; its beads are drawn about it.
     So a band moves as its gradient does, with no step where it passes from one layer to the next. A **lump** (fewer than `SETTLING_GRAINS`) rests at once at its
     band: on the floor, at an interface, or floating under the surface (its share above it `1 − ρ_s/ρ_l`), and is
     drawn there. `suspended` is both sets' held-up share of every solid. **FL1** (§18): at rest, a vessel's solids
@@ -10107,7 +10108,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | SD1 | A column settled in its field stands at its sedimentation equilibrium (Stage 444; `chem/invariants.hpp`; a convergence check on a world's state, M4's kind: the gates hold a settled column to it): between each two of its layers that hold liquid, for each liquid and each dissolved species with no charge, and each cation with each anion as a neutral pair, RT d ln a down the gap is its buoyant weight there, (M − v̄ ρ) a dz − P (v̄ₗ − v̄ᵤ) (Stage 452: P the two layers' mean head). It fires on a column spun from uniform before it has settled | a tolerance given, and 1e-3 J/mol | 444 |
 | SD2 | A layer's profile is aged from its column's last mixing (Stage 444; `chem/invariants.hpp`): each column's top was last mixed no later than the step's end, and as it ends where the step stirred it or poured into it. It fires on a mixing in the future and on one left behind a stir | exact | 444 |
 | CF1 | A held tube's field is its rotor's (Stage 468; `lab::centrifuge::check_CF1`, §13 centrifuge): as each step begins, each tube a centrifuge holds has its column's field (a₀, w₂) the swing-out rotor's at the step's mean ω² over the run's closed form (the exact integral of its piecewise linear speed's square): its bucket's angle the fixed point of g sin θ = ω² (r_tip − l_mid sin θ) cos θ, w₂ = ω² sin² θ, a₀ = g cos θ + ω² R sin θ at its contents' surface radius (Stage 508: solution and solids, not the solvent alone); a vessel held by none, or by a still rotor, g and none exactly. It fires on a tube left at g while its rotor turns, on a surface's field moved by a millionth, and on a gradient of another speed | 1e-9 relative (the angle read back through sin² θ near 90°), and (Stage 508) that read back's rounding, ω² r_tip 4.5e-16 / cos θ: a part in a million of g's at 1e5 × g | 468 |
-| FR1 | A front is its column's (Stage 546; `chem::lamm::check_FR1`, §6 A front kept inside a layer): a column that keeps a solute's front holds, in each of its layers, the whole quanta the front's parts over that layer make of the column's amount, each part nought or more. It fires on a part moved from one layer to another, and on a negative part | 2.5 quanta a layer | 546 |
+| FR1 | (Retired by Stage 1041 with Stage 546's grid: a layer's profile is derived and integrates to its amount exactly.) A front is its column's (Stage 546; §6 A front kept inside a layer): a column that kept a solute's front held, in each of its layers, the whole quanta the front's parts over that layer made of the column's amount | 2.5 quanta a layer | 546 |
 | EM1 | A column's drops are drops (Stage 560; `chem/invariants.hpp`, §6 Drops): on a column's top alone, a size over nought and under a metre, a share of their layer between nought and the whole, packed no smaller than they were made; none where its parting is held ideal (M10). It fires on a share of the whole, on drops on a layer and on packed drops smaller than they were made | exact | 560 |
 | BL1 | A stirred column blends no faster than its time (Stage 697; `chem/invariants.hpp`, §6 Blending): each `Blended` row of the step's trace has a power over nought, a blend time Grenville and Nienow's for its power, stirrer, width and density (to 1e-12, or none for both), and a share between nought and 1 − 0.05^(dt / θ95). It fires on a share past the time's, a time not the law's and a row with no power | exact | 697 |
 | SD3 | A column's field's history is in its past (Stage 474; `chem/invariants.hpp`): each column's top's field last moved, and its held field was left, no later than the step's end; a held field is nought or more and its age nought or more. It fires on a field's move in the future and on a negative age | exact | 474 |
@@ -10245,7 +10246,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | L2 | A vessel split side by side is a left and a right column under its one top, every layer of each on its column's side at its share, the two shares the whole; neither side holds more than its share of the vessel while the other holds anything; a side edge joins two layers of one vessel on its two sides (Stage 112) | exact | 112 |
 | L3 | A column's mouth set in another's liquid is into another vessel's top, neither split nor frozen, at a height within it, its area and its membrane's L_p above nought; an open membrane edge joins a cell of such a mouth's column to a cell of the column it stands in, liquid alone, never a column's edge or a side's (Stage 900) | exact | 900 |
 | FP1 | A front's age is a front's (Stage 909; `chem/invariants.hpp`, §6 A front between two layers): every edge's age is finite and at least nought, and nought but on a column, side, tube or aqueous edge; no step ages one past its seconds, a column link's taken from the oldest of its column's as the step began or a landing thickened (it rides with its layers), another's from its own; an age of `SETTLED` or more is not held to this. It fires on a negative age, an age on a gas edge and an age grown past the step | exact | 909 |
-| CC1 | A column's cells are made only by what makes a layer (Stage 1041; `chem/invariants.hpp`, §6 A front kept inside a layer): a column's count of layer cells, those under its top that hold anything, rises in a step by no more than its recorded pours landing, new phases and partings raised it (`StepTrace::layered`; merges lower it), and no front and no field makes one. It fires on a count risen with no change recorded and on a change a field or a front made; until Stage 1041.4 removes the field split, `check_all` passes over that one | exact | 1041 |
+| CC1 | A column's cells are made only by what makes a layer (Stage 1041; `chem/invariants.hpp`, §6 A front kept inside a layer): a column's count of layer cells, those under its top that hold anything, rises in a step by no more than its recorded pours landing, new phases and partings raised it (`StepTrace::layered`; merges lower it), and no front and no field makes one. It fires on a count risen with no change recorded and on a change a field or a front made; no field split remains (Stage 1041), so it never fires on a run | exact | 1041 |
 | H3 | A liquid's surface does not jump (Stage 165; `lab/surface.hpp`, `lab/contents.hpp`; R-LIQ-8). As a vessel fills, a hundredth of its volume at a step, where its surface stands at its middle and at its edge and how far it reaches each move by no more than half again what a level surface's moves and a little (0.01 cm, 0.02 cm, 0.04 cm and a hundredth of its reach); a pool comes to its floor's end and goes over to the level surface with no step (Stage 215: upright, one surface whose foot slides along the glass, as a round-bottomed flask, a test tube and a beaker fill from a drop: each step within half again what a level surface's middle and its cut's half width move, and a little); as a vessel turns, 0.004 rad at a step, each end's edge moves by under 0.02 cm. For water, mercury and a liquid that spreads | as stated | 165 |
 | H4 | A block is held where it froze until it melts (Stage 661; §11 "A block melts from its faces"; `lab::check_H4`). Between two views of a vessel, a block is off its floor only once it has let go of its glass, and it lets go only in a step where its solid fell with liquid beside it; the self-test corrupts each | exact | 661 |
 | H2 | A pile is no steeper than the angle of repose and stands on its flat section; a vortex is no wider than the liquid's surface and no deeper than the liquid under its middle (Stage 30) | exact | 30 |
@@ -10408,8 +10409,9 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A layer's head (Stage 428) is in what its chemistry stands at alone (a gas's activity, a condensed species' potential): its energy, its entropy and its volume stand at its top's pressure, and its head is weighed as a step begins and before its settling, not as each process moves the column | A layer's volume squeezed by its head, k rho g h: under a millionth at 1 g, a ten-thousandth in a 5 cm tube at 4,000 g; its enthalpy's V (1 - alpha T) dp a few millijoules a litre at 1 g; a head a step stale, a few pascals in a pour |
 | What is dissolved drifts in a field (Stage 444) each species down its own total potential at its own diffusion coefficient (Fick's diagonal, Nernst and Planck's for ions): the cross terms between species (Maxwell and Stefan's) are neglected; between a split vessel's sides and along a tube's slugs its activity alone drives it | Where it rests is exact (each species' total potential, its activity included); how fast it gets there, in a concentrated salt or a mixed liquid, some tens of percent |
 | A column's exchange of what is dissolved and its liquids that mix is one backward Euler step (Stage 452): each gap's drift, each layer's volume and temperature and the column's geometry as the step begins, read again at its end twice at most where the step moves far; a split vessel's sides and a tube's slugs exchange explicitly, each gap capped half the way to its rest (Stage 444) | First order in the step: a mode faster than the step lands on its rest at once, its way there not followed (at the game's speeds a layer's own relaxation); the salt's mean height at steps ten times a layer's dz²/D within 7 % of Mason and Weaver's early, 3 % late |
-| A layer's profile (Stage 444) is Mason and Weaver's: ideal within the layer, the layer closed at its ends, uniform from its column's last mixing (a stir, a pour landing, an overturn), in the field at its middle and at its mean diffusion coefficient (Stokes and Einstein's for a liquid) | Under a step's worth (a thousandth of its mass share) from its top to its floor, or the layer splits; what crosses its ends between layers is read from the layers' means, not the profile's ends |
-| A profile keeps its field (Stage 474): a column holds the field its profiles formed in now and one before it, the stronger by its field times its age (to 1e6 s), faded by e^(-t/1e6 s); the profile held fades at its slowest mode's rate in the field now; a field that moves by under a hundredth is the same field | A rotor run up and down several times holds the strongest of its runs, not their sum; the held profile's higher modes fade faster than the first's (its shape at the ends rounds sooner): under a tenth of its contrast once a fifth of the slowest time has passed |
+| A field-ordered layer is one cell with its profile (Stage 444; Stage 1041): each dissolved species' by its own drift, uniform from the layer's last mixing (a stir, a pour landing, an overturn), the layer closed at its ends; a dilute species' (under a hundredth of its liquid's mass) Mason and Weaver's series at the field of the layer's middle, its terms as few as hold it to 1 % of the whole and of its own structure (the meniscus' and the floor's half-lines while it is young); a concentrated one's its equilibrium by height at rest and eight Galerkin modes on the way, its exponent by height from a table the layer's state makes; the solvent the rest | A dilute species' field is its layer's middle's: a rotor's grows some 30 % over a 4 cm tube, so its rest is a little too shallow at the foot and too steep at the top (a concentrated one's reads the field by height); what crosses a layer's ends between layers is read from the layers' means, not the profile's ends |
+| (Stage 1041, known wrong: Chem's Stage 1045) A field-ordered layer's reactions, equilibria and solubility are solved at its mean, not over its profile's eight parts (Simulation::parts, which hold its amounts exactly by height) | What the field gathers at a tube's foot reacts as if spread evenly: a caesium chloride solution saturated at its foot by the field does not crystallise there, a protein crowded at the floor does not aggregate |
+| A profile keeps its field (Stage 474; Stage 1041): a column holds the field its profiles formed in now and one before it, the stronger by its field times its age (to 1e6 s), faded by e^(-t/1e6 s); a field changed, the profile held relaxes by its own diffusion into the new field's modes (the floor's image while it was steep and is young); a field that moves by under a hundredth is the same field | A rotor run up and down several times holds the strongest of its runs, not their sum |
 | A pipette's draw by height (Stage 474) takes a slab of the vessel's contents centred on its tip, each layer's share of it by its profile there, its sinking solids by the cloud's and the bed's shares; the liquid around the slab closes over it unmixed, and its layer's profile stays as it was | A real tip draws a sphere's worth, not a slab, and stirs what is about it a little: a strong gradient's draw reads its mean over a few mm more |
 | An Abbe refractometer (Stage 474) reads its drops' liquid at its prisms' 20 °C, whatever the drops' own temperature: the index's model is the table's at 20 °C (Stage 460's); what is suspended in the drops is not seen; the room's air is Ciddor's dry air at the room's density | A cloudy drop blurs a real Abbe's line, a sample far from 20 °C settles to it in a minute on a bath's prisms; the air's moisture moves its index by some 1e-6 |
 | A density meter (Stage 474) reads its 2 mL's whole density, solids in it too, at its U-tube's own temperature, which comes to the room's through a heat conductance chosen to settle it in some 20 s | A real U-tube with a bubble or a solid in it reads wrongly and says so; its cell's temperature follows its own Peltier-free housing, not a fixed conductance |
@@ -10513,7 +10515,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A tube stands on the bench's squares by itself (Stage 85); a rack holds one where it is loaded (Stage 423) | A round- or cone-floored tube stands upright on the bench out of a rack, where a real one falls over |
 | A rack (Stage 423) carries no heat and holds no matter: what it holds stands on the bench, its foot plate not under it | A hot tube in a steel rack loses a little more heat by its wires than standing alone; its foot stands some millimetres over the bench |
 | A centrifuge is a swing-out rotor alone (Stage 468): each bucket hangs at once along the resultant of g and omega^2 r at its tube's middle (no swing of its own); its field along the tube's axis, linear in depth, at the step's mean omega^2; no Coriolis or Euler force (its ramps stir nothing); its imbalance's thresholds, its trip on the way up and its unbraked coast are designs, the maker states none | The field points out from the axis: across a tube's 1.7 cm its direction turns some 3° either side of the tube's axis (its size by 0.2 %), so a real tube's grains drift onto its wall and slide down it, here none; a fast ramp's swirl can lift a soft pellet that here stays packed |
-| A front kept inside a layer (Stage 546) is of a dilute, uncharged solute: it moves by its own speed and diffusion at no concentration, and neither its crowding nor what it weighs in the liquid acts on it | A protein's speed falls by about 1 % for each g/L, so a real boundary of 0.8 g/L moves some 1 % slower and is a little sharper, its dense side held back |
+| A protein's profile in a spinning cell (Stage 546; Stage 1041) is a dilute, uncharged solute's: it moves by its own speed and diffusion at no concentration, and neither its crowding nor what it weighs in the liquid acts on it | A protein's speed falls by about 1 % for each g/L, so a real boundary of 0.8 g/L moves some 1 % slower and is a little sharper, its dense side held back |
 | Haemoglobin (Stage 546) is one species, horse oxyhaemoglobin, four chains with their haems and their oxygen: it never parts into halves, gives up its oxygen or turns brown, carries no charge, and is in no reaction | Real haemoglobin at under 0.1 g/L is partly in halves and reads lighter; in plain water its charge, some -10 at pH 8, would hold it back a little; left for days in air it browns to methaemoglobin |
 | An analytical ultracentrifuge's cell (Stage 546) is one sector, held and drawn as the round cell of the same cross-section at each radius, its reference sector not shown; its field is a swing-out rotor's; its scan has no noise, no stray light and one wavelength exactly; the machine is drawn at a benchtop ultracentrifuge's size, where the maker's stands on the floor; it is scanned by absorbance, its interference optics left out | The light crosses 12 mm in the scan and some 7 mm in the picture; a fixed cell lies along the radius where a bucket's hangs within a thousandth of it at 3000 rpm; a real scan scatters by some 0.005 to 0.01 of absorbance |
 | An ultracentrifuge (Stage 508): its chamber's vacuum is there as soon as a tube is in it, its temperature its bench's and never changed; a tube's heat goes to the chamber at 0.05 W/K; the limits of its balance and its coast down are designs; its tube is taken as glass, where the maker's are clear plastics; its rotor never breaks: past its rated speed, or with a salt's crystals at a tube's foot, it warns at most | A real chamber takes some minutes to evacuate and to come to its temperature; crystals at a tube's foot, 4 g/cm3, can break a rotor (its maker's own warning), here they only lie there; light bends and reflects on the tube's wall as on glass (n 1.47), where a polypropylene or polycarbonate tube's is 1.49 or 1.58 |

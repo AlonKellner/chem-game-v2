@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1041",
+ "kind": "check",
+ "made": 1798065731,
+ "os_split": {
+  "linux": null
+ },
+ "tc": "*sediment*,*Sediment*,*caesium*,*Stage 1041*,*floating*,*Stage 508*,*erfc*,*Stage 546*,*Stage 474*,*Stage 558*,*Stage 444*",
+ "version": 1,
+ "what": "check tc=*sediment*,*Sediment*,*caesium*,*Stage 1041*,*floating*,*Stage 508*,*erfc*,*Stage 546*,*Stage 474*,*Stage 558*,*Stage 444*",
+ "worktree": "stage-1041"
+}

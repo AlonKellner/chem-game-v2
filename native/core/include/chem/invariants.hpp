@@ -222,7 +222,7 @@ Violations check_FP1(const SpeciesTable &table, const StepTrace &trace);
 // (Stage 1041, GAME_SPEC §6 "A front kept inside a layer", §18) CC1: a column's count of layer cells (those under its top
 // that hold anything) changes only by a pour landing, a new phase, two liquids parting or a merge, never by a front or a
 // field. It fires where a column's count rose in the step past what its recorded changes (StepTrace::layered) raised it,
-// and on any change a field or a front made. (check_all holds the field split to it from Stage 1041.4, which removes it)
+// and on any change a field or a front made. check_all holds every step to it (Stage 1041 removed the field split)
 Violations check_CC1(const SpeciesTable &table, const StepTrace &trace);
 // (Stage 474) SD3: a profile's field is of its past: each column's top's field moved last (field_since), and its held field
 // was left (held_ticks), no later than the step's end; a held field is above nought, its age at least nought. It fires on a
