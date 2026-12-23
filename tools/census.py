@@ -147,9 +147,9 @@ HEADER = "%-22s %7s %7s %7s %7s   %s   %s" % ("experiment", "frames", "mean ms",
 FRAME_S = 1.0 / 120.0 # a frame's seconds under a play (the host's, Stage 280)
 
 
-def expected_s(eid, cap):
-	"""What a person plays of it: its person run's seconds (data/times.json), or the cap, the less."""
-	times = json.load(open(os.path.join(ROOT, "data", "times.json")))["experiments"]
+def expected_s(eid, cap, times=None):
+	"""What a person plays of it: its person run's seconds (data/times.json, or TIMES), or the cap, the less."""
+	times = times if times is not None else json.load(open(os.path.join(ROOT, "data", "times.json")))["experiments"]
 	return min(times[eid]["screen_s"], cap) if eid in times else cap
 
 
@@ -371,7 +371,9 @@ play.gd: done, at step 3
 	for form in SERIES:
 		assert form in host, "the host no longer prints " + form
 	assert "lechatelier" in experiments() and all(e for e in experiments())
-	assert expected_s("capillary", 120) == 9.7 and expected_s("alum", 120) == 120
+	# (Stage 936) a row of its own, not the live file's (which a remake moves)
+	kept = {"capillary": {"screen_s": 9.7}, "alum": {"screen_s": 400.0}}
+	assert expected_s("capillary", 120, kept) == 9.7 and expected_s("alum", 120, kept) == 120 and expected_s("none", 120, kept) == 120
 	short = tables({"x": {"phases": phases, "done": "3", "expected_s": 60.0}})
 	assert "stopped short" in short[1], short
 	# (Stage 537) the close views'
