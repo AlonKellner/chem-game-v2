@@ -928,7 +928,7 @@ TEST_CASE("sound: at a person's pace, a stopper pulled out of a flask by hand is
 	}
 	ui->pointer(x0 + 120.0f, y0 - 80.0f, false);
 	// by the law: a 250 mL flask's 150 mL of air, its neck's 1.5 cm slid out sealed, then let in
-	const glass::Vessel *g = glass::find("conical_flask", 250.0);
+	const lab::glass::Vessel *g = lab::glass::find("conical_flask", 250.0);
 	REQUIRE(g != nullptr);
 	const double r = 0.5 * g->mouth() * 1e-2, swept = 3.14159265358979323846 * r * r * 0.015, v = 150e-6;
 	const double under = 101325.0 * std::pow(v / (v + swept), 1.4);
