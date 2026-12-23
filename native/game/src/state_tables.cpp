@@ -373,6 +373,12 @@ Record<Item> make_item_record() {
 	f.push_back(truth<Item>("boil_warned", ITEM(boil_warned)).when([](const Item &x) { return x.boil_warned; }).since(768).not_digested());
 	f.push_back(truth<Item>("boil_near", ITEM(boil_near)).when([](const Item &x) { return x.boil_near; }).since(768).not_digested());
 	f.push_back(truth<Item>("boiled_over", ITEM(boiled_over)).when([](const Item &x) { return x.boiled_over; }).since(768).not_digested());
+	// (Stage 881, GAME_SPEC §11 Foam) the foam its soap holds up on its boiling liquid (state: it collapses in its own
+	// time), and what it was warned of; a reading of its boiling, as its swell, not digested
+	f.push_back(num<Item>("foam", ITEM(foam)).when([](const Item &x) { return x.foam > 0.0; }).since(881).not_digested());
+	f.push_back(num<Item>("foam_swell", ITEM(foam_swell)).when([](const Item &x) { return x.foam_swell > 0.0; }).since(881).not_digested());
+	f.push_back(truth<Item>("foam_near", ITEM(foam_near)).when([](const Item &x) { return x.foam_near; }).since(881).not_digested());
+	f.push_back(truth<Item>("foamed_over", ITEM(foamed_over)).when([](const Item &x) { return x.foamed_over; }).since(881).not_digested());
 
 	// a stirrer (Stage 32); a bell jar's pump (Stage 101); a syringe's plunger and tube (Stage 79)
 	f.push_back(ref<Item>("stirs", ITEM(stirs)).since(32));
@@ -635,6 +641,7 @@ Record<Item> make_item_record() {
 	f.push_back(derived<Item>({ "profile", "profile_from", "profile_wet_k", "profile_dry_k", "split_to", "laid_at", "burnt_at", "contact_span", "facing_span", "room_span", "facing_pieces", "face_knots" },
 		"(Stage 591) its wall's profile, where its split goes, where what comes to it is laid, its faces' stretches and knots: worked out again at each step from what is saved"));
 	f.push_back(derived<Item>({ "strain", "hoop_k", "hoop_cm", "hoop_made", "profile_made" }, "(Stage 714) its glass's stress read again from its cells each step, its hoop reading a cache of its profile"));
+	f.push_back(derived<Item>({ "boil_safe_cm3", "boil_safe_w" }, "(Stage 989) a liquid and a heat under which the vessel was found not to boil over, for warn_boil_over (a cache: read again past either)"));
 	f.push_back(derived<Item>({ "boil_read_step", "floor_read", "boil_read" }, "(Stage 953) its floor and its boil as swell_liquids read them this step, for bump_liquids after it in the same step (a cache: read again where its step is not this one)"));
 	f.push_back(derived<Item>({ "walls_knobs" }, "its wall's knobs as its walls were last worked out at (Stage 271): worked out again at a loaded lab's first step"));
 	f.push_back(derived<Item>({ "contacts", "contact_read", "outside", "outside_read", "wall_amounts", "walls_were", "facing", "room_faces", "oven_faces", "oven_cell", "sky", "sky_sought" },
@@ -1031,8 +1038,11 @@ Record<chem::Edge> make_edge_record() {
 	f.push_back(truth<E>("drain", EDGE(drain)).always().req());
 	f.push_back(truth<E>("column", EDGE(column)).since(47));
 	f.push_back(truth<E>("side", EDGE(side)).since(112));
+	// (Stage 909) a column's edge's always (its front's: nought a sharp step); one a save from before the stage holds
+	// none of is SETTLED, as its layers exchanged then
 	f.push_back(num<E>("age", EDGE(age))
-			.when([](const E &e) { return e.age > 0.0; })
+			.when([](const E &e) { return e.age > 0.0 || e.column; })
+			.absent([](E &e) { e.age = e.column ? chem::SETTLED : 0.0; })
 			.since(112)
 			.refused_as("the save holds a gradient's age that is none")
 			.checked([](const E &e, std::string &why) { return e.age >= 0.0 || (why = "the save holds a gradient's age that is none", false); }));

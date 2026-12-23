@@ -583,13 +583,18 @@ def hold(tool, ids=None, jobs=6, runs=None):
 	"""(Stage 676) The instructions of IDS' samples (every short experiment's by default) held to the record: 1 where one is
 	over, 0 with none (or none counted: said)."""
 	pace = json.load(open(PACE))
+	asked = list(ids or [])
 	ids = longs(pace['experiments']) if ids == ['long'] else ids or shorts(pace['experiments'])
 	got = (runs or played)(tool, ids, jobs)
 	bad, seen, unseen = 0, 0, 0
+	figures = {}  # (Stage 991) every experiment's instructions as played, for main's holds to keep beside the tip
 	for i in ids:
 		run, rec = got.get(i), row_of(pace['experiments'], i)
 		if run is None or run.get('ended') != 'complete' or not counted(run, rec):
 			continue  # (an experiment that does not complete is its golden record's failure; no count here: nothing held)
+		figures[i] = {**{k: run[k] for k in WORK}, **{f'x100_{k}': run['x100'][k] for k in WORK if run.get('x100', {}).get(k)},
+			'of_record': round(max([run[k] / rec[k] for k in WORK] + [run['x100'][k] / rec['x100'][k] for k in WORK
+				if run.get('x100', {}).get(k) and rec.get('x100', {}).get(k)]), 3)}
 		every = misses(run, rec, pace['rules'])
 		# (Stage 969) what could not be compared (played from other points than its record's; no samples at 100x's cap)
 		# is said by name, is not counted as held, and fails: its record must be made again. It hid in "ok" before
@@ -609,7 +614,13 @@ def hold(tool, ids=None, jobs=6, runs=None):
 			print(f'  !! pace: {i}: {m}')
 		bad += bool(found)
 	said = [f'{bad} dearer'] * bool(bad) + [f'{unseen} not compared'] * bool(unseen)
+	print(f"check_pace: figures {json.dumps(figures, sort_keys=True)}")  # (Stage 991) one line: tools/main_holds.py reads it
 	print(f"check_pace: {seen} of {len(ids)} experiments' instructions held to {PACE}: " + (', '.join(said) or 'ok'))
+	here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+	if runs is None and os.path.realpath(tool).startswith(os.path.realpath(here) + os.sep):
+		sys.path.insert(0, os.path.join(here, 'tools'))
+		import ask_complete  # (Stage 1001) what was held, for the sign-off's ask: this tree's own build alone
+		ask_complete.pace_seen(here, asked, 1 if bad or unseen else 0)
 	return 1 if bad or unseen else 0
 
 

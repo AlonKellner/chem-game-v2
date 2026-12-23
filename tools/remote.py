@@ -1088,6 +1088,7 @@ def parallel_now(shards, train=None, others=None):
         except Exception as e:
             print(f"remote: whether a train runs could not be asked ({str(e)[:120]}): every shard at once", flush=True)
             return max(1, shards)
+        commit_gate.trains_first(api, shards)  # (Stage 1013)
     k, why = commit_gate.share_now(shards, api, own_run=os.environ.get("GITHUB_RUN_ID"), most=max(YIELD_PARALLEL, REMOTE_LEAST),
                                    train=train, held=others, least=min(max(1, shards), REMOTE_LEAST))
     print(f"remote: {why}", flush=True)

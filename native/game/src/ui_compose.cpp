@@ -11,6 +11,7 @@
 #include <cstdlib>
 #include <algorithm>
 #include <deque>
+#include <numeric>
 #include <cstring>
 #include <mutex>
 #include <set>
@@ -2320,7 +2321,31 @@ auto Ui::Impl::compose() -> void {
 		}
 		rotor_drawn[static_cast<size_t>(i)] = 1;
 	}
-	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
+	// (Stage 945) a black card's body before every other's: a layer's flat things are met in the order given, and what
+	// stands before it is given after (the one in hand too, apart from the rest, so behind the tubes it carries)
+	const auto add_apart = [&]() {
+		const size_t first = bodies.size();
+		add(drag, taken(drawn(drag)), hand_has(drag));
+		for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
+			if (i != drag && !hidden(i) && stops_held(i)) {
+				add(i, landed(i, drawn(i)), hand_has(drag));
+			}
+		}
+		for (size_t k = first; k < bodies.size(); ++k) {
+			bodies[k].carried = hand_has(drag);
+			bodies[k].depth += bodies[k].layer == 1 ? behind_hand(drag) : 0.0f;
+			bodies[k].on_its_way = true;
+			bodies[k].axis_off = axis_off(drag);
+		}
+	};
+	const bool drag_backs = drag_apart && view.items[static_cast<size_t>(drag)].kind == "black_card";
+	std::vector<int> order(view.items.size());
+	std::iota(order.begin(), order.end(), 0);
+	std::stable_partition(order.begin(), order.end(), [&](int i) { return view.items[static_cast<size_t>(i)].kind == "black_card"; });
+	if (drag_backs) {
+		add_apart();
+	}
+	for (const int i : order) {
 		Rect rotor_at;
 		bool rotor_hand = false;
 		if (rotor_drawn[static_cast<size_t>(i)] != 0) {
@@ -2415,20 +2440,8 @@ auto Ui::Impl::compose() -> void {
 			bodies[b].hidden |= PANEL_BIT;
 		}
 	}
-	if (drag_apart) {
-		const size_t first = bodies.size();
-		add(drag, taken(drawn(drag)), hand_has(drag));
-		for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
-			if (i != drag && !hidden(i) && stops_held(i)) {
-				add(i, landed(i, drawn(i)), hand_has(drag));
-			}
-		}
-		for (size_t k = first; k < bodies.size(); ++k) {
-			bodies[k].carried = hand_has(drag);
-			bodies[k].depth += bodies[k].layer == 1 ? behind_hand(drag) : 0.0f;
-			bodies[k].on_its_way = true;
-			bodies[k].axis_off = axis_off(drag);
-		}
+	if (drag_apart && !drag_backs) {
+		add_apart();
 	}
 	// (Stage 616, GAME_SPEC §12.5 Heat shimmer; TDD 380's open item) a flame under a vessel whose outside rises as a plume:
 	// its gas passes up the vessel's sides and over its top into the vessel's own, one plume of their summed heat from
@@ -3731,15 +3744,17 @@ auto Ui::Impl::compose() -> void {
 			points.push_back(tubing::Point{ p[0], p[1] });
 		}
 		int layer = t.layer, carried = -1, stem_within = -1;
+		double lift = 1.0; // (the share of its layer's lift it has: its stem on its way into what it stands in)
 		if (t.stem && t.from >= 0 && t.from < static_cast<int>(view.items.size())) {
 			// (Stage 100) a thermometer's stem is of its glass: in hand it is carried with its bulb (the lab lays it where
 			// the bulb is put down), from where the bulb is drawn, in no vessel, on the hand's layer; put away, with it
 			const int owner = t.from;
 			const std::string &place = view.items[static_cast<size_t>(owner)].place;
 			const Rect r = landed(owner, drawn(owner)); // (Stage 557: and on its way from the hand, with its bulb)
-			const bool rising_out = owner == drag && (moved || carrying) && !lifted; // (Stage 557: in its vessel still, on its way out)
-			// (Stage 652) and on its way down into what it stands in, its bulb under the mouth: with its bulb too, as rising out
 			const Rect there = drawn(owner);
+			// (Stage 557: in its vessel still, on its way out; Stage 985: a click that has not moved it: where it stands, as it stands)
+			const bool rising_out = owner == drag && (moved || carrying) && !lifted && (risen > 0.0f || r.x != there.x || r.y != there.y);
+			// (Stage 652) and on its way down into what it stands in, its bulb under the mouth: with its bulb too, as rising out
 			const bool going_in = place == "in" && !lands_in_hand(owner, r) && (r.x != there.x || r.y != there.y);
 			const bool held = hand_has(owner) || rising_out || going_in || lands_in_hand(owner, r);
 			if ((rising_out || going_in) && holder_of(owner) >= 0 && vessel_body[static_cast<size_t>(holder_of(owner))] >= 0) {
@@ -3751,13 +3766,24 @@ auto Ui::Impl::compose() -> void {
 			if (held) {
 				const double x = bench_cm_x(r.cx()), z = bench_cm_z(r.y), along = t.length_cm;
 				points = { tubing::Point{ x, z }, tubing::Point{ x, z + along } };
-				a = tubing::End{};
-				b = tubing::End{};
-				layer = 0;
-				carried = vessel_body[static_cast<size_t>(owner)] >= 0 ? bodies[static_cast<size_t>(vessel_body[static_cast<size_t>(owner)])].layer : 1;
+				if (going_in && !rising_out && t.a.item >= 0 && t.a.item == holder_of(owner) && t.a.rim_cm > 0.0) {
+					// (Stage 985: on its way down into what it stands in, as it will stand there: its foot in it as far as
+					// its rim, the rest lifted to its layer by as much of its foot as is in it, so that its landing ends as it
+					// stands, not lifted at once)
+					const double dz = z - bench_cm_z(there.y), in = std::clamp(t.a.rim_cm - dz, 0.0, t.a.rim_cm);
+					a = tubing::End{ t.a.item, t.a.port_cm, in };
+					b = tubing::End{};
+					lift = in / t.a.rim_cm;
+					stem_within = -1;
+				} else {
+					a = tubing::End{};
+					b = tubing::End{};
+					layer = 0;
+					carried = vessel_body[static_cast<size_t>(owner)] >= 0 ? bodies[static_cast<size_t>(vessel_body[static_cast<size_t>(owner)])].layer : 1;
+				}
 			}
 		}
-		const tubing::Pictured p = tubing::pictured(points, 0.1 * t.bend_mm, a, b, static_cast<double>(layer) * gap_cm, glass::glass_tubing().bridge * static_cast<double>(layer));
+		const tubing::Pictured p = tubing::pictured(points, 0.1 * t.bend_mm, a, b, lift * static_cast<double>(layer) * gap_cm, glass::glass_tubing().bridge * lift * static_cast<double>(layer));
 		if (!p.path.good()) {
 			continue;
 		}
@@ -3833,7 +3859,7 @@ auto Ui::Impl::compose() -> void {
 		}
 		if (OpticsBody *rest = stretch(p.cuts[1], p.cuts[2], -1); rest != nullptr && carried < 0) {
 			rest->layer = layer;
-			rest->depth = static_cast<float>(static_cast<double>(layer) * gap_px);
+			rest->depth = static_cast<float>(lift * static_cast<double>(layer) * gap_px);
 		}
 		if (OpticsBody *bridge = stretch(p.cuts[2], p.cuts[3], -1)) {
 			bridge->layer_to = layer;
