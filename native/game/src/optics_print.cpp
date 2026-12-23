@@ -120,6 +120,38 @@ uint64_t seed_of(std::string_view id) {
 	return h;
 }
 
+std::vector<Stroke> crack(const glass::Vessel &g, double at_cm, double grown, double length_cm, uint64_t seed) {
+	std::vector<Stroke> out;
+	const double half_length = 0.5 * std::clamp(grown, 0.0, 1.0) * length_cm;
+	if (!(half_length > 0.0) || !(g.height > 0.0)) {
+		return out;
+	}
+	const bool floor = !(at_cm > g.floor);
+	// where it starts: on the glass facing the eye, off its axis by a share of its outside's radius there
+	const double y0 = floor ? std::max(0.5 * g.floor, 0.05) : std::min(at_cm, g.height - 0.05);
+	const double r = std::max(g.radius_outside(y0), 0.1);
+	const double x0 = (unit(seed, 714, 0, 0) - 0.5) * r;
+	// its two arms: up and down a wall (across a floor: left and right), each a walk of pieces
+	for (int arm = 0; arm < 2; ++arm) {
+		double x = x0, y = y0, left = half_length;
+		double heading = (floor ? 0.0 : 0.5 * M_PI) + (arm == 1 ? M_PI : 0.0);
+		for (uint64_t k = 1; left > 0.0 && k < 64; ++k) {
+			heading += (unit(seed, 714, k, static_cast<uint64_t>(arm) + 1) - 0.5) * 2.0 * CRACK_TURN;
+			const double step = std::min(CRACK_PIECE_CM, left);
+			double nx = x + step * chem::portable::cos(heading), ny = y + step * chem::portable::sin(heading);
+			// kept on the glass: within its outline, over its foot and under its brim
+			const double ry = std::max(g.radius_outside(std::clamp(ny, 0.0, g.height)), 0.1);
+			nx = std::clamp(nx, -0.95 * ry, 0.95 * ry);
+			ny = std::clamp(ny, 0.02, g.height - 0.02);
+			out.push_back(Stroke{ x, y, nx, ny, CRACK_HALF_CM });
+			x = nx;
+			y = ny;
+			left -= step;
+		}
+	}
+	return out;
+}
+
 std::vector<Stroke> deposit(const glass::Vessel &g, const std::vector<walls::Ring> &rings, const std::vector<Coat> &coats, uint64_t seed) {
 	std::vector<Stroke> out;
 	for (const Coat &c : coats) {
