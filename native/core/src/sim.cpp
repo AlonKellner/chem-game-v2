@@ -3641,6 +3641,7 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 						// iodine dissolved in it dry (the cold finger, the user's look at Stage 584)
 						const CellState &on = world_.snapshot_cell(e.a);
 						int64_t keep = 0;
+						bool brine = false; // (Stage 838) a liquid with something dissolved in it
 						if (const SpeciesDef &def = table.species(solid); def.phase == Phase::Liquid && def.dissolves) {
 							bool solute = false;
 							int64_t others = 0;
@@ -3650,12 +3651,38 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 								others += there.phase == Phase::Liquid && there.dissolves && s != static_cast<size_t>(solid.index) ? on.amount[s] : 0;
 							}
 							keep = solute && others == 0 ? 1 : 0;
+							brine = solute;
 						}
 						// (Stage 591) no more than lies at its knot
 						const int64_t lying = knots[i] < 0 ? on.amount[static_cast<size_t>(solid.index)] : static_cast<int64_t>(std::floor(lies(i, solid) * static_cast<double>(on.amount[static_cast<size_t>(solid.index)])));
-						const int64_t q = std::min({ left, lying, on.amount[static_cast<size_t>(solid.index)] - keep });
+						int64_t q = std::min({ left, lying, on.amount[static_cast<size_t>(solid.index)] - keep });
 						if (q <= 0) {
 							continue;
+						}
+						// (Stage 838) a layer's surface gives no more of a brine's liquid than leaves the layer holding the gas at
+						// its vapour as it will then be: the relaxation holds the layer at its activity as the step began, and a
+						// wet salt's film given whole dries it far past that, its entropy fallen (T2: separate's tipped powder)
+						if (e.column && brine) {
+							const double vapour_now = static_cast<double>(world_.snapshot_cell(gas).amount[x]);
+							const double saturated = saturation_fraction(table, reaction.terms(), kelvin[i], pressure, &world_.meta(gas)) * n_gas / MOL_PER_QUANTUM;
+							const auto holds_at = [&](int64_t given) {
+								CellState trial = on;
+								trial.amount[static_cast<size_t>(solid.index)] -= given;
+								const SpeciesAmount liquid[] = { SpeciesAmount{ solid, Amount{ given } } };
+								trial.energy -= enthalpy_carried(table, liquid, cell_kelvin[i]).quanta;
+								return vapour_now + static_cast<double>(given) <= saturated * activity(table, trial, solid, &world_.meta(e.a));
+							};
+							if (!holds_at(q)) {
+								int64_t lo = 0, hi = q; // lo holds, hi does not
+								while (hi - lo > 1) {
+									const int64_t mid = lo + (hi - lo) / 2;
+									(holds_at(mid) ? lo : hi) = mid;
+								}
+								q = lo;
+								if (q <= 0) {
+									continue;
+								}
+							}
 						}
 						left -= q;
 						const int64_t had = on.amount[static_cast<size_t>(solid.index)];
