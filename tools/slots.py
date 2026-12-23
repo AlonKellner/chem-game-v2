@@ -1675,6 +1675,11 @@ def self_test_856():
 
 
 def self_test():
+    # (Stage 861, docs/TDD_861_SLOTS_TEST_APART.md) the caller's ways of asking are not the tests': a train's recheck runs
+    # its scripts with SLOTS_FIRST=1 (Stage 795), which let free_cores' test run take what was free (five rechecks failed
+    # on it, 2026-12-22 to 23, 856's among them)
+    for k in ("SLOTS_FIRST", "SLOTS_WAIT_MOST_S"):
+        os.environ.pop(k, None)
     self_test_856()
     self_test_778()
     self_test_792()
