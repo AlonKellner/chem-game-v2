@@ -59,6 +59,6 @@ reaction leaves under a hundredth of it as a new halogen (every form counted, th
 |---|---|---|
 | 1 | Bench, tutorial, experiments.json and sources entries | done |
 | 2 | Tests; verify in three modes (run 51265745062: strict, person, free ok) | done |
-| 2b | SM1: 10 rows open (run 51265745062): a test tube's pour of 2 mL is seen at once, the coloured liquid gone from one tube and in the next in a frame; fixed before the ask | open |
+| 2b | SM1: 10 rows (run 51265745062), a test tube's pour seen at once; with Screen's Stage 764 merged (a vessel's gain or loss drawn coming or going) 2 (run 51272942888): a pale stripe at once across a full tube (i_cl2 18.85 s, add_x_br2 37.92 s), Screen's to fix; neither recorded | open |
 | 3 | Records (its own only) | to do |
 | 4 | Sign-off | |
