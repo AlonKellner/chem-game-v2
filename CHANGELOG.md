@@ -22,6 +22,23 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.861.2 (2026-12-21, Stage 652; what goes into a vessel goes in all at once, from under its mouth)
+
+- `docs/TDD_652_ONE_LAYER_IN.md` (GAME_SPEC §13.3; a fix forward of Stages 646 and 647, from main's daily SM1 walk).
+  - **A vessel stood in another from the panel goes down into it on one layer, its parts with it.** A syringe's glass
+    was inside the beaker from the first while its plunger was drawn before the beaker's glass and water for 0.15 s,
+    then inside it at once (charles 3 and 6).
+  - **It is in the other once its foot is under that one's mouth**, as it rises out the same way back. Wholly over it,
+    it was traced inside it on the frame it was let go, and drawn otherwise (lechatelier 8).
+  - **A vessel standing in one its bench lists after it is drawn.** Its glass and what it holds went out of sight as its foot passed
+    the other's mouth, and stayed so (ammine 9, alum 8): the scene listed the two apart, and no ray met the inner one. In
+    the ice baths of ammine and alum the solution now goes down into the ice and shows through the meltwater. Main's fault, from before
+    this stage. **O53** (GAME_SPEC §18): what stands before the eye is met by its rays, held on every bench.
+  - **A thermometer stood in a beaker goes down into it with its stem over its bulb**: the stem stood at once where it
+    would end, beside the bulb still on its way (thermometer 3 and 5).
+  - The rows that remain at those gestures are a panel's command moving contents at once (a tip, a fill to the mark),
+    seen on the vessel held over the other now that Stage 647 holds it there; they stand with their owner.
+
 ## 0.861.1 (2026-12-22, Stage 704; what levels a split vessel lands where its density belongs)
 
 - `docs/TDD_704_LEVELLING_LANDS.md` (GAME_SPEC §6 Side by side; the sides row of Stage 695's walk, the inbox's q182 A).

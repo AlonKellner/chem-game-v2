@@ -1315,6 +1315,7 @@ struct Ui::Impl {
 	bool lands_in_hand(int index, const Rect &r) const; // on its way from a hand to the bench: the hand's layer's still
 	Rect landed(int index, const Rect &r) const; // `r`, where it stands, or the place on its way there
 	bool let_into(int index, const Landing &l) const; // (Stage 646) in a vessel it was not lifted out of: there from the first
+	bool over_its_mouth(int index) const; // (Stage 652) on its way down into what it stands in, its foot over that one's mouth
 	// (Stage 557) where each instrument that something may stand on stood as last seen: it stands with its middle under
 	// what is on it, and goes there from where it was as what it holds changes
 	std::map<std::string, Rect> instruments_at;
