@@ -22,6 +22,13 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.893.6 (2026-12-22, Stage 698; Stage 588's rows recorded as standing)
+
+- `docs/TDD_698_588_ROWS_STANDING.md` (GAME_SPEC §18 SM1). Records only.
+  - **Three of main's SM1 rows from Stage 588's merge recorded as standing**, owner Smooth (the user, inbox request 179):
+    alum 18 (crucible, 19.1), quota 6 (beaker, 53.5), iodine_clock 12 (c2, 7.0). specific_heat 6 is gone since Stage
+    666. All are fixed forward in Smooth's stage after Stage 679.
+
 ## 0.893.5 (2026-12-22, Stage 745; glass on the bench)
 
 - `docs/TDD_745_GLASS_ON_THE_BENCH.md` (GAME_SPEC §13.22; T-SOUND-1, R-SOUND-1). No record moves.
