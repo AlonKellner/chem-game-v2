@@ -62,6 +62,13 @@ def costs():
         return {}
 
 
+def cost_of(cost, i):
+    """(Stage 952) I's measured seconds: its one entry's, or a parted experiment's parts' (verify_golden.I.person, .0, ...)
+    together, whichever is more; 0 where nothing is known."""
+    parts = sum(v or 0 for k, v in cost.items() if k.startswith(f"verify_golden.{i}."))
+    return max(cost.get(f"verify_golden.{i}") or 0, parts)
+
+
 def order(ids, cost):
     known = [cost.get(f"verify_golden.{i}") for i in ids]
     middle = sorted(c for c in known if c) or [0.0]
@@ -203,9 +210,22 @@ def remote_records(ids, approved, later, remote=None, root=None):
     return done
 
 
+# (Stage 952, docs/TDD_952_RECORDS_SIDE_BY_SIDE_ON_RUNNERS.md) this many experiments at once on a runner's four cores
+REMOTE_TOGETHER = 4
+
+
+def remote_args(ids, cost):
+    """(Stage 952) tools/remote.py cmd's words for IDS: REMOTE_TOGETHER at once on each runner, dealt by their COST (an
+    experiment never timed: the median)."""
+    known = sorted(c for c in (cost_of(cost, i) for i in ids) if c)
+    median = known[len(known) // 2] if known else 1.0
+    return ["cmd", "--build", "chem_tool", "--together", str(REMOTE_TOGETHER),
+            "--costs", json.dumps({i: round(cost_of(cost, i) or median, 1) for i in ids}), "--items", " ".join(ids)]
+
+
 def remote_run(cmd, ids):
-    r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "remote.py"), "cmd", "--build", "chem_tool",
-                        "--items", " ".join(ids), "--", cmd], cwd=ROOT, capture_output=True, text=True)
+    r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "remote.py"), *remote_args(ids, costs()),
+                        "--", cmd], cwd=ROOT, capture_output=True, text=True)
     said = r.stdout + r.stderr
     print(said.strip().splitlines()[-1] if said.strip() else "remote: no answer", file=sys.stderr)
     import re
@@ -277,6 +297,12 @@ def self_test():
         except SystemExit as e:
             assert name.split(",")[-1] in str(e), e
     assert status_of([0, 0]) == 0 and status_of([0, 3, 1]) == 1 and status_of([0, 3]) == 3 and status_of([]) == 0
+    # (Stage 952) the runners' words: several at once, dealt by cost; a parted experiment costs its parts together
+    cost = {"verify_golden.a": 5.0, "verify_golden.a.person": 30.0, "verify_golden.a.0": 20.0, "verify_golden.b": 7.0, "verify_golden.ab": 90.0}
+    assert [cost_of(cost, i) for i in ("a", "b", "ab", "new")] == [50.0, 7.0, 90.0, 0]
+    said = remote_args(["a", "b", "new"], cost)
+    assert said[said.index("--together") + 1] == str(REMOTE_TOGETHER) and said[-1] == "a b new", said
+    assert json.loads(said[said.index("--costs") + 1]) == {"a": 50.0, "b": 7.0, "new": 50.0}, said
     # the longest first; one not measured taken as the median of those measured
     assert order(["a", "b", "c", "d"], {"verify_golden.a": 1.0, "verify_golden.c": 9.0, "verify_golden.d": 5.0}) == ["c", "b", "d", "a"]
     assert order(["a", "b"], {}) == ["a", "b"]  # (no costs: the catalogue's order)
