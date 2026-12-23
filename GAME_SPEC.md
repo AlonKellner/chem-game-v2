@@ -2188,6 +2188,9 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
     sides of the glassware that stands there. So a wide beaker takes more than a crucible, and a low flame gives a
     larger part of less heat: at full gas (951 W) a cold 250 mL beaker takes some 410 W, a litre's some 560 W, a
     crucible some 180 W; a fifth open (342 W) 220, 260 and 120 W.
+    (Stage 946) U is the stagnation point's and the burnt gas's glow together: its carbon dioxide and water radiate to
+    the wall, optically thin across the gas's breadth, `ε = κ D`, κ their Planck-mean absorption coefficients at their
+    shares of the burnt gas (the TNF workshop's fits to RADCAL), `σ (T⁴ − T_w⁴) / (T − T_w)` a kelvin.
 - **A flame's limits** (Stage 531, `docs/TDD_531_A_FLAMES_LIMITS.md`; `flame::holds`). A premixed flame holds on a bore
   where its stream, slowest at the wall, is as fast as it. Near the wall the stream's speed rises from nought by a
   gradient `g = 4 V / (π R³)` (Poiseuille's, 1/s; V the gas and the air it draws, cold; R the bore's radius). Under a
