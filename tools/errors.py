@@ -9,9 +9,11 @@ its signal holds, and is closed when the signal is gone from two reads running (
 nothing). Kinds:
 
   gate_failed     a branch's newest finished gate failed, nothing newer under way
-  remote_failed   the same of a remote run (make remote), REMOTE_LEFT_S after it failed
+  remote_failed   the same of a remote run (make remote), REMOTE_LEFT_S after it failed; not one of named tests or of a
+                  probe (Stage 874): a session trying its own unfinished stage, which its gate judges before it lands
   gate_loop       a gate asked and cancelled LOOP_LEAST times or more on one commit
-  train_failed    a lane's newest train failed (or one of its jobs has, the run still going)
+  train_failed    a lane's newest train failed (or one of its jobs has, the run still going); not an early run whose
+                  tip moved (Stage 874): the gate on the tip it moved to judges that train
   run_long        a run under way past its workflow's bound (LONG_MIN), or a job of one past JOB_LONG_MIN
   main_red        a verification of main's failed (its newest finished run, or a job of one still going)
   main_unverified a verification of main's that has finished no run for longer than FINISH_H
@@ -35,7 +37,8 @@ nothing). Kinds:
                                   waits on is known and takes that long)
   errors.py escalated KEY         the Inbox has it
   errors.py owner KEY WHO         whose it is, where the ledger does not know
-  errors.py report WHAT OWNER [--blocks]    one said by hand;  errors.py fixed KEY [NOTE]  closes one
+  errors.py report WHAT OWNER [--blocks]    one said by hand (the same WHAT while open: the same error, seen again);
+                                  errors.py fixed KEY [NOTE]  closes one
   errors.py measures [--hours H]  the time to detect, to an owner and to fixed
 KEY: the whole key, or any part of it that names one open error.
 """
@@ -145,8 +148,21 @@ def owner_of(branch, claims, lines, names):
 
 # --- the signals: each {key: error} from plain data, so the self-test can hand it any
 
-def of_runs(runs, jobs_of, now, own, landed=()):
-	"""GitHub's runs, the newest first as gh gives them. JOBS_OF(id) a run's jobs."""
+def trial(title):
+	"""(Stage 874) Whether a remote run's TITLE ("remote: check lsf=...") says a session trying its own work: named tests,
+	or a command that is no make target. A whole area's check, a make target and a title not known are none."""
+	said = re.match(r"remote: (.+)", title or "")
+	return bool(said) and (bool(re.search(r"\b(l?tc|lsf|regex)=", said[1])) or not re.match(r"(check|make)\b", said[1]))
+
+
+def early_runs(lines):
+	"""(Stage 874) The tips (nine digits) of the trains' early runs that moved on, by the conductor's log."""
+	return {m[1] for line in lines if (m := re.search(r"early run on ([0-9a-f]{9}): its tip moved to", line))}
+
+
+def of_runs(runs, jobs_of, now, own, landed=(), early=()):
+	"""GitHub's runs, the newest first as gh gives them. JOBS_OF(id) a run's jobs. EARLY: `early_runs`."""
+	runs = [r for r in runs if not (r["workflowName"] == "preland" and r["headSha"][:9] in early)]
 	out, by, asked = {}, {}, [0]
 
 	def jobs(r):
@@ -166,7 +182,7 @@ def of_runs(runs, jobs_of, now, own, landed=()):
 			r, end = live[0], iso_s(live[0]["updatedAt"])
 			later = wf == "remote" and any(g["createdAt"] > r["createdAt"] and g["headSha"] != r["headSha"]
 			                               for g in newest_gate.get(("stage", b), []))  # (the branch moved on: its gate judges it)
-			if now - end < RUN_OLD_S and not later and (wf == "stage" or now - end > REMOTE_LEFT_S):
+			if now - end < RUN_OLD_S and not later and (wf == "stage" or (now - end > REMOTE_LEFT_S and not trial(r.get("displayTitle")))):
 				kind = "gate_failed" if wf == "stage" else "remote_failed"
 				out[f"{kind}:{b}:{r['headSha'][:9]}"] = error(kind, end, f"{b}'s {'gate' if wf == 'stage' else 'remote run'} "
 				    f"failed on {r['headSha'][:9]}, nothing newer under way", own(b), r["url"])
@@ -314,7 +330,7 @@ def of_machine(holds, refusals, stuck, now, waits=()):
 
 def gh_runs():
 	import ci
-	fields = "databaseId,workflowName,headBranch,headSha,status,conclusion,createdAt,updatedAt,url"
+	fields = "databaseId,workflowName,headBranch,headSha,status,conclusion,createdAt,updatedAt,url,displayTitle"
 	got = {}
 	asks = [["--limit", str(RUNS_READ)]] + [["--workflow", f"{w}.yml", "--branch", "main", "--limit", "60"] for w in FINISH_H] \
 		+ [["--status", s, "--limit", "100"] for s in ("queued", "in_progress")]  # one queued since the morning is past the 200
@@ -390,7 +406,10 @@ def gather(now):
 		news = lines_of(os.path.join(c, "peers", "news.jsonl"))
 	landed = {f"stage-{n}" for e in news for n in e.get("stages", [])} | {b for b, s in states.items() if s.get("train") == "landed"}
 	log = os.path.join(d, "train.log")
-	source("github", None, lambda: of_runs(gh_runs(), gh_jobs, now, own, landed))
+	early = set()
+	with contextlib.suppress(OSError):
+		early = early_runs(open(log, errors="replace"))
+	source("github", None, lambda: of_runs(gh_runs(), gh_jobs, now, own, landed, early))
 	source("land", None, lambda: of_land(queue, {b: s for b, s in states.items() if b not in landed}, news, os.path.getmtime(log), now, own))
 	source("inbox", None, lambda: of_inbox(inbox.requests(), load(os.path.join(d, "alarms.json"), {}), queue, states, landed, now, own))
 	source("machine", None, lambda: of_machine(load(os.path.join(c, "verify", "holds.json"), {}),
@@ -426,6 +445,20 @@ def merge(led, found, read, now):
 			closed.append(dict(op.pop(k), key=k, fixed=now))
 	led["unread"], led["read_at"] = unread, now
 	return closed
+
+
+def reported(led, what, owner, blocks, now):
+	"""The key of the error said by hand: (Stage 874) the open one of the same words, seen again, else a new one."""
+	op = led.setdefault("open", {})
+	for k, h in op.items():
+		if h["kind"] == "reported" and h["what"] == what:
+			h["again"], h["blocks"] = now, h.get("blocks") or blocks
+			return k
+	n = int(now)
+	while f"reported:{n}" in op:
+		n += 1
+	op[f"reported:{n}"] = dict(error("reported", now, what, owner), seen=now, state="new", blocks=blocks)
+	return f"reported:{n}"
 
 
 def next_of(h, now):
@@ -561,9 +594,7 @@ def main(argv):
 		return 0
 	with ledger() as led:
 		if args.cmd == "report":
-			k = f"reported:{int(now)}"
-			led.setdefault("open", {})[k] = dict(error("reported", now, args.what, args.owner), seen=now, state="new", blocks=args.blocks)
-			print(k)
+			print(reported(led, args.what, args.owner, args.blocks, now))
 			return 0
 		k = one(led, args.key)
 		h = led["open"][k]
@@ -614,10 +645,22 @@ def self_test():
 	assert R([bad, run("stage", "stage-7", "cancelled", 10)]), "a cancelled run after it settles nothing"
 	fires("remote_failed", R([run("remote", "run/stage-7/x", "failure", 200, 100)]), R([run("remote", "run/stage-7/x", "failure", 40, 20)]))
 	assert R([run("remote", "run/stage-7/x", "failure", 200, 100), run("stage", "stage-7", "success", 50, 10, sha="b" * 40)]) == {}
+	# (Stage 874) a session's trial of its own work is none; a whole check and a title not known are
+	left = lambda title: R([dict(run("remote", "run/stage-7/x", "failure", 200, 100), displayTitle=title)])
+	for title in ("remote: check lsf=test_headspace.cpp", "remote: check area=lab ltc=single*,work:*", "remote: check area=all regex=^pass_limits$",
+	              "remote: check asan=True tc=*Stage 847*", "remote: CHEM_PROBE_T2=1 timeout 1500 lab_tests"):
+		assert trial(title) and left(title) == {}, title
+	for title in ("remote: check area=lab", "remote: check area=all asan=True", "remote: make verify-check", "remote", "", None):
+		assert not trial(title) and kinds(left(title)) == ["remote_failed"], title
 	loop = [run("stage", "stage-7", "cancelled", 10 * i) for i in range(1, 6)]
 	fires("gate_loop", R(loop), R(loop[:3]), R(loop + [run("stage", "stage-7", "success", 70, 60)]))
 	tr = run("preland", "land/train", "failure", 60, 30)
 	fires("train_failed", R([tr]), R([tr, run("preland", "land/train", "success", 20, 5)]), R([run("preland", "land/stage-7", "success", 20, 5)]))
+	# (Stage 874) 2026-12-23 00:19: an early run failed, its train on another tip by then; one whose tip stood is the train's
+	log = ["12-23 00:00:19 train: the train's early run on " + "a" * 9 + ": its tip moved to bf3ff0666 by its records alone (4 files)",
+	       "12-23 00:19:31 train: the train's early run on " + "b" * 9 + ": failed"]
+	assert early_runs(log) == {"a" * 9} and R([tr], early=early_runs(log)) == {}
+	assert kinds(R([dict(tr, headSha="b" * 40)], early=early_runs(log))) == ["train_failed"]
 	# 2026-12-22 22:25: a train whose shards had failed, "queued" while one job waited
 	going = run("preland", "land/train", "", 40, status="queued")
 	fires("train_failed", R([going], [job("shard (3)", "completed", "failure"), job("shard (4)", "queued")]),
@@ -698,6 +741,15 @@ def self_test():
 	led = {"open": {"reported:1": dict(error("reported", now, "T2", "Pack"), seen=now, state="new")}}
 	assert merge(led, {}, ok, now) == merge(led, {}, ok, now + 1) == merge(led, {}, ok, now + 2) == [] and led["open"]
 	fired.add("reported")
+	# (Stage 874) the same words while open: the same error; after it is closed, a new one
+	led = {}
+	k = reported(led, "main: alum's parts", "Watch", False, now)
+	led["open"][k].update(state="acked", owner="Mishap")
+	assert reported(led, "main: alum's parts", "Watch", True, now + 5) == k and len(led["open"]) == 1
+	assert (led["open"][k]["owner"], led["open"][k]["state"], led["open"][k]["blocks"], led["open"][k]["at"]) == ("Mishap", "acked", True, now)
+	assert reported(led, "another", "Watch", False, now) != k and len(led["open"]) == 2
+	led["open"].pop(k)
+	assert reported(led, "main: alum's parts", "Watch", False, now + 9) and len(led["open"]) == 2
 	listed = set(re.findall(r"^  ([a-z]+(?:_[a-z]+)+|reported) +\S", __doc__, re.M))
 	assert fired == listed and set(SOURCE_OF) == fired - {"source_unread", "reported"}, (fired ^ listed, set(SOURCE_OF) ^ fired)
 	print("errors: self-test ok")
