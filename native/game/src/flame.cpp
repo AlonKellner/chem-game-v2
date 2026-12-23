@@ -758,6 +758,51 @@ std::vector<double> soot_laid(const Flame &f, const glass::Vessel &g, const std:
 	return laid;
 }
 
+std::vector<double> taken_by(const Flame &f, const glass::Vessel &g, const std::vector<double> &tops, double wall_k) {
+	std::vector<double> share(tops.size() + 1, 0.0);
+	const double coefficient = stagnation_w_m2_k(f, wall_k);
+	if (!(f.across > 0.0) || !(f.carries_w_k > 0.0) || !(coefficient > 0.0)) {
+		share[0] = 1.0;
+		return share;
+	}
+	const double foot = g.radius_outside(0.0) * 1e-2, rise = g.height * 1e-2 / (2 * RINGS);
+	Reach reach{ f.across, bunsen().fall };
+	double taken = 0.0, r = foot;
+	const auto piece = [&](double r0, double r1, double up, double low) { // (`low`: where a side's piece begins, m over the base)
+		reach.ring(r0, r1, up);
+		const double now = 1.0 - chem::portable::exp(-coefficient * reach.m2 / f.carries_w_k);
+		const double heat = now - taken;
+		taken = now;
+		if (!(up > 0.0)) {
+			share[0] += heat;
+			return;
+		}
+		// each band's of it by how much of its height is the band's
+		double at = low;
+		for (size_t band = 0; band < share.size() && at < low + up; ++band) {
+			const double to = band < tops.size() ? std::min(std::max(tops[band], at), low + up) : low + up;
+			if (to > at) {
+				share[band] += heat * (to - at) / up;
+				at = to;
+			}
+		}
+	};
+	for (int k = 0; k < RINGS; ++k) {
+		piece(foot * k / RINGS, foot * (k + 1) / RINGS, 0.0, 0.0);
+	}
+	for (int k = 1; k <= 2 * RINGS; ++k) {
+		const double next = g.radius_outside(std::min(g.height, g.height * k / (2 * RINGS))) * 1e-2;
+		piece(r, next, rise, (k - 1) * rise);
+		r = next;
+	}
+	if (taken > 0.0) {
+		for (double &s : share) {
+			s /= taken;
+		}
+	}
+	return share;
+}
+
 double left_by_barrel(const Flame &f, double barrel_k) {
 	const Bunsen &b = bunsen();
 	return f.carries_w_k > 0.0 && f.kelvin > barrel_k && barrel_k > 0.0 ? chem::portable::exp(-b.nusselt * PI_ * walls::air_at(0.5 * (f.kelvin + barrel_k)).k * b.barrel / f.carries_w_k) : 1.0;

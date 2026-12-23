@@ -1733,6 +1733,9 @@ struct Lab::Impl {
 	void burn_soot_off(Item &x); // (Stage 538) what soot burns off its hot glass, along its face to the room's air
 	void burn_soots(); // (Stage 591) every item's, after the walls' pass
 	void lay_soot(Item &x, const flame::Flame *f); // (Stage 538) its flame's soot on the rings of what stands over it (none: none)
+	// (Stage 946) its flame's heat on the wet and dry walls of what stands over it (W/K each; 0: none), on edges of their
+	// own from its flame (found again each time: none kept, none saved); and every such edge of it dropped
+	void heat_walls(Item &x, double wet_w_k, double dry_w_k);
 	void hold_flame(Item &x); // (Stage 531) where its flame is: at its mouth, down its barrel, out
 	// (Stage 565) a gas burner's make and its fuel (the vapour its main gives); what it burns at a valve: its make's, a
 	// cartridge's by its can's pressure over the room's

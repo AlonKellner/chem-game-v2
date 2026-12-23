@@ -10,6 +10,9 @@
 #include "lab/shimmer.hpp"
 #include "lab_impl.hpp"
 
+#include <array>
+#include <vector>
+
 namespace lab {
 
 auto Lab::Impl::flame_cell(const Item &x) const -> CellId {
@@ -127,6 +130,64 @@ auto Lab::Impl::lay_soot(Item &x, const flame::Flame *f) -> void {
 	}
 }
 
+auto Lab::Impl::heat_walls(Item &x, double wet_w_k, double dry_w_k) -> void {
+	World &w = world();
+	const Item *v = x.under >= 0 ? &items[static_cast<size_t>(x.under)] : nullptr;
+	const bool has_walls = v != nullptr && v->rings.size() == 3;
+	const CellId from = flame_cell(x);
+	std::array<EdgeId, 2> have{};
+	std::vector<EdgeId> stray;
+	for (const CellId cell : { x.cell, x.gas.ideal }) {
+		if (cell.index < 0) {
+			continue;
+		}
+		for (const int32_t at : w.edges_of(cell)) {
+			const Edge &e = w.edges()[static_cast<size_t>(at)];
+			if (!e.open || !(e.b == cell) || e.phases != PHASES_NONE || e.feeds || !(e.conductance > 0.0) || at == x.heats.index || at == x.gas.plume.index ||
+				at == x.gas.radiates.index || at == x.gas.air.index || at == x.gas.feed.index) {
+				continue;
+			}
+			// (its own: to a wall ring of a vessel, not its floor)
+			bool wall_ring = false;
+			for (const Item &o : items) {
+				if (o.kind == Kind::Vessel && o.rings.size() == 3 && (o.rings[1] == e.a || o.rings[2] == e.a)) {
+					wall_ring = true;
+					break;
+				}
+			}
+			if (!wall_ring) {
+				continue;
+			}
+			const size_t k = has_walls && cell == from ? (v->rings[1] == e.a ? 0 : (v->rings[2] == e.a ? 1 : 2)) : 2;
+			if (k < 2 && have[k].index < 0) {
+				have[k] = EdgeId{ at };
+			} else {
+				stray.push_back(EdgeId{ at });
+			}
+		}
+	}
+	for (const EdgeId e : stray) {
+		w.disconnect(e);
+	}
+	const std::array<double, 2> want{ has_walls ? wet_w_k : 0.0, has_walls ? dry_w_k : 0.0 };
+	for (size_t k = 0; k < 2; ++k) {
+		if (!(want[k] > 0.0)) {
+			if (have[k].index >= 0) {
+				w.disconnect(have[k]);
+			}
+			continue;
+		}
+		if (have[k].index < 0) {
+			EdgeId fresh;
+			if (w.connect(v->rings[k + 1], from, PHASES_NONE, &fresh, want[k]) != Refusal::None) {
+				continue;
+			}
+		} else if (w.edges()[static_cast<size_t>(have[k].index)].conductance != want[k]) {
+			w.set_conductance(have[k], want[k]);
+		}
+	}
+}
+
 // (Stage 565) a gas burner's make: a cartridge's (Stage 595: a Meker's) where it is one, else a Bunsen's (a save's from before has none)
 auto Lab::Impl::make_of(const Item &x) const -> const flame::Bunsen & {
 	const flame::Bunsen *b = x.gas.make.empty() ? nullptr : flame::gas_burner(x.gas.make);
@@ -198,6 +259,7 @@ auto Lab::Impl::set_burner(Item &x) -> void {
 	}
 	const double air_k = kelvin(air), room_k = w.meta(room).reservoir_temperature;
 	if (!(gas.mol_s > 0.0) || out) {
+		heat_walls(x, 0.0, 0.0);
 		// no flame: what stands in it comes to the air's temperature, as fast as its least gas would carry its heat away
 		const flame::Gas least = flame::gas_at(b, 1e-9, 1e-9, x.gas.ml_min);
 		set_if(x.gas.plume, least.mol_s * j_mol / (b.adiabatic_k - T0));
@@ -227,7 +289,20 @@ auto Lab::Impl::set_burner(Item &x) -> void {
 		if (!knob_on(x, knobs::Knob::BurnerLosses)) {
 			into += plume + light; // (H9 off: those two held off, set_knobs' masks)
 		}
-		set_if(x.heats, into);
+		// (Stage 946) shared over what it reaches: its floor (its base and its side up to its floor's top), its wet wall,
+		// its dry wall, as each takes of the flame climbing it (a test tube takes most of a flame along its side)
+		std::array<double, 3> share{ 1.0, 0.0, 0.0 };
+		if (g != nullptr && v.rings.size() == 3) {
+			const std::vector<walls::Ring> shape = rings_now(v, g);
+			const std::vector<double> band = flame::taken_by(f, *g, { shape[0].to * 1e-2, shape[1].to * 1e-2 }, wall_k);
+			for (size_t k = 0; k < 3 && k < band.size(); ++k) {
+				share[k] = band[k];
+			}
+		}
+		set_if(x.heats, into * share[0]);
+		heat_walls(x, into * share[1], into * share[2]);
+	} else {
+		heat_walls(x, 0.0, 0.0);
 	}
 	set_if(x.gas.plume, plume);
 	set_if(x.gas.radiates, light);

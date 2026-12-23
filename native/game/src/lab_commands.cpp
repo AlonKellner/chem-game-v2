@@ -1222,6 +1222,9 @@ bool Lab::Impl::cmd_unheat(const json &c, std::string &why) {
 		return false;
 	}
 	world().disconnect(flame.heats);
+	if (flame.gas.on) { // (Stage 946) its walls' heat
+		heat_walls(flame, 0.0, 0.0);
+	}
 	if (flame.gas.on) { // (Stage 538) and its soot's edges
 		const int was = std::exchange(flame.under, -1);
 		lay_soot(flame, nullptr);
@@ -3337,6 +3340,7 @@ bool Lab::Impl::cmd_submit(const json &c, std::string &why) {
 			other.under = -1;
 			if (other.gas.on) {
 				lay_soot(other, nullptr); // (Stage 538)
+				heat_walls(other, 0.0, 0.0); // (Stage 946)
 			}
 			other.heats = EdgeId{};
 		}
