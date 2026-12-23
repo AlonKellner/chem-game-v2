@@ -17,6 +17,7 @@ does not say why it is kept ("kept").
                                 # entry for every value as this one does
   check_sources.py --self-test  # prove each failure fires on a corrupted copy
 """
+import bisect
 import copy
 import glob
 import json
@@ -113,6 +114,26 @@ def compile_pattern(pattern):
 	return re.compile("^" + "/".join(out) + "$"), None
 
 
+class Values:
+	"""The values' paths looked up by a pattern (one compile_pattern takes): by name and by parent, no scan."""
+
+	def __init__(self, values):
+		self.all, self.under, self.sorted = values, {}, sorted(values)
+		for v in values:
+			self.under.setdefault(v.rpartition("/")[0], []).append(v)
+
+	def matches(self, single):
+		"""The values a pattern of one name a segment (expand's) matches."""
+		parent, _, last = single.rpartition("/")
+		if last == "*":
+			return self.under.get(parent, [])
+		if last == "**":
+			lo = bisect.bisect_left(self.sorted, parent + "/")
+			hi = bisect.bisect_left(self.sorted, parent + "0")  # ("0" follows "/")
+			return self.sorted[lo:hi]
+		return [single] if single in self.all else []
+
+
 def test_names(roots):
 	names = []
 	for root in roots:
@@ -147,6 +168,7 @@ def check(files, registry, names, doc):
 			errors.append(f"licence '{name}': its terms, and a status of {', '.join(STATUSES)}")
 	first = {}  # each value's entry
 	values = data_leaves(files)
+	index, sorted_names = Values(values), sorted(names)
 	covered = set()
 	for n, entry in enumerate(entries):
 		label = f"entry {n} ({(entry.get('data') or ['?'])[0]})"
@@ -172,25 +194,25 @@ def check(files, registry, names, doc):
 		if kind == "measured" and not tests:
 			errors.append(f"{label}: a measured value is held to its source by a test: name it")
 		for t in tests:
-			if not any(name.startswith(t) for name in names):
+			at = bisect.bisect_left(sorted_names, t)
+			if at == len(sorted_names) or not sorted_names[at].startswith(t):
 				errors.append(f"{label}: no test is named '{t}...'")
 		for pattern in entry.get("data", []):
 			regex, why = compile_pattern(pattern)
 			if regex is None:
 				errors.append(f"{label}: {why}")
 				continue
-			for v in values:
-				if regex.match(v):
-					covered.add(v)
-					if first.setdefault(v, n) != n:
-						errors.append(f"data/{v}: two entries say where it comes from ({first[v]} and {n}): a value has one")
+			singles = {single: index.matches(single) for single in expand(pattern)}
+			for v in sorted(set().union(*singles.values())):
+				covered.add(v)
+				if first.setdefault(v, n) != n:
+					errors.append(f"data/{v}: two entries say where it comes from ({first[v]} and {n}): a value has one")
 			part = pattern.split("/")[0]
 			if part in PARTS and not any(f.startswith(part + "/") for f in files):
 				continue
 			# each of its names, alone: a misspelt or vanished one is stale too
-			for single in expand(pattern):
-				regex, _ = compile_pattern(single)
-				if not any(regex.match(v) for v in values):
+			for single, matched in singles.items():
+				if not matched:
 					errors.append(f"{label}: '{single}' matches no value in data/ (stale)")
 	for v in sorted(values - covered):
 		errors.append(f"data/{v}: no entry in data/{REGISTRY} says where it comes from")
