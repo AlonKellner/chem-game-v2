@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 968; a new species recompiles what names one, not the whole lab)
+
+- `docs/TDD_968_A_SPECIES_RECOMPILES_LESS.md`. No behaviour of the lab changes and no record moves.
+- The lab's internal headers no longer include the generated list of species: adding one compiles 61 sources fewer again.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.

@@ -1,5 +1,6 @@
 // detection, notices, step_once, pressure, shattering, balloons, probes, balances (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
+#include "chem/builtin_ids.hpp"
 #include "kinds.hpp"
 #include "lab/reasons.hpp"
 #include "state_tables.hpp"

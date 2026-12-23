@@ -2,6 +2,7 @@
 // that grows with its temperature, its stem (the core's tube, joined to the bulb, closed at its top) laid, followed
 // and warmed by what is about it, its scale and what it reads (docs/TDD_100_LIQUID_IN_GLASS.md)
 #include "lab_impl.hpp"
+#include "chem/builtin_ids.hpp"
 #include "chem/math.hpp"
 #include "chem/quantity.hpp"
 #include "lab/reasons.hpp"

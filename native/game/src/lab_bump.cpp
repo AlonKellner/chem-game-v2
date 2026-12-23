@@ -2,6 +2,7 @@
 // boiling at once: its floor's cavities flooded (boiled, cooled, its air gone), no fresh solid in it, not stirred
 #include "lab_impl.hpp"
 #include "lab/bubbles.hpp"
+#include "chem/builtin_ids.hpp"
 
 
 namespace lab {

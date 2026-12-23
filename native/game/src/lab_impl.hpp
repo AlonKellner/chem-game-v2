@@ -21,7 +21,8 @@
 #include "lab/spectro.hpp"
 #include "lab/tables.hpp"
 
-#include "chem/builtin_ids.hpp"
+// (Stage 968) nothing here includes chem/builtin_ids.hpp: a new species rewrites it, and every file it reaches is compiled
+// again. A source that names a species includes it itself
 #include "chem/circuit.hpp"
 #include "chem/equilibrium.hpp"
 #include "chem/error.hpp"
@@ -76,11 +77,7 @@ inline namespace lab_impl {
 
 // (Stage 112, GAME_SPEC §6, Side by side) a porous divider (data/walls.json): its slab's thickness and formation factor,
 // its conductivity Zehner and Schlünder's bed of glass spheres at its porosity in water at a temperature
-inline chem::CellMeta::Divider porous_divider(const chem::SpeciesTable &table, double kelvin) {
-	const walls::Divider &d = walls::divider();
-	return chem::CellMeta::Divider{ d.thickness_m, d.formation,
-		walls::bed_conductivity(chem::solvent_at(table, kelvin).k, table.species(chem::builtin::glass).conductivity, d.porosity, walls::SPHERES) };
-}
+chem::CellMeta::Divider porous_divider(const chem::SpeciesTable &table, double kelvin); // (lab.cpp)
 
 // (Stage 785, GAME_SPEC §6 A membrane) a membrane (data/walls.json "membranes") as a divider: its slab's heat at the
 // water's own conductivity (a wet film a fraction of a micrometre thick)
