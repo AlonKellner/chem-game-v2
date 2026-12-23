@@ -62,5 +62,5 @@ lamps stay `probe_on` (the lamp's body is its glowing tube). Why the burner's bo
 | 2 | The tutorials' checks | done |
 | 3 | Tests: `test_tutorial.cpp` (the key), `test_first_year_standard_addition.cpp` and `test_first_year_job.cpp` (step 13 with the wrong cuvette) | done |
 | 4 | `probe_in_flame`, `flames` step 3, its test (`test_tutorial.cpp`) | done |
-| 5 | `verify --modes strict,person,free` of the 30 changed tutorials, all pass (run 51411829042); the tutorial, schema, job and standard_addition test files (run 51421876185) | done |
+| 5 | `verify --modes strict,person,free` of the 30 changed tutorials, all pass (run 51411829042); the tutorial, schema, job and standard_addition test files (run 51421876185). After the kind's entry took the sample (`sample_of`): ethanol_rises, spin_a_solution, glassware and gravimetric again (run 51441803132), the lints `lab_kinds` and `lab_state` (run 51437863820), and the next_body, recorder, schema, tutorial, job and standard_addition files (run 51438835228: 40 of 41 pass; `test_next_body.cpp:432`, O9 on the freezing point's ice bath, fails on main alike: the ledger's `lab_tests.next_body.8`) | done |
 | 6 | Sign-off | |
