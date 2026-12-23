@@ -22,6 +22,12 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1050.6 (2026-12-23, Stage 999; the threaded lab is compared once the kept time has run)
+
+- `docs/TDD_999_THE_LAST_FRAME_WAITS.md`. No behaviour of the lab and no record moves.
+- `lab_tests.threaded.13` failed now and then on a slow runner: it compared two screens while a frame's time was still owed
+  to the next frame. Its last frame now waits; what it compares is unchanged.
+
 ## 0.1050.5 (2026-12-23, Stage 973; the smooth walk plays a piece of a frame once for all its tiles)
 
 - `docs/TDD_973_A_PIECE_PLAYED_ONCE.md`. The checker alone: no behaviour of the lab or the screen changes and no record moves.
