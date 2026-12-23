@@ -9,6 +9,7 @@ whole of its flame's heat went into its floor ring (`heats`, the burner to `ring
 | 946.1 | `flame::taken_by`: a flame's heat shared over a vessel's floor, wet wall and dry wall by its reach (Stage 538's law, `soot_laid`'s) | Done |
 | 946.2 | Two more burner edges (`heats_wet`, `heats_dry`), kept and cut with `heats` (`heat_walls`); saved (`since(946)`) | Done |
 | 946.3 | Stage 924's test tube row turned on; the old tests that moved decided (inbox request 620) | Done |
+| 946.3b | A vessel's outside where the flame stands loses nothing to the room's air by convection (`flame::covered_by`; inbox request 654: A) | Done |
 | 946.4 | Records made again; the moved listed | |
 
 ## The change
@@ -20,6 +21,19 @@ whole of its flame's heat went into its floor ring (`heats`, the burner to `ring
   flame's cell to the wet and dry rings at theirs (`heat_walls`); cut wherever `heats` is (unheat, a lift, the step's
   own check). A vessel's boiling stays on its floor ring (`bubbles::floor_through`); its walls take the flame's heat into
   their profile and pass it to what they hold by their own convection (Stage 591).
+
+- (946.3b; inbox request 654, the inbox on the user's behalf: A, "the general fix") the flame on a crucible's side left
+  magnesium_oxide's crucible at 588 °C, never over its step 8's 600 °C: a whole crucible near one temperature, its sides'
+  outsides losing to the room's air by convection where the flame's gases stand over them. `flame::covered_by(f, g,
+  tops)` gives each band's share of its outside the flame stands over (its reach's area over the band's own, Stage 538's
+  law); the burner keeps it (`Item::covers`, derived) and `outside_of(..., covered)` takes the room's convection only
+  over the rest, its radiation over all. Since Stage 53 a floor over a burner lost to the room's air under it as if no
+  flame stood there; it no longer does. A lidless crucible of 0.25 g of magnesium on a full flame: 611 °C after 20 min
+  (588 °C before it; 680 °C with Stage 924 alone, its sides not heated); `magnesium_oxide` strict completes.
+- A crucible's temperature over a burner, sought before any limit (a search, 2026-12-23): measured only for platinum
+  (USBM Bulletin 22, 1913: a Tirrill burner, 760–890 °C inside a covered crucible) and silica (ISO 501:2003, a shielded
+  Teclu or Meker, 800 °C at its base); none for porcelain on a clay triangle, whose emittance (about 0.9 to platinum's
+  0.1–0.2) radiates far more. No crucible's limit was set: none measured for what the lab holds.
 
 ## What it does now
 
@@ -40,9 +54,9 @@ none cracked, none warned.
    said the brim stands under the water. Its claim is changed only by a measured source for dry glass above a water line
    over a Bunsen: none was found (a search: Andreatta 2006 measured a metal pot's side over a gas flame, some 25–32 % of
    its heat through its side, not a dry glass wall). Held apart as known wrong, its numbers printed.
-2. **Stage 538's crucible soot** (`test_soot.cpp`): ten minutes of a blue flame burn 42 % of its soot (57 % before) and
-   its floor keeps 31 % of its own (none before): its side takes part of the flame, its floor cooler. Known wrong, its
-   limits unchanged; the burn rate a row of its own.
+2. **Stage 538's crucible soot** (`test_soot.cpp`): ten minutes of a blue flame burn 59 % of its soot (57 % before 946)
+   but its floor keeps 11 % of its own (none before; 31 % before 946.3b): its side takes part of the flame, its floor
+   cooler. Known wrong, its limits unchanged; the burn rate a row of its own.
 3. **Stage 714's copper lump** (`test_shock.cpp`): after its 30 s its floor stands at 159 °C (some 265 °C before); the
    water poured beside the hot lump takes its heat in its one cell, so what touches the floor is some 53 °C, and its
    strain stops at 0.93, uncracked. Known wrong at its 30 s, its numbers printed; the one mixed cell a row of its own.
