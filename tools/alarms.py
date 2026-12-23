@@ -36,6 +36,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 ALARM_KNOWN_H = float(os.environ.get("ALARM_KNOWN_H", "3"))
 ALARM_OUT_H = float(os.environ.get("ALARM_OUT_H", "3"))
+# (Stage 1003; Flow's measure of 2026-12-23: six signed stages (701, 880, 939, 951, 924, 946) queued 4 to 23 h behind
+# bases nobody had queued: 827, 675, 693) a queued branch held behind a base not queued, past ALARM_HELD_H
+ALARM_HELD_H = float(os.environ.get("ALARM_HELD_H", "1"))
 ALARM_AGAIN_H = float(os.environ.get("ALARM_AGAIN_H", "24"))
 ALARM_OLDEST_H = 72.0  # a branch out longer than three days is let go (the train's banner's own horizon)
 PENDING_MOST_H = float(os.environ.get("ALARM_PENDING_MOST_H", "6"))  # a newer run waited for this long at most
@@ -236,6 +239,24 @@ def out_alarms(states, queued, now, claims):
 	return out
 
 
+def held_alarms(states, queued, now, claims):
+	"""(Stage 1003) Queued branches held past ALARM_HELD_H behind a base that is not queued (the conductor's train_held,
+	"made on Stage N, ..., Stage M not queued"): [(key, owner branches, summary, question)], the base's owners first."""
+	out = []
+	for b, s in sorted(states.items()):
+		held, at = s.get("train_held") or "", s.get("train_held_at", 0)
+		if b not in queued or "not queued" not in held or not (ALARM_HELD_H * 3600 <= now - at <= ALARM_OLDEST_H * 3600):
+			continue
+		gone = re.search(r", (Stage [\d, ]+) not queued", held)
+		bases = [int(x) for x in re.findall(r"\d+", gone.group(1))] if gone else []
+		owners = [f"stage-{n}" for n in bases] + [b]
+		said = ", ".join(owner_said(n, claims) for n in bases)
+		out.append((f"held:{b}:{int(at)}", owners, f"ALARM: {b}, signed and queued, held {(now - at) / 3600:.1f} h behind "
+		            f"{said or held}, not queued: it lands only when they do.", "Tell the bases' owners to make land on "
+		            "them, or to take " + b + " out (make land-out) and land it on main alone; or bring it to the user."))
+	return out
+
+
 def smooth_alarms(state, claims):
 	"""(Stage 657) The rows of a red walk by their owners, while main's newest walk (STATE's walk) is red:
 	[(key, owner branches, summary, question)]."""
@@ -408,7 +429,7 @@ def gather(now, known_reader=None, pending=None, smooth_reader=None):
 			except OSError:
 				pass
 	alarms = known_alarms(cached.get("known"), now, claims, lands_since_of, pending or pending_run, reached_by) + out_alarms(
-		states, queued, now, claims) + smooth_alarms(smooth, claims)
+		states, queued, now, claims) + held_alarms(states, queued, now, claims) + smooth_alarms(smooth, claims)
 	import pace_daily  # (Stage 678) a long experiment dearer than its record, found by the daily hold
 	alarms += pace_daily.alarm(pace_daily.state(), lambda n: owner_said(n, claims))
 	return alarms, claims
@@ -553,6 +574,16 @@ def self_test():
 	          "stage-613": {"train": "conflict", "train_at": t0 - 5 * 86400}}              # let go after three days
 	out = out_alarms(states, {"stage-610"}, t0, claims)
 	assert [o[1] for o in out] == [["stage-605"]] and "Dense" in out[0][2] and "4.0 h" in out[0][2], out
+	# (Stage 1003) held behind a base not queued, past ALARM_HELD_H: told, the base's owner first; waiting for one
+	# queued, or held under the hour, or not queued itself: not
+	held = {"stage-701": {"train": "queued", "train_held": "made on Stage 616, 692, Stage 616 not queued: make land on it",
+	                      "train_held_at": t0 - 5 * 3600},
+	        "stage-702": {"train": "queued", "train_held": "made on Stage 692, not landed: waits for it", "train_held_at": t0 - 5 * 3600},
+	        "stage-703": {"train": "queued", "train_held": "made on Stage 616, Stage 616 not queued: make land on it",
+	                      "train_held_at": t0 - 600},
+	        "stage-704": {"train": "failed", "train_held": "made on Stage 616, Stage 616 not queued", "train_held_at": t0 - 5 * 3600}}
+	got = held_alarms(held, {"stage-701", "stage-702", "stage-703"}, t0, claims)
+	assert [g[1] for g in got] == [["stage-616", "stage-701"]] and "Stage 616 (Torch" in got[0][2] and "5.0 h" in got[0][2], got
 	# raised once; not again while open; again after the Inbox answered it, once ALARM_AGAIN_H passed
 	with tempfile.TemporaryDirectory() as d:
 		land_dir = lambda: d
