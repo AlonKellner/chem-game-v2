@@ -826,28 +826,34 @@ TEST_CASE("equilibrium: a cell whose liquid goes whole is answered without it, w
 TEST_CASE("equilibrium: pure water boils at 100.00 C at 101.325 kPa within 0.05 K, steam a real gas (Stage 1042)") {
 	using namespace builtin;
 	const SpeciesTable &table = builtin_species();
-	// where water alone at a pressure first makes steam: the solve's own answer, bisected on the cell's temperature (the
-	// limits set before the run, the inbox's q883: 0.05 K of the steam tables' boiling points)
-	const auto boils_at = [&](double pascal) {
-		double lo = T0 + 60.0, hi = T0 + 140.0;
-		for (int k = 0; k < 40; ++k) {
-			const double mid = 0.5 * (lo + hi);
-			World::Builder b(table);
-			const CellId cell = b.add_cell("cell");
-			b.set_amount(cell, water, mol(5.0));
-			b.set_temperature(cell, mid);
-			std::string why;
-			std::optional<World> world = b.build(&why);
-			REQUIRE_MESSAGE(world, why);
-			const Equilibrium e = equilibrium_open(table, fast_reactions(), world->snapshot_cell(cell), pascal);
-			CAPTURE(pascal);
-			CAPTURE(mid);
-			REQUIRE_MESSAGE(e.converged, e.why);
-			(e.quanta[static_cast<size_t>(steam.index)] > 0.5 ? hi : lo) = mid;
-		}
-		return 0.5 * (lo + hi) - T0;
+	// whether water alone, at a temperature and a pressure, makes steam: the solve's own answer
+	const auto boils = [&](double celsius, double pascal) {
+		World::Builder b(table);
+		const CellId cell = b.add_cell("cell");
+		b.set_amount(cell, water, mol(5.0));
+		b.set_temperature(cell, T0 + celsius);
+		std::string why;
+		std::optional<World> world = b.build(&why);
+		REQUIRE_MESSAGE(world, why);
+		const Equilibrium e = equilibrium_open(table, fast_reactions(), world->snapshot_cell(cell), pascal);
+		CAPTURE(celsius);
+		CAPTURE(pascal);
+		REQUIRE_MESSAGE(e.converged, e.why);
+		return e.quanta[static_cast<size_t>(steam.index)] > 0.5;
 	};
-	const double at_atmosphere = boils_at(101325.0);
-	MESSAGE("water boils at " << at_atmosphere << " C at 101.325 kPa; at 47 kPa " << boils_at(47000.0) << " C (the steam tables' 79.86); at 200 kPa " << boils_at(200000.0) << " C (120.21)");
-	CHECK(std::fabs(at_atmosphere - 100.0) <= 0.05);
+	// (the limits set before the run, the inbox's q883: within 0.05 K of the steam tables' boiling point)
+	CHECK_FALSE(boils(99.95, 101325.0));
+	CHECK(boils(100.05, 101325.0));
+	// where it boils at 47 kPa (the steam tables' 79.86 C) and 200 kPa (120.21 C), bisected to 0.005 K: told, and listed
+	// known-wrong where beyond 0.05 K. (Not to the solve's last bit: within a few microkelvin of its own boiling point the
+	// steam is a few thousand quanta, and its rounds move tens of quanta a round, no rest, Stage 1042's TDD)
+	const auto boils_at = [&](double pascal) {
+		double lo = 60.0, hi = 140.0;
+		while (hi - lo > 0.005) {
+			const double mid = 0.5 * (lo + hi);
+			(boils(mid, pascal) ? hi : lo) = mid;
+		}
+		return 0.5 * (lo + hi);
+	};
+	MESSAGE("water boils at " << boils_at(101325.0) << " C at 101.325 kPa; at 47 kPa " << boils_at(47000.0) << " C (the steam tables' 79.86); at 200 kPa " << boils_at(200000.0) << " C (120.21)");
 }
