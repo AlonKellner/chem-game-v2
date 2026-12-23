@@ -10,6 +10,7 @@
 #include "lab/ui.hpp"
 
 #include "chem/optics.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 
@@ -263,8 +264,8 @@ TEST_CASE("flame: on the screen, a vessel of a solution carried onto a lit burne
 	ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 	const auto drop = [&](const std::string &what, const std::string &onto) {
 		float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
-		REQUIRE(ui->locate("item:" + what, x0, y0));
-		REQUIRE(ui->locate("item:" + onto, x1, y1));
+		REQUIRE(reach::locate(*ui, "item:" + what, x0, y0));
+		REQUIRE(reach::locate(*ui, "item:" + onto, x1, y1));
 		ui->pointer(x0, y0, false);
 		ui->pointer(x0, y0, true);
 		ui->pointer(x0, y0, false);
@@ -275,6 +276,7 @@ TEST_CASE("flame: on the screen, a vessel of a solution carried onto a lit burne
 	const auto sodium = [&] { return load_of(item(ui->lab(), "burner"), "Na"); };
 	// the burner is in Supplies until it is set out; set out, unlit: nothing goes into its flame
 	ok(ui->lab(), R"({"do": "place", "item": "burner", "at": [20, 7]})");
+	ui->frame(1.0 / 60.0); // (Stage 679: the screen sees it set out, not in Supplies)
 	drop("salt", "burner");
 	CHECK(sodium() == 0.0);
 	// lit: the drop's sodium in its flame, the vessel back where it stood

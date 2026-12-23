@@ -29,6 +29,97 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.893.1 (2026-12-22, Stage 803; standard addition against a matrix)
+
+- `docs/TDD_803_STANDARD_ADDITION.md`. A first-year experiment (R-Y1-2): a new experiment, no kernel or lab change.
+- **`standard_addition`**: iron(III) in a salty sample by its thiocyanate complex; plain standards read it 31 % low,
+  standard addition in the sample itself within 2 %: the matrix's ionic strength, from the engine's own activities.
+
+## 0.893.0 (2026-12-23, Stage 893; Windows and the web built on a schedule of their own)
+
+- `docs/TDD_893_PLATFORMS_ALONE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `platforms.yml` builds and tries main on Windows, Linux and the web every six hours; a failure is told.
+
+## 0.892.0 (2026-12-23, Stage 892; a train made again because main moved lands before other lanes land)
+
+- `docs/TDD_892_REMADE_TRAIN_FIRST.md`. Tooling only: no behaviour of the lab and no record moves.
+- Other lanes' lands wait while a train made again because main moved has not landed (90 min at most).
+
+## 0.889.1 (2026-12-23, Stage 884; carry_record runs alone under ASan)
+
+- `docs/TDD_884_CARRY_ALONE_UNDER_ASAN.md`. Tooling only: no behaviour of the lab and no record moves.
+- In a sanitized build, `carry_record` runs with the machine to itself (`RUN_SERIAL`). It passes alone and timed out
+  only beside other entries' load. Its time limit is unchanged.
+
+## 0.889.0 (2026-12-23, Stage 889; a branch's gate runs every record check and script)
+
+- `docs/TDD_889_RECORDS_ALWAYS_RUN.md`. Tooling only, a fix of Stage 870: no behaviour of the lab and no record moves.
+- The cover a branch's gate runs is chosen among the C++ test cases alone.
+
+## 0.887.2 (2026-12-22, Stage 714; glass that cracks from sudden heat or cold)
+
+- `docs/TDD_714_GLASS_CRACKS.md` (GAME_SPEC §6 "Glass that cracks", §18 CR1; T-MISHAP-1, R-MISHAP-1; the inbox's q201,
+  A in all five).
+  - **A vessel's glass cracks from sudden heat or cold.** Each step its wall's thermal stress is read from its cells:
+    the heat through its glass, a sudden contact (cold water on hot glass), and the glass along its wall held by the
+    glass about it. At its strength, its maker's rated 100 K quench step (DURAN), it cracks where the stress peaked.
+  - **A cracked vessel leaks.** A hairline slit lets the liquid over it out onto the floor, into the puddle under the
+    vessel; it keeps the rest and its uses. The crack is drawn growing over 0.3 s; the readout says where it leaks.
+  - **Warned, never refused.** At half its strength a warning names the vessel and the cause; a pour into hot glass is
+    warned of before it begins. With W3 off its glass does not crack.
+  - Soda-lime glass and fused silica are in the data for a later stage; no shelf item is made of them.
+
+## 0.887.1 (2026-12-23, Stage 886; a train's refused pace parts told as pace, not as readings to approve)
+
+- `docs/TDD_886_PARTS_TOLD_AS_PACE.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch a train leaves out because its pace parts were over the record's is told so, with the remedies (merge main
+  and make the step cheaper, or ask the inbox about a re-cut), and no longer told to approve moved readings.
+
+## 0.887.0 (2026-12-23, Stage 887; a train CI passed, made again on a moved main, keeps its set)
+
+- `docs/TDD_887_PROVEN_SET_KEPT.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train that passed CI and is made again because main moved takes its own branches again alone, not newcomers.
+
+## 0.885.0 (2026-12-23, Stage 885; the error ledger: a claim signed by the folder names no session)
+
+- `docs/TDD_885_CLAIM_BY_FOLDER.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make errors` no longer gives the session Chem the errors of stages claimed in the main checkout (786, 800): "?".
+
+## 0.883.0 (2026-12-23, Stage 883; a refusal that asking again cannot change says so plainly)
+
+- `docs/TDD_883_REFUSED_PLAINLY.md`. Tooling only: no behaviour of the lab and no record moves. No limit changes.
+- When a run alone is over `LOCAL_MOST_S`, or the same run has been refused three times in ten minutes, the slots'
+  refusal says that asking again does not help, and gives only the GitHub line to run instead.
+
+## 0.879.3 (2026-12-22, Stage 752; a metal unknown)
+
+- `docs/TDD_752_METAL_UNKNOWN.md`. A first-year experiment (T-Y1-2, R-Y1-2): a new experiment, no kernel or lab change.
+- **`metal_unknown`**: two metal lumps weighed and read in a measuring cylinder; each density too coarse to tell it
+  from iron, so a second property settles it: copper gives no gas in dilute acid, zinc takes iron out of iron(II)
+  sulfate.
+
+## 0.879.2 (2026-12-21, Stage 679; the lab across the screen, its panels behind booknotes)
+
+- `docs/TDD_679_SCREEN_UX.md`, GAME_SPEC §13.1 "The lab across the screen, its panels behind booknotes"; the roadmap's
+  T-UI-1, R-UI-1 (the user's screen tracks, 2026-12-21). No behaviour of the lab moves: no session's digest. Every
+  record of the screen does (the smooth walk's, the carries', O4's): made again at the stage's end, for approval.
+- **The room is all of the screen under the top bar** (1920 x 1016, the user's size, inbox question 154), the bench in
+  its middle; **Supplies, Storage and the details shut behind booknotes** on the screen's edges, open under the
+  pointer, shut as it leaves, pinned by a press; the debug view keeps the details open. A panel is the screen's in a
+  space of its own past the screen's edge; under an open panel nothing of the bench is seen or found.
+- **Plays and the keys reach them as a hand does**: over the booknote, or off the panels (`lab::scroll_to`); the
+  keyboard's focus opens a panel; the booknotes a tab group of the element tree.
+
+## 0.879.1 (2026-12-22, Stage 822; an invariant's failure named in the export and the log)
+
+- `docs/TDD_822_FAILURE_NAMED.md`. No behaviour of the lab changes and no record moves.
+- A lab that stops on an invariant keeps what failed (`Lab::failure`): the catalogue's id and name, the readout's
+  message, the check's text with what it measured, the step, the clock, and the cell, vessel and species it names.
+- The debug export (`chem-resume/1`) holds it as `failure`, with the screen's journal from before its last 200 records
+  and `before`, the lab as the failing step began: it loads and fails on its next step.
+- `cg_ui_failure`; the Godot host writes the failure once to Godot's log.
+- `tools/catalogue_names.py` makes `catalogue_names.inc` from GAME_SPEC §18 as the lab builds.
+
 ## 0.879.0 (2026-12-23, Stage 879; an entry that gives no map is not run for it every three hours)
 
 - `docs/TDD_879_NO_MAP_TWICE.md`. Tooling only, a fix of Stage 772: no behaviour of the lab and no record moves.

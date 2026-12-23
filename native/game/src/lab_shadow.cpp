@@ -115,6 +115,7 @@ bool Lab::Impl::pair_clock(const Lab::RunOptions &o, std::string &why) {
 	if (!fails.empty()) {
 		broken = true;
 		why = "an invariant failed: " + fails;
+		keep_failure(fails, "", why); // (Stage 822)
 		return false;
 	}
 	return true;

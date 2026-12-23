@@ -1,0 +1,129 @@
+{
+	"format": "chem-play/1",
+	"note": "Stage 679 (the train's pass_limits, inbox 2026-12-23): zoom_beaker, held at 6x longer, for a lift of the limits taken in turns (tools/test_pass_limits.sh). A lift at once colours its pixels from the next frame on, with the frame's budget unspent; in turns, the turned tiles' fresh traces spend the budget until the last turn, eight sampled frames in, and a pixel whose beam goes one way then has its first batch by its tile's draw (16 points against an eighth of its ask, by the budget's scale: about 0.07 here, so one frame in 28). Held 432 frames more (36 sampled at 12): the seven frames the lift at once had over it, and one draw's expected wait (29). The first steps are zoom_beaker's, mark for mark.",
+	"steps": [
+		{
+			"do": {
+				"do": "place",
+				"item": "acid",
+				"at": [
+					26,
+					21
+				]
+			}
+		},
+		{
+			"frames": 180,
+			"mark": "settle fit"
+		},
+		{
+			"frames": 60,
+			"mark": "hold fit",
+			"shot": "zoom-beaker-fit"
+		},
+		{
+			"frames": 10,
+			"mark": "hold fit"
+		},
+		{
+			"to": "item:acid@0.5,0.6",
+			"frames": 20
+		},
+		{
+			"frames": 2,
+			"zoom": 1.25,
+			"mark": "zoom"
+		},
+		{
+			"rest": true,
+			"frames": 24,
+			"mark": "arrive 1.6x"
+		},
+		{
+			"frames": 120,
+			"mark": "settle 1.6x"
+		},
+		{
+			"frames": 60,
+			"mark": "hold 1.6x",
+			"shot": "zoom-beaker-1.6x"
+		},
+		{
+			"frames": 10,
+			"mark": "hold 1.6x"
+		},
+		{
+			"frames": 2,
+			"zoom": 1.25,
+			"mark": "zoom"
+		},
+		{
+			"rest": true,
+			"frames": 24,
+			"mark": "arrive 2.4x"
+		},
+		{
+			"frames": 120,
+			"mark": "settle 2.4x"
+		},
+		{
+			"frames": 60,
+			"mark": "hold 2.4x",
+			"shot": "zoom-beaker-2.4x"
+		},
+		{
+			"frames": 10,
+			"mark": "hold 2.4x"
+		},
+		{
+			"frames": 2,
+			"zoom": 1.25,
+			"mark": "zoom"
+		},
+		{
+			"rest": true,
+			"frames": 24,
+			"mark": "arrive 3.8x"
+		},
+		{
+			"frames": 120,
+			"mark": "settle 3.8x"
+		},
+		{
+			"frames": 60,
+			"mark": "hold 3.8x",
+			"shot": "zoom-beaker-3.8x"
+		},
+		{
+			"frames": 10,
+			"mark": "hold 3.8x"
+		},
+		{
+			"frames": 2,
+			"zoom": 1.25,
+			"mark": "zoom"
+		},
+		{
+			"rest": true,
+			"frames": 24,
+			"mark": "arrive 6x"
+		},
+		{
+			"frames": 120,
+			"mark": "settle 6x"
+		},
+		{
+			"frames": 60,
+			"mark": "hold 6x",
+			"shot": "zoom-beaker-6x"
+		},
+		{
+			"frames": 10,
+			"mark": "hold 6x"
+		},
+		{
+			"frames": 432,
+			"mark": "hold 6x"
+		}
+	]
+}
