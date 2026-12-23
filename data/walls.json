@@ -1,21 +1,21 @@
 {
 	"format": "chem-walls/1",
-	"note": "A vessel's wall as rings (GAME_SPEC §6, Stage 53; docs/DATA_SOURCES.md): how tall a ring is and how many a vessel has; air's properties at 1 atm for the convection of a dry wall into the gas over a liquid and of its outside into the room (Lienhard and Lienhard, A Heat Transfer Textbook, 6th ed. v6.00 (2024), Table A.6, p. 755).",
+	"note": "A vessel's wall as rings (GAME_SPEC §6, Stage 53; docs/DATA_SOURCES.md): how tall a ring is and how many a vessel has; air's properties at 1 atm for the convection of a dry wall into the gas over a liquid and of its outside into the room (Lemmon and Jacobsen 2004's viscosity and conductivity, NASA Glenn's heat capacities, tools/water_air.py).",
 	"rings": {
 		"height_mm": 10,
 		"least": 4,
 		"most": 24
 	},
 	"air": [
-		{"kelvin": 250, "rho": 1.413, "cp": 1006, "nu": 1.135e-5, "k": 0.0226, "alpha": 1.59e-5, "pr": 0.715},
-		{"kelvin": 300, "rho": 1.177, "cp": 1006, "nu": 1.575e-5, "k": 0.0264, "alpha": 2.23e-5, "pr": 0.707},
-		{"kelvin": 350, "rho": 1.009, "cp": 1009, "nu": 2.069e-5, "k": 0.0300, "alpha": 2.95e-5, "pr": 0.702},
-		{"kelvin": 400, "rho": 0.8823, "cp": 1014, "nu": 2.613e-5, "k": 0.0335, "alpha": 3.74e-5, "pr": 0.699},
-		{"kelvin": 450, "rho": 0.7842, "cp": 1021, "nu": 3.204e-5, "k": 0.0368, "alpha": 4.59e-5, "pr": 0.698},
-		{"kelvin": 500, "rho": 0.7058, "cp": 1030, "nu": 3.839e-5, "k": 0.0399, "alpha": 5.50e-5, "pr": 0.698},
-		{"kelvin": 600, "rho": 0.5881, "cp": 1051, "nu": 5.232e-5, "k": 0.0460, "alpha": 7.44e-5, "pr": 0.703},
-		{"kelvin": 800, "rho": 0.4411, "cp": 1099, "nu": 8.472e-5, "k": 0.0572, "alpha": 11.8e-5, "pr": 0.717},
-		{"kelvin": 1000, "rho": 0.3529, "cp": 1141, "nu": 12.27e-5, "k": 0.0677, "alpha": 16.8e-5, "pr": 0.730}
+		{"kelvin": 250, "rho": 1.412, "cp": 1003, "nu": 1.136e-05, "k": 0.02256, "alpha": 1.593e-05, "pr": 0.7131},
+		{"kelvin": 300, "rho": 1.176, "cp": 1005, "nu": 1.576e-05, "k": 0.02638, "alpha": 2.232e-05, "pr": 0.7061},
+		{"kelvin": 350, "rho": 1.008, "cp": 1008, "nu": 2.07e-05, "k": 0.03, "alpha": 2.951e-05, "pr": 0.7013},
+		{"kelvin": 400, "rho": 0.8823, "cp": 1014, "nu": 2.613e-05, "k": 0.03345, "alpha": 3.741e-05, "pr": 0.6986},
+		{"kelvin": 450, "rho": 0.7842, "cp": 1021, "nu": 3.204e-05, "k": 0.03676, "alpha": 4.592e-05, "pr": 0.6977},
+		{"kelvin": 500, "rho": 0.7058, "cp": 1030, "nu": 3.838e-05, "k": 0.03994, "alpha": 5.496e-05, "pr": 0.6983},
+		{"kelvin": 600, "rho": 0.5882, "cp": 1051, "nu": 5.231e-05, "k": 0.04601, "alpha": 7.442e-05, "pr": 0.7029},
+		{"kelvin": 800, "rho": 0.4411, "cp": 1099, "nu": 8.471e-05, "k": 0.05725, "alpha": 0.0001181, "pr": 0.7173},
+		{"kelvin": 1000, "rho": 0.3529, "cp": 1141, "nu": 0.0001226, "k": 0.06768, "alpha": 0.0001681, "pr": 0.7297}
 	],
 	"divider_note": "A porous divider between a split vessel's sides (GAME_SPEC §6, Side by side, Stage 112; docs/DATA_SOURCES.md): a slab of sintered glass beads, its porosity and its formation factor (a solution's conductivity over its own saturated with it: D_eff = D / F) Bolève, Crespy, Revil, Janod and Mattiuzzo 2007's for glass-bead packs, as Thanh, Jougnot, Do and Nghia 2019 (Geophys. J. Int. 219, 866) give them; its thickness the apparatus's.",
 	"divider": {

@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 692; a wall's vapour in the heat step)
+
+- `docs/TDD_692_WALL_VAPOUR_HEAT.md` (GAME_SPEC §11 "Inside the step", §18 T1; T-CORE-17, the entropy fault).
+  - **A wall's vapour is a link of the heat solve**, about each cell's mean over the step, not a change after it: a
+    wet wall in open air waited on an hour at a time dries as it does in short steps, and the world's entropy no longer
+    falls (T2). Stage 441's balance with a liquid is one of the links, not a second path.
+  - T1 reads a cell's end with its vapour's heat, and the dew points among its network's extremes.
+  - A day in one-hour waits: the dew bench and nine others in the long tier; all 104 benches held every law by hand.
+  - The centrifuge's windage read in waits of 10 s, where its hour no longer depends on the step: 0.582 W (0.52).
+    The guide's own steps still warm its tubes 13 % more: T-CORE-19.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -21,6 +32,12 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## Unreleased (2026-12-21, Stage 675; water's and air's properties from open sources)
+
+- `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
+  IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
+  terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
 ## 0.938.0 (2026-12-23, Stage 938; a branch gate's quick checks before its shards)
 
