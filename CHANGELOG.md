@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-23, Stage 1012; the early run cancelled once the moved tip's run has planned)
-
-- `docs/TDD_1012_EARLY_RUN_ENDS_AT_THE_PLAN.md`. Tooling only: no behaviour of the lab and no record moves.
-- Once a moved tip's run has planned (Stage 1010), its early run is cancelled: its runners go to the moved run's shards.
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -26,6 +21,11 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.1022.1 (2026-12-23, Stage 1012; the early run cancelled once the moved tip's run has planned)
+
+- `docs/TDD_1012_EARLY_RUN_ENDS_AT_THE_PLAN.md`. Tooling only: no behaviour of the lab and no record moves.
+- Once a moved tip's run has planned (Stage 1010), its early run is cancelled: its runners go to the moved run's shards.
 
 ## 0.1022.0 (2026-12-23, Stage 1022; main's own failures, found by a train's search, are owned)
 
