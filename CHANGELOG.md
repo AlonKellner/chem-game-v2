@@ -22,6 +22,11 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.949.0 (2026-12-23, Stage 949; the blame of smooth rows keeps what it narrowed)
+
+- `docs/TDD_949_BLAME_KEPT.md`. Tooling only: no behaviour of the lab and no record moves.
+- `tools/smooth_blame.py` writes what it knows after every probe, names the stages left, and leaves an experiment that no probe can judge.
+
 ## 0.947.9 (2026-12-23, Stage 925; carry_record and carry_record_over mapped under coverage)
 
 - `docs/TDD_925_CARRY_MAPPED.md`. No behaviour of the lab changes and no record moves.
