@@ -17,6 +17,7 @@
 #include <string>
 #include <vector>
 
+#include "reach.hpp"
 namespace {
 
 std::string read(const std::string &relative) {
@@ -175,9 +176,9 @@ TEST_CASE("smooth: a tripod stands while its burner is pressed, and folds away o
 	float at = 0, stands = 0, up = 0, high = 0;
 	const float low = beaker();
 	float before = low;
-	REQUIRE(ui->locate("item:water", at, stands));
+	REQUIRE(reach::locate(*ui, "item:water", at, stands));
 	REQUIRE_MESSAGE(lab::drag(*ui, "item:burner_a", "item:water", missed), missed);
-	REQUIRE(ui->locate("item:water", at, up)); // (pressed where it comes to stand, from the first)
+	REQUIRE(reach::locate(*ui, "item:water", at, up)); // (pressed where it comes to stand, from the first)
 	CHECK(up < stands - 100.0f);
 	// it grows: the gauze wider by the frame, none of them all its way at once
 	std::vector<float> wide;
@@ -198,7 +199,7 @@ TEST_CASE("smooth: a tripod stands while its burner is pressed, and folds away o
 	}
 	REQUIRE(shown("leg left", leg));
 	// pressed, not moved: it stands
-	REQUIRE(ui->locate("item:burner_a", x, y));
+	REQUIRE(reach::locate(*ui, "item:burner_a", x, y));
 	ui->pointer(x, y, true, 0);
 	for (int k = 0; k < 30; ++k) {
 		ui->frame(frame);
@@ -213,7 +214,7 @@ TEST_CASE("smooth: a tripod stands while its burner is pressed, and folds away o
 		CHECK(shown("gauze", gauze));
 		CHECK(gauze[2] == doctest::Approx(whole));
 	}
-	REQUIRE(ui->locate("cabinet", x, y)); // back to the cabinet
+	REQUIRE(reach::locate(*ui, "cabinet", x, y)); // back to the cabinet
 	ui->pointer(x, y, false, 0);
 	ui->frame(frame);
 	ui->pointer(x, y, true, 0);
@@ -241,7 +242,10 @@ TEST_CASE("smooth: what is carried from the cabinet onto a bench seen closer com
 	const double frame = 1.0 / 60.0;
 	float x = 0, y = 0, rect[4] = {};
 	ui->frame(frame);
-	REQUIRE(ui->locate("item:burner_b", x, y));
+	REQUIRE(ui->locate("booknote:supplies", x, y)); // (Stage 679) Supplies pinned open, to be carried back over
+	ui->pointer(x, y, true, 0);
+	ui->pointer(x, y, false, 0);
+	REQUIRE(reach::locate(*ui, "item:burner_b", x, y));
 	ui->pointer(x, y, true, 0);
 	ui->pointer(x, y, false, 0); // in hand: a copy of what the box holds, by its own name
 	const std::string taken = ui->lab().last_taken();
@@ -293,7 +297,7 @@ TEST_CASE("smooth: a supply taken from the cabinet is the hand's at its click, b
 	};
 	float x = 0, y = 0;
 	ui->frame(frame);
-	REQUIRE(ui->locate("item:burner_b", x, y));
+	REQUIRE(reach::locate(*ui, "item:burner_b", x, y)); // (Stage 679: Supplies opened by its booknote)
 	ui->pointer(x, y, true, 0);
 	ui->pointer(x, y, false, 0); // a click: a copy of what the box holds in hand, the pointer still
 	const std::string taken = ui->lab().last_taken();
@@ -312,7 +316,7 @@ TEST_CASE("smooth: what is let go goes from the hand to its place, and is presse
 	float x = 0, y = 0, rect[4] = {};
 	ui->frame(frame);
 	REQUIRE_MESSAGE(lab::drag(*ui, "item:burner_a", "item:water", missed), missed);
-	REQUIRE(ui->locate("item:burner_a", x, y));
+	REQUIRE(reach::locate(*ui, "item:burner_a", x, y));
 	std::vector<float> down;
 	for (int k = 0; k < 20; ++k) {
 		REQUIRE(body_of(ui->optics(), "burner_a/body", rect));
@@ -326,7 +330,7 @@ TEST_CASE("smooth: what is let go goes from the hand to its place, and is presse
 		CHECK(down[k] - down[k - 1] < 0.25f * (down.back() - down.front()));
 	}
 	float again_x = 0, again_y = 0;
-	REQUIRE(ui->locate("item:burner_a", again_x, again_y));
+	REQUIRE(reach::locate(*ui, "item:burner_a", again_x, again_y));
 	CHECK(again_x == doctest::Approx(x));
 	CHECK(again_y == doctest::Approx(y));
 }
@@ -346,7 +350,7 @@ TEST_CASE("smooth: what is let go with its top over the panels stays over them u
 		return std::pair{ scene.table[(at + L::RECT) * 4 + 1], scene.table[(at + L::REFRACT) * 4 + 1] };
 	};
 	ui->frame(frame);
-	REQUIRE(ui->locate("item:water", x, y));
+	REQUIRE(reach::locate(*ui, "item:water", x, y));
 	ui->pointer(x, y, true, 0);
 	ui->pointer(x, y, false, 0); // picked up
 	const auto [stood, bench] = top_and_layer();
@@ -390,7 +394,7 @@ TEST_CASE("smooth: a glass vessel in hand is where the hand has it, not on the l
 		return scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::RECT) * 4];
 	};
 	ui->frame(frame);
-	REQUIRE(ui->locate("item:water", x, y));
+	REQUIRE(reach::locate(*ui, "item:water", x, y));
 	const float stood = left();
 	ui->pointer(x, y, true, 0);
 	ui->pointer(x, y, false, 0); // picked up
@@ -490,7 +494,7 @@ TEST_CASE("smooth: a flame keeps its shape behind a beaker held low before it (S
 	REQUIRE(b >= 0);
 	const float *r = &scene.table[static_cast<size_t>(lab::optics_layout::HEADER_VECS + b * lab::optics_layout::BODY_VECS + lab::optics_layout::RECT) * 4];
 	float x = 0, y = 0;
-	REQUIRE(ui->locate("item:water", x, y));
+	REQUIRE(reach::locate(*ui, "item:water", x, y));
 	const float below = r[1] + r[3] - y; // (its foot under the pointer)
 	const float tx = free_flame[0] + 0.5f * free_flame[2], ty = free_flame[1] + 0.4f * free_flame[3] - below; // its foot in the flame
 	ui->pointer(x, y, true, 0);
@@ -534,7 +538,7 @@ TEST_CASE("smooth: a stopper goes with its flask in the hand and as it is put do
 		const auto [dx, dy] = apart();
 		most = std::max({ most, std::fabs(dx - across), std::fabs(dy - above) });
 	};
-	REQUIRE(ui->locate("item:flask", x, y));
+	REQUIRE(reach::locate(*ui, "item:flask", x, y));
 	ui->pointer(x, y, true, 0);
 	ui->frame(frame);
 	for (int k = 1; k <= 20; ++k) {
@@ -566,8 +570,8 @@ TEST_CASE("smooth: a cuvette let go over a spectrophotometer passes in front of 
 		ui->frame(frame);
 	}
 	float from_x = 0, from_y = 0, to_x = 0, to_y = 0;
-	REQUIRE(ui->locate("item:c0", from_x, from_y));
-	REQUIRE(ui->locate("item:spec", to_x, to_y));
+	REQUIRE(reach::locate(*ui, "item:c0", from_x, from_y));
+	REQUIRE(reach::locate(*ui, "item:spec", to_x, to_y));
 	ui->pointer(from_x, from_y, true, 0);
 	ui->frame(frame);
 	for (int k = 1; k <= 20; ++k) {
@@ -605,7 +609,7 @@ TEST_CASE("smooth: a centrifuge's lid is let down and raised over half a second,
 	float lid[4] = {};
 	const auto clicked = [&](const char *what) {
 		float x = 0, y = 0;
-		REQUIRE_MESSAGE(ui->locate(what, x, y), what);
+		REQUIRE_MESSAGE(reach::locate(*ui, what, x, y), what);
 		ui->pointer(x, y, false, 0);
 		ui->pointer(x, y, true, 0);
 		ui->pointer(x, y, false, 0);
@@ -648,7 +652,7 @@ TEST_CASE("smooth: a screw cap is put on and taken off over a third of a second,
 	const double frame = 1.0 / 60.0;
 	const auto clicked = [&](const char *what) {
 		float x = 0, y = 0;
-		REQUIRE_MESSAGE(ui->locate(what, x, y), what);
+		REQUIRE_MESSAGE(reach::locate(*ui, what, x, y), what);
 		ui->pointer(x, y, false, 0);
 		ui->pointer(x, y, true, 0);
 		ui->pointer(x, y, false, 0);
@@ -659,7 +663,7 @@ TEST_CASE("smooth: a screw cap is put on and taken off over a third of a second,
 	REQUIRE(wide() == 0.0f); // (uncapped as the bench opens)
 	{ // (chosen by the right button: its controls shown, the tube left standing)
 		float x = 0, y = 0;
-		REQUIRE(ui->locate("item:tube_a", x, y));
+		REQUIRE(reach::locate(*ui, "item:tube_a", x, y));
 		ui->pointer(x, y, false, lab::Ui::ModRight);
 		ui->pointer(x, y, true, lab::Ui::ModRight);
 		ui->pointer(x, y, false, lab::Ui::ModRight);
@@ -718,7 +722,7 @@ TEST_CASE("smooth: a tube goes down into a centrifuge's rotor behind its housing
 		const double frame = 1.0 / 60.0;
 		const auto clicked = [&](const char *what) {
 			float x = 0, y = 0;
-			REQUIRE_MESSAGE(ui->locate(what, x, y), what);
+			REQUIRE_MESSAGE(reach::locate(*ui, what, x, y), what);
 			ui->pointer(x, y, false, 0);
 			ui->pointer(x, y, true, 0);
 			ui->pointer(x, y, false, 0);
@@ -740,8 +744,8 @@ TEST_CASE("smooth: a tube goes down into a centrifuge's rotor behind its housing
 		// in: seen all the way until it is wholly behind the housing's front, never by a jump
 		{ // carried there as a hand does, over half a second
 			float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
-			REQUIRE(ui->locate(item.c_str(), x0, y0));
-			REQUIRE(ui->locate("item:centrifuge", x1, y1));
+			REQUIRE(reach::locate(*ui, item.c_str(), x0, y0));
+			REQUIRE(reach::locate(*ui, "item:centrifuge", x1, y1));
 			clicked(item.c_str()); // (taken up by a click, put down by another)
 			ui->frame(frame);
 			for (int k = 1; k <= 30; ++k) {
@@ -800,7 +804,7 @@ TEST_CASE("smooth: a tube goes down into a centrifuge's rotor behind its housing
 		// out: from behind the housing, up and to the bench (the centrifuge chosen by the right button, its controls shown)
 		{
 			float x = 0, y = 0;
-			REQUIRE(ui->locate("item:centrifuge", x, y));
+			REQUIRE(reach::locate(*ui, "item:centrifuge", x, y));
 			ui->pointer(x, y, false, lab::Ui::ModRight);
 			ui->pointer(x, y, true, lab::Ui::ModRight);
 			ui->pointer(x, y, false, lab::Ui::ModRight);
@@ -930,7 +934,7 @@ TEST_CASE("smooth: a burner clicked stands where it stood, its bodies as they we
 	REQUIRE(stood >= 0);
 	const std::vector<float> was = row(ui->optics(), stood);
 	float x = 0, y = 0;
-	REQUIRE(ui->locate("item:burner", x, y));
+	REQUIRE(reach::locate(*ui, "item:burner", x, y));
 	ui->pointer(x, y, true, 0);
 	ui->frame(frame);
 	ui->pointer(x, y, false, 0); // (a click: it is carried, Stage 27)
@@ -1591,4 +1595,41 @@ TEST_CASE("smooth: a tray of wet ice tipped out goes as the wet bed it lay as, s
 	CHECK(wet == 12);
 	CHECK(was < stood); // (it goes)
 	CHECK(most < 0.25 * (stood - was)); // (by a little a frame)
+
+// (Stage 793, SM1: charles 4 and 5) a syringe standing in a bath, right-clicked: pressed, it stays in its place in the scene's
+// order, its plunger in its glass's complex; it went after all as it was pressed, and its complex, cut in fours, put the
+// plunger in another four than its glass at once (the walk's rows as it was clicked and let go)
+TEST_CASE("smooth: a syringe standing in a bath, right-clicked and recorded, keeps its plunger where it was in the scene's order (Stage 793)") {
+	pupil::Pupil p("data/benches/charles.json", "data/tutorials/charles.json");
+	p.last_step = 2;
+	pupil::follow_through(p, 20000);
+	namespace L = lab::optics_layout;
+	const float plunger_tag = static_cast<float>(1 + (std::hash<std::string>{}("s/plunger") % ((1u << 20) - 1)));
+	const auto plunger = [&]() {
+		const lab::OpticsScene &scene = p.ui->optics();
+		const int n = scene.table.empty() ? 0 : static_cast<int>(scene.table[0]);
+		for (int b = 0; b < n; ++b) {
+			if (scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS) * 4 + static_cast<size_t>(L::IDS) * 4] == plunger_tag) {
+				return b;
+			}
+		}
+		return -1;
+	};
+	const int was = plunger();
+	REQUIRE(was >= 0);
+	int frames = 0, moved = 0;
+	p.on_frame = [&](double seconds) {
+		p.ui->frame(seconds);
+		++frames;
+		moved += plunger() != was ? 1 : 0;
+	};
+	for (const char *g : { "item:s", "record:s:celsius", "record:s:plunger_ml" }) {
+		lab::TutorialGesture c;
+		c.what = g;
+		p.person(c);
+	}
+	p.on_frame = nullptr;
+	MESSAGE("the plunger body " << was << ": elsewhere in " << moved << " of " << frames << " frames of the right-click and the records");
+	CHECK(frames > 100);
+	CHECK(moved == 0);
 }
