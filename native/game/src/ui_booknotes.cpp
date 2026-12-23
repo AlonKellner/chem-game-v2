@@ -614,8 +614,38 @@ auto Ui::Impl::burner_card(int i, BurnerCard &out) const -> bool {
 		}
 		const float w = b.gas ? 250.0f : 130.0f, h = 140.0f;
 		out.burner = static_cast<int>(j);
-		out.left = r.x - 40.0f - w >= 60.0f;
-		out.card = Rect{ out.left ? r.x - 40.0f - w : r.x + r.w + 40.0f, std::clamp(r.y + r.h / 2.0f - h / 2.0f, 72.0f, 1064.0f - h), w, h };
+		// (Stage 779: verify's boiling_point, the solution's stand under the card) beside it where it covers nothing on the
+		// bench: its left, its right, then each a card's height higher; none clear, its left as before
+		const auto covers_any = [&](const Rect &q) {
+			for (int u = 0; u <= 16; ++u) { // (every 16 px or so: a stand's rod is not missed)
+				for (int v = 0; v <= 9; ++v) {
+					const int at = item_at(q.x + q.w * static_cast<float>(u) / 16.0f, q.y + q.h * static_cast<float>(v) / 9.0f);
+					if (at >= 0 && at != static_cast<int>(j)) {
+						return true;
+					}
+				}
+			}
+			return false;
+		};
+		const float mid = std::clamp(r.y + r.h / 2.0f - h / 2.0f, 72.0f, 1064.0f - h);
+		struct Place {
+			bool left;
+			float y;
+		};
+		const Place places[] = { { true, mid }, { false, mid }, { true, std::max(mid - h - 20.0f, 72.0f) }, { false, std::max(mid - h - 20.0f, 72.0f) } };
+		const auto rect_at = [&](const Place &at) { return Rect{ at.left ? r.x - 40.0f - w : r.x + r.w + 40.0f, at.y, w, h }; };
+		const auto fits = [&](const Place &at) { return at.left ? r.x - 40.0f - w >= 60.0f : r.x + r.w + 40.0f + w <= 1860.0f; };
+		const Place *chosen_place = nullptr;
+		for (const Place &each : places) {
+			if (fits(each) && !covers_any(rect_at(each))) {
+				chosen_place = &each;
+				break;
+			}
+		}
+		const Place fallback{ r.x - 40.0f - w >= 60.0f, mid };
+		const Place &place = chosen_place != nullptr ? *chosen_place : fallback;
+		out.left = place.left;
+		out.card = rect_at(place);
 		out.gas_x = out.card.x + 65.0f;
 		out.air_x = out.card.x + 185.0f;
 		out.knob_y = out.card.y + 56.0f;
@@ -635,6 +665,9 @@ auto Ui::Impl::knob_share(float cx, float cy, float x, float y) -> double {
 
 // (Stage 779) a press on a burner card's knob takes it, and the knob follows the pointer about its centre till it is let go
 auto Ui::Impl::knob_press(float x, float y) -> bool {
+	if (mods & Ui::ModRight) {
+		return false; // (a knob is turned by the left button: the right one is the menu of what lies under the card)
+	}
 	BurnerCard c;
 	const std::vector<int> cards = hud_items();
 	if (!std::any_of(cards.begin(), cards.end(), [&](int i) {
