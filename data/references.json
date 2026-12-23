@@ -1,6 +1,91 @@
 {
 	"references": [
 		{
+			"id": "abdallah2026zinc",
+			"type": "article-journal",
+			"title": "Pyrrolysine as an ecologically friendly corrosion inhibitor for zinc in 1.0 M HCl solution: a blend of theoretical and experimental perspectives",
+			"author": [
+				{
+					"family": "Abdallah"
+				},
+				{
+					"family": "Al-Gorair"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"container-title": "BMC Chemistry",
+			"DOI": "10.1186/s13065-026-01948-1",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"volume": "20",
+			"page": "223"
+		},
+		{
+			"id": "aguilarpozo2025magnesium",
+			"type": "article-journal",
+			"title": "Kinetic study of magnesium dissolution using a magnesium oxide industrial by-product",
+			"author": [
+				{
+					"family": "Aguilar-Pozo"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2025
+					]
+				]
+			},
+			"container-title": "Separation and Purification Technology",
+			"volume": "353",
+			"page": "128406",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.1016/j.seppur.2024.128406"
+		},
+		{
+			"id": "ahmed1979persulfate",
+			"type": "article-journal",
+			"title": "[Persulfate-iodide reaction: activation energy and ionic strength]",
+			"author": [
+				{
+					"family": "Ahmed"
+				},
+				{
+					"family": "Uddin"
+				},
+				{
+					"family": "Jafri"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1979
+					]
+				]
+			},
+			"container-title": "Pakistan J. Sci. Ind. Res.",
+			"volume": "22",
+			"page": "128",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "antonpaar2026dma35",
 			"type": "report",
 			"title": "DMA 35 Instruction Manual",
@@ -26,6 +111,38 @@
 				"access": "maker's sheet",
 				"licence": "facts"
 			}
+		},
+		{
+			"id": "aoki2021malachite",
+			"type": "article-journal",
+			"title": "Thermal decomposition of spherically granulated malachite: physico-geometrical constraints and overall kinetics",
+			"author": [
+				{
+					"family": "Aoki"
+				},
+				{
+					"family": "Yamamoto"
+				},
+				{
+					"family": "Koga"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2021
+					]
+				]
+			},
+			"container-title": "Physical Chemistry Chemical Physics",
+			"volume": "23",
+			"page": "15107-15118",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.1039/d1cp02519h"
 		},
 		{
 			"id": "archer1990dielectric",
@@ -263,6 +380,77 @@
 			}
 		},
 		{
+			"id": "beckman2008mls50",
+			"type": "report",
+			"title": "MLS-50 Rotor",
+			"issued": {
+				"date-parts": [
+					[
+						2008
+					]
+				]
+			},
+			"publisher": "Beckman Coulter",
+			"number": "TL-TB-023D",
+			"custom": {
+				"access": "maker's sheet",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "beckman2011analytical",
+			"type": "report",
+			"title": "An-50 Ti and An-60 Ti Analytical Rotor, Cells, and Counterbalance",
+			"issued": {
+				"date-parts": [
+					[
+						2011
+					]
+				]
+			},
+			"publisher": "Beckman Coulter",
+			"number": "LXL/A-TB-003HA",
+			"custom": {
+				"access": "maker's sheet",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "begum2011crystalviolet",
+			"type": "article-journal",
+			"title": "Kinetics of the alkaline hydrolysis of crystal violet in micelles, reverse micelles and microemulsions of cetyltrimethylammonium bromide",
+			"author": [
+				{
+					"family": "Begum"
+				},
+				{
+					"family": "Mollah"
+				},
+				{
+					"family": "Rahman"
+				},
+				{
+					"family": "Susan"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2011
+					]
+				]
+			},
+			"container-title": "Journal of the Bangladesh Chemical Society",
+			"volume": "24",
+			"page": "173-184",
+			"DOI": "10.3329/jbcs.v24i2.9706",
+			"custom": {
+				"access": "open copy (open full text)",
+				"licence": "facts",
+				"checked": "Crossref"
+			}
+		},
+		{
 			"id": "belltaber1908copper",
 			"type": "article-journal",
 			"title": "[Solubility of copper sulfate in sulfuric acid]",
@@ -430,6 +618,40 @@
 			}
 		},
 		{
+			"id": "brand2026intramark",
+			"type": "webpage",
+			"title": "[BLAUBRAND intraMARK disposable micropipettes, cat. 708757]",
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"publisher": "BRAND",
+			"custom": {
+				"access": "maker's sheet",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "brand2026stirbar",
+			"type": "webpage",
+			"title": "[PTFE-coated magnetic stirring bar 137120, 25 x 6 mm, listing]",
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"publisher": "BRAND",
+			"custom": {
+				"access": "maker's sheet",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "buck2002ph",
 			"type": "article-journal",
 			"title": "Measurement of pH. Definition, standards, and procedures (IUPAC Recommendations 2002)",
@@ -454,6 +676,95 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.1351/pac200274112169"
+		},
+		{
+			"id": "bugajski1986magnesium",
+			"type": "article-journal",
+			"title": "Dissolution kinetics of MgO in aqueous, acidic media",
+			"author": [
+				{
+					"family": "Bugajski"
+				},
+				{
+					"family": "Gamsjäger"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1986
+					]
+				]
+			},
+			"container-title": "Monatshefte für Chemie Chemical Monthly",
+			"volume": "117",
+			"page": "763-772",
+			"custom": {
+				"access": "second-hand: via Aguilar-Pozo et al. 2024",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.1007/bf00810067"
+		},
+		{
+			"id": "burns1966persulfate",
+			"type": "thesis",
+			"title": "[Thesis on the persulfate-iodide reaction]",
+			"author": [
+				{
+					"family": "Burns"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1966
+					]
+				]
+			},
+			"publisher": "Oregon State University",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "butt1996magnesium",
+			"type": "article-journal",
+			"title": "Kinetics of Thermal Dehydroxylation and Carbonation of Magnesium Hydroxide",
+			"author": [
+				{
+					"family": "Butt"
+				},
+				{
+					"family": "Lackner"
+				},
+				{
+					"family": "Wendt"
+				},
+				{
+					"family": "Conzone"
+				},
+				{
+					"family": "Kung"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1996
+					]
+				]
+			},
+			"container-title": "Journal of the American Ceramic Society",
+			"volume": "79",
+			"page": "1892-1898",
+			"DOI": "10.1111/j.1151-2916.1996.tb08010.x",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts",
+				"checked": "Crossref"
+			}
 		},
 		{
 			"id": "calex2026emissivity",
@@ -552,6 +863,32 @@
 				"access": "database",
 				"licence": "facts"
 			}
+		},
+		{
+			"id": "cheng2018dehydration",
+			"type": "article-journal",
+			"title": "Thermal analysis and decomposition kinetics of the dehydration of copper sulfate pentahydrate",
+			"author": [
+				{
+					"family": "Cheng"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2018
+					]
+				]
+			},
+			"container-title": "Journal of Thermal Analysis and Calorimetry",
+			"volume": "135",
+			"page": "2697-2703",
+			"custom": {
+				"access": "abstract only",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.1007/s10973-018-7595-y"
 		},
 		{
 			"id": "chretien1929nacl",
@@ -703,6 +1040,75 @@
 			}
 		},
 		{
+			"id": "coorstek2026crucible",
+			"type": "webpage",
+			"title": "[CoorsTek porcelain crucible 66136, 30 mL wide form, listing]",
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"publisher": "CoorsTek",
+			"custom": {
+				"access": "maker's sheet",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "corning2026centrifuge",
+			"type": "webpage",
+			"title": "PYREX 8082-15, 15 mL conical centrifuge tube, listing",
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"publisher": "Corning",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						12
+					]
+				]
+			},
+			"custom": {
+				"access": "maker's sheet",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "corning2026funnel",
+			"type": "webpage",
+			"title": "[PYREX 6402-250 Squibb separatory funnel, catalogue page]",
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"publisher": "Corning",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						17
+					]
+				]
+			},
+			"custom": {
+				"access": "maker's sheet",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "corrin1947salts",
 			"type": "article-journal",
 			"title": "The effect of salts on the critical concentration for the formation of micelles of colloidal electrolytes",
@@ -731,6 +1137,32 @@
 			"volume": "69",
 			"page": "683-688",
 			"issue": "3"
+		},
+		{
+			"id": "corsaro1964crystalviolet",
+			"type": "article-journal",
+			"title": "Colorimetric chemical kinetics experiment",
+			"author": [
+				{
+					"family": "Corsaro"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1964
+					]
+				]
+			},
+			"container-title": "Journal of Chemical Education",
+			"volume": "41",
+			"page": "48",
+			"custom": {
+				"access": "second-hand: via Yu et al. 2022",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.1021/ed041p48"
 		},
 		{
 			"id": "crc1988handbook",
@@ -767,6 +1199,110 @@
 			}
 		},
 		{
+			"id": "cudennec2003copper",
+			"type": "article-journal",
+			"title": "The transformation of Cu(OH)2 into CuO, revisited",
+			"author": [
+				{
+					"family": "Cudennec"
+				},
+				{
+					"family": "Lecerf"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2003
+					]
+				]
+			},
+			"container-title": "Solid State Sciences",
+			"volume": "5",
+			"page": "1471-1474",
+			"custom": {
+				"access": "open copy (HAL author version)",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.1016/j.solidstatesciences.2003.09.009"
+		},
+		{
+			"id": "cytiva2026filtration",
+			"type": "webpage",
+			"title": "Principles of laboratory filtration",
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"publisher": "Cytiva",
+			"custom": {
+				"access": "maker's sheet",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "cytiva2026grade1",
+			"type": "webpage",
+			"title": "[Whatman grade 1 qualitative filter paper, listing]",
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"publisher": "Cytiva",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						11,
+						25
+					]
+				]
+			},
+			"custom": {
+				"access": "maker's sheet",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "dai2011alum",
+			"type": "article-journal",
+			"title": "Thermal Performance and Dehydration Kinetics of KAl(SO4)2•12H2O as Phase Change Material",
+			"author": [
+				{
+					"family": "Dai"
+				},
+				{
+					"family": "Ling"
+				},
+				{
+					"family": "Wang"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2011
+					]
+				]
+			},
+			"container-title": "Advanced Materials Research",
+			"volume": "418-420",
+			"page": "282-285",
+			"custom": {
+				"access": "abstract only",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.4028/www.scientific.net/amr.418-420.282"
+		},
+		{
 			"id": "darrall1968triiodide",
 			"type": "article-journal",
 			"title": "The diffusion coefficients of the tri-iodide ion in aqueous solutions",
@@ -793,6 +1329,102 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.1039/j19680002584"
+		},
+		{
+			"id": "davis2025calorimetry",
+			"type": "article-journal",
+			"title": "Green Calorimetry through 3D Printing─Coffee Cup Calorimetry",
+			"author": [
+				{
+					"family": "Davis"
+				},
+				{
+					"family": "Hill"
+				},
+				{
+					"family": "Hast"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2025
+					]
+				]
+			},
+			"container-title": "Journal of Chemical Education",
+			"volume": "102",
+			"page": "1281-1284",
+			"DOI": "10.1021/acs.jchemed.4c01511",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts",
+				"checked": "Crossref"
+			}
+		},
+		{
+			"id": "diki2021iron",
+			"type": "article-journal",
+			"title": "Mild steel corrosion inhibition by synthesized 7-(Ethylthiobenzimidazolyl) Theophylline",
+			"author": [
+				{
+					"family": "Diki"
+				},
+				{
+					"family": "Coulibaly"
+				},
+				{
+					"family": "Kassi"
+				},
+				{
+					"family": "Trokourey"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2021
+					]
+				]
+			},
+			"container-title": "Journal of Electrochemical Science and Engineering",
+			"volume": "11",
+			"page": "97",
+			"DOI": "10.5599/jese.952",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "Crossref"
+			}
+		},
+		{
+			"id": "dryer1973methane",
+			"type": "paper-conference",
+			"title": "High-temperature oxidation of CO and CH4",
+			"author": [
+				{
+					"family": "Dryer"
+				},
+				{
+					"family": "Glassman"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1973
+					]
+				]
+			},
+			"container-title": "Symposium (International) on Combustion",
+			"volume": "14",
+			"page": "987-1003",
+			"custom": {
+				"access": "second-hand: via the US EPA's HERO record 6289932 (its abstract)",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.1016/s0082-0784(73)80090-6"
 		},
 		{
 			"id": "dupont2020filmtec",
@@ -826,6 +1458,49 @@
 				]
 			},
 			"version": "5.2.2",
+			"custom": {
+				"access": "maker's sheet",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "dwk2026pressure",
+			"type": "webpage",
+			"title": "[DURAN laboratory bottles under pressure: standard and pressure plus+ bottles]",
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"publisher": "DWK Life Sciences",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						11,
+						22
+					]
+				]
+			},
+			"custom": {
+				"access": "maker's sheet",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "dwk2026testtube",
+			"type": "webpage",
+			"title": "[PYREX 1624/12M heavy-wall test tube, listing]",
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"publisher": "DWK Life Sciences",
 			"custom": {
 				"access": "maker's sheet",
 				"licence": "facts"
@@ -880,6 +1555,33 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.1021/je030102f"
+		},
+		{
+			"id": "fedorockova2006magnesium",
+			"type": "article-journal",
+			"title": "[Kinetics of magnesium oxide's dissolution in acids: a review]",
+			"author": [
+				{
+					"family": "Fedorockova"
+				},
+				{
+					"family": "Raschman"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2006
+					]
+				]
+			},
+			"container-title": "Chem. Listy",
+			"volume": "100",
+			"page": "337",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts"
+			}
 		},
 		{
 			"id": "flockhart1961cmc",
@@ -1019,6 +1721,38 @@
 				"access": "second-hand: as Chemeo's compilation gives it",
 				"licence": "facts"
 			}
+		},
+		{
+			"id": "fukuda2019hydroxide",
+			"type": "article-journal",
+			"title": "Universal Kinetic Description for Thermal Decomposition of Copper(II) Hydroxide over Different Water Vapor Pressures",
+			"author": [
+				{
+					"family": "Fukuda"
+				},
+				{
+					"family": "Favergeon"
+				},
+				{
+					"family": "Koga"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2019
+					]
+				]
+			},
+			"container-title": "The Journal of Physical Chemistry C",
+			"volume": "123",
+			"page": "20903-20915",
+			"custom": {
+				"access": "open copy (HAL version)",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.1021/acs.jpcc.9b04704"
 		},
 		{
 			"id": "galleguillos2003solubility",
@@ -1537,6 +2271,23 @@
 			}
 		},
 		{
+			"id": "ika2026stirbar",
+			"type": "webpage",
+			"title": "[IKAFLON 25 magnetic stirring bar, listing]",
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"publisher": "IKA",
+			"custom": {
+				"access": "maker's sheet",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "ingham1928solubility",
 			"type": "article-journal",
 			"title": "[Solubility of sodium chloride in hydrochloric acid]",
@@ -1555,6 +2306,132 @@
 			"custom": {
 				"access": "second-hand: via Linke 1965, vol. II",
 				"licence": "phreeqc"
+			}
+		},
+		{
+			"id": "iso1977pipettes",
+			"type": "standard",
+			"title": "[One-mark pipettes]",
+			"issued": {
+				"date-parts": [
+					[
+						1977
+					]
+				]
+			},
+			"publisher": "ISO",
+			"number": "ISO 648:1977",
+			"custom": {
+				"access": "open copy (standards.iteh.ai preview)",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "iso1981volumetric",
+			"type": "standard",
+			"title": "[One-mark volumetric flasks]",
+			"issued": {
+				"date-parts": [
+					[
+						1981
+					]
+				]
+			},
+			"publisher": "ISO",
+			"number": "ISO 1042:1981",
+			"custom": {
+				"access": "open copy (standards.iteh.ai preview)",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "iso1984burettes",
+			"type": "standard",
+			"title": "[Burettes — Part 2: Burettes for which no waiting time is specified]",
+			"issued": {
+				"date-parts": [
+					[
+						1984
+					]
+				]
+			},
+			"publisher": "ISO",
+			"number": "ISO 385-2:1984",
+			"custom": {
+				"access": "open copy (standards.iteh.ai preview)",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "iso1985beakers",
+			"type": "standard",
+			"title": "Laboratory glassware — Beakers",
+			"issued": {
+				"date-parts": [
+					[
+						1985
+					]
+				]
+			},
+			"publisher": "ISO",
+			"number": "ISO 3819:1985",
+			"custom": {
+				"access": "open copy (standards.iteh.ai preview)",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "iso1985micropipettes",
+			"type": "standard",
+			"title": "[Disposable micropipettes, DIN ISO 7550]",
+			"issued": {
+				"date-parts": [
+					[
+						1985
+					]
+				]
+			},
+			"publisher": "ISO",
+			"number": "ISO 7550:1985",
+			"custom": {
+				"access": "second-hand: via BRAND's listing of its micropipette 708757",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "iso1997flasks",
+			"type": "standard",
+			"title": "Laboratory glassware — Narrow-necked boiling flasks",
+			"issued": {
+				"date-parts": [
+					[
+						1997
+					]
+				]
+			},
+			"publisher": "ISO",
+			"number": "ISO 1773:1997",
+			"custom": {
+				"access": "open copy (standards.iteh.ai preview)",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "iso1997funnels",
+			"type": "standard",
+			"title": "[Laboratory glassware — Filter funnels]",
+			"issued": {
+				"date-parts": [
+					[
+						1997
+					]
+				]
+			},
+			"publisher": "ISO",
+			"number": "ISO 4798",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts"
 			}
 		},
 		{
@@ -1577,42 +2454,74 @@
 			}
 		},
 		{
-			"id": "thakore2021foam",
-			"type": "paper-conference",
-			"title": "High temperature stability of aqueous foams for potential application in enhanced geothermal system (EGS)",
-			"author": [
-				{
-					"family": "Thakore"
-				},
-				{
-					"family": "Ren"
-				},
-				{
-					"family": "Voytek"
-				},
-				{
-					"family": "Wang"
-				},
-				{
-					"family": "Wang"
-				},
-				{
-					"family": "Polsky"
-				}
-			],
-			"container-title": "Proceedings, 46th Workshop on Geothermal Reservoir Engineering",
-			"publisher": "Stanford University",
-			"number": "SGP-TR-218",
+			"id": "iso2002testtubes",
+			"type": "standard",
+			"title": "[Laboratory glassware — Test tubes]",
 			"issued": {
 				"date-parts": [
 					[
-						2021
+						2002
 					]
 				]
 			},
-			"URL": "https://pangea.stanford.edu/ERE/db/GeoConf/papers/SGW/2021/Thakore.pdf",
+			"publisher": "ISO",
+			"number": "ISO 4142",
 			"custom": {
-				"access": "open copy (Stanford's geothermal workshop papers)",
+				"access": "second-hand: via DWK's listing of PYREX 1624/12M",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "iso2005burettes",
+			"type": "standard",
+			"title": "[Burettes]",
+			"issued": {
+				"date-parts": [
+					[
+						2005
+					]
+				]
+			},
+			"publisher": "ISO",
+			"number": "ISO 385:2005",
+			"custom": {
+				"access": "open copy (standards.iteh.ai preview)",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "iso2005cylinders",
+			"type": "standard",
+			"title": "[Graduated measuring cylinders]",
+			"issued": {
+				"date-parts": [
+					[
+						2005
+					]
+				]
+			},
+			"publisher": "ISO",
+			"number": "ISO 4788:2005",
+			"custom": {
+				"access": "open copy (standards.iteh.ai preview)",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "iso2016bottles",
+			"type": "standard",
+			"title": "Laboratory glassware — Bottles — Part 1: Screw-neck bottles",
+			"issued": {
+				"date-parts": [
+					[
+						2016
+					]
+				]
+			},
+			"publisher": "ISO",
+			"number": "ISO 4796-1:2016",
+			"custom": {
+				"access": "open copy (standards.iteh.ai preview)",
 				"licence": "facts"
 			}
 		},
@@ -1683,6 +2592,35 @@
 			"custom": {
 				"access": "second-hand: NIST's ThermoML file",
 				"licence": "facts"
+			}
+		},
+		{
+			"id": "jette1929persulfate",
+			"type": "article-journal",
+			"title": "The oxidation of iodide ion by persulfate ion. I. The effect of tri-iodide ion formation on the reaction velocity",
+			"author": [
+				{
+					"family": "Jette"
+				},
+				{
+					"family": "King"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1929
+					]
+				]
+			},
+			"container-title": "Journal of the American Chemical Society",
+			"volume": "51",
+			"page": "1034-1047",
+			"DOI": "10.1021/ja01379a008",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts",
+				"checked": "Crossref"
 			}
 		},
 		{
@@ -1837,6 +2775,61 @@
 				"access": "second-hand: coefficients as widely reproduced; paper not reached",
 				"licence": "facts"
 			}
+		},
+		{
+			"id": "kimble2026centrifuge",
+			"type": "webpage",
+			"title": "KIMAX 0553832C, 50 mL conical centrifuge tube (Fisher Scientific's listing)",
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"publisher": "Kimble",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						12
+					]
+				]
+			},
+			"custom": {
+				"access": "maker's sheet",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "king1931persulfate",
+			"type": "article-journal",
+			"title": "The oxidation of iodide ion by persulfate ion. IV. Kinetics of the reaction in highly dilute aqueous solution",
+			"author": [
+				{
+					"family": "King"
+				},
+				{
+					"family": "Jacobs"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1931
+					]
+				]
+			},
+			"container-title": "Journal of the American Chemical Society",
+			"volume": "53",
+			"page": "1704-1714",
+			"custom": {
+				"access": "second-hand: via Burns 1966",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.1021/ja01356a010"
 		},
 		{
 			"id": "kingbright2026wp7113id",
@@ -2142,6 +3135,38 @@
 			}
 		},
 		{
+			"id": "levanov2018peroxide",
+			"type": "book",
+			"title": "[Kinetics of hydrogen peroxide's decomposition: a teaching manual]",
+			"author": [
+				{
+					"family": "Levanov"
+				},
+				{
+					"family": "Isaikina"
+				},
+				{
+					"family": "Bogdanov"
+				},
+				{
+					"family": "Ignatieva"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2018
+					]
+				]
+			},
+			"publisher": "Moscow State University",
+			"URL": "https://chem.msu.ru/rus/teaching/levanov-etal-kinetics-h2o2-i.pdf",
+			"custom": {
+				"access": "open copy (chem.msu.ru)",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "li1974diffusion",
 			"type": "article-journal",
 			"title": "[Diffusion of ions in sea water and in deep-sea sediments]",
@@ -2191,6 +3216,32 @@
 				"access": "unstated",
 				"licence": "facts"
 			}
+		},
+		{
+			"id": "liebhafsky1932peroxide",
+			"type": "article-journal",
+			"title": "The catalytic decomposition of hydrogen peroxide by the iodine-iodide couple at 25°",
+			"author": [
+				{
+					"family": "Liebhafsky"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1932
+					]
+				]
+			},
+			"container-title": "Journal of the American Chemical Society",
+			"volume": "54",
+			"page": "1792-1806",
+			"custom": {
+				"access": "second-hand: via Levanov et al. 2018",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.1021/ja01344a011"
 		},
 		{
 			"id": "lienhard2024heat",
@@ -2286,6 +3337,32 @@
 				"access": "archive.org mirror",
 				"licence": "facts"
 			}
+		},
+		{
+			"id": "majima1980copper",
+			"type": "article-journal",
+			"title": "Acid dissolution of cupric oxide",
+			"author": [
+				{
+					"family": "Majima"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1980
+					]
+				]
+			},
+			"container-title": "Metallurgical Transactions B",
+			"volume": "11",
+			"page": "209-214",
+			"custom": {
+				"access": "second-hand: via Nicol and Akilan 2018",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.1007/bf02668403"
 		},
 		{
 			"id": "malmberg1956dielectric",
@@ -2567,6 +3644,32 @@
 			"DOI": "10.1016/j.jct.2012.08.009"
 		},
 		{
+			"id": "morse1910evaporation",
+			"type": "article-journal",
+			"title": "On Evaporation from the Surface of a Solid Sphere. Preliminary Note",
+			"author": [
+				{
+					"family": "Morse"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1910
+					]
+				]
+			},
+			"container-title": "Proceedings of the American Academy of Arts and Sciences",
+			"volume": "45",
+			"page": "363",
+			"custom": {
+				"access": "archive.org mirror",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.2307/20022561"
+		},
+		{
 			"id": "mukerjee1971cmc",
 			"type": "report",
 			"title": "Critical Micelle Concentrations of Aqueous Surfactant Systems",
@@ -2644,6 +3747,93 @@
 				"access": "second-hand: through NSRDS-NBS 36",
 				"licence": "us_gov"
 			}
+		},
+		{
+			"id": "nicol2018cupric",
+			"type": "article-journal",
+			"title": "The kinetics of the dissolution of chrysocolla in acid solutions",
+			"author": [
+				{
+					"family": "Nicol"
+				},
+				{
+					"family": "Akilan"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2018
+					]
+				]
+			},
+			"container-title": "Hydrometallurgy",
+			"volume": "178",
+			"page": "7-11",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.1016/j.hydromet.2018.04.001"
+		},
+		{
+			"id": "nicol2018malachite",
+			"type": "article-journal",
+			"title": "The kinetics of the dissolution of malachite in acid solutions",
+			"author": [
+				{
+					"family": "Nicol"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2018
+					]
+				]
+			},
+			"container-title": "Hydrometallurgy",
+			"volume": "177",
+			"page": "214-217",
+			"custom": {
+				"access": "open copy (accepted manuscript)",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.1016/j.hydromet.2018.03.017"
+		},
+		{
+			"id": "nie2016magnesium",
+			"type": "article-journal",
+			"title": "Oxidation of Magnesium: Implication for Aging and Ignition",
+			"author": [
+				{
+					"family": "Nie"
+				},
+				{
+					"family": "Schoenitz"
+				},
+				{
+					"family": "Dreizin"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2016
+					]
+				]
+			},
+			"container-title": "The Journal of Physical Chemistry C",
+			"volume": "120",
+			"page": "974-983",
+			"custom": {
+				"access": "abstract only",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.1021/acs.jpcc.5b08848"
 		},
 		{
 			"id": "nist2026thermoml",
@@ -2816,6 +4006,33 @@
 			"DOI": "10.6028/bulletin.215"
 		},
 		{
+			"id": "pfaudler2026hohlglas",
+			"type": "webpage",
+			"title": "Kapitel 5 Hohlglas (DURAN round bottom flasks, narrow neck, with beaded rim)",
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"publisher": "Pfaudler NORMAG",
+			"URL": "https://gmmpfaudler.com/file/DURAN-Rundkolben--enghalsig-mit-Boerdelrand.pdf",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						5
+					]
+				]
+			},
+			"custom": {
+				"access": "maker's sheet",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "phreeqc2026pitzer",
 			"type": "software",
 			"title": "PHREEQC version 3 databases (pitzer.dat, phreeqc.dat)",
@@ -2957,6 +4174,41 @@
 			}
 		},
 		{
+			"id": "porciuncula2012aluminium",
+			"type": "article-journal",
+			"title": "Production of hydrogen in the reaction between aluminum and water in the presence of NaOH and KOH",
+			"author": [
+				{
+					"family": "Porciuncula"
+				},
+				{
+					"family": "Marcilio"
+				},
+				{
+					"family": "Tessaro"
+				},
+				{
+					"family": "Gerchmann"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2012
+					]
+				]
+			},
+			"container-title": "Brazilian Journal of Chemical Engineering",
+			"volume": "29",
+			"page": "337-348",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.1590/s0104-66322012000200014"
+		},
+		{
 			"id": "pubchem2026hsdb",
 			"type": "dataset",
 			"title": "PubChem: Hazardous Substances Data Bank records",
@@ -2998,6 +4250,35 @@
 				"access": "database (software transcription)",
 				"licence": "phreeqc"
 			}
+		},
+		{
+			"id": "raschman2008magnesium",
+			"type": "article-journal",
+			"title": "Dissolution kinetics of periclase in dilute hydrochloric acid",
+			"author": [
+				{
+					"family": "Raschman"
+				},
+				{
+					"family": "Fedorockova"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2008
+					]
+				]
+			},
+			"container-title": "Chemical Engineering Science",
+			"volume": "63",
+			"page": "576-586",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.1016/j.ces.2007.10.004"
 		},
 		{
 			"id": "rehfeld1967adsorption",
@@ -3054,6 +4335,28 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.1002/recl.19470660906"
+		},
+		{
+			"id": "roald1950magnesium",
+			"type": "thesis",
+			"title": "[Dissolution of magnesium in hydrochloric acid]",
+			"author": [
+				{
+					"family": "Roald"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1950
+					]
+				]
+			},
+			"publisher": "Lehigh University",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts"
+			}
 		},
 		{
 			"id": "robinson1959electrolyte",
@@ -3131,6 +4434,88 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.1252/jcej.20.351"
+		},
+		{
+			"id": "sano1974mass",
+			"type": "article-journal",
+			"title": "Mass transfer coefficients for suspended particles in agitated vessels and bubble columns",
+			"author": [
+				{
+					"family": "Sano"
+				},
+				{
+					"family": "Yamaguchi"
+				},
+				{
+					"family": "Adachi"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1974
+					]
+				]
+			},
+			"container-title": "Journal of Chemical Engineering of Japan",
+			"volume": "7",
+			"page": "255-261",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.1252/jcej.7.255"
+		},
+		{
+			"id": "sareyeddim1971cementation",
+			"type": "thesis",
+			"title": "[Cementation of copper on iron]",
+			"author": [
+				{
+					"family": "Sareyed-Dim"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1971
+					]
+				]
+			},
+			"publisher": "Colorado School of Mines",
+			"number": "T-1397",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "schott2006duran",
+			"type": "report",
+			"title": "DURAN Technical Data (Business Segment Tubing)",
+			"issued": {
+				"date-parts": [
+					[
+						2006
+					]
+				]
+			},
+			"publisher": "SCHOTT",
+			"URL": "https://psec.uchicago.edu/glass/schott_DURAN_datasheet.pdf",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						11,
+						30
+					]
+				]
+			},
+			"custom": {
+				"access": "maker's sheet",
+				"licence": "facts"
+			}
 		},
 		{
 			"id": "schott2026duran",
@@ -3220,6 +4605,62 @@
 			}
 		},
 		{
+			"id": "segall1978magnesium",
+			"type": "article-journal",
+			"title": "Ionic oxides: distinction between mechanisms and surface roughening effects in the dissolution of magnesium oxide",
+			"author": [
+				{
+					"family": "Segall"
+				},
+				{
+					"family": "Smart"
+				},
+				{
+					"family": "Turner"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1978
+					]
+				]
+			},
+			"container-title": "Journal of the Chemical Society, Faraday Transactions 1: Physical Chemistry in Condensed Phases",
+			"volume": "74",
+			"page": "2907",
+			"custom": {
+				"access": "second-hand: via Fedorockova and Raschman 2006",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.1039/f19787402907"
+		},
+		{
+			"id": "seguin1975malachite",
+			"type": "article-journal",
+			"title": "[Decomposition of malachite]",
+			"author": [
+				{
+					"family": "Seguin"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1975
+					]
+				]
+			},
+			"container-title": "Canadian Mineralogist",
+			"volume": "13",
+			"page": "127",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "seward2005glass",
 			"type": "book",
 			"title": "High temperature glass melt property database",
@@ -3298,6 +4739,28 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.1021/ja01343a019"
+		},
+		{
+			"id": "sheng2012induction",
+			"type": "thesis",
+			"title": "[Crystallisation of copper sulphate pentahydrate: induction times]",
+			"author": [
+				{
+					"family": "Sheng"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2012
+					]
+				]
+			},
+			"publisher": "University of Leeds",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts"
+			}
 		},
 		{
 			"id": "silvester1978derivatives",
@@ -3500,6 +4963,113 @@
 			"DOI": "10.1063/1.555648"
 		},
 		{
+			"id": "strickland1970cementation",
+			"type": "article-journal",
+			"title": "[Kinetics of metal cementation]",
+			"author": [
+				{
+					"family": "Strickland"
+				},
+				{
+					"family": "Lawson"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1970
+					]
+				]
+			},
+			"container-title": "Proc. Aust. IMM",
+			"custom": {
+				"access": "second-hand: via Sareyed-Dim 1971 and Agrawal and Kapoor 1982",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "sun2019alum",
+			"type": "article-journal",
+			"title": "[Thermal decomposition of potassium alum]",
+			"author": [
+				{
+					"family": "Sun"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2019
+					]
+				]
+			},
+			"container-title": "Molecules",
+			"volume": "24",
+			"page": "363",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "takahashi1966iodine",
+			"type": "article-journal",
+			"title": "Experiments on Adsorption of Radioactive Iodine Vapor on Small Metallic Fume Particles",
+			"author": [
+				{
+					"family": "Takahashi"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1966
+					]
+				]
+			},
+			"container-title": "Journal of Nuclear Science and Technology",
+			"volume": "3",
+			"page": "401-403",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.3327/jnst.3.401"
+		},
+		{
+			"id": "tanimoto1963sulfate",
+			"type": "article-journal",
+			"title": "Rate of Crystallization of Copper Sulfate Pentahydrate in an Agitated Vessel",
+			"author": [
+				{
+					"family": "Tanimoto"
+				},
+				{
+					"family": "Kobayashi"
+				},
+				{
+					"family": "Fujita"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1963
+					]
+				]
+			},
+			"container-title": "Kagaku Kogaku (Chemical Engineering)",
+			"volume": "27",
+			"page": "424-428",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.1252/kakoronbunshu1953.27.424"
+		},
+		{
 			"id": "tariq2014cyclohexane",
 			"type": "article-journal",
 			"title": "Reference Correlation of the Viscosity of Cyclohexane from the Triple Point to 700 K and up to 110 MPa",
@@ -3535,6 +5105,81 @@
 			"DOI": "10.1063/1.4891103"
 		},
 		{
+			"id": "temmel2016shortcut",
+			"type": "article-journal",
+			"title": "A Short-Cut Method for the Quantification of Crystallization Kinetics. 2. Experimental Application",
+			"author": [
+				{
+					"family": "Temmel"
+				},
+				{
+					"family": "Eicke"
+				},
+				{
+					"family": "Lorenz"
+				},
+				{
+					"family": "Seidel-Morgenstern"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2016
+					]
+				]
+			},
+			"container-title": "Crystal Growth & Design",
+			"volume": "16",
+			"page": "6756-6768",
+			"DOI": "10.1021/acs.cgd.6b00789",
+			"custom": {
+				"access": "open copy (MPI preprint)",
+				"licence": "facts",
+				"checked": "Crossref"
+			}
+		},
+		{
+			"id": "thakore2021foam",
+			"type": "paper-conference",
+			"title": "High temperature stability of aqueous foams for potential application in enhanced geothermal system (EGS)",
+			"author": [
+				{
+					"family": "Thakore"
+				},
+				{
+					"family": "Ren"
+				},
+				{
+					"family": "Voytek"
+				},
+				{
+					"family": "Wang"
+				},
+				{
+					"family": "Wang"
+				},
+				{
+					"family": "Polsky"
+				}
+			],
+			"container-title": "Proceedings, 46th Workshop on Geothermal Reservoir Engineering",
+			"publisher": "Stanford University",
+			"number": "SGP-TR-218",
+			"issued": {
+				"date-parts": [
+					[
+						2021
+					]
+				]
+			},
+			"URL": "https://pangea.stanford.edu/ERE/db/GeoConf/papers/SGW/2021/Thakore.pdf",
+			"custom": {
+				"access": "open copy (Stanford's geothermal workshop papers)",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "thanh2019streaming",
 			"type": "article-journal",
 			"title": "[Glass bead packs' porosity and formation factor]",
@@ -3567,6 +5212,35 @@
 				"access": "open copy (arXiv 1908.10601)",
 				"licence": "facts"
 			}
+		},
+		{
+			"id": "thompson2004crystalviolet",
+			"type": "article-journal",
+			"title": "A Simple, Inexpensive Water-Jacketed Cuvette for the Spectronic 20",
+			"author": [
+				{
+					"family": "Thompson"
+				},
+				{
+					"family": "Ting"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2004
+					]
+				]
+			},
+			"container-title": "Journal of Chemical Education",
+			"volume": "81",
+			"page": "1341",
+			"custom": {
+				"access": "second-hand: via Yu et al. 2022",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.1021/ed081p1341"
 		},
 		{
 			"id": "toolbox2026airviscosity",
@@ -3619,6 +5293,38 @@
 				"access": "database",
 				"licence": "facts"
 			}
+		},
+		{
+			"id": "trittschack2013brucite",
+			"type": "article-journal",
+			"title": "Kinetics of the chrysotile and brucite dehydroxylation reaction: a combined non-isothermal/isothermal thermogravimetric analysis and high-temperature X-ray powder diffraction study",
+			"author": [
+				{
+					"family": "Trittschack"
+				},
+				{
+					"family": "Grobety"
+				},
+				{
+					"family": "Brodard"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2013
+					]
+				]
+			},
+			"container-title": "Physics and Chemistry of Minerals",
+			"volume": "41",
+			"page": "197-214",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.1007/s00269-013-0638-9"
 		},
 		{
 			"id": "urbinavillalba2013charge",
@@ -3715,6 +5421,32 @@
 				"access": "open copy (patent)",
 				"licence": "facts"
 			}
+		},
+		{
+			"id": "vali2008freezing",
+			"type": "article-journal",
+			"title": "Repeatability and randomness in heterogeneous freezing nucleation",
+			"author": [
+				{
+					"family": "Vali"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2008
+					]
+				]
+			},
+			"container-title": "Atmospheric Chemistry and Physics",
+			"volume": "8",
+			"page": "5017-5031",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.5194/acp-8-5017-2008"
 		},
 		{
 			"id": "verhoeckx1987adsorption",
@@ -3897,6 +5629,35 @@
 			}
 		},
 		{
+			"id": "westbrook1981combustion",
+			"type": "article-journal",
+			"title": "Simplified reaction mechanisms for the oxidation of hydrocarbon fuels in flames",
+			"author": [
+				{
+					"family": "Westbrook"
+				},
+				{
+					"family": "Dryer"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1981
+					]
+				]
+			},
+			"container-title": "Combustion Science and Technology",
+			"volume": "27",
+			"page": "31-43",
+			"DOI": "10.1080/00102208108946970",
+			"custom": {
+				"access": "second-hand: via arXiv:2307.16145 Table 1 and cfdyna.com's reprint of its table",
+				"licence": "facts",
+				"checked": "Crossref"
+			}
+		},
+		{
 			"id": "white1979fluid",
 			"type": "book",
 			"title": "Fluid Mechanics",
@@ -4059,6 +5820,173 @@
 				"access": "second-hand: through NSRDS-NBS 36",
 				"licence": "us_gov"
 			}
+		},
+		{
+			"id": "wilson2016freezing",
+			"type": "article-journal",
+			"title": "The effect of stirring on the heterogeneous nucleation of water and of clathrates of tetrahydrofuran/water mixtures",
+			"author": [
+				{
+					"family": "Wilson"
+				},
+				{
+					"family": "Haymet"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2016
+					]
+				]
+			},
+			"container-title": "Condensed Matter Physics",
+			"volume": "19",
+			"page": "23602",
+			"custom": {
+				"access": "open copy (arXiv 1603.07126)",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.5488/cmp.19.23602"
+		},
+		{
+			"id": "wong2008peroxide",
+			"type": "article-journal",
+			"title": "The kinetics of the reactions between iodide and hydrogen peroxide in seawater",
+			"author": [
+				{
+					"family": "Wong"
+				},
+				{
+					"family": "Zhang"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2008
+					]
+				]
+			},
+			"container-title": "Marine Chemistry",
+			"volume": "111",
+			"page": "22-29",
+			"custom": {
+				"access": "abstract only",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.1016/j.marchem.2007.04.007"
+		},
+		{
+			"id": "wu2022magnesium",
+			"type": "article-journal",
+			"title": "The oxidation behavior of Mg-Er binary alloys at 500 ℃",
+			"author": [
+				{
+					"family": "Wu"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2022
+					]
+				]
+			},
+			"container-title": "Corrosion Science",
+			"volume": "195",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.1016/j.corsci.2021.109961",
+			"page": "109961"
+		},
+		{
+			"id": "yu2007dehydration",
+			"type": "article-journal",
+			"title": "[Thermal analysis of copper sulfate pentahydrate]",
+			"author": [
+				{
+					"family": "Yu"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2007
+					]
+				]
+			},
+			"container-title": "Asian J. Chem.",
+			"volume": "19",
+			"page": "2023",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "yu2022crystalviolet",
+			"type": "article-journal",
+			"title": "Liquid–liquid phase reaction between crystal violet and sodium hydroxide: kinetic study and precipitate analysis",
+			"author": [
+				{
+					"family": "Yu"
+				},
+				{
+					"family": "Florentino"
+				},
+				{
+					"family": "Abplanalp"
+				},
+				{
+					"family": "Liang"
+				},
+				{
+					"family": "Kremer"
+				},
+				{
+					"family": "Choi"
+				},
+				{
+					"family": "Park"
+				},
+				{
+					"family": "Jung"
+				},
+				{
+					"family": "Halada"
+				},
+				{
+					"family": "Nitodas"
+				},
+				{
+					"family": "Meng"
+				},
+				{
+					"family": "Kim"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2022
+					]
+				]
+			},
+			"container-title": "R. Soc. Open Sci.",
+			"volume": "9",
+			"page": "220494",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.1098/rsos.220494"
 		},
 		{
 			"id": "zhao2006vle",
