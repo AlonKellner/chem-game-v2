@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-23, Stage 906; no branch on two trains at once; land-status through the hook)
-
-- `docs/TDD_906_ONE_TRAIN_A_BRANCH.md`. Tooling only: no behaviour of the lab and no record moves.
-- A stacked train's branches are held from a conductor that takes over; a passed train whose branches all landed
-  meanwhile lands nothing; the land-status target is no longer refused in the foreground.
-
 ## Unreleased (2026-12-23, Stage 908; the alarms' self-test reads no real state)
 
 - `docs/TDD_908_ALARMS_ALONE.md`. Tooling only: no behaviour of the lab and no record moves.
@@ -33,6 +27,12 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.916.2 (2026-12-23, Stage 906; no branch on two trains at once; land-status through the hook)
+
+- `docs/TDD_906_ONE_TRAIN_A_BRANCH.md`. Tooling only: no behaviour of the lab and no record moves.
+- A stacked train's branches are held from a conductor that takes over; a passed train whose branches all landed
+  meanwhile lands nothing; the land-status target is no longer refused in the foreground.
 
 ## 0.916.1 (2026-12-23, Stage 915; a branch held below is said held in the queue and its state)
 
