@@ -924,6 +924,18 @@
         "nucleating": {
           "type": "boolean"
         },
+        "swell": {
+          "type": "string"
+        },
+        "boil_warned": {
+          "type": "boolean"
+        },
+        "boil_near": {
+          "type": "boolean"
+        },
+        "boiled_over": {
+          "type": "boolean"
+        },
         "stirs": {
           "type": "integer",
           "minimum": -1.0

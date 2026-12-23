@@ -332,6 +332,11 @@ struct Item : Air {
 	std::vector<std::array<double, 5>> outside_read; // (Stage 591: and its ring's stretch, which moves with its split)
 	// its floor's cavities hold nuclei (Stage 53): it boiled and has not cooled under its boiling point since
 	bool floor_nucleating = false;
+	// (Stage 768, GAME_SPEC §11 Boiling over) the room its boiling liquid's own vapour takes in it, m^3: worked out at a
+	// step's end from the steam its floor boiled off, set on its cell before the next (saved: a loaded lab boils over as
+	// the one not saved); whether it was warned of boiling over before it boiled, of coming near its brim, and boiled over
+	double swell = 0.0;
+	bool boil_warned = false, boil_near = false, boiled_over = false;
 	// (Stage 271) its wall's knobs off (WallIdeal) as its walls were last worked out at (not saved: a lab loaded works
 	// them out again)
 	uint32_t walls_knobs = 0;
@@ -1458,6 +1463,14 @@ struct Lab::Impl {
 	};
 	CoatLaw coat_law(size_t index, const CoatEnd &end) const;
 	void set_brims();
+	// (Stage 768) a boiling liquid's swell: walked up its vessel's inside, liquid in cm^3, its vapour cm^3/s, the liquid
+	// the bubbles rise through, cm^3; where its level comes to, the swell's room, and what runs over its brim
+	struct Swell {
+		double level_cm = 0.0, swell_cm3 = 0.0, over_cm3 = 0.0;
+	};
+	Swell swell_walk(const glass::Vessel &g, double liquid_cm3, double vapour_cm3_s, double bubbles_cm3, double celsius) const;
+	void swell_liquids();
+	void set_swells();
 	void follow_coats();
 	void follow_jets(); // (Stage 316)
 	// what is aloft of the vessels no tip or lip was seen to this step lands too (a pour ended, an outlet taken off)
@@ -1904,6 +1917,7 @@ struct Lab::Impl {
 	// its bulk, its liquid's depth, and the gas its reactions gave off in the liquid; an upright vessel of a
 	// standard shape on the bench, holding water as a liquid
 	void bubbles_into(const Item &item, double kelvin, ItemView &v) const;
+	bool floor_now(const Item &item, double kelvin, bubbles::Floor &f) const;
 	void cloud_into(const Item &item, ItemView &v) const; // (Stage 369) what its mouth sends out
 
 	// connections change at a step boundary: take the step in progress to its end

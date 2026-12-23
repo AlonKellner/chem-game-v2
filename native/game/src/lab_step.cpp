@@ -555,6 +555,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	set_exchanges();
 	set_spirits(); // (Stage 124)
 	set_burners(); // (Stage 514)
+	set_swells(); // (Stage 768: the room a boiling liquid's vapour takes, worked out at the last step's end)
 	set_brims(); // (Stage 264: after the pours and outlets, whose rates come into it)
 	set_walls();
 	set_facings(); // (Stage 71) what stands in another, ring by layer
@@ -646,6 +647,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 			return false;
 		}
 	}
+	swell_liquids(); // (Stage 768: from the steam this step's floors boiled off)
 	if (!trials.empty()) {
 		run_trials();
 	}

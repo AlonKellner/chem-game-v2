@@ -133,9 +133,9 @@
 			"minutes": 2
 		},
 		"dumas": {
-			"screen_s": 1614.7,
+			"screen_s": 1525.9,
 			"reading_s": 168.5,
-			"minutes": 30
+			"minutes": 28
 		},
 		"electroplating": {
 			"screen_s": 647.7,
@@ -189,7 +189,7 @@
 		},
 		"glassware": {
 			"screen_s": 229.3,
-			"reading_s": 476.0,
+			"reading_s": 475.0,
 			"minutes": 12
 		},
 		"gravimetric": {
