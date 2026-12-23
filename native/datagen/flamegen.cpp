@@ -391,6 +391,10 @@ Report generate(const Options &opt) {
 						}
 					}
 				}
+				// (Stage 1014) a spirit burner's, of any fuel, by its own domain and damping too
+				if (j.base == "spirit" || ff::spirit_make(spirits, j.base) != nullptr) {
+					shared.insert(shared.end(), data.spirit_reads.begin(), data.spirit_reads.end());
+				}
 				j.key = rung_key(sources, shared, j.kind == "jet" ? "jet " + hex(j.bore_m) : j.kind == "soot" ? "soot " + j.soot : j.side ? j.base + " side" : j.kind, j.param, j.body.gap_m, j.side ? &j.gas : nullptr, j.most_high, j.over != ff::FREE ? &j.body : nullptr);
 			}
 			const fs::path entry = opt.cache / (j.key + ".rung");
