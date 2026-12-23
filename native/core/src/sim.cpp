@@ -3147,8 +3147,10 @@ Simulation::FaceList Simulation::list_faces() const {
 			});
 		};
 		held_in(CellId{ gas_index });
-		for (const int32_t at : list) {
-			held_in(edges[static_cast<size_t>(at)].a);
+		for (size_t i = 0; i < list.size(); ++i) {
+			if (i == 0 || list[i] != list[i - 1]) { // (a face's knots one after another: its wall once)
+				held_in(edges[static_cast<size_t>(list[i])].a);
+			}
 		}
 		std::sort(of.begin(), of.end());
 		of.erase(std::unique(of.begin(), of.end()), of.end());
@@ -3166,7 +3168,11 @@ Simulation::FaceList Simulation::list_faces() const {
 		for (const int32_t v : out.vapours[gas_index]) {
 			const int32_t vapour_index = wall_groups_[static_cast<size_t>(v)].first;
 			const double share = n > 0.0 ? static_cast<double>(g.amount[static_cast<size_t>(vapour_index)]) / n : 0.0;
-			for (const int32_t at : list) {
+			for (size_t i = 0; i < list.size(); ++i) {
+				const int32_t at = list[i];
+				if (i > 0 && at == list[i - 1]) {
+					continue; // (a face's knots one after another: the face once)
+				}
 				const auto key = std::make_pair(edges[static_cast<size_t>(at)].a.index, vapour_index);
 				const auto found = out.wet.find(key);
 				if (found == out.wet.end() || share > found->second.first || (share == found->second.first && at < found->second.second)) {
@@ -3216,10 +3222,13 @@ void Simulation::weigh_vapour(const FaceList &faces, int32_t gas_index, int32_t 
 			holds = world_.snapshot_cell(e.a).amount[static_cast<size_t>(condensed.index)] > 0 &&
 					(knots[i] < 0 || world_.face_knots(EdgeId{ list[i] })->lies_at(condensed.index, static_cast<size_t>(knots[i])) > 0.0);
 		}
-		const auto w = faces.wet.find(std::make_pair(e.a.index, vapour_index));
 		// (Stage 670) a face read at its knots gives back what lies at them, its own side's alone (`lies`), whichever side's
 		// gas holds the more; a face read as one, whose side its cell does not say, by its wet face
-		gives[i] = holds && (knots[i] >= 0 || (w != faces.wet.end() && w->second.second == list[i])) ? 1 : 0;
+		const auto wet_face = [&] {
+			const auto w = faces.wet.find(std::make_pair(e.a.index, vapour_index));
+			return w != faces.wet.end() && w->second.second == list[i];
+		};
+		gives[i] = holds && (knots[i] >= 0 || wet_face()) ? 1 : 0;
 		if (gives[i] == 0 && (coldest_dry == 0.0 || kelvin[i] < coldest_dry)) {
 			coldest_dry = kelvin[i];
 		}
