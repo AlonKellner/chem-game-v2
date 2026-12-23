@@ -6086,6 +6086,17 @@ void Simulation::guide_after() {
 			// (Stage 615) less what the solve took as a source over the step (conduct_heat): no heat hidden from it
 			const double unforetold = taken + (c < sourced_.size() ? sourced_[c] : 0.0) - foretold * guide_heat_[c];
 			note(std::min(std::fabs(unforetold), std::fabs(unforetold - walls_drew[c])) / g.capacity / least, -2);
+			if (static const char *hid = std::getenv("P838_HID"); hid != nullptr && std::atoi(hid) == static_cast<int>(c)) { // PROBE838
+				std::fprintf(stderr, "HID c %zu taken %.4g sourced %.4g foretold %.4g heat %.4g drew %.4g cap %.4g least %.4g share %.3g\n", c, taken, c < sourced_.size() ? sourced_[c] : 0.0, foretold,
+						guide_heat_[c], walls_drew[c], g.capacity, least, std::min(std::fabs(unforetold), std::fabs(unforetold - walls_drew[c])) / g.capacity / least);
+				if (flowed_[c] != 0 && c < flows_.extent.size()) {
+					const SparseCounts &went = flows_.extent[c];
+					for (size_t r = went.first(); r < went.size(); r = went.after(r)) {
+						const Reaction &reaction = r < reactions_.size() ? reactions_[r] : equilibria_[r - reactions_.size()];
+						std::fprintf(stderr, "HID   %s %lld\n", std::string(reaction.id()).c_str(), static_cast<long long>(went[r]));
+					}
+				}
+			}
 			// (in kelvin, as the hidden heat is counted: the foretold part of the step's heat over the cell's capacity,
 			// against `pinned` of the drive, and the hidden heat's own floors under it: a vessel of water at rest, the
 			// room's heat paying for its evaporation milliwatt for milliwatt, is foretold whole and held by nothing)
