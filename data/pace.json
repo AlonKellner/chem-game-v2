@@ -61,64 +61,68 @@
 			},
 			"parts": [
 				{
-					"all_steps": 6164,
+					"all_steps": 7184,
 					"most_steps": 233,
-					"samples": 96,
-					"work_all": 92269063772,
-					"work_most": 3911292653,
+					"samples": 113,
+					"work_all": 125503050905,
+					"work_most": 4052354107,
 					"x100": {
-						"all_steps": 1704,
+						"all_steps": 1959,
 						"most_steps": 215,
-						"samples": 96,
-						"work_all": 23787122452,
-						"work_most": 3369232828
+						"samples": 113,
+						"work_all": 31266077174,
+						"work_most": 3487641151
 					},
-					"points": "25d2ff0cd95d09c4b6c918ae81804d40e274"
+					"points": "c50aa177216c16339c5e0ea89298bc4d3e26",
+					"work_why": "the user's re-cut rule (2026-12-23, inbox q529): alum's points chosen again on Stage 909's merged build"
 				},
 				{
-					"all_steps": 4080,
+					"all_steps": 4020,
 					"most_steps": 60,
-					"samples": 68,
-					"work_all": 68519141470,
-					"work_most": 1211361596,
-					"x100": {
-						"all_steps": 736,
-						"most_steps": 16,
-						"samples": 68,
-						"work_all": 12388433321,
-						"work_most": 271119767
-					},
-					"points": "25d2ff0cd95d09c4b6c918ae81804d40e274"
-				},
-				{
-					"all_steps": 3840,
-					"most_steps": 60,
-					"samples": 64,
-					"work_all": 62077337748,
-					"work_most": 986914795,
+					"samples": 67,
+					"work_all": 68772467794,
+					"work_most": 1208695679,
 					"x100": {
 						"all_steps": 634,
-						"most_steps": 10,
-						"samples": 64,
-						"work_all": 10172539767,
-						"work_most": 179380891
+						"most_steps": 14,
+						"samples": 67,
+						"work_all": 11355878739,
+						"work_most": 257134731
 					},
-					"points": "25d2ff0cd95d09c4b6c918ae81804d40e274"
+					"points": "c50aa177216c16339c5e0ea89298bc4d3e26",
+					"work_why": "the user's re-cut rule (2026-12-23, inbox q529): alum's points chosen again on Stage 909's merged build"
 				},
 				{
-					"all_steps": 5781,
-					"most_steps": 159,
-					"samples": 91,
-					"work_all": 127266986319,
-					"work_most": 4293472796,
+					"all_steps": 3480,
+					"most_steps": 60,
+					"samples": 58,
+					"work_all": 57569565996,
+					"work_most": 1014814991,
 					"x100": {
-						"all_steps": 1371,
-						"most_steps": 155,
-						"samples": 91,
-						"work_all": 33092403178,
-						"work_most": 4185251895
+						"all_steps": 588,
+						"most_steps": 11,
+						"samples": 58,
+						"work_all": 10374138677,
+						"work_most": 192610171
 					},
-					"points": "25d2ff0cd95d09c4b6c918ae81804d40e274"
+					"points": "c50aa177216c16339c5e0ea89298bc4d3e26",
+					"work_why": "the user's re-cut rule (2026-12-23, inbox q529): alum's points chosen again on Stage 909's merged build"
+				},
+				{
+					"all_steps": 5181,
+					"most_steps": 159,
+					"samples": 81,
+					"work_all": 119531259439,
+					"work_most": 4359220345,
+					"x100": {
+						"all_steps": 1262,
+						"most_steps": 155,
+						"samples": 81,
+						"work_all": 31619158567,
+						"work_most": 4246855088
+					},
+					"points": "c50aa177216c16339c5e0ea89298bc4d3e26",
+					"work_why": "the user's re-cut rule (2026-12-23, inbox q529): alum's points chosen again on Stage 909's merged build"
 				}
 			]
 		},
