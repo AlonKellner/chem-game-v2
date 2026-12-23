@@ -821,6 +821,17 @@ def records_run(argv, cwd):
     return r.returncode, (r.stdout + r.stderr).strip()
 
 
+# (Stage 873, docs/TDD_873_PACE_BEYOND_MAIN.md; the inbox's A on q495) the parted experiments whose pace parts main's
+# own tip fails too, for a scratch: their parts not made on it, main's rows kept (no slower figure written); main's
+# failure is its own, told to its owner, and a merge is blamed only for what it adds (Stage 337's rule, for pace)
+PARTS_MAIN_KEPT = {}  # scratch -> {experiment ids}
+
+
+def parts_to_make(scratch, ids):
+    kept = PARTS_MAIN_KEPT.get(scratch) or set()
+    return [i for i in ids if i not in kept]
+
+
 def points_checked(scratch, doubt, run=None, hold=None, build=True, who=None):
     """(Stage 310; Stage 367 its own, for the train's tip) The parted experiments DOUBT checked by their parts on
     SCRATCH's build (made first: BUILD); where one does not hold, its golden record and points made again (held to the
@@ -844,9 +855,10 @@ def points_checked(scratch, doubt, run=None, hold=None, build=True, who=None):
                                lambda: run([tool, "verify", *stale, "--record", "bench/verify", "--approved"], scratch), who):
         return stale, [f"{', '.join(stale)}: the golden record moved beyond its readings' resolution on the merged "
                        f"build: {said[-300:]}"]
-    code, said = run([sys.executable, "-I", "tools/check_pace.py", "--make-parts", tool, *stale], scratch)
+    parts = parts_to_make(scratch, stale)  # (Stage 873)
+    code, said = run([sys.executable, "-I", "tools/check_pace.py", "--make-parts", tool, *parts], scratch) if parts else (0, "")
     if code != 0:
-        return stale, [f"{', '.join(stale)}: pace's parts not made: {said[-300:]}"]
+        return stale, [f"{', '.join(parts)}: pace's parts not made: {said[-300:]}"]
     return stale, []
 
 
@@ -1026,7 +1038,7 @@ def records_remade(scratch, branch, ids, run=None, commit=True, sides=(), build=
             code, said = run([sys.executable, "-I", "tools/check_pace.py", "--update", survey], scratch)
         if code != 0:
             return ids, [f"{', '.join(paced)}: the pace floor not made: {said[-300:]}"]
-        split = [i for i in paced if json_in(scratch, "bench/verify/parts.json").get(i, 1) > 1]
+        split = parts_to_make(scratch, [i for i in paced if json_in(scratch, "bench/verify/parts.json").get(i, 1) > 1])
         if split:
             code, said = run([sys.executable, "-I", "tools/check_pace.py", "--make-parts", tool, *split], scratch)
             if code != 0:
