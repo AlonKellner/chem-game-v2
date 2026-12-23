@@ -4149,6 +4149,10 @@ bool Simulation::fill(CellId cell, CellId up, EdgeId edge, bool may_draw) {
 	const double free = meta.volume - fill.condensed;
 	// as gas_excess() has it, to the last bit: T1 judges the expulsion by that number
 	const double excess = fill.gas + fill.condensed - meta.volume;
+	if (cell.index == 2 && world_.step() >= 2260 && world_.step() <= 2270) { // PROBE1042
+		const Thermal fresh = thermal_state(table, state, &meta);
+		std::fprintf(stderr, "PROBE1042 fill step %lld cell %d up %d draw %d excess %.6g T %.12g fresh %.12g gas %.12g\n", static_cast<long long>(world_.step()), cell.index, up.index, may_draw ? 1 : 0, excess, thermal.temperature, fresh.temperature, fill.gas);
+	}
 	std::vector<SpeciesAmount> amounts;
 	if (excess > 0.0 && fill.gas > 0.0) {
 		const double fraction = excess < fill.gas ? excess / fill.gas : 1.0;
