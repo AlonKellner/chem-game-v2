@@ -1543,7 +1543,7 @@ header. The clauses stage by stage follow, a section a layer.
   (`no_deps`: objects ninja's deps log holds with no header removed before a build, logged in `stale_deps.jsonl`).
 - (Stage 884, `docs/TDD_884_CARRY_ALONE_UNDER_ASAN.md`) `native/CMakeLists.txt`: `carry_record` is `RUN_SERIAL` in a sanitized tree.
 - (Stage 886, `docs/TDD_886_PARTS_TOLD_AS_PACE.md`) `tools/train.py`: `records_hint` (pace parts or moved readings).
-- (Stage 896, `docs/TDD_896_MAIN_BUILDS_EVERYWHERE.md`) chemsim's interrupt write by platform; `walls.cpp`'s memo hash cast for 32-bit `size_t`.
+- (Stage 896, `docs/TDD_896_MAIN_BUILDS_EVERYWHERE.md`) `walls.cpp`'s memo hash cast for 32-bit `size_t`; wasm's `chem_tool` starts with 64 MB.
 - (Stage 883, `docs/TDD_883_REFUSED_PLAINLY.md`) `tools/slots.py`: `refused_again`, `plainly`, `refuse(plain=)`.
 - (Stage 856, `docs/TDD_856_TICKETS_WRITTEN_WHOLE.md`) `tools/slots.py`: `pid_of`; tickets and holders by `write_holder`;
   `Slots.queue`/`holders` spare a live writer's file.

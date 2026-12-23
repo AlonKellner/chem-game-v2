@@ -15,6 +15,11 @@ skipped then.
   memory too small, 25325856 bytes needed`. Its static data and main's 8 MB stack had passed Emscripten's 16 MB
   default. `-sINITIAL_MEMORY=64MB`; it grows from there as before (`ALLOW_MEMORY_GROWTH`, at most 4 GB).
 
+**Since:** Stages 717, 734 and 739 landed (chemsim's split into its shell, lab, folder and line editor), and their
+chemsim.cpp no longer writes from the interrupt handler, so main's merge took it whole and this stage's chemsim change
+is gone. Their new files include `unistd.h` and `termios.h` unguarded; Stage 809 (built, its Windows build on
+GitHub) guards them for Windows. Main's Windows build stands on 809, not on this stage.
+
 No behaviour moves and no digest moves. The hash only places a memo's entries in their buckets (found by `Key ==`), and
 on 64-bit builds its value is the same bits as before. The wasm build stopped at its first error, so the whole wasm and
 Windows builds were run on GitHub before the ask, not the one file.
