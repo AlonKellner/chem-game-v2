@@ -27,6 +27,26 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.947.0 (2026-12-23, Stage 947; the shared documents merged by both sides' added lines)
+
+- `docs/TDD_947_ADDED_SHARED_DOCS.md`. Tooling only: no behaviour of the lab and no record moves.
+- docs/DATA_SOURCES.md, docs/roadmap/ROADMAP.md, data/CREDITS.md and GAME_SPEC.md merge by the `added` driver: rows
+  both sides added kept (the two written from data theirs first, as their data merges); a row both edited still stops.
+
+## 0.938.3 (2026-12-22, Stage 850; a neutral solute's own activity: sucrose)
+
+- `docs/TDD_850_NEUTRAL_SOLUTE.md` (GAME_SPEC §10 "A neutral solute"; T-Y1-3, the inbox's q348 choice 4).
+  - **Sucrose is no longer ideal**: its own Pitzer terms (λ 0.1182, μ −0.00286), fitted to water's activity over its
+    solutions at 25 °C and held to three sets it was not fitted to (within 0.0021 in a_w). At 1 mol/kg water's
+    osmotic coefficient is 1.11, not 1: a sugar solution's osmotic pressure 11 % above van 't Hoff's.
+  - A model of its own (`chem::excess::neutral`), the last asked: every other table's excess the same to the bit.
+  - The knob S1 off leaves it out.
+
+## 0.938.2 (2026-12-23, Stage 875; main's pace parts played on the train's own cut points)
+
+- `docs/TDD_875_MAIN_ON_TRAINS_CUT.md`. Tooling only: no behaviour of the lab and no record moves.
+- Stage 873's comparison holds the same samples on both sides: main's build plays the merged tree's cut points.
+
 ## 0.938.1 (2026-12-23, Stage 937; a gate's merge that died is tried again, and never called a conflict)
 
 - `docs/TDD_937_A_MERGE_TRIED_AGAIN.md`. Tooling only: no behaviour of the lab and no record moves.
