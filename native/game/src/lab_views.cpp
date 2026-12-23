@@ -743,6 +743,12 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		if (item.stands_in >= 0) {
 			v.stands_in = m.items[static_cast<size_t>(item.stands_in)].id;
 		}
+		for (const CellId ring : item.rings) { // (Stage 812) its wall's glass: what its rings hold
+			m.world().snapshot_cell(ring).amount.each([&](size_t k, int64_t n) {
+				const SpeciesId s{ static_cast<int32_t>(k) };
+				v.wall_g += n > 0 ? m.world().amount(ring, s).mol() * static_cast<double>(m.table().molar_mass_ug(s)) * 1e-6 : 0.0;
+			});
+		}
 		if (const int index = static_cast<int>(&item - m.items.data()); m.has_standing(index)) {
 			if (const glass::Vessel *g = glass::find(item.glassware, item.nominal_ml); g != nullptr) {
 				// (its condensed_ml is its whole column's, layered or not)
@@ -1023,6 +1029,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		v.light_kj = item.gas.light_j * 1e-3;
 		v.released_w = m.released_w(item.cell);
 		v.plume_w = m.edge_w(item.gas.plume, item.cell);
+		v.gas_mol_s = item.valve > 0.0 ? m.gas_of(item, item.valve).mol_s : 0.0; // (Stage 769)
 		if (!item.gas.make.empty()) { // (Stage 565) a cartridge's can; (Stage 595) a Meker's on the main, no can
 			v.make = item.gas.make;
 			const flame::Bunsen &make = m.make_of(item);

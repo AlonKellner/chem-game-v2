@@ -566,6 +566,11 @@ struct Ui::Impl {
 	mutable std::map<std::string, double> sound_landings;
 	mutable std::map<std::string, bool> sound_shut;
 	mutable size_t sound_events = static_cast<size_t>(-1);
+	// (Stage 769) each burner as the sound last saw it: its flame showing, struck back, blown out, a match striking
+	mutable std::map<std::string, std::array<bool, 4>> sound_burners;
+	// (Stage 894) each cracked vessel as its crack is heard: the screen's clock it cracked at (below 0: this frame), its
+	// ticks heard as it grows
+	mutable std::map<std::string, std::pair<double, int>> sound_cracks;
 	auto sound_scene() const -> sound::Scene;
 	bool pref_gas_aid = false; // (Stage 706, §12.5 A mouth's gas) an aid: each gas a mouth sends tinted, a colour named as an aid
 	static Rect settings_button() { return Rect{ menu_rect().x + 300, menu_rect().y + 14, 160, 34 }; }
@@ -977,22 +982,33 @@ struct Ui::Impl {
 		int count = 0; // its layers at its last step (one: a liquid all one; none: no liquid)
 		struct Arriving { int from_floor = 0; double since = 0.0, ml = 0.0; }; // (ml: what its layer gained; under nought: lost)
 		std::vector<Arriving> arriving; // what has yet to be drawn come, or gone, each in its layer from the floor
+		// (Stage 764, SM1; the user, 2026-12-22: "never by mistake") its solids at its last step, and what it was then: what
+		// comes or goes of its solids at once is drawn coming or going as its liquid's layers are, and an emptied vessel
+		// (its liquid, or its solids, all gone at once) is drawn with what it last held going
+		double solid = 0.0, solid_rate = 0.0, solid_was = 0.0;
 		// (Stage 720, SM1) its solids as its liquid: what a command gives or takes at once (a tip) is drawn arriving, or
 		// leaving, over TIP_S; each species' share, so a heap tipped out whole is drawn going, its colour its own
-		double solid = 0.0; // its solids at its last step, mL
 		std::vector<SubstanceView> solids; // and each of them (its contents' solids, not its wall's)
 		bool block = false; // (Stage 720) what rested in it was one piece at its last step (a tray of ice frozen together)
 		std::vector<ItemView::Stratum> strata; // (Stage 720) and how it lay there: its strata, their packing
 		double bed_share = 0.5;
 		double capillary_cm = 0.0, wall_cos = 1.0, dry_cos = 1.0; // (Stage 720: and how its liquid wet its glass)
-		// (Stage 720, as Stage 764's) an ease's time: the lab's steps since it was seen at the clock's speed then, and the
-		// screen's time since spent paused: what is drawn of a view is the view's alone however the frames were composed (a
-		// frame's picture made on a thread while its steps run, Stage 502)
+		ItemView last;
+		// (its time: Eased, the lab's steps since it was seen at the clock's speed then, and the screen's time since spent
+		// paused: what is drawn of a view is the view's alone however the frames were composed (a frame's picture made on a
+		// thread while its steps run, Stage 502), and it only goes on, so its way never goes back; solid_ml: gained, under
+		// nought lost; liquid_ml: all of it gone)
 		struct Eased {
 			double paused = -1.0e9; // the screen's time spent paused, as it was seen
 			int64_t ticks = 0; // the lab's, then
 			double speed = 1.0; // the clock's speed, then
 		};
+		struct Change { Eased at; double solid_ml = 0.0, liquid_ml = 0.0; ItemView from; };
+		std::vector<Change> changes;
+		// (Stage 764, part 3) what its liquid is changing at once beyond any flow (a starch stirred in, a magnesium's colour):
+		// drawn going from what was drawn then to what it is, over ARRIVE_S, its species (so its colour) a share of the way
+		struct Tint { Eased at; std::vector<SubstanceView> from; std::vector<std::vector<SubstanceView>> layers; };
+		Tint tint;
 		struct Heaped {
 			double since = 0.0; // (the screen's clock when it was seen: which heaps were seen together)
 			Eased at; // (its ease's time)
@@ -1021,6 +1037,7 @@ struct Ui::Impl {
 		std::array<int, 2> side_count{ -1, -1 };
 		std::array<double, 2> side_floor_kg_l{}, side_top_kg_l{};
 	};
+	static constexpr double TINT_PATH_CM = 3.0, TINT_SEEN = 0.04; // (Stage 764) a colour changed at once: through 3 cm, by 4 % of the light // (Stage 764) a liquid species changed by this share of itself in one step: at once
 	static constexpr double ARRIVE_S = 0.3;
 	static constexpr double TIP_S = 0.4; // (Stage 720; inbox question 213) a tip's heap leaving and arriving (a design number)
 	static constexpr double TIP_TURN = 1.2, TIP_HEAD_CM = 0.3; // the turn its grains are seen to leave at (rad), how deep they run over the lip (cm)
@@ -1038,6 +1055,10 @@ struct Ui::Impl {
 	// (Stage 720, as Stage 764's) the seconds an ease has run: the lab's steps drawn since it was seen, at the clock's speed
 	// then (the same whether the steps ran on a thread or not), the screen's clock while no step has; never back
 	double eased_s(const Flowing::Eased &e) const;
+	// (Stage 764) the share of ARRIVE_S an ease has run: the lab's steps drawn since it was seen, at the clock's speed then
+	// (the same whether the steps ran on a thread or not, D1; a command's long wait ends it), the screen's clock while no
+	// step has; never back
+	double eased_u(const Flowing::Eased &e) const;
 	Flowing::Eased eased_now() const { return Flowing::Eased{ paused_s, view.ticks, clock_speed() }; }
 	double risen_out_ml(const ItemView &v) const; // (Stage 646) what of v's displaced liquid is seen lifted out of it, mL
 	std::map<std::string, Picture> meters; // (Stage 110) each multimeter's display
@@ -1072,6 +1093,10 @@ struct Ui::Impl {
 	};
 	std::map<std::string, CloudField> cloud_fields;
 	std::map<std::string, OpticsPrint> prints; // (Stage 345) each vessel's print as the pass is given it (its body's own)
+	// (Stage 902) when the screen first showed each vessel's crack (its clock, s; one made before its first look, long
+	// before), and whether it has looked yet
+	std::map<std::string, double> crack_seen;
+	bool cracks_looked = false;
 	// (Stage 401) each piece's print in its own frame, by the piece (glass::find's: the table's, for the program's life)
 	// and its print's scale: made once, not at every frame (a burette's fifty marks and their numbers)
 	std::map<std::pair<const glass::Vessel *, double>, std::vector<print::Stroke>> print_cm;
@@ -1828,7 +1853,7 @@ struct Ui::Impl {
 	bool menu_scrolling = false;
 	float menu_pan = 0.0f;
 	double clock = 0.0;
-	double paused_s = 0.0; // (Stage 720, as Stage 764's) the screen's seconds with the lab standing (paused, held by a guided step, failed), all told
+	double paused_s = 0.0; // (Stage 764) the screen's seconds with the lab standing (paused, held by a guided step, failed), all told
 	int selected = -1; // the last item chosen
 	// signals (§13.3): the part editor, a part being made or wired, what rang
 	Draft draft;

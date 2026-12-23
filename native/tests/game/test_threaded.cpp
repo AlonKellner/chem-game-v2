@@ -227,10 +227,10 @@ TEST_CASE("threaded: the optical scene made frame after frame while the lab chan
 	std::unique_ptr<lab::Ui> plain = busy(false), threaded = busy(true);
 	for (lab::Ui *ui : { plain.get(), threaded.get() }) {
 		press(*ui, "speed:60");
-		// (Stage 720, as Stage 764's) both from a scene of the view they begin with: a scene is made against the last (a
-		// heap held until it has moved a 64th of a pixel, Stage 431), and the threaded screen's first frame is made, under
-		// its painting, of the view its steps began from, which the plain screen never composes (the malachite tipped in at
-		// once is drawn coming, so the jar's heap moves in that frame by less than the hold)
+		// (Stage 764) both from a scene of the view they begin with: a scene is made against the last (a heap held until it
+		// has moved a 64th of a pixel, Stage 431), and the threaded screen's first frame is made, under its painting, of the
+		// view its steps began from, which the plain screen never composes (the malachite tipped in at once is drawn
+		// coming, so the jar's heap moves in that frame by less than the hold)
 		ui->frame(0.0);
 		(void)ui->optics();
 	}
