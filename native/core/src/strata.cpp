@@ -1224,6 +1224,12 @@ void Simulation::grow_columns() {
 		if (n >= MOST_LAYERS) {
 			continue; // (Stage 116) as finely as a column is resolved: a steep step waits for a layer to come free
 		}
+		// (Stage 838) a vessel's liquid and its solids stand in its layers, never in its top (its gas alone): one with
+		// none has its first ones made as anything comes into it
+		if (n == 1 && col.share >= 1.0 && (holds(table, world_.snapshot_cell(col.top), Phase::Liquid) || holds(table, world_.snapshot_cell(col.top), Phase::Solid))) {
+			grow.push_back(col.cells[0]);
+			continue;
+		}
 		if (col.share < 1.0) {
 			grow.push_back(col.cells[n - 1]); // (Stage 112: a side always keeps one, for what runs under it)
 			link.push_back(col.top);
@@ -2111,6 +2117,12 @@ void Simulation::stratify(const Column &col) {
 			move(i, i - 1, gas, 1.0);
 		}
 	}
+	// (Stage 838, GAME_SPEC §6 "A column") a vessel's top is its gas alone: what came into it of its liquid and its solids
+	// goes down to its first layer, which evaporates into it at its surface (rated: deposit_on_walls), never at once. (A
+	// split vessel's top keeps its film and shares the rest out: Stage 112)
+	if (col.share >= 1.0 && n >= 2) {
+		move(0, 1, PHASES_ALL & ~gas, 1.0);
+	}
 	// the layers in use stay together under the top: one with no liquid over it rises into that place. (Stage 532) Into
 	// one that is dry, too, solids alone, and a dry one into the liquid over it: films that froze are no layers of their
 	// own. (Stage 112) A
@@ -2119,7 +2131,7 @@ void Simulation::stratify(const Column &col) {
 	const auto close_up = [&] {
 		for (bool again = true; again;) {
 			again = false;
-			for (size_t i = split ? 2 : 1; i < n; ++i) {
+			for (size_t i = 2; i < n; ++i) { // (Stage 838: never into the top, its gas alone)
 				if (!empty(state(i)) && (!liquid(i - 1) || !liquid(i))) {
 					move(i, i - 1, PHASES_ALL & ~gas, 1.0);
 					again = true;
@@ -2150,7 +2162,7 @@ void Simulation::stratify(const Column &col) {
 	const auto steep = [&](size_t i) { // between i and i + 1
 		return i + 1 < n && liquid(i) && liquid(i + 1) && contrast(table, state(i), kelvin(i), state(i + 1), kelvin(i + 1)) > SPLIT_ABOVE && !boundary(i);
 	};
-	const size_t first = split ? 1 : 0; // (Stage 112: a split vessel's film merges with neither side's layer)
+	const size_t first = 1; // (Stage 112: a split vessel's film merges with neither side's layer; Stage 838: nor a top, its gas alone)
 	// (Stage 270, M1 off) well mixed: two layers merge wherever their liquids mix, whatever their contrast
 	const bool mixed = world_.ideal(Ideal::Mixed, col.top);
 	const std::vector<int32_t> fronted = fronts_in(col.top);

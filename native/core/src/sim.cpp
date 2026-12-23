@@ -4657,7 +4657,7 @@ void Simulation::mark_faces() {
 	faces_.assign(static_cast<size_t>(world_.cell_count()), 0);
 	for (const int32_t at : world_.links(LinkKind::Wall)) {
 		const Edge &e = world_.edges()[static_cast<size_t>(at)];
-		if (static_cast<size_t>(e.a.index) < faces_.size()) {
+		if (static_cast<size_t>(e.a.index) < faces_.size() && !e.column) { // (Stage 838: a layer's surface boils as its own)
 			faces_[static_cast<size_t>(e.a.index)] = 1;
 		}
 	}

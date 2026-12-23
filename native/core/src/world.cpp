@@ -2816,7 +2816,8 @@ Refusal World::set_deposit(EdgeId edge, double deposit) {
 		return Refusal::UnknownEdge;
 	}
 	Edge &e = edges_[static_cast<size_t>(edge.index)];
-	if (!(deposit >= 0.0) || deposit > 1.0e3 || (deposit > 0.0 && (e.phases != PHASES_NONE || e.column || e.side || e.tube >= 0 || e.conduit.count != 0 || e.pumps || e.feeds || e.soot > 0.0))) {
+	// (Stage 838) a column's edge too: its first layer's surface to its top's gas, the face its liquid evaporates at
+	if (!(deposit >= 0.0) || deposit > 1.0e3 || (deposit > 0.0 && ((e.phases != PHASES_NONE && !e.column) || e.side || e.tube >= 0 || e.conduit.count != 0 || e.pumps || e.feeds || e.soot > 0.0))) {
 		return Refusal::BadValue;
 	}
 	e.deposit = deposit;
