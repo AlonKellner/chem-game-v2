@@ -1,12 +1,12 @@
-measured after 13892 s of simulated time (7182 steps)
+measured after 13892 s of simulated time (7108 steps)
   warnings and dangers:
-    1793.3 s  warning flask's glass is strained: 51 % of what cracks it (the heat through its glass)
+    1793.4 s  warning flask's glass is strained: 51 % of what cracks it (the heat through its glass)
   submitted: flask, at 20.22 C, 347.2 mL of gas, 4.19 mL of solids and liquids
     CO2(g)             0.000493 g    0.08% of the gas
-    H2O(g)             0.005829 g    2.24% of the gas
-    N2(g)              0.312104 g   77.25% of the gas
-    O2(g)              0.094292 g   20.43% of the gas
-    CuSO4.5H2O(s)      9.576416 g  100.000% of the solids and liquids, in 1862 particles of 1625.7 um
+    H2O(g)             0.005832 g    2.24% of the gas
+    N2(g)              0.312101 g   77.25% of the gas
+    O2(g)              0.094291 g   20.43% of the gas
+    CuSO4.5H2O(s)      9.576515 g  100.000% of the solids and liquids, in 1862 particles of 1625.7 um
   submitted: balloon, at 20.00 C, 792.0 mL of gas, 0.10 mL of solids and liquids
     CO2(g)             0.785971 g   54.25% of the gas
     H2O(l)             0.094971 g   99.904% of the solids and liquids
@@ -19,16 +19,16 @@ measured after 13892 s of simulated time (7182 steps)
     O2(aq)             0.000000 g    0.000% of the solids and liquids
   submitted: beaker, at 19.85 C, 294.3 mL of gas, 36.10 mL of solids and liquids
     CO2(g)             0.000441 g    0.08% of the gas
-    H2O(l)            36.036776 g   99.999% of the solids and liquids
+    H2O(l)            36.033523 g   99.999% of the solids and liquids
     H2O(g)             0.005042 g    2.29% of the gas
-    N2(g)              0.264687 g   77.19% of the gas
-    O2(g)              0.080049 g   20.44% of the gas
+    N2(g)              0.264692 g   77.19% of the gas
+    O2(g)              0.080050 g   20.44% of the gas
     H+(aq)             0.000000 g    0.000% of the solids and liquids
     OH-(aq)            0.000000 g    0.000% of the solids and liquids
     CO3 2-(aq)         0.000000 g    0.000% of the solids and liquids
     HCO3-(aq)          0.000008 g    0.000% of the solids and liquids
     CO2(aq)            0.000052 g    0.000% of the solids and liquids
-    O2(aq)             0.000330 g    0.001% of the solids and liquids
+    O2(aq)             0.000329 g    0.001% of the solids and liquids
   conservation, start (with what crossed its boundary) -> end (integers):
     C         1000585081186242 ->       1000585081186242 quanta of atoms
     Cu             45225539766 ->            45225539766 quanta of atoms
