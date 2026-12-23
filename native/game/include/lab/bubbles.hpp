@@ -149,6 +149,11 @@ double drift(double bore_m, double celsius, const chem::SpeciesTable *table = nu
 // distribution parameter C0
 double slug_drift(double bore_m);
 double distribution();
+// (Stage 881, GAME_SPEC §11 Foam) a soap's foam on a boiling liquid: how long its gas stays in it on average, s (a first
+// order collapse: its half-life over ln 2, Thakore et al.'s 1 wt% sodium dodecyl sulfate at 100 C), so the most it holds
+// under a steady flow of gas is that flow times it (Bikerman's foaminess); and the share of its volume that is gas
+double foam_lifetime_s();
+double foam_gas_share();
 // (Stage 802, GAME_SPEC §11 "Bumping") how far over its boiling point water stands, held by floors whose cavities have
 // flooded (boiled, cooled, no air in them), before it bursts into boiling at once, K (Chang's degassed water in glass);
 // and the share of its air's saturation its water must hold for its floor's cavities to hold a nucleus (Steinke and

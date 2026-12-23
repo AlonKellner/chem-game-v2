@@ -53,6 +53,7 @@ import os
 import re
 import subprocess
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
@@ -699,7 +700,8 @@ BUILD_FAILED = "the merged build failed"
 
 
 def records_env():
-    return dict(os.environ, LOCAL="only", REASON="records: the merged build the sessions and points are made on")
+    return dict(os.environ, LOCAL="only", REASON="records: the merged build the sessions and points are made on",
+                SLOTS_TRAIN="1")  # (Stage 981) its slots asked ahead of other waiting runs
 
 
 def build_failed(moved):
@@ -817,8 +819,21 @@ def parts_hold(scratch, i, n, tool):
 
 def records_run(argv, cwd):
     """A records step's run on the merged build: (code, its output), waiting for the slots as long as it must."""
-    r = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, env=records_env())
-    return r.returncode, (r.stdout + r.stderr).strip()
+    # (Stage 981) a wait for slots said in the train's log as it comes, so that a quiet conductor is a dead one
+    p = subprocess.Popen(argv, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=records_env())
+    err = []
+
+    def read():
+        for line in p.stderr:
+            err.append(line)
+            if line.startswith("slots: ") and ("waiting for" in line or "starts on" in line):
+                print(f"{time.strftime('%m-%d %H:%M:%S')} train: {os.path.basename(cwd)}: {line.strip()[:300]}", flush=True)
+    t = threading.Thread(target=read, daemon=True)
+    t.start()
+    out = p.stdout.read()
+    p.wait()
+    t.join()
+    return p.returncode, (out + "".join(err)).strip()
 
 
 # (Stage 873, docs/TDD_873_PACE_BEYOND_MAIN.md; the inbox's A on q495) main's tip's pace parts for a scratch
@@ -828,9 +843,44 @@ PARTS_BESIDE = {}  # scratch -> path
 PARTS_MAIN_OWN = {}  # scratch -> [lines]
 
 
-def parts_argv(scratch, tool, ids):
-    beside = PARTS_BESIDE.get(scratch)
+# (Stage 974, Watch, 2026-12-23: 800 left out of its train for battery's and vapour's floors, as dear on main) a train's
+# way to main's tip's survey of the experiments whose floors the merge's are over (tools/train.py main_floors):
+# scratch -> callable(ids) -> the survey's path, or None (not known: refused as before)
+PACE_MAIN = {}
+FLOOR_OVER = re.compile(r"!! (\S+): dearer than its record: (.*?)\. Make it cheaper")
+
+
+def floor_failed(paced, said):
+    """(Stage 974) A refused pace floor said with each experiment's figures first (the run's tail lost them: 800's
+    "en make pace-work ONLY=battery"), the experiments refused named at its head; else as before."""
+    over = FLOOR_OVER.findall(said or "")
+    if not over:
+        return f"{', '.join(paced)}: the pace floor not made: {(said or '')[-300:]}"
+    return (f"{', '.join(i for i, _ in over)}: the pace floor not made: " + "; ".join(f"{i}: {f}" for i, f in over)
+            + " (over the record's and, where measured, main's tip's by more than the margin)")
+
+
+def parts_argv(scratch, tool, ids, beside=True):
+    beside = PARTS_BESIDE.get(scratch) if beside else None
     return [sys.executable, "-I", "tools/check_pace.py", "--make-parts", tool, *ids] + (["--beside", beside] if beside else [])
+
+
+TRACEBACK = "Traceback (most recent call last)"
+
+
+def parts_run(run, scratch, tool, ids):
+    """(Stage 984; Watch, 2026-12-23 15:05: check_pace --beside's FileNotFoundError read as "pace's parts not made", and
+    eight stages searched for whose, none at fault) The parts made (run(parts_argv)); a crash of the tool (a traceback)
+    is the tool's own, not a stage's: run once more, then without main's figures beside (judged as before Stage 873)."""
+    code, said = run(parts_argv(scratch, tool, ids), scratch)
+    for again, beside in (("once more", True), ("without main's figures beside", False)):
+        if code == 0 or TRACEBACK not in (said or "") or (not beside and not PARTS_BESIDE.get(scratch)):
+            break
+        tail = [l for l in said.splitlines() if l.strip()][-1:]
+        print(f"{time.strftime('%m-%d %H:%M:%S')} train: {os.path.basename(scratch)}: check_pace crashed on "
+              f"{', '.join(ids)}'s parts (the tool's, not a stage's: {' '.join(tail)[:160]}): {again}", flush=True)
+        code, said = run(parts_argv(scratch, tool, ids, beside), scratch)
+    return code, said
 
 
 def parts_said(scratch, said):
@@ -862,7 +912,7 @@ def points_checked(scratch, doubt, run=None, hold=None, build=True, who=None):
                                lambda: run([tool, "verify", *stale, "--record", "bench/verify", "--approved"], scratch), who):
         return stale, [f"{', '.join(stale)}: the golden record moved beyond its readings' resolution on the merged "
                        f"build: {said[-300:]}"]
-    code, said = run(parts_argv(scratch, tool, stale), scratch)  # (Stage 873)
+    code, said = parts_run(run, scratch, tool, stale)  # (Stage 873, 984)
     if code != 0:
         return stale, [f"{', '.join(stale)}: pace's parts not made: {said[-300:]}"]
     parts_said(scratch, said)
@@ -1043,11 +1093,16 @@ def records_remade(scratch, branch, ids, run=None, commit=True, sides=(), build=
         code, said = surveyed
         if code == 0:
             code, said = run([sys.executable, "-I", "tools/check_pace.py", "--update", survey], scratch)
+            dear = [i for i, _ in FLOOR_OVER.findall(said or "")] if code != 0 else []
+            beside = PACE_MAIN[scratch](dear) if dear and scratch in PACE_MAIN else None
+            if beside:  # (Stage 974) once more, beside main's tip's survey of those over: main's own let through
+                code, said = run([sys.executable, "-I", "tools/check_pace.py", "--update", survey, "--beside", beside], scratch)
+                parts_said(scratch, said)
         if code != 0:
-            return ids, [f"{', '.join(paced)}: the pace floor not made: {said[-300:]}"]
+            return ids, [floor_failed(paced, said)]
         split = [i for i in paced if json_in(scratch, "bench/verify/parts.json").get(i, 1) > 1]
         if split:
-            code, said = run(parts_argv(scratch, tool, split), scratch)  # (Stage 873)
+            code, said = parts_run(run, scratch, tool, split)  # (Stage 873, 984)
             if code != 0:
                 return ids, [f"{', '.join(split)}: pace's parts not made: {said[-300:]}"]
             parts_said(scratch, said)
@@ -1300,12 +1355,37 @@ def signed_off(n, b, subjects):
 
 PACE_MOVERS = ("native/core/", "native/game/", "native/tables/", "native/datagen/", "native/hosts/headless/",
                "native/cmake/", "native/CMakeLists.txt", "native/third_party/", "data/")
-PACE_STILL = ("data/pace.json", "data/times.json", "data/shares.json", "data/sources.json", "data/schema/")
+# (Stage 1055; Dev: Stage 1040's citation registry is provenance alone, read by no build or run)
+PACE_STILL = ("data/pace.json", "data/times.json", "data/shares.json", "data/sources.json", "data/schema/",
+              "data/references.json", "data/references_todo.json")
 
 
-def pace_moved(files):
-    """(Stage 676) The FILES that can move what an experiment costs: the kernel's, the lab's, chem_tool's and the data's."""
-    return [f for f in files if f.startswith(PACE_MOVERS) and not f.startswith(PACE_STILL) and not f.endswith(".md")]
+def pace_moved(files, lines_of=None):
+    """(Stage 676) The FILES that can move what an experiment costs: the kernel's, the lab's, chem_tool's and the data's.
+    (Stage 1065) native/CMakeLists.txt not, where the branch adds test lines there alone (LINES_OF(f): its added and
+    removed lines, main...HEAD's)."""
+    got = [f for f in files if f.startswith(PACE_MOVERS) and not f.startswith(PACE_STILL) and not f.endswith(".md")]
+    if PACE_TESTS_STILL == "1" and PACE_CMAKE in got:
+        added, removed = (lines_of or branch_lines)(PACE_CMAKE)
+        if not removed and added and all(PACE_TEST_LINE.match(l) for l in added):
+            got.remove(PACE_CMAKE)
+    return got
+
+
+# (Stage 1065; Gate, 2026-12-23: in the 48 h to 20:40, 22 of 103 stages whose files held a pace held it for
+# native/CMakeLists.txt alone, and in 8 of them every changed line was an add_test, a comment or a blank) a branch that
+# adds test lines alone there holds no pace: a test's registration builds nothing chem_tool runs. Anything else held
+# as before. LAND_PACE_TESTS_STILL=0: held, as before
+PACE_TESTS_STILL = os.environ.get("LAND_PACE_TESTS_STILL", "1")
+PACE_CMAKE = "native/CMakeLists.txt"
+PACE_TEST_LINE = re.compile(r"^\s*(add_test\(|set_tests_properties\(|set_property\(TEST|#|$)")
+
+
+def branch_lines(f):
+    """(Stage 1065) F's lines main...HEAD adds and removes: (added, removed)."""
+    got = git("diff", "-U0", "main...HEAD", "--", f, check=False).stdout or ""
+    return ([l[1:] for l in got.splitlines() if l.startswith("+") and not l.startswith("+++")],
+            [l[1:] for l in got.splitlines() if l.startswith("-") and not l.startswith("---")])
 
 
 # (Stage 708; the inbox, question 186) what can move a carried body's picture on the GPU: the pass, its host, the screen's
@@ -1376,6 +1456,14 @@ def smooth_held(branch, files, base=None):
     return False
 
 
+# (Stage 1023, docs/TDD_1023_PACE_HELD_BEFORE_BOARDING.md; the inbox's q852, with Gate's q853) a game branch's pace held
+# here again before it boards: the trains of 12-23 failed on kc's, vapour's and beer's instructions on the Mac (1.26-1.65
+# times, the limit 1.25), which no branch gate counts (Linux has none), and each failure sent its train-mates round
+# again. Until Gate's ARM pace job refuses in the branch gate (Stage 997's step 1, then the swap): LAND_PACE_BRANCH=0
+# puts Stage 776's default back (held on main after the land), and the two never both run on a branch.
+LAND_PACE_BRANCH = os.environ.get("LAND_PACE_BRANCH", "1")
+
+
 def pace_held(files, run=None, mac=None, tool=None, mark=None):
     """(Stage 676) Whether the short experiments' instructions hold on this tree's build (make pace-hold, about a minute),
     where FILES, the branch's own, can move them. GitHub's runners count no instructions, and the commit gate's budget
@@ -1383,7 +1471,7 @@ def pace_held(files, run=None, mac=None, tool=None, mark=None):
     A build that held is not run again (MARK keeps its digest). LAND_PACE=0: not held, said."""
     if not (sys.platform == "darwin" if mac is None else mac) or not pace_moved(files):
         return True
-    if os.environ.get("LAND_PACE", "0") == "0":  # (Stage 776: on main after the land, tools/main_holds.py; 1: here too)
+    if os.environ.get("LAND_PACE", LAND_PACE_BRANCH) == "0":  # (Stage 776: on main; Stage 1023: here till the ARM job)
         print("land: the experiments' instructions held on main after the land (tools/main_holds.py; LAND_PACE=1: here too)")
         return True
     run = run or (lambda argv: subprocess.run(argv, cwd=ROOT).returncode)
@@ -1395,7 +1483,9 @@ def pace_held(files, run=None, mac=None, tool=None, mark=None):
         for f in (tool, os.path.join(ROOT, "data", "pace.json"), os.path.join(ROOT, "tools", "check_pace.py")):
             h.update(open(f, "rb").read() if os.path.exists(f) else b"-")
         return h.hexdigest()
-    if run(["make", "-s", "chem-tool"]) != 0:
+    # (Stage 1055; Dev, 2026-12-23: stage-1052's land said "chem_tool does not build" where a busy Mac's slots refused it)
+    # LOCAL=only, as the hold's own run (Stage 682): a land waits in the background for this Mac's slots
+    if run(["make", "-s", "chem-tool", "LOCAL=only", "REASON=the hold of a land: its build, on this Mac"]) != 0:
         print("land: chem_tool does not build: nothing queued")
         return False
     if os.path.exists(mark) and open(mark).read() == key():
@@ -1410,6 +1500,84 @@ def pace_held(files, run=None, mac=None, tool=None, mark=None):
         return False
     open(mark, "w").write(key())
     return True
+
+
+def queue_signed(b, tip, request):
+    """(Stage 1018; the inbox's answer to q734 and its rejection of 736) B's TIP, signed by the inbox's REQUEST, queued
+    by the sign-off itself with no worktree touched: the checks of a land that need none (the records' scope, the
+    conflicts the train would meet, its own gate), then the queue entry, carrying the sign-off. pace, carry and smooth
+    hold on main after the land (Stage 776). 0 where queued (or queued already, or landed), 1 where a check refused it:
+    the session's own land then."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import inbox
+    import records_scope
+    import train
+    n = stage_of(b)
+    why = inbox.not_signed(int(request), n, b)
+    if why:
+        print(f"land: queue-signed: {why}")
+        return 1
+    if git("merge-base", "--is-ancestor", tip, MAIN, check=False).returncode == 0:
+        print(f"land: queue-signed: {b} at {tip[:9]} is in main already")
+        return 0
+    with train.Queue() as q:
+        mine = [it for it in q.items if it["branch"] == b]
+        ahead = [it for it in q.items if it["branch"] != b]
+    if mine:
+        print(f"land: queue-signed: {b} is queued already (at {mine[0]['tip'][:9]}): left as it is")
+        return 0
+    refused = records_scope.check(tip=tip)
+    if refused:
+        print(f"land: queue-signed: {refused}")
+        return 1
+    with_main, found = queue_conflicts(tip, out("rev-parse", MAIN), ahead)
+    if with_main:
+        for line in conflicts_said(b, with_main, found):
+            print(line)
+        return 1
+    got = train.own_gate(tip)
+    if got[0] == "failed":
+        print(f"land: queue-signed: {train.own_gate_said(b, got)}: not queued (the session fixes it and lands)")
+        return 1
+    if git("remote", check=False).stdout.strip():  # (no force: where the session pushed past it, its own push stands)
+        git("push", "-q", "origin", f"{tip}:refs/heads/{b}", check=False)
+    trees, _ = worktrees()
+    place = train.enqueue(b, tip, trees.get(b, ROOT), None, None, behind=[x for x, _ in found],
+                          signoff={"request": int(request), "by": "inbox"})
+    print(f"land: queue-signed: {b} at {tip[:9]} queued by its sign-off (inbox request {request}), {place} in the "
+          "queue; the conductor " + ("starts" if train.start_conductor() else "runs already"))
+    return 0
+
+
+# (Stage 1059; Flow, 2026-12-23 19:58: 1055 and 1056 were queued at their signed tips by the inbox's sign-off (Stage
+# 1018) and boarded; their sessions' `make ask-wait COMMIT=1 && make land` then committed the sign-off, pushed it and
+# queued the branch again at that commit: its own gate asked afresh ("held for it, at most 90 min"), the queue's tip moved
+# under the train carrying it, and a second train for a sign-off commit alone) a land whose branch is queued by its
+# sign-off at an ancestor, the commits since being sign-off commits alone, waits for that entry. LAND_SIGNED_RIDES=0: as before
+SIGNED_RIDES = os.environ.get("LAND_SIGNED_RIDES", "1")
+SIGNOFF_SUBJECT = re.compile(r"^Stage \d+[a-z]?: signed off by ")
+
+
+def queued_by_signoff(b, tip, items=None, log_of=None):
+    """(Stage 1059) The tip B is queued at by its sign-off (an entry with "signoff"), where TIP adds sign-off commits
+    alone to it; else None."""
+    if SIGNED_RIDES == "0":
+        return None
+    if items is None:
+        import train
+        with train.Queue() as q:
+            items = list(q.items)
+    mine = [e for e in items if e.get("branch") == b and e.get("signoff") and e.get("tip")]
+    if not mine or mine[0]["tip"] == tip:
+        return None
+    rode = mine[0]["tip"]
+    log_of = log_of or (lambda a, z: git("log", "--format=%s", f"{a}..{z}", check=False).stdout
+                        if git("merge-base", "--is-ancestor", a, z, check=False).returncode == 0 else None)
+    subjects = log_of(rode, tip)
+    if subjects is None:
+        return None
+    lines = [s for s in subjects.splitlines() if s.strip()]
+    return rode if lines and all(SIGNOFF_SUBJECT.match(s) for s in lines) else None
 
 
 def land(args):
@@ -1428,6 +1596,13 @@ def land(args):
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python3 -I leaves the script's own directory out
         import train
         tip = out("rev-parse", "HEAD")
+        rode = queued_by_signoff(b, tip)
+        if rode:  # (Stage 1059) queued by its sign-off already: that entry waited for, never a second train
+            print(f"land: {b} queued at {rode[:9]} by its sign-off (Stage 1018); {tip[:9]} adds its sign-off commit "
+                  "alone: that entry waited for, not queued again")
+            if os.environ.get("LAND_WAIT", "1") == "0":
+                return 0
+            return train.wait_for(b, int(time.time()), rode)
         # (Stage 357) a conflict the train would meet, said now, not a train later: with main, or with a branch queued
         # ahead (LAND_CONFLICTS=0: queued all the same)
         behind = []
@@ -1475,14 +1650,20 @@ def land(args):
         if not smooth_held(b, out("diff", "--name-only", "main...HEAD").splitlines()):
             return 1
         if not pace_held(out("diff", "--name-only", "main...HEAD").splitlines()):
+            # (Stage 1023) queued already by its sign-off (Stage 1018, no worktree, no hold): out until it holds
+            said = train.taken_out(b, "its land", "its pace did not hold on this Mac (make pace-hold)")
+            if said:
+                print(f"land: {said}")
             return 1
         if not carry_held(out("diff", "--name-only", "main...HEAD").splitlines()):
             return 1
         since = int(time.time())
         pr = os.environ.get("LAND_PRIORITY", "").strip()  # (Stage 371) make land PRIORITY=n: the user's say
         lane = os.environ.get("LAND_LANE_OF", "").strip()  # (Stage 375) make land LANE=game: kept off the tooling lane
+        top = os.environ.get("LAND_WITH", "").strip()  # (Stage 1038) make land WITH=stage-M: boards only beside it
         place = train.enqueue(b, tip, trees.get(b, ROOT), int(pr) if re.fullmatch(r"-?\d+", pr) else None,
-                              lane if lane in train.LANES else None, red=red, behind=behind)
+                              lane if lane in train.LANES else None, red=red, behind=behind,
+                              **({"with_top": top} if re.fullmatch(r"stage-\d+", top) and top != b else {}))
         print(f"land: {b} at {tip[:9]} queued, {place} in the queue (tools/train.py queue); the conductor "
               + ("starts" if train.start_conductor() else "runs already") + f" (its log: {cache_dir()}/train.log)")
         if os.environ.get("LAND_WAIT", "1") == "0":
@@ -1587,8 +1768,12 @@ def start_refresh(primary, exclude=None):
 # (Stage 451) the land directory's files that are no branch's record: the queue (a list), the shares' follow-up
 # (tools/shares.py), the train's results and estimates; a refresh that read them as records of branches gone deleted
 # them, and failed on the queue, from 2026-12-08 on
-NOT_STATES = ("queue.json", "shares_follow.json")
-TRAIN_FILES = ("train.",)
+NOT_STATES = ("queue.json", "shares_follow.json", "main_known.json", "alarms.json", "smooth_blame.json", "timeouts.json")
+# (Stage 982; Watch and the inbox, 2026-12-23 15:05) the train's files, never a branch's record: a land's refresh unlinked
+# main-parts.<tip>...json while the game train was about to read it (check_pace --beside: FileNotFoundError), and the
+# eight stages were searched for whose with none at fault. main-floors (974) the same; and the cache's own main_known,
+# alarms, smooth_blame and timeouts (NOT_STATES) were forgotten at each land as branches' records
+TRAIN_FILES = ("train.", "main-parts.", "main-floors.")
 
 
 def a_state(f, s):
@@ -1846,11 +2031,49 @@ def self_test_798():
     assert released_copies_dropped(text, 675)[0] == text, "Stage N's own entry is never dropped"
 
 
+def self_test_1059():
+    """(Stage 1059) A land after the inbox queued the signed tip waits for that entry."""
+    items = [{"branch": "stage-7", "tip": "T", "signoff": 900}, {"branch": "stage-8", "tip": "U"}]
+    signed = lambda a, z: "Stage 7: signed off by the inbox, on the user's behalf (2026-12-23; inbox request 900)\n"
+    assert queued_by_signoff("stage-7", "S", items, signed) == "T"
+    assert queued_by_signoff("stage-7", "T", items, signed) is None, "the same tip: nothing to wait apart"
+    assert queued_by_signoff("stage-8", "S", items, signed) is None, "queued by its own land, not a sign-off"
+    assert queued_by_signoff("stage-7", "S", items, lambda a, z: "Stage 7: a fix\n") is None, "a change: queued again"
+    assert queued_by_signoff("stage-7", "S", items, lambda a, z: None) is None, "not an ancestor"
+    assert queued_by_signoff("stage-9", "S", items, signed) is None
+
+
+def self_test_1023():
+    """(Stage 1023) A game branch's pace held at its land by default; LAND_PACE_BRANCH=0 (the ARM job's swap): not."""
+    import tempfile
+    global LAND_PACE_BRANCH
+    saved, saved_b = os.environ.pop("LAND_PACE", None), LAND_PACE_BRANCH
+    try:
+        with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
+            tool, ran = os.path.join(d, "tool"), []
+            open(tool, "w").write("a")
+            run = lambda argv: ran.append(argv[2]) or 0
+            assert pace_held(["native/game/src/kc.cpp"], run, True, tool, os.path.join(d, "m1")) and "pace-hold" in ran
+            ran.clear()
+            LAND_PACE_BRANCH = "0"
+            assert pace_held(["native/game/src/kc.cpp"], run, True, tool, os.path.join(d, "m2")) and not ran
+    finally:
+        LAND_PACE_BRANCH = saved_b
+        if saved is not None:
+            os.environ["LAND_PACE"] = saved
+
+
 def self_test_676():
     """(Stage 676) The land holds the experiments' instructions where the branch can move them, once a build."""
     import tempfile
     assert pace_moved(["docs/x.md", "tools/x.py", "data/pace.json", "native/tests/t.cpp", "bench/verify/a.jsonl"]) == []
     assert pace_moved(["native/core/src/sim.cpp", "data/tables.json"]) == ["native/core/src/sim.cpp", "data/tables.json"]
+    assert pace_moved(["data/references.json", "data/references_todo.json"]) == [], "(Stage 1055) provenance alone"
+    tests = lambda f: (["    add_test(NAME x COMMAND y)", "# (Stage 1) x", ""], [])
+    build = lambda f: (["    add_test(NAME x COMMAND y)", "target_link_libraries(a b)"], [])
+    assert pace_moved(["native/CMakeLists.txt"], tests) == [], "(Stage 1065) test lines alone"
+    assert pace_moved(["native/CMakeLists.txt"], build) == ["native/CMakeLists.txt"], "(Stage 1065) a build line"
+    assert pace_moved(["native/CMakeLists.txt"], lambda f: ([], ["add_test(NAME x COMMAND y)"])) == ["native/CMakeLists.txt"]
     with tempfile.TemporaryDirectory() as d:
         tool, mark, ran, codes = os.path.join(d, "tool"), os.path.join(d, "mark"), [], {}
         open(tool, "w").write("a")
@@ -1902,6 +2125,8 @@ def self_test(args):
     os.environ["CHEM_APPROVALS"] = tempfile.mkdtemp(prefix="approvals.")
     self_test_798()
     self_test_805()
+    self_test_1023()
+    self_test_1059()
     os.environ["LAND_PACE"] = os.environ["LAND_CARRY"] = "1"  # (Stage 776: main's by default; held here when asked)
     self_test_708()
     self_test_503()
@@ -2149,6 +2374,27 @@ def self_test(args):
         got = records_remade(d, "stage-7", ["ksp"], lambda argv, cwd: (1 if argv[1:2] == ["verify"] else 0, "MOVED"))
         assert got[0] == ["ksp"] and "beyond its readings' resolution" in got[1][0] and g("rev-parse", "HEAD") == head, got
         assert records_remade(d, "stage-7", ["gone"], run2) == ([], [])
+        # (Stage 974) a refused floor: figures first; beside main's tip's survey of those over, once more, main's own said
+        refusal = ("check_pace: !! ksp: dearer than its record: at 100x: work_most 1.64 of the record's. Make it cheaper; a "
+                   "slower pace is the user's alone to accept (ask the inbox): then make pace-work ONLY=ksp WHY='...'")
+        def run4(argv, cwd):
+            if "--update" in argv:
+                ran.append(argv[-2:])
+                return (0, "check_pace: main's own: ksp: at 100x: work_most 1.64 of the record's (x)") if "--beside" in argv else (1, refusal)
+            return 0, ""
+        ran, asked = [], []
+        got = records_remade(d, "stage-7", ["ksp"], run4, commit=False)
+        assert got[1] == ["ksp: the pace floor not made: ksp: at 100x: work_most 1.64 of the record's (over the record's "
+                          "and, where measured, main's tip's by more than the margin)"], got
+        PACE_MAIN[d] = lambda ids: asked.append(ids) or "m.json"
+        ran = []
+        got = records_remade(d, "stage-7", ["ksp"], run4, commit=False)
+        assert got == (["ksp"], []) and asked == [["ksp"]] and ran[-1] == ["--beside", "m.json"], (got, asked, ran)
+        assert PARTS_MAIN_OWN.pop(d) == ["ksp: at 100x: work_most 1.64 of the record's (x)"]
+        PACE_MAIN[d] = lambda ids: None  # (main's not known: refused as before)
+        assert records_remade(d, "stage-7", ["ksp"], run4, commit=False)[1][0].startswith("ksp: the pace floor not made")
+        PACE_MAIN.pop(d)
+        g("reset", "-q", "--hard", head)
         # held to the kept record, then to a side's: ksp moved from ours, within main's (m)
         put("bench/verify/ksp.jsonl", "mine\n"); g("commit", "-qm", "ours"); head = g("rev-parse", "HEAD")
         tries = []
@@ -2172,6 +2418,32 @@ def self_test(args):
         assert marked_records("data/pace.json ksp\nbench/verify/ksp.jsonl ksp\ndata/times.json alum\n") == ["ksp", "alum"]
         self_test_597(d, head, g)
         self_test_600()
+    # (Stage 982) a land's refresh keeps the train's files and the cache's own; a branch's record is one
+    assert not a_state("/c/main-parts.dfa292f8b12c.alum-solubility.ab12.json", {"id": "alum", "parts": 4})
+    assert not a_state("/c/main-floors.dfa292f8b12c.alum.json", {"alum": 1})
+    assert not a_state("/c/train.protected.json", {"game": {}})
+    for f, j in (("main_known.json", {"at": 1, "known": [], "tip": "x"}), ("alarms.json", {"_checked": 1}),
+                 ("smooth_blame.json", {"at": 1, "blame": {}}), ("timeouts.json", {"x": 1})):
+        assert not a_state("/c/" + f, j), f
+    assert a_state("/c/stage-827.json", {"train": "queued", "train_at": 1}) and a_state("/c/stage-1.json", {"result": "ok"})
+    # (Stage 984) a crash run once more, then without main's figures beside; a stage's refusal run once
+    calls = []
+    def crash(n):
+        def run(argv, cwd):
+            calls.append("--beside" in argv)
+            return (1, "Traceback (most recent call last):\nFileNotFoundError: x") if len(calls) <= n else (0, "{}")
+        return run
+    PARTS_BESIDE["/s"] = "/c/main-parts.x.json"
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert parts_run(crash(1), "/s", "t", ["alum"]) == (0, "{}") and calls == [True, True]
+            calls.clear()
+            assert parts_run(crash(2), "/s", "t", ["alum"]) == (0, "{}") and calls == [True, True, False]
+            calls.clear()
+            refused = lambda argv, cwd: calls.append(1) or (1, "part 1: at 100x: work_all 1.26")
+            assert parts_run(refused, "/s", "t", ["alum"])[0] == 1 and calls == [1]
+    finally:
+        PARTS_BESIDE.pop("/s", None)
     print("land: self-test ok")
     return 0
 
@@ -2201,6 +2473,8 @@ def status(args):
 
 
 def main(argv):
+    if argv[:1] == ["queue-signed"] and len(argv) == 4:  # (Stage 1018) BRANCH TIP REQUEST: by the inbox's sign-off
+        return queue_signed(*argv[1:])
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("command", choices=["check", "pre", "land", "status", "results", "refresh", "remake", "self-test"])
     p.add_argument("--no-push", action="store_true")

@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.958.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1073.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -746,7 +746,9 @@ reactions to the step, gas activities, affinity and the affinity factor.
   state, within the extremes it began with (Stage 100: a sealed cell, whose energy is no straight line in its
   temperature; Stage 155: every cell, within half of T1's slack, as a thin layer the circuit has heated with the gas its
   electrode made; Stage 419: a sealed cell within half of T1's quanta, its heat rounded to whole ones, so a speck sealed
-  over a thermometer's mercury, a few quanta of its vapour at 9 K a quantum, runs none of its network short). (Stage 178, `docs/TDD_178_HEAT_FORETOLD.md`) **A cell at a boil keeps its temperature as heat
+  over a thermometer's mercury, a few quanta of its vapour at 9 K a quantum, runs none of its network short).
+  (Stage 1016) It begins from each cell as the step's circuits left it, their heat and matter in it.
+  (Stage 178, `docs/TDD_178_HEAT_FORETOLD.md`) **A cell at a boil keeps its temperature as heat
   comes, and the solve takes it so.** As a step begins each cell's share of the last step's conducted heat that its
   fast equilibria hid is found from that step's own flows (a boil's, an evaporation's, a condensing's: taken the
   same way as the heat, and no more than came; a save holds the flows, so a loaded lab foretells as the saved one
@@ -1389,6 +1391,32 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   saved). A layer's bottom, middle (by volume) and top heights, and the area across each interface, come from it,
   so a conical flask's narrowing is in its diffusion, conduction and mixing; a column given none is a cylinder of
   its floor's area.
+- **Cells and profiles: one model, everywhere** (the user, 2026-12-23: "nothing may create many cells to simulate the
+  interaction of two; one cell with a profile, or two layers with a gradient on their link"; "Yes, profiles as
+  few-parameter shapes, make it a rule. However - I think it's also required that cells are created when profiles fail
+  to be realistic. ... The changes on a centrifuge are the bounds of the cells, their internal profiles, their
+  connections, and merging and splitting - just like anywhere in the code. Do we really need special treatment? Can't
+  we just use the same model which works everywhere else?"; Stage 1048).
+  - **Minimal, and realistic** (the user, 2026-12-23: "I do believe that layers, cells and profiles should be minimal and have minimal representations. I just don't want to overcomplicate any of them while being nonrealistic."). The fewest cells, the fewest profile parameters and the
+    simplest connection that stay realistic: a cell or a parameter is added only where a measurement shows the simpler
+    form misses its limit, that limit written first. Each split test and each shape family names the measurement that
+    justifies it.
+  - **A cell's state is its bounds, its whole numbers, and a few-parameter internal profile of a known shape.** The
+    shapes are: uniform; Boltzmann's exponential or Mason–Weaver's modes in a field; an equilibrium's own solution
+    (CsCl's self-formed gradient); a Gaussian band (Meselson–Stahl–Vinograd); erfc at a front. Transport, readings by
+    height and reactions are computed on the shape, in closed form or by quadrature whose points hold no state. A
+    stored fine grid that evolves freely (a profile of hundreds of parts) is cells under another name and is not used.
+  - **A link carries the gradient between two cells** (Stage 909's age, an erfc overlap). A steep front is the link's,
+    never a reason for cells.
+  - **A cell splits only where its shape cannot hold its state, by a test that is measured:**
+    - a new phase;
+    - a dispersed phase packing into a pellet, bed or cream (a packing fraction from a source, random close packing
+      for spheres);
+    - immiscible liquids parting by their miscibility;
+    - the shape's own fit residual past a bound written before the numbers (two bead bands: two cells).
+  - **It merges where one shape fits both.** Never by steepness alone.
+  - **No path is special:** a centrifuge is a stronger body force in the same transport law. CC1 (§18) holds a column's
+    cell count to these events: a pour landing, a new phase, a packing, a parting, a shape's failure, a merge.
 - **Grown as it needs.** A vessel starts as one cell. A column with no spare layer, where a steep step wants one,
   grows by four empty layers under its bottom at the next step's start (from the state alone: a saved lab grows as
   an unsaved one); one a gentle pour needs grows the same way. Emptied layers stay as spares (a world's cell ids are
@@ -1633,6 +1661,7 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   through it over the steady means' difference drawn toward the glass's own admittance there, `g` the `K A m` of the
   glass on each side, as the two means meet: `G = max(0, (q d + λ g) / (d² + λ))`, `λ = (q / g)² / 4`, continuous, never
   past 1.62 g, nought where heat and difference disagree), what lies on the wall
+  (Stage 992: a split within a picometre of a stretch's end is that end, so no sliver of wall is cut between them)
   (its knots' temperatures) and the drawing. The split follows the level: once it is a millimetre off, the strip's
   glass and what lies on it move between the two cells by `transfer`, along the one edge that may carry glass
   (`Edge::glass`), before the step (a transfer opens the step's ledger, which locks every edge's setting until the
@@ -1898,6 +1927,20 @@ partition's length that chord (`split_chord`).
   one's σ is 1, an unlisted crossing one's the membrane's own. `visking` (regenerated cellulose dialysis tubing):
   Ginzburg and Katchalsky's L_p and sucrose's σ 0.163 and ω (docs/DATA_SOURCES.md, Membranes (Stage 882)), so sucrose
   leaks: the water it draws rises and then falls back as it comes to either side alike. P_s held at 25 °C's (§20).
+- **A membrane between two vessels** (Stage 900, `docs/TDD_900_MEMBRANE_BETWEEN_VESSELS.md`; T-Y1-3, the inbox's
+  request 541): a vessel's mouth (its open floor, a thistle funnel's bell) tied over with a membrane and stood in another
+  vessel's liquid (`CellMeta::Mouth` on its top: the vessel it stands in, the mouth's height there and its area, and the
+  membrane's terms, those of a divider) joins the two columns by membrane edges (`LinkKind::Membrane`), kept as either's
+  layers change. Each step (after the sides, held off with the column's process) the mouth's facing pair crosses by the
+  split vessel's same law (`native/core/src/membrane.cpp`): the inner's lowest liquid layer and the outer's layer at the
+  mouth's height; the pressure across, the outer's head from its surface down to the mouth less the inner's from its
+  surface to its floor, each by its own field (and each top's gas pressure where it is sealed); the water's stiffness
+  from each column's area at its surface; the solutes each at its own σ and P_s. So a thistle funnel of sugar solution,
+  tied with Visking and stood in water, draws water up its stem until its head stands against the osmotic pressure, then
+  lets it fall back as the sugar leaks (`data/benches/osmosis.json`). Each column is weighed with its floor where it
+  stands. M13 off: the solution crosses whole by the heads (the porous limit). No heat crosses the membrane (§20).
+  In the lab: `{"do": "tie", "item": ID, "membrane": NAME}` and `untie`; `stand` takes `at_mm`, the mouth's height
+  over the outer's floor (a tied vessel 10 mm by default); a tied vessel is refused a divider, a cap and pours.
 - **In the lab**: a vessel's layers are both sides' (its whole, its fill, its contents); its view lists its left's in
   `layers` and its right's in `layers_right`, each from the film down, and `split` (the left's share); a burner heats
   each side's lowest layer through its share of the floor, each ring meets each side's layers on its arc of the wall;
@@ -2684,6 +2727,8 @@ at PHREEQC's measured constant: 0.1 mol/kg of the acid holds 0.073 mol/kg of bis
 - **The indicators** are weak acids whose forms absorb as measured (their spectra read from published plots):
   phenolphthalein colourless to pH 8, pink above 9.5; bromothymol blue yellow, green near 7, blue; methyl red red to
   yellow about 5. Each is a trace beside what it reads, and in pure water a trace of it is itself the acid.
+- **Bromine and chlorine water** (Stage 898, `docs/TDD_898_BROMINE_AND_CHLORINE_WATER.md`): each dissolves by Henry's law and reacts with water to HOX, H⁺ and X⁻; bromine binds bromide as Br₃⁻
+  and Br₅⁻; chlorine displaces bromine, and bromine iodine. Fast equilibria by the NBS tables, coloured by measured spectra.
 - **A salt dissolves at transport's pace and saturates its solution at its measured solubility** (NaCl 6.16 mol/kg,
   KCl 4.77, NaHCO₃ 1.22, the decahydrate 2.79, KHP 0.558 at 25 C).
 - **H⁺'s heat capacity** is on the ions' footing (−216.35 J/K mol, the shift every ion's has from NBS's): water's
@@ -3233,7 +3278,7 @@ carries the heat, so a piece of wall that takes the heat `dQ` (§7) takes the so
 
     dm/dt = 0.55 Pr dQ Y / (c_p T)
 
-`Y` the share of the gas just under it that is soot, as that flame is solved under a floor (§12.5: by its gas, its air,
+`Y` the share of the gas just under it that is soot, as that flame is solved under it on the bench (§12.5, Stage 648: by its gas, its air,
 its height and how far from the middle), thinned by what was laid before it on its way out and up; the properties at the
 film's temperature. So the base blackens most and the sides fade upward; a blue flame, with no soot, lays none. It is
 carbon of the gas it burns, `CH4 + O2 → C + 2 H2O`, made in the flame's zone and laid in the ring's cell as graphite, at
@@ -3910,7 +3955,7 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
 **Boiling over** (Stage 768; `src/lab_boilover.cpp`, `docs/TDD_768_BOILING_OVER.md`; T-MISHAP-2, R-MISHAP-1; the
 design asked of the inbox for the user, q222, A in all four, 2026-12-22). A boiling liquid holds its own rising vapour:
 it swells, and a narrow vessel heated hard swells past its brim and boils over (the classic test tube held over a
-Bunsen). Bumping (a superheated liquid that flashes) and foam (a surfactant holding the bubbles) are rows of their own.
+Bunsen). Bumping (a superheated liquid that flashes) is a row of its own; foam (a surfactant holding the bubbles) is Foam's, below.
 - **The swell** (Zuber and Findlay's drift flux): where the vapour crosses a bore at `j` (its volume a second over the
   section), it takes `a = j / (C0 j + v)` of the volume, C0 = 1.2, `v` the faster of a bubbly flow's drift `1.53 (g σ Δρ
   / ρ_l²)^¼` (Harmathy: 0.24 m/s in water at 100 °C) and a slug's in a narrow bore `0.35 sqrt(g D)`. The vapour is what
@@ -3967,6 +4012,27 @@ boiling, and then boils at once, throwing its liquid up.
   its warnings, its boiling point last read, its swell's share and its time.
 - **Not yet**: a liquid other than water (its own hold and its own air), a vessel's own glass (scratched glass holds air
   longer), the air's slow return into cooling water (none sourced: a boiled flask stays degassed until filled again).
+
+**Foam** (Stage 881; `src/lab_boilover.cpp`, `docs/TDD_881_FOAM.md`; T-MISHAP-4, R-MISHAP-1; the design asked of the inbox
+for the user, q516, A, 2026-12-23). A soap in a boiling liquid holds its steam's bubbles up as a foam on it: a strong
+soapy water boiled hard foams over its brim long before its water alone would boil over.
+- **How much** (Bikerman's foaminess): fed by the steam rising out of its surface and collapsing at one lifetime's rate
+  (first order), the foam grows toward the steam's flow times its lifetime, at that rate. The lifetime is a 1 wt% sodium
+  dodecyl sulfate foam's half-life at 100 °C over ln 2 (Thakore et al. 2021: 6.0 min, 519 s), as far as the soap
+  reaches its critical micelle concentration in that water (Stage 605's: its counter-ions', its temperature's), all of
+  it past it; no soap, no foam. Its gas share 0.95 (their foams'). A vessel's foam is state (saved; a reading, not in
+  the digest): with the flame off it collapses in its own time.
+- **Its room**: on the swollen liquid (Boiling over, above), under the brim's hold, its gas taking room (its films are
+  its liquid's, already counted: the swell gains its gas share of it). What has no room passes the brim and runs over:
+  the swell gains its liquid's share of it, which the kernel's overflow lets go down Stage 264's way, as a boil-over's.
+- **Seen**: the top of the swollen contents as deep as the foam, drawn white.
+- **Warned of, never refused**: before it boils, heated hard enough that its foam would pass its brim, "heated this
+  hard, the beaker foams over once it boils: it holds 150 mL, and its soap's foam runs over however little it held";
+  its foam within 1 cm of its brim, "the foam on the boiling beaker is 0.6 cm from its brim"; and when it foams over,
+  the event "foamed over" and the notice "the beaker foamed over at 41.5 s".
+- **Not yet** (`data/simplifications.json`, `foam_from_a_lifetime`): the room's pressure's own lifetime (Thakore's
+  lowest is 100 psi), steam condensing in the foam, a lifetime under the CMC that is not a straight line, a foam's
+  drainage and coarsening up it, foam that runs over as a foam, other soaps, starch and proteins.
 
 **Steam over a mouth** (Stage 369; `lab/cloud.hpp`, `docs/TDD_369_STEAM.md`; R-LIQ-7, R-LIQ-8; asked for by the
 user, 2026-12-03, its scope 2026-12-09: steam, the cloud general, fumes and smoke the next stages). What an open
@@ -5282,6 +5348,29 @@ of every ray through its area, and its colour is their average (a box filter).
   - **An outlet's stream** (a burette's and a pipette's tip, a funnel's stem, a filter crucible's)
     falls from its tip, the vessel's foot on its axis, at the speed its bore gives what runs, onto
     the middle of what stands under it.
+  - **What it brings, where it lands** (Stage 716, `SM1`; `docs/TDD_716_STREAK.md`; the inbox's q197 C; the user's
+    look, q241: "textures of colored drop plumes slowly mixing, simulated like we simulated the flames"; q257, q273,
+    q277). What a drop brings mixes in the lab at once by its own landing (Stage 51), and a stirred vessel's layers
+    blend in their time (Stage 697); the screen draws it as it is before it has: the drop's plume, solved. Built
+    ahead as the flames are (`chem_plumegen`, `data/drop_plume.json`, `lab/drop_plume.hpp`): an incompressible flow
+    about the drop's axis, Boussinesq, the drop's liquid carried in flux form (none made or lost), started just under
+    the surface as the vortex ring its landing makes (a sixth of its landing speed, Peck and Sigurdson), at 19 cells a
+    drop radius; what a view sees its Abel projection, each of four bands of the drop's share (1, 1/4, 1/16, 1/64) its
+    column along the line of sight, on a grid of 64 across its half width and as fine down, at its landing and 47 ages
+    log-spaced. Lengths scale by the drop's radius a, times by sqrt(a / g'), g' = g (rho_drop - rho) / rho; what does
+    not scale is run: its buoyant Reynolds number sqrt(g' a) a / nu (8, 25, 60), its ring's start over sqrt(g' a) (3,
+    15), its floor in its radii (8, 16, 32): 18 runs, each drop the nearest in their logs. Each drop that lands (as
+    the lab's count of what landed grows while its tip drips; several in one step one plume of all of them) is drawn
+    by its age between its run's frames, its floor the vessel's, on the vessel's axis, stretched up to a twentieth and
+    leaning a little (its own); a vessel's drops summed on a grid over its liquid. It comes in over `ARRIVE_S` of the
+    lab's time, and fades as the vessel blends it (1 - 0.05^(t / theta) after t s, theta Stage 697's time by its
+    stirrer as it turns or by the landing's own power, the shorter) and over its run's last fifth. Its colour is the
+    kernel's: the lab's mixes of the drop's liquid and the liquid it lands in at the bands' shares, each taken to its
+    balance by the solve that settles a cell (Stage 161), changing nothing (`Lab::mixed`); each band read by its
+    column's share of a ray's chord through the liquid (an absorbance is linear in what absorbs). So a base's drop
+    sinks pink as a ring into an acid with phenolphthalein and is gone as the flask blends it, though the flask as a
+    whole stays acid. None for a stream (the next stage's), a drop lighter than the liquid (it lies on top), a split
+    vessel.
 - **Beyond the screen** (Stage 30; Stage 33). A ray may land past the screen's edges (a turned
   vessel throws rays far): the wall's table has a row over the screen's rows and one under them,
   and cells to the left and to the right, all the room's wall beyond the screen (above). Far off
@@ -5592,6 +5681,14 @@ drawn on the layer nearer the eye, in front of the other's glass and liquid.
   first): its axis stands at `-layer × gap + depth`, in both tracers, and a flat thing's plane with it.
 - **A body may stand in another** (`OpticsBody::within`: the index of the one it stands in). It is on that one's layer
   at its depth (the lab's `stand`: a test tube in a beaker, in an ice bath).
+- **A pixel holds four bodies** (`MAX_LAYERS`, the GPU's and the truth's alike). One more is left out of its path; the
+  truth counts each such pixel (`lab::optics_dropped`, Stage 648), and a test holds a bench's pixels to none, so a
+  fifth body fails a test instead of showing pale. **A flame is one body** (Stage 648, `docs/TDD_648_WHAT_A_FLAME_MEETS.md`
+  §10): its mantle the body itself, its soot and its inner cone its parts (`FLAME_PARTS`: each part's spectra, its
+  field's channel, its scale), one loop reading every channel of its field and combining them at each wavelength in the
+  order the three stacked bodies had (mantle, soot, inner cone), equal to them to rounding; so a flame takes one of a
+  pixel's four whatever stands over it (a crucible over a lazy Bunsen with its soot film laid: the crucible, its film,
+  the flame, the triangle).
 - **A vessel complex** (Stage 114, `docs/TDD_114_PASS_COST.md`; the user's rules): the glassware of one layer that
   stands in one another or whose rectangles on the screen overlap (a tipped vessel by its turned box), four bodies at
   most, by how deep each stands and then as given. A body made to no standard (a pour's stream's piece, a plain
@@ -5985,24 +6082,43 @@ draws the same flame at the same moment:
 - **The Godot host**: the push constant is at its 128 bytes, so its word for whether the phase moved is now a
   float (`phase_step`): −1 if it did not, otherwise the span. The C API gains `cg_optics.phase_span`.
 
-**Under a floor** (Stage 320; `docs/TDD_320_FLAME_FLOOR.md`; `docs/DATA_SOURCES.md`, "A flame under a floor (Stage
-320)"). A flame that meets what stands over it spreads along its bottom, as a Bunsen's flame spreads under a gauze:
-- **Solved ahead** (`chem_flamegen`): each Bunsen rung is solved again with a cold wall across its top at `floors`
-  shares of its free box's height. At the wall: no flow through it, no slip along it, no flux of pressure or of its
-  scalars; the expansion's sponge at the side, where the gas leaves; a domain `floor_across` bore radii wide. No
-  flame lives within half the quenching distance of the wall (`quench_mm`): the mantle's, the soot's and the inner
-  cone's light fade to nothing across it, the hot gas does not. (Stage 616, `docs/TDD_616_FLAME_MEETS.md`) The spirit
-  burner's ladders, each fuel's, are solved again at the same shares: its wick up, its flame reaches what stands
-  over it.
-- **Read at the gap** (`flame_field::at(kind, param, gap)`): at a share of its free box's height of 1 or more, the
-  free field as it is; under it, between the free field and each floor's, bilinear in the parameter and the share;
-  under the last floor, the last's. Its box's top is the floor. A smooth change of the gap is a smooth change of the
-  flame (R-LIQ-8).
-- **The floor** (`Ui::Impl::flame_gap_m`): the lowest bottom of what stands on the bench over its free flame (a beaker
-  on its gauze, a crucible), the rule `flame_open` already cut its box by; to a 20th of a millimetre. (Stage 557, the
+**What a flame meets** (Stage 648, T-BURN-11b; `docs/TDD_648_WHAT_A_FLAME_MEETS.md`; `docs/DATA_SOURCES.md`, "What a
+flame meets on the bench (Stage 648)"; before it **Under a floor**, Stage 320, `docs/TDD_320_FLAME_FLOOR.md`). On the
+bench a vessel over a burner stands on a tripod's wire gauze, a crucible in its pipeclay triangle, and either's bottom
+is at one gap over the burner's mouth (`bench_gap_mm`: the screen's, 54.45 mm over a gas burner, 51.05 mm over a spirit
+burner's wick). A flame that reaches it spreads under its bottom, curls up a crucible's sides and is held under the
+gauze beside a beaker, its gas passing it:
+- **Solved ahead** (`chem_flamegen`): each rung whose free box reaches its burner's bench gap is solved again under
+  each (`bench`; `flame_field::Over`: GAUZE, CRUCIBLE): a body as the glassware draws it (inbox question 116: a 250 mL
+  beaker, whatever stands on the gauze, 70 mm across and 95 mm high; the crucible from its 30 mm base out to its 50 mm
+  rim 31 mm over it, open air over its rim), its bottom at the gap, its faces holding no speed, its cells taking their fluid
+  neighbours' scalars (no flux into it); beside the beaker the gauze, a layer at the gap taking the pressure
+  K = (1 − a²)/a² (A Re^−P + B) of half the gas's density times its speed squared (Azizi 2019, eq. 12: `wire_gauze`, a
+  laboratory gauze of 10 mesh, 24 SWG iron wire), its loss taken implicitly in the speed. No flame lives within half
+  the quenching distance (`quench_mm`) of the body or (both sides) of the gauze: the mantle's, the soot's and the inner
+  cone's light fade to nothing across it, the hot gas does not. The domain is open at its top, `above_mm` over the
+  bottom (at most its free box's top, at least `over` bore radii over the bottom; a rung whose box reaches that top,
+  its light cut flat there, is solved again with it a quarter over its free box's top: `Bench::capped`), `floor_across` bore radii wide (a
+  crucible's `side` radii past its side). Its columns (Abel's, `seen_columns`) are seen to the body: a line of sight that
+  meets it holds the light in front of it alone, the light behind it hidden. A rung whose free box is short of the gap
+  is its free rung (`Kind::floors`, each list as `rungs`). Stage 320's floors, a cold wall across the top at four shares of the free box's height, are
+  retired: nothing on the bench stood at another gap.
+- **Read at the gap** (`flame_field::at(kind, param, gap, over)`, `box_at`, `under_share`): at its free box's height or
+  more the free field as it is; at the bench's gap the one solved under what stands there; between the two the free
+  field and that one mixed by the gap's share of the way down (a vessel set down onto its tripod: a smooth change,
+  R-LIQ-8, SM1), eased in over the first `bench/tip_mm` its free tip passes the bench's gap (a rung short of it is its
+  free rung: without the ease the field leapt where a valve or a burning carried the tip past the bottom). A free flame
+  short of the bench's gap is read free.
+- **The floor** (`Ui::Impl::flame_gap_m`, `flame_over`): the lowest bottom of what stands on the bench over its free
+  flame, to a 20th of a millimetre, and what it is (a crucible: CRUCIBLE; anything else: on a gauze). (Stage 557, the
   user) Only what is on the flame's own layer: what is in hand, or on its way from the hand, is before the flame, not over
-  it, and does not flatten it (a flame flattens at once where something is put over it). The field is made
-  again only where the parameter or the gap moved.
+  it. What stands over a flame stands at the bench's gap: `Ui::flame_floor` holds every glass the bench has over a Bunsen,
+  and a beaker and a crucible over every other burner, to it (the tests; a lower floor, a lit burner carried under a
+  glass, reads the bench's). The field is made again only where the
+  parameter, the gap or what stands there moved.
+- **The soot under it** (`flame_field::soot_under(kind, param, along, over)`, §11 "Soot"): the rung under what stands
+  over it at the bench's gap, just under its bottom, whatever gap the lab's heat is calibrated at; up a vessel's side
+  the gas that left its base's edge (the lab's `lay_soot`).
 - No column is under nought: the scheme's undershoot at a sharp edge (soot's, most under a floor) is clamped where the
   grid is written.
 
@@ -6334,6 +6450,13 @@ cabinet, unlimited). Items:
   - It changes nothing in the world: it carries no heat (§20 `rack_carries_no_heat`), and what it holds stands on the
     bench (its foot plate is not under it). It is in the report (each place and what it holds) and saved; its places
     are digested (what holds what is the lab's state).
+- **black card** (Stage 945; `docs/TDD_945_BLACK_CARD.md`; the inbox, question 609 A): a black matte card on a foot,
+  `black_card` in the supplies, with six places before it as a rack has (`load {black_card, item, place?}`, `unload`,
+  held and let go by the rack's rules; a tube up to the rack's hole across). It is 6 squares wide and 5 tall (20.4 by
+  17 cm, a test tube's height). **The card is a body of the optical pass**: an opaque slab of the surface `black_card`
+  (a flat black paint's measured reflectance, 0.047: `docs/DATA_SOURCES.md` "A black card") behind what stands before
+  it (a depth farther from the eye than its tubes' axes, and given to the scene before them), its foot's rail under
+  them. So a faint white precipitate in a tube on it shows against black. Nothing is painted on the room's wall.
 - **centrifuge** (Stage 468, T-SEP-3; `docs/TDD_468_BENCH_CENTRIFUGE.md`): a bench centrifuge, a Hettich ROTOFIX 32 A
   with its swing-out rotor 1619 (`data/centrifuges.json`, from the maker's operating instructions and data sheet: six
   places for 15 and 50 mL conical tubes, 500 to 4000 rpm in steps of 100, 2701 × g at its tubes' tip, 151 mm from
@@ -9823,7 +9946,14 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
   never sped up); each vessel's rates move to the frame's over 0.1 s, so nothing heard changes at once (SM1's rule for
   the picture); paused, the sound glides to silence as the picture stands.
 - **Placed by the bench**: each vessel panned by its footprint's middle, the bench's left end to its right, at equal
-  power. The listener 0.5 m from the bench; 0.1 Pa written as full scale at full volume.
+  power. The listener 0.5 m from the bench; 0.1 Pa written as full scale at full volume. (Stage 948) On the screen,
+  heard by two ears instead (below).
+- **Two ears at the cursor** (Stage 948, `docs/TDD_948_TWO_EARS.md`): the listener stands in the room 2 m in front of the
+  bench, at the cursor's place across it and its height (the bench's middle while the cursor is off it), its ears
+  0.15 m apart. Each source (a vessel by its footprint's middle; a burner under a vessel by that vessel's) is heard by
+  each ear at its own distance (pressure as 0.5 m over it), late by its distance over the speed of sound, the far ear
+  shadowed by a sphere's head (Brown and Duda); the room's reverberation 0.6 s behind it all. Moving the cursor moves
+  the ears, gliding, never a step; nothing sounding, the room dies to exact silence (AU1).
 - **The player's volume and mute**: one volume (chem-settings/1 `volume`, 0 to 1, default 0.5; its gain the square)
   stepped a tenth by the settings' − and +, and mute (`mute`; the settings' button, or **M** on the keyboard), both
   kept between runs; the gain moves to them over 0.03 s.
@@ -10161,6 +10291,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | B1 | A vessel's bubbles lie in its liquid: they end from its floor to its surface, their extinction and holdup are no less than nothing and the holdup under one, and the heat its steam bubbles take is no more than its floor took (Stage 45) | exact | 45 |
 | L1 | A vessel's column holds together: the layers in use are one run under its top (each side's, Stage 112) (nothing under an empty layer), its top is no larger than the vessel, and the column holds no more than fits in it, each layer's at its temperature (Stage 47; 67) | exact | 47, 67 |
 | L2 | A vessel split side by side is a left and a right column under its one top, every layer of each on its column's side at its share, the two shares the whole; neither side holds more than its share of the vessel while the other holds anything; a side edge joins two layers of one vessel on its two sides (Stage 112) | exact | 112 |
+| L3 | A column's mouth set in another's liquid is into another vessel's top, neither split nor frozen, at a height within it, its area and its membrane's L_p above nought; an open membrane edge joins a cell of such a mouth's column to a cell of the column it stands in, liquid alone, never a column's edge or a side's (Stage 900) | exact | 900 |
 | H3 | A liquid's surface does not jump (Stage 165; `lab/surface.hpp`, `lab/contents.hpp`; R-LIQ-8). As a vessel fills, a hundredth of its volume at a step, where its surface stands at its middle and at its edge and how far it reaches each move by no more than half again what a level surface's moves and a little (0.01 cm, 0.02 cm, 0.04 cm and a hundredth of its reach); a pool comes to its floor's end and goes over to the level surface with no step (Stage 215: upright, one surface whose foot slides along the glass, as a round-bottomed flask, a test tube and a beaker fill from a drop: each step within half again what a level surface's middle and its cut's half width move, and a little); as a vessel turns, 0.004 rad at a step, each end's edge moves by under 0.02 cm. For water, mercury and a liquid that spreads | as stated | 165 |
 | H4 | A block is held where it froze until it melts (Stage 661; §11 "A block melts from its faces"; `lab::check_H4`). Between two views of a vessel, a block is off its floor only once it has let go of its glass, and it lets go only in a step where its solid fell with liquid beside it; the self-test corrupts each | exact | 661 |
 | H2 | A pile is no steeper than the angle of repose and stands on its flat section; a vortex is no wider than the liquid's surface and no deeper than the liquid under its middle (Stage 30) | exact | 30 |
@@ -10364,6 +10495,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A pour's stream (Stage 51): a free round jet's entrainment (Ricou and Spalding's, from gas jets far from their nozzle) and a forced fountain's reach, from where it lands; all of its kinetic energy work on the column at Linden's 0.2 | A stream a few centimetres long in a beaker is near its nozzle and confined, ± 30%; the energy that stays in the layer it lands in is counted as if it reached the interfaces below, so a pour mixes at most as much as it could |
 | Stirring a column (Stage 49): the mixing efficiency a constant, Linden's maximum (0.2); the stirring's work spent from the bottom up, at the interfaces alone | A weakly stratified column mixes faster than it would (its efficiency would be lower); the layer the stirrer stirs deepens up the column, the top's mixed last |
 | Blending (Stage 697): a stirred vessel blends in Grenville and Nienow's time (a baffled tank's turbulent law at H/T about 1, from a book read as Fořt and Jirout quote it), the game's stir bar taken as an impeller of its length; a column's layers relax to their hub's mix, each layer whole; a reading takes its vessel's whole (a probe in one layer is a later stage) | A stir bar in an unbaffled beaker swirls more than it blends: no measured blend time for one was found, and a real beaker likely blends slower; tall or squat liquids (H/T far from 1) blend in the same law's time; a pour's jet keeps its own law (Stage 51) |
+| A drop's plume where it lands (Stage 716): drawn by the screen, not held by the kernel (which mixes what lands at once, Stage 51); solved ahead about its axis (no swirl, no splash or crater, no air it takes in), at the nearest of 18 runs, scaled by its radius and time; on the vessel's axis, its floor the vessel's, clipped at its wall; varied a little per drop (stretched, leaning); fading by the blend time, not by its own mixing; the liquid outside it drawn as the lab's whole, not short of what it holds; its mixes at the liquid's temperature, no heat of mixing, taken again each half second of the screen's clock; none for a stream, a lighter drop, a stirred flow solved or a split vessel | A real drop's ring breaks into fingers and swirls, lands off the axis and is swept by a stirrer: drawn as a round plume sinking where it lands; its colour outside it is the vessel's as blended, a little ahead of it. A kernel-held unmixed share is T-SEP-17 |
 | One temperature per vessel (a vessel of no standard shape; any vessel while it is mixed) | The whole flask reaches the solid's temperature in stage 1; heat losses are overstated |
 | Constant heat capacities | A few percent over the demo's temperature range |
 | Activity coefficients change with temperature to second order about 25 °C, fitted from 0 to 100 °C; pairs with no source keep their 25 °C values; CuSO₄(aq)'s `Hf`, `S°` and `Cp` are fitted to its solubility | NaCl's ln γ± is within 0.012 (1 % in γ±) of PHREEQC's pitzer.dat from 0 to 100 °C up to 6 mol/kg. The heat of dilution's own heat capacity is constant at a composition. Past an ionic strength of 10 the temperature terms are the edge's. Some twenty pairs (NiSO₄, ZnSO₄, (NH₄)₂SO₄, the acetates, most phosphates, the ammines) have no temperature source. CuSO₄'s solubility is within 3 % of the handbook from 0 to 100 °C in water alone (rms 1.9 %) |
@@ -10377,6 +10509,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | The indicators' ionisation has no heat (none read) and phenolphthalein does not fade in strong base (Stage 64) | Their colours do not move with temperature; phenolphthalein in 1 mol/kg NaOH stays pink, where a real one fades over minutes |
 | The salts grow at copper sulfate's pentahydrate's rate (Stage 64, a stand-in); sodium acetate's trihydrate and the phosphates' hydrates are not in the tables | A solution boiled down or cooled crystallises them at a rate no measurement gave; saturated sodium acetate comes out anhydrous |
 | Ammonia and carbon dioxide at Henry's equilibrium with the gas in their cell (Stage 64) | An open vessel's headspace trades with the room at its mouth (Stage 50); what is dissolved meets the headspace at once, where a real surface takes minutes |
+| Bromine's and chlorine's reactions in water are at their balance at once, and there is no liquid bromine; BrCl, Cl3-, chlorate and bromate, and the light that slowly turns chlorine water to acid and oxygen, are left out (Stage 898) | Chlorine takes a few hundredths of a second to react with water at 25 C, longer in the cold; bromine past its solubility, 34 g/L, stays dissolved here; bleach kept hot, or bromine in base, would go on to chlorate and bromate; bromine's solubility in 1 mol/L of bromide is 8 % low |
 | Copper's hydrolysis to CuOH⁺ alone (Stage 63); no dimer Cu₂(OH)₂²⁺; one basic copper sulfate, brochantite (Stage 256) | 0.5 mol/kg copper sulfate reads pH 4.8, a real one about 4. The dimer, at MINTEQ's constant with no interaction parameters, held most of the copper in a solution boiled down, so it is left out. Brochantite, Cu₄SO₄(OH)₆ (Stage 256), grows only on crystals of its own, which a solution dried out gives it: a solution with too little base gives the hydroxide, where a real one gives the basic salt; antlerite and the other basic salts are not in the tables |
 | Past an ionic strength of 20 mol/kg the equilibria among dissolved species alone stand (Stage 63); no reaction takes a solution past it (Stage 85, Stage 256); at it, a solution's crystallizations are at their balance (Stage 256) | A solution boiled nearly dry gives up its salts as the tables' solids and its water leaves, a few passes a step, down to a film of picograms; a salt with no solid in the tables (lithium chloride) is boiled down to a syrup at that strength and no drier, heating on with its water held; a salt more soluble than that dissolves no further (ammonium nitrate above 12 °C: 20 mol/kg, a real one 24 at 20 °C) |
 | Copper hydroxide turns to oxide at the dry solid's rate, in water too (Stage 44) | In a strong base the real one dissolves as Cu(OH)₄²⁻ and comes back as the oxide in minutes; here a boiled suspension takes half an hour, as in water |
@@ -10412,8 +10545,8 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A heap of mixed powders has the mass-weighted mean of their reflectances | Real powders mix darker than that |
 | Haze is single scattering, the light it turns back crossing its liquid to the mean depth of a first scattering: half a chord where it is thin, a scattering length where it is thick (Stage 316; its optical depth read to 16 at most) | A stirred suspension's colour is approximate (light scattered many times in a cloud is taken by its liquid more than once); its opacity follows the particles' count and size; a cloud thicker than an optical depth of 16 shows its liquid's colour through a sixteenth of its chord, not less |
 | A Bunsen burns methane, as it comes, to carbon dioxide and steam (Stage 514): a share of its burnt gas's heat goes into what stands over it by one law, a stagnation point's coefficient falling along its floor and sides, calibrated to one measured pot; its valve opens its gas, and its collar the share of the air its gas draws in (Stage 523), the same whatever the gas | Natural gas is taken as methane alone; what a low flame gives a pot is over-read by some 7 % of its heat and a full one's under-read by some 5 %; all of it enters the glass at the lowest ring, where a real flame heats the sides too; no gauze's own heat; a flame always burns whole (no carbon monoxide), however little air is left in the room's share of it; struck back, its barrel stands at the room's temperature however long it burns there, and its air is what it was; it lifts off nowhere short of going out (Stage 531); its hottest place over the inner cone is not followed, only how wide and how fast its burnt gas comes; a weaker burner (a bench's gas_ml_min) is drawn as large as a Bunsen's |
-| A yellow flame's soot goes to the glass over it as its heat does (Stage 538): drawn down the gas's fall in temperature, its share of the gas as that flame is solved under a wide flat floor, and laid on each ring of the glass's outside as carbon of the gas burned | The share of soot in a methane flame is good to some third (Stage 535), and is that under a floor wider than the glass; the sides take the floor's share at the same distance from the middle; a gauze catches none of it; only a vessel of glassware over a Bunsen takes it, not a spirit burner's, a rod or a loop; it does not slow the heat or change what the glass radiates; where the glass is hot it burns off in the room's air, though a flame's burnt gas may stand against it; its film is drawn on the near face of the glass alone, one darkness for every colour |
-| A balloon is seen only by the light through it; a flame's shape is solved ahead of time, not by the lab (Stage 313): a jet without chemistry burnt as Burke and Schumann's sheet, its mean and its cycle's first three harmonics (Stage 314), its soot by measured rates (Stage 535); under what stands over it a Bunsen's flame is solved again against a cold, endless floor at four gaps and read between them (Stage 320) | No sheen on the rubber; a flame is some quarter shorter than Roper's height (a lazy Bunsen's at a laboratory burner's gas up to a third, a spirit burner's up to two fifths); a flame puffs at its bore's frequency where its solved fluctuation is near it, and draws only what of it repeats (Stage 336), a spirit burner's at a third of its rate standing still (its fluctuation noise), and where soot and mantle mix as it puffs their hue is off by a few units; a small flame's soot is some five times too much over its area and a tall one's thickest a third of what was measured, its shell as wide as the solver's cell; soot does not cool what it glows from, so no flame smokes; a spirit burner's soot forms as methane's; a floor is as wide as the flame spreads (a narrow crucible's flame does not curl up its sides), cold whatever its temperature, and solid (a gauze's mesh lets no flame through); its quench layer is below the solver's cell (only the wall's cell faded); a spirit burner's flame is not spread by a floor, only cut at it |
+| A yellow flame's soot goes to the glass over it as its heat does (Stage 538): drawn down the gas's fall in temperature, its share of the gas as that flame is solved under the glass on the bench (Stage 648: under a beaker's bottom on its gauze, or a crucible's), and laid on each ring of the glass's outside as carbon of the gas burned | The share of soot in a methane flame is good to some third (Stage 535), and is that under a 250 mL beaker's bottom whatever the glass (Stage 648); its side takes the share of the gas that left its base's edge, thinned on the way up as it lays it (Stage 648); a gauze catches none of it; only a vessel of glassware over a Bunsen takes it, not a spirit burner's, a rod or a loop; it does not slow the heat or change what the glass radiates; where the glass is hot it burns off in the room's air, though a flame's burnt gas may stand against it; its film is drawn on the near face of the glass alone, one darkness for every colour |
+| A balloon is seen only by the light through it; a flame's shape is solved ahead of time, not by the lab (Stage 313): a jet without chemistry burnt as Burke and Schumann's sheet, its mean and its cycle's first three harmonics (Stage 314), its soot by measured rates (Stage 535); under what stands over it on the bench, at the bench's one gap, a flame is solved again against a 250 mL beaker on a wire gauze and against a crucible, each as drawn (Stage 648), what is behind either hidden by it | No sheen on the rubber; a flame is some quarter shorter than Roper's height (a lazy Bunsen's at a laboratory burner's gas up to a third, a spirit burner's up to two fifths); a flame puffs at its bore's frequency where its solved fluctuation is near it, and draws only what of it repeats (Stage 336), a spirit burner's at a third of its rate standing still (its fluctuation noise), and where soot and mantle mix as it puffs their hue is off by a few units; a small flame's soot is some five times too much over its area and a tall one's thickest a third of what was measured, its shell as wide as the solver's cell; soot does not cool what it glows from, so no flame smokes; a spirit burner's soot forms as methane's; (Stage 648) whatever stands on a gauze is a 250 mL beaker (a 50 mL beaker and a litre flask alike), and nothing stands over a flame at another gap than the bench's (a vessel being set down is between its free flame and the one solved at the bench's, mixed, not solved); the light behind a glass on the gauze is hidden by it as behind the crucible's porcelain (through clear glass some of it would be seen); what it meets is cold whatever its temperature; the gauze is a pressure loss in one layer of cells, a flame passing it where its gas does (a cold gauze holds back a premixed flame, Davy's lamp; the solver's sheet burns wherever its mixture is), and catches no soot; its quench layer is below the solver's cell (only the wall's cell faded) |
 | What is seen past a flame's hot gas, or a warm or cold vessel's air (Stage 380), is bent by it at its true size (Stage 319): Gladstone and Dale's index from its field's hot column, then a plume carrying the heat its flame gives the air, its energy kept at every height (Heskestad's speed and widths, its contrast solved from its heat, so it falls as it spreads), turbulent as waves about its eddies' frequency carried up with it, standing upright in still air, drawn while it bends light by more than 1e-5 rad, as a pixel is shown, a closed form of the time; a vessel's sides' laminar boundary layer (Squire's integral solution) and a plume carrying the heat its outside gives the air by convection, rising from its top or sinking from a cold one's floor | Only the bare wall, and the wall through the flame, are moved (a vessel or the burner at the flame's layer, or glass past it, are not); over a vessel its plume rises from the floor as wide as the vessel, not round its sides; Heskestad's far-field laws are taken near a small flame (begun where its light ends, no hotter than 900 K over the room), its mean carrying all its heat (his profiles some 0.75, the rest turbulent); a Bunsen's radiant fraction is a diffusion and a premixed flame's, not measured on one; the turbulence is a band of waves, not eddies of every size; no draught (the room's air still); a vessel's outside a frustum from its foot to its top (a flask's neck and shoulder not followed), its layer laminar and Squire's (some 8 % from the exact solution), its plume Heskestad's turbulent one from its top however weak, its mouth's gas one plume with its outside's (Stage 706), a flame's plume and its vessel's added, not merged; at most eight sources drawn; one index for every wavelength (589.3 nm); the flat tier draws none |
 | What an open vessel's mouth sends bends the light past it by its gases' own index (Stage 706): a light gas's plume rising from its top, a heavy one's over its rim and down its sides then sinking from its floor, one plume with its outside's heat, from each gas's measured index or its molecule's measured static polarizability, drawn the less the nearer its weight to the room's air's | Mercury's, dodecane's and iodine's vapours bend light as the room's air does, mole for mole (no index for them here); a static polarizability a few per cent under its index at 589 nm (carbon dioxide's 6 %); a heavy gas's layer down the sides Squire's and Eckert's for a heated wall, its gas's weight as the heat's, not a falling film's; it sinks from the vessel's floor into the bench, not spreading on it; the room's draughts a design number, not measured; one index for every wavelength (589.3 nm) |
 | A flame's blue is three molecules' light mixed by its mixture alone (Stage 498): C2* against CH* by the equivalence ratio, CO2*'s continuum against CH* as one measured flame had it | CO2* against CH* does move with the mixture (no source read gives it on an absolute scale); a spirit flame's blue is methane's; the OH* and H2O bands outside 380 to 780 nm are not seen |
@@ -10485,3 +10618,5 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 786) Magnesium oxide dissolves in acid at one powder's rate per area: Segall, Smart and Turner's at pH 1 and 30 C, half order in the hydrogen ions, 57 kJ/mol, read second-hand; the grains' area is geometric, from the table's 10 um | Real MgO's rate depends on how it was burned: light-burned powder has tens of m2/g and goes in a minute or two, dead-burned periclase is slower by orders and its order in strong acid falls below nought (Raschman and Fedorockova); its slow hydration to Mg(OH)2 in water goes only by the acid's path here |
 | (Stage 727) Sand is pure quartz, and inert: no reaction is listed for it, in water, acids or bases at a bench's temperatures | Real quartz dissolves a little in water (some 6 mg/kg as silicic acid at 25 C, more hot) and slowly in hot strong bases; real sand often carries an iron oxide coat (its yellow) and other minerals |
 | (Stage 785) A membrane between a split vessel's sides is rigid and flat down the vessel's middle: it neither stretches nor bulges under the head across it; one reflection coefficient for every solute that crosses it but those it lists (Stage 882: each its own, its permeability held at 25 C's), every unlisted solute through its one slab at its own D; no unstirred layers beside it (concentration polarisation) but what the sides' own layers hold | A real membrane under some tens of centimetres of head bulges a little (a dialysis bag swells markedly); each solute's sigma is its own (Ginzburg and Katchalsky's for urea, glucose and sucrose differ); the unstirred layers either side slow a real osmometer's rate by some tens of per cent (polarisation: the BW30's calibration carries its element's mean) |
+| (Stage 900) A membrane between two vessels crosses at one facing pair: the inner's lowest liquid layer and the outer's layer at the mouth's height, the mouth's area flat across the inner's floor; no heat crosses it, and the outer's own layers beside the mouth feel it only through that one | A real thistle funnel's membrane is a little bag, bulging under the head; it meets the outer's liquid over its whole face and conducts heat (a few W/(m2 K) across a wet film); the unstirred layers either side slow its rate by some tens of per cent |
+| (Stage 881) A soap's foam on a boiling liquid grows toward its steam's flow times one lifetime and collapses at that lifetime's rate (first order: Bikerman's foaminess is the lifetime); the lifetime is a nitrogen foam's of 1 wt% sodium dodecyl sulfate at 100 C under 100 psi (Thakore et al. 2021), taken for steam at the room's pressure; under its critical micelle concentration in proportion to its share of it, past it all of it; its CMC's parabola, fitted from 15 to 40 C, carried to boiling; its gas share their foams' injected quality; the foam the same all through, its films its liquid's, and what passes the brim runs over as its liquid's share of it at once | A foam at the room's pressure stands for less than one under 7 bar (their half-life rises with pressure, 6 to 15 min from 100 to 400 psi); steam in a foam also condenses on a cooler glass and in the air above it; a foam's lifetime is no straight line under the CMC (a frother's foams are fleeting); the CMC near 100 C may be a quarter lower (15 mM against 20); a foam's liquid drains to its foot and its bubbles coarsen up it; foam that runs over carries its gas away with it as a foam, not as a liquid; other soaps, starch and proteins hold no foam |

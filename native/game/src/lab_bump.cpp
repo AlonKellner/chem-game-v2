@@ -2,6 +2,7 @@
 // boiling at once: its floor's cavities flooded (boiled, cooled, its air gone), no fresh solid in it, not stirred
 #include "lab_impl.hpp"
 #include "lab/bubbles.hpp"
+#include "chem/builtin_ids.hpp"
 
 
 namespace lab {
@@ -55,8 +56,13 @@ auto Lab::Impl::bump_liquids() -> void {
 		const bool held = (meta.off & settle) != 0 && x.bump_held;
 		const bool hot = sim->temperature(lowest_cell(x), kelvin) && kelvin > 333.15;
 		bool hold = false;
-		if (hot && water > 0.0 && meta.rigid && !meta.sealed && !meta.frozen && !stacked(x) && floor_now(x, kelvin, f)) {
-			const bubbles::Bubbles b = bubbles::boil(f);
+		// (Stage 953, its cost) its floor and its boil as swell_liquids read them this step, else read here
+		const bool read = x.boil_read_step == static_cast<int64_t>(world().step());
+		if (read) {
+			f = x.floor_read;
+		}
+		if (hot && water > 0.0 && meta.rigid && !meta.sealed && !meta.frozen && !stacked(x) && (read || floor_now(x, kelvin, f))) {
+			const bubbles::Bubbles b = read ? x.boil_read : bubbles::boil(f);
 			if (b.boiling && f.bulk_c > b.saturation_top_c - HELD_FROM_K) {
 				// (its bulk at its boil, its steam leaving it: a bubble that collapses in a cooler bulk gives its air back)
 				x.degassed_mol = water;

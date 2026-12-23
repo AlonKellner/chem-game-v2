@@ -763,6 +763,10 @@
               "description": "the rack (one of a rack and a centrifuge)",
               "type": "string"
             },
+            "black_card": {
+              "description": "(Stage 945) or the black card: a tube stood before it, as in a rack",
+              "type": "string"
+            },
             "centrifuge": {
               "description": "(Stage 468) or the centrifuge, its lid open: a centrifuge tube held in its rotor",
               "type": "string"
@@ -799,6 +803,10 @@
             },
             "rack": {
               "description": "the rack (one of a rack and a centrifuge)",
+              "type": "string"
+            },
+            "black_card": {
+              "description": "(Stage 945) or the black card",
               "type": "string"
             },
             "centrifuge": {
@@ -1303,6 +1311,47 @@
         },
         {
           "type": "object",
+          "description": "tie",
+          "properties": {
+            "do": {
+              "const": "tie"
+            },
+            "item": {
+              "description": "(Stage 900) the vessel a membrane is tied over the mouth of, before it is stood in another",
+              "type": "string"
+            },
+            "membrane": {
+              "description": "the membrane, by its name (data/walls.json's membranes)",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "item",
+            "membrane"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "untie",
+          "properties": {
+            "do": {
+              "const": "untie"
+            },
+            "item": {
+              "description": "(Stage 900) the vessel its membrane is taken off, standing in nothing",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "item"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
           "description": "hold",
           "properties": {
             "do": {
@@ -1578,6 +1627,10 @@
             "in": {
               "description": "the vessel it stands in",
               "type": "string"
+            },
+            "at_mm": {
+              "description": "(Stage 900) held this far over the other's floor (a tied vessel 10 mm unless said; at most half a centimetre under its brim) [mm]",
+              "type": "number"
             }
           },
           "required": [
