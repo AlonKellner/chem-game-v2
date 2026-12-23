@@ -2543,6 +2543,45 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					liquid_index = &rows[static_cast<size_t>((set * ROWS_PER_SET + LIQUID_INDEX_ROW) * ROW)];
 					wall_index = &rows[static_cast<size_t>((set * ROWS_PER_SET + WALL_INDEX_ROW) * ROW)];
 				}
+				// (Stage 716, GAME_SPEC §13.4 What it brings, where it lands) its drops' plumes: their mixes' sets, and sets of their
+				// own: the first's liquid row holds the grid's size, where it lies (its left from the vessel's axis, its cells' width
+				// and height, cm, from the surface's level down), the vessel's half width about it (cm), its mixes' sets; from its
+				// next row on, each cell's four bands' columns (cm, [z][x][band]). Its own band table's last place names that set
+				// under nought (a split vessel's right's over it: a split vessel draws none)
+				if (!v.plume.columns.empty() && l.liquid && !(v.split > 0.0) && v.plume.mixes.size() == PLUME_SHARES.size() &&
+				    v.plume.columns.size() == static_cast<size_t>(v.plume.nx * v.plume.nz * 4)) {
+					std::array<int, PLUME_SHARES.size()> knots{};
+					for (size_t k = 0; k < knots.size(); ++k) {
+						knots[k] = band_set_of(v.plume.mixes[k]);
+					}
+					const int own = static_cast<int>(rows.size()) / (ROWS_PER_SET * ROW);
+					const int sets = static_cast<int>((ROW + v.plume.columns.size() + ROWS_PER_SET * ROW - 1) / (ROWS_PER_SET * ROW));
+					rows.resize(static_cast<size_t>((own + sets) * ROWS_PER_SET * ROW), 0.0f);
+					lwir.resize(static_cast<size_t>((own + sets) * ROWS_PER_SET * LWIR_ROW), 0.0f);
+					lw = &lwir[static_cast<size_t>(set * ROWS_PER_SET * LWIR_ROW)]; // (the resize moves it)
+					float *head = &rows[static_cast<size_t>((own * ROWS_PER_SET + LIQUID_ROW) * ROW)];
+					head[0] = static_cast<float>(v.plume.nx);
+					head[1] = static_cast<float>(v.plume.nz);
+					head[2] = static_cast<float>(v.plume.left_cm);
+					head[3] = static_cast<float>(v.plume.cell_cm);
+					head[4] = static_cast<float>(drawn(l.liquid_level));
+					head[5] = static_cast<float>(v.plume.cell_h_cm);
+					head[6] = static_cast<float>(v.plume.half_cm);
+					for (size_t k = 0; k < knots.size(); ++k) {
+						head[7 + k] = static_cast<float>(knots[k]);
+						right_sets.push_back(knots[k]);
+					}
+					std::copy(v.plume.columns.begin(), v.plume.columns.end(), head + ROW);
+					rows[static_cast<size_t>((set * ROWS_PER_SET + BANDS_ROW) * ROW + ROW - 1)] = static_cast<float>(-own);
+					for (int k = 0; k < sets; ++k) {
+						right_sets.push_back(own + k); // (its grid's rows in the body's signature: it moves as its plumes do)
+					}
+					liquid = &rows[static_cast<size_t>((set * ROWS_PER_SET + LIQUID_ROW) * ROW)];
+					solid = &rows[static_cast<size_t>((set * ROWS_PER_SET + SOLID_ROW) * ROW)];
+					wall = &rows[static_cast<size_t>((set * ROWS_PER_SET + WALL_ROW) * ROW)];
+					liquid_index = &rows[static_cast<size_t>((set * ROWS_PER_SET + LIQUID_INDEX_ROW) * ROW)];
+					wall_index = &rows[static_cast<size_t>((set * ROWS_PER_SET + WALL_INDEX_ROW) * ROW)];
+				}
 				lie[2] = 1.0;
 				lie[12] = l.up_x;
 				lie[13] = l.up_y;

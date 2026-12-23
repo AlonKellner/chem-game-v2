@@ -3429,7 +3429,15 @@ std::string check_O1(const OpticsScene &scene) {
 			const size_t own = static_cast<size_t>(static_cast<int>(scene.table[static_cast<size_t>(HEADER_VECS + i * BODY_VECS + SET) * 4]) * ROWS_PER_SET + BANDS_ROW) * ROW;
 			const double right = scene.rows[own + ROW - 1];
 			std::vector<size_t> tables{ own };
-			if (right != 0.0) {
+			if (right < 0.0) {
+				// (Stage 716) its drops' plumes' grid's first set, under nought: a set there is, its grid's size a whole one
+				const double grid = -right;
+				const size_t head = static_cast<size_t>(static_cast<int>(grid) * ROWS_PER_SET + LIQUID_ROW) * ROW;
+				if (grid >= sets || grid != std::floor(grid) || !(scene.rows[head] >= 1.0 && scene.rows[head + 1] >= 1.0)) {
+					std::snprintf(text, sizeof text, "O1: body %d: its plumes' grid is in no set there is (%g)", i, right);
+					return text;
+				}
+			} else if (right != 0.0) {
 				if (!(right > 0.0) || right >= sets || right != std::floor(right)) {
 					std::snprintf(text, sizeof text, "O1: body %d: its right side's bands are in no set there is (%g)", i, right);
 					return text;
