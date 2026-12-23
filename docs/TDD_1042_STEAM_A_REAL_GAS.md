@@ -41,8 +41,8 @@ tables 79.86) and 120.30 °C at 200 kPa (120.21).
 - The first gate test bisected the boiling point to the solve's last bit, and its solve failed at 373.1672036 K and
   101.325 kPa, within 3e-6 K of the solve's own boiling point (100.017 °C): the steam there is a few thousand quanta, and
   the rounds move tens of quanta a round (the temperature's step 1e-11 K), so no round comes to rest ("no rest in 64
-  rounds of the same phases"). It is the solve's floor at an exact phase boundary, the ideal gas's as much (it boiled at
-  100.44 °C the same way), not the virial term's. The gate asks its limit on either side (99.95 and 100.05 °C), and the
+  rounds of the same phases"). It is the solve's floor at an exact phase boundary, not the virial term's (the rounds there move noise;
+  the ideal gas's boundary was not probed this finely before). The gate asks its limit on either side (99.95 and 100.05 °C), and the
   bisection that tells the other pressures stops at 0.005 K.
 
 ## Open
