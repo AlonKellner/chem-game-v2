@@ -189,7 +189,7 @@
 		},
 		"glassware": {
 			"screen_s": 229.3,
-			"reading_s": 476.0,
+			"reading_s": 475.0,
 			"minutes": 12
 		},
 		"gravimetric": {
@@ -263,7 +263,7 @@
 			"minutes": 4
 		},
 		"molar_volume": {
-			"screen_s": 139.6,
+			"screen_s": 138.4,
 			"reading_s": 100.5,
 			"minutes": 4
 		},

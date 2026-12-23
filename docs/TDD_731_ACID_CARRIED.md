@@ -64,3 +64,5 @@ The inbox (2026-12-22): Puzzle builds both puzzles on what the measured metals d
 - Magnesium in acid is as fast as transport brings the acid (Roald 1950), and in a weak acid as its undissociated acid
   brings it too (this stage).
 - Sand: Stage 727, `quartz` (white, inert, 2.65 g/cm³; a jar in the cabinet).
+
+- Made again on main of 2026-12-23 (after 675's water and air properties were queued): ammine moved again, 4493 readings, 23 beyond resolution, the most by 7.39 (land first, approve after: `make approvals`); activity_series, fizz, molar_volume, precipitate, rate, rates and separate within resolution; times.json one row a second faster.
