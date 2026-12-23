@@ -1023,6 +1023,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		v.light_kj = item.gas.light_j * 1e-3;
 		v.released_w = m.released_w(item.cell);
 		v.plume_w = m.edge_w(item.gas.plume, item.cell);
+		v.gas_mol_s = item.valve > 0.0 ? m.gas_of(item, item.valve).mol_s : 0.0; // (Stage 769)
 		if (!item.gas.make.empty()) { // (Stage 565) a cartridge's can; (Stage 595) a Meker's on the main, no can
 			v.make = item.gas.make;
 			const flame::Bunsen &make = m.make_of(item);

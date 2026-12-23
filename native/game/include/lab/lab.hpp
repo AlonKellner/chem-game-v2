@@ -367,6 +367,7 @@ struct ItemView {
 	// (Stage 319, GAME_SPEC §12.5 Heat shimmer) a burner's heat over the last step, W: what went into the vessel over it;
 	// a spirit burner's what its burning released and what its plume carried to the room's air (what its shimmer carries)
 	double vessel_w = 0.0, released_w = 0.0, plume_w = 0.0;
+	double gas_mol_s = 0.0; // (Stage 769) a gas burner's gas through its valve, mol/s (burning or not): what its hiss is
 	// (Stage 380, GAME_SPEC §12.5 Heat shimmer) a vessel's outside over the last step: what its sides and its floor's base
 	// gave the room's air by convection, W (its rings' loss to the room less what they radiated; a cold one's negative),
 	// and its sides' mean temperature, K (0: none known)
