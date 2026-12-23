@@ -90,3 +90,5 @@ Every vessel with water under air now holds some 8 to 9 mg/L of it, so the state
 Iron oxidised at the lesser of oxygen's transport to it and the surface rate NISTIR 90-4266 measured in still aerated NaCl
 solution at 23 °C (7.6 to 10 µA/cm², Fig. 15; inbox request 430). The report says that in solution the rate is not under oxygen's
 diffusion control. It finds no speeding by salt from 0.0035 to 3.5 % NaCl.
+- **`divider` costs 1.27 of its record** (2026-12-23): 5.13 G instructions under this stage, 5.54 G with it, the same 349 steps, 8 % dearer each; accepted as owed
+  (inbox question 879), Speed's to mend. `vapour` at 100x reads 92.8 M, over its 90.5 M until Stage 998 lands: this stage lands after it.
