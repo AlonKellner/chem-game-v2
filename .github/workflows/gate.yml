@@ -263,7 +263,9 @@ jobs:
             git fetch -q --no-tags --depth=1 origin main && base=$(git rev-parse FETCH_HEAD) || base=""
           fi
           export GATE_BASE="$base"
-          make -s "$RUN" GATE_ARGS="$LIMITS --regex @.ci/share.txt --plan-out .ci/plan.json --shards ${{ inputs.linux-shards }} --cores 3"
+          # (Stage 938) a branch's own gate: its quick checks apart, run below before a shard starts
+          quick=${{ inputs.merge-main != '' && inputs.tree == 'core' && inputs.level == 'commit' && '--quick-first' || '' }}
+          make -s "$RUN" GATE_ARGS="$LIMITS --regex @.ci/share.txt $quick --plan-out .ci/plan.json --shards ${{ inputs.linux-shards }} --cores 3"
           python3 -I tools/ci.py shards .ci/plan.json "${{ inputs.tree }}" "${{ github.ref }}" >> "$GITHUB_OUTPUT"
       - name: kit
         run: |
@@ -316,6 +318,29 @@ jobs:
             } >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
+      # (Stage 938, docs/TDD_938_QUICK_CHECKS_FIRST.md) a branch's commit gate: the plan's quick checks (its lists, records
+      # and tools, 3 s at most each), here, once; one that fails, and is not main's own failure, stops the gate before a
+      # shard starts. Their results are the verdict's as a shard's are (41 of 63 red gates from 12-22 failed on one)
+      - name: the quick checks first
+        if: inputs.merge-main != '' && inputs.tree == 'core' && inputs.level == 'commit'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          . tools/ci/gate_env.sh core commit
+          make -s "$RUN" GATE_ARGS="--plan .ci/plan.json --index first --results-out .ci/results/linux-first.json" && ok=1 || ok=0
+          d=$(git status --porcelain -- bench data)  # (as after a shard: goldens unchanged)
+          [ -z "$d" ] || { echo "$d"; exit 1; }
+          [ "$ok" = 0 ] || exit 0
+          python3 -I tools/ci.py quick-failed .ci/results/linux-first.json && exit 0
+          echo "### Stopped at the quick checks: no shard ran (Stage 938)" >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && inputs.merge-main != '' && inputs.tree == 'core' && inputs.level == 'commit' }}
+        with:
+          name: results-core-commit-linux-first
+          path: .ci/results
+          if-no-files-found: ignore
+          retention-days: 7
 
   shard-linux:
     needs: build-linux
