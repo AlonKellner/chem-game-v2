@@ -9,7 +9,12 @@
 #include <iostream>
 #include <sstream>
 
+#ifdef _WIN32
+#include <io.h> // (Stage 809, Windows) _isatty
+#define isatty _isatty
+#else
 #include <unistd.h>
+#endif
 
 namespace chemsim {
 
