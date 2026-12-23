@@ -1,6 +1,7 @@
 // (Stage 1045) What a front between two layers reacts: a fine grid against today's two mixed cells and against the overlap's closed forms.
 // c++ -std=c++20 -O2 overlap_reference.cpp -o overlap_reference && ./overlap_reference     (docs/TDD_1045_REACTIONS_ON_THE_OVERLAP.md)
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <string>
@@ -147,6 +148,62 @@ double on_overlap(const Case &c, double p) {
 	}
 	return sum;
 }
+
+// the link's own profile: P parts of y = z / (2 sqrt(Dmax t)), -3 to 3. In s = ln t each species goes by dc/ds = (D / 4 Dmax) c_yy + (y / 2) c_y - t r;
+// kept as amounts q = c w with w = 2 sqrt(Dmax t) dy: the stretching takes in what it reaches from the layers at their own concentrations
+double on_link(const Case &c, int parts, double *seconds_a_step = nullptr) {
+	const double dmax = std::max(c.da, c.db), dy = 6.0 / parts, ds = std::log(2.0) / 4.0;
+	const int steps = static_cast<int>(std::ceil(std::log(1000.0) / ds));
+	std::vector<double> a(parts), b(parts), lo(parts), di(parts), up(parts), w(parts);
+	double t = T_END / 1000.0;
+	for (int i = 0; i < parts; ++i) {
+		const double z = (-3.0 + (i + 0.5) * dy) * 2.0 * std::sqrt(dmax * t);
+		a[i] = 0.5 * c.a0 * std::erfc(-z / (2.0 * std::sqrt(c.da * t)));
+		b[i] = 0.5 * c.b0 * std::erfc(z / (2.0 * std::sqrt(c.db * t)));
+	}
+	double sum = c.k * overlap(c) * std::pow(t, 1.5) / 1.5; // what went before it, at the slow form
+	sum = std::min(sum, 2.0 * instant(c) * std::sqrt(t));
+	const auto began = std::chrono::steady_clock::now();
+	const auto react = [&](double dt, double width) {
+		for (int i = 0; i < parts; ++i) {
+			const double x = reacted(c, a[i], b[i], dt);
+			a[i] -= x, b[i] -= x, sum += x * width;
+		}
+	};
+	const auto spread = [&](std::vector<double> &q, double d, double below, double above, double step) { // backward Euler, upwind in the stretching
+		const double g = step * d / (4.0 * dmax * dy * dy);
+		for (int i = 0; i < parts; ++i) {
+			const double y = -3.0 + (i + 0.5) * dy, v = 0.5 * y * step / dy; // (what is outward is read from outside)
+			lo[i] = g + std::max(-v, 0.0);
+			up[i] = g + std::max(v, 0.0);
+			di[i] = 1.0 + lo[i] + up[i];
+		}
+		q[0] += lo[0] * below;
+		q[static_cast<size_t>(parts - 1)] += up[static_cast<size_t>(parts - 1)] * above;
+		w[0] = up[0] / di[0];
+		q[0] /= di[0];
+		for (int i = 1; i < parts; ++i) {
+			const double m = di[i] - lo[i] * w[i - 1];
+			w[i] = up[i] / m;
+			q[i] = (q[i] + lo[i] * q[i - 1]) / m;
+		}
+		for (int i = parts - 2; i >= 0; --i) {
+			q[i] += w[i] * q[i + 1];
+		}
+	};
+	for (int j = 0; j < steps; ++j) {
+		const double to = j == steps - 1 ? T_END : t * std::exp(ds), dt = to - t;
+		react(0.5 * dt, 2.0 * std::sqrt(dmax * t) * dy);
+		spread(a, c.da, 0.0, c.a0, std::log(to / t));
+		spread(b, c.db, c.b0, 0.0, std::log(to / t));
+		react(0.5 * dt, 2.0 * std::sqrt(dmax * to) * dy);
+		t = to;
+	}
+	if (seconds_a_step != nullptr) {
+		*seconds_a_step = std::chrono::duration<double>(std::chrono::steady_clock::now() - began).count() / steps;
+	}
+	return sum;
+}
 } // namespace
 
 int main() {
@@ -157,7 +214,8 @@ int main() {
 	};
 	struct Out {
 		std::string check, table;
-		double worst[2] = { 0.0, 0.0 };
+		double worst[5] = {};
+		double seconds = 0.0;
 	};
 	std::vector<Out> outs(8);
 	std::vector<std::thread> threads;
@@ -173,13 +231,24 @@ int main() {
 				std::snprintf(line, sizeof line, "order %d,1  B0 %4.0f  Da %1.0f: halved moves %+.4f, slow %.4f, fast %.4f\n", m, b0, da, g2 / g - 1.0,
 						s / (slow.k * overlap(slow) * std::pow(T_END, 1.5) / 1.5), f / (2.0 * instant(fast) * std::sqrt(T_END)));
 				out.check = line;
+				if (m == 2 && b0 > 1.0) {
+					const Case six = make(b0, da, m, 1e6), seven = make(b0, da, m, 1e7);
+					std::snprintf(line, sizeof line, "    its fast end: tau 1e6 %.4f, 1e7 %.4f\n", reference(six, 1600, 8000) / (2.0 * instant(six) * std::sqrt(T_END)),
+							reference(seven, 1600, 8000) / (2.0 * instant(seven) * std::sqrt(T_END)));
+					out.check += line;
+				}
 				for (double tau : { 0.01, 0.1, 1.0, 10.0, 100.0, 1000.0 }) {
 					const Case c = make(b0, da, m, tau);
 					const double r = reference(c, 800, 4000), p1 = on_overlap(c, 1.0) / r, p2 = on_overlap(c, 2.0) / r;
 					out.worst[0] = std::max(out.worst[0], std::fabs(p1 - 1.0));
 					out.worst[1] = std::max(out.worst[1], std::fabs(p2 - 1.0));
-					std::snprintf(line, sizeof line, "order %d,1  B0 %4.0f  Da %1.0f  tau %7.2f:  today %6.3f %6.3f   overlap %6.3f %6.3f\n", m, b0, da, tau, today(c, 1.0, 4000) / r,
-							today(c, 4.0, 4000) / r, p1, p2);
+					double link[3];
+					for (int l = 0; l < 3; ++l) {
+						link[l] = on_link(c, 16 << l, &out.seconds) / r;
+						out.worst[2 + l] = std::max(out.worst[2 + l], std::fabs(link[l] - 1.0));
+					}
+					std::snprintf(line, sizeof line, "order %d,1  B0 %4.0f  Da %1.0f  tau %7.2f:  today %6.3f %6.3f   overlap %6.3f %6.3f   link %6.3f %6.3f %6.3f\n", m, b0, da, tau,
+							today(c, 1.0, 4000) / r, today(c, 4.0, 4000) / r, p1, p2, link[0], link[1], link[2]);
 					out.table += line;
 				}
 			}
@@ -189,15 +258,17 @@ int main() {
 		t.join();
 	}
 	std::printf("the reference: its grid and steps halved at tau 10; tau 0.01 over the closed form; tau 1e5 over the instant front\n");
-	double worst[2] = { 0.0, 0.0 };
+	double worst[5] = {};
 	for (const Out &o : outs) {
 		std::printf("%s", o.check.c_str());
 	}
 	std::printf("\nN over the reference's: today (layers 1 and 4 deep; the front 0.1), the overlap in series with p = 1, p = 2\n");
 	for (const Out &o : outs) {
 		std::printf("%s", o.table.c_str());
-		worst[0] = std::max(worst[0], o.worst[0]);
-		worst[1] = std::max(worst[1], o.worst[1]);
+		for (int i = 0; i < 5; ++i) {
+			worst[i] = std::max(worst[i], o.worst[i]);
+		}
 	}
-	std::printf("\nthe worst: p = 1 off by %.3f, p = 2 by %.3f (the limit 0.15)\n", worst[0], worst[1]);
+	std::printf("\nthe worst: p = 1 off by %.3f, p = 2 by %.3f; the link's profile in 16, 32, 64 parts %.3f %.3f %.3f (the limit 0.15); %.2g s a step at 64\n", worst[0], worst[1], worst[2], worst[3],
+			worst[4], outs[0].seconds);
 }

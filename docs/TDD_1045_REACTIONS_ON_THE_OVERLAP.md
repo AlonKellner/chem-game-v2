@@ -45,3 +45,29 @@ stretches with the front, so P does not grow with its age. The parts diffuse and
 - **Limit**: the same 15 % at every case above. The smallest P that passes is the one offered; if none does, the design says so.
 - **Its cost** is timed in the same program: seconds a step for two species and one reaction.
 - **The fast end of the two cases above**: the reference at tau 1e6 and 1e7, to see whether it goes to the instant front's as it should.
+
+## What the second measure gave (2026-12-23)
+
+| Way | Off the reference at its worst, 48 cases | The 15 % |
+|---|---|---|
+| Today, two mixed cells | 0.68 to 2.67 times | fails |
+| The closed forms in series, p = 1 / p = 2 | 0.226 / 0.285 | fail |
+| The link's profile, 16 / 32 / 64 parts | 0.239 / 0.132 / 0.069 | 16 fails, **32 passes**, 64 passes |
+
+The fast end of (2, 1) at 1 : 10 goes to the instant front's: 0.990 to 0.994 at tau 1e6, 0.997 to 0.998 at 1e7. Timed: 1.4 us a step at 64 parts, two species,
+one reaction, a bare power law, on a busy Mac. **Not measured**: fronts as wide as their layers, more than one reaction, products that react on, equilibria.
+
+## The design (proposed)
+
+1. **One reading for both cases.** A cell answers "where in you do these species lie" with parts, each a share of its volume and its concentrations. A mixed
+   cell has one part, and its reactions stay bit for bit as they are. A layer beside a front has its bulk and the link's parts on its side; a field-ordered cell
+   has 1041's parts. A rated law is summed over the parts, never read at the mean.
+2. **The link's profile**: 32 parts of z / (2 sqrt(Dmax t)), t Stage 909's age, only for species of a rated reaction whose reactants lie apart on its two sides.
+   It says where in the layers the amounts lie; the layers' own integers stay the only amounts, as Stage 546's fronts do.
+3. **Conservation**: what a part reacts goes through `transform` in the layer the part lies in, whole quanta, the remainder carried. Reactant and product are
+   moved between the layers by 909's flux alone.
+4. **Its end**: when the front reaches as deep as a layer, or `MERGE_BELOW` joins the two, the profile is dropped and the cells react mixed.
+5. **Equilibria** (acid under base) are the instant front, and are not solved part by part here: a settle a part would cost far more. The closed form of
+   the moving front gives their flux. Its own stage after this one.
+6. **Tests**, limits as above: the engine's own front against this reference within 15 %; iodide under persulfate at its sourced k and D; the end not hanging on the
+   step's length; an invariant that a link's parts sum to what its layers hold. **Measured before and after** on benches that hold layers with a rated pair.
