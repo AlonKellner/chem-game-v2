@@ -125,7 +125,7 @@ TEST_CASE("shares: the thermometer's pair measured: its one reason, the probe's 
 	REQUIRE(e.items.size() == 1); // (the ideal thermometer's item reads the ideal lab: no knob of the real lab moves it)
 	const Item &i = e.items[0];
 	CHECK_FALSE(i.error);
-	CHECK(i.real == doctest::Approx(49.0).epsilon(0.01));
+	CHECK(i.real == doctest::Approx(50.4).epsilon(0.01)); // (Stage 924: 49.0 until its round floors; the user, 2026-12-23, inbox request 693)
 	CHECK(i.ideal == doctest::Approx(59.8).epsilon(0.01));
 	CHECK(i.shares[0] == doctest::Approx(i.real - i.ideal));
 	CHECK(lab::shares::check_D34(e).empty());

@@ -158,7 +158,11 @@ TEST_CASE("lay: a flask at the boil, seen close: every pixel that goes on as it 
 	holds("mountain", 0.5);
 }
 
-TEST_CASE("lay: mixtures, seen close: every pixel that goes on as it was while a level creeps shows what it would read again (O48), and fewer than 0.6 of those read before are read (Stage 553)") {
+// (Stage 924, known wrong: the user, 2026-12-23, inbox request 693, its row Screen's, T-REN-LAY-1) with round floors the
+// census's minute leaves mixtures' vessel hotter and its liquid moving where it is seen close: 35334 pixels go on as they were
+// (46288 on main), 77153 read of 109111 (0.71; main 0.56). Its limit is not raised: a stage reading a moving liquid for less
+// takes should_fail off
+TEST_CASE("lay: mixtures, seen close: every pixel that goes on as it was while a level creeps shows what it would read again (O48), and fewer than 0.6 of those read before are read (Stage 553)" * doctest::should_fail()) {
 	// (Stage 591, the user 2026-12-20: 0.55, from 0.5; then 0.6, after Stage 589's merge (inbox question 71: 0.562, main 0.49).
 	// Its vessels' dew is drawn knot by knot, and a knot's mist in its cold band by the floor thickens to where it can be told
 	// apart twice as often as a ring's mean did: a real change. Its neighbours are not re-read whole (measured at the sign-off:
