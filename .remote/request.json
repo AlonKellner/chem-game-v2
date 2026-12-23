@@ -1,0 +1,13 @@
+{
+ "branch": "stage-927",
+ "kind": "check",
+ "lsf": "test_first_year_cream_of_tartar.cpp",
+ "made": 1798011231,
+ "os": "linux",
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check os=linux lsf=test_first_year_cream_of_tartar.cpp",
+ "worktree": "stage-927"
+}
