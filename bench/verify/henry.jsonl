@@ -5,11 +5,11 @@
 {"digest":"814654245a2faf12e96d461c7f7f99a42d94a18cd0ce12172a477a201a7e5cd4","do":"step 5: The CO2's first reading","i":4,"step":151003}
 {"digest":"814654245a2faf12e96d461c7f7f99a42d94a18cd0ce12172a477a201a7e5cd4","do":"step 6: The air's first reading","i":5,"step":151003}
 {"digest":"b1c8650307d5a451a131aa9abbf69f33c1ccb122492fdb7770de125ff44e9db7","do":"step 7: Push the CO2 to 65 mL","i":6,"step":151093}
-{"digest":"3174251276e55bea3d2313c4e3d88a69fa3939de2f05639328005300d036a96e","do":"step 8: Push the air to 65 mL","i":7,"step":151183}
-{"digest":"3174251276e55bea3d2313c4e3d88a69fa3939de2f05639328005300d036a96e","do":"step 10: The CO2 at 65 mL","i":8,"step":151183}
-{"digest":"3174251276e55bea3d2313c4e3d88a69fa3939de2f05639328005300d036a96e","do":"step 11: The air at 65 mL","i":9,"step":151183}
-{"digest":"106f9b8775c9644d90814f143f6c07e6d498356d369a81de32fb5feaea4bf137","do":"step 12: Push the CO2 to 55 mL","i":10,"step":151273}
-{"digest":"38336ec164d65b1a68aabdd98cd548831335e3f6428b75c077542f73b273a56d","do":"step 13: Push the air to 55 mL","i":11,"step":151363}
-{"digest":"38336ec164d65b1a68aabdd98cd548831335e3f6428b75c077542f73b273a56d","do":"step 15: The CO2 at 55 mL","i":12,"step":151363}
-{"digest":"38336ec164d65b1a68aabdd98cd548831335e3f6428b75c077542f73b273a56d","do":"step 16: The air at 55 mL","i":13,"step":151363}
-{"digest":"38336ec164d65b1a68aabdd98cd548831335e3f6428b75c077542f73b273a56d","do":"the report","i":14,"step":151363}
+{"digest":"041e1bf14d8db0551405dd9eb489b5629fcb3cdea1252fe4ef542105e11fafd6","do":"step 8: Push the air to 65 mL","i":7,"step":151183}
+{"digest":"041e1bf14d8db0551405dd9eb489b5629fcb3cdea1252fe4ef542105e11fafd6","do":"step 10: The CO2 at 65 mL","i":8,"step":151183}
+{"digest":"041e1bf14d8db0551405dd9eb489b5629fcb3cdea1252fe4ef542105e11fafd6","do":"step 11: The air at 65 mL","i":9,"step":151183}
+{"digest":"755b6745cd68ce318125ea488cb696b624e0111ee077e76f36d08e1b4bde17e2","do":"step 12: Push the CO2 to 55 mL","i":10,"step":151273}
+{"digest":"eb402b12efe87096bcd9dec88094ad785a543a5d468798ab4d467537bb63d055","do":"step 13: Push the air to 55 mL","i":11,"step":151363}
+{"digest":"eb402b12efe87096bcd9dec88094ad785a543a5d468798ab4d467537bb63d055","do":"step 15: The CO2 at 55 mL","i":12,"step":151363}
+{"digest":"eb402b12efe87096bcd9dec88094ad785a543a5d468798ab4d467537bb63d055","do":"step 16: The air at 55 mL","i":13,"step":151363}
+{"digest":"eb402b12efe87096bcd9dec88094ad785a543a5d468798ab4d467537bb63d055","do":"the report","i":14,"step":151363}
