@@ -823,7 +823,7 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
             print(f"gate_cache: the cover: {len(chosen)} of the {len(pool)} entries the cover map holds run every line and "
                   f"branch of the game's code the {len(pool)} run ({sum(map(cost_of, chosen)):.0f} s of their "
                   f"{sum(map(cost_of, pool)):.0f} s" + (f"; the longest {longest} {cost_of(longest):.0f}s" if longest else "")
-                  + f"), {len(run) - len(chosen)} run that it does not hold; {len(spared)} left to a run by binary (the backstop: "
+                  + f"), {len(run) - len(chosen)} run that it does not hold; {len(spared)} left to a run without the cover (a branch's: its train; main's: the backstop): "
                   + ", ".join(f"{n} {cost_of(n):.0f}s" for n in heavy) + (", ..." if len(spared) > len(heavy) else "")
                   + ")", flush=True)
     # (Stage 120) a land's budget (GATE_BUDGET_S, tools/land.py): what fits, the cheapest first; the rest is main's
