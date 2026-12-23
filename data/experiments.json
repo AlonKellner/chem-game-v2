@@ -360,6 +360,13 @@
 			"tutorial": "tutorials/job.json"
 		},
 		{
+			"id": "standard_addition",
+			"title": "Standard addition: iron in a salty water",
+			"summary": "Iron(III) in a brackish sample, as its red thiocyanate complex at 460 nm: once against standards in plain acid, once by adding known amounts of iron to the sample itself.",
+			"bench": "benches/standard_addition.json",
+			"tutorial": "tutorials/standard_addition.json"
+		},
+		{
 			"id": "spectra",
 			"title": "Atomic spectra: hydrogen's lines",
 			"summary": "Four discharge lamps (hydrogen, helium, mercury, neon) through the spectral viewer: each gas's own lines, and from hydrogen's red and blue-green the Rydberg constant.",
@@ -657,6 +664,13 @@
 			"summary": "Copper sulfate crystals dissolved in ammonia, deep blue; ethanol, which the salt does not dissolve in, brings out tetraamminecopper(II) sulfate; cooled, filtered, washed with ethanol, dried on the suction and weighed: the percent yield. A guess first.",
 			"bench": "benches/ammine.json",
 			"tutorial": "tutorials/ammine.json"
+		},
+		{
+			"id": "metal_unknown",
+			"title": "Two unknown metals",
+			"summary": "A measurement's limit: two metals weighed and dipped in a cylinder, their densities too near iron's to tell, then told apart by what an acid and a solution of iron do to them.",
+			"bench": "benches/metal_unknown.json",
+			"tutorial": "tutorials/metal_unknown.json"
 		},
 		{
 			"id": "specific_heat",

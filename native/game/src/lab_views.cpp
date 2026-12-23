@@ -1,5 +1,6 @@
 // spectro, holders, item_view, bubbles, pistons, layers, item, move (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
+#include "lab/shock.hpp"
 #include "kinds.hpp"
 #include "lab/reasons.hpp"
 
@@ -592,6 +593,10 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 	v.submitted = item.submitted;
 	v.slot = item.slot;
 	v.burst = item.burst;
+	v.strain = item.strain;
+	v.cracked = item.cracked;
+	v.crack_cm = item.crack_cm;
+	v.crack_grown = item.cracked ? std::clamp(chem::ticks_seconds(world().ticks() - item.crack_ticks) / shock::crack().grows_s, 0.0, 1.0) : 0.0;
 	v.screwed = item.screwed;
 	v.chamber = chamber_of(item) != nullptr; // (Stage 101)
 	v.pumping = item.pumping;
