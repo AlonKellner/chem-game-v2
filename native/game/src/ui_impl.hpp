@@ -566,6 +566,11 @@ struct Ui::Impl {
 	mutable std::map<std::string, double> sound_landings;
 	mutable std::map<std::string, bool> sound_shut;
 	mutable size_t sound_events = static_cast<size_t>(-1);
+	// (Stage 769) each burner as the sound last saw it: its flame showing, struck back, blown out, a match striking
+	mutable std::map<std::string, std::array<bool, 4>> sound_burners;
+	// (Stage 894) each cracked vessel as its crack is heard: the screen's clock it cracked at (below 0: this frame), its
+	// ticks heard as it grows
+	mutable std::map<std::string, std::pair<double, int>> sound_cracks;
 	auto sound_scene() const -> sound::Scene;
 	bool pref_gas_aid = false; // (Stage 706, §12.5 A mouth's gas) an aid: each gas a mouth sends tinted, a colour named as an aid
 	static Rect settings_button() { return Rect{ menu_rect().x + 300, menu_rect().y + 14, 160, 34 }; }
@@ -1039,6 +1044,10 @@ struct Ui::Impl {
 	};
 	std::map<std::string, CloudField> cloud_fields;
 	std::map<std::string, OpticsPrint> prints; // (Stage 345) each vessel's print as the pass is given it (its body's own)
+	// (Stage 902) when the screen first showed each vessel's crack (its clock, s; one made before its first look, long
+	// before), and whether it has looked yet
+	std::map<std::string, double> crack_seen;
+	bool cracks_looked = false;
 	// (Stage 401) each piece's print in its own frame, by the piece (glass::find's: the table's, for the program's life)
 	// and its print's scale: made once, not at every frame (a burette's fifty marks and their numbers)
 	std::map<std::pair<const glass::Vessel *, double>, std::vector<print::Stroke>> print_cm;

@@ -5,11 +5,17 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <csignal>
 #include <cstdio>
 #include <cstring>
 
+#ifdef _WIN32
+#include <io.h> // (Stage 809, Windows) _write
+#define write _write
+#else
 #include <unistd.h>
+#endif
 
 namespace chemsim {
 
@@ -56,6 +62,83 @@ bool cut_to(json &command, double left) {
 		command["timeout"] = left;
 	}
 	return true;
+}
+
+// (Stage 809, TDD 710 §4) run --every TIME: every reading the instruments give (cg_lab_readings, as `read` says them)
+// at each whole multiple of TIME on the lab's clock, and once as the run begins. A wait is cut at those moments and a
+// wait_until's timeout too, as a logger cuts the lab's steps (Stage 115): the lab between them goes on as it would.
+std::string scalar(const json &v);
+
+struct Every {
+	double every = 0.0; // seconds; 0: none
+	double next = 0.0;
+	std::vector<std::string> columns;
+	std::vector<std::vector<json>> rows;
+};
+
+void take(cg_lab *lab, Every &e) {
+	const json readings = json::parse(cg_lab_readings(lab));
+	if (e.columns.empty()) {
+		for (const auto &[name, r] : readings.items()) {
+			(void)r;
+			e.columns.push_back(name);
+		}
+	}
+	std::vector<json> row = { clock(lab) };
+	for (const std::string &c : e.columns) {
+		const json *r = readings.contains(c) ? &readings.at(c) : nullptr;
+		row.push_back(r != nullptr && r->is_array() && !r->empty() ? (*r)[0] : json());
+	}
+	e.rows.push_back(row);
+}
+
+std::string every_csv(const Every &e) {
+	const auto cell = [](const std::string &x) { return x.find_first_of(",\"\n") == std::string::npos ? x : json(x).dump(); };
+	std::string out = "seconds";
+	for (const std::string &c : e.columns) {
+		out += "," + cell(c);
+	}
+	out += "\n";
+	for (const auto &row : e.rows) {
+		for (size_t i = 0; i < row.size(); ++i) {
+			out += (i == 0 ? "" : ",") + (row[i].is_null() ? std::string() : scalar(row[i]));
+		}
+		out += "\n";
+	}
+	return out;
+}
+
+// a command done, a wait or a wait_until cut at --every's moments (a reading taken at each); CG_OK or the lab's refusal
+int command_every(cg_lab *lab, const json &command, Every &e) {
+	const std::string verb = command.value("do", "");
+	if (e.every <= 0.0 || (verb != "wait" && verb != "wait_until")) {
+		return cg_lab_command(lab, command.dump().c_str());
+	}
+	constexpr double EPS = 1e-9;
+	const bool until = verb == "wait_until";
+	const double end = clock(lab) + (until ? (command.contains("timeout") ? command.at("timeout").get<double>() : 1e300) : command.value("seconds", 0.0));
+	while (e.next < end - EPS) {
+		json part = command;
+		const double before = clock(lab);
+		part[until ? "timeout" : "seconds"] = e.next - before;
+		const int status = e.next - before > EPS ? cg_lab_command(lab, part.dump().c_str()) : CG_OK;
+		if (status == CG_OK && until && clock(lab) < e.next - EPS) {
+			return CG_OK; // (its condition met before the moment)
+		}
+		if (status != CG_OK && !(until && clock(lab) >= e.next - EPS)) {
+			return status; // (refused for its own reason)
+		}
+		take(lab, e);
+		e.next += e.every;
+		if (status == CG_OK && until) {
+			return CG_OK; // (met at the moment itself)
+		}
+	}
+	json last = command;
+	if (!until || command.contains("timeout")) {
+		last[until ? "timeout" : "seconds"] = std::max(0.0, end - clock(lab));
+	}
+	return end - clock(lab) > EPS || until ? cg_lab_command(lab, last.dump().c_str()) : CG_OK;
 }
 
 // The lab written where --save says, else to stdout (step, do: data to stdout)
@@ -155,6 +238,14 @@ int run(const Args &a) {
 	if (std::string why; !session.is_object() || session.value("format", "") != "chem-session/1" || !lab::schema::check(session.dump(), "chem-session/1", why)) {
 		return fail(USAGE, session_path + ": " + (why.empty() ? std::string("not a \"chem-session/1\"") : why));
 	}
+	// (Stage 809) --every TIME: the readings at that interval (1 s to an hour of the lab's time)
+	Every every;
+	if (a.values.count("--every") != 0) {
+		std::string why;
+		if (!parse_time(a.value("--every"), every.every, why) || every.every < 1.0 || every.every > 3600.0) {
+			return fail(USAGE, "run: --every " + a.value("--every") + ": " + (why.empty() ? std::string("1 s to 1 h, with its unit (10s, 5m)") : why));
+		}
+	}
 	// (Stage 717) --until TIME: the lab's clock where the run stops (the script cut there, or the lab left to itself to it)
 	double until = -1.0;
 	if (a.values.count("--until") != 0) {
@@ -194,10 +285,15 @@ int run(const Args &a) {
 	const bool verbose = a.has("-v");
 	const bool quiet = a.has("-q");
 
+	if (every.every > 0.0) { // (Stage 809) the first row as the run begins; the next at the next whole multiple
+		take(lab, every);
+		every.next = (std::floor(clock(lab) / every.every + 1e-9) + 1.0) * every.every;
+	}
 	interrupted = 0;
 	std::signal(SIGINT, on_interrupt);
 	int status = DONE;
 	int done = 0;
+	std::string log;
 	for (const json &command : session.at("script")) {
 		if (interrupted != 0) {
 			status = INTERRUPTED;
@@ -209,19 +305,23 @@ int run(const Args &a) {
 			break; // (the clock at --until: the rest not done)
 		}
 		const std::string spelled = plain.dump();
-		if (cg_lab_command(lab, spelled.c_str()) != CG_OK) {
+		if (command_every(lab, plain, every) != CG_OK) {
+			log += "  refused: " + spelled + ": " + cg_last_error() + "\n";
 			std::fprintf(stderr, "%s: command %d refused: %s: %s\n", NAME, done, spelled.c_str(), cg_last_error());
 			status = REFUSED;
 			break;
 		}
+		char line[64];
+		std::snprintf(line, sizeof line, "  %3d  %9.1f s  ", done, clock(lab));
+		log += line + spelled + "\n"; // (Stage 734: a run folder's log.txt)
 		if (verbose) {
-			std::fprintf(stderr, "  %3d  %9.1f s  %s\n", done, clock(lab), spelled.c_str());
+			std::fprintf(stderr, "%s%s\n", line, spelled.c_str());
 		}
 		++done;
 	}
 	if (status == DONE && interrupted == 0 && until > clock(lab)) {
 		// (Stage 717) the script done before --until: the lab left to itself until then
-		if (cg_lab_command(lab, json{ { "do", "wait" }, { "seconds", until - clock(lab) } }.dump().c_str()) != CG_OK) {
+		if (command_every(lab, json{ { "do", "wait" }, { "seconds", until - clock(lab) } }, every) != CG_OK) {
 			std::fprintf(stderr, "%s: the wait to --until refused: %s\n", NAME, cg_last_error());
 			status = REFUSED;
 		}
@@ -250,16 +350,30 @@ int run(const Args &a) {
 			return fail(USAGE, "cannot write the save \"" + a.value("--save") + "\"");
 		}
 	}
-	// --out DIR: every notebook format, the final save and the run's own record
-	if (a.values.count("--out") != 0) {
-		const fs::path dir = a.value("--out");
+	// --out DIR: every notebook format, the final save and the run's own record; (Stage 734) in a lab folder, without
+	// --out, the run's own folder there (runs/<date>-<time>-<script>), with its log and its inputs' hashes
+	const fs::path out_dir = a.values.count("--out") != 0 ? fs::path(a.value("--out")) : run_folder(session_path);
+	if (!out_dir.empty()) {
+		std::string bench_text;
+		result["inputs"] = { { "script", fnv1a(text) }, { "bench", read_file(bench_path, bench_text) ? json(fnv1a(bench_text)) : json() },
+			{ "data", a.values.count("--data") != 0 ? json(a.value("--data")) : json("built in") } };
+	}
+	if (!out_dir.empty()) {
+		const fs::path dir = out_dir;
 		std::error_code made;
 		fs::create_directories(dir, made);
 		const char *saved = cg_lab_save(lab);
 		bool written = saved != nullptr && write_file(dir / "final.save.json", saved) && write_file(dir / "run.json", result.dump(1, '\t') + "\n");
+		char summary[160];
+		std::snprintf(summary, sizeof summary, "%d of %zu commands, %.1f s of the lab's time, exit %d, %s\n", done, session.at("script").size(), clock(lab), status,
+				held ? "every conservation law held" : "a conservation law MOVED");
+		written = written && write_file(dir / "log.txt", log + summary);
 		for (const auto &[file, f] : { std::pair<const char *, const char *>{ "notebook.json", "json" }, { "notebook.csv", "csv" }, { "notebook-wide.csv", "wide" } }) {
 			const char *notebook = cg_lab_notebook(lab, f);
 			written = written && notebook != nullptr && write_file(dir / file, notebook);
+		}
+		if (every.every > 0.0) {
+			written = written && write_file(dir / "readings.csv", every_csv(every)); // (Stage 809)
 		}
 		if (!written) {
 			cg_lab_close(lab);
@@ -270,9 +384,14 @@ int run(const Args &a) {
 	if (a.has("--json")) {
 		const char *notebook = cg_lab_notebook(lab, "json");
 		result["notebook"] = notebook != nullptr ? json::parse(notebook) : json();
+		if (every.every > 0.0) { // (Stage 809)
+			result["readings"] = { { "every", every.every }, { "columns", every.columns }, { "rows", every.rows } };
+		}
 		std::printf("%s\n", result.dump(1, '\t').c_str());
 	} else if (a.has("--digest")) {
 		std::printf("%s\n", result["digest"].get<std::string>().c_str());
+	} else if (a.values.count("--out") == 0 && every.every > 0.0 && a.values.count("--format") == 0) {
+		std::fputs(every_csv(every).c_str(), stdout); // (Stage 809) --every: its readings, the notebook with --format or --out
 	} else if (a.values.count("--out") == 0) {
 		const char *notebook = cg_lab_notebook(lab, format.c_str());
 		std::fputs(notebook != nullptr ? notebook : "", stdout);
@@ -281,6 +400,9 @@ int run(const Args &a) {
 	if (!quiet) {
 		std::fprintf(stderr, "%s: %d of %zu commands, %.1f s of the lab's time, %s\n", NAME, done, session.at("script").size(), result["seconds"].get<double>(),
 				held ? "every conservation law held" : "a conservation law MOVED");
+		if (a.values.count("--out") == 0 && !out_dir.empty()) {
+			std::fprintf(stderr, "%s: the run kept in %s\n", NAME, out_dir.string().c_str());
+		}
 	}
 	return status;
 }
