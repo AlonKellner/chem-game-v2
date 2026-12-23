@@ -9,6 +9,7 @@
 
 #include "sparse.hpp"
 #include <doctest/doctest.h>
+#include <cstdio>
 
 #include <algorithm>
 #include <array>
@@ -73,8 +74,16 @@ TEST_CASE("kept: through the play, kept beams are the beams traced afresh (O12),
 			continue;
 		}
 		const lab::OpticsScene &scene = ui->optics();
+		if (i >= 1956 && i <= 1998) { // PROBE (O12, 924)
+			std::fprintf(stderr, "FRAME %d\n", i);
+		}
 		kept.frame(scene);
 		afresh.frame(scene);
+		if (i >= 1956 && i <= 1998) { // PROBE
+			double h[4], p[4], a[4];
+			kept.state(916, 1012, h, p, a);
+			std::fprintf(stderr, "  after: points %g p3 %g\n", h[3], p[3]);
+		}
 		if (!placed && play.mark() == "settled" && ui->locate("item:flask", flask_x, flask_y)) {
 			placed = true;
 			shared = std::make_unique<lab::OpticsFrames>(static_cast<int>(flask_x) - 40, static_cast<int>(flask_y) - 30, 80, 60);
