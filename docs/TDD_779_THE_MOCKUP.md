@@ -108,3 +108,20 @@ inset, so a supply's box shrank at once when its picture came (`pictures: a supp
 it: 0.49 against 1.5/255). The pictures' key is 5: those made before are made again. The two picture tests now hold a
 burner's box (a supply vessel is a painted tile, no picture), Supplies opened as a hand opens it, and count the scene's
 bodies (a burner's are unnamed).
+
+## 8. At the root (inbox request 673, rejected: "Something is very wrong here. I want to solve this problem at the root")
+
+The user's four failures, each made to fail first on the branch's tip 406e4a8a6 by a test that moves the pointer as a
+person does (`native/tests/game/test_card_hand.cpp`: minimum-jerk reaches past the target and back, bowed, pauses,
+passing over the vessel, the card and its bar; the picture read every frame), then passing:
+
+| The user's failure | The test that fails first on 406e4a8a6 | The cause | The mend |
+|---|---|---|---|
+| The cursor on the details bar does not show the layer's details | `card hand: a vessel of two layers…`: on the bar's top and bottom layers, no layer line | The cards, their bars and a burner's knobs are drawn on the screen, unzoomed; the pointer they were tested against was the room's layout (`pointer()` turns a zoomed view's point into the layout's, and every experiment opens zoomed to fit). At 1x, where every earlier test ran, the two are one | `hud_hover_follow`, `knob_press` and `turn_knob` read the screen's point (`screen_px`, `screen_py`); what stands on the bench is still found in the layout |
+| The details change height and content as the cursor moves onto them | the same test: the card moves from 439x282 to 520x260 as the pointer reaches its bar | A vessel's card was as large as what it told, centred on the vessel: telling a layer changed its size, and the bar moved under the pointer | A vessel's card one size (520 by its most lines) |
+| They can stay up and flicker with the cursor above the vessel | the same test: shown every frame from the first to the pointer gone off the vessel, never back | A hand on its way crosses other things, and each switched the card at once | The card shown changes once the pointer has stayed with another thing (or none) 0.2 s (`HOVER_SWITCH_S`); the layer told is the last pointed at, kept while its card is |
+| The burner controls still cannot be used | `card hand: a burner … its gas knob … turned`: taken from Supplies, set on the bench, hovered, its knob pressed and turned along its ring: the gas stays 0 | The screen's point, as above; and the press went through what the card covers before its knobs | Both: and the card's knobs take a press first, after the chips, as the card is drawn over the bench |
+| Leaks at exit (21 Texture RIDs, 2112 ShapedTextDataAdvanced, 2 FontAdvanced, 2176 ObjectDB) | GUT `test_a_hovered_vessels_card_is_painted_and_nothing_of_it_is_left_at_exit`, with the suite's exit check | The host's card styles and bold font were static: never freed before the engine | `chem_godot::Looks`, the node's own, cleared at `NOTIFICATION_EXIT_TREE` |
+
+On 406e4a8a6 the new tests fail 382 of 1825 assertions (the card's place, the top and bottom layers, the gas); on the
+mend they pass; the Godot host's suite passes 28 of 28 with nothing left at exit.
