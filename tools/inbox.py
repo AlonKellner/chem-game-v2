@@ -618,6 +618,7 @@ def main(argv):
     a.add_argument("--question", default="")
     a.add_argument("--evidence", default="")
     a.add_argument("--kind", default="signoff", choices=tuple(KINDS))
+    a.add_argument("--incomplete", default="", help="(Stage 1001) asked though incomplete: why (said in the request)")
     w = sub.add_parser("wait")
     w.add_argument("id", nargs="?", type=int)
     w.add_argument("--most-h", type=float, default=24.0)
@@ -643,6 +644,18 @@ def main(argv):
     sub.add_parser("banner")
     args = p.parse_args(argv)
     if args.cmd == "ask":
+        if args.kind == "signoff":  # (Stage 1001) asked complete: the pace held, a screen stage's person-paced test
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            import ask_complete
+            lacks = ask_complete.missing(os.getcwd())
+            if lacks and not args.incomplete:
+                for s in lacks:
+                    print(f"!! ask: {s}", file=sys.stderr)
+                print("inbox: not asked: complete it first, or INCOMPLETE='why' (said in the request, for the inbox to judge)",
+                      file=sys.stderr)
+                return 1
+            if lacks:
+                args.summary += f" INCOMPLETE, asked anyway: {'; '.join(lacks)}. Why: {args.incomplete}"
         n = ask(args.summary, args.look, args.question, args.evidence, args.kind)
         ready = look_ready(args.look)  # (Stage 988) the user never waits on a build
         if ready:
