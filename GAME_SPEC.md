@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1022.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1082.9 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -746,7 +746,9 @@ reactions to the step, gas activities, affinity and the affinity factor.
   state, within the extremes it began with (Stage 100: a sealed cell, whose energy is no straight line in its
   temperature; Stage 155: every cell, within half of T1's slack, as a thin layer the circuit has heated with the gas its
   electrode made; Stage 419: a sealed cell within half of T1's quanta, its heat rounded to whole ones, so a speck sealed
-  over a thermometer's mercury, a few quanta of its vapour at 9 K a quantum, runs none of its network short). (Stage 178, `docs/TDD_178_HEAT_FORETOLD.md`) **A cell at a boil keeps its temperature as heat
+  over a thermometer's mercury, a few quanta of its vapour at 9 K a quantum, runs none of its network short).
+  (Stage 1016) It begins from each cell as the step's circuits left it, their heat and matter in it.
+  (Stage 178, `docs/TDD_178_HEAT_FORETOLD.md`) **A cell at a boil keeps its temperature as heat
   comes, and the solve takes it so.** As a step begins each cell's share of the last step's conducted heat that its
   fast equilibria hid is found from that step's own flows (a boil's, an evaporation's, a condensing's: taken the
   same way as the heat, and no more than came; a save holds the flows, so a loaded lab foretells as the saved one
@@ -1389,12 +1391,49 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   saved). A layer's bottom, middle (by volume) and top heights, and the area across each interface, come from it,
   so a conical flask's narrowing is in its diffusion, conduction and mixing; a column given none is a cylinder of
   its floor's area.
+- **Cells and profiles: one model, everywhere** (the user, 2026-12-23: "nothing may create many cells to simulate the
+  interaction of two; one cell with a profile, or two layers with a gradient on their link"; "Yes, profiles as
+  few-parameter shapes, make it a rule. However - I think it's also required that cells are created when profiles fail
+  to be realistic. ... The changes on a centrifuge are the bounds of the cells, their internal profiles, their
+  connections, and merging and splitting - just like anywhere in the code. Do we really need special treatment? Can't
+  we just use the same model which works everywhere else?"; Stage 1048).
+  - **Minimal, and realistic** (the user, 2026-12-23: "I do believe that layers, cells and profiles should be minimal and have minimal representations. I just don't want to overcomplicate any of them while being nonrealistic."). The fewest cells, the fewest profile parameters and the
+    simplest connection that stay realistic: a cell or a parameter is added only where a measurement shows the simpler
+    form misses its limit, that limit written first. Each split test and each shape family names the measurement that
+    justifies it.
+  - **A cell's state is its bounds, its whole numbers, and a few-parameter internal profile of a known shape.** The
+    shapes are: uniform; Boltzmann's exponential or Mason–Weaver's modes in a field; an equilibrium's own solution
+    (CsCl's self-formed gradient); a Gaussian band (Meselson–Stahl–Vinograd); erfc at a front. Transport, readings by
+    height and reactions are computed on the shape, in closed form or by quadrature whose points hold no state. A
+    stored fine grid that evolves freely (a profile of hundreds of parts) is cells under another name and is not used.
+  - **A link carries the gradient between two cells** (Stage 909's age, an erfc overlap). A steep front is the link's,
+    never a reason for cells.
+  - **A cell splits only where its shape cannot hold its state, by a test that is measured:**
+    - a new phase;
+    - a dispersed phase packing into a pellet, bed or cream (a packing fraction from a source, random close packing
+      for spheres);
+    - immiscible liquids parting by their miscibility;
+    - the shape's own fit residual past a bound written before the numbers (two bead bands: two cells).
+  - **It merges where one shape fits both.** Never by steepness alone.
+  - **No path is special:** a centrifuge is a stronger body force in the same transport law. CC1 (§18) holds a column's
+    cell count to these events: a pour landing, a new phase, a packing, a parting, a shape's failure, a merge.
 - **Grown as it needs.** A vessel starts as one cell. A column with no spare layer, where a steep step wants one,
   grows by four empty layers under its bottom at the next step's start (from the state alone: a saved lab grows as
   an unsaved one); one a gentle pour needs grows the same way. Emptied layers stay as spares (a world's cell ids are
   never reused). The bounds: no layer is split below half a millimetre, and (Stage 116) a column (a side) grows to
   32 layers at most, its resolution at any step (a split vessel's sides, a layer split a step faster than alike ones
   merged, grew without end at steps of a tenth of a second); past it a steep step waits for a layer to come free.
+- **A front between two layers** (Stage 909; `docs/TDD_909_FRONT_PROFILE.md`; the inbox's requests 555 and 570). Two
+  layers that meet at a sharp step stay two layers with the front's profile on the link between them, its age
+  `Edge::age` (a side edge's since Stage 112). Across it each species exchanges, and heat at κ = k / (ρ c_p), as two
+  uniform media meeting do: D Δc / (2 √(π D t)), over a step the path dt √(πD) / (√(t + dt) − √t) (`front_path`), no
+  longer than the layers' middles are apart, so an old front comes to the middles' law. The drift in a field stays
+  over the middles' distance. No steep step splits a layer; Stage 444's field split stays, its halves linked
+  `SETTLED` (no step between them), as two alike layers standing apart are. A link ages where the same two layers stay
+  neighbours, its age carried with them; a layer made, an overturn, stirring or a stream's entrainment sets it to
+  nought. A parcel landing between two front-joined layers (Stage 704) mixes into the nearer and thickens the front:
+  its age grows by what a front of the parcel's thickness takes. A save from before the stage loads its column links
+  `SETTLED`. **FP1** (§18).
 - **Its field** (Stage 420; T-SEP-1, `docs/roadmap/SEPARATION.md`; `docs/TDD_420_FIELD.md`). A column feels its
   own acceleration down its depth, a(d) = a₀ + w₂ d, d the depth under its top's liquid surface:
   `CellMeta::field` (a₀, m/s²) and `CellMeta::field_gradient` (w₂, 1/s²) on its top, set by whoever holds the
@@ -1633,6 +1672,7 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   through it over the steady means' difference drawn toward the glass's own admittance there, `g` the `K A m` of the
   glass on each side, as the two means meet: `G = max(0, (q d + λ g) / (d² + λ))`, `λ = (q / g)² / 4`, continuous, never
   past 1.62 g, nought where heat and difference disagree), what lies on the wall
+  (Stage 992: a split within a picometre of a stretch's end is that end, so no sliver of wall is cut between them)
   (its knots' temperatures) and the drawing. The split follows the level: once it is a millimetre off, the strip's
   glass and what lies on it move between the two cells by `transfer`, along the one edge that may carry glass
   (`Edge::glass`), before the step (a transfer opens the step's ledger, which locks every edge's setting until the
@@ -2332,6 +2372,8 @@ reaction may be given to the simulation at another law, the whole bench's, betwe
   density, and where they are measured the heat of solution (`kj`) and its heat capacity (`cp`).
   - **Its ions and waters are read from its formula** (the fewest of the table's ions that stand in it as written, as the
     estimators read them). One that is not the table's ions is refused.
+    (Stage 827, `docs/TDD_827_LEAD_CHLORIDE_IODATE_TARTAR.md`) A complex of a cation with an anion is never one of them: lead
+    chloride is Pb²⁺ and 2 Cl⁻, not PbCl⁺ and Cl⁻.
   - **Its enthalpy and entropy are what give that constant back**, exactly, on the table's own ions. With its heat measured,
     its entropy follows; with none, its entropy is Glasser and Jenkins's by its volume and its enthalpy follows. A cp not
     given is Kopp's. Each value estimated says its method. A row with both a `thermo` and a `dissolves` is refused.
@@ -3930,7 +3972,7 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
 **Boiling over** (Stage 768; `src/lab_boilover.cpp`, `docs/TDD_768_BOILING_OVER.md`; T-MISHAP-2, R-MISHAP-1; the
 design asked of the inbox for the user, q222, A in all four, 2026-12-22). A boiling liquid holds its own rising vapour:
 it swells, and a narrow vessel heated hard swells past its brim and boils over (the classic test tube held over a
-Bunsen). Bumping (a superheated liquid that flashes) and foam (a surfactant holding the bubbles) are rows of their own.
+Bunsen). Bumping (a superheated liquid that flashes) is a row of its own; foam (a surfactant holding the bubbles) is Foam's, below.
 - **The swell** (Zuber and Findlay's drift flux): where the vapour crosses a bore at `j` (its volume a second over the
   section), it takes `a = j / (C0 j + v)` of the volume, C0 = 1.2, `v` the faster of a bubbly flow's drift `1.53 (g σ Δρ
   / ρ_l²)^¼` (Harmathy: 0.24 m/s in water at 100 °C) and a slug's in a narrow bore `0.35 sqrt(g D)`. The vapour is what
@@ -3987,6 +4029,27 @@ boiling, and then boils at once, throwing its liquid up.
   its warnings, its boiling point last read, its swell's share and its time.
 - **Not yet**: a liquid other than water (its own hold and its own air), a vessel's own glass (scratched glass holds air
   longer), the air's slow return into cooling water (none sourced: a boiled flask stays degassed until filled again).
+
+**Foam** (Stage 881; `src/lab_boilover.cpp`, `docs/TDD_881_FOAM.md`; T-MISHAP-4, R-MISHAP-1; the design asked of the inbox
+for the user, q516, A, 2026-12-23). A soap in a boiling liquid holds its steam's bubbles up as a foam on it: a strong
+soapy water boiled hard foams over its brim long before its water alone would boil over.
+- **How much** (Bikerman's foaminess): fed by the steam rising out of its surface and collapsing at one lifetime's rate
+  (first order), the foam grows toward the steam's flow times its lifetime, at that rate. The lifetime is a 1 wt% sodium
+  dodecyl sulfate foam's half-life at 100 °C over ln 2 (Thakore et al. 2021: 6.0 min, 519 s), as far as the soap
+  reaches its critical micelle concentration in that water (Stage 605's: its counter-ions', its temperature's), all of
+  it past it; no soap, no foam. Its gas share 0.95 (their foams'). A vessel's foam is state (saved; a reading, not in
+  the digest): with the flame off it collapses in its own time.
+- **Its room**: on the swollen liquid (Boiling over, above), under the brim's hold, its gas taking room (its films are
+  its liquid's, already counted: the swell gains its gas share of it). What has no room passes the brim and runs over:
+  the swell gains its liquid's share of it, which the kernel's overflow lets go down Stage 264's way, as a boil-over's.
+- **Seen**: the top of the swollen contents as deep as the foam, drawn white.
+- **Warned of, never refused**: before it boils, heated hard enough that its foam would pass its brim, "heated this
+  hard, the beaker foams over once it boils: it holds 150 mL, and its soap's foam runs over however little it held";
+  its foam within 1 cm of its brim, "the foam on the boiling beaker is 0.6 cm from its brim"; and when it foams over,
+  the event "foamed over" and the notice "the beaker foamed over at 41.5 s".
+- **Not yet** (`data/simplifications.json`, `foam_from_a_lifetime`): the room's pressure's own lifetime (Thakore's
+  lowest is 100 psi), steam condensing in the foam, a lifetime under the CMC that is not a straight line, a foam's
+  drainage and coarsening up it, foam that runs over as a foam, other soaps, starch and proteins.
 
 **Steam over a mouth** (Stage 369; `lab/cloud.hpp`, `docs/TDD_369_STEAM.md`; R-LIQ-7, R-LIQ-8; asked for by the
 user, 2026-12-03, its scope 2026-12-09: steam, the cloud general, fumes and smoke the next stages). What an open
@@ -10237,6 +10300,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | L1 | A vessel's column holds together: the layers in use are one run under its top (each side's, Stage 112) (nothing under an empty layer), its top is no larger than the vessel, and the column holds no more than fits in it, each layer's at its temperature (Stage 47; 67) | exact | 47, 67 |
 | L2 | A vessel split side by side is a left and a right column under its one top, every layer of each on its column's side at its share, the two shares the whole; neither side holds more than its share of the vessel while the other holds anything; a side edge joins two layers of one vessel on its two sides (Stage 112) | exact | 112 |
 | L3 | A column's mouth set in another's liquid is into another vessel's top, neither split nor frozen, at a height within it, its area and its membrane's L_p above nought; an open membrane edge joins a cell of such a mouth's column to a cell of the column it stands in, liquid alone, never a column's edge or a side's (Stage 900) | exact | 900 |
+| FP1 | A front's age is a front's (Stage 909; `chem/invariants.hpp`, §6 A front between two layers): every edge's age is finite and at least nought, and nought but on a column, side, tube or aqueous edge; no step ages one past its seconds, a column link's taken from the oldest of its column's as the step began or a landing thickened (it rides with its layers), another's from its own; an age of `SETTLED` or more is not held to this. It fires on a negative age, an age on a gas edge and an age grown past the step | exact | 909 |
 | H3 | A liquid's surface does not jump (Stage 165; `lab/surface.hpp`, `lab/contents.hpp`; R-LIQ-8). As a vessel fills, a hundredth of its volume at a step, where its surface stands at its middle and at its edge and how far it reaches each move by no more than half again what a level surface's moves and a little (0.01 cm, 0.02 cm, 0.04 cm and a hundredth of its reach); a pool comes to its floor's end and goes over to the level surface with no step (Stage 215: upright, one surface whose foot slides along the glass, as a round-bottomed flask, a test tube and a beaker fill from a drop: each step within half again what a level surface's middle and its cut's half width move, and a little); as a vessel turns, 0.004 rad at a step, each end's edge moves by under 0.02 cm. For water, mercury and a liquid that spreads | as stated | 165 |
 | H4 | A block is held where it froze until it melts (Stage 661; §11 "A block melts from its faces"; `lab::check_H4`). Between two views of a vessel, a block is off its floor only once it has let go of its glass, and it lets go only in a step where its solid fell with liquid beside it; the self-test corrupts each | exact | 661 |
 | H2 | A pile is no steeper than the angle of repose and stands on its flat section; a vortex is no wider than the liquid's surface and no deeper than the liquid under its middle (Stage 30) | exact | 30 |
@@ -10433,6 +10497,10 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | The long-wave range (Stage 46): the room one temperature, its wall, cube and room in front a black body; fused silica for the lab's glass; grey emissivities; a flame a grey gas and its soot, calibrated; the sensor's response flat over 8–14 µm | A camera sees no hot thing in a glass's reflection; borosilicate's weaker Reststrahlen band reads a few per cent more emissive than silica's 0.79; a real flame's CO₂ and H₂O bands are lines, not grey |
 | A thermal camera (Stage 48): one sensor pixel a layout pixel, every frame; no noise of its own, no lens's blur, no frame rate; its search a few times a second; its overlay a 3 × 5 font | A real camera's 160 × 120 or 320 × 240 pixels, its NETD of about 0.05 K and its 9 Hz are a better experience left out (the user's word: "same resolution and frame rate as the rest of the rendered lab") |
 | A vessel's column (Stage 47): layers homogeneous in their chemistry (Stage 444: a profile within one is read by height, never stepped), its volumes the table's at 25 °C; a layer's middle by volume (Stage 51) | A layer's buoyancy reads the solvent's measured expansion, but its volume does not change with it (roadmap area 8c); an overturn mixes the two layers whole (no plume); water does not diffuse back against a solute; a band ignores the narrow lines of its liquid; in a narrowing column a layer's centre of mass is a little under its middle by volume |
+| (Stage 909) A front between two layers is held on their link, not in thin layers: what crosses it is two uniform media's closed form, D dc / (2 sqrt(pi D t)) at its age t, each species at its own D, its path no longer than the layers' middles are apart; heat the same at k / (rho c_p) | The two media are taken as deep: a layer thinner than its front's profile exchanges as if it were not, its mean some 16 % short of a fine grid's at h^2/D (a 1 mm layer over 5 cm, test_front.cpp), 8 % at 4 h^2/D; the drive is the two layers' means, not their far faces; an ion's path is its own D's, not its salt's (a few % for an acid) |
+| (Stage 909) The bands of a layered vessel are drawn sharp at a front between two layers, until the next stage draws the front's profile | A boundary is shown as a step where the matter lies as an error function about it, 2 sqrt(D t) wide: under a millimetre in the first ten minutes of a fresh front, some millimetres in hours |
+| (Stage 909, known wrong, the user's request 624) While a liquid is gently poured over a denser one, what crosses their front is two deep media's from a sharp step | The layered bench's gentle pour of 40 mL leaves 2.7e-4 mol of the copper in the top layer, 2.7 times the 1e-4 mol it was held under (printed by test_column_lab.cpp, not held) |
+| (Stage 909, known wrong, the user's request 624) A stirred column's last two layers become one only once what tells them apart is under a merge's contrast, the blend's tail | The layered bench, stirred, is one layer at about 16 s, 1 s past the 15 s it was held to (printed by test_column_lab.cpp, not held) |
 | A vessel side by side (Stage 112): two columns, each at its share of the cross-section at every height | Its partition is no surface (nothing is drawn at it, nothing reflects there; a porous divider is not drawn either: the colours either side of it show where it stands); a gradient across is a profile between the two columns, not cells (an error function of its age: exact for plain diffusion between two uniform liquids; a reaction where two reagents meet across, or a zone turning unstable, is not resolved within it, the user's choice); the exchange by height's speed at a height is its own pressure difference's (no shear between the currents); the sides' levels in a tipped vessel are an upright one's at their shares; a place's side drawn by the vessel's half-width at a share other than a half; a pour's stream lands on the film (no jet into a split vessel); a drain leaves from one side |
 | A vessel's wall in rings (Stage 53): rings of fixed heights; each one's contact by overlap, the wall's slope within a ring aside; a vertical wall's correlation for a flask's sloping sides, inside and out; each ring's outside convects as a part of the whole wall's (its average over the vessel's height, at its own temperature); a floor's base faces free air (the bench or the burner under it not modelled); each radiates to a black room (no ring sees another, nor another vessel); the inside's rings do not radiate to each other; a bed's grains by mineral analogues; (Stage 589) a bed's grain with none measured by its class's middle (the metals' or the rest's); a bed's side conducts as its floor does, over half the wall's radius; what lies in a vessel radiates from its top alone, a flat disc at its top's height, to each ring over it by the view between coaxial discs and out of its mouth to a black room at the air's temperature, grey surfaces each taking its emittance of what the other gives (what each reflects goes nowhere), a powder's top as flat as a pool's (no cavities), a lid's underside reflecting all it gets back | A conical flask's sloping wall convects as a vertical one; the controller's trial fits a flask as an integrator, and its gentle speed overshoots a step by about a tenth; the pass reads a ring's temperature along its axis at the place a ray crosses its silhouette (front and back walls alike) |
 | A vessel's wall as two cells and a profile (Stage 591): the rings above are the floor, the wet wall up to the level of what it holds (its liquid's, a dry bed's bulk top, a syringe's gas to its plunger) and the dry wall over it; the glass's temperature along the wall is the fin equation's solution with each wall cell's change a uniform source over its stretch (the glass warming at one rate along a cell), so a wall far from steady has each cell's exact heat and the shape of a uniformly warming fin, not its transient's own (where that shape would leave what the glass touches and holds, clamped to it and the cells' heat given back where there is room, WP3); the split moves when the level is a millimetre off it; what lies on the wall lies at 32 fixed knots, each side's apart (inside and outside: each face gives back only its own side's), a new gain spread by the knots' inside area (a flame's soot by its weights, outside) | Against the glass's own transient (the fin equation in time over half-millimetre nodes), a wall two minutes into cooling: the wet wall's mean within 0.15 K, the dry wall's 0.4 K cooler, the profile off a node by at most 1.8 K; a cold finger's deposit edge to a knot, about 3 % of the wall's height |
@@ -10563,5 +10631,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 727) Sand is pure quartz, and inert: no reaction is listed for it, in water, acids or bases at a bench's temperatures | Real quartz dissolves a little in water (some 6 mg/kg as silicic acid at 25 C, more hot) and slowly in hot strong bases; real sand often carries an iron oxide coat (its yellow) and other minerals |
 | (Stage 785) A membrane between a split vessel's sides is rigid and flat down the vessel's middle: it neither stretches nor bulges under the head across it; one reflection coefficient for every solute that crosses it but those it lists (Stage 882: each its own, its permeability held at 25 C's), every unlisted solute through its one slab at its own D; no unstirred layers beside it (concentration polarisation) but what the sides' own layers hold | A real membrane under some tens of centimetres of head bulges a little (a dialysis bag swells markedly); each solute's sigma is its own (Ginzburg and Katchalsky's for urea, glucose and sucrose differ); the unstirred layers either side slow a real osmometer's rate by some tens of per cent (polarisation: the BW30's calibration carries its element's mean) |
 | (Stage 900) A membrane between two vessels crosses at one facing pair: the inner's lowest liquid layer and the outer's layer at the mouth's height, the mouth's area flat across the inner's floor; no heat crosses it, and the outer's own layers beside the mouth feel it only through that one | A real thistle funnel's membrane is a little bag, bulging under the head; it meets the outer's liquid over its whole face and conducts heat (a few W/(m2 K) across a wet film); the unstirred layers either side slow its rate by some tens of per cent |
+| (Stage 881) A soap's foam on a boiling liquid grows toward its steam's flow times one lifetime and collapses at that lifetime's rate (first order: Bikerman's foaminess is the lifetime); the lifetime is a nitrogen foam's of 1 wt% sodium dodecyl sulfate at 100 C under 100 psi (Thakore et al. 2021), taken for steam at the room's pressure; under its critical micelle concentration in proportion to its share of it, past it all of it; its CMC's parabola, fitted from 15 to 40 C, carried to boiling; its gas share their foams' injected quality; the foam the same all through, its films its liquid's, and what passes the brim runs over as its liquid's share of it at once | A foam at the room's pressure stands for less than one under 7 bar (their half-life rises with pressure, 6 to 15 min from 100 to 400 psi); steam in a foam also condenses on a cooler glass and in the air above it; a foam's lifetime is no straight line under the CMC (a frother's foams are fleeting); the CMC near 100 C may be a quarter lower (15 mM against 20); a foam's liquid drains to its foot and its bubbles coarsen up it; foam that runs over carries its gas away with it as a foam, not as a liquid; other soaps, starch and proteins hold no foam |
+| (Stage 827) Lead(II) in water is Pb2+, its four chloro complexes and PbOH+; lead's other salts and hydroxides, the complexes tartrate makes with metals and iodic acid's undissociated form are left out; hydrogen's pairs with PbCl3- and PbCl4 2- are sodium's, a stand-in; the other new ions have no interaction parameters (Debye and Hückel's law alone), iodate has no diffusion coefficient, and the tartrates take no room | Lead ions meeting sulfate, iodide or carbonate stay clear, where real ones give a precipitate at once; in hydrochloric acid lead chloride dissolves 28 % too much at 0.5 N, 1.5 times too much at 1 N, 2.5 times at 2 N, 4 times at 3 N and over 12 times at 5 N (von Ende 1901); in water at 95 °C 16 % too little (Lichty); cream of tartar at 80 °C 22 % too little (one old series) |
 | (Stage 800) Sulfur(IV) in water is SO2(aq), HSO3- and SO3 2- alone, each species' heat capacity constant (Goldberg and Parker's own model, without the slope of the reactions' heat capacities they estimate to reach 100 C): the pyrosulfite ion S2O5 2- is left out, air does not oxidise sulfite to sulfate, and the three have no diffusion coefficient or Born radius of their own (none read) | Their estimated slope would move pKa1 and pKa2 by 0.035 and 0.053 at 90 C; under one per cent of the sulfur(IV) is pyrosulfite at 0.1 mol/kg of hydrogen sulfite, some 6 per cent at 1 mol/kg; a sulfite solution open to air for hours keeps sulfite a real one loses slowly; the three do not spread through a still solution of themselves |
 | (Stage 800) Sulfur is rhombic (alpha) sulfur at every temperature, and inert: no reaction is listed for it | Real sulfur turns monoclinic at 95.3 C, melts at 115 C and burns in air to sulfur dioxide; a heated jar of the game's stays a yellow powder |

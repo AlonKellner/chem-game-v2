@@ -30,6 +30,8 @@ docs/TDD_364_GATES_YIELD.md).
   then), make play-ready of a tip ready to look at, make remote-check of one it is asked to wait for. A tip some gate
   judges already (its own, or one below it through documents alone: `judged`) asks nothing.
 """
+import contextlib
+import io
 import json
 import os
 import re
@@ -174,6 +176,47 @@ def train_running(api):
         if any((r.get("head_branch") or "").startswith("land/train") for r in runs):
             return True
     return False
+
+
+HOLD_MOST_S = float(os.environ.get("CI_HOLD_MOST_S") or 600)  # (Stage 1013) a run's shards held back for trains, at most
+HOLD_POLL_S = 60.0
+
+
+def trains_waiting(api):
+    """(Stage 1013) How many Linux jobs of trains' gates (preland.yml on land/train*) wait for a runner now. A job is made
+    once what it needs has ended, so one that is queued wants a runner and nothing else."""
+    runs = api("actions/workflows/preland.yml/runs?per_page=30").get("workflow_runs", [])
+    return sum(1 for r in runs if r.get("status") != "completed" and (r.get("head_branch") or "").startswith("land/train")
+               for j in api(f"actions/runs/{r['id']}/jobs?filter=latest&per_page=100").get("jobs", [])
+               if j.get("status") == "queued" and linux(j))
+
+
+def trains_first(api, n, waiting=None, sleep=time.sleep, clock=time.time, most=None):
+    """(Stage 1013) A run off land/* about to start its N shards waits here while a train's job waits for a runner,
+    HOLD_MOST_S at most: GitHub gives a free runner to whoever asked first, and knows no priority. This holds the one
+    runner that asks, not N. One shard is not held (it would free nothing). The seconds held; GitHub's silence holds none."""
+    if n < 2:
+        return 0.0
+    most = HOLD_MOST_S if most is None else most
+    waiting = waiting or (lambda: trains_waiting(api))
+    began, said = clock(), False
+    while True:
+        try:
+            jobs = waiting()
+        except Exception as e:
+            print(f"ci: whether a train waits could not be asked ({str(e)[:120]}): not held", file=sys.stderr)
+            break
+        held = clock() - began
+        if not jobs or held + HOLD_POLL_S > most:
+            if said:
+                print(f"ci: {n} shards held {held / 60:.0f} min for the trains" + (f"; {jobs} of theirs wait yet" if jobs else ""),
+                      file=sys.stderr)
+            break
+        if not said:
+            print(f"ci: {jobs} jobs of a train wait for a runner: {n} shards held, {most / 60:.0f} min at most", file=sys.stderr)
+            said = True
+        sleep(HOLD_POLL_S)
+    return clock() - began
 
 
 def linux(job):
@@ -383,8 +426,41 @@ def self_test():
     return 0
 
 
-def self_test_shares():
+def self_test_1013():
+    """(Stage 1013) Shards held while a train's job waits for a runner, no longer than the bound, and never on silence."""
     bad = []
+    u, mac = ["ubuntu-24.04"], ["macos-26"]
+    runs = [{"id": 1, "status": "in_progress", "head_branch": "land/train"}, {"id": 2, "status": "queued", "head_branch": "land/train-tools"},
+            {"id": 3, "status": "completed", "head_branch": "land/train2"}, {"id": 4, "status": "queued", "head_branch": "land/stage-9"}]
+    jobs = {1: [(u, "queued"), (u, "in_progress"), (mac, "queued")], 2: [(u, "queued")], 3: [(u, "queued")], 4: [(u, "queued")]}
+
+    def api(path):
+        if path.startswith("actions/workflows/"):
+            return {"workflow_runs": runs}
+        return {"jobs": [{"labels": l, "status": s} for l, s in jobs[int(path.split("/")[2])]]}
+    if trains_waiting(api) != 2:
+        bad.append(f"trains_waiting: {trains_waiting(api)}, wanted 2")
+
+    def held(n, answers, most=600):
+        now, left = [0.0], list(answers)
+
+        def waiting():
+            a = left.pop(0) if len(left) > 1 else left[0]
+            if a is None:
+                raise RuntimeError("no token")
+            return a
+        with contextlib.redirect_stderr(io.StringIO()):
+            return trains_first(None, n, waiting, lambda s: now.__setitem__(0, now[0] + s), lambda: now[0], most)
+    for name, n, answers, want in [("none waits", 4, [0], 0), ("two minutes", 4, [3, 1, 0], 120), ("to the bound", 4, [3], 600),
+                                   ("one shard", 1, [3], 0), ("GitHub silent", 4, [None], 0), ("silent later", 4, [3, None], 60)]:
+        got = held(n, answers)
+        if got != want:
+            bad.append(f"trains_first, {name}: {got} s, wanted {want}")
+    return bad
+
+
+def self_test_shares():
+    bad = self_test_1013()
 
     def fake(commits, files, verdicts, trains=()):
         def api(path):
