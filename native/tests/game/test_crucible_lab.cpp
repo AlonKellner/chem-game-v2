@@ -77,6 +77,24 @@ void report(const lab::Lab &l, const char *when) {
 
 } // namespace
 
+// (Stage 946, inbox q898; the limit written before any run) a porcelain crucible over a Bunsen at full, its lid on, is
+// brought to red heat: the analytical texts say "red heat" (LibreTexts, "Heating a Crucible to Constant Weight"), the eye
+// sees a dull red from about 600 to 700 C (the Draper point, 525 C, the first glow), so its floor at 650 C or more; and
+// under what Meker's heating curves give a Bunsen, about 935 C (W. B. Jensen, J. Chem. Educ. 86 (2009) 1362, citing
+// Meker, Bull. Soc. Chim. 33 (1905) 210), with porcelain's own ceiling, about 1050 C, far above
+TEST_CASE("crucible: a porcelain crucible over a Bunsen at full, its lid on, comes to red heat in four minutes: its floor 650 C or more, under a Bunsen's 935 C (Stage 946)") {
+	auto l = open(bench());
+	must(*l, R"({"do": "attach", "item": "lid", "to": "crucible"})");
+	must(*l, R"({"do": "heat", "burner": "burner", "vessel": "crucible"})");
+	must(*l, R"({"do": "valve", "burner": "burner", "to": 1.0})");
+	run(*l, 240.0);
+	const lab::ItemView c = item(*l, "crucible");
+	REQUIRE_FALSE(c.wall_c.empty());
+	MESSAGE("its floor " << c.wall_c[0] << " C, its contents " << c.celsius << " C");
+	CHECK(c.wall_c[0] >= 650.0);
+	CHECK(c.wall_c[0] < 935.0);
+}
+
 TEST_CASE("crucible: over a burner its lid on, the ribbon burns as air comes through the lid's gap; lifted, it flares; the nitride it makes where the oxygen runs out burns to oxide while the crucible is hot (Stage 111)") {
 	const auto burn = [](bool lift, double &flare_mg, double &most_nitride) {
 		auto l = open(bench());
