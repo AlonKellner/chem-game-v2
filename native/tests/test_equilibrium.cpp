@@ -840,6 +840,8 @@ TEST_CASE("equilibrium: pure water boils at 100.00 C at 101.325 kPa within 0.05 
 			std::optional<World> world = b.build(&why);
 			REQUIRE_MESSAGE(world, why);
 			const Equilibrium e = equilibrium_open(table, fast_reactions(), world->snapshot_cell(cell), pascal);
+			CAPTURE(pascal);
+			CAPTURE(mid);
 			REQUIRE_MESSAGE(e.converged, e.why);
 			(e.quanta[static_cast<size_t>(steam.index)] > 0.5 ? hi : lo) = mid;
 		}

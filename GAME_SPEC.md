@@ -796,6 +796,12 @@ state is given no cell's record of reads one atmosphere, the open cell of a room
 
 **Full design**
 
+- **A real gas** *(Stage 1042; `docs/TDD_1042_STEAM_A_REAL_GAS.md`; the inbox, 2026-12-23, q882 and q883)*. A gas with
+  a second virial coefficient `B(T)` (a species' `virial`, `data/species.json`) presses at its fugacity, `f = x p φ`,
+  `ln φ = B p / (R T)`; in a mixture each gas takes its own as if alone at the mixture's pressure (the Lewis rule). It is
+  in the gas's activity (the solve, the affinities, the entropy), in a vapour's saturation fraction, and in whether a gas
+  the cell does not hold would form. Steam's alone has one (Harvey and Lemmon 2004): pure water boils at 100.00 °C at
+  101.325 kPa, not 100.44 °C as an ideal gas. Its enthalpy keeps no residual term yet (§20, known wrong).
 - **Pressure modes.** An *isobaric* cell (open to the room, or bounded by a slack membrane) stores
   enthalpy and sits at the pressure of what it is open to. A *rigid sealed* cell stores internal
   energy at fixed volume; its pressure is derived from the equation of state.
@@ -10492,7 +10498,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | No pressure below 1 atm: a rigid cell that cannot draw enough gas is left under-full and flagged | Arises only when a closed flask cools below the temperature at which it was closed with nothing to draw from |
 | Gas moves by bulk flow, and at an open vessel's mouth by diffusion (Stage 50: Stefan's tube) and by buoyancy where its gas is lighter than the room's (Stage 111: Epstein's exchange through a thin opening); none between cells joined otherwise | A flask and its balloon keep different compositions until gas flows between them; a vessel's mouth exchanges as a thin opening in a still room, measured for density differences a fifth of a hot crucible's |
 | Air is 79% N₂ and 21% O₂ | Argon (0.9%) and the rest are left out |
-| Steam is an ideal gas with a constant heat capacity | Water boils at 100.44 °C at 1 atm (373.124 K is 99.97 °C); its saturation pressure is within 2% from 25 to 100 °C |
+| Steam is a real gas by its second virial coefficient in its Gibbs energy alone (Stage 1042), with a constant heat capacity | Water boils at 100.00 °C at 1 atm (100.44 °C as an ideal gas, before Stage 1042); its latent heat at 100 °C is 40.87 kJ/mol against 40.65 (0.5 %): its enthalpy has no residual term `(B − T dB/dT) p`, so its G and H differ by that term |
 | Fast phase change has no barrier | No superheating, no supercooling, no fog: vapour condenses the moment it is saturated |
 | A drain is instantaneous and takes all the liquid | A condenser never holds a film of liquid for more than a step |
 | A stopper holds by a calibrated force over its neck's bore; glass bursts at a calibrated pressure over the room's; a vacuum never implodes glass nor draws a stopper in; a burst is at once, its contents split between the room's air (gas) and the tray (the rest) (Stage 28) | A stopper pops at +37 kPa in the flask, where a real one pops anywhere from a few kPa to a bar by how hard it was pushed; a bottle bursts at +300 kPa, where a real one may hold several times that or fail far below at a flaw (`docs/DATA_SOURCES.md`, low confidence) |
