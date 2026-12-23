@@ -61,67 +61,67 @@
 			},
 			"parts": [
 				{
-					"all_steps": 5744,
+					"all_steps": 5624,
 					"most_steps": 233,
-					"samples": 89,
-					"work_all": 98117934495,
-					"work_most": 4136283523,
+					"samples": 87,
+					"work_all": 95410661071,
+					"work_most": 4130720408,
 					"x100": {
-						"all_steps": 1564,
+						"all_steps": 1538,
 						"most_steps": 215,
-						"samples": 89,
-						"work_all": 24769927792,
+						"samples": 87,
+						"work_all": 24240085030,
 						"work_most": 3561203770
 					},
-					"points": "345dfc66501560f51eeec92b387fb10752cd",
+					"points": "7ad40662972fe42be52395305aae70798b86",
+					"work_why": "Re-cut rule approved (the user, 2026-12-23, inbox q529): an experiment whose part points are chosen again is judged by its total, part ceilings re-made, held to 25 % against main's build on the same cut"
+				},
+				{
+					"all_steps": 3960,
+					"most_steps": 60,
+					"samples": 66,
+					"work_all": 70819106977,
+					"work_most": 1258785300,
+					"x100": {
+						"all_steps": 737,
+						"most_steps": 15,
+						"samples": 66,
+						"work_all": 12875440870,
+						"work_most": 270232347
+					},
+					"points": "7ad40662972fe42be52395305aae70798b86",
 					"work_why": "Re-cut rule approved (the user, 2026-12-23, inbox q529): an experiment whose part points are chosen again is judged by its total, part ceilings re-made, held to 25 % against main's build on the same cut"
 				},
 				{
 					"all_steps": 3780,
 					"most_steps": 60,
 					"samples": 63,
-					"work_all": 70819106977,
-					"work_most": 1263062881,
-					"x100": {
-						"all_steps": 700,
-						"most_steps": 15,
-						"samples": 63,
-						"work_all": 12875440870,
-						"work_most": 270505216
-					},
-					"points": "345dfc66501560f51eeec92b387fb10752cd",
-					"work_why": "Re-cut rule approved (the user, 2026-12-23, inbox q529): an experiment whose part points are chosen again is judged by its total, part ceilings re-made, held to 25 % against main's build on the same cut"
-				},
-				{
-					"all_steps": 3720,
-					"most_steps": 60,
-					"samples": 62,
 					"work_all": 62534600270,
-					"work_most": 1027285906,
+					"work_most": 1023537137,
 					"x100": {
-						"all_steps": 607,
+						"all_steps": 618,
 						"most_steps": 10,
-						"samples": 62,
+						"samples": 63,
 						"work_all": 10881299431,
 						"work_most": 183667002
 					},
-					"points": "345dfc66501560f51eeec92b387fb10752cd",
+					"points": "7ad40662972fe42be52395305aae70798b86",
 					"work_why": "Re-cut rule approved (the user, 2026-12-23, inbox q529): an experiment whose part points are chosen again is judged by its total, part ceilings re-made, held to 25 % against main's build on the same cut"
 				},
 				{
-					"all_steps": 6559,
+					"all_steps": 6500,
 					"most_steps": 159,
-					"samples": 104,
-					"work_all": 144561993519,
-					"work_most": 4442682281,
+					"samples": 103,
+					"work_all": 143023580816,
+					"work_most": 4433172777,
 					"x100": {
-						"all_steps": 1502,
+						"all_steps": 1493,
 						"most_steps": 155,
-						"samples": 104,
-						"work_all": 36519708128,
-						"work_most": 4334268437
+						"samples": 103,
+						"work_all": 36208439803,
+						"work_most": 4321672656
 					},
-					"points": "345dfc66501560f51eeec92b387fb10752cd",
+					"points": "7ad40662972fe42be52395305aae70798b86",
 					"work_why": "Re-cut rule approved (the user, 2026-12-23, inbox q529): an experiment whose part points are chosen again is judged by its total, part ceilings re-made, held to 25 % against main's build on the same cut"
 				}
 			]
