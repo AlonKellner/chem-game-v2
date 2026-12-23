@@ -13,7 +13,7 @@
 			"minutes": 36
 		},
 		"ammine": {
-			"screen_s": 584.7,
+			"screen_s": 582.2,
 			"reading_s": 588.0,
 			"minutes": 20
 		},
@@ -133,9 +133,9 @@
 			"minutes": 2
 		},
 		"dumas": {
-			"screen_s": 1544.7,
+			"screen_s": 1614.7,
 			"reading_s": 168.5,
-			"minutes": 29
+			"minutes": 30
 		},
 		"electroplating": {
 			"screen_s": 647.7,
@@ -189,7 +189,7 @@
 		},
 		"glassware": {
 			"screen_s": 229.3,
-			"reading_s": 476.0,
+			"reading_s": 475.0,
 			"minutes": 12
 		},
 		"gravimetric": {
@@ -232,6 +232,11 @@
 			"reading_s": 323.0,
 			"minutes": 7
 		},
+		"job": {
+			"screen_s": 264.8,
+			"reading_s": 357.5,
+			"minutes": 10
+		},
 		"kc": {
 			"screen_s": 100.8,
 			"reading_s": 105.0,
@@ -258,7 +263,7 @@
 			"minutes": 1
 		},
 		"mixtures": {
-			"screen_s": 102.2,
+			"screen_s": 103.5,
 			"reading_s": 140.5,
 			"minutes": 4
 		},

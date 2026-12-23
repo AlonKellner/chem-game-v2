@@ -1381,7 +1381,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		}
 	}
 	// each complex's bodies by how deep they stand, then as many, four to a complex
-	std::vector<size_t> complex_of(many);
+	std::vector<size_t> complex_of(many), earliest(many, many);
 	{
 		std::map<size_t, std::vector<size_t>> sets;
 		for (size_t i = 0; i < many; ++i) {
@@ -1392,13 +1392,17 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			std::stable_sort(members.begin(), members.end(), [&](size_t a, size_t b) { return level[a] < level[b]; });
 			for (size_t k = 0; k < members.size(); ++k) {
 				complex_of[members[k]] = members[k - k % 4];
+				// (Stage 652) where all of it is in the scene: at the earliest given of it, whichever that is
+				earliest[members[k - k % 4]] = std::min(earliest[members[k - k % 4]], members[k]);
 			}
 		}
 	}
 	const auto order_of = [&](const OpticsBody *b) {
 		const size_t i = static_cast<size_t>(b - resolved.data());
 		const size_t first = complex_of[i];
-		return std::tuple<int, size_t, int, size_t>{ layer_of(*b), std::min(first, i), first == i ? -1 : level[i], i };
+		// (Stage 652: a beaker given before the bath it stands in was in the scene by its own place, the bath and what is
+		// given between them after it: no body of the bath's complex to the pass, met by no ray, drawn with nothing in it)
+		return std::tuple<int, size_t, int, size_t>{ layer_of(*b), earliest[first], first == i ? -1 : level[i], i };
 	};
 	std::stable_sort(ordered.begin(), ordered.end(), [&](const OpticsBody *a, const OpticsBody *b) { return order_of(a) < order_of(b); });
 	int count = 0, line_count = 0, nearest = 0;

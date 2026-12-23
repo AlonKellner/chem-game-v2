@@ -4231,6 +4231,28 @@ drops). Design: one hold a ring, its drops all of a mean size (no size distribut
 the side the condensate is on (the face whose gas holds the most of its vapour), into the vessel or what it stands
 in, or to the bench's puddle.
 
+## A wet wall dries (Stage 670)
+
+Dew leaves glass at the coefficient that laid it (Stage 425's analogy on Churchill and Chu's vertical wall), held here to
+a wall whose evaporation was weighed. Read 2026-12-21, the figures by eye from the scanned page.
+
+**A wetted wall in still air (measured).** T. Tsuchikawa, T. Ohsawa, A. Mizutani and A. Miyano, "Measurement of local
+vapor transfer from the vertical wetted surface" (AIVC airbase 4338, aivc.org): a wall 1.8 m high and 1 m wide of sixteen
+strips of wet filter paper on aluminium, each fed and its loss read apart, in a guard box at 20 °C and 35 % RH, air under
+0.1 m/s. The coefficient is the evaporation over the area and the vapour pressures' difference.
+
+- *Fig. 6*, a strip each: with the wall cooler (its case "Ts = Ta − 5") the air falls, and the top strip, which it meets
+  first, gives 13.2 g/(m² h mmHg); with it warmer ("+10") the bottom strip gives 15.2. Such a strip has nothing up its
+  flow: it is a wall 11 cm high, a beaker's height.
+- *Fig. 8*, the whole wall's mean at the difference reached: 5.3 at −4.75 K, 3.3 at −0.5, 6.1 at +4, 9.3 at +9. So the
+  two strips above are taken at −4.75 and +9 K.
+
+Gated by `test_condensation_lab.cpp`, "measured: a wet wall dries into still air": the lab's law on a wall of a strip's
+height, each within a quarter. Confidence: ±25 % (neighbouring strips scatter by as much and more: the cool wall's second
+strip reads 5.0, and the bottom strip at "+5" 7.6, some two thirds of the law's). Not modelled: the vapour's own lightness,
+which drives some of the flow where the glass is within a kelvin or two of the air (their finding: at −1.5 K it cancels
+the cold's).
+
 ## Frost's layer (Stage 441)
 
 How frost on a cold glass is drawn, from what frost is measured to be (the user's: "based on actual data";

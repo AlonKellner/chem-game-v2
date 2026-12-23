@@ -302,13 +302,14 @@ TEST_CASE("measured: copper sulfate beside water runs under it as a lock exchang
 	const double expected = 0.4746 * std::sqrt(9.80665 * (rho_h - rho_l) / mean * depth) * 0.5 * depth * 2.0 * RADIUS * STEP_SECONDS;
 	const double cu = copper(b, b.left[0]);
 	run(b, 1);
-	// what ran under the water stands as a layer of its own at the right's floor (what leveled the two surfaces
-	// mixed into the water over it)
+	// what ran under the water stands as a layer of its own at the right's floor, and with it (Stage 704: landing where
+	// its density belongs, no longer mixed into the water over it) what leveled the two surfaces, half their difference
 	const auto right = columns(b)[1];
 	REQUIRE(right.size() >= 2);
-	const double under = copper(b, right[1]) / cu * vh;
-	MESSAGE("a step's current: " << under * 1e6 << " mL, against " << expected * 1e6 << " mL");
-	CHECK(under == doctest::Approx(expected).epsilon(0.02));
+	const double under = copper(b, right[1]) / cu * vh, leveled = 0.5 * (vh - vl);
+	MESSAGE("a step's current: " << (under - leveled) * 1e6 << " mL (and " << leveled * 1e6 << " mL leveled), against " << expected * 1e6 << " mL");
+	CHECK(under - leveled == doctest::Approx(expected).epsilon(0.02));
+	CHECK(copper(b, right[0]) < 1e-4 * cu); // (the water over it clear but for what diffuses: it held 0.47 % before Stage 704)
 	CHECK(density(b, right[1]) > density(b, right[0]) * 1.05);
 	// a minute on: each side layered, the dense under the light, and the copper on both
 	run(b, 60 * 60);
@@ -675,9 +676,10 @@ TEST_CASE("field: at four times standard gravity a split vessel's current runs t
 	run(b, 1);
 	const auto right = columns(b)[1];
 	REQUIRE(right.size() >= 2);
-	const double under = copper(b, right[1]) / cu * vh;
-	MESSAGE("a step's current at 4 g: " << under * 1e6 << " mL, against " << expected * 1e6 << " mL");
-	CHECK(under == doctest::Approx(expected).epsilon(0.02));
+	// (Stage 704: with it what leveled the two surfaces, half their difference, landed where its density belongs)
+	const double under = copper(b, right[1]) / cu * vh, leveled = 0.5 * (vh - vl);
+	MESSAGE("a step's current at 4 g: " << (under - leveled) * 1e6 << " mL (and " << leveled * 1e6 << " mL leveled), against " << expected * 1e6 << " mL");
+	CHECK(under - leveled == doctest::Approx(expected).epsilon(0.02));
 	// and growing with depth: what runs deeper runs faster still, every invariant held
 	Bench d = split_beaker(0.5, [](World::Builder &w, Bench &x) {
 		water(w, x.left[0], 50.0, 293.15);
