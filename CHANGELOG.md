@@ -27,6 +27,124 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.947.3 (2026-12-22, Stage 842; every gas burner roars by its jet)
+
+- `docs/TDD_842_BURNERS_ROAR.md` (GAME_SPEC §13.22; T-SOUND-1, R-SOUND-1). No record moves.
+- **A Meker sounds its own**: softer and higher than a Bunsen, its many small flames quiet; a Bunsen turned down falls
+  quieter faster.
+
+## 0.947.2 (2026-12-22, Stage 836; each first-year experiment's tests in a file of its own)
+
+- `docs/TDD_836_FIRST_YEAR_FILES.md` (inbox q439). Tooling only: no behaviour of the lab and no record moves.
+- `native/tests/game/test_first_year_<id>.cpp` for each experiment, their helpers in `first_year.hpp`: first-year
+  stages no longer meet in one test file, and each experiment's tests are a ctest entry of their own.
+
+## 0.947.1 (2026-12-23, Stage 942; no gate runs its shards in single file on forty runners)
+
+- `docs/TDD_942_NO_GATE_IN_SINGLE_FILE.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch's gate runs at least three of its shards at once on forty runners, however busy they were when its build ended.
+
+## 0.947.0 (2026-12-23, Stage 947; the shared documents merged by both sides' added lines)
+
+- `docs/TDD_947_ADDED_SHARED_DOCS.md`. Tooling only: no behaviour of the lab and no record moves.
+- docs/DATA_SOURCES.md, docs/roadmap/ROADMAP.md, data/CREDITS.md and GAME_SPEC.md merge by the `added` driver: rows
+  both sides added kept (the two written from data theirs first, as their data merges); a row both edited still stops.
+
+## 0.938.3 (2026-12-22, Stage 850; a neutral solute's own activity: sucrose)
+
+- `docs/TDD_850_NEUTRAL_SOLUTE.md` (GAME_SPEC §10 "A neutral solute"; T-Y1-3, the inbox's q348 choice 4).
+  - **Sucrose is no longer ideal**: its own Pitzer terms (λ 0.1182, μ −0.00286), fitted to water's activity over its
+    solutions at 25 °C and held to three sets it was not fitted to (within 0.0021 in a_w). At 1 mol/kg water's
+    osmotic coefficient is 1.11, not 1: a sugar solution's osmotic pressure 11 % above van 't Hoff's.
+  - A model of its own (`chem::excess::neutral`), the last asked: every other table's excess the same to the bit.
+  - The knob S1 off leaves it out.
+
+## 0.938.2 (2026-12-23, Stage 875; main's pace parts played on the train's own cut points)
+
+- `docs/TDD_875_MAIN_ON_TRAINS_CUT.md`. Tooling only: no behaviour of the lab and no record moves.
+- Stage 873's comparison holds the same samples on both sides: main's build plays the merged tree's cut points.
+
+## 0.938.1 (2026-12-23, Stage 937; a gate's merge that died is tried again, and never called a conflict)
+
+- `docs/TDD_937_A_MERGE_TRIED_AGAIN.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch gate's merge with main that dies on a fetch is tried again. It was said to be a conflict, and the branch gated
+  without what main had mended.
+
+## 0.938.0 (2026-12-23, Stage 938; a branch gate's quick checks before its shards)
+
+- `docs/TDD_938_QUICK_CHECKS_FIRST.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch's gate runs its short checks of lists, records and tools first, and starts no shard where one fails.
+
+## 0.935.0 (2026-12-23, Stage 935; the ledger lists main's own gate that judges no land)
+
+- `docs/TDD_935_LANDS_UNJUDGED.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make errors` lists `main_unverified:main`: a land that no finished run of main's own gate has judged for two hours.
+
+## 0.934.1 (2026-12-23, Stage 931; an acknowledged red of main that gets a new cause is due again)
+
+- `docs/TDD_931_NEW_CAUSE_DUE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make errors`: an acknowledgement holds for the causes known at it; one more under the same key (main's holds, main's runs) is due.
+
+## 0.934.0 (2026-12-23, Stage 934; main's gate ends within the hour)
+
+- `docs/TDD_934_MAIN_WITHIN_THE_HOUR.md`. Tooling only: no behaviour of the lab and no record moves.
+- Main's gate runs at least four of its shards at once beside a train. Told one, it ran two and a half hours, and a test
+  that broke with a land went unsaid.
+
+## 0.932.0 (2026-12-23, Stage 932; an entry said to be main's by hand counts as main's known failure)
+
+- `docs/TDD_932_KNOWN_BY_HAND.md`. Tooling only: no behaviour of the lab and no record moves.
+- `train.py known ENTRY MAIN_SHA WHO WHY`: one entry seen failing on main counts as main's known failure (Stage 337)
+  before main's verification runs it; dropped by itself once main's own run passes it.
+
+## 0.926.0 (2026-12-23, Stage 926; the data's sources checked by looking up, not scanning)
+
+- `docs/TDD_926_SOURCES_LOOKED_UP.md`. Tooling only: no behaviour of the lab and no record moves.
+- `tools/check_sources.py` gives the same answers in a fraction of the time: its self-test held up every tooling gate.
+
+## 0.920.8 (2026-12-23, Stage 837; a precipitate a pour makes comes in with the pour)
+
+- `docs/TDD_837_BLENDS_AS_IT_LANDS.md`. The screen alone: no behaviour of the lab and no record moves.
+- A solid too little to raise the level, but clouding its liquid, is eased in as Stage 764's solids are: Stage 828's nine tubes
+  no longer turn cloudy in one frame.
+- The smoothness walker no longer reports a click's own pour as a screen it could not place.
+- `docs/TDD_764_EVERYTHING_ARRIVES.md` (GAME_SPEC §12, §18 SM1; the user: exceptions to smoothness "rare and deliberate,
+  never by mistake"). The drawing alone changed.
+  - **A solid tipped in rises from the vessel's floor over 0.3 s**, and one taken out sinks to it, as Stage 666's layers
+    of liquid come: a lump, a powder, a crystal, a filter's cake.
+  - **Known wrong** (inbox q547): seen at the first view's 2x, a heap's first frame still whitens the vessel's whole floor
+    (the sediment's sheet comes with its first grain; `heap_first_grain`, GAME_SPEC §20): printed by its check, not held,
+    until the renderer draws a thin sediment as thin. An emptied vessel no longer keeps a residue in its drawn volume.
+  - **A vessel emptied at once is drawn emptying** over the same time, from what it last held.
+  - **A liquid whose colour turns at once turns over the same time**: an indicator, a starch stirred in, the iodine
+    clock (triiodide 29, copper_cycle 7). A law that takes its own time (the blend) is drawn as it goes.
+
+## 0.920.7 (2026-12-22, Stage 764; everything a vessel gains or loses at once is drawn coming or going)
+
+- `docs/TDD_764_EVERYTHING_ARRIVES.md` (GAME_SPEC §12, §18 SM1; the user: exceptions to smoothness "rare and deliberate,
+  never by mistake"). The drawing alone changed.
+  - **A solid tipped in rises from the vessel's floor over 0.3 s**, and one taken out sinks to it, as Stage 666's layers
+    of liquid come: a lump, a powder, a crystal, a filter's cake.
+  - **Known wrong** (inbox q547): seen at the first view's 2x, a heap's first frame still whitens the vessel's whole floor
+    (the sediment's sheet comes with its first grain; `heap_first_grain`, GAME_SPEC §20): printed by its check, not held,
+    until the renderer draws a thin sediment as thin. An emptied vessel no longer keeps a residue in its drawn volume.
+  - **A vessel emptied at once is drawn emptying** over the same time, from what it last held.
+  - **A liquid whose colour turns at once turns over the same time**: an indicator, a starch stirred in, the iodine
+    clock (triiodide 29, copper_cycle 7). A law that takes its own time (the blend) is drawn as it goes.
+
+## 0.920.6 (2026-12-22, Stage 802; bumping)
+
+- `docs/TDD_802_BUMPING.md` (GAME_SPEC §11 "Bumping", §4.7; T-MISHAP-3, R-MISHAP-1; the inbox's q378, A in all five,
+  its hold taken from measurements).
+  - **Water boiled and cooled bumps.** Heated again with nothing to start a bubble (its air stripped by the boil, no
+    fresh boiling chip, not stirred) it is held from boiling in its bulk to 7 K over its boil (Chang's degassed water in
+    glass), and then boils at once: its superheat's steam lifts it, past its brim where it reaches.
+  - **Cures**: a fresh boiling chip (spent once boiled and cooled), a stirrer; a chip dropped into water standing over
+    its boil sets it off at once.
+  - **Warned of, never refused**: before it boils, as it stands over, and as it bumps.
+  - Boiling over's swell past a brim no longer runs over twice what passes it.
+  - The save keeps a vessel's air, its solids' freshness and its hold: its format grows.
+
 ## 0.920.5 (2026-12-22, Stage 809; chemsim's follow-ups: words back, readings at an interval, distillation, Windows)
 
 - `docs/TDD_809_CHEMSIM_FOLLOW_UPS.md` (T-HEAD-7). No behaviour of the lab and no record moves.

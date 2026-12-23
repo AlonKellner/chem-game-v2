@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.920.5 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.947.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -878,6 +878,8 @@ over a vessel's brim by its tension, §11 Over the brim), and spills what is pas
 (`CellMeta::spill_to`) where it has one, the world's where not. With no brim and no spill of its own, as before.
 **Stage 768:** less its **swell** (`CellMeta::swell`, m³: the room its boiling liquid's own vapour takes in it, §11
 Boiling over; set before each step as its brim is): what the swell lifts past its volume and its brim spills as the rest.
+**Stage 802:** a cell whose settling the lab holds off (§4.7) is not boiled by the kernel: water so held stands over its
+boiling point (§11 Bumping), and let go is boiled at fixed enthalpy in the step's settling.
 
 **Sealed cells** *(Stage 28)*. A rigid cell with no gas path, along open edges, to an elastic cell
 is sealed; the world keeps the mark as its edges change (V3).
@@ -3140,6 +3142,16 @@ ions, no state of its own: `κ = Σ c_i λ_i` over its ions, `c_i` per litre of 
 - Stage 6: ideal-dilute solutions and additive volumes.
 - Stage 19: electrolytes, and dissolved volumes. Signed off by the user on 2026-11-19.
 
+**A neutral solute** *(Stage 850; `docs/TDD_850_NEUTRAL_SOLUTE.md`; T-Y1-3, the inbox's q348)*. A solute of no charge adds
+`λ_nn m² + μ_nnn m³` to `G_ex / (w R T)` (Pitzer's terms of a neutral with itself), so `ln γ = 2 λ m + 3 μ m²` and
+`φ − 1 = λ m + 2 μ m²`.
+- `data/solutions.json`'s `mixing.neutral`: sucrose's, λ 0.1182 kg/mol and μ −0.00286 kg²/mol², fitted to water's
+  activity over its solutions at 25 °C to 5.4 mol/kg and held to three sets it was not fitted to (`docs/DATA_SOURCES.md`,
+  "A neutral solute"). Every other neutral solute mixes ideally (γ 1), as before.
+- Its own model (`chem::excess::neutral`, the last asked): the derivatives of one function give its ln γ and the water's
+  share, so Gibbs and Duhem hold, and an osmotic pressure across a membrane is the water's.
+- None with ions (λ_nc, λ_na), none with temperature (§20). The knob S1 (`activity.electrolyte`) off leaves it out.
+
 **One excess, its models** (Stage 552; `docs/TDD_552_ACTIVITY_MODELS.md`; T-FND-6, R-PACK-3). How a mixture departs from
 an ideal one is the sum of its models, each one excess Gibbs energy: Pitzer's for electrolytes, Born's for salts in
 mixed solvents, NRTL's for liquids, Redlich and Kister's for the liquids' volume. Each gives that energy's derivatives
@@ -3893,6 +3905,40 @@ Bunsen). Bumping (a superheated liquid that flashes) and foam (a surfactant hold
   "boiled over" and the notice "the tube boiled over at 12.5 s".
 - **Not yet**: the swell of a liquid other than water's (the drift its own properties'; the vapour its own), a turned
   vessel's (it holds what its lip's law holds), and the flame a boil-over falls on (it burns on: its dousing a row).
+
+**Bumping** (Stage 802; `src/lab_bump.cpp`, `docs/TDD_802_BUMPING.md`; T-MISHAP-3, R-MISHAP-1; the design asked of the
+inbox for the user, q378, A in all five, 2026-12-22, its hold then taken from measurements). Water boiled and cooled has
+no air left in its floor's cavities: heated again with nothing to start a bubble it stands over its boiling point, not
+boiling, and then boils at once, throwing its liquid up.
+- **What starts a bubble** (a vessel's sites): its water's air, a share of its saturation that coming water brings whole
+  and boiling strips at once (Battino: at its boil, water holds a hundred-thousandth of the air its steam carries), at
+  least 0.74 of it (Steinke and Kandlikar: nucleation early at 8.0 ppm of oxygen, none until the boil at 5.4); a solid
+  brought since it last boiled and cooled (a fresh boiling chip's pores hold air; once boiled and cooled, spent:
+  Nichols); a stirrer turning; or its floor nucleating already. With one, its floor boils as Boiling's bubbles have it.
+- **Held**: with none, its floor does not nucleate, and from 1 K under its boil to `held_k` = 7 K over it (Chang's water
+  boiled and cooled in glass: still at 105-106 °C, bumping at 107-108 °C) its cell's settling is held off (§4.7,
+  `World::set_off`, the flame's way): the kernel does not boil it, and its heat raises it over its boiling point. Only
+  in an open vessel (the hold is measured at the room's pressure: a sealed one boils as before) and only as it comes
+  up to its boil (one already over it as it comes to be held, a stoppered flask opened hot, flashes as the kernel has it).
+- **The burst**, at `held_k` (or a site arriving: a chip dropped in, a stirrer turned on, which is how a careless one
+  bursts at once): its settling let go, the kernel boils its superheat at once at fixed enthalpy (energy conserved:
+  `m c ΔT / L` of steam, 1.9 g from 150 g at 7 K), and the steam lifts its liquid as Boiling over's swell does, over as
+  long as a bubble takes to grow to half its depth on the superheat's heat (Plesset and Zwick, R = 2 sqrt(3/π) Ja
+  sqrt(α t): about 2 s in a 250 mL conical flask 60% full, sooner the shallower), past its brim where it reaches: that
+  flask throws about a fifth of its water. The swell then subsides over that time, as a
+  share of the liquid left (what ran over took its own). The burst is the one break of SM1 (§13, a sub-frame event:
+  "a superheated liquid bumping"); what it throws falls and runs as a boil-over's does. Still with nothing to start a
+  bubble, it is held again and bumps again as often as its heat brings it back over (a test tube on a strong flame
+  chugs every few seconds and throws its liquid out over minutes, as a tube heated without chips does): told of
+  the first bump, and once that it goes on ("bumps again and again"), until it has cooled.
+- **Warned of, never refused**: before it boils again with no site ("the flask has boiled before and has nothing to
+  start its bubbles (no fresh boiling chip, not stirred): it may bump once it boils"); held 2 K over its boil ("the flask
+  stands 2.0 K over its boiling point, not boiling: it may bump"); and the event "bumped" with the Danger "the flask
+  bumped at 218.7 s: 7.0 K over its boiling point, it boiled at once, about 1.9 g of steam".
+- **Kept** (saved, not in the digest): its water's air (what boiling stripped), its solids fresh, boiled since, held,
+  its warnings, its boiling point last read, its swell's share and its time.
+- **Not yet**: a liquid other than water (its own hold and its own air), a vessel's own glass (scratched glass holds air
+  longer), the air's slow return into cooling water (none sourced: a boiled flask stays degassed until filled again).
 
 **Steam over a mouth** (Stage 369; `lab/cloud.hpp`, `docs/TDD_369_STEAM.md`; R-LIQ-7, R-LIQ-8; asked for by the
 user, 2026-12-03, its scope 2026-12-09: steam, the cloud general, fumes and smoke the next stages). What an open
@@ -5168,6 +5214,15 @@ of every ray through its area, and its colour is their average (a box filter).
       layer taken whole, is as it is at once. Liquid that freezes or melts where it is neither came nor went. A command
       that runs no step (the clock standing for a gesture, a pipette drawn up) is noted as it is seen. The lab's
       liquid is the lab's at once; only the drawing eases, each lab's of a pair (§13.20) by its own flows.
+      (Stage 764, `SM1`; the user, 2026-12-22: "never by mistake"; `docs/TDD_764_EVERYTHING_ARRIVES.md`) The same for all
+      else a vessel gains or loses at once: its solids (a heap tipped in rises from its floor, one taken out sinks to it,
+      every amount of them together: its strata, slabs, held sizes and species, its level with them); all its liquid
+      emptied at once, drawn from what it last held, going; and what its liquid is, changed at once (an indicator turned,
+      a starch stirred in, the iodine clock's turn: in one step, its colour through 3 cm by 4 % of the light at some wavelength, by its species' own absorptivities), drawn from what
+      was drawn then to what it is, its species (so its colour) a share of the way. Over the same 0.3 s. A floor, never
+      in the way of a law that takes its own time (Stage 697's blend: a change spread over steps is not at once); a fall
+      drawn (Stage 720's tip) is the fall's own. (Stage 837) A solid that came with a pour and is too little to raise the
+      level is eased in too where what formed of it shades 3 cm of its liquid by 4 % of the light (its grains' shadows).
     So a pour begins at the lip and its front goes down to the surface; it thins from the top as the hand turns
     back; it leaves the lip and its last falls on; then some drops, and the lip's liquid drawn back behind it. At
     a hundredth of the clock's speed every one of these is a motion of a fraction of a pixel a frame.
@@ -9687,6 +9742,9 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
 - **Glass that cracks** (Stage 894, `docs/TDD_894_GLASS_CRACKING_HEARD.md`): as a vessel cracks, a click and its wall
   struck where it cracked, by a burst's blow as the root of its crack's share of its wall; its crack's ticks over the
   screen's 0.3 s as it grows.
+- **Every gas burner by its jet** (Stage 842, `docs/TDD_842_BURNERS_ROAR.md`): a gas burner roars as the Bunsen heard
+  wide open, scaled by Smith and Kilham's law (rho U^2 D^2 S_L^2 a port, a grid's holes heard apart), its peak a
+  grid's by their Strouhal number; turned down, softer as its flow's square; a Meker's laminar holes softer and higher.
 - **Pouring** (Stage 725, `docs/TDD_725_POURING_HEARD.md`): a stream landing in a vessel's liquid takes air down by
   a plunging jet's law (its flow, its speed at the surface: the speed it left at and its fall from 1 cm over the
   receiver's brim down to its liquid, and that fall over the stream's width), none under a poured stream's inception
@@ -10219,7 +10277,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A pour by hand is an ideal jet's: no air coming in against the liquid (a full mouth does not glug), the last of it dribbles as the head falls, the stream falls straight (Stage 172: a dry lip holds, above) | A bottle turned right over empties in about 2 s where a real one takes 5 to 10 |
 | Sediment runs over a lip by the liquid's law | A powder really slides at once past its angle of repose, and not at all before it |
 | A vessel's settled solids are one bed, and run over its lip only once none of its liquid does (Stage 475) | Two powders put in one after the other lie as strata (Stage 473) and a hand pours the top one first (Stage 482), but the bed's head and volume are the whole bed's; a real wet bed slides with liquid still running over it |
-| Boiling's bubbles are derived each step from a vessel's floor and its bulk, over the floor's whole area, as a haze (Stage 45) | A bulk that superheats, bumping and boiling chips are not modelled (the floor's onset has its hysteresis, Stage 53); bubbles rise in a column the floor's width, not narrowing with the vessel; at a strong flame the floor boils from the start (450 W through 34 cm² is more than convection carries at any bulk temperature); a bubble does not grow as the pressure falls up the column, nor merge |
+| Boiling's bubbles are derived each step from a vessel's floor and its bulk, over the floor's whole area, as a haze (Stage 45) | A bulk superheats only where nothing starts a bubble (Stage 802: water boiled and cooled, its hold Chang's 7 K whatever its glass and its heating); a chip or a stirrer keeps the floor's own onset (its hysteresis, Stage 53); bubbles rise in a column the floor's width, not narrowing with the vessel; at a strong flame the floor boils from the start (450 W through 34 cm² is more than convection carries at any bulk temperature); a bubble does not grow as the pressure falls up the column, nor merge |
 | Steam over a mouth (Stage 369): what the mouth sends out rises in one Heskestad plume with all the heat that rises over it (the heater's gas past the vessel, fully mixed in at once; water's buoyancy at its measured β), a fire plume's spread, wider than a steam plume's; it mixes with the room's air on a straight line, condensing at equilibrium where that passes saturation, one droplet on each of the room's nuclei (one count, 6.4e9 a cubic metre), scattering the room's light once, white; its puffs a fluctuation of 0.4 about the mean in three harmonics; the long-wave sees none of it. The plume over a mouth at the source's conditions now, not as it left the mouth some seconds before. Below a boil an open vessel's vapour leaves by diffusion alone (Stage 111's choice), so its steam is far thinner than a real one's | A pure steam plume's cloud some 0.63 of its measured length; over a burning burner none, where a real beaker shows wisps at its rim before the burner's gas mixes in; a burner shut clears its hot gas at once; a hot but not boiling vessel shows no steam where a real one shows faint wisps; steam drawn white over a dark ground and faint over a light one, without the bright rim real backlit steam has |
 | Iodine (Stage 382): its crystals and its vapour ideal, each with a constant heat capacity (NIST-JANAF's at 25 C); the crystals equal spheres giving their vapour as it diffuses from each through still air (Maxwell's law), their surface's own step with a sticking coefficient of one; the cell's gas one mixture, as rich at the crystals as at the mouth; no liquid iodine and no iodine in water | Its vapour pressure within 0.5 % of JANAF's from 25 to 77 C and 3 % of the triple point's 12.07 kPa; real crystals, flat and clumped, a share slower or faster than spheres of their mass, and stirred or warm air faster than still; crystals heated past 113.6 C stay crystals; crystals in water neither dissolve (0.33 g/L) nor give the water a colour |
 | A liquid's solid that no row lists is made from its melting point and heat of fusion (Stage 532): one solid form, a constant heat capacity (Kopp's sum where none was read), a density of 1.12 of the liquid's where none was read; a liquid whose supercooling was not read supercools by dodecane's share of its melting point (1.1 %); it freezes as ice does, a mush of 100 µm grains, white; a solid does not melt to a liquid the table lacks (iodine, the metals) | The melting point and heat of fusion are the measured ones, so a mixture's freezing point is as good as its activities; a solid's volume within some 6 % and its heat capacity some 10 to 20 % off; a first crystal some kelvins early or late: real ones depend on the glass and the dust; cyclohexane's change of crystal form at -87 C is not made |
@@ -10246,6 +10304,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | Activity coefficients change with temperature to second order about 25 °C, fitted from 0 to 100 °C; pairs with no source keep their 25 °C values; CuSO₄(aq)'s `Hf`, `S°` and `Cp` are fitted to its solubility | NaCl's ln γ± is within 0.012 (1 % in γ±) of PHREEQC's pitzer.dat from 0 to 100 °C up to 6 mol/kg. The heat of dilution's own heat capacity is constant at a composition. Past an ionic strength of 10 the temperature terms are the edge's. Some twenty pairs (NiSO₄, ZnSO₄, (NH₄)₂SO₄, the acetates, most phosphates, the ammines) have no temperature source. CuSO₄'s solubility is within 3 % of the handbook from 0 to 100 °C in water alone (rms 1.9 %) |
 | The activity coefficients are extrapolated beyond their data: CuSO₄'s to 1.4 mol/kg, the acid's to 5 | In a solution boiled down past them only the trend is right; the lower hydrates crystallise there. CuSO₄'s C^φ is left out so that the water's activity falls at every strength |
 | Between the acid's and the salt's ions one term alone, copper's with the bisulfate (Stage 63: its β0 calibrated to one old measurement; no θ or ψ) | The acid lowers the salt's solubility to 0.54 of it at 15 °C with 1 mol/kg of acid, as that measurement (Holler and Peffer, on an unclear basis); elsewhere the trend only |
+| A neutral solute's activity by its own Pitzer terms alone (Stage 850): sucrose's lambda and mu at 25 °C at every temperature, no term with ions (lambda_nc, lambda_na), so in a salt solution it and the salt are each their own; every other neutral solute ideal (gamma 1) | Sucrose's water activity within 0.0021 of three sets to 2.35 mol/kg at 25 °C (DATA_SOURCES, A neutral solute); off at other temperatures by its heat of dilution (not read); in salt water off by the salting-out its lambda_nc would give (not read) |
 | Sulfuric acid by Pitzer, Roy and Silvester with its bisulfate at PHREEQC's constant (Stage 63); no vapour of its own | Its stoichiometric activity within 1.1% of Staples to 3 mol/kg, 3.2% at 5; its osmotic coefficient within 2% to 5 (Stage 129: at 25 °C). (Stage 64: its heat capacity NBS's at infinite dilution, −293.8 J/K mol, no longer the pure liquid's; water's ionisation −223.8, pKw from the tables 12.31 at 100 °C against IAPWS's 12.25, its heat capacity held constant) |
 | Metals and precipitates (Stage 76): a precipitate forms and dissolves at once (a fast equilibrium), as one form (the fresh precipitate's, not its aged one), its grains of one size; no complex (zincate and aluminate in a strong base, silver's and copper's with ammonia: step E's next stage); silver chloride does not grey in light; FeOH²⁺'s absorption past 390 nm its band's tail, not measured; iron(III) hydroxide's heat capacity Kopp's; the activity model's pairs 25 °C's | Calcite's and gypsum's solubility products within 0.08 of wateq4f's to 50 °C, 0.16 at 80; saturated calcium hydroxide 0.07 low in pH at 50 °C; zinc and aluminium hydroxides do not redissolve in excess base |
 | Conductivity (Stage 65): one ion size for every ion; the per-ion Onsager form exact only for a 1:1 electrolyte's pair; no ion association; no viscosity of the solution itself; Walden's exponent one for all ions but H⁺, from KCl and HCl (OH⁻ and the rest assumed as K⁺ and Cl⁻); a meter reads at the solution's temperature, uncompensated | Within 0.5 % of the measured to 0.1 mol/L; past it HCl reads high (2.5 % at 0.5 mol/L, 8 % at 1) and 1 M KCl low (1.5 % at 25 °C, 6 % at 0 °C); a doubly charged ion's conductivity is less exact |
@@ -10277,7 +10336,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | Fast phase change has no barrier | No superheating, no supercooling, no fog: vapour condenses the moment it is saturated |
 | A drain is instantaneous and takes all the liquid | A condenser never holds a film of liquid for more than a step |
 | A stopper holds by a calibrated force over its neck's bore; glass bursts at a calibrated pressure over the room's; a vacuum never implodes glass nor draws a stopper in; a burst is at once, its contents split between the room's air (gas) and the tray (the rest) (Stage 28) | A stopper pops at +37 kPa in the flask, where a real one pops anywhere from a few kPa to a bar by how hard it was pushed; a bottle bursts at +300 kPa, where a real one may hold several times that or fail far below at a flaw (`docs/DATA_SOURCES.md`, low confidence) |
-| A sealed vessel boils while its water goes to steam under a gas that is nearly all steam; a vessel is sealed only at the room's pressure (Stage 28) | No superheating, no bumping; a flask stoppered while starved (its gas short of an atmosphere) is refused rather than given the vacuum it would have |
+| A sealed vessel boils while its water goes to steam under a gas that is nearly all steam; a vessel is sealed only at the room's pressure (Stage 28) | No superheating in a sealed vessel (bumping, Stage 802, is an open vessel's); a flask stoppered while starved (its gas short of an atmosphere) is refused rather than given the vacuum it would have |
 | A burst balloon's gas is the room's at once | No bang, no jet |
 | One item to a grid cell, and position decides nothing | A beaker "under" a condenser is a connection, not a place |
 | A vessel's wall is at its contents' temperature | The balloon's rubber and the flask's glass add heat capacity and nothing else |
@@ -10311,6 +10370,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | What a vessel's clear surfaces reflect: the first one's is a ray walked as a mirror's (Stage 109: it shows what is held in front, the room's faces, the wall), the rest the room in front, one radiance, not traced (a metal's is traced, Stage 78); only a first reflection or a mirror shows another thing; a ray meets each layer once and at most one complex in it, nothing of its own layer: vessels side by side do not see each other, a mirror shows only the layers in front of it (Stage 114, the user's rules); a body of a complex is traced inside it, but what its own surfaces turn away, its haze and its heap send toward the eye through all of the outer one's liquid and surfaces, the half behind it too (Stage 83: each body's light is gathered as one, the outer first); a complex holds four bodies at most; a pixel's rays are its corners' and its middle's at four wavelengths, a ray between them the cubic through them, and what that leaves out comes by the mean of a few traced rays a frame; a ray is followed through sixteen surfaces and four turnings back in one body, then goes straight on | A glass rim's inner glints show the room's mean, not a reflected image; a tube in a coloured bath shows its own glints a little darker than they are (the bath's back wall and liquid between); a pixel on a rim, a liquid's surface or a fold is grainy for some frames after what it looks through moves, and right once it rests (`O4`); light held in the glass of a rim is not followed to its end (1 to 2% of the pixels read by rays differ visibly from rays followed without limit) |
 | The picture is drawn with limits on a ray where its frame cannot afford none (Stage 465, the user's choice; Stage 484; §12.3). It starts with five: no reflection inside a vessel past its first clear surface's is followed (its share crosses its vessel as the ray did and shows the wall's light at the pixel); a ray is traced at one wavelength, 550 nm, and every colour lands where it does (a prism's and a grating's rays at four); a ray turned back inside a body, or one that has met four of its surfaces, goes straight on; a pixel whose rays all go one way shows its beam's estimate, with no chance rays to correct it. While frames keep the display's refresh they are lifted to the picture with none, as far as the frame affords; frames missed bring them back. The truth, the CPU's frames and `make run FULL=1` are the picture with none | With the five, under 1 % of a picture's pixels differ visibly from the picture with no limit (the most, of thirteen scenes: 0.7 %, tubes in a bath carried): faint second reflections in glass are a share of the wall's light, a rim's colour fringes are gone, the light held in a rim ends sooner. A bench whose frame has room shows the picture with none half a second after its frames keep the refresh; a view whose frame is missed (vessels seen close and changing) keeps the five |
 | On the GPU, pixels whose work a frame cannot hold wait their turn as they are (Stage 382, 464, 495, 511; §12.3): one with no kept rays and one whose rays moved are traced again in turns, a view just come to rest shows the picture carried until each pixel's turn, 32 frames at most, and one whose content alone changed (a liquid's colour, a bath's temperature at each step) is coloured again on its tile's turn, the stride set by the rays' budget, eight frames at most | A changing vessel seen close shows its content up to seven frames (a twentieth of a second) behind, tile by tile (2 by 32 pixels); at the fitted view, and whenever the changed pixels fit the budget, none waits |
+| A vessel's sediment is drawn as a sheet over its whole floor from its first grain (Stage 30's level surface): what lies on the floor is a layer, its thickness the only thing that grows (Stage 764 eases a solid tipped in by its volume, the sheet comes in its first frame) | A first grain of a precipitate, or the start of a heap tipped in, whitens the whole floor of the vessel in one frame; seen at the first view's 2x, 22 of the 23 samples about a 250 mL beaker that move when 20 g of soda is tipped in move in that frame (Stage 764's check holds at most 0.6 of them); known wrong (Stage 764, inbox q547) until the renderer draws a thin sediment as thin |
 | On the screen, what a vessel holds is drawn as it was last drawn until it has moved visibly (Stage 496; §12.3): its colours until the cube root of the light through its width would move by a 200th, its liquid's surface until some part of it has moved a 16th of a pixel. What an instrument reads is what is there | A colour at most 0.2 of L* from what it is (some 0.4 on the eye metric, where 8 is visible), a liquid's surface at most a 16th of a pixel: at a rim, where a ray lands far away for a hair's move of a level, some one pixel in 2,000 visibly otherwise, as near the truth as without |
 | A solution's index is its liquids' by volume (water's; from Stage 78 a metal's own, complex); the solutes' share (about 0.01 for 1 mol/L of copper sulfate) is not modelled; a heap of solid, the balloon and anything up and down (a liquid's surface, a vessel's floor) bend nothing | A strong solution bends as water does; a pool in a balloon is seen straight |
 | The room is a cube with black cells along its edges (twice the screen's width, sixteen cells across a face), what glass reflects is its faces' mean as one radiance (a metal's reflection is traced to them, ruled: Stage 78), the ruling of its faces is not drawn off the screen, and the wall is 20 cm behind the vessels: all design, not measured | Rims are darker than the wall, as on a lit bench; how much is the room's own |
