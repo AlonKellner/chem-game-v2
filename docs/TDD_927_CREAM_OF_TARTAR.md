@@ -6,7 +6,7 @@ The first-year experiment on potassium hydrogen tartrate (KHT), on Stage 827's d
 |---|---|---|
 | 1 | Design, sources, tolerances (before any engine run) | done |
 | 2 | Bench, tutorial, experiments entry, sources entry | done |
-| 3 | Tests: strict, free, at a person's pace, the report | **open: four rows outside their tolerances (§3)** |
+| 3 | Tests: strict, free, at a person's pace, the report | **open: three rows outside their tolerances (§3)** |
 | 4 | verify, smooth, data gates | next |
 | 5 | Docs | next |
 | 6 | Sign-off | |
@@ -63,7 +63,7 @@ The strict run (the person's the same to 4 figures). No tolerance, truth or benc
 | s in water, mol/L | 0.03508 | 0.034859 | +0.63 % | 0.51 % |
 | Ksp | 0.0012306 | 0.0012151 | +1.27 % | 1.01 % |
 | s in 0.0500 M KCl | 0.0199 | 0.019658 | +1.23 % | 0.78 % |
-| s in 0.100 M KCl | 0.01372 | 0.013614 | +0.78 % (the run's check output cut off before its verdict) | 1.15 % |
+| s in 0.100 M KCl | 0.01372 | 0.013614 | +0.78 % (within) | 1.15 % |
 
 Where the excess comes from, in umol (base 0.050003 M):
 
@@ -78,7 +78,7 @@ Where the excess comes from, in umol (base 0.050003 M):
   both.
 - **The last drop.** The flasks end at pH 9.3 to 9.7 with 1.2 to 2.8 umol of base past the salt: up to about one drop
   (0.05 mL = 2.5 umol). The tolerances count 0.05 mL on the titre once, and the burette's own reading error takes from it.
-- Saturation is reached: each flask after its 15 minutes held within 0.21 % of what it held at the end (0.034905 and
+- Saturation is reached: each flask after its 15 minutes held within 0.3 % of what it held at the end (0.034905 and
   0.034834, 0.019741 and 0.019698, 0.013660 and 0.013620 mol/L).
 - Against the handbook: s in water 0.03486 mol/L, 0.3 % over Noyes and Clement's 0.0348 (which set the constant, so
   this is no check).
