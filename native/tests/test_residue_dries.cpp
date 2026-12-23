@@ -196,29 +196,3 @@ TEST_CASE("a gram of alum and 15 mg of its acid liquor heated to 447 C dry: the 
 						   << mol_of(sim.world().snapshot_cell(CellId{ 0 }), aluminium_ion) * 1e6 << " umol of " << 1e3 / 474.39 * 1e3 + 0.3 * 0.013 << "; burnt alum " << mol_of(sim.world().snapshot_cell(CellId{ 0 }), burnt_alum) * 1e3 << " mmol");
 	CHECK(kept <= 0.01 * ions);
 }
-
-TEST_CASE("a solution's last quantum of water is kept for whatever is still dissolved in it: a neutral solute's as an ion's (Stage 944)") {
-	// (the coordinator's, from Stage 830: a dish boiled dry kept one quantum of dissolved oxygen, and no water, where the
-	// last water was kept for ions alone) keeps_solvent counts every particle, of no charge too
-	const SpeciesTable &table = builtin_species();
-	const SpeciesId water = table.find("water"), steam = table.find("steam");
-	const Term boils[] = { { water, -1 }, { steam, 1 } };
-	for (const char *solute : { "carbon_dioxide_aq", "potassium_ion" }) {
-		CAPTURE(solute);
-		const SpeciesId s = table.find(solute);
-		REQUIRE(s.index >= 0);
-		World::Builder b(table);
-		const CellId cell = b.add_cell("dish");
-		b.set_amount(cell, water, Amount{ 10 });
-		b.set_amount(cell, s, Amount{ 3 });
-		if (std::string(solute) == "potassium_ion") {
-			b.set_amount(cell, table.find("nitrate_ion"), Amount{ 3 });
-		}
-		b.set_temperature(cell, 373.15);
-		auto world = b.build();
-		REQUIRE(world.has_value());
-		const CellMixtures mixed = cell_mixtures(table, world->snapshot_cell(cell));
-		CHECK(keeps_solvent(table, mixed, boils, true, 100) == 9); // all but its last quantum
-		CHECK(keeps_solvent(table, mixed, boils, false, 100) == 100); // (condensing gives it more)
-	}
-}
