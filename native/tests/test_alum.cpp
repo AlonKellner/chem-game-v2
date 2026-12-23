@@ -470,7 +470,7 @@ TEST_CASE("a crystal dissolving into a solution that takes its ion on as it come
 	CHECK(left > 0.999 * broch);
 }
 
-TEST_CASE("invariants: a solution's water has an activity over nought and at most 1, and Gibbs and Duhem hold for it; a trace whose water is gone from its ions, or activities no energy's, fire X3 (Stage 944)") {
+TEST_CASE("invariants: a solution's water has an activity in (0, 1] and Gibbs and Duhem hold for it; a trace whose water is gone from its ions, or activities no energy's, fire X3 (Stage 944)") {
 	// a film of 10 mg of water with 15 mol/kg of sodium chloride, a step of it honest; its water halved as the step ends
 	// (30 mol/kg: past the open solve's edge, the mole-fraction law's, still one energy's); then its water taken from its
 	// ions; and the same film's activities skewed off Gibbs and Duhem
