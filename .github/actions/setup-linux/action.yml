@@ -70,7 +70,9 @@ runs:
     # (Stage 761) always, not with the compiler cache alone: a remote command building on a shard (--build none) took
     # none, and its chem_flamegen solved for hours (Dev's run 51050875267)
     - shell: bash
-      run: python3 -I tools/flame_fields.py pull ~/.cache/chem-game-v2/ccache/chem-gen/flame-rungs || true
+      run: |
+        python3 -I tools/flame_fields.py pull ~/.cache/chem-game-v2/ccache/chem-gen/flame-rungs || true
+        python3 -I tools/flame_fields.py --kind plume pull ~/.cache/chem-game-v2/ccache/chem-gen/plume-rungs || true
     # (Stage 543, docs/TDD_543_OBJECTS_SHARED.md) the objects of the builds most like this one: the newest trains', the
     # branch's own, a train's branches' (main's cache above is up to four hours old, and a land that changed a header
     # of the kernel leaves four fifths of it behind)
