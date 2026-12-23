@@ -23,6 +23,10 @@ the lab, so the very ones where a slowdown costs a player most (Watch, 2026-12-2
 - `WAIT_MOST_S` is not raised: `chem_tool pace` is the survey's tool and these four would take its runs from seconds
   to minutes each; nothing holds pace through it where a verify run gives the same samples.
 
+Where they are held (the inbox, q581): the instruction counts are the Mac's record and are compared only where macOS
+counts them (`lab/work.hpp`), on this Mac; on GitHub's Linux runners (`CHEM_PACE_CPU=off`, Stage 191) only the steps
+are held, which are the run's own and the same on every machine. The records were taken on the Mac.
+
 No behaviour of the lab changes; no golden record moves.
 
 ## Checks
@@ -36,4 +40,5 @@ No behaviour of the lab changes; no golden record moves.
 | Phase | What | State |
 |---|---|---|
 | 1 | The four recorded from their golden runs; `--update` keeps `"unpaced"` | done |
-| 2 | Sign-off (the inbox), land PRIORITY=1 (after 921) | |
+| 2 | Sign-off (the inbox, request 581) | done |
+| 3 | Land PRIORITY=1 (after 921) | |
