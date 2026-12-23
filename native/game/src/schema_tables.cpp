@@ -221,6 +221,7 @@ const Object &item() {
 	static const Object led{ .name = "an LED" };
 	static const Object resistor{ .name = "a resistor", .keys = { K("ohms", NUMBER).u("ohm").d("(Stage 140) its resistance") } };
 	static const Object rack{ .name = "a test-tube rack" }; // (Stage 423)
+	static const Object black_card{ .name = "a black card on a foot" }; // (Stage 945)
 	static const Object centrifuge{ .name = "a bench centrifuge" }; // (Stage 468)
 	static const Object ultracentrifuge{ .name = "a benchtop ultracentrifuge", .keys = { K("celsius", NUMBER).u("C").d("(Stage 508) its chamber's temperature, 0 to 40 (none: 20)") } };
 	static const Object analytical{ .name = "an analytical ultracentrifuge",
@@ -262,6 +263,7 @@ const Object &item() {
 			{ "led", &led },
 			{ "resistor", &resistor },
 			{ "rack", &rack },
+			{ "black_card", &black_card },
 			{ "centrifuge", &centrifuge },
 			{ "refractometer", &refractometer },
 			{ "density_meter", &density_meter },
@@ -507,6 +509,7 @@ const Object &command() {
 	static const Object load{ .name = "load", // (Stage 423)
 		.keys = {
 			K("rack", STRING).d("the rack (one of a rack and a centrifuge)"),
+			K("black_card", STRING).d("(Stage 945) or the black card: a tube stood before it, as in a rack"),
 			K("centrifuge", STRING).d("(Stage 468) or the centrifuge, its lid open: a centrifuge tube held in its rotor"),
 			K("ultracentrifuge", STRING).d("(Stage 508) or the ultracentrifuge, its lid open: an ultracentrifuge tube in a bucket of its rotor"),
 			K("analytical_ultracentrifuge", STRING).d("(Stage 546) or the analytical ultracentrifuge, its lid open: a sector cell in a hole of its rotor"),
@@ -516,6 +519,7 @@ const Object &command() {
 	static const Object unload{ .name = "unload",
 		.keys = {
 			K("rack", STRING).d("the rack (one of a rack and a centrifuge)"),
+			K("black_card", STRING).d("(Stage 945) or the black card"),
 			K("centrifuge", STRING).d("(Stage 468) or the centrifuge, its lid open"),
 			K("ultracentrifuge", STRING).d("(Stage 508) or the ultracentrifuge, its lid open"),
 			K("analytical_ultracentrifuge", STRING).d("(Stage 546) or the analytical ultracentrifuge, its lid open"),

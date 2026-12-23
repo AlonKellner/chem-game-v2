@@ -28,6 +28,254 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1050.5 (2026-12-23, Stage 973; the smooth walk plays a piece of a frame once for all its tiles)
+
+- `docs/TDD_973_A_PIECE_PLAYED_ONCE.md`. The checker alone: no behaviour of the lab or the screen changes and no record moves.
+- A frame halved for several tiles is no longer played again for each two of them: 21 % less time over six experiments, the same findings.
+- Four walks at once on a runner, a thread each (two before): 29 % less, the same findings.
+
+## 0.1050.4 (2026-12-23, Stage 985; a thermometer's stem lands as it stands)
+
+- `docs/TDD_985_STEM_LANDS_AS_IT_STANDS.md`. The screen's picture only: no digest moves.
+- A thermometer standing in a beaker was drawn unlifted, as in hand, while a click on it was held, and at its landing's
+  end it was lifted to its layer at once (SM1, `thermometer` 3 and 5 on main). A click that does not move it draws it
+  as it stands; on its way in it is lifted by as much of its foot as is in the vessel.
+
+## 0.1050.3 (2026-12-23, Stage 909; a front between two layers held on their link)
+
+- `docs/TDD_909_FRONT_PROFILE.md`. Two layers that meet at a sharp step stay two cells: what crosses between them, matter
+  and heat, is the closed form of two media meeting at their front's age, coming to the middles' law as it ages.
+- A steep step is no longer split into thin layers; a parcel landing between two such layers mixes into the nearer and
+  thickens the front (`battery` had grown 6 to 7 cells on its left, at 3.07 times its recorded instructions).
+- A knob's ideal limit is in effect on the step a pour lands. A save from before goes on with its columns as they were.
+- Invariant FP1 holds every front's age. The bands are still drawn sharp at a front.
+
+## 0.1050.2 (2026-12-23, Stage 1048; the cells-and-profiles rule written where every kernel session reads it)
+
+- `docs/TDD_1048_CELLS_AND_PROFILES.md`. No behaviour of the lab and no record moves.
+- GAME_SPEC §6 "Cells and profiles: one model, everywhere" and REDESIGN §3, in the user's words (2026-12-23): a cell is
+  its bounds, its whole numbers and a few-parameter profile of a known shape; a link carries the gradient; a cell splits
+  only where its shape cannot hold its state, by a measured test; no stored fine grid; no path special to a field.
+
+## 0.1050.1 (2026-12-23, Stage 1043; a branch is never behind one made on it; a held behind is said)
+
+- `docs/TDD_1043_NEVER_BEHIND_ITS_OWN.md`. Tooling only: no behaviour of the lab and no record moves.
+- The queue's "behind" never holds a branch behind one made on it (827 and 880 each waited for the other), and a
+  branch held behind is said in the log and by land-status.
+
+## 0.1050.0 (2026-12-23, Stage 1050; main_tool's diff no longer crashes pace-parts RECUT once main moved)
+
+- `docs/TDD_1050_MAIN_TOOL_DIFF.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make pace-parts RECUT=1` (and the train's measures on main's build) no longer die of a TypeError once main moved.
+
+## 0.1044.1 (2026-12-23, Stage 1013; the trains' waiting jobs get the runners first)
+
+- `docs/TDD_1013_TRAINS_FIRST.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch's gate, a remote run and main's gates and smooth walk hold their shards while a train's job waits for a runner,
+  10 minutes at most.
+
+## 0.1044.0 (2026-12-23, Stage 1044; branches that hold each other in the queue are an alarm)
+
+- `docs/TDD_1044_HOLDS_IN_A_CIRCLE.md`. Tooling only: no behaviour of the lab and no record moves.
+- Queued branches that wait for each other, at any depth and by any kinds of hold, are an error in `make errors` and an alarm
+  to the Inbox at the next `make`, with the branches, the holds between them and what ends it.
+
+## 0.1038.4 (2026-12-23, Stage 1036; a branch boarding on its records verdict has them made on the train's tip before CI)
+
+- `docs/TDD_1036_RECORDS_VERDICT_MARKED_AT_BOARDING.md`. Tooling only: no behaviour of the lab and no record moves.
+- The golden records a branch's own gate failed on (it boarded on 'records', Stage 757) are made on the train's tip
+  before its CI, not after a CI failure on them.
+
+## 0.1038.3 (2026-12-23, Stage 881; foam: a soap's foam on a boiling liquid, over its brim)
+
+- `docs/TDD_881_FOAM.md`. A soap (sodium dodecyl sulfate) in a boiling liquid holds its steam up as a foam: toward the
+  steam's flow times the foam's lifetime (Bikerman's foaminess; Thakore et al. 2021's half-life of 1 wt% SDS at 100 C,
+  as far as the soap reaches its CMC), collapsing at that rate; what passes the brim runs over as a boil-over, warned of
+  before it boils, near its brim and when it foams over; drawn white. No shipped experiment boils a soap: no record moves.
+
+## 0.1038.2 (2026-12-23, Stage 1005; the shared ccache gets room)
+
+- `docs/TDD_1005_CCACHE_ROOM.md`. Tooling only: no behaviour of the lab and no record moves.
+- The worktrees' shared ccache is 80G, not 40G (it was full, about 230 cleanups a day), and its size is set in its own
+  ccache.conf rather than on every compile's line.
+
+## 0.1038.1 (2026-12-23, Stage 1006; a slimmer CLAUDE.md, the session rules in docs/SESSIONS.md)
+
+- `docs/TDD_1006_SLIM_CLAUDE_MD.md`. Docs only: no behaviour of the lab and no record moves.
+- CLAUDE.md 42 % smaller (the user's change, question 713); the Stage Workflow and the long Testing rules verbatim in
+  `docs/SESSIONS.md`, with the target.
+
+## 0.1038.0 (2026-12-23, Stage 1038; a stage queued with its top boards only beside it)
+
+- `docs/TDD_1038_WITH_ITS_TOP.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make land WITH=stage-M`: the stage boards a train only beside its top, never alone; a train split by a failure
+  leaves the whole group out of the queue together.
+
+## 0.1035.2 (2026-12-23, Stage 1020; routine tooling stages signed by rule)
+
+- `docs/TDD_1020_SIGNED_BY_RULE.md`. Tooling only: no behaviour of the lab and no record moves.
+- A sign-off asked for a tooling-only branch (no game code, data, records or approvals; its tools' self-tests pass; its
+  cited runs reached the goldens) is signed by rule at once; every 5th, and any touching the train, the gate's workflow
+  or the inbox, stays for the inbox's hand (AUTO_SIGN=0: off; auto_signed.log).
+
+## 0.1035.1 (2026-12-23, Stage 1023; a game branch's pace held on the Mac before it boards)
+
+- `docs/TDD_1023_PACE_HELD_BEFORE_BOARDING.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch that can move an experiment's cost has its instructions held at its land again (make pace-hold), until
+  Gate's ARM pace job holds them in the branch gate (LAND_PACE_BRANCH=0, the swap).
+
+## 0.1035.0 (2026-12-23, Stage 1035; a branch taken out is not landed by the train still carrying it)
+
+- `docs/TDD_1035_TAKEN_OUT_IS_NOT_LANDED.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch taken out of the queue while its train rides (make land-out) is never landed by it: the train ends before its
+  push, the rest made a train again; a train whose every branch was taken out stops waiting and its run is cancelled.
+
+## 0.1030.2 (2026-12-23, Stage 996; a build takes the objects of the builds nearest to it, not the newest)
+
+- `docs/TDD_996_THE_NEAREST_BUILDS_OBJECTS.md`. Tooling only: no behaviour of the lab changes and no record moves.
+- A gate's build starts from the compiled objects of the builds whose files are most like its own; a train compiled 468 files again beside its own twin's.
+
+## 0.1030.1 (2026-12-23, Stage 1018; the inbox's sign-off queues the signed tip itself)
+
+- `docs/TDD_1018_SIGNED_IS_QUEUED.md`. Tooling only: no behaviour of the lab and no record moves.
+- A stage signed by the inbox (or the user through it) is queued at the tip asked, no session's worktree touched
+  (`land.py queue-signed`; the queue entry carries the sign-off); one still signed and not queued after 30 min is an
+  alarm to its owner. A branch's own alarms write to a scratch inbox, never the live one.
+
+## 0.1030.0 (2026-12-23, Stage 1030; a Godot run with no player plays no sound)
+
+- `docs/TDD_1030_HIDDEN_RUNS_SILENT.md`. Tooling only: no behaviour of the lab and no record moves.
+- Every run under `tools/slots.py gpu` starts Godot with `--audio-driver Dummy`, as its window is hidden: no sound on the
+  speakers (`GPU_AUDIO=1` or `GPU_WINDOW=1`: heard); `make run` keeps its sound.
+
+## 0.1022.2 (2026-12-23, Stage 1015; a gate run an ask cites is checked)
+
+- `docs/TDD_1015_CITED_RUNS_CHECKED.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make ask` reads every CI run the ask cites and writes into it what each reached (the golden comparison finished,
+  shards failed, or stopped before any golden); a sign-off citing one that compared no golden is refused (RUNS_SAID=1:
+  asked anyway, said).
+
+## 0.1022.1 (2026-12-23, Stage 1012; the early run cancelled once the moved tip's run has planned)
+
+- `docs/TDD_1012_EARLY_RUN_ENDS_AT_THE_PLAN.md`. Tooling only: no behaviour of the lab and no record moves.
+- Once a moved tip's run has planned (Stage 1010), its early run is cancelled: its runners go to the moved run's shards.
+
+## 0.1022.0 (2026-12-23, Stage 1022; main's own failures, found by a train's search, are owned)
+
+- `docs/TDD_1022_MAINS_OWN_FAILURES_OWNED.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make errors` reads `land/main_fails.jsonl` (Stage 1021): each entry that fails on main alone is an error with an owner,
+  open until it is closed by hand, and opened again by a later failure.
+
+## 0.1021.1 (2026-12-23, Stage 1017; the ledger tells failures from waits, and how fast it closes them)
+
+- `docs/TDD_1017_FAILURES_AND_WAITS.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make errors` counts failures and waits apart, says what was opened and closed in six hours, lists first what holds the
+  most landings, and sends a failure twelve hours old to the Inbox with a proposal instead of asking its owner again.
+
+## 0.1021.0 (2026-12-23, Stage 1021; main probed before the first merge is blamed)
+
+- `docs/TDD_1021_MAIN_PROBED_BEFORE_THE_FIRST_MERGE_IS_BLAMED.md`. Tooling only: no behaviour of the lab and no record moves.
+- A failed train's search that ends at its first merge runs main alone first: a failure main has too is main's, told,
+  and no branch is left out for it.
+
+## 0.1010.1 (2026-12-23, Stage 1001; a sign-off is asked complete)
+
+- `docs/TDD_1001_ASKS_COME_COMPLETE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make ask` (a sign-off) refuses a behaviour stage whose every short experiment's pace was not held on what is asked
+  (`make pace-hold`, stamped), and a screen stage without a test at a person's pace that its branch adds or changes;
+  `INCOMPLETE='why'` asks anyway, said in the request.
+
+## 0.1010.0 (2026-12-23, Stage 1010; a train's tip moved by its records is pushed at once, starting from the early run's passes)
+
+- `docs/TDD_1010_MOVED_TIP_AT_ONCE.md`. Tooling only: no behaviour of the lab and no record moves.
+- A game train's tip that its records moved is pushed at once to land/train-moved*, beside its early run. Its plan
+  starts from what that run's shards have finished (`ci.py early-results`), with no 20-25 minute wait for its end.
+
+## 0.1009.10 (2026-12-23, Stage 966; the black card in the alkaline earths' supplies)
+
+- `docs/TDD_966_CARD_IN_ALKALINE_EARTHS.md`. The alkaline earths' cabinet holds a black card, and its hydroxide card says to
+  stand a faint tube on it. Its records made again: its time about 4 minutes (was 3).
+
+## 0.1009.9 (2026-12-23, Stage 968; a new species recompiles what names one, not the whole lab)
+
+- `docs/TDD_968_A_SPECIES_RECOMPILES_LESS.md`. No behaviour of the lab changes and no record moves.
+- The lab's internal headers no longer include the generated list of species: adding one compiles 61 sources fewer again.
+
+## 0.1009.8 (2026-12-23, Stage 945; a black card in the supplies, stood behind test tubes so faint precipitates show)
+
+- `docs/TDD_945_BLACK_CARD.md`. No bench changes and no record moves.
+- A new item in the supplies, `black_card`: a black matte card on a foot with six places before it, as a rack's. The
+  card is a body of the optical pass behind its tubes (a flat black paint's measured reflectance), so a faint white
+  precipitate in a tube on it shows against black.
+
+## 0.1009.7 (2026-12-23, Stage 948; the lab heard by two ears at the cursor, two metres out in the room)
+
+- `docs/TDD_948_TWO_EARS.md`. The sound alone changed: no record moves.
+- The screen's sound is heard by two ears 0.15 m apart at the cursor, 2 m in front of the bench: each source by its
+  distance to each ear, its delay and the head's shadow (Brown and Duda), the room's reverberation 0.6 s (ANSI S12.60).
+  Everything is quieter than at the 0.5 m it was made for (a source ahead 2 m away 12 dB down), and moves between the
+  ears as the cursor crosses the bench.
+- A burner under a vessel is heard from under it (it was heard from its own squares).
+- A half-open pour, held to two CC0 recordings (analysis only): its spectrum's balance, its bubbles' pulses and its
+  column's resonance as theirs; it was too loud for its distance, not wrong in kind, and is left as it was.
+
+## 0.1009.6 (2026-12-23, Stage 898; bromine and chlorine water, and a halogen that displaces another)
+
+- `docs/TDD_898_BROMINE_AND_CHLORINE_WATER.md`. Chlorine and bromine dissolve, react with water to their weak acids, and colour it; chlorine turns
+  bromide to bromine, bromine iodide to iodine. Every balance by the NBS tables; chlorine's solubility within 5 % from 10 to 60 °C,
+  bromine's in potassium bromide within 9 % to 1 mol/L.
+- No liquid bromine, and no experiment with them, yet.
+
+## 0.1009.5 (2026-12-23, Stage 936; data/times.json remade whole, and held by its seconds)
+
+- `docs/TDD_936_TIMES_BY_SECONDS.md`. No behaviour of the lab changes and no digest moves.
+- The times kept were stale since Stage 679 lengthened every person run (the median 13 %): made again, the minutes
+  shown move up by one in 34 experiments.
+- `verify --times-check` holds the seconds within a tenth, not the minutes, so the next such change asks for it.
+
+## 0.1009.4 (2026-12-23, Stage 1008; records main moved are the train's: a branch is not made to remake them)
+
+- `docs/TDD_1008_RECORDS_MAIN_MOVED_ARE_THE_TRAINS.md`. Tooling only: no behaviour of the lab and no record moves.
+- A record both sides made no longer fails a branch's gate, and a branch's own records made before main's game files
+  moved are made once on the train's tip before its CI (at most ten; a larger set is CI's): no remake after a merge.
+
+## 0.1009.3 (2026-12-23, Stage 1007; a compiler cache a newer one replaced is deleted)
+
+- `docs/TDD_1007_CACHES_REPLACED.md`. Tooling only: no behaviour of the lab changes and no record moves.
+- GitHub's 10 GB of caches held two generations of the Linux ones, and dropped Windows'.
+
+## 0.1009.2 (2026-12-23, Stage 1003; a stage held behind a base nobody queued, told to the base's owner and the inbox)
+
+- `docs/TDD_1003_HELD_BEHIND_UNQUEUED.md`. Tooling only: no behaviour of the lab and no record moves.
+- A queued stage held over an hour behind a base not queued is an alarm to the inbox and the base's owner (then
+  daily); the hold's time is kept across the conductor's restarts. Six signed stages waited 4 to 23 h so today.
+
+## 0.1009.1 (2026-12-23, Stage 1002; the flame store is checked, not remembered)
+
+- `docs/TDD_1002_THE_STORE_IS_CHECKED.md`. Tooling only: no behaviour of the lab and no record moves.
+- Main's Windows build was cut at 100 minutes: the flames it takes ready made had been dropped from their store, and this
+  Mac's note still called them shared. A gate now looks for them there and shares them again; older branches' tools can no
+  longer empty the store.
+
+## 0.1009.0 (2026-12-23, Stage 1009; the target written down, and make efficiency)
+
+- `docs/TDD_1009_THE_TARGET.md`. Tooling only: no behaviour of the lab and no record moves.
+- `docs/WORKFLOW.md` opens with the target every session maximises (landings per usage week); `make efficiency` shows it
+  now (`tools/efficiency.py`, the inbox's measure).
+
+## 0.1004.0 (2026-12-23, Stage 1004; a failed train finds its culprit without remaking every merge)
+
+- `docs/TDD_1004_CULPRIT_WITHOUT_THE_WHOLE_SEARCH.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train whose tip's records do not hold is bisected (about log2(N) checks, 3 for 8 stages, not 8); a CI failure
+  whose entries one stage's change alone reaches by the impact map leaves that stage out with no search.
+
+## 0.1000.0 (2026-12-23, Stage 1000; make records times only what the stage can move)
+
+- `docs/TDD_1000_TIMES_IN_SCOPE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make records` runs `times-record` over the stage's own experiments and those whose tutorial changed (every one where
+  the screen's person run or the catalogue changed), not all 101: 11.2 Mac slot-hours a day; every time is still held by
+  `verify_golden.*` at the train and on main.
+
 ## 0.994.3 (2026-12-23, Stage 989; a cool vessel's boil-over warning walked once, not every step)
 
 - `docs/TDD_989_COOL_SWELL_COST.md`. No behaviour of the lab and no record moves.

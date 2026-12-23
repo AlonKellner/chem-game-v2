@@ -756,7 +756,8 @@
             "refractometer",
             "density_meter",
             "ultracentrifuge",
-            "analytical_ultracentrifuge"
+            "analytical_ultracentrifuge",
+            "black_card"
           ]
         },
         "place": {
@@ -1004,6 +1005,18 @@
           "type": "boolean"
         },
         "boiled_over": {
+          "type": "boolean"
+        },
+        "foam": {
+          "type": "string"
+        },
+        "foam_swell": {
+          "type": "string"
+        },
+        "foam_near": {
+          "type": "boolean"
+        },
+        "foamed_over": {
           "type": "boolean"
         },
         "stirs": {
