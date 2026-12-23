@@ -71,3 +71,28 @@ TEST_CASE("measured: water shaken with air in a closed flask holds the oxygen it
 		CHECK(std::abs(aq + gas - 0.0043) < 1e-11); // the oxygen is all there
 	}
 }
+
+TEST_CASE("steps: oxygen going into water never sets the step's length, its gas beside it; carbon dioxide's own still does (Stage 830)") {
+	using namespace builtin;
+	bool ok = false;
+	for (const bool carbonic : { false, true }) {
+		World::Builder b(builtin_species());
+		const CellId room = b.add_cell("room");
+		const CellId flask = b.add_rigid_cell("flask", 1e-3);
+		b.set_amount(room, nitrogen, amount_from_mol(40.0, ok));
+		b.set_amount(flask, water, amount_from_mol(0.5 / 0.018015, ok));
+		b.set_amount(flask, nitrogen, amount_from_mol(0.016, ok));
+		b.set_amount(flask, carbonic ? carbon_dioxide : oxygen, amount_from_mol(0.0043, ok)); // none dissolved yet
+		b.set_temperature(room, 298.15).set_temperature(flask, 298.15);
+		std::string why;
+		auto world = b.build(&why);
+		REQUIRE_MESSAGE(world, why);
+		Simulation sim(*world, std::vector<Reaction>(builtin_reactions().begin(), builtin_reactions().end()));
+		sim.set_guiding(true);
+		const SpeciesId dissolved = carbonic ? carbon_dioxide_aq : oxygen_aq;
+		sim.step();
+		REQUIRE(sim.world().amount(flask, dissolved).mol() > 1e-5); // it went in, in the step
+		CAPTURE(sim.changed().share);
+		CHECK((sim.changed().species == dissolved.index) == carbonic);
+	}
+}

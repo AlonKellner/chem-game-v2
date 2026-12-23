@@ -23,6 +23,11 @@ Every vessel with water under air now holds some 8 to 9 mg/L of it, so the state
 - The demo session, before against after: 1,576 readings shared, none moved beyond its instrument's resolution; the new ones are the
   dissolved oxygen's own, at most 2.2 mg. Its waits end a little later (13,900 to 13,907 s simulated in all).
 - Cost, one timing each on a busy machine: 575 to 598 µs a step.
+- The step's length: a dissolved gas may change by 1 % a step, a limit set by carbon dioxide's ions in a conductivity (Stage 256). On
+  oxygen, which nothing else reads, it cost short plays 13 to 30 % more steps. A dissolved gas that no other reaction names is now held by its gas
+  where that is beside it, and by the usual share elsewhere; `standard`, `boiling_point`, `separate` and `yield` take their old steps again. Once
+  a reaction takes dissolved oxygen (rusting), the limit is back by itself.
+- `alum`, whole: 19,876 to 19,978 steps, its work 3.7 % more (4 % at 100x).
 - The other experiments: @@REC@@
 
 ## 3. Next
