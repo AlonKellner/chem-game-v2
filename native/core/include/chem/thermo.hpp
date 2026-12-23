@@ -65,6 +65,7 @@ struct CellMixtures {
 	int liquid_kinds = 0;
 	std::array<int32_t, LIQUID_KINDS> liquid_species{};
 	std::array<double, LIQUID_KINDS> liquid_amount{};
+	double gas_h0 = 0.0, gas_cp = 0.0, gas_s0 = 0.0; // (Stage 1042) its gases' residual sums (excess.hpp's Mix)
 };
 CellMixtures cell_mixtures(const SpeciesTable &table, const CellState &cell);
 

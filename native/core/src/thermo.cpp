@@ -2295,6 +2295,9 @@ CellMixtures cell_mixtures(const SpeciesTable &table, const CellState &cell) {
 	out.liquid_kinds = mix.liquid_kinds; // (Stage 108)
 	out.liquid_species = mix.liquid_species;
 	out.liquid_amount = mix.liquid_amount;
+	out.gas_h0 = mix.gas_h0; // (Stage 1042)
+	out.gas_cp = mix.gas_cp;
+	out.gas_s0 = mix.gas_s0;
 	return out;
 }
 
@@ -2787,10 +2790,10 @@ AffinityProbe::AffinityProbe(const SpeciesTable &table, const CellState &cell, s
 		}
 		if (def.phase == Phase::Gas) {
 			gas_step_ += part.nu;
-			const std::array<double, 3> terms{ def.real_h0, def.real_cp, def.real_s0 }; // (Stage 1042)
+			const std::array<double, 3> real{ def.real_h0, def.real_cp, def.real_s0 }; // (Stage 1042)
 			for (size_t k = 0; k < 3; ++k) {
-				real_step_[k] += part.quanta * part.nu * terms[k];
-				real_step2_[k] += part.nu * part.nu * terms[k];
+				real_step_[k] += part.quanta * part.nu * real[k];
+				real_step2_[k] += part.nu * part.nu * real[k];
 			}
 		} else if (def.phase == Phase::Liquid) {
 			liquid_step_ += part.nu;
