@@ -53,10 +53,10 @@ TEST_CASE("flame strip: a lit spirit burner's flame over 2 s of still air, as pi
 		for (int i = 0; i < 240; ++i) {
 			ui->frame(1.0 / 60.0);
 		}
-		// the view brought to the flame, four times as near: the burner's point (locate) with the flame over it
+		// the view brought to the flame, twice as near: the burner's point (locate) with the flame over it
 		float bx = 0.0f, by = 0.0f;
 		REQUIRE(ui->locate("item:burner", bx, by));
-		ui->zoom(bx, by - 40.0f, 4.0f);
+		ui->zoom(bx, by - 40.0f, 2.0f);
 		for (int i = 0; i < 60; ++i) {
 			ui->frame(1.0 / 60.0);
 		}
@@ -66,21 +66,24 @@ TEST_CASE("flame strip: a lit spirit burner's flame over 2 s of still air, as pi
 			const char *v = std::getenv(name);
 			return v != nullptr ? std::atoi(v) : made;
 		};
-		const int half = side("FLAME_STRIP_HALF", 130), up = side("FLAME_STRIP_UP", 650), under = side("FLAME_STRIP_UNDER", 60);
+		const int half = side("FLAME_STRIP_HALF", 65), up = side("FLAME_STRIP_UP", 325), under = side("FLAME_STRIP_UNDER", 30);
 		const int x = static_cast<int>(bx) - half, w = 2 * half;
 		const int y = static_cast<int>(by) - up, h = up - under;
 		const int count = side("FLAME_STRIP_FRAMES", 120);
-		std::vector<std::vector<uint8_t>> frames;
+		// (a frame's truth is seconds of a core: only those shown are made, every 5th of the 2 s and the first ten)
+		std::vector<std::vector<uint8_t>> frames(static_cast<size_t>(count));
+		std::vector<int> fifth, ten;
 		for (int i = 0; i < count; ++i) {
 			ui->frame(1.0 / 60.0);
-			frames.push_back(lab::optics_picture(ui->optics(), x, y, w, h));
-		}
-		std::vector<int> fifth, ten;
-		for (int i = 0; i < count; i += 5) {
-			fifth.push_back(i);
-		}
-		for (int i = 0; i < 10 && i < count; ++i) {
-			ten.push_back(i);
+			if (i % 5 == 0) {
+				fifth.push_back(i);
+			}
+			if (i < 10) {
+				ten.push_back(i);
+			}
+			if (i % 5 == 0 || i < 10) {
+				frames[static_cast<size_t>(i)] = lab::optics_picture(ui->optics(), x, y, w, h);
+			}
 		}
 		const std::string name = std::string(dir) + (highest ? "/highest" : "/made");
 		sheet(name + "_every5th.ppm", frames, fifth, w, h, 8);
