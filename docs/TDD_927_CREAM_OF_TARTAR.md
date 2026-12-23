@@ -7,8 +7,8 @@ The first-year experiment on potassium hydrogen tartrate (KHT), on Stage 827's d
 | 1 | Design, sources, tolerances (before any engine run) | done |
 | 2 | Bench, tutorial, experiments entry, sources entry | done |
 | 3 | Tests: strict, free, at a person's pace, the report | **open: three rows outside their tolerances (§3)** |
-| 4 | verify, smooth, data gates | next |
-| 5 | Docs | next |
+| 4 | verify, smooth, data gates | run: verify fails on §3's rows; 11 SM1 rows (§4); `data_sources` passes |
+| 5 | Docs | done, to follow what §3 comes to |
 | 6 | Sign-off | |
 
 ## 1. The design
@@ -82,3 +82,14 @@ Where the excess comes from, in umol (base 0.050003 M):
   0.034834, 0.019741 and 0.019698, 0.013660 and 0.013620 mol/L).
 - Against the handbook: s in water 0.03486 mol/L, 0.3 % over Noyes and Clement's 0.0348 (which set the constant, so
   this is no check).
+
+## 4. verify and smooth (GitHub's runners, run 51286429290)
+
+- verify: strict, person and free play all 73 gestures (about 1785 s of the lab's clock) and fail on the first row of §3.
+- SM1: 11 rows, none recorded standing:
+  - 3 at the second and third pours and the funnels away (steps 5, 7, 10): a saturation flask's cloudy slurry whitens at
+    once (8 to 11 on the eye metric).
+  - 3 as phenolphthalein goes into each titration flask (steps 18, 19): the liquid at the flask's foot shows or goes at
+    once (9 to 10).
+  - 5 at the three end points (steps 24, 29, 34): the pink changes at once (8 to 32).
+  - `ksp`'s own record (`bench/smooth/ksp.json`) stands rows of these last kinds.
