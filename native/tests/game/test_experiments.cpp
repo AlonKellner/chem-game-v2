@@ -7,6 +7,7 @@
 #include "lab/ui.hpp"
 
 #include <doctest/doctest.h>
+#include <fstream>
 #include <nlohmann/json.hpp>
 
 #include "pupil.hpp"
@@ -1915,7 +1916,10 @@ TEST_CASE("probe838 neutral (to be removed)") {
 	Pupil p("data/benches/neutralisation.json", "data/tutorials/neutralisation.json");
 	int frames = 0;
 	std::string why;
-	lab::follow_through(p, 120, why, nullptr, {}, [&](const lab::Lab &, int step, const std::string &title, int what) {
+	lab::follow_through(p, 120, why, nullptr, {}, [&](const lab::Lab &lab, int step, const std::string &title, int what) {
+		if (step == 4 && what == 0) {
+			std::ofstream("p838_save.json") << lab.save();
+		}
 		if (step < 3 || step > 4 || (what == 2 && ++frames % 30 != 0) || frames > 200) {
 			return;
 		}
