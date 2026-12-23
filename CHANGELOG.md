@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 946; a flame's heat over the rings it reaches)
+
+- `docs/TDD_946_FLAME_ON_WALLS.md`. A fix forward of Stage 924: a flame's heat is shared over a vessel's floor, wet wall
+  and dry wall by its reach (`flame::taken_by`, Stage 538's law; the burner's `heats_wet` and `heats_dry` edges). A test
+  tube of boiling water holds its floor at some 195 °C, not 600 °C, and its flame off neither cracks nor warns; round
+  flasks', beakers' and conical flasks' floors stand cooler still. By the user's word (inbox request 620) an empty
+  beaker on a full flame does not crack; three older tests held known wrong with their numbers printed (Stage 53's brim,
+  Stage 538's crucible soot, Stage 714's copper lump), each a roadmap row. Records moved: listed in the TDD.
+
 ## Unreleased (2026-12-23, Stage 924; a round bottom's floor over its boiling water)
 
 - `docs/TDD_924_ROUND_FLOORS.md`. A fix forward of Stage 591's wall, found by Stage 839's merge with Stage 714: a
