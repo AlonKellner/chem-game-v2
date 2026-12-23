@@ -1686,6 +1686,7 @@ def main_tool(main_tip, run, where, what):
     """(Stage 974, from 873's main_parts_figures) Main's own tip built in WHERE (a worktree of it kept for the train's
     measures of main, the conductor's alone): (code, said) of its `make core`; code None where the worktree could not be
     put at the tip (said in the log, as WHAT not measured)."""
+    built = os.path.join(where, ".main-tool-built")  # (Stage 981) the tip its build was last made at
     try:
         if not os.path.isdir(where):
             L.git("worktree", "add", "-q", "--detach", where, main_tip)
@@ -1693,7 +1694,28 @@ def main_tool(main_tip, run, where, what):
     except Exception as e:  # (not made: not known)
         log(f"main's {main_tip[:9]}: {what} not measured ({str(e)[:80]})")
         return None, ""
-    return run(["make", "-s", "core"], where)
+    try:
+        before = open(built).read().strip()
+    except OSError:
+        before = ""
+    if before and os.path.exists(os.path.join(where, "native", "build-core", "chem_tool")):
+        moved = L.out("diff", "--name-only", before, main_tip, cwd=where, check=False).split() if before != main_tip else []
+        if before == main_tip or (moved and all(unbuilt(f) for f in moved)):
+            log(f"main's {main_tip[:9]}: {what}: its build at {before[:9]} kept (main moved by no file it is built from)")
+            return 0, ""
+    log(f"main's {main_tip[:9]}: {what}: its build made (make core in {os.path.basename(where)})")
+    code, said = run(["make", "-s", "core"], where)
+    if code == 0:
+        with open(built, "w") as f:
+            f.write(main_tip + "\n")
+    return code, said
+
+
+def unbuilt(f):
+    """(Stage 981; Watch, 2026-12-23) A file main's chem_tool is not built from: the tooling, the docs, CI, the records,
+    the changelogs (GAME_SPEC.md's version line; its catalogue's names are the tests', from tools/catalogue_names.py)."""
+    return (f.startswith(("tools/", "docs/", ".github/", "bench/", ".claude/")) and f != "tools/catalogue_names.py"
+            or f in ("CHANGELOG.md", "GAME_SPEC.md", "CLAUDE.md", "README.md", "THIRD_PARTY.md"))
 
 
 MAIN_FLOORS = {}  # (Stage 974) (main's tip, ids) -> the path of main's tip's survey of them, or None
@@ -5109,6 +5131,7 @@ def self_tests():
     self_test_887()
     self_test_904()
     self_test_979()
+    self_test_981()
     self_test_976()
     self_test_972()
     self_test_932()
@@ -6077,6 +6100,30 @@ def self_test_976():
         assert bases == ["OLD", "OLD"] and not REBASED, "not asked: as before"
     finally:
         globals().update(merged_train=saved[0], points_once=saved[1], rebased=saved[2], log=saved[3], shares_applied=saved[4])
+
+
+def self_test_981():
+    """(Stage 981) main's build kept over a move by tooling and docs alone; made again where a kernel or data file moved."""
+    assert unbuilt("tools/train.py") and unbuilt("docs/TDD_1.md") and unbuilt("GAME_SPEC.md") and unbuilt("bench/x.jsonl")
+    assert not unbuilt("native/core/a.cpp") and not unbuilt("data/x.json") and not unbuilt("tools/catalogue_names.py")
+    import tempfile
+    saved = (L.git, L.out, globals()["log"])
+    with tempfile.TemporaryDirectory() as d:
+        os.makedirs(os.path.join(d, "native", "build-core"))
+        open(os.path.join(d, "native", "build-core", "chem_tool"), "w").close()
+        open(os.path.join(d, ".main-tool-built"), "w").write("OLD\n")
+        made = []
+        moved = {"T1": "tools/train.py\ndocs/TDD_1.md\n", "K1": "tools/train.py\nnative/core/a.cpp\n"}
+        try:
+            L.git = lambda *a, **k: ""
+            L.out = lambda *a, **k: moved[a[-1]]
+            globals()["log"] = lambda t: None
+            run = lambda argv, cwd: (made.append(argv) or (0, ""))
+            assert main_tool("T1", run, d, "x") == (0, "") and not made, "a tooling move: kept"
+            assert main_tool("K1", run, d, "x") == (0, "") and made, "a kernel move: made"
+            assert open(os.path.join(d, ".main-tool-built")).read().strip() == "K1"
+        finally:
+            L.git, L.out, globals()["log"] = saved
 
 
 def self_test_979():
