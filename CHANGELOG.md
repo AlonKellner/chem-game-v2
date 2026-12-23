@@ -28,6 +28,17 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1009.4 (2026-12-23, Stage 1008; records main moved are the train's: a branch is not made to remake them)
+
+- `docs/TDD_1008_RECORDS_MAIN_MOVED_ARE_THE_TRAINS.md`. Tooling only: no behaviour of the lab and no record moves.
+- A record both sides made no longer fails a branch's gate, and a branch's own records made before main's game files
+  moved are made once on the train's tip before its CI (at most ten; a larger set is CI's): no remake after a merge.
+
+## 0.1009.3 (2026-12-23, Stage 1007; a compiler cache a newer one replaced is deleted)
+
+- `docs/TDD_1007_CACHES_REPLACED.md`. Tooling only: no behaviour of the lab changes and no record moves.
+- GitHub's 10 GB of caches held two generations of the Linux ones, and dropped Windows'.
+
 ## 0.1009.2 (2026-12-23, Stage 1003; a stage held behind a base nobody queued, told to the base's owner and the inbox)
 
 - `docs/TDD_1003_HELD_BEHIND_UNQUEUED.md`. Tooling only: no behaviour of the lab and no record moves.
