@@ -104,7 +104,7 @@ measured at the room's pressure in an open vessel, and a liquid already over its
 flashes (§3). With both, vacuum is the same, digest for digest.
 
 **The pressure session** (`data/sessions/pressure.json`, not an experiment: the gate's `lab_tests.record.1` on GitHub,
-2026-12-23) warns once more, no digest moved: its flask boiled sealed, its stopper popped at 990.6 s, and at 1030.5 s,
+2026-12-23) warns once more, no digest moved: its flask boiled sealed, its stopper popped (990.6 s; 984.3 s after Stage 703), and some 34-40 s later (1024.2 s after 703),
 open and 3 K under its boil with nothing to start a bubble, it is told "the flask has boiled before and has nothing to
 start its bubbles ...: it may bump once it boils". It is true of that flask (boiled, so degassed; no chip), and it does
 not bump (it cools from there). Explained, not fixed: the session's record made again (`make sessions`), the one
