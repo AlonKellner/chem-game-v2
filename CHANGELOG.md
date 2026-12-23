@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-23, Stage 998; the air beside a boil held by the gas's measure)
-
-- `docs/TDD_998_AIR_BESIDE_A_BOIL.md`. The step guide held the air a boil sweeps out to 6 % of itself a step all the way
-  down; beside a vapour over its own liquid that is most of the gas, it is held as a share of the whole gas. mountain at
-  100x 102 to 74 steps, vapour's worst minute 47 to 22 steps (48 M instructions). An exact washout was tried and dropped:
-  the steam is held at its saturation, and the air's share with it.
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -28,6 +21,13 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.1082.6 (2026-12-23, Stage 998; the air beside a boil held by the gas's measure)
+
+- `docs/TDD_998_AIR_BESIDE_A_BOIL.md`. The step guide held the air a boil sweeps out to 6 % of itself a step all the way
+  down; beside a vapour over its own liquid that is most of the gas, it is held as a share of the whole gas. mountain at
+  100x 102 to 74 steps, vapour's worst minute 47 to 22 steps (48 M instructions). An exact washout was tried and dropped:
+  the steam is held at its saturation, and the air's share with it.
 
 ## 0.1082.5 (2026-12-23, Stage 999; the threaded lab is compared once the kept time has run)
 
