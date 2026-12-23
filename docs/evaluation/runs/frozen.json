@@ -388,20 +388,37 @@
   "potassium-chloride-into-water-0.111-molal": {
    "at": "2026-12-22",
    "files": [
-    "potassium-chloride-into-water-0.111-molal.json",
-    "potassium-chloride-into-water-0.111-molal.session.json",
-    "potassium-chloride-into-water-0.111-molal.bench.json"
+    "potassium-chloride-into-water-0.111-molal.json"
    ],
-   "history": [],
+   "history": [
+    {
+     "E_after": null,
+     "E_before": 5.31,
+     "at": "2026-12-22",
+     "parts_after": {
+      "frame": "3716c232790f297eb692967252df653088f69bd9402ebf9fe77a19ce90fe6c21",
+      "rest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+     },
+     "parts_before": {
+      "frame": "0a08d0dd81ca9d077948a588600a5550d10ae8d2b156ea068c7573b3e38e464f",
+      "rest": "f6d78137f3b8c9169c5b064eb1396edb6677ffd42edaebdccd0147b5152e6822"
+     },
+     "read": "2026-12-22",
+     "sha256": "fa9fc9afa19c28f572c840225f473045af790051d86d1619f66407119ac6e5d6",
+     "values_after": [],
+     "values_before": [
+      "1732.24 * ({calorimeter celsius @ before} - {calorimeter celsius}) / 33.4049"
+     ],
+     "why": "setup: its stand-in (an open 1000 mL beaker whose glass was chosen to give the paper's own 1732 J/K, the formula's 1732.24, no drift corrected) is not the paper's electrically calibrated adiabatic calorimeter, which the lab cannot yet build: an instrument gap (the user's rule, EVALUATION.md \u00a74; inbox q454 A)"
+    }
+   ],
    "parts": {
-    "frame": "0a08d0dd81ca9d077948a588600a5550d10ae8d2b156ea068c7573b3e38e464f",
-    "rest": "f6d78137f3b8c9169c5b064eb1396edb6677ffd42edaebdccd0147b5152e6822"
+    "frame": "3716c232790f297eb692967252df653088f69bd9402ebf9fe77a19ce90fe6c21",
+    "rest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
    },
    "read": "2026-12-22",
-   "sha256": "fa9fc9afa19c28f572c840225f473045af790051d86d1619f66407119ac6e5d6",
-   "values": [
-    "1732.24 * ({calorimeter celsius @ before} - {calorimeter celsius}) / 33.4049"
-   ]
+   "sha256": "cbc817d0e808412d14ae1823a8294f898a06aea7cd5bde82d47dea0c36650eb6",
+   "values": []
   },
   "pure-water-conductivity-closed": {
    "at": "2026-12-21",
