@@ -16,7 +16,7 @@ density, radioactivity, and nearly all adsorption. Leaving them out flatters the
 | potassium-chloride-freezing-point | transport | -0.65, reproduced | 0.3974 against 0.4014 C at 0.11679 mol/kg; 0.2020 against 0.2031 at 0.05818 | |
 | magnesium-cylinder-in-tenth-molar-acetic-acid | surface | -7.13 | 5.30 against 62.3 mL of moist hydrogen in 10 min (U95 8): 12 times slow; the case's cylinder is one round grain, "stirred" stands for 300 r.p.m. | Pack |
 | iodine-water-absorbance-466nm | colour | -1.40 | 705 against 740 L/mol/cm (U95 23): 5 % low | Pack (spectra) |
-| silver-chloride-in-ammonia-25c | colour | -1.10 (Stage 831; -11.59 before its harness was mended) | 0.1327 against 0.147 mol/L of silver dissolved in 1.991 mol/L ammonia (U95 0.013): just outside, the open flask's ammonia leaving. Its harness read "before" after the dissolving (Chem's finding); mended to the 8.6 g weighed in, as EVALUATION.md §4 now allows a validation case (the user, 2026-12-22, inbox q421: A); both workings and both scores in `frozen.json` | Pack (near the line) |
+| silver-chloride-in-ammonia-25c | colour | -1.05 (Stage 858; -1.10 before its setup was mended, -11.59 before its harness was) | 0.1333 against 0.147 mol/L of silver dissolved in 1.991 mol/L ammonia (U95 0.013): just outside, in a stoppered flask as the paper's, so not the ammonia leaving. Its harness mended in Stage 831 (Chem's finding), its setup in Stage 858 (below); every working and score in `frozen.json` | Pack (near the line) |
 
 ## Gaps: what the engine lacks to run them
 
@@ -59,7 +59,15 @@ glass dry and tied to the room, so about 1490 J/K takes part (+2.2 kJ/mol), and 
 E +5.31. Mended to the paper's apparatus, the run would measure its own energy equivalent electrically in a closed,
 insulated, stirred vessel; the lab has neither the heater nor the vessel, so the case is an instrument gap
 (`evaluate.py freeze --setup`, the stand-in's hash and E in `frozen.json`; its bench and session in git before Stage 844).
-Counted not reproduced, as before: the headline is unchanged (1 of 24); the four now run have a median |E| of 1.25. Pack is asked for the apparatus; when it lands the case is
+Counted not reproduced, as before: the headline is unchanged (1 of 24); the four now run have a median |E| of 1.25 (1.23 after Stage 858). Pack is asked for the apparatus; when it lands the case is
 mended to the paper's and scored once. (Stage 829's link of it to T-CORE-16, Stage 673's KNO3, is dropped.) For cases still
 to be written: a calorimeter calibrates its own energy equivalent in the bench and corrects its drift, as the papers did
 (EVALUATION.md §1).
+
+**Its setup mended** (Stage 858; EVALUATION.md §4, the user's rule; inbox request 456): silver-chloride-in-ammonia-25c.
+Stage 844's audit found its ammonia's volume reckoned with the measured solubility (the 0.0147 mol of AgCl that dissolves)
+and its 8.6 g excess sized as four times that, and its flask open where the paper's vessel was closed: values set from the
+experiment's own number, however little they moved it (about 2 %). Now the paper's procedure alone: the ammonia made up to
+1.991 mol/L first (0.1991 mol of NH3 in 100.000 g of liquid at 1.00 g/mL), a round 10.0 g excess, the flask stoppered.
+E −1.10 → −1.05 (engine 0.1333 against 0.147): not reproduced, as before; the headline is unchanged. The ammonia's leaving
+was not the cause of the shortfall.
