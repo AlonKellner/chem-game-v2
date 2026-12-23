@@ -56,3 +56,28 @@ What it does not cover, to be said in `simplifications.json`:
 
 A scratch estimate, not a result: a 16 mm tube with 5 cm of liquid, poured into at 1 to 10 mL/s from 2 to 10 cm, takes
 2.7 to 21 s.
+
+## The prototype (2026-12-23, behind `CHEM_FRESH`; no golden, no test yet)
+
+Built in the kernel as section 2 says (`Simulation::fresh_landed`, `settle_blended`). Two choices no source gives, both made on
+their own grounds: "mixed" is read as Stage 697's homogeneity (set before any tube was replayed); and each landed parcel keeps its own
+blend time, the pool going at their mass-weighted rate (set after the first replay, where the pour's last 0.0015 mL, at Re under 250, had
+set the whole tube's time from 2.5 s to 32 s: a trickle does not un-stir a tube). The drops land one a step, each read as a jet of that step's flow.
+
+All nine tubes, `pour` with `all`, every step traced. mg of solid; steps of 1/60 s from the first solid.
+
+| Tube | End | First solid, before | after | Largest step, before | after | 95 % there, before | after |
+|---|---|---|---|---|---|---|---|
+| sr_so4 | 35.67 | 1.195 | 0.0064 | 1.221 | 0.592 | 28 | 195 |
+| ba_so4 | 46.65 | 1.553 | 0.0423 | 1.553 | 0.753 | 28 | 260 |
+| mg_co3, x_co3 | 20.39 | 0.098 | 0.0054 | 0.857 | 0.403 | 27 | 125 |
+| ca_co3 | 19.91 | 0.653 | 0.0060 | 0.665 | 0.322 | 28 | 257 |
+| sr_co3 | 29.42 | 0.971 | 0.0155 | 0.982 | 0.476 | 28 | 259 |
+| ba_co3 | 39.27 | 1.284 | 0.0078 | 1.312 | 0.636 | 28 | 258 |
+| mg_oh | 5.79 | 0.166 | 0.0035 | 0.194 | 0.094 | 28 | 259 |
+| ca_oh | 1.81 | 0.027 | 0.0252 | 0.137 | 0.043 | 29 | 174 |
+
+Every tube ends with today's solid. The blend time is 1.8 to 2.5 s.
+
+Not done: the fresh part is not in the saved state, nor carried when a layer moves; P1 does not yet speak of the blended part; the
+invariants' verdict on a run with it on.
