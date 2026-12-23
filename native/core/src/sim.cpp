@@ -5386,7 +5386,27 @@ Refusal Simulation::transfer(EdgeId edge, CellId from, std::span<const SpeciesAm
 	const Edge &e = world_.edges()[static_cast<size_t>(edge.index)];
 	thermal_valid_[static_cast<size_t>(e.a.index)] = 0;
 	thermal_valid_[static_cast<size_t>(e.b.index)] = 0;
+	const bool probe838 = world_.step() >= 631 && world_.step() <= 633 && (e.a.index == 46 || e.b.index == 46); // PROBE838
+	const auto probe838_say = [&](const char *when) {
+		const CellState &x = world_.snapshot_cell(CellId{ 46 });
+		const Thermal t = thermal_state(world_.species(), x, &world_.meta(CellId{ 46 }));
+		std::fprintf(stderr, "PROBE838 xfer %s step %lld process %d edge %d a %d b %d from %d energy %lld | cell 46 energy %lld T %.9g", when, static_cast<long long>(world_.step()), static_cast<int>(process_), edge.index, e.a.index, e.b.index, from.index, static_cast<long long>(energy.quanta), static_cast<long long>(x.energy), t.temperature);
+		for (size_t sp = x.amount.first(); sp < x.amount.size(); sp = x.amount.after(sp)) {
+			std::fprintf(stderr, " %s:%lld", std::string(world_.species().species(SpeciesId{ static_cast<int32_t>(sp) }).id).c_str(), static_cast<long long>(x.amount[sp]));
+		}
+		std::fprintf(stderr, " | moved");
+		for (const SpeciesAmount &d : amounts) {
+			std::fprintf(stderr, " %s:%lld", std::string(world_.species().species(d.species).id).c_str(), static_cast<long long>(d.amount.quanta));
+		}
+		std::fprintf(stderr, "\n");
+	};
+	if (probe838) {
+		probe838_say("before");
+	}
 	const Refusal refused = world_.transfer(edge, from, amounts, energy, sizes);
+	if (probe838) {
+		probe838_say("after");
+	}
 	if (refused == Refusal::None) { // the flows (§13.6), from a to b
 		const size_t at = static_cast<size_t>(edge.index) * PROCESSES + static_cast<size_t>(process_);
 		if (flows_.energy.size() <= at) {
