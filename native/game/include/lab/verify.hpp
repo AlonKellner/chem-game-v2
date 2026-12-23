@@ -206,7 +206,8 @@ bool verify(std::string_view catalogue_json, const std::function<std::optional<s
 		const VerifyOptions &options, std::vector<Verified> &out, std::string &why);
 // (Stage 204) a run's golden record against the one kept (its digests' and its readings' texts, a line each): 0 the
 // same digest for digest; 3 a digest moved with every reading within its resolution of the record's (the outcome as
-// it was); 1 a reading beyond it, or records not to be compared (a step more or less). `report`: what moved, to read.
+// it was); 1 a reading beyond it, or records not to be compared (a step more or less). (Stage 912) The readings are
+// compared where the digests are the same too: a record whose two files are two builds' is not the same. `report`: what moved, to read.
 // (Stage 299) a part's lines against the record's own lines, from its first.
 int golden_compare(const VerifyRun &run, std::string_view digests, std::string_view readings, std::string &report);
 // the record's texts as files hold them

@@ -120,6 +120,23 @@ what it pours lands there (Stage 721 drew it falling; it now arrives) and lies a
   what (1) to (3) changed, which of them not traced, and none of the step's length (their survey unmoved); not made
   again.
 
+- Its cost (Torch, 2026-12-23): alum's work 1.093 of its pace record at the 10x step and 1.122 at the 100x, against
+  Stage 721's 1.043 and 1.048, its steps alike (19883 and 19887; 4486 and 4453). Sampled, the lab's passes had grown a
+  fifth, and of them the liquid's level (`glass::Vessel::level`, solved from the glass's shape) that each vessel's gas
+  height read every step: 3 % of the whole run. The heights are read now only while a vessel has a layer's gases or
+  is to lose them (with none nothing reads them: they are saved only while it has, and a gas named anew is anew
+  whatever they were); the layer's read over a step no longer copies its cell's meta. Alum after: 1.046 and 1.056,
+  the same steps; alum, ammine and demo's records byte for byte. What is left at the 100x step is its 33 more steps.
+
+- Stage 548's speck test (inbox q586, answered A): under layers a dry flask's hydrogen lay at its top and left in
+  its first seconds (0.00032 g of 0.015 after 10 s, against 0.0060 mixed), a speck of liquid moved it 7 % (a wet
+  vessel's own gases were driven by its cell's mean, not its mouth's: fixed), and a wet flask's (0.00040 g) was mixed
+  by a warmth of 0.02 K. The test holds the wet rule under its own assumption, its gas mixed (each flask set out
+  stoppered, its stopper off after its first step: a layer's gases named in a cell that holds them are mixed), 721's
+  prediction and its 3 % unchanged; and a new check, a dry flask laid loses its hydrogen faster than mixed. The
+  mixing's flaw is on the known-wrong list, `layer_mixing_ignores_stability` (GAME_SPEC §20): a layer mixes at a warm
+  vessel's convective rate whatever its own density contrast. Its stability stage is Torch's next after 753 lands.
+
 - A poured gas went to the room's air before this stage: Stage 721 drew it falling into the vessel under the lip, the
   kernel sent it to the room (`connect_drain` carries liquids alone; a mouth opened to the room's one air cell).
 
@@ -140,3 +157,17 @@ Made again on the Mac (`make sessions`, `make records`), against Stage 721's (th
   the solution's vapour only where its dissolved form is there), and the crucible's as the salt is heated, lie as light
   layers under their tops and leave at their mouths' share. Listed for the user (`make approvals`).
 - Every other record within its resolution; the pace held (alum's, copper_cycle's: see §4).
+
+**Made again on main's records (2026-12-23, today's main merged).** demo, copper_cycle and the demo session taken from
+main's and made again once; what moved is 721's and 753's together (753 carries 721, not yet on main). Told apart by a
+build with the layers off (it gives 721's own copper_cycle to three decimals):
+- copper_cycle: the beaker 66.33 °C at steps 12 to 14 where main reads 75.76 (94 resolutions), 42.26 against 44.38 at
+  15 and 16: 721's (its own record reads 66.288 and 42.287): its drained beaker is dry by 247 s, so its steamy gas swaps
+  with the room's air by buoyancy where main's trace of water held it to diffusion. 753's own: the beaker's hydrogen
+  from the magnesium is read laid at its mouth in its first seconds and leaves sooner (its share at the mouth 0.32
+  against a mean of 0.03 at 70 s); the beaker keeps 0.07 °C and 0.009 g more, every reading within its resolution of
+  721's, and the funnel's strain stays under the 50 % warning 721 gives at 253.5 s.
+- the demo session: the flask's glass strained to 51 % at 1793.6 s, a warning main's run stays under: 721's (the layers
+  off give it too). 753's own: the flask's carbon dioxide from the malachite laid from 48 s to 114 s, every reading within
+  0.17 of its resolution, one wait ending 4 s later (7180 steps against 7182).
+Listed for the user (make approvals).
