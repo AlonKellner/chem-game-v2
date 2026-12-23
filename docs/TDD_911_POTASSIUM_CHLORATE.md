@@ -43,4 +43,4 @@ pile in the lab warms itself; the pan of the test is held at its temperature.
 | Phase | What | State |
 |---|---|---|
 | 1 | The rows, the law and its tests | done |
-| 2 | The records | RECORDS |
+| 2 | The records | the two sessions made again: the lists' layout, 0 readings moved; no experiment's record changed |
