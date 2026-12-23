@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 949; the blame of smooth rows keeps what it narrowed)
+
+- `docs/TDD_949_BLAME_KEPT.md`. Tooling only: no behaviour of the lab and no record moves.
+- `tools/smooth_blame.py` writes what it knows after every probe, names the stages left, and leaves an experiment that no probe can judge.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
