@@ -2,55 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "charles",
 	"unresolved": 0,
-	"million_samples": 9,
-	"rows": [
-		{
-			"step": 3,
-			"title": "It contracts",
-			"thing": "s",
-			"frames": 1,
-			"eye": 10.9,
-			"tiles": 14
-		},
-		{
-			"step": 3,
-			"title": "It contracts",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 65.6,
-			"tiles": 7
-		},
-		{
-			"step": 4,
-			"title": "Record it",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 58.2,
-			"tiles": 10
-		},
-		{
-			"step": 5,
-			"title": "Into the hot water",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 58.2,
-			"tiles": 10
-		},
-		{
-			"step": 6,
-			"title": "It expands",
-			"thing": "the screen's own",
-			"frames": 3,
-			"eye": 14.0,
-			"tiles": 331
-		},
-		{
-			"step": 7,
-			"title": "Record it again",
-			"thing": "s",
-			"frames": 2,
-			"eye": 6.1,
-			"tiles": 9
-		}
-	]
+	"million_samples": 8,
+	"rows": [],
+	"walked_on": "56b354178d8610101f0f7d47c3d3af18a482986e"
 }

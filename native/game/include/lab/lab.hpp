@@ -313,6 +313,11 @@ struct ItemView {
 	bool submitted = false;
 	int slot = 0; // in the outbox: its slot, 1 to 6 (§13.5)
 	bool burst = false; // a balloon, burst; a vessel, broken (its glass burst, Stage 28)
+	// (Stage 714, GAME_SPEC §6 "Glass that cracks") its glass's thermal stress over its strength; cracked, where (cm over
+	// its base: 0 its floor) and how far its crack has grown across the screen's 0.3 s (0 to 1)
+	double strain = 0.0;
+	bool cracked = false;
+	double crack_cm = 0.0, crack_grown = 0.0;
 	// pressure (GAME_SPEC §13, Stage 28): its own (an open one's the room's), kPa; sealed (no way out for its gas);
 	// an upright bottle's screw cap on; what it gives way at, sealed (its stopper's hold over its neck, or its
 	// glass's), kPa; a stopper's hold, N
@@ -448,6 +453,7 @@ struct ItemView {
 	// surface film (over both) down
 	double split = 0.0;
 	double divider_mm = 0.0; // a porous divider between them, its thickness (0: none)
+	bool split_held = false; // (Stage 758) its sides held apart (a partition stands: nothing runs across)
 	// the gradient across their boundary: its profile's scale, 2 sqrt(D age) (its error function's argument's unit;
 	// 0: none, a sharp step), and the share of the difference across it that falls in the left's liquid and in the
 	// right's (each a half with no divider; the rest across the divider's slab)
@@ -921,6 +927,9 @@ public:
 	// Every invariant on every step (GAME_SPEC §18). On by default.
 	void set_checking(bool on);
 	bool failed() const;
+	// (Stage 822) What stopped the lab (JSON: invariant, message, violation, step, ticks, and cell, cell_name, vessel
+	// where known), "" while it runs: kept in a resume point, logged by the host.
+	std::string failure() const;
 
 	int64_t step() const;
 	// A stamp of the lab's state (Stage 68): another after every command or advance, whatever it did, and no two labs'

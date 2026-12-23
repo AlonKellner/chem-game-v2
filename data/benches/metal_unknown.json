@@ -1,0 +1,141 @@
+{
+	"format": "chem-bench/2",
+	"note": "A metal unknown by density and reactivity (GAME_SPEC §13, Stage 752): two pieces, unknown A (zinc, 10 g) and unknown B (copper, 12 g), an analytical balance, a 25 mL measuring cylinder half full of water for each, hydrochloric acid of 1 M and iron(II) sulfate of 0.5 M. Candidates, g/cm3 (data/species.json): aluminium 2.70, zinc 7.13, iron 7.87, copper 8.96, silver 10.5, lead 11.34. A density read by the cylinder's marks (half a graduation, 0.25 mL, either way on a volume near 1.3 mL) cannot alone tell either piece from iron; a second property settles it.",
+	"readings": "instruments",
+	"seed": 752,
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20,
+		"air_mol": 1000
+	},
+	"items": [
+		{
+			"id": "cyl_a",
+			"kind": "vessel",
+			"glassware": "measuring_cylinder",
+			"volume_ml": 25,
+			"wall": "glass",
+			"wall_g": 60,
+			"at": [
+				18,
+				22
+			],
+			"label": "25 mL cylinder for A, half full of water",
+			"contents": {
+				"water": {
+					"g": 12
+				}
+			}
+		},
+		{
+			"id": "cyl_b",
+			"kind": "vessel",
+			"glassware": "measuring_cylinder",
+			"volume_ml": 25,
+			"wall": "glass",
+			"wall_g": 60,
+			"at": [
+				22,
+				22
+			],
+			"label": "25 mL cylinder for B, half full of water",
+			"contents": {
+				"water": {
+					"g": 12
+				}
+			}
+		},
+		{
+			"id": "dish_a",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				26,
+				23
+			],
+			"label": "unknown A",
+			"contents": {
+				"zinc": {
+					"g": 10,
+					"particles": 1
+				}
+			}
+		},
+		{
+			"id": "dish_b",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				30,
+				23
+			],
+			"label": "unknown B",
+			"contents": {
+				"copper": {
+					"g": 12,
+					"particles": 1
+				}
+			}
+		},
+		{
+			"id": "acid",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				35,
+				23
+			],
+			"label": "hydrochloric acid, 1 M",
+			"contents": {
+				"water": {
+					"g": 30
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.03
+				}
+			}
+		},
+		{
+			"id": "iron_sulfate",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				40,
+				23
+			],
+			"label": "iron(II) sulfate, 0.5 M",
+			"contents": {
+				"water": {
+					"g": 30
+				},
+				"iron_ii_sulfate_aq": {
+					"mol": 0.015
+				}
+			}
+		},
+		{
+			"id": "scale",
+			"kind": "balance",
+			"model": "analytical",
+			"at": [
+				14,
+				28
+			]
+		}
+	]
+}

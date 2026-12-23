@@ -64,6 +64,11 @@ core-config:
 lab-tests chem-tests chem-tool chemsim: core-config
 	$(SLOT) --slots $(JOBS) --kind build --name $@ --build $(BUILD_CORE) --targets $(subst -,_,$@) -- \
 		$(CMAKE) --build $(BUILD_CORE) -j $(JOBS) --target $(subst -,_,$@)
+# (Stage 739, T-HEAD-6) chemsim's tarball from this build: build/chemsim/chemsim-<v>-<os>-<arch>.tar.gz, unpacked and
+# used away from the repository (nothing published: tools/chemsim_dist.py)
+.PHONY: chemsim-dist
+chemsim-dist: chemsim
+	@python3 -I tools/chemsim_dist.py --smoke
 
 # (Stage 242, docs/WORKFLOW.md "The pass's digest") the optical pass's own frames through the plays, on the CPU: each
 # mark's digest (every sampled pixel's bits, in double and in single precision) and the work its frames took
@@ -264,7 +269,9 @@ PICTURES ?= 1
 native:
 	$(CMAKE) -S native -B $(BUILD_EXT) $(call gen,$(BUILD_EXT)) -DCMAKE_BUILD_TYPE=RelWithDebInfo \
 		-DCHEM_BUILD_EXTENSION=ON -DCHEM_BUILD_TESTS=OFF -DCHEM_EXTENSION_OUTPUT_DIR=$(CURDIR)/$(GODOT_PROJECT)/bin
+	@touch $(BUILD_EXT)/.asked
 	LOCAL=gpu $(SLOT) --slots $(JOBS_EXT) --kind build --name native --build $(BUILD_EXT) -- $(CMAKE) --build $(BUILD_EXT) -j $(JOBS_EXT)
+	@python3 -I tools/gpu_snapshot.py built $(GODOT_PROJECT) $(BUILD_EXT)/.asked
 	@$(MAKE) -s godot-data
 	@if [ "$(PICTURES)" != 0 ]; then $(MAKE) -s pictures; fi
 	@if [ ! -s $(GODOT_PROJECT)/.godot/extension_list.cfg ] || [ $(GODOT_PROJECT)/chem.gdextension -nt $(GODOT_PROJECT)/.godot/extension_list.cfg ]; then \
@@ -349,7 +356,7 @@ asan-run:
 	$(ASAN_ENV) python3 -I tools/gate_cache.py ctest $(BUILD_ASAN) --jobs $(CTEST_JOBS) $(asan_limits) $(if $(filter 1,$(GATE_ASAN_COVER)),--cover,) $(GATE_ARGS)
 # (Stage 191) the release tree's run alone, as the commit gate runs it (gates.sh): LAB_SPARSE at the gate's sampling
 core-run:
-	LAB_SPARSE=$(GATE_SPARSE) python3 -I tools/gate_cache.py ctest $(BUILD_CORE) --jobs $(CTEST_JOBS) $(GATE_ARGS)
+	LAB_SPARSE=$(GATE_SPARSE) python3 -I tools/gate_cache.py ctest $(BUILD_CORE) --jobs $(CTEST_JOBS) $(if $(filter 1,$(GATE_CORE_COVER)),--cover,) $(GATE_ARGS)
 
 # the release ctest (build-core; `make core` first)
 ctest:
@@ -408,6 +415,11 @@ branches:
 # (Stage 628) the alarms that hold (main's known failures, branches out of the queue past their hours), their owners
 alarms:
 	@python3 -I tools/alarms.py $(if $(filter 1,$(CHECK)),check --force,list)
+# (Stage 849) every open error (red, stuck or wasting), its owner, its age and what to do next (tools/errors.py);
+# WAIT=1: until one asks for something (in the background; MOST= seconds)
+.PHONY: errors
+errors:
+	@python3 -I tools/errors.py $(if $(filter 1,$(WAIT)),wait $(if $(MOST),--most $(MOST),),list)
 # (Stage 448) what one session tells the others without a message (tools/peers.py): a stage number claimed (the next
 # free, or N=; TOPIC=, WHO=), the numbers claimed, the lands (every make says those since its last)
 .PHONY: claim claims news gpu-study
