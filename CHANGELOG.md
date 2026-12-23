@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 900; a membrane between two vessels: the thistle funnel osmometer)
+
+- `docs/TDD_900_MEMBRANE_BETWEEN_VESSELS.md` (GAME_SPEC §6 "A membrane between two vessels"; T-Y1-3, the inbox's request 541).
+  - **A vessel's mouth tied over with a membrane** and stood in another's liquid joins the two by membrane edges: water and
+    solutes cross by the split vessel's own law, between the inner's lowest layer and the outer's at the mouth's height,
+    each column's head by its own field. L3 holds the link's structure.
+  - **The thistle funnel** (glassware), `tie`/`untie`, `stand`'s `at_mm`; `data/benches/osmosis.json`: sugar solution
+    behind Visking rises up the stem, then falls back as the sugar leaks.
+  - Split vessels the same to the bit (the crossing moved to `membrane.cpp`, pinned).
+
 ## Unreleased (2026-12-23, Stage 882; a membrane's own solutes: Visking, sucrose leaking)
 
 - `docs/TDD_882_MEMBRANE_SOLUTES.md` (GAME_SPEC §6 "A membrane's own solutes"; T-Y1-3, the inbox's q518).

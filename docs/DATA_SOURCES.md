@@ -2120,6 +2120,14 @@ GAME_SPEC §6 "A membrane", its own solutes. `data/walls.json` `membranes.viskin
 - **What it holds** (design): a cut-off of 12,000 g/mol, the order dialysis tubing's makers state (not read); starch's
   chains held whole (σ 1), the table's starch a segment of one.
 
+## The thistle funnel (Stage 900)
+
+GAME_SPEC §6 "A membrane between two vessels". `data/glassware.json` `thistle_funnel`: a bell 40 mm across and 35 mm
+tall, open at its foot, under a stem 6 mm across, 300 mm long in all (25 mL). **Design**: a school osmometer's typical
+sizes, not read from a maker's catalogue (`data/sources.json` says so); nothing measured is gated on them. The bench
+`data/benches/osmosis.json` (design): about 20 mL of about 1 mol/kg sucrose behind Visking (Stage 882's terms), stood
+10 mm over a 250 mL beaker's floor in 200 g of water.
+
 ## A long bubble's rise in a tube (Stage 98)
 
 How fast the lighter passes the heavier within a bore (GAME_SPEC §6, Tubes): `data/flow.json`, `viana`,
