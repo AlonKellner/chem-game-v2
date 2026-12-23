@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 812; a set-down's blow as its momentum)
-
-- `docs/TDD_812_SET_DOWN_MOMENTUM.md` (GAME_SPEC §13.22; T-SOUND-2, R-SOUND-1). No record moves.
-- **Glass set down strikes as hard as it is heavy**: a test tube's blow a quarter of a beaker's, a full beaker's three
-  times an empty one's.
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -27,6 +21,12 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.904.7 (2026-12-22, Stage 812; a set-down's blow as its momentum)
+
+- `docs/TDD_812_SET_DOWN_MOMENTUM.md` (GAME_SPEC §13.22; T-SOUND-2, R-SOUND-1). No record moves.
+- **Glass set down strikes as hard as it is heavy**: a test tube's blow a quarter of a beaker's, a full beaker's three
+  times an empty one's.
 
 ## 0.904.6 (2026-12-22, Stage 747; a wait sent off with & is refused)
 
