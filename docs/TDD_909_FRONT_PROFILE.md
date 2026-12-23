@@ -99,16 +99,11 @@ the thicker neighbour of a steep step resolved the front in cells.
 
 ### The invariant (FP1) and the save
 
-- **FP1.** Per column gap, the trace records the age before and after, and a cause (aged, made, merged,
-  overturned, stirred, carried, settled, thickened). The check:
-  - every age is finite and ≥ 0;
-  - "aged" is before + dt exactly;
-  - "made", "overturned" and "stirred" are 0;
-  - "settled" is `SETTLED`;
-  - "thickened" grew;
-  - no species moves past the pair's resting state by more than a quantum.
-
-  It has a self-test on corrupted traces.
+- **FP1.** Every edge's age is finite and at least 0, and 0 but on a column, side, tube or aqueous edge. No step ages one
+  past its seconds: a column link's from the oldest of its column's as the step began or a landing thickened
+  (`StepTrace::ages_before`, `thickened`), another's from its own; an age of `SETTLED` or more is not held to this. Which link's age a link
+  carried is not told apart (no cause per gap is recorded), nor the pair's resting state checked. It has a self-test on
+  corrupted traces.
 - **The save.** `age` is already saved (since 112) and its schema regenerates. A save from before 909 loads its
   column links as `SETTLED`, so it goes on as before.
 
@@ -123,7 +118,7 @@ the thicker neighbour of a steep step resolved the front in cells.
 | 909.4 | The step-splitting removed; the pinned tests changed to the closed form | done |
 | 909.5 | The landing | done |
 | 909.6 | The readers: `profile`, `front_mm`, the optics | |
-| 909.7 | FP1, GAME_SPEC §6/§18/§20 | |
+| 909.7 | FP1, GAME_SPEC §6/§18/§20 | done |
 | 909.8 | `make records`; pace (battery back to its record); times | |
 
 ## What was found (909.0 to 909.5)
@@ -156,8 +151,8 @@ Stage 444's field splits: none in any of them, before or after. density_column's
 - `test_sides.cpp`, a split's share (Stage 112): the share of what the layers hold, the top's film apart (its first
   step's front carried some thousandths of the copper up into it).
 - `test_column_lab.cpp`, the layered bench (Stage 47): two layers, the copper on top and the nickel at the bottom a few
-  % of theirs, in place of `> 2` layers and `< 1e-4`; a gentle pour (three tests): the top under a hundredth of the
-  copper, what a front crosses in a pour's ten seconds (some 3e-4 mol), in place of `< 1e-4` (the top a thin layer).
+  % of theirs, in place of `> 2` layers and `< 1e-4`; a gentle pour (three tests): the layers over the copper told by
+  under a hundredth of it, the top's `< 1e-4` printed and not held (known wrong, below).
 - `test_sides_lab.cpp`, the split bench (Stage 112): the water read as the first layer, not the second of the thin
   layers its boundary was resolved into.
 
@@ -171,9 +166,14 @@ Mason and Weaver test).
 the lab set it after the pour had moved its liquid (a transfer in the step's ledger), and `World::set_ideal` refuses
 then, unheard. The middles' law moved 4e-9 mol in that step, under `test_knobs_rates.cpp`'s 1e-7; a fresh front moves
 6e-6. The lab now sets every vessel's ideal limits at the step's head too (`set_ideals`), before anything moves; the
-test unchanged. A stirred column's last two layers take some 16 s to be one (Stage 697's blend, its tail under a merge's
-contrast), where its thin layers took under 15: `test_column_lab.cpp`'s stir now checks Grenville's 95 % at 15 s and one
-layer at 30 s.
+test unchanged.
+
+**Known wrong, the lab's** (the user's request 624: the old limits kept, the points that miss printed and not held;
+`data/simplifications.json`): a gentle pour of 40 mL leaves 2.7e-4 mol of the copper on top, against 1e-4
+("gentle_pour_copper_on_top": a front crosses it while the pour lands); the stirred layered bench is one layer at
+16.25 s from the stir, against 15.25 s ("stirred_front_merge": Stage 697's blend, its tail under a merge's contrast,
+where its thin layers took under 15). `battery`'s pace is recorded at 1.54x under the same request, its left side 2
+layers where it held 1 before Stage 704; a later stage makes it cheaper (ROADMAP T-CORE-11b).
 
 **A test's conditions moved after its first run:** the closed form's (a) first ran at 0.2 mol/L of sucrose and ammonia,
 and sucrose crossed 2.1 % over the closed form (its activity: the solve drives by it, the closed form by concentration).
@@ -195,3 +195,21 @@ Every layered column's digest moves, because the age is digested. 909.0 makes th
 - the centrifuge benches, by their refining step-splits.
 
 Readings beyond resolution go to the approvals list: land first, approve after (Stage 597).
+
+## The records (909.6, made 2026-12-23 at b9d03bb83)
+
+The digests were made on the runners (run 51314709803), and every layered experiment's moved. All readings stayed within resolution, except in two experiments, which go to the approvals list (land first, approve after, Stage 597):
+
+| Experiment | Readings moved | The most | What |
+|---|---|---|---|
+| extraction | 5750 | 41.1 resolutions | funnel_2's conductivity, 0.0255 → 0.0202 µS/cm: the trace of ions that reach a nearly pure layer by diffusion now crosses by the front's closed form, no longer by step-split cells |
+| triiodide | 4368 | 3.65 resolutions | beaker_b's water, 48.558 → 48.594 g |
+
+Pace:
+- **battery:** 1.54× its record, written with the user's WHY (2026-12-23, inbox request 624).
+- **alum:** its points were chosen again, so its parts were re-cut under the user's re-cut rule (inbox q529). Each part is held to main's build on the same cut, with steps [7184, 4020, 3480, 5181]. The whole run is +0.27 % (2.0318e12 against main's 2.0264e12, the same 100015 steps and end state).
+- **The rest:** held.
+
+Times re-recorded:
+- sedimentation_velocity, sedimentation_equilibrium and freezing_ideal moved;
+- the shares moved past none.

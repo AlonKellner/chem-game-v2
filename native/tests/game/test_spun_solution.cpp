@@ -173,8 +173,19 @@ TEST_CASE("spun solution: four days at 50 000 rpm, and three drops weigh sugar's
 	}
 	const double w = 50000.0 * 2.0 * PI / 60.0, slope = (y[2] - y[0]) / (x[2] - x[0]);
 	const double mass = slope * 2.0 * R * KELVIN / (w * w) / (1.0 - 0.620 * 1.014) * 1000.0;
-	MESSAGE("M " << mass << " g/mol");
-	CHECK(mass == doctest::Approx(342.3).epsilon(0.06));
+	// (Stage 850) sugar is no ideal solute: what its gradient weighs is its apparent mass, M over 1 + d ln gamma / d ln m at
+	// the tube's molality (a run's readings taken to no concentration give M itself), by its own terms in the table
+	const chem::SpeciesTable &t = *lab::builtin_tables().species;
+	double lambda = 0.0, mu = 0.0;
+	for (const chem::NeutralDef &d : t.solution().neutrals) {
+		if (t.solution().ions[static_cast<size_t>(d.particle)].name == "sucrose_aq") {
+			lambda = d.lambda, mu = d.mu;
+		}
+	}
+	const double m = 0.000237 / 0.001947, apparent = 342.3 / (1.0 + 2.0 * lambda * m + 6.0 * mu * m * m);
+	MESSAGE("M " << mass << " g/mol, its apparent mass " << apparent);
+	CHECK(lambda > 0.0);
+	CHECK(mass == doctest::Approx(apparent).epsilon(0.06));
 	// the middle drop on the ends' line
 	CHECK(y[1] == doctest::Approx(y[0] + slope * (x[1] - x[0])).epsilon(0.02));
 }

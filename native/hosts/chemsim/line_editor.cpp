@@ -75,6 +75,7 @@ LineEditor::LineEditor(std::vector<std::string> history) : history_(std::move(hi
 
 bool LineEditor::read(const std::string &prompt, std::string &line, const Completer &complete) {
 #ifdef _WIN32
+	(void)complete; // (Stage 809) no raw keys on Windows' console here: a plain line, no completion
 	std::fputs(prompt.c_str(), stderr);
 	return static_cast<bool>(std::getline(std::cin, line));
 #else

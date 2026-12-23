@@ -4489,6 +4489,7 @@ void Simulation::sideways() {
 			const double was = world_.edges()[static_cast<size_t>(e.index)].age, root = std::sqrt(was) + thick / std::sqrt(3.14159265358979323846 * d);
 			const Refusal set = world_.set_age(e, root * root);
 			CHEM_ASSERT(set == Refusal::None, refusal_text(set));
+			thickened_.push_back(Thickened{ e, root * root });
 		};
 		// (Stage 704) what runs across from side k's layer i lands on the other side at the height its density belongs at: merged
 		// into a layer alike it, else a layer of its own between the lighter over it and the denser under it (`where`, where
