@@ -913,17 +913,20 @@ TEST_CASE("sound: at a person's pace, a stopper pulled out of a flask by hand is
 		return false;
 	};
 	REQUIRE(shut());
-	// pulled: the stopper pressed, carried away over a third of a second, let go on a free square (it comes off as it is
-	// set down there)
+	// pulled: the stopper taken up, carried away over a third of a second, set down on a free square (it comes off its
+	// flask as it is set down there)
 	float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
 	REQUIRE(ui->locate("item:stopper", x0, y0));
 	REQUIRE(ui->locate("square:18,7", x1, y1));
+	ui->pointer(x0, y0, false); // (taken up by a click, carried, set down by a click: the screen's carry)
 	ui->pointer(x0, y0, true);
+	ui->pointer(x0, y0, false);
 	peak();
 	for (int k = 1; k <= 20; ++k) {
-		ui->pointer(x0 + (x1 - x0) * static_cast<float>(k) / 20.0f, y0 + (y1 - y0) * static_cast<float>(k) / 20.0f, true);
+		ui->pointer(x0 + (x1 - x0) * static_cast<float>(k) / 20.0f, y0 + (y1 - y0) * static_cast<float>(k) / 20.0f, false);
 		peak();
 	}
+	ui->pointer(x1, y1, true);
 	ui->pointer(x1, y1, false);
 	double pulled = 0.0;
 	for (int k = 0; k < 10; ++k) {
