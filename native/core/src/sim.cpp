@@ -5277,8 +5277,9 @@ void Simulation::guide_after() {
 	// its own share it took the steps of the whole). A dissolved species keeps its own (a solution's probes read it by
 	// concentration), and a solid its own: its first grains are what a salt grows on, where without them it must
 	// nucleate again
-	// (Stage 773) Its grains are read only where a surface law reading them could run: where its driver is, or, for one that
-	// makes or takes a dissolved species, a solution (a liquid that dissolves, or one of its dissolved species). In a dry
+	// (Stage 773) Its grains are read only where a surface law reading them could run: where its driver is, for one that
+	// makes or takes a dissolved species a solution (a liquid that dissolves, or one of its dissolved species), and for a
+	// phase's change (ice freezing or melting, iodine subliming) anywhere. In a dry
 	// cell (a dish's last copper sulfate, its trihydrate grown from nothing by its pentahydrate's dehydration) no law reads
 	// them, and the solid is a trace of its cell as a liquid is; a drop of its solution arriving reads them again from its
 	// step on. `held`: whether the cell holds a species, more than the guide's floor of it (GUIDE_FLOOR of its matter, or
@@ -5299,8 +5300,14 @@ void Simulation::guide_after() {
 					}
 				}
 			}
-			for (size_t l = 0; dissolved && l < guide_solvents_.size(); ++l) {
-				if (held(static_cast<size_t>(guide_solvents_[l]))) {
+			if (!dissolved && reaction.terms().size() == 2) {
+				return true; // (a phase's change, freezing or melting or subliming, needs no partner: it runs wherever it is)
+			}
+			if (!dissolved) {
+				continue;
+			}
+			for (const int32_t solvent : guide_solvents_) {
+				if (held(static_cast<size_t>(solvent))) {
 					return true;
 				}
 			}
