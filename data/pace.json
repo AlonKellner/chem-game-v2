@@ -36,16 +36,16 @@
 			"all_steps": 252,
 			"most_steps": 63,
 			"samples": 4,
-			"worst": 37.3,
-			"work_all": 10307834457,
+			"worst": 59.7,
+			"work_all": 10250354662,
 			"work_most": 2654767774,
 			"x100": {
 				"all_steps": 57,
 				"most_steps": 15,
 				"samples": 4,
-				"worst": 183.9,
-				"work_all": 1951034578,
-				"work_most": 522141651
+				"worst": 293.8,
+				"work_all": 1906828270,
+				"work_most": 518570497
 			}
 		},
 		"alum": {
@@ -73,7 +73,7 @@
 						"work_all": 23787122452,
 						"work_most": 3369232828
 					},
-					"points": "25d2ff0cd95d09c4b6c918ae81804d40e274"
+					"points": "053d5ad95ad19afe955367839f77cd693831"
 				},
 				{
 					"all_steps": 4080,
@@ -88,7 +88,7 @@
 						"work_all": 12388433321,
 						"work_most": 271119767
 					},
-					"points": "25d2ff0cd95d09c4b6c918ae81804d40e274"
+					"points": "053d5ad95ad19afe955367839f77cd693831"
 				},
 				{
 					"all_steps": 3840,
@@ -103,7 +103,7 @@
 						"work_all": 10172539767,
 						"work_most": 179380891
 					},
-					"points": "25d2ff0cd95d09c4b6c918ae81804d40e274"
+					"points": "053d5ad95ad19afe955367839f77cd693831"
 				},
 				{
 					"all_steps": 5781,
@@ -118,7 +118,7 @@
 						"work_all": 33092403178,
 						"work_most": 4185251895
 					},
-					"points": "25d2ff0cd95d09c4b6c918ae81804d40e274"
+					"points": "053d5ad95ad19afe955367839f77cd693831"
 				}
 			]
 		},
@@ -183,17 +183,17 @@
 			"all_steps": 1069,
 			"most_steps": 66,
 			"samples": 17,
-			"worst": 162.5,
+			"worst": 40.2,
+			"work_all": 10572947613,
+			"work_most": 662373830,
 			"x100": {
 				"all_steps": 344,
 				"most_steps": 40,
 				"samples": 17,
-				"worst": 406.3,
+				"worst": 137.5,
 				"work_all": 2685089508,
 				"work_most": 297466288
-			},
-			"work_all": 10572947613,
-			"work_most": 662373830
+			}
 		},
 		"beer": {
 			"all_steps": 630,
@@ -553,17 +553,17 @@
 			"all_steps": 1064,
 			"most_steps": 67,
 			"samples": 17,
-			"worst": 142.7,
+			"worst": 173.4,
+			"work_all": 6770186708,
+			"work_most": 453176818,
 			"x100": {
 				"all_steps": 197,
 				"most_steps": 16,
 				"samples": 17,
-				"worst": 747.3,
+				"worst": 848.5,
 				"work_all": 1112611938,
 				"work_most": 75461385
-			},
-			"work_all": 6770186708,
-			"work_most": 453176818
+			}
 		},
 		"emulsion": {
 			"all_steps": 5308,
@@ -825,17 +825,17 @@
 			"all_steps": 452,
 			"most_steps": 132,
 			"samples": 5,
-			"worst": 77.6,
+			"worst": 106.1,
+			"work_all": 2920782677,
+			"work_most": 837009320,
 			"x100": {
 				"all_steps": 307,
 				"most_steps": 132,
 				"samples": 5,
-				"worst": 92.8,
+				"worst": 139.0,
 				"work_all": 1653106729,
 				"work_most": 704153722
-			},
-			"work_all": 2920782677,
-			"work_most": 837009320
+			}
 		},
 		"iodine_clock": {
 			"all_steps": 1385,
@@ -1437,31 +1437,31 @@
 					"all_steps": 2392,
 					"most_steps": 107,
 					"samples": 36,
-					"work_all": 23812519594,
+					"work_all": 23579793683,
 					"work_most": 973825472,
 					"x100": {
 						"all_steps": 653,
 						"most_steps": 84,
 						"samples": 36,
-						"work_all": 5482219551,
+						"work_all": 5395382230,
 						"work_most": 651421193
 					},
-					"points": "8e4ba77dcc2b57a8f9466e24"
+					"points": "0703ad09f1dbd11dcb21391b"
 				},
 				{
 					"all_steps": 2235,
 					"most_steps": 63,
 					"samples": 36,
-					"work_all": 21213606484,
-					"work_most": 626667745,
+					"work_all": 20716195313,
+					"work_most": 610516064,
 					"x100": {
 						"all_steps": 442,
 						"most_steps": 20,
 						"samples": 36,
-						"work_all": 3635792282,
-						"work_most": 161883182
+						"work_all": 3501877642,
+						"work_most": 154560340
 					},
-					"points": "8e4ba77dcc2b57a8f9466e24"
+					"points": "0703ad09f1dbd11dcb21391b"
 				},
 				{
 					"all_steps": 2484,
@@ -1473,10 +1473,10 @@
 						"all_steps": 546,
 						"most_steps": 33,
 						"samples": 40,
-						"work_all": 4443544568,
+						"work_all": 4433163964,
 						"work_most": 255873939
 					},
-					"points": "8e4ba77dcc2b57a8f9466e24"
+					"points": "0703ad09f1dbd11dcb21391b"
 				}
 			]
 		},
