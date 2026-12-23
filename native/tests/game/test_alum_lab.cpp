@@ -236,3 +236,69 @@ TEST_CASE("experiment ammine: followed with its own gestures, free, it completes
 	completed(p);
 }
 
+TEST_CASE("a cake on its suction flask washed with portions of water keeps (1 / (1 + r))^n of its salt, r a portion over what the cake keeps: each portion mixed through its pores' liquid, then drawn off to it (Stage 773)") {
+	// 8 g of sand (3 mL, 1.5 mm grains) wet with 6 g of a 1 M salt solution on its frit: drawn to what its pores and its
+	// frit keep, then washed three times with 3 mL of water: each leaves kept / (kept + portion) of it, (1 / (1 + r))^n (GAME_SPEC §11 A wet solid holds its liquid; declared:
+	// data/simplifications.json wash_mixing_complete, a real cake's displacement washing takes more of it; the limit 2 %,
+	// set before the numbers: the third wash past it, on the known-wrong list as wash_drains_while_poured)
+	const auto bench = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000},
+		"items": [
+			{"id": "on", "kind": "vessel", "glassware": "filter_crucible", "volume_ml": 30, "wall": "glass", "wall_g": 25, "at": [3, 1], "celsius": 20,
+				"contents": {"quartz": {"g": 8.0, "particles": 1700}, "water": {"g": 6.0}, "sodium_chloride_aq": {"mol": 0.006}}},
+			{"id": "flask", "kind": "vessel", "glassware": "conical_flask", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [3, 8]},
+			{"id": "wash", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 30, "at": [12, 8], "celsius": 20,
+				"contents": {"water": {"g": 30.0}}}
+		]})";
+	std::string why;
+	auto l = lab::Lab::open(bench, why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	REQUIRE_MESSAGE(l->command(R"({"do": "attach", "item": "on", "to": "flask"})", why), why);
+	const auto on = [&] {
+		for (const lab::ItemView &v : l->view().items) {
+			if (v.id == "on") {
+				return v;
+			}
+		}
+		FAIL("no crucible");
+		return lab::ItemView{};
+	};
+	const auto drain = [&] { // until it keeps no more than its pores and its frit
+		for (int k = 0; k < 600; ++k) {
+			REQUIRE_MESSAGE(l->advance(60, why), why);
+			const lab::ItemView v = on();
+			if (v.liquid_ml < 0.6 + v.pores_ml + 1e-3) {
+				return;
+			}
+		}
+		FAIL("not drained in 10 minutes");
+	};
+	drain();
+	const auto sodium = [&] { return lab::grams(on(), "sodium_ion"); };
+	const auto wash = [&] {
+		for (const lab::ItemView &v : l->view().items) {
+			if (v.id == "wash") {
+				return v.liquid_ml;
+			}
+		}
+		return 0.0;
+	};
+	const double salt = sodium();
+	double mixed = 1.0;
+	for (int n = 1; n <= 3; ++n) {
+		// (each portion as much as left the wash water, over what the cake kept as it came)
+		const double kept = on().liquid_ml, had = wash();
+		REQUIRE_MESSAGE(l->command(R"({"do": "pour", "from": "wash", "to": "on", "ml": 3})", why), why);
+		drain();
+		const double portion = had - wash();
+		mixed *= kept / (kept + portion);
+		const double left = sodium() / salt;
+		MESSAGE("wash " << n << ": " << left << " of the salt left (complete mixing: " << mixed << "; " << portion << " mL on the " << kept << " mL it kept)");
+		if (n < 3) {
+			CHECK(std::fabs(left / mixed - 1.0) < 0.02);
+		} else { // known wrong (data/simplifications.json wash_drains_while_poured): the frit drains while the portion is
+			// poured, so the wash dilutes continuously, some 0.85 % a wash beyond batch mixing; the third is 2.5 % under it
+			CHECK(left < mixed);
+		}
+	}
+	CHECK(l->view().conserved);
+}
