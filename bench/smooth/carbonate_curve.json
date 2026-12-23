@@ -5,28 +5,12 @@
 	"million_samples": 16,
 	"rows": [
 		{
-			"step": 1,
-			"title": "25 mL of the carbonate",
-			"thing": "carbonate",
-			"frames": 1,
-			"eye": 18.4,
-			"tiles": 3
-		},
-		{
 			"step": 2,
 			"title": "Until it is empty",
 			"thing": "flask",
 			"frames": 3,
 			"eye": 11.9,
 			"tiles": 6
-		},
-		{
-			"step": 4,
-			"title": "Fill the burette",
-			"thing": "acid",
-			"frames": 1,
-			"eye": 9.5,
-			"tiles": 2
 		},
 		{
 			"step": 4,

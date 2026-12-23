@@ -892,6 +892,20 @@ Refusal World::set_stirring(CellId cell, double watts) {
 	return Refusal::None;
 }
 
+Refusal World::set_stirrer(CellId cell, double metres) {
+	if (!known(cell)) {
+		return Refusal::UnknownCell;
+	}
+	if (!good_conductance(metres)) { // (at least 0 and finite)
+		return Refusal::BadValue;
+	}
+	if (meta_[static_cast<size_t>(cell.index)].stirrer != metres) {
+		meta_[static_cast<size_t>(cell.index)].stirrer = metres;
+		touch(static_cast<size_t>(cell.index));
+	}
+	return Refusal::None;
+}
+
 Refusal World::set_field(CellId top, double surface, double gradient) {
 	if (!known(top)) {
 		return Refusal::UnknownCell;
@@ -937,6 +951,20 @@ Refusal World::set_brim(CellId cell, double m3) {
 	}
 	if (meta_[static_cast<size_t>(cell.index)].brim != m3) {
 		meta_[static_cast<size_t>(cell.index)].brim = m3;
+		touch(static_cast<size_t>(cell.index));
+	}
+	return Refusal::None;
+}
+
+Refusal World::set_swell(CellId cell, double m3) {
+	if (!known(cell)) {
+		return Refusal::UnknownCell;
+	}
+	if (!good_conductance(m3)) { // (at least 0 and finite)
+		return Refusal::BadValue;
+	}
+	if (meta_[static_cast<size_t>(cell.index)].swell != m3) {
+		meta_[static_cast<size_t>(cell.index)].swell = m3;
 		touch(static_cast<size_t>(cell.index));
 	}
 	return Refusal::None;
@@ -2533,7 +2561,8 @@ Refusal World::set_tube_gel(int tube, bool gel) {
 	if (stepping()) {
 		return Refusal::MidStep;
 	}
-	if (tube < 0 || static_cast<size_t>(tube) >= tubes_.size() || tubes_[static_cast<size_t>(tube)].off) {
+	// (Stage 689: one taken off too: it keeps its gel, and a save of it is loaded as it was)
+	if (tube < 0 || static_cast<size_t>(tube) >= tubes_.size()) {
 		return Refusal::BadValue;
 	}
 	tubes_[static_cast<size_t>(tube)].gel = gel;

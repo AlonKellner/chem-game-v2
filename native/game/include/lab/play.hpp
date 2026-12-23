@@ -59,6 +59,17 @@ namespace lab {
 // cabinet, "cabinet:scroll", down then up, a notch at a time, no more than the items' count each way.)
 bool scroll_to(Ui &ui, std::string_view what);
 
+// (Stage 679, GAME_SPEC §13.1) The points a hand's glide from (x, y) goes by to reach WHAT where it cannot go straight to
+// it: a name in a shut panel, by the panel's booknote and into the panel beside it; one the open panels cover, by an
+// empty place of the top bar (they shut). Empty where it is in sight from (x, y), or nowhere. (It moves the pointer to
+// look: the glide starts again from (x, y).)
+std::vector<float> way_by_note(Ui &ui, std::string_view what, float x, float y, bool down);
+
+// (Stage 679) WHAT brought into sight as a hand that jumps finds it (a host's test, `cg_ui_reveal`): scrolled to, then,
+// where a shut panel holds it, the pointer left over that panel's booknote (it opens, and stays open while the pointer
+// goes on into it); where the open panels cover it, the pointer left off them (they shut). true where it is on the screen then.
+bool bring_into_sight(Ui &ui, std::string_view what);
+
 // (Stage 537) The vessel on the screen a person looks at most closely, by what it holds: the one with the most vessels
 // standing in it; of those, the one that holds the most; then the largest. As the name of a thing ("item:<id>" and `at`,
 // "@u,v" or nothing); "" with no vessel on the screen.
@@ -71,8 +82,15 @@ std::string busiest(Ui &ui, std::string_view at = {});
 // a second more, the clock running; anything else pressed, moved and let go), or text typed. false, with `missed` the
 // name, when a thing it names is not on the screen.
 bool tap(Ui &ui, const std::string &what, std::string &missed);
-bool drag(Ui &ui, const std::string &what, const std::string &to, std::string &missed);
+// (Stage 691) BUTTON: the one its card names for putting an item there; none: the right one where it pours into what is there
+bool drag(Ui &ui, const std::string &what, const std::string &to, std::string &missed, TutorialGesture::Button button = TutorialGesture::Unnamed);
 bool perform(Ui &ui, const TutorialGesture &gesture, std::string &missed);
+// (Stage 691, GAME_SPEC §13.3) whether a thing in hand could pour or tip into another, wherever that stands: the screen's
+// own rule for both buttons over a vessel (a burette or a pipette delivers by its tip; a drained funnel's residue is
+// scraped out)
+bool pours_into(const ItemView &carried, const ItemView &target);
+// whether a thing stands where a hand reaches it: on the bench, on, under or in another, or in an open circuit
+bool in_reach(const ItemView &thing);
 // whether an item carried onto `to` is poured or tipped into it (the right button: the menu), not put down beside it
 bool carried_onto_vessel(Ui &ui, const std::string &id, const std::string &to);
 // (Stage 234) the same read from a view: what the recorder holds a person's drop to
@@ -132,6 +150,7 @@ private:
 	int frame_ = 0; // of the step
 	float x_ = 960.0f, y_ = 20.0f; // the pointer
 	float from_x_ = 960.0f, from_y_ = 20.0f, to_x_ = 960.0f, to_y_ = 20.0f; // the step's glide
+	std::vector<float> via_; // (Stage 679) the points it goes by, x and y: a shut panel's booknote and into the panel, or off the panels
 	bool down_ = false;
 	bool pointing_ = false; // (Stage 278) a step has used the pointer: until one does, the play sends it nothing (the keys' own)
 	std::string mark_, missed_, shot_, refused_;

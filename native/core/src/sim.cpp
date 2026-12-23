@@ -2552,7 +2552,8 @@ void Simulation::overflow() {
 			continue; // a sealed cell lets nothing out (Stage 28); a frozen one does nothing (Stage 61); nor one it is held off in (Stage 266)
 		}
 		// (Stage 264) and what stands over its brim
-		const double holds = meta.volume + meta.brim;
+		// (Stage 768) less the room its boiling liquid's vapour takes in it: what that lifts past the brim runs over
+		const double holds = std::max(meta.volume + meta.brim - meta.swell, 0.0);
 		// (Stage 411) read again at the temperature a spill leaves: its solutes rounded to whole quanta, what runs
 		// out is not quite a share of the solution, nor its excess heat the share's; where most of a small vessel's
 		// warm water runs out at once (a syringe's plunger pushed home) the rest's temperature moves by some 3e-7 K, and
@@ -2603,7 +2604,7 @@ void Simulation::overflow() {
 			const Fill f = fill_of(table, world_.snapshot_cell(other->cells[i]), kelvin_of(other->cells[i]), &world_.open_meta());
 			held += f.defined ? f.condensed : 0.0;
 		}
-		double excess = held - top.column_volume - top.brim; // (Stage 264: and what stands over its brim)
+		double excess = held - std::max(top.column_volume + top.brim - top.swell, 0.0); // (Stage 264: and what stands over its brim; Stage 768: less its vapour's room)
 		if (!(excess > top.column_volume * 1e-9)) {
 			continue; // within what L1 allows: as it was
 		}
@@ -2950,7 +2951,8 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 	}
 	// (Stage 441) a wall's condensate of a vapour is on one side of its glass: the face whose gas holds the most of that
 	// vapour (its fraction; the first such in the edges' order), the side it gives back to. One cell holds a ring's
-	// glass and what lies on both its sides: what one side's gas left there is never given to the other's
+	// glass and what lies on both its sides: what one side's gas left there is never given to the other's. (Stage 670) A
+	// face read at its knots says its side itself, and gives back by that
 	std::map<std::pair<int32_t, int32_t>, std::pair<double, int32_t>> wet; // (ring, vapour) -> (its fraction, the face)
 	for (const auto &[gas_index, list] : by_gas) {
 		const CellState &g = world_.snapshot_cell(CellId{ gas_index });
@@ -3063,7 +3065,9 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 						holds = holds || (world_.snapshot_cell(e.a).amount[static_cast<size_t>(condensed_of(*group[p]).index)] > 0 && lies(i, condensed_of(*group[p])) > 0.0);
 					}
 					const auto w = wet.find(std::make_pair(e.a.index, vapour_index));
-					const bool gives = holds && w != wet.end() && w->second.second == list[i];
+					// (Stage 670) a face read at its knots gives back what lies at them, its own side's alone (`lies`), whichever
+					// side's gas holds the more; a face read as one, whose side its cell does not say, by its wet face
+					const bool gives = holds && (knots[i] >= 0 || (w != wet.end() && w->second.second == list[i]));
 					if (!(n_held > held[i]) && !gives) {
 						continue; // (bare glass under the gas's saturation, or its condensate the other side's: nothing to give)
 					}
@@ -5041,6 +5045,7 @@ void Simulation::begin_step() {
 	conducted_.clear(); // (Stage 110)
 	fell_.clear();
 	weighed_.clear(); // (Stage 426)
+	blended_.clear(); // (Stage 697)
 	process_ = Process::Reaction;
 	configure_columns();
 	configure_tubes(); // (Stage 95)
@@ -5968,6 +5973,7 @@ void Simulation::step(StepTrace &trace) {
 		trace.slid = slid_;
 		trace.fell = fell_;
 		trace.weighed = weighed_; // (Stage 426)
+		trace.blended = blended_; // (Stage 697)
 		trace.pumped = pumped_; // (Stage 101)
 		trace.deposited = deposited_; // (Stage 425)
 		trace.burned = burned_; // (Stage 514)

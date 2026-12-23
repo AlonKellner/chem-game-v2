@@ -62,6 +62,7 @@ struct cg_ui {
 	std::string tear_mark = {};
 	lab::TearMarks tear_marks = {};
 	int tear_step = 0, tear_frame = 0;
+	std::string failure = {}; // (Stage 822) the last failure handed out (last: the struct is made by its fields in order)
 };
 
 // the draw list crosses the boundary as it is
@@ -1223,6 +1224,14 @@ const char *cg_ui_message(cg_ui *ui) {
 	return ui != nullptr ? ui->ui->message().c_str() : "";
 }
 
+const char *cg_ui_failure(cg_ui *ui) {
+	if (ui == nullptr) {
+		return "";
+	}
+	ui->failure = ui->ui->lab().failure();
+	return ui->failure.c_str();
+}
+
 namespace {
 
 cg_status hand_out(cg_ui *ui, std::vector<lab::exports::File> files, cg_exports *out) {
@@ -1304,6 +1313,14 @@ const char *cg_ui_take_spoken(cg_ui *ui) {
 
 int cg_ui_speak(cg_ui *ui) {
 	return ui != nullptr && ui->ui->speak() ? 1 : 0;
+}
+
+int cg_ui_sound(cg_ui *ui, float *lr, int32_t frames, int32_t rate) {
+	if (ui == nullptr || lr == nullptr || frames < 0 || rate <= 0) {
+		return -1;
+	}
+	ui->ui->sound(lr, frames, rate); // (Stage 715)
+	return 0;
 }
 
 const char *cg_ui_authored_bench(cg_ui *ui) {
@@ -1852,7 +1869,7 @@ int32_t cg_ui_reveal(cg_ui *ui, const char *what, float *x, float *y) {
 	if (ui == nullptr || what == nullptr || x == nullptr || y == nullptr) {
 		return 0;
 	}
-	return lab::scroll_to(*ui->ui, what) && ui->ui->locate(what, *x, *y) ? 1 : 0;
+	return lab::bring_into_sight(*ui->ui, what) && ui->ui->locate(what, *x, *y) ? 1 : 0; // (Stage 679: or from behind its booknote)
 }
 
 } // extern "C"

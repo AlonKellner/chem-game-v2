@@ -120,9 +120,28 @@ std::string named(const lab::OpticsScene &scene, int body, const lab::Lab &lab) 
 	return "body " + std::to_string(body);
 }
 
+// (Stage 664) what drew a body: its item and its role (ui_compose's `who/role`, the scene's signature, IDS's x), or ""
+std::string role_of(const lab::OpticsScene &scene, int body, const lab::Lab &lab) {
+	namespace L = lab::optics_layout;
+	if (body < 0 || scene.table.empty() || body >= static_cast<int>(scene.table[0])) {
+		return "";
+	}
+	const float tag = scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::IDS) * 4];
+	static const char *const roles[] = { "body", "button", "cap", "clamp", "collar", "face", "flame", "flame_inner", "flame_soot", "fuel", "handle", "head", "lamp", "leg left", "leg right", "outlet",
+		"plunger", "port", "print", "sense port", "soot", "stand base", "stand rod", "steam", "stopcock", "stopper", "strip", "thermocouple", "time", "tube", "vapour", "wick" };
+	for (const lab::ItemView &item : lab.view().items) {
+		for (const char *role : roles) {
+			if (tag == static_cast<float>(1 + (std::hash<std::string>{}(item.id + "/" + role) % ((1u << 20) - 1)))) {
+				return item.id + "/" + role;
+			}
+		}
+	}
+	return "";
+}
+
 } // namespace
 
-// chem_tool smooth ID... [--data DIR] [--shots DIR [--pictures N]] [--wait S] [--frames N] [--seconds S] [--tile PX] [--cell PX] [--moved E] [--most N] [--reach PX]
+// chem_tool smooth ID... [--data DIR] [--shots DIR [--shots-from K] [--pictures N]] [--wait S] [--frames N] [--seconds S] [--tile PX] [--cell PX] [--moved E] [--most N] [--reach PX]
 // [--scaling R] [--follow N] [--stride N] [--every] [--budget N] [--no-confirm] [--truth] [--json]: each experiment of DIR's catalogue (data/ where none is
 // given) named, played as a person (at most N frames of the play; all of it where none) and walked. Exit 0 where
 // nothing changed at once but what data/smooth.json declares and no frame's halving spent its budget; 1 where
@@ -130,6 +149,7 @@ std::string named(const lab::OpticsScene &scene, int body, const lab::Lab &lab) 
 int smooth(int argc, char **argv) {
 	std::filesystem::path data = "data";
 	std::string shots;
+	size_t shots_from = 0; // (Stage 652) the first change pictured: the walk's k-th (0: its first)
 	std::vector<std::string> ids;
 	lab::SmoothMeasure measure;
 	double wait_s = 86400.0 * 7.0;
@@ -147,6 +167,8 @@ int smooth(int argc, char **argv) {
 			pictures = static_cast<size_t>(std::max(0, std::atoi(argv[++i]))); // (Stage 588: as many as asked)
 		} else if (is("--shots") && more) {
 			shots = argv[++i]; // (each change at once as a picture there: before and after, side by side)
+		} else if (is("--shots-from") && more) {
+			shots_from = static_cast<size_t>(std::max(0, std::atoi(argv[++i]))); // (Stage 652: a later change's picture)
 		} else if (is("--wait") && more) {
 			wait_s = std::atof(argv[++i]);
 		} else if (is("--frames") && more) {
@@ -184,7 +206,7 @@ int smooth(int argc, char **argv) {
 			as_json = true;
 		} else if (argv[i][0] == '-') {
 			std::fprintf(stderr, "usage: chem_tool smooth ID... [--data DIR] [--wait S] [--frames N] [--seconds S] [--tile PX] [--cell PX] [--moved E] [--most N] [--reach PX] [--scaling R] [--follow N] [--stride N] [--every] [--budget N] "
-								 "[--no-confirm] [--truth] [--shots DIR [--pictures N]] [--dry] [--json]\n");
+								 "[--no-confirm] [--truth] [--shots DIR [--shots-from K] [--pictures N]] [--dry] [--json]\n");
 			return 2;
 		} else {
 			ids.emplace_back(argv[i]);
@@ -232,11 +254,16 @@ int smooth(int argc, char **argv) {
 				experiment = &e;
 			}
 		}
-		if (experiment == nullptr || !experiment->contains("tutorial")) {
-			std::fprintf(stderr, "chem_tool smooth: no experiment %s with a tutorial\n", id.c_str());
+		if (experiment == nullptr || !experiment->contains("bench") || !(*experiment)["bench"].is_string()) {
+			std::fprintf(stderr, "chem_tool smooth: no experiment %s with a bench\n", id.c_str());
 			return 2;
 		}
-		const std::optional<std::string> bench = text_of(data / experiment->value("bench", "")), tutorial = text_of(data / experiment->value("tutorial", ""));
+		// (Stage 695) one with no tutorial walked left to itself: the clock sped up, its own time watched (watch_s, 600 s
+		// of the lab's where it names none)
+		const bool guided = experiment->contains("tutorial") && (*experiment)["tutorial"].is_string();
+		const std::optional<std::string> bench = text_of(data / experiment->value("bench", "")),
+										 tutorial = guided ? text_of(data / (*experiment)["tutorial"].get<std::string>())
+														   : std::optional<std::string>(lab::Pupil::watching_tutorial(experiment->value("title", id), experiment->value("watch_s", 600.0)));
 		if (!bench || !tutorial) {
 			std::fprintf(stderr, "chem_tool smooth: %s's files cannot be read\n", id.c_str());
 			return 2;
@@ -268,6 +295,7 @@ int smooth(int argc, char **argv) {
 		walk.keep_scenes(true);
 		struct Named {
 			std::string body;
+			std::string role; // (Stage 664)
 			int step = 0;
 			std::string title;
 		};
@@ -293,6 +321,7 @@ int smooth(int argc, char **argv) {
 				const lab::SmoothFound &f = walk.report().found[k];
 				Named n;
 				n.body = f.after && f.before ? named(f.move.body_after ? *f.after : *f.before, f.move.body, pupil->ui->lab()) : std::string();
+				n.role = f.after && f.before ? role_of(f.move.body_after ? *f.after : *f.before, f.move.body, pupil->ui->lab()) : std::string();
 				for (const Stepped &st : stepped) {
 					if (st.screen_s <= f.screen_s + 1.0e-9) {
 						n.step = st.step;
@@ -351,7 +380,7 @@ int smooth(int argc, char **argv) {
 		for (size_t k = 0; k < r.found.size(); ++k) {
 			const lab::SmoothFound &f = r.found[k];
 			one["found"].push_back({ { "screen_s", f.screen_s }, { "lab_s", f.lab_s }, { "frame_ns", f.frame_s * 1.0e9 }, { "samples", f.move.samples }, { "eye", f.move.eye }, { "tiles", f.move.tiles },
-					{ "x", f.move.x }, { "y", f.move.y }, { "body", k < names.size() ? names[k].body : "" }, { "step", k < names.size() ? names[k].step : 0 },
+					{ "x", f.move.x }, { "y", f.move.y }, { "body", k < names.size() ? names[k].body : "" }, { "role", k < names.size() ? names[k].role : "" }, { "step", k < names.size() ? names[k].step : 0 },
 					{ "title", k < names.size() ? names[k].title : "" }, { "alike", f.alike }, { "causes", f.causes }, { "excluded", f.excluded } });
 		}
 		if (!as_json) {
@@ -363,13 +392,13 @@ int smooth(int argc, char **argv) {
 			for (const nlohmann::json &f : one["found"]) {
 				std::printf("  %s at %.6f s (the lab's %.6f s), step %d (%s): %s, %d samples of the tile at (%d, %d) by up to %.1f, %d tiles in all, in a frame of %.1f ns%s\n",
 						f["excluded"].get<std::string>().empty() ? "AT ONCE" : ("excluded (" + f["excluded"].get<std::string>() + ")").c_str(), f["screen_s"].get<double>(), f["lab_s"].get<double>(),
-						f["step"].get<int>(), f["title"].get<std::string>().c_str(), f["body"].get<std::string>().c_str(), f["samples"].get<int>(), f["x"].get<int>(), f["y"].get<int>(),
+						f["step"].get<int>(), f["title"].get<std::string>().c_str(), (f["body"].get<std::string>() + (f["role"].get<std::string>().empty() ? "" : " (" + f["role"].get<std::string>() + ")")).c_str(), f["samples"].get<int>(), f["x"].get<int>(), f["y"].get<int>(),
 						f["eye"].get<double>(), f["tiles"].get<int>(), f["frame_ns"].get<double>(),
 						f["alike"].get<int64_t>() > 0 ? ("; and " + std::to_string(f["alike"].get<int64_t>()) + " frames after it alike, not walked down").c_str() : "");
 			}
 			if (!shots.empty()) {
 				std::filesystem::create_directories(shots);
-				for (size_t k = 0; k < r.found.size() && k < pictures; ++k) { // (the first PICTURES: each a minute of the truth's)
+				for (size_t k = shots_from; k < r.found.size() && k - shots_from < pictures; ++k) { // (PICTURES of them from --shots-from: each a minute of the truth's)
 					char name[96];
 					std::snprintf(name, sizeof name, "%s_%02d_%.3fs.png", id.c_str(), static_cast<int>(k + 1), r.found[k].screen_s);
 					const std::string path = (std::filesystem::path(shots) / name).string();

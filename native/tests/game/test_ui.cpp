@@ -6,6 +6,7 @@
 #include "lab/optics_scene.hpp"
 #include "lab/play.hpp"
 #include "lab/ui.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 
@@ -46,7 +47,14 @@ struct Player {
 		if (!ui->locate(what, x, y)) {
 			lab::scroll_to(*ui, what); // (Stage 241) the cabinet's, in another tab or scrolled away: found as a hand finds it
 		}
-		REQUIRE_MESSAGE(ui->locate(what, x, y), "not on the screen: " << what);
+		REQUIRE_MESSAGE(reach::locate(*ui, what, x, y), "not on the screen: " << what);
+	}
+	// (Stage 679) whether it is on the screen as a hand finds it: behind a booknote, or under an open panel, reached
+	bool seen(const std::string &what, float &x, float &y) {
+		if (!ui->locate(what, x, y)) {
+			lab::scroll_to(*ui, what);
+		}
+		return ui->locate(what, x, y);
 	}
 	void click(const std::string &what) {
 		float x = 0, y = 0;
@@ -92,7 +100,17 @@ struct Player {
 		at(to, x1, y1);
 		ui->pointer(x0, y0, false);
 		ui->pointer(x0, y0, true);
-		ui->pointer((x0 + x1) / 2, (y0 + y1) / 2, true);
+		bool by_note = false; // (Stage 679) where it goes, behind a booknote: over the booknote with it, then there
+		for (const char *note : { "booknote:supplies", "booknote:storage", "booknote:details" }) {
+			if (float bx = 0, by = 0; !ui->locate(to, x1, y1) && ui->locate(note, bx, by)) {
+				ui->pointer(bx, by, true);
+				by_note = true;
+			}
+		}
+		REQUIRE_MESSAGE(reach::locate(*ui, to, x1, y1), "not on the screen: " << to);
+		if (!by_note) {
+			ui->pointer((x0 + x1) / 2, (y0 + y1) / 2, true);
+		}
 		ui->pointer(x1, y1, true);
 		ui->pointer(x1, y1, false);
 	}
@@ -109,7 +127,7 @@ struct Player {
 			a = x.id == id ? &x : a;
 			b = x.id == to.substr(5) ? &x : b;
 		}
-		return a != nullptr && b != nullptr && a->kind == "vessel" && !a->glassware.empty() && b->kind == "vessel" && !b->condenser && b->place == "bench";
+		return a != nullptr && b != nullptr && lab::pours_into(*a, *b); // (Stage 691: the screen's own rule)
 	}
 	// a click with keys held (lab::Ui::Mod)
 	void click_with(const std::string &what, int mods) {
@@ -474,7 +492,7 @@ TEST_CASE("ui: an item's controls are in the column on the right, for the item c
 	CHECK_FALSE(p.ui->locate("stir:flask", x, y));
 	// the burner chosen: its valve, in the readout's column, not on the bench
 	p.click("item:burner");
-	REQUIRE(p.ui->locate("valve:burner@0", x, y));
+	p.at("valve:burner@0", x, y); // (Stage 679: in the details, behind their booknote)
 	float bx = 0, by = 0;
 	p.at("square:41,15", bx, by);
 	CHECK(x > bx + 20.0f);
@@ -494,7 +512,7 @@ TEST_CASE("ui: an item's controls are in the column on the right, for the item c
 	// the flask chosen: its stirring, and no valve
 	p.click("item:flask");
 	CHECK_FALSE(p.ui->locate("valve:burner@0.5", x, y));
-	REQUIRE(p.ui->locate("stir:flask", x, y));
+	p.at("stir:flask", x, y); // (Stage 679: in the details, behind their booknote)
 	p.click("stir:flask");
 	CHECK(p.item("flask").stirred);
 	p.ui->frame(1.0 / 60.0);
@@ -763,7 +781,7 @@ TEST_CASE("ui: the trash's box has a button that empties it, while something is 
 	p.drag("item:beaker", "trash");
 	p.drag("item:flask", "trash");
 	REQUIRE(p.ui->lab().view().trash.size() == 2);
-	REQUIRE(p.ui->locate("trash:empty", x, y));
+	REQUIRE(reach::locate(*p.ui, "trash:empty", x, y));
 	well_formed(p.ui->draw());
 	// the box says how many things are in it (it once said 0: an integer read as a double)
 	const lab::DrawList &list = p.ui->draw();
@@ -792,7 +810,7 @@ TEST_CASE("ui: what is not wanted goes in the trash, carried there or by Backspa
 	p.drag("item:beaker", "trash");
 	CHECK(p.item("beaker").place == "trash");
 	CHECK(in_trash() == 1);
-	REQUIRE(p.ui->locate("item:beaker", x, y)); // it stands in the trash's box
+	REQUIRE(reach::locate(*p.ui, "item:beaker", x, y)); // it stands in the trash's box
 	CHECK(std::fabs(x - tx) < 110.0f);
 	CHECK(y > ty - 30.0f);
 	well_formed(p.ui->draw());
@@ -805,8 +823,8 @@ TEST_CASE("ui: what is not wanted goes in the trash, carried there or by Backspa
 	CHECK(p.item("flask").place == "trash");
 	CHECK(in_trash() == 2);
 	CHECK(p.ui->selection().empty());
-	CHECK(p.ui->locate("item:flask", x, y));
-	CHECK_FALSE(p.ui->locate("item:beaker", x, y));
+	CHECK(p.seen("item:flask", x, y));
+	CHECK_FALSE(p.seen("item:beaker", x, y));
 	// the undo key: the flask stands where it stood, chosen; the beaker is the trash's again
 	p.ui->key(lab::Ui::KeyUndo);
 	CHECK(p.item("flask").place == "bench");
@@ -814,7 +832,7 @@ TEST_CASE("ui: what is not wanted goes in the trash, carried there or by Backspa
 	CHECK(p.item("flask").row == flask_row);
 	CHECK(p.ui->selected() == "flask");
 	CHECK(in_trash() == 1);
-	CHECK(p.ui->locate("item:beaker", x, y));
+	CHECK(p.seen("item:beaker", x, y));
 	// taken up out of the trash as out of the cabinet, and put down on a free square
 	p.ui->key(lab::Ui::KeyEscape);
 	p.drag("item:beaker", "square:30,27");
@@ -842,7 +860,7 @@ TEST_CASE("ui: what is not wanted goes in the trash, carried there or by Backspa
 	REQUIRE(p.ui->selection() == std::vector<std::string>{ "timer1" });
 	p.ui->key(lab::Ui::KeyBackspace);
 	CHECK(p.item("timer1").place == "trash");
-	CHECK(p.ui->locate("item:timer1", x, y));
+	CHECK(p.seen("item:timer1", x, y));
 	well_formed(p.ui->draw());
 	p.ui->optics();
 	p.ui->key(lab::Ui::KeyUndo);
@@ -1000,7 +1018,7 @@ TEST_CASE("ui: parts come out of the drawer, are set, wired and rigged with the 
 	p.ui->key(lab::Ui::KeyText, '.');
 	p.ui->key(lab::Ui::KeyEnter);
 	CHECK(p.ui->message().find("not a number") != std::string::npos);
-	CHECK(p.ui->locate("edit:set", x, y));
+	CHECK(reach::locate(*p.ui, "edit:set", x, y));
 	p.ui->key(lab::Ui::KeyEscape);
 	CHECK_FALSE(p.ui->locate("edit:set", x, y));
 	CHECK(p.item("monitor1").part.comparison.a == doctest::Approx(30.0)); // unchanged
@@ -1023,7 +1041,7 @@ TEST_CASE("ui: parts come out of the drawer, are set, wired and rigged with the 
 	CHECK(p.ui->lab().view().wires == std::vector<lab::Wire>{ { "monitor1", "alarm1" }, { "monitor1", "timer1" } });
 	p.drag("port:timer1", "item:timer1"); // onto its own reset
 	p.click("choose:reset");
-	CHECK(p.ui->locate("edit:on:reset", x, y));
+	CHECK(reach::locate(*p.ui, "edit:on:reset", x, y));
 	p.click("edit:set");
 	// a rig onto the burner's valve: on any change, 25 %
 	p.drag("port:monitor1", "item:burner");
@@ -1051,7 +1069,7 @@ TEST_CASE("ui: parts come out of the drawer, are set, wired and rigged with the 
 	CHECK_FALSE(rigs[2].off.has_value());
 	// a wire onto what has no control is refused with the reason
 	p.drag("port:monitor1", "item:jar");
-	CHECK(p.ui->locate("edit:set", x, y)); // a vessel: its stirring
+	CHECK(reach::locate(*p.ui, "edit:set", x, y)); // a vessel: its stirring
 	p.click("edit:cancel");
 	// the readout takes wires and rigs off again
 	p.click("item:monitor1");
@@ -1131,7 +1149,7 @@ TEST_CASE("ui: chosen parts become a circuit, opened to work inside, nested, and
 	make("alarm", "square:18,17");
 	make("monitor", "square:23,16");
 	p.drag("port:timer1", "item:alarm1");
-	CHECK(p.ui->locate("circuit:create", x, y)); // the part just made is chosen
+	CHECK(p.seen("circuit:create", x, y)); // the part just made is chosen
 	p.ui->key(lab::Ui::KeyEscape);
 	CHECK_FALSE(p.ui->locate("circuit:create", x, y)); // nothing chosen
 	// a rectangle around the timer and the alarm
@@ -1143,11 +1161,11 @@ TEST_CASE("ui: chosen parts become a circuit, opened to work inside, nested, and
 	CHECK(p.ui->message().empty());
 	CHECK(p.ui->selected() == "circuit1");
 	CHECK(p.item("circuit1").col == 16);
-	CHECK_FALSE(p.ui->locate("item:timer1", x, y)); // inside it, not on the bench
-	CHECK(p.ui->locate("item:circuit1", x, y));
+	CHECK_FALSE(p.seen("item:timer1", x, y)); // inside it, not on the bench
+	CHECK(p.seen("item:circuit1", x, y));
 	// opened: what is in it is on the screen, and worked on there
 	p.click("part:open");
-	REQUIRE(p.ui->locate("item:timer1", x, y));
+	REQUIRE(p.seen("item:timer1", x, y));
 	p.drag("item:timer1", "inner:4,3");
 	CHECK(p.item("timer1").col == 4);
 	CHECK(p.item("timer1").row == 3);
@@ -1177,10 +1195,10 @@ TEST_CASE("ui: chosen parts become a circuit, opened to work inside, nested, and
 	p.click("part:open");
 	p.click("item:circuit1"); // inside the outer one
 	p.click("part:open");
-	CHECK(p.ui->locate("item:timer1", x, y));
-	CHECK(p.ui->locate("circuit:up", x, y));
+	CHECK(reach::locate(*p.ui, "item:timer1", x, y));
+	CHECK(reach::locate(*p.ui, "circuit:up", x, y));
 	p.click("circuit:up");
-	CHECK(p.ui->locate("item:circuit1", x, y));
+	CHECK(reach::locate(*p.ui, "item:circuit1", x, y));
 	CHECK_FALSE(p.ui->locate("item:timer1", x, y));
 	p.click("circuit:close");
 	// given back, from the readout
@@ -1574,12 +1592,12 @@ struct BarPour {
 	}
 	float mark_y(double printed) {
 		float x = 0, y = 0;
-		REQUIRE_MESSAGE(p.ui->locate("pourbar:mark@" + std::to_string(printed), x, y), "no mark " << printed);
+		REQUIRE_MESSAGE(reach::locate(*p.ui, "pourbar:mark@" + std::to_string(printed), x, y), "no mark " << printed);
 		return y;
 	}
 	float target_y() {
 		float x = 0, y = 0;
-		REQUIRE(p.ui->locate("pourbar:target", x, y));
+		REQUIRE(reach::locate(*p.ui, "pourbar:target", x, y));
 		return y;
 	}
 	double flow() { return p.item("acid").pours_ml_s + p.item("acid").drips_ml_s; }
@@ -1624,8 +1642,8 @@ TEST_CASE("ui: pressed to pour by hand, a bar in mL stands beside the bottle, it
 	const lab::glass::Vessel *g = lab::glass::find("bottle", 500);
 	REQUIRE(g != nullptr);
 	float bx = 0, by = 0, ix = 0, iy = 0;
-	REQUIRE(b.p.ui->locate("pourbar", bx, by));
-	REQUIRE(b.p.ui->locate("intobar", ix, iy));
+	REQUIRE(reach::locate(*b.p.ui, "pourbar", bx, by));
+	REQUIRE(reach::locate(*b.p.ui, "intobar", ix, iy));
 	CHECK(b.foot == doctest::Approx(iy - 150.0f - 10.0f)); // (its foot the lip's, LIP_GAP over the flask's top: the target bar's)
 	CHECK(b.foot < b.fy); // (over the press, on the flask)
 	CHECK(bx < b.fx); // (the bottle came from the left: its bar on its far side, the flask's on its other)
@@ -1706,7 +1724,7 @@ TEST_CASE("ui: the pour bar's numbers are the bottle's own, written white edged 
 	// the bar outline and the liquid colors. The bar fill should be see through where it's empty")
 	BarPour b;
 	float bx = 0, by = 0;
-	REQUIRE(b.p.ui->locate("pourbar", bx, by));
+	REQUIRE(reach::locate(*b.p.ui, "pourbar", bx, by));
 	const lab::DrawList &d = b.p.ui->draw();
 	const lab::glass::Vessel *g = lab::glass::find("bottle", 500);
 	REQUIRE(g != nullptr);
@@ -1748,7 +1766,7 @@ TEST_CASE("ui: the pour bar's target is a level line across the bar alone, on it
 	// and non horizontal ... always horizontal ... on the bar, along its width ... on the liquid portion of the bar")
 	BarPour b;
 	float bx = 0, by = 0;
-	REQUIRE(b.p.ui->locate("pourbar", bx, by));
+	REQUIRE(reach::locate(*b.p.ui, "pourbar", bx, by));
 	const float left = bx - 14.0f, foot = by + 150.0f;
 	const lab::glass::Vessel *g = lab::glass::find("bottle", 500);
 	REQUIRE(g != nullptr);
@@ -1767,7 +1785,7 @@ TEST_CASE("ui: the pour bar's target is a level line across the bar alone, on it
 			CHECK(d.commands[k].type != lab::DrawCommand::Line); // (nothing slanted: no line to the pointer)
 		}
 		float tx = 0, ty = 0;
-		REQUIRE(b.p.ui->locate("pourbar:target", tx, ty));
+		REQUIRE(reach::locate(*b.p.ui, "pourbar:target", tx, ty));
 		CHECK(tx == doctest::Approx(bx));
 		const float liquid = foot - static_cast<float>(b.p.item("acid").liquid_ml / g->capacity() * 300.0);
 		CHECK(ty >= liquid - 0.01f); // (on its liquid, not over it)
@@ -1788,7 +1806,7 @@ TEST_CASE("ui: the pour bar's own marks and numbers are drawn over its other not
 	// bar marker which corresponds to it")
 	BarPour b;
 	float bx = 0, by = 0;
-	REQUIRE(b.p.ui->locate("pourbar", bx, by));
+	REQUIRE(reach::locate(*b.p.ui, "pourbar", bx, by));
 	const float left = bx - 14.0f;
 	const lab::DrawList &d = b.p.ui->draw();
 	size_t from = d.commands.size();
@@ -1914,7 +1932,7 @@ TEST_CASE("ui: the pour bar is filled with what is in the bottle, to its volume 
 	BarPour b;
 	const lab::glass::Vessel *g = lab::glass::find("bottle", 500);
 	float bx = 0, by = 0;
-	REQUIRE(b.p.ui->locate("pourbar", bx, by));
+	REQUIRE(reach::locate(*b.p.ui, "pourbar", bx, by));
 	const auto fill_top = [&]() {
 		// the bar's liquid: the drawn rectangles within the bar, the highest top of them
 		const lab::DrawList &list = b.p.ui->draw();
@@ -1961,7 +1979,7 @@ struct IntoBar {
 		REQUIRE(to != nullptr);
 		scale = v.print_scale;
 		float x = 0, y = 0;
-		REQUIRE(b.p.ui->locate("intobar", x, y));
+		REQUIRE(reach::locate(*b.p.ui, "intobar", x, y));
 		foot = y + 150.0f;
 	}
 	float y_of(double ml) const { return foot - static_cast<float>(ml / to->capacity() * 300.0); }
@@ -1969,12 +1987,12 @@ struct IntoBar {
 	float y_left(double left_ml) const { return y_of(b.into0 + b.from0 - left_ml); }
 	float target() {
 		float x = 0, y = 0;
-		REQUIRE(b.p.ui->locate("intobar:target", x, y));
+		REQUIRE(reach::locate(*b.p.ui, "intobar:target", x, y));
 		return y;
 	}
 	float mark(double printed) {
 		float x = 0, y = 0;
-		REQUIRE_MESSAGE(b.p.ui->locate("intobar:mark@" + std::to_string(printed), x, y), "no mark " << printed);
+		REQUIRE_MESSAGE(reach::locate(*b.p.ui, "intobar:mark@" + std::to_string(printed), x, y), "no mark " << printed);
 		return y;
 	}
 	double printed() { return b.p.item(b.into).liquid_ml * scale; }
@@ -2008,8 +2026,8 @@ TEST_CASE("ui: the target bar stands beside what is poured into, its top at its 
 			const bool from_left = col < 25;
 			BarPour b(zoom, col, "flask", from_left ? 0.0f : 12.0f); // (from the right: pressed right of the flask's middle)
 			float px = 0, py = 0, ix = 0, iy = 0;
-			REQUIRE(b.p.ui->locate("pourbar", px, py));
-			REQUIRE(b.p.ui->locate("intobar", ix, iy));
+			REQUIRE(reach::locate(*b.p.ui, "pourbar", px, py));
+			REQUIRE(reach::locate(*b.p.ui, "intobar", ix, iy));
 			// heights: the pour bar over the lip, the target bar from the flask's top down, the lip's gap apart
 			const float gap = (iy - 150.0f) - (py + 150.0f);
 			CHECK(gap > 5.0f);
@@ -2022,8 +2040,8 @@ TEST_CASE("ui: the target bar stands beside what is poured into, its top at its 
 			b.frames(150, b.fx, b.fy);
 			REQUIRE(b.flow() > 0.0);
 			float qx = 0, qy = 0, jx = 0, jy = 0;
-			REQUIRE(b.p.ui->locate("pourbar", qx, qy));
-			REQUIRE(b.p.ui->locate("intobar", jx, jy));
+			REQUIRE(reach::locate(*b.p.ui, "pourbar", qx, qy));
+			REQUIRE(reach::locate(*b.p.ui, "intobar", jx, jy));
 			CHECK(qx == doctest::Approx(px).epsilon(1e-5));
 			CHECK(qy == doctest::Approx(py).epsilon(1e-5));
 			CHECK(jx == doctest::Approx(ix).epsilon(1e-5));
@@ -2111,7 +2129,7 @@ TEST_CASE("ui: a pour that would overflow what it pours into says so: the target
 	MESSAGE("the 50 mL beaker holds " << b.into0 << " mL, the bottle " << b.from0 << ": " << over << " mL over its brim");
 	REQUIRE(over > 0.0);
 	float x = 0, y = 0;
-	CHECK(b.p.ui->locate("intobar:spill", x, y));
+	CHECK(reach::locate(*b.p.ui, "intobar:spill", x, y));
 	CHECK(y < into.foot - 300.0f); // (over the bar)
 	CHECK(into.target() == doctest::Approx(into.foot - 300.0f).epsilon(1e-4)); // (at its brim)
 	const lab::DrawList &d = b.p.ui->draw();
@@ -2130,7 +2148,7 @@ TEST_CASE("ui: a pour that would overflow what it pours into says so: the target
 	CHECK(into.target() == doctest::Approx(m50).epsilon(1e-4));
 	// to all of it, between the bars: the warning again, and the pour runs
 	b.frames(2, b.fx, into.foot - 305.0f);
-	CHECK(b.p.ui->locate("intobar:spill", x, y));
+	CHECK(reach::locate(*b.p.ui, "intobar:spill", x, y));
 	b.frames(150, b.fx, into.foot - 305.0f);
 	CHECK(b.flow() > 0.0);
 	CHECK_FALSE(b.p.ui->lab().failed());
@@ -2651,7 +2669,7 @@ TEST_CASE("ui: the pour bar of a layered beaker says the volume at each boundary
 	REQUIRE(beaker.layers.size() >= 2); // (the green over the blue, their boundary's gradient in thinner layers)
 	const double f = beaker.print_scale;
 	float bx = 0, by = 0;
-	REQUIRE(p.ui->locate("pourbar", bx, by));
+	REQUIRE(reach::locate(*p.ui, "pourbar", bx, by));
 	const float foot = by + 150.0f;
 	const lab::glass::Vessel *g = lab::glass::find("beaker", 250);
 	REQUIRE(g != nullptr);
@@ -2688,7 +2706,7 @@ TEST_CASE("ui: the pour bar of a layered beaker says the volume at each boundary
 	CHECK_FALSE(std::isnan(bar_writing(p.ui->draw(), "all"))); // (its target at its foot: all of it)
 	// to the 100 mark: its target says so
 	float x = 0, y = 0;
-	REQUIRE(p.ui->locate("pourbar:mark@100.000000", x, y));
+	REQUIRE(reach::locate(*p.ui, "pourbar:mark@100.000000", x, y));
 	for (int k = 0; k < 3; ++k) {
 		p.ui->pointer(pour.fx, y, true);
 		p.ui->frame(1.0 / 60.0);
@@ -2706,7 +2724,7 @@ TEST_CASE("ui: a person pours the top of a layered beaker to a mark by its bar: 
 	const auto shake = [](int f) { return static_cast<float>((f * 7919) % 5 - 2) * 0.5f; }; // -1 .. 1 px
 	const auto mark = [&](double printed) {
 		float x = 0, y = 0;
-		REQUIRE_MESSAGE(p.ui->locate("pourbar:mark@" + std::to_string(printed), x, y), "no mark " << printed);
+		REQUIRE_MESSAGE(reach::locate(*p.ui, "pourbar:mark@" + std::to_string(printed), x, y), "no mark " << printed);
 		return y;
 	};
 	const auto left = [&] { return p.item("beaker").liquid_ml * p.item("beaker").print_scale; };
@@ -3024,8 +3042,8 @@ TEST_CASE("ui: a dry powder poured by hand has its bar as a liquid has, its bed 
 	const double held = dry.held_ml(), malachite = s.grams("dry", "malachite");
 	CHECK(held == doctest::Approx(dry.solid_ml / 0.5));
 	float bx = 0, by = 0;
-	REQUIRE(s.p.ui->locate("pourbar", bx, by));
-	REQUIRE(s.p.ui->locate("pourbar:bed", bx, by));
+	REQUIRE(reach::locate(*s.p.ui, "pourbar", bx, by));
+	REQUIRE(reach::locate(*s.p.ui, "pourbar:bed", bx, by));
 	CHECK(2.0f * (s.foot - by) == doctest::Approx(SolidPour::px_of(held)).epsilon(0.02)); // (the band's middle, half its height up)
 	MESSAGE("40 g of malachite: " << dry.solid_ml << " mL of grains, " << held << " mL as they stand");
 	bool streamed = false;
@@ -3054,9 +3072,9 @@ TEST_CASE("ui: water over a bed of oxide poured by hand to a mark over its bed: 
 	const double oxide = s.grams("muddy", "copper_oxide");
 	REQUIRE(muddy.bed_ml() > 10.0);
 	float x = 0, y = 0;
-	REQUIRE(s.p.ui->locate("pourbar:mark@50.000000", x, y));
-	REQUIRE(s.p.ui->locate("pourbar:bed", x, y)); // (its band under its liquid's)
-	REQUIRE(s.p.ui->locate("pourbar:mark@50.000000", x, y));
+	REQUIRE(reach::locate(*s.p.ui, "pourbar:mark@50.000000", x, y));
+	REQUIRE(reach::locate(*s.p.ui, "pourbar:bed", x, y)); // (its band under its liquid's)
+	REQUIRE(reach::locate(*s.p.ui, "pourbar:mark@50.000000", x, y));
 	CHECK(50.0 / muddy.print_scale > muddy.bed_ml());
 	s.frames(30, s.fx, y);
 	s.frames(480, s.fx, y);
@@ -3095,11 +3113,11 @@ TEST_CASE("ui: the target bar counts what it pours into as it stands: its bed in
 	SolidPour s("muddy", "dry");
 	const lab::ItemView dry = s.p.item("dry"), muddy = s.p.item("muddy");
 	float x = 0, y = 0, ix = 0, iy = 0;
-	REQUIRE(s.p.ui->locate("intobar", ix, iy));
+	REQUIRE(reach::locate(*s.p.ui, "intobar", ix, iy));
 	const float into_foot = iy + 150.0f;
-	REQUIRE(s.p.ui->locate("intobar:bed", x, y));
+	REQUIRE(reach::locate(*s.p.ui, "intobar:bed", x, y));
 	CHECK(2.0f * (into_foot - y) == doctest::Approx(SolidPour::px_of(dry.held_ml())).epsilon(0.02));
-	REQUIRE(s.p.ui->locate("intobar:target", x, y));
+	REQUIRE(reach::locate(*s.p.ui, "intobar:target", x, y));
 	CHECK(into_foot - y == doctest::Approx(SolidPour::px_of(dry.held_ml() + muddy.held_ml())).epsilon(0.01)); // (all of it poured: what both hold)
 	s.frames(5, s.fx, s.fy, false);
 }

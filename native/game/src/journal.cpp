@@ -506,6 +506,54 @@ bool Replay::apply(size_t n) {
 	return differs(n, "a record of an unknown kind: " + kind);
 }
 
+bool Replay::run_to(int64_t ticks) {
+	// (unchecked, as the screen runs a frame's first step: a step that was not checked does not stop it short)
+	const auto unchecked = [&] {
+		if (lab_ != nullptr) {
+			lab_->set_checking(false);
+		}
+	};
+	unchecked();
+	while (at_ < records_.size() && difference_.empty()) {
+		if (lab_ != nullptr && !broken_ && lab_->ticks() >= ticks) {
+			break;
+		}
+		const json r = json::parse(records_[at_]);
+		const std::string kind = r.at("r").get<std::string>();
+		if (lab_ != nullptr && !broken_ && kind == "run" && !r.contains("asked") && lab_->ticks() + r.at("ticks").get<int64_t>() > ticks) {
+			Lab::RunOptions o;
+			o.longest = r.at("longest").get<int64_t>();
+			o.whole = true;
+			std::string why;
+			for (int64_t ran = 0; lab_->ticks() < ticks; ) {
+				if (!lab_->run(ticks - lab_->ticks(), why, o, &ran) || ran == 0) {
+					break;
+				}
+			}
+			return lab_->ticks() == ticks;
+		}
+		if (lab_ != nullptr && !broken_ && (kind == "cmd" || kind == "run" || kind == "adv")) {
+			std::unique_ptr<Lab> was = lab_->copy();
+			was->set_checking(false);
+			if (!apply(at_)) {
+				return false;
+			}
+			if (lab_->ticks() > ticks) {
+				lab_ = std::move(was); // (its own steps passed it: the lab as it began)
+				return false;
+			}
+			++at_;
+			continue;
+		}
+		if (!apply(at_)) {
+			return false;
+		}
+		unchecked(); // (a lab opened)
+		++at_;
+	}
+	return lab_ != nullptr && lab_->ticks() == ticks;
+}
+
 bool Replay::step() {
 	if (at_ >= records_.size() || !difference_.empty()) {
 		return false;

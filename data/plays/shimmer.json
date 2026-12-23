@@ -1,6 +1,6 @@
 {
 	"format": "chem-play/1",
-	"note": "Stage 319: a Bunsen alone, wide open; zoomed about its burner's top from the free lab's 2x to 4x and then 8x (a play's zoom is each frame's: three frames of 1.26 a doubling), its flame below and its plume over it in view, at rest, pictures five frames apart (its shimmer moving), then at 0.3 open; pictures (LAB_SHOTS).",
+	"note": "Stage 319: a Bunsen alone, wide open; zoomed about its burner's top from the free lab's 2x to 4x and then 8x (a play's zoom is each frame's: three frames of 1.26 a doubling), its flame below and its plume over it in view, at rest, pictures five frames apart (its shimmer moving), then at 0.3 open; pictures (LAB_SHOTS). (Stage 679: the view panned 200 px down first, the room across the screen: its 2x put the burner's top too high for its plume at 8x)",
 	"steps": [
 		{
 			"to": "menu:experiments",
@@ -29,6 +29,13 @@
 		},
 		{
 			"frames": 120
+		},
+		{
+			"frames": 20,
+			"pan": [
+				0,
+				10
+			]
 		},
 		{
 			"to": "item:burner@0.5,0.0",

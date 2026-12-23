@@ -7,8 +7,8 @@
 > (§3's row, §7 step 5's second half), what the instructor sees (§4) and the class. **Dropped:** the LMS (§5, T-EXP-7;
 > R-EXP-6). Replays go on in the community tracks: the replay library (T-COM-3), side-by-side replays (T-COM-4) and
 > comparisons (T-COM-5) (`COMMUNITY.md`; R-EXP-5 rewritten).
-**Status:** design. Built: §3's notebook, plot, report and spectrum exports and their C API calls (Stage 145,
-`docs/TDD_145_EXPORTS.md`; §7's step 1). The rest is not built.
+**Status** (2026-12-21): built (T-EXP-1 to T-EXP-5, Stages 145 to 206; the community's replays, Stages 236 to 255), but
+for §3's snapshot on the screen and PNG plots; each step's stage is in §7.
 **Stage:** 141 (2026-12-02).
 **Research**, with every hook's file:line, the size estimate, LMS standards and privacy law:
 `research/R7_exports_replay.md`.
@@ -23,6 +23,8 @@ The ideas it endorsed:
 - Grades sent back to the learning-management system.
 
 ## 1. What exists today
+
+(As of Stage 141. Every "None" and "Never saved" below has been built since: §7.)
 
 | | Today | Where |
 |---|---|---|
@@ -63,8 +65,8 @@ one speed with nothing between them merge into one record (D1 again), which keep
 
 **The limit.** Bit-exactness is the design across architectures: every chem target is built with
 `-ffp-contract=off -fno-fast-math` (`native/cmake/fp.cmake`, since Stage 0; MSVC's `/fp:precise`), and the core
-computes its own `exp` and `log`. What is not done yet is the check: no gate replays one build's sessions on a
-second architecture (R-CORE-3). (Corrected at Stage 146: this paragraph said the build set no such flag.)
+computes its own `exp` and `log`. The check on other architectures is Stages 191, 254 and 257's: the same bits on arm64,
+x86-64 and wasm (R-CORE-3, met). (Corrected at Stage 146: this paragraph said the build set no such flag.)
 
 ### 2.2 Where it hooks
 
@@ -137,12 +139,12 @@ journal doubles as crash recovery.
 
 | Export | Format | Contents |
 |---|---|---|
-| Notebook | `chem-notebook/1` JSON; CSV (long); CSV (wide: one row per logger moment, one column per label) | index, step, seconds, label, item, quantity, value, unit, source (instrument, truth or written), resolution, **uncertainty**, the instrument's model. Uncertainty is derived at export time from the instrument (`instruments.hpp:16-43`), as GUM type B: u = √(a²/3 + r²/12). Truth entries say "exact (model)". The export states how many entries were dropped by the 2000 cap |
-| Plot | SVG (PNG optional, rasterised by the host) | Written from the plot's data (`plot_points`, `ui_notebook.cpp:238-270`), not scraped from the draw list: axes, ticks, transforms, points, the fit and its equation |
-| Report | `chem-report/1` JSON, CSV, Markdown | Per item: prediction, answer, truth, ideal, tolerance, within, and when checked. The truth and ideal are hidden in a student's export until checked, or as the instructor sets |
-| Lab report | Markdown, then single-file HTML with inline SVG | Aim, equipment (with each instrument's resolution), **a procedure generated from the journal** ("14:02 poured 25.0 mL of HCl into the flask"), data, plots, calculations, results, and warnings |
-| Spectrum | CSV | The probe's 401 bins: nm, mean, rays, sd, sem and the shown curve, with its aim and whether it has settled. The spectrophotometer exports what the student measured; a full scan is an instrument feature of its own |
-| Snapshot | `chem-save/1`, `Lab::report()` JSON, and per-item composition CSV | Offered on the screen, not only in the debug panel. Withheld while a file declares `debug: false` (`EDITOR.md` §2.7) |
+| Notebook | `chem-notebook/1` JSON; CSV (long); CSV (wide: one row per logger moment, one column per label) | index, step, seconds, label, item, quantity, value, unit, source (instrument, truth or written), resolution, **uncertainty**, the instrument's model. Uncertainty is derived at export time from the instrument (`instruments.hpp:16-43`), as GUM type B: u = √(a²/3 + r²/12). Truth entries say "exact (model)". The export states how many entries were dropped by the 2000 cap. **Done: Stage 145** (the 2000 cap stated, not a count of the dropped) |
+| Plot | SVG (PNG optional, rasterised by the host) | Written from the plot's data (`plot_points`, `ui_notebook.cpp:238-270`), not scraped from the draw list: axes, ticks, transforms, points, the fit and its equation. **Partly: Stage 145** (SVG)**; left: PNG.** |
+| Report | `chem-report/1` JSON, CSV, Markdown | Per item: prediction, answer, truth, ideal, tolerance, within, and when checked. The truth and ideal are hidden in a student's export until checked, or as the instructor sets. **Done: Stage 145** |
+| Lab report | Markdown, then single-file HTML with inline SVG | Aim, equipment (with each instrument's resolution), **a procedure generated from the journal** ("14:02 poured 25.0 mL of HCl into the flask"), data, plots, calculations, results, and warnings. **Done: Stages 205, 206** (LaTeX and Word too) |
+| Spectrum | CSV | The probe's 401 bins: nm, mean, rays, sd, sem and the shown curve, with its aim and whether it has settled. The spectrophotometer exports what the student measured; a full scan is an instrument feature of its own. **Done: Stage 145** |
+| Snapshot | `chem-save/1`, `Lab::report()` JSON, and per-item composition CSV | Offered on the screen, not only in the debug panel. Withheld while a file declares `debug: false` (`EDITOR.md` §2.7). **Open** (the save still leaves by the debug panel alone) |
 | Submission | `chem-submission/1` zip | **Retired in Stage 231** (built in Stage 205). Was: the journal, its checkpoints, the report, notebook CSVs, SVGs, and a manifest with hashes |
 
 CSV is written as RFC 4180, UTF-8 with a BOM (so "°C" survives Excel), with a dot as the decimal separator. Values
@@ -239,22 +241,24 @@ chooses to share.
 
 ## 7. Order of work
 
-1. **Notebook, report and plot exports.** Small, independent, and useful at once.
-2. **Saving the screen-only work** (`chem-screen/1`): report answers, predictions, plots.
-3. **The lab journal, its replay, and D5.**
-4. **The screen layer and the visual replay.**
-5. **The lab report document and the submission bundle.** This gives the offline LMS route. (Done, Stages 205,
-   206; the bundle retired in Stage 231, the report kept.)
-6. **`lab::analytics` and the instructor mode.** (Done, Stages 211, 218, 222; retired in Stage 231.)
-7. ~~**The LTI tool service.** Optionally xAPI.~~ Dropped 2026-12-06.
+1. **Notebook, report and plot exports.** Small, independent, and useful at once. **Done: Stage 145** (T-EXP-1);
+   left: the snapshot on the screen, PNG plots (§3).
+2. **Saving the screen-only work** (`chem-screen/1`): report answers, predictions, plots. **Done: Stage 196** (T-EXP-2).
+3. **The lab journal, its replay, and D5.** **Done: Stage 186** (T-EXP-3).
+4. **The screen layer and the visual replay.** **Done: Stages 200, 202** (T-EXP-4).
+5. **The lab report document and the submission bundle.** This gives the offline LMS route. (**Done: Stages 205,
+   206**, T-EXP-5; the bundle retired in Stage 231, the report kept.)
+6. **`lab::analytics` and the instructor mode.** (**Done: Stages 211, 218, 222; retired in Stage 231**, T-EXP-6.)
+7. ~~**The LTI tool service.** Optionally xAPI.~~ **Dropped (the community pivot, 2026-12-06)**, T-EXP-7.
 8. **Then the community's replays:** T-COM-1 (the level in the journal), T-COM-3 (the library), T-COM-4 and T-COM-5
-   (side by side) (`COMMUNITY.md` §4).
+   (side by side) (`COMMUNITY.md` §4). **Done: Stages 236, 243, 249, 250, 255**; left, the library's several journals
+   chosen at once.
 
 ## 8. Open: questions for the user
 
 1. Should the screen layer always be recorded (about 1–1.5 MB per 3 hours), local only by default?
 2. ~~Floating point across architectures: add `-ffp-contract=off`?~~ **Closed (Stage 146):** the flag is set on every
-   target since Stage 0 (§2.1, The limit). Left to do: a gate that replays on a second architecture (R-CORE-3).
+   target since Stage 0 (§2.1, The limit); the same bits on a second architecture and on wasm since Stage 257 (R-CORE-3).
 3. Should the spectrophotometer export only what was measured, or gain a scan?
 4. Should the notebook's 2000 cap rise, or should the state keep a count of dropped entries? Either is a save change.
 5. Should a student's export show the report's truth: hidden, after checking, or as the instructor sets? (Since

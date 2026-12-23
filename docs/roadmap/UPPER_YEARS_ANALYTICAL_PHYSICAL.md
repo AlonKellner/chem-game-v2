@@ -1,7 +1,9 @@
 # Upper years: analytical, physical and inorganic chemistry
 
 **Requirements:** R-Y2-AN, R-Y2-INORG, R-Y3-PHYS and R-Y3-INSTR (`REQUIREMENTS.md`).
-**Status:** a gap analysis and design. Nothing here is built.
+**Status:** a gap analysis and design, its statuses refreshed 2026-12-21. Landed since: excess volumes and
+`partial_molar_volume` (Stage 427), `sedimentation_velocity`, `sedimentation_equilibrium` and `isopycnic` (Stages 508,
+546), and some species (§2.8). Of §3's order of work, items 5 and 8 are partly done and the rest open.
 **Stage:** 141 (2026-12-02).
 **Research**, with each item's laws, gate datasets, instruments and nearness:
 `research/R3_analytical_physical.md`. **Its markers** distinguish values read at the source, cited but not re-read
@@ -41,6 +43,8 @@ The engine already holds several year-3 experiments:
 
 ### 2.1 Statistics: the analytical course's base (R-Y2-AN, R-TOOL-1)
 
+**Open.** Only a reading's stated uncertainty has landed (Stage 145).
+
 - **The gap.** `notebook.hpp` has only an unweighted line fit with R². `instruments.hpp` gives each reading a fixed
   seeded bias and **no repeatability noise**, so repeated readings are identical.
 - **What is needed:**
@@ -59,6 +63,8 @@ The engine already holds several year-3 experiments:
   session fully deterministic, at least optionally (R-SEED-1). Re-recorded goldens still come with their evidence.
 
 ### 2.2 The membrane: osmosis, reverse osmosis, dialysis (R-Y1-2, the user's example)
+
+**Open.**
 
 **The membrane is the porous divider's opposite** (Stage 112, `CellMeta::Divider`):
 
@@ -88,10 +94,12 @@ never reaches equilibrium [C].
 keeps its starch.
 
 **Also needed:**
-- sucrose as a neutral solute with a Pitzer self-interaction (no sugar exists today);
+- sucrose's Pitzer self-interaction (sucrose is a neutral solute since Stage 558, without one);
 - a §20 row: "the membrane is rigid".
 
 ### 2.3 Chromatography (R-Y2-AN, R-Y3-INSTR)
+
+**Open.**
 
 - **The model: a chain of partition cells.** This is the equilibrium–dispersive model as a plate chain:
   - N = L/H(u), with H from van Deemter terms the engine can compute (D_m for gases and liquids, particle size, film);
@@ -112,7 +120,9 @@ keeps its starch.
 
 ### 2.4 Electroanalysis, on Stage 110 (R-Y2-AN, R-Y3-INSTR)
 
-Stage 110 and its follow-ups 139 and 140 (another session's: cells, electrolysis, a battery) provide E = A/nF,
+**Open.** What it stands on has landed (Stages 110, 139, 140, 151, 155).
+
+Stage 110 and its follow-ups 139 and 140 (cells, electrolysis, a battery) provide E = A/nF,
 Butler–Volmer and current carried by the ions. On top of them:
 - **Potentiometry and ion-selective electrodes.** Nikolsky–Eisenman with IUPAC selectivity tables; Gran plots.
 - **Cyclic voltammetry.** The exact semi-integral form, a profile with no grid (memory: gradients as profiles).
@@ -123,13 +133,13 @@ Butler–Volmer and current carried by the ions. On top of them:
 
 | Lab | Needs | Today |
 |---|---|---|
-| AAS and AES (Cu, Zn, Fe, Mg and Pb lines), quinine fluorescence | UV, 190–380 nm | The scene starts at 380 nm |
-| HCl/DCl rovibrational IR | 3.47 and 4.78 µm (NIST constants: ωe = 2990.9463 cm⁻¹ for HCl) | The scene has 8–14 µm only |
-| I₂ vibronic band (B ← X) | about 0.2 nm resolution | The spectrophotometer resolves 4 nm |
+| AAS and AES (Cu, Zn, Fe, Mg and Pb lines), quinine fluorescence | UV, 190–380 nm | **Open.** The scene starts at 380 nm |
+| HCl/DCl rovibrational IR | 3.47 and 4.78 µm (NIST constants: ωe = 2990.9463 cm⁻¹ for HCl) | **Open.** The scene has 8–14 µm only |
+| I₂ vibronic band (B ← X) | about 0.2 nm resolution | **Open.** The spectrophotometer resolves 4 nm; iodine's vapour is three broad bands, without the fine ones (Stage 520) |
 | Balmer series and the Rydberg constant | visible lines | **Done** (`spectra`) |
-| Particle in a box (conjugated dyes) | measured λmax and ε (PhotochemCAD) | Data to fetch |
-| Stern–Volmer quenching | a fluorimeter; K_SV for quinine with chloride | Data to fetch |
-| Standard addition, internal standards | statistics (§2.1) | — |
+| Particle in a box (conjugated dyes) | measured λmax and ε (PhotochemCAD) | **Open.** Data to fetch |
+| Stern–Volmer quenching | a fluorimeter; K_SV for quinine with chloride | **Open.** Data to fetch |
+| Standard addition, internal standards | statistics (§2.1) | **Open.** |
 
 **Recommendation: extend the instruments, not the scene's pass.**
 - a UV mode;
@@ -143,17 +153,19 @@ The 8–14 µm range stays the thermal camera's. This is the same instrument-onl
 
 | Lab | Missing term or piece | Nearness |
 |---|---|---|
-| Binary diagram and azeotrope | sampling of liquid and vapour, and a still (the NRTL fit exists: `mixtures`) | near |
-| Partial molar volumes | Redlich–Kister excess volume; φ_V(√m) for salts | near |
-| Viscosity (Ostwald) | Grunberg–Nissan mixing; the ethanol–water maximum (tube flow exists) | near |
-| Surface tension of mixtures | Butler's equation (the pure liquids exist: `capillary`) | near |
-| Heat-capacity ratio (Clément–Desormes) | a fast adiabatic expansion through the existing tubes and manometers | near |
-| Adsorption isotherm (acetic acid on charcoal) | Langmuir site equilibria on a solid | medium |
-| Ternary diagram | a cloudy emulsion at the cloud point (no emulsions today: §20) | medium |
-| Bomb calorimetry | a gas cylinder with a regulator, and a steel vessel at about 30 atm. A pressure-vessel stage, shared with Schlenk work | medium |
-| Fast kinetics (stopped flow, temperature jump) | a mixer and a fast detector; acetone iodination is the common slow form, near the existing iodine chemistry | medium |
+| Binary diagram and azeotrope | sampling of liquid and vapour, and a still (the NRTL fit exists: `mixtures`) | **Partly: `mixtures`, and the refractometer a sample is read by (Stage 474); left: the vapour's sample, a still, the diagram's lab.** Near |
+| Partial molar volumes | Redlich–Kister excess volume; φ_V(√m) for salts | **Done: Stage 427** (`partial_molar_volume`; 17 salts' volumes by Pitzer's terms) |
+| Viscosity (Ostwald) | Grunberg–Nissan's interaction term, for the ethanol–water maximum; a viscometer (tube flow and the ideal mean, Stage 108, exist) | **Open.** Near |
+| Surface tension of mixtures | Butler's equation (the pure liquids exist: `capillary`; a mixture's is its liquids' mean by volume, Stage 99) | **Open.** Near |
+| Heat-capacity ratio (Clément–Desormes) | a fast adiabatic expansion through the existing tubes and manometers | **Open.** Near |
+| Adsorption isotherm (acetic acid on charcoal) | Langmuir site equilibria on a solid | **Open.** Medium |
+| Ternary diagram | a cloudy emulsion at the cloud point (a shaken emulsion's drops exist: Stage 560); a third liquid's pair data | **Open.** Medium |
+| Bomb calorimetry | a gas cylinder with a regulator, and a steel vessel at about 30 atm. A pressure-vessel stage, shared with Schlenk work | **Open.** Medium |
+| Fast kinetics (stopped flow, temperature jump) | a mixer and a fast detector; acetone iodination is the common slow form, near the existing iodine chemistry | **Open.** Medium |
 
 ### 2.7 Inorganic (R-Y2-INORG)
+
+**Open**, each item below. (Copper's ammines and their analysis landed in Stages 130 and 138.)
 
 - **Crystal-field splitting** from measured complex spectra. The nickel series (aqua, ammine, en) is the best first
   one; Lever's tables are still to be read.
@@ -171,24 +183,26 @@ The 8–14 µm range stays the thermal camera's. This is the same instrument-onl
 ### 2.8 Species that recur across these labs
 
 - HCl(g) and DCl(g);
-- I₂(s) and I₂(g);
-- sucrose;
+- I₂(s) and I₂(g) (**done: Stage 382**);
+- sucrose (**done: Stage 558**);
 - the nickel–ammonia and nickel–en series;
 - Co(III) ammines;
 - quinine or fluorescein;
-- methanol and chloroform as solvents.
+- methanol (**done: Stage 565**) and chloroform as solvents.
+
+The rest are open.
 
 ## 3. Order of work
 
-1. **Statistics**, with repeatability noise (the goldens move, by approval).
-2. **The membrane:** osmosis, reverse osmosis, dialysis, the osmometer.
-3. **Instrument-only spectral extensions:** UV, high-resolution visible, FTIR.
-4. **The plate-chain chromatography:** column and TLC of dyes, then GC.
+1. **Statistics**, with repeatability noise (the goldens move, by approval). **Open.**
+2. **The membrane:** osmosis, reverse osmosis, dialysis, the osmometer. **Open.**
+3. **Instrument-only spectral extensions:** UV, high-resolution visible, FTIR. **Open.**
+4. **The plate-chain chromatography:** column and TLC of dyes, then GC. **Open.**
 5. **Small physical-chemistry terms, one stage each with its own gate:** excess volume, viscosity mixing, Butler,
-   Langmuir, measured dye and complex spectra.
-6. **Electroanalysis** on Stages 110, 139 and 140: ISE, CV, coulometry, Karl Fischer.
-7. **The pressure-vessel stage:** the bomb calorimeter and the Schlenk line.
-8. **The missing species** (§2.8), each where its lab needs it.
+   Langmuir, measured dye and complex spectra. **Partly: Stage 427 (excess volume); left: the rest.**
+6. **Electroanalysis** on Stages 110, 139 and 140: ISE, CV, coulometry, Karl Fischer. **Open.**
+7. **The pressure-vessel stage:** the bomb calorimeter and the Schlenk line. **Open.**
+8. **The missing species** (§2.8), each where its lab needs it. **Partly: Stages 382, 558, 565; left: §2.8's rest.**
 
 ## 4. Open
 

@@ -325,7 +325,7 @@ body against three, in the truth: at most 3.6e-15 apart at three settings. The f
 **Its cost** (`pass-cost`, three runs each, the same build): the settled frame 1.82-1.87 to 1.91-1.97 ms (+0.1); the
 full redraw 10.2-11.0 to 11.3-11.5 ms, the worst frame 9.2-9.8 to 10.7-11.7 ms (8 to 15 %), likely the whole shader's
 registers grown by the inlined loop (not proven). Channels picked by index rather than by a vector saved 0.3 ms of it;
-padding the body to 16 vectors changed nothing (reverted). Asked of the inbox (question 438).
+padding the body to 16 vectors changed nothing (reverted). Asked of the inbox (question 438): provisionally A, on the user's behalf ("land the fix ... The follow-up stage that wins the 1 ms back is your very next stage, before anything else in your queue, and its ask shows the redraw back at parity"). Its shader's budget (tools/shader_budget.json, after main merged 2026-12-23): 10214 lines of code (+84), 449 functions (+5), the step pixel written out 404425 (+2.4 %), the relay step 68703, the corner step 52991.
 
 **Tests** (`test_flame_layers.cpp`): five overlapping slabs drop 1,760 pixels and four none (the counter's self-test);
 one flame body equals three, and a flame under three more slabs drops nothing; the user's case, magnesium oxide over a

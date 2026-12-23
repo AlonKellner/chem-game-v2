@@ -5,14 +5,6 @@
 	"million_samples": 42,
 	"rows": [
 		{
-			"step": 5,
-			"title": "Water",
-			"thing": "beaker",
-			"frames": 2,
-			"eye": 49.2,
-			"tiles": 1
-		},
-		{
 			"step": 6,
 			"title": "Deep blue",
 			"thing": "beaker",
@@ -45,12 +37,31 @@
 			"tiles": 4
 		},
 		{
-			"step": 28,
-			"title": "Dissolved in ammonia",
-			"thing": "vol",
+			"step": 13,
+			"title": "Until it has run through",
+			"thing": "crucible",
 			"frames": 1,
-			"eye": 140.8,
-			"tiles": 3
+			"eye": 143.8,
+			"tiles": 4,
+			"owner": "Smooth: fix-forward of Stage 691 (inbox question 178): a vessel under a hand held over its mouth (Stage 647) drawn as it is; a tip's or pour's arrival over time"
+		},
+		{
+			"step": 14,
+			"title": "The rest",
+			"thing": "crucible",
+			"frames": 1,
+			"eye": 135.8,
+			"tiles": 4,
+			"owner": "Smooth: fix-forward of Stage 691 (inbox question 178): a vessel under a hand held over its mouth (Stage 647) drawn as it is; a tip's or pour's arrival over time"
+		},
+		{
+			"step": 15,
+			"title": "Until it has run through",
+			"thing": "crucible",
+			"frames": 1,
+			"eye": 21.0,
+			"tiles": 3,
+			"owner": "Smooth: fix-forward of Stage 691 (inbox question 178): a vessel under a hand held over its mouth (Stage 647) drawn as it is; a tip's or pour's arrival over time"
 		},
 		{
 			"step": 31,
@@ -59,14 +70,6 @@
 			"frames": 1,
 			"eye": 121.0,
 			"tiles": 4
-		},
-		{
-			"step": 32,
-			"title": "The spectrophotometer",
-			"thing": "sample",
-			"frames": 1,
-			"eye": 56.5,
-			"tiles": 2
 		}
 	]
 }
