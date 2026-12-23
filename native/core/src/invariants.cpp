@@ -2298,8 +2298,8 @@ Violations check_FP1(const SpeciesTable &, const StepTrace &trace) {
 			fire(i, e.age, "is no age");
 		} else if (e.age != 0.0 && !(e.side || e.column || e.membrane || e.tube >= 0 || e.phases == phase_bit(Phase::Aqueous))) {
 			fire(i, e.age, "is on an edge that keeps none");
-		} else if (trace.thermal && !trace.ages_before.empty() && e.age != 0.0 && e.age < SETTLED) { // (SETTLED or past it: the middles' law)
-			const int32_t top = e.column ? column_of(e) : -1;
+		} else if (e.column && trace.thermal && !trace.ages_before.empty() && e.age != 0.0 && e.age < SETTLED) { // (SETTLED or past it: the middles' law; a tube's, a side's and a membrane's ages are their own stages' laws)
+			const int32_t top = column_of(e);
 			const double from = top >= 0 ? oldest[static_cast<size_t>(top)] : i < trace.ages_before.size() ? trace.ages_before[i] : 0.0;
 			if (e.age > (from + trace.seconds) * (1.0 + 1e-12)) {
 				fire(i, e.age, "grew by more than the step");
