@@ -8451,6 +8451,12 @@ void corner_step(vec2 corner) {
 	}
 	vec4 was = corner_vec(at + 2);
 	vec4 passed = corner_vec(at + 3);
+#ifdef OPTICS_CORRECTIONS_APART
+	if (std::getenv("PROBE_STEP") != nullptr && to_double(corner.x) >= 876.0 && to_double(corner.x) <= 877.0 && to_double(corner.y) == 981.0) { // PROBE
+		std::fprintf(stderr, "CSTEP %g,%g near %d key %.9g,%.9g was %.9g,%.9g,%.9g,%.9g stood %.9g passed %.6g..%.6g c %.9g flew %g | content %.9g,%.9g zone %.6g..%.6g xs %.17g\n", to_double(corner.x), to_double(corner.y), int(near), to_double(key.x), to_double(key.y), to_double(was.x), to_double(was.y), to_double(was.z), to_double(was.w), to_double(stood),
+				to_double(passed.x), to_double(passed.y), to_double(passed.z), to_double(passed.w), to_double(content.x), to_double(content.y), to_double(zone.x), to_double(zone.y), to_double(corner_vec(at).x));
+	}
+#endif
 	// (Stage 518: or where what its ray may reach has moved, but nowhere it flew: it goes on under the signature of now)
 	if (was.z == key.x && (was.w == key.y || (was.w == stood && flew_clear(passed.w, vec4(was.x >= 65536.0 ? 16777215.0 : 0.0), corner)))) {
 		if (was.w != key.y) {
