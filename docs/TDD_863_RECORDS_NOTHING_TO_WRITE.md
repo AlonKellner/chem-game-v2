@@ -10,4 +10,5 @@ Tooling only: no behaviour of the lab and no record moves.
 
 | Phase | What | Test |
 |---|---|---|
-| 1 | An experiment's folder is found by its files/ or its code1: a run that wrote nothing is judged by its codes, nothing written | records_fan self-test: iodine with code1 0 and no files/ is 0 (2 before) |
+| 1 | An experiment's folder is found by its files/ or its code1 | records_fan self-test |
+| 2 | (The inbox, request 477: no error unnoticed) a passed run that wrote nothing passes only where nothing was expected: no bench/verify/ID.jsonl here, and its run says "no tutorial to play". One with a record here that wrote none, or one that does not say why, is an error naming it. None of 731's 12 has a record. | self-test: iodine (nothing expected) 0; dew (a record here) 2; mercury (no why) 2 |
