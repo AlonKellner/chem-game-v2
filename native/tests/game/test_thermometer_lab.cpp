@@ -283,8 +283,8 @@ TEST_CASE("thermometer ui: picked up and carried by hand, at a person's pace, th
 		bottom = -1e9f;
 		for (const lab::OpticsSection &sec : s.sections) {
 			const float *r = &s.table[static_cast<size_t>(HEADER_VECS + sec.body * BODY_VECS + RECT) * 4];
-			if (r[0] + r[2] <= 255.0f) {
-				continue; // (Stage 246) the cabinet's glass tubing, across its box left of the bench
+			if (r[0] + r[2] <= 255.0f || r[0] >= 3000.0f) {
+				continue; // (Stage 246) the cabinet's glass tubing, across its box left of the bench (Stage 679: in its panel's space)
 			}
 			left = std::min(left, r[0]);
 			right = std::max(right, r[0] + r[2]);

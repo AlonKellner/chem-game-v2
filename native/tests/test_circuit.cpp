@@ -140,14 +140,20 @@ double meter_volts(const Cell &c) {
 }
 
 // (Stage 139) the interface of a metal's own couple (its rod carries others: hydrogen's)
+// a couple at its rod's largest face: the layer its side's solution is (Stage 704: what levels the two sides lands as a
+// thin layer of its own where its density belongs, and the rod meets it too)
 const Conducted::Interface &metal_couple(const Conducted &k, const std::string &half) {
+	const Conducted::Interface *most = nullptr;
 	for (const Conducted::Interface &i : k.interfaces) {
-		if (builtin_half_reactions()[static_cast<size_t>(i.half)].id() == half) {
-			return i;
+		if (builtin_half_reactions()[static_cast<size_t>(i.half)].id() == half && (most == nullptr || i.area > most->area)) {
+			most = &i;
 		}
 	}
-	FAIL("no couple " << half);
-	return k.interfaces.front();
+	if (most == nullptr) {
+		FAIL("no couple " << half);
+		return k.interfaces.front();
+	}
+	return *most;
 }
 
 double held_mol(const Cell &c, CellId cell, SpeciesId s) {

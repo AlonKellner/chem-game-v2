@@ -21,6 +21,10 @@
         "screen": {
           "description": "the screen's work",
           "$ref": "#/$defs/screen_s_work"
+        },
+        "failure": {
+          "description": "(Stage 822) what stopped the lab, where an invariant failed (none: it runs)",
+          "$ref": "#/$defs/invariant_s_failure"
         }
       },
       "required": [
@@ -594,6 +598,89 @@
       "required": [
         "id",
         "sha256"
+      ],
+      "additionalProperties": false
+    },
+    "invariant_s_failure": {
+      "type": "object",
+      "description": "(Stage 822) what stopped the lab: kept in a resume point and logged by the host",
+      "properties": {
+        "invariant": {
+          "description": "its id in GAME_SPEC §18's catalogue (\"C2\", \"WP1\"; \"\" where the text names none)",
+          "type": "string"
+        },
+        "message": {
+          "description": "the readout's message",
+          "type": "string"
+        },
+        "violation": {
+          "description": "the check's own text",
+          "type": "string"
+        },
+        "step": {
+          "description": "the step that failed, as the checks count it",
+          "type": "integer"
+        },
+        "ticks": {
+          "description": "the lab's clock then, in ticks",
+          "type": "integer"
+        },
+        "cell": {
+          "description": "the cell the text names",
+          "type": "integer"
+        },
+        "cell_name": {
+          "description": "that cell's name",
+          "type": "string"
+        },
+        "vessel": {
+          "description": "the vessel: the check's own, or the one whose cell or wall the text names",
+          "type": "string"
+        },
+        "name": {
+          "description": "its name in the catalogue (GAME_SPEC §18's words)",
+          "type": "string"
+        },
+        "species": {
+          "description": "the species the text names, by id",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "from_ticks": {
+          "description": "the lab's clock as the failing step began",
+          "type": "integer"
+        },
+        "seconds": {
+          "description": "the lab's clock then, in seconds",
+          "type": "number"
+        },
+        "journal": {
+          "description": "the screen's journal (chem-journal/1) from the open or checkpoint before its last 200 records: every command, run and hand's input, replayed to the failure",
+          "type": "string"
+        },
+        "before": {
+          "description": "the lab's save (chem-save/2) as the failing step began: it loads and fails on its next step",
+          "type": "string"
+        },
+        "before_command": {
+          "description": "where the step's start was not reached: the lab as the command whose steps failed began",
+          "type": "string"
+        },
+        "before_why": {
+          "description": "why there is no `before`",
+          "type": "string"
+        }
+      },
+      "required": [
+        "invariant",
+        "message",
+        "violation",
+        "step",
+        "ticks",
+        "from_ticks",
+        "seconds"
       ],
       "additionalProperties": false
     }

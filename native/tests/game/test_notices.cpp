@@ -2,6 +2,7 @@
 // may silence; and the notice part, which hears them.
 #include "lab/lab.hpp"
 #include "lab/ui.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
@@ -163,7 +164,7 @@ TEST_CASE("notices: on the screen: the newest heard by the clock, the panel with
 	auto ui = lab::Ui::open(read("data/benches/demo.json"), why);
 	REQUIRE(ui != nullptr);
 	ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
-	const auto at = [&](const std::string &what, float &x, float &y) { REQUIRE_MESSAGE(ui->locate(what, x, y), what); };
+	const auto at = [&](const std::string &what, float &x, float &y) { REQUIRE_MESSAGE(reach::locate(*ui, what, x, y), what); };
 	const auto click = [&](const std::string &what) {
 		float x = 0, y = 0;
 		at(what, x, y);
@@ -198,7 +199,7 @@ TEST_CASE("notices: on the screen: the newest heard by the clock, the panel with
 	float x = 0, y = 0;
 	CHECK_FALSE(ui->locate("notices:event", x, y));
 	click("notices");
-	REQUIRE(ui->locate("notices:event", x, y));
+	REQUIRE(reach::locate(*ui, "notices:event", x, y));
 	CHECK(drawn("event (off)") == false);
 	CHECK(drawn("detail (off)")); // details start silenced
 	click("notices:event"); // silenced: still kept
@@ -287,7 +288,7 @@ TEST_CASE("notices: a writer and a notice part on the screen: parts like the oth
 	auto ui = lab::Ui::open(read("data/benches/demo.json"), why);
 	REQUIRE(ui != nullptr);
 	ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
-	const auto at = [&](const std::string &what, float &x, float &y) { REQUIRE_MESSAGE(ui->locate(what, x, y), what); };
+	const auto at = [&](const std::string &what, float &x, float &y) { REQUIRE_MESSAGE(reach::locate(*ui, what, x, y), what); };
 	const auto click = [&](const std::string &what) {
 		float x = 0, y = 0;
 		at(what, x, y);
@@ -326,7 +327,7 @@ TEST_CASE("notices: a writer and a notice part on the screen: parts like the oth
 	click("edit:item:writer1");
 	click("edit:set");
 	CHECK(part("notice1").quantity.item == "writer1");
-	REQUIRE(ui->locate("port:notice1", x, y));
+	REQUIRE(reach::locate(*ui, "port:notice1", x, y));
 	// a timer wired into the writer from its port
 	drag("drawer:timer", "square:4,0");
 	click("edit:set");
@@ -335,7 +336,7 @@ TEST_CASE("notices: a writer and a notice part on the screen: parts like the oth
 	// selected, it is edited again
 	click("item:writer1");
 	click("part:edit");
-	CHECK(ui->locate("edit:says", x, y));
+	CHECK(reach::locate(*ui, "edit:says", x, y));
 	CHECK(ui->draw().text.find("low water") != std::string::npos);
 }
 
@@ -409,7 +410,7 @@ TEST_CASE("notices: on the screen, a notice part's text and seconds typed, and a
 	auto ui = lab::Ui::open(read("data/benches/demo.json"), why);
 	REQUIRE(ui != nullptr);
 	ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
-	const auto at = [&](const std::string &what, float &x, float &y) { REQUIRE_MESSAGE(ui->locate(what, x, y), what); };
+	const auto at = [&](const std::string &what, float &x, float &y) { REQUIRE_MESSAGE(reach::locate(*ui, what, x, y), what); };
 	const auto click = [&](const std::string &what) {
 		float x = 0, y = 0;
 		at(what, x, y);
