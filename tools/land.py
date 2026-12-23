@@ -1158,7 +1158,66 @@ def settled_changelog(changelog, n):
     between entries. What is still wrong, the lint says."""
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python3 -I leaves the script's own directory out
     import merge_changelog
-    return merge_changelog.settle(changelog, own=n)
+    changelog, done = merge_changelog.settle(changelog, own=n)
+    changelog, dropped = released_copies_dropped(changelog, n)
+    return changelog, done + dropped
+
+
+ENTRY_HEAD = re.compile(r"^## (Unreleased|\d+\.\d+\.\d+) \((.*)\)\s*$")
+
+
+def released_copies_dropped(changelog, n):
+    """(Stage 798, docs/TDD_798_RELEASED_COPIES.md) CHANGELOG.md with every Unreleased entry of a stage this changelog has
+    released already dropped (not Stage N's, not a part of a stage landed in parts): an older copy a branch carried of a
+    stage it was made on (693 carried 12 of 675's commits; in their train 675 was versioned, then 693's merge brought
+    675's older entry back: the lint refused it, and 7 branches left the train at 19:14 on 12-22). (text, [said])."""
+    lines = changelog.split("\n")
+    starts = [i for i, line in enumerate(lines) if line.startswith("## ")]
+    stage_of_head = lambda h: (re.search(r"Stage (\d+)", h) or [None, None])[1]
+    released = set()
+    for i in starts:
+        m = ENTRY_HEAD.match(lines[i])
+        if m and m.group(1) != "Unreleased" and stage_of_head(m.group(2)):
+            released.add(stage_of_head(m.group(2)))
+    drop, said = [], []
+    for k, i in enumerate(starts):
+        m = ENTRY_HEAD.match(lines[i])
+        if not m or m.group(1) != "Unreleased" or re.search(r"\bpart\b", m.group(2)):
+            continue
+        st = stage_of_head(m.group(2))
+        if st and st != str(n) and st in released:
+            end = starts[k + 1] if k + 1 < len(starts) else len(lines)
+            drop.append((i, end))
+            said.append(f"an Unreleased copy of Stage {st}, released above, dropped (a branch carried it)")
+    for i, end in reversed(drop):
+        del lines[i:end]
+    return "\n".join(lines), said
+
+
+def below_unreleased(changelog, version):
+    """(Stage 805, docs/TDD_805_VERSIONED_BELOW_UNRELEASED.md) CHANGELOG.md with VERSION's entry put below every
+    Unreleased entry (the newest version, above every other): another stage's Unreleased entry left in it (a stage
+    that rode a train unnamed, 12-22 19:13: 675 and 693) stays first, as the lint wants. Before, every stage versioned
+    after it was refused ("an Unreleased entry below a released one"): 717 at 20:00, 761 at 20:11."""
+    lines = changelog.split("\n")
+    starts = [i for i, line in enumerate(lines) if line.startswith("## ")]
+    mine = next((k for k, i in enumerate(starts) if lines[i].startswith(f"## {version} (")), None)
+    if mine is None:
+        return changelog
+    after = [k for k in range(mine + 1, len(starts)) if lines[starts[k]].startswith("## Unreleased ")]
+    if not after:
+        return changelog
+    last = after[-1]
+    a, b = starts[mine], starts[mine + 1]
+    block = lines[a:b]
+    end = starts[last + 1] if last + 1 < len(starts) else len(lines)
+    rest = lines[:a] + lines[b:end]
+    tail = lines[end:]
+    if rest and rest[-1] != "":
+        rest.append("")
+    if block and block[-1] != "" and tail:
+        block.append("")
+    return "\n".join(rest + block + tail)
 
 
 def versioned_texts(changelog, spec, n):
@@ -1171,6 +1230,7 @@ def versioned_texts(changelog, spec, n):
         return changelog, spec, None
     version = next_version(spec, n)
     changelog = changelog[:heading.start()] + f"## {version} ({heading.group(1)})" + changelog[heading.end():]
+    changelog = below_unreleased(changelog, version)
     spec = re.sub(r"^Version \d+\.\d+\.\d+", f"Version {version}", spec, count=1, flags=re.M)
     return changelog, spec, version
 
@@ -1225,6 +1285,44 @@ def pace_moved(files):
     return [f for f in files if f.startswith(PACE_MOVERS) and not f.startswith(PACE_STILL) and not f.endswith(".md")]
 
 
+# (Stage 708; the inbox, question 186) what can move a carried body's picture on the GPU: the pass, its host, the screen's
+# composing and the carry's own files (the files Stages 557, 578, 583, 612 and 649 changed)
+CARRY_MOVERS = ("native/game/shader/", "native/hosts/godot/", "engines/godot/", "native/capi/src/", "native/game/src/optics",
+                "native/game/src/ui_compose", "native/game/src/ui_impl.hpp", "native/game/src/tear", "data/plays/carried",
+                "bench/carry/", "tools/carry_record.py")
+
+
+def carry_moved(files):
+    """(Stage 708) The FILES that can move how a carried body is shown on the GPU."""
+    return [f for f in files if f.startswith(CARRY_MOVERS) and not f.endswith(".md")]
+
+
+def carry_held(files, run=None, mac=None, mark=None, key=None):
+    """(Stage 708; the inbox, question 186) Whether main's GPU carry record (bench/carry/*_gpu.json) holds on this tree
+    (make carry-gpu: the play in the game, its frames read back from the GPU, some 3 min under the GPU's slot with no
+    window shown), where FILES, the branch's own, can move it. No gate runs the GPU: a change to how a carried body is
+    shown landed unseen. A tree that held is not run again (MARK keeps its key: the movers' files and the records).
+    LAND_CARRY=0: not held, said."""
+    if not (sys.platform == "darwin" if mac is None else mac) or not carry_moved(files):
+        return True
+    if os.environ.get("LAND_CARRY", "0") == "0":  # (Stage 776: on main after the land, tools/main_holds.py; 1: here too)
+        print("land: main's GPU carry record held on main after the land (tools/main_holds.py; LAND_CARRY=1: here too)")
+        return True
+    run = run or (lambda argv: subprocess.run(argv, cwd=ROOT).returncode)
+    mark = mark or os.path.join(out("rev-parse", "--absolute-git-dir"), "carry-held")
+    key = key or (lambda: hashlib.sha256(out("ls-tree", "-r", "HEAD", "--", *[m.rstrip("/") for m in CARRY_MOVERS]).encode()).hexdigest())
+    if os.path.exists(mark) and open(mark).read() == key():
+        return True
+    print("land: main's GPU carry record held on this tree (make carry-gpu, some 3 min on the GPU, no window shown)", flush=True)
+    if run(["make", "-s", "carry-gpu", "LOCAL=only", "REASON=the hold of a land: the carry on this Mac's GPU"]) != 0:
+        print("land: the GPU carry record did not hold (its lines are above): nothing queued. Where the carry is torn more "
+              "than its record: mend it; where the change is meant, the record made again is the user's to approve (ask the "
+              "inbox, then make carry-gpu-record, committed) and make land again (LAND_CARRY=0: queued all the same)")
+        return False
+    open(mark, "w").write(key())
+    return True
+
+
 def smooth_held(branch, files, base=None):
     """(Stage 696; the inbox, question 173) Whether each smooth record the branch changes (FILES) was walked on a commit
     at or past BASE (the main it last merged: their merge base): one walked before may hide rows main made since (Stage
@@ -1249,8 +1347,8 @@ def smooth_held(branch, files, base=None):
         return True
     for line in smooth_record.stale_said(branch, stale):
         print(line)
-    if os.environ.get("LAND_SMOOTH_STALE", "") == "1":
-        print("land: queued all the same (LAND_SMOOTH_STALE=1)")
+    if os.environ.get("LAND_SMOOTH_STALE", "1") == "1":  # (Stage 776: walks are main's; LAND_SMOOTH_STALE=0 refuses)
+        print("land: queued all the same: main's walk holds it (Stage 776; LAND_SMOOTH_STALE=0: refused)")
         return True
     return False
 
@@ -1262,8 +1360,8 @@ def pace_held(files, run=None, mac=None, tool=None, mark=None):
     A build that held is not run again (MARK keeps its digest). LAND_PACE=0: not held, said."""
     if not (sys.platform == "darwin" if mac is None else mac) or not pace_moved(files):
         return True
-    if os.environ.get("LAND_PACE", "1") == "0":
-        print("land: the experiments' instructions not held (LAND_PACE=0)")
+    if os.environ.get("LAND_PACE", "0") == "0":  # (Stage 776: on main after the land, tools/main_holds.py; 1: here too)
+        print("land: the experiments' instructions held on main after the land (tools/main_holds.py; LAND_PACE=1: here too)")
         return True
     run = run or (lambda argv: subprocess.run(argv, cwd=ROOT).returncode)
     tool = tool or os.path.join(ROOT, "native", "build-core", "chem_tool")
@@ -1345,6 +1443,8 @@ def land(args):
         if not smooth_held(b, out("diff", "--name-only", "main...HEAD").splitlines()):
             return 1
         if not pace_held(out("diff", "--name-only", "main...HEAD").splitlines()):
+            return 1
+        if not carry_held(out("diff", "--name-only", "main...HEAD").splitlines()):
             return 1
         since = int(time.time())
         pr = os.environ.get("LAND_PRIORITY", "").strip()  # (Stage 371) make land PRIORITY=n: the user's say
@@ -1689,6 +1789,26 @@ def self_test_600():
                 os.environ["CHEM_INBOX"] = kept
 
 
+def self_test_805():
+    """(Stage 805) The stage versioned goes below another's Unreleased entry left in the changelog."""
+    text = ("# h\n\n## Unreleased (d, Stage 761; x)\n\n- x\n\n## Unreleased (d, Stage 693; y)\n\n- y\n\n"
+            "## 0.9.0 (d, Stage 9; z)\n\n- z\n")
+    spec = "# s\n\nVersion 0.9.0\n"
+    assert versioning_errors(text, spec, 761) == [], versioning_errors(text, spec, 761)
+    got, _, version = versioned_texts(text, spec, 761)
+    assert got.index("Stage 693") < got.index(f"## {version} (d, Stage 761") < got.index("## 0.9.0"), got
+    assert "\n\n\n" not in got and got.endswith("- z\n"), repr(got)
+
+
+def self_test_798():
+    """(Stage 798) An Unreleased copy of a stage released above is dropped; the stage's own, and a part, stay."""
+    text = ("# h\n\n## Unreleased (d, Stage 693; x)\n\n- a\n\n## 0.9.1 (d, Stage 675; y)\n\n- new\n\n"
+            "## Unreleased (d, Stage 675; y)\n\n- old\n\n## Unreleased (d, Stage 675; y, part 2)\n\n- p\n\n## 0.9.0 (d, Stage 9; z)\n")
+    got, said = released_copies_dropped(text, 693)
+    assert "- old" not in got and "- new" in got and "- p" in got and "- a" in got and len(said) == 1, (got, said)
+    assert released_copies_dropped(text, 675)[0] == text, "Stage N's own entry is never dropped"
+
+
 def self_test_676():
     """(Stage 676) The land holds the experiments' instructions where the branch can move them, once a build."""
     import tempfile
@@ -1713,12 +1833,40 @@ def self_test_676():
             assert held(kernel) and ran == ["chem-tool", "pace-hold"], "another build is"
 
 
+def self_test_708():
+    """(Stage 708) The land holds main's GPU carry record where the branch can move it, once a tree."""
+    import tempfile
+    assert carry_moved(["docs/x.md", "native/core/src/sim.cpp", "native/game/src/lab.cpp", "tools/x.py"]) == []
+    assert carry_moved(["native/game/shader/optics_pixel.glsl", "native/game/src/optics_scene.cpp"]) == [
+        "native/game/shader/optics_pixel.glsl", "native/game/src/optics_scene.cpp"]
+    with tempfile.TemporaryDirectory() as d:
+        mark, ran, codes, tree = os.path.join(d, "mark"), [], {}, ["a"]
+
+        def held(files, mac=True):
+            ran.clear()
+            return carry_held(files, lambda argv: ran.append(argv[2]) or codes.get(argv[2], 0), mac, mark, lambda: tree[0])
+        shader = ["native/game/shader/optics_pixel.glsl"]
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            assert held(["native/core/src/sim.cpp"]) and held(shader, mac=False) and not ran
+            codes["carry-gpu"] = 1
+            assert not held(shader) and ran == ["carry-gpu"] and "nothing queued" in said.getvalue()
+            codes.clear()
+            assert held(shader) and ran == ["carry-gpu"]
+            assert held(shader) and ran == [], "a tree that held is not run again"
+            tree[0] = "b"
+            assert held(shader) and ran == ["carry-gpu"], "another tree is"
+
+
 def self_test(args):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import ci
     ci.no_github()  # (Stage 626) a self-test asks GitHub nothing, nor the machine's shared reader
     import tempfile  # (Stage 597) never the user's own list of approvals
     os.environ["CHEM_APPROVALS"] = tempfile.mkdtemp(prefix="approvals.")
+    self_test_798()
+    self_test_805()
+    os.environ["LAND_PACE"] = os.environ["LAND_CARRY"] = "1"  # (Stage 776: main's by default; held here when asked)
+    self_test_708()
     self_test_503()
     self_test_676()
     """refresh_plan's choices."""
@@ -1774,7 +1922,10 @@ def self_test(args):
     joined = first.replace("- a\n\n## 0.303.0", "- a\n## 0.303.0")
     assert settled_changelog(joined, 318) == (first, ["a blank line put between entries"])
     edited = dup.replace("## Unreleased (2026-12-08, Stage 299; t)\n\n- a\n", "## Unreleased (2026-12-08, Stage 299; t)\n\n- a, edited\n")
-    assert settled_changelog(edited, 297)[1] == [] and versioning_errors(edited, "Version 0.303.2\n", 297)
+    # (Stage 798) an edited copy too: the released entry is the stage's, a carried older one is dropped (a train never
+    # fails on its own changelog; before, the lint refused it and the branch left the train)
+    assert settled_changelog(edited, 297)[1] == ["an Unreleased copy of Stage 299, released above, dropped (a branch carried it)"]
+    assert versioning_errors(edited, "Version 0.303.2\n", 297) == []
     # (Stage 121) what a sign-off may change and still find its gate's pass
     assert SIGN_OFF_ONLY.match("CHANGELOG.md") and SIGN_OFF_ONLY.match("docs/TDD_121_UI_SPLIT.md")
     assert not SIGN_OFF_ONLY.match("docs/DATA_SOURCES.md") and not SIGN_OFF_ONLY.match("native/game/src/ui.cpp")

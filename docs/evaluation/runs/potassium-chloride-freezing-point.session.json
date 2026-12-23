@@ -1,0 +1,12 @@
+{
+	"format": "chem-session/1",
+	"note": "potassium-chloride-freezing-point: the three cups stirred with their ice until the temperatures are steady",
+	"bench": "potassium-chloride-freezing-point.bench.json",
+	"script": [
+		{ "do": "stir", "vessel": "water", "on": true },
+		{ "do": "stir", "vessel": "strong", "on": true },
+		{ "do": "stir", "vessel": "weak", "on": true },
+		{ "do": "wait", "seconds": 600 },
+		{ "note": "at equilibrium", "do": "wait", "seconds": 600 }
+	]
+}

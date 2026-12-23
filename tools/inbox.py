@@ -138,6 +138,8 @@ def ask(summary, look="", question="", evidence="", kind="signoff", cwd=None, no
     if open_one:
         entry["history"] = open_one.get("history", []) + [{"at": entry["at"], "by": "session", "verdict": "asked again"}]
     save(entry)
+    if kind == "question":
+        alarms_again(only=entry["id"])  # (Stage 817) asked again by these tools: answered as it is put
     return entry["id"]
 
 
@@ -149,9 +151,22 @@ def record(entry, by, verdict, why):
         f.write(json.dumps(line) + "\n")
 
 
-def decide(n, verdict, why, by="inbox"):
-    """The inbox's verdict on request N (or the user's: BY="user"), kept in its history and in verdicts.jsonl."""
+# (Stage 737, the user, 2026-12-22: "Proceed with your recommendation about Flows proposals") A request the inbox brings
+# to the user goes on meanwhile on the inbox's recommendation, where it gives one (PROVISIONAL): a sign-off lands at
+# once and the user approves it after (an overrule is a fix-forward stage); a question goes on with the option given.
+# Never provisional, the user's word first: money, loosening or dropping a test or a limit, a slower pace record, new or
+# worse goldens or SM1 rows recorded standing, rewriting git history, releases, publishing third-party content.
+NEVER_PROVISIONAL = ("money", "a test or a limit loosened or dropped", "a slower pace record",
+                     "new or worse goldens or SM1 rows recorded standing", "git history rewritten", "a release",
+                     "third-party content published")
+
+
+def decide(n, verdict, why, by="inbox", provisional=""):
+    """The inbox's verdict on request N (or the user's: BY="user"), kept in its history and in verdicts.jsonl. (Stage
+    737) An escalation with PROVISIONAL: what the session goes on with until the user answers."""
     e = load(n)
+    if provisional and verdict != "escalated":
+        raise ValueError("provisional goes with an escalation alone (signed or answered need none)")
     allowed = KINDS[kind_of(e)]
     if verdict not in allowed or (by == "user" and verdict == "escalated"):
         raise ValueError(f"verdict on a {kind_of(e)}: one of {allowed}")
@@ -162,10 +177,49 @@ def decide(n, verdict, why, by="inbox"):
     e["status"] = verdict
     e["by"] = by
     e["why"] = why
-    e["history"].append({"at": time.time(), "by": by, "verdict": verdict, "why": why})
+    if verdict == "escalated":
+        e["provisional"] = provisional.strip()
+    e["history"].append({"at": time.time(), "by": by, "verdict": verdict, "why": why,
+                         **({"provisional": provisional.strip()} if provisional.strip() else {})})
     save(e)
     record(e, by, verdict, why)
     return e
+
+
+ALARM_AGAIN_H = 24.0  # (Stage 750) tools/alarms.py's: an answered alarm is not asked again sooner
+
+
+def alarm_words(summary):
+    """(Stage 750) An alarm's words, what grows as it waits taken out (alarms.same_alarm's); "" for any other request."""
+    if not (summary or "").startswith("ALARM:"):
+        return ""
+    return re.sub(r"\bfor \d+(\.\d+)? h\b|\(\d+ lands since\)|\s+", " ", summary).strip()
+
+
+def alarms_again(now=None, only=None):
+    """(Stage 750) Open alarm questions that ask again what the inbox answered in ALARM_AGAIN_H, answered at once with
+    that answer: a worktree on older tools (each make checks the alarms with its own alarms.py) asked SM1's 13 rows of
+    591 at 11:56, 12:09 and 12:31 (requests 261, 270, 274), each a turn of the inbox's. [(id, the earlier id)]."""
+    # (Stage 817) ONLY: that request alone. Run where a request is asked, shown, decided and listed: 750 ran it at `list`
+    # alone, and the inbox, told of a new request, shows and decides it without a list, so 591's alarm asked again by
+    # older tools reached it as requests 399 and 402
+    now = now or time.time()
+    every = requests()
+    done = []
+    for e in every:
+        if only is not None and e["id"] != only:
+            continue
+        words = alarm_words(e.get("summary"))
+        if e["status"] != "open" or kind_of(e) != "question" or not words:
+            continue
+        before = [x for x in every if x["id"] != e["id"] and x["status"] == "answered" and alarm_words(x.get("summary")) == words
+                  and now - (x.get("history") or [{"at": x.get("at", 0)}])[-1]["at"] < ALARM_AGAIN_H * 3600]
+        if not before:
+            continue
+        first = max(before, key=lambda x: x["history"][-1]["at"])
+        decide(e["id"], "answered", f"(Stage 750) the same alarm as request {first['id']}, answered there: {first.get('why', '')}")
+        done.append((e["id"], first["id"]))
+    return done
 
 
 def not_signed(rid, stage, branch):
@@ -177,6 +231,8 @@ def not_signed(rid, stage, branch):
         return f"inbox request {rid} is not in {root()}"
     if e.get("stage") != stage or e.get("branch") != branch:
         return f"inbox request {rid} is Stage {e.get('stage')}'s ({e.get('branch')}), not Stage {stage}'s ({branch})"
+    if e.get("status") == "escalated" and e.get("provisional"):
+        return None  # (Stage 737) lands at once; the user approves after
     if e.get("status") != "signed":
         return f"inbox request {rid} is {e.get('status')}, not signed"
     return None
@@ -203,6 +259,18 @@ def wait(n=None, most_h=24.0, poll_s=20.0, cwd=None, out=sys.stdout):
             if e["status"] == "withdrawn":
                 print(f"inbox: question {n} withdrawn", file=out)
                 return 1
+        if e["status"] == "escalated" and e.get("provisional"):
+            # (Stage 737) brought to the user, and gone on with meanwhile on the inbox's recommendation
+            if kind_of(e) == "question":
+                print(f"inbox: question {n} brought to the user; go on PROVISIONALLY with the inbox's recommendation: "
+                      f"{e['provisional']} (the user's answer comes after; one that differs is a fix-forward stage)", file=out)
+            else:
+                print(f"inbox: request {n} (Stage {e.get('stage')}) brought to the user; signed PROVISIONALLY by the inbox, "
+                      f"on the user's behalf: {e['provisional']} (the user approves after; an overrule is a fix-forward stage)",
+                      file=out)
+                print(f"   commit: Stage {e.get('stage')}: signed off by the inbox, on the user's behalf ({time.strftime('%Y-%m-%d')}; "
+                      f"provisional; inbox request {n}), then make land at once, in the background", file=out)
+            return 0
         if e["status"] != said and e["status"] == "escalated":
             # (Stage 617) the user reads the inbox alone: what is theirs is brought by it, and answered through it
             print(f"inbox: {'question' if kind_of(e) == 'question' else 'request'} {n} brought to the user by the inbox "
@@ -311,6 +379,28 @@ def self_test():
         v = [json.loads(l) for l in open(os.path.join(d, "verdicts.jsonl"))]
         assert [(x["id"], x["by"], x["verdict"]) for x in v] == [(n, "inbox", "escalated"), (n, "user", "signed"),
                                                                  (m, "inbox", "rejected")], v
+        # (Stage 737) brought to the user with a provisional recommendation: the session goes on, and its sign-off holds
+        # for make land; the user's own verdict after
+        g("checkout", "-qb", "stage-9", "main")
+        p_ = ask("Stage 9 does w", cwd=repo)
+        try:
+            decide(p_, "signed", "fine", provisional="x")
+            raise AssertionError("provisional taken with signed")
+        except ValueError:
+            pass
+        decide(p_, "escalated", "the user cares about w's colour", provisional="sign: the colour as the record has it")
+        s = io.StringIO()
+        assert wait(p_, most_h=0, poll_s=0, out=s) == 0 and "PROVISIONALLY" in s.getvalue() and "provisional; inbox request" in s.getvalue(), s.getvalue()
+        assert not_signed(p_, 9, "stage-9") is None
+        decide(p_, "rejected", "the colour is wrong", by="user")
+        assert not_signed(p_, 9, "stage-9") == f"inbox request {p_} is rejected, not signed"
+        q_ = ask("which way?", kind="question", cwd=repo)
+        decide(q_, "escalated", "the user's call", provisional="option B")
+        s = io.StringIO()
+        assert wait(q_, most_h=0, poll_s=0, out=s) == 0 and "option B" in s.getvalue(), s.getvalue()
+        q2_ = ask("money?", kind="question", cwd=repo)
+        decide(q2_, "escalated", "money: the user's word first")
+        assert wait(q2_, most_h=0, poll_s=0, out=io.StringIO()) == 3
         assert "[1]" in brief(load(n), whole=True) and "changelog:" in brief(load(n), whole=True)
         # (Stage 609) a question: its own request beside the sign-off's, answered or the user's
         s8 = ask("Stage 8: its sign-off", cwd=repo)
@@ -345,6 +435,37 @@ def self_test():
             raise AssertionError("an unknown kind taken")
         except ValueError:
             pass
+        # (Stage 750) an alarm asked again (its hours grown) answered as the first was; another alarm, or one answered
+        # over a day ago, left open
+        a1 = ask("ALARM: SM1, 13 rows new or worse on main at 0931013f8 for 2 h", kind="question", cwd=repo)
+        decide(a1, "answered", "Wall fixes it in 740")
+        a2 = ask("ALARM: SM1, 13 rows new or worse on main at 0931013f8 for 3 h", kind="question", cwd=repo)
+        a3 = ask("ALARM: main's verification failed at abc", kind="question", cwd=repo)
+        # (Stage 817: answered as it is asked; an older tool's left open is the list's, below)
+        assert load(a2)["status"] == "answered" and "Wall fixes it in 740" in load(a2)["why"] and alarms_again() == []
+        assert load(a3)["status"] == "open" and alarms_again() == []
+        for old in (a1, a2):  # (their answers over a day old: the alarm asked again is the inbox's to look at)
+            e = load(old)
+            e["history"][-1]["at"] -= 25 * 3600
+            save(e)
+        a4 = ask("ALARM: SM1, 13 rows new or worse on main at 0931013f8 for 30 h", kind="question", cwd=repo)
+        assert load(a4)["status"] == "open" and alarms_again() == []
+        # (Stage 817) asked again by these tools: answered as it is put, not left for a list
+        decide(a4, "answered", "Screen fixes it in 800")
+        a5 = ask("ALARM: SM1, 13 rows new or worse on main at 0931013f8 for 31 h", kind="question", cwd=repo)
+        assert load(a5)["status"] == "answered" and "Screen fixes it in 800" in load(a5)["why"]
+        # ONLY: that request alone (an older tool's repeat, left open, is answered as the inbox shows or decides it)
+        a6 = ask("ALARM: main's verification failed at def", kind="question", cwd=repo)
+        decide(a6, "answered", "Gate's")
+        e7 = load(ask("ALARM: main's verification failed at zzz", kind="question", cwd=repo))
+        e7["summary"], e7["status"] = "ALARM: main's verification failed at def", "open"
+        save(e7)  # (as an older tool leaves it: open)
+        assert alarms_again(only=a3) == [] and load(e7["id"])["status"] == "open"
+        assert alarms_again(only=e7["id"]) == [(e7["id"], a6)] and load(e7["id"])["status"] == "answered"
+        e8 = load(ask("ALARM: main's verification failed at yyy", kind="question", cwd=repo))
+        e8["summary"], e8["status"] = "ALARM: main's verification failed at def", "open"
+        save(e8)
+        assert alarms_again() == [(e8["id"], e7["id"])]  # (750's list: every open one, as the newest answer)
         del os.environ["CHEM_INBOX"]
     print("inbox: self-test ok")
     return 0
@@ -374,6 +495,7 @@ def main(argv):
     dd.add_argument("id", type=int)
     dd.add_argument("verdict", choices=VERDICTS)
     dd.add_argument("--why", required=True)
+    dd.add_argument("--provisional", default="", help="(Stage 737) with escalated: what the session goes on with meanwhile")
     u = sub.add_parser("user")
     u.add_argument("id", type=int)
     u.add_argument("verdict", choices=("signed", "rejected", "answered", "note"))
@@ -398,6 +520,8 @@ def main(argv):
         save(e)
         return 0
     if args.cmd == "list":
+        for n, was in alarms_again():
+            print(f"inbox: request {n} answered as {was} was (the same alarm, asked again by older tools)")
         got = [e for e in requests() if args.all or e["status"] == "open"]
         print(f"inbox: {len(got)} {'requests' if args.all else 'open requests'}"
               + ("" if args.all else f"; {sum(e['status'] == 'escalated' for e in requests())} with the user"))
@@ -405,11 +529,16 @@ def main(argv):
             print(brief(e))
         return 0
     if args.cmd == "show":
+        for n, was in alarms_again(only=args.id):  # (Stage 817)
+            print(f"inbox: request {n} answered as {was} was (the same alarm, asked again): nothing to decide")
         print(brief(load(args.id), whole=True))
         return 0
     if args.cmd == "decide":
-        e = decide(args.id, args.verdict, args.why)
-        print(f"inbox: request {e['id']} {e['status']}")
+        for n, was in alarms_again(only=args.id):  # (Stage 817) answered already as the same alarm was: kept so
+            print(f"inbox: request {n} answered as {was} was (the same alarm, asked again); this verdict not taken")
+            return 0
+        e = decide(args.id, args.verdict, args.why, provisional=args.provisional)
+        print(f"inbox: request {e['id']} {e['status']}" + (" (gone on with provisionally)" if e.get("provisional") else ""))
         return 0
     if args.cmd == "user":
         if args.verdict == "note":
