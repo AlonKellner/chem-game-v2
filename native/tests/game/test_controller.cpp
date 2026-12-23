@@ -324,8 +324,10 @@ TEST_CASE("controller: its trial runs beside the lab, two of its seconds a step:
 }
 
 TEST_CASE("PROBE rings of the 250 mL conical flask") {
-	const lab::glass::Vessel *g = lab::glass::find("conical_flask", 250);
+	for (const auto &[name, ml] : std::vector<std::pair<std::string, double>>{ { "conical_flask", 250.0 }, { "crucible", 30.0 } }) {
+	const lab::glass::Vessel *g = lab::glass::find(name, ml);
 	REQUIRE(g != nullptr);
+	MESSAGE("PROBERING " << name << " floor " << g->floor << " height " << g->height);
 	double out = 0.0, in = 0.0;
 	const auto rings = lab::walls::rings_of(*g);
 	for (size_t k = 0; k < rings.size(); ++k) {
@@ -334,4 +336,5 @@ TEST_CASE("PROBE rings of the 250 mL conical flask") {
 		MESSAGE("PROBERING " << k << " from " << rings[k].from << " to " << rings[k].to << " outside " << rings[k].outside_cm2 << " inside " << rings[k].inside_cm2);
 	}
 	MESSAGE("PROBERING all outside " << out << " inside " << in << " rings " << rings.size());
+	}
 }
