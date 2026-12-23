@@ -7,6 +7,8 @@
 #include "lab/schema.hpp"
 #include "lab/search.hpp"
 
+#include <iterator>
+
 namespace lab {
 
 namespace {
@@ -73,6 +75,9 @@ auto Ui::Impl::settings_json() const -> json {
 	}
 	if (pref_gas_aid) {
 		out["gas_aid"] = true; // (Stage 706)
+	}
+	if (pref_sleep_min != 5.0) {
+		out["sleep_min"] = pref_sleep_min; // (Stage 1079)
 	}
 	if (!player.empty()) {
 		out["player"] = player;
@@ -333,6 +338,24 @@ auto Ui::Impl::settings_press(float x, float y) -> bool {
 	} else if (pressed("settings:mute")) {
 		pref_mute = !pref_mute;
 		settings_changed = true;
+	} else if (pressed("settings:sleep_down") || pressed("settings:sleep_up")) {
+		// (Stage 1079, §13.23) the minutes to sleep with no input, to the next stop down or up (0: never)
+		static constexpr double STOPS[] = { 0, 1, 2, 5, 10, 15, 30, 60 };
+		const bool up = pressed("settings:sleep_up");
+		double next = up ? STOPS[std::size(STOPS) - 1] : 0.0;
+		for (const double stop : STOPS) {
+			if (up && stop > pref_sleep_min && stop < next) {
+				next = stop;
+			}
+			if (!up && stop < pref_sleep_min && stop > next) {
+				next = stop;
+			}
+		}
+		pref_sleep_min = up && pref_sleep_min >= STOPS[std::size(STOPS) - 1] ? pref_sleep_min : next;
+		settings_changed = true;
+	} else if (pressed("settings:sleep")) {
+		set_menu(false); // (Stage 1079) asleep now, the panel shut
+		fall_asleep();
 	} else if (pressed("settings:gas_aid")) {
 		pref_gas_aid = !pref_gas_aid; // (Stage 706, §12.5: an aid, each gas a mouth sends tinted)
 		settings_changed = true;
@@ -480,7 +503,7 @@ auto Ui::Impl::type_settings(Ui::Key key, uint32_t codepoint) -> bool {
 // where each of the panel's controls is ("menu:settings", "settings:*"; an empty rect: none such)
 // (Stage 262) every name settings_rect knows (the element tree's: those it finds a rectangle for are on the screen)
 auto Ui::Impl::settings_names() const -> std::vector<std::string> {
-	std::vector<std::string> out{ "settings:name", "settings:threaded", "settings:governor", "settings:journals", "settings:speak", "settings:volume_down", "settings:volume_up", "settings:mute", "settings:gas_aid", "settings:edit_copy" };
+	std::vector<std::string> out{ "settings:name", "settings:threaded", "settings:governor", "settings:journals", "settings:speak", "settings:volume_down", "settings:volume_up", "settings:mute", "settings:gas_aid", "settings:sleep_down", "settings:sleep_up", "settings:sleep", "settings:edit_copy" };
 	for (int k = 0; k < EXPORT_FORMAT_COUNT; ++k) {
 		out.push_back(std::string("settings:format:") + EXPORT_FORMATS[k]);
 	}
@@ -557,6 +580,15 @@ auto Ui::Impl::settings_rect(const std::string &name) const -> Rect {
 	}
 	if (name == "settings:mute") {
 		return Rect{ x + w + 20, row(3), 170, h };
+	}
+	if (name == "settings:sleep_down") { // (Stage 1079) the minutes to sleep, between - and +; "sleep now" under the formats
+		return Rect{ x, row(4), 34, h };
+	}
+	if (name == "settings:sleep_up") {
+		return Rect{ x + 156, row(4), 34, h };
+	}
+	if (name == "settings:sleep") {
+		return Rect{ x, row(5.8f), 200, h };
 	}
 	if (name == "settings:gas_aid") {
 		return Rect{ x + w + 20, row(4), 170, h }; // (Stage 706; Stage 715's sound in its row 2)
@@ -669,6 +701,15 @@ auto Ui::Impl::paint_settings() -> void {
 		text(v.x + 44, v.y + 24, "sound " + text_of("%.0f", pref_volume * 100.0) + " %", pref_mute ? DIM : INK, 15);
 	}
 	button(settings_rect("settings:mute"), pref_mute ? "muted (M)" : "mute (M)", pref_mute, 15);
+	// (Stage 1079, §13.23) asleep, the player away
+	label("settings:sleep_down", "asleep when left alone (Z: now)");
+	button(settings_rect("settings:sleep_down"), "-", false, 15);
+	button(settings_rect("settings:sleep_up"), "+", false, 15);
+	{
+		const Rect v = settings_rect("settings:sleep_down");
+		text(v.x + 44, v.y + 24, pref_sleep_min > 0.0 ? "after " + text_of("%.0f", pref_sleep_min) + " min" : std::string("never"), INK, 15);
+	}
+	button(settings_rect("settings:sleep"), "sleep now (Z)", false, 15);
 	button(settings_rect("settings:gas_aid"), pref_gas_aid ? "gases tinted: on" : "gases tinted: off", pref_gas_aid, 15);
 	label("settings:journals", "a session's journal, as the game closes");
 	button(settings_rect("settings:journals"), journals_shown(pref_journals), pref_journals != "ask", 15);
@@ -815,6 +856,7 @@ bool Ui::set_settings(std::string_view settings_json, std::string &why) {
 	m.pref_volume = std::clamp(s.value("volume", 0.5), 0.0, 1.0); // (Stage 715)
 	m.pref_mute = s.value("mute", false);
 	m.pref_gas_aid = s.value("gas_aid", false); // (Stage 706)
+	m.pref_sleep_min = std::clamp(s.value("sleep_min", 5.0), 0.0, 600.0); // (Stage 1079)
 	m.replay_folders = s.value("replay_folders", std::vector<std::string>{}); // (Stage 243)
 	const std::vector<std::string> off = s.value("export_formats_off", std::vector<std::string>{});
 	for (int k = 0; k < Impl::EXPORT_FORMAT_COUNT; ++k) {
