@@ -604,7 +604,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 	if (item.kind == Kind::Stopper && item.cell.index >= 0) { // (Stage 959) a stopper's mass: what its own cell holds (its wall)
 		world().snapshot_cell(item.cell).amount.each([&](size_t k, int64_t n) {
 			const SpeciesId s{ static_cast<int32_t>(k) };
-			v.wall_g += n > 0 ? world().amount(item.cell, s).mol() * static_cast<double>(table().molar_mass_ug(s)) * 1e-6 : 0.0;
+			v.wall_g += n > 0 ? world().amount(item.cell, s).mol() * static_cast<double>(table.molar_mass_ug(s)) * 1e-6 : 0.0;
 		});
 	}
 	v.lid_mm = item.lid_mm; // (Stage 111)
