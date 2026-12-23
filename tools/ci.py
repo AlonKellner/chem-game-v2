@@ -118,6 +118,9 @@ SANITIZER_YIELD = 3
 # the long entries a train leaves out, and GitHub holds it to the share it was told when its build ended. Told one (12-23
 # 06:57), its 12 shards ran one after the other, two and a half hours, every later land's run waiting behind it
 MAIN_LEAST = 4
+# (Stage 942, docs/TDD_942_NO_GATE_IN_SINGLE_FILE.md) nor, on forty runners, any gate fewer than this (a remote run's
+# REMOTE_LEAST, Stage 755): a branch's whose build ended at a busy moment ran its four one by one beside idle runners
+GATE_LEAST = 3
 # (Stage 642, docs/TDD_642_SANITIZERS_DUE.md) main's sanitizers finish at least this often: three shards at a time,
 # an hour each, took a run 4.5 hours on 2026-12-20, and the run waiting behind it started only then (none finished in
 # five). A run on main takes as many shards at once as end it within this of the last run that finished, by that
@@ -151,7 +154,8 @@ def parallel_of(tree, ref, n, train=None, held=None, due=None):
     main_gate = tree == "core" and ref == "refs/heads/main"
     k, why = commit_gate.share_now(n, api, own_run=os.environ.get("GITHUB_RUN_ID"),
                                    most=SANITIZER_YIELD if tree == "asan" else None, train=train, held=held,
-                                   least=SANITIZER_YIELD if tree == "asan" else MAIN_LEAST if main_gate else 1)
+                                   least=SANITIZER_YIELD if tree == "asan" else MAIN_LEAST if main_gate
+                                   else GATE_LEAST if commit_gate.RUNNERS >= 40 else 1)
     print(f"ci: {why}", file=sys.stderr)
     if tree == "asan" and ref == "refs/heads/main" and k < n:
         try:
@@ -2103,6 +2107,17 @@ def self_test_391_shares():
         assert parallel_of("core", "refs/heads/main", 12, lambda: True, full) == MAIN_LEAST
         assert parallel_of("core", "refs/heads/main", 2, lambda: True, full) == 2
         assert parallel_of("core", "refs/heads/stage-9", 10, lambda: True, full) == 1
+        # (Stage 942) on forty runners, all of them taken, a branch's gate has three all the same; its two, where it has two
+        import commit_gate
+        twenty = commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN, commit_gate.TRAIN_NEEDS
+        commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN, commit_gate.TRAIN_NEEDS = 40, 6, 34, 26
+        try:
+            taken = lambda: (60, {"stage.yml": 60}, 40)
+            assert parallel_of("core", "refs/heads/stage-9", 4, lambda: True, taken) == GATE_LEAST
+            assert parallel_of("core", "refs/heads/stage-9", 2, lambda: True, taken) == 2
+            assert parallel_of("core", "refs/heads/main", 12, lambda: True, taken) == MAIN_LEAST
+        finally:
+            commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN, commit_gate.TRAIN_NEEDS = twenty
         # (Stage 408) every tree yields off land/*: what the others leave of the runners
         assert parallel_of("core", "refs/heads/main", 12, lambda: True, none) == 6
         assert parallel_of("core", "refs/heads/stage-9", 4, lambda: True, lambda: (3, {"stage.yml": 3})) == 3
