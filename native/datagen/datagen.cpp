@@ -326,6 +326,7 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 						: row.kinetics.law == chem::Kinetics::Law::Surface	   ? "Kinetics::Law::Surface"
 						: row.kinetics.law == chem::Kinetics::Law::Solution	   ? "Kinetics::Law::Solution"
 						: row.kinetics.law == chem::Kinetics::Law::Gas		   ? "Kinetics::Law::Gas"
+						: row.kinetics.law == chem::Kinetics::Law::Autocatalytic ? "Kinetics::Law::Autocatalytic"
 																			   : "Kinetics::Law::None",
 				row.kinetics.in.index, row.kinetics.prefactor, row.kinetics.activation, row.kinetics.driver.index, row.kinetics.nucleation,
 				row.kinetics.nucleation_order, row.kinetics.driver_order, row.kinetics.dissolves_by_transport ? "true" : "false", row.kinetics.secondary,
@@ -337,7 +338,13 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 					row.kinetics.orders[static_cast<size_t>(o)].order);
 			orders += one;
 		}
-		cpp << " } }, " << row.terms.size() << kinetics << orders << " } }, " << row.kinetics.order_count << (row.kinetics.walls ? ", true" : "") << " } },\n";
+		cpp << " } }, " << row.terms.size() << kinetics << orders << " } }, " << row.kinetics.order_count << (row.kinetics.walls ? ", true" : row.kinetics.seed > 0.0 ? ", false" : "");
+		if (row.kinetics.seed > 0.0) {
+			char seed[40];
+			std::snprintf(seed, sizeof seed, ", %.17g", row.kinetics.seed);
+			cpp << seed;
+		}
+		cpp << " } },\n";
 	}
 	cpp << "};\n\n"
 		<< "// The compiler's own proof, independent of the generator's: no build holds an\n"

@@ -685,7 +685,19 @@ std::optional<Reaction> Reaction::make(const SpeciesTable &table, std::string_vi
 		set_why(why, "reaction " + name + " does not balance in every element and in charge");
 		return std::nullopt;
 	}
-	if (kinetics.law == Kinetics::Law::FirstOrder) {
+	if (kinetics.law == Kinetics::Law::Autocatalytic) { // (Stage 914) one of its solids turned into another
+		bool from = false, to = false;
+		for (const Term &t : terms) {
+			const bool solid = table.species(t.species).phase == Phase::Solid;
+			from = from || (t.species == kinetics.in && t.nu < 0 && solid);
+			to = to || (t.species == kinetics.driver && t.nu > 0 && solid);
+		}
+		if (!from || !to || !(kinetics.seed > 0.0) || !std::isfinite(kinetics.seed)) {
+			set_why(why, "reaction " + name + ": an autocatalytic law goes from a solid it uses up to a solid it makes, with a positive seed");
+			return std::nullopt;
+		}
+	}
+	if (kinetics.law == Kinetics::Law::FirstOrder || kinetics.law == Kinetics::Law::Autocatalytic) {
 		bool is_reactant = false;
 		for (const Term &t : terms) {
 			is_reactant = is_reactant || (t.species == kinetics.in && t.nu < 0);
