@@ -1442,6 +1442,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 736, `docs/TDD_736_IDLE_LANE_BOARDS.md`) `tools/train.py` `boarding(..., idle)`, `boarded(..., idle)`: a free lane boards the oldest held branch alone.
 - (Stage 743, `docs/TDD_743_PARALLEL_LANES.md`) `tools/train.py`: `KINDS`, `LANES` (+ game-2, tools-2), `kind_of`, `lane_suffix`, `claim`/`unclaim`/`CLAIMED`; second lanes beside their first's train, one branch each.
 - (Stage 746, `docs/TDD_746_GAME_CARRY.md`) `tools/train.py`: `soft_file`, `game_reached`, `GAME_CARRY`; `carried_over` for game trains by the impact map.
+- (Stage 849, `docs/TDD_849_ERRORS_LEDGER.md`) `tools/errors.py` (ctest `errors_self_test`): the ledger of open errors: `of_runs`, `of_land`, `of_inbox`, `of_machine` (the signals, from plain data), `merge` and `next_of` (an error's life, when it is due), `make errors`.
 - (Stage 730, `docs/TDD_730_SESSIONS_STUCK.md`) `tools/stuck.py`: the idle background sessions (their job state) whose wait has ended, `make sessions-stuck`.
 - (Stage 728, `docs/TDD_728_ALARMS_ASKED_ONCE.md`) `tools/alarms.py`: `asked_path` (`alarms_asked.json`), `asked_before` and `same_alarm` (an alarm asked once a day whatever tools ask), `MAIN_WORKFLOWS`.
 - (Stage 757, `docs/TDD_757_RECORDS_BOARD.md`) `tools/train.py`: `RECORDS_BOARD`; `own_gate`'s verdict `records`.
