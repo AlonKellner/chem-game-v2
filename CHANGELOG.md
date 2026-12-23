@@ -22,6 +22,14 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.949.5 (2026-12-23, Stage 933; a vessel whose liquid froze through is not drawn emptied)
+
+- `docs/TDD_933_FROZEN_NOT_EMPTIED.md`, a fix forward of Stage 764 (main's `freezing_lab.4`, Watch). A vessel's liquid
+  gone at once is drawn emptying only where its mass left it. One frozen through by a wait (a block, ice) is drawn as it
+  is, not as the liquid it was for 0.3 s. And nothing eases in from a view no frame showed: commands before a screen's
+  first frame are drawn as they leave it (the frozen block eased in from the empty tube the screen opened with). No
+  record moves.
+
 ## 0.949.4 (2026-12-23, Stage 882; a membrane's own solutes: Visking, sucrose leaking)
 
 - `docs/TDD_882_MEMBRANE_SOLUTES.md` (GAME_SPEC §6 "A membrane's own solutes"; T-Y1-3, the inbox's q518).
