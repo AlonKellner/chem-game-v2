@@ -215,6 +215,9 @@ TEST_CASE("flocs: a cloud born in a coloured liquid is seen as its own colour, n
 	};
 	const lab::CieLab solution = seen();
 	ok(ui->lab(), R"({"do": "pour", "from": "base", "to": "beaker", "ml": 10})");
+	for (int k = 0; k < 24; ++k) { // (Stage 837: what a pour clouds comes in over the pour's third of a second)
+		ui->frame(1.0 / 60.0);
+	}
 	const lab::CieLab cloud = seen();
 	const double chroma = std::hypot(solution.a, solution.b), cloud_chroma = std::hypot(cloud.a, cloud.b);
 	MESSAGE("the solution L " << solution.l << " chroma " << chroma << "; its cloud L " << cloud.l << " chroma " << cloud_chroma << ", " << lab::eye_difference(solution, cloud) << " apart");
