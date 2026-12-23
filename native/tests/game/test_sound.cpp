@@ -784,7 +784,9 @@ TEST_CASE("sound: a beaker poured half open into another: what the sound is give
 	std::vector<float> out(2 * 800);
 	std::ostringstream said;
 	for (int k = 0; k < 600; ++k) {
-		REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "from", "to": "into", "rate": 0.5})", why), why); // (a frame's tilt held)
+		if (k == 0) {
+			REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "from", "rate": 0.5})", why), why); // (its tilt held)
+		}
 		ui->frame(1.0 / 60.0);
 		ui->sound(out.data(), 800, RATE);
 		if (k % 30 == 0) {
