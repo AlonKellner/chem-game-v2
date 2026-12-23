@@ -126,7 +126,8 @@ experiment's whole record moved. 591's loss of pace (hydrate, carbonate, solutio
 
 ## 6. Open
 
-- **The supply lab's thin layers on an edge** (for the kernel's owner; the inbox, 663): "supply lab: potassium iodide
+- **The supply lab's thin layers on an edge** (mended by Stage 1016: a current's heat unseen by the heat solve; for the kernel's
+  owner; the inbox, 663): "supply lab: potassium iodide
   split at 0.3 A for three minutes holds every invariant" (`test_supply_lab.cpp`, Stage 155) breaks an invariant under
   small changes of a wall's conductances that move nothing else measured: T1 (conduction leaves cell 28 at 298.28195 K,
   its network's 298.149904 to 298.280862 K as the heat began, step 497) with the junction at full weight and two
