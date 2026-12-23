@@ -1494,6 +1494,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 868, `docs/TDD_868_ONE_ALARM_A_CAUSE.md`) `tools/main_holds.py`: `causes_of`, `ask_why`, `ledger_entry`; `holds.json`'s `asked`.
 - (Stage 878, `docs/TDD_878_RECORDS_ASKED_BY_NAME.md`) `tools/records_fan.py`: `ids_asked`.
 - (Stage 885, `docs/TDD_885_CLAIM_BY_FOLDER.md`) `tools/errors.py`: `session_named` (`REPOSITORY`).
+- (Stage 912, `docs/TDD_912_BOTH_FILES_HELD.md`) `lab::golden_compare`: the readings compared where the digests are the same.
 - (Stage 916, `docs/TDD_916_HELD_IN_QUEUE.md`) `tools/errors.py`: `held_in_queue`.
 - (Stage 935, `docs/TDD_935_LANDS_UNJUDGED.md`) `tools/errors.py`: `main_unverified` of main's gate after each land (`LAND_FINISH_H`).
 - (Stage 931, `docs/TDD_931_NEW_CAUSE_DUE.md`) `tools/errors.py`: an error's `causes`, and those `known` at its acknowledgement.
