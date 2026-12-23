@@ -451,6 +451,7 @@ header. The clauses stage by stage follow, a section a layer.
   Stage 663 (a wall's junctions continuous, `docs/TDD_663_WALL_JUNCTIONS.md`): `wall_profile.hpp`'s `Profile::admittance_w_k` (the glass's own `K A m` at a junction, each side's); the lab's junction conductance the least squares of the steady ratio and it (`lab_vessels.cpp`).
   Stage 766 (a solid melts where it touches a hot floor, `docs/TDD_766_MELTS_WHERE_IT_TOUCHES.md`): `lab_vessels.cpp`'s `melt_of` (a solid's liquid and melting point), the floor's bed by `floored_of` and `yet_to_rise`, its contact melting by `walls::into_water` and `bubbles::floor_through`.
   Stage 714 (glass that cracks, `docs/TDD_714_GLASS_CRACKS.md`): `shock.hpp` (new, pure: `shock::Material` and `data/walls.json`'s `shock` (`material`, `materials`, `rated_kelvin`, `crack`, `warn_share`), `Props`, `props`, `effusivity`, `water_effusivity`, `stiffness`, `contact_share`, `rated_strength`, `strength`; a wall's three readings: `slab`/`through`, `onset`/`relax_s`, `shell_beta`/`hoop`; `slit_m3_s`; `Row`, `check_CR1`); `lab_strain.cpp` (new: `strain_walls` after `relieve_pressure`, `crack`, `set_cracks` after `set_outlets`, `warn_pour_shock` at a pour's start, `wall_material`); `lab_impl.hpp`'s `Item::strain`, `strain_most`, `onset_k`, `onset_was`, `hoop_k`, `hoop_cm`, `hoop_made`, `profile_made`, `strain_warned`, `cracked`, `crack_cm`, `crack_ticks`, `cracked_at` (saved: `cracked` and its three); `lab.hpp`'s `ItemView::strain`, `cracked`, `crack_cm`, `crack_grown`; `optics_print.hpp`'s `print::crack` (drawn by `ui_compose.cpp` as a print of `ground_glass`).
+  Stage 902 (a crack on the screen's clock, `docs/TDD_902_CRACK_ON_THE_SCREEN.md`): `Ui::Impl::crack_seen`, `cracks_looked` (`ui_compose.cpp`: a crack grown from the frame the screen first shows it).
   Stage 768 (a boil-over, `docs/TDD_768_BOILING_OVER.md`): `bubbles.hpp`'s `Bubbles::vapour_m3_s`, `vapour_share` (Zuber and Findlay's drift flux), `drift`, `steam_per_joule`; `src/lab_boilover.cpp` (new: `Lab::Impl::swell_walk`, `swell_liquids` at a step's end, `set_swells` before `set_brims`; `floor_now` from `bubbles_into`); the kernel's `CellMeta::swell`, `World::set_swell`, the overflow, V1, V2 and L1 less it; `ItemView::swell_ml`, the liquid drawn swollen.
   Stage 867 (a boil-over's warning for less, `docs/TDD_867_BOILOVER_PACE.md`): `Lab::Impl::floor_heat_w` (`floor_now`'s heat, taken out), `walls_heat_in`, `heat_in`, `warn_boil_over` (`lab_boilover.cpp`): a cool vessel's warning read without its floor.
   Stage 670 (outside dew dries, `docs/TDD_670_OUTSIDE_DEW_DRIES.md`): `Simulation::deposit_on_walls` (`sim.cpp`): a face read at its knots gives back by what lies at them, not by its ring's wet face.
@@ -1137,6 +1138,7 @@ header. The clauses stage by stage follow, a section a layer.
   Stage 282: `benches/boiling_point.json` and `tutorials/boiling_point.json` (the experiment `boiling_point`: two burners in a bench's supplies), `bench/verify/boiling_point.jsonl`; `benches/sulfate.json` and `tutorials/sulfate.json` (the experiment `sulfate`), `bench/verify/sulfate.jsonl`.
   Stage 727 (`docs/TDD_727_SAND.md`): `species.json`'s `quartz` (sand: SiO2, its form `quartz`, beside `glass`), its rows in `optics/media.json`, `grains.json`, `sources.json`, `simplifications.json` (`sand_inert`); `native/tests/game/test_sand.cpp`.
   Stage 673: `benches/nernst.json`, `benches/entropy.json` and their `tutorials/` (the experiments `nernst` and `entropy`), their `bench/verify/` and `bench/smooth/` records; `native/tests/game/test_first_year.cpp`, the first-year track's experiments.
+  Stage 828: `benches/alkaline_earths.json` and `tutorials/alkaline_earths.json` (the experiment `alkaline_earths`), its `bench/verify/` records.
   Stage 803: `benches/standard_addition.json` and `tutorials/standard_addition.json` (the experiment `standard_addition`), its `bench/verify/` records.
   Stage 752: `benches/metal_unknown.json` and `tutorials/metal_unknown.json` (the experiment `metal_unknown`), its `bench/verify/` and `bench/smooth/` records.
   Stage 759: `benches/henry.json` and `tutorials/henry.json` (the experiment `henry`), its `bench/verify/` and `bench/smooth/` records.
@@ -1482,6 +1484,9 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 868, `docs/TDD_868_ONE_ALARM_A_CAUSE.md`) `tools/main_holds.py`: `causes_of`, `ask_why`, `ledger_entry`; `holds.json`'s `asked`.
 - (Stage 878, `docs/TDD_878_RECORDS_ASKED_BY_NAME.md`) `tools/records_fan.py`: `ids_asked`.
 - (Stage 885, `docs/TDD_885_CLAIM_BY_FOLDER.md`) `tools/errors.py`: `session_named` (`REPOSITORY`).
+- (Stage 916, `docs/TDD_916_HELD_IN_QUEUE.md`) `tools/errors.py`: `held_in_queue`.
+- (Stage 908, `docs/TDD_908_ALARMS_ALONE.md`) `tools/alarms.py`, `tools/pace_daily.py`: the self-test's own folder; the lands left out said.
+- (Stage 910, `docs/TDD_910_HELD_AFTER_A_LAND.md`) `tools/pace_daily.py`: `moved_at`, `held_at`, `narrowed`.
 - (Stage 876, `docs/TDD_876_CURRENT_WITH_NOTHING_TO_BUILD.md`) `tools/gpu_snapshot.py`: `mark_built` (`make native` runs it); `tools/main_holds.py`: `refused`.
 - (Stage 736, `docs/TDD_736_IDLE_LANE_BOARDS.md`) `tools/train.py` `boarding(..., idle)`, `boarded(..., idle)`: a free lane boards the oldest held branch alone.
 - (Stage 743, `docs/TDD_743_PARALLEL_LANES.md`) `tools/train.py`: `KINDS`, `LANES` (+ game-2, tools-2), `kind_of`, `lane_suffix`, `claim`/`unclaim`/`CLAIMED`; second lanes beside their first's train, one branch each.
@@ -1541,6 +1546,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 432, `docs/TDD_432_ONE_BUILD_A_TREE.md`) `tools/slots.py`'s `tree_lock` (a run with `--build DIR` holds DIR's
   lock in `slots/trees/` once it has its slots; `SLOTS_TREES`, `tree_env`: a nested run its parent's) and `heal_deps`
   (`no_deps`: objects ninja's deps log holds with no header removed before a build, logged in `stale_deps.jsonl`).
+- (Stage 888, `docs/TDD_888_HELD_LINES.md`) `native/tests/game/test_held_lines.cpp`: short cases for the lines only long cases ran.
 - (Stage 884, `docs/TDD_884_CARRY_ALONE_UNDER_ASAN.md`) `native/CMakeLists.txt`: `carry_record` is `RUN_SERIAL` in a sanitized tree.
 - (Stage 886, `docs/TDD_886_PARTS_TOLD_AS_PACE.md`) `tools/train.py`: `records_hint` (pace parts or moved readings).
 - (Stage 883, `docs/TDD_883_REFUSED_PLAINLY.md`) `tools/slots.py`: `refused_again`, `plainly`, `refuse(plain=)`.

@@ -872,6 +872,9 @@ auto Ui::Impl::compose() -> void {
 		drawn_items.clear();
 		drawn_frame = frames_made;
 	}
+	// (Stage 902) a crack seen at the screen's first look was made before it (a lab opened or loaded so): drawn whole
+	const bool cracks_known = cracks_looked;
+	cracks_looked = true;
 	// What is in hand is a layer of its own, nearer the eye (GAME_SPEC §12.3): the item being carried, and
 	// those of a selection carried with it. What stands behind it is seen through it. An item pressed and
 	// not yet moved still stands.
@@ -1384,10 +1387,14 @@ auto Ui::Impl::compose() -> void {
 				}
 			}
 			if (const glass::Vessel *g = glass_of(v); g != nullptr && v.cracked && v.crack_grown > 0.0 && g->height > 0.0) {
-				// (Stage 714, GAME_SPEC §6 "Glass that cracks") its crack, a hairline grown over 0.3 s from where it peaked
+				// (Stage 714, GAME_SPEC §6 "Glass that cracks") its crack, a hairline grown over 0.3 s from where it peaked;
+				// (Stage 902, SM1) over the screen's 0.3 s from when the screen first shows it, not the lab's: the lab runs
+				// ahead of the screen (a pour's command runs its own time), so the lab's would draw it whole at once
+				const double seen = crack_seen.try_emplace(who, cracks_known ? clock : -1.0e9).first->second;
+				const double grown = std::clamp((clock - seen) / shock::crack().grows_s, 0.0, 1.0);
 				OpticsPrint &line = prints[who + "/crack"];
 				line.own = true;
-				const Rect box = place_print(line, print::crack(*g, v.crack_cm, v.crack_grown, shock::crack().length * 100.0, print::seed_of(v.id)), static_cast<double>(r.h) / g->height);
+				const Rect box = place_print(line, print::crack(*g, v.crack_cm, std::max(grown, 1e-3), shock::crack().length * 100.0, print::seed_of(v.id)), static_cast<double>(r.h) / g->height);
 				if (!line.strokes.empty()) {
 					const size_t k = thing(who, "crack", OpticsBody::Print, box, 0.0f, "ground_glass", nullptr, in_hand);
 					bodies[k].print = &line;
