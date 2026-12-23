@@ -78,7 +78,7 @@ auto Ui::Impl::default_view() const -> View {
 		// PLACED_CLEAR px over its foot
 		want = std::max(want, placed->y + placed->h - (VIEW_ROOM.h - PLACED_CLEAR) / v.scale);
 	}
-	if (false && want < v.y) { // PROBE
+	if (want < v.y) {
 		v.y = want; // (what is placed only goes down the screen, onto the bench at its foot)
 		v = view_within(v, VIEW_ROOM);
 	}
