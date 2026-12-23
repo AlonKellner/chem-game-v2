@@ -28,6 +28,13 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1035.2 (2026-12-23, Stage 1020; routine tooling stages signed by rule)
+
+- `docs/TDD_1020_SIGNED_BY_RULE.md`. Tooling only: no behaviour of the lab and no record moves.
+- A sign-off asked for a tooling-only branch (no game code, data, records or approvals; its tools' self-tests pass; its
+  cited runs reached the goldens) is signed by rule at once; every 5th, and any touching the train, the gate's workflow
+  or the inbox, stays for the inbox's hand (AUTO_SIGN=0: off; auto_signed.log).
+
 ## 0.1035.1 (2026-12-23, Stage 1023; a game branch's pace held on the Mac before it boards)
 
 - `docs/TDD_1023_PACE_HELD_BEFORE_BOARDING.md`. Tooling only: no behaviour of the lab and no record moves.
