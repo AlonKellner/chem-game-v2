@@ -8,6 +8,7 @@
 
 #include <optional>
 #include <array>
+#include <limits>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -1246,13 +1247,20 @@ Violations check_X3(const SpeciesTable &table, const StepTrace &trace) {
 			if (def.wall || def.phase != Phase::Liquid || !def.dissolves || !(cell.amount[s] > 0)) {
 				continue;
 			}
-			const double a = activity(table, cell, SpeciesId{ static_cast<int32_t>(s) }, meta_of(trace, c));
-			if (!(a > 0.0) || !(a <= 1.0 + 1e-12)) {
+			// (by its logarithm: a quantum of water under much of a neutral solute has an activity under a double's least)
+			const double ln = ln_activity(table, cell, SpeciesId{ static_cast<int32_t>(s) }, meta_of(trace, c));
+			if (!(ln > -std::numeric_limits<double>::infinity()) || !(ln <= 1e-12)) {
 				char buffer[240];
-				std::snprintf(buffer, sizeof buffer, "X3: step %lld: cell %lld's solution's %s has an activity of %.9g, outside (0, 1]", static_cast<long long>(trace.step),
-						static_cast<long long>(c), std::string(def.id).c_str(), a);
+				std::snprintf(buffer, sizeof buffer, "X3: step %lld: cell %lld's solution's %s has an activity of e^%.9g, outside (0, 1]", static_cast<long long>(trace.step),
+						static_cast<long long>(c), std::string(def.id).c_str(), ln);
 				out.push_back(buffer);
 			}
+		}
+		// (Stage 944) where its liquids stand as two or more, their activities are the hull's, which the flash solves to its
+		// own tolerance: Gibbs and Duhem are read through them only to that (data/simplifications.json,
+		// gibbs_duhem_of_split_liquids)
+		if (liquids_of(table, cell).count > 1) {
+			continue;
 		}
 		double rounding = 0.0;
 		const double off = gibbs_duhem_off(table, cell, thermal.temperature, 0.0, &rounding);

@@ -1735,6 +1735,20 @@
 			"touches": ["species:ammonium_nitrate", "species:silver_nitrate", "species:calcium_chloride_tetrahydrate", "species:calcium_chloride_dihydrate", "species:disodium_hydrogen_phosphate_dihydrate", "phase:aqueous"],
 			"text": "(Stage 944) A salt's entropy is fitted at build time to its whole measured solubility curve, through the activity model; the points of a curve past an ionic strength of 20 are the mole-fraction law's (Debye and Hückel's term, Pitzer's short-range terms carried from I 20), which is not Pitzer's extrapolation, so very soluble salts' fits move and their curves with them",
 			"error": "Past the 15 % (17 % for CaCl2.2H2O) held at the first run: NH4NO3 -17.5, -18.3, -16.4 % at 10, 20, 30 C and +34, +161, +137 % at 60, 80, 84 C (its s0 149.04 J/(mol K), was 146.95); AgNO3 +26 and +124 % at 75 and 100 C; CaCl2.4H2O -15.4 % at 45.5 C; CaCl2.2H2O +1675, +25, -32 % at 45.5, 60, 100 C; Na2HPO4.2H2O -15.3 % at 95 C (test_solubility.cpp, Stage 563's curves)"
+		},
+		{
+			"id": "gibbs_duhem_of_split_liquids",
+			"about": "model",
+			"touches": ["phase:liquid"],
+			"text": "(Stage 944) X3 holds a solution to Gibbs and Duhem only where its liquids stand as one: where they split in two or more, each liquid's activity is the hull's, which the flash solves to its own tolerance, and a difference of the cell's activities over a part in 1e3 of its liquids reads that tolerance, not the law",
+			"error": "Off by 5e-7 to 2.7e-4 of the activities' change in the first run (iodine between cyclohexane and potassium iodide water, oil and water shaken, emulsions; test_column.cpp), against 1e-9 asked"
+		},
+		{
+			"id": "a_film_goes_round",
+			"about": "model",
+			"touches": ["species:hydrogen_sulfate_ion", "species:potassium_alum", "phase:aqueous"],
+			"text": "(Stage 944) Films that stood at I 20, held there by the activity model's range, are the mole-fraction law's past it: the alum's last wash film solves up to five times a step where three were asked (Stage 555), and alum's dish film (Stage 175) keeps 1281 quanta of its acid where Pitzer's psi, raised with the molality past 20, sent it whole to its bisulfate",
+			"error": "Five solves a step at most, three asked (test_alum.cpp, a film that goes round); 1281 quanta of hydrogen ion left, under 993 asked (test_invariants.cpp, P1's film at the edge)"
 		}
 	]
 }
