@@ -1106,7 +1106,8 @@ def gateless_tier(entries, main_tip, files_of=None):
 
 def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
     if not per_entry:  # (Stage 873) a new train: main's parts measured again on its own tip
-        L.PARTS_MAIN_KEPT.pop(scratch, None)
+        L.PARTS_BESIDE.pop(scratch, None)
+        L.PARTS_MAIN_OWN.pop(scratch, None)
     """make_train's merges: (tip, carried, left, doubt, marked); (Stage 367) DOUBT [(entry, parted ids its merge put
     in doubt)] and MARKED [(entry, ids its merge marked records of)], collected where not PER_ENTRY."""
     if not os.path.isdir(scratch):
@@ -1200,9 +1201,11 @@ def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
                     doubt.append((e, ids))
             else:
                 remade, moved = L.points_remade(scratch, b, [tip, e["tip"]], run, hold)
-                if moved and main_owes_parts(scratch, main_tip, moved, run):  # (Stage 873) main's own: again without
+                if moved and main_beside(scratch, main_tip, moved, run):  # (Stage 873) again, beside main's tip's
                     sh("reset", "--hard", "-q", cwd=scratch)
                     remade, moved = L.points_remade(scratch, b, [tip, e["tip"]], run, hold)
+                if not moved:
+                    main_owes_told(scratch, main_tip)
                 if moved:
                     sh("reset", "--hard", "-q", cwd=scratch)
                     left.append((e, "build" if L.build_failed(moved) else "records", moved[:20]))
@@ -1392,58 +1395,71 @@ def records_reused(scratch, tip, was, checked):
 
 
 PARTS_FAILED = re.compile(r"^([\w, ]+): pace's parts not made: ")
-MAIN_PARTS = {}  # (Stage 873) (main's tip, ids) -> the ids whose parts main's own tip fails
+MAIN_PARTS = {}  # (Stage 873) (main's tip, ids) -> the path of main's tip's parts' figures, or None
 
 
-def main_parts_fail(main_tip, ids, run=None, where=None):
-    """(Stage 873) Of IDS (parted experiments), those whose pace parts main's own tip fails, measured as a train's are
-    (`make core`, then check_pace.py --make-parts, in a worktree of main's tip kept for it); kept by tip. None where
-    it is not known (main not built): then a train is judged as before."""
+def main_parts_figures(main_tip, ids, run=None, where=None):
+    """(Stage 873) IDS' (parted experiments') pace parts played on main's own tip as a train's are (`make core`, then
+    check_pace.py --parts-figures, in a worktree of main's tip kept for it), nothing written there: the path of their
+    JSON, kept by tip; None where not known (main not built, a part failed): then a train is judged as before."""
     k = (main_tip, tuple(sorted(ids)))
     if k in MAIN_PARTS:
         return MAIN_PARTS[k]
     run = run or L.records_run
     where = where or os.path.join(L.cache_dir(), "main-parts")
+    out = os.path.join(L.cache_dir(), f"main-parts.{main_tip[:12]}.{'-'.join(sorted(ids))}.json")
     try:
         if not os.path.isdir(where):
             L.git("worktree", "add", "-q", "--detach", where, main_tip)
         L.git("checkout", "-q", "--detach", "--force", main_tip, cwd=where)
-        L.git("clean", "-qfd", "bench", "data", cwd=where, check=False)
     except Exception as e:  # (not made: not known)
         log(f"main's {main_tip[:9]}: its pace parts not measured ({str(e)[:80]})")
         return None
     code, said = run(["make", "-s", "core"], where)
-    if code != 0:
-        log(f"main's {main_tip[:9]}: not built to measure its pace parts")
+    if code == 0:
+        tool = os.path.join(where, "native", "build-core", "chem_tool")
+        code, said = run([sys.executable, "-I", "tools/check_pace.py", "--parts-figures", tool, *sorted(ids)], where)
+    lines = [l for l in (said or "").splitlines() if l.startswith("{")]
+    if code != 0 or not lines:
+        log(f"main's {main_tip[:9]}: its pace parts not measured (code {code})")
         return None
-    tool = os.path.join(where, "native", "build-core", "chem_tool")
-    code, said = run([sys.executable, "-I", "tools/check_pace.py", "--make-parts", tool, *sorted(ids)], where)
-    failing = set(ids) if code != 0 and "of the record" in said else set()
-    L.git("checkout", "-q", "--force", "--", ".", cwd=where, check=False)  # (what it wrote: thrown away)
-    MAIN_PARTS[k] = failing
-    log(f"main's {main_tip[:9]}: {', '.join(sorted(ids))}'s pace parts measured there: "
-        + (f"over the record's too ({said.strip().splitlines()[-1][:160] if said.strip() else ''})" if failing else "held"))
-    return failing
+    with open(out, "w") as f:
+        f.write(lines[-1] + "\n")
+    MAIN_PARTS[k] = out
+    log(f"main's {main_tip[:9]}: {', '.join(sorted(ids))}'s pace parts measured there: {lines[-1][:300]}")
+    return out
 
 
-def main_owes_parts(scratch, main_tip, moved, run=None, measure=None):
-    """(Stage 873) Where every line of MOVED is a parted experiment's pace parts refused and main's own tip fails them
-    too: those ids kept as main's for SCRATCH (L.PARTS_MAIN_KEPT), said, and owed by main; else nothing."""
+def main_beside(scratch, main_tip, moved, run=None, measure=None):
+    """(Stage 873) Where every line of MOVED is a parted experiment's pace parts refused: main's tip's parts measured
+    (main_parts_figures) and set beside SCRATCH's (L.PARTS_BESIDE), so the check made again blames the merge only for
+    a part worse than main's by more than the margin. Whether they were set (the caller checks once more)."""
     got = [PARTS_FAILED.match(m) for m in moved]
-    if not moved or not all(got):
-        return set()
+    if not moved or not all(got) or scratch in L.PARTS_BESIDE:
+        return False
     ids = {i.strip() for m in got for i in m.group(1).split(",") if i.strip()}
-    failing = (measure or main_parts_fail)(main_tip, ids, run)
-    if not failing or not ids <= failing:
-        return set()
-    L.PARTS_MAIN_KEPT.setdefault(scratch, set()).update(ids)
-    if not DRY and measure is None:  # (told once by tip: the ledger finds nothing twice)
-        subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "errors.py"), "report",
-                        f"main: {', '.join(sorted(ids))}: pace parts over the record's (a train's check, Stage 873)",
-                        "Watch"], cwd=ROOT, capture_output=True)  # (one text from tip to tip; Watch finds the owner)
-    log(f"{', '.join(sorted(ids))}: pace's parts over the record's on main's own tip {main_tip[:9]} too: main's failure, "
-        "not this train's (Stage 873; told to the errors' ledger, owed by what landed it); main's parts rows kept, "
-        "no slower figure written")
+    path = (measure or main_parts_figures)(main_tip, ids, run)
+    if not path:
+        return False
+    L.PARTS_BESIDE[scratch] = path
+    log(f"{', '.join(sorted(ids))}: pace's parts refused: checked again beside main's own tip {main_tip[:9]}'s (Stage 873)")
+    return True
+
+
+def main_owes_told(scratch, main_tip, report=None):
+    """(Stage 873) The parts a check beside main's found main's own (L.PARTS_MAIN_OWN): logged with main's tip and
+    their figures, and told to the errors' ledger once a text (Watch finds the owner); main's rows were kept."""
+    own = L.PARTS_MAIN_OWN.pop(scratch, [])
+    if not own:
+        return []
+    log(f"main's own tip {main_tip[:9]}: {'; '.join(own)[:400]}: main's failure, not this train's; main's rows kept")
+    ids = sorted({o.split(" part ")[0] for o in own})
+    what = f"main: {', '.join(ids)}: pace parts over the record's (a train's check, Stage 873)"
+    if report:
+        report(what)
+    elif not DRY:
+        subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "errors.py"), "report", what, "Watch"],
+                       cwd=ROOT, capture_output=True)
     return ids
 
 
@@ -1477,8 +1493,8 @@ def points_once(scratch, main_tip, carried, doubt, marked, run=None, hold=None, 
     if not moved:  # (a record made again made its points on this build too)
         stale, moved = L.points_checked(scratch, [i for i in points if i not in made], run, hold, build=False,
                                         who=trains)
-    if moved and main_owes_parts(scratch, main_tip, moved, run, measure):  # (Stage 873) main's own: once again without
-        sh("reset", "--hard", "-q", cwd=scratch)  # those parts
+    if moved and main_beside(scratch, main_tip, moved, run, measure):  # (Stage 873) once again, beside main's tip's
+        sh("reset", "--hard", "-q", cwd=scratch)
         made, moved = L.records_remade(scratch, trains, records, run=run, commit=False, build=False,
                                        sides=(main_tip, *[e["tip"] for e, _ in carried])) if records else ([], [])
         if not moved:
@@ -1487,6 +1503,7 @@ def points_once(scratch, main_tip, carried, doubt, marked, run=None, hold=None, 
     if moved:
         sh("reset", "--hard", "-q", cwd=scratch)
         return tip, moved
+    main_owes_told(scratch, main_tip)
     checked = f"the train {tip[:9]}: " + ", ".join(dict.fromkeys(held + records + points)) + f" on its tip ({time.time() - t0:.0f} s)"
     what = " and ".join(([f"{', '.join(made)}'s records"] if made else [])
                         + ([f"{', '.join(stale)}'s points and pace parts"] if stale else []))
@@ -5150,21 +5167,29 @@ def self_test_869():
 
 
 def self_test_873():
-    """(Stage 873) A train blamed for pace parts only where main's own tip holds them."""
+    """(Stage 873) A train's refused pace parts checked again beside main's own tip's; main's own told once a text."""
     import contextlib
     import io
     moved = ["alum, solubility: pace's parts not made: of the record's; part 1: at 100x: work_all 1.38 of the record's"]
+    asked = []
     with contextlib.redirect_stdout(io.StringIO()):
-        L.PARTS_MAIN_KEPT.clear()
-        assert main_owes_parts("S", "M", moved, measure=lambda m, ids, run: {"alum", "solubility"}) == {"alum", "solubility"}
-        assert L.parts_to_make("S", ["alum", "ksp", "solubility"]) == ["ksp"]
-        L.PARTS_MAIN_KEPT.clear()
-        assert main_owes_parts("S", "M", moved, measure=lambda m, ids, run: set()) == set(), "main holds: the train's"
-        assert main_owes_parts("S", "M", moved, measure=lambda m, ids, run: None) == set(), "not known: the train's"
-        assert main_owes_parts("S", "M", moved, measure=lambda m, ids, run: {"alum"}) == set(), "solubility the train's"
-        assert main_owes_parts("S", "M", moved + ["x: the golden record moved"], measure=lambda *a: {"alum", "solubility"}) == set()
-        assert not L.PARTS_MAIN_KEPT
-    assert L.parts_to_make("S", ["alum"]) == ["alum"]
+        L.PARTS_BESIDE.clear()
+        assert main_beside("S", "M", moved, measure=lambda m, ids, run: asked.append(sorted(ids)) or "f.json")
+        assert L.PARTS_BESIDE == {"S": "f.json"} and asked == [["alum", "solubility"]]
+        assert not main_beside("S", "M", moved, measure=lambda *a: "g.json"), "once a scratch"
+        L.PARTS_BESIDE.clear()
+        assert not main_beside("S", "M", moved, measure=lambda *a: None) and not L.PARTS_BESIDE, "not known: as before"
+        assert not main_beside("S", "M", moved + ["x: the golden record moved"], measure=lambda *a: "f.json")
+        assert not main_beside("S", "M", [], measure=lambda *a: "f.json")
+        assert L.parts_argv("T", "tool", ["alum"])[-1] == "alum"
+        L.PARTS_BESIDE["T"] = "f.json"
+        assert L.parts_argv("T", "tool", ["alum"])[-2:] == ["--beside", "f.json"]
+        L.parts_said("T", "check_pace: main's own: alum part 1: work_all 1.38 of the record's (x)\ncheck_pace: alum: 4 parts")
+        told = []
+        assert main_owes_told("T", "M", told.append) == ["alum"] and told == [
+            "main: alum: pace parts over the record's (a train's check, Stage 873)"], told
+        assert main_owes_told("T", "M", told.append) == [] and len(told) == 1
+        L.PARTS_BESIDE.clear()
 
 
 def self_test_814():

@@ -821,15 +821,22 @@ def records_run(argv, cwd):
     return r.returncode, (r.stdout + r.stderr).strip()
 
 
-# (Stage 873, docs/TDD_873_PACE_BEYOND_MAIN.md; the inbox's A on q495) the parted experiments whose pace parts main's
-# own tip fails too, for a scratch: their parts not made on it, main's rows kept (no slower figure written); main's
-# failure is its own, told to its owner, and a merge is blamed only for what it adds (Stage 337's rule, for pace)
-PARTS_MAIN_KEPT = {}  # scratch -> {experiment ids}
+# (Stage 873, docs/TDD_873_PACE_BEYOND_MAIN.md; the inbox's A on q495) main's tip's pace parts for a scratch
+# (check_pace.py --parts-figures' JSON, a path): its parts made beside them, a part over its record's where main's is
+# as dear is main's own (`main's own:` lines, kept here for the train to tell), a part worse than main's the merge's
+PARTS_BESIDE = {}  # scratch -> path
+PARTS_MAIN_OWN = {}  # scratch -> [lines]
 
 
-def parts_to_make(scratch, ids):
-    kept = PARTS_MAIN_KEPT.get(scratch) or set()
-    return [i for i in ids if i not in kept]
+def parts_argv(scratch, tool, ids):
+    beside = PARTS_BESIDE.get(scratch)
+    return [sys.executable, "-I", "tools/check_pace.py", "--make-parts", tool, *ids] + (["--beside", beside] if beside else [])
+
+
+def parts_said(scratch, said):
+    own = [l.split("main's own: ", 1)[1] for l in (said or "").splitlines() if "main's own: " in l]
+    if own:
+        PARTS_MAIN_OWN.setdefault(scratch, []).extend(own)
 
 
 def points_checked(scratch, doubt, run=None, hold=None, build=True, who=None):
@@ -855,10 +862,10 @@ def points_checked(scratch, doubt, run=None, hold=None, build=True, who=None):
                                lambda: run([tool, "verify", *stale, "--record", "bench/verify", "--approved"], scratch), who):
         return stale, [f"{', '.join(stale)}: the golden record moved beyond its readings' resolution on the merged "
                        f"build: {said[-300:]}"]
-    parts = parts_to_make(scratch, stale)  # (Stage 873)
-    code, said = run([sys.executable, "-I", "tools/check_pace.py", "--make-parts", tool, *parts], scratch) if parts else (0, "")
+    code, said = run(parts_argv(scratch, tool, stale), scratch)  # (Stage 873)
     if code != 0:
-        return stale, [f"{', '.join(parts)}: pace's parts not made: {said[-300:]}"]
+        return stale, [f"{', '.join(stale)}: pace's parts not made: {said[-300:]}"]
+    parts_said(scratch, said)
     return stale, []
 
 
@@ -1038,11 +1045,12 @@ def records_remade(scratch, branch, ids, run=None, commit=True, sides=(), build=
             code, said = run([sys.executable, "-I", "tools/check_pace.py", "--update", survey], scratch)
         if code != 0:
             return ids, [f"{', '.join(paced)}: the pace floor not made: {said[-300:]}"]
-        split = parts_to_make(scratch, [i for i in paced if json_in(scratch, "bench/verify/parts.json").get(i, 1) > 1])
+        split = [i for i in paced if json_in(scratch, "bench/verify/parts.json").get(i, 1) > 1]
         if split:
-            code, said = run([sys.executable, "-I", "tools/check_pace.py", "--make-parts", tool, *split], scratch)
+            code, said = run(parts_argv(scratch, tool, split), scratch)  # (Stage 873)
             if code != 0:
                 return ids, [f"{', '.join(split)}: pace's parts not made: {said[-300:]}"]
+            parts_said(scratch, said)
     shares_pending(scratch, ids, f"its record made again on the merged build ({branch})")
     if commit:
         git("add", *[f for f in ("bench/verify", "data/pace.json", "data/times.json")
