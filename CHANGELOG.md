@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 1046; citations batch 1: liquids, solutions, walls and instruments cited by id)
+
+- `docs/TDD_1046_CITATIONS_BATCH_1.md`. No number in data/ changes, no behaviour of the lab, and no record moves.
+- 108 entries migrated (89 cite works, 19 none); 153 works added (70 with a Crossref-checked DOI); 655 entries left.
+- A work must be findable (a DOI or URL; a journal with volume or pages; a publisher or number; or the work it was read
+  through), its id's year its own; access may be "unstated".
+
 ## Unreleased (2026-12-23, Stage 1040; the works the game cites, in one registry)
 
 - `docs/TDD_1040_REFERENCES.md`. No number in data/ changes, no behaviour of the lab, and no record moves.

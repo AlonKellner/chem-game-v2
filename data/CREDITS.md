@@ -580,5 +580,158 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 
 (Written from `references.json`: each work a data/sources.json entry cites by id.)
 
+- [antonpaar2026dma35] Anton Paar GmbH (2026). DMA 35 Instruction Manual (E28IB002EN-N). (accessed 2026-12-14)
+- [archer1990dielectric] Archer; Wang (1990). The Dielectric Constant of Water and Debye-Hückel Limiting Law Slopes. Journal of Physical and Chemical Reference Data 19, 371-411. https://doi.org/10.1063/1.555853
+- [assael2006metals] Assael; et al. (2006). Reference Data for the Density and Viscosity of Liquid Aluminum and Liquid Iron. Journal of Physical and Chemical Reference Data 35, 285-300. https://doi.org/10.1063/1.2149380
+- [assael2012viscosity] Assael; et al. (2012). Reference Data for the Density and Viscosity of Liquid Cadmium, Cobalt, Gallium, Indium, Mercury, Silicon, Thallium, and Zinc. Journal of Physical and Chemical Reference Data 41, 033101. https://doi.org/10.1063/1.4729873
+- [assael2013ethanol] Assael; et al. (2013). Reference Correlation of the Thermal Conductivity of Ethanol from the Triple Point to 600 K and up to 245 MPa. Journal of Physical and Chemical Reference Data 42, 023102. https://doi.org/10.1063/1.4797368
+- [astin1999finger] Astin (1999). Finger Force Capability. Virginia Tech.
+- [atago2026nar1t] ATAGO Co., Ltd. (2026). Abbe refractometer NAR-1T LIQUID (Cat. No. 1211), catalogue page. (accessed 2026-12-14)
+- [atago2026nar2t] ATAGO Co., Ltd. (2026). NAR-2T instruction manual. (accessed 2026-12-14)
+- [belltaber1908copper] Bell; Taber (1908). [Solubility of copper sulfate in sulfuric acid].
+- [below1958thiocyanate] Below; Connick; Coppel (1958). Kinetics of the Formation of the Ferric Thiocyanate Complex. Journal of the American Chemical Society 80, 2961-2967. https://doi.org/10.1021/ja01545a015
+- [beysens2006breath] Beysens (2006). Dew nucleation and growth. Comptes Rendus. Physique 7, 1082-1100. https://doi.org/10.1016/j.crhy.2006.10.020
+- [blairs2007sound] Blairs (2007). Review of data for velocity of sound in pure liquid metals and metalloids. International Materials Reviews 52, 321-344. https://doi.org/10.1179/174328007x212490
+- [boleve2007conductivity] Boleve; et al. (2007). Streaming potentials of granular media: Influence of the Dukhin and Reynolds numbers. Journal of Geophysical Research: Solid Earth 112, B08204. https://doi.org/10.1029/2006jb004673
+- [boudreau1997models] Boudreau (1997). Diagenetic Models and Their Implementation.
+- [buck2002ph] Buck (2002). Measurement of pH. Definition, standards, and procedures (IUPAC Recommendations 2002). Pure and Applied Chemistry 74, 2169-2200. https://doi.org/10.1351/pac200274112169
+- [calex2026emissivity] Calex (2026). [Infrared thermometry emissivity table].
+- [cantrel1997iodine] Cantrel; Chaouche; Chopin-Dumas (1997). Diffusion Coefficients of Molecular Iodine in Aqueous Solutions. Journal of Chemical & Engineering Data 42, 216-220. https://doi.org/10.1021/je960178u
+- [chase1998janaf] Chase (1998). NIST-JANAF Thermochemical Tables, 4th edition. https://janaf.nist.gov
+- [chemeo2026sucrose] Chemeo (2026). Sucrose - Water mixture data. https://www.chemeo.com/mid/11-166-f/Sucrose_Water (accessed 2026-12-23)
+- [chretien1929nacl] Chrétien (1929). [The system NaCl-Na2SO4-water].
+- [ciddor1996refractive] Ciddor, P. E. (1996). Refractive index of air: new equations for the visible and near infrared. Applied Optics 35, 1566. https://doi.org/10.1364/ao.35.001566
+- [cie2007led] Commission Internationale de l'Eclairage (2007). CIE 127:2007, Measurement of LEDs (CIE 127:2007).
+- [clever1987mercury] Clever (1987). Mercury in liquids, compressed gases, molten salts and other elements. 29. Pergamon Press.
+- [cohenadad1991caesium] Cohen-Adad (1991). IUPAC Solubility Data Series, volume 47. 47. Pergamon Press.
+- [coolprop2026thermophysical] CoolProp (2026). CoolProp. (version 8.1.0).
+- [coorstek2008ceramic] CoorsTek (2008). Ceramic material properties.
+- [corrin1947salts] Corrin; Harkins (1947). The effect of salts on the critical concentration for the formation of micelles of colloidal electrolytes. Journal of the American Chemical Society 69(3), 683-688. https://doi.org/10.1021/ja01195a065
+- [crc1988handbook] CRC Press (1988). CRC Handbook of Chemistry and Physics, 69th edition.
+- [crc2003handbook] CRC Press (2003). CRC Handbook of Chemistry and Physics, 84th edition.
+- [darrall1968triiodide] Darrall; Oldham (1968). The diffusion coefficients of the tri-iodide ion in aqueous solutions. Journal of the Chemical Society A: Inorganic, Physical, Theoretical, 2584. https://doi.org/10.1039/j19680002584
+- [dupont2020filmtec] DuPont (2020). DuPont FilmTec BW30-400 Product Data Sheet (45-D01505-en Rev. 4). https://cdn.shopify.com/s/files/1/0529/9529/3345/files/RO-FilmTec-BW30-400-PDS-45-D01505-en.pdf
+- [dwk2015duran] DWK Life Sciences (2015). DURAN technical information (DURAN 09, version 5.2.2). (version 5.2.2).
+- [elworthy1966cmc] Elworthy; Mysels (1966). [CMC of sodium dodecyl sulfate at 25 C].
+- [estradabaltazar2003acetone] Estrada-Baltazar (2003). Experimental Densities and Excess Volumes for Binary Mixtures Containing Propionic Acid, Acetone, and Water from 283.15 K to 323.15 K at Atmospheric Pressure. Journal of Chemical & Engineering Data 48, 1425-1431. https://doi.org/10.1021/je030102f
+- [flockhart1961cmc] Flockhart (1961). [CMC of sodium dodecyl sulfate with temperature].
+- [fluke2017emissivity] Fluke Process Instruments (2017). Emissivity values for common materials; Emissivity of metals.
+- [fluke2026model115] Fluke (2026). [Fluke 115 specifications (product page and 114-117 data sheet)].
+- [fluke2026series170] Fluke (2026). Fluke 175/177/179 User's Manual.
+- [foote1915copper] Foote (1915). [Solubility of copper sulfate in sulfuric acid (1915, 1919)].
+- [fowkes1964attractive] Fowkes, F. M. (1964). Attractive forces at interfaces. Industrial & Engineering Chemistry 56, 40-52. https://doi.org/10.1021/ie50660a008
+- [fpe2016sucrose] Elsevier (2016). [Water activity of sucrose solutions at 298.15 K]. Fluid Phase Equilibria. https://doi.org/10.1016/j.fluid.2016.12.024
+- [galleguillos2003solubility] Galleguillos; Taboada; Graber (2003). Compositions, Densities, and Refractive Indices of Potassium Chloride + Ethanol + Water and Sodium Chloride + Ethanol + Water Solutions at (298.15 and 313.15) K. Journal of Chemical & Engineering Data 48, 405-410. https://doi.org/10.1021/je020173z
+- [gallup2018mercury] Gallup (2018). The behavior of mercury in water, alcohols, monoethylene glycol and triethylene glycol II. Elemental mercury solubility in alcohols, ethers and acetone; gas plant mercury distribution; and speciation in monoethylene glycol solution. Fluid Phase Equilibria 477, 58-61. https://doi.org/10.1016/j.fluid.2018.08.014
+- [ginzburg1963frictional] Ginzburg; Katchalsky (1963). The Frictional Coefficients of the Flows of Non-Electrolytes Through Artificial Membranes. The Journal of General Physiology 47, 403-418. https://doi.org/10.1085/jgp.47.2.403
+- [goldberg1981activity] Goldberg (1981). Evaluated activity and osmotic coefficients for aqueous solutions: thirty-six uni-bivalent electrolytes. Journal of Physical and Chemical Reference Data 10, 671-764. https://doi.org/10.1063/1.555646
+- [hamer1970conductance] Hamer; DeWane (1970). Electrolytic conductance and the conductances of the halogen acids in water (NSRDS-NBS 33). https://nvlpubs.nist.gov
+- [hamer1972activity] Hamer; Wu (1972). Osmotic Coefficients and Mean Activity Coefficients of Uni-univalent Electrolytes in Water at 25°C. Journal of Physical and Chemical Reference Data 1, 1047-1100. https://doi.org/10.1063/1.3253108
+- [harper1913thermometer] Harper (1913). Thermometric lag. Bulletin of the Bureau of Standards 8(4), 659. https://doi.org/10.6028/bulletin.201
+- [harvie1984mineral] Harvie; Moller; Weare (1984). The prediction of mineral solubilities in natural waters: The Na-K-Mg-Ca-H-Cl-SO4-OH-HCO3-CO3-CO2-H2O system to high ionic strengths at 25°C. Geochimica et Cosmochimica Acta 48, 723-751. https://doi.org/10.1016/0016-7037(84)90098-x
+- [hayduk1982diffusion] Hayduk; Minhas (1982). Correlations for prediction of molecular diffusivities in liquids. The Canadian Journal of Chemical Engineering 60(2), 295-299. https://doi.org/10.1002/cjce.5450600213
+- [hefter1989water] Hefter (1989). IUPAC Solubility Data Series, volume 37 (hydrocarbons with water). Pergamon.
+- [heyrovska2016mercury] Heyrovska, R. (2016). Communication—A Linear Equation Relating Interfacial Tension and Isotension Potentials to Describe Asymmetry in Electrocapillary Curves. Journal of The Electrochemical Society 163, H639-H641. https://doi.org/10.1149/2.0301608jes
+- [ho1972conductivity] Ho; Powell; Liley (1972). Thermal Conductivity of the Elements. Journal of Physical and Chemical Reference Data 1, 279-421. https://doi.org/10.1063/1.3253100
+- [hoffler2017copper] Höffler (2017). [Pitzer parameters of copper sulfate solutions (Table 11)].
+- [holler1916solubility] Holler; Peffer (1916). Relation between composition and density of aqueous solutions of copper sulphate and sulphuric acid. Bulletin of the Bureau of Standards 13, 273. https://doi.org/10.6028/bulletin.301
+- [holman1994mercury] Holman; ten Seldam (1994). A Critical Evaluation of the Thermophysical Properties of Mercury. Journal of Physical and Chemical Reference Data 23, 807-827. https://doi.org/10.1063/1.555952
+- [huber2004dodecane] Huber; Laesecke; Perkins (2004). Transport Properties ofn-Dodecane. Energy & Fuels 18, 968-975. https://doi.org/10.1021/ef034109e
+- [huber2009viscosity] Huber (2009). New International Formulation for the Viscosity of H2O. Journal of Physical and Chemical Reference Data 38, 101-125. https://doi.org/10.1063/1.3088050
+- [iapws2024ionization] International Association for the Properties of Water and Steam (2024). IAPWS R11-24: release on the ionization constant of water (IAPWS R11-24).
+- [iida2015metals] Iida; Guthrie (2015). The Thermophysical Properties of Metallic Liquids.
+- [ingham1928solubility] Ingham (1928). [Solubility of sodium chloride in hydrochloric acid].
 - [iso1998borosilicate] International Organization for Standardization (1998). Borosilicate glass 3.3 — Properties (ISO 3585:1998).
+- [janssen2006transport] Janssen; Warmoeskerken (2006). Transport phenomena data companion.
+- [jasper1972tension] Jasper (1972). The Surface Tension of Pure Liquid Compounds. Journal of Physical and Chemical Reference Data 1, 841-1010. https://doi.org/10.1063/1.3253106
+- [jced2006sucrose] American Chemical Society (2006). [Taylor-dispersion diffusion coefficients of aqueous sucrose at 298.15 K]. Journal of Chemical & Engineering Data. https://doi.org/10.1021/je0602061
+- [jones1933conductance] Jones; Bradshaw (1933). The Measurement of the Conductance of Electrolytes. V. A Redetermination of the Conductance of Standard Potassium Chloride Solutions in Absolute Units. Journal of the American Chemical Society 55, 1780-1800. https://doi.org/10.1021/ja01332a005
+- [jones1992water] Jones, F. E.; Harris, G. L. (1992). ITS-90 density of water formulation for volumetric standards calibration. Journal of Research of the National Institute of Standards and Technology 97, 335. https://doi.org/10.6028/jres.097.013
+- [kamihama2012vle] Kamihama; et al. (2012). Isobaric Vapor–Liquid Equilibria for Ethanol + Water + Ethylene Glycol and Its Constituent Three Binary Systems. Journal of Chemical & Engineering Data 57, 339-344. https://doi.org/10.1021/je2008704
+- [katchalsky1968membrane] Katchalsky (1968). Thermodynamic treatment of membrane transport. Pure and Applied Chemistry 16(2-3), 229-262. https://doi.org/10.1351/pac196816020229
+- [kell1975water] Kell, G. S. (1975). Density, thermal expansivity, and compressibility of liquid water from 0 to 150 C: correlations and tables for atmospheric pressure and saturation reviewed and expressed on 1968 temperature scale. Journal of Chemical & Engineering Data 20, 97-105. https://doi.org/10.1021/je60064a005
+- [kingbright2026wp7113id] Kingbright (2026). WP7113ID datasheet (DSAF0012 Rev V.14A). https://kingbrightusa.com
+- [korad2026ka3000] Korad (2026). Korad KA3000 series datasheet.
+- [koutian2017cyclohexane] Koutian; et al. (2017). Reference Correlation of the Thermal Conductivity of Cyclohexane from the Triple Point to 640 K and up to 175 MPa. Journal of Physical and Chemical Reference Data 46, 013102. https://doi.org/10.1063/1.4974325
+- [krumgalz1996volumetric] Krumgalz; Pogorelsky; Pitzer (1996). Volumetric properties of single aqueous electrolytes from zero to saturation concentration at 298.15 K represented by Pitzer's ion-interaction equations. Journal of Physical and Chemical Reference Data 25, 663-689. https://doi.org/10.1063/1.555981
+- [ku2005vle] Ku; Tu (2005). Isobaric vapor–liquid equilibria for mixtures of acetone, ethanol, and 2,2,4-trimethylpentane at 101.3kPa. Fluid Phase Equilibria 231, 99-108. https://doi.org/10.1016/j.fluid.2005.01.007
+- [lebas1915volumes] Le Bas (1915). The Molecular Volumes of Liquid Chemical Compounds.
+- [leitner2017aluminium] Leitner; et al. (2017). Thermophysical Properties of Liquid Aluminum. Metallurgical and Materials Transactions A 48, 3036-3045. https://doi.org/10.1007/s11661-017-4053-6
+- [lemmon2004air] Lemmon; Jacobsen (2004). Viscosity and Thermal Conductivity Equations for Nitrogen, Oxygen, Argon, and Air. International Journal of Thermophysics 25, 21-69. https://doi.org/10.1023/b:ijot.0000022327.04529.f3
+- [lemmon2004dodecane] Lemmon; Huber (2004). Thermodynamic Properties ofn-Dodecane. Energy & Fuels 18, 960-967. https://doi.org/10.1021/ef0341062
+- [lemmon2006acetone] Lemmon; Span (2006). Short Fundamental Equations of State for 20 Industrial Fluids. Journal of Chemical & Engineering Data 51, 785-850. https://doi.org/10.1021/je050186n
+- [leonard2026slide] Leonard; Vandewalle (2026). [Sliding of dew drops on a vertical glass slide]. https://arxiv.org/abs/2602.17390
+- [li1974diffusion] Li; Gregory (1974). [Diffusion of ions in sea water and in deep-sea sediments]. Geochim. Cosmochim. Acta 38, 703.
+- [li2018vle] Li (2018). [Isobaric vapour-liquid equilibria of ethanol and cyclohexane]. Fluid Phase Equilib. 476, 103.
+- [lienhard2024heat] Lienhard; Lienhard (2024). A Heat Transfer Textbook, 6th edition (version 6.00). https://ahtt.mit.edu
+- [lietzke1963harned] Lietzke; Stoughton (1963). [Harned's-rule treatment of HCl-NaCl mixtures (Table IV)] (ORNL-3471). Oak Ridge National Laboratory.
+- [linke1965solubilities] Linke (1965). Solubilities of Inorganic and Metal-Organic Compounds, volume II. American Chemical Society.
+- [macinnes1939electrochemistry] MacInnes (1939). The Principles of Electrochemistry. Reinhold. https://archive.org/details/dli.ernet.474912
+- [malmberg1956dielectric] Malmberg; Maryott (1956). Dielectric constant of water from 0 to 100 C. Journal of Research of the National Bureau of Standards 56(1), 1. https://doi.org/10.6028/jres.056.001
+- [marcus1991ionic] Marcus (1991). Thermodynamics of solvation of ions. Part 5.—Gibbs free energy of hydration at 298.15 K. J. Chem. Soc., Faraday Trans. 87, 2995-2999. https://doi.org/10.1039/ft9918702995
+- [marcus2012hydronium] Marcus (2012). Ions in water and biophysical implications. Springer. https://doi.org/10.1007/978-94-007-4647-3
+- [marelac2026] CRAN (2026). marelac (R package).
+- [mcdowell2000iodine] McDowell (2000). The Distribution Constant of Iodine between Aqueous and Organic Phases. Journal of Chemical Education 77, 1213. https://doi.org/10.1021/ed077p1213
+- [mejia2008vle] Mejia; et al. (2008). Vapor–liquid equilibria and interfacial tensions for the ternary system acetone+2,2′-oxybis[propane]+cyclohexane and its constituent binary systems. Fluid Phase Equilibria 270, 75-86. https://doi.org/10.1016/j.fluid.2008.06.006
+- [merck2026iodine] Merck (2026). Iodine, product page MDA_CHEM-104760.
+- [mikron2026emissivity] Mikron (2026). [Infrared thermometry emissivity table].
+- [millero2007activity] Millero; Pierrot (2007). The activity coefficients of Fe(III) hydroxide complexes in NaCl and NaClO4 solutions. Geochimica et Cosmochimica Acta 71, 4825-4833. https://doi.org/10.1016/j.gca.2007.08.005
+- [mills2006tension] Mills; Su (2006). Review of surface tension data for metallic elements and alloys: Part 1 – Pure metals. International Materials Reviews 51, 329-351. https://doi.org/10.1179/174328006x102510
+- [mohsennia2013permittivity] Mohsen-Nia; Amiri (2013). Measurement and modelling of static dielectric constants of aqueous solutions of methanol, ethanol and acetic acid at T= 293.15 K and 91.3 kPa. The Journal of Chemical Thermodynamics 57, 67-70. https://doi.org/10.1016/j.jct.2012.08.009
+- [mukerjee1971cmc] Mukerjee; Mysels (1971). Critical Micelle Concentrations of Aqueous Surfactant Systems (NSRDS-NBS 36). https://nvlpubs.nist.gov
+- [mulero2012tension] Mulero; Cachadiña; Parra (2012). Recommended Correlations for the Surface Tension of Common Fluids. Journal of Physical and Chemical Reference Data 41, 043105. https://doi.org/10.1063/1.4768782
+- [mysels1965cmc] Mysels (1965). [CMC of sodium dodecyl sulfate in 0.2 M salt].
+- [nist2026thermoml] National Institute of Standards and Technology (2026). NIST/TRC ThermoML Archive. https://doi.org/10.18434/mds2-2422 (accessed 2026-11-28)
+- [nist2026webbook] National Institute of Standards and Technology (2026). NIST Chemistry WebBook, NIST Standard Reference Database 69. https://webbook.nist.gov (accessed 2026-11-15)
+- [oecdnea2015lbe] OECD Nuclear Energy Agency (2015). Handbook on Lead-bismuth Eutectic Alloy and Lead Properties, Materials Compatibility, Thermal-hydraulics and Technologies, 2015 edition (NEA No. 7268).
+- [oiml2004d28] International Organization of Legal Metrology (2004). Conventional value of the result of weighing in air (OIML D 28) (OIML D 28).
+- [okamoto2019membrane] Okamoto; Lienhard (2019). How RO membrane permeability and other performance factors affect process cost and energy use: a review. Desalination 470, 114064. https://doi.org/10.1016/j.desal.2019.07.004
+- [omega2026emissivity] Omega (2026). [Infrared thermometry emissivity table].
+- [osborne1913ethanol] Osborne; McKelvy; Bearce (1913). Density and thermal expansion of ethyl alcohol and of its mixtures with water. Bulletin of the Bureau of Standards 9, 327. https://doi.org/10.6028/bulletin.215
+- [phreeqc2026pitzer] U.S. Geological Survey (2026). PHREEQC version 3 databases (pitzer.dat, phreeqc.dat). https://github.com/usgs-coupled/phreeqc3 (accessed 2026-11-27)
+- [pitzer1973thermodynamics] Pitzer; Mayorga (1973). Thermodynamics of electrolytes. II. Activity and osmotic coefficients for strong electrolytes with one or both ions univalent. The Journal of Physical Chemistry 77, 2300-2308. https://doi.org/10.1021/j100638a009
+- [pitzer1974electrolytes] Pitzer; Mayorga (1974). Thermodynamics of electrolytes. III. Activity and osmotic coefficients for 2?2 electrolytes. Journal of Solution Chemistry 3, 539-546. https://doi.org/10.1007/bf00648138
+- [pitzer1977sulfuric] Pitzer; Roy; Silvester (1977). Thermodynamics of electrolytes. 7. Sulfuric acid. Journal of the American Chemical Society 99(15), 4930-4936. https://doi.org/10.1021/ja00457a008
+- [pitzer1991activity] Pitzer (1991). Activity Coefficients in Electrolyte Solutions, 2nd edition. CRC Press.
+- [pubchem2026hsdb] National Center for Biotechnology Information (2026). PubChem: Hazardous Substances Data Bank records. (accessed 2026-12-17)
+- [pytzer2026] pytzer (2026). pytzer.
+- [rehfeld1967adsorption] Rehfeld (1967). Adsorption of sodium dodecyl sulfate at various hydrocarbon-water interfaces. The Journal of Physical Chemistry 71(3), 738-745. https://doi.org/10.1021/j100862a039
+- [reinders1947vle] Reinders; de Minjer (1947). Vapour‐liquid equilibria in ternary systems. VI. The system water‐acetone‐chloroform. Recueil des Travaux Chimiques des Pays-Bas 66, 573-604. https://doi.org/10.1002/recl.19470660906
+- [robinson1959electrolyte] Robinson; Stokes (1959). Electrolyte Solutions.
+- [roobottom1999radii] Roobottom (1999). Thermochemical Radii of Complex Ions. Journal of Chemical Education 76(11), 1570. https://doi.org/10.1021/ed076p1570
+- [sakai1987cuprophan] Sakai (1987). Structural analysis of hollow fiber dialysis membranes for clinical use. JOURNAL OF CHEMICAL ENGINEERING OF JAPAN 20, 351-356. https://doi.org/10.1252/jcej.20.351
+- [schott2026duran] SCHOTT (2026). DURAN borosilicate glass 3.3, technical details. https://schott.com (accessed 2026-12-22)
+- [schroeder2014ethanol] Schroeder; Penoncello; Schroeder (2014). A Fundamental Equation of State for Ethanol. Journal of Physical and Chemical Reference Data 43, 043102. https://doi.org/10.1063/1.4895394
+- [schwartz1966contact] Schwartz, A. M.; Ellison, A. H. (1966). The effect of surface contamination on contact angles and surface potentials (NASA CR-54708). https://ntrs.nasa.gov/api/citations/19660012439/downloads/19660012439.pdf
+- [seward2005glass] Seward; Vascott (2005). High temperature glass melt property database. American Ceramic Society.
+- [shaw2006hydrocarbons] Shaw; Maczynski (2006). IUPAC-NIST Solubility Data Series. 81. Hydrocarbons with Water and Seawater—Revised and Updated. Part 10. C11 and C12 Hydrocarbons with Water. Journal of Physical and Chemical Reference Data 35, 153-203. https://doi.org/10.1063/1.2134730
+- [shedlovsky1932conductance] Shedlovsky (1932). An equation for electrolytic conductance. Journal of the American Chemical Society 54, 1405-1411. https://doi.org/10.1021/ja01343a019
+- [silvester1978derivatives] Silvester; Pitzer (1978). Thermodynamics of electrolytes. X. Enthalpy and the effect of temperature on the activity coefficients. Journal of Solution Chemistry 7, 327-337. https://doi.org/10.1007/bf00662893
+- [simoes2017radii] Simoes (2017). Estimation of the thermochemical radii and ionic volumes of complex ions. Inorganic Chemistry 56, 7566-7573. https://doi.org/10.1021/acs.inorgchem.7b01205
+- [sotiriadou2023ethanol] Sotiriadou; et al. (2023). Reference Correlation for the Viscosity of Ethanol from the Triple Point to 620 K and Pressures Up to 102 MPa. International Journal of Thermophysics 44, 31. https://doi.org/10.1007/s10765-022-03149-z
+- [sotiriadou2024acetone] Sotiriadou (2024). Reference Correlations of the Viscosity and Thermal Conductivity of Acetone from the Triple Point to High Temperatures and Pressures. International Journal of Thermophysics 46(1). https://doi.org/10.1007/s10765-024-03465-6
+- [spie2012contact] SPIE (2012). [Contact angle of water on borosilicate slides as received]. Proc. SPIE 8351, 83512N.
+- [squire1979hydrodynamics] Squire, P. G.; Himmel, M. E. (1979). Hydrodynamics and protein hydration. Archives of Biochemistry and Biophysics 196, 165-177. https://doi.org/10.1016/0003-9861(79)90563-0
+- [staples1981activity] Staples (1981). Activity and osmotic coefficients of aqueous sulfuric acid at 298.15 K. Journal of Physical and Chemical Reference Data 10, 779-798. https://doi.org/10.1063/1.555648
+- [tariq2014cyclohexane] Tariq; et al. (2014). Reference Correlation of the Viscosity of Cyclohexane from the Triple Point to 700 K and up to 110 MPa. Journal of Physical and Chemical Reference Data 43, 033101. https://doi.org/10.1063/1.4891103
+- [thanh2019streaming] Thanh; et al. (2019). [Glass bead packs' porosity and formation factor]. Geophys. J. Int. 219, 866-876. https://arxiv.org/abs/1908.10601
+- [toolbox2026airviscosity] Engineering ToolBox (2026). Air - Dynamic and Kinematic Viscosity. (accessed 2026-11-27)
+- [toolbox2026dielectric] Engineering ToolBox (2026). [Table of liquids' dielectric constants]. (accessed 2026-11-28)
+- [urbinavillalba2013charge] Urbina-Villalba; Di Scipio; García-Valera (2013). [Charge of surfactant-covered oil drops]. https://arxiv.org/abs/1401.1088
+- [urrejola2011copper] Urrejola; Sanchez; Hervello (2011). Solubilities of Sodium, Potassium, and Copper(II) Sulfates in Ethanol−Water Solutions. Journal of Chemical & Engineering Data 56, 2687-2691. https://doi.org/10.1021/je100979d
+- [uspatent2019fowkes] United States Patent and Trademark Office (2019). US patent 10,233,334 (US 10233334).
+- [uspatent2021syringe] United States Patent and Trademark Office (2021). US patent 11007299 B2 (US 11007299 B2).
+- [verhoeckx1987adsorption] Verhoeckx; de Bruyn; Overbeek (1987). On understanding microemulsions. Journal of Colloid and Interface Science 119, 409-421. https://doi.org/10.1016/0021-9797(87)90287-6
+- [vernier2026tmpbta] Vernier (2026). TMP-BTA temperature probe manual.
+- [vo2016needle] Vo (2016). The Biomechanics and Optimization of the Needle-Syringe System for Injecting Triamcinolone Acetonide into Keloids. J. Med. Eng..
 - [wagman1982nbs] Wagman, D. D.; et al. (1982). The NBS tables of chemical thermodynamic properties: selected values for inorganic and C1 and C2 organic substances in SI units. Journal of Physical and Chemical Reference Data 11(Suppl. 2). https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf
+- [warren2019surfactant] Warren; Shin; Stone (2019). Diffusiophoresis in ionic surfactants: effect of micelle formation. Soft Matter 15, 278-288. https://doi.org/10.1039/c8sm01472h
+- [weier2024yamdb] Weier (2024). yamdb (data file metals.yml). https://arxiv.org/abs/2402.10922
+- [white1979fluid] White, F. M. (1979). Fluid Mechanics. McGraw-Hill.
+- [wikipedia2026fusedquartz] Wikipedia (2026). Fused quartz. (accessed 2026-12-22)
+- [wikipedia2026sodalime] Wikipedia (2026). Soda-lime glass. (accessed 2026-12-22)
+- [wilhoit1985alcohols] Wilhoit; Chao; Hall (1985). Thermodynamic Properties of Key Organic Oxygen Compounds in the Carbon Range C1 to C4. Part 1. Properties of Condensed Phases. Journal of Physical and Chemical Reference Data 14, 1-175. https://doi.org/10.1063/1.555747
+- [wilke1955diffusion] Wilke; Chang (1955). Correlation of diffusion coefficients in dilute solutions. AIChE Journal 1(2), 264-270. https://doi.org/10.1002/aic.690010222
+- [williams1955cmc] Williams; Phillips; Mysels (1955). [CMC of sodium dodecyl sulfate with salt].
+- [zhao2006vle] Zhao (2006). [Isobaric vapour-liquid equilibria of ethanol and cyclohexane]. Journal of Chemical & Engineering Data 51, 1755.
+- [zhou2014cyclohexane] Zhou; et al. (2014). An Equation of State for the Thermodynamic Properties of Cyclohexane. Journal of Physical and Chemical Reference Data 43, 043105. https://doi.org/10.1063/1.4900538

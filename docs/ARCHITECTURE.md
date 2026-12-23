@@ -1604,6 +1604,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1001, `docs/TDD_1001_ASKS_COME_COMPLETE.md`) `tools/ask_complete.py`: a sign-off asked complete (the pace held, stamped by check_pace's hold; a screen stage's person-paced test).
 - (Stage 1009, `docs/TDD_1009_THE_TARGET.md`) `tools/efficiency.py`, `make efficiency`: landings per usage week (docs/WORKFLOW.md, "The target").
 - (Stage 1040, `docs/TDD_1040_REFERENCES.md`) `tools/references.py` (ctest `references`): `data/references.json`, the works cited by id (`refs`, `[@id]`); `data/references_todo.json` only shrinks; `cite KEY IDS` migrates an entry.
+- (Stage 1046, `docs/TDD_1046_CITATIONS_BATCH_1.md`) `references.py`'s `findable`: where a reader finds each work; batch 1 migrated (655 left).
 - (Stage 1000, `docs/TDD_1000_TIMES_IN_SCOPE.md`) `tools/records_scope.py times`: the times a branch can move; `make times-record ID=`.
 - (Stage 988, `docs/TDD_988_USER_BUILDS_WHOLE.md`) `tools/slots.py` SLOTS_USER (`user_running`): the user's own run keeps its jobs and runs alone; `tools/inbox.py` `look_ready`.
 - (Stage 888, `docs/TDD_888_HELD_LINES.md`) `native/tests/game/test_held_lines.cpp`: short cases for the lines only long cases ran.

@@ -33,7 +33,9 @@ TODO = os.path.join(ROOT, "data", "references_todo.json")
 SOURCES = os.path.join(ROOT, "data", "sources.json")
 TYPES = ("article-journal", "report", "book", "chapter", "standard", "dataset", "software", "thesis", "webpage",
          "paper-conference", "patent", "manuscript")
-ACCESS = ("open copy", "archive.org mirror", "abstract only", "second-hand", "maker's sheet", "database", "bought", "library")
+ACCESS = ("open copy", "archive.org mirror", "abstract only", "second-hand", "maker's sheet", "database", "bought", "library",
+          "unstated")  # (Stage 1046: "unstated" where the entry never said how it was read; "library" only where it was)
+ONLINE = ("webpage", "dataset", "software")
 ID = re.compile(r"^[a-z][a-z0-9]*[0-9]{4}[a-z0-9]*$")
 DOI = re.compile(r"^10\.\d{4,9}/\S+$")
 CITE = re.compile(r"\[@([a-z][a-z0-9]*[0-9]{4}[a-z0-9]*)\]")  # (an id's own form: `[@id]` in prose is no citation)
@@ -75,6 +77,20 @@ def cited_in_text(roots=CITED_IN, root=ROOT):
     return got
 
 
+def findable(item):
+    """(Stage 1046) Where a reader finds the work: a DOI or URL; a journal's name with its volume or pages; for any other
+    printed work, a publisher, authority or number; or, held second-hand, the work it was read through (its access
+    names it: "second-hand: via ..."). An online work (a web page, a dataset, software) by its publisher, too."""
+    if item.get("DOI") or item.get("URL"):
+        return True
+    if item.get("container-title") and (item.get("volume") or item.get("page")):
+        return True
+    if item.get("type") != "article-journal" and (item.get("publisher") or item.get("authority") or item.get("number")):
+        return True
+    access = (item.get("custom") or {}).get("access", "")
+    return access.startswith("second-hand") and len(access) > len("second-hand: via x")
+
+
 def whole(item):
     """What a reference lacks ([] when whole)."""
     said = []
@@ -91,8 +107,13 @@ def whole(item):
         said.append("no author, publisher or authority")
     if item.get("DOI") and not DOI.match(item["DOI"]):
         said.append(f"DOI {item['DOI']!r} malformed (10.NNNN/...)")
-    if not item.get("DOI") and not item.get("URL") and item.get("type") not in ("book", "standard", "thesis", "chapter"):
-        said.append("no DOI or URL")
+    if not findable(item):
+        said.append("not findable: a DOI or URL; a journal's name with volume or pages; a publisher, authority or number;"
+                    " or, for a work held second-hand, the work it is read through")
+    m = ID.match(item.get("id", ""))
+    year = re.search(r"[0-9]{4}", item.get("id", ""))
+    if m and year and parts[0] and isinstance(parts[0][0], int) and int(year[0]) != parts[0][0]:
+        said.append(f"id's year {year[0]} is not its year {parts[0][0]}")
     access = (item.get("custom") or {}).get("access", "")
     if not any(access.startswith(a) for a in ACCESS):
         said.append(f"custom.access {access!r}: how we hold it, one of {', '.join(ACCESS)}")
@@ -258,11 +279,17 @@ def self_test():
     fires("the list only shrinks", m=[])
     for bad, what in (({"DOI": "doi:10.1/x"}, "malformed"), ({"type": "blog"}, "type 'blog'"), ({"title": ""}, "no title"),
                       ({"issued": {}}, "no year"), ({"author": []}, "no author"), ({"id": "Wagman82"}, "id 'Wagman82'"),
-                      ({"custom": {"access": "somehow"}}, "custom.access"), ({"URL": ""}, "no DOI or URL"),
+                      ({"custom": {"access": "somehow"}}, "custom.access"), ({"URL": "", "container-title": ""}, "not findable"),
+                      ({"issued": {"date-parts": [[1983]]}}, "id's year 1982 is not its year 1983"),
                       ({"custom": {"access": "open copy", "licence": "free"}}, "custom.licence 'free'")):
         broken = {"references": [dict(item, **bad)]}
         fires(what, r=broken, s=sources if "id" not in bad else s2)
     fires("reference wagman1982nbs: twice", r={"references": [item, item]})
+    journal = {k: v for k, v in item.items() if k != "URL"}
+    assert findable(journal) and not findable(dict(journal, **{"container-title": ""}))
+    assert findable(dict(journal, **{"container-title": "", "custom": {"access": "second-hand: via Linke 1965, vol. II"}}))
+    assert not findable(dict(journal, **{"container-title": "", "custom": {"access": "second-hand"}}))
+    assert findable({"type": "webpage", "publisher": "Fluke"}) and not findable({"type": "article-journal", "publisher": "X"})
     assert rendered(item) == "Wagman, D. D. (1982). The NBS tables. J. Phys. Chem. Ref. Data 11. https://example.org/x.pdf"
     assert [i["id"] for i in cited_refs(sources, refs)] == ["wagman1982nbs"] and cited_refs(s2, refs) == []
     many = dict(item, author=[{"family": n} for n in "ABCD"])
