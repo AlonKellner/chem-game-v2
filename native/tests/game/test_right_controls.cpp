@@ -160,10 +160,10 @@ TEST_CASE("right controls: a report's answer chosen reads on in the element tree
 
 // (Playtest, 2026-12-23: "putting a burner under a vessel works only by clicking the burner onto the vessel, and no refusal
 // says so") every refusal about a vessel and a burner says how a vessel is heated
-TEST_CASE("right controls: an empty beaker clicked onto a gas burner, or set on the burner's square, is refused with how to heat it: the burner clicked onto the vessel (Stage 1028)") {
-	pupil::Pupil p("data/benches/demo.json", "data/tutorials/demo.json", false);
+TEST_CASE("right controls: an empty flask clicked onto a gas burner is refused with how to heat it: the burner clicked onto the vessel (Stage 1028)") {
+	pupil::Pupil p("data/benches/manometer.json", "data/tutorials/manometer.json", false); // (an empty flask, a gas burner)
 	const std::string how = "pick up the burner and click it onto the vessel";
-	p.drag("item:beaker", "item:burner");
+	p.drag("item:flask", "item:burner");
 	p.ui->frame(1.0 / 60.0);
 	CHECK_MESSAGE(p.ui->message().find(how) != std::string::npos, p.ui->message());
 }
