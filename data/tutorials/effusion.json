@@ -494,7 +494,7 @@
 			"label": "the unknown gas's molar mass, by Graham's law",
 			"unit": "g/mol",
 			"truth": "16.04",
-			"answer": "28.96 * ((x_below(time, x.plunger_ml, 30) - x_below(time, x.plunger_ml, 80)) / (x_below(time, air_s.plunger_ml, 30) - x_below(time, air_s.plunger_ml, 80)))^2",
+			"answer": "28.96 * ((x_below(time, x.plunger_ml, 30) - x_below(time, x.plunger_ml, 80)) / (x_below(time, air_s.plunger_ml, 30) - x_below(time, air_s.plunger_ml, 80))) * ((x_below(time, x.plunger_ml, 30) - x_below(time, x.plunger_ml, 80)) / (x_below(time, air_s.plunger_ml, 30) - x_below(time, air_s.plunger_ml, 80)))",
 			"tolerance": 0.12,
 			"relative": true,
 			"why": "Graham, turned round: M = 28.96 (t_X / t_air)^2. Graham's law holds only roughly at this pinhole. It is a tiny channel (0.069 mm wide, 0.10 mm long), not a hole in a plate of no thickness: part of the weight's push goes to the gas's speed, which its molar mass sets (Graham), and part to friction against the walls, which its viscosity sets. So the molar mass is good to some 10 %: enough to tell gases far apart, not close ones. Bunsen used the method to weigh gases."
