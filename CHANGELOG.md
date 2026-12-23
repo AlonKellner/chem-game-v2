@@ -69,6 +69,144 @@
   - **On a save**: `step SAVE --for 60s`, `do SAVE 'valve burner 0'`, `read`, `show`, `export`, `diff`; `run --from
     SAVE` goes on from where a save stood, `run --until 15m` stops the lab's clock there.
 
+## 0.866.2 (2026-12-23, Stage 858; the silver chloride validation case set up as the paper did)
+
+- `docs/TDD_858_AGCL_SETUP.md` (the inbox, request 456). No behaviour of the lab and no record moves.
+- silver-chloride-in-ammonia-25c: its ammonia made up first, a round excess, the flask stoppered, nothing sized from the
+  measured solubility (EVALUATION.md §4): E −1.10 → −1.05, not reproduced as before.
+
+## 0.866.1 (2026-12-22, Stage 789; a remote check takes its branch gate's build and passes)
+
+- `docs/TDD_789_REMOTE_REUSES_THE_GATE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make remote-check AREA=/RE=/ENTRIES=` or a filter (`LTC=`, `TC=`, `LSF=`) on a clean, pushed tip runs on its branch
+  gate's tree (merged with the main that gate merged). It takes that gate's kit instead of building, and runs only the
+  named entries the gate did not pass at the same key, at its sampling (3; `SPARSE=1` asks every sample). `THOROUGH=1`,
+  `ASAN=1`, edits not committed, or a tip not pushed run as before.
+
+## 0.866.0 (2026-12-23, Stage 866; short runs' own places beside the slots)
+
+- `docs/TDD_866_SHORT_PLACES.md`. Tooling only: no behaviour of the lab and no record moves.
+- Two places beside the slots for short small runs (2 slots or fewer, 30 s or less), taken when the slots and the quick
+  places are full: their p90 wait was 139 s in bursts behind records' runs.
+
+## 0.864.0 (2026-12-23, Stage 864; the sign-off commit made by the tool, only where the request is signed)
+
+- `docs/TDD_864_SIGNOFF_BY_THE_TOOL.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make ask-wait COMMIT=1` makes the sign-off commit itself; a rejected request makes none, whatever shell follows it.
+- `make land` takes a sign-off by the user only where it names its inbox request and that request is signed.
+
+## 0.863.0 (2026-12-23, Stage 863; records_fan, a runner folder with nothing to write)
+
+- `docs/TDD_863_RECORDS_NOTHING_TO_WRITE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make records` no longer fails an experiment whose run on the runners passed, had no record to write and said why
+  (12 of 731's); one with a record that wrote none stays an error.
+
+## 0.862.0 (2026-12-23, Stage 862; the two lanes' self-test on a shallow checkout)
+
+- `docs/TDD_862_SHALLOW_SECOND_LANE.md`. Tooling only: no behaviour of the lab and no record moves.
+- train_self_test passes on GitHub's runners again: 848's two-lane test read main, which a shallow checkout has not.
+
+## 0.861.10 (2026-12-22, Stage 725; pouring heard)
+
+- `docs/TDD_725_POURING_HEARD.md` (GAME_SPEC §13.22; T-SOUND-1, R-SOUND-1). No record moves.
+- **Pouring is heard**: a stream landing in a vessel's liquid takes air down as bubbles that ring, and so do drops.
+  Each frame comes from the lab's own state: the receiver, its level, and the stream's flow and speed.
+- **A vessel's column rings**: the open air over a vessel's liquid shapes whatever sounds in it, so a filling vessel
+  sings higher as it fills.
+
+## 0.861.9 (2026-12-22, Stage 768; a boil-over)
+
+- `docs/TDD_768_BOILING_OVER.md` (GAME_SPEC §11 "Boiling over", §6 Overflow, §18 V1, V2; T-MISHAP-2, R-MISHAP-1; the
+  inbox's q222, A in all four).
+  - **A boiling liquid swells with its own vapour.** Its vapour's share of its volume by Zuber and Findlay's drift flux
+    (its bubbles' drift Harmathy's, a narrow bore's slug's): a beaker of water swells a centimetre on a full flame, a
+    test tube's liquid stands twice as high.
+  - **A vessel boils over.** What the swell lifts past its brim runs down its outside to the floor (Stage 264's way):
+    the kernel's overflow holds a vessel less its swell (`CellMeta::swell`). Built over a bubble's rise, not at once.
+  - **Warned of, never refused**: before it boils, within a centimetre of its brim, and as it boils over.
+  - The save keeps a vessel's swell (`swell`, `boil_warned`, `boil_near`, `boiled_over`): its format grows.
+
+## 0.861.8 (2026-12-22, Stage 761; a remote run's build restores the generators' outputs)
+
+- `docs/TDD_761_REMOTE_GEN_CACHE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make remote-check ASAN=1` takes the generators' outputs the gate keeps (gen-cache) and keeps what it adds. The
+  glassware and flame generators run unsanitized in the sanitizers' tree, and every runner build takes the flame rungs'
+  store, which keeps 1500 rungs (300 held less than two of the solver's versions, and main's were pushed out): an ASan
+  remote build ran a generator under the sanitizers 85 minutes and was cancelled.
+
+## 0.861.7 (2026-12-22, Stage 782; the thermal camera's display without stripes)
+
+- `docs/TDD_782_THERMAL_DISPLAY_STRIPES.md` (GAME_SPEC §13 thermal, its screen; the user's report, inbox request 169).
+  - **A thermal camera set down and on shows its picture, not vertical stripes of red and blue**: its LCD's subpixels,
+    a third of an LCD pixel each, were drawn as they are at every view (at 1x and 2.4x stripes of orange, green and
+    violet); a sample now takes them over every LCD pixel it reaches, and under eight screen pixels an LCD pixel it shows
+    their mean. Seen close (from sixteen, about 8x), its subpixels as before.
+
+## 0.861.6 (2026-12-22, Stage 702; the meniscus stripe)
+
+- `docs/TDD_702_THE_MENISCUS_STRIPE.md` (GAME_SPEC §12.3, the limits the picture is drawn with; inbox question 189 B).
+  - **A coloured liquid's surface seen close is its colour**, not a stripe of yellow: a ray the game's limits cut where
+    the surface turns it back whole takes that turn and its chord through the liquid, and ends there as it was cut.
+    Dichromate's surface at 2.4x is a thin pink and orange edge, as with no limit. No frame cost measured; the limits
+    the user chose stay.
+  - ctest `meniscus_stripe`: the surface's hue under the game's limits held to the frames with none.
+  - Under the game's limits only: at the truth's (the CPU's frames, `FULL=1`) a ray at a limit goes on as it is, the
+    truth's rule (O9).
+
+## 0.861.5 (2026-12-22, Stage 697; a stirred vessel blends in its own time)
+
+- `docs/TDD_697_BLEND_TIME.md` (GAME_SPEC §6 Blending, §18 BL1, §20; the blend time's second part, the inbox's q176).
+  - **A stirred vessel blends in its own time**: Grenville and Nienow's, from the turning's power, its stir bar and the
+    liquid's width and density, no faster than the work pays for. A 250 mL beaker stirred at the game's power blends to
+    95 % in about 4 s; the layers bench's two are one in 9 s (they were one in about a second).
+  - **A stir bar** turns a stirred vessel: 25 mm, no longer than 0.6 of its floor.
+  - **The seven titrations stir their flask** before the burette runs (vinegar, titration, titration_curve,
+    carbonate_curve, conductivity, hardness, ksp), as a chemist would.
+  - The knob M12 (`mixing.blend`) off, and in the textbook preset: stirring mixes at once as far as its work pays, as
+    before. A new invariant, BL1: no stirred column blends faster than its time.
+
+## 0.861.4 (2026-12-22, Stage 706; what an open mouth sends, seen)
+
+- `docs/TDD_706_MOUTH_GAS.md` (GAME_SPEC §12.5 A mouth's gas, §18 SM1; plumes P1, the inbox's q187 and q208). The
+  drawing alone changed.
+  - **A gas leaving an open vessel bends the light past it by its own index** (each of the lab's gases sourced): a light
+    one rising from the vessel's top, a heavy one over its rim and down its sides, one plume with the vessel's heat,
+    weaker the nearer its weight to the room's air's (no step through it).
+  - **At the lab's rates it is too faint to see**, as a real gas is without schlieren optics: only hot flows show.
+  - **An aid, "gases tinted"** (a setting, off): each gas tinted in a colour named as an aid's, where it bends light.
+
+## 0.861.3 (2026-12-22, Stage 742; Job's method)
+
+- `docs/TDD_742_JOB.md`. A first-year experiment (T-Y1-2, R-Y1-2): a new experiment, no kernel or lab change.
+- **`job`**: FeSCN²⁺'s formula by continuous variation: nine mixtures of iron(III) and thiocyanate at 2.00 mM total,
+  read at 460 nm, the middle one made by the pupil; the two arms cross at 0.497, a 1 : 1 complex, from the engine's
+  own constants with no fitting.
+
+## 0.861.2 (2026-12-21, Stage 652; what goes into a vessel goes in all at once, from under its mouth)
+
+- `docs/TDD_652_ONE_LAYER_IN.md` (GAME_SPEC §13.3; a fix forward of Stages 646 and 647, from main's daily SM1 walk).
+  - **A vessel stood in another from the panel goes down into it on one layer, its parts with it.** A syringe's glass
+    was inside the beaker from the first while its plunger was drawn before the beaker's glass and water for 0.15 s,
+    then inside it at once (charles 3 and 6).
+  - **It is in the other once its foot is under that one's mouth**, as it rises out the same way back. Wholly over it,
+    it was traced inside it on the frame it was let go, and drawn otherwise (lechatelier 8).
+  - **A vessel standing in one its bench lists after it is drawn.** Its glass and what it holds went out of sight as its foot passed
+    the other's mouth, and stayed so (ammine 9, alum 8): the scene listed the two apart, and no ray met the inner one. In
+    the ice baths of ammine and alum the solution now goes down into the ice and shows through the meltwater. Main's fault, from before
+    this stage. **O53** (GAME_SPEC §18): what stands before the eye is met by its rays, held on every bench.
+  - **A thermometer stood in a beaker goes down into it with its stem over its bulb**: the stem stood at once where it
+    would end, beside the bulb still on its way (thermometer 3 and 5).
+  - The rows that remain at those gestures are a panel's command moving contents at once (a tip, a fill to the mark),
+    seen on the vessel held over the other now that Stage 647 holds it there; they stand with their owner.
+
+## 0.861.1 (2026-12-22, Stage 704; what levels a split vessel lands where its density belongs)
+
+- `docs/TDD_704_LEVELLING_LANDS.md` (GAME_SPEC §6 Side by side; the sides row of Stage 695's walk, the inbox's q182 A).
+  - **A split vessel's two halves level without mixing the clear one**: what runs across to bring the two surfaces to
+    one level lands where its density belongs. In the sides beaker it went into the water half's whole layer, 0.47 % of
+    the copper sulfate in one step, and the clear half turned pale blue in a frame.
+  - `docs/roadmap/SEPARATION.md` §9: where the track stands; gas layers to Torch.
+
 ## 0.861.0 (2026-12-23, Stage 861; the slots self-test apart from the recheck's SLOTS_FIRST)
 
 - `docs/TDD_861_SLOTS_TEST_APART.md`. Tooling only: no behaviour of the lab and no record moves.

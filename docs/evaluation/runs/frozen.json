@@ -475,7 +475,7 @@
    ]
   },
   "silver-chloride-in-ammonia-25c": {
-   "at": "2026-12-22",
+   "at": "2026-12-23",
    "files": [
     "silver-chloride-in-ammonia-25c.json",
     "silver-chloride-in-ammonia-25c.session.json",
@@ -500,16 +500,38 @@
       "(({cell silver_chloride s g @ before} - {cell silver_chloride s g}) / 143.32) / ((96.5 + 0.2030 * 17.031 + ({cell silver_chloride s g @ before} - {cell silver_chloride s g})) / 1000)"
      ],
      "why": "harness: its 'before' was the flask's first reading, taken after the silver chloride had come to its balance with the ammonia (before less after about 0); before is now the 8.6 g weighed in, the bench's own (Chem's finding, 2026-12-22)"
+    },
+    {
+     "E_after": -1.0504498376713343,
+     "E_before": -1.1,
+     "at": "2026-12-22",
+     "parts_after": {
+      "frame": "09f66dcc960e306f1791c6bf2cae43a4d46263f06b28241c2b5b4e21cd9869f5",
+      "rest": "00e193a625c42c232d106d1a1668c11c559b0263367af3a7079f712494edbb9a"
+     },
+     "parts_before": {
+      "frame": "f98267c89f98a3b0a73cd4f053d7b5dd534f9c0db8aeefd07be570a5950fe825",
+      "rest": "06fec749f4d14afb22125fc8899a678795e995f782f2a0e0fcfb069cccd2f0e4"
+     },
+     "read": "2026-12-22",
+     "sha256": "c40b345e765a7713726cd12894fffa1692ae73c2c0686fb77351bc85e04b75dd",
+     "values_after": [
+      "((10.0 - {cell silver_chloride s g}) / 143.32) / ((96.609 + 0.1991 * 17.031 + (10.0 - {cell silver_chloride s g})) / 1000)"
+     ],
+     "values_before": [
+      "((8.6 - {cell silver_chloride s g}) / 143.32) / ((96.5 + 0.2030 * 17.031 + (8.6 - {cell silver_chloride s g})) / 1000)"
+     ],
+     "why": "setup: its ammonia's volume and its excess sized with the measured solubility (0.0147 mol dissolving), and an open flask where the paper's vessel was closed: now the ammonia made up to 1.991 mol/L first, a round 10.0 g excess, the flask stoppered (the user's rule, EVALUATION.md \u00a74; inbox request 456)"
     }
    ],
    "parts": {
-    "frame": "f98267c89f98a3b0a73cd4f053d7b5dd534f9c0db8aeefd07be570a5950fe825",
-    "rest": "06fec749f4d14afb22125fc8899a678795e995f782f2a0e0fcfb069cccd2f0e4"
+    "frame": "09f66dcc960e306f1791c6bf2cae43a4d46263f06b28241c2b5b4e21cd9869f5",
+    "rest": "00e193a625c42c232d106d1a1668c11c559b0263367af3a7079f712494edbb9a"
    },
-   "read": "2026-12-22",
-   "sha256": "c40b345e765a7713726cd12894fffa1692ae73c2c0686fb77351bc85e04b75dd",
+   "read": "2026-12-23",
+   "sha256": "ce4e8388079a4228f3ee0df4aaeb4604c5447ba72ad908c53de43c5e96968921",
    "values": [
-    "((8.6 - {cell silver_chloride s g}) / 143.32) / ((96.5 + 0.2030 * 17.031 + (8.6 - {cell silver_chloride s g})) / 1000)"
+    "((10.0 - {cell silver_chloride s g}) / 143.32) / ((96.609 + 0.1991 * 17.031 + (10.0 - {cell silver_chloride s g})) / 1000)"
    ]
   },
   "silver-iodate-both-sides-25c": {

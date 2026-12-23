@@ -124,6 +124,8 @@ struct Bubbles {
 	// the floor (m/s) and the steam bubbles there a cubic metre; a reaction's gas's bubbles' rise and their number a
 	// cubic metre (the extinctions are these numbers times a bubble's cross-section times its efficiency)
 	double rise_floor = 0.0, number_floor = 0.0, gas_rise = 0.0, gas_number = 0.0;
+	// (Stage 768) the steam its bubbles carry off the floor, m^3/s at the floor (what boils over is lifted by it)
+	double vapour_m3_s = 0.0;
 	// the steam bubbles' extinction at a height over the floor, and the gas's; a metre
 	double extinction_at(double z_m) const;
 };
@@ -134,6 +136,21 @@ double saturation_pressure(double kelvin, const chem::SpeciesTable *table = null
 double boiling_point(double pressure_pa, double water_activity, const chem::SpeciesTable *table = nullptr);
 
 Bubbles boil(const Floor &floor);
+
+// (Stage 768, GAME_SPEC §11 Boiling over) what of a boiling liquid's volume its own rising vapour takes where its bore
+// is `bore_m` across and the vapour crosses it at `j` m/s (its volume a second over the section): Zuber and Findlay's
+// drift flux, a = j / (C0 j + v), v the bubbles' drift through the liquid, a bubbly flow's 1.53 (g sigma drho /
+// rho_l^2)^(1/4) (Harmathy) or a slug's in a narrow bore 0.35 sqrt(g D) (Dumitrescu; Davies and Taylor), the faster;
+// the liquid at its boiling point at `celsius`
+double vapour_share(double j, double bore_m, double celsius, const chem::SpeciesTable *table = nullptr);
+// (Stage 768) the drift alone: how fast its vapour rises through the still liquid in that bore, m/s
+double drift(double bore_m, double celsius, const chem::SpeciesTable *table = nullptr);
+// (Stage 768) its parts, for a walk up a vessel that reads its liquid once: a slug's drift in a bore, m/s, and the
+// distribution parameter C0
+double slug_drift(double bore_m);
+double distribution();
+// (Stage 768) the steam a joule boils off water at its boiling point at `celsius` under the room's pressure, m^3/J
+double steam_per_joule(double celsius, const chem::SpeciesTable *table = nullptr);
 
 // B1 (GAME_SPEC §18): the bubbles lie in the liquid: where they end is from the floor to the surface, their
 // extinction and holdup are no less than nothing, the holdup under one, and the steam's heat no more than the
