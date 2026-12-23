@@ -10,6 +10,7 @@
 #include <cctype>
 #include <map>
 #include <cstdlib>
+#include <functional>
 #include <cstring>
 
 namespace lab {
@@ -611,7 +612,16 @@ auto Lab::Impl::run_for(int64_t ticks, const Lab::RunOptions &o, std::string &wh
 	return true;
 }
 
+std::function<void()> probe950_hook; // PROBE950 (to be removed)
+
 auto Lab::Impl::step_once(std::string &why) -> bool {
+	struct Probe950 {
+		~Probe950() {
+			if (probe950_hook) {
+				probe950_hook();
+			}
+		}
+	} probe950;
 	// A checked step needs its trace to start where the last one ended. After
 	// unchecked steps, with a pour already applied in this one, it cannot:
 	// this step runs unchecked and the next is checked.
