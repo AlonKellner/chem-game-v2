@@ -1355,7 +1355,9 @@ def signed_off(n, b, subjects):
 
 PACE_MOVERS = ("native/core/", "native/game/", "native/tables/", "native/datagen/", "native/hosts/headless/",
                "native/cmake/", "native/CMakeLists.txt", "native/third_party/", "data/")
-PACE_STILL = ("data/pace.json", "data/times.json", "data/shares.json", "data/sources.json", "data/schema/")
+# (Stage 1055; Dev: Stage 1040's citation registry is provenance alone, read by no build or run)
+PACE_STILL = ("data/pace.json", "data/times.json", "data/shares.json", "data/sources.json", "data/schema/",
+              "data/references.json", "data/references_todo.json")
 
 
 def pace_moved(files):
@@ -1458,7 +1460,9 @@ def pace_held(files, run=None, mac=None, tool=None, mark=None):
         for f in (tool, os.path.join(ROOT, "data", "pace.json"), os.path.join(ROOT, "tools", "check_pace.py")):
             h.update(open(f, "rb").read() if os.path.exists(f) else b"-")
         return h.hexdigest()
-    if run(["make", "-s", "chem-tool"]) != 0:
+    # (Stage 1055; Dev, 2026-12-23: stage-1052's land said "chem_tool does not build" where a busy Mac's slots refused it)
+    # LOCAL=only, as the hold's own run (Stage 682): a land waits in the background for this Mac's slots
+    if run(["make", "-s", "chem-tool", "LOCAL=only", "REASON=the hold of a land: its build, on this Mac"]) != 0:
         print("land: chem_tool does not build: nothing queued")
         return False
     if os.path.exists(mark) and open(mark).read() == key():
@@ -1991,6 +1995,7 @@ def self_test_676():
     import tempfile
     assert pace_moved(["docs/x.md", "tools/x.py", "data/pace.json", "native/tests/t.cpp", "bench/verify/a.jsonl"]) == []
     assert pace_moved(["native/core/src/sim.cpp", "data/tables.json"]) == ["native/core/src/sim.cpp", "data/tables.json"]
+    assert pace_moved(["data/references.json", "data/references_todo.json"]) == [], "(Stage 1055) provenance alone"
     with tempfile.TemporaryDirectory() as d:
         tool, mark, ran, codes = os.path.join(d, "tool"), os.path.join(d, "mark"), [], {}
         open(tool, "w").write("a")
