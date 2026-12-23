@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 1068; every experiment played in free mode, once a day on main)
+
+- `docs/TDD_1068_FREE_PLAY_DAILY.md`. Tooling only: no behaviour of the lab and no record moves.
+- `samples.yml`'s job `free play`: a wrong answer in free play, which no gate holds for every experiment, is named within a day.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
