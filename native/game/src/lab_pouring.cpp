@@ -160,17 +160,9 @@ auto Lab::Impl::sediment_m3(const Item &x, double solid_m3) const -> double {
 	return m3;
 }
 
-auto Lab::Impl::pores_m3(const Item &x) const -> double {
+auto Lab::Impl::pore_ratio(const Item &x) const -> double {
 	// (Stage 773, GAME_SPEC §11 A wet solid holds its liquid) what rests is its strata's solids at their own packing: the
 	// rest of their bulk is the liquid's (a block that grew, its own packing's; strata with no packing yet, the bed's)
-	const double liquid = liquid_m3(x);
-	if (!(liquid > 0.0)) {
-		return 0.0;
-	}
-	const double rests = sediment_m3(x, solid_m3(x));
-	if (!(rests > 0.0)) {
-		return 0.0;
-	}
 	double per = 1.0 / contents::PACKING - 1.0; // (the liquid over the solid's own volume)
 	if (x.grown > 0.0) {
 		per = 1.0 / x.grown - 1.0;
@@ -183,6 +175,29 @@ auto Lab::Impl::pores_m3(const Item &x) const -> double {
 		}
 		per = m3 > 0.0 ? gaps / m3 : per;
 	}
+	return std::max(per, 0.0);
+}
+
+auto Lab::Impl::bed_m3(const Item &x) const -> double {
+	constexpr double DROP_M3 = 0.1e-6; // (a drop at a tip, as a tutorial's "drained" allows)
+	const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+	const double solids = solid_m3(x), liquid = liquid_m3(x);
+	const double rests = sediment_m3(x, solids);
+	// (Stage 773) a filter drained to what its paper or frit and its residue's pores hold, and a drop, has nothing left
+	// to keep a grain up: its whole residue is its cake, however lately it came (the paper took the rest of the liquid)
+	return g != nullptr && g->holds_ml > 0.0 && solids > rests && liquid - g->holds_ml * 1e-6 <= solids * pore_ratio(x) + DROP_M3 ? solids : rests;
+}
+
+auto Lab::Impl::pores_m3(const Item &x) const -> double {
+	const double liquid = liquid_m3(x);
+	if (!(liquid > 0.0)) {
+		return 0.0;
+	}
+	const double rests = bed_m3(x), per = pore_ratio(x);
+	if (!(rests > 0.0)) {
+		return 0.0;
+	}
+	const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
 	// (Stage 773) a bed holds its pores' liquid where it is a bed: a grain or more deep. Grains scattered thinner over its
 	// floor (a lump in a dish, a few crystals) touch little but the floor, and keep only what their contacts hold: the
 	// pores' liquid in the share of a grain's depth the bed's bulk reaches
@@ -205,13 +220,15 @@ auto Lab::Impl::pores_m3(const Item &x) const -> double {
 		}
 	}
 	double deep = 1.0;
-	const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
 	if (g != nullptr && x.grown <= 0.0 && m3 > 0.0 && grains > 0.0) {
 		const double grain_m = chem::portable::cbrt(m3 / grains * 6.0 / 3.14159265358979323846);
-		const double depth_m = (g->level(rests * (1.0 + std::max(per, 0.0)) * 1e6) - g->level(0.0)) * 1e-2;
+		const double depth_m = (g->level(rests * (1.0 + per) * 1e6) - g->level(0.0)) * 1e-2;
 		deep = grain_m > 0.0 ? std::clamp(depth_m / grain_m, 0.0, 1.0) : 1.0;
+		// (Stage 773) the pores are the gaps between grains: a lone grain, a lump, has none (only its surface is wet), and
+		// N grains the share of their neighbours a grain has, (N - 1) / N
+		deep *= std::max(grains - 1.0, 0.0) / grains;
 	}
-	return std::min(rests * std::max(per, 0.0) * deep, liquid);
+	return std::min(rests * per * deep, liquid);
 }
 
 auto Lab::Impl::swirl_of(const Item &x) const -> contents::Swirl {

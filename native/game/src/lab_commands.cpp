@@ -2200,7 +2200,7 @@ bool Lab::Impl::cmd_tip(const json &c, std::string &why) {
 		// proportion to the liquid's volume
 		if (what == "tip" && tipped_m3 > 0.0) {
 			const Item &x = items[static_cast<size_t>(from)];
-			const double bed = sediment_m3(x, solid_m3(x)), pores = bed > 0.0 ? pores_m3(x) : 0.0;
+			const double bed = bed_m3(x), pores = bed > 0.0 ? pores_m3(x) : 0.0; // (a drained filter's whole residue: its cake)
 			const double liquid = liquid_m3(source, volume_kelvin(x.cell));
 			const double share = pores > 0.0 && liquid > 0.0 ? std::min(std::min(tipped_m3 / bed, 1.0) * pores / liquid, 1.0) : 0.0;
 			for (size_t s = source.amount.first(); share > 0.0 && s < source.amount.size(); s = source.amount.after(s)) {

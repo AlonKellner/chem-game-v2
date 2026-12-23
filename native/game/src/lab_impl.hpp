@@ -1362,6 +1362,10 @@ struct Lab::Impl {
 	// (Stage 773, GAME_SPEC §11 A wet solid holds its liquid) the liquid its settled bed holds in its pores, m^3: each
 	// stratum's at its own packing (a grown block's at its own), never more than its liquid
 	double pores_m3(const Item &x) const;
+	// (Stage 773) the liquid a settled bed's pores take over its solids' own volume, and the bed's solids, m^3: what
+	// rests, and a drained filter's whole residue (its cake)
+	double pore_ratio(const Item &x) const;
+	double bed_m3(const Item &x) const;
 	double turn_of(const Item &x) const {
 		const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
 		return g != nullptr && x.pours_into >= 0 && !x.inverted ? x.tilt * contents::full_tilt(*g, 1) : x.pours_into >= 0 && x.inverted ? PI : 0.0;
