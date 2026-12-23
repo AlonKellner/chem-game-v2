@@ -2025,10 +2025,23 @@ struct Ui::Impl {
 	// (Stage 679) a row 96 px apart under the card, where that would take "check" past the screen's foot closer (80 px at
 	// the least) and then begun higher, over the finished card's foot: a press there is a hand's, on the screen
 	float report_lines() const { return tutorial ? std::max(1.0f, static_cast<float>(tutorial->report().size())) : 1.0f; }
-	float report_pitch() const { return std::clamp((READOUT.y + READOUT.h - 44 - (TUTOR.y + TUTOR.h + 70)) / report_lines(), 80.0f, 96.0f); }
-	float report_top() const { return std::min(TUTOR.y + TUTOR.h + 70, READOUT.y + READOUT.h - 44 - report_lines() * report_pitch()); }
-	Rect report_field(int k) const { return Rect{ READOUT.x + 300, report_top() + static_cast<float>(k) * report_pitch(), 150, 30 }; }
-	Rect report_check() const { return Rect{ READOUT.x + 16, report_top() + static_cast<float>(tutorial->report().size()) * report_pitch(), 120, 34 }; }
+	// (the train's gate, 2026-12-22: an item whose chips wrap to rows past its pitch takes the room they need, so the next
+	// item and "check" are under them, not under its chips; the entropy report's last item put three rows over "check")
+	float report_extra(int k) const;
+	float report_extra_before(int k) const {
+		float e = 0.0f;
+		for (int j = 0; j < k; ++j) {
+			e += report_extra(j);
+		}
+		return e;
+	}
+	float report_pitch() const { return std::clamp((READOUT.y + READOUT.h - 44 - (TUTOR.y + TUTOR.h + 70) - report_extra_before(static_cast<int>(report_lines()))) / report_lines(), 80.0f, 96.0f); }
+	float report_top() const { return std::min(TUTOR.y + TUTOR.h + 70, READOUT.y + READOUT.h - 44 - report_lines() * report_pitch() - report_extra_before(static_cast<int>(report_lines()))); }
+	Rect report_field(int k) const { return Rect{ READOUT.x + 300, report_top() + static_cast<float>(k) * report_pitch() + report_extra_before(k), 150, 30 }; }
+	Rect report_check() const {
+		const int n = static_cast<int>(tutorial->report().size());
+		return Rect{ READOUT.x + 16, report_top() + static_cast<float>(n) * report_pitch() + report_extra_before(n), 120, 34 };
+	}
 	// (Stage 85) a choice's chip, under its item's label: in rows across the readout, each as wide as its label
 	Rect report_chip(int k, int i) const;
 	// the chips picked of a choice item, as '1' and '0' in its answer
