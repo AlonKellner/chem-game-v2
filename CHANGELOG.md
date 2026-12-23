@@ -22,6 +22,12 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1073.0 (2026-12-23, Stage 1073; a stage made on a signed stage waiting in the queue carries it)
+
+- `docs/TDD_1073_SIGNED_BELOW_QUEUED_CARRIED.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch holding a signed stage's signed tip whole is no longer held while that stage waits in the queue (its own gate
+  on a merge of main): it carries it (959, 978, 980, 1011 lost 65ac2e08d over 956).
+
 ## 0.1065.1 (2026-12-23, Stage 1062; a passed game train's verdict carries over append-only registries)
 
 - `docs/TDD_1062_REGISTRIES_CARRY.md`. Tooling only: no behaviour of the lab and no record moves.

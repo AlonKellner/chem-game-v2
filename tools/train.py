@@ -948,31 +948,51 @@ def on_main(main, stages_of=None):
 # conflict alone, is signed by the inbox, and whose last queued tip the branch above holds whole, is carried by it: not
 # work unsigned or not there, which is what Stage 687's hold is for. LAND_CARRY_BELOW=0: held, as before
 CARRY_BELOW = os.environ.get("LAND_CARRY_BELOW", "1")
+# (Stage 1073; Watch, 2026-12-23 21:40: 956 was queued again at 21:14, a merge of main alone, and its own gate ran up to
+# 90 min; 959, 978, 980 and 1011, holding 956's signed tip whole, rode 744aa778b but not 65ac2e08d, "made on Stage 956,
+# not landed": merging main as asked cost them a train) a stage below that is queued but not boarding now carries over
+# the same way where its signed head is an ancestor of the branch above's tip. LAND_CARRY_QUEUED=0: held, as before
+CARRY_QUEUED = os.environ.get("LAND_CARRY_QUEUED", "1")
 
 
 def signed_branches():
-    """(Stage 1060) The branches the inbox has signed off (or provisionally): a set, empty where it cannot be read."""
+    """(Stage 1060) The branches the inbox has signed off (or provisionally): {branch: the head signed, its newest
+    request's} (Stage 1073), empty where it cannot be read."""
     try:
         import inbox
-        return {e["branch"] for e in inbox.requests() if inbox.kind_of(e) == "signoff" and e.get("branch") and (
-            e.get("status") == "signed" or (e.get("status") == "escalated" and e.get("provisional")))}
+        got = {}
+        for e in sorted(inbox.requests(), key=lambda e: float(e.get("at") or 0)):
+            if inbox.kind_of(e) == "signoff" and e.get("branch") and (
+                    e.get("status") == "signed" or (e.get("status") == "escalated" and e.get("provisional"))):
+                got[e["branch"]] = e.get("head") or ""
+        return got
     except Exception:
-        return set()
+        return {}
 
 
 def carried_below(board, queued, load=None, signed=None, holds=None):
     """(Stage 1060) The stages under BOARD's branches, not QUEUED, that a branch above carries: left by "conflict",
-    signed, and their last queued tip an ancestor of that branch's tip. {stage: the branch carrying it}."""
+    signed, and their last queued tip an ancestor of that branch's tip. {stage: the branch carrying it}. (Stage 1073)
+    And a stage QUEUED but not boarding now (its own gate runs, it is behind another) whose signed head is an
+    ancestor of that branch's tip: carried too; its newer tip (a merge of main) lands after, or leaves as on main."""
     if CARRY_BELOW == "0":
         return {}
     load = load or L.load_state
     holds = holds or (lambda low, high: L.git("merge-base", "--is-ancestor", low, high, check=False).returncode == 0)
     got, signed_ = {}, None
+    boarding = {str(x.get("stage") or L.stage_of(x["branch"]) or "") for x in board}
     for e in board:
         for n in sorted(under_of(e)) if e.get("tip") else ():
-            if n in queued or n in got:
+            if n in got or n in boarding:
                 continue
             b = f"stage-{n}"
+            if n in queued:  # (Stage 1073) waiting in the queue: carried where its signed head is held whole
+                if CARRY_QUEUED == "1":
+                    signed_ = signed_ if signed_ is not None else (signed() if signed else signed_branches())
+                    head = (signed_.get(b) if isinstance(signed_, dict) else None) or ""
+                    if head and holds(head, e["tip"]):
+                        got[n] = e["branch"]
+                continue
             s = load(b) or {}
             if "conflict" not in (s.get("train"), s.get("train_left")) or not s.get("train_tip"):
                 continue
@@ -7052,7 +7072,14 @@ def self_test_1060():
         got = carried_below(board, set(), st.get, lambda: {"stage-956", "stage-965"}, holds)
         assert got == {"956": "stage-959", "965": "stage-959"}, got
         assert carried_below(board, set(), st.get, lambda: {"stage-965"}, holds) == {"965": "stage-959"}, "unsigned: held"
-        assert carried_below(board, {"956", "965"}, st.get, lambda: {"stage-956", "stage-965"}, holds) == {}, "queued"
+        assert carried_below(board, {"956", "965"}, st.get, lambda: {"stage-956": "", "stage-965": ""}, holds) == {}, "queued, no head"
+        # (Stage 1073) queued, not boarding, its signed head held whole: carried; boarding itself: not
+        heads = lambda: {"stage-956": "h956", "stage-965": "h965"}
+        holds2 = lambda low, high: (low, high) in {("h956", "t959"), ("h965", "t959"), ("h956", "t1011")}
+        assert carried_below(board, {"956"}, st.get, heads, holds2) == {"956": "stage-959"}
+        with_956 = board + [{"branch": "stage-956", "tip": "q956", "stage": "956"}]
+        UNDER_OF["q956"] = set()
+        assert carried_below(with_956, {"956"}, st.get, heads, holds2) == {}, "956 boards itself"
         assert carried_below(board, set(), st.get, lambda: {"stage-956"}, lambda l, h: False) == {}, "not held whole"
     finally:
         UNDER_OF.clear()
