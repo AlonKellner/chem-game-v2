@@ -7,6 +7,7 @@
 #include "lab/signals.hpp"
 #include "lab/stream.hpp"
 #include "lab/ui.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
@@ -495,7 +496,7 @@ TEST_CASE("stream: at a hundredth of the clock's speed a pour is smooth from fra
 	{
 		// the clock a hundred times slower
 		float x = 0, y = 0;
-		REQUIRE(ui->locate("speed:0.01", x, y));
+		REQUIRE(reach::locate(*ui, "speed:0.01", x, y));
 		ui->pointer(x, y, false);
 		ui->pointer(x, y, true);
 		ui->pointer(x, y, false);

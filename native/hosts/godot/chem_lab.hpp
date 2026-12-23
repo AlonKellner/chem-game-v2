@@ -188,6 +188,8 @@ private:
 	void side_optics_frame(); // (Stage 255) the side-by-side screens' passes, on the render thread
 	void close_side_passes(); // (Stage 255) on the render thread, once they are no longer shown
 	void keep_export(); // the debug panel's export, written to user://saves/
+	void log_failure(); // (Stage 822) what stopped the lab, in Godot's log once (cg_ui_failure)
+	std::string failure_logged_;
 	godot::String exported_;
 	void keep_exports(); // (Stage 145) the notebook's export set, written where the player says (Stage 205), else user://exports/<time>/
 	// (Stage 205, GAME_SPEC §13.9) the files waiting on the dialog's answer; the settings
@@ -261,7 +263,7 @@ private:
 	void tree_focused(const godot::Variant &data, const godot::String &name);
 	godot::String voice_, tree_;
 	// (Stage 715, GAME_SPEC §13.22) the lab's sound: a generator at the mix's rate, given each frame what the game makes
-	// of the bench for what it will take (LAB_SOUND=0: none)
+	// of the bench for what it will take (LAB_SOUND=0: none; headless: none, but LAB_SOUND=1)
 	void play_sound();
 	godot::AudioStreamPlayer *sound_player_ = nullptr;
 	godot::Ref<godot::AudioStreamGeneratorPlayback> sound_playback_;
