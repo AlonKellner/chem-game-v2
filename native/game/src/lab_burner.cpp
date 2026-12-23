@@ -135,55 +135,27 @@ auto Lab::Impl::heat_walls(Item &x, double wet_w_k, double dry_w_k) -> void {
 	const Item *v = x.under >= 0 ? &items[static_cast<size_t>(x.under)] : nullptr;
 	const bool has_walls = v != nullptr && v->rings.size() == 3;
 	const CellId from = flame_cell(x);
-	std::array<EdgeId, 2> have{};
-	std::vector<EdgeId> stray;
-	for (const CellId cell : { x.cell, x.gas.ideal }) {
-		if (cell.index < 0) {
-			continue;
-		}
-		for (const int32_t at : w.edges_of(cell)) {
-			const Edge &e = w.edges()[static_cast<size_t>(at)];
-			if (!e.open || !(e.b == cell) || e.phases != PHASES_NONE || e.feeds || !(e.conductance > 0.0) || at == x.heats.index || at == x.gas.plume.index ||
-				at == x.gas.radiates.index || at == x.gas.air.index || at == x.gas.feed.index) {
-				continue;
-			}
-			// (its own: to a wall ring of a vessel, not its floor)
-			bool wall_ring = false;
-			for (const Item &o : items) {
-				if (o.kind == Kind::Vessel && o.rings.size() == 3 && (o.rings[1] == e.a || o.rings[2] == e.a)) {
-					wall_ring = true;
-					break;
-				}
-			}
-			if (!wall_ring) {
-				continue;
-			}
-			const size_t k = has_walls && cell == from ? (v->rings[1] == e.a ? 0 : (v->rings[2] == e.a ? 1 : 2)) : 2;
-			if (k < 2 && have[k].index < 0) {
-				have[k] = EdgeId{ at };
-			} else {
-				stray.push_back(EdgeId{ at });
-			}
-		}
-	}
-	for (const EdgeId e : stray) {
-		w.disconnect(e);
-	}
+	const std::array<EdgeId *, 2> edge{ &x.heats_wet, &x.heats_dry };
 	const std::array<double, 2> want{ has_walls ? wet_w_k : 0.0, has_walls ? dry_w_k : 0.0 };
 	for (size_t k = 0; k < 2; ++k) {
+		EdgeId &e = *edge[k];
+		const bool open = e.index >= 0 && static_cast<size_t>(e.index) < w.edges().size() && w.edges()[static_cast<size_t>(e.index)].open;
+		// (its own while it runs from its flame to that wall: else dropped, and made again where it is wanted)
+		const bool right = open && has_walls && w.edges()[static_cast<size_t>(e.index)].a == v->rings[k + 1] && w.edges()[static_cast<size_t>(e.index)].b == from;
+		if (open && (!right || !(want[k] > 0.0))) {
+			w.disconnect(e);
+		}
 		if (!(want[k] > 0.0)) {
-			if (have[k].index >= 0) {
-				w.disconnect(have[k]);
-			}
+			e = EdgeId{};
 			continue;
 		}
-		if (have[k].index < 0) {
-			EdgeId fresh;
-			if (w.connect(v->rings[k + 1], from, PHASES_NONE, &fresh, want[k]) != Refusal::None) {
-				continue;
+		if (!right) {
+			e = EdgeId{};
+			if (w.connect(v->rings[k + 1], from, PHASES_NONE, &e, want[k]) != Refusal::None) {
+				e = EdgeId{};
 			}
-		} else if (w.edges()[static_cast<size_t>(have[k].index)].conductance != want[k]) {
-			w.set_conductance(have[k], want[k]);
+		} else if (w.edges()[static_cast<size_t>(e.index)].conductance != want[k]) {
+			w.set_conductance(e, want[k]);
 		}
 	}
 }

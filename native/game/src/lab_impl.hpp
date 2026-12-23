@@ -391,6 +391,7 @@ struct Item : Air {
 	EdgeId mouth; // a vessel's opening to the room's air, while open
 	double full = 0.0; // a burner's conductance with its valve fully open, W/K
 	EdgeId heats; // a burner: its edge to the vessel over it
+	EdgeId heats_wet, heats_dry; // (Stage 946) a gas burner's: its flame's edges to the wet and dry walls over it
 	int under = -1; // a burner: that vessel
 	double valve = 0.0;
 	double collar = -1.0; // (Stage 523) a Bunsen's air collar's opening, 0 to 1; under 0: none set, its air follows its valve
@@ -1734,7 +1735,7 @@ struct Lab::Impl {
 	void burn_soots(); // (Stage 591) every item's, after the walls' pass
 	void lay_soot(Item &x, const flame::Flame *f); // (Stage 538) its flame's soot on the rings of what stands over it (none: none)
 	// (Stage 946) its flame's heat on the wet and dry walls of what stands over it (W/K each; 0: none), on edges of their
-	// own from its flame (found again each time: none kept, none saved); and every such edge of it dropped
+	// own from its flame (heats_wet, heats_dry); 0: dropped
 	void heat_walls(Item &x, double wet_w_k, double dry_w_k);
 	void hold_flame(Item &x); // (Stage 531) where its flame is: at its mouth, down its barrel, out
 	// (Stage 565) a gas burner's make and its fuel (the vapour its main gives); what it burns at a valve: its make's, a

@@ -255,6 +255,8 @@ auto Lab::Impl::take(size_t s, std::string &why) -> int {
 	}
 	x.mouth = edge_of(x.mouth);
 	x.heats = edge_of(x.heats);
+	x.heats_wet = edge_of(x.heats_wet);
+	x.heats_dry = edge_of(x.heats_dry);
 	x.joint = edge_of(x.joint);
 	x.pour = edge_of(x.pour);
 	x.stirs = edge_of(x.stirs);

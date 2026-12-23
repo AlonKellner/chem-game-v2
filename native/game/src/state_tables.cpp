@@ -359,6 +359,8 @@ Record<Item> make_item_record() {
 
 	// a stirrer (Stage 32); a bell jar's pump (Stage 101); a syringe's plunger and tube (Stage 79)
 	f.push_back(ref<Item>("stirs", ITEM(stirs)).since(32));
+	f.push_back(ref<Item>("heats_wet", ITEM(heats_wet)).since(946));
+	f.push_back(ref<Item>("heats_dry", ITEM(heats_dry)).since(946));
 	f.push_back(tuple<Item>("pump", { ref<Item>("pump", ITEM(pump)), ref<Item>("pump_work", ITEM(pump_work)), truth<Item>("pumping", ITEM(pumping)) })
 			.when([](const Item &x) { return x.pump.index >= 0; })
 			.since(101)
