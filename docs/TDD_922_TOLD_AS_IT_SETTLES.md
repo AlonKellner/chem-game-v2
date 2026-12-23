@@ -20,10 +20,11 @@ Seen on main's build (data/plays/keyboard_colour.json, the tutorial not strict s
 | `ui_a11y.cpp` `say_settled`, `value_parts` | the value is watched part by part (its parts between "; ", each by its name before a colon, or by its place among those with none). A part that changes and holds SETTLED_S is told alone ("flask, colour: greenish blue, lightness 63"), whatever the others do; a part gone a while is no change; one that never holds (a flask warming) is told as it reads every MOVING_EVERY_S (10 s; Watch's suggestion), SAID_EVERY_S kept between any two |
 | `ui_readout.cpp` `read_probes` | the scene the reader and the probes read is the bench's alone: the panels' rectangles out of its room and their bodies (PANEL_BIT) out of it |
 | `ui_readout.cpp` `read_colour`, `colour_said`; `Ui::ColourRead::told` | the reader keeps what it last read settled while it reads again; that is the colour told, so the value keeps its colour and changes only as a new reading settles |
+| `ui_readout.cpp` `read_colour`, `COLOUR_SAME_LONG` | its count of sweeps named alike is kept when its scene is made again, and eight frames named alike settle it however few its rays: a liquid that changes at every reading (the copper dissolving at 10x) had its rays begun again each time and never gathered COLOUR_RAYS_LEAST a nanometre, so it settled only once the reaction slowed (frame 1930) |
 
 ## 3. Tests
 
 | Test | Result |
 |---|---|
-| test_a11y_colour.cpp "the fizz experiment by the keyboard with its clock running ..." (Stage 922), new | RESULT |
-| the a11y tests (`a11y*`) | RESULT |
+| test_a11y_colour.cpp "the fizz experiment by the keyboard with its clock running ..." (Stage 922), new | pass: five colours said of the flask, each the reader's last settled, none white: at the move (frame 1064, greenish blue 64, where main said white 87), then 60, 59, 58 as the copper dissolved, and at 1775 the temperature and pH with it (told after ten seconds moving) |
+| the a11y tests (`a11y*`, the runners) | pass |
