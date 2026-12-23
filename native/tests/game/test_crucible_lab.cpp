@@ -95,7 +95,11 @@ TEST_CASE("crucible: a porcelain crucible over a Bunsen at full, its lid on, com
 	CHECK(c.wall_c[0] < 935.0);
 }
 
-TEST_CASE("crucible: over a burner its lid on, the ribbon burns as air comes through the lid's gap; lifted, it flares; the nitride it makes where the oxygen runs out burns to oxide while the crucible is hot (Stage 111)") {
+// (known wrong since Stage 946: the user, 2026-12-23, inbox question 898, A; owed to Chem's Stage 1069, a metal's
+// ignition) its crucible now as a Bunsen's sourced heat leaves it, its floor 719 C (main's 794 C was warmer by faces it
+// left out), the ribbon burns at its solid's oxidation rate alone and flares 3.4 mg in ten seconds, not 30: a ribbon
+// that hot lights and burns as vapour. Its limits are not changed: Stage 1069 takes should_fail off
+TEST_CASE("crucible: over a burner its lid on, the ribbon burns as air comes through the lid's gap; lifted, it flares; the nitride it makes where the oxygen runs out burns to oxide while the crucible is hot (Stage 111)" * doctest::should_fail()) {
 	const auto burn = [](bool lift, double &flare_mg, double &most_nitride) {
 		auto l = open(bench());
 		must(*l, R"({"do": "attach", "item": "lid", "to": "crucible"})");

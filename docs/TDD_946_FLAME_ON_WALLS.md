@@ -34,6 +34,27 @@ whole of its flame's heat went into its floor ring (`heats`, the burner to `ring
   (USBM Bulletin 22, 1913: a Tirrill burner, 760–890 °C inside a covered crucible) and silica (ISO 501:2003, a shielded
   Teclu or Meker, 800 °C at its base); none for porcelain on a clay triangle, whose emittance (about 0.9 to platinum's
   0.1–0.2) radiates far more. No crucible's limit was set: none measured for what the lab holds.
+- (946.4; inbox question 898, the user's A, 22:05) the crucible over a full Bunsen, its lid on, its limit written before
+  its run (923d2fb6ea): red heat, its floor 650 °C or more in four minutes, under the 935 °C Meker's heating curves give
+  a Bunsen (W. B. Jensen, J. Chem. Educ. 86 (2009) 1362, citing Meker, Bull. Soc. Chim. 33 (1905) 210; Meker's paper is
+  wanted, not read). What leveled it at 617 °C, measured: 131 W in (Sibulkin's stagnation law, 1.5 times, over the
+  reach, of 950 W released) against radiation off its 44.6 cm² (924's true areas: main's 41.5 left its corner's slope
+  out, and its 794 °C came partly from that). The flame stands on the crucible, not round it (its burnt gas 2.92 cm
+  across, the base 3.0 cm), so a cylinder in cross-flow (Churchill and Bernstein) does not apply; a crucible nearer the
+  mouth is the same in this model (its gas does not cool with height). Two sourced additions, both general:
+  - **A flame's glow** (`flame::glow_w_m2_k`, `flame::meets_w_m2_k`, `Flame::absorbs`, `flame::absorbs_per_m`): its burnt
+    gas's carbon dioxide and water radiate to what they meet, optically thin across the gas's breadth (4V/A of its
+    column), their Planck-mean absorption coefficients the TNF workshop's fits to RADCAL (Grosshandler, NIST TN 1402,
+    1993; tnfworkshop.org/radiation), each at its share of the burnt gas; `taken_share` and `taken_by` take it with the
+    stagnation point's. At 2135 K its emissivity 0.018: 22 kW/m² on a 500 K wall beside the stagnation point's 106.
+    Every vessel over a gas burner. The crucible 667 °C; Laguillo's pot 69.8 % (71.5 measured, within its 12 %).
+  - **Porcelain's emittance at a burner's heat, a named proxy** (inbox): no source gave porcelain's; Lienhard v6 Table
+    10.1 p. 546 gives Pyrex 0.94 → 0.74 over 260–540 °C and no porcelain row, and a glaze is a silicate glass, so glazed
+    porcelain takes Pyrex's fall: 0.92 to 260 °C, 0.72 at 540 °C and beyond (simplification
+    `porcelain_emittance_proxy`; Touloukian's TPRC Vol. 8 wanted to replace it). The crucible 719 °C.
+- The floor ring's corner (Wall, the inbox): a corner at the floor's one temperature over-reads its loss, but by at most
+  0.9 W of the crucible's 131 W (its 2.5 cm² beyond the base disc, its rings at 885 and 831 K against the floor's 890);
+  its profile from the disc's edge (591's fin) is owed to its own stage after 924 and 946.
 
 ## What it does now
 
@@ -68,6 +89,12 @@ none cracked, none warned.
 - Rows (`docs/roadmap/ROADMAP.md`): T-MISHAP-4 (the brim's source), T-MISHAP-5 (the one mixed cell under a quench),
   T-MISHAP-6 (soot's burn rate on a cooler floor), T-MISHAP-7 (the flame's power into a narrow vessel: a test tube
   boils some 6 mL of its 12 in a minute on a low flame, some 225 W, high by Watch's reading).
+- (the user, inbox question 898, A) `crucible: over a burner its lid on ... (Stage 111)` (`test_crucible_lab.cpp`) held
+  known wrong, owed to Chem's Stage 1069 (a metal's ignition): its floor at 719 °C, its ribbon burns at its solid's
+  oxidation rate alone and flares 3.4 mg in ten seconds, not 30 (a ribbon that hot lights and burns as vapour); the
+  magnesium left after its lid's lift 0.0041 mol, not under 0.0005. Its limits unchanged. magnesium_oxide's three plays
+  and controller.4 pass on the merged tip (run 51446847745). Stage 1075 (a controller's identification, Mishap's) mends
+  the knife-edge controller.4 sat on with Stage 924 alone.
 - T-MISHAP-8 (a crucible over a full flame): some 611 °C, lidless, against about 800 °C for platinum and silica crucibles
   over a Bunsen (no porcelain measurement found); magnesium_oxide's 52 min on the screen accepted until that crucible
   stage (the user, 2026-12-23, inbox request 676).

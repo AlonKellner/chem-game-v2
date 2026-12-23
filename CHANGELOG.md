@@ -9,7 +9,11 @@
   beaker on a full flame does not crack; three older tests held known wrong with their numbers printed (Stage 53's brim,
   Stage 538's crucible soot, Stage 714's copper lump), each a roadmap row. A vessel's outside where the flame stands
   loses nothing to the room's air by convection (`flame::covered_by`; inbox request 654): magnesium_oxide's crucible
-  red hot again. Records moved: listed in the TDD.
+  red hot again. A flame's burnt gas gives what it meets its glow too (its carbon dioxide and water, the TNF workshop's
+  fits to RADCAL), and glazed porcelain's emittance falls at a burner's heat as Pyrex's does (a named proxy): a
+  crucible over a full Bunsen, its lid on, comes to red heat, its floor 719 °C in four minutes (a limit written first:
+  650 to 935 °C). Its magnesium's flare held known wrong, owed to Chem's metal ignition (the user, inbox question 898).
+  Records moved: listed in the TDD.
 
 ## Unreleased (2026-12-23, Stage 924; a round bottom's floor over its boiling water)
 
