@@ -145,7 +145,7 @@
 			"text": "Pick up the chips in Supplies, then click a free square of the bench. Pick them up again, then right-click the flask and click \"tip in the quartz\".",
 			"why": "The flask has boiled before: its glass's tiny pits, where bubbles start, are full of liquid now, and it would stand over its boiling point and then boil all at once, a bump. The air in a fresh chip's pores starts the bubbles, so it boils smoothly. Once boiled and cooled, a chip is spent.",
 			"checks": [{"text": "the chips in the flask", "when": {"item": "flask", "species": "quartz", "above_g": 0.19}}],
-			"play": [{"drag": ["item:chips", "square:18,25"]}, {"drag": ["item:chips", "item:flask"]}, {"click": "panel:tip:quartz"}]
+			"play": [{"drag": ["item:chips", "square:30,27"]}, {"drag": ["item:chips", "item:flask"]}, {"click": "panel:tip:quartz"}]
 		},
 		{
 			"title": "The condenser",

@@ -616,7 +616,7 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	// ---- stage 3: water and crystals
 	// (Stage 1086, T-MISHAP-9; the user, 2026-12-23, inbox request 693) a boiling chip before it boils again: its pores'
 	// air starts its bubbles (Stage 802), where a flask boiled before and nothing in it would bump
-	p.drag("item:chips", "square:18,25");
+	p.drag("item:chips", "square:30,27");
 	p.drag("item:chips", "item:flask");
 	p.click("panel:tip:quartz");
 	CHECK(p.grams("flask", "quartz") == doctest::Approx(0.2).epsilon(1e-9));
