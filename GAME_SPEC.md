@@ -8133,7 +8133,9 @@ so the sessions' records are unchanged.
     (Skogestad 2003): the closed loop's time `tau_c` is the process's own time `T` (gentle), a
     quarter of it (normal) or a twentieth (fast), never under `theta` (SIMC's tight choice, which a
     process with no delay would make endless); `T` is `tau`, or the trial's length for an
-    integrator; `Kc = tau / (K (tau_c + theta))`, `Ti = min(tau, 4 (tau_c + theta))`, or for an
+    integrator (Stage 1075: and `tau` no longer than the trial: a lag past its trial is tuned as the integrator it
+    tends to, SIMC's integrator being its first-order process with `tau` endless, so the tuning is the same whichever
+    the fit finds); `Kc = tau / (K (tau_c + theta))`, `Ti = min(tau, 4 (tau_c + theta))`, or for an
     integrator `Kc = 1 / (k' (tau_c + theta))`, `Ti = 4 (tau_c + theta)`; the delay is at least two
     steps (a step to read, a step to act). Its direction is the sign of `K`.
   - **The law.** Each step, the error is the target less the reading; the level is
