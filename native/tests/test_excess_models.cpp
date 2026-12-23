@@ -62,6 +62,7 @@ const std::vector<std::vector<Row>> MIXTURES = {
 	{ { "water", 3.0 }, { "acetone", 1.0 }, { "ethanol", 0.5 } },
 	{ { "water", 3.0 }, { "ethanol", 1.0 }, { "potassium_ion", 0.04 }, { "sulfate_ion", 0.02 } },
 	{ { "water", 2.0 }, { "ethanol", 1.5 }, { "cyclohexane", 1.0 } },
+	{ { "water", 2.0 }, { "sucrose_aq", 0.1 }, { "sodium_ion", 0.02 }, { "chloride_ion", 0.02 } }, // (Stage 850: a neutral solute's own terms, with a salt beside it)
 };
 
 enum class Part { Value, Slope, Curve, Volume };
