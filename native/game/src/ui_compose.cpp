@@ -186,6 +186,18 @@ auto Ui::Impl::note_flows() -> void {
 			across.across_since = -1.0;
 		}
 		Flowing &f = flowing[v.id];
+		// (Stage 928) its coat first drawn: noted, to come in from now
+		{
+			float angle = 0.0f, pivot_x = 0.0f, pivot_y = 0.0f;
+			int side = 1;
+			const bool coated = !v.coat.empty() || !v.coat_way.empty() || !v.foot_aloft.empty() || v.coat_hangs_ml > 0.0;
+			const bool upright = !(turn_drawn(i, seen(i), angle, pivot_x, pivot_y, side) && std::fabs(angle) > 1.0e-4f);
+			if (coated && upright && !f.coat_shown) {
+				f.coat_at = f.coat_turned ? eased_now() : Flowing::Eased{}; // (one that comes on it upright runs down as its front does)
+			}
+			f.coat_shown = coated && upright;
+			f.coat_turned = coated && !upright;
+		}
 		// (Stage 666) a command run with no step (the tutorial's clock standing as a pipette draws up) changes it too, at once
 		const bool stood = f.ticks == view.ticks;
 		if (stood && v.liquid_ml == f.ml && v.condensed_ml == f.all) {
@@ -713,7 +725,8 @@ bool Ui::Impl::arriving() const {
 		return std::any_of(of.begin(), of.end(), [this](const auto &f) {
 			return std::any_of(f.second.arriving.begin(), f.second.arriving.end(), [this](const auto &a) { return clock - a.since < ARRIVE_S; }) ||
 				std::any_of(f.second.changes.begin(), f.second.changes.end(), [this](const auto &c) { return eased_u(c.at) < 1.0; }) || eased_u(f.second.tint.at) < 1.0 || // (Stage 764)
-			       std::any_of(f.second.grown.begin(), f.second.grown.end(), [this](const auto &g) { return clock - g.since < ARRIVE_S; }); // (Stage 758)
+			       std::any_of(f.second.grown.begin(), f.second.grown.end(), [this](const auto &g) { return clock - g.since < ARRIVE_S; }) || // (Stage 758)
+			       (f.second.coat_shown && eased_u(f.second.coat_at) < 1.0); // (Stage 928)
 		});
 	};
 	return any(flowing) || any(other_face.flowing);
@@ -2915,6 +2928,16 @@ auto Ui::Impl::compose() -> void {
 		if (int side = 1; turn_drawn(i, r, angle, pivot_x, pivot_y, side) && std::fabs(angle) > 1.0e-4f) {
 			continue;
 		}
+		// (Stage 928, SM1) coming in from when it was first noted upright with a coat: its run's section and its drops' size a
+		// share of the way (none before its step notes it)
+		const auto noted = flowing.find(v.id);
+		const double coat_u = noted == flowing.end() || !noted->second.coat_shown ? 0.0 : eased_u(noted->second.coat_at);
+		if (!(coat_u > 0.0)) {
+			continue;
+		}
+		const auto coat_blob = [&](const ItemView &of, const std::string &id, double at_x, double at_z, double way_x, double way_z, double half, double deep, double thick, int on) {
+			blob(of, id, at_x, at_z, way_x, way_z, coat_u * half, coat_u * deep, coat_u * thick, on);
+		};
 		const int layer = hand_has(i) || lands_in_hand(i, r) ? 1 : 0;
 		const struct Nearer { // (Stage 557) as far behind the hand's plane as its glass, wherever the loop leaves it
 			std::vector<OpticsBody> &all;
@@ -3065,7 +3088,7 @@ auto Ui::Impl::compose() -> void {
 			double nx = 0.0, nz = 0.0;
 			outward(s, nx, nz);
 			const double thick = 0.6 * radius;
-			blob(v, v.id + "~bead" + std::to_string(beads++), 100.0 * at.x + nx * thick, 100.0 * at.z + nz * thick, heads.x, heads.z, 1.2 * radius, radius, thick, layer);
+			coat_blob(v, v.id + "~bead" + std::to_string(beads++), 100.0 * at.x + nx * thick, 100.0 * at.z + nz * thick, heads.x, heads.z, 1.2 * radius, radius, thick, layer);
 		}
 		// --- its rivulet: the first and the last of its way's lengths that are drawn (none thinner than half the least),
 		// its front where it is at the frame's time (on from its step as fast as it runs); along the body, where the
@@ -3147,6 +3170,10 @@ auto Ui::Impl::compose() -> void {
 					joins = true;
 				}
 			}
+			if (coat_u < 1.0) { // (Stage 928) coming in: run down from its top as far as its share of the way
+				hi = lo + (hi - lo) * coat_u;
+				joins = false;
+			}
 			if (!(hi > lo + 1.0e-3)) {
 				break;
 			}
@@ -3164,7 +3191,7 @@ auto Ui::Impl::compose() -> void {
 			// right, a quarter turn: seen from the front, a place a turn of t from the front is r sin t across
 			const double radius = chem::portable::cbrt(0.75 * v.coat_hangs_ml / STREAM_PI);
 			const double round = chem::portable::sin(0.5 * STREAM_PI * std::min(std::max(v.coat_hangs_along, 0.0), 1.0));
-			blob(v, v.id + "~hangs", x_of(r_out * round) + 0.6 * radius * round, z_of(brim_y) - 0.2 * radius, 0.0, -1.0, radius, radius, 0.6 * radius, layer);
+			coat_blob(v, v.id + "~hangs", x_of(r_out * round) + 0.6 * radius * round, z_of(brim_y) - 0.2 * radius, 0.0, -1.0, radius, radius, 0.6 * radius, layer);
 		}
 		// --- under a raised foot: what leaves it falls straight down the same path from it, drops on its line, or a
 		// stream thinning as it speeds
@@ -3185,7 +3212,7 @@ auto Ui::Impl::compose() -> void {
 				}
 				const double whole = chem::portable::cbrt(0.75 * a.ml / STREAM_PI), t = std::max(a.began_s + ahead, 0.0);
 				const double fallen = std::min(a.cm_s * t + 0.5 * contents::GRAVITY * t * t, std::max(foot_glass - under_z - 2.0 * whole, 0.0));
-				blob(v, v.id + "~footdrop" + std::to_string(++foot_drops), foot.x, foot_glass - std::max(whole, least) - fallen, 0.0, -1.0, whole, whole, whole, layer);
+				coat_blob(v, v.id + "~footdrop" + std::to_string(++foot_drops), foot.x, foot_glass - std::max(whole, least) - fallen, 0.0, -1.0, whole, whole, whole, layer);
 				continue;
 			}
 			// a stream's stretch: this and those that left before it with no time between, from where its last bit is to
@@ -3203,6 +3230,9 @@ auto Ui::Impl::compose() -> void {
 			const double runs = falling(oldest, form);
 			form.leaves = s_foot;
 			const double top = a.open ? 0.0 : fallen_in(runs, a.ended_s + ahead), front = front_of(oldest, runs);
+			for (int n = 0; n < trace::STREAM_NODES && coat_u < 1.0; ++n) {
+				form.profile[n] *= coat_u; // (Stage 928)
+			}
 			if (front > top + 1.0e-3 && run_of(v, v.id + "~footstream" + std::to_string(foot_streams), path, form, s_foot + top, s_foot + front, layer, true)) {
 				++foot_streams;
 			}
