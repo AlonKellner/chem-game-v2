@@ -1080,7 +1080,8 @@ double half_erfc(double u) {
 // (sized to the table, nought where none) and the layer's share there; false: no gas
 namespace {
 
-bool profile_at(const SpeciesTable &table, const CellMeta &m, const CellState &state, double z, std::vector<double> &out, double &share) {
+// (`layered`: what lies as its layer, mol: its own, or as a step reads it)
+bool profile_at(const SpeciesTable &table, const CellMeta &m, double layered, const CellState &state, double z, std::vector<double> &out, double &share) {
 	out.assign(static_cast<size_t>(table.species_count()), 0.0);
 	share = 0.0;
 	double n = 0.0, f = 0.0;
@@ -1094,7 +1095,7 @@ bool profile_at(const SpeciesTable &table, const CellMeta &m, const CellState &s
 	if (!(n > 0.0)) {
 		return false;
 	}
-	const double l = m.gas_height > 0.0 && m.layer_species[0] >= 0 ? std::min(m.layered / MOL_PER_QUANTUM, f) : 0.0;
+	const double l = m.gas_height > 0.0 && m.layer_species[0] >= 0 ? std::min(layered / MOL_PER_QUANTUM, f) : 0.0;
 	double layer_mass = 0.0, all_mass = 0.0; // (ug a mole, the layer's; ug, all)
 	for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
 		const SpeciesId id{ static_cast<int32_t>(s) };
@@ -1136,7 +1137,8 @@ bool profile_at(const SpeciesTable &table, const CellMeta &m, const CellState &s
 bool World::gas_at(CellId cell, const CellState &state, double z, std::vector<double> &out) const {
 	static const CellMeta none{};
 	double share = 0.0;
-	return profile_at(*table_, known(cell) ? meta_[static_cast<size_t>(cell.index)] : none, state, z, out, share);
+	const CellMeta &m = known(cell) ? meta_[static_cast<size_t>(cell.index)] : none;
+	return profile_at(*table_, m, m.layered, state, z, out, share);
 }
 
 // (Stage 753) its gas at z as a step of `seconds` reads it: its layer's mean over the step, solved at its rates as
@@ -1148,7 +1150,7 @@ bool World::gas_at_over(CellId cell, const CellState &state, double z, double se
 	if (!known(cell)) {
 		return gas_at(cell, state, z, out);
 	}
-	CellMeta m = meta_[static_cast<size_t>(cell.index)];
+	const CellMeta &m = meta_[static_cast<size_t>(cell.index)]; // (not copied: a column's shape is a vector)
 	double f = 0.0;
 	for (const int32_t s : m.layer_species) {
 		f += s >= 0 ? static_cast<double>(state.amount[static_cast<size_t>(s)]) * MOL_PER_QUANTUM : 0.0;
@@ -1156,9 +1158,8 @@ bool World::gas_at_over(CellId cell, const CellState &state, double z, double se
 	const double since = std::max(f - m.layer_seen, 0.0), kt = m.gas_mixing > 0.0 ? m.gas_mixing * seconds : 0.0;
 	const double unmixed = kt > 1e-9 ? (1.0 - chem::exp(-kt)) / kt : 1.0 - 0.5 * kt;
 	const double came = kt > 1e-9 ? since * (1.0 - unmixed) / kt : since * (0.5 - kt / 6.0);
-	m.layered = m.layered * unmixed + came;
 	double share = 0.0;
-	return profile_at(*table_, m, state, z, out, share);
+	return profile_at(*table_, m, m.layered * unmixed + came, state, z, out, share);
 }
 
 // (Stage 753) its layer as a step ends, over that step, solved exactly at the step's rates (its length none of the law's,
@@ -1187,7 +1188,7 @@ void World::settle_layer(CellId cell, const CellState &state, double seconds) {
 	} else if (came < 0.0 && layered > 0.0) {
 		std::vector<double> at;
 		double share = 0.0, there = 0.0;
-		profile_at(*table_, m, state, m.gas_mouth, at, share);
+		profile_at(*table_, m, m.layered, state, m.gas_mouth, at, share);
 		for (const int32_t s : m.layer_species) {
 			there += s >= 0 ? at[static_cast<size_t>(s)] : 0.0;
 		}

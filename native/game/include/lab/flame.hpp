@@ -124,6 +124,7 @@ struct Bunsen {
 	// diffusivity over the flame's speed (NACA Report 1300, p. 191); blow-off's the same (its p. 197)
 	std::string kind = "bunsen", fuel = "methane";
 	double back_scale = 1.0;
+	double burning_m_s = 0.0; // (Stage 842) its fuel's fastest laminar burning speed in air, m/s (field "fuels" "flame_speed")
 	// (Stage 565) a cartridge's ("cartridge"): its can, m^3; its fuel, g; the pressure over the room's at which its gas
 	// is `gas_ml_min` wide open, Pa (its fuel's vapour at `rated_k`); its can's heat to the room's air, W/K
 	double can_volume = 0.0, fuel_g = 0.0, rated_pa = 0.0, rated_k = 0.0, can_w_k = 0.0;

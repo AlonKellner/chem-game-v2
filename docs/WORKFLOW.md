@@ -739,7 +739,7 @@ re-recorded). Everything else that is long goes to GitHub's runners.
 | `python3 -I tools/converge_survey.py --remote linux [ID ...]` | (Stage 194) the convergence survey, a group of experiments a shard, merged into `--out` and its table (13 min on Linux); `--compare A B` two surveys (Linux's against the Mac's: a step count or a reading a stage records is the Mac's, run here) |
 | `make remote-wait [RUN=ref\|sha]`, `tools/remote.py list`, `prune` | a run's outcome and files; this machine's runs; refs left by runs that died |
 
-- **Where**: Linux x64 (20 runners at once), alone. (Stage 263, the user, 2026-12-06: macOS's 5 runners are shared
+- **Where**: Linux x64 (40 runners at once), alone. (Stage 263, the user, 2026-12-06: macOS's 5 runners are shared
   by every session and the gates waited behind full runs on them; macOS on CI is the smoke in main's verification
   and nothing more, anything more extensive by hand.) `OS=macos` is refused, and so is a command that writes a
   record (sessions, verify's golden records, pace's floors: a record holds the Mac's digests): run it here, under
@@ -805,7 +805,7 @@ which the train does (main's verification runs it as ever).
   Linux build (a gate's, a remote run's, of either tree) leaves the objects it used (`objects-<tree>-<who>`, two days)
   and starts from main's cache with the two newest trains' over it, its branch's own two, and on a train each carried
   branch's newest (`tools/ci.py objects-take`, in `setup-linux`; `objects-pack`).
-- **`gate (<level>)`** (`.github/workflows/gate.yml`): (Stage 224) the release tree on Linux x64, 20 runners at once
+- **`gate (<level>)`** (`.github/workflows/gate.yml`): (Stage 224) the release tree on Linux x64, 40 runners at once
   against macOS's 5 (the user, 2026-12-05: most of CI on one OS, the one more abundant and faster, a smoke for
   macOS): one Linux build, its share of the entries (every one but the Mac's: `tools/remote.py share`, the closure of
   `tools/ci/mac_only.txt`'s and the fixtures they set up) planned in shards (`tools/gate_cache.py ctest BUILD --regex
@@ -943,6 +943,15 @@ the Actions tab or by a push to `package/<anything>`. It builds the extension as
 - **Unsigned**: macOS asks to open the app by right-click, Open; Windows' SmartScreen asks "Run anyway". Signing turns
   on when the repository's secrets are set (`release.yml`'s header names them).
 - A new file the host reads from `res://` must be in each preset's `include_filter` (ctest `package_self_test`).
+
+### chemsim's tarball
+
+(Stage 739, `docs/TDD_739_CHEMSIM_MANUAL.md`.) `make chemsim-dist` makes `build/chemsim/chemsim-<v>-<os>-<arch>.tar.gz`
+from this build (`tools/chemsim_dist.py`: the binary stripped, `chemsim help --man` as `share/man/man1/chemsim.1`, the
+three shells' completions, a README, the licences) and uses it unpacked in an empty folder (`--smoke`; ctest
+`chemsim_dist` does the same). Linux x64's: `.github/workflows/chemsim.yml`, from the Actions tab alone (libstdc++
+linked in statically), its artifact 14 days; (Stage 809) Windows x64's beside it (LLVM's clang, the runtime linked in).
+Nothing is published: a release is the user's to ask.
 
 ## The shared build cache
 
