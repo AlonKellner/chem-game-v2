@@ -28,8 +28,8 @@ struct ExperimentTime {
 bool read_times(std::string_view text, std::map<std::string, ExperimentTime> &out, std::string &why);
 std::string times_json(const std::map<std::string, ExperimentTime> &times);
 
-// a time against the one kept: 0 the same minutes; 3 moved by at most a tenth, or a minute where that is more (kept
-// again by --times); 1 beyond
+// a time against the one kept, each of its seconds (Stage 936): 0 the same to a tenth of a second; 3 moved by at most a
+// tenth of what is kept (kept again by --times); 1 beyond
 int time_compare(const ExperimentTime &kept, const ExperimentTime &now);
 
 } // namespace lab
