@@ -5,6 +5,13 @@
 - `docs/TDD_914_COPPER_OXIDE_AND_HYDROGEN.md`. CuO + H2 -> Cu + H2O at the rate Bond and Clark measured (ORNL-2815, 1960), slow at
   first, then faster as copper spreads through the oxide. A new rate law, `autocatalytic`. No bench shows it yet.
 
+## Unreleased (2026-12-22, Stage 827; lead chloride, silver iodate and cream of tartar dissolve and come out as measured)
+
+- `docs/TDD_827_LEAD_CHLORIDE_IODATE_TARTAR.md`. Three sparingly soluble salts and their ions, each by its source: lead chloride with
+  its chloro complexes (Hagemann 1999's set), silver iodate (the IUPAC series), cream of tartar with tartaric acid's two steps.
+- A solid whose metal makes a complex with its own anion dissolves as its bare ions.
+- Known wrong: lead chloride in hydrochloric acid past 0.5 N dissolves too much (2.5 times at 2 N, over 12 at 5 N).
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -26,6 +33,87 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.938.1 (2026-12-23, Stage 937; a gate's merge that died is tried again, and never called a conflict)
+
+- `docs/TDD_937_A_MERGE_TRIED_AGAIN.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch gate's merge with main that dies on a fetch is tried again. It was said to be a conflict, and the branch gated
+  without what main had mended.
+
+## 0.938.0 (2026-12-23, Stage 938; a branch gate's quick checks before its shards)
+
+- `docs/TDD_938_QUICK_CHECKS_FIRST.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch's gate runs its short checks of lists, records and tools first, and starts no shard where one fails.
+
+## 0.935.0 (2026-12-23, Stage 935; the ledger lists main's own gate that judges no land)
+
+- `docs/TDD_935_LANDS_UNJUDGED.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make errors` lists `main_unverified:main`: a land that no finished run of main's own gate has judged for two hours.
+
+## 0.934.1 (2026-12-23, Stage 931; an acknowledged red of main that gets a new cause is due again)
+
+- `docs/TDD_931_NEW_CAUSE_DUE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make errors`: an acknowledgement holds for the causes known at it; one more under the same key (main's holds, main's runs) is due.
+
+## 0.934.0 (2026-12-23, Stage 934; main's gate ends within the hour)
+
+- `docs/TDD_934_MAIN_WITHIN_THE_HOUR.md`. Tooling only: no behaviour of the lab and no record moves.
+- Main's gate runs at least four of its shards at once beside a train. Told one, it ran two and a half hours, and a test
+  that broke with a land went unsaid.
+
+## 0.932.0 (2026-12-23, Stage 932; an entry said to be main's by hand counts as main's known failure)
+
+- `docs/TDD_932_KNOWN_BY_HAND.md`. Tooling only: no behaviour of the lab and no record moves.
+- `train.py known ENTRY MAIN_SHA WHO WHY`: one entry seen failing on main counts as main's known failure (Stage 337)
+  before main's verification runs it; dropped by itself once main's own run passes it.
+
+## 0.926.0 (2026-12-23, Stage 926; the data's sources checked by looking up, not scanning)
+
+- `docs/TDD_926_SOURCES_LOOKED_UP.md`. Tooling only: no behaviour of the lab and no record moves.
+- `tools/check_sources.py` gives the same answers in a fraction of the time: its self-test held up every tooling gate.
+
+## 0.920.8 (2026-12-23, Stage 837; a precipitate a pour makes comes in with the pour)
+
+- `docs/TDD_837_BLENDS_AS_IT_LANDS.md`. The screen alone: no behaviour of the lab and no record moves.
+- A solid too little to raise the level, but clouding its liquid, is eased in as Stage 764's solids are: Stage 828's nine tubes
+  no longer turn cloudy in one frame.
+- The smoothness walker no longer reports a click's own pour as a screen it could not place.
+- `docs/TDD_764_EVERYTHING_ARRIVES.md` (GAME_SPEC §12, §18 SM1; the user: exceptions to smoothness "rare and deliberate,
+  never by mistake"). The drawing alone changed.
+  - **A solid tipped in rises from the vessel's floor over 0.3 s**, and one taken out sinks to it, as Stage 666's layers
+    of liquid come: a lump, a powder, a crystal, a filter's cake.
+  - **Known wrong** (inbox q547): seen at the first view's 2x, a heap's first frame still whitens the vessel's whole floor
+    (the sediment's sheet comes with its first grain; `heap_first_grain`, GAME_SPEC §20): printed by its check, not held,
+    until the renderer draws a thin sediment as thin. An emptied vessel no longer keeps a residue in its drawn volume.
+  - **A vessel emptied at once is drawn emptying** over the same time, from what it last held.
+  - **A liquid whose colour turns at once turns over the same time**: an indicator, a starch stirred in, the iodine
+    clock (triiodide 29, copper_cycle 7). A law that takes its own time (the blend) is drawn as it goes.
+
+## 0.920.7 (2026-12-22, Stage 764; everything a vessel gains or loses at once is drawn coming or going)
+
+- `docs/TDD_764_EVERYTHING_ARRIVES.md` (GAME_SPEC §12, §18 SM1; the user: exceptions to smoothness "rare and deliberate,
+  never by mistake"). The drawing alone changed.
+  - **A solid tipped in rises from the vessel's floor over 0.3 s**, and one taken out sinks to it, as Stage 666's layers
+    of liquid come: a lump, a powder, a crystal, a filter's cake.
+  - **Known wrong** (inbox q547): seen at the first view's 2x, a heap's first frame still whitens the vessel's whole floor
+    (the sediment's sheet comes with its first grain; `heap_first_grain`, GAME_SPEC §20): printed by its check, not held,
+    until the renderer draws a thin sediment as thin. An emptied vessel no longer keeps a residue in its drawn volume.
+  - **A vessel emptied at once is drawn emptying** over the same time, from what it last held.
+  - **A liquid whose colour turns at once turns over the same time**: an indicator, a starch stirred in, the iodine
+    clock (triiodide 29, copper_cycle 7). A law that takes its own time (the blend) is drawn as it goes.
+
+## 0.920.6 (2026-12-22, Stage 802; bumping)
+
+- `docs/TDD_802_BUMPING.md` (GAME_SPEC §11 "Bumping", §4.7; T-MISHAP-3, R-MISHAP-1; the inbox's q378, A in all five,
+  its hold taken from measurements).
+  - **Water boiled and cooled bumps.** Heated again with nothing to start a bubble (its air stripped by the boil, no
+    fresh boiling chip, not stirred) it is held from boiling in its bulk to 7 K over its boil (Chang's degassed water in
+    glass), and then boils at once: its superheat's steam lifts it, past its brim where it reaches.
+  - **Cures**: a fresh boiling chip (spent once boiled and cooled), a stirrer; a chip dropped into water standing over
+    its boil sets it off at once.
+  - **Warned of, never refused**: before it boils, as it stands over, and as it bumps.
+  - Boiling over's swell past a brim no longer runs over twice what passes it.
+  - The save keeps a vessel's air, its solids' freshness and its hold: its format grows.
 
 ## 0.920.5 (2026-12-22, Stage 809; chemsim's follow-ups: words back, readings at an interval, distillation, Windows)
 

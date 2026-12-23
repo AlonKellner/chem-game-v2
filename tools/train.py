@@ -1727,6 +1727,15 @@ def main_known(main_tip=None, known=None):
     except (ci.Offline, OSError, ValueError, KeyError) as e:
         log(f"main's known failures not had ({e})")
         return None
+    got = dict(got)
+    for e, info in known_by_hand().items():  # (Stage 932) said by hand: main's until main's own run passes it
+        if e in got:
+            continue
+        if not known and hand_passed(e, info.get("seen", ""), main_tip):
+            known_hand_said(e, None)
+            log(f"main's known failure said by hand, {e}: main's own verification passed it since: dropped")
+            continue
+        got[e] = info
     now = time.time()
     for info in got.values():
         try:
@@ -1740,8 +1749,80 @@ def main_known(main_tip=None, known=None):
     return got
 
 
+def known_hand_path():
+    return os.path.join(L.cache_dir(), "train.known_by_hand.json")
+
+
+def known_by_hand(path=None):
+    """(Stage 932; Watch, 2026-12-23: lab_tests.freezing_lab.4 failed main's own tip on this Mac before main's
+    verification ran it, so a train would be put out for main's failure) The entries said to be main's by hand
+    (`train.py known ENTRY WHY`): {entry: info} as ci.known_failures gives them, its since_at when said (so
+    LAND_KNOWN_MOST_H holds them too)."""
+    return {e: {"since": v.get("seen", ""), "since_at": v.get("since_at", ""), "seen": v.get("seen", ""),
+                "by_hand": f"{v.get('who', '?')}: {v.get('why', '')}", "workflow": "by hand"}
+            for e, v in proven_read(path or known_hand_path()).items()}
+
+
+HAND_ENTRY = re.compile(r"[A-Za-z0-9_\-]+(\.[A-Za-z0-9_\-]+)+")  # one ctest entry by its full name, no pattern
+
+
+def hand_refused(entry, seen, on_main=None):
+    """(Stage 932; Watch's guards) Why ENTRY at SEEN may not be said main's by hand, or None."""
+    if not HAND_ENTRY.fullmatch(entry or ""):
+        return f"{entry!r} is not one entry's full name (lab_tests.freezing_lab.4): no patterns"
+    if not re.fullmatch(r"[0-9a-f]{7,40}", seen or ""):
+        return f"{seen!r} is not a commit"
+    on_main = on_main or (lambda c: subprocess.run(["git", "merge-base", "--is-ancestor", c, f"origin/{L.MAIN}"],
+                                                   capture_output=True).returncode == 0)
+    if not on_main(seen):
+        return f"{seen} is not on origin/{L.MAIN} (git fetch first): say the main commit it was seen to fail on"
+    return None
+
+
+def hand_passed(entry, seen, main_tip=None, runs=None, failures=None, ancestor=None):
+    """(Stage 932) Whether the newest finished run of one of main's verifications, on a main at or past SEEN, ran ENTRY
+    and passed it (as ci.py's Stage 699 clears a remote run's failure). False when not read."""
+    try:
+        ancestor = ancestor or (lambda a, b: subprocess.run(["git", "merge-base", "--is-ancestor", a, b],
+                                                            capture_output=True).returncode == 0)
+        failures = failures or (lambda run: ci.run_failures(run))
+        if runs is None:
+            r = ci.repo()
+            runs = []
+            for wf in ci.KNOWN_WORKFLOWS:
+                got = json.loads(ci.gh("api", f"repos/{r}/actions/workflows/{wf}/runs?branch={L.MAIN}&status=completed"
+                                              "&per_page=30"))
+                ok = sorted((w for w in got.get("workflow_runs", []) if w.get("conclusion") in ("success", "failure")
+                             and w.get("head_sha") and ancestor(seen, w["head_sha"])),
+                            key=lambda w: w.get("created_at", ""), reverse=True)
+                runs += ok[:1]
+        for w in runs:
+            f = failures(w["id"])
+            if any(entry in v for v in f.get("ran", {}).values()) and \
+                    not any(entry in v for v in f.get("entries", {}).values()):
+                return True
+    except Exception as e:  # (not read: kept, its hours bound it)
+        log(f"main's runs not read for {entry} ({type(e).__name__}: {e})")
+    return False
+
+
+def known_hand_said(entry, why=None, path=None, now=None, seen="", who=""):
+    """(Stage 932) ENTRY said main's by hand (WHY, by WHO, seen failing on main's SEEN), or (WHY None) no more."""
+    path = path or known_hand_path()
+    with PROVEN_LOCK:
+        got = proven_read(path)
+        if why is None:
+            got.pop(entry, None)
+        else:
+            got[entry] = {"why": why, "who": who, "seen": seen, "since_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now or time.time()))}
+        proven_write(path, got)
+    return got
+
+
 def known_said(n, info):
     stages = info.get("stages") or []
+    if info.get("by_hand") is not None:  # (Stage 932)
+        return f"{n} (main's, said by hand: {info['by_hand']})"
     return (f"{n} (main fails it since {info.get('since', '')[:9]}"
             + (f"; landed since it last passed: Stages {', '.join(stages)}" if stages else "") + ")")
 
@@ -4867,6 +4948,7 @@ def self_tests():
     self_test_859()
     self_test_887()
     self_test_904()
+    self_test_932()
     self_test_918()
     self_test_906()
     self_test_920()
@@ -5718,6 +5800,41 @@ def self_test_917():
             assert moved_alone((("stage-780", "e" * 40),), path, now=1001.0) == [], "another tip: its own"
     finally:
         MOVED_KEEP = saved
+
+
+def self_test_932():
+    """(Stage 932) An entry said main's by hand forgives a train's failure of it alone; not past its hours, not others."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "k.json")
+        known_hand_said("lab_tests.freezing_lab.4", "Screen's fix owed", path, seen="3abc4bf63", who="Watch")
+        got = known_by_hand(path)
+        assert set(got) == {"lab_tests.freezing_lab.4"} and got["lab_tests.freezing_lab.4"]["by_hand"] == "Watch: Screen's fix owed"
+        assert hand_refused("lab_tests.freezing_lab.*", "3abc4bf63", lambda c: True), "no patterns"
+        assert hand_refused("freezing_lab", "3abc4bf63", lambda c: True), "a full name"
+        assert hand_refused("lab_tests.freezing_lab.4", "3abc4bf63", lambda c: False), "on main"
+        assert hand_refused("lab_tests.freezing_lab.4", "3abc4bf63", lambda c: True) is None
+        ran = {"r1": {"ran": {"release": ["lab_tests.freezing_lab.4"]}, "entries": {}},
+               "r2": {"ran": {"release": ["lab_tests.freezing_lab.4"]}, "entries": {"release": ["lab_tests.freezing_lab.4"]}},
+               "r3": {"ran": {"release": ["x.1"]}, "entries": {}}}
+        assert hand_passed("lab_tests.freezing_lab.4", "s", runs=[{"id": "r1"}], failures=ran.get)
+        assert not hand_passed("lab_tests.freezing_lab.4", "s", runs=[{"id": "r2"}], failures=ran.get), "still fails"
+        assert not hand_passed("lab_tests.freezing_lab.4", "s", runs=[{"id": "r3"}], failures=ran.get), "not run"
+        saved = globals()["known_by_hand"]
+        globals()["known_by_hand"] = lambda path=None: got
+        try:
+            k = main_known("m", known=lambda sha: {})
+        finally:
+            globals()["known_by_hand"] = saved
+        assert forgiven(["lab_tests.freezing_lab.4"], True, k).endswith("said by hand: Watch: Screen's fix owed)")
+        assert forgiven(["lab_tests.freezing_lab.4", "lab_tests.other.1"], True, k) is None, "others stay the train's"
+        old = {"lab_tests.freezing_lab.4": dict(got["lab_tests.freezing_lab.4"], since_at="2026-01-01T00:00:00Z")}
+        globals()["known_by_hand"] = lambda path=None: old
+        try:
+            assert forgiven(["lab_tests.freezing_lab.4"], True, main_known("m", known=lambda sha: {})) is None, "expired"
+        finally:
+            globals()["known_by_hand"] = saved
+        assert known_hand_said("lab_tests.freezing_lab.4", None, path) == {}
 
 
 def self_test_904():
@@ -7260,6 +7377,19 @@ def main(argv):
         return conduct()
     if argv[:1] == ["queue"]:
         return show_queue()
+    if argv[:1] == ["known"] and (len(argv) == 5 or argv[1:2] == ["--drop"] and len(argv) == 3):
+        # (Stage 932) ENTRY MAIN_SHA WHO WHY: ENTRY seen failing on main's MAIN_SHA; --drop ENTRY
+        if argv[1] == "--drop":
+            got = known_hand_said(argv[2], None)
+        else:
+            why_not = hand_refused(argv[1], argv[2])
+            if why_not:
+                print(f"train: refused: {why_not}")
+                return 1
+            got = known_hand_said(argv[1], argv[4], seen=argv[2], who=argv[3])
+        print(f"train: main's known failures said by hand: {', '.join(sorted(got)) or 'none'} "
+              f"(held {KNOWN_MOST_H:g} h from when said; the conductor reads them at each gate)")
+        return 0
     if argv[:1] == ["priority"] and len(argv) == 3 and re.fullmatch(r"-?\d+", argv[2]):  # (Stage 371)
         place = prioritised(argv[1], argv[2])
         print(f"train: {argv[1]} " + (f"at priority {int(argv[2])}, {place} in the queue: the highest priority queued "
