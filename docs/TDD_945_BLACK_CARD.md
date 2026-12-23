@@ -30,12 +30,21 @@ deep red.
 |---|---|---|
 | 1 | The reflectance sourced; surface, emissivity | done |
 | 2 | The kind, its body, the supplies, schema and texts | done |
-| 3 | Tests (`native/tests/game/test_black_card.cpp`) | |
-| 4 | Pictures of the alkaline-earth tubes before and after | |
+| 3 | Tests (`native/tests/game/test_black_card.cpp`) | done: on GitHub's runners |
+| 4 | Pictures of the alkaline-earth tubes before and after | done |
 | 5 | Sign-off | |
+
+## What the tests read
+
+The mean lightness of the lower liquid of a tube of calcium chloride, before and after 1 mL of soda is poured in:
+before the card 0.098 then 0.145 (47 % up); in a rack, against the wall, 0.728 then 0.741 (1.8 % up).
 
 ## Open
 
+- The card is in the supplies' palette (`data/palette.json`): the free lab and the author mode. An experiment's
+  cabinet holds its bench's own supplies only, so no experiment offers it, alkaline_earths included (no bench is
+  changed). The pictures were taken with the supply added to that bench for the run alone.
+- No SM1 walk: `chem_tool smooth` walks experiments, and none holds a card.
 - A ray sees the card where its line, as it arrives, crosses the card's plane: the card is not refracted through the
   tube in front of it (as every flat thing of a layer). A uniform black card looks the same either way, but for its
   edges seen through a tube.
