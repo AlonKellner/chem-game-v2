@@ -264,7 +264,9 @@ PICTURES ?= 1
 native:
 	$(CMAKE) -S native -B $(BUILD_EXT) $(call gen,$(BUILD_EXT)) -DCMAKE_BUILD_TYPE=RelWithDebInfo \
 		-DCHEM_BUILD_EXTENSION=ON -DCHEM_BUILD_TESTS=OFF -DCHEM_EXTENSION_OUTPUT_DIR=$(CURDIR)/$(GODOT_PROJECT)/bin
+	@touch $(BUILD_EXT)/.asked
 	LOCAL=gpu $(SLOT) --slots $(JOBS_EXT) --kind build --name native --build $(BUILD_EXT) -- $(CMAKE) --build $(BUILD_EXT) -j $(JOBS_EXT)
+	@python3 -I tools/gpu_snapshot.py built $(GODOT_PROJECT) $(BUILD_EXT)/.asked
 	@$(MAKE) -s godot-data
 	@if [ "$(PICTURES)" != 0 ]; then $(MAKE) -s pictures; fi
 	@if [ ! -s $(GODOT_PROJECT)/.godot/extension_list.cfg ] || [ $(GODOT_PROJECT)/chem.gdextension -nt $(GODOT_PROJECT)/.godot/extension_list.cfg ]; then \
