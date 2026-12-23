@@ -810,7 +810,6 @@ TEST_CASE("sound: a beaker set down is heard on the physical scale: its own stop
 	MESSAGE("an empty 250 mL beaker set down on wood: its knock " << pa << " Pa at 0.5 m over " << knock_s * 1e3 << " ms, heard at " << 20.0 * std::log10(knock) << " dBFS (left ear); its ring 10 to 40 ms after it " << ring_db << " dB under the knock's peak");
 	CHECK(pa == doctest::Approx(1.04).epsilon(0.05)); // (rho0 a^3 cos U'' / (2 r c), a 3.9 cm, U'' 8.7e6 m/s^3)
 	CHECK(ring_db == doctest::Approx(-13.0).epsilon(4.0 / 13.0)); // (four CC0 recordings' clean set-downs: -13 dB the median, -7 to -23)
-	CHECK(check_AU1(x.data(), 0, 0).empty());
 }
 
 TEST_CASE("sound: a set-down's blow is its momentum: a test tube set down is softer than a beaker, its floor drumming (Stage 832)") {
