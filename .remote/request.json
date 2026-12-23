@@ -1,0 +1,12 @@
+{
+ "branch": "stage-900",
+ "kind": "check",
+ "ltc": "*press*,*stand*,*thermometer*,*bath*,*cabinet*,*membrane*,a11y*",
+ "made": 1798015451,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check ltc=*press*,*stand*,*thermometer*,*bath*,*cabinet*,*membrane*,a11y*",
+ "worktree": "stage-900"
+}
