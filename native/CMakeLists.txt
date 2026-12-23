@@ -223,6 +223,10 @@ configure_file(game/boiling_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/boiling
 file(READ "${CHEM_DATA_DIR}/sound.json" CHEM_SOUND_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/sound.json")
 configure_file(game/sound_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/sound_data.hpp" @ONLY)
+# (Stage 745) every glassware size's shell modes (data/glass_modes.json: chem_tool glass-modes makes it), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/glass_modes.json" CHEM_GLASS_MODES_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/glass_modes.json")
+configure_file(game/glass_modes_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/glass_modes_data.hpp" @ONLY)
 # A liquid's surface's data (data/surface.json, GAME_SPEC §11, Stage 165), embedded the same way.
 file(READ "${CHEM_DATA_DIR}/surface.json" CHEM_SURFACE_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/surface.json")
@@ -450,7 +454,8 @@ endif()
 # (Stage 711, T-HEAD-2, R-HEAD-1) chemsim: the lab from a shell for anyone (docs/TDD_710_CHEMSIM_COMMANDS.md), on the C API
 # and the formats' check; the repository not read at run time. Its name a build variable (TDD 710 §7.4: "for now").
 set(CHEMSIM_NAME "chemsim" CACHE STRING "the headless binary's name")
-add_executable(chemsim hosts/chemsim/chemsim.cpp)
+file(GLOB CHEMSIM_SOURCES CONFIGURE_DEPENDS hosts/chemsim/*.cpp)
+add_executable(chemsim ${CHEMSIM_SOURCES})
 target_link_libraries(chemsim PRIVATE chem_capi chem_lab)
 target_compile_definitions(chemsim PRIVATE "CHEMSIM_NAME=\"${CHEMSIM_NAME}\"")
 set_target_properties(chemsim PROPERTIES OUTPUT_NAME "${CHEMSIM_NAME}")
@@ -681,12 +686,14 @@ if(CHEM_BUILD_TESTS)
     target_link_libraries(capi_c_smoke PRIVATE chem_capi_shared)
     add_test(NAME capi_c_smoke COMMAND capi_c_smoke)
     # (Stage 711, T-HEAD-2) chemsim run as a person runs it: its output and its exit code, a case an entry
-    foreach(c help version species reactions check run run_out exits examples)
+    foreach(c help version species reactions check run run_out exits examples resume until save words shell tty)
         add_test(NAME chemsim_${c} COMMAND sh ${CMAKE_SOURCE_DIR}/tests/headless/chemsim.sh $<TARGET_FILE:chemsim> ${CMAKE_SOURCE_DIR}/.. ${c})
         set_property(TEST chemsim_${c} APPEND PROPERTY LABELS "reads:native/tests/headless" "reads:data/sessions" "reads:data/benches" "reads:bench/sessions")
     endforeach()
     add_test(NAME chem_tool_version COMMAND chem_tool version)
     add_test(NAME chem_tool_tables COMMAND chem_tool tables)
+    # (Stage 745, GAME_SPEC §13.22) data/glass_modes.json, every glassware size's shell modes, is the solver's table made again
+    add_test(NAME glass_modes_drift COMMAND chem_tool glass-modes --check ${CHEM_REPO_ROOT}/data/glass_modes.json)
     # (Stage 510, GAME_SPEC §4.1 "Where a value comes from") every value of the data with its class, source, pack and terms:
     # none without (1); one substance's; a name of nothing refused
     add_test(NAME chem_tool_provenance COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" tables --provenance --data ../../data && \"$<TARGET_FILE:chem_tool>\" tables --provenance malachite --data ../../data | grep -q 'estimated, pack official' && ! \"$<TARGET_FILE:chem_tool>\" tables --provenance unobtainium --data ../../data")
@@ -951,6 +958,11 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME carry_record COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" study carry --play data/plays/carried.json --step 6 --json carry_run.json && \"$<TARGET_FILE:Python3::Interpreter>\" -I ../../tools/carry_record.py check carry_run.json")
     set_property(TEST carry_record APPEND PROPERTY LABELS "reads:data" "reads:bench/carry" "reads:tools/carry_record.py")
     set_tests_properties(carry_record PROPERTIES PROCESSORS 4 ENVIRONMENT "LAB_THREADS=4")
+    if(CHEM_SANITIZE)
+        # (Stage 884) under ASan alone: it passes alone (run 51158599773) and passed its time limit only beside others'
+        # load on main's ASan runs; its limit is not lifted (that would loosen it), it runs with the machine to itself
+        set_tests_properties(carry_record PROPERTIES RUN_SERIAL TRUE)
+    endif()
     # (Stage 583) a bottle carried in front of two others: what a move changed over another body held to its row too
     add_test(NAME carry_record_over COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" study carry --play data/plays/carried_over.json --step 6 --json carry_over_run.json && \"$<TARGET_FILE:Python3::Interpreter>\" -I ../../tools/carry_record.py check carry_over_run.json")
     set_property(TEST carry_record_over APPEND PROPERTY LABELS "reads:data" "reads:bench/carry" "reads:tools/carry_record.py")
@@ -1207,6 +1219,7 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME train_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/train.py --self-test)
     # (Stage 628) tools/alarms.py: main's known failures and branches out of the queue past their hours, to the Inbox and the owner
     add_test(NAME alarms_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/alarms.py --self-test)
+    add_test(NAME session_hooks_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/session_hooks.py --self-test)  # (Stage 741)
     # (Stage 776) tools/main_holds.py: the land's Mac-only holds (pace, GPU carry) on main after the land
     add_test(NAME main_holds_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/main_holds.py --self-test)
     # (Stage 292) tools/worktrees.py: each kind of worktree (landed, a landed stage's pre-land tree, fresh, the train's,

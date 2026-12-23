@@ -96,11 +96,28 @@ auto Ui::Impl::room_continued(OpticsRoom &room, const OpticsRoom &whole, OpticsR
 
 // (Stage 265, GAME_SPEC §12.3 Drawn at the frame's time) each vessel's liquid as its steps change it: the change over the
 // last step and the one before, a lab second's
+static bool runs_across(const ItemView &v); // (Stage 758)
+
+auto Ui::Impl::eased_s(const Flowing::Eased &e) const -> double {
+	const double ran = view.ticks > e.ticks && e.speed > 0.0 ? seconds_of_ticks(view.ticks - e.ticks) / e.speed : 0.0;
+	return std::max(ran + paused_s - e.paused, 0.0);
+}
+
 auto Ui::Impl::note_flows() -> void {
+	exchanging = false;
 	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
 		if (v.kind != "vessel") {
 			continue;
+		}
+		// (a lock exchange is over in a lab second: past EXCHANGE_MOST_S of its sides still unlike, what is left is slow,
+		// a gradient's own pace, and the clock is the player's again)
+		Flowing &across = flowing[v.id];
+		if (runs_across(v)) {
+			across.across_since = across.across_since >= 0.0 ? across.across_since : seconds_of_ticks(view.ticks);
+			exchanging = exchanging || seconds_of_ticks(view.ticks) - across.across_since < EXCHANGE_MOST_S;
+		} else {
+			across.across_since = -1.0;
 		}
 		Flowing &f = flowing[v.id];
 		// (Stage 666) a command run with no step (the tutorial's clock standing as a pipette draws up) changes it too, at once
@@ -154,15 +171,17 @@ auto Ui::Impl::note_flows() -> void {
 				solids.push_back(c);
 			}
 		}
-		std::erase_if(f.heaped, [&](const auto &h) { return clock - h.since >= TIP_S; });
+		std::erase_if(f.heaped, [&](const auto &h) { return eased_s(h.at) >= TIP_S; });
 		const double solid_change = v.solid_ml - f.solid;
 		const double heap_moved = solid_change > 0.0 ? std::min(solid_change, std::max(held, 0.0)) : std::max(solid_change, std::min(held, 0.0));
 		const glass::Vessel *heap_glass = heap_moved != 0.0 ? glass_of(v) : nullptr;
-		const bool heap_seen = heap_moved != 0.0 && seen_before
+		// (a tip the lab made a TIP_S or more before this frame, a command's long wait between: its ease run before it is
+		// seen, drawn where it is)
+		const bool heap_seen = heap_moved != 0.0 && seen_before && dt / clock_speed() < TIP_S
 			&& (heap_glass == nullptr || std::fabs(heap_glass->level(v.solid_ml) - heap_glass->level(std::max(v.solid_ml - heap_moved, 0.0))) >= SEEN_FLOW_PX * (bench_cm_x(1.0f) - bench_cm_x(0.0f)));
 		if (heap_seen) {
 			const double share = heap_moved / solid_change;
-			Flowing::Heaped h{ clock, {}, std::min(f.solid, v.solid_ml) <= 1e-3 * std::max(f.solid, v.solid_ml), solid_change > 0.0, f.block && solid_change < 0.0, {}, 0.5 };
+			Flowing::Heaped h{ clock, eased_now(), {}, std::min(f.solid, v.solid_ml) <= 1e-3 * std::max(f.solid, v.solid_ml), solid_change > 0.0, f.block && solid_change < 0.0, {}, 0.5 };
 			if (h.bare && !h.gained) {
 				h.strata = f.strata;
 				h.bed_share = f.bed_share;
@@ -207,6 +226,7 @@ auto Ui::Impl::note_flows() -> void {
 		f.capillary_cm = v.capillary_cm;
 		f.wall_cos = v.wall_cos;
 		f.dry_cos = v.dry_cos;
+		note_grown(v, f, seen_before);
 	}
 	// (Stage 720) a heap came or went by a tip only where another vessel lost or gained the same solid at the same moment:
 	// one a reagent poured in made where it is (a precipitate) is as the lab has it
@@ -228,6 +248,81 @@ auto Ui::Impl::note_flows() -> void {
 	}
 	for (auto &[id, f] : flowing) {
 		std::erase_if(f.heaped, [](const Flowing::Heaped &h) { return h.of.empty(); });
+	}
+}
+
+// (Stage 758) a liquid's density (kg/L): its liquids' and what is dissolved in them, over their volume
+static double kg_l(const LayerView &layer) {
+	double g = 0.0;
+	for (const SubstanceView &c : layer.contents) {
+		g += !c.wall && c.phase != 's' && c.phase != 'g' ? c.g : 0.0;
+	}
+	const double ml = layer.solution_ml();
+	return ml > 0.0 ? g / ml : 0.0;
+}
+
+// (Stage 758, GAME_SPEC §6 Side by side; SM1) a split vessel whose liquids run across: its sides open (no partition, no porous
+// divider) and their liquids unlike as wholes, each side's mean density more than a thousandth from the other's (its ends
+// are alike as soon as the exchange begins: the same liquid comes to both floors, and to both tops). Its exchange runs in a
+// lab second or less (a lock exchange's front at 0.47 sqrt(g'H)): the clock runs no faster than half time while it does,
+// so the person sees it come as the lab makes it (Ui::Impl::clock_speed)
+static bool runs_across(const ItemView &v) {
+	if (!(v.split > 0.0) || v.split_held || v.divider_mm > 0.0) {
+		return false;
+	}
+	double mean[2] = {};
+	for (int side = 0; side < 2; ++side) {
+		double g = 0.0, ml = 0.0;
+		for (const LayerView &l : side == 0 ? v.layers : v.layers_right) {
+			if (l.liquid_ml > 0.0) {
+				const double here = l.solution_ml();
+				g += kg_l(l) * here;
+				ml += here;
+			}
+		}
+		if (!(ml > 0.0)) {
+			return false;
+		}
+		mean[side] = g / ml;
+	}
+	return std::fabs(mean[0] - mean[1]) > 1e-3 * std::max(mean[0], mean[1]);
+}
+
+// (Stage 758, SM1) a split vessel's sides' layers new at their ends (Flowing::grown): a side that holds more liquid layers
+// than its step before, whose floor's (or top's) liquid is unlike the one there before by more than a thousandth
+auto Ui::Impl::note_grown(const ItemView &v, Flowing &f, bool seen_before) -> void {
+	std::erase_if(f.grown, [&](const Flowing::Grown &g) { return clock - g.since >= ARRIVE_S; });
+	for (int side = 0; side < 2; ++side) {
+		const std::vector<LayerView> &layers = side == 0 ? v.layers : v.layers_right;
+		std::vector<const LayerView *> liquid;
+		for (const LayerView &l : layers) {
+			if (l.liquid_ml > 0.0) {
+				liquid.push_back(&l);
+			}
+		}
+		const int count = v.split > 0.0 ? static_cast<int>(liquid.size()) : -1;
+		const size_t n = liquid.size();
+		const double floor_kg_l = n == 0 ? 0.0 : kg_l(*liquid.back()), top_kg_l = n == 0 ? 0.0 : kg_l(*liquid.front());
+		if (seen_before && n > 1 && f.side_count[static_cast<size_t>(side)] == 1 && count > 1) { // (its first: a side of one liquid till now)
+			// (new at an end: denser than the floor's before, or lighter than the top's, the layer beside it now what was
+			// at that end before (pushed up, or down), and a small share of the side: what has begun to run in)
+			const auto like = [](double a, double b) { return std::fabs(a - b) <= 1e-3 * std::max(a, b); };
+			double all = 0.0;
+			for (const LayerView *l : liquid) {
+				all += l->liquid_ml;
+			}
+			const double was_floor = f.side_floor_kg_l[static_cast<size_t>(side)], was_top = f.side_top_kg_l[static_cast<size_t>(side)];
+			if (floor_kg_l > was_floor * (1.0 + 1e-3) && like(kg_l(*liquid[n - 2]), was_floor) && liquid.back()->liquid_ml < 0.25 * all) {
+				f.grown.push_back({ side, false, clock });
+			}
+			if (top_kg_l < was_top * (1.0 - 1e-3) && like(kg_l(*liquid[1]), was_top) && liquid.front()->liquid_ml < 0.25 * all) {
+				f.grown.push_back({ side, true, clock });
+			}
+		}
+
+		f.side_count[static_cast<size_t>(side)] = count;
+		f.side_floor_kg_l[static_cast<size_t>(side)] = floor_kg_l;
+		f.side_top_kg_l[static_cast<size_t>(side)] = top_kg_l;
 	}
 }
 
@@ -284,8 +379,9 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 	}
 	const auto f = v.kind == "vessel" ? flowing.find(v.id) : flowing.end();
 	const bool comes = f != flowing.end() && std::any_of(f->second.arriving.begin(), f->second.arriving.end(), [&](const auto &a) { return clock - a.since < ARRIVE_S; });
-	const bool heaps = f != flowing.end() && std::any_of(f->second.heaped.begin(), f->second.heaped.end(), [&](const auto &h) { return clock - h.since < TIP_S; });
-	if (more == 0.0 && out == 0.0 && !comes && !heaps) {
+	const bool heaps = f != flowing.end() && std::any_of(f->second.heaped.begin(), f->second.heaped.end(), [&](const auto &h) { return eased_s(h.at) < TIP_S; });
+	const bool grows = f != flowing.end() && v.split > 0.0 && std::any_of(f->second.grown.begin(), f->second.grown.end(), [&](const auto &g) { return clock - g.since < ARRIVE_S; });
+	if (more == 0.0 && out == 0.0 && !comes && !heaps && !grows) {
 		return v;
 	}
 	ItemView &at = drawn_items.emplace_back(v);
@@ -333,7 +429,7 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 	}
 	// (Stage 720) its solids coming or going: each species less what it has yet to bring (more, what it has yet to lose)
 	for (const Flowing::Heaped &h : heaps ? f->second.heaped : std::vector<Flowing::Heaped>{}) {
-		const double u = std::clamp((clock - h.since) / TIP_S, 0.0, 1.0), gone_by = 1.0 - u * u * (3.0 - 2.0 * u);
+		const double u = std::clamp(eased_s(h.at) / TIP_S, 0.0, 1.0), gone_by = 1.0 - u * u * (3.0 - 2.0 * u);
 		// (a pile from or to nothing stands as high as its volume's cube root: its volume eased as the cube, its height
 		// falls or rises as eased, the last of it not gone in a frame)
 		const double yet = !h.bare ? gone_by : h.gained ? 1.0 - (1.0 - gone_by) * (1.0 - gone_by) * (1.0 - gone_by) : gone_by * gone_by * gone_by;
@@ -426,15 +522,60 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 			}
 		}
 	}
-		std::string c;
-		for (const auto &x : at.contents) {
-			if (x.phase == 's' || x.phase == 'l') c += x.species + ":" + std::string(1, x.phase) + ":" + std::to_string(x.ml) + ":" + std::to_string(x.size_um) + ":" + std::to_string(x.particles) + (x.wall ? "w" : "") + " ";
-		}
 	// (Stage 720) a reaction's gas from what has come of the heap: as much of it as its solids drawn are of the lab's
 	if (heaps && v.solid_ml > 0.0 && at.solid_ml < v.solid_ml && v.gas_number > 0.0) {
 		const double share = std::clamp(at.solid_ml / v.solid_ml, 0.0, 1.0);
 		at.gas_number *= share;
 		at.gas_extinction *= share;
+	}
+	// (Stage 758) a split side's liquid new at its end, coming in: each of its layers but its own liquid's (the far end's,
+	// whatever the lab cuts between) drawn as the side's own liquid as much as it has yet to come (smoothstep over
+	// ARRIVE_S), by volume, its thickness the lab's. All alike: the lab cutting its layers again changes nothing drawn at
+	// once; and the layer at that end grows in thickness step by step as the lab brings it (the clock at half time
+	// while it does: runs_across)
+	for (const Flowing::Grown &g : grows ? f->second.grown : std::vector<Flowing::Grown>{}) {
+		const double u = std::clamp((clock - g.since) / ARRIVE_S, 0.0, 1.0), took = u * u * (3.0 - 2.0 * u);
+		std::vector<LayerView> &side = g.side == 0 ? at.layers : at.layers_right;
+		std::vector<size_t> liquid;
+		for (size_t k = 0; k < side.size(); ++k) {
+			if (side[k].liquid_ml > 0.0) {
+				liquid.push_back(k);
+			}
+		}
+		if (liquid.size() < 2 || took >= 1.0) {
+			continue;
+		}
+		const LayerView theirs = side[g.top ? liquid.back() : liquid.front()]; // (the side's own: its far end's)
+		const double theirs_ml = theirs.solution_ml();
+		for (const size_t k : liquid) {
+			LayerView &l = side[k];
+			if (&l == &side[g.top ? liquid.back() : liquid.front()] || !(theirs_ml > 0.0)) {
+				continue;
+			}
+			const double of_own = (1.0 - took) * l.solution_ml() / theirs_ml;
+			for (SubstanceView &c : l.contents) {
+				if (!c.wall && c.phase != 's' && c.phase != 'g') {
+					c.mol *= took;
+					c.g *= took;
+					c.ml *= took;
+				}
+			}
+			for (const SubstanceView &c : theirs.contents) {
+				if (c.wall || c.phase == 's' || c.phase == 'g') {
+					continue;
+				}
+				auto at_c = std::find_if(l.contents.begin(), l.contents.end(), [&](const SubstanceView &d) { return d.species == c.species && d.phase == c.phase && !d.wall; });
+				if (at_c == l.contents.end()) {
+					SubstanceView none = c;
+					none.mol = none.g = none.ml = 0.0;
+					l.contents.push_back(none);
+					at_c = l.contents.end() - 1;
+				}
+				at_c->mol += of_own * c.mol;
+				at_c->g += of_own * c.g;
+				at_c->ml += of_own * c.ml;
+			}
+		}
 	}
 	return at;
 }
@@ -443,7 +584,8 @@ bool Ui::Impl::arriving() const {
 	const auto any = [this](const std::map<std::string, Flowing> &of) {
 		return std::any_of(of.begin(), of.end(), [this](const auto &f) {
 			return std::any_of(f.second.arriving.begin(), f.second.arriving.end(), [this](const auto &a) { return clock - a.since < ARRIVE_S; })
-				|| std::any_of(f.second.heaped.begin(), f.second.heaped.end(), [this](const auto &h) { return clock - h.since < TIP_S; });
+				|| std::any_of(f.second.heaped.begin(), f.second.heaped.end(), [this](const auto &h) { return eased_s(h.at) < TIP_S; })
+				|| std::any_of(f.second.grown.begin(), f.second.grown.end(), [this](const auto &g) { return clock - g.since < ARRIVE_S; }); // (Stage 758)
 		});
 	};
 	return any(flowing) || any(other_face.flowing);
@@ -2302,7 +2444,7 @@ auto Ui::Impl::compose() -> void {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
 		const auto f = i < supply_base && v.kind == "vessel" && v.aloft.empty() ? flowing.find(v.id) : flowing.end();
 		for (const Flowing::Heaped &h : f != flowing.end() ? f->second.heaped : std::vector<Flowing::Heaped>{}) {
-			const double t = clock - h.since;
+			const double t = eased_s(h.at);
 			if (h.gained || !(t >= 0.0 && t < TIP_S)) {
 				continue;
 			}
@@ -2344,13 +2486,16 @@ auto Ui::Impl::compose() -> void {
 			tipped.aloft = { a };
 			tipped.solid_ml = ml;
 			tipped.lands_into = into;
-			return ml > 0.0 ? &tipped : nullptr;
+			return a.ml > 0.0 ? &tipped : nullptr; // (none yet in the air, as the tip is first seen: no stream)
 		}
 		return nullptr;
 	};
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
 		const ItemView *tipped = tipped_out(i);
 		const ItemView &v = tipped != nullptr ? *tipped : view.items[static_cast<size_t>(i)];
+		// (Stage 720) a tip's grains are timed by the view itself (eased_s: what of the lab's steps it shows), not drawn on
+		// past it by what the frame owes the lab: a frame composed before its steps and one after draw them alike
+		const double its_ahead = tipped != nullptr ? 0.0 : ahead;
 		const glass::Vessel *made = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
 		if (made == nullptr || hidden(i) || (v.aloft.empty() && !(v.hangs_ml > 0.0))) {
 			continue;
@@ -2451,7 +2596,7 @@ auto Ui::Impl::compose() -> void {
 		// within what the frame owes the lab, is landed: the bit ahead of it, whose tail left as its front did, landed in
 		// the lab's step and is gone from the air, so drawn at a frame's clock behind the lab's, its stream would stop
 		// short of the surface for the frames the step spans (each bit's fall a little its own: within a step of the other's)
-		const auto front_s = [&](const ItemView::Aloft &b) { return b.began_s + std::max(-ahead, 0.0) >= b.falls_s ? std::max(b.began_s + ahead, b.falls_s) : b.began_s + ahead; };
+		const auto front_s = [&](const ItemView::Aloft &b) { return b.began_s + std::max(-its_ahead, 0.0) >= b.falls_s ? std::max(b.began_s + its_ahead, b.falls_s) : b.began_s + its_ahead; };
 		int beads = 0, tails = 0;
 		// (Stage 208) what each bit is made of: its own (what left); what has not left yet, the layer it leaves from
 		const LayerView *leaving = v.leaving.liquid_ml > 0.0 && !v.leaving.contents.empty() ? &v.leaving : nullptr;
@@ -2488,7 +2633,7 @@ auto Ui::Impl::compose() -> void {
 				const float run_row = leaves_still ? row_at(v.turn) : exit_row;
 				const double run_under = static_cast<double>(land - run_row) / ppc;
 				const Way w = way_of(run, lip, run_row);
-				const double top = leaves_still ? -w.back : drawn_along(e, run, run_under, (a.ended_s + ahead), a.falls_s, -1.0);
+				const double top = leaves_still ? -w.back : drawn_along(e, run, run_under, (a.ended_s + its_ahead), a.falls_s, -1.0);
 				const double front = drawn_along(e, run, run_under, front_s(a), a.falls_s, -1.0);
 				if (w.path.good()) {
 					run_of(v, v.id + (a.open ? "~stream" : "~tail" + std::to_string(tails++)), w.path, form_of(run, w), w.back + top, w.back + front, layer, false, nullptr, nullptr, true);
@@ -2504,7 +2649,7 @@ auto Ui::Impl::compose() -> void {
 				if (!lip) {
 					// a tip's: the ball that hung, falling from where it hung
 					const stream::Exit e = stream::tip(tip_bore, 0.0);
-					const double fallen = std::min(drawn_along(e, e, under_cm, (a.began_s + ahead), a.falls_s, a.cm_s), std::max(under_cm - whole, 0.0));
+					const double fallen = std::min(drawn_along(e, e, under_cm, (a.began_s + its_ahead), a.falls_s, a.cm_s), std::max(under_cm - whole, 0.0));
 					blob(v, id, axis_x, exit_z - std::max(whole, least) - fallen, 0.0, -1.0, whole, whole, whole, layer, made_of(a));
 					continue;
 				}
@@ -2517,10 +2662,10 @@ auto Ui::Impl::compose() -> void {
 				}
 				const double out = a.ml / (2.0 / 3.0 * STREAM_PI * e.a0 * e.b0);
 				const double round_s = v.capillary_cm > 0.0 ? 2.0 * std::sqrt(whole * whole * whole / (contents::GRAVITY * v.capillary_cm * v.capillary_cm)) : 0.02;
-				const double rounded = std::min((a.began_s + ahead) / round_s, 1.0), u = rounded * rounded * (3.0 - 2.0 * rounded);
+				const double rounded = std::min((a.began_s + its_ahead) / round_s, 1.0), u = rounded * rounded * (3.0 - 2.0 * rounded);
 				const auto toward = [&](double from, double to) { return from * chem::portable::pow(to / from, u); };
 				const double half = toward(0.5 * out, whole), deep = toward(e.a0, whole), thick = toward(e.b0, whole);
-				const double s = std::min(w.back + 0.5 * out + drawn_along(e, e, under_cm, (a.began_s + ahead), a.falls_s, a.cm_s), w.back + stream::along_to(e, under_cm));
+				const double s = std::min(w.back + 0.5 * out + drawn_along(e, e, under_cm, (a.began_s + its_ahead), a.falls_s, a.cm_s), w.back + stream::along_to(e, under_cm));
 				const chem::Point3 at = w.path.point(std::min(s / 100.0, w.path.length())), heads = w.path.tangent(std::min(s / 100.0, w.path.length()));
 				blob(v, id, 100.0 * at.x, 100.0 * at.z, heads.x, heads.z, half, deep, thick, layer, made_of(a));
 				continue;
@@ -2542,13 +2687,13 @@ auto Ui::Impl::compose() -> void {
 			const double run_under = static_cast<double>(land - run_row) / ppc;
 			const Way w = way_of(run, lip, run_row);
 			// from where its last bit is (leaving still: from within its vessel) to where its first is
-			const double top = leaves_still ? -w.back : drawn_along(exit_of(a), run, run_under, (a.ended_s + ahead), a.falls_s, -1.0);
+			const double top = leaves_still ? -w.back : drawn_along(exit_of(a), run, run_under, (a.ended_s + its_ahead), a.falls_s, -1.0);
 			const ItemView::Aloft &oldest = v.aloft[first];
 			// (Stage 353) how long ago a bit of it left, at the frame's clock: landed early (front_s) only where it is its first,
 			// the bit with none ahead of it in the air; one behind another is where the frame's time has it, so the colour
 			// where one layer gives way to the next does not jump to the surface while what poured before it is still
 			// falling below it
-			const auto in_air_s = [&](size_t j) { return j == first ? front_s(v.aloft[j]) : v.aloft[j].began_s + ahead; };
+			const auto in_air_s = [&](size_t j) { return j == first ? front_s(v.aloft[j]) : v.aloft[j].began_s + its_ahead; };
 			const double front = drawn_along(exit_of(oldest), run, run_under, front_s(oldest), oldest.falls_s, -1.0);
 			// its length before it breaks: a lip's from its shoulder's foot, by the thread it is there; a tip's from its tip
 			const double seconds = a.began_s - a.ended_s, ml_s = leaves_still ? (lip ? pours_now(v) : v.inverted ? v.pours_ml_s : v.drains_ml_s) : seconds > 0.0 ? a.ml / seconds : 0.0;
@@ -2603,7 +2748,7 @@ auto Ui::Impl::compose() -> void {
 					const ItemView::Aloft &bit = v.aloft[j];
 					const stream::Exit e = exit_of(bit);
 					const double bit_s = bit.began_s - bit.ended_s;
-					const double lo = j == k && leaves_still ? 0.0 : drawn_along(e, run, run_under, (bit.ended_s + ahead), bit.falls_s, -1.0), hi = drawn_along(e, run, run_under, in_air_s(j), bit.falls_s, -1.0);
+					const double lo = j == k && leaves_still ? 0.0 : drawn_along(e, run, run_under, (bit.ended_s + its_ahead), bit.falls_s, -1.0), hi = drawn_along(e, run, run_under, in_air_s(j), bit.falls_s, -1.0);
 					bits.push_back({ 0.5 * (lo + hi), bit_s > 0.0 ? bit.ml / bit_s : 0.0, e.head });
 				}
 				if (leaves_still && !bits.empty()) {
