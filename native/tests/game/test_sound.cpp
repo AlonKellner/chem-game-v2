@@ -1018,7 +1018,7 @@ TEST_CASE("sound: at a person's pace, zoomed in on a roaring burner's beaker: he
 	MESSAGE("the roar at the whole view, then zoomed 2x, 4x, 8x, dBFS:" << said.str());
 	CHECK(levels[1] - levels[0] == doctest::Approx(6.0).epsilon(0.25)); // (2 m to 1 m: 1 / r, the room's reverberation aside)
 	CHECK(levels[2] - levels[1] == doctest::Approx(6.0).epsilon(0.25)); // (1 m to 0.5 m)
-	CHECK(std::abs(levels[3] - levels[2]) < 0.5); // (no nearer than 0.5 m)
+	CHECK(std::abs(levels[3] - levels[2]) < 2.0); // (no nearer than 0.5 m: without the floor 6 dB more; the roar wanders some 1 dB a half second as its water heats)
 	double most = 0.0;
 	for (size_t i = 1; i < windows.size(); ++i) {
 		most = std::max(most, std::abs(windows[i] - windows[i - 1]));
