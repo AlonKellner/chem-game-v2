@@ -22,6 +22,20 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.976.5 (2026-12-22, Stage 716; a drop's plume where it lands, solved as the flames are)
+
+- A drop that lands in a liquid it sinks in (a burette's, a pipette's) is drawn as its plume: solved ahead about its
+  axis as the flames are (`chem_plumegen`, `data/drop_plume.json`: 18 runs over its buoyant Reynolds number, its
+  ring's start and its floor, 19 cells a drop radius), each drop played by its age, scaled by its radius and time,
+  coming in smoothly, sinking as a ring and fading as the vessel blends it (Stage 697's time, by its stirrer or by the
+  landing's own power), a vessel's drops overlapping: a base's drops sink pink into an acid with phenolphthalein and
+  are gone once blended (GAME_SPEC §11 What it brings, where it lands; the user's look, q241; the inbox's q257, q273,
+  q277). Its colour is the kernel's solve of each mix (`Lab::mixed`, changing nothing). The drawing alone changed: no
+  digest moves.
+- The runs are solved once on the runners and shared as the flames' rungs (`make plume-fields`; `tools/flame_fields.py
+  --kind plume`, `refs/store/plume-rungs`).
+- The roadmap's T-SEP-15 met; T-SEP-17, what lands held apart by the kernel, a row of its own.
+
 ## 0.976.4 (2026-12-23, Stage 923; the four longest waits paced)
 
 - `docs/TDD_923_LONGEST_WAITS_PACED.md`. No behaviour of the lab changes and no golden record moves.

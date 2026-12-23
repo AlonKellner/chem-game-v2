@@ -333,6 +333,22 @@ else()
     chem_apply_flags(chem_flamegen)
     chem_unsanitized(chem_flamegen)
 endif()
+# (Stage 716) drops' plumes solved ahead of time, as the flames are: chem_plumegen compiles the solver
+# (drop_plume_solve.cpp) and its packing as the lab does; each run kept by what it is made of (their source text, the
+# data's solve and the run's numbers), in the generators' cache beside the flames' rungs (tools/flame_fields.py
+# --kind plume: solved on the runners and shared, as theirs); `--one` a drop alone (the design's sheets)
+if(EMSCRIPTEN)
+    add_executable(chem_plumegen IMPORTED)
+    set_target_properties(chem_plumegen PROPERTIES IMPORTED_LOCATION "${CHEM_HOST_TOOLS}/chem_plumegen")
+else()
+    add_executable(chem_plumegen datagen/plumegen.cpp game/src/drop_plume_solve.cpp game/src/drop_plume_pack.cpp core/src/math.cpp game/src/sha256.cpp)
+    target_include_directories(chem_plumegen PRIVATE game/include core/include)
+    target_include_directories(chem_plumegen SYSTEM PRIVATE extern)
+    set_target_properties(chem_plumegen PROPERTIES POSITION_INDEPENDENT_CODE ON) # (compiled as chem_lab's)
+    find_package(Threads REQUIRED)
+    target_link_libraries(chem_plumegen PRIVATE Threads::Threads)
+    chem_apply_flags(chem_plumegen)
+endif()
 set(CHEM_FLAME_FIELD_BUILT "${CHEM_GEN_DIR}/lab_include/lab/flame_field_built.inc")
 # (Stage 354) The solve is the build's longest step on a runner (10 to 13 minutes of 4 cores): (Stage 481,
 # docs/TDD_481_FLAME_SOLVE_KEYS.md) each rung is kept by what it is made of (the solver's source text, the values of
@@ -348,6 +364,14 @@ add_custom_command(
     DEPENDS chem_flamegen "${CHEM_DATA_DIR}/flame.json"
     COMMENT "Every burner's ladder of flame fields (data/flame.json): its rungs from the cache, or solved"
     VERBATIM)
+set(CHEM_DROP_PLUME_BUILT "${CHEM_GEN_DIR}/lab_include/lab/drop_plume_built.inc")
+add_custom_command(
+    OUTPUT "${CHEM_DROP_PLUME_BUILT}"
+    COMMAND chem_plumegen "${CHEM_DROP_PLUME_BUILT}" --data "${CHEM_DATA_DIR}/drop_plume.json"
+        --cache "${CHEM_GEN_CACHE_DIR}/plume-rungs" --root "${CMAKE_SOURCE_DIR}/.."
+    DEPENDS chem_plumegen "${CHEM_DATA_DIR}/drop_plume.json"
+    COMMENT "Every run of a drop's plume (data/drop_plume.json): from the cache, or solved"
+    VERBATIM)
 # The renderer's key (Stage 86): a hash of the files a supply's picture is rendered by, in each picture's key, so the
 # pictures built ahead are captured again once the renderer changes (ui.cpp's own part, what bodies a view composes,
 # is the key's version, "pictures"). A new file of the optics is taken in by its name.
@@ -360,9 +384,9 @@ file(GLOB CHEM_RENDERER_FILES CONFIGURE_DEPENDS RELATIVE "${CMAKE_SOURCE_DIR}/..
     "${CMAKE_SOURCE_DIR}/core/src/math.cpp" "${CMAKE_SOURCE_DIR}/core/include/chem/math.hpp"
     "${CHEM_DATA_DIR}/optics/*")
 list(SORT CHEM_RENDERER_FILES)
-set(CHEM_RENDERER_NAMES ${CHEM_RENDERER_FILES} "generated/builtin_optics.cpp" "generated/glassware_built.inc" "generated/flame_field_built.inc")
+set(CHEM_RENDERER_NAMES ${CHEM_RENDERER_FILES} "generated/builtin_optics.cpp" "generated/glassware_built.inc" "generated/flame_field_built.inc" "generated/drop_plume_built.inc")
 list(TRANSFORM CHEM_RENDERER_FILES PREPEND "${CMAKE_SOURCE_DIR}/../")
-list(APPEND CHEM_RENDERER_FILES "${CHEM_GEN_DIR}/builtin_optics.cpp" "${CHEM_GLASSWARE_BUILT}" "${CHEM_FLAME_FIELD_BUILT}")
+list(APPEND CHEM_RENDERER_FILES "${CHEM_GEN_DIR}/builtin_optics.cpp" "${CHEM_GLASSWARE_BUILT}" "${CHEM_FLAME_FIELD_BUILT}" "${CHEM_DROP_PLUME_BUILT}")
 set(CHEM_RENDERER_KEY "${CHEM_GEN_DIR}/lab_include/lab/renderer_key.hpp")
 # (Stage 212) the lists joined by "|": an escaped ";" does not reach the script through Windows's batch files
 string(REPLACE ";" "|" CHEM_RENDERER_NAMES_ARG "${CHEM_RENDERER_NAMES}")
@@ -395,7 +419,7 @@ add_custom_command(
     DEPENDS "${CMAKE_SOURCE_DIR}/../GAME_SPEC.md" "${CMAKE_SOURCE_DIR}/../tools/catalogue_names.py"
     COMMENT "GAME_SPEC §18's names"
     VERBATIM)
-add_library(chem_lab STATIC ${CHEM_LAB_SOURCES} "${CHEM_GLASSWARE_BUILT}" "${CHEM_FLAME_FIELD_BUILT}" "${CHEM_RENDERER_KEY}" "${CHEM_OPTICS_GLOBALS}" "${CHEM_CATALOGUE_NAMES}")
+add_library(chem_lab STATIC ${CHEM_LAB_SOURCES} "${CHEM_GLASSWARE_BUILT}" "${CHEM_FLAME_FIELD_BUILT}" "${CHEM_DROP_PLUME_BUILT}" "${CHEM_RENDERER_KEY}" "${CHEM_OPTICS_GLOBALS}" "${CHEM_CATALOGUE_NAMES}")
 target_include_directories(chem_lab PUBLIC game/include "${CHEM_GEN_DIR}/lab_include")
 # (Stage 247, `make pass-cpu-profile`) the per-pixel source's functions kept as functions in the single-precision
 # build: only what is marked inline is put in line (the arithmetic's own small helpers are; the source's functions

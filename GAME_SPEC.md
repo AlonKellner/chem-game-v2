@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.976.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.976.5 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -5287,6 +5287,29 @@ of every ray through its area, and its colour is their average (a box filter).
   - **An outlet's stream** (a burette's and a pipette's tip, a funnel's stem, a filter crucible's)
     falls from its tip, the vessel's foot on its axis, at the speed its bore gives what runs, onto
     the middle of what stands under it.
+  - **What it brings, where it lands** (Stage 716, `SM1`; `docs/TDD_716_STREAK.md`; the inbox's q197 C; the user's
+    look, q241: "textures of colored drop plumes slowly mixing, simulated like we simulated the flames"; q257, q273,
+    q277). What a drop brings mixes in the lab at once by its own landing (Stage 51), and a stirred vessel's layers
+    blend in their time (Stage 697); the screen draws it as it is before it has: the drop's plume, solved. Built
+    ahead as the flames are (`chem_plumegen`, `data/drop_plume.json`, `lab/drop_plume.hpp`): an incompressible flow
+    about the drop's axis, Boussinesq, the drop's liquid carried in flux form (none made or lost), started just under
+    the surface as the vortex ring its landing makes (a sixth of its landing speed, Peck and Sigurdson), at 19 cells a
+    drop radius; what a view sees its Abel projection, each of four bands of the drop's share (1, 1/4, 1/16, 1/64) its
+    column along the line of sight, on a grid of 64 across its half width and as fine down, at its landing and 47 ages
+    log-spaced. Lengths scale by the drop's radius a, times by sqrt(a / g'), g' = g (rho_drop - rho) / rho; what does
+    not scale is run: its buoyant Reynolds number sqrt(g' a) a / nu (8, 25, 60), its ring's start over sqrt(g' a) (3,
+    15), its floor in its radii (8, 16, 32): 18 runs, each drop the nearest in their logs. Each drop that lands (as
+    the lab's count of what landed grows while its tip drips; several in one step one plume of all of them) is drawn
+    by its age between its run's frames, its floor the vessel's, on the vessel's axis, stretched up to a twentieth and
+    leaning a little (its own); a vessel's drops summed on a grid over its liquid. It comes in over `ARRIVE_S` of the
+    lab's time, and fades as the vessel blends it (1 - 0.05^(t / theta) after t s, theta Stage 697's time by its
+    stirrer as it turns or by the landing's own power, the shorter) and over its run's last fifth. Its colour is the
+    kernel's: the lab's mixes of the drop's liquid and the liquid it lands in at the bands' shares, each taken to its
+    balance by the solve that settles a cell (Stage 161), changing nothing (`Lab::mixed`); each band read by its
+    column's share of a ray's chord through the liquid (an absorbance is linear in what absorbs). So a base's drop
+    sinks pink as a ring into an acid with phenolphthalein and is gone as the flask blends it, though the flask as a
+    whole stays acid. None for a stream (the next stage's), a drop lighter than the liquid (it lies on top), a split
+    vessel.
 - **Beyond the screen** (Stage 30; Stage 33). A ray may land past the screen's edges (a turned
   vessel throws rays far): the wall's table has a row over the screen's rows and one under them,
   and cells to the left and to the right, all the room's wall beyond the screen (above). Far off
@@ -10370,6 +10393,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A pour's stream (Stage 51): a free round jet's entrainment (Ricou and Spalding's, from gas jets far from their nozzle) and a forced fountain's reach, from where it lands; all of its kinetic energy work on the column at Linden's 0.2 | A stream a few centimetres long in a beaker is near its nozzle and confined, ± 30%; the energy that stays in the layer it lands in is counted as if it reached the interfaces below, so a pour mixes at most as much as it could |
 | Stirring a column (Stage 49): the mixing efficiency a constant, Linden's maximum (0.2); the stirring's work spent from the bottom up, at the interfaces alone | A weakly stratified column mixes faster than it would (its efficiency would be lower); the layer the stirrer stirs deepens up the column, the top's mixed last |
 | Blending (Stage 697): a stirred vessel blends in Grenville and Nienow's time (a baffled tank's turbulent law at H/T about 1, from a book read as Fořt and Jirout quote it), the game's stir bar taken as an impeller of its length; a column's layers relax to their hub's mix, each layer whole; a reading takes its vessel's whole (a probe in one layer is a later stage) | A stir bar in an unbaffled beaker swirls more than it blends: no measured blend time for one was found, and a real beaker likely blends slower; tall or squat liquids (H/T far from 1) blend in the same law's time; a pour's jet keeps its own law (Stage 51) |
+| A drop's plume where it lands (Stage 716): drawn by the screen, not held by the kernel (which mixes what lands at once, Stage 51); solved ahead about its axis (no swirl, no splash or crater, no air it takes in), at the nearest of 18 runs, scaled by its radius and time; on the vessel's axis, its floor the vessel's, clipped at its wall; varied a little per drop (stretched, leaning); fading by the blend time, not by its own mixing; the liquid outside it drawn as the lab's whole, not short of what it holds; its mixes at the liquid's temperature, no heat of mixing, taken again each half second of the screen's clock; none for a stream, a lighter drop, a stirred flow solved or a split vessel | A real drop's ring breaks into fingers and swirls, lands off the axis and is swept by a stirrer: drawn as a round plume sinking where it lands; its colour outside it is the vessel's as blended, a little ahead of it. A kernel-held unmixed share is T-SEP-17 |
 | One temperature per vessel (a vessel of no standard shape; any vessel while it is mixed) | The whole flask reaches the solid's temperature in stage 1; heat losses are overstated |
 | Constant heat capacities | A few percent over the demo's temperature range |
 | Activity coefficients change with temperature to second order about 25 °C, fitted from 0 to 100 °C; pairs with no source keep their 25 °C values; CuSO₄(aq)'s `Hf`, `S°` and `Cp` are fitted to its solubility | NaCl's ln γ± is within 0.012 (1 % in γ±) of PHREEQC's pitzer.dat from 0 to 100 °C up to 6 mol/kg. The heat of dilution's own heat capacity is constant at a composition. Past an ionic strength of 10 the temperature terms are the edge's. Some twenty pairs (NiSO₄, ZnSO₄, (NH₄)₂SO₄, the acetates, most phosphates, the ammines) have no temperature source. CuSO₄'s solubility is within 3 % of the handbook from 0 to 100 °C in water alone (rms 1.9 %) |
