@@ -65,10 +65,10 @@ RUN_OLD_S = 12 * HOUR        # a finished run's failure older than this is not n
 TOLD_S = 10 * MIN            # make land and the gate's own wait tell the owner of these first: due after it
 REMOTE_LEFT_S = 1 * HOUR     # a remote run's failure is a session's daily work until left this long
 LOOP_LEAST = 4
-LONG_MIN = {"stage": 90, "preland": 75, "main": 90, "remote": 120, "impact": 360, "verify-main": 360, "smooth": 240}
+LONG_MIN = {"stage": 90, "preland": 75, "main": 90, "remote": 120, "impact": 360, "verify-main": 360, "smooth": 240, "platforms": 240}
 JOB_LONG_MIN = {"stage": 45, "preland": 45, "main": 45}   # a job itself (the Godot suite's hangs, 2026-12-22)
 JOBS_READ = 12               # runs whose jobs one read asks for, at most
-FINISH_H = {"verify-main": 12, "smooth": 30, "impact": 60}
+FINISH_H = {"verify-main": 12, "smooth": 30, "impact": 60, "platforms": 14}
 SIGNED_IDLE_S = 1 * HOUR
 SIGNED_OLD_S = 24 * HOUR
 OUT_OLD_S = 72 * HOUR
@@ -77,6 +77,7 @@ CONDUCTOR_S = 15 * MIN
 ALARM_OPEN_S = 30 * MIN
 REFUSED_MOST = 100
 LOCAL_HUNG_S = 30 * MIN
+REPOSITORY = "chem-game-v2"  # (Stage 885) the main checkout's folder
 DISK_LOW_GB = 50             # (Stage 874; the inbox, 2026-12-23: 2.4 GB of 927 were left, seen by chance)
 SOURCE_S = 30 * MIN
 ANSWER_S = 30 * MIN          # told and no answer: to the Inbox
@@ -86,7 +87,7 @@ GONE_READS = 2
 BLOCKS = ("land_stalled", "conductor_down", "main_red", "main_hold", "disk_low")   # the Inbox is told at once
 TOOL_OWNER = {"train_failed": "Flow", "land_stalled": "Flow", "conductor_down": "Flow", "gate_loop": "Flow",
               "main_unverified": "Flow", "slots_refused": "Dev", "local_hung": "Dev", "alarm_open": "Inbox", "source_unread": "Watch"}
-MAIN_WORKFLOWS = ("main", "verify-main", "smooth")
+MAIN_WORKFLOWS = ("main", "verify-main", "smooth", "platforms")  # (Stage 893: Windows, Linux, the web)
 RENAMED = {"dev-cycle": "Dev", "smooth": "Screen", "mod": "Pack", "haze": "Wall", "dense": "Sep", "plumes": "Torch"}
 
 
@@ -129,6 +130,8 @@ def branch_of(ref):
 def session_named(word, names):
 	"""The live session WORD (a claim's or a status line's who: flow-apart, mishap-3, dev-cycle) names, or ""."""
 	w = (word or "").lower()
+	if w == REPOSITORY:  # (Stage 885) a claim made in the main checkout is signed by its folder: no session's name
+		return ""
 	head = re.split(r"[-_ ]", w)[0]
 	for cand in (RENAMED.get(w), RENAMED.get(head), w, head):
 		for n in names:
@@ -708,10 +711,11 @@ def self_test():
 	fires("session_stuck", of_machine({}, [], [("Wall", "idle 40 min")], now))
 
 	# whose: the status line first, then the claim, its worktree's name read as its session's
-	names = ["Flow", "Wall", "Dev", "Mishap"]
+	names = ["Flow", "Wall", "Dev", "Mishap", "Chem"]  # (Stage 885) Chem: the repository's folder is not that session
 	who = lambda b, claims=(), lines=(): owner_of(b, claims, lines, names)
 	assert who("stage-7", [{"n": 7, "who": "flow-apart"}]) == "Flow" and who("stage-7", [{"n": 7, "who": "mishap-3"}]) == "Mishap"
 	assert who("stage-7", [{"n": 7, "who": "chem-game-v2"}], [{"branch": "stage-7", "who": "dev-cycle", "at": 1}]) == "Dev"
+	assert who("stage-7", [{"n": 7, "who": "chem-2"}]) == "Chem"
 	assert who("stage-7", [{"n": 7, "who": "chem-game-v2"}]) == "?" and branch_of("land/train") == ""
 
 	# one cause, one line

@@ -7,10 +7,10 @@
 		"rise": 0.1,
 		"radius_spread": 0.25,
 		"attack_cycles": 1.0,
-		"steam_excitation": 0.125,
+		"steam_excitation": 0.08,
 		"excitation": { "least": 0.01, "most": 0.1, "exponent": 2.0 }
 	},
-	"collapse": { "rayleigh": 0.915, "slowing": 3.0, "cushion": 0.005 },
+	"collapse": { "rayleigh": 0.915, "slowing": 3.0, "cushion": 0.0004 },
 	"listener_m": 0.5,
 	"full_scale_pa": 0.1,
 	"glide_s": 0.1,
@@ -24,5 +24,14 @@
 		"splash": { "efficiency": 1e-4, "hz": 4000 },
 		"bubble": { "least_m": 0.25e-3, "most_m": 2.5e-3, "exponent": 2.5 }
 	},
-	"drop": { "bubble": 0.5, "share": 0.6 }
+	"drop": { "bubble": 0.5, "share": 0.6 },
+	"wall": { "young_pa": 63e9, "kg_m3": 2230, "poisson": 0.2, "q_dry": 300, "q_wet": 30, "gain": 0.4 },
+	"surface": { "merge": 1000, "grown": { "least": 3, "most": 15, "exponent": 2 }, "burst_excitation": 0.25, "cycles": 3, "depth": 0.25, "rising_excitation": 0.012, "click_s": 0.001, "click_pa": 2e-4 },
+	"strike": { "set_down_pa_s": 1.6e-3, "burst_pa_s": 8e-3, "contact_s": { "wood": 5e-4, "metal": 2e-4, "glass": 5e-5, "soft": 2e-3 } },
+	"boil": {
+		"spread": 1.6,
+		"collapse_subcooling_k": 40,
+		"burble": { "efficiency": 2.5e-5, "hz": 800 },
+		"cloud": { "q": 4, "gain": 6 }
+	}
 }
