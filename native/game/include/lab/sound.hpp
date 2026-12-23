@@ -63,6 +63,11 @@ struct Data {
 	int modes_n = 2;
 	double strike_pa_s = 2.05e-3, contact_wood_s = 5e-4, contact_metal_s = 2e-4, contact_glass_s = 5e-5, contact_soft_s = 2e-3;
 	double burst_pa_s = 8e-3; // (Stage 745) a vessel's glass bursting: one hard blow over its whole wall
+	// (Stage 894) its glass cracking: a burst's blow as the root of its crack's share of its wall's round where it
+	// cracked, its click crack_click_pa of noise dying in crack_click_s; as it grows, crack_ticks ticks each crack_tick
+	// of its blow
+	double crack_click_pa = 0.05, crack_click_s = 5e-4, crack_tick = 0.3;
+	int crack_ticks = 4;
 	// (Stage 769) a burner's flame: its roar a share `roar_efficiency` of its heat release radiated as sound, the more
 	// as it premixes (roar_premix of it with its air shut, all of it at its air open, as the opening to roar_air_power),
 	// band noise peaked where roar_m_s over its flame's height falls (a shorter, premixed flame higher), at roar_q, with

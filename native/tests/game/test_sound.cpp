@@ -720,3 +720,46 @@ TEST_CASE("sound: a set-down's blow is its momentum: a test tube set down is sof
 	CHECK(full > 0.0);
 	CHECK(empty > tube); // (Stage 832: a beaker set down drums its floor; a test tube, light, rings only as it leans)
 }
+
+TEST_CASE("sound: glass that cracks is heard: a click and its wall struck where it cracked, then its crack's ticks as it grows; glass that does not crack is not (Stage 894)") {
+	const auto hear = [](double hot_c, int &crack_frame) {
+		std::string why;
+		auto ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+			{"id": "hot", "at": [8, 7], "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "celsius": )" +
+		                            std::to_string(hot_c) + R"(},
+			{"id": "water", "at": [16, 7], "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80,
+				"contents": {"water": {"g": 60}}}]})",
+		                        why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		std::vector<float> out(2 * 800);
+		for (int k = 0; k < 10; ++k) {
+			ui->frame(1.0 / 60.0);
+			ui->sound(out.data(), 800, RATE);
+		}
+		REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "water", "to": "hot", "all": true})", why), why);
+		std::vector<double> levels;
+		crack_frame = -1;
+		for (int k = 0; k < 120; ++k) {
+			ui->frame(1.0 / 60.0);
+			ui->sound(out.data(), 800, RATE);
+			levels.push_back(rms(out));
+			for (const lab::ItemView &i : ui->lab().view().items) {
+				if (i.id == "hot" && i.cracked && crack_frame < 0) {
+					crack_frame = k;
+				}
+			}
+		}
+		return levels;
+	};
+	int cracked_at = -1, whole_at = -1;
+	const std::vector<double> cracked = hear(250.0, cracked_at), whole = hear(50.0, whole_at);
+	REQUIRE(cracked_at >= 0);
+	CHECK(whole_at < 0);
+	const double before = *std::max_element(cracked.begin(), cracked.begin() + cracked_at);
+	const double at = *std::max_element(cracked.begin() + cracked_at, cracked.begin() + std::min<int>(cracked_at + 3, 120));
+	const double whole_most = *std::max_element(whole.begin(), whole.end());
+	MESSAGE("cracked at frame " << cracked_at << ": " << 20.0 * std::log10(at) << " dBFS, before it " << 20.0 * std::log10(before) << "; poured into glass that holds, at most "
+	                            << 20.0 * std::log10(whole_most));
+	CHECK(at > 3.0 * before);     // (its crack heard over its pour, 10 dB)
+	CHECK(at > 3.0 * whole_most); // (and over the same pour into glass that holds)
+}
