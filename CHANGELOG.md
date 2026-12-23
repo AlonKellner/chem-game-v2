@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 906; no branch on two trains at once; land-status through the hook)
+
+- `docs/TDD_906_ONE_TRAIN_A_BRANCH.md`. Tooling only: no behaviour of the lab and no record moves.
+- A stacked train's branches are held from a conductor that takes over; a passed train whose branches all landed
+  meanwhile lands nothing; the land-status target is no longer refused in the foreground.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
