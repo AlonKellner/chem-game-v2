@@ -371,7 +371,7 @@ play.gd: done, at step 3
 	for form in SERIES:
 		assert form in host, "the host no longer prints " + form
 	assert "lechatelier" in experiments() and all(e for e in experiments())
-	assert expected_s("capillary", 120) == 9.7 and expected_s("alum", 120) == 120
+	assert expected_s("capillary", 120) == 10.1 and expected_s("alum", 120) == 120
 	short = tables({"x": {"phases": phases, "done": "3", "expected_s": 60.0}})
 	assert "stopped short" in short[1], short
 	# (Stage 537) the close views'
