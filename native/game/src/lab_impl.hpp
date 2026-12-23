@@ -350,6 +350,12 @@ struct Item : Air {
 	// the one not saved); whether it was warned of boiling over before it boiled, of coming near its brim, and boiled over
 	double swell = 0.0;
 	bool boil_warned = false, boil_near = false, boiled_over = false;
+	// (Stage 881, GAME_SPEC §11 Foam) the foam a soap in its liquid holds up on it as it boils, m^3 (its gas and its
+	// films; in its swell, its gas share, and what passes its brim runs over), and whether it was warned of coming near
+	// its brim and foamed over (saved)
+	double foam = 0.0;
+	double foam_swell = 0.0; // (its part of `swell`: what the boiling's own swell grows from is the rest)
+	bool foam_near = false, foamed_over = false;
 	// (Stage 989, its cost) a liquid this vessel holds no more than, and a heat under which it does not boil over (warn_boil_over)
 	double boil_safe_cm3 = -1.0, boil_safe_w = 0.0;
 	// (Stage 802, GAME_SPEC §11 "Bumping") its water's air: what of it boiling stripped (mol of water, its share), its
@@ -1993,6 +1999,10 @@ struct Lab::Impl {
 	double walls_heat_in(const Item &x, double floor_w) const; // (Stage 867) and with its walls', as a boil-over's warning reads it
 	double heat_in(const Item &x) const;
 	void warn_boil_over(Item &x, const glass::Vessel &g, double liquid_cm3, double in_w); // (Stage 768's warning, Stage 867 its own)
+	// (Stage 881) how long a soap's foam on its liquid holds its gas, s: the foam's lifetime, as far as its soap reaches its
+	// critical micelle concentration (none: nought); and the step of its foam: held up by its steam, collapsing, over its brim
+	double foam_life_s(const Item &x, double liquid_m3, double kelvin) const;
+	double foam_step(Item &x, const glass::Vessel &g, double liquid_m3, double swell_m3, double steam_m3_s, double kelvin);
 	bool floor_now(const Item &item, double kelvin, bubbles::Floor &f) const;
 	void cloud_into(const Item &item, ItemView &v) const; // (Stage 369) what its mouth sends out
 
@@ -2388,6 +2398,8 @@ struct Lab::Impl {
 	bool knob_on(const Item &x, knobs::Knob k) const;
 	bool any_knob() const;
 	void set_knobs();
+	void set_ideal_of(const Item &x); // (Stage 909) its vessel's ideal limits, in its cell and its layers
+	void set_ideals(); // (Stage 909) every vessel's, at the step's head: before a pour lands
 	double pump_efficiency(const Item &jar) const;
 	// (Stage 271) a vessel's wall's knobs off (WallIdeal); a massless ring's temperature, steady between what it
 	// touches by the conductances it has (its own where it touches nothing); the lab's bath (H6 off: a reservoir at the
