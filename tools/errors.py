@@ -24,6 +24,8 @@ nothing). Kinds:
                   and a later row opens it again, with the owner it had
   out_of_queue    a branch the train left out, not queued again
   held_in_queue   a queued branch the conductor holds because a stage under it is not queued itself, for HELD_S
+  hold_cycle      (Stage 1044) queued branches that hold each other, at any depth and by any kinds of hold (behind one it
+                  conflicts with, made on one, queued with one): none of them can ever board. An alarm to the Inbox too
   signed_idle     a stage signed and neither queued nor landed nor left out, SIGNED_IDLE_S after
   land_stalled    branches queued and none that changes the game landed for STALL_S
   land_held       a train that passed held before its land for another lane's (Stage 892) longer than PASSED_HELD_S
@@ -109,7 +111,7 @@ PROGRESS_S = 2 * HOUR        # answered and still open: to the Inbox
 READ_EVERY_S = 150.0
 GONE_READS = 2
 BY_HAND = ("reported", "main_fails")   # (Stage 1022) closed by errors.py fixed alone
-BLOCKS = ("land_stalled", "conductor_down", "main_red", "main_fails", "main_hold", "disk_low")   # the Inbox is told at once
+BLOCKS = ("land_stalled", "conductor_down", "main_red", "main_fails", "main_hold", "disk_low", "hold_cycle")   # the Inbox is told at once
 TOOL_OWNER = {"train_failed": "Flow", "land_held": "Flow", "land_stalled": "Flow", "conductor_down": "Flow", "gate_loop": "Flow",
               "main_unverified": "Flow", "slots_refused": "Dev", "local_hung": "Dev", "local_overrun": "?", "alarm_open": "Inbox", "source_unread": "Watch"}
 MAIN_WORKFLOWS = ("main", "verify-main", "smooth", "platforms")  # (Stage 893: Windows, Linux, the web)
@@ -303,6 +305,68 @@ def held_trains(lines, now):
 		elif m:
 			out.pop(m[2], None)
 	return {t: h for t, h in out.items() if now - h[0] < 3 * HOUR}  # (a conductor ended says no end)
+
+
+def made_on(entry):
+	"""The stages (numbers, as text) queued ENTRY's tip is made on, as the conductor reads them (Stage 687)."""
+	import train
+	return train.stages_in(entry["tip"], train.UNRELEASED)
+
+
+def hold_cycles(queue, on=made_on):
+	"""(Stage 1044) The circles in the holds of QUEUE's entries: [([branches], [(one, how, the other)])]. Read from what the
+	conductor holds by, not from what it says. Branches queued to board together ("with") are one: a hold inside is none."""
+	names, by_stage, group = {e["branch"] for e in queue}, {}, {e["branch"]: e["branch"] for e in queue}
+	for e in queue:
+		by_stage[(re.search(r"\d+", e["branch"]) or ["?"])[0]] = e["branch"]
+
+	def top(b):
+		while group[b] != b:
+			b = group[b]
+		return b
+	said, to = [], {}
+	for e in queue:
+		if e.get("with") in names:
+			group[top(e["branch"])] = top(e["with"])
+	for e in queue:
+		b = e["branch"]
+		said += [(b, "behind", x) for x in e.get("behind") or () if x in names]
+		said += [(b, "made on", by_stage[n]) for n in sorted(on(e)) if n in by_stage and by_stage[n] != b]
+	for a, _, b in said:
+		if top(a) != top(b):
+			to.setdefault(top(a), set()).add(top(b))
+
+	def reach(a):
+		seen, todo = set(), list(to.get(a, ()))
+		while todo:
+			x = todo.pop()
+			if x not in seen:
+				seen.add(x)
+				todo += to.get(x, ())
+		return seen
+	far = {a: reach(a) for a in to}
+	out = []
+	for ring in sorted({tuple(sorted(x for x in far[a] if a in far.get(x, ()))) for a in far if a in far[a]}):
+		out.append((sorted(b for b in names if top(b) in ring), [(a, how, b) for a, how, b in said
+		            if top(a) != top(b) and top(a) in ring and top(b) in ring]))
+	return out
+
+
+def cycle_said(ring, why):
+	return (f"{', '.join(ring)} hold each other in the queue: " + "; ".join(f"{a} is {how} {b}" for a, how, b in why)
+	        + ": none can board until one is taken out (make land-out on it), merged with the other, and queued again")
+
+
+def cycle_alarms(cycles, owner):
+	"""tools/alarms.py's [(key, owner branches, summary, question)] of `hold_cycles`' CYCLES."""
+	return [("cycle:" + "+".join(ring), ring, f"ALARM: {cycle_said(ring, why)}. Owners: " + ", ".join(dict.fromkeys(owner(b) for b in ring)) + ".",
+	         "Tell the owner to take out the branch that is made on the other, now.") for ring, why in cycles]
+
+
+def of_cycles(cycles, queue, own):
+	at = {e["branch"]: e.get("tip_at") or e.get("at") or 0 for e in queue}  # (since the last of them was queued as it is)
+	return {"hold_cycle:" + "+".join(ring): error("hold_cycle", max(at[b] for b in ring), cycle_said(ring, why), own(ring[0]))
+	        for ring, why in cycles}
 
 
 def of_land(queue, states, news, log_at, now, own, passed_held=()):
@@ -520,6 +584,7 @@ def gather(now):
 		held = held_trains(open(log, errors="replace"), now)
 	source("github", None, lambda: of_runs(gh_runs(), gh_jobs, now, own, landed, early))
 	source("land", None, lambda: of_land(queue, {b: s for b, s in states.items() if b not in landed}, news, os.path.getmtime(log), now, own, held))
+	source("cycles", None, lambda: of_cycles(hold_cycles(queue), queue, own))
 	fails = os.path.join(d, "main_fails.jsonl")
 	source("main_fails", None, lambda: of_main_fails(lines_of(fails) if os.path.exists(fails) else [], closed_rows(now, now)))
 	source("inbox", None, lambda: of_inbox(inbox.requests(), load(os.path.join(d, "alarms.json"), {}), queue, states, landed, now, own))
@@ -531,7 +596,7 @@ def gather(now):
 
 SOURCE_OF = {"gate_failed": "github", "remote_failed": "github", "gate_loop": "github", "train_failed": "github", "run_long": "github",
              "main_red": "github", "main_unverified": "github", "out_of_queue": "land", "held_in_queue": "land", "land_stalled": "land", "land_held": "land",
-             "conductor_down": "land", "main_fails": "main_fails", "signed_idle": "inbox", "alarm_open": "inbox", "main_hold": "machine",
+             "conductor_down": "land", "main_fails": "main_fails", "hold_cycle": "cycles", "signed_idle": "inbox", "alarm_open": "inbox", "main_hold": "machine",
              "slots_refused": "machine", "disk_low": "machine", "local_hung": "machine", "local_overrun": "machine", "session_stuck": "machine"}
 
 
@@ -980,6 +1045,24 @@ def self_test():
 	again = of_main_fails(rows + [dict(rows[1], at=now)], mended)["main_fails:verify_golden.kc"]
 	assert (again["owner"], again["at"]) == ("Speed", now) and "1 times" in again["what"]
 	fired.add("main_fails")
+	# (Stage 1044) 827 and 880 as they stood on 2026-12-23 at 19:18; a circle of three by both kinds; and what is none
+	E = lambda n, *behind, **more: dict({"branch": f"stage-{n}", "tip": f"t{n}", "tip_at": now - 60 - n, "behind": [f"stage-{x}" for x in behind]}, **more)
+	on = lambda **o: (lambda e: set(o.get(e["tip"], "").split()) | {e["tip"][1:]})  # (its own entry is among them)
+	q = [E(827, 880), E(880), E(939), E(909)]
+	got = hold_cycles(q, on(t880="827", t939="827"))
+	assert got == [(["stage-827", "stage-880"], [("stage-827", "behind", "stage-880"), ("stage-880", "made on", "stage-827")])], got
+	hc = of_cycles(got, q, lambda b: "Chem")["hold_cycle:stage-827+stage-880"]
+	assert hc["owner"] == "Chem" and hc["at"] == now - 60 - 827 and "stage-880 is made on stage-827" in hc["what"] and "land-out" in hc["what"]
+	assert next_of(dict(hc, seen=now, state="new"), now) == ("tell Chem and the Inbox at once", True)
+	assert [a[:2] for a in cycle_alarms(got, lambda b: "Chem")] == [("cycle:stage-827+stage-880", ["stage-827", "stage-880"])]
+	assert [r for r, _ in hold_cycles([E(1, 2), E(2), E(3, 1), E(4, 3)], on(t2="3"))] == [["stage-1", "stage-2", "stage-3"]], "three deep; 4 only waits"
+	assert len(hold_cycles([E(1, 2), E(2, 1), E(3, 4), E(4, 3)], on())) == 2, "two apart"
+	assert not hold_cycles([E(827, 880), E(939)], on(t939="827")), "880 out of the queue: broken"
+	assert not hold_cycles([E(1), E(2, 1), E(3, 2)], on(t3="1 2")), "a row is no circle"
+	stack = [E(721, **{"with": "stage-783"}), E(783), E(900, 721)]
+	assert not hold_cycles(stack, on(t783="721")), "boarding together: no circle"
+	assert [r for r, _ in hold_cycles([dict(stack[0], behind=["stage-900"]), stack[1], E(900)], on(t900="783"))] == [["stage-721", "stage-783", "stage-900"]]
+	fired.add("hold_cycle")
 	# one said by hand stays until it is closed by hand
 	led = {"open": {"reported:1": dict(error("reported", now, "T2", "Pack"), seen=now, state="new")}}
 	assert merge(led, {}, ok, now) == merge(led, {}, ok, now + 1) == merge(led, {}, ok, now + 2) == [] and led["open"]
