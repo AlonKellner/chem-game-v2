@@ -27,6 +27,23 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.960.1 (2026-12-23, Stage 953; a vessel's floor and boil read once a step)
+
+- `docs/TDD_953_BUMP_READ_ONCE.md`. A fix forward of Stage 802's cost: bumping takes the floor and boil the boil-over
+  read this step (`Item::boil_read_step`), not reading them again. `vapour` at 100x from 1.63 of its record to 1.43 (its
+  known row, Stage 591's). No behaviour changes and no record moves.
+
+## 0.960.0 (2026-12-23, Stage 960; a prune takes no worktree still in use)
+
+- `docs/TDD_960_PRUNE_CAREFULLY.md`. Tooling only: no behaviour of the lab and no record moves.
+- `tools/worktrees.py prune`: a landed stage's tree is kept for three hours, and one that a session's status line or a running
+  command names, or that holds files of its own; each is judged again just before it goes.
+
+## 0.958.0 (2026-12-23, Stage 958; a shard ends itself before its job is cut, its times kept)
+
+- `docs/TDD_958_A_SHARD_ENDS_ITSELF.md`. Tooling only: no behaviour of the lab and no record moves.
+- A shard of CI's gates ends itself after 105 minutes, before its job's two hours, and still fails; what it measured reaches the next plan.
+
 ## 0.954.0 (2026-12-23, Stage 954; the ledger knows a held branch again)
 
 - `docs/TDD_954_HELD_AGAIN.md`. Tooling only: no behaviour of the lab and no record moves.
