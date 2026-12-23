@@ -8,8 +8,8 @@
 //     the whole column is one cell while its top is stirred;
 //   - two layers that stay exchange what is dissolved in them (Fick's law across the distance between their
 //     middles) and heat (by conduction, the edge's conductance set at the step's start);
-//   - where neighbours differ steeply and a layer is spare, the thicker splits in two halves, which then evolve
-//     apart: a gradient is resolved by thin homogeneous layers, never by a cell that is not one;
+//   - (Stage 909) a steep step between two layers is held on their link, a front of an age (`front_path`), never in
+//     thin layers; a layer its field orders splits in halves, which then evolve apart;
 //   - the top is the size its layers leave it.
 // Every move is a transfer along the column's own edges: conserved, and checked as any other.
 #include "chem/sim.hpp"
@@ -51,6 +51,21 @@ constexpr double THINNEST = 2.5e-4; // m: no layer is split below twice this (a 
 // driven into a denser liquid rises no further than 2.46 M^(3/4) B^(-1/2) (Turner 1966's forced fountain), B its
 // buoyancy flux
 constexpr double JET_ENTRAINMENT = 0.32, FOUNTAIN_HEIGHT = 2.46;
+
+// (Stage 909, GAME_SPEC §6 "A front between two layers") the path, m, over which two layers that met at a sharp step `age`
+// s ago exchange in a step of dt what diffuses at d: two uniform media meeting carry D dc / (2 sqrt(pi D t)) across their
+// boundary, over the step dc sqrt(D / pi) grown, grown = sqrt(age + dt) - sqrt(age), so D dc dt / path with path =
+// dt sqrt(pi D) / grown; no longer than the layers' middles are apart (dz), where a front long aged comes to their middles'
+// law. An age below nought: none (dz)
+double front_path(double d, double age, double dt, double dz) {
+	constexpr double ROOT_PI = 1.7724538509055160273; // sqrt(pi)
+	if (!(age >= 0.0) || !(d > 0.0) || !(dt > 0.0)) {
+		return dz;
+	}
+	const double grown = dt / (std::sqrt(age + dt) + std::sqrt(age));
+	const double path = grown > 0.0 ? dt * ROOT_PI * std::sqrt(d) / grown : dz;
+	return std::min(path, dz);
+}
 
 bool holds(const SpeciesTable &table, const CellState &c, Phase phase) {
 	for (size_t s = c.amount.first(); s < c.amount.size(); s = c.amount.after(s)) {
@@ -1245,18 +1260,9 @@ void Simulation::grow_columns() {
 			continue; // (Stage 270, M1 off) well mixed: its miscible liquids one layer, whatever their contrast
 		}
 		const Levels at = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double t) { return column_m3(c, t); }, col.share);
-		for (size_t i = 0; i + 1 < n && area > 0.0; ++i) {
-			const CellState &u = world_.snapshot_cell(col.cells[i]), &l = world_.snapshot_cell(col.cells[i + 1]);
-			const Thermal tu = thermal_state(table, u, &world_.meta(col.cells[i])), tl = thermal_state(table, l, &world_.open_meta());
-			if (tu.defined && tl.defined && holds(table, u, Phase::Liquid) && holds(table, l, Phase::Liquid) && !apart(table, u, l) &&
-					contrast(table, u, tu.temperature, l, tl.temperature) > SPLIT_ABOVE &&
-					std::max(at.thick(i), at.thick(i + 1)) > 2.0 * THINNEST) {
-				grow.push_back(col.cells[n - 1]);
-				break;
-			}
-		}
-		// (Stage 444) or a layer its field orders more than a step's worth
-		if (grow.empty() || grow.back() != col.cells[n - 1]) {
+		// (Stage 909) a steep step between two layers wants none: its front is held on their link (Stage 444) but a layer its
+		// field orders more than a step's worth does
+		{
 			const std::vector<int32_t> fronted = fronts_in(col.top);
 			for (size_t i = 0; i < n && area > 0.0 && !world_.ideal(Ideal::Sedimentation, col.top); ++i) {
 				const CellState &c = world_.snapshot_cell(col.cells[i]);
@@ -1281,6 +1287,7 @@ void Simulation::grow_columns() {
 
 // At the step's start, before anything moves: two layers of liquid conduct heat to each other across the distance
 // between their middles, k A / dz (the solvent's conductivity, data/solutions.json); a layer with none, nothing.
+// (Stage 909) Across their front's path, as its link's age has it (`front_path`, at kappa): dz once long aged.
 void Simulation::configure_columns() {
 	find_columns();
 	const SpeciesTable &table = world_.species();
@@ -1294,8 +1301,12 @@ void Simulation::configure_columns() {
 			if (area > 0.0 && tu.defined && tl.defined && holds(table, upper, Phase::Liquid) && holds(table, lower, Phase::Liquid)) {
 				const double dz = at.middle[i] - at.middle[i + 1]; // (Stage 51: by the column's shape)
 				const double film = 0.5 * (tu.temperature + tl.temperature); // (Stage 108: each layer's own liquid, their mean)
-				const double k = 0.5 * (cell_liquid_at(table, upper, film).k + cell_liquid_at(table, lower, film).k);
-				g = dz > 0.0 ? k * at.across[i] / dz : 0.0;
+				const SolventPoint pu = cell_liquid_at(table, upper, film), pl = cell_liquid_at(table, lower, film);
+				const double k = 0.5 * (pu.k + pl.k);
+				// (Stage 909) across the front of its link's age, heat's as what is dissolved: at kappa = k / (rho c_p)
+				const auto kappa_of = [](const SolventPoint &p) { return p.alpha > 0.0 ? p.alpha : p.rho > 0.0 && p.cp > 0.0 ? p.k / (p.rho * p.cp) : 0.0; };
+				const double path = dz > 0.0 ? front_path(0.5 * (kappa_of(pu) + kappa_of(pl)), world_.edges()[static_cast<size_t>(col.up[i].index)].age, step_seconds_, dz) : 0.0;
+				g = path > 0.0 ? k * at.across[i] / path : 0.0;
 			}
 			if (world_.edges()[static_cast<size_t>(col.up[i].index)].conductance != g) {
 				world_.set_conductance(col.up[i], g);
@@ -1371,21 +1382,6 @@ void Simulation::stratify() {
 }
 
 namespace {
-
-// (Stage 909, GAME_SPEC §6 "A front between two layers") the path, m, over which two layers that met at a sharp step `age`
-// s ago exchange in a step of dt what diffuses at d: two uniform media meeting carry D dc / (2 sqrt(pi D t)) across their
-// boundary, over the step dc sqrt(D / pi) grown, grown = sqrt(age + dt) - sqrt(age), so D dc dt / path with path =
-// dt sqrt(pi D) / grown; no longer than the layers' middles are apart (dz), where a front long aged comes to their middles'
-// law. An age below nought: none (dz)
-double front_path(double d, double age, double dt, double dz) {
-	constexpr double ROOT_PI = 1.7724538509055160273; // sqrt(pi)
-	if (!(age >= 0.0) || !(d > 0.0) || !(dt > 0.0)) {
-		return dz;
-	}
-	const double grown = dt / (std::sqrt(age + dt) + std::sqrt(age));
-	const double path = grown > 0.0 ? dt * ROOT_PI * std::sqrt(d) / grown : dz;
-	return std::min(path, dz);
-}
 
 // (Stage 444) Bernoulli's function, x / (e^x - 1): 1 at nought exactly, by its series near it (the core's own exp
 // past it, the same bits everywhere); and its slope, (e^x - 1 - x e^x) / (e^x - 1)^2
@@ -2203,14 +2199,12 @@ void Simulation::stratify(const Column &col) {
 	}
 	// (Stage 532) a layer whose last liquid froze is all solid: it sank or rose whole, and the layers under it close up
 	close_up();
-	// layers merge where the lower is the lighter, or where two are alike and no steep step is beside them
+	// layers merge where the lower is the lighter, or where two are alike (Stage 909: a steep step beside them or not: no
+	// thin layers resolve it)
 	// (Stage 99) two layers whose liquids together would be two liquids meet at a boundary: no gradient to resolve, and
 	// nothing a stirrer's work exchanges
 	const auto boundary = [&](size_t i) { // between i and i + 1
 		return i + 1 < n && liquid(i) && liquid(i + 1) && apart(table, state(i), state(i + 1));
-	};
-	const auto steep = [&](size_t i) { // between i and i + 1
-		return i + 1 < n && liquid(i) && liquid(i + 1) && contrast(table, state(i), kelvin(i), state(i + 1), kelvin(i + 1)) > SPLIT_ABOVE && !boundary(i);
 	};
 	const size_t first = split ? 1 : 0; // (Stage 112: a split vessel's film merges with neither side's layer)
 	// (Stage 270, M1 off) well mixed: two layers merge wherever their liquids mix, whatever their contrast
@@ -2261,7 +2255,7 @@ void Simulation::stratify(const Column &col) {
 			}
 			// (a part in a billion: what rounding leaves between two halves of one layer is no instability)
 			const bool overturns = down < up * (1.0 - OVERTURN_BELOW) && !drift_holds(i);
-			bool alike = contrast(table, state(i), kelvin(i), state(i + 1), kelvin(i + 1)) < MERGE_BELOW && !(i > 0 && steep(i - 1)) && !steep(i + 1);
+			bool alike = contrast(table, state(i), kelvin(i), state(i + 1), kelvin(i + 1)) < MERGE_BELOW;
 			// (Stage 444) nor two that their field would order, as one, past a step's worth (a field's split halves)
 			if (alike && sediments && !overturns) {
 				alike = !ordered_as_one(i);
@@ -2814,11 +2808,15 @@ void Simulation::stratify(const Column &col) {
 	// with the liquid that dissolves it; its solids and its gas stay (they sink, float and rise as ever).
 	// (Stage 560, GAME_SPEC §6 "Drops") But the layer of drops parts in time: what its front and its merging have cleared of
 	// the denser liquid goes to the layer under it, of the lighter to the layer over it (a new one where none is there)
-	// (Stage 909) stirred, shaken or poured into fast, its layers are made again: no front stands in them
+	// (Stage 909) stirred, shaken or poured into fast, its layers are made again: no front stands in them. Its eddies blend
+	// it meanwhile (Stage 697): what diffuses between its layers is their middles' law (a front made again each step would
+	// exchange at sqrt(D / (pi dt)), the end the step's), and each front is made as it stops
+	bool stirred_up = false;
 	{
 		const size_t top_at = static_cast<size_t>(col.top.index);
 		const bool streamed = top_at < landed_m3_.size() && landed_m3_[top_at] > 0.0 && world_.meta(col.top).landing > 0.0;
-		if (world_.meta(col.top).stirring > 0.0 || shaken || streamed) {
+		stirred_up = world_.meta(col.top).stirring > 0.0 || shaken || streamed;
+		if (stirred_up) {
 			for (size_t i = 0; i < n; ++i) {
 				if (who[i].was != Was::None) {
 					fresh(i);
@@ -3128,7 +3126,7 @@ void Simulation::stratify(const Column &col) {
 	// (Stage 452) the same crossing between layers that mix, linear in each liquid's amounts at the step's end: its activity
 	// in a layer gamma_k N / N_k (N_k the layer's liquids, gamma_k as the step begins), so what goes down a second is
 	// la N_upper - lb N_lower (mol/s, N in mol), la = D A / dz C B(-phi) gamma_u / (gamma N_u), lb the same of the lower
-	const auto liquid_law = [&](const CellState &u, const CellState &l, double vu, double vl, double dz, double across, double t, const std::vector<double> &drift,
+	const auto liquid_law = [&](const CellState &u, const CellState &l, double vu, double vl, double dz, double across, double t, double age, const std::vector<double> &drift,
 			std::vector<double> &la, std::vector<double> &lb) {
 		la.assign(species_n, 0.0);
 		lb.assign(species_n, 0.0);
@@ -3172,7 +3170,7 @@ void Simulation::stratify(const Column &col) {
 			constexpr double BOLTZMANN = 1.380649e-23, AVOGADRO = 6.02214076e23, PI = 3.14159265358979323846;
 			const double radius = cbrt(3.0 * d.molar_volume / (4.0 * PI * AVOGADRO)); // (chem/math.hpp's: the core has no libm)
 			const double diffuses = BOLTZMANN * t / (6.0 * PI * eta * radius); // m^2/s
-			const double g = diffuses * across / dz * conc / gamma;
+			const double g = diffuses * across / front_path(diffuses, age, dt, dz) * conc / gamma; // (Stage 909: over its front's path)
 			la[s] = g * bernoulli(-drift[s]) * gu / (total_u * MOL_PER_QUANTUM);
 			lb[s] = g * bernoulli(drift[s]) * gl / (total_l * MOL_PER_QUANTUM);
 		}
@@ -3207,13 +3205,17 @@ void Simulation::stratify(const Column &col) {
 	const std::map<int32_t, std::vector<double>> fronts_down = carry_fronts(col);
 	// (Stage 909, GAME_SPEC §6 "A front between two layers") a link's front's age between the layers at places p and p + 1,
 	// `plus` on where the two have stayed neighbours: none between two that came to face each other or where either was made
-	// (a sharp step), SETTLED between a field's split halves
+	// (a sharp step), SETTLED between a field's split halves, and between two alike that stand apart (no step between
+	// them: a field's halves, a column's equal pours; their drift over a fresh front's path would run as many times too fast)
 	const auto link_of = [&](size_t p, double plus) {
 		const Who &x = who[p], &y = who[p + 1];
 		if (x.was == Was::None || y.was == Was::None || !liquid(p) || !liquid(p + 1)) {
 			return 0.0;
 		}
 		if (y.was == Was::Half && x.was != Was::Half && x.lo == y.lo && x.hi == y.hi) {
+			return SETTLED;
+		}
+		if (contrast(table, state(p), kelvin(p), state(p + 1), kelvin(p + 1)) < MERGE_BELOW && !boundary(p)) {
 			return SETTLED;
 		}
 		if (x.lo >= 0 && y.lo >= 0 && x.was != Was::Made && y.was != Was::Made && x.hi + 1 == y.lo) {
@@ -3224,7 +3226,7 @@ void Simulation::stratify(const Column &col) {
 	sync();
 	std::vector<double> gap_age(n - 1, 0.0); // each gap's front's age as its exchange is solved
 	for (size_t p = 0; p + 1 < n; ++p) {
-		gap_age[p] = link_of(p, 0.0);
+		gap_age[p] = stirred_up ? SETTLED : link_of(p, 0.0);
 	}
 	const std::vector<Who> at_solve = who;
 	if (area > 0.0 && !still && n >= 2) {
@@ -3239,6 +3241,7 @@ void Simulation::stratify(const Column &col) {
 		struct Opening {
 			bool open = false, apart = false;
 			double dz = 0.0, across = 0.0, t = 0.0;
+			double age = -1.0; // (Stage 909) its front's
 		};
 		std::vector<Opening> gap(n - 1);
 		std::vector<std::vector<double>> drifts(n - 1);
@@ -3256,6 +3259,7 @@ void Simulation::stratify(const Column &col) {
 			Opening &o = gap[i];
 			o.dz = at.middle[i] - at.middle[i + 1];
 			o.across = at.across[i];
+			o.age = gap_age[i];
 			o.t = 0.5 * (kelvin(i) + kelvin(i + 1));
 			if (!(o.dz > 0.0)) {
 				continue;
@@ -3343,7 +3347,7 @@ void Simulation::stratify(const Column &col) {
 			const auto g_of = [&](size_t s, size_t i) {
 				const Opening &o = gap[i];
 				const double d = o.open && !o.apart ? diffusion(table, SpeciesId{ static_cast<int32_t>(s) }, o.t) : 0.0;
-				return d > 0.0 ? d * o.across / o.dz : 0.0;
+				return d > 0.0 ? d * o.across / front_path(d, o.age, dt, o.dz) : 0.0; // (Stage 909: over its front's path)
 			};
 			const auto alone = [&](size_t s, const std::vector<double> &start, double z, const std::vector<double> &field) {
 				for (size_t i = 0; i + 1 < n; ++i) {
@@ -3401,7 +3405,7 @@ void Simulation::stratify(const Column &col) {
 						ohm[i] += law.z * law.z * law.g[i] * 0.5 * (law.start[i] / vol[i] + law.start[i + 1] / vol[i + 1]);
 					}
 					std::vector<SpeciesAmount> scratch_down, scratch_up;
-					diffusion_moves(table, *cells[i], *cells[i + 1], vol[i], vol[i + 1], o.dz, o.across, o.t, dt, flux, scaled, d_of, scratch_down, scratch_up, -1.0, 0.0, {}, &dr[i], &field[i]);
+					diffusion_moves(table, *cells[i], *cells[i + 1], vol[i], vol[i + 1], o.dz, o.across, o.t, dt, flux, scaled, d_of, scratch_down, scratch_up, o.age, 0.0, {}, &dr[i], &field[i]);
 				}
 				std::vector<std::vector<double>> ion_down;
 				std::vector<double> solved = field;
@@ -3424,7 +3428,7 @@ void Simulation::stratify(const Column &col) {
 			std::vector<std::vector<double>> la(n - 1), lb(n - 1);
 			for (size_t i = 0; i + 1 < n; ++i) {
 				if (gap[i].open && !gap[i].apart) {
-					liquid_law(*cells[i], *cells[i + 1], vol[i], vol[i + 1], gap[i].dz, gap[i].across, gap[i].t, dr[i], la[i], lb[i]);
+					liquid_law(*cells[i], *cells[i + 1], vol[i], vol[i + 1], gap[i].dz, gap[i].across, gap[i].t, gap[i].age, dr[i], la[i], lb[i]);
 				}
 			}
 			for (const size_t s : liquids) {
@@ -3549,24 +3553,12 @@ void Simulation::stratify(const Column &col) {
 		}
 	}
 	unweighed += unweighs ? diffusing_from - column_potential(col, surface) : 0.0;
-	// a steep step and a spare layer: the thicker neighbour splits in two halves (one split a step); the steepest
-	// step whose thicker neighbour can still be halved (Stage 63: a step resolved to the thinnest layers beside it
-	// leaves the next steepest its turn)
+	// (Stage 909) a steep step between two layers is no longer split (Stage 47, 63: its thicker neighbour in halves, the
+	// front resolved in thin layers): its front is held on their link, `front_path`
 	if (empty(state(n - 1)) && area > 0.0 && !mixed) {
 		size_t at = n, thick = n;
 		double steepest = SPLIT_ABOVE;
 		const Levels levels = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double t) { return column_m3(c, t); }, col.share);
-		for (size_t i = first; i + 1 < n; ++i) {
-			if (liquid(i) && liquid(i + 1) && !boundary(i)) {
-				const double c = contrast(table, state(i), kelvin(i), state(i + 1), kelvin(i + 1));
-				const size_t thicker = solution_m3(table, state(i), volume_kelvin(i)) >= solution_m3(table, state(i + 1), volume_kelvin(i + 1)) ? i : i + 1;
-				if (c > steepest && levels.thick(thicker) > 2.0 * THINNEST) {
-					steepest = c;
-					at = i;
-					thick = thicker;
-				}
-			}
-		}
 		// (Stage 444, GAME_SPEC §6 "What is dissolved in a field") or a layer whose rest in its field differs from its top to
 		// its foot by more than a step's worth: it splits in halves, which its drift then takes apart (none at 1 g: a
 		// salt's 1e-6 of a unit over 10 cm). M9 off: none
@@ -3604,8 +3596,8 @@ void Simulation::stratify(const Column &col) {
 	// came to face each other since, as link_of has it
 	sync();
 	for (size_t p = 0; p + 1 < n; ++p) {
-		double now = link_of(p, dt);
-		if (who[p].was != Was::None && who[p + 1].was != Was::None && liquid(p) && liquid(p + 1)) {
+		double now = stirred_up ? 0.0 : link_of(p, dt);
+		if (!stirred_up && who[p].was != Was::None && who[p + 1].was != Was::None && liquid(p) && liquid(p + 1)) {
 			for (size_t q = 0; q + 1 < n; ++q) {
 				if (at_solve[q] == who[p] && at_solve[q + 1] == who[p + 1]) {
 					now = gap_age[q] + dt;
@@ -4440,6 +4432,64 @@ void Simulation::sideways() {
 			}
 			return out;
 		};
+		// (Stage 909) side k's layer j as it stands at its top: what is dissolved there through the front under it, two uniform
+		// media meeting `age` ago (each species' far value c_j + (c_j - c_b) s / (h_j - s - s h_j / h_b), s = sqrt(D age / pi)),
+		// no further than a profile straight between the two middles puts it (a front long aged)
+		const auto top_face = [&](int k, size_t j) {
+			CellState face = state(k, j);
+			const Column &c = *side[k];
+			if (j + 1 >= c.cells.size() || !liquid(k, j + 1) || liquids_apart(table, state(k, j), state(k, j + 1))) {
+				return face;
+			}
+			const Levels lv = levels_of(world_, sd.top, c.cells, kelvin_of, [this](CellId x, double t) { return column_m3(x, t); }, c.share);
+			const double hj = lv.thick(j), hb = lv.thick(j + 1), dz = lv.middle[j] - lv.middle[j + 1];
+			const double vj = volume(k, j), vb = volume(k, j + 1), age = world_.edges()[static_cast<size_t>(c.up[j].index)].age;
+			if (!(hj > 0.0) || !(hb > 0.0) || !(dz > 0.0) || !(vj > 0.0) || !(vb > 0.0)) {
+				return face;
+			}
+			const CellState &upper = state(k, j), &lower = state(k, j + 1);
+			const double t = 0.5 * (kelvin(k, j) + kelvin(k, j + 1)), most = 0.5 * hj / dz;
+			for (size_t x = either_from(upper.amount, lower.amount, 0); x < species_n; x = either_from(upper.amount, lower.amount, x + 1)) {
+				const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(x) });
+				if (def.phase != Phase::Aqueous) {
+					continue;
+				}
+				const double sd_ = std::sqrt(std::max(diffusion(table, SpeciesId{ static_cast<int32_t>(x) }, t), 0.0) * age / 3.14159265358979323846);
+				const double under = hj - sd_ - sd_ * hj / hb;
+				const double phi = under > 0.0 ? std::min(sd_ / under, most) : most;
+				const double cj = static_cast<double>(upper.amount[x]) / vj, cb = static_cast<double>(lower.amount[x]) / vb;
+				face.amount[x] = std::llround(std::max(cj + (cj - cb) * phi, 0.0) * vj);
+			}
+			return face;
+		};
+		// (Stage 909) the front under side k's layer j thickened by a parcel's thickness: its age what a front that much wider
+		// takes, at the parcel's dissolved matter's mean D
+		const auto thicken = [&](int k, size_t j, const std::vector<SpeciesAmount> &parcel, double t) {
+			const Column &c = *side[k];
+			const EdgeId e = c.up[j];
+			if (!world_.edges()[static_cast<size_t>(e.index)].column) {
+				return;
+			}
+			CellState p;
+			p.amount.assign(species_n, 0);
+			double dn = 0.0, n = 0.0;
+			for (const SpeciesAmount &m : parcel) {
+				p.amount[static_cast<size_t>(m.species.index)] += m.amount.quanta;
+				if (table.species(m.species).phase == Phase::Aqueous) {
+					dn += diffusion(table, m.species, t) * static_cast<double>(m.amount.quanta);
+					n += static_cast<double>(m.amount.quanta);
+				}
+			}
+			const double hj = volume(k, j) > 0.0 ? levels_of(world_, sd.top, c.cells, kelvin_of, [this](CellId x, double tk) { return column_m3(x, tk); }, c.share).thick(j) : 0.0;
+			const double across_m2 = hj > 0.0 ? volume(k, j) / hj : 0.0, d = n > 0.0 ? dn / n : 0.0;
+			const double thick = across_m2 > 0.0 ? solution_m3(table, p, t > 0.0 ? t : T0) / across_m2 : 0.0;
+			if (!(thick > 0.0) || !(d > 0.0)) {
+				return;
+			}
+			const double was = world_.edges()[static_cast<size_t>(e.index)].age, root = std::sqrt(was) + thick / std::sqrt(3.14159265358979323846 * d);
+			const Refusal set = world_.set_age(e, root * root);
+			CHEM_ASSERT(set == Refusal::None, refusal_text(set));
+		};
 		// (Stage 704) what runs across from side k's layer i lands on the other side at the height its density belongs at: merged
 		// into a layer alike it, else a layer of its own between the lighter over it and the denser under it (`where`, where
 		// given: each side's layers' places, those under a layer made moved a place)
@@ -4472,6 +4522,26 @@ void Simulation::sideways() {
 						across(k, i, near, parcel);
 						return;
 					}
+				}
+				// (Stage 909, GAME_SPEC §6 "A front between two layers") lighter than the topmost layer: judged against its top, its
+				// far face from the front under it (read through that front's profile), not its mean. Alike it, or no lighter, it
+				// mixes into it; lighter than it, a layer of its own over it. Either way the front under it stands (a front's age is
+				// never made again by a landing: one made again each step exchanges at sqrt(D / (pi dt)))
+				if (denser == high) {
+					const CellState face = top_face(to, high);
+					double rho_face = 0.0, rho_from = 0.0; // (both by one law: the parcel's and its face's)
+					if (contrast(table, from_state, from_k, face, kelvin(to, high)) < MERGE_BELOW ||
+							(liquid_density(table, face, kelvin(to, high), rho_face) && liquid_density(table, from_state, from_k, rho_from) && rho_from >= rho_face)) {
+						across(k, i, high, parcel);
+						return;
+					}
+				} else if (above > 0 && denser == above + 1 && !liquids_apart(table, state(to, above), state(to, denser))) {
+					// between two layers a front joins: into the nearer by density, the front between them the thicker by the
+					// parcel's thickness (its age grown by what a front of that thickness takes)
+					const size_t nearer = rho_in - density(to, above) <= density(to, denser) - rho_in ? above : denser;
+					thicken(to, above, parcel, from_k);
+					across(k, i, nearer, parcel);
+					return;
 				}
 				size_t at = denser > 0 ? denser : low + 1;
 				if (at >= into.cells.size()) {

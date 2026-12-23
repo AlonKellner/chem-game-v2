@@ -526,6 +526,15 @@
 			"error": "A layer's buoyancy reads the solvent's measured expansion, but its volume does not change with it (roadmap area 8c); an overturn mixes the two layers whole (no plume); water does not diffuse back against a solute; a band ignores the narrow lines of its liquid; in a narrowing column a layer's centre of mass is a little under its middle by volume"
 		},
 		{
+			"id": "front_two_cells",
+			"about": "model",
+			"touches": [
+				"phase:aqueous"
+			],
+			"text": "(Stage 909) A front between two layers is held on their link, not in thin layers: what crosses it is two uniform media's closed form, D dc / (2 sqrt(pi D t)) at its age t, each species at its own D, its path no longer than the layers' middles are apart; heat the same at k / (rho c_p)",
+			"error": "The two media are taken as deep: a layer thinner than its front's profile exchanges as if it were not, its mean some 16 % short of a fine grid's at h^2/D (a 1 mm layer over 5 cm, test_front.cpp), 8 % at 4 h^2/D; the drive is the two layers' means, not their far faces; an ion's path is its own D's, not its salt's (a few % for an acid)"
+		},
+		{
 			"id": "vessel_side_side",
 			"about": "model",
 			"touches": [

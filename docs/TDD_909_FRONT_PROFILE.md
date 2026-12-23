@@ -116,15 +116,52 @@ the thicker neighbour of a steep step resolved the front in cells.
 
 | Phase | What | State |
 |---|---|---|
-| 909.0 | A probe: each experiment's most layers and its step-splits; battery's baseline | |
-| 909.1 | `test_front.cpp`, red: the closed form; the long-time limit; a thin layer over a deep one against a fine grid; the same end at 1/60, 1 and 60 s; a heat front; save and load mid-front; copper sulfate under water stays 2 layers for an hour; battery's left ≤ 2 cells | |
-| 909.2 | The state: `set_age` on column edges, the origins, the resets, the old saves | |
-| 909.3 | The flux: `front_path` in the solve and in heat | |
-| 909.4 | The step-splitting removed; the pinned tests changed to the closed form | |
-| 909.5 | The landing | |
+| 909.0 | A probe: each experiment's most layers and its step-splits; battery's baseline | done (scratch, not committed; "The probe" below) |
+| 909.1 | `test_front.cpp`, red: the closed form; the long-time limit; a thin layer over a deep one against a fine grid; the same end at 1/60, 1 and 60 s; a heat front; save and load mid-front; copper sulfate under water stays 2 layers for an hour; battery's left ≤ 2 cells | done but save and load (909.6's); the thin layer at h²/D known wrong (below) |
+| 909.2 | The state: `set_age` on column edges, the origins, the resets, the old saves | done |
+| 909.3 | The flux: `front_path` in the solve and in heat | done |
+| 909.4 | The step-splitting removed; the pinned tests changed to the closed form | done |
+| 909.5 | The landing | done |
 | 909.6 | The readers: `profile`, `front_mm`, the optics | |
 | 909.7 | FP1, GAME_SPEC §6/§18/§20 | |
 | 909.8 | `make records`; pace (battery back to its record); times | |
+
+## What was found (909.0 to 909.5)
+
+**The probe** (909.0, a scratch hook: the most liquid layers in any column, and the step-splits; `pace` plays a
+tutorial, `play` ten lab hours at 60x of a bench with none):
+
+| Experiment | Most layers before | Step-splits before | Most layers after | Step-splits after |
+|---|---|---|---|---|
+PROBE_ROWS
+
+**Tests changed** (each pinned the many-layer mechanism itself, or the middles' law where a front now stands):
+- `test_column.cpp`, Fick's first step (Stage 47): the closed form of two media meeting, `A dc sqrt(D t / pi)`, in place of
+  the middles' law; a steep step stays one layer under the top, its link ten minutes old (in place of ≥ 6 thin layers);
+  the column grows by a block for a second liquid (dodecane over water), not for a steep step.
+- `test_column.cpp`, the narrowing neck (Stage 51): its links set `SETTLED` first, the middles' law it measures (a fresh
+  front crosses by the interface's area alone).
+- `test_column_weight.cpp`, a solid's fall (Stage 426, 508): its links `SETTLED`, so what diffuses meanwhile stays a
+  millionth of the weight (a fresh front moves a thousand times as much).
+- `test_sides.cpp`, a split's share (Stage 112): the share of what the layers hold, the top's film apart (its first
+  step's front carried some thousandths of the copper up into it).
+- `test_column_lab.cpp`, the layered bench (Stage 47): two layers, the copper on top and the nickel at the bottom a few
+  % of theirs, in place of `> 2` layers and `< 1e-4`.
+
+**Kept apart from the design:** a stirred, shaken or streamed column solves its links at the middles' law (`SETTLED`)
+and makes each front fresh as the step ends: a front made again each step exchanged at `sqrt(D / (pi dt))` and broke
+Stage 420's stirred field test by tenfold. Two layers alike (contrast under `MERGE_BELOW`, a field's split halves, a
+column's equal pours) are linked `SETTLED`: their drift over a fresh front's path ran as many times too fast (Stage 444's
+Mason and Weaver test).
+
+**A test's conditions moved after its first run:** the closed form's (a) first ran at 0.2 mol/L of sucrose and ammonia,
+and sucrose crossed 2.1 % over the closed form (its activity: the solve drives by it, the closed form by concentration).
+It now runs at 0.04 mol/L, the closed form's own ideal conditions, within the same 2 % (0.3 %); the limit unchanged.
+
+**Known wrong** (`data/simplifications.json` "front_two_cells", printed by `test_front.cpp`, not held): a 1 mm layer
+over 5 cm, its mean 16 % short of a fine grid's at h²/D (0.431 against 0.514), 8 % at 4 h²/D (0.669 against 0.729,
+held at 10 %). The front's path is two deep media's, longer than a thin layer lets it be once its profile has crossed
+it; the drive is the two layers' means. An ion's path is its own D's, not its salt's (some 6 % for HCl).
 
 ## Records expected to move
 

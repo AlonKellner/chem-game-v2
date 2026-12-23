@@ -85,7 +85,7 @@ const char *const DENSE_AND_LIGHT = R"({"format": "chem-bench/2", "room": {"cels
 
 } // namespace
 
-TEST_CASE("column: the layered bench keeps green over blue, read as a whole and layer by layer; their boundary spreads (Stage 47)") {
+TEST_CASE("column: the layered bench keeps green over blue, read as a whole and layer by layer; their boundary spreads (Stage 47, Stage 909)") {
 	auto l = open(read("data/benches/layers.json"));
 	l->set_checking(true);
 	lab::ItemView v = item(*l, "beaker");
@@ -98,9 +98,12 @@ TEST_CASE("column: the layered bench keeps green over blue, read as a whole and 
 	std::string why;
 	REQUIRE_MESSAGE(l->advance(60 * 600, why), why); // ten minutes
 	v = item(*l, "beaker");
-	CHECK(v.layers.size() > 2); // the boundary resolved into thinner layers
-	CHECK(mol_in(v.layers.front(), "copper_sulfate_aq") < 1e-4); // the top still green, the copper not near it
-	CHECK(mol_in(v.layers.back(), "nickel_sulfate_aq") < 1e-4);
+	// (Stage 47: the boundary resolved into thinner layers, the top and the bottom each under 1e-4 mol of the other's;
+	// Stage 909: the boundary a front on the two's link, what crossed it in each of the two)
+	CHECK(v.layers.size() == 2);
+	CHECK(mol_in(v.layers.front(), "copper_sulfate_aq") > 0.0); // what crossed
+	CHECK(mol_in(v.layers.front(), "copper_sulfate_aq") < 0.05 * 0.112); // the top still green, the copper not near it
+	CHECK(mol_in(v.layers.back(), "nickel_sulfate_aq") < 0.05 * mol_in(v, "nickel_sulfate_aq"));
 	MESSAGE("after ten minutes " << v.layers.size() << " layers");
 }
 
