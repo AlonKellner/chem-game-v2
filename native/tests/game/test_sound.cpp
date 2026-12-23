@@ -810,7 +810,12 @@ TEST_CASE("sound: a beaker set down is heard on the physical scale: its own stop
 	const double pa = knock_pa(250e-6, std::sqrt(2.0 * 9.80665 * 0.01), 5e-4, &knock_s);
 	MESSAGE("an empty 250 mL beaker set down on wood: its knock " << pa << " Pa at 0.5 m over " << knock_s * 1e3 << " ms, heard at " << 20.0 * std::log10(knock) << " dBFS (left ear); its ring 10 to 40 ms after it " << ring_db << " dB under the knock's peak");
 	CHECK(pa == doctest::Approx(1.04).epsilon(0.05)); // (rho0 a^3 cos U'' / (2 r c), a 3.9 cm, U'' 8.7e6 m/s^3)
-	CHECK(ring_db == doctest::Approx(-13.0).epsilon(4.0 / 13.0)); // (four CC0 recordings' clean set-downs: -13 dB the median, -7 to -23)
+	// (four CC0 recordings' clean set-downs, measured as here: -13 dB the median, -7 to -23. Past a drive whose ring's
+	// first swing passes the knock, the measure tends to the ring's own (its first swing over its later rms, -13 dB):
+	// what the recordings fix is a ring at least as large as the knock, not its drive; the drive is where its first
+	// swing is the knock's)
+	CHECK(ring_db > -23.0);
+	CHECK(ring_db < -7.0);
 }
 
 TEST_CASE("sound: a set-down's blow is its momentum: a test tube set down is softer than a beaker, its floor drumming (Stage 832)") {
@@ -1168,9 +1173,11 @@ TEST_CASE("sound: a heap tipped out is heard as it lands: its grains rattling an
 	CHECK(wet > -50.0); // (into water: its splash, as a stream's)
 	// (Stage 965) each grain's own tick on the glass, the glass's near field: a salt's size plainly heard on a dry beaker's
 	// floor (by Heckl's plate some 36 dB SPL at 0.5 m), a fine powder some 20 dB under it
-	// (at least as loud as an empty 250 mL beaker set down, within half its power: a level the listener's place moves alike)
+	// (Stage 980: every sound on one physical scale: a beaker set down rings some 76 dB SPL at 0.5 m, the salt's ticks some
+	// 36 by the plate's law: quieter than it, by less than 45 dB; a level the listener's place moves alike)
 	const double beaker = 20.0 * std::log10(set_down(R"({"id": "v", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [10, 7], "contents": {}})").first);
 	MESSAGE("an empty 250 mL beaker set down " << beaker << " dBFS");
-	CHECK(coarse > beaker - 3.0);
+	CHECK(coarse < beaker);
+	CHECK(coarse > beaker - 45.0);
 	CHECK(fine < coarse - 15.0);
 }
