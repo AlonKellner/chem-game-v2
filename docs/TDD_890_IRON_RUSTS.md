@@ -35,3 +35,18 @@ the three sets differ by up to 70 times in Fe(OH)2's, and the authors say the ap
   constant from another group's measurements over at least one unit of pH between 6 and 8.5, at their own temperature, salt and
   oxygen, in a solution with little carbonate (the carbonate forms are left out). Held within a factor of 3 at every point they give.
   A point past it is written as known wrong, and neither the limit nor a constant is moved for it.
+
+### The constants must be a micromolar set (2026-12-23, read on the page after request 532)
+
+Santana-Casiano, Gonzalez-Davila and Millero 2005 (*Environ. Sci. Technol.* 39, 2073), Fig. 1: under pH 7 iron(II) at nanomolar levels is
+oxidised far faster than at micromolar ones, up to a hundred times near pH 6; from pH 7.5 up they agree within a few times. Pham and
+Waite's constants, and Table 5 above, are for 25 to 100 nM. The lab's rusty water holds micromoles to millimoles in a kilogram. So:
+
+- the law stays the sum over dissolved forms (request 532, A);
+- its constants are to be a set made for micromolar iron: King 1998's (Table 4 above, whose caption to Fig. 2 says so), chosen for its
+  concentrations and before any of it was tried against a measurement;
+- held within the factor of 3 set above, at every point of both: Santana-Casiano et al. 2005, Table 1, p. 2074, 20 uM Fe(II) in 0.7 M NaCl
+  and 2 mM NaHCO3 under air at 25 C (pH 7.39, 7.60, 7.98, 8.05: log k' -1.854, -1.194, -0.201, -0.114, k' in 1/min; read as a
+  picture); and Mundra, Tits, Wieland and Angst 2023 (*Chemosphere* 335, 138955), p. 5, 20 uM under air, 1 mM HEPES, no carbonate added:
+  half lives of about 58 min at pH 7 and 4.5 min at pH 8 (their temperature for these runs not found stated).
+- Nanomolar iron, and the superoxide that speeds it, are left out: to be said in `simplifications.json`.
