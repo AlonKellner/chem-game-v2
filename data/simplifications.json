@@ -526,6 +526,42 @@
 			"error": "A layer's buoyancy reads the solvent's measured expansion, but its volume does not change with it (roadmap area 8c); an overturn mixes the two layers whole (no plume); water does not diffuse back against a solute; a band ignores the narrow lines of its liquid; in a narrowing column a layer's centre of mass is a little under its middle by volume"
 		},
 		{
+			"id": "front_two_cells",
+			"about": "model",
+			"touches": [
+				"phase:aqueous"
+			],
+			"text": "(Stage 909) A front between two layers is held on their link, not in thin layers: what crosses it is two uniform media's closed form, D dc / (2 sqrt(pi D t)) at its age t, each species at its own D, its path no longer than the layers' middles are apart; heat the same at k / (rho c_p)",
+			"error": "The two media are taken as deep: a layer thinner than its front's profile exchanges as if it were not, its mean some 16 % short of a fine grid's at h^2/D (a 1 mm layer over 5 cm, test_front.cpp), 8 % at 4 h^2/D; the drive is the two layers' means, not their far faces; an ion's path is its own D's, not its salt's (a few % for an acid)"
+		},
+		{
+			"id": "bands_sharp",
+			"about": "picture",
+			"touches": [
+				"phase:aqueous"
+			],
+			"text": "(Stage 909) The bands of a layered vessel are drawn sharp at a front between two layers, until the next stage draws the front's profile",
+			"error": "A boundary is shown as a step where the matter lies as an error function about it, 2 sqrt(D t) wide: under a millimetre in the first ten minutes of a fresh front, some millimetres in hours"
+		},
+		{
+			"id": "gentle_pour_copper_on_top",
+			"about": "model",
+			"touches": [
+				"phase:aqueous"
+			],
+			"text": "(Stage 909, known wrong, the user's request 624) While a liquid is gently poured over a denser one, what crosses their front is two deep media's from a sharp step",
+			"error": "The layered bench's gentle pour of 40 mL leaves 2.7e-4 mol of the copper in the top layer, 2.7 times the 1e-4 mol it was held under (printed by test_column_lab.cpp, not held)"
+		},
+		{
+			"id": "stirred_front_merge",
+			"about": "model",
+			"touches": [
+				"phase:aqueous"
+			],
+			"text": "(Stage 909, known wrong, the user's request 624) A stirred column's last two layers become one only once what tells them apart is under a merge's contrast, the blend's tail",
+			"error": "The layered bench, stirred, is one layer at about 16 s, 1 s past the 15 s it was held to (printed by test_column_lab.cpp, not held)"
+		},
+		{
 			"id": "vessel_side_side",
 			"about": "model",
 			"touches": [

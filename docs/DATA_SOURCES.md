@@ -5656,7 +5656,8 @@ and CaCl2 with spectra, 25 °C.
 
 - **Pitzer's pairs** (β⁽⁰⁾, β⁽¹⁾, C^φ): Pb²⁺–Cl⁻ 0.3159, 1.6141, −0.00024 (calcium's); PbCl⁺–Cl⁻ 0.3008, −0.9916; PbCl3⁻ with Na⁺ −0.0822,
   K⁺ −0.1589, −0.9885, Mg²⁺ 0.3242, −0.2030, Ca²⁺ 0.1908, 0.5348; PbCl4²⁻ with Na⁺ −0.0683, 2.104, K⁺ −0.2844, 1.476, Mg²⁺ 0.3513, 4.702,
-  0.03452, Ca²⁺ 0.1465, 5.458, 0.03544. **Hydrogen's are sodium's, a stand-in** (his model leaves strong acid out). His terms for
+  0.03452, Ca²⁺ 0.1465, 5.458, 0.03544. **Hydrogen's are sodium's, a stand-in** (his model leaves strong acid out: Moog 2022, p. 4; searched for
+  since and none found that could be read, `docs/TDD_939_LEAD_IN_ACID_PARKED.md`). His terms for
   dissolved PbCl2 with K⁺, Mg²⁺ and Ca²⁺ are left out: the model holds a neutral solute ideal.
 - **Tried first and dropped**: `minteq.v4.dat`'s constants (1.55, 2.2, 1.8, 1.46; cotunnite −4.78) with no pairs. In hydrochloric acid
   the complexes' activity by Debye and Hückel's law alone took up lead chloride without limit: 15 mmol/kg at 1 N against 4.4 measured.
