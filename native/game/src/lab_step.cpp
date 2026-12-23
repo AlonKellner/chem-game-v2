@@ -487,7 +487,19 @@ auto Lab::Impl::guided_step(int64_t longest, std::string &why, int64_t &h) -> bo
 		}
 	}
 	// (debug, Stage 213) CHEM_DEBUG_CELL=name: that cell's energy in by process over the step (W), its temperature
-	if (static const char *probe = std::getenv("CHEM_DEBUG_CELL"); probe != nullptr && ok) {
+	if (static const char *probe_env = std::getenv("CHEM_DEBUG_CELL"); probe_env != nullptr && ok) {
+		// PROBE838: "#n" names a cell by its index
+		static std::string probe_name;
+		probe_name = probe_env[0] == '#' && std::atoi(probe_env + 1) < world().cell_count() ? world().cell_name(CellId{ std::atoi(probe_env + 1) }) : std::string(probe_env);
+		const char *probe = probe_name.c_str();
+		if (probe_env[0] == '#') {
+			const CellState &st = world().snapshot_cell(CellId{ std::atoi(probe_env + 1) });
+			std::fprintf(stderr, "PROBE838 step %lld cell %s E %lld:", static_cast<long long>(world().step()), probe, static_cast<long long>(st.energy));
+			for (size_t q = st.amount.first(); q < st.amount.size(); q = st.amount.after(q)) {
+				std::fprintf(stderr, " %s %lld", std::string(table().species(SpeciesId{ static_cast<int32_t>(q) }).id).c_str(), static_cast<long long>(st.amount[q]));
+			}
+			std::fprintf(stderr, "\n");
+		}
 		const StepFlows &f = sim->flows();
 		const std::span<const Edge> edges = world().edges();
 		std::array<double, chem::PROCESSES> in{};
