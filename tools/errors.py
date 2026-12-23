@@ -19,8 +19,13 @@ nothing). Kinds:
   main_unverified a verification of main's that has finished no run for longer than FINISH_H,
                   or (LAND_FINISH_H) none that judges a land for so long after it
   main_hold       main's own holds (pace, carry) failed after a land
+  main_fails      (Stage 1022) a test entry that failed on main alone when a train's search asked it (Stage 1021's
+                  land/main_fails.jsonl): a row does not go when its fault does, so it is closed by hand (errors.py fixed),
+                  and a later row opens it again, with the owner it had
   out_of_queue    a branch the train left out, not queued again
   held_in_queue   a queued branch the conductor holds because a stage under it is not queued itself, for HELD_S
+  hold_cycle      (Stage 1044) queued branches that hold each other, at any depth and by any kinds of hold (behind one it
+                  conflicts with, made on one, queued with one): none of them can ever board. An alarm to the Inbox too
   signed_idle     a stage signed and neither queued nor landed nor left out, SIGNED_IDLE_S after
   land_stalled    branches queued and none that changes the game landed for STALL_S
   land_held       a train that passed held before its land for another lane's (Stage 892) longer than PASSED_HELD_S
@@ -34,6 +39,11 @@ nothing). Kinds:
   source_unread   a source of this ledger that could not be read for SOURCE_S
   reported        said by hand (an invariant failure the user reports): errors.py report
 
+Its count is two (Stage 1017): failures (something is wrong) and waits (is_wait: a branch held, signed or left out for
+another, known), and beside them what was opened and closed in RATE_S and the failures' median age. What holds the most
+landings comes first. A failure FAILURE_OLD_S old goes to the Inbox with a proposal (a new owner, a split, or why it can
+wait), whatever its owner last answered; its owner is not asked again.
+
   errors.py list [--all]          (make errors) read the sources, print the open errors
   errors.py wait [--most S]       until an error asks for something not yet said (exit 0), or S seconds (exit 3): a
                                   background command's loop, no model in it
@@ -41,6 +51,8 @@ nothing). Kinds:
   errors.py ack KEY NOTE [--hours H]   the owner answered, or it progressed: the two hours start again (H: what it
                                   waits on is known and takes that long)
   errors.py escalated KEY         the Inbox has it
+  errors.py proposed KEY NOTE [--hours H]   an old failure's proposal is with the Inbox: not due again for H (12) hours
+  errors.py holds KEY N           how many landings it holds, where the queue does not say
   errors.py owner KEY WHO         whose it is, where the ledger does not know
   errors.py report WHAT OWNER [--blocks]    one said by hand (the same WHAT while open: the same error, seen again);
                                   errors.py fixed KEY [NOTE]  closes one
@@ -53,6 +65,7 @@ import concurrent.futures
 import contextlib
 import fcntl
 import glob
+import io
 import json
 import os
 import re
@@ -90,11 +103,15 @@ OVERRUN_X = 5                 # so many times it
 REPOSITORY = "chem-game-v2"  # (Stage 885) the main checkout's folder
 DISK_LOW_GB = 50             # (Stage 874; the inbox, 2026-12-23: 2.4 GB of 927 were left, seen by chance)
 SOURCE_S = 30 * MIN
+RATE_S = 6 * HOUR            # (Stage 1017; the inbox) what was opened and closed in so long is said with the count
+FAILURE_OLD_S = 12 * HOUR
+WAITS = ("held_in_queue", "signed_idle", "land_held")   # and out_of_queue once acknowledged: it waits for a train
 ANSWER_S = 30 * MIN          # told and no answer: to the Inbox
 PROGRESS_S = 2 * HOUR        # answered and still open: to the Inbox
 READ_EVERY_S = 150.0
 GONE_READS = 2
-BLOCKS = ("land_stalled", "conductor_down", "main_red", "main_hold", "disk_low")   # the Inbox is told at once
+BY_HAND = ("reported", "main_fails")   # (Stage 1022) closed by errors.py fixed alone
+BLOCKS = ("land_stalled", "conductor_down", "main_red", "main_fails", "main_hold", "disk_low", "hold_cycle")   # the Inbox is told at once
 TOOL_OWNER = {"train_failed": "Flow", "land_held": "Flow", "land_stalled": "Flow", "conductor_down": "Flow", "gate_loop": "Flow",
               "main_unverified": "Flow", "slots_refused": "Dev", "local_hung": "Dev", "local_overrun": "?", "alarm_open": "Inbox", "source_unread": "Watch"}
 MAIN_WORKFLOWS = ("main", "verify-main", "smooth", "platforms")  # (Stage 893: Windows, Linux, the web)
@@ -290,6 +307,70 @@ def held_trains(lines, now):
 	return {t: h for t, h in out.items() if now - h[0] < 3 * HOUR}  # (a conductor ended says no end)
 
 
+def made_on(entry):
+	"""The stages (numbers, as text) queued ENTRY's tip is made on, as the conductor reads them (Stage 687)."""
+	import train
+	return train.stages_in(entry["tip"], train.UNRELEASED)
+
+
+def hold_cycles(queue, on=made_on):
+	"""(Stage 1044) The circles in the holds of QUEUE's entries: [([branches], [(one, how, the other)])]. Read from what the
+	conductor holds by, not from what it says. Branches queued to board together ("with") are one: a hold inside is none.
+	(Stage 1058) Nor is "behind" one made on the branch itself: the conductor drops it at its next round (Stage 1043)."""
+	names, by_stage, group = {e["branch"] for e in queue}, {}, {e["branch"]: e["branch"] for e in queue}
+	for e in queue:
+		by_stage[(re.search(r"\d+", e["branch"]) or ["?"])[0]] = e["branch"]
+
+	def top(b):
+		while group[b] != b:
+			b = group[b]
+		return b
+	said, to = [], {}
+	for e in queue:
+		if e.get("with") in names:
+			group[top(e["branch"])] = top(e["with"])
+	under = {e["branch"]: {by_stage[n] for n in on(e) if n in by_stage} - {e["branch"]} for e in queue}
+	for e in queue:
+		b = e["branch"]
+		said += [(b, "behind", x) for x in e.get("behind") or () if x in names and b not in under[x]]
+		said += [(b, "made on", x) for x in sorted(under[b])]
+	for a, _, b in said:
+		if top(a) != top(b):
+			to.setdefault(top(a), set()).add(top(b))
+
+	def reach(a):
+		seen, todo = set(), list(to.get(a, ()))
+		while todo:
+			x = todo.pop()
+			if x not in seen:
+				seen.add(x)
+				todo += to.get(x, ())
+		return seen
+	far = {a: reach(a) for a in to}
+	out = []
+	for ring in sorted({tuple(sorted(x for x in far[a] if a in far.get(x, ()))) for a in far if a in far[a]}):
+		out.append((sorted(b for b in names if top(b) in ring), [(a, how, b) for a, how, b in said
+		            if top(a) != top(b) and top(a) in ring and top(b) in ring]))
+	return out
+
+
+def cycle_said(ring, why):
+	return (f"{', '.join(ring)} hold each other in the queue: " + "; ".join(f"{a} is {how} {b}" for a, how, b in why)
+	        + ": none can board until one is taken out (make land-out on it), merged with the other, and queued again")
+
+
+def cycle_alarms(cycles, owner):
+	"""tools/alarms.py's [(key, owner branches, summary, question)] of `hold_cycles`' CYCLES."""
+	return [("cycle:" + "+".join(ring), ring, f"ALARM: {cycle_said(ring, why)}. Owners: " + ", ".join(dict.fromkeys(owner(b) for b in ring)) + ".",
+	         "Tell the owner to take out the branch that is made on the other, now.") for ring, why in cycles]
+
+
+def of_cycles(cycles, queue, own):
+	at = {e["branch"]: e.get("tip_at") or e.get("at") or 0 for e in queue}  # (since the last of them was queued as it is)
+	return {"hold_cycle:" + "+".join(ring): error("hold_cycle", max(at[b] for b in ring), cycle_said(ring, why), own(ring[0]))
+	        for ring, why in cycles}
+
+
 def of_land(queue, states, news, log_at, now, own, passed_held=()):
 	"""The land's queue [{branch}], states {branch: state}, news [{at, stages, subjects}], the conductor's log's time."""
 	out, queued = {}, {e.get("branch") for e in queue}
@@ -319,6 +400,23 @@ def of_land(queue, states, news, log_at, now, own, passed_held=()):
 		if log_at and now - log_at > CONDUCTOR_S:
 			out["conductor_down"] = error("conductor_down", log_at + CONDUCTOR_S, f"{len(queue)} branches queued and the "
 			    f"conductor has written nothing for {ago(now - log_at)}")
+	return out
+
+
+def of_main_fails(rows, closed):
+	"""(Stage 1022) Main's own failures, by entry: ROWS [{at, main, entries, log}] later than the entry's last fix in CLOSED."""
+	last, by, out = {}, {}, {}
+	for h in closed:
+		if h.get("kind") == "main_fails" and h["fixed"] >= last.get(h["key"], h)["fixed"]:
+			last[h["key"]] = h
+	for r in sorted(rows, key=lambda r: r["at"]):
+		for e in r.get("entries", []):
+			k = f"main_fails:{e}"
+			if r["at"] > last.get(k, {"fixed": 0})["fixed"]:
+				by.setdefault(k, []).append(r)
+	for k, rs in by.items():
+		out[k] = error("main_fails", rs[0]["at"], f"{k.split(':', 1)[1]} fails on main alone ({len(rs)} times, last at "
+		    f"{str(rs[-1].get('main'))[:9]}; {rs[-1].get('log')})", last.get(k, {}).get("owner", "?"))
 	return out
 
 
@@ -439,8 +537,14 @@ def local_waits(c):
 	return hung(ps, {n.rpartition("-")[2].split(".")[0] for n in os.listdir(os.path.join(c, "slots", "queue"))})
 
 
-def one_cause(out):
-	"""A branch's failed gate said once: by the queue where it left it out, else by the gate, not as a signed stage idle too."""
+def one_cause(out, queue=()):
+	"""A branch's failed gate said once: by the queue where it left it out, else by the gate, not as a signed stage idle too.
+	(Stage 1058) Not at all where QUEUE holds the branch at another tip: its owner has mended it and queued it again."""
+	tips = {e["branch"]: e.get("tip") or "" for e in queue}
+	for k in [k for k, e in out.items() if e["kind"] == "gate_failed"]:
+		tip = tips.get(k.split(":")[1])
+		if tip and not tip.startswith(k.split(":")[2]):
+			del out[k]
 	of = lambda kind: {k.split(":")[1]: k for k, e in out.items() if e["kind"] == kind}
 	gates, left, idle = of("gate_failed"), of("out_of_queue"), of("signed_idle")
 	for b, g in gates.items():
@@ -488,16 +592,19 @@ def gather(now):
 		held = held_trains(open(log, errors="replace"), now)
 	source("github", None, lambda: of_runs(gh_runs(), gh_jobs, now, own, landed, early))
 	source("land", None, lambda: of_land(queue, {b: s for b, s in states.items() if b not in landed}, news, os.path.getmtime(log), now, own, held))
+	source("cycles", None, lambda: of_cycles(hold_cycles(queue), queue, own))
+	fails = os.path.join(d, "main_fails.jsonl")
+	source("main_fails", None, lambda: of_main_fails(lines_of(fails) if os.path.exists(fails) else [], closed_rows(now, now)))
 	source("inbox", None, lambda: of_inbox(inbox.requests(), load(os.path.join(d, "alarms.json"), {}), queue, states, landed, now, own))
 	source("machine", None, lambda: of_machine(load(os.path.join(c, "verify", "holds.json"), {}),
 	       [h["at"] for h in lines_of(os.path.join(c, "slots", "history.jsonl")) if h.get("rc") == 75 and h.get("at")], stuck.stuck(now), now, local_waits(c), shutil.disk_usage(c).free / 2**30,
 	       overruns(local_holders(), now)))
-	return one_cause(out), read
+	return one_cause(out, queue), read
 
 
 SOURCE_OF = {"gate_failed": "github", "remote_failed": "github", "gate_loop": "github", "train_failed": "github", "run_long": "github",
              "main_red": "github", "main_unverified": "github", "out_of_queue": "land", "held_in_queue": "land", "land_stalled": "land", "land_held": "land",
-             "conductor_down": "land", "signed_idle": "inbox", "alarm_open": "inbox", "main_hold": "machine",
+             "conductor_down": "land", "main_fails": "main_fails", "hold_cycle": "cycles", "signed_idle": "inbox", "alarm_open": "inbox", "main_hold": "machine",
              "slots_refused": "machine", "disk_low": "machine", "local_hung": "machine", "local_overrun": "machine", "session_stuck": "machine"}
 
 
@@ -523,7 +630,7 @@ def merge(led, found, read, now):
 			h.pop("escalated", None)
 	for k in list(op):
 		h = op[k]
-		if k in found or h["kind"] == "reported" or read.get(SOURCE_OF.get(h["kind"], "")):
+		if k in found or h["kind"] in BY_HAND or read.get(SOURCE_OF.get(h["kind"], "")):
 			continue
 		h["gone"] = h.get("gone", 0) + 1
 		if h["gone"] >= GONE_READS:
@@ -549,6 +656,28 @@ def reported(led, what, owner, blocks, now):
 	return f"reported:{n}"
 
 
+def is_wait(h):
+	"""(Stage 1017) Whether the entry is a branch's wait, not a failure."""
+	return h["kind"] in WAITS or (h["kind"] == "out_of_queue" and h["state"] != "new")
+
+
+def holds(k, h, op):
+	"""How many queued branches cannot land for it: as said (errors.py holds), else those the queue holds for its stage."""
+	if "holds" in h:
+		return h["holds"]
+	m = re.search(r"stage-(\d+)", k)
+	if not m or h["kind"] == "held_in_queue":
+		return 0
+	return sum(e["kind"] == "held_in_queue" and bool(re.search(rf"\b{m[1]}\b", e["what"].split("made on", 1)[-1])) for e in op.values())
+
+
+def rates(rows, now, span=RATE_S):
+	"""Of ROWS (open and closed entries), the failures: (opened in SPAN, closed in it, open now, those's median age)."""
+	fails = [h for h in rows if not is_wait(h)]
+	left = [now - h["at"] for h in fails if not h.get("fixed")]
+	return (sum(now - h["seen"] < span for h in fails), sum(bool(h.get("fixed")) and now - h["fixed"] < span for h in fails), len(left), median(left))
+
+
 def next_of(h, now):
 	"""(what to do now, whether it is due) for an open error."""
 	who, state = h.get("owner") or "?", h["state"]
@@ -561,6 +690,10 @@ def next_of(h, now):
 		return f"tell {who}" + (" and the Inbox at once" if blocks and who != "Inbox" else ""), True
 	if blocks and not h.get("escalated"):
 		return "tell the Inbox at once", True
+	if not is_wait(h) and now - h["at"] > FAILURE_OLD_S:  # (Stage 1017) no acknowledgement puts it off, the Inbox's own yes does
+		if now < h.get("proposed_until", 0):
+			return f"the Inbox has its proposal; look again in {ago(h['proposed_until'] - now)}", False
+		return "to the Inbox with a proposal: a new owner, a split, or why it can wait (then errors.py proposed); not to its owner again", True
 	last = max(h.get("told", 0), h.get("acked", 0), h.get("escalated", 0))
 	if now < h.get("wait_until", 0):
 		return f"{who} has it; look again in {ago(h['wait_until'] - now)}", False
@@ -572,16 +705,26 @@ def next_of(h, now):
 
 def show(led, now, all_=False, out=None):
 	out = out or sys.stdout
-	rows = sorted(led.get("open", {}).items(), key=lambda x: (not next_of(x[1], now)[1], x[1]["at"]))
+	op = led.get("open", {})
+	rows = sorted(op.items(), key=lambda x: (not next_of(x[1], now)[1], -holds(*x, op), is_wait(x[1]), x[1]["at"]))
 	due = 0
 	for k, h in rows:
 		do, is_due = next_of(h, now)
 		due += is_due
-		print(f"{'!!' if is_due else '  '} {k} [{h.get('owner', '?')}] {h['state']}, {ago(now - h['at'])} old, first seen "
+		print(f"{'!!' if is_due else '  '} {k} [{h.get('owner', '?')}] {h['state']}, {ago(now - h['at'])} old{f', holds {holds(k, h, op)} landings' if holds(k, h, op) else ''}, first seen "
 		      f"{time.strftime('%H:%M', time.localtime(h['seen']))}: {h['what']}" + (f" {h['url']}" if h.get("url") else "")
 		      + (f" ({h['note']})" if h.get("note") else "") + f"\n      next: {do}", file=out)
-	print(f"errors: {len(rows)} open, {due} due" + "".join(f"; {s} not read" for s in led.get("unread", {})), file=out)
+	opened, closed, fails, age = rates([*op.values(), *closed_rows(now, RATE_S)] if out is sys.stdout else list(op.values()), now)
+	print(f"errors: {fails} failures open" + (f" (median age {ago(age)})" if fails else "") + f", {len(rows) - fails} waits; {due} due; in {ago(RATE_S)}: "
+	      f"{opened} failures opened, {closed} closed" + "".join(f"; {s} not read" for s in led.get("unread", {})), file=out)
 	return due
+
+
+def closed_rows(now, span):
+	"""The entries closed in SPAN (the ledger's closed.jsonl)."""
+	with contextlib.suppress(OSError):
+		return [h for h in lines_of(os.path.join(cache(), "errors", "closed.jsonl")) if now - h["fixed"] < span]
+	return []
 
 
 def median(xs):
@@ -641,13 +784,13 @@ def main(argv):
 	sub.add_parser("list")
 	w = sub.add_parser("wait")
 	w.add_argument("--most", type=float, default=6 * HOUR)
-	for name, extra in (("told", "who"), ("ack", "note"), ("escalated", None), ("owner", "who"), ("fixed", "note")):
+	for name, extra in (("told", "who"), ("ack", "note"), ("escalated", None), ("owner", "who"), ("fixed", "note"), ("proposed", "note"), ("holds", "n")):
 		p = sub.add_parser(name)
 		p.add_argument("key")
 		if extra:
-			p.add_argument(extra, nargs=None if name == "owner" else "?", default="")
-		if name == "ack":
-			p.add_argument("--hours", type=float, default=0)
+			p.add_argument(extra, nargs=None if name in ("owner", "proposed", "holds") else "?", default="")
+		if name in ("ack", "proposed"):
+			p.add_argument("--hours", type=float, default=0 if name == "ack" else 12)
 	r = sub.add_parser("report")
 	r.add_argument("what")
 	r.add_argument("owner")
@@ -673,9 +816,7 @@ def main(argv):
 				return 3
 			time.sleep(READ_EVERY_S)
 	if args.cmd == "measures":
-		rows = []
-		with contextlib.suppress(OSError):
-			rows = [h for h in lines_of(os.path.join(cache(), "errors", "closed.jsonl")) if now - h["fixed"] < args.hours * HOUR]
+		rows = closed_rows(now, args.hours * HOUR)
 		rows += list(load(os.path.join(cache(), "errors", "ledger.json"), {}).get("open", {}).values())
 		for name, (n, mid, worst) in measures(rows).items():
 			print(f"{name:7s} {n:4d}" + (f"  median {ago(mid)}, worst {ago(worst)}" if n else ""))
@@ -699,10 +840,16 @@ def main(argv):
 			h.setdefault("told", now)
 		elif args.cmd == "owner":
 			h.update(owner=args.who, owner_said=True)
-		if args.cmd in ("told", "ack", "escalated"):
+		elif args.cmd == "proposed":
+			h.update(escalated=now, state="escalated", note=args.note, proposed_until=now + args.hours * HOUR)
+			h.setdefault("told", now)
+		elif args.cmd == "holds":
+			h["holds"] = int(args.n)
+		if args.cmd in ("told", "ack", "escalated", "proposed"):
 			h["known"] = sorted({*h.get("known", []), *h.get("causes", [])})  # (Stage 931)
 		if args.cmd == "fixed":
 			led["_closed"] = [dict(led["open"].pop(k), key=k, fixed=now, note=args.note)]
+			led["read_at"] = now  # (Stage 1022) a read begun before the fix does not open it again
 		print(f"{k}: {args.cmd}")
 	return 0
 
@@ -827,6 +974,9 @@ def self_test():
 	e3 = lambda *kinds_: {f"{k}:stage-7:x": error(k, now, "w", "Wall", "u" if k == "gate_failed" else "") for k in kinds_}
 	assert list(one_cause(e3("gate_failed", "out_of_queue"))) == ["out_of_queue:stage-7:x"]
 	assert list(one_cause(e3("gate_failed", "signed_idle"))) == ["gate_failed:stage-7:x"] and len(one_cause(e3("signed_idle"))) == 1
+	g7 = lambda *q: list(one_cause({"gate_failed:stage-7:abc123def": error("gate_failed", now, "w", "Wall")}, q))
+	assert not g7({"branch": "stage-7", "tip": "fff123def0"}), "(Stage 1058) queued again at a newer tip"
+	assert g7({"branch": "stage-7", "tip": "abc123def0"}) and g7({"branch": "stage-8", "tip": "fff"}) and g7()
 
 	# the ledger: new once; a source not read closes nothing; closed after two reads without it
 	led, f, ok = {}, {"gate_failed:stage-7:a": error("gate_failed", now - 660, "w", "Wall")}, {"github": ""}
@@ -871,6 +1021,61 @@ def self_test():
 	# what blocks every land goes to the Inbox at once, told or not
 	b = dict(error("land_stalled", now, "w"), seen=now, state="told", told=now)
 	assert next_of(b, now) == ("tell the Inbox at once", True) and not next_of(dict(b, escalated=now), now)[1]
+	# (Stage 1017) failures and waits told apart, an old failure to the Inbox with a proposal, the rates, what holds most first
+	mk = lambda kind, what="w", age=0, state="acked", **more: dict(error(kind, now - age, what, "Pack"), seen=now - age, state=state, told=now, acked=now, **more)
+	assert [is_wait(mk(x)) for x in ("held_in_queue", "signed_idle", "land_held", "out_of_queue", "gate_failed", "reported")] == [True] * 4 + [False] * 2
+	assert not is_wait(mk("out_of_queue", state="new"))
+	old = mk("reported", age=13 * HOUR, wait_until=now + 5 * HOUR)
+	assert next_of(old, now)[1] and "proposal" in next_of(old, now)[0], "its owner's word does not put it off"
+	assert not next_of(mk("reported", age=11 * HOUR), now)[1] and not next_of(mk("signed_idle", age=40 * HOUR), now)[1]
+	assert not next_of(dict(old, proposed_until=now + HOUR), now)[1] and next_of(dict(old, proposed_until=now - 1), now)[1]
+	assert next_of(mk("reported", age=13 * HOUR, state="new"), now)[0].startswith("tell Pack"), "new: its owner first"
+	op = {"held_in_queue:stage-693": mk("held_in_queue", "stage-693 is held: made on Stage 675, Stage 675 not queued"),
+	      "held_in_queue:stage-701": mk("held_in_queue", "stage-701 is held: made on Stage 675, 693, Stage 675 not queued"),
+	      "out_of_queue:stage-675:1": mk("out_of_queue"), "gate_failed:stage-693:a": mk("gate_failed"), "gate_failed:stage-75:a": mk("gate_failed"),
+	      "reported:5": mk("reported", holds=5)}
+	assert [holds(k, h, op) for k, h in op.items()] == [0, 0, 2, 1, 0, 5]
+	said = io.StringIO()
+	show({"open": op}, now, out=said)
+	assert re.findall(r"^   (\S+)", said.getvalue(), re.M)[:3] == ["reported:5", "out_of_queue:stage-675:1", "gate_failed:stage-693:a"], said.getvalue()
+	assert "errors: 3 failures open (median age" in said.getvalue() and "3 waits; 0 due" in said.getvalue(), said.getvalue()
+	gone = dict(mk("gate_failed", age=8 * HOUR), fixed=now - HOUR)
+	assert rates([old, gone, mk("gate_failed", age=HOUR), op["out_of_queue:stage-675:1"], dict(gone, fixed=now - 7 * HOUR)], now) == (1, 1, 2, 13 * HOUR)
+	# (Stage 1022) main's own failures: one entry each, open until closed by hand, opened again by a later row alone
+	rows = [{"at": now - 50, "main": "a" * 40, "entries": ["verify_golden.kc", "verify_golden.beer"], "log": "x.log"},
+	        {"at": now - 20, "main": "b" * 40, "entries": ["verify_golden.kc"], "log": "y.log"}]
+	mf = of_main_fails(rows, [])
+	assert sorted(mf) == ["main_fails:verify_golden.beer", "main_fails:verify_golden.kc"] and mf["main_fails:verify_golden.kc"]["at"] == now - 50
+	assert "2 times, last at bbbbbbbbb; y.log" in mf["main_fails:verify_golden.kc"]["what"]
+	led = {}
+	merge(led, mf, ok, now)
+	assert next_of(led["open"]["main_fails:verify_golden.kc"], now)[1]
+	assert [merge(led, {}, ok, now + i) for i in range(1, 5)] == [[]] * 4 and len(led["open"]) == 2, "not closed by its file's going"
+	mended = [dict(mf["main_fails:verify_golden.kc"], key="main_fails:verify_golden.kc", owner="Speed", fixed=now - 10)]
+	assert sorted(of_main_fails(rows, mended)) == ["main_fails:verify_golden.beer"]
+	again = of_main_fails(rows + [dict(rows[1], at=now)], mended)["main_fails:verify_golden.kc"]
+	assert (again["owner"], again["at"]) == ("Speed", now) and "1 times" in again["what"]
+	fired.add("main_fails")
+	# (Stage 1044) circles in the queue's holds. (Stage 1058) 780, 827, 880 and 939 as they stood on 2026-12-23 at 19:57: 780
+	# and 880 behind each other is the circle; 827 behind 880, which is made on it, is dropped by the conductor itself
+	E = lambda n, *behind, **more: dict({"branch": f"stage-{n}", "tip": f"t{n}", "tip_at": now - 60 - n, "behind": [f"stage-{x}" for x in behind]}, **more)
+	on = lambda **o: (lambda e: set(o.get(e["tip"], "").split()) | {e["tip"][1:]})  # (its own entry is among them)
+	q = [E(939), E(780, 880, 914), E(827, 880), E(880, 780, 939), E(909)]
+	got = hold_cycles(q, on(t880="827", t939="827"))
+	assert got == [(["stage-780", "stage-880"], [("stage-780", "behind", "stage-880"), ("stage-880", "behind", "stage-780")])], got
+	hc = of_cycles(got, q, lambda b: "Pack")["hold_cycle:stage-780+stage-880"]
+	assert hc["owner"] == "Pack" and hc["at"] == now - 60 - 780 and "stage-880 is behind stage-780" in hc["what"] and "land-out" in hc["what"]
+	assert next_of(dict(hc, seen=now, state="new"), now) == ("tell Pack and the Inbox at once", True)
+	assert [a[:2] for a in cycle_alarms(got, lambda b: "Pack")] == [("cycle:stage-780+stage-880", ["stage-780", "stage-880"])]
+	assert not hold_cycles([E(827, 880), E(880)], on(t880="827")), "the conductor's own to end (Stage 1043)"
+	assert [r for r, _ in hold_cycles([E(1, 2), E(2), E(3, 1), E(4, 3)], on(t2="3"))] == [["stage-1", "stage-2", "stage-3"]], "three deep; 4 only waits"
+	assert len(hold_cycles([E(1, 2), E(2, 1), E(3, 4), E(4, 3)], on())) == 2, "two apart"
+	assert not hold_cycles([E(827, 880), E(939)], on(t939="827")), "880 out of the queue: broken"
+	assert not hold_cycles([E(1), E(2, 1), E(3, 2)], on(t3="1 2")), "a row is no circle"
+	stack = [E(721, **{"with": "stage-783"}), E(783), E(900, 721)]
+	assert not hold_cycles(stack, on(t783="721")), "boarding together: no circle"
+	assert [r for r, _ in hold_cycles([dict(stack[0], behind=["stage-900"]), stack[1], E(900)], on(t900="783"))] == [["stage-721", "stage-783", "stage-900"]]
+	fired.add("hold_cycle")
 	# one said by hand stays until it is closed by hand
 	led = {"open": {"reported:1": dict(error("reported", now, "T2", "Pack"), seen=now, state="new")}}
 	assert merge(led, {}, ok, now) == merge(led, {}, ok, now + 1) == merge(led, {}, ok, now + 2) == [] and led["open"]
