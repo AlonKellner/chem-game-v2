@@ -20,4 +20,4 @@ Frozen by `evaluate.py freeze --setup` with E −1.10 before; scored once on Git
 | # | Phase | State |
 |---|-------|-------|
 | 1 | The run mended, frozen, scored; `evaluate.py check`: 36 runs, 0 refused | done |
-| 2 | Sign-off | |
+| 2 | Sign-off | the inbox, on the user's behalf, 2026-12-23 (inbox request 470) |
