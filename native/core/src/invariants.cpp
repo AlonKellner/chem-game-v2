@@ -2164,7 +2164,7 @@ Violations check_WD1(const SpeciesTable &table, const StepTrace &trace) {
 		// (Stage 838) a layer's surface at its condensed species' activity in the layer's solution, as the face read it
 		// (Stage 838) a layer's surface at the activity its condensed had as the face was weighed: the layer as it stood then
 		// (a drain's liquid in, a brine's water out, earlier in the step), within what an activity is
-		if (e->column && !(x.activity > 0.0 && x.activity <= 1.0 + 1e-9)) {
+		if (e->column && !(x.activity >= 0.0 && x.activity <= 1.0 + 1e-9)) {
 			say("weighed a layer's surface at no activity", x.edge.index);
 			continue;
 		}

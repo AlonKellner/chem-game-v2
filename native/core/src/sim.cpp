@@ -3339,6 +3339,7 @@ void Simulation::weigh_vapour(const FaceList &faces, int32_t gas_index, int32_t 
 			if (!any) {
 				least_held(kelvin[i], out.stable[i]);
 				out.held[i] = 0.0;
+				out.activity[i] = 0.0; // (none of its condensed there: it holds the gas at nought)
 			}
 		} else {
 			out.held[i] = least_held(kelvin[i], out.stable[i]);
