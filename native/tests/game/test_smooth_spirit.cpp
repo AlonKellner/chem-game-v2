@@ -7,6 +7,7 @@
 
 #include <doctest/doctest.h>
 
+#include <array>
 #include <fstream>
 #include <memory>
 #include <sstream>
@@ -26,7 +27,8 @@ std::string repo_text(const std::string &relative) {
 } // namespace
 
 TEST_CASE("smooth: a match struck at a spirit burner on the bench at a persons pace, nothing changes at once from the strike to three seconds after (Stage 1014)") {
-	const std::string bench = R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [{"id": "lamp", "kind": "spirit_burner", "fuel_g": 30, "at": [28, 22]}]})";
+	// the candle's bench (Stage 783), where it was found: the burner right of an empty 1 L beaker and a jar
+	const std::string bench = R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [{"id": "jar", "kind": "vessel", "glassware": "beaker", "volume_ml": 2000, "wall": "glass", "wall_g": 600, "at": [14, 22], "contents": {"carbon_dioxide": {"mol": 0.06}}}, {"id": "catch", "kind": "vessel", "glassware": "beaker", "volume_ml": 1000, "wall": "glass", "wall_g": 350, "at": [30, 22]}, {"id": "lamp", "kind": "spirit_burner", "fuel_g": 30, "at": [44, 22]}]})";
 	std::vector<lab::SmoothExcluded> declared;
 	std::vector<std::string> excluded;
 	std::string refused;
@@ -41,7 +43,6 @@ TEST_CASE("smooth: a match struck at a spirit burner on the bench at a persons p
 		auto ui = lab::Ui::open(bench, why);
 		REQUIRE_MESSAGE(ui != nullptr, why);
 		ui->set_clock([&clock_ms] { return clock_ms += 0.25; });
-		ui->whole_view();
 		return ui;
 	};
 	auto ui = open();
@@ -55,13 +56,16 @@ TEST_CASE("smooth: a match struck at a spirit burner on the bench at a persons p
 		}
 	};
 	const auto glide = [&](const std::string &what) {
-		float to_x = 0.0f, to_y = 0.0f;
-		REQUIRE_MESSAGE(reach::locate(*ui, what, to_x, to_y), what);
-		const float from_x = x, from_y = y;
-		for (int k = 1; k <= 45; ++k) {
-			x = from_x + (to_x - from_x) * static_cast<float>(k) / 45.0f;
-			y = from_y + (to_y - from_y) * static_cast<float>(k) / 45.0f;
-			frames(1, false, 0);
+		// (as a hand reaches it: a shut panel by its booknote on the way, reach.hpp)
+		std::vector<std::array<float, 2>> way;
+		REQUIRE_MESSAGE(reach::way_to(*ui, what, x, y, false, way), "not on the screen: " << what);
+		for (const auto &to : way) {
+			const float from_x = x, from_y = y;
+			for (int k = 1; k <= 45; ++k) {
+				x = from_x + (to[0] - from_x) * static_cast<float>(k) / 45.0f;
+				y = from_y + (to[1] - from_y) * static_cast<float>(k) / 45.0f;
+				frames(1, false, 0);
+			}
 		}
 		frames(60, false, 0); // (rested on it)
 	};
@@ -74,6 +78,7 @@ TEST_CASE("smooth: a match struck at a spirit burner on the bench at a persons p
 	REQUIRE_FALSE(ui->hand_busy()); // (a walk begins where its screen can be placed)
 	screen = std::make_unique<lab::SmoothScreen>(*ui, open);
 	walk = std::make_unique<lab::SmoothWalk>(*screen, lab::SmoothMeasure{}, excluded);
+	REQUIRE_MESSAGE(ui->name_at(x, y) == "light:lamp", "under the hand: '" << ui->name_at(x, y) << "'");
 	frames(1, true, 0); // the strike
 	frames(6, true, 0);
 	frames(1, false, 0);
