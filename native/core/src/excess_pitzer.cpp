@@ -551,11 +551,13 @@ void pitzer_of(const SolutionDef &model, Mix &mix, const Subset *subset, double 
 // Pitzer's and the law's are joined C^2 at the edge: with D = G_Pitzer - G_L and n_e the solvent that puts the solution
 // at the edge, past it (n_w < n_e) G = G_L(n_w) + D(n_e) + (n_w - n_e) D_w(n_e) + (n_w - n_e)^2 / 2 D_ww(n_e). D_i and
 // D_w are of degree 0 in the amounts: their derivatives in n_w at the edge are central differences of Pitzer's own,
-// over seven points (as Stage 341 takes E-theta's), and D_ww and D_www are taken from Euler's relations
+// over nine points 2 % apart (as Stage 341 takes E-theta's; eighth order, their rounding some 4e-12 of D), and D_ww and
+// D_www are taken from Euler's relations
 // (n_e D_ww + sum n_j D_wj = 0, and its derivative), so that Gibbs and Duhem hold exactly as the solvent leaves.
 // Each layer (value, slope, curve) is joined alike: the law's ideal part is the value layer's alone.
-constexpr size_t JOIN_POINTS = 7; // t = n_w / n_e = 1 + k JOIN_STEP, k from -3 to 3
-constexpr double JOIN_STEP = 1e-2;
+constexpr size_t JOIN_POINTS = 9; // t = n_w / n_e = 1 + k JOIN_STEP, k from -4 to 4
+constexpr size_t JOIN_MIDDLE = JOIN_POINTS / 2;
+constexpr double JOIN_STEP = 2e-2;
 
 // the law's ln f of each particle listed (`ln_f`, by its place in the list) and of the solvent, at a solvent `n_w`, `n_d`
 // particles and `charged` (quanta), for a Debye-Hückel slope `a_phi` (molal)
@@ -586,7 +588,7 @@ void joined_of(const SolutionDef &model, Mix &mix, const Subset *subset, double 
 	ln_f.assign(n, 0.0);
 	// D_i and D_w, each layer, at the edge and three points either side of it
 	for (size_t p = 0; p < JOIN_POINTS; ++p) {
-		const double t = 1.0 + (static_cast<double>(p) - 3.0) * JOIN_STEP, at = n_e * t;
+		const double t = 1.0 + (static_cast<double>(p) - static_cast<double>(JOIN_MIDDLE)) * JOIN_STEP, at = n_e * t;
 		mix.solvent = at;
 		pitzer_of(model, mix, subset, charged);
 		const double ln_x = -std::log1p(n_d / at);
@@ -602,13 +604,22 @@ void joined_of(const SolutionDef &model, Mix &mix, const Subset *subset, double 
 		}
 	}
 	mix.solvent = n_w;
-	// a function's first and second derivatives in t at the edge, from its seven points (`stride` apart)
-	const auto slope = [](const double *f, size_t stride) {
-		return (-f[0] + 9.0 * f[stride] - 45.0 * f[2 * stride] + 45.0 * f[4 * stride] - 9.0 * f[5 * stride] + f[6 * stride]) / (60.0 * JOIN_STEP);
+	// a function's first and second derivatives in t at the edge, from its nine points (`stride` apart): eighth order
+	constexpr std::array<double, JOIN_POINTS> SLOPE{ 3.0, -32.0, 168.0, -672.0, 0.0, 672.0, -168.0, 32.0, -3.0 };
+	constexpr std::array<double, JOIN_POINTS> CURVE{ -9.0, 128.0, -1008.0, 8064.0, -14350.0, 8064.0, -1008.0, 128.0, -9.0 };
+	const auto slope = [&](const double *f, size_t stride) {
+		double sum = 0.0;
+		for (size_t p = 0; p < JOIN_POINTS; ++p) {
+			sum += SLOPE[p] * f[p * stride];
+		}
+		return sum / (840.0 * JOIN_STEP);
 	};
-	const auto curve = [](const double *f, size_t stride) {
-		return (2.0 * f[0] - 27.0 * f[stride] + 270.0 * f[2 * stride] - 490.0 * f[3 * stride] + 270.0 * f[4 * stride] - 27.0 * f[5 * stride] + 2.0 * f[6 * stride]) /
-				(180.0 * JOIN_STEP * JOIN_STEP);
+	const auto curve = [&](const double *f, size_t stride) {
+		double sum = 0.0;
+		for (size_t p = 0; p < JOIN_POINTS; ++p) {
+			sum += CURVE[p] * f[p * stride];
+		}
+		return sum / (5040.0 * JOIN_STEP * JOIN_STEP);
 	};
 	const double dt = (n_w - n_e) / n_e; // under nought: past the edge
 	const double ln_x = -std::log1p(n_d / n_w);
@@ -627,12 +638,12 @@ void joined_of(const SolutionDef &model, Mix &mix, const Subset *subset, double 
 			}
 		}
 		psi_tt -= psi_t;
-		const double psi = d_w[3 * LAYERS + L];
+		const double psi = d_w[JOIN_MIDDLE * LAYERS + L];
 		PerParticle<double> &out = L == 0 ? mix.ln_gamma : L == 1 ? mix.ln_gamma_slope : mix.ln_gamma_curve;
 		for (size_t k = 0; k < n; ++k) {
 			const double *f = &d_i[L * n + k];
 			const double z = static_cast<double>(model.ions[ion(k)].charge);
-			out[ion(k)] = (L == 0 ? ln_x : 0.0) + ln_f[k] + f[3 * stride] + dt * slope(f, stride) + 0.5 * dt * dt * (curve(f, stride) + by_charge * z * z * psi_tt);
+			out[ion(k)] = (L == 0 ? ln_x : 0.0) + ln_f[k] + f[JOIN_MIDDLE * stride] + dt * slope(f, stride) + 0.5 * dt * dt * (curve(f, stride) + by_charge * z * z * psi_tt);
 		}
 		const double carried = psi + dt * psi_t;
 		if (L == 0) {
