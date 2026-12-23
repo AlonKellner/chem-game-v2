@@ -1018,6 +1018,13 @@ struct Ui::Impl {
 		double across_since = -1.0; // (Stage 758) lab seconds: since when its sides run across (-1: they do not)
 		std::array<int, 2> side_count{ -1, -1 };
 		std::array<double, 2> side_floor_kg_l{}, side_top_kg_l{};
+		// (Stage 928, SM1) its outside's coat (a rivulet down it, beads, a hanging drop) is drawn only upright: what ran down
+		// it while it was turned (a tube poured from) would be there whole as it stands again. It comes in over ARRIVE_S from
+		// when it is first noted upright with the coat it had turned (coat_turned), its run down from its top as far as its
+		// share of the way, its drops that share of their size; one that comes on it upright (a dish filled past its brim)
+		// runs down as its front does, as before. Not drawn till a step notes it (coat_shown)
+		Eased coat_at;
+		bool coat_shown = false, coat_turned = false;
 	};
 	static constexpr double TINT_PATH_CM = 3.0, TINT_SEEN = 0.04; // (Stage 764) a colour changed at once: through 3 cm, by 4 % of the light // (Stage 764) a liquid species changed by this share of itself in one step: at once
 	static constexpr double ARRIVE_S = 0.3;
