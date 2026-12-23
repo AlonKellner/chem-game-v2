@@ -300,6 +300,7 @@ double dissipation_per_kg(const SpeciesTable &table, const CellState &cell, doub
 double gas_diffusion(const SpeciesTable &table, SpeciesId species, double temperature);
 // (Stage 1042, GAME_SPEC §6 A real gas) a gas's second virial coefficient at `kelvin`, m^3/mol (0: an ideal gas): its
 // fugacity coefficient at a pressure p, ln phi = B p / (R T) (the Lewis rule: each gas of a mixture as if alone at it)
+inline constexpr double VIRIAL_KELVIN_LEAST = 250.0, VIRIAL_KELVIN_MOST = 2000.0; // (Stage 1042) where B(T) is read
 double second_virial(const SpeciesDef &def, double kelvin);
 // (Stage 441, GAME_SPEC §11 "Deposits") How a wall's face passes a vapour at `temperature` (its film's) against one that
 // diffuses at DEPOSIT_DIFFUSION, the one Edge::deposit is set for: (D / DEPOSIT_DIFFUSION)^(2/3), Chilton and Colburn's

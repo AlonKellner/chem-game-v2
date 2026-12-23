@@ -1675,6 +1675,9 @@ bool liquid_density(const SpeciesTable &table, const CellState &cell, double tem
 }
 
 double second_virial(const SpeciesDef &def, double kelvin) {
+	// (Stage 1042) held within VIRIAL_KELVIN: its form is a fit (steam's from 310 to 1170 K, its own form smooth to 250
+	// and 2000 K), and at a temperature near nought its powers run to infinity
+	kelvin = std::clamp(kelvin, VIRIAL_KELVIN_LEAST, VIRIAL_KELVIN_MOST);
 	double b = 0.0;
 	for (size_t k = 0; k < MAX_VIRIAL && def.virial_a[k] != 0.0; ++k) {
 		b += def.virial_a[k] * chem::pow(kelvin / 100.0, def.virial_b[k]);
