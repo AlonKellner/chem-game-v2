@@ -196,3 +196,48 @@ TEST_CASE("a membrane's own solutes: each once, its reflection a share, its perm
 	CHECK(refused(membrane(0.0, 0.5, 1e-6))); // (solutes of its own on no membrane)
 	CHECK(t.sim->set_divider(t.top, membrane(1e-11, 0.2, 2e-6)) == Refusal::None);
 }
+
+namespace {
+
+// every quantum of a tube's cells and its energy, folded into one number (FNV-1a over them in order)
+uint64_t folded(const Riser &t) {
+	uint64_t h = 1469598103934665603ull;
+	const auto fold = [&](int64_t v) {
+		for (int k = 0; k < 8; ++k) {
+			h ^= static_cast<uint64_t>(v >> (8 * k)) & 0xffu;
+			h *= 1099511628211ull;
+		}
+	};
+	for (const std::vector<CellId> *side : { &t.left, &t.right }) {
+		for (const CellId c : *side) {
+			const CellState &s = t.sim->world().snapshot_cell(c);
+			s.amount.each([&](size_t k, int64_t n) {
+				fold(static_cast<int64_t>(k));
+				fold(n);
+			});
+			fold(s.energy);
+		}
+	}
+	return h;
+}
+
+} // namespace
+
+TEST_CASE("a membrane's crossing, pinned: a split vessel's every quantum after 400 steps, BW30's and Visking's kinds (Stage 900)") {
+	// (Stage 900) held while the crossing is moved out of sideways into its own routines: the split vessel's bits the same
+	CellMeta::Divider held_back;
+	held_back.thickness = 2e-7;
+	held_back.formation = 128000.0;
+	held_back.conductivity = 0.6;
+	held_back.water_permeability = 1e-10;
+	Riser a = tube(held_back, 25.0, 2.5e-4, 20.0, 0.0);
+	run(a, 400, 400);
+	Riser b = tube(membrane(3.2e-10, 0.163, 9.7e-7), 25.0, 2.5e-4, 20.0, 0.0);
+	run(b, 400, 400);
+	Riser c = tube(membrane(1e-9, 0.0, 0.0), 35.0, 3.5e-4, 15.0, 1.5e-4);
+	run(c, 400, 400);
+	MESSAGE("pinned: " << folded(a) << " " << folded(b) << " " << folded(c));
+	CHECK(folded(a) == 7556583131793973057ull);
+	CHECK(folded(b) == 8024334341373395047ull);
+	CHECK(folded(c) == 13800877074852068631ull);
+}
