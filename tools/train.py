@@ -480,14 +480,15 @@ def log(text):
     print(f"{time.strftime('%m-%d %H:%M:%S')} train: {text}", flush=True)
 
 
-def enqueue(b, tip, worktree, priority=None, lane_given=None, red=False, behind=()):
+def enqueue(b, tip, worktree, priority=None, lane_given=None, red=False, behind=(), signoff=None):
     """B queued at TIP; (Stage 371) PRIORITY; (Stage 375) LANE_GIVEN, a lane given (make land LANE=game), else its
     change's; (Stage 447) RED, queued past its own gate's failure (make land LAND_RED=1); (Stage 859) BEHIND, the
     branches queued ahead it conflicts with: held until none of them is queued."""
     with Queue() as q:
         q.items = enqueued(q.items, {"branch": b, "tip": tip, "worktree": worktree, "stage": L.stage_of(b),
                                      "at": int(time.time()), "tip_at": int(time.time()), "priority": priority, "red": bool(red),
-                                     "behind": sorted(behind), **({"lane": lane_given} if lane_given else {})})
+                                     "behind": sorted(behind), **({"lane": lane_given} if lane_given else {}),
+                                     **({"signoff": signoff} if signoff else {})})  # (Stage 1018) queued by it
         place = [it["branch"] for it in q.items].index(b) + 1
     outcome(b, "queued", train_tip=tip, train_partly=None,
             train_behind=sorted(behind) or None)  # (Stage 859: land-status says whom it waits behind)
@@ -2400,6 +2401,7 @@ def ci_gate(tip, entries, stop=None, ref=None):
         # (Stage 499) its build failed while its shards run: its verdict is known, they are not waited for
         if state == "running" and run_of(url) and LAND_BUILD_ENDS != "0" and time.time() - looked >= BUILD_LOOK_S:
             looked = time.time()
+            early_ended(tip, url)  # (Stage 1012)
             job = build_failed(run_of(url))
             if job:
                 log(f"the train {tip[:9]}: {job} failed: its run ended, no shard waited for")
@@ -3284,6 +3286,33 @@ EARLY_KEEP_POLL_S = 60.0
 LAND_MOVED_AT_ONCE = os.environ.get("LAND_MOVED_AT_ONCE", "1")
 
 
+# (Stage 1012; Gate's review of 1010) {moved tip: its early run's tip}: once the moved tip's run has planned (its shards
+# are there), nothing the early run finishes is used, and its shards' runners are freed for the moved run's
+MOVED_FROM = {}
+LAND_EARLY_ENDS = os.environ.get("LAND_EARLY_ENDS", "1")
+
+
+def planned(run, lookup=None):
+    """(Stage 1012) Whether RUN's plan is done: a shard job of it is there; None where GitHub does not answer."""
+    try:
+        r = os.environ.get("GITHUB_REPOSITORY") or (ci.repo() if not lookup else "o/r")
+        got = (lookup or (lambda p: json.loads(ci.gh("api", p))))(f"repos/{r}/actions/runs/{run}/jobs?filter=latest&per_page=100")
+    except (ci.Offline, OSError, ValueError, KeyError):
+        return None
+    return any(ci.job_kind_of(j.get("name") or "") == "shard" for j in got.get("jobs", []))
+
+
+def early_ended(tip, url, is_planned=None, cancel=None):
+    """(Stage 1012) TIP's early run (MOVED_FROM) cancelled once TIP's run (URL) has planned: True where it was."""
+    early = MOVED_FROM.get(tip)
+    if not early or LAND_EARLY_ENDS == "0" or not run_of(url) or not (is_planned or planned)(run_of(url)):
+        return False
+    MOVED_FROM.pop(tip, None)
+    got = (cancel or cancel_early)(early)
+    log(f"{tip[:9]}'s run has planned: the early run on {early[:9]} cancelled, its runners freed ({got or 'not seen'})")
+    return True
+
+
 def moved_ref(ref):
     """(Stage 1010) The ref a game train's tip its records moved is pushed to beside REF's early run."""
     return re.sub(r"^land/train", "land/train-moved", ref or TRAIN_REF, count=1)
@@ -3305,6 +3334,7 @@ def moved_at_once(tip, entries, ref, early):
         log(f"{tip[:9]}: not pushed to {to} ({r.stderr.strip()[-120:]}): the early run on {early[:9]} waited for")
         return False
     EARLY[tip] = to
+    MOVED_FROM[tip] = early
     log(f"{tip[:9]} pushed to {to} at once: its plan starts from what the early run on {early[:9]} passed by then "
         "(that run left to its end beside it)")
     return True
@@ -5389,6 +5419,7 @@ def self_tests():
     self_test_1004()
     self_test_987()
     self_test_1010()  # (apart from the list's head, where each stage adds its own)
+    self_test_1012()
     self_test_981()
     self_test_976()
     self_test_972()
@@ -6501,6 +6532,28 @@ def self_test_1004_bisect():
                             check=lambda *a: []) is None
     finally:
         globals()["log"] = saved
+
+
+def self_test_1012():
+    """(Stage 1012) A moved tip's early run is cancelled once the moved run has planned, once; not before."""
+    import contextlib
+    import io
+    jobs = {"jobs": [{"name": "gate (full) / build-linux"}]}
+    look = lambda path: jobs
+    assert planned(1, look) is False
+    jobs["jobs"].append({"name": "gate (full) / shard-linux (3)"})
+    assert planned(1, look) is True
+    cancelled = []
+    MOVED_FROM["t" * 40] = "e" * 40
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            u = "https://github.com/o/r/actions/runs/7"
+            assert not early_ended("t" * 40, u, is_planned=lambda run: False, cancel=cancelled.append) and not cancelled
+            assert early_ended("t" * 40, u, is_planned=lambda run: True, cancel=cancelled.append)
+            assert cancelled == ["e" * 40] and "t" * 40 not in MOVED_FROM
+            assert not early_ended("t" * 40, u, is_planned=lambda run: True, cancel=cancelled.append)
+    finally:
+        MOVED_FROM.pop("t" * 40, None)
 
 
 def self_test_1010():
