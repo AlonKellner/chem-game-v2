@@ -988,16 +988,17 @@
 			"most_steps": 67,
 			"samples": 17,
 			"worst": 182.3,
-			"work_all": 7339726176,
-			"work_most": 496133880,
+			"work_all": 4873220046,
+			"work_most": 645146514,
 			"x100": {
 				"all_steps": 224,
 				"most_steps": 17,
 				"samples": 17,
 				"worst": 833.7,
-				"work_all": 1352768383,
-				"work_most": 108240721
-			}
+				"work_all": 1104635361,
+				"work_most": 379966715
+			},
+			"work_why": "Stage 1026: the stir now taken (the inbox, 2026-12-23, request 924)"
 		},
 		"mixtures": {
 			"all_steps": 1127,
