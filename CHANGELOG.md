@@ -28,6 +28,13 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1065.1 (2026-12-23, Stage 1062; a passed game train's verdict carries over append-only registries)
+
+- `docs/TDD_1062_REGISTRIES_CARRY.md`. Tooling only: no behaviour of the lab and no record moves.
+- Main moved by another game land that shares only append-only registries with a passed train (data/sources.json, the
+  credits, the simplifications, test lines of native/CMakeLists.txt) no longer gates the train again on CI: merged
+  again, the registries' own checks run here.
+
 ## 0.1065.0 (2026-12-23, Stage 1065; test lines alone in native/CMakeLists.txt hold no pace)
 
 - `docs/TDD_1065_TEST_LINES_HOLD_NO_PACE.md`. Tooling only: no behaviour of the lab and no record moves.
