@@ -70,4 +70,4 @@ Stage 780's syringe lost its pinhole when uncapped at pressure, and when taken f
 | 1 | Bench, tutorial, experiments.json and sources entries | done |
 | 2 | Tests, verify in three modes (run 51228166401: 3 tests pass, verify ok at 201 s of lab time in each mode) | done |
 | 3 | Records (`make records`) | not done |
-| 4 | Sign-off | not asked |
+| 4 | Sign-off | the inbox, on the user's behalf, 2026-12-23 (inbox request 530) |
