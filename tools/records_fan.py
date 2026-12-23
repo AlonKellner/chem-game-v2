@@ -32,21 +32,19 @@ RECORDS = "bench/verify"
 
 
 def ids_of(catalogue=None):
-    """The experiments a record is made of: (Stage 878) those with a bench. A scene of optics alone (prism, tubes) has
-    none: nothing runs, and `chem_tool verify` of it by itself is an error, which failed every `make records`."""
     with open(catalogue or os.path.join(ROOT, CATALOGUE)) as f:
-        return [e["id"] for e in json.load(f)["experiments"] if e.get("bench")]
+        return [e["id"] for e in json.load(f)["experiments"]]
 
 
 def ids_asked(argv, every):
-    """(Stage 878) The ids to run: --ids' in the catalogue's order, or EVERY one. One asked for by name that has no
-    record to make is refused, never passed over."""
+    """(Stage 878) The ids to run: --ids' in the catalogue's order, or EVERY one. A name the catalogue
+    does not have is refused, never passed over."""
     if "--ids" not in argv:
         return every
     names = argv[argv.index("--ids") + 1].split(",")
     none = [i for i in names if i not in every]
     if none:
-        sys.exit(f"records_fan: no experiment with a bench in {CATALOGUE}: {', '.join(none)}")
+        sys.exit(f"records_fan: no such experiment in {CATALOGUE}: {', '.join(none)}")
     return [i for i in every if i in names]
 
 
@@ -270,14 +268,9 @@ def main(argv):
 
 
 def self_test():
-    # (Stage 878) a scene of optics alone has no record to make; asked for by name it is refused, as a name unknown is
-    with tempfile.TemporaryDirectory() as d:
-        path = os.path.join(d, "experiments.json")
-        with open(path, "w") as f:
-            json.dump({"experiments": [{"id": "a", "bench": "a.json"}, {"id": "prism", "scene": "prism"}, {"id": "b", "bench": "b.json"}]}, f)
-        assert ids_of(path) == ["a", "b"]
+    # (Stage 878) a name the catalogue does not have is refused, alone or beside a good one
     assert ids_asked(["remote"], ["a", "b"]) == ["a", "b"] and ids_asked(["remote", "--ids", "b,a"], ["a", "b"]) == ["a", "b"]
-    for name in ("prism", "a,typo"):
+    for name in ("typo", "a,typo"):
         try:
             ids_asked(["remote", "--ids", name], ["a", "b"])
             assert False, f"{name} passed over"
