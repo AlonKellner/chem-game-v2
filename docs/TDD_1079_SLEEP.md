@@ -10,7 +10,7 @@ the user's behalf): as proposed, with two changes: not Ctrl+Z (undo's, the rewin
 | 1079.1 | Native: the idle count, Z, the settings' minutes and "sleep now"; dozing (veil, sound out), asleep (frames do nothing), waking (the input only wakes) | Done |
 | 1079.2 | C API: `cg_ui_watch_idle`, `cg_ui_sleep`, `cg_ui_asleep` | Done |
 | 1079.3 | Godot host: rests in low-processor mode while asleep; a minimised window sleeps; `--sleep-probe` | Done |
-| 1079.4 | Measured: `make sleep-cost` (CPU, frames, waking) | MEASURED |
+| 1079.4 | Measured: `make sleep-cost` (CPU, frames, waking) | Done |
 | 1079.5 | Sign-off | Open |
 
 ## The design
@@ -35,7 +35,19 @@ the user's behalf): as proposed, with two changes: not Ctrl+Z (undo's, the rewin
 
 ## Measured
 
-MEASURED
+`make sleep-cost` on the M3 Pro (the default bench in a window, silent, alone on the GPU; the project's own frame
+rate, not capped by vsync here): CPU as a share of one core, from ps's CPU time read four times a second.
+
+| phase | s | frames drawn | frames/s | CPU % | waking |
+|---|---|---|---|---|---|
+| awake | 15.0 | 6247 | 416.5 | 153.3 | |
+| dozing | 0.5 | 356 | 714.9 | 71.0 | |
+| asleep | 20.0 | 0 | 0.0 | 0.5 | |
+| woken by a key | | 1 | | | 21.2 ms |
+| after | 5.0 | 3720 | 743.9 | 64.2 | |
+
+Asleep: no frame drawn in 20 s (so the GPU does nothing), 0.5 % of a core (the inbox's target: under 2 %); a key wakes
+it in 21 ms (target: under 100 ms): within the loop's 20 ms rest and a frame.
 
 ## Tests
 
