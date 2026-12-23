@@ -860,9 +860,27 @@ def floor_failed(paced, said):
             + " (over the record's and, where measured, main's tip's by more than the margin)")
 
 
-def parts_argv(scratch, tool, ids):
-    beside = PARTS_BESIDE.get(scratch)
+def parts_argv(scratch, tool, ids, beside=True):
+    beside = PARTS_BESIDE.get(scratch) if beside else None
     return [sys.executable, "-I", "tools/check_pace.py", "--make-parts", tool, *ids] + (["--beside", beside] if beside else [])
+
+
+TRACEBACK = "Traceback (most recent call last)"
+
+
+def parts_run(run, scratch, tool, ids):
+    """(Stage 984; Watch, 2026-12-23 15:05: check_pace --beside's FileNotFoundError read as "pace's parts not made", and
+    eight stages searched for whose, none at fault) The parts made (run(parts_argv)); a crash of the tool (a traceback)
+    is the tool's own, not a stage's: run once more, then without main's figures beside (judged as before Stage 873)."""
+    code, said = run(parts_argv(scratch, tool, ids), scratch)
+    for again, beside in (("once more", True), ("without main's figures beside", False)):
+        if code == 0 or TRACEBACK not in (said or "") or (not beside and not PARTS_BESIDE.get(scratch)):
+            break
+        tail = [l for l in said.splitlines() if l.strip()][-1:]
+        print(f"{time.strftime('%m-%d %H:%M:%S')} train: {os.path.basename(scratch)}: check_pace crashed on "
+              f"{', '.join(ids)}'s parts (the tool's, not a stage's: {' '.join(tail)[:160]}): {again}", flush=True)
+        code, said = run(parts_argv(scratch, tool, ids, beside), scratch)
+    return code, said
 
 
 def parts_said(scratch, said):
@@ -894,7 +912,7 @@ def points_checked(scratch, doubt, run=None, hold=None, build=True, who=None):
                                lambda: run([tool, "verify", *stale, "--record", "bench/verify", "--approved"], scratch), who):
         return stale, [f"{', '.join(stale)}: the golden record moved beyond its readings' resolution on the merged "
                        f"build: {said[-300:]}"]
-    code, said = run(parts_argv(scratch, tool, stale), scratch)  # (Stage 873)
+    code, said = parts_run(run, scratch, tool, stale)  # (Stage 873, 984)
     if code != 0:
         return stale, [f"{', '.join(stale)}: pace's parts not made: {said[-300:]}"]
     parts_said(scratch, said)
@@ -1084,7 +1102,7 @@ def records_remade(scratch, branch, ids, run=None, commit=True, sides=(), build=
             return ids, [floor_failed(paced, said)]
         split = [i for i in paced if json_in(scratch, "bench/verify/parts.json").get(i, 1) > 1]
         if split:
-            code, said = run(parts_argv(scratch, tool, split), scratch)  # (Stage 873)
+            code, said = parts_run(run, scratch, tool, split)  # (Stage 873, 984)
             if code != 0:
                 return ids, [f"{', '.join(split)}: pace's parts not made: {said[-300:]}"]
             parts_said(scratch, said)
@@ -2230,6 +2248,24 @@ def self_test(args):
         assert marked_records("data/pace.json ksp\nbench/verify/ksp.jsonl ksp\ndata/times.json alum\n") == ["ksp", "alum"]
         self_test_597(d, head, g)
         self_test_600()
+    # (Stage 984) a crash run once more, then without main's figures beside; a stage's refusal run once
+    calls = []
+    def crash(n):
+        def run(argv, cwd):
+            calls.append("--beside" in argv)
+            return (1, "Traceback (most recent call last):\nFileNotFoundError: x") if len(calls) <= n else (0, "{}")
+        return run
+    PARTS_BESIDE["/s"] = "/c/main-parts.x.json"
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert parts_run(crash(1), "/s", "t", ["alum"]) == (0, "{}") and calls == [True, True]
+            calls.clear()
+            assert parts_run(crash(2), "/s", "t", ["alum"]) == (0, "{}") and calls == [True, True, False]
+            calls.clear()
+            refused = lambda argv, cwd: calls.append(1) or (1, "part 1: at 100x: work_all 1.26")
+            assert parts_run(refused, "/s", "t", ["alum"])[0] == 1 and calls == [1]
+    finally:
+        PARTS_BESIDE.pop("/s", None)
     print("land: self-test ok")
     return 0
 
