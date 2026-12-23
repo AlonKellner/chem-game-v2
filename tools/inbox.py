@@ -42,6 +42,8 @@ def kind_of(e):
     return e.get("kind") or "signoff"
 
 
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
 def root():
     return os.environ.get("CHEM_INBOX") or os.path.expanduser("~/Library/Caches/chem-game-v2/inbox")
 
@@ -313,6 +315,42 @@ def commit_signoff(e, cwd=None):
     return (True, f"committed: {subject}") if r.returncode == 0 else (False, f"git commit: {(r.stderr or r.stdout).strip()}")
 
 
+# (Stage 1018, docs/TDD_1018_SIGNED_IS_QUEUED.md; the inbox's answer to q734) A signed stage queued by its sign-off itself:
+# on 12-23, 125 of the game stages' 537 hours from sign-off to land were signed and not yet queued (683 18 h, 716 16 h,
+# 752 12 h). The tip asked is the one queued; a session that moved on follows today's rules (a changed tip is a new
+# ask or a land again). INBOX_QUEUE_ON_SIGN=0: the session's own make land alone, as before.
+QUEUE_ON_SIGN = os.environ.get("INBOX_QUEUE_ON_SIGN", "1")
+
+
+def queue_signed(e, start=None, resolve=None):
+    """(Stage 1018) Signed (or provisionally signed) sign-off E's tip, the one asked, queued by the sign-off itself, no
+    session's worktree touched (the inbox reads them, never changes them): tools/land.py queue-signed BRANCH TIP ID
+    started from this checkout, not waited for (its log beside the request). The queue entry carries the sign-off; the
+    train reads the queue alone, so no sign-off commit is needed (the session's own ask-wait COMMIT=1 still makes one in
+    its worktree, and its land finds the branch queued in its place). What was done, said; "" for anything not a signed
+    sign-off."""
+    if QUEUE_ON_SIGN == "0" or kind_of(e) != "signoff":
+        return ""
+    if not (e.get("status") == "signed" or (e.get("status") == "escalated" and e.get("provisional"))):
+        return ""
+    if not e.get("branch") or not e.get("head"):
+        return "not queued by the sign-off: the request names no branch or tip (the session's land queues it)"
+    resolve = resolve or (lambda short: git("rev-parse", "-q", "--verify", f"{short}^{{commit}}", cwd=ROOT))
+    tip = resolve(e["head"])
+    if not tip:
+        return f"not queued by the sign-off: its tip {e['head']} is not in the repository (the session's land queues it)"
+    log = os.path.join(root(), "queued", f"{e['id']}.log")
+    os.makedirs(os.path.dirname(log), exist_ok=True)
+    if start is None:
+        def start(argv):
+            with open(log, "w") as f:
+                return subprocess.Popen(argv, cwd=ROOT, stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                        start_new_session=True).pid
+    pid = start([sys.executable, "-I", os.path.join(ROOT, "tools", "land.py"), "queue-signed", e["branch"], tip,
+                 str(e["id"])])
+    return f"queued by the sign-off: {e['branch']} at {tip[:9]} put on the land queue (pid {pid}, log {log})"
+
+
 def wait(n=None, most_h=24.0, poll_s=20.0, cwd=None, out=sys.stdout, commit=False):
     """`verdict_of`, and (Stage 864) with COMMIT a signed request's sign-off commit made: 2 where it cannot be. What
     follows a sign-off never hangs on a shell's reading of this exit code (a pipe hides it: Stage 863's, 2026-12-23)."""
@@ -437,8 +475,41 @@ def self_test_988():
         assert "not found" in look_ready("cd /nowhere/at/all && make run", check=stale, start=go)
 
 
+def self_test_1018():
+    """(Stage 1018) The signed tip queued by the sign-off, no worktree touched: land.py queue-signed started on the tip
+    asked; not for an open request or a question; nothing committed anywhere."""
+    saved = os.environ.get("CHEM_INBOX")
+    with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as repo:
+        os.environ["CHEM_INBOX"] = d
+        try:
+            g = lambda *a: subprocess.run(["git", *a], cwd=repo, check=True, capture_output=True, text=True).stdout.strip()
+            g("init", "-q", "-b", "main"); g("config", "user.email", "t@t"); g("config", "user.name", "t")
+            open(os.path.join(repo, "a"), "w").write("1\n")
+            g("add", "-A"); g("commit", "-qm", "base"); g("update-ref", "refs/remotes/origin/main", "HEAD")
+            g("checkout", "-qb", "stage-7")
+            g("commit", "-q", "--allow-empty", "-m", "Stage 7: y")
+            head = g("rev-parse", "HEAD")
+            n = ask("Stage 7 does y", cwd=repo)
+            resolve = lambda short: head if head.startswith(short) else ""
+            assert queue_signed(load(n), start=lambda argv: 1, resolve=resolve) == "", "open: not queued"
+            decide(n, "signed", "fine")
+            started = []
+            said = queue_signed(load(n), start=lambda argv: started.append(argv) or 4242, resolve=resolve)
+            assert started and started[0][-4:] == ["queue-signed", "stage-7", head, str(n)], started
+            assert "queued by the sign-off" in said, said
+            assert g("rev-parse", "HEAD") == head and g("status", "--porcelain") == "", "the worktree untouched"
+            assert "not in the repository" in queue_signed(load(n), start=started.append, resolve=lambda s: "")
+            assert queue_signed({**load(n), "kind": "question"}) == "" and len(started) == 1
+        finally:
+            if saved is None:
+                os.environ.pop("CHEM_INBOX", None)
+            else:
+                os.environ["CHEM_INBOX"] = saved
+
+
 def self_test():
     self_test_988()
+    self_test_1018()
     # (Stage 678) the Makefile's `text`: a text given to make reaches its tool letter by letter ("$10 a month" was "0 a month")
     with tempfile.TemporaryDirectory() as d:
         line = next(l for l in open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Makefile")) if l.startswith("text = "))
@@ -656,6 +727,20 @@ def main(argv):
                 return 1
             if lacks:
                 args.summary += f" INCOMPLETE, asked anyway: {'; '.join(lacks)}. Why: {args.incomplete}"
+        # (Stage 1015) a gate run the ask cites: what it reached, said in the ask; a sign-off citing one that compared
+        # no golden (stopped in its build, still running) is refused
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import ask_runs
+        head = (subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout or "").strip()
+        runs = ask_runs.check(" ".join([args.summary, args.question, args.evidence]), head)
+        if runs:
+            for ok, what in runs:
+                print(("inbox: " if ok else "!! ask: ") + what, file=sys.stderr)
+            if args.kind == "signoff" and not all(ok for ok, _ in runs) and os.environ.get("RUNS_SAID") != "1":
+                print("inbox: not asked: a cited run compared no golden. Cite one that finished; or, where the ask cites it "
+                      "for what it did reach, RUNS_SAID=1 (what each reached is written into the ask)", file=sys.stderr)
+                return 1
+            args.summary += " Cited runs (checked): " + "; ".join(what for _, what in runs) + "."
         n = ask(args.summary, args.look, args.question, args.evidence, args.kind)
         ready = look_ready(args.look)  # (Stage 988) the user never waits on a build
         if ready:
@@ -663,6 +748,19 @@ def main(argv):
         print(f"inbox: {'question' if args.kind == 'question' else 'request'} {n} put in the inbox; its "
               f"{'answer' if args.kind == 'question' else 'verdict'}: make ask-wait ID={n}{'' if args.kind == 'question' else ' COMMIT=1 && make land'} (in the background)"
               + ("; ask the user nothing of it until then" if args.kind == "question" else ""))
+        if args.kind == "signoff":  # (Stage 1020) a routine tooling stage signed by rule (the user, 2026-12-23)
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            import auto_sign
+            verdict, why = auto_sign.consider(load(n), os.getcwd(), incomplete=bool(getattr(args, "incomplete", "")),
+                                              runs_said=os.environ.get("RUNS_SAID") == "1")
+            if verdict == "signed":
+                e = decide(n, "signed", why)
+                print(f"inbox: request {n} {why}")
+                said = queue_signed(e)  # (Stage 1018)
+                if said:
+                    print(f"inbox: {said}")
+            else:
+                print(f"inbox: left for the inbox's hand: {why}")
         return 0
     if args.cmd == "wait":
         return wait(args.id, args.most_h, commit=args.commit)
@@ -692,6 +790,9 @@ def main(argv):
             return 0
         e = decide(args.id, args.verdict, args.why, provisional=args.provisional)
         print(f"inbox: request {e['id']} {e['status']}" + (" (gone on with provisionally)" if e.get("provisional") else ""))
+        said = queue_signed(e)  # (Stage 1018)
+        if said:
+            print(f"inbox: {said}")
         return 0
     if args.cmd == "user":
         if args.verdict == "note":
@@ -701,6 +802,9 @@ def main(argv):
             return 0
         e = decide(args.id, args.verdict, args.note or "the user's verdict", by="user")
         print(f"inbox: request {e['id']} {e['status']} by the user")
+        said = queue_signed(e)  # (Stage 1018)
+        if said:
+            print(f"inbox: {said}")
         return 0
     if args.cmd == "filtered":
         got = [e for e in requests() if e["status"] == "escalated"]

@@ -460,7 +460,7 @@ pre-land:
 	JOBS=$(JOBS) python3 -I tools/land.py pre
 land:
 	@python3 -I tools/records_scope.py check
-	JOBS=$(JOBS) LAND_PRIORITY=$(PRIORITY) LAND_LANE_OF=$(LANE) python3 -I tools/land.py land
+	JOBS=$(JOBS) LAND_PRIORITY=$(PRIORITY) LAND_LANE_OF=$(LANE) LAND_WITH=$(WITH) python3 -I tools/land.py land
 # (Stage 371) a queued branch's priority, the user's say: the highest queued make the next train of their own
 land-priority:
 	@python3 -I tools/train.py priority $(B) $(P)
@@ -792,7 +792,7 @@ shares-smoke: core
 # escalated WHY='...', make inbox-filtered (what it brought to the user), make inbox-user ID= VERDICT=signed|rejected|
 # note NOTE='...' (the user's own), make inbox-verdicts
 ask:
-	@$(if $(filter-out signoff,$(or $(KIND),signoff)),true,python3 -I tools/records_scope.py check) && python3 -I tools/inbox.py ask --summary $(call text,SUMMARY) --look $(call text,LOOK) --question $(call text,QUESTION) --evidence $(call text,EVIDENCE) --kind $(or $(KIND),signoff) $(if $(INCOMPLETE),--incomplete $(call text,INCOMPLETE))
+	@$(if $(filter-out signoff,$(or $(KIND),signoff)),true,python3 -I tools/records_scope.py check) && $(if $(RUNS_SAID),RUNS_SAID=1 )python3 -I tools/inbox.py ask --summary $(call text,SUMMARY) --look $(call text,LOOK) --question $(call text,QUESTION) --evidence $(call text,EVIDENCE) --kind $(or $(KIND),signoff) $(if $(INCOMPLETE),--incomplete $(call text,INCOMPLETE))
 # (Stage 609, docs/TDD_609_QUESTIONS_TO_THE_INBOX.md; the user, 2026-12-20) every question for the user is asked of the
 # inbox first: make ask KIND=question SUMMARY='...' QUESTION='the options, your recommendation' [LOOK=], then make ask-wait
 # ID=n (0: answered, its answer; one the inbox brings to the user is waited for: they answer through it, Stage 617)
