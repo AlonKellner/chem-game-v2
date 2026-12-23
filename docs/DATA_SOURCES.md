@@ -5449,14 +5449,14 @@ tartrate (stand-ins). Iodate's was not read.
 | Check | At | The game | Measured |
 |---|---|---|---|
 | PbCl2 in water, mmol in 100 g | 0, 15, 25, 35, 45 °C | 2.12, 3.14, 3.94, 4.83, 5.76 | 2.421, 3.272, 3.903, 4.767, 5.644 |
-| | 55, 65, 80, 95 °C | 6.70, 7.59, 8.74, 9.53 | 6.573, 7.651, 9.439, 11.394 (Lichty 1903) |
+| | 55, 65, 80, 95 °C | 6.70, 7.59, 8.74, 9.53 | 6.573, 7.651, 9.439, 11.394 (Lichty 1903); 95 °C known wrong, not held |
 | PbCl2 in HCl, 25.2 °C, mmol/kg (theirs a litre) | 0, 0.0151, 0.0452 N | 39.6, 34.4, 26.2 | 38.8, 33.75, 25.46 |
 | | 0.185, 0.514 N | 11.5, 6.90 | 10.25, 5.37 (von Ende 1901) |
-| | 1.03, 2.05, 3.09, 5 N: **not held** | 6.7, 12.9, 33.9, 242 | 4.41, 5.18, 7.78, 19.38 |
+| | 1.03, 2.05, 3.09, 5 N: **known wrong, not held** | 6.7, 12.9, 33.9, 242 | 4.41, 5.18, 7.78, 19.38 |
 
 Lichty's and von Ende's are as Seidell 1919, pp. 353-354, gives them; neither set anything here. Silver iodate is within 5 % of the
 IUPAC series' recommended solubilities from 10 to 45 °C; tartaric acid's pKs within 0.015 of Bates and Canham's from 0 to 50 °C;
-cream of tartar within 15 % of the older series' spread, and 22 % under the one point at 80 °C (3.42 against 4.4 %).
+cream of tartar within 15 % of the older series' spread, and 22 % under the one point at 80 °C (3.42 against 4.4 %: known wrong, not held).
 
 **Strong acid is wrong, and not mended.** No published pair of H⁺ with PbCl3⁻ or PbCl4²⁻ has been found. A shift of the pair was
 tried once against von Ende's points outside the tables, and dropped with its script: nothing is fitted to a check (inbox request
