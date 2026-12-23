@@ -455,6 +455,21 @@ auto Ui::Impl::lands() -> void {
 	}
 }
 
+// (Stage 652) on its way down into what it stands in (Stage 646's, set back in it; 647's, held over it), its foot still over
+// that one's mouth: not in it yet. As one rising out of it is in it until its foot is over the mouth (Stage 557), one going
+// in is in it once its foot is under: traced inside the other while all of it was over it, it was drawn otherwise at once
+// (lechatelier 8), and its parts, on the hand's layer, before it (charles 3 and 6)
+auto Ui::Impl::over_its_mouth(int index) const -> bool {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	const int in = v.place == "in" ? holder_of(index) : -1;
+	const auto at = landings.find(v.id);
+	if (in < 0 || in == index || at == landings.end() || let_into(index, at->second)) {
+		return false;
+	}
+	const Rect r = seen(index);
+	return r.y + r.h <= seen(in).y;
+}
+
 // (one let go into another vessel is traced inside it from the first; Stage 646: not one still in what it was lifted out of,
 // on the frame it is let go, before the lab has it out, nor one set back in it)
 auto Ui::Impl::let_into(int index, const Landing &l) const -> bool {
@@ -499,8 +514,12 @@ auto Ui::Impl::lands_in_hand(int index, const Rect &r) const -> bool {
 	if (const int on = at == landings.end() && index < supply_base ? holder_of(index) : -1; on >= 0) {
 		return lands_in_hand(on, r);
 	}
-	// (one let go into another vessel is traced inside it from the first)
-	if (at == landings.end() || !at->second.by_hand || let_into(index, at->second) || !in_view(r.cx(), r.cy())) {
+	// (Stage 652) one on its way down into what it stands in is the hand's while its foot is over that one's mouth, and in
+	// it from there, all of it: its glass and its parts on one layer
+	if (at != landings.end() && view.items[static_cast<size_t>(index)].place == "in") {
+		return over_its_mouth(index);
+	}
+	if (at == landings.end() || !at->second.by_hand || !in_view(r.cx(), r.cy())) {
 		return false;
 	}
 	if (clock - at->second.since < HAND_S) {
@@ -1536,7 +1555,7 @@ auto Ui::Impl::compose() -> void {
 	for (size_t i = 0; i < view.items.size(); ++i) {
 		const ItemView &v = view.items[i];
 		const int k = vessel_body[i];
-		if (k < 0 || v.place != "in" || v.stands_in.empty() || (static_cast<int>(i) == drag && hand_has(drag))) {
+		if (k < 0 || v.place != "in" || v.stands_in.empty() || (static_cast<int>(i) == drag && hand_has(drag)) || over_its_mouth(static_cast<int>(i))) {
 			continue;
 		}
 		for (size_t o = 0; o < view.items.size(); ++o) {
@@ -2748,8 +2767,11 @@ auto Ui::Impl::compose() -> void {
 			const std::string &place = view.items[static_cast<size_t>(owner)].place;
 			const Rect r = landed(owner, drawn(owner)); // (Stage 557: and on its way from the hand, with its bulb)
 			const bool rising_out = owner == drag && (moved || carrying) && !lifted; // (Stage 557: in its vessel still, on its way out)
-			const bool held = hand_has(owner) || rising_out || lands_in_hand(owner, r);
-			if (rising_out && holder_of(owner) >= 0 && vessel_body[static_cast<size_t>(holder_of(owner))] >= 0) {
+			// (Stage 652) and on its way down into what it stands in, its bulb under the mouth: with its bulb too, as rising out
+			const Rect there = drawn(owner);
+			const bool going_in = place == "in" && !lands_in_hand(owner, r) && (r.x != there.x || r.y != there.y);
+			const bool held = hand_has(owner) || rising_out || going_in || lands_in_hand(owner, r);
+			if ((rising_out || going_in) && holder_of(owner) >= 0 && vessel_body[static_cast<size_t>(holder_of(owner))] >= 0) {
 				stem_within = vessel_body[static_cast<size_t>(holder_of(owner))];
 			}
 			if (hidden(owner) || (!held && place != "bench" && place != "in")) {
