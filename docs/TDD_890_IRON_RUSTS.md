@@ -97,7 +97,15 @@ worked out: the four would then stand lower than the table says.
 
 ### On the experiments
 
-Of the seven with iron and a record, readings move beyond their resolution in `activity_series` alone: 7, the most by 3.1 of it, all one
-effect. Its iron(II) sulfate makes 4.7 ug of iron(III) hydroxide by step 4, whose acid takes the pH from 5.720 to 5.689, and tube d2's, filled from
-it, alike. That bottle is near 1 mol/L of iron, far past the micromolar iron the constants were measured with: the law is stretched there, its
-error unknown.
+Against Stage 830's records, on the same main (101 experiments, 113,529 readings), readings move beyond their resolution in two, both by one
+effect, a bottle of iron(II) sulfate a little more acid: oxygen makes iron(III) hydroxide of a little of it, and that gives acid.
+
+| Experiment | Beyond | Furthest | Before → after | Times its resolution |
+|---|---|---|---|---|
+| `metal_unknown` | 1 | step 12: Iron comes out, iron_sulfate pH | 5.708 → 5.649 | 5.9 |
+| `activity_series` | 7 | step 7: What comes out, iron_sulfate pH; tube d2's, filled from it, alike | 5.719 → 5.687 | 3.1 |
+
+In `activity_series` it is 4.7 ug of the hydroxide by step 4. These bottles are near 1 mol/L of iron, far past the micromolar iron the
+constants were measured with: the law is stretched there, its error unknown.
+
+The step's limit for a dissolved gas (Stage 830) holds only where something there could take it: `capillary` keeps Stage 830's 375 steps.
