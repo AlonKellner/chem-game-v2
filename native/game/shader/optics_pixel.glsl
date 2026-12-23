@@ -38,8 +38,8 @@ const int MAX_BODIES = 256;
 const float GRID_SQUARE = 40.0;
 const int GRID_COLS = 48;
 const int GRID_ROWS = 27;
-const int GRID_SLOTS = 15; // a square's bodies, at most
-const int GRID_VECS = 4; // a square's vec4s: its count, then its bodies
+const int GRID_SLOTS = 31; // a square's bodies, at most
+const int GRID_VECS = 8; // a square's vec4s: its count, then its bodies
 const int GRID_BASE = HEADER_VECS + MAX_BODIES * BODY_VECS;
 const int STOOD_BASE = GRID_BASE + GRID_COLS * GRID_ROWS * GRID_VECS; // (Stage 518) where bodies moved, then each body's surroundings' signature before
 const int LAY_BASE = STOOD_BASE + 3 + MAX_BODIES / 2; // (Stage 553) each body's signature before what lies in it moved, then its surroundings'
@@ -1890,12 +1890,22 @@ bool hand_over(vec2 p) {
 	}
 	return false;
 }
+// (Stage 61) within one of the screen's panels: a pixel there that sees only the wall is the screen's own drawing
+bool in_panels(vec2 p) {
+	for (int k = 6; k < 8; k++) {
+		vec4 r = scene_vec(k);
+		if (r.z > 0.0 && p.x >= r.x && p.x < r.x + r.z && p.y >= r.y && p.y < r.y + r.w) {
+			return true;
+		}
+	}
+	return false;
+}
 // (Stage 290) while zoomed, the view's part of the screen (the header's tenth vec4: x, y, w, h; w 0: none, all of it the
 // view's): at a pixel beyond it the bench's bodies are not seen (what of the bench the view puts there, over the panels
-// or the top bar), only the panels' own and what is in hand
+// or the top bar), only the panels' own and what is in hand. (Stage 679) A panel open over the view is beyond it alike
 bool beyond_view(vec2 p) {
 	vec4 r = scene_vec(9);
-	return r.z > 0.0 && !(p.x >= r.x && p.x < r.x + r.z && p.y >= r.y && p.y < r.y + r.w);
+	return in_panels(p) || (r.z > 0.0 && !(p.x >= r.x && p.x < r.x + r.z && p.y >= r.y && p.y < r.y + r.w));
 }
 // (Stage 290) the wall's depth and the layers' gap a ray from p walks by: past the view, the panels' (the header's
 // eleventh vec4, while zoomed: as at 1x), within it the room's at the view
@@ -11807,16 +11817,6 @@ vec3 relay_light(Path q) {
 // A pixel no body covers shows the wall drawn there, its mean over the pixel: the room and the bodies are one
 // picture at the screen's pixels (GAME_SPEC §12.3), which a host scales as one, so the wall seen through glass
 // and beside it cannot part
-// (Stage 61) within one of the screen's panels: a pixel there that sees only the wall is the screen's own drawing
-bool in_panels(vec2 p) {
-	for (int k = 6; k < 8; k++) {
-		vec4 r = scene_vec(k);
-		if (r.z > 0.0 && p.x >= r.x && p.x < r.x + r.z && p.y >= r.y && p.y < r.y + r.w) {
-			return true;
-		}
-	}
-	return false;
-}
 
 // The display's exposure (Stage 90, GAME_SPEC §12.2): the eye adapting as a pupil does, metered from the picture itself
 // (16 x 9 blocks, the brightest block's mean light), what the screen multiplies the pass's light by before it is brought

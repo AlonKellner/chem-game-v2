@@ -8,6 +8,7 @@
 #include "lab/optics_scene.hpp"
 #include "lab/play.hpp"
 #include "lab/ui.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 
@@ -50,7 +51,7 @@ TEST_CASE("ghost: salt poured by hand into a bath stirred, its pile lowering slo
 		ui->frame(1.0 / 120.0); // (a play's frames are a 120 Hz display's, as the host plays it)
 		if (!frames && ui->experiment() == "freezing_point") {
 			float bx = 0, by = 0;
-			REQUIRE(ui->locate("item:bath", bx, by));
+			REQUIRE(reach::locate(*ui, "item:bath", bx, by));
 			// the band of the bath its pile's cone moves through, whole pixels as the screen's (a sample, each pixel
 			// with corners of its own, does not show it)
 			x0 = static_cast<int>(bx) - 30;

@@ -39,6 +39,8 @@
       land/<branch>), and main's verification beside CI's: the log ~/Library/Caches/chem-game-v2/land/ci_shadow.jsonl
       brought up to date, its table printed; a disagreement is what Stage 193's switch waits on
 
+  ci.py backstop-owed
+      (Stage 893; verify-main.yml) true where no daily backstop of main's verification ended by itself lately: this run is one
   ci.py cancel-landed SHA
       (Stage 857; main.yml) the branch gates still waiting or running on a commit SHA (main) holds, cancelled
   ci.py waits SINCE [UNTIL]
@@ -193,6 +195,25 @@ def sanitizer_due(api, now=None, runs_most=10):
                  and j.get("started_at") and j.get("completed_at")]
         return now - stamp(verdict["completed_at"]), (sum(spans) / len(spans) if spans else None)
     return (float("inf"), None) if any(r.get("conclusion") == "cancelled" for r in runs) else None
+
+
+# (Stage 893) verify-main's daily backstop is owed where none that ended by itself began within this: one that waits behind
+# the sanitizers is replaced by a newer request (12-22 01:17's), and the run that took its place was no backstop
+BACKSTOP_EVERY_S = 30 * 3600.0
+BACKSTOP_JOB = "macos smoke / macos"  # (the job the backstop alone runs)
+
+
+def backstop_owed(api, now=None):
+    """Whether no backstop of verify-main's that passed or failed began within BACKSTOP_EVERY_S."""
+    now = time.time() if now is None else now
+    runs = api("actions/workflows/verify-main.yml/runs?status=completed&per_page=100").get("workflow_runs", [])
+    for r in runs:
+        if r.get("conclusion") not in ("success", "failure") or now - stamp(r["created_at"]) >= BACKSTOP_EVERY_S:
+            continue
+        jobs = api(f"actions/runs/{r['id']}/jobs?per_page=100").get("jobs", [])
+        if any(j.get("name") == BACKSTOP_JOB and j.get("conclusion") in ("success", "failure") for j in jobs):
+            return False
+    return True
 
 
 def stamp(iso):
@@ -1117,6 +1138,7 @@ def self_test():
     self_test_348()
     self_test_384()
     self_test_391()
+    self_test_893()
     self_test_857()
     self_test_642()
     self_test_393()
@@ -1398,6 +1420,12 @@ def self_test_337():
                          failures=lambda run: fails[run], ancestor=lambda a, b: True, log=lambda a, b: merges.get((a, b), ""))
     assert list(got) == ["r.8"] and got["r.8"]["since"] == "m3" and got["r.8"]["passed"] == "m1", got
     assert got["r.8"]["stages"] == ["305", "313", "331"] and got["r.8"]["since_at"] == "2026-12-08T18:00:00Z", got
+    # (Stage 849) 33 cancelled in a row over the failed one (verify-main.yml, 2026-12-22) hide nothing: pages as GitHub's
+    lost = [{"id": 100 + i, "head_sha": "m5", "conclusion": "cancelled", "created_at": f"2026-12-09T{i % 24:02d}:00:00Z"} for i in range(33)]
+    paged = lambda p: {"workflow_runs": (lost + runs["main.yml"] if "/main.yml" in p else [])[:int(re.search(r"per_page=(\d+)", p).group(1))]}
+    got = known_failures("m5", lookup=paged, failures=lambda run: fails[run], ancestor=lambda a, b: True, log=lambda a, b: "",
+                         first_parent=lambda sha: set())
+    assert list(got) == ["r.8"] and got["r.8"]["since"] == "m3", got
     # (Stage 667) a remote run on main's own tip (its commit main's, .remote/ alone added) that failed an entry: known;
     # a branch's run is not, nor one at main's commit with more than the request; a newer run that passed it clears it
     rruns = [{"id": 31, "head_sha": "q3", "conclusion": "success", "created_at": "2026-12-08T21:00:00Z", "head_branch": "run/HEAD/q3"},
@@ -2093,6 +2121,22 @@ def self_test_391_shares():
             assert shards(plan, "core", "refs/heads/main", lambda: True, none).endswith("\nparallel=4")
 
 
+def self_test_893():
+    """(Stage 893) The backstop owed: none, one cancelled, one without its job, one too old; not where one ended."""
+    now = stamp("2026-12-23T07:00:00Z")
+    ran = {"jobs": [{"name": BACKSTOP_JOB, "conclusion": "failure"}]}
+    skipped = {"jobs": [{"name": "macos smoke", "conclusion": "skipped"}]}
+
+    def api(runs, jobs):
+        return lambda p: {"workflow_runs": runs} if "workflows" in p else jobs[int(p.split("/")[2])]
+    at = lambda i, c, t: {"id": i, "conclusion": c, "created_at": t}
+    assert backstop_owed(api([], {}), now)
+    assert backstop_owed(api([at(1, "cancelled", "2026-12-22T01:17:00Z"), at(2, "failure", "2026-12-22T07:04:00Z")], {2: skipped}), now)
+    assert backstop_owed(api([at(3, "success", "2026-12-21T01:21:00Z")], {3: ran}), now)
+    assert not backstop_owed(api([at(2, "failure", "2026-12-23T06:04:00Z"), at(4, "failure", "2026-12-23T01:16:00Z")],
+                                 {2: skipped, 4: ran}), now)
+
+
 def self_test_857():
     """(Stage 857) A landed commit's gate is cancelled; a newer push's, another workflow branch's and a finished one's not."""
     runs = [{"id": 1, "head_branch": "stage-7", "head_sha": "in"}, {"id": 2, "head_branch": "stage-7", "head_sha": "newer"},
@@ -2372,10 +2416,12 @@ def known_failures(main_sha, lookup=None, failures=None, ancestor=None, log=None
                                                        capture_output=True).returncode == 0)
     known, newest_runs = {}, []
     for wf in KNOWN_WORKFLOWS:
-        got = lookup(f"repos/{r}/actions/workflows/{wf}/runs?branch=main&status=completed&per_page={depth}")
+        # (Stage 849) 100 read and DEPTH of those that finished kept: 33 cancelled in a row (2026-12-22) hid ghost.1
+        got = lookup(f"repos/{r}/actions/workflows/{wf}/runs?branch=main&status=completed&per_page=100")
         runs = [w for w in got.get("workflow_runs", []) if w.get("conclusion") in ("success", "failure")
                 and w.get("head_sha") and ancestor(w["head_sha"], main_sha)]
         runs.sort(key=lambda w: w.get("created_at", ""), reverse=True)
+        runs = runs[:depth]
         if runs:
             newest_runs.append(runs[0])
         if not runs or runs[0].get("conclusion") == "success":
@@ -2708,6 +2754,9 @@ def main(argv):
             name = objects_pack(*argv[1:])
             print(f"name={name or ''}")
             return 0 if name else 1
+        if argv == ["backstop-owed"]:
+            print("true" if backstop_owed(lambda p: json.loads(gh("api", f"repos/{repo()}/{p}"))) else "false")
+            return 0
         if argv[0] == "cancel-landed" and len(argv) == 2:
             cancel_landed(argv[1])
             return 0

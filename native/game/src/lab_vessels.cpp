@@ -274,6 +274,7 @@ auto Lab::Impl::profile_wall(Item &x, const glass::Vessel &g, const std::vector<
 		reads.push_back((0.5 * (r.from + r.to) - g.floor) * 1e-2);
 	}
 	x.profile = walls::Profile(std::move(segments), ring_k[0], split_m, ring_k[1], ring_k[2], std::move(reads), 0.5 * WALL_GRID_K);
+	++x.profile_made; // (Stage 714: its hoop stress read again)
 	x.profile_wet_k = ring_k[1];
 	x.profile_dry_k = ring_k[2];
 	x.profile_from = g.floor;
@@ -1649,6 +1650,7 @@ auto Lab::Impl::set_walls() -> void {
 			profile_wall(x, *g, rings, *wall, ring_k, cell_temperature, conductances, overlap_from, overlap_to, scale);
 		} else {
 			set_links(x, rings, wall); // (no profile: the glass between the rings' middles, Stage 53's, whatever set them before)
+			++x.profile_made;
 			x.profile = walls::Profile{}; // (and none read: a profile made before, under other knobs, says nothing of its glass now)
 		}
 		for (size_t ci = 0; ci < x.contacts.size(); ++ci) {

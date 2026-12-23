@@ -14,6 +14,7 @@
 #include <fstream>
 #include <sstream>
 
+#include "reach.hpp"
 using lab::ItemView;
 using lab::OpticsScene;
 using lab::SubstanceView;
@@ -310,7 +311,7 @@ TEST_CASE("refraction: on the bench the vessels show the grid behind them, bent,
 	CHECK(bending >= 5); // the vessels; not the balloon
 	// somewhere in a vessel the pixel's view lands on a grid line it does not lie on
 	float fx = 0, fy = 0;
-	REQUIRE(ui->locate("item:jar", fx, fy));
+	REQUIRE(reach::locate(*ui, "item:jar", fx, fy));
 	int bent = 0;
 	for (int x = static_cast<int>(fx) - 40; x <= static_cast<int>(fx) + 40; ++x) {
 		const lab::OpticsBend b = lab::optics_bend(scene, x, static_cast<int>(fy), 550.0);
