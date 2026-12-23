@@ -1,13 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 793; a syringe in a bath keeps its plunger as it is clicked)
-
-- `docs/TDD_793_PRESSED_IN_PLACE.md` (GAME_SPEC §13, what is in hand; SM1; a fix forward of main's rows, the inbox's order).
-  - **A syringe standing in its bath, right-clicked to record it, no longer flickers its plunger**: pressed, what stands in a
-    vessel was drawn after all else, and its complex, cut in fours, put its plunger in another four than its barrel at once
-    (charles 4 and 5, and as it was picked up in 6); now it keeps its place until the hand has it, as one on the bench does.
-    charles walks with no row standing (six gone).
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -29,6 +21,14 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.874.2 (2026-12-22, Stage 793; a syringe in a bath keeps its plunger as it is clicked)
+
+- `docs/TDD_793_PRESSED_IN_PLACE.md` (GAME_SPEC §13, what is in hand; SM1; a fix forward of main's rows, the inbox's order).
+  - **A syringe standing in its bath, right-clicked to record it, no longer flickers its plunger**: pressed, what stands in a
+    vessel was drawn after all else, and its complex, cut in fours, put its plunger in another four than its barrel at once
+    (charles 4 and 5, and as it was picked up in 6); now it keeps its place until the hand has it, as one on the bench does.
+    charles walks with no row standing (six gone).
 
 ## 0.874.1 (2026-12-23, Stage 873; a train blamed for pace parts only beyond main's own tip)
 
