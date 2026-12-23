@@ -21,16 +21,7 @@
 				"work_most": 1801753240
 			},
 			"work_all": 17780739161,
-			"work_most": 3253920962,
-			"owed": {
-				"why": "since Stage 591; Wall owes the fix",
-				"work_all": 22558206156,
-				"work_most": 3910476716,
-				"x100": {
-					"work_all": 11616128457,
-					"work_most": 2803393609
-				}
-			}
+			"work_most": 3226224015
 		},
 		"alkaline_earths": {
 			"all_steps": 252,
@@ -136,16 +127,7 @@
 				"work_most": 10011809428
 			},
 			"work_all": 247458488495,
-			"work_most": 10809865075,
-			"owed": {
-				"why": "since Stage 591; Wall owes the fix",
-				"work_all": 283968474448,
-				"work_most": 13700860219,
-				"x100": {
-					"work_all": 137160813269,
-					"work_most": 13124464967
-				}
-			}
+			"work_most": 10809865075
 		},
 		"antacid": {
 			"all_steps": 4111,
@@ -458,16 +440,7 @@
 				"work_most": 109454372
 			},
 			"work_all": 6502854948,
-			"work_most": 390641165,
-			"owed": {
-				"why": "since Stage 591; Wall owes the fix",
-				"work_all": 8079170617,
-				"work_most": 885553011,
-				"x100": {
-					"work_all": 1691650070,
-					"work_most": 278041733
-				}
-			}
+			"work_most": 390641165
 		},
 		"demo": {
 			"all_steps": 6095,
@@ -850,17 +823,8 @@
 				"work_all": 4694121850,
 				"work_most": 342330374
 			},
-			"work_all": 18414694321,
-			"work_most": 949574844,
-			"owed": {
-				"why": "since Stage 591; Wall owes the fix",
-				"work_all": 21101752878,
-				"work_most": 1368014579,
-				"x100": {
-					"work_all": 6054119108,
-					"work_most": 540719899
-				}
-			}
+			"work_all": 18236378780,
+			"work_most": 949574844
 		},
 		"isopycnic": {
 			"all_steps": 5356,

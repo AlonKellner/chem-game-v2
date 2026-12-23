@@ -5,6 +5,8 @@
 - `docs/TDD_1031_PLAYS_SILENT.md`. Tooling only: no behaviour of the lab and no record.
 - `tools/pass_times.py` (and so `tools/census.py`) starts every Godot with `--audio-driver Dummy`: an automated play never
   reaches the speakers (the user).
+- `data/pace.json`: ammine's, iodine_clock's, activity_series' and crystal_violet's `owed` taken out (back under their
+  records; Watch's daily hold).
 
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
