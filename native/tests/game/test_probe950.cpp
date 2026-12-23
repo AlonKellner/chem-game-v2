@@ -19,7 +19,7 @@ TEST_CASE("probe950 freezing_point (Stage 950)") {
 			return;
 		}
 		last = lab.step();
-		const double t = static_cast<double>(lab.ticks()) / static_cast<double>(chem::TICKS_PER_SECOND);
+		const double t = static_cast<double>(lab.ticks()) / static_cast<double>(lab::TICKS_PER_SECOND);
 		if (!((t > 76.0 && t < 81.0) || (t > 205.0 && t < 210.0) || (t > 228.0 && t < 232.0) || (t > 548.0 && t < 554.0))) {
 			return;
 		}
