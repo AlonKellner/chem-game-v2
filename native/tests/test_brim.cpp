@@ -252,3 +252,26 @@ TEST_CASE("brim: a warm solution far past its vessel (a plunger pushed home) spi
 	}
 	}
 }
+
+TEST_CASE("brim: a boiling liquid's swell takes its room under the brim: what it lifts past runs to its own spill, every invariant held, and V2 fires on a cell holding more (Stage 768)") {
+	auto x = bench(BRIM, true);
+	REQUIRE(x.has_value());
+	pour_all(*x);
+	World &w = x->sim.world();
+	CHECK(w.set_swell(x->beaker, -1e-6) == Refusal::BadValue);
+	// 105 mL in 100 mL with its 5 mL brim; its vapour takes 8 mL: 8 mL more run over
+	REQUIRE(w.set_swell(x->beaker, 8e-6) == Refusal::None);
+	const StepTrace trace = x->sim.step();
+	const Violations v = check_all(x->sim.world().species(), trace, x->sim.equilibria());
+	REQUIRE_MESSAGE(v.empty(), v[0]);
+	CHECK(water_ml(x->sim.world(), x->beaker) == doctest::Approx(97.0).epsilon(1e-6));
+	CHECK(water_ml(x->sim.world(), x->coat) == doctest::Approx(10.0).epsilon(1e-5));
+	// V2 self-test: the trace's cell swollen by more than it was when it stepped (a corrupted trace) holds too much
+	StepTrace bad = trace;
+	bad.meta[static_cast<size_t>(x->beaker.index)].swell = 20e-6;
+	bool fired = false;
+	for (const std::string &m : check_all(x->sim.world().species(), bad, x->sim.equilibria())) {
+		fired = fired || m.rfind("V2:", 0) == 0;
+	}
+	CHECK(fired);
+}
