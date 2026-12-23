@@ -3286,7 +3286,11 @@ def apart_from(entries, theirs, main, changed_of=None, reached_of=None):
 DIRECT = os.environ.get("LAND_DIRECT", "1")
 # (Stage 771, lever B: the user's yes, 2026-12-22 17:25, "Recommendation approved") a game branch the same, without the
 # train's full tier: main's verification the backstop, failures fixed forward. LAND_DIRECT_GAME=0: by a train
-DIRECT_GAME = os.environ.get("LAND_DIRECT_GAME", "1")
+# (Stage 871, docs/TDD_871_GAME_BY_A_TRAIN.md; the inbox's option A on q490, 2026-12-23) a game branch goes by a train,
+# a train of one if need be, never on its own gate alone: Gate's 870 cuts a stage branch's own gate to the tests that
+# between them run every line (and no Godot part unless the branch reaches it), and the tests it leaves out are a
+# train's to run. A tooling or documents branch lands alone as before. LAND_DIRECT_GAME=1: lever B again
+DIRECT_GAME = os.environ.get("LAND_DIRECT_GAME", "0")
 
 
 def direct_lane(kind):
