@@ -5603,18 +5603,11 @@ void Simulation::guide_after() {
 			const auto s = static_cast<size_t>(either[k]);
 			matter_changed = now[s] != g.amount[s] && !soot(c, s);
 		}
-		// (Stage 830) and by more than the guide counts of any amount: the last quanta of a dew leaving one at a time held a
-		// syringe of dry air, warming in a bath, to its temperature's limit
-		bool matter_told = now.size() != g.amount.size();
-		for (size_t k = 0; k < either.size() && matter_changed && !matter_told; ++k) {
-			const auto s = static_cast<size_t>(either[k]);
-			matter_told = std::llabs(now[s] - g.amount[s]) > GUIDE_QUANTA && !soot(c, s);
-		}
 		// (Stage 441) a wall's ring with a face to a gas: what crosses its face is a vapour taken or given at its own
 		// temperature, its heat the change of phase's, which the hidden heat below measures; its temperature the
 		// network's, as a cell's that only conducts
 		const bool face = c < faces_.size() && faces_[c] != 0;
-		if (t.defined && g.kelvin > 0.0 && matter_told && tubed[c] == 0 && !face) {
+		if (t.defined && g.kelvin > 0.0 && matter_changed && tubed[c] == 0 && !face) {
 			// (Stage 497) what a temperature's change does to a rate or a balance goes as that of 1 / T (Arrhenius, van 't
 			// Hoff): above GUIDE_KELVIN_AT the limit is what makes the change of 1 / T that KELVIN makes there
 			const double above = std::max(1.0, std::min(t.temperature, g.kelvin) / GUIDE_KELVIN_AT);
