@@ -49,7 +49,7 @@ irritation thresholds.
   computed there 2026-12-22); SM-N1, SM-M3 (and their self-tests); SM-M1 and monotone, jump-free growth with an amount.
 - `test_gas_share.cpp`: the near field at Cheng's distances (0.25 to 5 m); SM-R1 bit for bit with nothing sent (and its
   self-test); a warm mouth's plume over the dispersal and without a step up or across it; a pool's share; overlapping
-  mouths clamped; on a real bench, an open beaker of acetone smelled over it (its vapour 1.3e-5, intensity 0.14), less
+  mouths clamped; on a real bench, an open beaker of acetone smelled over it (its vapour 1.3e-5, about 13 ppm, intensity 0.14, at 10.2 cm over the beaker's located point), less
   the further, SM-M2 over a 400-pixel walk (and its self-test), SM-N1 on a bench with nothing odorous.
 
 ## 4. Records
@@ -61,3 +61,10 @@ record moves.
 
 T-SMELL-7 (the cursor, its disc from the zoom, the panel), T-SMELL-8 (the overlay); a tipped vessel's and a tube's gas
 placed (counted now only in the room's mean); T-PLUME-3 the dispersal's rates.
+
+**Near the mouth (the inbox, at the sign-off, request 644).** Acetone's share up the beaker's axis (40 g in a 250 mL
+beaker, 2 s settled), by height over its located point: 42 ppm at 0, 255 at 2 cm, a peak of 763 ppm at 2.5 cm (its
+mouth), 153 at 3, 37 at 5, 13 at 10, 6 at 20 cm. Close over an open acetone beaker people measure hundreds of ppm: the
+reader's 763 at the mouth and 255 just under it are of that order, so it is not listed as known wrong. Its fall is
+steep (a fifth by 5 cm over the mouth): the plume's Gaussian over a weak mouth's slow rise; T-SMELL-7, which shows it
+under the cursor, faces it with the user's look.
