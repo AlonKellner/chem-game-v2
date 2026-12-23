@@ -29,6 +29,19 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.872.0 (2026-12-23, Stage 872; the second game lane takes a train whether apart or not)
+
+- `docs/TDD_872_SECOND_LANE_NOT_APART.md`. Tooling only: no behaviour of the lab and no record moves.
+- The second game lane makes a train of its next branches beside the first's, apart or not; it made none since 848
+  because no game branch was apart.
+
+## 0.871.2 (2026-12-23, Stage 859; a conflict with a branch ahead held behind it, not refused)
+
+- `docs/TDD_859_HELD_BEHIND.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make land` queues a branch that conflicts with a branch queued ahead held behind it; it boards once that one has
+  left the queue. A conflict with main is written to the branch's state. native/CMakeLists.txt keeps both sides' added
+  add_test lines.
+
 ## 0.871.1 (2026-12-22, Stage 849; one ledger of what is red, stuck or wasting)
 
 - `docs/TDD_849_ERRORS_LEDGER.md`. Tooling only: no behaviour of the lab and no record moves.
