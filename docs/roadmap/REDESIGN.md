@@ -88,6 +88,8 @@ rate move a state that is always at equilibrium for its fast reactions. The rede
   form, or quadrature whose points hold no state). No stored fine grid (cells under another name), no path special to a
   field or a device. A cell splits only where its shape cannot hold its state, by a measured test: a new phase, a
   packing at a sourced fraction, a parting by miscibility, or the shape's fit residual past a bound written first. It
+  Its governing principle (the user, 2026-12-23): "I do believe that layers, cells and profiles should be minimal and have minimal representations. I just don't want to overcomplicate any of them while being nonrealistic." The fewest cells, parameters and the simplest connection that
+  stay realistic; one is added only where a measurement shows the simpler form misses a limit written first.
   merges where one shape fits both, and never splits by steepness alone. Each kernel design names its profile family,
   its number of parameters, and its split and merge tests with their bounds.
 - **The same bits on arm64, x86-64 and wasm, on one thread and on several.** The build has forbidden fused

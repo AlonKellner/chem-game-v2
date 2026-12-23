@@ -1395,6 +1395,10 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   to be realistic. ... The changes on a centrifuge are the bounds of the cells, their internal profiles, their
   connections, and merging and splitting - just like anywhere in the code. Do we really need special treatment? Can't
   we just use the same model which works everywhere else?"; Stage 1048).
+  - **Minimal, and realistic** (the user, 2026-12-23: "I do believe that layers, cells and profiles should be minimal and have minimal representations. I just don't want to overcomplicate any of them while being nonrealistic."). The fewest cells, the fewest profile parameters and the
+    simplest connection that stay realistic: a cell or a parameter is added only where a measurement shows the simpler
+    form misses its limit, that limit written first. Each split test and each shape family names the measurement that
+    justifies it.
   - **A cell's state is its bounds, its whole numbers, and a few-parameter internal profile of a known shape.** The
     shapes are: uniform; Boltzmann's exponential or Mason–Weaver's modes in a field; an equilibrium's own solution
     (CsCl's self-formed gradient); a Gaussian band (Meselson–Stahl–Vinograd); erfc at a front. Transport, readings by
