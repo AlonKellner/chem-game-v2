@@ -120,7 +120,6 @@ constexpr Rect TRASH{ CABINET.x + 10, 934, 220, 136 }; // at the cabinet's foot 
 constexpr Rect OUTBOX{ 2 * PANEL_SPACE + LEFT_OPEN, 760, 1120, 300 }; // (Stage 241: the bench's width, the drawer's parts now the cabinet's)
 constexpr Rect EDITOR{ 440, 76, 720, 340 }; // a part's settings, or a rig's, being written
 constexpr Rect READOUT{ 3 * PANEL_SPACE + DETAILS_X, 64, 520, 1016 };
-constexpr Rect PANEL{ 600, 250, 440, 380 }; // the pour menu (Stage 27: and upside down, with a cap; Stage 234: 40 taller, its bottom row clear of the salt bridge's button)
 constexpr Rect TUTOR{ READOUT.x, 64, 520, 502 }; // a tutorial's card, above the readout (§13.2)
 // The clock's speed (Stage 115, GAME_SPEC §13.1; the user's request: a millionth to a million times, an exponential
 // slider): a place u on its track from 0 to 1 is 10^(12 u - 6) times real time, to two figures, or one of the stops
@@ -946,9 +945,14 @@ struct Ui::Impl {
 		bool settled = false;
 		CieLab lab;
 		ColourName named;
+		// (Stage 922) what it last read settled, kept while it reads again (what it looks through changed): the colour
+		// told meanwhile, so the value keeps its colour and changes only as a new reading settles
+		bool ever = false;
+		ColourName told;
 	};
 	ColourReader colour_reader;
 	static constexpr int COLOUR_RAYS_LEAST = 16;
+	static constexpr int COLOUR_SAME_LONG = 8; // (Stage 922) frames named alike that settle it however few its rays
 	static constexpr int64_t COLOUR_RAYS_MOST = 4096; // a frame's
 	static constexpr double COLOUR_BUDGET_MS = 1.0;
 	// (Stage 312) the rays a frame reads whatever the time (a slow machine's frames still name it), where every
@@ -1006,6 +1010,13 @@ struct Ui::Impl {
 		// comes or goes of its solids at once is drawn coming or going as its liquid's layers are, and an emptied vessel
 		// (its liquid, or its solids, all gone at once) is drawn with what it last held going
 		double solid = 0.0, solid_rate = 0.0, solid_was = 0.0;
+		// (Stage 720, SM1) its solids as its liquid: what a command gives or takes at once (a tip) is drawn arriving, or
+		// leaving, over TIP_S; each species' share, so a heap tipped out whole is drawn going, its colour its own
+		std::vector<SubstanceView> solids; // and each of them (its contents' solids, not its wall's)
+		bool block = false; // (Stage 720) what rested in it was one piece at its last step (a tray of ice frozen together)
+		std::vector<ItemView::Stratum> strata; // (Stage 720) and how it lay there: its strata, their packing
+		double bed_share = 0.5;
+		double capillary_cm = 0.0, wall_cos = 1.0, dry_cos = 1.0; // (Stage 720: and how its liquid wet its glass)
 		ItemView last;
 		// (its time: Eased, the lab's steps since it was seen at the clock's speed then, and the screen's time since spent
 		// paused: what is drawn of a view is the view's alone however the frames were composed (a frame's picture made on a
@@ -1022,6 +1033,17 @@ struct Ui::Impl {
 		// drawn going from what was drawn then to what it is, over ARRIVE_S, its species (so its colour) a share of the way
 		struct Tint { Eased at; std::vector<SubstanceView> from; std::vector<std::vector<SubstanceView>> layers; };
 		Tint tint;
+		struct Heaped {
+			double since = 0.0; // (the screen's clock when it was seen: which heaps were seen together)
+			Eased at; // (its ease's time)
+			std::vector<SubstanceView> of;
+			bool bare = false, gained = false, block = false;
+			std::vector<ItemView::Stratum> strata; // (emptied: how what goes lay, its grains and packing, drawn as it lay)
+			double bed_share = 0.5;
+			double wet_ml = 0.0, liquid_ml = 0.0; // (emptied: what it held beyond its solids that went with them, of it liquid)
+			double capillary_cm = 0.0, wall_cos = 1.0, dry_cos = 1.0; // (and its surface's shape on the glass, as it was)
+		}; // (block: it went as one piece: drawn one as it goes) // (bare: from or to no solid at all: a pile from nothing, its height as its volume's cube root) // (of: each species' gain; under nought: loss)
+		std::vector<Heaped> heaped;
 		// (Stage 758, SM1; the user, 2026-12-22: "as the liquid collects at the bottom of the other side, the layer gets
 		// thicker") a split vessel's side of one liquid till its step before, that now holds a layer at its floor or under
 		// its surface of a liquid unlike the one there before (what runs across from the other side: the denser under, the
@@ -1038,6 +1060,7 @@ struct Ui::Impl {
 		double across_since = -1.0; // (Stage 758) lab seconds: since when its sides run across (-1: they do not)
 		std::array<int, 2> side_count{ -1, -1 };
 		std::array<double, 2> side_floor_kg_l{}, side_top_kg_l{};
+		bool framed = false; // (Stage 933) noted last with a frame drawn before it: else nothing of it was seen, and nothing eases
 	};
 	static constexpr double TINT_PATH_CM = 3.0, TINT_SEEN = 0.04; // (Stage 764) a colour changed at once: through 3 cm, by 4 % of the light // (Stage 764) a liquid species changed by this share of itself in one step: at once
 	static constexpr double ARRIVE_S = 0.3;
@@ -1049,6 +1072,8 @@ struct Ui::Impl {
 	// what of a plume is drawn at the lab's second `at`: coming in over ARRIVE_S of it, fading as its vessel blends it
 	// and as its run ends
 	double plume_kept(const Flowing &f, const Flowing::Plume &p, double at) const;
+	static constexpr double TIP_S = 0.4; // (Stage 720; inbox question 213) a tip's heap leaving and arriving (a design number)
+	static constexpr double TIP_TURN = 1.2, TIP_HEAD_CM = 0.3; // the turn its grains are seen to leave at (rad), how deep they run over the lip (cm)
 	static constexpr double RUNS_ON_S = 0.1; // steps noted further apart than this, on the screen's clock, are no flow (a design number)
 	bool arriving() const; // a layer is still coming in some vessel (the screen is composed at every frame until it is in)
 	std::map<std::string, Flowing> flowing; // (the lab drawn's; the other face's its own)
@@ -1060,6 +1085,9 @@ struct Ui::Impl {
 	static constexpr double SEEN_FLOW_PX = 0.05; // (Stage 265) a frame's change of a surface drawn, px at the least (a design number)
 	uint64_t drawn_frame = ~0ull;
 	const ItemView &drawn_item(const ItemView &v); // v, or its copy at the frame's time
+	// (Stage 720, as Stage 764's) the seconds an ease has run: the lab's steps drawn since it was seen, at the clock's speed
+	// then (the same whether the steps ran on a thread or not), the screen's clock while no step has; never back
+	double eased_s(const Flowing::Eased &e) const;
 	// (Stage 764) the share of ARRIVE_S an ease has run: the lab's steps drawn since it was seen, at the clock's speed then
 	// (the same whether the steps ran on a thread or not, D1; a command's long wait ends it), the screen's clock while no
 	// step has; never back
@@ -1253,6 +1281,7 @@ struct Ui::Impl {
 	// the vessel holds as its marks read it (ItemView::held_ml: its liquids over its bed, the bed's gaps and all).
 	bool bar_on = false;
 	float bar_x = 0, bar_y = 0; // the press on the screen
+	float pointer_screen_x = 0; // (Stage 738: the chips are pressed at the screen's point)
 	float pointer_screen_y = 0; // the pointer's height on the screen, as last given (the bar follows a move of it)
 	double bar_ml = 0.0, bar_still_s = 0.0;
 	static constexpr float BAR_PX = 300, BAR_W = 28, BAR_GAP = 18, SNAP_PX = 6, BAR_LABELS = 40;
@@ -1536,6 +1565,28 @@ struct Ui::Impl {
 	// the pour panel
 	bool panel = false;
 	int from = -1, to = -1;
+	// (Stage 738, GAME_SPEC §13.3 "What the pair can do") something carried over a vessel it can do something with: the
+	// pair's chips shown beside it (`hover_to`), kept while the pointer is on them; a press on one pins them, as the right
+	// button does. A press on a chip that goes on at a rate (a pour) is a click where it is let go within CHIP_HOLD_S, all
+	// of it at once; held longer, a hand's pour into it, counted as it goes from `chip_from_ml`
+	int hover_to = -1;
+	int hover_at = -1; // (Stage 738) the element the hand is over, and since when (the screen's clock)
+	double hover_since = 0.0;
+	static constexpr double CHIPS_REST_S = 0.3;
+	int chips_shut = -1; // (Stage 738) the element whose chips were closed (a pour, cancel, Escape): none again until the pointer leaves it
+	std::string chip_held;
+	double chip_since = 0.0, chip_from_ml = -1.0;
+	static constexpr double CHIP_HOLD_S = 0.35;
+	bool hovering_chips() const { return !panel && hover_to >= 0 && hover_to != chips_shut && carrying && drag >= 0 && !pouring; } // (only while it is carried)
+	int pair_from() const { return panel ? from : hovering_chips() ? drag : -1; }
+	int pair_to() const { return panel ? to : hovering_chips() ? hover_to : -1; }
+	bool chips_shown() const { return panel || hovering_chips(); }
+	void chips_hover(float sx, float sy, float x, float y); // the screen's point, and the room's
+	void chips_rest_frame(); // shown once the hand has rested on the element
+	void pin_chips();
+	bool chips_press(float x, float y); // a press on the hovered chips: true where it was one
+	void chip_let_go();
+	void chip_hold_frame();
 	double pour_fraction = 1.0;
 	std::string amount; // the pour menu's amount as typed (Stage 50): mL of its liquid, or g of its solid when it has none
 	// a tutorial (§13.2), and real time for its pointer's pulse
@@ -1751,8 +1802,18 @@ struct Ui::Impl {
 	std::string spoken;
 	// (Stage 273, §13.18) a reading said as it settles: the screen's own seconds (every frame's, paused or not); the
 	// focused element's value watched, since when it has shown it, and what was said of it last, and when
-	double a11y_clock = 0.0, value_since = 0.0, said_at = -1.0e9;
-	std::string value_watched, said_value;
+	double a11y_clock = 0.0, said_at = -1.0e9;
+	// (Stage 922, §13.18 D29) the focused element's value watched part by part (its parts between "; ", each by its name
+	// before a colon, or by its place among those with none): what it reads, what was said of it, since when it reads so.
+	// A part that changes and holds is told alone, whatever the others do (a colour settled while the temperature runs);
+	// one gone a while (its colour read again) is no change; one that never holds (a flask warming) is told as it reads every
+	// MOVING_EVERY_S, as a sighted player reads it throughout
+	struct Watched {
+		std::string text, said;
+		double since = 0.0, told_at = 0.0;
+	};
+	std::map<std::string, Watched> parts_watched;
+	static std::vector<std::pair<std::string, std::string>> value_parts(const std::string &value);
 	float readings_y = 0.0f; // (Stage 686) where the readout's readings of the item it shows begin, under its controls: as last painted
 	// (Stage 679, GAME_SPEC §13.1) what may be told of a vessel, the one door (ui_readout.cpp): a line of the readout, or
 	// its spectrum's place
@@ -1782,7 +1843,7 @@ struct Ui::Impl {
 	std::vector<int> focus_chosen() const; // the chosen that are outlined: not what is in hand, nor what the panel pours
 	void focus_follow(); // the chosen as they are now, and when they changed
 	void paint_focus_outline();
-	static constexpr double SETTLED_S = 1.0, SAID_EVERY_S = 2.0;
+	static constexpr double SETTLED_S = 1.0, SAID_EVERY_S = 2.0, MOVING_EVERY_S = 10.0; // (Stage 922: a part that never holds, told as it reads this often)
 	const a11y::Element *focused_element(const std::vector<a11y::Element> &tree) const; // (a square's: what stands on it)
 	void say_settled(double seconds);
 	// (Stage 685, §13.18) the tutorial's words, for its card, the tree and the speech; the step last said (say_step: once)
@@ -2632,21 +2693,38 @@ struct Ui::Impl {
 				(lab && lab.held->ideal() != nullptr && (shadow_rect(0).has(x, y) || shadow_rect(1).has(x, y) || shadow_rect(2).has(x, y))); // (Stage 300: a pair's toggle; 301 "both")
 	}
 	static Rect empty_rect() { return Rect{ TRASH.x + TRASH.w - 70, TRASH.y + 4, 64, 24 }; } // the trash's "empty" (Stage 38)
-	static Rect pour_slider() { return Rect{ PANEL.x + 30, PANEL.y + 84, PANEL.w - 60, 18 }; }
-	static Rect pour_button() { return Rect{ PANEL.x + 30, PANEL.y + 118, 180, 36 }; }
+	// (Stage 738, GAME_SPEC §13.3 "What the pair can do") the pour menu as chips beside the placed element (`to`): the
+	// amount typed and the slider on top, then a chip for each of lab::actions' own, in its order, and "cancel"; the
+	// rects below are the chips' (w 0: none of that name)
+	// (the user's look, inbox request 354) held in space in a ring about it, the header over it; `zone` what keeps them
+	// (the element, its ring, its header, the ways between, a margin): panel_rect is the zone
+	struct ChipRing {
+		Rect target, head, zone;
+		std::vector<std::pair<std::string, Rect>> chips;
+	};
+	ChipRing chip_ring() const;
+	std::vector<std::string> chip_names() const;
+	std::string chip_words(const std::string &name) const;
+	bool chip_at(float x, float y) const; // on the header or a chip
+	Rect panel_rect() const;
+	std::vector<std::pair<std::string, Rect>> chips() const;
+	Rect chip_rect(std::string_view name) const;
+	bool has_chip(std::string_view name) const { return chip_rect(name).w > 0.0f; }
+	Rect pour_slider() const;
+	Rect pour_button() const { return chip_rect("pour"); }
 	// the same amount as a trickle (Stage 47): laid on the liquid there as a layer of its own, not stirred in
-	static Rect gentle_button() { return Rect{ PANEL.x + 230, PANEL.y + 118, 180, 36 }; }
-	static Rect cancel_button() { return Rect{ PANEL.x + PANEL.w - 126, PANEL.y + PANEL.h - 50, 96, 36 }; }
+	Rect gentle_button() const { return chip_rect("gentle"); }
+	Rect cancel_button() const { return chip_rect("cancel"); }
 	// upside down over it, with a cap: a placed pour (Stage 27)
-	static Rect invert_button() { return Rect{ PANEL.x + 30, PANEL.y + PANEL.h - 50, 240, 36 }; }
-	// into a volumetric flask: up to its mark (Stage 52), beside the pours
-	static Rect mark_button() { return Rect{ PANEL.x + PANEL.w - 150, PANEL.y + 168, 120, 34 }; }
-	// (Stage 71) stood in it, upright on its floor: a tube in a bath, under the mark's place
-	static Rect stand_button() { return Rect{ PANEL.x + PANEL.w - 150, PANEL.y + 210, 120, 34 }; }
+	Rect invert_button() const { return chip_rect("invert"); }
+	// into a volumetric flask: up to its mark (Stage 52)
+	Rect mark_button() const { return chip_rect("mark"); }
+	// (Stage 71) stood in it, upright on its floor: a tube in a bath
+	Rect stand_button() const { return chip_rect("stand"); }
 	// (Stage 79) a syringe over a vessel: its nozzle on the vessel's mouth, or tubed to another syringe's nozzle
-	static Rect join_button() { return Rect{ PANEL.x + PANEL.w - 150, PANEL.y + 250, 120, 34 }; }
+	Rect join_button() const { return has_chip("tube") ? chip_rect("tube") : chip_rect("attach"); }
 	// (Stage 110) a salt bridge laid from the one into the other: two vessels of liquid
-	static Rect bridge_button() { return Rect{ PANEL.x + PANEL.w - 150, PANEL.y + 290, 120, 34 }; }
+	Rect bridge_button() const { return chip_rect("bridge"); }
 	bool could_bridge() const;
 	// (Stage 110) a press on a multimeter's jack, or on an electrode while a lead is begun: true where it was one
 	bool press_lead(float x, float y);
@@ -2657,7 +2735,7 @@ struct Ui::Impl {
 	// "solid", which names none of them
 	std::vector<std::pair<std::string, Rect>> tip_buttons() const;
 	// the amount typed (Stage 50): its field, top right of the menu; what it is of (mL of the liquid, else g of the solid)
-	static Rect amount_field() { return Rect{ PANEL.x + PANEL.w - 160, PANEL.y + 14, 130, 34 }; }
+	Rect amount_field() const { const Rect p = chip_ring().head; return Rect{ p.x + p.w - 140, p.y + 8, 128, 30 }; }
 	// a typed amount is mL where what is in hand holds a liquid; grams where it holds solids that its liquid does not
 	// outweigh in volume: a damp powder or a drained filter cake is tipped by its mass, not poured (Stage 138)
 	bool amount_in_ml() const {

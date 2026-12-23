@@ -60,6 +60,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 
 PACE = 'data/pace.json'
 TEN_X = 27.8  # lab seconds a CPU second: ten of the lab's in a host's 0.36 s of steps
@@ -190,14 +191,15 @@ def owed_said(found, experiment, record):
 	return [(kind, m) for kind, m in found if kind not in ('cpu', 'owed')]
 
 
-def judged(runs, record, rules):
+def judged(runs, record, rules, cpu='on'):
 	"""(Stage 163) The misses that fail an entry, from RUNS (a callable giving chem_tool pace's JSON, or None when it
-	gave none): the first run's; where they are the CPU's alone, the second run's, its own misses or none."""
+	gave none): the first run's; where they are the CPU's alone, the second run's, its own misses or none. (Stage 957)
+	Not where CPU is 'off' (CHEM_PACE_CPU): the CPU's misses are notes there, and a second run would judge nothing more."""
 	first = runs()
 	if first is None:
 		return None, [('ended', 'no result')]
 	found = misses(first, record, rules)
-	if not cpu_alone(found):
+	if not cpu_alone(found) or cpu == 'off':
 		return first, found
 	for _, m in found:
 		print(f'  (the CPU alone, run once more: {m})')
@@ -242,6 +244,17 @@ def check(tool, experiment, part=None, given=None):
 			except (OSError, ValueError) as e:
 				print(f'check_pace: {experiment}: no result in {path} ({e})')
 				return None
+		if given is not None:  # (Stage 957) the second of a verify-played pace is that play again: `pace` stops a step's
+			# wait at WAIT_MOST_S (20 000 lab seconds), and the longest waits are paced from their golden play (Stage 923)
+			with tempfile.TemporaryDirectory() as d:
+				out = os.path.join(d, 'pace.json')
+				subprocess.run([tool, 'verify', experiment, '--catalogue', 'data/experiments.json', '--check', 'bench/verify',
+					'--pace-out', out] + ([] if part is None else ['--part', str(part)]), capture_output=True, text=True)
+				try:
+					return json.load(open(out))
+				except (OSError, ValueError) as e:
+					print(f'check_pace: {experiment}: no result from its play again ({e})')
+					return None
 		done = subprocess.run([tool, 'pace', experiment] + ([] if part is None else ['--part', str(part)]),
 			capture_output=True, text=True)
 		lines = [l for l in done.stdout.splitlines() if l.startswith('{')]
@@ -250,8 +263,9 @@ def check(tool, experiment, part=None, given=None):
 			return None
 		return json.loads(lines[-1])
 
-	run, found = judged(runs, held_to, pace['rules'])
-	found = owed_said(cpu_noted(found, os.environ.get('CHEM_PACE_CPU', 'on')), experiment, held_to)
+	cpu = os.environ.get('CHEM_PACE_CPU', 'on')
+	run, found = judged(runs, held_to, pace['rules'], cpu)
+	found = owed_said(cpu_noted(found, cpu), experiment, held_to)
 	if run is not None:
 		print(f"{experiment}{'' if part is None else f' part {part}'}: {run.get('all_steps')} steps in {run.get('samples')} samples (the most "
 			f"{run.get('most_steps')}), the worst {run.get('worst', 0):.1f} lab s a CPU second "
@@ -349,7 +363,26 @@ def main_own(part, mains, was, over):
 	return main_over and not worse
 
 
-def record_parts(run_paths, why=None, owed=None, beside=None):
+def recut_over(part, mains, over):
+	"""(Stage 940; the user's re-cut rule, inbox q529) PART's figures (a re-cut part, played on the merged build) more
+	than OVER above MAINS' (main's build, on the same cut), at both caps: what is over, said; None where main's are not
+	known (refused: the rule holds a re-cut to main's on that cut)."""
+	if not mains:
+		return None
+	out = []
+	for cap in (None, 'x100'):
+		a, m = (part, mains) if cap is None else (part.get(cap), mains.get(cap))
+		if a is None:
+			continue
+		if not m:
+			return None
+		for key in STEPS + WORK:
+			if a.get(key) and m.get(key) and a[key] > m[key] * (1.0 + over):
+				out.append(f"{'' if cap is None else 'at 100x: '}{key} {a[key] / m[key]:.2f} of main's")
+	return out
+
+
+def record_parts(run_paths, why=None, owed=None, beside=None, recut=None):
 	"""(Stage 299) Each experiment's parts' steps into data/pace.json, from its parts' own runs (every part, each once;
 	their CPU is held to the whole's), with the points they were played from. (Stage 873) BESIDE: main's tip's part
 	rows ({id: [row]}): a part over its record's where main's is too, and the part no more than the margin over main's,
@@ -366,6 +399,25 @@ def record_parts(run_paths, why=None, owed=None, beside=None):
 			continue
 		parts = [part_row(got[k]) for k in range(n)]
 		was = kept.get('parts') or []
+		if recut is not None:  # (Stage 940) a re-cut: its ceilings made again, held to main's build on this cut
+			mains = recut.get(i) or []
+			over, said = [], []
+			for k in range(n):
+				got_over = recut_over(parts[k], mains[k] if k < len(mains) else None, pace['rules'].get('work_over', 0.25))
+				if got_over is None:
+					said.append(f'part {k}: main\'s figures on this cut not had')
+				over += [f'part {k}: {m}' for m in got_over or []]
+			if said or over or not why:
+				print(f"check_pace: !! {i}: re-cut not recorded: " + '; '.join(said + over + ([] if why else ["no WHY (the user's words)"]))
+					  + f" (held to main's build on the same cut, {pace['rules'].get('work_over', 0.25):.0%} at most)")
+				bad += 1
+				continue
+			for part in parts:
+				part['work_why'] = why
+			kept['parts'] = parts
+			print(f"check_pace: {i}: re-cut, {n} parts made again within main's on this cut: their steps "
+				  f"{[p['all_steps'] for p in parts]} (the whole's {kept['all_steps']}; judged by it)")
+			continue
 		if len(was) == n:  # (Stage 676) a part's ceiling as an experiment's
 			mains = (beside or {}).get(i) or []
 			over = []
@@ -404,7 +456,7 @@ def parts_figures(tool, ids):
 	return {i: [part_row(r[k]) for k in sorted(r)] for i, r in got.items()}
 
 
-def make_parts(tool, ids=None, why=None, owed=None, beside=None):
+def make_parts(tool, ids=None, why=None, owed=None, beside=None, recut=None):
 	"""(Stage 299) bench/verify/parts.json's experiments (or IDS): every part played at once by `TOOL pace ID --part K`,
 	each its own process (its JSON in a temporary directory), then recorded (record_parts)."""
 	import tempfile
@@ -421,7 +473,7 @@ def make_parts(tool, ids=None, why=None, owed=None, beside=None):
 	if failed:
 		print(f"check_pace: !! failed: {', '.join(failed)} (their output: {out})")
 		return 1
-	return record_parts(paths, why, owed, beside) if paths else 0
+	return record_parts(paths, why, owed, beside, recut) if paths else 0
 
 
 def record(survey_paths, update=False):
@@ -686,18 +738,35 @@ def self_test():
 		PACE = os.path.join(d, 'pace.json')
 		json.dump({'rules': rules, 'experiments': {'e': held}}, open(PACE, 'w'))
 		tool = os.path.join(d, 'tool')
-		open(tool, 'w').write('#!/bin/sh\necho \'%s\'\n' % json.dumps(good))
+		# (Stage 957) as verify, it writes --pace-out's file; as pace, it prints
+		open(tool, 'w').write('#!/bin/sh\nif [ "$1" = verify ]; then shift; while [ "$1" != --pace-out ]; do shift; done; '
+			'echo \'%s\' > "$2"; else echo \'%s\'; fi\n' % (json.dumps(good), json.dumps({**good, 'ended': 'waited 20000 s'})))
 		os.chmod(tool, 0o755)
 		from_file = os.path.join(d, 'run.json')
 		for run, want, what in [(good, 0, 'the file within its margins: passes, no pace run'),
 				({**good, 'all_steps': 1200}, 1, 'the file over its steps: fails'),
-				({**good, 'worst': 13.0}, 0, "the file's CPU alone short: `TOOL pace` once more, within: passes")]:
+				({**good, 'worst': 13.0}, 0, "the file's CPU alone short: its play once more (verify), within: passes")]:
 			json.dump(run, open(from_file, 'w'))
 			with contextlib.redirect_stdout(io.StringIO()) as said:
 				got = check(tool, 'e', given=from_file)
 			if got != want or (run is good and 'run once more' in said.getvalue()):
 				print(f'check_pace --self-test: {what}: {got}')
 				bad += 1
+		# (Stage 957) CHEM_PACE_CPU=off: the CPU short alone is a note, and nothing is played again
+		json.dump({**good, 'worst': 13.0}, open(from_file, 'w'))
+		was_cpu = os.environ.get('CHEM_PACE_CPU')
+		os.environ['CHEM_PACE_CPU'] = 'off'
+		try:
+			with contextlib.redirect_stdout(io.StringIO()) as said:
+				got = check(tool, 'e', given=from_file)
+		finally:
+			if was_cpu is None:
+				os.environ.pop('CHEM_PACE_CPU')
+			else:
+				os.environ['CHEM_PACE_CPU'] = was_cpu
+		if got != 0 or 'run once more' in said.getvalue() or 'a note' not in said.getvalue():
+			print(f'check_pace --self-test: CHEM_PACE_CPU=off, the CPU short: {got}, {said.getvalue()!r}')
+			bad += 1
 		with contextlib.redirect_stdout(io.StringIO()):
 			if check(tool, 'e', given=os.path.join(d, 'none.json')) != 1:
 				print('check_pace --self-test: --from a file not there passed')
@@ -778,6 +847,37 @@ def self_test():
 		if main_own(part, mains, rec, 0.25) != want:
 			bad += 1
 			print(f"check_pace --self-test: main's own: {what}")
+	# (Stage 940) a re-cut held to main's build on the same cut, 25 %, both caps; recorded with WHY only
+	m = {'all_steps': 100, 'most_steps': 10, 'samples': 50, 'work_all': 100, 'work_most': 10,
+		 'x100': {'all_steps': 100, 'most_steps': 10, 'samples': 50, 'work_all': 100, 'work_most': 10}}
+	up = lambda key, f, cap=None: {**m, key: m[key] * f} if cap is None else {**m, cap: {**m[cap], key: m[cap][key] * f}}
+	for what, part, mains, want in (('as main', m, m, []), ('within', up('work_all', 1.2), m, []),
+			('over', up('work_all', 1.3), m, ['work_all 1.30 of main\'s']),
+			('over at 100x', up('all_steps', 1.3, 'x100'), m, ['at 100x: all_steps 1.30 of main\'s']),
+			('main unknown', m, None, None), ('main has no 100x', m, {k: v for k, v in m.items() if k != 'x100'}, None)):
+		if recut_over(part, mains, 0.25) != want:
+			bad += 1
+			print(f"check_pace --self-test: re-cut: {what}: {recut_over(part, mains, 0.25)}")
+	with tempfile.TemporaryDirectory() as d:
+		saved_pace, PACE = PACE, os.path.join(d, 'pace.json')
+		try:
+			old_parts = [{**m, 'work_all': 50}, {**m, 'work_all': 50}]
+			for what, mains, why, want, ceiling in (('recorded', [m, m], 'the user, q529', 0, 120),
+					('no WHY', [m, m], None, 1, 50), ('over main', [m, up('work_all', 0.8)], 'w', 1, 50),
+					('main short', [m], 'w', 1, 50)):
+				json.dump({'rules': {'work_over': 0.25}, 'experiments': {'alum': {**m, 'parts': old_parts}}}, open(PACE, 'w'))
+				runs = os.path.join(d, 'runs.jsonl')
+				with open(runs, 'w') as f:
+					for k in range(2):
+						f.write(json.dumps({**up('work_all', 1.2), 'id': 'alum', 'part': k, 'parts_of': 2, 'ended': 'complete', 'points': 'p'}) + '\n')
+				with contextlib.redirect_stdout(io.StringIO()):
+					code = record_parts([runs], why, recut={'alum': mains})
+				got = json.load(open(PACE))['experiments']['alum']['parts']
+				if code != want or got[0]['work_all'] != ceiling or (want == 0) != ('work_why' in got[0]):
+					bad += 1
+					print(f"check_pace --self-test: re-cut recorded: {what}: {code}, {got[0]}")
+		finally:
+			PACE = saved_pace
 	print('check_pace --self-test:', 'ok' if bad == 0 else f'{bad} wrong')
 	return 1 if bad else 0
 
@@ -807,7 +907,14 @@ if __name__ == '__main__':
 		if '--beside' in a:  # (Stage 873) main's tip's parts (--parts-figures' JSON)
 			k = a.index('--beside')
 			beside, a = json.load(open(a[k + 1])), a[:k] + a[k + 2:]
-		sys.exit(make_parts(a[1], a[2:], beside=beside))
+		recut, why = None, None
+		if '--recut' in a:  # (Stage 940) main's build's parts on this cut (train.py main-parts), and the user's words
+			k = a.index('--recut')
+			recut, a = json.load(open(a[k + 1])), a[:k] + a[k + 2:]
+			if '--why' in a:
+				k = a.index('--why')
+				why, a = ' '.join(a[k + 1:]).strip() or None, a[:k]
+		sys.exit(make_parts(a[1], a[2:], why=why, beside=beside, recut=recut))
 	if len(a) >= 3 and a[0] == '--parts-figures':  # (Stage 873)
 		got = parts_figures(a[1], a[2:])
 		print(json.dumps(got) if got is not None else '')

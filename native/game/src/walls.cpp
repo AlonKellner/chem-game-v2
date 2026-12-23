@@ -34,6 +34,7 @@ struct Data {
 	std::vector<std::pair<double, Air>> air; // by kelvin
 	std::vector<std::pair<std::string, std::vector<std::pair<double, double>>>> emittance; // by wall, by kelvin
 	Divider divider;
+	std::vector<Membrane> membranes; // (Stage 785)
 	double dew_per_degree = 0.005, dew_slide = 0.3745; // (Stage 441)
 	std::vector<std::pair<std::string, double>> dew_contact; // (Stage 441) by liquid, cos
 	std::vector<std::string> hexagonal; // (Stage 441) the species whose deposit is drawn as six-armed crystals
@@ -52,6 +53,17 @@ const Data &data() {
 		}
 		const nlohmann::json &dv = j.at("divider");
 		d.divider = Divider{ dv.at("thickness_mm").get<double>() * 1e-3, dv.at("porosity").get<double>(), dv.at("formation_factor").get<double>() };
+		for (const auto &[id, m] : j.at("membranes").items()) { // (Stage 785; L m-2 h-1 bar-1 to m/(s Pa): 1e-3 / 3600 / 1e5)
+			// (Stage 882) or its L_p as a cgs source gives it, cm^3/(dyne s): cm/s at a dyne/cm^2, so 1e-2 m/s at 0.1 Pa, 0.1 m/(s Pa)
+			const double lp = m.contains("water_permeability_cm3_dyne_s") ? m.at("water_permeability_cm3_dyne_s").get<double>() * 0.1 :
+																			 m.at("water_permeability_lmh_bar").get<double>() * 1e-3 / 3600.0 / 1e5;
+			Membrane made{ id, m.at("thickness_um").get<double>() * 1e-6, m.at("formation_factor").get<double>(), lp, m.at("holds_above_g").get<double>(), m.at("reflection").get<double>(), {} };
+			const nlohmann::json solutes = m.value("solutes", nlohmann::json::object()); // (held: items() of a temporary dangles)
+			for (const auto &[species, x] : solutes.items()) { // (omega mol/(dyne s) to mol/(m^2 s Pa): x 1e5)
+				made.solutes.push_back(Membrane::Solute{ species, x.at("omega_mol_dyne_s").get<double>() * 1e5, x.at("reflection").get<double>() });
+			}
+			d.membranes.push_back(std::move(made));
+		}
 		const nlohmann::json &dew = j.at("dew");
 		d.dew_per_degree = dew.at("coverage_per_degree").get<double>();
 		d.dew_slide = dew.at("slide_over_capillary").get<double>();
@@ -129,6 +141,15 @@ Integrals integrate(const glass::Vessel &v, double from, double to) {
 
 const Divider &divider() {
 	return data().divider;
+}
+
+const Membrane *membrane(std::string_view id) {
+	for (const Membrane &m : data().membranes) {
+		if (m.id == id) {
+			return &m;
+		}
+	}
+	return nullptr;
 }
 
 namespace {
