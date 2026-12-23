@@ -381,7 +381,7 @@
 				"kind:oven"
 			],
 			"text": "Boiling's bubbles are derived each step from a vessel's floor and its bulk, over the floor's whole area, as a haze (Stage 45)",
-			"error": "A bulk that superheats, bumping and boiling chips are not modelled (the floor's onset has its hysteresis, Stage 53); bubbles rise in a column the floor's width, not narrowing with the vessel; at a strong flame the floor boils from the start (450 W through 34 cm² is more than convection carries at any bulk temperature); a bubble does not grow as the pressure falls up the column, nor merge"
+			"error": "A bulk superheats only where nothing starts a bubble (Stage 802: water boiled and cooled, its hold Chang's 7 K whatever its glass and its heating); a chip or a stirrer keeps the floor's own onset (its hysteresis, Stage 53); bubbles rise in a column the floor's width, not narrowing with the vessel; at a strong flame the floor boils from the start (450 W through 34 cm² is more than convection carries at any bulk temperature); a bubble does not grow as the pressure falls up the column, nor merge"
 		},
 		{
 			"id": "steam_drawn",
@@ -441,7 +441,7 @@
 				"reaction:water_vaporization",
 				"reaction:ice_sublimation"
 			],
-			"text": "Dew on a wall (Stage 441): a ring's condensate is one pool on one side of its glass, the side whose gas holds the more of its vapour, given back only to that side (Stage 591: a wall read at its knots keeps each side's at each knot); it holds on the glass up to one hold a ring (Beysens's coverage of caps of the liquid's angle, sliding at 0.3745 of its capillary length: 108 g/m^2 for water), every drop of a mean size, and what is past it runs at once into its vessel, what it stands in, or the bench's puddle; a ring holds no fast equilibrium of its own (nothing boils on a wall); a ring's frost gives its vapour only by its face; a wall whose heat capacity is off (H7) keeps its temperature and takes no dew",
+			"text": "Dew on a wall (Stage 441): a ring's condensate is one pool on one side of its glass, the side whose gas holds the more of its vapour, given back only to that side (Stage 591: a wall read at its knots keeps each side's at each knot, and since Stage 670 gives each back to its own gas; a floor is still one); it holds on the glass up to one hold a ring (Beysens's coverage of caps of the liquid's angle, sliding at 0.3745 of its capillary length: 108 g/m^2 for water), every drop of a mean size, and what is past it runs at once into its vessel, what it stands in, or the bench's puddle; a ring holds no fast equilibrium of its own (nothing boils on a wall); a ring's frost gives its vapour only by its face; a wall whose heat capacity is off (H7) keeps its temperature and takes no dew",
 			"error": "The hold within some 40 %; drops of one size run all together where real ones grow, merge and slide one at a time; a wall's dew on both its faces at once, rare (a ring colder than the gas on both sides), is pooled on one; a film of a liquid that wets glass (ethanol) runs as it comes, not as a draining film"
 		},
 		{
@@ -551,6 +551,15 @@
 			],
 			"text": "A vessel's wall as two cells and a profile (Stage 591): the rings above are the floor, the wet wall up to the level of what it holds (its liquid's, a dry bed's bulk top, a syringe's gas to its plunger) and the dry wall over it; the glass's temperature along the wall is the fin equation's solution with each wall cell's change a uniform source over its stretch (the glass warming at one rate along a cell), so a wall far from steady has each cell's exact heat and the shape of a uniformly warming fin, not its transient's own (where that shape would leave what the glass touches and holds, clamped to it and the cells' heat given back where there is room, WP3); the split moves when the level is a millimetre off it; what lies on the wall lies at 32 fixed knots, each side's apart (inside and outside: each face gives back only its own side's), a new gain spread by the knots' inside area (a flame's soot by its weights, outside)",
 			"error": "Against the glass's own transient (the fin equation in time over half-millimetre nodes), a wall two minutes into cooling: the wet wall's mean within 0.15 K, the dry wall's 0.4 K cooler, the profile off a node by at most 1.8 K; a cold finger's deposit edge to a knot, about 3 % of the wall's height"
+		},
+		{
+			"id": "glass_cracks",
+			"about": "model",
+			"touches": [
+				"all"
+			],
+			"text": "Glass that cracks (Stage 714): a wall cell's stress the greatest of its steady slab's parabola, a sudden contact's step at the contact temperature (carried and fading over the slab's own time) and its hoop departure along a shell held to its neighbours; its strength its maker's rated quench step in water at 20 °C; a crack a fixed slit, drawn over 0.3 s",
+			"error": "The glass's own transient through its thickness (a slab of nodes) not solved: the onset's fade is its first mode's; the floor and its corner a cell's one temperature, so the hoop term starts half a wave over its foot; the maker's rating read as a quench into 20 °C water, its conditions unstated; one strength a material, no flaw statistics (every DURAN beaker cracks at the same step); a crack does not grow or join others"
 		},
 		{
 			"id": "pour_stream_free",
@@ -943,7 +952,7 @@
 				"kind:stopper"
 			],
 			"text": "A sealed vessel boils while its water goes to steam under a gas that is nearly all steam; a vessel is sealed only at the room's pressure (Stage 28)",
-			"error": "No superheating, no bumping; a flask stoppered while starved (its gas short of an atmosphere) is refused rather than given the vacuum it would have"
+			"error": "No superheating in a sealed vessel (bumping, Stage 802, is an open vessel's); a flask stoppered while starved (its gas short of an atmosphere) is refused rather than given the vacuum it would have"
 		},
 		{
 			"id": "burst_balloon_gas",
@@ -1055,7 +1064,16 @@
 				"kind:vessel"
 			],
 			"text": "What is seen past a flame's hot gas, or a warm or cold vessel's air (Stage 380), is bent by it at its true size (Stage 319): Gladstone and Dale's index from its field's hot column, then a plume carrying the heat its flame gives the air, its energy kept at every height (Heskestad's speed and widths, its contrast solved from its heat, so it falls as it spreads), turbulent as waves about its eddies' frequency carried up with it, standing upright in still air, drawn while it bends light by more than 1e-5 rad, as a pixel is shown, a closed form of the time; a vessel's sides' laminar boundary layer (Squire's integral solution) and a plume carrying the heat its outside gives the air by convection, rising from its top or sinking from a cold one's floor",
-			"error": "Only the bare wall, and the wall through the flame, are moved (a vessel or the burner at the flame's layer, or glass past it, are not); over a vessel its plume rises from the floor as wide as the vessel, not round its sides; Heskestad's far-field laws are taken near a small flame (begun where its light ends, no hotter than 900 K over the room), its mean carrying all its heat (his profiles some 0.75, the rest turbulent); a Bunsen's radiant fraction is a diffusion and a premixed flame's, not measured on one; the turbulence is a band of waves, not eddies of every size; no draught (the room's air still); a vessel's outside a frustum from its foot to its top (a flask's neck and shoulder not followed), its layer laminar and Squire's (some 8 % from the exact solution), its plume Heskestad's turbulent one from its top however weak, its mouth's outflow not yet its own (Stage 369's cloud), a flame's plume and its vessel's added, not merged; at most eight sources drawn; one index for every wavelength (589.3 nm); the flat tier draws none"
+			"error": "Only the bare wall, and the wall through the flame, are moved (a vessel or the burner at the flame's layer, or glass past it, are not); over a vessel its plume rises from the floor as wide as the vessel, not round its sides; Heskestad's far-field laws are taken near a small flame (begun where its light ends, no hotter than 900 K over the room), its mean carrying all its heat (his profiles some 0.75, the rest turbulent); a Bunsen's radiant fraction is a diffusion and a premixed flame's, not measured on one; the turbulence is a band of waves, not eddies of every size; no draught (the room's air still); a vessel's outside a frustum from its foot to its top (a flask's neck and shoulder not followed), its layer laminar and Squire's (some 8 % from the exact solution), its plume Heskestad's turbulent one from its top however weak, its mouth's gas one plume with its outside's (Stage 706), a flame's plume and its vessel's added, not merged; at most eight sources drawn; one index for every wavelength (589.3 nm); the flat tier draws none"
+		},
+		{
+			"id": "mouth_gas",
+			"about": "picture",
+			"touches": [
+				"kind:vessel"
+			],
+			"text": "What an open vessel's mouth sends bends the light past it by its gases' own index (Stage 706): a light gas's plume rising from its top, a heavy one's over its rim and down its sides then sinking from its floor, one plume with its outside's heat, from each gas's measured index or its molecule's measured static polarizability, drawn the less the nearer its weight to the room's air's",
+			"error": "Mercury's, dodecane's and iodine's vapours bend light as the room's air does, mole for mole (no index for them here); a static polarizability a few per cent under its index at 589 nm (carbon dioxide's 6 %); a heavy gas's layer down the sides Squire's and Eckert's for a heated wall, its gas's weight as the heat's, not a falling film's; it sinks from the vessel's floor into the bench, not spreading on it; the room's draughts a design number, not measured; one index for every wavelength (589.3 nm)"
 		},
 		{
 			"id": "flame_blue_emitters",
@@ -1247,6 +1265,15 @@
 			],
 			"text": "On the GPU, pixels whose work a frame cannot hold wait their turn as they are (Stage 382, 464, 495, 511; §12.3): one with no kept rays and one whose rays moved are traced again in turns, a view just come to rest shows the picture carried until each pixel's turn, 32 frames at most, and one whose content alone changed (a liquid's colour, a bath's temperature at each step) is coloured again on its tile's turn, the stride set by the rays' budget, eight frames at most",
 			"error": "A changing vessel seen close shows its content up to seven frames (a twentieth of a second) behind, tile by tile (2 by 32 pixels); at the fitted view, and whenever the changed pixels fit the budget, none waits"
+		},
+		{
+			"id": "heap_first_grain",
+			"about": "picture",
+			"touches": [
+				"all"
+			],
+			"text": "A vessel's sediment is drawn as a sheet over its whole floor from its first grain (Stage 30's level surface): what lies on the floor is a layer, its thickness the only thing that grows (Stage 764 eases a solid tipped in by its volume, the sheet comes in its first frame)",
+			"error": "A first grain of a precipitate, or the start of a heap tipped in, whitens the whole floor of the vessel in one frame; seen at the first view's 2x, 22 of the 23 samples about a 250 mL beaker that move when 20 g of soda is tipped in move in that frame (Stage 764's check holds at most 0.6 of them); known wrong (Stage 764, inbox q547) until the renderer draws a thin sediment as thin"
 		},
 		{
 			"id": "picture_drawn_until_seen",

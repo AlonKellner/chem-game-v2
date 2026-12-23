@@ -3,15 +3,6 @@
 	"id": "sides",
 	"unresolved": 0,
 	"million_samples": 1,
-	"rows": [
-		{
-			"step": 1,
-			"title": "Left to itself",
-			"thing": "split",
-			"frames": 1,
-			"eye": 5.9,
-			"tiles": 20,
-			"owner": "Sep"
-		}
-	]
+	"rows": [],
+	"walked_on": "39c3b46478769d44bfbb6b861b39b7c205d17f20"
 }

@@ -2,6 +2,7 @@ measured after 1400 s of simulated time (1472 steps)
   warnings and dangers:
      988.3 s  warning flask is at 132 kPa: its stopper pops past 138 kPa
      990.6 s  warning stopper popped out of flask at 140 kPa
+    1030.5 s  warning the flask has boiled before and has nothing to start its bubbles (no fresh boiling chip, not stirred): it may bump once it boils (a boiling chip added before it boils, or a stirrer, keeps it boiling smoothly)
     1264.0 s  warning bottle is at 342 kPa: its glass bursts past 401 kPa
     1288.7 s  danger  bottle burst at 403 kPa (130 C): its contents went into the room and onto the floor
     1288.7 s  warning 197.02 g spilled onto the floor: a vessel overflowed, or broke

@@ -1,0 +1,58 @@
+{
+	"format": "chem-bench/2",
+	"note": "Henry's law (GAME_SPEC \u00a713.7, \u00a720, Stage 759; Sander's compilation, 2023, for the ideal): two 100 mL glass gas syringes, capped, at 20 C, each holding 20 g of water: one under carbon dioxide (3.21 mmol, about 60 mL of it left over the water at the room's 101 kPa), one, the control, under 60 mL of air. The carbon dioxide's plunger is put in at the water's surface, the gas all at once under it, and moves out to where the room's pressure holds it. Pushed in and locked, with water's vapour (2.34 kPa at 20 C) taken off each pressure, the carbon dioxide's P V falls as the water takes more and the air's stands.",
+	"seed": 759,
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20,
+		"air_mol": 1000
+	},
+	"items": [
+		{
+			"id": "co2",
+			"kind": "vessel",
+			"glassware": "gas_syringe",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 60,
+			"plunger_ml": 19.6,
+			"at": [
+				24,
+				21
+			],
+			"capped": true,
+			"contents": {
+				"water": {
+					"g": 20.0
+				},
+				"carbon_dioxide": {
+					"mol": 0.00321
+				}
+			},
+			"label": "CO2 over water, capped"
+		},
+		{
+			"id": "ctrl",
+			"kind": "vessel",
+			"glassware": "gas_syringe",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 60,
+			"plunger_ml": 80,
+			"at": [
+				30,
+				21
+			],
+			"capped": true,
+			"contents": {
+				"water": {
+					"g": 20.0
+				}
+			},
+			"label": "air over water (control), capped"
+		}
+	]
+}

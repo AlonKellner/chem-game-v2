@@ -1,0 +1,22 @@
+{
+	"format": "chem-evaluation-run/1",
+	"case": "potassium-chloride-freezing-point",
+	"session": "potassium-chloride-freezing-point.session.json",
+	"readings": [
+		{ "name": "the freezing point's fall at 0.11679 mol/kg", "after": "at equilibrium", "value": "{water celsius} - {strong celsius}",
+		  "measured": 0.4014, "U95": 0.005, "unit": "C",
+		  "from": "Adams's 0.4014 C at 0.11679 mol/kg; U95 0.005 C (1.2 %), the groups' spread at 0.1 N (cases.json)" },
+		{ "name": "the freezing point's fall at 0.05818 mol/kg", "after": "at equilibrium", "value": "{water celsius} - {weak celsius}",
+		  "measured": 0.2031, "U95": 0.0025, "unit": "C",
+		  "from": "Adams's 0.2031 C at 0.05818 mol/kg; U95 1.2 % of it, the same share as at 0.1168 (cases.json gives it only there)" }
+	],
+	"conditions": [
+		{ "what": "the strength found by the interferometer, 0.2 % taken (the paper's stated precision not read): the stronger solution", "set": [ { "file": "bench", "pointer": "/items/1/contents/potassium_chloride_aq/mol" } ], "low": 0.011656, "high": 0.011702 },
+		{ "what": "the same for the weaker solution", "set": [ { "file": "bench", "pointer": "/items/2/contents/potassium_chloride_aq/mol" } ], "low": 0.005806, "high": 0.005830 }
+	],
+	"baseline": {
+		"values": [ 0.4328, 0.2156 ],
+		"how": "the ideal law: i = 2 for a fully dissociated salt, K_f 1.853 K kg/mol (the CRC Handbook): 2 x 1.853 x 0.11679 = 0.4328 C and 2 x 1.853 x 0.05818 = 0.2156 C"
+	},
+	"simplifications": [ "a foam cup in a room at 0 C for the vacuum-jacketed vessel in melting ice; the temperatures are the cups' own, read where the ice and solution have come to balance, not a thermoelement's difference; 100 g of water and 30 g of ice, the masses not printed" ]
+}

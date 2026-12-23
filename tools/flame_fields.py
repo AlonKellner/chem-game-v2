@@ -58,7 +58,8 @@ class Kind:
 SOLVER_SOURCES = ["native/game/src/flame_solve.cpp", "native/game/include/lab/flame_solve.hpp", "native/core/include/chem/math.hpp",
                   "native/core/src/math.cpp"]
 KINDS = {
-    "flame": Kind("flame", "chem_flamegen", "data/flame.json", 300, SOLVER_SOURCES,  # (rungs: some six of the solver's
+    # (Stage 761) 1500, not 300: one version of the solver is 184 rungs now, so 300 held less than two (FLAME_STORE_KEEP)
+    "flame": Kind("flame", "chem_flamegen", "data/flame.json", int(os.environ.get("FLAME_STORE_KEEP", "1500")), SOLVER_SOURCES,  # (rungs: some six of the solver's
                   [*SOLVER_SOURCES, "native/datagen/flamegen.cpp", "native/game/src/flame_solve_data.cpp", "data/flame.json"],  # versions, 90 kB each)
                   "--column", "flame", 40),
     "plume": Kind("plume", "chem_plumegen", "data/drop_plume.json", 60,  # (runs: some three of the solver's versions)

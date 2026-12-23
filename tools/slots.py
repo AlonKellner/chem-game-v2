@@ -86,6 +86,17 @@ QUICK_S = float(os.environ.get("SLOTS_QUICK_S") or 15)
 # (Stage 723, docs/TDD_723_GATES_AWAY.md) where a run with --away goes to GitHub's runners instead of waiting here
 AWAY_S = float(os.environ.get("SLOTS_AWAY_S") or 60)
 AWAY_WAIT_S = float(os.environ.get("SLOTS_AWAY_WAIT_S") or 20)
+# (Stage 778, docs/TDD_778_SLOTS_FAIR.md; the inbox, 2026-12-22 17:31: 4 of 10 slots free while ten runs waited 6-10
+# min, five of them asking 6 slots, smaller runs slipping in ahead) a run queued past STARVE_S is backfilled past by none;
+# a run whose jobs can be cut takes SHARE slots at most, so two of the big ones run at once
+STARVE_S = float(os.environ.get("SLOTS_STARVE_S") or 120)
+SHARE = max(1, int(os.environ.get("SLOTS_SHARE") or SLOTS // 2))
+# (Stage 792, docs/TDD_792_USER_FIRST.md; the inbox, urgent: the user's `make run` waited for slots on a load of 23 and
+# never had them; the user never waits on a build) SLOTS_FIRST=1 (make run, make play-ready: the Makefile sets it): the
+# run's ticket ahead of every other, no refusal, whatever slots are free taken; none free after FIRST_WAIT_S, it runs
+# over the cap, holding none
+FIRST = os.environ.get("SLOTS_FIRST", "") == "1"
+FIRST_WAIT_S = float(os.environ.get("SLOTS_FIRST_WAIT_S") or 10)
 GRACE_S = 60.0  # (Stage 283) a wait past LOCAL_MOST_S kept while the slots are this near
 POLL_S = 0.5
 
@@ -277,10 +288,22 @@ def tree_env(build, env=None):
     return env
 
 
+FILTERED = re.compile(r"(-tc=|-sf=|-ts=|--test-case=| -R )")
+
+
 def history_estimate(history, key):
-    """A run's seconds from its last five runs of the same key (the median), or None."""
-    runs = [h["run_s"] for h in history if h.get("key") == key and h.get("rc") == 0][-5:]
-    return statistics.median(runs) if runs else None
+    """A run's seconds from its last five runs of the same key (the median), or None. (Stage 825) A failed test's run
+    (rc 1) counts: it ran (a session's run of one failing test case is its most common). A filtered test's key not
+    seen (`lab_tests -tc=x`): the median of the last twenty filtered runs of the same binary."""
+    runs = [h["run_s"] for h in history if h.get("key") == key and h.get("rc") in (0, 1)][-5:]
+    if runs:
+        return statistics.median(runs)
+    if key and FILTERED.search(key):
+        head = key.split()[0]
+        runs = [h["run_s"] for h in history if h.get("rc") in (0, 1) and str(h.get("key", "")).split(" ")[0] == head
+                and FILTERED.search(str(h.get("key", "")))][-20:]
+        return statistics.median(runs) if runs else None
+    return None
 
 
 def wait_estimate(holders, free, need, now):
@@ -322,6 +345,23 @@ def with_estimates(runs, history):
             for r in runs]
 
 
+HELD_READERS = ("check_pace.py", "gate_cache.py")  # (Stage 778) their width is SLOTS_HELD's: held to fewer as they are
+
+
+def shared(cmd, need):
+    """(Stage 778) CMD held to SHARE slots (its -j/--jobs cut, or one that reads SLOTS_HELD as it is); None where it
+    cannot be held to fewer."""
+    cut = with_jobs(cmd, need, SHARE)
+    if cut is not None:
+        return cut
+    return list(cmd) if any(str(a).endswith(HELD_READERS) for a in cmd) else None
+
+
+def starved(ahead, now):
+    """(Stage 778) Whether a run queued ahead (AHEAD: [(ticket, entry)]) has waited past STARVE_S: none slips past it."""
+    return any(now - (a.get("asked") or now) > STARVE_S for _, a in ahead)
+
+
 def backfills(est, free, need, ahead_waits):
     """(Stage 283) Whether a run of EST seconds may take NEED of FREE slots before the runs ahead of it: it ends
     before any of them could start (AHEAD_WAITS: each one's wait for its own slots)."""
@@ -338,9 +378,30 @@ def with_jobs(cmd, asked, got):
     return out if cut else None
 
 
-def quick_run(kind, est):
-    """(Stage 541) Whether a run may take one of the places beside the slots: a build or a picture soon done."""
-    return QUICK > 0 and kind in NARROW_KINDS and est is not None and est <= QUICK_S
+# (Stage 825, docs/TDD_825_SHORT_RUNS_FIRST.md; the inbox, 2026-12-22 21:45: 4 s test runs waited 230 s behind wide
+# builds) a short small run, SHORT_SLOTS slots at most and SHORT_S seconds at most by its history, takes a place beside
+# the slots like a quick build, and a free slot ahead of runs waiting long (starved): its wait bounded, theirs by it too
+SHORT_S = float(os.environ.get("SLOTS_SHORT_S") or 30)
+SHORT_SLOTS = int(os.environ.get("SLOTS_SHORT_SLOTS") or 2)
+
+
+# (Stage 866, docs/TDD_866_SHORT_PLACES.md) places of their own for short small runs, beside the slots and the quick
+# places: from 23:42 to 00:42 on 2026-12-23 short runs (2 slots or fewer, 30 s or less) waited 139 s at p90, 4 to 6 of
+# them at once behind two quick places while records' runs held the slots. Each takes at most 2 cores for 30 s on a
+# machine of 12 (10 slots, 2 quick places). SLOTS_SHORT_PLACES=0: none
+SHORT_PLACES = max(0, int(os.environ.get("SLOTS_SHORT_PLACES") or 2))
+
+
+def short_run(need, est):
+    """(Stage 825) Whether a run is short and small: NEED slots and EST seconds."""
+    return est is not None and need <= SHORT_SLOTS and est <= SHORT_S
+
+
+def quick_run(kind, est, need=None):
+    """(Stage 541) Whether a run may take one of the places beside the slots: a build or a picture soon done. (Stage
+    824) Any short small run too."""
+    return QUICK > 0 and est is not None and ((kind in NARROW_KINDS and est <= QUICK_S)
+                                               or (need is not None and short_run(need, est)))
 
 
 def quick_open(d, godots=None):
@@ -401,6 +462,8 @@ class Slots:
         self.held = []
 
     def files(self, quick=False):
+        if quick == "short":  # (Stage 866)
+            return [os.path.join(self.d, f"short.{i}") for i in range(SHORT_PLACES)]
         return [os.path.join(self.d, f"quick.{i}") for i in range(QUICK)] if quick else [
             os.path.join(self.d, f"slot.{i}") for i in range(SLOTS)]
 
@@ -446,10 +509,14 @@ class Slots:
         out = []
         hd = os.path.join(self.d, "holders")
         for f in os.listdir(hd):
+            if f.endswith(".tmp"):
+                continue  # (Stage 856: one being written)
             h = read_json(os.path.join(hd, f))
             if h and alive(h.get("pid")):
                 out.append(h)
-            elif h is not None:
+            elif h is not None or not alive(pid_of(f)):
+                # (Stage 856) an empty or broken one whose name's process is gone: its run died as it began (three
+                # such were left from 21:54 and 22:36 on 2026-12-22); one being written by a live process is kept
                 try:
                     os.unlink(os.path.join(hd, f))
                 except OSError:
@@ -460,10 +527,15 @@ class Slots:
         qd = os.path.join(self.d, "queue")
         out = []
         for f in sorted(os.listdir(qd)):
+            if f.endswith(".tmp"):
+                continue  # (Stage 856: one being written)
             q = read_json(os.path.join(qd, f))
             if q and alive(q.get("pid")):
                 out.append((f, q))
-            else:
+            elif q is not None or not alive(pid_of(f)):
+                # (Stage 856) only a ticket whose process is gone. One read while its writer still wrote it was empty,
+                # and was taken away here: its waiter, no longer in the queue, waited for ever where nothing refuses it
+                # (LOCAL=only: 8 h 39 min, 2026-12-22)
                 try:
                     os.unlink(os.path.join(qd, f))
                 except OSError:
@@ -487,9 +559,36 @@ def log(entry):
         f.write(json.dumps(entry, sort_keys=True) + "\n")
 
 
-def refuse(what, why, hint):
+# (Stage 883) the same key refused this often in AGAIN_S here: a loop asking again, told plainly
+AGAIN_S, AGAIN_N = 600.0, 3
+
+
+def refused_again(hist, key, worktree, now):
+    """(Stage 883) How many times KEY was refused here (WORKTREE's) in the last AGAIN_S, this one not counted."""
+    return sum(1 for h in hist if h.get("key") == key and h.get("worktree") == worktree and h.get("rc") == 75
+               and h.get("refused") and now - h.get("at", 0) <= AGAIN_S)
+
+
+def plainly(name, est, kind, most, again):
+    """(Stage 883) Why asking again does not help, where it does not: the run alone past MOST (it is refused at any
+    wait), or the same run refused AGAIN times already in ten minutes; "" otherwise. Watch, 2026-12-23: 102 refusals
+    an hour, nearly all scripts asking again each minute (s720-alum: 15 times, for a run of 475 s)."""
+    if kind != "build" and est and est > most:
+        return (f"{name} never starts here: the run alone is about {est:.0f} s, over LOCAL_MOST_S ({most:.0f} s), "
+                "whatever the wait; asking again does not help")
+    if again + 1 >= AGAIN_N:
+        return (f"{name} refused {again + 1} times here in {AGAIN_S / 60:.0f} min; asking again does not help: the "
+                "machine is full")
+    return ""
+
+
+def refuse(what, why, hint, plain=""):
     print(f"!! slots: {what} {why}: more than LOCAL_MOST_S ({MOST_S:.0f} s) of this machine "
           f"(docs/WORKFLOW.md \"Local runs\").", file=sys.stderr)
+    if plain:  # (Stage 883) the remote line alone, no other way offered first
+        print(f"!! slots: {plain}. Run it on GitHub's runners: "
+              f"{hint or 'tools/remote.py (make remote-check, make remote)'}", file=sys.stderr)
+        return 75
     print(f"!! slots: on GitHub's runners instead: {hint or 'tools/remote.py (make remote-check, make remote)'}; "
           "or LOCAL=only REASON='...' when it must run here", file=sys.stderr)
     return 75
@@ -550,6 +649,8 @@ def run(argv):
         print("!! slots: LOCAL=only needs REASON='why this must run on this machine'", file=sys.stderr)
         return 2
     need = max(1, min(int(opts["slots"] or SLOTS // 2), SLOTS))
+    if need > SHARE and (cut := shared(cmd, need)) is not None:  # (Stage 778) half the slots at most
+        cmd, need, opts["slots"] = cut, SHARE, str(SHARE)
     name = opts["name"] or " ".join(cmd)[:80]
     key = name
     s = Slots()
@@ -574,15 +675,17 @@ def run(argv):
     asked = int(opts["slots"] or SLOTS // 2)
     narrows = opts["kind"] in NARROW_KINDS and with_jobs(cmd, asked, 1) is not None
     least = min(need, LEAST) if narrows else need
-    quick, got, in_quick, looked, is_open = quick_run(opts["kind"], est), 0, False, 0.0, False
-    ticket = f"{time.time():.6f}-{os.getpid()}"
+    quick, got, in_quick, looked, is_open = quick_run(opts["kind"], est, need), 0, False, 0.0, False
+    ticket = ("0-" if FIRST else "") + f"{time.time():.6f}-{os.getpid()}"  # (Stage 792: "0-" sorts before every time)
+    if FIRST:
+        least = 1
     qpath = os.path.join(s.d, "queue", ticket)
-    with open(qpath, "w") as f:
-        json.dump({"pid": os.getpid(), "name": name, "slots": need, "least": least, "asked": time.time(),
-                   "kind": opts["kind"], "estimate": est}, f)
+    asked_q = {"pid": os.getpid(), "name": name, "slots": need, "least": least, "asked": time.time(), "kind": opts["kind"],
+               "estimate": est}
+    write_holder(qpath, asked_q)  # (Stage 856) whole: a reader never sees it empty
     t0 = time.time()
-    exempt = local in EXEMPT
-    wait0 = 0.0
+    exempt = local in EXEMPT or FIRST
+    over = False  # (Stage 792) the user's run, over the cap    wait0 = 0.0
     try:
         ahead = [q for f, q in s.queue() if f < ticket]
         hs = s.holders()
@@ -602,18 +705,27 @@ def run(argv):
                  "worktree": os.path.basename(ROOT)})
             return refuse(name, f"would take about {long_by / 60:.1f} min here (a wait of {wait0:.0f} s for "
                                 f"{least} slots" + (f", then about {est:.0f} s" if est and opts["kind"] != "build" else "")
-                                + f"; held: {held_text(hs, hist, time.time())})", opts["hint"])
+                                + f"; held: {held_text(hs, hist, time.time())})", opts["hint"],
+                          plainly(name, est, opts["kind"], most, refused_again(hist, key, os.path.basename(ROOT), t0)))
         said = False
         while True:
             q = s.queue()
             mine = [i for i, (f, _) in enumerate(q) if f == ticket]
+            if not mine:  # (Stage 856) its ticket gone (taken by a tool from before 856): put back, in its place
+                write_holder(qpath, asked_q)
+                q = s.queue()
+                mine = [i for i, (f, _) in enumerate(q) if f == ticket]
             at_head = bool(q) and q[0][0] == ticket
             got = s.try_take(need, least) if at_head else 0
             if got:
                 break
+            if FIRST and time.time() - t0 > FIRST_WAIT_S:
+                over = True
+                print(f"slots: {name}: the user's own run: over the cap, no slot held (SLOTS_FIRST)", file=sys.stderr, flush=True)
+                break
             # (Stage 283) a short run takes slots the runs ahead cannot use yet, if it ends before any of them could
             # start (each one's wait from what holds the slots now): it delays none of them
-            if not at_head and mine and est is not None:
+            if not at_head and mine and est is not None and (short_run(need, est) or not starved(q[:mine[0]], time.time())):
                 hs = with_estimates(s.holders(), hist)
                 free = s.free_count()
                 ahead_waits = [wait_estimate(hs, free, a.get("least") or a["slots"], time.time()) for _, a in q[:mine[0]]]
@@ -627,6 +739,14 @@ def run(argv):
                     is_open, looked = quick_open(s.d), time.time()
                 got = (s.try_take(need, 1 if narrows else need, quick=True)
                        if is_open and (not opts["build"] or tree_free(opts["build"], s.d)) else 0)
+                if got:
+                    in_quick = True
+                    break
+            # (Stage 866) a short small run: a place of its own when the quick places are full
+            if quick and short_run(need, est) and s.free_count(quick="short") >= need:
+                if time.time() - looked > 2:
+                    is_open, looked = quick_open(s.d), time.time()
+                got = s.try_take(need, need, quick="short") if is_open else 0
                 if got:
                     in_quick = True
                     break
@@ -649,7 +769,8 @@ def run(argv):
                      "rc": 75, "refused": "waited too long", "wait_est": round(min(wait0, 1e6), 1),
                      "worktree": os.path.basename(ROOT)})
                 return refuse(name, f"waited {waited:.0f} s for slots (held: {held_text(hs, hist, time.time())})",
-                              opts["hint"])
+                              opts["hint"], plainly(name, None, opts["kind"], most,
+                                                    refused_again(hist, key, os.path.basename(ROOT), time.time())))
             time.sleep(POLL_S)
     except Away as e:
         gone = str(e)
@@ -666,11 +787,13 @@ def run(argv):
                                                     "wait_est": round(min(wait0, 1e6), 1), "worktree": os.path.basename(ROOT)})
     wait_s = time.time() - t0
     hpath = os.path.join(s.d, "holders", f"{os.getpid()}.json")
-    with open(hpath, "w") as f:
-        # (a place's: no slots, as a tool from before Stage 541 adds them up)
-        json.dump({"pid": os.getpid(), "name": name, "slots": 0 if in_quick else got, "places": got if in_quick else 0,
-                   "started": time.time(), "estimate": est and est * need / got, "kind": opts["kind"]}, f)
-    if got < need:
+    # (a place's: no slots, as a tool from before Stage 541 adds them up; Stage 856: written whole, so a run that dies
+    # as it is written leaves no empty file: 22:36's two, below, were)
+    write_holder(hpath, {"pid": os.getpid(), "name": name, "slots": 0 if in_quick else got, "places": got if in_quick else 0,
+                         "started": time.time(), "estimate": est and est * need / max(got, 1), "kind": opts["kind"]})
+    # (Stage 834: a SLOTS_FIRST run over the cap holds none: it divided by zero, and every train's recheck and the
+    # user's own `make run` with it failed whenever every slot was held, 12-22 22:36)
+    if got < need and not over:
         cmd = with_jobs(cmd, asked, got)
         print(f"slots: {name}: starts on {got} (asked {need}): no wait for the rest", file=sys.stderr, flush=True)
     tree = None
@@ -1090,11 +1213,24 @@ GPU_QUIET_MOST_S = float(os.environ.get("SLOTS_GPU_QUIET_MOST_S") or 600)
 GPU_END_GRACE_S = 30.0  # past its limit: ended (SIGTERM), then killed this long after
 
 
+def pid_of(name):
+    """(Stage 856) The process a queue ticket's or a holder's file name ends with ("<time>-<pid>", "<pid>.json"); 0: none."""
+    m = re.search(r"-?(\d+)(\.json)?$", name)
+    return int(m.group(1)) if m else 0
+
+
 def write_holder(path, h):
     tmp = f"{path}.{os.getpid()}.tmp"
-    with open(tmp, "w") as f:
+    for _ in range(5):  # (Stage 856) a tool from before 856 takes an empty file it reads, a temporary one too: again
+        with open(tmp, "w") as f:
+            json.dump(h, f)
+        try:
+            os.replace(tmp, path)
+            return
+        except FileNotFoundError:
+            continue
+    with open(path, "w") as f:
         json.dump(h, f)
-    os.replace(tmp, path)
 
 
 def quiet_start(quiet, others, now=time.time, sleep=time.sleep, most=None):
@@ -1506,6 +1642,20 @@ def free_cores_self_test():
         assert other.try_take(SLOTS - 4) and ask("build", 100, "200") == (0, ["4", "4"])
         assert ask("test", 1)[0] == 75                              # (a test waits for its width)
         other.release()
+        # (Stage 866) every slot and quick place held: a short small run takes a place of its own; a longer one waits
+        if QUICK and SHORT_PLACES >= 2 and quick_open(d):
+            quick_held = Slots(d)
+            assert other.try_take(SLOTS) and quick_held.try_take(QUICK, quick=True)
+            r = subprocess.run([sys.executable, "-I", os.path.abspath(__file__), "run", "--slots", "2", "--kind", "test",
+                                "--name", "short", "--estimate", "5", "--most", "60", "--", sys.executable, "-I", say,
+                                "-j", "2"], env=dict(env, SLOTS_WAIT_MOST_S="8"), capture_output=True, text=True)
+            assert r.returncode == 0, (r.returncode, r.stderr[-300:])
+            r = subprocess.run([sys.executable, "-I", os.path.abspath(__file__), "run", "--slots", "2", "--kind", "test",
+                                "--name", "long", "--estimate", "40", "--most", "60", "--", sys.executable, "-I", say,
+                                "-j", "2"], env=dict(env, SLOTS_WAIT_MOST_S="3"), capture_output=True, text=True)
+            assert r.returncode == 75, (r.returncode, r.stderr[-300:])
+            quick_held.release()
+            other.release()
         assert other.try_take(SLOTS - 2) and ask("build", 16, "18")[0] == 75  # under LEAST, and not soon done
         if QUICK and quick_open(d):                                 # (a game open on this machine: closed)
             assert ask("build", 1) == (0, [str(QUICK), str(QUICK)])
@@ -1516,7 +1666,106 @@ def free_cores_self_test():
         other.release()
 
 
+def self_test_778():
+    now = 1000.0
+    assert not starved([("t", {"asked": now - 30})], now) and starved([("t", {"asked": now - 30}), ("u", {"asked": now - 200})], now)
+    assert not starved([], now) and not starved([("t", {})], now)
+    assert shared(["ctest", "-j", "6"], 6) == ["ctest", "-j", str(SHARE)]
+    assert shared(["python3", "-I", "tools/check_pace.py", "--hold", "t"], 6) == ["python3", "-I", "tools/check_pace.py", "--hold", "t"]
+    assert shared(["make", "x"], 6) is None
+
+
+def self_test_792():
+    """(Stage 792) A run with SLOTS_FIRST=1 runs at once though every slot is held and a run waits ahead of it."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        env = dict(os.environ, SLOTS_DIR=d, LOCAL_SLOTS="2", SLOTS_QUICK="0", LOCAL="", SLOTS_HELD="", SLOTS_FIRST_WAIT_S="1")
+        me = [sys.executable, "-I", os.path.abspath(__file__), "run", "--slots", "2", "--kind", "test", "--name"]
+        hold = subprocess.Popen(me + ["hold", "--", sys.executable, "-c", "import time; time.sleep(6)"], env=env)
+        time.sleep(1.5)
+        t0 = time.time()
+        r = subprocess.run(me + ["first", "--estimate", "3", "--", sys.executable, "-c", "print('ran')"], env=dict(env, SLOTS_FIRST="1"),
+                           capture_output=True, text=True, timeout=30)
+        took = time.time() - t0
+        hold.wait()
+        assert r.returncode == 0 and "ran" in r.stdout and took < 4.5, (r.returncode, r.stdout, r.stderr, took)
+        assert "over the cap" in r.stderr, r.stderr
+
+
+def self_test_856():
+    """(Stage 856) A ticket or a holder being written (empty) is not taken while its process lives; a dead one's is; a
+    waiter whose ticket was taken puts it back and runs."""
+    import tempfile
+    assert pid_of("1797999.123456-4242") == 4242 and pid_of("0-1797999.1-77") == 77 and pid_of("315.json") == 315
+    assert pid_of("x") == 0
+    with tempfile.TemporaryDirectory() as d:
+        s = Slots(d)
+        qd, hd = os.path.join(d, "queue"), os.path.join(d, "holders")
+        os.makedirs(qd, exist_ok=True)
+        os.makedirs(hd, exist_ok=True)
+        dead = subprocess.Popen([sys.executable, "-c", "pass"])
+        dead.wait()
+        for p in (os.path.join(qd, f"1.0-{os.getpid()}"), os.path.join(hd, f"{os.getpid()}.json"), os.path.join(qd, f"2.0-{dead.pid}"),
+                  os.path.join(hd, f"{dead.pid}.json")):
+            open(p, "w").close()  # (empty: being written, or its writer died)
+        assert s.queue() == [] and s.holders() == []
+        assert sorted(os.listdir(qd)) == [f"1.0-{os.getpid()}"], os.listdir(qd)
+        assert sorted(os.listdir(hd)) == [f"{os.getpid()}.json"], os.listdir(hd)
+    with tempfile.TemporaryDirectory() as d:
+        # a waiter's ticket taken from under it (as a tool from before 856 did): it is put back, and the run runs
+        env = dict(os.environ, SLOTS_DIR=d, LOCAL_SLOTS="2", SLOTS_QUICK="0", LOCAL="only", REASON="test", SLOTS_HELD="")
+        env.pop("SLOTS_FIRST", None)
+        me = [sys.executable, "-I", os.path.abspath(__file__), "run", "--slots", "2", "--kind", "test", "--name"]
+        hold = subprocess.Popen(me + ["hold", "--", sys.executable, "-c", "import time; time.sleep(4)"], env=env)
+        time.sleep(1.5)
+        waiter = subprocess.Popen(me + ["waiter", "--", sys.executable, "-c", "print('ran')"], env=env, stdout=subprocess.PIPE,
+                                  stderr=subprocess.PIPE, text=True)
+        got = []
+        for _ in range(50):
+            got = [f for f in os.listdir(os.path.join(d, "queue")) if not f.endswith(".tmp")]
+            if got:
+                break
+            time.sleep(0.1)
+        assert got, "the waiter never queued"
+        for f in got:
+            os.unlink(os.path.join(d, "queue", f))
+        out, err = waiter.communicate(timeout=40)
+        hold.wait()
+        assert waiter.returncode == 0 and "ran" in out, (waiter.returncode, out, err)
+
+
+def self_test_883():
+    now = 10000.0
+    h = [{"key": "k", "worktree": "w", "rc": 75, "refused": "x", "at": now - 60},
+         {"key": "k", "worktree": "w", "rc": 75, "refused": "x", "at": now - 300},
+         {"key": "k", "worktree": "w", "rc": 75, "refused": "x", "at": now - 900},  # (over ten minutes ago)
+         {"key": "k", "worktree": "v", "rc": 75, "refused": "x", "at": now - 60},  # (another worktree's)
+         {"key": "k", "worktree": "w", "rc": 0, "at": now - 30}]  # (one that ran)
+    assert refused_again(h, "k", "w", now) == 2 and refused_again(h, "j", "w", now) == 0
+    assert "never starts here" in plainly("t", 475.0, "test", 300.0, 0)  # (s720-alum's: refused at any wait)
+    assert plainly("t", 475.0, "build", 300.0, 0) == ""  # (a build's length is a guess: its cache's hits)
+    assert plainly("t", 100.0, "test", 300.0, 1) == ""
+    assert "refused 3 times" in plainly("t", 100.0, "test", 300.0, 2)
+    import io
+    import contextlib
+    err = io.StringIO()
+    with contextlib.redirect_stderr(err):
+        assert refuse("t", "would take", "make remote-check LTC='x'", plainly("t", 475.0, "test", 300.0, 0)) == 75
+    assert "asking again does not help" in err.getvalue() and "make remote-check LTC='x'" in err.getvalue()
+    assert "LOCAL=only" not in err.getvalue()
+
+
 def self_test():
+    # (Stage 861, docs/TDD_861_SLOTS_TEST_APART.md) the caller's ways of asking are not the tests': a train's recheck runs
+    # its scripts with SLOTS_FIRST=1 (Stage 795), which let free_cores' test run take what was free (five rechecks failed
+    # on it, 2026-12-22 to 23, 856's among them)
+    for k in ("SLOTS_FIRST", "SLOTS_WAIT_MOST_S"):
+        os.environ.pop(k, None)
+    self_test_883()
+    self_test_856()
+    self_test_778()
+    self_test_792()
+    os.environ["SLOTS_SHARE"] = str(SLOTS)  # (Stage 778) the cases before it, with a run's whole width
     import tempfile
     # a build's estimate: its objects' last times over the cores, the longest at least; an unknown one the median
     log_ = {"a.o": 10.0, "b.o": 20.0, "c.o": 30.0}
@@ -1528,6 +1777,13 @@ def self_test():
     # the history: the median of the last five passes of the same key
     h = [{"key": "k", "run_s": t, "rc": 0} for t in (100, 1, 2, 3, 4, 5)] + [{"key": "k", "run_s": 999, "rc": 2}]
     assert history_estimate(h, "k") == 3 and history_estimate(h, "other") is None
+    # (Stage 825) a failed test's run counts; a filtered key not seen: the binary's filtered runs
+    h = [{"key": "lab_tests -tc=a*", "run_s": 4, "rc": 1}, {"key": "lab_tests -tc=b*", "run_s": 6, "rc": 0},
+         {"key": "lab_tests", "run_s": 300, "rc": 0}]
+    assert history_estimate(h, "lab_tests -tc=a*") == 4 and history_estimate(h, "lab_tests -tc=new*") == 5
+    assert history_estimate(h, "lab_tests -x") is None
+    assert short_run(2, 20) and not short_run(3, 20) and not short_run(1, 31) and not short_run(1, None)
+    assert quick_run("test", 20, 1) == (QUICK > 0) and not quick_run("test", 20) and not quick_run("test", 40, 1)
     # the wait: none with enough free; else until enough holders end
     assert wait_estimate([], 4, 4, 0) == 0.0
     hs = [{"slots": 4, "started": 0, "estimate": 100}, {"slots": 4, "started": 0, "estimate": 300}]
@@ -1569,7 +1825,7 @@ def self_test():
     with tempfile.TemporaryDirectory() as d:
         os.makedirs(os.path.join(d, "queue"))
         os.makedirs(os.path.join(d, "holders"))
-        env = dict(os.environ, SLOTS_DIR=d)
+        env = dict(os.environ, SLOTS_DIR=d, SLOTS_QUICK="0")  # (Stage 825: no places beside)
         for k in ("SLOTS_HELD", "LOCAL", "SLOTS_WAIT_MOST_S"):
             env.pop(k, None)
         held = Slots(d)

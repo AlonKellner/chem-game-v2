@@ -85,6 +85,7 @@ auto Lab::Impl::start_pour(int thing, int over, bool inverted, std::string &why)
 	x.owed_m3 = x.drips_m3_s = x.streams_m3_s = 0.0;
 	x.owed_began = -1;
 	forget(x.id, "cap"); // the cap it has now is another control (Stage 28)
+	warn_pour_shock(x, t); // (Stage 714) warned, never refused
 	return true;
 }
 

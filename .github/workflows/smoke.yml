@@ -18,7 +18,7 @@ on:
         type: string
         default: macos
   push:
-    branches: ["smoke/**"]  # (Stage 275: main's from verify-main.yml once main is quiet, not after every land)
+    branches: ["smoke/**"]  # (Stage 893: main's from platforms.yml, every six hours; macOS's from verify-main.yml)
 
 concurrency:
   group: smoke-${{ github.ref }}-${{ inputs.os || 'push' }}

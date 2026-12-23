@@ -469,6 +469,49 @@ row of a vessel's spectra, as it reads every other medium's.
 **Water's own boiling** is the table's (GAME_SPEC §8): the floor's boiling point is the table's saturation at the
 pressure there, the room's plus ρ g h, lowered by the solution's water activity.
 
+## Boiling over (Stage 768)
+
+How far a boiling liquid swells with its own vapour (GAME_SPEC §11 Boiling over), `data/boiling.json`'s
+`drift_flux`, read 2026-12-22 (standard results of two-phase flow, quoted in every text on it: Wallis, *One-dimensional
+Two-phase Flow*, 1969, ch. 4 and 9; Collier and Thome, *Convective Boiling and Condensation*, 3rd ed., 1994, §2.3).
+
+- **The drift flux**: Zuber and Findlay, "Average volumetric concentration in two-phase flow systems", *J. Heat
+  Transfer* 87 (1965) 453–468: the vapour's share of the volume is a = j_g / (C0 j + v_gj), j the mixture's volumetric
+  flux; where the liquid is still (a pool boiling, its liquid not flowing through), j = j_g. **c0 = 1.2**, their
+  distribution parameter for a round tube.
+- **A bubbly flow's drift**, **bubbly = 1.53**: v_gj = 1.53 (g σ Δρ / ρ_l²)^¼, Harmathy, "Velocity of large drops and
+  bubbles in media of infinite or restricted extent", *AIChE J.* 6 (1960) 281–288, the coefficient Zuber and Findlay
+  take for churn-turbulent bubbly flow: water at 100 °C, 0.240 m/s.
+- **A slug's**, **slug = 0.35**: a long bubble filling a vertical tube rises at 0.35 sqrt(g D) through still liquid,
+  Dumitrescu (*ZAMM* 23, 1943, 139–149: 0.351) and Davies and Taylor (*Proc. R. Soc. A* 200, 1950, 375–390: 0.328,
+  read as 0.35 in Wallis's eq. 9.2): 0.17 m/s in a 25 mm tube. The game's drift is the faster of the two, a bubbly
+  flow's in all but the widest of its vessels (a slug's passes it in a bore over 48 mm).
+
+## Bumping (Stage 802)
+
+Water held from boiling in its bulk, and its burst (GAME_SPEC §11 Bumping), `data/boiling.json`'s `bumping`, read
+2026-12-22.
+
+- **How far over its boil it stands**, **held_k = 7**: H. Chang, *The Myth of the Boiling Point*, its degassed-water
+  experiments (sites.hps.cam.ac.uk/boiling/degassed_desc.htm): water boiled and cooled in clean glass "easily" reaches
+  107-108 °C, stands at 105-106 °C without bubbling, and bumps violently; after De Luc's, whose water degassed by weeks of
+  shaking reached 112.2 °C (DeLuc_boiling.htm). A demonstration, not a paper: the one measurement of water in glass found.
+  With a fresh boiling chip or a stirrer it holds 1-5 K (Ferrari et al., *Molecules* 20 (2015) 21672, organics: quartz
+  chips 1-2 K, a stir bar 2-5 K): the game's floor then nucleates as before (its own Hsu onset), not held.
+- **Its air's share for a nucleus**, **air_sites = 0.74**: Steinke and Kandlikar, *Int. J. Heat Mass Transfer* 47
+  (2004), water in copper channels at one atmosphere: at 8.0 ppm of dissolved oxygen it nucleated early (a wall at
+  90.5 °C), at 5.4 and 1.8 ppm not until 100 °C; of 9.09 mg/L at saturation at 20 °C (Benson and Krause, *Limnol.
+  Oceanogr.* 29 (1984) 620): between 0.59 and 0.88, the middle taken. Boiling strips it: at 100 °C water holds about
+  1e-5 of the air its steam carries (Battino, Rettich and Tominaga, *J. Phys. Chem. Ref. Data* 13 (1984) 563, Table 58),
+  so a liquid boiled is degassed (no time is taken for it: none was found). Boiling chips are spent once boiled and cooled
+  (Nichols, *Organic Chemistry Lab Techniques*, §1.4B: "Boiling stones cannot be reused").
+- **How long its superheat takes to boil off**, **diffusivity_m2_s = 1.68e-7**: a bubble in a superheated liquid grows
+  as R = 2 sqrt(3/π) Ja sqrt(α t), its heat drawn from the liquid about it (Plesset and Zwick, "The growth of vapor
+  bubbles in superheated liquids", *J. Appl. Phys.* 25 (1954) 493-500), Ja = ρ_l c ΔT / (ρ_v L); the burst lasts as long
+  as one takes to grow to half the liquid's depth. α = k / (ρ c) of water at 100 °C and one atmosphere: k = 0.6791 W/m·K
+  (Huber et al., IAPWS 2011, *J. Phys. Chem. Ref. Data* 41 (2012) 033102), ρ = 958.4 kg/m³ and c = 4216 J/kg·K (IAPWS-95,
+  NIST Chemistry WebBook): 1.68e-7 m²/s.
+
 ## Nickel sulfate (Stage 47)
 
 Green nickel sulfate in solution, `nickel_sulfate_aq`: the second coloured liquid, for a column that holds two apart
@@ -913,6 +956,28 @@ layer grows up the whole wall), the floor's base as a disc facing down, and radi
 emittance; heat crosses half its glass's thickness to either side, in series with what it touches. A vessel whose
 wall species has no conductivity or no emittance (the foam cup's polystyrene, until its own are sourced) keeps the
 bench's `loss`, shared by its rings' outsides.
+
+## Glass that cracks (Stage 714)
+
+A wall's thermal stress is its material's stiffness `E α / (1 − ν)` times a surface's departure from what the glass
+about it holds it at (`lab/shock.hpp`, GAME_SPEC §6 "Glass that cracks"); it cracks at its strength. The strength is
+the maker's rated step read at the maker's own conditions: a quench into water, the glass's surface taken at once to
+the contact temperature of the two, the step's share `e_w / (e_m + e_w)` of their effusivities `e = √(k ρ c)` (water's
+at 20 °C, the solvent's table). Held at those conditions by `measured: DURAN's glass cracks at the 100 K step its
+maker rates it to, quenched in water at 20 C (Stage 714)`.
+
+| What | Value | Source | Held by |
+|---|---|---|---|
+| Borosilicate 3.3's stiffness | E 63 GPa, ν 0.20, α 3.3 × 10⁻⁶/K (`data/walls.json`, `shock`) | SCHOTT, DURAN technical details (read 2026-12-22): E 63 × 10³ N/mm², Poisson number 0.20, α(20 °C; 300 °C) per DIN ISO 7991. Confidence: a datasheet's | the DURAN test |
+| Borosilicate 3.3's rated step | 100 K, in water at 20 °C: a strength of 13.5 MPa | DWK Life Sciences, DURAN technical information (2015, version 5.2.2): "a feature of DURAN® is its high thermal shock resistance up to ΔT = 100 K ... influenced by wall thickness and product geometry"; read as ISO 718's quench into water (its bath 0 to 27 °C). Confidence: a maker's rating, its conditions unstated | the DURAN test |
+| Porcelain's stiffness | E 104 GPa, α 4.9 × 10⁻⁶/K (25 to 1000 °C) | CoorsTek, Ceramic material properties (2008), the porcelain column; its modulus of rupture, 130 MPa, over the strength its step gives (62 MPa) | the materials test |
+| Porcelain's ν and rated step | 0.22; 300 K in water | **Estimated (stand-in)**: the sheet gives porcelain neither; its neighbours', the aluminas' 0.22 and mullite's water-quench step (NOTE 3) | the materials test |
+| Soda-lime glass | E 72 GPa, α 9.1 × 10⁻⁶/K, 2.5 g/cm³, 1.0 W/(m K); ν, its heat capacity and its strength borosilicate's (**stand-in**): cracks at about 31 K in water | DWK's table of technical glasses (α, density); Wikipedia, Soda–lime glass (E after Seward and Vascott 2005; k 0.7 to 1.3, Janssen and Warmoeskerken 2006) | the materials test |
+| Fused silica | E 71.7 GPa, ν 0.17, α 5.5 × 10⁻⁷/K, 2.203 g/cm³, 1.3 W/(m K), 754 J/(kg K); its strength borosilicate's (**stand-in**): cracks at about 550 K in water | Wikipedia, Fused quartz, list of physical properties (uncited there). Confidence: typical handbook values | the materials test |
+| A crack's slit | 0.1 mm by 2 cm, discharge coefficient 0.61, drawn over 0.3 s; warned at half the strength | Chosen for the game (`design`); the coefficient a sharp-edged orifice's (Stage 27) | `shock: a crack's slit lets out by its head` |
+
+Every shelf item is borosilicate still (a crucible porcelain): soda-lime and fused silica are kinds a later stage may
+give a vessel.
 
 ## Glass and stoppers under pressure (Stage 28)
 
@@ -3033,6 +3098,30 @@ rising from its top as wide as its top (sinking from its floor as wide as its fo
 warm vessel's plume carries the heat its outside gives the air ...` (read back from what it bends within 3 %), and in
 the game a beaker over a Bunsen's sides to the walls' law at their mean temperature within a tenth.
 
+## A mouth's gas (Stage 706)
+
+A gas leaving an open vessel's mouth bends the light that passes through it by its own index, as a flame's hot gas does
+by its heat's (GAME_SPEC §12.5). Each gas's molar refractivity, (n - 1) times its molar volume, is the same at any
+temperature and pressure (Gladstone and Dale's), so one number a gas serves every room.
+
+| Gas | n - 1 at 0 C, 1 atm, 589.3 nm | Source |
+|---|---|---|
+| nitrogen, oxygen, hydrogen, methane | 298, 271, 132, 444 (x 1e-6) | Particle Data Group 2023, from Kaye and Laby 2.5.7 |
+| carbon dioxide | 449e-6 | Bideau-Mehu et al. 1973, Opt. Commun. 9, 432 (its dispersion formula at 589.3 nm) |
+| ammonia | 376.6e-6 | C. and M. Cuthbertson 1914, Phil. Trans. R. Soc. A 213, 1 |
+| steam, ethanol, acetone, cyclohexane, propane, butane, methanol, 2-propanol | from the static polarizability | NIST CCCBDB's experimental polarizabilities (Olney et al. 1997; Gussoni et al. 1998; Gray and Gubbins 1984; the CRC Handbook) |
+
+- A polarizability gives n - 1 = 2 pi N alpha (Lorentz and Lorenz's, a dilute gas): a static polarizability is a few per
+  cent under the index at 589 nm (carbon dioxide's 6 % under its measured index).
+- Mercury's, dodecane's and iodine's vapours have neither here: they bend light as the room's air does, mole for mole
+  (GAME_SPEC §20). Iodine's is drawn by its colour already.
+- The room's air from its gases' indices (nitrogen's, oxygen's, argon taken as air) is Edlen's standard air's within 1 %
+  (the gate's test).
+- A heavy gas over a vessel's rim runs down its sides as a laminar layer of its weight: Squire's thickness (Stage 380) and
+  Eckert's air speed across it, u_x = 5.17 nu (0.952 + Pr)^(-1/2) Gr_x^(1/2) / x (Holman), which with that thickness
+  carries up exactly the heat its wall gives (the gate's test, within 1 %).
+- A still room's draughts, 5 cm/s (design): a gas whose weight would move it slower is drawn the less, none at none.
+
 ## A flame under a floor (Stage 320)
 
 **A cold floor's quench layer (calibrated).** No flame lives within a little of a cold wall: the wall takes its heat
@@ -4226,6 +4315,28 @@ drops). Design: one hold a ring, its drops all of a mean size (no size distribut
 the side the condensate is on (the face whose gas holds the most of its vapour), into the vessel or what it stands
 in, or to the bench's puddle.
 
+## A wet wall dries (Stage 670)
+
+Dew leaves glass at the coefficient that laid it (Stage 425's analogy on Churchill and Chu's vertical wall), held here to
+a wall whose evaporation was weighed. Read 2026-12-21, the figures by eye from the scanned page.
+
+**A wetted wall in still air (measured).** T. Tsuchikawa, T. Ohsawa, A. Mizutani and A. Miyano, "Measurement of local
+vapor transfer from the vertical wetted surface" (AIVC airbase 4338, aivc.org): a wall 1.8 m high and 1 m wide of sixteen
+strips of wet filter paper on aluminium, each fed and its loss read apart, in a guard box at 20 °C and 35 % RH, air under
+0.1 m/s. The coefficient is the evaporation over the area and the vapour pressures' difference.
+
+- *Fig. 6*, a strip each: with the wall cooler (its case "Ts = Ta − 5") the air falls, and the top strip, which it meets
+  first, gives 13.2 g/(m² h mmHg); with it warmer ("+10") the bottom strip gives 15.2. Such a strip has nothing up its
+  flow: it is a wall 11 cm high, a beaker's height.
+- *Fig. 8*, the whole wall's mean at the difference reached: 5.3 at −4.75 K, 3.3 at −0.5, 6.1 at +4, 9.3 at +9. So the
+  two strips above are taken at −4.75 and +9 K.
+
+Gated by `test_condensation_lab.cpp`, "measured: a wet wall dries into still air": the lab's law on a wall of a strip's
+height, each within a quarter. Confidence: ±25 % (neighbouring strips scatter by as much and more: the cool wall's second
+strip reads 5.0, and the bottom strip at "+5" 7.6, some two thirds of the law's). Not modelled: the vapour's own lightness,
+which drives some of the flow where the glass is within a kelvin or two of the air (their finding: at −1.5 K it cancels
+the cold's).
+
 ## Frost's layer (Stage 441)
 
 How frost on a cold glass is drawn, from what frost is measured to be (the user's: "based on actual data";
@@ -5404,6 +5515,53 @@ collapse is inertia's; a steam bubble's is held back by its condensing); a bubbl
 vessel's departure size. Together: the kettle's song some 10 dB over its rolling boil, the rolling boil over a
 moderate fizz.
 
+**Stage 733's open surface** (calibrated, the rework after request 263): held to four recordings of open pans
+(Freesound 197797 CC0, 211491 CC BY 3.0, 181614 and 237362 CC BY 4.0; analysed only, `docs/TDD_733_BOIL_HEARD.md`):
+steam bubbles' radii scattered 1.6 times either way of their departure size; one in 1000 bursting at the surface grown 3
+to 15 times (a power law of exponent 2, no wider than a quarter of the depth), its open cavity's ring 0.25 of a gas
+bubble's swing dying within 3 periods (the pans' events 20 to 50 ms) and its film's click 1 ms, 2e-4 Pa at 1 mm; a
+steam bubble rising whole 0.012 of a gas bubble's swing; the wall's modes at 0.4 of the vessel's sum. Together: the
+rolling boil 8 dB under its song, 125 Hz–1 kHz within 4 dB, 4 kHz 13 dB under, a crest of 18 dB, as the pans.
+
 **The game's own** (design): the listener 0.5 m from the bench; 0.1 Pa (74 dB SPL) written as full scale at full
 volume (a microphone near the bench: the room's own level, 94 dB SPL full scale, put a fizz under −50 dBFS at the
 default volume); a vessel's rates move to each frame's over 0.1 s and the volume over 0.03 s (SM1).
+
+**A vessel's column** (Stage 725, measured): the open air over a vessel's liquid rings as a quarter-wave resonator,
+f = c / 4 (L + 0.6133 a), c = 343 m/s (air at 20 °C), 0.6133 a the end correction of an unflanged pipe's open end of
+radius a (Levine and Schwinger 1948); its Q by what its mouth radiates, π / (ka)², held within 0.5 and 30. Held by the
+test "sound: an open column of air rings at its quarter wave ...". The column's ring is added at eight times the vessel's
+sum (calibrated, by ear).
+
+**Pouring** (Stage 725, calibrated): a stream plunging into a liquid takes air down in the form Bin (1993, Chem. Eng.
+Sci. 48, 3585) reviews, Qa / Qw = k Fr^a (h / d)^b, Fr = v² / (g d), its constants as commonly quoted for water jets
+(k 0.04, a 0.28, b 0.4). This stage did not check them against the review (its copies could not be fetched), so they
+are calibrated, not measured. It sets no air under 0.5 m/s: a smooth jet entrains from about 1 m/s, and a poured
+stream is rougher, so it starts lower. The air goes into bubbles 0.25 to 2.5 mm in radius, drawn by a power law of
+exponent 2.5, and each rings as §"Minnaert" says. A drop landing makes a bubble of half its radius in six drops of
+ten. Pumphrey and Elmore's regular entrainment is narrower than this; it is set by ear.
+
+**The boil, held to recordings** (Stage 733): three reference recordings, Freesound's public previews, analysed and
+never shipped or committed: "Electric Kettle Boil Full Sequence" (Rudmer_Rotteveel, CC0, freesound.org 699580),
+"kettle D, semi-anechoic" (acs272, University of Salford, CC BY 4.0, 535341), "Eau-bouillante2" (rombart, CC0, 197797).
+Their level, octave bands and events a second over time (docs/TDD_733_BOIL_HEARD.md) calibrate the boil's values. A
+bubbly liquid's speed of sound is Wood's equation (Wood 1930): 1 / (ρm cm²) = α / p + (1 − α) / (ρ c²), held at its
+limits by the test "measured: a bubbly liquid's speed of sound by Wood's equation ...". A glass vessel's wall is a
+thin shell's (n, 0) modes (French 1983, Am. J. Phys. 51, 688) in borosilicate glass 3.3 (ISO 3585: E 63 GPa,
+2230 kg/m³, ν 0.20), lowered by the liquid at French's loading of 1.25 (calibrated).
+
+**Glass on the bench** (Stage 745): French's formula gives way to a solve. Every glassware size's modes are a thin
+shell's of its own outline (data/glassware.json) in the same glass, by finite elements (Love's strains) with the
+liquid's added mass ρ r / n, written to data/glass_modes.json by `chem_tool glass-modes` (computed; its ctest
+`glass_modes_drift`). Held to Rayleigh's inextensional ring (Lord Rayleigh, The Theory of Sound, 1894, §233:
+f = (1/2π)(h/R²) √(E/(12ρ(1−ν²))) n(n²−1)/√(n²+1)) for a long tube within 2 % by the test "measured: a long thin tube free
+at both ends rings at Rayleigh's inextensional ring's frequencies ...". A struck mode's Q, 300 empty and 30 full, a
+set-down's impulse (1.6e-3 Pa s at the listener) and the contacts' times (wood 0.5 ms, metal 0.2 ms, glass 0.05 ms, a
+rubber stopper 2 ms) are calibrated by ear for the user (docs/TDD_745_GLASS_ON_THE_BENCH.md).
+
+**A burner's flame** (Stage 769, calibrated): the lab's Bunsen is laminar (Re of order 400), so its sound is its
+flame's own roar, a small share of its heat release radiated, its gas's hiss and its flicker. Held by its spectrum's
+shape to the one Bunsen recording found, "Bunsen burner" (eduardvlog, CC BY-NC 4.0, freesound.org 766176; analysed
+only, never shipped or committed): 250 Hz on top, 500 Hz 5 dB, 1 kHz 11 dB, 2–8 kHz 13 to 15 dB under. Its share 5e-10
+(a 1 kW flame 52 dB SPL at 0.5 m), its peak 18 m/s over its flame's height, its pops and its hiss by ear for the user
+(docs/TDD_769_BUNSEN_HEARD.md).
