@@ -446,6 +446,13 @@
 			"why": "A displaces iron, so it is more reactive than iron: iron could not put itself out of its own solution.",
 			"checks": [
 				{
+					"text": "the beaker stirred",
+					"when": {
+						"item": "iron_sulfate",
+						"stirred": true
+					}
+				},
+				{
 					"text": "iron formed in the beaker",
 					"wait": true,
 					"when": {
