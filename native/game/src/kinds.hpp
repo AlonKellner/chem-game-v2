@@ -7,6 +7,7 @@
 #include "lab_impl.hpp"
 
 #include <span>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -68,6 +69,9 @@ struct KindDef {
 	const char *theme = nullptr;
 	// (Stage 423, GAME_SPEC §13 rack) the vessels it holds, one a square along its foot from its left (`load`); 0: none
 	int places = 0;
+	// (Stage 1027, GAME_SPEC §13.2) an instrument that takes a sample: the item whose sample it reads now ("": none),
+	// what its notebook entry keeps; none: it takes no sample
+	std::string (*sample_of)(const Lab::Impl &m, const Item &x) = nullptr;
 };
 
 // a kind's entry, by the kind or by its name; none for a kind not yet written as components

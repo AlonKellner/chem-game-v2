@@ -945,7 +945,7 @@ header. The clauses stage by stage follow, a section a layer.
   `keep_failure`; `catalogue_names.inc` (GAME_SPEC §18's ids and names, made as the lab builds by `tools/catalogue_names.py`); `journal.hpp`:
   `Replay::run_to`; `ui_impl.hpp`: `resume_json` (`failure` with `journal` and `before`). Test: `test_failure_named.cpp`.
 - (Stage 1027, `docs/TDD_1027_READING_OF_ITS_SAMPLE.md`, GAME_SPEC §13.2) `lab.hpp`: `NoteEntry::of` (whose sample an
-  instrument read: `lab_items.cpp`'s `record_note`); `lab_impl.hpp`: `Item::sampled_from` (`lab_samplers.cpp`);
+  instrument read: `lab_items.cpp`'s `record_note`, by its kind's entry, `kinds.hpp`: `sample_of`); `lab_impl.hpp`: `Item::sampled_from` (`lab_samplers.cpp`);
   `conditions.hpp`: `recorded_of`; `recorder.cpp` proposes it; `probe_in_flame` (the condition's, defined in
   `ui_geometry.cpp` by the screen's `flame_rect`).
 

@@ -1,4 +1,5 @@
 // supplies, taking, finding, readings, notes, loggers, goals (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
+#include "kinds.hpp"
 #include "lab_impl.hpp"
 #include "lab/reasons.hpp"
 #include "state_tables.hpp"
@@ -418,13 +419,11 @@ auto Lab::Impl::record_note(const Quantity &q, const std::string &label, std::st
 		return false;
 	}
 	notebook.push_back(NoteEntry{ static_cast<int64_t>(world().step()), world().ticks(), label.empty() ? label_of(q) : label, q, *v, unit(q), instrument });
-	// (Stage 1027) whose sample was read: what stands on the pan or in the well, or what a sample was drawn from
+	// (Stage 1027) whose sample was read, where the instrument takes one (its kind's entry)
 	if (const int at = find(q.item); at >= 0) {
 		const Item &x = items[static_cast<size_t>(at)];
-		if (x.kind == Kind::Balance || x.kind == Kind::Spectro) {
-			notebook.back().of = x.under >= 0 ? items[static_cast<size_t>(x.under)].id : std::string();
-		} else if (x.kind == Kind::Refractometer || x.kind == Kind::DensityMeter) {
-			notebook.back().of = x.sampled_from;
+		if (const KindDef *k = kind_def(x.kind); k != nullptr && k->sample_of != nullptr) {
+			notebook.back().of = k->sample_of(*this, x);
 		}
 	}
 	if (notebook.size() > NOTEBOOK_MOST) {
