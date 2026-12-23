@@ -942,12 +942,57 @@ def on_main(main, stages_of=None):
     return stages_of(main, RELEASED) | stages_of(main, UNRELEASED)
 
 
+# (Stage 1060; Watch, 2026-12-23 19:58: 959's tip held 956's and 965's queued tips whole, their conflict with main
+# settled in it, and rode cb2bf1a86 so; made again at 19:57, after 956 and 965 had left by "conflict", 959, 978, 980 and
+# 1011 were held as made on stages not queued: three lost a train they were on) a stage below that left the queue by a
+# conflict alone, is signed by the inbox, and whose last queued tip the branch above holds whole, is carried by it: not
+# work unsigned or not there, which is what Stage 687's hold is for. LAND_CARRY_BELOW=0: held, as before
+CARRY_BELOW = os.environ.get("LAND_CARRY_BELOW", "1")
+
+
+def signed_branches():
+    """(Stage 1060) The branches the inbox has signed off (or provisionally): a set, empty where it cannot be read."""
+    try:
+        import inbox
+        return {e["branch"] for e in inbox.requests() if inbox.kind_of(e) == "signoff" and e.get("branch") and (
+            e.get("status") == "signed" or (e.get("status") == "escalated" and e.get("provisional")))}
+    except Exception:
+        return set()
+
+
+def carried_below(board, queued, load=None, signed=None, holds=None):
+    """(Stage 1060) The stages under BOARD's branches, not QUEUED, that a branch above carries: left by "conflict",
+    signed, and their last queued tip an ancestor of that branch's tip. {stage: the branch carrying it}."""
+    if CARRY_BELOW == "0":
+        return {}
+    load = load or L.load_state
+    holds = holds or (lambda low, high: L.git("merge-base", "--is-ancestor", low, high, check=False).returncode == 0)
+    got, signed_ = {}, None
+    for e in board:
+        for n in sorted(under_of(e)) if e.get("tip") else ():
+            if n in queued or n in got:
+                continue
+            b = f"stage-{n}"
+            s = load(b) or {}
+            if "conflict" not in (s.get("train"), s.get("train_left")) or not s.get("train_tip"):
+                continue
+            signed_ = signed_ if signed_ is not None else (signed() if signed else signed_branches())
+            if b in signed_ and holds(s["train_tip"], e["tip"]):
+                got[n] = e["branch"]
+    return got
+
+
 def hold_stacked(board, aboard=()):
     """`by_below` on main as it is, the held said once a tip."""
     if not board or LAND_BELOW == "0":
         return board
     main = L.out("rev-parse", L.MAIN)
-    ride, held = by_below(board, on_main(main), aboard)
+    carried = carried_below(board, queued_stages())  # (Stage 1060)
+    for n, by in sorted(carried.items()):
+        if BELOW_SAID.get(("carried", n)) != by:
+            BELOW_SAID[("carried", n)] = by
+            log(f"Stage {n}: left by a conflict, signed, and held whole by {by}: carried by it (Stage 1060)")
+    ride, held = by_below(board, on_main(main), list(aboard) + list(carried))
     queued = queued_stages() if held else set()
     for e, under in held:
         lost = [n for n in under if n not in queued]  # (Stage 794) a stage below left the queue: none lands it for this one
@@ -5586,6 +5631,7 @@ def self_tests():
     self_test_887()
     self_test_904()
     self_test_979()
+    self_test_1060()
     self_test_1043()
     self_test_1057()
     self_test_1036()
@@ -6892,6 +6938,25 @@ def self_test_1043():
             assert len(said) == n, "(said once a tip)"
     finally:
         globals().update(saved)
+
+
+def self_test_1060():
+    """(Stage 1060) A signed stage below that left by conflict is carried by the branch holding its tip whole."""
+    saved = globals()["UNDER_OF"].copy()
+    try:
+        UNDER_OF.update({"t959": {"956", "965"}, "t1011": {"956"}})
+        board = [{"branch": "stage-959", "tip": "t959"}, {"branch": "stage-1011", "tip": "t1011"}]
+        st = {"stage-956": {"train": "conflict", "train_tip": "a956"}, "stage-965": {"train": "queued", "train_left": "conflict",
+              "train_tip": "a965"}}
+        holds = lambda low, high: (low, high) in {("a956", "t959"), ("a965", "t959")}
+        got = carried_below(board, set(), st.get, lambda: {"stage-956", "stage-965"}, holds)
+        assert got == {"956": "stage-959", "965": "stage-959"}, got
+        assert carried_below(board, set(), st.get, lambda: {"stage-965"}, holds) == {"965": "stage-959"}, "unsigned: held"
+        assert carried_below(board, {"956", "965"}, st.get, lambda: {"stage-956", "stage-965"}, holds) == {}, "queued"
+        assert carried_below(board, set(), st.get, lambda: {"stage-956"}, lambda l, h: False) == {}, "not held whole"
+    finally:
+        UNDER_OF.clear()
+        UNDER_OF.update(saved)
 
 
 def self_test_979():
