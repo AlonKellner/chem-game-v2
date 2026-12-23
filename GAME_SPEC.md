@@ -3068,9 +3068,9 @@ solution's ions share themselves, and water leaves wherever `a_w p* > p`. Below 
   the ideal part is the value layer's alone.
 - **The join**, C² at the edge: with `D = G_Pitzer − G_L` and `n_e` the solvent that puts the solution at I = 20, past it
   (`n_w < n_e`) `G = G_L(n_w) + D(n_e) + (n_w − n_e) D_w(n_e) + ½ (n_w − n_e)² D_ww(n_e)`; the ions' ln γ are its
-  derivatives. D's derivatives in n_w at the edge are central differences of Pitzer's own (nine points, 2 % apart), and
+  derivatives. D's derivatives in n_w at the edge are central differences of Pitzer's own (seven points, 1 % apart), and
   `D_ww`, `D_www` are taken from Euler's relations (D's derivatives are of degree 0), so Gibbs and Duhem hold exactly
-  as the solvent leaves. Only a cell past the edge pays for it (nine passes of Pitzer's); any other pays a comparison.
+  as the solvent leaves. Only a cell past the edge pays for it (seven passes of Pitzer's); any other pays a comparison.
 - Past the edge the solvent's ln a is read straight from the law (`Mix::ln_solvent`: `ln x_w + ln f_w` and the carried
   terms), never as `−n_d/n_w + ` its excess, which cancels for a film. `a_w / x_w` stays bounded as the water goes, and
   every ion's activity stays finite: `ln m_i + ln x_w` is `ln (n_i / n_t)` and a constant.

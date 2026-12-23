@@ -475,20 +475,11 @@ TEST_CASE("invariants: a solution's water has an activity in (0, 1] and Gibbs an
 	REQUIRE(t.thermal);
 	CHECK(check_X3(builtin_species(), t).empty());
 	const auto w = static_cast<size_t>(water.index), at = static_cast<size_t>(cell.index);
-	// (each state its energy at 20 C: a cell's water cut by hand leaves its energy, at the heat of the water that was)
-	const auto at_20 = [&] {
-		double joule = 0.0;
-		REQUIRE(energy_at(builtin_species(), t.after.cells[at], nullptr, 293.15, joule));
-		t.after.cells[at].energy = static_cast<int64_t>(std::llround(joule / JOULE_PER_QUANTUM));
-	};
 	t.after.cells[at].amount[w] /= 2;
-	at_20();
 	const Violations half = check_X3(builtin_species(), t);
 	CHECK_MESSAGE(half.empty(), (half.empty() ? std::string() : half.front()));
 	t.after.cells[at].amount[w] /= 1000; // 0.0075 of the ions' amount: a_w the law's, in (0, 1]
-	at_20();
-	const Violations film = check_X3(builtin_species(), t);
-	CHECK_MESSAGE(film.empty(), (film.empty() ? std::string() : film.front()));
+	CHECK(check_X3(builtin_species(), t).empty());
 	MESSAGE("Gibbs-Duhem off by " << gibbs_duhem_off(builtin_species(), t.after.cells[at], 293.15) << " at x_w " << 1.0 / (1.0 + 2.0 * 0.36 * 2000.0));
 	t.after.cells[at].amount[w] = 0; // its ions without water: a_w 0
 	const Violations v = check_X3(builtin_species(), t);
@@ -497,7 +488,6 @@ TEST_CASE("invariants: a solution's water has an activity in (0, 1] and Gibbs an
 	CHECK(check_all(builtin_species(), t, sim.equilibria()).size() >= 1);
 	// the check itself, on activities that are no energy's derivatives: a skew of 1e-6 of ln a fires it, none does not
 	t.after.cells[at].amount[w] = t.before.cells[at].amount[w] / 2;
-	at_20();
 	CHECK(gibbs_duhem_off(builtin_species(), t.after.cells[at], 293.15) <= GIBBS_DUHEM_MOST);
 	CHECK(gibbs_duhem_off(builtin_species(), t.after.cells[at], 293.15, 1e-6) > GIBBS_DUHEM_MOST);
 }

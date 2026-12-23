@@ -1707,13 +1707,6 @@
 			"touches": ["phase:aqueous"],
 			"text": "(Stage 944) Past an ionic strength of 20 the mole-fraction law keeps Gibbs and Duhem exactly by its construction (Euler's relations for the carried terms), but a film's is read in float64: its ions' ln a move by x_w of what the water's does as the water changes, and each is known to a few of its last bits",
 			"error": "Measured as the water changes, n_w d ln a_w + sum n_i d ln a_i is within 1e-10 of sum |n_k d ln a_k| down to x_w 1e-2; at x_w 1e-3 to 1e-6 it is 2e-10 to 1.2e-6, about 2e-12 / x_w, float64's own floor (the 1e-10 held at the first run). As an ion changes it is within 1e-10 at every x_w. Invariant X3 allows that floor, worked out from each ln a's size"
-		},
-		{
-			"id": "a_quantum_of_solvent",
-			"about": "model",
-			"touches": ["phase:aqueous"],
-			"text": "(Stage 944; the user, 2026-12-06: never ions without water) No reaction takes a solution's last quantum of solvent while particles stay in it (keeps_solvent), unless its solids take them with it: a solution dried to a few quanta of ions keeps a quantum of water, whatever its activity asks",
-			"error": "Alum's residue held at 447 C keeps 1e-12 mol of water (a quantum) with 2e-12 mol of particles, x_w 1/3, where the bound held at the first run was x_w under 1 %: a picogram, 1e-11 of the residue's water"
 		}
 	]
 }
