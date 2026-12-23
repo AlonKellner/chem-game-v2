@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 997; the pace counted on GitHub's ARM runners, reported only)
+
+- `docs/TDD_997_PACE_ON_ARM.md`. No behaviour of the lab and no record moves.
+- After a land the short experiments' instructions are counted on an ARM runner and held to `data/pace.json` by each
+  experiment's measured ratio to the Mac's. It refuses nothing yet.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.

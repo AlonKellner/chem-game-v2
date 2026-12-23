@@ -1,0 +1,32 @@
+# TDD 997: the pace counted on GitHub's ARM runners
+
+No behaviour of the lab, no limit and no record moves. Nothing refuses yet: the new job only reports.
+
+What an experiment costs is held by the instructions its samples retire (Stage 676), which only the Mac counted: Stage 676
+tried an AMD runner, which has no counter a job may read. In the 24 hours to 2026-12-23 18:20 the Mac ran `pace-hold` and
+`pace-parts` 173 times, 228 minutes, and they waited 418 more for its slots. A slow branch was found on main, after its land.
+
+**Measured, 2026-12-23** (runs 51387847458 and 51401823590). ARM runners (Neoverse-N2 and V3) count, three of three; an Intel one
+did, two AMD ones did not. All 87 short experiments on two ARM machines (clang 20) and on the Mac (Apple clang 21), one commit:
+
+| | |
+|---|---|
+| steps, samples | the same on all three, every experiment |
+| one ARM machine against the other | 0.005 % apart in the median; 85 of 87 within 1 %; `manometer` 1.8 %, `boiling_point` 4.6 % |
+| ARM against the Mac | 0.92 in the median, from 0.77 (`spectra`) to 1.005 (`isopycnic`) |
+| ARM against `data/pace.json` as it is | none over the 25 % margin |
+| time | build 5 to 8 minutes with no compiler cache, the experiments 4 to 5.5 |
+
+Held to the records as counted, a slowdown of 36 % would pass in the median experiment and one of 63 % in `spectra`. So each
+count is first divided by its experiment's own ratio (the inbox's answer to q853, (a)): `data/pace.json` stays the one limit,
+its margin as it is.
+
+| Phase | What | Test |
+|---|---|---|
+| 1 | `lab/work.hpp`: on Linux the processor's counter (`perf_event_open`, this process and its threads, outside the kernel), where the machine has one and allows it; elsewhere the thread's CPU time as before | the runs above |
+| 2 | `check_pace.py --hold TOOL --arm`: counts over `tools/ci/pace_arm.json`'s ratios; an experiment with none is named and held to nothing. `--ratios` writes the table, with both compilers' names | `check_pace.py --self-test` |
+| 3 | `pace-arm.yml`: after a land on main that can move a count, reports only. No branch runs it: there the Mac's hold stands (Flow's `LAND_PACE_BRANCH`), and never both | |
+
+To do before it may refuse, shown to the inbox first: one machine twice, the experiments in parts, a planted slowdown of
+30 %, and a day's false alarms against what `main_holds.py` counts on the Mac for the same tips. A ratio is measured again when either
+compiler changes.
