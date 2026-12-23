@@ -465,6 +465,13 @@ def queued_again(items, carried):
 FINAL = ("landed", "conflict", "records", "failed", "version", "stopped")
 
 
+def held_since(b, held, now=None):
+    """(Stage 1003) When B was first held for HELD: its state's train_held_at where it was held for the same before (a
+    conductor's restart says it again, and the alarm of a base not queued counts from the first), else now."""
+    s = L.load_state(b)
+    return s.get("train_held_at") or int(now or time.time()) if s.get("train_held") == held else int(now or time.time())
+
+
 def outcome(b, train, **more):
     L.save_state(b, {**L.load_state(b), "train": train, "train_at": int(time.time()), **more})
 
@@ -851,13 +858,14 @@ def hold_stacked(board, aboard=()):
                     + ("it is landed (make land on its branch again)" if len(lost) == 1 else "they are landed (make land on their branches again)"))
                 outcome(e["branch"], "queued", train_hint=f"it holds {names}, not landed, and {gone} is out of the queue (left out: "
                         "a conflict, a failure): make land on that branch again, or merge it into this one's base differently",
-                        train_held=f"made on {names}, {gone} not queued: make land on it", train_held_at=int(time.time()))
+                        train_held=f"made on {names}, {gone} not queued: make land on it",
+                        train_held_at=held_since(e["branch"], f"made on {names}, {gone} not queued: make land on it"))
                 continue
             log(f"{e['branch']}: made on {names}, not landed: held until " + ("it does" if len(under) == 1 else "they do"))
             outcome(e["branch"], "queued", train_hint=f"it holds {names}, not landed: it waits for " + ("that one" if len(under) == 1 else "those")
                     + " (queued by its own make land), and needs nothing done here",
                     train_held=f"made on {names}, not landed: waits for " + ("it" if len(under) == 1 else "them"),
-                    train_held_at=int(time.time()))
+                    train_held_at=held_since(e["branch"], f"made on {names}, not landed: waits for " + ("it" if len(under) == 1 else "them")))
     held_cleared(ride)
     return ride
 
@@ -1086,6 +1094,32 @@ def bisect_whose(entries, main_tip, scratch, run=None, hold=None, merged=None, c
         lo, hi = (lo, mid) if failed else (mid, hi)
     log(f"bisecting: {entries[lo]['branch']} in {n} checks of {len(entries)} merges")
     return entries[lo]
+
+
+# (Stage 1008; Flow's measure of 2026-12-23: 13 full record remakes on branches after merging main, about 7.2 runner-h
+# and 2.4 Mac-h; the inbox's C on q714) A branch's own records (its digests changed from the merge base) made before
+# main's game files moved are marked at its merge and made once on the train's tip, before its CI: a branch is not made
+# to remake records only main moved, and no CI ride is spent failing on them first. LAND_RECORDS_MAIN_MOVED=0: as before.
+RECORDS_MAIN_MOVED = os.environ.get("LAND_RECORDS_MAIN_MOVED", "1")
+# at most so many made on the Mac at a merge: a whole set (830's moved some 100) is CI's to judge on its runners, and
+# only those it finds moved are made again (Stage 618), not a hundred on the Mac for every merge of main
+RECORDS_MAIN_MOVED_MOST = int(os.environ.get("LAND_RECORDS_MAIN_MOVED_MOST", "10"))
+RECORD_DIGEST = re.compile(r"^bench/verify/([A-Za-z0-9_]+)\.jsonl$")
+NOT_GAME = ("data/pace.json", "data/times.json", "data/shares.json")
+
+
+def main_moved_records(scratch, train_tip, branch_tip, already=(), diff=None):
+    """(Stage 1008) The experiments whose digest BRANCH_TIP changed from its merge base with TRAIN_TIP, where TRAIN_TIP
+    changed a game file (native/, data/ but the records' own) since: [ids], not those ALREADY marked."""
+    diff = diff or (lambda a, b: L.out("diff", "--name-only", a, b, cwd=scratch).split())
+    try:
+        base = L.out("merge-base", train_tip, branch_tip, cwd=scratch)
+        if not any(f.startswith(("native/", "data/")) and f not in NOT_GAME for f in diff(base, train_tip)):
+            return []
+        own = [m.group(1) for f in diff(base, branch_tip) for m in [RECORD_DIGEST.match(f)] if m]
+        return [i for i in dict.fromkeys(own) if i not in set(already)]
+    except Exception:
+        return []
 
 
 SHARES_FOLLOW = os.environ.get("LAND_SHARES_FOLLOW", "1")  # (Stage 416)
@@ -1414,6 +1448,18 @@ def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
                         sh("reset", "--hard", "-q", cwd=scratch)
                         left.append((e, "build" if L.build_failed(moved) else "records", moved[:20]))
                         continue
+            # (Stage 1008) the records the branch made that main's game files moved under since: the train's to make,
+            # once on its tip before its CI (not the branch's after merging main, nor a CI ride failed first)
+            if not per_entry and RECORDS_MAIN_MOVED == "1":
+                ids = main_moved_records(scratch, tip, e["tip"], [i for _, xs in marked for i in xs])
+                if len(ids) > RECORDS_MAIN_MOVED_MOST:  # (the Mac's: a whole set is left to CI's runners, Stage 618)
+                    log(f"{b}: its records of {len(ids)} experiments were made before main's game files moved: left to "
+                        f"CI's gate (over {RECORDS_MAIN_MOVED_MOST} to make on the Mac); those CI finds moved made after")
+                    ids = []
+                if ids:
+                    log(f"{b}: its records of {', '.join(ids[:8])}{', ...' if len(ids) > 8 else ''} were made before "
+                        "main's game files moved: made on the train's tip")
+                    marked.append((e, ids))
             # (Stage 310) the parted experiments' points the merge may have left behind: checked by their parts on
             # the train's build, made again where they do not hold (within the record's resolution; else left out).
             # (Stage 367) Not at each merge: those in doubt (git alone) checked once on the train's tip
@@ -2297,8 +2343,8 @@ def ci_gate(tip, entries, stop=None, ref=None):
         log(f"CI's full gate passed on {before[:9]}, the same tree but the versions: not run again")
         return state, url
     # (no wait for CI's queue: the train is the run every land waits for, and GitHub queues it as it would later)
-    if EARLY.get(tip) == ref:  # (Stage 397) pushed while its points were checked: that run
-        log(f"{tip[:9]} on {ref} since its points' check: CI's full gate runs on it")
+    if early_on(tip, ref):  # (Stage 397) pushed while its points were checked: that run; (Stage 1010) or at once, moved
+        log(f"{tip[:9]} on {EARLY[tip]} since its points' check: CI's full gate runs on it")
     else:
         r = L.git("push", "-q", "--force", "origin", f"{tip}:refs/heads/{ref}", check=False)
         if r.returncode != 0:
@@ -2354,6 +2400,7 @@ def ci_gate(tip, entries, stop=None, ref=None):
         # (Stage 499) its build failed while its shards run: its verdict is known, they are not waited for
         if state == "running" and run_of(url) and LAND_BUILD_ENDS != "0" and time.time() - looked >= BUILD_LOOK_S:
             looked = time.time()
+            early_ended(tip, url)  # (Stage 1012)
             job = build_failed(run_of(url))
             if job:
                 log(f"the train {tip[:9]}: {job} failed: its run ended, no shard waited for")
@@ -2816,7 +2863,30 @@ def culprit_of(scratch, tip, main_tip, carried, entries, run=None):
         if time.time() - t0 > 2 * CULPRIT_MOST_S:
             log(f"the train {tip[:9]}: the search passed {2 * CULPRIT_MOST_S:.0f} s: halved")
             return None
+    if lo == 0 and LAND_MAIN_PROBE == "1":  # (Stage 1021) the first merge blamed: main alone asked first
+        got, _, mlog = run(scratch, main_tip, entries)
+        if got == "fail":
+            log(f"the train {tip[:9]}: main {main_tip[:9]} alone fails {', '.join(entries[:6])} here ({mlog}): main's own "
+                f"failure, not {carried[0][0]['branch']}'s: none left out for it, halved")
+            main_fails_told(main_tip, entries, mlog)
+            return None
     return carried[lo][0], logs.get(lo, logf)
+
+
+# (Stage 1021; the scoping of 2026-12-23: 921 was left out of train 2f35bff05 for kc and vapour's instruction counts on
+# the Mac, which its change (pace.json rows alone) did not reach; the search ends at the first merge without asking main
+# alone) Where the search blames the first merge, main is run alone on the same entries first: one that fails there too
+# is main's own failure, told (main_fails.jsonl, the log), and no branch is left out for it. LAND_MAIN_PROBE=0: as before.
+LAND_MAIN_PROBE = os.environ.get("LAND_MAIN_PROBE", "1")
+
+
+def main_fails_told(main_tip, entries, logf, path=None):
+    """(Stage 1021) Main's own failure found by a train's search, kept for Watch and the inbox: main_fails.jsonl."""
+    try:
+        with open(path or os.path.join(L.cache_dir(), "main_fails.jsonl"), "a") as f:
+            f.write(json.dumps({"at": int(time.time()), "main": main_tip, "entries": list(entries)[:40], "log": logf}) + "\n")
+    except OSError as e:
+        log(f"main's failure not kept ({e})")
 
 
 # (Stage 841, docs/TDD_841_FAILURES_OWED.md; Gate, 2026-12-22 23:30) the entries a train failed on (new to main), kept
@@ -3207,6 +3277,68 @@ EARLY_KEEP_MOST_S = float(os.environ.get("LAND_EARLY_KEEP_MOST_S", "2700"))
 EARLY_KEEP_POLL_S = 60.0
 
 
+# (Stage 1010, docs/TDD_1010_MOVED_TIP_AT_ONCE.md; Flow's measure of 2026-12-23: 12 game trains' tips moved by their records,
+# each pushed only once its early run ended, 20-25 minutes a train, 194 in all) A tip its records alone moved is pushed at
+# once to its train's moved ref (land/train-moved, -moved2, -moved-2: preland.yml cancels a run on the same ref), its
+# early run left to its end beside it: the moved tip's plan starts from what the early run's shards passed by then
+# (gate.yml, tools/ci.py early-results). LAND_MOVED_AT_ONCE=0: the early run waited for, as before.
+LAND_MOVED_AT_ONCE = os.environ.get("LAND_MOVED_AT_ONCE", "1")
+
+
+# (Stage 1012; Gate's review of 1010) {moved tip: its early run's tip}: once the moved tip's run has planned (its shards
+# are there), nothing the early run finishes is used, and its shards' runners are freed for the moved run's
+MOVED_FROM = {}
+LAND_EARLY_ENDS = os.environ.get("LAND_EARLY_ENDS", "1")
+
+
+def planned(run, lookup=None):
+    """(Stage 1012) Whether RUN's plan is done: a shard job of it is there; None where GitHub does not answer."""
+    try:
+        r = os.environ.get("GITHUB_REPOSITORY") or (ci.repo() if not lookup else "o/r")
+        got = (lookup or (lambda p: json.loads(ci.gh("api", p))))(f"repos/{r}/actions/runs/{run}/jobs?filter=latest&per_page=100")
+    except (ci.Offline, OSError, ValueError, KeyError):
+        return None
+    return any(ci.job_kind_of(j.get("name") or "") == "shard" for j in got.get("jobs", []))
+
+
+def early_ended(tip, url, is_planned=None, cancel=None):
+    """(Stage 1012) TIP's early run (MOVED_FROM) cancelled once TIP's run (URL) has planned: True where it was."""
+    early = MOVED_FROM.get(tip)
+    if not early or LAND_EARLY_ENDS == "0" or not run_of(url) or not (is_planned or planned)(run_of(url)):
+        return False
+    MOVED_FROM.pop(tip, None)
+    got = (cancel or cancel_early)(early)
+    log(f"{tip[:9]}'s run has planned: the early run on {early[:9]} cancelled, its runners freed ({got or 'not seen'})")
+    return True
+
+
+def moved_ref(ref):
+    """(Stage 1010) The ref a game train's tip its records moved is pushed to beside REF's early run."""
+    return re.sub(r"^land/train", "land/train-moved", ref or TRAIN_REF, count=1)
+
+
+def early_on(tip, ref):
+    """(Stage 1010) Whether TIP was pushed before its gate: to REF while its points were checked (Stage 397), or to REF's
+    moved ref when its records moved it."""
+    return EARLY.get(tip) is not None and EARLY.get(tip) in (ref, moved_ref(ref))
+
+
+def moved_at_once(tip, entries, ref, early):
+    """(Stage 1010) TIP, moved from EARLY by its records alone, pushed now to REF's moved ref: True where pushed (EARLY)."""
+    if LAND_MOVED_AT_ONCE == "0" or kind_of(lane_of_ref(ref)[0]) == "tools":
+        return False
+    to = moved_ref(ref)
+    r = L.git("push", "-q", "--force", "origin", f"{tip}:refs/heads/{to}", check=False)
+    if r.returncode != 0:
+        log(f"{tip[:9]}: not pushed to {to} ({r.stderr.strip()[-120:]}): the early run on {early[:9]} waited for")
+        return False
+    EARLY[tip] = to
+    MOVED_FROM[tip] = early
+    log(f"{tip[:9]} pushed to {to} at once: its plan starts from what the early run on {early[:9]} passed by then "
+        "(that run left to its end beside it)")
+    return True
+
+
 def records_only(files):
     """(Stage 630) Whether FILES (what moved a train's tip after its early push) are all records the train makes."""
     return bool(files) and all(f.startswith(RECORD_FILES) or f in RECORD_FILES for f in files)
@@ -3250,6 +3382,8 @@ def prepare(entries, base, scratch, on=None, ref=None, push=None, rebase=False, 
         EARLY.pop(pushed[0], None)
         if not carried:
             cancel_early(pushed[0])
+        elif keep and moved_at_once(tip, [e for e, _ in carried], ref, pushed[0]):  # (Stage 1010)
+            pass
         elif keep:
             log(f"the train's early run on {pushed[0][:9]}: {early_kept(pushed[0])}")
     for e, why, what in left:
@@ -5278,9 +5412,13 @@ def self_tests():
     self_test_887()
     self_test_904()
     self_test_979()
+    self_test_1008()
+    self_test_1003()
     self_test_1004_bisect()
     self_test_1004()
     self_test_987()
+    self_test_1010()  # (apart from the list's head, where each stage adds its own)
+    self_test_1012()
     self_test_981()
     self_test_976()
     self_test_972()
@@ -6337,6 +6475,19 @@ def self_test_987():
         globals().update(Queue=saved[0], outcome=saved[1], log=saved[2])
 
 
+def self_test_1003():
+    """(Stage 1003) A hold said again for the same keeps its first time; another hold starts its own."""
+    saved = L.load_state
+    try:
+        L.load_state = lambda b: {"train_held": "made on Stage 827, Stage 827 not queued: make land on it", "train_held_at": 100}
+        assert held_since("stage-880", "made on Stage 827, Stage 827 not queued: make land on it", now=900) == 100
+        assert held_since("stage-880", "made on Stage 827, not landed: waits for it", now=900) == 900
+        L.load_state = lambda b: {}
+        assert held_since("stage-880", "x", now=900) == 900
+    finally:
+        L.load_state = saved
+
+
 def self_test_1004():
     """(Stage 1004) The one branch whose change alone reaches the failing entries is the culprit; several, none, or one by
     a header: searched."""
@@ -6380,6 +6531,68 @@ def self_test_1004_bisect():
                             check=lambda *a: []) is None
     finally:
         globals()["log"] = saved
+
+
+def self_test_1012():
+    """(Stage 1012) A moved tip's early run is cancelled once the moved run has planned, once; not before."""
+    import contextlib
+    import io
+    jobs = {"jobs": [{"name": "gate (full) / build-linux"}]}
+    look = lambda path: jobs
+    assert planned(1, look) is False
+    jobs["jobs"].append({"name": "gate (full) / shard-linux (3)"})
+    assert planned(1, look) is True
+    cancelled = []
+    MOVED_FROM["t" * 40] = "e" * 40
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            u = "https://github.com/o/r/actions/runs/7"
+            assert not early_ended("t" * 40, u, is_planned=lambda run: False, cancel=cancelled.append) and not cancelled
+            assert early_ended("t" * 40, u, is_planned=lambda run: True, cancel=cancelled.append)
+            assert cancelled == ["e" * 40] and "t" * 40 not in MOVED_FROM
+            assert not early_ended("t" * 40, u, is_planned=lambda run: True, cancel=cancelled.append)
+    finally:
+        MOVED_FROM.pop("t" * 40, None)
+
+
+def self_test_1010():
+    """(Stage 1010) A game train's tip its records moved is pushed at once to its moved ref, and gated by that run; a
+    tooling lane's, or with LAND_MOVED_AT_ONCE=0, is not."""
+    import contextlib
+    import io
+    assert moved_ref("land/train") == "land/train-moved" and moved_ref("land/train2") == "land/train-moved2"
+    assert moved_ref("land/train-2") == "land/train-moved-2" and moved_ref(None) == "land/train-moved"
+    pushed, saved_git, saved = [], L.git, LAND_MOVED_AT_ONCE
+    try:
+        L.git = lambda *a, **k: pushed.append(a) or subprocess.CompletedProcess(a, 0, "", "")
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert moved_at_once("t" * 40, [], "land/train-2", "e" * 40)
+            assert EARLY["t" * 40] == "land/train-moved-2" and early_on("t" * 40, "land/train-2")
+            assert not early_on("t" * 40, "land/train") and pushed[-1][-1] == f"{'t' * 40}:refs/heads/land/train-moved-2"
+            assert not moved_at_once("u" * 40, [], "land/train-tools", "e" * 40) and "u" * 40 not in EARLY
+            globals()["LAND_MOVED_AT_ONCE"] = "0"
+            assert not moved_at_once("v" * 40, [], "land/train", "e" * 40) and len(pushed) == 1
+    finally:
+        L.git = saved_git
+        globals()["LAND_MOVED_AT_ONCE"] = saved
+        EARLY.pop("t" * 40, None)
+
+
+def self_test_1008():
+    """(Stage 1008) A branch's own digests are the train's to make where main moved a game file since its base; not where
+    main moved only tooling or the records' own data; those already marked not twice."""
+    files = {("B", "T"): ["native/game/src/lab.cpp", "tools/x.py"], ("B", "U"): ["tools/x.py", "data/pace.json"],
+             ("B", "S"): ["bench/verify/alum.jsonl", "bench/verify/alum.points.jsonl", "bench/verify/kc.jsonl",
+                          "bench/verify/kc.readings.jsonl", "native/game/src/kc.cpp"]}
+    saved = L.out
+    try:
+        L.out = lambda *a, **k: "B"
+        d = lambda a, b: files[(a, b)]
+        assert main_moved_records("s", "T", "S", diff=d) == ["alum", "kc"]
+        assert main_moved_records("s", "T", "S", already=["kc"], diff=d) == ["alum"]
+        assert main_moved_records("s", "U", "S", diff=d) == [], "main moved no game file: the branch's records stand"
+    finally:
+        L.out = saved
 
 
 def self_test_979():
@@ -7892,8 +8105,12 @@ def self_test_337():
             # the culprit: the first merge its entries fail on, bisected
             carried = [({"branch": f"stage-{i}", "stage": i, "tip": f"b{i}"}, f"c{i}") for i in (1, 2, 3, 4)]
             globals()["prefixes"] = lambda main_tip, tip_, c: ["p1", "p2", "p3", tip_][:len(c) - 1] + [tip_]
-            for failing, want, runs in ((("p3", "T"), "stage-3", ["T", "p2", "p3"]), (("p1", "p2", "p3", "T"), "stage-1", ["T", "p2", "p1"]),
-                                        (("T",), "stage-4", ["T", "p2", "p3"]), ((), None, ["T"])):
+            saved_told = globals()["main_fails_told"]
+            globals()["main_fails_told"] = lambda *a, **k: None
+            # ((Stage 1021) the first merge blamed: main asked alone first, "M"; failing there too, none blamed)
+            for failing, want, runs in ((("p3", "T"), "stage-3", ["T", "p2", "p3"]), (("p1", "p2", "p3", "T"), "stage-1", ["T", "p2", "p1", "M"]),
+                                        (("T",), "stage-4", ["T", "p2", "p3"]), ((), None, ["T"]),
+                                        (("M", "p1", "p2", "p3", "T"), None, ["T", "p2", "p1", "M"])):
                 ran = []
 
                 def run(scratch, commit, entries, failing=failing):
@@ -7901,6 +8118,7 @@ def self_test_337():
                     return ("fail" if commit in failing else "pass"), 10.0, f"log.{commit}"
                 got = culprit_of("s", "T", "M", carried, ["x.1"], run)
                 assert (got[0]["branch"] if got else None) == want and ran == runs, (failing, got, ran)
+            globals()["main_fails_told"] = saved_told
             # (Stage 366) the entries a build has, by its listing; one a later merge adds is not looked for there
             listing = "Test project /x\n  Test  #586: lab_tests.a11y_colour.6\n  Test #1989: lab_tests.ui.3\n\nTotal Tests: 2\n"
             assert present(["lab_tests.ui.39", "lab_tests.a11y_colour.6", "lab_tests.ui.3"], listing) == [

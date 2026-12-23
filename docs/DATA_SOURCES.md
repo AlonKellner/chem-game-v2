@@ -5639,6 +5639,17 @@ process C, K about 0.03: under one per cent of the sulfur(IV) at 0.1 mol/kg of h
 sulfate; the dissolved species' diffusion coefficients and Born radii (none read: they do not move by diffusion, and
 take the default radius); sulfur's change to its monoclinic form at 95.3 °C, its melting at 115 °C, and its burning.
 
+## Bromine and chlorine water (Stage 898)
+- **Every species' enthalpy and entropy**: the NBS tables (Wagman et al. 1982), read off the scan: Cl2(g), Cl2(ao), ClO⁻ p. 2-47, HClO p. 2-48, Br⁻, Br2(g), Br2(ao), Br3⁻, BrO⁻
+  p. 2-50, HBrO p. 2-51. One set: each constant (Henry's, the hydrolyses, the acids', tribromide's, the displacements') follows from it.
+- Br5⁻, pentabromide: NBS p. 2-50, −142.3 kJ and 316.7 J/mol/K; its heat capacity, volume and colour tribromide's and bromine's added, estimated.
+- Heat capacities and volumes: OBIGT, an ion's heat capacity on the model's footing (Cp − 216.35 z). Not in it: Br2(aq)'s, and Cl2(aq)'s volume (0, a
+  placeholder): each its liquid's own, estimated.
+- Diffusion in air: Fuller, Schettler and Giddings's method, estimated. Bromide's Pitzer terms with H⁺, Na⁺ and K⁺: PHREEQC v3 pitzer.dat.
+- **Colours**: bromine by Kerenskaya et al. 2006's plot, scaled to 175 at 390 nm (Kumar and Margerum 1987); chlorine by Fergusson et al. 1936 to 416 nm, then the
+  gas's fall; tribromide from three points alone, estimated.
+- **Checks**: chlorine's solubility, IUPAC Solubility Data Series 12 (1983), p. 333 (recommended, ±2 %) and pp. 342-343 (Whitney and Vivian 1941);
+  bromine in KBr, Seidell 1919, p. 159 (Boericke 1905, Worley 1905). The NBS set may rest partly on such work: not shown independent.
 ## Potassium nitrate's heat and entropy of solution (Stage 673)
 
 What the experiment `entropy` is held beside (its report's ideals; no input of the model's).
@@ -5762,3 +5773,30 @@ only, never shipped or committed): 250 Hz on top, 500 Hz 5 dB, 1 kHz 11 dB, 2–
 (docs/TDD_769_BUNSEN_HEARD.md). (Stage 842) Another gas burner, or the Bunsen turned down, is scaled from it by Smith and
 Kilham's law (J. Acoust. Soc. Am. 35 (5), May 1963: a premixed flame's power rho U^4 D^2 / c (S_L / U)^2, its peak at a
 constant Strouhal number f D / S_L), the reference the lab's Bunsen wide open, 950.6 W (docs/TDD_842_BURNERS_ROAR.md).
+
+## A black card (Stage 945)
+
+`data/optics/media.json`, `surfaces.black_card`, a card painted matte black: **0.047, flat** across 380 to 780 nm.
+Marshall, J. L., Williams, P., Rheault, J.-P., Prochaska, T., Allen, R. D. and DePoy, D. L., "Characterization of the
+Reflectivity of Various Black Materials" (arXiv 1407.8265; Proc. SPIE 9147, 2014): total (diffuse and specular)
+reflectance measured with a Hitachi U-4100 and an integrating sphere against a 5 % standard. Fig. 4's flat black
+enamels (Valspar's and Rust-Oleum's) read 4.5 to 5 % from 400 to 700 nm, about 3 % of it specular (Fig. 6), so it is
+taken as diffuse. Read from the figure, to about 0.3 of a percent (no table is given). The same figure's black
+construction paper is 7 to 11 % and climbs past 600 nm to 60 % at 750 nm: the paint's flat curve is taken, as a
+black card that reads black.
+
+Its long-wave emissivity is 0.93, a paint's (Fluke's table, as the bench's plate).
+**The listener's two ears** (Stage 948): two ears `head_m` 0.15 m apart (the ears' openings across a head; Brown and
+Duda's sphere has radius 8.75 cm), at the cursor's place across the bench and its height, `ears_m` in front of the
+bench's placed layer. Each source is heard by each ear at its own distance (pressure as `listener_m` over it: the
+levels were made at 0.5 m), delayed by its distance over the speed of sound, the far ear shadowed by a sphere's head:
+C. P. Brown and R. O. Duda, *A structural model for binaural sound synthesis*, IEEE Transactions on Speech and Audio
+Processing 6 (5), 476–488, 1998: a one-pole, one-zero shelf (1 + alpha tau s) / (1 + tau s), tau = a / 2c, alpha(theta) =
+(1 + alpha_min / 2) + (1 - alpha_min / 2) cos(pi theta / theta_min), alpha_min 0.1 and theta_min 150 degrees (theirs).
+`ears_m` 2 m is the inbox's (q616, provisional: the user picks it by ear from samples at 1, 2, 3 and 4.5 m). A room's
+middle: Building Bulletin 80 (*Science Accommodation in Secondary Schools*, DfES) gives a laboratory for 30 pupils 83 to
+91 m2 (as quoted by the ASE's *Laboratory Design for Health and Safety* and the RSC), some 9.5 m across were it square,
+so its middle some 4.5 m from a bench at its wall; no source of a room's depth was found. The room's reverberation:
+Schroeder's four parallel combs and two all-passes a channel, each comb falling 60 dB in `reverb_s` 0.6 s, the most
+ANSI/ASA S12.60-2010 Part 1 allows a core learning space under 283 m3 (a teaching laboratory's own was not found);
+`reverb_wet` 0.12 of the ears' sound sent into it is by ear.
