@@ -22,6 +22,13 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.994.1 (2026-12-23, Stage 991; a pace alarm on main is over when main is back to the tip before it)
+
+- `docs/TDD_991_WON_BACK_WHOLE.md`. Tooling only: no behaviour of the lab and no record moves.
+- main's pace holds keep the experiments' figures of the tip before an alarm; once main holds again, the alarm stays
+  open ("fixed forward in part", told once) until each is within 3 % of that tip, not only under its record's margin
+  (768 cost 26.5 %, its fix won 5 % back, and the rest stayed unseen).
+
 ## 0.994.0 (2026-12-23, Stage 994; a branch is matched whole in the approvals' lists)
 
 - `docs/TDD_994_BRANCH_MATCHED_WHOLE.md`. Tooling only: no behaviour of the lab and no record moves.
