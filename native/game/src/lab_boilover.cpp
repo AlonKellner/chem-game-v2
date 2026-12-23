@@ -94,6 +94,11 @@ auto Lab::Impl::swell_liquids() -> void {
 			const Fill fill = this->fill(x);
 			const double liquid_cm3 = fill.defined ? fill.condensed * 1e6 : 0.0;
 			const bubbles::Bubbles b = hot ? bubbles::boil(f) : bubbles::Bubbles{};
+			if (hot) {
+				x.boil_read_step = static_cast<int64_t>(world().step());
+				x.floor_read = f;
+				x.boil_read = b;
+			}
 			if (b.boiling && b.vapour_m3_s > 0.0 && !x.bump_held) { // (Stage 802: held, it does not boil)
 				const double reach = b.surface || !(f.depth_m > 0.0) ? 1.0 : std::clamp(b.end_m / f.depth_m, 0.0, 1.0);
 				// as far as its bubbles reach toward its surface (its bulk at its boiling point: all the way), all the heat its
