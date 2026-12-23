@@ -1,0 +1,13 @@
+{
+ "branch": "stage-1027",
+ "kind": "check",
+ "lsf": "test_next_body.cpp,*test_recorder.cpp,*test_schema.cpp,*test_tutorial.cpp,*test_first_year_job.cpp,*test_first_year_standard_addition.cpp",
+ "made": 1798059126,
+ "os": "linux",
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check os=linux lsf=test_next_body.cpp,*test_recorder.cpp,*test_schema.cpp,*test_tutorial.cpp,*test_first_year_job.cpp,*test_first_year_standard_addition.cpp",
+ "worktree": "stage-1027"
+}
