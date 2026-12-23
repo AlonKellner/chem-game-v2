@@ -22,6 +22,13 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1050.4 (2026-12-23, Stage 985; a thermometer's stem lands as it stands)
+
+- `docs/TDD_985_STEM_LANDS_AS_IT_STANDS.md`. The screen's picture only: no digest moves.
+- A thermometer standing in a beaker was drawn unlifted, as in hand, while a click on it was held, and at its landing's
+  end it was lifted to its layer at once (SM1, `thermometer` 3 and 5 on main). A click that does not move it draws it
+  as it stands; on its way in it is lifted by as much of its foot as is in the vessel.
+
 ## 0.1050.3 (2026-12-23, Stage 909; a front between two layers held on their link)
 
 - `docs/TDD_909_FRONT_PROFILE.md`. Two layers that meet at a sharp step stay two cells: what crosses between them, matter
