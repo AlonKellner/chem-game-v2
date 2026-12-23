@@ -291,6 +291,7 @@ header. The clauses stage by stage follow, a section a layer.
 
 - The engine-free lab layer, namespace `lab` (GAME_SPEC §13).
   `lab.hpp`: `Lab`, a bench of equipment over one closed world, on a grid of squares (each item on a footprint), writing notices in levels of what happened (GAME_SPEC §13.4), with goals on Storage's slots (GAME_SPEC §13.5;
+  (Stage 1029) `lab.hpp`: `notice_kind`, `notice_times` (a notice's words with each figure as '#', how often it was told); `Lab::Impl::note` folds a notice told again into the one before (`docs/TDD_1029_NOTICES_FOLD.md`).
   Stage 61: the outbox, as many slots as it needs), and an item from the inside for the debug panel (`Lab::debug`: composition, flows, each reaction's rate, affinity and what limits it;
   GAME_SPEC §13.6), a `viewer` (Stage 42: the spectral viewer, no matter, its probe's link saved and not digested), Supplies (Stage 61: a bench item without a square is a template in a world of its own, no part of the room's, a copy grafted in by `take` or by a command naming it;
   the trash freezes and, emptied, retires;

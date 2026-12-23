@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 1029; a notice told again folds into one line)
+
+- `docs/TDD_1029_NOTICES_FOLD.md`. A notice of one item at one level in the same words, its figures aside, folds into
+  the one before it: the latest, last, with how often ("(180 times)"). A playtest's dry-boiling beaker wrote over 180
+  "bumped at" lines; now one.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
