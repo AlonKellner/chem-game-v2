@@ -320,7 +320,7 @@ def self_test():
                          {"status": "in_progress", "conclusion": None, "headSha": "c" * 40, "url": "u3", "createdAt": "3"}],
             "verify-main.yml": [{"status": "completed", "conclusion": "failure", "headSha": "d" * 40, "url": "u4", "createdAt": "1"},
                                 {"status": "completed", "conclusion": "cancelled", "headSha": "e" * 40, "url": "u5", "createdAt": "2"}],
-            "platforms.yml": [], "smooth.yml": []}  # (Stage 545: not walked yet: nothing said)
+            "platforms.yml": [], "samples.yml": [], "smooth.yml": []}  # (Stage 545: not walked yet: nothing said)
     v = ci_verdicts(lambda wf: runs[wf])
     assert v["main.yml"]["url"] == "u2" and v["verify-main.yml"]["url"] == "u4", v
     assert [wf for wf, _ in failing(v)] == ["verify-main.yml"]
