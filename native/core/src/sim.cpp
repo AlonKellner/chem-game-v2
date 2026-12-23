@@ -6500,6 +6500,13 @@ void Simulation::step(StepTrace &trace) {
 		trace.seconds = step_seconds_;
 		trace.ticks = world_.ticks(); // (Stage 444: the clock as it ends)
 	}
+	if (world_.thermal()) { // PROBE838: T3 at every step, its first
+		static int probe838_seen = 0;
+		if (probe838_seen < 2) {
+			const Violations t3 = check_T3(world_.species(), trace);
+			probe838_seen += t3.empty() ? 0 : 1;
+		}
+	}
 	if (checking_) {
 		const Violations violations = check_all(world_.species(), trace, equilibria_, &fast_by_);
 		CHEM_ASSERT(violations.empty(), violations.empty() ? "" : violations[0].c_str());
