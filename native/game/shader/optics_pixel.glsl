@@ -31,7 +31,7 @@
 //                            what it showed (3, linear); or what the room showed at 1x when last seen whole (4,
 //                            linear); x and y clamped to the screen (below: a view's change)
 
-const int HEADER_VECS = 52; // (Stage 319: its twelfth, how many sources of heat shimmer; Stage 380: from its thirteenth, their blocks)
+const int HEADER_VECS = 60; // (Stage 319: its twelfth, how many sources of heat shimmer; Stage 380: from its thirteenth, their blocks; Stage 706: six vectors each)
 const int BODY_VECS = 12; // (Stage 159: its vec4 8, a vessel's bubble plume; Stage 233: 9 and 10, its bubbles drawn; Stage 316: 11, its flocs)
 const int FLOCS_DRAWN = 11;
 const int MAX_BODIES = 256;
@@ -11864,8 +11864,9 @@ vec4 wall_key() {
 #define OPTICS_NO_SHIMMER 1
 #endif
 const int SHIMMER_VEC = 11; // the header's: its x, how many sources of heat shimmer (Stage 380)
-const int SOURCE_BASE = 12; // each its block of SOURCE_VECS from here (lab/optics_scene.hpp: S_RECT, S_PLUME, S_MORE, S_WHERE, S_SIDE)
-const int SOURCE_VECS = 5;
+const int SOURCE_BASE = 12; // each its block of SOURCE_VECS from here (lab/optics_scene.hpp: S_RECT, S_PLUME, S_MORE, S_WHERE, S_SIDE, S_TINT)
+const int SOURCE_VECS = 6;
+const int S_TINT = 5; // (Stage 706) the aid's: its colour, its opacity a unit of its column of index
 const int SOURCES_MOST = 8;
 const int SHIMMER_WAVES = 12;
 
@@ -11989,7 +11990,9 @@ float shimmer_column(int src, vec2 p) {
 		float tall = rect.w / half_w;
 		float over = along - tall;
 		float r = mix(wh.y, side.w, clamp((rect.y + rect.w - p.y) / max(rect.w, 1.0e-3), 0.0, 1.0)); // (its outside a frustum's)
-		float hand = over > 0.0 ? shimmer_ease(over) : 0.0;
+		// (Stage 706: with no sides' layer to hand it from, a mouth's gas, its plume whole a tenth of a half width over
+		// its box)
+		float hand = over > 0.0 ? shimmer_ease(side.y != 0.0 ? over : over / 0.1) : 0.0;
 		float col = shimmer_side(sh, side, abs(u) - r, r, min(along, tall)) * (1.0 - hand);
 		if (hand > 0.0 && sm.y != 0.0 && over < sm.w) {
 			PlumeAt pl = shimmer_plume(sh, sm, over, u);
@@ -12178,6 +12181,26 @@ vec2 shimmer_bend(vec2 p) {
 	}
 	float most = shimmer_most();
 	return vec2(clamp(bx, -most, most), clamp(by, -most, most));
+}
+
+// (Stage 706, GAME_SPEC §12.5 A mouth's gas) the aid: what is seen at p tinted by each source's gas where its plume and
+// its sides' layer are, as opaque as its column of the pure gas (S_TINT's w a unit of its column of index, |n - n_room|
+// metres: its refractivity a metre of half width times its half width times its column of delta)
+vec4 shimmer_tinted(vec2 p, vec4 c) {
+	int n = shimmer_sources();
+	for (int k = 0; k < n; k++) {
+		int at = SOURCE_BASE + k * SOURCE_VECS;
+		vec4 tint = scene_vec(at + S_TINT);
+		if (!(tint.w > 0.0) || !shimmer_near(k, p)) {
+			continue;
+		}
+		// (its column of index: the column of delta (m) times its refractivity, S_PLUME's x a metre of its half width
+		// times that half width in metres, S_PLUME's y)
+		vec4 sh = scene_vec(at + 1);
+		float a = 1.0 - exp(-tint.w * abs(sh.x * sh.y * shimmer_column(k, p)));
+		c = vec4(c.x + (tint.x - c.x) * a, c.y + (tint.y - c.y) * a, c.z + (tint.z - c.z) * a, c.w);
+	}
+	return c;
 }
 
 // (Stage 319) where a pixel's box (`size` wide, at p) is seen on the wall past the sources' shimmer: each of its edges
@@ -12496,7 +12519,7 @@ vec3 seen_plain(PixelState s) {
 }
 
 // what the pixel shows: the fixed estimate and what its history adds, sRGB-encoded; where no body is, the wall
-vec4 shown(Path q, PixelState s) {
+vec4 shown_bare(Path q, PixelState s) {
 	// (Stage 319) past what shimmers there: the bare wall, or the wall through flames alone (no beamed pixel's)
 	vec4 seen = vec4(0.0);
 	bool shimmers = false;
@@ -12529,4 +12552,15 @@ vec4 shown(Path q, PixelState s) {
 #endif
 	vec3 c = gamut(display_exposure() * (vec3(s.prox.x + s.hist.x, s.prox.y + s.hist.y, s.prox.z + s.hist.z) + bubbles_shown(s) + relay_light(q) + shimmer)); // (Stage 90: its exposure)
 	return vec4(encode1(c.x), encode1(c.y), encode1(c.z), 1.0);
+}
+
+// (Stage 706) that, tinted by the aid where a source has one (none: as it was)
+vec4 shown(Path q, PixelState s) {
+	vec4 c = shown_bare(q, s);
+#ifndef OPTICS_NO_SHIMMER
+	if (shimmer_any(vec2(q.x, q.y))) {
+		c = shimmer_tinted(vec2(q.x, q.y), c);
+	}
+#endif
+	return c;
 }
