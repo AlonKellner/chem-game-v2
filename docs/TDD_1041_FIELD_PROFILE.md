@@ -42,11 +42,45 @@ Stage 909 cured the fronts between layers. The field split remains (Stages 444 a
    - Self-test: a corrupted trace in which a count rises with no entry, or with the entry `why = field`.
    - Before 1041.4's removal, CC1 fires on today's field split; that run is the proof.
 
+## The census (1041.0)
+
+**The probe** (a scratch hook, not committed, as 909.0's): a counter at the field split in `stratify` (`strata.cpp`, the
+`if (at < n)` block), and after its last `close_up` the most layer cells (the cells under the top that hold anything) any
+column reached, printed at exit under `CHEM_CC_PROBE`. Every experiment's strict run (`chem_tool verify ID`), all 113, on
+GitHub's runners (`run/stage-1041/7217e8601`, 112 runner-minutes; 2665 s the longest shard).
+
+| Experiment | Most layer cells under the top | Field splits |
+|---|---|---|
+| isopycnic | 32 | 192 |
+| spin_a_solution | 32 | 192 |
+| ethanol_rises | 32 | 192 |
+| soap | 5 | 0 |
+| emulsion | 4 | 0 |
+| separating_funnel | 4 | 0 |
+| density_column | 3 | 0 |
+| divider | 3 | 0 |
+| extraction | 3 | 0 |
+| oil_and_water | 3 | 0 |
+| triiodide | 3 | 0 |
+| battery | 2 | 0 |
+| electroplating | 1 | 0 |
+| iodide_electrolysis | 1 | 0 |
+| sedimentation_velocity, sedimentation_equilibrium, settle_or_spin, spin_law and the 95 others | 0 | 0 |
+
+- **Three experiments split by field, and all three run to the cap.** isopycnic, spin_a_solution and ethanol_rises each
+  reach `MOST_LAYERS` (32) under the top, made by 192 field splits. Those are the records 1041.4 moves.
+- **The other centrifuge experiments do not.** sedimentation_velocity, sedimentation_equilibrium, settle_or_spin and
+  spin_law reach no layer cell under the top: each column stays one layer, in its top. They are not expected to
+  move by the split's removal, only by 1041.2–1041.3's profiles where their column is field-ordered.
+- **Every other column's cells come from pours and partings.** soap, emulsion and the funnels part liquids;
+  density_column's are its pours. Their counts are their own, and they split none.
+- titration's verify exited 1 in this run; it has no layer cell and no split, and the failure was not looked into here.
+
 ## Phases
 
 | Phase | What | Test |
 |---|---|---|
-| 1041.0 | Census: the benches and experiments that split by field today, with their cell counts; the records expected to move | printed, in this TDD |
+| 1041.0 | Census: the benches and experiments that split by field today, with their cell counts; the records expected to move | done ("The census" above) |
 | 1041.1 | CC1: the trace's `Layered`, the check, its self-test | `test_invariants`: CC1 fires on a corrupted trace; it fires on main's split |
 | 1041.2 | Fronts for every dissolved species of a field-ordered column; salts as neutral pairs | the pair's zero current; the Lamm limit at 4,000 g; Mason–Weaver's transient |
 | 1041.3 | Per-part density and σ from the profile | CsCl's self-formed gradient against Ifft's (3 %, the source's own limit); a dilute solute as Stage 546's, bit for bit where nothing is concentrated |
@@ -57,4 +91,4 @@ Stage 909 cured the fronts between layers. The field split remains (Stages 444 a
 
 ## Records expected to move
 
-These move: isopycnic, spin_a_solution, ethanol_rises, sedimentation_velocity, sedimentation_equilibrium, and any bench whose column a field ordered (1041.0 makes the list exact). Readings beyond resolution go to the approvals list (land first, approve after; Stage 597).
+These move: isopycnic, spin_a_solution and ethanol_rises (1041.0: the three that split by field); sedimentation_velocity and sedimentation_equilibrium only where 1041.2–1041.3's profiles reach them. Readings beyond resolution go to the approvals list (land first, approve after; Stage 597).
