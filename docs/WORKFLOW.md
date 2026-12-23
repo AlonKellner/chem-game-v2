@@ -950,7 +950,8 @@ the Actions tab or by a push to `package/<anything>`. It builds the extension as
 from this build (`tools/chemsim_dist.py`: the binary stripped, `chemsim help --man` as `share/man/man1/chemsim.1`, the
 three shells' completions, a README, the licences) and uses it unpacked in an empty folder (`--smoke`; ctest
 `chemsim_dist` does the same). Linux x64's: `.github/workflows/chemsim.yml`, from the Actions tab alone (libstdc++
-linked in statically), its artifact 14 days. Nothing is published: a release is the user's to ask.
+linked in statically), its artifact 14 days; (Stage 809) Windows x64's beside it (LLVM's clang, the runtime linked in).
+Nothing is published: a release is the user's to ask.
 
 ## The shared build cache
 
