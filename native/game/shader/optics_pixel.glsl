@@ -2322,7 +2322,8 @@ float tube_along(int s, vec2 at);
 // (Stage 455, GAME_SPEC §12.1 "A column drawn graded") and its colour run on into a neighbour's: its profile linear about
 // its middle, its slope limited by its neighbours' (lab/optics_scene.cpp), read as its neighbour's share there, the
 // band's `alpha` toward it of (z - middle) / (its middle - the band's); a boundary of liquids that do not mix, a tube's
-// slug against the next and a column's ends a step. `b` the neighbour's set (-1: none), `w` its share.
+// slug against the next and a column's ends a step. `b` the neighbour's set (-1: none), `w` its share. (Stage 955) A
+// front between two layers (an `alpha` below 0, its profile's scale) runs on by its error function about their boundary.
 struct Band {
 	int a;
 	int b;
@@ -2362,10 +2363,11 @@ Band band_in(int body, int rows, int table, vec2 p) {
 	at.a = int(row_value(e)) * ROWS_PER_SET * ROW;
 	float middle = row_value(e + 3);
 	float alpha = row_value(e + (z < middle ? 4 : 5));
-	if (alpha > 0.0) {
+	if (alpha != 0.0) {
 		int beside = z < middle ? e - BAND_STRIDE : e + BAND_STRIDE; // (a share is none at the column's ends)
 		at.b = int(row_value(beside)) * ROWS_PER_SET * ROW;
-		at.w = alpha * clamp((z - middle) / (row_value(beside + 3) - middle), 0.0, 1.0);
+		// (Stage 955) a front between the two (its scale -alpha, cm): the neighbour's share 0.5 erfc(|z - boundary| / l)
+		at.w = alpha > 0.0 ? alpha * clamp((z - middle) / (row_value(beside + 3) - middle), 0.0, 1.0) : 0.5 * erfc_of(abs(z - row_value(e + (z < middle ? 1 : 2))) / -alpha);
 	}
 	return at;
 }

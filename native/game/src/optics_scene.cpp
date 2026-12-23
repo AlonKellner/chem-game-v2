@@ -142,9 +142,17 @@ bool bands_alike(const float *was, const float *now, const std::vector<float> &r
 			return false;
 		}
 		for (int j = 4; j < BAND_STRIDE; ++j) {
-			const double moved = std::abs(static_cast<double>(b[j]) - static_cast<double>(a[j]));
+			double moved = std::abs(static_cast<double>(b[j]) - static_cast<double>(a[j]));
 			if (moved == 0.0) {
 				continue;
+			}
+			if (j < BAND_INDEX_RUNS && (a[j] < 0.0f || b[j] < 0.0f)) {
+				// (Stage 955) a front's scale (below 0): what its share moves at any height, 0.5 erfc(x / l) moving by at most a
+				// quarter of l's change by its own; a front come or gone is no likeness
+				if (!(a[j] < 0.0f && b[j] < 0.0f)) {
+					return false;
+				}
+				moved = 0.25 * moved / std::max(std::abs(static_cast<double>(a[j])), std::abs(static_cast<double>(b[j])));
 			}
 			const int other = j % 2 == 0 ? k - 1 : k + 1; // (its run down, its run up)
 			const size_t row = static_cast<size_t>((j < BAND_INDEX_RUNS ? LIQUID_ROW : LIQUID_INDEX_ROW) * ROW), all = static_cast<size_t>(ROWS_PER_SET * ROW);
@@ -2276,6 +2284,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 							band_of.clear();
 							std::vector<bool> joined(layers, false), even(layers, false); // (a band's colour may run on into the band's under it)
 							std::vector<double> middles;
+							std::vector<double> fronts(layers, 0.0); // (Stage 955) the front under each band, its half-width, mm (0: a step)
 							double below = 0.0, under = -1e9, bottom = 0.0; // the layers' liquid under the layer, and its bottom level; its band's
 							for (size_t k = 0; k < layers; ++k) {
 								const LayerView &layer = side[side.size() - 1 - k]; // (the view lists them from the top)
@@ -2312,6 +2321,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 									table[1 + BAND_STRIDE * band] = static_cast<float>(band_set);
 									table[2 + BAND_STRIDE * band] = static_cast<float>(under);
 									joined[band] = joins;
+									fronts[band] = joins ? layer.front_mm : 0.0;
 								}
 								const size_t band = middles.size() - 1;
 								band_of.push_back(band);
@@ -2355,6 +2365,23 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 									table[its_runs] = static_cast<float>(alpha(fit_down, norm_down));
 									table[its_runs + 1] = static_cast<float>(alpha(fit_up, norm_up));
 								}
+							}
+							// (Stage 955, GAME_SPEC §12.1 "A front drawn") a front between two bands (Stage 909: held on their link) is drawn as
+							// its profile: each band's colour runs on into the other's by 0.5 erfc(|z - boundary| / l) about it, l = 2
+							// sqrt(D age) (the gradient across's, Stage 112), in place of the linear runs on that side. Its half-width is held
+							// to an eighth of the thinner band's thickness (a band's middle then takes under a quarter of a percent of its
+							// neighbour's, where the run on one side gives way to the other's), and l to 2 % (its pixels' histories kept while
+							// it spreads slowly). A run below 0 is such a front's -l, cm.
+							for (size_t k = 1; k < bands; ++k) {
+								const double boundary = table[2 + BAND_STRIDE * k];
+								const double thinner = 2.0 * std::min(middles[k] - boundary, boundary - middles[k - 1]);
+								const double half = std::min(fronts[k] * 0.1, thinner / 8.0);
+								if (!joined[k] || !(fronts[k] > 0.0) || !(half > 0.0)) {
+									continue;
+								}
+								const float spread = static_cast<float>(std::exp(std::round(std::log(2.0 * half) / 0.02) * 0.02));
+								table[5 + BAND_STRIDE * k] = -spread;
+								table[6 + BAND_STRIDE * (k - 1)] = -spread;
 							}
 						};
 					std::vector<float> table;
