@@ -614,6 +614,12 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	CHECK(p.grams("flask", "copper_sulfate_aq") > 7.0); // blue
 
 	// ---- stage 3: water and crystals
+	// (Stage 1086, T-MISHAP-9; the user, 2026-12-23, inbox request 693) a boiling chip before it boils again: its pores'
+	// air starts its bubbles (Stage 802), where a flask boiled before and nothing in it would bump
+	p.drag("item:chips", "square:18,25");
+	p.drag("item:chips", "item:flask");
+	p.click("panel:tip:quartz");
+	CHECK(p.grams("flask", "quartz") == doctest::Approx(0.2).epsilon(1e-9));
 	p.drag("item:condenser", "item:flask");
 	p.drag("item:beaker", "square:33,27");
 	// (Stage 34) a vessel carried onto the condenser is not led under its outlet: the line is drawn from the outlet
@@ -642,10 +648,10 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	// ---- GAME_SPEC §17: done when
 	const LabView view = p.ui->lab().view();
 	CHECK(view.conserved);
-	// (Stage 924; the user, 2026-12-23, inbox request 693) its flask has boiled before and nothing starts its bubbles as it
-	// boils again on a full flame (no boiling chip in the lab yet: T-MISHAP-9): it bumps, and nothing else happens to it
+	// (Stage 1086, T-MISHAP-9; the user, 2026-12-23, inbox request 693) its boiling chip keeps it from bumping as it boils
+	// again: nothing happens to it (Stage 924's round floor bumped it five times without one)
 	for (const std::string &event : view.events) {
-		CHECK_MESSAGE(event.find("the flask bumped at") == 0, event);
+		FAIL_CHECK(event);
 	}
 	CHECK(p.item("balloon").submitted);
 	CHECK(p.item("beaker").submitted);

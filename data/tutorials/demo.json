@@ -141,6 +141,13 @@
 		},
 		{
 			"part": "Stage 3: water and crystals",
+			"title": "Two boiling chips",
+			"text": "Pick up the chips in Supplies, then click a free square of the bench. Pick them up again, then right-click the flask and click \"tip in the quartz\".",
+			"why": "The flask has boiled before: its glass's tiny pits, where bubbles start, are full of liquid now, and it would stand over its boiling point and then boil all at once, a bump. The air in a fresh chip's pores starts the bubbles, so it boils smoothly. Once boiled and cooled, a chip is spent.",
+			"checks": [{"text": "the chips in the flask", "when": {"item": "flask", "species": "quartz", "above_g": 0.19}}],
+			"play": [{"drag": ["item:chips", "square:18,25"]}, {"drag": ["item:chips", "item:flask"]}, {"click": "panel:tip:quartz"}]
+		},
+		{
 			"title": "The condenser",
 			"text": "Pick up the condenser in Supplies, then click the flask.",
 			"why": "Its cold jacket turns the steam from the flask back into liquid water.",
@@ -300,6 +307,7 @@
 		{"text": "Only the balloon, the beaker of water and the flask of crystals go in the outbox. Press reset to start again.",
 			"when": {"any": [
 				{"item": "jar", "submitted": true},
+				{"item": "chips", "submitted": true},
 				{"item": "acid", "submitted": true},
 				{"item": "waste", "submitted": true},
 				{"item": "condenser", "submitted": true},
