@@ -69,3 +69,14 @@ set out over blue copper sulfate.
 and an hour of lab time (the clock at 60x, or `{"do": "wait", "seconds": 3600}`): the boundary between the green and
 the blue is a band of blended colour some 3 mm wide, where it was a sharp line. The same with a gentle pour of the
 bottle's green onto the beaker of blue beside it (a fresh front: sharp at first, widening as √t).
+
+## The frame on the GPU (the inbox's condition, request 669)
+
+`make pass-times PLAY=layers BASE=origin/main TURNS=3 LOCAL=gpu`, run 2026-12-23 with no game window open. The passes of the layers play, summed per frame (median of its mark, 3 turns each, taken turn about):
+
+| Version | Sum (ms) | Its turns |
+|---|---|---|
+| main | 7.04 | 7.02..7.15 |
+| 955 | 7.43 | 5.51..7.60 |
+
+The difference is +0.39 ms (+6 %), almost all in the screen pass (5.55 → 5.94). The two ranges overlap, so the difference is within the turns' spread, not beyond it. The whole frame was 12.68 ms on main and 12.22 ms on 955.
