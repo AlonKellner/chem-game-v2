@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 1080; a bench for trying the plumes)
+
+- `docs/TDD_1080_PLUME_BENCH.md`. No behaviour of the lab and no record moves.
+- A new experiment, "Drop plumes, to try": eight burettes already over their vessels (copper sulfate, potassium
+  permanganate, iron(III) chloride and a base over phenolphthalein, still, stirred and deep; ethanol and cyclohexane for
+  what draws no plume yet). Open a tap a little and it drips.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.

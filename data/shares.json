@@ -2256,6 +2256,15 @@
    "runs": 0,
    "items": []
   },
+  "drop_plumes": {
+   "unmeasured": "it has no tutorial to play",
+   "reasons": [],
+   "subjects": [],
+   "untouched": [],
+   "players": [],
+   "runs": 0,
+   "items": []
+  },
   "freezing_ideal": {
    "against": "pair",
    "unmeasured": "no item of its report moves with its reasons",

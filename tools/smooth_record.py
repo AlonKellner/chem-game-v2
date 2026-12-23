@@ -184,7 +184,8 @@ def stale_said(branch, stale, every=None):
 
 # (Stage 695; the inbox, question 172) every experiment with a bench is walked, one with no tutorial left to itself
 # (`chem_tool smooth`: the clock sped up, its watch_s of the lab's watched); these alone are not, by name
-NOT_WALKED = {"free_lab": "the demo's bench with no steps: supplies alone, nothing on it happens by itself"}
+NOT_WALKED = {"free_lab": "the demo's bench with no steps: supplies alone, nothing on it happens by itself",
+              "drop_plumes": "a free bench for trying the plumes, every tap shut: nothing on it happens by itself"}
 
 
 def catalogue():
