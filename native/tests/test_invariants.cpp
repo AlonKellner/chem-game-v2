@@ -626,14 +626,7 @@ TEST_CASE("invariants: P1 takes a direction with no more left than its slack as 
 		MESSAGE("its ionic strength: " << ionic_strength(table, t.after.cells[0]));
 		const Violations v = check_P1(table, t, equilibria);
 		CHECK(has(v, "P1"));
-		// (Stage 944) the edge held the film's hydroxide, its dissolution's affinity standing; past it the honest step
-		// dissolves it whole (1,856,690 quanta), and what the acid drives is its ions' hydrolysis and its bisulfate's
-		const auto hydroxide = static_cast<size_t>(table.find("aluminium_hydroxide").index);
-		if (t.after.cells[0].amount[hydroxide] > 0) {
-			CHECK(std::any_of(v.begin(), v.end(), [](const std::string &m) { return m.find("aluminium_hydroxide_dissolution") != std::string::npos; }));
-		} else {
-			CHECK(std::any_of(v.begin(), v.end(), [](const std::string &m) { return m.find("bisulfate_dissociation") != std::string::npos; }));
-		}
+		CHECK(std::any_of(v.begin(), v.end(), [](const std::string &m) { return m.find("aluminium_hydroxide_dissolution") != std::string::npos; }));
 	}
 }
 
