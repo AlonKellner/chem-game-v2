@@ -2343,8 +2343,8 @@ def ci_gate(tip, entries, stop=None, ref=None):
         log(f"CI's full gate passed on {before[:9]}, the same tree but the versions: not run again")
         return state, url
     # (no wait for CI's queue: the train is the run every land waits for, and GitHub queues it as it would later)
-    if EARLY.get(tip) == ref:  # (Stage 397) pushed while its points were checked: that run
-        log(f"{tip[:9]} on {ref} since its points' check: CI's full gate runs on it")
+    if early_on(tip, ref):  # (Stage 397) pushed while its points were checked: that run; (Stage 1010) or at once, moved
+        log(f"{tip[:9]} on {EARLY[tip]} since its points' check: CI's full gate runs on it")
     else:
         r = L.git("push", "-q", "--force", "origin", f"{tip}:refs/heads/{ref}", check=False)
         if r.returncode != 0:
@@ -3253,6 +3253,40 @@ EARLY_KEEP_MOST_S = float(os.environ.get("LAND_EARLY_KEEP_MOST_S", "2700"))
 EARLY_KEEP_POLL_S = 60.0
 
 
+# (Stage 1010, docs/TDD_1010_MOVED_TIP_AT_ONCE.md; Flow's measure of 2026-12-23: 12 game trains' tips moved by their records,
+# each pushed only once its early run ended, 20-25 minutes a train, 194 in all) A tip its records alone moved is pushed at
+# once to its train's moved ref (land/train-moved, -moved2, -moved-2: preland.yml cancels a run on the same ref), its
+# early run left to its end beside it: the moved tip's plan starts from what the early run's shards passed by then
+# (gate.yml, tools/ci.py early-results). LAND_MOVED_AT_ONCE=0: the early run waited for, as before.
+LAND_MOVED_AT_ONCE = os.environ.get("LAND_MOVED_AT_ONCE", "1")
+
+
+def moved_ref(ref):
+    """(Stage 1010) The ref a game train's tip its records moved is pushed to beside REF's early run."""
+    return re.sub(r"^land/train", "land/train-moved", ref or TRAIN_REF, count=1)
+
+
+def early_on(tip, ref):
+    """(Stage 1010) Whether TIP was pushed before its gate: to REF while its points were checked (Stage 397), or to REF's
+    moved ref when its records moved it."""
+    return EARLY.get(tip) is not None and EARLY.get(tip) in (ref, moved_ref(ref))
+
+
+def moved_at_once(tip, entries, ref, early):
+    """(Stage 1010) TIP, moved from EARLY by its records alone, pushed now to REF's moved ref: True where pushed (EARLY)."""
+    if LAND_MOVED_AT_ONCE == "0" or kind_of(lane_of_ref(ref)[0]) == "tools":
+        return False
+    to = moved_ref(ref)
+    r = L.git("push", "-q", "--force", "origin", f"{tip}:refs/heads/{to}", check=False)
+    if r.returncode != 0:
+        log(f"{tip[:9]}: not pushed to {to} ({r.stderr.strip()[-120:]}): the early run on {early[:9]} waited for")
+        return False
+    EARLY[tip] = to
+    log(f"{tip[:9]} pushed to {to} at once: its plan starts from what the early run on {early[:9]} passed by then "
+        "(that run left to its end beside it)")
+    return True
+
+
 def records_only(files):
     """(Stage 630) Whether FILES (what moved a train's tip after its early push) are all records the train makes."""
     return bool(files) and all(f.startswith(RECORD_FILES) or f in RECORD_FILES for f in files)
@@ -3296,6 +3330,8 @@ def prepare(entries, base, scratch, on=None, ref=None, push=None, rebase=False, 
         EARLY.pop(pushed[0], None)
         if not carried:
             cancel_early(pushed[0])
+        elif keep and moved_at_once(tip, [e for e, _ in carried], ref, pushed[0]):  # (Stage 1010)
+            pass
         elif keep:
             log(f"the train's early run on {pushed[0][:9]}: {early_kept(pushed[0])}")
     for e, why, what in left:
@@ -5329,6 +5365,7 @@ def self_tests():
     self_test_1004_bisect()
     self_test_1004()
     self_test_987()
+    self_test_1010()  # (apart from the list's head, where each stage adds its own)
     self_test_981()
     self_test_976()
     self_test_972()
@@ -6441,6 +6478,29 @@ def self_test_1004_bisect():
                             check=lambda *a: []) is None
     finally:
         globals()["log"] = saved
+
+
+def self_test_1010():
+    """(Stage 1010) A game train's tip its records moved is pushed at once to its moved ref, and gated by that run; a
+    tooling lane's, or with LAND_MOVED_AT_ONCE=0, is not."""
+    import contextlib
+    import io
+    assert moved_ref("land/train") == "land/train-moved" and moved_ref("land/train2") == "land/train-moved2"
+    assert moved_ref("land/train-2") == "land/train-moved-2" and moved_ref(None) == "land/train-moved"
+    pushed, saved_git, saved = [], L.git, LAND_MOVED_AT_ONCE
+    try:
+        L.git = lambda *a, **k: pushed.append(a) or subprocess.CompletedProcess(a, 0, "", "")
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert moved_at_once("t" * 40, [], "land/train-2", "e" * 40)
+            assert EARLY["t" * 40] == "land/train-moved-2" and early_on("t" * 40, "land/train-2")
+            assert not early_on("t" * 40, "land/train") and pushed[-1][-1] == f"{'t' * 40}:refs/heads/land/train-moved-2"
+            assert not moved_at_once("u" * 40, [], "land/train-tools", "e" * 40) and "u" * 40 not in EARLY
+            globals()["LAND_MOVED_AT_ONCE"] = "0"
+            assert not moved_at_once("v" * 40, [], "land/train", "e" * 40) and len(pushed) == 1
+    finally:
+        L.git = saved_git
+        globals()["LAND_MOVED_AT_ONCE"] = saved
+        EARLY.pop("t" * 40, None)
 
 
 def self_test_1008():
