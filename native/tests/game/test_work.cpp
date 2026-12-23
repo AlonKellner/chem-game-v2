@@ -259,9 +259,9 @@ TEST_CASE("work: changed pixels coloured again in turns wait under eight frames 
 	REQUIRE(all > 200);
 	// (the first frame of a change the budget has room for: as good as every one coloured. Stage 534: how many came before a
 	// pixel is told by its row's, so a row with many of them leaves a few waiting)
-	// KNOWN WRONG (Stage 779, inbox q509; data/simplifications.json picture_waits_turn): a change that fills few rows (a
-	// vessel seen close) counts its row's times the rows, too many, and a third of it waits: printed, not held
-	WARN(turned.waiting() * 20 < all);
+	// (Stage 907: a change that fills few rows, a vessel seen close, is counted as the GPU counts it, by its groups in their
+	// order; Stage 534 counted its row's times the rows, and a third of it waited)
+	CHECK(turned.waiting() * 20 < all);
 
 	// a budget whose room holds a third of them: a stride of four. The colours change at every frame
 	const double sample = static_cast<double>(STEP) * STEP;
@@ -426,7 +426,7 @@ TEST_CASE("work: a change after a quiet time is coloured within the budget from 
 		REQUIRE(lab::check_O42(turned, kept) == "");
 	}
 	CHECK(turned.waiting() == 0);
-	WARN(turned.changed() == 0); // KNOWN WRONG (Stage 779, inbox q509; picture_waits_turn): the last coloured in the eighth
+	CHECK(turned.changed() == 0);
 }
 
 TEST_CASE("work: pixels whose own beams moved are traced again in turns, by tiles: from the first frame of a change no more than a frame has room for, every one within eight (O42), and at rest each estimate is the one it has with no turns; O42 fires where they come all at once (Stage 537)") {
