@@ -541,6 +541,11 @@ BEHIND_SEEN = {}  # (tip, the other's tip, main) -> the files in conflict
 # one's): dropped each round. And a branch held behind another is said, once a tip, as the other holds are (the log, and
 # land-status by its train_held). LAND_BEHIND_ON=0: kept behind, as before
 BEHIND_ON = os.environ.get("LAND_BEHIND_ON", "1")
+# (Stage 1057; Watch, 2026-12-23 19:57: 780, queued at 14:57 behind 880, and 880, taken out at 19:21 and queued again at
+# 19:57 behind 780: each held the other; 911 behind 880 alone, held for nothing new) a branch is behind only one queued
+# AHEAD of it (its "at" earlier); a "behind" on a branch queued after it, having left the queue and come back, dropped
+# each round. Two branches cannot each be ahead of the other: no cycle. LAND_BEHIND_AHEAD=0: kept, as before
+BEHIND_AHEAD = os.environ.get("LAND_BEHIND_AHEAD", "1")
 BEHIND_SAID = {}
 
 
@@ -579,11 +584,16 @@ def behind_looked_at(items, main, conflicts=None, under=None):
     branch dropped too: it waits for this one, never this one for it."""
     conflicts = conflicts or (lambda tip, other: L.queue_conflicts(tip, main, [other])[1])
     tips = {e["branch"]: e for e in items}
-    cleared, on = {}, set()
+    cleared, on, later = {}, set(), set()
     for e in items:
         for x in e.get("behind") or ():
             o = tips.get(x)
             if not o:
+                continue
+            if BEHIND_AHEAD == "1" and float(o.get("at") or 0) > float(e.get("at") or 0):
+                # (Stage 1057) queued after this one (left the queue and came back): never ahead of it
+                cleared.setdefault(e["branch"], []).append(x)
+                later.add((e["branch"], x))
                 continue
             if BEHIND_ON == "1":
                 try:
@@ -613,6 +623,10 @@ def behind_looked_at(items, main, conflicts=None, under=None):
         mine = [x for x in gone if (b, x) in on]
         if mine:
             log(f"{b}: {', '.join(mine)} made on it: never behind it (Stage 1043)")
+        after = [x for x in gone if (b, x) in later]
+        if after:
+            log(f"{b}: {', '.join(after)} queued after it: never behind it (Stage 1057)")
+        mine = mine + after
         if len(mine) < len(gone):
             log(f"{b}: merges cleanly with {', '.join(x for x in gone if x not in mine)} now: no longer behind it (Stage 967)")
         outcome(b, "queued", train_behind=[x for x in tips[b].get("behind") or () if x not in gone] or None)
@@ -5559,6 +5573,7 @@ def self_tests():
     self_test_904()
     self_test_979()
     self_test_1043()
+    self_test_1057()
     self_test_1036()
     self_test_1038()
     self_test_1035()
@@ -6794,13 +6809,44 @@ def self_test_1038():
         assert [e["branch"] for e in kept] == ["stage-9"] and [e["branch"] for e in held] == ["stage-721", "stage-753"]
 
 
+def self_test_1057():
+    """(Stage 1057) A branch is behind only one queued ahead of it: 780 and 880, each behind the other, both freed of
+    the one queued after; 911 behind 880 (queued again after it) freed."""
+    import contextlib
+    import io
+    e780 = {"branch": "stage-780", "stage": "780", "tip": "a", "at": 1457, "behind": ["stage-880", "stage-914"]}
+    e880 = {"branch": "stage-880", "stage": "880", "tip": "b", "at": 1957, "behind": ["stage-780", "stage-939"]}
+    e911 = {"branch": "stage-911", "stage": "911", "tip": "c", "at": 1828, "behind": ["stage-880"]}
+    e914 = {"branch": "stage-914", "stage": "914", "tip": "d", "at": 1000}
+    e939 = {"branch": "stage-939", "stage": "939", "tip": "e", "at": 1500}
+    saved = {k: globals()[k] for k in ("Queue", "outcome")}
+
+    class FakeQ:
+        items = [dict(x) for x in (e780, e880, e911, e914, e939)]
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *x):
+            return False
+    try:
+        globals().update(Queue=FakeQ, outcome=lambda *a, **k: None)
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            got = {e["branch"]: e.get("behind") for e in behind_looked_at(
+                [e780, e880, e911, e914, e939], "M1057", lambda tip, o: [("x", ["f"])], lambda o: set())}
+        assert got["stage-780"] == ["stage-914"] and got["stage-880"] == ["stage-780", "stage-939"], got
+        assert got["stage-911"] == [] and "queued after it" in out.getvalue(), got
+    finally:
+        globals().update(saved)
+
+
 def self_test_1043():
     """(Stage 1043) A branch is never behind one made on it; one held behind is said."""
     import contextlib
     import io
-    a = {"branch": "stage-827", "stage": "827", "tip": "a1", "behind": ["stage-880", "stage-9"]}
-    b = {"branch": "stage-880", "stage": "880", "tip": "b1"}
-    c = {"branch": "stage-9", "stage": "9", "tip": "c1"}
+    a = {"branch": "stage-827", "stage": "827", "tip": "a1", "behind": ["stage-880", "stage-9"], "at": 100}
+    b = {"branch": "stage-880", "stage": "880", "tip": "b1", "at": 50}
+    c = {"branch": "stage-9", "stage": "9", "tip": "c1", "at": 60}
     under = lambda o: {"stage-880": {"827"}, "stage-9": set()}.get(o["branch"], set())
     saved = {k: globals()[k] for k in ("Queue", "outcome")}
     said = []
