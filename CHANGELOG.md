@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-23, Stage 963; a passed train is never held by its own branches' protection)
-
-- `docs/TDD_963_NOT_HELD_BY_ITS_OWN.md`. Tooling only: no behaviour of the lab and no record moves.
-- Stage 892's hold skips a remade train's record whose branches the passed train carries itself (957, boarded in
-  another lane, held itself and three passed trains 40 min).
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -27,6 +21,12 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.963.0 (2026-12-23, Stage 963; a passed train is never held by its own branches' protection)
+
+- `docs/TDD_963_NOT_HELD_BY_ITS_OWN.md`. Tooling only: no behaviour of the lab and no record moves.
+- Stage 892's hold skips a remade train's record whose branches the passed train carries itself (957, boarded in
+  another lane, held itself and three passed trains 40 min).
 
 ## 0.960.2 (2026-12-23, Stage 952; the records on the runners made side by side, not one at a time)
 
