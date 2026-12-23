@@ -1437,6 +1437,8 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 732, `docs/TDD_732_WALKS_TOGETHER.md`) `tools/remote.py`: `together_of`, `TOGETHER_WALK` (2), a shard's items in a thread pool; `deal(items, shards, costs)`.
 - (Stage 748, `docs/TDD_748_WALK_SECONDS.md`) `tools/smooth_record.py`: `walk_seconds`, `seconds_kept`, `costs_of` by seconds; `tools/ci/walk_seconds.json` the seed.
 - (Stage 737, `docs/TDD_737_PROVISIONAL.md`) `tools/inbox.py`: `decide(..., provisional)`, `NEVER_PROVISIONAL`; `wait` returns on a provisional escalation; `not_signed` takes it.
+- (Stage 864, `docs/TDD_864_SIGNOFF_BY_THE_TOOL.md`) `tools/inbox.py`: `wait(..., commit)`, `commit_signoff`, `signoff_subject`; `tools/land.py`'s `signed_off` looks the user's request up too.
+- (Stage 868, `docs/TDD_868_ONE_ALARM_A_CAUSE.md`) `tools/main_holds.py`: `causes_of`, `ask_why`, `ledger_entry`; `holds.json`'s `asked`.
 - (Stage 736, `docs/TDD_736_IDLE_LANE_BOARDS.md`) `tools/train.py` `boarding(..., idle)`, `boarded(..., idle)`: a free lane boards the oldest held branch alone.
 - (Stage 743, `docs/TDD_743_PARALLEL_LANES.md`) `tools/train.py`: `KINDS`, `LANES` (+ game-2, tools-2), `kind_of`, `lane_suffix`, `claim`/`unclaim`/`CLAIMED`; second lanes beside their first's train, one branch each.
 - (Stage 746, `docs/TDD_746_GAME_CARRY.md`) `tools/train.py`: `soft_file`, `game_reached`, `GAME_CARRY`; `carried_over` for game trains by the impact map.
@@ -1454,6 +1456,10 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 723, `docs/TDD_723_GATES_AWAY.md`) `tools/slots.py run --away COMMAND`: a gate, or a run over a minute, whose slots are full here runs COMMAND (GitHub's runners) instead of waiting; `tools/remote.py gate`: CI's commit gate (`stage.yml`) on the worktree as it stands, on its own `gate/<branch>/<sha>` ref where the branch's pushed tip is not that commit, the ref deleted after (`prune` too); `make gate` and `make check`'s filters name theirs.
 - (Stage 722, `docs/TDD_722_FORTY_RUNNERS.md`) `tools/commit_gate.py`: `RUNNERS` 40 (GitHub Pro), `OTHERS_RUN` 34, `SHARE_BESIDE` 6; `tools/remote.py` `YIELD_PARALLEL` 8; `smooth.yml` `max-parallel` 8; `gate.yml`'s default 40. The self-tests hold the share arithmetic on twenty runners and on forty.
 - (Stage 726, `docs/TDD_726_BRANCH_CLEANUP.md`) `tools/branch_cleanup.py`: a landed branch and its `land/` branch deleted on origin by the train where main holds their tips (`landed`, with leases); `sweep` (`make branches`, `DELETE=1`) deletes origin's branches main holds that nothing uses (worktrees, the queue, open inbox requests) and lists, never deletes, those it does not.
+- (Stage 789, `docs/TDD_789_REMOTE_REUSES_THE_GATE.md`) `tools/remote.py`'s `gate_reuse`, `gated_main`, `main_of_log`
+  (the Mac: the gate that judges a pushed tip, and the main it merged, from its build log), `take_gate` (the runner: the
+  gate's kit by `ci.kit_reuse`, its state by `ci.branch_states`, the impact map) and `run_env`'s gate keys;
+  `remote.yml`'s build and shards merge that main (`actions/merge-main`); `.remote` in `ci.KIT_FREE_TOP`.
 - (Stage 762, `docs/TDD_762_MAINS_OWN.md`) `tools/ci.py`'s `branch_failures` leaves out main's known failures (`mains_own`: `known_failures` on `main_tip_sha`); unread, none left out.
 - (Stage 760, `docs/TDD_760_HANG_STACKS.md`) `tools/gate_cache.py`'s `StackWatch`: while ctest runs under time limits (Linux), an entry's process near its limit has its and its children's threads' stacks taken (`stack_command`: gdb, else eu-stack) into `Testing/hangs/` and the log; `setup-linux` installs gdb.
 - (Stage 627, `docs/TDD_627_STALE_EXTENSION_REFUSED.md`) `tools/gpu_snapshot.py`'s `extension_stale` (`EXT_INPUTS`, `newest_input`): `snapshot` refuses the tree's own project when its extension is older than its sources (`GPU_STALE_OK=1`).
