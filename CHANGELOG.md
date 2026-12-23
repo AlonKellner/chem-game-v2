@@ -18,6 +18,13 @@
 - A knob's ideal limit is in effect on the step a pour lands. A save from before goes on with its columns as they were.
 - Invariant FP1 holds every front's age. The bands are still drawn sharp at a front.
 
+## Unreleased (2026-12-23, Stage 936; data/times.json remade whole, and held by its seconds)
+
+- `docs/TDD_936_TIMES_BY_SECONDS.md`. No behaviour of the lab changes and no digest moves.
+- The times kept were stale since Stage 679 lengthened every person run (the median 13 %): made again, the minutes
+  shown move up by one in 34 experiments.
+- `verify --times-check` holds the seconds within a tenth, not the minutes, so the next such change asks for it.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -39,6 +46,167 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.994.3 (2026-12-23, Stage 989; a cool vessel's boil-over warning walked once, not every step)
+
+- `docs/TDD_989_COOL_SWELL_COST.md`. No behaviour of the lab and no record moves.
+- Stage 768's warning walked a cool vessel's swell every step it took any heat (beer and kc at 100x, 1.22 and 1.24 of
+  their records): it keeps a liquid and a heat under which the vessel does not run over, walked again only past either.
+  `beer` 1002 M to 878 M instructions at 100x, `kc` 600 M to 525 M.
+
+## 0.994.2 (2026-12-23, Stage 993; a passed train is not held for another lane's over the documents both change)
+
+- `docs/TDD_993_NOT_HELD_FOR_DOCUMENTS.md`. Tooling only: no behaviour of the lab and no record moves.
+- Stage 892's hold of a passed train for another lane's remade train no longer counts docs/ (ARCHITECTURE.md above
+  all) or data/CREDITS.md, which merge apart: 230 of the day's 478 held train-minutes were for docs/ARCHITECTURE.md.
+
+## 0.994.1 (2026-12-23, Stage 991; a pace alarm on main is over when main is back to the tip before it)
+
+- `docs/TDD_991_WON_BACK_WHOLE.md`. Tooling only: no behaviour of the lab and no record moves.
+- main's pace holds keep the experiments' figures of the tip before an alarm; once main holds again, the alarm stays
+  open ("fixed forward in part", told once) until each is within 3 % of that tip, not only under its record's margin
+  (768 cost 26.5 %, its fix won 5 % back, and the rest stayed unseen).
+
+## 0.994.0 (2026-12-23, Stage 994; a branch is matched whole in the approvals' lists)
+
+- `docs/TDD_994_BRANCH_MATCHED_WHOLE.md`. Tooling only: no behaviour of the lab and no record moves.
+- A sign-off's request takes its own branch's lists alone (stage-9 took every stage-9xx's), and the inbox's self-test, over
+  200 s for it, takes 6 s and reads none of the machine's lists.
+
+## 0.988.0 (2026-12-23, Stage 988; the user's own build keeps its jobs and goes alone)
+
+- `docs/TDD_988_USER_BUILDS_WHOLE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make run` and `make play-ready` (SLOTS_USER) build with every job they ask for, and no other run starts while they
+  run (16:05: the user's `make run` built at -j 1 for ten minutes). `make ask` with a LOOK of `make run` starts
+  play-ready in a stale worktree itself.
+
+## 0.987.1 (2026-12-23, Stage 967; a branch held behind another is looked at again: a merge now clean drops it)
+
+- `docs/TDD_967_BEHIND_LOOKED_AT_AGAIN.md`. Tooling only: no behaviour of the lab and no record moves.
+- Stage 859's "behind" is merged again each round (once a tip pair and main); one now clean is dropped (827 waited behind
+  800 from 09:17, clean by 12:13 after Stage 947).
+
+## 0.987.0 (2026-12-23, Stage 987; make land-out: a queued branch taken out of the queue by its owner)
+
+- `docs/TDD_987_LAND_OUT.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make land-out B=stage-N WHY='...'` takes a queued branch out of the queue, its state "stopped" with the why; no
+  more editing queue.json by hand or waiting for a train to fail on a branch that should wait.
+
+## 0.984.2 (2026-12-21, Stage 648; what a flame meets on the bench)
+
+- `docs/TDD_648_WHAT_A_FLAME_MEETS.md` (T-BURN-11b, Stage 616b; GAME_SPEC §12.5 "What a flame meets"; R-BURN-1).
+  - **One gap on the bench**: a vessel over a burner stands on its tripod's gauze, a crucible in its triangle, either's
+    bottom 54.45 mm over a gas burner's mouth and 51.05 mm over a spirit burner's wick (`bench_gap_mm`).
+  - **Solved under it**: each rung whose free flame reaches that gap is solved again under a 250 mL beaker on a wire
+    gauze and under a crucible, each as drawn (the crucible sloping out to its rim, open air over it). The flame
+    spreads under the bottom, curls up the crucible's sides and is held under the gauze beside the beaker, its gas
+    passing it. 84 new rungs, on the runners; one whose light reaches its domain's top is solved again open over it.
+  - **Seen to what stands there** (question 116, after the look at request 110): over a vessel the light in front of
+    it alone is drawn; the light behind it is hidden (it was drawn through the crucible). No flat top, no band moving
+    up the crucible as the collar turns.
+  - **The gauze**: a pressure loss by Azizi's fit for woven screens (2019), a laboratory gauze of 10 mesh, 24 SWG iron
+    wire (`bench/wire_gauze`).
+  - **Retired**: Stage 320's floors at four shares of the free flame (312 rungs). No free rung moved and no rung was
+    re-keyed. The warm floor was not made: no readable source.
+  - **Read at the gap**: a vessel set down onto its tripod mixes the free flame into the one under it by the gap,
+    smoothly, eased in over the first 10 mm its tip passes the bottom.
+  - **Soot up a vessel's side**: the gas that left its base's edge; a crucible over a yellow flame blackens up its sides.
+  - **The shimmer under a vessel**: the hot layer under its bottom bends what is seen past it more (a lens at high zoom).
+  - **A guard**: `Ui::flame_floor` lets the tests hold every glass over a Bunsen, and a beaker and a crucible over every
+    other burner, to the bench's gap.
+  - **The soot a sooty flame lays on its glass** is read under that glass at the bench's gap.
+  - **What is given up**: one vessel width, one height, the four floors (TDD §6).
+  - **A flame is one optical body** (request 331's pale crucible; question 359 A): its soot and inner cone its parts, combined at each wavelength as the three stacked bodies were (equal to rounding), so a flame takes one of a pixel's four bodies; a crucible over a lazy Bunsen with its soot film is whole at every air. `lab::optics_dropped` counts pixels past four (tested to none). The full redraw costs some 1 ms more (question 438).
+
+## 0.984.1 (2026-12-23, Stage 982; a land's refresh forgets only branches' records, never the train's files)
+
+- `docs/TDD_982_REFRESH_KEEPS_TRAIN_FILES.md`. Tooling only: no behaviour of the lab and no record moves.
+- A land's refresh no longer unlinks main's pace measures (main-parts, main-floors) a train is about to read, nor the
+  cache's alarms, known failures, smooth blame and timeouts; a measure whose file is gone is made again.
+
+## 0.984.0 (2026-12-23, Stage 984; a crash of check_pace is the tool's, run once more, never a search for whose)
+
+- `docs/TDD_984_TOOL_CRASH_NOT_A_STAGE.md`. Tooling only: no behaviour of the lab and no record moves.
+- A traceback from the train's pace parts check is said as the tool's, run once more, then without main's figures
+  beside; it is no longer read as a stage's refusal that starts the search for whose.
+
+## 0.981.0 (2026-12-23, Stage 981; the train's slots asked first, its waits said, main's build kept over tooling lands)
+
+- `docs/TDD_981_TRAIN_SLOTS_FIRST.md`. Tooling only: no behaviour of the lab and no record moves.
+- The train's records steps ask the machine's slots ahead of other waiting runs (not of the user's own), say their
+  waits in the train's log, and main's build for its pace parts is kept where main moved by tooling and docs alone.
+
+## 0.979.0 (2026-12-23, Stage 979; a passed train settled over main carries its own records commit)
+
+- `docs/TDD_979_RECORDS_CARRIED_OVER.md`. Tooling only: no behaviour of the lab and no record moves.
+- A passed train settled over a main moved by none of its records' files carries its records commit over instead of
+  making them again (d462fd97b's, made again for 592 s, differed in one pace figure and was gated again).
+
+## 0.976.5 (2026-12-22, Stage 716; a drop's plume where it lands, solved as the flames are)
+
+- A drop that lands in a liquid it sinks in (a burette's, a pipette's) is drawn as its plume: solved ahead about its
+  axis as the flames are (`chem_plumegen`, `data/drop_plume.json`: 18 runs over its buoyant Reynolds number, its
+  ring's start and its floor, 19 cells a drop radius), each drop played by its age, scaled by its radius and time,
+  coming in smoothly, sinking as a ring and fading as the vessel blends it (Stage 697's time, by its stirrer or by the
+  landing's own power), a vessel's drops overlapping: a base's drops sink pink into an acid with phenolphthalein and
+  are gone once blended (GAME_SPEC §11 What it brings, where it lands; the user's look, q241; the inbox's q257, q273,
+  q277). Its colour is the kernel's solve of each mix (`Lab::mixed`, changing nothing). The drawing alone changed: no
+  digest moves.
+- The runs are solved once on the runners and shared as the flames' rungs (`make plume-fields`; `tools/flame_fields.py
+  --kind plume`, `refs/store/plume-rungs`).
+- The roadmap's T-SEP-15 met; T-SEP-17, what lands held apart by the kernel, a row of its own.
+
+## 0.976.4 (2026-12-23, Stage 923; the four longest waits paced)
+
+- `docs/TDD_923_LONGEST_WAITS_PACED.md`. No behaviour of the lab changes and no golden record moves.
+- `ethanol_rises`, `isopycnic`, `sedimentation_equilibrium` and `spin_a_solution` get pace records, taken from their
+  golden runs (`chem_tool verify --pace-out`), which wait as long as their tutorials do. Every experiment with a golden
+  record is now paced.
+- `check_pace.py --update` keeps `data/pace.json`'s `"unpaced"`.
+
+## 0.976.3 (2026-12-23, Stage 921; every experiment with a golden record has a pace record, or says why not)
+
+- `docs/TDD_921_EVERY_RECORD_PACED.md`. No behaviour of the lab changes and no golden record moves.
+- 24 experiments without a pace record get one (`data/pace.json`). Four whose tutorial waits past the pace tool's
+  20 000 lab seconds have their reason written instead (`"unpaced"`).
+- ctest `pace_covered` fails where an experiment with a golden record has neither.
+
+## 0.976.2 (2026-12-23, Stage 975; pace --split: main plays the whole experiment, its samples split at the cut)
+
+- `docs/TDD_975_PACE_SPLIT.md`. Tooling only: no behaviour of the lab and no record moves.
+- `chem_tool pace ID --split`: the whole play's samples split at the cut, a line a part; the re-cut and train checks
+  use it where a build cannot resume a cut's points (753's new saved field), so the user's re-cut rule stays exact.
+
+## 0.976.1 (2026-12-23, Stage 974; a merge's pace floor as dear as main's is main's own)
+
+- `docs/TDD_974_MAIN_OWN_FLOORS.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train's pace floor over its record where main's tip is as dear (within the record's margin) is main's own: said,
+  the old ceiling kept, not refused (Stage 873's rule for parts, now for whole experiments: 800 left out for battery
+  and vapour, main as dear). A floor refused names each experiment with its figures first, and its hint asks no
+  approval.
+
+## 0.976.0 (2026-12-23, Stage 976; a train made again at each merge starts from main as it is then)
+
+- `docs/TDD_976_REMADE_ON_MAIN_AS_IT_IS.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train whose points' check failed is made again on main as it is, not the base it was formed on (17a6d49bb was
+  remade at 12:04 on 11:20's main, five lands behind, and blamed 800 and 921 for what main had mended).
+
+## 0.972.2 (2026-12-23, Stage 970; make pace-parts RECUT=1 says why main's parts were not measured)
+
+- `docs/TDD_970_RECUT_SAYS_WHY.md`. Tooling only: no behaviour of the lab and no record moves.
+- A failure to measure main's pace parts names its step and what it said, each failing part with its code.
+
+## 0.972.1 (2026-12-23, Stage 969; a pace hold names what it did not compare)
+
+- `docs/TDD_969_HOLD_SAYS_UNCOMPARED.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make pace-hold`: a part played from other points than its record's (or with no samples at 100x's cap) is named,
+  not counted as held, and fails the hold; it said "ok" before (Sep's alum:0, 1.40 times its record).
+
+## 0.972.0 (2026-12-23, Stage 972; a branch left out while its train is made is said at once)
+
+- `docs/TDD_972_LEFT_OUT_SAID_AT_ONCE.md`. Tooling only: no behaviour of the lab and no record moves.
+- The train's per-entry search says each branch it leaves out, with why, in the log and the branch's state at once
+  (800 left at 12:39, said nowhere until the train was formed).
 
 ## 0.964.2 (2026-12-23, Stage 900; a membrane between two vessels: the thistle funnel osmometer)
 
