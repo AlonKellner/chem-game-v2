@@ -736,8 +736,9 @@ void Mixer::render(float *lr, int frames, int rate) {
 				}
 				count = std::max(mean + std::sqrt(mean) * z, 0.0);
 			}
-			// (Stage 965) and each its own tick, straight to the ears (not through its column): an impulse a sample
-			t.pops += count * t.now.grain_tick_pa_s * rate;
+			// (Stage 965) and each its own tick, straight to the ears (not through its column): an impulse a sample, less
+			// their mean (a steady push on the glass is not heard: its pressure as the force's, but its steady part none)
+			t.pops += (count - mean) * t.now.grain_tick_pa_s * rate;
 			if (count > 0.0) {
 				const double q = d.mode_q_dry + (d.mode_q_wet - d.mode_q_dry) * std::clamp(t.now.wall_fill, 0.0, 1.0);
 				const double pa = count * t.now.grain_pa_s * rate * q / d.mode_q_dry;
