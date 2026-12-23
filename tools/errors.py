@@ -23,6 +23,7 @@ nothing). Kinds:
   land_stalled    branches queued and none that changes the game landed for STALL_S
   conductor_down  branches queued and the conductor's log still for CONDUCTOR_S
   alarm_open      an alarm the Inbox has not answered in ALARM_OPEN_S
+  disk_low        less than DISK_LOW_GB free on the disk the worktrees and caches are on
   local_hung      a run waiting LOCAL_HUNG_S for the Mac's slots, neither queued nor running (2026-12-22: 8 h 39 min)
   slots_refused   REFUSED_MOST runs or more refused the Mac's slots in the last hour
   session_stuck   an idle session nothing will wake (tools/stuck.py)
@@ -51,6 +52,7 @@ import glob
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -75,12 +77,13 @@ CONDUCTOR_S = 15 * MIN
 ALARM_OPEN_S = 30 * MIN
 REFUSED_MOST = 100
 LOCAL_HUNG_S = 30 * MIN
+DISK_LOW_GB = 50             # (Stage 874; the inbox, 2026-12-23: 2.4 GB of 927 were left, seen by chance)
 SOURCE_S = 30 * MIN
 ANSWER_S = 30 * MIN          # told and no answer: to the Inbox
 PROGRESS_S = 2 * HOUR        # answered and still open: to the Inbox
 READ_EVERY_S = 150.0
 GONE_READS = 2
-BLOCKS = ("land_stalled", "conductor_down", "main_red", "main_hold")   # the Inbox is told at once
+BLOCKS = ("land_stalled", "conductor_down", "main_red", "main_hold", "disk_low")   # the Inbox is told at once
 TOOL_OWNER = {"train_failed": "Flow", "land_stalled": "Flow", "conductor_down": "Flow", "gate_loop": "Flow",
               "main_unverified": "Flow", "slots_refused": "Dev", "local_hung": "Dev", "alarm_open": "Inbox", "source_unread": "Watch"}
 MAIN_WORKFLOWS = ("main", "verify-main", "smooth")
@@ -308,7 +311,7 @@ def etime_s(t):
 	return n + 86400 * int(days or 0)
 
 
-def of_machine(holds, refusals, stuck, now, waits=()):
+def of_machine(holds, refusals, stuck, now, waits=(), free_gb=None):
 	"""The Mac: main's holds after a land, the slots' refusals (their times), the sessions nothing will wake."""
 	out = {}
 	if holds.get("failed"):
@@ -321,6 +324,9 @@ def of_machine(holds, refusals, stuck, now, waits=()):
 	for pid, s, name in waits:
 		out[f"local_hung:{pid}"] = error("local_hung", now - s, f"pid {pid} ({name}) waits for the Mac's slots for {ago(s)}, "
 		    "in no queue: it never starts (lsof -a -p PID -d cwd: whose)")
+	if free_gb is not None and free_gb < DISK_LOW_GB:
+		out["disk_low"] = error("disk_low", now, f"the Mac's disk has {free_gb:.0f} GB free (under {DISK_LOW_GB}): "
+		    "tools/worktrees.py list says what its landed worktrees hold; prune them on the Inbox's yes", "Watch")
 	for name, why in stuck:
 		out[f"session_stuck:{name}"] = error("session_stuck", now, f"{name}: {why}", name)
 	return out
@@ -413,14 +419,14 @@ def gather(now):
 	source("land", None, lambda: of_land(queue, {b: s for b, s in states.items() if b not in landed}, news, os.path.getmtime(log), now, own))
 	source("inbox", None, lambda: of_inbox(inbox.requests(), load(os.path.join(d, "alarms.json"), {}), queue, states, landed, now, own))
 	source("machine", None, lambda: of_machine(load(os.path.join(c, "verify", "holds.json"), {}),
-	       [h["at"] for h in lines_of(os.path.join(c, "slots", "history.jsonl")) if h.get("rc") == 75 and h.get("at")], stuck.stuck(now), now, local_waits(c)))
+	       [h["at"] for h in lines_of(os.path.join(c, "slots", "history.jsonl")) if h.get("rc") == 75 and h.get("at")], stuck.stuck(now), now, local_waits(c), shutil.disk_usage(c).free / 2**30))
 	return one_cause(out), read
 
 
 SOURCE_OF = {"gate_failed": "github", "remote_failed": "github", "gate_loop": "github", "train_failed": "github", "run_long": "github",
              "main_red": "github", "main_unverified": "github", "out_of_queue": "land", "land_stalled": "land",
              "conductor_down": "land", "signed_idle": "inbox", "alarm_open": "inbox", "main_hold": "machine",
-             "slots_refused": "machine", "local_hung": "machine", "session_stuck": "machine"}
+             "slots_refused": "machine", "disk_low": "machine", "local_hung": "machine", "session_stuck": "machine"}
 
 
 # --- the ledger
@@ -691,6 +697,7 @@ def self_test():
 	ask = lambda s: {"id": 9, "branch": "main", "kind": "question", "status": s, "at": now}
 	fires("alarm_open", I([ask("open")], al), I([ask("answered")], al))
 	fires("main_hold", of_machine({"failed": ["pace"], "sha": "abc", "at": now}, [], [], now), of_machine({"failed": []}, [], [], now))
+	fires("disk_low", of_machine({}, [], [], now, free_gb=2.4), of_machine({}, [], [], now, free_gb=60), of_machine({}, [], [], now))
 	fires("slots_refused", of_machine({}, [now - i for i in range(120)], [], now), of_machine({}, [now - i for i in range(50)], [], now),
 	      of_machine({}, [now - 2 * HOUR] * 500, [], now))
 	py = "/usr/bin/python3 -I tools/slots.py run --slots 6 --name core -- cmake"
