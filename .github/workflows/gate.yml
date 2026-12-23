@@ -184,7 +184,7 @@ jobs:
         if: steps.reuse.outputs.hit != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          SPLIT: ${{ startsWith(github.ref, 'refs/heads/land/train') && !contains(github.ref, 'tools') && inputs.level == 'full' && inputs.tree == 'core' && vars.CI_SPLIT != '0' }}
+          SPLIT: ${{ startsWith(github.ref, 'refs/heads/land/train') && !contains(github.ref, 'tools') && inputs.level == 'full' && inputs.tree == 'core' && format('{0}', vars.CI_SPLIT) != '0' }}
         run: |
           # (Stage 364) this build's own hits and misses, not the restored cache's history: the stats zeroed first
           ccache -z -d ~/.cache/chem-game-v2/ccache > /dev/null 2>&1 || true
@@ -362,7 +362,7 @@ jobs:
   # build-linux, each its own compiler cache's new objects as an artifact. A part done in vain, or not at all, costs the
   # build nothing but the compiling: no step here fails the run, and none is needed by a job. vars.CI_SPLIT=0: off
   compile:
-    if: startsWith(github.ref, 'refs/heads/land/train') && !contains(github.ref, 'tools') && inputs.level == 'full' && inputs.tree == 'core' && vars.CI_SPLIT != '0'
+    if: startsWith(github.ref, 'refs/heads/land/train') && !contains(github.ref, 'tools') && inputs.level == 'full' && inputs.tree == 'core' && format('{0}', vars.CI_SPLIT) != '0'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     continue-on-error: true
