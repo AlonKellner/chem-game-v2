@@ -351,7 +351,7 @@ asan-run:
 	$(ASAN_ENV) python3 -I tools/gate_cache.py ctest $(BUILD_ASAN) --jobs $(CTEST_JOBS) $(asan_limits) $(if $(filter 1,$(GATE_ASAN_COVER)),--cover,) $(GATE_ARGS)
 # (Stage 191) the release tree's run alone, as the commit gate runs it (gates.sh): LAB_SPARSE at the gate's sampling
 core-run:
-	LAB_SPARSE=$(GATE_SPARSE) python3 -I tools/gate_cache.py ctest $(BUILD_CORE) --jobs $(CTEST_JOBS) $(GATE_ARGS)
+	LAB_SPARSE=$(GATE_SPARSE) python3 -I tools/gate_cache.py ctest $(BUILD_CORE) --jobs $(CTEST_JOBS) $(if $(filter 1,$(GATE_CORE_COVER)),--cover,) $(GATE_ARGS)
 
 # the release ctest (build-core; `make core` first)
 ctest:
