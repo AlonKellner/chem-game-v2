@@ -5496,6 +5496,14 @@ collapse is inertia's; a steam bubble's is held back by its condensing); a bubbl
 vessel's departure size. Together: the kettle's song some 10 dB over its rolling boil, the rolling boil over a
 moderate fizz.
 
+**Stage 733's open surface** (calibrated, the rework after request 263): held to four recordings of open pans
+(Freesound 197797 CC0, 211491 CC BY 3.0, 181614 and 237362 CC BY 4.0; analysed only, `docs/TDD_733_BOIL_HEARD.md`):
+steam bubbles' radii scattered 1.6 times either way of their departure size; one in 1000 bursting at the surface grown 3
+to 15 times (a power law of exponent 2, no wider than a quarter of the depth), its open cavity's ring 0.25 of a gas
+bubble's swing dying within 3 periods (the pans' events 20 to 50 ms) and its film's click 1 ms, 2e-4 Pa at 1 mm; a
+steam bubble rising whole 0.012 of a gas bubble's swing; the wall's modes at 0.4 of the vessel's sum. Together: the
+rolling boil 8 dB under its song, 125 Hz–1 kHz within 4 dB, 4 kHz 13 dB under, a crest of 18 dB, as the pans.
+
 **The game's own** (design): the listener 0.5 m from the bench; 0.1 Pa (74 dB SPL) written as full scale at full
 volume (a microphone near the bench: the room's own level, 94 dB SPL full scale, put a fizz under −50 dBFS at the
 default volume); a vessel's rates move to each frame's over 0.1 s and the volume over 0.03 s (SM1).
@@ -5513,3 +5521,28 @@ are calibrated, not measured. It sets no air under 0.5 m/s: a smooth jet entrain
 stream is rougher, so it starts lower. The air goes into bubbles 0.25 to 2.5 mm in radius, drawn by a power law of
 exponent 2.5, and each rings as §"Minnaert" says. A drop landing makes a bubble of half its radius in six drops of
 ten. Pumphrey and Elmore's regular entrainment is narrower than this; it is set by ear.
+
+**The boil, held to recordings** (Stage 733): three reference recordings, Freesound's public previews, analysed and
+never shipped or committed: "Electric Kettle Boil Full Sequence" (Rudmer_Rotteveel, CC0, freesound.org 699580),
+"kettle D, semi-anechoic" (acs272, University of Salford, CC BY 4.0, 535341), "Eau-bouillante2" (rombart, CC0, 197797).
+Their level, octave bands and events a second over time (docs/TDD_733_BOIL_HEARD.md) calibrate the boil's values. A
+bubbly liquid's speed of sound is Wood's equation (Wood 1930): 1 / (ρm cm²) = α / p + (1 − α) / (ρ c²), held at its
+limits by the test "measured: a bubbly liquid's speed of sound by Wood's equation ...". A glass vessel's wall is a
+thin shell's (n, 0) modes (French 1983, Am. J. Phys. 51, 688) in borosilicate glass 3.3 (ISO 3585: E 63 GPa,
+2230 kg/m³, ν 0.20), lowered by the liquid at French's loading of 1.25 (calibrated).
+
+**Glass on the bench** (Stage 745): French's formula gives way to a solve. Every glassware size's modes are a thin
+shell's of its own outline (data/glassware.json) in the same glass, by finite elements (Love's strains) with the
+liquid's added mass ρ r / n, written to data/glass_modes.json by `chem_tool glass-modes` (computed; its ctest
+`glass_modes_drift`). Held to Rayleigh's inextensional ring (Lord Rayleigh, The Theory of Sound, 1894, §233:
+f = (1/2π)(h/R²) √(E/(12ρ(1−ν²))) n(n²−1)/√(n²+1)) for a long tube within 2 % by the test "measured: a long thin tube free
+at both ends rings at Rayleigh's inextensional ring's frequencies ...". A struck mode's Q, 300 empty and 30 full, a
+set-down's impulse (1.6e-3 Pa s at the listener) and the contacts' times (wood 0.5 ms, metal 0.2 ms, glass 0.05 ms, a
+rubber stopper 2 ms) are calibrated by ear for the user (docs/TDD_745_GLASS_ON_THE_BENCH.md).
+
+**A burner's flame** (Stage 769, calibrated): the lab's Bunsen is laminar (Re of order 400), so its sound is its
+flame's own roar, a small share of its heat release radiated, its gas's hiss and its flicker. Held by its spectrum's
+shape to the one Bunsen recording found, "Bunsen burner" (eduardvlog, CC BY-NC 4.0, freesound.org 766176; analysed
+only, never shipped or committed): 250 Hz on top, 500 Hz 5 dB, 1 kHz 11 dB, 2–8 kHz 13 to 15 dB under. Its share 5e-10
+(a 1 kW flame 52 dB SPL at 0.5 m), its peak 18 m/s over its flame's height, its pops and its hiss by ear for the user
+(docs/TDD_769_BUNSEN_HEARD.md).
