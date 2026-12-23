@@ -1007,6 +1007,11 @@ Violations check_T1(const SpeciesTable &table, const StepTrace &trace) {
 				// (Stage 101: a pump's, up the pressures by its work: U1's)
 			} else if (entry.edge.index >= 0 && static_cast<size_t>(entry.edge.index) < trace.edges.size() && trace.edges[static_cast<size_t>(entry.edge.index)].deposit > 0.0 && !trace.edges[static_cast<size_t>(entry.edge.index)].column) {
 				// (Stage 425: a wall's face, down the gas's fraction from its saturation at the wall: W1's)
+			} else if (gas_only && entry.edge.index >= 0 && static_cast<size_t>(entry.edge.index) < trace.edges.size() && trace.edges[static_cast<size_t>(entry.edge.index)].deposit > 0.0 &&
+					std::any_of(trace.deposited.begin(), trace.deposited.end(), [&](const Deposited &x) {
+						return x.edge == entry.edge && x.species == entry.delta[0].species && entry.from == (x.taken ? trace.edges[static_cast<size_t>(entry.edge.index)].b : trace.edges[static_cast<size_t>(entry.edge.index)].a);
+					})) {
+				// (Stage 838: a layer's surface, its column's edge, its vapour taken or given down its fraction: WD1's)
 			} else if (entry.edge.index >= 0 && static_cast<size_t>(entry.edge.index) < trace.edges.size() && trace.edges[static_cast<size_t>(entry.edge.index)].feeds) {
 				// (Stage 514: a burner's gas, from its main by its tap: BF1's)
 			} else if (gas_only && trace.meta[from].sealed && trace.meta[to].sealed && an_exchange(entry)) {
@@ -2030,20 +2035,31 @@ Violations check_WD1(const SpeciesTable &table, const StepTrace &trace) {
 			}
 		}
 		int64_t moved = 0, energy = 0;
-		bool other = false;
+		bool other = false, entry_of_its_own = false;
 		for (const LedgerEntry &entry : trace.ledger) {
 			// (Stage 591) its own way alone: a face read along its height may take at its cold knots and give back at its
 			// warm ones in one step, each way's rows the ledger's that way
 			if (entry.kind == LedgerEntry::Kind::Transfer && entry.edge == x.edge && !entry.delta.empty() && entry.delta[0].species == x.species &&
 					entry.from == (x.taken ? e->b : e->a)) {
 				energy += entry.energy.quanta;
+				int64_t here = 0;
+				bool alone = true;
 				for (const SpeciesAmount &d : entry.delta) {
 					other = other || d.species != x.species;
+					alone = alone && d.species == x.species;
 					moved += d.amount.quanta;
+					here += d.amount.quanta;
 				}
+				entry_of_its_own = entry_of_its_own || (alone && here == rows && entry.energy.quanta == carried);
 			}
 		}
-		if (other || moved != rows) {
+		// (Stage 838) a layer's surface is its column's edge, along which the column's own moves go too (its boiled gas
+		// rising: stratify): there its rows are one entry of their own, that gas, that much, that enthalpy
+		if (e->column) {
+			if (!entry_of_its_own) {
+				say("is not what its ledger moved", x.edge.index);
+			}
+		} else if (other || moved != rows) {
 			say("is not what its ledger moved", x.edge.index);
 		} else if (energy != carried) {
 			say("carried other than its gas's enthalpy at the giver's temperature", x.edge.index);
