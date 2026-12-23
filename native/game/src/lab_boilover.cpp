@@ -54,10 +54,11 @@ auto Lab::Impl::swell_walk(const glass::Vessel &g, double liquid_cm3, double vap
 		placed += holds;
 		below += space;
 	}
-	// past its brim: what is left over runs over, its room the swell's beyond what the inside holds
+	// past its brim: what is left over runs over, the room its vapour takes in it the swell (Stage 802: not more by what runs
+	// over, which the kernel then ran over twice)
 	out.level_cm = top;
 	out.over_cm3 = liquid_cm3 - placed;
-	out.swell_cm3 = below - placed + out.over_cm3;
+	out.swell_cm3 = below - placed;
 	return out;
 }
 
@@ -101,7 +102,12 @@ auto Lab::Impl::swell_liquids() -> void {
 			const Fill fill = this->fill(x);
 			const double liquid_cm3 = fill.defined ? fill.condensed * 1e6 : 0.0;
 			const bubbles::Bubbles b = hot ? bubbles::boil(f) : bubbles::Bubbles{};
-			if (b.boiling && b.vapour_m3_s > 0.0) {
+			if (hot) {
+				x.boil_read_step = static_cast<int64_t>(world().step());
+				x.floor_read = f;
+				x.boil_read = b;
+			}
+			if (b.boiling && b.vapour_m3_s > 0.0 && !x.bump_held) { // (Stage 802: held, it does not boil)
 				const double reach = b.surface || !(f.depth_m > 0.0) ? 1.0 : std::clamp(b.end_m / f.depth_m, 0.0, 1.0);
 				// as far as its bubbles reach toward its surface (its bulk at its boiling point: all the way), all the heat its
 				// glass passes into it boils it, its walls' as its floor's (a test tube takes most of a flame through its wall)
@@ -154,9 +160,23 @@ auto Lab::Impl::swell_liquids() -> void {
 				x.boil_warned = false;
 			}
 		}
-		if (known && (steam_m3_s > 0.0 || foamy)) {
-			const Fill fill = this->fill(x);
-			swell = foam_step(x, *g, fill.defined ? fill.condensed : 0.0, swell, steam_m3_s, kelvin);
+		// (Stage 802) a swell its boiling no longer holds up subsides; (Stage 881) its foam on it, apart
+		const Fill now = g != nullptr ? this->fill(x) : Fill{};
+		const double liquid_m3 = now.defined ? now.condensed : 0.0;
+		if (g != nullptr && x.swell_ratio > 0.0 && swell < x.swell_ratio * liquid_m3) {
+			// (Stage 802) a swell its boiling no longer holds up (a bump's, a flame turned off) subsides over a bubble's rise
+			// up its height, not at once: its vapour's share of what liquid it has (what ran over its brim took its own)
+			const double rise_s = std::max(g->height - g->floor, 0.1) * 1e-2 / std::max(bubbles::drift(2.0 * g->radius_inside(0.5 * (g->floor + g->height)) * 1e-2, 100.0, &table()), 1e-3);
+			swell = std::max(swell, x.swell_ratio * chem::portable::exp(-sim->step_seconds() / (x.swell_s > 0.0 ? x.swell_s : rise_s)) * liquid_m3);
+			if (swell < 1e-9) {
+				swell = 0.0;
+			}
+		} else {
+			x.swell_s = 0.0; // (its boiling's own swell over a burst's)
+		}
+		x.swell_ratio = liquid_m3 > 0.0 ? swell / liquid_m3 : 0.0; // (its own, not its foam's)
+		if (known && g != nullptr && (steam_m3_s > 0.0 || foamy)) {
+			swell = foam_step(x, *g, liquid_m3, swell, steam_m3_s, kelvin);
 		} else {
 			x.foam_swell = 0.0;
 		}
@@ -211,16 +231,33 @@ auto Lab::Impl::foam_step(Item &x, const glass::Vessel &g, double liquid_m3, dou
 }
 
 auto Lab::Impl::warn_boil_over(Item &x, const glass::Vessel &g, double liquid_cm3, double in_w) -> void {
-	const double vapour_cm3_s = std::max(in_w, 0.0) * bubbles::steam_per_joule(100.0, &table()) * 1e6;
+	// (Stage 989, its cost: the walk each step a cool vessel takes any heat, a warming flask of beer's every step at 100x)
+	// what runs over grows with the heat and with the liquid (and its foam with the heat): under a heat found not to run
+	// over a little more liquid than this, it does not, read again only past either
+	if (liquid_cm3 <= x.boil_safe_cm3 && in_w < x.boil_safe_w) {
+		return;
+	}
+	const double steam = bubbles::steam_per_joule(100.0, &table()) * 1e6; // cm^3/s a watt
 	// (Stage 881) and a soap's foam on it: its gas the steam's flow times its foam's lifetime, the same solution however
 	// much of it there is
-	const double foam_cm3 = vapour_cm3_s > 0.0 ? vapour_cm3_s * foam_life_s(x, liquid_cm3 * 1e-6, 373.15) * bubbles::foam_gas_share() : 0.0;
+	const double life = foam_life_s(x, liquid_cm3 * 1e-6, 373.15) * bubbles::foam_gas_share();
 	const double inside = g.volume_below(g.height);
-	const auto over = [&](double ml, bool foamed) {
-		const Swell s = swell_walk(g, ml, vapour_cm3_s, ml, 100.0);
-		return s.over_cm3 > 0.0 || (foamed && ml + s.swell_cm3 + foam_cm3 > inside);
+	const auto runs_over = [&](double ml, double w, bool foamed) {
+		const double v = std::max(w, 0.0) * steam;
+		const Swell s = swell_walk(g, ml, v, ml, 100.0);
+		return s.over_cm3 > 0.0 || (foamed && ml + s.swell_cm3 + v * life > inside);
 	};
-	if (over(liquid_cm3, true)) {
+	const auto over = [&](double ml, bool foamed) { return runs_over(ml, in_w, foamed); };
+	if (!runs_over(liquid_cm3, in_w, true)) {
+		// a hundredth more liquid under twice the heat, or a watt (a flask of beer warming in the room takes microwatts): one
+		// walk more, then none while it holds (the samples of a pace begin again from their saves, each its first walk)
+		const double more = liquid_cm3 * 1.01, w = std::max(2.0 * in_w, 1.0);
+		const bool holds = !runs_over(more, w, true);
+		x.boil_safe_cm3 = holds ? more : -1.0;
+		x.boil_safe_w = holds ? w : 0.0;
+		return;
+	}
+	{
 		double lo = 0.0, hi = liquid_cm3;
 		for (int k = 0; k < 24; ++k) {
 			const double mid = 0.5 * (lo + hi);

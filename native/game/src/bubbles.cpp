@@ -30,6 +30,7 @@ struct Data {
 	double b = 0.0, mu = 0.0, b2 = 0.0, tc = 0.0;
 	double c0 = 0.0, bubbly = 0.0, slug = 0.0; // (Stage 768) the drift flux's
 	double foam_s = 0.0, foam_gas = 0.0; // (Stage 881) a soap's foam's lifetime and gas share
+	double held_k = 0.0, air_sites = 0.0, diffusivity = 0.0; // (Stage 802) bumping's
 	std::map<std::string, Surface, std::less<>> surfaces;
 };
 
@@ -49,6 +50,10 @@ const Data &data() {
 		const nlohmann::json &foam = j.at("foam");
 		out.foam_s = foam.at("half_life_s").get<double>() / 0.69314718055994530942; // ln 2
 		out.foam_gas = foam.at("gas_share").get<double>();
+		const nlohmann::json &bump = j.at("bumping");
+		out.held_k = bump.at("held_k").get<double>();
+		out.air_sites = bump.at("air_sites").get<double>();
+		out.diffusivity = bump.at("diffusivity_m2_s").get<double>();
 		for (const auto &[name, v] : j.at("surfaces").items()) {
 			out.surfaces[name] = Surface{ v.at("cavity_um").get<double>() * 1e-6, v.at("contact_deg").get<double>(), v.at("csf").get<double>(), v.at("s").get<double>() };
 		}
@@ -297,6 +302,19 @@ double vapour_share(double j, double bore_m, double celsius, const chem::Species
 
 double slug_drift(double bore_m) {
 	return bore_m > 0.0 ? data().slug * std::sqrt(G * bore_m) : 0.0;
+}
+
+double bump_held_k() {
+	return data().held_k;
+}
+
+double bump_air_sites() {
+	return data().air_sites;
+}
+
+double burst_s(double depth_m, double jakob) {
+	// Plesset and Zwick's bubble in a superheated liquid, R = 2 sqrt(3/pi) Ja sqrt(alpha t), to half its column's depth
+	return jakob > 0.0 ? depth_m * depth_m * PI / (48.0 * jakob * jakob * data().diffusivity) : 0.0;
 }
 
 double distribution() {

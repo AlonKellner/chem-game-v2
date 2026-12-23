@@ -589,4 +589,208 @@ void print_fields() {
 	}
 }
 
+// ---- (Stage 809) a JSON session said in words: each command as the first phrase that reads back to it (the parser
+// reads it, and it must give the command again), else as its verb and its fields by name, else its JSON on the line
+
+namespace {
+
+std::string trimmed(std::string s) {
+	while (!s.empty() && s.back() == ' ') {
+		s.pop_back();
+	}
+	return s;
+}
+
+// a word as the parser reads it: quoted where it holds a space, a comma, '#', '=' or a quote, or is empty
+std::string word_of(const std::string &s) {
+	const bool plain = !s.empty() && std::all_of(s.begin(), s.end(), [](char c) {
+		return std::isalnum(static_cast<unsigned char>(c)) != 0 || c == '_' || c == '-' || c == '.' || c == '/' || c == ':';
+	});
+	return plain ? s : json(s).dump();
+}
+
+// a field's value in words: a number with its field's unit, on or off, none, an array's numbers; "" where it has none
+std::string value_words(const lab::schema::Key *key, const json &v) {
+	const std::string unit = key != nullptr && key->unit != nullptr ? key->unit : "";
+	if (v.is_boolean()) {
+		return v.get<bool>() ? "on" : "off";
+	}
+	if (v.is_null()) {
+		return "none";
+	}
+	if (v.is_number()) {
+		return v.dump() + unit;
+	}
+	if (v.is_string()) {
+		return word_of(v.get<std::string>());
+	}
+	if (v.is_array() && !v.empty() && std::all_of(v.begin(), v.end(), [](const json &x) { return x.is_number(); })) {
+		std::string out;
+		for (const json &x : v) {
+			out += (out.empty() ? "" : " ") + x.dump() + unit;
+		}
+		return out;
+	}
+	return "";
+}
+
+// a pattern's words with its {fields} filled from COMMAND; a [group] said where every field in it is there
+bool fill(const std::vector<std::string> &words, size_t &at, const std::string &verb, const json &command, std::string &out, bool &whole) {
+	while (at < words.size()) {
+		std::string w = words[at++];
+		if (w == "]") {
+			return true;
+		}
+		if (w == "[") {
+			std::string inner;
+			bool all = true;
+			fill(words, at, verb, command, inner, all);
+			if (all) {
+				out = inner.rfind(",", 0) == 0 ? trimmed(out) + inner : out + inner;
+			}
+			continue;
+		}
+		if (w.size() > 2 && w.front() == '{' && w.back() == '}') {
+			const std::string name = w.substr(1, w.size() - 2);
+			const std::string said = command.contains(name) ? value_words(key_of(verb, name), command[name]) : "";
+			if (said.empty()) {
+				whole = false;
+				continue;
+			}
+			out += (out.empty() || out.back() == ' ' ? "" : " ") + said + " ";
+			continue;
+		}
+		if (w == ",") {
+			out = trimmed(out);
+		}
+		out += (w == "," || out.empty() || out.back() == ' ' ? "" : " ") + w + " ";
+	}
+	return true;
+}
+
+std::vector<std::string> pattern_words(const std::string &pattern) {
+	std::vector<std::string> out;
+	std::string w;
+	const auto flush = [&] {
+		if (!w.empty()) {
+			out.push_back(w);
+		}
+		w.clear();
+	};
+	for (const char c : pattern) {
+		if (c == '[' || c == ']' || c == ',') {
+			flush();
+			out.push_back(std::string(1, c));
+		} else if (c == ' ') {
+			flush();
+		} else {
+			w += c;
+		}
+	}
+	flush();
+	return out;
+}
+
+bool reads_back(const std::string &line, const json &command) {
+	json back;
+	std::string why;
+	return words_to_command(line, back, why) && back == command;
+}
+
+} // namespace
+
+std::string command_to_words(const json &command) {
+	if (!command.is_object() || !command.contains("do") || !command["do"].is_string()) {
+		return "";
+	}
+	const std::string verb = command["do"].get<std::string>();
+	for (const Phrase &p : phrases()) {
+		const json fixed = json::parse(p.fixed);
+		if (!std::all_of(fixed.items().begin(), fixed.items().end(), [&](const auto &f) { return command.contains(f.key()) && command[f.key()] == f.value(); })) {
+			continue;
+		}
+		const std::vector<std::string> words = pattern_words(p.pattern);
+		size_t at = 0;
+		std::string line;
+		bool whole = true;
+		fill(words, at, verb, command, line, whole);
+		line = trimmed(line);
+		if (whole && reads_back(line, command)) {
+			return line;
+		}
+	}
+	std::string line = verb;
+	for (const auto &[name, v] : command.items()) {
+		if (name == "do") {
+			continue;
+		}
+		const std::string said = value_words(key_of(verb, name), v);
+		if (said.empty()) {
+			line.clear();
+			break;
+		}
+		line += " " + name + " " + said;
+	}
+	if (!line.empty() && reads_back(line, command)) {
+		return line;
+	}
+	line = command.dump();
+	return reads_back(line, command) ? line : "";
+}
+
+// chemsim check SCRIPT --words: a session (chem-session/1, or in words) said in words, as a .chem script reads (help
+// words). (Not a verb `words`: `help words` is the phrases' table)
+int words(const Args &a) {
+	if (a.words.size() != 1) {
+		return fail(USAGE, std::string("check --words: one script (") + NAME + " check SCRIPT --words)");
+	}
+	std::string text;
+	if (!read_file(a.words[0], text)) {
+		return fail(USAGE, "words: cannot read " + a.words[0]);
+	}
+	json session;
+	std::string why;
+	if (is_words(text)) {
+		if (!words_to_session(text, session, why)) {
+			return fail(USAGE, "words: " + a.words[0] + ": " + why);
+		}
+	} else {
+		try {
+			session = json::parse(text);
+		} catch (const std::exception &e) {
+			return fail(USAGE, "words: " + a.words[0] + " is not JSON: " + e.what());
+		}
+	}
+	if (!session.is_object() || !session.contains("script") || !session["script"].is_array()) {
+		return fail(USAGE, "words: " + a.words[0] + " is not a session (chem-session/1: its script, its commands)");
+	}
+	std::string out;
+	for (const auto &[key, v] : session.items()) { // a session's note, and what words have no line for, as comments
+		if (key == "note" && v.is_string()) {
+			out += "# " + v.get<std::string>() + "\n";
+		} else if (key != "format" && key != "script" && key != "bench") {
+			out += "# " + key + ": " + v.dump() + " (no words for it: left out)\n";
+		}
+	}
+	if (session.contains("bench") && session["bench"].is_string()) {
+		out += "bench " + word_of(session["bench"].get<std::string>()) + "\n";
+	}
+	int number = 0;
+	for (json command : session["script"]) {
+		++number;
+		if (command.is_object() && command.contains("note") && command["note"].is_string()) {
+			out += "# " + command["note"].get<std::string>() + "\n";
+			command.erase("note"); // (a note is a comment in words)
+		}
+		const std::string line = command_to_words(command);
+		if (line.empty()) {
+			return fail(USAGE, "words: command " + std::to_string(number) + " has no words that read back to it: " + command.dump());
+		}
+		out += line + "\n";
+	}
+	std::fputs(out.c_str(), stdout);
+	return DONE;
+}
+
 } // namespace chemsim
+

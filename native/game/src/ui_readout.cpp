@@ -1,4 +1,5 @@
 // the view's mapping, probes' readings, the readout, the editor's and the panel's paint (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
+#include "lab/actions.hpp"
 #include "lab/shock.hpp"
 #include "lab/scan.hpp"
 #include "ui_kinds.hpp"
@@ -106,7 +107,13 @@ auto Ui::Impl::covers() const -> std::vector<std::array<float, 4>> {
 	hides(notices_open, NOTICES);
 	hides(debug_shown(), DEBUG);
 	hides(draft.edit != Draft::None, EDITOR);
-	hides(panel, PANEL);
+	if (panel) { // (Stage 738: its header and its chips, the element in their ring seen)
+		const ChipRing ring = chip_ring();
+		hides(true, ring.head);
+		for (const auto &[name, r] : ring.chips) {
+			hides(true, r);
+		}
+	}
 	hides(menu && !(catalogue.empty() && journals_listed.empty()), menu_rect());
 	return out;
 }
@@ -137,14 +144,20 @@ auto Ui::Impl::read_probes(const std::vector<OpticsBody> &bodies, size_t probes_
 		moved_any = moved_any || x != p.x() || y != p.y();
 	}
 	if (moved_any || now - reading_ms >= READING_EVERY_MS || reading.table.empty()) {
+		// (Stage 922, §13.18 D29) the bench alone: what a panel shows over it (Storage open over the flask, its glass and
+		// its card) is not what stands there, and was read and said as the flask's colour ("white, lightness 87")
 		std::vector<OpticsBody> seen;
 		seen.reserve(bodies.size());
 		for (size_t k = 0; k < bodies.size(); ++k) {
-			if (k < probes_from || k >= probes_to) {
+			if ((k < probes_from || k >= probes_to) && (static_cast<uint32_t>(bodies[k].hidden) & PANEL_BIT) == 0) {
 				seen.push_back(bodies[k]);
 			}
 		}
-		optics_compose(reading, room, seen);
+		OpticsRoom on_bench = room;
+		for (float(&p)[4] : on_bench.panels) {
+			p[0] = p[1] = p[2] = p[3] = 0.0f;
+		}
+		optics_compose(reading, on_bench, seen);
 		reading_ms = now;
 	}
 	// (the time is the rays' own, from when the scene they read is made: a sweep of every nanometre first, whatever
@@ -212,7 +225,9 @@ auto Ui::Impl::read_colour(int index) -> void {
 	colour_reader.probe.aim(reading, x, y, PROBE_RADIUS_PX);
 	if (colour_reader.probe.restarts() != colour_reader.restarts) {
 		colour_reader.restarts = colour_reader.probe.restarts(); // (moved, or what it looks through changed: read again)
-		colour_reader.same = 0;
+		// (Stage 922) its count of sweeps that named it alike kept: a liquid changing a little at every reading (a reaction
+		// at 10x) is named alike sweep after sweep though its scene is made again each time, and settles; reset, it never
+		// did while the flask reacted, and nothing was told of its colour
 		colour_reader.settled = false;
 	}
 	// (Stage 312) Settled, and nothing it looks through changed since (aim restarts it where anything does): its name is
@@ -240,7 +255,14 @@ auto Ui::Impl::read_colour(int index) -> void {
 	colour_reader.same = named.name == colour_reader.named.name && named.lightness == colour_reader.named.lightness ? colour_reader.same + 1 : 0;
 	colour_reader.named = named;
 	const int least = *std::min_element(colour_reader.probe.counts().begin(), colour_reader.probe.counts().end());
-	colour_reader.settled = colour_reader.settled || (colour_reader.same >= 3 && least >= COLOUR_RAYS_LEAST);
+	// (Stage 922) or named alike for COLOUR_SAME_LONG frames running, its scene made again between: a liquid that changes at
+	// every reading (a reaction at 10x) has its rays begun again each time, and never gathered COLOUR_RAYS_LEAST a
+	// nanometre while the copper dissolved
+	colour_reader.settled = colour_reader.settled || (colour_reader.same >= 3 && least >= COLOUR_RAYS_LEAST) || colour_reader.same >= COLOUR_SAME_LONG;
+	if (colour_reader.settled) {
+		colour_reader.ever = true;
+		colour_reader.told = colour_reader.named;
+	}
 }
 
 Ui::ColourRead Ui::colour_read() const {
@@ -255,6 +277,7 @@ Ui::ColourRead Ui::colour_read() const {
 	out.settled = m.colour_reader.settled;
 	out.lab = m.colour_reader.lab;
 	out.named = m.colour_reader.named;
+	out.told = m.colour_reader.ever ? m.colour_reader.told : ColourName{};
 	out.scene = &m.reading;
 	return out;
 }
@@ -365,7 +388,7 @@ auto Ui::Impl::colour_said(int index) const -> std::string {
 	if (index < 0 || index != colour_reader.item) {
 		return std::string();
 	}
-	return colour_reader.settled ? colour_words(colour_reader.named) : std::string("reading");
+	return colour_reader.ever ? colour_words(colour_reader.told) : std::string("reading"); // (Stage 922: the last settled, while it reads again)
 }
 
 // (Stage 679, GAME_SPEC §13.1) What may be told of a vessel: the readout's lines under its controls, in their order; the
@@ -1024,16 +1047,22 @@ auto Ui::Impl::paint_editor() -> void {
 }
 
 auto Ui::Impl::paint_panel() -> void {
-	const ItemView &source = view.items[static_cast<size_t>(from)];
-	rect_fill(PANEL, PANEL_FILL);
-	outline(PANEL, GLASS, 1);
-	text(PANEL.x + 30, PANEL.y + 40, source.id + " into " + id(to), INK, 22);
+	// (Stage 738, GAME_SPEC §13.3; the user's look, inbox request 354) the pair's chips held in space in a ring about the
+	// placed element: its header (what goes into what, the amount typed, the slider) over it, a chip for each thing the
+	// pair can do (lab::actions) about it, a thin line from each to it
+	const int a_at = pair_from(), b_at = pair_to();
+	const ItemView &source = view.items[static_cast<size_t>(a_at)];
+	const ChipRing ring = chip_ring();
+	const Rect p = ring.head;
+	for (const auto &[name, r] : ring.chips) {
+		line(r.cx(), r.cy(), ring.target.cx(), ring.target.cy(), rgba(60, 62, 66, 90), 1.5f);
+	}
+	rect_fill(p, PANEL_FILL);
+	outline(p, GLASS, 1);
+	text(p.x + 10, p.y + 26, source.id + " into " + id(b_at), INK, 17);
 	// the amount typed (Stage 50): what a pour or a tip aims at; by instruments, a hand's
 	const Rect field = amount_field();
 	const std::optional<double> asked = typed();
-	rect_fill(field, rgba(24, 24, 24));
-	outline(field, amount.empty() ? GRID : GUIDE, amount.empty() ? 1.0f : 2.0f);
-	text(field.x + 8, field.y + 23, amount.empty() ? (amount_in_ml() ? "type mL" : "type g") : amount + (amount_in_ml() ? " mL" : " g") + "_", amount.empty() ? DIM : INK, 16);
 	if (source.liquid_ml > 0.0) {
 		const Rect s = pour_slider();
 		const double shown = asked ? std::min(*asked, source.liquid_ml) / source.liquid_ml : pour_fraction;
@@ -1042,36 +1071,25 @@ auto Ui::Impl::paint_panel() -> void {
 		if (view.instruments) {
 			// (by instruments the vessel's liquid is what its marks say)
 			const double whole = source.read_ml.value_or(0.0);
-			text(s.x, s.y - 8, asked ? text_of("about %.1f mL, by hand", *asked) : whole > 0.0 ? text_of("about %.0f mL", whole * pour_fraction) + text_of(" of about %.0f mL", whole) : text_of("%.0f%% of its liquid", 100.0 * pour_fraction), DIM, 15);
+			text(s.x, s.y - 6, asked ? text_of("about %.1f mL, by hand", *asked) : whole > 0.0 ? text_of("about %.0f mL", whole * pour_fraction) + text_of(" of about %.0f mL", whole) : text_of("%.0f%% of its liquid", 100.0 * pour_fraction), DIM, 14);
 		} else {
-			text(s.x, s.y - 8, asked ? text_of("%.1f mL", *asked) + text_of(" of %.1f mL", source.liquid_ml) : text_of("%.1f mL of %.1f mL", source.liquid_ml * pour_fraction, source.liquid_ml), DIM, 15);
+			text(s.x, s.y - 6, asked ? text_of("%.1f mL", *asked) + text_of(" of %.1f mL", source.liquid_ml) : text_of("%.1f mL of %.1f mL", source.liquid_ml * pour_fraction, source.liquid_ml), DIM, 14);
 		}
-		button(pour_button(), pour_fraction >= 1.0 && !asked ? "pour it all" : "pour");
-		button(gentle_button(), "pour gently");
-	} else {
-		text(PANEL.x + 30, PANEL.y + 100, "no liquid in it", DIM, 15);
 	}
-	for (const auto &[species, r] : tip_buttons()) {
-		const std::optional<double> g = amount_in_ml() ? std::nullopt : typed();
-		const std::string what = species == "solid" && view.instruments ? "the solid" : "the " + species;
-		button(r, g ? text_of("tip %g g of ", *g) + what : "tip in " + what);
+	if (panel) { // (hovered: an amount is typed once they are pinned)
+		rect_fill(field, rgba(24, 24, 24));
+		outline(field, amount.empty() ? GRID : GUIDE, amount.empty() ? 1.0f : 2.0f);
+		text(field.x + 8, field.y + 21, amount.empty() ? (amount_in_ml() ? "type mL" : "type g") : amount + (amount_in_ml() ? " mL" : " g") + "_", amount.empty() ? DIM : INK, 15);
 	}
-	if (!guided() || asks_click("panel:invert")) {
-		button(invert_button(), "upside down, with a cap");
+	const std::vector<PairAction> acts = lab::actions(source, view.items[static_cast<size_t>(b_at)], view.instruments);
+	for (const auto &[name, r] : ring.chips) {
+		button(r, chip_words(name));
+		for (const PairAction &a : acts) {
+			if (a.name == name && !a.warn.empty()) {
+				outline(r, GUIDE, 2.0f); // (warned, never refused: its why where the pointer is, below)
+			}
+		}
 	}
-	if (has_mark(view.items[static_cast<size_t>(to)]) && !has_mark(source) && source.liquid_ml > 0.0) {
-		button(mark_button(), "to the mark");
-	}
-	if (could_stand()) {
-		button(stand_button(), "stand it in");
-	}
-	if (could_bridge()) {
-		button(bridge_button(), "salt bridge"); // (Stage 110)
-	}
-	if (could_join()) {
-		button(join_button(), view.items[static_cast<size_t>(to)].syringe ? "tube to it" : "on its mouth");
-	}
-	button(cancel_button(), "cancel");
 }
 
 } // namespace lab

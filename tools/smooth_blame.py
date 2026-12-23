@@ -203,18 +203,30 @@ def plan(run, out, dest=None, ids=None):
     return doc
 
 
-def search(commits, rows, probe, say=lambda s: print(s, flush=True)):
+SKIPS_MOST = 3  # (Stage 949) an experiment no probe has judged after so many is searched no further
+
+
+def search(commits, rows, probe, say=lambda s: print(s, flush=True), after=lambda found: None):
     """The first commit of COMMITS (oldest first; COMMITS[0] the oldest good) that has each row: ROWS [{key, id, good}]
     (good: a commit of COMMITS that has it not; the last commit has every row). PROBE(commit, ids): {id: its rows
     over the record there ({key: kind}), or None (no judgement: skipped for that experiment's rows)}. Each probe at the
     middle of the widest open range: one build, every experiment with a row still open across it walked there.
-    {key: (first commit or None, [the candidates where skips left it open])}."""
+    {key: (first commit or None, [the candidates where skips left it open])}. (Stage 949) An experiment skipped at
+    SKIPS_MOST commits and judged at none (its walk crashes over the whole range) is left open there: its range, never
+    narrower, drew every probe beside its middle. AFTER(found) is told what is known after each probe, so that a job
+    stopped at its limit has it."""
     lo = {r["key"]: commits.index(r["good"]) for r in rows}
     hi = {r["key"]: len(commits) - 1 for r in rows}
     of = {r["key"]: r["id"] for r in rows}
     skipped = {k: set() for k in lo}
+    judged = set()
+
+    def placed():
+        return {k: (commits[hi[k]] if hi[k] - lo[k] == 1 else None, commits[lo[k] + 1:hi[k] + 1]) for k in lo}
 
     def open_range(k):
+        if k not in judged and len(skipped[k]) >= SKIPS_MOST:
+            return []
         return [i for i in range(lo[k] + 1, hi[k]) if i not in skipped[k]]
 
     while True:
@@ -225,20 +237,23 @@ def search(commits, rows, probe, say=lambda s: print(s, flush=True)):
         span = open_range(k)
         mid = (lo[k] + hi[k]) // 2
         i = min(span, key=lambda i: (abs(i - mid), i))
-        across = [key for key in lo if lo[key] < i < hi[key] and i not in skipped[key]]
+        across = [key for key in lo if lo[key] < i < hi[key] and i not in skipped[key] and open_range(key)]
         ids = sorted({of[key] for key in across})
         got = probe(commits[i], ids)
         for key in across:
             rows_there = got.get(of[key])
             if rows_there is None:
                 skipped[key].add(i)
-            elif key.split("|", 1)[1] in rows_there:
+                continue
+            judged.add(key)
+            if key.split("|", 1)[1] in rows_there:
                 hi[key] = i
             else:
                 lo[key] = i
         say(f"smooth_blame: {commits[i][:9]}: " + ", ".join(
             f"{n} {'skipped' if got.get(n) is None else len(got[n])}" for n in ids))
-    return {k: (commits[hi[k]] if hi[k] - lo[k] == 1 else None, commits[lo[k] + 1:hi[k] + 1]) for k in lo}
+        after(placed())
+    return placed()
 
 
 def owner_of(sha):
@@ -301,13 +316,20 @@ def bisect(plan_doc, names, out, build=None, probe=None):
         def counted(commit, ids):
             result["probes"].append([commit, sorted(ids)])
             return walk(commit, ids)
-        found = search(commits, [{"key": f"{r['id']}|{r['key']}", "id": r["id"], "good": r["good"]} for r in rows],
-                       counted)
-        for r in rows:
-            sha, candidates = found[f"{r['id']}|{r['key']}"]
-            stage, subject = owner_of(sha) if sha else (None, "")
-            result["rows"].append({**r, "first": sha, "stage": stage, "subject": subject,
-                                   "candidates": [] if sha else candidates})
+
+        def kept_so_far(found):
+            result["rows"] = []
+            for r in rows:
+                sha, candidates = found[f"{r['id']}|{r['key']}"]
+                stage, subject = owner_of(sha) if sha else (None, "")
+                among = [] if sha else sorted({s for s, _ in map(owner_of, candidates) if s})
+                result["rows"].append({**r, "first": sha, "stage": stage, "subject": subject,
+                                       "candidates": [] if sha else candidates, "among": among})
+            with open(out + ".part", "w") as f:  # (whole or not at all: the job may be stopped at any time)
+                json.dump(result, f, indent=1)
+            os.replace(out + ".part", out)
+        kept_so_far(search(commits, [{"key": f"{r['id']}|{r['key']}", "id": r["id"], "good": r["good"]} for r in rows],
+                           counted, after=kept_so_far))
     if probe is None:
         git("checkout", "-q", "--detach", "-f", bad, check=False)
     with open(out, "w") as f:
@@ -329,11 +351,18 @@ def collect(plan_doc, outs):
             "probes": sum(len(o.get("probes", [])) for o in outs), "shares": len(outs)}
 
 
+def among_said(row):
+    """(Stage 949) What a row not placed was narrowed to: its commits, their stages named where they are few."""
+    among = row.get("among") or []
+    return (f"one of {len(row.get('candidates') or [])} commits"
+            + (f": Stages {', '.join(map(str, among))}" if 0 < len(among) <= 12 else ""))
+
+
 def summary(blame):
     lines = [f"## SM1 rows new or worse at {blame['bad'][:9]} (smooth run {blame['run']}), by the land that made them", ""]
     for r in blame["rows"]:
         who = (f"Stage {r['stage']}" if r.get("stage") else (r.get("subject") or "")[:60] or r.get("why")
-               or f"one of {len(r.get('candidates') or [])} commits")
+               or among_said(r))
         lines.append(f"- {r['id']}: {r['kind']} {r['said']} — {who}" + (f" ({r['first'][:9]})" if r.get("first") else ""))
     if blame.get("shares"):
         lines += ["", f"{blame.get('probes', 0)} probes (a build and its walks each) in {blame['shares']} shares"]
@@ -388,6 +417,20 @@ def self_test():
     found = search(commits, [{"key": "y|D", "id": "y", "good": "c4"}, {"key": "x|B", "id": "x", "good": "c4"}],
                    late, say=lambda t: None)
     assert found["x|B"] == ("c6", ["c6"]) and found["y|D"] == ("c7", ["c7"]), found
+    # (Stage 949) one whose walk crashes everywhere (ammine, 2026-12-23) draws no more than SKIPS_MOST probes, and the
+    # others are placed; what is known is told after each probe
+    many, seen, told = [f"c{i}" for i in range(65)], [], []
+
+    def crashes(c, ids):
+        seen.append(tuple(ids))
+        return {n: None if n == "z" else ({"A": "new"} if int(c[1:]) >= 40 else {}) for n in ids}
+    found = search(many, [{"key": "z|Z", "id": "z", "good": "c0"}, {"key": "x|A", "id": "x", "good": "c0"}], crashes,
+                   say=lambda t: None, after=told.append)
+    assert found["x|A"] == ("c40", ["c40"]) and found["z|Z"] == (None, many[1:]), found
+    assert sum("z" in ids for ids in seen) == SKIPS_MOST and len(seen) <= 9 and len(told) == len(seen), seen
+    assert told[0]["x|A"][0] is None and len(told[0]["x|A"][1]) < 64, told[0]
+    assert among_said({"candidates": ["a", "b"], "among": [725, 768]}) == "one of 2 commits: Stages 725, 768"
+    assert among_said({"candidates": ["a"]}) == "one of 1 commits"
     # collect: the bisected, the older, the unanswered
     plan_doc = {"run": 7, "bad": "b" * 40, "rows": [{"id": "x", "key": "A", "kind": "new", "said": "s", "good": "g"},
                                                    {"id": "x", "key": "B", "kind": "new", "said": "s", "good": None},

@@ -15,6 +15,7 @@
 			"s": 1.0
 		}
 	},
+	"bumping": {"held_k": 7.0, "air_sites": 0.74, "diffusivity_m2_s": 1.68e-7},
 	"drift_flux": {
 		"c0": 1.2,
 		"bubbly": 1.53,

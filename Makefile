@@ -238,6 +238,16 @@ flame-share: core-config
 	$(SLOT) --slots 2 --kind build --name flamegen --build $(BUILD_CORE) --targets chem_flamegen -- \
 		$(CMAKE) --build $(BUILD_CORE) -j 2 --target chem_flamegen
 	@python3 -I tools/flame_fields.py share
+# (Stage 716) a drop's plumes' runs the same way (tools/flame_fields.py --kind plume): solved on the runners, a run a
+# shard, kept here and shared
+plume-fields: core-config
+	$(SLOT) --slots 2 --kind build --name plumegen --build $(BUILD_CORE) --targets chem_plumegen -- \
+		$(CMAKE) --build $(BUILD_CORE) -j 2 --target chem_plumegen
+	@python3 -I tools/flame_fields.py --kind plume $(if $(filter 0,$(WAIT)),--no-wait,)
+plume-share: core-config
+	$(SLOT) --slots 2 --kind build --name plumegen --build $(BUILD_CORE) --targets chem_plumegen -- \
+		$(CMAKE) --build $(BUILD_CORE) -j 2 --target chem_plumegen
+	@python3 -I tools/flame_fields.py --kind plume share
 remote-wait:
 	@python3 -I tools/remote.py wait $(RUN)
 # (Stage 210) every local run's wait and length by kind (HOURS, 24): those over LOCAL_MOST_S, the 90th percentile
@@ -454,6 +464,10 @@ land:
 # (Stage 371) a queued branch's priority, the user's say: the highest queued make the next train of their own
 land-priority:
 	@python3 -I tools/train.py priority $(B) $(P)
+# (Stage 987) a queued branch out of the queue by its owner: make land-out B=stage-N WHY='...' [WHO=]
+land-out:
+	@test -n "$(B)" -a -n "$(WHY)" || { echo "land-out: B=stage-N WHY='...' (WHO= your session)"; exit 2; }
+	@python3 -I tools/train.py out $(B) "$(or $(WHO),$(USER))" "$(WHY)"
 # (Stage 192) CI in shadow: each pre-land's local verdict beside CI's on the same merge, and main's (tools/ci.py)
 ci-compare:
 	@python3 -I tools/ci.py compare
@@ -530,10 +544,11 @@ verify-record: core
 endif
 
 # (Stage 229, GAME_SPEC §13.7) each experiment's time at a person's pace: its person run's (the screen's seconds, its
-# cards' reading) kept in data/times.json, or held to it (the same minutes; within a tenth, 3)
+# cards' reading) kept in data/times.json, or held to it (the same minutes; within a tenth, 3). (Stage 1000) ID=a,b: those
+# alone (make records: the stage's own, its tutorials', or every one where the screen's person run changed)
 times-record: core
 	@$(SLOT) --slots $(RECORD_JOBS) --kind test --name times-record --hint "it writes a record, the Mac's: LOCAL=only REASON='records' (Stage 263: no macOS runs on CI)" -- \
-		python3 -I tools/records_fan.py times $(BUILD_CORE)/chem_tool --jobs $(RECORD_JOBS) > $(BUILD_CORE)/times_record.txt; c=$$?; \
+		python3 -I tools/records_fan.py times $(BUILD_CORE)/chem_tool --jobs $(RECORD_JOBS) $(if $(ID),--ids $(ID)) > $(BUILD_CORE)/times_record.txt; c=$$?; \
 		grep -v '^ok \|(the same)$$' $(BUILD_CORE)/times_record.txt; [ $$c = 0 ]
 # (Stage 519, GAME_SPEC §4.1 "Estimators") each estimator's hold-out on the data's own rows kept in bench/estimates/
 # (ctest estimates_holdout holds it); a method gone worse than its record is refused until the user approved (APPROVED=1)
@@ -823,7 +838,7 @@ records:
 		&& python3 -I tools/records_scope.py keep \
 		&& parted="$$(python3 -I tools/records_scope.py own --parted)" && { [ -z "$$parted" ] || [ "$(LOCAL)" = only ] || $(MAKE) -s verify-record LOCAL=only REASON='records: the points of parted experiments are the Mac s' ID="$$parted" $(if $(APPROVED),APPROVED=$(APPROVED)); } \
 		&& ids="$$(python3 -I tools/records_scope.py own)" && { [ -z "$$ids" ] || $(MAKE) -s pace-parts LOCAL=only REASON='records' ONLY="$$ids"; } \
-		&& $(MAKE) -s times-record LOCAL=only REASON='records' \
+		&& times="$$(python3 -I tools/records_scope.py times)" && { [ -z "$$times" ] || $(MAKE) -s times-record LOCAL=only REASON='records' $$([ "$$times" = all ] || echo ID="$$times"); } \
 		&& $(MAKE) -s shares-pending \
 		&& $(if $(filter 0,$(SMOKE)),true,$(MAKE) -s shares-smoke)
 # (Stage 545, GAME_SPEC §12.8, SM1) what changes at once in each experiment, walked on the runners (some 7 runner-hours
@@ -837,9 +852,14 @@ smooth-record:
 # (Stage 299) pace's parts of bench/verify/parts.json's experiments, each played from its points side by side and
 # recorded in data/pace.json (after make verify-record: a record made again makes its points again)
 comma := ,
+# (Stage 940; the user's re-cut rule, inbox q529) RECUT=1 ONLY='ids' WHY='the user's words': a re-cut's part ceilings
+# made again, each held to main's build played on this tree's cut (25 %), WHY written beside them; the whole judges it
 pace-parts: core
-	@$(SLOT) --slots 4 --kind test --name pace-parts --hint "it writes a record, the Mac's: LOCAL=only REASON='records' (Stage 263: no macOS runs on CI)" -- \
-		python3 -I tools/check_pace.py --make-parts $(BUILD_CORE)/chem_tool $(ONLY) $(subst $(comma), ,$(ID))
+	@$(if $(filter 1,$(RECUT)),{ [ -n "$(ONLY)$(ID)" ] && [ -n "$(WHY)" ] || { echo "make pace-parts RECUT=1: ONLY='ids' and WHY='the user's words' both" >&2; exit 2; }; } \
+		&& beside="$$(python3 -I tools/train.py main-parts $(ONLY) $(subst $(comma), ,$(ID)))" && [ -n "$$beside" ] &&) \
+	$(SLOT) --slots 4 --kind test --name pace-parts --hint "it writes a record, the Mac's: LOCAL=only REASON='records' (Stage 263: no macOS runs on CI)" -- \
+		python3 -I tools/check_pace.py --make-parts $(BUILD_CORE)/chem_tool $(ONLY) $(subst $(comma), ,$(ID)) \
+		$(if $(filter 1,$(RECUT)),--recut "$$beside" --why $(call text,WHY))
 # (Stage 676, docs/TDD_676_PACE_IN_INSTRUCTIONS.md) an experiment's cost in instructions (data/pace.json, work_all and
 # work_most; macOS counts them, the same within 0.3 % under any load). pace-hold: every short experiment's held to its
 # ceiling, about a minute (ONLY='a b': those). pace-work: the ceilings written, a lower one as it is, a dearer one only
@@ -877,6 +897,8 @@ prism-shots: native
 # else built first
 # (Stage 792) the user's own runs take the slots first, over the cap after SLOTS_FIRST_WAIT_S (10 s): never a wait on a build
 run play-ready: export SLOTS_FIRST := 1
+# (Stage 988) and every job it asks for, none other starting while it builds
+run play-ready: export SLOTS_USER := 1
 run:
 	@python3 -I tools/play_ready.py check || $(MAKE) -s play-ready
 	$(GODOT) --path $(GODOT_PROJECT) $(RUN_ARGS)
