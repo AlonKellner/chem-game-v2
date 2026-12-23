@@ -4,7 +4,9 @@
 
 - `docs/TDD_933_FROZEN_NOT_EMPTIED.md`, a fix forward of Stage 764 (main's `freezing_lab.4`, Watch). A vessel's liquid
   gone at once is drawn emptying only where its mass left it. One frozen through by a wait (a block, ice) is drawn as it
-  is, not as the liquid it was for 0.3 s. No record moves.
+  is, not as the liquid it was for 0.3 s. And nothing eases in from a view no frame showed: commands before a screen's
+  first frame are drawn as they leave it (the frozen block eased in from the empty tube the screen opened with). No
+  record moves.
 
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
