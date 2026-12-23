@@ -897,6 +897,9 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 652, `docs/TDD_652_ONE_LAYER_IN.md`) `ui_impl.hpp`: `over_its_mouth` (one going down into what it stands in, its foot still over that one's mouth: the hand's, not yet in it; `lands_in_hand` and the link to what it stands in, `within`, read it: its glass and its parts on one layer). `native/hosts/headless/smooth.cpp`: `--shots-from K`. `optics_scene.cpp`: a complex's bodies together in the scene, at the earliest given of it. `optics_scene.hpp`: `check_O53` (GAME_SPEC §18).
 - (Stage 793, `docs/TDD_793_PRESSED_IN_PLACE.md`, GAME_SPEC §13) `ui_compose.cpp`: `drag_stands` takes a pressed item standing "in" a vessel too (kept in its place in the order until the hand has it).
 - (Stage 695, `docs/TDD_695_WALKED_LEFT_TO_ITSELF.md`) `verify.hpp`: `Pupil::watching_tutorial(title, seconds)`, a bench with no tutorial left to itself as a person watches it (one step: the clock sped to 60x, then SECONDS of the lab's waited).
+- (Stage 822, `docs/TDD_822_FAILURE_NAMED.md`) `lab.hpp`: `Lab::failure`; `lab_impl.hpp`: `failure`, `step_began`, `stop`,
+  `keep_failure`; `catalogue_names.inc` (GAME_SPEC §18's ids and names, made as the lab builds by `tools/catalogue_names.py`); `journal.hpp`:
+  `Replay::run_to`; `ui_impl.hpp`: `resume_json` (`failure` with `journal` and `before`). Test: `test_failure_named.cpp`.
 
 ## `native/capi/`
 
@@ -936,6 +939,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 578) `cg_optics`: `carry_count`, `carry_from`, `carry_box` (the scene's carries, for a host's carry pass). `cg_ui_tear`, `cg_ui_tear_report`: a host's own frames of a play held to the truth, mark by mark (O50).
 - (Stage 583) `cg_ui_tear`: `LAB_TEAR_FRAMES=1`, a line for each frame judged.
 - (Stage 621) `cg_ui_tear`: a frame is held to `Ui::optics_now`; an unmarked frame ends no mark; the tear's room is `Ui::view_room`.
+- (Stage 822, `docs/TDD_822_FAILURE_NAMED.md`) `cg_ui_failure`: what stopped the screen's lab, as JSON ("" while it runs).
 
 ## `native/hosts/headless/`
 
@@ -1070,6 +1074,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 583) `optics_compute.cpp`: the carry pass marks a pixel whose carried picture is not its place's (`CARRIED_APART`); the lean pass's turns of their own for those over another body (the totals' last pair, the count kept in the exposure's pass; `LAB_URGENT_TURNS=0` off); `LAB_MOVED_A_FRAME`, a study's budget of retraces a frame. The resample pass's mode 4, the fill (`OpticsCompute::fill`, after a frame's tracing, before the meter): a waiting pixel of the class takes its nearest traced neighbour's picture; `LAB_URGENT_TURNS` (1 tiles, 2 interleaved), `LAB_URGENT_FILL=0`, `LAB_URGENT_ALL=1`.
 - (Stage 621) `optics_compute.cpp`: the resample pass's mode 0 past the anchor: `whole_shown` where it shows a body (`whole_bare`), else `room_at` (the room's table at 1x, `params.listed`), never a flat patch; `wall_seen` gone; `LAB_RESAMPLE_TINT=1` tints the fill (a study's knob). `chem_lab.cpp`: `LAB_TEAR` gives the moving frames to `cg_ui_tear` too.
 - (Stage 622) `optics_compute.cpp`: `LAB_SECOND_RATIO=N` written as `OPTICS_SECOND_RATIO_ASKED` (1: every second colour read, for timing).
+- (Stage 822, `docs/TDD_822_FAILURE_NAMED.md`) `chem_lab.cpp`: `log_failure` (`cg_ui_failure` once to Godot's log).
 
 ## `engines/godot/`
 

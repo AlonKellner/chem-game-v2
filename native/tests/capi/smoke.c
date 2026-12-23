@@ -151,6 +151,10 @@ int main(void) {
 		fprintf(stderr, "the screen did not open: %s\n", cg_last_error());
 		return 1;
 	}
+	if (cg_ui_failure(ui)[0] != '\0' || cg_ui_failure(NULL)[0] != '\0') {
+		fprintf(stderr, "a lab that runs names a failure: %s\n", cg_ui_failure(ui)); /* (Stage 822) */
+		return 1;
+	}
 	{
 		/* Stage 290: opened fitted to the cup; its "whole" pressed, as a hand does: the screen this test reads, at 1x */
 		float wx = 0.0f, wy = 0.0f;
