@@ -8483,12 +8483,6 @@ void corner_step(vec2 corner) {
 #else
 			RayMet m = ray_met(corner, place_nm(float(w) / 3.0), false);
 #endif
-#ifdef OPTICS_CORRECTIONS_APART
-			if (std::getenv("PROBE_CORNER") != nullptr && to_double(corner.x) >= 916.0 && to_double(corner.x) <= 917.0 && to_double(corner.y) >= 1012.0 && to_double(corner.y) <= 1013.0) { // PROBE
-				std::fprintf(stderr, "CORNER %g,%g w %d listed %d -> x %.17g y %.17g route %u count %d gset %g,%g,%g,%g bsig %g bpix %g,%g,%g\n", to_double(corner.x), to_double(corner.y), w, int(to_double(scene_vec(square_at(corner)).x)), to_double(m.x), to_double(m.y), m.route, m.count,
-						to_double(m.gset.x), to_double(m.gset.y), to_double(m.gset.z), to_double(m.gset.w), to_double(bubble_sigma), to_double(bubble_pixel.x), to_double(bubble_pixel.y), to_double(bubble_pixel.z));
-			}
-#endif
 			xs[w] = m.x;
 			ys[w] = m.y;
 			span = vec2(min(span.x, m.span.x), max(span.y, m.span.y));
@@ -8799,12 +8793,6 @@ Beam beam_trace(int kind, int side, vec2 p0, vec2 p1, vec2 p2, vec2 p3, vec2 pc,
 				m = node_kept;
 #else
 				m = ray_met(p, place_nm(mix(g_lo, g_hi, w == 4 ? 1.0 / 6.0 : float(w) / 3.0)), j == 0 && w != 4); // (the middle ray's light is the beam's)
-#endif
-#ifdef OPTICS_CORRECTIONS_APART
-				if (std::getenv("PROBE_CORNER") != nullptr && j > 0 && w != 4 && to_double(p.x) >= 916.0 && to_double(p.x) <= 917.0 && to_double(p.y) >= 1012.0 && to_double(p.y) <= 1013.0) { // PROBE
-					std::fprintf(stderr, "OWNRAY %g,%g w %d listed %d latticed %d -> x %.17g y %.17g route %u count %d gset %g,%g,%g,%g bsig %g bpix %g,%g,%g\n", to_double(p.x), to_double(p.y), w, int(to_double(scene_vec(square_at(p)).x)), int(latticed), to_double(m.x), to_double(m.y), m.route, m.count,
-							to_double(m.gset.x), to_double(m.gset.y), to_double(m.gset.z), to_double(m.gset.w), to_double(bubble_sigma), to_double(bubble_pixel.x), to_double(bubble_pixel.y), to_double(bubble_pixel.z));
-				}
 #endif
 			}
 			if (w == 4) {

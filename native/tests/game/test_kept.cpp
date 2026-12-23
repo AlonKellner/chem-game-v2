@@ -84,21 +84,11 @@ TEST_CASE("kept: through the play, kept beams are the beams traced afresh (O12),
 			double h[4], p[4], a[4];
 			kept.state(916, 1012, h, p, a);
 			std::fprintf(stderr, "  after: points %g p3 %g\n", h[3], p[3]);
-			if (i == 1992) {
-				setenv("PROBE_CORNER", "1", 1);
-				std::fprintf(stderr, "SHARED\n");
+			if (i == 1992 || i == 1956) {
+				setenv("PROBE_ROWS", "1", 1);
 				lab::OpticsFrames probe(916, 1012, 1, 1);
 				probe.frame(scene);
-				std::fprintf(stderr, "OWN\n");
-				lab::OpticsFrames mine(916, 1012, 1, 1);
-				mine.share(false);
-				mine.frame(scene);
-				unsetenv("PROBE_CORNER");
-				double t[3], u[3], v[3];
-				lab::optics_truth(scene, 916, 1012, t);
-				probe.colour(scene, 916, 1012, u);
-				mine.colour(scene, 916, 1012, v);
-				std::fprintf(stderr, "TRUTH %.6g,%.6g,%.6g shared %.6g,%.6g,%.6g own %.6g,%.6g,%.6g\n", t[0], t[1], t[2], u[0], u[1], u[2], v[0], v[1], v[2]);
+				unsetenv("PROBE_ROWS");
 				double q[4], r[4], s4[4];
 				probe.state(916, 1012, q, r, s4);
 				std::fprintf(stderr, "  a fresh record at %d: points %g p3 %g\n", i, q[3], r[3]);
