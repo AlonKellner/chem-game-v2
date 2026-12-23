@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 973; the smooth walk plays a piece of a frame once for all its tiles)
+
+- `docs/TDD_973_A_PIECE_PLAYED_ONCE.md`. The checker alone: no behaviour of the lab or the screen changes and no record moves.
+- A frame halved for several tiles is no longer played again for each two of them: 21 % less time over six experiments, the same findings.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
