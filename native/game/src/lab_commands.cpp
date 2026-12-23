@@ -1904,7 +1904,7 @@ bool Lab::Impl::cmd_tie(const json &c, std::string &why) {
 	}
 	if (what == "untie") {
 		if (v.membrane.empty()) {
-			why = refuse("refused", "\"{id}\" has no membrane tied over it", { { "id", v.id } });
+			why = refuse("untied", "\"{id}\" has no membrane tied over it", { { "id", v.id } });
 			return false;
 		}
 		v.membrane.clear();

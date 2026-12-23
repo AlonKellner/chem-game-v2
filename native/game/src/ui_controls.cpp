@@ -251,6 +251,21 @@ auto Ui::Impl::item_at(float x, float y, int except, bool on_bench) const -> int
 			near = item_at(x, y, except, on_bench, in_front, true);
 		}
 	}
+	// (Stage 900, GAME_SPEC §13.18) what stands in a vessel and covers its middle (a thistle funnel's bell) leaves it the
+	// 24 px about its centre, where its centre is the nearer
+	if (as_drawn >= 0 && view.items[static_cast<size_t>(as_drawn)].place == "in" && as_drawn != except) {
+		const std::string &outer = view.items[static_cast<size_t>(as_drawn)].stands_in;
+		for (int o = 0; o < static_cast<int>(view.items.size()); ++o) {
+			if (o != except && view.items[static_cast<size_t>(o)].id == outer && visible(o)) {
+				const Rect a = rect(as_drawn), b = rect(o);
+				const float da = (a.cx() - x) * (a.cx() - x) + (a.cy() - y) * (a.cy() - y), db = (b.cx() - x) * (b.cx() - x) + (b.cy() - y) * (b.cy() - y);
+				if (at_least(Rect{ b.cx(), b.cy(), 0.0f, 0.0f }).has(x, y) && db < da) {
+					return o;
+				}
+				break;
+			}
+		}
+	}
 	if (as_drawn < 0 || near < 0 || near == as_drawn) {
 		return as_drawn >= 0 ? as_drawn : near;
 	}
