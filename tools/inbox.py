@@ -313,6 +313,44 @@ def commit_signoff(e, cwd=None):
     return (True, f"committed: {subject}") if r.returncode == 0 else (False, f"git commit: {(r.stderr or r.stdout).strip()}")
 
 
+# (Stage 1018, docs/TDD_1018_SIGNED_IS_QUEUED.md; the inbox's answer to q734) A signed stage queued by its sign-off itself:
+# on 12-23, 125 of the game stages' 537 hours from sign-off to land were signed and not yet queued (683 18 h, 716 16 h,
+# 752 12 h). The tip asked is the one queued; a session that moved on follows today's rules (a changed tip is a new
+# ask or a land again). INBOX_QUEUE_ON_SIGN=0: the session's own make land alone, as before.
+QUEUE_ON_SIGN = os.environ.get("INBOX_QUEUE_ON_SIGN", "1")
+
+
+def queue_signed(e, start=None):
+    """(Stage 1018) Signed (or provisionally signed) sign-off E's tip queued: its sign-off commit made in its worktree (as
+    make ask-wait COMMIT=1 makes it) and make land started there, not waited for (LAND_WAIT=0; its log beside the
+    request). What was done, said; "" for anything not a signed sign-off."""
+    if QUEUE_ON_SIGN == "0" or kind_of(e) != "signoff":
+        return ""
+    if not (e.get("status") == "signed" or (e.get("status") == "escalated" and e.get("provisional"))):
+        return ""
+    wt = e.get("worktree") or ""
+    if not os.path.isdir(wt):
+        return f"not queued by the sign-off: its worktree {wt} is gone (the session's make land queues it)"
+    head, parent = git("rev-parse", "--short=9", "HEAD", cwd=wt), git("rev-parse", "--short=9", "HEAD^", cwd=wt)
+    signed_on_top = parent == e.get("head") and re.match(rf"Stage {e.get('stage')}: signed off by ",
+                                                         git("log", "-1", "--format=%s", cwd=wt))
+    if head != e.get("head") and not signed_on_top:
+        return (f"not queued by the sign-off: {wt} is at {head}, not the tip asked ({e.get('head')}): a changed tip is "
+                "a new ask or the session's make land")
+    done, said = commit_signoff(e, cwd=wt)
+    if not done:
+        return f"not queued by the sign-off: {said} (the session's make land queues it)"
+    log = os.path.join(root(), "queued", f"{e['id']}.log")
+    os.makedirs(os.path.dirname(log), exist_ok=True)
+    if start is None:
+        def start(d):
+            with open(log, "w") as f:
+                return subprocess.Popen(["make", "-s", "land"], cwd=d, env={**os.environ, "LAND_WAIT": "0"}, stdout=f,
+                                        stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True).pid
+    pid = start(wt)
+    return f"{said}; queued by the sign-off: make land started in {wt} (pid {pid}, log {log})"
+
+
 def wait(n=None, most_h=24.0, poll_s=20.0, cwd=None, out=sys.stdout, commit=False):
     """`verdict_of`, and (Stage 864) with COMMIT a signed request's sign-off commit made: 2 where it cannot be. What
     follows a sign-off never hangs on a shell's reading of this exit code (a pipe hides it: Stage 863's, 2026-12-23)."""
@@ -437,8 +475,40 @@ def self_test_988():
         assert "not found" in look_ready("cd /nowhere/at/all && make run", check=stale, start=go)
 
 
+def self_test_1018():
+    """(Stage 1018) The signed tip queued by the sign-off: its commit made where it was asked, make land started there,
+    once; not on a moved tip; not for a question."""
+    saved = os.environ.get("CHEM_INBOX")
+    with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as repo:
+        os.environ["CHEM_INBOX"] = d
+        try:
+            g = lambda *a: subprocess.run(["git", *a], cwd=repo, check=True, capture_output=True, text=True).stdout.strip()
+            g("init", "-q", "-b", "main"); g("config", "user.email", "t@t"); g("config", "user.name", "t")
+            open(os.path.join(repo, "a"), "w").write("1\n")
+            g("add", "-A"); g("commit", "-qm", "base"); g("update-ref", "refs/remotes/origin/main", "HEAD")
+            g("checkout", "-qb", "stage-7")
+            g("commit", "-q", "--allow-empty", "-m", "Stage 7: y")
+            n = ask("Stage 7 does y", cwd=repo)
+            assert queue_signed(load(n), start=lambda d_: 1) == "", "open: not queued"
+            decide(n, "signed", "fine")
+            started = []
+            said = queue_signed(load(n), start=lambda d_: started.append(d_) or 4242)
+            assert started == [os.path.abspath(repo)] and "queued by the sign-off" in said, said
+            assert re.match(r"Stage 7: signed off by the inbox", g("log", "-1", "--format=%s"))
+            assert "already there" in queue_signed(load(n), start=lambda d_: 1), "the sign-off commit made once"
+            g("commit", "-q", "--allow-empty", "-m", "Stage 7: more")
+            assert "not the tip asked" in queue_signed(load(n), start=started.append) and len(started) == 1
+            assert queue_signed({**load(n), "kind": "question"}) == ""
+        finally:
+            if saved is None:
+                os.environ.pop("CHEM_INBOX", None)
+            else:
+                os.environ["CHEM_INBOX"] = saved
+
+
 def self_test():
     self_test_988()
+    self_test_1018()
     # (Stage 678) the Makefile's `text`: a text given to make reaches its tool letter by letter ("$10 a month" was "0 a month")
     with tempfile.TemporaryDirectory() as d:
         line = next(l for l in open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Makefile")) if l.startswith("text = "))
@@ -679,6 +749,9 @@ def main(argv):
             return 0
         e = decide(args.id, args.verdict, args.why, provisional=args.provisional)
         print(f"inbox: request {e['id']} {e['status']}" + (" (gone on with provisionally)" if e.get("provisional") else ""))
+        said = queue_signed(e)  # (Stage 1018)
+        if said:
+            print(f"inbox: {said}")
         return 0
     if args.cmd == "user":
         if args.verdict == "note":
@@ -688,6 +761,9 @@ def main(argv):
             return 0
         e = decide(args.id, args.verdict, args.note or "the user's verdict", by="user")
         print(f"inbox: request {e['id']} {e['status']} by the user")
+        said = queue_signed(e)  # (Stage 1018)
+        if said:
+            print(f"inbox: {said}")
         return 0
     if args.cmd == "filtered":
         got = [e for e in requests() if e["status"] == "escalated"]

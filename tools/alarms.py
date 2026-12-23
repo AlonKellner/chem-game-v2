@@ -239,6 +239,41 @@ def out_alarms(states, queued, now, claims):
 	return out
 
 
+ALARM_UNQUEUED_H = 0.5  # (Stage 1018; the inbox's answer to q734)
+
+
+def unqueued_alarms(signed, states, queued, now, claims):
+	"""(Stage 1018) Stages signed off past ALARM_UNQUEUED_H and not queued since (SIGNED: [(branch, stage, signed at)]; no
+	land state of theirs since, and not in the queue): [(key, owner branches, summary, question)]."""
+	out = []
+	for b, n, at in signed:
+		s = states.get(b) or {}
+		if b in queued or s.get("train_at", 0) >= at or not (ALARM_UNQUEUED_H * 3600 <= now - at <= ALARM_OLDEST_H * 3600):
+			continue
+		out.append((f"unqueued:{b}:{int(at)}", [b], f"ALARM: {b} signed off {(now - at) / 3600:.1f} h ago and not "
+		            f"queued. Owner: {owner_said(n, claims) if n else b}.", "Tell the owner to make land (the sign-off "
+		            "queues the tip asked itself, Stage 1018; this one moved on or could not be queued); or bring it to the user."))
+	return out
+
+
+def signed_requests(now):
+	"""(Stage 1018) The inbox's signed sign-offs of the last ALARM_OLDEST_H: [(branch, stage, signed at)]."""
+	try:
+		import inbox
+		got = []
+		for e in inbox.requests():
+			if inbox.kind_of(e) != "signoff" or not e.get("branch"):
+				continue
+			if not (e.get("status") == "signed" or (e.get("status") == "escalated" and e.get("provisional"))):
+				continue
+			at = max([h.get("at", 0) for h in e.get("history", []) if h.get("verdict") in ("signed", "escalated")] or [0])
+			if at and now - at <= ALARM_OLDEST_H * 3600:
+				got.append((e["branch"], e.get("stage"), at))
+		return got
+	except Exception:
+		return []
+
+
 def held_alarms(states, queued, now, claims):
 	"""(Stage 1003) Queued branches held past ALARM_HELD_H behind a base that is not queued (the conductor's train_held,
 	"made on Stage N, ..., Stage M not queued"): [(key, owner branches, summary, question)], the base's owners first."""
@@ -429,7 +464,8 @@ def gather(now, known_reader=None, pending=None, smooth_reader=None):
 			except OSError:
 				pass
 	alarms = known_alarms(cached.get("known"), now, claims, lands_since_of, pending or pending_run, reached_by) + out_alarms(
-		states, queued, now, claims) + held_alarms(states, queued, now, claims) + smooth_alarms(smooth, claims)
+		states, queued, now, claims) + held_alarms(states, queued, now, claims) + smooth_alarms(smooth, claims) + unqueued_alarms(
+		signed_requests(now), states, queued, now, claims)
 	import pace_daily  # (Stage 678) a long experiment dearer than its record, found by the daily hold
 	alarms += pace_daily.alarm(pace_daily.state(), lambda n: owner_said(n, claims))
 	return alarms, claims
@@ -584,6 +620,11 @@ def self_test():
 	        "stage-704": {"train": "failed", "train_held": "made on Stage 616, Stage 616 not queued", "train_held_at": t0 - 5 * 3600}}
 	got = held_alarms(held, {"stage-701", "stage-702", "stage-703"}, t0, claims)
 	assert [g[1] for g in got] == [["stage-616", "stage-701"]] and "Stage 616 (Torch" in got[0][2] and "5.0 h" in got[0][2], got
+	# (Stage 1018) signed and not queued past ALARM_UNQUEUED_H: told to its owner; queued, landed since, or under it: not
+	signed = [("stage-801", 801, t0 - 3600), ("stage-802", 802, t0 - 3600), ("stage-803", 803, t0 - 3600),
+	          ("stage-804", 804, t0 - 600), ("stage-805", 805, t0 - 5 * 86400)]
+	got = unqueued_alarms(signed, {"stage-803": {"train": "landed", "train_at": t0 - 60}}, {"stage-802"}, t0, claims)
+	assert [g[1] for g in got] == [["stage-801"]] and "1.0 h" in got[0][2] and got[0][0].startswith("unqueued:"), got
 	# raised once; not again while open; again after the Inbox answered it, once ALARM_AGAIN_H passed
 	with tempfile.TemporaryDirectory() as d:
 		land_dir = lambda: d
