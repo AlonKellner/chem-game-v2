@@ -135,7 +135,9 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 		for (size_t i = 0; i < static_cast<size_t>(chem::MAX_BASIS); ++i) {
 			cpp << (i ? ", " : " ") << "BasisCount{ " << (i < row.basis.size() ? row.basis[i].first : -1) << ", " << (i < row.basis.size() ? row.basis[i].second : 0) << " }";
 		}
-		cpp << " } } },\n";
+		char tested[120];
+		std::snprintf(tested, sizeof tested, "TestedRange{ %.17g, %.17g, %d, %.17g }", row.tested.least_c, row.tested.most_c, static_cast<int>(row.tested.ion), row.tested.most_molal); // (Stage 880)
+		cpp << " } }, " << tested << " },\n";
 	}
 	cpp << "};\n\n// the solution model (GAME_SPEC §10): data/solutions.json\nconstexpr IonDef IONS[] = {\n";
 	for (const chem::IonDef &ion : solution.ions) {
