@@ -45,5 +45,5 @@ jobs:
     uses: ./.github/workflows/gate.yml
     with:
       level: every
-      linux-shards: 6
+      linux-shards: 3  # (100 runner-minutes, 58 of them next_body.8's, three parts of an hour side by side)
       godot: false
