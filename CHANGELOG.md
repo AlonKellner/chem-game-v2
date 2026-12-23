@@ -46,6 +46,42 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.877.4 (2026-12-23, Stage 865; an optics-only scene is verified by its id again)
+
+- `docs/TDD_865_SCENE_ALONE.md`. A fix of Stage 772: no behaviour of the lab and no record moves.
+- `chem_tool verify prism` (and tubes), and with it `make times-record`, no longer refused for want of a bench.
+
+## 0.877.3 (2026-12-22, Stage 759; Henry's law against pressure)
+
+- `docs/TDD_759_HENRY.md`. A first-year experiment (T-Y1-2, R-Y1-2): a new experiment, no kernel or lab change.
+- **`henry`**: CO₂ over water in a capped gas syringe, pushed in twice beside an air control: less water's vapour,
+  the air's P V stands while the CO₂'s falls as it dissolves; Henry's constant from the pupil's readings (0.0385
+  mol/(kg bar)) against Sander's compilation (0.0379) and the engine's (0.0391).
+
+## 0.877.2 (2026-12-22, Stage 740; a screen square lists 31 bodies)
+
+- `docs/TDD_740_SQUARE_SLOTS.md` (GAME_SPEC §12.3; Stage 591's SM1 rows, the user's, inbox request 170). A screen square
+  listed at most fifteen bodies, the furthest dropped past them: under a pipette's falling stream the flask behind it lost
+  its glass for three seconds (hardness 2), and a tripod's ring under a column a frame (mixtures 11). Now 31; a pixel reads
+  only what its square lists, so the frame costs no more (`make pass-cost`, within noise).
+
+## 0.877.1 (2026-12-23, Stage 876; an extension with nothing to rebuild is current, a hold refused is said so)
+
+- `docs/TDD_876_CURRENT_WITH_NOTHING_TO_BUILD.md`. Tooling only: no behaviour of the lab and no record moves.
+- After a merge that adds only a ctest line, `make run` and `make carry-gpu` no longer refuse the extension just built.
+- A hold on main that a tool refused to play is asked as the tool's error, not as the hold failing.
+
+## 0.877.0 (2026-12-23, Stage 877; a queued tip whose merge changes nothing on main is dropped)
+
+- `docs/TDD_877_EMPTY_MERGE_DROPPED.md`. Tooling only: no behaviour of the lab and no record moves.
+- The train drops a queued tip whose merge leaves main's tree as it is (859 landed twice more with no file changed).
+
+## 0.874.3 (2026-12-23, Stage 870; a branch's own gate runs the cover, and leaves Godot to its train)
+
+- `docs/TDD_870_BRANCH_GATE_COVER.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch's own gate runs the tests that between them run every line, and the Godot suite only where the branch changes
+  what it tests; its train runs the rest.
+
 ## 0.874.2 (2026-12-22, Stage 793; a syringe in a bath keeps its plunger as it is clicked)
 
 - `docs/TDD_793_PRESSED_IN_PLACE.md` (GAME_SPEC §13, what is in hand; SM1; a fix forward of main's rows, the inbox's order).
