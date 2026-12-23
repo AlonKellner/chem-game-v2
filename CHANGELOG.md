@@ -22,6 +22,16 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.893.7 (2026-12-22, Stage 758; a split vessel's sides seen as they run across)
+
+- `docs/TDD_758_SIDES_SEEN.md` (GAME_SPEC §6 Side by side; SM1; the user's q293 and the inbox's q344 B). Clears the
+  sides row Stage 704 left standing (82.2 by eye).
+  - **The clock at half time at most while open sides run across**, two lab seconds at most: the exchange, over in
+    0.3 lab s, plays over some 0.6 s of the screen's.
+  - **The layer new at a side's end grows**: drawn in from the side's own colour over 0.3 s, each layer the lab's
+    thickness.
+  - **A split side's surface stays drawn** once a layer is graded under it (its empty film is in no band).
+
 ## 0.893.6 (2026-12-22, Stage 698; Stage 588's rows recorded as standing)
 
 - `docs/TDD_698_588_ROWS_STANDING.md` (GAME_SPEC §18 SM1). Records only.
