@@ -6443,7 +6443,7 @@ void Simulation::run_processes() {
 		std::vector<char> probe838_was(static_cast<size_t>(world_.cell_count()), 0);
 		for (int32_t c = 0; c < world_.cell_count(); ++c) {
 			probe838_was[static_cast<size_t>(c)] = probe838_bad(c) ? 1 : 0;
-			if (probe838_was[static_cast<size_t>(c)] != 0 && probe838_shown < 6) {
+			if (probe838_was[static_cast<size_t>(c)] != 0 && probe838_shown < 6 && c == 46) {
 				++probe838_shown;
 				std::fprintf(stderr, "PROBE838 bad at the step's start %lld cell %d\n", static_cast<long long>(world_.step()), c);
 			}
@@ -6455,10 +6455,12 @@ void Simulation::run_processes() {
 			(this->*part.run)();
 			cost_lap(part.cost);
 			++probe838_part;
-			for (int32_t c = 0; c < world_.cell_count() && probe838_shown < 6; ++c) {
-				if (probe838_was[static_cast<size_t>(c)] == 0 && probe838_bad(c)) {
+			for (int32_t c = 0; c < world_.cell_count(); ++c) {
+				static std::vector<char> probe838_ever;
+				probe838_ever.resize(static_cast<size_t>(world_.cell_count()), 0);
+				if (probe838_was[static_cast<size_t>(c)] == 0 && probe838_ever[static_cast<size_t>(c)] == 0 && probe838_bad(c)) {
 					probe838_was[static_cast<size_t>(c)] = 1;
-					++probe838_shown;
+					probe838_ever[static_cast<size_t>(c)] = 1;
 					const CellState &x = world_.snapshot_cell(CellId{ c });
 					std::fprintf(stderr, "PROBE838 bad after part %d step %lld cell %d energy %lld\n", probe838_part, static_cast<long long>(world_.step()), c, static_cast<long long>(x.energy));
 				}
