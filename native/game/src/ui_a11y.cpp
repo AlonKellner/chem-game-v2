@@ -419,7 +419,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			} else {
 				e.value = headline(v);
 			}
-			if (const std::string colour = colour_said(i); !colour.empty() && colour_reader.settled) {
+			if (const std::string colour = colour_said(i); !colour.empty() && colour_reader.ever) {
 				e.value += (e.value.empty() ? "colour: " : "; colour: ") + colour; // (its colour as drawn, once read)
 				if (!v.spectrum.empty()) {
 					e.value += "; " + peak_words(v.peak_nm, v.peak_a); // (Stage 288) and what its liquid absorbs
@@ -871,8 +871,25 @@ auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const 
 		spoken = a11y::spoken(*e);
 	}
 	const a11y::Element *now = focused_element(tree);
-	value_watched = said_value = now != nullptr ? now->value : std::string(); // (said with the move: said again only once it changes and holds)
-	value_since = said_at = a11y_clock;
+	parts_watched.clear(); // (said with the move: a part said again only once it changes and holds)
+	for (const auto &[key, text] : value_parts(now != nullptr ? now->value : std::string())) {
+		parts_watched[key] = Watched{ text, text, a11y_clock, a11y_clock };
+	}
+	said_at = a11y_clock;
+}
+
+auto Ui::Impl::value_parts(const std::string &value) -> std::vector<std::pair<std::string, std::string>> {
+	std::vector<std::pair<std::string, std::string>> out;
+	int unnamed = 0;
+	for (size_t from = 0; from < value.size();) {
+		const size_t to = std::min(value.find("; ", from), value.size());
+		const std::string part = value.substr(from, to - from);
+		const size_t colon = part.find(':');
+		const bool named = colon != std::string::npos && part.find_first_of("0123456789") > colon;
+		out.emplace_back(named ? part.substr(0, colon) : "#" + std::to_string(unnamed++), part);
+		from = to + 2;
+	}
+	return out;
 }
 
 auto Ui::Impl::focused_element(const std::vector<a11y::Element> &tree) const -> const a11y::Element * {
@@ -898,15 +915,30 @@ auto Ui::Impl::say_settled(double seconds) -> void {
 	}
 	const std::vector<a11y::Element> tree = elements_now(list); // (the frame last drawn: what the screen shows)
 	const a11y::Element *e = focused_element(tree);
-	const std::string value = e != nullptr ? e->value : std::string();
-	if (value != value_watched) {
-		value_watched = value;
-		value_since = a11y_clock;
+	const std::vector<std::pair<std::string, std::string>> parts = value_parts(e != nullptr ? e->value : std::string());
+	for (const auto &[key, text] : parts) {
+		Watched &w = parts_watched[key];
+		if (w.text != text) {
+			w.text = text;
+			w.since = a11y_clock;
+		}
+	}
+	if (a11y_clock - said_at < SAID_EVERY_S) {
 		return;
 	}
-	if (!value.empty() && value != said_value && a11y_clock - value_since >= SETTLED_S && a11y_clock - said_at >= SAID_EVERY_S) {
-		spoken = e->label + ", " + value;
-		said_value = value;
+	// (Stage 922) each part changed and held since, or moving since it was last told MOVING_EVERY_S ago, told alone: the
+	// rest as they were said
+	std::string told;
+	for (const auto &[key, text] : parts) {
+		Watched &w = parts_watched[key];
+		if (w.text != w.said && (a11y_clock - w.since >= SETTLED_S || a11y_clock - w.told_at >= MOVING_EVERY_S)) {
+			told += (told.empty() ? "" : "; ") + text;
+			w.said = text;
+			w.told_at = a11y_clock;
+		}
+	}
+	if (!told.empty()) {
+		spoken = e->label + ", " + told;
 		said_at = a11y_clock;
 	}
 }

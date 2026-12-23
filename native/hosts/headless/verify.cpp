@@ -357,7 +357,8 @@ int verify(int argc, char **argv) {
 				// (one pass: a record kept is held to first; one beyond its resolution is replaced only once approved)
 				std::string report;
 				const int status = d && g ? lab::golden_compare(r, *d, *g, report) : 0;
-				if (status == 1 && !approved) {
+				// (Stage 912) the digests the same: the run is the record's, its readings alone another build's, written right
+				if (status == 1 && !approved && lab::golden_text(r.digests) != *d) {
 					std::printf("MOVED      %s: %s\n           (kept: --approved, only after the user approved the change)\n", v.id.c_str(), report.c_str());
 					ok = false;
 					continue;
