@@ -36,3 +36,22 @@ as smoke; a search result quoted 507 C for a ribbon (Brown, second-hand); and I 
 - The share of the flame's heat that goes back to the metal: from a source or from the two diffusions, never chosen.
 - Magnesium vapour's diffusion in air: a source.
 - What it costs a step, and what a bench without a hot metal pays (it should be nothing).
+
+## Read since (2026-12-23): Coffin 1954, NACA TN 3332, its text to p. 15 (the figures' burning times not yet read)
+
+- **The mechanism is his too**: ribbon burns as vapour, not at its surface (pp. 6-7). The ribbon softened and did not run; its surface lay between
+  melting and boiling by his argument, not measured.
+- **The heat given back needs no chosen share.** His model (pp. 7-9): vapour leaves the metal at its boiling point; a reaction zone is held at about
+  magnesium oxide's boiling point (3200 K), past which the oxide comes apart; heat goes back by conduction through the vapour between; oxygen comes in
+  by diffusion. Without that ceiling his flame came out far too hot (p. 7). Radiation is not in it.
+- **His absolute times were off by 2.0 to 2.7 times** (p. 11), the shape with oxygen right in argon and nitrogen. He lays some of it, a factor near 2, to
+  the flame's spreading along the ribbon, which his sum leaves out. A lump in the lab has no spreading either, so the factor of 1.5 above may well be
+  missed. **The limit stands**; the miss, if it comes, is written known wrong.
+- About 18 % of the metal stayed as oxide ash in air (p. 5): what the 82 % of smoke in `docs/DATA_SOURCES.md` is.
+
+**By hand, no trial yet**: at 720 C the vapour leaving across 5 mm of air is about 0.8 of what the solid's law already takes (5.7e-3 against 7.0e-3 mol of
+magnesium per m2 and second). Before a flame stands near the metal the vapour less than doubles the burning; whether that is enough to run away in a
+crucible is the trial's to show.
+
+**Still to find**: bulk magnesium's ignition in air with the piece and heating described (Fassell and others, *J. Metals*, "Ignition Temperatures of
+Magnesium and Magnesium Alloys"); magnesium vapour's diffusion in air. The vapour pressure is JANAF's (its gas, crystal and liquid tables are fetched).
