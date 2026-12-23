@@ -191,6 +191,8 @@
 				{"ml": 30, "diameter_mm": 40, "height_mm": 50, "wall_mm": 1.6, "corner": 0.05}
 			],
 			"frit": {"ml_min_cm2_bar": 3.0, "suction_bar": 0.85, "holds_ml": 0.6},
+			"frit_air": {"l_min_cm2_bar": 3.2},
+			"pump": {"l_min": 6.67},
 			"cake_porosity": 0.5,
 			"floor_per_wall": 2.0,
 			"pour_ml_s": 10,

@@ -59,8 +59,8 @@ void type_report(pupil::Pupil &p, const std::vector<double> &typed) {
 } // namespace
 
 TEST_CASE("a drained cake on its suction flask dries by the room's air the pump draws through it; off the flask, by its mouth's diffusion alone (Stage 130)") {
-	// two crucibles of the same crystals wet with ethanol, one on its suction flask: Darcy's law through the frit at the
-	// pump's 0.85 bar, water's 3 mL/min/cm2/bar scaled by water's viscosity over air's, some 1.8 L of air a minute
+	// two crucibles of the same crystals wet with ethanol, one on its suction flask: (Stage 773) the air its pump draws,
+	// 6.67 L a minute (its frit would pass several times that)
 	const auto bench = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000},
 		"items": [
 			{"id": "on", "kind": "vessel", "glassware": "filter_crucible", "volume_ml": 30, "wall": "glass", "wall_g": 25, "at": [3, 1],

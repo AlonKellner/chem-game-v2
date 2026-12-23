@@ -2222,8 +2222,10 @@ auto Lab::Impl::suction_air(const Item &x, const glass::Vessel &g) const -> doub
 	if (liquid_m3(x.cell) > cake_keeps_m3(x, g) + water * sim->step_seconds()) {
 		return 0.0;
 	}
-	const double eta_air = chem::gas_viscosity(table(), kelvin(x.cell)), eta_water = chem::solvent_viscosity(table(), 293.15);
-	return water * eta_water / eta_air;
+	// (Stage 773) the air: what its frit passes under the pump's suction (its maker's dry-air chart), as far as the pump
+	// draws it (its free-air flow: the frit passes several times that, so the pump sets the flow)
+	const double frit = x.cap * g.frit_air_l_min_cm2_bar * g.frit_area * g.suction_bar, pump = g.pump_l_min; // L/min
+	return std::min(frit, pump) * 1e-3 / 60.0;
 }
 
 auto Lab::Impl::gas_density(CellId cell) const -> double {

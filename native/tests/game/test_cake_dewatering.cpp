@@ -64,3 +64,16 @@ TEST_CASE("measured: a cake keeps its pores full under its breakthrough pressure
 	CHECK(-std::log(reduced(4.0)) / std::log(4.0) == doctest::Approx(5.0).epsilon(1e-9));
 	CHECK(reduced(1000.0) < 1e-14);
 }
+
+TEST_CASE("measured: a porosity-4 frit passes its chart's dry air, and a suction flask's pump draws 400 L an hour (Stage 773)") {
+	// ROBU's dry-air chart (Durchflussraten 12/2010 Rev. A, p. 2), porosity 4: some 19 L/min through a 30 mm disc at
+	// 850 mbar across it, read to the chart's own grid (its diagrams "only of approximate value": 15 %); BRAND's water jet
+	// pump, approx. 400 L/h of air against the atmosphere
+	const lab::glass::Vessel *g = lab::glass::find("filter_crucible", 30);
+	REQUIRE(g != nullptr);
+	const double disc_cm2 = 3.14159265358979323846 * 1.5 * 1.5;
+	CHECK(g->frit_air_l_min_cm2_bar * disc_cm2 * 0.85 == doctest::Approx(19.0).epsilon(0.15));
+	CHECK(g->pump_l_min * 60.0 == doctest::Approx(400.0).epsilon(0.01));
+	// the crucible's own frit passes several times what the pump draws: the pump sets the flow
+	CHECK(g->frit_air_l_min_cm2_bar * g->frit_area * g->suction_bar > 3.0 * g->pump_l_min);
+}

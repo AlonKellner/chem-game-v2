@@ -105,6 +105,9 @@ struct Vessel {
 	// through a cm2 under a bar; the suction under it, bar (a water pump's). A filter's: what its paper or frit holds
 	// wet when it has drained, mL, and its cake's porosity (the share of a residue's bulk its water fills when drained)
 	double frit_area = 0.0, frit_ml_min_cm2_bar = 0.0, suction_bar = 0.0, holds_ml = 0.0, cake_porosity = 0.0;
+	// (Stage 773) the dry air its frit passes, L a minute through a cm2 under a bar (a maker's chart, its porosity's), and the
+	// air its suction flask's pump draws at most, L a minute of the room's (a water jet pump's against the atmosphere)
+	double frit_air_l_min_cm2_bar = 0.0, pump_l_min = 0.0;
 	// (Stage 773) what a filter keeps wet when drained, mL: its paper's or frit's own and a residue's pores (`solid_ml` its
 	// solids' own volume)
 	double drained_ml(double solid_ml) const { return holds_ml + (cake_porosity > 0.0 ? solid_ml * cake_porosity / (1.0 - cake_porosity) : 0.0); }

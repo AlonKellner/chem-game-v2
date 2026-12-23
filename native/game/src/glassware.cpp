@@ -1158,6 +1158,8 @@ std::optional<Vessel> shaped(std::string_view kind, double nominal_ml, std::stri
 		v.suction_bar = frit.at("suction_bar").get<double>();
 		v.holds_ml = frit.at("holds_ml").get<double>();
 		v.cake_porosity = k->at("cake_porosity").get<double>();
+		v.frit_air_l_min_cm2_bar = k->at("frit_air").at("l_min_cm2_bar").get<double>(); // (Stage 773)
+		v.pump_l_min = k->at("pump").at("l_min").get<double>();
 		v.paper_herzberg_s = 1.0; // (a filter: what it keeps of its residue it keeps; its flow its frit's, below)
 		v.tip_bore = 0.4;
 	} else if (kind == "gas_syringe") {
