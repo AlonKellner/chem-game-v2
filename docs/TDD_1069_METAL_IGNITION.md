@@ -55,3 +55,7 @@ crucible is the trial's to show.
 
 **Still to find**: bulk magnesium's ignition in air with the piece and heating described (Fassell and others, *J. Metals*, "Ignition Temperatures of
 Magnesium and Magnesium Alloys"); magnesium vapour's diffusion in air. The vapour pressure is JANAF's (its gas, crystal and liquid tables are fetched).
+
+**Sought 2026-12-23**: Fassell's paper is behind a paywall (its abstract: ignition measured in O2-N2 mixtures and in oxygen from 0.166 to 10 atm, and it *rises* with the
+oxygen's pressure; the law above must say why, or miss it). Aref'ev, Guseva and Khomchenkov 1987 measured the vapour's diffusion in nitrogen; no open copy found. Both are on the wanted list.
+NBS Report 6325 (Robertson and Bailey 1959) burns alloys and turnings, no pure piece: not a check.
