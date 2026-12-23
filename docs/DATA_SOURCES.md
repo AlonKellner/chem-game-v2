@@ -5452,3 +5452,17 @@ moderate fizz.
 **The game's own** (design): the listener 0.5 m from the bench; 0.1 Pa (74 dB SPL) written as full scale at full
 volume (a microphone near the bench: the room's own level, 94 dB SPL full scale, put a fizz under −50 dBFS at the
 default volume); a vessel's rates move to each frame's over 0.1 s and the volume over 0.03 s (SM1).
+
+**A vessel's column** (Stage 725, measured): the open air over a vessel's liquid rings as a quarter-wave resonator,
+f = c / 4 (L + 0.6133 a), c = 343 m/s (air at 20 °C), 0.6133 a the end correction of an unflanged pipe's open end of
+radius a (Levine and Schwinger 1948); its Q by what its mouth radiates, π / (ka)², held within 0.5 and 30. Held by the
+test "sound: an open column of air rings at its quarter wave ...". The column's ring is added at eight times the vessel's
+sum (calibrated, by ear).
+
+**Pouring** (Stage 725, calibrated): a stream plunging into a liquid takes air down in the form Bin (1993, Chem. Eng.
+Sci. 48, 3585) reviews, Qa / Qw = k Fr^a (h / d)^b, Fr = v² / (g d), its constants as commonly quoted for water jets
+(k 0.04, a 0.28, b 0.4). This stage did not check them against the review (its copies could not be fetched), so they
+are calibrated, not measured. It sets no air under 0.5 m/s: a smooth jet entrains from about 1 m/s, and a poured
+stream is rougher, so it starts lower. The air goes into bubbles 0.25 to 2.5 mm in radius, drawn by a power law of
+exponent 2.5, and each rings as §"Minnaert" says. A drop landing makes a bubble of half its radius in six drops of
+ten. Pumphrey and Elmore's regular entrainment is narrower than this; it is set by ear.
