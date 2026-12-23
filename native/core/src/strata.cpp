@@ -2128,7 +2128,15 @@ void Simulation::stratify(const Column &col) {
 	// split vessel's top keeps its film and shares the rest out: Stage 112)
 	// Dust left of a pour (a few quanta: under a molecule's depth over the bench, NO_FILM) stays: its own enthalpy alone,
 	// in a layer emptied of all else, is no temperature (a pour's last ions' formation enthalpy, under nought)
-	if (col.share >= 1.0 && n >= 2 && column_m3(col.cells[0], volume_kelvin(0)) > NO_FILM) {
+	// A top with no gas (a thermometer's bore over its mercury, a vacuum) keeps them: no cell is left empty of all
+	bool has_gas = false;
+	{
+		const CellState &t = world_.snapshot_cell(col.cells[0]);
+		for (size_t s = t.amount.first(); s < t.amount.size() && !has_gas; s = t.amount.after(s)) {
+			has_gas = t.amount[s] > 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas;
+		}
+	}
+	if (col.share >= 1.0 && n >= 2 && has_gas && column_m3(col.cells[0], volume_kelvin(0)) > NO_FILM) {
 		move(0, 1, PHASES_ALL & ~gas, 1.0);
 	}
 	// the layers in use stay together under the top: one with no liquid over it rises into that place. (Stage 532) Into

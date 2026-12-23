@@ -1018,7 +1018,9 @@ Violations check_T1(const SpeciesTable &table, const StepTrace &trace) {
 				// (Stage 101: an exchange between two cells sealed together, down its mole fraction: E1's)
 			} else if (gas_only && trace.meta[from].sealed && trace.meta[to].sealed) {
 				// cells sealed together (Stage 28): from the higher pressure to the lower
-				const Thermal a = thermal_state(table, replay.cells[from], &trace.meta[from]), b = thermal_state(table, replay.cells[to], &trace.meta[to]);
+				// (Stage 838) each at the volume the step's resizes left it then: a sealed top sized as its layers take or give
+				const CellMeta ma = *meta_at(from), mb = *meta_at(to);
+				const Thermal a = thermal_state(table, replay.cells[from], &ma), b = thermal_state(table, replay.cells[to], &mb);
 				if (a.defined && b.defined && !(a.pressure > b.pressure) && out.size() < MAX_MESSAGES) {
 					char buffer[200];
 					if (entry.edge.index >= 0 && static_cast<size_t>(entry.edge.index) < trace.edges.size()) { // PROBE838
