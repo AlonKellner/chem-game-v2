@@ -1,4 +1,4 @@
-measured after 1400 s of simulated time (3085 steps)
+measured after 1400 s of simulated time (3099 steps)
   warnings and dangers:
      988.3 s  warning flask is at 132 kPa: its stopper pops past 138 kPa
      990.6 s  warning stopper popped out of flask at 140 kPa
@@ -10,8 +10,8 @@ measured after 1400 s of simulated time (3085 steps)
     C         1001002859600258 ->       1001002859600258 quanta of atoms
     H         4055011622216772 ->       4055011622216772 quanta of atoms
     N         1562986205541222 ->       1562986205541222 quanta of atoms
-    O          464981430428536 ->        464981430428536 quanta of atoms
+    O          464981601990952 ->        464981601990952 quanta of atoms
     Si          10818367924372 ->         10818367924372 quanta of atoms
-    energy  -92491918366307128 ->     -92491918366307128 quanta (1e-9 J)
-    mass   45746.316611451 g -> 45746.316611451 g
+    energy  -92491918302576872 ->     -92491918302576872 quanta (1e-9 J)
+    mass   45746.319356278 g -> 45746.319356278 g
     every element, the mass, the charge and the energy: unchanged
