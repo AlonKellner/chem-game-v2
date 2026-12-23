@@ -230,7 +230,24 @@ auto Ui::Impl::note_flows() -> void {
 			const bool liquid_gone = !(v.liquid_ml > 0.0) && f.ml > 0.0 && seen_ml(-f.ml) && !(clock - f.seen < RUNS_ON_S && f.was < 0.0 && -f.was * dt >= f.ml);
 			// (falls are Stage 720's, the inbox's split: a tip's solids, both the giver's and the taker's, are drawn by its
 			// fall where it draws one; it leaves the rest here)
-			const bool solids = came != 0.0 && seen_ml(came);
+			// (Stage 837) or by what it shades: a precipitate a pour made is too little to raise the level and clouds all of its
+			// liquid. What came of each solid, its grains' shadows (twice their cross-section: 3 ml / d) through TINT_PATH_CM of
+			// the liquid, by TINT_SEEN of the light, as a colour is
+			const auto clouds = [&] {
+				double per_cm = 0.0;
+				for (const SubstanceView &c : v.contents) {
+					if (c.wall || c.phase != 's' || !(c.size_um > 0.0) || !(v.liquid_ml > 0.0)) {
+						continue;
+					}
+					double before = 0.0;
+					for (const SubstanceView &w : f.last.contents) {
+						before += !w.wall && w.phase == 's' && w.species == c.species ? w.ml : 0.0;
+					}
+					per_cm += 3.0 * std::max(c.ml - before, 0.0) / (c.size_um * 1e-4) / v.liquid_ml;
+				}
+				return 1.0 - chem::portable::exp(-per_cm * share * TINT_PATH_CM) >= TINT_SEEN;
+			};
+			const bool solids = came != 0.0 && (seen_ml(came) || (came > 0.0 && clouds()));
 			if (solids || liquid_gone) {
 				f.changes.push_back({ eased_now(), solids ? came : 0.0, liquid_gone ? f.ml : 0.0, f.last });
 			}

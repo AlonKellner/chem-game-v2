@@ -1593,6 +1593,51 @@ TEST_CASE("smooth: a solid tipped in at once rises from the vessel's floor over 
 	}
 }
 
+// (Stage 837) a precipitate a pour makes is too little to raise the level and clouds the whole tube: it comes in with the
+// pour (alkaline_earths: each tube clouded at once, its liquid still rising). As the walk asks it: in a frame of some
+// nanoseconds after the pour no tile of the picture is seen to change (the walk's own measure), and by the end the tube is
+// cloudy. On the experiment's 56 by 30 bench: drawn larger, the solid raises the level by what is seen (Stage 764's rule)
+TEST_CASE("smooth: a precipitate made by a pour does not cloud its tube at once, but as the pour comes in (Stage 837)") {
+	const auto poured = [](const char *metal, const char *reagent) {
+		std::string why;
+		std::unique_ptr<lab::Ui> ui = lab::Ui::open(std::string(R"({"format": "chem-bench/2", "grid": [56, 30], "seed": 1, "room": {"celsius": 20, "air_mol": 1000}, "items": [
+			{"id": "tube", "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 25, "at": [22, 9], "contents": {"water": {"g": 2}, ")") + metal + R"(": {"mol": 0.0002}}},
+			{"id": "reagent", "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 25, "at": [30, 9], "contents": {"water": {"g": 2}, ")" + reagent + R"(": {"mol": 0.0002}}}]})", why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		for (int k = 0; k < 30; ++k) {
+			ui->frame(1.0 / 60.0);
+		}
+		float cx = 0.0f, cy = 0.0f;
+		REQUIRE(ui->locate("item:tube", cx, cy));
+		const auto about = [&](lab::SmoothPicture &a, lab::SmoothPicture b) { // (the most moved samples of a tile about the tube, not the emptied one; and all of them)
+			const lab::SmoothMove m = lab::smooth_move(a, b, lab::SmoothMeasure{}, nullptr, lab::SmoothAbout::All);
+			int most = 0, moved = 0;
+			for (const lab::SmoothMove::Tile &tile : m.moved_tiles) {
+				if (std::fabs(static_cast<float>(tile.x) + 16.0f - cx) < 80.0f && std::fabs(static_cast<float>(tile.y) + 16.0f - cy) < 120.0f) {
+					most = std::max(most, tile.samples);
+					moved += tile.samples;
+				}
+			}
+			return std::pair{ most, moved };
+		};
+		lab::SmoothPicture before(ui->optics());
+		REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "reagent", "to": "tube", "all": true})", why), why);
+		ui->frame(1e-8);
+		const int at_once = about(before, lab::SmoothPicture(ui->optics())).first;
+		for (int k = 0; k < 40; ++k) {
+			ui->frame(1.0 / 60.0);
+		}
+		return std::pair{ at_once, about(before, lab::SmoothPicture(ui->optics())).second };
+	};
+	for (const auto &[metal, reagent] : { std::pair{ "strontium_chloride_aq", "sodium_sulfate_aq" }, { "calcium_chloride_aq", "sodium_carbonate_aq" } }) {
+		CAPTURE(metal);
+		const auto [at_once, in_all] = poured(metal, reagent);
+		MESSAGE(std::string(metal) << ": " << at_once << " samples of a tile about the tube moved at once, " << in_all << " by the end");
+		CHECK(at_once <= lab::SmoothMeasure{}.most);
+		CHECK(in_all > lab::SmoothMeasure{}.most);
+	}
+}
+
 // (Stage 793, SM1: charles 4 and 5) a syringe standing in a bath, right-clicked: pressed, it stays in its place in the scene's
 // order, its plunger in its glass's complex; it went after all as it was pressed, and its complex, cut in fours, put the
 // plunger in another four than its glass at once (the walk's rows as it was clicked and let go)
