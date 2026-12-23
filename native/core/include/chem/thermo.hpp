@@ -302,6 +302,14 @@ double gas_diffusion(const SpeciesTable &table, SpeciesId species, double temper
 // fugacity coefficient at a pressure p, ln phi = B p / (R T) (the Lewis rule: each gas of a mixture as if alone at it)
 inline constexpr double VIRIAL_KELVIN_LEAST = 250.0, VIRIAL_KELVIN_MOST = 2000.0; // (Stage 1042) where B(T) is read
 double second_virial(const SpeciesDef &def, double kelvin);
+// (Stage 1042) a gas's residual at the standard pressure, of B(T) = sum a (T / 100 K)^b (m^3/mol) taken as a constant
+// heat capacity about at_k: H = P (B - T B') and S = -P B' at at_k, Cp = -P T B'' there; anchored at T0
+struct RealGas {
+	double h0 = 0.0, cp = 0.0, s0 = 0.0; // J/mol, J/(mol K), J/(mol K)
+};
+// (Stage 1042) a gas's residual Gibbs energy alone at the standard pressure, J/mol (nought: an ideal gas)
+double real_gibbs_of(const SpeciesDef &def, double kelvin);
+RealGas real_gas_of(const std::array<double, MAX_VIRIAL> &a, const std::array<double, MAX_VIRIAL> &b, double at_k);
 // (Stage 441, GAME_SPEC §11 "Deposits") How a wall's face passes a vapour at `temperature` (its film's) against one that
 // diffuses at DEPOSIT_DIFFUSION, the one Edge::deposit is set for: (D / DEPOSIT_DIFFUSION)^(2/3), Chilton and Colburn's
 // analogy, h_m as D^(2/3) at one h. Each vapour goes at its own: steam in the air does not hurry iodine. 0: no D
@@ -358,6 +366,9 @@ private:
 	double formation_step_ = 0.0; // J per quantum of extent
 	// the cell's mixtures before, and what a quantum of extent adds to each
 	double gas_ = 0.0, gas_step_ = 0.0; // quanta of gas
+	// (Stage 1042) the gases' residual sums, n_j^2 times each term (h0, cp, s0), at an extent x: before + 2 x by_step +
+	// x^2 by_step2 (each gas's n_j + nu_j x squared)
+	std::array<double, 3> real_{}, real_step_{}, real_step2_{};
 	double liquid_ = 0.0, liquid_step_ = 0.0; // quanta of liquid
 	double solvent_ = 0.0, solvent_step_ = 0.0; // (Stage 99) of the liquids that dissolve: the solvent
 	// (Stage 81: only the table's own particles are set and read, as a Mix's: a probe is built tens of millions of times a

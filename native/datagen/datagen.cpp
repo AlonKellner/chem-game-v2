@@ -147,7 +147,9 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 			std::snprintf(b, sizeof b, "%s%.17g", k ? ", " : " ", row.virial_b[k]);
 			cpp << b;
 		}
-		cpp << " } } },\n";
+		char real[120]; // (Stage 1042) its residual's terms
+		std::snprintf(real, sizeof real, " } }, %.17g, %.17g, %.17g },\n", row.real_h0, row.real_cp, row.real_s0);
+		cpp << real;
 	}
 	cpp << "};\n\n// the solution model (GAME_SPEC §10): data/solutions.json\nconstexpr IonDef IONS[] = {\n";
 	for (const chem::IonDef &ion : solution.ions) {

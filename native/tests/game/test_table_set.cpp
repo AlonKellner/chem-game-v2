@@ -119,6 +119,11 @@ void say(Said &o, const chem::SpeciesTable &table) {
 			o.d(s.virial_a[k]);
 			o.d(s.virial_b[k]);
 		}
+		{
+			o.d(s.real_h0);
+			o.d(s.real_cp);
+			o.d(s.real_s0);
+		}
 		o.i(s.liquid);
 		o.i(s.dissolves);
 		o.d(s.solvent_weight);

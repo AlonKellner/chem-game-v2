@@ -73,6 +73,18 @@ struct Mix {
 	double pressure_ratio = P_ATMOSPHERE / P_STANDARD; // the cell's pressure over the standard's (Stage 28: a sealed cell's own)
 	double kelvin = T0; // (Stage 341) the liquid's temperature, which the excess is of (GAME_SPEC §10)
 	double gas_kelvin = 0.0; // (Stage 1042) the gas's temperature, which its fugacity is of (0: none known, an ideal gas's activity)
+	// (Stage 1042, GAME_SPEC §6 A real gas) the virial mixture rule, a cross term nought: the gases' n_j^2 times each's
+	// residual's terms (quanta^2 J/mol, J/(mol K)); over the gas's quanta, the mixture's residual (gas_heat_of)
+	double gas_h0 = 0.0, gas_cp = 0.0, gas_s0 = 0.0;
+	void add_gas(const SpeciesDef &def, double quanta) {
+		gas += quanta;
+		if (def.real_cp != 0.0 || def.real_h0 != 0.0 || def.real_s0 != 0.0) {
+			const double q2 = quanta * quanta;
+			gas_h0 += q2 * def.real_h0;
+			gas_cp += q2 * def.real_cp;
+			gas_s0 += q2 * def.real_s0;
+		}
+	}
 	// (Stage 108) each liquid species it holds (LIQUID_KINDS at most: what more there are mixes ideally), its quanta, and
 	// its ln gamma among them (GAME_SPEC §10), set by complete() where two or more mix otherwise than ideally
 	int liquid_kinds = 0;
@@ -116,8 +128,23 @@ struct ExcessHeat {
 	double enthalpy = 0.0, capacity = 0.0;
 };
 // a mixture's, once its models were asked at 25 °C (first)
+// (Stage 1042) a gas's residual's enthalpy and Gibbs energy at T, J/mol, of its terms (SpeciesDef::real_*)
+inline double real_enthalpy(double h0, double cp, double kelvin) {
+	return h0 + cp * (kelvin - T0);
+}
+inline double real_gibbs(double h0, double cp, double s0, double kelvin) {
+	return h0 + cp * (kelvin - T0) - kelvin * (s0 + cp * chem::log(kelvin / T0));
+}
+// its gases' residual, J at 25 °C and J/K: the mixture rule's sum over n_j^2, over the gas's moles
+inline ExcessHeat gas_heat_of(const Mix &mix) {
+	if (!(mix.gas > 0.0) || (mix.gas_h0 == 0.0 && mix.gas_cp == 0.0)) {
+		return ExcessHeat{};
+	}
+	return ExcessHeat{ mix.gas_h0 / mix.gas * MOL_PER_QUANTUM, mix.gas_cp / mix.gas * MOL_PER_QUANTUM };
+}
 inline ExcessHeat heat_of(const Mix &mix) {
-	return ExcessHeat{ -GAS_CONSTANT * T0 * T0 * mix.lambda, -2.0 * GAS_CONSTANT * T0 * mix.lambda - GAS_CONSTANT * T0 * T0 * mix.kappa };
+	const ExcessHeat gas = gas_heat_of(mix); // (Stage 1042)
+	return ExcessHeat{ -GAS_CONSTANT * T0 * T0 * mix.lambda + gas.enthalpy, -2.0 * GAS_CONSTANT * T0 * mix.lambda - GAS_CONSTANT * T0 * T0 * mix.kappa + gas.capacity };
 }
 
 // (Stage 427, GAME_SPEC §10, Volumes that mix) The volume of mixing, at 25 C: what a mixture takes beyond the sum of its

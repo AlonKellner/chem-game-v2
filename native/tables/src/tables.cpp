@@ -362,6 +362,15 @@ void read(const Files &files, TableSet &set) {
 				row.virial_a[k] = t[0].get<double>() * 1e-3; // (dm^3 to m^3)
 				row.virial_b[k] = t[1].get<double>();
 			}
+			// (Stage 1042) where its residual is taken as of a constant heat capacity: at_k, K
+			const double at_k = v.value("at_k", 0.0);
+			if (!(at_k >= chem::VIRIAL_KELVIN_LEAST && at_k <= chem::VIRIAL_KELVIN_MOST)) {
+				fail(species_file, "species " + row.id + ": virial's at_k is where its residual is taken, a temperature from 250 to 2000 K");
+			}
+			const chem::RealGas real = chem::real_gas_of(row.virial_a, row.virial_b, at_k);
+			row.real_h0 = real.h0;
+			row.real_cp = real.cp;
+			row.real_s0 = real.s0;
 		}
 		if (s.contains("volume_cm3")) {
 			const double v = s.at("volume_cm3").get<double>();
@@ -497,6 +506,9 @@ void read(const Files &files, TableSet &set) {
 		def.retired = row.retired;
 		def.virial_a = row.virial_a; // (Stage 1042)
 		def.virial_b = row.virial_b;
+		def.real_h0 = row.real_h0;
+		def.real_cp = row.real_cp;
+		def.real_s0 = row.real_s0;
 		for (size_t i = 0; i < row.basis.size(); ++i) {
 			def.basis[i] = chem::BasisCount{ row.basis[i].first, row.basis[i].second };
 		}

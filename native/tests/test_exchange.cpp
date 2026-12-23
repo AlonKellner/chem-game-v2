@@ -320,3 +320,44 @@ TEST_CASE("measured: steam's second virial coefficient is Harvey and Lemmon's, t
 	// an ideal gas has none
 	CHECK(second_virial(t.species(builtin::nitrogen), 373.15) == 0.0);
 }
+
+TEST_CASE("measured: water's latent heat at 100 C is the steam tables' within 0.05 kJ/mol, steam a real gas (Stage 1042)") {
+	const SpeciesTable &t = builtin_species();
+	// the limit set before the run: 40.65 kJ/mol (2256.4 kJ/kg, IAPWS-95, times 18.015 g/mol), within 0.05; a mole of steam
+	// alone carries its own residual
+	const double kelvin = 373.15;
+	const std::vector<SpeciesAmount> steam{ { builtin::steam, Amount{ 1000000000000 } } }, water{ { builtin::water, Amount{ 1000000000000 } } };
+	const double latent = enthalpy_carried(t, steam, kelvin).joule() - enthalpy_carried(t, water, kelvin).joule();
+	MESSAGE("latent heat at 100 C: " << latent / 1000.0 << " kJ/mol");
+	CHECK(std::fabs(latent / 1000.0 - 40.65) <= 0.05);
+}
+
+TEST_CASE("exchange: a real gas's residual is one free energy: G, H and S of the same B(T), d(G/T)/dT = -H/T^2 (Stage 1042)") {
+	const SpeciesDef &steam = builtin_species().species(builtin::steam);
+	REQUIRE(steam.real_cp != 0.0);
+	for (const double kelvin : { 280.0, 330.0, 373.15, 420.0, 600.0 }) {
+		CAPTURE(kelvin);
+		const double dt = 1e-3;
+		const double slope = (real_gibbs_of(steam, kelvin + dt) / (kelvin + dt) - real_gibbs_of(steam, kelvin - dt) / (kelvin - dt)) / (2.0 * dt);
+		const double h = steam.real_h0 + steam.real_cp * (kelvin - T0);
+		CHECK(slope == doctest::Approx(-h / (kelvin * kelvin)).epsilon(1e-6));
+	}
+	// at its at_k it is B(T)'s own: G = P B, at the standard pressure
+	CHECK(real_gibbs_of(steam, 373.15) == doctest::Approx(P_STANDARD * second_virial(steam, 373.15)).epsilon(1e-12));
+}
+
+TEST_CASE("exchange: steam dilute in air is nearly ideal by the mixture rule, pure steam is B p / R T (Stage 1042)") {
+	const SpeciesTable &t = builtin_species();
+	CellState cell;
+	cell.amount = SparseCounts(static_cast<size_t>(t.species_count()));
+	const auto at = [&](int64_t steam_q, int64_t nitrogen_q) {
+		cell.amount[static_cast<size_t>(builtin::steam.index)] = steam_q;
+		cell.amount[static_cast<size_t>(builtin::nitrogen.index)] = nitrogen_q;
+		const double y = static_cast<double>(steam_q) / static_cast<double>(steam_q + nitrogen_q);
+		return activity(t, cell, builtin::steam) / (y * P_ATMOSPHERE / P_STANDARD); // phi, at 25 C
+	};
+	const double pure = at(1000000000000, 0), dilute = at(31000000000, 969000000000); // (3.1 %: saturated at 25 C)
+	MESSAGE("phi at 25 C: pure " << pure << ", 3.1 % in nitrogen " << dilute << ": steam over water in air raised by " << (1.0 / dilute - 1.0) * 100.0 << " %");
+	CHECK(std::log(pure) == doctest::Approx(real_gibbs_of(t.species(builtin::steam), T0) / (GAS_CONSTANT * T0)).epsilon(1e-9));
+	CHECK(std::log(dilute) == doctest::Approx((2.0 * 0.031 - 0.031 * 0.031) * real_gibbs_of(t.species(builtin::steam), T0) / (GAS_CONSTANT * T0)).epsilon(1e-6));
+}

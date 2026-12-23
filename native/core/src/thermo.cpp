@@ -22,6 +22,9 @@ namespace chem {
 using excess::ExcessHeat;
 using excess::has_mixing_volume;
 using excess::heat_of;
+using excess::gas_heat_of; // (Stage 1042)
+using excess::real_enthalpy;
+using excess::real_gibbs;
 using excess::INFINITE;
 using excess::Mix;
 using excess::mixing_volume;
@@ -693,7 +696,7 @@ Mix mix_from(const SpeciesTable &table, const Amounts &amount, double kelvin) {
 			continue;
 		}
 		if (def.phase == Phase::Gas) {
-			mix.gas += quanta;
+			mix.add_gas(def, quanta); // (Stage 1042: and its residual's sums)
 		} else if (def.phase == Phase::Liquid) {
 			mix.liquid += quanta;
 			if (def.dissolves) {
@@ -718,7 +721,7 @@ template <typename Amounts>
 ExcessHeat excess_heat_from(const SpeciesTable &table, const Amounts &amount) {
 	Mix mix = mix_from(table, amount, NO_EXCESS);
 	if (!(mix.solvent > 0.0) || !(mix.dissolved > 0.0)) {
-		return ExcessHeat{};
+		return gas_heat_of(mix); // (Stage 1042) its gas's residual alone
 	}
 	excess::first(table, mix); // (Stage 383: kept)
 	return heat_of(mix);
@@ -727,7 +730,15 @@ ExcessHeat excess_heat_from(const SpeciesTable &table, const Amounts &amount) {
 // (Stage 341, GAME_SPEC §10) a species' partial molar excess enthalpy, J/mol, at T, in a mixture whose layers excess_of
 // has made: -R T^2 d ln gamma / dT of a slope l and a curve c, l (-R T0^2 - 2 R T0 (T - T0)) + c (-R T0^2 (T - T0)),
 // over its particles, or its share of the solvent's
-double partial_excess_enthalpy(const SolutionDef &model, const SpeciesDef &def, const Mix &mix, double kelvin) {
+double partial_excess_enthalpy(const SolutionDef &model, const SpeciesDef &def, const Mix &mix, double kelvin, double quanta) {
+	if (def.phase == Phase::Gas) {
+		// (Stage 1042) a gas's partial residual enthalpy by the mixture rule: 2 y_i h_i - sum y_j^2 h_j
+		if (!(mix.gas > 0.0) || (mix.gas_h0 == 0.0 && mix.gas_cp == 0.0)) {
+			return 0.0;
+		}
+		const double y = quanta > 0.0 ? quanta / mix.gas : 0.0;
+		return 2.0 * y * real_enthalpy(def.real_h0, def.real_cp, kelvin) - (mix.gas_h0 + mix.gas_cp * (kelvin - T0)) / (mix.gas * mix.gas);
+	}
 	if (!mix.layered) {
 		return 0.0;
 	}
@@ -760,7 +771,12 @@ ExcessHeat excess_heat(const SpeciesTable &table, std::span<const SpeciesAmount>
 		aqueous = aqueous || (def.phase == Phase::Aqueous && a.amount.quanta > 0);
 		liquid = liquid || (def.phase == Phase::Liquid && def.dissolves && a.amount.quanta > 0);
 	}
-	if (!aqueous || !liquid) {
+	bool gas = false; // (Stage 1042) a real gas's residual
+	for (const SpeciesAmount &a : amounts) {
+		const SpeciesDef &def = table.species(a.species);
+		gas = gas || (def.phase == Phase::Gas && a.amount.quanta > 0 && (def.real_h0 != 0.0 || def.real_cp != 0.0));
+	}
+	if ((!aqueous || !liquid) && !gas) {
 		return ExcessHeat{};
 	}
 	SparseCounts amount(static_cast<size_t>(table.species_count()));
@@ -845,10 +861,14 @@ Energy enthalpy_carried(const SpeciesTable &table, const CellState &giver, std::
 		joule += static_cast<double>(a.amount.quanta) * MOL_PER_QUANTUM * (def.hf + def.cp * (temperature - T0));
 	}
 	Mix mix = mix_from(table, giver.amount, NO_EXCESS);
-	if (mix.solvent > 0.0 && mix.dissolved > 0.0) {
+	const bool solution = mix.solvent > 0.0 && mix.dissolved > 0.0;
+	if (solution) {
 		excess::first(table, mix); // (Stage 383: kept)
-		for (const SpeciesAmount &a : amounts) {
-			joule += static_cast<double>(a.amount.quanta) * MOL_PER_QUANTUM * partial_excess_enthalpy(table.solution(), table.species(a.species), mix, temperature);
+	}
+	for (const SpeciesAmount &a : amounts) {
+		const SpeciesDef &def = table.species(a.species);
+		if (solution || def.phase == Phase::Gas) { // (Stage 1042: a gas's residual, its share of the giver's)
+			joule += static_cast<double>(a.amount.quanta) * MOL_PER_QUANTUM * partial_excess_enthalpy(table.solution(), def, mix, temperature, static_cast<double>(giver.amount[static_cast<size_t>(a.species.index)]));
 		}
 	}
 	bool ok = false;
@@ -902,8 +922,13 @@ Presence log_activity(const SpeciesDef &def, double quanta, const Mix &mix, doub
 				return Presence::Absent;
 			}
 			ln = log(quanta / mix.gas * mix.pressure_ratio);
-			if (mix.gas_kelvin > 0.0 && def.virial_a[0] != 0.0) { // (Stage 1042) a real gas: its fugacity coefficient
-				ln += second_virial(def, mix.gas_kelvin) * mix.pressure_ratio * P_STANDARD / (GAS_CONSTANT * mix.gas_kelvin);
+			if (mix.gas_kelvin > 0.0 && (mix.gas_h0 != 0.0 || mix.gas_cp != 0.0 || mix.gas_s0 != 0.0)) {
+				// (Stage 1042, GAME_SPEC §6 A real gas) its fugacity coefficient by the virial mixture rule, a cross term
+				// nought, at the standard pressure: RT ln phi_i = 2 y_i g_i - sum y_j^2 g_j, each g its residual's
+				const double t = mix.gas_kelvin, y = quanta / mix.gas;
+				const double own = real_gibbs(def.real_h0, def.real_cp, def.real_s0, t);
+				const double all = (mix.gas_h0 + mix.gas_cp * (t - T0) - t * (mix.gas_s0 + mix.gas_cp * chem::log(t / T0))) / (mix.gas * mix.gas);
+				ln += (2.0 * y * own - all) / (GAS_CONSTANT * t);
 			}
 			return Presence::Present;
 		case Phase::Liquid:
@@ -970,7 +995,7 @@ Totals activities(const SpeciesTable &table, std::span<const double> quanta, dou
 			continue;
 		}
 		if (def.phase == Phase::Gas) {
-			mix.gas += q;
+			mix.add_gas(def, q); // (Stage 1042)
 		} else if (def.phase == Phase::Liquid) {
 			mix.liquid += q;
 			if (def.dissolves) {
@@ -1011,7 +1036,7 @@ Totals activities(const SpeciesTable &table, std::span<const double> quanta, dou
 			continue;
 		}
 		if (def.phase == Phase::Gas) {
-			mix.gas += q;
+			mix.add_gas(def, q); // (Stage 1042)
 		} else if (def.phase == Phase::Liquid) {
 			mix.liquid += q;
 			if (def.dissolves) {
@@ -1054,7 +1079,7 @@ Totals activities(const SpeciesTable &table, std::span<const double> quanta, dou
 			continue;
 		}
 		if (def.phase == Phase::Gas) {
-			mix.gas += q;
+			mix.add_gas(def, q); // (Stage 1042)
 		} else if (def.phase == Phase::Liquid) {
 			mix.liquid += q;
 			if (def.dissolves) {
@@ -1087,7 +1112,7 @@ Totals activities(const SpeciesTable &table, std::span<const double> quanta, dou
 		const chem::Presence p = log_activity(def, quanta[s] > 0.0 ? quanta[s] : 0.0, mix, ln);
 		ln_activity[s] = ln;
 		presence[s] = p == chem::Presence::Present ? Presence::Present : p == chem::Presence::Absent ? Presence::Absent : Presence::Undefined;
-		excess_enthalpy[s] = partial_excess_enthalpy(model, def, mix, heat.kelvin);
+		excess_enthalpy[s] = partial_excess_enthalpy(model, def, mix, heat.kelvin, quanta[s] > 0.0 ? quanta[s] : 0.0);
 	}
 	return Totals{ mix.gas, mix.liquid, mix.solvent, mix.dissolved };
 }
@@ -1674,6 +1699,23 @@ bool liquid_density(const SpeciesTable &table, const CellState &cell, double tem
 	return true;
 }
 
+RealGas real_gas_of(const std::array<double, MAX_VIRIAL> &a, const std::array<double, MAX_VIRIAL> &b, double at_k) {
+	double bv = 0.0, slope = 0.0, curve = 0.0; // B, dB/dT, d2B/dT2 at at_k
+	for (size_t k = 0; k < MAX_VIRIAL && a[k] != 0.0; ++k) {
+		const double term = a[k] * chem::pow(at_k / 100.0, b[k]);
+		bv += term;
+		slope += term * b[k] / at_k;
+		curve += term * b[k] * (b[k] - 1.0) / (at_k * at_k);
+	}
+	// H = P (B - T B'), S = -P B', Cp = -P T B'' at at_k; anchored at T0: H0 = H + Cp (T0 - at_k), S0 = S + Cp ln(T0 / at_k)
+	const double cp = -P_STANDARD * at_k * curve;
+	return RealGas{ P_STANDARD * (bv - at_k * slope) + cp * (T0 - at_k), cp, -P_STANDARD * slope + cp * chem::log(T0 / at_k) };
+}
+
+double real_gibbs_of(const SpeciesDef &def, double kelvin) {
+	return real_gibbs(def.real_h0, def.real_cp, def.real_s0, kelvin);
+}
+
 double second_virial(const SpeciesDef &def, double kelvin) {
 	// (Stage 1042) held within VIRIAL_KELVIN: its form is a fit (steam's from 310 to 1170 K, its own form smooth to 250
 	// and 2000 K), and at a temperature near nought its powers run to infinity
@@ -1958,12 +2000,24 @@ double saturation_fraction(const SpeciesTable &table, std::span<const Term> term
 		const SpeciesDef &def = table.species(t.species);
 		standard -= static_cast<double>(t.nu) * (def.hf + def.cp * (temperature - T0) - temperature * (def.s0 + def.cp * ln_t));
 		standard -= static_cast<double>(t.nu) * potential_over(table, def, temperature, over, 0.0); // (Stage 427) a pure phase: no volume of mixing
-		if (def.phase == Phase::Gas) { // (Stage 1042) a real gas: its fugacity coefficient's part, RT ln phi = B p
-			standard -= static_cast<double>(t.nu) * second_virial(def, temperature) * pressure;
-		}
 	}
 	// (the gas's activity its fraction times the pressure over the standard's: at the fraction where the affinity is nought)
-	return chem::exp(std::min(standard / (GAS_CONSTANT * temperature), 700.0)) / ratio;
+	double y = chem::exp(std::min(standard / (GAS_CONSTANT * temperature), 700.0)) / ratio;
+	// (Stage 1042) a real vapour's: RT ln phi = (2 y - y^2) g, the mixture rule with the other gases ideal, the fraction its
+	// own fixed point (a few rounds: phi is near one)
+	for (const Term &t : terms) {
+		const SpeciesDef &def = table.species(t.species);
+		if (def.phase == Phase::Gas && t.nu != 0 && (def.real_h0 != 0.0 || def.real_cp != 0.0 || def.real_s0 != 0.0)) {
+			const double g = real_gibbs(def.real_h0, def.real_cp, def.real_s0, temperature) / (GAS_CONSTANT * temperature);
+			const double ideal = y;
+			for (int k = 0; k < 4; ++k) {
+				const double f = std::min(y, 1.0);
+				y = ideal * chem::exp(-(2.0 * f - f * f) * g);
+			}
+			break;
+		}
+	}
+	return y;
 }
 
 double activity(const SpeciesTable &table, const CellState &cell, SpeciesId species, const CellMeta *meta) {
@@ -2579,8 +2633,9 @@ double entropy(const SpeciesTable &table, const CellState &cell, double temperat
 	}
 	// (Stage 341) the excess's: -R sum n_i ln gamma_i(T) is in the activities above, and its heat over T with it,
 	// S_ex = -d G_ex / dT (GAME_SPEC §10)
-	if (mix.layered && temperature > 0.0) {
-		const ExcessHeat heat = heat_of(mix);
+	// (Stage 1042) and a real gas's residual, S_res = (H_res - G_res) / T, G_res in its activities above
+	if ((mix.layered || mix.gas_h0 != 0.0 || mix.gas_cp != 0.0) && temperature > 0.0) {
+		const ExcessHeat heat = mix.layered ? heat_of(mix) : gas_heat_of(mix);
 		total += (heat.enthalpy + heat.capacity * (temperature - T0)) / temperature;
 	}
 	const double over = over_room(meta, mix.pressure_ratio, false); // (Stage 428: its entropy without its head)
@@ -2732,6 +2787,11 @@ AffinityProbe::AffinityProbe(const SpeciesTable &table, const CellState &cell, s
 		}
 		if (def.phase == Phase::Gas) {
 			gas_step_ += part.nu;
+			const std::array<double, 3> terms{ def.real_h0, def.real_cp, def.real_s0 }; // (Stage 1042)
+			for (size_t k = 0; k < 3; ++k) {
+				real_step_[k] += part.quanta * part.nu * terms[k];
+				real_step2_[k] += part.nu * part.nu * terms[k];
+			}
 		} else if (def.phase == Phase::Liquid) {
 			liquid_step_ += part.nu;
 			if (def.dissolves) {
@@ -2748,6 +2808,7 @@ AffinityProbe::AffinityProbe(const SpeciesTable &table, const CellState &cell, s
 	}
 	// the amounts (mix_of's without the excess, given: Stage 75): at() works out the excess at each extent
 	gas_ = mix.gas;
+	real_ = { mix.gas_h0, mix.gas_cp, mix.gas_s0 }; // (Stage 1042)
 	liquid_ = mix.liquid;
 	solvent_ = mix.solvent;
 	// (Stage 108) its liquid species: the cell's, and those the reaction makes or uses, each with its step
@@ -2845,6 +2906,10 @@ bool AffinityProbe::at(double extent, double &a) const {
 	// (Stage 64) the listed particles alone: every other is nought before and after, and adds nought
 	Mix mix(ions_.data(), ion_count_, particle_count(*table_));
 	mix.gas = clamp(gas_ + extent * gas_step_);
+	// (Stage 1042) its gases' residual sums at the extent
+	mix.gas_h0 = real_[0] + extent * (2.0 * real_step_[0] + extent * real_step2_[0]);
+	mix.gas_cp = real_[1] + extent * (2.0 * real_step_[1] + extent * real_step2_[1]);
+	mix.gas_s0 = real_[2] + extent * (2.0 * real_step_[2] + extent * real_step2_[2]);
 	mix.liquid = clamp(liquid_ + extent * liquid_step_);
 	mix.solvent = clamp(solvent_ + extent * solvent_step_);
 	if (liquid_kinds_ >= 1) { // (Stage 108) its liquids at this extent, for NRTL; (Stage 130) and Born's mixed solvent
@@ -2863,6 +2928,9 @@ bool AffinityProbe::at(double extent, double &a) const {
 		// (more pairs than a probe lists: every pair, each of an absent particle adding nought; their m read as nought)
 		Mix full(table_->solution().ions.size());
 		full.gas = mix.gas;
+		full.gas_h0 = mix.gas_h0; // (Stage 1042)
+		full.gas_cp = mix.gas_cp;
+		full.gas_s0 = mix.gas_s0;
 		full.liquid = mix.liquid;
 		full.solvent = mix.solvent;
 		full.dissolved = mix.dissolved;

@@ -343,6 +343,9 @@ struct SpeciesDef {
 	// (Stage 1042, GAME_SPEC §6 A real gas) its second virial coefficient B(T) = sum a_k (T / 100 K)^b_k, m^3/mol (a gas's;
 	// none: an ideal gas). Its fugacity coefficient ln phi = B p / (R T), the Lewis rule in a mixture
 	std::array<double, MAX_VIRIAL> virial_a{}, virial_b{};
+	// (Stage 1042) its residual at the standard pressure, from B(T) as a constant heat capacity about its virial's at_k:
+	// enthalpy real_h0 + real_cp (T - T0), J/mol, entropy real_s0 + real_cp ln(T / T0), J/(mol K) (all nought: ideal)
+	double real_h0 = 0.0, real_cp = 0.0, real_s0 = 0.0;
 	// (Stage 108) a liquid: which of the table's liquids it is (0: water's, or none of its own); a solute: 0 (it grows
 	// with water). Set by the table from its solution model, never entered.
 	int32_t liquid = 0;
