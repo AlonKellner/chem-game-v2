@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 878; records made of the experiments with a bench only)
+
+- `docs/TDD_878_RECORDS_OF_BENCHES.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make records` no longer fails on prism and tubes, scenes of optics alone with nothing to record.
+- An experiment asked for by name (`ID=`) that has no record to make is refused by name, not passed over.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
