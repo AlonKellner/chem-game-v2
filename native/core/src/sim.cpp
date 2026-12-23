@@ -3190,30 +3190,55 @@ void Simulation::weigh_vapour(const FaceList &faces, int32_t gas_index, int32_t 
 	out.stable.assign(list.size(), 0);
 	out.gives_back.assign(list.size(), 0);
 	out.sum_k = out.sum_kn = 0.0;
+	// what the stable pair holds the gas at, at a temperature: the least of the pairs'
+	const auto least_held = [&](double t, size_t &stable) {
+		double held = 0.0;
+		for (size_t p = 0; p < group.size(); ++p) {
+			const double h = saturation_fraction(table, group[p]->terms(), t, pressure, &world_.meta(gas)) * n_gas;
+			if (p == 0 || h < held) {
+				held = h;
+				stable = p;
+			}
+		}
+		return held;
+	};
+	// which entries may give back (their wall holds a pair's condensed at their knot), the cheap reads first
+	std::vector<char> gives(list.size(), 0);
+	double coldest_dry = 0.0; // K: the coldest entry that gives nothing back
 	for (size_t i = 0; i < list.size(); ++i) {
 		const Edge &e = edges[static_cast<size_t>(list[i])];
 		if (!(kelvin[i] > 0.0)) {
 			continue;
 		}
 		bool holds = false;
-		for (size_t p = 0; p < group.size(); ++p) {
-			const double h = saturation_fraction(table, group[p]->terms(), kelvin[i], pressure, &world_.meta(gas)) * n_gas;
-			if (p == 0 || h < out.held[i]) {
-				out.held[i] = h;
-				out.stable[i] = p;
-			}
+		for (size_t p = 0; p < group.size() && !holds; ++p) {
 			const SpeciesId condensed = wall_condensed(*group[p]);
-			const double lies = knots[i] < 0 ? 1.0 : world_.face_knots(EdgeId{ list[i] })->lies_at(condensed.index, static_cast<size_t>(knots[i]));
-			holds = holds || (world_.snapshot_cell(e.a).amount[static_cast<size_t>(condensed.index)] > 0 && lies > 0.0);
+			holds = world_.snapshot_cell(e.a).amount[static_cast<size_t>(condensed.index)] > 0 &&
+					(knots[i] < 0 || world_.face_knots(EdgeId{ list[i] })->lies_at(condensed.index, static_cast<size_t>(knots[i])) > 0.0);
 		}
 		const auto w = faces.wet.find(std::make_pair(e.a.index, vapour_index));
 		// (Stage 670) a face read at its knots gives back what lies at them, its own side's alone (`lies`), whichever side's
 		// gas holds the more; a face read as one, whose side its cell does not say, by its wet face
-		const bool gives = holds && (knots[i] >= 0 || (w != faces.wet.end() && w->second.second == list[i]));
-		if (!(n_held > out.held[i]) && !gives) {
+		gives[i] = holds && (knots[i] >= 0 || (w != faces.wet.end() && w->second.second == list[i])) ? 1 : 0;
+		if (gives[i] == 0 && (coldest_dry == 0.0 || kelvin[i] < coldest_dry)) {
+			coldest_dry = kelvin[i];
+		}
+	}
+	// (Stage 692) a pair holds more the warmer it is (its heat of change of phase over nought): where the gas holds no
+	// more than its coldest dry entry would hold it at, no dry entry takes, and none of them is weighed
+	size_t unused = 0;
+	const bool dry_take = coldest_dry > 0.0 && n_held > 0.0 && n_held > least_held(coldest_dry, unused);
+	for (size_t i = 0; i < list.size(); ++i) {
+		const Edge &e = edges[static_cast<size_t>(list[i])];
+		if (!(kelvin[i] > 0.0) || (gives[i] == 0 && !dry_take)) {
+			continue; // (bare glass over the gas's dew point: nothing to take, nothing to give)
+		}
+		out.held[i] = least_held(kelvin[i], out.stable[i]);
+		if (!(n_held > out.held[i]) && gives[i] == 0) {
 			continue; // (bare glass under the gas's saturation, or its condensate the other side's: nothing to give)
 		}
-		out.gives_back[i] = gives ? 1 : 0;
+		const bool gives_here = gives[i] != 0;
+		out.gives_back[i] = gives_here ? 1 : 0;
 		const double c = pressure / (GAS_CONSTANT * 0.5 * (gas_kelvin + kelvin[i]));
 		out.k[i] = e.deposit * share[i] * deposit_share(table, vapour, 0.5 * (gas_kelvin + kelvin[i])) * c / n_gas; // (its own, at its film's)
 		out.sum_k += out.k[i];
