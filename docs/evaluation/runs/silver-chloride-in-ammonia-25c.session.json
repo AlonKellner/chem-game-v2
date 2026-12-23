@@ -1,0 +1,35 @@
+{
+	"format": "chem-session/1",
+	"note": "silver-chloride-in-ammonia-25c: stoppered, then stirred for four hours (the paper's time is not given; physics: a saturation of a fast, sparingly soluble solid), read at the fourth hour",
+	"bench": "silver-chloride-in-ammonia-25c.bench.json",
+	"script": [
+		{
+			"do": "attach",
+			"item": "stopper",
+			"to": "cell"
+		},
+		{
+			"note": "before",
+			"do": "stir",
+			"vessel": "cell",
+			"on": true
+		},
+		{
+			"do": "wait",
+			"seconds": 3600
+		},
+		{
+			"do": "wait",
+			"seconds": 3600
+		},
+		{
+			"do": "wait",
+			"seconds": 3600
+		},
+		{
+			"note": "saturated",
+			"do": "wait",
+			"seconds": 3600
+		}
+	]
+}
