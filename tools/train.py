@@ -4519,11 +4519,8 @@ def self_tests():
     self_test_854()
     self_test_852()
     self_test_869()
-<<<<<<< HEAD
     self_test_873()
-=======
     self_test_859()
->>>>>>> origin/main
     self_test_814()
     self_test_835()
     self_test_841()
