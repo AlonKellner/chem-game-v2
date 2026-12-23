@@ -179,9 +179,12 @@ bool changed(const std::vector<float> &was, const std::vector<float> &now, doubl
 		if (!std::equal(a, a + 4, b)) {
 			return false;
 		}
+		// (O12: as far as `heights` draws it, to its neighbours' far ends: a ray that meets the coat there, through a bowl's
+		// glass bent up or down to it, is traced again with it, not only one that meets it between their middles)
 		const double past = 2.0 * static_cast<double>(std::max(a[4], b[4]));
-		from = std::min(from, (k > 0 ? middle(k - 1) : static_cast<double>(b[0])) - past);
-		to = std::max(to, (k + 1 < rings ? middle(k + 1) : static_cast<double>(b[1])) + past);
+		const auto end = [&](size_t j, int e) { return static_cast<double>(now[HEAD + j * RING + static_cast<size_t>(e)]); };
+		from = std::min(from, std::min(k > 0 ? std::min(end(k - 1, 0), middle(k - 1)) : static_cast<double>(b[0]), static_cast<double>(b[0])) - past);
+		to = std::max(to, std::max(k + 1 < rings ? std::max(end(k + 1, 1), middle(k + 1)) : static_cast<double>(b[1]), static_cast<double>(b[1])) + past);
 	}
 	return to > from;
 }
