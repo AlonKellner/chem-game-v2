@@ -288,7 +288,14 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 						if (v.kind != "vessel" || v.shut || was == shut_before.end() || !was->second || gas == gas_before.end() || g == nullptr) {
 							continue;
 						}
-						const double room_pa = std::min(v.pressure_kpa, gas->second.first) * 1e3;
+						// the room's pressure: an open vessel's own (the popped one's, in the frame it opens, not yet)
+						double room_pa = 101325.0;
+						for (const ItemView &o : view.items) {
+							if (o.kind == "vessel" && !o.sealed && o.id != v.id) {
+								room_pa = o.pressure_kpa * 1e3;
+								break;
+							}
+						}
 						const double m3 = sound::released_m3(gas->second.second * 1e-6, gas->second.first * 1e3, room_pa);
 						const double seconds = sound::stopper_out_s(std::max(view.items[i].wall_g, 0.0) * 1e-3, gas->second.first * 1e3 - room_pa, g->mouth() * 1e-2);
 						if (m3 > 0.0 && seconds > 0.0) {
