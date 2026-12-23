@@ -151,6 +151,17 @@
           "minItems": 3,
           "maxItems": 3
         },
+        "membrane": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "membrane_solutes": {
+          "type": "array"
+        },
         "over": {
           "type": "array",
           "items": {
