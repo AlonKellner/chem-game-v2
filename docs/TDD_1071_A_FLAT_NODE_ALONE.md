@@ -37,7 +37,8 @@ hands' solves on water.
 
 ## The records
 
-Made again on GitHub's runners: 86 digests moved, no reading beyond its resolution (113,456 readings of 101 experiments). **Most of it is not this stage's**: main's records
-were stale. Nine were made with main's own build (63c86248b) too: all nine part from main's record, and eight are this stage's new ones, digest for digest (`boyle`, `buffer`,
-`charles`, `dilution`, `henry`, `ksp`, `rate`, `syringes`). The ninth, `thermometer_ideal`, is moved by this stage: 0.006 of its resolution, its pressure. The other 77 were not made
-with main's build. `syringes` is the same on this Mac and on the runners, digest for digest. The two sessions' records are unchanged.
+Every experiment was run on GitHub's runners: no reading moved beyond its resolution (113,456 of 101 experiments), and in one alone did any reading move at all,
+`thermometer_ideal`, its pressure by 0.006 of its resolution. **Its record alone is made again.** 85 others' digests differ from main's records with every reading as it was. That is not
+all this stage's: nine were made with main's own build (63c86248b), and all nine part from main's records, eight of them (`boyle`, `buffer`, `charles`, `dilution`, `henry`,
+`ksp`, `rate`, `syringes`) equal to this stage's digest for digest. A record may stand so far behind its build (GAME_SPEC §20, "the same run"), and changed here each would be made again by
+every train that carries it, so they are left as main has them. `syringes` is the same on this Mac and on the runners, digest for digest. The two sessions' records are unchanged.
