@@ -92,3 +92,4 @@ solution at 23 °C (7.6 to 10 µA/cm², Fig. 15; inbox request 430). The report 
 diffusion control. It finds no speeding by salt from 0.0035 to 3.5 % NaCl.
 - **`divider` costs 1.27 of its record** (2026-12-23): 5.13 G instructions under this stage, 5.54 G with it, the same 349 steps, 8 % dearer each; accepted as owed
   (inbox question 879), Speed's to mend. `vapour` at 100x reads 92.8 M, over its 90.5 M until Stage 998 lands: this stage lands after it.
+  On the train of Stages 909 and 998 (87b195dad): `divider` 1.07 of its new record, `vapour` 1.09, neither owed any more.
