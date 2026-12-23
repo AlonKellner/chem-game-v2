@@ -109,6 +109,7 @@ struct Cond {
 	std::string item;
 	std::optional<std::string> place, on, under, drains_to, selected;
 	std::optional<std::string> probe_on; // (Stage 85) a spectral viewer's probe rests on this item
+	std::optional<std::string> probe_in_flame; // (Stage 1027) a spectral viewer's probe rests in this burner's flame
 	std::optional<std::string> stands_in; // (Stage 79) the vessel it stands in
 	// (Stage 54) the notebook: a quantity of the item (`what`) is logged, or has been recorded
 	std::optional<std::string> logging, recorded;
@@ -147,6 +148,10 @@ struct Cond {
 	// a reader's own keys, each a test of the context
 	std::vector<std::function<bool(const CondContext &)>> extra;
 };
+
+// (Stage 1027) a viewer's probe stands on `burner` within the box of its flame, over its mouth: not on its body. The
+// flame's place is the screen's (`src/ui_geometry.cpp`), in the burner's own frame
+bool probe_in_flame(const ItemView &viewer, const ItemView &burner);
 
 bool holds(const Cond &c, const CondContext &x);
 // the measured value a condition waits on, for the player to watch: "3.214 g"; "" for none

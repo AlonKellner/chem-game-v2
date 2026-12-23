@@ -1164,6 +1164,12 @@ bool holds(const Cond &c, const CondContext &x) {
 		(c.drains_to && id_at(x.view, v.drains_to) != *c.drains_to) || (c.stands_in && v.stands_in != *c.stands_in) || (c.probe_on && v.probe_on != *c.probe_on)) {
 		return false;
 	}
+	if (c.probe_in_flame) { // (Stage 1027)
+		const ItemView *burner = item_of(x.view, *c.probe_in_flame);
+		if (burner == nullptr || !probe_in_flame(v, *burner)) {
+			return false;
+		}
+	}
 	if ((c.submitted && v.submitted != *c.submitted) || (c.stirred && v.stirred != *c.stirred) || (c.spinning && v.spin.turning != *c.spinning) || (c.turning && (v.stirred || v.swirl_j > 0.0) != *c.turning) || (c.shaken && (v.shaken_w_kg > 0.0) != *c.shaken) || (c.cloudy && v.drops.has_value() != *c.cloudy) || (c.divided && (v.divider_mm > 0.0) != *c.divided) || (c.lit && v.lit != *c.lit) || (c.caught_up && (std::fabs(v.read_lag_k) < 0.05) != *c.caught_up) || (c.burst && v.burst != *c.burst) || (c.slot && v.slot != *c.slot)) {
 		return false;
 	}

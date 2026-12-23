@@ -1021,6 +1021,7 @@ const Object &condition() {
 			K("place", STRING).words({ "cabinet", "bench", "on", "under", "outbox", "in", "held" }).d("where the item is (Stage 468: held, in a centrifuge)"),
 			K("stands_in", STRING).d("(Stage 79) the vessel it stands in"),
 			K("probe_on", STRING).d("(Stage 85) a viewer's probe rests on this"),
+			K("probe_in_flame", STRING).d("(Stage 1027) a viewer's probe rests in this burner's flame, over its mouth"),
 			K("on", STRING).d("it sits on this"),
 			K("under", STRING).d("it is under this"),
 			K("drains_to", STRING).d("it drains to this"),

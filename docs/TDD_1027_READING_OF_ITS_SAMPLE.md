@@ -45,6 +45,15 @@ Left as they are:
 Not changed by this stage: a second reading of the same sample asked later (a start and an end, a second weighing) is
 met by two readings made at the first.
 
+## The probe in the flame
+
+The same kind of fault, on `flames` step 3: "the probe in the flame" was `probe_on: burner`, which the probe on the
+burner's body meets (play cache `fp1/journal.jsonl`: `at` [0.5, 0.5]), and the player was then stuck at step 4, every
+sodium onto the burner refused. With the probe in the flame (`fp2/journal.jsonl`: `at` [0.5, -3.99]) step 4 goes on. No
+key told the two apart. `"probe_in_flame": ID` does: the viewer's probe on that burner, within the box of its flame as
+the screen places it (free of anything over it), the flame showing. `flames` asks it now; `spectra`'s probes on the
+lamps stay `probe_on` (the lamp's body is its glowing tube). Why the burner's body refused the sodium is not looked into.
+
 ## Phases
 
 | Phase | What | State |
@@ -52,5 +61,6 @@ met by two readings made at the first.
 | 1 | `NoteEntry::of`, `Item::sampled_from`, `recorded_of` (parsed, checked, proposed, in the schemas) | done |
 | 2 | The tutorials' checks | done |
 | 3 | Tests: `test_tutorial.cpp` (the key), `test_first_year_standard_addition.cpp` and `test_first_year_job.cpp` (step 13 with the wrong cuvette) | done |
-| 4 | Three modes of each changed tutorial | |
-| 5 | Sign-off | |
+| 4 | `probe_in_flame`, `flames` step 3, its test (`test_tutorial.cpp`) | done |
+| 5 | Three modes of each changed tutorial | |
+| 6 | Sign-off | |

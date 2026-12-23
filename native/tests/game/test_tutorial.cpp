@@ -623,3 +623,20 @@ TEST_CASE("condition recorded_of: a reading of the named sample alone counts, on
 		CHECK_MESSAGE(!why.empty(), wrong);
 	}
 }
+
+TEST_CASE("tutorial flames: the probe on the burner's body is not in its flame, on the flame it is (Stage 1027)") {
+	Pupil p("data/benches/flames.json", "data/tutorials/flames.json");
+	p.last_step = 1;
+	pupil::follow_through(p, 600);
+	REQUIRE(p.tutorial().step == 2);
+	p.drag("probe:viewer", "item:burner");
+	p.frames(30);
+	REQUIRE(p.item("viewer").probe_on == "burner");
+	CHECK(p.tutorial().step == 2);
+	REQUIRE(p.tutorial().checks.size() == 1);
+	CHECK_FALSE(p.tutorial().checks[0].done);
+	p.drag("probe:viewer", "flame:burner");
+	p.frames(30);
+	CHECK(p.item("viewer").probe_v < 0.0);
+	CHECK(p.tutorial().step == 3);
+}

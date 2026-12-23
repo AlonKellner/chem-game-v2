@@ -946,7 +946,8 @@ header. The clauses stage by stage follow, a section a layer.
   `Replay::run_to`; `ui_impl.hpp`: `resume_json` (`failure` with `journal` and `before`). Test: `test_failure_named.cpp`.
 - (Stage 1027, `docs/TDD_1027_READING_OF_ITS_SAMPLE.md`, GAME_SPEC §13.2) `lab.hpp`: `NoteEntry::of` (whose sample an
   instrument read: `lab_items.cpp`'s `record_note`); `lab_impl.hpp`: `Item::sampled_from` (`lab_samplers.cpp`);
-  `conditions.hpp`: `recorded_of`; `recorder.cpp` proposes it.
+  `conditions.hpp`: `recorded_of`; `recorder.cpp` proposes it; `probe_in_flame` (the condition's, defined in
+  `ui_geometry.cpp` by the screen's `flame_rect`).
 
 ## `native/capi/`
 

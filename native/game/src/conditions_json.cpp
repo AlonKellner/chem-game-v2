@@ -154,6 +154,10 @@ bool CondReader::cond(const json &j, Cond &c) {
 			std::string id;
 			ok = item(v, "probe_on", id);
 			c.probe_on = id;
+		} else if (key == "probe_in_flame") { // (Stage 1027) and in its flame, not on its body
+			std::string id;
+			ok = item(v, "probe_in_flame", id);
+			c.probe_in_flame = id;
 		} else if (key == "on" || key == "under" || key == "drains_to") {
 			std::string id;
 			ok = item(v, key.c_str(), id);
@@ -367,7 +371,7 @@ bool CondReader::cond(const json &j, Cond &c) {
 	if (c.recorded_of && !c.recorded) {
 		return fail("a condition's \"recorded_of\" names whose sample a \"recorded\" reading was of: it wants \"recorded\""); // (Stage 1027)
 	}
-	const bool per_item = c.place || c.on || c.under || c.drains_to || c.stands_in || c.submitted || c.slot || c.stirred || c.spinning || c.turning || c.shaken || c.cloudy || c.lit || c.caught_up || c.burst || c.valve_at_least || c.valve_at_most || c.collar_at_least || c.collar_at_most || c.above_c || c.below_c ||
+	const bool per_item = c.probe_in_flame || c.place || c.on || c.under || c.drains_to || c.stands_in || c.submitted || c.slot || c.stirred || c.spinning || c.turning || c.shaken || c.cloudy || c.lit || c.caught_up || c.burst || c.valve_at_least || c.valve_at_most || c.collar_at_least || c.collar_at_most || c.above_c || c.below_c ||
 			c.liquid_above_ml || c.liquid_below_ml || !c.species.empty() || c.holds_only;
 	if (per_item && c.item.empty()) {
 		return fail("a condition on an item names no \"item\"");

@@ -7924,6 +7924,9 @@ gestures, and a run with a tutorial is the same lab as one without.
     or in the spectrophotometer's well, or the one a refractometer's or a density meter's sample was drawn from, as the
     entry was made. An entry holds it (`of`, saved, not digested; empty: nothing in the instrument). An entry that says
     none (a save before Stage 1027) counts for any sample. With no `recorded_of`, every entry counts, as before.
+  - The spectral viewer's probe: on an item (`probe_on`; Stage 85); (Stage 1027) in a burner's flame (`probe_in_flame`:
+    the probe on that burner within its flame's box, over its mouth, the flame showing; a probe on the burner's body is
+    not in the flame).
   - The planner (Stage 60): `calculated` "plan", while it shows a route worked out.
   - Predictions (Stage 55): at least so many of the report's predictions made (`predicted`).
   - The calculator (Stage 58): it shows a result of that kind (`calculated`: mass, moles, solution, dilution,
