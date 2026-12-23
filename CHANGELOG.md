@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 974; a merge's pace floor as dear as main's is main's own)
+
+- `docs/TDD_974_MAIN_OWN_FLOORS.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train's pace floor over its record where main's tip is as dear (within the record's margin) is main's own: said,
+  the old ceiling kept, not refused (Stage 873's rule for parts, now for whole experiments: 800 left out for battery
+  and vapour, main as dear). A floor refused names each experiment with its figures first, and its hint asks no
+  approval.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
