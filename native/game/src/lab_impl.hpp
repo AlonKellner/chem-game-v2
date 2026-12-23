@@ -1917,6 +1917,10 @@ struct Lab::Impl {
 	// its bulk, its liquid's depth, and the gas its reactions gave off in the liquid; an upright vessel of a
 	// standard shape on the bench, holding water as a liquid
 	void bubbles_into(const Item &item, double kelvin, ItemView &v) const;
+	double floor_heat_w(const Item &item) const; // (Stage 867) what its floor passed into it in the step, W (floor_now's)
+	double walls_heat_in(const Item &x, double floor_w) const; // (Stage 867) and with its walls', as a boil-over's warning reads it
+	double heat_in(const Item &x) const;
+	void warn_boil_over(Item &x, const glass::Vessel &g, double liquid_cm3, double in_w); // (Stage 768's warning, Stage 867 its own)
 	bool floor_now(const Item &item, double kelvin, bubbles::Floor &f) const;
 	void cloud_into(const Item &item, ItemView &v) const; // (Stage 369) what its mouth sends out
 
