@@ -944,9 +944,14 @@ struct Ui::Impl {
 		bool settled = false;
 		CieLab lab;
 		ColourName named;
+		// (Stage 922) what it last read settled, kept while it reads again (what it looks through changed): the colour
+		// told meanwhile, so the value keeps its colour and changes only as a new reading settles
+		bool ever = false;
+		ColourName told;
 	};
 	ColourReader colour_reader;
 	static constexpr int COLOUR_RAYS_LEAST = 16;
+	static constexpr int COLOUR_SAME_LONG = 8; // (Stage 922) frames named alike that settle it however few its rays
 	static constexpr int64_t COLOUR_RAYS_MOST = 4096; // a frame's
 	static constexpr double COLOUR_BUDGET_MS = 1.0;
 	// (Stage 312) the rays a frame reads whatever the time (a slow machine's frames still name it), where every
@@ -1746,8 +1751,18 @@ struct Ui::Impl {
 	std::string spoken;
 	// (Stage 273, §13.18) a reading said as it settles: the screen's own seconds (every frame's, paused or not); the
 	// focused element's value watched, since when it has shown it, and what was said of it last, and when
-	double a11y_clock = 0.0, value_since = 0.0, said_at = -1.0e9;
-	std::string value_watched, said_value;
+	double a11y_clock = 0.0, said_at = -1.0e9;
+	// (Stage 922, §13.18 D29) the focused element's value watched part by part (its parts between "; ", each by its name
+	// before a colon, or by its place among those with none): what it reads, what was said of it, since when it reads so.
+	// A part that changes and holds is told alone, whatever the others do (a colour settled while the temperature runs);
+	// one gone a while (its colour read again) is no change; one that never holds (a flask warming) is told as it reads every
+	// MOVING_EVERY_S, as a sighted player reads it throughout
+	struct Watched {
+		std::string text, said;
+		double since = 0.0, told_at = 0.0;
+	};
+	std::map<std::string, Watched> parts_watched;
+	static std::vector<std::pair<std::string, std::string>> value_parts(const std::string &value);
 	float readings_y = 0.0f; // (Stage 686) where the readout's readings of the item it shows begin, under its controls: as last painted
 	// (Stage 679, GAME_SPEC §13.1) what may be told of a vessel, the one door (ui_readout.cpp): a line of the readout, or
 	// its spectrum's place
@@ -1777,7 +1792,7 @@ struct Ui::Impl {
 	std::vector<int> focus_chosen() const; // the chosen that are outlined: not what is in hand, nor what the panel pours
 	void focus_follow(); // the chosen as they are now, and when they changed
 	void paint_focus_outline();
-	static constexpr double SETTLED_S = 1.0, SAID_EVERY_S = 2.0;
+	static constexpr double SETTLED_S = 1.0, SAID_EVERY_S = 2.0, MOVING_EVERY_S = 10.0; // (Stage 922: a part that never holds, told as it reads this often)
 	const a11y::Element *focused_element(const std::vector<a11y::Element> &tree) const; // (a square's: what stands on it)
 	void say_settled(double seconds);
 	// (Stage 685, §13.18) the tutorial's words, for its card, the tree and the speech; the step last said (say_step: once)
