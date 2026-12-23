@@ -1,5 +1,6 @@
 // detection, notices, step_once, pressure, shattering, balloons, probes, balances (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
+#include "chem/builtin_ids.hpp"
 #include "kinds.hpp"
 #include "lab/reasons.hpp"
 #include "state_tables.hpp"
@@ -681,6 +682,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	follow_grown(); // (Stage 554) what came out of a liquid in the step, in the pores of what lies there
 	follow_coats(); // (Stage 264) what ran over a brim in the step, on its wall
 	follow_jets(); // (Stage 316) what a stream that landed left turning
+	follow_landings(); // (Stage 716) and what it was, for the screen's streak
 	follow_puddles(); // (Stage 265) what came to the floor: puddles that touch, one
 	if (!tubings.empty() && !follow_tubings(why)) { // (Stage 97: ends follow the bench; its ledger empty)
 		return false;
