@@ -5727,7 +5727,9 @@ void Simulation::guide_after() {
 	std::vector<int32_t> tops;
 	// (Stage 838) a whole vessel's top is its gas alone: what condenses in it or comes into it goes down to its layers
 	// within the step (stratify), so its liquids and solids are its layers' and measured with them, never as the top's
-	// own (a boiling flask's steam condensing in its cooler gas held the pressure session to its least steps)
+	// own (a boiling flask's steam condensing in its cooler gas held the pressure session to its least steps); and its
+	// layers' gas, what they boil as a step ends (settle) and give it the next, is measured with its gas (the steam in a
+	// boiling flask's first layer, its step's worth, held it alike)
 	std::vector<int32_t> top_group(cells, -1);
 	for (const Column &col : columns_) {
 		const auto group = static_cast<int32_t>(tops.size());
@@ -6003,7 +6005,7 @@ void Simulation::guide_after() {
 			const size_t most = std::min({ now.size(), g.amount.size(), species });
 			for (const int32_t sp : either) {
 				const auto s = static_cast<size_t>(sp);
-				if (s < most && counted(c, s) && table.species(SpeciesId{ sp }).phase != Phase::Gas) {
+				if (s < most && counted(c, s)) { // (its gas too: what its layers boil as a step ends rises into it the next)
 					set_bit(&guide_group_species_[static_cast<size_t>(lifted) * words], s);
 					guide_sums_[(static_cast<size_t>(lifted) * species + s) * 2] += g.amount[s];
 					guide_sums_[(static_cast<size_t>(lifted) * species + s) * 2 + 1] += now[s];
