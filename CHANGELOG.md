@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-23, Stage 925; carry_record and carry_record_over mapped under coverage)
-
-- `docs/TDD_925_CARRY_MAPPED.md`. No behaviour of the lab changes and no record moves.
-- In the coverage tree alone the two carry studies run on one thread (four threads' shared counters: not done in
-  3 300 s, against 1 398 s on one), so they get a map and stop running on every change and in every ASan run.
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -27,6 +21,12 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.947.9 (2026-12-23, Stage 925; carry_record and carry_record_over mapped under coverage)
+
+- `docs/TDD_925_CARRY_MAPPED.md`. No behaviour of the lab changes and no record moves.
+- In the coverage tree alone the two carry studies run on one thread (four threads' shared counters: not done in
+  3 300 s, against 1 398 s on one), so they get a map and stop running on every change and in every ASan run.
 
 ## 0.947.8 (2026-12-22, Stage 720; a tip falls over time)
 
