@@ -500,10 +500,14 @@ class Slots:
         out = []
         hd = os.path.join(self.d, "holders")
         for f in os.listdir(hd):
+            if f.endswith(".tmp"):
+                continue  # (Stage 856: one being written)
             h = read_json(os.path.join(hd, f))
             if h and alive(h.get("pid")):
                 out.append(h)
-            elif h is not None:
+            elif h is not None or not alive(pid_of(f)):
+                # (Stage 856) an empty or broken one whose name's process is gone: its run died as it began (three
+                # such were left from 21:54 and 22:36 on 2026-12-22); one being written by a live process is kept
                 try:
                     os.unlink(os.path.join(hd, f))
                 except OSError:
@@ -514,10 +518,15 @@ class Slots:
         qd = os.path.join(self.d, "queue")
         out = []
         for f in sorted(os.listdir(qd)):
+            if f.endswith(".tmp"):
+                continue  # (Stage 856: one being written)
             q = read_json(os.path.join(qd, f))
             if q and alive(q.get("pid")):
                 out.append((f, q))
-            else:
+            elif q is not None or not alive(pid_of(f)):
+                # (Stage 856) only a ticket whose process is gone. One read while its writer still wrote it was empty,
+                # and was taken away here: its waiter, no longer in the queue, waited for ever where nothing refuses it
+                # (LOCAL=only: 8 h 39 min, 2026-12-22)
                 try:
                     os.unlink(os.path.join(qd, f))
                 except OSError:
@@ -635,9 +644,9 @@ def run(argv):
     if FIRST:
         least = 1
     qpath = os.path.join(s.d, "queue", ticket)
-    with open(qpath, "w") as f:
-        json.dump({"pid": os.getpid(), "name": name, "slots": need, "least": least, "asked": time.time(),
-                   "kind": opts["kind"], "estimate": est}, f)
+    asked_q = {"pid": os.getpid(), "name": name, "slots": need, "least": least, "asked": time.time(), "kind": opts["kind"],
+               "estimate": est}
+    write_holder(qpath, asked_q)  # (Stage 856) whole: a reader never sees it empty
     t0 = time.time()
     exempt = local in EXEMPT or FIRST
     over = False  # (Stage 792) the user's run, over the cap    wait0 = 0.0
@@ -665,6 +674,10 @@ def run(argv):
         while True:
             q = s.queue()
             mine = [i for i, (f, _) in enumerate(q) if f == ticket]
+            if not mine:  # (Stage 856) its ticket gone (taken by a tool from before 856): put back, in its place
+                write_holder(qpath, asked_q)
+                q = s.queue()
+                mine = [i for i, (f, _) in enumerate(q) if f == ticket]
             at_head = bool(q) and q[0][0] == ticket
             got = s.try_take(need, least) if at_head else 0
             if got:
@@ -728,12 +741,12 @@ def run(argv):
                                                     "wait_est": round(min(wait0, 1e6), 1), "worktree": os.path.basename(ROOT)})
     wait_s = time.time() - t0
     hpath = os.path.join(s.d, "holders", f"{os.getpid()}.json")
-    with open(hpath, "w") as f:
-        # (a place's: no slots, as a tool from before Stage 541 adds them up)
-        json.dump({"pid": os.getpid(), "name": name, "slots": 0 if in_quick else got, "places": got if in_quick else 0,
-                   "started": time.time(), "estimate": est and est * need / max(got, 1), "kind": opts["kind"]}, f)
-        # (Stage 834: a SLOTS_FIRST run over the cap holds none: it divided by zero, and every train's recheck and the
-        # user's own `make run` with it failed whenever every slot was held, 12-22 22:36)
+    # (a place's: no slots, as a tool from before Stage 541 adds them up; Stage 856: written whole, so a run that dies
+    # as it is written leaves no empty file: 22:36's two, below, were)
+    write_holder(hpath, {"pid": os.getpid(), "name": name, "slots": 0 if in_quick else got, "places": got if in_quick else 0,
+                         "started": time.time(), "estimate": est and est * need / max(got, 1), "kind": opts["kind"]})
+    # (Stage 834: a SLOTS_FIRST run over the cap holds none: it divided by zero, and every train's recheck and the
+    # user's own `make run` with it failed whenever every slot was held, 12-22 22:36)
     if got < need and not over:
         cmd = with_jobs(cmd, asked, got)
         print(f"slots: {name}: starts on {got} (asked {need}): no wait for the rest", file=sys.stderr, flush=True)
@@ -1154,11 +1167,24 @@ GPU_QUIET_MOST_S = float(os.environ.get("SLOTS_GPU_QUIET_MOST_S") or 600)
 GPU_END_GRACE_S = 30.0  # past its limit: ended (SIGTERM), then killed this long after
 
 
+def pid_of(name):
+    """(Stage 856) The process a queue ticket's or a holder's file name ends with ("<time>-<pid>", "<pid>.json"); 0: none."""
+    m = re.search(r"-?(\d+)(\.json)?$", name)
+    return int(m.group(1)) if m else 0
+
+
 def write_holder(path, h):
     tmp = f"{path}.{os.getpid()}.tmp"
-    with open(tmp, "w") as f:
+    for _ in range(5):  # (Stage 856) a tool from before 856 takes an empty file it reads, a temporary one too: again
+        with open(tmp, "w") as f:
+            json.dump(h, f)
+        try:
+            os.replace(tmp, path)
+            return
+        except FileNotFoundError:
+            continue
+    with open(path, "w") as f:
         json.dump(h, f)
-    os.replace(tmp, path)
 
 
 def quiet_start(quiet, others, now=time.time, sleep=time.sleep, most=None):
@@ -1606,7 +1632,55 @@ def self_test_792():
         assert "over the cap" in r.stderr, r.stderr
 
 
+def self_test_856():
+    """(Stage 856) A ticket or a holder being written (empty) is not taken while its process lives; a dead one's is; a
+    waiter whose ticket was taken puts it back and runs."""
+    import tempfile
+    assert pid_of("1797999.123456-4242") == 4242 and pid_of("0-1797999.1-77") == 77 and pid_of("315.json") == 315
+    assert pid_of("x") == 0
+    with tempfile.TemporaryDirectory() as d:
+        s = Slots(d)
+        qd, hd = os.path.join(d, "queue"), os.path.join(d, "holders")
+        os.makedirs(qd, exist_ok=True)
+        os.makedirs(hd, exist_ok=True)
+        dead = subprocess.Popen([sys.executable, "-c", "pass"])
+        dead.wait()
+        for p in (os.path.join(qd, f"1.0-{os.getpid()}"), os.path.join(hd, f"{os.getpid()}.json"), os.path.join(qd, f"2.0-{dead.pid}"),
+                  os.path.join(hd, f"{dead.pid}.json")):
+            open(p, "w").close()  # (empty: being written, or its writer died)
+        assert s.queue() == [] and s.holders() == []
+        assert sorted(os.listdir(qd)) == [f"1.0-{os.getpid()}"], os.listdir(qd)
+        assert sorted(os.listdir(hd)) == [f"{os.getpid()}.json"], os.listdir(hd)
+    with tempfile.TemporaryDirectory() as d:
+        # a waiter's ticket taken from under it (as a tool from before 856 did): it is put back, and the run runs
+        env = dict(os.environ, SLOTS_DIR=d, LOCAL_SLOTS="2", SLOTS_QUICK="0", LOCAL="only", REASON="test", SLOTS_HELD="")
+        env.pop("SLOTS_FIRST", None)
+        me = [sys.executable, "-I", os.path.abspath(__file__), "run", "--slots", "2", "--kind", "test", "--name"]
+        hold = subprocess.Popen(me + ["hold", "--", sys.executable, "-c", "import time; time.sleep(4)"], env=env)
+        time.sleep(1.5)
+        waiter = subprocess.Popen(me + ["waiter", "--", sys.executable, "-c", "print('ran')"], env=env, stdout=subprocess.PIPE,
+                                  stderr=subprocess.PIPE, text=True)
+        got = []
+        for _ in range(50):
+            got = [f for f in os.listdir(os.path.join(d, "queue")) if not f.endswith(".tmp")]
+            if got:
+                break
+            time.sleep(0.1)
+        assert got, "the waiter never queued"
+        for f in got:
+            os.unlink(os.path.join(d, "queue", f))
+        out, err = waiter.communicate(timeout=40)
+        hold.wait()
+        assert waiter.returncode == 0 and "ran" in out, (waiter.returncode, out, err)
+
+
 def self_test():
+    # (Stage 861, docs/TDD_861_SLOTS_TEST_APART.md) the caller's ways of asking are not the tests': a train's recheck runs
+    # its scripts with SLOTS_FIRST=1 (Stage 795), which let free_cores' test run take what was free (five rechecks failed
+    # on it, 2026-12-22 to 23, 856's among them)
+    for k in ("SLOTS_FIRST", "SLOTS_WAIT_MOST_S"):
+        os.environ.pop(k, None)
+    self_test_856()
     self_test_778()
     self_test_792()
     os.environ["SLOTS_SHARE"] = str(SLOTS)  # (Stage 778) the cases before it, with a run's whole width

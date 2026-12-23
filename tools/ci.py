@@ -39,6 +39,8 @@
       land/<branch>), and main's verification beside CI's: the log ~/Library/Caches/chem-game-v2/land/ci_shadow.jsonl
       brought up to date, its table printed; a disagreement is what Stage 193's switch waits on
 
+  ci.py cancel-landed SHA
+      (Stage 857; main.yml) the branch gates still waiting or running on a commit SHA (main) holds, cancelled
   ci.py waits SINCE [UNTIL]
       (Stage 682) how long the jobs asked in between waited for a runner (UTC, 2026-12-21T09:00Z), the trains' apart
   ci.py usage [--since DATE] [--json FILE]
@@ -618,6 +620,32 @@ VERIFY_VERDICT = "asan (full) / verdict"
 LONG_VERDICT = "long (full) / verdict"  # (Stage 472) verify-main's run of tools/ci/main_only.txt's long entries
 
 
+def cancel_landed(sha, runs=None, inside=None, cancel=None):
+    """(Stage 857) The branch gates (stage.yml) that wait or run on a commit SHA (main) holds, cancelled: main's own gate
+    runs the same tests after the land. A branch pushed since is on a commit main does not hold, and goes on; so does one
+    whose commit is not known here. RUNS() the unfinished runs; INSIDE(commit); CANCEL(id). The branches cancelled."""
+    if runs is None:
+        def runs():
+            return [r for state in ("queued", "in_progress", "pending") for r in json.loads(gh(
+                "api", f"repos/{repo()}/actions/workflows/stage.yml/runs?status={state}&per_page=100")).get("workflow_runs", [])]
+    inside = inside or (lambda c: subprocess.run(["git", "merge-base", "--is-ancestor", c, sha], cwd=ROOT,
+                                                 capture_output=True).returncode == 0)
+    cancel = cancel or (lambda id_: gh("run", "cancel", str(id_), "-R", repo()))
+    gone = []
+    for r in {r["id"]: r for r in runs()}.values():
+        branch, head = r.get("head_branch") or "", r.get("head_sha") or ""
+        if not re.fullmatch(r"stage-\d+\w*", branch) or not head or not inside(head):
+            continue
+        try:
+            cancel(r["id"])
+        except Exception as e:  # ended meanwhile
+            print(f"ci: {branch}'s gate {r['id']} not cancelled ({str(e)[:120]})", file=sys.stderr)
+            continue
+        print(f"ci: {branch} landed: its gate {r['id']} cancelled (main's own runs the same tests)", file=sys.stderr)
+        gone.append(branch)
+    return gone
+
+
 def main_red(runs=None, jobs=None):
     """(Stage 393) Whether main is red by verify-main: its newest run that judged main (its verdict job passed or
     failed; a run of `decide` alone, a cancelled one, judge nothing) failed. (red, run's id or None)."""
@@ -1089,6 +1117,7 @@ def self_test():
     self_test_348()
     self_test_384()
     self_test_391()
+    self_test_857()
     self_test_642()
     self_test_393()
     self_test_486()
@@ -2069,6 +2098,22 @@ def self_test_391_shares():
             assert shards(plan, "core", "refs/heads/main", lambda: True, none).endswith("\nparallel=4")
 
 
+def self_test_857():
+    """(Stage 857) A landed commit's gate is cancelled; a newer push's, another workflow branch's and a finished one's not."""
+    runs = [{"id": 1, "head_branch": "stage-7", "head_sha": "in"}, {"id": 2, "head_branch": "stage-7", "head_sha": "newer"},
+            {"id": 3, "head_branch": "stage-8", "head_sha": "in"}, {"id": 3, "head_branch": "stage-8", "head_sha": "in"},
+            {"id": 4, "head_branch": "land/train", "head_sha": "in"}, {"id": 5, "head_branch": "stage-9", "head_sha": "in"},
+            {"id": 6, "head_branch": "stage-10", "head_sha": None}]
+    asked = []
+
+    def cancel(id_):
+        if id_ == 5:
+            raise RuntimeError("Cannot cancel a workflow run that is completed")
+        asked.append(id_)
+    assert cancel_landed("m", runs=lambda: runs, inside=lambda c: c == "in", cancel=cancel) == ["stage-7", "stage-8"]
+    assert asked == [1, 3]
+
+
 def self_test_642():
     """(Stage 642) Main's sanitizers take as many shards at once as end them within SANITIZER_EVERY_S of the last that
     finished; every one where they are late."""
@@ -2670,6 +2715,9 @@ def main(argv):
             name = objects_pack(*argv[1:])
             print(f"name={name or ''}")
             return 0 if name else 1
+        if argv[0] == "cancel-landed" and len(argv) == 2:
+            cancel_landed(argv[1])
+            return 0
         if argv[0] == "main-red" and len(argv) == 1:
             red, run = main_red()
             if red and not recheck_due(run, json.loads(gh("api", f"repos/{repo()}/actions/workflows/verify-main.yml/runs?"
