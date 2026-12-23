@@ -3478,6 +3478,7 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
         log(f"landed {', '.join(names)}: main at {tip[:9]}" + (f" (past main's known failures: {FORGIVEN[tip]})"
                                                               if tip in FORGIVEN else ""))
         if L.MAIN == "main":
+            gates_cancelled(tip)  # (Stage 920)
             # (Stage 726, the user: the remote's cleanup phase) each landed branch and its land/ branch deleted on
             # origin where main holds their tips (one queued again, or pushed since, kept)
             try:
@@ -3730,6 +3731,25 @@ def merges_nothing(tip, main):
         return False
     tree = (r.stdout or "").split("\n", 1)[0].strip()
     return bool(tree) and tree == L.out("rev-parse", f"{main}^{{tree}}")
+
+
+CANCEL_LANDED = os.environ.get("LAND_CANCEL_LANDED", "1")
+
+
+def gates_cancelled(tip, cancel=None, start=None):
+    """(Stage 920; Gate, 2026-12-23: stage-906's gate still ran a minute after its land, 857's `spent` job waiting for a
+    runner) The landed branches' own gates cancelled right after the push (ci.py cancel-landed: those on a commit main
+    TIP holds), on a thread of its own: 857's job stays as the net. LAND_CANCEL_LANDED=0: 857's alone."""
+    if CANCEL_LANDED != "1":
+        return False
+
+    def go():
+        try:
+            (cancel or ci.cancel_landed)(tip)
+        except Exception as e:  # (857's job stays the net)
+            log(f"main's {tip[:9]}: the landed branches' gates not cancelled here ({type(e).__name__}: {e})")
+    (start or (lambda f: threading.Thread(target=f, daemon=True).start()))(go)
+    return True
 
 
 def landed_meanwhile(tip, carried, main, is_on=None):
@@ -4849,6 +4869,7 @@ def self_tests():
     self_test_904()
     self_test_918()
     self_test_906()
+    self_test_920()
     self_test_915()
     self_test_892()
     self_test_814()
@@ -5611,6 +5632,17 @@ def self_test_892_files():
                                   changed_of=lambda a, b: ["native/game/include/lab/lab.hpp"] if b == "S" else ch(a, b)) >= 0
         finally:
             globals()["protected_path"] = saved
+
+
+def self_test_920():
+    """(Stage 920) A land cancels its branches' gates at once, on a thread of its own; an error there is said, not raised."""
+    import contextlib
+    import io
+    asked = []
+    assert gates_cancelled("T", cancel=asked.append, start=lambda f: f()) and asked == ["T"]
+    with contextlib.redirect_stdout(io.StringIO()) as out:
+        gates_cancelled("T", cancel=lambda t: 1 / 0, start=lambda f: f())
+    assert "not cancelled here" in out.getvalue()
 
 
 def self_test_906():
