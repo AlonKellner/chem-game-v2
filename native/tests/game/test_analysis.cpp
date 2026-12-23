@@ -4,6 +4,7 @@
 #include "lab/notebook.hpp"
 #include "lab/tutorial.hpp"
 #include "lab/ui.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 
@@ -100,7 +101,7 @@ TEST_CASE("analysis: a report's answer may be the choices that hold, picked on t
 		REQUIRE(ui->tutorial()->view().state == lab::TutorialView::Complete);
 		const auto click = [&](const std::string &what) {
 			float x = 0, y = 0;
-			REQUIRE_MESSAGE(ui->locate(what, x, y), what);
+			REQUIRE_MESSAGE(reach::locate(*ui, what, x, y), what);
 			ui->pointer(x, y, false);
 			ui->pointer(x, y, true);
 			ui->pointer(x, y, false);

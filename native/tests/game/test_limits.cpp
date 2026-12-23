@@ -14,6 +14,7 @@
 #include <sstream>
 #include <string>
 
+#include "reach.hpp"
 namespace {
 
 using nlohmann::json;
@@ -179,7 +180,7 @@ TEST_CASE("limits: debug false: no debug button, no panel, no export while the f
 	CHECK(!located(*p.ui, "debug"));
 	CHECK(!located(*p.ui, "debug:export"));
 	float x = 0.0f, y = 0.0f;
-	REQUIRE(open.ui->locate("debug", x, y));
+	REQUIRE(reach::locate(*open.ui, "debug", x, y));
 	p.ui->pointer(x, y, true); // where the button would be: nothing opens
 	p.ui->pointer(x, y, false);
 	p.ui->frame(1.0 / 60.0);
