@@ -1686,17 +1686,17 @@ auto Lab::Impl::set_walls() -> void {
 					if (on_floor(c.cell) && bed_cm > 0.0) {
 						// (Stage 1019) the bed touches the floor's inside up to its own top, no more: a ribbon in a round
 						// crucible its bowl's bottom (the rest of the floor under the gas over it, as a bare floor's)
-						const double touched = std::min(area, walls::inside_below(*g, g->floor + bed_cm) * 1e-4 * floor_of(c.cell));
+						const double bed_m2 = std::min(area, walls::inside_below(*g, g->floor + bed_cm) * 1e-4 * floor_of(c.cell));
 						const double film = 0.5 * (wall_k + cell_k);
 						// (Stage 108: its own liquid's; Stage 160: by the liquid's share of the cell's fluid, the gas's by the rest)
 						const double air_k = walls::air_at(film).k;
 						const double fluid = wet ? air_k + liquid_read * (chem::cell_liquid_at(table(), world().snapshot_cell(c.cell), film).k - air_k) : air_k;
 						const double bed = walls::bed_conductivity(fluid, grain_k, 1.0 - packed);
-						conductance = across(touched, bed / std::max(0.5 * bed_cm * 1e-2, 1e-4));
-						if (area > touched) {
+						conductance = across(bed_m2, bed / std::max(0.5 * bed_cm * 1e-2, 1e-4));
+						if (area > bed_m2) {
 							const double h = walls::into_air(std::max(dry_m, 1e-3), wall_k, cell_k);
-							conductance += across(area - touched, h);
-							gas_face = (area - touched) * h;
+							conductance += across(area - bed_m2, h);
+							gas_face = (area - bed_m2) * h;
 						}
 						// (Stage 766, GAME_SPEC §11 What lies on a floor) a solid touching a floor over its melting point melts
 						// where it touches: between them its melt, the floor into it as into a liquid at that point (into_water,
@@ -1710,17 +1710,17 @@ auto Lab::Impl::set_walls() -> void {
 									CellState melt_state;
 									melt_state.amount = chem::SparseCounts(static_cast<size_t>(table().species_count()));
 									melt_state.amount.set(static_cast<size_t>(of.liquid.index), static_cast<int64_t>(1.0 / MOL_PER_QUANTUM));
-									double w = across(touched, walls::into_water(touched / std::max(perimeter, 1e-9), wall_k, of.kelvin, &melt_state, &table())) * (wall_k - of.kelvin);
+									double w = across(bed_m2, walls::into_water(bed_m2 / std::max(perimeter, 1e-9), wall_k, of.kelvin, &melt_state, &table())) * (wall_k - of.kelvin);
 									if (of.liquid == builtin::water) { // (and the solvent's own boiling there, its melt at its melting point)
 										bubbles::Floor f;
 										f.table = &table();
-										f.floor_m2 = touched;
+										f.floor_m2 = bed_m2;
 										f.perimeter_m = perimeter;
 										f.depth_m = std::max(0.5 * bed_cm * 1e-2, 1e-4);
 										f.bulk_c = of.kelvin - 273.15;
 										f.pressure_pa = pressure_pa(x);
 										f.nucleating = x.floor_nucleating;
-										w = std::max(w, bubbles::floor_through(f, wall_k - 273.15, half / touched).heat_w);
+										w = std::max(w, bubbles::floor_through(f, wall_k - 273.15, half / bed_m2).heat_w);
 									}
 									melting_w += share * w;
 								}
