@@ -11,6 +11,7 @@
 #include <cstdlib>
 #include <algorithm>
 #include <deque>
+#include <numeric>
 #include <cstring>
 #include <mutex>
 #include <set>
@@ -2330,7 +2331,31 @@ auto Ui::Impl::compose() -> void {
 		}
 		rotor_drawn[static_cast<size_t>(i)] = 1;
 	}
-	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
+	// (Stage 945) a black card's body before every other's: a layer's flat things are met in the order given, and what
+	// stands before it is given after (the one in hand too, apart from the rest, so behind the tubes it carries)
+	const auto add_apart = [&]() {
+		const size_t first = bodies.size();
+		add(drag, taken(drawn(drag)), hand_has(drag));
+		for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
+			if (i != drag && !hidden(i) && stops_held(i)) {
+				add(i, landed(i, drawn(i)), hand_has(drag));
+			}
+		}
+		for (size_t k = first; k < bodies.size(); ++k) {
+			bodies[k].carried = hand_has(drag);
+			bodies[k].depth += bodies[k].layer == 1 ? behind_hand(drag) : 0.0f;
+			bodies[k].on_its_way = true;
+			bodies[k].axis_off = axis_off(drag);
+		}
+	};
+	const bool drag_backs = drag_apart && view.items[static_cast<size_t>(drag)].kind == "black_card";
+	std::vector<int> order(view.items.size());
+	std::iota(order.begin(), order.end(), 0);
+	std::stable_partition(order.begin(), order.end(), [&](int i) { return view.items[static_cast<size_t>(i)].kind == "black_card"; });
+	if (drag_backs) {
+		add_apart();
+	}
+	for (const int i : order) {
 		Rect rotor_at;
 		bool rotor_hand = false;
 		if (rotor_drawn[static_cast<size_t>(i)] != 0) {
@@ -2425,20 +2450,8 @@ auto Ui::Impl::compose() -> void {
 			bodies[b].hidden |= PANEL_BIT;
 		}
 	}
-	if (drag_apart) {
-		const size_t first = bodies.size();
-		add(drag, taken(drawn(drag)), hand_has(drag));
-		for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
-			if (i != drag && !hidden(i) && stops_held(i)) {
-				add(i, landed(i, drawn(i)), hand_has(drag));
-			}
-		}
-		for (size_t k = first; k < bodies.size(); ++k) {
-			bodies[k].carried = hand_has(drag);
-			bodies[k].depth += bodies[k].layer == 1 ? behind_hand(drag) : 0.0f;
-			bodies[k].on_its_way = true;
-			bodies[k].axis_off = axis_off(drag);
-		}
+	if (drag_apart && !drag_backs) {
+		add_apart();
 	}
 	// (Stage 616, GAME_SPEC §12.5 Heat shimmer; TDD 380's open item) a flame under a vessel whose outside rises as a plume:
 	// its gas passes up the vessel's sides and over its top into the vessel's own, one plume of their summed heat from
