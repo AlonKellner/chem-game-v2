@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 1001; a sign-off is asked complete)
+
+- `docs/TDD_1001_ASKS_COME_COMPLETE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make ask` (a sign-off) refuses a behaviour stage whose every short experiment's pace was not held on what is asked
+  (`make pace-hold`, stamped), and a screen stage without a test at a person's pace that its branch adds or changes;
+  `INCOMPLETE='why'` asks anyway, said in the request.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
