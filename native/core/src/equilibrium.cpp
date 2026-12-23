@@ -1131,7 +1131,8 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 			double together = 0.0;
 			for (size_t r = 0; r < reacting; ++r) {
 				if (def[r]->phase == Phase::Gas) {
-					double past = -g[r] - ln_ratio;
+					// (Stage 1042) a real gas presses at its fugacity: ln phi = B p / (R T) of what it would be alone at it
+					double past = -g[r] - ln_ratio - second_virial(*def[r], kelvin) * room_pressure / (GAS_CONSTANT * kelvin);
 					for (size_t j = 0; j < c; ++j) {
 						past += x[j] * cm[j][r];
 					}

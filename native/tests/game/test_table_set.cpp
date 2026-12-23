@@ -115,6 +115,10 @@ void say(Said &o, const chem::SpeciesTable &table) {
 			o.i(b.species);
 			o.i(b.count);
 		}
+		for (size_t k = 0; k < chem::MAX_VIRIAL; ++k) { // (Stage 1042)
+			o.d(s.virial_a[k]);
+			o.d(s.virial_b[k]);
+		}
 		o.i(s.liquid);
 		o.i(s.dissolves);
 		o.d(s.solvent_weight);

@@ -1037,6 +1037,27 @@ within 0.02; a pressure gauge 0.1 kPa within 0.5 kPa (Stage 54); a spectrophotom
 or 50 mL) within 5 %, a bottle's within 10 % (`data/glassware.json`). Confidence: these are of the order
 makers state; they are not claims about any one instrument.
 
+## Steam as a real gas (Stage 1042)
+
+Steam near its boiling point is not an ideal gas: at 100 °C and 1 atm its fugacity is about 1.5 % under its pressure.
+Taken as ideal, with water's and steam's standard data (their enthalpies, entropies and heat capacities at 298.15 K),
+pure water boiled at 100.44 °C at 101.325 kPa. A gas's second virial coefficient `B(T)` gives its fugacity coefficient
+at a pressure `p`, `ln φ = B p / (R T)`; in a mixture each gas takes its own, as if alone at the mixture's pressure (the
+Lewis rule). `data/species.json`, a gas's `virial`: `B(T) / (1 dm³/mol) = Σ a_i (T / 100 K)^b_i`. Retrieved 2026-12-23.
+
+| Gas | a_i | b_i | Source | Held by |
+|---|---|---|---|---|
+| H₂O | 0.34404, −0.75826, −24.219, −3978.2 | −0.5, −0.8, −3.35, −8.3 | A. H. Harvey and E. W. Lemmon, *Correlation for the Second Virial Coefficient of Water*, J. Phys. Chem. Ref. Data 33, 369 (2004), Eq. 6 and Table 4 (fitted from about 310 to 1170 K to pVT, saturation and isothermal throttling data); the form IAPWS's guideline takes | `measured: steam's second virial coefficient is Harvey and Lemmon's, their Table 5 to its two decimals (Stage 1042)`: B at 325, 375, 400, 500 and 1000 K against their Table 5 (−795.94, −443.32, −351.11, −171.97, −22.22 cm³/mol), within 0.005 cm³/mol |
+
+What it gives, and the limits set before the run (the inbox, 2026-12-23, q883): pure water boils within 0.05 K of 100.00 °C
+at 101.325 kPa (`equilibrium: pure water boils at 100.00 C at 101.325 kPa within 0.05 K, steam a real gas (Stage 1042)`).
+At 47 kPa (79.86 °C, the steam tables') and at 200 kPa (120.21 °C) the same 0.05 K is asked; where it misses, the point
+is listed known-wrong below with its reason.
+
+Known wrong (Stage 1042): only the Gibbs energy is a real gas's. Steam's enthalpy keeps no residual term `(B − T dB/dT) p`,
+so its latent heat at 100 °C is 40.87 kJ/mol against the real 40.65 (0.5 %), and its G and H are inconsistent by that
+term. The follow-up stage folds the places that each compute a gas's enthalpy into one and adds it there.
+
 ## Gases' diffusion in air (Stage 50)
 
 An open vessel's gas exchanges with the room's air by diffusion through its mouth (GAME_SPEC §6). Each gas's

@@ -72,6 +72,7 @@ struct Mix {
 	bool layered = false;
 	double pressure_ratio = P_ATMOSPHERE / P_STANDARD; // the cell's pressure over the standard's (Stage 28: a sealed cell's own)
 	double kelvin = T0; // (Stage 341) the liquid's temperature, which the excess is of (GAME_SPEC §10)
+	double gas_kelvin = 0.0; // (Stage 1042) the gas's temperature, which its fugacity is of (0: none known, an ideal gas's activity)
 	// (Stage 108) each liquid species it holds (LIQUID_KINDS at most: what more there are mixes ideally), its quanta, and
 	// its ln gamma among them (GAME_SPEC §10), set by complete() where two or more mix otherwise than ideally
 	int liquid_kinds = 0;

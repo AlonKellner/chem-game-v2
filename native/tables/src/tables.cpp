@@ -347,6 +347,22 @@ void read(const Files &files, TableSet &set) {
 			row.air_exponent = n;
 			row.air_inverse_t = b;
 		}
+		if (s.contains("virial")) {
+			// (Stage 1042) {"dm3_mol": [[a, b], ...]}: B(T) = sum a (T / 100 K)^b, dm^3/mol (Harvey and Lemmon's form), a gas's
+			const nlohmann::json &v = s.at("virial");
+			const nlohmann::json terms = v.value("dm3_mol", nlohmann::json::array());
+			if (row.phase->phase != chem::Phase::Gas || !terms.is_array() || terms.empty() || terms.size() > chem::MAX_VIRIAL) {
+				fail(species_file, "species " + row.id + ": virial is a gas's dm3_mol, 1 to 4 terms [a, b] of B = sum a (T / 100 K)^b");
+			}
+			for (size_t k = 0; k < terms.size(); ++k) {
+				const nlohmann::json &t = terms[k];
+				if (!t.is_array() || t.size() != 2 || !t[0].is_number() || !t[1].is_number() || !std::isfinite(t[0].get<double>()) || !std::isfinite(t[1].get<double>())) {
+					fail(species_file, "species " + row.id + ": virial's terms are [a, b], two numbers");
+				}
+				row.virial_a[k] = t[0].get<double>() * 1e-3; // (dm^3 to m^3)
+				row.virial_b[k] = t[1].get<double>();
+			}
+		}
 		if (s.contains("volume_cm3")) {
 			const double v = s.at("volume_cm3").get<double>();
 			// (Stage 63: an ion's, by the convention of H+'s at nought, may be negative, as Cu2+'s is)
@@ -479,6 +495,8 @@ void read(const Files &files, TableSet &set) {
 		def.air_inverse_t = row.air_inverse_t;
 		def.conductivity = row.conductivity;
 		def.retired = row.retired;
+		def.virial_a = row.virial_a; // (Stage 1042)
+		def.virial_b = row.virial_b;
 		for (size_t i = 0; i < row.basis.size(); ++i) {
 			def.basis[i] = chem::BasisCount{ row.basis[i].first, row.basis[i].second };
 		}

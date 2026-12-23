@@ -682,6 +682,7 @@ template <typename Amounts>
 Mix mix_from(const SpeciesTable &table, const Amounts &amount, double kelvin) {
 	Mix mix(table.solution().ions.size());
 	mix.kelvin = kelvin > 0.0 ? kelvin : T0;
+	mix.gas_kelvin = kelvin > 0.0 ? kelvin : 0.0; // (Stage 1042)
 	for (size_t s = held_from(amount, 0); s < amount.size(); s = held_from(amount, s + 1)) {
 		if (amount[s] <= 0) {
 			continue;
@@ -901,6 +902,9 @@ Presence log_activity(const SpeciesDef &def, double quanta, const Mix &mix, doub
 				return Presence::Absent;
 			}
 			ln = log(quanta / mix.gas * mix.pressure_ratio);
+			if (mix.gas_kelvin > 0.0 && def.virial_a[0] != 0.0) { // (Stage 1042) a real gas: its fugacity coefficient
+				ln += second_virial(def, mix.gas_kelvin) * mix.pressure_ratio * P_STANDARD / (GAS_CONSTANT * mix.gas_kelvin);
+			}
 			return Presence::Present;
 		case Phase::Liquid:
 			if (!(mix.liquid > 0.0)) {
@@ -955,6 +959,7 @@ namespace detail {
 Totals activities(const SpeciesTable &table, std::span<const double> quanta, double pressure_ratio, double kelvin, std::span<double> ln_activity, std::span<Presence> presence) {
 	Mix mix(table.solution().ions.size());
 	mix.kelvin = kelvin;
+	mix.gas_kelvin = kelvin; // (Stage 1042)
 	for (size_t s = 0; s < quanta.size(); ++s) {
 		const double q = quanta[s];
 		if (!(q > 0.0)) {
@@ -995,6 +1000,7 @@ Totals activities(const SpeciesTable &table, std::span<const double> quanta, dou
 		std::span<const size_t> held, std::span<const size_t> wanted) {
 	Mix mix(table.solution().ions.size());
 	mix.kelvin = kelvin;
+	mix.gas_kelvin = kelvin; // (Stage 1042)
 	for (const size_t s : held) {
 		const double q = quanta[s];
 		if (!(q > 0.0)) {
@@ -1069,6 +1075,7 @@ Totals activities(const SpeciesTable &table, std::span<const double> quanta, dou
 		return Totals{ mix.gas, mix.liquid, mix.solvent, mix.dissolved };
 	}
 	mix.kelvin = heat.kelvin;
+	mix.gas_kelvin = heat.kelvin; // (Stage 1042)
 	excess::at_kelvin(table, mix);
 	const SolutionDef &model = table.solution();
 	for (const size_t s : wanted) {
@@ -1667,6 +1674,14 @@ bool liquid_density(const SpeciesTable &table, const CellState &cell, double tem
 	return true;
 }
 
+double second_virial(const SpeciesDef &def, double kelvin) {
+	double b = 0.0;
+	for (size_t k = 0; k < MAX_VIRIAL && def.virial_a[k] != 0.0; ++k) {
+		b += def.virial_a[k] * chem::pow(kelvin / 100.0, def.virial_b[k]);
+	}
+	return b;
+}
+
 double gas_diffusion(const SpeciesTable &table, SpeciesId species, double temperature) {
 	const SpeciesDef &def = table.species(species);
 	if (def.phase != Phase::Gas || !(def.air_diffusion > 0.0) || !(temperature > 0.0)) {
@@ -1940,6 +1955,9 @@ double saturation_fraction(const SpeciesTable &table, std::span<const Term> term
 		const SpeciesDef &def = table.species(t.species);
 		standard -= static_cast<double>(t.nu) * (def.hf + def.cp * (temperature - T0) - temperature * (def.s0 + def.cp * ln_t));
 		standard -= static_cast<double>(t.nu) * potential_over(table, def, temperature, over, 0.0); // (Stage 427) a pure phase: no volume of mixing
+		if (def.phase == Phase::Gas) { // (Stage 1042) a real gas: its fugacity coefficient's part, RT ln phi = B p
+			standard -= static_cast<double>(t.nu) * second_virial(def, temperature) * pressure;
+		}
 	}
 	// (the gas's activity its fraction times the pressure over the standard's: at the fraction where the affinity is nought)
 	return chem::exp(std::min(standard / (GAS_CONSTANT * temperature), 700.0)) / ratio;
@@ -2909,6 +2927,7 @@ bool AffinityProbe::at(double extent, double &a) const {
 		}
 	}
 	mix.kelvin = temperature; // (Stage 341: the excess at the extent's temperature)
+	mix.gas_kelvin = temperature; // (Stage 1042)
 	excess::at_kelvin(*table_, mix, listed);
 	mix.pressure_ratio = ratio;
 	const double ln_t = log(temperature / T0);

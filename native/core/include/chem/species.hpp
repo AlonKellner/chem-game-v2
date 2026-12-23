@@ -293,6 +293,8 @@ struct SolutionDef {
 	std::vector<LiquidVolumeDef> liquid_volumes{};
 };
 
+constexpr size_t MAX_VIRIAL = 4; // (Stage 1042) a gas's second virial coefficient's terms
+
 struct SpeciesDef {
 	std::string_view id; // "water"
 	std::string_view formula; // "H2O"
@@ -338,6 +340,9 @@ struct SpeciesDef {
 	// None: a master of its own (H+, Na+, CO3 2-, acetate). A retired unit's is its ions'. What `formula_units`
 	// reads matter by.
 	std::array<BasisCount, MAX_BASIS> basis{};
+	// (Stage 1042, GAME_SPEC §6 A real gas) its second virial coefficient B(T) = sum a_k (T / 100 K)^b_k, m^3/mol (a gas's;
+	// none: an ideal gas). Its fugacity coefficient ln phi = B p / (R T), the Lewis rule in a mixture
+	std::array<double, MAX_VIRIAL> virial_a{}, virial_b{};
 	// (Stage 108) a liquid: which of the table's liquids it is (0: water's, or none of its own); a solute: 0 (it grows
 	// with water). Set by the table from its solution model, never entered.
 	int32_t liquid = 0;

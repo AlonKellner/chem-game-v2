@@ -307,3 +307,16 @@ TEST_CASE("exchange: magnesium hot under an open mouth burns the oxygen the mout
 	}
 	crossing(2.0, 60.0); // (steps that bring many times what it holds: E1 alone)
 }
+
+TEST_CASE("measured: steam's second virial coefficient is Harvey and Lemmon's, their Table 5 to its two decimals (Stage 1042)") {
+	const SpeciesTable &t = builtin_species();
+	const SpeciesDef &steam = t.species(builtin::steam);
+	// Harvey and Lemmon 2004, Table 5: B at T, cm^3/mol, from their Eq. 6 (the limit set before: their two decimals)
+	const std::pair<double, double> table5[] = { { 325.0, -795.94 }, { 375.0, -443.32 }, { 400.0, -351.11 }, { 500.0, -171.97 }, { 1000.0, -22.22 } };
+	for (const auto &[kelvin, b_cm3] : table5) {
+		CAPTURE(kelvin);
+		CHECK(std::fabs(second_virial(steam, kelvin) * 1e6 - b_cm3) <= 0.005);
+	}
+	// an ideal gas has none
+	CHECK(second_virial(t.species(builtin::nitrogen), 373.15) == 0.0);
+}

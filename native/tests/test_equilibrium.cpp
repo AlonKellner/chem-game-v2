@@ -822,3 +822,30 @@ TEST_CASE("equilibrium: a cell whose liquid goes whole is answered without it, w
 		CHECK(std::all_of(atoms.begin(), atoms.end(), [](int64_t change) { return change == 0; }));
 	}
 }
+
+TEST_CASE("equilibrium: pure water boils at 100.00 C at 101.325 kPa within 0.05 K, steam a real gas (Stage 1042)") {
+	using namespace builtin;
+	const SpeciesTable &table = builtin_species();
+	// where water alone at a pressure first makes steam: the solve's own answer, bisected on the cell's temperature (the
+	// limits set before the run, the inbox's q883: 0.05 K of the steam tables' boiling points)
+	const auto boils_at = [&](double pascal) {
+		double lo = T0 + 60.0, hi = T0 + 140.0;
+		for (int k = 0; k < 40; ++k) {
+			const double mid = 0.5 * (lo + hi);
+			World::Builder b(table);
+			const CellId cell = b.add_cell("cell");
+			b.set_amount(cell, water, mol(5.0));
+			b.set_temperature(cell, mid);
+			std::string why;
+			std::optional<World> world = b.build(&why);
+			REQUIRE_MESSAGE(world, why);
+			const Equilibrium e = equilibrium_open(table, fast_reactions(), world->snapshot_cell(cell), pascal);
+			REQUIRE_MESSAGE(e.converged, e.why);
+			(e.quanta[static_cast<size_t>(steam.index)] > 0.5 ? hi : lo) = mid;
+		}
+		return 0.5 * (lo + hi) - T0;
+	};
+	const double at_atmosphere = boils_at(101325.0);
+	MESSAGE("water boils at " << at_atmosphere << " C at 101.325 kPa; at 47 kPa " << boils_at(47000.0) << " C (the steam tables' 79.86); at 200 kPa " << boils_at(200000.0) << " C (120.21)");
+	CHECK(std::fabs(at_atmosphere - 100.0) <= 0.05);
+}

@@ -135,6 +135,18 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 		for (size_t i = 0; i < static_cast<size_t>(chem::MAX_BASIS); ++i) {
 			cpp << (i ? ", " : " ") << "BasisCount{ " << (i < row.basis.size() ? row.basis[i].first : -1) << ", " << (i < row.basis.size() ? row.basis[i].second : 0) << " }";
 		}
+		cpp << " } }, { {"; // (Stage 1042) its second virial coefficient's terms
+		for (size_t k = 0; k < chem::MAX_VIRIAL; ++k) {
+			char a[40];
+			std::snprintf(a, sizeof a, "%s%.17g", k ? ", " : " ", row.virial_a[k]);
+			cpp << a;
+		}
+		cpp << " } }, { {";
+		for (size_t k = 0; k < chem::MAX_VIRIAL; ++k) {
+			char b[40];
+			std::snprintf(b, sizeof b, "%s%.17g", k ? ", " : " ", row.virial_b[k]);
+			cpp << b;
+		}
 		cpp << " } } },\n";
 	}
 	cpp << "};\n\n// the solution model (GAME_SPEC §10): data/solutions.json\nconstexpr IonDef IONS[] = {\n";

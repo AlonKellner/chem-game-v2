@@ -56,6 +56,7 @@ struct SpeciesRow {
 	double grain = 0.0; // m: a precipitate's grains (grain_um)
 	double air_diffusion = 0.0, air_exponent = 0.0, air_inverse_t = 0.0; // (Stage 129: and its reciprocal temperature's term, K) a gas's in the room's air: m^2/s at 298.15 K, and its exponent (Stage 50)
 	double conductivity = 0.0; // a wall's thermal conductivity, W/m K (Stage 53)
+	std::array<double, chem::MAX_VIRIAL> virial_a{}, virial_b{}; // (Stage 1042) a gas's second virial coefficient: sum a_k (T / 100 K)^b_k, m^3/mol
 	std::vector<std::pair<int, int>> ions; // (ion, count): GAME_SPEC §4.6
 	bool retired = false; // (Stage 63) a formula unit whose ions are species now: an amount of it is taken as its ions
 	std::vector<std::pair<std::string, int>> basis_names; // (Stage 64) masters by formula, as species.json names them
