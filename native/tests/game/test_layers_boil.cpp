@@ -47,7 +47,6 @@ lab::CieLab lab_at(const lab::OpticsScene &scene, int x, int y) {
 
 } // namespace
 
-// ctest: timeout 2400
 TEST_CASE("layers boil: the two-layer beaker on a lit burner at a person's pace boils with its bubbles drawn and moving, its surface moving by no more than SM1's pixel a frame, its layers not merging and parting frame to frame (Stage 1051)") {
 	// the limits, set before the play was read: SM1's (GAME_SPEC §18, lab/smooth.hpp SmoothMeasure: reach_px 1, moved 4)
 	const double SURFACE_PX = 1.0; // the drawn surface moves by a pixel a frame at most

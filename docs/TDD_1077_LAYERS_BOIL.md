@@ -39,5 +39,5 @@ flips (3, Stage 909's mend); the depth within 0.0004 cm, no bubbles short in any
 Sep's case plays some 6,500 frames at 1/60 s (the lowest layer reaches its boiling point near frame 6,240) and timed out
 at CI's 900 s in the gate's build. Sep lightened it (Stage 1051's tip: the picture read on a pair of frames in twenty,
 and on every frame where it matters: the first two seconds, boiling's first two, and the lowest layer within a kelvin of
-its boil), and a case may now carry its own limit: `// ctest: timeout N` (`chem_add_cases`, over ctest's `--timeout`),
-2,400 s on this one as its bound.
+its boil). No limit moves: the case keeps the gate's 900 s (Watch: a case's own limit would put up to its length
+into every gate that reaches it; such a mark, if wanted, is a stage of its own with Gate's view).
