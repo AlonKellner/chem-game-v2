@@ -301,8 +301,8 @@ void Simulation::conduct() {
 				if (world_.meta(other).reservoir || !holds_liquid(table, world_.snapshot_cell(other))) {
 					continue;
 				}
-				const bool column = world_.meta(other).layer && world_.meta(at).layer;
-				if (!e.side && !column && port_of(EdgeId{ static_cast<int32_t>(x) }) == nullptr && !run_of(e)) {
+				const bool column = !e.membrane && world_.meta(other).layer && world_.meta(at).layer; // (Stage 900: no current across a membrane yet)
+				if (e.membrane || (!e.side && !column && port_of(EdgeId{ static_cast<int32_t>(x) }) == nullptr && !run_of(e))) {
 					continue;
 				}
 				// each edge once (Stage 139: one found first from its higher cell was walked again from its lower)

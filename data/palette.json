@@ -31,6 +31,7 @@
 		{ "id": "centrifuge_tube_15ml", "kind": "vessel", "glassware": "centrifuge_tube", "volume_ml": 15, "wall": "glass", "wall_g": 15 },
 		{ "id": "centrifuge_tube_50ml", "kind": "vessel", "glassware": "centrifuge_tube", "volume_ml": 50, "wall": "glass", "wall_g": 40 },
 		{ "id": "ultracentrifuge_tube_5ml", "kind": "vessel", "glassware": "ultracentrifuge_tube", "volume_ml": 5, "wall": "glass", "wall_g": 2.5 },
+		{ "id": "thistle_funnel", "kind": "vessel", "glassware": "thistle_funnel", "volume_ml": 25, "wall": "glass", "wall_g": 30 },
 		{ "id": "sector_cell", "kind": "vessel", "glassware": "sector_cell", "volume_ml": 0.45, "wall": "glass", "wall_g": 1.5 },
 		{ "id": "rack", "kind": "rack" },
 		{ "id": "black_card", "kind": "black_card" },
