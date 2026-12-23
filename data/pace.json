@@ -32,6 +32,22 @@
 				}
 			}
 		},
+		"alkaline_earths": {
+			"all_steps": 252,
+			"most_steps": 63,
+			"samples": 4,
+			"worst": 37.3,
+			"work_all": 10307834457,
+			"work_most": 2654767774,
+			"x100": {
+				"all_steps": 57,
+				"most_steps": 15,
+				"samples": 4,
+				"worst": 183.9,
+				"work_all": 1951034578,
+				"work_most": 522141651
+			}
+		},
 		"alum": {
 			"all_steps": 20041,
 			"most_steps": 234,
@@ -1900,11 +1916,5 @@
 			"work_all": 8258223377,
 			"work_most": 735929668
 		}
-	},
-	"unpaced": {
-		"ethanol_rises": "(Stage 921) its tutorial waits past pace's WAIT_MOST_S (20 000 lab seconds, native/hosts/headless/pace.cpp): `chem_tool pace` never completes it, so no record is taken; its golden record still holds its digests",
-		"isopycnic": "(Stage 921) its tutorial waits past pace's WAIT_MOST_S (20 000 lab seconds, native/hosts/headless/pace.cpp): `chem_tool pace` never completes it, so no record is taken; its golden record still holds its digests",
-		"sedimentation_equilibrium": "(Stage 921) its tutorial waits past pace's WAIT_MOST_S (20 000 lab seconds, native/hosts/headless/pace.cpp): `chem_tool pace` never completes it, so no record is taken; its golden record still holds its digests",
-		"spin_a_solution": "(Stage 921) its tutorial waits past pace's WAIT_MOST_S (20 000 lab seconds, native/hosts/headless/pace.cpp): `chem_tool pace` never completes it, so no record is taken; its golden record still holds its digests"
 	}
 }
