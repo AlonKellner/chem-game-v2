@@ -449,8 +449,13 @@ def parts_figures(tool, ids):
 	for i in ids:
 		for k in range(parted.get(i, 1) if parted.get(i, 1) > 1 else 0):
 			path = os.path.join(out, f'{i}.{k}.json')
-			runs.append((path, subprocess.Popen([tool, 'pace', i, '--part', str(k)], stdout=open(path, 'w'), stderr=subprocess.DEVNULL)))
-	if any(p.wait() != 0 for _, p in runs):
+			runs.append((path, subprocess.Popen([tool, 'pace', i, '--part', str(k)], stdout=open(path, 'w'), stderr=open(path + '.err', 'w'))))
+	codes = [p.wait() for _, p in runs]
+	if any(codes):  # (Stage 970) which part, and what it said
+		for (path, _), code in zip(runs, codes):
+			if code:
+				said = open(path + '.err').read().strip().splitlines()[-3:]
+				print(f"check_pace: !! {os.path.basename(path)[:-5]} exited {code}: {' | '.join(said) or 'nothing said'}", file=sys.stderr)
 		return None
 	got = parts_runs([path for path, _ in runs])
 	return {i: [part_row(r[k]) for k in sorted(r)] for i, r in got.items()}

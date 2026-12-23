@@ -1595,13 +1595,17 @@ def main_parts_figures(main_tip, ids, run=None, where=None, cut_from=None):
         log(f"main's {main_tip[:9]}: its pace parts not measured ({str(e)[:80]})")
         return None
     code, said = run(["make", "-s", "core"], where)
+    step = "make core"
     if code == 0:
         tool = os.path.join(where, "native", "build-core", "chem_tool")
+        step = "check_pace.py --parts-figures"
         code, said = run([sys.executable, "-I", "tools/check_pace.py", "--parts-figures", tool, *sorted(ids)], where)
     lines = [l for l in (said or "").splitlines() if l.startswith("{")]
     L.git("checkout", "-q", "--force", "--", "bench", cwd=where, check=False)  # (the cut put back)
     if code != 0 or not lines:
-        log(f"main's {main_tip[:9]}: its pace parts not measured{' on the train' + chr(39) + 's cut' if cut else ''} (code {code})")
+        tail = [l for l in (said or "").splitlines() if l.strip() and not l.startswith("{")][-6:]  # (Stage 970) why
+        log(f"main's {main_tip[:9]}: its pace parts not measured{' on the train' + chr(39) + 's cut' if cut else ''} (code {code}, "
+            f"at {step}): " + (" | ".join(tail)[:600] or "nothing said"))
         return None
     with open(out, "w") as f:
         f.write(lines[-1] + "\n")
