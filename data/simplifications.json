@@ -639,6 +639,15 @@
 			"error": "The acid lowers the salt's solubility to 0.54 of it at 15 °C with 1 mol/kg of acid, as that measurement (Holler and Peffer, on an unclear basis); elsewhere the trend only"
 		},
 		{
+			"id": "neutral_solute_alone",
+			"about": "model",
+			"touches": [
+				"species:sucrose_aq"
+			],
+			"text": "A neutral solute's activity by its own Pitzer terms alone (Stage 850): sucrose's lambda and mu at 25 °C at every temperature, no term with ions (lambda_nc, lambda_na), so in a salt solution it and the salt are each their own; every other neutral solute ideal (gamma 1)",
+			"error": "Sucrose's water activity within 0.0021 of three sets to 2.35 mol/kg at 25 °C (DATA_SOURCES, A neutral solute); off at other temperatures by its heat of dilution (not read); in salt water off by the salting-out its lambda_nc would give (not read)"
+		},
+		{
 			"id": "sulfuric_acid_pitzer",
 			"about": "model",
 			"touches": [
@@ -1256,6 +1265,15 @@
 			],
 			"text": "On the GPU, pixels whose work a frame cannot hold wait their turn as they are (Stage 382, 464, 495, 511; §12.3): one with no kept rays and one whose rays moved are traced again in turns, a view just come to rest shows the picture carried until each pixel's turn, 32 frames at most, and one whose content alone changed (a liquid's colour, a bath's temperature at each step) is coloured again on its tile's turn, the stride set by the rays' budget, eight frames at most",
 			"error": "A changing vessel seen close shows its content up to seven frames (a twentieth of a second) behind, tile by tile (2 by 32 pixels); at the fitted view, and whenever the changed pixels fit the budget, none waits"
+		},
+		{
+			"id": "heap_first_grain",
+			"about": "picture",
+			"touches": [
+				"all"
+			],
+			"text": "A vessel's sediment is drawn as a sheet over its whole floor from its first grain (Stage 30's level surface): what lies on the floor is a layer, its thickness the only thing that grows (Stage 764 eases a solid tipped in by its volume, the sheet comes in its first frame)",
+			"error": "A first grain of a precipitate, or the start of a heap tipped in, whitens the whole floor of the vessel in one frame; seen at the first view's 2x, 22 of the 23 samples about a 250 mL beaker that move when 20 g of soda is tipped in move in that frame (Stage 764's check holds at most 0.6 of them); known wrong (Stage 764, inbox q547) until the renderer draws a thin sediment as thin"
 		},
 		{
 			"id": "picture_drawn_until_seen",

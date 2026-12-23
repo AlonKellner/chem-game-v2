@@ -45,6 +45,7 @@ knobs come after T-CORE-6 and T-CORE-8. Every other stage keeps this file's orde
 | T-Y1-4 | Graham's law: HCl gas, diffusion along a tube, a Knudsen conductance. **Open** (no HCl gas in the tables; T-CORE-8 is done) | M | T-CORE-8 (a kind of link) | R-Y1-1 (31) |
 | T-Y1-5 | Scattering by fine particles: the vanishing cross (41), a cloud by expansion. **Open.** Stages 457 and 490 draw a haze and a powder by their grains' scattering; left: the sulfur and its reaction, a turbidity reading, the cloud | M (renderer) | the renderer session | R-Y1-1 (41), R-Y1-2 |
 | T-Y1-6 | Chemistry data: the groups (Br₂, Cl₂, the alkaline earths), KClO₃ with MnO₂. **Partly done: Stage 828 (the alkaline earths' tube tests, `docs/TDD_828_ALKALINE_EARTHS.md`, on main's data); open: Br₂, Cl₂, KClO₃ (Chem)** (no Br₂, Cl₂, KClO₃ or MnO₂ in the tables) | S–M | — | R-Y1-2 |
+| T-Y1-6d | What is poured blends into a still vessel over its own mixing time, so a precipitate grows in as it does (a realism stage; prototype and its findings: `docs/TDD_837`). **Open**: needs first a law for how many grains form, and a mixing time measured in vessels of this size (Fox and Gex's tanks were 0.3 m and wider). | M | — | R-Y1-2 |
 | T-Y1-7 | A Co(III) complex: synthesis, isomers, spectrum, aquation. **Open**; its isomers can be told apart since Stage 470 | M | T-ORG-1 (its isomers) | R-Y1-2, R-Y2-INORG |
 | T-Y1-8 | Vanadium's oxidation states; ion exchange. **Open** (no vanadium in the tables) | M | T-CORE-5 and T-CORE-6 for the resin (a surface's sites as a phase) | R-Y1-2 |
 | T-Y1-9 | Alum's and the ammine salt's analyses (51). Stage 138 (`docs/TDD_138_ALUM_AMMINE_ANALYSES.md`). **Done: Stage 138.** | S | — | R-Y1-1 |
@@ -576,6 +577,7 @@ What is left of each, from its rows in §2.
 | T-GPU | T-GPU-2 (LOW to ULTRA as one setting, calibration), T-GPU-3 (render scale), T-GPU-4 and 5 (the close views still over 8.33 ms), T-GPU-6 (MAX: needs a 4090 or 5090) | — |
 | T-REN-LEAN | 0 (work counted per function), 1 (the source in modules), 2 (the copies left), 3 (a pixel's state made small), 5 (the passes decided by cost) | — |
 | T-REN-ZOOM | closed by Stage 651; 6 (a colour table) and 7 (an upscaler, T-GPU-3's work) not built | — |
+| T-REN-ARRIVE | (Stage 764, the user's "simulationist everywhere") the kernel's own timed transfer: a tip, a pour by command, an emptying taking lab time as a hand's does, so what the screen eases now (Stage 666, 764) is the lab's own. **Open.** |
 | T-TOOL | 1 (repeatability noise and statistics; T-KNOB-2's last part), 2 (propagation, fits with errors), 3 (the micro-view lens), 4 (structure tools) | — |
 | T-COM | T-COM-2 (the graphics quality setting), T-COM-3 (several journals at once), T-COM-A11Y (sound by hue, patterns, a colour-vision preview), T-COM-L10N (localisation), T-COM-DEPLOY (signing and publishing: the user's identities) | T-GPU-2 for T-COM-2 |
 | T-AP | all but the excess volume of T-AP-3 | T-CORE-6 and 11 for T-AP-2, T-CORE-5 and 6 for T-AP-3's Langmuir; the rest nothing |
