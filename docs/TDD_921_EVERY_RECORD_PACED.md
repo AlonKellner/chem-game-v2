@@ -11,7 +11,9 @@ written anywhere, so new experiments' records had stopped including the pace, no
   cannot be forgotten. `uncovered()` in the self-test.
 - The 28 surveyed on the Mac (`tools/pace_survey.py`, the record's machine, under `tools/slots.py` with
   `LOCAL=only REASON='records'`), then `check_pace.py --update`: 24 recorded; none is played in parts. A first record
-  accepts no slowdown, it only sets the start. One survey: the hold is the instructions (Stage 676, the same within
+  sets the start: it holds against slowdowns from here on, but it is taken on today's main, so a slowdown already
+  landed there is in it (Stage 704 made layered liquids dearer the night before; Watch and the inbox). Watch measured
+  the 24 on a build from before 704 against these figures before the land. One survey: the hold is the instructions (Stage 676, the same within
   0.3 % under any load), and the CPU floor is held only where no count is.
 - Four never complete under `chem_tool pace`: their tutorial waits past `WAIT_MOST_S` (20 000 lab seconds,
   `native/hosts/headless/pace.cpp`): `ethanol_rises` (ten days), `isopycnic`, `sedimentation_equilibrium` (two days),
@@ -32,4 +34,6 @@ once for both its digests and its pace (Stage 399), as the other 72 do.
 |---|---|---|
 | 1 | `pace_covered` | done |
 | 2 | The 28 surveyed: 24 recorded, 4 with their reason | done |
-| 3 | Sign-off (the inbox), land PRIORITY=1 | |
+| 3 | Sign-off (the inbox, request 577) | done |
+| 4 | Watch's measure of the 24 on a build before Stage 704 | |
+| 5 | Land PRIORITY=1 | |
