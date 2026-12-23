@@ -3,7 +3,7 @@
 # runner of its own on a kit of the build, the Godot host's suite beside them, and one verdict: the check
 # `gate (<level>)`. The verdict merges the shards' results into the gate state (the result cache, the measured costs)
 # the next run starts from.
-# (Stage 224) The release tree on Linux (20 runners at once, against macOS's 5): every entry but the Mac's
+# (Stage 224) The release tree on Linux (40 runners at once, against macOS's 5): every entry but the Mac's
 # (tools/ci/mac_only.txt and the fixtures they set up, whose records hold the Mac's digests: `tools/remote.py share`),
 # and the Godot suite. (Stage 235) The sanitizers' tree the same way (ASan's leak check off, as on the Mac).
 # (Stage 263) No macOS job (the user's rule): the Mac's share is checked on this Mac by hand.

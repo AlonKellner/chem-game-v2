@@ -43,6 +43,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -1547,20 +1548,33 @@ def records_hint(what):
 MAIN_PARTS = {}  # (Stage 873) (main's tip, ids) -> the path of main's tip's parts' figures, or None
 
 
-def main_parts_figures(main_tip, ids, run=None, where=None):
+def cut_files(ids):
+    """(Stage 873) Where a parted experiment's parts are cut: bench/verify/parts.json and each one's points."""
+    return ["bench/verify/parts.json"] + [f"bench/verify/{i}.points.jsonl" for i in sorted(ids)]
+
+
+def main_parts_figures(main_tip, ids, run=None, where=None, cut_from=None):
     """(Stage 873) IDS' (parted experiments') pace parts played on main's own tip as a train's are (`make core`, then
     check_pace.py --parts-figures, in a worktree of main's tip kept for it), nothing written there: the path of their
-    JSON, kept by tip; None where not known (main not built, a part failed): then a train is judged as before."""
-    k = (main_tip, tuple(sorted(ids)))
+    JSON, kept by tip and cut; None where not known (main not built, a part failed): then a train is judged as before.
+    CUT_FROM (the train's scratch): its cut points played by main's build, so both sides hold the same samples (Watch's
+    figures, 2026-12-23: main passes on its own cut while the merged tree's re-cut part 1 held 76 samples to 59); main's
+    build resumes the merged tree's points, and where it cannot, not known."""
+    cut = hashlib.sha1(b"".join(open(os.path.join(cut_from, f), "rb").read() for f in cut_files(ids)
+                                if os.path.exists(os.path.join(cut_from, f)))).hexdigest()[:12] if cut_from else ""
+    k = (main_tip, tuple(sorted(ids)), cut)
     if k in MAIN_PARTS:
         return MAIN_PARTS[k]
     run = run or L.records_run
     where = where or os.path.join(L.cache_dir(), "main-parts")
-    out = os.path.join(L.cache_dir(), f"main-parts.{main_tip[:12]}.{'-'.join(sorted(ids))}.json")
+    out = os.path.join(L.cache_dir(), f"main-parts.{main_tip[:12]}.{'-'.join(sorted(ids))}.{cut or 'own'}.json")
     try:
         if not os.path.isdir(where):
             L.git("worktree", "add", "-q", "--detach", where, main_tip)
         L.git("checkout", "-q", "--detach", "--force", main_tip, cwd=where)
+        for f in cut_files(ids) if cut_from else []:  # (the merged tree's cut, main's code)
+            if os.path.exists(os.path.join(cut_from, f)):
+                shutil.copyfile(os.path.join(cut_from, f), os.path.join(where, f))
     except Exception as e:  # (not made: not known)
         log(f"main's {main_tip[:9]}: its pace parts not measured ({str(e)[:80]})")
         return None
@@ -1569,13 +1583,14 @@ def main_parts_figures(main_tip, ids, run=None, where=None):
         tool = os.path.join(where, "native", "build-core", "chem_tool")
         code, said = run([sys.executable, "-I", "tools/check_pace.py", "--parts-figures", tool, *sorted(ids)], where)
     lines = [l for l in (said or "").splitlines() if l.startswith("{")]
+    L.git("checkout", "-q", "--force", "--", "bench", cwd=where, check=False)  # (the cut put back)
     if code != 0 or not lines:
-        log(f"main's {main_tip[:9]}: its pace parts not measured (code {code})")
+        log(f"main's {main_tip[:9]}: its pace parts not measured{' on the train' + chr(39) + 's cut' if cut else ''} (code {code})")
         return None
     with open(out, "w") as f:
         f.write(lines[-1] + "\n")
     MAIN_PARTS[k] = out
-    log(f"main's {main_tip[:9]}: {', '.join(sorted(ids))}'s pace parts measured there: {lines[-1][:300]}")
+    log(f"main's {main_tip[:9]}: {', '.join(sorted(ids))}'s pace parts measured there{' on the train' + chr(39) + 's cut' if cut else ''}: {lines[-1][:300]}")
     return out
 
 
@@ -1587,7 +1602,7 @@ def main_beside(scratch, main_tip, moved, run=None, measure=None):
     if not moved or not all(got) or scratch in L.PARTS_BESIDE:
         return False
     ids = {i.strip() for m in got for i in m.group(1).split(",") if i.strip()}
-    path = (measure or main_parts_figures)(main_tip, ids, run)
+    path = (measure or main_parts_figures)(main_tip, ids, run, cut_from=scratch) if not measure else measure(main_tip, ids, run)
     if not path:
         return False
     L.PARTS_BESIDE[scratch] = path
@@ -5662,6 +5677,7 @@ def self_test_873():
             "main: alum: pace parts over the record's (a train's check, Stage 873)"], told
         assert main_owes_told("T", "M", told.append) == [] and len(told) == 1
         L.PARTS_BESIDE.clear()
+    assert cut_files(["alum"]) == ["bench/verify/parts.json", "bench/verify/alum.points.jsonl"]
 
 
 def self_test_892():
