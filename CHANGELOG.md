@@ -78,6 +78,102 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1060.1 (2026-12-23, Stage 1059; a land after the inbox queued the signed tip waits for it)
+
+- `docs/TDD_1059_SIGNED_RIDES_ONCE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make ask-wait COMMIT=1 && make land` after the inbox has queued the signed tip (Stage 1018) waits for that entry; the
+  sign-off commit no longer moves the queued tip, asks a new gate or makes a second train.
+
+## 0.1060.0 (2026-12-23, Stage 1060; a stage made on a signed stage that left by conflict carries it)
+
+- `docs/TDD_1060_SIGNED_BELOW_CARRIED.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch holding whole the tip of a signed stage below it that left the queue by a conflict carries that stage, not
+  held for it (959, 978, 980, 1011 lost a train they were on).
+
+## 0.1058.1 (2026-12-23, Stage 1057; a branch is behind only one queued ahead of it)
+
+- `docs/TDD_1057_BEHIND_ONLY_AHEAD.md`. Tooling only: no behaviour of the lab and no record moves.
+- The queue's "behind" holds a branch only behind one queued ahead of it: 780 and 880, each behind the other, no longer
+  wait for ever.
+
+## 0.1058.0 (2026-12-23, Stage 1058; a circle in the queue is told as the conductor holds it now)
+
+- `docs/TDD_1058_CIRCLES_AS_THE_CONDUCTOR_HOLDS.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make errors`: a branch behind one that is made on it is no part of a circle (the conductor drops that hold, Stage 1043),
+  and a failed gate is not told again once its branch is queued at a newer tip.
+
+## 0.1056.0 (2026-12-23, Stage 1056; a branch left out of a train on golden records boards again with them made before CI)
+
+- `docs/TDD_1056_LEFT_OUT_RECORDS_KEPT.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch a train leaves out on golden records keeps their ids for its tip; queued again at that tip, the next train
+  makes them before its CI instead of failing on them again (827: 49 minutes).
+
+## 0.1055.0 (2026-12-23, Stage 1055; pace_held's build waits for its slot; citation files never hold a pace)
+
+- `docs/TDD_1055_PACE_BUILD_WAITS_ITS_SLOT.md`. Tooling only: no behaviour of the lab and no record moves.
+- A land's pace hold builds chem_tool with LOCAL=only (a busy Mac no longer reads as a failed build), and the
+  citation registry (data/references*.json) no longer triggers it.
+
+## 0.1050.3 (2026-12-23, Stage 995; the sampled tests at every sample, once a day on main)
+
+- `docs/TDD_995_EVERY_SAMPLE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `samples.yml`: the 22 test files that hold every third ray or pixel to the truth hold them all, daily, outside every land.
+
+## 0.1050.2 (2026-12-23, Stage 1048; the cells-and-profiles rule written where every kernel session reads it)
+
+- `docs/TDD_1048_CELLS_AND_PROFILES.md`. No behaviour of the lab and no record moves.
+- GAME_SPEC §6 "Cells and profiles: one model, everywhere" and REDESIGN §3, in the user's words (2026-12-23): a cell is
+  its bounds, its whole numbers and a few-parameter profile of a known shape; a link carries the gradient; a cell splits
+  only where its shape cannot hold its state, by a measured test; no stored fine grid; no path special to a field.
+
+## 0.1050.1 (2026-12-23, Stage 1043; a branch is never behind one made on it; a held behind is said)
+
+- `docs/TDD_1043_NEVER_BEHIND_ITS_OWN.md`. Tooling only: no behaviour of the lab and no record moves.
+- The queue's "behind" never holds a branch behind one made on it (827 and 880 each waited for the other), and a
+  branch held behind is said in the log and by land-status.
+
+## 0.1050.0 (2026-12-23, Stage 1050; main_tool's diff no longer crashes pace-parts RECUT once main moved)
+
+- `docs/TDD_1050_MAIN_TOOL_DIFF.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make pace-parts RECUT=1` (and the train's measures on main's build) no longer die of a TypeError once main moved.
+
+## 0.1044.1 (2026-12-23, Stage 1013; the trains' waiting jobs get the runners first)
+
+- `docs/TDD_1013_TRAINS_FIRST.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch's gate, a remote run and main's gates and smooth walk hold their shards while a train's job waits for a runner,
+  10 minutes at most.
+
+## 0.1044.0 (2026-12-23, Stage 1044; branches that hold each other in the queue are an alarm)
+
+- `docs/TDD_1044_HOLDS_IN_A_CIRCLE.md`. Tooling only: no behaviour of the lab and no record moves.
+- Queued branches that wait for each other, at any depth and by any kinds of hold, are an error in `make errors` and an alarm
+  to the Inbox at the next `make`, with the branches, the holds between them and what ends it.
+
+## 0.1038.4 (2026-12-23, Stage 1036; a branch boarding on its records verdict has them made on the train's tip before CI)
+
+- `docs/TDD_1036_RECORDS_VERDICT_MARKED_AT_BOARDING.md`. Tooling only: no behaviour of the lab and no record moves.
+- The golden records a branch's own gate failed on (it boarded on 'records', Stage 757) are made on the train's tip
+  before its CI, not after a CI failure on them.
+
+## 0.1038.3 (2026-12-23, Stage 881; foam: a soap's foam on a boiling liquid, over its brim)
+
+- `docs/TDD_881_FOAM.md`. A soap (sodium dodecyl sulfate) in a boiling liquid holds its steam up as a foam: toward the
+  steam's flow times the foam's lifetime (Bikerman's foaminess; Thakore et al. 2021's half-life of 1 wt% SDS at 100 C,
+  as far as the soap reaches its CMC), collapsing at that rate; what passes the brim runs over as a boil-over, warned of
+  before it boils, near its brim and when it foams over; drawn white. No shipped experiment boils a soap: no record moves.
+
+## 0.1038.2 (2026-12-23, Stage 1005; the shared ccache gets room)
+
+- `docs/TDD_1005_CCACHE_ROOM.md`. Tooling only: no behaviour of the lab and no record moves.
+- The worktrees' shared ccache is 80G, not 40G (it was full, about 230 cleanups a day), and its size is set in its own
+  ccache.conf rather than on every compile's line.
+
+## 0.1038.1 (2026-12-23, Stage 1006; a slimmer CLAUDE.md, the session rules in docs/SESSIONS.md)
+
+- `docs/TDD_1006_SLIM_CLAUDE_MD.md`. Docs only: no behaviour of the lab and no record moves.
+- CLAUDE.md 42 % smaller (the user's change, question 713); the Stage Workflow and the long Testing rules verbatim in
+  `docs/SESSIONS.md`, with the target.
+
 ## 0.1038.0 (2026-12-23, Stage 1038; a stage queued with its top boards only beside it)
 
 - `docs/TDD_1038_WITH_ITS_TOP.md`. Tooling only: no behaviour of the lab and no record moves.

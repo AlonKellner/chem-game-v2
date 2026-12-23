@@ -1024,6 +1024,18 @@
         "boiled_over": {
           "type": "boolean"
         },
+        "foam": {
+          "type": "string"
+        },
+        "foam_swell": {
+          "type": "string"
+        },
+        "foam_near": {
+          "type": "boolean"
+        },
+        "foamed_over": {
+          "type": "boolean"
+        },
         "stirs": {
           "type": "integer",
           "minimum": -1.0
