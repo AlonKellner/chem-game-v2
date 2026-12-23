@@ -22,6 +22,11 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1009.10 (2026-12-23, Stage 966; the black card in the alkaline earths' supplies)
+
+- `docs/TDD_966_CARD_IN_ALKALINE_EARTHS.md`. The alkaline earths' cabinet holds a black card, and its hydroxide card says to
+  stand a faint tube on it. Its records made again: its time about 4 minutes (was 3).
+
 ## 0.1009.9 (2026-12-23, Stage 968; a new species recompiles what names one, not the whole lab)
 
 - `docs/TDD_968_A_SPECIES_RECOMPILES_LESS.md`. No behaviour of the lab changes and no record moves.
