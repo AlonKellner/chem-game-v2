@@ -26,7 +26,7 @@ std::string repo_text(const std::string &relative) {
 
 } // namespace
 
-TEST_CASE("smooth: a match struck at a spirit burner on the bench at a persons pace, nothing changes at once from the strike to three seconds after (Stage 1014)") {
+TEST_CASE("smooth: a match struck at a spirit burner on the bench, person-paced, nothing changes at once from the strike to three seconds after (Stage 1014)") {
 	// the candle's bench (Stage 783), where it was found: the burner right of an empty 1 L beaker and a jar
 	const std::string bench = R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [{"id": "jar", "kind": "vessel", "glassware": "beaker", "volume_ml": 2000, "wall": "glass", "wall_g": 600, "at": [14, 22], "contents": {"carbon_dioxide": {"mol": 0.06}}}, {"id": "catch", "kind": "vessel", "glassware": "beaker", "volume_ml": 1000, "wall": "glass", "wall_g": 350, "at": [30, 22]}, {"id": "lamp", "kind": "spirit_burner", "fuel_g": 30, "at": [44, 22]}]})";
 	std::vector<lab::SmoothExcluded> declared;
