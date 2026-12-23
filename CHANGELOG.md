@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 1026; the black card at the alkaline earths' hydroxide step and in the free lab; metal_unknown's stir)
+
+- `docs/TDD_1026_PLAYTEST_CARD_STIR.md`. Three playtest faults.
+- The alkaline earths' hydroxide step refused the black card its text asks for, and passed before a look: after the four
+  pours the Ca2+ tube is now stood on the card, and the step checks it (a new condition key, `held_by`).
+- The free lab's supplies hold the black card.
+- metal_unknown's last step takes its stir, and checks it.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
