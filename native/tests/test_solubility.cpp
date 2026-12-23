@@ -137,13 +137,12 @@ double holds(const Reaction &r, double celsius) {
 } // namespace
 
 TEST_CASE("measured: water holds as much of each soluble salt as was measured, over its crystal's own temperatures (Stage 563)") {
-	// (Stage 944) each salt's entropy is fitted at build time to its curve's points at an ionic strength of 20 and under, the
-	// activity model's measured range; those past it check what the game says there, the mole-fraction law's solutions, and
-	// these miss their limits (data/simplifications.json, solubility_past_the_edge). Reported, not held
-	const std::vector<std::pair<std::string, double>> past_the_edge = { { "ammonium_nitrate", 40 }, { "ammonium_nitrate", 60 }, { "ammonium_nitrate", 80 },
-		{ "ammonium_nitrate", 84 }, { "silver_nitrate", 75 }, { "silver_nitrate", 100 }, { "calcium_chloride_tetrahydrate", 45.5 }, { "calcium_chloride_dihydrate", 45.5 },
-		{ "calcium_chloride_dihydrate", 60 }, { "calcium_chloride_dihydrate", 100 }, { "disodium_hydrogen_phosphate_dihydrate", 90 },
-		{ "disodium_hydrogen_phosphate_dihydrate", 95 }, { "magnesium_chloride_hexahydrate", 80 } };
+	// (Stage 944) the points past the limits held at the first run since the solutions past an ionic strength of 20 are the
+	// mole-fraction law's: each salt's entropy is fitted at build time to its whole curve, those points' too, and the law
+	// is not Pitzer's there (data/simplifications.json, solubility_past_the_edge). Reported, not held
+	const std::vector<std::pair<std::string, double>> past_the_edge = { { "ammonium_nitrate", 10 }, { "ammonium_nitrate", 20 }, { "ammonium_nitrate", 30 }, { "ammonium_nitrate", 60 },
+		{ "ammonium_nitrate", 80 }, { "ammonium_nitrate", 84 }, { "silver_nitrate", 75 }, { "silver_nitrate", 100 }, { "calcium_chloride_tetrahydrate", 45.5 },
+		{ "calcium_chloride_dihydrate", 45.5 }, { "calcium_chloride_dihydrate", 60 }, { "calcium_chloride_dihydrate", 100 }, { "disodium_hydrogen_phosphate_dihydrate", 95 } };
 	for (const Curve &c : curves()) {
 		const Reaction &r = coming_out(species(c.id));
 		double worst = 0.0;

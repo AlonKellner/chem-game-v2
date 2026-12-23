@@ -1732,9 +1732,9 @@
 		{
 			"id": "solubility_past_the_edge",
 			"about": "model",
-			"touches": ["species:ammonium_nitrate", "species:silver_nitrate", "species:calcium_chloride_tetrahydrate", "species:calcium_chloride_dihydrate", "species:disodium_hydrogen_phosphate_dihydrate", "species:magnesium_chloride_hexahydrate", "phase:aqueous"],
-			"text": "(Stage 944) A salt's entropy is fitted at build time, through the activity model, to the points of its measured solubility curve at an ionic strength of 20 and under, the model's measured range (a curve with none inside is fitted whole); past it the solutions are the mole-fraction law's (Debye and Hückel's term, Pitzer's short-range terms carried from I 20), which is not Pitzer's extrapolation, and very soluble salts' curves miss there",
-			"error": "Past the 15 % (17 % for CaCl2.2H2O) held: NH4NO3 +20, +130, +161, +137 % at 40, 60, 80, 84 C; AgNO3 +40 and +182 % at 75 and 100 C; CaCl2.4H2O -15.4 % at 45.5 C; CaCl2.2H2O +1675, +25, -32 % at 45.5, 60, 100 C; Na2HPO4.2H2O -16 and -20 % at 90 and 95 C; MgCl2.6H2O -16.3 % at 80 C (test_solubility.cpp, Stage 563's curves)"
+			"touches": ["species:ammonium_nitrate", "species:silver_nitrate", "species:calcium_chloride_tetrahydrate", "species:calcium_chloride_dihydrate", "species:disodium_hydrogen_phosphate_dihydrate", "phase:aqueous"],
+			"text": "(Stage 944) A salt's entropy is fitted at build time to its whole measured solubility curve, through the activity model; the points of a curve past an ionic strength of 20 are the mole-fraction law's (Debye and Hückel's term, Pitzer's short-range terms carried from I 20), which is not Pitzer's extrapolation, so very soluble salts' fits move and their curves with them",
+			"error": "Past the 15 % (17 % for CaCl2.2H2O) held at the first run: NH4NO3 -17.5, -18.3, -16.4 % at 10, 20, 30 C and +34, +161, +137 % at 60, 80, 84 C (its s0 149.04 J/(mol K), was 146.95); AgNO3 +26 and +124 % at 75 and 100 C; CaCl2.4H2O -15.4 % at 45.5 C; CaCl2.2H2O +1675, +25, -32 % at 45.5, 60, 100 C; Na2HPO4.2H2O -15.3 % at 95 C (test_solubility.cpp, Stage 563's curves)"
 		},
 		{
 			"id": "gibbs_duhem_of_split_liquids",
