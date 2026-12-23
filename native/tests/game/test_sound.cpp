@@ -774,7 +774,7 @@ TEST_CASE("sound: glass that cracks is heard: a click and its wall struck where 
 	CHECK(whole_most == 0.0); // (the same pour into glass that holds: nothing)
 }
 
-TEST_CASE("sound: a beaker poured half open into another: what the sound is given, second by second (Stage 948)") {
+TEST_CASE("sound: a beaker poured into another, tilt by tilt: what the sound is given (Stage 948)") {
 	std::string why;
 	auto ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
 		{"id": "from", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [3, 7], "contents": {"water": {"g": 200}}},
@@ -783,33 +783,37 @@ TEST_CASE("sound: a beaker poured half open into another: what the sound is give
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "hold", "item": "from", "over": "into"})", why), why);
 	std::vector<float> out(2 * 800);
 	std::ostringstream said;
-	for (int k = 0; k < 600; ++k) {
-		if (k == 0) {
-			REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "from", "rate": 0.5})", why), why); // (its tilt held)
+	for (int step = 0; step <= 14; ++step) {
+		const double tilt = 0.3 + 0.05 * step;
+		REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "from", "rate": )" + std::to_string(tilt) + "}", why), why);
+		double loud = 0.0;
+		for (int k = 0; k < 60; ++k) {
+			ui->frame(1.0 / 60.0);
+			ui->sound(out.data(), 800, RATE);
+			loud = std::max(loud, rms(out));
 		}
-		ui->frame(1.0 / 60.0);
-		ui->sound(out.data(), 800, RATE);
-		if (k % 30 == 0) {
-			double ml_s = 0.0, cm_s = 0.0, into_ml = 0.0, depth = 0.0;
-			int lands = -1;
-			for (const lab::ItemView &i : ui->lab().view().items) {
-				if (i.id == "from") {
-					ml_s = i.pours_ml_s;
-					lands = i.lands_into;
-					for (const lab::ItemView::Aloft &a : i.aloft) {
-						cm_s = a.open && !a.drop && !a.solid ? a.cm_s : cm_s;
-					}
-				}
-				if (i.id == "into") {
-					into_ml = i.condensed_ml;
-					depth = i.depth_cm;
+		double ml_s = 0.0, cm_s = 0.0, into_ml = 0.0, from_ml = 0.0;
+		int lands = -1;
+		for (const lab::ItemView &i : ui->lab().view().items) {
+			if (i.id == "from") {
+				ml_s = i.pours_ml_s;
+				lands = i.lands_into;
+				from_ml = i.condensed_ml;
+				for (const lab::ItemView::Aloft &al : i.aloft) {
+					cm_s = al.open && !al.drop && !al.solid ? al.cm_s : cm_s;
 				}
 			}
-			said << "\n  " << k / 60.0 << " s: " << ml_s << " mL/s, left at " << cm_s << " cm/s, lands " << lands << "; into " << into_ml << " mL, " << depth << " cm deep; "
-			     << 20.0 * std::log10(std::max(rms(out), 1e-12)) << " dBFS";
+			if (i.id == "into") {
+				into_ml = i.condensed_ml;
+			}
+		}
+		said << "\n  tilt " << tilt << ": " << ml_s << " mL/s, left at " << cm_s << " cm/s, lands " << lands << "; " << from_ml << " mL left, into " << into_ml << " mL; loudest "
+		     << 20.0 * std::log10(std::max(loud, 1e-12)) << " dBFS";
+		if (from_ml < 20.0) {
+			break;
 		}
 	}
-	MESSAGE("poured at half:" << said.str());
+	MESSAGE("poured:" << said.str());
 }
 
 TEST_CASE("sound: two ears a head apart: a source to the left is louder and sooner in the left ear; twice as far, half the pressure; its room's reverberation dies to exact silence (Stage 948)") {
