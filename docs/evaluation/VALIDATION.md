@@ -17,7 +17,7 @@ density, radioactivity, and nearly all adsorption. Leaving them out flatters the
 | potassium-chloride-into-water-0.111-molal | heats | +5.31 | 20.27 against 17.61 kJ/mol taken up (U95 0.5): 15 % high, the way of Stage 673's KNO3 (13 %, roadmap T-CORE-16) | Pack |
 | magnesium-cylinder-in-tenth-molar-acetic-acid | surface | -7.13 | 5.30 against 62.3 mL of moist hydrogen in 10 min (U95 8): 12 times slow; the case's cylinder is one round grain, "stirred" stands for 300 r.p.m. | Pack |
 | iodine-water-absorbance-466nm | colour | -1.40 | 705 against 740 L/mol/cm (U95 23): 5 % low | Pack (spectra) |
-| silver-chloride-in-ammonia-25c | colour | -11.59 | -0.0037 against 0.147 mol/L of silver dissolved in 1.991 mol/L ammonia: none dissolves (no diammine silver taking it up) | Pack |
+| silver-chloride-in-ammonia-25c | colour | -1.10 (Stage 831; -11.59 before its harness was mended) | 0.1327 against 0.147 mol/L of silver dissolved in 1.991 mol/L ammonia (U95 0.013): just outside, the open flask's ammonia leaving. Its harness read "before" after the dissolving (Chem's finding); mended to the 8.6 g weighed in, as EVALUATION.md §4 now allows a validation case (the user, 2026-12-22, inbox q421: A); both workings and both scores in `frozen.json` | Pack (near the line) |
 
 ## Gaps: what the engine lacks to run them
 
@@ -45,3 +45,8 @@ density, radioactivity, and nearly all adsorption. Leaving them out flatters the
 
 With step 2's three not reproduced (`docs/TDD_690_EVALUATION_SCORER.md`): NH4Cl's solubility (E +10.0), the copper
 ammine's absorbance (E -2.89), the peroxide-iodide rate (E +1.35): Pack's too.
+
+**Mended after a reading** (EVALUATION.md §4, Stage 831): silver-chloride-in-ammonia-25c, its harness alone (before: the
+flask's first reading, after the dissolving; now: the 8.6 g weighed in), E −11.59 → −1.10. The headline is unchanged (1
+of 24); the median |E| of the five run falls from 5.31 to 1.40. For cases still to be written: an amount weighed in is
+taken from the bench, never from a first reading.
