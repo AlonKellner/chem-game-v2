@@ -39,15 +39,67 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
-## Unreleased (2026-12-22, Stage 764; everything a vessel gains or loses at once is drawn coming or going)
+## 0.920.7 (2026-12-22, Stage 764; everything a vessel gains or loses at once is drawn coming or going)
 
 - `docs/TDD_764_EVERYTHING_ARRIVES.md` (GAME_SPEC §12, §18 SM1; the user: exceptions to smoothness "rare and deliberate,
   never by mistake"). The drawing alone changed.
   - **A solid tipped in rises from the vessel's floor over 0.3 s**, and one taken out sinks to it, as Stage 666's layers
     of liquid come: a lump, a powder, a crystal, a filter's cake.
+  - **Known wrong** (inbox q547): seen at the first view's 2x, a heap's first frame still whitens the vessel's whole floor
+    (the sediment's sheet comes with its first grain; `heap_first_grain`, GAME_SPEC §20): printed by its check, not held,
+    until the renderer draws a thin sediment as thin. An emptied vessel no longer keeps a residue in its drawn volume.
   - **A vessel emptied at once is drawn emptying** over the same time, from what it last held.
   - **A liquid whose colour turns at once turns over the same time**: an indicator, a starch stirred in, the iodine
     clock (triiodide 29, copper_cycle 7). A law that takes its own time (the blend) is drawn as it goes.
+
+## 0.920.6 (2026-12-22, Stage 802; bumping)
+
+- `docs/TDD_802_BUMPING.md` (GAME_SPEC §11 "Bumping", §4.7; T-MISHAP-3, R-MISHAP-1; the inbox's q378, A in all five,
+  its hold taken from measurements).
+  - **Water boiled and cooled bumps.** Heated again with nothing to start a bubble (its air stripped by the boil, no
+    fresh boiling chip, not stirred) it is held from boiling in its bulk to 7 K over its boil (Chang's degassed water in
+    glass), and then boils at once: its superheat's steam lifts it, past its brim where it reaches.
+  - **Cures**: a fresh boiling chip (spent once boiled and cooled), a stirrer; a chip dropped into water standing over
+    its boil sets it off at once.
+  - **Warned of, never refused**: before it boils, as it stands over, and as it bumps.
+  - Boiling over's swell past a brim no longer runs over twice what passes it.
+  - The save keeps a vessel's air, its solids' freshness and its hold: its format grows.
+
+## 0.920.5 (2026-12-22, Stage 809; chemsim's follow-ups: words back, readings at an interval, distillation, Windows)
+
+- `docs/TDD_809_CHEMSIM_FOLLOW_UPS.md` (T-HEAD-7). No behaviour of the lab and no record moves.
+- `chemsim config set` and `unset` keep a person's comments in the settings file.
+- `chemsim check SCRIPT --words` says a JSON session in words: the same lab, its notes as comments.
+- `chemsim run --every TIME` reads every instrument at that interval (stdout's CSV, `readings.csv`, `--json`). A wait
+  is cut at those moments, as a logger's steps are.
+- `chemsim init --template distillation`: salt water boiled, the steam condensed into a receiver, the salt left behind
+  (`data/benches/distillation.json`, the demo's equipment).
+- Windows x64: a dispatch-only job in `chemsim.yml` (clang, the runtime linked in), the same tarball and smoke.
+
+## 0.920.4 (2026-12-23, Stage 896; main builds on Windows and on the web again)
+
+- `docs/TDD_896_MAIN_BUILDS_EVERYWHERE.md`. No behaviour of the lab changes and no record moves.
+- (chemsim's Windows build is Stage 809's: Stages 717-739 since reworked chemsim.)
+- `walls.cpp`'s memo hash is mixed in 64 bits and cast to `size_t` explicitly, which has 32 bits on the web's wasm.
+- wasm's `chem_tool` starts with 64 MB of memory: its static data and stack had passed the 16 MB default.
+
+## 0.920.3 (2026-12-23, Stage 919; a test keeps its map while its own text is unchanged)
+
+- `docs/TDD_919_A_TESTS_OWN_TEXT.md`. Tooling only: no behaviour of the lab and no record moves.
+- A test case changed no longer makes the gates run every other case of its file again at each change to the game.
+- Fixed: the map filed the lab's tests of six files under the core's file of the same name.
+
+## 0.920.2 (2026-12-23, Stage 894; glass that cracks is heard)
+
+- `docs/TDD_894_GLASS_CRACKING_HEARD.md` (GAME_SPEC §13.22; T-SOUND-1, R-SOUND-1). No record moves.
+- **A cracking beaker is heard**: a sharp crack and its glass's ring where it cracked, then its crack ticking as it
+  runs.
+
+## 0.920.1 (2026-12-22, Stage 832; a set-down drums the floor)
+
+- `docs/TDD_832_FLOOR_DRUMS.md` (GAME_SPEC §13.22; T-SOUND-2, R-SOUND-1). No record moves.
+- **Glass set down drums its floor**: a beaker, a flask or a cylinder set down rings its floor's own note; a test tube,
+  light and without a floor to drum, only ticks; a burette rings along its length.
 
 ## 0.920.0 (2026-12-23, Stage 920; a landed branch's own gates cancelled by the conductor at its land)
 
