@@ -464,6 +464,10 @@ land:
 # (Stage 371) a queued branch's priority, the user's say: the highest queued make the next train of their own
 land-priority:
 	@python3 -I tools/train.py priority $(B) $(P)
+# (Stage 987) a queued branch out of the queue by its owner: make land-out B=stage-N WHY='...' [WHO=]
+land-out:
+	@test -n "$(B)" -a -n "$(WHY)" || { echo "land-out: B=stage-N WHY='...' (WHO= your session)"; exit 2; }
+	@python3 -I tools/train.py out $(B) "$(or $(WHO),$(USER))" "$(WHY)"
 # (Stage 192) CI in shadow: each pre-land's local verdict beside CI's on the same merge, and main's (tools/ci.py)
 ci-compare:
 	@python3 -I tools/ci.py compare
