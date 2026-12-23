@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 921; every experiment with a golden record has a pace record, or says why not)
+
+- `docs/TDD_921_EVERY_RECORD_PACED.md`. No behaviour of the lab changes and no golden record moves.
+- 24 experiments without a pace record get one (`data/pace.json`). Four whose tutorial waits past the pace tool's
+  20 000 lab seconds have their reason written instead (`"unpaced"`).
+- ctest `pace_covered` fails where an experiment with a golden record has neither.
+
 ## Unreleased (2026-12-23, Stage 908; the alarms' self-test reads no real state)
 
 - `docs/TDD_908_ALARMS_ALONE.md`. Tooling only: no behaviour of the lab and no record moves.
