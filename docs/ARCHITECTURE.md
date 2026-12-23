@@ -1471,6 +1471,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 630, `docs/TDD_630_RECORDS_BESIDE_THE_LANE.md`) `tools/train.py`'s `records_only`, `early_kept` (a tip moved by its records alone keeps its early run to its end), `Making`, `unmade` (a stacked train made on a thread; the train below settles first); `tools/ci.py` `train_states` takes its own ref's run before.
 - (Stage 629, `docs/TDD_629_SESSION_STATUS.md`) `tools/status.py`: each worktree's one status line in the inbox's folder (`status/`), `make status`, `make sessions-status` (with each branch's train state and open requests), `make status-clear`.
 - (Stage 741, `docs/TDD_741_SESSION_HOOKS.md`) `tools/session_hooks.py` (`stop`, `pretool`), wired in `.claude/settings.json`: Claude Code's hooks for the background sessions.
+- (Stage 747, `docs/TDD_747_WAITS_WAKE.md`) `tools/session_hooks.py pretool`: waits sent off with & refused too.
 - (Stage 729, `docs/TDD_729_RUNNERS_FROM_A_VARIABLE.md`) `tools/commit_gate.py` `runners_of` (`RUNNERS` from `CI_RUNNERS`, the repository variable the workflows pass); `tools/remote_hold.py` `runners_here`, `remote_most`.
 - (Stage 735, `docs/TDD_735_TRAIN_IN_24.md`) `tools/commit_gate.py` `TRAIN_SHARDS` (preland.yml's `linux-shards` by `CI_RUNNERS`), `TRAIN_NEEDS` from it; `remote_hold.remote_most` by them.
 - (Stage 732, `docs/TDD_732_WALKS_TOGETHER.md`) `tools/remote.py`: `together_of`, `TOGETHER_WALK` (2), a shard's items in a thread pool; `deal(items, shards, costs)`.
