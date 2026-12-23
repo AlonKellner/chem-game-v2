@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.874.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.877.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -4978,7 +4978,7 @@ of every ray through its area, and its colour is their average (a box filter).
     it names by number, so fifty parts are one set. A vessel's set is its own.
   - **As many bodies as a bench of parts needs** (256), and a pixel finds its own without looking
     at all of them: the screen is cut into squares of 40 px, and each square lists the bodies that
-    reach into it (fifteen at most: the nearest the eye; Stage 26: with seven, two signal parts side by side, each a face, a lamp and ports, lost the first drawn of them, half a part unseen; a sensing line is one body, dashed by the pass). What stands in a vessel's rows on a layer
+    reach into it (thirty-one at most: the nearest the eye; Stage 26: with seven, two signal parts side by side, each a face, a lamp and ports, lost the first drawn of them, half a part unseen; Stage 740: with fifteen, a near view's 135 px square under a pipette's falling stream lost the flask behind it for three seconds, and a tripod's ring under a column a frame; a pixel reads only the bodies its square lists, so the frame costs no more; a sensing line is one body, dashed by the pass). What stands in a vessel's rows on a layer
     behind it is found on the CPU, when the scene is composed, and is part of the vessel's
     signature.
   - **No lab thing is drawn over the pass.** What the screen draws flat is what is not in the
@@ -7038,7 +7038,9 @@ input to them, and a session script is a list of them.
   one, it goes down into it from there, as anything is set down, and that one's liquid rises as it goes in. What is in
   hand is where the pointer is in the room wherever the room's view is, also where the view's buttons or a panel take
   the pointer. (Stage 652) Going down into a vessel it stands in, it is the hand's until its foot is under that one's
-  mouth and in that one from there, all of it on one layer, as it rises out of it the same way back.
+  mouth and in that one from there, all of it on one layer, as it rises out of it the same way back. (Stage 793) Pressed
+  (a click, a right-click, the start of a drag) while it stands in a vessel, it keeps its place in what is drawn, as one
+  standing on the bench does, until the hand has it: its parts with its glass (a syringe's plunger in its barrel).
 - **Adjacency decides what joins what** (Stage 27), by each vessel's mouth (`data/glassware.json`):
   a balloon or a condenser fits a neck no wider than it seals (a flask's, a bottle's), not a
   beaker's rim; a vessel under an outlet, or under an inverted vessel, catches it if its mouth is
@@ -8338,6 +8340,11 @@ stand on.
     the middle mixture made by the pupil from 5 mL of each stock. The absorbance rises to 0.595 at x = 0.5 and falls
     back alike. Its report: where the two arms' lines cross (0.497 against a half), where the top is, and the formula
     (1 : 1); the top rounded because the complex is weak (K about 146).
+  - `henry`, *Henry's law: CO₂ in water against pressure* (Stage 759): two capped 100 mL gas syringes at 20 °C, each
+    with 20 g of water, one under some 60 mL of carbon dioxide, one under air; each pushed in and locked twice, its
+    pressure and plunger read. Less water's vapour (2.34 kPa), the air's P V stands; the CO₂'s falls (828 kPa mL) as
+    it dissolves (0.340 mmol). Its report: both falls, the CO₂ dissolved and Henry's constant from the readings (0.0385
+    mol/(kg bar); the engine's 0.0391, Sander's compilation 0.0379).
   - Stage 101's, the room's pressure (`docs/TDD_101_PRESSURE_AROUND.md`):
     - `mountain` ("Boiling up a mountain"): a laboratory about 3 km up, its room at 70 kPa: a beaker of water at full
       flame boils at 90 °C and stays there. Its report: the boiling temperature, and where the same water boils by

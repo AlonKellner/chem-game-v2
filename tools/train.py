@@ -3433,11 +3433,23 @@ TIP_ON_MAIN = {}  # (tip, main) -> whether main has the tip
 ON_MAIN_DROP = os.environ.get("LAND_ON_MAIN_DROP", "1")  # 0: never (the conductor's cases queue this tree's own HEAD)
 
 
+def merges_nothing(tip, main):
+    """(Stage 877; Watch, 2026-12-23: 859 landed three times, twice changing no file) Whether TIP merged into MAIN
+    leaves MAIN's tree as it is: a tip that only merged main in after its stage landed. A conflict: not nothing."""
+    r = L.git("merge-tree", "--write-tree", main, tip, check=False)
+    if r.returncode != 0:
+        return False
+    tree = (r.stdout or "").split("\n", 1)[0].strip()
+    return bool(tree) and tree == L.out("rev-parse", f"{main}^{{tree}}")
+
+
 def already_on_main(items, main, is_ancestor=None):
-    """(Stage 869) The ITEMS whose tip MAIN has: each dequeued here, told, its outcome landed."""
+    """(Stage 869) The ITEMS whose tip MAIN has: each dequeued here, told, its outcome landed. (Stage 877) And those
+    whose merge would change no file on MAIN (merges_nothing)."""
     if not main:
         return []
-    is_ancestor = is_ancestor or (lambda tip: L.git("merge-base", "--is-ancestor", tip, main, check=False).returncode == 0)
+    is_ancestor = is_ancestor or (lambda tip: L.git("merge-base", "--is-ancestor", tip, main, check=False).returncode == 0
+                                  or merges_nothing(tip, main))
     gone = []
     for e in items:
         k = (e.get("tip"), main)
@@ -3449,7 +3461,8 @@ def already_on_main(items, main, is_ancestor=None):
         with Queue() as q:
             q.items = dequeued(q.items, {e["branch"] for e in gone})
         for e in gone:
-            log(f"{e['branch']}: its tip {e['tip'][:9]} is on main's {main[:9]} already: out of the queue, landed (Stage 869)")
+            log(f"{e['branch']}: its tip {e['tip'][:9]} is on main's {main[:9]} already, or its merge changes no file there: "
+                "out of the queue, landed (Stages 869, 877)")
             outcome(e["branch"], "landed", train_note="on main already: not landed again")
     return gone
 
@@ -5184,6 +5197,10 @@ def self_test_869():
                 assert [e["branch"] for e in q.items] == ["stage-2"], q.items
             assert L.load_state("stage-1").get("train") == "landed"
             assert already_on_main(items, "", is_ancestor=lambda tip: 1 / 0) == [], "no main: nothing told"
+            # (Stage 877) 859's tip that only merged main in (dc60ac0f4) changes nothing on 50d61e233; 859's own did
+            have = lambda c: L.git("cat-file", "-e", f"{c}^{{commit}}", check=False).returncode == 0
+            if all(have(c) for c in ("dc60ac0f4", "50d61e233", "720eafcc8", "283ae8661")):  # (not in a shallow checkout)
+                assert merges_nothing("dc60ac0f4", "50d61e233") and not merges_nothing("283ae8661", "720eafcc8")
         finally:
             TIP_ON_MAIN.clear()
             if saved is None:
