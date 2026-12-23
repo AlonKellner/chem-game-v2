@@ -38,7 +38,7 @@ def ids_of(catalogue=None):
         return [e["id"] for e in json.load(f)["experiments"] if e.get("bench")]
 
 
-def asked(argv, every):
+def ids_asked(argv, every):
     """(Stage 878) The ids to run: --ids' in the catalogue's order, or EVERY one. One asked for by name that has no
     record to make is refused, never passed over."""
     if "--ids" not in argv:
@@ -217,7 +217,7 @@ def remote_run(cmd, ids):
 
 def main(argv):
     if argv and argv[0] == "remote":  # (Stage 801)
-        ids = asked(argv, ids_of())
+        ids = ids_asked(argv, ids_of())
         done = remote_records(ids, "--approved" in argv, "--later" in argv)
         for i in ids:
             print(done[i][1], end="" if done[i][1].endswith("\n") else "\n")
@@ -230,7 +230,7 @@ def main(argv):
     def value(flag, default=None):
         return argv[argv.index(flag) + 1] if flag in argv and argv.index(flag) + 1 < len(argv) else default
     jobs = int(value("--jobs") or os.environ.get("JOBS") or max(1, (os.cpu_count() or 2) // 2))
-    ids = asked(argv, ids_of())
+    ids = ids_asked(argv, ids_of())
     scratch = tempfile.mkdtemp(prefix="records_fan.")
     try:
         def run(i):
@@ -276,10 +276,10 @@ def self_test():
         with open(path, "w") as f:
             json.dump({"experiments": [{"id": "a", "bench": "a.json"}, {"id": "prism", "scene": "prism"}, {"id": "b", "bench": "b.json"}]}, f)
         assert ids_of(path) == ["a", "b"]
-    assert asked(["remote"], ["a", "b"]) == ["a", "b"] and asked(["remote", "--ids", "b,a"], ["a", "b"]) == ["a", "b"]
+    assert ids_asked(["remote"], ["a", "b"]) == ["a", "b"] and ids_asked(["remote", "--ids", "b,a"], ["a", "b"]) == ["a", "b"]
     for name in ("prism", "a,typo"):
         try:
-            asked(["remote", "--ids", name], ["a", "b"])
+            ids_asked(["remote", "--ids", name], ["a", "b"])
             assert False, f"{name} passed over"
         except SystemExit as e:
             assert name.split(",")[-1] in str(e), e
