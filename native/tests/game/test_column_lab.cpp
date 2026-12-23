@@ -88,6 +88,34 @@ const char *const DENSE_AND_LIGHT = R"({"format": "chem-bench/2", "room": {"cels
 
 } // namespace
 
+// (the user, looking at Stage 955, 2026-12-23: "make sure it's not simulated with many cells, but as a single layer profile
+// or a gradient interaction between two layers") the layered bench read after each span, the spans doubling from a second
+static void two_layers_for(double seconds) {
+	auto l = open(read("data/benches/layers.json"));
+	REQUIRE(item(*l, "beaker").layers.size() == 2);
+	std::string why;
+	double at_s = 0.0, most = 0.0;
+	size_t most_layers = 0;
+	for (double span_s = 1.0; at_s < seconds; span_s = std::min(2.0 * span_s, 600.0)) {
+		REQUIRE_MESSAGE(l->advance(static_cast<int64_t>(60.0 * span_s), why), why);
+		at_s += span_s;
+		const lab::ItemView v = item(*l, "beaker");
+		most_layers = std::max(most_layers, v.layers.size());
+		most = std::max(most, mol_in(v.layers.front(), "copper_sulfate_aq"));
+		CHECK_MESSAGE(v.layers.size() == 2, "at " << at_s << " s: " << v.layers.size() << " layers");
+	}
+	MESSAGE(at_s << " s: at most " << most_layers << " layers; the most copper crossed into the top " << most << " mol");
+	CHECK(most > 0.0); // (the two exchanged across their link)
+}
+
+TEST_CASE("column: a front between two layers never adds a layer: the layered bench stays two layers from its first second to ten minutes on, what crosses held on their link (Stage 909)") {
+	two_layers_for(600.0); // (a split's thin layers, before Stage 909, came in its first minutes)
+}
+
+TEST_CASE("column: a front between two layers never adds a layer: the layered bench stays two layers for an hour (Stage 909; the long tier)") {
+	two_layers_for(3600.0); // (some two minutes)
+}
+
 TEST_CASE("column: the layered bench keeps green over blue, read as a whole and layer by layer; their boundary spreads (Stage 47, Stage 909)") {
 	auto l = open(read("data/benches/layers.json"));
 	l->set_checking(true);
