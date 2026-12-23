@@ -1111,8 +1111,12 @@ struct Ui::Impl {
 	// spirit burner's burning) and its light come to the lab's over FLAME_S of the lab's clock, as the gas left in the
 	// barrel burns out or a lit flame spreads over the mouth; the lab's heat is the lab's
 	static constexpr double FLAME_S = 0.25;
+	// (Stage 1014, SM1) and its drawn temperature, which its soot glows by, follows the lab's at no more than this in
+	// that time: a kindling flame's gas heats by hundreds of kelvin from one of the lab's steps to the next
+	static constexpr double FLAME_EASE_K = 1000.0;
 	struct FlameShown {
 		double level = 0.0, on = 0.0;
+		double celsius = 0.0; // (Stage 1014) as drawn
 		int64_t at = -1; // the lab's tick it was last brought to (none: as the lab has it)
 		bool shows = false; // whether the lab had it burning then
 		ItemView lit; // as it last burned: going out, it is drawn as that, not as what is capped or shut

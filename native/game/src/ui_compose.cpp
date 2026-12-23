@@ -1647,6 +1647,7 @@ auto Ui::Impl::compose() -> void {
 		if (f.at < 0 || now < f.at) {
 			f.level = shows ? level : 0.0;
 			f.on = shows ? 1.0 : 0.0;
+			f.celsius = v.flame_c;
 			f.at = now;
 			f.shows = shows;
 			return f;
@@ -1658,6 +1659,10 @@ auto Ui::Impl::compose() -> void {
 		}
 		const double d = static_cast<double>(now - f.at) / static_cast<double>(TICKS_PER_SECOND) / FLAME_S, toward = shows ? level : 0.0;
 		f.at = now;
+		if (shows) { // (Stage 1014: unseen till now, the lab's; then toward it)
+			const double most = d * FLAME_EASE_K;
+			f.celsius = f.on > 0.0 ? f.celsius + std::clamp(v.flame_c - f.celsius, -most, most) : v.flame_c;
+		}
 		f.on = shows ? std::min(1.0, f.on + d) : std::max(0.0, f.on - d);
 		f.level = f.level < toward ? std::min(toward, f.level + d) : std::max(toward, f.level - d);
 		return f;
@@ -2192,6 +2197,7 @@ auto Ui::Impl::compose() -> void {
 			} else if (const FlameShown &f = flame_shown(who, v, v.lit); f.on > 0.0) {
 				ItemView drawn_as = v.lit ? v : f.lit; // (Stage 588: as it is drawn, coming or going: going out, as it last burned)
 				drawn_as.burning = f.level;
+				drawn_as.flame_c = f.celsius;
 				flame_bodies(who, drawn_as, r, in_hand, flame_gap_m(i, &drawn_as), flame_over_m(i, &drawn_as), flame_floor_item(i, &drawn_as), flame_over(i, &drawn_as), f.on); // (Stage 313) its field's (Stage 320: under its floor)
 			}
 		} else if (v.kind == "burner") {
@@ -2222,6 +2228,7 @@ auto Ui::Impl::compose() -> void {
 				// its metals glow in)
 				ItemView drawn_as = v.flame_shows() ? v : f.lit; // (Stage 588: as it is drawn, coming or going: going out, as it last burned)
 				drawn_as.valve = f.level;
+				drawn_as.flame_c = f.celsius;
 				const size_t k = flame_bodies(who, drawn_as, r, in_hand, flame_gap_m(i, &drawn_as), flame_over_m(i, &drawn_as), flame_floor_item(i, &drawn_as), flame_over(i, &drawn_as), f.on);
 				if (!v.flame_load.empty()) {
 					// (Stage 82) the metals in it: their light, from their amounts to 5 % (a flame's pixels keep their history
@@ -2231,7 +2238,7 @@ auto Ui::Impl::compose() -> void {
 						load.emplace_back(el, chem::portable::exp(std::round(chem::portable::log(mol) / 0.05) * 0.05));
 					}
 					std::array<double, 401> &g = flame_glows[v.id];
-					g = flame::glow(load, v.flame_c + 273.15);
+					g = flame::glow(load, drawn_as.flame_c + 273.15);
 					bodies[k].glow_add = &g;
 					flame_field::Blend lit = flame_field::blend(flame_kind(v), flame_param(v)); // (Stage 498: its weights with theirs)
 					flame_field::add_light(lit, flame_field::MANTLE, g);
@@ -2239,7 +2246,7 @@ auto Ui::Impl::compose() -> void {
 					bodies[k].field_weights = lit.xyz[1];
 					bodies[k].field_z = lit.xyz[2];
 					std::vector<std::pair<double, double>> &cut = flame_spikes[v.id];
-					cut = flame::spikes(load, v.flame_c + 273.15);
+					cut = flame::spikes(load, drawn_as.flame_c + 273.15);
 					bodies[k].glow_spikes = &cut;
 				}
 			}
