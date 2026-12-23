@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 1086; a boiling chip at hand, the demo boiling again without a bump)
+
+- `docs/TDD_1086_A_BOILING_CHIP.md` (T-MISHAP-9). Two boiling chips at hand on the demo's bench and the lab's; the
+  demo's tutorial drops them in before its flask boils again, where since Stage 924 it bumped five times. Its pores' air
+  is Stage 802's fresh solid; spent once boiled and cooled. The demo's records move: listed in the TDD.
+
 ## Unreleased (2026-12-23, Stage 924; a round bottom's floor over its boiling water)
 
 - `docs/TDD_924_ROUND_FLOORS.md`. A fix forward of Stage 591's wall, found by Stage 839's merge with Stage 714: a
