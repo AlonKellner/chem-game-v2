@@ -29,6 +29,15 @@
 			"tiles": 3
 		},
 		{
+			"step": 12,
+			"title": "Run C: pour, start the clock",
+			"thing": "c2",
+			"frames": 1,
+			"eye": 7.0,
+			"tiles": 3,
+			"owner": "Smooth (Stage 588's merge; the fix-forward after Stage 679, inbox request 179)"
+		},
+		{
 			"step": 13,
 			"title": "Run D: pour, start the clock",
 			"thing": "c1",
