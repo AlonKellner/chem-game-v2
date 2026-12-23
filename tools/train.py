@@ -465,6 +465,13 @@ def queued_again(items, carried):
 FINAL = ("landed", "conflict", "records", "failed", "version", "stopped")
 
 
+def held_since(b, held, now=None):
+    """(Stage 1003) When B was first held for HELD: its state's train_held_at where it was held for the same before (a
+    conductor's restart says it again, and the alarm of a base not queued counts from the first), else now."""
+    s = L.load_state(b)
+    return s.get("train_held_at") or int(now or time.time()) if s.get("train_held") == held else int(now or time.time())
+
+
 def outcome(b, train, **more):
     L.save_state(b, {**L.load_state(b), "train": train, "train_at": int(time.time()), **more})
 
@@ -851,13 +858,14 @@ def hold_stacked(board, aboard=()):
                     + ("it is landed (make land on its branch again)" if len(lost) == 1 else "they are landed (make land on their branches again)"))
                 outcome(e["branch"], "queued", train_hint=f"it holds {names}, not landed, and {gone} is out of the queue (left out: "
                         "a conflict, a failure): make land on that branch again, or merge it into this one's base differently",
-                        train_held=f"made on {names}, {gone} not queued: make land on it", train_held_at=int(time.time()))
+                        train_held=f"made on {names}, {gone} not queued: make land on it",
+                        train_held_at=held_since(e["branch"], f"made on {names}, {gone} not queued: make land on it"))
                 continue
             log(f"{e['branch']}: made on {names}, not landed: held until " + ("it does" if len(under) == 1 else "they do"))
             outcome(e["branch"], "queued", train_hint=f"it holds {names}, not landed: it waits for " + ("that one" if len(under) == 1 else "those")
                     + " (queued by its own make land), and needs nothing done here",
                     train_held=f"made on {names}, not landed: waits for " + ("it" if len(under) == 1 else "them"),
-                    train_held_at=int(time.time()))
+                    train_held_at=held_since(e["branch"], f"made on {names}, not landed: waits for " + ("it" if len(under) == 1 else "them")))
     held_cleared(ride)
     return ride
 
@@ -5343,11 +5351,12 @@ def self_tests():
     self_test_887()
     self_test_904()
     self_test_979()
-    self_test_1010()
-    self_test_1012()
+    self_test_1003()
     self_test_1004_bisect()
     self_test_1004()
     self_test_987()
+    self_test_1010()  # (apart from the list's head, where each stage adds its own)
+    self_test_1012()
     self_test_981()
     self_test_976()
     self_test_972()
@@ -6402,6 +6411,19 @@ def self_test_987():
         assert taken_out("stage-1", "x", "y", riding=[]) is None and "stage-1" not in states
     finally:
         globals().update(Queue=saved[0], outcome=saved[1], log=saved[2])
+
+
+def self_test_1003():
+    """(Stage 1003) A hold said again for the same keeps its first time; another hold starts its own."""
+    saved = L.load_state
+    try:
+        L.load_state = lambda b: {"train_held": "made on Stage 827, Stage 827 not queued: make land on it", "train_held_at": 100}
+        assert held_since("stage-880", "made on Stage 827, Stage 827 not queued: make land on it", now=900) == 100
+        assert held_since("stage-880", "made on Stage 827, not landed: waits for it", now=900) == 900
+        L.load_state = lambda b: {}
+        assert held_since("stage-880", "x", now=900) == 900
+    finally:
+        L.load_state = saved
 
 
 def self_test_1004():
