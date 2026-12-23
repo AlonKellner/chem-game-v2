@@ -274,6 +274,13 @@
 			"play": [{"drag": ["item:flask", "item:waste"]}, {"click": "panel:slider@1"}, {"click": "panel:pour"}]
 		},
 		{
+			"title": "Pick out the chips",
+			"text": "Pick up the flask, then right-click the chips' beaker and click \"tip in the quartz\".",
+			"why": "The chips lie among the crystals: picked out, the crystals are pure. Spent, they stay out of the outbox.",
+			"checks": [{"text": "no chips left in the flask", "when": {"item": "flask", "species": "quartz", "below_g": 0.001}}],
+			"play": [{"drag": ["item:flask", "item:chips"]}, {"click": "panel:tip:quartz"}]
+		},
+		{
 			"title": "Hand in the water",
 			"text": "Pick up the beaker, then click slot 2: pure water in the beaker.",
 			"checks": [{"text": "the beaker is in slot 2", "when": {"item": "beaker", "submitted": true, "slot": 2}}],

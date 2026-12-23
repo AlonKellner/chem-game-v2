@@ -12,7 +12,9 @@ demo drops two in before its flask boils again.
   g/cm3). Its numbers are the bench's design (`data/sources.json`, "what the demo starts with").
 - The tutorial (`data/tutorials/demo.json`): Stage 3 opens with "Two boiling chips": the chips set out, then tipped into
   the flask ("tip in the quartz"), why told (a flask boiled before has its pits flooded; a fresh chip's air starts its
-  bubbles; once boiled and cooled a chip is spent). Handing the chips in fails the run, as the jar's does.
+  bubbles; once boiled and cooled a chip is spent). After the liquor is poured off, "Pick out the chips": the flask tipped into the chips' beaker, its quartz alone (Stage
+  513's tip of one solid), as a chemist takes them out with tongs; left in, the crystals fail their 99.9 % purity goal.
+  Handing the chips in fails the run, as the jar's does.
 - No kernel or lab code changes: Stage 802's `solids_fresh` already takes any solid brought since the liquid last boiled
   and cooled as fresh sites, and spends them as it cools after a boil.
 

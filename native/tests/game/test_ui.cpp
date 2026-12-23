@@ -641,6 +641,9 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	p.click("panel:slider@1");
 	p.click("panel:pour");
 	CHECK(p.item("flask").liquid_ml == 0.0);
+	p.drag("item:flask", "item:chips"); // (Stage 1086) the spent chips picked out from among the crystals
+	p.click("panel:tip:quartz");
+	CHECK(p.grams("flask", "quartz") == 0.0);
 	p.drag("item:beaker", "outbox");
 	p.drag("item:flask", "outbox");
 	CHECK(p.ui->message().empty());
