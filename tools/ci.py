@@ -1155,6 +1155,7 @@ def self_test():
     self_test_393()
     self_test_486()
     self_test_543()
+    self_test_996()
     self_test_626()
     print("ci: self-test ok")
     return 0
@@ -1830,7 +1831,62 @@ def objects_wanted(ref, tree, stages=()):
     return out + [(f"objects-{tree}-stage-{n}", 1) for n in stages]
 
 
-def objects_take(ref, sha, tree, cache, lookup=None, fetch=None, own=None, now=time.time):
+OBJECT_LOOKED = 30  # (Stage 996) the trains' newest builds the nearest are chosen of
+
+
+def sources_weight(files):
+    """(Stage 996) What compiling anew for FILES may cost, as a number: a header, or the species' lists every source of
+    them is made from, as twenty sources."""
+    return sum(20 if f.endswith((".hpp", ".h", ".inc")) or f in ("data/species.json", "data/reactions.json") else 1
+               for f, _ in files if f.startswith("native/") or f.endswith(".json"))
+
+
+def nearest_builds(mine, trees, most):
+    """(Stage 996) Of TREES ([(run, {(file, blob)} or None)], the newest first) the MOST a build of the files MINE takes the
+    objects of: the one most like it, then each time the one that holds most of what those taken do not; the newer of two
+    alike. The two newest were taken: on 2026-12-23 a train built for 25 minutes beside its own twin's objects, two files
+    apart, a tooling train's newer by minutes."""
+    known, taken, left = [(k, run, t) for k, (run, t) in enumerate(trees) if t], [], set(mine)
+    while known and len(taken) < most:
+        best = min(known, key=lambda c: (sources_weight(left - c[2]), sources_weight(mine ^ c[2]), c[0]))
+        known.remove(best)
+        taken.append(best[1])
+        left -= best[2]
+    return taken + [run for run, t in trees if run not in taken][:most - len(taken)]
+
+
+def trees_of(shas, url=None):
+    """(Stage 996) {sha: {(file, blob)}} of native/ and data/ at each of SHAS, their file lists alone fetched (no contents)
+    into a repository of its own, thrown away; one that cannot be had is left out."""
+    import tempfile
+    url = url or f"https://github.com/{os.environ.get('GITHUB_REPOSITORY') or repo()}"
+    out = {}
+    with tempfile.TemporaryDirectory() as d:
+        def git(*args):
+            return subprocess.run(["git", "-C", d, *args], capture_output=True, text=True, timeout=60,
+                                  env=dict(os.environ, GIT_TERMINAL_PROMPT="0"))
+        try:
+            git("init", "-q", "--bare", ".")
+            get = ("fetch", "-q", "--depth=1", "--filter=blob:none", url)
+            if git(*get, *shas).returncode != 0:  # (one gone refuses them all)
+                for sha in shas:
+                    git(*get, sha)
+            for sha in shas:
+                got = git("ls-tree", "-r", sha, "native", "data")
+                if got.returncode == 0:
+                    out[sha] = {(line.split("\t", 1)[1], line.split()[2]) for line in got.stdout.splitlines()}
+        except (OSError, subprocess.TimeoutExpired) as e:
+            print(f"ci: objects-take: the builds' files not read ({str(e)[:120]})", flush=True)
+    return out
+
+
+def tree_here():
+    """(Stage 996) {(file, blob)} of native/ and data/ as checked out (a branch's merge with main too: the index)."""
+    got = subprocess.run(["git", "ls-files", "-s", "native", "data"], cwd=ROOT, capture_output=True, text=True)
+    return {(line.split("\t", 1)[1], line.split()[1]) for line in got.stdout.splitlines()}
+
+
+def objects_take(ref, sha, tree, cache, lookup=None, fetch=None, own=None, now=time.time, trees=None, here=None):
     """The wanted builds' objects put into the compiler cache CACHE: [(name, run)]. An object is keyed by all it is
     compiled of, so another build's is right or not used. Whatever cannot be had is left: the build compiles it."""
     import tarfile
@@ -1860,11 +1916,11 @@ def objects_take(ref, sha, tree, cache, lookup=None, fetch=None, own=None, now=t
     picked = []
     for name, most in objects_wanted(ref, tree, stages):
         try:
-            had = lookup(f"repos/{r}/actions/artifacts?name={name}&per_page=10").get("artifacts") or []
+            had = lookup(f"repos/{r}/actions/artifacts?name={name}&per_page={OBJECT_LOOKED}").get("artifacts") or []
         except Offline as e:
             print(f"ci: objects-take: {name}: not asked ({e})", flush=True)
             continue
-        runs = []
+        runs, at = [], {}
         for a in sorted(had, key=lambda a: a.get("created_at") or "", reverse=True):
             w = a.get("workflow_run") or {}
             if a.get("expired") or not w.get("id") or str(w["id"]) == own or w["id"] in runs:
@@ -1872,6 +1928,10 @@ def objects_take(ref, sha, tree, cache, lookup=None, fetch=None, own=None, now=t
             if w.get("head_repository_id") != w.get("repository_id"):  # (a fork's run: none of ours)
                 continue
             runs.append(w["id"])
+            at[w["id"]] = w.get("head_sha") or ""
+        if len(runs) > most and all(at.values()):  # (Stage 996)
+            files = (trees or trees_of)([at[run] for run in runs])
+            runs = nearest_builds((here or tree_here)(), [(run, files.get(at[run])) for run in runs], most)
         picked += [(name, run) for run in runs[:most]]
     taken = []
     with tempfile.TemporaryDirectory() as tmp:
@@ -1949,9 +2009,9 @@ def self_test_543():
                 open(path, "w").write(text)
                 os.utime(path, (at, at))
             api = {"compare/main...s": {"commits": [{"commit": {"message": "Merge Stage 7: x"}}]},
-                   "artifacts?name=objects-core-train&per_page=10": {"artifacts": [
+                   "artifacts?name=objects-core-train&per_page=30": {"artifacts": [
                        mark(1, "1"), mark(2, "2"), mark(3, "3"), mark(4, "4", expired=True), mark(5, "5", repo=2), mark(9, "9")]},
-                   "artifacts?name=objects-core-stage-7&per_page=10": {"artifacts": [mark(6, "1")]}}
+                   "artifacts?name=objects-core-stage-7&per_page=30": {"artifacts": [mark(6, "1")]}}
 
             def lookup(path):
                 return next(v for k, v in api.items() if path.endswith(k))
@@ -1987,6 +2047,39 @@ def self_test_543():
             os.environ.pop("GITHUB_REPOSITORY")
         else:
             os.environ["GITHUB_REPOSITORY"] = saved
+
+
+def self_test_996():
+    """(Stage 996) The builds nearest to what is built give their objects, not the newest; files read by commit."""
+    import tempfile
+    f = lambda **k: {(n.replace("__", "/").replace("_", "."), v) for n, v in k.items()}
+    mine = f(native__a_cpp="1", native__b_cpp="1", native__h_hpp="1", data__x_json="1")
+    other = f(native__a_cpp="1", native__b_cpp="1", native__h_hpp="2", data__x_json="1")   # (a header apart)
+    near = f(native__a_cpp="2", native__b_cpp="1", native__h_hpp="1", data__x_json="1")    # (a source apart)
+    far = f(native__a_cpp="1", native__b_cpp="9", native__h_hpp="3", data__x_json="9")
+    assert nearest_builds(mine, [(3, other), (2, far), (1, near)], 1) == [1]
+    # the second the one with what the first has not (a.cpp), the newer of two that have it as well as each other
+    assert nearest_builds(mine, [(5, far), (4, other), (3, other), (1, near)], 2) == [1, 4]
+    assert nearest_builds(mine, [(5, far), (4, mine), (3, mine)], 1) == [4]
+    assert nearest_builds(mine, [(5, None), (4, None), (3, near)], 2) == [3, 5]  # (not read: the newest)
+    assert nearest_builds(mine, [(5, None), (4, None), (3, None)], 2) == [5, 4]
+    with tempfile.TemporaryDirectory() as d:
+        git = lambda *a: subprocess.run(["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@t", *a], capture_output=True,
+                                        text=True, check=True).stdout.strip()
+        git("init", "-q", ".")
+        git("config", "uploadpack.allowAnySHA1InWant", "true")
+        shas = []
+        for text in ("one", "two"):
+            for p in ("native/a.cpp", "data/x.json", "docs/n.md"):
+                os.makedirs(os.path.join(d, os.path.dirname(p)), exist_ok=True)
+                open(os.path.join(d, p), "w").write(text if p != "data/x.json" else "same")
+            git("add", "-A")
+            git("commit", "-qm", text)
+            shas.append(git("rev-parse", "HEAD"))
+        got = trees_of([shas[0], "0" * 40, shas[1]], url="file://" + d)
+        assert sorted(got) == sorted(shas), got  # (one that is gone leaves the others)
+        assert {n for n, _ in got[shas[0]] ^ got[shas[1]]} == {"native/a.cpp"}, got
+    assert any(n == "native/CMakeLists.txt" for n, _ in tree_here())
 
 
 def self_test_682():
