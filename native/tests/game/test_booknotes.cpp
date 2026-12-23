@@ -437,10 +437,7 @@ TEST_CASE("booknotes: the focus card's readings are its own vessel's, and what i
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/demo.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	ui->whole_view();
-	for (const char *command : { R"({"do": "place", "item": "beaker", "at": [26, 22]})", R"({"do": "place", "item": "acid", "at": [18, 22]})",
-				 R"({"do": "pour", "from": "acid", "to": "beaker", "ml": 150})" }) {
-		REQUIRE_MESSAGE(ui->lab().command(command, why), command << ": " << why);
-	}
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "acid", "to": "beaker", "ml": 150})", why), why);
 	for (int k = 0; k < 60; ++k) {
 		ui->frame(1.0 / 60.0);
 	}
