@@ -23,6 +23,34 @@ namespace lab {
 // its landing ends: on the bench's wood, a rack's, a burner's or balance's metal, or into another vessel, whose glass
 // rings too), shut by a stopper (at the brim, soft), burst. Paused, none: the sound glides to silence as the picture
 // stands
+// (Stage 948) where an item sounds, m: its footprint's middle across the bench and up from its floor, in the bench's
+// placed layer
+std::array<double, 3> Ui::Impl::sound_place(const ItemView &v) const {
+	const double per_m = glass_px_per_cm() * 100.0;
+	if (!(per_m > 0.0)) {
+		return {};
+	}
+	const Rect r = foot(v);
+	return { (r.x + 0.5 * r.w - BENCH.x) / per_m, (BENCH.y + BENCH.h - (r.y + 0.5 * r.h)) / per_m, 0.0 };
+}
+
+// (Stage 948) the listener's ears: in the room ears_m in front of the bench's placed layer, at the cursor's height, a
+// head apart about its place across the bench (the bench's middle while the cursor is off it)
+sound::Ears Ui::Impl::sound_ears() const {
+	sound::Ears e;
+	const double per_m = glass_px_per_cm() * 100.0;
+	if (!(per_m > 0.0)) {
+		return e;
+	}
+	const bool over = hand_px >= BENCH.x && hand_px <= BENCH.x + BENCH.w && hand_py >= BENCH.y && hand_py <= BENCH.y + BENCH.h;
+	const double x = ((over ? hand_px : BENCH.x + 0.5f * BENCH.w) - BENCH.x) / per_m, y = (BENCH.y + BENCH.h - (over ? hand_py : BENCH.y + 0.5f * BENCH.h)) / per_m;
+	const sound::Data &d = sound::data();
+	e.on = true;
+	e.left = { x - 0.5 * d.head_m, y, d.ears_m };
+	e.right = { x + 0.5 * d.head_m, y, d.ears_m };
+	return e;
+}
+
 auto Ui::Impl::sound_scene() const -> sound::Scene {
 	sound::Scene out;
 	if (!lab || shown_scene || paused || view.cols <= 0) {
@@ -41,6 +69,7 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		sound::Source &s = each[i];
 		s.id = v.id;
 		s.pan = std::clamp(2.0 * (v.col + 0.5 * v.w) / view.cols - 1.0, -1.0, 1.0);
+		s.at = sound_place(v);
 		const glass::Vessel *g = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
 		if (g != nullptr) { // its open column over its liquid, its mouth (none shut)
 			column_cm[i] = std::max(g->height - g->level(v.condensed_ml + v.displaced_ml), 0.0);
@@ -112,6 +141,9 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		sound::Source &s = each[i];
 		s.id = v.id;
 		s.pan = std::clamp(2.0 * (v.col + 0.5 * v.w) / view.cols - 1.0, -1.0, 1.0);
+		// (Stage 948) a burner under a vessel stands where it is drawn: under that vessel's foot
+		const bool under = v.place == "under" && v.under >= 0 && static_cast<size_t>(v.under) < count;
+		s.at = sound_place(under ? view.items[static_cast<size_t>(v.under)] : v);
 		const bool shows = v.flame_shows();
 		if (shows || v.struck_back) {
 			s.flame_w = std::max(v.released_w, 0.0);
@@ -408,6 +440,7 @@ void Ui::sound(float *lr, int frames, int rate) {
 		return;
 	}
 	m.mixer.set_scene(m.sound_scene());
+	m.mixer.set_ears(m.sound_ears());
 	m.mixer.set_volume(m.pref_volume, m.pref_mute);
 	m.mixer.render(lr, frames, rate);
 }

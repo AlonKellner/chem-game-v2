@@ -208,10 +208,13 @@ doc::Runs worded(const json &c) {
 	}
 	if (verb == "load") { // (Stage 423; Stage 468: or a centrifuge)
 		const char *holder = spinner(c); // (Stage 508)
+		if (c.contains("black_card")) { // (Stage 945)
+			return { text("stood "), n("item"), text(" before "), n("black_card") };
+		}
 		return c.contains(holder) ? doc::Runs{ text("loaded "), n("item"), text(" into "), n(holder) } : doc::Runs{ text("stood "), n("item"), text(" in "), n("rack") };
 	}
 	if (verb == "unload") {
-		const char *holder = c.contains("rack") ? "rack" : spinner(c);
+		const char *holder = c.contains("rack") ? "rack" : c.contains("black_card") ? "black_card" : spinner(c);
 		if (c.contains("item")) {
 			return { text("took "), n("item"), text(" out of "), n(holder) };
 		}
