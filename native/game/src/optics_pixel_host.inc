@@ -840,7 +840,7 @@ struct Frames final : OpticsFramesCore {
 		in_pieces(h_, [&](int row) {
 			const Use use(scene);
 			bubble_phase = -1.0; // (Stage 233: as the corners')
-			double &asked = asked_of[static_cast<size_t>(row)], &points = points_of[static_cast<size_t>(row)];
+			double &asked = asked_of[static_cast<size_t>(row)];
 			for (int col = 0; col < w_; ++col) {
 				const size_t i = static_cast<size_t>(row) * static_cast<size_t>(w_) + static_cast<size_t>(col);
 				const int x = x_ + col * step_, y = y_ + row * step_;
