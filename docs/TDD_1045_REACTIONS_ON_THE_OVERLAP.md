@@ -87,3 +87,30 @@ the objection holds for them too. What is wanted: a shape of a few numbers, its 
   conserved, so it is still the error function). Nothing in it is chosen to fit the reference. For unequal D the full dose is not exact.
 - **Tried**: 8, 16 and 32 points over z / (2 sqrt(Dmax t)) from -3 to 3, the steps of the age as before. **Limit**: the same 15 % at all 48 cases; the fewest points that
   pass are offered; if none does, the design says so.
+
+### What it gave (2026-12-23)
+
+| Way | Kept on the link | Worst of the 48 cases | The 15 % |
+|---|---|---|---|
+| One number, 8 points | X | 0.099 | **passes** |
+| One number, 16 points | X | 0.106 | passes |
+| One number, 32 points | X | 0.109 | passes |
+| 32 parts (withdrawn) | 32 amounts a species | 0.132 | passes |
+
+- 8 points read a little better than 32 by luck: the closure's own error, its points refined, is about 0.11, at Da : Db = 3 : 1 and A0 : B0 = 1 : 10. For equal D the
+  refined closure is within 0.042 everywhere, that much at the slow end, where all ways step the age alike.
+- **Cost**: 400 us a step at 32 points by this program's plain bisection (50 rounds). 8 points and a Newton step from the last dose should be some 5 to 15 us: an
+  estimate, to be timed in the engine before anything is asked to land.
+- **Not measured**: two reactions that share a species in one front; products that react on; a front as deep as its layer; equilibria.
+
+## The design (proposed, in place of the one above)
+
+1. A link between two layers keeps, beside Stage 909's age, **X for each rated reaction whose reactants lie apart on its two sides**. No parts are kept.
+2. The rate is read at 8 points over the overlap, worked out from the age, X and the two layers' concentrations, and gone when the step is over. Each species'
+   error function takes its own D. The points stop at a layer's far face (Sep: a layer thinner than its front).
+3. The amounts stay in the two layers' integers alone; what reacts goes through `transform` in the layer its point lies in; 909's flux alone moves amounts across.
+4. **The age is an effective one, no clock** (Sep): reset to 0 (a pour, an overturn, stirring), X goes to 0 with it. Where a landing makes the age grow, X stays, capped at what the
+   new overlap can have used. A `SETTLED` link has no front: its layers react mixed, as today.
+5. A cell with a profile of its own (Stage 1041, its design now with the user) is read through the same call, `parts(cell)`: shares of volume and concentrations at
+   the shape's points, which hold nothing. Sep will offer it.
+6. Equilibria, and two reactions sharing a species, are later stages, each measured first in this way.
