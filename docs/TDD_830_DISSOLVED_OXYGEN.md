@@ -72,6 +72,10 @@ Every vessel with water under air now holds some 8 to 9 mg/L of it, so the state
   quantum in each of its two layers gives. The counts do stand evenly (65,209, 65,235, 65,260 ... 65,814 down 32 layers). The other sedimentation tests
   now spin under nitrogen, SD1 as it was; no test holds oxygen in a spun tube.
 
+- **A bubble under water is not at rest in air** (`capillary: a tube of air lying under water`, found 2026-12-23: the commit gate had left it out). In 300
+  steps one quantum of the bubble's oxygen dissolves and water enters at both mouths for the 2.4e-5 uL it leaves: 18 crossings, the limit 6. Under nitrogen
+  alone 4. The test is held under nitrogen, its limits as they were; in air all but that count is held, and the count is printed.
+
 ## 3. Next
 
 Iron oxidised at the lesser of oxygen's transport to it and the surface rate NISTIR 90-4266 measured in still aerated NaCl
