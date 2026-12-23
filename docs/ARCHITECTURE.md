@@ -1598,6 +1598,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 969, `docs/TDD_969_HOLD_SAYS_UNCOMPARED.md`) `tools/check_pace.py` `hold()`: what was not compared is named and fails.
 - (Stage 974, `docs/TDD_974_MAIN_OWN_FLOORS.md`) `check_pace.py --update --beside`: a floor as dear as main's tip's is main's own; `land.py` `PACE_MAIN`, `floor_failed`; `train.py` `main_tool`, `main_floors`, `floors_beside`, `FLOOR_HINT`.
 - (Stage 991, `docs/TDD_991_WON_BACK_WHOLE.md`) `tools/main_holds.py` `won_back`, BACK: a pace alarm held to the tip before it; `check_pace.py` hold's figures line.
+- (Stage 1005, `docs/TDD_1005_CCACHE_ROOM.md`) `native/CMakeLists.txt`: the shared ccache 80G, its size in its ccache.conf.
 - (Stage 1020, `docs/TDD_1020_SIGNED_BY_RULE.md`) `tools/auto_sign.py`: routine tooling stages signed by rule at the ask.
 - (Stage 1030, `docs/TDD_1030_HIDDEN_RUNS_SILENT.md`) `tools/quiet_godot.py`: a GPU run is silent (`--audio-driver Dummy`; `GPU_AUDIO=1`: heard).
 - (Stage 1015, `docs/TDD_1015_CITED_RUNS_CHECKED.md`) `tools/ask_runs.py`: a cited gate run's reach, said in the ask.
