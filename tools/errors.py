@@ -16,7 +16,8 @@ nothing). Kinds:
                   tip moved (Stage 874): the gate on the tip it moved to judges that train
   run_long        a run under way past its workflow's bound (LONG_MIN), or a job of one past JOB_LONG_MIN
   main_red        a verification of main's failed (its newest finished run, or a job of one still going)
-  main_unverified a verification of main's that has finished no run for longer than FINISH_H
+  main_unverified a verification of main's that has finished no run for longer than FINISH_H,
+                  or (LAND_FINISH_H) none that judges a land for so long after it
   main_hold       main's own holds (pace, carry) failed after a land
   out_of_queue    a branch the train left out, not queued again
   held_in_queue   a queued branch the conductor holds because a stage under it is not queued itself, for HELD_S
@@ -25,6 +26,7 @@ nothing). Kinds:
   conductor_down  branches queued and the conductor's log still for CONDUCTOR_S
   alarm_open      an alarm the Inbox has not answered in ALARM_OPEN_S
   disk_low        less than DISK_LOW_GB free on the disk the worktrees and caches are on
+  local_overrun   a run that holds the Mac OVERRUN_S past its estimate and OVERRUN_X times it
   local_hung      a run waiting LOCAL_HUNG_S for the Mac's slots, neither queued nor running (2026-12-22: 8 h 39 min)
   slots_refused   REFUSED_MOST runs or more refused the Mac's slots in the last hour
   session_stuck   an idle session nothing will wake (tools/stuck.py)
@@ -70,6 +72,7 @@ LONG_MIN = {"stage": 90, "preland": 75, "main": 90, "remote": 120, "impact": 360
 JOB_LONG_MIN = {"stage": 45, "preland": 45, "main": 45}   # a job itself (the Godot suite's hangs, 2026-12-22)
 JOBS_READ = 12               # runs whose jobs one read asks for, at most
 FINISH_H = {"verify-main": 12, "smooth": 30, "impact": 60, "platforms": 14}
+LAND_FINISH_H = {"main": 2}  # (Stage 935) a workflow each land starts: a land no finished run judges for longer than this
 HELD_S = 0.5 * HOUR          # (Stage 916) a branch held in the queue for a stage under it that nobody has queued
 SIGNED_IDLE_S = 1 * HOUR
 SIGNED_OLD_S = 24 * HOUR
@@ -78,7 +81,10 @@ STALL_S = 2 * HOUR
 CONDUCTOR_S = 15 * MIN
 ALARM_OPEN_S = 30 * MIN
 REFUSED_MOST = 100
+COMES_BACK = ("held_in_queue",)  # (Stage 954) kinds whose mark goes and comes with the conductor's own rounds
 LOCAL_HUNG_S = 30 * MIN
+OVERRUN_S = 15 * MIN          # (Stage 943) past its estimate by so much, and
+OVERRUN_X = 5                 # so many times it
 REPOSITORY = "chem-game-v2"  # (Stage 885) the main checkout's folder
 DISK_LOW_GB = 50             # (Stage 874; the inbox, 2026-12-23: 2.4 GB of 927 were left, seen by chance)
 SOURCE_S = 30 * MIN
@@ -88,7 +94,7 @@ READ_EVERY_S = 150.0
 GONE_READS = 2
 BLOCKS = ("land_stalled", "conductor_down", "main_red", "main_hold", "disk_low")   # the Inbox is told at once
 TOOL_OWNER = {"train_failed": "Flow", "land_stalled": "Flow", "conductor_down": "Flow", "gate_loop": "Flow",
-              "main_unverified": "Flow", "slots_refused": "Dev", "local_hung": "Dev", "alarm_open": "Inbox", "source_unread": "Watch"}
+              "main_unverified": "Flow", "slots_refused": "Dev", "local_hung": "Dev", "local_overrun": "?", "alarm_open": "Inbox", "source_unread": "Watch"}
 MAIN_WORKFLOWS = ("main", "verify-main", "smooth", "platforms")  # (Stage 893: Windows, Linux, the web)
 RENAMED = {"dev-cycle": "Dev", "smooth": "Screen", "mod": "Pack", "haze": "Wall", "dense": "Sep", "plumes": "Torch"}
 
@@ -117,8 +123,9 @@ def ago(s):
 	return f"{s / MIN:.0f} min" if s < 90 * MIN else f"{s / HOUR:.1f} h"
 
 
-def error(kind, at, what, owner="", url=""):
-	return {"kind": kind, "at": at, "what": what, "owner": owner or TOOL_OWNER.get(kind, "?"), "url": url}
+def error(kind, at, what, owner="", url="", causes=()):
+	"""CAUSES (Stage 931): what failed in it, by name, where one key stands for many things (main's holds, its runs)."""
+	return {"kind": kind, "at": at, "what": what, "owner": owner or TOOL_OWNER.get(kind, "?"), "url": url, "causes": sorted(causes)}
 
 
 # --- whose it is
@@ -209,7 +216,7 @@ def of_runs(runs, jobs_of, now, own, landed=(), early=()):
 			fin = [r for r in rs if done(r)]
 			if fin and fin[0]["conclusion"] != "success":
 				out[f"main_red:{wf}"] = error("main_red", iso_s(fin[0]["updatedAt"]), f"main's {wf} failed at "
-				    f"{fin[0]['headSha'][:9]}", "?", fin[0]["url"])
+				    f"{fin[0]['headSha'][:9]}", "?", fin[0]["url"], [fin[0]["url"]])
 		if wf in FINISH_H and ref == "main":
 			last = max([iso_s(r["updatedAt"]) for r in rs if done(r)], default=0)
 			if now - last > FINISH_H[wf] * HOUR:
@@ -217,6 +224,14 @@ def of_runs(runs, jobs_of, now, own, landed=(), early=()):
 				out[f"main_unverified:{wf}"] = error("main_unverified", last + FINISH_H[wf] * HOUR if last else now,
 				    f"main's {wf} has finished no run {'for ' + ago(now - last) if last else 'among those read'} "
 				    f"({n} cancelled since)", url=rs[0]["url"])
+		if wf in LAND_FINISH_H and ref == "main":  # (Stage 935) by the runs begun since the last that finished, so a night with no land is none
+			began = max([iso_s(r["createdAt"]) for r in rs if done(r)], default=0)
+			later = [r for r in rs if iso_s(r["createdAt"]) > began]
+			first = min([iso_s(r["createdAt"]) for r in later], default=now)
+			if now - first > LAND_FINISH_H[wf] * HOUR:
+				n = sum(1 for r in later if r.get("conclusion") == "cancelled")
+				out[f"main_unverified:{wf}"] = error("main_unverified", first + LAND_FINISH_H[wf] * HOUR, f"main's own gate has judged no "
+				    f"land for {ago(now - first)}: {len(later)} runs begun since the last that finished, {n} of them cancelled", "Gate", later[0]["url"])
 		if wf == "preland" and ref.startswith("land/train"):
 			fin = [r for r in rs if done(r)]
 			if fin and fin[0]["conclusion"] != "success" and now - iso_s(fin[0]["updatedAt"]) < RUN_OLD_S:
@@ -243,7 +258,8 @@ def of_runs(runs, jobs_of, now, own, landed=(), early=()):
 					    f"({ref}) has failed jobs, its run still {r['status']} ({len(wait)} jobs waiting): {names}", url=r["url"])
 				else:
 					out[f"main_red:{wf}"] = error("main_red", first, f"main's {wf} has failed jobs at "
-					    f"{r['headSha'][:9]}, its run still {r['status']}: {names}", "?", r["url"])
+					    f"{r['headSha'][:9]}, its run still {r['status']}: {names}", "?", r["url"],
+					    [r["url"]] + [re.sub(r" \(\d+\)$", "", j["name"]) for j in red if "verdict" not in j["name"]])
 			slow = [j for j in js if j.get("status") == "in_progress" and j.get("started_at")
 			        and (now - iso_s(j["started_at"])) / MIN > JOB_LONG_MIN.get(wf, 1e9)]
 			if age > bound or slow:
@@ -320,12 +336,20 @@ def etime_s(t):
 	return n + 86400 * int(days or 0)
 
 
-def of_machine(holds, refusals, stuck, now, waits=(), free_gb=None):
+def overruns(holders, now):
+	"""(Stage 943) The runs that hold the Mac's slots far past their estimate: [(holder, seconds held)] of HOLDERS (slots.py's,
+	each with its estimate; one with none is not judged)."""
+	return [(h, now - h["started"]) for h in holders if h.get("estimate") and h.get("started")
+	        and now - h["started"] > max(h["estimate"] + OVERRUN_S, OVERRUN_X * h["estimate"])]
+
+
+def of_machine(holds, refusals, stuck, now, waits=(), free_gb=None, over=()):
 	"""The Mac: main's holds after a land, the slots' refusals (their times), the sessions nothing will wake."""
 	out = {}
 	if holds.get("failed"):
 		out["main_hold"] = error("main_hold", holds.get("at", now), f"main's {', '.join(holds['failed'])} hold failed at "
-		    f"{str(holds.get('sha'))[:9]} (verify/holds.log)", "?")
+		    f"{str(holds.get('sha'))[:9]} (verify/holds.log)", "?", causes=[f"{c} {r:.2f}" if r else c for c, r in
+		    ((holds.get("asked") or {}).get("causes") or {}).items()])  # (Stage 868: a figure stays as asked until it is worse)
 	recent = [t for t in refusals if now - t < HOUR]
 	if len(recent) >= REFUSED_MOST:
 		out["slots_refused"] = error("slots_refused", sorted(recent)[REFUSED_MOST - 1], f"{len(recent)} runs refused the Mac's "
@@ -333,6 +357,9 @@ def of_machine(holds, refusals, stuck, now, waits=(), free_gb=None):
 	for pid, s, name in waits:
 		out[f"local_hung:{pid}"] = error("local_hung", now - s, f"pid {pid} ({name}) waits for the Mac's slots for {ago(s)}, "
 		    "in no queue: it never starts (lsof -a -p PID -d cwd: whose)")
+	for h, s in over:
+		out[f"local_overrun:{h['pid']}"] = error("local_overrun", now - s, f"pid {h['pid']} ({h['name'][:90]}, {h.get('worktree') or 'its worktree: lsof -a -p PID -d cwd'}) "
+		    f"holds {h.get('slots') or 'a place beside the'} of the Mac's slots for {ago(s)}, its estimate {ago(h['estimate'])}: is it wanted?")
 	if free_gb is not None and free_gb < DISK_LOW_GB:
 		out["disk_low"] = error("disk_low", now, f"the Mac's disk has {free_gb:.0f} GB free (under {DISK_LOW_GB}): "
 		    "tools/worktrees.py list says what its landed worktrees hold; prune them on the Inbox's yes", "Watch")
@@ -347,7 +374,7 @@ def gh_runs():
 	import ci
 	fields = "databaseId,workflowName,headBranch,headSha,status,conclusion,createdAt,updatedAt,url,displayTitle"
 	got = {}
-	asks = [["--limit", str(RUNS_READ)]] + [["--workflow", f"{w}.yml", "--branch", "main", "--limit", "60"] for w in FINISH_H] \
+	asks = [["--limit", str(RUNS_READ)]] + [["--workflow", f"{w}.yml", "--branch", "main", "--limit", "60"] for w in (*FINISH_H, *LAND_FINISH_H)] \
 		+ [["--status", s, "--limit", "100"] for s in ("queued", "in_progress")]  # one queued since the morning is past the 200
 	with concurrent.futures.ThreadPoolExecutor(len(asks)) as pool:  # (each may wait its turn at the shared reader)
 		for rows in pool.map(lambda a: json.loads(ci.gh("run", "list", *a, "--json", fields)), asks):
@@ -369,6 +396,15 @@ def lines_of(path, most=4 << 20):
 	for row in rows:
 		with contextlib.suppress(ValueError):
 			got.append(json.loads(row))
+	return got
+
+
+def local_holders():
+	import slots
+	got = slots.with_estimates(slots.Slots().holders(), slots.history())
+	for h in got:
+		cwd = subprocess.run(["lsof", "-a", "-p", str(h["pid"]), "-d", "cwd", "-Fn"], capture_output=True, text=True).stdout
+		h["worktree"] = (re.search(r"/worktrees/([^/\n]+)", cwd) or [0, ""])[1]
 	return got
 
 
@@ -428,14 +464,15 @@ def gather(now):
 	source("land", None, lambda: of_land(queue, {b: s for b, s in states.items() if b not in landed}, news, os.path.getmtime(log), now, own))
 	source("inbox", None, lambda: of_inbox(inbox.requests(), load(os.path.join(d, "alarms.json"), {}), queue, states, landed, now, own))
 	source("machine", None, lambda: of_machine(load(os.path.join(c, "verify", "holds.json"), {}),
-	       [h["at"] for h in lines_of(os.path.join(c, "slots", "history.jsonl")) if h.get("rc") == 75 and h.get("at")], stuck.stuck(now), now, local_waits(c), shutil.disk_usage(c).free / 2**30))
+	       [h["at"] for h in lines_of(os.path.join(c, "slots", "history.jsonl")) if h.get("rc") == 75 and h.get("at")], stuck.stuck(now), now, local_waits(c), shutil.disk_usage(c).free / 2**30,
+	       overruns(local_holders(), now)))
 	return one_cause(out), read
 
 
 SOURCE_OF = {"gate_failed": "github", "remote_failed": "github", "gate_loop": "github", "train_failed": "github", "run_long": "github",
              "main_red": "github", "main_unverified": "github", "out_of_queue": "land", "held_in_queue": "land", "land_stalled": "land",
              "conductor_down": "land", "signed_idle": "inbox", "alarm_open": "inbox", "main_hold": "machine",
-             "slots_refused": "machine", "disk_low": "machine", "local_hung": "machine", "session_stuck": "machine"}
+             "slots_refused": "machine", "disk_low": "machine", "local_hung": "machine", "local_overrun": "machine", "session_stuck": "machine"}
 
 
 # --- the ledger
@@ -448,16 +485,26 @@ def merge(led, found, read, now):
 			found = {**found, f"source_unread:{s}": error("source_unread", since, f"the ledger's {s} not read: {read[s]}")}
 	op, closed = led.setdefault("open", {}), []
 	for k, e in found.items():
-		h = op.setdefault(k, {"seen": now, "state": "new"})
+		was = led.get("was", {}).pop(k, None)  # (Stage 954) held again, in the same words, within the wait it was acknowledged for
+		h = op.setdefault(k, was if was and was["what"] == e["what"] and now < was.get("wait_until", 0) else {"seen": now, "state": "new"})
 		owner = h["owner"] if h.get("owner_said") or (e["owner"] == "?" and h.get("owner")) else e["owner"]
 		h.update(kind=e["kind"], at=min(e["at"], h.get("at", e["at"])), what=e["what"], url=e["url"], owner=owner, gone=0)
+		h["causes"] = e.get("causes", [])
+		# (Stage 931) said or acknowledged with the causes it had then: one more is a new error under the same key
+		fresh = [c for c in h["causes"] if c not in h.setdefault("known", h["causes"])] if h["state"] != "new" else []
+		if fresh:
+			h.update(state="new", wait_until=0, note="NEW IN IT: " + ", ".join(fresh)[:200])
+			h.pop("escalated", None)
 	for k in list(op):
 		h = op[k]
 		if k in found or h["kind"] == "reported" or read.get(SOURCE_OF.get(h["kind"], "")):
 			continue
 		h["gone"] = h.get("gone", 0) + 1
 		if h["gone"] >= GONE_READS:
+			if h["kind"] in COMES_BACK and now < h.get("wait_until", 0):
+				led.setdefault("was", {})[k] = h
 			closed.append(dict(op.pop(k), key=k, fixed=now))
+	led["was"] = {k: h for k, h in led.get("was", {}).items() if now < h.get("wait_until", 0)}
 	led["unread"], led["read_at"] = unread, now
 	return closed
 
@@ -626,7 +673,9 @@ def main(argv):
 			h.setdefault("told", now)
 		elif args.cmd == "owner":
 			h.update(owner=args.who, owner_said=True)
-		elif args.cmd == "fixed":
+		if args.cmd in ("told", "ack", "escalated"):
+			h["known"] = sorted({*h.get("known", []), *h.get("causes", [])})  # (Stage 931)
+		if args.cmd == "fixed":
 			led["_closed"] = [dict(led["open"].pop(k), key=k, fixed=now, note=args.note)]
 		print(f"{k}: {args.cmd}")
 	return 0
@@ -688,6 +737,10 @@ def self_test():
 	vm = [run("verify-main", "main", "success", 200, 100), run("verify-main", "main", "", 90, status="in_progress")]
 	fires("main_red", R(vm, [job("long (0)", "completed", "failure"), job("asan (1)", "queued")]), R(vm, [job("asan (1)", "queued")]))
 	old = run("verify-main", "main", "success", 1000, 900)
+	lands = [run("main", "main", "cancelled", m) for m in (20, 50, 90, 130)]  # (Stage 935) each replaced by the next land's
+	going = [run("main", "main", "", 65, status="in_progress")]
+	fires("main_unverified", R([run("main", "main", "success", 200, 150)] + lands + going), R([run("main", "main", "success", 200, 150)] + lands[:3] + going),
+	      R([run("main", "main", "success", 600, 560)]), R(lands + [run("main", "main", "success", 15, 1)]))
 	fires("main_unverified", R([old] + [run("verify-main", "main", "cancelled", 20 * i) for i in range(1, 34)]),
 	      R([old, run("verify-main", "main", "success", 300, 100)]))
 	q = [{"branch": "stage-1", "at": now - 5 * HOUR}]
@@ -719,6 +772,11 @@ def self_test():
 	assert hung(ps, {"4"}) == [(1, 9000, "core")], "not one running (2), queued (4), just asked (5) or a shell's words (6)"
 	assert etime_s("08:39:16") == 31156 and etime_s("1-00:00:05") == 86405 and etime_s("02:03") == 123
 	fires("local_hung", of_machine({}, [], [], now, [(1, 9000, "core")]), of_machine({}, [], [], now, []))
+	# (Stage 943) this day's two filters too wide, for 17 s and for 3 s; a long one within its own, one a little over, one with no estimate
+	held = lambda s, e: overruns([{"pid": 7, "name": "lab_tests -tc=*wall*", "slots": 2, "started": now - s, "estimate": e}], now)
+	fires("local_overrun", of_machine({}, [], [], now, over=held(6000, 17)), of_machine({}, [], [], now, over=held(6000, 5400)),
+	      of_machine({}, [], [], now, over=held(600, 17)), of_machine({}, [], [], now, over=held(6000, None)))
+	fires("local_overrun", of_machine({}, [], [], now, over=held(2057, 3)))
 	fires("session_stuck", of_machine({}, [], [("Wall", "idle 40 min")], now))
 
 	# whose: the status line first, then the claim, its worktree's name read as its session's
@@ -756,6 +814,24 @@ def self_test():
 	assert not led["open"] and measures(closed[1:])["detect"] == (1, 660, 660) and measures(closed[1:])["fixed"][1] == 3663
 	held = dict(h, acked=now, wait_until=now + 5 * HOUR)
 	assert not next_of(held, now + 4 * HOUR)[1] and next_of(held, now + 6 * HOUR)[1], "ack --hours: not due before"
+	# (Stage 931) one key, many causes: acknowledged for hours with one, it is due again with another, and not with the same
+	hold = lambda **c: {"main_hold": of_machine({"failed": ["pace"], "sha": "abc", "at": now, "asked": {"causes": c}}, [], [], now)["main_hold"]}
+	led, ok2 = {}, {"machine": ""}
+	merge(led, hold(vapour=1.63), ok2, now)
+	h = led["open"]["main_hold"]
+	assert h["causes"] == ["vapour 1.63"]
+	h.update(state="acked", acked=now, told=now, escalated=now, wait_until=now + 8 * HOUR, known=h["causes"])
+	merge(led, hold(vapour=1.63), ok2, now + 60)
+	assert not next_of(h, now + 60)[1], "the same cause: still acknowledged"
+	merge(led, hold(vapour=1.63, battery=3.07), ok2, now + 120)
+	assert next_of(h, now + 120)[1] and h["state"] == "new" and "battery 3.07" in h["note"] and "vapour" not in h["note"]
+	h.update(state="acked", acked=now, escalated=now, wait_until=now + 8 * HOUR, known=["battery 3.07", "vapour 1.63"])
+	merge(led, hold(battery=3.07), ok2, now + 180)
+	assert not next_of(h, now + 180)[1], "one cause fewer: nothing new"
+	led = {"open": {"main_hold": dict(hold(beer=1.4)["main_hold"], seen=now, state="acked", acked=now, escalated=now)}}
+	led["open"]["main_hold"].pop("causes")
+	merge(led, hold(beer=1.4), ok2, now + 60)
+	assert led["open"]["main_hold"]["state"] == "acked", "acknowledged before this stage: its causes now are the known ones"
 	# what blocks every land goes to the Inbox at once, told or not
 	b = dict(error("land_stalled", now, "w"), seen=now, state="told", told=now)
 	assert next_of(b, now) == ("tell the Inbox at once", True) and not next_of(dict(b, escalated=now), now)[1]
@@ -768,6 +844,17 @@ def self_test():
 	k = reported(led, "main: alum's parts", "Watch", False, now)
 	led["open"][k].update(state="acked", owner="Mishap")
 	assert reported(led, "main: alum's parts", "Watch", True, now + 5) == k and len(led["open"]) == 1
+	# (Stage 954) a branch held, acknowledged, its mark gone for a round and back: still acknowledged; held on another stage, or
+	# past its wait: new; another kind that comes back is new
+	def back(kind="held_in_queue", what="held: Stage 675", after=600):
+		l = {}
+		merge(l, {"x": error(kind, now, "held: Stage 675")}, ok, now)
+		l["open"]["x"].update(state="acked", told=now, acked=now, wait_until=now + HOUR)
+		gone = [c for i in range(GONE_READS) for c in merge(l, {}, ok, now + 60 + i)]
+		assert len(gone) == 1 and not l["open"]
+		merge(l, {"x": error(kind, now + after, what)}, ok, now + after)
+		return l["open"]["x"]["state"]
+	assert (back(), back(what="held: Stage 693"), back(after=2 * HOUR), back(kind="main_red")) == ("acked", "new", "new", "new")
 	assert (led["open"][k]["owner"], led["open"][k]["state"], led["open"][k]["blocks"], led["open"][k]["at"]) == ("Mishap", "acked", True, now)
 	assert reported(led, "another", "Watch", False, now) != k and len(led["open"]) == 2
 	led["open"].pop(k)

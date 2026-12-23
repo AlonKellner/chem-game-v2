@@ -4,7 +4,7 @@
 namespace chem::excess {
 
 std::span<const Model *const> models() {
-	static const std::array<const Model *, 4> all{ &pitzer(), &nrtl(), &born(), &redlich_kister() };
+	static const std::array<const Model *, 5> all{ &pitzer(), &nrtl(), &born(), &redlich_kister(), &neutral() }; // (Stage 850: the neutral solutes' last)
 	return all;
 }
 

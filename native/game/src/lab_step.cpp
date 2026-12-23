@@ -242,7 +242,7 @@ auto Lab::Impl::detect(bool quiet) -> void {
 		// room is small, so heat raises it along its saturation and little goes to steam)
 		const bool going = water < water_g[i] - 1e-5;
 		water_g[i] = water;
-		const bool hot = sealed(x) ? steam_share >= 0.97 && going : kelvin_now >= 273.15 + 99.5;
+		const bool hot = sealed(x) ? steam_share >= 0.97 && going : kelvin_now >= 273.15 + 99.5 && !x.bump_held; // (Stage 802: held over its boil, not boiling)
 		const bool cooled = sealed(x) ? steam_share < 0.95 || !going : kelvin_now < 273.15 + 99.0;
 		if (!boiling[i] && water >= 0.05 && hot) {
 			boiling[i] = 1;
@@ -714,6 +714,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 		}
 	}
 	swell_liquids(); // (Stage 768: from the steam this step's floors boiled off)
+	bump_liquids(); // (Stage 802: a liquid with no nucleus held from boiling in its bulk, or let go)
 	if (!trials.empty()) {
 		run_trials();
 	}
