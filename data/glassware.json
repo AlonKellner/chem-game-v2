@@ -5,6 +5,7 @@
 	"rest_gap_mm": 0.2,
 	"square_mm": 34.04255319148936,
 	"burst_kpa": 200,
+	"stir_bar": {"note": "(Stage 697) the bar a stirred vessel turns: its length, mm, and the most of the vessel's width it may be (a longer one is taken that long)", "length_mm": 25, "most_of_width": 0.6},
 	"cake_dewatering": {"breakthrough": 4.6, "pore_index": 5, "irreducible": 0.155, "irreducible_coefficient": 0.031, "irreducible_power": -0.49, "capillary_least": 1e-5, "capillary_most": 0.14},
 	"tubing": {"note": "(Stage 79) the tube that joins two syringes' nozzles (GAME_SPEC §6, Pistons): ordinary silicone tubing, its bore and length (design, the user's choice: 4 mm)", "bore_mm": 4, "length_mm": 300},
 	"glass_tubing": {"note": "(Stage 97) rigid glass tubing laid on the bench (GAME_SPEC §13, Glass tubing): its bore and wall, the radius of its bends about their centre-line, and how far along itself a bridge runs for each layer of the picture it crosses toward the eye (design)", "bore_mm": 4, "wall_mm": 1, "bend_mm": 8, "bridge_mm": 30,

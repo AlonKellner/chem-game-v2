@@ -18,6 +18,7 @@
 #include <sstream>
 #include <string>
 
+#include "reach.hpp"
 namespace {
 
 std::string read(const std::string &relative) {
@@ -477,8 +478,8 @@ TEST_CASE("pour: a vessel set upside down is drawn upside down over what it pour
 	}
 	ui->frame(0.0);
 	float ax = 0, ay = 0, fx = 0, fy = 0;
-	REQUIRE(ui->locate("item:acid", ax, ay));
-	REQUIRE(ui->locate("item:flask", fx, fy));
+	REQUIRE(reach::locate(*ui, "item:acid", ax, ay));
+	REQUIRE(reach::locate(*ui, "item:flask", fx, fy));
 	CHECK(ax == doctest::Approx(fx).epsilon(0.01)); // over it
 	CHECK(ay < fy);
 	const lab::OpticsScene &scene = ui->optics();

@@ -86,6 +86,7 @@ auto Lab::Impl::start_pour(int thing, int over, bool inverted, std::string &why)
 	x.owed_m3 = x.drips_m3_s = x.streams_m3_s = 0.0;
 	x.owed_began = -1;
 	forget(x.id, "cap"); // the cap it has now is another control (Stage 28)
+	warn_pour_shock(x, t); // (Stage 714) warned, never refused
 	return true;
 }
 
@@ -1738,6 +1739,11 @@ auto Lab::Impl::set_stirring() -> void {
 				// what the turning dissipates, which mixes a layered column as far as it pays (§6, Stage 49), its
 				// suspension's solids too (Stage 316: what lifts them)
 				world().set_stirring(x.cell, (x.swirl > 0.0 ? mean / SWIRL_SECONDS : 0.0) + shakes);
+				// (Stage 697, GAME_SPEC §6 Blending) what turns it: its stir bar, no longer than its share of the floor's width
+				// (data/glassware.json, stir_bar); shaken alone, the vessel whole (0: the column's own width)
+				const double floor_cm = g != nullptr ? 2.0 * g->radius_inside(g->floor + 0.1) : 0.0;
+				const double bar_cm = floor_cm > 0.0 ? std::min(glass::stir_bar_cm(), glass::stir_bar_most_of_width() * floor_cm) : glass::stir_bar_cm();
+				world().set_stirrer(x.cell, x.swirl > 0.0 ? bar_cm / 100.0 : 0.0);
 				gives = x.swirl / SWIRL_SECONDS + shakes;
 			}
 		}

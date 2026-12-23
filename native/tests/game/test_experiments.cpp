@@ -10,6 +10,7 @@
 #include <nlohmann/json.hpp>
 
 #include "pupil.hpp"
+#include "reach.hpp"
 
 #include <map>
 #include <optional>
@@ -109,10 +110,10 @@ TEST_CASE("tutorial: the switch is the player's in the part editor too, and debu
 	p.drag("drawer:monitor", "square:1,1");
 	p.drag("sense:monitor1", "item:flask");
 	float x = 0, y = 0;
-	REQUIRE(p.ui->locate("edit:cancel", x, y));
+	REQUIRE(reach::locate(*p.ui, "edit:cancel", x, y));
 	p.click("tutorial:strict");
 	CHECK(p.ui->strict());
-	REQUIRE(p.ui->locate("edit:cancel", x, y)); // the editor stays open
+	REQUIRE(reach::locate(*p.ui, "edit:cancel", x, y)); // the editor stays open
 	p.click("tutorial:strict");
 	p.click("edit:cancel");
 	// debug's single step, refused strict while the clock waits, is taken free

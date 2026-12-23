@@ -89,8 +89,10 @@ inline constexpr int MAX_BODIES = 256;
 // (1 - rho / rho_room: a cold wall's negative), how thick it grows (half widths at one half width from where it
 // begins, as the quarter power of the height), and its outside's radius at its top (a share of its half width); a
 // vessel's S_WHERE's y its outside's radius at its foot (its plume begins at its top, or a cold one's at its foot).
-inline constexpr int SHIMMER_VEC = 11, SOURCE_BASE = 12, SOURCE_VECS = 5, SOURCES_MOST = 8;
-inline constexpr int S_RECT = 0, S_PLUME = 1, S_MORE = 2, S_WHERE = 3, S_SIDE = 4;
+// (Stage 706) S_TINT the aid's (a mouth's gas, GAME_SPEC §12.5): its colour, and its opacity a unit of its column of
+// index (none: 0)
+inline constexpr int SHIMMER_VEC = 11, SOURCE_BASE = 12, SOURCE_VECS = 6, SOURCES_MOST = 8;
+inline constexpr int S_RECT = 0, S_PLUME = 1, S_MORE = 2, S_WHERE = 3, S_SIDE = 4, S_TINT = 5;
 inline constexpr int HEADER_VECS = SOURCE_BASE + SOURCES_MOST * SOURCE_VECS; // (the sixth's w, Stage 61: where the wall behind glass begins in the wall's table)
 inline constexpr double FACE_X = 131072.0, FACE_STRIDE = 65536.0, FACE_Y = 131072.0;
 inline constexpr int BODY_VECS = 12; // (Stage 159: its vec4 8, a vessel's bubble plume; Stage 233: 9 and 10, its bubbles drawn; Stage 316: 11, its flocs)
@@ -116,8 +118,10 @@ inline constexpr int FIELD_BLOCKS = 7;
 // round them) reach into it, in painting order, the nearest the eye last: its count and up to GRID_SLOTS
 // bodies, in GRID_VECS vec4s. A pixel looks at its square's bodies alone. Where more reach in, the nearest are
 // kept (Stage 26: fifteen, not seven: two signal parts side by side, each a face, a lamp and ports, straddle
-// one square of the screen, and the first of them were left out, half a part unseen).
-inline constexpr int GRID_SQUARE = 40, GRID_COLS = 48, GRID_ROWS = 27, GRID_SLOTS = 15, GRID_VECS = 4;
+// one square of the screen, and the first of them were left out, half a part unseen; Stage 740: thirty-one, not fifteen: at
+// a near view a square is 135 px, and a pipette's falling stream, 16 pieces in one square, left the flask behind it out, its
+// glass gone for three seconds. A pixel reads only as many as its square lists).
+inline constexpr int GRID_SQUARE = 40, GRID_COLS = 48, GRID_ROWS = 27, GRID_SLOTS = 31, GRID_VECS = 8;
 inline constexpr int GRID_BASE = HEADER_VECS + MAX_BODIES * BODY_VECS;
 // (Stage 518, GAME_SPEC §12.3 "Where a beam's rays flew") After the squares: where bodies moved between the scene before and
 // this one, a box on the screen (x0, y0, x1, y1; x1 under x0: nowhere); whether only bodies of the nearest layer did (what
@@ -584,6 +588,7 @@ struct OpticsBody {
 	// lab/shimmer.hpp's Shape::slots gives it (the header's SOURCE_BASE: S_PLUME, S_MORE, S_WHERE's y to w, S_SIDE's y and
 	// z; all 0: none): on a flame's first body, or a vessel's
 	std::array<double, 15> shimmer{};
+	std::array<double, 4> shimmer_tint{}; // (Stage 706) the aid's (S_TINT: lab/shimmer.hpp's Shape::tint; none: 0)
 	// (Stage 313) what it gives off by heat (Kirchhoff, GAME_SPEC §12.4): an emitter's light (a flame's soot: a multiple
 	// of the room's light a pixel of path, as `light` is), which it absorbs over Planck's law at its `kelvin` and emits
 	// by that law (so it darkens what is behind it as much as it emits)
@@ -1296,6 +1301,10 @@ std::string check_O43(const OpticsScene &drawn, const OpticsScene &there);
 // holds no liquid lays its liquid's level and vortex (its lie's 15 to 18, 20 and 21) as 0, as no ray reads them, so that
 // they tell no change (its content's tag, the rows it changed on). "" when it holds.
 std::string check_O52(const OpticsScene &scene);
+// O53, what stands before the eye is met (GAME_SPEC §18, Stage 652): of the rays aimed at the middle of a vessel (its upright
+// middle, a point at each of nine heights, 550 nm) where no other but its complex's stands in the way, at least half meet it (seen through
+// what it stands in, where its light is bent: some ray of that height does), by the pass's tracer and the truth's, whatever order the bodies were given in (`asked`: how many vessels had rays to judge). "" when it holds.
+std::string check_O53(const OpticsScene &scene, int *asked = nullptr);
 // O49, a slight move of the rays is taken up once by each tile, in its turn (GAME_SPEC §18, Stage 564): between two scenes
 // in which only liquids' indices moved, each by less than OPTICS_BENT_TURN_PX, every `step`-th pixel of the screen is told
 // of it (path_of's shape) in the frame its tile's turn comes and in no other, none waits again before all have, and no frame

@@ -7,6 +7,7 @@
 #include "lab/optics_scene.hpp"
 #include "lab/surface.hpp"
 #include "lab/ui.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 
@@ -214,8 +215,8 @@ TEST_CASE("bath: on the screen, a tube carried over a beaker stands in it by the
 	auto ui = lab::Ui::open(bench(150.0), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	float tx = 0, ty = 0, bx = 0, by = 0;
-	REQUIRE(ui->locate("item:tube", tx, ty));
-	REQUIRE(ui->locate("item:beaker", bx, by));
+	REQUIRE(reach::locate(*ui, "item:tube", tx, ty));
+	REQUIRE(reach::locate(*ui, "item:beaker", bx, by));
 	ui->pointer(tx, ty, true); // picked up
 	ui->pointer(tx, ty, false);
 	for (int k = 1; k <= 20; ++k) {
@@ -225,7 +226,7 @@ TEST_CASE("bath: on the screen, a tube carried over a beaker stands in it by the
 	ui->pointer(bx, by, true, lab::Ui::ModRight); // the menu
 	ui->pointer(bx, by, false, lab::Ui::ModRight);
 	float sx = 0, sy = 0;
-	REQUIRE(ui->locate("panel:stand", sx, sy));
+	REQUIRE(reach::locate(*ui, "panel:stand", sx, sy));
 	ui->pointer(sx, sy, true);
 	ui->pointer(sx, sy, false);
 	ui->frame(1.0 / 60.0);
@@ -237,7 +238,7 @@ TEST_CASE("bath: on the screen, a tube carried over a beaker stands in it by the
 	CHECK(tube.stands_in == "beaker");
 	// drawn within the beaker's width (left of its middle: the first to stand in it), at the beaker's own scale
 	float nx = 0, ny = 0;
-	REQUIRE(ui->locate("item:tube", nx, ny));
+	REQUIRE(reach::locate(*ui, "item:tube", nx, ny));
 	CHECK(nx < bx);
 	CHECK(nx > bx - 60.0f);
 	// (Stage 83) and in the optical pass, it stands in the beaker: on its layer, traced inside it
