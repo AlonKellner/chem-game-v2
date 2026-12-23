@@ -19,6 +19,7 @@ nothing). Kinds:
   main_unverified a verification of main's that has finished no run for longer than FINISH_H
   main_hold       main's own holds (pace, carry) failed after a land
   out_of_queue    a branch the train left out, not queued again
+  held_in_queue   a queued branch the conductor holds because a stage under it is not queued itself, for HELD_S
   signed_idle     a stage signed and neither queued nor landed nor left out, SIGNED_IDLE_S after
   land_stalled    branches queued and none that changes the game landed for STALL_S
   conductor_down  branches queued and the conductor's log still for CONDUCTOR_S
@@ -69,6 +70,7 @@ LONG_MIN = {"stage": 90, "preland": 75, "main": 90, "remote": 120, "impact": 360
 JOB_LONG_MIN = {"stage": 45, "preland": 45, "main": 45}   # a job itself (the Godot suite's hangs, 2026-12-22)
 JOBS_READ = 12               # runs whose jobs one read asks for, at most
 FINISH_H = {"verify-main": 12, "smooth": 30, "impact": 60, "platforms": 14}
+HELD_S = 0.5 * HOUR          # (Stage 916) a branch held in the queue for a stage under it that nobody has queued
 SIGNED_IDLE_S = 1 * HOUR
 SIGNED_OLD_S = 24 * HOUR
 OUT_OLD_S = 72 * HOUR
@@ -262,6 +264,10 @@ def of_land(queue, states, news, log_at, now, own):
 		if what in ("conflict", "records", "failed", "version", "stopped") and b not in queued and now - at < OUT_OLD_S:
 			out[f"out_of_queue:{b}:{int(at)}"] = error("out_of_queue", at, f"{b} out of the queue ({what}: "
 			    f"{(s.get('train_hint') or '')[:180]})", own(b), s.get("train_url", ""))
+		# (Stage 916) land/stage-N.json's train_held (Stage 915): 882 stood 1.3 h so, its list saying "queued"
+		held = s.get("train_held") or ""
+		if b in queued and "not queued" in held and now - s.get("train_held_at", now) > HELD_S:
+			out[f"held_in_queue:{b}"] = error("held_in_queue", s["train_held_at"] + HELD_S, f"{b} is in the queue and held: {held[:200]}", own(b))
 	if queue:
 		tooling = re.compile(r"Tooling only|Docs only|A record alone")
 		game = [n["at"] for n in news if any(not tooling.search(t) for t in (n.get("subjects") or {"": ""}).values())]
@@ -427,7 +433,7 @@ def gather(now):
 
 
 SOURCE_OF = {"gate_failed": "github", "remote_failed": "github", "gate_loop": "github", "train_failed": "github", "run_long": "github",
-             "main_red": "github", "main_unverified": "github", "out_of_queue": "land", "land_stalled": "land",
+             "main_red": "github", "main_unverified": "github", "out_of_queue": "land", "held_in_queue": "land", "land_stalled": "land",
              "conductor_down": "land", "signed_idle": "inbox", "alarm_open": "inbox", "main_hold": "machine",
              "slots_refused": "machine", "disk_low": "machine", "local_hung": "machine", "session_stuck": "machine"}
 
@@ -689,6 +695,11 @@ def self_test():
 	game = lambda h: {"at": now - h * HOUR, "stages": [8], "subjects": {"8": "a tube"}}
 	L = lambda queue=(), states={}, news=(), log=now: of_land(list(queue), states, list(news), log, now, own)
 	st = {"stage-3": {"train": "failed", "train_at": now - 60, "train_hint": "h"}}
+	under = lambda since, why="made on Stage 2, Stage 2 not queued: make land on it": {"stage-3": {
+	    "train": "queued", "train_at": now - 3 * HOUR, "train_held": why, "train_held_at": now - since}}
+	Q3 = [{"branch": "stage-3", "at": now}]
+	fires("held_in_queue", L(Q3, under(HOUR)), L(Q3, under(600)), L(Q3, under(HOUR, "made on Stage 2, not landed: waits for it")),
+	      L([], under(HOUR)), L(Q3, {"stage-3": {"train": "queued", "train_at": now - 3 * HOUR}}))
 	fires("out_of_queue", L(states=st), L([{"branch": "stage-3", "at": now}], st), L(states={"stage-3": {"train": "landed", "train_at": now}}))
 	fires("land_stalled", L(q, news=[game(3), tool]), L(q, news=[game(1), tool]), L((), news=[game(9)]))
 	fires("conductor_down", L(q, news=[game(1)], log=now - 20 * MIN), L((), log=now - 20 * MIN))
