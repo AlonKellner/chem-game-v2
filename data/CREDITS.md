@@ -9,6 +9,7 @@ The game's code is under the MIT licence. Its own data, the choices, the fits an
 
 Single measured values and the constants of a fit, cited from a publication, a standard or a maker's sheet, in the game's own arrangement; nothing of its text or figures.
 
+- `sound.json`: (Stage 733) a glass vessel's wall: borosilicate glass 3.3's Young's modulus 63 GPa, density 2230 kg/m3 and Poisson's ratio 0.20 (ISO 3585, the glass laboratory ware is made of); its modes a thin shell's, solved for each glassware size (Stage 745, glass_modes.json)
 - `sound.json`: (Stage 725) a vessel's open column of air over its liquid as a quarter-wave resonator: the speed of sound in air at 20 C, 343 m/s, and its density, 1.204 kg/m3; the end correction of an unflanged pipe's open end, 0.6133 of its radius (Levine and Schwinger 1948)
 - `sound.json`: (Stage 715) the bubble's gas and the liquid in Minnaert's pitch and Devin's damping: air's ratio of heat capacities, 1.4 (Moss et al. 2010, eq. 1, 'approximately 1.4 for air'); water's speed of sound at 20 C, 1482 m/s (Del Grosso and Mader 1972); air's thermal diffusivity at 300 K, 22.5e-6 m2/s (Incropera and DeWitt, Table A.4)
 - `sound.json`: (Stage 715) Rayleigh 1917: an empty cavity of radius R collapses under a pressure dp in 0.915 R sqrt(rho / dp)
@@ -432,6 +433,7 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `species.json`: (Stage 830) OBIGT's O2(aq) (Shock, Helgeson and Sverjensky 1989): H -2900 cal/mol, S 26.04 and Cp 56 cal/(mol K), V 30.38 cm3/mol, by 4.184
 - `smell/table.json`: (Stage 684) Nagata 2003 (Ministry of the Environment, Japan), Table 2: odour thresholds by the triangle odour bag method, ppm by volume, read at the source by hand
 - `smell/table.json`: (Stage 684) benzaldehyde, 0.2 mg/m3: OECD SIDS 1996, as Bundesgesundheitsblatt 53, 636 (2010) gives it
+- `boiling.json`: Chang's degassed water in glass, still at 105-106 C and bumping at 107-108 C (held 7 K); Steinke and Kandlikar's (2004) dissolved oxygen, nucleating early at 8.0 ppm and not at 5.4 (of 9.09 at saturation, Benson and Krause 1984: 0.74 between); water's thermal diffusivity at 100 C from IAPWS's conductivity, density and heat capacity (1.68e-7 m^2/s)
 - `boiling.json`: Zuber and Findlay's (1965) distribution parameter for a round tube (1.2); Harmathy's (1960) bubbly drift coefficient (1.53); Dumitrescu's (1943) and Davies and Taylor's (1950) slug rise coefficient (0.35)
 - `species.json`: (Stage 827) OBIGT (CHNOSZ inst/extdata/OBIGT/inorganic_aq.csv, fetched 2026-12-22; Shock and Helgeson 1988): Pb2+ Cp -12.7 cal/(mol K), V -15.6 cm3/mol; IO3- -16.2, 25.9; the heat capacities on the model's footing, less 216.35 z J/(mol K) (Stage 64)
 - `species.json`: (Stage 827) Pb2+ + n Cl- at 25 C and no ionic strength: log K 1.481, 2.225, 1.811, 0.041, Hagemann 1999, as Moog 2022 (THEREDA Journal 2022-02-01, tubaf.qucosa.de, qucosa:105466, read 2026-12-22) Table 2-2 gives them; the heats 8.7, 12, 4, 14.7695 kJ/mol, minteq.v4.dat's; on the model's own Pb2+ and Cl-

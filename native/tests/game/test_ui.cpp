@@ -650,7 +650,7 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 		// Stage 63: and water's own ions; Stage 64: and that carbon dioxide dissolved, by Henry's law, a weak acid)
 		INFO(s.species << " " << s.g << " g");
 		CHECK((s.species == "water" || s.species == "steam" || s.species == "nitrogen" || s.species == "oxygen" || s.species == "glass" ||
-				s.species == "hydrogen_ion" || s.species == "hydroxide_ion" ||
+				s.species == "hydrogen_ion" || s.species == "hydroxide_ion" || s.species == "oxygen_aq" ||
 				((s.species == "carbon_dioxide" || s.species == "carbon_dioxide_aq" || s.species == "bicarbonate_ion" || s.species == "carbonate_ion") && s.g < 1e-3)));
 	}
 	const double crystals = p.grams("flask", "copper_sulfate_pentahydrate");

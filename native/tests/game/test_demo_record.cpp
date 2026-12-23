@@ -192,7 +192,7 @@ TEST_CASE("demo: the session reproduces its golden record, its results are what 
 		const double g = row.at("g").get<double>();
 		INFO(s << ": " << g << " g");
 		const bool carbon = s == "carbon_dioxide" || s == "carbon_dioxide_aq" || s == "bicarbonate_ion" || s == "carbonate_ion";
-		CHECK((s == "water" || s == "steam" || s == "nitrogen" || s == "oxygen" || s == "glass" || s == "hydrogen_ion" || s == "hydroxide_ion" ||
+		CHECK((s == "water" || s == "steam" || s == "nitrogen" || s == "oxygen" || s == "glass" || s == "hydrogen_ion" || s == "hydroxide_ion" || s == "oxygen_aq" ||
 				(carbon && g < 1e-3)));
 		if (carbon) {
 			MESSAGE("the beaker's distillate: " << s << " " << g << " g");

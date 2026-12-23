@@ -14,6 +14,8 @@ next stage's.
 - `data/species.json` `oxygen_aq`; `data/reactions.json` `oxygen_dissolution` O2(g) -> O2(aq), a fast equilibrium with no constant of
   its own; `data/solutions.json` its diffusion coefficient. Sources: `docs/DATA_SOURCES.md`, "Dissolved oxygen (Stage 830)".
 - The rows are OBIGT's as they stand. They give Benson and Krause's dissolved oxygen within 0.5 % from 0 to 40 °C; nothing was fitted.
+- Water that a bench sets out has stood in air: it begins with the oxygen the room's air gives it at its temperature, by the same two
+  rows (inbox question 545). An item that says `boiled_out` begins with none; `salts_ph`, whose note says freshly boiled water, says so.
 - Left out (`dissolved_oxygen`, GAME_SPEC §20): salt's lowering of it, nitrogen, the hours still water takes to fill.
 
 ## 2. Reach
@@ -27,31 +29,37 @@ Every vessel with water under air now holds some 8 to 9 mg/L of it, so the state
   oxygen, which nothing else reads, it cost short plays 13 to 30 % more steps. A dissolved gas that no other reaction names is now held by its gas
   where that is beside it, and by the usual share elsewhere; `standard`, `boiling_point`, `separate` and `yield` take their old steps again. Once
   a reaction takes dissolved oxygen (rusting), the limit is back by itself.
-- `alum`, whole: 19,876 to 19,978 steps, its work 3.7 % more (4 % at 100x).
-- The other experiments (records made on GitHub's runners after the step's rule): 96, 100,793 readings shared, 80 experiments with
-  none beyond its instrument's resolution. The other sixteen, each by its furthest reading; why each one moves was not traced:
+- `alum`, whole, in instructions against Stage 827: all its work 3.2 % more, its dearest reading 2.6 % (3.2 % and 2.8 % at 100x), its steps
+  19,925 and 19,924. It was 7.4 % for a while: a rule of this stage's, which finishes a trace dissolved in a trace of liquid to its quantum by the
+  slow settling, compared the rounding with the least liquid there, so a trace of ethanol in much water set it off (365,000 of 1.2 million asked).
+  It now compares with all the liquid that dissolves; no experiment's reading moved beyond its resolution by that.
+- The experiments (records made on GitHub's runners, against Stage 827's with the same main): 100, 111,809 readings shared, 88 experiments
+  with none beyond its instrument's resolution. The other twelve, each by its furthest reading. `henry` was traced: the oxygen its CO2
+  syringe's water brings (0.21 mg) leaves for the gas, 0.26 % more of it, which is its 145.8 to 146.2 kPa; its 790 kPa is the first
+  instant, before the plunger has moved, and it stands at 101.685 kPa both ways after. The others were not traced:
 
 | Experiment | Beyond | Furthest at | Before → after | Times its resolution |
 |---|---|---|---|---|
+| `henry` | 16 | step 1: Your guess, co2 kPa | 790.565 → 740.863 | 497.0 |
 | `siphon` | 4 | step 5: Until the tubing's end, high water l g | 39.7701 → 39.6295 | 14.1 |
-| `dumas` | 10 | step 12: Out of the bath, bath uS/cm | 1.23988 → 1.15905 | 13.0 |
-| `syringes` | 18 | step 5: Push one, water_a uS/cm | 0.0523625 → 0.0550997 | 9.9 |
-| `separate` | 4 | step 9: The powder into the dish, flask water l g | 40.6937 → 40.6097 | 8.4 |
 | `triiodide` | 2 | step 23: Shut it, beaker_b water l g | 48.5577 → 48.595 | 3.7 |
-| `sedimentation_velocity` | 10 | step 5: Across the cell, cell_b uS/cm | 0.297422 → 0.302565 | 3.4 |
-| `ethanol_rises` | 18 | step 9: Its index, tube_a uS/cm | 0.224291 → 0.228062 | 3.3 |
-| `alum` | 2 | step 19: Dry on the suction, bath water l g | 429.985 → 430.013 | 2.8 |
-| `thermometer` | 2 | step 2: Into the ice water, cold uS/cm | 0.371146 → 0.374074 | 1.6 |
-| `charles` | 2 | step 2: Into the ice water, cold uS/cm | 0.371146 → 0.374074 | 1.6 |
-| `freezing_point` | 6 | step 14: Frozen, bath water l g | 102.428 → 102.443 | 1.5 |
-| `ksp` | 2 | step 25: Shut it, and read it, flask_b pH | 5.1611 → 5.14865 | 1.2 |
+| `alum` | 2 | step 19: Dry on the suction, bath water l g | 437.42 → 437.446 | 2.6 |
+| `magnesium_oxide` | 2 | step 11: The lid back, crucible celsius | 1200.04 → 1200.24 | 2.0 |
+| `syringes` | 2 | step 5: Push one, water_b water l g | 56.4999 → 56.514 | 1.4 |
+| `ksp` | 2 | step 26: Shut it, and read it, flask_b pH | 5.16111 → 5.14849 | 1.3 |
 | `copper_cycle` | 3 | step 14: The copper into the dish, funnel celsius | 59.8051 → 59.6813 | 1.2 |
-| `quota` | 5 | step 16: Hand them in, funnel celsius | 35.6714 → 35.5511 | 1.2 |
-| `batch_settling` | 8 | step 2: Stir all three, thin uS/cm | 0.415475 → 0.417907 | 1.2 |
-| `isopycnic` | 2 | step 3: The gradient makes itself, tube_b kPa | 101.721 → 101.829 | 1.1 |
+| `isopycnic` | 2 | step 3: The gradient makes itself, tube_b kPa | 101.721 → 101.842 | 1.2 |
+| `freezing_point` | 4 | step 13: The solution freezes lower, bath water l g | 70.9033 → 70.914 | 1.1 |
+| `ethanol_rises` | 4 | step 3: Ten days, tube_b kPa | 101.447 → 101.341 | 1.1 |
+| `antacid` | 2 | step 15: Shut it, and read it, flask pH | 9.07224 → 9.08252 | 1.0 |
 
 - `syringes` runs one command more: its step 2, "It hardly moved", is now noticed.
 - The session `pressure`: its bottle 104.589 to 104.463 °C (1.26 of the thermometer's resolution), 3,261 to 3,085 steps.
+
+- **Known wrong, printed and not held** (question 559, the user, 2026-12-23): in a spun tube at rest, dissolved oxygen misses SD1's 2 %. It is some 65,000
+  quanta a layer, 25 or fewer apart from one layer to the next, so a quantum is 5 % of the gap; at least 8 gaps miss, the worst seen by 1.26 times what a
+  quantum in each of its two layers gives. The counts do stand evenly (65,209, 65,235, 65,260 ... 65,814 down 32 layers). The other sedimentation tests
+  now spin under nitrogen, SD1 as it was; no test holds oxygen in a spun tube.
 
 ## 3. Next
 

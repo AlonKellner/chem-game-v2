@@ -10,6 +10,7 @@
 #include <nlohmann/json.hpp>
 
 #include <cstdint>
+#include <cstdlib>
 #include <fstream>
 #include <map>
 #include <optional>
@@ -232,7 +233,21 @@ TEST_CASE("corpus: an observer of the settlings and a clock on the step's parts 
 	REQUIRE(!lines.empty());
 	static int ticks = 0; // a clock that counts its readings
 	int checked = 0;
-	for (size_t k = 0; k < lines.size() && checked < 12; k += lines.size() / 12 + 1, ++checked) {
+	// (Stage 830) a cell its settling moved by more than a quantum: one within a quantum of its balance (a line in fifteen) may stand
+	// as it is, and a settling that moves nothing is not told
+	const auto moves = [](const json &line) {
+		for (const auto &[id, after] : line.at("after").items()) {
+			if (std::llabs(whole(after) - whole(line.at("before").value(id, std::string("0")))) > 1) {
+				return true;
+			}
+		}
+		return false;
+	};
+	for (size_t from = 0; from < lines.size() && checked < 12; from += lines.size() / 12 + 1, ++checked) {
+		size_t k = from;
+		while (k + 1 < lines.size() && !moves(lines[k])) {
+			++k;
+		}
 		Made plain = make(lines[k]), watched = make(lines[k]);
 		REQUIRE(plain.world);
 		REQUIRE(watched.world);
