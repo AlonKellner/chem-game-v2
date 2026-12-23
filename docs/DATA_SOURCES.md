@@ -5493,6 +5493,7 @@ ten. Pumphrey and Elmore's regular entrainment is narrower than this; it is set 
 
 - **Every species' enthalpy and entropy**: the NBS tables (Wagman et al. 1982), read off the scan: Cl2(g), Cl2(ao), ClO⁻ p. 2-47, HClO p. 2-48, Br⁻, Br2(g), Br2(ao), Br3⁻, BrO⁻
   p. 2-50, HBrO p. 2-51. One set: each constant (Henry's, the hydrolyses, the acids', tribromide's, the displacements') follows from it.
+- Br5⁻, pentabromide: NBS p. 2-50, −142.3 kJ and 316.7 J/mol/K; its heat capacity, volume and colour tribromide's and bromine's added, estimated.
 - Heat capacities and volumes: OBIGT, an ion's heat capacity on the model's footing (Cp − 216.35 z). Not in it: Br2(aq)'s, and Cl2(aq)'s volume (0, a
   placeholder): each its liquid's own, estimated.
 - Diffusion in air: Fuller, Schettler and Giddings's method, estimated. Bromide's Pitzer terms with H⁺, Na⁺ and K⁺: PHREEQC v3 pitzer.dat.

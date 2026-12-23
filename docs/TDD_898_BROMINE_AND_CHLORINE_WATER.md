@@ -42,3 +42,19 @@ The set may rest partly on the older of these: how independent they are is not k
 
 - **Chlorine: all nine points inside 10 %**: ours over IUPAC's 0.96, 1.00, 1.02, 1.05, 1.05, 1.04 from 10 to 60 C; over Whitney and Vivian's 0.97, 0.99, 1.03.
 - **Bromine in KBr: two of six miss 15 %, both too little**: 1.01, 0.99, 0.95, 0.89, 0.83 (missed), 0.77 (missed) at 0.01, 0.05, 0.1, 0.2, 0.5 and 1 mol/L.
+
+### With pentabromide
+
+Br5- stands on the same page of the NBS tables (2-50) and had been left out; put in as printed, nothing tuned. **This comparison is not blind**: it went in
+after the misses above were seen. The check now compares a litre of solution with a litre of solution (before, ours was to a kilogram of water: by up to 1 %).
+
+| KBr, mol/L | 0.01 | 0.05 | 0.1 | 0.2 | 0.5 | 1 |
+|---|---|---|---|---|---|---|
+| Ours over measured, first run | 1.01 | 0.99 | 0.95 | 0.89 | 0.83 | 0.77 |
+| with Br5-, by the litre | 1.03 | 1.03 | 1.01 | 0.98 | 0.97 | 0.92 |
+
+| Phase | State |
+|---|---|
+| The rows, their sources, the checks | done |
+| Reach on the experiments (none holds a halogen but iodine), the gate | to do |
+| Benches that show it (the displacement series) | another stage |

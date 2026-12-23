@@ -150,6 +150,7 @@
 		"permanganate_ion": {"kind": "absorb", "table": "permanganate.csv", "units": "L/mol/cm"},
 		"bromine_aq": {"kind": "absorb", "table": "bromine_aq.csv", "units": "L/mol/cm"},
 		"tribromide_ion": {"kind": "absorb", "table": "tribromide.csv", "units": "L/mol/cm"},
+		"pentabromide_ion": {"kind": "absorb", "table": "pentabromide.csv", "units": "L/mol/cm"},
 		"chlorine_aq": {"kind": "absorb", "table": "chlorine_aq.csv", "units": "L/mol/cm"},
 		"triiodide_ion": {"kind": "absorb", "table": "triiodide.csv", "units": "L/mol/cm"},
 		"iodine_aq": {"kind": "absorb", "table": "iodine_aq.csv", "units": "L/mol/cm"},

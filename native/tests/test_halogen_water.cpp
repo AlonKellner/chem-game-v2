@@ -3,6 +3,7 @@
 #include "tables.hpp"
 #include "chem/builtin_ids.hpp"
 #include "chem/sim.hpp"
+#include "chem/thermo.hpp"
 
 #include <doctest/doctest.h>
 
@@ -77,24 +78,41 @@ TEST_CASE("measured: chlorine dissolves in water as the IUPAC series and Whitney
 }
 
 TEST_CASE("measured: bromine dissolves in potassium bromide as Boericke and Worley measured (Stage 898)") {
-	// free bromine held at what water alone holds, 34 g/L; the total by the flask's own tribromide
-	const double free = 34.0 / 159.808;
+	// (both sides to a litre of solution: its volume its water's and all it holds, by the table's own) free bromine held at the
+	// molality it has where water alone holds 34 g to the litre: 0.21275 mol in 1.0030 L of water and its own 51.5 cm3/mol
+	const double free = 34.0 / 159.808 * 1.0030 / (1.0 - 34.0 / 159.808 * 0.0515);
+	const auto litres = [](const World &w) {
+		double v = 0.0;
+		for (int32_t s = 0; s < builtin_species().species_count(); ++s) {
+			const Phase phase = builtin_species().species(SpeciesId{ s }).phase;
+			if (phase == Phase::Liquid || phase == Phase::Aqueous) {
+				const SpeciesAmount one[] = { SpeciesAmount{ SpeciesId{ s }, w.amount(FLASK, SpeciesId{ s }) } };
+				v += one[0].amount.quanta != 0 ? volume_at(builtin_species(), one, warm(w), P_ATMOSPHERE) * 1e3 : 0.0;
+			}
+		}
+		return v;
+	};
 	const struct {
 		double kbr, grams;
 	} points[] = { { 0.01, 35 }, { 0.05, 41 }, { 0.1, 49.3 }, { 0.2, 67.3 }, { 0.5, 119 }, { 1.0, 216.5 } };
 	for (const auto &p : points) {
-		double lo = free, hi = free + 2.0, held = 0.0;
-		for (int k = 0; k < 22; ++k) {
-			const double mid = 0.5 * (lo + hi);
-			const World w = settled(25.0, [&](World::Builder &b, CellId f) {
-				bool ok = false;
-				b.set_amount(f, bromine_aq, amount_from_mol(mid, ok)).set_amount(f, bromide_ion, amount_from_mol(p.kbr, ok)).set_amount(f, potassium_ion, amount_from_mol(p.kbr, ok));
-			});
-			held = mid - w.amount(FLASK, bromine_vapour).mol();
-			(w.amount(FLASK, bromine_aq).mol() < free ? lo : hi) = mid;
+		double held = 0.0, volume = 1.0;
+		for (int round = 0; round < 4; ++round) { // (the salt to a litre of what it comes to)
+			double lo = free, hi = free + 2.0, now = volume;
+			for (int k = 0; k < 18; ++k) {
+				const double mid = 0.5 * (lo + hi), salt = p.kbr * volume;
+				const World w = settled(25.0, [&](World::Builder &b, CellId f) {
+					bool ok = false;
+					b.set_amount(f, bromine_aq, amount_from_mol(mid, ok)).set_amount(f, bromide_ion, amount_from_mol(salt, ok)).set_amount(f, potassium_ion, amount_from_mol(salt, ok));
+				});
+				held = mid - w.amount(FLASK, bromine_vapour).mol();
+				now = litres(w);
+				(w.amount(FLASK, bromine_aq).mol() < free ? lo : hi) = mid;
+			}
+			volume = now;
 		}
-		const double ours = held * 159.808;
-		MESSAGE(p.kbr << " mol/L of KBr: " << ours << " g, measured " << p.grams << ", " << ours / p.grams << " times");
+		const double ours = held * 159.808 / volume;
+		MESSAGE(p.kbr << " mol/L of KBr: " << ours << " g/L (" << volume << " L), measured " << p.grams << ", " << ours / p.grams << " times");
 		CHECK(std::abs(ours / p.grams - 1.0) < 0.15);
 	}
 }
