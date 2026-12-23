@@ -1,3 +1,5 @@
+#include <cstdio>
+#include <cstdlib>
 // Beams kept (Stage 33; GAME_SPEC §12.3, §18: O12): a pixel's beams are traced when what it looks through
 // moves, kept in its record, and read from there. Held here: a kept beam is, value for value, the beam traced
 // afresh, at every frame of the play a host times; the picture is the picture with nothing kept (since Stage 401, to
@@ -76,7 +78,12 @@ TEST_CASE("kept: through the play, kept beams are the beams traced afresh (O12),
 		if (i % (6 * sparse()) != 0) { // (every sixth frame; under the sanitizers fewer: sparse.hpp, Stage 40)
 			continue;
 		}
+		if (i >= 1344 && i <= 1362) { // PROBE
+			setenv("PROBE_ZONE", "1", 1);
+			std::fprintf(stderr, "FRAME %d\n", i);
+		}
 		const lab::OpticsScene &scene = ui->optics();
+		unsetenv("PROBE_ZONE");
 		kept.frame(scene);
 		afresh.frame(scene);
 		if (!placed && play.mark() == "settled" && ui->locate("item:flask", flask_x, flask_y)) {
