@@ -223,6 +223,10 @@ configure_file(game/boiling_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/boiling
 file(READ "${CHEM_DATA_DIR}/sound.json" CHEM_SOUND_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/sound.json")
 configure_file(game/sound_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/sound_data.hpp" @ONLY)
+# (Stage 745) every glassware size's shell modes (data/glass_modes.json: chem_tool glass-modes makes it), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/glass_modes.json" CHEM_GLASS_MODES_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/glass_modes.json")
+configure_file(game/glass_modes_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/glass_modes_data.hpp" @ONLY)
 # A liquid's surface's data (data/surface.json, GAME_SPEC §11, Stage 165), embedded the same way.
 file(READ "${CHEM_DATA_DIR}/surface.json" CHEM_SURFACE_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/surface.json")
@@ -687,6 +691,8 @@ if(CHEM_BUILD_TESTS)
     endforeach()
     add_test(NAME chem_tool_version COMMAND chem_tool version)
     add_test(NAME chem_tool_tables COMMAND chem_tool tables)
+    # (Stage 745, GAME_SPEC §13.22) data/glass_modes.json, every glassware size's shell modes, is the solver's table made again
+    add_test(NAME glass_modes_drift COMMAND chem_tool glass-modes --check ${CHEM_REPO_ROOT}/data/glass_modes.json)
     # (Stage 510, GAME_SPEC §4.1 "Where a value comes from") every value of the data with its class, source, pack and terms:
     # none without (1); one substance's; a name of nothing refused
     add_test(NAME chem_tool_provenance COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" tables --provenance --data ../../data && \"$<TARGET_FILE:chem_tool>\" tables --provenance malachite --data ../../data | grep -q 'estimated, pack official' && ! \"$<TARGET_FILE:chem_tool>\" tables --provenance unobtainium --data ../../data")

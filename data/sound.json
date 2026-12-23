@@ -25,8 +25,9 @@
 		"bubble": { "least_m": 0.25e-3, "most_m": 2.5e-3, "exponent": 2.5 }
 	},
 	"drop": { "bubble": 0.5, "share": 0.6 },
-	"wall": { "young_pa": 63e9, "kg_m3": 2230, "poisson": 0.2, "loading": 1.25, "q": 30, "gain": 0.4 },
+	"wall": { "young_pa": 63e9, "kg_m3": 2230, "poisson": 0.2, "q_dry": 300, "q_wet": 30, "gain": 0.4 },
 	"surface": { "merge": 1000, "grown": { "least": 3, "most": 15, "exponent": 2 }, "burst_excitation": 0.25, "cycles": 3, "depth": 0.25, "rising_excitation": 0.012, "click_s": 0.001, "click_pa": 2e-4 },
+	"strike": { "set_down_pa_s": 1.6e-3, "burst_pa_s": 8e-3, "contact_s": { "wood": 5e-4, "metal": 2e-4, "glass": 5e-5, "soft": 2e-3 } },
 	"boil": {
 		"spread": 1.6,
 		"collapse_subcooling_k": 40,

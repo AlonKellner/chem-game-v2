@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.893.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.893.5 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -9641,6 +9641,12 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
   its cavity ringing low and its film clicking, each heard alone, as open pans' recordings are.
 - **A vessel's wall rings** (Stage 733): what sounds in a glass vessel rings its wall's (n, 0) bending modes, a thin
   shell's, lowered by the liquid against it (Aljishi and Tatarkiewicz: a kettle's sound is its vessel's modes, rung).
+- **Glass on the bench** (Stage 745, `docs/TDD_745_GLASS_ON_THE_BENCH.md`): every glassware size's modes are solved at
+  build time as a thin shell of its own outline, n from 2 to 5 at five fills of water (`data/glass_modes.json`,
+  `chem_tool glass-modes`), and the wall's ring reads them. A vessel set down rings them from its base (the contact's
+  time by what it lands on: wood, metal, or glass, when the vessel it is set into rings too), a stopper pushed in from
+  its brim, a burst hard over its whole wall; the impulse the same, the shorter the contact the brighter the clink, and a
+  liquid in it lowers and shortens the ring.
 - **Pouring** (Stage 725, `docs/TDD_725_POURING_HEARD.md`): a stream landing in a vessel's liquid takes air down by
   a plunging jet's law (its flow, its speed at the surface: the speed it left at and its fall from 1 cm over the
   receiver's brim down to its liquid, and that fall over the stream's width), none under a poured stream's inception
