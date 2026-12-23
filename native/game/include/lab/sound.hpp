@@ -33,9 +33,9 @@ struct Data {
 	// over its distance to each ear, its delay its distance over the speed of sound), the far ear shadowed by a sphere
 	// (Brown and Duda 1998: its high shelf least shadow_least, at shadow_deg from the ear's axis); the room's
 	// reverberation reverb_s to 60 dB down, reverb_wet of the ears' sound into it
-	// (Stage 978; the inbox's q670 A) ears_m at the whole view; zoomed, as a camera of a fixed angle would stand to show
-	// what is shown (ears_m over the zoom), never nearer than near_m
-	double near_m = 0.5;
+	// (Stage 978; the inbox's q670 A, request 672) ears_m at the experiment's opening view; zoomed from it, as a camera of
+	// a fixed angle would stand to show what is shown (ears_m times the opening zoom over the zoom), between near_m and far_m
+	double near_m = 0.5, far_m = 4.0;
 	double head_m = 0.15, ears_m = 2.0, shadow_least = 0.1, shadow_deg = 150.0, reverb_s = 0.6, reverb_wet = 0.12;
 	double glide_s = 0.1; // a vessel's rates move to the frame's over this
 	double gain_glide_s = 0.03; // the volume moves to the player's over this

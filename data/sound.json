@@ -12,7 +12,7 @@
 	},
 	"collapse": { "rayleigh": 0.915, "slowing": 3.0, "cushion": 0.0004 },
 	"listener_m": 0.5,
-	"ears": { "head_m": 0.15, "ears_m": 2.0, "near_m": 0.5, "shadow": { "least": 0.1, "deg": 150 }, "reverb": { "s": 0.6, "wet": 0.12 } },
+	"ears": { "head_m": 0.15, "ears_m": 2.0, "near_m": 0.5, "far_m": 4.0, "shadow": { "least": 0.1, "deg": 150 }, "reverb": { "s": 0.6, "wet": 0.12 } },
 	"limit": { "dbfs": -1.0, "release_s": 0.08 },
 	"full_scale_pa": 0.1,
 	"glide_s": 0.1,

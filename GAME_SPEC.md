@@ -9849,8 +9849,9 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
   each ear at its own distance (pressure as 0.5 m over it), late by its distance over the speed of sound, the far ear
   shadowed by a sphere's head (Brown and Duda); the room's reverberation 0.6 s behind it all. Moving the cursor moves
   the ears, gliding, never a step; nothing sounding, the room dies to exact silence (AU1). (Stage 978,
-  `docs/TDD_978_EARS_FOLLOW_THE_ZOOM.md`) Zoomed, the listener stands nearer, as a camera of a fixed angle stands to
-  show what is shown: 2 m over the zoom, never nearer than 0.5 m (6 dB louder a doubling of the zoom, up to 4x).
+  `docs/TDD_978_EARS_FOLLOW_THE_ZOOM.md`) The 2 m is at the experiment's opening view; zoomed from it, the listener
+  stands as a camera of a fixed angle stands to show what is shown, 2 m times the opening zoom over the zoom, between
+  0.5 m and 4 m (6 dB louder a doubling of the zoom in, softer zoomed out).
 - **The player's volume and mute**: one volume (chem-settings/1 `volume`, 0 to 1, default 0.5; its gain the square)
   stepped a tenth by the settings' − and +, and mute (`mute`; the settings' button, or **M** on the keyboard), both
   kept between runs; the gain moves to them over 0.03 s.

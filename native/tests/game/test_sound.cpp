@@ -969,7 +969,7 @@ TEST_CASE("sound: at a person's pace, the cursor moved across the bench while a 
 	CHECK(pour.lag < 0); // (the beaker it lands in stands right of the cursor)
 }
 
-TEST_CASE("sound: at a person's pace, zoomed in on a roaring burner's beaker: heard nearer as a camera stands nearer, 6 dB a doubling of the zoom, never a step, no nearer than half a metre (Stage 978)") {
+TEST_CASE("sound: at a person's pace, zoomed in on a roaring burner's beaker from the experiment's opening view: heard nearer as a camera stands nearer, 6 dB a doubling of the zoom, never a step, no nearer than half a metre; the whole view farther, no farther than 4 m (Stage 978)") {
 	std::string why;
 	auto ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
 		{"id": "beaker", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [12, 7], "contents": {"water": {"g": 150}}},
@@ -977,8 +977,7 @@ TEST_CASE("sound: at a person's pace, zoomed in on a roaring burner's beaker: he
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "heat", "burner": "burner", "vessel": "beaker"})", why), why);
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "valve", "burner": "burner", "to": 1})", why), why);
-	ui->whole_view();
-	float x = 0, y = 0;
+	float x = 0, y = 0; // (the experiment's opening view: the ears at 2 m)
 	REQUIRE(ui->locate("item:beaker", x, y));
 	ui->pointer(x, y, false);
 	ears_heard(*ui, 60); // (its roar risen)
@@ -1011,14 +1010,22 @@ TEST_CASE("sound: at a person's pace, zoomed in on a roaring burner's beaker: he
 		}
 		settled();
 	}
+	// back to the whole view: farther (as far as the opening zoom, up to 4x, over 1), no farther than 4 m
+	ui->whole_view();
+	for (int k = 0; k < 5; ++k) {
+		window();
+	}
+	settled();
 	std::ostringstream said, each;
 	for (const double l : levels) {
 		said << " " << std::round(l * 10.0) / 10.0;
 	}
-	MESSAGE("the roar at the whole view, then zoomed 2x, 4x, 8x, dBFS:" << said.str());
+	MESSAGE("the roar at the opening view, then zoomed 2x, 4x, 8x from it, then the whole view, dBFS:" << said.str());
 	CHECK(levels[1] - levels[0] == doctest::Approx(6.0).epsilon(0.25)); // (2 m to 1 m: 1 / r, the room's reverberation aside)
 	CHECK(levels[2] - levels[1] == doctest::Approx(6.0).epsilon(0.25)); // (1 m to 0.5 m)
 	CHECK(std::abs(levels[3] - levels[2]) < 2.0); // (no nearer than 0.5 m: without the floor 6 dB more; the roar wanders some 1 dB a half second as its water heats)
+	CHECK(levels[4] < levels[0] + 1.0); // (the whole view no nearer than the opening's 2 m)
+	CHECK(levels[4] > levels[0] - 8.0); // (no farther than 4 m: 6 dB under 2 m, the wander aside)
 	double most = 0.0;
 	for (size_t i = 1; i < windows.size(); ++i) {
 		most = std::max(most, std::abs(windows[i] - windows[i - 1]));

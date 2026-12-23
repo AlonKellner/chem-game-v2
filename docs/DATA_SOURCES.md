@@ -5659,5 +5659,6 @@ rho0 F^2 / (2 pi c m''^2), independent of frequency, so the pressure follows the
 side). A grain's blow of momentum J, its contact (Hertz) a few microseconds, so in the hearing's band an impulse of
 area rho0 J / (2 pi r m''); m'' the glass's density (2230 kg/m3, already here) times its floor's thickness (the view's
 `floor_mm`). Coincidence for 2 mm borosilicate glass some 5.8 kHz: above it a plate radiates more, left out (the tick a
-little quiet in its top octaves). No new number. (Stage 978) Zoomed, the ears stand at `ears_m` over the zoom, as a camera of a fixed angle stands to show what is
-shown, never nearer than `near_m` 0.5 m (a face over the bench): a design number, the inbox's q670 A.
+little quiet in its top octaves). No new number. (Stage 978) `ears_m` is at the experiment's opening view; zoomed from it, the ears stand at `ears_m` times the opening
+zoom over the zoom, as a camera of a fixed angle stands to show what is shown, between `near_m` 0.5 m (a face over the
+bench) and `far_m` 4 m: design numbers, the inbox's q670 A and request 672.

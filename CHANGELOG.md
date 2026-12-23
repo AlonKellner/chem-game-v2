@@ -3,8 +3,9 @@
 ## Unreleased (2026-12-23, Stage 978; the ears follow the zoom)
 
 - `docs/TDD_978_EARS_FOLLOW_THE_ZOOM.md`. The sound alone changed: no record moves.
-- Zoomed in, the sound is heard nearer, as a camera of a fixed angle would stand: 2 m at the whole view, 1 m at 2x,
-  0.5 m at 4x and closer (the inbox's q670 A, provisional; the user's answer comes after), gliding, never a step.
+- Zoomed from the experiment's opening view (where the ears stand at the user's 2 m), the sound is heard nearer or
+  farther as a camera of a fixed angle would stand: 1 m at twice the opening zoom, 0.5 m at four times and closer, up
+  to 4 m zoomed out (the inbox's q670 A, provisional, and request 672), gliding, never a step.
 
 ## Unreleased (2026-12-23, Stage 959; a stopper pops)
 

@@ -9,17 +9,21 @@ can choose B or C instead."
 ## What it does
 
 The view is flat: a zoom scales it, with no camera distance behind it. The ears take the distance a camera of a fixed
-angle would stand at to show what is shown: `ears_m` (2 m) over the view's scale, never nearer than `near_m` (0.5 m, a
-face over the bench). The mixer already glides the ears' gains, delays and shadows over 100 ms (Stage 948), so a notch
-of the wheel is heard as a short swell, not a step; the limiter (Stage 959) holds any peak at -1 dBFS.
+angle would stand at: `ears_m` (2 m, the user's) at the experiment's opening view (Stage 290: what is placed, fitted
+up to 4x), and from it as the zoom moves, 2 m times the opening zoom over the zoom, never nearer than `near_m` (0.5 m,
+a face over the bench) nor farther than `far_m` (4 m). The mixer glides the ears' gains, delays and shadows over 100 ms
+(Stage 948), so a notch of the wheel is heard as a short swell, not a step; the limiter (Stage 959) holds any peak at
+-1 dBFS.
 
-An experiment's first view fits what is placed, up to 4x (Stage 290): there the ears start at 0.5 to 2 m, not the
-whole view's 2 m the user listened to.
+The inbox rejected the first build (request 672): it anchored 2 m to the whole room's view, so an experiment's
+opening view (up to 4x) put the ears at 0.5 to 1 m, 6 to 12 dB louder than what the user approved. Anchored to the
+opening view, every experiment starts at the user's 2 m.
 
 ## Heard
 
 Through the Ui (`test_sound.cpp`, person-paced: a beaker of water over a roaring Bunsen, the pointer on it, three
-notches of the wheel a second apart, each doubling the zoom): the roar at the whole view, 2x, 4x, 8x. A roar flickers a
+notches of the wheel a second apart from the experiment's opening view, each doubling the zoom, then the whole view):
+the roar at the opening view, 2x, 4x and 8x from it, and the whole view (no farther than 4 m). A roar flickers a
 few dB a frame, so its steps are judged by 100 ms windows (a notch at a window's start): an ear moved at once would put
 the notch's whole 6 dB between two windows, the glide spreads it over three; the limit, 4.5 dB, between the two.
 
