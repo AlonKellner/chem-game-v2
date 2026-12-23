@@ -107,3 +107,124 @@ GitHub's runners (`run/stage-1041/7217e8601`, 112 runner-minutes; 2665 s the lon
 ## Records expected to move
 
 These move: isopycnic, spin_a_solution and ethanol_rises (1041.0: the three that split by field); sedimentation_velocity and sedimentation_equilibrium only where 1041.2–1041.3's profiles reach them. Readings beyond resolution go to the approvals list (land first, approve after; Stage 597).
+
+## Shapes against the grid (measured)
+
+The question: can a few-parameter shape of a known form replace the 512 shares of Stage 546's fronts, and with how many
+parameters? The study is `tools/research/sedimentation_shapes.cpp`, research code only. It is built against
+`libchem_core.a`, with its build line in its head, and runs in about 10 s.
+
+**The reference.** The grid is the kernel's own `lamm::carry` on 512 parts. Each sample time is reached in 400 calls;
+the grid's own time error (the same run in 100 calls) is under 1e-5 everywhere.
+
+**The kernel's own calls.** Sucrose's σ and D, and caesium chloride's density, rest exponent, activity and ions' D, come
+from the kernel (`rest_exponents`, `liquid_density`, `activity`, `diffusion`). BSA's constants are the brief's.
+
+**The limits.** They were set before any run: the L1 of the 512 shares against the grid's under 0.01, and for CsCl
+also under 0.03. Every share vector sums to one, so L1 is the fraction of the solute placed wrong. Also reported, with
+no limit of its own: that L1 over the grid's own departure from uniform. Nothing is fitted. Every coefficient is a
+closed-form projection or a closed form.
+
+**The cases.**
+- Sucrose: 4,000 g over 5 cm. σh = 0.103, h²/D = 4.8e6 s.
+- BSA: 100,000 g over 1.2 cm. σh = 85.0, h²/D = 2.4e6 s.
+- CsCl: a mean of 1.7 g/mL (7.60 mol/kg), 44,000 rpm, the column 5.9–7.1 cm from the axis in one cross-section, 25 °C.
+  Here σh = 0.199 and h²/D = 7.0e4 s, with D = 2.05e-9 m²/s (Nernst–Hartley, the kernel's ions).
+
+**The shapes.**
+- Rest: Boltzmann's `e^{σz}`.
+- Transient: Mason–Weaver's series. N parameters are the rest and N−1 modes `e^{σz/2}(cos kz + σ/2k sin kz)`.
+- Early: the meniscus's and the floor's exact half-line solutions laid over one another. They are closed forms (Laplace)
+  with no free parameter: `1 − ½erfc(Y₋) + (½ + ux/2D + u²t/2D)e^{ux/D}erfc(Y₊) − u√(t/πD)e^{−Y₋²}`.
+- Stop: cosines, or the floor's exponential diffusing against its image, which takes 2 parameters (the amount and σ).
+- CsCl transient: a Galerkin projection of the nonlinear Lamm equation onto N Mason–Weaver modes of σ_b, the σ at the
+  mean concentration in mid-column.
+  - Its test functions carry the weight `e^{−σ_b z}`. The ends' flux is held at nought weakly and the mass exactly.
+  - σ(z, c) is read at the quadrature points each evaluation.
+  - It is stepped by ETD2RK. Halving its steps moves L1 by at most 3e-11.
+- The grid's σ in the CsCl runs: each gap's σ is updated every call from its own parts' concentration (lagged).
+
+| Case | Shape | N | L1 against the grid, over t D/h² | Holds 1 % | Cost a step |
+|---|---|---|---|---|---|
+| sucrose rest | Boltzmann | 1 | 5e-14 | yes | – |
+| sucrose transient | MW series | 1 | 0.026 (1e-4) … 0.0099 (0.1) … 0 | from 0.1 (3 % always) | 0.003 µs |
+| sucrose transient | MW series | 2 | 0.0030 (1e-4), 0.0012 (0.01), 0 (0.05) | always | 0.003 µs |
+| sucrose stop | cosines | 2 | 0.0030 (1e-4) … 0 | always | as above |
+| BSA rest | Boltzmann | 1 | 3e-15 | yes | – |
+| BSA transient | half-lines | 0 (σ, D, age) | 1e-4 to 0.007; 0.0104 (0.01); 0.70 (0.02) | to 0.007 | 512 erfc a read |
+| BSA transient | MW series | 48 / 32 / 20 / 16 / 1 | 0.0016 (0.003), 1e-4 (0.005, 0.007, 0.01), 4e-5 (0.02) | from 0.003 | 0.005 µs at 32 |
+| BSA transient | MW series, any N | – | 0.26 at 0.001, 4.1 at 1e-4 (double's cancellation) | **fails before 0.003** | – |
+| BSA stop | floor's image | 2 | 7e-4 (1e-4) … 0.0016 (0.05); 0.025 (0.1); 0.48 (1) | to 0.05 | – |
+| BSA stop | cosines | 64 / 24 / 8 / 4 / 2 | the least N within 1 % at 1e-4 / 1e-3 / 0.01 / 0.05 / 0.2 | yes, N falling | 0.6–29 µs to read 512 |
+| CsCl rest | equilibrium ODE (the kernel's ρ, a) | 1 + the salt's table | 4.5e-10 | yes | – |
+| CsCl rest | Boltzmann at σ_b | 1 | 5.8e-5 (0.1 % of its structure) | yes | – |
+| CsCl rest | σ ∝ r, `e^{sω²r²/2}` | 1 | 1.2e-3 (2.5 % of its structure) | yes | – |
+| CsCl transient | Galerkin | 1 | 0.049 (1e-3) … 0.0026 (0.3) … 1e-4 | from 0.3 | 0.26 µs (N 4) |
+| CsCl transient | Galerkin | 2 | 0.0053 (1e-3), 0.0024 (0.01), 6e-4 (0.1), 1e-4 | always (3 %: N 2 too) | 0.26 µs |
+| CsCl transient | Galerkin | 8 | 3e-4 (1e-3), 1e-4 (0.01), 0 | always | 0.69 µs |
+| CsCl transient | linear MW at σ_b (no density read) | 8 | at most 7.3e-4 | always | 0.003 µs |
+| CsCl stop | cosines | 2 / 4 | 0.0054 / 0.0017 (1e-3), falling | always | – |
+| any | the grid, 512 parts | 512 | (the reference) | – | 12 µs a sub-step |
+
+Where L1 is read against the profile's own structure (L1 over the grid's departure from uniform), the CsCl Galerkin
+needs, by time:
+
+| t D/h² | 1e-3 | 3e-3 | 0.01 | 0.03 | 0.1 | 0.3 | ≥ 1 |
+|---|---|---|---|---|---|---|---|
+| least N within 1 % of the structure | none ≤ 32 | 24 | 12 | 5 | 3 | 2 | 1 |
+| least N within 3 % of the structure | 24 | 12 | 6 | 4 | 2 | 2 | 1 |
+
+**Costs.**
+- **The grid.** `lamm::carry` takes 12 µs a call of one sub-step (its setup's 1,022 exponentials included). A call takes
+  1 + Dσ dt / (2 parts) sub-steps: a 2,000 s step is 2 for CsCl and 18 for BSA.
+- **The grid's σ.** Reading it from a table costs 0.9 µs a column. Reading it the kernel's own way, part by part
+  (`liquid_density`, `rest_exponents`, `activity`), costs 1.4–3.1 µs a part, so 0.7–1.6 ms a column a step.
+- **The Galerkin.** It reads σ at 4N points a step: 46 µs at N 4 and 91 µs at N 8 through the kernel.
+- **The dilute series.** It is exact in time, so a step costs N multiplications. Reading the 512 shares back costs 512N
+  multiply-adds.
+
+### What fails
+
+1. **Mason–Weaver's series at large σh, early.**
+   - For BSA (σh = 85) the series is a sum of terms as large as `e^{σh/2 − (σh)²τ/4}`. They cancel, so in double precision
+     it fails before τ ≈ 0.003, at any N: L1 is 0.26 at τ = 0.001 and 4.1 at 1e-4.
+   - Its partial sums below N ≈ 16 are wrong by 1e5–1e14 until τ = 0.01.
+   - **The two half-lines hold it instead** (L1 ≤ 1e-4 to τ = 0.007). They fail once the meniscus's boundary reaches the
+     floor's layer (0.0104 at 0.01, 0.70 at 0.02).
+   - The switch to the series is at τ ≈ 0.005–0.007 (N = 32 or 20 there), and the rest alone holds from τ = 0.02.
+2. **The floor's image after a stop** fails once diffusion reaches the top wall (τ ≈ 0.1); the cosines take over, at
+   N ≤ 4 by then.
+3. **Grid-matching at the first instants of a steep stop.** Cosines from the grid's own rest stall at L1 0.0013 at
+   τ = 1e-4 for N ≥ 128. That is the grid's discrete diffusion against the continuous one, the grid's error and not the
+   shape's.
+4. **CsCl's structure at τ ≤ 0.001.** The profile departs from uniform by L1 0.0004 there. The brief's absolute limits
+   hold at N = 2, but no N ≤ 32 holds 1 % of that early structure (N 32 is 1.5 % of it).
+5. **The kernel's `rest_exponents` is not the rest exponent of a concentrated salt.** It is the buoyancy term alone,
+   (M − v̄ρ)g/RT. With it as each gap's σ, the grid rests at 1.603–1.810 g/mL, a rise **1.51 times** the equilibrium
+   ODE's (1.634–1.771). The ODE's rise, 0.137 g/mL over 1.2 cm, is Ifft's β at 1.7 g/mL (ω²r/β gives 0.139).
+   - The σ that makes the right rest is `rest_exponents / (d ln a± / d ln c)` (16.6 against 25.0 1/m here).
+   - 1041.3 must divide by that factor, or carry the activity's gradient in the flux as Stage 444's drift does with
+     `ln_gamma`. Otherwise its CsCl gradient misses Ifft by 50 %, not 3 %.
+6. **The CsCl nonlinearity is weak in this case.** Mason–Weaver's linear series at σ_b (no density read at all) is within
+   7.3e-4 of the nonlinear grid, and a uniform Boltzmann is within 5.8e-5 at rest.
+   - In this column, σ falling with density (the activity's factor rising) almost cancels σ rising with r. The r-only
+     shape `e^{sω²r²/2}` is 20 times worse than the uniform one.
+   - A column whose σ varies more (a steeper rotor, or a wider density range) would need the Galerkin's density read.
+     This study does not measure that.
+
+### Recommendation
+
+- **Dilute (Mason–Weaver), any σh: the rest and N−1 modes, exact in time; nothing integrates.**
+  - σh ≲ 1 (sucrose): N = 2 holds 1 % at every age; the rest alone holds 3 %.
+  - σh ≫ 1 (BSA): until τ ≈ 0.005, the two half-lines (no parameters beyond σ, D, the age and the amount). After that,
+    N ≈ σh/3 modes (N = 32 at τ = 0.005, 16 at 0.01), falling to the rest alone by τ ≈ 0.02.
+  - A column's state is then (amount, σ, D, age), plus the start's projection where the start was not uniform: at most
+    about 32 numbers, not 512.
+- **Spin, then stop:** the floor's image (2 parameters) until τ ≈ 0.05, then cosines, N ≤ 4 after τ = 0.05. For a mild
+  column (sucrose, CsCl), cosines with N = 2–4 throughout.
+- **Concentrated (CsCl):**
+  - At rest: the equilibrium ODE, `d ln c/dr = σ(c) ω²r` with σ from the kernel's density and activity (the corrected σ
+    of point 5). One parameter, the mass, over a table of the salt built at build time.
+  - The transient: the Galerkin projection on Mason–Weaver modes of σ_b with σ read from the profile, N = 2 for the
+    brief's 1 % and 3 %, and N = 8 to stay within 3e-4. Reading σ at 4N points through the kernel is the step's whole
+    cost (about 90 µs at N 8). A table of σ(c) built ahead makes it under 1 µs.
