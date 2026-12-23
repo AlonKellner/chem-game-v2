@@ -67,11 +67,17 @@ def map_file():
     return os.path.join(base, "chem-game-v2", "impact.json")
 
 
-def load(path=None):
+def load_all(path=None):
+    """The map with its entries that gave none (STOPPED): what makes and joins the map reads."""
     try:
         return json.load(open(path or map_file()))
     except (OSError, ValueError):
         return {}
+
+
+def load(path=None):
+    """The map (or the cover) as every reader has it: an entry that gave no map is not in it (Stage 879)."""
+    return {n: m for n, m in load_all(path).items() if m.get("version") != STOPPED}
 
 
 def save(update, path=None):
@@ -80,7 +86,7 @@ def save(update, path=None):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path + ".lock", "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        m = load(path)
+        m = load_all(path)
         m.update(update)
         tmp = f"{path}.{os.getpid()}.tmp"
         with open(tmp, "w") as f:
@@ -261,12 +267,33 @@ def cover_select(pool, items, cost_of, done=frozenset()):
 # ------------------------------------------------------------------------------------------------ the map
 
 
-def stale(name, args, impact, cover):
+# (Stage 879) an entry that ran STOPPED_LEAST_S or more under coverage and gave no map (stopped, or failed) is written down:
+# it is keyed as one the map does not hold (no reader takes this version), and not run by the stale ones' runs again until
+# its test file changes or STOPPED_AGAIN_S has passed (carry_record, 150 minutes to its stop at each of them, every three hours)
+STOPPED = "stopped-1"
+STOPPED_AGAIN_S = 7 * 86400
+STOPPED_LEAST_S = 900.0  # (one begun just before the run's stop is run again)
+
+
+def seconds_in(log):
+    """What each entry a ctest run began took, by its LastTest.log (one past its stop time was never begun: not in it)."""
+    out, name = {}, None
+    for line in log.splitlines():
+        if m := re.match(r"\d+/\d+ Testing: (\S+)", line):
+            name = m[1]
+        elif name and (m := re.match(r"Test time =\s*([\d.]+) sec", line)):
+            out[name], name = float(m[1]), None
+    return out
+
+
+def stale(name, args, impact, cover, now_s=None):
     """(Stage 126) An entry whose map is missing, of another version, or made before its test file last changed (its
     reach, or its lines, may have moved): mapped again though it did not run (its pass came from the cache)."""
     m, c = impact.get(name), cover.get(name)
     test_file = test_file_of(args)
     now = sha_file(os.path.join(ROOT, test_file)) if test_file else None
+    if m and m.get("version") == STOPPED and m.get("test_sha") == now:
+        return (time.time() if now_s is None else now_s) - m.get("at", 0) >= STOPPED_AGAIN_S
     return (not m or m.get("version") != VERSION or m.get("test_sha") != now or not c
             or c.get("version") != COVER_VERSION or c.get("test_sha") != now)
 
@@ -313,10 +340,10 @@ def join_shards(d):
     maps, covers = {}, {}
     for root, _, files in os.walk(d):
         if "impact.json" in files:
-            maps.update(load(os.path.join(root, "impact.json")))
+            maps.update(load_all(os.path.join(root, "impact.json")))
         if "cover.json" in files:
             covers.update(load(os.path.join(root, "cover.json")))
-    save(newer(maps, load()))
+    save(newer(maps, load_all()))
     save(newer(covers, load(cover_file())), cover_file())
     print(f"impact: {len(maps)} entries joined, {len(load())} in the map")
     return 0 if load() else 1
@@ -328,7 +355,7 @@ def map_tree(build, jobs, regex, also_stale=False, shard=None, most=0, only_stal
     out_dir = os.path.join(build, "Testing", "impact")
     listing = json.loads(subprocess.run(["ctest", "--test-dir", build, "--show-only=json-v1"], check=True,
                                         capture_output=True, text=True).stdout)
-    impact_now, cover_now = (load(against), load(cover_file(against))) if also_stale else ({}, {})
+    impact_now, cover_now = (load_all(against), load(cover_file(against))) if also_stale else ({}, {})
 
     def own(t):
         """An entry's binary of the tree (its launcher left out) and its arguments, or None: not a binary (a script)."""
@@ -419,6 +446,17 @@ def map_tree(build, jobs, regex, also_stale=False, shard=None, most=0, only_stal
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         mapped = [r for r in pool.map(one, tests) if r]
     update = {n: m for n, m, _ in mapped}
+    if only_stale:  # (Stage 879) the whole map's run keeps what the map before it says of one that failed there
+        try:
+            took = seconds_in(open(os.path.join(build, "Testing", "Temporary", "LastTest.log"), errors="replace").read())
+        except OSError:
+            took = {}
+        for t in tests:
+            if took.get(t["name"], 0.0) >= STOPPED_LEAST_S and t["name"] in failed and t["name"] not in update:
+                f = test_file_of(own(t)[1:]) if own(t) else None
+                update[t["name"]] = {"version": STOPPED, "test_file": f, "at": int(time.time()),
+                                     "test_sha": sha_file(os.path.join(ROOT, f)) if f else None}
+                print(f"impact: {t['name']} gave no map in {took[t['name']]:.0f} s: not run again for it within {STOPPED_AGAIN_S // 86400} days", flush=True)
     save(update)
     save({n: c for n, _, c in mapped if c is not None}, cover_file())
     print(f"impact: {len(update)} entries mapped into {map_file()}", flush=True)
@@ -638,13 +676,13 @@ def fetch(force=False, cover=False, now=None, gh=None, run=None):
                 maps, covers = {}, {}
                 for root, _, files in os.walk(d):
                     if "impact.json" in files:
-                        maps.update(load(os.path.join(root, "impact.json")))
+                        maps.update(load_all(os.path.join(root, "impact.json")))
                     if "cover.json" in files:
                         covers.update(load(os.path.join(root, "cover.json")))
                 if not maps:
                     tried.append(f"run {run} holds no map")
                     continue
-                m = newer(maps, load())
+                m = newer(maps, load_all())
                 save(m)
                 if covers:
                     save(newer(covers, load(cover_file())), cover_file())
