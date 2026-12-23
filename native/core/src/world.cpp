@@ -1991,7 +1991,7 @@ Refusal World::set_age(EdgeId edge, double age) {
 		return Refusal::UnknownEdge;
 	}
 	Edge &e = edges_[static_cast<size_t>(edge.index)];
-	if (!(e.side || e.tube >= 0 || e.phases == phase_bit(Phase::Aqueous)) || !(age >= 0.0) || !(age - age == 0.0)) {
+	if (!(e.side || e.column || e.tube >= 0 || e.phases == phase_bit(Phase::Aqueous)) || !(age >= 0.0) || !(age - age == 0.0)) { // (Stage 909: a column's)
 		return Refusal::BadValue;
 	}
 	e.age = age;

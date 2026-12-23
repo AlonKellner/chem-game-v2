@@ -1372,6 +1372,21 @@ void Simulation::stratify() {
 
 namespace {
 
+// (Stage 909, GAME_SPEC §6 "A front between two layers") the path, m, over which two layers that met at a sharp step `age`
+// s ago exchange in a step of dt what diffuses at d: two uniform media meeting carry D dc / (2 sqrt(pi D t)) across their
+// boundary, over the step dc sqrt(D / pi) grown, grown = sqrt(age + dt) - sqrt(age), so D dc dt / path with path =
+// dt sqrt(pi D) / grown; no longer than the layers' middles are apart (dz), where a front long aged comes to their middles'
+// law. An age below nought: none (dz)
+double front_path(double d, double age, double dt, double dz) {
+	constexpr double ROOT_PI = 1.7724538509055160273; // sqrt(pi)
+	if (!(age >= 0.0) || !(d > 0.0) || !(dt > 0.0)) {
+		return dz;
+	}
+	const double grown = dt / (std::sqrt(age + dt) + std::sqrt(age));
+	const double path = grown > 0.0 ? dt * ROOT_PI * std::sqrt(d) / grown : dz;
+	return std::min(path, dz);
+}
+
 // (Stage 444) Bernoulli's function, x / (e^x - 1): 1 at nought exactly, by its series near it (the core's own exp
 // past it, the same bits everywhere); and its slope, (e^x - 1 - x e^x) / (e^x - 1)^2
 double bernoulli(double x) {
@@ -1535,13 +1550,9 @@ void neutral_moves(const SpeciesTable &table, const CellState &upper, const Cell
 void diffusion_moves(const SpeciesTable &table, const CellState &upper, const CellState &lower, double vu, double vl, double dz, double across, double t, double dt,
 		std::vector<double> &flux, std::vector<char> &scaled, std::vector<double> &d_of, std::vector<SpeciesAmount> &down_moves, std::vector<SpeciesAmount> &up_moves,
 		double age = -1.0, double slab = 0.0, const std::function<int64_t(size_t, double)> &whole = {}, const std::vector<double> *drift = nullptr, double *field_out = nullptr) {
-	constexpr double ROOT_PI = 1.7724538509055160273; // sqrt(pi)
-	const double grown = age >= 0.0 ? std::sqrt(age + dt) - std::sqrt(age) : 0.0;
 	// a species' diffusion as at the layers' middles' distance: over its own path, the profile's (or dz) and the slab's
-	const auto as_at_dz = [&](double d) {
-		const double profile = grown > 0.0 ? dt * ROOT_PI * std::sqrt(d) / grown : dz;
-		return d * dz / (std::min(profile, dz) + slab);
-	};
+	// (Stage 909: the front's law, `front_path`, a column's too)
+	const auto as_at_dz = [&](double d) { return d * dz / (front_path(d, age, dt, dz) + slab); };
 	const size_t species_n = static_cast<size_t>(table.species_count());
 	const auto conc = [&](const CellState &c, size_t s, double v) { return static_cast<double>(c.amount[s]) * MOL_PER_QUANTUM / v; };
 	const auto phi_of = [&](size_t s) { return drift != nullptr ? (*drift)[s] : 0.0; };
@@ -2042,6 +2053,54 @@ void Simulation::stratify(const Column &col) {
 	};
 	enum class Solids { All, Sinking, Floating };
 	std::map<int32_t, double> front_share; // (Stage 546) of a layer split in two, what its lower half holds of each solute with a front
+	// (Stage 909, GAME_SPEC §6 "A front between two layers") each place's layer by where the step found it: the run of the
+	// step's first places it holds (lo..hi: an alike merge's), none, one made in the step, or the lower half of a field's
+	// split. A link's front ages only where the same two layers stayed neighbours; a merge's outer links keep theirs
+	enum class Was : uint8_t { None, Run, Made, Half };
+	struct Who {
+		int lo = 0, hi = 0;
+		Was was = Was::None;
+		bool operator==(const Who &) const = default;
+	};
+	std::vector<double> ages(n - 1); // each link's as the step begins
+	for (size_t i = 0; i + 1 < n; ++i) {
+		ages[i] = world_.edges()[static_cast<size_t>(col.up[i].index)].age;
+	}
+	std::vector<Who> who(n);
+	for (size_t i = 0; i < n; ++i) {
+		who[i] = empty(state(i)) ? Who{} : Who{ static_cast<int>(i), static_cast<int>(i), Was::Run };
+	}
+	int made = -1; // each layer made its own mark (below nought)
+	const auto fresh = [&](size_t i) {
+		who[i] = Who{ made, made, Was::Made };
+		--made;
+	};
+	bool overturning = false; // the merge under way is an overturn: the merged layer's fronts are made again
+	// all of `from` into `to`: moved where `to` was empty, else the two one
+	const auto merge_into = [&](size_t to, size_t from) {
+		const Who b = who[from];
+		who[from] = Who{};
+		Who &a = who[to];
+		if (a.was == Was::None) {
+			a = b;
+		} else if (b.was != Was::None) {
+			if (overturning || a.was != Was::Run || b.was != Was::Run) {
+				fresh(to);
+			} else {
+				a = Who{ std::min(a.lo, b.lo), std::max(a.hi, b.hi), Was::Run };
+			}
+		}
+	};
+	// a place that came to hold something by a part of another's (a parting's, a parcel's) holds a layer made; one emptied, none
+	const auto sync = [&] {
+		for (size_t i = 0; i < n; ++i) {
+			if (who[i].was == Was::None && !empty(state(i))) {
+				fresh(i);
+			} else if (who[i].was != Was::None && empty(state(i))) {
+				who[i] = Who{};
+			}
+		}
+	};
 	// what of a cell is of these phases (never its wall), with its enthalpy at its temperature; of its solids (Stage
 	// 71) those that sink into the layer `to`'s liquid (any out of a layer with none), or those that float on it
 	const auto move = [&](size_t from, size_t to, PhaseMask phases, double share, Solids which = Solids::All) {
@@ -2086,6 +2145,9 @@ void Simulation::stratify(const Column &col) {
 		CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
 		if (refused == Refusal::None) {
 			moved_with(from, to, part_m3);
+			if (every) {
+				merge_into(to, from); // (Stage 909)
+			}
 		}
 		// (Stage 88) all of a sealed vessel's layer goes with what it had taken of the vessel, too: its energy is its
 		// own in that volume
@@ -2209,7 +2271,9 @@ void Simulation::stratify(const Column &col) {
 				stirs_it = stirs_it || overturns; // (Stage 444) an overturn mixes its column
 				const bool weightless = weighs && !sediments && alike && !overturns && !(mixed && !boundary(i));
 				const double from = weightless ? column_potential(col, surface) : 0.0;
+				overturning = overturns; // (Stage 909: an overturn's fronts made again, an alike merge's outer ones kept)
 				move(i + 1, i, PHASES_ALL, 1.0);
+				overturning = false;
 				// the layers under it rise a place
 				for (size_t k = i + 2; k < n; ++k) {
 					if (!empty(state(k))) {
@@ -2750,6 +2814,18 @@ void Simulation::stratify(const Column &col) {
 	// with the liquid that dissolves it; its solids and its gas stay (they sink, float and rise as ever).
 	// (Stage 560, GAME_SPEC §6 "Drops") But the layer of drops parts in time: what its front and its merging have cleared of
 	// the denser liquid goes to the layer under it, of the lighter to the layer over it (a new one where none is there)
+	// (Stage 909) stirred, shaken or poured into fast, its layers are made again: no front stands in them
+	{
+		const size_t top_at = static_cast<size_t>(col.top.index);
+		const bool streamed = top_at < landed_m3_.size() && landed_m3_[top_at] > 0.0 && world_.meta(col.top).landing > 0.0;
+		if (world_.meta(col.top).stirring > 0.0 || shaken || streamed) {
+			for (size_t i = 0; i < n; ++i) {
+				if (who[i].was != Was::None) {
+					fresh(i);
+				}
+			}
+		}
+	}
 	size_t drops_at = n;
 	if (world_.meta(col.top).drop > 0.0 && !shaken) {
 		const CellMeta &top = world_.meta(col.top);
@@ -3129,6 +3205,28 @@ void Simulation::stratify(const Column &col) {
 	// that do not mix, the liquids' explicit crossing (Stage 99).
 	// (Stage 546) the fronts kept inside its layers, a step on: what each takes down each gap
 	const std::map<int32_t, std::vector<double>> fronts_down = carry_fronts(col);
+	// (Stage 909, GAME_SPEC §6 "A front between two layers") a link's front's age between the layers at places p and p + 1,
+	// `plus` on where the two have stayed neighbours: none between two that came to face each other or where either was made
+	// (a sharp step), SETTLED between a field's split halves
+	const auto link_of = [&](size_t p, double plus) {
+		const Who &x = who[p], &y = who[p + 1];
+		if (x.was == Was::None || y.was == Was::None || !liquid(p) || !liquid(p + 1)) {
+			return 0.0;
+		}
+		if (y.was == Was::Half && x.was != Was::Half && x.lo == y.lo && x.hi == y.hi) {
+			return SETTLED;
+		}
+		if (x.lo >= 0 && y.lo >= 0 && x.was != Was::Made && y.was != Was::Made && x.hi + 1 == y.lo) {
+			return ages[static_cast<size_t>(x.hi)] + plus;
+		}
+		return 0.0;
+	};
+	sync();
+	std::vector<double> gap_age(n - 1, 0.0); // each gap's front's age as its exchange is solved
+	for (size_t p = 0; p + 1 < n; ++p) {
+		gap_age[p] = link_of(p, 0.0);
+	}
+	const std::vector<Who> at_solve = who;
 	if (area > 0.0 && !still && n >= 2) {
 		const Levels at = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double t) { return column_m3(c, t); }, col.share);
 		std::vector<double> volume(n, 0.0);
@@ -3495,12 +3593,32 @@ void Simulation::stratify(const Column &col) {
 			front_share = lower_halves(col, thick);
 			move(thick, thick + 1, PHASES_ALL & ~gas & ~solids, 0.5);
 			front_share.clear();
+			who[thick + 1] = Who{ who[thick].lo, who[thick].hi, Was::Half }; // (Stage 909: no step between the halves, SETTLED)
 			if (holds(table, state(thick), Phase::Solid)) {
 				move(thick, thick + 1, solids, 1.0, Solids::Sinking);
 			}
 		}
 	}
 	close_up(); // (Stage 532: a layer of a few quanta that diffused away whole)
+	// (Stage 909) each link's front a step older where the two layers it was solved between still face each other; what
+	// came to face each other since, as link_of has it
+	sync();
+	for (size_t p = 0; p + 1 < n; ++p) {
+		double now = link_of(p, dt);
+		if (who[p].was != Was::None && who[p + 1].was != Was::None && liquid(p) && liquid(p + 1)) {
+			for (size_t q = 0; q + 1 < n; ++q) {
+				if (at_solve[q] == who[p] && at_solve[q + 1] == who[p + 1]) {
+					now = gap_age[q] + dt;
+					break;
+				}
+			}
+		}
+		const Edge &e = world_.edges()[static_cast<size_t>(col.up[p].index)];
+		if (e.column && now != e.age) {
+			const Refusal set = world_.set_age(col.up[p], now);
+			CHEM_ASSERT(set == Refusal::None, refusal_text(set));
+		}
+	}
 	// (Stage 426) what it moved, by its potential energy, on gravity's edges: before it is sized or its top resized
 	if (weighs) {
 		weigh_column(col, weight_before, warmth, surface, revisions, unweighed);
@@ -3956,6 +4074,18 @@ bool Simulation::make_room(const Column &col, size_t at) {
 			whole_move(col, k - 1, k);
 		}
 	}
+	// (Stage 909) the fronts go down with their layers; the place made faces both its neighbours as at a sharp step
+	std::vector<double> was(n - 1);
+	for (size_t k = 0; k + 1 < n; ++k) {
+		was[k] = world_.edges()[static_cast<size_t>(col.up[k].index)].age;
+	}
+	for (size_t k = 0; k + 1 < n; ++k) {
+		const double now = k + 1 == at || k == at ? 0.0 : k > at ? was[k - 1] : was[k];
+		if (now != was[k] && world_.edges()[static_cast<size_t>(col.up[k].index)].column) {
+			const Refusal set = world_.set_age(col.up[k], now);
+			CHEM_ASSERT(set == Refusal::None, refusal_text(set));
+		}
+	}
 	return true;
 }
 
@@ -4144,6 +4274,14 @@ Refusal Simulation::split_vessel(CellId top, double share, bool held) {
 	for (size_t i = 1; i < l.cells.size() && i < nr; ++i) {
 		std::vector<SpeciesAmount> amounts = part_of(l.cells[i], 1.0 - share, PHASES_LIQUID | phase_bit(Phase::Solid)); // (its bubbles rise on its side)
 		pass(EdgeId{ sd->edge[i * nr + i] }, l.cells[i], amounts);
+	}
+	// (Stage 909) the right's fronts as the left's: each side holds the vessel's layering
+	for (size_t i = 0; i + 1 < l.cells.size() && i + 1 < nr; ++i) {
+		const double age = world_.edges()[static_cast<size_t>(l.up[i].index)].age;
+		if (world_.edges()[static_cast<size_t>(r.up[i].index)].column && world_.edges()[static_cast<size_t>(r.up[i].index)].age != age) {
+			const Refusal set = world_.set_age(r.up[i], age);
+			CHEM_ASSERT(set == Refusal::None, refusal_text(set));
+		}
 	}
 	// the top's liquid (the vessel's uppermost layer) into a place at the top of each side, past the film it keeps
 	if (!empty(world_.snapshot_cell(l.cells[1])) || !empty(world_.snapshot_cell(r.cells[1]))) {

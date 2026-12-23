@@ -27,6 +27,9 @@ inline constexpr double STEP_SECONDS = 1.0 / 60.0;
 inline constexpr int64_t STEP_TICKS = 1'000'000;
 inline constexpr double TICKS_PER_SECOND = 6.0e7;
 inline constexpr double ticks_seconds(int64_t ticks) { return static_cast<double>(ticks) / TICKS_PER_SECOND; }
+// (Stage 909, GAME_SPEC §6) a front's age, s, so long that its profile is wider than any column: two layers exchange as
+// their middles' law has them (a field's split halves; a column's edge loaded from a save made before the stage)
+inline constexpr double SETTLED = 1e12;
 
 struct CellId {
 	int32_t index = -1;
@@ -178,7 +181,8 @@ struct Edge {
 	// overturns sideways (Simulation::sideways); never a gas path, never a column's edge
 	bool side = false;
 	// (Stage 112) a side edge's gradient: how long the two layers it joins have faced each other, as two liquids met at a
-	// sharp step would have, s (each species' profile across it an error function of variance 2 D age)
+	// sharp step would have, s (each species' profile across it an error function of variance 2 D age). (Stage 909) A
+	// column's edge between two layers keeps its front's the same way (SETTLED: none to speak of, the middles' law)
 	double age = 0.0;
 	// (Stage 95, GAME_SPEC §6, Tubes) A tube's own: a run between two neighbours of its row of cells, or the edge at
 	// one of its ends to a vessel's cell (`b`; `port_b` the port's height over that vessel's floor). No gas path (it
@@ -1078,7 +1082,7 @@ public:
 	// top) to the top and every side edge of its layers closed. Refused while any of them holds anything.
 	Refusal unsplit(CellId head);
 	Refusal set_divider(CellId layer, const CellMeta::Divider &divider); // (Stage 112) a split vessel's layer's
-	Refusal set_age(EdgeId edge, double age); // (Stage 112) a side edge's gradient's age, s, at any time (no topology); (Stage 110) a tube's run's or a port's
+	Refusal set_age(EdgeId edge, double age); // (Stage 112) a side edge's gradient's age, s, at any time (no topology); (Stage 110) a tube's run's or a port's; (Stage 909) a column's
 	// The world open at its boundary (GAME_SPEC §4, Stage 61), between steps only (refused mid-step, as a
 	// connection is): a cell added, empty, of a meta's kind (a supply taken out: Supplies are no part of the
 	// world); matter and energy brought into an empty cell from outside, its state whole (the ledger counts it:

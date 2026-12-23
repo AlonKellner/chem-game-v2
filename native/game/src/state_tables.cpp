@@ -966,8 +966,11 @@ Record<chem::Edge> make_edge_record() {
 	f.push_back(truth<E>("drain", EDGE(drain)).always().req());
 	f.push_back(truth<E>("column", EDGE(column)).since(47));
 	f.push_back(truth<E>("side", EDGE(side)).since(112));
+	// (Stage 909) a column's edge's always (its front's: nought a sharp step); one a save from before the stage holds
+	// none of is SETTLED, as its layers exchanged then
 	f.push_back(num<E>("age", EDGE(age))
-			.when([](const E &e) { return e.age > 0.0; })
+			.when([](const E &e) { return e.age > 0.0 || e.column; })
+			.absent([](E &e) { e.age = e.column ? chem::SETTLED : 0.0; })
 			.since(112)
 			.refused_as("the save holds a gradient's age that is none")
 			.checked([](const E &e, std::string &why) { return e.age >= 0.0 || (why = "the save holds a gradient's age that is none", false); }));
