@@ -96,6 +96,16 @@ SHARE = max(1, int(os.environ.get("SLOTS_SHARE") or SLOTS // 2))
 # run's ticket ahead of every other, no refusal, whatever slots are free taken; none free after FIRST_WAIT_S, it runs
 # over the cap, holding none
 FIRST = os.environ.get("SLOTS_FIRST", "") == "1"
+# (Stage 981; Watch, 2026-12-23 14:52) SLOTS_TRAIN=1 (the train's records steps, land.records_env): its ticket goes
+# ahead of every other waiting one but the user's own (SLOTS_FIRST), not ahead of what runs nor past the cap: twenty
+# signed stages wait on it where one session waits on its record
+TRAIN = os.environ.get("SLOTS_TRAIN", "") == "1"
+
+
+def ticket_name(t, pid, first=False, train=False):
+    """(Stage 792, 981) A queue ticket's name: the queue is in their order: "0-" the user's, "1-" the train's (both sort
+    before every time), then by when asked."""
+    return ("0-" if first else "1-" if train else "") + f"{t:.6f}-{pid}"
 FIRST_WAIT_S = float(os.environ.get("SLOTS_FIRST_WAIT_S") or 10)
 GRACE_S = 60.0  # (Stage 283) a wait past LOCAL_MOST_S kept while the slots are this near
 POLL_S = 0.5
@@ -676,7 +686,7 @@ def run(argv):
     narrows = opts["kind"] in NARROW_KINDS and with_jobs(cmd, asked, 1) is not None
     least = min(need, LEAST) if narrows else need
     quick, got, in_quick, looked, is_open = quick_run(opts["kind"], est, need), 0, False, 0.0, False
-    ticket = ("0-" if FIRST else "") + f"{time.time():.6f}-{os.getpid()}"  # (Stage 792: "0-" sorts before every time)
+    ticket = ticket_name(time.time(), os.getpid(), FIRST, TRAIN)  # (Stage 792, 981)
     if FIRST:
         least = 1
     qpath = os.path.join(s.d, "queue", ticket)
@@ -1946,6 +1956,9 @@ def main(argv):
         print(__doc__)
         return 2
     if argv[0] == "--self-test":
+        names = sorted([ticket_name(1766500000.5, 9), ticket_name(1766500001.5, 8, train=True),
+                        ticket_name(1766500002.5, 7, first=True), ticket_name(1766499999.5, 6)])
+        assert [x.split("-")[-1] for x in names] == ["7", "8", "6", "9"], names  # (Stage 981) the user's, the train's, then by time
         return self_test()
     if argv[0] == "run":
         return run(argv[1:])

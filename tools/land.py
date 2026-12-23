@@ -53,6 +53,7 @@ import os
 import re
 import subprocess
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
@@ -699,7 +700,8 @@ BUILD_FAILED = "the merged build failed"
 
 
 def records_env():
-    return dict(os.environ, LOCAL="only", REASON="records: the merged build the sessions and points are made on")
+    return dict(os.environ, LOCAL="only", REASON="records: the merged build the sessions and points are made on",
+                SLOTS_TRAIN="1")  # (Stage 981) its slots asked ahead of other waiting runs
 
 
 def build_failed(moved):
@@ -817,8 +819,21 @@ def parts_hold(scratch, i, n, tool):
 
 def records_run(argv, cwd):
     """A records step's run on the merged build: (code, its output), waiting for the slots as long as it must."""
-    r = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, env=records_env())
-    return r.returncode, (r.stdout + r.stderr).strip()
+    # (Stage 981) a wait for slots said in the train's log as it comes, so that a quiet conductor is a dead one
+    p = subprocess.Popen(argv, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=records_env())
+    err = []
+
+    def read():
+        for line in p.stderr:
+            err.append(line)
+            if line.startswith("slots: ") and ("waiting for" in line or "starts on" in line):
+                print(f"{time.strftime('%m-%d %H:%M:%S')} train: {os.path.basename(cwd)}: {line.strip()[:300]}", flush=True)
+    t = threading.Thread(target=read, daemon=True)
+    t.start()
+    out = p.stdout.read()
+    p.wait()
+    t.join()
+    return p.returncode, (out + "".join(err)).strip()
 
 
 # (Stage 873, docs/TDD_873_PACE_BEYOND_MAIN.md; the inbox's A on q495) main's tip's pace parts for a scratch
