@@ -1651,6 +1651,14 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   grew in its pores, Stage 554), with the liquid over them as its fluid, or the gas. A grain's conductivity is its species'
   (Stage 589: the metals', magnesium oxide's and graphite's measured, Lienhard's Tables A.1 and A.2); one with none
   measured, its class's middle, the measured metals' or the rest's (estimated, `Lab::Impl::inside`).
+  (Stage 766, `docs/TDD_766_MELTS_WHERE_IT_TOUCHES.md`) Only what lies is the bed: a solid its liquid bears (ice in its
+  own melt) floats (What floats), and the floor under it is its liquid's; what is still rising from where it lay lies
+  until it has risen. A solid touching a floor over its melting point melts where it touches: between them its melt, the
+  floor into it as into a liquid at its melting point (natural convection, and the solvent's boiling where it is the
+  solvent), each solid by its share of the bed; the floor's heat through to the bed at least that. Its melting point is
+  where it and its table's liquid of its formula have one Gibbs energy at 1 atm (their formation enthalpies and
+  entropies, constant heat capacities). One cell holds the bed at one temperature, so what melts at its foot and what it
+  warms over it are one heat: the melt is seen once the bed is at its melting point.
 - **What lies in a vessel** (Stage 589, `docs/TDD_589_WHAT_LIES_IN_A_VESSEL.md`): a bed against a ring of the wall's side
   takes its heat as on the floor, over half the wall's radius, where no liquid fills it. Its top (a dry bed's bulk, else
   the liquid's surface) is a disc, and each ring over it radiates to it and it to the ring, grey to grey:
