@@ -3,6 +3,7 @@
 // terminals (an electrode's clip, a multimeter's com or v); before each step the world's circuit is made of them as
 // they stand; a multimeter reads the potentials the step solved across its terminals.
 #include "lab_impl.hpp"
+#include "chem/builtin_ids.hpp"
 #include "chem/math.hpp"
 #include "kinds.hpp"
 #include "lab/reasons.hpp"
