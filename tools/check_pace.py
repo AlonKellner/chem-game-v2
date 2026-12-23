@@ -6,6 +6,7 @@
     python3 tools/check_pace.py --update SURVEY...     (Stage 359) the same for the surveyed experiments alone, the
                                                        others kept (a merge's: tools/land.py records_remade)
     python3 tools/check_pace.py --self-test            the rule fires on a slower run
+    python3 tools/check_pace.py --points               (Stage 820) every part's pace is of its golden record's points; no play
     python3 tools/check_pace.py TOOL EXPERIMENT --part K   (Stage 299) its play's part K, held to the record's part
     python3 tools/check_pace.py TOOL EXPERIMENT [--part K] --from FILE   (Stage 399) the run's JSON taken from FILE (chem_tool
                                                        verify --pace-out: the golden record's play, played once for
@@ -502,6 +503,24 @@ def os_exists(path):
 		return False
 
 
+def points_apart(experiments, parts, read):
+	"""(Stage 820) What a play of a part would refuse, told without one: EXPERIMENTS (data/pace.json's) in PARTS
+	(bench/verify/parts.json, {id: how many}) whose parts are not recorded from the golden record's points as they are,
+	READ(id) the text of bench/verify/ID.points.jsonl. [said]."""
+	out = []
+	for i, n in sorted(parts.items()):
+		row = experiments.get(i)
+		if n < 2 or row is None:
+			continue
+		have = row.get('parts') or []
+		now = ''.join(json.loads(l)['point']['digest'][:12] for l in read(i).splitlines() if l.strip())
+		if len(have) != n:
+			out.append(f'{i}: {len(have)} parts in data/pace.json, {n} in bench/verify/parts.json: make pace-parts ID={i}')
+		elif any(q.get('points') != now for q in have):
+			out.append(f"{i}: its pace parts were recorded from other points than its golden record's: make pace-parts ID={i}")
+	return out
+
+
 def self_test():
 	rules = {'steps_over': 0.10, 'cpu_share': 0.5}
 	held = {'all_steps': 1000, 'most_steps': 300, 'worst': 40.0}
@@ -690,6 +709,16 @@ def self_test():
 			print(f'check_pace --self-test: held and written: {got}, {after}')
 			bad += 1
 	PACE = saved
+	# (Stage 820) the parts' points against the golden record's: alike, made again (670's alum), one part left, none
+	pts = lambda *ds: '\n'.join(json.dumps({'point': {'digest': d * 16}}) for d in ds) + '\n'
+	of = lambda *ds: {'points': ''.join((d * 16)[:12] for d in ds)}
+	for what, rows, count, text, fires in (
+			('alike', {'a': {'parts': [of('1', '2')] * 3}}, 3, pts('1', '2'), 0), ('made again', {'a': {'parts': [of('1', '2')] * 3}}, 3, pts('1', '3'), 1),
+			('one part of three', {'a': {'parts': [of('1', '2')] * 2 + [of('1', '3')]}}, 3, pts('1', '2'), 1),
+			('a part fewer', {'a': {'parts': [of('1', '2')] * 2}}, 3, pts('1', '2'), 1), ('no pace', {}, 3, pts('1'), 0), ('whole', {'a': {}}, 1, '', 0)):
+		if len(points_apart(rows, {'a': count}, lambda i: text)) != fires:
+			bad += 1
+			print(f'check_pace --self-test: points: {what}: {points_apart(rows, {"a": count}, lambda i: text)}')
 	print('check_pace --self-test:', 'ok' if bad == 0 else f'{bad} wrong')
 	return 1 if bad else 0
 
@@ -698,6 +727,18 @@ if __name__ == '__main__':
 	a = sys.argv[1:]
 	if a == ['--self-test']:
 		sys.exit(self_test())
+	if a == ['--points']:
+		verify = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'bench', 'verify')
+		with open(os.path.join(os.path.dirname(os.path.dirname(verify)), 'data', 'pace.json'), encoding='utf-8') as f, \
+				open(os.path.join(verify, 'parts.json'), encoding='utf-8') as g:
+			experiments, parts = json.load(f)['experiments'], json.load(g)
+
+		def text(i):
+			with open(os.path.join(verify, f'{i}.points.jsonl'), encoding='utf-8') as h:
+				return h.read()
+		apart = points_apart(experiments, parts, text)
+		print('\n'.join(f'check_pace: {x}' for x in apart) or f'check_pace: {len(parts)} records in parts, their pace from their points')
+		sys.exit(bool(apart))
 	if len(a) >= 2 and a[0] == '--record':
 		sys.exit(record(a[1:]))
 	if len(a) >= 2 and a[0] == '--update':

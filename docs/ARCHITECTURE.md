@@ -1150,6 +1150,7 @@ header. The clauses stage by stage follow, a section a layer.
   asked: `verify-main.yml`'s `macos smoke`); `impact.yml` by hand; `tools/remote.py`'s `left_to_the_mac` (a check's
   Mac entries left to this machine) and its refusals (`--os macos`, a record's command).
 - (Stage 787) `workflows/gate.yml`'s input `tier` (`GATE_TIER`, `tools/ci/gate_env.sh`); `tools/ci.py`'s `recheck_due`.
+- (Stage 772) `tools/impact.py`: `binaries_of`, `share_of`, `join_shards`, `sha_read` (`BY_EXPERIMENT`); `workflows/impact.yml`'s job `whole` (the artifacts `impact-whole`, `cover-whole`).
 - (Stage 788) `tools/alarms.py`'s `reached_by`, `files_of` (whose land reaches a failed entry).
 - (Stage 274) `workflows/impact.yml` on Linux, nightly (`ccache-cov-linux`); `tests/support/trace_reads.c`'s Linux
   half (`open`, `open64`, `openat`, `__open_2`, `fopen`, `fopen64` before libc's, by `LD_PRELOAD`); `tools/impact.py`'s
@@ -1478,6 +1479,8 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 432, `docs/TDD_432_ONE_BUILD_A_TREE.md`) `tools/slots.py`'s `tree_lock` (a run with `--build DIR` holds DIR's
   lock in `slots/trees/` once it has its slots; `SLOTS_TREES`, `tree_env`: a nested run its parent's) and `heal_deps`
   (`no_deps`: objects ninja's deps log holds with no header removed before a build, logged in `stale_deps.jsonl`).
+- (Stage 856, `docs/TDD_856_TICKETS_WRITTEN_WHOLE.md`) `tools/slots.py`: `pid_of`; tickets and holders by `write_holder`;
+  `Slots.queue`/`holders` spare a live writer's file.
 - (Stage 448, `docs/TDD_448_SESSIONS_TOLD.md`) `tools/slots.py gpu`'s hold: `--most` (a hard limit, `held_run`: the run
   ended past the holder's `until`; `renew` moves it from inside, `GPU_HOLDER`), `--quiet` (`quiet_start`: no Godot
   outside it, headless counted), `GPU_HELD` (a `slots.py gpu` inside a hold runs at once), `holder` (one line) and

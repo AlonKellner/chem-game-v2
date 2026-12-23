@@ -69,6 +69,7 @@ written under a lock, so gates in several worktrees share what passed.
 import glob
 import hashlib
 import html
+import itertools
 import json
 import os
 import re
@@ -133,6 +134,7 @@ def must_names(listing, must):
     return names
 KEEP = 32  # passing keys kept per entry (a revert, a branch switch back, another worktree: still cached); (Stage 390)
 #   32, not 16: a pass keeps two keys (its reach and its binary)
+UNION_KEEP = 64  # (Stage 846) and in a union of states: a train of ten's joins some sixteen, two generations of each
 # what the native tests read from the repo (CHEM_REPO_ROOT)
 DATA = ["data", "bench"]
 
@@ -607,9 +609,14 @@ def reached_key(name, t, props, cmd, build, deps, impact_map, env, cache, use_ca
     import impact
     if props.get("FIXTURES_SETUP") or props.get("FIXTURES_REQUIRED"):
         return None
+    also = []
     if not (cmd and os.path.isfile(cmd[0]) and os.path.abspath(cmd[0]).startswith(build + os.sep)):
-        return None
-    reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env)
+        # (Stage 772) or a script that runs one (an experiment's golden record): a stage runs its own experiments' replays
+        also = [l[6:] for l in (props.get("LABELS") or []) if l.startswith("reads:")]
+        if not cmd or not also or not tree_binaries(cmd[1:], build):
+            return None
+        also = [r for r in also if os.path.isfile(os.path.join(ROOT, r))]
+    reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env, also)
     if reach is None:
         return None
     key = "reach:" + reach
@@ -769,7 +776,8 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
                                              fingerprint(reads), given]).encode()).hexdigest()
             # (Stage 668) one that runs a binary of the tree: by its reach where the map has it, as a binary's entry
             if given and deps is not None:
-                reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env)
+                reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env,
+                                      [r for r in reads if os.path.isfile(os.path.join(ROOT, r))])
                 if reach is not None:
                     key, by_reach = ["reach:" + reach, key], by_reach + 1
             keys[name] = key
@@ -1494,9 +1502,10 @@ def union_history(files):
 
 
 def union(files):
-    """(Stage 285) Other gate states' passes added to this one's: an entry's keys, the others' new ones first (the
-    newest), at most KEEP. Nothing is taken away: a pass of a key elsewhere is a pass of what the key names. Returns
-    the passes added."""
+    """(Stage 285) Other gate states' passes added to this one's: a pass of a key elsewhere is a pass of what the key
+    names. (Stage 846) An entry's keys by turns, each state's newest, then each one's next, at most UNION_KEEP: a state
+    holds KEEP of an entry already, so one put before the others cut them all off, and only the last state joined was
+    left (2026-12-22: Stage 840's train, three states joined, 474 entries of theirs run again). Returns the passes added."""
     others = []
     for f in files:
         try:
@@ -1506,15 +1515,16 @@ def union(files):
     added = []
 
     def changes(cache):
-        for other in others:
-            for entry, value in other.items():
-                if not isinstance(value, (list, str)):
-                    continue
-                ours = keys_of(cache, entry)
-                new = [k for k in ([value] if isinstance(value, str) else value) if isinstance(k, str) and k not in ours]
-                if new:
-                    cache[entry] = (new + ours)[:KEEP]
-                    added.extend(new)
+        for entry in dict.fromkeys(e for other in others for e, v in other.items() if isinstance(v, (list, str))):
+            ours = keys_of(cache, entry)
+            states = [ours] + [keys_of(other, entry) for other in others if isinstance(other.get(entry), (list, str))]
+            turns = dict.fromkeys(k for turn in itertools.zip_longest(*states) for k in turn if isinstance(k, str))
+            kept = list(turns)[:UNION_KEEP]
+            had = set(ours)
+            new = [k for k in kept if k not in had]
+            if new:
+                cache[entry] = kept
+                added.extend(new)
     update(changes)
     print(f"gate_cache: union of {len(others)} states: {len(added)} passes added", flush=True)
     union_history(files)  # (Stage 346) and their entries' times where we have none
