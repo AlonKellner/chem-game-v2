@@ -24,8 +24,12 @@ compiled each time.
 
 **The workflow itself, tried** (run 51418815495, scratch, a constant added to `species.hpp`): 535 sources, dealt at 516 s each. The helpers
 took 267, 268 and 277 s. The build's own runner was slower, 402 s for the same share, so all three were there within 84 s of its
-end; nothing was compiled twice, and the build step took 9.2 minutes. Alone on that runner it would have been some 27 (four
+end, and the build step took 9.2 minutes: 179 of 659 objects compiled there, 480 from the cache. Alone on that runner it would have been some 27 (four
 times its share). The first try (51417548362) dealt nothing: to GitHub a variable not set equals '0', the off switch.
+
+Some of the kernel is compiled on all four: the programs that make headers at build are made of it, and what includes those headers
+waits for them. In a Mac tree of the day that is up to 78 of 615 objects a part (154 of the 2,316 s of `compile_s.json`), which is
+why four runners do not give a quarter of the time.
 
 An object is keyed by all it is compiled of, so a wrong or missing part costs time and cannot make a build wrong. No job needs
 the `compile` jobs and none of them can fail the run. The repository variable `CI_SPLIT=0` switches them off.
