@@ -310,10 +310,8 @@ REFUSED = ("check_pace: !! {0}: dearer than its record: {1}. Make it cheaper; a 
 	"to accept (ask the inbox): then make pace-work ONLY={0} WHY='Stage N: ... (the user, DATE)'")
 
 
-def record_parts(run_paths, why=None, owed=None):
-	"""(Stage 299) Each experiment's parts' steps into data/pace.json, from its parts' own runs (every part, each once;
-	their CPU is held to the whole's), with the points they were played from."""
-	pace = json.load(open(PACE))
+def parts_runs(run_paths):
+	"""(Stage 299) The parts' runs of RUN_PATHS (chem_tool pace --part's JSON): {id: {part: run}}."""
 	runs = {}
 	for path in run_paths:
 		for line in open(path):
@@ -321,6 +319,43 @@ def record_parts(run_paths, why=None, owed=None):
 				run = json.loads(line)
 				if 'part' in run:
 					runs.setdefault(run.get('id'), {})[run['part']] = run
+	return runs
+
+
+def part_row(r):
+	"""(Stage 299) A part's row of data/pace.json from its run R."""
+	q = {key: r[key] for key in STEPS + WORK if key in r}
+	if 'x100' in r:
+		q['x100'] = {key: r['x100'][key] for key in STEPS + WORK if key in r['x100']}
+	q['points'] = r.get('points')
+	return q
+
+
+def main_own(part, mains, was, over):
+	"""(Stage 873, the inbox's A on q495) Whether PART (a merge's part's row, over its record's WAS) is main's own
+	failure and no more: MAINS (main's tip's row of that part, played the same way) is over WAS too, and PART is over
+	MAINS by no more than OVER (the record's own margin), at both caps. A merge is then blamed only for what it adds."""
+	if not mains:
+		return False
+	worse, main_over = False, False
+	for cap in (None, 'x100'):
+		a, m, b = (part, mains, was) if cap is None else (part.get(cap), mains.get(cap), was.get(cap))
+		if a is None or not b:
+			continue
+		if not m or not counted(a, m):
+			return False
+		worse = worse or bool(lowered(dict(a), dict(m), over))
+		main_over = main_over or bool(lowered(dict(m), dict(b), over))
+	return main_over and not worse
+
+
+def record_parts(run_paths, why=None, owed=None, beside=None):
+	"""(Stage 299) Each experiment's parts' steps into data/pace.json, from its parts' own runs (every part, each once;
+	their CPU is held to the whole's), with the points they were played from. (Stage 873) BESIDE: main's tip's part
+	rows ({id: [row]}): a part over its record's where main's is too, and the part no more than the margin over main's,
+	is main's own failure: said (`main's own:`), the record's ceiling kept (no slower figure written), not refused."""
+	pace = json.load(open(PACE))
+	runs = parts_runs(run_paths)
 	bad = 0
 	for i, got in sorted(runs.items()):
 		kept = pace['experiments'].get(i)
@@ -329,17 +364,18 @@ def record_parts(run_paths, why=None, owed=None):
 			print(f"check_pace: !! {i}: no record, or not every part of {n} complete: {sorted(got)}")
 			bad += 1
 			continue
-		parts = []
-		for k in range(n):
-			r = got[k]
-			q = {key: r[key] for key in STEPS + WORK if key in r}
-			if 'x100' in r:
-				q['x100'] = {key: r['x100'][key] for key in STEPS + WORK if key in r['x100']}
-			q['points'] = r.get('points')
-			parts.append(q)
+		parts = [part_row(got[k]) for k in range(n)]
 		was = kept.get('parts') or []
 		if len(was) == n:  # (Stage 676) a part's ceiling as an experiment's
-			over = [f'part {k}: {m}' for k in range(n) for m in lowered_row(parts[k], was[k], pace['rules'], why, owed)]
+			mains = (beside or {}).get(i) or []
+			over = []
+			for k in range(n):
+				as_played = json.loads(json.dumps(parts[k]))
+				said = lowered_row(parts[k], was[k], pace['rules'], why, owed)
+				if said and k < len(mains) and main_own(as_played, mains[k], was[k], pace['rules'].get('work_over', 0.25)):
+					print(f"check_pace: main's own: {i} part {k}: {'; '.join(said)} (main's tip's as dear, within its margin)")
+					continue
+				over += [f'part {k}: {m}' for m in said]
 			if over:
 				print(REFUSED.format(i, '; '.join(over)))
 				bad += 1
@@ -353,7 +389,22 @@ def record_parts(run_paths, why=None, owed=None):
 	return 0
 
 
-def make_parts(tool, ids=None, why=None, owed=None):
+def parts_figures(tool, ids):
+	"""(Stage 873) IDS' parts played by TOOL as make_parts plays them, nothing written: {id: [row]} (None: one failed)."""
+	import tempfile
+	parted = json.load(open(os.path.join('bench', 'verify', 'parts.json')))
+	out, runs = tempfile.mkdtemp(prefix='pace_figures.'), []
+	for i in ids:
+		for k in range(parted.get(i, 1) if parted.get(i, 1) > 1 else 0):
+			path = os.path.join(out, f'{i}.{k}.json')
+			runs.append((path, subprocess.Popen([tool, 'pace', i, '--part', str(k)], stdout=open(path, 'w'), stderr=subprocess.DEVNULL)))
+	if any(p.wait() != 0 for _, p in runs):
+		return None
+	got = parts_runs([path for path, _ in runs])
+	return {i: [part_row(r[k]) for k in sorted(r)] for i, r in got.items()}
+
+
+def make_parts(tool, ids=None, why=None, owed=None, beside=None):
 	"""(Stage 299) bench/verify/parts.json's experiments (or IDS): every part played at once by `TOOL pace ID --part K`,
 	each its own process (its JSON in a temporary directory), then recorded (record_parts)."""
 	import tempfile
@@ -370,7 +421,7 @@ def make_parts(tool, ids=None, why=None, owed=None):
 	if failed:
 		print(f"check_pace: !! failed: {', '.join(failed)} (their output: {out})")
 		return 1
-	return record_parts(paths, why, owed) if paths else 0
+	return record_parts(paths, why, owed, beside) if paths else 0
 
 
 def record(survey_paths, update=False):
@@ -719,6 +770,14 @@ def self_test():
 		if len(points_apart(rows, {'a': count}, lambda i: text)) != fires:
 			bad += 1
 			print(f'check_pace --self-test: points: {what}: {points_apart(rows, {"a": count}, lambda i: text)}')
+	# (Stage 873) a part over its record's: main's own where main's is as dear (within the margin), else the merge's
+	rec = {'work_all': 100, 'work_most': 10, 'x100': {'work_all': 100, 'work_most': 10}}
+	at = lambda w: {'work_all': w, 'work_most': 10, 'x100': {'work_all': w, 'work_most': 10}}
+	for what, part, mains, want in (('main as dear', at(138), at(130), True), ('worse than main', at(170), at(130), False),
+			('main holds', at(138), at(100), False), ('main unknown', at(138), None, False), ('no x100 on main', at(138), {'work_all': 130, 'work_most': 10}, False)):
+		if main_own(part, mains, rec, 0.25) != want:
+			bad += 1
+			print(f"check_pace --self-test: main's own: {what}")
 	print('check_pace --self-test:', 'ok' if bad == 0 else f'{bad} wrong')
 	return 1 if bad else 0
 
@@ -744,7 +803,15 @@ if __name__ == '__main__':
 	if len(a) >= 2 and a[0] == '--update':
 		sys.exit(record(a[1:], update=True))
 	if len(a) >= 2 and a[0] == '--make-parts':
-		sys.exit(make_parts(a[1], a[2:]))
+		beside = None
+		if '--beside' in a:  # (Stage 873) main's tip's parts (--parts-figures' JSON)
+			k = a.index('--beside')
+			beside, a = json.load(open(a[k + 1])), a[:k] + a[k + 2:]
+		sys.exit(make_parts(a[1], a[2:], beside=beside))
+	if len(a) >= 3 and a[0] == '--parts-figures':  # (Stage 873)
+		got = parts_figures(a[1], a[2:])
+		print(json.dumps(got) if got is not None else '')
+		sys.exit(0 if got is not None else 1)
 	if len(a) >= 2 and a[0] == '--hold':  # (Stage 676)
 		sys.exit(hold(a[1], a[2:], int(os.environ.get('SLOTS_HELD') or 6)))
 	if len(a) >= 2 and a[0] == '--work':
