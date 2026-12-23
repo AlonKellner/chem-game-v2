@@ -551,7 +551,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				continue;
 			}
 			if (kind != "vessel" && kind != "balloon" && kind != "stopper") {
-				why = "item \"" + item.id + "\": a kind is vessel, balloon, stopper, burner, viewer, thermal, balance, spectrophotometer, electrode, multimeter, supply, led, resistor, rack, centrifuge, refractometer or density_meter";
+				why = "item \"" + item.id + "\": a kind is vessel, balloon, stopper, burner, viewer, thermal, balance, spectrophotometer, electrode, multimeter, supply, led, resistor, rack, centrifuge, refractometer, density_meter or black_card";
 				return nullptr;
 			}
 			if (j.contains("label") && !j.at("label").is_string()) {
@@ -592,6 +592,14 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 					return nullptr;
 				}
 				volume = made->capacity() * 1e-6;
+				// (Stage 900) a membrane tied over its mouth, by its name (data/walls.json's membranes)
+				if (j.contains("membrane")) {
+					item.membrane = j.at("membrane").is_string() ? j.at("membrane").get<std::string>() : std::string();
+					if (walls::membrane(item.membrane) == nullptr || made->syringe || made->thermometer || made->chamber || made->outlet || j.contains("sides")) {
+						why = "item \"" + item.id + "\": no membrane is named " + j.at("membrane").dump() + ", or it is tied over no plain glassware's mouth";
+						return nullptr;
+					}
+				}
 				if (made->thermometer) {
 					// (Stage 100) a thermometer: its bulb as its glass is at its temperature, and brim-full of mercury
 					if (j.contains("contents") || j.contains("layers") || j.contains("sides") || j.contains("one_of")) {
