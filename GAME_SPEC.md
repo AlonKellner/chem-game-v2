@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1009.10 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1038.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3926,7 +3926,7 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
 **Boiling over** (Stage 768; `src/lab_boilover.cpp`, `docs/TDD_768_BOILING_OVER.md`; T-MISHAP-2, R-MISHAP-1; the
 design asked of the inbox for the user, q222, A in all four, 2026-12-22). A boiling liquid holds its own rising vapour:
 it swells, and a narrow vessel heated hard swells past its brim and boils over (the classic test tube held over a
-Bunsen). Bumping (a superheated liquid that flashes) and foam (a surfactant holding the bubbles) are rows of their own.
+Bunsen). Bumping (a superheated liquid that flashes) is a row of its own; foam (a surfactant holding the bubbles) is Foam's, below.
 - **The swell** (Zuber and Findlay's drift flux): where the vapour crosses a bore at `j` (its volume a second over the
   section), it takes `a = j / (C0 j + v)` of the volume, C0 = 1.2, `v` the faster of a bubbly flow's drift `1.53 (g σ Δρ
   / ρ_l²)^¼` (Harmathy: 0.24 m/s in water at 100 °C) and a slug's in a narrow bore `0.35 sqrt(g D)`. The vapour is what
@@ -3983,6 +3983,27 @@ boiling, and then boils at once, throwing its liquid up.
   its warnings, its boiling point last read, its swell's share and its time.
 - **Not yet**: a liquid other than water (its own hold and its own air), a vessel's own glass (scratched glass holds air
   longer), the air's slow return into cooling water (none sourced: a boiled flask stays degassed until filled again).
+
+**Foam** (Stage 881; `src/lab_boilover.cpp`, `docs/TDD_881_FOAM.md`; T-MISHAP-4, R-MISHAP-1; the design asked of the inbox
+for the user, q516, A, 2026-12-23). A soap in a boiling liquid holds its steam's bubbles up as a foam on it: a strong
+soapy water boiled hard foams over its brim long before its water alone would boil over.
+- **How much** (Bikerman's foaminess): fed by the steam rising out of its surface and collapsing at one lifetime's rate
+  (first order), the foam grows toward the steam's flow times its lifetime, at that rate. The lifetime is a 1 wt% sodium
+  dodecyl sulfate foam's half-life at 100 °C over ln 2 (Thakore et al. 2021: 6.0 min, 519 s), as far as the soap
+  reaches its critical micelle concentration in that water (Stage 605's: its counter-ions', its temperature's), all of
+  it past it; no soap, no foam. Its gas share 0.95 (their foams'). A vessel's foam is state (saved; a reading, not in
+  the digest): with the flame off it collapses in its own time.
+- **Its room**: on the swollen liquid (Boiling over, above), under the brim's hold, its gas taking room (its films are
+  its liquid's, already counted: the swell gains its gas share of it). What has no room passes the brim and runs over:
+  the swell gains its liquid's share of it, which the kernel's overflow lets go down Stage 264's way, as a boil-over's.
+- **Seen**: the top of the swollen contents as deep as the foam, drawn white.
+- **Warned of, never refused**: before it boils, heated hard enough that its foam would pass its brim, "heated this
+  hard, the beaker foams over once it boils: it holds 150 mL, and its soap's foam runs over however little it held";
+  its foam within 1 cm of its brim, "the foam on the boiling beaker is 0.6 cm from its brim"; and when it foams over,
+  the event "foamed over" and the notice "the beaker foamed over at 41.5 s".
+- **Not yet** (`data/simplifications.json`, `foam_from_a_lifetime`): the room's pressure's own lifetime (Thakore's
+  lowest is 100 psi), steam condensing in the foam, a lifetime under the CMC that is not a straight line, a foam's
+  drainage and coarsening up it, foam that runs over as a foam, other soaps, starch and proteins.
 
 **Steam over a mouth** (Stage 369; `lab/cloud.hpp`, `docs/TDD_369_STEAM.md`; R-LIQ-7, R-LIQ-8; asked for by the
 user, 2026-12-03, its scope 2026-12-09: steam, the cloud general, fumes and smoke the next stages). What an open
@@ -10559,3 +10580,4 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 727) Sand is pure quartz, and inert: no reaction is listed for it, in water, acids or bases at a bench's temperatures | Real quartz dissolves a little in water (some 6 mg/kg as silicic acid at 25 C, more hot) and slowly in hot strong bases; real sand often carries an iron oxide coat (its yellow) and other minerals |
 | (Stage 785) A membrane between a split vessel's sides is rigid and flat down the vessel's middle: it neither stretches nor bulges under the head across it; one reflection coefficient for every solute that crosses it but those it lists (Stage 882: each its own, its permeability held at 25 C's), every unlisted solute through its one slab at its own D; no unstirred layers beside it (concentration polarisation) but what the sides' own layers hold | A real membrane under some tens of centimetres of head bulges a little (a dialysis bag swells markedly); each solute's sigma is its own (Ginzburg and Katchalsky's for urea, glucose and sucrose differ); the unstirred layers either side slow a real osmometer's rate by some tens of per cent (polarisation: the BW30's calibration carries its element's mean) |
 | (Stage 900) A membrane between two vessels crosses at one facing pair: the inner's lowest liquid layer and the outer's layer at the mouth's height, the mouth's area flat across the inner's floor; no heat crosses it, and the outer's own layers beside the mouth feel it only through that one | A real thistle funnel's membrane is a little bag, bulging under the head; it meets the outer's liquid over its whole face and conducts heat (a few W/(m2 K) across a wet film); the unstirred layers either side slow its rate by some tens of per cent |
+| (Stage 881) A soap's foam on a boiling liquid grows toward its steam's flow times one lifetime and collapses at that lifetime's rate (first order: Bikerman's foaminess is the lifetime); the lifetime is a nitrogen foam's of 1 wt% sodium dodecyl sulfate at 100 C under 100 psi (Thakore et al. 2021), taken for steam at the room's pressure; under its critical micelle concentration in proportion to its share of it, past it all of it; its CMC's parabola, fitted from 15 to 40 C, carried to boiling; its gas share their foams' injected quality; the foam the same all through, its films its liquid's, and what passes the brim runs over as its liquid's share of it at once | A foam at the room's pressure stands for less than one under 7 bar (their half-life rises with pressure, 6 to 15 min from 100 to 400 psi); steam in a foam also condenses on a cooler glass and in the air above it; a foam's lifetime is no straight line under the CMC (a frother's foams are fleeting); the CMC near 100 C may be a quarter lower (15 mM against 20); a foam's liquid drains to its foot and its bubbles coarsen up it; foam that runs over carries its gas away with it as a foam, not as a liquid; other soaps, starch and proteins hold no foam |
