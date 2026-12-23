@@ -1,8 +1,8 @@
-{"digest":"48f8a18ef370e6a4fa78ae9705b5d2a613160f5700e9103740a2afdc81416d97","do":"step 1: Your guess","i":0,"step":0}
-{"digest":"e61e61b43487c7e34063069eb5eed75dc67bf1dde48605d964916dbc9d56682f","do":"step 2: Acid in four tubes","i":1,"step":51}
-{"digest":"22cccf12b2c7ff7802c71c4a70c2260190f42bbe5aaa74c4a1357be2c2e98d4a","do":"step 3: A metal in each","i":2,"step":51}
-{"digest":"93bfbd4d143172177fe8aafffd01d2b1a9a9716ca2b4218c691690fad2a3b3fc","do":"step 4: Which fizz?","i":3,"step":9095}
-{"digest":"5028acc29a89c970e6478e359c894b084994c8e65f221bf151206d01ae263cc8","do":"step 5: Five solutions","i":4,"step":9157}
-{"digest":"6b9000d15dd36649ec269decf09b1443ad3b96e20e4f95672b820f5e08774804","do":"step 6: A metal in each, shaken","i":5,"step":9162}
-{"digest":"84e7909c927e286f0c605160743836f72ceaf17b285689f8dea4a6780a3edc2e","do":"step 7: What comes out","i":6,"step":9334}
-{"digest":"84e7909c927e286f0c605160743836f72ceaf17b285689f8dea4a6780a3edc2e","do":"the report","i":7,"step":9334}
+{"digest":"3c6a18b527f499d0a6892a243e4a3e36e00e4a6423fbcac5c4a5ab7bd47c23d2","do":"step 1: Your guess","i":0,"step":0}
+{"digest":"b1a217d07e1ac397c42374993c65cd67f9b76b93c01594aef1588df8e6791bbe","do":"step 2: Acid in four tubes","i":1,"step":51}
+{"digest":"8b0ec5e815bd1c45c4041a41258935621aefeaca64200586703b8d7cbfa09edb","do":"step 3: A metal in each","i":2,"step":51}
+{"digest":"3cc3406785bbb162ea0dce6f35ee8a622156a2acacf5f4b77aac7d472bb99e5c","do":"step 4: Which fizz?","i":3,"step":9095}
+{"digest":"231e644896207a51b205c561d76e8ade0b998137ac76a48c18b854bb5cd7dcda","do":"step 5: Five solutions","i":4,"step":9157}
+{"digest":"7441503cc90bcfe0dd47ad94915d2b3daba9fa5e273b793b32e89d078c52176f","do":"step 6: A metal in each, shaken","i":5,"step":9162}
+{"digest":"ba3b50ecf441bd2e71f27eb3a3db9a88f49a087267c3eaff5495c71219bd89db","do":"step 7: What comes out","i":6,"step":9334}
+{"digest":"ba3b50ecf441bd2e71f27eb3a3db9a88f49a087267c3eaff5495c71219bd89db","do":"the report","i":7,"step":9334}

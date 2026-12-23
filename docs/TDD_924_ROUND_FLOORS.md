@@ -16,7 +16,7 @@ held as known wrong (should_fail), its numbers printed.
 | 924.2 | A floor ring up to where its inside stops facing up (a round bottom's bowl), its faces along their slope | Done |
 | 924.3 | A glass face's heat read over its mean face (Stage 714's strain); a boil-over warned until its bubbles reach its surface | Done |
 | 924.4 | A test for every heated glassware: water boiled a minute at each valve, the flame off: no crack, no warning, its floor under its strain point | Done (the test tube held known wrong) |
-| 924.5 | Records made again; the moved listed | |
+| 924.5 | Records made again; the moved listed | Done |
 
 ## The cause
 
@@ -64,4 +64,26 @@ Water boiled a minute on a flame, the flame turned off (the floor's hottest glas
 
 ## Records
 
-(made again on GitHub's runners: listed when the run is in)
+`make records` (2026-12-23, digests on GitHub's runners, timing here). Every vessel's floor ring is new, so most
+experiments' records move: 100 experiments' golden records made again, 39 with readings beyond their resolution, listed
+for the user (`make approvals`, land first, approve after). No report's answer moved beyond its resolution. What moved
+beyond, the most in each: the water a boil takes off (boiling's beaker 193.6 → 197.1 g, 343 of its resolution), a
+heated vessel's temperatures (demo's flask 418.1 → 407.3 °C, 108; copper_cycle's flask 70.8 → 69.4 °C), and the times
+of their notices. The 39: alum, ammine, antacid, bell_jar, boiling, boiling_point, carbonate, charles, copper_cycle,
+demo, dumas, entropy, freezing_ideal, freezing_point, gravimetric, heating_curve, hydrate, hydrogen_volume, ksp,
+lechatelier, magnesium_oxide, manometer, mixtures, mountain, precipitate, quota, rate, separate, solubility,
+specific_heat, sulfate, thermometer, thermometer_ideal, titration, torricelli, triiodide, vacuum, vapour, yield.
+
+- **The demo's strain warning** (Stage 714's, its record's since): `flask's glass is strained: 51 % of what cracks it`
+  at 1888.9 s (1793.5 s before), as its flame is turned off over its last 12 g of water. Not mended here (Stage 946
+  leaves it at 50 %, 1773.1 s).
+- **alum's cost** (the user, 2026-12-23, inbox request 635: A): its points chosen again (the record's point 1 is no longer
+  stood at). Its whole run 1.13 of the record's instructions (1.19 at 100x); its worst sample, the dish's last minute of
+  drying (step 26 "Until its water is gone" +60 s: 279 steps, the dish's alum_trihydrate their limit in 250, some 27 M
+  instructions a step against 18 M) 1.78 of its ceiling (1.82 at 100x). Entered as owed (`--owed 'since Stage 924;
+  Mishap owes the fix'`): its ceilings stay, nothing slower recorded; its parts cut again by the user's re-cut rule
+  (q529, Stage 940) on the train's merged build. The drying step's cost is Mishap's next stage after 946.
+- The sessions' records made again (`make sessions`): demo (107 readings beyond their resolution, the most its flask's
+  temperatures) and pressure (61), listed for the user.
+- Timing records (`data/times.json`, `data/pace.json`) made here; shares pending for bell_jar, conductivity,
+  freezing_point, mountain, neutralisation, peroxide, thermometer_ideal, titration (measured again on main after the land).
