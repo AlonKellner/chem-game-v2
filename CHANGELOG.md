@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 1038; a stage queued with its top boards only beside it)
+
+- `docs/TDD_1038_WITH_ITS_TOP.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make land WITH=stage-M`: the stage boards a train only beside its top, never alone; a train split by a failure
+  leaves the whole group out of the queue together.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
