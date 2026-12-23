@@ -439,6 +439,23 @@ struct CellMeta {
 		double water_permeability = 0.0; // m/(s Pa)
 		double holds_above_g = 0.0; // g/mol
 		double reflection = 1.0;
+		// (Stage 882, GAME_SPEC §6 "A membrane") solutes of its own: each crosses at its own permeability P_s, m/s (Kedem and
+		// Katchalsky's omega R T: J_s = P_s dc), not by its D over the slab, is carried with the water's flow at 1 - its
+		// reflection, and drives the water at its reflection; one not listed crosses as above
+		struct Solute {
+			int32_t species = -1;
+			double reflection = 1.0, permeability = 0.0; // a share; m/s
+			bool operator==(const Solute &) const = default;
+		};
+		std::vector<Solute> solutes{};
+		const Solute *solute(int32_t species) const {
+			for (const Solute &x : solutes) {
+				if (x.species == species) {
+					return &x;
+				}
+			}
+			return nullptr;
+		}
 		bool membrane() const { return water_permeability > 0.0; }
 		bool operator==(const Divider &) const = default;
 	} divider;

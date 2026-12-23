@@ -787,6 +787,31 @@ Record<SavedCell> make_cell_record() {
 			.when([](const C &c) { return c.meta.layer && c.meta.share > 0.0 && c.meta.divider.water_permeability > 0.0; })
 			.since(785)
 			.refused_as("the save holds a membrane that is none"));
+	// (Stage 882) a membrane's own solutes: [species, reflection, permeability] each, the species by its place (as amounts)
+	f.push_back(custom<C>(
+		"membrane_solutes", { "meta.divider.solutes" }, schema::ARRAY, [](const C &c) { return c.meta.layer && c.meta.share > 0.0 && !c.meta.divider.solutes.empty(); },
+		[](const C &c, const Ctx &) {
+			json out = json::array();
+			for (const chem::CellMeta::Divider::Solute &x : c.meta.divider.solutes) {
+				out.push_back(json::array({ x.species, bits(x.reflection), bits(x.permeability) }));
+			}
+			return out;
+		},
+		[](const json &j, C &c, const Ctx &) {
+			if (!j.is_array()) {
+				return false;
+			}
+			c.meta.divider.solutes.clear();
+			for (const json &x : j) {
+				chem::CellMeta::Divider::Solute s;
+				if (!x.is_array() || x.size() != 3 || !x.at(0).is_number_integer() || x.at(0).get<int64_t>() < 0 || !from_bits(x.at(1), s.reflection) || !from_bits(x.at(2), s.permeability)) {
+					return false;
+				}
+				s.species = static_cast<int32_t>(x.at(0).get<int64_t>());
+				c.meta.divider.solutes.push_back(s);
+			}
+			return true;
+		}).since(882));
 	{
 		Field<C> over = tuple<C>("over", { num<C>("over", META(over)), num<C>("cushion", META(cushion)) });
 		over.when([](const C &c) { return c.meta.layer && c.meta.pressed && (c.meta.over != 0.0 || c.meta.volume != 0.0 || c.meta.cushion != 0.0); }).since(88);
