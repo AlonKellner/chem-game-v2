@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-23, Stage 981; the train's slots asked first, its waits said, main's build kept over tooling lands)
-
-- `docs/TDD_981_TRAIN_SLOTS_FIRST.md`. Tooling only: no behaviour of the lab and no record moves.
-- The train's records steps ask the machine's slots ahead of other waiting runs (not of the user's own), say their
-  waits in the train's log, and main's build for its pace parts is kept where main moved by tooling and docs alone.
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -27,6 +21,12 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.981.0 (2026-12-23, Stage 981; the train's slots asked first, its waits said, main's build kept over tooling lands)
+
+- `docs/TDD_981_TRAIN_SLOTS_FIRST.md`. Tooling only: no behaviour of the lab and no record moves.
+- The train's records steps ask the machine's slots ahead of other waiting runs (not of the user's own), say their
+  waits in the train's log, and main's build for its pace parts is kept where main moved by tooling and docs alone.
 
 ## 0.979.0 (2026-12-23, Stage 979; a passed train settled over main carries its own records commit)
 
