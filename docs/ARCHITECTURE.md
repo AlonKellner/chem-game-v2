@@ -1587,9 +1587,12 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 962, `docs/TDD_962_CHECKS_KEPT.md`) `native/CMakeLists.txt` `chem_add_cases`: `// ctest: checks`, `LAB_CHECK=1` in every tree.
 - (Stage 957, `docs/TDD_957_NO_SECOND_PACE_RUN.md`) `tools/check_pace.py`: `judged(..., cpu)`; the second of a `--from` run is verify's play.
 - (Stage 969, `docs/TDD_969_HOLD_SAYS_UNCOMPARED.md`) `tools/check_pace.py` `hold()`: what was not compared is named and fails.
+- (Stage 974, `docs/TDD_974_MAIN_OWN_FLOORS.md`) `check_pace.py --update --beside`: a floor as dear as main's tip's is main's own; `land.py` `PACE_MAIN`, `floor_failed`; `train.py` `main_tool`, `main_floors`, `floors_beside`, `FLOOR_HINT`.
 - (Stage 888, `docs/TDD_888_HELD_LINES.md`) `native/tests/game/test_held_lines.cpp`: short cases for the lines only long cases ran.
 - (Stage 884, `docs/TDD_884_CARRY_ALONE_UNDER_ASAN.md`) `native/CMakeLists.txt`: `carry_record` is `RUN_SERIAL` in a sanitized tree.
 - (Stage 886, `docs/TDD_886_PARTS_TOLD_AS_PACE.md`) `tools/train.py`: `records_hint` (pace parts or moved readings).
+- (Stage 923, `docs/TDD_923_LONGEST_WAITS_PACED.md`) a record past pace's wait limit is taken from its golden run (`verify --pace-out`); `--update` keeps `"unpaced"`.
+- (Stage 921, `docs/TDD_921_EVERY_RECORD_PACED.md`) `tools/check_pace.py --covered` (ctest `pace_covered`); `data/pace.json`'s `"unpaced"`.
 - (Stage 896, `docs/TDD_896_MAIN_BUILDS_EVERYWHERE.md`) `walls.cpp`'s memo hash cast for 32-bit `size_t`; wasm's `chem_tool` starts with 64 MB.
 - (Stage 883, `docs/TDD_883_REFUSED_PLAINLY.md`) `tools/slots.py`: `refused_again`, `plainly`, `refuse(plain=)`.
 - (Stage 856, `docs/TDD_856_TICKETS_WRITTEN_WHOLE.md`) `tools/slots.py`: `pid_of`; tickets and holders by `write_holder`;
