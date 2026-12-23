@@ -157,3 +157,17 @@ Made again on the Mac (`make sessions`, `make records`), against Stage 721's (th
   the solution's vapour only where its dissolved form is there), and the crucible's as the salt is heated, lie as light
   layers under their tops and leave at their mouths' share. Listed for the user (`make approvals`).
 - Every other record within its resolution; the pace held (alum's, copper_cycle's: see §4).
+
+**Made again on main's records (2026-12-23, today's main merged).** demo, copper_cycle and the demo session taken from
+main's and made again once; what moved is 721's and 753's together (753 carries 721, not yet on main). Told apart by a
+build with the layers off (it gives 721's own copper_cycle to three decimals):
+- copper_cycle: the beaker 66.33 °C at steps 12 to 14 where main reads 75.76 (94 resolutions), 42.26 against 44.38 at
+  15 and 16: 721's (its own record reads 66.288 and 42.287): its drained beaker is dry by 247 s, so its steamy gas swaps
+  with the room's air by buoyancy where main's trace of water held it to diffusion. 753's own: the beaker's hydrogen
+  from the magnesium is read laid at its mouth in its first seconds and leaves sooner (its share at the mouth 0.32
+  against a mean of 0.03 at 70 s); the beaker keeps 0.07 °C and 0.009 g more, every reading within its resolution of
+  721's, and the funnel's strain stays under the 50 % warning 721 gives at 253.5 s.
+- the demo session: the flask's glass strained to 51 % at 1793.6 s, a warning main's run stays under: 721's (the layers
+  off give it too). 753's own: the flask's carbon dioxide from the malachite laid from 48 s to 114 s, every reading within
+  0.17 of its resolution, one wait ending 4 s later (7180 steps against 7182).
+Listed for the user (make approvals).
