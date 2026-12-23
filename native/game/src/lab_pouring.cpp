@@ -1,6 +1,7 @@
 // amounts, pours, stirring, swirls, landings, surfaces, flames, thermometers (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
 #include "chem/grades.hpp"
+#include "chem/conduit.hpp"
 #include "chem/math.hpp"
 
 #include <cstdio>
@@ -188,6 +189,13 @@ auto Lab::Impl::bed_m3(const Item &x) const -> double {
 	return g != nullptr && g->holds_ml > 0.0 && solids > rests && liquid - g->holds_ml * 1e-6 <= solids * pore_ratio(x) + DROP_M3 ? solids : rests;
 }
 
+auto Lab::Impl::drop_across(const Item &x, double depth_m) const -> double {
+	// (Stage 773) the bed's own liquid's weight over its depth, and a suction flask's pump under a frit it stands on
+	const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+	const double sucked = g != nullptr && g->frit_area > 0.0 && x.drains_to >= 0 && x.place == Place::On ? g->suction_bar * 1e5 : 0.0;
+	return sucked + chem::liquid_density(table(), world().snapshot_cell(x.cell)) * 9.80665 * depth_m;
+}
+
 auto Lab::Impl::pores_m3(const Item &x) const -> double {
 	const double liquid = liquid_m3(x);
 	if (!(liquid > 0.0)) {
@@ -220,13 +228,18 @@ auto Lab::Impl::pores_m3(const Item &x) const -> double {
 		}
 	}
 	double deep = 1.0;
-	if (g != nullptr && x.grown <= 0.0 && m3 > 0.0 && grains > 0.0) {
+	if (g != nullptr && m3 > 0.0 && grains > 0.0) {
 		const double grain_m = chem::portable::cbrt(m3 / grains * 6.0 / 3.14159265358979323846);
 		const double depth_m = (g->level(rests * (1.0 + per) * 1e6) - g->level(0.0)) * 1e-2;
-		deep = grain_m > 0.0 ? std::clamp(depth_m / grain_m, 0.0, 1.0) : 1.0;
-		// (Stage 773) the pores are the gaps between grains: a lone grain, a lump, has none (only its surface is wet), and
-		// N grains the share of their neighbours a grain has, (N - 1) / N
-		deep *= std::max(grains - 1.0, 0.0) / grains;
+		if (x.grown <= 0.0) {
+			deep = grain_m > 0.0 ? std::clamp(depth_m / grain_m, 0.0, 1.0) : 1.0;
+			// (Stage 773) the pores are the gaps between grains: a lone grain, a lump, has none (only its surface is wet),
+			// and N grains the share of their neighbours a grain has, (N - 1) / N
+			deep *= std::max(grains - 1.0, 0.0) / grains;
+		}
+		// (Stage 773) and what a pressure drop across it drains of them, a grown crop's as a heap's: a cake sucked on a
+		// frit keeps its irreducible share (its frit's drain, cake_keeps_m3, the same)
+		deep *= glass::cake_saturation(grain_m, depth_m, per / (1.0 + per), drop_across(x, depth_m), chem::surface_tension(kelvin(x.cell)), glass::cake_dewatering().breakthrough, 1.0);
 	}
 	return std::min(rests * per * deep, liquid);
 }

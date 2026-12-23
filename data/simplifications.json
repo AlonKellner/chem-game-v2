@@ -1621,5 +1621,25 @@
 			"text": "(Stage 727) Sand is pure quartz, and inert: no reaction is listed for it, in water, acids or bases at a bench's temperatures",
 			"error": "Real quartz dissolves a little in water (some 6 mg/kg as silicic acid at 25 C, more hot) and slowly in hot strong bases; real sand often carries an iron oxide coat (its yellow) and other minerals"
 		}
+,
+		{
+			"id": "cake_capillary_range",
+			"about": "model",
+			"touches": [
+				"glassware:filter_crucible"
+			],
+			"text": "(Stage 773) A cake sucked on a frit keeps Wakeman's irreducible saturation, S_inf = 0.155 (1 + 0.031 N_cap^-0.49), at any capillary number: its fit's are 1e-5 to 0.14, and a crop of millimetre crystals under a pump is at some 100, where the correlation gives its floor, 0.155 of the pores",
+			"error": "Past its range the correlation is not held to anything: a coarse crop's real irreducible saturation (its pendular liquid at the grains' contacts) is likely less than 0.155, so the cake is kept wetter, if anything; its breakthrough constant and pore size index are sand's (4.6 and 5), fine coal's are 0.83 and 0.7"
+		},
+		{
+			"id": "wash_mixing_complete",
+			"about": "model",
+			"touches": [
+				"glassware:filter_crucible",
+				"glassware:filter_funnel"
+			],
+			"text": "(Stage 773) A wash poured on a cake mixes through its pores' liquid completely before it is drawn off to what the cake keeps: a portion r times what the cake keeps leaves 1 / (1 + r) of what was dissolved in it",
+			"error": "A real cake is washed by displacement as much as by mixing: the wash pushes the liquor out of its pores ahead of it (Rhodes 1934; Wakeman's dispersion number), and a portion takes more of it than complete mixing does. The lab's washed cake is dirtier, if anything"
+		}
 	]
 }

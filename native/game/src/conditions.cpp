@@ -1183,7 +1183,9 @@ bool holds(const Cond &c, const CondContext &x) {
 	}
 	if (c.drained) { // (Stage 773) what its paper and its residue keep, and a drop at its tip
 		const glass::Vessel *g = v.kind == "vessel" && !v.glassware.empty() ? glass::find(v.glassware, v.nominal_ml) : nullptr;
-		const double keeps = std::max(g != nullptr ? g->drained_ml(v.solid_ml) : 0.0, (g != nullptr ? g->holds_ml : 0.0) + v.pores_ml);
+		// (a frit's cake: its pores as far as the pump leaves them full, pores_ml, cake_saturation; a paper's: all of them)
+		const double sucked = (g != nullptr ? g->holds_ml : 0.0) + v.pores_ml;
+		const double keeps = g != nullptr && g->frit_area > 0.0 ? sucked : std::max(g != nullptr ? g->drained_ml(v.solid_ml) : 0.0, sucked);
 		if (!(v.liquid_ml < keeps + 0.1) != !*c.drained) {
 			return false;
 		}

@@ -2193,23 +2193,35 @@ auto Lab::Impl::set_exchanges() -> void {
 }
 
 auto Lab::Impl::cake_keeps_m3(const Item &x, const glass::Vessel &g) const -> double {
-	double solid_m3 = 0.0;
+	double solid_m3 = 0.0, grains = 0.0;
 	const CellState &held = world().snapshot_cell(x.cell);
 	for (size_t s = held.amount.first(); s < held.amount.size(); s = held.amount.after(s)) {
 		const chem::SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
 		if (def.phase == Phase::Solid && !def.wall && held.amount[s] > 0) {
 			solid_m3 += static_cast<double>(held.amount[s]) * MOL_PER_QUANTUM * def.molar_volume;
+			grains += s < held.particles.size() ? static_cast<double>(held.particles[s]) : 0.0;
 		}
 	}
-	return g.holds_ml * 1e-6 + solid_m3 * g.cake_porosity / (1.0 - g.cake_porosity);
+	// (Stage 773, GAME_SPEC §11) its pores as far as the pressure across the cake leaves them full (cake_saturation): a
+	// cake sucked dry of all but its irreducible share
+	const double grain_m = grains > 0.0 ? chem::portable::cbrt(solid_m3 / grains * 6.0 / 3.14159265358979323846) : 0.0;
+	const double depth_m = g.frit_area > 0.0 ? solid_m3 / (1.0 - g.cake_porosity) / (g.frit_area * 1e-4) : 0.0; // (its frit_area in cm2)
+	const double saturated = glass::cake_saturation(grain_m, depth_m, g.cake_porosity, drop_across(x, depth_m), chem::surface_tension(kelvin(x.cell)), glass::cake_dewatering().breakthrough, 1.0); // (wetted: cos 0)
+	return g.holds_ml * 1e-6 + solid_m3 * g.cake_porosity / (1.0 - g.cake_porosity) * saturated;
 }
 
 auto Lab::Impl::suction_air(const Item &x, const glass::Vessel &g) const -> double {
-	if (!(g.frit_area > 0.0) || x.drains_to < 0 || x.place != Place::On || liquid_m3(x.cell) > cake_keeps_m3(x, g)) {
+	if (!(g.frit_area > 0.0) || x.drains_to < 0 || x.place != Place::On) {
+		return 0.0;
+	}
+	// (Stage 773) drained: what is left over its cake's keeping the frit passes within a step (its keeping moves with its
+	// temperature, its surface tension's, so a drain that takes the rest each step can leave a hair over it for good)
+	const double water = x.cap * g.frit_ml_min_cm2_bar / 60.0 * g.frit_area * g.suction_bar * 1e-6; // m3/s of water at 20 C
+	if (liquid_m3(x.cell) > cake_keeps_m3(x, g) + water * sim->step_seconds()) {
 		return 0.0;
 	}
 	const double eta_air = chem::gas_viscosity(table(), kelvin(x.cell)), eta_water = chem::solvent_viscosity(table(), 293.15);
-	return x.cap * g.frit_ml_min_cm2_bar / 60.0 * g.frit_area * g.suction_bar * 1e-6 * eta_water / eta_air;
+	return water * eta_water / eta_air;
 }
 
 auto Lab::Impl::gas_density(CellId cell) const -> double {

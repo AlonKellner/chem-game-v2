@@ -574,6 +574,46 @@ double rests_at(const Vessel &v, double mouth_cm) {
 	return -1.0;
 }
 
+const CakeDewatering &cake_dewatering() {
+	static const CakeDewatering read = [] {
+		const nlohmann::json &c = table().at("cake_dewatering");
+		CakeDewatering out;
+		out.breakthrough = c.at("breakthrough").get<double>();
+		out.pore_index = c.at("pore_index").get<double>();
+		out.irreducible = c.at("irreducible").get<double>();
+		out.irreducible_coefficient = c.at("irreducible_coefficient").get<double>();
+		out.irreducible_power = c.at("irreducible_power").get<double>();
+		out.capillary_least = c.at("capillary_least").get<double>();
+		out.capillary_most = c.at("capillary_most").get<double>();
+		return out;
+	}();
+	return read;
+}
+
+double breakthrough_pa(double alpha, double porosity, double sigma, double cos_theta, double grain_m) {
+	return alpha * (1.0 - porosity) * sigma * cos_theta / (porosity * grain_m);
+}
+
+double capillary_number(double porosity, double grain_m, double depth_m, double pa, double sigma, double cos_theta) {
+	return porosity * porosity * porosity * grain_m * grain_m * pa / ((1.0 - porosity) * (1.0 - porosity) * depth_m * sigma * cos_theta);
+}
+
+double cake_saturation(double grain_m, double depth_m, double porosity, double pa, double sigma, double alpha, double cos_theta) {
+	if (!(grain_m > 0.0 && depth_m > 0.0 && porosity > 0.0 && porosity < 1.0 && sigma > 0.0 && cos_theta > 0.0 && pa > 0.0)) {
+		return 1.0;
+	}
+	const double breakthrough = breakthrough_pa(alpha, porosity, sigma, cos_theta, grain_m);
+	if (!(pa > breakthrough)) {
+		return 1.0;
+	}
+	// (its fit's capillary numbers are 1e-5 to 0.14: past them, as the correlation goes, data/simplifications.json
+	// cake_capillary_range)
+	const CakeDewatering &w = cake_dewatering();
+	const double capillary = capillary_number(porosity, grain_m, depth_m, pa, sigma, cos_theta);
+	const double irreducible = std::min(w.irreducible * (1.0 + w.irreducible_coefficient * chem::portable::pow(capillary, w.irreducible_power)), 1.0);
+	return irreducible + (1.0 - irreducible) * chem::portable::pow(breakthrough / pa, w.pore_index);
+}
+
 double rest_gap() {
 	return table().at("rest_gap_mm").get<double>() / 10.0;
 }

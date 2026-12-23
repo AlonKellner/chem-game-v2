@@ -1366,6 +1366,8 @@ struct Lab::Impl {
 	// rests, and a drained filter's whole residue (its cake)
 	double pore_ratio(const Item &x) const;
 	double bed_m3(const Item &x) const;
+	// (Stage 773) the pressure across a bed `depth_m` deep: its liquid's weight, and a suction flask's pump under a frit
+	double drop_across(const Item &x, double depth_m) const;
 	double turn_of(const Item &x) const {
 		const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
 		return g != nullptr && x.pours_into >= 0 && !x.inverted ? x.tilt * contents::full_tilt(*g, 1) : x.pours_into >= 0 && x.inverted ? PI : 0.0;

@@ -203,4 +203,21 @@ struct Offer {
 };
 std::vector<Offer> offered();
 
+// (Stage 773, GAME_SPEC §11 A wet solid holds its liquid) Wakeman's capillary pressure curve of a filter cake
+// (glassware.json cake_dewatering; docs/DATA_SOURCES.md, A cake sucked on a frit): the breakthrough pressure's constant
+// alpha (sand's), the pore size distribution index lambda, the irreducible saturation's correlation by the capillary
+// number, S_inf = irreducible (1 + coefficient N_cap^power), and the capillary numbers it was fitted over
+struct CakeDewatering {
+	double breakthrough = 0.0, pore_index = 0.0, irreducible = 0.0, irreducible_coefficient = 0.0, irreducible_power = 0.0, capillary_least = 0.0, capillary_most = 0.0;
+};
+const CakeDewatering &cake_dewatering();
+// the pressure under which no air enters a cake's pores, Pa: P_b = alpha (1 - e) sigma cos(theta) / (e d), d its grains'
+// diameter (Kozeny's mean), sigma its liquid's surface tension, N/m
+double breakthrough_pa(double alpha, double porosity, double sigma, double cos_theta, double grain_m);
+// the capillary number of a cake L deep under a drop `pa` (the pump's and its liquid's own weight, rho g L + dP):
+// N_cap = e^3 d^2 pa / ((1 - e)^2 L sigma cos(theta))
+double capillary_number(double porosity, double grain_m, double depth_m, double pa, double sigma, double cos_theta);
+// the share of its pores a cake keeps full under `pa`: 1 under P_b; over it S_inf + (1 - S_inf) (P_b / pa)^lambda
+double cake_saturation(double grain_m, double depth_m, double porosity, double pa, double sigma, double alpha, double cos_theta);
+
 } // namespace lab::glass

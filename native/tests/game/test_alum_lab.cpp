@@ -88,7 +88,8 @@ TEST_CASE("a drained cake on its suction flask dries by the room's air the pump 
 }
 
 TEST_CASE("a filter crucible drains to what its cake and frit keep, whatever the length of its steps: its last step draws what is left over that, no more (Stage 508)") {
-	// 4.5 g of barium sulfate (1 mL, its pores as much again) under 12 g of water: the frit's 0.6 mL and the pores' stay
+	// 4.5 g of barium sulfate (1 mL, its pores as much again) under 12 g of water: the frit's 0.6 mL and the pores' stay,
+	// (Stage 773) as far as the pump leaves them full (glass::cake_saturation: its irreducible share)
 	const auto bench = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000},
 		"items": [
 			{"id": "on", "kind": "vessel", "glassware": "filter_crucible", "volume_ml": 30, "wall": "glass", "wall_g": 25, "at": [3, 1], "celsius": 20,
@@ -108,7 +109,7 @@ TEST_CASE("a filter crucible drains to what its cake and frit keep, whatever the
 			for (const lab::ItemView &v : l->view().items) {
 				if (v.id == "on") {
 					held = v.liquid_ml;
-					keeps = 0.6 + v.solid_ml;
+					keeps = 0.6 + v.pores_ml;
 				}
 			}
 			if (before - held < 0.01 * seconds && held < 6.0) {
