@@ -238,6 +238,16 @@ flame-share: core-config
 	$(SLOT) --slots 2 --kind build --name flamegen --build $(BUILD_CORE) --targets chem_flamegen -- \
 		$(CMAKE) --build $(BUILD_CORE) -j 2 --target chem_flamegen
 	@python3 -I tools/flame_fields.py share
+# (Stage 716) a drop's plumes' runs the same way (tools/flame_fields.py --kind plume): solved on the runners, a run a
+# shard, kept here and shared
+plume-fields: core-config
+	$(SLOT) --slots 2 --kind build --name plumegen --build $(BUILD_CORE) --targets chem_plumegen -- \
+		$(CMAKE) --build $(BUILD_CORE) -j 2 --target chem_plumegen
+	@python3 -I tools/flame_fields.py --kind plume $(if $(filter 0,$(WAIT)),--no-wait,)
+plume-share: core-config
+	$(SLOT) --slots 2 --kind build --name plumegen --build $(BUILD_CORE) --targets chem_plumegen -- \
+		$(CMAKE) --build $(BUILD_CORE) -j 2 --target chem_plumegen
+	@python3 -I tools/flame_fields.py --kind plume share
 remote-wait:
 	@python3 -I tools/remote.py wait $(RUN)
 # (Stage 210) every local run's wait and length by kind (HOURS, 24): those over LOCAL_MOST_S, the 90th percentile
@@ -454,6 +464,10 @@ land:
 # (Stage 371) a queued branch's priority, the user's say: the highest queued make the next train of their own
 land-priority:
 	@python3 -I tools/train.py priority $(B) $(P)
+# (Stage 987) a queued branch out of the queue by its owner: make land-out B=stage-N WHY='...' [WHO=]
+land-out:
+	@test -n "$(B)" -a -n "$(WHY)" || { echo "land-out: B=stage-N WHY='...' (WHO= your session)"; exit 2; }
+	@python3 -I tools/train.py out $(B) "$(or $(WHO),$(USER))" "$(WHY)"
 # (Stage 192) CI in shadow: each pre-land's local verdict beside CI's on the same merge, and main's (tools/ci.py)
 ci-compare:
 	@python3 -I tools/ci.py compare

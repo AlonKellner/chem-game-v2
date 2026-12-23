@@ -2185,6 +2185,14 @@ GAME_SPEC §6 "A membrane", its own solutes. `data/walls.json` `membranes.viskin
 - **What it holds** (design): a cut-off of 12,000 g/mol, the order dialysis tubing's makers state (not read); starch's
   chains held whole (σ 1), the table's starch a segment of one.
 
+## The thistle funnel (Stage 900)
+
+GAME_SPEC §6 "A membrane between two vessels". `data/glassware.json` `thistle_funnel`: a bell 40 mm across and 35 mm
+tall, open at its foot, under a stem 6 mm across, 300 mm long in all (25 mL). **Design**: a school osmometer's typical
+sizes, not read from a maker's catalogue (`data/sources.json` says so); nothing measured is gated on them. The bench
+`data/benches/osmosis.json` (design): about 20 mL of about 1 mol/kg sucrose behind Visking (Stage 882's terms), stood
+10 mm over a 250 mL beaker's floor in 200 g of water.
+
 ## A long bubble's rise in a tube (Stage 98)
 
 How fast the lighter passes the heavier within a bore (GAME_SPEC §6, Tubes): `data/flow.json`, `viana`,
@@ -2612,6 +2620,25 @@ own, nought at 1.36; g_B past 1.3 is the line's, and no Bunsen stream comes near
 **Design:** a barrel of 100 mm from jet to mouth; 3.66, a laminar stream's Nusselt number in a tube of one temperature.
 
 **Gated:** `measured: a natural gas flame strikes back and blows off at Vozone's gradients`.
+
+## A drop's plume (Stage 716)
+
+`data/drop_plume.json`; the solver in `native/game/src/drop_plume_solve.cpp` (run at build time by `chem_plumegen`,
+`native/datagen/plumegen.cpp`); gates in `native/tests/game/test_drop_plume.cpp`; `docs/TDD_716_STREAK.md` §5. What
+lands in a liquid is solved, not drawn: about its axis, a drop sinking as the vortex ring its landing makes, its
+liquid a share weighing by its density's excess. Its runs are design (`drop_plume.json`'s `solve` and its three
+lists); two numbers are measured.
+
+**Water's viscosity (measured).** 1.0e-6 m^2/s near 20 C: the IAPWS formulation's 1.002 mPa s over 998 kg/m^3. The
+gate holds it to the kernel's own water at 293.15 K.
+
+**A drop's ring starts at a sixth of its landing speed (measured).** Peck and Sigurdson 1995 (Exp. Fluids 18:351,
+doi:10.1007/BF00211391): a 2.6 mm water drop landing at Weber numbers 23.2 and 16.6 (0.80 and 0.68 m/s) makes a vortex
+ring of Re_D 320 to 390, some 0.12 to 0.15 m/s: 0.15 to 0.22 of its landing speed; 0.17 is taken. Saylor and
+Grizzard 2004 (Exp. Fluids 36:783, doi:10.1007/s00348-003-0760-4) see rings past 100 mm/s from 3.6 mm drops falling 4.8
+to 46 mm, their speed oscillating with the drop's shape as it lands (declared: one share). A ring forms below a
+Weber number U (rho D / sigma)^1/2 of about 8 (Hsiao, Lichter and Quintero 1988, Phys. Fluids 31:3560): every
+burette's and pipette's drop. The gate holds the share to Peck and Sigurdson's range.
 
 ## A flame's fields (Stage 313)
 
@@ -3164,11 +3191,52 @@ lies between the two. Its use: the mantle's, the soot's and the inner cone's lig
 `flame: no flame lives within a cold floor's quench layer: its mantle's light at the floor is a small part of its
 brightest row's`.
 
-**The floor ladder (design).** A floored domain 16 bore radii wide (`field/floor_across`: what spreads along the floor
-leaves at its side), and the shares of each Bunsen rung's free box's height it is solved again at
-(`field/bunsen/floors`: 0.85, 0.65, 0.45, 0.25; a gauze 5.5 cm over the Bunsen's top lies at 0.65 to 0.75 of its
-open flame's box, past its lazy flame's). Held by `flame: a sweep of the gap from past its flame to a fifth of it, and
-of the valve under a floor, in small steps, is a smooth change of each channel's light`.
+**The floor ladder (design; retired, Stage 648).** A floored domain 16 bore radii wide (`field/floor_across`: what
+spreads along the floor leaves at its side), each Bunsen rung solved again at shares of its free box's height (0.85,
+0.65, 0.45, 0.25). Retired by Stage 648: nothing on the bench stood at another gap than the tripod's ("What a flame
+meets on the bench (Stage 648)").
+
+## What a flame meets on the bench (Stage 648)
+
+GAME_SPEC §12.5, "What a flame meets". Read 2026-12-21.
+
+**The bench's gap (design).** A vessel over a burner stands on a tripod's gauze, the burner drawn 64 px under its
+bottom (its mouth there) and a spirit burner's wick 4 px under its top, at 11.75 px a centimetre: 54.45 mm over a gas
+burner's mouth, 51.05 mm over a spirit burner's wick, to the screen's 20th of a millimetre
+(`field/{bunsen,cartridge,meker,spirit,spirit_methanol,spirit_isopropanol}/bench_gap_mm`). A laboratory sets a gauze
+some 5 to 8 cm over a Bunsen's top. Held by `flame: a vessel set over each burner on the bench stands at its kind's bench
+gap, and the flame under it is the one solved there`.
+
+**What stands there (design).** On the gauze, whatever the vessel, a 250 mL beaker's bottom, 70 mm across (ISO 3819,
+`glassware.json`); in the pipeclay triangle the crucible's base, 30 mm across (`glassware.json`'s CoorsTek 66136)
+(`field/bench/gauze/bottom_mm`, `field/bench/crucible/bottom_mm`). The solver's domain under it is open at its top 60 mm
+over the bottom (`field/bench/above_mm`; at least `over`, 6 bore radii; at most its free box's top), and a crucible's 8
+bore radii past its side (`field/bench/side`). Held by `flame: what stands over a burner on the bench is a 250 mL beaker's
+bottom on its gauze and the crucible's base, as the glassware's own` and `flame: under what stands over it on the bench a
+flame spreads under its bottom, curls up a crucible's sides and is held under a gauze beside a beaker`. How far a free
+flame's tip passes the gap before it takes all of what is solved there (`field/bench/tip_mm`, 10 mm, design) is by
+measure: `docs/TDD_648_WHAT_A_FLAME_MEETS.md`, "The ease".
+
+**A laboratory wire gauze (measured).** Plain iron wire gauze for laboratory heating, "24 SWG/10 Mesh", 4, 5 and 6 inch
+squares (United Scientific's, as Fisher Scientific lists it, product S12870, read through a search's summary
+2026-12-21: its page refuses automated readers): a pitch of 2.54 mm and a wire of 0.022 in, 0.559 mm (the standard wire
+gauge's table) (`field/bench/wire_gauze/{mesh_mm,wire_mm}`).
+
+**A woven screen's pressure loss (measured).** F. Azizi, "On the pressure drop of fluids through woven screen meshes",
+Chemical Engineering Science 207 (2019) 464-478 (the author's university repository,
+https://scholarworks.aub.edu.lb/items/b508e6d1-1a9e-45f7-9699-6f86ba12b855, read 2026-12-21), eq. 1-5 and 12: a single
+screen takes K = Δp / (½ ρ U0²) = G2(a) F2(Re), G2 = (1 − a²) / a², a = ((M − b) / M)² its open area seen straight on (M
+its pitch, b its wire), F2 = 10.76 Re^−0.8213 + 0.4537, Re = ρ U0 b / μ at the speed coming to it (U0, not the speed
+through its openings), fitted to 957 points of 60 screens (open areas 0.21 to 0.84, Re 2 to 14,000; most within 30 %),
+among them Schubauer et al.'s (NACA TN 2001, 1950) and Pinker and Herbert's (1967) (`field/bench/wire_gauze/law`: A, P,
+B). The other forms it lists at slow flow lie near it: Groth and Johansson's 0.4 + 8.4 Re^−0.8 within 30 % of it from Re 2
+to 50, Wakeland and Keolian's 0.4 + 11.5 / Re within 30 % at a flame's own (Re 2 to 6) and some 40 % under it at Re 20
+to 50; Kurian and Fransson's, twice it at Re 3. A flame's gas
+through a laboratory gauze at 1 m/s (ν 2 × 10⁻⁴ m²/s, Re 2.8): K 8.65. Under Re 2 (gas slower than some 0.7 m/s) it
+is the fit carried past its data, its 1/Re term keeping it a viscous loss. Confidence: medium (the fit's 30 %; a gauze's
+wire kinked by its weave as the paper's were). Held by `measured: a wire gauze takes the pressure Azizi's fit gives, at
+its data's ends and a laboratory gauze's flow`.
+
 ## A liquid's end in glass (Stage 100)
 
 GAME_SPEC §6, Tubes ("A liquid's end pulls"). Read 2026-11-30.
