@@ -899,7 +899,30 @@ POINTS_ONCE = os.environ.get("LAND_POINTS_ONCE", "1")
 TRAIN_SUBJECT = "The train: "  # (Stage 367) the trailing commit's subject: never "Merge Stage" (prefixes, ci.train_stages)
 
 
-def make_train(entries, main_tip, scratch, per_entry=None, run=None, hold=None, early=None):
+# (Stage 976; Watch, 2026-12-23 13:40) a train made again at each merge after its points' check failed starts from main
+# as it is then, not the base it was formed on: 17a6d49bb, formed at 11:20 on f6d2c07a2, was made again at 12:04 on it
+# though five lands had moved main (953 mended vapour's cost); 800 was left out over battery and vapour, and 921 blamed
+# at 13:25 for kc and vapour, which main passed by then: some 75 minutes of the Mac's records. Its records are made anew
+# either way. REBASED: the scratch -> the main it was made again on, for the caller to settle over.
+REBASED = {}
+LAND_REBASE = os.environ.get("LAND_REBASE", "1")
+
+
+def rebased(main_tip, now=None, ancestor=None):
+    """(Stage 976) Main as it is, where MAIN_TIP is behind it; else MAIN_TIP."""
+    if LAND_REBASE != "1":
+        return main_tip
+    try:
+        if now is None:
+            with PUSH_LOCK:
+                now = L.out("rev-parse", L.MAIN)
+        ancestor = ancestor or (lambda a, b: sh("merge-base", "--is-ancestor", a, b).returncode == 0)
+        return now if now != main_tip and ancestor(main_tip, now) else main_tip
+    except Exception:
+        return main_tip
+
+
+def make_train(entries, main_tip, scratch, per_entry=None, run=None, hold=None, early=None, rebase=False):
     """The train on MAIN_TIP for ENTRIES in order: (tip, [(entry, its landed commit)], [(entry, why, what)]): those
     left out, why ('conflict', 'records', (Stage 337) 'build' or, Stage 318, 'version') and what (the files, or the
     lint's lines). (Stage 367) Each merge's parted experiments in doubt and marked records collected, then checked and
@@ -928,6 +951,11 @@ def make_train(entries, main_tip, scratch, per_entry=None, run=None, hold=None, 
         return top, carried, left
     log(f"the train {tip[:9]}: {why[0][:200]}: made again with its points and records checked at each stage's merge, "
         "to find whose")
+    if rebase:  # (Stage 976) on main as it is now
+        now = rebased(main_tip)
+        if now != main_tip:
+            log(f"the train {tip[:9]}: made again on main as it is, {now[:9]} (it was formed on {main_tip[:9]})")
+            main_tip = REBASED[scratch] = now
     tip, carried, more, _, _ = merged_train([e for e, _ in carried], main_tip, scratch, True, run, hold)
     tip = shares_applied(scratch, tip) if carried and not tooling_scratch(scratch) else tip
     return tip, carried, left + more
@@ -2999,7 +3027,7 @@ def early_kept(sha, state_of=None, most_s=None, poll_s=None, sleep=time.sleep, n
         sleep(poll_s)
 
 
-def prepare(entries, base, scratch, on=None, ref=None, push=None):
+def prepare(entries, base, scratch, on=None, ref=None, push=None, rebase=False):
     """The train for ENTRIES made on BASE (main's tip; (Stage 309) or ON, the train it is stacked on): those left out
     told and out of the queue, the rest 'on its way'. (tip, carried), or None when none is left. (Stage 397) REF, the
     train's branch: CI's run started on the merged tip while its points are checked (PUSH: push_early); a tip that
@@ -3010,7 +3038,7 @@ def prepare(entries, base, scratch, on=None, ref=None, push=None):
         def early(tip, carried):
             if (push or push_early)(tip, [e for e, _ in carried], ref):
                 pushed.append(tip)
-    tip, carried, left = make_train(entries, base, scratch, early=early)
+    tip, carried, left = make_train(entries, base, scratch, early=early, **({"rebase": True} if rebase else {}))
     if pushed and (pushed[0] != tip or not carried):
         moved = L.out("diff", "--name-only", pushed[0], tip, cwd=scratch).split() if carried else []
         keep = carried and LAND_EARLY_KEEP != "0" and records_only(moved)
@@ -3155,7 +3183,9 @@ def conduct_once(entries, which="game"):
         return []
     with PUSH_LOCK:  # (Stage 375) main as it is: not between another lane's push and its checkout's
         main_tip = L.out("rev-parse", L.MAIN)
-    made = prepare(entries, main_tip, scratch_dir(0, which), ref=train_ref(0, which))
+    REBASED.pop(scratch_dir(0, which), None)
+    made = prepare(entries, main_tip, scratch_dir(0, which), ref=train_ref(0, which), rebase=True)
+    main_tip = REBASED.pop(scratch_dir(0, which), main_tip)  # (Stage 976) made again on a newer main: settled over it
     if made is None:
         return []
     tip, carried = made
@@ -3537,7 +3567,9 @@ def remade_on(ref, tip, main_tip, new_main, carried, why, make=None, changed_of=
     merges on NEW_MAIN left out were told why by prepare)."""
     which, n = lane_of_ref(ref)
     changed_of = changed_of or changed
-    made = (make or (lambda entries: prepare(entries, new_main, scratch_dir(n, which))))([e for e, _ in carried])
+    REBASED.pop(scratch_dir(n, which), None)
+    made = (make or (lambda entries: prepare(entries, new_main, scratch_dir(n, which), rebase=True)))([e for e, _ in carried])
+    new_main = REBASED.pop(scratch_dir(n, which), new_main)  # (Stage 976)
     if made is None:
         return None
     new_tip, again = made
@@ -4808,7 +4840,7 @@ def self_tests():
                                        ("failed", False, "1")):
             b_made, said, settled, cancelled = th.Event(), [], [], []
 
-            def fake_prepare(entries, base, scratch, on=None, ref=None):
+            def fake_prepare(entries, base, scratch, on=None, ref=None, rebase=False):
                 assert ref == (train_ref(1) if on else train_ref(0)), ref  # ((Stage 397) pushed early to its own)
                 tip = "B" * 40 if on else "A" * 40
                 return tip, [(e, "c") for e in entries]
@@ -5041,6 +5073,7 @@ def self_tests():
     self_test_859()
     self_test_887()
     self_test_904()
+    self_test_976()
     self_test_972()
     self_test_932()
     self_test_918()
@@ -5984,6 +6017,30 @@ def self_test_972():
         assert state["stage-800"]["train_left"] == "records" and "1.26" in state["stage-800"]["train_left_why"]
     finally:
         globals()["log"], L.load_state, L.save_state = saved
+
+
+def self_test_976():
+    """(Stage 976) A train made again at each merge starts from main as it is then: main moved between the forming and
+    the making again, and the second base is the new main; one stacked (not behind main) keeps its base."""
+    assert rebased("A", now="B", ancestor=lambda a, b: True) == "B", "main moved on: the new main"
+    assert rebased("A", now="A", ancestor=lambda a, b: True) == "A"
+    assert rebased("T", now="B", ancestor=lambda a, b: False) == "T", "a train below, not on main: kept"
+    saved = (globals()["merged_train"], globals()["points_once"], globals()["rebased"], globals()["log"], globals()["shares_applied"])
+    bases = []
+    try:
+        def merged(entries, main_tip, scratch, per_entry, run=None, hold=None):
+            bases.append(main_tip)
+            return "T" + main_tip, [(e, None) for e in entries], [], [] if per_entry else [(entries[0], ["alum"])], []
+        globals().update(merged_train=merged, points_once=lambda *a: ("X", ["alum's records beyond"]),
+                         rebased=lambda m: "NEW", log=lambda t: None, shares_applied=lambda s, t: t)
+        REBASED.clear()
+        make_train([{"branch": "stage-800"}], "OLD", "/x/train", rebase=True)
+        assert bases == ["OLD", "NEW"] and REBASED.pop("/x/train") == "NEW", bases
+        bases.clear()
+        make_train([{"branch": "stage-800"}], "OLD", "/x/train")
+        assert bases == ["OLD", "OLD"] and not REBASED, "not asked: as before"
+    finally:
+        globals().update(merged_train=saved[0], points_once=saved[1], rebased=saved[2], log=saved[3], shares_applied=saved[4])
 
 
 def self_test_904():
@@ -6935,7 +6992,7 @@ def self_test_630():
             making, a_done, b_started, order, said, cancelled = th.Event(), th.Event(), th.Event(), [], [], []
             busy = th.Lock()
 
-            def fake_prepare(entries, base, scratch, on=None, ref=None):
+            def fake_prepare(entries, base, scratch, on=None, ref=None, rebase=False):
                 if not on:
                     return "A" * 40, [(e, "c") for e in entries]
                 order.append("B made from")
@@ -7082,7 +7139,7 @@ def self_test_499():
             items = [{"branch": f"stage-{i}", "tip": f"t{i}", "at": time.time()} for i in (3, 4, 5, 6)]
             outs, stacks, made2 = [], [], threading.Event()
 
-            def fake_prepare(entries, base, scratch, on=None, ref=None):
+            def fake_prepare(entries, base, scratch, on=None, ref=None, rebase=False):
                 if on:
                     stacks.append([e["branch"] for e in entries])
                 return ("B" if on else "A") * 40, [(e, "c") for e in entries]
