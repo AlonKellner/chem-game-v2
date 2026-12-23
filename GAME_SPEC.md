@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.874.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.874.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -7038,7 +7038,9 @@ input to them, and a session script is a list of them.
   one, it goes down into it from there, as anything is set down, and that one's liquid rises as it goes in. What is in
   hand is where the pointer is in the room wherever the room's view is, also where the view's buttons or a panel take
   the pointer. (Stage 652) Going down into a vessel it stands in, it is the hand's until its foot is under that one's
-  mouth and in that one from there, all of it on one layer, as it rises out of it the same way back.
+  mouth and in that one from there, all of it on one layer, as it rises out of it the same way back. (Stage 793) Pressed
+  (a click, a right-click, the start of a drag) while it stands in a vessel, it keeps its place in what is drawn, as one
+  standing on the bench does, until the hand has it: its parts with its glass (a syringe's plunger in its barrel).
 - **Adjacency decides what joins what** (Stage 27), by each vessel's mouth (`data/glassware.json`):
   a balloon or a condenser fits a neck no wider than it seals (a flask's, a bottle's), not a
   beaker's rim; a vessel under an outlet, or under an inverted vessel, catches it if its mouth is
