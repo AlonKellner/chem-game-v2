@@ -10273,7 +10273,7 @@ int record_lies(Path q, vec4 head) {
 	float beside = 1.0 + 0.25 * max(hi - lo, 0.0);
 #ifdef OPTICS_CORRECTIONS_APART
 	if (floor(q.x) == 916.0 && floor(q.y) == 1012.0) { // PROBE (O12, 924)
-		std::fprintf(stderr, "RL content now %.9g was %.9g kept %.9g rows %.6g..%.6g zone %.6g..%.6g -> %d\n", to_double(q.content.x), to_double(q.content.y), to_double(kept_vec(kept_slot + 1 + 22).z), to_double(lo), to_double(hi), to_double(q.zone.x), to_double(q.zone.y),
+		std::fprintf(stderr, "RL content now %.9g was %.9g kept %.9g rows %.6g..%.6g zone %.6g..%.6g -> %d\n", double(q.content.x), double(q.content.y), double(kept_vec(kept_slot + 1 + 22).z), double(lo), double(hi), double(q.zone.x), double(q.zone.y),
 				(kept_vec(kept_slot + 1 + 22).z != q.content.y || !(hi < lo || hi + beside < q.zone.x || lo - beside > q.zone.y)) ? 2 : 1);
 	}
 #endif
