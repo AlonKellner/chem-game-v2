@@ -416,6 +416,10 @@ std::string Lab::report() const {
 			j["slot"] = item.slot;
 		}
 		j["stirred"] = item.stirred;
+		if (item.cracked) { // (Stage 714, GAME_SPEC §6 "Glass that cracks")
+			j["cracked"] = true;
+			j["crack_cm"] = item.crack_cm;
+		}
 		j["on"] = item.on >= 0 ? json(m.items[static_cast<size_t>(item.on)].id) : json(nullptr);
 		const bool layered = item.kind == Kind::Vessel && m.layered(item); // (Stage 47: as a whole)
 		const CellState column = layered ? m.whole(item) : CellState{};

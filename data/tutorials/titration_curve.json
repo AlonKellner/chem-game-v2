@@ -131,6 +131,28 @@
 			]
 		},
 		{
+			"title": "Stirred",
+			"text": "Right-click the flask and click \"stir\": a stir bar turns in it.",
+			"why": "A chemist stirs or swirls a titration: what runs in from the burette lies on the top until it is mixed, and the indicator there turns before the flask has. A stir bar mixes each addition into the whole in a few seconds.",
+			"checks": [
+				{
+					"text": "the flask stirred",
+					"when": {
+						"item": "flask",
+						"stirred": true
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:flask"
+				},
+				{
+					"click": "stir:flask"
+				}
+			]
+		},
+		{
 			"part": "Logging",
 			"title": "Log the pH",
 			"text": "Right-click the flask, click \"+ pH\" under its readings to write it down, then open the notebook and click \"1 s\": it logs the pH every second.",

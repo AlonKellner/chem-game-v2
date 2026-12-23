@@ -10,6 +10,7 @@
 #include "lab/ui.hpp"
 
 #include "part.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 
@@ -130,7 +131,8 @@ TEST_CASE("column: a stirrer mixes a layered vessel into one as its turning buil
 	ok(*stirred, R"({"do": "stir", "vessel": "beaker", "on": true})");
 	ok(*stirred, R"({"do": "wait", "seconds": 0.25})");
 	CHECK(item(*stirred, "beaker").layers.size() >= 2); // a quarter of a second: still layered
-	ok(*stirred, R"({"do": "wait", "seconds": 5})");
+	// (Stage 697) and blends them in its own time: some 9 s (test_blend_lab.cpp)
+	ok(*stirred, R"({"do": "wait", "seconds": 15})");
 	CHECK(item(*stirred, "beaker").layers.empty());
 	auto brief = open(read("data/benches/layers.json"));
 	ok(*brief, R"({"do": "stir", "vessel": "beaker", "on": true})");
@@ -228,7 +230,7 @@ TEST_CASE("column: on the screen the pour menu's \"pour gently\" lays the green 
 		ui->frame(1.0 / 60);
 		const auto press = [&](const std::string &what, int mods) {
 			float x = 0, y = 0;
-			REQUIRE_MESSAGE(ui->locate(what, x, y), "not on the screen: " << what);
+			REQUIRE_MESSAGE(reach::locate(*ui, what, x, y), "not on the screen: " << what);
 			ui->pointer(x, y, false, mods);
 			ui->pointer(x, y, true, mods);
 			ui->pointer(x, y, false, mods);
@@ -267,13 +269,13 @@ TEST_CASE("column: a held pour onto a layered vessel at any speed, a frame's fir
 			REQUIRE(ui != nullptr);
 			ui->frame(1.0 / 60);
 			float x = 0, y = 0;
-			REQUIRE(ui->locate(speed, x, y));
+			REQUIRE(reach::locate(*ui, speed, x, y));
 			ui->pointer(x, y, false);
 			ui->pointer(x, y, true);
 			ui->pointer(x, y, false);
 			float ax = 0, ay = 0, fx = 0, fy = 0;
-			REQUIRE(ui->locate("item:green", ax, ay));
-			REQUIRE(ui->locate(std::string("item:") + target, fx, fy));
+			REQUIRE(reach::locate(*ui, "item:green", ax, ay));
+			REQUIRE(reach::locate(*ui, std::string("item:") + target, fx, fy));
 			ui->pointer(ax, ay, true);
 			ui->pointer(ax, ay, false);
 			for (int k = 1; k <= 20; ++k) {
@@ -320,8 +322,8 @@ TEST_CASE("column: a layered vessel tipped to pour shows its layers level in the
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	ui->frame(1.0 / 60);
 	float ax = 0, ay = 0, fx = 0, fy = 0;
-	REQUIRE(ui->locate("item:beaker", ax, ay));
-	REQUIRE(ui->locate("item:empty", fx, fy));
+	REQUIRE(reach::locate(*ui, "item:beaker", ax, ay));
+	REQUIRE(reach::locate(*ui, "item:empty", fx, fy));
 	ui->pointer(ax, ay, true);
 	ui->pointer(ax, ay, false);
 	for (int k = 1; k <= 20; ++k) {
