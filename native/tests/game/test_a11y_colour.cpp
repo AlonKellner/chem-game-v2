@@ -6,6 +6,7 @@
 #include "lab/spectrometer.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 
@@ -42,6 +43,13 @@ double setting(pupil::Pupil &p, const std::string &slider, double &stop) {
 	return slider.rfind("valve:", 0) == 0 ? v.valve : slider.rfind("collar:", 0) == 0 ? v.air : v.cap; // (Stage 523: a Bunsen's air)
 }
 
+// (Stage 679) the pointer over the details' booknote: their panel open
+void over_details(lab::Ui &ui) {
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(reach::locate(ui, "booknote:details", x, y));
+	ui.pointer(x, y, false);
+}
+
 // D29's slider half: `steps` presses of an arrow on a slider (its item chosen) against clicks, one a step, at the value a
 // stop on each time; "" when they leave the same lab. `off`: the clicks a stop further each time (the self-test's)
 std::string stepped_alike(const std::string &bench, const std::string &tutorial, const std::string &item, int steps, bool up, std::string &said, bool off = false, const std::string &of = "") {
@@ -52,6 +60,7 @@ std::string stepped_alike(const std::string &bench, const std::string &tutorial,
 		p->frames(2);
 	}
 	std::string slider;
+	over_details(*a.ui);
 	for (const Element &e : a.ui->elements()) {
 		if (e.role == Role::Slider && e.name.rfind("speed:", 0) != 0 && e.name.find(":" + item + "@") != std::string::npos && (!of.empty() || e.name.rfind("collar:", 0) != 0) && e.name.rfind(of, 0) == 0) {
 			slider = e.name;
@@ -69,6 +78,7 @@ std::string stepped_alike(const std::string &bench, const std::string &tutorial,
 		said = a.ui->take_spoken();
 		const double to = now + (up ? 1 : -1) * stop * (off ? 2 : 1);
 		float x = 0, y = 0;
+		over_details(*b.ui);
 		if (!b.ui->locate(family + share_of(to), x, y)) {
 			return family + share_of(to) + ": not located";
 		}
@@ -223,7 +233,7 @@ TEST_CASE("a11y colour: a focused reading is said once it has held a second, not
 	CHECK(p.ui->take_spoken().empty()); // (said once)
 	// an item's value: the readout's line under its title, as the screen shows it
 	float x = 0, y = 0;
-	REQUIRE(p.ui->locate("item:flask", x, y));
+	REQUIRE(reach::locate(*p.ui, "item:flask", x, y));
 	p.ui->pointer(x, y, false);
 	p.frames(2);
 	bool found = false;

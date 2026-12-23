@@ -24,5 +24,5 @@ stays. When main has merged the four signed stages, the split runs again on main
 | # | Phase | State |
 |---|-------|-------|
 | 1 | Split, the tests passed on the runners (run 51194559526) | done |
-| 2 | Main merged after 752, 759, 803 and 828; split again; tests | |
+| 2 | Main merged after 752, 759, 803 and 828; split again (24 tests: 23 moved into nine files, 1 stays) | done |
 | 3 | Sign-off | |

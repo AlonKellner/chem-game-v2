@@ -387,6 +387,41 @@
 			]
 		},
 		{
+			"title": "Both stirred",
+			"text": "Right-click each of the flask a and the flask b and click \"stir\": a stir bar turns in each.",
+			"why": "A chemist stirs or swirls a titration: what runs in from the burette lies on the top until it is mixed, and the indicator there turns before the flask has. A stir bar mixes each addition into the whole in a few seconds.",
+			"checks": [
+				{
+					"text": "the flask a stirred",
+					"when": {
+						"item": "flask_a",
+						"stirred": true
+					}
+				},
+				{
+					"text": "the flask b stirred",
+					"when": {
+						"item": "flask_b",
+						"stirred": true
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:flask_a"
+				},
+				{
+					"click": "stir:flask_a"
+				},
+				{
+					"click": "item:flask_b"
+				},
+				{
+					"click": "stir:flask_b"
+				}
+			]
+		},
+		{
 			"part": "Titrating A",
 			"title": "Fill the burette",
 			"text": "Pick up the acid, right-click the burette, type 55 and click \"pour\". Then right-click the burette and click \"+ mL\".",
