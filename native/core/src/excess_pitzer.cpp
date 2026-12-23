@@ -465,15 +465,10 @@ void excess_pass(const SolutionDef &model, Mix &mix, const Subset *subset, size_
 // exact derivative, Gibbs-Duhem held, so the second law holds at every strength), smooth, and within 1e-7 of the
 // model's own at I 3 (2e-3 at I 6): its heat bounded as a solution thickens and a film dries. Lambda and Kappa, mol/K
 // and mol/K^2: sum_i n_i slope_i and sum_i n_i curve_i, the solvent's with them
-void excess_of(const SolutionDef &model, Mix &mix, const Subset *subset) {
+// (`charged`: sum of z^2 / 2 over the particles, quanta, as excess_of summed it)
+void pitzer_of(const SolutionDef &model, Mix &mix, const Subset *subset, double charged) {
 	const size_t n = subset ? subset->ion_count : model.ions.size();
 	const auto ion = [&](size_t k) { return subset ? static_cast<size_t>(subset->ions[k]) : k; };
-	double charged = 0.0; // sum of z^2 / 2 over the particles, quanta
-	for (size_t k = 0; k < n; ++k) {
-		const size_t j = ion(k);
-		const double z = static_cast<double>(model.ions[j].charge);
-		charged += 0.5 * mix.particles[j] * z * z;
-	}
 	// the solvent at the edge, quanta, over the solvent's: r; n_eff / n = (1 + r^8)^(1/8)
 	const double r = SOLVENT_MOL_PER_UNIT * charged / WARM_MOST_IONIC_STRENGTH / mix.solvent;
 	const auto eighth = [](double x) { return std::sqrt(std::sqrt(std::sqrt(x))); };
@@ -542,6 +537,141 @@ void excess_of(const SolutionDef &model, Mix &mix, const Subset *subset) {
 	mix.layered = true;
 }
 
+// (Stage 944, GAME_SPEC §10, Past the open solve's edge; inbox q613) Past an ionic strength of MOST_IONIC_STRENGTH the
+// solvent's activity, and with it the ions', is carried on by a mole-fraction law, so the edge no longer sets how a
+// solution's ions share themselves, and its solvent leaves wherever a_w p* > p. The law: ideal mole fractions counting
+// every particle, x_w = n_w / (n_w + n_d), and the Debye and Hückel term of Pitzer and Simonson's mole-fraction model
+// (1986; the forms as Sonawane and Kumar 2002, eqs. 2-4, have them), with infinite dilution as the reference:
+//   G_DH / (n_t R T) = -(4 A_x I_x / rho) ln(1 + rho sqrt I_x),  I_x = 1/2 sum x_i z_i^2,
+//   ln f_w = 2 A_x I_x^3/2 / (1 + rho sqrt I_x),
+//   ln f_i = -z_i^2 A_x [(2 / rho) ln(1 + rho sqrt I_x) + sqrt I_x (1 - 2 I_x / z_i^2) / (1 + rho sqrt I_x)],
+// A_x = A_phi(T) sqrt(1000 / M_w) and rho = b sqrt(1000 / M_w): the bench's own Debye and Hückel term on a mole-fraction
+// basis (A_phi's and b's). In the excess's terms the law is one Gibbs energy, G_L / RT = n_t ln x_w + n_d + G_DH / RT, and
+// its derivatives ln gamma_i = ln f_i + ln x_w and solvent_excess = ln x_w + n_d / n_w + ln f_w.
+// Pitzer's and the law's are joined C^2 at the edge: with D = G_Pitzer - G_L and n_e the solvent that puts the solution
+// at the edge, past it (n_w < n_e) G = G_L(n_w) + D(n_e) + (n_w - n_e) D_w(n_e) + (n_w - n_e)^2 / 2 D_ww(n_e). D_i and
+// D_w are of degree 0 in the amounts: their derivatives in n_w at the edge are central differences of Pitzer's own,
+// over seven points (as Stage 341 takes E-theta's), and D_ww and D_www are taken from Euler's relations
+// (n_e D_ww + sum n_j D_wj = 0, and its derivative), so that Gibbs and Duhem hold exactly as the solvent leaves.
+// Each layer (value, slope, curve) is joined alike: the law's ideal part is the value layer's alone.
+constexpr size_t JOIN_POINTS = 7; // t = n_w / n_e = 1 + k JOIN_STEP, k from -3 to 3
+constexpr double JOIN_STEP = 1e-2;
+
+// the law's ln f of each particle listed (`ln_f`, by its place in the list) and of the solvent, at a solvent `n_w`, `n_d`
+// particles and `charged` (quanta), for a Debye-Hückel slope `a_phi` (molal)
+void law_of(const SolutionDef &model, const Subset *subset, size_t n, double n_w, double n_d, double charged, double a_phi, double *ln_f, double &ln_f_w) {
+	const double root = std::sqrt(SOLVENT_MOL_PER_UNIT);
+	const double a_x = a_phi * root, rho = model.b * root;
+	const double ix = charged / (n_w + n_d), s = std::sqrt(ix), lnp = std::log1p(rho * s), by = 1.0 / (1.0 + rho * s);
+	ln_f_w = 2.0 * a_x * ix * s * by;
+	for (size_t k = 0; k < n; ++k) {
+		const size_t j = subset ? static_cast<size_t>(subset->ions[k]) : k;
+		const double z = static_cast<double>(model.ions[j].charge), z2 = z * z;
+		ln_f[k] = -a_x * (z2 * (2.0 / rho) * lnp + s * (z2 - 2.0 * ix) * by);
+	}
+}
+
+void joined_of(const SolutionDef &model, Mix &mix, const Subset *subset, double charged, double n_e) {
+	const size_t n = subset ? subset->ion_count : model.ions.size();
+	const auto ion = [&](size_t k) { return subset ? static_cast<size_t>(subset->ions[k]) : k; };
+	const double n_w = mix.solvent;
+	double n_d = 0.0;
+	for (size_t k = 0; k < n; ++k) {
+		n_d += mix.particles[ion(k)];
+	}
+	const std::array<double, LAYERS> a_phi{ model.a_phi, model.a_phi_slope, model.a_phi_curve };
+	thread_local std::vector<double> d_i, d_w, ln_f;
+	d_i.assign(JOIN_POINTS * LAYERS * n, 0.0);
+	d_w.assign(JOIN_POINTS * LAYERS, 0.0);
+	ln_f.assign(n, 0.0);
+	// D_i and D_w, each layer, at the edge and three points either side of it
+	for (size_t p = 0; p < JOIN_POINTS; ++p) {
+		const double t = 1.0 + (static_cast<double>(p) - 3.0) * JOIN_STEP, at = n_e * t;
+		mix.solvent = at;
+		pitzer_of(model, mix, subset, charged);
+		const double ln_x = -std::log1p(n_d / at);
+		for (size_t L = 0; L < LAYERS; ++L) {
+			double ln_f_w = 0.0;
+			law_of(model, subset, n, at, n_d, charged, a_phi[L], ln_f.data(), ln_f_w);
+			const PerParticle<double> &g = L == 0 ? mix.ln_gamma : L == 1 ? mix.ln_gamma_slope : mix.ln_gamma_curve;
+			const double se = L == 0 ? mix.solvent_excess : L == 1 ? mix.solvent_slope : mix.solvent_curve;
+			for (size_t k = 0; k < n; ++k) {
+				d_i[(p * LAYERS + L) * n + k] = g[ion(k)] - ((L == 0 ? ln_x : 0.0) + ln_f[k]);
+			}
+			d_w[p * LAYERS + L] = se - ((L == 0 ? ln_x + n_d / at : 0.0) + ln_f_w);
+		}
+	}
+	mix.solvent = n_w;
+	// a function's first and second derivatives in t at the edge, from its seven points (`stride` apart)
+	const auto slope = [](const double *f, size_t stride) {
+		return (-f[0] + 9.0 * f[stride] - 45.0 * f[2 * stride] + 45.0 * f[4 * stride] - 9.0 * f[5 * stride] + f[6 * stride]) / (60.0 * JOIN_STEP);
+	};
+	const auto curve = [](const double *f, size_t stride) {
+		return (2.0 * f[0] - 27.0 * f[stride] + 270.0 * f[2 * stride] - 490.0 * f[3 * stride] + 270.0 * f[4 * stride] - 27.0 * f[5 * stride] + 2.0 * f[6 * stride]) /
+				(180.0 * JOIN_STEP * JOIN_STEP);
+	};
+	const double dt = (n_w - n_e) / n_e; // under nought: past the edge
+	const double ln_x = -std::log1p(n_d / n_w);
+	const double by_charge = SOLVENT_MOL_PER_UNIT / (2.0 * MOST_IONIC_STRENGTH); // dn_e / dn_i over z_i^2
+	for (size_t L = 0; L < LAYERS; ++L) {
+		double ln_f_w = 0.0;
+		law_of(model, subset, n, n_w, n_d, charged, a_phi[L], ln_f.data(), ln_f_w);
+		const size_t stride = LAYERS * n;
+		double psi_t = 0.0, psi_tt = 0.0; // Euler's: psi_t = -sum (n_j / n_e) phi_j,t; psi_tt = -psi_t - sum (n_j / n_e) phi_j,tt
+		for (size_t k = 0; k < n; ++k) {
+			const double share = mix.particles[ion(k)] / n_e;
+			if (share != 0.0) {
+				const double *f = &d_i[L * n + k];
+				psi_t -= share * slope(f, stride);
+				psi_tt -= share * curve(f, stride);
+			}
+		}
+		psi_tt -= psi_t;
+		const double psi = d_w[3 * LAYERS + L];
+		PerParticle<double> &out = L == 0 ? mix.ln_gamma : L == 1 ? mix.ln_gamma_slope : mix.ln_gamma_curve;
+		for (size_t k = 0; k < n; ++k) {
+			const double *f = &d_i[L * n + k];
+			const double z = static_cast<double>(model.ions[ion(k)].charge);
+			out[ion(k)] = (L == 0 ? ln_x : 0.0) + ln_f[k] + f[3 * stride] + dt * slope(f, stride) + 0.5 * dt * dt * (curve(f, stride) + by_charge * z * z * psi_tt);
+		}
+		const double carried = psi + dt * psi_t;
+		if (L == 0) {
+			mix.solvent_excess = ln_x + n_d / n_w + ln_f_w + carried;
+			mix.ln_solvent = ln_x + ln_f_w + carried; // (straight from the law)
+		} else {
+			(L == 1 ? mix.solvent_slope : mix.solvent_curve) = ln_f_w + carried;
+		}
+	}
+	mix.past_edge = true;
+	double lambda = n_w * mix.solvent_slope, kappa = n_w * mix.solvent_curve;
+	for (size_t k = 0; k < n; ++k) {
+		const size_t j = ion(k);
+		lambda += mix.particles[j] * mix.ln_gamma_slope[j];
+		kappa += mix.particles[j] * mix.ln_gamma_curve[j];
+	}
+	mix.lambda = lambda * MOL_PER_QUANTUM;
+	mix.kappa = kappa * MOL_PER_QUANTUM;
+	mix.layered = true;
+}
+
+// Pitzer's excess within the edge, the joined law's past it (Stage 944): a cell within it pays one comparison
+void excess_of(const SolutionDef &model, Mix &mix, const Subset *subset) {
+	const size_t n = subset ? subset->ion_count : model.ions.size();
+	double charged = 0.0; // sum of z^2 / 2 over the particles, quanta
+	for (size_t k = 0; k < n; ++k) {
+		const size_t j = subset ? static_cast<size_t>(subset->ions[k]) : k;
+		const double z = static_cast<double>(model.ions[j].charge);
+		charged += 0.5 * mix.particles[j] * z * z;
+	}
+	mix.past_edge = false;
+	const double n_e = SOLVENT_MOL_PER_UNIT * charged / MOST_IONIC_STRENGTH; // the solvent at the edge, quanta
+	if (mix.solvent < n_e) [[unlikely]] {
+		joined_of(model, mix, subset, charged, n_e);
+		return;
+	}
+	pitzer_of(model, mix, subset, charged);
+}
+
 // (Stage 341) the excess at the mixture's temperature, from its layers: once, after excess_of
 void warm(const SolutionDef &model, Mix &mix, const Subset *subset) {
 	if (!mix.layered || mix.kelvin == T0 || !(mix.kelvin > 0.0)) {
@@ -554,6 +684,9 @@ void warm(const SolutionDef &model, Mix &mix, const Subset *subset) {
 		mix.ln_gamma[j] += mix.ln_gamma_slope[j] * u + mix.ln_gamma_curve[j] * v;
 	}
 	mix.solvent_excess += mix.solvent_slope * u + mix.solvent_curve * v;
+	if (mix.past_edge) { // (Stage 944) the law's layers hold no ideal part: the same terms
+		mix.ln_solvent += mix.solvent_slope * u + mix.solvent_curve * v;
+	}
 }
 
 // (Stage 383) excess_of of a whole mixture, kept: its three layers are each at 25 °C, a function of the table and the
@@ -581,7 +714,8 @@ void excess_of_kept(const SpeciesTable &table, Mix &mix) {
 		uint64_t table = 0, hash = 0;
 		double solvent = 0.0;
 		PerParticle<double> particles, ln_gamma, slope, curve;
-		double solvent_excess = 0.0, solvent_slope = 0.0, solvent_curve = 0.0, lambda = 0.0, kappa = 0.0;
+		double solvent_excess = 0.0, solvent_slope = 0.0, solvent_curve = 0.0, lambda = 0.0, kappa = 0.0, ln_solvent = 0.0;
+		bool past_edge = false;
 		bool set = false;
 	};
 	static constexpr size_t SLOTS = 16;
@@ -597,6 +731,8 @@ void excess_of_kept(const SpeciesTable &table, Mix &mix) {
 		mix.solvent_curve = slot.solvent_curve;
 		mix.lambda = slot.lambda;
 		mix.kappa = slot.kappa;
+		mix.past_edge = slot.past_edge;
+		mix.ln_solvent = slot.ln_solvent;
 		mix.layered = true;
 		return;
 	}
@@ -616,6 +752,8 @@ void excess_of_kept(const SpeciesTable &table, Mix &mix) {
 	slot.solvent_curve = mix.solvent_curve;
 	slot.lambda = mix.lambda;
 	slot.kappa = mix.kappa;
+	slot.past_edge = mix.past_edge;
+	slot.ln_solvent = mix.ln_solvent;
 	slot.set = true;
 }
 
@@ -784,6 +922,22 @@ bool pairs_among(const SpeciesTable &table, std::span<const bool> listed, std::s
 		}
 	}
 	return true;
+}
+
+void pitzer_unjoined(const SpeciesTable &table, Mix &mix) {
+	const SolutionDef &model = table.solution();
+	double charged = 0.0;
+	for (size_t j = 0; j < model.ions.size(); ++j) {
+		const double z = static_cast<double>(model.ions[j].charge);
+		charged += 0.5 * mix.particles[j] * z * z;
+	}
+	mix.past_edge = false;
+	pitzer_of(model, mix, nullptr, charged);
+	warm(model, mix, nullptr);
+}
+
+double mole_fraction_slope(const SpeciesTable &table, double kelvin) {
+	return debye_huckel_slope(table, kelvin) * std::sqrt(SOLVENT_MOL_PER_UNIT);
 }
 
 double debye_huckel_by_ionic(const SpeciesTable &table, double ionic, double kelvin) {

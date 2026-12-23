@@ -969,11 +969,6 @@ private:
 	// is. `dry_slot_`: each of its reactions' place among the flows' (the rated, then the equilibria)
 	mutable EquilibriumSolver dry_solver_;
 	std::vector<size_t> dry_rated_, dry_slot_;
-	// (Stage 563) the equilibria by which a solvent leaves as its own gas, for boiled_out; a cell at the range's edge whose
-	// solvent would boil and whose salt does not come out by itself gives both up together: what it takes, its extents each at
-	// its place among the flows. solved false: nothing to take
-	std::vector<size_t> boils_;
-	Settling boiled_out(CellId cell, const CellState &state) const;
 	uint64_t solved_ = 0, unsolved_ = 0;
 	mutable uint64_t reach_rounds_ = 0;
 	uint64_t equalized_ = 0, gaps_measured_ = 0;

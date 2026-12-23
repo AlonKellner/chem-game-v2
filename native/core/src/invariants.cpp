@@ -7,6 +7,7 @@
 #include "chem/thermo.hpp"
 
 #include <optional>
+#include <array>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -1224,27 +1225,41 @@ Violations check_X3(const SpeciesTable &table, const StepTrace &trace) {
 		return out;
 	}
 	for (size_t c = 0; c < trace.after.cells.size() && out.size() < MAX_MESSAGES; ++c) {
-		if (trace.before.cells[c] == trace.after.cells[c]) {
+		const CellState &cell = trace.after.cells[c];
+		if (trace.before.cells[c] == cell) {
 			continue;
 		}
-		const double after = ionic_strength(table, trace.after.cells[c]);
-		if (!(after > MOST_IONIC_STRENGTH * (1.0 + 1e-6))) {
+		const CellMixtures mix = cell_mixtures(table, cell);
+		if (mix.present_count == 0) {
 			continue;
 		}
-		// (Stage 563) a quantum's rounding is that of what the cell holds: a film of 16,490 quanta of water is known to a
-		// part in 16,490, not in a million
-		double liquid = 0.0;
-		for (size_t s = trace.after.cells[c].amount.first(); s < static_cast<size_t>(table.species_count()); s = trace.after.cells[c].amount.after(s)) {
-			if (table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Liquid) {
-				liquid += static_cast<double>(trace.after.cells[c].amount[s]);
+		if (!(mix.solvent > 0.0)) { // its particles with no solvent: its water's activity is nought
+			out.push_back(text("X3: step %lld: cell %lld's particles are dissolved in no solvent: its water's activity is nought", static_cast<long long>(trace.step), static_cast<long long>(c)));
+			continue;
+		}
+		const Thermal thermal = thermal_state(table, cell, meta_of(trace, c));
+		if (!thermal.defined) {
+			continue; // (T3's)
+		}
+		for (size_t s = cell.amount.first(); s < static_cast<size_t>(table.species_count()); s = cell.amount.after(s)) {
+			const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+			if (def.wall || def.phase != Phase::Liquid || !def.dissolves || !(cell.amount[s] > 0)) {
+				continue;
+			}
+			const double a = activity(table, cell, SpeciesId{ static_cast<int32_t>(s) }, meta_of(trace, c));
+			if (!(a > 0.0) || !(a <= 1.0 + 1e-12)) {
+				char buffer[240];
+				std::snprintf(buffer, sizeof buffer, "X3: step %lld: cell %lld's solution's %s has an activity of %.9g, outside (0, 1]", static_cast<long long>(trace.step),
+						static_cast<long long>(c), std::string(def.id).c_str(), a);
+				out.push_back(buffer);
 			}
 		}
-		const double rounding = std::max(1e-6, liquid > 0.0 ? 1.0 / liquid : 0.0);
-		const double before = ionic_strength(table, trace.before.cells[c]);
-		if (after > std::max(before, MOST_IONIC_STRENGTH) * (1.0 + rounding)) {
-			char buffer[200];
-			std::snprintf(buffer, sizeof buffer, "X3: step %lld: cell %lld's solution is carried past the activity model's range: ionic strength %.6g after, %.6g before (at most %.6g)",
-					static_cast<long long>(trace.step), static_cast<long long>(c), after, before, MOST_IONIC_STRENGTH);
+		double rounding = 0.0;
+		const double off = gibbs_duhem_off(table, cell, thermal.temperature, 0.0, &rounding);
+		if (!(off <= GIBBS_DUHEM_MOST + rounding)) {
+			char buffer[240];
+			std::snprintf(buffer, sizeof buffer, "X3: step %lld: cell %lld's solution is off Gibbs and Duhem by %.3g of its activities' change (at most %.3g)", static_cast<long long>(trace.step),
+					static_cast<long long>(c), off, GIBBS_DUHEM_MOST + rounding);
 			out.push_back(buffer);
 		}
 	}
@@ -1463,9 +1478,6 @@ Violations check_P1(const SpeciesTable &table, const StepTrace &trace, std::span
 			if (!mixtures) {
 				mixtures = cell_mixtures(table, cell);
 			}
-			if (stands(table, *mixtures, reaction.terms())) {
-				continue; // (Stage 63) past the activity model's range, an equilibrium among dissolved species stands
-			}
 			if (!thermal) {
 				thermal = thermal_state(table, cell, meta_of(trace, c));
 			}
@@ -1487,14 +1499,9 @@ Violations check_P1(const SpeciesTable &table, const StepTrace &trace, std::span
 			if (feasible <= 0) {
 				continue; // nothing left to go that way: dry, or no vapour
 			}
-			// (Stage 256) a cell past the range already: what would strengthen it further is held (the step's settling, as
-			// a rated reaction's, Stage 130)
-			if (mixtures->ionic > MOST_IONIC_STRENGTH && strengthens(table, reaction.terms(), forward)) {
-				continue;
-			}
-			// (Stage 85) no further than the activity model's range (thermo.hpp, within_range): held at its edge, within
-			// the slack of it, the equilibrium has gone as far as it may
-			const int64_t most = within_range(table, *mixtures, reaction.terms(), forward, feasible);
+			// (Stage 944) no further than leaves a solution's particles their solvent (thermo.hpp, keeps_solvent): held
+			// there, within the slack of it, the equilibrium has gone as far as it may
+			const int64_t most = keeps_solvent(table, *mixtures, reaction.terms(), forward, feasible);
 			if (most < feasible && most <= slack) {
 				continue;
 			}

@@ -108,10 +108,14 @@ Violations check_T3(const SpeciesTable &table, const StepTrace &trace);
 Violations check_X1(const SpeciesTable &table, const StepTrace &trace);
 // X2. A cell that holds a dissolved species holds a liquid to hold it.
 Violations check_X2(const SpeciesTable &table, const StepTrace &trace);
-// X3 (Stage 256). No step carries a solution past the activity model's range (thermo.hpp, MOST_IONIC_STRENGTH): a
-// cell's ionic strength after a step is within it, or no further past it than before, to a part in a million or
-// a quantum of its liquid (Stage 563), whichever is more: what rounding leaves at the edge.
+// X3 (Stage 256; Stage 944, GAME_SPEC §10, Past the open solve's edge). Every solution a step changes is one Gibbs
+// energy's: each liquid of it that dissolves has an activity in (0, 1], and Gibbs and Duhem hold, n_w d ln a_w + sum n_i
+// d ln a_i = 0 as its solvent changes (gibbs_duhem_off), to GIBBS_DUHEM_MOST of sum |n_k d ln a_k| and what float64's
+// rounding of each ln a leaves of it (its `rounding`). (Until Stage 944: no
+// step carried a solution past an ionic strength of 20, the activity model's range then.)
+inline constexpr double GIBBS_DUHEM_MOST = 1e-9;
 Violations check_X3(const SpeciesTable &table, const StepTrace &trace);
+// (gibbs_duhem_off: chem/thermo.hpp)
 // X4 (Stage 509, GAME_SPEC §9 Sizes). A solid's sizes come to it: each class of so many grains of so much, more than none;
 // two or more, the widest first; their counts its particles, exactly, their quanta its amount to a part in 1e9.
 Violations check_X4(const SpeciesTable &table, const StepTrace &trace);
