@@ -163,21 +163,13 @@ TEST_CASE("right controls: a report's answer chosen reads on in the element tree
 TEST_CASE("right controls: an empty flask clicked onto a gas burner is refused with how to heat it: the burner clicked onto the vessel (Stage 1028)") {
 	pupil::Pupil p("data/benches/manometer.json", "data/tutorials/manometer.json", false); // (an empty flask, a gas burner)
 	const std::string how = "pick up the burner and click it onto the vessel";
-	// the flask off the burner it stands over first, onto a free square (clicks: one picks it up, one sets it down)
-	float fx = 0.0f, fy = 0.0f, bx = 0.0f, by = 0.0f, qx = 0.0f, qy = 0.0f;
-	p.at("item:flask", fx, fy);
-	p.at("square:10,23", qx, qy);
-	p.ui->pointer(fx, fy, true);
-	p.ui->pointer(fx, fy, false);
-	for (int k = 1; k <= 20; ++k) {
-		p.ui->pointer(fx + (qx - fx) * static_cast<float>(k) / 20.0f, fy + (qy - fy) * static_cast<float>(k) / 20.0f, false);
+	// (the bench's flask stands over its burner: taken off it first, the lab's own command, not the gesture tested)
+	std::string why;
+	REQUIRE_MESSAGE(p.ui->lab().command(R"({"do":"unheat","burner":"burner"})", why), why);
+	for (int k = 0; k < 30; ++k) {
 		p.ui->frame(1.0 / 60.0);
 	}
-	p.ui->pointer(qx, qy, true);
-	p.ui->pointer(qx, qy, false);
-	for (int k = 0; k < 60; ++k) {
-		p.ui->frame(1.0 / 60.0);
-	}
+	float fx = 0.0f, fy = 0.0f, bx = 0.0f, by = 0.0f;
 	REQUIRE(p.item("burner").under < 0);
 	// then as the players did: a click picks it up, a click on the burner puts it there
 	p.at("item:flask", fx, fy);
