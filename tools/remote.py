@@ -642,9 +642,10 @@ def submit(request, wait_after=True):
     if mac_left:
         print(f"remote: {len(mac_left)} entries left to this Mac (their digests are the Mac's, tools/ci/mac_only.txt): "
               f"check them here by hand, e.g. ctest -R '{'|'.join(sorted(mac_left)[:3])}{'|...' if len(mac_left) > 3 else ''}'")
-    if request.get("build") != ["chem_flamegen"]:  # (Stage 505; that run is the one that solves them)
+    if request.get("build") not in (["chem_flamegen"], ["chem_plumegen"]):  # (Stage 505; that run is the one that solves them)
         import flame_fields
         flame_fields.share_here(say=lambda line: print(f"remote: {line}"))
+        flame_fields.share_here(say=lambda line: print(f"remote: {line}"), k=flame_fields.KINDS["plume"])  # (Stage 716)
     same, jobs = same_of(request), remote_hold.jobs_asked(request, SHARDS_MOST["linux"])
     replace_older(request["branch"], same)
     command = request.get("command") or request["what"]

@@ -345,6 +345,13 @@ def part_row(r):
 	return q
 
 
+def uncovered(golden, record):
+	"""(Stage 921, Watch 2026-12-23) The experiments with a golden record but no pace record and no written reason (the
+	record's "unpaced": id -> why): 28 had none, so nobody saw them grow slower, as battery did unseen for five hours."""
+	paced, unpaced = record.get('experiments', {}), record.get('unpaced', {})
+	return [i for i in golden if i not in paced and not str(unpaced.get(i, '')).strip()]
+
+
 def main_own(part, mains, was, over):
 	"""(Stage 873, the inbox's A on q495) Whether PART (a merge's part's row, over its record's WAS) is main's own
 	failure and no more: MAINS (main's tip's row of that part, played the same way) is over WAS too, and PART is over
@@ -451,13 +458,24 @@ def parts_figures(tool, ids):
 			path = os.path.join(out, f'{i}.{k}.json')
 			runs.append((path, subprocess.Popen([tool, 'pace', i, '--part', str(k)], stdout=open(path, 'w'), stderr=open(path + '.err', 'w'))))
 	codes = [p.wait() for _, p in runs]
-	if any(codes):  # (Stage 970) which part, and what it said
-		for (path, _), code in zip(runs, codes):
-			if code:
-				said = open(path + '.err').read().strip().splitlines()[-3:]
-				print(f"check_pace: !! {os.path.basename(path)[:-5]} exited {code}: {' | '.join(said) or 'nothing said'}", file=sys.stderr)
+	paths = [path for path, _ in runs]
+	failed = sorted({os.path.basename(path).rsplit('.', 2)[0] for (path, _), code in zip(runs, codes) if code})
+	for i in failed:  # (Stage 975; inbox q663) a cut this build cannot resume (a stage that added a saved field): the
+		# whole experiment played once, its samples split at the cut (pace --split), else what each part said (Stage 970)
+		path = os.path.join(out, f'{i}.split.json')
+		code = subprocess.run([tool, 'pace', i, '--split'], stdout=open(path, 'w'), stderr=open(path + '.err', 'w')).returncode
+		if code == 0:
+			print(f"check_pace: {i}: its parts not resumed by this build; the whole played, split at the cut", file=sys.stderr)
+			paths = [q for q in paths if not os.path.basename(q).startswith(i + '.')] + [path]
+			continue
+		for (q, _), c in zip(runs, codes):
+			if c and os.path.basename(q).startswith(i + '.'):
+				said = open(q + '.err').read().strip().splitlines()[-3:]
+				print(f"check_pace: !! {os.path.basename(q)[:-5]} exited {c}: {' | '.join(said) or 'nothing said'}", file=sys.stderr)
+		said = open(path + '.err').read().strip().splitlines()[-3:]
+		print(f"check_pace: !! {i} --split exited {code}: {' | '.join(said) or 'nothing said'}", file=sys.stderr)
 		return None
-	got = parts_runs([path for path, _ in runs])
+	got = parts_runs(paths)
 	return {i: [part_row(r[k]) for k in sorted(r)] for i, r in got.items()}
 
 
@@ -518,6 +536,9 @@ def record(survey_paths, update=False, beside=None):
 		'rules': pace.get('rules', {'steps_over': 0.10, 'cpu_share': 0.5, 'work_over': 0.25, 'owed_over': 0.05}),
 		'experiments': experiments,
 	}
+	unpaced = {i: why for i, why in pace.get('unpaced', {}).items() if i not in experiments}  # (Stage 923) kept, less the recorded
+	if unpaced:
+		out['unpaced'] = unpaced
 	json.dump(out, open(PACE, 'w'), indent='\t')
 	open(PACE, 'a').write('\n')
 	print(f"check_pace: {len(experiments)} experiments recorded in {PACE}, the CPU the slowest of {len(surveys)} "
@@ -651,6 +672,9 @@ def points_apart(experiments, parts, read):
 
 
 def self_test():
+	# (Stage 921) a golden record with neither a pace record nor a reason is said; a reason, or a record, covers it
+	assert uncovered(['a', 'b', 'c'], {'experiments': {'a': {}}, 'unpaced': {'b': 'two labs side by side', 'c': ' '}}) == ['c']
+	assert uncovered(['a'], {'experiments': {}}) == ['a'] and uncovered([], {}) == []
 	rules = {'steps_over': 0.10, 'cpu_share': 0.5}
 	held = {'all_steps': 1000, 'most_steps': 300, 'worst': 40.0}
 	good = {'ended': 'complete', 'all_steps': 1050, 'most_steps': 320, 'worst': 25.0}
@@ -939,6 +963,17 @@ if __name__ == '__main__':
 	a = sys.argv[1:]
 	if a == ['--self-test']:
 		sys.exit(self_test())
+	if a == ['--covered']:
+		root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+		with open(os.path.join(root, 'data', 'pace.json'), encoding='utf-8') as f:
+			record = json.load(f)
+		with open(os.path.join(root, 'data', 'experiments.json'), encoding='utf-8') as f:
+			catalogue = json.load(f)['experiments']
+		golden = [e['id'] for e in catalogue if e.get('tutorial') is not None and os.path.exists(os.path.join(root, 'bench', 'verify', f"{e['id']}.jsonl"))]
+		missing = uncovered(golden, record)
+		print('\n'.join(f'check_pace: {i} has a golden record and no pace record, nor a reason in data/pace.json "unpaced" '
+						 f'(tools/pace_survey.py, then check_pace.py --update)' for i in missing) or f'check_pace: every one of {len(golden)} golden records paced or said why not')
+		sys.exit(bool(missing))
 	if a == ['--points']:
 		verify = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'bench', 'verify')
 		with open(os.path.join(os.path.dirname(os.path.dirname(verify)), 'data', 'pace.json'), encoding='utf-8') as f, \

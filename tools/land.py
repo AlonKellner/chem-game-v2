@@ -53,6 +53,7 @@ import os
 import re
 import subprocess
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
@@ -699,7 +700,8 @@ BUILD_FAILED = "the merged build failed"
 
 
 def records_env():
-    return dict(os.environ, LOCAL="only", REASON="records: the merged build the sessions and points are made on")
+    return dict(os.environ, LOCAL="only", REASON="records: the merged build the sessions and points are made on",
+                SLOTS_TRAIN="1")  # (Stage 981) its slots asked ahead of other waiting runs
 
 
 def build_failed(moved):
@@ -817,8 +819,21 @@ def parts_hold(scratch, i, n, tool):
 
 def records_run(argv, cwd):
     """A records step's run on the merged build: (code, its output), waiting for the slots as long as it must."""
-    r = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, env=records_env())
-    return r.returncode, (r.stdout + r.stderr).strip()
+    # (Stage 981) a wait for slots said in the train's log as it comes, so that a quiet conductor is a dead one
+    p = subprocess.Popen(argv, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=records_env())
+    err = []
+
+    def read():
+        for line in p.stderr:
+            err.append(line)
+            if line.startswith("slots: ") and ("waiting for" in line or "starts on" in line):
+                print(f"{time.strftime('%m-%d %H:%M:%S')} train: {os.path.basename(cwd)}: {line.strip()[:300]}", flush=True)
+    t = threading.Thread(target=read, daemon=True)
+    t.start()
+    out = p.stdout.read()
+    p.wait()
+    t.join()
+    return p.returncode, (out + "".join(err)).strip()
 
 
 # (Stage 873, docs/TDD_873_PACE_BEYOND_MAIN.md; the inbox's A on q495) main's tip's pace parts for a scratch
@@ -845,9 +860,27 @@ def floor_failed(paced, said):
             + " (over the record's and, where measured, main's tip's by more than the margin)")
 
 
-def parts_argv(scratch, tool, ids):
-    beside = PARTS_BESIDE.get(scratch)
+def parts_argv(scratch, tool, ids, beside=True):
+    beside = PARTS_BESIDE.get(scratch) if beside else None
     return [sys.executable, "-I", "tools/check_pace.py", "--make-parts", tool, *ids] + (["--beside", beside] if beside else [])
+
+
+TRACEBACK = "Traceback (most recent call last)"
+
+
+def parts_run(run, scratch, tool, ids):
+    """(Stage 984; Watch, 2026-12-23 15:05: check_pace --beside's FileNotFoundError read as "pace's parts not made", and
+    eight stages searched for whose, none at fault) The parts made (run(parts_argv)); a crash of the tool (a traceback)
+    is the tool's own, not a stage's: run once more, then without main's figures beside (judged as before Stage 873)."""
+    code, said = run(parts_argv(scratch, tool, ids), scratch)
+    for again, beside in (("once more", True), ("without main's figures beside", False)):
+        if code == 0 or TRACEBACK not in (said or "") or (not beside and not PARTS_BESIDE.get(scratch)):
+            break
+        tail = [l for l in said.splitlines() if l.strip()][-1:]
+        print(f"{time.strftime('%m-%d %H:%M:%S')} train: {os.path.basename(scratch)}: check_pace crashed on "
+              f"{', '.join(ids)}'s parts (the tool's, not a stage's: {' '.join(tail)[:160]}): {again}", flush=True)
+        code, said = run(parts_argv(scratch, tool, ids, beside), scratch)
+    return code, said
 
 
 def parts_said(scratch, said):
@@ -879,7 +912,7 @@ def points_checked(scratch, doubt, run=None, hold=None, build=True, who=None):
                                lambda: run([tool, "verify", *stale, "--record", "bench/verify", "--approved"], scratch), who):
         return stale, [f"{', '.join(stale)}: the golden record moved beyond its readings' resolution on the merged "
                        f"build: {said[-300:]}"]
-    code, said = run(parts_argv(scratch, tool, stale), scratch)  # (Stage 873)
+    code, said = parts_run(run, scratch, tool, stale)  # (Stage 873, 984)
     if code != 0:
         return stale, [f"{', '.join(stale)}: pace's parts not made: {said[-300:]}"]
     parts_said(scratch, said)
@@ -1069,7 +1102,7 @@ def records_remade(scratch, branch, ids, run=None, commit=True, sides=(), build=
             return ids, [floor_failed(paced, said)]
         split = [i for i in paced if json_in(scratch, "bench/verify/parts.json").get(i, 1) > 1]
         if split:
-            code, said = run(parts_argv(scratch, tool, split), scratch)  # (Stage 873)
+            code, said = parts_run(run, scratch, tool, split)  # (Stage 873, 984)
             if code != 0:
                 return ids, [f"{', '.join(split)}: pace's parts not made: {said[-300:]}"]
             parts_said(scratch, said)
@@ -1609,8 +1642,12 @@ def start_refresh(primary, exclude=None):
 # (Stage 451) the land directory's files that are no branch's record: the queue (a list), the shares' follow-up
 # (tools/shares.py), the train's results and estimates; a refresh that read them as records of branches gone deleted
 # them, and failed on the queue, from 2026-12-08 on
-NOT_STATES = ("queue.json", "shares_follow.json")
-TRAIN_FILES = ("train.",)
+NOT_STATES = ("queue.json", "shares_follow.json", "main_known.json", "alarms.json", "smooth_blame.json", "timeouts.json")
+# (Stage 982; Watch and the inbox, 2026-12-23 15:05) the train's files, never a branch's record: a land's refresh unlinked
+# main-parts.<tip>...json while the game train was about to read it (check_pace --beside: FileNotFoundError), and the
+# eight stages were searched for whose with none at fault. main-floors (974) the same; and the cache's own main_known,
+# alarms, smooth_blame and timeouts (NOT_STATES) were forgotten at each land as branches' records
+TRAIN_FILES = ("train.", "main-parts.", "main-floors.")
 
 
 def a_state(f, s):
@@ -2215,6 +2252,32 @@ def self_test(args):
         assert marked_records("data/pace.json ksp\nbench/verify/ksp.jsonl ksp\ndata/times.json alum\n") == ["ksp", "alum"]
         self_test_597(d, head, g)
         self_test_600()
+    # (Stage 982) a land's refresh keeps the train's files and the cache's own; a branch's record is one
+    assert not a_state("/c/main-parts.dfa292f8b12c.alum-solubility.ab12.json", {"id": "alum", "parts": 4})
+    assert not a_state("/c/main-floors.dfa292f8b12c.alum.json", {"alum": 1})
+    assert not a_state("/c/train.protected.json", {"game": {}})
+    for f, j in (("main_known.json", {"at": 1, "known": [], "tip": "x"}), ("alarms.json", {"_checked": 1}),
+                 ("smooth_blame.json", {"at": 1, "blame": {}}), ("timeouts.json", {"x": 1})):
+        assert not a_state("/c/" + f, j), f
+    assert a_state("/c/stage-827.json", {"train": "queued", "train_at": 1}) and a_state("/c/stage-1.json", {"result": "ok"})
+    # (Stage 984) a crash run once more, then without main's figures beside; a stage's refusal run once
+    calls = []
+    def crash(n):
+        def run(argv, cwd):
+            calls.append("--beside" in argv)
+            return (1, "Traceback (most recent call last):\nFileNotFoundError: x") if len(calls) <= n else (0, "{}")
+        return run
+    PARTS_BESIDE["/s"] = "/c/main-parts.x.json"
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert parts_run(crash(1), "/s", "t", ["alum"]) == (0, "{}") and calls == [True, True]
+            calls.clear()
+            assert parts_run(crash(2), "/s", "t", ["alum"]) == (0, "{}") and calls == [True, True, False]
+            calls.clear()
+            refused = lambda argv, cwd: calls.append(1) or (1, "part 1: at 100x: work_all 1.26")
+            assert parts_run(refused, "/s", "t", ["alum"])[0] == 1 and calls == [1]
+    finally:
+        PARTS_BESIDE.pop("/s", None)
     print("land: self-test ok")
     return 0
 
