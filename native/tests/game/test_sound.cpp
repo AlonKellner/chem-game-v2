@@ -1,5 +1,6 @@
 // The lab's sounds (GAME_SPEC §13.22, Stage 715): a bubble's ring and a collapse held to their sources at the sources'
 // conditions (docs/DATA_SOURCES.md, "The lab's sounds (Stage 715)"); the mixer's S1 (§18); a bench's sound from its view.
+#include "lab/glassware.hpp"
 #include "lab/shell.hpp"
 #include "lab/sound.hpp"
 #include "lab/lab.hpp"
@@ -8,6 +9,7 @@
 #include <doctest/doctest.h>
 
 #include <array>
+#include <functional>
 #include <cmath>
 #include <string>
 #include <sstream>
@@ -774,46 +776,73 @@ TEST_CASE("sound: glass that cracks is heard: a click and its wall struck where 
 	CHECK(whole_most == 0.0); // (the same pour into glass that holds: nothing)
 }
 
-TEST_CASE("sound: a beaker poured into another, tilt by tilt: what the sound is given (Stage 948)") {
+// (Stage 948) the left ear's sound and the right's over some frames, rms
+static std::array<double, 2> ears_rms(lab::Ui &ui, int frames, const std::function<void(int)> &each = {}) {
+	std::vector<float> out(2 * 800);
+	double l = 0.0, r = 0.0;
+	for (int k = 0; k < frames; ++k) {
+		if (each) {
+			each(k);
+		}
+		ui.frame(1.0 / 60.0);
+		ui.sound(out.data(), 800, RATE);
+		for (size_t i = 0; i + 1 < out.size(); i += 2) {
+			l += static_cast<double>(out[i]) * out[i];
+			r += static_cast<double>(out[i + 1]) * out[i + 1];
+		}
+	}
+	const double n = 800.0 * frames;
+	return { std::sqrt(l / n), std::sqrt(r / n) };
+}
+
+TEST_CASE("sound: at a person's pace, the cursor moved across the bench while a burner roars: heard from its right, then ahead, then from its left, never a step; a beaker poured into another at half tilt heard from two metres (Stage 948)") {
 	std::string why;
 	auto ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
 		{"id": "from", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [3, 7], "contents": {"water": {"g": 200}}},
-		{"id": "into", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [14, 7], "contents": {"water": {"g": 10}}}]})", why);
+		{"id": "into", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [20, 7], "contents": {"water": {"g": 10}}},
+		{"id": "beaker", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [12, 7], "contents": {"water": {"g": 150}}},
+		{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})", why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
-	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "hold", "item": "from", "over": "into"})", why), why);
-	std::vector<float> out(2 * 800);
-	std::ostringstream said;
-	for (int step = 0; step <= 14; ++step) {
-		const double tilt = 0.3 + 0.05 * step;
-		REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "from", "rate": )" + std::to_string(tilt) + "}", why), why);
-		double loud = 0.0;
-		for (int k = 0; k < 60; ++k) {
-			ui->frame(1.0 / 60.0);
-			ui->sound(out.data(), 800, RATE);
-			loud = std::max(loud, rms(out));
-		}
-		double ml_s = 0.0, cm_s = 0.0, into_ml = 0.0, from_ml = 0.0;
-		int lands = -1;
-		for (const lab::ItemView &i : ui->lab().view().items) {
-			if (i.id == "from") {
-				ml_s = i.pours_ml_s;
-				lands = i.lands_into;
-				from_ml = i.condensed_ml;
-				for (const lab::ItemView::Aloft &al : i.aloft) {
-					cm_s = al.open && !al.drop && !al.solid ? al.cm_s : cm_s;
-				}
-			}
-			if (i.id == "into") {
-				into_ml = i.condensed_ml;
-			}
-		}
-		said << "\n  tilt " << tilt << ": " << ml_s << " mL/s, left at " << cm_s << " cm/s, lands " << lands << "; " << from_ml << " mL left, into " << into_ml << " mL; loudest "
-		     << 20.0 * std::log10(std::max(loud, 1e-12)) << " dBFS";
-		if (from_ml < 20.0) {
-			break;
-		}
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "heat", "burner": "burner", "vessel": "beaker"})", why), why);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "valve", "burner": "burner", "to": 1})", why), why);
+	const float y = 440.0f + 0.5f * static_cast<float>(glass::BENCH_H_PX), x0 = 401.0f, x1 = 400.0f + static_cast<float>(glass::BENCH_W_PX) - 1.0f;
+	ui->pointer(x0, y, false);
+	ears_rms(*ui, 60); // (its roar risen)
+	// four seconds from the bench's left end to its right, a frame's move at a time; each sixth of a second's balance
+	std::vector<double> balance;
+	for (int w = 0; w < 24; ++w) {
+		const std::array<double, 2> lr = ears_rms(*ui, 10, [&](int k) {
+			const double u = (w * 10 + k) / 239.0;
+			ui->pointer(static_cast<float>(x0 + (x1 - x0) * u), y, false);
+		});
+		REQUIRE(lr[0] > 0.0);
+		balance.push_back(20.0 * std::log10(lr[1] / lr[0]));
 	}
-	MESSAGE("poured:" << said.str());
+	std::ostringstream said;
+	for (const double b : balance) {
+		said << " " << std::round(b * 10.0) / 10.0;
+	}
+	MESSAGE("the right ear over the left, dB, as the cursor crosses:" << said.str());
+	CHECK(balance.front() > 0.5); // (the burner on the cursor's right)
+	CHECK(balance.back() < -0.5); // (on its left)
+	for (size_t i = 1; i < balance.size(); ++i) {
+		CHECK(std::abs(balance[i] - balance[i - 1]) < 1.0); // (SM1: no step)
+	}
+	// the burner off; the beaker poured at half tilt (its stream at about 10 mL/s), the cursor over the bench's middle
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "valve", "burner": "burner", "to": 0})", why), why);
+	ui->pointer(0.5f * (x0 + x1), y, false);
+	ears_rms(*ui, 120);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "hold", "item": "from", "over": "into"})", why), why);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "from", "rate": 0.6})", why), why);
+	const std::array<double, 2> pour = ears_rms(*ui, 120);
+	double ml_s = 0.0;
+	for (const lab::ItemView &i : ui->lab().view().items) {
+		ml_s = i.id == "from" ? i.pours_ml_s : ml_s;
+	}
+	MESSAGE("poured at " << ml_s << " mL/s, heard at " << 20.0 * std::log10(pour[0]) << " and " << 20.0 * std::log10(pour[1]) << " dBFS (left, right)");
+	CHECK(ml_s > 5.0);
+	CHECK(pour[0] > 0.0);
+	CHECK(pour[1] < pour[0]); // (it stands left of the cursor)
 }
 
 TEST_CASE("sound: two ears a head apart: a source to the left is louder and sooner in the left ear; twice as far, half the pressure; its room's reverberation dies to exact silence (Stage 948)") {
