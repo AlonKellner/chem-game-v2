@@ -127,3 +127,26 @@ profiled cells come through the same call once their design is settled.
 **8 points, for 4 do not do** (the user, 2026-12-23: layers, cells and profiles minimal, "I just don't want to overcomplicate any of them while being nonrealistic"; the
 inbox: keep 8 only if 4 misses the limit). By the same evenly spaced rule 4 points are off by up to 0.451, past the 15 % in 30 of the 48 cases; 8 by 0.099, in none. The
 points hold nothing either way: the link keeps the one number.
+
+## Built: the read alone (`chem/overlap.hpp`, 2026-12-23)
+
+**Three reactions are reached**, all that the data holds with a sourced rate in solution: crystal violet's fading, peroxide with iodide, persulfate with iodide. Each is first
+order in each of two species, so a dose's use has a closed form and no solver of general orders is built. (2, 1) stays measured above and is not in the engine.
+
+**The share.** A layer reacts at its own law's rate, activities and all, by a share: the mean of the product over the product of the means. No front, no share: 1, exactly.
+A front is no wider than its path is (Stage 909: the layers' middles apart), and as the layers grow alike the share goes to 1 with no switch.
+
+**Two numbers, not one.** The design above keeps one X a reaction. In the research program the profiles were given; in the engine they are read back from the two layers' amounts, and that
+needs what reacted in each layer. The same test, 24 cases of orders (1, 1) stepped as the engine steps, against the fine grid; the limit of 15 % as set before:
+
+| Kept on the link | The points hold | Worst | The 15 % |
+|---|---|---|---|
+| Nothing, layers mixed (today) | | 1.424 | fails |
+| X | the profile at their middles | 0.216 | fails (2 of 24) |
+| X in each layer, one dose | the profile at their middles | 0.204 | fails |
+| X | their interval's mean | 0.216 | fails |
+| X in each layer, one dose | their interval's mean | 0.097 | passes |
+| **X in each layer, a dose each** | **their interval's mean** | **0.057** | **passes** |
+
+What missed was bookkeeping: amounts the points did not account for were read as lying past the front, all through the layer. The points at their middles held 16 % too little of
+what the slower species had carried across; one X left each layer's part of it to a guess.
