@@ -29,6 +29,23 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1035.1 (2026-12-23, Stage 1023; a game branch's pace held on the Mac before it boards)
+
+- `docs/TDD_1023_PACE_HELD_BEFORE_BOARDING.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch that can move an experiment's cost has its instructions held at its land again (make pace-hold), until
+  Gate's ARM pace job holds them in the branch gate (LAND_PACE_BRANCH=0, the swap).
+
+## 0.1035.0 (2026-12-23, Stage 1035; a branch taken out is not landed by the train still carrying it)
+
+- `docs/TDD_1035_TAKEN_OUT_IS_NOT_LANDED.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch taken out of the queue while its train rides (make land-out) is never landed by it: the train ends before its
+  push, the rest made a train again; a train whose every branch was taken out stops waiting and its run is cancelled.
+
+## 0.1030.2 (2026-12-23, Stage 996; a build takes the objects of the builds nearest to it, not the newest)
+
+- `docs/TDD_996_THE_NEAREST_BUILDS_OBJECTS.md`. Tooling only: no behaviour of the lab changes and no record moves.
+- A gate's build starts from the compiled objects of the builds whose files are most like its own; a train compiled 468 files again beside its own twin's.
+
 ## 0.1030.1 (2026-12-23, Stage 1018; the inbox's sign-off queues the signed tip itself)
 
 - `docs/TDD_1018_SIGNED_IS_QUEUED.md`. Tooling only: no behaviour of the lab and no record moves.

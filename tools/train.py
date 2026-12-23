@@ -443,11 +443,34 @@ def taken_out(b, who, why, riding=None):
         if b not in [it["branch"] for it in q.items]:
             return None
         q.items = dequeued(q.items, {b})
-    outcome(b, "stopped", train_hint=f"taken out of the queue by {who}: {why}; queued again by its land")
+    outcome(b, "stopped", train_hint=f"{OUT_HINT}{who}: {why}; queued again by its land")
     said = f"{b}: taken out of the queue by {who}: {why}" + (
         " (it rides a train being made now: that train still carries it)" if b in riding else "")
     log(said)
     return said
+
+
+# (Stage 1035, docs/TDD_1035_TAKEN_OUT_IS_NOT_LANDED.md; Watch, 2026-12-23 18:41: Sep took 909 out for a known fault,
+# and its train 03f463834, 909 alone, ran on and would have landed it had CI passed) a branch taken out of the queue
+# while its train is under way is not landed by it: the train ends before its push to main, its other branches made a
+# train again without it, and a train all of whose branches were taken out stops waiting for CI (its run cancelled).
+# LAND_OUT_LEAVES=0: the train carries it to its verdict, as Stage 987 had it.
+LAND_OUT_LEAVES = os.environ.get("LAND_OUT_LEAVES", "1")
+OUT_HINT = "taken out of the queue by "
+
+
+def carried_out(names, state_of=None):
+    """(Stage 1035) Of NAMES (a train's branches), those taken out of the queue since they boarded (taken_out's state:
+    "stopped", its hint; boarding wrote "on its way" over any before)."""
+    if LAND_OUT_LEAVES == "0":
+        return []
+    state_of = state_of or L.load_state
+    got = []
+    for b in names:
+        s = state_of(b) or {}
+        if s.get("train") == "stopped" and str(s.get("train_hint") or "").startswith(OUT_HINT):
+            got.append(b)
+    return got
 
 
 def dequeued(items, branches):
@@ -2606,8 +2629,11 @@ def gates(scratch, tip, entries, local_tier=None, ci=None, cancel=None, here=Non
             box["local"] = ("fail", f"the local tier: {e}")
     t = threading.Thread(target=run_local, daemon=True)
     t.start()
-    # (Stage 309) HALT set: the train this one is stacked on did not land: CI's wait ends ("stopped")
-    stop = lambda: ("local" in box and box["local"][0] != "ok") or bool(halt and halt.is_set())
+    # (Stage 309) HALT set: the train this one is stacked on did not land: CI's wait ends ("stopped"); (Stage 1035) so
+    # does a train whose every branch was taken out: nothing is left for it to land
+    names = [e["branch"] for e in entries if isinstance(e, dict) and e.get("branch")]
+    stop = lambda: ("local" in box and box["local"][0] != "ok") or bool(halt and halt.is_set()) or bool(
+        names and len(carried_out(names)) == len(names))
     state, url = ci(tip, entries, stop=stop, ref=ref) if ref else ci(tip, entries, stop=stop)
     t.join()
     local, logf = box["local"]
@@ -3941,6 +3967,17 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
     """A train's verdict acted on: landed (main and its branches pushed at once), or failed (alone: out of the queue;
     else halved, the first half gated next). What landed, [branch]; None where main moved meanwhile."""
     log(f"the train {tip[:9]}: {'local tier failed' if local != 'ok' else 'CI ' + state} {url}")
+    out = carried_out(names)
+    if out:  # (Stage 1035) taken out while it rode: never landed by it; the rest a train again without it
+        if state not in ("ok", "failed", "cancelled", "timeout") and run_of(url):
+            cancel_run(url)
+        rest = [b for b in names if b not in out]
+        for b in rest:
+            outcome(b, "queued", train_with=None, train_hint=f"its train {tip[:9]} carried {', '.join(out)}, taken out "
+                    "of the queue meanwhile: made a train again without it")
+        log(f"the train {tip[:9]}: {', '.join(out)} taken out of the queue while it rode: not landed; "
+            + (f"{', '.join(rest)} made a train again without it" if rest else "nothing left: its run ended"))
+        return []
     if local == "ok" and state == "timeout":  # (Stage 632) no verdict: its branches queued again as they were
         cancel_run(url)
         for e, _ in carried:
@@ -5413,6 +5450,7 @@ def self_tests():
     self_test_887()
     self_test_904()
     self_test_979()
+    self_test_1035()
     self_test_1008()
     self_test_1003()
     self_test_1004_bisect()
@@ -6594,6 +6632,32 @@ def self_test_1008():
         assert main_moved_records("s", "U", "S", diff=d) == [], "main moved no game file: the branch's records stand"
     finally:
         L.out = saved
+
+
+def self_test_1035():
+    """(Stage 1035) A branch taken out while its train rides is not landed by it; the rest queued again; all out: the
+    wait for CI ends."""
+    import contextlib
+    import io
+    states = {"stage-1": {"train": "stopped", "train_hint": OUT_HINT + "Sep: a known fault; queued again by its land"},
+              "stage-2": {"train": "on its way"}, "stage-3": {"train": "stopped", "train_hint": "the conductor stopped"}}
+    assert carried_out(["stage-1", "stage-2", "stage-3"], states.get) == ["stage-1"]
+    saved = {k: globals()[k] for k in ("outcome", "cancel_run", "LAND_OUT_LEAVES")}
+    saved_state = L.load_state
+    said, cancelled = [], []
+    try:
+        L.load_state = lambda b: states.get(b, {})
+        globals().update(outcome=lambda b, train, **more: said.append((b, train)), cancel_run=cancelled.append)
+        carried = [({"branch": "stage-1"}, "c"), ({"branch": "stage-2"}, "c")]
+        with contextlib.redirect_stdout(io.StringIO()):
+            got = settle("T" * 40, "M" * 40, carried, ["stage-1", "stage-2"], "ok", "running",
+                         "https://x/actions/runs/9", "land/train")
+        assert got == [] and said == [("stage-2", "queued")] and cancelled == ["https://x/actions/runs/9"], (got, said)
+        globals()["LAND_OUT_LEAVES"] = "0"
+        assert carried_out(["stage-1"], states.get) == []
+    finally:
+        globals().update(saved)
+        L.load_state = saved_state
 
 
 def self_test_979():
