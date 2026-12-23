@@ -254,7 +254,8 @@ auto Lab::Impl::profile_wall(Item &x, const glass::Vessel &g, const std::vector<
 		capacity[k] = chem::thermal_state(table(), world().snapshot_cell(x.rings[k]), &world().meta(x.rings[k])).heat_capacity;
 	}
 	// the stretches: cut at the split and wherever a contact's or an outside's stretch ends
-	std::vector<double> cuts{ g.floor, rings[1].to, g.height };
+	const double foot = walls::foot(g); // (Stage 924) its floor ring's top: a round bottom's bowl's
+	std::vector<double> cuts{ foot, rings[1].to, g.height };
 	for (size_t ci = 0; ci < x.contacts.size(); ++ci) {
 		if (to[ci] > from[ci]) {
 			cuts.push_back(from[ci]);
@@ -266,7 +267,7 @@ auto Lab::Impl::profile_wall(Item &x, const glass::Vessel &g, const std::vector<
 		cuts.push_back(o.to);
 	}
 	for (double &c : cuts) {
-		c = std::clamp(c, g.floor, g.height);
+		c = std::clamp(c, foot, g.height);
 	}
 	std::sort(cuts.begin(), cuts.end());
 	cuts.erase(std::unique(cuts.begin(), cuts.end(), [](double a, double b) { return b - a < 1e-9; }), cuts.end());
@@ -309,18 +310,18 @@ auto Lab::Impl::profile_wall(Item &x, const glass::Vessel &g, const std::vector<
 		sg.outside_k = out_w > 0.0 ? out_wk / out_w : 0.0;
 		segments.push_back(sg);
 	}
-	const double split_m = (rings[1].to - g.floor) * 1e-2, length_m = (g.height - g.floor) * 1e-2;
+	const double split_m = (rings[1].to - foot) * 1e-2, length_m = (g.height - foot) * 1e-2;
 	// (WP3) held within its bounds at its knots' heights, where what lies on it is read, to half the grid its
 	// temperatures are read on
 	std::vector<double> reads;
 	for (const walls::Ring &r : walls::knots_of(g)) {
-		reads.push_back((0.5 * (r.from + r.to) - g.floor) * 1e-2);
+		reads.push_back((0.5 * (r.from + r.to) - foot) * 1e-2);
 	}
 	x.profile = walls::Profile(std::move(segments), ring_k[0], split_m, ring_k[1], ring_k[2], std::move(reads), 0.5 * WALL_GRID_K);
 	++x.profile_made; // (Stage 714: its hoop stress read again)
 	x.profile_wet_k = ring_k[1];
 	x.profile_dry_k = ring_k[2];
-	x.profile_from = g.floor;
+	x.profile_from = foot;
 	// each contact by what its stretch of the profile passes: over the ring's mean, the profile's there
 	for (size_t ci = 0; ci < x.contacts.size(); ++ci) {
 		const Item::Contact &c = x.contacts[ci];
@@ -329,7 +330,7 @@ auto Lab::Impl::profile_wall(Item &x, const glass::Vessel &g, const std::vector<
 			continue;
 		}
 		const double ring = ring_k[c.ring] - t;
-		const double there = x.profile.mean((from[ci] - g.floor) * 1e-2, (to[ci] - g.floor) * 1e-2) - t;
+		const double there = x.profile.mean((from[ci] - foot) * 1e-2, (to[ci] - foot) * 1e-2) - t;
 		scale[ci] = std::fabs(ring) > 1e-6 ? std::clamp(there / ring, 0.0, 10.0) : 1.0;
 	}
 	// the junctions: the steady profile's heat through each over the steady means' difference (where the two agree in
@@ -1527,8 +1528,8 @@ auto Lab::Impl::set_walls() -> void {
 		// (The glass's heat capacity off, Stage 271: its cells' states stand, the split with them.) A syringe that holds
 		// nothing condensed holds its gas, to its plunger's face: split there (the glass beside its gas, over it the
 		// plunger's)
-		const double held = g->syringe && !(top > g->floor + walls::LEAST_CM) ? brim : top;
-		const double target = std::clamp(held, g->floor + walls::LEAST_CM, g->height - walls::LEAST_CM);
+		const double held = g->syringe && !(top > walls::foot(*g) + walls::LEAST_CM) ? brim : top;
+		const double target = std::clamp(held, walls::foot(*g) + walls::LEAST_CM, g->height - walls::LEAST_CM);
 		x.split_to = !(wk & WALL_MASSLESS) && std::fabs(target - wall_split(x, g)) > SPLIT_MOVE_CM ? target : -1.0;
 		if (x.split_to >= 0.0) {
 			mark_glass(x);

@@ -91,6 +91,23 @@ Integrals integrate_now(const glass::Vessel &v, double from, double to) {
 	return out;
 }
 
+// (Stage 924) the inside's (or the outside's) face between two heights along its slope, cm^2: 2 pi r ds, ds = dy sqrt(1 +
+// r'^2), at the middles of SLOPED slices (a bowl's face lies nearer flat than standing)
+constexpr int SLOPED = 64;
+double sloped(const glass::Vessel &v, double from, double to, bool inside) {
+	double out = 0.0;
+	if (!(to > from)) {
+		return 0.0;
+	}
+	const double dy = (to - from) / SLOPED;
+	const auto r = [&](double y) { return inside ? v.radius_inside(y) : v.radius_outside(y); };
+	for (int k = 0; k < SLOPED; ++k) {
+		const double a = from + k * dy, b = a + dy, ra = r(a), rb = r(b);
+		out += PI * (ra + rb) * std::sqrt(dy * dy + (rb - ra) * (rb - ra)); // (a frustum's side)
+	}
+	return out;
+}
+
 // (Stage 591) the same, kept by thread for the vessels glass::find keeps: a step asks for its walls' stretches and its knots'
 // insides again and again (its cells, its knots, its holds, its faces), each sixteen of the glass's radii; the same
 // numbers, worked out once
@@ -128,6 +145,27 @@ const Divider &divider() {
 	return data().divider;
 }
 
+double foot(const glass::Vessel &v) {
+	// (kept for the shapes glass::find keeps: asked of every wall cut)
+	static thread_local std::map<const glass::Vessel *, double> kept;
+	if (glass::kept(&v)) {
+		if (const auto at = kept.find(&v); at != kept.end()) {
+			return at->second;
+		}
+	}
+	// up from the inside's lowest point in steps of a thousandth of its height, to where its radius rises less than it
+	// climbs (no higher than half its height)
+	const double step = 1e-3 * v.height, most = v.floor + 0.5 * (v.height - v.floor);
+	double y = v.floor;
+	while (y + step < most && v.radius_inside(y + step) - v.radius_inside(std::max(y, v.floor + 1e-6 * v.height)) > step) {
+		y += step;
+	}
+	if (glass::kept(&v)) {
+		kept.emplace(&v, y);
+	}
+	return y;
+}
+
 namespace {
 std::vector<Ring> rings_made(const glass::Vessel &v);
 } // namespace
@@ -149,30 +187,32 @@ namespace {
 std::vector<Ring> rings_made(const glass::Vessel &v) {
 	const Data &d = data();
 	std::vector<Ring> out;
-	const double nudge = 1e-6 * v.height;
-	// the floor: the glass under the inside's floor, its inside the floor's disc, its outside its base and its side
+	const double nudge = 1e-6 * v.height, top = foot(v);
+	// the floor: the glass under its top (Stage 924: a round bottom's bowl), its inside the inside floor's disc and the
+	// bowl's face along its slope, its outside its base and its side along theirs
 	{
 		Ring f;
 		f.floor = true;
 		f.from = 0.0;
-		f.to = v.floor;
-		const Integrals i = integrate(v, 0.0, v.floor);
-		const double ri = v.radius_inside(v.floor + nudge), ro = v.radius_outside(v.floor + nudge), base = v.radius_outside(nudge);
+		f.to = top;
+		const Integrals i = integrate(v, 0.0, top);
+		const double ri = v.radius_inside(v.floor + nudge), ro = v.radius_outside(top - nudge), rim = v.radius_inside(top - nudge),
+					 base = v.radius_outside(nudge);
 		f.glass_cm3 = i.glass;
-		f.inside_cm2 = PI * ri * ri;
-		f.outside_cm2 = PI * base * base + i.outside;
-		f.across_cm2 = PI * std::max(ro * ro - ri * ri, 0.0);
-		f.radius = ri;
+		f.inside_cm2 = PI * ri * ri + sloped(v, v.floor + nudge, top, true);
+		f.outside_cm2 = PI * base * base + sloped(v, nudge, top, false);
+		f.across_cm2 = PI * std::max(ro * ro - rim * rim, 0.0);
+		f.radius = std::max(rim, ri);
 		f.thickness_cm = v.floor;
 		f.base_cm2 = PI * base * base;
 		out.push_back(f);
 	}
-	const double span = v.height - v.floor;
+	const double span = v.height - top;
 	const int n = std::clamp(static_cast<int>(std::lround(span / d.height_cm)), d.least, d.most);
 	for (int k = 0; k < n; ++k) {
 		Ring r;
-		r.from = v.floor + span * k / n;
-		r.to = v.floor + span * (k + 1) / n;
+		r.from = top + span * k / n;
+		r.to = top + span * (k + 1) / n;
 		const Integrals i = integrate(v, r.from, r.to);
 		r.glass_cm3 = i.glass;
 		r.inside_cm2 = i.inside;
@@ -199,14 +239,14 @@ struct Cumulative {
 Cumulative cumulative_made(const glass::Vessel &v) {
 	{
 		Cumulative c;
-		c.floor = v.floor;
+		c.floor = foot(v);
 		c.height = v.height;
 		c.glass.assign(WALL_TABLE + 1, 0.0);
 		c.inside.assign(WALL_TABLE + 1, 0.0);
 		c.outside.assign(WALL_TABLE + 1, 0.0);
-		const double dy = (v.height - v.floor) / WALL_TABLE;
+		const double dy = (v.height - c.floor) / WALL_TABLE;
 		for (size_t k = 0; k < static_cast<size_t>(WALL_TABLE); ++k) {
-			const Integrals i = integrate(v, v.floor + dy * static_cast<double>(k), v.floor + dy * static_cast<double>(k + 1));
+			const Integrals i = integrate(v, c.floor + dy * static_cast<double>(k), c.floor + dy * static_cast<double>(k + 1));
 			c.glass[k + 1] = c.glass[k] + i.glass;
 			c.inside[k + 1] = c.inside[k] + i.inside;
 			c.outside[k + 1] = c.outside[k] + i.outside;
@@ -282,8 +322,8 @@ std::vector<Ring> rings_at_made(const glass::Vessel &v, double split) {
 	std::vector<Ring> out{ rings_of(v).front() };
 	const std::shared_ptr<const Cumulative> held = cumulative(v);
 	const Cumulative &c = *held;
-	const double at = std::clamp(split, v.floor + LEAST_CM, std::max(v.height - LEAST_CM, v.floor + LEAST_CM));
-	out.push_back(stretch(v, c, v.floor, at));
+	const double at = std::clamp(split, c.floor + LEAST_CM, std::max(v.height - LEAST_CM, c.floor + LEAST_CM));
+	out.push_back(stretch(v, c, c.floor, at));
 	out.push_back(stretch(v, c, at, v.height));
 	return out;
 }
@@ -296,18 +336,19 @@ double split_of(const glass::Vessel &v, double wet_share) {
 	const double want = std::clamp(wet_share, 0.0, 1.0) * c.glass.back();
 	const auto it = std::lower_bound(c.glass.begin(), c.glass.end(), want);
 	if (it == c.glass.begin()) {
-		return v.floor;
+		return c.floor;
 	}
 	if (it == c.glass.end()) {
 		return v.height;
 	}
 	const size_t k = static_cast<size_t>(it - c.glass.begin());
 	const double a = c.glass[k - 1], b = c.glass[k], u = b > a ? (want - a) / (b - a) : 0.0;
-	return v.floor + (v.height - v.floor) * (static_cast<double>(k - 1) + u) / WALL_TABLE;
+	return c.floor + (v.height - c.floor) * (static_cast<double>(k - 1) + u) / WALL_TABLE;
 }
 
 double knot_from(const glass::Vessel &v, size_t j) {
-	return v.floor + (v.height - v.floor) * static_cast<double>(std::min(j, KNOTS)) / static_cast<double>(KNOTS);
+	const double top = foot(v);
+	return top + (v.height - top) * static_cast<double>(std::min(j, KNOTS)) / static_cast<double>(KNOTS);
 }
 
 const std::vector<Ring> &knots_of(const glass::Vessel &v) {

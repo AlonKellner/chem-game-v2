@@ -31,6 +31,12 @@ struct Ring {
 	bool floor = false;
 };
 
+// (Stage 924) its floor's top, cm over the base: where its inside stops facing up more than sideways (the inside's slope
+// dr/dy falls under 1 going up from its lowest point), its floor ring's glass under it and its wall's over it: a flat
+// floor's own, at most its corner's round; a round bottom's bowl (a test tube's, a round flask's), whose liquid stands on
+// it and its flame boils it as a floor's
+double foot(const glass::Vessel &vessel);
+
 // how many rings a vessel's wall is cut into, and how tall each (data/walls.json: about 1 cm, at least 4, at most
 // 24), over the floor; with the floor first
 std::vector<Ring> rings_of(const glass::Vessel &vessel);
