@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "quota",
 	"unresolved": 0,
-	"million_samples": 15,
+	"million_samples": 16,
 	"rows": [
 		{
 			"step": 4,
@@ -16,9 +16,28 @@
 			"step": 6,
 			"title": "Until the green is gone",
 			"thing": "beaker",
+			"frames": 2,
+			"eye": 53.5,
+			"tiles": 2,
+			"owner": "Smooth (Stage 588's merge; the fix-forward after Stage 679, inbox request 179)"
+		},
+		{
+			"step": 13,
+			"title": "The crystals onto the paper",
+			"thing": "funnel",
 			"frames": 1,
-			"eye": 18.8,
-			"tiles": 2
+			"eye": 51.5,
+			"tiles": 3,
+			"owner": "Smooth: fix-forward of Stage 691 (inbox question 178): a vessel under a hand held over its mouth (Stage 647) drawn as it is; a tip's or pour's arrival over time"
+		},
+		{
+			"step": 14,
+			"title": "Drained",
+			"thing": "funnel",
+			"frames": 1,
+			"eye": 48.8,
+			"tiles": 2,
+			"owner": "Smooth: fix-forward of Stage 691 (inbox question 178): a vessel under a hand held over its mouth (Stage 647) drawn as it is; a tip's or pour's arrival over time"
 		},
 		{
 			"step": 16,

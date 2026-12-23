@@ -10,6 +10,8 @@
 #include <string>
 #include <cstring>
 
+#include <godot_cpp/classes/audio_server.hpp>
+#include <godot_cpp/classes/audio_stream_generator.hpp>
 #include <godot_cpp/classes/dir_access.hpp>
 #include <godot_cpp/classes/display_server.hpp>
 #include <godot_cpp/classes/engine.hpp>
@@ -83,9 +85,17 @@ void ChemLab::_notification(int what) {
 	} else if (what == NOTIFICATION_WM_CLOSE_REQUEST) {
 		quit_after_ = true;
 		close_asked();
-	} else if (what == NOTIFICATION_EXIT_TREE && holds_quit_ && get_tree() != nullptr) {
-		get_tree()->set_auto_accept_quit(true);
-		holds_quit_ = false;
+	} else if (what == NOTIFICATION_EXIT_TREE) {
+		// (Stage 797) the sound ended and let go before the player is freed: its playback is not held past it
+		if (sound_player_ != nullptr) {
+			sound_player_->stop();
+			sound_player_ = nullptr;
+		}
+		sound_playback_.unref();
+		if (holds_quit_ && get_tree() != nullptr) {
+			get_tree()->set_auto_accept_quit(true);
+			holds_quit_ = false;
+		}
 	}
 }
 
@@ -791,6 +801,25 @@ void ChemLab::_ready() {
 	}
 	overlay_ = memnew(godot::Node2D);
 	add_child(overlay_);
+	// (Stage 715) the lab's sound (the node's last child): a generator at the mix's rate, its buffer 60 ms (a few frames
+	// of the display)
+	if (godot::OS::get_singleton()->get_environment("LAB_SOUND") != "0") {
+		sound_rate_ = static_cast<int>(godot::AudioServer::get_singleton()->get_mix_rate());
+		godot::Ref<godot::AudioStreamGenerator> generator;
+		generator.instantiate();
+		generator->set_mix_rate(static_cast<float>(sound_rate_));
+		generator->set_buffer_length(0.06f);
+		sound_player_ = memnew(godot::AudioStreamPlayer);
+		sound_player_->set_stream(generator);
+		add_child(sound_player_);
+		// (Stage 797) headless, nobody hears it: made, not played (the suite, playing, hung at Godot's exit in one run in
+		// six on CI's runners; LAB_SOUND=1: played all the same)
+		godot::DisplayServer *display = godot::DisplayServer::get_singleton();
+		if (godot::OS::get_singleton()->get_environment("LAB_SOUND") == "1" || (display != nullptr && display->get_name() != "headless")) {
+			sound_player_->play();
+			sound_playback_ = sound_player_->get_stream_playback();
+		}
+	}
 	overlay_->connect("draw", godot::Callable(this, "_paint_over"));
 	set_process(true);
 	set_process_input(true);
@@ -916,6 +945,7 @@ void ChemLab::_process(double delta) {
 			keep_progress();
 			keep_pictures();
 			keep_export();
+			log_failure(); // (Stage 822)
 			keep_exports();
 			keep_authored(); // (Stage 220)
 			keep_packs(); // (Stage 245)
@@ -957,6 +987,7 @@ void ChemLab::_process(double delta) {
 		// (a play's frames are a 120 Hz display's, whatever this machine makes of them: the same play each time)
 		frame_seconds_ = cg_ui_playing(ui_) != nullptr ? 1.0 / 120.0 : delta;
 		cg_ui_frame(ui_, frame_seconds_);
+		play_sound(); // (Stage 715)
 		ui_ms_ = static_cast<double>(godot::Time::get_singleton()->get_ticks_usec() - now) / 1000.0;
 		const char *mark = cg_ui_playing(ui_);
 		mark_ = mark != nullptr ? godot::String::utf8(mark) : godot::String();
@@ -1163,6 +1194,19 @@ void ChemLab::pointer(double x, double y, bool down, int mods) {
 	if (ui_ != nullptr) {
 		down_ = down;
 		cg_ui_pointer(ui_, static_cast<float>(x), static_cast<float>(y), (down ? CG_POINTER_DOWN : 0) | mods);
+	}
+}
+
+// (Stage 822) what stopped the lab on an invariant, in Godot's log (user://logs/) once: its id, step, tick, cell, vessel
+// and the readout's message, as the game gives them (cg_ui_failure)
+void ChemLab::log_failure() {
+	const char *f = cg_ui_failure(ui_);
+	if (f == nullptr || failure_logged_ == f) {
+		return;
+	}
+	failure_logged_ = f;
+	if (f[0] != '\0') {
+		godot::UtilityFunctions::push_error("ChemLab: the lab stopped on an invariant: ", godot::String::utf8(f));
 	}
 }
 
@@ -1433,6 +1477,28 @@ godot::String ChemLab::exports_folder() const {
 	return exports_folder_;
 }
 
+// (Stage 715, GAME_SPEC §13.22) what the generator will take, made by the game and pushed as it is
+void ChemLab::play_sound() {
+	if (ui_ == nullptr || sound_playback_.is_null() || sound_rate_ <= 0) {
+		return;
+	}
+	const int32_t n = sound_playback_->get_frames_available();
+	if (n <= 0) {
+		return;
+	}
+	sound_frames_.resize(2 * static_cast<size_t>(n));
+	if (cg_ui_sound(ui_, sound_frames_.data(), n, sound_rate_) != 0) {
+		return;
+	}
+	godot::PackedVector2Array buffer;
+	buffer.resize(n);
+	godot::Vector2 *out = buffer.ptrw();
+	for (int32_t k = 0; k < n; ++k) {
+		out[k] = godot::Vector2(sound_frames_[2 * static_cast<size_t>(k)], sound_frames_[2 * static_cast<size_t>(k) + 1]);
+	}
+	sound_playback_->push_buffer(buffer);
+}
+
 void ChemLab::frame(double seconds) {
 	if (replay_ != nullptr) {
 		cg_replay_watch(replay_, seconds); // (Stage 200: a replay's frames, as _process plays them)
@@ -1445,6 +1511,7 @@ void ChemLab::frame(double seconds) {
 		cg_ui_frame(ui_, seconds);
 		cg_ui_set_threaded(ui_, threaded_ ? 1 : 0, thread_most());
 		keep_export();
+		log_failure(); // (Stage 822)
 		keep_exports();
 		keep_authored(); // (Stage 220)
 		keep_journal(); // (Stage 186)

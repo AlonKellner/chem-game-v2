@@ -7,6 +7,7 @@
 #include "lab/ui.hpp"
 #include "fixtures.hpp"
 #include "pupil.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 
@@ -278,7 +279,7 @@ TEST_CASE("library: the replays at a person's pace: a level played a row with it
 	p.ui->key(lab::Ui::KeyEnter);
 	p.frames(3);
 	float x = 0, y = 0;
-	CHECK(p.ui->locate("library:row:0", x, y));
+	CHECK(reach::locate(*p.ui, "library:row:0", x, y));
 	CHECK_FALSE(p.ui->locate("library:row:1", x, y));
 	CHECK_FALSE(p.drawn("Diluting an acid"));
 

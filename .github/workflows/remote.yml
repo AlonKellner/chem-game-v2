@@ -13,6 +13,7 @@ permissions:
   actions: read
 
 env:
+  CI_RUNNERS: ${{ vars.CI_RUNNERS || '20' }}  # (Stage 729) GitHub's Linux runners at once: the repository variable, 20 unset
   GATE_QUEUE: "0"
   GATE_IMPACT: "0"
   GATE_CACHE: "0"
@@ -25,6 +26,8 @@ jobs:
     outputs:
       linux: ${{ steps.plan.outputs.linux }}
       tree: ${{ steps.plan.outputs.tree }}
+      main: ${{ steps.plan.outputs.main }}  # (Stage 789) main's commit the branch's gate merged, its tree this run's
+      reuse: ${{ steps.plan.outputs.reuse }}  # (Stage 789) the branch gate's kit and passes asked for
     steps:
       - uses: actions/checkout@v4
         with:
@@ -45,15 +48,43 @@ jobs:
       parallel: ${{ steps.build.outputs.parallel }}  # (Stage 378) fewer at once while a land train's gate runs or waits
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: ${{ needs.plan.outputs.main != '' && '0' || '1' }}  # (Stage 789) a merge needs the history
+          filter: ${{ needs.plan.outputs.main != '' && 'blob:none' || '' }}
+      # (Stage 789, tools/remote.py gate_reuse) a check on a pushed tip its branch's gate ran on: that gate's tree (the
+      # branch merged with the main it merged), so its kit and its passes are this run's
+      - uses: ./.github/actions/merge-main
+        with:
+          rev: ${{ needs.plan.outputs.main }}
+      # (Stage 789) the gate's kit, before the compiler's cache and objects are fetched: taken, none of them is
+      - id: take
+        if: needs.plan.outputs.reuse == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I tools/remote.py take linux
       - uses: ./.github/actions/setup-linux
         with:
           cache: ${{ needs.plan.outputs.tree == 'asan' && 'ccache-asan-linux' || 'ccache-linux' }}  # (Stage 235)
+          ccache: ${{ steps.take.outputs.hit == 'true' && 'false' || 'true' }}
+      # (Stage 761) the generators' outputs, as the gate restores them (Stage 365): without them run 51063197151's ASan
+      # build ran a generator under the sanitizers for 85 minutes, nothing printed, and was cancelled at 90
+      - uses: ./.github/actions/gen-cache
+        if: steps.take.outputs.hit != 'true'
+        with:
+          do: restore
+          kind: ${{ needs.plan.outputs.tree == 'asan' && 'asan' || 'core' }}
       - id: build
         env:
           GH_TOKEN: ${{ github.token }}  # (Stage 378: whether a land train's gate runs, asked of GitHub)
         run: python3 -I tools/remote.py build linux
+      - uses: ./.github/actions/gen-cache
+        if: steps.build.outcome == 'success' && steps.take.outputs.hit != 'true'
+        with:
+          do: save
+          kind: ${{ needs.plan.outputs.tree == 'asan' && 'asan' || 'core' }}
       # (Stage 543) the objects this build used left for the branch's next run, its gate and its train (gate.yml's)
       - id: objects
+        if: steps.take.outputs.hit != 'true'
         continue-on-error: true
         run: python3 -I tools/ci.py objects-pack "${{ github.ref_name }}" "${{ needs.plan.outputs.tree == 'asan' && 'asan' || 'core' }}" ~/.cache/chem-game-v2/ccache .ci/objects.tar >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
@@ -67,18 +98,20 @@ jobs:
           overwrite: true
           retention-days: 2
       - name: kit
+        if: steps.build.outputs.empty == 'false'  # (Stage 789) no shard, no kit to read
         run: |
           tar -czf .ci/kit.tgz --exclude='*.o' --exclude='*.a' --exclude=CMakeFiles --exclude='.ninja_*' \
             --exclude=compile_commands.json $(ls -d native/build-core native/build-asan 2>/dev/null) .ci/plan.json
           ls -la .ci/kit.tgz
       - uses: actions/upload-artifact@v4
+        if: steps.build.outputs.empty == 'false'
         with:
           name: kit-linux
           path: .ci/kit.tgz
           retention-days: 1
 
   shard-linux:
-    needs: build-linux
+    needs: [plan, build-linux]
     if: needs.build-linux.outputs.empty == 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 180
@@ -91,6 +124,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: true  # (godot_api_matches_binary reads godot-cpp's extension_api-*.json)
+          fetch-depth: ${{ needs.plan.outputs.main != '' && '0' || '1' }}  # (Stage 789) the build's tree, merged alike
+          filter: ${{ needs.plan.outputs.main != '' && 'blob:none' || '' }}
+      - uses: ./.github/actions/merge-main
+        with:
+          rev: ${{ needs.plan.outputs.main }}
       - uses: ./.github/actions/setup-linux
         with:
           ccache: "false"

@@ -325,6 +325,11 @@ auto Ui::Impl::type(Ui::Key key, uint32_t codepoint) -> void {
 		if (key == Ui::KeyText && (codepoint == 's' || codepoint == 'S') && shake_key()) {
 			return; // (Stage 560) what is in hand, shaken
 		}
+		if (key == Ui::KeyText && (codepoint == 'm' || codepoint == 'M')) {
+			pref_mute = !pref_mute; // (Stage 715, §13.22) the sound muted or not, kept in the settings
+			settings_changed = true;
+			return;
+		}
 		if (key == Ui::KeyEscape && brushing) { // (Stage 360) the brush let go: no area
 			brushing = brush_down = brush_in_hand = false;
 			message.clear();
@@ -657,7 +662,9 @@ auto Ui::Impl::text(float x, float y, const std::string &s, uint32_t color, floa
 // a handle (or the body nearer), an item
 std::string Ui::press_takes(float x, float y, float least) const {
 	const Impl &m = *impl_;
-	m.to_layout(x, y); // (Stage 290) a press on the screen: the bench's through the view
+	if (!m.to_panel(x, y)) { // (Stage 679: over an open panel, its space's)
+		m.to_layout(x, y); // (Stage 290) a press on the screen: the bench's through the view
+	}
 	const float was = m.least_px;
 	m.least_px = least;
 	std::string out;

@@ -40,8 +40,14 @@ against > "$dir/game" &
 # (Stage 484) and lifted to none as the bottle settles at 6x, where nothing moves after: with the lifts' tag, and without
 against --lift "settle 6x" > "$dir/lifted" &
 against --lift-untagged "settle 6x" > "$dir/untagged" &
-# (Stage 521) and lifted there in turns, an eighth of the screen a frame (sixteen are made from there to the end)
-against --lift "settle 6x" --lift-turns 8 > "$dir/turns" &
+# (Stage 521) and lifted there in turns, an eighth of the screen a frame. (Stage 679) On a play held at 6x the frames the lift
+# at once has after its lift and one draw's expected wait more (data/plays/zoom_beaker_turns.json, its note): the turned
+# tiles' fresh traces spend the budget until the last turn, and a pixel whose beam goes one way has its first batch by its
+# tile's draw. Against the frames with none of that play
+turned=data/plays/zoom_beaker_turns.json
+mkdir "$dir/dump_turns"
+( "$tool" study pass --play $turned --step 16 --every 12 --limits --dump "$dir/dump_turns" > /dev/null &&
+	"$tool" study pass --play $turned --step 16 --every 12 --limits --level 0 --lift "settle 6x" --lift-turns 8 --against "$dir/dump_turns" 2>&1 ) > "$dir/turns" &
 # and lifted as it arrives at 6x, lowered again as it settles: the tag as it is (a lowering traces nothing again)
 against --lift "arrive 6x" --lower "settle 6x" > "$dir/lowered" &
 wait
@@ -64,7 +70,7 @@ if [ "$turns" -gt "$lifted" ]; then
 	echo "pass_limits: lifted to none in turns as it settles, the bottle held at 6x has $turns pixels visibly apart from the frames with none, where level 0 has $stood and a lift at once $lifted: a tile's turn is missed"
 	exit 1
 fi
-if cmp -s <(grep -v "hold_6x" "$dir/turns") <(grep -v "hold_6x" "$dir/lifted"); then
+if cmp -s <(grep -v "hold_6x" "$dir/turns" | sed 's/zoom_beaker_turns /zoom_beaker /') <(grep -v "hold_6x" "$dir/lifted"); then
 	echo "pass_limits: a lift in turns settles as one at once, frame for frame: it is not taken in turns"
 	exit 1
 fi
@@ -98,7 +104,8 @@ fi
 # `--rays` past what it asks): none shows less than no light (O45). Their rays land thousands of pixels off the screen,
 # where a wall averaged as a difference of places read as many times itself, or as nothing: the dots on the seams
 seams=data/plays/zoom_seams.json
-"$tool" study pass --play $seams --limits --level 0 --region 1000,424,110,6 --step 1 --every 2 --rays 1000000000 --lift "hold 6x" > "$dir/seams" 2>&1
+strip=1380,700,110,6 # (Stage 679: across the seam at x 1440 between the first two tubes in their bath, where the lab across the screen shows them; 1000,424 before)
+"$tool" study pass --play $seams --limits --level 0 --region $strip --step 1 --every 2 --rays 1000000000 --lift "hold 6x" > "$dir/seams" 2>&1
 code=$?
 if [ $code -ne 0 ] || ! grep -q "hold_6x" "$dir/seams"; then
 	echo "pass_limits: the glass seams at 6x do not hold (or the play did not run):"
