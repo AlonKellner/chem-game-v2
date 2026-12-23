@@ -57,3 +57,10 @@ its source at the source's own conditions. Data, and one rule of the reader's. N
 0 readings moved. The digests of `bench/sessions/pressure.jsonl` and `bench/sessions/demo.jsonl` (`make sessions`) and of the demo's
 verify record (`bench/verify/demo.jsonl`) moved by the reaction list's layout alone, as Stage 800's did: the six listed reactions
 stand before the generated precipitations, so the save's lists kept by a reaction's place shift.
+
+## 6. Pace
+
+Its species and reactions cost the vapour, beer and kc experiments some 2 to 3 % more instructions (measured on main before and after
+the merge of Stage 989). `vapour`'s worst minute at 100x, already owed since Stage 591 (its ceiling 89.8 M), reads 90.3 to 90.4 M in three
+readings on the game train of 2026-12-23. The inbox accepted 90.5 M on the user's behalf (request 729), owed to Stage 998, which
+takes it to about 49 M. `data/pace.json` holds 86.19 M, since the check adds 5 % to what is owed; the record itself stays.

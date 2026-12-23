@@ -911,6 +911,7 @@ private:
 	std::vector<Fell> fell_; // and what fell through a lighter slug in a wide bore (Stage 98)
 	std::vector<Weighed> weighed_; // and each column's weight (Stage 426)
 	std::vector<Blended> blended_; // and each stirred column's blending (Stage 697)
+	std::vector<Thickened> thickened_; // (Stage 909) and each front a landing thickened
 	mutable uint64_t closure_misses_ = 0, closure_nested_ = 0, closure_loaded_ = 0;
 	uint64_t closure_halved_ = 0;
 	// (Stage 132) the halvings a step's closure may take (closure.cpp, close_group), and the count as the step began
