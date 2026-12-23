@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-23, Stage 926; the data's sources checked by looking up, not scanning)
-
-- `docs/TDD_926_SOURCES_LOOKED_UP.md`. Tooling only: no behaviour of the lab and no record moves.
-- `tools/check_sources.py` gives the same answers in a fraction of the time: its self-test held up every tooling gate.
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -26,6 +21,11 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.926.0 (2026-12-23, Stage 926; the data's sources checked by looking up, not scanning)
+
+- `docs/TDD_926_SOURCES_LOOKED_UP.md`. Tooling only: no behaviour of the lab and no record moves.
+- `tools/check_sources.py` gives the same answers in a fraction of the time: its self-test held up every tooling gate.
 
 ## 0.920.8 (2026-12-23, Stage 837; a precipitate a pour makes comes in with the pour)
 
