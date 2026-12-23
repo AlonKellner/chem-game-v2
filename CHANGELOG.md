@@ -22,6 +22,12 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.866.2 (2026-12-23, Stage 858; the silver chloride validation case set up as the paper did)
+
+- `docs/TDD_858_AGCL_SETUP.md` (the inbox, request 456). No behaviour of the lab and no record moves.
+- silver-chloride-in-ammonia-25c: its ammonia made up first, a round excess, the flask stoppered, nothing sized from the
+  measured solubility (EVALUATION.md §4): E −1.10 → −1.05, not reproduced as before.
+
 ## 0.866.1 (2026-12-22, Stage 789; a remote check takes its branch gate's build and passes)
 
 - `docs/TDD_789_REMOTE_REUSES_THE_GATE.md`. Tooling only: no behaviour of the lab and no record moves.
