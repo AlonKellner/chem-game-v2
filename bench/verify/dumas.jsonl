@@ -1,15 +1,15 @@
-{"digest":"6f6ace5753725696dbb3a296681d20558e844ea52fb1fe4ca3d4cd2c15a8e92a","do":"step 1: The stopper on the dry tube","i":0,"step":0}
-{"digest":"4b3f1d1724f474d74b8efc710a1c56f583110a0cd579072baababa18daf8dc08","do":"step 2: The flask on the balance","i":1,"step":0}
-{"digest":"3679e0c19572ade44de4ead9c6c3f422043c6d023d6b9abcb11eb11a7b08a5ba","do":"step 3: Back to the bench","i":2,"step":0}
-{"digest":"2a290268269707f50332b2c701825cb244ee669b503f986864ffa0315b76d58a","do":"step 4: A little of the unknown","i":3,"step":8}
-{"digest":"d415ac816f04774411ea1cb38b94ca2360b9fa6693207405e229a7019cd08ce3","do":"step 5: The stopper back on","i":4,"step":8}
-{"digest":"71494b8ca8705e9f18a1d33fd4d363a01e2d8c90ac7d2c0e523c8057e856056d","do":"step 6: The burner under the bath","i":5,"step":8}
-{"digest":"aba463501d10c423d7bb301adf169176ea01dd8c0d4881f4a2fcd2cbd2ff03bc","do":"step 7: Stand the flask in the bath","i":6,"step":8}
-{"digest":"aba463501d10c423d7bb301adf169176ea01dd8c0d4881f4a2fcd2cbd2ff03bc","do":"step 8: Speed up time","i":7,"step":8}
-{"digest":"eb75eebd350bee91822b7989b07e28caba7c4314cd0918275ecd7162422d4e4f","do":"step 9: Until the liquid has gone","i":8,"step":8252}
-{"digest":"e8b07865c151f58851df5c6df2717b7d6ab4bc3c383a72a949c7b3e951e88ca0","do":"step 10: At the bath's temperature","i":9,"step":8356}
-{"digest":"e8b07865c151f58851df5c6df2717b7d6ab4bc3c383a72a949c7b3e951e88ca0","do":"step 11: The vapour's temperature","i":10,"step":8356}
-{"digest":"decfc567776170b7bad2e79c591b0e0b8b391825b574832ffca5ba2f1bcbe431","do":"step 12: Out of the bath","i":11,"step":8356}
-{"digest":"52a7f38c4ead1687fc541e032db457ce30b7f8efdd77e52e35180acf4ed5125c","do":"step 13: Cooled","i":12,"step":91933}
-{"digest":"b60442996aa724e73bc8e9680b9ba1b277e306276fbd7fa76092096d278f77ac","do":"step 14: Weigh it again","i":13,"step":91933}
-{"digest":"b60442996aa724e73bc8e9680b9ba1b277e306276fbd7fa76092096d278f77ac","do":"the report","i":14,"step":91933}
+{"digest":"d69fbc99018dad2962eccb3c9087df12a3d36e5c905415722b92ae61981fbe4c","do":"step 1: The stopper on the dry tube","i":0,"step":0}
+{"digest":"c971a407dbcd399e283e67bd216fd680449bc3aeadb72a981af77addfb07011c","do":"step 2: The flask on the balance","i":1,"step":0}
+{"digest":"8ea7a4456a5e9a2e420b4c8b8a25748f82162f565ee15a3db2d763d5df05c15e","do":"step 3: Back to the bench","i":2,"step":0}
+{"digest":"f36f86c325094b6bc0db048c4f89b56b2578ac0c88ec06f8f237974cfef45fa3","do":"step 4: A little of the unknown","i":3,"step":8}
+{"digest":"b02a2e36370256083bb419c9b9994b28bdf042fa36b1ef08abd043389950fa73","do":"step 5: The stopper back on","i":4,"step":8}
+{"digest":"ef66db2cf7dd70707675e16164d04cc3377462fc7e427bb3d1854e0ac00b4eb6","do":"step 6: The burner under the bath","i":5,"step":8}
+{"digest":"d9b8513a6fdeac7c9b730470c09e362e10fef4b73e2a9392e583d9e7adc7c46f","do":"step 7: Stand the flask in the bath","i":6,"step":8}
+{"digest":"d9b8513a6fdeac7c9b730470c09e362e10fef4b73e2a9392e583d9e7adc7c46f","do":"step 8: Speed up time","i":7,"step":8}
+{"digest":"a7d594ef8af36fedee7c49f01ed8ad61c3ad74b5afde05147ab48e635026dc48","do":"step 9: Until the liquid has gone","i":8,"step":6980}
+{"digest":"074ab2e359bf5c57d2747d86de480cc7dfb149415509daa3520ce33aac59d8ea","do":"step 10: At the bath's temperature","i":9,"step":6981}
+{"digest":"074ab2e359bf5c57d2747d86de480cc7dfb149415509daa3520ce33aac59d8ea","do":"step 11: The vapour's temperature","i":10,"step":6981}
+{"digest":"97f0510459b87171f3dbd2161e644b5d15d7e5e9bdf214e202245bd407f1f3e6","do":"step 12: Out of the bath","i":11,"step":6981}
+{"digest":"3f90c782aaed9821c0cdf63c752154b02e4aef4662137fe3ba61a467681b5ebf","do":"step 13: Cooled","i":12,"step":90023}
+{"digest":"b2e1530d2544f418e32e95b53a22c5cbfb4874b55509bc8bf91156b3a8555dfe","do":"step 14: Weigh it again","i":13,"step":90023}
+{"digest":"b2e1530d2544f418e32e95b53a22c5cbfb4874b55509bc8bf91156b3a8555dfe","do":"the report","i":14,"step":90023}

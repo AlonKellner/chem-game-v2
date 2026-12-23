@@ -1846,6 +1846,73 @@ OpticsRay optics_exact_ray(const OpticsScene &scene, double x, double y, double 
 	return out;
 }
 
+// (Stage 652) O53: a vessel before the eye is met by the rays aimed at it. A complex's body the pass could not find (given
+// before what it stands in, its complex's bodies apart in the scene) was met by none, by the truth's rays neither
+std::string check_O53(const OpticsScene &scene, int *asked) {
+	using namespace optics_layout;
+	if (asked != nullptr) {
+		*asked = 0;
+	}
+	if (!shader::ready(scene) || scene.table.empty()) {
+		return "";
+	}
+	const int count = static_cast<int>(scene.table[0]);
+	const auto at = [&](int b, int vec) { return &scene.table[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + vec) * 4]; };
+	const auto bends = [&](int b) { return at(b, REFRACT)[3] > 0.5f; };
+	const auto lie = [&](int b, int k) { return scene.shapes_exact[static_cast<size_t>(b * SHAPE_BLOCK * 4 + k)]; };
+	// the first of a body's complex, as its own place says it (1 + first + 1024 level; one alone or a first: itself)
+	const auto first_of = [&](int b) { return lie(b, WITHIN_LIE) > 0.5 ? static_cast<int>(lie(b, WITHIN_LIE) - 0.5) % 1024 : b; };
+	constexpr float PRINT = 4.0f; // (FORM x: a vessel's own print, on it)
+	for (int b = 0; b < count; ++b) {
+		if (!bends(b) || at(b, FORM)[0] > 1.5f || lie(b, 3) != 0.0) {
+			continue; // (vessels alone, standing upright)
+		}
+		const float *r = at(b, RECT);
+		int judged[2] = {}, met[2] = {};
+		for (int k = 0; k < 9; ++k) {
+			const double x = r[0] + 0.45 * r[2], y = r[1] + (0.1 * k + 0.1) * r[3];
+			bool free = optics_cover(scene, static_cast<int>(x), static_cast<int>(y)) >= 1.0;
+			for (int o = 0; o < count && free; ++o) {
+				const float *q = at(o, RECT);
+				const float more = lie(o, 3) != 0.0 ? q[2] + q[3] : 1.0f; // (one turned: wherever it may reach)
+				const bool over = x > q[0] - more && x < q[0] + q[2] + more && y > q[1] - more && y < q[1] + q[3] + more;
+				free = o == b || !over || std::fabs(at(o, FORM)[0] - PRINT) < 0.5f || (bends(o) && first_of(o) == first_of(b));
+			}
+			if (!free) {
+				continue;
+			}
+			for (int truth = 0; truth < 2; ++truth) {
+				const OpticsRay ray = truth == 1 ? optics_exact_ray(scene, x, y, 550.0) : optics_ray(scene, x, y, 550.0);
+				bool found = std::find(ray.body, ray.body + 3, b) != ray.body + 3;
+				// (seen through what it stands in it is not where it is: its light is bent there; so by any ray of the row)
+				for (int o = 0; o < count && !found && !ray.solid; ++o) {
+					const float *q = at(o, RECT);
+					if (o == b || !bends(o) || first_of(o) != first_of(b) || x < q[0] || x > q[0] + q[2] || y < q[1] || y > q[1] + q[3]) {
+						continue;
+					}
+					for (double across = q[0] + 0.5; across < q[0] + q[2] && !found; across += 1.0) {
+						const OpticsRay other = truth == 1 ? optics_exact_ray(scene, across, y, 550.0) : optics_ray(scene, across, y, 550.0);
+						found = std::find(other.body, other.body + 3, b) != other.body + 3;
+					}
+				}
+				if (found || (!ray.solid && ray.bent < 3)) { // (one that ends in what the outer holds, or is told no further, says nothing)
+					++judged[truth];
+					met[truth] += found ? 1 : 0;
+				}
+			}
+		}
+		if (asked != nullptr && judged[0] >= 2) {
+			++*asked;
+		}
+		for (int truth = 0; truth < 2; ++truth) {
+			if (judged[truth] >= 2 && 2 * met[truth] < judged[truth]) {
+				return "O53: of " + std::to_string(judged[truth]) + " rays aimed at body " + std::to_string(b) + (truth == 1 ? " the truth's" : " the pass's") + " met it " + std::to_string(met[truth]) + " times";
+			}
+		}
+	}
+	return "";
+}
+
 namespace {
 
 // How fast a ray's landing moves as the eye's place does, at a place and a wavelength: pixels of the wall a
