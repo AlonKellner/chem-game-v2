@@ -755,11 +755,15 @@ TEST_CASE("sound: glass that cracks is heard: a click and its wall struck where 
 	const std::vector<double> cracked = hear(250.0, cracked_at), whole = hear(50.0, whole_at);
 	REQUIRE(cracked_at >= 0);
 	CHECK(whole_at < 0);
-	const double before = *std::max_element(cracked.begin(), cracked.begin() + cracked_at);
 	const double at = *std::max_element(cracked.begin() + cracked_at, cracked.begin() + std::min<int>(cracked_at + 3, 120));
+	// its crack's ticks: the frames over its growth (0.3 s) rising again over the one before, its ring dying between
+	int rises = 0;
+	for (int k = cracked_at + 2; k < std::min<int>(cracked_at + 24, 120); ++k) {
+		rises += cracked[static_cast<size_t>(k)] > 1.2 * cracked[static_cast<size_t>(k - 1)] ? 1 : 0;
+	}
 	const double whole_most = *std::max_element(whole.begin(), whole.end());
-	MESSAGE("cracked at frame " << cracked_at << ": " << 20.0 * std::log10(at) << " dBFS, before it " << 20.0 * std::log10(before) << "; poured into glass that holds, at most "
-	                            << 20.0 * std::log10(whole_most));
-	CHECK(at > 3.0 * before);     // (its crack heard over its pour, 10 dB)
-	CHECK(at > 3.0 * whole_most); // (and over the same pour into glass that holds)
+	MESSAGE("cracked at frame " << cracked_at << ": " << 20.0 * std::log10(at) << " dBFS, " << rises << " rises as it grows; poured (all at once) into glass that holds, at most " << whole_most);
+	CHECK(at > 1e-3);         // (over 60 dB under full scale)
+	CHECK(rises >= 2);        // (its ticks)
+	CHECK(whole_most == 0.0); // (the same pour into glass that holds: nothing)
 }
