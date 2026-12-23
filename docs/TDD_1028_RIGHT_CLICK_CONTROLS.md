@@ -27,9 +27,14 @@ set on its square, was refused with no word of how a vessel is heated (one playe
   it: the pointer glides to the spectrophotometer, right-clicks, and finds its wavelength's slider only where the screen
   shows it (never brought into sight by a helper); pressed, dragged along to 460 nm over 45 frames, let go: the
   wavelength moves toward 460 every frame, ends at 460, and the step passes. On main it fails: no slider on the screen
-  after the right-click (run 51409532775).
+  after the right-click.
+- henry, strict, step 1 by its own gestures, step 2 waited on (its plunger at rest); step 3 as a person does it: the CO2
+  syringe right-clicked, its "lock plunger" found where the screen shows it, clicked: the step passes.
 - oil_and_water's report: an answer clicked reads `On`, its neighbour not; clicked again, off.
-- demo, free: an empty beaker clicked onto the burner is refused with how to heat it.
+- manometer, free: its empty flask taken off its burner, then carried by clicks onto it: refused with how to heat it.
+
+All four fail on main (run 51424349108): no slider and no lock on the screen after the right-click; the chosen answer
+not `On`; "\"burner\" takes nothing" and no more.
 
 ## 4. Left for the next stage
 
