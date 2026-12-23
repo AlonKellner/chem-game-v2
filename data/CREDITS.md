@@ -643,7 +643,6 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - [iida2015metals] Iida; Guthrie (2015). The Thermophysical Properties of Metallic Liquids.
 - [ingham1928solubility] Ingham (1928). [Solubility of sodium chloride in hydrochloric acid].
 - [iso1998borosilicate] International Organization for Standardization (1998). Borosilicate glass 3.3 — Properties (ISO 3585:1998).
-- [thakore2021foam] Thakore; et al. (2021). High temperature stability of aqueous foams for potential application in enhanced geothermal system (EGS) (SGP-TR-218). Proceedings, 46th Workshop on Geothermal Reservoir Engineering. Stanford University. https://pangea.stanford.edu/ERE/db/GeoConf/papers/SGW/2021/Thakore.pdf
 - [janssen2006transport] Janssen; Warmoeskerken (2006). Transport phenomena data companion.
 - [jasper1972tension] Jasper (1972). The Surface Tension of Pure Liquid Compounds. Journal of Physical and Chemical Reference Data 1, 841-1010. https://doi.org/10.1063/1.3253106
 - [jced2006sucrose] American Chemical Society (2006). [Taylor-dispersion diffusion coefficients of aqueous sucrose at 298.15 K]. Journal of Chemical & Engineering Data. https://doi.org/10.1021/je0602061
@@ -716,6 +715,7 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - [squire1979hydrodynamics] Squire, P. G.; Himmel, M. E. (1979). Hydrodynamics and protein hydration. Archives of Biochemistry and Biophysics 196, 165-177. https://doi.org/10.1016/0003-9861(79)90563-0
 - [staples1981activity] Staples (1981). Activity and osmotic coefficients of aqueous sulfuric acid at 298.15 K. Journal of Physical and Chemical Reference Data 10, 779-798. https://doi.org/10.1063/1.555648
 - [tariq2014cyclohexane] Tariq; et al. (2014). Reference Correlation of the Viscosity of Cyclohexane from the Triple Point to 700 K and up to 110 MPa. Journal of Physical and Chemical Reference Data 43, 033101. https://doi.org/10.1063/1.4891103
+- [thakore2021foam] Thakore; et al. (2021). High temperature stability of aqueous foams for potential application in enhanced geothermal system (EGS) (SGP-TR-218). Proceedings, 46th Workshop on Geothermal Reservoir Engineering. Stanford University. https://pangea.stanford.edu/ERE/db/GeoConf/papers/SGW/2021/Thakore.pdf
 - [thanh2019streaming] Thanh; et al. (2019). [Glass bead packs' porosity and formation factor]. Geophys. J. Int. 219, 866-876. https://arxiv.org/abs/1908.10601
 - [toolbox2026airviscosity] Engineering ToolBox (2026). Air - Dynamic and Kinematic Viscosity. (accessed 2026-11-27)
 - [toolbox2026dielectric] Engineering ToolBox (2026). [Table of liquids' dielectric constants]. (accessed 2026-11-28)
