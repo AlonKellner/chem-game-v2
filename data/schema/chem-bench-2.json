@@ -1118,6 +1118,46 @@
         },
         {
           "type": "object",
+          "description": "a black card on a foot",
+          "properties": {
+            "kind": {
+              "const": "black_card"
+            },
+            "id": {
+              "description": "its name, unique among the items and goals, and among the supplies (Stage 220: an item may bear a supply's, as the first copy taken out of it does)",
+              "type": "string"
+            },
+            "at": {
+              "description": "the square [column, row] it stands on; none: a supply (Stage 61)",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "size": {
+              "description": "its footprint [columns, rows] (chem-bench/2)",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "knobs": {
+              "description": "(Stage 269, §13.19) its own knobs, over its bench's",
+              "$ref": "#/$defs/knobs"
+            }
+          },
+          "required": [
+            "kind",
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
           "description": "a bench centrifuge",
           "properties": {
             "kind": {
@@ -2324,6 +2364,10 @@
               "description": "the rack (one of a rack and a centrifuge)",
               "type": "string"
             },
+            "black_card": {
+              "description": "(Stage 945) or the black card: a tube stood before it, as in a rack",
+              "type": "string"
+            },
             "centrifuge": {
               "description": "(Stage 468) or the centrifuge, its lid open: a centrifuge tube held in its rotor",
               "type": "string"
@@ -2360,6 +2404,10 @@
             },
             "rack": {
               "description": "the rack (one of a rack and a centrifuge)",
+              "type": "string"
+            },
+            "black_card": {
+              "description": "(Stage 945) or the black card",
               "type": "string"
             },
             "centrifuge": {

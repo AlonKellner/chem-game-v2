@@ -5,6 +5,7 @@
 // it takes Sibulkin's stagnation-point heat. A match is power into the zone from the mains for a second.
 #include "lab_impl.hpp"
 #include "lab/walls.hpp"
+#include "chem/builtin_ids.hpp"
 
 namespace lab {
 
