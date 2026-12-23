@@ -172,7 +172,10 @@ double saturation_pressure(double kelvin, const chem::SpeciesTable *table) {
 	const chem::SpeciesTable &t = table_of(table);
 	const double dh = (steam(t).hf - liquid_water(t).hf) + (steam(t).cp - liquid_water(t).cp) * (kelvin - chem::T0);
 	const double ds = (steam(t).s0 - liquid_water(t).s0) + (steam(t).cp - liquid_water(t).cp) * chem::portable::log(kelvin / chem::T0);
-	return chem::P_STANDARD * chem::portable::exp(-(dh - kelvin * ds) / (chem::GAS_CONSTANT * kelvin));
+	// (Stage 1042, GAME_SPEC §6 A real gas) and steam's residual Gibbs energy, as the kernel holds it: the vapour over
+	// water as the kernel's settles it, so the lab's boil and the kernel's are one (100.02 C at 1 atm, not 100.44)
+	const double real = chem::real_gibbs_of(steam(t), kelvin);
+	return chem::P_STANDARD * chem::portable::exp(-(dh - kelvin * ds + real) / (chem::GAS_CONSTANT * kelvin));
 }
 
 double boiling_point(double pressure_pa, double water_activity, const chem::SpeciesTable *table) {
