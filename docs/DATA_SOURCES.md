@@ -5515,6 +5515,13 @@ at both ends rings at Rayleigh's inextensional ring's frequencies ...". A struck
 set-down's impulse (1.6e-3 Pa s at the listener) and the contacts' times (wood 0.5 ms, metal 0.2 ms, glass 0.05 ms, a
 rubber stopper 2 ms) are calibrated by ear for the user (docs/TDD_745_GLASS_ON_THE_BENCH.md).
 
+**A burner's flame** (Stage 769, calibrated): the lab's Bunsen is laminar (Re of order 400), so its sound is its
+flame's own roar, a small share of its heat release radiated, its gas's hiss and its flicker. Held by its spectrum's
+shape to the one Bunsen recording found, "Bunsen burner" (eduardvlog, CC BY-NC 4.0, freesound.org 766176; analysed
+only, never shipped or committed): 250 Hz on top, 500 Hz 5 dB, 1 kHz 11 dB, 2–8 kHz 13 to 15 dB under. Its share 5e-10
+(a 1 kW flame 52 dB SPL at 0.5 m), its peak 18 m/s over its flame's height, its pops and its hiss by ear for the user
+(docs/TDD_769_BUNSEN_HEARD.md).
+
 
 
 ## Lead chloride, silver iodate and cream of tartar (Stage 827)
