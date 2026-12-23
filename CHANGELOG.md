@@ -22,6 +22,12 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1082.1 (2026-12-23, Stage 1078; a train's failure takes a branch out only at the tip that rode)
+
+- `docs/TDD_1078_FAILED_AT_ITS_TIP.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch mended and queued again while its failed train still ran stays queued at its new tip (1074 was taken out
+  at 22:00 by its old train's verdict).
+
 ## 0.1082.0 (2026-12-23, Stage 1082; a train's records on its tip made side by side)
 
 - `docs/TDD_1082_TRAIN_RECORDS_FANNED.md`. Tooling only: no behaviour of the lab and no record moves.
