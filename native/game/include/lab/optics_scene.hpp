@@ -835,6 +835,9 @@ double optics_point_drawn(const OpticsScene &scene, double x, double y, double n
 // walked, chosen as the pass chooses; the rest the room's mean (a seed of -1 above: the pass's own)
 double optics_point_truth_beam(const OpticsScene &scene, double x, double y, double nm);
 void optics_point_key(const OpticsScene &scene, double x, double y, double size, double key[4]);
+// (Stage 665) the vessel that bends the view of a pixel at (x, y), the nearest the eye of those it looks through (the pass's
+// path_of; -1: none, it is the screen's)
+int optics_refractor(const OpticsScene &scene, double x, double y);
 // A screen's light (Stage 42; GAME_SPEC §12.1: image weights) over a sample `across` by `up` about (x, y), at a
 // wavelength, as a multiple of the room's light over the whole sample (body: which body of the scene): as the pass
 // reads it, from its rows' sums, and as the truth does, pixel by pixel, subpixel by subpixel.
