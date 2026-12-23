@@ -3832,7 +3832,7 @@ GAME_CARRY = os.environ.get("LAND_GAME_CARRY", "1")
 REGISTRY_CARRY = os.environ.get("LAND_REGISTRY_CARRY", "1")
 REGISTRIES = ("data/sources.json", "data/simplifications.json", "data/references.json", "data/references_todo.json",
               "data/CREDITS.md")
-REGISTRY_CHECKS = ("data_sources", "credits_drift", "simplifications_drift")
+REGISTRY_CHECKS = ("data_sources", "credits_drift", "simplifications_drift", "references")  # (1040's registry: the inbox, q915)
 REGISTRY_CMAKE = "native/CMakeLists.txt"
 TEST_LINE = re.compile(r"^\s*(add_test\(|set_tests_properties\(|set_property\(TEST|#|$)")
 
