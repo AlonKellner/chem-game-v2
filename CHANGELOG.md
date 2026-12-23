@@ -1,15 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 822; an invariant's failure named in the export and the log)
-
-- `docs/TDD_822_FAILURE_NAMED.md`. No behaviour of the lab changes and no record moves.
-- A lab that stops on an invariant keeps what failed (`Lab::failure`): the catalogue's id and name, the readout's
-  message, the check's text with what it measured, the step, the clock, and the cell, vessel and species it names.
-- The debug export (`chem-resume/1`) holds it as `failure`, with the screen's journal from before its last 200 records
-  and `before`, the lab as the failing step began: it loads and fails on its next step.
-- `cg_ui_failure`; the Godot host writes the failure once to Godot's log.
-- `tools/catalogue_names.py` makes `catalogue_names.inc` from GAME_SPEC §18 as the lab builds.
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -31,6 +21,16 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.879.1 (2026-12-22, Stage 822; an invariant's failure named in the export and the log)
+
+- `docs/TDD_822_FAILURE_NAMED.md`. No behaviour of the lab changes and no record moves.
+- A lab that stops on an invariant keeps what failed (`Lab::failure`): the catalogue's id and name, the readout's
+  message, the check's text with what it measured, the step, the clock, and the cell, vessel and species it names.
+- The debug export (`chem-resume/1`) holds it as `failure`, with the screen's journal from before its last 200 records
+  and `before`, the lab as the failing step began: it loads and fails on its next step.
+- `cg_ui_failure`; the Godot host writes the failure once to Godot's log.
+- `tools/catalogue_names.py` makes `catalogue_names.inc` from GAME_SPEC §18 as the lab builds.
 
 ## 0.879.0 (2026-12-23, Stage 879; an entry that gives no map is not run for it every three hours)
 
