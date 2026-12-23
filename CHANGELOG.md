@@ -22,6 +22,12 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.963.1 (2026-12-23, Stage 957; no second pace run where the CPU is a note)
+
+- `docs/TDD_957_NO_SECOND_PACE_RUN.md`. Tooling only: no behaviour of the lab and no record moves.
+- `check_pace.py`: on CI (`CHEM_PACE_CPU=off`) a pace short in its CPU alone is a note and is not run again; a second
+  run of a verify-played pace plays verify again, not `chem_tool pace`, which stops the longest waits short.
+
 ## 0.963.0 (2026-12-23, Stage 963; a passed train is never held by its own branches' protection)
 
 - `docs/TDD_963_NOT_HELD_BY_ITS_OWN.md`. Tooling only: no behaviour of the lab and no record moves.
