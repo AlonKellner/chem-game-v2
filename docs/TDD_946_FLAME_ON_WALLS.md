@@ -86,3 +86,8 @@ pressure made again (the demo's strain warning, Stage 714's: 51 % at 1765.8 s).
   work_all 1.26–1.27; solubility's part 1 work_all 1.36; manometer at 100x all_steps 107 (94), most_steps 43 (39),
   work_all 1.25; vapour at 100x most_steps 47 (38), work_most 1.69: the flame on the walls it reaches and its faces
   covered, a heated vessel takes its heat faster, the guide's steps shorter. The cost stage after this one.
+
+hydrate's and boiling_point's pace (the user, inbox request 696, A), recorded at 946's: hydrate 3434 steps, the most 612
+in one sample (main 3058 and 255; the dish's dehydration at 583 °C, its rated reaction's heat held by the guide's hidden
+heat, which Stage 178 left unforetold), its work 5.4 G instructions; boiling_point at 100x 191 steps (main 166; the
+solution's nitrogen a boil sweeps out, Stage 998's case). Both owed to Mishap's cost stage (`work_why`).
