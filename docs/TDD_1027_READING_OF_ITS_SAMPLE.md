@@ -62,5 +62,5 @@ lamps stay `probe_on` (the lamp's body is its glowing tube). Why the burner's bo
 | 2 | The tutorials' checks | done |
 | 3 | Tests: `test_tutorial.cpp` (the key), `test_first_year_standard_addition.cpp` and `test_first_year_job.cpp` (step 13 with the wrong cuvette) | done |
 | 4 | `probe_in_flame`, `flames` step 3, its test (`test_tutorial.cpp`) | done |
-| 5 | Three modes of each changed tutorial | |
+| 5 | `verify --modes strict,person,free` of the 30 changed tutorials, all pass (run 51411829042); the tutorial, schema, job and standard_addition test files (run 51421876185) | done |
 | 6 | Sign-off | |
