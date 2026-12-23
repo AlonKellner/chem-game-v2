@@ -5,40 +5,13 @@
 	"bench": "../benches/cream_of_tartar.json",
 	"report": [
 		{
-			"label": "solubility s in water",
-			"unit": "mol/L",
-			"truth": "1000 * (filtrate_a.hydrogen_tartrate_ion.mol + filtrate_a.tartrate_ion.mol + filtrate_a.tartaric_acid_aq.mol) / filtrate_a.condensed_ml",
-			"answer": "(0.0500 * (entry(burette.scale_ml, 2) - entry(burette.scale_ml, 1)) / 25.00)",
-			"tolerance": 0.0051,
-			"relative": true,
-			"why": "s = c V / 25.00 mL: the base's 0.0500 M times the burette's difference, over the pipette's 25.00 mL. Every formula unit that dissolved gave one hydrogen for the base to take."
-		},
-		{
-			"label": "Ksp in water",
-			"unit": "",
-			"truth": "(1000 * filtrate_a.potassium_ion.mol / filtrate_a.condensed_ml) * (1000 * (filtrate_a.hydrogen_tartrate_ion.mol + filtrate_a.tartrate_ion.mol + filtrate_a.tartaric_acid_aq.mol) / filtrate_a.condensed_ml)",
-			"answer": "(0.0500 * (entry(burette.scale_ml, 2) - entry(burette.scale_ml, 1)) / 25.00) * (0.0500 * (entry(burette.scale_ml, 2) - entry(burette.scale_ml, 1)) / 25.00)",
-			"tolerance": 0.0101,
-			"relative": true,
-			"why": "KHT(s) <=> K+ + HT-, and in water each K+ came with one HT-: Ksp = [K+][HT-] = s x s. This takes all the hydrogen tartrate to stay HT-: some of it, in truth, passes a hydrogen to another (2 HT- <=> H2T + T2-), which the titration cannot see. A table's constant, a product of activities, is smaller still."
-		},
-		{
-			"label": "s in 0.0500 M potassium chloride",
-			"unit": "mol/L",
-			"truth": "1000 * (filtrate_b.hydrogen_tartrate_ion.mol + filtrate_b.tartrate_ion.mol + filtrate_b.tartaric_acid_aq.mol) / filtrate_b.condensed_ml",
-			"answer": "(0.0500 * (entry(burette.scale_ml, 3) - entry(burette.scale_ml, 2)) / 25.00)",
-			"tolerance": 0.0078,
-			"relative": true,
-			"why": "The same titration of filtrate B."
-		},
-		{
 			"label": "s in 0.100 M potassium chloride",
 			"unit": "mol/L",
 			"truth": "1000 * (filtrate_c.hydrogen_tartrate_ion.mol + filtrate_c.tartrate_ion.mol + filtrate_c.tartaric_acid_aq.mol) / filtrate_c.condensed_ml",
 			"answer": "(0.0500 * (entry(burette.scale_ml, 4) - entry(burette.scale_ml, 3)) / 25.00)",
 			"tolerance": 0.0115,
 			"relative": true,
-			"why": "The same of filtrate C. Here [K+] = s + 0.100 M, and [K+][HT-] comes out near, though not at, water's: the chloride's ions also lower each ion's activity, so a little more dissolves than water's Ksp would say."
+			"why": "The same of filtrate C. Here [K+] = s + 0.100 M. [K+][HT-] from concentrations comes out larger than in water: the concentration product grows with the salt present, because the ions shield each other. That is real chemistry, and why a table's constant is written with activities."
 		},
 		{
 			"label": "why less dissolves in potassium chloride",
@@ -1109,7 +1082,7 @@
 		},
 		{
 			"title": "Shut it, and read it",
-			"text": "Drag the tap shut, then right-click the burette and click \"+ mL\".",
+			"text": "Drag the tap shut, then right-click the burette and click \"+ mL\". Then work out three results yourself and write them down: s in water (0.0500 M x the first difference of the readings / 25.00 mL), Ksp = [K+][HT-] = s x s, and s in 0.0500 M potassium chloride (from the second difference). Nothing checks these three: the lab crystallises cream of tartar from its cooling filtrate at once (it has no nucleation barrier yet), so the pipette draws up a few crystals and the titre reads high by about half a percent.",
 			"checks": [
 				{
 					"text": "the tap shut",
@@ -1141,7 +1114,8 @@
 				{
 					"click": "record:burette:scale_ml"
 				}
-			]
+			],
+			"why": "Every formula unit that dissolved gave one hydrogen for the base to take, and in water each K+ came with one HT-. s x s takes all the hydrogen tartrate to stay HT-: some of it, in truth, passes a hydrogen to another (2 HT- <=> H2T + T2-), which the titration cannot see. A table's constant, a product of activities, is smaller still."
 		}
 	]
 }

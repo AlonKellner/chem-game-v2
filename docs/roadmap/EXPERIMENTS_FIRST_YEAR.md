@@ -67,7 +67,7 @@ status section still describes GAME_SPEC 0.45.0. It also lists the experiments t
 | 42 | Le Chatelier | Shipped | `lechatelier` |
 | 43 | Kc of FeSCN²⁺ | Shipped | `kc` |
 | 44 | Ksp of Ca(OH)₂; a common ion | Shipped | `ksp` |
-| 44b | Ksp of cream of tartar (KHT); a common ion | **Partly** | `cream_of_tartar` (Stage 927, built; three report rows not yet within tolerance, TDD 927 §3): saturated in water and in 0.05 and 0.10 M KCl, filtered, titrated with NaOH |
+| 44b | Ksp of cream of tartar (KHT); a common ion | **Partly** | `cream_of_tartar` (Stage 927, s in water, Ksp and s in 0.05 M KCl unchecked until Stage 951, `cream_of_tartar_crystals_drawn_up`): saturated in water and in 0.05 and 0.10 M KCl, filtered, titrated with NaOH |
 | 45 | ΔH and ΔS from a solubility's temperature dependence | Shipped | `entropy` (Stage 673): potassium nitrate's four beakers warmed to their last crystal; ΔH and ΔS by concentration. Its heat reads 13 % over the handbook curve's (T-CORE-16). Borax (B) would be the canon's other route |
 | 46 | The activity series | Shipped | `activity_series` |
 | 47 | A redox titration | Shipped | `redox_titration` |

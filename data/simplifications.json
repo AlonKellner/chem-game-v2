@@ -1678,6 +1678,13 @@
 			],
 			"text": "(Stage 827) Lead(II) in water is Pb2+, its four chloro complexes and PbOH+; lead's other salts and hydroxides, the complexes tartrate makes with metals and iodic acid's undissociated form are left out; hydrogen's pairs with PbCl3- and PbCl4 2- are sodium's, a stand-in; the other new ions have no interaction parameters (Debye and Hückel's law alone), iodate has no diffusion coefficient, and the tartrates take no room",
 			"error": "Lead ions meeting sulfate, iodide or carbonate stay clear, where real ones give a precipitate at once; in hydrochloric acid lead chloride dissolves 28 % too much at 0.5 N, 1.5 times too much at 1 N, 2.5 times at 2 N, 4 times at 3 N and over 12 times at 5 N (von Ende 1901); in water at 95 °C 16 % too little (Lichty); cream of tartar at 80 °C 22 % too little (one old series)"
+		},
+		{
+			"id": "cream_of_tartar_crystals_drawn_up",
+			"about": "model",
+			"touches": ["species:potassium_hydrogen_tartrate"],
+			"text": "(Stage 927) Cream of tartar is a salt on demand (Stage 539): what a solution holds past its solubility comes out at once, with no rate and no nucleation barrier, so an open filtrate cooling a fraction of a degree by evaporation holds crystals straight away and a pipette draws them up; held when Stage 951 (crystallising at a rate, with nucleation) lands",
+			"error": "In the titration experiment the pipette drew up 3.8, 3.7 and 1.8 umol of crystals (0.43 % and 0.74 % of the dissolved in water and in 0.05 M KCl): s in water read +0.63 % against its 0.51 %, Ksp +1.27 % against 1.01 %, s in 0.05 M KCl +1.23 % against 0.78 %, so those three rows are not checked; without the crystals each would be inside (+0.20 %, +0.41 %, +0.49 %)"
 		}
 	]
 }

@@ -4,6 +4,8 @@
 
 - `docs/TDD_927_CREAM_OF_TARTAR.md`. A new experiment, `cream_of_tartar`: potassium hydrogen tartrate saturated in water and in
   0.050 and 0.100 M potassium chloride, filtered and titrated with sodium hydroxide. No engine data changes.
+- Known wrong until Stage 951: the lab crystallises cream of tartar from a cooling filtrate at once, so the solubility in water,
+  Ksp and the solubility in 0.050 M chloride are not checked (inbox question 618).
 
 ## Unreleased (2026-12-22, Stage 827; lead chloride, silver iodate and cream of tartar dissolve and come out as measured)
 
