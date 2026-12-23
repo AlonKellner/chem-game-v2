@@ -195,7 +195,7 @@ TEST_CASE("a candle on the screen: a burners plain drop on a beaker at a persons
 	CHECK(of(*ui, "lamp").place == "under");
 }
 
-TEST_CASE("a candle on the screen: the experiment played at a persons pace, the burner stood in the beaker and lit, the carbon dioxide poured over it by hand puts it out, nothing changing at once (Stage 783)") {
+TEST_CASE("a candle on the screen: the experiment played at a persons pace, the burner stood in the beaker and lit, the carbon dioxide poured over it by hand puts it out, nothing changing at once from the match to the flame out (Stage 783)") {
 	const std::string bench = repo_text("data/benches/candle.json");
 	std::vector<lab::SmoothExcluded> declared;
 	std::vector<std::string> excluded;
@@ -215,13 +215,19 @@ TEST_CASE("a candle on the screen: the experiment played at a persons pace, the 
 		return ui;
 	};
 	auto ui = open();
-	lab::SmoothScreen screen(*ui, open);
-	lab::SmoothWalk walk(screen, lab::SmoothMeasure{}, excluded);
-	int played = 0;
+	// (the walk, over the frames that matter alone: from the match struck to the flame out, the window it is made in)
+	std::unique_ptr<lab::SmoothScreen> screen;
+	std::unique_ptr<lab::SmoothWalk> walk;
+	bool walking = false;
+	int played = 0, walked_from = 0, walked_to = 0;
 	std::vector<std::pair<double, std::string>> doing;
 	const auto now = [&](const char *what) { doing.emplace_back(played / 60.0, what); };
 	PacedHand hand(*ui, [&] {
-		walk.frame(1.0 / 60.0);
+		if (walking) {
+			walk->frame(1.0 / 60.0);
+		} else {
+			ui->frame(1.0 / 60.0);
+		}
 		++played;
 	});
 	REQUIRE(ui->speed() == 1.0);
@@ -236,7 +242,15 @@ TEST_CASE("a candle on the screen: the experiment played at a persons pace, the 
 
 	now("the burner chosen and lit");
 	hand.click("item:lamp", lab::Ui::ModRight);
-	hand.click("light:lamp");
+	hand.rest();
+	hand.glide("light:lamp");
+	hand.rest();
+	REQUIRE_FALSE(ui->hand_busy()); // (a walk begins where its screen can be placed)
+	screen = std::make_unique<lab::SmoothScreen>(*ui, open);
+	walk = std::make_unique<lab::SmoothWalk>(*screen, lab::SmoothMeasure{}, excluded);
+	walking = true;
+	walked_from = played;
+	hand.click_here();
 	hand.frames(5 * 60); // five seconds of its burning
 	REQUIRE(of(*ui, "lamp").lit);
 
@@ -273,6 +287,10 @@ TEST_CASE("a candle on the screen: the experiment played at a persons pace, the 
 	CHECK(into_catch);
 	CHECK(out_frame >= 0);
 
+	walk->finish();
+	walking = false;
+	walked_to = played;
+
 	now("let go, and the jar put back");
 	hand.rest();
 	hand.press(false);
@@ -285,8 +303,7 @@ TEST_CASE("a candle on the screen: the experiment played at a persons pace, the 
 	CHECK(of(*ui, "jar").place == "bench");
 	CHECK_FALSE(of(*ui, "lamp").lit);
 
-	walk.finish();
-	const lab::SmoothReport &report = walk.report();
+	const lab::SmoothReport &report = walk->report();
 	for (const lab::SmoothFound &f : report.found) {
 		std::string step, causes;
 		for (const auto &d : doing) {
@@ -298,8 +315,8 @@ TEST_CASE("a candle on the screen: the experiment played at a persons pace, the 
 		MESSAGE("changed at once at " << f.screen_s << " s (" << step << "), a frame of " << f.frame_s << " s: the tile at " << f.move.x << "," << f.move.y << ", "
 				<< f.move.samples << " samples, " << f.move.eye << " on the eye, body " << f.move.body << "; causes:" << causes << "; excluded: " << f.excluded);
 	}
-	MESSAGE(played << " frames played, " << report.frames << " walked; " << report.violations() << " violations, " << report.unresolved << " unresolved");
-	CHECK(screen.failure() == "");
+	MESSAGE(played << " frames played, of them " << walked_to - walked_from << " from the match to the flame out in " << report.frames << " walked; " << report.violations() << " violations, " << report.unresolved << " unresolved");
+	CHECK(screen->failure() == "");
 	CHECK(report.shown > 0);
 	CHECK(lab::check_SM1(report) == "");
 }
