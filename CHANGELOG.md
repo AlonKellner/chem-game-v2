@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 1055; pace_held's build waits for its slot; citation files never hold a pace)
+
+- `docs/TDD_1055_PACE_BUILD_WAITS_ITS_SLOT.md`. Tooling only: no behaviour of the lab and no record moves.
+- A land's pace hold builds chem_tool with LOCAL=only (a busy Mac no longer reads as a failed build), and the
+  citation registry (data/references*.json) no longer triggers it.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
