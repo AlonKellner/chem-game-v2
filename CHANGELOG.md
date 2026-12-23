@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-23, Stage 958; a shard ends itself before its job is cut, its times kept)
-
-- `docs/TDD_958_A_SHARD_ENDS_ITSELF.md`. Tooling only: no behaviour of the lab and no record moves.
-- A shard of CI's gates ends itself after 105 minutes, before its job's two hours, and still fails; what it measured reaches the next plan.
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -26,6 +21,11 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.958.0 (2026-12-23, Stage 958; a shard ends itself before its job is cut, its times kept)
+
+- `docs/TDD_958_A_SHARD_ENDS_ITSELF.md`. Tooling only: no behaviour of the lab and no record moves.
+- A shard of CI's gates ends itself after 105 minutes, before its job's two hours, and still fails; what it measured reaches the next plan.
 
 ## 0.954.0 (2026-12-23, Stage 954; the ledger knows a held branch again)
 
