@@ -29,6 +29,7 @@ constexpr double KELVIN = 273.15;
 struct Data {
 	double b = 0.0, mu = 0.0, b2 = 0.0, tc = 0.0;
 	double c0 = 0.0, bubbly = 0.0, slug = 0.0; // (Stage 768) the drift flux's
+	double foam_s = 0.0, foam_gas = 0.0; // (Stage 881) a soap's foam's lifetime and gas share
 	double held_k = 0.0, air_sites = 0.0, diffusivity = 0.0; // (Stage 802) bumping's
 	std::map<std::string, Surface, std::less<>> surfaces;
 };
@@ -46,6 +47,9 @@ const Data &data() {
 		out.c0 = drift.at("c0").get<double>();
 		out.bubbly = drift.at("bubbly").get<double>();
 		out.slug = drift.at("slug").get<double>();
+		const nlohmann::json &foam = j.at("foam");
+		out.foam_s = foam.at("half_life_s").get<double>() / 0.69314718055994530942; // ln 2
+		out.foam_gas = foam.at("gas_share").get<double>();
 		const nlohmann::json &bump = j.at("bumping");
 		out.held_k = bump.at("held_k").get<double>();
 		out.air_sites = bump.at("air_sites").get<double>();
@@ -315,6 +319,14 @@ double burst_s(double depth_m, double jakob) {
 
 double distribution() {
 	return data().c0;
+}
+
+double foam_lifetime_s() {
+	return data().foam_s;
+}
+
+double foam_gas_share() {
+	return data().foam_gas;
 }
 
 double drift(double bore_m, double celsius, const chem::SpeciesTable *table) {
