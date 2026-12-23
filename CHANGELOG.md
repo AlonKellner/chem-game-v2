@@ -28,6 +28,23 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1050.0 (2026-12-23, Stage 1050; main_tool's diff no longer crashes pace-parts RECUT once main moved)
+
+- `docs/TDD_1050_MAIN_TOOL_DIFF.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make pace-parts RECUT=1` (and the train's measures on main's build) no longer die of a TypeError once main moved.
+
+## 0.1044.1 (2026-12-23, Stage 1013; the trains' waiting jobs get the runners first)
+
+- `docs/TDD_1013_TRAINS_FIRST.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch's gate, a remote run and main's gates and smooth walk hold their shards while a train's job waits for a runner,
+  10 minutes at most.
+
+## 0.1044.0 (2026-12-23, Stage 1044; branches that hold each other in the queue are an alarm)
+
+- `docs/TDD_1044_HOLDS_IN_A_CIRCLE.md`. Tooling only: no behaviour of the lab and no record moves.
+- Queued branches that wait for each other, at any depth and by any kinds of hold, are an error in `make errors` and an alarm
+  to the Inbox at the next `make`, with the branches, the holds between them and what ends it.
+
 ## 0.1038.4 (2026-12-23, Stage 1036; a branch boarding on its records verdict has them made on the train's tip before CI)
 
 - `docs/TDD_1036_RECORDS_VERDICT_MARKED_AT_BOARDING.md`. Tooling only: no behaviour of the lab and no record moves.
