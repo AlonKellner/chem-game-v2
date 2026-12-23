@@ -56,6 +56,55 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.976.5 (2026-12-22, Stage 716; a drop's plume where it lands, solved as the flames are)
+
+- A drop that lands in a liquid it sinks in (a burette's, a pipette's) is drawn as its plume: solved ahead about its
+  axis as the flames are (`chem_plumegen`, `data/drop_plume.json`: 18 runs over its buoyant Reynolds number, its
+  ring's start and its floor, 19 cells a drop radius), each drop played by its age, scaled by its radius and time,
+  coming in smoothly, sinking as a ring and fading as the vessel blends it (Stage 697's time, by its stirrer or by the
+  landing's own power), a vessel's drops overlapping: a base's drops sink pink into an acid with phenolphthalein and
+  are gone once blended (GAME_SPEC §11 What it brings, where it lands; the user's look, q241; the inbox's q257, q273,
+  q277). Its colour is the kernel's solve of each mix (`Lab::mixed`, changing nothing). The drawing alone changed: no
+  digest moves.
+- The runs are solved once on the runners and shared as the flames' rungs (`make plume-fields`; `tools/flame_fields.py
+  --kind plume`, `refs/store/plume-rungs`).
+- The roadmap's T-SEP-15 met; T-SEP-17, what lands held apart by the kernel, a row of its own.
+
+## 0.976.4 (2026-12-23, Stage 923; the four longest waits paced)
+
+- `docs/TDD_923_LONGEST_WAITS_PACED.md`. No behaviour of the lab changes and no golden record moves.
+- `ethanol_rises`, `isopycnic`, `sedimentation_equilibrium` and `spin_a_solution` get pace records, taken from their
+  golden runs (`chem_tool verify --pace-out`), which wait as long as their tutorials do. Every experiment with a golden
+  record is now paced.
+- `check_pace.py --update` keeps `data/pace.json`'s `"unpaced"`.
+
+## 0.976.3 (2026-12-23, Stage 921; every experiment with a golden record has a pace record, or says why not)
+
+- `docs/TDD_921_EVERY_RECORD_PACED.md`. No behaviour of the lab changes and no golden record moves.
+- 24 experiments without a pace record get one (`data/pace.json`). Four whose tutorial waits past the pace tool's
+  20 000 lab seconds have their reason written instead (`"unpaced"`).
+- ctest `pace_covered` fails where an experiment with a golden record has neither.
+
+## 0.976.2 (2026-12-23, Stage 975; pace --split: main plays the whole experiment, its samples split at the cut)
+
+- `docs/TDD_975_PACE_SPLIT.md`. Tooling only: no behaviour of the lab and no record moves.
+- `chem_tool pace ID --split`: the whole play's samples split at the cut, a line a part; the re-cut and train checks
+  use it where a build cannot resume a cut's points (753's new saved field), so the user's re-cut rule stays exact.
+
+## 0.976.1 (2026-12-23, Stage 974; a merge's pace floor as dear as main's is main's own)
+
+- `docs/TDD_974_MAIN_OWN_FLOORS.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train's pace floor over its record where main's tip is as dear (within the record's margin) is main's own: said,
+  the old ceiling kept, not refused (Stage 873's rule for parts, now for whole experiments: 800 left out for battery
+  and vapour, main as dear). A floor refused names each experiment with its figures first, and its hint asks no
+  approval.
+
+## 0.976.0 (2026-12-23, Stage 976; a train made again at each merge starts from main as it is then)
+
+- `docs/TDD_976_REMADE_ON_MAIN_AS_IT_IS.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train whose points' check failed is made again on main as it is, not the base it was formed on (17a6d49bb was
+  remade at 12:04 on 11:20's main, five lands behind, and blamed 800 and 921 for what main had mended).
+
 ## 0.972.2 (2026-12-23, Stage 970; make pace-parts RECUT=1 says why main's parts were not measured)
 
 - `docs/TDD_970_RECUT_SAYS_WHY.md`. Tooling only: no behaviour of the lab and no record moves.
