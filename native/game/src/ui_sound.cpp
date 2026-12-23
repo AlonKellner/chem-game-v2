@@ -142,7 +142,9 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		sound::Source &s = each[i];
 		s.id = v.id;
 		s.pan = std::clamp(2.0 * (v.col + 0.5 * v.w) / view.cols - 1.0, -1.0, 1.0);
-		s.at = sound_place(v);
+		// (Stage 948) a burner under a vessel stands where it is drawn: under that vessel's foot
+		const bool under = v.place == "under" && v.under >= 0 && static_cast<size_t>(v.under) < count;
+		s.at = sound_place(under ? view.items[static_cast<size_t>(v.under)] : v);
 		const bool shows = v.flame_shows();
 		if (shows || v.struck_back) {
 			s.flame_w = std::max(v.released_w, 0.0);
