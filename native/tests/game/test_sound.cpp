@@ -969,6 +969,46 @@ TEST_CASE("sound: at a person's pace, the cursor moved across the bench while a 
 	CHECK(pour.lag < 0); // (the beaker it lands in stands right of the cursor)
 }
 
+TEST_CASE("sound: at a person's pace, zoomed in on a roaring burner's beaker: heard nearer as a camera stands nearer, 6 dB a doubling of the zoom, never a step, no nearer than half a metre (Stage 978)") {
+	std::string why;
+	auto ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "beaker", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [12, 7], "contents": {"water": {"g": 150}}},
+		{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "heat", "burner": "burner", "vessel": "beaker"})", why), why);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "valve", "burner": "burner", "to": 1})", why), why);
+	ui->whole_view();
+	float x = 0, y = 0;
+	REQUIRE(ui->locate("item:beaker", x, y));
+	ui->pointer(x, y, false);
+	ears_heard(*ui, 60); // (its roar risen)
+	const auto level = [](const Heard &h) { return 10.0 * std::log10(0.5 * (h.left * h.left + h.right * h.right)); };
+	std::vector<double> levels{ level(ears_heard(*ui, 30)) };
+	std::vector<double> frames; // every frame's, from the whole view's on
+	// three notches of the wheel at the pointer, each doubling the zoom, a second apart
+	for (int notch = 0; notch < 3; ++notch) {
+		ui->zoom(x, y, 2.0f);
+		for (int k = 0; k < 60; ++k) {
+			frames.push_back(level(ears_heard(*ui, 1)));
+		}
+		levels.push_back(level(ears_heard(*ui, 30)));
+	}
+	std::ostringstream said;
+	for (const double l : levels) {
+		said << " " << std::round(l * 10.0) / 10.0;
+	}
+	MESSAGE("the roar at the whole view, then zoomed 2x, 4x, 8x, dBFS:" << said.str());
+	CHECK(levels[1] - levels[0] == doctest::Approx(6.0).epsilon(0.25)); // (2 m to 1 m: 1 / r, the room's reverberation aside)
+	CHECK(levels[2] - levels[1] == doctest::Approx(6.0).epsilon(0.25)); // (1 m to 0.5 m)
+	CHECK(std::abs(levels[3] - levels[2]) < 0.5); // (no nearer than 0.5 m)
+	double most = 0.0;
+	for (size_t i = 1; i < frames.size(); ++i) {
+		most = std::max(most, std::abs(frames[i] - frames[i - 1]));
+	}
+	MESSAGE("the most a frame's level moved from the last's: " << most << " dB");
+	CHECK(most < 2.0); // (SM1: the ears glide there, no step heard)
+}
+
 TEST_CASE("sound: two ears a head apart: a source to the left is louder and sooner in the left ear; twice as far, half the pressure; its room's reverberation dies to exact silence (Stage 948)") {
 	const auto heard = [](double x, double z) {
 		Mixer m;

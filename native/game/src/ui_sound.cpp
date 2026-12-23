@@ -46,8 +46,12 @@ sound::Ears Ui::Impl::sound_ears() const {
 	const double x = ((over ? hand_px : BENCH.x + 0.5f * BENCH.w) - BENCH.x) / per_m, y = (BENCH.y + BENCH.h - (over ? hand_py : BENCH.y + 0.5f * BENCH.h)) / per_m;
 	const sound::Data &d = sound::data();
 	e.on = true;
-	e.left = { x - 0.5 * d.head_m, y, d.ears_m };
-	e.right = { x + 0.5 * d.head_m, y, d.ears_m };
+	// (Stage 978) zoomed, nearer: as far as a camera of a fixed angle stands to show what is shown, never nearer than
+	// near_m (the mixer glides them there)
+	const double zoom = vw.scale > 0.0f ? static_cast<double>(vw.scale) : 1.0;
+	const double z = std::max(d.ears_m / zoom, std::min(d.near_m, d.ears_m));
+	e.left = { x - 0.5 * d.head_m, y, z };
+	e.right = { x + 0.5 * d.head_m, y, z };
 	return e;
 }
 

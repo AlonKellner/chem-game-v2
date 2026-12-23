@@ -47,6 +47,7 @@ const Data &data() {
 			const auto &e = j.at("ears");
 			o.head_m = e.at("head_m").get<double>();
 			o.ears_m = e.at("ears_m").get<double>();
+			o.near_m = e.value("near_m", o.near_m); // (Stage 978)
 			o.shadow_least = e.at("shadow").at("least").get<double>();
 			o.shadow_deg = e.at("shadow").at("deg").get<double>();
 			o.reverb_s = e.at("reverb").at("s").get<double>();
