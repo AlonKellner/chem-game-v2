@@ -8752,7 +8752,8 @@ stand on.
       to the flask, 32 % its plume, 22 % its light; the ideal's 91 %, its water 84 % of the table's), `freezing_ideal`
       (K3 off: the real water supercools several degrees, the ideal one freezes at 0 C) and `thermometer_ideal` (H8
       off: ten seconds in 60 C water, the real thermometer reads 49 C, the ideal one the water).
-  - `demo`, the demo's tutorial (§13.2), and `free_lab`, its bench with no tutorial.
+  - `demo`, the demo's tutorial (§13.2), and `free_lab`, its bench with no tutorial
+    (Stage 1033: its own file, that bench and a bottle of water in Supplies).
 - **To come** *(PLANNED)*, each needing the simulation to grow first (`docs/EXPERIMENTS_ROADMAP.md`):
   the rest of acids, bases and pH (weak acids, indicators, a burette); the rest of precipitation and gas (a sodium carbonate, a cloudy suspension); boiling, bubbling and agitation (bubbles from a heated floor's film, collapsing in a cooler bulk); freezing and
   melting; pressure and temperature; humidity and saturation; the vertical dimension (a vessel as a column of

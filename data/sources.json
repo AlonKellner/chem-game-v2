@@ -599,29 +599,29 @@
 			"tests": ["viewer: the screen shows each wavelength as the game shows a spike of it"]
 		},
 		{
-			"data": ["benches/{demo.json,lab.json}/items/condenser/{wall_mm,floor_mm}"],
+			"data": ["benches/{demo.json,lab.json,free_lab.json}/items/condenser/{wall_mm,floor_mm}"],
 			"calibrated": "the condenser, made to no standard yet: a 50 mL beaker's least wall (ISO 3819) and the calibrated floor", "licence": "facts",
 			"doc": ["The condenser keeps", "Calibrated floors"],
 			"tests": ["lab: a vessel's wall is as thick as its bench says"]
 		},
 		{
 			"data": [
-				"benches/{demo.json,lab.json}/items/{flask,balloon,condenser,beaker,waste,jar,acid}/wall_g", "benches/{demo.json,lab.json}/items/{balloon,condenser}/loss",
-				"benches/{demo.json,lab.json}/items/burner/{celsius,conductance}",
-				"benches/{demo.json,lab.json}/items/condenser/coolant/*",
-				"benches/{demo.json,lab.json}/items/balloon/capacity_ml"
+				"benches/{demo.json,lab.json,free_lab.json}/items/{flask,balloon,condenser,beaker,waste,jar,acid}/wall_g", "benches/{demo.json,lab.json,free_lab.json}/items/{balloon,condenser}/loss",
+				"benches/{demo.json,lab.json,free_lab.json}/items/burner/{celsius,conductance}",
+				"benches/{demo.json,lab.json,free_lab.json}/items/condenser/coolant/*",
+				"benches/{demo.json,lab.json,free_lab.json}/items/balloon/capacity_ml"
 			],
 			"calibrated": "the heat losses of what is not glassware (the balloon, the condenser; glassware loses by its own outside, Stage 53), walls' masses, the flame, the coolant and the balloon's capacity: chosen for the bench", "licence": "own",
 			"doc": ["Calibrated equipment"]
 		},
 		{
 			"data": [
-				"benches/{demo.json,lab.json}/grid/#",
-				"benches/{demo.json,lab.json}/room/*",
+				"benches/{demo.json,lab.json,free_lab.json}/grid/#",
+				"benches/{demo.json,lab.json,free_lab.json}/room/*",
 				"benches/demo.json/items/{flask,balloon,condenser,beaker,waste,jar,acid,burner}/at/#",
-				"benches/{demo.json,lab.json}/items/{flask,condenser,beaker,waste,jar,acid}/volume_ml",
-				"benches/{demo.json,lab.json}/items/{jar,acid}/contents/**",
-				"benches/lab.json/goals/**"
+				"benches/{demo.json,lab.json,free_lab.json}/items/{flask,condenser,beaker,waste,jar,acid}/volume_ml",
+				"benches/{demo.json,lab.json,free_lab.json}/items/{jar,acid}/contents/**",
+				"benches/{lab.json,free_lab.json}/goals/**"
 			],
 			"design": "the bench: its grid, its room, where each thing stands, the vessels' capacities, what the demo starts with, its goals"
 		},
@@ -684,7 +684,7 @@
 			"doc": ["Glass and stoppers under pressure"]
 		},
 		{
-			"data": ["benches/lab.json/items/stopper/{hold_n,wall_g,loss}"],
+			"data": ["benches/{lab.json,free_lab.json}/items/stopper/{hold_n,wall_g,loss}"],
 			"calibrated": "a rubber stopper (Stage 28): the force its friction on the glass holds it in by, over its neck's bore, is the overpressure that pushes it out; dry rubber on a barrel holds about 10 N (a syringe's stopper), one pushed into a neck by hand more: 30 N, about +37 kPa in the flask's neck; its rubber's mass, a No. 6 stopper's", "licence": "facts",
 			"doc": ["Glass and stoppers under pressure"]
 		},
@@ -850,10 +850,11 @@
 		{"data": ["optics/media.json/media/{silver_chloride,barium_sulfate,barium_carbonate,calcium_carbonate,gypsum,calcium_hydroxide,magnesium_hydroxide,zinc_hydroxide,aluminium_hydroxide,quartz}/base"], "design": "a white precipitate, a white crystalline powder's reflectance 0.85 (Stage 76; Stage 727: washed white sand, pure quartz, as one)"},
 		{"data": ["optics/media.json/media/{iron_ii_hydroxide,iron_iii_hydroxide,cobalt_hydroxide,silver_oxide}/**"], "calibrated": "searched and not found measured: each a shape placed so the precipitate is its colour as described (iron(II) hydroxide a greenish white, iron(III) hydroxide a rust brown, sRGB about 139, 79, 45 in D65; cobalt hydroxide a rose pink, 221, 170, 166; silver oxide a dark brown, 75, 65, 57) (Stage 76)", "licence": "own", "doc": ["Metals and precipitates (Stage 76)", "not found measured"]},
 		{"data": ["optics/phenolphthalein_dianion.csv", "optics/bromothymol_blue_yellow.csv", "optics/bromothymol_blue_blue.csv", "optics/methyl_red_acid.csv", "optics/methyl_red_base.csv"], "measured": "read from published plots (Tamura et al. 1996 Fig. 1; Hoang et al. 2026 Fig. 2(d) scaled to the IChO 2017 absorptivities; Tobey 1958 Fig. 2), each file's header saying how; nought past each plot's end (Stage 64)", "licence": "asks", "doc": ["Indicators (Stage 64)", "read from published plots"], "tests": ["measured: the indicators' forms absorb at their measured peaks"]},
-		{"data": ["benches/lab.json/items/{hydrochloric,hydroxide,vinegar,ammonia,phenolphthalein,bromothymol,methyl_red,khp,soda,bicarbonate,salt,acetate,ammonium}/**"], "design": "the free lab's reagents (Stage 64): stock solutions at a teaching lab's strengths, the indicators at the European Pharmacopoeia's 0.05 % (phenolphthalein's in water at its solubility, 400 mg/L, where the Pharmacopoeia's is in ethanol), 20 g of each salt"},
-		{"data": ["benches/lab.json/items/{silver_nitrate,barium_chloride,calcium_chloride,magnesium_sulfate,iron_iii_chloride,iron_ii_sulfate,zinc_sulfate,aluminium_chloride,cobalt_chloride,limewater,chalk}/**"], "design": "the free lab's reagents (Stage 76): 0.1 M stock solutions of the new metals' salts (0.025 mol in about 250 g of water), limewater as water over an excess of calcium hydroxide, chalk as a powder of calcium carbonate; the bottles' glass as the free lab's"},
-		{"data": ["benches/lab.json/items/{thiocyanate,chromate,dichromate,ammonia_strong,hydrochloric_strong,hydroxide_strong,edta,buffer_10,eriochrome}/**"], "design": "the free lab's reagents (Stage 81): 0.1 M potassium thiocyanate, chromate and dichromate (0.025 mol in about 250 g of water); a teaching lab's 6 M ammonia (1.5 mol in 230 g), concentrated hydrochloric acid (4 mol in 250 g of water, 16 mol/kg, about 12 M) and 2 M sodium hydroxide; 0.0100 M disodium EDTA, the titrant for water's hardness; an ammonia buffer of pH 10 (1 M ammonia, 0.18 M ammonium chloride); Eriochrome Black T at 0.002 M in water (a few drops to a titration)"},
-		{"data": ["benches/lab.json/items/{sodium_chloride,potassium_chloride,lithium_chloride,strontium_chloride,copper_sulfate}/**"], "design": "the flame tests' solutions (Stage 82): 0.1 M sodium, potassium, lithium and strontium chlorides and copper(II) sulfate, 0.0025 mol in 25 g of water, in 50 mL beakers"},
+		{"data": ["benches/{lab.json,free_lab.json}/items/{hydrochloric,hydroxide,vinegar,ammonia,phenolphthalein,bromothymol,methyl_red,khp,soda,bicarbonate,salt,acetate,ammonium}/**"], "design": "the free lab's reagents (Stage 64): stock solutions at a teaching lab's strengths, the indicators at the European Pharmacopoeia's 0.05 % (phenolphthalein's in water at its solubility, 400 mg/L, where the Pharmacopoeia's is in ethanol), 20 g of each salt"},
+		{"data": ["benches/{lab.json,free_lab.json}/items/{silver_nitrate,barium_chloride,calcium_chloride,magnesium_sulfate,iron_iii_chloride,iron_ii_sulfate,zinc_sulfate,aluminium_chloride,cobalt_chloride,limewater,chalk}/**"], "design": "the free lab's reagents (Stage 76): 0.1 M stock solutions of the new metals' salts (0.025 mol in about 250 g of water), limewater as water over an excess of calcium hydroxide, chalk as a powder of calcium carbonate; the bottles' glass as the free lab's"},
+		{"data": ["benches/{lab.json,free_lab.json}/items/{thiocyanate,chromate,dichromate,ammonia_strong,hydrochloric_strong,hydroxide_strong,edta,buffer_10,eriochrome}/**"], "design": "the free lab's reagents (Stage 81): 0.1 M potassium thiocyanate, chromate and dichromate (0.025 mol in about 250 g of water); a teaching lab's 6 M ammonia (1.5 mol in 230 g), concentrated hydrochloric acid (4 mol in 250 g of water, 16 mol/kg, about 12 M) and 2 M sodium hydroxide; 0.0100 M disodium EDTA, the titrant for water's hardness; an ammonia buffer of pH 10 (1 M ammonia, 0.18 M ammonium chloride); Eriochrome Black T at 0.002 M in water (a few drops to a titration)"},
+		{"data": ["benches/{lab.json,free_lab.json}/items/{sodium_chloride,potassium_chloride,lithium_chloride,strontium_chloride,copper_sulfate}/**"], "design": "the flame tests' solutions (Stage 82): 0.1 M sodium, potassium, lithium and strontium chlorides and copper(II) sulfate, 0.0025 mol in 25 g of water, in 50 mL beakers"},
+		{"data": ["benches/free_lab.json/items/water/**"], "design": "the free lab's water (Stage 1033): a 500 mL bottle of 450 g, as the experiments' benches give one"},
 		{"data": ["instruments.json/hand_force_n"], "measured": "the most a hand pushes a plunger with (Stage 79): the average maximum force of a thumb on a plunger, the index and middle fingers on the barrel's flange, 79.8 N (males 95.4 N, females 64.1 N): Astin, Finger Force Capability (MS thesis, Virginia Tech, 1999), as Vo et al. give it (J. Med. Eng. 2016, The Biomechanics and Optimization of the Needle-Syringe System for Injecting Triamcinolone Acetonide into Keloids), quoted in US 11007299 B2; a pull taken as the push", "licence": "facts", "doc": ["The gas syringe (Stage 79)", "Astin"], "tests": ["syringe lab: a hand pushes with at most its force: held toward nothing, the capped syringe stops where its air holds the hand (Stage 79)"]},
 		{"data": ["glassware.json/kinds/gas_syringe/sizes/#/{cone_mm,diameter_mm,graduation_ml,height_mm,marks_ml,ml,nozzle_bore_mm,nozzle_diameter_mm,nozzle_mm,scale_mm}", "glassware.json/kinds/gas_syringe/{floor_per_wall,pour_ml_s,cap_bore_mm,burst_kpa}"], "design": "a ground-glass gas syringe of 100 mL in 1 mL (Stage 79): its bore the one that puts 100 mL over a 120 mm scale (32.6 mm), its body 37 mm across (a 40 mm body's as sold, no bore published), a 10 mm nozzle 4 mm across at its foot under a 2 mm cone; its pour, cap and glass as a bottle's"},
 		{"data": ["glassware.json/kinds/gas_syringe/plunger/*"], "design": "its plunger (Stage 79): ground glass, its friction 0.3 N (it moves under a light touch, as a gas syringe's must for gas-law readings: a plunger held off by its friction reads a band of 0.36 kPa about the room's; no measured value found), its drag 20 N s/m (a free plunger on 100 mL of air settles in a few hundredths of a second), its length and handle as drawn; its lock's clamp holds 300 N, more than a hand pushes and less than its glass bears"},
