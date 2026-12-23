@@ -22,6 +22,13 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1009.1 (2026-12-23, Stage 1002; the flame store is checked, not remembered)
+
+- `docs/TDD_1002_THE_STORE_IS_CHECKED.md`. Tooling only: no behaviour of the lab and no record moves.
+- Main's Windows build was cut at 100 minutes: the flames it takes ready made had been dropped from their store, and this
+  Mac's note still called them shared. A gate now looks for them there and shares them again; older branches' tools can no
+  longer empty the store.
+
 ## 0.1009.0 (2026-12-23, Stage 1009; the target written down, and make efficiency)
 
 - `docs/TDD_1009_THE_TARGET.md`. Tooling only: no behaviour of the lab and no record moves.
