@@ -532,3 +532,51 @@ TEST_CASE("walls: an unstable plate's Nusselt number rises with Ra, continuous w
 		MESSAGE("Pr " << pr << ": at Nu 10 " << at_10 << " of 8.37a's, at Ra 1e7 " << at_top);
 	}
 }
+
+TEST_CASE("foam: on the screen a soap's foam is the top of its contents, white, as deep as the foam; under it nothing changes (Stage 881)") {
+	lab::OpticsRoom room;
+	room.w = room.h = 1000;
+	room.bench = 0.7305;
+	room.elsewhere = 0.02;
+	room.refraction = false;
+	// 150 mL of water in a 250 mL beaker drawn 90 by 112.5 (0.085 cm a pixel up it), its floor at y 212.5, its surface
+	// 4.5 cm up (y 159); 70 mL of it foam, its foot 2 cm under its surface (y 183)
+	lab::ItemView v;
+	v.id = "beaker";
+	v.kind = "vessel";
+	v.glassware = "beaker";
+	v.nominal_ml = v.volume_ml = 250.0;
+	v.celsius = 100.0;
+	v.liquid_ml = v.condensed_ml = 150.0;
+	lab::SubstanceView water;
+	water.species = "water";
+	water.phase = 'l';
+	water.mol = 8.3;
+	water.g = 150.0;
+	v.contents = { water };
+	const auto scene_of = [&](const lab::ItemView &item, lab::OpticsScene &scene) {
+		lab::optics_compose(scene, room, { lab::OpticsBody{ &item, 100, 100, 90, 112.5f } });
+		REQUIRE(lab::check_O1(scene) == "");
+	};
+	lab::OpticsScene plain, foamy;
+	scene_of(v, plain);
+	lab::ItemView f = v;
+	f.foam_ml = 70.0;
+	scene_of(f, foamy);
+	const int x = 145, in_foam = 170, under = 200, over = 150;
+	const lab::CieLab plain_foam = colour_at(plain, x, in_foam), foam = colour_at(foamy, x, in_foam);
+	MESSAGE("L* in its foam " << plain_foam.l << " -> " << foam.l << ", a* " << foam.a << ", b* " << foam.b);
+	CHECK(foam.l > plain_foam.l + 5.0); // its bubbles turn the room's light back
+	CHECK(std::fabs(foam.a) < 1.5); // white, not tinted
+	CHECK(std::fabs(foam.b) < 1.5);
+	CHECK(std::fabs(colour_at(foamy, x, under).l - colour_at(plain, x, under).l) < 0.05); // under its foot, nothing
+	CHECK(std::fabs(colour_at(foamy, x, over).l - colour_at(plain, x, over).l) < 0.05); // nor over its surface
+	CHECK(lab::check_O2(foamy, x, in_foam) == "");
+	CHECK(lab::check_O2(foamy, x, under) == "");
+	// what the scene gives the pass: its plume's extinction (times 1 - g) from its foot up
+	const float *plume = &foamy.table[static_cast<size_t>(lab::optics_layout::HEADER_VECS + 8) * 4];
+	CHECK(plume[0] > 1.0f);
+	CHECK(plume[3] > 1.5f);
+	CHECK(plume[3] < 3.0f);
+	CHECK(plain.table[static_cast<size_t>(lab::optics_layout::HEADER_VECS + 8) * 4] == 0.0f);
+}
