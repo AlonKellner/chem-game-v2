@@ -22,6 +22,11 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.904.1 (2026-12-23, Stage 899; a tooling change's gate leaves main the tests earlier lands left)
+
+- `docs/TDD_899_THE_CHANGE_ALONE.md`. Tooling only: no behaviour of the lab and no record moves.
+- A gate whose tree differs from main's in nothing of the game no longer runs the long tests main has yet to run.
+
 ## 0.904.0 (2026-12-23, Stage 904; a lone branch's train failed on a golden entry whose records come out the same is not run again)
 
 - `docs/TDD_904_SAME_RECORDS_NOT_AGAIN.md`. Tooling only: no behaviour of the lab and no record moves.
