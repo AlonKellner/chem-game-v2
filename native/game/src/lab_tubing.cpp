@@ -28,7 +28,10 @@ auto Lab::Impl::standing() const -> std::vector<tubing::Standing> {
 			before += items[j].stands_in == x.stands_in && items[j].place == Place::In && !items[j].retired ? 1 : 0;
 		}
 		const double share = before == 0 ? 0.28 : before == 1 ? 0.72 : 0.5;
-		const double base = static_cast<double>(rows - (o.row + o.h)) * square + (g != nullptr ? g->floor : 0.0);
+		double base = static_cast<double>(rows - (o.row + o.h)) * square + (g != nullptr ? g->floor : 0.0);
+		if (lift_of(x) > 0.0) {
+			base += lift_of(x); // (Stage 900: held over its floor)
+		}
 		return std::pair<double, double>{ (static_cast<double>(o.col) + share * static_cast<double>(o.w)) * square, base };
 	};
 	for (size_t k = 0; k < items.size(); ++k) {

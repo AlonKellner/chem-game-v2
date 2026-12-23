@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.949.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.972.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1872,6 +1872,46 @@ partition's length that chord (`split_chord`).
   53's). The lab's `divider {vessel, on}` sets one down a vessel's middle (splitting it in halves) or lifts it; the
   selected vessel's button, "divider" or "lift divider"; a bench's `"sides": {..., "divider": true}`; a tutorial's
   check `divided`.
+- **A membrane** (Stage 785, `docs/TDD_785_MEMBRANE.md`; R-Y1 T-Y1-3, the user's first-year osmosis and dialysis): a
+  divider that passes water by its chemical potential (`CellMeta::Divider::water_permeability`, L_p, m s⁻¹ Pa⁻¹; nought, a
+  porous divider). Kedem and Katchalsky's J_v = L_p (ΔP − σΔΠ), written as an affinity: at each height where both sides
+  hold liquid, L_p (Δp + (RT / V̄_w) Δln a_w) (`membrane_drive`), Δp the two sides' heads there (their own surfaces, the
+  vessel's field), a_w each side's layer's own (its activity, Pitzer's for the salts), water alone moved from the higher
+  potential's layer to the lower's: it never runs up its potential, so its entropy made is never below nought. The levels
+  either side are free (no levelling, no exchange by height): water runs to the side with more dissolved until the head
+  it stands to is the osmotic pressure. At most half the way to one potential in a step (the heads' stiffness, ρa over
+  each side's area, and the activities', RT/V̄_w² their osmotic moles over their water's square), never past the
+  receiving side's room, nor more of a layer's water than `ACROSS_AT_MOST`. What is dissolved crosses its slab as the
+  porous divider's (thickness × formation at its own D: the solution-diffusion model's B = D / slab), save what is
+  heavier than `holds_above_g` (g/mol, a dialysis membrane's cut-off), held back whole; `reflection` (σ) is the share of
+  a crossing solute's osmotic pressure that drives water (held ones' whole). Membranes are data (`data/walls.json`
+  `membranes`): `bw30`, a polyamide reverse-osmosis membrane from its maker's sheet (3.34 L m⁻² h⁻¹ bar⁻¹, 99.5 % of
+  its salt held at 2,000 ppm and 15.5 bar). A bench's `"sides": {..., "membrane": "bw30"}`, the lab's `divider {vessel,
+  on, membrane}`; the knob `mixing.osmosis` (M13) off: no water crosses by its potential, the membrane a porous divider.
+  Rigid and flat (§20).
+- **A membrane's own solutes** (Stage 882, `docs/TDD_882_MEMBRANE_SOLUTES.md`; T-Y1-3, the inbox's q518): Kedem
+  and Katchalsky in full. A membrane may list solutes (`CellMeta::Divider::solutes`: a species, its σ and its permeability
+  P_s = ωRT, m/s). A listed solute crosses at its own P_s, J_s = P_s Δc over the two layers' facing area (at most half
+  the way to one concentration a step), not at its D over the slab; drives the water at its own σ (the water's σ the
+  solutes' each weighted by its difference across, Σσ_i Δc_i / Σ Δc_i; alike on both sides, by its amount); and every
+  crossing solute is carried with the water at 1 − σ at the two layers' mean concentration ((1 − σ) c̄ J_v). A held
+  one's σ is 1, an unlisted crossing one's the membrane's own. `visking` (regenerated cellulose dialysis tubing):
+  Ginzburg and Katchalsky's L_p and sucrose's σ 0.163 and ω (docs/DATA_SOURCES.md, Membranes (Stage 882)), so sucrose
+  leaks: the water it draws rises and then falls back as it comes to either side alike. P_s held at 25 °C's (§20).
+- **A membrane between two vessels** (Stage 900, `docs/TDD_900_MEMBRANE_BETWEEN_VESSELS.md`; T-Y1-3, the inbox's
+  request 541): a vessel's mouth (its open floor, a thistle funnel's bell) tied over with a membrane and stood in another
+  vessel's liquid (`CellMeta::Mouth` on its top: the vessel it stands in, the mouth's height there and its area, and the
+  membrane's terms, those of a divider) joins the two columns by membrane edges (`LinkKind::Membrane`), kept as either's
+  layers change. Each step (after the sides, held off with the column's process) the mouth's facing pair crosses by the
+  split vessel's same law (`native/core/src/membrane.cpp`): the inner's lowest liquid layer and the outer's layer at the
+  mouth's height; the pressure across, the outer's head from its surface down to the mouth less the inner's from its
+  surface to its floor, each by its own field (and each top's gas pressure where it is sealed); the water's stiffness
+  from each column's area at its surface; the solutes each at its own σ and P_s. So a thistle funnel of sugar solution,
+  tied with Visking and stood in water, draws water up its stem until its head stands against the osmotic pressure, then
+  lets it fall back as the sugar leaks (`data/benches/osmosis.json`). Each column is weighed with its floor where it
+  stands. M13 off: the solution crosses whole by the heads (the porous limit). No heat crosses the membrane (§20).
+  In the lab: `{"do": "tie", "item": ID, "membrane": NAME}` and `untie`; `stand` takes `at_mm`, the mouth's height
+  over the outer's floor (a tied vessel 10 mm by default); a tied vessel is refused a divider, a cap and pours.
 - **In the lab**: a vessel's layers are both sides' (its whole, its fill, its contents); its view lists its left's in
   `layers` and its right's in `layers_right`, each from the film down, and `split` (the left's share); a burner heats
   each side's lowest layer through its share of the floor, each ring meets each side's layers on its arc of the wall;
@@ -1992,7 +2032,9 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   square metre of the solid's surface, in moles of the reaction (Stage 23):
   - **at the surface**, `s = k(T) · m_driver^q · f(A)`, with `k` in mol/m²/s and `q` the driver's
     order (`"driver_order"`, 1 unless the data says otherwise: ½ for copper oxide in sulfuric
-    acid);
+    acid, and for magnesium oxide in hydrochloric acid (Stage 786, `docs/TDD_786_MGO_IN_ACID.md`: Segall, Smart and
+    Turner's 1.2e-4 mol/m²/s at pH 1 and 30 °C, 57 kJ/mol; in water, its hydrogen ions a ten-millionth, it barely
+    goes));
   - **by transport** through the liquid, to the surface or away from it,
     `t = (Sh · D / d) · |C − C_eq| / ν`: `D` the carried species' diffusion coefficient, `d` the
     particles' diameter, `C` its concentration (mol per m³ of the solvent), `ν` its coefficient
@@ -7673,6 +7715,23 @@ on the bench, in a flask's neck, in a bath, on a balance or over a burner. In a 
 step asks for the menu. Dragging is for wires, sensing,
 sliders and the selection's rectangle: a drag over an item moves nothing.
 
+**What the pair can do** (Stage 738; the user, 2026-12-22, R-UI-8). One rule (`lab::actions`) lists everything a thing
+in hand can do with what it is over, the first what a plain drop does: for a vessel over a vessel, pour, pour gently, tip
+each solid, to the mark, a salt bridge, stand it in, on its mouth or a tube to it, upside down; otherwise the one the
+table below gives (heat, onto, sample, fill, deliver, load, a flame test, attach). Carried over an element it can do
+something with and rested there a third of a second (passed over on the way to another, none), the pair's chips are
+**held in space in a ring about the element** (the user, 2026-12-22, inbox request 354: "widgets held in space, designed to
+stay put as long as I am in the area ... in a circle around the target object"): each chip as wide as its words, at its
+own angle about the element's middle, clear of it and of each other, a thin line from each to it; the amount and the
+slider in a header over it (under it at the screen's top; near the screen's foot, the header tops an arc over it). They stay while the pointer is anywhere in their zone (the
+element, the ring, the header and the ways between them, with 40 px more): moving toward a chip never closes them. They
+go as the pointer leaves the zone, at Escape (the thing still in hand), or at a choice (not in a guided step, whose card
+names its gestures: there the right button pins them, Stage 691). A click on a chip does all of it at once; a press held
+on one that goes on at a rate (a pour) past 0.35 s is a hand's pour into it, counted as it goes, stopped as it is let
+go. Never refused: where it may not do what is hoped (more than the vessel holds), its chip is outlined and says why. The
+right button pins the same chips (its slider at 50 mL, as before); the keys' Shift+Enter is the right button; the element
+tree names each chip `panel:<name>`, so every player reaches what the rule gives.
+
 | Gesture | Command |
 |---|---|
 | carry an item to a free cell of the bench | `place` |
@@ -7685,7 +7744,7 @@ sliders and the selection's rectangle: a drag over an item moves nothing.
 | carry a balloon, a condenser or a stopper onto a vessel | `attach` (a stopper: into its neck, sealing it; Stage 28) |
 | drag a line from the end of a condenser's outlet to a vessel (Stage 34: as a wire from a part's port; to another vessel, it is moved; let go on nothing, it comes off; Stage 278: or click the outlet, then click where it ends) | `under`, after `undrain` where it ran into another; `undrain` |
 | carry a vessel over another vessel: the left button | a held pour: `hold`, then `pour` with the tilt's `rate` while held; let go, `unpour` |
-| carry a vessel over another vessel: the right button | the full menu: a slider for how much liquid, `pour`; a button for each solid, `tip`; upside down with a cap, `invert` |
+| carry a vessel over another vessel: the right button (Stage 738: or a press on the chips shown beside it) | the full menu as chips beside it: a slider for how much liquid, `pour`; a button for each solid, `tip`; upside down with a cap, `invert` |
 | take a viewer's probe up from where it is (a click: in hand until the next press; or pressed and dragged: where the button is let go), Stage 42 | while it is carried it reads where it is, at every frame (a sweep of every nanometre first); let go on an item or a part, `probe` `on` it at that place of it; on the viewer's own screen, `on` the viewer; on the rest of the viewer, home; on the room, `probe` `at`; Escape puts it back where it was |
 | the readout's "probe home", the viewer chosen (Stage 42) | `probe` (back in its holder) |
 | the wheel or a pinch over the bench; two fingers or the middle button held; Home, Ctrl/Cmd+0 or the view's "fit"; the view's "whole" (Stage 42; Stage 290) | the room's view (below): zoomed about the pointer, a quarter a notch, 1× to 16×; moved; the experiment's first view again; all of it again |
@@ -9536,6 +9595,7 @@ lets no water out, a pump with no losses, glass that never bursts.
   | `mixing.parting` | M10 | (Stage 560; in the textbook preset) two liquids that do not mix part at once, shaken or not (§6, Drops; the cell's ideal limit `parting`, §4.7) |
   | `mixing.soap` | M11 | (Stage 605; in the textbook preset) a soap in the water lowers no tension between two liquids and keeps no drops apart: an emulsion parts as it would with none (§6, Drops, Soap; the cell's ideal limit `soap`, §4.7) |
   | `mixing.blend` | M12 | (Stage 697; in the textbook preset) stirring mixes a column at once as far as its work pays, as before Stage 697: no blend time (§6, Blending; the cell's ideal limit `blended`, §4.7) |
+  | `mixing.osmosis` | M13 | (Stage 785) a membrane passes no water by its chemical potential: its two sides' liquids level across it as across a porous divider (§6, Side by side, A membrane) |
   | `kinetics.sizes` | K7 | (Stage 509; in the textbook preset) a solid's grains all at their mean size (§9, Sizes; the cell's ideal limit `sizes`, §4.7): turned off, the sizes there are made one; on again, sizes part from then on |
   | `piston.losses` | W1 | (Stage 402) its plunger frictionless, its drag a thousandth of its glass's: a hand's push or pull reversible (its work the gas's and the room's alone, a few parts in 1e4 more at a hand's pace), and a plunger let go stands where its gas is at the room's pressure; not isothermal (with H6 too, Boyle's law) |
   | `conductivity.onsager` | S5 | (Stage 402; group "model" by its letter, a vessel's) its liquid conducting at Kohlrausch's limit, each ion at its own limiting conductivity: no relaxation, no electrophoresis (§10), its meter's reading and a circuit's current through it alike (the cell's ideal limit `kohlrausch`, §4.7) |
@@ -10166,6 +10226,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | B1 | A vessel's bubbles lie in its liquid: they end from its floor to its surface, their extinction and holdup are no less than nothing and the holdup under one, and the heat its steam bubbles take is no more than its floor took (Stage 45) | exact | 45 |
 | L1 | A vessel's column holds together: the layers in use are one run under its top (each side's, Stage 112) (nothing under an empty layer), its top is no larger than the vessel, and the column holds no more than fits in it, each layer's at its temperature (Stage 47; 67) | exact | 47, 67 |
 | L2 | A vessel split side by side is a left and a right column under its one top, every layer of each on its column's side at its share, the two shares the whole; neither side holds more than its share of the vessel while the other holds anything; a side edge joins two layers of one vessel on its two sides (Stage 112) | exact | 112 |
+| L3 | A column's mouth set in another's liquid is into another vessel's top, neither split nor frozen, at a height within it, its area and its membrane's L_p above nought; an open membrane edge joins a cell of such a mouth's column to a cell of the column it stands in, liquid alone, never a column's edge or a side's (Stage 900) | exact | 900 |
 | H3 | A liquid's surface does not jump (Stage 165; `lab/surface.hpp`, `lab/contents.hpp`; R-LIQ-8). As a vessel fills, a hundredth of its volume at a step, where its surface stands at its middle and at its edge and how far it reaches each move by no more than half again what a level surface's moves and a little (0.01 cm, 0.02 cm, 0.04 cm and a hundredth of its reach); a pool comes to its floor's end and goes over to the level surface with no step (Stage 215: upright, one surface whose foot slides along the glass, as a round-bottomed flask, a test tube and a beaker fill from a drop: each step within half again what a level surface's middle and its cut's half width move, and a little); as a vessel turns, 0.004 rad at a step, each end's edge moves by under 0.02 cm. For water, mercury and a liquid that spreads | as stated | 165 |
 | H4 | A block is held where it froze until it melts (Stage 661; §11 "A block melts from its faces"; `lab::check_H4`). Between two views of a vessel, a block is off its floor only once it has let go of its glass, and it lets go only in a step where its solid fell with liquid beside it; the self-test corrupts each | exact | 661 |
 | H2 | A pile is no steeper than the angle of repose and stands on its flat section; a vortex is no wider than the liquid's surface and no deeper than the liquid under its middle (Stage 30) | exact | 30 |
@@ -10487,6 +10548,9 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 572) Starch is its amylose alone, a segment of 8 glucose units holding one I2 by Khan's constants: its amylopectin (some 78 % of potato starch, red-violet with iodine and some twenty times less avid) is left out; it holds I2 whether iodide is there or not (really triiodide, more firmly) and lets it go at once; dried out it stays as it was dissolved; it does not diffuse | A strong iodine solution's starch gives up its iodine to thiosulfate at once, where a lab's does so slowly (so starch is put in near the end point); a starch solution's blue a little bluer than a whole starch's (its peak 620 nm, potato starch's 571) |
 | (Stage 605) A soap between two liquids: micelles are only where the laws put them, past the critical micelle concentration, holding nothing and scattering nothing; what the boundary adsorbs takes nothing from the water; its tension is Szyszkowski's at once, never under 0.1 mN/m; a film's charge is held fixed as two drops near (DLVO's weak overlap, no hydration nor steric force), its zeta potential the surface's own; the cream holds by one length, L = 0.4986 um, calibrated to one measured pressure; one soap a column, the first its water holds; the Krafft point is not modelled | A tube's cream holds or breaks at a pressing within a factor of about two of a real one's (the measured span is 0.1 to 0.4 Pa m); a soap below its Krafft point (about 16 C) still lowers the tension; drops in a very dilute soap stay apart a little longer than real ones, which take what their boundary adsorbs from it |
 | (Stage 605) Sodium dodecyl sulfate's data: its ion's enthalpy of formation is dodecanol's and the hydrogen sulfate ion's, less water's, and its entropy is set by its measured solubility at 20 C; the solid's heat capacity and entropy are estimates; it dissolves and crystallises at the soluble salts' surface rates | Its heat of solution is about nought, and its solubility follows the right one at 20 C only: hot or cold it may be some tens of per cent off; it dissolves at a common salt's pace |
+| (Stage 786) Magnesium oxide dissolves in acid at one powder's rate per area: Segall, Smart and Turner's at pH 1 and 30 C, half order in the hydrogen ions, 57 kJ/mol, read second-hand; the grains' area is geometric, from the table's 10 um | Real MgO's rate depends on how it was burned: light-burned powder has tens of m2/g and goes in a minute or two, dead-burned periclase is slower by orders and its order in strong acid falls below nought (Raschman and Fedorockova); its slow hydration to Mg(OH)2 in water goes only by the acid's path here |
 | (Stage 727) Sand is pure quartz, and inert: no reaction is listed for it, in water, acids or bases at a bench's temperatures | Real quartz dissolves a little in water (some 6 mg/kg as silicic acid at 25 C, more hot) and slowly in hot strong bases; real sand often carries an iron oxide coat (its yellow) and other minerals |
 | (Stage 813) A mouth's gas at a point is the mean plume's or the room's dispersal's share, whichever is larger, in the bench's front plane: no puffs, no depth across the bench, a tipped vessel's and a tube's gas not placed (counted only in the room's mean), and a draught that carries it nowhere in particular | A reading near a mouth is steadier than a nose finds it (a plume's puffs come and go); gas poured from a tipped vessel smells only once it is in the room's air |
 | (Stage 813) A mixture smells by one rule (mixture.py's: intensity from each odour activity value, the strongest overshadowing the character, a p-norm of intensities), an assumption no public model of unequal mixtures supports or refutes; irritation only as a row's flag, with no irritation thresholds | Mixtures whose parts mask or enhance each other are not; an irritant is shown at any strength it is smelled at |
+| (Stage 785) A membrane between a split vessel's sides is rigid and flat down the vessel's middle: it neither stretches nor bulges under the head across it; one reflection coefficient for every solute that crosses it but those it lists (Stage 882: each its own, its permeability held at 25 C's), every unlisted solute through its one slab at its own D; no unstirred layers beside it (concentration polarisation) but what the sides' own layers hold | A real membrane under some tens of centimetres of head bulges a little (a dialysis bag swells markedly); each solute's sigma is its own (Ginzburg and Katchalsky's for urea, glucose and sucrose differ); the unstirred layers either side slow a real osmometer's rate by some tens of per cent (polarisation: the BW30's calibration carries its element's mean) |
+| (Stage 900) A membrane between two vessels crosses at one facing pair: the inner's lowest liquid layer and the outer's layer at the mouth's height, the mouth's area flat across the inner's floor; no heat crosses it, and the outer's own layers beside the mouth feel it only through that one | A real thistle funnel's membrane is a little bag, bulging under the head; it meets the outer's liquid over its whole face and conducts heat (a few W/(m2 K) across a wet film); the unstirred layers either side slow its rate by some tens of per cent |
