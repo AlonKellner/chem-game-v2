@@ -175,12 +175,12 @@ def sanitizer_share(n, least, since_s, shard_s, every=None):
 def sanitizer_due(api, now=None, runs_most=10):
     """(Stage 642) (seconds since main's sanitizers last finished, the mean of that run's shards' seconds), from
     verify-main's newest runs whose `asan (full) / verdict` passed or failed (a run that skipped them, a cancelled one:
-    passed over); None where none of the newest RUNS_MOST has."""
+    passed over). (Stage 853) RUNS_MOST of those that ended by themselves are looked in: the ones cancelled while they
+    waited behind a run count for none (2026-12-22: 33 of them in a row hid that none had finished for 13 hours, and
+    three shards were given). Cancelled ones alone: later than any time; none at all: None."""
     now = time.time() if now is None else now
-    runs = api("actions/workflows/verify-main.yml/runs?status=completed&per_page=20").get("workflow_runs", [])
-    for r in runs[:runs_most]:
-        if r.get("conclusion") not in ("success", "failure"):
-            continue
+    runs = api("actions/workflows/verify-main.yml/runs?status=completed&per_page=100").get("workflow_runs", [])
+    for r in [r for r in runs if r.get("conclusion") in ("success", "failure")][:runs_most]:
         jobs = api(f"actions/runs/{r['id']}/jobs?per_page=100").get("jobs", [])
         verdict = next((j for j in jobs if j.get("name") == VERIFY_VERDICT and j.get("conclusion") in ("success", "failure")
                         and j.get("completed_at")), None)
@@ -190,7 +190,7 @@ def sanitizer_due(api, now=None, runs_most=10):
                  if (j.get("name") or "").startswith(VERIFY_SHARD) and j.get("conclusion") in ("success", "failure")
                  and j.get("started_at") and j.get("completed_at")]
         return now - stamp(verdict["completed_at"]), (sum(spans) / len(spans) if spans else None)
-    return None
+    return (float("inf"), None) if any(r.get("conclusion") == "cancelled" for r in runs) else None
 
 
 def stamp(iso):
@@ -2110,6 +2110,13 @@ def self_test_642():
         return jobs[int(path.split("/")[2])]
     assert sanitizer_due(api, now=t0 + h) == (h, 0.75 * h)
     assert sanitizer_due(lambda p: {"workflow_runs": []} if "workflows" in p else {"jobs": []}, now=t0) is None
+    # (Stage 853) thirty-three cancelled while they waited hide neither the run that finished nor that none did
+    runs["workflow_runs"] = [{"id": 100 + k, "conclusion": "cancelled"} for k in range(33)] + runs["workflow_runs"]
+    assert sanitizer_due(api, now=t0 + 13 * h) == (13 * h, 0.75 * h)
+    late = lambda: sanitizer_due(api, now=t0 + 13 * h)
+    assert parallel_of("asan", "refs/heads/main", 10, train=lambda: True, held=lambda: (34, {}), due=late) == 10
+    runs["workflow_runs"] = runs["workflow_runs"][:33]
+    assert sanitizer_due(api, now=t0) == (float("inf"), None) and sanitizer_share(10, 3, float("inf"), None)[0] == 10
 
 
 def self_test_384():
