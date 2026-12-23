@@ -57,9 +57,13 @@ def approvals_of(branch):
 
 
 def self_tests(files, cwd=None, run=None):
-    """(ok, said): each changed tool with a --self-test run (SELF_TEST_S at most each)."""
-    tools = [f for f in files if f.startswith("tools/") and f.endswith(".py") and os.path.exists(os.path.join(cwd or ROOT, f))
-             and "--self-test" in open(os.path.join(cwd or ROOT, f)).read()]
+    """(ok, said): each changed tool's --self-test run (SELF_TEST_S at most each). (The inbox, q850) a changed tool with
+    no self-test fails the check, so (c) never passes for want of one."""
+    here = [f for f in files if f.startswith("tools/") and f.endswith((".py", ".sh")) and os.path.exists(os.path.join(cwd or ROOT, f))]
+    none = [f for f in here if "--self-test" not in open(os.path.join(cwd or ROOT, f)).read()]
+    if none:
+        return False, "changed tools without a self-test: " + ", ".join(none)
+    tools = here
     if run is None:
         def run(f):
             try:
@@ -170,8 +174,11 @@ def self_test():
         os.makedirs(os.path.join(d, "tools"))
         open(os.path.join(d, "tools", "a.py"), "w").write("# --self-test\n")
         open(os.path.join(d, "tools", "b.py"), "w").write("# none\n")
-        got = self_tests(["tools/a.py", "tools/b.py", "docs/x.md"], d, run=lambda f: 0)
+        got = self_tests(["tools/a.py", "docs/x.md", "tools/gone.py"], d, run=lambda f: 0)
         assert got == (True, "self-tests passed: tools/a.py"), got
+        got = self_tests(["tools/a.py", "tools/b.py"], d, run=lambda f: 0)
+        assert got == (False, "changed tools without a self-test: tools/b.py"), got
+        assert "(c) changed tools without" in judge(e, ["tools/b.py"], [], tests=lambda: self_tests(["tools/b.py"], d, run=lambda f: 0))[1]
         assert not self_tests(["tools/a.py"], d, run=lambda f: "timed out")[0]
         os.environ["CHEM_INBOX"] = d
         log(e, "signed", "signed by rule")

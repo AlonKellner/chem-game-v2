@@ -11,7 +11,7 @@ Signed by rule when ALL hold:
 - **(a)** The branch changes, from its merge base with main, only `tools/`, `.github/`, `docs/`, the `Makefile` and
   `CHANGELOG.md`: no game code or data.
 - **(b)** No record moved: nothing under `bench/` or `data/`, which (a) already excludes. No approvals listed by its branch.
-- **(c)** The self-test of each tool it changes that has one ran here and passed, 150 s at most each. A timeout is a
+- **(c)** The self-test of each tool it changes ran here and passed, 150 s at most each; a changed tool (`tools/*.py`, `*.sh`) with no self-test goes to the hand (the inbox, q850: never vacuous). A timeout is a
   failure.
 - **(d)** Every CI run it cites reached the goldens and passed, by Stage 1015's reading (`tools/ask_runs.py`), or it cites
   none. A run cited where the runs cannot be read is left for the hand.
