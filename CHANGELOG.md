@@ -1,13 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 718; chemsim shell)
-
-- `docs/TDD_718_CHEMSIM_SHELL.md` (T-HEAD-4, R-HEAD-1; line editing the inbox's q207 A). No behaviour of the lab and no
-  record moves.
-  - **`chemsim shell BENCH|SAVE`**: a lab kept open, commands in words one by one, `read`, `show`, `export`, `digest`,
-    `clock`, `save FILE`, `undo`; on a terminal, chemsim's own line editor: arrows, home and end, the history, Tab
-    completing commands, the lab's items and fields.
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -29,6 +21,14 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.893.9 (2026-12-22, Stage 718; chemsim shell)
+
+- `docs/TDD_718_CHEMSIM_SHELL.md` (T-HEAD-4, R-HEAD-1; line editing the inbox's q207 A). No behaviour of the lab and no
+  record moves.
+  - **`chemsim shell BENCH|SAVE`**: a lab kept open, commands in words one by one, `read`, `show`, `export`, `digest`,
+    `clock`, `save FILE`, `undo`; on a terminal, chemsim's own line editor: arrows, home and end, the history, Tab
+    completing commands, the lab's items and fields.
 
 ## 0.893.8 (2026-12-22, Stage 717; chemsim in words, and a save's state)
 
