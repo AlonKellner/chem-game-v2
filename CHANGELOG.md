@@ -22,6 +22,21 @@
     strata, its packing, the liquid in its pores and how it wet the glass), less what has gone: a tray of wet ice stays
     a wet bed seen through, not a white heap at the tip's first frame (heating_curve 4).
 
+## Unreleased (2026-12-23, Stage 922; what is read aloud is told as it settles, and is what is read)
+
+- `docs/TDD_922_TOLD_AS_IT_SETTLES.md` (GAME_SPEC §13.18, D29; Watch's find on fizz by ear, its clock running).
+  - **A focused thing's readings are told part by part**: its colour, once it settles, is told even while its temperature
+    and pH still move (nothing was said for 24 s of a reacting flask); a reading that never holds is told as it reads every
+    ten seconds.
+  - **The colour reader reads the bench alone**: a panel open over a vessel (Storage) was read and said as its colour
+    ("white, lightness 87"); and the colour last read settled is kept, and told, while it reads again.
+
+## Unreleased (2026-12-23, Stage 908; the alarms' self-test reads no real state)
+
+- `docs/TDD_908_ALARMS_ALONE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `alarms_self_test` failed on this Mac while a real pace alarm stood, and with it every tooling train checked here.
+- A pace alarm says how many lands it does not name.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -43,6 +58,113 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.918.0 (2026-12-23, Stage 918; a golden entry failed on its pace alone is not made again as a record)
+
+- `docs/TDD_918_PACE_NOT_A_RECORD.md`. Tooling only: no behaviour of the lab and no record moves.
+- Where CI's log says a golden record is the same and its pace failed, the train makes no record again (Stage 618's
+  remake is for moved records).
+
+## 0.917.0 (2026-12-23, Stage 917; a train made again once for its records stays once across a handover)
+
+- `docs/TDD_917_ONCE_ACROSS_A_HANDOVER.md`. Tooling only: no behaviour of the lab and no record moves.
+- Stage 618's "made again once" is kept on disk, so a conductor that takes over does not make the train a third time.
+
+## 0.916.3 (2026-12-23, Stage 903; a branch's gate starts from the newest trains' passes)
+
+- `docs/TDD_903_TRAINS_PASSES.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch's gate no longer runs again what a train passed at the same inputs.
+
+## 0.916.2 (2026-12-23, Stage 906; no branch on two trains at once; land-status through the hook)
+
+- `docs/TDD_906_ONE_TRAIN_A_BRANCH.md`. Tooling only: no behaviour of the lab and no record moves.
+- A stacked train's branches are held from a conductor that takes over; a passed train whose branches all landed
+  meanwhile lands nothing; the land-status target is no longer refused in the foreground.
+
+## 0.916.1 (2026-12-23, Stage 915; a branch held below is said held in the queue and its state)
+
+- `docs/TDD_915_HELD_SAID.md`. Tooling only: no behaviour of the lab and no record moves.
+- The queue's listing and the branch's state say a branch held on a stage below (`train_held`, `train_held_at`).
+
+## 0.916.0 (2026-12-23, Stage 916; the ledger lists a branch held in the queue)
+
+- `docs/TDD_916_HELD_IN_QUEUE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make errors` lists `held_in_queue`: a queued branch the conductor holds for a stage under it that is not queued itself.
+
+## 0.910.0 (2026-12-23, Stage 910; the long experiments held after a land that changes the simulation)
+
+- `docs/TDD_910_HELD_AFTER_A_LAND.md`. Tooling only: no behaviour of the lab and no record moves. No limit changes.
+- The long experiments' cost on main is held two hours after the last hold at the soonest when a land changed the simulation, not a day.
+- Where several lands may be to blame, the middle one is held next, until one is left; the alarm names that one.
+
+## 0.905.1 (2026-12-23, Stage 902; a crack drawn growing on the screen's clock)
+
+- `docs/TDD_902_CRACK_ON_THE_SCREEN.md`. A fix forward of Stage 714 (Sound's finding, Stage 894): a crack is drawn growing
+  over the screen's 0.3 s from the frame it is first shown, not the lab's (the lab runs ahead of the screen: a pour's
+  command runs its own time, so the crack was drawn whole at once); one in a lab opened or loaded so is whole. The screen
+  only: no record moves.
+
+## 0.905.0 (2026-12-23, Stage 905; a remade train's hold, files only by default)
+
+- `docs/TDD_905_PROTECT_FILES_ONLY.md`. Tooling only: no behaviour of the lab and no record moves.
+- Stage 892's hold covers only lands over the remade train's files (LAND_PROTECT_ALL=1: every land, as before).
+
+## 0.904.7 (2026-12-22, Stage 812; a set-down's blow as its momentum)
+
+- `docs/TDD_812_SET_DOWN_MOMENTUM.md` (GAME_SPEC §13.22; T-SOUND-2, R-SOUND-1). No record moves.
+- **Glass set down strikes as hard as it is heavy**: a test tube's blow a quarter of a beaker's, a full beaker's three
+  times an empty one's.
+
+## 0.904.6 (2026-12-22, Stage 747; a wait sent off with & is refused)
+
+- `docs/TDD_747_WAITS_WAKE.md`. Tooling only: no behaviour of the lab and no record moves.
+- **"In the background" is run_in_background, never `&`**: a background session's `make land`, `make ask-wait`,
+  `remote.py wait` sent off with `&` or `nohup` is refused by the PreToolUse hook (`tools/session_hooks.py`): its end
+  would wake nobody.
+
+## 0.904.5 (2026-12-22, Stage 781; slender glass's clink)
+
+- `docs/TDD_781_SLENDER_GLASS.md` (GAME_SPEC §13.22; T-SOUND-2, R-SOUND-1). No record moves.
+- **Slender glass is heard**: a test tube, a burette, a pipette or a measuring cylinder set down or knocked rings at
+  its own pitch, the vessel bent whole, where its wall alone rang too high to hear.
+
+## 0.904.4 (2026-12-22, Stage 769; a Bunsen heard)
+
+- `docs/TDD_769_BUNSEN_HEARD.md` (GAME_SPEC §13.22; T-SOUND-1, R-SOUND-1). No record moves.
+- **A burner's flame is heard**: its roar from its heat release, higher as its collar opens and its flame shortens, a
+  yellow flame's flicker thumping in it, its gas's hiss, a hollow tone struck back, and a pop as it lights, strikes back
+  or blows out.
+
+## 0.904.3 (2026-12-22, Stage 739; chemsim's manual and tarballs)
+
+- `docs/TDD_739_CHEMSIM_MANUAL.md` (T-HEAD-6, R-HEAD-1). No behaviour of the lab and no record moves; nothing published.
+- **`chemsim help --man`**: the manual page (roff), from the same table as `help`.
+- **`make chemsim-dist`** (`tools/chemsim_dist.py`): `chemsim-<version>-<os>-<arch>.tar.gz` with the binary, its manual,
+  the three shells' completions, a README and the licences (the data is built in, so its licence and credits go
+  too), unpacked and used away from the repository. **`chemsim.yml`** builds Linux x64's on a runner, asked by hand.
+
+## 0.904.2 (2026-12-22, Stage 734; chemsim's lab folders, settings and completion)
+
+- `docs/TDD_734_CHEMSIM_FOLDERS.md` (T-HEAD-5, R-HEAD-1). No behaviour of the lab and no record moves.
+- **`chemsim init [DIR] [--template empty|demo|pressure|titration]`**: a lab folder (`chemsim.json`, `benches/`,
+  `scripts/`, `saves/`, `runs/`); a run in one keeps its outputs in `runs/<date>-<time>-<script>/` (the notebook in
+  each format, the final save, `log.txt`, `run.json` with its inputs' hashes), and **`chemsim runs`** lists them.
+  **`chemsim new bench|script FILE`** starts a file from a template.
+- **`chemsim config list|get|set|unset|path|edit`**: the settings `data` and `notebook`, in their order: a flag, then
+  `CHEMSIM_<SETTING>`, then the lab folder's `chemsim.json`, then the user's (`~/.config/chemsim/config.json`, or
+  `--config FILE`); `config list` says where each came from.
+- **`chemsim completion bash|zsh|fish`** and **`chemsim data check DIR`**.
+
+## 0.904.1 (2026-12-23, Stage 899; a tooling change's gate leaves main the tests earlier lands left)
+
+- `docs/TDD_899_THE_CHANGE_ALONE.md`. Tooling only: no behaviour of the lab and no record moves.
+- A gate whose tree differs from main's in nothing of the game no longer runs the long tests main has yet to run.
+
+## 0.904.0 (2026-12-23, Stage 904; a lone branch's train failed on a golden entry whose records come out the same is not run again)
+
+- `docs/TDD_904_SAME_RECORDS_NOT_AGAIN.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch made again for the golden records its CI failed on, whose records come out the same, is left out with
+  the why (the entry's pace or time) instead of riding CI a second time.
 
 ## 0.893.11 (2026-12-22, Stage 741; the sessions' hooks)
 

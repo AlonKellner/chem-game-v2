@@ -71,6 +71,29 @@ const Data &data() {
 		o.contact_glass_s = strike.at("contact_s").at("glass").get<double>();
 		o.contact_soft_s = strike.at("contact_s").at("soft").get<double>();
 		o.burst_pa_s = strike.at("burst_pa_s").get<double>();
+		o.set_down_g = strike.at("set_down_g").get<double>();
+		const auto &flame = j.at("flame");
+		o.roar_efficiency = flame.at("roar").at("efficiency").get<double>();
+		o.roar_premix = flame.at("roar").at("premix").get<double>();
+		o.roar_air_power = flame.at("roar").at("air_power").get<double>();
+		o.roar_m_s = flame.at("roar").at("m_s").get<double>();
+		o.roar_q = flame.at("roar").at("q").get<double>();
+		o.roar_below = flame.at("roar").at("below").get<double>();
+		o.flicker_depth = flame.at("flicker_depth").get<double>();
+		o.hiss_pa = flame.at("hiss").at("pa").get<double>();
+		o.hiss_at_mol_s = flame.at("hiss").at("at_mol_s").get<double>();
+		o.hiss_hz = flame.at("hiss").at("hz").get<double>();
+		o.hiss_q = flame.at("hiss").at("q").get<double>();
+		o.barrel_q = flame.at("barrel_q").get<double>();
+		const auto &pop = flame.at("pop");
+		o.pop_pa = pop.at("pa").get<double>();
+		o.pop_hz = pop.at("hz").get<double>();
+		o.pop_s = pop.at("s").get<double>();
+		o.crack_s = pop.at("crack_s").get<double>();
+		o.strike_back = pop.at("strike_back").get<double>();
+		o.blow_out = pop.at("blow_out").get<double>();
+		o.match_pa = pop.at("match_pa").get<double>();
+		o.match_s = pop.at("match_s").get<double>();
 		const auto &surface = j.at("surface");
 		o.merge = surface.at("merge").get<double>();
 		o.burst_cycles = surface.at("cycles").get<double>();
@@ -188,6 +211,25 @@ double splash_pa(double ml_s, double m_s, double rho) {
 	return std::sqrt(power * d.air_kg_m3 * d.air_sound / (2.0 * PI * d.listener_m * d.listener_m));
 }
 
+double roar_pa(double w, double air) {
+	const Data &d = data();
+	if (!(w > 0.0)) {
+		return 0.0;
+	}
+	const double premixed = d.roar_premix + (1.0 - d.roar_premix) * chem::portable::pow(std::clamp(air, 0.0, 1.0), d.roar_air_power);
+	const double power = d.roar_efficiency * w * premixed;
+	return std::sqrt(power * d.air_kg_m3 * d.air_sound / (4.0 * PI * d.listener_m * d.listener_m)); // (radiated all round)
+}
+
+double roar_hz(double flame_m) {
+	return flame_m > 0.0 ? data().roar_m_s / flame_m : 0.0;
+}
+
+double barrel_hz(double length_m, double kelvin) {
+	const Data &d = data();
+	return length_m > 0.0 && kelvin > 0.0 ? d.air_sound * std::sqrt(kelvin / 293.15) / (4.0 * length_m) : 0.0;
+}
+
 double wood_m_s(double void_share, double rho, double liquid_m_s, double pressure_pa) {
 	const double a = std::clamp(void_share, 0.0, 0.5);
 	const double compliance = a / pressure_pa + (1.0 - a) / (rho * liquid_m_s * liquid_m_s);
@@ -254,6 +296,7 @@ void Mixer::set_scene(const Scene &scene) {
 			t.id = s.id;
 			t.now = s;
 			t.now.steam_per_s = t.now.gas_per_s = t.now.jet_ml_s = t.now.drops_per_s = 0.0; // its rates rise from nothing
+			t.now.flame_w = t.now.gas_mol_s = 0.0;
 			t.steam_due = exponential();
 			t.gas_due = exponential();
 			t.jet_due = exponential();
@@ -271,9 +314,11 @@ void Mixer::set_scene(const Scene &scene) {
 	for (Track &t : tracks_) {
 		if (t.gone) {
 			t.to.steam_per_s = t.to.gas_per_s = t.to.jet_ml_s = t.to.drops_per_s = 0.0;
+			t.to.flame_w = t.to.gas_mol_s = 0.0; // (Stage 769) a burner gone: its flame glides out
 		}
 	}
 	strikes_due_.insert(strikes_due_.end(), scene.strikes.begin(), scene.strikes.end());
+	pops_due_.insert(pops_due_.end(), scene.pops.begin(), scene.pops.end());
 }
 
 void Mixer::set_volume(double volume, bool mute) {
@@ -282,7 +327,7 @@ void Mixer::set_volume(double volume, bool mute) {
 }
 
 bool Mixer::silent() const {
-	return rings_.empty() && pulses_.empty() && blows_.empty() && clicks_.empty() && strikes_due_.empty() && std::none_of(tracks_.begin(), tracks_.end(), [](const Track &t) { return t.used; });
+	return rings_.empty() && pulses_.empty() && blows_.empty() && clicks_.empty() && strikes_due_.empty() && bursts_.empty() && pops_due_.empty() && std::none_of(tracks_.begin(), tracks_.end(), [](const Track &t) { return t.used; });
 }
 
 void Mixer::Resonator::tune(double hz, double q, double gain_at, int rate) {
@@ -316,6 +361,12 @@ void Mixer::tune(Track &t, int rate) const {
 	const Column c = column(t.now.column_m, t.now.mouth_m);
 	t.column.tune(c.hz, c.q, d.column_gain, rate);
 	t.cloud.tune(cloud_hz(t.now.steam_void, t.now.depth_m, t.now.rho, t.now.pressure_pa), d.cloud_q, d.cloud_gain, rate);
+	// (Stage 769) its flame's: the roar and the octave under it, the gas's hiss, the barrel struck back
+	const bool flame = t.now.flame_w > 0.0 || t.now.gas_mol_s > 0.0;
+	t.roar.tune(flame && t.now.barrel_hz <= 0.0 ? t.now.roar_hz : 0.0, d.roar_q, 1.0, rate);
+	t.roar_low.tune(flame && t.now.barrel_hz <= 0.0 ? t.now.roar_hz * 0.5 : 0.0, d.roar_q, d.roar_below, rate);
+	t.hiss.tune(t.now.gas_mol_s > 0.0 ? d.hiss_hz : 0.0, d.hiss_q, 1.0, rate);
+	t.barrel.tune(flame ? t.now.barrel_hz : 0.0, d.barrel_q, 1.0, rate);
 	for (size_t i = 0; i < t.modes.size(); ++i) {
 		const double q = d.mode_q_dry + (d.mode_q_wet - d.mode_q_dry) * std::clamp(t.now.wall_fill, 0.0, 1.0);
 		t.modes[i].tune(t.now.wall_hz[i], q, d.mode_gain, rate);
@@ -414,7 +465,24 @@ void Mixer::render(float *lr, int frames, int rate) {
 		}
 	}
 	strikes_due_.clear();
-	const auto quiet = [](const Source &s) { return s.steam_per_s == 0.0 && s.gas_per_s == 0.0 && s.jet_ml_s == 0.0 && s.drops_per_s == 0.0; };
+	// (Stage 769) the frame's pops, each on its burner
+	for (const Pop &p : pops_due_) {
+		for (size_t slot = 0; slot < tracks_.size(); ++slot) {
+			if (tracks_[slot].used && tracks_[slot].id == p.id && p.pa > 0.0) {
+				Burst b;
+				b.pa = p.pa;
+				b.noise_s = p.noise_s;
+				b.slot = slot;
+				bursts_.push_back(b);
+				++tracks_[slot].voices;
+				break;
+			}
+		}
+	}
+	pops_due_.clear();
+	const auto quiet = [](const Source &s) {
+		return s.steam_per_s == 0.0 && s.gas_per_s == 0.0 && s.jet_ml_s == 0.0 && s.drops_per_s == 0.0 && s.flame_w == 0.0 && s.gas_mol_s == 0.0;
+	};
 	for (int n = 0; n < frames; ++n) {
 		if (sample_ % BLOCK == 0) {
 			for (Track &t : tracks_) {
@@ -430,6 +498,12 @@ void Mixer::render(float *lr, int frames, int rate) {
 				toward(t.now.subcooled_k, t.to.subcooled_k);
 				toward(t.now.steam_void, t.to.steam_void);
 				toward(t.now.steam_rise_m, t.to.steam_rise_m);
+				toward(t.now.flame_w, t.to.flame_w);
+				toward(t.now.gas_mol_s, t.to.gas_mol_s);
+				toward(t.now.flame_air, t.to.flame_air);
+				t.now.roar_hz = t.to.roar_hz > 0.0 ? t.to.roar_hz : t.now.roar_hz;
+				t.now.flicker_hz = t.to.flicker_hz;
+				t.now.barrel_hz = t.to.barrel_hz;
 				t.now.depth_m = t.to.depth_m;
 				t.now.wall_hz = t.to.wall_hz;
 				t.now.wall_fill = t.to.wall_fill;
@@ -449,11 +523,18 @@ void Mixer::render(float *lr, int frames, int rate) {
 				if (t.gone && quiet(t.to) && t.now.steam_per_s < 1e-3 && t.now.gas_per_s < 1e-3 && t.now.jet_ml_s < 1e-6 && t.now.drops_per_s < 1e-3) {
 					t.now.steam_per_s = t.now.gas_per_s = t.now.jet_ml_s = t.now.drops_per_s = 0.0;
 				}
+				if (t.to.flame_w == 0.0 && t.now.flame_w < 1e-3) { // (Stage 769) out: its roar to nothing at once, 1 mW being 60 dB under it
+					t.now.flame_w = 0.0;
+				}
+				if (t.to.gas_mol_s == 0.0 && t.now.gas_mol_s < 1e-9) {
+					t.now.gas_mol_s = 0.0;
+				}
 				const double angle = (t.now.pan + 1.0) * PI / 4.0;
 				t.left = chem::portable::cos(angle);
 				t.right = chem::portable::sin(angle);
 				tune(t, rate);
-				if (t.gone && quiet(t.now) && t.voices == 0 && !t.column.ringing() && !t.cloud.ringing() && std::none_of(t.modes.begin(), t.modes.end(), [](const Resonator &m) { return m.ringing(); })) {
+				if (t.gone && quiet(t.now) && t.voices == 0 && !t.column.ringing() && !t.cloud.ringing() && !t.roar.ringing() && !t.roar_low.ringing() && !t.hiss.ringing() &&
+				    !t.barrel.ringing() && std::none_of(t.modes.begin(), t.modes.end(), [](const Resonator &m) { return m.ringing(); })) {
 					t.used = false; // (its slot free for the next vessel)
 				}
 			}
@@ -519,6 +600,21 @@ void Mixer::render(float *lr, int frames, int rate) {
 			} else {
 				t.splash = 0.0;
 			}
+			// (Stage 769) its flame: the roar's noise, swung by a yellow flame's flicker; the gas's hiss
+			t.flame_in = 0.0;
+			t.hiss_in = 0.0;
+			if (t.now.flame_w > 0.0) {
+				t.flicker += t.now.flicker_hz * dt;
+				t.flicker -= std::floor(t.flicker);
+				const double swing = 1.0 + d.flicker_depth * (1.0 - std::clamp(t.now.flame_air, 0.0, 1.0)) * chem::portable::sin(2.0 * PI * t.flicker);
+				// (a band-pass's noise keeps (pi / 2) f / Q of its unit-density input's: given back, its rms is the roar's)
+				const double band = t.now.roar_hz > 0.0 ? std::sqrt(rate * d.roar_q / (PI * t.now.roar_hz)) : 0.0;
+				t.flame_in = roar_pa(t.now.flame_w, t.now.flame_air) * swing * band * (uniform() - 0.5) * 3.4641016151377544;
+			}
+			if (t.now.gas_mol_s > 0.0) {
+				const double share = t.now.gas_mol_s / d.hiss_at_mol_s;
+				t.hiss_in = d.hiss_pa * share * share * std::sqrt(rate * d.hiss_q / (PI * d.hiss_hz)) * (uniform() - 0.5) * 3.4641016151377544;
+			}
 			// (Stage 733) its boil's burble: the steam's buoyant power as it rises, noise under burble_hz
 			if (t.now.steam_per_s > 0.0 && t.now.steam_rise_m > 0.0) {
 				const double noise = burble_pa(t.now.steam_per_s, t.now.steam_radius_m, t.now.steam_rise_m, t.now.rho) * (uniform() - 0.5) * 3.4641016151377544;
@@ -575,6 +671,21 @@ void Mixer::render(float *lr, int frames, int rate) {
 			p.re = pr;
 			p.at += 1.0;
 		}
+		for (Burst &b : bursts_) { // (Stage 769) a pop: a thump and a crack; a match's strike: noise alone
+			const double s = b.at / rate;
+			Track &t = tracks_[b.slot];
+			if (b.noise_s > 0.0) {
+				t.pops += b.pa * chem::portable::exp(-s / b.noise_s) * (uniform() - 0.5) * 3.4641016151377544;
+			} else {
+				t.pops += b.pa * (chem::portable::exp(-s / d.pop_s) * chem::portable::sin(2.0 * PI * d.pop_hz * s) + 0.4 * chem::portable::exp(-s / d.crack_s) * (uniform() - 0.5) * 3.4641016151377544);
+			}
+			b.at += 1.0;
+		}
+		std::erase_if(bursts_, [&](const Burst &b) {
+			const bool done = b.at >= rate * 12.0 * std::max({ d.pop_s, d.crack_s, b.noise_s }); // (e^-12: 104 dB down)
+			tracks_[b.slot].voices -= done ? 1 : 0;
+			return done;
+		});
 		for (Click &c : clicks_) {
 			tracks_[c.slot].sum += c.pa * (uniform() - 0.5) * 3.4641016151377544;
 			c.pa *= c.fall;
@@ -598,6 +709,9 @@ void Mixer::render(float *lr, int frames, int rate) {
 			}
 			double y = t.sum;
 			y += t.column.run(t.sum) + t.cloud.run(t.sum);
+			// (Stage 769) its flame: the roar's bands (or struck back its barrel's), the hiss, its pops
+			y += t.roar.run(t.flame_in) + t.roar_low.run(t.flame_in) + t.barrel.run(t.flame_in) + t.hiss.run(t.hiss_in) + t.pops;
+			t.pops = 0.0;
 			for (size_t i = 0; i < t.modes.size(); ++i) {
 				y += t.modes[i].run(t.sum + t.struck[i]);
 				t.struck[i] = 0.0;

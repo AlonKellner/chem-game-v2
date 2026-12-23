@@ -295,3 +295,36 @@ TEST_CASE("a11y colour: the fizz experiment by the keyboard alone at a person's 
 	CHECK(got.named.name != "white"); // (the copper's colour, no longer the water's)
 
 }
+
+TEST_CASE("a11y colour: the fizz experiment by the keyboard with its clock running: what is said of the flask's colour is what its reader reads, and its colour is told as it settles while its temperature and pH still move (D29) (Stage 922)") {
+	// (Watch, 2026-12-23: with the tutorial strict the clock stood at nought, and the test above heard a flask that never
+	// changed; running, the Storage panel open over the flask was read and said as its colour, "white, lightness 87", and
+	// nothing more was said in 24 s while the copper dissolved: its temperature's digits moved in the same value)
+	pupil::Pupil p("data/benches/fizz.json", "data/tutorials/fizz.json", false);
+	lab::Play play;
+	std::string why;
+	REQUIRE_MESSAGE(lab::Play::read(pupil::read("data/plays/keyboard_colour.json"), play, why), why);
+	int coloured = 0, told_after = 0;
+	bool listened = false;
+	for (int i = 0; i < 4000 && play.next(*p.ui); ++i) {
+		p.ui->frame(1.0 / 60.0);
+		(void)p.ui->optics(); // (as a host does each frame)
+		const std::string said = p.ui->take_spoken();
+		const size_t at = said.find("colour: ");
+		if (at != std::string::npos && said.find("flask") != std::string::npos) {
+			const lab::Ui::ColourRead now = p.ui->colour_read();
+			INFO("frame " << i << ": " << said);
+			CHECK(now.item == "flask");
+			CHECK(said.compare(at + 8, lab::colour_words(now.told).size(), lab::colour_words(now.told)) == 0); // (said as it last read settled)
+			CHECK(now.told.name != "white"); // (the copper's, never a panel's over it)
+			++coloured;
+			told_after += listened ? 1 : 0;
+			MESSAGE("frame " << i << ": " << said);
+		}
+		listened = listened || play.mark() == "listened";
+	}
+	CHECK(play.over());
+	CHECK_MESSAGE(play.refused().empty(), play.refused());
+	MESSAGE(coloured << " colours said of the flask, " << told_after << " of them after the move to it");
+	CHECK(told_after >= 2); // (its colour, darkening as the copper dissolves, told again as it settles: the clock runs)
+}
