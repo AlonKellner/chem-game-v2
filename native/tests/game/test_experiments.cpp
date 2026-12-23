@@ -961,7 +961,7 @@ TEST_CASE("experiment separate: followed with its own gestures, free, it complet
 	completed(p);
 }
 
-TEST_CASE("experiment yield: followed with its own gestures, strict, planned, precipitated, filtered and weighed: the percent yield (Stage 60)") {
+TEST_CASE("experiment yield: followed with its own gestures, strict, planned, precipitated, turned into the oxide, filtered, washed, dried and weighed: the percent yield (Stage 60, Stage 773)") {
 	Pupil p("data/benches/yield.json", "data/tutorials/yield.json");
 	CHECK(pupil::follow_through(p, 1800) > 30);
 	completed(p);
@@ -972,9 +972,10 @@ TEST_CASE("experiment yield: followed with its own gestures, strict, planned, pr
 		}
 	}
 	REQUIRE(readings.size() == 2);
-	const double theoretical = readings[0] / 249.68 * 97.56, found = 100.0 * readings[1] / theoretical;
+	// (Stage 773) weighed as the oxide: one CuO, 79.545 g/mol, for each CuSO4.5H2O
+	const double theoretical = readings[0] / 249.68 * 79.545, found = 100.0 * readings[1] / theoretical;
 	const double truth = truth_of(p, p.ui->tutorial()->report()[0].truth);
-	MESSAGE("crystals " << readings[0] << " g, hydroxide " << readings[1] << " g of a theoretical " << theoretical << ": " << found << " % against " << truth << " %");
+	MESSAGE("crystals " << readings[0] << " g, oxide " << readings[1] << " g of a theoretical " << theoretical << ": " << found << " % against " << truth << " %");
 	CHECK(found == doctest::Approx(truth).epsilon(0.005));
 	report(p, { found });
 	CHECK(p.drawn("yours is within it"));

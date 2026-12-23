@@ -187,7 +187,7 @@
 		{
 			"id": "yield",
 			"title": "Limiting reagent and percent yield",
-			"summary": "Planned and measured: the planner works out the crystals and the base for 0.600 g of copper hydroxide; the crystals are weighed and dissolved, the base added in excess, the precipitate filtered and weighed, and its yield worked out. A guess first.",
+			"summary": "Planned and measured: the planner works out the crystals and the base for the oxide of 0.600 g of copper hydroxide; the crystals are weighed and dissolved, the base added in excess, the precipitate turned into copper oxide in the hot base, filtered, washed, dried and weighed, and its yield worked out. A guess first.",
 			"bench": "benches/yield.json",
 			"tutorial": "tutorials/yield.json"
 		},

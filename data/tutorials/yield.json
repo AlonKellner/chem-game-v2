@@ -1,13 +1,13 @@
 {
 	"format": "chem-tutorial/1",
-	"note": "An experiment (GAME_SPEC §13.7, Stage 60; docs/CURRICULUM.md, experiment 8) on data/benches/yield.json: copper hydroxide precipitated from weighed copper sulfate by an excess of sodium hydroxide, filtered and weighed; its percent yield.",
+	"note": "An experiment (GAME_SPEC §13.7, Stage 60; docs/CURRICULUM.md, experiment 8) on data/benches/yield.json: copper hydroxide precipitated from weighed copper sulfate by an excess of sodium hydroxide, turned into the oxide in the hot base, filtered, washed, dried and weighed; its percent yield.",
 	"title": "Experiment: limiting reagent and percent yield",
 	"bench": "../benches/yield.json",
 	"steps": [
 		{
 			"part": "Predict",
 			"title": "Your guess",
-			"text": "You will make copper hydroxide from copper sulfate and sodium hydroxide, and weigh what you get. What percent of the amount the equation says do you expect to recover? Type it, then click \"predict\".",
+			"text": "You will make copper hydroxide from copper sulfate and sodium hydroxide, turn it into copper oxide, and weigh the oxide. What percent of the amount the equations say do you expect to recover? Type it, then click \"predict\".",
 			"why": "The percent yield: what you got over what the equation says you could get, from the reagent that runs out first, the limiting one.",
 			"checks": [
 				{
@@ -32,8 +32,8 @@
 		{
 			"part": "Planning",
 			"title": "The plan",
-			"text": "Open the notebook's planner. Type the target Cu(OH)2 and 0.600 g: step 1 is the precipitation, CuSO4 + 2 NaOH. It needs 0.00615 mol of CuSO4 (as many moles of the blue crystals: 1.536 g of CuSO4.5H2O) and 0.0123 mol of NaOH (12.3 mL of the 1.00 M base). Close the notebook.",
-			"why": "Worked back from what you want: the equation's ratios turn the product's moles into each reagent's.",
+			"text": "Open the notebook's planner. Type the target CuO and 0.489 g: the oxide of 0.600 g of copper hydroxide. Step 1 makes it from the hydroxide: click step 1's arrow until it reads Cu(OH)2 -> CuO + H2O. Click \"+ step\": step 2 is the precipitation, CuSO4 + 2 NaOH. It needs 0.00615 mol of CuSO4 (as many moles of the blue crystals: 1.536 g of CuSO4.5H2O) and 0.0123 mol of NaOH (12.3 mL of the 1.00 M base). Close the notebook.",
+			"why": "Worked back from what you want: each equation's ratios turn its product's moles into its reagents'. The hydroxide is weighed as its oxide: the jelly-like hydroxide holds many times its own volume of the liquid, and its salt with it; heated in it, it turns into a dense black oxide that washes clean and dries to constant mass.",
 			"checks": [
 				{
 					"text": "the plan worked out",
@@ -53,13 +53,19 @@
 					"click": "notebook:plan:target"
 				},
 				{
-					"type": "Cu(OH)2"
+					"type": "CuO"
 				},
 				{
 					"click": "notebook:plan:grams"
 				},
 				{
-					"type": "0.600"
+					"type": "0.489"
+				},
+				{
+					"click": "notebook:plan:next:0"
+				},
+				{
+					"click": "notebook:plan:add"
 				}
 			]
 		},
@@ -235,7 +241,7 @@
 		},
 		{
 			"title": "The base, in excess",
-			"text": "Pick up the sodium hydroxide and right-click the beaker; type 15 and click \"pour\": more than the 12.3 mL the plan needs, so the copper runs out first.",
+			"text": "Pick up the sodium hydroxide and right-click the beaker; type 20 and click \"pour\": more than the 12.3 mL the plan needs, so the copper runs out first, and the rest helps the next step.",
 			"why": "Copper hydroxide hardly dissolves: it comes out as a pale blue powder at once. With the base in excess, the copper sulfate is the limiting reagent: the yield is reckoned from it.",
 			"checks": [
 				{
@@ -255,10 +261,82 @@
 					]
 				},
 				{
-					"type": "15"
+					"type": "20"
 				},
 				{
 					"click": "panel:pour"
+				}
+			]
+		},
+		{
+			"part": "The oxide",
+			"title": "Heat it",
+			"text": "Pick up the burner and click the beaker, so it stands under it; right-click the burner and open its valve about two thirds.",
+			"checks": [
+				{
+					"text": "the burner under the beaker",
+					"when": {
+						"item": "burner",
+						"under": "beaker"
+					}
+				},
+				{
+					"text": "the valve open",
+					"when": {
+						"item": "burner",
+						"valve_at_least": 0.5
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:burner",
+						"item:beaker"
+					]
+				},
+				{
+					"click": "item:burner"
+				},
+				{
+					"click": "valve:burner@0.65"
+				}
+			]
+		},
+		{
+			"title": "It turns black",
+			"text": "Watch the pale blue turn black as it nears 90 C: copper oxide.",
+			"why": "In the hot base the hydroxide dissolves a little as Cu(OH)4 2-, and black copper oxide grows from it: Cu(OH)2 -> CuO + H2O. Every mole of the hydroxide is a mole of the oxide.",
+			"checks": [
+				{
+					"text": "no hydroxide left",
+					"wait": true,
+					"when": {
+						"item": "beaker",
+						"species": "copper_hydroxide",
+						"below_g": 0.0005
+					}
+				}
+			]
+		},
+		{
+			"title": "Burner off",
+			"text": "Close the burner's valve.",
+			"checks": [
+				{
+					"text": "the burner off",
+					"when": {
+						"item": "burner",
+						"valve_at_most": 0
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:burner"
+				},
+				{
+					"click": "valve:burner@0"
 				}
 			]
 		},
@@ -286,7 +364,7 @@
 		},
 		{
 			"title": "Pour it through",
-			"text": "Pick up the stirred beaker and right-click the funnel; type 100 and click \"pour\": all of it.",
+			"text": "Pick up the beaker and right-click the funnel; type 100 and click \"pour\": all of it.",
 			"checks": [
 				{
 					"text": "the liquid poured in",
@@ -320,7 +398,7 @@
 					"text": "none left in the beaker",
 					"when": {
 						"item": "beaker",
-						"species": "copper_hydroxide",
+						"species": "copper_oxide",
 						"below_g": 0.0005
 					}
 				}
@@ -340,6 +418,50 @@
 		{
 			"title": "Until it has drained",
 			"text": "Wait while the filtrate drips through.",
+			"checks": [
+				{
+					"text": "the funnel drained",
+					"wait": true,
+					"when": {
+						"item": "funnel",
+						"drained": true
+					}
+				}
+			]
+		},
+		{
+			"part": "Washing",
+			"title": "Washed",
+			"text": "Pick up the water, right-click the funnel, type 10 and click \"pour\".",
+			"why": "The paper and the powder hold the filtrate in their pores: its sodium sulfate and the base's excess would dry onto the oxide and weigh with it. Water washes them through.",
+			"checks": [
+				{
+					"text": "washed once",
+					"when": {
+						"item": "water",
+						"species": "water",
+						"below_g": 392
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:water",
+						"item:funnel"
+					]
+				},
+				{
+					"type": "10"
+				},
+				{
+					"click": "panel:pour"
+				}
+			]
+		},
+		{
+			"title": "Until it has drained again",
+			"text": "Wait while the wash water drips through.",
 			"checks": [
 				{
 					"text": "the funnel drained",
@@ -397,12 +519,13 @@
 		{
 			"title": "The powder into the dish",
 			"text": "Pick up the funnel and right-click the dish; click \"tip in the solid\".",
+			"why": "It comes off wet: its pores hold the wash water. Weighed now, it would read high by that water, and the yield with it: a mistake. It is dried first.",
 			"checks": [
 				{
 					"text": "the powder in the dish",
 					"when": {
 						"item": "funnel",
-						"species": "copper_hydroxide",
+						"species": "copper_oxide",
 						"below_g": 0.0005
 					}
 				}
@@ -420,9 +543,94 @@
 			]
 		},
 		{
-			"title": "Its mass, and the yield",
-			"text": "Right-click the balance and click \"+ mass\". In the calculator's \"reaction\", choose CuSO4 + 2 NaOH: type the CuSO4 you used (the crystals' mass x 159.60 / 249.68) and what you got: it gives the yield.",
+			"part": "Drying",
+			"title": "Into the oven",
+			"text": "Pick up the dish and click the oven.",
+			"why": "At 110 C the water leaves the powder; copper oxide is not changed by it.",
 			"checks": [
+				{
+					"text": "the dish in the oven",
+					"when": {
+						"item": "oven",
+						"under": "dish"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:dish",
+						"item:oven"
+					]
+				}
+			]
+		},
+		{
+			"title": "Until it is dry",
+			"text": "Click 60x on the clock and watch the powder dry: point at the dish, its water falls to nothing.",
+			"why": "Dry is when its mass stops falling. Weighed before, the powder reads high by the water still in it.",
+			"checks": [
+				{
+					"text": "dry",
+					"wait": true,
+					"when": {
+						"item": "dish",
+						"species": "water",
+						"below_g": 0.0005,
+						"walls": true
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "speed:60"
+				}
+			]
+		},
+		{
+			"title": "Out, to cool",
+			"text": "Pick up the dish and click a free square. Let it cool to the room's temperature.",
+			"why": "A warm dish weighs light: the air it warms rises past the pan.",
+			"checks": [
+				{
+					"text": "out of the oven",
+					"when": {
+						"not": {
+							"item": "oven",
+							"under": "dish"
+						}
+					}
+				},
+				{
+					"text": "cool",
+					"wait": true,
+					"when": {
+						"item": "dish",
+						"below_c": 20.5
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:dish",
+						"square:33,22"
+					]
+				}
+			]
+		},
+		{
+			"part": "The yield",
+			"title": "Its mass, and the yield",
+			"text": "Pick up the dish and click the balance. Right-click the balance and click \"+ mass\". The yield: your oxide's mass over what the crystals could make, their mass x 79.55 / 249.68 (one CuO for each CuSO4.5H2O).",
+			"checks": [
+				{
+					"text": "the dish on the balance",
+					"when": {
+						"item": "scale",
+						"under": "dish"
+					}
+				},
 				{
 					"text": "its mass recorded",
 					"when": {
@@ -434,6 +642,12 @@
 			],
 			"play": [
 				{
+					"drag": [
+						"item:dish",
+						"item:scale"
+					]
+				},
+				{
 					"click": "item:scale"
 				},
 				{
@@ -444,12 +658,12 @@
 	],
 	"report": [
 		{
-			"label": "the percent yield of copper hydroxide",
+			"label": "the percent yield of copper oxide",
 			"unit": "%",
-			"truth": "100 * dish.copper_hydroxide.g / (97.56 * (dish.copper_hydroxide.mol + funnel.copper_hydroxide.mol + beaker.copper_hydroxide.mol + beaker.copper_sulfate_aq.mol + flask.copper_sulfate_aq.mol + flask.copper_hydroxide.mol))",
+			"truth": "100 * dish.copper_oxide.g / (79.545 * (dish.copper_oxide.mol + dish.copper_hydroxide.mol + funnel.copper_oxide.mol + funnel.copper_hydroxide.mol + beaker.copper_oxide.mol + beaker.copper_hydroxide.mol + flask.copper_oxide.mol + flask.copper_hydroxide.mol + beaker.copper_sulfate_aq.mol + flask.copper_sulfate_aq.mol))",
 			"tolerance": 1.0,
 			"predict": true,
-			"why": "What you weighed over what the copper you put in could make: 97.56 g of Cu(OH)2 for each mole of the crystals. Here nearly all of it: the precipitate hardly dissolves, every grain was carried across, and the paper kept them all. A real yield is lower: powder clings to glass and paper, a little passes the paper, and a wet cake is weighed only once dried."
+			"why": "What you weighed over what the copper you put in could make: 79.55 g of CuO for each mole of the crystals. Here nearly all of it: the precipitate hardly dissolves, every grain was carried across, washed and dried. A real yield is lower: powder clings to glass and paper, and a little passes the paper."
 		}
 	]
 }

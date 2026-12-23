@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Limiting reagent and percent yield (GAME_SPEC §13, Stage 60; docs/CURRICULUM.md, experiment 8): copper sulfate crystals weighed and dissolved, sodium hydroxide added in excess, the copper hydroxide filtered and weighed. Read by instruments.",
+	"note": "Limiting reagent and percent yield (GAME_SPEC §13, Stage 60; docs/CURRICULUM.md, experiment 8): copper sulfate crystals weighed and dissolved, sodium hydroxide added in excess, the copper hydroxide turned into black copper oxide in the hot base over a burner (Stage 773: filtered, the jelly-like hydroxide holds many times its volume of the liquid and its salt; the oxide washes clean), filtered, washed, dried in an oven at 110 C and weighed as the oxide. Read by instruments.",
 	"readings": "instruments",
 	"seed": 131,
 	"grid": [56, 30],
@@ -103,6 +103,19 @@
 					"mol": 0.2
 				}
 			}
+		},
+		{
+			"id": "burner",
+			"kind": "burner",
+			"celsius": 1927,
+			"conductance": 0.25
+		},
+		{
+			"id": "oven",
+			"kind": "oven",
+			"celsius": 110,
+			"conductance": 0.3,
+			"at": [44, 24]
 		}
 	]
 }
