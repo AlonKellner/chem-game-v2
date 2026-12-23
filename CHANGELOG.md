@@ -22,6 +22,12 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.889.1 (2026-12-23, Stage 884; carry_record runs alone under ASan)
+
+- `docs/TDD_884_CARRY_ALONE_UNDER_ASAN.md`. Tooling only: no behaviour of the lab and no record moves.
+- In a sanitized build, `carry_record` runs with the machine to itself (`RUN_SERIAL`). It passes alone and timed out
+  only beside other entries' load. Its time limit is unchanged.
+
 ## 0.889.0 (2026-12-23, Stage 889; a branch's gate runs every record check and script)
 
 - `docs/TDD_889_RECORDS_ALWAYS_RUN.md`. Tooling only, a fix of Stage 870: no behaviour of the lab and no record moves.

@@ -951,6 +951,11 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME carry_record COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" study carry --play data/plays/carried.json --step 6 --json carry_run.json && \"$<TARGET_FILE:Python3::Interpreter>\" -I ../../tools/carry_record.py check carry_run.json")
     set_property(TEST carry_record APPEND PROPERTY LABELS "reads:data" "reads:bench/carry" "reads:tools/carry_record.py")
     set_tests_properties(carry_record PROPERTIES PROCESSORS 4 ENVIRONMENT "LAB_THREADS=4")
+    if(CHEM_SANITIZE)
+        # (Stage 884) under ASan alone: it passes alone (run 51158599773) and passed its time limit only beside others'
+        # load on main's ASan runs; its limit is not lifted (that would loosen it), it runs with the machine to itself
+        set_tests_properties(carry_record PROPERTIES RUN_SERIAL TRUE)
+    endif()
     # (Stage 583) a bottle carried in front of two others: what a move changed over another body held to its row too
     add_test(NAME carry_record_over COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" study carry --play data/plays/carried_over.json --step 6 --json carry_over_run.json && \"$<TARGET_FILE:Python3::Interpreter>\" -I ../../tools/carry_record.py check carry_over_run.json")
     set_property(TEST carry_record_over APPEND PROPERTY LABELS "reads:data" "reads:bench/carry" "reads:tools/carry_record.py")
