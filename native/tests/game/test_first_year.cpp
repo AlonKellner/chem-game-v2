@@ -195,3 +195,62 @@ TEST_CASE("experiment glassware: followed with its own gestures, free, it comple
 	pupil::follow_through(p, 3600);
 	completed(p);
 }
+
+TEST_CASE("experiment job: followed strict, the arms cross within 0.05 of a half, and its report holds (Stage 742)") {
+	Pupil p("data/benches/job.json", "data/tutorials/job.json");
+	pupil::follow_through(p, 3600);
+	completed(p);
+	for (int k = 1; k <= 9; ++k) {
+		const std::string n = std::to_string(k);
+		MESSAGE("x = 0.", n, ": ", value_of(p, "entry(spec.absorbance, " + n + ")"));
+	}
+	const std::vector<double> mine = worked_out(p);
+	REQUIRE(mine.size() == 3);
+	CHECK(std::abs(mine[0] - 0.5) <= 0.05);
+	report(p, mine);
+	CHECK(p.drawn("yours is within it"));
+}
+
+TEST_CASE("experiment job: played as a person plays it, strict, it completes (Stage 742)") {
+	Pupil p("data/benches/job.json", "data/tutorials/job.json");
+	pupil::play_as_person(p, 3600);
+	completed(p);
+}
+
+TEST_CASE("experiment job: followed with its own gestures, free, it completes (Stage 742)") {
+	Pupil p("data/benches/job.json", "data/tutorials/job.json", false);
+	pupil::follow_through(p, 3600);
+	completed(p);
+}
+
+TEST_CASE("experiment henry: followed with its own gestures, strict, the carbon dioxide's P V falls, the air's stands within 0.2 %, and Henry's constant is within its tolerance (Stage 759)") {
+	Pupil p("data/benches/henry.json", "data/tutorials/henry.json");
+	pupil::follow_through(p, 3600);
+	completed(p);
+	const std::vector<double> mine = worked_out(p);
+	REQUIRE(mine.size() == 4);
+	CHECK(mine[0] > 500.0);
+	CHECK(std::abs(mine[1]) < 0.002 * value_of(p, "(first(ctrl.kpa) - 2.34) * (first(ctrl.plunger_ml) - 19.5)"));
+	CHECK(mine[3] == doctest::Approx(0.0391).epsilon(0.03));
+	for (const char *s : { "co2", "ctrl" }) {
+		for (int k = 1; k <= 3; ++k) {
+			const std::string n = std::to_string(k);
+			MESSAGE(std::string(s), " ", k, ": ", value_of(p, "entry(" + std::string(s) + ".kpa, " + n + ")"), " kPa, ", value_of(p, "entry(" + std::string(s) + ".plunger_ml, " + n + ")"), " mL");
+		}
+	}
+	MESSAGE("dissolved at the end, mol: CO2(aq) ", value_of(p, "co2.carbon_dioxide_aq.mol"), ", HCO3- ", value_of(p, "co2.bicarbonate_ion.mol"));
+	report(p, mine);
+	CHECK(p.drawn("yours is within it"));
+}
+
+TEST_CASE("experiment henry: played as a person plays it, strict, it completes (Stage 759)") {
+	Pupil p("data/benches/henry.json", "data/tutorials/henry.json");
+	pupil::play_as_person(p, 3600);
+	completed(p);
+}
+
+TEST_CASE("experiment henry: followed with its own gestures, free, it completes (Stage 759)") {
+	Pupil p("data/benches/henry.json", "data/tutorials/henry.json", false);
+	pupil::follow_through(p, 3600);
+	completed(p);
+}

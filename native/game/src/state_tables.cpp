@@ -352,6 +352,12 @@ Record<Item> make_item_record() {
 	f.push_back(rings());
 	f.push_back(bypass());
 	f.push_back(truth<Item>("nucleating", ITEM(floor_nucleating)).when([](const Item &x) { return !x.rings.empty() && x.floor_nucleating; }).since(53));
+	// (Stage 768, GAME_SPEC §11 Boiling over) the room its boiling liquid's vapour takes, worked out at the last step's end
+	// (the next step's overflow reads it), and what it was warned of: a reading of its boiling, not digested
+	f.push_back(num<Item>("swell", ITEM(swell)).when([](const Item &x) { return x.swell > 0.0; }).since(768).not_digested());
+	f.push_back(truth<Item>("boil_warned", ITEM(boil_warned)).when([](const Item &x) { return x.boil_warned; }).since(768).not_digested());
+	f.push_back(truth<Item>("boil_near", ITEM(boil_near)).when([](const Item &x) { return x.boil_near; }).since(768).not_digested());
+	f.push_back(truth<Item>("boiled_over", ITEM(boiled_over)).when([](const Item &x) { return x.boiled_over; }).since(768).not_digested());
 
 	// a stirrer (Stage 32); a bell jar's pump (Stage 101); a syringe's plunger and tube (Stage 79)
 	f.push_back(ref<Item>("stirs", ITEM(stirs)).since(32));
@@ -898,8 +904,9 @@ Record<SavedCell> make_cell_record() {
 		}
 	}
 	f.push_back(derived<C>({ "meta.room" }, "the room's pressure, set by the world for every cell from the bench's (Stage 101)"));
-	f.push_back(derived<C>({ "meta.stirring", "meta.landing" }, "a stirrer's power and a stream's landing: set before each step by whoever acts (Stage 49, 51)"));
+	f.push_back(derived<C>({ "meta.stirring", "meta.stirrer", "meta.landing" }, "a stirrer's power and length and a stream's landing: set before each step by whoever acts (Stage 49, 697, 51)"));
 	f.push_back(derived<C>({ "meta.brim" }, "what a vessel's liquid may stand over its brim: set by the lab before each step from the liquid it holds (Stage 264)"));
+	f.push_back(derived<C>({ "meta.swell" }, "the room a boiling liquid's vapour takes in it: set by the lab before each step from its item's swell (Stage 768)"));
 	f.push_back(derived<C>({ "meta.sealed" }, "kept by the world from its edges (V3, Stage 28)"));
 	f.push_back(derived<C>({ "meta.height" }, "a floor's height, set by the lab from where its vessel stands (Stage 94)"));
 	return Record<C>("cell", std::move(f));

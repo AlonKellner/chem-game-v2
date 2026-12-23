@@ -34,6 +34,306 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.877.4 (2026-12-23, Stage 865; an optics-only scene is verified by its id again)
+
+- `docs/TDD_865_SCENE_ALONE.md`. A fix of Stage 772: no behaviour of the lab and no record moves.
+- `chem_tool verify prism` (and tubes), and with it `make times-record`, no longer refused for want of a bench.
+
+## 0.877.3 (2026-12-22, Stage 759; Henry's law against pressure)
+
+- `docs/TDD_759_HENRY.md`. A first-year experiment (T-Y1-2, R-Y1-2): a new experiment, no kernel or lab change.
+- **`henry`**: CO₂ over water in a capped gas syringe, pushed in twice beside an air control: less water's vapour,
+  the air's P V stands while the CO₂'s falls as it dissolves; Henry's constant from the pupil's readings (0.0385
+  mol/(kg bar)) against Sander's compilation (0.0379) and the engine's (0.0391).
+
+## 0.877.2 (2026-12-22, Stage 740; a screen square lists 31 bodies)
+
+- `docs/TDD_740_SQUARE_SLOTS.md` (GAME_SPEC §12.3; Stage 591's SM1 rows, the user's, inbox request 170). A screen square
+  listed at most fifteen bodies, the furthest dropped past them: under a pipette's falling stream the flask behind it lost
+  its glass for three seconds (hardness 2), and a tripod's ring under a column a frame (mixtures 11). Now 31; a pixel reads
+  only what its square lists, so the frame costs no more (`make pass-cost`, within noise).
+
+## 0.877.1 (2026-12-23, Stage 876; an extension with nothing to rebuild is current, a hold refused is said so)
+
+- `docs/TDD_876_CURRENT_WITH_NOTHING_TO_BUILD.md`. Tooling only: no behaviour of the lab and no record moves.
+- After a merge that adds only a ctest line, `make run` and `make carry-gpu` no longer refuse the extension just built.
+- A hold on main that a tool refused to play is asked as the tool's error, not as the hold failing.
+
+## 0.877.0 (2026-12-23, Stage 877; a queued tip whose merge changes nothing on main is dropped)
+
+- `docs/TDD_877_EMPTY_MERGE_DROPPED.md`. Tooling only: no behaviour of the lab and no record moves.
+- The train drops a queued tip whose merge leaves main's tree as it is (859 landed twice more with no file changed).
+
+## 0.874.3 (2026-12-23, Stage 870; a branch's own gate runs the cover, and leaves Godot to its train)
+
+- `docs/TDD_870_BRANCH_GATE_COVER.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch's own gate runs the tests that between them run every line, and the Godot suite only where the branch changes
+  what it tests; its train runs the rest.
+
+## 0.874.2 (2026-12-22, Stage 793; a syringe in a bath keeps its plunger as it is clicked)
+
+- `docs/TDD_793_PRESSED_IN_PLACE.md` (GAME_SPEC §13, what is in hand; SM1; a fix forward of main's rows, the inbox's order).
+  - **A syringe standing in its bath, right-clicked to record it, no longer flickers its plunger**: pressed, what stands in a
+    vessel was drawn after all else, and its complex, cut in fours, put its plunger in another four than its barrel at once
+    (charles 4 and 5, and as it was picked up in 6); now it keeps its place until the hand has it, as one on the bench does.
+    charles walks with no row standing (six gone).
+
+## 0.874.1 (2026-12-23, Stage 873; a train blamed for pace parts only beyond main's own tip)
+
+- `docs/TDD_873_PACE_BEYOND_MAIN.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train's pace parts refused are checked again beside main's own tip's, played the same way: a part main's tip
+  fails too is blamed on a merge only where it is worse than main's by more than the margin; main's own goes to the
+  errors ledger, the record's ceiling kept (Stage 337's rule, for pace).
+
+## 0.874.0 (2026-12-23, Stage 874; the error ledger without what is no error)
+
+- `docs/TDD_874_LEDGER_NOISE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make errors` no longer lists a session's own trial run or a train's early run whose tip moved on, and an error reported
+  in the same words as an open one is that one.
+- It lists a disk with less than 50 GB free (`disk_low`).
+
+## 0.872.0 (2026-12-23, Stage 872; the second game lane takes a train whether apart or not)
+
+- `docs/TDD_872_SECOND_LANE_NOT_APART.md`. Tooling only: no behaviour of the lab and no record moves.
+- The second game lane makes a train of its next branches beside the first's, apart or not; it made none since 848
+  because no game branch was apart.
+
+## 0.871.2 (2026-12-23, Stage 859; a conflict with a branch ahead held behind it, not refused)
+
+- `docs/TDD_859_HELD_BEHIND.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make land` queues a branch that conflicts with a branch queued ahead held behind it; it boards once that one has
+  left the queue. A conflict with main is written to the branch's state. native/CMakeLists.txt keeps both sides' added
+  add_test lines.
+
+## 0.871.1 (2026-12-22, Stage 849; one ledger of what is red, stuck or wasting)
+
+- `docs/TDD_849_ERRORS_LEDGER.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make errors` (`tools/errors.py`): every failed gate or train, run past its time, main red or unverified, branch out of the
+  queue, signed stage going nowhere and stalled land, with its owner, its age and what to do next. It is new once, due again
+  when nobody answers, closed when its signal is gone.
+- Main's known failures are found past any number of cancelled runs (33 hid `lab_tests.ghost.1` on 2026-12-22).
+
+## 0.871.0 (2026-12-23, Stage 871; game branches by a train, not landed alone)
+
+- `docs/TDD_871_GAME_BY_A_TRAIN.md`. Tooling only: no behaviour of the lab and no record moves.
+- A game branch lands by a train (of one if need be), never on its own gate alone: its gate will run fewer tests
+  (the inbox's option A on q490). Tooling and documents branches land alone as before.
+
+## 0.869.0 (2026-12-23, Stage 869; a branch already on main not landed again)
+
+- `docs/TDD_869_ON_MAIN_NOT_AGAIN.md`. Tooling only: no behaviour of the lab and no record moves.
+- A queued branch whose tip main has already is taken out of the queue as landed, not landed again as an empty merge
+  (stage-789, 00:56).
+
+## 0.868.0 (2026-12-23, Stage 868; a failed hold on main asked of the inbox once a cause)
+
+- `docs/TDD_868_ONE_ALARM_A_CAUSE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `tools/main_holds.py` names the experiments that fail and asks once while they are the same and the error ledger names
+  an owner; again where another fails, one gets dearer, or the fix landed and it still fails.
+
+## 0.866.2 (2026-12-23, Stage 858; the silver chloride validation case set up as the paper did)
+
+- `docs/TDD_858_AGCL_SETUP.md` (the inbox, request 456). No behaviour of the lab and no record moves.
+- silver-chloride-in-ammonia-25c: its ammonia made up first, a round excess, the flask stoppered, nothing sized from the
+  measured solubility (EVALUATION.md §4): E −1.10 → −1.05, not reproduced as before.
+
+## 0.866.1 (2026-12-22, Stage 789; a remote check takes its branch gate's build and passes)
+
+- `docs/TDD_789_REMOTE_REUSES_THE_GATE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make remote-check AREA=/RE=/ENTRIES=` or a filter (`LTC=`, `TC=`, `LSF=`) on a clean, pushed tip runs on its branch
+  gate's tree (merged with the main that gate merged). It takes that gate's kit instead of building, and runs only the
+  named entries the gate did not pass at the same key, at its sampling (3; `SPARSE=1` asks every sample). `THOROUGH=1`,
+  `ASAN=1`, edits not committed, or a tip not pushed run as before.
+
+## 0.866.0 (2026-12-23, Stage 866; short runs' own places beside the slots)
+
+- `docs/TDD_866_SHORT_PLACES.md`. Tooling only: no behaviour of the lab and no record moves.
+- Two places beside the slots for short small runs (2 slots or fewer, 30 s or less), taken when the slots and the quick
+  places are full: their p90 wait was 139 s in bursts behind records' runs.
+
+## 0.864.0 (2026-12-23, Stage 864; the sign-off commit made by the tool, only where the request is signed)
+
+- `docs/TDD_864_SIGNOFF_BY_THE_TOOL.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make ask-wait COMMIT=1` makes the sign-off commit itself; a rejected request makes none, whatever shell follows it.
+- `make land` takes a sign-off by the user only where it names its inbox request and that request is signed.
+
+## 0.863.0 (2026-12-23, Stage 863; records_fan, a runner folder with nothing to write)
+
+- `docs/TDD_863_RECORDS_NOTHING_TO_WRITE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make records` no longer fails an experiment whose run on the runners passed, had no record to write and said why
+  (12 of 731's); one with a record that wrote none stays an error.
+
+## 0.862.0 (2026-12-23, Stage 862; the two lanes' self-test on a shallow checkout)
+
+- `docs/TDD_862_SHALLOW_SECOND_LANE.md`. Tooling only: no behaviour of the lab and no record moves.
+- train_self_test passes on GitHub's runners again: 848's two-lane test read main, which a shallow checkout has not.
+
+## 0.861.10 (2026-12-22, Stage 725; pouring heard)
+
+- `docs/TDD_725_POURING_HEARD.md` (GAME_SPEC §13.22; T-SOUND-1, R-SOUND-1). No record moves.
+- **Pouring is heard**: a stream landing in a vessel's liquid takes air down as bubbles that ring, and so do drops.
+  Each frame comes from the lab's own state: the receiver, its level, and the stream's flow and speed.
+- **A vessel's column rings**: the open air over a vessel's liquid shapes whatever sounds in it, so a filling vessel
+  sings higher as it fills.
+
+## 0.861.9 (2026-12-22, Stage 768; a boil-over)
+
+- `docs/TDD_768_BOILING_OVER.md` (GAME_SPEC §11 "Boiling over", §6 Overflow, §18 V1, V2; T-MISHAP-2, R-MISHAP-1; the
+  inbox's q222, A in all four).
+  - **A boiling liquid swells with its own vapour.** Its vapour's share of its volume by Zuber and Findlay's drift flux
+    (its bubbles' drift Harmathy's, a narrow bore's slug's): a beaker of water swells a centimetre on a full flame, a
+    test tube's liquid stands twice as high.
+  - **A vessel boils over.** What the swell lifts past its brim runs down its outside to the floor (Stage 264's way):
+    the kernel's overflow holds a vessel less its swell (`CellMeta::swell`). Built over a bubble's rise, not at once.
+  - **Warned of, never refused**: before it boils, within a centimetre of its brim, and as it boils over.
+  - The save keeps a vessel's swell (`swell`, `boil_warned`, `boil_near`, `boiled_over`): its format grows.
+
+## 0.861.8 (2026-12-22, Stage 761; a remote run's build restores the generators' outputs)
+
+- `docs/TDD_761_REMOTE_GEN_CACHE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make remote-check ASAN=1` takes the generators' outputs the gate keeps (gen-cache) and keeps what it adds. The
+  glassware and flame generators run unsanitized in the sanitizers' tree, and every runner build takes the flame rungs'
+  store, which keeps 1500 rungs (300 held less than two of the solver's versions, and main's were pushed out): an ASan
+  remote build ran a generator under the sanitizers 85 minutes and was cancelled.
+
+## 0.861.7 (2026-12-22, Stage 782; the thermal camera's display without stripes)
+
+- `docs/TDD_782_THERMAL_DISPLAY_STRIPES.md` (GAME_SPEC §13 thermal, its screen; the user's report, inbox request 169).
+  - **A thermal camera set down and on shows its picture, not vertical stripes of red and blue**: its LCD's subpixels,
+    a third of an LCD pixel each, were drawn as they are at every view (at 1x and 2.4x stripes of orange, green and
+    violet); a sample now takes them over every LCD pixel it reaches, and under eight screen pixels an LCD pixel it shows
+    their mean. Seen close (from sixteen, about 8x), its subpixels as before.
+
+## 0.861.6 (2026-12-22, Stage 702; the meniscus stripe)
+
+- `docs/TDD_702_THE_MENISCUS_STRIPE.md` (GAME_SPEC §12.3, the limits the picture is drawn with; inbox question 189 B).
+  - **A coloured liquid's surface seen close is its colour**, not a stripe of yellow: a ray the game's limits cut where
+    the surface turns it back whole takes that turn and its chord through the liquid, and ends there as it was cut.
+    Dichromate's surface at 2.4x is a thin pink and orange edge, as with no limit. No frame cost measured; the limits
+    the user chose stay.
+  - ctest `meniscus_stripe`: the surface's hue under the game's limits held to the frames with none.
+  - Under the game's limits only: at the truth's (the CPU's frames, `FULL=1`) a ray at a limit goes on as it is, the
+    truth's rule (O9).
+
+## 0.861.5 (2026-12-22, Stage 697; a stirred vessel blends in its own time)
+
+- `docs/TDD_697_BLEND_TIME.md` (GAME_SPEC §6 Blending, §18 BL1, §20; the blend time's second part, the inbox's q176).
+  - **A stirred vessel blends in its own time**: Grenville and Nienow's, from the turning's power, its stir bar and the
+    liquid's width and density, no faster than the work pays for. A 250 mL beaker stirred at the game's power blends to
+    95 % in about 4 s; the layers bench's two are one in 9 s (they were one in about a second).
+  - **A stir bar** turns a stirred vessel: 25 mm, no longer than 0.6 of its floor.
+  - **The seven titrations stir their flask** before the burette runs (vinegar, titration, titration_curve,
+    carbonate_curve, conductivity, hardness, ksp), as a chemist would.
+  - The knob M12 (`mixing.blend`) off, and in the textbook preset: stirring mixes at once as far as its work pays, as
+    before. A new invariant, BL1: no stirred column blends faster than its time.
+
+## 0.861.4 (2026-12-22, Stage 706; what an open mouth sends, seen)
+
+- `docs/TDD_706_MOUTH_GAS.md` (GAME_SPEC §12.5 A mouth's gas, §18 SM1; plumes P1, the inbox's q187 and q208). The
+  drawing alone changed.
+  - **A gas leaving an open vessel bends the light past it by its own index** (each of the lab's gases sourced): a light
+    one rising from the vessel's top, a heavy one over its rim and down its sides, one plume with the vessel's heat,
+    weaker the nearer its weight to the room's air's (no step through it).
+  - **At the lab's rates it is too faint to see**, as a real gas is without schlieren optics: only hot flows show.
+  - **An aid, "gases tinted"** (a setting, off): each gas tinted in a colour named as an aid's, where it bends light.
+
+## 0.861.3 (2026-12-22, Stage 742; Job's method)
+
+- `docs/TDD_742_JOB.md`. A first-year experiment (T-Y1-2, R-Y1-2): a new experiment, no kernel or lab change.
+- **`job`**: FeSCN²⁺'s formula by continuous variation: nine mixtures of iron(III) and thiocyanate at 2.00 mM total,
+  read at 460 nm, the middle one made by the pupil; the two arms cross at 0.497, a 1 : 1 complex, from the engine's
+  own constants with no fitting.
+
+## 0.861.2 (2026-12-21, Stage 652; what goes into a vessel goes in all at once, from under its mouth)
+
+- `docs/TDD_652_ONE_LAYER_IN.md` (GAME_SPEC §13.3; a fix forward of Stages 646 and 647, from main's daily SM1 walk).
+  - **A vessel stood in another from the panel goes down into it on one layer, its parts with it.** A syringe's glass
+    was inside the beaker from the first while its plunger was drawn before the beaker's glass and water for 0.15 s,
+    then inside it at once (charles 3 and 6).
+  - **It is in the other once its foot is under that one's mouth**, as it rises out the same way back. Wholly over it,
+    it was traced inside it on the frame it was let go, and drawn otherwise (lechatelier 8).
+  - **A vessel standing in one its bench lists after it is drawn.** Its glass and what it holds went out of sight as its foot passed
+    the other's mouth, and stayed so (ammine 9, alum 8): the scene listed the two apart, and no ray met the inner one. In
+    the ice baths of ammine and alum the solution now goes down into the ice and shows through the meltwater. Main's fault, from before
+    this stage. **O53** (GAME_SPEC §18): what stands before the eye is met by its rays, held on every bench.
+  - **A thermometer stood in a beaker goes down into it with its stem over its bulb**: the stem stood at once where it
+    would end, beside the bulb still on its way (thermometer 3 and 5).
+  - The rows that remain at those gestures are a panel's command moving contents at once (a tip, a fill to the mark),
+    seen on the vessel held over the other now that Stage 647 holds it there; they stand with their owner.
+
+## 0.861.1 (2026-12-22, Stage 704; what levels a split vessel lands where its density belongs)
+
+- `docs/TDD_704_LEVELLING_LANDS.md` (GAME_SPEC §6 Side by side; the sides row of Stage 695's walk, the inbox's q182 A).
+  - **A split vessel's two halves level without mixing the clear one**: what runs across to bring the two surfaces to
+    one level lands where its density belongs. In the sides beaker it went into the water half's whole layer, 0.47 % of
+    the copper sulfate in one step, and the clear half turned pale blue in a frame.
+  - `docs/roadmap/SEPARATION.md` §9: where the track stands; gas layers to Torch.
+
+## 0.861.0 (2026-12-23, Stage 861; the slots self-test apart from the recheck's SLOTS_FIRST)
+
+- `docs/TDD_861_SLOTS_TEST_APART.md`. Tooling only: no behaviour of the lab and no record moves.
+- slots_self_test no longer fails in a direct land's recheck, which runs it with SLOTS_FIRST=1 (five rechecks).
+
+## 0.857.1 (2026-12-23, Stage 856; a slots ticket written whole, and no reader takes a live one)
+
+- `docs/TDD_856_TICKETS_WRITTEN_WHOLE.md`. Tooling only: no behaviour of the lab and no record moves.
+- A waiter's queue ticket read while it was being written was empty, and another waiter removed it. A `LOCAL=only`
+  run, which nothing refuses, then waited 8 h 39 min outside the queue. Tickets and holders are now written whole.
+  An unreadable one is removed only when its process is gone, and a waiter whose ticket is gone puts it back.
+
+## 0.857.0 (2026-12-23, Stage 857; a landed branch's gate is cancelled)
+
+- `docs/TDD_857_SPENT_GATES.md`. Tooling only: no behaviour of the lab and no record moves.
+- When main moves, the branch gates still running on what it now holds are cancelled: main's own gate runs their tests.
+
+## 0.855.2 (2026-12-22, Stage 848; two game lanes)
+
+- `docs/TDD_848_TWO_GAME_LANES.md`. Tooling only: no behaviour of the lab and no record moves.
+- Two lanes a kind again (LAND_LANES=1: one): while a game train gates, a second game train of the branches apart from
+  it, up to ten, is made and gated beside it.
+
+## 0.855.1 (2026-12-22, Stage 844; a validation case's setup may be mended to the paper's, never fitted)
+
+- `docs/TDD_844_KCL_TRACED.md` (the user, 2026-12-22, through the inbox). No behaviour of the lab and no record moves.
+- EVALUATION.md §4 quotes the user: a validation case's setup that does not match the paper's, or has a bug, may be mended
+  after a reading (`evaluate.py freeze --setup`, both scores logged); never a value set to the experiment's own number.
+- The KCl-into-water case, whose stand-in was set by the paper's energy equivalent, is an instrument gap until the lab has
+  an electrically calibrated, closed, insulated calorimeter (headline unchanged).
+
+## 0.855.0 (2026-12-23, Stage 855; no branch trained twice over a hand over)
+
+- `docs/TDD_855_READ_LANES_FIRST.md`. Tooling only: no behaviour of the lab and no record moves.
+- The conductor reads its lanes before the queue: a train of the conductor before, ending in between, had its branch
+  trained again by the new one. train_self_test's self_test_506 no longer fails at random (stage-721's and 846's gates).
+
+## 0.854.1 (2026-12-22, Stage 846; a gate does not run again what has just passed)
+
+- `docs/TDD_846_LANDED_PASSES.md`. Tooling only: no behaviour of the lab and no record moves.
+- Gate states joined keep each one's newest passes (only the last one's were left), and a gate starts from the passes of the
+  stages that landed alone.
+
+## 0.854.0 (2026-12-22, Stage 854; main's runs freed from a lost job)
+
+- `docs/TDD_854_LOST_JOBS.md`. Tooling only: no behaviour of the lab and no record moves.
+- The conductor cancels a verify-main or main.yml run whose job has been in progress 30 minutes past its workflow's
+  timeout: GitHub lost one and held verify-main's group for eleven hours (2026-12-22).
+
+## 0.853.0 (2026-12-22, Stage 853; main's sanitizers late are seen to be late)
+
+- `docs/TDD_853_LATE_IS_SEEN.md`. Tooling only: no behaviour of the lab and no record moves.
+- Runs cancelled while they waited no longer hide how long ago main's sanitizers finished: a late run gets every shard.
+
+## 0.852.0 (2026-12-22, Stage 852; a branch's gate asked once a tip, across conductors)
+
+- `docs/TDD_852_ASKED_ONCE.md`. Tooling only: no behaviour of the lab and no record moves.
+- The tips whose own gate was asked are kept on disk. A new conductor does not ask again within OWN_GATE_WAIT_S, which
+  had cancelled the waiting run each time (stage-703: 13 asks on one tip).
+
+## 0.851.0 (2026-12-22, Stage 851; owed entries kept from land's refresh)
+
+- `docs/TDD_851_OWED_KEPT.md`. Tooling only: no behaviour of the lab and no record moves.
+- Stage 841's owed entries live in land/train.owed_entries.json, which land's refresh keeps; it forgot owed_entries.json.
+
 ## 0.845.2 (2026-12-22, Stage 841; a train's failures run again on the next train carrying its branches)
 
 - `docs/TDD_841_FAILURES_OWED.md`. Tooling only: no behaviour of the lab and no record moves.

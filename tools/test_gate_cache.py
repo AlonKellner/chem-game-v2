@@ -309,10 +309,19 @@ with tempfile.TemporaryDirectory() as home:
                "odd": {"not": "keys"}}, open(other, "w"))
     check("union: two new passes", gate_cache.union([other, os.path.join(home, "missing.json")]) == 2)
     cache = gate_cache.load()
-    check("union: an entry's keys theirs then ours", cache.get("merge|ctest:build-core:a") == ["k-a2", "k-a"])
+    check("union: an entry's keys ours and theirs", cache.get("merge|ctest:build-core:a") == ["k-a", "k-a2"])
     check("union: an entry new to us taken", cache.get("merge|ctest:build-core:e") == ["k-e"])
     check("union: our passes kept where theirs has none", "k-c" in gate_cache.keys_of(cache, "merge|ctest:build-core:c"))
     check("union: the same again adds nothing", gate_cache.union([other]) == 0)
+    # (Stage 846) full states joined together: the newest passes of each are left, not the last one's alone
+    fulls = []
+    for n in range(16):
+        fulls.append(os.path.join(home, f"full{n}.json"))
+        json.dump({"ctest:build-core:f": [f"s{n}-{k}" for k in range(gate_cache.KEEP)]}, open(fulls[-1], "w"))
+    gate_cache.union(fulls)
+    left = gate_cache.keys_of(gate_cache.load(), "ctest:build-core:f")
+    check("union: of sixteen full states each one's two newest left", all(f"s{n}-{k}" in left for n in range(16) for k in range(2)))
+    check("union: no more kept than said", len(left) <= gate_cache.UNION_KEEP)
     gate_cache.CACHE, gate_cache.COSTS, gate_cache.LEVEL = saved
 
 # (Stage 191) a shard refuses a kit that is not its plan's: another binary, another environment, another level

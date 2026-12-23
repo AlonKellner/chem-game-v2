@@ -69,6 +69,7 @@ written under a lock, so gates in several worktrees share what passed.
 import glob
 import hashlib
 import html
+import itertools
 import json
 import os
 import re
@@ -133,6 +134,7 @@ def must_names(listing, must):
     return names
 KEEP = 32  # passing keys kept per entry (a revert, a branch switch back, another worktree: still cached); (Stage 390)
 #   32, not 16: a pass keeps two keys (its reach and its binary)
+UNION_KEEP = 64  # (Stage 846) and in a union of states: a train of ten's joins some sixteen, two generations of each
 # what the native tests read from the repo (CHEM_REPO_ROOT)
 DATA = ["data", "bench"]
 
@@ -821,7 +823,7 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
             print(f"gate_cache: the cover: {len(chosen)} of the {len(pool)} entries the cover map holds run every line and "
                   f"branch of the game's code the {len(pool)} run ({sum(map(cost_of, chosen)):.0f} s of their "
                   f"{sum(map(cost_of, pool)):.0f} s" + (f"; the longest {longest} {cost_of(longest):.0f}s" if longest else "")
-                  + f"), {len(run) - len(chosen)} run that it does not hold; {len(spared)} left to a run by binary (the backstop: "
+                  + f"), {len(run) - len(chosen)} run that it does not hold; {len(spared)} left to a run without the cover (a branch's: its train; main's: the backstop): "
                   + ", ".join(f"{n} {cost_of(n):.0f}s" for n in heavy) + (", ..." if len(spared) > len(heavy) else "")
                   + ")", flush=True)
     # (Stage 120) a land's budget (GATE_BUDGET_S, tools/land.py): what fits, the cheapest first; the rest is main's
@@ -1500,9 +1502,10 @@ def union_history(files):
 
 
 def union(files):
-    """(Stage 285) Other gate states' passes added to this one's: an entry's keys, the others' new ones first (the
-    newest), at most KEEP. Nothing is taken away: a pass of a key elsewhere is a pass of what the key names. Returns
-    the passes added."""
+    """(Stage 285) Other gate states' passes added to this one's: a pass of a key elsewhere is a pass of what the key
+    names. (Stage 846) An entry's keys by turns, each state's newest, then each one's next, at most UNION_KEEP: a state
+    holds KEEP of an entry already, so one put before the others cut them all off, and only the last state joined was
+    left (2026-12-22: Stage 840's train, three states joined, 474 entries of theirs run again). Returns the passes added."""
     others = []
     for f in files:
         try:
@@ -1512,15 +1515,16 @@ def union(files):
     added = []
 
     def changes(cache):
-        for other in others:
-            for entry, value in other.items():
-                if not isinstance(value, (list, str)):
-                    continue
-                ours = keys_of(cache, entry)
-                new = [k for k in ([value] if isinstance(value, str) else value) if isinstance(k, str) and k not in ours]
-                if new:
-                    cache[entry] = (new + ours)[:KEEP]
-                    added.extend(new)
+        for entry in dict.fromkeys(e for other in others for e, v in other.items() if isinstance(v, (list, str))):
+            ours = keys_of(cache, entry)
+            states = [ours] + [keys_of(other, entry) for other in others if isinstance(other.get(entry), (list, str))]
+            turns = dict.fromkeys(k for turn in itertools.zip_longest(*states) for k in turn if isinstance(k, str))
+            kept = list(turns)[:UNION_KEEP]
+            had = set(ours)
+            new = [k for k in kept if k not in had]
+            if new:
+                cache[entry] = kept
+                added.extend(new)
     update(changes)
     print(f"gate_cache: union of {len(others)} states: {len(added)} passes added", flush=True)
     union_history(files)  # (Stage 346) and their entries' times where we have none

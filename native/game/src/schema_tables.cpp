@@ -1674,6 +1674,7 @@ const Object &settings() {
 			K("speak", BOOL).d("(Stage 262) the game reads aloud where the keyboard's focus comes, through the platform's text-to-speech"),
 			K("volume", NUMBER).d("(Stage 715) the sound's volume, 0 to 1 (its gain the square)"),
 			K("mute", BOOL).d("(Stage 715) the sound muted (M on the keyboard)"),
+			K("gas_aid", BOOL).d("(Stage 706) an aid: each gas an open mouth sends tinted, by a colour named as an aid's, not its own"),
 			K("export_formats_off", ARRAY).el(STRING).d("the export's formats turned off (a format added later is on)"),
 			K("folder", STRING).d("the host's: the folder last saved to"),
 			K("replay_folders", ARRAY).el(STRING).d("(Stage 243) the folders of others' replays the library lists"),
