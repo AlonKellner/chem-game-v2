@@ -114,6 +114,10 @@ def shards(plan_path, tree=None, ref=None, train=None, others=None):
 # many shards at a time while a land train's gate runs or waits: an hour a shard, ten of them, they held the runners a train's shards waited for (TDD 391: 12-10 01:31, ten of verify-main's and four of main's of the
 # seventeen running; 110 of the 369 minutes 63 trains' shards waited, six or more sanitizer shards running)
 SANITIZER_YIELD = 3
+# (Stage 934, docs/TDD_934_MAIN_WITHIN_THE_HOUR.md) main's gate after a land never fewer than this: it alone surely runs
+# the long entries a train leaves out, and GitHub holds it to the share it was told when its build ended. Told one (12-23
+# 06:57), its 12 shards ran one after the other, two and a half hours, every later land's run waiting behind it
+MAIN_LEAST = 4
 # (Stage 642, docs/TDD_642_SANITIZERS_DUE.md) main's sanitizers finish at least this often: three shards at a time,
 # an hour each, took a run 4.5 hours on 2026-12-20, and the run waiting behind it started only then (none finished in
 # five). A run on main takes as many shards at once as end it within this of the last run that finished, by that
@@ -130,7 +134,7 @@ def parallel_of(tree, ref, n, train=None, held=None, due=None):
     """How many of a gate's N shards run at once. Off a land branch, while a train's gate runs or waits (TRAIN() true):
     (Stage 408) what every other run leaves of the runners (commit_gate.share_now; HELD() the others' Linux jobs), the
     sanitizers' tree SANITIZER_YIELD (Stage 391: at most; Stage 524: at least); else every one. A train or runners that
-    cannot be asked yield nothing. (Stage 642) Main's sanitizers no fewer than end them within SANITIZER_EVERY_S of
+    cannot be asked yield nothing. (Stage 934) Main's gate MAIN_LEAST at least. (Stage 642) Main's sanitizers no fewer than end them within SANITIZER_EVERY_S of
     the last that finished (DUE(): (seconds since, a shard's seconds) or None; sanitizer_share)."""
     n = max(1, n)
     if ref.startswith("refs/heads/land/"):
@@ -144,9 +148,10 @@ def parallel_of(tree, ref, n, train=None, held=None, due=None):
         except Exception as e:
             print(f"ci: whether a train runs could not be asked ({str(e)[:120]}): every shard at once", file=sys.stderr)
             return n
+    main_gate = tree == "core" and ref == "refs/heads/main"
     k, why = commit_gate.share_now(n, api, own_run=os.environ.get("GITHUB_RUN_ID"),
                                    most=SANITIZER_YIELD if tree == "asan" else None, train=train, held=held,
-                                   least=SANITIZER_YIELD if tree == "asan" else 1)
+                                   least=SANITIZER_YIELD if tree == "asan" else MAIN_LEAST if main_gate else 1)
     print(f"ci: {why}", file=sys.stderr)
     if tree == "asan" and ref == "refs/heads/main" and k < n:
         try:
@@ -2090,11 +2095,14 @@ def self_test_391_shares():
         none = lambda: (0, {})
         assert parallel_of("asan", "refs/heads/main", 10, lambda: True, none) == SANITIZER_YIELD
         assert parallel_of("asan", "refs/heads/main", 10, lambda: False, none) == 10
-        # (Stage 524) the runners full: the sanitizers three all the same, a release tree one
+        # (Stage 524) the runners full: the sanitizers three all the same
         full = lambda: (20, {"stage.yml": 20}, 20)
         assert parallel_of("asan", "refs/heads/main", 10, lambda: True, full) == SANITIZER_YIELD
         assert parallel_of("asan", "refs/heads/main", 2, lambda: True, full) == 2
-        assert parallel_of("core", "refs/heads/main", 10, lambda: True, full) == 1
+        # (Stage 934) nor main's gate one after the other; a branch's is
+        assert parallel_of("core", "refs/heads/main", 12, lambda: True, full) == MAIN_LEAST
+        assert parallel_of("core", "refs/heads/main", 2, lambda: True, full) == 2
+        assert parallel_of("core", "refs/heads/stage-9", 10, lambda: True, full) == 1
         # (Stage 408) every tree yields off land/*: what the others leave of the runners
         assert parallel_of("core", "refs/heads/main", 12, lambda: True, none) == 6
         assert parallel_of("core", "refs/heads/stage-9", 4, lambda: True, lambda: (3, {"stage.yml": 3})) == 3
