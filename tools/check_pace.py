@@ -451,13 +451,24 @@ def parts_figures(tool, ids):
 			path = os.path.join(out, f'{i}.{k}.json')
 			runs.append((path, subprocess.Popen([tool, 'pace', i, '--part', str(k)], stdout=open(path, 'w'), stderr=open(path + '.err', 'w'))))
 	codes = [p.wait() for _, p in runs]
-	if any(codes):  # (Stage 970) which part, and what it said
-		for (path, _), code in zip(runs, codes):
-			if code:
-				said = open(path + '.err').read().strip().splitlines()[-3:]
-				print(f"check_pace: !! {os.path.basename(path)[:-5]} exited {code}: {' | '.join(said) or 'nothing said'}", file=sys.stderr)
+	paths = [path for path, _ in runs]
+	failed = sorted({os.path.basename(path).rsplit('.', 2)[0] for (path, _), code in zip(runs, codes) if code})
+	for i in failed:  # (Stage 975; inbox q663) a cut this build cannot resume (a stage that added a saved field): the
+		# whole experiment played once, its samples split at the cut (pace --split), else what each part said (Stage 970)
+		path = os.path.join(out, f'{i}.split.json')
+		code = subprocess.run([tool, 'pace', i, '--split'], stdout=open(path, 'w'), stderr=open(path + '.err', 'w')).returncode
+		if code == 0:
+			print(f"check_pace: {i}: its parts not resumed by this build; the whole played, split at the cut", file=sys.stderr)
+			paths = [q for q in paths if not os.path.basename(q).startswith(i + '.')] + [path]
+			continue
+		for (q, _), c in zip(runs, codes):
+			if c and os.path.basename(q).startswith(i + '.'):
+				said = open(q + '.err').read().strip().splitlines()[-3:]
+				print(f"check_pace: !! {os.path.basename(q)[:-5]} exited {c}: {' | '.join(said) or 'nothing said'}", file=sys.stderr)
+		said = open(path + '.err').read().strip().splitlines()[-3:]
+		print(f"check_pace: !! {i} --split exited {code}: {' | '.join(said) or 'nothing said'}", file=sys.stderr)
 		return None
-	got = parts_runs([path for path, _ in runs])
+	got = parts_runs(paths)
 	return {i: [part_row(r[k]) for k in sorted(r)] for i, r in got.items()}
 
 
