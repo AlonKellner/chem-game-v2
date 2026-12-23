@@ -913,20 +913,23 @@ TEST_CASE("sound: at a person's pace, a stopper pulled out of a flask by hand is
 		return false;
 	};
 	REQUIRE(shut());
-	// pulled: the stopper pressed and lifted away over a third of a second, let go
-	float x0 = 0, y0 = 0;
+	// pulled: the stopper pressed, carried away over a third of a second, let go on a free square (it comes off as it is
+	// set down there)
+	float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
 	REQUIRE(ui->locate("item:stopper", x0, y0));
+	REQUIRE(ui->locate("square:18,7", x1, y1));
 	ui->pointer(x0, y0, true);
-	double pulled = peak();
-	for (int k = 1; k <= 20 && shut(); ++k) {
-		ui->pointer(x0 + 6.0f * static_cast<float>(k), y0 - 4.0f * static_cast<float>(k), true);
+	peak();
+	for (int k = 1; k <= 20; ++k) {
+		ui->pointer(x0 + (x1 - x0) * static_cast<float>(k) / 20.0f, y0 + (y1 - y0) * static_cast<float>(k) / 20.0f, true);
+		peak();
+	}
+	ui->pointer(x1, y1, false);
+	double pulled = 0.0;
+	for (int k = 0; k < 10; ++k) {
 		pulled = std::max(pulled, peak());
 	}
 	REQUIRE_FALSE(shut());
-	for (int k = 0; k < 6; ++k) {
-		pulled = std::max(pulled, peak());
-	}
-	ui->pointer(x0 + 120.0f, y0 - 80.0f, false);
 	// by the law: a 250 mL flask's 150 mL of air, its neck's 1.5 cm slid out sealed, then let in
 	const lab::glass::Vessel *g = lab::glass::find("conical_flask", 250.0);
 	REQUIRE(g != nullptr);
