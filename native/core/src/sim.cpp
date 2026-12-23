@@ -5725,9 +5725,16 @@ void Simulation::guide_after() {
 	};
 	guide_group_.assign(cells, -1);
 	std::vector<int32_t> tops;
+	// (Stage 838) a whole vessel's top is its gas alone: what condenses in it or comes into it goes down to its layers
+	// within the step (stratify), so its liquids and solids are its layers' and measured with them, never as the top's
+	// own (a boiling flask's steam condensing in its cooler gas held the pressure session to its least steps)
+	std::vector<int32_t> top_group(cells, -1);
 	for (const Column &col : columns_) {
 		const auto group = static_cast<int32_t>(tops.size());
 		tops.push_back(col.cells.size() > 1 ? col.cells[1].index : col.top.index);
+		if (col.share >= 1.0 && col.cells.size() > 1 && static_cast<size_t>(col.top.index) < cells) {
+			top_group[static_cast<size_t>(col.top.index)] = group;
+		}
 		for (size_t k = 1; k < col.cells.size(); ++k) { // (its layers: [0] is its top, its gas)
 			if (static_cast<size_t>(col.cells[k].index) < cells) {
 				guide_group_[static_cast<size_t>(col.cells[k].index)] = group;
@@ -5990,6 +5997,20 @@ void Simulation::guide_after() {
 				}
 			}
 		}
+		const int32_t lifted = top_group[c];
+		if (lifted >= 0 && !g.reservoir && !world_.meta(id).reservoir && !passing) {
+			const SparseCounts &now = same ? g.amount : world_.snapshot_cell(id).amount;
+			const size_t most = std::min({ now.size(), g.amount.size(), species });
+			for (const int32_t sp : either) {
+				const auto s = static_cast<size_t>(sp);
+				if (s < most && counted(c, s) && table.species(SpeciesId{ sp }).phase != Phase::Gas) {
+					set_bit(&guide_group_species_[static_cast<size_t>(lifted) * words], s);
+					guide_sums_[(static_cast<size_t>(lifted) * species + s) * 2] += g.amount[s];
+					guide_sums_[(static_cast<size_t>(lifted) * species + s) * 2 + 1] += now[s];
+				}
+			}
+			group_changed[static_cast<size_t>(lifted)] = group_changed[static_cast<size_t>(lifted)] != 0 || !same;
+		}
 		if (g.reservoir || world_.meta(id).reservoir || passing || same) {
 			continue;
 		}
@@ -6152,6 +6173,9 @@ void Simulation::guide_after() {
 				const auto s = static_cast<size_t>(sp);
 				if (s < n && now[s] != g.amount[s] && counted(c, s)) {
 					const bool is_gas = table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas;
+					if (lifted >= 0 && !is_gas) {
+						continue; // (Stage 838: its layers', measured with them)
+					}
 					const double gas_limit = is_gas ? gas_share(c, s, liquid_in(s, now)) : SHARE;
 					const double limit = is_gas ? gas_limit : loose ? loosely : dissolved_gas(s) ? std::min(SHARE, guide_limits_.dissolved_gas) : SHARE;
 					const double d = std::fabs(static_cast<double>(now[s] - g.amount[s]));
