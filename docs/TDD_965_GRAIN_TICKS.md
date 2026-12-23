@@ -41,6 +41,10 @@ q634: every sound on one physical scale).
 Sample: `~/Library/Caches/chem-game-v2/evidence/sound/tick965/ticks_salt_salt_powder.wav` (the same law in a sketch:
 two salt tips, then a fine powder's, at the default volume).
 
+The test holds the salt's tip at least as loud as an empty 250 mL beaker set down in the same build, within 3 dB (not
+at a fixed level: with Stage 948's ears, 2 m off, every level here is some 13 dB lower, the set-down -68.9 dBFS and the
+tip -67.4).
+
 ## Left over
 
 - Above the glass's coincidence (some 5.8 kHz for 2 mm) a plate radiates more than its near field: left out, the tick a
