@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-23, Stage 887; a train CI passed, made again on a moved main, keeps its set)
-
-- `docs/TDD_887_PROVEN_SET_KEPT.md`. Tooling only: no behaviour of the lab and no record moves.
-- A train that passed CI and is made again because main moved takes its own branches again alone, not newcomers.
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -26,6 +21,22 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.887.1 (2026-12-23, Stage 886; a train's refused pace parts told as pace, not as readings to approve)
+
+- `docs/TDD_886_PARTS_TOLD_AS_PACE.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch a train leaves out because its pace parts were over the record's is told so, with the remedies (merge main
+  and make the step cheaper, or ask the inbox about a re-cut), and no longer told to approve moved readings.
+
+## 0.887.0 (2026-12-23, Stage 887; a train CI passed, made again on a moved main, keeps its set)
+
+- `docs/TDD_887_PROVEN_SET_KEPT.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train that passed CI and is made again because main moved takes its own branches again alone, not newcomers.
+
+## 0.885.0 (2026-12-23, Stage 885; the error ledger: a claim signed by the folder names no session)
+
+- `docs/TDD_885_CLAIM_BY_FOLDER.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make errors` no longer gives the session Chem the errors of stages claimed in the main checkout (786, 800): "?".
 
 ## 0.883.0 (2026-12-23, Stage 883; a refusal that asking again cannot change says so plainly)
 
