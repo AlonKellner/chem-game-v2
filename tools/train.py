@@ -1905,7 +1905,9 @@ def main_tool(main_tip, run, where, what):
     except OSError:
         before = ""
     if before and os.path.exists(os.path.join(where, "native", "build-core", "chem_tool")):
-        moved = L.out("diff", "--name-only", before, main_tip, cwd=where, check=False).split() if before != main_tip else []
+        # (Stage 1050; Pack: L.out takes no check, and every pace-parts RECUT=1 after main moved died of it)
+        moved = (L.git("diff", "--name-only", before, main_tip, cwd=where, check=False).stdout or "").split() \
+            if before != main_tip else []
         if before == main_tip or (moved and all(unbuilt(f) for f in moved)):
             log(f"main's {main_tip[:9]}: {what}: its build at {before[:9]} kept (main moved by no file it is built from)")
             return 0, ""
@@ -6535,8 +6537,10 @@ def self_test_981():
         made = []
         moved = {"T1": "tools/train.py\ndocs/TDD_1.md\n", "K1": "tools/train.py\nnative/core/a.cpp\n"}
         try:
-            L.git = lambda *a, **k: ""
-            L.out = lambda *a, **k: moved[a[-1]]
+            # (Stage 1050) git faked with land.git's own result, out left as it is: its signature takes no check
+            import types
+            L.git = lambda *a, **k: types.SimpleNamespace(stdout=moved.get(a[-1], "") if a[:1] == ("diff",) else "",
+                                                          returncode=0, stderr="")
             globals()["log"] = lambda t: None
             run = lambda argv, cwd: (made.append(argv) or (0, ""))
             assert main_tool("T1", run, d, "x") == (0, "") and not made, "a tooling move: kept"
