@@ -163,7 +163,18 @@ TEST_CASE("right controls: a report's answer chosen reads on in the element tree
 TEST_CASE("right controls: an empty flask clicked onto a gas burner is refused with how to heat it: the burner clicked onto the vessel (Stage 1028)") {
 	pupil::Pupil p("data/benches/manometer.json", "data/tutorials/manometer.json", false); // (an empty flask, a gas burner)
 	const std::string how = "pick up the burner and click it onto the vessel";
-	p.drag("item:flask", "item:burner");
+	// as the players did: a click picks it up, a click on the burner puts it there
+	float fx = 0.0f, fy = 0.0f, bx = 0.0f, by = 0.0f;
+	p.at("item:flask", fx, fy);
+	p.at("item:burner", bx, by);
+	p.ui->pointer(fx, fy, true);
+	p.ui->pointer(fx, fy, false);
+	for (int k = 1; k <= 20; ++k) {
+		p.ui->pointer(fx + (bx - fx) * static_cast<float>(k) / 20.0f, fy + (by - fy) * static_cast<float>(k) / 20.0f, false);
+		p.ui->frame(1.0 / 60.0);
+	}
+	p.ui->pointer(bx, by, true);
+	p.ui->pointer(bx, by, false);
 	p.ui->frame(1.0 / 60.0);
-	CHECK_MESSAGE(p.ui->message().find(how) != std::string::npos, p.ui->message());
+	CHECK_MESSAGE(p.ui->message().find(how) != std::string::npos, "said: " << p.ui->message() << "; the flask " << p.item("flask").place);
 }
