@@ -3,31 +3,31 @@
 {"digest":"e2a1e338d5bd2f81fadea659e7647d367b7f60df240afdff94e2e1c55b7717fc","do":"step 3: The probe in the flame","i":2,"step":0}
 {"digest":"0773d785471de52ee5ae01274faf2faf66389562ca8b68e345417c818e93ad45","do":"step 4: Sodium","i":3,"step":0}
 {"digest":"0773d785471de52ee5ae01274faf2faf66389562ca8b68e345417c818e93ad45","do":"step 5: Na's line in the notebook","i":4,"step":0}
-{"digest":"82aa8d3ab4ae344b86c7cc621f7cbfacaeef44a0680ff4259328119a7705d714","do":"step 6: The flame clears","i":5,"step":1079}
-{"digest":"53165533eed016cb20673468bee594f06e4121a77e877f19ebf60683b40b567d","do":"step 7: Lithium","i":6,"step":1079}
-{"digest":"53165533eed016cb20673468bee594f06e4121a77e877f19ebf60683b40b567d","do":"step 8: Li's line in the notebook","i":7,"step":1079}
-{"digest":"8a2cce3670e499407c69046cba71704873437eb146c45f1c53bc9e03b9dff6d9","do":"step 9: The flame clears","i":8,"step":2159}
-{"digest":"8a2cce3670e499407c69046cba71704873437eb146c45f1c53bc9e03b9dff6d9","do":"step 10: The lights down","i":9,"step":2159}
-{"digest":"b9da6be123e11850b286f35da535feac400a5a8025d0e9439cd1f029f7b00ace","do":"step 11: Potassium","i":10,"step":2159}
-{"digest":"b9da6be123e11850b286f35da535feac400a5a8025d0e9439cd1f029f7b00ace","do":"step 12: K's line in the notebook","i":11,"step":2159}
-{"digest":"b9da6be123e11850b286f35da535feac400a5a8025d0e9439cd1f029f7b00ace","do":"step 13: The lights up","i":12,"step":2159}
-{"digest":"138c01bf855829cb6613923776a91123626aff6cde23286cf6c23b4296b847a4","do":"step 14: The flame clears","i":13,"step":3239}
-{"digest":"976e79cb2a7878202091771efe133c947501de6d98d1319a13549f9f2e388f1d","do":"step 15: Calcium","i":14,"step":3239}
-{"digest":"976e79cb2a7878202091771efe133c947501de6d98d1319a13549f9f2e388f1d","do":"step 16: Ca's band in the notebook","i":15,"step":3239}
-{"digest":"4e8df0e72b9520f2395f7c2b3f4181f6004205c4b96b995d18a9204130048b37","do":"step 17: The flame clears","i":16,"step":4319}
-{"digest":"06f13175b0d543dd4dbc88a9b61a55daa9156f0a874e3b4182de1e647a7ed206","do":"step 18: Strontium","i":17,"step":4319}
-{"digest":"06f13175b0d543dd4dbc88a9b61a55daa9156f0a874e3b4182de1e647a7ed206","do":"step 19: Sr's band in the notebook","i":18,"step":4319}
-{"digest":"a2b8efef6e62f6fb0c3c3d9fecaf139f4c79414bcbc635f36eff3acb32dbbce6","do":"step 20: The flame clears","i":19,"step":5399}
-{"digest":"64051caf07dc5c0fb3f3eaf8f078a70a2156d6a01992e464e85c94044ce93d71","do":"step 21: Barium","i":20,"step":5399}
-{"digest":"64051caf07dc5c0fb3f3eaf8f078a70a2156d6a01992e464e85c94044ce93d71","do":"step 22: Ba's band in the notebook","i":21,"step":5399}
-{"digest":"af065ac18b7a19f6086f7e6c04dcba4616c0abcf68bb48410b1bfe30200efbc7","do":"step 23: The flame clears","i":22,"step":6479}
-{"digest":"c2a1b7848d91c626a85aafd8f753c871ee3175efc7da625fcf3144738767b3db","do":"step 24: Copper","i":23,"step":6479}
-{"digest":"c2a1b7848d91c626a85aafd8f753c871ee3175efc7da625fcf3144738767b3db","do":"step 25: Cu's band in the notebook","i":24,"step":6479}
-{"digest":"86b92f302612a59e0c29f7c55de97781732ecf96d5ee1266854d1c1f8ce39593","do":"step 26: The flame clears","i":25,"step":7559}
-{"digest":"c2cf43f5e4d07b361022d05822ee904dfbdd56f90810cc842ca6bbeef473a8c4","do":"step 27: A mixture","i":26,"step":7559}
-{"digest":"c2cf43f5e4d07b361022d05822ee904dfbdd56f90810cc842ca6bbeef473a8c4","do":"step 28: The mixture's lines in the notebook","i":27,"step":7559}
-{"digest":"a88e70f6519d535d9b34df16df9047814757fec10c21616fb68d90ccb0bbdca5","do":"step 29: The flame clears","i":28,"step":8763}
-{"digest":"45c6f4875936abaabe40b38f6722851a611b4231bdf43040ee788921acc5aafa","do":"step 30: Unknown X","i":29,"step":8763}
-{"digest":"76936048af0d9e648441d20257fccfd9779f8cd55361dfb79035e963bbd167e5","do":"step 31: The flame clears","i":30,"step":9843}
-{"digest":"638083a2c424b1e573dbaf2e6e2df2685031cd0a48de4cfbe4eee46ce9e7c731","do":"step 32: Unknown Y","i":31,"step":9843}
-{"digest":"638083a2c424b1e573dbaf2e6e2df2685031cd0a48de4cfbe4eee46ce9e7c731","do":"the report","i":32,"step":9843}
+{"digest":"6060f8ce045bb0189af6998b4e5c0ee6934b2e8e0ac0481007d1e9519cda864f","do":"step 6: The flame clears","i":5,"step":1079}
+{"digest":"6c046020ccabb16bc2026d2160408d58fa17a421745c2725029a78509ccbc2de","do":"step 7: Lithium","i":6,"step":1079}
+{"digest":"6c046020ccabb16bc2026d2160408d58fa17a421745c2725029a78509ccbc2de","do":"step 8: Li's line in the notebook","i":7,"step":1079}
+{"digest":"f8fc5d8aa3a5d7c9e8948f0c8f2957de3696394294d7c68cd23abeb4b30cd9ea","do":"step 9: The flame clears","i":8,"step":2159}
+{"digest":"f8fc5d8aa3a5d7c9e8948f0c8f2957de3696394294d7c68cd23abeb4b30cd9ea","do":"step 10: The lights down","i":9,"step":2159}
+{"digest":"85b3d5a22b2fd2b3973b02d1922add6476df96e5059fd4a5e75f816077129dd4","do":"step 11: Potassium","i":10,"step":2159}
+{"digest":"85b3d5a22b2fd2b3973b02d1922add6476df96e5059fd4a5e75f816077129dd4","do":"step 12: K's line in the notebook","i":11,"step":2159}
+{"digest":"85b3d5a22b2fd2b3973b02d1922add6476df96e5059fd4a5e75f816077129dd4","do":"step 13: The lights up","i":12,"step":2159}
+{"digest":"e9e314d0f2e6d3afaaf8958f655beaea38d6a0b7e50e3049d1210a3f1a9fc4ba","do":"step 14: The flame clears","i":13,"step":3239}
+{"digest":"1afad5d7bf5432925d9147ec69103eb37983e3c44cbf2f4d125c284e9a548d16","do":"step 15: Calcium","i":14,"step":3239}
+{"digest":"1afad5d7bf5432925d9147ec69103eb37983e3c44cbf2f4d125c284e9a548d16","do":"step 16: Ca's band in the notebook","i":15,"step":3239}
+{"digest":"3cc22eef831b1b10ec3390753435e33ed4f8449b410d7eae2bb5496a3169a949","do":"step 17: The flame clears","i":16,"step":4319}
+{"digest":"e327cd7371f100d641ad3a1f6ea3bdd5ad424b8a9ad79f0d7e183d7e70006d4a","do":"step 18: Strontium","i":17,"step":4319}
+{"digest":"e327cd7371f100d641ad3a1f6ea3bdd5ad424b8a9ad79f0d7e183d7e70006d4a","do":"step 19: Sr's band in the notebook","i":18,"step":4319}
+{"digest":"784e46340d6e52ab91f07269ef1df19de490cba38e25ed5bc568146806c33efb","do":"step 20: The flame clears","i":19,"step":5399}
+{"digest":"6aef1443e0f82d0f975e565edf71f720491c862c605e9f103cde4dd258df08b4","do":"step 21: Barium","i":20,"step":5399}
+{"digest":"6aef1443e0f82d0f975e565edf71f720491c862c605e9f103cde4dd258df08b4","do":"step 22: Ba's band in the notebook","i":21,"step":5399}
+{"digest":"f65d5a7d00c33e1f365c28c28fd2c9a87bcd30f0262deff96e629c1a61eac542","do":"step 23: The flame clears","i":22,"step":6479}
+{"digest":"0e224ec66bdaad1c7dd3630351dc497ebe53d0c1c00bbb343179212463307540","do":"step 24: Copper","i":23,"step":6479}
+{"digest":"0e224ec66bdaad1c7dd3630351dc497ebe53d0c1c00bbb343179212463307540","do":"step 25: Cu's band in the notebook","i":24,"step":6479}
+{"digest":"649df722f2d891600f62c634b8ff0d7f9b9900171f881dc6000c5d139c1af6b0","do":"step 26: The flame clears","i":25,"step":7559}
+{"digest":"70315416cad510c84a1bd5e197329010967110c0770eb1fb9fdeb2ad6206bcb7","do":"step 27: A mixture","i":26,"step":7559}
+{"digest":"70315416cad510c84a1bd5e197329010967110c0770eb1fb9fdeb2ad6206bcb7","do":"step 28: The mixture's lines in the notebook","i":27,"step":7559}
+{"digest":"699f7461110ce7f48e1f60ed6fae3b85269b31ba4cce9dbec1cd665bdfcdad0f","do":"step 29: The flame clears","i":28,"step":8763}
+{"digest":"bdd20dd5da86100d0263a47d623647ed22d80c9890ec593bce91f508f71f185f","do":"step 30: Unknown X","i":29,"step":8763}
+{"digest":"d2ec7eb3308388dcb78f5deb5668c296b7d88f390f38985a99e703f070cf90ce","do":"step 31: The flame clears","i":30,"step":9843}
+{"digest":"c2c2a05c759b49ff5a469a664c11026af700ce7d67d93b5e4f22afb57769a939","do":"step 32: Unknown Y","i":31,"step":9843}
+{"digest":"c2c2a05c759b49ff5a469a664c11026af700ce7d67d93b5e4f22afb57769a939","do":"the report","i":32,"step":9843}

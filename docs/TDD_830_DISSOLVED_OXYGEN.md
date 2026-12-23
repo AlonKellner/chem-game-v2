@@ -34,7 +34,7 @@ Every vessel with water under air now holds some 8 to 9 mg/L of it, so the state
   19,925 and 19,924. It was 7.4 % for a while: a rule of this stage's, which finishes a trace dissolved in a trace of liquid to its quantum by the
   slow settling, compared the rounding with the least liquid there, so a trace of ethanol in much water set it off (365,000 of 1.2 million asked).
   It now compares with all the liquid that dissolves; no experiment's reading moved beyond its resolution by that.
-- The experiments (records made on GitHub's runners, against Stage 827's with the same main): 101, 113,420 readings shared, 91 experiments
+- The experiments (records made on GitHub's runners, against Stage 992's, the wall's sliver mended in both): 101, 113,418 readings shared, 91 experiments
   with none beyond its instrument's resolution. The other ten, each by its furthest reading (`siphon` and `triiodide` stood here too, by 14
   and 3.7 times: the step's limit at fault, above; mended, both read as before). `henry` was traced: the oxygen its CO2
   syringe's water brings (0.21 mg) leaves for the gas, 0.26 % more of it, which is its 145.8 to 146.2 kPa; its 790 kPa is the first

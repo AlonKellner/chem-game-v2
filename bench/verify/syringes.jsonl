@@ -1,7 +1,6 @@
-{"digest":"b8c78ea26dc0fc7117fb5ba8fb6ff6989a2e1e7525caab7b46e240db6129174e","do":"step 1: Push the water","i":0,"step":92}
-{"digest":"32a22f4359e9b62823d9377c0a8dd969c47abbf66115a1383cff517f13070a4d","do":"step 2: It hardly moved","i":1,"step":93}
-{"digest":"c1c57a7d0e3a70d6a856badb0e6eefd57fb2ff0c048c42d0f66b493784e3fc30","do":"step 3: Push the air","i":2,"step":185}
-{"digest":"c0e203d646b76a671fbd4d69626e7a2f7c3b0bd280e4e7dc887a427dba25fb33","do":"step 4: It springs back","i":3,"step":198}
-{"digest":"ebf0575b6fb768731689c9e62394807d8a1933bbe74b0d0bac6e388a4b196224","do":"step 5: Push one","i":4,"step":308}
-{"digest":"a1c0e75ffe3f707223d8ea7337af93f39e83d890d3c1d9f8be13235a6b4873c7","do":"step 7: Push one","i":5,"step":398}
-{"digest":"a1c0e75ffe3f707223d8ea7337af93f39e83d890d3c1d9f8be13235a6b4873c7","do":"the report","i":6,"step":398}
+{"digest":"959a16a660033ab188152443e3814c2c4802f111a2fa25c3534c7ce6f47a7335","do":"step 1: Push the water","i":0,"step":92}
+{"digest":"98d610dc653d7a20591cf148f14fcad3aba278bf3b587f7e7ed5e63ba362fdd3","do":"step 3: Push the air","i":1,"step":183}
+{"digest":"03d00cd06847a037b3b2ec5262a2c769cca21cc6924288b31cb5d0bc4dd0ec5b","do":"step 4: It springs back","i":2,"step":196}
+{"digest":"f3f1b9d297f317d261d92887561df9d5a17d3129b4880a85dcd94f762f1ee9cb","do":"step 5: Push one","i":3,"step":306}
+{"digest":"865aff7fddd3b376597f17f11d029467de5c206d75f4c2ed14f43dc0bc5b8664","do":"step 7: Push one","i":4,"step":396}
+{"digest":"865aff7fddd3b376597f17f11d029467de5c206d75f4c2ed14f43dc0bc5b8664","do":"the report","i":5,"step":396}
