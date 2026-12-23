@@ -568,6 +568,9 @@ struct Ui::Impl {
 	mutable size_t sound_events = static_cast<size_t>(-1);
 	// (Stage 769) each burner as the sound last saw it: its flame showing, struck back, blown out, a match striking
 	mutable std::map<std::string, std::array<bool, 4>> sound_burners;
+	// (Stage 894) each cracked vessel as its crack is heard: the screen's clock it cracked at (below 0: this frame), its
+	// ticks heard as it grows
+	mutable std::map<std::string, std::pair<double, int>> sound_cracks;
 	auto sound_scene() const -> sound::Scene;
 	bool pref_gas_aid = false; // (Stage 706, §12.5 A mouth's gas) an aid: each gas a mouth sends tinted, a colour named as an aid
 	static Rect settings_button() { return Rect{ menu_rect().x + 300, menu_rect().y + 14, 160, 34 }; }
@@ -979,6 +982,26 @@ struct Ui::Impl {
 		int count = 0; // its layers at its last step (one: a liquid all one; none: no liquid)
 		struct Arriving { int from_floor = 0; double since = 0.0, ml = 0.0; }; // (ml: what its layer gained; under nought: lost)
 		std::vector<Arriving> arriving; // what has yet to be drawn come, or gone, each in its layer from the floor
+		// (Stage 764, SM1; the user, 2026-12-22: "never by mistake") its solids at its last step, and what it was then: what
+		// comes or goes of its solids at once is drawn coming or going as its liquid's layers are, and an emptied vessel
+		// (its liquid, or its solids, all gone at once) is drawn with what it last held going
+		double solid = 0.0, solid_rate = 0.0, solid_was = 0.0;
+		ItemView last;
+		// (its time: Eased, the lab's steps since it was seen at the clock's speed then, and the screen's time since spent
+		// paused: what is drawn of a view is the view's alone however the frames were composed (a frame's picture made on a
+		// thread while its steps run, Stage 502), and it only goes on, so its way never goes back; solid_ml: gained, under
+		// nought lost; liquid_ml: all of it gone)
+		struct Eased {
+			double paused = -1.0e9; // the screen's time spent paused, as it was seen
+			int64_t ticks = 0; // the lab's, then
+			double speed = 1.0; // the clock's speed, then
+		};
+		struct Change { Eased at; double solid_ml = 0.0, liquid_ml = 0.0; ItemView from; };
+		std::vector<Change> changes;
+		// (Stage 764, part 3) what its liquid is changing at once beyond any flow (a starch stirred in, a magnesium's colour):
+		// drawn going from what was drawn then to what it is, over ARRIVE_S, its species (so its colour) a share of the way
+		struct Tint { Eased at; std::vector<SubstanceView> from; std::vector<std::vector<SubstanceView>> layers; };
+		Tint tint;
 		// (Stage 758, SM1; the user, 2026-12-22: "as the liquid collects at the bottom of the other side, the layer gets
 		// thicker") a split vessel's side of one liquid till its step before, that now holds a layer at its floor or under
 		// its surface of a liquid unlike the one there before (what runs across from the other side: the denser under, the
@@ -996,6 +1019,7 @@ struct Ui::Impl {
 		std::array<int, 2> side_count{ -1, -1 };
 		std::array<double, 2> side_floor_kg_l{}, side_top_kg_l{};
 	};
+	static constexpr double TINT_PATH_CM = 3.0, TINT_SEEN = 0.04; // (Stage 764) a colour changed at once: through 3 cm, by 4 % of the light // (Stage 764) a liquid species changed by this share of itself in one step: at once
 	static constexpr double ARRIVE_S = 0.3;
 	static constexpr double RUNS_ON_S = 0.1; // steps noted further apart than this, on the screen's clock, are no flow (a design number)
 	bool arriving() const; // a layer is still coming in some vessel (the screen is composed at every frame until it is in)
@@ -1008,6 +1032,11 @@ struct Ui::Impl {
 	static constexpr double SEEN_FLOW_PX = 0.05; // (Stage 265) a frame's change of a surface drawn, px at the least (a design number)
 	uint64_t drawn_frame = ~0ull;
 	const ItemView &drawn_item(const ItemView &v); // v, or its copy at the frame's time
+	// (Stage 764) the share of ARRIVE_S an ease has run: the lab's steps drawn since it was seen, at the clock's speed then
+	// (the same whether the steps ran on a thread or not, D1; a command's long wait ends it), the screen's clock while no
+	// step has; never back
+	double eased_u(const Flowing::Eased &e) const;
+	Flowing::Eased eased_now() const { return Flowing::Eased{ paused_s, view.ticks, clock_speed() }; }
 	double risen_out_ml(const ItemView &v) const; // (Stage 646) what of v's displaced liquid is seen lifted out of it, mL
 	std::map<std::string, Picture> meters; // (Stage 110) each multimeter's display
 	std::string lead_from; // (Stage 110) a lead begun at this jack ("meter.com"), to end on an electrode
@@ -1801,6 +1830,7 @@ struct Ui::Impl {
 	bool menu_scrolling = false;
 	float menu_pan = 0.0f;
 	double clock = 0.0;
+	double paused_s = 0.0; // (Stage 764) the screen's seconds with the lab standing (paused, held by a guided step, failed), all told
 	int selected = -1; // the last item chosen
 	// signals (§13.3): the part editor, a part being made or wired, what rang
 	Draft draft;

@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdint>
 #include <cmath>
 #include <functional>
 #include <map>
@@ -106,7 +107,9 @@ Integrals integrate(const glass::Vessel &v, double from, double to) {
 	struct Hash {
 		size_t operator()(const Key &k) const {
 			const size_t a = std::hash<const void *>{}(k.v), b = std::hash<double>{}(k.from), c = std::hash<double>{}(k.to);
-			return (a * 0x9e3779b97f4a7c15ull) ^ (b + 0x7f4a7c15ull + (a << 6)) ^ (c * 0xff51afd7ed558ccdull);
+			// (Stage 896) mixed in 64 bits, a size_t of it: 32 bits on the web's wasm (a bucket's hash, no result)
+			return static_cast<size_t>((static_cast<uint64_t>(a) * 0x9e3779b97f4a7c15ull) ^ (static_cast<uint64_t>(b) + 0x7f4a7c15ull + (static_cast<uint64_t>(a) << 6)) ^
+					(static_cast<uint64_t>(c) * 0xff51afd7ed558ccdull));
 		}
 	};
 	thread_local std::unordered_map<Key, Integrals, Hash> memo;
