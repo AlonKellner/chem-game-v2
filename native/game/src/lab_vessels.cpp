@@ -8,6 +8,49 @@
 
 namespace lab {
 
+namespace {
+
+// (Stage 766, GAME_SPEC §11 What lies on a floor) a solid's melt: its table's liquid of the same formula, and where the
+// two have one Gibbs energy at 1 atm (each's formation enthalpy and entropy, its heat capacity a constant; Newton's
+// steps from where the 25 C difference crosses), K; none (0) where it has no such liquid
+struct Melt {
+	SpeciesId liquid{};
+	double kelvin = 0.0;
+};
+
+Melt melt_of(const SpeciesTable &table, const SpeciesDef &solid) {
+	Melt out;
+	if (solid.phase != Phase::Solid || solid.wall || !solid.has_thermo || solid.formula.empty() || !(solid.cp > 0.0)) {
+		return out;
+	}
+	for (int32_t s = 0; s < table.species_count(); ++s) {
+		const SpeciesDef &def = table.species(SpeciesId{ s });
+		if (def.phase == Phase::Liquid && !def.wall && def.has_thermo && def.formula == solid.formula && def.cp > 0.0 && def.molar_volume > 0.0) {
+			constexpr double T0 = 298.15;
+			const double dh = def.hf - solid.hf, ds = def.s0 - solid.s0, dcp = def.cp - solid.cp;
+			if (!(dh > 0.0) || !(ds > 0.0)) {
+				return out;
+			}
+			double t = dh / ds;
+			for (int i = 0; i < 8 && t > 0.0; ++i) {
+				const double g = dh + dcp * (t - T0) - t * (ds + dcp * chem::portable::log(t / T0)), slope = -(ds + dcp * chem::portable::log(t / T0));
+				if (!(std::fabs(slope) > 0.0)) {
+					break;
+				}
+				t -= g / slope;
+			}
+			if (t > 0.0) {
+				out.liquid = SpeciesId{ s };
+				out.kelvin = t;
+			}
+			return out;
+		}
+	}
+	return out;
+}
+
+} // namespace
+
 auto Lab::Impl::set_outlets() -> void {
 	for (Item &x : items) {
 		const glass::Vessel *g = outlet_of(x);
@@ -1431,6 +1474,26 @@ auto Lab::Impl::set_walls() -> void {
 		// conductivity weighted by their volumes, each on the walls' grid; (Stage 589) a grain with none measured its
 		// class's (Inside)
 		std::map<int32_t, std::pair<double, double>> beds;
+		// (Stage 766, GAME_SPEC §11 What floats) of each solid of its column, the share that lies on its floor: not what its
+		// liquid bears (floored_of), less what of that has yet to rise from where it lay (yet_to_rise). Ice in its own melt
+		// floats: the floor under it is its melt's
+		std::vector<double> lies;
+		const auto lies_of = [&]() -> const std::vector<double> & {
+			if (lies.empty()) {
+				const Floored fl = floored_of(x);
+				const CellState every = layered(x) ? whole(x) : world().snapshot_cell(x.cell);
+				lies.assign(std::max(fl.m3.size(), every.amount.size()) + 1, 1.0);
+				for (size_t s = every.amount.first(); s < every.amount.size(); s = every.amount.after(s)) {
+					const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
+					const double total = static_cast<double>(every.amount[s]) * MOL_PER_QUANTUM * def.molar_volume;
+					if (s < fl.m3.size() && total > 0.0 && def.phase == Phase::Solid && !def.wall) {
+						const double off = std::max(total - fl.m3[s], 0.0);
+						lies[s] = std::clamp((fl.m3[s] + (off > 0.0 ? yet_to_rise(x, def.id, off) : 0.0)) / total, 0.0, 1.0);
+					}
+				}
+			}
+			return lies;
+		};
 		const auto bed_of = [&](CellId c) -> std::pair<double, double> {
 			if (const auto at = beds.find(c.index); at != beds.end()) {
 				return at->second;
@@ -1441,7 +1504,7 @@ auto Lab::Impl::set_walls() -> void {
 			for (size_t s = st.amount.first(); s < st.amount.size(); s = st.amount.after(s)) {
 				const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
 				if (st.amount[s] > 0 && !def.wall && def.phase == Phase::Solid && def.molar_volume > 0.0) {
-					const double v = static_cast<double>(st.amount[s]) * MOL_PER_QUANTUM * def.molar_volume;
+					const double v = static_cast<double>(st.amount[s]) * MOL_PER_QUANTUM * def.molar_volume * lies_of()[s];
 					solid_m3 += v;
 					if (in.grain_k[s] > 0.0) {
 						known_m3 += v;
@@ -1454,6 +1517,31 @@ auto Lab::Impl::set_walls() -> void {
 				gridded(known_m3 > 0.0 ? k_sum / known_m3 : 0.0, WALL_GRID_ACTIVITY) };
 			beds[c.index] = bed;
 			return bed;
+		};
+		// (Stage 766) what of the bed lying on a floor cell's floor melts, by the share of its lying volume each such solid
+		// is: its melting point and its melt (melt_of), the share on the walls' grid
+		std::map<int32_t, std::vector<std::pair<double, Melt>>> melting;
+		const auto melts_of = [&](CellId c) -> const std::vector<std::pair<double, Melt>> & {
+			if (const auto at = melting.find(c.index); at != melting.end()) {
+				return at->second;
+			}
+			std::vector<std::pair<double, Melt>> &out = melting[c.index];
+			const CellState &st = world().snapshot_cell(c);
+			double all = 0.0;
+			for (size_t s = st.amount.first(); s < st.amount.size(); s = st.amount.after(s)) {
+				const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
+				if (st.amount[s] > 0 && !def.wall && def.phase == Phase::Solid && def.molar_volume > 0.0) {
+					const double v = static_cast<double>(st.amount[s]) * MOL_PER_QUANTUM * def.molar_volume * lies_of()[s];
+					all += v;
+					if (const Melt m = melt_of(table(), def); m.kelvin > 0.0 && v > 0.0) {
+						out.emplace_back(v, m);
+					}
+				}
+			}
+			for (auto &[share, m] : out) {
+				share = gridded(all > 0.0 ? share / all : 0.0, WALL_GRID_ACTIVITY);
+			}
+			return out;
 		};
 		// (Stage 589, GAME_SPEC §6 "What lies in a vessel") what its walls over its contents see of them: the top of what
 		// lies there (a dry bed's bulk, over the level its solids alone would fill; else its surface) as a disc, and what
@@ -1549,6 +1637,12 @@ auto Lab::Impl::set_walls() -> void {
 				if (bed_read > 0.0 && packed != contents::PACKING) {
 					read.push_back(packed);
 				}
+				if (bed_read > 0.0 && r.floor && on_floor(c.cell)) { // (Stage 766) what of its bed melts, and where
+					for (const auto &[share, melt] : melts_of(c.cell)) {
+						read.push_back(share);
+						read.push_back(melt.kelvin);
+					}
+				}
 				if (c.cell == x.cell) { // (Stage 589) where the dry wall over it starts, and what it radiates by
 					read.push_back(top);
 					read.push_back(glow);
@@ -1573,6 +1667,35 @@ auto Lab::Impl::set_walls() -> void {
 						const double fluid = wet ? air_k + liquid_read * (chem::cell_liquid_at(table(), world().snapshot_cell(c.cell), film).k - air_k) : air_k;
 						const double bed = walls::bed_conductivity(fluid, grain_k, 1.0 - packed);
 						conductance = across(area, bed / std::max(0.5 * bed_cm * 1e-2, 1e-4));
+						// (Stage 766, GAME_SPEC §11 What lies on a floor) a solid touching a floor over its melting point melts
+						// where it touches: between them its melt, the floor into it as into a liquid at that point (into_water,
+						// the floor's breadth its length), each solid by its share of the bed. The heat through to the bed is at
+						// least that (in one cell's temperature, what melts at its foot and what it warms over it are one)
+						if (wall_k > cell_k) {
+							const double perimeter = 2.0 * 3.14159265358979323846 * r.radius * 1e-2 * wall_of(c.cell);
+							double melting_w = 0.0;
+							for (const auto &[share, of] : melts_of(c.cell)) {
+								if (wall_k > of.kelvin && share > 0.0) {
+									CellState melt_state;
+									melt_state.amount = chem::SparseCounts(static_cast<size_t>(table().species_count()));
+									melt_state.amount.set(static_cast<size_t>(of.liquid.index), static_cast<int64_t>(1.0 / MOL_PER_QUANTUM));
+									double w = across(area, walls::into_water(area / std::max(perimeter, 1e-9), wall_k, of.kelvin, &melt_state, &table())) * (wall_k - of.kelvin);
+									if (of.liquid == builtin::water) { // (and the solvent's own boiling there, its melt at its melting point)
+										bubbles::Floor f;
+										f.table = &table();
+										f.floor_m2 = area;
+										f.perimeter_m = perimeter;
+										f.depth_m = std::max(0.5 * bed_cm * 1e-2, 1e-4);
+										f.bulk_c = of.kelvin - 273.15;
+										f.pressure_pa = pressure_pa(x);
+										f.nucleating = x.floor_nucleating;
+										w = std::max(w, bubbles::floor_through(f, wall_k - 273.15, half / area).heat_w);
+									}
+									melting_w += share * w;
+								}
+							}
+							conductance = std::max(conductance, melting_w / (wall_k - cell_k));
+						}
 					} else if (on_floor(c.cell) && wet && !(split && c.cell == x.cell) && (wk & (WALL_NO_BOIL | WALL_FILM))) {
 						// (Stage 271) H5 off: the floor into its liquid by convection alone, however hot; H4 off, the
 						// floor at its liquid's temperature (boiling there is the liquid's own)
@@ -1600,7 +1723,9 @@ auto Lab::Impl::set_walls() -> void {
 						f.nucleating = x.floor_nucleating;
 						const double resistance = half / area;
 						bubbles::Through q = wall_k > cell_k ? bubbles::floor_through(f, wall_k - 273.15, resistance) : bubbles::Through{ 0.0, wall_k - 273.15 };
-						nucleating = bubbles::floor_nucleates(f, q.surface_c);
+						// (Stage 802) only where something can start a bubble: its cavities flooded and nothing else, none (a
+						// sealed vessel's as before: the hold is measured at the room's pressure, in an open one)
+						nucleating = (world().meta(x.cell).sealed || sites_now(x)) && bubbles::floor_nucleates(f, q.surface_c);
 						if (nucleating != f.nucleating && wall_k > cell_k) {
 							f.nucleating = nucleating;
 							q = bubbles::floor_through(f, wall_k - 273.15, resistance);
@@ -2271,16 +2396,20 @@ auto Lab::Impl::set_exchanges() -> void {
 					}
 				}
 			}
-			const double turn = turn_of(x), up = std::max(1e-2 * (g->height - g->level(held)), 0.0), r = 1e-2 * g->radius_inside(g->height - 1e-6);
-			const bool upside = turn > 0.5 * PI;
-			const double height = upside ? up : up * chem::portable::cos(turn) + 2.0 * r * chem::portable::sin(turn), mouth_z = upside ? 0.0 : up * chem::portable::cos(turn);
-			const double warm = std::max(kelvin(x.cell) - kelvin(air), 0.0);
-			double mixing = height > 0.0 && warm > 0.0 ? 0.2 * std::sqrt(chem::STANDARD_GRAVITY * warm / kelvin(air) * height) / height : 0.0;
-			mixing += world().meta(x.cell).stirring > 0.0 ? 1.0 : 0.0;
-			const chem::CellMeta &m = world().meta(x.cell);
-			if (m.layer_species != layer || std::fabs(m.gas_height - height) > 1e-6 || std::fabs(m.gas_mouth - mouth_z) > 1e-6 || std::fabs(m.gas_mixing - mixing) > 1e-3 * mixing) {
-				// (a bench as set out, before its first step: its gases put in as they lie, a gas jar filled from below)
-				world().set_gas_layer(x.cell, layer, std::max(height, 0.0), std::clamp(mouth_z, 0.0, std::max(height, 0.0)), mixing, world().ticks() == 0);
+			// (its heights read only while it has a layer's gases, or is to lose them: with none, nothing reads them, and its
+			// liquid's level, solved from its glass's shape each step, was 3 % of alum's whole run)
+			if (layer[0] >= 0 || world().meta(x.cell).layer_species[0] >= 0) {
+				const double turn = turn_of(x), up = std::max(1e-2 * (g->height - g->level(held)), 0.0), r = 1e-2 * g->radius_inside(g->height - 1e-6);
+				const bool upside = turn > 0.5 * PI;
+				const double height = upside ? up : up * chem::portable::cos(turn) + 2.0 * r * chem::portable::sin(turn), mouth_z = upside ? 0.0 : up * chem::portable::cos(turn);
+				const double warm = std::max(kelvin(x.cell) - kelvin(air), 0.0);
+				double mixing = height > 0.0 && warm > 0.0 ? 0.2 * std::sqrt(chem::STANDARD_GRAVITY * warm / kelvin(air) * height) / height : 0.0;
+				mixing += world().meta(x.cell).stirring > 0.0 ? 1.0 : 0.0;
+				const chem::CellMeta &m = world().meta(x.cell);
+				if (m.layer_species != layer || std::fabs(m.gas_height - height) > 1e-6 || std::fabs(m.gas_mouth - mouth_z) > 1e-6 || std::fabs(m.gas_mixing - mixing) > 1e-3 * mixing) {
+					// (a bench as set out, before its first step: its gases put in as they lie, a gas jar filled from below)
+					world().set_gas_layer(x.cell, layer, std::max(height, 0.0), std::clamp(mouth_z, 0.0, std::max(height, 0.0)), mixing, world().ticks() == 0);
+				}
 			}
 		}
 		// (its gas's density at its mouth: what of a heavy layer lies under it drives nothing, a light one's at it all)
@@ -2408,6 +2537,24 @@ auto Lab::Impl::gas_density_at_mouth(CellId cell, double kelvin) const -> double
 auto Lab::Impl::gas_density_without(CellId cell, const std::array<int32_t, 4> &without, double kelvin) const -> double {
 	const CellState &st = world().snapshot_cell(cell);
 	double n = 0.0, kg = 0.0;
+	// (Stage 753) a layered cell's at its mouth, as gas_density_at_mouth reads the dry drive: the mean read here, a wet
+	// flask's hydrogen laid under its top was driven by the mixture's deficit, a dry one's by the pure gas's, and a speck
+	// of liquid (its share of the drive here) moved a dry flask's hydrogen by 7 %
+	if (world().meta(cell).layered > 0.0 && world().meta(cell).gas_height > 0.0) {
+		std::vector<double> x;
+		if (!world().gas_at_over(cell, st, world().meta(cell).gas_mouth, sim->step_seconds(), x)) {
+			return 0.0;
+		}
+		for (size_t s = st.amount.first(); s < st.amount.size(); s = st.amount.after(s)) {
+			const SpeciesId id{ static_cast<int32_t>(s) };
+			if (st.amount[s] == 0 || table().species(id).phase != Phase::Gas || std::find(without.begin(), without.end(), id.index) != without.end()) {
+				continue;
+			}
+			n += x[s];
+			kg += x[s] * static_cast<double>(table().molar_mass_ug(id)) * 1e-9;
+		}
+		return n > 0.0 && kelvin > 0.0 ? world().room_pressure() * (kg / n) / (GAS_CONSTANT * kelvin) : 0.0;
+	}
 	for (size_t s = st.amount.first(); s < st.amount.size(); s = st.amount.after(s)) {
 		const SpeciesId id{ static_cast<int32_t>(s) };
 		if (st.amount[s] == 0 || table().species(id).phase != Phase::Gas || std::find(without.begin(), without.end(), id.index) != without.end()) {

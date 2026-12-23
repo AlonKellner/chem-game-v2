@@ -746,6 +746,12 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		if (item.stands_in >= 0) {
 			v.stands_in = m.items[static_cast<size_t>(item.stands_in)].id;
 		}
+		for (const CellId ring : item.rings) { // (Stage 812) its wall's glass: what its rings hold
+			m.world().snapshot_cell(ring).amount.each([&](size_t k, int64_t n) {
+				const SpeciesId s{ static_cast<int32_t>(k) };
+				v.wall_g += n > 0 ? m.world().amount(ring, s).mol() * static_cast<double>(m.table().molar_mass_ug(s)) * 1e-6 : 0.0;
+			});
+		}
 		if (const int index = static_cast<int>(&item - m.items.data()); m.has_standing(index)) {
 			if (const glass::Vessel *g = glass::find(item.glassware, item.nominal_ml); g != nullptr) {
 				// (its condensed_ml is its whole column's, layered or not)
@@ -1026,6 +1032,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		v.light_kj = item.gas.light_j * 1e-3;
 		v.released_w = m.released_w(item.cell);
 		v.plume_w = m.edge_w(item.gas.plume, item.cell);
+		v.gas_mol_s = item.valve > 0.0 ? m.gas_of(item, item.valve).mol_s : 0.0; // (Stage 769)
 		if (!item.gas.make.empty()) { // (Stage 565) a cartridge's can; (Stage 595) a Meker's on the main, no can
 			v.make = item.gas.make;
 			const flame::Bunsen &make = m.make_of(item);
@@ -1282,6 +1289,8 @@ auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const
 	v.liquid_nu = liquid.nu;
 	v.liquid_pa = f.pressure_pa;
 	v.subcooled_pa = std::max(f.pressure_pa - f.water_activity * bubbles::saturation_pressure(kelvin, &table()), 0.0);
+	v.subcooled_k = b.boiling ? std::max(b.saturation_top_c - f.bulk_c, 0.0) : 0.0;
+	v.steam_void = b.boiling && f.depth_m > 0.0 ? b.holdup_floor * std::min(b.end_m / f.depth_m, 1.0) / (b.exponent + 1.0) : 0.0;
 }
 
 // (Stage 369, GAME_SPEC §11 Steam over a mouth) what an open mouth sends out into the room, a second: each gas by the
@@ -1694,6 +1703,7 @@ auto Lab::Impl::layers_into(const Item &x, ItemView &v) const -> void {
 	const std::vector<std::vector<CellId>> chains = chains_of(x);
 	v.split = chains.size() == 2 ? world().meta(chains[0].front()).share : 0.0;
 	v.divider_mm = v.split > 0.0 ? world().meta(chains[0].front()).divider.thickness * 1e3 : 0.0;
+	v.split_held = v.split > 0.0 && world().meta(chains[0].front()).held;
 	if (v.split > 0.0) {
 		// (Stage 112) the gradient across: its mean age over the side edges whose layers face each other, and what is
 		// dissolved's diffusion, by its moles, at the vessel's temperature

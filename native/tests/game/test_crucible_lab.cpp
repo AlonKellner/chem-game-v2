@@ -222,11 +222,21 @@ TEST_CASE("a speck of liquid leaves a vessel's mouth as it is with none: what it
 	// diffusion too. (Stage 721, the user: "narrow the wet vessel rule as recommended": only the liquid's own vapour keeps
 	// to diffusion; every other gas, this hydrogen, crosses a wet vessel's mouth by buoyancy as a dry one's. So the wet
 	// flask's hydrogen goes as the dry one's, a little faster (its water's vapour, rising to saturation, pushes gas out),
-	// and the speck's is the dry one's)
-	const auto left = [](const std::string &more) {
+	// and the speck's is the dry one's). (Stage 753, inbox q586) The rule is held under its own assumption, each flask's gas
+	// mixed: under 753's layers a flask's hydrogen set out lies at its top and leaves faster than mixed, and a warm wet
+	// flask's is mixed by its convection (data/simplifications.json, layer_mixing_ignores_stability), so the wet flask's
+	// would be held to a mixing this test is not about. Mixed as the game mixes it: each flask set out stoppered, its
+	// stopper taken off after its first step (a layer's gases named in a cell that holds them already are mixed)
+	const auto left = [](const std::string &more, bool mixed = true) {
 		auto l = open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+			{"id": "stopper", "kind": "stopper", "wall": "latex", "wall_g": 8, "hold_n": 30, "loss": 0.1, "at": [20, 7]},
 			{"id": "flask", "kind": "vessel", "glassware": "conical_flask", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [12, 7],
 				"contents": {"hydrogen": {"g": 0.015}, )" + more + "}}]}");
+		if (mixed) {
+			must(*l, R"({"do": "attach", "item": "stopper", "to": "flask"})");
+			run(*l, 1.0 / 60.0);
+			must(*l, R"({"do": "detach", "item": "stopper"})");
+		}
 		run(*l, 10.0);
 		const lab::ItemView flask = item(*l, "flask");
 		MESSAGE(more << ": " << lab::grams(flask, "hydrogen") << " g of hydrogen after 10 s, " << lab::grams(flask, "water") << " g of water, " << lab::grams(flask, "steam") << " of steam");
@@ -253,6 +263,11 @@ TEST_CASE("a speck of liquid leaves a vessel's mouth as it is with none: what it
 	CHECK(wet_h < dry_h); // (the narrowed rule: as from a dry flask, and a little faster)
 	CHECK(wet_h == doctest::Approx(expected).epsilon(0.03));
 	CHECK(std::fabs(speck_h - dry_h) < 1e-3 * dry_h); // (a few quanta: the dry one's, not a wet one's)
+	// (Stage 753) the dry flask set out as it is, its hydrogen laid at its top: at its mouth the pure gas, which leaves
+	// faster than the same gas mixed
+	const double laid_h = std::get<0>(left(R"("water": {"g": 0.002})", false));
+	MESSAGE("the dry flask's hydrogen laid: " << laid_h << " g, mixed: " << dry_h << " g");
+	CHECK(laid_h < dry_h);
 }
 
 TEST_CASE("a speck of water in a bed heats its crucible's wall no more than none: a film wets the wall by what it covers (Stage 548)") {
