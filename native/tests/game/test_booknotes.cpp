@@ -11,6 +11,7 @@
 #include "reach.hpp"
 #include <algorithm>
 #include <array>
+#include <cstdio>
 
 #include <doctest/doctest.h>
 
@@ -426,4 +427,68 @@ TEST_CASE("booknotes: what is chosen is outlined in white by its own shape, not 
 	const Whites both = whites_of(*ui);
 	CHECK(both.covers(br[0] + 0.5f * br[2], br[1] - 4.0f)); // (over the balloon's top)
 	CHECK(!both.covers(br[0] + 0.5f * br[2], br[1] + 0.5f * br[3])); // (not across it)
+}
+
+// (Stage 779, inbox request 583) the focus card tells its own vessel: the demo's beaker with the acid poured into it reads
+// the acid's pH, so its card names what makes it acid (its ions), not only the water and the air over it: a card too short
+// for every line puts the liquid's and the solids' before the gases' and says how many more the details hold
+TEST_CASE("booknotes: the focus card's readings are its own vessel's, and what it holds is named before the air over it (Stage 779)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/demo.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	for (const char *command : { R"({"do": "place", "item": "beaker", "at": [26, 22]})", R"({"do": "place", "item": "acid", "at": [18, 22]})",
+				 R"({"do": "pour", "from": "acid", "to": "beaker", "ml": 150})" }) {
+		REQUIRE_MESSAGE(ui->lab().command(command, why), command << ": " << why);
+	}
+	for (int k = 0; k < 60; ++k) {
+		ui->frame(1.0 / 60.0);
+	}
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(reach::locate(*ui, "item:beaker", x, y));
+	ui->pointer(x, y, false, lab::Ui::ModShift);
+	ui->pointer(x, y, true, lab::Ui::ModShift);
+	ui->pointer(x, y, false, lab::Ui::ModShift);
+	ui->pointer(960.0f, 200.0f, false);
+	for (int k = 0; k < 4; ++k) {
+		ui->frame(1.0 / 60.0);
+	}
+	const lab::DrawList &d = ui->draw();
+	std::vector<std::string> card;
+	bool in = false;
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type != lab::DrawCommand::Text) {
+			continue;
+		}
+		const std::string t(&d.text[static_cast<size_t>(c.first)]);
+		in = in || t == "beaker"; // (the card's first line: its vessel's name)
+		if (in) {
+			card.push_back(t);
+		}
+	}
+	REQUIRE(!card.empty());
+	std::string all;
+	for (const std::string &t : card) {
+		all += t + " | ";
+	}
+	MESSAGE(all);
+	// its readings: the beaker's own (the acid's pH, which pure water's 7 is not)
+	const lab::LabView view = ui->lab().view();
+	const lab::ItemView *beaker = nullptr;
+	for (const lab::ItemView &v : view.items) {
+		beaker = v.id == "beaker" ? &v : beaker;
+	}
+	REQUIRE(beaker != nullptr);
+	REQUIRE(beaker->ph.has_value());
+	CHECK(*beaker->ph < 2.0);
+	char ph[32];
+	std::snprintf(ph, sizeof ph, "pH %.2f", *beaker->ph);
+	CHECK(all.find(ph) != std::string::npos);
+	// what makes it acid named on the card, or counted in its "more"
+	const bool ions = all.find("(aq)") != std::string::npos;
+	CHECK_MESSAGE((ions || all.find("more: the details tell all") != std::string::npos), all);
+	CHECK(ions); // (8 lines hold the liquid's species before the air's)
+	// the air's last: no gas line before a liquid's
+	const size_t first_gas = all.find("(g)  "), last_liquid = all.rfind("(aq)");
+	CHECK((first_gas == std::string::npos || last_liquid == std::string::npos || last_liquid < first_gas));
 }
