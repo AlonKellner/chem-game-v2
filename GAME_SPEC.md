@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.926.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.949.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3144,6 +3144,16 @@ ions, no state of its own: `κ = Σ c_i λ_i` over its ions, `c_i` per litre of 
 - Stage 6: ideal-dilute solutions and additive volumes.
 - Stage 19: electrolytes, and dissolved volumes. Signed off by the user on 2026-11-19.
 
+**A neutral solute** *(Stage 850; `docs/TDD_850_NEUTRAL_SOLUTE.md`; T-Y1-3, the inbox's q348)*. A solute of no charge adds
+`λ_nn m² + μ_nnn m³` to `G_ex / (w R T)` (Pitzer's terms of a neutral with itself), so `ln γ = 2 λ m + 3 μ m²` and
+`φ − 1 = λ m + 2 μ m²`.
+- `data/solutions.json`'s `mixing.neutral`: sucrose's, λ 0.1182 kg/mol and μ −0.00286 kg²/mol², fitted to water's
+  activity over its solutions at 25 °C to 5.4 mol/kg and held to three sets it was not fitted to (`docs/DATA_SOURCES.md`,
+  "A neutral solute"). Every other neutral solute mixes ideally (γ 1), as before.
+- Its own model (`chem::excess::neutral`, the last asked): the derivatives of one function give its ln γ and the water's
+  share, so Gibbs and Duhem hold, and an osmotic pressure across a membrane is the water's.
+- None with ions (λ_nc, λ_na), none with temperature (§20). The knob S1 (`activity.electrolyte`) off leaves it out.
+
 **One excess, its models** (Stage 552; `docs/TDD_552_ACTIVITY_MODELS.md`; T-FND-6, R-PACK-3). How a mixture departs from
 an ideal one is the sum of its models, each one excess Gibbs energy: Pitzer's for electrolytes, Born's for salts in
 mixed solvents, NRTL's for liquids, Redlich and Kister's for the liquids' volume. Each gives that energy's derivatives
@@ -5206,6 +5216,16 @@ of every ray through its area, and its colour is their average (a box filter).
       layer taken whole, is as it is at once. Liquid that freezes or melts where it is neither came nor went. A command
       that runs no step (the clock standing for a gesture, a pipette drawn up) is noted as it is seen. The lab's
       liquid is the lab's at once; only the drawing eases, each lab's of a pair (§13.20) by its own flows.
+      (Stage 720, `SM1`; `docs/TDD_720_A_TIP_FALLS.md`) A heap tipped out (`tip`, which the lab moves whole) leaves its
+      vessel and lands in the other over 0.4 s of the screen's clock (`TIP_S`, a smoothstep), each solid species by
+      what it lost or gained, what it holds up and what lies in strata as much less; a heap from or to nothing by the
+      cube of the ease, so that its height (as its volume's cube root) falls or rises as the ease does. Its grains are
+      seen falling over the mouth of the vessel gaining it, a powder's stream (Stage 475) of what it lost, all left by
+      the time the last can land. What dissolves, settles out, freezes or melts where it is neither came nor went;
+      a heap is a tip's only where another vessel lost or gained the same solid at that moment (a precipitate stays as
+      the lab has it). A reaction's gas comes as its heap arrives (its share of the gas the lab's solids drawn are of
+      it). A vessel a tip empties draws what goes as it lay: its grains (one at least while any is left), its strata and
+      packing, the liquid in its pores and its wetting of the glass, less what has gone.
       (Stage 764, `SM1`; the user, 2026-12-22: "never by mistake"; `docs/TDD_764_EVERYTHING_ARRIVES.md`) The same for all
       else a vessel gains or loses at once: its solids (a heap tipped in rises from its floor, one taken out sinks to it,
       every amount of them together: its strata, slabs, held sizes and species, its level with them); all its liquid
@@ -9734,6 +9754,9 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
 - **Glass that cracks** (Stage 894, `docs/TDD_894_GLASS_CRACKING_HEARD.md`): as a vessel cracks, a click and its wall
   struck where it cracked, by a burst's blow as the root of its crack's share of its wall; its crack's ticks over the
   screen's 0.3 s as it grows.
+- **Every gas burner by its jet** (Stage 842, `docs/TDD_842_BURNERS_ROAR.md`): a gas burner roars as the Bunsen heard
+  wide open, scaled by Smith and Kilham's law (rho U^2 D^2 S_L^2 a port, a grid's holes heard apart), its peak a
+  grid's by their Strouhal number; turned down, softer as its flow's square; a Meker's laminar holes softer and higher.
 - **Pouring** (Stage 725, `docs/TDD_725_POURING_HEARD.md`): a stream landing in a vessel's liquid takes air down by
   a plunging jet's law (its flow, its speed at the surface: the speed it left at and its fall from 1 cm over the
   receiver's brim down to its liquid, and that fall over the stream's width), none under a poured stream's inception
@@ -10293,6 +10316,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | Activity coefficients change with temperature to second order about 25 °C, fitted from 0 to 100 °C; pairs with no source keep their 25 °C values; CuSO₄(aq)'s `Hf`, `S°` and `Cp` are fitted to its solubility | NaCl's ln γ± is within 0.012 (1 % in γ±) of PHREEQC's pitzer.dat from 0 to 100 °C up to 6 mol/kg. The heat of dilution's own heat capacity is constant at a composition. Past an ionic strength of 10 the temperature terms are the edge's. Some twenty pairs (NiSO₄, ZnSO₄, (NH₄)₂SO₄, the acetates, most phosphates, the ammines) have no temperature source. CuSO₄'s solubility is within 3 % of the handbook from 0 to 100 °C in water alone (rms 1.9 %) |
 | The activity coefficients are extrapolated beyond their data: CuSO₄'s to 1.4 mol/kg, the acid's to 5 | In a solution boiled down past them only the trend is right; the lower hydrates crystallise there. CuSO₄'s C^φ is left out so that the water's activity falls at every strength |
 | Between the acid's and the salt's ions one term alone, copper's with the bisulfate (Stage 63: its β0 calibrated to one old measurement; no θ or ψ) | The acid lowers the salt's solubility to 0.54 of it at 15 °C with 1 mol/kg of acid, as that measurement (Holler and Peffer, on an unclear basis); elsewhere the trend only |
+| A neutral solute's activity by its own Pitzer terms alone (Stage 850): sucrose's lambda and mu at 25 °C at every temperature, no term with ions (lambda_nc, lambda_na), so in a salt solution it and the salt are each their own; every other neutral solute ideal (gamma 1) | Sucrose's water activity within 0.0021 of three sets to 2.35 mol/kg at 25 °C (DATA_SOURCES, A neutral solute); off at other temperatures by its heat of dilution (not read); in salt water off by the salting-out its lambda_nc would give (not read) |
 | Sulfuric acid by Pitzer, Roy and Silvester with its bisulfate at PHREEQC's constant (Stage 63); no vapour of its own | Its stoichiometric activity within 1.1% of Staples to 3 mol/kg, 3.2% at 5; its osmotic coefficient within 2% to 5 (Stage 129: at 25 °C). (Stage 64: its heat capacity NBS's at infinite dilution, −293.8 J/K mol, no longer the pure liquid's; water's ionisation −223.8, pKw from the tables 12.31 at 100 °C against IAPWS's 12.25, its heat capacity held constant) |
 | Metals and precipitates (Stage 76): a precipitate forms and dissolves at once (a fast equilibrium), as one form (the fresh precipitate's, not its aged one), its grains of one size; no complex (zincate and aluminate in a strong base, silver's and copper's with ammonia: step E's next stage); silver chloride does not grey in light; FeOH²⁺'s absorption past 390 nm its band's tail, not measured; iron(III) hydroxide's heat capacity Kopp's; the activity model's pairs 25 °C's | Calcite's and gypsum's solubility products within 0.08 of wateq4f's to 50 °C, 0.16 at 80; saturated calcium hydroxide 0.07 low in pH at 50 °C; zinc and aluminium hydroxides do not redissolve in excess base |
 | Conductivity (Stage 65): one ion size for every ion; the per-ion Onsager form exact only for a 1:1 electrolyte's pair; no ion association; no viscosity of the solution itself; Walden's exponent one for all ions but H⁺, from KCl and HCl (OH⁻ and the rest assumed as K⁺ and Cl⁻); a meter reads at the solution's temperature, uncompensated | Within 0.5 % of the measured to 0.1 mol/L; past it HCl reads high (2.5 % at 0.5 mol/L, 8 % at 1) and 1 M KCl low (1.5 % at 25 °C, 6 % at 0 °C); a doubly charged ion's conductivity is less exact |

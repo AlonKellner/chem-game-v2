@@ -32,9 +32,30 @@ runs:
         git worktree remove --force "$drivers"
         gd=$(git rev-parse --path-format=absolute --git-dir)
         rm -f "$gd/golden_rerecord" "$gd/budget_rewrite" "$gd/records_remake"
-        if ! git --attr-source="$rev" -c user.name="commit gate" -c user.email="gate@ci.invalid" merge -q --no-edit --no-ff \
-            -m "the commit gate: main ${rev:0:9} merged" "$rev"; then
-          git merge --abort || true
+        # (Stage 937, docs/TDD_937_A_MERGE_TRIED_AGAIN.md) a merge that stops with no MERGE_HEAD met no conflict: git asked
+        # GitHub for a file the merge itself had just written, which no commit holds ("not our ref"; the checkout is a
+        # partial clone). Tried again, it finds it here
+        merged=no
+        for try in 1 2 3; do
+          if git --attr-source="$rev" -c user.name="commit gate" -c user.email="gate@ci.invalid" merge -q --no-edit --no-ff \
+              -m "the commit gate: main ${rev:0:9} merged" "$rev"; then
+            merged=yes
+            break
+          fi
+          if git rev-parse -q --verify MERGE_HEAD > /dev/null; then
+            merged=conflict
+            git merge --abort || true
+            break
+          fi
+          echo "the merge stopped with no conflict (try $try of 3)"
+          git reset -q --hard
+          rm -f "$gd/golden_rerecord" "$gd/budget_rewrite" "$gd/records_remake"
+        done
+        if [ "$merged" = no ]; then
+          echo "::warning::main's ${rev:0:9} not merged, the merge stopped three times with no conflict (a fetch that failed): the branch gated alone"
+          exit 0
+        fi
+        if [ "$merged" = conflict ]; then
           echo "::warning::the branch conflicts with main's ${rev:0:9}: gated alone (merge main into it before make land)"
           exit 0
         fi
