@@ -17,7 +17,7 @@
 		{
 			"part": "The spectrophotometer",
 			"title": "The spectrophotometer",
-			"text": "Pick up the spectrophotometer from Storage and click a free square.",
+			"text": "Pick up the spectrophotometer from Supplies and click a free square.",
 			"checks": [
 				{
 					"text": "the spectrophotometer on the bench",
