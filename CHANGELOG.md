@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-23, Stage 1002; the flame store is checked, not remembered)
-
-- `docs/TDD_1002_THE_STORE_IS_CHECKED.md`. Tooling only: no behaviour of the lab and no record moves.
-- Main's Windows build was cut at 100 minutes: the flames it takes ready made had been dropped from their store, and this
-  Mac's note still called them shared. A gate now looks for them there and shares them again; older branches' tools can no
-  longer empty the store.
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -28,6 +21,13 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.1009.1 (2026-12-23, Stage 1002; the flame store is checked, not remembered)
+
+- `docs/TDD_1002_THE_STORE_IS_CHECKED.md`. Tooling only: no behaviour of the lab and no record moves.
+- Main's Windows build was cut at 100 minutes: the flames it takes ready made had been dropped from their store, and this
+  Mac's note still called them shared. A gate now looks for them there and shares them again; older branches' tools can no
+  longer empty the store.
 
 ## 0.1009.0 (2026-12-23, Stage 1009; the target written down, and make efficiency)
 
