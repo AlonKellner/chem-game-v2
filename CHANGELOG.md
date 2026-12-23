@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-23, Stage 887; a train CI passed, made again on a moved main, keeps its set)
-
-- `docs/TDD_887_PROVEN_SET_KEPT.md`. Tooling only: no behaviour of the lab and no record moves.
-- A train that passed CI and is made again because main moved takes its own branches again alone, not newcomers.
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -26,6 +21,11 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.887.0 (2026-12-23, Stage 887; a train CI passed, made again on a moved main, keeps its set)
+
+- `docs/TDD_887_PROVEN_SET_KEPT.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train that passed CI and is made again because main moved takes its own branches again alone, not newcomers.
 
 ## 0.885.0 (2026-12-23, Stage 885; the error ledger: a claim signed by the folder names no session)
 
