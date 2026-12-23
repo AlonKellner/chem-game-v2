@@ -136,7 +136,8 @@ def alarm(s, owner_said, stages=None):
     if s.get("ok") is not False:
         return []
     stages = stages_between(s.get("held"), s["sha"]) if stages is None else stages
-    who = ", ".join(owner_said(n) for n in stages[:6]) or "Dev (no run before it held: which stage made it dearer is to be found)"
+    # (Stage 908) the newest six named, and the others said: request 555 named six of 32, read as all there were
+    who = ", ".join(owner_said(n) for n in stages[:6]) + (f", or {len(stages) - 6} more landed since it held" if len(stages) > 6 else "") or "Dev (no run before it held: which stage made it dearer is to be found)"
     return [(f"pace:{s['since'][:12]}", [f"stage-{n}" for n in stages],
              f"ALARM: on main at {s['sha'][:9]} a long experiment costs over a quarter more than its record: {'; '.join(s['said'][:4])}"
              + (f" and {len(s['said']) - 4} more" if len(s["said"]) > 4 else "") + f". Last held at {s.get('held', '')[:9] or 'none'}. Owner: "
@@ -166,6 +167,8 @@ def self_test():
     assert alarm(h, said) == [] and alarm({}, said) == []
     got = alarm(c, said, [591, 645])
     assert got[0][0] == "pace:b" and got[0][1] == ["stage-591", "stage-645"] and "ksp" in got[0][2] and "one of: Stage 591" in got[0][2], got
+    many = alarm(c, said, list(range(601, 609)))[0]  # (Stage 908) the six newest named are not all: said
+    assert "Stage 606, or 2 more landed since it held" in many[2] and "607" not in many[2] and len(many[1]) == 8 and "more landed" not in got[0][2], many
     print("pace_daily: self-test ok")
     return 0
 
