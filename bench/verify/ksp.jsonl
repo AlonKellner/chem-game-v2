@@ -10,17 +10,18 @@
 {"digest":"9b377074009ddf9297414e864ff33148b95b39259dfc76358e1bc48fa9a7a52d","do":"step 10: Until it is empty","i":9,"step":4820}
 {"digest":"c27eb59c879b856c575eac42c8685995937f64878e1ae8e23cf1ac95d29c2922","do":"step 11: The pipette away","i":10,"step":4820}
 {"digest":"dcefbd1f820c6c67f9b81dc16e05391d720707184d777582fcde1188689f818a","do":"step 12: Phenolphthalein in both","i":11,"step":4822}
-{"digest":"066a5ab9bf0d96f8a6e177559fee6f1f0dfc77517988bbbe1c7eb97d484fb2a0","do":"step 13: Fill the burette","i":12,"step":5040}
-{"digest":"57fbd225e71842f3189e6c162da13f214321c99cdff4e52bfacf961a27e72cb7","do":"step 14: The burette over flask A","i":13,"step":5040}
-{"digest":"61fb7af19cc09fe0d96318a74963b8e09b0a0a6319228e8fdf401bbe1b85d074","do":"step 15: Most of it, fast","i":14,"step":5040}
-{"digest":"461d44ed0cb564e8cd7b0c733d95ea58b6a393ea606443931353a47eab4135ac","do":"step 16: To 15 mL","i":15,"step":8073}
-{"digest":"f0a29c3dd252a8921efa1da6fecc161f005a3d0b8ff2cbdaffb929f50710e413","do":"step 17: Then drop by drop","i":16,"step":8073}
-{"digest":"dd32280502bfd2a584455286018eef00bae94397dae94ee81db95b15dcee4dd1","do":"step 18: Until the pink is gone","i":17,"step":26273}
-{"digest":"0279eacd405b0898065dc7424fafae4dd397e633e483e7d6cbad7f5ea9dd429e","do":"step 19: Shut it, and read it","i":18,"step":26273}
-{"digest":"836cc801260c3a31e24dcc81e7ff5d6d00a7a293e1390977eeecdf234382db44","do":"step 20: Fill it again","i":19,"step":26347}
-{"digest":"5eabfcedd082f0a71604cd9a7dc5f7b0cc8995d87c6198a0fde9aee624fc0afa","do":"step 21: The burette over flask B","i":20,"step":26347}
-{"digest":"86644990f5d1be953ff1f644778c0e51f2b34403f2d6ef1b642f8bdde0ac9869","do":"step 22: To 10 mL more","i":21,"step":28923}
-{"digest":"b4c821f35b2691c128d70ce359f3deede359d1ff4933e5fa2679aa9c64772e49","do":"step 23: Then drop by drop","i":22,"step":28923}
-{"digest":"e332d8171b459f7a4a0d4afc1675a6e21c6b1e5b43c4470fcd419ce399793783","do":"step 24: Until the pink is gone","i":23,"step":41501}
-{"digest":"0873bc316922a647ef31ef57486e704d04a33a235b182a11216d38f00a5fbcae","do":"step 25: Shut it, and read it","i":24,"step":41501}
-{"digest":"0873bc316922a647ef31ef57486e704d04a33a235b182a11216d38f00a5fbcae","do":"the report","i":25,"step":41501}
+{"digest":"dddc87f03bd6ee573a140c8b995a1c6c4e589f2400481b5ed0635c964504b9e9","do":"step 13: Both stirred","i":12,"step":4822}
+{"digest":"51c63d8f4bfbd0e2728c4dcfcfc4b9ea9308e3745e1f9804cc7d72fc8acdaede","do":"step 14: Fill the burette","i":13,"step":5040}
+{"digest":"834af73d6bca30bf7a2bc2231b341107b3164765c678410227e9585d69f4dfe6","do":"step 15: The burette over flask A","i":14,"step":5040}
+{"digest":"9ca1efae443f3987b98619764ae3016ce408f0eea7d3b0dc538b6b292394c8d9","do":"step 16: Most of it, fast","i":15,"step":5040}
+{"digest":"1290c10908ccdb7e58aadd510bb5ad1acd840a3b89f94a2c2971f5e531037c6f","do":"step 17: To 15 mL","i":16,"step":8073}
+{"digest":"92fb699766de1583736a9f58295bcfe750b5fb52dea9303e45ede8dbef67794a","do":"step 18: Then drop by drop","i":17,"step":8073}
+{"digest":"42e1b664a2ad6e2a53ffd648b40dcf002db442e65a2b1a1caebfeb98bf37a2ef","do":"step 19: Until the pink is gone","i":18,"step":26273}
+{"digest":"88d6d906f4ff44d0e0cfedeb9f5b70932ca3f4551ec3335d32a0868b3e394c1b","do":"step 20: Shut it, and read it","i":19,"step":26273}
+{"digest":"d8f07b321f891f69984a18ddc90648a37b3b678d7ad0f0d181ec5c5930a0ef54","do":"step 21: Fill it again","i":20,"step":26347}
+{"digest":"10b7905291b0fed878999d5a3e3599028d6922c006a5abe7cf559d10468dc1f8","do":"step 22: The burette over flask B","i":21,"step":26347}
+{"digest":"f86ea67262982407c0db50c4f0bf248dc119933cb69844571cf30760a62d1a20","do":"step 23: To 10 mL more","i":22,"step":28923}
+{"digest":"f5ba57d0b208de4a5857934070977a72fe2ab997b38024b938a582dcea42c65f","do":"step 24: Then drop by drop","i":23,"step":28923}
+{"digest":"f7d2be410c2abf2001c143725636289775ae78c5031083a06a94d67c4b0c936c","do":"step 25: Until the pink is gone","i":24,"step":41501}
+{"digest":"27790fc7ba9ace2c145700971b12a0945be38254da358bf55851deabb8e7fbf7","do":"step 26: Shut it, and read it","i":25,"step":41501}
+{"digest":"27790fc7ba9ace2c145700971b12a0945be38254da358bf55851deabb8e7fbf7","do":"the report","i":26,"step":41501}

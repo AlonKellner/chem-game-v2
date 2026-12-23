@@ -13,17 +13,17 @@
 			"minutes": 3
 		},
 		"alum": {
-			"screen_s": 1751.0,
+			"screen_s": 1783.2,
 			"reading_s": 395.5,
 			"minutes": 36
 		},
 		"ammine": {
-			"screen_s": 586.0,
+			"screen_s": 632.0,
 			"reading_s": 588.0,
 			"minutes": 20
 		},
 		"antacid": {
-			"screen_s": 172.8,
+			"screen_s": 196.4,
 			"reading_s": 192.0,
 			"minutes": 6
 		},
@@ -33,7 +33,7 @@
 			"minutes": 19
 		},
 		"battery": {
-			"screen_s": 669.1,
+			"screen_s": 678.1,
 			"reading_s": 190.0,
 			"minutes": 14
 		},
@@ -88,7 +88,7 @@
 			"minutes": 5
 		},
 		"charles": {
-			"screen_s": 110.9,
+			"screen_s": 123.5,
 			"reading_s": 121.5,
 			"minutes": 4
 		},
@@ -138,9 +138,9 @@
 			"minutes": 2
 		},
 		"dumas": {
-			"screen_s": 1525.9,
+			"screen_s": 1543.0,
 			"reading_s": 168.5,
-			"minutes": 28
+			"minutes": 29
 		},
 		"electroplating": {
 			"screen_s": 647.7,
@@ -178,14 +178,14 @@
 			"minutes": 16
 		},
 		"freezing_ideal": {
-			"screen_s": 31.5,
+			"screen_s": 36.9,
 			"reading_s": 176.5,
-			"minutes": 3
+			"minutes": 4
 		},
 		"freezing_point": {
-			"screen_s": 60.8,
+			"screen_s": 71.1,
 			"reading_s": 263.5,
-			"minutes": 5
+			"minutes": 6
 		},
 		"galvanic_cell": {
 			"screen_s": 22.1,
@@ -203,9 +203,9 @@
 			"minutes": 12
 		},
 		"hardness": {
-			"screen_s": 412.9,
+			"screen_s": 424.2,
 			"reading_s": 153.5,
-			"minutes": 9
+			"minutes": 10
 		},
 		"heating_curve": {
 			"screen_s": 138.2,
@@ -238,7 +238,7 @@
 			"minutes": 17
 		},
 		"isopycnic": {
-			"screen_s": 88.2,
+			"screen_s": 104.9,
 			"reading_s": 323.0,
 			"minutes": 7
 		},
@@ -253,9 +253,9 @@
 			"minutes": 3
 		},
 		"ksp": {
-			"screen_s": 795.5,
+			"screen_s": 826.2,
 			"reading_s": 288.0,
-			"minutes": 18
+			"minutes": 19
 		},
 		"lechatelier": {
 			"screen_s": 72.5,
@@ -388,7 +388,7 @@
 			"minutes": 6
 		},
 		"siphon": {
-			"screen_s": 35.3,
+			"screen_s": 37.1,
 			"reading_s": 148.0,
 			"minutes": 3
 		},
@@ -443,7 +443,7 @@
 			"minutes": 10
 		},
 		"standardise": {
-			"screen_s": 108.3,
+			"screen_s": 129.3,
 			"reading_s": 196.0,
 			"minutes": 5
 		},
@@ -453,12 +453,12 @@
 			"minutes": 12
 		},
 		"syringes": {
-			"screen_s": 20.9,
+			"screen_s": 21.9,
 			"reading_s": 221.5,
 			"minutes": 4
 		},
 		"thermometer": {
-			"screen_s": 120.9,
+			"screen_s": 130.8,
 			"reading_s": 121.0,
 			"minutes": 4
 		},
