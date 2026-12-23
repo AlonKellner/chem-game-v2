@@ -763,6 +763,10 @@
               "description": "the rack (one of a rack and a centrifuge)",
               "type": "string"
             },
+            "black_card": {
+              "description": "(Stage 945) or the black card: a tube stood before it, as in a rack",
+              "type": "string"
+            },
             "centrifuge": {
               "description": "(Stage 468) or the centrifuge, its lid open: a centrifuge tube held in its rotor",
               "type": "string"
@@ -799,6 +803,10 @@
             },
             "rack": {
               "description": "the rack (one of a rack and a centrifuge)",
+              "type": "string"
+            },
+            "black_card": {
+              "description": "(Stage 945) or the black card",
               "type": "string"
             },
             "centrifuge": {

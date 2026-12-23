@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 945; a black card in the supplies, stood behind test tubes so faint precipitates show)
+
+- `docs/TDD_945_BLACK_CARD.md`. No bench changes and no record moves.
+- A new item in the supplies, `black_card`: a black matte card on a foot with six places before it, as a rack's. The
+  card is a body of the optical pass behind its tubes (a flat black paint's measured reflectance), so a faint white
+  precipitate in a tube on it shows against black.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.

@@ -6287,6 +6287,13 @@ cabinet, unlimited). Items:
   - It changes nothing in the world: it carries no heat (§20 `rack_carries_no_heat`), and what it holds stands on the
     bench (its foot plate is not under it). It is in the report (each place and what it holds) and saved; its places
     are digested (what holds what is the lab's state).
+- **black card** (Stage 945; `docs/TDD_945_BLACK_CARD.md`; the inbox, question 609 A): a black matte card on a foot,
+  `black_card` in the supplies, with six places before it as a rack has (`load {black_card, item, place?}`, `unload`,
+  held and let go by the rack's rules; a tube up to the rack's hole across). It is 6 squares wide and 5 tall (20.4 by
+  17 cm, a test tube's height). **The card is a body of the optical pass**: an opaque slab of the surface `black_card`
+  (a flat black paint's measured reflectance, 0.047: `docs/DATA_SOURCES.md` "A black card") behind what stands before
+  it (a depth farther from the eye than its tubes' axes, and given to the scene before them), its foot's rail under
+  them. So a faint white precipitate in a tube on it shows against black. Nothing is painted on the room's wall.
 - **centrifuge** (Stage 468, T-SEP-3; `docs/TDD_468_BENCH_CENTRIFUGE.md`): a bench centrifuge, a Hettich ROTOFIX 32 A
   with its swing-out rotor 1619 (`data/centrifuges.json`, from the maker's operating instructions and data sheet: six
   places for 15 and 50 mL conical tubes, 500 to 4000 rpm in steps of 100, 2701 × g at its tubes' tip, 151 mm from
