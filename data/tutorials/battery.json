@@ -66,7 +66,7 @@
 		{
 			"part": "Before",
 			"title": "Weigh the first zinc",
-			"text": "Drag zinc1 onto the balance, then select the balance and record what it reads.",
+			"text": "Pick up zinc1 and click the balance, then select the balance and record what it reads.",
 			"why": "The zinc dissolves as the battery runs: weighed before and after, what it lost is the charge it gave, two electrons for each atom.",
 			"checks": [
 				{
@@ -101,7 +101,7 @@
 		},
 		{
 			"title": "The rods into their pots",
-			"text": "Drag each zinc rod into its pot first (it stands on the left, in the zinc sulfate), then its copper rod (on the right, in the copper sulfate): zinc1 and copper1 into pot1, zinc2 and copper2 into pot2.",
+			"text": "Pick up each zinc rod and click its pot first (it stands on the left, in the zinc sulfate), then its copper rod (on the right, in the copper sulfate): zinc1 and copper1 into pot1, zinc2 and copper2 into pot2.",
 			"why": "A porous pot keeps the two solutions apart while letting their ions through: a Daniell cell in one beaker.",
 			"checks": [
 				{
@@ -380,7 +380,7 @@
 		{
 			"part": "After",
 			"title": "Weigh the zinc again",
-			"text": "Drag zinc1 onto the balance, then select the balance and record what it reads.",
+			"text": "Pick up zinc1 and click the balance, then select the balance and record what it reads.",
 			"why": "Lifted out of its pot the circuit is broken; its mass now, against before, is the zinc that went into the solution as Zn2+.",
 			"checks": [
 				{

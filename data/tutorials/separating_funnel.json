@@ -32,7 +32,7 @@
 		{
 			"part": "Two liquids",
 			"title": "The blue solution in",
-			"text": "Drag the blue solution onto the funnel, set the slider to all of it, and pour. The funnel's tap is shut.",
+			"text": "Pick up the blue solution, right-click the funnel, set the slider to all of it, and pour. The funnel's tap is shut.",
 			"checks": [
 				{
 					"text": "the blue solution in the funnel",
@@ -60,7 +60,7 @@
 		},
 		{
 			"title": "The oil on it",
-			"text": "Drag the cyclohexane onto the funnel and pour all of it.",
+			"text": "Pick up the cyclohexane, right-click the funnel and pour all of it.",
 			"why": "Cyclohexane weighs 0.78 g/mL and the blue solution 1.03: it stays on top.",
 			"checks": [
 				{
@@ -89,7 +89,7 @@
 		},
 		{
 			"title": "Stopper it",
-			"text": "Drag the stopper onto the funnel.",
+			"text": "Pick up the stopper and click the funnel.",
 			"checks": [
 				{
 					"text": "the stopper is in",

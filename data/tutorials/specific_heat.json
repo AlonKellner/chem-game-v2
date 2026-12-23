@@ -268,7 +268,7 @@
 		{
 			"part": "The metal",
 			"title": "The lump weighed",
-			"text": "Drag the dish with the lump onto the balance and record what it reads.",
+			"text": "Pick up the dish with the lump, click the balance and record what it reads.",
 			"checks": [
 				{
 					"text": "the dish on the balance",
@@ -302,7 +302,7 @@
 		},
 		{
 			"title": "Into the bath",
-			"text": "Drag the dish onto the water bath and tip the lump in. Record what the balance reads for the empty dish: the lump's mass is the difference.",
+			"text": "Pick up the dish, right-click the water bath and tip the lump in. Then pick up the empty dish, click the balance and record what it reads: the lump's mass is the difference.",
 			"checks": [
 				{
 					"text": "the lump in the bath",
@@ -350,7 +350,7 @@
 		},
 		{
 			"title": "The bath on the burner",
-			"text": "Drag the burner under the water bath and open its valve fully.",
+			"text": "Pick up the burner and click the water bath, then open its valve fully.",
 			"checks": [
 				{
 					"text": "the burner under the bath, open",
@@ -455,7 +455,7 @@
 		},
 		{
 			"title": "The lump into the cup",
-			"text": "Drag the bath onto the cup and tip the lump in, quickly, then put the bath's burner out (close its valve).",
+			"text": "Pick up the bath, right-click the cup and tip the lump in, quickly, then put the bath's burner out (close its valve).",
 			"checks": [
 				{
 					"text": "the lump in the cup",
