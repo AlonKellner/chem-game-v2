@@ -1980,5 +1980,11 @@
 			"work_all": 8258223377,
 			"work_most": 735929668
 		}
+	},
+	"unpaced": {
+		"ethanol_rises": "(Stage 921) its tutorial waits past pace's WAIT_MOST_S (20 000 lab seconds, native/hosts/headless/pace.cpp): `chem_tool pace` never completes it, so no record is taken; its golden record still holds its digests",
+		"isopycnic": "(Stage 921) its tutorial waits past pace's WAIT_MOST_S (20 000 lab seconds, native/hosts/headless/pace.cpp): `chem_tool pace` never completes it, so no record is taken; its golden record still holds its digests",
+		"sedimentation_equilibrium": "(Stage 921) its tutorial waits past pace's WAIT_MOST_S (20 000 lab seconds, native/hosts/headless/pace.cpp): `chem_tool pace` never completes it, so no record is taken; its golden record still holds its digests",
+		"spin_a_solution": "(Stage 921) its tutorial waits past pace's WAIT_MOST_S (20 000 lab seconds, native/hosts/headless/pace.cpp): `chem_tool pace` never completes it, so no record is taken; its golden record still holds its digests"
 	}
 }
