@@ -2510,9 +2510,10 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid, double held_m3) 
 		if (x.lift.rise_s > 0.0) {
 			rises();
 		} else {
-			// (its share a picture: SM1's reach over the depth it rises through, as the bench's fit draws it)
+			// (its share a picture: SM1's reach over the depth it rises through, as the bench's fit draws it; a third of it, as its
+			// drawn share goes at most three times the clock's: Stage 891)
 			double depth = 0.0;
-			const double rise = rise_seconds(x, &depth), px = depth * 100.0 * glass::fit_px_per_cm(cols, rows);
+			const double rise = rise_seconds(x, &depth), px = 3.0 * depth * 100.0 * glass::fit_px_per_cm(cols, rows);
 			x.lift = Item::Lift{ rise, 0.0, px > SmoothMeasure{}.reach_px ? SmoothMeasure{}.reach_px / px : 1.0, world().ticks(), x.strata, stamp, 0.0 };
 		}
 		const std::vector<Item::Stratum> &lay = x.lift.rise_s > 0.0 ? x.lift.strata : x.strata;

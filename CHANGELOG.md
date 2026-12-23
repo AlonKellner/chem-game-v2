@@ -7,7 +7,9 @@
   alike); a thick one covers all as before, bit for bit. A solid of no index known in a bed seen through is its own share
   of opaque grains, not the whole bed opaque (salt on crushed ice). fizz 2's flask, freezing_point 3's and
   freezing_ideal 2's baths mended. `keyboard_colour.json` puts the balloon on, as the tutorial asks; D29's aimed-aside
-  self-test on redox_titration; `sediment_flat_residue` on the known-wrong list.
+  self-test on redox_titration; `sediment_flat_residue` on the known-wrong list. What rises off its floor (Stage 650) is
+  drawn risen by t³ / (t³ + (1 − t)³) of its rise, so neither heap's height goes at once at its end (freezing_point 11's
+  bath, its last ice on the floor a cone gone in one picture).
 
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 

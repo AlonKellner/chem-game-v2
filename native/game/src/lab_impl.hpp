@@ -593,9 +593,17 @@ struct Item : Air {
 		std::vector<Stratum> strata;
 		uint64_t stamp = 0;
 		double shown_s = 0.0;
-		// how far it has risen, 0 to 1
-		double rose() const { return rise_s > 0.0 ? std::min(elapsed_s / rise_s, 1.0) : 1.0; }
-		bool running() const { return rose() < 1.0; }
+		// how far it has risen, 0 to 1, by the clock
+		double through() const { return rise_s > 0.0 ? std::min(elapsed_s / rise_s, 1.0) : 1.0; }
+		// (Stage 891) the share of it drawn risen: t^3 / (t^3 + (1 - t)^3) of the way through, so that what it leaves on its
+		// floor and what it heaps where it floats, each as high as the cube root of its bulk, go no faster at their ends than
+		// in their middle (a share by the clock left the last 27th of the freezing bath's ice on its floor a cone 1.3 cm high,
+		// gone in one picture); at most three times the clock's share in its middle, its share a picture a third
+		double rose() const {
+			const double t = through(), a = t * t * t, b = (1.0 - t) * (1.0 - t) * (1.0 - t);
+			return a + b > 0.0 ? a / (a + b) : 1.0;
+		}
+		bool running() const { return through() < 1.0; }
 	} lift;
 	double point_m3 = 0.0, point_u = 0.0;
 	std::vector<Stratum::Solid> tipped; // (Stage 500) what of each solid, and its grains: theirs, not their solid's mean

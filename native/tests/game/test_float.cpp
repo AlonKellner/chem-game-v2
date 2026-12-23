@@ -375,6 +375,21 @@ TEST_CASE("float: what comes off its floor rises to where it floats over its ris
 		most = std::max(most, shown[k] - shown[k - 1]);
 	}
 	CHECK(most < 0.1 * up.off_ml);
+	// (Stage 891) what it leaves on its floor and what it heaps where it floats are each drawn as high as the cube root of their
+	// bulk: neither moves at once at its end, no more than a tenth of its whole height a picture (by the clock's share, the
+	// last of it on its floor, a 27th, went in one picture: a third of the floor's heap; freezing_point 11)
+	std::vector<double> floor_ml{ all - shown.front() };
+	for (size_t k = 1; k < shown.size(); ++k) {
+		floor_ml.push_back(std::max(all - shown[k], 0.0));
+	}
+	double floor_most = 0.0, float_most = 0.0;
+	for (size_t k = 1; k < shown.size(); ++k) {
+		floor_most = std::max(floor_most, std::fabs(std::cbrt(floor_ml[k]) - std::cbrt(floor_ml[k - 1])));
+		float_most = std::max(float_most, std::fabs(std::cbrt(std::max(shown[k], 0.0)) - std::cbrt(std::max(shown[k - 1], 0.0))));
+	}
+	MESSAGE("of a heap's height (its bulk's cube root) a picture at most: on its floor " << floor_most / std::cbrt(all) << ", where it floats " << float_most / std::cbrt(up.off_ml));
+	CHECK(floor_most < 0.1 * std::cbrt(all));
+	CHECK(float_most < 0.1 * std::cbrt(up.off_ml));
 	// one long run is one picture: it shows no more of the rise than a short one
 	auto m = bench();
 	ok(*m, json{ { "do", "wait" }, { "seconds", 1 } });

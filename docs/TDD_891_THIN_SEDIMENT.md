@@ -63,6 +63,19 @@ on 891 with Stage 720 merged, against Stage 720 alone on the same base: fizz 2's
 every other row the two walks share is Stage 720's or main's (the same in both). freezing_point 3 and freezing_ideal 2's
 bath rows: mended by the index rule (§2), walked after it.
 
+### 4.1 freezing_point 11's bath (request 610 rejected)
+
+The bed seen through showed what its opaque picture hid: freezing_point 11's bath by 13.4, 8 tiles, 3 frames (not on
+Stage 720's walk of the same base nor on main's). Traced: the brine comes to bear the ice, and it rises off its floor
+(Stage 650). The drawn rise was a share by the clock, each picture no more than SM1's reach over the depth; but a heap is
+as high as its bulk's cube root, so the last 27th of the ice on its floor stood a cone 1.3 cm high (lie 23: 2.37, 2.26,
+2.09, 1.96, 1.75, 1.33, then 0) and went in one picture; the heap where it floats grew so from nothing.
+
+The drawn share is now t³ / (t³ + (1 − t)³) of the clock's way through (`Item::Lift::rose`, `through` the clock's): each
+heap's height goes evenly to its ends; at most three times the clock's share in the middle, so a picture's share is a
+third (`px` thrice). Stage 650's test (`test_float.cpp`) also holds each heap's height (its bulk's cube root) to a tenth
+of its whole a picture, a limit set before the numbers: 0.019 for both now (97 pictures, 33 before).
+
 ## 5. Phases
 
 | Phase | What | State |
@@ -72,7 +85,8 @@ bath rows: mended by the index rule (§2), walked after it.
 | 891.3 | the freezing rows traced to salt's missing index; the index rule | done |
 | 891.4 | the tests it moved, as the inbox answered (q569, q574) | done |
 | 891.5 | :294 with Stage 922 merged, listened on | done |
-| 891.6 | the three walked on the final commit; ask; land | |
+| 891.6 | freezing_point 11's bath: a lift's drawn share eased at its ends (§4.1) | done |
+| 891.7 | the three walked on the final commit; ask; land | |
 
 ## Open
 
