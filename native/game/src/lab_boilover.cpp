@@ -3,6 +3,7 @@
 // down Stage 264's way (the kernel's overflow less the swell's room, CellMeta::swell). Warned of before it boils, as it
 // comes near its brim, and when it boils over; never refused.
 #include "lab_impl.hpp"
+#include "chem/builtin_ids.hpp"
 #include "chem/math.hpp"
 
 #include "lab/bubbles.hpp"
@@ -169,8 +170,25 @@ auto Lab::Impl::swell_liquids() -> void {
 }
 
 auto Lab::Impl::warn_boil_over(Item &x, const glass::Vessel &g, double liquid_cm3, double in_w) -> void {
-	const double vapour_cm3_s = std::max(in_w, 0.0) * bubbles::steam_per_joule(100.0, &table()) * 1e6;
-	if (swell_walk(g, liquid_cm3, vapour_cm3_s, liquid_cm3, 100.0).over_cm3 > 0.0) {
+	// (Stage 989, its cost: the walk each step a cool vessel takes any heat, a warming flask of beer's every step at 100x)
+	// what runs over grows with the heat and with the liquid: under a heat found not to run over a little more liquid than
+	// this, it does not, read again only past either
+	if (liquid_cm3 <= x.boil_safe_cm3 && in_w < x.boil_safe_w) {
+		return;
+	}
+	const double steam = bubbles::steam_per_joule(100.0, &table()) * 1e6; // cm^3/s a watt
+	const double vapour_cm3_s = std::max(in_w, 0.0) * steam;
+	const auto over = [&](double cm3, double w) { return swell_walk(g, cm3, std::max(w, 0.0) * steam, cm3, 100.0).over_cm3 > 0.0; };
+	if (!over(liquid_cm3, in_w)) {
+		// a hundredth more liquid under twice the heat, or a watt (a flask of beer warming in the room takes microwatts): one
+		// walk more, then none while it holds (the samples of a pace begin again from their saves, each its first walk)
+		const double more = liquid_cm3 * 1.01, w = std::max(2.0 * in_w, 1.0);
+		const bool holds = !over(more, w);
+		x.boil_safe_cm3 = holds ? more : -1.0;
+		x.boil_safe_w = holds ? w : 0.0;
+		return;
+	}
+	{
 		double lo = 0.0, hi = liquid_cm3;
 		for (int k = 0; k < 24; ++k) {
 			const double mid = 0.5 * (lo + hi);
