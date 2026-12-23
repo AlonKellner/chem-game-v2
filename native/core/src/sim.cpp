@@ -2489,6 +2489,45 @@ void Simulation::held_up(CellId layer, std::span<const SpeciesAmount> amounts, d
 void Simulation::drain_liquids() {
 	const SpeciesTable &table = world_.species();
 	const std::span<const Edge> edges = world_.edges();
+	// (Stage 838, GAME_SPEC §6 "A column") a vessel's top is its gas alone, and what pours from its mouth is its uppermost
+	// liquid: a drain from a top with none takes its first layer, lifted whole into the top for the step's drains along
+	// their column's edge (its matter and its energy, as a layer's all goes), and what is left of it the column's
+	// process sends down again before the settling
+	if (!world_.links(LinkKind::Drain).empty()) {
+		find_columns();
+		const auto has_liquid = [&](CellId cell) {
+			const CellState &c = world_.snapshot_cell(cell);
+			for (size_t s = c.amount.first(); s < c.amount.size(); s = c.amount.after(s)) {
+				const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
+				if (c.amount[s] > 0 && !d.wall && d.phase == Phase::Liquid) {
+					return true;
+				}
+			}
+			return false;
+		};
+		for (const int32_t drain : world_.links(LinkKind::Drain)) {
+			const Edge &edge = edges[static_cast<size_t>(drain)];
+			if (!edge.open || !edge.drain || world_.held_off(Process::Drain, edge)) {
+				continue;
+			}
+			for (const Column &col : columns_) {
+				if (col.top != edge.a || col.share < 1.0 || col.cells.size() < 2 || has_liquid(col.top) || !has_liquid(col.cells[1])) {
+					continue;
+				}
+				const CellState &layer = world_.snapshot_cell(col.cells[1]);
+				std::vector<SpeciesAmount> all;
+				for (size_t s = layer.amount.first(); s < layer.amount.size(); s = layer.amount.after(s)) {
+					if (layer.amount[s] > 0 && !table.species(SpeciesId{ static_cast<int32_t>(s) }).wall) {
+						all.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ layer.amount[s] } });
+					}
+				}
+				if (!all.empty()) {
+					const Refusal refused = transfer(col.up[0], col.cells[1], all, Energy{ layer.energy });
+					CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+				}
+			}
+		}
+	}
 	for (const int32_t drain : world_.links(LinkKind::Drain)) { // (Stage 267: the drains, in order)
 		const auto i = static_cast<size_t>(drain);
 		const Edge edge = edges[i];
