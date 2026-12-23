@@ -3765,9 +3765,24 @@ auto Lab::Impl::push_surface(Item &t) -> void {
 		}
 		(void)to;
 	};
+	// (Stage 909, GAME_SPEC §6 "A front between two layers") each link's front goes down a place with its layers; the new
+	// surface meets the old as at a sharp step
+	std::vector<EdgeId> links(n);
+	std::vector<double> was(n, 0.0);
+	for (size_t k = 0; k < n; ++k) {
+		links[k] = column_edge(layers[k], k == 0 ? t.cell : layers[k - 1]);
+		was[k] = links[k].index >= 0 ? world().edges()[static_cast<size_t>(links[k].index)].age : 0.0;
+	}
 	for (size_t k = n - 1; k >= 1; --k) {
 		if (layered_cell(layers[k - 1])) {
 			all_of(layers[k - 1], layers[k], column_edge(layers[k], layers[k - 1]));
+		}
+	}
+	for (size_t k = 0; k < n; ++k) {
+		const double now = k == 0 ? 0.0 : was[k - 1];
+		if (links[k].index >= 0 && now != was[k]) {
+			const Refusal set = world().set_age(links[k], now);
+			CHEM_ASSERT(set == Refusal::None, refusal_text(set));
 		}
 	}
 	const CellState &top = world().snapshot_cell(t.cell);
