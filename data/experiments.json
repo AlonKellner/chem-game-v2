@@ -5,7 +5,7 @@
 		{
 			"id": "demo",
 			"title": "Copper from malachite (the demo)",
-			"summary": "Decomposition, a gas caught in a balloon, an oxide dissolved in acid, distillation and crystals: the whole demo in 36 steps, with a monitor, a rig and an alarm.",
+			"summary": "Decomposition, a gas caught in a balloon, an oxide dissolved in acid, distillation and crystals, filtered on a suction flask, washed with ice-cold water and dried by its pump's air: the whole demo in 50 steps, with a monitor, a rig and an alarm.",
 			"bench": "benches/lab.json",
 			"tutorial": "tutorials/demo.json"
 		},

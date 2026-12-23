@@ -223,6 +223,20 @@
 			"play": [{"click": "item:burner"}, {"click": "valve:burner@1"}]
 		},
 		{
+			"title": "An ice bath",
+			"text": "Pick up the ice bath in Supplies, then click a free square of the bench.",
+			"why": "The crystals will be washed with water as cold as ice can make it: copper sulfate dissolves less in it than at the room's temperature, so the wash takes the liquor away and as little of the crop as it can.",
+			"checks": [{"text": "the ice bath stands on the bench", "when": {"item": "bath", "place": "bench"}}],
+			"play": [{"drag": ["item:bath", "square:45,27"]}]
+		},
+		{
+			"title": "The wash water into the ice",
+			"text": "Pick up the wash water in Supplies and put it on a free square of the bench. Then pick it up again, right-click the ice bath and click \"stand it in\".",
+			"why": "It chills while the solution boils down and the crystals grow.",
+			"checks": [{"text": "the wash water in the bath", "when": {"item": "wash", "place": "in"}}],
+			"play": [{"drag": ["item:wash", "square:50,27"]}, {"drag": ["item:wash", "item:bath"]}, {"click": "panel:stand"}]
+		},
+		{
 			"title": "Boil it down, not dry",
 			"text": "Speed up as you like: below 12 g of water the monitor closes the valve, and the alarm stops the clock.",
 			"why": "The crystals need water to grow from. Boiled dry, the salt loses its own water and turns white.",
@@ -254,17 +268,80 @@
 			"play": [{"drag": ["item:condenser", "square:37,18"]}]
 		},
 		{
-			"title": "A beaker for the liquor",
-			"text": "Pick up the waste beaker in Supplies, then click a free square of the bench.",
-			"checks": [{"text": "the waste beaker stands on the bench", "when": {"item": "waste", "place": "bench"}}],
-			"play": [{"drag": ["item:waste", "square:37,27"]}]
+			"title": "The suction flask",
+			"text": "Pick up the suction flask in Supplies, then click a free square of the bench.",
+			"checks": [{"text": "the suction flask stands on the bench", "when": {"item": "suction", "place": "bench"}}],
+			"play": [{"drag": ["item:suction", "square:37,27"]}]
 		},
 		{
-			"title": "Pour off the liquor",
-			"text": "Pick up the flask, then right-click the waste beaker. Drag the menu's slider to the right end, then click \"pour it all\".",
-			"why": "The liquor holds the leftover acid and the copper sulfate still dissolved. Poured off, it leaves the crystals wet with only the little of it their pores hold.",
+			"title": "The crucible on it",
+			"text": "Pick up the filter crucible in Supplies and click the suction flask: it stands in its neck, its frit drawn on by the pump.",
+			"checks": [{"text": "the crucible on the suction flask", "when": {"item": "crucible", "on": "suction"}}],
+			"play": [{"drag": ["item:crucible", "item:suction"]}]
+		},
+		{
+			"title": "The liquor through",
+			"text": "Pick up the flask, then right-click the crucible. Drag the menu's slider to the right end, then click \"pour it all\".",
+			"why": "The liquor holds the leftover acid and the copper sulfate still dissolved: the pump draws it through the frit into the suction flask.",
 			"checks": [{"text": "only what the crystals hold left in the flask", "when": {"item": "flask", "drained": true}}],
-			"play": [{"drag": ["item:flask", "item:waste"]}, {"click": "panel:slider@1"}, {"click": "panel:pour"}]
+			"play": [{"drag": ["item:flask", "item:crucible"]}, {"click": "panel:slider@1"}, {"click": "panel:pour"}]
+		},
+		{
+			"title": "The crystals onto the frit",
+			"text": "Pick up the flask, right-click the crucible and click the crystals.",
+			"checks": [{"text": "the crystals out of the flask", "when": {"item": "flask", "species": "copper_sulfate_pentahydrate", "below_g": 0.05}}],
+			"play": [{"drag": ["item:flask", "item:crucible"]}, {"click": "panel:tip:copper_sulfate_pentahydrate"}]
+		},
+		{
+			"title": "Until it has run through",
+			"text": "Wait while the pump draws the liquor through.",
+			"why": "Sucked, the cake keeps only what its narrowest pores hold against the pump: far less than crystals left to drain on their own, but still the liquor's acid with it.",
+			"checks": [{"text": "the crucible drained", "wait": true, "when": {"item": "crucible", "drained": true}}]
+		},
+		{
+			"title": "The wash water out of its ice",
+			"text": "Pick up the wash water and put it on the bench: it stays ice-cold for the few minutes of the washing.",
+			"checks": [{"text": "the wash water out of the bath", "when": {"not": {"item": "wash", "place": "in"}}}],
+			"play": [{"drag": ["item:wash", "square:50,27"]}]
+		},
+		{
+			"title": "Washed with ice-cold water",
+			"text": "Pick up the wash water, right-click the crucible, type 3 and click \"pour\".",
+			"checks": [{"text": "washed once", "when": {"item": "wash", "species": "water", "below_g": 37.5}}],
+			"play": [{"drag": ["item:wash", "item:crucible"]}, {"type": "3"}, {"click": "panel:pour"}]
+		},
+		{
+			"title": "Until it has run through",
+			"text": "Wait while the pump draws it through.",
+			"checks": [{"text": "the crucible drained", "wait": true, "when": {"item": "crucible", "drained": true}}]
+		},
+		{
+			"title": "Washed again",
+			"text": "Pick up the wash water, right-click the crucible, type 3 and click \"pour\".",
+			"checks": [{"text": "washed twice", "when": {"item": "wash", "species": "water", "below_g": 34.5}}],
+			"play": [{"drag": ["item:wash", "item:crucible"]}, {"type": "3"}, {"click": "panel:pour"}]
+		},
+		{
+			"title": "Until it has run through",
+			"text": "Wait while the pump draws it through.",
+			"checks": [{"text": "the crucible drained", "wait": true, "when": {"item": "crucible", "drained": true}}]
+		},
+		{
+			"title": "A third time",
+			"text": "Pick up the wash water, right-click the crucible, type 3 and click \"pour\".",
+			"checks": [{"text": "washed three times", "when": {"item": "wash", "species": "water", "below_g": 31.5}}],
+			"play": [{"drag": ["item:wash", "item:crucible"]}, {"type": "3"}, {"click": "panel:pour"}]
+		},
+		{
+			"title": "Until it has run through",
+			"text": "Wait while the pump draws it through.",
+			"checks": [{"text": "the crucible drained", "wait": true, "when": {"item": "crucible", "drained": true}}]
+		},
+		{
+			"title": "Dry on the suction",
+			"text": "Leave the crucible on the suction flask: the pump draws the room's air through the crystals. Wait until they are dry.",
+			"why": "Wet, the crystals are not pure: what their pores hold weighs with them. The room's air takes the water at its own temperature, which does not warm the crystals out of their water.",
+			"checks": [{"text": "dry", "wait": true, "when": {"item": "crucible", "species": "water", "below_g": 0.005, "walls": true}}]
 		},
 		{
 			"title": "Hand in the water",
@@ -274,9 +351,9 @@
 		},
 		{
 			"title": "Hand in the crystals",
-			"text": "Pick up the flask, then click slot 3: the crystals. The burner stays on the bench.",
-			"checks": [{"text": "the flask is in slot 3", "when": {"item": "flask", "submitted": true, "slot": 3}}],
-			"play": [{"drag": ["item:flask", "slot:3"]}]
+			"text": "Pick up the crucible, then click slot 3: the crystals. The burner stays on the bench.",
+			"checks": [{"text": "the crucible is in slot 3", "when": {"item": "crucible", "submitted": true, "slot": 3}}],
+			"play": [{"drag": ["item:crucible", "slot:3"]}]
 		}
 	],
 	"fails": [
@@ -315,6 +392,6 @@
 	"results": [
 		{"label": "carbon dioxide in the balloon", "item": "balloon", "species": "carbon_dioxide", "show": ["g", "gas_share"]},
 		{"label": "water in the beaker", "item": "beaker", "species": "water", "show": ["g"]},
-		{"label": "crystals in the flask", "item": "flask", "species": "copper_sulfate_pentahydrate", "show": ["g", "purity", "crystals"]}
+		{"label": "crystals in the crucible", "item": "crucible", "species": "copper_sulfate_pentahydrate", "show": ["g", "purity", "crystals"]}
 	]
 }

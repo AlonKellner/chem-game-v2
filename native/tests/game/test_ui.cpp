@@ -597,6 +597,12 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	CHECK(p.ui->message().find("outlet") != std::string::npos);
 	p.drag("outlet:condenser", "item:beaker");
 	CHECK(p.item("condenser").drains_to >= 0);
+	// (Stage 773) the wash water chilled in an ice bath while the solution boils down and the crystals grow
+	p.drag("item:bath", "square:45,27");
+	p.drag("item:wash", "square:50,27");
+	p.drag("item:wash", "item:bath");
+	p.click("panel:stand");
+	CHECK(p.item("wash").place == "in");
 	p.click("valve:burner@1");
 	p.watch([&] { return p.grams("flask", "water") < 10.0; }, 1800);
 	p.click("valve:burner@0");
@@ -605,15 +611,37 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	p.watch([&] { return p.item("flask").celsius < 21.5; }, 7200);
 	p.wait(7200); // the crystals grow for two hours (Stage 23: measured nucleation and transport)
 	p.drag("item:condenser", "square:37,18");
-	p.drag("item:waste", "square:37,27");
-	p.drag("item:flask", "item:waste");
+	// (Stage 773) the crop filtered on a suction flask's filter crucible: the pump draws the liquor through and leaves the
+	// cake only its irreducible share of its pores (cake_saturation); washed three times with 3 mL of the ice-cold water,
+	// then dried by the room's air the pump draws through it
+	p.drag("item:suction", "square:37,27");
+	p.drag("item:crucible", "item:suction");
+	p.drag("item:flask", "item:crucible");
 	p.click("panel:slider@1");
 	p.click("panel:pour");
-	// (Stage 773: its crystals keep their pores' liquor, a little of it, and its acid with it)
-	MESSAGE("the flask keeps " << p.item("flask").liquid_ml << " mL of the liquor, its crystals' pores " << p.item("flask").pores_ml << " mL");
-	CHECK(p.item("flask").liquid_ml < p.item("flask").pores_ml + 0.1);
+	p.drag("item:flask", "item:crucible");
+	p.click("panel:tip:copper_sulfate_pentahydrate");
+	const auto drained = [&] { return p.item("crucible").liquid_ml < p.item("crucible").pores_ml + 0.6 + 0.1; }; // (its frit's own 0.6 mL)
+	p.watch(drained, 600);
+	MESSAGE("the cake keeps " << p.item("crucible").liquid_ml << " mL, its pores " << p.item("crucible").pores_ml << " mL, under " << p.item("crucible").solid_ml << " mL of crystals");
+	CHECK(p.item("crucible").pores_ml < 0.5 * p.item("crucible").solid_ml); // (sucked: far less than its pores' whole)
+	MESSAGE("the wash water at " << p.item("wash").celsius << " C");
+	CHECK(p.item("wash").celsius < 2.0);
+	p.drag("item:wash", "square:50,27"); // (out of its ice to be poured from: it stays cold the few minutes of the washing)
+	for (int wash = 0; wash < 3; ++wash) {
+		p.drag("item:wash", "item:crucible");
+		for (const char c : std::string("3")) {
+			p.ui->key(lab::Ui::KeyText, static_cast<uint32_t>(c));
+		}
+		p.click("panel:pour");
+		p.watch(drained, 600);
+	}
+	CHECK(p.grams("wash", "water") < 32.0);
+	MESSAGE("the wash water at " << p.item("wash").celsius << " C after the washing");
+	CHECK(p.item("wash").celsius < 5.0);
+	p.watch([&] { return p.grams("crucible", "water") < 0.005; }, 7200);
 	p.drag("item:beaker", "outbox");
-	p.drag("item:flask", "outbox");
+	p.drag("item:crucible", "outbox");
 	CHECK(p.ui->message().empty());
 
 	// ---- GAME_SPEC §17: done when
@@ -622,7 +650,7 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	CHECK(view.events.empty());
 	CHECK(p.item("balloon").submitted);
 	CHECK(p.item("beaker").submitted);
-	CHECK(p.item("flask").submitted);
+	CHECK(p.item("crucible").submitted);
 	// (Stage 591, the user 2026-12-20: the demo's balloon over 0.75 g, as test_demo_record's and the tutorial's: the wall's
 	// profile reads the flask's neck colder, more of the malachite's steam lies there and more CO2 stays in the flask; 0.788 g)
 	CHECK(p.grams("balloon", "carbon_dioxide") > 0.75);
@@ -637,18 +665,18 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 				s.species == "hydrogen_ion" || s.species == "hydroxide_ion" ||
 				((s.species == "carbon_dioxide" || s.species == "carbon_dioxide_aq" || s.species == "bicarbonate_ion" || s.species == "carbonate_ion") && s.g < 1e-3)));
 	}
-	const double crystals = p.grams("flask", "copper_sulfate_pentahydrate");
+	const double crystals = p.grams("crucible", "copper_sulfate_pentahydrate");
 	// (Stage 256) the copper sulfate in every hydrate, as the pentahydrate: this play heats the flask on toward dryness,
 	// where its last solution, dried out hot (GAME_SPEC §8, A solution dried out), leaves the monohydrate (2.1 g of it
 	// beside 7.4 g of the pentahydrate), and a lower hydrate takes no water back from the room's air (TDD 256, Open)
-	const double as_pentahydrate = crystals + p.grams("flask", "copper_sulfate_trihydrate") * (249.685 / 213.654) +
-								   p.grams("flask", "copper_sulfate_monohydrate") * (249.685 / 177.623) + p.grams("flask", "copper_sulfate") * (249.685 / 159.609);
+	const double as_pentahydrate = crystals + p.grams("crucible", "copper_sulfate_trihydrate") * (249.685 / 213.654) +
+								   p.grams("crucible", "copper_sulfate_monohydrate") * (249.685 / 177.623) + p.grams("crucible", "copper_sulfate") * (249.685 / 159.609);
 	CHECK(as_pentahydrate > 8.0);
 	CHECK(crystals > 0.5 * as_pentahydrate);
-	CHECK(p.grams("flask", "copper_sulfate") == 0.0);
-	MESSAGE("the acid its crystals' liquor keeps: " << p.grams("flask", "sulfuric_acid_aq") << " g");
-	CHECK(p.grams("flask", "sulfuric_acid_aq") < 0.5); // (Stage 773: only what its crystals' liquor keeps)
-	CHECK(crystals / (crystals + p.grams("flask", "malachite") + p.grams("flask", "copper_oxide")) > 0.999);
+	CHECK(p.grams("crucible", "copper_sulfate") == 0.0);
+	MESSAGE("the acid the washed crystals keep: " << p.grams("crucible", "sulfuric_acid_aq") << " g");
+	CHECK(p.grams("crucible", "sulfuric_acid_aq") < 0.5); // (Stage 773: washed off all but a trace)
+	CHECK(crystals / (crystals + p.grams("crucible", "malachite") + p.grams("crucible", "copper_oxide")) > 0.999);
 	well_formed(p.ui->draw());
 	MESSAGE("played with the pointer: " << p.grams("balloon", "carbon_dioxide") << " g of CO2, " << p.grams("beaker", "water") << " g of water, " << crystals
 										<< " g of crystals, in " << view.step / 60 << " s");
