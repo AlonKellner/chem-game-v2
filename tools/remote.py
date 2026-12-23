@@ -1088,6 +1088,7 @@ def parallel_now(shards, train=None, others=None):
         except Exception as e:
             print(f"remote: whether a train runs could not be asked ({str(e)[:120]}): every shard at once", flush=True)
             return max(1, shards)
+        commit_gate.trains_first(api, shards)  # (Stage 1013)
     k, why = commit_gate.share_now(shards, api, own_run=os.environ.get("GITHUB_RUN_ID"), most=max(YIELD_PARALLEL, REMOTE_LEAST),
                                    train=train, held=others, least=min(max(1, shards), REMOTE_LEAST))
     print(f"remote: {why}", flush=True)
@@ -1175,7 +1176,7 @@ def gate_share(os_, build, out, leave=None, only=None):
 # smooth walk's (`chem_tool smooth {item}`) TOGETHER_WALK: a walk keeps 1.3 to 1.8 of a runner's 4 cores busy (measured,
 # run 51040888077: separate 5:12 for 360 s of CPU) and 160 to 210 MB, and its findings are the same under load (its
 # clock is its own, Stage 529: the walks of LAB_THREADS 2 and 4 were byte for byte alike but for their seconds)
-TOGETHER_WALK = 2
+TOGETHER_WALK = 4  # (Stage 973; two since 732) smooth walks at once on a runner, a thread each: 29 % less than two with two each
 TOGETHER_MOST = 8
 
 
@@ -1212,6 +1213,8 @@ def runner_shard(os_, index):
         status["unit"], status["count"] = "items", len(items)
         k = together_of(r)
         status["together"] = k
+        if k == TOGETHER_WALK and r.get("together") is None:
+            env.setdefault("LAB_THREADS", "1")  # (Stage 973: starting a second thread for each few samples cost more than it gave)
 
         def one(i, item):
             d = os.path.join(out, out_name(item))
