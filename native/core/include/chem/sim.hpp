@@ -71,7 +71,8 @@ inline constexpr double GUIDE_GAS = 0.06;
 inline constexpr double GUIDE_DISSOLVED_GAS = 0.01;
 // (Stage 256) the part of a cell's matter under which a liquid is held by the cell's measure, not its own: a trace no
 // reading resolves (the room's water as dew on a cold wall or on ice, growing and freezing by turns) changes by `share`
-// of this part a step. 0: of itself, as until then. Not a solid: its first grains are what its salt grows on
+// of this part a step. 0: of itself, as until then. Not a solid: its first grains are what its salt grows on, (Stage
+// 773) where a solution is there for a surface law to grow it from (a cell no such law could run in holds it as a trace)
 inline constexpr double GUIDE_TRACE = 0.01;
 // (Stage 342) the same for a gas: the part of a cell's gas under which a gas is held by that part, not by itself. A
 // trace no reading resolves (two parts per million of ethanol in a dish's air, brought in by its mouth from the room's
@@ -511,6 +512,8 @@ private:
 	};
 	std::vector<RateBegan> guide_rates_; // each rated reaction that took what its rate asked in the step
 	std::vector<char> guide_grains_; // (Stage 515) by species: a solid a surface law reads the grains of
+	std::vector<std::vector<int32_t>> guide_grain_laws_; // (Stage 773) by species: the surface laws that read its grains
+	std::vector<int32_t> guide_solvents_; // (Stage 773) the liquids a solution is made in (a surface law's, guide_after)
 	// (Stage 515) the gases the last exchange brought in as they burned (burned_in): the cell, the gas, its note: what crossed
 	// as a part of what fills the cell to the outside's fraction, or of a trace of its gas where that is less
 	struct MouthBurned {
