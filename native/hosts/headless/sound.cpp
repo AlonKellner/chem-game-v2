@@ -179,6 +179,13 @@ int sound(int argc, char **argv) {
 				scene.pops.push_back(lab::sound::Pop{ k.value("id", "burner"), k.value("pa", 0.0), k.value("noise_s", 0.0) });
 			}
 		}
+		// (Stage 959) a vessel's gas let out in this frame: {"t", "id", "pa", "seconds"}
+		for (const json &k : scenes.value("releases", json::array())) {
+			const double at = k.value("t", 0.0);
+			if (at >= t && at < t + 1.0 / 60.0) {
+				scene.releases.push_back(lab::sound::Release{ k.value("id", "vessel"), k.value("pa", 0.0), k.value("seconds", 0.0) });
+			}
+		}
 		mixer.set_scene(scene);
 		mixer.render(chunk.data(), per_frame, rate);
 		all.insert(all.end(), chunk.begin(), chunk.end());

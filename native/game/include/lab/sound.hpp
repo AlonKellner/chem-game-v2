@@ -54,6 +54,9 @@ struct Data {
 	// blow Stage 745 was heard by): another's is as its momentum, its mass (its wall and what is in it) over that, set
 	// down as fast
 	double set_down_g = 100.0;
+	// (Stage 959) a stopper's grip in a vessel's neck (m: how far it must move to let the gas go; a design number), and the
+	// share of a release's physical pressure heard (the inbox's question 634)
+	double stopper_grip_m = 0.015, release_share = 1.0;
 	// (Stage 832) a blow rings each mode by its swing where it lands over its modal mass, as the modal mass of
 	// modes_kind's (of modes_ml) lowest mode of modes_n, whose ring Stage 745 was heard by; set down level, the foot's
 	// whole ring at once, only its axisymmetric modes (n 0); as it leans by tilt_rad, one point of it first, the rest
@@ -170,6 +173,20 @@ struct Pop {
 	double pa = 0.0, noise_s = 0.0;
 };
 
+// (Stage 959) a vessel's gas let out at once (a stopper popped): its flow out of its mouth rising and falling over
+// `seconds`, a monopole: one cycle of a sine, its peak `pa` at the listener, into its vessel's sound (its column rings)
+struct Release {
+	std::string id;
+	double pa = 0.0, seconds = 0.0;
+};
+
+// (Stage 959) the gas a sealed vessel lets out as it opens: its own (m3, at p_pa) expanded adiabatically to the room's
+// pressure, less what stays; how long a stopper takes to clear its grip, pushed by the gas's excess over the room's on
+// its mouth; and the peak at the listener of a release of m3 over seconds (rho m3 / (2 r seconds^2))
+double released_m3(double gas_m3, double p_pa, double room_pa);
+double stopper_out_s(double stopper_kg, double over_pa, double mouth_m);
+double release_pa(double m3, double seconds);
+
 // (Stage 725) the bubbles a second a stream plunging into a liquid takes down (Bin's correlation), of its flow (mL/s),
 // its speed at the surface (m/s) and how far it fell (m); and a jet bubble's mean volume (m^3)
 double jet_bubbles_per_s(double ml_s, double m_s, double fall_m);
@@ -207,6 +224,7 @@ struct Scene {
 	std::vector<Source> sources;
 	std::vector<Strike> strikes;
 	std::vector<Pop> pops; // (Stage 769)
+	std::vector<Release> releases; // (Stage 959)
 };
 
 // The sound's own state between frames: each vessel's rates gliding to the frame's, the rings and pulses still
@@ -294,6 +312,7 @@ private:
 	std::vector<Pulse> pulses_;
 	std::vector<Burst> bursts_;
 	std::vector<Pop> pops_due_;
+	std::vector<Release> releases_due_; // (Stage 959)
 	std::vector<Blow> blows_;
 	std::vector<Strike> strikes_due_; // (the scene's, set off as the next render starts)
 	std::vector<Click> clicks_;

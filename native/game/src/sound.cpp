@@ -66,6 +66,10 @@ const Data &data() {
 		o.mode_gain = wall.at("gain").get<double>();
 		const auto &strike = j.at("strike");
 		o.strike_pa_s = strike.at("set_down_pa_s").get<double>();
+		if (strike.contains("stopper")) { // (Stage 959)
+			o.stopper_grip_m = strike.at("stopper").at("grip_m").get<double>();
+			o.release_share = strike.at("stopper").at("share").get<double>();
+		}
 		o.contact_wood_s = strike.at("contact_s").at("wood").get<double>();
 		o.contact_metal_s = strike.at("contact_s").at("metal").get<double>();
 		o.contact_glass_s = strike.at("contact_s").at("glass").get<double>();
@@ -214,6 +218,31 @@ double jet_bubbles_per_s(double ml_s, double m_s, double fall_m) {
 	return air / jet_bubble_m3();
 }
 
+double released_m3(double gas_m3, double p_pa, double room_pa) {
+	const Data &d = data();
+	if (!(gas_m3 > 0.0) || !(p_pa > room_pa) || !(room_pa > 0.0)) {
+		return 0.0;
+	}
+	return gas_m3 * (chem::portable::pow(p_pa / room_pa, 1.0 / d.gamma) - 1.0);
+}
+
+double stopper_out_s(double stopper_kg, double over_pa, double mouth_m) {
+	const Data &d = data();
+	const double force = over_pa * PI * mouth_m * mouth_m;
+	if (!(stopper_kg > 0.0) || !(force > 0.0)) {
+		return 0.0;
+	}
+	return std::sqrt(2.0 * d.stopper_grip_m * stopper_kg / force);
+}
+
+double release_pa(double m3, double seconds) {
+	const Data &d = data();
+	if (!(m3 > 0.0) || !(seconds > 0.0)) {
+		return 0.0;
+	}
+	return d.release_share * d.air_kg_m3 * m3 / (2.0 * d.listener_m * seconds * seconds);
+}
+
 double splash_pa(double ml_s, double m_s, double rho) {
 	const Data &d = data();
 	if (!(ml_s > 0.0) || !(m_s > 0.0)) {
@@ -339,6 +368,7 @@ void Mixer::set_scene(const Scene &scene) {
 	}
 	strikes_due_.insert(strikes_due_.end(), scene.strikes.begin(), scene.strikes.end());
 	pops_due_.insert(pops_due_.end(), scene.pops.begin(), scene.pops.end());
+	releases_due_.insert(releases_due_.end(), scene.releases.begin(), scene.releases.end());
 }
 
 void Mixer::set_volume(double volume, bool mute) {
@@ -347,7 +377,7 @@ void Mixer::set_volume(double volume, bool mute) {
 }
 
 bool Mixer::silent() const {
-	return rings_.empty() && pulses_.empty() && blows_.empty() && clicks_.empty() && strikes_due_.empty() && bursts_.empty() && pops_due_.empty() && std::none_of(tracks_.begin(), tracks_.end(), [](const Track &t) { return t.used; });
+	return releases_due_.empty() && rings_.empty() && pulses_.empty() && blows_.empty() && clicks_.empty() && strikes_due_.empty() && bursts_.empty() && pops_due_.empty() && std::none_of(tracks_.begin(), tracks_.end(), [](const Track &t) { return t.used; });
 }
 
 void Mixer::Resonator::tune(double hz, double q, double gain_at, int rate) {
@@ -500,6 +530,24 @@ void Mixer::render(float *lr, int frames, int rate) {
 		}
 	}
 	pops_due_.clear();
+	// (Stage 959) a vessel's gas let out: one cycle of a sine into its sound
+	for (const Release &e : releases_due_) {
+		for (size_t slot = 0; slot < tracks_.size(); ++slot) {
+			if (!tracks_[slot].used || tracks_[slot].id != e.id || !(e.pa > 0.0) || !(e.seconds > 0.0)) {
+				continue;
+			}
+			Pulse p;
+			p.pa = e.pa;
+			p.length = std::max(2.0, e.seconds * rate);
+			p.step_re = chem::portable::cos(2.0 * PI / p.length);
+			p.step_im = chem::portable::sin(2.0 * PI / p.length);
+			p.slot = slot;
+			pulses_.push_back(p);
+			++tracks_[slot].voices;
+			break;
+		}
+	}
+	releases_due_.clear();
 	const auto quiet = [](const Source &s) {
 		return s.steam_per_s == 0.0 && s.gas_per_s == 0.0 && s.jet_ml_s == 0.0 && s.drops_per_s == 0.0 && s.flame_w == 0.0 && s.gas_mol_s == 0.0;
 	};

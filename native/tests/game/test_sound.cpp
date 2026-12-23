@@ -819,3 +819,48 @@ TEST_CASE("sound: glass that cracks is heard: a click and its wall struck where 
 	CHECK(rises >= 2);        // (its ticks)
 	CHECK(whole_most == 0.0); // (the same pour into glass that holds: nothing)
 }
+
+TEST_CASE("sound: a stoppered flask heated till its stopper pops is heard popping: its gas let out as the stopper clears its grip, a pulse over the burner's roar, its column ringing after (Stage 959)") {
+	std::string why;
+	auto ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "flask", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "conical_flask", "wall_g": 100, "at": [10, 7], "contents": {"water": {"g": 100}}},
+		{"id": "stopper", "kind": "stopper", "wall": "latex", "wall_g": 8, "hold_n": 30, "loss": 0.1},
+		{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "attach", "item": "stopper", "to": "flask"})", why), why);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "heat", "burner": "burner", "vessel": "flask"})", why), why);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "valve", "burner": "burner", "to": 1})", why), why);
+	const auto flask = [&] {
+		for (const lab::ItemView &v : ui->lab().view().items) {
+			if (v.id == "flask") {
+				return v;
+			}
+		}
+		return lab::ItemView{};
+	};
+	const double gives = flask().gives_way_kpa;
+	for (int s = 0; s < 900 && flask().pressure_kpa < gives - 4.0; ++s) {
+		REQUIRE_MESSAGE(ui->lab().advance(60, why), why);
+	}
+	REQUIRE(flask().sealed);
+	std::vector<float> out(2 * 800);
+	double before = 0.0, popped = 0.0, kpa = 0.0, gas_ml = 0.0;
+	bool open = false;
+	for (int k = 0; k < 60 * 120 && !open; ++k) {
+		kpa = flask().pressure_kpa;
+		gas_ml = flask().gas_ml;
+		ui->frame(1.0 / 60.0);
+		ui->sound(out.data(), 800, RATE);
+		double peak = 0.0;
+		for (const float x : out) {
+			peak = std::max(peak, static_cast<double>(std::abs(x)));
+		}
+		open = !flask().sealed;
+		(open ? popped : before) = peak;
+	}
+	REQUIRE(open);
+	const double m3 = released_m3(gas_ml * 1e-6, kpa * 1e3, 101325.0), seconds = stopper_out_s(8e-3, kpa * 1e3 - 101325.0, 0.0161);
+	MESSAGE("popped at " << kpa << " kPa, " << gas_ml << " mL of gas: " << m3 * 1e6 << " mL let out over " << seconds * 1e3 << " ms, " << release_pa(m3, seconds) << " Pa at 0.5 m; the frame's peak sample " << popped << " (the roar's before it " << before << ")");
+	CHECK(m3 * 1e6 == doctest::Approx(gas_ml * (std::pow(kpa / 101.325, 1.0 / 1.4) - 1.0)).epsilon(0.02));
+	CHECK(popped > 4.0 * before); // (heard over the roar: 12 dB)
+}

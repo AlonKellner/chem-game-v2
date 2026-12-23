@@ -254,6 +254,8 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		strike(in, blow(i), contact, -1.0); // (set into another: both ring, each its own modes, by the blow of the one set in)
 	}
 	sound_landings = std::move(landing_now);
+	const auto shut_before = sound_shut; // (Stage 959: as it was the frame before)
+	const auto gas_before = sound_gas;
 	for (size_t i = 0; i < count; ++i) {
 		const ItemView &v = view.items[i];
 		if (v.kind != "vessel") {
@@ -264,6 +266,7 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 			strike(static_cast<int>(i), d.strike_pa_s, d.contact_soft_s, 1.0);
 		}
 		sound_shut[v.id] = v.shut;
+		sound_gas[v.id] = { v.pressure_kpa, v.gas_ml }; // (Stage 959)
 	}
 	if (sound_events != static_cast<size_t>(-1)) {
 		for (size_t e = std::min(sound_events, view.events.size()); e < view.events.size(); ++e) {
@@ -273,6 +276,26 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 				}
 				if (view.events[e].rfind("the " + view.items[i].id + " cracked", 0) == 0) {
 					sound_cracks[view.items[i].id] = { -1.0, 0 }; // (Stage 894) heard below, where it cracked
+				}
+				// (Stage 959) a stopper popped: its vessel the one that was shut and is open now; its gas as it was the frame
+				// before, let out over the time the stopper takes to clear its grip
+				if (view.items[i].kind == "stopper" && view.events[e].rfind("the " + view.items[i].id + " popped", 0) == 0) {
+					for (size_t k = 0; k < count; ++k) {
+						const ItemView &v = view.items[k];
+						const auto was = shut_before.find(v.id);
+						const auto gas = gas_before.find(v.id);
+						const glass::Vessel *g = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
+						if (v.kind != "vessel" || v.shut || was == shut_before.end() || !was->second || gas == gas_before.end() || g == nullptr) {
+							continue;
+						}
+						const double room_pa = std::min(v.pressure_kpa, gas->second.first) * 1e3;
+						const double m3 = sound::released_m3(gas->second.second * 1e-6, gas->second.first * 1e3, room_pa);
+						const double seconds = sound::stopper_out_s(std::max(view.items[i].wall_g, 0.0) * 1e-3, gas->second.first * 1e3 - room_pa, g->mouth() * 1e-2);
+						if (m3 > 0.0 && seconds > 0.0) {
+							out.releases.push_back(sound::Release{ v.id, sound::release_pa(m3, seconds), seconds });
+							sounds[k] = 1;
+						}
+					}
 				}
 			}
 		}
