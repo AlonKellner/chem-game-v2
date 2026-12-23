@@ -63,11 +63,13 @@ inline constexpr const char *PROCESS_NAMES[PROCESS_PARTS] = { "reaction", "heat"
 // (Stage 509) Sizes: a solid keeps one size, the mean of all its grains (the knob K7)
 // (Stage 560) Parting: two liquids that do not mix part at once, whatever shook them (the knob M10)
 // (Stage 605) Soap (a column's top): a soap in its water lowers no tension and holds no film between its drops (the knob M11)
-enum class Ideal : uint8_t { Transport = 0, Barrier = 1, Secondary = 2, Bubbling = 3, Mixed = 4, Diffusion = 5, Concentrations = 6, Kohlrausch = 7, Level = 8, Sedimentation = 9, Sizes = 10, Parting = 11, Soap = 12 };
-inline constexpr size_t IDEALS = 13;
+// (Stage 697) Blended (a column's top): stirred, its layers mix as far as the work pays at once, in no time of their own
+// (the knob M12; on, they blend over Grenville's time: GAME_SPEC §6 "Blending")
+enum class Ideal : uint8_t { Transport = 0, Barrier = 1, Secondary = 2, Bubbling = 3, Mixed = 4, Diffusion = 5, Concentrations = 6, Kohlrausch = 7, Level = 8, Sedimentation = 9, Sizes = 10, Parting = 11, Soap = 12, Blended = 13 };
+inline constexpr size_t IDEALS = 14;
 inline constexpr uint16_t ideal_bit(Ideal i) { return static_cast<uint16_t>(1u << static_cast<unsigned>(i)); }
 inline constexpr uint16_t ALL_IDEALS = (1u << IDEALS) - 1u;
-inline constexpr const char *IDEAL_NAMES[IDEALS] = { "transport", "barrier", "secondary", "bubbling", "mixed", "diffusion", "concentrations", "kohlrausch", "level", "sedimentation", "sizes", "parting", "soap" };
+inline constexpr const char *IDEAL_NAMES[IDEALS] = { "transport", "barrier", "secondary", "bubbling", "mixed", "diffusion", "concentrations", "kohlrausch", "level", "sedimentation", "sizes", "parting", "soap", "blended" };
 
 // (Stage 509, GAME_SPEC §9 Sizes) one size of a solid that has more than one in a cell: so many equal spheres, holding so
 // much of it between them (quanta, a share of the cell's amount: no whole number)
@@ -334,6 +336,9 @@ struct CellMeta {
 	// 49): a column's layers mix as far as it pays. Set by whoever turns it,
 	// before each step; a rate the column reads, not state.
 	double stirring = 0.0;
+	// (Stage 697, GAME_SPEC §6 Blending) The length of what turns it, m (a stir bar's; Grenville's impeller diameter D):
+	// 0, the column's own width (a vessel shaken whole). Set by whoever stirs, before each step; a rate the column reads.
+	double stirrer = 0.0;
 	// The speed what drains into the cell lands at, m/s (GAME_SPEC §6, Stage
 	// 51): a stream's fall. A column's top takes it in as a jet: it carries
 	// what it entrains of the layers under it up into the top. Set by whoever
@@ -429,6 +434,10 @@ struct CellMeta {
 	// what it stands in its spill, a rigid cell spilling on in its turn)
 	double brim = 0.0;
 	int32_t spill_to = -1;
+	// (Stage 768, GAME_SPEC §6 Overflow, §11 Boiling over) the room its boiling liquid's own vapour takes in it, m^3: its
+	// liquid swells by it, and holds that much less under its volume and its brim; set by whoever holds it before each
+	// step, a rate's kind of setting as its brim is
+	double swell = 0.0;
 	// (Stage 100, GAME_SPEC §6, Tubes: a liquid's end pulls) The reservoir of the surface's work (one a world, made with
 	// its first tube; at WORK_KELVIN): what wetting the glass gives a liquid's end as it moves along a tube, and takes
 	// back as the liquid draws off it, crosses its edges (Y1).
@@ -769,6 +778,14 @@ struct Weighed {
 	std::vector<int64_t> shares;
 };
 
+// (Stage 697, GAME_SPEC §6 Blending, for BL1) A stirred column's blending in a step: the stirring's power, W, the stirrer's
+// length and the column's width, m, its liquid's density, kg/m^3; the time to blend to Grenville's homogeneity that they
+// give, s; and the most of a whole exchange (the volume that makes two layers one) any of its interfaces took this step
+struct Blended {
+	CellId top;
+	double watts = 0.0, stirrer = 0.0, width = 0.0, density = 0.0, seconds = 0.0, share = 0.0;
+};
+
 // One step as the invariants see it (chem/invariants.hpp).
 struct StepTrace {
 	uint64_t step = 0;
@@ -798,6 +815,7 @@ struct StepTrace {
 	std::vector<Slid> slid; // (Stage 95) set by the simulation: every interface's move this step, for F1 and Z1
 	std::vector<Fell> fell; // (Stage 98) and what fell through a lighter slug, for Z1
 	std::vector<Weighed> weighed; // (Stage 426) and each column's weight, for Z1
+	std::vector<Blended> blended; // (Stage 697) and each stirred column's blending, for BL1
 	int64_t ticks = 0; // (Stage 444) the world's clock as the step ends, for SD2
 	std::vector<Pumped> pumped; // (Stage 101) and what each pump moved, for U1
 	std::vector<Conducted> conducted; // (Stage 110) and each circuit as it was solved, for J1 to J4
@@ -891,6 +909,9 @@ public:
 		// (Stage 474: a save's column's field history: the field it is in, CellMeta::field_since and its held field)
 		Builder &set_held(CellId top, double now, double now_gradient, int64_t field_since, double field, double gradient, double age, int64_t ticks);
 		Builder &set_ideal(CellId cell, uint16_t ideal); // (Stage 270: the ideal limits its rates are read at, CellMeta::ideal)
+		// (Stage 753: a save's gas layer, as its world held it: its gases, its gas's height, its mouth's, its mixing, and what
+		// lay as it, its age and what was seen, CellMeta::layer_species to layer_seen)
+		Builder &set_gas_layer(CellId cell, const std::array<int32_t, 4> &species, double height, double mouth, double mixing, double layered, double age, double seen);
 		// (Stage 94) a reservoir marked gravity's (a saved world's), and a cell's floor's height, m
 		Builder &set_gravity(CellId cell);
 		Builder &set_passing(CellId cell); // (Stage 174) a cell its liquid only passes through (a saved world's)
@@ -1241,16 +1262,23 @@ public:
 	Process owner() const { return owner_; }
 	// what a stirrer's turning dissipates in a cell's liquid, W (Stage 49): at any time (a rate, as a drain's)
 	Refusal set_stirring(CellId cell, double watts);
+	// (Stage 697, GAME_SPEC §6 Blending) the stirrer's length, m, on a column's top (CellMeta::stirrer: 0, the column's width,
+	// as a vessel shaken whole); a rate the column reads, not state. At least 0 and finite.
+	Refusal set_stirrer(CellId cell, double metres);
 	// the speed what drains into a cell lands at, m/s (Stage 51): at any time (a rate, as a drain's)
 	Refusal set_landing(CellId cell, double speed);
 	// (Stage 753) a gas cell's layer: its gases (-1: no more; each a gas of the table), its gas's height and its mouth's
 	// over its floor (m, finite, at least nought; the mouth no higher than the gas) and its mixing (1/s, at least nought):
-	// at any time (rates, as a stirrer's). A height of nought mixes it (its layer gone)
-	Refusal set_gas_layer(CellId cell, const std::array<int32_t, 4> &species, double height, double mouth, double mixing);
+	// at any time (rates, as a stirrer's). A height of nought mixes it (its layer gone); its gases named anew, what it
+	// holds of them is its mean, mixed (only what comes after lies), or `laid`, all of it lies (a bench as set out)
+	Refusal set_gas_layer(CellId cell, const std::array<int32_t, 4> &species, double height, double mouth, double mixing, bool laid = false);
 	// (Stage 753) its gas's share by species at `z` m over its gas's floor, by its layer (its whole cell's mean where it
 	// has none): `out` sized to the table's species, mole fractions of its gas (nought where none). False: no gas
 	bool gas_at(CellId cell, const CellState &state, double z, std::vector<double> &out) const;
-	// (Stage 753) its layer settled as a step's exchange begins, its state then (Simulation's, once a step)
+	// (Stage 753) the same as a step of `seconds` from now reads it: its layer's mean over the step at its rates, what of
+	// its gases came since the last step ended (`state` holds more of them than was seen) as coming evenly over it
+	bool gas_at_over(CellId cell, const CellState &state, double z, double seconds, std::vector<double> &out) const;
+	// (Stage 753) its layer settled as a step ends, over the step's `seconds`, its state then (Simulation's, once a step)
 	void settle_layer(CellId cell, const CellState &state, double seconds);
 	// (Stage 420) a column's field on its top: `surface` m/s^2 at its liquid's surface (above nought, finite), rising by
 	// `gradient` 1/s^2 a metre deeper (at least nought, finite): at any time (a rate, as a stirrer's)
@@ -1260,6 +1288,9 @@ public:
 	// invalid id, the world's)
 	Refusal set_brim(CellId cell, double m3);
 	Refusal set_spill_to(CellId cell, CellId to);
+	// (Stage 768, GAME_SPEC §6 Overflow) the room an open rigid cell's boiling liquid's vapour takes in it, m^3 (at least
+	// nought, finite): at any time, as its brim
+	Refusal set_swell(CellId cell, double m3);
 	// A column's top made the size its layers leave it (Stage 47): the
 	// simulation's own act within a step, as the column moves liquid between
 	// them (no more than the vessel's whole volume, more than nothing).

@@ -380,10 +380,13 @@ TEST_CASE("exchange: a gas's layer lies at the end its weight takes it to, its p
 	const double gas = fills(250e-6, 293.15);
 	b.set_amount(flask, builtin::nitrogen, mol(0.7 * gas)).set_amount(flask, builtin::carbon_dioxide, mol(0.3 * gas)).set_temperature(flask, 293.15);
 	b.set_amount(air, builtin::nitrogen, mol(790.0)).set_amount(air, builtin::oxygen, mol(210.0)).set_temperature(air, 293.15);
+	const std::array<int32_t, 4> co2{ builtin::carbon_dioxide.index, -1, -1, -1 };
+	// (none of its carbon dioxide seen yet: all of it to come. Named anew between steps, a cell's gas is mixed as it holds
+	// it; a world built, or saved, holds its layer as it is)
+	b.set_gas_layer(flask, co2, 0.1, 0.1, 0.0, 0.0, 0.0, 0.0);
 	std::string why;
 	auto world = b.build(&why);
 	REQUIRE_MESSAGE(world.has_value(), why);
-	const std::array<int32_t, 4> co2{ builtin::carbon_dioxide.index, -1, -1, -1 };
 	REQUIRE(world->set_gas_layer(flask, co2, 0.1, 0.1, 0.0) == Refusal::None);
 	// refused: a mouth over its gas, a negative height, a species not a gas
 	CHECK(world->set_gas_layer(flask, co2, 0.1, 0.2, 0.0) == Refusal::BadValue);
@@ -414,6 +417,7 @@ TEST_CASE("exchange: a gas's layer lies at the end its weight takes it to, its p
 		bt.add_edge(ft, rt, PHASES_NONE, 1000.0);
 		bt.set_amount(ft, builtin::nitrogen, mol(0.99 * gas)).set_amount(ft, builtin::hydrogen, mol(0.01 * gas)).set_temperature(ft, 293.15);
 		bt.set_amount(at, builtin::nitrogen, mol(1.0)).set_temperature(at, 293.15);
+		bt.set_gas_layer(ft, { builtin::hydrogen.index, -1, -1, -1 }, 0.1, 0.1, 0.0, 0.0, 0.0, 0.0);
 		auto wt = bt.build(&why);
 		REQUIRE_MESSAGE(wt.has_value(), why);
 		REQUIRE(wt->set_gas_layer(ft, { builtin::hydrogen.index, -1, -1, -1 }, 0.1, 0.1, 0.0) == Refusal::None);
@@ -444,6 +448,7 @@ TEST_CASE("exchange: a gas's layer lies at the end its weight takes it to, its p
 		// (its air the room's: what is over the layer is the room's air, and crosses none)
 		b2.set_amount(f2, builtin::nitrogen, mol(0.7 * 0.79 * gas)).set_amount(f2, builtin::oxygen, mol(0.7 * 0.21 * gas)).set_amount(f2, builtin::carbon_dioxide, mol(0.3 * gas)).set_temperature(f2, 293.15);
 		b2.set_amount(a2, builtin::nitrogen, mol(790.0)).set_amount(a2, builtin::oxygen, mol(210.0)).set_temperature(a2, 293.15);
+		b2.set_gas_layer(f2, co2, height, height, 0.0, height > 0.0 ? 0.3 * gas : 0.0, 0.0, 0.3 * gas); // (laid as it begins)
 		auto w2 = b2.build(&why);
 		REQUIRE_MESSAGE(w2.has_value(), why);
 		REQUIRE(w2->set_exchange(m2, 1e-3) == Refusal::None);

@@ -1640,12 +1640,37 @@ const Object &screen_work() {
 	return o;
 }
 
+const Object &lab_failure() {
+	static const Object o{ .name = "an invariant's failure",
+		.keys = {
+			K("invariant", STRING).req().d("its id in GAME_SPEC §18's catalogue (\"C2\", \"WP1\"; \"\" where the text names none)"),
+			K("message", STRING).req().d("the readout's message"),
+			K("violation", STRING).req().d("the check's own text"),
+			K("step", INTEGER).req().d("the step that failed, as the checks count it"),
+			K("ticks", INTEGER).req().d("the lab's clock then, in ticks"),
+			K("cell", INTEGER).d("the cell the text names"),
+			K("cell_name", STRING).d("that cell's name"),
+			K("vessel", STRING).d("the vessel: the check's own, or the one whose cell or wall the text names"),
+			K("name", STRING).d("its name in the catalogue (GAME_SPEC §18's words)"),
+			K("species", ARRAY).el(STRING).d("the species the text names, by id"),
+			K("from_ticks", INTEGER).req().d("the lab's clock as the failing step began"),
+			K("seconds", NUMBER).req().d("the lab's clock then, in seconds"),
+			K("journal", STRING).d("the screen's journal (chem-journal/1) from the open or checkpoint before its last 200 records: every command, run and hand's input, replayed to the failure"),
+			K("before", STRING).d("the lab's save (chem-save/2) as the failing step began: it loads and fails on its next step"),
+			K("before_command", STRING).d("where the step's start was not reached: the lab as the command whose steps failed began"),
+			K("before_why", STRING).d("why there is no `before`"),
+		},
+		.doc = "(Stage 822) what stopped the lab: kept in a resume point and logged by the host" };
+	return o;
+}
+
 const Object &resume_point() {
 	static const Object o{ .name = "a resume point",
 		.keys = {
 			K("format", STRING).req().words({ "chem-resume/1" }).d("the format"),
 			K("save", STRING).req().d("the lab's save (chem-save/2), as text"),
 			K("screen", OBJECT).req().of_(screen_work()).d("the screen's work"),
+			K("failure", OBJECT).of_(lab_failure()).d("(Stage 822) what stopped the lab, where an invariant failed (none: it runs)"),
 		},
 		.doc = "chem-resume/1 (Stage 196): where the game stands, the lab and the screen's work" };
 	return o;

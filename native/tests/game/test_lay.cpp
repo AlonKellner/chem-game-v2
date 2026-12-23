@@ -40,7 +40,9 @@ struct Close {
 	std::string why;
 };
 
-Close close_up(const std::string &experiment, int how) {
+// (the train's gate, 2026-12-23, inbox q472 A) PERSON_S: the person's seconds, where a layout's travel to its panels takes
+// longer than the play's minute (the census's play as it is written, by default)
+Close close_up(const std::string &experiment, int how, int person_s = 60) {
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
@@ -50,6 +52,10 @@ Close close_up(const std::string &experiment, int how) {
 	const size_t at = steps.find(written);
 	REQUIRE(at != std::string::npos);
 	steps.replace(at, written.size(), "experiment:" + experiment);
+	const std::string minute = "\"person\": 60";
+	const size_t person_at = steps.find(minute);
+	REQUIRE(person_at != std::string::npos);
+	steps.replace(person_at, minute.size(), "\"person\": " + std::to_string(person_s));
 	lab::Play play;
 	REQUIRE_MESSAGE(lab::Play::read(steps, play, why), why);
 	constexpr int W = (1920 - STEP / 2 + STEP - 1) / STEP, H = (1080 - STEP / 2 + STEP - 1) / STEP;
@@ -332,7 +338,10 @@ TEST_CASE("lay: a haze that thickens at one height while its level creeps is dra
 }
 
 TEST_CASE("lay: two tubes freezing in a bath of ice and salt, seen close: every pixel that goes on as it was while their fine ice forms shows what it would read again (O48), and a fifth of them or more do (Stage 568)") {
-	const Close c = close_up("freezing_point", 1);
+	// (Stage 679, inbox q472 A) 72 s: its 22 gestures take a person 58 s with the panels shut behind their booknotes (the
+	// hand's way through the Details booknote to stir and record), 48 s before; the 10 s over is the travel, given back so
+	// the tubes are seen where they had frozen through
+	const Close c = close_up("freezing_point", 1, 72);
 	REQUIRE_MESSAGE(c.why == "", c.why);
 	MESSAGE("freezing_point: ", c.held, " went on as they were; while held close, ", c.with, " pixels read where every one's colours were ", c.without, "; ", c.dry, " frames with a tube frozen through (O52)");
 	CHECK(c.held * 5 > c.without);

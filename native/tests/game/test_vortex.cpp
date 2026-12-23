@@ -7,6 +7,7 @@
 #include "lab/lab.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/ui.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 
@@ -321,7 +322,7 @@ TEST_CASE("vortex: on the screen a stirred vessel's liquid has its vortex, a con
 		CHECK(lab::check_O1(scene) == "");
 		// the pass's rays through the vortex are the truth's
 		float x = 0, y = 0;
-		REQUIRE(ui->locate("item:beaker", x, y));
+		REQUIRE(reach::locate(*ui, "item:beaker", x, y));
 		CHECK(lab::check_O9(scene, static_cast<int>(x) - 50, static_cast<int>(y) - 60, static_cast<int>(x) + 50, static_cast<int>(y) + 60, 5) == "");
 	}
 }

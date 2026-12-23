@@ -274,6 +274,7 @@ auto Lab::Impl::profile_wall(Item &x, const glass::Vessel &g, const std::vector<
 		reads.push_back((0.5 * (r.from + r.to) - g.floor) * 1e-2);
 	}
 	x.profile = walls::Profile(std::move(segments), ring_k[0], split_m, ring_k[1], ring_k[2], std::move(reads), 0.5 * WALL_GRID_K);
+	++x.profile_made; // (Stage 714: its hoop stress read again)
 	x.profile_wet_k = ring_k[1];
 	x.profile_dry_k = ring_k[2];
 	x.profile_from = g.floor;
@@ -1678,6 +1679,7 @@ auto Lab::Impl::set_walls() -> void {
 			profile_wall(x, *g, rings, *wall, ring_k, cell_temperature, conductances, overlap_from, overlap_to, scale);
 		} else {
 			set_links(x, rings, wall); // (no profile: the glass between the rings' middles, Stage 53's, whatever set them before)
+			++x.profile_made;
 			x.profile = walls::Profile{}; // (and none read: a profile made before, under other knobs, says nothing of its glass now)
 		}
 		for (size_t ci = 0; ci < x.contacts.size(); ++ci) {
@@ -2252,15 +2254,33 @@ auto Lab::Impl::set_exchanges() -> void {
 					layer[layer_n++] = s;
 				}
 			}
+			// (and a vessel's that pours its gas into this one, named before any of it lands: what lands lies from the first,
+			// whatever the step's length; named once enough had come to be its own, a second's step's first second of a pour
+			// was mixed, a sixtieth's a sixtieth)
+			for (const Item &y : items) {
+				if (&y == &x || y.kind != Kind::Vessel || y.retired || y.mouth.index < 0 || y.cell.index < 0) {
+					continue;
+				}
+				const Edge &into = world().edges()[static_cast<size_t>(y.mouth.index)];
+				if (!into.open || into.a != y.cell || into.b != x.cell) {
+					continue;
+				}
+				for (const int32_t s : world().meta(y.cell).layer_species) {
+					if (s >= 0 && layer_n < layer.size() && std::find(layer.begin(), layer.end(), s) == layer.end()) {
+						layer[layer_n++] = s;
+					}
+				}
+			}
 			const double turn = turn_of(x), up = std::max(1e-2 * (g->height - g->level(held)), 0.0), r = 1e-2 * g->radius_inside(g->height - 1e-6);
 			const bool upside = turn > 0.5 * PI;
-			const double height = upside ? up : up * std::cos(turn) + 2.0 * r * std::sin(turn), mouth_z = upside ? 0.0 : up * std::cos(turn);
+			const double height = upside ? up : up * chem::portable::cos(turn) + 2.0 * r * chem::portable::sin(turn), mouth_z = upside ? 0.0 : up * chem::portable::cos(turn);
 			const double warm = std::max(kelvin(x.cell) - kelvin(air), 0.0);
 			double mixing = height > 0.0 && warm > 0.0 ? 0.2 * std::sqrt(chem::STANDARD_GRAVITY * warm / kelvin(air) * height) / height : 0.0;
 			mixing += world().meta(x.cell).stirring > 0.0 ? 1.0 : 0.0;
 			const chem::CellMeta &m = world().meta(x.cell);
 			if (m.layer_species != layer || std::fabs(m.gas_height - height) > 1e-6 || std::fabs(m.gas_mouth - mouth_z) > 1e-6 || std::fabs(m.gas_mixing - mixing) > 1e-3 * mixing) {
-				world().set_gas_layer(x.cell, layer, std::max(height, 0.0), std::clamp(mouth_z, 0.0, std::max(height, 0.0)), mixing);
+				// (a bench as set out, before its first step: its gases put in as they lie, a gas jar filled from below)
+				world().set_gas_layer(x.cell, layer, std::max(height, 0.0), std::clamp(mouth_z, 0.0, std::max(height, 0.0)), mixing, world().ticks() == 0);
 			}
 		}
 		// (its gas's density at its mouth: what of a heavy layer lies under it drives nothing, a light one's at it all)
@@ -2373,7 +2393,8 @@ auto Lab::Impl::gas_density_at_mouth(CellId cell, double kelvin) const -> double
 	}
 	const CellState &st = world().snapshot_cell(cell);
 	std::vector<double> x;
-	if (!world().gas_at(cell, st, world().meta(cell).gas_mouth, x) || !(kelvin > 0.0)) {
+	// (as the step it drives reads it: its layer's mean over that step)
+	if (!world().gas_at_over(cell, st, world().meta(cell).gas_mouth, sim->step_seconds(), x) || !(kelvin > 0.0)) {
 		return 0.0;
 	}
 	double mass = 0.0; // kg a mole
