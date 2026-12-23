@@ -1123,40 +1123,6 @@ Violations check_T2(const SpeciesTable &table, const StepTrace &trace) {
 		char buffer[200];
 		std::snprintf(buffer, sizeof buffer, "T2: step %lld: the world's entropy fell by %.6g J/K (tolerance %.3g)", static_cast<long long>(trace.step), -change, tolerance);
 		out.push_back(buffer);
-		if (std::getenv("CHEM_PROBE_T2") != nullptr) { // (Stage 692, probe, to be removed) each cell's part
-			for (size_t c = 0; c < trace.after.cells.size(); ++c) {
-				if (trace.before.cells[c] == trace.after.cells[c]) {
-					continue;
-				}
-				const Thermo &a = thermo_of(table, trace, trace.before, c);
-				const double sa = a.s, ta = a.kelvin;
-				const bool aok = a.s_ok;
-				const Thermo &b = thermo_of(table, trace, trace.after, c);
-				std::fprintf(stderr, "T2 cell %zu: S %.12g -> %.12g (%s%s) dS %.6g T %.6g -> %.6g E %lld -> %lld\n", c, sa, b.s, aok ? "ok" : "no", b.s_ok ? " ok" : " no", b.s - sa, ta, b.kelvin, static_cast<long long>(trace.before.cells[c].energy), static_cast<long long>(trace.after.cells[c].energy));
-			}
-			for (size_t c = 0; c < trace.after.cells.size(); ++c) {
-				if (trace.before.cells[c] == trace.after.cells[c]) {
-					continue;
-				}
-				const SparseCounts &a = trace.before.cells[c].amount, &b = trace.after.cells[c].amount;
-				std::string what;
-				for (size_t k = b.first(); k < b.size(); k = b.after(k)) {
-					const int64_t was = k < a.size() ? a[k] : 0;
-					what += " " + std::string(table.species(SpeciesId{ static_cast<int32_t>(k) }).id) + "=" + std::to_string(b[k]) + (b[k] != was ? "(" + std::to_string(b[k] - was) + ")" : "");
-				}
-				std::fprintf(stderr, "T2 cell %zu rigid %d reservoir %d vol %g:%s\n", c, trace.meta[c].rigid ? 1 : 0, trace.meta[c].reservoir ? 1 : 0, trace.meta[c].volume, what.c_str());
-			}
-			for (const auto &[cell, j] : trace.vapour_heat) {
-				std::fprintf(stderr, "T2 vapour_heat cell %d %.6g J\n", static_cast<int>(cell), j);
-			}
-			for (const auto &[cell, dew] : trace.dew) {
-				std::fprintf(stderr, "T2 dew cell %d %.6g K\n", static_cast<int>(cell), dew);
-			}
-			std::fprintf(stderr, "T2 dt %.6g s\n", trace.seconds);
-			for (const Weighed &x : trace.weighed) {
-				std::fprintf(stderr, "T2 lift %.6g\n", x.lift);
-			}
-		}
 	}
 	return out;
 }

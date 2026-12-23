@@ -19,7 +19,6 @@
 #include <array>
 #include <cmath>
 #include <bit>
-#include <cstdio>
 #include <cstdlib>
 #include <cstdint>
 #include <utility>
@@ -1906,19 +1905,6 @@ bool Simulation::conduct_heat_once() {
 			const double ma = l.a >= 0 ? moved[static_cast<size_t>(l.a)] : 0.0, mb = l.b >= 0 ? moved[static_cast<size_t>(l.b)] : 0.0;
 			heat[l.edge] = l.g * ((ta - tb + l.d) * h + (ma - mb));
 		}
-		if (std::getenv("CHEM_PROBE_T2") != nullptr && h > 30000.0) { // (Stage 692, probe, to be removed) the long step's links
-			for (const Link &l : links) {
-				const int32_t ca = l.a >= 0 ? cell_of[static_cast<size_t>(l.a)] : -1, cb = l.b >= 0 ? cell_of[static_cast<size_t>(l.b)] : -1;
-				const double ta = l.a >= 0 ? ts[static_cast<size_t>(l.a)] : l.ta, tb = l.b >= 0 ? ts[static_cast<size_t>(l.b)] : l.tb;
-				std::fprintf(stderr, "HEAT link edge %zu%s cells %d->%d g %.6g d %.6g ta %.6f tb %.6f heat %.6g J\n", l.edge, l.edge >= edges.size() ? "(face)" : "", ca, cb, l.g, l.d, ta, tb, heat[l.edge]);
-			}
-			for (size_t u = 0; u < n; ++u) {
-				std::fprintf(stderr, "HEAT node cell %d c %.6g t0 %.6f ended %.6f mean %.6f source %.6g extra %.6g\n", cell_of[u], c[u], ts[u], ended[u], ts[u] + moved[u] / h, source[u], extra[u]);
-			}
-			for (const WallHeat &p : planned) {
-				std::fprintf(stderr, "HEAT planned %d->%d g %.6g p %.6g\n", p.from, p.to, p.g, p.p);
-			}
-		}
 		// (Stage 483) each node's change by its links alone: what its links carried, its source apart
 		for (size_t u = 0; u < n; ++u) {
 			if (source[u] + extra[u] != 0.0) {
@@ -3334,9 +3320,6 @@ void Simulation::plan_wall_heat(const FaceList &faces, const std::vector<double>
 				const double latent = wall_latent(table, vapour, condensed, kelvin[i]);
 				const double slope = wt.held[i] * latent / (GAS_CONSTANT * kelvin[i] * kelvin[i]); // mol/K
 				const double rate = wt.k[i] * (mean - wt.held[i]); // mol/s taken (given, under nought)
-				if (std::getenv("CHEM_PROBE_T2") != nullptr && h > 30000.0) { // (Stage 692, probe, to be removed)
-					std::fprintf(stderr, "PLAN gas %d entry %zu wall %d knot %d T %.6f held %.9g k %.6g mean %.9g rate %.6g by_liquid %d first %d\n", gas_index, i, wall[i], knots[i], kelvin[i], wt.held[i], wt.k[i], mean, rate, hold.by_liquid ? 1 : 0, first ? 1 : 0);
-				}
 				auto found = std::find_if(by_wall.begin(), by_wall.end(), [&](const Sums &s) { return s.cell == wall[i]; });
 				if (found == by_wall.end()) {
 					by_wall.push_back(Sums{ wall[i] });
@@ -3498,9 +3481,6 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 				const auto at = static_cast<size_t>(list[i]);
 				const Edge &e = edges[at];
 				const double mol = k[i] * ((n_inf - held[i]) * dt + decayed); // over nought: deposited
-				if (std::getenv("CHEM_PROBE_T2") != nullptr && dt > 30000.0) { // (Stage 692, probe, to be removed)
-					std::fprintf(stderr, "EXCH gas %d entry %zu wall %d knot %d T %.6f held %.9g k %.6g n_inf %.9g mol %.6g by_liquid %d gas_mean %.6f\n", gas_index, i, e.a.index, knots[i], kelvin[i], held[i], k[i], n_inf, mol, held_by_liquid ? 1 : 0, gas_mean);
-				}
 				// (Stage 591) a knot's own remainder: its index over the species' in the key's species field
 				const int64_t signed_q = carry_over(carry_key(Process::Exchange, static_cast<int32_t>(at), static_cast<int32_t>(x) | ((knots[i] + 1) << 16)), mol / MOL_PER_QUANTUM);
 				// (the change of phase in the wall's cell, at the wall's temperature: only the gas crosses the face)
