@@ -15,6 +15,8 @@ show; a test in the long tier that runs the bench long enough in one-hour waits,
 | 692.3 | T1 reads a cell's end with its vapour's heat, and the vapour's dew point among its extremes | Done (§3) |
 | 692.4 | A day in one-hour waits: the dew bench and nine others in the long tier; all 104 benches by hand | Done (§4) |
 | 692.5 | The centrifuge's windage read where its hour no longer depends on the step (the inbox, question 160) | Done (§5) |
+| 692.7 | The Exchange at the pressure and gas the solve planned its faces at (the ultracentrifuge's two days, on main) | Done (§9) |
+| 692.8 | Its cost: a face's vapour weighed only where it can move (a dry entry over the dew point at its face's coldest dry knot is not), each face's wall read once in `list_faces`; alum's pace taken at +8.9 % instructions (the user, 2026-12-23, inbox q476 A). Battery's pace, 3.07x its record on main itself, is main's (Stage 704; Stage 909 its cure): not written here | Done |
 | 692.6 | Records; the sanitizers; the cost | §6, §7 done; chem_tests under ASan and UBSan passed on 7a46e38dd (run 50959805855) |
 
 ## 1. Why the entropy fell
@@ -156,3 +158,21 @@ the same counts before Stage 591; the geometric mean of the 72:
   at 298.28195 K, its network's 298.149904 to 298.280862 K); at `0.1 *`, J3 at step 777. At `0.25 *` it passes.
 - **A centrifuge tube's losses** (T-CORE-19): explicit over a step, the hour warms 13 % more at the guide's own
   steps than in waits of 10 s.
+
+## 9. The ultracentrifuge's two days (on main, 2026-12-22)
+
+The branch's gate on its merge with main (run 51187378106) failed `analytical.5`: the haemoglobin's rest at a lower speed,
+a wait of two days, broke T2 at its step 24 by 1.17e-9 J/K (its tolerance 1e-9). The merge brought no kernel or lab code
+the branch had not; main's data (air's properties, the liquids') moved the numbers over the line. The cells that moved in
+the step of 32,988 s: the tube's contents (cell 3, 0.49 mL of solution and its air), its glass (cell 6, its dew) and the
+chamber (a reservoir at 293.15 K). The step stood within 0.002 K of its vapour's balance, so the entropy it made was a few
+1e-9 J/K, and an error of the same size turned it negative.
+
+The error: the heat solve planned the glass's dew at the tube's pressure and gas as the step began; the Exchange then moved
+it at the pressure after the solve had warmed the gas by 0.011 K. A face's balance (`saturation_fraction` at the wall's
+temperature, times the gas's amount) moved by 6e-11 mol, the size of the whole drive (7e-11), so the Exchange moved half
+the water the solve had taken the heat for (0.0052 J of 0.0153 J) and the tube ended 0.035 K above everything it touched.
+Now the solve keeps the pressure and the gas's amount it planned each gas's faces at (`wall_gas_`, no state) and the
+Exchange takes them again: entry by entry, what it moves is what the solve took. The check's limit is as it was.
+`analytical.*` pass; the records and sessions were made again on main with it (§6).
+

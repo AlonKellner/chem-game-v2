@@ -1396,6 +1396,7 @@ bool Simulation::conduct_heat_once() {
 	sourced_.clear(); // (Stage 615)
 	sources_.clear();
 	heat_mean_.clear(); // (Stage 692)
+	wall_gas_.clear();
 	vapour_heat_.clear();
 	dews_.clear();
 	heat_began_.clear();
@@ -2706,7 +2707,8 @@ void Simulation::overflow() {
 			continue; // a sealed cell lets nothing out (Stage 28); a frozen one does nothing (Stage 61); nor one it is held off in (Stage 266)
 		}
 		// (Stage 264) and what stands over its brim
-		const double holds = meta.volume + meta.brim;
+		// (Stage 768) less the room its boiling liquid's vapour takes in it: what that lifts past the brim runs over
+		const double holds = std::max(meta.volume + meta.brim - meta.swell, 0.0);
 		// (Stage 411) read again at the temperature a spill leaves: its solutes rounded to whole quanta, what runs
 		// out is not quite a share of the solution, nor its excess heat the share's; where most of a small vessel's
 		// warm water runs out at once (a syringe's plunger pushed home) the rest's temperature moves by some 3e-7 K, and
@@ -2757,7 +2759,7 @@ void Simulation::overflow() {
 			const Fill f = fill_of(table, world_.snapshot_cell(other->cells[i]), kelvin_of(other->cells[i]), &world_.open_meta());
 			held += f.defined ? f.condensed : 0.0;
 		}
-		double excess = held - top.column_volume - top.brim; // (Stage 264: and what stands over its brim)
+		double excess = held - std::max(top.column_volume + top.brim - top.swell, 0.0); // (Stage 264: and what stands over its brim; Stage 768: less its vapour's room)
 		if (!(excess > top.column_volume * 1e-9)) {
 			continue; // within what L1 allows: as it was
 		}
@@ -3146,7 +3148,7 @@ Simulation::FaceList Simulation::list_faces() const {
 		};
 		held_in(CellId{ gas_index });
 		for (size_t i = 0; i < list.size(); ++i) {
-			if (i == 0 || list[i] != list[i - 1]) { // (Stage 703: a face once, not once a knot: its entries lie together)
+			if (i == 0 || list[i] != list[i - 1]) { // (a face's knots one after another: its wall once)
 				held_in(edges[static_cast<size_t>(list[i])].a);
 			}
 		}
@@ -3169,7 +3171,7 @@ Simulation::FaceList Simulation::list_faces() const {
 			for (size_t i = 0; i < list.size(); ++i) {
 				const int32_t at = list[i];
 				if (i > 0 && at == list[i - 1]) {
-					continue; // (Stage 703: a face once; it never wins over itself)
+					continue; // (a face's knots one after another: the face once)
 				}
 				const auto key = std::make_pair(edges[static_cast<size_t>(at)].a.index, vapour_index);
 				const auto found = out.wet.find(key);
@@ -3194,19 +3196,21 @@ void Simulation::weigh_vapour(const FaceList &faces, int32_t gas_index, int32_t 
 	out.stable.assign(list.size(), 0);
 	out.gives_back.assign(list.size(), 0);
 	out.sum_k = out.sum_kn = 0.0;
-	const auto read_held = [&](size_t i) {
+	// what the stable pair holds the gas at, at a temperature: the least of the pairs'
+	const auto least_held = [&](double t, size_t &stable) {
+		double held = 0.0;
 		for (size_t p = 0; p < group.size(); ++p) {
-			const double h = saturation_fraction(table, group[p]->terms(), kelvin[i], pressure, &world_.meta(gas)) * n_gas;
-			if (p == 0 || h < out.held[i]) {
-				out.held[i] = h;
-				out.stable[i] = p;
+			const double h = saturation_fraction(table, group[p]->terms(), t, pressure, &world_.meta(gas)) * n_gas;
+			if (p == 0 || h < held) {
+				held = h;
+				stable = p;
 			}
 		}
+		return held;
 	};
-	// (Stage 670) a face read at its knots gives back what lies at them, its own side's alone (`lies`), whichever side's
-	// gas holds the more; a face read as one, whose side its cell does not say, by its wet face
-	std::vector<char> &gives_at = out.gives_back;
-	size_t coldest = list.size();
+	// which entries may give back (their wall holds a pair's condensed at their knot), the cheap reads first
+	std::vector<char> gives(list.size(), 0);
+	double coldest_dry = 0.0; // K: the coldest entry that gives nothing back
 	for (size_t i = 0; i < list.size(); ++i) {
 		const Edge &e = edges[static_cast<size_t>(list[i])];
 		if (!(kelvin[i] > 0.0)) {
@@ -3215,45 +3219,35 @@ void Simulation::weigh_vapour(const FaceList &faces, int32_t gas_index, int32_t 
 		bool holds = false;
 		for (size_t p = 0; p < group.size() && !holds; ++p) {
 			const SpeciesId condensed = wall_condensed(*group[p]);
-			const double lies = knots[i] < 0 ? 1.0 : world_.face_knots(EdgeId{ list[i] })->lies_at(condensed.index, static_cast<size_t>(knots[i]));
-			holds = world_.snapshot_cell(e.a).amount[static_cast<size_t>(condensed.index)] > 0 && lies > 0.0;
+			holds = world_.snapshot_cell(e.a).amount[static_cast<size_t>(condensed.index)] > 0 &&
+					(knots[i] < 0 || world_.face_knots(EdgeId{ list[i] })->lies_at(condensed.index, static_cast<size_t>(knots[i])) > 0.0);
 		}
-		if (!holds) {
-			gives_at[i] = 0;
-		} else if (knots[i] >= 0) {
-			gives_at[i] = 1;
-		} else { // (a face read as one: by its wet face)
+		// (Stage 670) a face read at its knots gives back what lies at them, its own side's alone (`lies`), whichever side's
+		// gas holds the more; a face read as one, whose side its cell does not say, by its wet face
+		const auto wet_face = [&] {
 			const auto w = faces.wet.find(std::make_pair(e.a.index, vapour_index));
-			gives_at[i] = w != faces.wet.end() && w->second.second == list[i] ? 1 : 0;
+			return w != faces.wet.end() && w->second.second == list[i];
+		};
+		gives[i] = holds && (knots[i] >= 0 || wet_face()) ? 1 : 0;
+		if (gives[i] == 0 && (coldest_dry == 0.0 || kelvin[i] < coldest_dry)) {
+			coldest_dry = kelvin[i];
 		}
-		coldest = gives_at[i] == 0 && (coldest == list.size() || kelvin[i] < kelvin[coldest]) ? i : coldest;
 	}
-	// (Stage 703, pace part 3) A dry knot over its gas's dew point neither takes nor gives. The amount a wall holds its gas
-	// at rises with its temperature (its slope held L / (R T^2), L the evaporation's heat, as the heat solve takes it), so
-	// where the coldest dry knot holds more than the gas has, by more than a rounding, every warmer dry knot does too: each
-	// passed without its saturation read (what it read was never used: its k stays nought)
-	bool dry_over_dew = false;
-	if (coldest < list.size()) {
-		read_held(coldest);
-		dry_over_dew = out.held[coldest] > n_held * (1.0 + 1e-9);
-	}
+	// (Stage 692) a pair holds more the warmer it is (its heat of change of phase over nought): where the gas holds no
+	// more than its coldest dry entry would hold it at, no dry entry takes, and none of them is weighed
+	size_t unused = 0;
+	const bool dry_take = coldest_dry > 0.0 && n_held > 0.0 && n_held > least_held(coldest_dry, unused);
 	for (size_t i = 0; i < list.size(); ++i) {
 		const Edge &e = edges[static_cast<size_t>(list[i])];
-		if (!(kelvin[i] > 0.0)) {
-			continue;
+		if (!(kelvin[i] > 0.0) || (gives[i] == 0 && !dry_take)) {
+			continue; // (bare glass over the gas's dew point: nothing to take, nothing to give)
 		}
-		const bool gives = gives_at[i] != 0;
-		gives_at[i] = 0;
-		if (!gives && dry_over_dew) {
-			continue; // (the coldest's own read said it: over its dew point)
-		}
-		if (i != coldest) {
-			read_held(i);
-		}
-		if (!(n_held > out.held[i]) && !gives) {
+		out.held[i] = least_held(kelvin[i], out.stable[i]);
+		if (!(n_held > out.held[i]) && gives[i] == 0) {
 			continue; // (bare glass under the gas's saturation, or its condensate the other side's: nothing to give)
 		}
-		out.gives_back[i] = gives ? 1 : 0;
+		const bool gives_here = gives[i] != 0;
+		out.gives_back[i] = gives_here ? 1 : 0;
 		const double c = pressure / (GAS_CONSTANT * 0.5 * (gas_kelvin + kelvin[i]));
 		out.k[i] = e.deposit * share[i] * deposit_share(table, vapour, 0.5 * (gas_kelvin + kelvin[i])) * c / n_gas; // (its own, at its film's)
 		out.sum_k += out.k[i];
@@ -3292,6 +3286,7 @@ void Simulation::plan_wall_heat(const FaceList &faces, const std::vector<double>
 		if (!(n_gas > 0.0)) {
 			continue;
 		}
+		wall_gas_[gas_index] = { pressure, n_gas }; // (the Exchange's too)
 		const std::vector<int32_t> &knots = faces.knot_of.at(gas_index);
 		std::vector<double> kelvin(list.size(), 0.0), share(list.size(), 1.0);
 		std::vector<int32_t> wall(list.size(), -1);
@@ -3437,7 +3432,7 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 		if (!tg.defined || !(tg.temperature > 0.0)) {
 			continue;
 		}
-		const double pressure = tg.pressure > 0.0 ? tg.pressure : world_.room_pressure();
+		double pressure = tg.pressure > 0.0 ? tg.pressure : world_.room_pressure();
 		const CellState began = world_.snapshot_cell(gas);
 		double n_gas = 0.0;
 		for (size_t s = began.amount.first(); s < began.amount.size(); s = began.amount.after(s)) {
@@ -3445,6 +3440,11 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 		}
 		if (!(n_gas > 0.0)) {
 			continue;
+		}
+		// (Stage 692) at the pressure and amount the heat solve planned its faces at
+		if (const auto planned = wall_gas_.find(gas_index); planned != wall_gas_.end()) {
+			pressure = planned->second.first;
+			n_gas = planned->second.second;
 		}
 		// (Stage 692) each cell at its mean temperature over the step, as the heat solve took its faces (heat_mean_), where
 		// it held it: what they take or give is the heat it gave them
@@ -5425,6 +5425,7 @@ void Simulation::begin_step() {
 	conducted_.clear(); // (Stage 110)
 	fell_.clear();
 	weighed_.clear(); // (Stage 426)
+	blended_.clear(); // (Stage 697)
 	process_ = Process::Reaction;
 	configure_columns();
 	configure_tubes(); // (Stage 95)
@@ -6364,6 +6365,7 @@ void Simulation::step(StepTrace &trace) {
 		trace.slid = slid_;
 		trace.fell = fell_;
 		trace.weighed = weighed_; // (Stage 426)
+		trace.blended = blended_; // (Stage 697)
 		trace.pumped = pumped_; // (Stage 101)
 		trace.deposited = deposited_; // (Stage 425)
 		trace.burned = burned_; // (Stage 514)

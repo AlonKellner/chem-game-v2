@@ -7,6 +7,7 @@
 #include "lab/lab.hpp"
 #include "lab/tables.hpp"
 #include "lab/ui.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
@@ -212,7 +213,7 @@ TEST_CASE("safety: on the screen its button is held while the pointer is down on
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	float x = 0.0f, y = 0.0f;
 	const auto at = [&](const std::string &what) {
-		REQUIRE_MESSAGE(ui->locate(what, x, y), what);
+		REQUIRE_MESSAGE(reach::locate(*ui, what, x, y), what);
 		CHECK_MESSAGE(ui->name_at(x, y).rfind(what.substr(0, what.find('@')), 0) == 0, what << " is " << ui->name_at(x, y));
 	};
 	const auto click = [&](const std::string &what) {
@@ -243,7 +244,7 @@ TEST_CASE("safety: from the keyboard a press on its button holds it until the ne
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	float x = 0.0f, y = 0.0f;
 	const auto click = [&](const std::string &what) {
-		REQUIRE_MESSAGE(ui->locate(what, x, y), what);
+		REQUIRE_MESSAGE(reach::locate(*ui, what, x, y), what);
 		ui->pointer(x, y, false);
 		ui->pointer(x, y, true);
 		ui->pointer(x, y, false);

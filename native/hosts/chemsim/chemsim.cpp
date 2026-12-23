@@ -4,6 +4,7 @@
 #include "chemsim.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <cstdio>
 #include <functional>
 
@@ -34,7 +35,72 @@ void print_help(const Verb &v) {
 	std::printf("\nexample:\n  %s %s\n", NAME, v.example);
 }
 
+std::string upper_name() {
+	std::string out = NAME;
+	for (char &c : out) {
+		c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+	}
+	return out;
+}
+
+// (Stage 739, T-HEAD-6) roff's text: a line starting with . or ' escaped, backslashes and hyphens as roff wants them
+std::string roff(const std::string &text) {
+	std::string out;
+	for (size_t i = 0; i < text.size(); ++i) {
+		const char c = text[i];
+		if (c == '\\') {
+			out += "\\e";
+		} else if (c == '-') {
+			out += "\\-";
+		} else if ((c == '.' || c == '\'') && (i == 0 || text[i - 1] == '\n')) {
+			out += "\\&";
+			out += c;
+		} else {
+			out += c;
+		}
+	}
+	return out;
+}
+
+// (Stage 739) the manual page, from the verbs' own table: `help` and the man page one source
+void print_man() {
+	std::printf(".TH %s 1 \"\" \"%s %s\" \"User Commands\"\n.SH NAME\n%s \\- a chemistry lab from a shell\n", upper_name().c_str(), NAME, cg_build_name(), NAME);
+	std::printf(".SH SYNOPSIS\n.B %s\n[\\-C DIR] [\\-\\-config FILE] [\\-q|\\-v] VERB ...\n", NAME);
+	std::printf(".SH DESCRIPTION\n%s", roff("A bench (what is on the table and in each vessel), commands done to it, time, and what the instruments read. "
+										  "The lab follows mechanical, physical and chemical laws, with the conservation laws held as invariants: the same inputs "
+										  "give the same lab, digest and all, on every machine. Data goes to stdout, everything else to stderr; --json a named "
+										  "format.\n")
+												.c_str());
+	std::printf(".SH VERBS\n");
+	for (const Verb &v : verbs()) {
+		std::printf(".TP\n.B %s %s\n%s\n", NAME, roff(v.usage).c_str(), roff(v.says).c_str());
+		if (v.more[0] != '\0') {
+			std::printf(".RS\n.nf\n%s.fi\n.RE\n", roff(v.more).c_str());
+		}
+		std::printf(".RS\nExample:\n.B %s %s\n.RE\n", NAME, roff(v.example).c_str());
+	}
+	std::printf(".SH \"COMMANDS IN WORDS\"\n%s", roff(std::string("A script (.chem), `do` and `shell` take the lab's commands in words, one a line, # a note: ") + NAME +
+														   " help words lists the phrases, " + NAME + " help words fields every command's fields and their units.\n")
+															   .c_str());
+	std::printf(".SH SETTINGS\n%s", roff(std::string("data (a table set folder, --data) and notebook (csv, json or wide, --format). A flag wins over CHEMSIM_DATA "
+												 "and CHEMSIM_NOTEBOOK, which win over the lab folder's chemsim.json, then over the user's (") +
+										 "$XDG_CONFIG_HOME/chemsim/config.json, ~/.config/chemsim/config.json; --config FILE in its place), then over the built-in "
+										 "default. " + NAME + " config list says where each came from.\n")
+										 .c_str());
+	std::printf(".SH FILES\n%s", roff("A lab folder holds chemsim.json, benches/, scripts/, saves/ and runs/ (" + std::string(NAME) +
+										  " init). A run in one keeps runs/<date>-<time>-<script>/: the notebook in each format, final.save.json, log.txt "
+										  "and run.json.\n")
+										  .c_str());
+	std::printf(".SH \"EXIT STATUS\"\n.TP\n0\ndone\n.TP\n1\nthe lab refused a command (said which)\n.TP\n2\na usage or file error\n.TP\n3\n"
+				"a conservation law moved (said which: the engine's fault, reported)\n.TP\n130\ninterrupted\n");
+	std::printf(".SH \"SEE ALSO\"\n%s", roff(std::string(NAME) + " help VERB; " + NAME + " completion bash|zsh|fish.\n").c_str());
+}
+
 int help(const Args &a) {
+	if (a.has("--man")) {
+		print_man();
+		return DONE;
+	}
 	if (!a.words.empty() && a.words[0] == "words") {
 		if (a.words.size() > 1 && a.words[1] == "fields") {
 			print_fields();
@@ -69,19 +135,21 @@ int completion(const Args &a);
 
 const std::vector<Verb> &verbs() {
 	static const std::vector<Verb> all = {
-		{ "run", "run SCRIPT [--bench FILE | --from SAVE] [--until TIME] [--data DIR] [--out DIR] [--save FILE] [--format json|csv|wide] [--digest] [--json]",
+		{ "run", "run SCRIPT [--bench FILE | --from SAVE] [--until TIME] [--every TIME] [--data DIR] [--out DIR] [--save FILE] [--format json|csv|wide] [--digest] [--json]",
 				"a script (chem-session/1) played on its bench, or on a save from where it stood; the notebook out",
 				"  --bench FILE    in place of the bench the script names\n"
 				"  --from SAVE     on a save (chem-save/2), from where it stood: as that lab would have gone on\n"
 				"  --until TIME    stop when the lab's clock reads TIME (90s, 15m, 2h): the script cut there, or the lab left\n"
 				"                  to itself until then\n"
+				"  --every TIME    (Stage 809) every reading the instruments give, at each multiple of TIME (1s to 1h) and as the\n"
+				"                  run begins: a CSV on stdout (the notebook with --format), readings.csv in --out, in --json\n"
 				"  --data DIR      a table set read from DIR in place of the built-in data\n"
 				"  --out DIR       notebook.json, notebook.csv, notebook-wide.csv, final.save.json and run.json into DIR\n"
 				"  --save FILE     the lab as it ended (chem-save/2); an interrupted run's where it stood\n"
 				"  --format F      the notebook on stdout as json, csv (the default) or wide (a column an instrument)\n"
 				"  --digest        stdout the lab's digest alone: the same inputs give the same digest on every machine\n"
 				"  --json          stdout one chemsim-run/1 document: the digest, the clock, the laws, the notebook\n",
-				"run data/sessions/pressure.json --save pressure.save.json --digest", { "--bench", "--from", "--until", "--data", "--out", "--save", "--format" }, { "--digest", "--json" }, run },
+				"run data/sessions/pressure.json --save pressure.save.json --digest", { "--bench", "--from", "--until", "--every", "--data", "--out", "--save", "--format" }, { "--digest", "--json" }, run },
 		{ "step", "step SAVE --for TIME [--save FILE]", "a save left to itself for TIME (90s, 15m, 2h); the save after it to stdout, or --save",
 				"  --for TIME      how long, with its unit\n  --save FILE     the save after it into FILE (else stdout)\n",
 				"step pressure.save.json --for 60s --save later.save.json", { "--for", "--save" }, {}, step },
@@ -98,8 +166,10 @@ const std::vector<Verb> &verbs() {
 				"diff pressure.save.json later.save.json", {}, { "--json" }, diff },
 		{ "shell", "shell BENCH|SAVE", "a lab kept open: commands one by one, the clock moved by hand, undo, save (help in it)", "",
 				"shell pressure.save.json", {}, {}, shell },
-		{ "check", "check FILE... [--json]", "each file held to the format it names (\"format\": \"chem-bench/2\" ...)", "",
-				"check data/benches/lab.json data/sessions/demo.json", {}, { "--json" }, check },
+		{ "check", "check FILE... [--json] | check SCRIPT --words", "each file held to the format it names (\"format\": \"chem-bench/2\" ...)",
+				"  --words         (Stage 809) a script said in words (help words): each command as the phrase that reads back to it,\n"
+				"                  else by its fields; its notes as comments. The same lab: run it with the bench it names\n",
+				"check data/benches/lab.json data/sessions/demo.json", {}, { "--json", "--words" }, check },
 		{ "species", "species [QUERY] [--json]", "the built-in species: id, formula, phase, charge, molar mass (QUERY: a part of an id or a formula)", "",
 				"species copper", {}, { "--json" }, species },
 		{ "reactions", "reactions [QUERY] [--json]", "the built-in reactions: id and equation (QUERY: a part of either)", "", "reactions CO2", {}, { "--json" },
@@ -119,8 +189,8 @@ const std::vector<Verb> &verbs() {
 		{ "data", "data check DIR [--json]", "a table set of one's own read as --data DIR would read it", "", "data check data", {}, { "--json" }, data },
 		{ "completion", "completion bash|zsh|fish", "the shell's completion script (bash: source <(chemsim completion bash))", "", "completion bash", {}, {},
 				completion },
-		{ "help", "help [VERB | words [fields]] [--json]", "the verbs, or one verb's usage and example; words: commands in words, its phrases", "",
-				"help words", {}, { "--json" }, help },
+		{ "help", "help [VERB | words [fields]] [--json] [--man]", "the verbs, or one verb's usage and example; words: commands in words, its phrases",
+				"  --man           the manual page (roff), from the same table: chemsim help --man > chemsim.1\n", "help words", {}, { "--json", "--man" }, help },
 	};
 	return all;
 }

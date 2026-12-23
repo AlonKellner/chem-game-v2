@@ -7,6 +7,7 @@
 #include <doctest/doctest.h>
 
 #include "pupil.hpp"
+#include "reach.hpp"
 
 #include <cstdlib>
 #include <fstream>
@@ -513,7 +514,7 @@ TEST_CASE("tutorial: in the part editor only the step's own settings are taken, 
 	// what the tutorial's pointer outlines: is `what` inside it
 	const auto pointed = [&](const std::string &what) {
 		float x = 0, y = 0;
-		REQUIRE(p.ui->locate(what, x, y));
+		REQUIRE(reach::locate(*p.ui, what, x, y));
 		int outlines = 0;
 		bool inside = false;
 		for (const lab::DrawCommand &c : p.ui->draw().commands) {
