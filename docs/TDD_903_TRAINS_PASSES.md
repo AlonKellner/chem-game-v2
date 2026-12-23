@@ -24,3 +24,9 @@ the newest are looked for on the game's lanes alone.
 | 1 | `branch_states` joins the newest 4 states of `land/train`, `land/train2`, `land/train-2` at the commit level | `ci.py --self-test` (`self_test_903`) |
 
 Nothing is run less that has not passed at the very same inputs.
+
+## Seen
+
+This stage's own gate (run 51252311232): the states of 4 trains joined, 81 entries to run and 3,139 passed already (Stage
+899's, twenty minutes before: 1,171 and 2,046). 24 runner-minutes all the same: by the plan's costs 1,023 s were 8 long entries main
+had yet to run, which Stage 899, landed after this gate began, leaves to main.
