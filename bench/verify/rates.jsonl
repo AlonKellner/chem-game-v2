@@ -1,26 +1,26 @@
 {"digest":"7913c4eba15cb0927bca23ac2d9140001637f7e4d9634bee449b870acd1f57f6","do":"step 1: Your guess","i":0,"step":0}
 {"digest":"4c10f5b720f104e5ff0fbc93f4ff005dca304b4873e017ef5330f5bb98136986","do":"step 2: The cuvette in the holder at 25 C","i":1,"step":0}
-{"digest":"1f3ad30d9b47be042f12326bdbe44dd194f792f76e27599c61ee1029a10567fa","do":"step 3: Warming to 25 C","i":2,"step":709}
-{"digest":"edf8285fba7d651a337e4a4798d0118db4dc7269902f55551af499c7c2518819","do":"step 4: The oxide in, stirred","i":3,"step":710}
-{"digest":"56c73f9e62529a6741b0d4ef55eb4d4ab2b2c1f64c1582c71cf8cbaca216a81e","do":"step 6: Blank, and the start","i":4,"step":710}
-{"digest":"d9a202fa9ad831ddd706db24e4753ee9fa3f66f86312b833a2cbb33828ef4d64","do":"step 7: Until it reads 0.050","i":5,"step":20209}
-{"digest":"d9a202fa9ad831ddd706db24e4753ee9fa3f66f86312b833a2cbb33828ef4d64","do":"step 8: Its end, and its temperature","i":6,"step":20209}
-{"digest":"44f1107f60d81800a595b15bf2a933bfc386f77d2d18eeacd73b1706393f1b4e","do":"step 9: The cuvette in the holder at 35 C","i":7,"step":20209}
-{"digest":"ce0f01c8543a55bd734393c693290bf04946ea94c2f14d80514a2bdfd9934ff2","do":"step 10: Warming to 35 C","i":8,"step":22036}
-{"digest":"0cbb0a7876edb7f9ffcbbe83064a62f4b0df4ce2d393ccfeea6f69023c7118db","do":"step 11: The oxide in, stirred","i":9,"step":22037}
-{"digest":"09a7b105aa83296b5a9ed864b796c78324564ab150d8c8b01f1a90f0f4361cdd","do":"step 13: Blank, and the start","i":10,"step":22037}
-{"digest":"c2bab88c00bc684de82d06f1265579c3261b81559208e0e8dd63d2686aa034a5","do":"step 14: Until it reads 0.050","i":11,"step":29853}
-{"digest":"c2bab88c00bc684de82d06f1265579c3261b81559208e0e8dd63d2686aa034a5","do":"step 15: Its end, and its temperature","i":12,"step":29853}
-{"digest":"02924ad664efc5a837dde3dea1913a3514ee26b52ae2b2cc3f0ddefb70dca805","do":"step 16: The cuvette in the holder at 45 C","i":13,"step":29853}
-{"digest":"cf4127bda86d10439b2a509a9a9a3aed2e62a4445f9487e636b9d93ab0077412","do":"step 17: Warming to 45 C","i":14,"step":32923}
-{"digest":"33925429d9fac6c248cf1f481773ad7d8f838c2bfb1dcb04ee29a640b8a9fcb9","do":"step 18: The oxide in, stirred","i":15,"step":32924}
-{"digest":"265473546813a871c223b56b154ed060d04f53fb5fb0445e493f32cbf5ee6063","do":"step 20: Blank, and the start","i":16,"step":32924}
-{"digest":"95c31fb220947943fd8aad73bf4609f170b4bea30ede8a520c8346790921dc81","do":"step 21: Until it reads 0.050","i":17,"step":36272}
-{"digest":"95c31fb220947943fd8aad73bf4609f170b4bea30ede8a520c8346790921dc81","do":"step 22: Its end, and its temperature","i":18,"step":36272}
-{"digest":"0b36b91058ed58b242469ffd8cb2a2174ef4bc7abf6aeee2c0ff91afdad0bd2b","do":"step 23: The cuvette in the holder at 35 C","i":19,"step":36272}
-{"digest":"76fdc271d8db60d00d31b934f4c5da48567303efc8282bbcd8bb1bdaf5efc32f","do":"step 24: Warming to 35 C","i":20,"step":38106}
-{"digest":"543c13aa4639f53fe5e5daac238c795af24cf1fdb1f3fe0b9368a776d8d55c5e","do":"step 25: The oxide in, stirred","i":21,"step":38107}
-{"digest":"7ac15d1ce9d26c8b62480f692d7f6d0e559d366dfa7c528555e0d6e752afde8b","do":"step 27: Blank, and the start","i":22,"step":38107}
-{"digest":"80bdf725599d41f69f113fc3b3367081af715d10ba5f253e7bf19e898605b210","do":"step 28: Until it reads 0.050","i":23,"step":49179}
-{"digest":"80bdf725599d41f69f113fc3b3367081af715d10ba5f253e7bf19e898605b210","do":"step 29: Its end, and its temperature","i":24,"step":49179}
-{"digest":"80bdf725599d41f69f113fc3b3367081af715d10ba5f253e7bf19e898605b210","do":"the report","i":25,"step":49179}
+{"digest":"8eb28646785e234af4e2d0f9d18f7dde254596b8ccd14b73e4faf2364d55b940","do":"step 3: Warming to 25 C","i":2,"step":709}
+{"digest":"c103513adcde03be72150ddc7b40f3ddfdee2979f3d6c09519b5b376e4fff123","do":"step 4: The oxide in, stirred","i":3,"step":710}
+{"digest":"e040db2d8d69729c9832482ba99914f1925af128cb5720935af4e3f7d89a1842","do":"step 6: Blank, and the start","i":4,"step":710}
+{"digest":"85b00965b60deb777a3c0a828cf17ab31e32a1721f3e54284f59a2ceec18e978","do":"step 7: Until it reads 0.050","i":5,"step":20209}
+{"digest":"85b00965b60deb777a3c0a828cf17ab31e32a1721f3e54284f59a2ceec18e978","do":"step 8: Its end, and its temperature","i":6,"step":20209}
+{"digest":"4f57410b40143e1007dfccb26cbf6119b2e9a1e360c26a7c59f5f2a2a025eef9","do":"step 9: The cuvette in the holder at 35 C","i":7,"step":20209}
+{"digest":"722f9e8cab383db29fd2a6a72584b300b33a87f5bf0f72d72e9db1f4fafc3427","do":"step 10: Warming to 35 C","i":8,"step":22036}
+{"digest":"0e2114a5620fb7db221990be27166a19f0db5fc86d1f614313d4340e3e05cb81","do":"step 11: The oxide in, stirred","i":9,"step":22037}
+{"digest":"d6984bb54202385ff159ead31769ac8800eaa0090c6d0788a993260c4c2ce3e2","do":"step 13: Blank, and the start","i":10,"step":22037}
+{"digest":"040b1e7bcc36c92d9339f4fb214708e5ba5455312e3436cc29ddb6f0961f88bb","do":"step 14: Until it reads 0.050","i":11,"step":29853}
+{"digest":"040b1e7bcc36c92d9339f4fb214708e5ba5455312e3436cc29ddb6f0961f88bb","do":"step 15: Its end, and its temperature","i":12,"step":29853}
+{"digest":"57b21c01fecbb46df94b947bebdb9ddb6d48048c4b4cf3c84c1e98905a90599c","do":"step 16: The cuvette in the holder at 45 C","i":13,"step":29853}
+{"digest":"23eb1f5d38780918dd473f8eea901267e0d9ea4161a1e1f2140390defc4c4964","do":"step 17: Warming to 45 C","i":14,"step":32923}
+{"digest":"ab878f94f36202ddb536183a34c6478dddf7634e7b5074c0d4c06cb60cd6953c","do":"step 18: The oxide in, stirred","i":15,"step":32924}
+{"digest":"2f84cd2fb87470a9bf825b516c83f14090dc09d5b8fe6cbe66ec4da3e65d8579","do":"step 20: Blank, and the start","i":16,"step":32924}
+{"digest":"9c569379b1922eb6429531c2f5a18f5a1ed2ab2234ecf64c945d3840547ad7fd","do":"step 21: Until it reads 0.050","i":17,"step":36272}
+{"digest":"9c569379b1922eb6429531c2f5a18f5a1ed2ab2234ecf64c945d3840547ad7fd","do":"step 22: Its end, and its temperature","i":18,"step":36272}
+{"digest":"7448bc202997028b9490779676dcd576d4b48b115029aa5b8b838e7de733723d","do":"step 23: The cuvette in the holder at 35 C","i":19,"step":36272}
+{"digest":"af404e9599f30d54d6b46d2f8861748ae5aea6f925abe693542a07fcbf286c22","do":"step 24: Warming to 35 C","i":20,"step":38106}
+{"digest":"003b04bce846e87bda642c180cbfc1128a86d399900752ffdd405a80cb505d22","do":"step 25: The oxide in, stirred","i":21,"step":38107}
+{"digest":"6d7a8d97d28fbcd251c19c05a8040120b4033168db60d38277825a86aa954d86","do":"step 27: Blank, and the start","i":22,"step":38107}
+{"digest":"cfeef1517d3a1ed265c38a628ae71e82ea4ea00cfbbc7848ae403066f60be1c7","do":"step 28: Until it reads 0.050","i":23,"step":49179}
+{"digest":"cfeef1517d3a1ed265c38a628ae71e82ea4ea00cfbbc7848ae403066f60be1c7","do":"step 29: Its end, and its temperature","i":24,"step":49179}
+{"digest":"cfeef1517d3a1ed265c38a628ae71e82ea4ea00cfbbc7848ae403066f60be1c7","do":"the report","i":25,"step":49179}

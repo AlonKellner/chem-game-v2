@@ -1,8 +1,8 @@
 {"digest":"4524580592a3be3dd39d6e8fffd0d14eac5c9d659b609531cb89b631f27fb7ea","do":"step 1: Weigh the first zinc","i":0,"step":0}
 {"digest":"616070828ac2583ecb2a5f4bd2c43db2ee7448e2173090aeff31622f41788bfb","do":"step 2: The rods into their pots","i":1,"step":0}
-{"digest":"7fcdb3a6574c67487a065c452f2a8bd09b1982cc67ee2a801db616ce0aafd99f","do":"step 3: The LED on one cell","i":2,"step":302}
-{"digest":"111573910d05d26262cecc7ec5a2988d2a25390c5a1ea4e36ed61b5e8d5eaea2","do":"step 4: A second cell in series","i":3,"step":303}
-{"digest":"d241c1b86e7ed860c90291e1fad9e95a5ef91dbabffca70050bf78a2751a9df3","do":"step 5: Through a resistor","i":4,"step":304}
-{"digest":"d38f2bb328da7b5ccc8368fc7ac0e909c37d31fb5a8a6352ff354c70f1a2ee5e","do":"step 6: Ten minutes","i":5,"step":36304}
-{"digest":"f535276dd697a2fdee45b076989b123413b53703dbd8c62519859c78c686de35","do":"step 7: Weigh the zinc again","i":6,"step":36304}
-{"digest":"f535276dd697a2fdee45b076989b123413b53703dbd8c62519859c78c686de35","do":"the report","i":7,"step":36304}
+{"digest":"d90f1820fd457f7bd28a8a090b54c40ce40dd73ec08b0e7050f3561f8b46da0a","do":"step 3: The LED on one cell","i":2,"step":302}
+{"digest":"4056aaadca1f7e266544ad2e339b6abe719b4518db3218eb66ea437c9c2821e2","do":"step 4: A second cell in series","i":3,"step":303}
+{"digest":"306490644e4bef88ad418704196ae92d3140a03c30d0b9720d82fe4d829746c1","do":"step 5: Through a resistor","i":4,"step":304}
+{"digest":"16076d4f765b87727f654725d6b7ec25aa28c82e3c6d6a1b3490909953a63739","do":"step 6: Ten minutes","i":5,"step":36304}
+{"digest":"72b6a191d6a017fd16ce8551c0ca1255c0d3512a9b711eb76329862ae8636338","do":"step 7: Weigh the zinc again","i":6,"step":36304}
+{"digest":"72b6a191d6a017fd16ce8551c0ca1255c0d3512a9b711eb76329862ae8636338","do":"the report","i":7,"step":36304}
