@@ -347,15 +347,43 @@ auto Ui::Impl::paint_knob(float cx, float cy, double share, const std::string &n
 	text(cx - 4.6f * static_cast<float>(name.size()) - 14.0f + 9.2f * static_cast<float>(name.size()), cy + 62.0f, text_of("%.0f %%", 100.0 * share), DIM, 15);
 }
 
-auto Ui::Impl::paint_focus_card() -> void {
+// (Stage 779, inbox request 587, the user: "hovering an element opens its HUD even when it is not in focus") the items whose
+// card is drawn: the one in focus, then the one the pointer is over (or over its card), where that is another
+auto Ui::Impl::hud_items() const -> std::vector<int> {
+	std::vector<int> out;
 	if (debug_open || drawer_shown(Drawer::Details) || drag >= 0 || author.on) {
-		return; // (the details open tell it in full)
+		return out; // (the details open tell it in full)
 	}
-	const std::vector<int> chosen = focus_chosen();
-	if (chosen.empty()) {
+	if (const std::vector<int> chosen = focus_chosen(); !chosen.empty()) {
+		out.push_back(chosen.front());
+	}
+	if (hud_hover >= 0 && hud_hover < supply_base && hud_hover < static_cast<int>(view.items.size()) && visible(hud_hover) && (out.empty() || out.front() != hud_hover)) {
+		out.push_back(hud_hover);
+	}
+	return out;
+}
+
+// (Stage 779) the item the pointer is over, kept while it is over that item's cards (to reach a knob on one)
+auto Ui::Impl::hud_hover_follow(float x, float y) -> void {
+	const int at = item_at(x, y);
+	if (at >= 0 && at < supply_base) {
+		hud_hover = at;
 		return;
 	}
-	const int i = chosen.front();
+	const bool on_its_card = hud_hover >= 0 && std::any_of(hud_cards.begin(), hud_cards.end(), [&](const std::pair<int, Rect> &c) { return c.first == hud_hover && Rect{ c.second.x - 48.0f, c.second.y - 12.0f, c.second.w + 96.0f, c.second.h + 24.0f }.has(x, y); });
+	if (!on_its_card && !(knob_turning && valve_drag >= 0)) {
+		hud_hover = -1;
+	}
+}
+
+auto Ui::Impl::paint_focus_card() -> void {
+	hud_cards.clear();
+	for (const int i : hud_items()) {
+		paint_item_card(i);
+	}
+}
+
+auto Ui::Impl::paint_item_card(int i) -> void {
 	const ItemView &v = view.items[static_cast<size_t>(i)];
 	const Rect e = on_screen(drawn(i));
 	std::vector<Told> told;
@@ -394,6 +422,7 @@ auto Ui::Impl::paint_focus_card() -> void {
 		const float x = right ? e.x + e.w + 48.0f : e.x - 48.0f - w, y = std::clamp(e.y + e.h / 2.0f - h / 2.0f, 72.0f, 1064.0f - h);
 		line(right ? e.x + e.w + 8.0f : e.x - 8.0f, e.y + e.h / 2.0f, right ? x : x + w, y + h / 2.0f, rgba(60, 62, 66), 2.0f); // (its leader)
 		card(Rect{ x, y, w, h }, BACKGROUND, CARD_RADIUS, static_cast<int>(CARD_SHADOW));
+		hud_cards.emplace_back(i, Rect{ x, y, w, h });
 		if (g != nullptr) {
 			const Rect gauge{ x + 20.0f, y + 18.0f, 40.0f, h - 36.0f };
 			card(gauge, rgba(230, 232, 235), 8.0f);
@@ -427,11 +456,12 @@ auto Ui::Impl::paint_focus_card() -> void {
 		}
 	}
 	// a burner chosen, or under what is chosen: its gas and air, two knobs on a card beside it
-	if (BurnerCard c; burner_card(c)) {
+	if (BurnerCard c; burner_card(i, c)) {
 		const ItemView &b = view.items[static_cast<size_t>(c.burner)];
 		const Rect r = on_screen(drawn(c.burner));
 		line(c.left ? r.x - 6.0f : r.x + r.w + 6.0f, r.y + r.h / 2.0f, c.left ? c.card.x + c.card.w : c.card.x, c.card.y + c.card.h / 2.0f, rgba(60, 62, 66), 2.0f);
 		card(c.card, BACKGROUND, CARD_RADIUS, static_cast<int>(CARD_SHADOW));
+		hud_cards.emplace_back(i, c.card);
 		paint_knob(c.gas_x, c.knob_y, b.valve, "gas", b.valve > 0.0);
 		if (b.gas) {
 			paint_knob(c.air_x, c.knob_y, b.air, "air", b.collared || b.valve > 0.0);
@@ -441,15 +471,10 @@ auto Ui::Impl::paint_focus_card() -> void {
 
 // (Stage 779, the user: "I can't control burners at all") the burner card's place: the burner chosen, or under what is
 // chosen, and its knobs' centres; none while the card is not drawn
-auto Ui::Impl::burner_card(BurnerCard &out) const -> bool {
-	if (debug_open || drawer_shown(Drawer::Details) || drag >= 0 || author.on) {
+auto Ui::Impl::burner_card(int i, BurnerCard &out) const -> bool {
+	if (i < 0 || i >= static_cast<int>(view.items.size())) {
 		return false;
 	}
-	const std::vector<int> chosen = focus_chosen();
-	if (chosen.empty()) {
-		return false;
-	}
-	const int i = chosen.front();
 	const Rect e = on_screen(drawn(i));
 	for (size_t j = 0; j < view.items.size() && static_cast<int>(j) < supply_base; ++j) {
 		const ItemView &b = view.items[j];
@@ -485,7 +510,16 @@ auto Ui::Impl::knob_share(float cx, float cy, float x, float y) -> double {
 // (Stage 779) a press on a burner card's knob takes it, and the knob follows the pointer about its centre till it is let go
 auto Ui::Impl::knob_press(float x, float y) -> bool {
 	BurnerCard c;
-	if (!burner_card(c)) {
+	const std::vector<int> cards = hud_items();
+	if (!std::any_of(cards.begin(), cards.end(), [&](int i) {
+		    BurnerCard k;
+		    if (!burner_card(i, k)) {
+			    return false;
+		    }
+		    const bool near = k.card.has(x, y) || chem::portable::hypot(x - k.gas_x, y - k.knob_y) <= KNOB_REACH || chem::portable::hypot(x - k.air_x, y - k.knob_y) <= KNOB_REACH;
+		    c = near ? k : c;
+		    return near;
+	    })) {
 		return false;
 	}
 	const bool gas = chem::portable::hypot(x - c.gas_x, y - c.knob_y) <= KNOB_REACH;
@@ -505,7 +539,7 @@ auto Ui::Impl::knob_press(float x, float y) -> bool {
 
 auto Ui::Impl::turn_knob(float x, float y) -> void {
 	BurnerCard c;
-	if (!burner_card(c) || c.burner != valve_drag) {
+	if (!burner_card(valve_drag, c) || c.burner != valve_drag) {
 		return;
 	}
 	const double to = knob_share(collar_drag ? c.air_x : c.gas_x, c.knob_y, x, y);

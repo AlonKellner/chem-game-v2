@@ -917,7 +917,12 @@ struct Ui::Impl {
 		Rect card;
 		float gas_x = 0.0f, air_x = 0.0f, knob_y = 0.0f;
 	};
-	bool burner_card(BurnerCard &out) const;
+	bool burner_card(int item, BurnerCard &out) const; // (the card of the burner `item` is, or stands under it)
+	std::vector<int> hud_items() const;
+	void hud_hover_follow(float x, float y);
+	void paint_item_card(int i);
+	int hud_hover = -1; // (Stage 779) the item the pointer is over, or over whose card it is: its card shown, in focus or not
+	std::vector<std::pair<int, Rect>> hud_cards; // (the cards drawn last, by their item)
 	static double knob_share(float cx, float cy, float x, float y);
 	static constexpr float KNOB_REACH = 46.0f, KNOB_RING = 36.0f; // (a knob's ring's radius, and how far out a press takes it)
 	bool knob_press(float x, float y);

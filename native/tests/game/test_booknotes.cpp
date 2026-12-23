@@ -538,3 +538,73 @@ TEST_CASE("booknotes: a burner chosen is turned by its card's knobs: pressed, th
 	turn("knob:gas:burner", 0.0);
 	CHECK(burner().valve == doctest::Approx(0.0).epsilon(0.02));
 }
+
+// (Stage 779, inbox request 587, the user: "hovering an element opens its HUD even when it is not in focus") the pointer
+// over a vessel, nothing chosen: its card is drawn; carried onto the card it stays; away from both, it goes. A burner
+// hovered shows its knobs' card, and they turn from there with nothing chosen
+TEST_CASE("booknotes: the pointer over a thing shows its card with nothing chosen, kept while over the card, gone away from both; a hovered burner's knobs turn (Stage 779)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/demo.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	const auto texts = [&]() {
+		const lab::DrawList &d = ui->draw();
+		std::vector<std::string> out;
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Text) {
+				out.emplace_back(&d.text[static_cast<size_t>(c.first)]);
+			}
+		}
+		return out;
+	};
+	const auto card_of = [&](const std::string &name) { // (its card's name line, then a reading in degrees)
+		const std::vector<std::string> t = texts();
+		for (size_t k = 0; k + 1 < t.size(); ++k) {
+			if (t[k] == name && t[k + 1].find(" C") != std::string::npos) {
+				return true;
+			}
+		}
+		return false;
+	};
+	away(*ui);
+	for (int k = 0; k < 3; ++k) {
+		ui->frame(1.0 / 60.0);
+	}
+	CHECK_FALSE(card_of("beaker"));
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(reach::locate(*ui, "item:beaker", x, y));
+	for (int k = 0; k <= 20; ++k) { // (the pointer brought over it, as a hand does: no press)
+		ui->pointer(960.0f + (x - 960.0f) * static_cast<float>(k) / 20.0f, 200.0f + (y - 200.0f) * static_cast<float>(k) / 20.0f, false);
+		ui->frame(1.0 / 60.0);
+	}
+	CHECK(card_of("beaker"));
+	away(*ui);
+	ui->frame(1.0 / 60.0);
+	CHECK_FALSE(card_of("beaker"));
+	// a burner hovered, nothing chosen: its knobs' card, and its gas turned from it
+	REQUIRE(reach::locate(*ui, "item:burner", x, y));
+	ui->pointer(x, y, false);
+	ui->frame(1.0 / 60.0);
+	float kx = 0.0f, ky = 0.0f;
+	REQUIRE_MESSAGE(ui->locate("knob:gas:burner@0", kx, ky), "the hovered burner's card");
+	for (int k = 0; k <= 12; ++k) { // (across to the knob: the card stays while the pointer goes over to it)
+		ui->pointer(x + (kx - x) * static_cast<float>(k) / 12.0f, y + (ky - y) * static_cast<float>(k) / 12.0f, false);
+		ui->frame(1.0 / 60.0);
+	}
+	REQUIRE_MESSAGE(ui->locate("knob:gas:burner@0", kx, ky), "kept while the pointer is on its card");
+	ui->pointer(kx, ky, true);
+	ui->frame(1.0 / 60.0);
+	for (int k = 1; k <= 20; ++k) {
+		REQUIRE(ui->locate("knob:gas:burner@" + std::to_string(0.5 * k / 20.0), kx, ky));
+		ui->pointer(kx, ky, true);
+		ui->frame(1.0 / 60.0);
+	}
+	ui->pointer(kx, ky, false);
+	ui->frame(1.0 / 60.0);
+	const lab::LabView view = ui->lab().view();
+	for (const lab::ItemView &v : view.items) {
+		if (v.id == "burner") {
+			CHECK(v.valve == doctest::Approx(0.5).epsilon(0.03));
+		}
+	}
+}

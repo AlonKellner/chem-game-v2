@@ -890,6 +890,7 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			if (at >= 0) {
 				m.hover = at;
 			}
+			m.hud_hover_follow(x, y); // (Stage 779)
 			m.hover_area = m.area_edge_at(x, y); // (Stage 360) an area's outline under the pointer
 		}
 		if (m.alongside.on) { // (Stage 527) the press gave a command that runs beside the frames: its end, once that has ended
@@ -2650,7 +2651,8 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		const size_t at = of.find('@');
 		const int i = index_of(of.substr(0, at));
 		Impl::BurnerCard c;
-		if (i < 0 || at == std::string_view::npos || !m.burner_card(c) || c.burner != i || (air && !m.view.items[static_cast<size_t>(i)].gas)) {
+		const std::vector<int> cards = m.hud_items();
+		if (i < 0 || at == std::string_view::npos || std::none_of(cards.begin(), cards.end(), [&](int k) { return m.burner_card(k, c) && c.burner == i; }) || c.burner != i || (air && !m.view.items[static_cast<size_t>(i)].gas)) {
 			return false;
 		}
 		const double share = std::clamp(std::atof(std::string(of.substr(at + 1)).c_str()), 0.0, 1.0);
