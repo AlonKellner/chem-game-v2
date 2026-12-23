@@ -722,29 +722,21 @@
 			"work_most": 1558819940
 		},
 		"magnesium_oxide": {
-			"all_steps": 6399,
-			"most_steps": 532,
-			"samples": 62,
-			"worst": 59.3,
+			"all_steps": 9650,
+			"most_steps": 530,
+			"samples": 121,
+			"worst": 60.5,
+			"work_all": 29903752210,
+			"work_most": 1817676042,
 			"x100": {
-				"all_steps": 3884,
-				"most_steps": 532,
-				"samples": 62,
-				"worst": 65.3,
-				"work_all": 7375496954,
-				"work_most": 885117983
+				"all_steps": 4001,
+				"most_steps": 530,
+				"samples": 121,
+				"worst": 64.6,
+				"work_all": 11054654553,
+				"work_most": 1733838699
 			},
-			"work_all": 14096171840,
-			"work_most": 945181863,
-			"owed": {
-				"why": "since Stage 591; Wall owes the fix",
-				"work_all": 21663544992,
-				"work_most": 2104022093,
-				"x100": {
-					"work_all": 12416392288,
-					"work_most": 2050753272
-				}
-			}
+			"work_why": "Stage 924: the floors take the flame, the crucible's carbon dioxide and hydroxide held step by step (the user, inbox request 695; owed to Mishap's cost stage)"
 		},
 		"manometer": {
 			"all_steps": 189,

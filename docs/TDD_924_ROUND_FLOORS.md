@@ -100,3 +100,7 @@ specific_heat, sulfate, thermometer, thermometer_ideal, titration, torricelli, t
   temperatures) and pressure (61), listed for the user.
 - Timing records (`data/times.json`, `data/pace.json`) made here; shares pending for bell_jar, conductivity,
   freezing_point, mountain, neutralisation, peroxide, thermometer_ideal, titration (measured again on main after the land).
+
+magnesium_oxide's pace (the user, inbox request 695, A): its steps and instructions recorded at 924's, 9650 steps in 121
+samples (main 6339 in 62), its work 29.9 G instructions: the crucible's carbon dioxide, hydroxide and pinned heat held
+step by step as its floor takes the flame. Owed to Mishap's cost stage (`work_why` in `data/pace.json`).
