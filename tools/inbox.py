@@ -618,6 +618,7 @@ def main(argv):
     a.add_argument("--question", default="")
     a.add_argument("--evidence", default="")
     a.add_argument("--kind", default="signoff", choices=tuple(KINDS))
+    a.add_argument("--incomplete", default="", help="(Stage 1001) asked though incomplete: why (said in the request)")
     w = sub.add_parser("wait")
     w.add_argument("id", nargs="?", type=int)
     w.add_argument("--most-h", type=float, default=24.0)
@@ -643,6 +644,32 @@ def main(argv):
     sub.add_parser("banner")
     args = p.parse_args(argv)
     if args.cmd == "ask":
+        if args.kind == "signoff":  # (Stage 1001) asked complete: the pace held, a screen stage's person-paced test
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            import ask_complete
+            lacks = ask_complete.missing(os.getcwd())
+            if lacks and not args.incomplete:
+                for s in lacks:
+                    print(f"!! ask: {s}", file=sys.stderr)
+                print("inbox: not asked: complete it first, or INCOMPLETE='why' (said in the request, for the inbox to judge)",
+                      file=sys.stderr)
+                return 1
+            if lacks:
+                args.summary += f" INCOMPLETE, asked anyway: {'; '.join(lacks)}. Why: {args.incomplete}"
+        # (Stage 1015) a gate run the ask cites: what it reached, said in the ask; a sign-off citing one that compared
+        # no golden (stopped in its build, still running) is refused
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import ask_runs
+        head = (subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout or "").strip()
+        runs = ask_runs.check(" ".join([args.summary, args.question, args.evidence]), head)
+        if runs:
+            for ok, what in runs:
+                print(("inbox: " if ok else "!! ask: ") + what, file=sys.stderr)
+            if args.kind == "signoff" and not all(ok for ok, _ in runs) and os.environ.get("RUNS_SAID") != "1":
+                print("inbox: not asked: a cited run compared no golden. Cite one that finished; or, where the ask cites it "
+                      "for what it did reach, RUNS_SAID=1 (what each reached is written into the ask)", file=sys.stderr)
+                return 1
+            args.summary += " Cited runs (checked): " + "; ".join(what for _, what in runs) + "."
         n = ask(args.summary, args.look, args.question, args.evidence, args.kind)
         ready = look_ready(args.look)  # (Stage 988) the user never waits on a build
         if ready:
