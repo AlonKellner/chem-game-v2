@@ -19,6 +19,7 @@
 #include <array>
 #include <cmath>
 #include <bit>
+#include <cstdio>
 #include <cstdlib>
 #include <cstdint>
 #include <utility>
