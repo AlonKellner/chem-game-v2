@@ -116,9 +116,9 @@ what it pours lands there (Stage 721 drew it falling; it now arrives) and lies a
   Records against this stage's: demo, carbonate, activity_series, copper_cycle (0.797 of a resolution) and
   iodide_electrolysis within their resolutions; **alum** beyond (the beaker out of its ice bath, 8.91 C recorded,
   8.14 C now at step 18, 7.7 resolutions) and **ammine** beyond (the ice bath's water at step 22, 139.17 g recorded,
-  138.62 g now, 55 resolutions), each the same at every way the mouth was read (laid, mixed, the step's mean), so from
-  the naming (gases named anew mixed, a bench's laid) and not the step's length (their survey unmoved); not traced
-  further, not made again.
+  138.62 g now, 55 resolutions), each the same at every way the mouth was read (laid, mixed, the step's mean): from
+  what (1) to (3) changed, which of them not traced, and none of the step's length (their survey unmoved); not made
+  again.
 
 - A poured gas went to the room's air before this stage: Stage 721 drew it falling into the vessel under the lip, the
   kernel sent it to the room (`connect_drain` carries liquids alone; a mouth opened to the room's one air cell).
