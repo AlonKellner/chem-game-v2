@@ -2693,7 +2693,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// (Stage 881, GAME_SPEC §11 Foam) a soap's foam: the top of its swollen contents as deep as its foam, from its foot
 				// (cm over its floor) up
 				if (v.foam_ml > 0.0 && l.liquid) {
-					foam_foot_cm = std::max(contents::level_of(*made, lie[3], std::max(contents::below(*made, lie[3], l.liquid_level) - v.foam_ml, 0.0)) - made->floor, 0.0);
+					// (the level its contents would stand at without it, found as its surface is: it lies on what is under it)
+					const contents::Lying unfoamed = contents::lying(*made, lie[3], std::max(std::max(v.condensed_ml - v.over_ml - sediment, 0.0) + v.displaced_ml + v.swell_ml - v.foam_ml, 0.0), sediment, body.vortex, body.side, of, lies_as.slope, lies_as.apex, lies_as.level_cm3);
+					foam_foot_cm = std::max(drawn(unfoamed.liquid_level) - v.floor_mm / 10.0, 0.0);
 				}
 			}
 			const double aspect = static_cast<double>(body.h) / body.w;
