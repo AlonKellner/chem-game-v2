@@ -489,3 +489,52 @@ TEST_CASE("booknotes: the focus card's readings are its own vessel's, and what i
 	const size_t first_gas = all.find("(g)  "), last_liquid = all.rfind("(aq)");
 	CHECK((first_gas == std::string::npos || last_liquid == std::string::npos || last_liquid < first_gas));
 }
+
+// (Stage 779, inbox request 587, the user: "I can't control burners at all") a burner chosen: its card's knobs are pressed
+// and turned as a person turns them, the pointer carried round the knob's centre, its value following the pointer's angle
+TEST_CASE("booknotes: a burner chosen is turned by its card's knobs: pressed, the pointer carried round the knob's centre, gas and air follow it (Stage 779)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/demo.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	ui->frame(1.0 / 60.0);
+	press(*ui, "item:burner");
+	away(*ui);
+	ui->frame(1.0 / 60.0);
+	const auto burner = [&]() {
+		const lab::LabView view = ui->lab().view();
+		for (const lab::ItemView &v : view.items) {
+			if (v.id == "burner") {
+				return v;
+			}
+		}
+		FAIL("no burner");
+		return lab::ItemView{};
+	};
+	const auto turn = [&](const std::string &knob, double to) {
+		float x = 0.0f, y = 0.0f;
+		REQUIRE_MESSAGE(ui->locate(knob + "@0", x, y), knob);
+		ui->pointer(x, y, false);
+		ui->frame(1.0 / 60.0);
+		ui->pointer(x, y, true);
+		ui->frame(1.0 / 60.0);
+		// round the ring a little a frame, as a hand goes, to its share
+		for (int k = 1; k <= 30; ++k) {
+			REQUIRE(ui->locate(knob + "@" + std::to_string(to * k / 30.0), x, y));
+			ui->pointer(x, y, true);
+			ui->frame(1.0 / 60.0);
+		}
+		ui->pointer(x, y, false);
+		ui->frame(1.0 / 60.0);
+	};
+	CHECK(burner().valve == doctest::Approx(0.0));
+	turn("knob:gas:burner", 0.75);
+	CHECK(burner().valve == doctest::Approx(0.75).epsilon(0.02));
+	if (burner().gas) {
+		turn("knob:air:burner", 0.4);
+		CHECK(burner().air == doctest::Approx(0.4).epsilon(0.03));
+	}
+	// pressed a little past its centre's other side (in the gap under it, nearer none): shut
+	turn("knob:gas:burner", 0.0);
+	CHECK(burner().valve == doctest::Approx(0.0).epsilon(0.02));
+}

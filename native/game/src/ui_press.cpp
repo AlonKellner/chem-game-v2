@@ -258,6 +258,9 @@ auto Ui::Impl::press(float x, float y) -> void {
 	if (notices_press(x, y) || debug_press(x, y) || notebook_press(x, y) || press_scan(scanning(), x, y) || predict_press(x, y) || report_press(x, y)) {
 		return; // the notices and the debug panel are the player's, like the clock, under a tutorial too
 	}
+	if (draft.edit == Draft::None && knob_press(x, y)) {
+		return; // (Stage 779) a burner card's knob, or the card
+	}
 	if (strict_shown() && strict_rect().has(x, y)) {
 		strict = !strict; // the player's at any time (Stage 41): strict again holds the player to this step at once
 		message.clear();

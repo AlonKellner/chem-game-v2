@@ -911,6 +911,18 @@ struct Ui::Impl {
 	void paint_focus_card();
 	static constexpr size_t CARD_LINES = 8; // (Stage 779) the focus card's lines under its reading
 	void paint_knob(float cx, float cy, double share, const std::string &name, bool lit);
+	struct BurnerCard { // (Stage 779) where the burner card stands, and its knobs
+		int burner = -1;
+		bool left = false;
+		Rect card;
+		float gas_x = 0.0f, air_x = 0.0f, knob_y = 0.0f;
+	};
+	bool burner_card(BurnerCard &out) const;
+	static double knob_share(float cx, float cy, float x, float y);
+	static constexpr float KNOB_REACH = 46.0f, KNOB_RING = 36.0f; // (a knob's ring's radius, and how far out a press takes it)
+	bool knob_press(float x, float y);
+	void turn_knob(float x, float y);
+	bool knob_turning = false; // (Stage 779) valve_drag's by its knob on the burner card: it follows the pointer about the knob
 	void paint_goals_pill(); // (Stage 779) the goals at a glance, at the top left
 	// the draw list as the host is given it: the commands painted in an open panel's space moved onto the screen, a shut
 	// one's left out (a line from the screen to one ends at its booknote); `list` stays as painted (the tree reads it)

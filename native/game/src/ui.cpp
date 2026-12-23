@@ -768,6 +768,8 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 				m.slide(x);
 			} else if (m.speed_drag) {
 				m.set_speed(x);
+			} else if (m.valve_drag >= 0 && m.knob_turning) {
+				m.turn_knob(x, y); // (Stage 779)
 			} else if (m.valve_drag >= 0) {
 				m.turn(x);
 			} else if (m.plunging >= 0) {
@@ -879,6 +881,7 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 				m.drag = -1;
 			}
 			m.valve_drag = -1;
+			m.knob_turning = false;
 			m.slider_drag = false;
 			m.speed_drag = false;
 		}
@@ -2636,6 +2639,25 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		x = r.x + r.w * static_cast<float>(open);
 		y = r.cy();
 		covers(r);
+		return true;
+	}
+	if (after("knob:", rest)) { // (Stage 779) a burner card's knob: "knob:gas:<id>@<share>" or "knob:air:<id>@<share>", on its ring
+		const bool air = rest.rfind("air:", 0) == 0;
+		if (!air && rest.rfind("gas:", 0) != 0) {
+			return false;
+		}
+		const std::string_view of = rest.substr(4);
+		const size_t at = of.find('@');
+		const int i = index_of(of.substr(0, at));
+		Impl::BurnerCard c;
+		if (i < 0 || at == std::string_view::npos || !m.burner_card(c) || c.burner != i || (air && !m.view.items[static_cast<size_t>(i)].gas)) {
+			return false;
+		}
+		const double share = std::clamp(std::atof(std::string(of.substr(at + 1)).c_str()), 0.0, 1.0);
+		const double a = (225.0 - 270.0 * share) * Impl::STREAM_PI / 180.0;
+		x = (air ? c.air_x : c.gas_x) + Impl::KNOB_RING * static_cast<float>(chem::portable::cos(a));
+		y = c.knob_y - Impl::KNOB_RING * static_cast<float>(chem::portable::sin(a));
+		covers(Rect{ (air ? c.air_x : c.gas_x) - Impl::KNOB_REACH, c.knob_y - Impl::KNOB_REACH, 2.0f * Impl::KNOB_REACH, 2.0f * Impl::KNOB_REACH });
 		return true;
 	}
 	if (after("collar:", rest)) { // (Stage 523) a Bunsen's air: "collar:<id>@<share>" on its slider, "collar:<id>:follow" its button

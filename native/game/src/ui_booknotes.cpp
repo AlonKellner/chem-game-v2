@@ -427,6 +427,30 @@ auto Ui::Impl::paint_focus_card() -> void {
 		}
 	}
 	// a burner chosen, or under what is chosen: its gas and air, two knobs on a card beside it
+	if (BurnerCard c; burner_card(c)) {
+		const ItemView &b = view.items[static_cast<size_t>(c.burner)];
+		const Rect r = on_screen(drawn(c.burner));
+		line(c.left ? r.x - 6.0f : r.x + r.w + 6.0f, r.y + r.h / 2.0f, c.left ? c.card.x + c.card.w : c.card.x, c.card.y + c.card.h / 2.0f, rgba(60, 62, 66), 2.0f);
+		card(c.card, BACKGROUND, CARD_RADIUS, static_cast<int>(CARD_SHADOW));
+		paint_knob(c.gas_x, c.knob_y, b.valve, "gas", b.valve > 0.0);
+		if (b.gas) {
+			paint_knob(c.air_x, c.knob_y, b.air, "air", b.collared || b.valve > 0.0);
+		}
+	}
+}
+
+// (Stage 779, the user: "I can't control burners at all") the burner card's place: the burner chosen, or under what is
+// chosen, and its knobs' centres; none while the card is not drawn
+auto Ui::Impl::burner_card(BurnerCard &out) const -> bool {
+	if (debug_open || drawer_shown(Drawer::Details) || drag >= 0 || author.on) {
+		return false;
+	}
+	const std::vector<int> chosen = focus_chosen();
+	if (chosen.empty()) {
+		return false;
+	}
+	const int i = chosen.front();
+	const Rect e = on_screen(drawn(i));
 	for (size_t j = 0; j < view.items.size() && static_cast<int>(j) < supply_base; ++j) {
 		const ItemView &b = view.items[j];
 		if (b.kind != "burner" || b.spirit || !b.lamp.empty()) {
@@ -437,18 +461,55 @@ auto Ui::Impl::paint_focus_card() -> void {
 		if (!under) {
 			continue;
 		}
-		const bool air = b.gas;
-		const float w = air ? 250.0f : 130.0f, h = 140.0f;
-		const bool left = r.x - 40.0f - w >= 60.0f;
-		const float x = left ? r.x - 40.0f - w : r.x + r.w + 40.0f, y = std::clamp(r.y + r.h / 2.0f - h / 2.0f, 72.0f, 1064.0f - h);
-		line(left ? r.x - 6.0f : r.x + r.w + 6.0f, r.y + r.h / 2.0f, left ? x + w : x, y + h / 2.0f, rgba(60, 62, 66), 2.0f);
-		card(Rect{ x, y, w, h }, BACKGROUND, CARD_RADIUS, static_cast<int>(CARD_SHADOW));
-		paint_knob(x + 65.0f, y + 56.0f, b.valve, "gas", b.valve > 0.0);
-		if (air) {
-			paint_knob(x + 185.0f, y + 56.0f, b.air, "air", b.collared || b.valve > 0.0);
-		}
-		break;
+		const float w = b.gas ? 250.0f : 130.0f, h = 140.0f;
+		out.burner = static_cast<int>(j);
+		out.left = r.x - 40.0f - w >= 60.0f;
+		out.card = Rect{ out.left ? r.x - 40.0f - w : r.x + r.w + 40.0f, std::clamp(r.y + r.h / 2.0f - h / 2.0f, 72.0f, 1064.0f - h), w, h };
+		out.gas_x = out.card.x + 65.0f;
+		out.air_x = out.card.x + 185.0f;
+		out.knob_y = out.card.y + 56.0f;
+		return true;
 	}
+	return false;
+}
+
+// (Stage 779) a knob's share at a place about its centre: its arc runs from 225 degrees (none) clockwise through 270 to
+// -45 (all), as paint_knob draws it; a place in the gap under it goes to the nearer end
+auto Ui::Impl::knob_share(float cx, float cy, float x, float y) -> double {
+	const double a = chem::portable::atan2(static_cast<double>(cy - y), static_cast<double>(x - cx)) * 180.0 / STREAM_PI;
+	double d = 225.0 - a;
+	d = d - 360.0 * std::floor(d / 360.0);
+	return d <= 270.0 ? d / 270.0 : d < 315.0 ? 1.0 : 0.0;
+}
+
+// (Stage 779) a press on a burner card's knob takes it, and the knob follows the pointer about its centre till it is let go
+auto Ui::Impl::knob_press(float x, float y) -> bool {
+	BurnerCard c;
+	if (!burner_card(c)) {
+		return false;
+	}
+	const bool gas = chem::portable::hypot(x - c.gas_x, y - c.knob_y) <= KNOB_REACH;
+	const bool air = view.items[static_cast<size_t>(c.burner)].gas && chem::portable::hypot(x - c.air_x, y - c.knob_y) <= KNOB_REACH;
+	if (!gas && !air) {
+		return c.card.has(x, y); // (the card's own: nothing under it is pressed)
+	}
+	if (!allowed_click((gas ? "valve:" : "collar:") + id(c.burner) + "@")) {
+		return true;
+	}
+	valve_drag = c.burner;
+	collar_drag = air && !gas;
+	knob_turning = true;
+	turn_knob(x, y);
+	return true;
+}
+
+auto Ui::Impl::turn_knob(float x, float y) -> void {
+	BurnerCard c;
+	if (!burner_card(c) || c.burner != valve_drag) {
+		return;
+	}
+	const double to = knob_share(collar_drag ? c.air_x : c.gas_x, c.knob_y, x, y);
+	act({ { "do", collar_drag ? "collar" : "valve" }, { "burner", id(valve_drag) }, { "to", to } });
 }
 
 auto Ui::Impl::onto_screen(const DrawList &painted) -> const DrawList & {
