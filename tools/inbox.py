@@ -151,6 +151,42 @@ def ask(summary, look="", question="", evidence="", kind="signoff", cwd=None, no
     return entry["id"]
 
 
+def look_ready(look, cwd=None, check=None, start=None):
+    """(Stage 988, the inbox: the user's `make run` in a branch not play-ready built for ten minutes) A LOOK that opens the
+    game (`make run`) in a worktree whose build is stale (tools/play_ready.py check): `make play-ready` started there
+    in the background at once, unless one runs there already (its pid file). What was done, said; "" where nothing."""
+    if not re.search(r"\bmake\s+(\S+\s+)*run\b", look or ""):
+        return ""
+    m = re.search(r"\bcd\s+(\S+)", look)
+    where = os.path.expanduser(m.group(1).strip("'\"")) if m else (cwd or os.getcwd())
+    if not os.path.exists(os.path.join(where, "tools", "play_ready.py")):
+        return f"the look's worktree {where} not found: start make play-ready there yourself"
+    check = check or (lambda d: subprocess.run([sys.executable, "-I", "tools/play_ready.py", "check"], cwd=d,
+                                               capture_output=True, text=True))
+    r = check(where)
+    if r.returncode == 0:
+        return ""
+    pidfile = os.path.join(where, "native", "build", "play_ready.pid")
+    try:
+        pid = int(open(pidfile).read().strip())
+        os.kill(pid, 0)
+        return f"play-ready already building in {where} (pid {pid})"
+    except (OSError, ValueError):
+        pass
+    os.makedirs(os.path.dirname(pidfile), exist_ok=True)
+    log = os.path.join(where, "native", "build", "play_ready.log")
+    if start is None:
+        def start(d):
+            with open(log, "w") as out:
+                return subprocess.Popen(["make", "-s", "play-ready"], cwd=d, stdout=out, stderr=subprocess.STDOUT,
+                                        stdin=subprocess.DEVNULL, start_new_session=True).pid
+    pid = start(where)
+    with open(pidfile, "w") as f:
+        f.write(f"{pid}\n")
+    why = (r.stdout or "").strip().removeprefix("play-ready: ")
+    return f"the look's build was stale ({why}): make play-ready started in {where} (pid {pid}, log {log})"
+
+
 def record(entry, by, verdict, why):
     line = {"at": time.time(), "id": entry["id"], "stage": entry.get("stage"), "branch": entry.get("branch"),
             "by": by, "verdict": verdict, "why": why, "summary": entry.get("summary", "")[:300]}
@@ -383,7 +419,26 @@ def banner(cwd=None):
     return 0
 
 
+def self_test_988():
+    """(Stage 988) A look that opens the game in a stale worktree starts play-ready there once; a ready one, or a look
+    that is no game, starts nothing."""
+    with tempfile.TemporaryDirectory() as d:
+        os.makedirs(os.path.join(d, "tools"))
+        open(os.path.join(d, "tools", "play_ready.py"), "w").close()
+        stale = lambda w: subprocess.CompletedProcess([], 1, "play-ready: the sources or data changed: building first\n", "")
+        ready = lambda w: subprocess.CompletedProcess([], 0, "", "")
+        started = []
+        go = lambda w: started.append(w) or os.getpid()  # (a live pid: "already building" after)
+        assert look_ready("open pictures/x.png", check=stale, start=go) == "" and not started
+        assert look_ready(f"cd {d} && make run", check=ready, start=go) == "" and not started
+        said = look_ready(f"cd {d} && make run FLAT=1", check=stale, start=go)
+        assert started == [d] and "started in" in said and "the sources or data changed" in said, said
+        assert "already building" in look_ready(f"cd {d} && make run", check=stale, start=go) and started == [d]
+        assert "not found" in look_ready("cd /nowhere/at/all && make run", check=stale, start=go)
+
+
 def self_test():
+    self_test_988()
     # (Stage 678) the Makefile's `text`: a text given to make reaches its tool letter by letter ("$10 a month" was "0 a month")
     with tempfile.TemporaryDirectory() as d:
         line = next(l for l in open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Makefile")) if l.startswith("text = "))
@@ -589,6 +644,9 @@ def main(argv):
     args = p.parse_args(argv)
     if args.cmd == "ask":
         n = ask(args.summary, args.look, args.question, args.evidence, args.kind)
+        ready = look_ready(args.look)  # (Stage 988) the user never waits on a build
+        if ready:
+            print(f"inbox: {ready}")
         print(f"inbox: {'question' if args.kind == 'question' else 'request'} {n} put in the inbox; its "
               f"{'answer' if args.kind == 'question' else 'verdict'}: make ask-wait ID={n}{'' if args.kind == 'question' else ' COMMIT=1 && make land'} (in the background)"
               + ("; ask the user nothing of it until then" if args.kind == "question" else ""))

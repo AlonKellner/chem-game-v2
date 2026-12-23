@@ -896,6 +896,8 @@ prism-shots: native
 # else built first
 # (Stage 792) the user's own runs take the slots first, over the cap after SLOTS_FIRST_WAIT_S (10 s): never a wait on a build
 run play-ready: export SLOTS_FIRST := 1
+# (Stage 988) and every job it asks for, none other starting while it builds
+run play-ready: export SLOTS_USER := 1
 run:
 	@python3 -I tools/play_ready.py check || $(MAKE) -s play-ready
 	$(GODOT) --path $(GODOT_PROJECT) $(RUN_ARGS)
