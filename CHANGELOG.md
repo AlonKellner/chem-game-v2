@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 883; a refusal that asking again cannot change says so plainly)
+
+- `docs/TDD_883_REFUSED_PLAINLY.md`. Tooling only: no behaviour of the lab and no record moves. No limit changes.
+- When a run alone is over `LOCAL_MOST_S`, or the same run has been refused three times in ten minutes, the slots'
+  refusal says that asking again does not help, and gives only the GitHub line to run instead.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
