@@ -371,6 +371,18 @@ chosen, over, took = gate_cache.reached_chosen([("b.1", "k"), ("a.1", "k"), ("d.
 check("reached: the cheapest first within the budget", (chosen, over, took) == (["a.1", "c.1", "b.1"], ["d.1"], 290.0))
 check("reached: none within a budget of nothing", gate_cache.reached_chosen([("a.1", "k")], cost, 0.0)[0] == [])
 
+# (Stage 899) a change that touches nothing of the game leaves main the long entries earlier lands left unproven
+long899 = [("lab_tests.a.1", "k"), ("verify_golden.b", "k"), ("pass_limits", "k")]
+reads899 = {"lab_tests.a.1": ["native/game/src/ui.cpp"], "verify_golden.b": ["bench/b.jsonl"], "pass_limits": ["tools/limits.py"]}.get
+own899 = lambda changed: gate_cache.reached_by(long899, changed, reads899)
+check("reached: a tooling change, main's debt left to main", own899(["tools/train.py", "docs/x.md"]) == ([], [n for n, _ in long899]))
+check("reached: the one that reads the tool changed runs", own899(["tools/limits.py"]) == (long899[2:], ["lab_tests.a.1", "verify_golden.b"]))
+for f in ("native/game/src/bench.cpp", "data/species.json", "bench/b.jsonl", "engines/godot/project.godot", "native/CMakeLists.txt"):
+    check(f"reached: {f} changed, all as before", own899(["tools/train.py", f]) == (long899, []))
+check("reached: a change not known, all as before", own899(None) == (long899, []) and gate_cache.changed_since(None) is None
+      and gate_cache.changed_since("0" * 40) is None)
+check("reached: the same commit, nothing changed is told from unknown", isinstance(gate_cache.changed_since("HEAD"), list))
+
 # (Stage 815) a train's Gate-Must line: what it names, and the fixtures that needs, are left out by no limit
 L815 = lambda n, **p: {"name": n, "properties": [{"name": k, "value": v} for k, v in p.items()]}
 listing815 = {"tests": [L815("verify_golden.alum.0"), L815("verify_golden.alum.person", FIXTURES_REQUIRED=["alum_play"]),

@@ -1,0 +1,34 @@
+# (Stage 739, T-HEAD-6, docs/TDD_739_CHEMSIM_MANUAL.md) chemsim's tarball for Linux x64, built on a runner from the
+# asked ref and used there unpacked away from the repository (tools/chemsim_dist.py --smoke): this run's artifact,
+# nothing published (a release is the user's to ask). Asked by hand alone, never on a push. The Mac's tarball is made
+# by hand on a Mac (make chemsim-dist: the user's rule, Stage 263, macOS on CI only as main's smoke).
+name: chemsim
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: chemsim-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      # the system's libstdc++, linked in statically: the binary runs where libc++ is not installed
+      - uses: ./.github/actions/setup-linux
+        with:
+          libcxx: "false"
+      - name: build
+        run: |
+          cmake -S native -B native/build-core -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCHEM_BUILD_EXTENSION=OFF \
+            -DCHEM_BUILD_TESTS=OFF -DCMAKE_EXE_LINKER_FLAGS="-static-libstdc++ -static-libgcc" > /dev/null
+          cmake --build native/build-core -j 4 --target chemsim
+      - name: tarball
+        run: python3 -I tools/chemsim_dist.py --bin native/build-core/chemsim --out build/chemsim --smoke
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chemsim-linux-x86_64
+          path: build/chemsim/*.tar.gz
+          retention-days: 14
