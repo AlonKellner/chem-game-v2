@@ -104,6 +104,21 @@ TEST_CASE("kept: through the play, kept beams are the beams traced afresh (O12),
 				}
 			}
 		}
+		if (placed && (i == 1908 || i == 1992 || i == 2010 || i == 1500)) { // (PROBE, not for landing: the flask's glass by height)
+			for (const lab::ItemView &v : ui->lab().view().items) {
+				if (v.id == "flask") {
+					std::string w = "frame " + std::to_string(i) + " flask " + v.glassware + " celsius " + std::to_string(v.celsius) + " wall_c";
+					for (const double c : v.wall_c) {
+						w += " " + std::to_string(c);
+					}
+					w += " split " + std::to_string(v.wall_split_cm) + " profile";
+					for (const auto &[h, c] : v.wall_profile) {
+						w += " " + std::to_string(h) + ":" + std::to_string(c);
+					}
+					MESSAGE(w);
+				}
+			}
+		}
 		++frames;
 		rays_kept += kept.rays();
 		rays_afresh += afresh.rays();
