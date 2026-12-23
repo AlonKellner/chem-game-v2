@@ -20,5 +20,6 @@
 		"c0": 1.2,
 		"bubbly": 1.53,
 		"slug": 0.35
-	}
+	},
+	"foam": {"note": "(Stage 881, GAME_SPEC §11 Foam) a soap's foam on a boiling liquid: its half-life, a foam of 1 wt% sodium dodecyl sulfate at 100 C (Thakore et al. 2021, Fig. 4A, at their lowest pressure, 100 psi, read off the plot), and its gas's share (their foams' quality); docs/DATA_SOURCES.md, Foam (Stage 881)", "half_life_s": 360.0, "gas_share": 0.95}
 }

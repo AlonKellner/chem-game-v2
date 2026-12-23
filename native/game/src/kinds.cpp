@@ -656,6 +656,9 @@ const KindDef KINDS[] = {
 	// (Stage 423) a test-tube rack: its six places along its foot; what it holds stands on the bench
 	{ .kind = Kind::Rack, .name = "rack", .w = 6, .h = 2, .cell = false, .build = build_nothing, .view = view_rack, .report = report_rack, .matter = false, .a = "a rack",
 		.commands = { "load", "unload" }, .words = { "rack", "tube", "holder", "stand" }, .theme = "glass", .places = 6 },
+	// (Stage 945) a black matte card on a foot: a rack's six places before it, so faint precipitates show against black
+	{ .kind = Kind::BlackCard, .name = "black_card", .w = 6, .h = 5, .cell = false, .build = build_nothing, .view = view_rack, .report = report_rack, .matter = false, .a = "a black card",
+		.commands = { "load", "unload" }, .words = { "black", "card", "tile", "background", "precipitate", "tube" }, .theme = "glass", .places = 6 },
 	// (Stage 468) a bench centrifuge: its housing and lid, six places in its swing-out rotor (data/centrifuges.json)
 	{ .kind = Kind::Centrifuge, .name = "centrifuge", .w = 11, .h = 8, .cell = false, .reads = { "rpm", "rcf" }, .build = build_nothing, .view = view_centrifuge,
 		.report = report_centrifuge, .matter = false, .a = "a centrifuge", .commands = { "load", "unload", "lid", "spin", "stop" },
