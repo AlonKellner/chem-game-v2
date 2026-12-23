@@ -169,6 +169,18 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		out.strikes.push_back(k);
 		sounds[static_cast<size_t>(i)] = 1;
 	};
+	// (Stage 812) a set-down's blow as its momentum, set down as fast: its wall's mass and what is in it, over set_down_g
+	const auto blow = [&](int i) {
+		if (i < 0 || !(d.set_down_g > 0.0)) {
+			return d.strike_pa_s;
+		}
+		const ItemView &v = view.items[static_cast<size_t>(i)];
+		double g = std::max(v.wall_g, 0.0);
+		for (const SubstanceView &s : v.contents) {
+			g += std::max(s.g, 0.0);
+		}
+		return d.strike_pa_s * (g > 0.0 ? g / d.set_down_g : 1.0);
+	};
 	std::map<std::string, double> landing_now;
 	for (const auto &[who, l] : landings) {
 		if (l.by_hand) {
@@ -191,8 +203,8 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 			on_metal = on_metal || (u.under >= 0 && static_cast<size_t>(u.under) < count && view.items[static_cast<size_t>(u.under)].id == v.id);
 		}
 		const double contact = in >= 0 ? d.contact_glass_s : on_metal ? d.contact_metal_s : d.contact_wood_s;
-		strike(i, d.strike_pa_s, contact, false);
-		strike(in, d.strike_pa_s, contact, false); // (set into another: both ring, each its own modes)
+		strike(i, blow(i), contact, false);
+		strike(in, blow(i), contact, false); // (set into another: both ring, each its own modes, by the blow of the one set in)
 	}
 	sound_landings = std::move(landing_now);
 	for (size_t i = 0; i < count; ++i) {

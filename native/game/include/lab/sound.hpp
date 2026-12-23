@@ -50,6 +50,10 @@ struct Data {
 	double glass_e_pa = 63e9, glass_kg_m3 = 2230.0, glass_poisson = 0.2;
 	// (Stage 745) a blow on glass: its impulse at the listener (Pa s) for a vessel set down (a fall of about 1 cm), and how
 	// long the contact lasts against each thing (s): the impulse the same, the shorter the brighter
+	// (Stage 812) strike_pa_s is the set-down's blow of a vessel of set_down_g (the palette's empty 250 mL beaker, whose
+	// blow Stage 745 was heard by): another's is as its momentum, its mass (its wall and what is in it) over that, set
+	// down as fast
+	double set_down_g = 100.0;
 	double strike_pa_s = 1.6e-3, contact_wood_s = 5e-4, contact_metal_s = 2e-4, contact_glass_s = 5e-5, contact_soft_s = 2e-3;
 	double burst_pa_s = 8e-3; // (Stage 745) a vessel's glass bursting: one hard blow over its whole wall
 	// (Stage 769) a burner's flame: its roar a share `roar_efficiency` of its heat release radiated as sound, the more
