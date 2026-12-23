@@ -8,6 +8,7 @@ case is first run. Or, in place of the session, the gap that stops it (§5).
 
   evaluate.py freeze CASE... [--runs DIR] [--again WHY]   each run's files hashed into DIR's frozen.json, before its first run
   evaluate.py freeze CASE --harness WHY --e-before E      a read validation case's workings mended (Stage 831), both scores logged
+  evaluate.py freeze CASE --setup WHY --e-before E        a read validation case's setup mended to the paper's (Stage 844), both logged
   evaluate.py check [--runs DIR]                         every run's file well formed, and frozen as it is
   evaluate.py score [CASE...] [--runs DIR] [--cases FILE] [--tool CHEM_TOOL] [--set development|validation|test] [--json]
 
@@ -362,6 +363,24 @@ def cmd_freeze(a, cases):
                 was["parts"], was["values"] = held, values
             print("%s: frozen already" % name)
             continue
+        if was and a.setup:
+            # (Stage 844; the user, 2026-12-22) a validation case's setup that does not match the paper's apparatus or
+            # procedure, or has a bug (its or the engine's), mended after its reading: never a value set to the
+            # experiment's own number. Its session, bench and workings may change; both setups' hashes and scores kept.
+            if cases[name] != "validation":
+                raise Refused("%s: --setup is for a validation case alone (a %s case is frozen once, §4)" % (name, cases[name]))
+            if a.e_before is None:
+                raise Refused("%s: --setup WHY needs --e-before E, the case's score before the mend" % name)
+            if a.harness:
+                raise Refused("%s: --setup or --harness, not both" % name)
+            frozen["cases"][name] = dict(was, sha256=sha, at=datetime.date.today().isoformat(), files=files_of(a.runs, run),
+                                         parts=held, values=values, history=was.get("history", []) + [{
+                                             "sha256": was["sha256"], "at": was["at"], "why": "setup: " + a.setup,
+                                             "read": was.get("read"), "parts_before": was.get("parts"), "parts_after": held,
+                                             "values_before": was.get("values"), "values_after": values, "E_before": a.e_before}])
+            frozen["cases"][name].pop("read", None)
+            print("%s: its setup mended, frozen %s" % (name, sha[:12]))
+            continue
         if was and a.harness:
             # (Stage 831; the user, 2026-12-22, the inbox's question 421: A) a validation case's harness error, a reading
             # taken at the wrong moment or of the wrong quantity, mended after its reading: its workings alone change
@@ -432,7 +451,7 @@ def cmd_score(a, cases):
         if cases[run["case"]] != "development" and not was.get("read"):
             was["read"] = datetime.date.today().isoformat()  # (Stage 707) read: never frozen again
             last = (was.get("history") or [{}])[-1]
-            if last.get("why", "").startswith("harness: ") and "E_after" not in last:
+            if last.get("why", "").startswith(("harness: ", "setup: ")) and "E_after" not in last:
                 last["E_after"] = result.get("E")  # (Stage 831) both scores beside the mend
             with open(os.path.join(a.runs, "frozen.json"), "w", encoding="utf-8") as f:
                 json.dump(frozen, f, indent=1, sort_keys=True)
@@ -474,7 +493,8 @@ def main(argv):
     p.add_argument("--set", choices=("development", "validation", "test"))
     p.add_argument("--again", help="why a frozen case's files changed (a validation or test case only before any reading of it)")
     p.add_argument("--harness", help="(Stage 831) why a read validation case's reading was taken wrong: its workings alone mended")
-    p.add_argument("--e-before", type=float, help="with --harness: the case's E before the mend")
+    p.add_argument("--setup", help="(Stage 844) why a read validation case's setup did not match the paper's (or had a bug): its setup mended, never fitted")
+    p.add_argument("--e-before", type=float, help="with --harness or --setup: the case's E before the mend")
     p.add_argument("--json", action="store_true")
     a = p.parse_args(argv)
     cases = {c["name"]: c["set"] for c in load(a.cases)["cases"]}

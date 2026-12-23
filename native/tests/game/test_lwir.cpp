@@ -504,3 +504,34 @@ TEST_CASE("long-wave: a vessel's glass reads each ring's own temperature, and be
 	CHECK(first - top > 30.0);
 	CHECK(steepest < 2.0); // (a ring is some 11 rows: a step at each would be some 5 K)
 }
+
+TEST_CASE("long-wave: a sensor's display seen from afar shows its LCD pixels' colour, not its subpixels as stripes; seen close, its subpixels (Stage 782)") {
+	// (the user's report, inbox request 169) a thermal camera set down and on showed vertical stripes of its primaries: its
+	// subpixels, a third of an LCD pixel each, resolved at 2.4x (an LCD pixel 4.8 screen pixels); under 8 screen pixels an
+	// LCD pixel a sample takes the whole LCD pixel (its mean), from 16 its subpixels as they are (TDD 48's at 14.6x)
+	Camera cam;
+	const std::vector<OpticsBody> bodies = cam.bodies();
+	const auto most_chroma = [&](double pixel) {
+		lab::OpticsRoom r = room(0);
+		r.pixel = pixel;
+		const OpticsScene scene = compose(r, bodies);
+		double most = 0.0;
+		int read = 0;
+		for (int y = 304; y < 326; y += 3) {
+			for (int x = 102; x < 138; ++x) {
+				double t[3];
+				if (!lab::optics_relay_truth(scene, x, y, t)) {
+					continue;
+				}
+				const double hi = std::max({ t[0], t[1], t[2] }), lo = std::min({ t[0], t[1], t[2] });
+				most = std::max(most, hi > 1.0e-6 ? (hi - lo) / hi : 0.0);
+				++read;
+			}
+		}
+		MESSAGE("an LCD pixel " << pixel << " screen pixels: the most a pixel's primaries part, " << most << ", over " << read << " pixels");
+		return most;
+	};
+	const double far = most_chroma(4.8), close = most_chroma(24.0);
+	CHECK(far < 0.25 * close);
+	CHECK(close > 0.5);
+}
