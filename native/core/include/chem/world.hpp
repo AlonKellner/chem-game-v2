@@ -763,6 +763,12 @@ struct Blended {
 };
 
 // One step as the invariants see it (chem/invariants.hpp).
+// (Stage 909) a column link's front thickened by a parcel landing beside it: its age since, for FP1
+struct Thickened {
+	EdgeId edge;
+	double age = 0.0;
+};
+
 struct StepTrace {
 	uint64_t step = 0;
 	Snapshot before;
@@ -792,6 +798,8 @@ struct StepTrace {
 	std::vector<Fell> fell; // (Stage 98) and what fell through a lighter slug, for Z1
 	std::vector<Weighed> weighed; // (Stage 426) and each column's weight, for Z1
 	std::vector<Blended> blended; // (Stage 697) and each stirred column's blending, for BL1
+	std::vector<double> ages_before; // (Stage 909) every edge's front's age as the step began, for FP1
+	std::vector<Thickened> thickened; // (Stage 909) and each front a landing thickened, for FP1
 	int64_t ticks = 0; // (Stage 444) the world's clock as the step ends, for SD2
 	std::vector<Pumped> pumped; // (Stage 101) and what each pump moved, for U1
 	std::vector<Conducted> conducted; // (Stage 110) and each circuit as it was solved, for J1 to J4

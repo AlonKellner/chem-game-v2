@@ -364,3 +364,27 @@ TEST_CASE("front: what trickles across a porous divider into the denser side lea
 	CHECK(v.sim->is_split(v.top));
 	CHECK(most <= 2);
 }
+
+TEST_CASE("front: FP1 holds every front's age, and fires on an age under nought, on an edge that keeps none and grown past the step (Stage 909)") {
+	Vessel v = two_thick();
+	run(v, 2);
+	const StepTrace good = v.sim->step();
+	const auto at = static_cast<size_t>(link(v, v.layers[0], v.top).index);
+	REQUIRE(good.ages_before.size() > at);
+	REQUIRE(check_FP1(builtin_species(), good).empty());
+	StepTrace under = good;
+	under.edges[at].age = -1.0;
+	const Violations fired = check_FP1(builtin_species(), under);
+	REQUIRE_FALSE(fired.empty());
+	CHECK(fired.front().rfind("FP1: ", 0) == 0);
+	StepTrace kind = good;
+	size_t other = 0; // the mouth's gas edge
+	while (kind.edges[other].column || kind.edges[other].side || kind.edges[other].tube >= 0) {
+		++other;
+	}
+	kind.edges[other].age = good.seconds;
+	CHECK_FALSE(check_FP1(builtin_species(), kind).empty());
+	StepTrace grown = good;
+	grown.edges[at].age = good.ages_before[at] + 3.0 * good.seconds;
+	CHECK_FALSE(check_FP1(builtin_species(), grown).empty());
+}

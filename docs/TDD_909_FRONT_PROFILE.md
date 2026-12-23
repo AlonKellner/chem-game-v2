@@ -99,16 +99,11 @@ the thicker neighbour of a steep step resolved the front in cells.
 
 ### The invariant (FP1) and the save
 
-- **FP1.** Per column gap, the trace records the age before and after, and a cause (aged, made, merged,
-  overturned, stirred, carried, settled, thickened). The check:
-  - every age is finite and ≥ 0;
-  - "aged" is before + dt exactly;
-  - "made", "overturned" and "stirred" are 0;
-  - "settled" is `SETTLED`;
-  - "thickened" grew;
-  - no species moves past the pair's resting state by more than a quantum.
-
-  It has a self-test on corrupted traces.
+- **FP1.** Every edge's age is finite and at least 0, and 0 but on a column, side, tube or aqueous edge. No step ages one
+  past its seconds: a column link's from the oldest of its column's as the step began or a landing thickened
+  (`StepTrace::ages_before`, `thickened`), another's from its own; an age of `SETTLED` or more is not held to this. Which link's age a link
+  carried is not told apart (no cause per gap is recorded), nor the pair's resting state checked. It has a self-test on
+  corrupted traces.
 - **The save.** `age` is already saved (since 112) and its schema regenerates. A save from before 909 loads its
   column links as `SETTLED`, so it goes on as before.
 
@@ -123,7 +118,7 @@ the thicker neighbour of a steep step resolved the front in cells.
 | 909.4 | The step-splitting removed; the pinned tests changed to the closed form | done |
 | 909.5 | The landing | done |
 | 909.6 | The readers: `profile`, `front_mm`, the optics | |
-| 909.7 | FP1, GAME_SPEC §6/§18/§20 | |
+| 909.7 | FP1, GAME_SPEC §6/§18/§20 | done |
 | 909.8 | `make records`; pace (battery back to its record); times | |
 
 ## What was found (909.0 to 909.5)

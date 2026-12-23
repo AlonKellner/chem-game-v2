@@ -535,6 +535,15 @@
 			"error": "The two media are taken as deep: a layer thinner than its front's profile exchanges as if it were not, its mean some 16 % short of a fine grid's at h^2/D (a 1 mm layer over 5 cm, test_front.cpp), 8 % at 4 h^2/D; the drive is the two layers' means, not their far faces; an ion's path is its own D's, not its salt's (a few % for an acid)"
 		},
 		{
+			"id": "bands_sharp",
+			"about": "picture",
+			"touches": [
+				"phase:aqueous"
+			],
+			"text": "(Stage 909) The bands of a layered vessel are drawn sharp at a front between two layers, until the next stage draws the front's profile",
+			"error": "A boundary is shown as a step where the matter lies as an error function about it, 2 sqrt(D t) wide: under a millimetre in the first ten minutes of a fresh front, some millimetres in hours"
+		},
+		{
 			"id": "vessel_side_side",
 			"about": "model",
 			"touches": [
