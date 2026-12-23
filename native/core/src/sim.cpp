@@ -5393,27 +5393,7 @@ Refusal Simulation::transfer(EdgeId edge, CellId from, std::span<const SpeciesAm
 	const Edge &e = world_.edges()[static_cast<size_t>(edge.index)];
 	thermal_valid_[static_cast<size_t>(e.a.index)] = 0;
 	thermal_valid_[static_cast<size_t>(e.b.index)] = 0;
-	const bool probe838 = world_.step() >= 631 && world_.step() <= 633 && (e.a.index == 46 || e.b.index == 46); // PROBE838
-	const auto probe838_say = [&](const char *when) {
-		const CellState &x = world_.snapshot_cell(CellId{ 46 });
-		const Thermal t = thermal_state(world_.species(), x, &world_.meta(CellId{ 46 }));
-		std::fprintf(stderr, "PROBE838 xfer %s step %lld process %d edge %d a %d b %d from %d energy %lld | cell 46 energy %lld T %.9g", when, static_cast<long long>(world_.step()), static_cast<int>(process_), edge.index, e.a.index, e.b.index, from.index, static_cast<long long>(energy.quanta), static_cast<long long>(x.energy), t.temperature);
-		for (size_t sp = x.amount.first(); sp < x.amount.size(); sp = x.amount.after(sp)) {
-			std::fprintf(stderr, " %s:%lld", std::string(world_.species().species(SpeciesId{ static_cast<int32_t>(sp) }).id).c_str(), static_cast<long long>(x.amount[sp]));
-		}
-		std::fprintf(stderr, " | moved");
-		for (const SpeciesAmount &d : amounts) {
-			std::fprintf(stderr, " %s:%lld", std::string(world_.species().species(d.species).id).c_str(), static_cast<long long>(d.amount.quanta));
-		}
-		std::fprintf(stderr, "\n");
-	};
-	if (probe838) {
-		probe838_say("before");
-	}
 	const Refusal refused = world_.transfer(edge, from, amounts, energy, sizes);
-	if (probe838) {
-		probe838_say("after");
-	}
 	if (refused == Refusal::None) { // the flows (§13.6), from a to b
 		const size_t at = static_cast<size_t>(edge.index) * PROCESSES + static_cast<size_t>(process_);
 		if (flows_.energy.size() <= at) {
@@ -6461,40 +6441,11 @@ void Simulation::run_processes() {
 	};
 	cost_lap(Cost::Begin);
 	if (world_.thermal()) {
-		static int probe838_shown = 0; // PROBE838
-		const auto probe838_bad = [&](int32_t c) {
-			const CellState &x = world_.snapshot_cell(CellId{ c });
-			if (!x.amount.any() || world_.meta(CellId{ c }).reservoir) {
-				return false;
-			}
-			const Thermal t = thermal_state(world_.species(), x, &world_.meta(CellId{ c }));
-			return t.defined && !(t.temperature > 0.0);
-		};
-		std::vector<char> probe838_was(static_cast<size_t>(world_.cell_count()), 0);
-		for (int32_t c = 0; c < world_.cell_count(); ++c) {
-			probe838_was[static_cast<size_t>(c)] = probe838_bad(c) ? 1 : 0;
-			if (probe838_was[static_cast<size_t>(c)] != 0 && probe838_shown < 6 && c == 46) {
-				++probe838_shown;
-				std::fprintf(stderr, "PROBE838 bad at the step's start %lld cell %d\n", static_cast<long long>(world_.step()), c);
-			}
-		}
-		int probe838_part = 0;
 		for (const StepPart &part : STEP_PARTS) {
 			process_ = part.books;
 			world_.own(part.part);
 			(this->*part.run)();
 			cost_lap(part.cost);
-			++probe838_part;
-			for (int32_t c = 0; c < world_.cell_count(); ++c) {
-				static std::vector<char> probe838_ever;
-				probe838_ever.resize(static_cast<size_t>(world_.cell_count()), 0);
-				if (probe838_was[static_cast<size_t>(c)] == 0 && probe838_ever[static_cast<size_t>(c)] == 0 && probe838_bad(c)) {
-					probe838_was[static_cast<size_t>(c)] = 1;
-					probe838_ever[static_cast<size_t>(c)] = 1;
-					const CellState &x = world_.snapshot_cell(CellId{ c });
-					std::fprintf(stderr, "PROBE838 bad after part %d step %lld cell %d energy %lld\n", probe838_part, static_cast<long long>(world_.step()), c, static_cast<long long>(x.energy));
-				}
-			}
 		}
 		world_.own(Process::None);
 		process_ = Process::Reaction;
@@ -6585,13 +6536,6 @@ void Simulation::step(StepTrace &trace) {
 		trace.conducted = conducted_; // (Stage 110)
 		trace.seconds = step_seconds_;
 		trace.ticks = world_.ticks(); // (Stage 444: the clock as it ends)
-	}
-	if (world_.thermal()) { // PROBE838: T3 at every step, its first
-		static int probe838_seen = 0;
-		if (probe838_seen < 2) {
-			const Violations t3 = check_T3(world_.species(), trace);
-			probe838_seen += t3.empty() ? 0 : 1;
-		}
 	}
 	if (checking_) {
 		const Violations violations = check_all(world_.species(), trace, equilibria_, &fast_by_);

@@ -165,33 +165,6 @@ void entropy_sums(const SpeciesTable &table, const StepTrace &trace, double &cha
 	}
 }
 
-// PROBE838 (to be removed): a cell's state and the step's entries on it
-void probe838_cell(const SpeciesTable &table, const StepTrace &trace, size_t c, const char *why) {
-	const CellMeta &m = trace.meta[c];
-	const Thermal tb = thermal_state(table, trace.before.cells[c], &m), ta = thermal_state(table, trace.after.cells[c], &m);
-	std::fprintf(stderr, "PROBE838 %s step %lld cell %zu volume %.9g sealed %d rigid %d column_volume %.9g tube %d energy %lld -> %lld T %.9g -> %.9g P %.9g -> %.9g\n", why, static_cast<long long>(trace.step), c, m.volume, m.sealed ? 1 : 0, m.rigid ? 1 : 0, m.column_volume, m.tube, static_cast<long long>(trace.before.cells[c].energy), static_cast<long long>(trace.after.cells[c].energy), tb.temperature, ta.temperature, tb.pressure, ta.pressure);
-	for (size_t sp = 0; sp < trace.after.cells[c].amount.size() || sp < trace.before.cells[c].amount.size(); ++sp) {
-		const int64_t a = sp < trace.after.cells[c].amount.size() ? trace.after.cells[c].amount[sp] : 0, b = sp < trace.before.cells[c].amount.size() ? trace.before.cells[c].amount[sp] : 0;
-		if (a != 0 || b != 0) {
-			std::fprintf(stderr, "PROBE838   %s %lld -> %lld\n", std::string(table.species(SpeciesId{ static_cast<int32_t>(sp) }).id).c_str(), static_cast<long long>(b), static_cast<long long>(a));
-		}
-	}
-	for (size_t i = 0; i < trace.ledger.size(); ++i) {
-		const LedgerEntry &e = trace.ledger[i];
-		if (static_cast<size_t>(e.from.index) == c || static_cast<size_t>(e.to.index) == c) {
-			std::fprintf(stderr, "PROBE838   entry %zu kind %d from %d to %d edge %d energy %lld", i, static_cast<int>(e.kind), e.from.index, e.to.index, e.edge.index, static_cast<long long>(e.energy.quanta));
-			if (e.edge.index >= 0 && static_cast<size_t>(e.edge.index) < trace.edges.size()) {
-				const Edge &pe = trace.edges[static_cast<size_t>(e.edge.index)];
-				std::fprintf(stderr, " [a %d b %d column %d deposit %g open %d]", pe.a.index, pe.b.index, pe.column ? 1 : 0, pe.deposit, pe.open ? 1 : 0);
-			}
-			for (const SpeciesAmount &d : e.delta) {
-				std::fprintf(stderr, " %s:%lld", std::string(table.species(d.species).id).c_str(), static_cast<long long>(d.amount.quanta));
-			}
-			std::fprintf(stderr, "\n");
-		}
-	}
-}
-
 // The step's start, to replay its ledger on: one copy a thread, its buffers kept from step to step, so a checked
 // step allocates nothing for it (Stage 68). Copy-assigned, so it is the start exactly.
 Snapshot &replay_of(const Snapshot &before) {
@@ -1157,67 +1130,6 @@ Violations check_T2(const SpeciesTable &table, const StepTrace &trace) {
 	if (!(change >= -tolerance)) {
 		char buffer[200];
 		std::snprintf(buffer, sizeof buffer, "T2: step %lld: the world's entropy fell by %.6g J/K (tolerance %.3g)", static_cast<long long>(trace.step), -change, tolerance);
-		for (size_t c = 0; c < trace.after.cells.size(); ++c) { // PROBE838
-			if (trace.before.cells[c] == trace.after.cells[c]) {
-				continue;
-			}
-			const Thermo tb = thermo_of(table, trace, trace.before, c);
-			const Thermo ta = thermo_of(table, trace, trace.after, c);
-			std::fprintf(stderr, "PROBE838 T2 cell %zu ds %.6g (ok %d %d)\n", c, (ta.s_ok ? ta.s : 0.0) - (tb.s_ok ? tb.s : 0.0), tb.s_ok ? 1 : 0, ta.s_ok ? 1 : 0);
-			probe838_cell(table, trace, c, "T2");
-		}
-		{ // PROBE838: each entry's change of entropy, replayed from the start, at the start's meta
-			Snapshot replay = trace.before;
-			const auto s_of = [&](size_t c) {
-				const auto &x = replay.cells[c];
-				if (std::all_of(x.amount.begin(), x.amount.end(), [](int64_t a) { return a == 0; }) && x.energy == 0) {
-					return 0.0;
-				}
-				const Thermo t = thermo_of(table, trace, replay, c);
-				return t.s_ok ? t.s : std::nan("");
-			};
-			double sum = 0.0;
-			for (size_t i = 0; i < trace.ledger.size(); ++i) {
-				const LedgerEntry &e = trace.ledger[i];
-				if (e.kind != LedgerEntry::Kind::Transfer && e.kind != LedgerEntry::Kind::Transform) {
-					std::fprintf(stderr, "PROBE838 ds entry %zu kind %d (not replayed)\n", i, static_cast<int>(e.kind));
-					continue;
-				}
-				const auto a = static_cast<size_t>(e.from.index);
-				const bool transfer = e.kind == LedgerEntry::Kind::Transfer;
-				const auto b = transfer ? static_cast<size_t>(e.to.index) : a;
-				const double s0 = s_of(a) + (transfer && b != a ? s_of(b) : 0.0);
-				for (const SpeciesAmount &d : e.delta) {
-					const auto sp = static_cast<size_t>(d.species.index);
-					if (transfer) {
-						replay.cells[a].amount[sp] = wrap_add(replay.cells[a].amount[sp], -d.amount.quanta);
-						replay.cells[b].amount[sp] = wrap_add(replay.cells[b].amount[sp], d.amount.quanta);
-					} else {
-						replay.cells[a].amount[sp] = wrap_add(replay.cells[a].amount[sp], d.amount.quanta);
-					}
-				}
-				if (transfer) {
-					replay.cells[a].energy = wrap_add(replay.cells[a].energy, -e.energy.quanta);
-					replay.cells[b].energy = wrap_add(replay.cells[b].energy, e.energy.quanta);
-				}
-				const double s1 = s_of(a) + (transfer && b != a ? s_of(b) : 0.0);
-				sum += s1 - s0;
-				if (!(std::fabs(s1 - s0) < 1e-9)) {
-					std::fprintf(stderr, "PROBE838 ds entry %zu kind %d from %zu to %zu ds %.6g\n", i, static_cast<int>(e.kind), a, b, s1 - s0);
-				}
-			}
-			double end = 0.0;
-			for (size_t c = 0; c < replay.cells.size(); ++c) {
-				if (!(replay.cells[c] == trace.after.cells[c])) {
-					std::fprintf(stderr, "PROBE838 ds cell %zu replay differs from after\n", c);
-				}
-				if (!(trace.before.cells[c] == trace.after.cells[c])) {
-					const Thermo ta = thermo_of(table, trace, trace.after, c);
-					end += (ta.s_ok ? ta.s : 0.0) - s_of(c);
-				}
-			}
-			std::fprintf(stderr, "PROBE838 ds entries sum %.6g; after against the replay at the start's meta %.6g; change %.6g\n", sum, end, change);
-		}
 		out.push_back(buffer);
 	}
 	return out;
@@ -1257,7 +1169,6 @@ Violations check_T3(const SpeciesTable &table, const StepTrace &trace) {
 					static_cast<long long>(trace.step), static_cast<long long>(c)));
 		} else if (!(t.temperature > 0.0)) {
 			out.push_back(text("T3: step %lld: cell %lld is not above 0 K", static_cast<long long>(trace.step), static_cast<long long>(c)));
-			probe838_cell(table, trace, c, "T3"); // PROBE838
 		}
 	}
 	return out;
