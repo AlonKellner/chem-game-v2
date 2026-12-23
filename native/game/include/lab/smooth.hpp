@@ -190,6 +190,7 @@ struct SmoothReport {
 	int unplaced = 0; // and frames that could not be played again from before them (counted in `unresolved` too)
 	std::vector<std::pair<double, double>> unresolved_at; // each one's screen seconds and length
 	int64_t frames = 0, refined = 0; // frames walked, and of them the halvings' own
+	int64_t again = 0; // (Stage 973) pieces halved among pictures played for other tiles of their frame
 	int64_t large = 0; // walked frames that moved the picture by much
 	int64_t left = 0; // pieces not halved further, a violation found in their frame already: a frame holds one
 	int64_t alike = 0; // (Stage 529) frames that moved it by much and were taken for more of one found (SmoothFound::alike)
