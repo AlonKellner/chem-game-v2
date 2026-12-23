@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1009.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1009.10 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -746,7 +746,9 @@ reactions to the step, gas activities, affinity and the affinity factor.
   state, within the extremes it began with (Stage 100: a sealed cell, whose energy is no straight line in its
   temperature; Stage 155: every cell, within half of T1's slack, as a thin layer the circuit has heated with the gas its
   electrode made; Stage 419: a sealed cell within half of T1's quanta, its heat rounded to whole ones, so a speck sealed
-  over a thermometer's mercury, a few quanta of its vapour at 9 K a quantum, runs none of its network short). (Stage 178, `docs/TDD_178_HEAT_FORETOLD.md`) **A cell at a boil keeps its temperature as heat
+  over a thermometer's mercury, a few quanta of its vapour at 9 K a quantum, runs none of its network short).
+  (Stage 1016) It begins from each cell as the step's circuits left it, their heat and matter in it.
+  (Stage 178, `docs/TDD_178_HEAT_FORETOLD.md`) **A cell at a boil keeps its temperature as heat
   comes, and the solve takes it so.** As a step begins each cell's share of the last step's conducted heat that its
   fast equilibria hid is found from that step's own flows (a boil's, an evaporation's, a condensing's: taken the
   same way as the heat, and no more than came; a save holds the flows, so a loaded lab foretells as the saved one
@@ -2705,6 +2707,8 @@ at PHREEQC's measured constant: 0.1 mol/kg of the acid holds 0.073 mol/kg of bis
 - **The indicators** are weak acids whose forms absorb as measured (their spectra read from published plots):
   phenolphthalein colourless to pH 8, pink above 9.5; bromothymol blue yellow, green near 7, blue; methyl red red to
   yellow about 5. Each is a trace beside what it reads, and in pure water a trace of it is itself the acid.
+- **Bromine and chlorine water** (Stage 898, `docs/TDD_898_BROMINE_AND_CHLORINE_WATER.md`): each dissolves by Henry's law and reacts with water to HOX, H⁺ and X⁻; bromine binds bromide as Br₃⁻
+  and Br₅⁻; chlorine displaces bromine, and bromine iodine. Fast equilibria by the NBS tables, coloured by measured spectra.
 - **A salt dissolves at transport's pace and saturates its solution at its measured solubility** (NaCl 6.16 mol/kg,
   KCl 4.77, NaHCO₃ 1.22, the decahydrate 2.79, KHP 0.558 at 25 C).
 - **H⁺'s heat capacity** is on the ions' footing (−216.35 J/K mol, the shift every ion's has from NBS's): water's
@@ -6396,6 +6400,13 @@ cabinet, unlimited). Items:
   - It changes nothing in the world: it carries no heat (§20 `rack_carries_no_heat`), and what it holds stands on the
     bench (its foot plate is not under it). It is in the report (each place and what it holds) and saved; its places
     are digested (what holds what is the lab's state).
+- **black card** (Stage 945; `docs/TDD_945_BLACK_CARD.md`; the inbox, question 609 A): a black matte card on a foot,
+  `black_card` in the supplies, with six places before it as a rack has (`load {black_card, item, place?}`, `unload`,
+  held and let go by the rack's rules; a tube up to the rack's hole across). It is 6 squares wide and 5 tall (20.4 by
+  17 cm, a test tube's height). **The card is a body of the optical pass**: an opaque slab of the surface `black_card`
+  (a flat black paint's measured reflectance, 0.047: `docs/DATA_SOURCES.md` "A black card") behind what stands before
+  it (a depth farther from the eye than its tubes' axes, and given to the scene before them), its foot's rail under
+  them. So a faint white precipitate in a tube on it shows against black. Nothing is painted on the room's wall.
 - **centrifuge** (Stage 468, T-SEP-3; `docs/TDD_468_BENCH_CENTRIFUGE.md`): a bench centrifuge, a Hettich ROTOFIX 32 A
   with its swing-out rotor 1619 (`data/centrifuges.json`, from the maker's operating instructions and data sheet: six
   places for 15 and 50 mL conical tubes, 500 to 4000 rpm in steps of 100, 2701 × g at its tubes' tip, 151 mm from
@@ -9885,7 +9896,14 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
   never sped up); each vessel's rates move to the frame's over 0.1 s, so nothing heard changes at once (SM1's rule for
   the picture); paused, the sound glides to silence as the picture stands.
 - **Placed by the bench**: each vessel panned by its footprint's middle, the bench's left end to its right, at equal
-  power. The listener 0.5 m from the bench; 0.1 Pa written as full scale at full volume.
+  power. The listener 0.5 m from the bench; 0.1 Pa written as full scale at full volume. (Stage 948) On the screen,
+  heard by two ears instead (below).
+- **Two ears at the cursor** (Stage 948, `docs/TDD_948_TWO_EARS.md`): the listener stands in the room 2 m in front of the
+  bench, at the cursor's place across it and its height (the bench's middle while the cursor is off it), its ears
+  0.15 m apart. Each source (a vessel by its footprint's middle; a burner under a vessel by that vessel's) is heard by
+  each ear at its own distance (pressure as 0.5 m over it), late by its distance over the speed of sound, the far ear
+  shadowed by a sphere's head (Brown and Duda); the room's reverberation 0.6 s behind it all. Moving the cursor moves
+  the ears, gliding, never a step; nothing sounding, the room dies to exact silence (AU1).
 - **The player's volume and mute**: one volume (chem-settings/1 `volume`, 0 to 1, default 0.5; its gain the square)
   stepped a tenth by the settings' − and +, and mute (`mute`; the settings' button, or **M** on the keyboard), both
   kept between runs; the gain moves to them over 0.03 s.
@@ -10441,6 +10459,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | The indicators' ionisation has no heat (none read) and phenolphthalein does not fade in strong base (Stage 64) | Their colours do not move with temperature; phenolphthalein in 1 mol/kg NaOH stays pink, where a real one fades over minutes |
 | The salts grow at copper sulfate's pentahydrate's rate (Stage 64, a stand-in); sodium acetate's trihydrate and the phosphates' hydrates are not in the tables | A solution boiled down or cooled crystallises them at a rate no measurement gave; saturated sodium acetate comes out anhydrous |
 | Ammonia and carbon dioxide at Henry's equilibrium with the gas in their cell (Stage 64) | An open vessel's headspace trades with the room at its mouth (Stage 50); what is dissolved meets the headspace at once, where a real surface takes minutes |
+| Bromine's and chlorine's reactions in water are at their balance at once, and there is no liquid bromine; BrCl, Cl3-, chlorate and bromate, and the light that slowly turns chlorine water to acid and oxygen, are left out (Stage 898) | Chlorine takes a few hundredths of a second to react with water at 25 C, longer in the cold; bromine past its solubility, 34 g/L, stays dissolved here; bleach kept hot, or bromine in base, would go on to chlorate and bromate; bromine's solubility in 1 mol/L of bromide is 8 % low |
 | Oxygen dissolves at Henry's equilibrium with the gas in its cell (Stage 830); no salt lowers it, nitrogen does not dissolve, and what is dissolved oxidises nothing yet but by the listed reactions | In sea water (35 g/kg of salt) a fifth less oxygen dissolves at 25 °C; water met by air takes hours to fill where it stands still, and minutes stirred, where the game's surface fills at once; warmed water gives off no bubbles of air's nitrogen |
 | Iron rusts all over at one rate, set by one measurement on steel in still aerated salt water at 23 °C (Stage 890): first order in dissolved oxygen, no change with temperature or salt, no pits, no passive film, and no rust layer slowing it | The measured rate spans 7.6 to 10 µA/cm², its middle taken. Oxygen's way to the metal stands in series with it, so the whole rate is below the measured one, by half where the two are equal. Fresh iron rusts faster than one months old; warm water's rate is not known here |
 | Iron(II) is oxidised by oxygen as the sum over Fe2+, FeOH+, dissolved Fe(OH)2, Fe(CO3)2 2- and Fe(CO3)(OH)-, by one set of constants for micromolar iron at an ionic strength of 0.1 (Stage 890); the iron that carbonate and chloride hold in slower forms is counted as free, and the superoxide and peroxide made on the way, and rust's own speeding of it are left out | Three published sets differ by up to 70 times in the constant for dissolved Fe(OH)2. Under pH 7, iron at nanomolar levels goes up to a hundred times faster than here; strong salt slows it several times more than here. Held to six measured points it is within a factor of 3 at five: 0.4 to 1.2 of the rate in salt water with 2 mM of bicarbonate (pH 7.4 to 8.05) and 0.85 in almost pure water at pH 8; there at pH 7 it is 8 times too slow, no cause known |
