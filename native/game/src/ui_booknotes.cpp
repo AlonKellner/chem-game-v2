@@ -374,6 +374,16 @@ auto Ui::Impl::hud_hover_follow(float x, float y) -> void {
 			return;
 		}
 	}
+	// (on a card shown, or within reach of it: the card's own item kept, never what stands behind the card)
+	for (const auto &[k, r] : hud_cards) {
+		if (Rect{ r.x - 12.0f, r.y - 12.0f, r.w + 24.0f, r.h + 24.0f }.has(x, y)) {
+			const std::vector<int> chosen = focus_chosen();
+			if (chosen.empty() || chosen.front() != k) {
+				hud_hover = k;
+			}
+			return;
+		}
+	}
 	const int at = item_at(x, y);
 	if (at >= 0 && at < supply_base) {
 		hud_hover = at;
