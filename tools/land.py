@@ -1474,6 +1474,8 @@ def main_pace(moved=None, state=None, entry=None, base=None):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import main_holds
     paces = (state if state is not None else main_holds.read("holds.json", {})).get("paces") or []
+    if not paces:  # (none kept, as on a runner, which has no main either: git is not asked)
+        return None
     base = base or out("merge-base", "HEAD", "main")
 
     def differs(a, b):  # (a tip this clone lacks tells nothing: taken as another)
@@ -2086,10 +2088,10 @@ def self_test_1023():
             tool, ran = os.path.join(d, "tool"), []
             open(tool, "w").write("a")
             run = lambda argv: ran.append(argv[2]) or 0
-            assert pace_held(["native/game/src/kc.cpp"], run, True, tool, os.path.join(d, "m1")) and "pace-hold" in ran
+            assert pace_held(["native/game/src/kc.cpp"], run, True, tool, os.path.join(d, "m1"), lambda: None) and "pace-hold" in ran
             ran.clear()
             LAND_PACE_BRANCH = "0"
-            assert pace_held(["native/game/src/kc.cpp"], run, True, tool, os.path.join(d, "m2")) and not ran
+            assert pace_held(["native/game/src/kc.cpp"], run, True, tool, os.path.join(d, "m2"), lambda: None) and not ran
     finally:
         LAND_PACE_BRANCH = saved_b
         if saved is not None:
@@ -2113,7 +2115,7 @@ def self_test_676():
 
         def held(files, mac=True):
             ran.clear()
-            return pace_held(files, lambda argv: ran.append(argv[2]) or codes.get(argv[2], 0), mac, tool, mark)
+            return pace_held(files, lambda argv: ran.append(argv[2]) or codes.get(argv[2], 0), mac, tool, mark, lambda: None)
         kernel = ["native/core/src/sim.cpp"]
         with contextlib.redirect_stdout(io.StringIO()) as said:
             assert held(["tools/x.py"]) and held(kernel, mac=False) and not ran
@@ -2140,6 +2142,7 @@ def self_test_1074():
         assert ask(like=()) is None, "another main merged than those measured"
         assert ask(like=("s1", "s2"))["sha"] == "s2", "the newest alike"
         assert ask(st={}) is None, "main never measured"
+        assert main_pace(state={}) is None, "and git not asked: a runner has no main"
         os.environ["LAND_PACE_BESIDE"] = "0"
         assert ask() is None, "off"
     finally:
