@@ -13,3 +13,6 @@ jobs of 359 s and 440 s (runs 51265288382, 51265547738). A shape takes as long a
 
 Held to the code before it: 253 patterns match the same values, and a registry corrupted four ways gives the same 18 errors.
 On this Mac the self-test takes 8 s (118 s), the check itself 0.35 s of CPU (6.3 s).
+
+On the runner, in this stage's own gate (run 51272955441, passed): the two shapes took 128 s. What is longest now is
+`slots.py --self-test` (60 s on this Mac), which waits in real time on purpose.
