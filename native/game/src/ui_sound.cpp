@@ -243,7 +243,7 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 					strike(static_cast<int>(i), d.burst_pa_s, d.contact_glass_s, 1.0);
 				}
 				if (view.events[e].rfind("the " + view.items[i].id + " cracked", 0) == 0) {
-					sound_cracks[view.items[i].id] = -1; // (Stage 894) heard below, where it cracked
+					sound_cracks[view.items[i].id] = { -1.0, 0 }; // (Stage 894) heard below, where it cracked
 				}
 			}
 		}
@@ -268,16 +268,20 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		if (heard == sound_cracks.end()) {
 			continue;
 		}
-		const int ticks = static_cast<int>(std::floor(std::clamp(v.crack_grown, 0.0, 1.0) * d.crack_ticks + 1e-9));
-		if (heard->second < 0) { // (its crack's event this frame)
+		auto &[since, done] = heard->second;
+		if (since < 0.0) { // (its crack's event this frame)
 			strike(static_cast<int>(i), pa_s, d.contact_glass_s, at);
 			out.pops.push_back(sound::Pop{ v.id, d.crack_click_pa, d.crack_click_s });
-			heard->second = 0;
+			since = clock;
 		}
-		for (int t = heard->second; t < std::min(ticks, d.crack_ticks); ++t) {
+		// its ticks spread over its growth on the screen's clock (as its picture's crack grows, however fast the lab runs),
+		// the first a tick's spacing after its crack
+		const double grown = shock::crack().grows_s > 0.0 ? (clock - since) / shock::crack().grows_s : 1.0;
+		const int ticks = std::min(static_cast<int>(std::floor(std::clamp(grown, 0.0, 1.0) * d.crack_ticks + 1e-9)), d.crack_ticks);
+		for (; done < ticks; ++done) {
 			strike(static_cast<int>(i), pa_s * d.crack_tick, d.contact_glass_s, at);
+			out.pops.push_back(sound::Pop{ v.id, d.crack_click_pa * d.crack_tick, d.crack_click_s });
 		}
-		heard->second = std::max(heard->second, ticks);
 	}
 	for (size_t i = 0; i < count; ++i) {
 		if (sounds[i] != 0) {

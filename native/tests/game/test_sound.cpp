@@ -739,7 +739,6 @@ TEST_CASE("sound: glass that cracks is heard: a click and its wall struck where 
 		}
 		REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "water", "to": "hot", "all": true})", why), why);
 		std::vector<double> levels;
-		std::ostringstream grown;
 		crack_frame = -1;
 		for (int k = 0; k < 120; ++k) {
 			ui->frame(1.0 / 60.0);
@@ -749,17 +748,13 @@ TEST_CASE("sound: glass that cracks is heard: a click and its wall struck where 
 				if (i.id == "hot" && i.cracked && crack_frame < 0) {
 					crack_frame = k;
 				}
-				if (i.id == "hot" && i.cracked && k < 30) {
-					grown << " " << i.crack_grown;
-				}
 			}
 		}
-		MESSAGE("its crack grown, frame by frame:" << grown.str());
 		std::ostringstream said;
 		for (size_t k = 0; k < 30 && k < levels.size(); ++k) {
 			said << " " << 20.0 * std::log10(std::max(levels[k], 1e-12));
 		}
-		MESSAGE("its levels, dBFS:" << said.str());
+		MESSAGE("its levels, frame by frame, dBFS:" << said.str());
 		return levels;
 	};
 	int cracked_at = -1, whole_at = -1;
