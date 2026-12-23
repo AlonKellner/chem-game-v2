@@ -379,6 +379,11 @@ struct Item : Air {
 	// of its rings and each cell of that one's column, set each step by what of the ring faces what of the cell
 	int stands_in = -1;
 	std::vector<Contact> facing;
+	// (Stage 900, GAME_SPEC §6 "A membrane between two vessels") its mouth tied over with a membrane (data/walls.json's
+	// `membranes`; "": none), and, standing in another, its base this far over that one's inside floor, cm (0: on it). A
+	// tied vessel standing in another's liquid is its mouth there (set_mouths)
+	std::string membrane;
+	double lift_cm = 0.0;
 	// (Stage 591, GAME_SPEC §6 "The wall") its wall's profile as last worked out (s from its floor's top, `profile_from` cm
 	// over its base): what its deposits, its drawing and its readings take its glass's temperature by height from (not
 	// saved: worked out again from its cells)
@@ -1717,6 +1722,13 @@ struct Lab::Impl {
 	bool set_pumping(Item &jar, bool on);
 
 	void leave_bath(int inner);
+	// (Stage 900, GAME_SPEC §6 "A membrane between two vessels") each tied vessel standing in another as its mouth in that one's
+	// liquid (Simulation::tie_mouth), tied again where anything changed, untied where it left; and a refusal of what a tied
+	// vessel is not done to (a divider, a cap, a pour)
+	void set_mouths();
+	bool refuse_tied(const Item &x, std::string &why) const;
+	// (Stage 900) how far over the outer's inside floor a vessel standing in it stands, cm (0: on it)
+	double lift_of(const Item &x) const { return x.stands_in >= 0 && x.lift_cm > 0.0 ? x.lift_cm : 0.0; }
 	// A vessel's wall as rings (GAME_SPEC §6, Stage 53): each step, the conductance between each ring and each cell of
 	// its column is what the ring touches of that cell (the height of the cell's liquid, or of the gas over the
 	// liquid, along the ring) times how fast heat crosses there: natural convection on a vertical wall into the
@@ -2041,7 +2053,7 @@ struct Lab::Impl {
 	mutable std::vector<std::vector<int32_t>> below_of; // each cell's lowers along the open column edges
 	// (Stage 132) each vessel's shape less what stands in it, kept by the glass it is and the glass of what stands in it
 	// (the walls, the facings and the stems asked it three times a step: a fifth of a thermometer's step)
-	mutable std::map<int, std::pair<std::vector<const glass::Vessel *>, Shape>> shaped_with;
+	mutable std::map<int, std::pair<std::pair<std::vector<const glass::Vessel *>, std::vector<double>>, Shape>> shaped_with; // (Stage 900: and their lifts)
 	// (Stage 112) each column under a vessel's cell, from the top down: one, or a split vessel's left and right
 	std::vector<std::vector<CellId>> chains_of(const Item &x) const;
 	// every layer under it, each column's from the top down, the left's first
@@ -2470,6 +2482,7 @@ struct Lab::Impl {
 	bool cmd_stir(const json &c, std::string &why);
 	bool cmd_shake(const json &c, std::string &why); // (Stage 560)
 	bool cmd_divider(const json &c, std::string &why);
+	bool cmd_tie(const json &c, std::string &why); // (Stage 900) `tie`, `untie`
 	bool cmd_hold(const json &c, std::string &why);
 	bool cmd_unpour(const json &c, std::string &why);
 	bool cmd_cap(const json &c, std::string &why);
