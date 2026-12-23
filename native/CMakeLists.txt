@@ -86,6 +86,20 @@ if(CHEM_SANITIZE)
     add_compile_definitions(CHEM_SANITIZED=1) # costs are measured there, not bounded
     add_link_options(-fsanitize=${CHEM_SANITIZE})
 endif()
+# (Stage 761) A build-time generator runs unsanitized in a sanitizers' tree: what it makes is kept by its inputs (the same
+# bits on every machine, Stage 257), the lab's own code is sanitized where the tests run it, and a flame rung solved under
+# the sanitizers took hours (remote run 51063197151: cancelled at 90 min, after 85 min of chem_flamegen)
+function(chem_unsanitized target)
+    if(CHEM_SANITIZE)
+        foreach(prop COMPILE_OPTIONS LINK_OPTIONS)
+            get_target_property(opts ${target} ${prop})
+            if(opts)
+                list(FILTER opts EXCLUDE REGEX "^-fsanitize=|^-fno-omit-frame-pointer$")
+                set_target_properties(${target} PROPERTIES ${prop} "${opts}")
+            endif()
+        endforeach()
+    endif()
+endfunction()
 
 # (Stage 118) The coverage tree (native/build-cov; tools/impact.py, make impact-map): every entry's reach, the sources
 # it ran and the data it read, so the result cache keys an entry by what it reached (docs/WORKFLOW.md)
@@ -288,6 +302,7 @@ else()
     target_compile_definitions(chem_glassgen PRIVATE CHEM_GLASSGEN=1)
     set_target_properties(chem_glassgen PROPERTIES POSITION_INDEPENDENT_CODE ON) # (compiled as chem_lab's)
     chem_apply_flags(chem_glassgen)
+    chem_unsanitized(chem_glassgen)
 endif()
 set(CHEM_GLASSWARE_BUILT "${CHEM_GEN_DIR}/lab_include/lab/glassware_built.inc")
 add_custom_command(
@@ -312,6 +327,7 @@ else()
     find_package(Threads REQUIRED)
     target_link_libraries(chem_flamegen PRIVATE Threads::Threads)
     chem_apply_flags(chem_flamegen)
+    chem_unsanitized(chem_flamegen)
 endif()
 set(CHEM_FLAME_FIELD_BUILT "${CHEM_GEN_DIR}/lab_include/lab/flame_field_built.inc")
 # (Stage 354) The solve is the build's longest step on a runner (10 to 13 minutes of 4 cores): (Stage 481,
@@ -802,6 +818,11 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME pass_limits COMMAND bash ${CHEM_REPO_ROOT}/tools/test_pass_limits.sh "$<TARGET_FILE:chem_tool>")
     set_tests_properties(pass_limits PROPERTIES PROCESSORS 3)
     set_property(TEST pass_limits APPEND PROPERTY LABELS "reads:tools/test_pass_limits.sh" "reads:data")
+    # (Stage 702) a coloured liquid's surface seen from below, under the game's ray limits, is not a stripe of yellow: a
+    # ray cut at a limit takes its turn and its chord through the liquid (docs/TDD_702_THE_MENISCUS_STRIPE.md)
+    add_test(NAME meniscus_stripe COMMAND bash ${CHEM_REPO_ROOT}/tools/test_meniscus_stripe.sh "$<TARGET_FILE:chem_tool>")
+    set_tests_properties(meniscus_stripe PROPERTIES PROCESSORS 2)
+    set_property(TEST meniscus_stripe APPEND PROPERTY LABELS "reads:tools/test_meniscus_stripe.sh" "reads:data")
     add_test(NAME chem_tool_study_cooling COMMAND chem_tool study cooling)
     add_test(NAME chem_tool_study_decomposition COMMAND chem_tool study decomposition)
     add_test(NAME chem_tool_study_balloon COMMAND chem_tool study balloon)
@@ -1152,6 +1173,8 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME stuck_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/stuck.py --self-test)
     # (Stage 709) tools/usage.py: the week's use of the plan by session, from the sessions' transcripts
     add_test(NAME usage_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/usage.py --self-test)
+    # (Stage 849) tools/errors.py: the ledger of what is red, stuck or wasting: every kind fires on its signal alone
+    add_test(NAME errors_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/errors.py --self-test)
     # (Stage 686) the game kept open between a session's shell calls, played by text
     add_test(NAME play_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/play.py --self-test)
     # (Stage 688) a model plays as a beginner (by hand only): its tool, its limits and what it may know, with no model

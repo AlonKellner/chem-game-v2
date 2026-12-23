@@ -602,7 +602,9 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 			more.push_back(flow_law.zukoski_from);
 			more.insert(more.end(), flow_law.zukoski.begin(), flow_law.zukoski.end());
 			more.insert(more.end(), flow_law.tension.begin(), flow_law.tension.end());
-			const int groups[] = { 13, -1, 4, -1, -1, 20, 4 };
+			more.push_back(flow_law.blend); // (Stage 697)
+			more.push_back(flow_law.blend_homogeneity);
+			const int groups[] = { 13, -1, 4, -1, -1, 20, 4, -1, -1 };
 			size_t at = 0;
 			for (const int group : groups) {
 				flow << (group > 0 ? ", { { " : ", ");
