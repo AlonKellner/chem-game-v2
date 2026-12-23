@@ -105,7 +105,7 @@ effect, a bottle of iron(II) sulfate a little more acid: oxygen makes iron(III) 
 | `metal_unknown` | 1 | step 12: Iron comes out, iron_sulfate pH | 5.708 → 5.649 | 5.9 |
 | `activity_series` | 7 | step 7: What comes out, iron_sulfate pH; tube d2's, filled from it, alike | 5.719 → 5.687 | 3.1 |
 
-In `activity_series` it is 4.7 ug of the hydroxide by step 4. These bottles are near 1 mol/L of iron, far past the micromolar iron the
+In `activity_series` it is 4.7 ug of the hydroxide by step 4, in `metal_unknown` 9.6 ug by step 12. These bottles are near 1 mol/L of iron, far past the micromolar iron the
 constants were measured with: the law is stretched there, its error unknown.
 
 The step's limit for a dissolved gas (Stage 830) holds only where something there could take it: `capillary` keeps Stage 830's 375 steps.
