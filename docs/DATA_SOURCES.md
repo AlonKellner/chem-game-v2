@@ -5488,3 +5488,15 @@ are calibrated, not measured. It sets no air under 0.5 m/s: a smooth jet entrain
 stream is rougher, so it starts lower. The air goes into bubbles 0.25 to 2.5 mm in radius, drawn by a power law of
 exponent 2.5, and each rings as §"Minnaert" says. A drop landing makes a bubble of half its radius in six drops of
 ten. Pumphrey and Elmore's regular entrainment is narrower than this; it is set by ear.
+
+## Bromine and chlorine water (Stage 898)
+
+- **Every species' enthalpy and entropy**: the NBS tables (Wagman et al. 1982), read off the scan: Cl2(g), Cl2(ao), ClO⁻ p. 2-47, HClO p. 2-48, Br⁻, Br2(g), Br2(ao), Br3⁻, BrO⁻
+  p. 2-50, HBrO p. 2-51. One set: each constant (Henry's, the hydrolyses, the acids', tribromide's, the displacements') follows from it.
+- Heat capacities and volumes: OBIGT, an ion's heat capacity on the model's footing (Cp − 216.35 z). Not in it: Br2(aq)'s, and Cl2(aq)'s volume (0, a
+  placeholder): each its liquid's own, estimated.
+- Diffusion in air: Fuller, Schettler and Giddings's method, estimated. Bromide's Pitzer terms with H⁺, Na⁺ and K⁺: PHREEQC v3 pitzer.dat.
+- **Colours**: bromine by Kerenskaya et al. 2006's plot, scaled to 175 at 390 nm (Kumar and Margerum 1987); chlorine by Fergusson et al. 1936 to 416 nm, then the
+  gas's fall; tribromide from three points alone, estimated.
+- **Checks**: chlorine's solubility, IUPAC Solubility Data Series 12 (1983), p. 333 (recommended, ±2 %) and pp. 342-343 (Whitney and Vivian 1941);
+  bromine in KBr, Seidell 1919, p. 159 (Boericke 1905, Worley 1905). The NBS set may rest partly on such work: not shown independent.
