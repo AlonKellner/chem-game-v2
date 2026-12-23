@@ -237,7 +237,8 @@ TEST_CASE("a membrane's crossing, pinned: a split vessel's every quantum after 4
 	Riser c = tube(membrane(1e-9, 0.0, 0.0), 35.0, 3.5e-4, 15.0, 1.5e-4);
 	run(c, 400, 400);
 	MESSAGE("pinned: " << folded(a) << " " << folded(b) << " " << folded(c));
-	CHECK(folded(a) == 7556583131793973057ull);
-	CHECK(folded(b) == 8024334341373395047ull);
+	// (main at 8439e7232, Stage 850's neutral activities in: the same bits with and without this stage's membrane.cpp, run 2026-12-23)
+	CHECK(folded(a) == 16768116745455686852ull);
+	CHECK(folded(b) == 7993839227395172918ull);
 	CHECK(folded(c) == 13800877074852068631ull);
 }
