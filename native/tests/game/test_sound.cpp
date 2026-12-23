@@ -1005,7 +1005,11 @@ TEST_CASE("sound: at a person's pace, zoomed in on a roaring burner's beaker: he
 	for (size_t i = 1; i < frames.size(); ++i) {
 		most = std::max(most, std::abs(frames[i] - frames[i - 1]));
 	}
-	MESSAGE("the most a frame's level moved from the last's: " << most << " dB");
+	std::ostringstream each;
+	for (const double l : frames) {
+		each << " " << std::round(l * 10.0) / 10.0;
+	}
+	MESSAGE("the most a frame's level moved from the last's: " << most << " dB; every frame's:" << each.str());
 	CHECK(most < 2.0); // (SM1: the ears glide there, no step heard)
 }
 
