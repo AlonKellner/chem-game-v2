@@ -8,6 +8,9 @@
   cited or on `data/references_todo.json`, which only shrinks (763 left).
 - `data/CREDITS.md` gains a References section (`tools/credits.py`); `make efficiency` shows the count left to migrate;
   `CITATION.cff` says how to cite the game.
+- New sources.json entries cite their works from the start (`"refs"`; docs/WORKFLOW.md). Entries from stages made
+  before this one, still queued, WARN, naming their stage, until 2026-12-26 01:00 UTC, and fail after it (the inbox and
+  Watch, the user's warn-don't-refuse rule). Stage 881's foam entry cites Thakore et al. 2021.
 
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 

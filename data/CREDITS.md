@@ -582,4 +582,5 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 (Written from `references.json`: each work a data/sources.json entry cites by id.)
 
 - [iso1998borosilicate] International Organization for Standardization (1998). Borosilicate glass 3.3 — Properties (ISO 3585:1998).
+- [thakore2021foam] Thakore; et al. (2021). High temperature stability of aqueous foams for potential application in enhanced geothermal system (EGS) (SGP-TR-218). Proceedings, 46th Workshop on Geothermal Reservoir Engineering. Stanford University. https://pangea.stanford.edu/ERE/db/GeoConf/papers/SGW/2021/Thakore.pdf
 - [wagman1982nbs] Wagman, D. D.; et al. (1982). The NBS tables of chemical thermodynamic properties: selected values for inorganic and C1 and C2 organic substances in SI units. Journal of Physical and Chemical Reference Data 11(Suppl. 2). https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf

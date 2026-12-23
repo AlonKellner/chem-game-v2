@@ -21,6 +21,7 @@ not-yet-migrated list: it may shrink, never grow (a key main's list lacks is ref
                              its "refs" written into sources.json as its lines stand, its key off the todo list
   references.py --self-test  each rule fires on a corrupted registry
 """
+import datetime
 import json
 import os
 import re
@@ -37,6 +38,7 @@ ACCESS = ("open copy", "archive.org mirror", "abstract only", "second-hand", "ma
 ID = re.compile(r"^[a-z][a-z0-9]*[0-9]{4}[a-z0-9]*$")
 DOI = re.compile(r"^10\.\d{4,9}/\S+$")
 CITE = re.compile(r"\[@([a-z][a-z0-9]*[0-9]{4}[a-z0-9]*)\]")  # (an id's own form: `[@id]` in prose is no citation)
+GRACE_UNTIL = "2026-12-26T01:00:00Z"  # (the inbox, Watch's A: stages made before this check warn until then, then fail)
 CITED_IN = ("docs", "native", "tools", "engines/godot/scripts")
 TEXT = (".md", ".cpp", ".hpp", ".py", ".gd", ".glsl")
 
@@ -99,8 +101,20 @@ def whole(item):
     return said
 
 
-def problems(refs, sources, todo, text_cites, main_todo=None):
-    """Every rule's failures ([] when all hold)."""
+def stage_of(entry):
+    """The stage an entry's text names first ("(Stage N)"), or None."""
+    m = re.search(r"Stage ([0-9]+)", json.dumps(entry, ensure_ascii=False))
+    return m[1] if m else None
+
+
+def in_grace(now=None):
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    return now < datetime.datetime.fromisoformat(GRACE_UNTIL.replace("Z", "+00:00"))
+
+
+def problems(refs, sources, todo, text_cites, main_todo=None, warned=None, grace=False):
+    """Every rule's failures ([] when all hold). An entry with no refs and not on the todo list goes to WARNED instead
+    while GRACE holds (the stages made before this check: they cite after it, by GRACE_UNTIL)."""
     said = []
     items = refs.get("references", [])
     ids = [i.get("id") for i in items]
@@ -125,7 +139,11 @@ def problems(refs, sources, todo, text_cites, main_todo=None):
             if k in todo_keys:
                 said.append(f"todo: {k} has refs now: take it off data/references_todo.json")
         elif k not in todo_keys:
-            said.append(f"sources.json {k}: no refs (the works it names by id; [] where it names none)")
+            line = f"sources.json {k}: no refs (the works it names by id; [] where it names none)"
+            if grace and warned is not None:
+                warned.append(f"{line}; Stage {stage_of(e) or '?'}'s: cite by {GRACE_UNTIL} (tools/references.py cite KEY IDS)")
+            else:
+                said.append(line)
     for r, where in text_cites.items():
         cited.setdefault(r, []).extend(where)
     for r, where in sorted(cited.items()):
@@ -277,6 +295,17 @@ def self_test():
             raise AssertionError(k)
         except ValueError:
             pass
+    warned = []
+    assert problems(refs, sources, {"entries": []}, {}, warned=warned, grace=True) == [] and len(warned) == 1, warned
+    assert "Stage ?'s: cite by 2026-12-26" in warned[0], warned
+    staged = copy.deepcopy(sources)
+    staged["entries"][2]["measured"] = "(Stage 881) someone"
+    warned = []
+    problems(refs, staged, {"entries": []}, {}, warned=warned, grace=True)
+    assert "Stage 881's" in warned[0], warned
+    fires("sources.json b.json/z: no refs", t={"entries": []})  # (after the grace: fails)
+    utc = datetime.timezone.utc
+    assert in_grace(datetime.datetime(2026, 12, 25, 23, tzinfo=utc)) and not in_grace(datetime.datetime(2026, 12, 26, 1, tzinfo=utc))
     print("references: self-test ok")
     return 0
 
@@ -291,7 +320,12 @@ def main(argv):
     if argv[:1] == ["todo"]:
         print(len(todo.get("entries", [])))
         return 0
-    said = problems(refs, sources, todo, cited_in_text(), main_todo())
+    warned = []
+    said = problems(refs, sources, todo, cited_in_text(), main_todo(), warned, grace=in_grace())
+    for w in warned:
+        print(f"WARNING references: {w}")
+    if warned:
+        print(f"WARNING references: {len(warned)} entries without refs, warned until {GRACE_UNTIL}; they fail after it")
     for s in said:
         print(f"!! references: {s}")
     print(f"references: {len(refs.get('references', []))} works, {len(todo.get('entries', []))} entries left to migrate"

@@ -38,6 +38,19 @@ consulted (three suggestions, all taken).
 - `CITATION.cff`: how to cite the game itself.
 - The C API (`chem_references_json`, embedded at build) waits for the credits screen.
 
+## The grace for stages already made
+
+The first train failed: Stage 881 (foam) had landed an entry without `refs`, and Watch counted 16 queued branches adding
+about 160 more. The inbox asked for Watch's option A, after the user's rule warn, don't refuse:
+- an entry that has no `refs` and is not on the todo list is a WARNING until 2026-12-26 01:00 UTC
+  (`GRACE_UNTIL`), and a failure after it;
+- each warning names the entry and the stage its text names, so its owner sees it at once.
+
+A branch made after 1040 lands cites from the start (docs/WORKFLOW.md, "Works are cited by id"). 881's entry cites
+Thakore et al. 2021 here.
+
+The self-test checks the warning (with and without a stage named), the failure outside the grace, and the date's edge.
+
 ## The first entries
 
 Two works: the NBS tables (Wagman et al. 1982, J. Phys. Chem. Ref. Data 11, Suppl. 2) and ISO 3585 (borosilicate glass
