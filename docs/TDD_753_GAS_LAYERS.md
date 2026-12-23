@@ -32,7 +32,9 @@ landing in it, a gas made in its liquid, which rises out of it at its surface) l
 the layer's share of those gases at its mouth with it. The layer mixes into the rest at its rate and its edge widens by
 diffusion. It is settled as each step ends, solved exactly at the step's rates: `L' = L e^(-k dt) + dN (1 - e^(-k dt)) /
 (k dt)` (what came, come evenly, less what mixed since; what went, at the layer's share at the mouth, likewise), what
-came half the step old. Gases named anew are mixed as the cell holds them (`World::set_gas_layer`; a bench as set out,
+came half the step old. Its mouth reads the layer's mean over the step it drives, solved at the same rates
+(`World::gas_at_over`: what lay, `(1 - e^-kt)/kt` of it; what of its gases came since the last step ended, the step's
+reactions before its exchange, as come evenly over it), and so does the lab's buoyant drive. Gases named anew are mixed as the cell holds them (`World::set_gas_layer`; a bench as set out,
 before its first step, `laid`: its gases lie), and a vessel pouring its gas into another names its layer's gases there
 before any of it lands.
 
@@ -104,7 +106,19 @@ what it pours lands there (Stage 721 drew it falling; it now arrives) and lies a
   1 s steps against 600 of 1/60 s, the beaker's carbon dioxide 3.950893 and 3.950892 mmol, its layer 3.9309 at both,
   and 30 s on 3.950854 and 3.950820. The flask's gas after the second's step still differs from the sixty's (its
   carbon dioxide by 0.4 %, its nitrogen by 2.3 %) with no layer at either: none of the layer's law (it reads nothing
-  where none lies, bit for bit as before it).
+  where none lies, bit for bit as before it). (4) The mouth reads the layer's mean over the step it drives
+  (`World::gas_at_over`), what came of its gases since the last step (its reactions before the exchange) as coming
+  evenly over it: settled only at the step's end, the exchange read a step's gas made as fast as it leaves as mixed
+  (copper_cycle's magnesium's hydrogen: 1.72 of a resolution off its record), read laid at once a second's step read
+  all of a second's gas at its mouth. The convergence survey (`tools/converge_survey.py`, scale 1, Linux), this
+  branch before the fix against after: alum's worst reading beyond its spread 3.05 and 3.05 resolutions, ammine's 1.82
+  and 1.82, demo's 1.16 and 1.18, copper_cycle's 4.31 and 3.17 (its mean 0.975 and 0.960).
+  Records against this stage's: demo, carbonate, activity_series, copper_cycle (0.797 of a resolution) and
+  iodide_electrolysis within their resolutions; **alum** beyond (the beaker out of its ice bath, 8.91 C recorded,
+  8.14 C now at step 18, 7.7 resolutions) and **ammine** beyond (the ice bath's water at step 22, 139.17 g recorded,
+  138.62 g now, 55 resolutions), each the same at every way the mouth was read (laid, mixed, the step's mean), so from
+  the naming (gases named anew mixed, a bench's laid) and not the step's length (their survey unmoved); not traced
+  further, not made again.
 
 - A poured gas went to the room's air before this stage: Stage 721 drew it falling into the vessel under the lip, the
   kernel sent it to the room (`connect_drain` carries liquids alone; a mouth opened to the room's one air cell).
