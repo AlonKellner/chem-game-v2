@@ -30,3 +30,7 @@ What is taken cannot make a build wrong, only slower: the compiler cache checks 
 Replayed over 190 train and main builds of 2026-12-22 and 23: the nearest of the 30 before it was nearer than both of the two newest for 69, and
 the same in native/ and data/ for 81 (54 by the two newest). 30 lists took some 0.6 s to fetch, on the Mac. For the two slow trains above it
 picks the builds 2 and 0 files apart. The minutes saved are not measured: the trains after the land show them.
+
+Asked again on a third slow train of 2026-12-23, against the list as it stood then: Stage 1010's tooling train (0ad302758, 18:11, 205
+of 658 compiled again, 11 minutes) had taken two tooling trains built before the game train landed. The nearest is that game
+train's own build (run 51397540559), what main then was.
