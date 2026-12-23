@@ -56,6 +56,11 @@ Every vessel with water under air now holds some 8 to 9 mg/L of it, so the state
 - `syringes` runs one command more: its step 2, "It hardly moved", is now noticed.
 - The session `pressure`: its bottle 104.589 to 104.463 °C (1.26 of the thermometer's resolution), 3,261 to 3,085 steps.
 
+- **Known wrong, printed and not held** (question 559, the user, 2026-12-23): in a spun tube at rest, dissolved oxygen misses SD1's 2 %. It is some 65,000
+  quanta a layer, 25 or fewer apart from one layer to the next, so a quantum is 5 % of the gap; at least 8 gaps miss, the worst seen by 1.26 times what a
+  quantum in each of its two layers gives. The counts do stand evenly (65,209, 65,235, 65,260 ... 65,814 down 32 layers). The other sedimentation tests
+  now spin under nitrogen, SD1 as it was; no test holds oxygen in a spun tube.
+
 ## 3. Next
 
 Iron oxidised at the lesser of oxygen's transport to it and the surface rate NISTIR 90-4266 measured in still aerated NaCl
