@@ -35,6 +35,69 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.879.2 (2026-12-21, Stage 679; the lab across the screen, its panels behind booknotes)
+
+- `docs/TDD_679_SCREEN_UX.md`, GAME_SPEC §13.1 "The lab across the screen, its panels behind booknotes"; the roadmap's
+  T-UI-1, R-UI-1 (the user's screen tracks, 2026-12-21). No behaviour of the lab moves: no session's digest. Every
+  record of the screen does (the smooth walk's, the carries', O4's): made again at the stage's end, for approval.
+- **The room is all of the screen under the top bar** (1920 x 1016, the user's size, inbox question 154), the bench in
+  its middle; **Supplies, Storage and the details shut behind booknotes** on the screen's edges, open under the
+  pointer, shut as it leaves, pinned by a press; the debug view keeps the details open. A panel is the screen's in a
+  space of its own past the screen's edge; under an open panel nothing of the bench is seen or found.
+- **Plays and the keys reach them as a hand does**: over the booknote, or off the panels (`lab::scroll_to`); the
+  keyboard's focus opens a panel; the booknotes a tab group of the element tree.
+
+## 0.879.1 (2026-12-22, Stage 822; an invariant's failure named in the export and the log)
+
+- `docs/TDD_822_FAILURE_NAMED.md`. No behaviour of the lab changes and no record moves.
+- A lab that stops on an invariant keeps what failed (`Lab::failure`): the catalogue's id and name, the readout's
+  message, the check's text with what it measured, the step, the clock, and the cell, vessel and species it names.
+- The debug export (`chem-resume/1`) holds it as `failure`, with the screen's journal from before its last 200 records
+  and `before`, the lab as the failing step began: it loads and fails on its next step.
+- `cg_ui_failure`; the Godot host writes the failure once to Godot's log.
+- `tools/catalogue_names.py` makes `catalogue_names.inc` from GAME_SPEC §18 as the lab builds.
+
+## 0.879.0 (2026-12-23, Stage 879; an entry that gives no map is not run for it every three hours)
+
+- `docs/TDD_879_NO_MAP_TWICE.md`. Tooling only, a fix of Stage 772: no behaviour of the lab and no record moves.
+- The map's refresh no longer runs `carry_record` to its stop, 150 minutes, each time.
+
+## 0.878.0 (2026-12-23, Stage 878; records asked of a name the catalogue does not have are refused)
+
+- `docs/TDD_878_RECORDS_ASKED_BY_NAME.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make verify-record ID=` with a mistyped name says so and fails; on the Mac it recorded nothing and passed.
+
+## 0.877.5 (2026-12-23, Stage 867; a boil-over's warning for less)
+
+- `docs/TDD_867_BOILOVER_PACE.md` (a fix forward of Stage 768; GAME_SPEC §11 "Boiling over"): a cool vessel's warning
+  before it boils read from the heat coming into it, its floor not read; main's pace hold green again (beer, salts_ph, kc
+  at 100x within their records). No behaviour change: no digest moves.
+
+## 0.877.4 (2026-12-23, Stage 865; an optics-only scene is verified by its id again)
+
+- `docs/TDD_865_SCENE_ALONE.md`. A fix of Stage 772: no behaviour of the lab and no record moves.
+- `chem_tool verify prism` (and tubes), and with it `make times-record`, no longer refused for want of a bench.
+
+## 0.877.3 (2026-12-22, Stage 759; Henry's law against pressure)
+
+- `docs/TDD_759_HENRY.md`. A first-year experiment (T-Y1-2, R-Y1-2): a new experiment, no kernel or lab change.
+- **`henry`**: CO₂ over water in a capped gas syringe, pushed in twice beside an air control: less water's vapour,
+  the air's P V stands while the CO₂'s falls as it dissolves; Henry's constant from the pupil's readings (0.0385
+  mol/(kg bar)) against Sander's compilation (0.0379) and the engine's (0.0391).
+
+## 0.877.2 (2026-12-22, Stage 740; a screen square lists 31 bodies)
+
+- `docs/TDD_740_SQUARE_SLOTS.md` (GAME_SPEC §12.3; Stage 591's SM1 rows, the user's, inbox request 170). A screen square
+  listed at most fifteen bodies, the furthest dropped past them: under a pipette's falling stream the flask behind it lost
+  its glass for three seconds (hardness 2), and a tripod's ring under a column a frame (mixtures 11). Now 31; a pixel reads
+  only what its square lists, so the frame costs no more (`make pass-cost`, within noise).
+
+## 0.877.1 (2026-12-23, Stage 876; an extension with nothing to rebuild is current, a hold refused is said so)
+
+- `docs/TDD_876_CURRENT_WITH_NOTHING_TO_BUILD.md`. Tooling only: no behaviour of the lab and no record moves.
+- After a merge that adds only a ctest line, `make run` and `make carry-gpu` no longer refuse the extension just built.
+- A hold on main that a tool refused to play is asked as the tool's error, not as the hold failing.
+
 ## 0.877.0 (2026-12-23, Stage 877; a queued tip whose merge changes nothing on main is dropped)
 
 - `docs/TDD_877_EMPTY_MERGE_DROPPED.md`. Tooling only: no behaviour of the lab and no record moves.

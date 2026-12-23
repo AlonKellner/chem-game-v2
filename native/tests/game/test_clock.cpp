@@ -3,6 +3,7 @@
 // speed a slider from a millionth to a million times real time; a hand at work keeps the clock at 1x at most.
 #include "lab/lab.hpp"
 #include "lab/ui.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 
@@ -122,7 +123,7 @@ namespace {
 
 void press(lab::Ui &ui, const std::string &what) {
 	float x = 0.0f, y = 0.0f;
-	REQUIRE_MESSAGE(ui.locate(what, x, y), what);
+	REQUIRE_MESSAGE(reach::locate(ui, what, x, y), what);
 	ui.pointer(x, y, true);
 	ui.pointer(x, y, false);
 }
@@ -145,8 +146,8 @@ TEST_CASE("clock: the speed's slider: its stops and its places from a millionth 
 		CHECK(ui->speed() == s);
 	}
 	float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
-	REQUIRE(ui->locate("speed:1e-06", x0, y0));
-	REQUIRE(ui->locate("speed:1e+06", x1, y1));
+	REQUIRE(reach::locate(*ui, "speed:1e-06", x0, y0));
+	REQUIRE(reach::locate(*ui, "speed:1e+06", x1, y1));
 	CHECK(x1 - x0 > 290.0f);
 	// a place between the stops: its speed to two figures, each place faster than the one before
 	double last = 0.0;
@@ -181,7 +182,7 @@ TEST_CASE("clock: the speed's slider: its stops and its places from a millionth 
 
 TEST_CASE("clock: a pour by hand keeps the clock at real time at most, at any speed chosen; let go, the speed is the one chosen (Stage 115)") {
 	std::unique_ptr<lab::Ui> ui = screen();
-	const auto at = [&](const std::string &what, float &x, float &y) { REQUIRE_MESSAGE(ui->locate(what, x, y), what); };
+	const auto at = [&](const std::string &what, float &x, float &y) { REQUIRE_MESSAGE(reach::locate(*ui, what, x, y), what); };
 	float x = 0, y = 0, tx = 0, ty = 0;
 	// the flask and the acid's bottle on the bench, the bottle picked up and carried over the flask
 	for (const auto &[what, to] : { std::pair<const char *, const char *>{ "item:flask", "square:11,8" }, { "item:acid", "square:4,8" } }) {

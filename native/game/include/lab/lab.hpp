@@ -921,6 +921,9 @@ public:
 	// Every invariant on every step (GAME_SPEC §18). On by default.
 	void set_checking(bool on);
 	bool failed() const;
+	// (Stage 822) What stopped the lab (JSON: invariant, message, violation, step, ticks, and cell, cell_name, vessel
+	// where known), "" while it runs: kept in a resume point, logged by the host.
+	std::string failure() const;
 
 	int64_t step() const;
 	// A stamp of the lab's state (Stage 68): another after every command or advance, whatever it did, and no two labs'

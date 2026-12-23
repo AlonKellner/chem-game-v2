@@ -10,6 +10,7 @@
 #include "lab/signals.hpp"
 #include "lab/surface.hpp"
 #include "lab/ui.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 
@@ -319,8 +320,8 @@ TEST_CASE("over the brim: poured by hand past a dish's brim, the hand's stream r
 	const Box dish = box(ui->optics(), "dish");
 	REQUIRE(dish.body >= 0);
 	float x = 0, y = 0, tx = 0, ty = 0;
-	REQUIRE(ui->locate("item:cold", x, y));
-	REQUIRE(ui->locate("item:dish", tx, ty));
+	REQUIRE(reach::locate(*ui, "item:cold", x, y));
+	REQUIRE(reach::locate(*ui, "item:dish", tx, ty));
 	ui->pointer(x, y, true); // picked up, carried over the dish at a hand's pace
 	ui->pointer(x, y, false);
 	for (int k = 1; k <= 20; ++k) {
@@ -445,8 +446,8 @@ TEST_CASE("over the brim: what comes over as a hand's pour slows to drips is dra
 	}
 	const Box dish = box(ui->optics(), "dish");
 	float x = 0, y = 0, tx = 0, ty = 0;
-	REQUIRE(ui->locate("item:cold", x, y));
-	REQUIRE(ui->locate("item:dish", tx, ty));
+	REQUIRE(reach::locate(*ui, "item:cold", x, y));
+	REQUIRE(reach::locate(*ui, "item:dish", tx, ty));
 	ui->pointer(x, y, true);
 	ui->pointer(x, y, false);
 	for (int k = 1; k <= 20; ++k) {
@@ -630,8 +631,8 @@ TEST_CASE("over the brim: as a hand's pour into a layered beaker runs over and s
 	}
 	const Box beaker = box(ui->optics(), "beaker");
 	float x = 0, y = 0, tx = 0, ty = 0;
-	REQUIRE(ui->locate("item:green", x, y));
-	REQUIRE(ui->locate("item:beaker", tx, ty));
+	REQUIRE(reach::locate(*ui, "item:green", x, y));
+	REQUIRE(reach::locate(*ui, "item:beaker", tx, ty));
 	ui->pointer(x, y, true);
 	ui->pointer(x, y, false);
 	for (int k = 1; k <= 20; ++k) {
@@ -693,8 +694,8 @@ TEST_CASE("over the brim: a beaker poured by hand at 35 to 45 mL/s into a small 
 	const Box dish = box(ui->optics(), "dish");
 	REQUIRE(dish.body >= 0);
 	float x = 0, y = 0, tx = 0, ty = 0;
-	REQUIRE(ui->locate("item:warm", x, y));
-	REQUIRE(ui->locate("item:dish", tx, ty));
+	REQUIRE(reach::locate(*ui, "item:warm", x, y));
+	REQUIRE(reach::locate(*ui, "item:dish", tx, ty));
 	ui->pointer(x, y, true);
 	ui->pointer(x, y, false);
 	for (int k = 1; k <= 20; ++k) {
@@ -769,8 +770,8 @@ TEST_CASE("over the brim: a bottle poured by hand into a small beaker, on a fast
 		ui->frame(1.0 / 60.0);
 	}
 	float x = 0, y = 0, tx = 0, ty = 0;
-	REQUIRE(ui->locate("item:acid", x, y));
-	REQUIRE(ui->locate("item:tenth", tx, ty));
+	REQUIRE(reach::locate(*ui, "item:acid", x, y));
+	REQUIRE(reach::locate(*ui, "item:tenth", tx, ty));
 	ui->pointer(x, y, true);
 	ui->pointer(x, y, false);
 	for (int k = 1; k <= 20; ++k) {
@@ -854,14 +855,14 @@ TEST_CASE("over the brim: a hand that wobbles as it pours past a small beaker's 
 		if (!ui->locate(what, x0, y0)) {
 			lab::scroll_to(*ui, what);
 		}
-		REQUIRE(ui->locate(what, x0, y0));
+		REQUIRE(reach::locate(*ui, what, x0, y0));
 		ui->pointer(x0, y0, false);
 		ui->pointer(x0, y0, true);
 		ui->pointer(x0, y0, false);
 		for (int f = 0; f < 10; ++f) {
 			ui->frame(1.0 / 60.0);
 		}
-		REQUIRE(ui->locate(to, x1, y1));
+		REQUIRE(reach::locate(*ui, to, x1, y1));
 		ui->pointer(x1, y1, false);
 		ui->pointer(x1, y1, true);
 		ui->pointer(x1, y1, false);
@@ -875,8 +876,8 @@ TEST_CASE("over the brim: a hand that wobbles as it pours past a small beaker's 
 		ui->frame(1.0 / 60.0);
 	}
 	float x = 0, y = 0, tx = 0, ty = 0;
-	REQUIRE(ui->locate("item:acid", x, y));
-	REQUIRE(ui->locate("item:beaker", tx, ty));
+	REQUIRE(reach::locate(*ui, "item:acid", x, y));
+	REQUIRE(reach::locate(*ui, "item:beaker", tx, ty));
 	ui->pointer(x, y, false);
 	ui->pointer(x, y, true);
 	ui->pointer(x, y, false);
@@ -960,8 +961,8 @@ TEST_CASE("over the brim: a lab behind the screen's clock as the green bottle is
 		ui->frame(1.0 / 60.0);
 	}
 	float x = 0, y = 0, tx = 0, ty = 0;
-	REQUIRE(ui->locate("item:green", x, y));
-	REQUIRE(ui->locate("item:beaker", tx, ty));
+	REQUIRE(reach::locate(*ui, "item:green", x, y));
+	REQUIRE(reach::locate(*ui, "item:beaker", tx, ty));
 	ui->pointer(x, y, false);
 	ui->pointer(x, y, true);
 	ui->pointer(x, y, false);
@@ -1011,8 +1012,8 @@ TEST_CASE("over the brim: probe, a bottle poured by hand into a beaker past its 
 		ui->frame(1.0 / 60.0);
 	}
 	float x = 0, y = 0, tx = 0, ty = 0;
-	REQUIRE(ui->locate("item:acid", x, y));
-	REQUIRE(ui->locate("item:tenth", tx, ty));
+	REQUIRE(reach::locate(*ui, "item:acid", x, y));
+	REQUIRE(reach::locate(*ui, "item:tenth", tx, ty));
 	ui->pointer(x, y, true);
 	ui->pointer(x, y, false);
 	for (int k = 1; k <= 20; ++k) {
@@ -1221,14 +1222,14 @@ TEST_CASE("over the brim: probe, the free lab: a beaker and the acid's bottle ta
 		if (!ui->locate(what, x0, y0)) {
 			lab::scroll_to(*ui, what);
 		}
-		REQUIRE(ui->locate(what, x0, y0));
+		REQUIRE(reach::locate(*ui, what, x0, y0));
 		ui->pointer(x0, y0, false);
 		ui->pointer(x0, y0, true);
 		ui->pointer(x0, y0, false);
 		for (int f = 0; f < 10; ++f) {
 			ui->frame(1.0 / 60.0);
 		}
-		REQUIRE(ui->locate(to, x1, y1));
+		REQUIRE(reach::locate(*ui, to, x1, y1));
 		ui->pointer(x1, y1, false);
 		ui->pointer(x1, y1, true);
 		ui->pointer(x1, y1, false);
@@ -1244,8 +1245,8 @@ TEST_CASE("over the brim: probe, the free lab: a beaker and the acid's bottle ta
 		ui->frame(1.0 / 60.0);
 	}
 	float x = 0, y = 0, tx = 0, ty = 0;
-	REQUIRE(ui->locate("item:acid", x, y));
-	REQUIRE(ui->locate("item:beaker", tx, ty));
+	REQUIRE(reach::locate(*ui, "item:acid", x, y));
+	REQUIRE(reach::locate(*ui, "item:beaker", tx, ty));
 	ui->pointer(x, y, false);
 	ui->pointer(x, y, true);
 	ui->pointer(x, y, false);

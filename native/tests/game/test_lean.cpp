@@ -99,7 +99,7 @@ TEST_CASE("lean: frames stepped first by the lean pass are the frames stepped in
 	pair.frame(dark);
 	CHECK(pair.o36(dark) == "");
 	MESSAGE("a change of colour alone: ", pair.split.lean(), " of ", pair.split.read(), " pixels read stepped by the lean pass");
-	CHECK(pair.split.read() > 500);
+	CHECK(pair.split.read() > 100); // (Stage 679: the bench seen with Supplies shut, the cabinet's glass not on the screen: 135)
 	CHECK(pair.split.lean() * 3 >= pair.split.read()); // (the rest took their corrections this frame: rays, the full pass's)
 
 	// the room's light spread otherwise, and the colours again: the walls kept with the beams are found again, in full

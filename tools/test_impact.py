@@ -129,6 +129,22 @@ try:
     say(impact.stale(entry, args, {entry: fresh}, {}), "stale: no map of its lines")
     say(impact.stale(entry, args, {entry: dict(fresh, test_sha="before")}, {entry: lines}), "stale: its test file changed since")
     say(impact.stale(entry, args, {entry: fresh}, {entry: dict(lines, version="cover-0")}), "stale: its lines' map of another version")
+    # (Stage 879) one that ran long and gave no map: not run again for it, until its test file changes or a week passes
+    gave_none = {entry: {"version": impact.STOPPED, "test_file": fresh.get("test_file"), "test_sha": fresh["test_sha"], "at": 1000}}
+    say(not impact.stale(entry, args, gave_none, {}, now_s=1000 + 6 * 86400), "not stale: it gave no map six days ago")
+    say(impact.stale(entry, args, gave_none, {}, now_s=1000 + 7 * 86400), "stale: it gave no map a week ago")
+    say(impact.stale(entry, args, {entry: dict(gave_none[entry], test_sha="before")}, {}, now_s=1001), "stale: it gave no map, its test file changed since")
+    say(impact.key_of(entry, gave_none, None, args, None, {}) is None, "one that gave no map is keyed as before")
+    kept = os.path.join(root, "stopped.json")
+    impact.save({**gave_none, "other": fresh}, kept)
+    say(set(impact.load(kept)) == {"other"} and set(impact.load_all(kept)) == {entry, "other"}, "a reader sees none that gave no map; the map's makers do")
+    log = """1/3 Testing: a.1
+1/3 Test: a.1
+Test time =   0.02 sec
+2/3 Testing: carry_record
+Test time = 8990.96 sec
+"""
+    say(impact.seconds_in(log) == {"a.1": 0.02, "carry_record": 8990.96}, "what each entry a run began took, by ctest's log")
     # (Stage 210) the runners' map into this machine's: an entry where it is newer, or where ours has none
     ours = {"a": {"at": 10}, "b": {"at": 30}}
     theirs = {"a": {"at": 20}, "b": {"at": 20}, "c": {"at": 5}}

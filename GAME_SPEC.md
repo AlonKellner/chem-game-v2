@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.877.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.879.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -5002,7 +5002,7 @@ of every ray through its area, and its colour is their average (a box filter).
     it names by number, so fifty parts are one set. A vessel's set is its own.
   - **As many bodies as a bench of parts needs** (256), and a pixel finds its own without looking
     at all of them: the screen is cut into squares of 40 px, and each square lists the bodies that
-    reach into it (fifteen at most: the nearest the eye; Stage 26: with seven, two signal parts side by side, each a face, a lamp and ports, lost the first drawn of them, half a part unseen; a sensing line is one body, dashed by the pass). What stands in a vessel's rows on a layer
+    reach into it (thirty-one at most: the nearest the eye; Stage 26: with seven, two signal parts side by side, each a face, a lamp and ports, lost the first drawn of them, half a part unseen; Stage 740: with fifteen, a near view's 135 px square under a pipette's falling stream lost the flask behind it for three seconds, and a tripod's ring under a column a frame; a pixel reads only the bodies its square lists, so the frame costs no more; a sensing line is one body, dashed by the pass). What stands in a vessel's rows on a layer
     behind it is found on the CPU, when the scene is composed, and is part of the vessel's
     signature.
   - **No lab thing is drawn over the pass.** What the screen draws flat is what is not in the
@@ -7290,6 +7290,40 @@ lab command here, so it is the same on every host and is tested without one.
 outbox under it, as wide as the bench (Stage 241: the drawer of signal parts beside it until then, its parts the
 cabinet's since); on the right the readout; on top the clock.
 
+**The lab across the screen, its panels behind booknotes** *(Stage 679, `docs/TDD_679_SCREEN_UX.md`; the user,
+2026-12-21: "The lab portion of the screen is tiny right now, I want it to cover almost all of the screen. The supply
+cabinet and outbox should be hidden by default, with a small booknote indication of their positions, when the cursor is
+over the booknotes, they should pop up and be available for interaction. When the cursor leaves them, they hide again.
+Same should be true for all panels on screen."; the size theirs, inbox question 154: "Go with A")*:
+- **The room** is all of the screen under the top bar, 1920 × 1016, and the view (Stage 290) is all of it; the bench
+  stands in its middle on its floor, its squares and its scale as before (no session's digest moves).
+- **Booknotes**: a small tab on the screen's edge for each panel, beside where it opens: Supplies on the left level with
+  the room's middle, Storage on the left low, by the outbox, the details (the readout, the tutorial's card at its head:
+  the step, "step 3/7", while one runs) on the right. Each panel is shut at the start.
+  It opens beside its tab while the pointer is over its booknote or over it (the gap between them too), and shuts
+  once the pointer has left both; one panel a side at a time. A press on a booknote pins its panel open until pressed
+  again. What the hand takes out of a panel shuts it as the hand leaves the panel (pinned, it stays): the bench it
+  covered is where it goes. A
+  carried thing opens a panel over its booknote, as the pointer does. An opened circuit (Stage 14) opens beside
+  Supplies, over where Storage opens, while it is open.
+- **The debug view** (the top bar's "debug") keeps the details open, the debug panel (§13.6) on the screen's left, the
+  lab's middle clear between them; Supplies or Storage open over it hides it while they are open.
+- **A panel is the screen's, never the room's** (as the cabinet and the outbox were beyond the view, Stage 290): each
+  is laid out, pressed and named in a space of its own past the screen's right edge, and shown where it opens only
+  while it is open. Under an open panel nothing of the bench is seen, in the pass and its truth alike (a pixel in an
+  open panel is past the view: `beyond_view`), and no name of the bench is found there (`Ui::locate`).
+- **Reached as a hand reaches it** (§13.18): the booknotes are tabs of the tree's group "booknotes"; a shut panel's
+  elements are not in the tree. The keyboard's focus on a panel's name opens the panel, as the pointer over its booknote
+  does. A play's name in a shut panel is reached by the pointer over the booknotes, and one an open panel covers by the
+  pointer moved off the panels (`lab::scroll_to`, `tap`, `drag`).
+- **In focus** (the user, 2026-12-21: "instead of a box border, and actual thick white outline of the selected element
+  complex, to signify it's in focus. The outline should be of the actual vessel, and the attached instruments and
+  elements, not its bounding box"; the inbox, question 167): what is chosen is outlined by its own shape together with
+  what stands in or on it and moves with it (on its mouth, standing in it, held in its places): a white line 4 px wide,
+  2 px off the glass, with a 1 px dark edge outside it. What is joined to it only by a line (a tubing, a lead, a rig, a
+  monitor's watch, a viewer's probe) gets a thin line of its own while the pointer is over it. It fades in and out over
+  0.15 s of the screen's own time; what is in hand has none.
+
 **Supplies** (Stage 48: the cabinet, the user's word; Stage 61: Supplies). Every supply is in a box of one size
 (100 px square), two to a row, as large as fits it, its name under it.
 - As many rows as fit over the trash are shown, scrolled a whole row at a time: by the wheel over Supplies
@@ -8364,6 +8398,11 @@ stand on.
     the middle mixture made by the pupil from 5 mL of each stock. The absorbance rises to 0.595 at x = 0.5 and falls
     back alike. Its report: where the two arms' lines cross (0.497 against a half), where the top is, and the formula
     (1 : 1); the top rounded because the complex is weak (K about 146).
+  - `henry`, *Henry's law: CO₂ in water against pressure* (Stage 759): two capped 100 mL gas syringes at 20 °C, each
+    with 20 g of water, one under some 60 mL of carbon dioxide, one under air; each pushed in and locked twice, its
+    pressure and plunger read. Less water's vapour (2.34 kPa), the air's P V stands; the CO₂'s falls (828 kPa mL) as
+    it dissolves (0.340 mmol). Its report: both falls, the CO₂ dissolved and Henry's constant from the readings (0.0385
+    mol/(kg bar); the engine's 0.0391, Sander's compilation 0.0379).
   - Stage 101's, the room's pressure (`docs/TDD_101_PRESSURE_AROUND.md`):
     - `mountain` ("Boiling up a mountain"): a laboratory about 3 km up, its room at 70 kPa: a beaker of water at full
       flame boils at 90 °C and stays there. Its report: the boiling temperature, and where the same water boils by
