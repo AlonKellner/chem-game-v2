@@ -648,6 +648,7 @@ Record<Item> make_item_record() {
 		"what its tip does and what a drop of its liquid is, worked out again at each step (Stage 174)"));
 	f.push_back(derived<Item>({ "foot.aired", "foot.drips_m3_s", "foot.streams_m3_s", "foot.drop_for", "foot.drop_m3", "foot.jets_m3_s", "foot.drop_rim_cm", "foot.drop_share" },
 		"what a coat's foot does and what a drop of it is, worked out again at each step (Stage 264)"));
+	f.push_back(derived<Item>({ "landed_m3", "landed_w", "landed_cm", "landed_from", "landed_m_s", "landed_drops" }, "(Stage 716) what has landed in it from a stream or as drops, for the screen's plumes: counted from nought at a load"));
 	f.push_back(derived<Item>({ "coat_hangs_along" }, "a brim's drop's way round it, as the screen draws it: worked out again at each step (Stage 264)"));
 	f.push_back(derived<Item>({ "stem_faces", "stem_found" }, "a thermometer's stem's edges, found again from the world's at its first step (Stage 100)"));
 	return Record<Item>("item", std::move(f));
@@ -1961,6 +1962,7 @@ Record<Lab::Impl> make_bench_record() {
 	f.push_back(derived<M>({ "opened", "arranged", "arranged_made" }, "the bench a lab was opened from, the commands it took before any time passed (Stage 198) and what each made (Stage 220): Lab::bench's, not state; a save holds the lab itself"));
 	f.push_back(derived<M>({ "last_taken" }, "the last copy taken out of Supplies: a command's answer to the screen, right after it"));
 	f.push_back(derived<M>({ "restored_notices", "restored_tally" }, "what a load hands on to the step after it (the notices' tally)"));
+	f.push_back(derived<M>({ "fuels_known", "critical_known" }, "(Stage 770) each spirit's fuel as its liquid's vapour, and the critical flame temperature: worked out once from the tables (caches)"));
 	f.push_back(derived<M>({ "read_view", "speciated", "in_water", "above_of", "above_version", "above_edges", "below_of", "shaped_with", "laws_view", "laws_view_of" }, "caches of what the state implies"));
 	f.push_back(derived<M>({ "inside_made" }, "(Stage 589) each species' grains' conductivity and its emittance, from the tables: made at the walls' first need"));
 	f.push_back(derived<M>({ "stood", "spilled_ml" }, "what the tubings saw stand, and the room's spilt liquid as told: found again as a lab loads (Stage 97)"));

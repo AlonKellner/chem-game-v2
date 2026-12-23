@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.972.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.976.5 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -2236,6 +2236,18 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   propan-2-ol's vapours too: Westbrook and Dryer's one-step rates); the lab takes its heat of burning from the table's
   rows, `CxHyOz + (x + y/4 − z/2) O2 → x CO2 + y/2 H2O`, and its flame's speed, temperature and limits from its fuel's
   row in `data/flame.json`.
+- **A flame put out** (Stage 770, `docs/TDD_770_A_FLAME_PUT_OUT.md`; `flame::adiabatic_k`, `critical_k`, `co2_limit`;
+  `Lab::Impl::spirit_starved`). A diffusion flame entrains the gas around it until it has its fuel's oxygen, and heats
+  all it entrains: its fuel's vapour burnt with that gas, from the gas's temperature, reaches `adiabatic_k` (the table's
+  heat capacities at 298 K, its products carbon dioxide and steam, nothing dissociated). It goes out where that falls
+  short of the critical flame temperature, 2333 K: the mean of methane's and heptane's at their measured cup-burner
+  limits in carbon dioxide (15.7 % and 20.7 %, `data/flame.json` spirit.extinction), never fitted to ethanol. The
+  literature's critical temperatures, 1600 to 1700 K, are a real flame's (dissociation, heat capacities rising with
+  temperature, radiation and the flame's own stretch): the model's own is higher by the same law that takes it, so the
+  limit it gives holds (ethanol's 19.0 % against its measured 20.8 %, within the gate's stated 4 %). A spirit burner
+  reads the gas its zone's air edge leads to, at its flame's height (§6 Gas layers): its wick unfed and its zone gone
+  cold, a match does not light it there; its picture goes out over FLAME_S (§12.5). In ordinary air it is far from it
+  (2836 K): no burner's behaviour moves.
 - A reaction runs in a cell only where every species it names has thermodynamic data.
 
 **Demo subset:** malachite decomposition `Cu2CO3(OH)2(s) → 2 CuO(s) + CO2(g) + H2O(g)`, first
@@ -5319,6 +5331,29 @@ of every ray through its area, and its colour is their average (a box filter).
   - **An outlet's stream** (a burette's and a pipette's tip, a funnel's stem, a filter crucible's)
     falls from its tip, the vessel's foot on its axis, at the speed its bore gives what runs, onto
     the middle of what stands under it.
+  - **What it brings, where it lands** (Stage 716, `SM1`; `docs/TDD_716_STREAK.md`; the inbox's q197 C; the user's
+    look, q241: "textures of colored drop plumes slowly mixing, simulated like we simulated the flames"; q257, q273,
+    q277). What a drop brings mixes in the lab at once by its own landing (Stage 51), and a stirred vessel's layers
+    blend in their time (Stage 697); the screen draws it as it is before it has: the drop's plume, solved. Built
+    ahead as the flames are (`chem_plumegen`, `data/drop_plume.json`, `lab/drop_plume.hpp`): an incompressible flow
+    about the drop's axis, Boussinesq, the drop's liquid carried in flux form (none made or lost), started just under
+    the surface as the vortex ring its landing makes (a sixth of its landing speed, Peck and Sigurdson), at 19 cells a
+    drop radius; what a view sees its Abel projection, each of four bands of the drop's share (1, 1/4, 1/16, 1/64) its
+    column along the line of sight, on a grid of 64 across its half width and as fine down, at its landing and 47 ages
+    log-spaced. Lengths scale by the drop's radius a, times by sqrt(a / g'), g' = g (rho_drop - rho) / rho; what does
+    not scale is run: its buoyant Reynolds number sqrt(g' a) a / nu (8, 25, 60), its ring's start over sqrt(g' a) (3,
+    15), its floor in its radii (8, 16, 32): 18 runs, each drop the nearest in their logs. Each drop that lands (as
+    the lab's count of what landed grows while its tip drips; several in one step one plume of all of them) is drawn
+    by its age between its run's frames, its floor the vessel's, on the vessel's axis, stretched up to a twentieth and
+    leaning a little (its own); a vessel's drops summed on a grid over its liquid. It comes in over `ARRIVE_S` of the
+    lab's time, and fades as the vessel blends it (1 - 0.05^(t / theta) after t s, theta Stage 697's time by its
+    stirrer as it turns or by the landing's own power, the shorter) and over its run's last fifth. Its colour is the
+    kernel's: the lab's mixes of the drop's liquid and the liquid it lands in at the bands' shares, each taken to its
+    balance by the solve that settles a cell (Stage 161), changing nothing (`Lab::mixed`); each band read by its
+    column's share of a ray's chord through the liquid (an absorbance is linear in what absorbs). So a base's drop
+    sinks pink as a ring into an acid with phenolphthalein and is gone as the flask blends it, though the flask as a
+    whole stays acid. None for a stream (the next stage's), a drop lighter than the liquid (it lies on top), a split
+    vessel.
 - **Beyond the screen** (Stage 30; Stage 33). A ray may land past the screen's edges (a turned
   vessel throws rays far): the wall's table has a row over the screen's rows and one under them,
   and cells to the left and to the right, all the room's wall beyond the screen (above). Far off
@@ -10430,6 +10465,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A pour's stream (Stage 51): a free round jet's entrainment (Ricou and Spalding's, from gas jets far from their nozzle) and a forced fountain's reach, from where it lands; all of its kinetic energy work on the column at Linden's 0.2 | A stream a few centimetres long in a beaker is near its nozzle and confined, ± 30%; the energy that stays in the layer it lands in is counted as if it reached the interfaces below, so a pour mixes at most as much as it could |
 | Stirring a column (Stage 49): the mixing efficiency a constant, Linden's maximum (0.2); the stirring's work spent from the bottom up, at the interfaces alone | A weakly stratified column mixes faster than it would (its efficiency would be lower); the layer the stirrer stirs deepens up the column, the top's mixed last |
 | Blending (Stage 697): a stirred vessel blends in Grenville and Nienow's time (a baffled tank's turbulent law at H/T about 1, from a book read as Fořt and Jirout quote it), the game's stir bar taken as an impeller of its length; a column's layers relax to their hub's mix, each layer whole; a reading takes its vessel's whole (a probe in one layer is a later stage) | A stir bar in an unbaffled beaker swirls more than it blends: no measured blend time for one was found, and a real beaker likely blends slower; tall or squat liquids (H/T far from 1) blend in the same law's time; a pour's jet keeps its own law (Stage 51) |
+| A drop's plume where it lands (Stage 716): drawn by the screen, not held by the kernel (which mixes what lands at once, Stage 51); solved ahead about its axis (no swirl, no splash or crater, no air it takes in), at the nearest of 18 runs, scaled by its radius and time; on the vessel's axis, its floor the vessel's, clipped at its wall; varied a little per drop (stretched, leaning); fading by the blend time, not by its own mixing; the liquid outside it drawn as the lab's whole, not short of what it holds; its mixes at the liquid's temperature, no heat of mixing, taken again each half second of the screen's clock; none for a stream, a lighter drop, a stirred flow solved or a split vessel | A real drop's ring breaks into fingers and swirls, lands off the axis and is swept by a stirrer: drawn as a round plume sinking where it lands; its colour outside it is the vessel's as blended, a little ahead of it. A kernel-held unmixed share is T-SEP-17 |
 | One temperature per vessel (a vessel of no standard shape; any vessel while it is mixed) | The whole flask reaches the solid's temperature in stage 1; heat losses are overstated |
 | Constant heat capacities | A few percent over the demo's temperature range |
 | Activity coefficients change with temperature to second order about 25 °C, fitted from 0 to 100 °C; pairs with no source keep their 25 °C values; CuSO₄(aq)'s `Hf`, `S°` and `Cp` are fitted to its solubility | NaCl's ln γ± is within 0.012 (1 % in γ±) of PHREEQC's pitzer.dat from 0 to 100 °C up to 6 mol/kg. The heat of dilution's own heat capacity is constant at a composition. Past an ionic strength of 10 the temperature terms are the edge's. Some twenty pairs (NiSO₄, ZnSO₄, (NH₄)₂SO₄, the acetates, most phosphates, the ammines) have no temperature source. CuSO₄'s solubility is within 3 % of the handbook from 0 to 100 °C in water alone (rms 1.9 %) |
@@ -10550,6 +10586,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 605) Sodium dodecyl sulfate's data: its ion's enthalpy of formation is dodecanol's and the hydrogen sulfate ion's, less water's, and its entropy is set by its measured solubility at 20 C; the solid's heat capacity and entropy are estimates; it dissolves and crystallises at the soluble salts' surface rates | Its heat of solution is about nought, and its solubility follows the right one at 20 C only: hot or cold it may be some tens of per cent off; it dissolves at a common salt's pace |
 | (Stage 786) Magnesium oxide dissolves in acid at one powder's rate per area: Segall, Smart and Turner's at pH 1 and 30 C, half order in the hydrogen ions, 57 kJ/mol, read second-hand; the grains' area is geometric, from the table's 10 um | Real MgO's rate depends on how it was burned: light-burned powder has tens of m2/g and goes in a minute or two, dead-burned periclase is slower by orders and its order in strong acid falls below nought (Raschman and Fedorockova); its slow hydration to Mg(OH)2 in water goes only by the acid's path here |
 | (Stage 727) Sand is pure quartz, and inert: no reaction is listed for it, in water, acids or bases at a bench's temperatures | Real quartz dissolves a little in water (some 6 mg/kg as silicic acid at 25 C, more hot) and slowly in hot strong bases; real sand often carries an iron oxide coat (its yellow) and other minerals |
+| (Stage 770) A flame goes out where its fuel burnt with the gas it draws reaches less than a critical flame temperature, 2333 K, taken from methane's and heptane's measured carbon dioxide limits by the same law: an adiabatic temperature at the table's 298 K heat capacities, nothing dissociated, no radiation, no stretch. It is the model's own constant, not a flame's: the literature's 1600 to 1700 K are a real flame's | The limit it gives a fuel is about a tenth off where its own is measured (ethanol 19.0 % against 20.8 %, methane 16.7 % against 15.7 %); agents other than carbon dioxide (nitrogen, water vapour) and oxygen taken away go by the same law, untested against their own measured limits |
 | (Stage 813) A mouth's gas at a point is the mean plume's or the room's dispersal's share, whichever is larger, in the bench's front plane: no puffs, no depth across the bench, a tipped vessel's and a tube's gas not placed (counted only in the room's mean), and a draught that carries it nowhere in particular | A reading near a mouth is steadier than a nose finds it (a plume's puffs come and go); gas poured from a tipped vessel smells only once it is in the room's air |
 | (Stage 813) A mixture smells by one rule (mixture.py's: intensity from each odour activity value, the strongest overshadowing the character, a p-norm of intensities), an assumption no public model of unequal mixtures supports or refutes; irritation only as a row's flag, with no irritation thresholds | Mixtures whose parts mask or enhance each other are not; an irritant is shown at any strength it is smelled at |
 | (Stage 785) A membrane between a split vessel's sides is rigid and flat down the vessel's middle: it neither stretches nor bulges under the head across it; one reflection coefficient for every solute that crosses it but those it lists (Stage 882: each its own, its permeability held at 25 C's), every unlisted solute through its one slab at its own D; no unstirred layers beside it (concentration polarisation) but what the sides' own layers hold | A real membrane under some tens of centimetres of head bulges a little (a dialysis bag swells markedly); each solute's sigma is its own (Ginzburg and Katchalsky's for urea, glucose and sucrose differ); the unstirred layers either side slow a real osmometer's rate by some tens of per cent (polarisation: the BW30's calibration carries its element's mean) |

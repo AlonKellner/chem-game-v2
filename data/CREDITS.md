@@ -62,6 +62,8 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `flame.json`: a cold floor's dark layer, where no flame lives: half of methane in air's quenching distance, 1.9 mm at phi 1, 1 atm, 20 C (NPTEL course 101104014's table of quench distances, secondary: its source not named), the gap two walls quench, so one wall's layer half of it; a flame meeting a wall head-on comes nearer (about 0.2 mm, KIT's wall-quenching measurements), one running along it no nearer than this
 - `flame.json`: Kanury's Spalding transfer number of ethanol, 3.25, as Arpaci and Selamet (Combust. Flame 86, 1991) print his table
 - `flame.json`: the film's k/cp that makes Spalding's burning constant ethanol's measured 0.81 mm^2/s (NPTEL 101104014, after Godsave 1953)
+- `flame.json`: carbon dioxide's cup-burner extinguishing concentration for methane, 15.7 % +- 0.6 % by volume (Takahashi, Linteris and Katta, NIST HOTWC 2005)
+- `flame.json`: carbon dioxide's cup-burner extinguishing concentration for n-heptane, the mean of three open primary reports' 20.8, 22.2 and 19.2 % (Senecal; Preece, Mackay and Chattaway; Takahashi, Linteris and Katta 2006)
 - `flame.json`: ethanol's autoignition temperature, 363 C (Prudent Practices' laboratory chemical safety summary)
 - `flame.json`: methanol's pool flame's radiant fraction, 0.22 +- 0.02 (NIST TN 2083), taken for ethanol's small flame: none read for it
 - `flame.json`: Sibulkin's laminar stagnation-point constant, 0.763, as Remie's thesis (TU Eindhoven 2007) gives his law
@@ -444,6 +446,8 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `smell/table.json`: (Stage 684) benzaldehyde, 0.2 mg/m3: OECD SIDS 1996, as Bundesgesundheitsblatt 53, 636 (2010) gives it
 - `boiling.json`: Chang's degassed water in glass, still at 105-106 C and bumping at 107-108 C (held 7 K); Steinke and Kandlikar's (2004) dissolved oxygen, nucleating early at 8.0 ppm and not at 5.4 (of 9.09 at saturation, Benson and Krause 1984: 0.74 between); water's thermal diffusivity at 100 C from IAPWS's conductivity, density and heat capacity (1.68e-7 m^2/s)
 - `boiling.json`: Zuber and Findlay's (1965) distribution parameter for a round tube (1.2); Harmathy's (1960) bubbly drift coefficient (1.53); Dumitrescu's (1943) and Davies and Taylor's (1950) slug rise coefficient (0.35)
+- `drop_plume.json`: water's kinematic viscosity near 20 C, 1.0e-6 m^2/s (the IAPWS formulation's 1.002 mPa s over 998 kg/m^3)
+- `drop_plume.json`: (Stage 716) a drop-formed vortex ring's speed over the drop's landing speed: Peck and Sigurdson 1995 (Exp. Fluids 18:351, doi:10.1007/BF00211391), a 2.6 mm water drop at We 23.2 and 16.6 (0.80 and 0.68 m/s) makes a ring of Re_D 320 to 390 (some 0.12 to 0.15 m/s): about a sixth; Saylor and Grizzard 2004 (Exp. Fluids 36:783) rings past 100 mm/s from 3.6 mm drops falling up to 46 mm
 
 ## Works of the United States government
 
@@ -463,6 +467,7 @@ A work of the United States government (NBS, NIST, USGS, NASA): not subject to c
 - `shimmer.json`: (Stage 706) NIST's Computational Chemistry Comparison and Benchmark Database (CCCBDB), its list of experimental polarizabilities (read 2026-12-22): water 1.501 and propane 5.921 cubic angstroms (Olney et al. 1997, Chem. Phys. 223, 59), ethanol 5.112 (Gray and Gubbins 1984), acetone 6.270, butane 8.020, methanol 3.210, 2-propanol 6.670 (Gussoni et al. 1998), cyclohexane 11.000 (the CRC Handbook's polarizabilities). Static polarizabilities: as an index (Lorentz and Lorenz's, n - 1 = 2 pi N alpha) a few per cent under the index at 589 nm (carbon dioxide's 2.507: 4.23e-4 against Bideau-Mehu's 4.49e-4, 6 % under)
 - `species.json`: (Stage 514) NIST TN 2279 (Burgess 2024), Table 1a: methane in nitrogen 0.221 cm2/s at 298 K, its fit's power 1.637 and B 48.119 K; nitrogen standing for air
 - `flame.json`: (Stage 538) how soot drifts down its gas's fall in temperature, v = K nu grad T / T, K 0.55 (Waldmann's free-molecular limit, of soot by its primary grains), held to the soot NIST weighed on a channel's cold wall: some 0.6 and 0.3 mm/s at 197 and 104 C/cm (Technical Note 1985-upd1, 2018, Table 4 and Fig. 27; weighed within 13 %)
+- `flame.json`: n-heptane's enthalpy of formation as a gas, -187.8 +- 0.79 kJ/mol (NIST Chemistry WebBook; Prosen and Rossini, 1945)
 - `flame.json`: (Stage 587) the US Coast Guard's CHRIS data as NOAA's CAMEO Chemicals gives it: methanol 867 F (464 C), propan-2-ol 750 F (399 C), ethanol 689 F (365 C, the game's 363 within it)
 - `flame.json`: (Stage 587) methanol's pool flame's radiant fraction, 0.22 +- 0.02 (the literature's mean and spread, NIST Technical Note 2162, Sung, Falkenstein-Smith and Hamins 2021; 0.22 +- 16 % in TN 2083r1's 1 m pool)
 - `colour/kelly_1958.csv`: ISCC-NBS's 267 Level 3 blocks' centroids in Munsell notation, Kelly 1958 (J. Res. NBS 61, 427, RP2911) Table 1 read from the NIST scan's page images; each block's Level 2 name by NBS SP 440's rule (A-13 §7)

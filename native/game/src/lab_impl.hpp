@@ -579,6 +579,14 @@ struct Item : Air {
 	// what the streams that landed in it left turning in its liquid, J, given up over SWIRL_SECONDS: the shear its flocs
 	// grow in as a base poured in mixes
 	double jet_j = 0.0;
+	// (Stage 716, GAME_SPEC §11 What comes in) for the screen's streak: what has landed in it from a stream since the lab was
+	// made or loaded (m^3: it only grows), the item it last came from (-1: none) and that landing's power over the last
+	// step it landed in (W, its kinetic energy a second), with the stream's width as it landed (cm: its flow over its speed)
+	double landed_m3 = 0.0, landed_w = 0.0, landed_cm = 0.0;
+	int landed_from = -1;
+	// (Stage 716, GAME_SPEC §13.4) and that landing's speed (m/s), and whether it came as drops (its tip dripping)
+	double landed_m_s = 0.0;
+	bool landed_drops = false;
 	// (Stage 560, GAME_SPEC §13 Shaken by hand) the power a hand shaking it gives each kilogram of its liquid, W/kg (0: not)
 	double shaken = 0.0;
 	// (Stage 473, GAME_SPEC §11 A sediment as strata) what lies, as the deposits it arrived in, from the floor up: each its
@@ -1522,6 +1530,12 @@ struct Lab::Impl {
 	void set_swells();
 	void follow_coats();
 	void follow_jets(); // (Stage 316)
+	void follow_landings(); // (Stage 716) what landed in each vessel, for the screen's streak
+	// (Stage 716) the time its liquid takes to blend what lands in it (Stage 697's law, s; 0: never), by its stirrer as it
+	// turns now, and by the last landing's own power with the stream's width as its stirrer's
+	void blend_times(const Item &x, double &stirred, double &landing) const;
+	// (Stage 716, GAME_SPEC §13.4) what a drop's plume in it is solved by, as the last landed (ItemView's landed_drops on)
+	void plume_numbers(const Item &x, ItemView &v) const;
 	// what is aloft of the vessels no tip or lip was seen to this step lands too (a pour ended, an outlet taken off)
 	void air_lands();
 	static constexpr double LIP_BACK_S = 0.2; // a lip's liquid, no longer passed over it, is back behind it within this
@@ -1797,6 +1811,13 @@ struct Lab::Impl {
 	void follow_spirits(); // (Stage 302) each spirit burner's account of its step's heat
 	void set_exhausts(); // (Stage 302, H10) each spirit burner's exhaust: the edge its gases give their heat along first
 	bool spirit_lit(const Item &x) const;
+	// (Stage 770, GAME_SPEC §7 A flame put out) whether the gas a spirit burner's zone draws (what its air edge leads
+	// to, read at its flame's height) puts its flame out: its fuel's vapour burnt with it, from that gas's temperature,
+	// short of the critical flame temperature (lab/flame.hpp); and where its flame stands over that gas's floor, m
+	bool spirit_starved(const Item &x) const;
+	double spirit_flame_z(const Item &x) const;
+	mutable std::map<int32_t, std::pair<bool, flame::Fuel>> fuels_known; // (Stage 770) a liquid's vapour as a fuel, by the liquid
+	mutable double critical_known = 0.0;
 	// the heat its fuel gives burned to carbon dioxide and steam, J/mol (the table's)
 	double spirit_heat_j_mol() const;
 	// (Stage 587) a spirit burner's make, its fuel's; its fuel's liquid; its heat of burning, J/mol (its liquid's to
@@ -2292,6 +2313,8 @@ struct Lab::Impl {
 	void drops_into(const Item &x, ItemView &v) const; // (Stage 560)
 	void fronts_into(const Item &x, ItemView &v) const; // (Stage 546)
 	LayerView cell_layer(CellId c) const; // (Stage 97) one cell as a layer
+	// (Stage 716) what a stream from `from` and the liquid of `into` it lands in make at each share of the stream's (Lab::mixed)
+	std::vector<LayerView> mixed(const Item &into, const Item &from, std::span<const double> shares) const;
 	bool layered_cell(CellId c) const;
 	// its temperature as a whole: what it would come to mixed (its heat over its heat capacity)
 	double kelvin(const Item &x) const;
