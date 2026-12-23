@@ -1103,6 +1103,7 @@ void Ui::mark_journal() {
 void Ui::frame(double seconds) {
 	Impl &m = *impl_;
 	++m.frames_made; // (Stage 244)
+	m.hud_hover_settle(); // (Stage 779) a pointer at rest: its card follows it with every frame, painted or not (a text player's)
 	if (m.beside_running()) { // (Stage 527) a command that runs the lab's time, beside the frames
 		m.frame_beside(*this, seconds);
 		return;
