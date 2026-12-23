@@ -2930,7 +2930,7 @@ def gates(scratch, tip, entries, local_tier=None, ci=None, cancel=None, here=Non
                 box["moved"] = why
         return "moved" in box
     stop = lambda: ("local" in box and box["local"][0] != "ok") or bool(halt and halt.is_set()) or bool(
-        names and len(carried_out(names)) == len(names)) or gone()
+        names and (carried_out(names) if OUT_ENDS != "0" else len(carried_out(names)) == len(names))) or gone()
     state, url = ci(tip, entries, stop=stop, ref=ref) if ref else ci(tip, entries, stop=stop)
     if state == "stopped" and "moved" in box:
         MOVED_WHY[tip] = box["moved"]
@@ -3715,8 +3715,16 @@ def failed_jobs(run, lookup=None):
     return sum(1 for j in got.get("jobs", []) if j.get("conclusion") == "failure")
 
 
+# (Stage 1090; Watch, 2026-12-23 23:50) a train one of whose branches was taken out (train.py out, a land of its own)
+# ends at the conductor's next look: its records stop (looked at with its early run), its CI wait stops, and settle
+# makes it again without it (Stage 1035). Until now only a train whose every branch was out ended before its push to
+# main: 4733d31cc, carrying 951 (out at 23:41) and 1061 (23:42), was pushed to CI at 23:48 for nothing.
+# LAND_OUT_ENDS=0: only where every branch is out, as before
+OUT_ENDS = os.environ.get("LAND_OUT_ENDS", "1")
+
+
 def early_fatal_watch(tip, main_tip, scratch, done, state_of=None, failed_of=None, failures_of=None, known_of=None,
-                      look_s=None):
+                      look_s=None, names=(), out_of=None):
     """(Stage 1089) While DONE is not set: TIP's early run looked at every LOOK_S; once a job has failed, its entries
     read; one no record explains stops SCRATCH's records (L.STOPS) and is kept in EARLY_FATAL. Ends with the run."""
     state_of, failed_of = state_of or L.ci_state, failed_of or failed_jobs
@@ -3724,8 +3732,16 @@ def early_fatal_watch(tip, main_tip, scratch, done, state_of=None, failed_of=Non
     known_of = known_of or (lambda: main_known(main_tip) or {})
     look_s = EARLY_LOOK_S if look_s is None else look_s
     seen = 0
+    out_of = out_of or carried_out
     while not done.wait(look_s):
         try:
+            out = out_of(list(names)) if names and OUT_ENDS != "0" else []
+            if out:  # (Stage 1090) a branch taken out: its records stop, settle makes it again without it
+                e = L.STOPS.get(scratch)
+                if e is not None:
+                    e.set()
+                log(f"the train {tip[:9]}: {', '.join(out)} taken out of the queue: its records stop (Stage 1090)")
+                return
             state, url = state_of(tip)
             run = run_of(url)
             if not run:
@@ -3764,7 +3780,8 @@ def prepare(entries, base, scratch, on=None, ref=None, push=None, rebase=False, 
                 pushed.append(tip)
                 if EARLY_FATAL_ON != "0":  # (Stage 1089) its early run read while its records are made
                     L.STOPS[scratch] = threading.Event()
-                    threading.Thread(target=early_fatal_watch, args=(tip, base, scratch, watching), daemon=True).start()
+                    threading.Thread(target=early_fatal_watch, args=(tip, base, scratch, watching), daemon=True,
+                                     kwargs={"names": [e["branch"] for e, _ in carried]}).start()
     try:
         tip, carried, left = make_train(entries, base, scratch, early=early, **({"rebase": True} if rebase else {}),
                                         **({"carry": carry} if carry else {}))
@@ -5921,6 +5938,7 @@ def self_tests():
     self_test_979()
     self_test_1067()
     self_test_1089()
+    self_test_1090()
     self_test_1078()
     self_test_1076()
     self_test_1062()
@@ -7355,6 +7373,35 @@ def self_test_1076():
             globals()["cancel_run"] = saved
             globals()["protect"], globals()["proven_kept"] = kept
     assert cancelled == ["https://x/actions/runs/10"] and "X" not in MOVED_WHY, cancelled
+
+
+def self_test_1090():
+    """(Stage 1090) A branch taken out stops a train's records at the next look, and its CI wait."""
+    import contextlib
+    import io
+    done = threading.Event()
+    L.STOPS["scr2"] = threading.Event()
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            early_fatal_watch("V" * 40, "M", "scr2", done, state_of=lambda t: 1 / 0, look_s=0.001,
+                              names=["stage-1", "stage-2"], out_of=lambda names: ["stage-2"])
+        assert L.stopped("scr2")
+    finally:
+        L.STOPS.pop("scr2", None)
+    saved = carried_out
+    globals()["carried_out"] = lambda names: ["stage-2"]
+    seen = []
+
+    def ci(tip, entries, stop=None, ref=None):
+        seen.append(stop())
+        return "stopped", ""
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            got = gates("s", "W", [{"branch": "stage-1"}, {"branch": "stage-2"}], local_tier=lambda s, t: ("ok", "log"),
+                        ci=ci, ref=train_ref(1, "game"))
+    finally:
+        globals()["carried_out"] = saved
+    assert seen == [True] and got[1] == "stopped", (seen, got)
 
 
 def self_test_1089():
