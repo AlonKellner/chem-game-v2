@@ -50,8 +50,37 @@ struct Data {
 	double glass_e_pa = 63e9, glass_kg_m3 = 2230.0, glass_poisson = 0.2;
 	// (Stage 745) a blow on glass: its impulse at the listener (Pa s) for a vessel set down (a fall of about 1 cm), and how
 	// long the contact lasts against each thing (s): the impulse the same, the shorter the brighter
-	double strike_pa_s = 1.6e-3, contact_wood_s = 5e-4, contact_metal_s = 2e-4, contact_glass_s = 5e-5, contact_soft_s = 2e-3;
+	// (Stage 812) strike_pa_s is the set-down's blow of a vessel of set_down_g (the palette's empty 250 mL beaker, whose
+	// blow Stage 745 was heard by): another's is as its momentum, its mass (its wall and what is in it) over that, set
+	// down as fast
+	double set_down_g = 100.0;
+	// (Stage 832) a blow rings each mode by its swing where it lands over its modal mass, as the modal mass of
+	// modes_kind's (of modes_ml) lowest mode of modes_n, whose ring Stage 745 was heard by; set down level, the foot's
+	// whole ring at once, only its axisymmetric modes (n 0); as it leans by tilt_rad, one point of it first, the rest
+	double tilt_rad = 0.1;
+	std::string modes_kind = "beaker";
+	double modes_ml = 250.0;
+	int modes_n = 2;
+	double strike_pa_s = 2.05e-3, contact_wood_s = 5e-4, contact_metal_s = 2e-4, contact_glass_s = 5e-5, contact_soft_s = 2e-3;
 	double burst_pa_s = 8e-3; // (Stage 745) a vessel's glass bursting: one hard blow over its whole wall
+	// (Stage 894) its glass cracking: a burst's blow as the root of its crack's share of its wall's round where it
+	// cracked, its click crack_click_pa of noise dying in crack_click_s; as it grows, crack_ticks ticks each crack_tick
+	// of its blow
+	double crack_click_pa = 0.05, crack_click_s = 5e-4, crack_tick = 0.3;
+	int crack_ticks = 4;
+	// (Stage 769) a burner's flame: its roar a share `roar_efficiency` of its heat release radiated as sound, the more
+	// as it premixes (roar_premix of it with its air shut, all of it at its air open, as the opening to roar_air_power),
+	// band noise peaked where roar_m_s over its flame's height falls (a shorter, premixed flame higher), at roar_q, with
+	// an octave under it at roar_below; a yellow flame's flicker swinging it by flicker_depth (none at its air open);
+	// its gas's hiss hiss_pa at hiss_at_mol_s, growing as the flow's square, band noise at hiss_hz; struck back, its
+	// flame's roar rung in its barrel's quarter wave at barrel_q; its pops: a thump at pop_hz dying in pop_s, with a
+	// crack of noise dying in crack_s, pop_pa lit, strike_back of it struck back, blow_out of it blown out, a match's
+	// strike match_pa of noise over match_s
+	double roar_efficiency = 5e-10, roar_premix = 0.4, roar_air_power = 1.5, roar_m_s = 18.0, roar_q = 0.8, roar_below = 0.5;
+	double flicker_depth = 0.45;
+	double hiss_pa = 0.0008, hiss_at_mol_s = 1.2e-3, hiss_hz = 3000.0, hiss_q = 0.5;
+	double barrel_q = 3.0;
+	double pop_pa = 0.15, pop_hz = 70.0, pop_s = 0.012, crack_s = 0.002, strike_back = 0.7, blow_out = 0.3, match_pa = 0.004, match_s = 0.25;
 	// an open boil's surface: one in `merge` of its steam bubbles bursts there grown, its radius the departure's times a
 	// power law's draw on [burst_least, burst_most]: a ring of that size swung at burst_excitation (the cavity it leaves),
 	// and a click of its film, click_s long, click_pa at 1 mm of radius growing as its area
@@ -107,8 +136,25 @@ struct Source {
 	// liquid over its depth, and that depth (m)
 	double subcooled_k = 0.0, steam_rise_m = 0.0, steam_void = 0.0, depth_m = 0.0;
 	// (Stage 745) its glass wall's modes (Hz, n 2 to 5: data/glass_modes.json at its fill; 0: none) and how full it is
-	std::array<double, 4> wall_hz{};
+	std::array<double, 6> wall_hz{}; // (Stage 832: six)
 	double wall_fill = 0.0;
+	// (Stage 769) a burner's flame: its heat release (W; none: no flame), its air's opening (0 to 1), its roar's peak and
+	// its flicker (Hz), its gas (mol/s), and struck back its barrel's quarter wave (Hz; 0: on its mouth)
+	double flame_w = 0.0, flame_air = 0.0, roar_hz = 0.0, flicker_hz = 0.0, gas_mol_s = 0.0, barrel_hz = 0.0;
+};
+
+// (Stage 769) the roar's pressure at the listener, Pa (root mean square), of a flame releasing `w` with its air open `air`
+double roar_pa(double w, double air);
+// its roar's peak, Hz, of its flame's height (m)
+double roar_hz(double flame_m);
+// a struck-back flame's barrel's quarter wave, Hz, of its length (m) and its gas's temperature (K)
+double barrel_hz(double length_m, double kelvin);
+
+// (Stage 769) a burner's pop this frame: its burner (a source of the same scene), its thump's pressure at the listener
+// (Pa) and, for a match's strike, its noise's length (s; 0: a pop)
+struct Pop {
+	std::string id;
+	double pa = 0.0, noise_s = 0.0;
 };
 
 // (Stage 725) the bubbles a second a stream plunging into a liquid takes down (Bin's correlation), of its flow (mL/s),
@@ -140,13 +186,14 @@ double burble_pa(double per_s, double radius_m, double rise_m, double rho);
 struct Strike {
 	std::string id;
 	double pa_s = 0.0, contact_s = 5e-4;
-	std::array<double, 4> weight{};
+	std::array<double, 6> weight{};
 };
 
 // Every vessel that sounds, this frame (none: the bench is silent), and the blows on glass since the last
 struct Scene {
 	std::vector<Source> sources;
 	std::vector<Strike> strikes;
+	std::vector<Pop> pops; // (Stage 769)
 };
 
 // The sound's own state between frames: each vessel's rates gliding to the frame's, the rings and pulses still
@@ -167,7 +214,7 @@ public:
 	// what it has made: bubbles rung and collapses (a test's counts)
 	uint64_t rings_made() const { return rings_made_; }
 	uint64_t collapses_made() const { return collapses_made_; }
-	size_t voices() const { return rings_.size() + pulses_.size() + blows_.size(); }
+	size_t voices() const { return rings_.size() + pulses_.size() + blows_.size() + bursts_.size(); }
 
 private:
 	struct Resonator { // a two-pole band-pass, its peak 0 dB (RBJ), what it rings added at `gain`
@@ -186,8 +233,11 @@ private:
 		double sum = 0.0, left = 0.0, right = 0.0; // a sample's sum; its pan's gains
 		double splash = 0.0, burble = 0.0; // its splash's and its boil's noise, low-passed
 		Resonator column, cloud; // its open column's, and its bubbly liquid's
-		std::array<Resonator, 4> modes; // its wall's
-		std::array<double, 4> struck{}; // what blows give each mode this sample
+		std::array<Resonator, 6> modes; // its wall's
+		std::array<double, 6> struck{}; // what blows give each mode this sample
+		Resonator roar, roar_low, hiss, barrel; // (Stage 769) its flame's
+		double flicker = 0.0; // its flicker's phase, turns
+		double flame_in = 0.0, hiss_in = 0.0, pops = 0.0; // this sample's noise into its flame's bands, and its pops
 	};
 	struct Voice {
 		double re = 0.0, im = 0.0; // a ring as a rotating phasor: its sample im
@@ -206,7 +256,11 @@ private:
 	};
 	struct Blow { // a strike: half a sine over its contact, into its vessel's modes
 		double pa = 0.0, at = 0.0, length = 1.0;
-		std::array<double, 4> weight{};
+		std::array<double, 6> weight{};
+		size_t slot = 0;
+	};
+	struct Burst { // (Stage 769) a burner's pop: a thump at pop_hz and a crack of noise, or a match's strike
+		double pa = 0.0, at = 0.0, noise_s = 0.0;
 		size_t slot = 0;
 	};
 	struct Click { // a bubble's film bursting at the surface: noise, falling away over its time
@@ -225,6 +279,8 @@ private:
 	std::vector<Track> tracks_;
 	std::vector<Voice> rings_;
 	std::vector<Pulse> pulses_;
+	std::vector<Burst> bursts_;
+	std::vector<Pop> pops_due_;
 	std::vector<Blow> blows_;
 	std::vector<Strike> strikes_due_; // (the scene's, set off as the next render starts)
 	std::vector<Click> clicks_;
