@@ -11,6 +11,7 @@
 #include "lab/tutorial.hpp"
 #include "lab/view.hpp"
 
+#include <array>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -394,6 +395,10 @@ public:
 	void replay_frame(double seconds, int64_t cut);
 	std::string frame_debt() const;
 	bool set_frame_debt(std::string_view text, std::string &why);
+	// (Stage 783, GAME_SPEC §13.1) which booknote panel each side holds open, by the pointer and by a pin: no save holds
+	// it (a resumed screen's panels are shut); a walk's screen placed where another stood is given it (lab/smooth_screen.hpp)
+	std::array<int, 4> booknotes_open() const;
+	void set_booknotes_open(const std::array<int, 4> &open);
 	void set_replaying(bool on);
 	bool replaying() const;
 	// the screen's clock between the journal's checkpoints (five minutes, as opened; a test's shorter)
