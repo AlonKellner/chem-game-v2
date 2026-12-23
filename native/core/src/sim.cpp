@@ -39,6 +39,38 @@ bool Simulation::retable(const SpeciesTable &table, std::vector<Reaction> reacti
 	return true;
 }
 
+
+double Simulation::stirred_per_kg(CellId cell, const CellState &state) const {
+	const SpeciesTable &table = world_.table();
+	const double own = world_.meta(cell).stirring;
+	if (own > 0.0) {
+		return dissipation_per_kg(table, state, own);
+	}
+	for (const Column &col : columns_) {
+		if (col.top == cell || !(world_.meta(col.top).stirring > 0.0)) {
+			continue;
+		}
+		for (size_t i = 1; i < col.cells.size(); ++i) {
+			if (col.cells[i] != cell) {
+				continue;
+			}
+			double kg = 0.0; // (its liquid whole: each layer takes its share of the power, the same per kg)
+			for (const CellId c : col.cells) {
+				const CellState &held = world_.snapshot_cell(c);
+				for (size_t s = held.amount.first(); s < held.amount.size(); s = held.amount.after(s)) {
+					const SpeciesId id{ static_cast<int32_t>(s) };
+					const SpeciesDef &def = table.species(id);
+					if (held.amount[s] > 0 && !def.wall && (def.phase == Phase::Liquid || def.phase == Phase::Aqueous)) {
+						kg += static_cast<double>(held.amount[s]) * MOL_PER_QUANTUM * static_cast<double>(table.molar_mass_ug(id)) * 1e-9;
+					}
+				}
+			}
+			return kg > 0.0 ? world_.meta(col.top).stirring * col.share / kg : 0.0;
+		}
+	}
+	return 0.0;
+}
+
 void Simulation::take_reactions(std::vector<Reaction> reactions) {
 	// (Stage 386) the lists as they were, by id: what each rated reaction carries in each cell (its remainders, its
 	// tally) goes with it where it is rated still; one made instant or inert leaves its own behind
@@ -477,7 +509,7 @@ bool Simulation::rate_driver(CellId cell, size_t r, bool &forward, double &drive
 		.temperature = probe.temperature(),
 		.pressure = th.pressure > 0.0 ? th.pressure : world_.room_pressure(),
 		.factor = factor,
-		.dissipation = law.surface ? dissipation_per_kg(table, state, world_.meta(cell).stirring) + (c < bubbling_.size() ? bubbles_stir(cell, bubbling_[c]) : 0.0) : 0.0,
+		.dissipation = law.surface ? stirred_per_kg(cell, state) + (c < bubbling_.size() ? bubbles_stir(cell, bubbling_[c]) : 0.0) : 0.0,
 		.salted = (world_.meta(cell).ideal & ideal_bit(Ideal::Concentrations)) == 0, // (Stage 386, K6)
 		.breeds = !world_.ideal(Ideal::Secondary, cell),
 		.fast = equilibria_ };
@@ -945,7 +977,7 @@ void Simulation::react(bool again) {
 				.pressure = rth.pressure > 0.0 ? rth.pressure : world_.room_pressure(), // (Stage 111: a gas driver's)
 				.factor = factor,
 				// W/kg of its liquid: a stirrer's, and (Stage 92) the bubbles' the cell's reactions gave off last step
-				.dissipation = law.surface ? dissipation_per_kg(table, rs, world_.meta(cell).stirring) + bubbles_stir(cell, bubbling_[c]) : 0.0,
+				.dissipation = law.surface ? stirred_per_kg(cell, rs) + bubbles_stir(cell, bubbling_[c]) : 0.0,
 				.salted = (world_.meta(cell).ideal & ideal_bit(Ideal::Concentrations)) == 0, // (Stage 386, K6)
 				.breeds = !world_.ideal(Ideal::Secondary, cell), // (Stage 270, K4)
 				.fast = equilibria_ };
