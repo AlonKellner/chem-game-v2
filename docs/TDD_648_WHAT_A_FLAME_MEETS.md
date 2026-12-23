@@ -189,6 +189,11 @@ The rest of what is simplified is in GAME_SPEC's table:
   the second solve (2026-12-22): beyond their resolutions rate (85 readings, at most 2.58 of one), quota (554, 2.51),
   heating_curve (201, 2.57), copper_cycle (1024, 1.07) and the pressure session (343, 3.08), each a vessel heated over
   a Bunsen at the bench's gap; within theirs dumas, entropy, nernst.
+  Made again after main merged (2026-12-23, Stages 714 and 867 with it): heating_curve against main's record 6 readings
+  beyond of 476, at most 4.42 (the ice water at the first plateau, 100.002 to 100.047 g) and 3.67 (the cubes, 14.49 to
+  14.12 °C); its old record had none of main's warnings (275 resolutions against it, all main's). solubility's pace
+  points chosen again (its point 2 off its share): its part 1 at 100x reads 1.27 of its record, the re-cut the user
+  already has (inbox 529, 675); alum's points main's, its parts recorded.
 - No free rung moved.
 
 **Found, left to its own stage (question 109, the inbox on the user's behalf, 2026-12-21: A).** A spirit burner heats
