@@ -165,6 +165,33 @@ void entropy_sums(const SpeciesTable &table, const StepTrace &trace, double &cha
 	}
 }
 
+// PROBE838 (to be removed): a cell's state and the step's entries on it
+void probe838_cell(const SpeciesTable &table, const StepTrace &trace, size_t c, const char *why) {
+	const CellMeta &m = trace.meta[c];
+	const Thermal tb = thermal_state(table, trace.before.cells[c], &m), ta = thermal_state(table, trace.after.cells[c], &m);
+	std::fprintf(stderr, "PROBE838 %s step %lld cell %zu volume %.9g sealed %d rigid %d column_volume %.9g tube %d energy %lld -> %lld T %.9g -> %.9g P %.9g -> %.9g\n", why, static_cast<long long>(trace.step), c, m.volume, m.sealed ? 1 : 0, m.rigid ? 1 : 0, m.column_volume, m.tube, static_cast<long long>(trace.before.cells[c].energy), static_cast<long long>(trace.after.cells[c].energy), tb.temperature, ta.temperature, tb.pressure, ta.pressure);
+	for (size_t sp = 0; sp < trace.after.cells[c].amount.size() || sp < trace.before.cells[c].amount.size(); ++sp) {
+		const int64_t a = sp < trace.after.cells[c].amount.size() ? trace.after.cells[c].amount[sp] : 0, b = sp < trace.before.cells[c].amount.size() ? trace.before.cells[c].amount[sp] : 0;
+		if (a != 0 || b != 0) {
+			std::fprintf(stderr, "PROBE838   %s %lld -> %lld\n", std::string(table.species(SpeciesId{ static_cast<int32_t>(sp) }).id).c_str(), static_cast<long long>(b), static_cast<long long>(a));
+		}
+	}
+	for (size_t i = 0; i < trace.ledger.size(); ++i) {
+		const LedgerEntry &e = trace.ledger[i];
+		if (static_cast<size_t>(e.from.index) == c || static_cast<size_t>(e.to.index) == c) {
+			std::fprintf(stderr, "PROBE838   entry %zu kind %d from %d to %d edge %d energy %lld", i, static_cast<int>(e.kind), e.from.index, e.to.index, e.edge.index, static_cast<long long>(e.energy.quanta));
+			if (e.edge.index >= 0 && static_cast<size_t>(e.edge.index) < trace.edges.size()) {
+				const Edge &pe = trace.edges[static_cast<size_t>(e.edge.index)];
+				std::fprintf(stderr, " [a %d b %d column %d deposit %g open %d]", pe.a.index, pe.b.index, pe.column ? 1 : 0, pe.deposit, pe.open ? 1 : 0);
+			}
+			for (const SpeciesAmount &d : e.delta) {
+				std::fprintf(stderr, " %s:%lld", std::string(table.species(d.species).id).c_str(), static_cast<long long>(d.amount.quanta));
+			}
+			std::fprintf(stderr, "\n");
+		}
+	}
+}
+
 // The step's start, to replay its ledger on: one copy a thread, its buffers kept from step to step, so a checked
 // step allocates nothing for it (Stage 68). Copy-assigned, so it is the start exactly.
 Snapshot &replay_of(const Snapshot &before) {
@@ -1130,6 +1157,15 @@ Violations check_T2(const SpeciesTable &table, const StepTrace &trace) {
 	if (!(change >= -tolerance)) {
 		char buffer[200];
 		std::snprintf(buffer, sizeof buffer, "T2: step %lld: the world's entropy fell by %.6g J/K (tolerance %.3g)", static_cast<long long>(trace.step), -change, tolerance);
+		for (size_t c = 0; c < trace.after.cells.size(); ++c) { // PROBE838
+			if (trace.before.cells[c] == trace.after.cells[c]) {
+				continue;
+			}
+			const Thermo tb = thermo_of(table, trace, trace.before, c);
+			const Thermo ta = thermo_of(table, trace, trace.after, c);
+			std::fprintf(stderr, "PROBE838 T2 cell %zu ds %.6g (ok %d %d)\n", c, (ta.s_ok ? ta.s : 0.0) - (tb.s_ok ? tb.s : 0.0), tb.s_ok ? 1 : 0, ta.s_ok ? 1 : 0);
+			probe838_cell(table, trace, c, "T2");
+		}
 		out.push_back(buffer);
 	}
 	return out;
@@ -1169,6 +1205,7 @@ Violations check_T3(const SpeciesTable &table, const StepTrace &trace) {
 					static_cast<long long>(trace.step), static_cast<long long>(c)));
 		} else if (!(t.temperature > 0.0)) {
 			out.push_back(text("T3: step %lld: cell %lld is not above 0 K", static_cast<long long>(trace.step), static_cast<long long>(c)));
+			probe838_cell(table, trace, c, "T3"); // PROBE838
 		}
 	}
 	return out;
@@ -1616,6 +1653,7 @@ Violations check_L1(const SpeciesTable &table, const StepTrace &trace) {
 		double held = 0.0; // m^3 of solids and liquids, the whole column's (every side's)
 		const Fill own = fill_of(table, trace.after.cells[top], volume_kelvin(table, trace, top));
 		held += own.defined ? own.condensed : 0.0;
+		double gas = own.defined ? own.gas : 0.0; // (Stage 838) what of it is gas: a sealed column with none is full by definition
 		for (const int32_t head : chains.lowers[top]) {
 			bool gap = false;
 			size_t hops = 0;
@@ -1630,13 +1668,17 @@ Violations check_L1(const SpeciesTable &table, const StepTrace &trace) {
 				gap = gap || none;
 				const Fill f = fill_of(table, c, volume_kelvin(table, trace, static_cast<size_t>(at)));
 				held += f.defined ? f.condensed : 0.0;
+				gas += f.defined ? f.gas : 0.0;
 				const std::vector<int32_t> &next = chains.lowers[static_cast<size_t>(at)];
 				at = next.empty() ? -1 : next.front();
 			}
 		}
 		// (Stage 264: an open top holds its brim's over the column's volume, as overflow() lets it)
 		const double holds = m.sealed ? m.column_volume : std::max(m.column_volume + m.brim - m.swell, 0.0); // (Stage 768)
-		if (m.column_volume > 0.0 && (m.volume > m.column_volume * (1.0 + 1e-12) || held > holds * (1.0 + 1e-9))) {
+		// (Stage 838) a sealed column of liquid alone (a thermometer's bulb: every column's top its headspace, and it has
+		// none) is full by definition, its pressure following, as V1 holds a sealed cell (Stage 28)
+		const bool full = m.sealed && !(gas > 0.0);
+		if (m.column_volume > 0.0 && (m.volume > m.column_volume * (1.0 + 1e-12) || (held > holds * (1.0 + 1e-9) && !full))) {
 			char buffer[240];
 			std::snprintf(buffer, sizeof buffer, "L1: step %lld: column %lld of %.6g m^3 has a top of %.6g m^3 and holds %.6g m^3 of solids and liquids", static_cast<long long>(trace.step),
 					static_cast<long long>(top), m.column_volume, m.volume, held);
