@@ -8,17 +8,17 @@
 			"minutes": 8
 		},
 		"alkaline_earths": {
-			"screen_s": 66.5,
-			"reading_s": 133.5,
-			"minutes": 3
+			"screen_s": 71.5,
+			"reading_s": 144.5,
+			"minutes": 4
 		},
 		"alum": {
-			"screen_s": 1783.2,
+			"screen_s": 1782.0,
 			"reading_s": 395.5,
 			"minutes": 36
 		},
 		"ammine": {
-			"screen_s": 632.0,
+			"screen_s": 628.2,
 			"reading_s": 588.0,
 			"minutes": 20
 		},
@@ -38,9 +38,9 @@
 			"minutes": 14
 		},
 		"beer": {
-			"screen_s": 114.6,
+			"screen_s": 138.0,
 			"reading_s": 270.5,
-			"minutes": 6
+			"minutes": 7
 		},
 		"bell_jar": {
 			"screen_s": 31.9,
@@ -48,7 +48,7 @@
 			"minutes": 2
 		},
 		"boiling": {
-			"screen_s": 292.1,
+			"screen_s": 293.3,
 			"reading_s": 161.5,
 			"minutes": 8
 		},
@@ -88,7 +88,7 @@
 			"minutes": 5
 		},
 		"charles": {
-			"screen_s": 123.5,
+			"screen_s": 122.3,
 			"reading_s": 121.5,
 			"minutes": 4
 		},
@@ -123,7 +123,7 @@
 			"minutes": 15
 		},
 		"density_column": {
-			"screen_s": 59.7,
+			"screen_s": 58.7,
 			"reading_s": 278.0,
 			"minutes": 6
 		},
@@ -133,7 +133,7 @@
 			"minutes": 3
 		},
 		"divider": {
-			"screen_s": 11.1,
+			"screen_s": 12.1,
 			"reading_s": 100.5,
 			"minutes": 2
 		},
@@ -198,7 +198,7 @@
 			"minutes": 12
 		},
 		"gravimetric": {
-			"screen_s": 452.7,
+			"screen_s": 453.9,
 			"reading_s": 295.0,
 			"minutes": 12
 		},
@@ -213,7 +213,7 @@
 			"minutes": 7
 		},
 		"henry": {
-			"screen_s": 2580.9,
+			"screen_s": 2592.6,
 			"reading_s": 288.0,
 			"minutes": 48
 		},
@@ -223,7 +223,7 @@
 			"minutes": 6
 		},
 		"hydrogen_volume": {
-			"screen_s": 3438.7,
+			"screen_s": 3437.4,
 			"reading_s": 126.5,
 			"minutes": 59
 		},
@@ -243,14 +243,14 @@
 			"minutes": 7
 		},
 		"job": {
-			"screen_s": 264.8,
+			"screen_s": 303.8,
 			"reading_s": 357.5,
-			"minutes": 10
+			"minutes": 11
 		},
 		"kc": {
-			"screen_s": 100.8,
+			"screen_s": 119.2,
 			"reading_s": 105.0,
-			"minutes": 3
+			"minutes": 4
 		},
 		"ksp": {
 			"screen_s": 826.2,
@@ -273,7 +273,7 @@
 			"minutes": 1
 		},
 		"metal_unknown": {
-			"screen_s": 396.6,
+			"screen_s": 414.3,
 			"reading_s": 240.0,
 			"minutes": 11
 		},
@@ -353,9 +353,9 @@
 			"minutes": 7
 		},
 		"salts_ph": {
-			"screen_s": 72.7,
+			"screen_s": 111.1,
 			"reading_s": 131.5,
-			"minutes": 3
+			"minutes": 4
 		},
 		"sedimentation_equilibrium": {
 			"screen_s": 103.5,
@@ -418,7 +418,7 @@
 			"minutes": 6
 		},
 		"spectra": {
-			"screen_s": 57.8,
+			"screen_s": 70.4,
 			"reading_s": 131.5,
 			"minutes": 3
 		},
@@ -438,7 +438,7 @@
 			"minutes": 4
 		},
 		"standard_addition": {
-			"screen_s": 249.1,
+			"screen_s": 285.1,
 			"reading_s": 340.5,
 			"minutes": 10
 		},
@@ -458,12 +458,12 @@
 			"minutes": 4
 		},
 		"thermometer": {
-			"screen_s": 130.8,
+			"screen_s": 129.6,
 			"reading_s": 121.0,
 			"minutes": 4
 		},
 		"thermometer_ideal": {
-			"screen_s": 41.2,
+			"screen_s": 39.9,
 			"reading_s": 123.5,
 			"minutes": 3
 		},
@@ -503,7 +503,7 @@
 			"minutes": 6
 		},
 		"yield": {
-			"screen_s": 111.6,
+			"screen_s": 110.6,
 			"reading_s": 221.0,
 			"minutes": 6
 		}
