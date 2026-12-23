@@ -71,3 +71,19 @@ one reaction, a bare power law, on a busy Mac. **Not measured**: fronts as wide 
    the moving front gives their flux. Its own stage after this one.
 6. **Tests**, limits as above: the engine's own front against this reference within 15 %; iodide under persulfate at its sourced k and D; the end not hanging on the
    step's length; an invariant that a link's parts sum to what its layers hold. **Measured before and after** on benches that hold layers with a rated pair.
+
+## The design above is withdrawn; a third closure, written before it is run
+
+The user challenged Stage 1041's 512 shares as cells under another name (Sep, 2026-12-23). The 32 parts above keep their own amounts from step to step, so
+the objection holds for them too. What is wanted: a shape of a few numbers, its points worked out when read and holding nothing.
+
+**One number.** Beside 909's age t the link keeps, for each reaction, X: what has reacted in the front, per area.
+
+- The profiles with no reaction, a0(z) and b0(z), are the two error functions at t, each with its own D.
+- What is used up at z is x(z): what a closed batch that began at (a0(z), b0(z)) would have used by the same law after one "dose" theta, the same at
+  every z. theta is the one that makes the sum of x(z) equal X.
+- Then a = a0 - x, b = b0 - x, and the rate is the sum of k a^m b^n; X grows by it.
+- **Why this family**: at no dose it is the slow form, exactly. At a full dose x = min(a0, b0), which for equal D is the instant front, exactly (a - b is
+  conserved, so it is still the error function). Nothing in it is chosen to fit the reference. For unequal D the full dose is not exact.
+- **Tried**: 8, 16 and 32 points over z / (2 sqrt(Dmax t)) from -3 to 3, the steps of the age as before. **Limit**: the same 15 % at all 48 cases; the fewest points that
+  pass are offered; if none does, the design says so.
