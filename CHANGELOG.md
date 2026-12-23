@@ -22,6 +22,11 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.878.0 (2026-12-23, Stage 878; records asked of a name the catalogue does not have are refused)
+
+- `docs/TDD_878_RECORDS_ASKED_BY_NAME.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make verify-record ID=` with a mistyped name says so and fails; on the Mac it recorded nothing and passed.
+
 ## 0.877.5 (2026-12-23, Stage 867; a boil-over's warning for less)
 
 - `docs/TDD_867_BOILOVER_PACE.md` (a fix forward of Stage 768; GAME_SPEC §11 "Boiling over"): a cool vessel's warning
