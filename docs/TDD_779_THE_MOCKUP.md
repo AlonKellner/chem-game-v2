@@ -100,7 +100,7 @@ The old sliders stay in the details panel, so every play that names `valve:` or 
 The burner card stands where it covers nothing on the bench (its left, its right, then a card higher; sampled every 16 px
 by `item_at`), and the right button passes through its knobs: verify's boiling_point found the card over the solution's
 stand, its step's click taken by a knob. Times: job's moves from 10 to 12 minutes (its screen 264.8 s to 344.1 s: the
-Supplies card's reaches; Dev's note that 679's kept times are stale), the divider's from 11.1 to 14.1 s on the screen.
+Supplies card's reaches; Dev's note that 679's kept times are stale), the divider's from 11.1 to 14.1 s on the screen, entropy's from 11 to 13 minutes (its screen 379.2 s to 443.6 s, the same cause; digest for digest the same).
 
 A supply drawn live by the pass, its picture's capture and the picture painted on its tile are one rect
 (`tile_picture`: inside the light tile, over its name). The picture was captured of the whole box and painted in the

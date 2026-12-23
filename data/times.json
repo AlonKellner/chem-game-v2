@@ -153,9 +153,9 @@
 			"minutes": 9
 		},
 		"entropy": {
-			"screen_s": 379.2,
+			"screen_s": 443.6,
 			"reading_s": 310.0,
-			"minutes": 11
+			"minutes": 13
 		},
 		"ethanol_rises": {
 			"screen_s": 141.0,
