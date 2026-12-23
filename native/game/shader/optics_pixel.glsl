@@ -7378,6 +7378,13 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 	OPTICS_RAY_HOOK();
 #endif
 	int count = int(scene_vec(0).x);
+#ifdef OPTICS_CORRECTIONS_APART
+	const bool probe_it = std::getenv("PROBE_CORNER") != nullptr && to_double(p.x) == 876.0 && to_double(p.y) == 980.0; // PROBE (779 kept.1)
+	if (probe_it) {
+		std::fprintf(stderr, "RAY in nm %.17g lit %d band %d hide %d moving %d fcos %.17g bphase %.17g bpix %g,%g,%g bsig %g force %d,%.17g level %.17g,%.17g draw %g chained %d way %d\n", to_double(nm), int(lit), band_range, ray_hide, int(field_moving), to_double(field_cos.x), to_double(bubble_phase),
+				to_double(bubble_pixel.x), to_double(bubble_pixel.y), to_double(bubble_pixel.z), to_double(bubble_sigma), force_body, to_double(force_w), to_double(trace_level.x), to_double(trace_level.y), to_double(ray_draw), int(ray_chained), ray_way);
+	}
+#endif
 	vec2 depths = depths_at(p); // (Stage 290: a panel's pixel's, as at 1x)
 	float wall = depths.x;
 	float gap = depths.y;

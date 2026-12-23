@@ -9,6 +9,8 @@
 
 #include "sparse.hpp"
 #include <doctest/doctest.h>
+#include <cstdio>
+#include <cstdlib>
 
 #include <algorithm>
 #include <array>
@@ -86,8 +88,16 @@ TEST_CASE("kept: through the play, kept beams are the beams traced afresh (O12),
 			own->share(false);
 		}
 		if (placed) {
+			if (i == 1362) { // PROBE
+				setenv("PROBE_CORNER", "1", 1);
+				std::fprintf(stderr, "SHARED\n");
+			}
 			shared->frame(scene);
+			if (i == 1362) {
+				std::fprintf(stderr, "OWN\n");
+			}
 			own->frame(scene);
+			unsetenv("PROBE_CORNER");
 			rays_block += shared->rays();
 			rays_block_own += own->rays();
 			for (int y = static_cast<int>(flask_y) - 30; y < static_cast<int>(flask_y) + 30; ++y) {
