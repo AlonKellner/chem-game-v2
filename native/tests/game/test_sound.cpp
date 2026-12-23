@@ -781,10 +781,10 @@ TEST_CASE("sound: a beaker poured half open into another: what the sound is give
 		{"id": "into", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [14, 7], "contents": {"water": {"g": 10}}}]})", why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "hold", "item": "from", "over": "into"})", why), why);
-	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "from", "to": "into", "rate": 0.5})", why), why);
 	std::vector<float> out(2 * 800);
 	std::ostringstream said;
 	for (int k = 0; k < 600; ++k) {
+		REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "from", "to": "into", "rate": 0.5})", why), why); // (a frame's tilt held)
 		ui->frame(1.0 / 60.0);
 		ui->sound(out.data(), 800, RATE);
 		if (k % 30 == 0) {
