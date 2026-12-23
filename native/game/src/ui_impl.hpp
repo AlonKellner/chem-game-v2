@@ -3110,20 +3110,13 @@ struct Ui::Impl {
 	}
 	// (Stage 61) a picture over a rectangle, as the screen paints it: no part of the room (the pass never sees it)
 	void image(const Rect &r, const Picture &p);
-	// (Stage 779) an outline with its corners rounded by `radius`, each corner a quarter circle of four straight pieces
+	// (Stage 779, inbox request 587) an outline with its corners rounded by `radius`: an Outline whose `count` is its radius
+	// (a host rounds its corners; where the view clips it, its four sides square)
 	void rounded_outline(const Rect &r, uint32_t color, float radius, float width) {
-		static constexpr float C[5] = { 1.0f, 0.92388f, 0.70711f, 0.38268f, 0.0f }; // (cos of 0, 22.5, 45, 67.5, 90 degrees)
-		const float k = std::min(radius, 0.5f * std::min(r.w, r.h));
-		line(r.x + k, r.y, r.x + r.w - k, r.y, color, width);
-		line(r.x + k, r.y + r.h, r.x + r.w - k, r.y + r.h, color, width);
-		line(r.x, r.y + k, r.x, r.y + r.h - k, color, width);
-		line(r.x + r.w, r.y + k, r.x + r.w, r.y + r.h - k, color, width);
-		const float cx[4] = { r.x + r.w - k, r.x + k, r.x + k, r.x + r.w - k }, cy[4] = { r.y + k, r.y + k, r.y + r.h - k, r.y + r.h - k };
-		const float sx[4] = { 1.0f, -1.0f, -1.0f, 1.0f }, sy[4] = { -1.0f, -1.0f, 1.0f, 1.0f };
-		for (int q = 0; q < 4; ++q) {
-			for (int n = 0; n < 4; ++n) {
-				line(cx[q] + sx[q] * k * C[n], cy[q] + sy[q] * k * C[4 - n], cx[q] + sx[q] * k * C[n + 1], cy[q] + sy[q] * k * C[3 - n], color, width);
-			}
+		const size_t before = list.commands.size();
+		outline(r, color, width);
+		if (list.commands.size() == before + 1 && list.commands.back().type == DrawCommand::Outline) {
+			list.commands.back().count = static_cast<int32_t>(std::lround(std::min(radius, 0.5f * std::min(r.w, r.h))));
 		}
 	}
 	void outline(const Rect &r, uint32_t color, float width = 2) {

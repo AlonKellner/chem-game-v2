@@ -334,10 +334,19 @@ struct Whites {
 
 Whites whites_of(lab::Ui &ui) {
 	Whites out;
+	// (Stage 779, inbox request 587) a card's bar is the pour's, its marks and lines white: not the outline's
+	std::vector<std::array<float, 4>> bars;
+	for (const lab::ItemView &v : ui.lab().view().items) {
+		float bx = 0.0f, foot = 0.0f, top = 0.0f;
+		if (ui.locate("card-bar:" + v.id + "@0", bx, foot) && ui.locate("card-bar:" + v.id + "@1", bx, top)) {
+			bars.push_back({ bx - 22.0f, top - 6.0f, 44.0f, foot - top + 12.0f });
+		}
+	}
 	const lab::DrawList &d = ui.draw();
 	for (size_t k = static_cast<size_t>(d.above); k < d.commands.size(); ++k) {
 		const lab::DrawCommand &c = d.commands[k];
-		if (c.type == lab::DrawCommand::Rect && (c.color >> 8) == 0xffffffu && c.w <= 1920.0f) {
+		const bool on_bar = std::any_of(bars.begin(), bars.end(), [&](const auto &b) { return c.x >= b[0] && c.x + c.w <= b[0] + b[2] && c.y >= b[1] && c.y + c.h <= b[1] + b[3]; });
+		if (c.type == lab::DrawCommand::Rect && (c.color >> 8) == 0xffffffu && c.w <= 1920.0f && !on_bar) {
 			out.rects.push_back({ c.x, c.y, c.w, c.h });
 			out.alpha = std::max(out.alpha, static_cast<int>(c.color & 0xffu));
 		}
@@ -509,7 +518,13 @@ TEST_CASE("booknotes: a burner chosen is turned by its card's knobs: pressed, th
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	ui->whole_view();
 	ui->frame(1.0 / 60.0);
-	press(*ui, "item:burner");
+	{ // (chosen, not taken up: Stage 27)
+		float x = 0.0f, y = 0.0f;
+		REQUIRE(reach::locate(*ui, "item:burner", x, y));
+		ui->pointer(x, y, false, lab::Ui::ModShift);
+		ui->pointer(x, y, true, lab::Ui::ModShift);
+		ui->pointer(x, y, false, lab::Ui::ModShift);
+	}
 	away(*ui);
 	ui->frame(1.0 / 60.0);
 	const auto burner = [&]() {
@@ -643,7 +658,13 @@ TEST_CASE("booknotes: the pointer down a card's bar tells each layer's own, top 
 	}
 	REQUIRE(blue != nullptr);
 	REQUIRE(blue->layers.size() == 2);
-	press(*ui, "item:blue");
+	{ // (chosen, not taken up: Stage 27)
+		float x = 0.0f, y = 0.0f;
+		REQUIRE(reach::locate(*ui, "item:blue", x, y));
+		ui->pointer(x, y, false, lab::Ui::ModShift);
+		ui->pointer(x, y, true, lab::Ui::ModShift);
+		ui->pointer(x, y, false, lab::Ui::ModShift);
+	}
 	away(*ui);
 	ui->frame(1.0 / 60.0);
 	const auto card_now = [&]() {

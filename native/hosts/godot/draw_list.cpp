@@ -38,6 +38,26 @@ godot::Ref<godot::ImageTexture> texture_of(const cg_draw_image &picture, Texture
 	return texture;
 }
 
+// (Stage 779, inbox request 587) a rounded outline's look, made once for its colour, radius and width: nothing filled
+godot::Ref<godot::StyleBoxFlat> ring_of(uint32_t rgba, int radius, int width) {
+	static auto &kept = *new std::unordered_map<uint64_t, godot::Ref<godot::StyleBoxFlat>>(); // (never freed: as card_of's)
+	const uint64_t key = (static_cast<uint64_t>(rgba) << 32) ^ (static_cast<uint64_t>(radius & 0xffff) << 16) ^ static_cast<uint64_t>(width & 0xffff);
+	auto found = kept.find(key);
+	if (found != kept.end()) {
+		return found->second;
+	}
+	godot::Ref<godot::StyleBoxFlat> box;
+	box.instantiate();
+	box->set_draw_center(false);
+	box->set_border_color(colour(rgba));
+	box->set_border_width_all(std::max(width, 1));
+	box->set_corner_radius_all(radius);
+	box->set_corner_detail(8);
+	box->set_anti_aliased(true);
+	kept.emplace(key, box);
+	return box;
+}
+
 // (Stage 779, the mockup) a rounded card's look, made once for its colour, radius and shadow
 godot::Ref<godot::StyleBoxFlat> card_of(uint32_t rgba, int radius, int shadow) {
 	// (never freed: a static Ref outlives the engine at exit, and its release then crashed the headless run)
@@ -98,7 +118,11 @@ void paint_list(godot::CanvasItem *on, const cg_draw_list &list, bool above, Tex
 				}
 				break;
 			case CG_DRAW_OUTLINE:
-				on->draw_rect(godot::Rect2(c.x, c.y, c.w, c.h), color, false, c.width);
+				if (c.count > 0) { // (Stage 779) its corners rounded by `count` px
+					on->draw_style_box(ring_of(c.color, c.count, static_cast<int>(std::lround(c.width))), godot::Rect2(c.x, c.y, c.w, c.h));
+				} else {
+					on->draw_rect(godot::Rect2(c.x, c.y, c.w, c.h), color, false, c.width);
+				}
 				break;
 			case CG_DRAW_LINE:
 				on->draw_line(godot::Vector2(c.x, c.y), godot::Vector2(c.w, c.h), color, c.width);

@@ -374,8 +374,15 @@ auto Ui::Impl::hud_hover_follow(float x, float y) -> void {
 			return;
 		}
 	}
-	// (on a card shown, or within reach of it: the card's own item kept, never what stands behind the card)
-	for (const auto &[k, r] : hud_cards) {
+	// (on a card shown, or within reach of it: the card's own item kept, never what stands behind the card; a burner's card
+	// where it stands now, painted or not)
+	std::vector<std::pair<int, Rect>> cards = hud_cards;
+	for (const int k : hud_items()) {
+		if (BurnerCard c; burner_card(k, c)) {
+			cards.emplace_back(k, c.card);
+		}
+	}
+	for (const auto &[k, r] : cards) {
 		if (Rect{ r.x - 12.0f, r.y - 12.0f, r.w + 24.0f, r.h + 24.0f }.has(x, y)) {
 			const std::vector<int> chosen = focus_chosen();
 			if (chosen.empty() || chosen.front() != k) {
@@ -398,7 +405,7 @@ auto Ui::Impl::hud_hover_follow(float x, float y) -> void {
 		}
 		return;
 	}
-	const bool on_its_card = hud_hover >= 0 && std::any_of(hud_cards.begin(), hud_cards.end(), [&](const std::pair<int, Rect> &c) { return c.first == hud_hover && Rect{ c.second.x - 48.0f, c.second.y - 12.0f, c.second.w + 96.0f, c.second.h + 24.0f }.has(x, y); });
+	const bool on_its_card = hud_hover >= 0 && std::any_of(cards.begin(), cards.end(), [&](const std::pair<int, Rect> &c) { return c.first == hud_hover && Rect{ c.second.x - 48.0f, c.second.y - 12.0f, c.second.w + 96.0f, c.second.h + 24.0f }.has(x, y); });
 	if (!on_its_card && !(knob_turning && valve_drag >= 0)) {
 		hud_hover = -1;
 	}
@@ -644,7 +651,7 @@ auto Ui::Impl::knob_press(float x, float y) -> bool {
 	const bool gas = chem::portable::hypot(x - c.gas_x, y - c.knob_y) <= KNOB_REACH;
 	const bool air = view.items[static_cast<size_t>(c.burner)].gas && chem::portable::hypot(x - c.air_x, y - c.knob_y) <= KNOB_REACH;
 	if (!gas && !air) {
-		return c.card.has(x, y); // (the card's own: nothing under it is pressed)
+		return false; // (off its knobs a press goes on to what is under the card, as before it had knobs)
 	}
 	if (!allowed_click((gas ? "valve:" : "collar:") + id(c.burner) + "@")) {
 		return true;
