@@ -3529,6 +3529,10 @@ without potassium, nor a way for burnt alum to come out of a solution (inbox q60
   burnt alum is taken up by water slowly).
 - Held by `measured: anhydrous aluminium sulfate has NBS's Gibbs energy of formation at 25 C and its crystal cell's
   density (Stage 944)`.
+- Its solution by the tables' own ions (NBS's Al³⁺ and SO₄²⁻): an entropy of solution NBS's ai row's to 0.1 J/(mol K)
+  (`measured: anhydrous aluminium sulfate dissolves with NBS's entropy of solution at 25 C (Stage 944)`); its heat of
+  solution, −348.97 kJ/mol against the ai row's −350.16, failed the 1e-3 set before the first run and is declared
+  (`data/simplifications.json`, aluminium_sulfate_heat_of_solution).
 
 ## A liquid's surface as a shape (Stage 165)
 

@@ -1,7 +1,9 @@
 // A wet residue heated dry (GAME_SPEC §8, §9, §10; Stage 944, inbox q608): diagnosis. Alum's crucible on Stage 773's
 // branch keeps 0.163 g of liquid water at 447 C; real liquor of the kind boils dry well below it (sulfuric acid at 337 C).
 // These cases print what the kernel holds: the water's activity, its effective vapour pressure against the gas's,
-// the ionic strength against the activity model's range (MOST_IONIC_STRENGTH), each step.
+// the ionic strength against the activity model's range (MOST_IONIC_STRENGTH), each step. (Stage 944, part 1) The real
+// exits: anhydrous aluminium sulfate and burnt alum crystallize out of a solution at the range's edge; the acid's own way
+// out, and the water a solution keeps there, are part 2's.
 #include "tables.hpp"
 #include "chem/builtin_ids.hpp"
 #include "chem/sim.hpp"
@@ -76,7 +78,7 @@ void report(const Simulation &sim, const std::string &label) {
 				  << ", A_vap " << a << " J/mol, p* " << p_star << " bar against p(H2O) " << a_g << " bar; Al3+ " << mol_of(st, aluminium_ion) / std::max(kg, 1e-30) << " m, H+ "
 				  << mol_of(st, hydrogen_ion) / std::max(kg, 1e-30) << " m, HSO4- " << mol_of(st, hydrogen_sulfate_ion) / std::max(kg, 1e-30) << " m, SO4 " << mol_of(st, sulfate_ion) / std::max(kg, 1e-30)
 				  << " m, K+ " << mol_of(st, potassium_ion) / std::max(kg, 1e-30) << " m; solids (mmol): alum " << mol_of(st, potassium_alum) * 1e3 << ", trihydrate " << mol_of(st, alum_trihydrate) * 1e3
-				  << ", burnt " << mol_of(st, burnt_alum) * 1e3 << ", Al(OH)3 " << mol_of(st, aluminium_hydroxide) * 1e3 << ", KHSO4 " << mol_of(st, potassium_bisulfate) * 1e3 << ", K2SO4 "
+				  << ", burnt " << mol_of(st, burnt_alum) * 1e3 << ", Al2(SO4)3 " << mol_of(st, aluminium_sulfate) * 1e3 << ", Al(OH)3 " << mol_of(st, aluminium_hydroxide) * 1e3 << ", KHSO4 " << mol_of(st, potassium_bisulfate) * 1e3 << ", K2SO4 "
 				  << mol_of(st, potassium_sulfate) * 1e3 << "; steam " << mol_of(st, steam) * 1e3 << " mmol; unsolved " << sim.unsolved());
 	// each fast equilibrium's affinity (J/mol): zero at its balance; where the range's bound binds, off it by the bound's price
 	std::string off;
@@ -108,10 +110,10 @@ TEST_CASE("diagnosis: dilute sulfuric acid in dry air at 450 C keeps its water a
 		}
 	}
 	MESSAGE("water left: " << water_g(sim) << " g of 0.1");
-	CHECK(water_g(sim) > 1e-3); // the fault: the water stays (a fix turns this round)
+	CHECK(water_g(sim) > 1e-3); // the fault, part 2's: the water stays (a fix turns this round)
 }
 
-TEST_CASE("diagnosis: alum's residue held at 447 C keeps its liquid water: the aluminium and the acid have no way out of it (Stage 944)") {
+TEST_CASE("diagnosis: alum's residue held at 447 C gives its aluminium up as burnt alum, and keeps some of its liquid water with the potassium and the acid (Stage 944)") {
 	// what the crucible holds on Stage 773's branch (inbox q608): 0.163 g of water, Al(OH)3 0.092 g, KHSO4 0.341 g, and
 	// the rest of a gram of alum's aluminium and sulfate dissolved (0.93 mmol Al3+, 1.71 mmol of sulfate, charge balanced
 	// by the bisulfate), in 0.5 mol of dry air, at 447 C
@@ -127,10 +129,12 @@ TEST_CASE("diagnosis: alum's residue held at 447 C keeps its liquid water: the a
 			report(sim, "residue, " + std::to_string(step) + " s");
 		}
 	}
-	CHECK(water_g(sim) > 1e-3); // the fault
+	// (part 1) the dissolved aluminium has a solid to go to: none of it is left in the liquid
+	CHECK(mol_of(sim.world().snapshot_cell(CellId{ 0 }), aluminium_ion) < 1e-9);
+	CHECK(water_g(sim) > 1e-3); // the fault, part 2's: the potassium and the acid keep their water at the edge
 }
 
-TEST_CASE("diagnosis: a gram of alum and 15 mg of its acid liquor heated to 447 C keep liquid water (Stage 944)") {
+TEST_CASE("a gram of alum and 15 mg of its acid liquor heated to 447 C dry: the liquor's aluminium comes out of it with no potassium to take it (Stage 944)") {
 	// the play's own: 1 g of alum crystals (1000 grains), 15 mg of liquor (water at pH about 1.5 holding 0.3 mol/kg of the
 	// alum's ions), from 20 C on a bath at 447 C through 0.02 W/K (some 2 minutes' rise), in 0.5 mol of dry air
 	using namespace builtin;
@@ -146,5 +150,7 @@ TEST_CASE("diagnosis: a gram of alum and 15 mg of its acid liquor heated to 447 
 			report(sim, "alum, " + std::to_string(step) + " s");
 		}
 	}
-	CHECK(water_g(sim) > 1e-3); // the fault
+	// (part 1) before, the liquor's aluminium beyond its potassium had no solid to come out as, and kept its water at the edge
+	CHECK(water_g(sim) == 0.0);
+	CHECK(mol_of(sim.world().snapshot_cell(CellId{ 0 }), aluminium_ion) == 0.0);
 }
