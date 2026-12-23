@@ -1096,6 +1096,32 @@ def bisect_whose(entries, main_tip, scratch, run=None, hold=None, merged=None, c
     return entries[lo]
 
 
+# (Stage 1008; Flow's measure of 2026-12-23: 13 full record remakes on branches after merging main, about 7.2 runner-h
+# and 2.4 Mac-h; the inbox's C on q714) A branch's own records (its digests changed from the merge base) made before
+# main's game files moved are marked at its merge and made once on the train's tip, before its CI: a branch is not made
+# to remake records only main moved, and no CI ride is spent failing on them first. LAND_RECORDS_MAIN_MOVED=0: as before.
+RECORDS_MAIN_MOVED = os.environ.get("LAND_RECORDS_MAIN_MOVED", "1")
+# at most so many made on the Mac at a merge: a whole set (830's moved some 100) is CI's to judge on its runners, and
+# only those it finds moved are made again (Stage 618), not a hundred on the Mac for every merge of main
+RECORDS_MAIN_MOVED_MOST = int(os.environ.get("LAND_RECORDS_MAIN_MOVED_MOST", "10"))
+RECORD_DIGEST = re.compile(r"^bench/verify/([A-Za-z0-9_]+)\.jsonl$")
+NOT_GAME = ("data/pace.json", "data/times.json", "data/shares.json")
+
+
+def main_moved_records(scratch, train_tip, branch_tip, already=(), diff=None):
+    """(Stage 1008) The experiments whose digest BRANCH_TIP changed from its merge base with TRAIN_TIP, where TRAIN_TIP
+    changed a game file (native/, data/ but the records' own) since: [ids], not those ALREADY marked."""
+    diff = diff or (lambda a, b: L.out("diff", "--name-only", a, b, cwd=scratch).split())
+    try:
+        base = L.out("merge-base", train_tip, branch_tip, cwd=scratch)
+        if not any(f.startswith(("native/", "data/")) and f not in NOT_GAME for f in diff(base, train_tip)):
+            return []
+        own = [m.group(1) for f in diff(base, branch_tip) for m in [RECORD_DIGEST.match(f)] if m]
+        return [i for i in dict.fromkeys(own) if i not in set(already)]
+    except Exception:
+        return []
+
+
 SHARES_FOLLOW = os.environ.get("LAND_SHARES_FOLLOW", "1")  # (Stage 416)
 # (Stage 819) the files the shares' follow-up writes on a game train's tip: the train's own, not a branch's (a direct
 # land of 810 was refused as "differs from what its gate judged" in them, 2026-12-22 21:19)
@@ -1422,6 +1448,18 @@ def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
                         sh("reset", "--hard", "-q", cwd=scratch)
                         left.append((e, "build" if L.build_failed(moved) else "records", moved[:20]))
                         continue
+            # (Stage 1008) the records the branch made that main's game files moved under since: the train's to make,
+            # once on its tip before its CI (not the branch's after merging main, nor a CI ride failed first)
+            if not per_entry and RECORDS_MAIN_MOVED == "1":
+                ids = main_moved_records(scratch, tip, e["tip"], [i for _, xs in marked for i in xs])
+                if len(ids) > RECORDS_MAIN_MOVED_MOST:  # (the Mac's: a whole set is left to CI's runners, Stage 618)
+                    log(f"{b}: its records of {len(ids)} experiments were made before main's game files moved: left to "
+                        f"CI's gate (over {RECORDS_MAIN_MOVED_MOST} to make on the Mac); those CI finds moved made after")
+                    ids = []
+                if ids:
+                    log(f"{b}: its records of {', '.join(ids[:8])}{', ...' if len(ids) > 8 else ''} were made before "
+                        "main's game files moved: made on the train's tip")
+                    marked.append((e, ids))
             # (Stage 310) the parted experiments' points the merge may have left behind: checked by their parts on
             # the train's build, made again where they do not hold (within the record's resolution; else left out).
             # (Stage 367) Not at each merge: those in doubt (git alone) checked once on the train's tip
@@ -5351,6 +5389,7 @@ def self_tests():
     self_test_887()
     self_test_904()
     self_test_979()
+    self_test_1008()
     self_test_1003()
     self_test_1004_bisect()
     self_test_1004()
@@ -6514,6 +6553,23 @@ def self_test_1010():
         L.git = saved_git
         globals()["LAND_MOVED_AT_ONCE"] = saved
         EARLY.pop("t" * 40, None)
+
+
+def self_test_1008():
+    """(Stage 1008) A branch's own digests are the train's to make where main moved a game file since its base; not where
+    main moved only tooling or the records' own data; those already marked not twice."""
+    files = {("B", "T"): ["native/game/src/lab.cpp", "tools/x.py"], ("B", "U"): ["tools/x.py", "data/pace.json"],
+             ("B", "S"): ["bench/verify/alum.jsonl", "bench/verify/alum.points.jsonl", "bench/verify/kc.jsonl",
+                          "bench/verify/kc.readings.jsonl", "native/game/src/kc.cpp"]}
+    saved = L.out
+    try:
+        L.out = lambda *a, **k: "B"
+        d = lambda a, b: files[(a, b)]
+        assert main_moved_records("s", "T", "S", diff=d) == ["alum", "kc"]
+        assert main_moved_records("s", "T", "S", already=["kc"], diff=d) == ["alum"]
+        assert main_moved_records("s", "U", "S", diff=d) == [], "main moved no game file: the branch's records stand"
+    finally:
+        L.out = saved
 
 
 def self_test_979():

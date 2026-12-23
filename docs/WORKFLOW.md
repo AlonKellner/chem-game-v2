@@ -190,7 +190,10 @@ a stage, nearly all of it bookkeeping. The files two stages both change now merg
   `bench/verify`) and the experiment marked (`.git/.../records_remake`). The train (and `make pre-land`) makes its
   golden record, time and pace floor again on the merged build (`tools/land.py`'s `records_remade`: the record within
   its readings' resolutions of the kept one, else left out for the user) and commits them; in a worktree, `make
-  remake` does, and the gate fails while the mark stands. (Stage 503, `docs/TDD_503_RECORDS_CHECKED_FIRST.md`) First its
+  remake` does; (Stage 1008) the gate warns while the mark stands and does not fail: the train makes them once on its
+  tip. A branch does not run `make records` after merging main unless its own code moved them: (Stage 1008) the train
+  marks the branch's own records made before main's game files moved (at most ten; a larger set CI's runners judge,
+  and those it finds moved are made after, Stage 618) and makes them on its tip before its CI. (Stage 503, `docs/TDD_503_RECORDS_CHECKED_FIRST.md`) First its
   files are taken whole from the side that moved it and checked on the merged build: there digest for digest, nothing
   is made again. Shares are not measured on a merge: `shares_drift` holds
   them. (Stage 416) An experiment whose record moved past its shares is named in `bench/verify/shares_pending.txt`
