@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 1015; a gate run an ask cites is checked)
+
+- `docs/TDD_1015_CITED_RUNS_CHECKED.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make ask` reads every CI run the ask cites and writes into it what each reached (the golden comparison finished,
+  shards failed, or stopped before any golden); a sign-off citing one that compared no golden is refused (RUNS_SAID=1:
+  asked anyway, said).
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.

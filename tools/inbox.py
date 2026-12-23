@@ -643,6 +643,20 @@ def main(argv):
     sub.add_parser("banner")
     args = p.parse_args(argv)
     if args.cmd == "ask":
+        # (Stage 1015) a gate run the ask cites: what it reached, said in the ask; a sign-off citing one that compared
+        # no golden (stopped in its build, still running) is refused
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import ask_runs
+        head = (subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout or "").strip()
+        runs = ask_runs.check(" ".join([args.summary, args.question, args.evidence]), head)
+        if runs:
+            for ok, what in runs:
+                print(("inbox: " if ok else "!! ask: ") + what, file=sys.stderr)
+            if args.kind == "signoff" and not all(ok for ok, _ in runs) and os.environ.get("RUNS_SAID") != "1":
+                print("inbox: not asked: a cited run compared no golden. Cite one that finished; or, where the ask cites it "
+                      "for what it did reach, RUNS_SAID=1 (what each reached is written into the ask)", file=sys.stderr)
+                return 1
+            args.summary += " Cited runs (checked): " + "; ".join(what for _, what in runs) + "."
         n = ask(args.summary, args.look, args.question, args.evidence, args.kind)
         ready = look_ready(args.look)  # (Stage 988) the user never waits on a build
         if ready:
