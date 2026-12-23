@@ -1,18 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 720; a tip falls over time)
-
-- `docs/TDD_720_A_TIP_FALLS.md` (GAME_SPEC §12.3, §18 SM1; the inbox's q213 B). The drawing alone changed.
-  - **A heap tipped out leaves its vessel and lands in the other over 0.4 s**, not in a frame: each species by what moved,
-    what it holds up and its strata with it; a heap from or to nothing by its height.
-  - **Its grains are seen falling**, a short powder's stream over the mouth of the vessel it lands in, in its colour.
-  - **Only a tip's heap is eased**: a vessel's solids that came or went at once are a tip's only where another vessel lost
-    or gained the same solid at that step; a precipitate, a deposit or a crop stays as the lab has it.
-  - **A reaction's gas comes as its heap arrives** (fizz's carbon dioxide over the acid as the malachite lands in it).
-  - **What goes lies as it lay while it goes**: a vessel emptied by a tip draws what it had as it was (its grains, its
-    strata, its packing, the liquid in its pores and how it wet the glass), less what has gone: a tray of wet ice stays
-    a wet bed seen through, not a white heap at the tip's first frame (heating_curve 4).
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -34,6 +21,19 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.947.8 (2026-12-22, Stage 720; a tip falls over time)
+
+- `docs/TDD_720_A_TIP_FALLS.md` (GAME_SPEC §12.3, §18 SM1; the inbox's q213 B). The drawing alone changed.
+  - **A heap tipped out leaves its vessel and lands in the other over 0.4 s**, not in a frame: each species by what moved,
+    what it holds up and its strata with it; a heap from or to nothing by its height.
+  - **Its grains are seen falling**, a short powder's stream over the mouth of the vessel it lands in, in its colour.
+  - **Only a tip's heap is eased**: a vessel's solids that came or went at once are a tip's only where another vessel lost
+    or gained the same solid at that step; a precipitate, a deposit or a crop stays as the lab has it.
+  - **A reaction's gas comes as its heap arrives** (fizz's carbon dioxide over the acid as the malachite lands in it).
+  - **What goes lies as it lay while it goes**: a vessel emptied by a tip draws what it had as it was (its grains, its
+    strata, its packing, the liquid in its pores and how it wet the glass), less what has gone: a tray of wet ice stays
+    a wet bed seen through, not a white heap at the tip's first frame (heating_curve 4).
 
 ## 0.947.7 (2026-12-23, Stage 943; the ledger lists a run that holds the Mac far past its estimate)
 
