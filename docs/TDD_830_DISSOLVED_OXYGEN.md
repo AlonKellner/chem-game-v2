@@ -57,6 +57,11 @@ Every vessel with water under air now holds some 8 to 9 mg/L of it, so the state
   comes out again one step after the hand lets go (101.94 kPa, then 101.69), so the step waits, where it passed at once. The pace record samples a
   minute of each wait, so it holds six samples for five: 384 steps against 317, 78 against 62 at 100x; its most in one sample 66 against 65.
 - Steps, every experiment: 1,928,848 to 1,928,922 in all, over 1 % in two (`freezing_point` 2,484 to 2,513, `syringes` 393 to 398).
+- **A syringe of dry air, held by single quanta** (found 2026-12-23, every `verify_golden` entry run on the runners: the commit gate picks some and
+  left this out). `charles` took 539 steps, 82 in its dearest minute, against the record's 523 and 74 (531 and 78 without oxygen). The last 5 quanta of
+  dew in its syringe left one at a time (4 > 3 > 2 > 1), and the guide held a cell to its temperature's limit where its matter had changed at all.
+  It now asks for a change past `GUIDE_QUANTA` (1,000, 1e-9 mol), the least it counts of any amount: 523 and 74; at 100x 133 and 32, the record's 180 and
+  40. No ceiling raised. (First taken for a knife's edge: nudging the bath by 0.01 to 0.2 C moved nothing. It was not.)
 - **The session `pressure` takes twice the steps**: 1,472 to 3,099, in its last wait alone (868 to 2,496). (This line said 3,261 to 3,085: two of this
   stage's own versions, not before and after.) Its bottle bursts at 130 °C, and the 197 g of water that lies there holds a bubble of its boil. Of steam alone
   the bubble went at once; with some 50 µmol of oxygen in it it shrinks as the water cools from 100 to 89 °C, its steam changing by more than its share a step,
