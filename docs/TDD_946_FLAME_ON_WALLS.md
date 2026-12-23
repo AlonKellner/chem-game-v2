@@ -68,6 +68,9 @@ none cracked, none warned.
 - Rows (`docs/roadmap/ROADMAP.md`): T-MISHAP-4 (the brim's source), T-MISHAP-5 (the one mixed cell under a quench),
   T-MISHAP-6 (soot's burn rate on a cooler floor), T-MISHAP-7 (the flame's power into a narrow vessel: a test tube
   boils some 6 mL of its 12 in a minute on a low flame, some 225 W, high by Watch's reading).
+- T-MISHAP-8 (a crucible over a full flame): some 611 °C, lidless, against about 800 °C for platinum and silica crucibles
+  over a Bunsen (no porcelain measurement found); magnesium_oxide's 52 min on the screen accepted until that crucible
+  stage (the user, 2026-12-23, inbox request 676).
 
 ## Records
 
