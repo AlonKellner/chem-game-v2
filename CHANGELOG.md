@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 892; a train made again because main moved lands before other lanes land)
+
+- `docs/TDD_892_REMADE_TRAIN_FIRST.md`. Tooling only: no behaviour of the lab and no record moves.
+- Other lanes' lands wait while a train made again because main moved has not landed (90 min at most).
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
