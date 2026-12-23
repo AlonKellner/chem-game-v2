@@ -1,0 +1,12 @@
+{
+ "branch": "stage-830",
+ "kind": "check",
+ "made": 1798029917,
+ "os_split": {
+  "linux": null
+ },
+ "regex": "^(chem_tests|lab_tests)",
+ "version": 1,
+ "what": "check regex=^(chem_tests|lab_tests)",
+ "worktree": "stage-830"
+}
