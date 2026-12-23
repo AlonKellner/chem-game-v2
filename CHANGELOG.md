@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 980; the glass strikes on the physical scale)
+
+- `docs/TDD_980_STRIKES_PHYSICAL.md`. The sound alone changed: no record moves.
+- A vessel set down knocks: its own stop's acceleration noise (Koss and Alfredson), an empty 250 mL beaker 1.06 Pa at
+  0.5 m; its glass rings after it as loud as the knock's peak at its first swing, within four CC0 recordings' spread.
+  Every blow on glass (set-downs, bursts, the grains' rings) is some 57 dB louder than Stage 745's by-ear tune, on the
+  one physical scale every other sound has (the inbox's q634).
+
 ## Unreleased (2026-12-23, Stage 978; the ears follow the zoom)
 
 - `docs/TDD_978_EARS_FOLLOW_THE_ZOOM.md`. The sound alone changed: no record moves.

@@ -5653,6 +5653,17 @@ so its middle some 4.5 m from a bench at its wall; no source of a room's depth w
 Schroeder's four parallel combs and two all-passes a channel, each comb falling 60 dB in `reverb_s` 0.6 s, the most
 ANSI/ASA S12.60-2010 Part 1 allows a core learning space under 283 m3 (a teaching laboratory's own was not found);
 `reverb_wet` 0.12 of the ears' sound sent into it is by ear.
+**A vessel's knock as it is set down** (Stage 980): M. A. Koss and R. J. Alfredson, "Transient sound radiated by
+spheres undergoing an elastic collision", J. Sound Vib. 27 (1), 59-75 (1973), and A. Akay, "A review of impact
+noise", J. Acoust. Soc. Am. 64 (4), 977-987 (1978): a rigid sphere of radius a stopped radiates its acceleration noise,
+a dipole whose far field is p = rho0 a^3 cos(theta) U''(t) / (2 r c) (measured against spheres' collisions there). A
+vessel as a sphere of its nominal volume, set down from 1 cm (0.443 m/s), stopped by a half sine of force over its
+contact (0.5 ms on wood, Stage 745): U'' half a cosine's cycle, its peak pi^2 v / (2 tau^2); cos(theta) every
+direction's rms (1/sqrt 3); the contact no shorter than 2a/c, past which (ka over 1) a sphere's radiation no longer
+grows as the law's. An empty 250 mL beaker (a 3.9 cm sphere) 1.06 Pa at 0.5 m. Its ring after it: four CC0 recordings
+of glass set down on a table (Freesound 218333, 71236, 133893, 382647; analysis only, never shipped), their clean
+(unclipped) events' ring 10 to 40 ms after the onset -7 to -23 dB under the onset's peak, -13 the median.
+
 **A grain's tick on glass** (Stage 965): L. Cremer, M. Heckl and B. A. T. Petersson, *Structure-Borne Sound* (3rd ed.,
 Springer 2005), the sound a point force radiates from an infinite thin plate under its coincidence frequency: power
 rho0 F^2 / (2 pi c m''^2), independent of frequency, so the pressure follows the force, p = rho0 F / (2 pi r m'') (one

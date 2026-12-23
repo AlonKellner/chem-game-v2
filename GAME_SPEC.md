@@ -9809,6 +9809,11 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
 - **A set-down drums the floor** (Stage 832, `docs/TDD_832_FLOOR_DRUMS.md`): a blow rings each mode by its swing where
   it lands over its modal mass; set down level, a vessel's foot rings its axisymmetric modes (a beaker's floor drums, a
   burette rings along its length), leaning a little the rest. Six modes a vessel.
+- **A set-down knocks, on the physical scale** (Stage 980, `docs/TDD_980_STRIKES_PHYSICAL.md`): a vessel set down is
+  heard by its own stop, its acceleration noise (a rigid sphere of its size, Koss and Alfredson's dipole, its stop a
+  half sine of force over its contact, no shorter than the sphere's 2a/c), straight to the ears, and its glass's ring
+  after it, driven so its first swing is the knock's peak (as recordings of glass set down hear the ring beside the
+  knock). Every blow on glass (set-downs, bursts, grains' rings) on that one scale: the by-ear tune of Stage 745 gone.
 - **Glass that cracks** (Stage 894, `docs/TDD_894_GLASS_CRACKING_HEARD.md`): as a vessel cracks, a click and its wall
   struck where it cracked, by a burst's blow as the root of its crack's share of its wall; its crack's ticks over the
   screen's 0.3 s as it grows.
