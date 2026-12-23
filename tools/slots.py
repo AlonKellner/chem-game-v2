@@ -385,6 +385,13 @@ SHORT_S = float(os.environ.get("SLOTS_SHORT_S") or 30)
 SHORT_SLOTS = int(os.environ.get("SLOTS_SHORT_SLOTS") or 2)
 
 
+# (Stage 866, docs/TDD_866_SHORT_PLACES.md) places of their own for short small runs, beside the slots and the quick
+# places: from 23:42 to 00:42 on 2026-12-23 short runs (2 slots or fewer, 30 s or less) waited 139 s at p90, 4 to 6 of
+# them at once behind two quick places while records' runs held the slots. Each takes at most 2 cores for 30 s on a
+# machine of 12 (10 slots, 2 quick places). SLOTS_SHORT_PLACES=0: none
+SHORT_PLACES = max(0, int(os.environ.get("SLOTS_SHORT_PLACES") or 2))
+
+
 def short_run(need, est):
     """(Stage 825) Whether a run is short and small: NEED slots and EST seconds."""
     return est is not None and need <= SHORT_SLOTS and est <= SHORT_S
@@ -455,6 +462,8 @@ class Slots:
         self.held = []
 
     def files(self, quick=False):
+        if quick == "short":  # (Stage 866)
+            return [os.path.join(self.d, f"short.{i}") for i in range(SHORT_PLACES)]
         return [os.path.join(self.d, f"quick.{i}") for i in range(QUICK)] if quick else [
             os.path.join(self.d, f"slot.{i}") for i in range(SLOTS)]
 
@@ -550,9 +559,36 @@ def log(entry):
         f.write(json.dumps(entry, sort_keys=True) + "\n")
 
 
-def refuse(what, why, hint):
+# (Stage 883) the same key refused this often in AGAIN_S here: a loop asking again, told plainly
+AGAIN_S, AGAIN_N = 600.0, 3
+
+
+def refused_again(hist, key, worktree, now):
+    """(Stage 883) How many times KEY was refused here (WORKTREE's) in the last AGAIN_S, this one not counted."""
+    return sum(1 for h in hist if h.get("key") == key and h.get("worktree") == worktree and h.get("rc") == 75
+               and h.get("refused") and now - h.get("at", 0) <= AGAIN_S)
+
+
+def plainly(name, est, kind, most, again):
+    """(Stage 883) Why asking again does not help, where it does not: the run alone past MOST (it is refused at any
+    wait), or the same run refused AGAIN times already in ten minutes; "" otherwise. Watch, 2026-12-23: 102 refusals
+    an hour, nearly all scripts asking again each minute (s720-alum: 15 times, for a run of 475 s)."""
+    if kind != "build" and est and est > most:
+        return (f"{name} never starts here: the run alone is about {est:.0f} s, over LOCAL_MOST_S ({most:.0f} s), "
+                "whatever the wait; asking again does not help")
+    if again + 1 >= AGAIN_N:
+        return (f"{name} refused {again + 1} times here in {AGAIN_S / 60:.0f} min; asking again does not help: the "
+                "machine is full")
+    return ""
+
+
+def refuse(what, why, hint, plain=""):
     print(f"!! slots: {what} {why}: more than LOCAL_MOST_S ({MOST_S:.0f} s) of this machine "
           f"(docs/WORKFLOW.md \"Local runs\").", file=sys.stderr)
+    if plain:  # (Stage 883) the remote line alone, no other way offered first
+        print(f"!! slots: {plain}. Run it on GitHub's runners: "
+              f"{hint or 'tools/remote.py (make remote-check, make remote)'}", file=sys.stderr)
+        return 75
     print(f"!! slots: on GitHub's runners instead: {hint or 'tools/remote.py (make remote-check, make remote)'}; "
           "or LOCAL=only REASON='...' when it must run here", file=sys.stderr)
     return 75
@@ -669,7 +705,8 @@ def run(argv):
                  "worktree": os.path.basename(ROOT)})
             return refuse(name, f"would take about {long_by / 60:.1f} min here (a wait of {wait0:.0f} s for "
                                 f"{least} slots" + (f", then about {est:.0f} s" if est and opts["kind"] != "build" else "")
-                                + f"; held: {held_text(hs, hist, time.time())})", opts["hint"])
+                                + f"; held: {held_text(hs, hist, time.time())})", opts["hint"],
+                          plainly(name, est, opts["kind"], most, refused_again(hist, key, os.path.basename(ROOT), t0)))
         said = False
         while True:
             q = s.queue()
@@ -705,6 +742,14 @@ def run(argv):
                 if got:
                     in_quick = True
                     break
+            # (Stage 866) a short small run: a place of its own when the quick places are full
+            if quick and short_run(need, est) and s.free_count(quick="short") >= need:
+                if time.time() - looked > 2:
+                    is_open, looked = quick_open(s.d), time.time()
+                got = s.try_take(need, need, quick="short") if is_open else 0
+                if got:
+                    in_quick = True
+                    break
             waited = time.time() - t0
             if not said and waited > 5:
                 hs = s.holders()
@@ -724,7 +769,8 @@ def run(argv):
                      "rc": 75, "refused": "waited too long", "wait_est": round(min(wait0, 1e6), 1),
                      "worktree": os.path.basename(ROOT)})
                 return refuse(name, f"waited {waited:.0f} s for slots (held: {held_text(hs, hist, time.time())})",
-                              opts["hint"])
+                              opts["hint"], plainly(name, None, opts["kind"], most,
+                                                    refused_again(hist, key, os.path.basename(ROOT), time.time())))
             time.sleep(POLL_S)
     except Away as e:
         gone = str(e)
@@ -1596,6 +1642,20 @@ def free_cores_self_test():
         assert other.try_take(SLOTS - 4) and ask("build", 100, "200") == (0, ["4", "4"])
         assert ask("test", 1)[0] == 75                              # (a test waits for its width)
         other.release()
+        # (Stage 866) every slot and quick place held: a short small run takes a place of its own; a longer one waits
+        if QUICK and SHORT_PLACES >= 2 and quick_open(d):
+            quick_held = Slots(d)
+            assert other.try_take(SLOTS) and quick_held.try_take(QUICK, quick=True)
+            r = subprocess.run([sys.executable, "-I", os.path.abspath(__file__), "run", "--slots", "2", "--kind", "test",
+                                "--name", "short", "--estimate", "5", "--most", "60", "--", sys.executable, "-I", say,
+                                "-j", "2"], env=dict(env, SLOTS_WAIT_MOST_S="8"), capture_output=True, text=True)
+            assert r.returncode == 0, (r.returncode, r.stderr[-300:])
+            r = subprocess.run([sys.executable, "-I", os.path.abspath(__file__), "run", "--slots", "2", "--kind", "test",
+                                "--name", "long", "--estimate", "40", "--most", "60", "--", sys.executable, "-I", say,
+                                "-j", "2"], env=dict(env, SLOTS_WAIT_MOST_S="3"), capture_output=True, text=True)
+            assert r.returncode == 75, (r.returncode, r.stderr[-300:])
+            quick_held.release()
+            other.release()
         assert other.try_take(SLOTS - 2) and ask("build", 16, "18")[0] == 75  # under LEAST, and not soon done
         if QUICK and quick_open(d):                                 # (a game open on this machine: closed)
             assert ask("build", 1) == (0, [str(QUICK), str(QUICK)])
@@ -1674,7 +1734,34 @@ def self_test_856():
         assert waiter.returncode == 0 and "ran" in out, (waiter.returncode, out, err)
 
 
+def self_test_883():
+    now = 10000.0
+    h = [{"key": "k", "worktree": "w", "rc": 75, "refused": "x", "at": now - 60},
+         {"key": "k", "worktree": "w", "rc": 75, "refused": "x", "at": now - 300},
+         {"key": "k", "worktree": "w", "rc": 75, "refused": "x", "at": now - 900},  # (over ten minutes ago)
+         {"key": "k", "worktree": "v", "rc": 75, "refused": "x", "at": now - 60},  # (another worktree's)
+         {"key": "k", "worktree": "w", "rc": 0, "at": now - 30}]  # (one that ran)
+    assert refused_again(h, "k", "w", now) == 2 and refused_again(h, "j", "w", now) == 0
+    assert "never starts here" in plainly("t", 475.0, "test", 300.0, 0)  # (s720-alum's: refused at any wait)
+    assert plainly("t", 475.0, "build", 300.0, 0) == ""  # (a build's length is a guess: its cache's hits)
+    assert plainly("t", 100.0, "test", 300.0, 1) == ""
+    assert "refused 3 times" in plainly("t", 100.0, "test", 300.0, 2)
+    import io
+    import contextlib
+    err = io.StringIO()
+    with contextlib.redirect_stderr(err):
+        assert refuse("t", "would take", "make remote-check LTC='x'", plainly("t", 475.0, "test", 300.0, 0)) == 75
+    assert "asking again does not help" in err.getvalue() and "make remote-check LTC='x'" in err.getvalue()
+    assert "LOCAL=only" not in err.getvalue()
+
+
 def self_test():
+    # (Stage 861, docs/TDD_861_SLOTS_TEST_APART.md) the caller's ways of asking are not the tests': a train's recheck runs
+    # its scripts with SLOTS_FIRST=1 (Stage 795), which let free_cores' test run take what was free (five rechecks failed
+    # on it, 2026-12-22 to 23, 856's among them)
+    for k in ("SLOTS_FIRST", "SLOTS_WAIT_MOST_S"):
+        os.environ.pop(k, None)
+    self_test_883()
     self_test_856()
     self_test_778()
     self_test_792()

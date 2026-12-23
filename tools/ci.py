@@ -29,6 +29,7 @@
       (Stage 305; gate.yml on a stage's branch or its pre-land) the branch's newest runs' gate states (the artifact
       gate-state-TREE-LEVEL; a pre-land's land/stage-N also its stage-N's commit gate's) joined to this run's: the
       cache keeps a branch's small state an hour at most (GitHub's 10 GB, ccache's saves), an artifact a week
+      (Stage 903) at the commit level the game's newest trains' states too
   ci.py objects-take REF SHA TREE DIR
       (Stage 543; setup-linux, every Linux build of TREE) the objects the builds most like this one used (the newest
       trains', the branch's own, a train's branches') put into the compiler cache DIR
@@ -39,6 +40,8 @@
       land/<branch>), and main's verification beside CI's: the log ~/Library/Caches/chem-game-v2/land/ci_shadow.jsonl
       brought up to date, its table printed; a disagreement is what Stage 193's switch waits on
 
+  ci.py backstop-owed
+      (Stage 893; verify-main.yml) true where no daily backstop of main's verification ended by itself lately: this run is one
   ci.py cancel-landed SHA
       (Stage 857; main.yml) the branch gates still waiting or running on a commit SHA (main) holds, cancelled
   ci.py waits SINCE [UNTIL]
@@ -111,6 +114,10 @@ def shards(plan_path, tree=None, ref=None, train=None, others=None):
 # many shards at a time while a land train's gate runs or waits: an hour a shard, ten of them, they held the runners a train's shards waited for (TDD 391: 12-10 01:31, ten of verify-main's and four of main's of the
 # seventeen running; 110 of the 369 minutes 63 trains' shards waited, six or more sanitizer shards running)
 SANITIZER_YIELD = 3
+# (Stage 934, docs/TDD_934_MAIN_WITHIN_THE_HOUR.md) main's gate after a land never fewer than this: it alone surely runs
+# the long entries a train leaves out, and GitHub holds it to the share it was told when its build ended. Told one (12-23
+# 06:57), its 12 shards ran one after the other, two and a half hours, every later land's run waiting behind it
+MAIN_LEAST = 4
 # (Stage 642, docs/TDD_642_SANITIZERS_DUE.md) main's sanitizers finish at least this often: three shards at a time,
 # an hour each, took a run 4.5 hours on 2026-12-20, and the run waiting behind it started only then (none finished in
 # five). A run on main takes as many shards at once as end it within this of the last run that finished, by that
@@ -127,7 +134,7 @@ def parallel_of(tree, ref, n, train=None, held=None, due=None):
     """How many of a gate's N shards run at once. Off a land branch, while a train's gate runs or waits (TRAIN() true):
     (Stage 408) what every other run leaves of the runners (commit_gate.share_now; HELD() the others' Linux jobs), the
     sanitizers' tree SANITIZER_YIELD (Stage 391: at most; Stage 524: at least); else every one. A train or runners that
-    cannot be asked yield nothing. (Stage 642) Main's sanitizers no fewer than end them within SANITIZER_EVERY_S of
+    cannot be asked yield nothing. (Stage 934) Main's gate MAIN_LEAST at least. (Stage 642) Main's sanitizers no fewer than end them within SANITIZER_EVERY_S of
     the last that finished (DUE(): (seconds since, a shard's seconds) or None; sanitizer_share)."""
     n = max(1, n)
     if ref.startswith("refs/heads/land/"):
@@ -141,9 +148,10 @@ def parallel_of(tree, ref, n, train=None, held=None, due=None):
         except Exception as e:
             print(f"ci: whether a train runs could not be asked ({str(e)[:120]}): every shard at once", file=sys.stderr)
             return n
+    main_gate = tree == "core" and ref == "refs/heads/main"
     k, why = commit_gate.share_now(n, api, own_run=os.environ.get("GITHUB_RUN_ID"),
                                    most=SANITIZER_YIELD if tree == "asan" else None, train=train, held=held,
-                                   least=SANITIZER_YIELD if tree == "asan" else 1)
+                                   least=SANITIZER_YIELD if tree == "asan" else MAIN_LEAST if main_gate else 1)
     print(f"ci: {why}", file=sys.stderr)
     if tree == "asan" and ref == "refs/heads/main" and k < n:
         try:
@@ -193,6 +201,25 @@ def sanitizer_due(api, now=None, runs_most=10):
                  and j.get("started_at") and j.get("completed_at")]
         return now - stamp(verdict["completed_at"]), (sum(spans) / len(spans) if spans else None)
     return (float("inf"), None) if any(r.get("conclusion") == "cancelled" for r in runs) else None
+
+
+# (Stage 893) verify-main's daily backstop is owed where none that ended by itself began within this: one that waits behind
+# the sanitizers is replaced by a newer request (12-22 01:17's), and the run that took its place was no backstop
+BACKSTOP_EVERY_S = 30 * 3600.0
+BACKSTOP_JOB = "macos smoke / macos"  # (the job the backstop alone runs)
+
+
+def backstop_owed(api, now=None):
+    """Whether no backstop of verify-main's that passed or failed began within BACKSTOP_EVERY_S."""
+    now = time.time() if now is None else now
+    runs = api("actions/workflows/verify-main.yml/runs?status=completed&per_page=100").get("workflow_runs", [])
+    for r in runs:
+        if r.get("conclusion") not in ("success", "failure") or now - stamp(r["created_at"]) >= BACKSTOP_EVERY_S:
+            continue
+        jobs = api(f"actions/runs/{r['id']}/jobs?per_page=100").get("jobs", [])
+        if any(j.get("name") == BACKSTOP_JOB and j.get("conclusion") in ("success", "failure") for j in jobs):
+            return False
+    return True
 
 
 def stamp(iso):
@@ -1113,10 +1140,12 @@ def self_test():
         assert got == [("land/stage-9", 40), ("stage-9", 30)], got       # its own run and one without a state passed
         assert fetched == [(40, "gate-state-core-full"), (30, "gate-state-core-commit")], fetched
         assert joined == [[os.path.join(d, n, "gate_cache.json") for n in ("40", "30")]], joined
+    self_test_903()
     self_test_337()
     self_test_348()
     self_test_384()
     self_test_391()
+    self_test_893()
     self_test_857()
     self_test_642()
     self_test_393()
@@ -1398,6 +1427,12 @@ def self_test_337():
                          failures=lambda run: fails[run], ancestor=lambda a, b: True, log=lambda a, b: merges.get((a, b), ""))
     assert list(got) == ["r.8"] and got["r.8"]["since"] == "m3" and got["r.8"]["passed"] == "m1", got
     assert got["r.8"]["stages"] == ["305", "313", "331"] and got["r.8"]["since_at"] == "2026-12-08T18:00:00Z", got
+    # (Stage 849) 33 cancelled in a row over the failed one (verify-main.yml, 2026-12-22) hide nothing: pages as GitHub's
+    lost = [{"id": 100 + i, "head_sha": "m5", "conclusion": "cancelled", "created_at": f"2026-12-09T{i % 24:02d}:00:00Z"} for i in range(33)]
+    paged = lambda p: {"workflow_runs": (lost + runs["main.yml"] if "/main.yml" in p else [])[:int(re.search(r"per_page=(\d+)", p).group(1))]}
+    got = known_failures("m5", lookup=paged, failures=lambda run: fails[run], ancestor=lambda a, b: True, log=lambda a, b: "",
+                         first_parent=lambda sha: set())
+    assert list(got) == ["r.8"] and got["r.8"]["since"] == "m3", got
     # (Stage 667) a remote run on main's own tip (its commit main's, .remote/ alone added) that failed an entry: known;
     # a branch's run is not, nor one at main's commit with more than the request; a newer run that passed it clears it
     rruns = [{"id": 31, "head_sha": "q3", "conclusion": "success", "created_at": "2026-12-08T21:00:00Z", "head_branch": "run/HEAD/q3"},
@@ -1605,6 +1640,10 @@ def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=R
     return stages, found
 
 
+# (Stage 903, docs/TDD_903_TRAINS_PASSES.md) the trains whose passes a branch's gate starts from: the newest of the game's
+# lanes (a tooling train runs next to nothing, and its state holds none of what the game's passed)
+GAME_REFS = ("land/train", "land/train2", "land/train-2")
+BRANCH_TRAINS = 4
 BRANCH_RUNS = 3  # (Stage 305) a branch's newest finished runs looked in for its gate state
 
 
@@ -1648,6 +1687,27 @@ def branch_states(ref, tree, level, outdir, lookup=None, fetch=None, join=None, 
                 found.append((branch, run))
                 files.append(path)
             break
+    # (Stage 903) what landed since main's gate last saved its state was run again by every branch gated on it: the trains
+    # that carried it passed it at the same inputs. A pass is of its key: a train that never landed gives none wrong
+    if level == "commit":
+        runs = {}
+        for train in GAME_REFS:
+            for status in ("success", "cancelled"):
+                try:
+                    got = lookup(f"repos/{r}/actions/workflows/preland.yml/runs?branch={train}&status={status}&per_page={BRANCH_TRAINS}")
+                except Offline as e:
+                    print(f"ci: branch-states: {train}'s runs not read ({e})", flush=True)
+                    continue
+                runs.update({w["id"]: w.get("created_at", "") for w in got.get("workflow_runs") or [] if w.get("id")})
+        for run in sorted(runs, key=runs.get, reverse=True)[:BRANCH_TRAINS]:
+            d = os.path.join(outdir, str(run))
+            try:
+                fetch(run, f"gate-state-{tree}-full", d)
+            except Offline:
+                continue  # (one cancelled before a shard ended keeps no state)
+            if os.path.exists(os.path.join(d, "gate_cache.json")):
+                found.append(("a train", run))
+                files.append(os.path.join(d, "gate_cache.json"))
     print(f"ci: branch-states: {len(found)} states: " + ", ".join(f"{b} (run {run})" for b, run in found), flush=True)
     if files:
         join(files)
@@ -1673,7 +1733,8 @@ KNOWN_RUNS = 15  # how far back main's runs are read to find where an entry firs
 # data/ and bench/ (parts.json, pace.json); the Makefile and gate.yml give its flags; setup-linux its compiler; gen-cache
 # its flame fields. Every other top-level path (a new one too) is the build's.
 KIT_FREE_TOP = {"tools", "docs", ".github", "CHANGELOG.md", "CLAUDE.md", "GAME_SPEC.md", "README.md", ".gitattributes",
-                ".gitignore", "gates.sh", "run_tests_parallel.sh"}
+                ".gitignore", "gates.sh", "run_tests_parallel.sh",
+                ".remote"}  # (Stage 789) a remote run's request: its run takes the branch gate's kit
 KIT_GITHUB = (".github/actions/setup-linux", ".github/actions/gen-cache", ".github/workflows/gate.yml")
 KIT_RUNS = 20  # the newest markers of a key looked at (a kit and its marker are kept 3 days, as long as each other)
 
@@ -2033,11 +2094,14 @@ def self_test_391_shares():
         none = lambda: (0, {})
         assert parallel_of("asan", "refs/heads/main", 10, lambda: True, none) == SANITIZER_YIELD
         assert parallel_of("asan", "refs/heads/main", 10, lambda: False, none) == 10
-        # (Stage 524) the runners full: the sanitizers three all the same, a release tree one
+        # (Stage 524) the runners full: the sanitizers three all the same
         full = lambda: (20, {"stage.yml": 20}, 20)
         assert parallel_of("asan", "refs/heads/main", 10, lambda: True, full) == SANITIZER_YIELD
         assert parallel_of("asan", "refs/heads/main", 2, lambda: True, full) == 2
-        assert parallel_of("core", "refs/heads/main", 10, lambda: True, full) == 1
+        # (Stage 934) nor main's gate one after the other; a branch's is
+        assert parallel_of("core", "refs/heads/main", 12, lambda: True, full) == MAIN_LEAST
+        assert parallel_of("core", "refs/heads/main", 2, lambda: True, full) == 2
+        assert parallel_of("core", "refs/heads/stage-9", 10, lambda: True, full) == 1
         # (Stage 408) every tree yields off land/*: what the others leave of the runners
         assert parallel_of("core", "refs/heads/main", 12, lambda: True, none) == 6
         assert parallel_of("core", "refs/heads/stage-9", 4, lambda: True, lambda: (3, {"stage.yml": 3})) == 3
@@ -2090,6 +2154,55 @@ def self_test_391_shares():
             got = shards(plan, "asan", "refs/heads/main", lambda: True, none)
             assert got.endswith("\nparallel=3"), got
             assert shards(plan, "core", "refs/heads/main", lambda: True, none).endswith("\nparallel=4")
+
+
+def self_test_903():
+    """(Stage 903) A branch's commit gate starts from the game's newest trains too, a tooling lane's never; a state not
+    kept is passed over; no other level's gate does."""
+    import contextlib
+    import io
+    import tempfile
+    at = {"land/train": [(1, "01"), (4, "04")], "land/train2": [(3, "03")], "land/train-2": [(2, "02"), (5, "05"), (6, "06")]}
+    asked = []
+
+    def api(path):
+        asked.append(path)
+        if "/artifacts" in path:
+            return {"artifacts": [{"name": "gate-state-core-commit"}]}
+        ref = re.search(r"branch=([^&]+)", path)[1]
+        if ref == "stage-9":
+            return {"workflow_runs": [{"id": 90}]}
+        return {"workflow_runs": [{"id": i, "created_at": t} for i, t in at[ref]] if "status=success" in path else []}
+
+    def fetch(run, name, out):
+        if run == 5:
+            raise Offline("no artifact")
+        assert name == ("gate-state-core-commit" if run == 90 else "gate-state-core-full"), (run, name)
+        os.makedirs(out)
+        open(os.path.join(out, "gate_cache.json"), "w").write("{}")
+    for level, want in (("commit", [90, 6, 4, 3]), ("full", [])):
+        with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
+            joined = []
+            got = branch_states("stage-9", "core", level, d, api, fetch, joined.append, own=1)
+            assert [run for _, run in got] == want, (level, got)
+            assert not want or len(joined[0]) == len(want), joined
+    assert not any("train-tools" in p for p in asked), asked
+
+
+def self_test_893():
+    """(Stage 893) The backstop owed: none, one cancelled, one without its job, one too old; not where one ended."""
+    now = stamp("2026-12-23T07:00:00Z")
+    ran = {"jobs": [{"name": BACKSTOP_JOB, "conclusion": "failure"}]}
+    skipped = {"jobs": [{"name": "macos smoke", "conclusion": "skipped"}]}
+
+    def api(runs, jobs):
+        return lambda p: {"workflow_runs": runs} if "workflows" in p else jobs[int(p.split("/")[2])]
+    at = lambda i, c, t: {"id": i, "conclusion": c, "created_at": t}
+    assert backstop_owed(api([], {}), now)
+    assert backstop_owed(api([at(1, "cancelled", "2026-12-22T01:17:00Z"), at(2, "failure", "2026-12-22T07:04:00Z")], {2: skipped}), now)
+    assert backstop_owed(api([at(3, "success", "2026-12-21T01:21:00Z")], {3: ran}), now)
+    assert not backstop_owed(api([at(2, "failure", "2026-12-23T06:04:00Z"), at(4, "failure", "2026-12-23T01:16:00Z")],
+                                 {2: skipped, 4: ran}), now)
 
 
 def self_test_857():
@@ -2371,10 +2484,12 @@ def known_failures(main_sha, lookup=None, failures=None, ancestor=None, log=None
                                                        capture_output=True).returncode == 0)
     known, newest_runs = {}, []
     for wf in KNOWN_WORKFLOWS:
-        got = lookup(f"repos/{r}/actions/workflows/{wf}/runs?branch=main&status=completed&per_page={depth}")
+        # (Stage 849) 100 read and DEPTH of those that finished kept: 33 cancelled in a row (2026-12-22) hid ghost.1
+        got = lookup(f"repos/{r}/actions/workflows/{wf}/runs?branch=main&status=completed&per_page=100")
         runs = [w for w in got.get("workflow_runs", []) if w.get("conclusion") in ("success", "failure")
                 and w.get("head_sha") and ancestor(w["head_sha"], main_sha)]
         runs.sort(key=lambda w: w.get("created_at", ""), reverse=True)
+        runs = runs[:depth]
         if runs:
             newest_runs.append(runs[0])
         if not runs or runs[0].get("conclusion") == "success":
@@ -2707,6 +2822,9 @@ def main(argv):
             name = objects_pack(*argv[1:])
             print(f"name={name or ''}")
             return 0 if name else 1
+        if argv == ["backstop-owed"]:
+            print("true" if backstop_owed(lambda p: json.loads(gh("api", f"repos/{repo()}/{p}"))) else "false")
+            return 0
         if argv[0] == "cancel-landed" and len(argv) == 2:
             cancel_landed(argv[1])
             return 0
