@@ -27,11 +27,13 @@ struct Material { // (the table's: data/sound.json's wall, borosilicate glass 3.
 
 // a mode: its frequency, and how far its shape swings at the node `base_node` (the base's edge) and at the brim (its
 // greatest swing 1): how much a blow there sets it ringing
+// (Stage 832) and its modal mass, its greatest swing 1, over its glass's: a blow J where it swings phi sets it going at
+// J phi / its modal mass, so a mode of little mass (a floor's drum) is struck the harder
 struct Mode {
-	double hz = 0.0, base = 0.0, brim = 0.0;
+	double hz = 0.0, base = 0.0, brim = 0.0, mass = 0.0;
 };
 
-// The lowest `count` modes with n waves round it (n >= 2) of the shell along `meridian` (from the axis outward and
+// The lowest `count` modes with n waves round it (n >= 2, or (Stage 832) n 0, its two whole motions passed over) of the shell along `meridian` (from the axis outward and
 // up; its first node at the axis is held, its last free)
 std::vector<Mode> modes(const std::vector<Node> &meridian, int n, int count, int base_node, const Material &glass = {});
 
@@ -52,11 +54,14 @@ double ring_hz(double radius_m, double thickness_m, int n, const Material &glass
 // The table of every offered glassware size's modes, as data/glass_modes.json holds it
 std::string table_json();
 
-// A glassware size's modes as the table gives them, its lowest four of its beam's (n 1) and its wall's (n 2 to 5), filled to `fill` of its inside height with a liquid of
+// A glassware size's modes as the table gives them, its lowest six of its axisymmetric (n 0), its beam's (n 1) and its wall's (n 2 to 5), filled to `fill` of its inside height with a liquid of
 // density rho: the table's water fills drawn straight between, the liquid's added mass scaled by its density; none
 // (all 0) for a size it does not hold
+// (Stage 832) its lowest six, each's n and its modal mass over its glass's
+constexpr size_t WALL_MODES = 6;
 struct Wall {
-	std::array<double, 4> hz{}, base{}, brim{};
+	std::array<double, WALL_MODES> hz{}, base{}, brim{}, mass{};
+	std::array<int, WALL_MODES> n{};
 };
 Wall wall(std::string_view kind, double nominal_ml, double fill, double rho);
 

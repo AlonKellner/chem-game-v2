@@ -7,6 +7,11 @@
 			"reading_s": 158.0,
 			"minutes": 7
 		},
+		"alkaline_earths": {
+			"screen_s": 66.5,
+			"reading_s": 133.5,
+			"minutes": 3
+		},
 		"alum": {
 			"screen_s": 1751.0,
 			"reading_s": 395.5,

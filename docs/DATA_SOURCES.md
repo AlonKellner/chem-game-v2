@@ -487,6 +487,31 @@ Two-phase Flow*, 1969, ch. 4 and 9; Collier and Thome, *Convective Boiling and C
   read as 0.35 in Wallis's eq. 9.2): 0.17 m/s in a 25 mm tube. The game's drift is the faster of the two, a bubbly
   flow's in all but the widest of its vessels (a slug's passes it in a bore over 48 mm).
 
+## Bumping (Stage 802)
+
+Water held from boiling in its bulk, and its burst (GAME_SPEC §11 Bumping), `data/boiling.json`'s `bumping`, read
+2026-12-22.
+
+- **How far over its boil it stands**, **held_k = 7**: H. Chang, *The Myth of the Boiling Point*, its degassed-water
+  experiments (sites.hps.cam.ac.uk/boiling/degassed_desc.htm): water boiled and cooled in clean glass "easily" reaches
+  107-108 °C, stands at 105-106 °C without bubbling, and bumps violently; after De Luc's, whose water degassed by weeks of
+  shaking reached 112.2 °C (DeLuc_boiling.htm). A demonstration, not a paper: the one measurement of water in glass found.
+  With a fresh boiling chip or a stirrer it holds 1-5 K (Ferrari et al., *Molecules* 20 (2015) 21672, organics: quartz
+  chips 1-2 K, a stir bar 2-5 K): the game's floor then nucleates as before (its own Hsu onset), not held.
+- **Its air's share for a nucleus**, **air_sites = 0.74**: Steinke and Kandlikar, *Int. J. Heat Mass Transfer* 47
+  (2004), water in copper channels at one atmosphere: at 8.0 ppm of dissolved oxygen it nucleated early (a wall at
+  90.5 °C), at 5.4 and 1.8 ppm not until 100 °C; of 9.09 mg/L at saturation at 20 °C (Benson and Krause, *Limnol.
+  Oceanogr.* 29 (1984) 620): between 0.59 and 0.88, the middle taken. Boiling strips it: at 100 °C water holds about
+  1e-5 of the air its steam carries (Battino, Rettich and Tominaga, *J. Phys. Chem. Ref. Data* 13 (1984) 563, Table 58),
+  so a liquid boiled is degassed (no time is taken for it: none was found). Boiling chips are spent once boiled and cooled
+  (Nichols, *Organic Chemistry Lab Techniques*, §1.4B: "Boiling stones cannot be reused").
+- **How long its superheat takes to boil off**, **diffusivity_m2_s = 1.68e-7**: a bubble in a superheated liquid grows
+  as R = 2 sqrt(3/π) Ja sqrt(α t), its heat drawn from the liquid about it (Plesset and Zwick, "The growth of vapor
+  bubbles in superheated liquids", *J. Appl. Phys.* 25 (1954) 493-500), Ja = ρ_l c ΔT / (ρ_v L); the burst lasts as long
+  as one takes to grow to half the liquid's depth. α = k / (ρ c) of water at 100 °C and one atmosphere: k = 0.6791 W/m·K
+  (Huber et al., IAPWS 2011, *J. Phys. Chem. Ref. Data* 41 (2012) 033102), ρ = 958.4 kg/m³ and c = 4216 J/kg·K (IAPWS-95,
+  NIST Chemistry WebBook): 1.68e-7 m²/s.
+
 ## Nickel sulfate (Stage 47)
 
 Green nickel sulfate in solution, `nickel_sulfate_aq`: the second coloured liquid, for a column that holds two apart
@@ -3976,6 +4001,24 @@ three points in acid, as the minimax:
 Water's own point, 1.419 mol/kg, reads +0.020 throughout.
 
 
+## A neutral solute (Stage 850)
+
+GAME_SPEC §10 "A neutral solute". Sucrose's own Pitzer terms, `data/solutions.json` `mixing.neutral`: lambda 0.1182
+kg/mol and mu −0.00286 kg²/mol² (phi − 1 = lambda m + 2 mu m², ln gamma = 2 lambda m + 3 mu m²).
+
+- **Fitted to** water's activity over sucrose solutions at 298.15 K, 0.43 to 5.4 mol/kg, 26 points (doi
+  10.1016/j.fluid.2016.12.024), read as Chemeo's compilation gives them (https://www.chemeo.com/mid/11-166-f/Sucrose_Water),
+  by least squares in a_w. Within 0.0011 in a_w of its own points; phi at 1 mol/kg 1.112 (the four sets' points near 1
+  mol/kg average 1.12). Robinson and Stokes' table (the inbox's q348 choice) is not openly readable: the open sets fit, and
+  three more check.
+- **Checked against three sets it was not fitted to** (ctest `chem_tests`, "measured: sucrose: water's activity at 25 C
+  against three sets it was not fitted to"): doi 10.1016/j.jct.2017.08.023 (8 points, 0.56 to 1.07 mol/kg) within 0.0005,
+  10.1021/acs.jced.9b00694 (8 points, 0.83 to 2.35 mol/kg) within 0.0021, 10.1021/acs.jced.7b00682 (7 points, 0.52 to 1.03
+  mol/kg) within 0.0007. The gate holds each within 0.0025, the fitted set within 0.0015.
+- **Not modelled** (§20): its terms with ions (lambda_nc, lambda_na), so sucrose in a salt solution is its own and the
+  salt's apart; its change with temperature (25 C's at every temperature); past 5.4 mol/kg (sucrose saturates near 6.2)
+  extrapolated.
+
 ## Steam over a mouth (Stage 369)
 
 GAME_SPEC §11, Steam over a mouth. Read 2026-12-09. `lab/cloud.hpp`. What a mouth sends out, and the mixture's
@@ -5411,6 +5454,22 @@ NSRDS-NBS 36, a US government work, nvlpubs.nist.gov, SDS's table, p. 61 of the 
   this balance at all, at ionic strengths to 60 mM.
 
 
+## Magnesium oxide in acid (Stage 786)
+
+MgO(s) + 2 H+ -> Mg2+ + H2O at the oxide's surface, in series with the acid's transport to it (GAME_SPEC §7 Surface
+law), as copper oxide's (Majima's, above). Read 2026-12-22, from secondary sources only (low confidence).
+
+| Quantity | Value | Source | Class |
+|---|---|---|---|
+| Rate per area | 1.2e-4 mol/(m² s) at pH 1, 30 °C | Segall, Smart and Turner 1978, J. Chem. Soc. Faraday Trans. 1 74, 2907, as Fedoročková and Raschman 2006 (Chem. Listy 100, 337) tabulate it, Table I; 5e-4 below pH 1 | measured |
+| Order in H⁺ | 0.5 | the same table: 0.47-0.49 for MgO in HCl or HNO₃; Raschman and Fedoročková 2008 (Chem. Eng. Sci. 63, 576): 0.4-0.7 | measured |
+| Activation energy | 57 kJ/mol | Bugajski and Gamsjäger 1986 (Monatsh. Chem. 117, 763), in HCl, as Aguilar-Pozo et al. 2024 (Sep. Purif. Technol. 353, 128406) cite it | measured |
+| Prefactor | 2.5145e6 mol/(m² s) per (mol/kg)^0.5 | the law at 0.1 mol/kg H⁺ and 303.15 K set to the rate above | calibrated |
+
+Its heat is the tables' (Mg²⁺, water and MgO's enthalpies of formation: some −151 kJ/mol). In plain water the oxide's
+own hydroxide holds the hydrogen ions down, and it barely goes (Stage 786's test). Dead-burned MgO's negative order in
+strong acid (Raschman and Fedoročková 2004, 2006) is a sintered periclase's, not a lab's powder: left out.
+
 ## Sand (Stage 727)
 
 Sand, as a lab's washed white sand: pure alpha-quartz (SiO2, solid, its form "quartz"; the glass wall stays its own
@@ -5548,4 +5607,6 @@ flame's own roar, a small share of its heat release radiated, its gas's hiss and
 shape to the one Bunsen recording found, "Bunsen burner" (eduardvlog, CC BY-NC 4.0, freesound.org 766176; analysed
 only, never shipped or committed): 250 Hz on top, 500 Hz 5 dB, 1 kHz 11 dB, 2–8 kHz 13 to 15 dB under. Its share 5e-10
 (a 1 kW flame 52 dB SPL at 0.5 m), its peak 18 m/s over its flame's height, its pops and its hiss by ear for the user
-(docs/TDD_769_BUNSEN_HEARD.md).
+(docs/TDD_769_BUNSEN_HEARD.md). (Stage 842) Another gas burner, or the Bunsen turned down, is scaled from it by Smith and
+Kilham's law (J. Acoust. Soc. Am. 35 (5), May 1963: a premixed flame's power rho U^4 D^2 / c (S_L / U)^2, its peak at a
+constant Strouhal number f D / S_L), the reference the lab's Bunsen wide open, 950.6 W (docs/TDD_842_BURNERS_ROAR.md).
