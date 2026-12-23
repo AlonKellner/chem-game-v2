@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 828; the alkaline earths by test tubes)
-
-- `docs/TDD_828_ALKALINE_EARTHS.md`. A first-year experiment (T-Y1-6, R-Y1-2): a new experiment on main's data, no
-  kernel or lab change.
-- **`alkaline_earths`**: Mg, Ca, Sr and Ba with sulfate, carbonate and hydroxide: the sulfates' solubility falls down
-  the group and the hydroxides' rises; an unknown by its pattern.
-
 ## Unreleased (2026-12-23, Stage 908; the alarms' self-test reads no real state)
 
 - `docs/TDD_908_ALARMS_ALONE.md`. Tooling only: no behaviour of the lab and no record moves.
@@ -34,6 +27,13 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.918.2 (2026-12-22, Stage 828; the alkaline earths by test tubes)
+
+- `docs/TDD_828_ALKALINE_EARTHS.md`. A first-year experiment (T-Y1-6, R-Y1-2): a new experiment on main's data, no
+  kernel or lab change.
+- **`alkaline_earths`**: Mg, Ca, Sr and Ba with sulfate, carbonate and hydroxide: the sulfates' solubility falls down
+  the group and the hydroxides' rises; an unknown by its pattern.
 
 ## 0.918.1 (2026-12-23, Stage 888; short cases for the lines only long cases ran)
 
