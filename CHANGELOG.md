@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 951; cream of tartar crystallises at a rate, on crystals or by a first one, not at once)
+
+- `docs/TDD_951_TARTAR_AT_A_RATE.md`. A solution of it a little past saturation stays clear; well past it, first crystals come at
+  Gerbaud's 1996 times. Its growth is copper sulfate's, assumed.
+- Known wrong: a second study's crystals come 40 to 160 times sooner than the law gives.
+- Named: the other 25 salts entered by their solubility product come out at once.
+
 ## Unreleased (2026-12-22, Stage 827; lead chloride, silver iodate and cream of tartar dissolve and come out as measured)
 
 - `docs/TDD_827_LEAD_CHLORIDE_IODATE_TARTAR.md`. Three sparingly soluble salts and their ions, each by its source: lead chloride with
