@@ -214,6 +214,11 @@ Violations check_EM1(const SpeciesTable &table, const StepTrace &trace);
 // is the law's for its recorded power, stirrer, width and density, and no interface took more of the way to one in the
 // step than 1 - (1 - h)^(dt / theta)
 Violations check_BL1(const SpeciesTable &table, const StepTrace &trace);
+// (Stage 909, GAME_SPEC §6 "A front between two layers") FP1: every front's age (Edge::age) is finite and none under nought,
+// nought but on a column, side, tube or aqueous edge, and no step ages it past its seconds: a column link's from the oldest
+// of its column's as the step began or a landing thickened (StepTrace::ages_before, thickened), another's from its own;
+// an age of SETTLED or more is settled, and not held to this
+Violations check_FP1(const SpeciesTable &table, const StepTrace &trace);
 // (Stage 474) SD3: a profile's field is of its past: each column's top's field moved last (field_since), and its held field
 // was left (held_ticks), no later than the step's end; a held field is above nought, its age at least nought. It fires on a
 // field moved in the future and on a held field's age under nought
