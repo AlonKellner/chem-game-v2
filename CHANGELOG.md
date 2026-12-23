@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 854; main's runs freed from a lost job)
-
-- `docs/TDD_854_LOST_JOBS.md`. Tooling only: no behaviour of the lab and no record moves.
-- The conductor cancels a verify-main or main.yml run whose job has been in progress 30 minutes past its workflow's
-  timeout: GitHub lost one and held verify-main's group for eleven hours (2026-12-22).
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -27,6 +21,12 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.854.0 (2026-12-22, Stage 854; main's runs freed from a lost job)
+
+- `docs/TDD_854_LOST_JOBS.md`. Tooling only: no behaviour of the lab and no record moves.
+- The conductor cancels a verify-main or main.yml run whose job has been in progress 30 minutes past its workflow's
+  timeout: GitHub lost one and held verify-main's group for eleven hours (2026-12-22).
 
 ## 0.853.0 (2026-12-22, Stage 853; main's sanitizers late are seen to be late)
 
