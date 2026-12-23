@@ -77,6 +77,7 @@ auto Lab::Impl::swell_liquids() -> void {
 		const bool foamy = x.foam > 0.0;
 		if (!hot && !(x.swell > 0.0) && !foamy && (x.boil_warned || !quarter)) {
 			x.swell = 0.0;
+			x.foam_swell = 0.0;
 			continue;
 		}
 		// (Stage 867, its cost: at 100x a step is a quarter of a lab-second or more, so the quarter above saves nothing) cool
@@ -84,6 +85,7 @@ auto Lab::Impl::swell_liquids() -> void {
 		// it (its floor's, then its walls'), and its floor (floor_now, its liquid's activity) read only then
 		if (!hot && !(x.swell > 0.0) && !foamy) {
 			x.swell = 0.0;
+			x.foam_swell = 0.0;
 			const double in_w = known && meta->rigid && !meta->sealed && !meta->frozen && !x.burst && x.place == Place::Bench && !x.inverted && x.pours_into < 0 ? heat_in(x) : 0.0;
 			if (in_w > 0.0 && world().snapshot_cell(x.cell).amount[static_cast<size_t>(builtin::water.index)] > 0) {
 				const Fill fill = this->fill(x);
@@ -117,13 +119,14 @@ auto Lab::Impl::swell_liquids() -> void {
 					}
 					vapour_m3_s += reach * std::max(std::max(in_w, f.heat_w) * bubbles::steam_per_joule(f.bulk_c, &table()) - vapour_m3_s, 0.0);
 				}
-				steam_m3_s = vapour_m3_s;
+				steam_m3_s = b.surface ? vapour_m3_s : 0.0; // (what rises out of its surface: none where its bubbles condense under it)
 				const Swell s = swell_walk(*g, liquid_cm3, vapour_m3_s * 1e6, reach * liquid_cm3, f.bulk_c);
 				// it swells as its bubbles rise through it: toward the walk's, over the time one takes up its column at the
 				// drift (a bubble's rise through it), not at once
 				const double rise_s = std::max(s.level_cm - g->floor, 0.1) * 1e-2 / std::max(bubbles::drift(2.0 * g->radius_inside(0.5 * (g->floor + s.level_cm)) * 1e-2, f.bulk_c, &table()), 1e-3);
 				const double toward = 1.0 - chem::portable::exp(-sim->step_seconds() / rise_s);
-				swell = x.swell + (s.swell_cm3 * 1e-6 - x.swell) * toward;
+				const double was = x.swell - x.foam_swell; // (Stage 881: its own, not its foam's)
+				swell = was + (s.swell_cm3 * 1e-6 - was) * toward;
 				const std::string reads = text_of("%.1f", chem::ticks_seconds(world().ticks()));
 				// where it stands as it has swollen so far: over its brim's hold, it boils over
 				const double over_cm3 = (fill.condensed + swell - meta->volume - meta->brim) * 1e6;
@@ -154,6 +157,8 @@ auto Lab::Impl::swell_liquids() -> void {
 		if (known && (steam_m3_s > 0.0 || foamy)) {
 			const Fill fill = this->fill(x);
 			swell = foam_step(x, *g, fill.defined ? fill.condensed : 0.0, swell, steam_m3_s, kelvin);
+		} else {
+			x.foam_swell = 0.0;
 		}
 		x.swell = swell;
 	}
@@ -185,11 +190,11 @@ auto Lab::Impl::foam_step(Item &x, const glass::Vessel &g, double liquid_m3, dou
 	// what has no room passes its brim and runs over: in its swell its liquid's share, all of which the kernel lets go
 	const CellMeta &meta = world().meta(x.cell);
 	const double gas = bubbles::foam_gas_share();
-	const double room = std::max(meta.volume + meta.brim - liquid_m3 - swell_m3, 0.0);
-	const double kept = std::min(foam, room / gas), over = foam - kept;
+	const double space = std::max(meta.volume + meta.brim - liquid_m3 - swell_m3, 0.0);
+	const double kept = std::min(foam, space / gas), over = foam - kept;
 	x.foam = kept;
 	const double mouth_cm2 = PI_ * g.radius_inside(g.height) * g.radius_inside(g.height);
-	const double under_cm = mouth_cm2 > 0.0 ? (room - gas * kept) * 1e6 / mouth_cm2 : 0.0;
+	const double under_cm = mouth_cm2 > 0.0 ? (space - gas * kept) * 1e6 / mouth_cm2 : 0.0;
 	if (over > FOAM_TRACE_M3 && !x.foamed_over) {
 		x.foamed_over = true;
 		events.push_back(Event{ static_cast<int64_t>(world().step()), world().ticks(), "foamed over", x.id });
@@ -201,7 +206,8 @@ auto Lab::Impl::foam_step(Item &x, const glass::Vessel &g, double liquid_m3, dou
 		x.foam_near = false;
 		x.foamed_over = false;
 	}
-	return swell_m3 + gas * kept + (1.0 - gas) * over;
+	x.foam_swell = gas * kept + (1.0 - gas) * over;
+	return swell_m3 + x.foam_swell;
 }
 
 auto Lab::Impl::warn_boil_over(Item &x, const glass::Vessel &g, double liquid_cm3, double in_w) -> void {

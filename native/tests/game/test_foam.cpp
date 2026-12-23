@@ -71,6 +71,7 @@ TEST_CASE("foam: a beaker of 1 wt% soapy water boiled on a full flame is warned 
 	}
 	for (int s = 0; s < 20; ++s) {
 		REQUIRE(l->advance(30, why));
+		most_foam = std::max(most_foam, item(*l, "it").foam_ml);
 	}
 	const lab::ItemView v = item(*l, "it");
 	MESSAGE("foamed over at " << over_s << " s, its foam at most " << most_foam << " mL, held " << v.liquid_ml << " mL");
@@ -98,8 +99,8 @@ TEST_CASE("foam: water with no soap boiled the same way holds no foam (Stage 881
 	CHECK(!said(*l, "it", "foam", lab::Notice::Warning));
 }
 
-TEST_CASE("foam: a little soap boiled gently holds a cap under its brim; its flame off, the cap collapses at its lifetime (Stage 881)") {
-	auto l = open(soapy(150, 0.0000075)); // 0.05 mM
+TEST_CASE("foam: a trace of soap boiled gently holds a cap under its brim; its flame off, the cap collapses at its lifetime (Stage 881)") {
+	auto l = open(soapy(150, 0.00000075)); // 0.005 mM: a lifetime of some 0.13 s
 	ok(*l, R"({"do": "heat", "burner": "burner", "vessel": "it"})");
 	ok(*l, R"({"do": "valve", "burner": "burner", "to": 0.3})");
 	std::string why;
@@ -115,15 +116,15 @@ TEST_CASE("foam: a little soap boiled gently holds a cap under its brim; its fla
 	ok(*l, R"({"do": "unheat", "burner": "burner"})");
 	REQUIRE(l->advance(60, why)); // (a second: its steam stops)
 	const double off = item(*l, "it").foam_ml;
-	REQUIRE(l->advance(60 * 20, why));
+	REQUIRE(l->advance(30, why));
 	const double later = item(*l, "it").foam_ml;
-	MESSAGE("off: " << off << " mL, 20 s on " << later << " mL");
+	MESSAGE("off: " << off << " mL, half a second on " << later << " mL");
 	CHECK(later < off);
 	CHECK(later > 0.0);
 }
 
 TEST_CASE("foam: a foaming beaker saved and loaded foams as the one not saved (Stage 881)") {
-	auto l = open(soapy(150, 0.0000075));
+	auto l = open(soapy(150, 0.00000075));
 	ok(*l, R"({"do": "heat", "burner": "burner", "vessel": "it"})");
 	ok(*l, R"({"do": "valve", "burner": "burner", "to": 0.3})");
 	std::string why;
@@ -138,3 +139,4 @@ TEST_CASE("foam: a foaming beaker saved and loaded foams as the one not saved (S
 	REQUIRE(back->advance(120, why));
 	CHECK(item(*back, "it").foam_ml == doctest::Approx(item(*l, "it").foam_ml).epsilon(1e-9));
 }
+

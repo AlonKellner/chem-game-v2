@@ -359,6 +359,7 @@ Record<Item> make_item_record() {
 	// (Stage 881, GAME_SPEC §11 Foam) the foam its soap holds up on its boiling liquid (state: it collapses in its own
 	// time), and what it was warned of; a reading of its boiling, as its swell, not digested
 	f.push_back(num<Item>("foam", ITEM(foam)).when([](const Item &x) { return x.foam > 0.0; }).since(881).not_digested());
+	f.push_back(num<Item>("foam_swell", ITEM(foam_swell)).when([](const Item &x) { return x.foam_swell > 0.0; }).since(881).not_digested());
 	f.push_back(truth<Item>("foam_near", ITEM(foam_near)).when([](const Item &x) { return x.foam_near; }).since(881).not_digested());
 	f.push_back(truth<Item>("foamed_over", ITEM(foamed_over)).when([](const Item &x) { return x.foamed_over; }).since(881).not_digested());
 

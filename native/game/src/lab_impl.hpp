@@ -338,6 +338,7 @@ struct Item : Air {
 	// films; in its swell, its gas share, and what passes its brim runs over), and whether it was warned of coming near
 	// its brim and foamed over (saved)
 	double foam = 0.0;
+	double foam_swell = 0.0; // (its part of `swell`: what the boiling's own swell grows from is the rest)
 	bool foam_near = false, foamed_over = false;
 	// (Stage 271) its wall's knobs off (WallIdeal) as its walls were last worked out at (not saved: a lab loaded works
 	// them out again)
