@@ -136,6 +136,29 @@ TEST_CASE("right controls: standard_addition's step 2 as a person does it: the s
 
 // (Playtest, 2026-12-23: a chosen answer of a report read the same in the element tree as one not chosen; players were
 // told "Nothing on the screen changed", clicked again and undid it) chosen, an answer reads [on], as every toggle on does
+// (Playtest, 2026-12-23: henry step 3, "Right-click the CO2 syringe, then click lock plunger in the column on the right":
+// three of three players stopped there) the lock found where the screen shows it after the right-click, and clicked
+TEST_CASE("right controls: henry's step 3 as a person does it: the CO2 syringe right-clicked, its lock is on the screen and clicked, and the step is passed (Stage 1028)") {
+	Hand hand("henry");
+	REQUIRE(hand.ui->tutorial() != nullptr);
+	hand.play(R"({"to": "predict:0", "button": "click"}, {"type": "200"}, {"to": "predict:make", "button": "click"}, {"to": [960, 140], "frames": 30})");
+	for (int k = 0; k < 120 * 60 && hand.ui->tutorial()->view().step < 2; ++k) { // (step 2: its plunger let rest)
+		hand.frame();
+	}
+	REQUIRE(hand.ui->tutorial()->view().step == 2);
+	float sx = 0.0f, sy = 0.0f, lx = 0.0f, ly = 0.0f;
+	REQUIRE_MESSAGE(hand.seen("item:co2", sx, sy), "the CO2 syringe in sight");
+	hand.glide(sx, sy, 0.7, 16.0f);
+	hand.pause(0.3);
+	hand.click(lab::Ui::ModRight);
+	hand.pause(0.5);
+	REQUIRE_MESSAGE(hand.seen("lock:co2", lx, ly), "its lock on the screen after the right-click");
+	hand.glide(lx, ly, 0.6, 12.0f);
+	hand.pause(0.2);
+	hand.click();
+	hand.pause(0.5);
+	CHECK_MESSAGE(hand.ui->tutorial()->view().step >= 3, "the step passed: at step " << hand.ui->tutorial()->view().step << "; said: " << hand.ui->message());
+}
 TEST_CASE("right controls: a report's answer chosen reads on in the element tree, and the others of its question not; chosen again, off (Stage 1028)") {
 	pupil::Pupil p("data/benches/oil_and_water.json", "data/tutorials/oil_and_water.json");
 	pupil::follow_through(p, 600);
