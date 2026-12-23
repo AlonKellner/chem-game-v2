@@ -81,6 +81,7 @@ const Data &data() {
 		if (strike.contains("stopper")) { // (Stage 959)
 			o.stopper_grip_m = strike.at("stopper").at("grip_m").get<double>();
 			o.release_share = strike.at("stopper").at("share").get<double>();
+			o.pull_m_s = strike.at("stopper").value("pull_m_s", o.pull_m_s); // (Stage 1011)
 		}
 		if (j.contains("limit")) { // (Stage 959)
 			o.limit_dbfs = j.at("limit").at("dbfs").get<double>();
@@ -251,6 +252,15 @@ double stopper_out_s(double stopper_kg, double over_pa, double mouth_m) {
 		return 0.0;
 	}
 	return std::sqrt(2.0 * d.stopper_grip_m * stopper_kg / force);
+}
+
+double pulled_s(double m3, double over_pa, double mouth_m) {
+	const Data &d = data();
+	const double dp = std::abs(over_pa);
+	if (!(m3 > 0.0) || !(dp > 0.0) || !(mouth_m > 0.0) || !(d.pull_m_s > 0.0)) {
+		return 0.0;
+	}
+	return std::sqrt(m3 / (PI * mouth_m * d.pull_m_s * std::sqrt(2.0 * dp / d.air_kg_m3)));
 }
 
 double release_pa(double m3, double seconds) {

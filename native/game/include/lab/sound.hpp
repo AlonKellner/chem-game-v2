@@ -66,6 +66,7 @@ struct Data {
 	// (Stage 959) a stopper's grip in a vessel's neck (m: how far it must move to let the gas go; a design number), and the
 	// share of a release's physical pressure heard (the inbox's question 634)
 	double stopper_grip_m = 0.015, release_share = 1.0;
+	double pull_m_s = 0.2; // (Stage 1011) a hand's pull on a stopper (a design number)
 	// (Stage 959; the inbox's q634 B) a peak limiter before the output's soft clip: down at once to what comes out at
 	// limit_dbfs, back up over limit_release_s
 	double limit_dbfs = -1.0, limit_release_s = 0.08;
@@ -219,6 +220,10 @@ struct Release {
 double released_m3(double gas_m3, double p_pa, double room_pa);
 double stopper_out_s(double stopper_kg, double over_pa, double mouth_m);
 double release_pa(double m3, double seconds);
+// (Stage 1011) a stopper pulled out by hand: the air its neck lets in as it clears, through the gap it opens at pull_m_s
+// round the mouth's rim, driven by the pressure under it (over_pa below the room's, or above): m3 = pi r v sqrt(2 dP /
+// rho0) t^2 gives the time it takes (s)
+double pulled_s(double m3, double over_pa, double mouth_m);
 
 // (Stage 725) the bubbles a second a stream plunging into a liquid takes down (Bin's correlation), of its flow (mL/s),
 // its speed at the surface (m/s) and how far it fell (m); and a jet bubble's mean volume (m^3)

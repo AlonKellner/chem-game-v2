@@ -883,6 +883,68 @@ TEST_CASE("sound: glass that cracks is heard: a click and its wall struck where 
 	CHECK(whole_most == 0.0); // (the same pour into glass that holds: nothing)
 }
 
+TEST_CASE("sound: at a person's pace, a stopper pulled out of a flask by hand is heard: the air under it rushing in as it clears its neck, the flask's column ringing after; pushed back in, its knock on the brim; then silence (Stage 1011)") {
+	std::string why;
+	auto ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "flask", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "conical_flask", "wall_g": 100, "at": [10, 7], "contents": {"water": {"g": 100}}},
+		{"id": "stopper", "kind": "stopper", "wall": "latex", "wall_g": 8, "hold_n": 30, "loss": 0.1, "at": [16, 7]}]})", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "attach", "item": "stopper", "to": "flask"})", why), why);
+	std::vector<float> out(2 * 800);
+	const auto peak = [&]() {
+		ui->frame(1.0 / 60.0);
+		ui->sound(out.data(), 800, RATE);
+		double most = 0.0;
+		for (const float x : out) {
+			most = std::max(most, static_cast<double>(std::abs(x)));
+		}
+		return most;
+	};
+	double quiet = 0.0;
+	for (int k = 0; k < 120; ++k) {
+		quiet = peak(); // (the push-in's ring gone)
+	}
+	const auto shut = [&]() {
+		for (const lab::ItemView &v : ui->lab().view().items) {
+			if (v.id == "flask") {
+				return v.shut;
+			}
+		}
+		return false;
+	};
+	REQUIRE(shut());
+	// pulled: the stopper pressed and lifted away over a third of a second, let go
+	float x0 = 0, y0 = 0;
+	REQUIRE(ui->locate("item:stopper", x0, y0));
+	ui->pointer(x0, y0, true);
+	double pulled = peak();
+	for (int k = 1; k <= 20 && shut(); ++k) {
+		ui->pointer(x0 + 6.0f * static_cast<float>(k), y0 - 4.0f * static_cast<float>(k), true);
+		pulled = std::max(pulled, peak());
+	}
+	REQUIRE_FALSE(shut());
+	for (int k = 0; k < 6; ++k) {
+		pulled = std::max(pulled, peak());
+	}
+	ui->pointer(x0 + 120.0f, y0 - 80.0f, false);
+	// by the law: a 250 mL flask's 150 mL of air, its neck's 1.5 cm slid out sealed, then let in
+	const glass::Vessel *g = glass::find("conical_flask", 250.0);
+	REQUIRE(g != nullptr);
+	const double r = 0.5 * g->mouth() * 1e-2, swept = 3.14159265358979323846 * r * r * 0.015, v = 150e-6;
+	const double under = 101325.0 * std::pow(v / (v + swept), 1.4);
+	const double m3 = (v + swept) * (1.0 - std::pow(under / 101325.0, 1.0 / 1.4));
+	const double seconds = pulled_s(m3, 101325.0 - under, r);
+	MESSAGE("pulled: " << m3 * 1e6 << " mL let in over " << seconds * 1e3 << " ms (" << (101325.0 - under) * 1e-3 << " kPa under), " << release_pa(m3, seconds) << " Pa at 0.5 m; its peak sample " << pulled << " (" << quiet << " before)");
+	CHECK(pulled > 0.1); // (some 90 dB SPL at 0.5 m by the law: plainly heard at the opening view's 2 m)
+	CHECK(pulled > 100.0 * std::max(quiet, 1e-6));
+	std::vector<float> after(2 * 48000);
+	for (int k = 0; k < 120; ++k) {
+		peak();
+	}
+	ui->sound(after.data(), 48000, RATE);
+	CHECK(check_AU1(after.data(), 48000, 48000).empty());
+}
+
 TEST_CASE("sound: a stoppered flask heated till its stopper pops is heard popping: its gas let out as the stopper clears its grip, a pulse over the burner's roar, its column ringing after (Stage 959)") {
 	std::string why;
 	auto ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
