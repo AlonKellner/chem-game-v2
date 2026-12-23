@@ -84,6 +84,9 @@
 		{"cation": "Fe+3", "anion": "NO3-1", "beta0": 0.7040, "beta1": 5.185, "beta2": 0, "c_phi": -0.0590, "alpha1": 2, "alpha2": 12, "source": "Pitzer and Mayorga 1973, Table VIII, Cr(NO3)3, unscaled (pytzer bC_Cr_NO3_PM73): iron(III) nitrate's own not measured, chromium(III)'s, its radius within 5 % (Stage 85)"},
 		{"cation": "Fe+3", "anion": "Cl-1", "beta0": 0.5382, "beta1": 6.3122, "beta2": 0, "c_phi": -0.0604, "alpha1": 2, "alpha2": 12, "source": "Millero and Pierrot 2007, Table 2, FeCl3: their fit to Rumyantsev et al. 2004's osmotic coefficients, 0.15 to 1.7 m (Stage 85)"},
 		{"cation": "FeSCN+2", "anion": "NO3-1", "beta0": 0.118, "beta1": 1.40925, "beta2": 0, "c_phi": -0.020142, "alpha1": 2, "alpha2": 12, "source": "Pitzer and Mayorga 1973, Table VI, Ca(NO3)2, unscaled (pytzer bC_Ca_NO3_PM73): FeSCN2+'s own not measured, a 2:1 nitrate's (Stage 85)"},
+		{"cation": "H+1", "anion": "Br-1", "beta0": 0.196, "beta1": 0.3564, "c_phi": 0.00827, "alpha1": 2, "t": {"beta0": [0.0, 0.0, -0.0002049], "beta1": [0.0, 0.0, 0.0004467], "c_phi": [0.0, 0.0, -5.685e-05]}, "source": "PHREEQC v3 pitzer.dat (Stage 898)"},
+		{"cation": "K+1", "anion": "Br-1", "beta0": 0.0569, "beta1": 0.2212, "c_phi": -0.0018, "alpha1": 2, "t": {"beta0": [0.0, 0.0, 0.000739], "beta1": [0.0, 0.0, 0.00174], "c_phi": [0.0, 0.0, -7.004e-05]}, "source": "PHREEQC v3 pitzer.dat (Stage 898)"},
+		{"cation": "Na+1", "anion": "Br-1", "beta0": 0.0973, "beta1": 0.2791, "c_phi": 0.00116, "alpha1": 2, "t": {"beta0": [0.0, 0.0, 0.0007692], "beta1": [0.0, 0.0, 0.001079], "c_phi": [0.0, 0.0, -9.3e-05]}, "source": "PHREEQC v3 pitzer.dat (Stage 898)"},
 		{"cation": "K+1", "anion": "I-1", "beta0": 0.0746, "beta1": 0.2517, "c_phi": -0.00414, "alpha1": 2, "t": {"beta0": [-151.5089, 0.0, -0.0004673], "beta1": [-105.428], "c_phi": [8.39154]}, "source": "Pitzer and Mayorga 1973 (LBL preprint of J. Phys. Chem. 77, 2300), Table I (to 4.5 mol/kg); (Stage 563) its change with temperature calibrated on the salt's solubility, over its curve (docs/DATA_SOURCES.md)"},
 		{"cation": "Na+1", "anion": "I-1", "beta0": 0.1195, "beta1": 0.3439, "c_phi": 0.0018, "alpha1": 2, "t": {"beta0": [-74.2705], "beta1": [-73.6038], "c_phi": [7.4226]}, "source": "Pitzer and Mayorga 1973 (LBL preprint of J. Phys. Chem. 77, 2300), Table I (to 3.5 mol/kg)"},
 		{"cation": "Na+1", "anion": "S2O3-2", "beta0": 0.06615, "beta1": 1.2758, "c_phi": 0.003739, "alpha1": 2, "t": {"beta0": [-356.93, 0.0, -0.0027665]}, "source": "Pitzer and Mayorga 1973 (LBL preprint of J. Phys. Chem. 77, 2300), Table VI (to 3.5 mol/kg): their (4/3) beta0 0.0882, (4/3) beta1 1.701, (2^(5/2)/3) c_phi 0.00705 (Stage 91); (Stage 563) its change with temperature calibrated on the salt's solubility (docs/DATA_SOURCES.md)"},
@@ -118,6 +121,10 @@
 	"mixing": {
 		"note": "(Stage 321, GAME_SPEC §10, Mixed electrolytes) Pitzer's mixing terms at 25 C: theta of two ions of one sign, psi of those two with one of the other sign; E-theta, the unsymmetrical mixing of unlike charges of one sign, follows from A_phi alone (unsymmetrical true)",
 		"unsymmetrical": true,
+		"neutral_note": "(Stage 850, GAME_SPEC §10, A neutral solute) a neutral solute's own Pitzer terms at 25 C, lambda_nn (kg/mol) and mu_nnn (kg^2/mol^2): phi - 1 = lambda m + 2 mu m^2, ln gamma = 2 lambda m + 3 mu m^2; none with ions; at 25 C at every temperature",
+		"neutral": [
+			{"particle": "sucrose_aq", "lambda": 0.1182, "mu": -0.00286, "source": "(Stage 850) fitted in a_w to water's activity over sucrose solutions at 298.15 K, 0.43 to 5.4 mol/kg (doi 10.1016/j.fluid.2016.12.024, 26 points, by Chemeo's compilation): within 0.0011; checked against three sets it was not fitted to (doi 10.1016/j.jct.2017.08.023, 10.1021/acs.jced.9b00694, 10.1021/acs.jced.7b00682) within 0.0021"}
+		],
 		"theta": [
 			{"ions": ["Ba+2", "Na+1"], "theta": 0.07, "source": "PHREEQC v3's pitzer.dat (Harvie, Moller and Weare 1984 and its sources)"},
 			{"ions": ["Ca+2", "H+1"], "theta": 0.092, "source": "PHREEQC v3's pitzer.dat (Harvie, Moller and Weare 1984 and its sources)"},

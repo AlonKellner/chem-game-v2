@@ -1,0 +1,159 @@
+#include "lab/actions.hpp"
+
+#include "kinds.hpp"
+#include "ui_kinds.hpp"
+#include "lab/glassware.hpp"
+#include "lab/play.hpp"
+
+namespace lab {
+
+namespace {
+
+const glass::Vessel *glass_of(const ItemView &v) { return v.kind == "vessel" && !v.glassware.empty() ? glass::find(v.glassware, v.nominal_ml) : nullptr; }
+bool has_outlet(const ItemView &v) { return glass_of(v) != nullptr && glass_of(v)->outlet; }
+bool has_mark(const ItemView &v) { return glass_of(v) != nullptr && glass_of(v)->mark; }
+// (a drained paper holds a drop or two)
+bool residue_only(const ItemView &v) { return glass_of(v) != nullptr && glass_of(v)->paper_herzberg_s > 0.0 && v.solid_ml > 0.0 && !(v.liquid_ml > 0.1); }
+// (Stage 185) what stands on it: a balance's pan (anything), a spectrophotometer's well (a vessel alone)
+// (its entries': a kind a vessel stands on, `under`; what is not a vessel stands on it too, its stand's `any`)
+bool is_stand(const ItemView &t) { return stand_kind(t.kind) != nullptr; }
+bool stands_any(const ItemView &t) { return is_stand(t) && stand_kind(t.kind)->stand->any; }
+const char *stand_words(const ItemView &t) { return stands_any(t) ? "Set it on the pan" : "Set it in the well"; }
+
+// (Stage 437) a piece of glassware wider than the other's mouth, on the bench, on that free mouth
+bool could_rest(const ItemView &a, const ItemView &b) {
+	const glass::Vessel *own = glass_of(a), *under = glass_of(b);
+	return own != nullptr && under != nullptr && a.kind == "vessel" && !a.syringe && !own->outlet && a.place == "bench" && a.on < 0 && a.holds < 0 && b.kind == "vessel" &&
+		   b.place == "bench" && b.holds < 0 && !b.syringe && !under->outlet && glass::rests_at(*own, under->mouth()) >= 0.0;
+}
+
+// (Stage 79) a syringe's tube to another's, or onto a vessel's mouth; (Stage 437) a wider glass resting on a mouth
+bool could_join(const ItemView &a, const ItemView &b) {
+	return (a.syringe && b.kind == "vessel" && !a.screwed && a.tube < 0 && a.on < 0 && (b.syringe ? b.tube < 0 && b.on < 0 && !b.screwed : b.holds < 0)) || could_rest(a, b);
+}
+
+PairAction drop_of(const char *name, const char *label, std::string warn = "") { return PairAction{ name, label, std::move(warn), false, false }; }
+
+// a vessel over a vessel: the pour panel's, a chip each (Stage 27, 47, 50, 52, 71, 79, 110)
+void vessel_over_vessel(const ItemView &v, const ItemView &t, bool instruments, std::vector<PairAction> &out) {
+	const bool pours = pours_into(v, t);
+	if (pours && v.liquid_ml > 0.0) {
+		std::string warn;
+		if (t.nominal_ml > 0.0 && v.liquid_ml + t.liquid_ml + t.solid_ml > t.nominal_ml) {
+			warn = "it holds " + std::to_string(static_cast<int>(t.nominal_ml)) + " mL: all of it runs over the brim";
+		}
+		out.push_back(PairAction{ "pour", "pour", warn, true, true });
+		out.push_back(PairAction{ "gentle", "pour gently", warn, true, true }); // (Stage 47) laid on what is there
+	}
+	if (pours) {
+		int tips = 0;
+		for (const SubstanceView &s : v.contents) {
+			if (s.phase == 's' && !s.wall && tips < 3) {
+				const std::string species = instruments ? "solid" : s.species;
+				out.push_back(PairAction{ "tip:" + species, "Tip " + (instruments ? std::string("the solid") : s.species), "", true, true });
+				++tips;
+				if (instruments) {
+					break;
+				}
+			}
+		}
+	}
+	if (has_mark(t) && !has_mark(v) && v.liquid_ml > 0.0) {
+		out.push_back(PairAction{ "mark", "to the mark", "", false, true }); // (Stage 52) made up to its mark from what is over it
+	}
+	if (!v.glassware.empty() && !t.glassware.empty() && v.liquid_ml > 0.0 && t.liquid_ml > 0.0 && v.place == "bench" && t.place == "bench") {
+		out.push_back(PairAction{ "bridge", "salt bridge", "", false, true }); // (Stage 110) from the one into the other
+	}
+	if (!v.glassware.empty() && !t.glassware.empty() && t.nominal_ml > v.nominal_ml) {
+		out.push_back(PairAction{ "stand", "stand it in", "", false, true }); // (Stage 71)
+	}
+	if (could_join(v, t)) {
+		out.push_back(t.syringe ? PairAction{ "tube", "tube to it", "", false, true } : PairAction{ "attach", "on its mouth", "", false, true });
+	}
+	out.push_back(PairAction{ "invert", "upside down, with a cap", "", false, true }); // (Stage 40)
+}
+
+} // namespace
+
+std::vector<PairAction> actions(const ItemView &v, const ItemView &t, bool instruments) {
+	std::vector<PairAction> out;
+	// the instrument's own (Stage 183, 185: its entry's drop)
+	if (is_stand(v)) {
+		if (t.kind == "vessel") {
+			out.push_back(drop_of("onto", stand_words(v)));
+		}
+		return out;
+	}
+	if (rod_kind(v.kind)) {
+		if (t.kind == "vessel") {
+			out.push_back(drop_of("stand", "Stand it inside")); // (Stage 110)
+		} else if (stands_any(t) && takes_on(t)) {
+			out.push_back(drop_of("onto", "Set it on the pan")); // (Stage 151)
+		}
+		return out;
+	}
+	if (v.kind == "density_meter") {
+		if (t.kind == "vessel") {
+			out.push_back(drop_of("sample", "Draw a sample")); // (Stage 474)
+		}
+		return out;
+	}
+	if (v.kind == "burner") {
+		if (t.kind == "vessel") {
+			out.push_back(drop_of("heat", "Under it"));
+		} else if (stands_any(t) && v.spirit && takes_on(t)) {
+			out.push_back(drop_of("onto", "Set it on the pan")); // (Stage 124)
+		}
+		return out;
+	}
+	if (v.kind == "balloon" || v.kind == "stopper") {
+		if (t.kind == "vessel") {
+			out.push_back(drop_of("attach", "On its mouth"));
+		}
+		return out;
+	}
+	if (v.kind != "vessel") {
+		return out;
+	}
+	if (t.kind == "refractometer" || t.kind == "density_meter") {
+		out.push_back(drop_of("sample", "A drop on it")); // (Stage 474)
+		return out;
+	}
+	if (has_outlet(v) && t.kind == "vessel" && !residue_only(v)) {
+		// (Stage 52) a pipette, empty, draws to its mark from what it is dipped into; full, or a burette, stands on the
+		// vessel, its tip in the mouth, and drains into it (Stage 85: empty is no more than its tolerance)
+		const glass::Vessel *made = v.glassware == "pipette" ? glass_of(v) : nullptr;
+		out.push_back(made != nullptr && !(v.condensed_ml > made->tolerance_ml) ? drop_of("fill", "Draw it up") : drop_of("deliver", "Its tip in the mouth"));
+		return out;
+	}
+	if (is_stand(t) && takes_on(t)) {
+		out.push_back(drop_of("onto", stand_words(t))); // (Stage 50, 55)
+		return out;
+	}
+	if (t.kind == "burner") {
+		if (t.oven || t.spirit) {
+			out.push_back(drop_of("heat", t.oven ? "Into the oven" : "Over it")); // (Stage 85, 124)
+		} else if (t.lamp.empty() && v.liquid_ml > 0.0) {
+			out.push_back(drop_of("flame_test", "A loop in the flame")); // (Stage 82)
+		}
+		return out;
+	}
+	if (const KindDef *holder = kind_def(t.kind); holder != nullptr && holder->places > 0 && t.place == "bench") {
+		out.push_back(drop_of("load", "Into a place")); // (Stage 423, 468)
+		return out;
+	}
+	if (t.kind != "vessel") {
+		return out;
+	}
+	if (v.condenser) {
+		out.push_back(drop_of("attach", "On its mouth"));
+		return out;
+	}
+	if (t.condenser) {
+		return out; // (Stage 34) an outlet is led to a vessel by a line drawn from it
+	}
+	vessel_over_vessel(v, t, instruments, out);
+	return out;
+}
+
+} // namespace lab

@@ -234,6 +234,17 @@
 			"burst_kpa": 200
 		},
 		{
+			"name": "thistle_funnel",
+			"standard": "(Stage 900) a thistle funnel, stood stem up as an osmometer: a bell 40 mm across and 35 mm tall, its mouth open at its foot (tied over with a membrane), a stem of 6 mm (a 4 mm bore) to 300 mm; a school's typical size",
+			"sizes": [
+				{"ml": 25, "diameter_mm": 40, "height_mm": 300, "bell_mm": 35, "stem_diameter_mm": 6, "wall_mm": 1.0}
+			],
+			"floor_per_wall": 0.1,
+			"pour_ml_s": 2,
+			"cap_bore_mm": 4,
+			"burst_kpa": 150
+		},
+		{
 			"name": "centrifuge_tube",
 			"standard": "(Stage 423) a conical centrifuge tube of borosilicate glass with a screw cap: 15 mL, PYREX 8082-15 (Corning: 17 mm across, 134 mm long, a 15-415 thread, graduated from its tip); 50 mL, KIMAX 0553832C (Kimble: 29 mm across, 147 mm long, a 24-410 thread, graduated, to 2980 x g)",
 			"sizes": [

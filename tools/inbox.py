@@ -91,6 +91,13 @@ def git(*a, cwd=None):
     return r.stdout.strip() if r.returncode == 0 else ""
 
 
+def listed_by(entry, branch):
+    """Whether the approvals' list ENTRY is BRANCH's: its branch, or named whole in who made it (stage-9 is not in
+    stage-924: the lists of every stage of the 900s were ranked through git for the self-test's stage-9, over 200 s)."""
+    return bool(branch) and (entry.get("branch") == branch
+                             or re.search(rf"(?<![\w-]){re.escape(branch)}(?!\w)", str(entry.get("who"))) is not None)
+
+
 def context(cwd=None):
     """What the inbox reads of the asking worktree, gathered here (git alone): its branch, head, what it changed
     against main, the CHANGELOG lines it adds, its TDDs, the records it moved, the approvals listed by it."""
@@ -104,7 +111,7 @@ def context(cwd=None):
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import approvals
         pending = [dict(e, ranked=approvals.brief(path, e)) for _, path, e in approvals.pending()  # (Stage 631)
-                   if e.get("branch") == branch or branch in str(e.get("who"))]
+                   if listed_by(e, branch)]
     except (ImportError, OSError):
         pass
     m = re.search(r"(\d+)", branch or "")
@@ -142,6 +149,42 @@ def ask(summary, look="", question="", evidence="", kind="signoff", cwd=None, no
     if kind == "question":
         alarms_again(only=entry["id"])  # (Stage 817) asked again by these tools: answered as it is put
     return entry["id"]
+
+
+def look_ready(look, cwd=None, check=None, start=None):
+    """(Stage 988, the inbox: the user's `make run` in a branch not play-ready built for ten minutes) A LOOK that opens the
+    game (`make run`) in a worktree whose build is stale (tools/play_ready.py check): `make play-ready` started there
+    in the background at once, unless one runs there already (its pid file). What was done, said; "" where nothing."""
+    if not re.search(r"\bmake\s+(\S+\s+)*run\b", look or ""):
+        return ""
+    m = re.search(r"\bcd\s+(\S+)", look)
+    where = os.path.expanduser(m.group(1).strip("'\"")) if m else (cwd or os.getcwd())
+    if not os.path.exists(os.path.join(where, "tools", "play_ready.py")):
+        return f"the look's worktree {where} not found: start make play-ready there yourself"
+    check = check or (lambda d: subprocess.run([sys.executable, "-I", "tools/play_ready.py", "check"], cwd=d,
+                                               capture_output=True, text=True))
+    r = check(where)
+    if r.returncode == 0:
+        return ""
+    pidfile = os.path.join(where, "native", "build", "play_ready.pid")
+    try:
+        pid = int(open(pidfile).read().strip())
+        os.kill(pid, 0)
+        return f"play-ready already building in {where} (pid {pid})"
+    except (OSError, ValueError):
+        pass
+    os.makedirs(os.path.dirname(pidfile), exist_ok=True)
+    log = os.path.join(where, "native", "build", "play_ready.log")
+    if start is None:
+        def start(d):
+            with open(log, "w") as out:
+                return subprocess.Popen(["make", "-s", "play-ready"], cwd=d, stdout=out, stderr=subprocess.STDOUT,
+                                        stdin=subprocess.DEVNULL, start_new_session=True).pid
+    pid = start(where)
+    with open(pidfile, "w") as f:
+        f.write(f"{pid}\n")
+    why = (r.stdout or "").strip().removeprefix("play-ready: ")
+    return f"the look's build was stale ({why}): make play-ready started in {where} (pid {pid}, log {log})"
 
 
 def record(entry, by, verdict, why):
@@ -376,7 +419,26 @@ def banner(cwd=None):
     return 0
 
 
+def self_test_988():
+    """(Stage 988) A look that opens the game in a stale worktree starts play-ready there once; a ready one, or a look
+    that is no game, starts nothing."""
+    with tempfile.TemporaryDirectory() as d:
+        os.makedirs(os.path.join(d, "tools"))
+        open(os.path.join(d, "tools", "play_ready.py"), "w").close()
+        stale = lambda w: subprocess.CompletedProcess([], 1, "play-ready: the sources or data changed: building first\n", "")
+        ready = lambda w: subprocess.CompletedProcess([], 0, "", "")
+        started = []
+        go = lambda w: started.append(w) or os.getpid()  # (a live pid: "already building" after)
+        assert look_ready("open pictures/x.png", check=stale, start=go) == "" and not started
+        assert look_ready(f"cd {d} && make run", check=ready, start=go) == "" and not started
+        said = look_ready(f"cd {d} && make run FLAT=1", check=stale, start=go)
+        assert started == [d] and "started in" in said and "the sources or data changed" in said, said
+        assert "already building" in look_ready(f"cd {d} && make run", check=stale, start=go) and started == [d]
+        assert "not found" in look_ready("cd /nowhere/at/all && make run", check=stale, start=go)
+
+
 def self_test():
+    self_test_988()
     # (Stage 678) the Makefile's `text`: a text given to make reaches its tool letter by letter ("$10 a month" was "0 a month")
     with tempfile.TemporaryDirectory() as d:
         line = next(l for l in open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Makefile")) if l.startswith("text = "))
@@ -386,6 +448,11 @@ def self_test():
         assert r.stdout == said + "||", (r.stdout, r.stderr)
     with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as repo:
         os.environ["CHEM_INBOX"] = d
+        os.environ["CHEM_APPROVALS"] = os.path.join(d, "approvals")  # (the machine's own lists are not the test's)
+        for who, branch, mine in (("stage-9", "stage-9", True), ("stage-924", "stage-9", False), ("the train", "stage-9", False),
+                                  ("stage-9 (its worktree)", "stage-9", True), ("stage-9", "", False)):
+            assert listed_by({"who": who}, branch) == mine, (who, branch)
+        assert listed_by({"who": "x", "branch": "stage-9"}, "stage-9") and not listed_by({"who": "x", "branch": "stage-924"}, "stage-9")
         g = lambda *a: subprocess.run(["git", *a], cwd=repo, check=True, capture_output=True, text=True).stdout.strip()
         g("init", "-q", "-b", "main"); g("config", "user.email", "t@t"); g("config", "user.name", "t")
         open(os.path.join(repo, "CHANGELOG.md"), "w").write("# h\n")
@@ -535,7 +602,7 @@ def self_test():
         e8["summary"], e8["status"] = "ALARM: main's verification failed at def", "open"
         save(e8)
         assert alarms_again() == [(e8["id"], e7["id"])]  # (750's list: every open one, as the newest answer)
-        del os.environ["CHEM_INBOX"]
+        del os.environ["CHEM_INBOX"], os.environ["CHEM_APPROVALS"]
     print("inbox: self-test ok")
     return 0
 
@@ -551,6 +618,7 @@ def main(argv):
     a.add_argument("--question", default="")
     a.add_argument("--evidence", default="")
     a.add_argument("--kind", default="signoff", choices=tuple(KINDS))
+    a.add_argument("--incomplete", default="", help="(Stage 1001) asked though incomplete: why (said in the request)")
     w = sub.add_parser("wait")
     w.add_argument("id", nargs="?", type=int)
     w.add_argument("--most-h", type=float, default=24.0)
@@ -576,7 +644,22 @@ def main(argv):
     sub.add_parser("banner")
     args = p.parse_args(argv)
     if args.cmd == "ask":
+        if args.kind == "signoff":  # (Stage 1001) asked complete: the pace held, a screen stage's person-paced test
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            import ask_complete
+            lacks = ask_complete.missing(os.getcwd())
+            if lacks and not args.incomplete:
+                for s in lacks:
+                    print(f"!! ask: {s}", file=sys.stderr)
+                print("inbox: not asked: complete it first, or INCOMPLETE='why' (said in the request, for the inbox to judge)",
+                      file=sys.stderr)
+                return 1
+            if lacks:
+                args.summary += f" INCOMPLETE, asked anyway: {'; '.join(lacks)}. Why: {args.incomplete}"
         n = ask(args.summary, args.look, args.question, args.evidence, args.kind)
+        ready = look_ready(args.look)  # (Stage 988) the user never waits on a build
+        if ready:
+            print(f"inbox: {ready}")
         print(f"inbox: {'question' if args.kind == 'question' else 'request'} {n} put in the inbox; its "
               f"{'answer' if args.kind == 'question' else 'verdict'}: make ask-wait ID={n}{'' if args.kind == 'question' else ' COMMIT=1 && make land'} (in the background)"
               + ("; ask the user nothing of it until then" if args.kind == "question" else ""))

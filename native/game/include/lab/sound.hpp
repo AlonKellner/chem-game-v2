@@ -29,6 +29,11 @@ struct Data {
 	double steam_excitation = 0.125; // a steam bubble leaving the floor swings less than a gas's pinched off, by this
 	double listener_m = 0.5; // the player's distance from the bench
 	double full_scale_pa = 0.1; // the pressure written as a sample of 1, at full volume (74 dB SPL)
+	// (Stage 948) two ears: head_m apart, ears_m in front of the bench at the cursor (each source's level as listener_m
+	// over its distance to each ear, its delay its distance over the speed of sound), the far ear shadowed by a sphere
+	// (Brown and Duda 1998: its high shelf least shadow_least, at shadow_deg from the ear's axis); the room's
+	// reverberation reverb_s to 60 dB down, reverb_wet of the ears' sound into it
+	double head_m = 0.15, ears_m = 2.0, shadow_least = 0.1, shadow_deg = 150.0, reverb_s = 0.6, reverb_wet = 0.12;
 	double glide_s = 0.1; // a vessel's rates move to the frame's over this
 	double gain_glide_s = 0.03; // the volume moves to the player's over this
 	// (Stage 725) a vessel's open air column over its liquid: a quarter-wave resonator, f = c / 4 (L + end a), its Q
@@ -76,6 +81,9 @@ struct Data {
 	// flame's roar rung in its barrel's quarter wave at barrel_q; its pops: a thump at pop_hz dying in pop_s, with a
 	// crack of noise dying in crack_s, pop_pa lit, strike_back of it struck back, blow_out of it blown out, a match's
 	// strike match_pa of noise over match_s
+	// (Stage 842) a gas burner's heat release roars as a Bunsen's wide open releasing roar_at_w would, scaled by Smith
+	// and Kilham's law (`jet_power`)
+	double roar_at_w = 950.6;
 	double roar_efficiency = 5e-10, roar_premix = 0.4, roar_air_power = 1.5, roar_m_s = 18.0, roar_q = 0.8, roar_below = 0.5;
 	double flicker_depth = 0.45;
 	double hiss_pa = 0.0008, hiss_at_mol_s = 1.2e-3, hiss_hz = 3000.0, hiss_q = 0.5;
@@ -121,6 +129,7 @@ Collapse collapse(double radius_m, double rho, double dp_pa);
 struct Source {
 	std::string id; // its item's: a vessel's voice from frame to frame
 	double pan = 0.0; // -1 the bench's left end, 1 its right
+	std::array<double, 3> at{}; // (Stage 948) where it sounds, m: across the bench, up from it, toward the ears
 	double steam_per_s = 0.0, steam_radius_m = 0.0; // steam bubbles leaving the floor
 	double steam_surface = 0.0; // the share of them that reach the surface (the rest collapse in the bulk)
 	double subcooled_pa = 0.0; // the pressure over the liquid less the bulk's vapour pressure: what crushes them
@@ -138,13 +147,23 @@ struct Source {
 	// (Stage 745) its glass wall's modes (Hz, n 2 to 5: data/glass_modes.json at its fill; 0: none) and how full it is
 	std::array<double, 6> wall_hz{}; // (Stage 832: six)
 	double wall_fill = 0.0;
-	// (Stage 769) a burner's flame: its heat release (W; none: no flame), its air's opening (0 to 1), its roar's peak and
+	// (Stage 769) a burner's flame: its heat release (W; none: no flame; Stage 842: a gas burner's, the heat a Bunsen
+	// wide open would roar as loud at), its air's opening (0 to 1), its roar's peak and
 	// its flicker (Hz), its gas (mol/s), and struck back its barrel's quarter wave (Hz; 0: on its mouth)
 	double flame_w = 0.0, flame_air = 0.0, roar_hz = 0.0, flicker_hz = 0.0, gas_mol_s = 0.0, barrel_hz = 0.0;
 };
 
 // (Stage 769) the roar's pressure at the listener, Pa (root mean square), of a flame releasing `w` with its air open `air`
 double roar_pa(double w, double air);
+// (Stage 842, Smith and Kilham, J. Acoust. Soc. Am. 35, 1963) a premixed flame's sound power goes as rho U^2 D^2 S_L^2
+// / c (their rho U^4 D^2 / c (S_L / U)^2, a monopole's), each of its ports heard apart: `ports` ports `port_m` across,
+// each `area_m2` open, `mix_mol_s` of its gas and air through them all, burning at `burning_m_s`; up to a constant
+// (a share over another's, their mixtures alike)
+struct Jet {
+	double mix_mol_s = 0.0, port_m = 0.0, area_m2 = 0.0, burning_m_s = 0.0;
+	int ports = 1;
+};
+double jet_power(const Jet &j);
 // its roar's peak, Hz, of its flame's height (m)
 double roar_hz(double flame_m);
 // a struck-back flame's barrel's quarter wave, Hz, of its length (m) and its gas's temperature (K)
@@ -196,6 +215,12 @@ struct Scene {
 	std::vector<Pop> pops; // (Stage 769)
 };
 
+// (Stage 948) the listener's two ears, m (as `Source::at`); off: each source panned by its `pan`
+struct Ears {
+	bool on = false;
+	std::array<double, 3> left{}, right{};
+};
+
 // The sound's own state between frames: each vessel's rates gliding to the frame's, the rings and pulses still
 // sounding, the volume's gain gliding to the player's; its random numbers seeded once (the same scenes, the same
 // samples, however the host asks for them)
@@ -205,6 +230,8 @@ public:
 	// the frame's scene: each vessel's rates move to it over glide_s (SM1: nothing changes at once); a vessel gone
 	// glides to nothing, its rings ringing out
 	void set_scene(const Scene &scene);
+	// (Stage 948) where the ears are: each source heard by each at its distance and direction (they glide there)
+	void set_ears(const Ears &ears);
 	// the player's volume (0 to 1; the gain its square) and mute; the gain moves over gain_glide_s
 	void set_volume(double volume, bool mute);
 	// `frames` stereo frames (left, right) at `rate` Hz, in [-1, 1]; exactly 0 where nothing sounds
@@ -231,6 +258,13 @@ private:
 		bool gone = false, used = true;
 		int voices = 0;
 		double sum = 0.0, left = 0.0, right = 0.0; // a sample's sum; its pan's gains
+		// (Stage 948) heard by two ears: its sound's last samples (a ring), each ear's gain, delay (samples) and shadow's
+		// shelf as they are and as they glide to, and each ear's shadow filter's last in and out
+		std::vector<float> line;
+		size_t line_at = 0;
+		std::array<double, 2> gain{}, delay{}, shade{ 1.0, 1.0 }, gain_to{}, delay_to{}, shade_to{ 1.0, 1.0 }, last_in{}, last_out{};
+		bool placed = false;
+		int quiet_for = 0; // samples since it last sounded
 		double splash = 0.0, burble = 0.0; // its splash's and its boil's noise, low-passed
 		Resonator column, cloud; // its open column's, and its bubbly liquid's
 		std::array<Resonator, 6> modes; // its wall's
@@ -277,6 +311,16 @@ private:
 	uint64_t state_;
 	uint64_t sample_ = 0; // the samples made: the rates glide on its blocks, however the host asks
 	std::vector<Track> tracks_;
+	// (Stage 948) the ears, and the room's reverberation: Schroeder's four combs and two all-passes a channel, made for
+	// the rate they were made at
+	Ears ears_;
+	std::array<std::vector<float>, 8> combs_;
+	std::array<std::vector<float>, 4> passes_;
+	std::array<size_t, 8> comb_at_{};
+	std::array<size_t, 4> pass_at_{};
+	std::array<double, 8> comb_g_{};
+	int reverb_rate_ = 0;
+	double reverb_peak_ = 0.0; // its loudest lately, falling as it should: none, its state set to exact zero
 	std::vector<Voice> rings_;
 	std::vector<Pulse> pulses_;
 	std::vector<Burst> bursts_;
