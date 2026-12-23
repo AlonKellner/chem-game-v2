@@ -22,6 +22,12 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.920.1 (2026-12-22, Stage 832; a set-down drums the floor)
+
+- `docs/TDD_832_FLOOR_DRUMS.md` (GAME_SPEC §13.22; T-SOUND-2, R-SOUND-1). No record moves.
+- **Glass set down drums its floor**: a beaker, a flask or a cylinder set down rings its floor's own note; a test tube,
+  light and without a floor to drum, only ticks; a burette rings along its length.
+
 ## 0.920.0 (2026-12-23, Stage 920; a landed branch's own gates cancelled by the conductor at its land)
 
 - `docs/TDD_920_GATES_CANCELLED_AT_LAND.md`. Tooling only: no behaviour of the lab and no record moves.

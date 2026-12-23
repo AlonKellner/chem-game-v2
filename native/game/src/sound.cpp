@@ -72,6 +72,10 @@ const Data &data() {
 		o.contact_soft_s = strike.at("contact_s").at("soft").get<double>();
 		o.burst_pa_s = strike.at("burst_pa_s").get<double>();
 		o.set_down_g = strike.at("set_down_g").get<double>();
+		o.tilt_rad = strike.at("tilt_rad").get<double>();
+		o.modes_kind = strike.at("modes_as").at("kind").get<std::string>();
+		o.modes_ml = strike.at("modes_as").at("ml").get<double>();
+		o.modes_n = strike.at("modes_as").at("n").get<int>();
 		const auto &flame = j.at("flame");
 		o.roar_efficiency = flame.at("roar").at("efficiency").get<double>();
 		o.roar_premix = flame.at("roar").at("premix").get<double>();

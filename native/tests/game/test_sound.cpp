@@ -672,7 +672,7 @@ TEST_CASE("sound: a Bunsen on the bench is heard while its gas burns, its lighti
 	CHECK(all_zero(out));
 }
 
-TEST_CASE("sound: a set-down's blow is its momentum: a test tube set down is softer than it was, a full beaker's blow harder than an empty one's (Stage 812)") {
+TEST_CASE("sound: a set-down's blow is its momentum: a test tube set down is softer than a beaker, its floor drumming (Stage 832)") {
 	// the loudest frame after a vessel of the palette's is carried and set down on the bench
 	const auto set_down = [](const char *item) {
 		std::string why;
@@ -718,4 +718,5 @@ TEST_CASE("sound: a set-down's blow is its momentum: a test tube set down is sof
 	CHECK(tube > 0.0);
 	CHECK(empty > 0.0);
 	CHECK(full > 0.0);
+	CHECK(empty > tube); // (Stage 832: a beaker set down drums its floor; a test tube, light, rings only as it leans)
 }
