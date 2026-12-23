@@ -1024,6 +1024,7 @@ const Object &condition() {
 			K("on", STRING).d("it sits on this"),
 			K("under", STRING).d("it is under this"),
 			K("drains_to", STRING).d("it drains to this"),
+			K("held_by", STRING).d("(Stage 1026) it stands in a place of this holder: a rack, a black card, a centrifuge"),
 			K("logging", STRING).d("(Stage 54) this quantity of it is logged"),
 			K("recorded", STRING).d("this quantity of it is recorded"),
 			K("noted", STRING).d("(Stage 55) a label written in the notebook"),

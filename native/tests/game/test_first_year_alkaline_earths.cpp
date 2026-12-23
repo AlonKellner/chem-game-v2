@@ -51,3 +51,37 @@ TEST_CASE("experiment alkaline_earths: followed with its own gestures, free, it 
 	pupil::follow_through(p, 3600);
 	completed(p);
 }
+
+TEST_CASE("experiment alkaline_earths: strict, the hydroxide step takes the black card after the pours and passes only with the Ca2+ tube on it (Stage 1026)") {
+	Pupil p("data/benches/alkaline_earths.json", "data/tutorials/alkaline_earths.json");
+	const auto gestures = [&] { return std::vector<lab::TutorialGesture>(p.ui->tutorial()->gestures()); };
+	const auto play = [&](const lab::TutorialGesture &g) {
+		p.play(g);
+		CHECK_MESSAGE(p.ui->message().empty(), p.ui->message());
+	};
+	for (int step = 0; step < 2; ++step) {
+		for (const lab::TutorialGesture &g : gestures()) {
+			play(g);
+		}
+		p.watch([&] { return p.tutorial().step > step; }, 600);
+	}
+	const std::vector<lab::TutorialGesture> all = gestures();
+	REQUIRE(all.size() == 10);
+	for (size_t i = 0; i < 8; ++i) {
+		play(all[i]);
+	}
+	const auto poured = [&] {
+		const std::vector<lab::TutorialCheck> checks = p.tutorial().checks;
+		return checks.size() == 5 && checks[0].done && checks[1].done && checks[2].done && checks[3].done;
+	};
+	p.watch(poured, 600);
+	p.ui->frame(1.0);
+	CHECK(p.tutorial().step == 2); // the four poured: not passed before a look against black
+	CHECK(!p.tutorial().checks[4].done);
+	play(all[8]); // the card from the supplies, set down
+	CHECK(p.tutorial().step == 2);
+	play(all[9]); // the Ca2+ tube stood on it
+	p.watch([&] { return p.tutorial().step > 2; }, 60);
+	CHECK(p.item("ca_oh").held_by >= 0);
+	CHECK(p.ui->lab().view().items[static_cast<size_t>(p.item("ca_oh").held_by)].id == "black_card");
+}

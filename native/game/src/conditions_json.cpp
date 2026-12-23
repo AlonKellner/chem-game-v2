@@ -154,10 +154,10 @@ bool CondReader::cond(const json &j, Cond &c) {
 			std::string id;
 			ok = item(v, "probe_on", id);
 			c.probe_on = id;
-		} else if (key == "on" || key == "under" || key == "drains_to") {
+		} else if (key == "on" || key == "under" || key == "drains_to" || key == "held_by") {
 			std::string id;
 			ok = item(v, key.c_str(), id);
-			(key == "on" ? c.on : key == "under" ? c.under : c.drains_to) = id;
+			(key == "on" ? c.on : key == "under" ? c.under : key == "held_by" ? c.held_by : c.drains_to) = id;
 		} else if (key == "logging" || key == "recorded") { // (Stage 54) a quantity's name
 			if (!v.is_string()) {
 				ok = fail(std::string("\"") + key + "\" names a quantity, \"celsius\", \"kpa\"...");
@@ -360,7 +360,7 @@ bool CondReader::cond(const json &j, Cond &c) {
 			return fail("a quantity names no \"item\"");
 		}
 	}
-	const bool per_item = c.place || c.on || c.under || c.drains_to || c.stands_in || c.submitted || c.slot || c.stirred || c.spinning || c.turning || c.shaken || c.cloudy || c.lit || c.caught_up || c.burst || c.valve_at_least || c.valve_at_most || c.collar_at_least || c.collar_at_most || c.above_c || c.below_c ||
+	const bool per_item = c.place || c.on || c.under || c.drains_to || c.held_by || c.stands_in || c.submitted || c.slot || c.stirred || c.spinning || c.turning || c.shaken || c.cloudy || c.lit || c.caught_up || c.burst || c.valve_at_least || c.valve_at_most || c.collar_at_least || c.collar_at_most || c.above_c || c.below_c ||
 			c.liquid_above_ml || c.liquid_below_ml || !c.species.empty() || c.holds_only;
 	if (per_item && c.item.empty()) {
 		return fail("a condition on an item names no \"item\"");

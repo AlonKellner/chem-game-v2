@@ -351,6 +351,9 @@ std::string described(const json &when) {
 			return item + (std::string(key) == "stands_in" ? " stands in the " : std::string(" is ") + key + " the ") + spaced(when.at(key).get<std::string>());
 		}
 	}
+	if (when.contains("held_by")) {
+		return item + " stands in the " + spaced(when.at("held_by").get<std::string>());
+	}
 	if (when.contains("above_g") || when.contains("below_g")) {
 		const bool above = when.contains("above_g");
 		return item + " holds " + (above ? "more" : "less") + " than " + number(above ? "above_g" : "below_g") + " g of " + spaced(when.value("species", ""));
