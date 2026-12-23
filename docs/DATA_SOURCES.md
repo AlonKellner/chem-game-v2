@@ -5546,3 +5546,16 @@ shape to the one Bunsen recording found, "Bunsen burner" (eduardvlog, CC BY-NC 4
 only, never shipped or committed): 250 Hz on top, 500 Hz 5 dB, 1 kHz 11 dB, 2–8 kHz 13 to 15 dB under. Its share 5e-10
 (a 1 kW flame 52 dB SPL at 0.5 m), its peak 18 m/s over its flame's height, its pops and its hiss by ear for the user
 (docs/TDD_769_BUNSEN_HEARD.md).
+
+## A black card (Stage 945)
+
+`data/optics/media.json`, `surfaces.black_card`, a card painted matte black: **0.047, flat** across 380 to 780 nm.
+Marshall, J. L., Williams, P., Rheault, J.-P., Prochaska, T., Allen, R. D. and DePoy, D. L., "Characterization of the
+Reflectivity of Various Black Materials" (arXiv 1407.8265; Proc. SPIE 9147, 2014): total (diffuse and specular)
+reflectance measured with a Hitachi U-4100 and an integrating sphere against a 5 % standard. Fig. 4's flat black
+enamels (Valspar's and Rust-Oleum's) read 4.5 to 5 % from 400 to 700 nm, about 3 % of it specular (Fig. 6), so it is
+taken as diffuse. Read from the figure, to about 0.3 of a percent (no table is given). The same figure's black
+construction paper is 7 to 11 % and climbs past 600 nm to 60 % at 750 nm: the paint's flat curve is taken, as a
+black card that reads black.
+
+Its long-wave emissivity is 0.93, a paint's (Fluke's table, as the bench's plate).
