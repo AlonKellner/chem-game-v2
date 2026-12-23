@@ -432,7 +432,7 @@ auto Ui::Impl::guided_drop(int index, int target, float x, float y) -> bool {
 		}
 	}
 	for (const TutorialGesture &g : tutorial->gestures()) {
-		if (g.drag && g.what == "item:" + id(index) && g.to.rfind("square:", 0) == 0 && target >= 0 && !may_clear()) {
+		if (g.drag && g.what == "item:" + id(index) && g.to.rfind("square:", 0) == 0 && target >= 0) {
 			return not_free(target);
 		}
 	}

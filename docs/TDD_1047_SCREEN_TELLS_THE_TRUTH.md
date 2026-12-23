@@ -28,10 +28,12 @@ square; 34,24 lay below the screen at that view.
 
 - demo step 24, the alarm's editor: every measure's button named its own, the volume's "volume".
 - demo step 28: an alarm dragged onto a square something stands on: what stands there named, and "free square".
+- standard_addition step 1 at a person's pace (the inbox, request 909): the spectrophotometer taken up, carried to a
+  vessel's square and let go: refused, the vessel named; carried to the step's free square: set down, the step passed.
 - oil_and_water's report, the details open on it: no `record:` element in the tree.
 - flames step 5, sodium in the flame: the burner's element says "its flame coloured orange".
 
-Each fails on main (run 51424302271): two buttons named "purity"; "Not now"; five record buttons under the report; no flame colour.
+The four of words fail on main (run 51424302271, their file alone on main: red by design): two buttons named "purity"; "Not now"; five record buttons under the report; no flame colour.
 
 ## 4. Left
 
