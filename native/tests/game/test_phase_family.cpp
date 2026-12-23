@@ -175,6 +175,7 @@ TEST_CASE("phase family: what the data lists stands: a solid or a change of phas
 	chemdata::Files files = with({ { "species.json", [](json &j) {
 		for (json &row : j.at("species")) {
 			if (row.erase("dissolves") > 0) {
+				row.erase("tested"); // (Stage 880: the range of a law it no longer has)
 				row["thermo"] = { { "hf_kj", -1000.0 }, { "cp", 100.0 }, { "s0", 100.0 } };
 			}
 		}
