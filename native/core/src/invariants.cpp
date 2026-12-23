@@ -1708,6 +1708,66 @@ Violations check_L2(const SpeciesTable &table, const StepTrace &trace) {
 	return out;
 }
 
+// (Stage 900, GAME_SPEC §6 "A membrane between two vessels") L3: a mouth's terms and its membrane edges
+Violations check_L3(const SpeciesTable &, const StepTrace &trace) {
+	Violations out;
+	const size_t cells = trace.after.cells.size();
+	if (trace.meta.size() != cells) {
+		return out;
+	}
+	const Chains chains = chains_of(trace);
+	// each cell's column's top (a vessel's column, its cells from its top down along its chains)
+	std::vector<int32_t> top_of(cells, -1);
+	for (size_t top = 0; top < cells; ++top) {
+		const CellMeta &m = trace.meta[top];
+		if (chains.lower[top] || m.layer || !(m.column_volume > 0.0)) {
+			continue;
+		}
+		top_of[top] = static_cast<int32_t>(top);
+		for (const int32_t head : chains.lowers[top]) {
+			size_t hops = 0;
+			for (int32_t at = head; at >= 0 && static_cast<size_t>(at) < cells && hops++ < cells;) {
+				top_of[static_cast<size_t>(at)] = static_cast<int32_t>(top);
+				const std::vector<int32_t> &next = chains.lowers[static_cast<size_t>(at)];
+				at = next.empty() ? -1 : next.front();
+			}
+		}
+	}
+	const auto split = [&](size_t top) {
+		return chains.lowers[top].size() > 1 || std::any_of(chains.lowers[top].begin(), chains.lowers[top].end(), [&](int32_t h) { return trace.meta[static_cast<size_t>(h)].share > 0.0; });
+	};
+	// a mouth: into another vessel's top, neither split nor frozen, at a height within it, of an area and an L_p above nought
+	std::vector<uint8_t> good(cells, 0);
+	for (size_t top = 0; top < cells && out.size() < MAX_MESSAGES; ++top) {
+		const CellMeta::Mouth &mouth = trace.meta[top].mouth;
+		if (mouth.into < 0) {
+			continue;
+		}
+		const auto into = static_cast<size_t>(mouth.into);
+		const bool ok = into < cells && into != top && top_of[top] == static_cast<int32_t>(top) && top_of[into] == mouth.into && !split(top) && !split(into) && !trace.meta[top].frozen &&
+				!trace.meta[into].frozen && mouth.height >= 0.0 && mouth.height <= column_height(trace.meta[into], trace.meta[into].column_volume) && mouth.area > 0.0 &&
+				std::isfinite(mouth.area) && mouth.membrane.water_permeability > 0.0;
+		good[top] = ok ? 1 : 0;
+		if (!ok) {
+			out.push_back(text("L3: step %lld: column %lld's mouth is into no other whole vessel's liquid, or its height, area or membrane is none", static_cast<long long>(trace.step),
+					static_cast<long long>(top)));
+		}
+	}
+	// an open membrane edge joins a cell of a mouth's column to one of its outer's: liquid alone, never a column's or a side's
+	for (size_t i = 0; i < trace.edges.size() && out.size() < MAX_MESSAGES; ++i) {
+		const Edge &e = trace.edges[i];
+		if (!e.open || !e.membrane) {
+			continue;
+		}
+		const auto a = static_cast<size_t>(e.a.index), b = static_cast<size_t>(e.b.index);
+		const int32_t ta = a < cells ? top_of[a] : -1, tb = b < cells ? top_of[b] : -1;
+		if (ta < 0 || tb < 0 || ta == tb || trace.meta[static_cast<size_t>(ta)].mouth.into != tb || !good[static_cast<size_t>(ta)] || e.column || e.side || e.phases != PHASES_LIQUID) {
+			out.push_back(text("L3: step %lld: membrane edge %lld joins no mouth's column to the one it stands in", static_cast<long long>(trace.step), static_cast<long long>(i)));
+		}
+	}
+	return out;
+}
+
 Violations check_E1(const SpeciesTable &table, const StepTrace &trace) {
 	Violations out;
 	for (const Exchanged &x : trace.exchanged) {
@@ -2186,6 +2246,64 @@ Violations check_BL1(const SpeciesTable &, const StepTrace &trace) {
 			std::snprintf(buffer, sizeof buffer, "BL1: step %lld: column %lld blended %.9g of the way to one in %.9g s, its time %.9g s (the law's %.9g s: at most %.9g)", static_cast<long long>(trace.step),
 					static_cast<long long>(b.top.index), b.share, trace.seconds, b.seconds, theta, most);
 			out.push_back(buffer);
+		}
+	}
+	return out;
+}
+
+// (Stage 909) FP1: a front's age is finite and none under nought, only an edge that keeps one has it, and no step ages it past
+// its seconds. A column link's may be carried from another link of its column, or thickened by a landing
+Violations check_FP1(const SpeciesTable &, const StepTrace &trace) {
+	Violations out;
+	const size_t edges = trace.edges.size();
+	const auto fire = [&](size_t i, double age, const char *why) {
+		char buffer[200];
+		std::snprintf(buffer, sizeof buffer, "FP1: step %lld: edge %lld's front, of age %.17g s, %s", static_cast<long long>(trace.step), static_cast<long long>(i), age, why);
+		out.push_back(buffer);
+	};
+	// each column link's column: the cell at the head of its chain
+	std::vector<int32_t> over(trace.after.cells.size(), -1);
+	const auto cell = [&](CellId c) { return c.index >= 0 && static_cast<size_t>(c.index) < over.size(); };
+	for (const Edge &e : trace.edges) {
+		if (e.open && e.column && cell(e.a) && cell(e.b)) {
+			over[static_cast<size_t>(e.a.index)] = e.b.index;
+		}
+	}
+	const auto column_of = [&](const Edge &e) {
+		int32_t at = e.b.index;
+		for (size_t hops = 0; cell(CellId{ at }) && over[static_cast<size_t>(at)] >= 0 && hops < over.size(); ++hops) {
+			at = over[static_cast<size_t>(at)];
+		}
+		return cell(CellId{ at }) ? at : -1;
+	};
+	// each column's oldest front that a link of it may have come from: as the step began, or as a landing left one
+	std::vector<double> oldest(over.size(), 0.0);
+	const auto take = [&](size_t i, double age) {
+		if (i < edges && trace.edges[i].column) {
+			const int32_t top = column_of(trace.edges[i]);
+			if (top >= 0) {
+				oldest[static_cast<size_t>(top)] = std::max(oldest[static_cast<size_t>(top)], age);
+			}
+		}
+	};
+	for (size_t i = 0; i < trace.ages_before.size(); ++i) {
+		take(i, trace.ages_before[i]);
+	}
+	for (const Thickened &t : trace.thickened) {
+		take(static_cast<size_t>(t.edge.index), t.age);
+	}
+	for (size_t i = 0; i < edges && out.size() < MAX_MESSAGES; ++i) {
+		const Edge &e = trace.edges[i];
+		if (!std::isfinite(e.age) || e.age < 0.0) {
+			fire(i, e.age, "is no age");
+		} else if (e.age != 0.0 && !(e.side || e.column || e.membrane || e.tube >= 0 || e.phases == phase_bit(Phase::Aqueous))) {
+			fire(i, e.age, "is on an edge that keeps none");
+		} else if (e.column && trace.thermal && !trace.ages_before.empty() && e.age != 0.0 && e.age < SETTLED) { // (SETTLED or past it: the middles' law; a tube's, a side's and a membrane's ages are their own stages' laws)
+			const int32_t top = column_of(e);
+			const double from = top >= 0 ? oldest[static_cast<size_t>(top)] : i < trace.ages_before.size() ? trace.ages_before[i] : 0.0;
+			if (e.age > (from + trace.seconds) * (1.0 + 1e-12)) {
+				fire(i, e.age, "grew by more than the step");
+			}
 		}
 	}
 	return out;
@@ -3288,7 +3406,7 @@ Violations check_all(const SpeciesTable &table, const StepTrace &trace, std::spa
 			out.insert(out.end(), v.begin(), v.end());
 		}
 	}
-	for (const auto check : { check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_X3, check_X4, check_S1, check_V1, check_V3, check_V4, check_L1, check_L2, check_E1, check_N1, check_W1, check_W2, check_P2, check_P3, check_F1, check_Z1, check_SD2, check_EM1, check_BL1, check_SD3, check_Y1, check_U1, check_J1, check_J2, check_J3, check_J4, check_K0, check_WD1, check_BF1, check_BF2 }) {
+	for (const auto check : { check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_X3, check_X4, check_S1, check_V1, check_V3, check_V4, check_L1, check_L2, check_L3, check_E1, check_N1, check_W1, check_W2, check_P2, check_P3, check_F1, check_Z1, check_SD2, check_EM1, check_BL1, check_SD3, check_Y1, check_U1, check_J1, check_J2, check_J3, check_J4, check_K0, check_WD1, check_BF1, check_BF2, check_FP1 }) {
 		Violations v = check(table, trace);
 		out.insert(out.end(), v.begin(), v.end());
 	}

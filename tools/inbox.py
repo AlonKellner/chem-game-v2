@@ -42,6 +42,8 @@ def kind_of(e):
     return e.get("kind") or "signoff"
 
 
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
 def root():
     return os.environ.get("CHEM_INBOX") or os.path.expanduser("~/Library/Caches/chem-game-v2/inbox")
 
@@ -91,6 +93,13 @@ def git(*a, cwd=None):
     return r.stdout.strip() if r.returncode == 0 else ""
 
 
+def listed_by(entry, branch):
+    """Whether the approvals' list ENTRY is BRANCH's: its branch, or named whole in who made it (stage-9 is not in
+    stage-924: the lists of every stage of the 900s were ranked through git for the self-test's stage-9, over 200 s)."""
+    return bool(branch) and (entry.get("branch") == branch
+                             or re.search(rf"(?<![\w-]){re.escape(branch)}(?!\w)", str(entry.get("who"))) is not None)
+
+
 def context(cwd=None):
     """What the inbox reads of the asking worktree, gathered here (git alone): its branch, head, what it changed
     against main, the CHANGELOG lines it adds, its TDDs, the records it moved, the approvals listed by it."""
@@ -104,7 +113,7 @@ def context(cwd=None):
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import approvals
         pending = [dict(e, ranked=approvals.brief(path, e)) for _, path, e in approvals.pending()  # (Stage 631)
-                   if e.get("branch") == branch or branch in str(e.get("who"))]
+                   if listed_by(e, branch)]
     except (ImportError, OSError):
         pass
     m = re.search(r"(\d+)", branch or "")
@@ -142,6 +151,42 @@ def ask(summary, look="", question="", evidence="", kind="signoff", cwd=None, no
     if kind == "question":
         alarms_again(only=entry["id"])  # (Stage 817) asked again by these tools: answered as it is put
     return entry["id"]
+
+
+def look_ready(look, cwd=None, check=None, start=None):
+    """(Stage 988, the inbox: the user's `make run` in a branch not play-ready built for ten minutes) A LOOK that opens the
+    game (`make run`) in a worktree whose build is stale (tools/play_ready.py check): `make play-ready` started there
+    in the background at once, unless one runs there already (its pid file). What was done, said; "" where nothing."""
+    if not re.search(r"\bmake\s+(\S+\s+)*run\b", look or ""):
+        return ""
+    m = re.search(r"\bcd\s+(\S+)", look)
+    where = os.path.expanduser(m.group(1).strip("'\"")) if m else (cwd or os.getcwd())
+    if not os.path.exists(os.path.join(where, "tools", "play_ready.py")):
+        return f"the look's worktree {where} not found: start make play-ready there yourself"
+    check = check or (lambda d: subprocess.run([sys.executable, "-I", "tools/play_ready.py", "check"], cwd=d,
+                                               capture_output=True, text=True))
+    r = check(where)
+    if r.returncode == 0:
+        return ""
+    pidfile = os.path.join(where, "native", "build", "play_ready.pid")
+    try:
+        pid = int(open(pidfile).read().strip())
+        os.kill(pid, 0)
+        return f"play-ready already building in {where} (pid {pid})"
+    except (OSError, ValueError):
+        pass
+    os.makedirs(os.path.dirname(pidfile), exist_ok=True)
+    log = os.path.join(where, "native", "build", "play_ready.log")
+    if start is None:
+        def start(d):
+            with open(log, "w") as out:
+                return subprocess.Popen(["make", "-s", "play-ready"], cwd=d, stdout=out, stderr=subprocess.STDOUT,
+                                        stdin=subprocess.DEVNULL, start_new_session=True).pid
+    pid = start(where)
+    with open(pidfile, "w") as f:
+        f.write(f"{pid}\n")
+    why = (r.stdout or "").strip().removeprefix("play-ready: ")
+    return f"the look's build was stale ({why}): make play-ready started in {where} (pid {pid}, log {log})"
 
 
 def record(entry, by, verdict, why):
@@ -270,6 +315,42 @@ def commit_signoff(e, cwd=None):
     return (True, f"committed: {subject}") if r.returncode == 0 else (False, f"git commit: {(r.stderr or r.stdout).strip()}")
 
 
+# (Stage 1018, docs/TDD_1018_SIGNED_IS_QUEUED.md; the inbox's answer to q734) A signed stage queued by its sign-off itself:
+# on 12-23, 125 of the game stages' 537 hours from sign-off to land were signed and not yet queued (683 18 h, 716 16 h,
+# 752 12 h). The tip asked is the one queued; a session that moved on follows today's rules (a changed tip is a new
+# ask or a land again). INBOX_QUEUE_ON_SIGN=0: the session's own make land alone, as before.
+QUEUE_ON_SIGN = os.environ.get("INBOX_QUEUE_ON_SIGN", "1")
+
+
+def queue_signed(e, start=None, resolve=None):
+    """(Stage 1018) Signed (or provisionally signed) sign-off E's tip, the one asked, queued by the sign-off itself, no
+    session's worktree touched (the inbox reads them, never changes them): tools/land.py queue-signed BRANCH TIP ID
+    started from this checkout, not waited for (its log beside the request). The queue entry carries the sign-off; the
+    train reads the queue alone, so no sign-off commit is needed (the session's own ask-wait COMMIT=1 still makes one in
+    its worktree, and its land finds the branch queued in its place). What was done, said; "" for anything not a signed
+    sign-off."""
+    if QUEUE_ON_SIGN == "0" or kind_of(e) != "signoff":
+        return ""
+    if not (e.get("status") == "signed" or (e.get("status") == "escalated" and e.get("provisional"))):
+        return ""
+    if not e.get("branch") or not e.get("head"):
+        return "not queued by the sign-off: the request names no branch or tip (the session's land queues it)"
+    resolve = resolve or (lambda short: git("rev-parse", "-q", "--verify", f"{short}^{{commit}}", cwd=ROOT))
+    tip = resolve(e["head"])
+    if not tip:
+        return f"not queued by the sign-off: its tip {e['head']} is not in the repository (the session's land queues it)"
+    log = os.path.join(root(), "queued", f"{e['id']}.log")
+    os.makedirs(os.path.dirname(log), exist_ok=True)
+    if start is None:
+        def start(argv):
+            with open(log, "w") as f:
+                return subprocess.Popen(argv, cwd=ROOT, stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                        start_new_session=True).pid
+    pid = start([sys.executable, "-I", os.path.join(ROOT, "tools", "land.py"), "queue-signed", e["branch"], tip,
+                 str(e["id"])])
+    return f"queued by the sign-off: {e['branch']} at {tip[:9]} put on the land queue (pid {pid}, log {log})"
+
+
 def wait(n=None, most_h=24.0, poll_s=20.0, cwd=None, out=sys.stdout, commit=False):
     """`verdict_of`, and (Stage 864) with COMMIT a signed request's sign-off commit made: 2 where it cannot be. What
     follows a sign-off never hangs on a shell's reading of this exit code (a pipe hides it: Stage 863's, 2026-12-23)."""
@@ -376,7 +457,59 @@ def banner(cwd=None):
     return 0
 
 
+def self_test_988():
+    """(Stage 988) A look that opens the game in a stale worktree starts play-ready there once; a ready one, or a look
+    that is no game, starts nothing."""
+    with tempfile.TemporaryDirectory() as d:
+        os.makedirs(os.path.join(d, "tools"))
+        open(os.path.join(d, "tools", "play_ready.py"), "w").close()
+        stale = lambda w: subprocess.CompletedProcess([], 1, "play-ready: the sources or data changed: building first\n", "")
+        ready = lambda w: subprocess.CompletedProcess([], 0, "", "")
+        started = []
+        go = lambda w: started.append(w) or os.getpid()  # (a live pid: "already building" after)
+        assert look_ready("open pictures/x.png", check=stale, start=go) == "" and not started
+        assert look_ready(f"cd {d} && make run", check=ready, start=go) == "" and not started
+        said = look_ready(f"cd {d} && make run FLAT=1", check=stale, start=go)
+        assert started == [d] and "started in" in said and "the sources or data changed" in said, said
+        assert "already building" in look_ready(f"cd {d} && make run", check=stale, start=go) and started == [d]
+        assert "not found" in look_ready("cd /nowhere/at/all && make run", check=stale, start=go)
+
+
+def self_test_1018():
+    """(Stage 1018) The signed tip queued by the sign-off, no worktree touched: land.py queue-signed started on the tip
+    asked; not for an open request or a question; nothing committed anywhere."""
+    saved = os.environ.get("CHEM_INBOX")
+    with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as repo:
+        os.environ["CHEM_INBOX"] = d
+        try:
+            g = lambda *a: subprocess.run(["git", *a], cwd=repo, check=True, capture_output=True, text=True).stdout.strip()
+            g("init", "-q", "-b", "main"); g("config", "user.email", "t@t"); g("config", "user.name", "t")
+            open(os.path.join(repo, "a"), "w").write("1\n")
+            g("add", "-A"); g("commit", "-qm", "base"); g("update-ref", "refs/remotes/origin/main", "HEAD")
+            g("checkout", "-qb", "stage-7")
+            g("commit", "-q", "--allow-empty", "-m", "Stage 7: y")
+            head = g("rev-parse", "HEAD")
+            n = ask("Stage 7 does y", cwd=repo)
+            resolve = lambda short: head if head.startswith(short) else ""
+            assert queue_signed(load(n), start=lambda argv: 1, resolve=resolve) == "", "open: not queued"
+            decide(n, "signed", "fine")
+            started = []
+            said = queue_signed(load(n), start=lambda argv: started.append(argv) or 4242, resolve=resolve)
+            assert started and started[0][-4:] == ["queue-signed", "stage-7", head, str(n)], started
+            assert "queued by the sign-off" in said, said
+            assert g("rev-parse", "HEAD") == head and g("status", "--porcelain") == "", "the worktree untouched"
+            assert "not in the repository" in queue_signed(load(n), start=started.append, resolve=lambda s: "")
+            assert queue_signed({**load(n), "kind": "question"}) == "" and len(started) == 1
+        finally:
+            if saved is None:
+                os.environ.pop("CHEM_INBOX", None)
+            else:
+                os.environ["CHEM_INBOX"] = saved
+
+
 def self_test():
+    self_test_988()
+    self_test_1018()
     # (Stage 678) the Makefile's `text`: a text given to make reaches its tool letter by letter ("$10 a month" was "0 a month")
     with tempfile.TemporaryDirectory() as d:
         line = next(l for l in open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Makefile")) if l.startswith("text = "))
@@ -386,6 +519,11 @@ def self_test():
         assert r.stdout == said + "||", (r.stdout, r.stderr)
     with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as repo:
         os.environ["CHEM_INBOX"] = d
+        os.environ["CHEM_APPROVALS"] = os.path.join(d, "approvals")  # (the machine's own lists are not the test's)
+        for who, branch, mine in (("stage-9", "stage-9", True), ("stage-924", "stage-9", False), ("the train", "stage-9", False),
+                                  ("stage-9 (its worktree)", "stage-9", True), ("stage-9", "", False)):
+            assert listed_by({"who": who}, branch) == mine, (who, branch)
+        assert listed_by({"who": "x", "branch": "stage-9"}, "stage-9") and not listed_by({"who": "x", "branch": "stage-924"}, "stage-9")
         g = lambda *a: subprocess.run(["git", *a], cwd=repo, check=True, capture_output=True, text=True).stdout.strip()
         g("init", "-q", "-b", "main"); g("config", "user.email", "t@t"); g("config", "user.name", "t")
         open(os.path.join(repo, "CHANGELOG.md"), "w").write("# h\n")
@@ -535,7 +673,7 @@ def self_test():
         e8["summary"], e8["status"] = "ALARM: main's verification failed at def", "open"
         save(e8)
         assert alarms_again() == [(e8["id"], e7["id"])]  # (750's list: every open one, as the newest answer)
-        del os.environ["CHEM_INBOX"]
+        del os.environ["CHEM_INBOX"], os.environ["CHEM_APPROVALS"]
     print("inbox: self-test ok")
     return 0
 
@@ -551,6 +689,7 @@ def main(argv):
     a.add_argument("--question", default="")
     a.add_argument("--evidence", default="")
     a.add_argument("--kind", default="signoff", choices=tuple(KINDS))
+    a.add_argument("--incomplete", default="", help="(Stage 1001) asked though incomplete: why (said in the request)")
     w = sub.add_parser("wait")
     w.add_argument("id", nargs="?", type=int)
     w.add_argument("--most-h", type=float, default=24.0)
@@ -576,10 +715,52 @@ def main(argv):
     sub.add_parser("banner")
     args = p.parse_args(argv)
     if args.cmd == "ask":
+        if args.kind == "signoff":  # (Stage 1001) asked complete: the pace held, a screen stage's person-paced test
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            import ask_complete
+            lacks = ask_complete.missing(os.getcwd())
+            if lacks and not args.incomplete:
+                for s in lacks:
+                    print(f"!! ask: {s}", file=sys.stderr)
+                print("inbox: not asked: complete it first, or INCOMPLETE='why' (said in the request, for the inbox to judge)",
+                      file=sys.stderr)
+                return 1
+            if lacks:
+                args.summary += f" INCOMPLETE, asked anyway: {'; '.join(lacks)}. Why: {args.incomplete}"
+        # (Stage 1015) a gate run the ask cites: what it reached, said in the ask; a sign-off citing one that compared
+        # no golden (stopped in its build, still running) is refused
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import ask_runs
+        head = (subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout or "").strip()
+        runs = ask_runs.check(" ".join([args.summary, args.question, args.evidence]), head)
+        if runs:
+            for ok, what in runs:
+                print(("inbox: " if ok else "!! ask: ") + what, file=sys.stderr)
+            if args.kind == "signoff" and not all(ok for ok, _ in runs) and os.environ.get("RUNS_SAID") != "1":
+                print("inbox: not asked: a cited run compared no golden. Cite one that finished; or, where the ask cites it "
+                      "for what it did reach, RUNS_SAID=1 (what each reached is written into the ask)", file=sys.stderr)
+                return 1
+            args.summary += " Cited runs (checked): " + "; ".join(what for _, what in runs) + "."
         n = ask(args.summary, args.look, args.question, args.evidence, args.kind)
+        ready = look_ready(args.look)  # (Stage 988) the user never waits on a build
+        if ready:
+            print(f"inbox: {ready}")
         print(f"inbox: {'question' if args.kind == 'question' else 'request'} {n} put in the inbox; its "
               f"{'answer' if args.kind == 'question' else 'verdict'}: make ask-wait ID={n}{'' if args.kind == 'question' else ' COMMIT=1 && make land'} (in the background)"
               + ("; ask the user nothing of it until then" if args.kind == "question" else ""))
+        if args.kind == "signoff":  # (Stage 1020) a routine tooling stage signed by rule (the user, 2026-12-23)
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            import auto_sign
+            verdict, why = auto_sign.consider(load(n), os.getcwd(), incomplete=bool(getattr(args, "incomplete", "")),
+                                              runs_said=os.environ.get("RUNS_SAID") == "1")
+            if verdict == "signed":
+                e = decide(n, "signed", why)
+                print(f"inbox: request {n} {why}")
+                said = queue_signed(e)  # (Stage 1018)
+                if said:
+                    print(f"inbox: {said}")
+            else:
+                print(f"inbox: left for the inbox's hand: {why}")
         return 0
     if args.cmd == "wait":
         return wait(args.id, args.most_h, commit=args.commit)
@@ -609,6 +790,9 @@ def main(argv):
             return 0
         e = decide(args.id, args.verdict, args.why, provisional=args.provisional)
         print(f"inbox: request {e['id']} {e['status']}" + (" (gone on with provisionally)" if e.get("provisional") else ""))
+        said = queue_signed(e)  # (Stage 1018)
+        if said:
+            print(f"inbox: {said}")
         return 0
     if args.cmd == "user":
         if args.verdict == "note":
@@ -618,6 +802,9 @@ def main(argv):
             return 0
         e = decide(args.id, args.verdict, args.note or "the user's verdict", by="user")
         print(f"inbox: request {e['id']} {e['status']} by the user")
+        said = queue_signed(e)  # (Stage 1018)
+        if said:
+            print(f"inbox: {said}")
         return 0
     if args.cmd == "filtered":
         got = [e for e in requests() if e["status"] == "escalated"]

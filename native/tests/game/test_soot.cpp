@@ -90,7 +90,7 @@ TEST_CASE("soot: a flame under a glass carries soot to it with its collar shut, 
 		for (const double air : { 0.05, 0.3, 0.6, 1.0 }) {
 			double most = 0.0;
 			for (int k = 0; k < 20; ++k) {
-				most = std::max(most, lab::flame_field::soot_under({ gas, air }, lab::flame::bunsen().gap, 0.005 * k));
+				most = std::max(most, lab::flame_field::soot_under("bunsen", { gas, air }, 0.005 * k));
 			}
 			MESSAGE("gas " << gas << ", air " << air << ": the most soot just under it " << most * 1e6 << " ppm by mass");
 			CHECK(most <= before);
@@ -199,7 +199,9 @@ TEST_CASE("soot: a blue flame burns the black off an empty crucible, its carbon 
 		CHECK(now <= was);
 		was = now;
 	}
-	CHECK(was < 0.5 * black);
+	// (Stage 648: its sides black too, up which its flame curls under it: the hot base and the side's foot burnt clean, its
+	// upper, cooler side kept, some half of all of it)
+	CHECK(was < 0.6 * black);
 	// gone where it is hottest, kept where it is coolest: its rim stays black
 	const std::vector<double> kept = soot_rings(*l);
 	for (size_t k = 0; k < kept.size(); ++k) {
