@@ -173,6 +173,40 @@ try:
     say(cased(1, mapped2) is None, "a helper of its file changed: none")
     edit(T, top.replace("a.hpp", "b.hpp") + one)
     say(cased(1, mapped2) is None, "a header of its file changed: none")
+    # (Stage 929) its map and its lines are its own at its new name, and it is not mapped again; the changed and the new are
+    edit(T, top + one + other)
+    mapped3 = two_map()
+    sha = mapped3["lab_tests.two.1"]["test_sha"]
+    held = {n: {"items": n, "test_sha": sha, "version": impact.COVER_VERSION} for n in mapped3}
+    at = lambda n, part=None: ("lab_tests.two." + n, ["--source-file=*test_two.cpp", "--first=" + n.split(".")[0], "--last=" + n.split(".")[0]], part)
+    listed = [at("1"), at("2"), at("3.1", ["LAB_PART=1/2"])]
+
+    for e in mapped3.values():
+        e["at"] = 1000
+
+    def carry(cover, m=None, now_s=2000):
+        impact._sha.clear(), impact._cases.clear()
+        return impact.carried(listed, m or mapped3, cover, now_s)
+    say(carry(held) == ({}, {}), "nothing carried where no test file changed")
+    edit(T, top + 'TEST_CASE("new") {\n\tCHECK(1);\n}\n' + one + other)
+    maps, covers = carry(held)
+    say(sorted(maps) == sorted(covers) == ["lab_tests.two.2", "lab_tests.two.3.1"]
+        and [covers[n]["items"] for n in sorted(covers)] == ["lab_tests.two.1", "lab_tests.two.2.1"], "a case moved: its map and its lines at its new name; the new has none")
+    say(not any(impact.stale(n, a, {**mapped3, **maps}, {**held, **covers}) for n, a, _ in listed[1:])
+        and impact.stale(*listed[0][:2], {**mapped3, **maps}, {**held, **covers}), "they are not mapped again; the new is")
+    say(set(impact.newer(maps, mapped3)) == set(maps), "(the join takes them over the map before)")
+    late = 1000 + impact.MAP_OLD_S
+    say(all((e["at"], e["mapped"]) == (2000, 1000) for e in maps.values()) and carry(held, now_s=late)[0]
+        and carry(held, now_s=late + 1) == ({}, {}), "a map kept says when it was measured, and is measured again after two days")
+    edit(T, top + 'TEST_CASE("newer") {\n\tCHECK(2);\n}\n' + 'TEST_CASE("new") {\n\tCHECK(1);\n}\n' + one + other)
+    listed = [at("3")]
+    again = carry({**held, **covers}, {**mapped3, **maps})[0]
+    say(again["lab_tests.two.3"]["mapped"] == 1000 and carry({**held, **covers}, {**mapped3, **maps}, late + 1) == ({}, {}),
+        "one kept twice: measured when it was first")
+    listed = [at("1"), at("2"), at("3.1", ["LAB_PART=1/2"])]
+    say(carry({n: {**c, "test_sha": "before"} for n, c in held.items()}) == ({}, {}), "lines of another moment than the map's: mapped again")
+    edit(T, top.replace("2; }", "3; }") + one + other)
+    say(carry(held) == ({}, {}), "a helper of its file changed: every case mapped again")
     for bad, what in ((top + one.replace("\n}\n", "\nint x;\n}\n"), "a line of no case's shape"),
                       (top + one.replace("\tCHECK", "\t#define X\n\tCHECK"), "a directive in a case"),
                       (top + "  " + one, "a case not at its line's start")):

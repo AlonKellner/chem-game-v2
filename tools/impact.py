@@ -369,6 +369,30 @@ def stale(name, args, impact, cover, now_s=None):
             or c.get("version") != COVER_VERSION or c.get("test_sha") != now)
 
 
+def carried(entries, impact, cover, now_s=None):
+    """(Stage 929) Of ENTRIES (name, arguments, environment), those whose test file changed since they were mapped while
+    their case did not (case_of), by the map's entry of that case, whatever its name was: ({name: map}, {name: cover}), as
+    they would be written at the file as it is. One without a cover of the same moment is left out, and one measured over
+    MAP_OLD_S ago (`mapped`, kept from one carrying to the next): they are mapped again, as what it calls may call more."""
+    by, now_s = {}, time.time() if now_s is None else now_s
+    for n, m in impact.items():
+        c = cover.get(n)
+        if (m.get("case") and m.get("version") == VERSION and c and c.get("version") == COVER_VERSION
+                and c.get("test_sha") == m.get("test_sha") and now_s - m.get("mapped", m.get("at", 0)) <= MAP_OLD_S):
+            by[m["case"]] = n
+    maps, covers = {}, {}
+    for name, args, environment in entries:
+        if not stale(name, args, impact, cover):
+            continue
+        test_file = test_file_of(args, name)
+        was = by.get(case_of(test_file, args, environment))
+        if was is not None:
+            now = sha_file(os.path.join(ROOT, test_file))
+            maps[name] = {"mapped": impact[was].get("at", 0), **impact[was], "test_sha": now, "at": int(now_s)}
+            covers[name] = {**cover[was], "test_sha": now}
+    return maps, covers
+
+
 def binaries_of(cmd, build):
     """(Stage 772) The tree's binaries an entry's command runs: its first word, or, a script's (sh -c, an experiment's golden
     record; the carry's), the executables of the tree its words name."""
@@ -462,6 +486,14 @@ def map_tree(build, jobs, regex, also_stale=False, shard=None, most=0, only_stal
         cmd = t.get("command") or []
         cmd = cmd[1:] if cmd and cmd[0].endswith("cov_launcher.sh") else cmd
         return cmd if cmd and binaries_of(cmd, build) else None
+    if only_stale:  # (Stage 929) a case as it was when it was mapped keeps its map: said by the first share, for all
+        maps, covers = carried([(t["name"], own(t)[1:], environment_of(t)) for t in listing["tests"] if own(t)], impact_now, cover_now)
+        print(f"impact: {len(maps)} entries keep their map, their file changed and their case not (Stage 929)", flush=True)
+        impact_now.update(maps)
+        cover_now.update(covers)
+        if not shard or shard[0] == 0:
+            save(maps)
+            save(covers, cover_file())
     tests = [t for t in listing["tests"] if (not regex and not only_stale) or (regex and re.search(regex, t["name"]))
              or (also_stale and own(t) and stale(t["name"], own(t)[1:], impact_now, cover_now))]
     if shard:  # (Stage 210) one of N shares, every N-th by name
@@ -834,7 +866,7 @@ def fetch(force=False, cover=False, now=None, gh=None, run=None):
 def age_said(now):
     """(Stage 305) ': the map here is N days old' where the newest entry mapped is over MAP_OLD_S old, else ''."""
     m = load()
-    newest = max((e.get("at", 0) for e in m.values()), default=0)
+    newest = max((e.get("mapped", e.get("at", 0)) for e in m.values()), default=0)
     if not m or now - newest <= MAP_OLD_S:
         return ""
     return f"; !! the map here is {(now - newest) / 86400:.1f} days old: a key by reach may miss what an entry reaches now"

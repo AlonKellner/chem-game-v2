@@ -855,7 +855,13 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
     # verify-main's daily backstop; the week's uncached run)
     if cover and run and deps is not None:
         cover_map = impact.load(impact.cover_file())
-        held = {n: impact.cover_of(n, cover_map) for n in set(run) | set(skipped) if n in keys and key_list(keys[n])[0].startswith("reach:")}
+        # (Stage 929) a case as it was in a file that changed: the lines it ran when it was mapped
+        maps, covers = impact.carried([(t["name"], t["command"][1:], impact.environment_of(t)) for t in listing["tests"]
+                                       if t["name"] in keys and t.get("command")], impact.load_cached(), cover_map)
+        impact.load_cached().update(maps)
+        cover_map.update(covers)
+        held = {n: impact.cover_of(n, cover_map) for n in set(run) | set(skipped)
+                if n in keys and key_list(keys[n])[0].startswith(("reach:", "case:"))}
         held = {n: c for n, c in held.items() if c is not None}
         done = set().union(*(held[n] for n in skipped if n in held)) if skipped else set()
         quiet = costs_for(os.path.basename(build))
