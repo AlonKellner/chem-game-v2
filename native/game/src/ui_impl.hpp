@@ -5,6 +5,8 @@
 #include "lab/sound.hpp"
 #include "lab/flame_field.hpp"
 #include "lab/shimmer.hpp"
+#include "lab/gas_share.hpp"
+#include "lab/smell.hpp"
 #include "lab/knobs.hpp"
 #include "lab/drops.hpp"
 #include "lab/drop_plume.hpp"
@@ -1129,8 +1131,13 @@ struct Ui::Impl {
 		cloud::Source shown; // (Stage 706) that source, as this frame draws it (its vessel's shimmer reads its gases)
 		shimmer::Pool pool; // (Stage 721) its heavy gas's layer over the bench, and the view's ticks it was last stepped at
 		int64_t pool_at = -1;
+		std::vector<std::pair<int32_t, double>> pool_excess; // (Stage 813) what its pool holds over the room's, as it landed
 	};
 	std::map<std::string, CloudField> cloud_fields;
+	// (Stage 813, T-SMELL-6) each open mouth as the plumes' reader takes it (lab/gas_share.hpp), as the last frame placed
+	// it, and the screen's pixels a metre there
+	std::vector<gas_share::Emitter> gas_emitters;
+	float gas_px_m = 0.0f;
 	std::map<std::string, OpticsPrint> prints; // (Stage 345) each vessel's print as the pass is given it (its body's own)
 	// (Stage 902) when the screen first showed each vessel's crack (its clock, s; one made before its first look, long
 	// before), and whether it has looked yet

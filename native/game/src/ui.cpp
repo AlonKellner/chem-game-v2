@@ -2122,6 +2122,38 @@ bool Ui::paused() const {
 	return impl_->paused;
 }
 
+std::map<std::string, double> Ui::gases_at(float x, float y, float radius) const {
+	// (Stage 813, T-SMELL-6) the room's air's fractions, and every mouth's share of its excess (lab/gas_share.hpp)
+	std::map<std::string, double> out;
+	const LabView &view = impl_->view;
+	if (view.table == nullptr) {
+		return out;
+	}
+	const chem::SpeciesTable &t = *view.table;
+	double total = 0.0;
+	for (const auto &[species, mol] : view.air_mol) {
+		total += mol;
+	}
+	std::vector<double> room(static_cast<size_t>(t.species_count()), 0.0), at;
+	for (const auto &[species, mol] : view.air_mol) {
+		if (const chem::SpeciesId id = t.find(species); t.has(id) && total > 0.0) {
+			room[static_cast<size_t>(id.index)] = mol / total;
+		}
+	}
+	const float px_m = impl_->gas_px_m > 0.0f ? impl_->gas_px_m : Impl::GLASS_PX_PER_CM * 100.0f;
+	gas_share::fractions_at(room, impl_->gas_emitters, x / px_m, -y / px_m, radius / px_m, at);
+	for (size_t s = 0; s < at.size(); ++s) {
+		if (at[s] > 0.0) {
+			out[std::string(t.species(chem::SpeciesId{ static_cast<int32_t>(s) }).id)] = at[s];
+		}
+	}
+	return out;
+}
+
+smell::Point Ui::smell_at(float x, float y, float radius, const Smells *smells) const {
+	return smell::of_air(gases_at(x, y, radius), smells);
+}
+
 bool Ui::locate(std::string_view what, float &x, float &y) const {
 	if (!locate_screen(what, x, y)) {
 		return false;
