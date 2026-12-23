@@ -9,6 +9,8 @@
 #include <godot_cpp/classes/theme_db.hpp>
 #include <godot_cpp/variant/color.hpp>
 #include <godot_cpp/variant/packed_vector2_array.hpp>
+#include <algorithm>
+#include <cmath>
 #include <godot_cpp/variant/rect2.hpp>
 
 #include <cstring>
