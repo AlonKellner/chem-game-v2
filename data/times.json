@@ -43,7 +43,7 @@
 			"minutes": 6
 		},
 		"bell_jar": {
-			"screen_s": 25.9,
+			"screen_s": 31.9,
 			"reading_s": 79.0,
 			"minutes": 2
 		},
@@ -148,14 +148,14 @@
 			"minutes": 13
 		},
 		"emulsion": {
-			"screen_s": 243.5,
+			"screen_s": 266.9,
 			"reading_s": 311.5,
-			"minutes": 9
+			"minutes": 10
 		},
 		"entropy": {
-			"screen_s": 379.2,
+			"screen_s": 419.9,
 			"reading_s": 310.0,
-			"minutes": 11
+			"minutes": 12
 		},
 		"ethanol_rises": {
 			"screen_s": 141.0,
@@ -163,9 +163,9 @@
 			"minutes": 6
 		},
 		"extraction": {
-			"screen_s": 565.3,
+			"screen_s": 603.6,
 			"reading_s": 659.0,
-			"minutes": 20
+			"minutes": 21
 		},
 		"fizz": {
 			"screen_s": 115.4,
@@ -198,7 +198,7 @@
 			"minutes": 12
 		},
 		"gravimetric": {
-			"screen_s": 437.0,
+			"screen_s": 452.7,
 			"reading_s": 295.0,
 			"minutes": 12
 		},
@@ -263,9 +263,9 @@
 			"minutes": 4
 		},
 		"magnesium_oxide": {
-			"screen_s": 358.5,
+			"screen_s": 380.2,
 			"reading_s": 190.0,
-			"minutes": 9
+			"minutes": 10
 		},
 		"manometer": {
 			"screen_s": 12.3,
@@ -308,7 +308,7 @@
 			"minutes": 2
 		},
 		"partial_molar_volume": {
-			"screen_s": 52.8,
+			"screen_s": 56.8,
 			"reading_s": 152.0,
 			"minutes": 3
 		},
@@ -378,7 +378,7 @@
 			"minutes": 3
 		},
 		"separating_funnel": {
-			"screen_s": 133.3,
+			"screen_s": 151.3,
 			"reading_s": 198.5,
 			"minutes": 6
 		},
@@ -398,7 +398,7 @@
 			"minutes": 49
 		},
 		"soap": {
-			"screen_s": 334.1,
+			"screen_s": 364.7,
 			"reading_s": 264.5,
 			"minutes": 10
 		},
@@ -413,9 +413,9 @@
 			"minutes": 6
 		},
 		"specific_heat": {
-			"screen_s": 145.9,
+			"screen_s": 179.6,
 			"reading_s": 170.5,
-			"minutes": 5
+			"minutes": 6
 		},
 		"spectra": {
 			"screen_s": 57.8,
@@ -448,9 +448,9 @@
 			"minutes": 5
 		},
 		"sulfate": {
-			"screen_s": 440.8,
+			"screen_s": 456.4,
 			"reading_s": 298.5,
-			"minutes": 12
+			"minutes": 13
 		},
 		"syringes": {
 			"screen_s": 21.9,
@@ -483,7 +483,7 @@
 			"minutes": 2
 		},
 		"triiodide": {
-			"screen_s": 766.3,
+			"screen_s": 800.3,
 			"reading_s": 595.5,
 			"minutes": 23
 		},
