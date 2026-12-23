@@ -149,12 +149,18 @@ struct Source {
 	// (Stage 956) a solid's grains landing in it: a second on its glass (each a blow at the listener, Pa s, on its modes by
 	// `grain_weight`), and into its liquid (mL/s, at m/s, of kg/m3: their splash)
 	double grains_per_s = 0.0, grain_pa_s = 0.0;
+	double grain_tick_pa_s = 0.0; // (Stage 965) each grain's own tick: the glass's near field, at the listener (Pa s)
 	std::array<double, 6> grain_weight{};
 	double grains_ml_s = 0.0, grains_m_s = 0.0, grains_kg_m3 = 0.0;
 };
 
 // (Stage 956) a grain's blow on glass at the listener (Pa s): a set-down's (strike_pa_s) as its momentum over the set-down's
 double grain_pa_s(double grain_g, double m_s);
+// (Stage 965) a blow's own tick on glass at the listener (Pa s): a point force on a thin plate under its coincidence
+// radiates as the force itself, p = rho0 F / (2 pi r m''), m'' the glass's mass a square metre (Heckl's infinite plate,
+// Cremer and Heckl, Structure-Borne Sound): in the hearing's band, so short a contact (under a sample: a grain's some
+// microseconds) is the impulse rho0 J / (2 pi r m''), J the blow's momentum (g m/s), whatever the contact's time
+double tick_pa_s(double grain_g, double m_s, double glass_mm);
 
 // (Stage 769) the roar's pressure at the listener, Pa (root mean square), of a flame releasing `w` with its air open `air`
 double roar_pa(double w, double air);

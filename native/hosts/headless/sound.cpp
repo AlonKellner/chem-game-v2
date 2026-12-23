@@ -56,6 +56,7 @@ lab::sound::Source source_of(const json &j) {
 	s.wall_fill = j.value("wall_fill", 0.0);
 	s.grains_per_s = j.value("grains_per_s", 0.0); // (Stage 956)
 	s.grain_pa_s = j.value("grain_pa_s", 0.0);
+	s.grain_tick_pa_s = j.value("grain_tick_pa_s", 0.0); // (Stage 965)
 	if (j.contains("grain_weight")) {
 		for (size_t i = 0; i < s.grain_weight.size() && i < j.at("grain_weight").size(); ++i) {
 			s.grain_weight[i] = j.at("grain_weight")[i].get<double>();

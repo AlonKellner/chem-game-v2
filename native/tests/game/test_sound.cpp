@@ -860,4 +860,8 @@ TEST_CASE("sound: a heap tipped out is heard as it lands: its grains rattling an
 	// heavy, 150 times it (22 dB)
 	CHECK(coarse - fine == doctest::Approx(21.8).epsilon(0.15));
 	CHECK(wet > -50.0); // (into water: its splash, as a stream's)
+	// (Stage 965) each grain's own tick on the glass, the glass's near field: a salt's size plainly heard on a dry beaker's
+	// floor (by Heckl's plate some 36 dB SPL at 0.5 m), a fine powder some 20 dB under it
+	CHECK(coarse > -55.0);
+	CHECK(fine < coarse - 15.0);
 }

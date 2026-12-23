@@ -224,6 +224,15 @@ double grain_pa_s(double grain_g, double m_s) {
 	return d.strike_pa_s * (grain_g * m_s) / (d.set_down_g * set_m_s);
 }
 
+double tick_pa_s(double grain_g, double m_s, double glass_mm) {
+	const Data &d = data();
+	const double surface_kg_m2 = d.glass_kg_m3 * glass_mm * 1e-3;
+	if (!(grain_g > 0.0) || !(m_s > 0.0) || !(surface_kg_m2 > 0.0)) {
+		return 0.0;
+	}
+	return d.air_kg_m3 * grain_g * 1e-3 * m_s / (2.0 * PI * d.listener_m * surface_kg_m2);
+}
+
 double splash_pa(double ml_s, double m_s, double rho) {
 	const Data &d = data();
 	if (!(ml_s > 0.0) || !(m_s > 0.0)) {
@@ -528,6 +537,7 @@ void Mixer::render(float *lr, int frames, int rate) {
 				toward(t.now.grains_per_s, t.to.grains_per_s); // (Stage 956)
 				toward(t.now.grains_ml_s, t.to.grains_ml_s);
 				t.now.grain_pa_s = t.to.grain_pa_s;
+				t.now.grain_tick_pa_s = t.to.grain_tick_pa_s; // (Stage 965)
 				t.now.grain_weight = t.to.grain_weight;
 				t.now.grains_m_s = t.to.grains_m_s;
 				t.now.grains_kg_m3 = t.to.grains_kg_m3;
@@ -726,6 +736,8 @@ void Mixer::render(float *lr, int frames, int rate) {
 				}
 				count = std::max(mean + std::sqrt(mean) * z, 0.0);
 			}
+			// (Stage 965) and each its own tick, straight to the ears (not through its column): an impulse a sample
+			t.pops += count * t.now.grain_tick_pa_s * rate;
 			if (count > 0.0) {
 				const double q = d.mode_q_dry + (d.mode_q_wet - d.mode_q_dry) * std::clamp(t.now.wall_fill, 0.0, 1.0);
 				const double pa = count * t.now.grain_pa_s * rate * q / d.mode_q_dry;

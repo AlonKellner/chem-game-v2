@@ -279,6 +279,8 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		}
 		s.grains_per_s += particles_s;
 		s.grain_pa_s = sound::grain_pa_s(g_s / particles_s, m_s);
+		// (Stage 965) each grain's own tick, by its floor's glass (its thickness; a vessel's wall where none is given)
+		s.grain_tick_pa_s = sound::tick_pa_s(g_s / particles_s, m_s, v.floor_mm > 0.0 ? v.floor_mm : std::max(v.wall_mm, 1.0));
 		sounds[static_cast<size_t>(j)] = 1;
 	};
 	// a powder poured: its stream's rate (what it began at) of the solids it holds, their grains as they lie in it
