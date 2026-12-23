@@ -91,6 +91,13 @@ def git(*a, cwd=None):
     return r.stdout.strip() if r.returncode == 0 else ""
 
 
+def listed_by(entry, branch):
+    """Whether the approvals' list ENTRY is BRANCH's: its branch, or named whole in who made it (stage-9 is not in
+    stage-924: the lists of every stage of the 900s were ranked through git for the self-test's stage-9, over 200 s)."""
+    return bool(branch) and (entry.get("branch") == branch
+                             or re.search(rf"(?<![\w-]){re.escape(branch)}(?!\w)", str(entry.get("who"))) is not None)
+
+
 def context(cwd=None):
     """What the inbox reads of the asking worktree, gathered here (git alone): its branch, head, what it changed
     against main, the CHANGELOG lines it adds, its TDDs, the records it moved, the approvals listed by it."""
@@ -104,7 +111,7 @@ def context(cwd=None):
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import approvals
         pending = [dict(e, ranked=approvals.brief(path, e)) for _, path, e in approvals.pending()  # (Stage 631)
-                   if e.get("branch") == branch or branch in str(e.get("who"))]
+                   if listed_by(e, branch)]
     except (ImportError, OSError):
         pass
     m = re.search(r"(\d+)", branch or "")
@@ -441,6 +448,11 @@ def self_test():
         assert r.stdout == said + "||", (r.stdout, r.stderr)
     with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as repo:
         os.environ["CHEM_INBOX"] = d
+        os.environ["CHEM_APPROVALS"] = os.path.join(d, "approvals")  # (the machine's own lists are not the test's)
+        for who, branch, mine in (("stage-9", "stage-9", True), ("stage-924", "stage-9", False), ("the train", "stage-9", False),
+                                  ("stage-9 (its worktree)", "stage-9", True), ("stage-9", "", False)):
+            assert listed_by({"who": who}, branch) == mine, (who, branch)
+        assert listed_by({"who": "x", "branch": "stage-9"}, "stage-9") and not listed_by({"who": "x", "branch": "stage-924"}, "stage-9")
         g = lambda *a: subprocess.run(["git", *a], cwd=repo, check=True, capture_output=True, text=True).stdout.strip()
         g("init", "-q", "-b", "main"); g("config", "user.email", "t@t"); g("config", "user.name", "t")
         open(os.path.join(repo, "CHANGELOG.md"), "w").write("# h\n")
@@ -590,7 +602,7 @@ def self_test():
         e8["summary"], e8["status"] = "ALARM: main's verification failed at def", "open"
         save(e8)
         assert alarms_again() == [(e8["id"], e7["id"])]  # (750's list: every open one, as the newest answer)
-        del os.environ["CHEM_INBOX"]
+        del os.environ["CHEM_INBOX"], os.environ["CHEM_APPROVALS"]
     print("inbox: self-test ok")
     return 0
 
