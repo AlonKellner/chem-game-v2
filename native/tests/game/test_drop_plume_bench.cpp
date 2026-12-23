@@ -113,7 +113,7 @@ TEST_CASE("drop plumes' bench, person-paced: from the experiments' list, each bu
 				}
 			}
 		}
-		MESSAGE(s.vessel << ": first drop landed " << frames * frame << " s after the tap; drawn " << seen << "; its picture changed by at most " << changed);
+		MESSAGE(std::string(s.vessel) << ": first drop landed " << frames * frame << " s after the tap; drawn " << seen << "; its picture changed by at most " << changed);
 		CHECK(seen == s.plume);
 	}
 }
