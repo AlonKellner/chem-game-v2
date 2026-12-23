@@ -940,6 +940,14 @@
           "type": "integer",
           "minimum": -1.0
         },
+        "heats_wet": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "heats_dry": {
+          "type": "integer",
+          "minimum": -1.0
+        },
         "pump": {
           "type": "array",
           "items": {
