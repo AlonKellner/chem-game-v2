@@ -41,7 +41,7 @@ bool Simulation::retable(const SpeciesTable &table, std::vector<Reaction> reacti
 
 
 double Simulation::stirred_per_kg(CellId cell, const CellState &state) const {
-	const SpeciesTable &table = world_.table();
+	const SpeciesTable &table = world_.species();
 	const double own = world_.meta(cell).stirring;
 	if (own > 0.0) {
 		return dissipation_per_kg(table, state, own);
