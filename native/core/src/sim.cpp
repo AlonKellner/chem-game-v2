@@ -5193,8 +5193,14 @@ bool guide_spent(int64_t began_with, double took) {
 
 void Simulation::guide_after() {
 	const double KELVIN = guide_limits_.kelvin, HIDDEN = guide_limits_.hidden, SHARE = guide_limits_.share;
-	// (Stage 830) one that nothing else takes or makes (guide_follows_) makes no ions: where its gas is not beside it, as any solute
-	const auto dissolved_gas = [&](size_t s) { return s < guide_dissolved_gas_.size() && guide_dissolved_gas_[s] != 0 && !(s < guide_follows_.size() && guide_follows_[s] >= 0); };
+	// (Stage 830) a dissolved gas that nothing else there could take or make (Stage 890: by what each other reaction of it needs beside
+	// it, `there` telling what is there) only follows its gas: it makes no ions, and away from its gas it is as any solute
+	const auto alone = [&](size_t s, const auto &there) {
+		return s < guide_follows_.size() && guide_follows_[s] >= 0 && std::none_of(guide_needs_[s].begin(), guide_needs_[s].end(), [&](const std::vector<int32_t> &needs) {
+			return std::all_of(needs.begin(), needs.end(), [&](int32_t other) { return there(static_cast<size_t>(other)); });
+		});
+	};
+	const auto dissolved_gas = [&](size_t s, const auto &there) { return s < guide_dissolved_gas_.size() && guide_dissolved_gas_[s] != 0 && !alone(s, there); };
 	changed_ = Change{};
 	const size_t cells = std::min(guide_cells_.size(), static_cast<size_t>(world_.cell_count()));
 	// (Stage 441) the heat the walls' dew drew from a gas its own liquid holds (Deposited::held), J: its liquid evaporated
@@ -5748,16 +5754,14 @@ void Simulation::guide_after() {
 			const double loosely = took[c] != 0 ? guide_limits_.apart : guide_limits_.measured;
 			for (const int32_t sp : either) {
 				const auto s = static_cast<size_t>(sp);
-				if (s < guide_follows_.size() && guide_follows_[s] >= 0 && now[static_cast<size_t>(guide_follows_[s])] > 0 &&
-						std::none_of(guide_needs_[s].begin(), guide_needs_[s].end(), [&](const std::vector<int32_t> &needs) {
-							return std::all_of(needs.begin(), needs.end(), [&](int32_t other) { return now[static_cast<size_t>(other)] > 0; });
-						})) {
+				const auto here = [&](size_t other) { return now[other] > 0; };
+				if (alone(s, here) && here(static_cast<size_t>(guide_follows_[s]))) {
 					continue; // (Stage 830) it follows its gas, here beside it, and nothing else here could take or make it
 				}
 				if (s < n && now[s] != g.amount[s] && counted(c, s)) {
 					const bool is_gas = table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas;
 					const double gas_limit = is_gas ? gas_share(c, s, liquid_in(s, now)) : SHARE;
-					const double limit = is_gas ? gas_limit : loose ? loosely : dissolved_gas(s) ? std::min(SHARE, guide_limits_.dissolved_gas) : SHARE;
+					const double limit = is_gas ? gas_limit : loose ? loosely : dissolved_gas(s, here) ? std::min(SHARE, guide_limits_.dissolved_gas) : SHARE;
 					const double d = std::fabs(static_cast<double>(now[s] - g.amount[s]));
 					if (is_gas && burned_here(static_cast<int32_t>(c), sp)) {
 						continue; // (Stage 515: burned as its mouth brought it: noted above by what crossed)
@@ -5844,7 +5848,8 @@ void Simulation::guide_after() {
 				const int32_t bit = s < guide_vapour_bit_.size() ? guide_vapour_bit_[s] : -1;
 				const auto l = bit >= 0 ? static_cast<size_t>(guide_vapour_liquid_[static_cast<size_t>(bit)]) : SIZE_MAX;
 				const bool liquid_here = l < species && (sums[l * 2] > 0 || sums[l * 2 + 1] > 0);
-				const double limit = is_gas ? gas_share(static_cast<size_t>(tops[group]), s, liquid_here) : loose ? loosely : dissolved_gas(s) ? std::min(SHARE, guide_limits_.dissolved_gas) : SHARE;
+				const auto here = [&](size_t other) { return sums[other * 2 + 1] > 0; };
+				const double limit = is_gas ? gas_share(static_cast<size_t>(tops[group]), s, liquid_here) : loose ? loosely : dissolved_gas(s, here) ? std::min(SHARE, guide_limits_.dissolved_gas) : SHARE;
 				const int64_t of = is_gas ? std::max(whole_gas, std::max(was, is)) : std::max(was, is);
 				const double share = std::fabs(static_cast<double>(is - was)) / (limit * std::max(is_gas ? floor : trace_floor(s, floor, total), static_cast<double>(of)));
 				if (share > changed_.share) {
