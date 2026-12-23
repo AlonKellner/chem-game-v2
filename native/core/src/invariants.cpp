@@ -2296,7 +2296,7 @@ Violations check_FP1(const SpeciesTable &, const StepTrace &trace) {
 		const Edge &e = trace.edges[i];
 		if (!std::isfinite(e.age) || e.age < 0.0) {
 			fire(i, e.age, "is no age");
-		} else if (e.age != 0.0 && !(e.side || e.column || e.tube >= 0 || e.phases == phase_bit(Phase::Aqueous))) {
+		} else if (e.age != 0.0 && !(e.side || e.column || e.membrane || e.tube >= 0 || e.phases == phase_bit(Phase::Aqueous))) {
 			fire(i, e.age, "is on an edge that keeps none");
 		} else if (trace.thermal && !trace.ages_before.empty() && e.age != 0.0 && e.age < SETTLED) { // (SETTLED or past it: the middles' law)
 			const int32_t top = e.column ? column_of(e) : -1;
