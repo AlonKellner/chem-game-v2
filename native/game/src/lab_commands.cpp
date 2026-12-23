@@ -1859,6 +1859,13 @@ bool Lab::Impl::cmd_divider(const json &c, std::string &why) {
 	if (!on_bench(v, why) || !boundary(why)) {
 		return false;
 	}
+	// (Stage 785) a membrane in its place, by its name (data/walls.json "membranes")
+	const std::string named = c.contains("membrane") && c.at("membrane").is_string() ? c.at("membrane").get<std::string>() : std::string();
+	const walls::Membrane *membrane = named.empty() ? nullptr : walls::membrane(named);
+	if (!named.empty() && membrane == nullptr) {
+		why = refuse("no_membrane_named", "no membrane is named \"{name}\"", { { "name", named } });
+		return false;
+	}
 	const bool split = split_share(v) > 0.0;
 	const bool standing = split && !chains_of(v).empty() && world().meta(chains_of(v).front().front()).divider.thickness > 0.0;
 	if (on == standing) {
@@ -1869,7 +1876,8 @@ bool Lab::Impl::cmd_divider(const json &c, std::string &why) {
 		why = refuse("takes_no_divider_sealed_vessel_one", "\"{id}\" takes no divider (a sealed vessel, or one of no standard shape)", { { "id", v.id } });
 		return false;
 	}
-	const Refusal set = sim->set_divider(v.cell, on ? porous_divider(table(), world().meta(room).reservoir_temperature) : chem::CellMeta::Divider{});
+	const double kelvin = world().meta(room).reservoir_temperature;
+	const Refusal set = sim->set_divider(v.cell, !on ? chem::CellMeta::Divider{} : membrane != nullptr ? membrane_divider(table(), kelvin, *membrane) : porous_divider(table(), kelvin));
 	CHEM_ASSERT(set == Refusal::None, refusal_text(set));
 	mid_step = true; // (moved before the step, as a split divides each layer)
 	return true;

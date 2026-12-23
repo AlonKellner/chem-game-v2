@@ -219,6 +219,7 @@ public:
 		bool settled = false;
 		CieLab lab;
 		ColourName named;
+		ColourName told; // (Stage 922) the last it read settled: what is told while it reads again (empty: none yet)
 		const OpticsScene *scene = nullptr;
 	};
 	ColourRead colour_read() const;
