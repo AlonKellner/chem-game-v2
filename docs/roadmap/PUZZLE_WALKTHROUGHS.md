@@ -1,795 +1,1107 @@
 # The puzzles, solved step by step
 
-**Stage:** 677 (2026-12-21). Rewritten after the user's comments on puzzles 1 to 23 (`PUZZLES.md` §6, 9). The principles behind these
-puzzles, P1 to P13, are in `PUZZLES.md` §2. The amounts are the ones played on the engine by script (`research/R11_elements_on_the_engine.md`,
-`research/R12_acids_and_bases_on_the_engine.md`, `research/R13_reworked_puzzles_on_the_engine.md`). Nobody has played one on the screen yet.
+**Stage:** 677. **Iteration 3** (2026-12-23), written from the user's notes on iteration 2 (`Puzzle_Feedback.md`, beside this file). The
+principles are in `PUZZLES.md` §2 (P1 to P19). The amounts that were played on the engine by script are in `research/R11` to `R13`. Nobody has
+played any puzzle on the screen yet.
 
-Each puzzle has the same four parts:
-- **Asked**, and what stands on the bench. This is all the player is told.
-- **First**: what they will probably try, because it worked before, and what they see.
+## The four kinds of puzzle
+
+Each puzzle is one of four kinds. The kinds stand side by side and are spread through the whole journey: a test is a step of learning, not a
+final exam (P14).
+
+| Kind | What it is for | Mark |
+|---|---|---|
+| **Introduction** | Meets something basic that later puzzles build on. Still a small riddle, never a task (P15). Where a control is new, the screen guides the hand. | I |
+| **Riddle** | Teaches one new truth through a tempting wrong idea, a failure the player can see, and a deduction. | R |
+| **Test** | Teaches nothing new. Asks the player to use what they know, cleverly and in the right order. | T |
+| **Show-off** | Something that would once have been out of reach and now feels simple. A treat, and a boost of confidence. | S |
+
+## Each puzzle
+
+- **Asked**, and what is on the bench. This is all the player is told.
+- **First**: what they will probably try, and what they see.
 - **Then**: what is left to think, and the aha.
-- **Solved**: the steps. The last line is the truth they have earned.
+- **Solved**: the steps. The last line, in italics, is the truth they have earned.
+- **Run**: what was played on the engine by script. Anything marked "only written" has not been tried yet. A new puzzle in this iteration is
+  only written unless it says otherwise.
 
-**What "run" means.** The last line of each puzzle says what was played on the engine by a script, and what is only written:
-- **Run: both** means the wrong idea was seen to fail and the solution was seen to work, with these amounts.
-- Anything after "Only written:" has not been tried.
-- No line covers what a script cannot show: how it looks on the screen, whether a hand can do it, or whether there is a way round.
+## What the player always sees (P8, P16)
 
-**What the player sees** (`PUZZLES.md` §9). Every vessel in a puzzle is secret: it shows its label, its colour, what lies in it, how full it is,
-its weight and its temperature. A label may leave things out ("cup 1"), and never lies. Once the puzzle is solved, every vessel shows all of what
-is in it.
+- **Vessels.** Every vessel is secret. It shows its label, colour, how full it is, what lies in it, its weight, and its temperature. Once the
+  puzzle is solved it shows everything it holds.
+- **Temperature.** It is shown on anything that is not at room temperature.
+- **Heat given or taken.** Anything that gives or takes heat is marked as it happens: dissolving, melting, a reaction. A warm or cold glow is
+  shown on the vessel, with an arrow up or down.
+- **pH.** pH is shown on every liquid that is not neutral, the way temperature is. The one exception is a secret vessel: it hides its pH until
+  the puzzle is solved, because the pH would say what is inside. This is my recommendation, and it is in the question to the user.
+- **Reactions.** Every reaction has its own sign: a fizz, a colour, a glow. The player can open the sign to see:
+  - the equation;
+  - the heat given or taken;
+  - the atoms coloured by where they came from (P17, the user's 42). The colouring fades back and forth between two views. In one, each starting
+    substance has a colour and the products' letters take those colours. In the other, each product has a colour and the starting substances'
+    letters take those.
+- **Help on every level** (the user's 45).
+  - Each section's name says its lesson.
+  - Each section ends with a short summary. It stays open to read, and has a longer explanation if wanted.
+  - Hints can be asked for at any time.
+  - When a mistake has spoilt the bench beyond repair, a hint about that mistake is offered.
+  - Each level has an optional explanation that walks through the solution.
 
-**Names** (P9). A substance is named by its everyday name, its scientific name and its formula, on its label and in the lesson. Below, the
-everyday name is used; this table gives the other two, and where each is first met.
+## Names (P9)
+
+On labels and in lessons, every substance is named by its everyday name, its scientific name and its formula.
 
 | Everyday | Scientific | Formula | First met |
 |---|---|---|---|
-| water, ice, steam | water | H₂O | 1, 13 |
-| hydrochloric acid (the bench's "acid") | hydrogen chloride in water | HCl | 1 |
-| oil (the bench's) | cyclohexane | C₆H₁₂ | 1 |
+| water, ice, steam | water | H₂O | 1, 15 |
+| hydrochloric acid ("acid") | hydrogen chloride in water | HCl | 1 |
+| oil | cyclohexane | C₆H₁₂ | 1 |
 | table salt | sodium chloride | NaCl | 3 |
 | saltpetre | potassium nitrate | KNO₃ | 3 |
 | chalk | calcium carbonate | CaCO₃ | 4 |
 | sand | silicon dioxide | SiO₂ | 5 |
-| plastic crumbs | polypropylene | (C₃H₆)ₙ | 7 |
-| iodine | iodine | I₂ | 9 |
-| air | nitrogen and oxygen | N₂, O₂ | 15 |
-| caustic soda (a base) | sodium hydroxide | NaOH | 23 |
-| baking soda | sodium hydrogen carbonate | NaHCO₃ | 26 |
-| the fizz | carbon dioxide | CO₂ | 26 |
-| the first dye | bromothymol blue | C₂₇H₂₈Br₂O₅S | 30 |
-| the second dye | methyl red | C₁₅H₁₅N₃O₂ | 31 |
-| rust | iron(III) hydroxide | Fe(OH)₃ | 34 |
-| vinegar | acetic acid | CH₃COOH | 34 |
-| vinegar's salt | sodium acetate | CH₃COONa | 36 |
-| washing soda | sodium carbonate | Na₂CO₃ | 37 |
-| calcium's salt in water | calcium chloride | CaCl₂ | 37 |
-| baryta water (a base) | barium hydroxide | Ba(OH)₂ | 38 |
-| sulfuric acid | sulfuric acid | H₂SO₄ | 38 |
-| barium white | barium sulfate | BaSO₄ | 38 |
-| nitric acid | nitric acid | HNO₃ | 39 |
-| caustic potash (a base) | potassium hydroxide | KOH | 39 |
-| Chile saltpetre | sodium nitrate | NaNO₃ | 39 |
-| potash salt | potassium chloride | KCl | 42 |
-| iron dust, copper dust | iron, copper | Fe, Cu | 43 |
-| hydrogen | hydrogen | H₂ | 43 |
-| blue crystals | copper(II) sulfate | CuSO₄·5H₂O | 44 |
-| blue flakes | copper(II) hydroxide | Cu(OH)₂ | 45 |
-| zinc white | zinc hydroxide | Zn(OH)₂ | 47 |
-| ammonia (a weak base) | ammonia in water | NH₃ | 49 |
-| aluminium white | aluminium hydroxide | Al(OH)₃ | 49 |
-| sal ammoniac | ammonium chloride | NH₄Cl | 50 |
-| black copper powder | copper(II) oxide | CuO | 52 |
-| magnesium, aluminium | magnesium, aluminium | Mg, Al | 53 |
+| clay | kaolinite | Al₂Si₂O₅(OH)₄ | 7 |
+| iodine | iodine | I₂ | 10 |
+| pink rock salt | sodium chloride with a trace of iron oxide in its crystals | NaCl (Fe₂O₃) | 13 |
+| glass beads | glass | mostly SiO₂ | 17 |
+| lumps of aluminium, iron and lead | aluminium, iron, lead | Al, Fe, Pb | 18 |
+| a nylon bead | nylon | (C₁₂H₂₂N₂O₂)ₙ | 19 |
+| air | nitrogen and oxygen | N₂, O₂ | 20 |
+| caustic soda (a base) | sodium hydroxide | NaOH | 32 |
+| the fizz | carbon dioxide | CO₂ | 4, 35 |
+| calcium's salt in water | calcium chloride | CaCl₂ | 4 |
+| the first dye | bromothymol blue | C₂₇H₂₈Br₂O₅S | 43 |
+| the second dye | methyl red | C₁₅H₁₅N₃O₂ | 44 |
+| rust | iron(III) hydroxide | Fe(OH)₃ | 50 |
+| vinegar | acetic acid | CH₃COOH | 50 |
+| vinegar's salt | sodium acetate | CH₃COONa | 54 |
+| washing soda | sodium carbonate | Na₂CO₃ | 55 |
+| baryta water (a base) | barium hydroxide | Ba(OH)₂ | 56 |
+| sulfuric acid | sulfuric acid | H₂SO₄ | 56 |
+| barium white | barium sulfate | BaSO₄ | 56 |
+| nitric acid | nitric acid | HNO₃ | 58 |
+| caustic potash (a base) | potassium hydroxide | KOH | 58 |
+| Chile saltpetre | sodium nitrate | NaNO₃ | 58 |
+| potash salt | potassium chloride | KCl | 58 |
+| baking soda | sodium hydrogen carbonate | NaHCO₃ | 60 |
+| iron dust, copper dust | iron, copper | Fe, Cu | 62 |
+| hydrogen | hydrogen | H₂ | 62 |
+| black copper powder | copper(II) oxide | CuO | 63 |
+| blue crystals | copper(II) sulfate | CuSO₄·5H₂O | 63 |
+| blue flakes | copper(II) hydroxide | Cu(OH)₂ | 65 |
+| zinc white | zinc hydroxide | Zn(OH)₂ | 67 |
+| ammonia (a weak base) | ammonia in water | NH₃ | 69 |
+| aluminium white | aluminium hydroxide | Al(OH)₃ | 69 |
+| sal ammoniac | ammonium chloride | NH₄Cl | 71 |
+| magnesium | magnesium | Mg | 75 |
 
-**Contents:** [Mixing and separating, 1 to 22](#part-one-mixing-and-separating) ·
-[Acids and bases, 23 to 53](#part-two-acids-and-bases) · [The tests, A to G](#the-tests) ·
-[Old numbers and new](#old-numbers-and-new)
+**Contents:** [Part one, 1 to 31](#part-one-mixing-and-separating) · [Part two, 32 to 77](#part-two-acids-and-bases) ·
+[How it hangs together](#how-it-hangs-together) · [Iteration 2's numbers and the new ones](#iteration-2s-numbers-and-the-new-ones)
 
 ---
 
 # Part one: mixing and separating
 
-## Liquids that mix, and liquids that do not
+## Pour it all, or a little at a time
 
-### 1. Water, acid and oil (a plain introduction)
-**Asked:** pour the acid into one cup of water and the oil into the other, stir both, and let them stand. *Bench: two cups of 50 mL of water,
-20 mL of thin hydrochloric acid, 30 mL of oil.*
-**Solved:** the acid is gone into the water at once: one clear liquid, with no line anywhere. The oil clouds the water while it is stirred,
-and the moment the stirring stops it rises again, a clear layer on top.
-*Some liquids mix into one. Others lie in layers, the lighter one on top.*
+### 1. Three liquids, three cups (I) (the user's 2)
+**Asked:** the acid in cup A, the water in cup B, the oil in cup C. *Bench: a cup of 20 mL of acid; a cup with 30 mL of oil lying on 50 mL of
+water; three empty cups, A, B and C.*
+**First:** tip the oil-and-water cup into C. Both go, in a rush.
+**Then:** the oil lies on top, so it reaches the lip first. To keep the water back, the pour has to stop at the line.
+**Solved:**
+1. The acid all at once into A.
+2. Hold the pour on the oil-and-water cup. The pour bars show how much is leaving, and the pour is stopped when the line between the layers
+   reaches the lip: the oil is in C.
+3. The water, all at once, into B.
 
-**Run:** the oil's layer (`a23`). Only written: the acid (the engine mixes every water-like liquid at once).
+*A cup can be poured out whole, or a little at a time. Layers pour apart, the top one first.*
 
-### 2. The oil back
-**Asked:** at least 21 g of the oil back in the empty cup, with no water in it. *Bench: the cup of water with the oil on it from 1 (23 g of oil
-on 50 mL), an empty cup.*
-**First:** pour it all across. All of it goes, oil and water both.
-**Then:** the oil is on top, so it is the first to reach the lip. The water only comes once the oil is gone. So the cup has to stop at the line.
-**Solved:** tilt slowly, and stand the cup up as the line between the layers comes to the lip: 21.7 g of oil, no water. Pour on 7 mL more, and
-5 g of water have come with it.
-*Layers pour apart. The top one leaves first.*
+**Guidance** (an introduction teaches the hand too). A hand on the screen picks up the first cup and holds it over another. The hold widget
+pulses until it is held, and its bars fill as the liquid leaves.
 
-**Run:** both (`a23`: 28 mL and 35 mL poured).
+**Run:** the layers pour apart (`a23`: 28 mL poured gives 21.7 g of oil and no water; 35 mL brings 5.4 g of water). Only written: the acid.
 
-## Dissolve
+### 2. One cup short (R) (the user's 1)
+**Asked:** the acid in cup A, the water in cup B, the oil in cup C. *Bench: three cups of 100 mL, each with 40 mL of the wrong liquid. A holds
+water, B holds oil, C holds acid. Each label says what the cup holds now and what it wants. No other cup.*
+**First:** the acid is wanted in A, so the acid goes into A, onto the water. There is no line: the two have become one liquid, and neither
+can be had back. The bench starts again.
+**Then:** water and acid must never touch. But oil lay on water in 1 and came off again. Oil can share a cup with either of them. It is the
+only liquid that can wait in someone else's cup.
+**Solved:**
+1. Oil (B) onto the acid in C. It floats. Now B is empty.
+2. Water (A) into B. Done for B; A is empty.
+3. Pour the oil off C, by a held pour, onto the water in B. It floats there.
+4. Acid (C) into A. Done for A; C is empty.
+5. Pour the oil off B into C. Done.
 
-### 3. Dissolve the salt and the saltpetre (a plain introduction)
-**Asked:** make both solids disappear into the water. *Bench: 3 g of table salt, 3 g of saltpetre, one cup of 50 mL of water.*
-**Solved:** tip both in and stir. The grains shrink and are gone, and the water is as clear as before.
-*Water dissolves some solids, and more than one at a time.*
+*Liquids that mix can never be parted again. Liquids that lie in layers can share a cup for a while.*
 
-**Run:** the solution (11's runs put both in one cup).
+**Run:** only written. Its parts were run: oil lies on water and pours off (`a23`). The engine mixes every watery liquid at once, so oil lies
+on the acid as it does on water.
 
-### 4. Dissolve the chalk
-**Asked:** make the chalk disappear. *Bench: 1 g of chalk, a cup of water, a cup of acid.*
-**First:** chalk into water, as with the salt. It turns milky, then settles. Stirring and waiting change nothing.
-**Then:** water has failed, and there is a solution. One liquid has not been tried.
-**Solved:** pour the acid onto the chalk, water and all. It fizzes, and in a moment the cup is clear.
-*Not every solid dissolves in every liquid.*
+**Section summary:** pour it whole, or hold it and pour a little. Some liquids become one and stay one. Others lie in layers, lighter on top,
+and pour apart.
 
-**Run:** both.
+## What water takes, and what it leaves
 
-### 5. What nothing takes (a plain introduction)
-**Asked:** dissolve everything on the tray that will dissolve, and hand in what will not. *Bench: a dish each of table salt, chalk and sand
-(1 g each), water, acid.*
-**First:** everything so far has gone into something. Sand into water: nothing. Into acid: nothing, not even a bubble.
-**Solved:** salt into water, chalk into acid, and the sand handed in, all of it.
-*Some solids dissolve in nothing on the bench. Sand is one.*
+### 3. Two in one cup (I)
+**Asked:** make both solids disappear. *Bench: 6 g of table salt, 4 g of saltpetre, one cup of 20 mL of water.*
+**First:** the salt alone. It goes, and the cup barely changes temperature. The saltpetre goes in after it, and the cup turns cold: a blue
+glow and a falling arrow, down to about 13 °C.
+**Solved:** both in, and stir. Both go, and the water is clear.
+*Water takes some solids, and more than one at a time. Taking one in can cool the water.*
 
-**Run:** both, with barium sulfate in sand's place: 1.00 g whole in water, 0.99 g in acid, also boiled (`a24`). The engine has no sand
-(`ROADMAP.md`, T-PUZ-4).
+The amounts are exactly half of what puzzle 12 asks for. That is a clue for later.
 
-## Settle
+**Run:** the solution (iteration 2's 11: the halves in one 20 mL cup). Only written: how cold the cup gets with these amounts.
 
-### 6. The chalk out of the salt (the user's)
+### 4. No room for water (R) (the user's 4)
+**Asked:** make the chalk disappear. *Bench: 1 g of chalk lying in a cup filled to the brim with water; a cup of 20 mL of acid; an empty cup.*
+**First:** stir. The cup turns milky, then settles again. The chalk does not go, however long they wait.
+**Then:** water took the salts in 3 but will not take this. There is acid, but the cup is full, and any acid poured in runs over the side.
+Does the chalk need the water at all?
+**Solved:** pour the water off gently into the empty cup; the chalk stays where it lies. Pour the acid onto the chalk. It fizzes, the glass
+grows warm, and the chalk is gone.
+*Not every solid goes into every liquid. Acid does not just take chalk in, it changes it: the first reaction.*
+
+**What the player can open:** the fizz is a reaction sign. Opened, it shows CaCO₃ + 2 HCl → CaCl₂ + H₂O + CO₂, with the heat it gave. The gas
+is named here, and comes back in 35.
+
+**Run:** both (iteration 2's 4). Only written: pouring the water off the chalk.
+
+### 5. What nothing takes (I)
+**Asked:** dissolve everything on the tray that will dissolve, and hand in what will not. *Bench: a dish each of table salt, chalk and sand,
+1 g each; water; acid.*
+**First:** so far everything has gone into something. Sand into water: nothing. Sand into acid: nothing, not even a bubble.
+**Solved:** salt into water, chalk into acid, and all of the sand handed in.
+*Some solids go into nothing on the bench. Sand is one.*
+
+**Run:** both. Barium sulfate stands in for sand: 1.00 g stays whole in water and 0.99 g in acid, also when boiled (`a24`; T-PUZ-4).
+
+**Section summary:** water takes salt and saltpetre, together if it must. Acid takes chalk by changing it. Sand goes into nothing.
+
+## Wait, or stop it on the paper
+
+### 6. Wait before you pour (R) (the user's)
 **Asked:** all of the chalk, with no salt left in it. *Bench: 3 g of table salt and 1 g of chalk as one pile in a cup, a jug of water, an empty
 cup. No paper.*
 **First:** water in, stir until the salt is gone, and pour off. The chalk is still stirred up and goes over with the water: 0.98 g of it.
-**Then:** the stirring was needed for the salt. The chalk needs the opposite. Pouring is all there is, so what else can change? Only *when*
-they pour, and how far.
-**Solved:** water, stir until the salt is gone, stop. Wait a minute while the chalk sinks. Pour gently, and stop before the last drops: 39.9
-of the 40 mL leave, and all of the chalk stays. Pour the last drops too, and 0.64 g of chalk go with them.
-*Water can part two solids. What dissolves leaves with it. What sinks stays, if you wait.*
+**Then:** the salt needed the stirring. The chalk needs the opposite. Pouring is the only tool, so what else can change? When they pour, and how
+far.
+**Solved:** water in, stir until the salt is gone, then stop. Wait a minute while the chalk sinks. Pour gently and stop before the last drops:
+39.9 of the 40 mL leave, and all of the chalk stays.
+*Water can part two solids. What dissolves leaves with the water. What sinks stays, if you wait.*
 
-**Run:** both (`a23`). In the engine the chalk keeps only 0.1 mL of water; real wet chalk keeps more, with salt in it (8).
+**Run:** both (`a23`).
 
-## Filter
+### 7. The cloud that never settles (R) (the user's 7, second way)
+**Asked:** 40 mL of clear water. *Bench: 50 mL of water clouded with fine clay; an empty cup; a funnel with paper.*
+**First:** wait and pour, as in 6. A minute, ten minutes: the cloud is as thick as it was, all the way down. Every pour is cloudy.
+**Then:** the chalk in 6 sank because its grains were coarse. This clay hangs in the water everywhere, not in a layer at the bottom. No pour can
+leave it behind. Something has to catch it on the way.
+**Solved:** paper in the funnel, the cloudy water through it. The clay stays on the paper, and the water runs through clear.
+*Grains too fine to sink can still be caught. Paper stops a solid, wherever it hangs.*
 
-### 7. Clear water from both cups
-**Asked:** 45 mL of clear water from each cup. *Bench: a cup of water with chalk in it, a cup of water with plastic crumbs in it, two empty
-cups, a funnel with paper.*
-**First:** wait and pour, as in 6. The chalk cup gives its water. The crumbs float: they are the first thing over the lip, however long
-they wait.
-**Then:** waiting puts these solids exactly where the water leaves. Something has to stop them on the way.
-**Solved:** paper in the funnel, the crumbs' cup through it. The crumbs lie on the paper, and 49.6 mL of clear water are below.
-*Paper stops solids, whether they sink or float. Waiting only parts what sinks.*
+**Run:** only written. The engine needs settling that depends on grain size, so that fine clay stays up for hours (T-PUZ-7).
 
-That the crumbs float is seen, not explained: density waits for a set of its own (`PUZZLES.md` §7).
-
-**Run:** both (`q5`: the crumbs poured over with the water; `a11`: filtered).
-
-### 8. All of the salt out of the sand (the user's: soaking)
-**Asked:** salt water holding at least 98 % of the salt, and no sand. *Bench: 5 g of table salt and 20 g of sand as one pile, a jug of 100 mL
-of water, a funnel with paper, a flask, an empty cup.*
-**First:** 50 mL of water, stir, wait, pour off (6), or filter (7). The salt's bar stops near 85 %. The wet sand still holds some of the water,
-and the salt in it.
-**Then:** what is missing is in the water the sand holds. It will not pour, and the sand cannot be squeezed. Can that water be swapped for other
-water?
-**Solved:** 15 mL of clean water on the sand, stir, wait, pour off into the same cup. Again. Each rinse takes most of what was left: about 85,
-then 97, then 99.5 %.
-*A wet solid holds some of its liquid, and what is dissolved in it. Rinse it out with a little clean water, more than once.*
-
-**Run:** only written. The engine keeps almost no liquid in a settled solid or on paper (T-PUZ-6), and has no sand (T-PUZ-4). The percentages
-are estimates for sand holding a third of its own volume of water.
-
-### 9. The salt, still solid, with no iodine in it
-**Asked:** dry salt with no iodine. *Bench: two jars of the same mixed powder (3 g of table salt, 0.2 g of iodine), water, oil, a funnel, a
-flask.*
-**First:** water and paper, as in 6 and 7. The salt goes through and the dark iodine stays: the wrong one was kept.
-**Then:** the separating was right and the liquid was wrong. They need one that takes the iodine and leaves the salt. The oil has not been
-asked.
-**Solved:** second jar into the oil, and stir. The oil turns purple and the salt lies white under it. Filter: all 3 g of the salt stay on
-the paper.
-*Pick the liquid that takes away what you do not want.*
+### 8. The swap (T) (the user's)
+**Asked:** dissolve both. *Bench: table salt lying in acid, chalk lying in water; two funnels with paper, two flasks.*
+**First:** more stirring, more of the same liquid. Neither goes.
+**Solved:** filter both cups, each into its own flask. Now there are two solids and two free liquids. Salt into the water, chalk into the acid.
+Both clear.
+*Uses 4 and 7.*
 
 **Run:** both.
 
-## Saturation
+### 9. Clean sand, from the tap (R) (the user's 8)
+**Asked:** the sand, with less than 1 % of its salt left on it. *Bench: 20 g of sand wet with strong salt water, in a small dish that holds only
+15 mL more; a water tap; a funnel with paper; a flask.*
+**First:** water from the tap, as much as the dish will take, stir, wait, pour off. The sand's bar stops near 25 % salt. The wet sand still
+holds water, and the salt in it.
+**Then:** the water the sand holds will not pour, and the sand cannot be squeezed. But that water can be swapped for clean water. The tap never
+runs dry; it is the dish that is small.
+**Solved:** a dishful of clean water, stir, wait, pour off. Again, and again: 25 %, then 6 %, then 1.5 %, then 0.4 %. Four rinses.
+*A wet solid holds some of its liquid, and what is dissolved in it. Many small rinses do what one big one cannot.*
 
-### 10. Too much salt (a plain introduction)
+**Run:** only written. The engine keeps almost no liquid in a settled solid (T-PUZ-6), and has no sand (T-PUZ-4). The percentages assume the sand
+holds a third of its own volume of water. The lab has no tap yet (`PUZZLES.md` §7).
+
+### 10. The wrong one kept (R)
+**Asked:** dry salt with no iodine in it. *Bench: two jars of the same mixed powder (3 g of table salt, 0.2 g of iodine), water, oil, a funnel,
+a flask.*
+**First:** water and paper, as in 6 and 7. The salt goes through, and the dark iodine stays: the wrong one was kept.
+**Then:** the separating was right and the liquid was wrong. They need a liquid that takes the iodine and leaves the salt. Nobody has asked the
+oil.
+**Solved:** the second jar into the oil, and stir. The oil turns purple, and the salt lies white under it. Filter: all 3 g of salt stay on the
+paper.
+*Choose the liquid that takes away what you do not want.*
+
+**Run:** both.
+
+**Section summary:** what sinks can be waited for. What is too fine to sink, or will not sink, is stopped on paper. What dissolves goes
+through the paper, so choose the liquid that takes what you do not want. A wet solid keeps some of its liquid: rinse it, little and often.
+
+## A liquid gets full
+
+### 11. Too much salt (I)
 **Asked:** dissolve all of the salt. *Bench: 10 g of table salt, a cup half full (20 mL of water), a second cup of 20 mL of water.*
-**First:** tip it in and stir. Most goes, then it stops: nearly 3 g lie there, however long they stir.
-**Then:** the water was good at this a moment ago, and the salt has not changed. The water has had enough.
+**First:** tip it in and stir. Most goes, then it stops. Nearly 3 g lie there, however long they stir.
+**Then:** a moment ago the water was good at this, and the salt has not changed. The water has had enough.
 **Solved:** pour in the second cup. The rest goes.
 *A liquid gets full.*
 
 **Run:** both.
 
-### 11. Two solids, two small cups
+### 12. Two solids, two small cups (R)
 **Asked:** dissolve both solids. *Bench: 12 g of table salt, 8 g of saltpetre, two cups of 20 mL of water.*
 **First:** a cup for each. Both cups keep a rest: 4.9 g of salt in one, 2.6 g of saltpetre in the other.
-**Then:** both cups are full and there is no more water. But full of *what*? In 3 both went into one cup.
-**Solved:** half of each solid into each cup. Both clear completely.
-*A liquid that is full of one thing still has room for another.*
+**Then:** both cups are full, and there is no more water. But full of *what*? In 3, 6 g of salt and 4 g of saltpetre fitted in one cup this size.
+That is exactly half of what is here.
+**Solved:** half of each solid into each cup. Both clear.
+*A liquid full of one thing still has room for another.*
 
 **Run:** both.
 
-### 12. Clean the salt, and lose almost none
-**Asked:** at least 5 g of table salt, solid, with no saltpetre in it. *Bench: 6 g of salt with 1 g of saltpetre mixed in, 50 mL of water, a
-big jar of spare clean salt, a funnel, a flask.*
-**First:** put it in the water. The saltpetre goes, and so does all of the salt.
-**Then:** they need water that takes saltpetre and refuses salt. From 11: a full liquid takes no more of its own, and still takes the other.
-**Solved:** first stir spare salt into the water until a rest stays. Filter that rest off. Stir the dirty salt into the full water, wait,
-filter. The saltpetre has gone through, the salt is on the paper.
-*Fill a liquid with what you want to keep, and it will leave it alone.*
+### 13. The pink salt, washed (R) (the user's 12)
+**Asked:** at least 5 g of the pink salt, with no saltpetre on it. *Bench: 6 g of pink rock salt with 1 g of saltpetre mixed in; 50 mL of water;
+a big jar of plain white table salt; a funnel, a flask.*
+The label says why the pink salt is pink: a trace of iron oxide inside each crystal. That colour does not wash off while the crystal is whole.
+**First:** wash it in the water. The saltpetre goes, and so do the pink crystals: the water clears, and a few rust-red specks settle where the
+salt was.
+**Then:** they need water that takes saltpetre and refuses salt. From 12, a full liquid takes no more of its own kind, and still has room for
+another. The white salt is there to fill the water.
+**Solved:** stir white salt into the water until some is left over, and filter that rest off. Stir the pink salt into the full water, wait,
+filter. The saltpetre has gone through, and the pink crystals lie whole on the paper.
+*Fill a liquid with what you want to keep, and it leaves it alone.*
 
-**Run:** both.
+**Run:** both, with plain salt (iteration 2's 12). Only written: the pink salt. The engine needs a crystal that carries a colour inside it
+(T-PUZ-8).
+
+### 14. Save the pink salt (T)
+**Asked:** the pink salt, solid. *Bench: 6 g of pink rock salt, 1 g of chalk and 1 g of saltpetre in one powder; thin acid; white table salt; a
+funnel, a flask.*
+**First:** the acid, for the chalk. It takes all three.
+**Solved:** stir white salt into the acid until some is left over, and filter. The powder in: the full acid takes the chalk and the saltpetre and
+refuses the salt. Filter: 5.6 of 6 g.
+*Uses 4, 7 and 13.*
+
+**Run:** both, with plain salt (iteration 2's B). Only written: the last filtering.
+
+**Section summary:** a liquid gets full. Full of one thing, it still has room for another. Fill it with what you want to keep.
 
 ## Ice, water and steam
 
-### 13. Water three ways (a plain introduction)
-**Asked:** boil one cup empty, and freeze the water in the tube solid. *Bench: 30 mL of water in a cup, 10 mL of water in a tube, a burner, a
-cold bath (its label: "ice and salt, −22 °C").*
-**Solved:** the burner under the cup. It warms, and at 100 °C it boils; seven minutes later it is empty. The tube stood in the cold bath
-turns to ice.
-*Water is ice, water or steam by its temperature. Boiled, it leaves into the air.*
+### 15. Water three ways (I)
+**Asked:** boil one cup empty, and freeze the water in the tube. *Bench: 30 mL of water in a cup, 10 mL of water in a tube, a burner, a cold
+bath (its label: "ice and salt, −22 °C").*
+**First:** the burner, and they wait for it to get hotter and hotter. The thermometer climbs to 100 °C and stops there. The water boils, and
+the number does not move for seven minutes, until the cup is empty.
+**Then:** the tube in the cold bath does the same at the other end. It falls to 0 °C and waits there while ice grows. Only when it is all ice
+does the temperature fall further.
+**Solved:** both are done as asked, and the two pauses are what they will remember.
+*Water is ice, water or steam, depending on its temperature. While it is changing from one to another, the temperature waits.*
 
-**Run:** both (`a22`: empty after 415 s at 100 °C; the tube 10 g of ice at −21 °C).
+**Run:** both (`a22`: empty after 415 s at 100.2 °C; the tube 10 g of ice at −21 °C). Only written: the pause at 0 °C as seen.
 
-### 14. Catch the steam (a plain introduction)
-**Asked:** fill the balloon without blowing into it. *Bench: a flask with 50 mL of water, a balloon, a burner.*
-**Solved:** the balloon on the flask, the burner under it. When the water boils, the balloon swells. Fire off: it hangs empty again, and
-drops run down the inside of the flask.
-*A balloon catches a gas. Steam is water as a gas, and cold makes it water again.*
+### 16. Two thermometers that wait (R) (the user's 15)
+**Asked:** hold the tube at exactly 0 °C, and the cup at exactly 100 °C, both for five minutes. *Bench: a tube of water at 20 °C, a cup of 40
+mL of water, the cold bath, a bowl of crushed ice, a burner with one setting.*
+**First:** the tube in the cold bath. It falls through 0 °C and keeps falling, to −20 °C. For the cup, the burner, taken off just before 100
+°C. The cup cools again at once.
+**Then:** in 15 the temperature stood still twice by itself: while ice grew, and while water boiled. It held because the water was changing.
+**Solved:** the tube in the bowl of ice, which melts at 0 °C and stays there while ice is left. The cup on the burner until it boils, and left
+boiling: 40 mL is enough for more than five minutes (15: 30 mL lasted seven).
+*Ice and water together hold 0 °C. Boiling water holds 100 °C. A change of state is a thermostat.*
 
-**Run:** the solution (`a3`, `a4`, `a12`: full while boiling, empty when cold).
+**Run:** only written. Its parts were run: ice alone holds a tube at 1.6 °C (`a22`), and boiling held 100.2 °C (`a22`).
 
-### 15. The empty flask
-**Asked:** make the balloon grow. *Bench: an empty flask with a small balloon on it, a burner. No water.*
-**First:** 14 says boil. There is nothing to boil, and no water on the bench.
-**Then:** the balloon was put on an *empty* flask. Is anything in it? Whatever is in a room is in the flask too.
-**Solved:** the burner under the empty flask. The balloon lifts: the air in the flask swells by a fifth, nearly 70 mL. Fire off, and it
-falls back.
-*Air is a material too. Heated, it swells, as steam does; cooled, it shrinks again, but it never turns to water.*
+**Section summary:** water is ice, water or steam. While it changes, its temperature waits: at 0 °C melting or freezing, at 100 °C boiling.
 
-**Run:** the solution (`a22`: 68 mL at 90 °C, back to nothing at 20 °C). The lab's balloon holds 3 L, so this one must be small to be seen to move.
+## How much room (a first draft of the volume set, the user's 3 and 15)
 
-## Heated dissolve
+### 17. Up to the mark (R)
+**Asked:** bring the water in this glass exactly to the mark. *Bench: a glass of water 10 mL below its mark; a jar of glass beads. No more
+water, no tap.*
+**First:** look for water. There is none.
+**Then:** the glass must be fuller, and nothing liquid can be added. Whatever goes in takes up room.
+**Solved:** beads in, one handful at a time. The water climbs; the last few beads, one by one, bring it to the mark.
+*A solid that sinks pushes the water up by its own volume.*
 
-### 16. Too little water
+**Run:** only written.
+
+### 18. Heavier for its size (R)
+**Asked:** sort five metal lumps into three trays: aluminium, iron, lead. *Bench: five grey lumps of different sizes; a measuring glass of
+water; the labels: aluminium 2.7 g in each mL, iron 7.9 g, lead 11.3 g. Every lump's weight is shown, as everything's is.*
+**First:** by weight. The heaviest lump is a big lump of iron, and the lightest a small one of lead.
+**Then:** weight mixes two things: what the lump is, and how much of it there is. The labels give weight for each mL. How many mL is a lump? In
+17, a lump in water raised it by its own volume.
+**Solved:** each lump into the measuring glass, and read how far the water rises: 10 mL, 5 mL, 10 mL, 5 mL, 10 mL. Weight over volume, and the
+lumps sort: 27 g in 10 mL is aluminium, 39.5 g in 5 mL is iron, 113 g in 10 mL is lead.
+*What a thing is shows in its weight for its size, not its weight alone.*
+
+The numbers are chosen to divide easily: no pen and paper (P18).
+
+**Run:** only written. The engine needs the three metals as solid lumps, and a lump's volume read by the level it raises (T-PUZ-9).
+
+### 19. The bead that hangs (R) (the user's 3, made a riddle)
+**Asked:** make the bead hang in the middle of the water, neither on the bottom nor at the top. *Bench: a tall glass of water with a nylon
+bead lying on its bottom; table salt; a jug of water.*
+**First:** stir hard. The bead rises and sinks again.
+**Then:** it sinks because it is heavier for its size than the water (18). The bead cannot be changed. Can the water? Salt went into water in 3
+without taking up room for itself. What does it do to the water's weight for its size?
+**Solved:** salt in, a spoon at a time, stirring. Near 25 g in 200 mL the bead lifts off the bottom. A little water to bring it down, a little
+salt to raise it, until it hangs.
+*Salt in water makes it heavier for its size. A thing floats in a liquid that is heavier for its size than itself.*
+
+**Run:** only written. Iteration 2 ran a bead in salt water (`a21`: a light bead rests at the top in 6 g of salt in 60 mL).
+
+### 20. The balloon on the empty flask (R) (the user's 14 and 15)
+**Asked:** make a balloon grow, without boiling anything. *Bench: two flasks, each with a balloon on its neck. One flask is full to the neck
+with water, the other is empty. A burner.*
+**First:** the flask of water, on the burner. It warms to 90 °C, and the balloon hardly moves (it must not boil, which the goal forbids).
+**Then:** the water swells too little to show. Is anything in the "empty" flask? Whatever is in the room is in the flask too.
+**Solved:** the burner under the empty flask. Its balloon lifts: the air swells by a fifth, nearly 70 mL. Fire off, and it falls back.
+*Air is a material too. Heated, a gas swells a great deal; a liquid hardly at all.*
+
+**Run:** the air (`a22`: 68 mL at 90 °C, back to nothing at 20 °C). Only written: the water flask. The lab's balloon holds 3 L, so this one must
+be small for the change to be seen.
+
+**Section summary:** a solid takes up room, and pushes water up by that much. What something is shows in its weight for its size. A thing floats
+in what is heavier for its size. A gas swells with heat, and a liquid barely does.
+
+## Heat makes room
+
+### 21. Too little water (R)
 **Asked:** dissolve all of the saltpetre. *Bench: 20 g of saltpetre, 30 mL of water, a burner. No more water.*
-**First:** tip it in and stir. A rest of 11 g stays; wait longer, stir harder: it stays. The cup's temperature has dropped (see 22).
+**First:** tip it in and stir. A rest of 11 g stays, and the cup goes cold (as in 3). Wait longer, stir harder: it stays.
 **Then:** the cup is full, and the usual cure, more water, is not on the bench. What else can be done to a cup of water?
-**Solved:** burner under it. By about 45 °C the last grains are gone.
+**Solved:** the burner under it. By about 45 °C the last grains are gone.
 *Warm water has more room.*
 
 **Run:** both.
 
-### 17. One burner, a little water
-**Asked:** dissolve each solid in its own cup. *Bench: 9 g of table salt, 14 g of saltpetre, two cups of 20 mL of water, 10 mL of water
-more, a burner.*
-**First:** each into its cup. Both keep a rest. The choice of cure looks free, so many will heat the salt and give the water to the saltpetre.
-The hot salt keeps 1.6 g, the saltpetre 7 g.
-**Then:** water and fire are each good for one cup. The salt did not care about the fire, so the fire is not for the salt.
-**Solved:** the 10 mL of water into the salt (10 taught it), the burner under the saltpetre (60 °C). Both clear.
+### 22. One burner, a little water (R)
+**Asked:** dissolve each solid in its own cup. *Bench: 9 g of table salt, 14 g of saltpetre; two cups of 20 mL of water, clamped to the bench
+and marked "salt" and "saltpetre"; 10 mL of water more; a burner.*
+The cups are clamped, and the goal names each cup's solid, so 12's trick of sharing does not apply (`PUZZLES.md` §7, "fixed vessels").
+**First:** each into its cup. Both keep a rest. The choice of cure looks free, so many will heat the salt and give the water to the saltpetre:
+the hot salt keeps 1.6 g, the saltpetre 7 g.
+**Then:** the water and the fire are each good for one cup. The salt did not care about the fire, so the fire is not for the salt.
+**Solved:** the 10 mL of water into the salt (11 taught it), the burner under the saltpetre, to 60 °C. Both clear.
 *Heat makes room for some solids, and hardly any for others.*
 
 **Run:** both.
 
-## Cooled crystals
+### 23. Filter it hot (R) (before 28, the user's C)
+**Asked:** the sand, clean, with no saltpetre on it. *Bench: 14 g of saltpetre and 2 g of sand mixed; 20 mL of water; a burner; a funnel with
+paper; a flask.*
+**First:** water and stir: 6 g of saltpetre go, the rest stays with the sand. Filter: saltpetre crystals lie on the paper among the sand.
+**Then:** the water has no room for all of it, and there is no more water. 21 made room another way.
+**Solved:** heat until the saltpetre is gone, and filter at once, while it is hot. The sand stays on the paper, clean. The water in the flask
+grows crystals as it cools; that does not matter here.
+*What heat has dissolved stays dissolved only while it is hot. Filter before it cools.*
 
-### 18. Get the saltpetre back
-**Asked:** at least 10 g of saltpetre, solid. *Bench: 25 g of saltpetre in 30 mL of water, just heated until most of it went (as in 16), a few
-grains left at the bottom; a funnel, a flask, the cold bath of 13.*
-**First:** filter it now. A third of a gram stays on the paper and the rest runs through, as dissolved things do.
-**Then:** paper only stops solids, so it must be made solid first. Heat put it in. What if the heat is taken out again?
-**Solved:** stand the cup in the cold bath. Crystals grow from the grains until 14 g lie there. Now filter.
-*What heat puts in, cold gives back.*
+**Run:** only written. Its parts were run: saltpetre into hot water (21), and a filter through hot water (iteration 2's C).
 
-**Run:** both, cooled by the room. Only written: the cold bath.
+**Section summary:** warm water has more room for saltpetre, hardly any more for salt. What heat dissolved stays only while it is hot.
 
-### 19. The one that will not come out
-**Asked:** at least 5 g of saltpetre, solid, from saltpetre dissolved in hot water. *Bench: 20 g of saltpetre, 30 mL of water, a burner, the cold
-bath; a dish with one grain of table salt, a dish with one grain of saltpetre.*
-**First:** heat until every grain is gone, then cool, as in 18. Nothing comes, not even in the cold bath. The water holds more than it should.
-**Then:** what was different in 18? The few grains at the bottom. And on the bench there are two dishes, each with one grain.
-**Solved:** the salt's grain: nothing. The saltpetre's grain: crystals run out from it, and 6 g lie there half an hour later.
+## Cold gives back, fire gives back
+
+Puzzles 24 and 26 have the same bench and the same goal, with a different salt. The player should think of one when they meet the other (the
+user's 18 and 20).
+
+### 24. Saltpetre back, by the cold (R) (the user's 18)
+**Asked:** at least 5 g of saltpetre, solid. *Bench: saltpetre dissolved in 40 mL of water at room temperature, with a few grains left at the
+bottom; a funnel with paper; the cold bath; a burner.*
+**First:** filter it. The few grains stay on the paper; the rest runs through, as dissolved things do. The burner only takes the last grains
+in.
+**Then:** the water is full, and heat makes room (21). Take room away, and what has no room left has to come out.
+**Solved:** stand the cup in the cold bath. Crystals grow from the grains until about 7 g lie there. Filter.
+*What has no room left comes out. Cold takes room away.*
+
+**Run:** only written for these amounts. Iteration 2 ran cooling a hot full cup by the room (`a21`).
+
+### 25. The first crystal (R) (the user's 19)
+**Asked:** at least 5 g of saltpetre, solid. *Bench: saltpetre dissolved in 40 mL of water at room temperature, full but with no grain left; the
+cold bath; a funnel; a dish with one grain of table salt, a dish with one grain of saltpetre.*
+**First:** the cold bath, as in 24. Nothing comes. The water is cold, and still clear: it holds more than it should.
+**Then:** what was different in 24? The grains at the bottom. And on the bench are two dishes with one grain each.
+**Solved:** the salt's grain: nothing. The saltpetre's grain: crystals run out from it, and about 6 g lie there a few minutes later. Filter.
 *A crystal needs one of its own kind to start on.*
 
-**Run:** both (with the solution heated and cooled beforehand). Only written: that it stays clear in the cold bath.
+**Run:** both, as iteration 2's 19 (heated and cooled beforehand). Only written: that it stays clear in the cold bath, and these amounts.
 
-## Boil away
+### 26. Salt back, by the fire (R) (the user's 20)
+**Asked:** at least 5 g of table salt, solid. *Bench: table salt dissolved in 40 mL of water at room temperature, with a few grains left at the
+bottom; a funnel with paper; the cold bath; a burner.*
+**First:** the cold bath, as in 24. Nothing comes: salt hardly cares about heat or cold (22). The burner: the last grains go, the wrong way.
+**Then:** the salt cannot be made to leave the water. Can the water be made to leave the salt? In 15, water left the cup.
+**Solved:** the burner on, and do *not* stop when it boils. The water goes off as steam and the salt grows in the cup, 8 g of it by the time 10
+mL are left. Filter it hot, or boil it dry.
+*What boils away leaves behind what does not. Sometimes heat gives back, sometimes cold.*
 
-### 20. Get the salt back
-**Asked:** the table salt, solid. *Bench: 3 g of salt dissolved in 40 mL of water, a funnel, the cold bath, a burner.*
-**First:** filter: it runs through. Cool it: nothing, for salt hardly cares about heat or cold (17). Heat it: that only makes more room.
-**Then:** the salt cannot be made to leave the water. Can the water be made to leave the salt? In 13 the water left the cup.
-**Solved:** burner on, and do *not* stop when it boils. The water goes off as steam and 2.8 g of white salt stay in the cup.
-*What boils away leaves behind what does not.*
+**Run:** iteration 2's 20 (boiling dry). Only written: these amounts, and nothing in the cold.
 
-**Run:** the filter and the solution. Only written: that nothing comes out in the cold.
+### 27. Which ones hold salt? (R)
+**Asked:** the three cups of salt water into the jug marked "salt water", the three of water into the jug marked "water". *Bench: six clear cups,
+filled to different heights; a dish; a burner.* A cup that is boiled away cannot go into its jug.
+**First:** boil a cup: a white crust. Salt water, but the cup is gone, and the goal needs it.
+**Then:** the crust came from the water in the cup, all of it alike. A few drops are as much salt water as the whole cup.
+**Solved:** a few drops of each cup on the dish, boiled dry one at a time: a crust, or nothing. Then each cup into its jug.
+*A little of a cup tells about all of it.*
 
-## Cold
+A second road is just as deliberate: each cup's weight for its size (18, 19). Salt water is heavier for its size.
 
-### 21. Freeze it without the cold bath
+**Run:** only written. Boiling dry was run in iteration 2's 20.
+
+### 28. Both of them, solid and alone (T)
+**Asked:** 22 g of saltpetre and 10 g of table salt in one powder. Hand in 8 g or more of saltpetre and 5 g or more of salt, each pure. *Bench:
+40 mL of water, a burner, the cold bath, a grain of saltpetre, two funnels, two flasks.*
+**First:** dissolve it and boil it dry. Both come back, mixed.
+**Solved:**
+1. Heat until all of it is dissolved (65 °C). Cool, put in the grain, wait. Filter: 9.5 g of saltpetre, no salt in it.
+2. Boil the water that came through until only about 10 mL are left. Hot water still has room for all of the saltpetre, but not for the salt:
+   the salt falls out while the cup boils.
+3. Filter it hot (23): 6.9 g of salt, no saltpetre in it.
+
+*Uses 21 to 26: the saltpetre leaves in the cold, the salt in the heat.*
+
+**Run:** both.
+
+**Section summary:** a full liquid gives back what it has no room for. Cold takes room from saltpetre; boiling takes the water from salt. A
+crystal needs a first crystal of its own kind. A few drops tell about a whole cup.
+
+## Cold from salt
+
+### 29. Freeze it without the cold bath (R)
 **Asked:** freeze the water in the tube. *Bench: a tube of 10 mL of water, a bowl of crushed ice with a little meltwater, a jar of table salt.*
-**First:** stand the tube in the ice. It cools to 1.6 °C, and there it stays.
-**Then:** the ice is at 0 °C, and water freezes at 0 °C: nothing pulls the last heat out. The cold bath of 13 said "ice and salt".
-**Solved:** salt into the ice, stirred. The ice melts down, and the bowl goes far below zero: −23 °C. The tube freezes.
+**First:** stand the tube in the ice. It cools to 1.6 °C, and stays there.
+**Then:** ice holds 0 °C (16), and water freezes at 0 °C, so nothing pulls the last heat out. The cold bath's label said "ice and salt".
+**Solved:** salt into the ice, stirred. The ice melts down, the glow turns deep blue, and the bowl goes far below zero, to −23 °C. The tube
+freezes.
 *Salt water freezes colder than water. Salt melts ice, and the melting takes heat from everything round it.*
 
 **Run:** both (`a22`).
 
-### 22. Cold without ice
+### 30. Cold without ice (R) (the user's 22)
 **Asked:** cool this water below 12 °C. *Bench: 30 mL of water at 20 °C, 10 g of table salt, 10 g of saltpetre. No ice.*
-**First:** salt made the ice cold in 21, so salt in. It dissolves, and the water only reaches 18 °C.
-**Then:** in 21 the cold came from the ice melting, and there is no ice. But one cup has gone cold before with no ice near it: in 16.
+**First:** salt made the ice cold in 29, so salt goes in. It dissolves, and the water only reaches 18 °C.
+**Then:** in 29 the cold came from the ice melting, and there is no ice. But a cup has gone cold before with no ice near it: the saltpetre's,
+in 3 and in 21, with its blue glow.
 **Solved:** saltpetre in. In two minutes the water is at 9.6 °C.
 *Some solids take heat from the water as they dissolve.*
 
 **Run:** both (`a24`).
 
+### 31. Salt from the beach (S)
+**Asked:** at least 3 g of clean white salt. *Bench: a bucket of beach water (oil from a spill on top, sand at the bottom, salt in it), a funnel,
+a flask, a burner, cups.*
+**Solved:** pour the oil off (1). Wait and pour the water off the sand (6), filtering the last of it (7). Boil it dry (26): white salt.
+*Uses 1, 6, 7 and 26. On day one this bucket was a mess; now it is four steps.*
+
+**Run:** only written.
+
+**Section summary:** some things take heat as they dissolve or melt. Salt on ice goes far below 0 °C.
+
 ---
 
 # Part two: acids and bases
 
-The theme stays mixing and separating. What is new is that an acid or a base does not just take a solid in: it **changes** it,
-and is itself used up. So the questions become: what is left over, what has it become, and how is it had back?
+The theme stays mixing and separating. What is new is that an acid or a base does not just take a solid in: it changes it, and is itself
+used up. The questions become: what is left over, what has it become, and how is it had back?
 
-Every reaction here must be seen to happen (P8): a fizz, a colour, warmth or cold shown on the vessel as plainly as on a thermometer. When an
-acid and a base are used up and a salt is made, the lesson writes it out, as HCl + NaOH → NaCl + H₂O.
+pH is new here. The acid has shown "pH 1" since puzzle 1. From 32 the number moves, and its meaning is in the section summary.
 
 ## A base undoes acid
 
-### 23. The chalk out of the salt, with only acid
+### 32. The chalk out of the salt, with only acid (I)
 **Asked:** all of the chalk, with no salt left in it. *Bench: 3 g of table salt and 1 g of chalk as one pile, 30 mL of hydrochloric acid, a
 small bottle of 5 mL of caustic soda, an empty cup.*
 **First:** the way of 6, but the only big liquid is acid. It takes the salt, and eats every grain of the chalk with it.
 **Then:** the acid is the trouble. The small bottle is a liquid too, but far too little for 3 g of salt. What does it do to the acid?
-**Solved:** the caustic soda into the acid. The cup grows warm, 31 °C, and a crumb of chalk in it lies unharmed: it is only salt water now.
-Onto the pile, stir, wait, pour off as in 6: 1.00 g of chalk.
+**Solved:** the caustic soda into the acid. The cup glows warm, 31 °C, and its pH climbs from 1 to 7. A crumb of chalk dropped in lies
+unharmed: it is only salt water now. Onto the pile, stir, wait, pour off as in 6: 1.00 g of chalk.
 *A base undoes an acid. Where they meet, they grow warm.*
 
 **Run:** both (`a22`).
 
-## Acid gets used up
+### 33. Spend the acid on the first pile (R) (the user's 24)
+**Asked:** at least 0.9 g of chalk with no salt in it. *Bench: two piles, each 3 g of table salt and 1 g of chalk; 30 mL of hydrochloric
+acid, the only liquid; two empty cups. No base.*
+**First:** as in 32, without the base: acid on a pile. All of its chalk is eaten. There is one pile left.
+**Then:** in 32 the base made the acid harmless. There is no base. But the acid stopped being acid when it had used itself up on the chalk.
+What if it is allowed to?
+**Solved:** all of the acid onto the first pile. It fizzes, slows and stops: the acid is spent on the chalk, and its pH reads 6. Some chalk
+is still left. Wait, and pour the liquid off onto the second pile: it is salt water now. Stir, wait, pour off: 1.00 g of chalk from the second
+pile, clean.
+*Acid is used up by what it eats. Spend it on purpose, and it is harmless.*
 
-### 24. Make the acid safe to pour away
-**Asked:** a crumb of chalk must lie in this acid whole. *Bench: 20 mL of hydrochloric acid, a jug of water, 3 g of chalk, a funnel, a flask.
-No base.*
-**First:** water, a lot of it: thinner acid must be weaker. The crumb is eaten all the same, only slower.
-**Then:** water spreads acid out. The base took it away (23), and there is no base. In 4 the fizz stopped. Why? The chalk was gone. What if
-the chalk is never gone?
-**Solved:** all 3 g of chalk in, far too much. It fizzes, slows, and stops, and 2 g lie there. Filter. A crumb in the clear water lies whole.
-*An acid is used up by what it eats. When it is gone, the rest of the solid simply waits.*
+**Run:** only written as a whole. Its parts were run: 3 g of chalk in 20 mL of acid leaves 2.0 g at pH 6.1, and a crumb in that liquid lies
+whole (`a22`).
 
-**Run:** both (`a22`: the crumb eaten in thinned acid; 2.0 g left, pH 6.1, the crumb whole).
-
-### 25. Two piles, two cups (the user's)
-**Asked:** dissolve both piles. *Bench: 1 g of chalk under 30 mL of water, 1 g under 150 mL, one cup of 20 mL of acid: just enough for both.*
-**First:** share it by the water. The big cup has five times the water, so it gets most of the acid. Its pile goes; the small cup keeps
-0.67 g.
-**Then:** in 24 the water did nothing for the chalk. The piles are the same, so each needs the same share of *acid*.
-**Solved:** half of the acid into each cup. Both piles go.
+### 34. Count the acid (R) (the user's 25)
+**Asked:** dissolve both piles. *Bench: 1 g of chalk under 30 mL of water; 1 g of chalk under 170 mL of water; one cup of 3 mL of acid and one
+of 17 mL of the same acid. 20 mL is just enough for both piles.*
+**First:** the small acid into the small cup, the big acid into the big cup. They seem to match. The big cup's chalk goes; the small cup keeps
+most of its gram.
+**Then:** the water did nothing for chalk in 4. The piles are the same, so each needs the same share of *acid*, whatever water it lies in.
+**Solved:** 7 mL from the big acid cup into the small acid cup, so each holds 10 mL. Then one acid cup into each chalk cup. Both piles go.
 *Count the acid, not the water it is in.*
 
-**Run:** both (`a22`).
+**Run:** iteration 2's form (`a22`: 0.67 g left when shared by the water; halves leave nothing). Only written: these amounts.
 
-### 26. Fill the balloon, and keep it full
-**Asked:** a balloon that is still full when everything is cold. *Bench: a flask, a balloon, water, acid, baking soda, a burner.*
-**First:** boil water under the balloon (14). It swells, and when it is cold it hangs empty. Hot air (15): the same.
-**Then:** both fell back because they were gases only while hot. They need something that is a gas when cold. Every time acid ate chalk,
-it fizzed. What was that, and where did it go?
-**Solved:** acid in the flask, baking soda in, balloon on at once. It swells, cold, and stays up.
-*The fizz is a new thing, a gas: carbon dioxide. Some of what acid eats leaves through the air.*
+### 35. Fill the balloon, keep it full (R) (the user's 26)
+**Asked:** a balloon that is still full when everything is back at room temperature. *Bench: a flask, a balloon, acid, chalk, a burner.*
+**First:** hot air, as in 20. The balloon swells, and when the flask cools, it hangs empty.
+**Then:** hot air shrinks again. They need a gas that is a gas at room temperature. Every time acid ate chalk, it fizzed. The sign said CO₂.
+Where did it go?
+**Solved:** acid in the flask, chalk in, balloon on at once. It swells, stays cool, and stays up.
+*The fizz is a new substance, a gas: carbon dioxide. Some of what acid eats leaves as gas.*
 
-**Run:** both.
+**Run:** with baking soda in chalk's place (iteration 2's 26). Only written: with chalk.
 
-## What acid and base become
+### 36. Lighter, with nothing poured away (R) (the user's 41, its opposite)
+**Asked:** make what is on the scales 2 g lighter. Nothing may be poured off the scales or spilled. *Bench, on the scales: a cup of 50 mL of
+acid, a dish of 6 g of chalk, an empty cup.*
+**First:** pour from cup to cup. The weight does not change: nothing has left.
+**Then:** what could leave without being poured? In 35 the fizz filled a balloon. It was a substance; it had to weigh something.
+**Solved:** chalk into the acid. While it fizzes, the weight falls, gram by gram, and stops 2.2 g lighter.
+*A gas has weight. What leaves as gas takes it with it.*
 
-### 27. Three bases and three waters (the user's)
-**Asked:** the three cups of caustic soda into the jug marked "base", the three of water into the jug marked "water". *Bench: six clear cups
-numbered 1 to 6, filled to different heights; 30 mL of acid; crumbs of chalk; eight test tubes.* A wrong cup in a jug starts the puzzle again,
-with the cups changed round.
-**First:** chalk in each cup. It lies in all six: neither eats chalk.
-**Then:** the base does nothing to chalk. What it does is undo acid (23). Give each cup some acid, and see whose acid lives. But six cups would
-take all of the acid and more, and a cup with acid in it is spoilt for the jug.
-**Solved:** a test tube for each cup: 2 mL of the cup, 2 mL of acid, a crumb. Where the crumb goes, the acid lived: water. Where it lies: base.
-Then pour each cup into its jug.
-*A little of a cup tells about all of it. You can find a thing by what it stops.*
+**Run:** only written. The weight of a vessel's contents is read from what it holds; `contents_g` read 0 in R11, so the screen's weight is
+needed (`PUZZLES.md` §7).
 
-**Run:** both, a tube of each (`a22`).
+**Section summary:** a base undoes an acid, and they grow warm. pH says how sour: 7 is neither, below it acid, above it base. An acid is used
+up by what it eats. Count the acid, not its water. The fizz is a gas, and a gas has weight.
 
-### 28. Hot without a fire
+## A little of a cup tells about all of it
+
+### 37. Acid or water? (I)
+**Asked:** the three cups of acid into the jug marked "acid", the three of water into the jug marked "water". *Bench: six clear cups at
+different heights, crumbs of chalk, six test tubes.* A cup with anything added to it cannot go into its jug.
+**First:** a crumb into a cup. It fizzes: acid. But that cup now holds chalk.
+**Then:** a few drops told about a whole cup in 27. The crumb only needs a little acid to fizz.
+**Solved:** a little of each cup in its own test tube, a crumb in each. Three fizz. Each cup into its jug.
+*Chalk finds acid. Test a little, keep the rest.*
+
+**Run:** both: a crumb in acid and in water (iteration 2's 4 and 27).
+
+### 38. Acid, water or base (R) (the user's 27)
+**Asked:** two cups of acid, two of water and two of caustic soda, each pair into its jug. *Bench: six clear cups at different heights,
+crumbs of chalk, a jar of acid, twelve test tubes.*
+**First:** chalk in a tube of each, as in 37. Two fizz: the acids. Four lie still. Water and base look the same to chalk.
+**Then:** chalk can only find acid. The base does not eat chalk, it undoes acid (32). Give each of the four some acid from the jar, and see
+whose acid lives.
+**Solved:** a second tube of each of the four: 2 mL of the cup, 2 mL of acid from the jar, a crumb. Where it fizzes, the acid lived: water.
+Where it lies still: base. Each cup into its jug.
+*Chalk finds acid, and with acid added it finds base: you can find a thing by what it stops.*
+
+**Run:** both, a tube of each (`a22`: in the base tube the crumb stays at pH 9.7; in the water tube it is eaten).
+
+### 39. Hot without a fire (R)
 **Asked:** dissolve all of the saltpetre. *Bench: 25 mL of strong hydrochloric acid, 18 g of saltpetre, 25 mL of water, 25 mL of strong
 caustic soda. No burner.*
-**First:** saltpetre into the acid: 12 g will not go. Water, because it makes room (10). It does, but 6.5 g still lie there.
-**Then:** what makes room besides water is heat (16), and there is no fire. But in 23 the cup grew warm when the base met the acid.
-**Solved:** pour in the caustic soda. The cup turns hot, 70 °C on its side, and the last grain goes.
+**First:** saltpetre into the acid: 12 g will not go. Water, because it makes room (11). It does, but 6.5 g still lie there.
+**Then:** besides water, heat makes room (21), and there is no fire. But in 32 the cup glowed warm when the base met the acid.
+**Solved:** pour in the caustic soda. The cup turns hot, 70 °C, and the last grain goes.
 *When acid and base undo each other, the heat they give is a tool.*
 
 **Run:** both.
 
-### 29. Salt from two things that bite
+### 40. Salt from two that bite (R)
 **Asked:** dry table salt. There is none on the bench. *Bench: 40 mL of hydrochloric acid, 40 mL of caustic soda of the same strength, a
 burner, chalk.*
-**First:** getting a salt back means boiling (20). Boil the acid down: a biting syrup, never dry. Boil the base down: the same,
-a syrup of 3 mL that never dries.
+**First:** getting a salt back means boiling (26). Boil the acid down: a biting syrup, never dry. Boil the base down: a syrup of 3 mL that
+never dries.
 **Then:** neither has salt in it. But when acid and base undo each other, they do not vanish. What did they *become*?
-**Solved:** pour one into the other, all of both. A crumb of chalk lies in it unharmed: the acid is gone. Boil it dry: 2.3 g of white salt.
-*Acid and base together make a salt, and water: HCl + NaOH → NaCl + H₂O.* Both are used up, and the salt is new: the lesson shows the two
-going down and the salt coming up as they are poured.
+**Solved:** pour one into the other, all of both. pH 7, and a crumb of chalk lies in it unharmed. Boil it dry: 2.3 g of white salt.
+*Acid and base together make a salt and water: HCl + NaOH → NaCl + H₂O.*
+
+The reaction sign shows its coloured atoms here for the first time: the Na comes from the base and the Cl from the acid. That prepares 58.
 
 **Run:** both.
 
-## The dye
+### 41. Four clear cups (T)
+**Asked:** acid, caustic soda, salt water and water, all clear and at different heights. Write each one's name on its second label. *Bench: the
+four cups, eight test tubes, crumbs of chalk, a dish, a burner. No dye.*
+**First:** a crumb in a little of each. It fizzes in one: the acid. The other three are all "not acid".
+**Solved:**
+1. The acid is found.
+2. A little of the *acid just found* into a tube of each of the other three, and a crumb. Where it fizzes: salt water or water. Where it lies
+   still: caustic soda.
+3. Two left. A few drops of each on the dish, boiled dry. A crust: salt water. Nothing: water.
 
-### 30. Blue, yellow, blue (a plain introduction)
-**Asked:** make this cup blue, then yellow, then blue again. *Bench: a cup of water with a few drops of the first dye, a dropper of acid, a
-dropper of caustic soda.*
-**Solved:** base: blue. Acid: yellow. Base again: blue. The colour follows, as often as they like.
-*The dye takes the colour of what it is in: yellow for acid, blue for base.*
+*Uses 27, 37 and 38. A cup they have named becomes a tool.*
 
-**Run:** the solution, by which form the dye takes.
+**Constraints** (the user's D). There are only enough tubes and enough of each cup for this road and one mistake. Each cup's height is
+different, so it cannot be told by how full it is. The salt water is thin enough that its weight for its size does not give it away
+(19's road).
 
-### 31. Acid, or only water?
-**Asked:** the two cups of acid into one jug, the two of water into the other. *Bench: four clear cups at different heights, the first dye,
-a second dye.* A wrong cup starts it again.
-**First:** the first dye in each. All four turn yellow, exactly alike.
-**Then:** the dye did not say "acid". It said "not base". It changes at *one* point, and acid and water lie on the same side of it.
-**Solved:** the second dye in a little of each. Two go full red, two orange. The second dye changes at another point, and acid and water lie
-on opposite sides of it. The red ones are the acid.
-*A dye answers one question. Two dyes box the answer in: sourness is a scale, not a yes or no.*
+**Run:** only written as a whole. Its parts were run in 27, 37 and 38.
 
-**Run:** both, by which form each dye takes. Only written: the colours as seen.
+### 42. Clean up the spill (S)
+**Asked:** the sand clean and dry, and the spilled acid made into salt you can hand in. *Bench: 20 g of sand that acid was spilled on, a jar of
+chalk, a water tap, a funnel, a flask, a burner.*
+**Solved:** rinse the sand on the paper, little and often (9). Chalk into the rinsings, too much, until it stops fizzing (33). Filter off the
+spare chalk. Boil dry (26): white calcium chloride, the acid's salt.
+*Uses 9, 26 and 33. A spill used to be a disaster; now it is a salt.*
 
-### 32. Green
-**Asked:** make this yellow cup green, and clear. *Bench: 50 mL of acid with the first dye in it, a cup of caustic soda, 3 g of chalk, a
-funnel, a flask.*
-**First:** base, slowly. Yellow, yellow, yellow, blue. A drop of acid: yellow. They go to and fro over a green that never comes. Near the
-middle, half a millilitre is far too much.
-**Then:** the hand cannot stop at the right moment. Is there anything that stops *by itself*? In 24 chalk stopped when the acid was gone.
-**Solved:** all of the chalk in, far too much of it. It fizzes, and stops: 2 g lie there. Filter. The water runs through green.
-*What stops by itself stops exactly where the acid ends. A pouring hand cannot.*
+**Run:** only written.
 
-**Run:** both.
+**Section summary:** a little of a cup tells about all of it. Chalk finds acid; acid and chalk together find base. Acid and base make a salt
+and water. Their heat can be used.
 
-### 33. White salt, with no colour in it
-**Asked:** dry table salt, white and pure. *Bench: a big cup of hydrochloric acid, a bottle of caustic soda of a different strength, the
-first dye, a measuring glass, cups, a burner, chalk.*
-**First:** drop the dye in, add base until it just turns, boil dry. The right amount, and a dirty yellow-blue salt. Without the dye they do
-not know when to stop. With chalk (32), what the chalk leaves stays in the salt.
-**Then:** the dye was only needed to learn a *number*. Once the number is known, who needs the dye?
-**Solved:** measure out a glass of acid, dye it, and count the base that turns it. Throw it away. Take a fresh glass of the same acid, no
-dye, and add the base they counted. Boil dry: white, and 98 % pure. (One millilitre off, and it is 88 % and stays damp.)
-*Measure once with a witness, then do it again without.*
+## pH and the dye
+
+### 43. Blue, yellow, blue (I)
+**Asked:** make this cup blue, then yellow, then blue again. *Bench: a cup of water with a few drops of the first dye; a dropper of acid; a
+dropper of caustic soda. The dye's label: yellow below pH 6, green between, blue above 7.6.*
+**First:** which one makes blue? The label says above 7.6.
+**Solved:** base: blue, and the pH reads 11. Acid: yellow, and pH 3. Base again: blue. The colour follows the number, as often as they like.
+*A dye shows the pH by its colour, so a dye can tell what a cup is without a pH number.*
+
+**Run:** the solution, by which form the dye takes (iteration 2's 30).
+
+### 44. Two dyes, six cups (R) (the user's 31)
+**Asked:** two cups of acid, two of water, two of caustic soda, each pair into its jug. *Bench: six clear cups at different heights; the
+first dye; a second dye whose label gives its colours but not where they change; twelve test tubes.*
+**First:** the first dye in a tube of each. Two go blue: the bases. Four go yellow, exactly alike.
+**Then:** the first dye did not say "acid". It said "not base". It changes at *one* point, and acid and water lie on the same side of it. The
+second dye: in a tube of each, two go red and four go yellow. Its label does not say where it changes. But two cups are already known to be
+base, and they are yellow. If the second dye split bases from the rest, the red would be the bases. It cannot be, so it must split acids from
+the rest.
+**Solved:** the red ones are acid, the blue ones base, the rest water. Each into its jug.
+*A dye answers one question. Two dyes, each with a different question, box the answer in.*
+
+**Run:** both dyes, by which form each takes (iteration 2's 31). Only written: the colours as seen.
+
+### 45. One dye, and a little base (R) (the user's idea in 31)
+**Asked:** two cups of acid and two of water into their jugs. *Bench: four clear cups; the first dye (it cannot tell acid from water: 44); a
+small dropper bottle of caustic soda; eight test tubes.*
+**First:** the dye in each. Yellow, all four.
+**Then:** the dye only sees bases. In 38 they found base by adding acid. Here it is the other way: add a little base, and see whose base
+lives.
+**Solved:** one drop of caustic soda into a dyed tube of each. The water tubes turn blue: the drop had nothing to undo. The acid tubes stay
+yellow: the drop was used up.
+*What a test cannot see, you can make it see.*
+
+**Run:** only written. One drop must be enough to turn water blue and far too little for the acid; the amounts are to be set on the engine.
+
+### 46. Ten times thinner (I) (the user's 34: dilution)
+**Asked:** a cup of acid of pH 2. *Bench: 50 mL of acid at pH 1; a jug of water; a measuring glass; cups of 100 mL.*
+**First:** water into the acid, and watch the pH. Half acid, half water: pH 1.3. More water would not fit.
+**Then:** each pH step is ten times. Ten times thinner means one part acid in ten.
+**Solved:** 10 mL of the acid into the measuring glass, water up to 100 mL: pH 2.
+*pH counts by tens: one step thinner is ten times the water.*
+
+**Run:** only written.
+
+### 47. A thousand times thinner (R)
+**Asked:** a cup of acid of pH 4. *Bench: acid at pH 1; a jug of water; a measuring glass; cups of 100 mL. The smallest pour the hand can make
+is 1 mL.*
+**First:** 1 mL of acid in 999 mL of water. No cup holds that.
+**Then:** three steps of pH is a thousand times. 46 was ten times in one cup. A cup can hold a hundred times: 1 mL in 100 mL.
+**Solved:** 1 mL of acid into 100 mL of water: pH 3 (100 times thinner gives pH 3). 10 mL of that into 100 mL: pH 4.
+*Thin it in steps: each step multiplies.*
+
+**Run:** only written.
+
+### 48. Green (R) (the user's 32, made deliberate)
+**Asked:** make this yellow cup green. *Bench: 50 mL of a thin acid (pH 4) with the first dye in it; a bottle of strong caustic soda; a jug
+of water; a measuring glass; cups of 100 mL.*
+**First:** caustic soda, a little at a time. Yellow, yellow, blue. The smallest pour the hand can make is already far too much.
+**Then:** the drop is too strong, not too big. Make each drop weaker. 47 made something a thousand times thinner in steps.
+**Solved:** thin the caustic soda ten thousand times, in two steps of a hundred. Pour that slowly: yellow, yellow-green, green. Stop. There is
+now room for about 0.7 mL either way, enough for a held pour.
+*When the step is too coarse, thin what you pour.*
+
+**Why the old 32 worked, and why it is gone** (the user's question). In iteration 2, chalk added to the acid until it stopped left the water at
+pH 6.1. That lies inside this dye's green band, 6.0 to 7.6. It is real chemistry, but it is a coincidence of this acid and this dye: a player
+could not have reasoned it out. This puzzle replaces it with a road the player can reason through.
+
+A thinner acid alone also turns green (pH 4 thinned a hundred times is pH 6). That road is just as deliberate, and it is allowed.
+
+**Run:** only written. The band is narrow for a strong acid and a strong base; the 0.7 mL is reckoned, not run.
+
+### 49. White salt, with no colour in it (R)
+**Asked:** dry table salt, white and pure. *Bench: a cup of hydrochloric acid and a bottle of caustic soda, both secret, so their pH is hidden;
+the first dye; a measuring glass; cups; a burner.*
+**First:** dye in, base until it just turns, boil dry. The right amount, and a dirty yellow-blue salt.
+**Then:** the dye was only needed to learn a *number*. Once the number is known, the dye is not needed.
+**Solved:** measure out a glass of acid, dye it, and count the base that turns it green. Throw it away. A fresh glass of the same acid, no dye,
+and the counted base. Boil dry: white, 98 % pure. One millilitre off, and it is 88 % and stays damp.
+*Measure once with a witness, then do it again without one.*
+
+**Constraints** (the user's 33). There is enough acid for three glasses and enough base for two counts, so trial and error runs out. Mixed
+into a secret vessel, a liquid stays secret, so the pH cannot be read in place of the dye.
 
 **Run:** both. Only written: what chalk would leave in the salt.
 
 *For the builder:* a real lab can boil off too much of this acid, so the count is not needed there. Once the engine does that too
-(T-PUZ-2), this puzzle needs an acid that does not leave, such as sulfuric.
+(T-PUZ-2), this puzzle needs an acid that does not boil off, such as sulfuric.
+
+**Section summary:** a dye shows pH by colour, and each dye changes at its own point. pH counts by tens. Thin in steps. When a pour is too
+coarse, thin what you pour.
 
 ## Strong acids and weak ones
 
-### 34. Rust, whole and clean
-**Asked:** the rust, with no chalk in it. *Bench: 0.5 g of rust and 1 g of chalk as one powder, two portions; strong hydrochloric acid,
-vinegar, water; a funnel, a flask.*
-**First:** acid takes chalk, so acid and paper. The cup goes clear and yellow: it took the rust as well. Less acid does not help: then it takes only
-a part of the chalk.
-**Then:** the acid is too good at it. They want one that can only just manage chalk.
-**Solved:** the second portion into vinegar. The chalk fizzes away, and all of the rust lies there red. Filter.
-*Acids differ in how hard they bite. The weaker one can be the better tool.*
+### 50. Which acids eat rust? (R) (the user's 35, first part)
+**Asked:** two cups of strong acid and two of vinegar, each pair into its jug. *Bench: four secret cups of the same pH-free look, crumbs of
+chalk, pinches of rust, eight test tubes.*
+**First:** chalk, as in 37. All four fizz: all are acid.
+**Then:** chalk cannot tell acid from acid. There is one more thing on the bench to ask.
+**Solved:** rust in a tube of each. In two it dissolves to a yellow water; in two it lies red. The yellow ones are the strong acid.
+*Acids differ in how hard they bite. Rust tells a strong acid from a weak one.*
+
+**Run:** both: rust in strong acid and in vinegar (iteration 2's 34).
+
+### 51. Rust, whole and clean (T) (the user's 34, now a test)
+**Asked:** the rust, with no chalk in it. *Bench: 0.5 g of rust and 1 g of chalk as one powder; strong hydrochloric acid, vinegar, water; a
+funnel, a flask.*
+**Solved:** the powder into vinegar. The chalk fizzes away, and all the rust lies there red. Filter: 0.5 g.
+*Uses 10 and 50: choose the liquid that takes what you do not want, and nothing else.*
 
 **Run:** both.
 
-### 35. Sharp, or deep?
+### 52. Sharp, or deep? (R) (the user's 35, second part)
 **Asked:** dissolve all of the chalk in one of the two cups. *Bench: 2 g of chalk; two cups of 50 mL, a thin strong acid and a thick vinegar;
 two pinches of rust.*
-**First:** which one bites harder? Rust tells (34): it goes in the first cup and stays in the second. So the chalk goes in the first. A quarter
-of it is eaten, then nothing.
-**Then:** the rust told how sour the cup is *now*. It did not tell how much acid there is behind it (25).
-**Solved:** a fresh piece into the vinegar. It fizzes more gently, and keeps on, until all 2 g are gone.
+**First:** which bites harder? Rust tells (50): it dissolves in the first cup and stays in the second. So the chalk goes in the first. A quarter of it is eaten, then nothing.
+**Then:** the rust told how sour the cup is *now*. It did not tell how much acid there is behind it (34).
+**Solved:** a fresh portion of chalk into the vinegar. It fizzes gently and keeps on until all 2 g are gone.
 *A strong acid shows all it has at once. A weak one holds most of it back, and lets it out as it is used.*
 
 **Run:** both.
 
-### 36. The chalk off the rust, with only a strong acid
+### 53. Exactly enough (R) (the user's 35: measuring what an acid can take)
+**Asked:** put exactly enough chalk into the big cup: when it is over, no chalk lies there and no acid is left. *Bench: 200 mL of vinegar; a
+jar of chalk; test tubes; a measuring glass. Weights are shown, as always.*
+**First:** chalk in by the spoon until it stops fizzing. A weak acid fizzes slowly and lets its acid out a little at a time (52). The player
+cannot tell "stopped" from "slow", and the chalk overshoots.
+**Then:** a little of a cup tells about all of it (27, 37). How much chalk does a *little* of this vinegar take?
+**Solved:** 10 mL into a tube, with a weighed 1 g of chalk, far too much. Wait until it is done, and see what is left on the scale: 0.55 g. So
+10 mL took 0.45 g, and 200 mL take 20 times that: 9.0 g. Weigh 9.0 g, in it goes, and it ends with no chalk and pH near 6.
+*Measure a sample, then scale it up.*
+
+**Run:** only written.
+
+### 54. The chalk off the rust, with only a strong acid (R)
 **Asked:** the rust, with no chalk in it. *Bench: 0.5 g of rust and 1 g of chalk as one powder; 30 mL of strong hydrochloric acid, the only
 acid; table salt, saltpetre and vinegar's salt; a funnel, a flask. No vinegar.*
-**First:** 34 says vinegar, and there is none. Strong acid alone takes both: no rust left. Fill the acid with table salt (12): the rust is
+**First:** 51 says vinegar, and there is none. Strong acid alone takes both: no rust left. Fill the acid with table salt (13): the rust is
 eaten all the same.
-**Then:** the weak acid is what they need. Vinegar's salt is half vinegar (its label's formula says so).
-**Solved:** 5 g of vinegar's salt into the strong acid, and smell: vinegar. Now the powder: the chalk fizzes away, the rust lies there whole.
-Filter: 0.50 g.
+**Then:** the weak acid is what they need. Vinegar's salt is half vinegar, as its formula says.
+**Solved:** 5 g of vinegar's salt into the strong acid, and the pH climbs from 0.5 to 4.6. It smells of vinegar. Now the powder: the chalk
+fizzes away, and the rust lies whole. Filter: 0.50 g.
 *A strong acid pushes a weak one out of its salt, and is used up doing it. What is left is the weak acid.*
 
-**Run:** both (`a24`; table salt: `a7`, `a13`).
+**Run:** both (`a24`).
+
+**Section summary:** acids differ in how hard they bite (rust tells), and in how much they hold (chalk counts it). A sample tells how much a
+cup will take. A strong acid turns a weak one's salt back into the weak acid.
 
 ## Two clear waters make a solid
 
-### 37. Clean chalk out of dirty chalk
+### 55. Clean chalk out of dirty chalk (R)
 **Asked:** at least 0.9 g of chalk with no sand in it. *Bench: 1 g of chalk with 1 g of sand mixed in; 50 mL of thin acid; washing soda
 dissolved in water; a burner; the cold bath; two funnels, two flasks.*
 **First:** acid takes the chalk and the paper keeps the sand (4, 7). Now the chalk is in the water. Cool it: nothing. Boil it down: a syrup,
 no chalk.
-**Then:** it is not *in* there as chalk any more: part of it left as gas (26). Something has to bring that part back. Nobody yet has poured one
+**Then:** it is not in there as chalk any more: part of it left as gas (35). Something has to bring that part back. Nobody has yet poured one
 clear water into another and expected a solid.
 **Solved:** pour in the soda water. The cup goes white at once. Filter: 0.92 g of chalk, no sand.
 *What an acid has changed does not come back by itself. Two clear waters can make a solid.*
 
-**Run:** both (`a24`, barium sulfate in sand's place; cooling and boiling down: `a3`).
+**Run:** both (`a24`, barium sulfate in sand's place).
 
-### 38. Pure water out of acid
-**Asked:** make this acid harmless, and leave nothing at all in the water, not even a salt. *Bench: 50 mL of thin sulfuric acid, twice; 50 mL
-of caustic soda; 50 mL of baryta water of the same strength; a funnel, a flask, a dish and a burner to test with.*
-**First:** caustic soda, as always. The bite is gone, but a few drops boiled dry leave a white crust: salt water.
-**Then:** acid and base always leave a salt (29), and a dissolved salt cannot be filtered. Unless their salt is one that does not *dissolve*.
-**Solved:** the baryta water into fresh acid. The cup goes thick and white. Filter, and boil a few drops dry: nothing left at all.
+### 56. Pure water (R) (the user's 38)
+**Asked:** 50 mL of water, 99.99 % pure, from this acid. *Bench: 50 mL of thin sulfuric acid, twice; 50 mL of caustic soda; 50 mL of baryta
+water of the same strength; a funnel, a flask.*
+**First:** caustic soda, as always. pH 7, but the bar says 99.6 %: there is salt in it.
+**Then:** acid and base always leave a salt (40), and a dissolved salt cannot be filtered. Unless their salt is one that does not dissolve
+(55).
+**Solved:** the baryta water into fresh acid. The cup goes thick and white. Filter: 99.99 %.
 *Some salts dissolve in nothing. An acid and a base can wipe each other out completely.*
 
-**Run:** both. The salt water after caustic soda was read by its conductivity. Only written: its white crust.
+**Run:** both.
 
-### 39. The right two halves
-**Asked:** solid saltpetre, potassium nitrate, KNO₃. *Bench: hydrochloric acid, nitric acid, caustic soda, caustic potash, each labelled
-with its names; a grain of saltpetre; a burner; cups for two tries.*
-**First:** the pair they know: hydrochloric acid and caustic soda make table salt (29). Change one: nitric acid with caustic soda. Boil down,
-cool, put in the grain: nothing comes. It made Chile saltpetre, NaNO₃.
-**Then:** NaCl came from HCl and NaOH: the Na from the base, the Cl from the acid. NaNO₃ is the same. KNO₃ wants its K from a base and its
-NO₃ from an acid.
-**Solved:** nitric acid with caustic potash. Boil down to about 15 mL, cool, drop in the grain: 5 g of saltpetre.
+### 57. Everything back (T)
+**Asked:** 3 g of table salt, 1 g of chalk and 0.5 g of rust in one powder. Hand in all three, each solid and alone. *Bench: water, vinegar,
+strong acid, washing soda in water, a burner, three funnels, three flasks.*
+**First:** strong acid early: it takes chalk and rust together, and the soda then brings both down as one mud.
+**Solved:** water and filter (the salt goes through; keep it). The rest into vinegar: the chalk goes, the rust stays. Filter: 0.50 g of rust.
+Washing soda into the vinegar water: white. Filter: 1.00 g of chalk. Boil the first flask dry: 2.75 g of salt.
+*Uses 6, 7, 26, 51 and 55. Each solid leaves by a different door.*
+
+**Run:** both.
+
+**Section summary:** what acid has changed comes back only by a second change. Two clear waters can make a solid, and an acid and a base can
+leave nothing behind.
+
+## A salt is two halves
+
+### 58. Four salts, four bottles (R) (the user's 39)
+**Asked:** four cups, labelled NaCl, KCl, NaNO₃ and KNO₃. Fill each with its salt in water, with no acid or base left in any. *Bench: one bottle each of HCl, HNO₃, NaOH and KOH, all of the same strength and each with enough for exactly two cups; measuring glasses. This time the reaction signs do not show the products' formulas.*
+**First:** any acid with any base. It makes *a* salt, but which one? The sign does not say.
+**Then:** a salt's letters must come from somewhere. In 40 the coloured sign showed it: Na from the base, Cl from the acid. Here every product
+has one half that only one bottle holds. K is only in KOH, NO₃ only in HNO₃.
+**Solved:** for each cup, its metal's base and its other half's acid, equal measures: KNO₃ from KOH and HNO₃, and so on. Each bottle is used
+exactly twice, so all of it is used and nothing is wasted.
 *A salt is half its acid and half its base, and its formula says which.*
 
-**Run:** both: all four pairs.
+**Run:** iteration 2's 39 ran all four pairs.
 
-### 40. Blue, with no base
-**Asked:** make this yellow cup blue. *Bench: a cup of weak acid with the first dye in it; chalk, table salt, saltpetre, washing soda. No base.*
-**First:** chalk, for it takes away acid. Yellow turns greenish, and there it stops, as in 32. Table salt and saltpetre: still yellow.
-**Then:** a salt has two halves (39). When both parents are strong, the halves cancel. Washing soda, Na₂CO₃, fizzes with acid as chalk does:
-its acid half is only that weak gas. Then its base half should win.
-**Solved:** washing soda in. It fizzes, and when the fizz ends the cup is blue.
-*A salt keeps the side of its stronger parent. Not every salt is neither.*
-
-**Run:** both.
-
-### 41. Without a bubble
-**Asked:** pour these two together and let no gas escape. *Bench: a cup with washing soda dissolved in it, a cup with a little less acid;
-twice.*
-**First:** pour one into the other, as one does. If it is soda into acid, it fizzes, and a tenth of the gas or more is lost.
-**Then:** the same two cups end as the same water, whichever is poured. Unless it matters what the first drop *meets*. A drop of soda in acid
-meets far more acid than it can stand. A drop of acid in soda meets far more soda.
-**Solved:** the acid into the soda, slowly. Not one bubble. Each drop only changes Na₂CO₃ halfway, to baking soda, NaHCO₃.
-*Order matters: what is poured into what. Washing soda takes acid in two steps, and only the second one fizzes.*
-
-**Run:** both.
-
-### 42. Saltpetre from what is not saltpetre
-**Asked:** 8 g of solid saltpetre. *Bench: 17 g of Chile saltpetre, NaNO₃, 15 g of potash salt, KCl, 30 mL of water, a burner, the cold
-bath, a grain of saltpetre, a funnel, a flask.*
+### 59. Saltpetre from what is not saltpetre (R) (the user's 42)
+**Asked:** 8 g of solid saltpetre, with no table salt on it. *Bench: 17 g of Chile saltpetre (NaNO₃), 15 g of potash salt (KCl), 30 mL of water, a
+burner, the cold bath, a grain of saltpetre, a funnel, a flask, a little saltpetre water.*
 **First:** look for the saltpetre. Neither salt is it. Dissolve one, cool it: only itself comes back.
-**Then:** by its formula, one salt has saltpetre's acid half and the other its base half (39). Dissolved, do the halves still belong to each
-other?
-**Solved:** both salts into the same water, heat until clear, cool, put in the grain. 12 g of saltpetre come out, with a little table salt
-among them. Filter.
+**Then:** by their formulas, one salt has saltpetre's acid half and the other its base half (58). Once dissolved, do the halves still belong to
+each other?
+**Solved:** both salts into the same water, heat until clear, cool, the grain. 12 g of saltpetre come out, with a little table salt on them.
+Rinse them with the saltpetre water (13: it is full of saltpetre, and takes the salt): 11 g, clean.
 *Dissolved salts come apart. What comes out is whichever pair the cold water has least room for.*
 
+**Run:** both, without the rinse (iteration 2's 42). Only written: the rinse.
+
+### 60. Without a bubble (R) (the user's 41)
+**Asked:** beaker A must hold 140 g at the end, with the acid and the soda water mixed in it. *Bench: beaker A, big enough for both, holding
+70 g of acid; beaker B holding 72 g of washing soda water; beaker C, empty. B and C each hold only one of the liquids. Weights are shown.*
+**First:** the soda into the acid in A, as one pours. It fizzes, like chalk: washing soda is a salt that eats acid. The weight falls (36).
+**Then:** the gas took weight with it. How can the two meet without a bubble? A drop of soda falling into acid meets far more acid than it can
+take. A drop of acid falling into soda meets far more soda.
+**Solved:** the acid out of A into the empty C. The soda into A. The acid back into A, slowly. Not one bubble: 140 g. The sign shows why. Each
+drop only takes Na₂CO₃ halfway, to baking soda, NaHCO₃, and there is a little less acid than soda.
+*What is poured into what matters. Washing soda takes acid in two steps, and only the second one fizzes.*
+
+**Run:** both, as iteration 2's 41. Only written: the three beakers and the weights.
+
+### 61. Blue, with no base (R) (the user's 40)
+**Asked:** make this yellow cup blue. *Bench: a cup of vinegar with the first dye in it; chalk, table salt, saltpetre, washing soda. No base.*
+**First:** chalk, for it takes away acid. Yellow turns greenish and stops. Table salt and saltpetre: still yellow.
+**Then:** a salt has two halves (58). When both parents are strong, the halves cancel. Washing soda, Na₂CO₃, ate acid in 60: its acid half is
+only that weak gas. In water, its base half should win.
+**Solved:** washing soda in. It fizzes, and when the fizz ends the cup is blue, pH 10.
+*A salt takes the side of its stronger parent. Washing soda is a salt and a base.*
+
+That a salt can react is not new here. Chalk is a salt and ate acid in 4, and washing soda did in 60. What is new is that a salt can be a base.
+
 **Run:** both.
 
-## Metals
+**Section summary:** a salt is half its acid and half its base, and once dissolved the halves part. What is poured into what can matter. A
+salt takes the side of its stronger parent.
 
-### 43. The copper out of a grey dust (the user's: iron)
+## Which metals acid takes
+
+### 62. The copper out of a grey dust (R)
 **Asked:** the copper, clean. *Bench: 0.5 g of iron dust and 0.5 g of copper dust, mixed; water; hydrochloric acid; a funnel, a flask.*
-**First:** water and paper: both stay. Settling: both sink.
+**First:** water and paper: both stay. Waiting: both sink.
 **Then:** acid ate chalk and rust. Does it eat metal?
-**Solved:** acid in. The grey grains fizz, hydrogen, and are gone, the water turning pale green. The red ones lie there untouched. Filter.
-*Acid eats some metals, and gives off hydrogen. Copper it leaves alone.*
+**Solved:** acid in. The grey grains fizz, hydrogen, and are gone, the water turning pale green. The red ones lie untouched. Filter.
+*Acid eats some metals and gives off hydrogen. Copper it leaves alone.*
 
-**Run:** only written. Today's engine keeps iron whole in acid (`a22`: 0.2996 of 0.3 g after half an hour; T-PUZ-5). With magnesium in iron's
-place it runs (`a7`: 0.500 g of copper).
+**Run:** only written. The engine keeps iron whole in acid (T-PUZ-5). With magnesium in iron's place it runs (`a7`).
 
-Copper does not dissolve in hydrochloric acid in a real lab either, so a "copper dissolves in the same acid" puzzle cannot be made. Copper metal
-goes into nitric acid, giving a poisonous brown gas: not for an early bench.
+### 63. Blue from red copper (R) (the user's 44)
+**Asked:** blue crystals, at least 2 g. *Bench: 1 g of copper dust; thin sulfuric acid; a dish; a burner; the cold bath; a funnel, a flask; a
+grain of blue crystals.*
+**First:** copper into the acid. Nothing, as in 62.
+**Then:** the acid will not take copper as it is. Something must change the copper first, and the bench has only the fire.
+**Solved:** the copper on the dish, over the burner. The red dust turns black: copper burnt in air. Black into warm acid: it goes, and the
+water turns blue. Boil down, cool, the grain (25): blue crystals.
+*Copper burnt in air is no longer a metal. Acid takes what it has become.*
 
-### 44. Red copper out of blue crystals (the user's)
+**Run:** only written. The engine needs copper to burn black in air (T-PUZ-10). Black copper powder into hot acid ran in iteration 2's 52.
+
+### 64. Red copper out of blue crystals (R) (the user's 44)
 **Asked:** at least 0.5 g of red copper metal. *Bench: 2.5 g of blue crystals mixed with 2 g of sand; water; a funnel, two flasks; a burner;
 the cold bath; 0.5 g of iron dust.*
-**First:** the crystals dissolve and the sand stays on the paper: a clear blue water. Now the copper. Cool it: nothing. Boil it down: blue
-crystals again, not red metal.
-**Then:** both give back what was dissolved, as it was dissolved. It has to be *changed*. In 43 iron went into the acid and copper would not.
+**First:** the crystals dissolve, and the sand stays on the paper: a clear blue water. Cool it: nothing. Boil it down: blue crystals again
+(63), not red metal.
+**Then:** both give back what was dissolved, as it was dissolved. It has to be *changed*. In 62 iron went into acid and copper would not.
 Which of them goes into water more willingly?
 **Solved:** the iron dust into the blue water. Red copper comes where the grey was, and the blue fades: 0.57 g of copper, and no iron left
 among it, for there was a little less iron than copper.
 *A metal that goes into water more willingly takes the place of one that goes less willingly.*
 
-**Run:** both (`a22`, `a23`: barium sulfate in sand's place; 0.53 g of copper after an hour, 0.57 g and no iron after three). Only written:
-boiling down. Real iron dust does this in minutes; the engine's is slow.
+**Run:** both (`a22`, `a23`, barium sulfate in sand's place: 0.57 g and no iron after three hours). Real iron dust does this in minutes; the
+engine's is slow.
 
-## A base brings metals out, acid takes them in
+**Section summary:** acid takes iron and not copper. Copper burnt black goes into acid as blue. A metal that goes in more willingly puts a less
+willing one back out.
 
-### 45. The blue out of the water
-**Asked:** clear, colourless water, and the blue handed in on paper. *Bench: a blue water, a funnel, two flasks, caustic soda, acid, the cold
-bath.*
-**First:** paper: the blue goes through. Cold: nothing. Acid: a little lighter, for it is thinner.
-**Then:** the blue has to become a solid that will not dissolve. In 37 and 38 a second clear water did that.
-**Solved:** caustic soda in: blue flakes. Filter: the water runs clear, the blue is on the paper. (Tip the flakes into acid, and the blue water is
-back.)
+## Bases bring metals out, acids take them back
+
+From here on, the bench has two tools for planning (P18, the user's 51 and 53):
+- **The notebook** keeps every reaction the player has seen, with its sign.
+- **The chart** has a row for each metal met so far. Each row shows at what pH that metal's solid lives and where it dissolves again. A new
+  metal's label says which row it is like.
+
+Both let the player work an idea out before trying it, instead of guessing.
+
+### 65. The blue out of the water (R)
+**Asked:** clear, colourless water, and the blue on the paper. *Bench: a blue water (from 63); a funnel, two flasks; caustic soda; acid; the
+cold bath.*
+**First:** paper: the blue goes through. Cold: nothing. Acid: a little paler, from being thinned.
+**Then:** the blue has to become a solid that will not dissolve. In 55 and 56 a second clear water did that.
+**Solved:** caustic soda in: blue flakes. Filter: the water runs clear, the blue is on the paper. Tip the flakes into acid, and the blue water is
+back.
 *A base takes metals out of water; acid puts them back.*
+
+The blue is lost here as flakes, where 64 lost it as copper metal: two ways to the same end.
 
 **Run:** both.
 
-### 46. Rust out of the blue
-**Asked:** blue water with no rust in it, and no less blue than before. *Bench: a brownish water with copper and iron in it, chalk, a jar of the
-blue flakes from 45, a funnel, a flask. No base.*
-**First:** chalk, which takes acid away and stops by itself (32). The rust falls, but all of the blue falls with it.
-**Then:** something gentle is right, but gentler than chalk. And add the very thing they want to keep pure? That idea has been right once
-(12), and once more (19).
-**Solved:** blue flakes in, too many of them. Rust falls, flakes go: the water turns pure blue. Filter off the rust and the spare flakes.
-*Rust falls out before blue does. The blue solid gives its place to the rust, and adds nothing foreign.*
+### 66. Make your own helper (R) (the user's 46)
+**Asked:** the copper still dissolved, all of it, with none of the iron, and no new salt in the water. *Bench: 50 mL of a brownish water with
+copper and iron in it; caustic soda; a funnel, two flasks; cups.*
+**First:** caustic soda slowly, watching the pH. Rust falls first, at pH 3, and they stop before the blue falls. The iron is gone, but the water's
+label now shows table salt: sodium came in with the base.
+**Then:** something must take the iron out without bringing anything in. In 65 a base took copper out as blue flakes. Flakes of its own
+copper, put back into this water, would bring in nothing but copper.
+**Solved:** 10 mL of the water into a cup, caustic soda, and filter off the mud: blue flakes with rust among them. Rinse the mud (9). Put it into
+the other 40 mL and stir. The rust stays solid, the blue flakes go into the water in place of the iron, and the water turns a clean blue.
+Filter: rust and the spare flakes on the paper.
+*To bring in nothing new, make the helper from what you already have.*
 
-**Run:** both. Only written: the last filtering.
+**Run:** only written. Iteration 2's 46 ran blue flakes into the brownish water; making the flakes from a sample is new.
 
-### 47. The white that vanishes
+### 67. The white that vanishes (R)
 **Asked:** the white solid from this clear water. *Bench: 50 mL of clear water with zinc in it, 50 mL of caustic soda, a small cup of acid, a
 funnel, a flask.*
-**First:** caustic soda, all of it, as with the blue. White flakes come up thick, and while it pours on, the flakes *go away* again. More base
-only makes it clearer.
-**Then:** it was there. So it is not that the base does not work: it worked, and then there was too much. If too much base took it, what gives
-it back?
-**Solved:** a little acid, slowly, and stop when the white is thickest. Or, next time, about a quarter of the base and stop. Filter.
+**First:** all of the caustic soda, as with the blue. White flakes come up thick, and while it pours on, they go away again.
+**Then:** it was there. So the base worked, and then there was too much. If too much base took it, what gives it back?
+**Solved:** a little acid, slowly, and stop when the white is thickest. Filter.
 *For some metals too much base is as bad as acid: their solid lives only in between.*
 
 **Run:** both.
 
-### 48. Rust and white
-**Asked:** the rust alone, then the white alone, each on its paper. *Bench: one water with iron and zinc in it; plenty of caustic soda; acid; two
-funnels, two flasks; the first dye.*
-**First:** base with care, as learned in 47. Both fall, and lie on the paper as one brown mud.
-**Then:** the paper can only part a solid from something dissolved. One of the two dissolves again in too much base. What was the mistake in 47
+### 68. Too much, on purpose (R)
+**Asked:** the rust alone, then the white alone, each on its own paper. *Bench: one water with iron and zinc in it; plenty of caustic soda; acid;
+two funnels, two flasks; the first dye.*
+**First:** base with care, as learned in 67. Both fall, and lie on the paper as one brown mud.
+**Then:** the paper can only part a solid from something dissolved. One of the two dissolves again in too much base. What was the mistake in 67
 is the tool here.
-**Solved:** all of the base. The rust stays and the white goes. Filter: 0.32 g of rust, all of it. Then acid into the clear water, a little
-at a time, until the white is thickest (0.37 of 0.40 g). Filter again.
-*Overdo it on purpose: too much base keeps the one and takes the other.*
+**Solved:** all of the base. The rust stays and the white goes. Filter: 0.32 g of rust. Acid into the clear water, a little at a time, until
+the white is thickest (0.37 of 0.40 g). Filter.
+*Overdo it on purpose: too much base keeps one and takes the other.*
 
 **Run:** both.
 
-### 49. The base that cannot go too far
-**Asked:** the brown and the white solid out of this water, at least 0.25 g of the white. *Bench: one water with iron and aluminium in it, a cup
-of caustic soda, a cup of ammonia; twice; a funnel, a flask.*
-**First:** caustic soda, stopping in time (47). But the rust turns everything brown: the white cannot be *seen* to come or to go. All of the
-base: 0.21 g of rust, and no white at all.
-**Then:** if they cannot see where to stop, they need a base that does not have to be stopped. Acids came strong and weak (34). Bases too?
-**Solved:** all of the ammonia. It smells, and it does not matter how much there is: the rust and 0.27 of 0.31 g of the white lie there.
-*Ammonia is a weak base: strong enough to bring metals out, too weak to take the white one back.*
+### 69. The base that cannot go too far (R) (simpler than iteration 2's 49)
+**Asked:** the white solid, at least 0.25 g, out of this water. *Bench: a water with aluminium in it, made brown by a little iron; a cup of
+caustic soda; a cup of ammonia; a funnel, a flask.*
+**First:** caustic soda, stopping in time (67). The brown hides the white: they cannot see when to stop. The white is gone again.
+**Then:** if they cannot see where to stop, they need a base that does not have to be stopped. Acids came strong and weak (50). The chart's
+aluminium row says its white dissolves only above pH 10.
+**Solved:** all of the ammonia. It smells, and it never goes above about pH 10: rust and white lie there, 0.27 g of the white.
+*Ammonia is a weak base: strong enough to bring metals out, too weak to take the white back.*
 
 **Run:** both.
 
-### 50. The base that leaves
-**Asked:** table salt with no sal ammoniac in it. *Bench: 3 g of table salt and 1 g of sal ammoniac as one white powder, water, a small cup
-of caustic soda, a burner, a funnel, the cold bath.*
+**Section summary:** a base brings metals out of water and acid puts them back. Some solids live only in between, so too much base can be a
+tool. A weak base cannot overshoot.
+
+## Gases that hurt, and the hood
+
+### 70. Boil it safely (I) (the user's 50)
+**Asked:** boil this ammonia water until it no longer smells, with the room's air and your own health kept above the line. *Bench: 30 mL of
+ammonia water; a burner; a fume hood; gloves, goggles, a mask.*
+**First:** boil it on the bench. The smell spreads, the room's air bar falls, and the person's health bar starts falling with it. Stopped
+before it gets serious: the bench resets.
+**Then:** the gas has to go somewhere that is not the room, and none of it may get into the person.
+**Solved:** gloves, goggles and the mask on. The cup into the hood, the hood on, and boil. The smell goes up the hood. Both bars stay green.
+*A gas that hurts is boiled in the hood, with gloves, goggles and a mask. Safety is part of the result.*
+
+The lines are tight on purpose: nothing to joke and play with (the user). The safety track is in `PUZZLES.md` §7.
+
+**Run:** only written. The lab has no health bars, hood or gear yet.
+
+### 71. The base that leaves (R)
+**Asked:** table salt with no sal ammoniac in it. *Bench: 3 g of table salt and 1 g of sal ammoniac as one white powder; water; a small cup of
+caustic soda; a burner; a funnel; the cold bath; the hood and the gear of 70.*
 **First:** everything that parted two salts before. Both dissolve. Neither comes out in the cold. Boiled dry, both are back.
-**Then:** sal ammoniac, NH₄Cl, is half ammonia (39). Ammonia smells: it gets out of the water by itself. A strong base should push the weak
-one out of its salt, as strong acid did with vinegar (36).
-**Solved:** dissolve the powder, add the caustic soda, and boil. The sharp smell goes off with the steam, then stops. Boil dry: 4 g of salt,
-more than there was, for the caustic soda's half and the sal ammoniac's half made salt too.
+**Then:** sal ammoniac, NH₄Cl, is half ammonia (58), and ammonia boils off (70). A strong base should push the weak one out of its salt, as
+strong acid did with vinegar (54).
+**Solved:** gear on, into the hood. Dissolve, add the caustic soda, and boil. The sharp smell goes up the hood, then stops. Boil dry: 4 g of
+salt, more than there was, for the caustic soda's half and the sal ammoniac's half made salt too.
 *A strong base pushes a weak one out, and a weak base that is a gas can be boiled away.*
 
 **Run:** both. Only written: that neither comes out in the cold.
 
-### 51. Rust and blue
-**Asked:** the rust alone on the paper, and the blue in the water. *Bench: one water with iron and copper in it, caustic soda, ammonia, a
-funnel, a flask.*
-**First:** all of the caustic soda, as in 48. Mud again: this base takes the white back, but not the blue. (Far stronger caustic soda would:
-the bench must not hold it.)
-**Then:** the other base. It left the white alone in 49. Nobody has asked what it does with blue.
-**Solved:** ammonia, plenty of it. Blue flakes come, and then go: the water turns a far deeper blue than it ever was. Filter: only rust stays.
-*Ammonia holds on to copper, and copper held so stays in the water.*
+### 72. Ammonia keeps the copper (R) (the user's 51)
+**Asked:** all of the iron on the paper as rust; all of the copper still dissolved, in the flask. *Bench: one water with iron and copper in it;
+caustic soda; ammonia; a funnel, a flask; the hood and gear.*
+**First:** all of the caustic soda, as in 68. Mud: this base takes the white back, but not the blue.
+**Then:** the other base. In 69 it left the white alone. The chart's copper row has a second line that the player has not seen yet: "in much
+ammonia, dissolved, deep blue".
+**Solved:** ammonia, plenty of it, in the hood. Blue flakes come, then go, and the water turns a far deeper blue than it ever was. Filter: only
+rust stays.
+*Ammonia holds on to copper, and copper held this way stays in the water.*
 
 **Run:** both.
 
-### 52. Blue water with no acid in it
-**Asked:** blue water, as deep as this acid can make it, with no acid left. *Bench: 60 mL of acid, 2 g of black copper powder, a burner,
-caustic soda, a funnel, a flask.*
-**First:** a little black into cold acid: almost nothing happens. Hot, it goes, and the water turns blue. But is acid left? To be sure they
-add caustic soda: blue flakes fall, and the blue they made is lost.
-**Then:** how does one use up *all* of the acid and add nothing else? 24 again, but this time what stops by itself is the thing they are
-dissolving.
-**Solved:** all of the black powder into the hot acid, far too much. Wait until no more goes. Filter hot or cold: 1.2 g of black stay on the
-paper, and the water is deep blue with next to no acid in it.
+### 73. Blue water with no acid in it (R)
+**Asked:** blue water, as deep as this acid can make it, with no acid left. *Bench: 60 mL of acid, 2 g of black copper powder, a burner, caustic
+soda, a funnel, a flask.*
+**First:** a little black into hot acid: it goes, and the water turns blue (63). But is acid left? Caustic soda to be sure: blue flakes fall,
+and the blue is lost.
+**Then:** how to use up all of the acid and add nothing else? As in 33, but this time what stops by itself is the thing they want dissolved.
+**Solved:** all of the black powder into the hot acid, far too much. Wait until no more goes. Filter: 1.2 g of black stay on the paper, and the
+water is deep blue, pH near 4.
 *To be rid of the last acid, give it more than it can eat of what you want in the water.*
 
 **Run:** both.
 
-### 53. Not that one
-**Asked:** the magnesium, clean, out of a powder of magnesium and aluminium. *Bench: 0.3 g of each, mixed, two portions; acid, caustic soda, a
-burner, a funnel, a flask.*
-**First:** acid, as in 43. The magnesium is gone and the aluminium lies there: the wrong one was kept.
-**Then:** as with the iodine (9), the liquid was wrong. The only other one is the base, and nobody has seen a base eat a metal. But this
-metal's white solid did go into caustic soda (49).
-**Solved:** the second portion into the caustic soda. Nothing much happens in the cold, so heat it. The aluminium fizzes away, and the
-magnesium stays, all of it. Filter.
+### 74. Red out of black (T)
+**Asked:** 0.4 g of clean red copper from a black powder. *Bench: 0.6 g of black copper powder, acid, a burner, iron dust, a funnel, two
+flasks.*
+**First:** black into hot acid, filter, then iron as in 64, plenty, to be sure. The copper comes down, but grey iron lies among it.
+**Solved:** black into hot acid until the water is blue. Filter. Iron dust, more than enough: copper comes down, and grey grains are left over.
+Acid: it eats the spare iron (62) and leaves the copper. Filter: about 0.45 g, pure.
+*Uses 62, 63 and 64. Choose a helper that can be got rid of afterwards, and get rid of it.*
+
+**Run:** with magnesium in iron's place (`a14`: 0.454 g, pure). Only written: with iron (T-PUZ-5).
+
+### 75. Not that one (R) (the user's 53)
+**Asked:** the magnesium, clean, out of a powder of magnesium and aluminium. *Bench: 0.3 g of each, mixed, two portions; acid; caustic soda; a
+burner; a funnel; a flask. The chart's aluminium row; magnesium's label says "like iron in acid".*
+**First:** acid, as in 62. The magnesium is gone and the aluminium lies there: the wrong one was kept.
+**Then:** as with the iodine (10), the liquid was wrong. The chart says aluminium's white dissolves in strong base (69), and magnesium's label
+does not. Would the metal go too?
+**Solved:** the second portion into the caustic soda, and heat it. The aluminium fizzes away and the magnesium stays. Filter.
 *A base eats metal too, and not the same ones.*
 
-**Run:** both.
-
----
-
-# The tests
-
-Nothing new in any of them. They need what was learned, in the right order and the right amount.
-
-### A. The swap (after 7; the user's own)
-**Asked:** salt lies in strong acid and chalk lies in water. Dissolve both.
-**First:** more stirring, more of the same liquid. Neither goes.
-**Solved:** filter both cups, each into its own flask. Now there are two solids and two free liquids. Salt into the water, chalk into the acid.
-Both clear.
-*Needs 4 and 7.*
+The idea is read off the chart, not guessed. The puzzle is in seeing that what is true of the white solid may be true of the metal.
 
 **Run:** both.
 
-### B. Save the salt (after 12)
-**Asked:** 6 g of table salt, 1 g of chalk and 1 g of saltpetre in one powder. Hand in the salt, solid. *Bench: thin acid, spare salt, a funnel,
-a flask.*
-**First:** the acid takes all three.
-**Solved:** stir spare salt into the acid until a rest stays, and filter. Powder in: the full acid takes the chalk and the saltpetre and refuses
-the salt. Filter: 5.6 of 6 g.
-*Needs 4, 7 and 12.*
-
-**Run:** both. Only written: the last filtering.
-
-### C. Both of them, solid and alone (after 22)
-**Asked:** 22 g of saltpetre and 10 g of table salt in one powder. Hand in 8 g or more of saltpetre and 5 g or more of salt, each pure.
-*Bench: 40 mL of water, a burner, the cold bath, a grain of saltpetre, two funnels, two flasks.*
-**First:** dissolve it and boil it dry: both are back, mixed.
-**Solved:**
-1. Heat until all of it is dissolved (65 °C). Cool, put in the grain, wait. Filter: 9.5 g of saltpetre, no salt in it.
-2. Now the part that is not obvious. Boil the water that came through until only about 10 mL are left. *Hot* water still has room for all of
-   the saltpetre, but not for the salt: it falls out while the cup boils.
-3. Filter it *hot*. 6.9 g of salt, no saltpetre in it.
-
-The saltpetre leaves in the cold and the salt in the heat, with the same paper.
-*Needs 16 to 20.*
-
-**Run:** both.
-
-### D. Four clear cups (after 29)
-**Asked:** acid, caustic soda, salt water and water, all clear and at different heights. Write each one's name on its second label. *Bench: the
-four cups, test tubes, crumbs of chalk, a dish, a burner. No dye.*
-**First:** a crumb in a little of each, in four tubes. It goes in one: the acid. The other three are all "not acid".
-**Solved:**
-1. The acid is found, as above.
-2. A little of the *acid just found* into each of the other three tubes. Where the crumb now goes, there was salt water or water. Where it still
-   lies: caustic soda.
-3. Two left. A few drops of each on the dish, boiled dry (20). A white crust: salt water. Nothing: water.
-
-*Needs 4, 20, 23 and 27. The aha is that a cup they have named becomes a tool.*
-
-**Run:** only written as a whole; its parts were run in 4, 20 and 27.
-
-### E. Everything back (after 37)
-**Asked:** 3 g of table salt, 1 g of chalk and 0.5 g of rust in one powder. Hand in all three, each solid and alone. *Bench: water, vinegar,
-strong acid, washing soda in water, a burner, three funnels, three flasks.*
-**First:** strong acid early: it takes chalk and rust together, and the soda then brings both down as one mud.
-**Solved:**
-1. Water, stir, filter. The salt went through. Keep that flask.
-2. The paper's powder into vinegar. The chalk goes, the rust stays. Filter: 0.50 g of rust.
-3. Washing soda into the vinegar water. White. Filter: 1.00 g of chalk.
-4. Boil the first flask dry: 2.75 g of salt.
-
-*Needs 6, 7, 20, 34 and 37. Each solid leaves by a different door.*
-
-**Run:** both.
-
-### F. Red out of black (after 52)
-**Asked:** 0.4 g of clean red copper from a black powder. *Bench: 0.6 g of black copper powder, acid, a burner, iron dust, a funnel, two flasks.*
-**First:** black into hot acid, filter, and then iron, as in 44, with plenty, to be sure. The copper comes down, but grey iron lies among it.
-A little less iron, and part of the copper stays in the water.
-**Solved:**
-1. Black powder into hot acid until the water is blue. Filter.
-2. Iron dust, more than enough. Copper comes down and the blue fades. Grey grains are left over.
-3. Acid. It eats the spare iron (43) and leaves the copper. Filter: about 0.45 g, pure.
-
-*Needs 43, 44 and 52. Choose a helper that can be got rid of afterwards, and get rid of it.*
-
-**Run:** with magnesium in iron's place, today: 0.454 g of copper, pure (`a14`). Only written: with iron, which needs T-PUZ-5; the last filtering.
-
-### G. Three metals in one water (the last test of acids and bases)
+### 76. Three metals in one water (T)
 **Asked:** one clear, coloured water holds iron, copper and aluminium. Hand in the brown, the blue and the white solid, each alone. *Bench:
-caustic soda, acid, ammonia, the first dye, two funnels, three flasks.*
-**First:** caustic soda with care: all three fall as one mud, and the paper cannot part it.
+caustic soda, acid, ammonia, the first dye, two funnels, three flasks, the hood and gear.*
+**First:** caustic soda with care: all three fall as one mud.
 **Solved:**
-1. *Too much* caustic soda, on purpose (48). The white goes into it, brown and blue stay. Filter.
-2. Acid into the clear water that came through, a little at a time, until it is neither sour nor sharp: the dye goes green. All of the white
-   is back, 0.23 g. A few drops too many and it starts to go. Filter.
-3. Brown and blue off the first paper, into acid. Both dissolve. Then plenty of ammonia (51): the brown falls, and the water turns deep blue.
-   Filter: 0.32 g of brown.
-4. The deep blue water: strong caustic soda pushes the weak base aside (50). Blue flakes, 0.29 g. Filter.
+1. Too much caustic soda, on purpose (68). The white goes in, brown and blue stay. Filter.
+2. Acid into the clear water, a little at a time, until the dye is green. All of the white is back, 0.23 g. Filter.
+3. Brown and blue off the paper into acid. Then plenty of ammonia (72): brown falls, the water turns deep blue. Filter: 0.32 g of brown.
+4. Strong caustic soda into the deep blue, which pushes the weak base aside (71). Blue flakes, 0.29 g.
 
-There is a second road: ammonia first, so that the blue goes through at once, then caustic soda for the white on the paper. (Not tried on the
-engine.)
+*Uses 65 to 72. Nothing is lost: all three come back whole.*
 
-*Needs 45 to 51. Nothing is lost: all three come back whole.*
+**Run:** both, in one go. Only written: the dye as the signal in step 2.
 
-**Run:** both, in one go. Only written: the dye as the signal in step 2 (the amount of acid was known), the last filtering, and the second road.
+### 77. Copper all the way round (S)
+**Asked:** take 1 g of copper dust all the way round and back, and hand in at least 0.9 g of red copper. *Bench: copper dust, sulfuric acid,
+caustic soda, iron dust, hydrochloric acid, a burner, a dish, funnels, flasks.*
+**Solved:** burn it black (63). Into acid: blue (63). Caustic soda: blue flakes (65). Filter, flakes into acid: blue again. Iron dust: red
+copper (64). Acid for the spare iron (74). Filter: 0.92 g.
+*Uses 63 to 74. The copper went through five forms and came home.*
+
+**Run:** only written.
+
+**Section summary:** a gas that hurts goes in the hood, with gloves, goggles and a mask. Ammonia holds copper in the water. To use up acid
+and bring nothing in, give it more than it can eat of what you want. Plan with the notebook and the chart.
 
 ---
 
@@ -797,63 +1109,99 @@ engine.)
 
 | Truth | Comes back in |
 |---|---|
-| Waiting parts what sinks (6) | 7, 8, 23 |
-| Fill a liquid with what you want to keep (12) | B, and as a wrong idea in 36 |
-| The very thing you want is what you add (12, 19) | 46, 52 |
-| A solid stops by itself, so add too much and filter (24) | 32, 46, 52 |
-| It was the wrong liquid, not the wrong idea (9) | 34, 53 |
-| Count the acid, not the water (25) | 34, 35 |
-| What warmed in one puzzle is a tool in the next (23) | 28 |
-| What went cold in one puzzle is a tool later (16) | 22 |
-| A mistake in one puzzle is the tool in another (47) | 48, G |
-| The strong pushes out the weak (36) | 50, G |
-| A salt is two halves, and its formula says which (39) | 40, 42, 50 |
-| A little of a cup tells about all of it (27) | D |
+| Liquids in layers can share a cup (2) | 31 |
+| Waiting parts what sinks (6) | 9, 31, 32, 33 |
+| Fill a liquid with what you want to keep (13) | 14, 59, and as a wrong idea in 54 |
+| A little of a cup tells about all of it (27) | 37, 38, 41, 53, 66 |
+| A change of state is a thermostat (16) | 29 |
+| What heat dissolved stays only while hot (23) | 28 |
+| Heat gives back, cold gives back (24, 26) | 28, 63 |
+| Spend the acid on purpose (33) | 42, 53, 73 |
+| Count the acid, not the water (34) | 52, 53 |
+| What warmed in one puzzle is a tool in the next (32) | 39 |
+| What went cold in one puzzle is a tool later (3, 21) | 30 |
+| Thin in steps (47) | 48 |
+| The wrong liquid, not the wrong idea (10) | 51, 75 |
+| A gas has weight (36) | 60 |
+| A mistake in one puzzle is the tool in another (67) | 68, 76 |
+| The strong pushes out the weak (54) | 71, 76 |
+| A salt is two halves, and its formula says which (58) | 59, 61, 71 |
+| Make the helper from what you have (66) | 73, 74 |
+
+Kinds, by count: 10 introductions, 56 riddles, 8 tests, 3 show-offs. Tests come at 8, 14, 28, 41, 51, 57, 74 and 76, and show-offs at 31, 42
+and 77, so no stretch of riddles goes more than a few puzzles without one.
 
 ---
 
-# Old numbers and new
+# Iteration 2's numbers and the new ones
 
-The user's comments of 2026-12-21 named the old numbers. Where each went, and what changed:
-
-| Old | New | What changed |
+| Iteration 2 | Now | What changed (the user's note) |
 |---|---|---|
-| — | 1, 2 | New: liquids that mix and do not, before oil is needed in 9 (the user's 7) |
-| 1 | 3 | Saltpetre beside the salt: two solids in one cup early (the user's 9) |
-| 2 | 4 | Unchanged |
-| 3 | — | Dropped: weight of a dissolved solid waits for a set on volume, density and weight (the user's 3) |
-| — | 5 | New: sand, what nothing dissolves (the user's 17) |
-| 4 | 6 | Replaced by the user's: chalk out of salt by dissolving and waiting |
-| 5 | 7 | Two cups, chalk and crumbs: one pours clear, one needs paper (the user's 5) |
-| 6 | — | Dropped: too like the new 6 (the user's 6) |
-| — | 8 | New: a wet solid holds its liquid; rinse it (the user's 5, "soaking") |
-| 7 | 9 | Oil met in 1 and 2, so only iodine is new |
-| 8 | 10 | The first cup half full |
-| 9, 10 | 11, 12 | Unchanged |
-| — | 13, 14, 15 | New: boil a cup empty and freeze a tube in a cold bath; a balloon catches steam; air swells (the user's 13 and 20) |
-| 11 | 16 | The player makes the rest; the cup's cold kept for 22 (the user's 11) |
-| 12 | 17 | The player makes both rests (the user's 12) |
-| 13 | 18 | The cold bath met in 13 |
-| 14 | 19 | The player makes the over-full water; one grain of each in two dishes (the user's 14) |
-| 15 | 20 | Recalls 13 |
-| — | 21, 22 | New: salt makes ice colder; saltpetre cools water as it dissolves (the user's 11) |
-| 16 | 23 | Replaced: chalk out of salt when the only liquid is acid; the base undoes it, and warms (the user's 16) |
-| 18 | 24 | Replaced: the player spends the acid on chalk themselves (the user's 18) |
-| 19 | 25 | The user's: two equal piles in two different cups, half the acid each |
-| 20 | 26 | The balloon met in 14 and 15 (the user's 20) |
-| 21 | 27 | The user's: three bases and three waters, sorted by test tubes |
-| 22 | 28 | The heat met in 23; temperature shown plainly (the user's 22) |
-| 23 | 29 | The equation, and that both are used up, shown (the user's 23) |
-| 24 | 30 | No cup to pick: blue, yellow, blue |
-| 25 | 31 | Four cups sorted, not one picked |
-| 26 | 32 | The truth is now "stops exactly", for "add too much" is 24's |
-| 27 to 29 | 33 to 35 | Names |
-| 30 | 36 | Replaced: the goal is the rust clean, not "keep it whole in acid" |
-| 31 | 37 | The player dissolves the chalk themselves, to clean it of sand |
-| 32, 34 to 36 | 38, 40 to 42 | Names; 42's card is now the labels' formulas |
-| 33 | 39 | With full names, the formulas are the clue |
-| 45 | 43 | Iron in place of magnesium (the user's 17) |
-| 17 | 44 | The user's: blue crystals with sand, dissolved by the player, then iron dust |
-| 37 to 44 | 45 to 52 | "Lye" is now caustic soda, a base |
-| 46 | 53 | "Lye" is now caustic soda |
-| A to G | A to G | Numbers; D without the bead; F with iron |
+| 1, 2 | 1, 2 | 1 is now the pouring introduction (the user's 2); 2 is the user's riddle with three cups (the user's 1) |
+| 3 | 3 | Amounts are half of 12's, as a clue (the user's 11); the cooling is shown |
+| 4 | 4 | The cup is full, so water is not needed; the first reaction's sign (the user's 4) |
+| 5 | 5 | Unchanged |
+| 6 | 6 | Unchanged |
+| 7 | 7 | A fine clay cloud that never settles, in place of crumbs (the user's 7) |
+| A | 8 | Spread among the puzzles |
+| 8 | 9 | Clean sand as the goal; a water tap and a small dish (the user's 8) |
+| 9 | 10 | Unchanged |
+| 10, 11 | 11, 12 | 12 points back to 3 (the user's 11) |
+| 12 | 13 | Pink rock salt as the target, white salt to fill the water (the user's 12) |
+| B | 14 | With the pink salt |
+| 13 | 15 | The two pauses in temperature are shown |
+| 14 | — | Dropped: steam in a balloon is unsafe (the user's 14) |
+| — | 16 | New: change of state holds temperature (the user's 15) |
+| — | 17 to 19 | New: the volume set: displacement, weight for size, floating (the user's 3 and 15) |
+| 15 | 20 | With a flask of water beside it: gas swells, liquid hardly (the user's 15) |
+| 16, 17 | 21, 22 | 22's cups clamped, each goal names its cup (the user's 17) |
+| — | 23 | New: filter it hot, before 28 (the user's C) |
+| 18 | 24 | Room temperature, full, grains at the bottom; mirrors 26 (the user's 18) |
+| 19 | 25 | Room temperature, no grain; no burner (the user's 19) |
+| 20 | 26 | Same bench as 24 (the user's 18 and 20) |
+| — | 27 | New: sampling by drops boiled dry, an easy sort (the user's 27) |
+| C | 28 | Spread among the puzzles |
+| 21, 22 | 29, 30 | 30 points to the cold seen in 3 and 21 (the user's 22) |
+| — | 31 | New show-off |
+| 23 | 32 | pH shown moving |
+| 24 | 33 | Framed as 32 without a base: two piles (the user's 24) |
+| 25 | 34 | 3 mL and 17 mL of acid over 30 and 170 mL (the user's 25) |
+| 26 | 35 | Chalk in place of baking soda; no steam to recall (the user's 26) |
+| — | 36 | New: a gas has weight (the user's 41, the opposite goal) |
+| — | 37 | New: sort acid from water with chalk (the user's 27) |
+| 27 | 38 | A three-way sort, chalk used two ways (the user's 27) |
+| 28, 29 | 39, 40 | 40 shows the coloured atoms first (the user's 42) |
+| D | 41 | Its constraints written (the user's D) |
+| — | 42 | New show-off |
+| 30 | 43 | pH shown beside the colour (the user's 30) |
+| 31 | 44 | Six cups, two of them bases: both dyes needed, the second deduced (the user's 31) |
+| — | 45 | New: the wrong dye and a drop of base (the user's idea in 31) |
+| — | 46, 47 | New: dilution and serial dilution (the user's 34) |
+| 32 | 48 | Thin the base: deliberate, not a coincidence (the user's 32) |
+| 33 | 49 | Constraints against trial and error (the user's 33) |
+| — | 50 | New: rust tells strong acid from weak (the user's 35) |
+| 34 | 51 | Now a test, since 50 comes first (the user's 34) |
+| 35 | 52 | Rust is known from 50 (the user's 35) |
+| — | 53 | New: measure a sample and scale up (the user's 35) |
+| 36 | 54 | Unchanged |
+| 37, 38 | 55, 56 | 56's goal is "99.99 % pure" (the user's 38) |
+| E | 57 | Spread among the puzzles |
+| 39 | 58 | Four salts from four bottles, products' formulas hidden (the user's 39) |
+| 42 | 59 | The crystals rinsed with saltpetre water (the user's 42) |
+| 41 | 60 | Three beakers, a goal by weight (the user's 41) |
+| 40 | 61 | After 60, so a salt reacting is not new (the user's 40) |
+| 43 | 62 | Unchanged |
+| — | 63 | New: blue crystals made from copper (the user's 44) |
+| 44 | 64 | Unchanged |
+| 45 | 65 | Notebook and chart from here (the user's 45, 51, 53) |
+| 46 | 66 | The helper made from a sample of the same water (the user's 46) |
+| 47, 48 | 67, 68 | Unchanged |
+| 49 | 69 | Simpler: one metal, one masking colour (the user's 49) |
+| — | 70 | New: boiling ammonia safely (the user's 50) |
+| 50 | 71 | In the hood |
+| 51 | 72 | The goal said plainly; the chart (the user's 51) |
+| 52 | 73 | Unchanged |
+| F | 74 | Spread among the puzzles |
+| 53 | 75 | Read off the chart, not guessed (the user's 53) |
+| G | 76 | Spread among the puzzles |
+| — | 77 | New show-off |

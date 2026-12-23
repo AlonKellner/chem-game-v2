@@ -440,6 +440,10 @@ numbers are the walkthroughs' since the rework of 2026-12-21.
 | T-PUZ-4 | **Sand.** No silicon dioxide in the tables: the commonest solid that dissolves in nothing on a bench. As a species with its density and grain sizes, inert to water, acids and bases at a bench's temperatures. **Open.** | S | — | **Needs it:** 5, 8, 37, 44 (barium sulfate stands in, but it is no everyday solid) |
 | T-PUZ-5 | **Iron dissolves in acid.** Iron dust in 0.4 M hydrochloric acid loses 0.1 % in half an hour (`a22.py`); really it fizzes away within minutes, giving hydrogen and iron(II) chloride. Pack is checking iron and zinc in acid against sources (R12). **Open.** | S-M | Pack's check | **Needs it:** 43, F (magnesium stands in, which loses the user's iron) |
 | T-PUZ-6 | **A wet solid holds its liquid.** Settled chalk keeps 0.12 mL of 40 mL (`a23.py`) and a filter's paper keeps none (R11); real settled sand holds about a third of its volume, and a filter cake as much. The pore liquid, with what is dissolved in it, going with the solid. **Open.** | M | T-LIQ-20 (a sediment as strata) | **Needs it:** 8 (rinsing). **Better:** every "pure" goal after a pour or a filter (6, 12, 23, 37) |
+| T-PUZ-7 | **Fine grains stay up.** Settling by grain size, so that fine clay clouds water for hours while chalk sinks in a minute (Stokes' law). **Open.** | S-M | T-LIQ-20 (sediments) | **Needs it:** 7 (iteration 3) |
+| T-PUZ-8 | **A colour inside a crystal.** Pink rock salt: sodium chloride carrying a trace of iron oxide that stays in the crystal in full salt water and is set free as specks when the crystal dissolves. **Open.** | S | — | **Needs it:** 13, 14 (iteration 3) |
+| T-PUZ-9 | **Metal lumps, and volume by the level they raise.** Aluminium, iron and lead as solid lumps; a lump in water raises its level by its own volume. **Open.** | S | T-Y1 (densities) | **Needs it:** 17, 18 (iteration 3) |
+| T-PUZ-10 | **Copper burns black in air.** Copper dust heated in air becomes copper(II) oxide, from measured rates. **Open.** | S-M | Pack's check | **Needs it:** 63, 77 (iteration 3) |
 
 ### T-LIC: licence
 

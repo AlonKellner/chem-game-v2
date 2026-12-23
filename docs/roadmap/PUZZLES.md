@@ -1,8 +1,9 @@
 # Puzzles that teach chemistry
 
-**Stage:** 677. **Status: reworked after the user's comments on 1 to 23 (2026-12-21), for their judgement:** 53 puzzles and seven tests,
-solved step by step in `PUZZLE_WALKTHROUGHS.md`, by the principles in §2. More chains, levels, how thousands are written and checked, and what
-other tracks must bring wait.
+**Stage:** 677. **Status: iteration 3 (2026-12-23), from the user's notes on every puzzle of iteration 2 (`Puzzle_Feedback.md`), for their
+judgement:** 77 puzzles of four kinds, solved step by step in `PUZZLE_WALKTHROUGHS.md`, by the principles in §2 (P1 to P19). §3, §4, §8 and §9
+still use iteration 2's numbers: they are renumbered once the user approves the set (the walkthrough's last table maps the numbers). More chains,
+levels, and how thousands are written and checked wait.
 Evidence: `research/R9_puzzles.md` (how puzzle games teach), `research/R11_elements_on_the_engine.md` and
 `research/R12_acids_and_bases_on_the_engine.md` and `research/R13_reworked_puzzles_on_the_engine.md` (each step tried).
 
@@ -85,6 +86,22 @@ written again by these. The number after each is the comment it comes from.
     about volumes, density and weight").
 12. **P12. A puzzle opens doors.** The best ones show a way of separating that nobody expects, and later puzzles build on it (4).
 13. **P13. No two alike.** Two puzzles whose solutions are the same steps are one puzzle (6).
+
+From the user's notes on iteration 2 (`Puzzle_Feedback.md`; the number is the note's):
+
+14. **P14. Four kinds, side by side.** Introductions, riddles, tests and show-offs, spread through the journey in balance. A test is part of
+    learning, not a final exam; a show-off is a treat that proves how far the player has come (Tests, first line and closing).
+15. **P15. No tasks.** Every item is a real puzzle; an introduction too holds a small riddle, and guides the hand where a control is new (1, 2).
+16. **P16. Every change of heat and every pH plain to see.** Dissolving, melting and reactions show heat given or taken as they happen; any
+    vessel not at room temperature shows its temperature, and any non-neutral liquid its pH, except a secret vessel, whose pH would say what
+    is in it (4, 22, 30). A reaction has a sign that opens to its equation and its heat (4).
+17. **P17. Show where the atoms go.** A reaction's sign colours each atom by where it came from, fading between the two views, so that a salt's
+    two halves are familiar before a puzzle needs them (42).
+18. **P18. Deliberate, never by trial.** A rule learned must be usable on a new material without pen and paper: the notebook of reactions seen,
+    the chart of what lives at which pH, numbers chosen to divide easily, samples to measure before committing (51, 53, 33).
+19. **P19. Lessons named, summed up and explained.** A section's name says its lesson; each section ends with a summary that stays open to
+    read, with a longer explanation for whoever wants it; hints are always there, and a mistake that ruins the bench offers its own hint; each
+    level has an optional walk-through (45).
 
 ## 3. The puzzles
 
@@ -234,7 +251,7 @@ Then in the design session, in order:
    actually ready" (§7).
 
 **Liked:** the theme, mixing and separating; old 1, 2, 8, 10 ("a really good puzzle, very well done"), 11, 13, 15, 23; old 9 and 14 as ideas.
-**Not judged yet:** old 24 to 46 (new 30 to 53) and tests B to G.
+**Judged since:** every puzzle and test of iteration 2 (2026-12-23, `Puzzle_Feedback.md`); praised above all: 10, 20, 21, 23, 28, 36, 37, 44, 47, 48 and tests C, D ("Those tests were really nice and interesting!").
 
 **Turned down, not to be brought back:** a set of unrelated effects; realms and gold rooms; one goal shared by every
 puzzle; "the mole" as a wall; picking one cup of two or three; a bench that starts in the middle of a process; "lye".
@@ -242,7 +259,25 @@ puzzle; "the mole" as a wall; picking one cup of two or three; a bench that star
 **Never answered** (the question that asked them was withdrawn with the first outline): how hard a level is locked,
 whether there is a story, what rewards a player beyond solving, who judges that it is fun.
 
+10. **The user's notes on iteration 2 (2026-12-23):** in `Puzzle_Feedback.md` as written, committed unchanged. How each was answered is in
+    the walkthrough's last table and in the inbox question that sent iteration 3.
+
 ## 7. For the session that builds this
+
+**What iteration 3 needs that the lab does not have** (beside the T-PUZ rows of `ROADMAP.md`):
+
+| Need | For | Whose |
+|---|---|---|
+| A water tap: endless water, from the bench | 9, 42 | lab (Pack) |
+| Fixed vessels: clamped, cannot be lifted | 22 | lab and screen (Pack, Screen) |
+| Heat given or taken shown as it happens (glow and arrow), temperature off room temperature, pH on non-neutral liquids, hidden in a secret vessel | everywhere (P16) | screen (Screen) |
+| A reaction's sign: equation, heat, atoms coloured by origin, fading between two views; a level may hide the products' formulas | 4 on; 40, 58 (P17) | screen (Screen) |
+| Section names, section summaries with longer explanations, hints, a hint offered after a ruining mistake, a level's walk-through | everywhere (P19) | screen and this track's content |
+| The notebook (reactions seen) and the chart (each metal's solid by pH) | 65 on (P18) | screen, content from this track |
+| Weight shown on the scales as it changes, gas leaving included | 18, 36, 53, 60 | screen (Screen) |
+| Safety: a person's health bar and a room's air bar, gloves, goggles, a mask, a fume hood; tight lines; a gas that harms is breathed only without the mask or outside the hood | 70, 71, 72, 76 | a new track, proposed to the Inbox (the user's 50), near Mishap's and the smells' |
+| Guidance of the hand in an introduction: pick up, hold over, hold the pour widget, the pour bars | 1 | screen (Screen) |
+
 
 **Agreed with Smooth (2026-12-21), a plan until the user picks a layout for the new screen:**
 - One goal line at an edge of the screen; its booknote holds the rules and the hints. A tutorial is the same element,
