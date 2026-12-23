@@ -1,4 +1,5 @@
 // the view's mapping, probes' readings, the readout, the editor's and the panel's paint (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
+#include "lab/actions.hpp"
 #include "lab/shock.hpp"
 #include "lab/scan.hpp"
 #include "ui_kinds.hpp"
@@ -106,7 +107,13 @@ auto Ui::Impl::covers() const -> std::vector<std::array<float, 4>> {
 	hides(notices_open, NOTICES);
 	hides(debug_shown(), DEBUG);
 	hides(draft.edit != Draft::None, EDITOR);
-	hides(panel, PANEL);
+	if (panel) { // (Stage 738: its header and its chips, the element in their ring seen)
+		const ChipRing ring = chip_ring();
+		hides(true, ring.head);
+		for (const auto &[name, r] : ring.chips) {
+			hides(true, r);
+		}
+	}
 	hides(menu && !(catalogue.empty() && journals_listed.empty()), menu_rect());
 	return out;
 }
@@ -1040,16 +1047,22 @@ auto Ui::Impl::paint_editor() -> void {
 }
 
 auto Ui::Impl::paint_panel() -> void {
-	const ItemView &source = view.items[static_cast<size_t>(from)];
-	rect_fill(PANEL, PANEL_FILL);
-	outline(PANEL, GLASS, 1);
-	text(PANEL.x + 30, PANEL.y + 40, source.id + " into " + id(to), INK, 22);
+	// (Stage 738, GAME_SPEC §13.3; the user's look, inbox request 354) the pair's chips held in space in a ring about the
+	// placed element: its header (what goes into what, the amount typed, the slider) over it, a chip for each thing the
+	// pair can do (lab::actions) about it, a thin line from each to it
+	const int a_at = pair_from(), b_at = pair_to();
+	const ItemView &source = view.items[static_cast<size_t>(a_at)];
+	const ChipRing ring = chip_ring();
+	const Rect p = ring.head;
+	for (const auto &[name, r] : ring.chips) {
+		line(r.cx(), r.cy(), ring.target.cx(), ring.target.cy(), rgba(60, 62, 66, 90), 1.5f);
+	}
+	rect_fill(p, PANEL_FILL);
+	outline(p, GLASS, 1);
+	text(p.x + 10, p.y + 26, source.id + " into " + id(b_at), INK, 17);
 	// the amount typed (Stage 50): what a pour or a tip aims at; by instruments, a hand's
 	const Rect field = amount_field();
 	const std::optional<double> asked = typed();
-	rect_fill(field, rgba(24, 24, 24));
-	outline(field, amount.empty() ? GRID : GUIDE, amount.empty() ? 1.0f : 2.0f);
-	text(field.x + 8, field.y + 23, amount.empty() ? (amount_in_ml() ? "type mL" : "type g") : amount + (amount_in_ml() ? " mL" : " g") + "_", amount.empty() ? DIM : INK, 16);
 	if (source.liquid_ml > 0.0) {
 		const Rect s = pour_slider();
 		const double shown = asked ? std::min(*asked, source.liquid_ml) / source.liquid_ml : pour_fraction;
@@ -1058,36 +1071,25 @@ auto Ui::Impl::paint_panel() -> void {
 		if (view.instruments) {
 			// (by instruments the vessel's liquid is what its marks say)
 			const double whole = source.read_ml.value_or(0.0);
-			text(s.x, s.y - 8, asked ? text_of("about %.1f mL, by hand", *asked) : whole > 0.0 ? text_of("about %.0f mL", whole * pour_fraction) + text_of(" of about %.0f mL", whole) : text_of("%.0f%% of its liquid", 100.0 * pour_fraction), DIM, 15);
+			text(s.x, s.y - 6, asked ? text_of("about %.1f mL, by hand", *asked) : whole > 0.0 ? text_of("about %.0f mL", whole * pour_fraction) + text_of(" of about %.0f mL", whole) : text_of("%.0f%% of its liquid", 100.0 * pour_fraction), DIM, 14);
 		} else {
-			text(s.x, s.y - 8, asked ? text_of("%.1f mL", *asked) + text_of(" of %.1f mL", source.liquid_ml) : text_of("%.1f mL of %.1f mL", source.liquid_ml * pour_fraction, source.liquid_ml), DIM, 15);
+			text(s.x, s.y - 6, asked ? text_of("%.1f mL", *asked) + text_of(" of %.1f mL", source.liquid_ml) : text_of("%.1f mL of %.1f mL", source.liquid_ml * pour_fraction, source.liquid_ml), DIM, 14);
 		}
-		button(pour_button(), pour_fraction >= 1.0 && !asked ? "pour it all" : "pour");
-		button(gentle_button(), "pour gently");
-	} else {
-		text(PANEL.x + 30, PANEL.y + 100, "no liquid in it", DIM, 15);
 	}
-	for (const auto &[species, r] : tip_buttons()) {
-		const std::optional<double> g = amount_in_ml() ? std::nullopt : typed();
-		const std::string what = species == "solid" && view.instruments ? "the solid" : "the " + species;
-		button(r, g ? text_of("tip %g g of ", *g) + what : "tip in " + what);
+	if (panel) { // (hovered: an amount is typed once they are pinned)
+		rect_fill(field, rgba(24, 24, 24));
+		outline(field, amount.empty() ? GRID : GUIDE, amount.empty() ? 1.0f : 2.0f);
+		text(field.x + 8, field.y + 21, amount.empty() ? (amount_in_ml() ? "type mL" : "type g") : amount + (amount_in_ml() ? " mL" : " g") + "_", amount.empty() ? DIM : INK, 15);
 	}
-	if (!guided() || asks_click("panel:invert")) {
-		button(invert_button(), "upside down, with a cap");
+	const std::vector<PairAction> acts = lab::actions(source, view.items[static_cast<size_t>(b_at)], view.instruments);
+	for (const auto &[name, r] : ring.chips) {
+		button(r, chip_words(name));
+		for (const PairAction &a : acts) {
+			if (a.name == name && !a.warn.empty()) {
+				outline(r, GUIDE, 2.0f); // (warned, never refused: its why where the pointer is, below)
+			}
+		}
 	}
-	if (has_mark(view.items[static_cast<size_t>(to)]) && !has_mark(source) && source.liquid_ml > 0.0) {
-		button(mark_button(), "to the mark");
-	}
-	if (could_stand()) {
-		button(stand_button(), "stand it in");
-	}
-	if (could_bridge()) {
-		button(bridge_button(), "salt bridge"); // (Stage 110)
-	}
-	if (could_join()) {
-		button(join_button(), view.items[static_cast<size_t>(to)].syringe ? "tube to it" : "on its mouth");
-	}
-	button(cancel_button(), "cancel");
 }
 
 } // namespace lab

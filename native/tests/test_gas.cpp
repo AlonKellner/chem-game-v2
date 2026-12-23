@@ -201,10 +201,11 @@ TEST_CASE("gas: malachite over a flame fills a balloon with its gases and the fl
 	// that condensed in the cool balloon: the air, and two per mole decomposed (Stage 64: and the carbon dioxide
 	// dissolved in that water, by Henry's law)
 	const double made = 2.0 * (decomposes - sim.world().amount(flask, builtin::malachite).mol());
+	const SpeciesId dissolved_oxygen = sim.world().species().find("oxygen_aq"); // (Stage 830: and the air's oxygen in it)
 	double condensed = 0.0;
 	for (const CellId c : { flask, balloon }) {
 		// (a hydrogen carbonate and its hydrogen ion are the carbon dioxide and the water they were made of)
-		condensed += sim.world().amount(c, builtin::water).mol() + sim.world().amount(c, builtin::carbon_dioxide_aq).mol() +
+		condensed += sim.world().amount(c, builtin::water).mol() + sim.world().amount(c, builtin::carbon_dioxide_aq).mol() + sim.world().amount(c, dissolved_oxygen).mol() +
 				2.0 * sim.world().amount(c, builtin::bicarbonate_ion).mol() + 2.0 * sim.world().amount(c, builtin::carbonate_ion).mol();
 	}
 	CHECK(gas_mol(sim.world(), flask) + gas_mol(sim.world(), balloon) + condensed == doctest::Approx(air + made).epsilon(1e-9));

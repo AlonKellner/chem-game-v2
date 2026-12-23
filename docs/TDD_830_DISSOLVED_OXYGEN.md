@@ -53,15 +53,16 @@ Every vessel with water under air now holds some 8 to 9 mg/L of it, so the state
 | `ethanol_rises` | 4 | step 3: Ten days, tube_b kPa | 101.447 → 101.341 | 1.1 |
 | `antacid` | 2 | step 15: Shut it, and read it, flask pH | 9.07224 → 9.08252 | 1.0 |
 
-- `syringes` runs one command more: its step 2, "It hardly moved", asks for the plunger above 49.9 mL, and the oxygen pressed into the water
-  comes out again one step after the hand lets go (101.94 kPa, then 101.69), so the step waits, where it passed at once. The pace record samples a
-  minute of each wait, so it holds six samples for five: 384 steps against 317, 78 against 62 at 100x; its most in one sample 66 against 65.
+- `syringes`: the plunger of the water let go is back to between 49.89 and 49.90 mL, the oxygen pressed into the water coming out a step later, and
+  its step 2, "It hardly moved", asked for 49.9: it waited once where it passed at once, 384 steps against the record's 317 (the same play 318). The user
+  (2026-12-23, inbox request 657): it asks for 49.85, its words, "back at 50 mL", as they were; no pace record moves. The number was changed after the count
+  was seen.
 - Steps, every experiment: 1,928,848 to 1,928,922 in all, over 1 % in two (`freezing_point` 2,484 to 2,513, `syringes` 393 to 398).
-- **A syringe of dry air, held by single quanta** (found 2026-12-23, every `verify_golden` entry run on the runners: the commit gate picks some and
-  left this out). `charles` took 539 steps, 82 in its dearest minute, against the record's 523 and 74 (531 and 78 without oxygen). The last 5 quanta of
-  dew in its syringe left one at a time (4 > 3 > 2 > 1), and the guide held a cell to its temperature's limit where its matter had changed at all.
-  It now asks for a change past `GUIDE_QUANTA` (1,000, 1e-9 mol), the least it counts of any amount: 523 and 74; at 100x 133 and 32, the record's 180 and
-  40. No ceiling raised. (First taken for a knife's edge: nudging the bath by 0.01 to 0.2 C moved nothing. It was not.)
+- **`charles` is a little over its pace record** (found 2026-12-23, every `verify_golden` entry run on the runners: the commit gate had left it out): 539
+  steps, 82 in its dearest minute, the record 523 and 74 (531 and 78 without oxygen); at 100x 159 and 45, the record 180 and 40. The last 5 quanta of
+  dew in its syringe leave one at a time, and the guide holds a cell to its temperature's limit where its matter changed at all. Tried and taken out:
+  counting only a change past `GUIDE_QUANTA`. It gave the record's 523 and 74, but a syringe let go (`knobs W1`) then stood at 99.967 mL and not 100:
+  those quanta keep its steps short enough to be right.
 - **The session `pressure` takes twice the steps**: 1,472 to 3,099, in its last wait alone (868 to 2,496). (This line said 3,261 to 3,085: two of this
   stage's own versions, not before and after.) Its bottle bursts at 130 °C, and the 197 g of water that lies there holds a bubble of its boil. Of steam alone
   the bubble went at once; with some 50 µmol of oxygen in it it shrinks as the water cools from 100 to 89 °C, its steam changing by more than its share a step,
@@ -74,7 +75,7 @@ Every vessel with water under air now holds some 8 to 9 mg/L of it, so the state
 
 - **A bubble under water is not at rest in air** (`capillary: a tube of air lying under water`, found 2026-12-23: the commit gate had left it out). In 300
   steps one quantum of the bubble's oxygen dissolves and water enters at both mouths for the 2.4e-5 uL it leaves: 18 crossings, the limit 6. Under nitrogen
-  alone 4. The test is held under nitrogen, its limits as they were; in air all but that count is held, and the count is printed.
+  alone 4. The test is held under nitrogen, its limits as they were (the user, the same request); in air all but that count is held, and the count is printed.
 
 ## 3. Next
 

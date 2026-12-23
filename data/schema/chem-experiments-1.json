@@ -343,6 +343,10 @@
             "capped": {
               "description": "(Stage 79) a syringe's nozzle capped; (Stage 101) a bell jar's stopcock shut",
               "type": "boolean"
+            },
+            "membrane": {
+              "description": "(Stage 900) a membrane tied over its mouth, by its name (data/walls.json's membranes): stood in another's liquid, its mouth there",
+              "type": "string"
             }
           },
           "required": [
@@ -1544,6 +1548,10 @@
         "divider": {
           "description": "(Stage 112) a porous divider between them",
           "type": "boolean"
+        },
+        "membrane": {
+          "description": "(Stage 785) a membrane between them, by its name (data/walls.json's membranes): held apart, water crossing by its potential",
+          "type": "string"
         },
         "held": {
           "description": "held apart (not one again once alike)",
@@ -2954,11 +2962,56 @@
             "on": {
               "description": "set down or lifted",
               "type": "boolean"
+            },
+            "membrane": {
+              "description": "(Stage 785) a membrane in its place, by its name (data/walls.json's membranes)",
+              "type": "string"
             }
           },
           "required": [
             "do",
             "vessel"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "tie",
+          "properties": {
+            "do": {
+              "const": "tie"
+            },
+            "item": {
+              "description": "(Stage 900) the vessel a membrane is tied over the mouth of, before it is stood in another",
+              "type": "string"
+            },
+            "membrane": {
+              "description": "the membrane, by its name (data/walls.json's membranes)",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "item",
+            "membrane"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "untie",
+          "properties": {
+            "do": {
+              "const": "untie"
+            },
+            "item": {
+              "description": "(Stage 900) the vessel its membrane is taken off, standing in nothing",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "item"
           ],
           "additionalProperties": false
         },
@@ -3239,6 +3292,10 @@
             "in": {
               "description": "the vessel it stands in",
               "type": "string"
+            },
+            "at_mm": {
+              "description": "(Stage 900) held this far over the other's floor (a tied vessel 10 mm unless said; at most half a centimetre under its brim) [mm]",
+              "type": "number"
             }
           },
           "required": [
