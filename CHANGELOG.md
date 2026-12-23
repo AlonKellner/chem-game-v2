@@ -29,6 +29,55 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1030.0 (2026-12-23, Stage 1030; a Godot run with no player plays no sound)
+
+- `docs/TDD_1030_HIDDEN_RUNS_SILENT.md`. Tooling only: no behaviour of the lab and no record moves.
+- Every run under `tools/slots.py gpu` starts Godot with `--audio-driver Dummy`, as its window is hidden: no sound on the
+  speakers (`GPU_AUDIO=1` or `GPU_WINDOW=1`: heard); `make run` keeps its sound.
+
+## 0.1022.2 (2026-12-23, Stage 1015; a gate run an ask cites is checked)
+
+- `docs/TDD_1015_CITED_RUNS_CHECKED.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make ask` reads every CI run the ask cites and writes into it what each reached (the golden comparison finished,
+  shards failed, or stopped before any golden); a sign-off citing one that compared no golden is refused (RUNS_SAID=1:
+  asked anyway, said).
+
+## 0.1022.1 (2026-12-23, Stage 1012; the early run cancelled once the moved tip's run has planned)
+
+- `docs/TDD_1012_EARLY_RUN_ENDS_AT_THE_PLAN.md`. Tooling only: no behaviour of the lab and no record moves.
+- Once a moved tip's run has planned (Stage 1010), its early run is cancelled: its runners go to the moved run's shards.
+
+## 0.1022.0 (2026-12-23, Stage 1022; main's own failures, found by a train's search, are owned)
+
+- `docs/TDD_1022_MAINS_OWN_FAILURES_OWNED.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make errors` reads `land/main_fails.jsonl` (Stage 1021): each entry that fails on main alone is an error with an owner,
+  open until it is closed by hand, and opened again by a later failure.
+
+## 0.1021.1 (2026-12-23, Stage 1017; the ledger tells failures from waits, and how fast it closes them)
+
+- `docs/TDD_1017_FAILURES_AND_WAITS.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make errors` counts failures and waits apart, says what was opened and closed in six hours, lists first what holds the
+  most landings, and sends a failure twelve hours old to the Inbox with a proposal instead of asking its owner again.
+
+## 0.1021.0 (2026-12-23, Stage 1021; main probed before the first merge is blamed)
+
+- `docs/TDD_1021_MAIN_PROBED_BEFORE_THE_FIRST_MERGE_IS_BLAMED.md`. Tooling only: no behaviour of the lab and no record moves.
+- A failed train's search that ends at its first merge runs main alone first: a failure main has too is main's, told,
+  and no branch is left out for it.
+
+## 0.1010.1 (2026-12-23, Stage 1001; a sign-off is asked complete)
+
+- `docs/TDD_1001_ASKS_COME_COMPLETE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make ask` (a sign-off) refuses a behaviour stage whose every short experiment's pace was not held on what is asked
+  (`make pace-hold`, stamped), and a screen stage without a test at a person's pace that its branch adds or changes;
+  `INCOMPLETE='why'` asks anyway, said in the request.
+
+## 0.1010.0 (2026-12-23, Stage 1010; a train's tip moved by its records is pushed at once, starting from the early run's passes)
+
+- `docs/TDD_1010_MOVED_TIP_AT_ONCE.md`. Tooling only: no behaviour of the lab and no record moves.
+- A game train's tip that its records moved is pushed at once to land/train-moved*, beside its early run. Its plan
+  starts from what that run's shards have finished (`ci.py early-results`), with no 20-25 minute wait for its end.
+
 ## 0.1009.10 (2026-12-23, Stage 966; the black card in the alkaline earths' supplies)
 
 - `docs/TDD_966_CARD_IN_ALKALINE_EARTHS.md`. The alkaline earths' cabinet holds a black card, and its hydroxide card says to
