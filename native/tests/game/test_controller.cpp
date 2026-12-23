@@ -244,7 +244,10 @@ TEST_CASE("controller: what it controls changed by a pour (its contents' mass do
 	tried(*l);
 	const lab::Part first = item(l->view(), "controller1").part;
 	REQUIRE(first.tuned);
-	REQUIRE(l->advance(60 * 900, why));
+	for (int m = 0; m < 30; ++m) {
+		REQUIRE(l->advance(60 * 30, why));
+		MESSAGE("PROBECTL " << (m + 1) * 30 << " s: flask " << item(l->view(), "flask").celsius << " C, level " << item(l->view(), "controller1").part.level);
+	}
 	CHECK(std::fabs(item(l->view(), "flask").celsius - 60.0) < 1.0);
 	const lab::LabView before = l->view();
 	const int tuned_before = static_cast<int>(std::count_if(before.notices.begin(), before.notices.end(), [](const lab::Notice &n) { return n.says.find("controller1 tuned") != std::string::npos; }));
