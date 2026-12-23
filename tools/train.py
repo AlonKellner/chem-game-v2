@@ -433,6 +433,23 @@ def in_lane(items, which, lane_of=None):
     return [e for e in items if lane_of(e) == kind_of(which)]  # (Stage 743: a second lane takes its kind's)
 
 
+def taken_out(b, who, why, riding=None):
+    """(Stage 987; Chem, 2026-12-23 15:55: 827 queued on one answer of the inbox, to wait on a later one, and no command
+    took it out) Queued branch B out of the queue, said in the log and its state ("stopped", train_hint WHY): the text
+    said, or None where it is not queued. RIDING (the branches of the trains being made, lane_elsewhere's): one there
+    stays in its train, which leaves it out only by its own verdict; it is out of the queue for any after it."""
+    riding = {x for w in LANES for x in (lane_elsewhere(w) or [])} if riding is None else set(riding)
+    with Queue() as q:
+        if b not in [it["branch"] for it in q.items]:
+            return None
+        q.items = dequeued(q.items, {b})
+    outcome(b, "stopped", train_hint=f"taken out of the queue by {who}: {why}; queued again by its land")
+    said = f"{b}: taken out of the queue by {who}: {why}" + (
+        " (it rides a train being made now: that train still carries it)" if b in riding else "")
+    log(said)
+    return said
+
+
 def dequeued(items, branches):
     return [it for it in items if it["branch"] not in branches]
 
@@ -5131,6 +5148,7 @@ def self_tests():
     self_test_887()
     self_test_904()
     self_test_979()
+    self_test_987()
     self_test_981()
     self_test_976()
     self_test_972()
@@ -6124,6 +6142,30 @@ def self_test_981():
             assert open(os.path.join(d, ".main-tool-built")).read().strip() == "K1"
         finally:
             L.git, L.out, globals()["log"] = saved
+
+
+def self_test_987():
+    """(Stage 987) A queued branch taken out: out of the queue, its state stopped with the why; one not queued: None."""
+    saved = (globals()["Queue"], globals()["outcome"], globals()["log"])
+    items = [{"branch": "stage-827"}, {"branch": "stage-939"}]
+    states, said = {}, []
+
+    class Q:
+        def __enter__(self):
+            self.items = list(items)
+            return self
+
+        def __exit__(self, *a):
+            items[:] = self.items
+            return False
+    try:
+        globals().update(Queue=Q, outcome=lambda b, t, **k: states.__setitem__(b, (t, k)), log=said.append)
+        got = taken_out("stage-939", "Chem", "waits for 986", riding=["stage-827", "stage-939"])
+        assert items == [{"branch": "stage-827"}] and states["stage-939"][0] == "stopped", (items, states)
+        assert "Chem: waits for 986" in states["stage-939"][1]["train_hint"] and "still carries it" in got, got
+        assert taken_out("stage-1", "x", "y", riding=[]) is None and "stage-1" not in states
+    finally:
+        globals().update(Queue=saved[0], outcome=saved[1], log=saved[2])
 
 
 def self_test_979():
@@ -7738,6 +7780,10 @@ def main(argv):
         print(f"train: main's known failures said by hand: {', '.join(sorted(got)) or 'none'} "
               f"(held {KNOWN_MOST_H:g} h from when said; the conductor reads them at each gate)")
         return 0
+    if argv[:1] == ["out"] and len(argv) == 4:  # (Stage 987) BRANCH WHO WHY
+        said = taken_out(argv[1], argv[2], argv[3])
+        print(f"train: {said}" if said else f"train: {argv[1]} is not queued")
+        return 0 if said else 1
     if argv[:1] == ["priority"] and len(argv) == 3 and re.fullmatch(r"-?\d+", argv[2]):  # (Stage 371)
         place = prioritised(argv[1], argv[2])
         print(f"train: {argv[1]} " + (f"at priority {int(argv[2])}, {place} in the queue: the highest priority queued "
