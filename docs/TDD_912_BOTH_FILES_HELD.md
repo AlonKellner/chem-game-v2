@@ -15,4 +15,10 @@ theirs, and one was listed for the user.
 | 1 | digests the same: the readings are compared too; other than the run's, the record is not the same (3 within their resolution, 1 beyond), and says that its readings are another build's | test_verify.cpp, the golden record's case |
 | 2 | `--record` writes such a record right without an approval: the digests say that the lab's outcome is the record's | by hand (below) |
 
-FOUND
+## Found
+
+- Main's 100 golden records under this check (run 51262964171, 120 entries, all run): every one passes. heating_curve's was the
+  only wrong one, and it was made again on main at 05:13 (43c84f6da).
+- That record as it stood (today's digests, the readings of 714's land): `verify --check` fails, "its digests are this run's and its
+  readings another build's ... 277 readings moved, the most by 275 of its resolution" (the 275 listed against Stage 800);
+  `verify --record` writes it right without an approval, byte for byte main's.
