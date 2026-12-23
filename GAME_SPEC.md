@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.994.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1010.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -2698,6 +2698,8 @@ at PHREEQC's measured constant: 0.1 mol/kg of the acid holds 0.073 mol/kg of bis
 - **The indicators** are weak acids whose forms absorb as measured (their spectra read from published plots):
   phenolphthalein colourless to pH 8, pink above 9.5; bromothymol blue yellow, green near 7, blue; methyl red red to
   yellow about 5. Each is a trace beside what it reads, and in pure water a trace of it is itself the acid.
+- **Bromine and chlorine water** (Stage 898, `docs/TDD_898_BROMINE_AND_CHLORINE_WATER.md`): each dissolves by Henry's law and reacts with water to HOX, H⁺ and X⁻; bromine binds bromide as Br₃⁻
+  and Br₅⁻; chlorine displaces bromine, and bromine iodine. Fast equilibria by the NBS tables, coloured by measured spectra.
 - **A salt dissolves at transport's pace and saturates its solution at its measured solubility** (NaCl 6.16 mol/kg,
   KCl 4.77, NaHCO₃ 1.22, the decahydrate 2.79, KHP 0.558 at 25 C).
 - **H⁺'s heat capacity** is on the ions' footing (−216.35 J/K mol, the shift every ion's has from NBS's): water's
@@ -6389,6 +6391,13 @@ cabinet, unlimited). Items:
   - It changes nothing in the world: it carries no heat (§20 `rack_carries_no_heat`), and what it holds stands on the
     bench (its foot plate is not under it). It is in the report (each place and what it holds) and saved; its places
     are digested (what holds what is the lab's state).
+- **black card** (Stage 945; `docs/TDD_945_BLACK_CARD.md`; the inbox, question 609 A): a black matte card on a foot,
+  `black_card` in the supplies, with six places before it as a rack has (`load {black_card, item, place?}`, `unload`,
+  held and let go by the rack's rules; a tube up to the rack's hole across). It is 6 squares wide and 5 tall (20.4 by
+  17 cm, a test tube's height). **The card is a body of the optical pass**: an opaque slab of the surface `black_card`
+  (a flat black paint's measured reflectance, 0.047: `docs/DATA_SOURCES.md` "A black card") behind what stands before
+  it (a depth farther from the eye than its tubes' axes, and given to the scene before them), its foot's rail under
+  them. So a faint white precipitate in a tube on it shows against black. Nothing is painted on the room's wall.
 - **centrifuge** (Stage 468, T-SEP-3; `docs/TDD_468_BENCH_CENTRIFUGE.md`): a bench centrifuge, a Hettich ROTOFIX 32 A
   with its swing-out rotor 1619 (`data/centrifuges.json`, from the maker's operating instructions and data sheet: six
   places for 15 and 50 mL conical tubes, 500 to 4000 rpm in steps of 100, 2701 × g at its tubes' tip, 151 mm from
@@ -9878,7 +9887,14 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
   never sped up); each vessel's rates move to the frame's over 0.1 s, so nothing heard changes at once (SM1's rule for
   the picture); paused, the sound glides to silence as the picture stands.
 - **Placed by the bench**: each vessel panned by its footprint's middle, the bench's left end to its right, at equal
-  power. The listener 0.5 m from the bench; 0.1 Pa written as full scale at full volume.
+  power. The listener 0.5 m from the bench; 0.1 Pa written as full scale at full volume. (Stage 948) On the screen,
+  heard by two ears instead (below).
+- **Two ears at the cursor** (Stage 948, `docs/TDD_948_TWO_EARS.md`): the listener stands in the room 2 m in front of the
+  bench, at the cursor's place across it and its height (the bench's middle while the cursor is off it), its ears
+  0.15 m apart. Each source (a vessel by its footprint's middle; a burner under a vessel by that vessel's) is heard by
+  each ear at its own distance (pressure as 0.5 m over it), late by its distance over the speed of sound, the far ear
+  shadowed by a sphere's head (Brown and Duda); the room's reverberation 0.6 s behind it all. Moving the cursor moves
+  the ears, gliding, never a step; nothing sounding, the room dies to exact silence (AU1).
 - **The player's volume and mute**: one volume (chem-settings/1 `volume`, 0 to 1, default 0.5; its gain the square)
   stepped a tenth by the settings' − and +, and mute (`mute`; the settings' button, or **M** on the keyboard), both
   kept between runs; the gain moves to them over 0.03 s.
@@ -10434,6 +10450,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | The indicators' ionisation has no heat (none read) and phenolphthalein does not fade in strong base (Stage 64) | Their colours do not move with temperature; phenolphthalein in 1 mol/kg NaOH stays pink, where a real one fades over minutes |
 | The salts grow at copper sulfate's pentahydrate's rate (Stage 64, a stand-in); sodium acetate's trihydrate and the phosphates' hydrates are not in the tables | A solution boiled down or cooled crystallises them at a rate no measurement gave; saturated sodium acetate comes out anhydrous |
 | Ammonia and carbon dioxide at Henry's equilibrium with the gas in their cell (Stage 64) | An open vessel's headspace trades with the room at its mouth (Stage 50); what is dissolved meets the headspace at once, where a real surface takes minutes |
+| Bromine's and chlorine's reactions in water are at their balance at once, and there is no liquid bromine; BrCl, Cl3-, chlorate and bromate, and the light that slowly turns chlorine water to acid and oxygen, are left out (Stage 898) | Chlorine takes a few hundredths of a second to react with water at 25 C, longer in the cold; bromine past its solubility, 34 g/L, stays dissolved here; bleach kept hot, or bromine in base, would go on to chlorate and bromate; bromine's solubility in 1 mol/L of bromide is 8 % low |
 | Copper's hydrolysis to CuOH⁺ alone (Stage 63); no dimer Cu₂(OH)₂²⁺; one basic copper sulfate, brochantite (Stage 256) | 0.5 mol/kg copper sulfate reads pH 4.8, a real one about 4. The dimer, at MINTEQ's constant with no interaction parameters, held most of the copper in a solution boiled down, so it is left out. Brochantite, Cu₄SO₄(OH)₆ (Stage 256), grows only on crystals of its own, which a solution dried out gives it: a solution with too little base gives the hydroxide, where a real one gives the basic salt; antlerite and the other basic salts are not in the tables |
 | Past an ionic strength of 20 mol/kg the equilibria among dissolved species alone stand (Stage 63); no reaction takes a solution past it (Stage 85, Stage 256); at it, a solution's crystallizations are at their balance (Stage 256) | A solution boiled nearly dry gives up its salts as the tables' solids and its water leaves, a few passes a step, down to a film of picograms; a salt with no solid in the tables (lithium chloride) is boiled down to a syrup at that strength and no drier, heating on with its water held; a salt more soluble than that dissolves no further (ammonium nitrate above 12 °C: 20 mol/kg, a real one 24 at 20 °C) |
 | Copper hydroxide turns to oxide at the dry solid's rate, in water too (Stage 44) | In a strong base the real one dissolves as Cu(OH)₄²⁻ and comes back as the oxide in minutes; here a boiled suspension takes half an hour, as in water |
