@@ -7,7 +7,6 @@
 #include "lab/ui.hpp"
 
 #include <doctest/doctest.h>
-#include <fstream>
 #include <nlohmann/json.hpp>
 
 #include "pupil.hpp"
@@ -1910,22 +1909,4 @@ TEST_CASE("experiment divider: followed with its own gestures, free, it complete
 	Pupil p("data/benches/divider.json", "data/tutorials/divider.json", false);
 	pupil::follow_through(p, 600);
 	completed(p);
-}
-
-TEST_CASE("probe838 neutral (to be removed)") {
-	Pupil p("data/benches/neutralisation.json", "data/tutorials/neutralisation.json");
-	int frames = 0;
-	std::string why;
-	lab::follow_through(p, 120, why, nullptr, {}, [&](const lab::Lab &lab, int step, const std::string &title, int what) {
-		if (step == 4 && what == 0) {
-			std::ofstream("p838_save.json") << lab.save();
-		}
-		if (step < 3 || step > 4 || (what == 2 && ++frames % 30 != 0) || frames > 200) {
-			return;
-		}
-		const lab::ItemView v = p.item("beaker");
-		MESSAGE("P838 step " << step << " " << title << " what " << what << " C " << v.celsius << " acid " << p.mol("beaker", "sulfuric_acid_aq") << " naoh " << p.mol("beaker", "sodium_hydroxide_aq") << " na+ " << p.mol("beaker", "sodium_ion")
-							  << " oh- " << p.mol("beaker", "hydroxide_ion") << " h+ " << p.mol("beaker", "hydrogen_ion") << " base left " << p.mol("base", "sodium_hydroxide_aq") << " base na+ " << p.mol("base", "sodium_ion"));
-	});
-	MESSAGE("P838 why " << why);
 }
