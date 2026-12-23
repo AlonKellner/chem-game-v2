@@ -29,6 +29,55 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1050.2 (2026-12-23, Stage 1048; the cells-and-profiles rule written where every kernel session reads it)
+
+- `docs/TDD_1048_CELLS_AND_PROFILES.md`. No behaviour of the lab and no record moves.
+- GAME_SPEC §6 "Cells and profiles: one model, everywhere" and REDESIGN §3, in the user's words (2026-12-23): a cell is
+  its bounds, its whole numbers and a few-parameter profile of a known shape; a link carries the gradient; a cell splits
+  only where its shape cannot hold its state, by a measured test; no stored fine grid; no path special to a field.
+
+## 0.1050.1 (2026-12-23, Stage 1043; a branch is never behind one made on it; a held behind is said)
+
+- `docs/TDD_1043_NEVER_BEHIND_ITS_OWN.md`. Tooling only: no behaviour of the lab and no record moves.
+- The queue's "behind" never holds a branch behind one made on it (827 and 880 each waited for the other), and a
+  branch held behind is said in the log and by land-status.
+
+## 0.1050.0 (2026-12-23, Stage 1050; main_tool's diff no longer crashes pace-parts RECUT once main moved)
+
+- `docs/TDD_1050_MAIN_TOOL_DIFF.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make pace-parts RECUT=1` (and the train's measures on main's build) no longer die of a TypeError once main moved.
+
+## 0.1044.1 (2026-12-23, Stage 1013; the trains' waiting jobs get the runners first)
+
+- `docs/TDD_1013_TRAINS_FIRST.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch's gate, a remote run and main's gates and smooth walk hold their shards while a train's job waits for a runner,
+  10 minutes at most.
+
+## 0.1044.0 (2026-12-23, Stage 1044; branches that hold each other in the queue are an alarm)
+
+- `docs/TDD_1044_HOLDS_IN_A_CIRCLE.md`. Tooling only: no behaviour of the lab and no record moves.
+- Queued branches that wait for each other, at any depth and by any kinds of hold, are an error in `make errors` and an alarm
+  to the Inbox at the next `make`, with the branches, the holds between them and what ends it.
+
+## 0.1038.4 (2026-12-23, Stage 1036; a branch boarding on its records verdict has them made on the train's tip before CI)
+
+- `docs/TDD_1036_RECORDS_VERDICT_MARKED_AT_BOARDING.md`. Tooling only: no behaviour of the lab and no record moves.
+- The golden records a branch's own gate failed on (it boarded on 'records', Stage 757) are made on the train's tip
+  before its CI, not after a CI failure on them.
+
+## 0.1038.3 (2026-12-23, Stage 881; foam: a soap's foam on a boiling liquid, over its brim)
+
+- `docs/TDD_881_FOAM.md`. A soap (sodium dodecyl sulfate) in a boiling liquid holds its steam up as a foam: toward the
+  steam's flow times the foam's lifetime (Bikerman's foaminess; Thakore et al. 2021's half-life of 1 wt% SDS at 100 C,
+  as far as the soap reaches its CMC), collapsing at that rate; what passes the brim runs over as a boil-over, warned of
+  before it boils, near its brim and when it foams over; drawn white. No shipped experiment boils a soap: no record moves.
+
+## 0.1038.2 (2026-12-23, Stage 1005; the shared ccache gets room)
+
+- `docs/TDD_1005_CCACHE_ROOM.md`. Tooling only: no behaviour of the lab and no record moves.
+- The worktrees' shared ccache is 80G, not 40G (it was full, about 230 cleanups a day), and its size is set in its own
+  ccache.conf rather than on every compile's line.
+
 ## 0.1038.1 (2026-12-23, Stage 1006; a slimmer CLAUDE.md, the session rules in docs/SESSIONS.md)
 
 - `docs/TDD_1006_SLIM_CLAUDE_MD.md`. Docs only: no behaviour of the lab and no record moves.
