@@ -150,11 +150,6 @@ TEST_CASE("kept: through the play, kept beams are the beams traced afresh (O12),
 					++young;
 					continue;
 				}
-				if (x == 916 && y == 1012 && i >= 1950 && i <= 2030) { // (PROBE, not for landing)
-					MESSAGE("px frame " << i << " eye " << eye << " kept h " << h1[0] << "," << h1[1] << "," << h1[2] << "," << h1[3] << " p " << p1[0] << "," << p1[1] << "," << p1[2] << "," << p1[3] << " a " << a1[0] << "," << a1[1] << "," << a1[2] << "," << a1[3]
-							<< " | fresh h " << h2[0] << "," << h2[1] << "," << h2[2] << "," << h2[3] << " p " << p2[0] << "," << p2[1] << "," << p2[2] << "," << p2[3] << " a " << a2[0] << "," << a2[1] << "," << a2[2] << "," << a2[3]
-							<< " | kept rgb " << a[0] << "," << a[1] << "," << a[2] << " fresh rgb " << b[0] << "," << b[1] << "," << b[2]);
-				}
 				worst = std::max(worst, eye);
 				// (both settled: SETTLED_POINTS. Stage 518: no longer those young with as many points in both: one whose beam stood
 				// while a vessel was carried by took its points in other frames than one traced again at every move, so two draws
