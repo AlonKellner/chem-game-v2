@@ -3,6 +3,7 @@
 #include "chem/circuit.hpp"
 
 #include "chem/math.hpp"
+#include "chem/sim.hpp" // (Stage 697: the blend law, for BL1)
 #include "chem/thermo.hpp"
 
 #include <optional>
@@ -1309,7 +1310,8 @@ Violations check_V1(const SpeciesTable &table, const StepTrace &trace) {
 		const double excess = fill.gas + fill.condensed - room;
 		const double tolerance = static_cast<double>(table.species_count() + 1) * MOL_PER_QUANTUM * GAS_CONSTANT * thermal.temperature / meta.room + 1e-9 * meta.volume;
 		const bool starved = c < trace.starved.size() && trace.starved[c] != 0;
-		if ((excess > tolerance && !holds_over) || (excess < -tolerance && !starved)) {
+		// (Stage 768) a boiling cell's room its vapour takes (its swell) may stand empty of gas: what the swell spilled
+		if ((excess > tolerance && !holds_over) || (excess < -tolerance - (meta.sealed ? 0.0 : meta.swell) && !starved)) {
 			char buffer[200];
 			std::snprintf(buffer, sizeof buffer, "V1: step %lld: rigid cell %lld of %.6g m^3 is %s by %.6g m^3", static_cast<long long>(trace.step),
 					static_cast<long long>(c), meta.volume, excess > 0.0 ? "over-full" : "under-full", excess > 0.0 ? excess : -excess);
@@ -1417,7 +1419,7 @@ Violations check_V2(const SpeciesTable &table, const StepTrace &trace) {
 		// (Stage 88) a sealed cell's liquids at its own pressure: squeezed, they fit; its solids alone can be too much
 		const Fill fill = fill_of(table, trace.after.cells[c], volume_kelvin(table, trace, c), meta.sealed ? &meta : nullptr);
 		// (Stage 264) an open one's liquid may stand over its brim
-		const double holds = meta.volume + (meta.sealed ? 0.0 : meta.brim);
+		const double holds = meta.sealed ? meta.volume : std::max(meta.volume + meta.brim - meta.swell, 0.0); // (Stage 768: less its vapour's room)
 		if (fill.defined && fill.condensed > holds * (1.0 + 1e-12)) {
 			char buffer[200];
 			std::snprintf(buffer, sizeof buffer, "V2: step %lld: rigid cell %lld of %.6g m^3 holds %.6g m^3 of solids and liquids", static_cast<long long>(trace.step),
@@ -1626,7 +1628,7 @@ Violations check_L1(const SpeciesTable &table, const StepTrace &trace) {
 			}
 		}
 		// (Stage 264: an open top holds its brim's over the column's volume, as overflow() lets it)
-		const double holds = m.column_volume + (m.sealed ? 0.0 : m.brim);
+		const double holds = m.sealed ? m.column_volume : std::max(m.column_volume + m.brim - m.swell, 0.0); // (Stage 768)
 		if (m.column_volume > 0.0 && (m.volume > m.column_volume * (1.0 + 1e-12) || held > holds * (1.0 + 1e-9))) {
 			char buffer[240];
 			std::snprintf(buffer, sizeof buffer, "L1: step %lld: column %lld of %.6g m^3 has a top of %.6g m^3 and holds %.6g m^3 of solids and liquids", static_cast<long long>(trace.step),
@@ -2174,6 +2176,27 @@ Violations check_EM1(const SpeciesTable &, const StepTrace &trace) {
 			char buffer[240];
 			std::snprintf(buffer, sizeof buffer, "EM1: step %lld: cell %lld's drops are none: %.9g m, %.9g of their layer, packed %.9g m%s", static_cast<long long>(trace.step),
 					static_cast<long long>(c), m.drop, m.drops, m.grown, m.layer ? " (a layer)" : "");
+			out.push_back(buffer);
+		}
+	}
+	return out;
+}
+
+// (Stage 697) BL1: each stirred column's blend time is the law's for what it recorded, and no interface went further than it
+// lets in the step (a part in a billion over: rounding)
+Violations check_BL1(const SpeciesTable &, const StepTrace &trace) {
+	Violations out;
+	for (const Blended &b : trace.blended) {
+		if (out.size() >= MAX_MESSAGES) {
+			break;
+		}
+		const double theta = blend_seconds(b.watts, b.stirrer, b.width, b.density);
+		const double most = blend_share(trace.seconds, theta);
+		const bool timed = std::isinf(theta) ? std::isinf(b.seconds) : std::isfinite(b.seconds) && std::fabs(b.seconds - theta) <= 1e-12 * theta;
+		if (!(b.watts > 0.0) || !timed || !(b.share >= 0.0) || b.share > most * (1.0 + 1e-9) + 1e-15) {
+			char buffer[240];
+			std::snprintf(buffer, sizeof buffer, "BL1: step %lld: column %lld blended %.9g of the way to one in %.9g s, its time %.9g s (the law's %.9g s: at most %.9g)", static_cast<long long>(trace.step),
+					static_cast<long long>(b.top.index), b.share, trace.seconds, b.seconds, theta, most);
 			out.push_back(buffer);
 		}
 	}
@@ -3277,7 +3300,7 @@ Violations check_all(const SpeciesTable &table, const StepTrace &trace, std::spa
 			out.insert(out.end(), v.begin(), v.end());
 		}
 	}
-	for (const auto check : { check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_X3, check_X4, check_S1, check_V1, check_V3, check_V4, check_L1, check_L2, check_E1, check_N1, check_W1, check_W2, check_P2, check_P3, check_F1, check_Z1, check_SD2, check_EM1, check_SD3, check_Y1, check_U1, check_J1, check_J2, check_J3, check_J4, check_K0, check_WD1, check_BF1, check_BF2 }) {
+	for (const auto check : { check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_X3, check_X4, check_S1, check_V1, check_V3, check_V4, check_L1, check_L2, check_E1, check_N1, check_W1, check_W2, check_P2, check_P3, check_F1, check_Z1, check_SD2, check_EM1, check_BL1, check_SD3, check_Y1, check_U1, check_J1, check_J2, check_J3, check_J4, check_K0, check_WD1, check_BF1, check_BF2 }) {
 		Violations v = check(table, trace);
 		out.insert(out.end(), v.begin(), v.end());
 	}

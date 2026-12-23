@@ -1,9 +1,52 @@
 {
 	"format": "chem-bench/2",
-	"note": "The evaluation's validation case silver-chloride-in-ammonia-25c (docs/evaluation/cases.json): silver chloride in excess in aqueous ammonia of 1.991 mol/L total NH3 (Whitney and Melcher) at 25 C. 96.5 g of water and 0.2030 mol of ammonia (3.457 g) make 100 g of liquid; with the 0.0147 mol of AgCl that dissolves (2.1 g) about 0.102 L, so 0.2030 mol of NH3 is 1.99 mol/L total, bound or free. The AgCl is 0.06 mol (8.6 g), some four times what dissolves.",
-	"grid": [56, 30],
-	"room": { "celsius": 25.0, "air_mol": 1000 },
+	"note": "The evaluation's validation case silver-chloride-in-ammonia-25c (docs/evaluation/cases.json): silver chloride in excess shaken with aqueous ammonia of 1.991 mol/L total NH3 (Whitney and Melcher) at 25 C in a closed vessel. (Stage 858: the paper's procedure, nothing sized from its result) The ammonia made up first: 0.1991 mol of NH3 (3.391 g) in 96.609 g of water, 100.000 g, 0.1000 L at 1.00 g/mL: 1.991 mol/L. The AgCl a round excess, 10.0 g; the flask stoppered (the palette's stopper).",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 25.0,
+		"air_mol": 1000
+	},
 	"items": [
-		{ "id": "cell", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "conical_flask", "wall_g": 100, "celsius": 25.0, "at": [20, 21], "contents": { "water": { "g": 96.5 }, "ammonia_aq": { "mol": 0.2030 }, "silver_chloride": { "g": 8.6, "particles": 20000 } } }
+		{
+			"id": "cell",
+			"kind": "vessel",
+			"volume_ml": 250,
+			"wall": "glass",
+			"glassware": "conical_flask",
+			"wall_g": 100,
+			"celsius": 25.0,
+			"at": [
+				20,
+				21
+			],
+			"contents": {
+				"water": {
+					"g": 96.609
+				},
+				"ammonia_aq": {
+					"mol": 0.1991
+				},
+				"silver_chloride": {
+					"g": 10.0,
+					"particles": 20000
+				}
+			}
+		},
+		{
+			"id": "stopper",
+			"kind": "stopper",
+			"wall": "latex",
+			"wall_g": 8,
+			"hold_n": 30,
+			"loss": 0.1,
+			"at": [
+				30,
+				21
+			],
+			"label": "the flask's stopper"
+		}
 	]
 }

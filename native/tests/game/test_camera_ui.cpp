@@ -8,6 +8,8 @@
 
 #include <doctest/doctest.h>
 
+#include "reach.hpp"
+
 #include <cmath>
 #include <fstream>
 #include <set>
@@ -53,7 +55,7 @@ struct Hand {
 			frame();
 		}
 	}
-	void point(const std::string &what, float &px, float &py) { REQUIRE_MESSAGE(ui->locate(what, px, py), "not on the screen: " << what); }
+	void point(const std::string &what, float &px, float &py) { REQUIRE_MESSAGE(reach::locate(*ui, what, px, py), "not on the screen: " << what); }
 	void move_to(float tx, float ty, int frames = 30) {
 		const float sx = x, sy = y;
 		for (int f = 1; f <= frames; ++f) {
@@ -64,9 +66,11 @@ struct Hand {
 		}
 	}
 	void move_to(const std::string &what, int frames = 30) {
-		float tx = 0, ty = 0;
-		point(what, tx, ty);
-		move_to(tx, ty, frames);
+		std::vector<std::array<float, 2>> way; // (Stage 679: by a booknote, where it is in a shut panel)
+		REQUIRE_MESSAGE(reach::way_to(*ui, what, x, y, down, way), "not on the screen: " << what);
+		for (size_t k = 0; k < way.size(); ++k) {
+			move_to(way[k][0], way[k][1], k + 1 == way.size() ? frames : 10);
+		}
 	}
 	void press() {
 		down = true;
@@ -258,24 +262,26 @@ TEST_CASE("camera: the cabinet scrolls, a row a notch or by its bar, and every i
 	h.pause(0.3);
 	// every item on the screen is in a box 100 px square (as large as fits it); the last are below the fold
 	float x = 0, y = 0;
-	CHECK(h.ui->locate("item:flask", x, y));
+	CHECK(reach::locate(*h.ui, "item:flask", x, y));
 	CHECK(!h.ui->locate("item:plug6", x, y));
-	// the wheel over the cabinet: a row a notch
-	h.move_to(120.0f, 500.0f, 20);
+	// the wheel over the cabinet: a row a notch (Stage 679: Supplies opened by its booknote, the cabinet 124 px right)
+	h.move_to("booknote:supplies", 20);
+	h.move_to(244.0f, 330.0f, 10);
+	h.move_to(244.0f, 500.0f, 20);
 	for (int k = 0; k < 4; ++k) {
 		h.ui->zoom(h.x, h.y, 0.8f);
 		h.pause(0.2);
 	}
-	CHECK(h.ui->locate("item:plug6", x, y));
+	CHECK(reach::locate(*h.ui, "item:plug6", x, y));
 	CHECK(!h.ui->locate("item:flask", x, y));
 	// and back by the bar, dragged to its top, slowly
-	h.move_to(234.0f, 700.0f, 30);
+	h.move_to(358.0f, 700.0f, 30);
 	h.press();
-	h.move_to(234.0f, 100.0f, 60);
+	h.move_to(358.0f, 100.0f, 60);
 	h.release();
-	CHECK(h.ui->locate("item:flask", x, y));
+	CHECK(reach::locate(*h.ui, "item:flask", x, y));
 	// an item taken from the cabinet's lowest row after scrolling down to it
-	h.move_to(120.0f, 500.0f, 20);
+	h.move_to(244.0f, 500.0f, 20);
 	for (int k = 0; k < 4; ++k) {
 		h.ui->zoom(h.x, h.y, 0.8f);
 		h.pause(0.2);
@@ -300,10 +306,10 @@ TEST_CASE("cabinet: a script's hand scrolls to an item the cabinet holds out of 
 	float x = 0, y = 0;
 	REQUIRE(!h.ui->locate("item:plug6", x, y));
 	CHECK(lab::scroll_to(*h.ui, "item:plug6")); // (down to it)
-	CHECK(h.ui->locate("item:plug6", x, y));
+	CHECK(reach::locate(*h.ui, "item:plug6", x, y));
 	CHECK(!h.ui->locate("item:flask", x, y));
 	CHECK(lab::scroll_to(*h.ui, "item:flask")); // (and back up)
-	CHECK(h.ui->locate("item:flask", x, y));
+	CHECK(reach::locate(*h.ui, "item:flask", x, y));
 	CHECK(lab::scroll_to(*h.ui, "item:plug6"));
 	h.click("item:plug6");
 	h.click("square:5,5");

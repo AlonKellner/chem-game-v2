@@ -47,6 +47,10 @@
           "description": "(Stage 715) the sound muted (M on the keyboard)",
           "type": "boolean"
         },
+        "gas_aid": {
+          "description": "(Stage 706) an aid: each gas an open mouth sends tinted, by a colour named as an aid's, not its own",
+          "type": "boolean"
+        },
         "export_formats_off": {
           "description": "the export's formats turned off (a format added later is on)",
           "type": "array",

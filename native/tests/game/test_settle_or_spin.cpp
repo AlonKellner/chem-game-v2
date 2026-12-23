@@ -14,6 +14,7 @@
 
 #include "lab/lab.hpp"
 #include "lab/ui.hpp"
+#include "reach.hpp"
 
 namespace {
 
@@ -120,7 +121,7 @@ TEST_CASE("settle or spin: by hand at a person's pace on its own bench: base pou
 	auto ui = lab::Ui::open(text, why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	ui->whole_view();
-	const auto at = [&](const std::string &what, float &x, float &y) { REQUIRE_MESSAGE(ui->locate(what, x, y), "not on the screen: " << what); };
+	const auto at = [&](const std::string &what, float &x, float &y) { REQUIRE_MESSAGE(reach::locate(*ui, what, x, y), "not on the screen: " << what); };
 	const auto frames = [&](int n) {
 		for (int k = 0; k < n; ++k) {
 			ui->frame(1.0 / 30.0);
