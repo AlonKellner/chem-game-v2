@@ -235,7 +235,12 @@ KINDS = ("game", "tools")
 # again. A second lane stacks no train on its own; a branch is one lane's at a time (claim). 91 of the last 120 trains
 # rode alone: the second train beside is what each waited for.
 # (Stage 774) one lane a kind: a second lane's train split the 40 runners for one branch; its branches board the first's
-LAND_LANES = max(1, int(os.environ.get("LAND_LANES") or 1))
+# (Stage 848, docs/TDD_848_TWO_GAME_LANES.md; the inbox for the user, 2026-12-22 23:50: productive efficiency first; the
+# commit tier's first game train, f76fcb28d, took 93 runner-minutes for 10 stages, against 188 for 3 and 240 for 6 in
+# full) two lanes a kind again: the second game lane takes a train of the branches apart from the first's (765's
+# test), up to LAND_TRAIN_MOST, where it took one. LAND_LANES=1: one lane a kind, as 774
+LAND_LANES = max(1, int(os.environ.get("LAND_LANES") or 2))
+SECOND_BATCH = os.environ.get("LAND_SECOND_BATCH", "1")  # (Stage 848) 0: the second lane's oldest alone, as 743
 LANES = KINDS + tuple(f"{k}-{n}" for n in range(2, LAND_LANES + 1) for k in KINDS)
 
 
@@ -3636,9 +3641,14 @@ def conduct(args=None, restart=None, poll_s=None, lane_of=None, hand=None):
                     theirs = [e for e in items if e["branch"] in names]
                     try:
                         entries = apart_from(entries, theirs, main) if theirs else entries
+                        apart_known = True
                     except Exception as err:  # (a branch not to be read: the oldest, as before)
                         log(f"the {which} lane: what is apart not told ({err})")
-                entries = entries[:1]
+                        apart_known = False
+                    # (Stage 848) a train of those apart, the highest priority first, up to TRAIN_MOST
+                    entries = lane(entries) if SECOND_BATCH == "1" and apart_known else entries[:1]
+                else:
+                    entries = entries[:1]
             entries = [e for e in entries if e["branch"] in claim(which, [e["branch"] for e in entries])]
             if not entries:
                 continue
@@ -4865,7 +4875,7 @@ def self_test_774():
     assert [e["branch"] for e in lane(q)] == want[:TRAIN_MOST]
     assert lane([]) == [] and len(lane(q[:2])) == 2
     if not os.environ.get("LAND_LANES"):
-        assert LANES == KINDS, LANES
+        assert LANES == KINDS + ("game-2", "tools-2"), LANES  # (Stage 848: two lanes a kind)
 
 
 def self_test_841():
@@ -5229,9 +5239,9 @@ def self_test_743():
             globals().update(conduct_once=once, tools_print=lambda root=None: {}, STOP_RETRY_S=0, LAND_OWN_GATE="0")
             with contextlib.redirect_stdout(io.StringIO()):
                 assert conduct(poll_s=0.01, lane_of=lambda e: "game") == 0
-            # the first lane free: all three its train's; then stage-504 beside it alone, stage-505 after
+            # the first lane free: all three its train's; then (Stage 848) stage-504 and stage-505 beside it, one train
             assert order[0] == ("game", ["stage-501", "stage-502", "stage-503"]), order
-            assert order[1] == ("game-2", ["stage-504"]) and order[2][1] == ["stage-505"] and len(order) == 3, order
+            assert order[1] == ("game-2", ["stage-504", "stage-505"]) and len(order) == 2, order
             assert all(lane_elsewhere(w) is None for w in LANES) and not CLAIMED
         finally:
             globals().update(saved)

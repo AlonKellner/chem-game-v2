@@ -170,9 +170,29 @@ def main(argv):
         assert code == 0, err
         v1 = json.load(open(os.path.join(runs, "frozen.json")))["cases"]["v1"]
         assert v1.get("read") and "E_after" in v1["history"][-1], v1
+        # (Stage 844; the user, 2026-12-22) a read validation case's setup mended to the paper's: the run's other parts change
+        run_v1 = json.load(open(os.path.join(runs, "v1.json")))
+        run_v1["simplifications"] = run_v1.get("simplifications", []) + ["closed and insulated, as the paper's"]
+        json.dump(run_v1, open(os.path.join(runs, "v1.json"), "w"))
+        code, out, err = run_main(["freeze", "v1", "--harness", "a setup", "--e-before", "0.5"] + common)
+        assert code == 1 and "working alone" in err, err
+        code, out, err = run_main(["freeze", "v1", "--setup", "not the paper's vessel"] + common)
+        assert code == 1 and "--e-before" in err, err
+        code, out, err = run_main(["freeze", "v1", "--setup", "not the paper's vessel", "--e-before", "0.7"] + common)
+        assert code == 0, err
+        v1 = json.load(open(os.path.join(runs, "frozen.json")))["cases"]["v1"]
+        last = v1["history"][-1]
+        assert "read" not in v1 and last["why"] == "setup: not the paper's vessel" and last["read"] and last["E_before"] == 0.7, v1
+        assert last["parts_before"] != last["parts_after"] and v1["parts"] == last["parts_after"], last
+        code, out, err = run_main(["score", "v1"] + common)
+        assert code == 0, err
+        v1 = json.load(open(os.path.join(runs, "frozen.json")))["cases"]["v1"]
+        assert v1.get("read") and "E_after" in v1["history"][-1], v1
         json.dump(dict(run, case="t1", readings=[dict(run["readings"][0], value="(" + before + ") * 1")] + run["readings"][1:]),
                   open(os.path.join(runs, "t1.json"), "w"))
         code, out, err = run_main(["freeze", "t1", "--harness", "a test case", "--e-before", "0.5"] + common)
+        assert code == 1 and "validation case alone" in err, err
+        code, out, err = run_main(["freeze", "t1", "--setup", "a test case", "--e-before", "0.5"] + common)
         assert code == 1 and "validation case alone" in err, err
         as_case("t1")
         # the test set: its total, nothing of a case
