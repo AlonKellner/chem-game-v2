@@ -36,4 +36,5 @@ once for both its digests and its pace (Stage 399), as the other 72 do.
 | 2 | The 28 surveyed: 24 recorded, 4 with their reason | done |
 | 3 | Sign-off (the inbox, request 577) | done |
 | 4 | Watch's measure of the 24 on a build before Stage 704 | done: 21 compared (henry, metal_unknown, standard_addition not in that build): steps the same in every one, work 0.72 to 1.06 of the record, the dearest sample 0.55 to 1.09 (spin_law the highest): 704 made none dearer, the records start clean |
-| 5 | Land PRIORITY=1 | |
+| 5 | The gate on d22040d94 failed on `pace_covered` alone: `alkaline_earths` (Stage 828) landed meanwhile with no pace record. Main merged, it recorded (25 in all) | done |
+| 6 | Land PRIORITY=1 | |

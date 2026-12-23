@@ -32,6 +32,22 @@
 				}
 			}
 		},
+		"alkaline_earths": {
+			"all_steps": 252,
+			"most_steps": 63,
+			"samples": 4,
+			"worst": 37.3,
+			"work_all": 10307834457,
+			"work_most": 2654767774,
+			"x100": {
+				"all_steps": 57,
+				"most_steps": 15,
+				"samples": 4,
+				"worst": 183.9,
+				"work_all": 1951034578,
+				"work_most": 522141651
+			}
+		},
 		"alum": {
 			"all_steps": 20041,
 			"most_steps": 234,
