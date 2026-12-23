@@ -1439,8 +1439,8 @@ def main_owes_parts(scratch, main_tip, moved, run=None, measure=None):
     L.PARTS_MAIN_KEPT.setdefault(scratch, set()).update(ids)
     if not DRY and measure is None:  # (told once by tip: the ledger finds nothing twice)
         subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "errors.py"), "report",
-                        f"main {main_tip[:9]}: {', '.join(sorted(ids))}'s pace parts over the record's (a train's check, Stage 873)",
-                        "main"], cwd=ROOT, capture_output=True)
+                        f"main: {', '.join(sorted(ids))}: pace parts over the record's (a train's check, Stage 873)",
+                        "Watch"], cwd=ROOT, capture_output=True)  # (one text from tip to tip; Watch finds the owner)
     log(f"{', '.join(sorted(ids))}: pace's parts over the record's on main's own tip {main_tip[:9]} too: main's failure, "
         "not this train's (Stage 873; told to the errors' ledger, owed by what landed it); main's parts rows kept, "
         "no slower figure written")

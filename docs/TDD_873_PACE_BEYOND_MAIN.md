@@ -13,7 +13,7 @@ The conductor then re-made the train merge by merge. Each merge was judged only 
 
 | Phase | What | Test |
 |---|---|---|
-| 1 | When every refusal is a parted experiment's pace parts, the train measures them on main's own tip the same way: make core, then check_pace.py --make-parts, in a kept worktree of main's tip, kept by tip (main_parts_fail). If main fails them too, they are main's own failure (main_owes_parts): they go to the errors ledger (errors.py report, owner main), and main's rows in data/pace.json are kept. The check runs again without making those parts (land.parts_to_make), so no slower figure is written. A merge is blamed only for what it adds. | train self_test_873 |
+| 1 | When every refusal is a parted experiment's pace parts, the train measures them on main's own tip the same way: make core, then check_pace.py --make-parts, in a kept worktree of main's tip, kept by tip (main_parts_fail). If main fails them too, they are main's own failure (main_owes_parts): they go to the errors ledger (errors.py report, one text from tip to tip, to Watch, who finds the owner; the tip and figures in the train's log), and main's rows in data/pace.json are kept. The check runs again without making those parts (land.parts_to_make), so no slower figure is written. A merge is blamed only for what it adds. | train self_test_873 |
 
 What stays:
 - The absolute 25 % limit against data/pace.json.
