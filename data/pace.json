@@ -45,64 +45,68 @@
 			},
 			"parts": [
 				{
-					"all_steps": 6164,
+					"all_steps": 19922,
 					"most_steps": 233,
-					"samples": 96,
-					"work_all": 92269063772,
-					"work_most": 3911292653,
+					"samples": 320,
+					"work_all": 381163494586,
+					"work_most": 4396575615,
 					"x100": {
-						"all_steps": 1704,
+						"all_steps": 4436,
 						"most_steps": 215,
-						"samples": 96,
-						"work_all": 23787122452,
-						"work_most": 3369232828
+						"samples": 320,
+						"work_all": 87211563160,
+						"work_most": 4280327766
 					},
-					"points": "12a6ca52ab8ffe8250b41fe61d5220d8367c"
+					"points": "99a928b897a01a137522a7af3ddda8b4ad5f",
+					"work_why": "Stage 721: alum's pace points chosen again, judged by its total (1.04 of the record), each part held to main's on the same cut: the user's re-cut rule (inbox q529, 2026-12-23)"
 				},
 				{
-					"all_steps": 4080,
-					"most_steps": 60,
-					"samples": 68,
-					"work_all": 68519141470,
-					"work_most": 1211361596,
-					"x100": {
-						"all_steps": 736,
-						"most_steps": 16,
-						"samples": 68,
-						"work_all": 12388433321,
-						"work_most": 271119767
-					},
-					"points": "12a6ca52ab8ffe8250b41fe61d5220d8367c"
-				},
-				{
-					"all_steps": 3840,
-					"most_steps": 60,
-					"samples": 64,
-					"work_all": 62077337748,
-					"work_most": 986914795,
-					"x100": {
-						"all_steps": 634,
-						"most_steps": 10,
-						"samples": 64,
-						"work_all": 10172539767,
-						"work_most": 179380891
-					},
-					"points": "12a6ca52ab8ffe8250b41fe61d5220d8367c"
-				},
-				{
-					"all_steps": 5781,
+					"all_steps": 13940,
 					"most_steps": 159,
-					"samples": 91,
-					"work_all": 127266986319,
-					"work_most": 4293472796,
+					"samples": 227,
+					"work_all": 284806148742,
+					"work_most": 4388868950,
 					"x100": {
-						"all_steps": 1371,
+						"all_steps": 2777,
 						"most_steps": 155,
-						"samples": 91,
-						"work_all": 33092403178,
-						"work_most": 4185251895
+						"samples": 227,
+						"work_all": 61068596500,
+						"work_most": 4279316000
 					},
-					"points": "12a6ca52ab8ffe8250b41fe61d5220d8367c"
+					"points": "99a928b897a01a137522a7af3ddda8b4ad5f",
+					"work_why": "Stage 721: alum's pace points chosen again, judged by its total (1.04 of the record), each part held to main's on the same cut: the user's re-cut rule (inbox q529, 2026-12-23)"
+				},
+				{
+					"all_steps": 9722,
+					"most_steps": 163,
+					"samples": 155,
+					"work_all": 202475149297,
+					"work_most": 4385189438,
+					"x100": {
+						"all_steps": 2120,
+						"most_steps": 155,
+						"samples": 155,
+						"work_all": 47854477556,
+						"work_most": 4273212026
+					},
+					"points": "99a928b897a01a137522a7af3ddda8b4ad5f",
+					"work_why": "Stage 721: alum's pace points chosen again, judged by its total (1.04 of the record), each part held to main's on the same cut: the user's re-cut rule (inbox q529, 2026-12-23)"
+				},
+				{
+					"all_steps": 5599,
+					"most_steps": 159,
+					"samples": 88,
+					"work_all": 129241355704,
+					"work_most": 4383251073,
+					"x100": {
+						"all_steps": 1344,
+						"most_steps": 155,
+						"samples": 88,
+						"work_all": 33754619728,
+						"work_most": 4275497859
+					},
+					"points": "99a928b897a01a137522a7af3ddda8b4ad5f",
+					"work_why": "Stage 721: alum's pace points chosen again, judged by its total (1.04 of the record), each part held to main's on the same cut: the user's re-cut rule (inbox q529, 2026-12-23)"
 				}
 			]
 		},
