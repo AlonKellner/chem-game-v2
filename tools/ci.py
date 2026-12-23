@@ -29,6 +29,7 @@
       (Stage 305; gate.yml on a stage's branch or its pre-land) the branch's newest runs' gate states (the artifact
       gate-state-TREE-LEVEL; a pre-land's land/stage-N also its stage-N's commit gate's) joined to this run's: the
       cache keeps a branch's small state an hour at most (GitHub's 10 GB, ccache's saves), an artifact a week
+      (Stage 903) at the commit level the game's newest trains' states too
   ci.py objects-take REF SHA TREE DIR
       (Stage 543; setup-linux, every Linux build of TREE) the objects the builds most like this one used (the newest
       trains', the branch's own, a train's branches') put into the compiler cache DIR
@@ -1134,6 +1135,7 @@ def self_test():
         assert got == [("land/stage-9", 40), ("stage-9", 30)], got       # its own run and one without a state passed
         assert fetched == [(40, "gate-state-core-full"), (30, "gate-state-core-commit")], fetched
         assert joined == [[os.path.join(d, n, "gate_cache.json") for n in ("40", "30")]], joined
+    self_test_903()
     self_test_337()
     self_test_348()
     self_test_384()
@@ -1633,6 +1635,10 @@ def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=R
     return stages, found
 
 
+# (Stage 903, docs/TDD_903_TRAINS_PASSES.md) the trains whose passes a branch's gate starts from: the newest of the game's
+# lanes (a tooling train runs next to nothing, and its state holds none of what the game's passed)
+GAME_REFS = ("land/train", "land/train2", "land/train-2")
+BRANCH_TRAINS = 4
 BRANCH_RUNS = 3  # (Stage 305) a branch's newest finished runs looked in for its gate state
 
 
@@ -1676,6 +1682,27 @@ def branch_states(ref, tree, level, outdir, lookup=None, fetch=None, join=None, 
                 found.append((branch, run))
                 files.append(path)
             break
+    # (Stage 903) what landed since main's gate last saved its state was run again by every branch gated on it: the trains
+    # that carried it passed it at the same inputs. A pass is of its key: a train that never landed gives none wrong
+    if level == "commit":
+        runs = {}
+        for train in GAME_REFS:
+            for status in ("success", "cancelled"):
+                try:
+                    got = lookup(f"repos/{r}/actions/workflows/preland.yml/runs?branch={train}&status={status}&per_page={BRANCH_TRAINS}")
+                except Offline as e:
+                    print(f"ci: branch-states: {train}'s runs not read ({e})", flush=True)
+                    continue
+                runs.update({w["id"]: w.get("created_at", "") for w in got.get("workflow_runs") or [] if w.get("id")})
+        for run in sorted(runs, key=runs.get, reverse=True)[:BRANCH_TRAINS]:
+            d = os.path.join(outdir, str(run))
+            try:
+                fetch(run, f"gate-state-{tree}-full", d)
+            except Offline:
+                continue  # (one cancelled before a shard ended keeps no state)
+            if os.path.exists(os.path.join(d, "gate_cache.json")):
+                found.append(("a train", run))
+                files.append(os.path.join(d, "gate_cache.json"))
     print(f"ci: branch-states: {len(found)} states: " + ", ".join(f"{b} (run {run})" for b, run in found), flush=True)
     if files:
         join(files)
@@ -2119,6 +2146,36 @@ def self_test_391_shares():
             got = shards(plan, "asan", "refs/heads/main", lambda: True, none)
             assert got.endswith("\nparallel=3"), got
             assert shards(plan, "core", "refs/heads/main", lambda: True, none).endswith("\nparallel=4")
+
+
+def self_test_903():
+    """(Stage 903) A branch's commit gate starts from the game's newest trains too, a tooling lane's never; a state not
+    kept is passed over; no other level's gate does."""
+    at = {"land/train": [(1, "01"), (4, "04")], "land/train2": [(3, "03")], "land/train-2": [(2, "02"), (5, "05"), (6, "06")]}
+    asked = []
+
+    def api(path):
+        asked.append(path)
+        if "/artifacts" in path:
+            return {"artifacts": [{"name": "gate-state-core-commit"}]}
+        ref = re.search(r"branch=([^&]+)", path)[1]
+        if ref == "stage-9":
+            return {"workflow_runs": [{"id": 90}]}
+        return {"workflow_runs": [{"id": i, "created_at": t} for i, t in at[ref]] if "status=success" in path else []}
+
+    def fetch(run, name, out):
+        if run == 5:
+            raise Offline("no artifact")
+        assert name == ("gate-state-core-commit" if run == 90 else "gate-state-core-full"), (run, name)
+        os.makedirs(out)
+        open(os.path.join(out, "gate_cache.json"), "w").write("{}")
+    for level, want in (("commit", [90, 6, 4, 3]), ("full", [])):
+        with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
+            joined = []
+            got = branch_states("stage-9", "core", level, d, api, fetch, joined.append, own=1)
+            assert [run for _, run in got] == want, (level, got)
+            assert not want or len(joined[0]) == len(want), joined
+    assert not any("train-tools" in p for p in asked), asked
 
 
 def self_test_893():
