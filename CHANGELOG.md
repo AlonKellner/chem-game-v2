@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-23, Stage 874; the error ledger without what is no error)
-
-- `docs/TDD_874_LEDGER_NOISE.md`. Tooling only: no behaviour of the lab and no record moves.
-- `make errors` no longer lists a session's own trial run or a train's early run whose tip moved on, and an error reported
-  in the same words as an open one is that one.
-- It lists a disk with less than 50 GB free (`disk_low`).
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -28,6 +21,13 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.874.0 (2026-12-23, Stage 874; the error ledger without what is no error)
+
+- `docs/TDD_874_LEDGER_NOISE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make errors` no longer lists a session's own trial run or a train's early run whose tip moved on, and an error reported
+  in the same words as an open one is that one.
+- It lists a disk with less than 50 GB free (`disk_low`).
 
 ## 0.872.0 (2026-12-23, Stage 872; the second game lane takes a train whether apart or not)
 
