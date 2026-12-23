@@ -642,9 +642,10 @@ def reached_key(name, t, props, cmd, build, deps, impact_map, env, cache, use_ca
             return None
         also = [r for r in also if os.path.isfile(os.path.join(ROOT, r))]
     reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env, also)
-    if reach is None:
+    case = None if also else impact.case_key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env)  # (Stage 919)
+    key = (["reach:" + reach] if reach else []) + (["case:" + case] if case else [])
+    if not key:
         return None
-    key = "reach:" + reach
     return None if use_cache and passed(cache, entry_of(build, name), key) else key
 
 
@@ -797,8 +798,10 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
             key = binary
             if deps is not None:
                 reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env)
-                if reach is not None:
-                    key, by_reach = ["reach:" + reach, binary], by_reach + 1
+                # (Stage 919) and by its case's own text, where the map has the case: its key once its file has changed
+                case = impact.case_key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env)
+                key = (["reach:" + reach] if reach else []) + (["case:" + case] if case else []) + [binary]
+                by_reach += reach is not None or case is not None
             keys[name] = key
             if use_cache and passed(cache, entry_of(build, name), key):
                 skipped.append(name)
@@ -825,8 +828,8 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
         cost_of = lambda n: max([m.get(n, 0.0) for m, _ in measured] + [UNMEASURED_S])
         labels = {t["name"]: next((p["value"] for p in t.get("properties", []) if p["name"] == "LABELS"), []) or []
                   for t in listing["tests"]}
-        reached, before = reached_by(reached, changed_since(os.environ.get("GATE_BASE")), lambda n: list(impact_map[n]["data"])
-                                     + list(impact_map[n]["sources"]) + [l[6:] for l in labels[n] if l.startswith("reads:")])
+        reached, before = reached_by(reached, changed_since(os.environ.get("GATE_BASE")), lambda n: list(impact_map.get(n, {}).get("data", []))
+                                     + list(impact_map.get(n, {}).get("sources", [])) + [l[6:] for l in labels[n] if l.startswith("reads:")])
         left += before
         if before:
             print(f"gate_cache: nothing of the game differs from main's: {len(before)} long entries that wait for a pass since "
