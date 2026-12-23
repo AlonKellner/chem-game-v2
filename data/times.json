@@ -198,7 +198,7 @@
 			"minutes": 12
 		},
 		"gravimetric": {
-			"screen_s": 453.9,
+			"screen_s": 452.7,
 			"reading_s": 295.0,
 			"minutes": 12
 		},
@@ -483,7 +483,7 @@
 			"minutes": 2
 		},
 		"triiodide": {
-			"screen_s": 801.5,
+			"screen_s": 800.3,
 			"reading_s": 595.5,
 			"minutes": 23
 		},
