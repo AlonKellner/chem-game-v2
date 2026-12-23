@@ -8,6 +8,11 @@
 - A gas dissolved in a cell where nothing can use it no longer shortens the step.
 - `activity_series`'s iron(II) sulfate reads 0.03 of a pH lower, by a trace of rust; every other reading within its resolution.
 
+## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
+
+- `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
+  Krause from 0 to 40 °C. Nothing is oxidised by it yet.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -30,12 +35,11 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
-## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
+## 0.1088.0 (2026-12-23, Stage 1088; main's counted paces are kept at once)
 
-- `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
-  Krause from 0 to 40 °C. Nothing is oxidised by it yet.
-
-## Unreleased (2026-12-22, Stage 787; a stage gates what it reaches, briefly; the rest is main's)
+- `docs/TDD_1088_PACES_KEPT_AT_ONCE.md`. Tooling only: no behaviour of the lab and no record moves.
+- After a land that moves the game, main's own costs are kept as soon as they are counted, not after the pictures' holds:
+  a branch is let through sooner where only main is dear (Stage 1074).
 
 ## 0.1082.9 (2026-12-23, Stage 939; lead chloride in strong acid: the search for its constants, parked)
 
@@ -214,60 +218,6 @@
 
 - `docs/TDD_995_EVERY_SAMPLE.md`. Tooling only: no behaviour of the lab and no record moves.
 - `samples.yml`: the 22 test files that hold every third ray or pixel to the truth hold them all, daily, outside every land.
-
-## 0.1050.10 (2026-12-23, Stage 939; lead chloride in strong acid: the search for its constants, parked)
-
-- `docs/TDD_939_LEAD_IN_ACID_PARKED.md`. Documents only: no behaviour of the lab and no record moves.
-
-## 0.1050.9 (2026-12-22, Stage 827; lead chloride, silver iodate and cream of tartar dissolve and come out as measured)
-
-- `docs/TDD_827_LEAD_CHLORIDE_IODATE_TARTAR.md`. Three sparingly soluble salts and their ions, each by its source: lead chloride with
-  its chloro complexes (Hagemann 1999's set), silver iodate (the IUPAC series), cream of tartar with tartaric acid's two steps.
-- A solid whose metal makes a complex with its own anion dissolves as its bare ions.
-- Known wrong: lead chloride in hydrochloric acid past 0.5 N dissolves too much (2.5 times at 2 N, over 12 at 5 N).
-
-## 0.1050.8 (2026-12-23, Stage 941; a flame as one body at the old redraw cost)
-
-- `docs/TDD_941_A_FLAME_AT_ITS_OLD_COST.md` (the follow-up of Stage 648, question 438). Stage 648's flame as one body
-  cost a full redraw some 1.4 ms more (by the compiler's layout, not more work): the field's channel picked by a dot
-  again, the flame's parts read in one loop the compiler does not write out, the tracer's cover-only reads reading no
-  parts, the rows read in their old order. The full redraw back at parity on the play (15.85 ms against main's 15.99,
-  648's 17.42); the same picture to the bit; the shader's and the passes' budgets lower.
-
-## 0.1050.7 (2026-12-23, Stage 998; the air beside a boil held by the gas's measure)
-
-- `docs/TDD_998_AIR_BESIDE_A_BOIL.md`. The step guide held the air a boil sweeps out to 6 % of itself a step all the way
-  down; beside a vapour over its own liquid that is most of the gas, it is held as a share of the whole gas. mountain at
-  100x 102 to 74 steps, vapour's worst minute 47 to 22 steps (48 M instructions). An exact washout was tried and dropped:
-  the steam is held at its saturation, and the air's share with it.
-
-## 0.1050.6 (2026-12-23, Stage 999; the threaded lab is compared once the kept time has run)
-
-- `docs/TDD_999_THE_LAST_FRAME_WAITS.md`. No behaviour of the lab and no record moves.
-- `lab_tests.threaded.13` failed now and then on a slow runner: it compared two screens while a frame's time was still owed
-  to the next frame. Its last frame now waits; what it compares is unchanged.
-
-## 0.1050.5 (2026-12-23, Stage 973; the smooth walk plays a piece of a frame once for all its tiles)
-
-- `docs/TDD_973_A_PIECE_PLAYED_ONCE.md`. The checker alone: no behaviour of the lab or the screen changes and no record moves.
-- A frame halved for several tiles is no longer played again for each two of them: 21 % less time over six experiments, the same findings.
-- Four walks at once on a runner, a thread each (two before): 29 % less, the same findings.
-
-## 0.1050.4 (2026-12-23, Stage 985; a thermometer's stem lands as it stands)
-
-- `docs/TDD_985_STEM_LANDS_AS_IT_STANDS.md`. The screen's picture only: no digest moves.
-- A thermometer standing in a beaker was drawn unlifted, as in hand, while a click on it was held, and at its landing's
-  end it was lifted to its layer at once (SM1, `thermometer` 3 and 5 on main). A click that does not move it draws it
-  as it stands; on its way in it is lifted by as much of its foot as is in the vessel.
-
-## 0.1050.3 (2026-12-23, Stage 909; a front between two layers held on their link)
-
-- `docs/TDD_909_FRONT_PROFILE.md`. Two layers that meet at a sharp step stay two cells: what crosses between them, matter
-  and heat, is the closed form of two media meeting at their front's age, coming to the middles' law as it ages.
-- A steep step is no longer split into thin layers; a parcel landing between two such layers mixes into the nearer and
-  thickens the front (`battery` had grown 6 to 7 cells on its left, at 3.07 times its recorded instructions).
-- A knob's ideal limit is in effect on the step a pour lands. A save from before goes on with its columns as they were.
-- Invariant FP1 holds every front's age. The bands are still drawn sharp at a front.
 
 ## 0.1050.2 (2026-12-23, Stage 1048; the cells-and-profiles rule written where every kernel session reads it)
 
