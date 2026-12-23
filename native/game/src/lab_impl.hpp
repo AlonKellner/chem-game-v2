@@ -345,6 +345,11 @@ struct Item : Air {
 	double swell_s = 0.0; // (Stage 802) how long a burst's swell takes to subside (none: a bubble's rise up its height)
 	double boil_c = 0.0; // (Stage 802) its boiling point at its surface as last read (read only while its floor is heated)
 	bool solids_fresh = false, boiled_since = false, bump_held = false;
+	// (Stage 953, its cost) its floor and its boil as swell_liquids read them this step (the step's number; -1: none),
+	// bump_liquids' after it in the same step, nothing between them changed: not saved
+	int64_t boil_read_step = -1;
+	bubbles::Floor floor_read;
+	bubbles::Bubbles boil_read;
 	bool bump_warned = false, bump_hot = false;
 	int bumps = 0; // (Stage 802) how often it has bumped since it was last cool (told of the first, and that it goes on)
 	double air() const { return water_was > 0.0 ? 1.0 - std::min(degassed_mol / water_was, 1.0) : 1.0; }
