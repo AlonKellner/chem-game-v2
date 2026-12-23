@@ -28,6 +28,11 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.916.0 (2026-12-23, Stage 916; the ledger lists a branch held in the queue)
+
+- `docs/TDD_916_HELD_IN_QUEUE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make errors` lists `held_in_queue`: a queued branch the conductor holds for a stage under it that is not queued itself.
+
 ## 0.910.0 (2026-12-23, Stage 910; the long experiments held after a land that changes the simulation)
 
 - `docs/TDD_910_HELD_AFTER_A_LAND.md`. Tooling only: no behaviour of the lab and no record moves. No limit changes.
