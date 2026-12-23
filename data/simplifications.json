@@ -496,7 +496,7 @@
 				"phase:solid"
 			],
 			"text": "A bed of grains seen through where its grains turn aside little (Stage 490): a haze of them along the line of sight's chord through its heap, by Kubelka and Munk's two fluxes, its transport scattering 1.5 φ t / D (each grain's surface by Mie and its inner bubbles; one size, the grains' mean by count); its grains' absorption from their k where sourced (ice), else their dry row; its pores wet to the level its liquid fills them to, dry over it (no capillary fringe over that: a vessel does not drain)",
-			"error": "A bed's grains are a haze, not lenses: no glint or edge of a single piece of ice is drawn, and what lies behind a bed is seen as through a haze, not bent by each piece; the line of sight's chord is the pixel's straight one, not the ray's bent one; light trapped under a damp bed's free surface (Lekner and Dorf) is not drawn, as no bed is seen from above; a floating solid lies as a bed on the floor"
+			"error": "A bed's grains are a haze, not lenses: no glint or edge of a single piece of ice is drawn, and what lies behind a bed is seen as through a haze, not bent by each piece; the line of sight's chord is the pixel's straight one, not the ray's bent one; light trapped under a damp bed's free surface (Lekner and Dorf) is not drawn, as no bed is seen from above; a floating solid lies as a bed on the floor; known wrong (Stage 779): crushed ice out of its meltwater, read at one pixel of the first view with the bench at the screen's foot, is 2.76 L* lighter than the ice under the water, short of the 3 asked (95.03 against 92.27; 96.21 in the view before)"
 		},
 		{
 			"id": "long_wave_range",

@@ -44,9 +44,9 @@ Mockup and 679 side by side: `~/Library/Caches/chem-game-v2/wip/screen/m779/diff
 | `single:` O15 (`test_single.cpp`) | The cost play's scene with the cabinet's vessels as bodies (as tests saw it: no pictures captured) | The same play, with no cabinet vessel in the scene | Follows from q335 b. Limit unchanged |
 | `booknotes:` "a supply's glass in an open Supplies is seen through as the cabinet's wall" (Stage 679) | The cabinet's glass drawn by the pass | Replaced by "a supply vessel in an open Supplies is a painted tile, no body in the optics' scene" | q335 b replaced what it tested (q507) |
 | `booknotes:` the tiles' colours | `capture_pictures()` first | No pictures made: a vessel's tile needs none | A tile no longer waits for a picture |
-| `wet powders:` crushed ice in its meltwater (Stage 490) | One pixel of the ice, at the experiment's first view | The mean of a patch one piece of the ice across (4.9 mm, +/-12 px at the first view's 4x), the view as before | Inbox q509. The bench at the screen's foot moved the view 80.75 px, so the pixel fell on another phase of the ice. The ice out of the water read 95.03 L* against 95.27 needed (679: 96.21). Patch means: 779 95.31 / 95.87 / 96.09 at +/-4 / 8 / 16 px; 679 95.54 / 95.99 / 96.15. The 3 L* limit stays |
+| `wet powders:` crushed ice in its meltwater (Stage 490) | The experiment's first view | The same, the view 80.75 px lower (the bench at the screen's foot) | Known wrong (inbox q509 B; below) |
 
-## 5. Known wrong (inbox q509; `data/simplifications.json` `picture_waits_turn`)
+## 5. Known wrong (inbox q509: `data/simplifications.json` `picture_waits_turn` and `wet_powders`)
 
 On the bench at 2x about the flask, two checks of the turns fail. Both are now printed, not held (`WARN`).
 
@@ -56,3 +56,5 @@ On the bench at 2x about the flask, two checks of the turns fail. Both are now p
 O42 itself holds. The cause is Stage 534's count of the pixels before a pixel: its row's count times the number of rows. A change that fills a third of the rows makes that count three times too many, so the stride runs past the budget's room.
 
 On the GPU this is real: a vessel seen close is coloured over up to eight frames. It is not new in 779: the cabinet's glass, spread over many rows, hid it. A T-REN stage counting by the frame's own tiles follows 779.
+
+**wet powders** (Stage 490), crushed ice in its meltwater: the check is that the ice out of the water reads 3 L* over the ice in it. One pixel of each is read at the first view. With the bench at the screen's foot the view stands 80.75 px lower, and the ice out of the water reads 95.03 against the 95.27 needed; it read 96.21 before. Now printed, not held. A patch's mean passes on both branches (95.31 to 96.09 at +/-4 to 16 px; 679 95.54 to 96.15), so the inbox kept the check as it is and the point known wrong, pending the user's word.
