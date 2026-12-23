@@ -502,6 +502,7 @@
      "why": "harness: its 'before' was the flask's first reading, taken after the silver chloride had come to its balance with the ammonia (before less after about 0); before is now the 8.6 g weighed in, the bench's own (Chem's finding, 2026-12-22)"
     },
     {
+     "E_after": -1.0504498376713343,
      "E_before": -1.1,
      "at": "2026-12-22",
      "parts_after": {
@@ -527,6 +528,7 @@
     "frame": "09f66dcc960e306f1791c6bf2cae43a4d46263f06b28241c2b5b4e21cd9869f5",
     "rest": "00e193a625c42c232d106d1a1668c11c559b0263367af3a7079f712494edbb9a"
    },
+   "read": "2026-12-23",
    "sha256": "ce4e8388079a4228f3ee0df4aaeb4604c5447ba72ad908c53de43c5e96968921",
    "values": [
     "((10.0 - {cell silver_chloride s g}) / 143.32) / ((96.609 + 0.1991 * 17.031 + (10.0 - {cell silver_chloride s g})) / 1000)"
