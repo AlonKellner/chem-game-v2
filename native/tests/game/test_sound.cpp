@@ -773,3 +773,38 @@ TEST_CASE("sound: glass that cracks is heard: a click and its wall struck where 
 	CHECK(rises >= 2);        // (its ticks)
 	CHECK(whole_most == 0.0); // (the same pour into glass that holds: nothing)
 }
+
+TEST_CASE("sound: a beaker poured half open into another: what the sound is given, second by second (Stage 948)") {
+	std::string why;
+	auto ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "from", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [20, 20], "contents": {"water": {"g": 200}}},
+		{"id": "into", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [26, 24], "contents": {"water": {"g": 10}}}]})", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "from", "to": "into", "rate": 0.5})", why), why);
+	std::vector<float> out(2 * 800);
+	std::ostringstream said;
+	for (int k = 0; k < 600; ++k) {
+		ui->frame(1.0 / 60.0);
+		ui->sound(out.data(), 800, RATE);
+		if (k % 30 == 0) {
+			double ml_s = 0.0, cm_s = 0.0, into_ml = 0.0, depth = 0.0;
+			int lands = -1;
+			for (const lab::ItemView &i : ui->lab().view().items) {
+				if (i.id == "from") {
+					ml_s = i.pours_ml_s;
+					lands = i.lands_into;
+					for (const lab::ItemView::Aloft &a : i.aloft) {
+						cm_s = a.open && !a.drop && !a.solid ? a.cm_s : cm_s;
+					}
+				}
+				if (i.id == "into") {
+					into_ml = i.condensed_ml;
+					depth = i.depth_cm;
+				}
+			}
+			said << "\n  " << k / 60.0 << " s: " << ml_s << " mL/s, left at " << cm_s << " cm/s, lands " << lands << "; into " << into_ml << " mL, " << depth << " cm deep; "
+			     << 20.0 * std::log10(std::max(rms(out), 1e-12)) << " dBFS";
+		}
+	}
+	MESSAGE("poured at half:" << said.str());
+}
