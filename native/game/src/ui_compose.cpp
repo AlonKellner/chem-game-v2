@@ -1648,22 +1648,25 @@ auto Ui::Impl::compose() -> void {
 			f.level = shows ? level : 0.0;
 			f.on = shows ? 1.0 : 0.0;
 			f.celsius = v.flame_c;
+			f.screen_s = clock;
 			f.at = now;
 			f.shows = shows;
 			return f;
 		}
 		if (f.shows != shows) { // (Stage 664, SM1: lit or put out since it was last drawn: it goes from here, none of the lab's time
 			f.shows = shows; // before counted: a monitor's burner lit again within a step came a quarter lit in that frame)
+			f.screen_s = clock;
 			f.at = now;
 			return f;
 		}
 		const double d = static_cast<double>(now - f.at) / static_cast<double>(TICKS_PER_SECOND) / FLAME_S, toward = shows ? level : 0.0;
 		f.at = now;
 		if (shows) { // (Stage 1014: unseen till now, the lab's; then toward it)
-			const double most = d * FLAME_EASE_K;
+			const double most = std::max(0.0, clock - f.screen_s) * FLAME_EASE_K;
 			f.celsius = f.on > 0.0 ? f.celsius + std::clamp(v.flame_c - f.celsius, -most, most) : v.flame_c;
 		}
 		f.on = shows ? std::min(1.0, f.on + d) : std::max(0.0, f.on - d);
+		f.screen_s = clock;
 		f.level = f.level < toward ? std::min(toward, f.level + d) : std::max(toward, f.level - d);
 		return f;
 	};
