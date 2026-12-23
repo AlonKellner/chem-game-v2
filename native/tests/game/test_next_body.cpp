@@ -14,12 +14,14 @@
 #include "sparse.hpp"
 
 #include <doctest/doctest.h>
+#include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <fstream>
 #include <memory>
+#include <set>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -149,6 +151,51 @@ TEST_CASE("next body: a body standing in another is on its layer at its depth, i
 	lab::optics_compose(scene, room(), bodies);
 	CHECK(scene.shapes_exact[static_cast<size_t>(0 * SHAPE_BLOCK * 4 + WITHIN_LIE)] == 0.0);
 	CHECK(scene.shapes_exact[static_cast<size_t>(1 * SHAPE_BLOCK * 4 + WITHIN_LIE)] == 0.0);
+}
+
+TEST_CASE("next body: a complex's bodies are together in the scene, its outermost first, in whatever order they are given (Stage 652)") {
+	// a beaker standing in a bath that the bench lists after it, with other things given between and about them (their prints)
+	const ItemView b = beaker(150.0), t = tube(10.0, 0.1), apart = tube(5.0, 0.2);
+	const std::vector<OpticsBody> pair = bath(b, t, -0.22f * W);
+	OpticsBody bar;
+	bar.shape = OpticsBody::Bar;
+	bar.surface = "glass";
+	bar.x0 = X + 10;
+	bar.x1 = X + 30;
+	bar.y0 = bar.y1 = Y + 20;
+	bar.size = 2;
+	OpticsBody alone{ &apart, X + 3 * W, Y, pair[1].w, pair[1].h };
+	std::vector<int> order{ 0, 1, 2, 3 }; // (0 the beaker, 1 the tube in it, 2 the bar, 3 a tube apart)
+	const double x = pair[1].x + 0.6 * pair[1].w, y = pair[1].y + 0.93 * pair[1].h; // (in the tube's liquid, in the beaker's)
+	do {
+		CAPTURE(order[0]);
+		CAPTURE(order[1]);
+		CAPTURE(order[2]);
+		CAPTURE(order[3]);
+		std::vector<OpticsBody> given;
+		int at[4] = {};
+		for (int k = 0; k < 4; ++k) {
+			at[order[static_cast<size_t>(k)]] = k;
+			given.push_back(order[static_cast<size_t>(k)] < 2 ? pair[static_cast<size_t>(order[static_cast<size_t>(k)])] : order[static_cast<size_t>(k)] == 2 ? bar : alone);
+		}
+		given[static_cast<size_t>(at[1])].within = at[0];
+		OpticsScene scene;
+		lab::optics_compose(scene, room(), given);
+		using namespace lab::optics_layout;
+		const int outer = scene.body_slot[static_cast<size_t>(at[0])], inner = scene.body_slot[static_cast<size_t>(at[1])];
+		CHECK(inner == outer + 1); // (the pass finds a complex as its first and the bodies after it)
+		CHECK(lab::check_O53(scene) == "");
+		CHECK(scene.shapes_exact[static_cast<size_t>(outer * SHAPE_BLOCK * 4 + WITHIN_LIE)] == -1.0);
+		CHECK(scene.shapes_exact[static_cast<size_t>(inner * SHAPE_BLOCK * 4 + WITHIN_LIE)] == 1.0 + outer + 1024.0);
+		// what a ray meets there: the beaker, then the tube in it
+		for (const bool truth : { true, false }) {
+			CAPTURE(truth);
+			const lab::OpticsRay low = truth ? lab::optics_exact_ray(scene, x, y, 550.0) : lab::optics_ray(scene, x, y, 550.0);
+			CHECK(low.bent >= 2);
+			CHECK(low.body[0] == outer);
+			CHECK(low.body[1] == inner);
+		}
+	} while (std::next_permutation(order.begin(), order.end()));
 }
 
 namespace {
@@ -457,4 +504,66 @@ TEST_CASE("O9: a ray guided round the ice bath's glass and its crushed ice, its 
 	CHECK(held == magnified);
 	CHECK(compared >= 3);
 	CHECK(fired == compared);
+}
+
+// ctest: parts 4
+TEST_CASE("O53: on every bench, and with each vessel stood in each other that takes it, a vessel before the eye is met by the rays aimed at it; and O53 fires on one its complex has lost (Stage 652)") {
+	const nlohmann::json catalogue = nlohmann::json::parse(read("data/experiments.json"));
+	std::set<std::string> benches;
+	for (const nlohmann::json &e : catalogue["experiments"]) {
+		if (e.contains("bench")) {
+			benches.insert(e.at("bench").get<std::string>());
+		}
+	}
+	size_t counted = 0;
+	int vessels = 0, pairs = 0, fired = 0;
+	for (const std::string &bench : benches) {
+		if (!part().mine(counted++)) {
+			continue;
+		}
+		CAPTURE(bench);
+		std::string why;
+		const std::string text = read("data/" + bench);
+		std::unique_ptr<lab::Ui> ui = lab::Ui::open(text, why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		ui->frame(1.0 / 60.0);
+		int asked = 0;
+		CHECK(lab::check_O53(ui->optics(), &asked) == "");
+		vessels += asked;
+		std::vector<std::string> ids;
+		for (const ItemView &it : ui->lab().view().items) {
+			if (it.kind == "vessel" && it.place == "bench") {
+				ids.push_back(it.id);
+			}
+		}
+		for (size_t a = 0; a < ids.size(); ++a) {
+			for (size_t b = 0; b < ids.size(); ++b) {
+				if (a == b || !ui->lab().command(R"({"do": "stand", "item": ")" + ids[a] + R"(", "in": ")" + ids[b] + "\"}", why)) {
+					continue;
+				}
+				CAPTURE(ids[a]);
+				CAPTURE(ids[b]);
+				ui->frame(1.0 / 60.0);
+				const OpticsScene &scene = ui->optics();
+				CHECK(lab::check_O53(scene) == "");
+				++pairs;
+				using namespace lab::optics_layout;
+				const int outer = lab::optics_body(scene, ids[b]);
+				if (outer >= 0 && scene.shapes_exact[static_cast<size_t>(outer * SHAPE_BLOCK * 4 + WITHIN_LIE)] < -0.5 && fired == 0) {
+					OpticsScene lost = scene; // (its complex says nothing follows it)
+					const size_t at = static_cast<size_t>(outer * SHAPE_BLOCK * 4 + WITHIN_LIE);
+					lost.shapes_exact[at] = 0.0;
+					lost.shapes[at] = 0.0f;
+					fired += lab::check_O53(lost).find("O53") == 0 ? 1 : 0;
+				}
+				ui = lab::Ui::open(text, why); // (the bench as it was)
+				REQUIRE_MESSAGE(ui != nullptr, why);
+				ui->frame(1.0 / 60.0);
+			}
+		}
+	}
+	MESSAGE(vessels << " vessels on their benches, " << pairs << " stood in another");
+	CHECK(vessels > 0);
+	CHECK(pairs > 0);
+	CHECK(fired > 0);
 }
