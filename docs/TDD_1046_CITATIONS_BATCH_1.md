@@ -18,7 +18,7 @@ Stage 1040's registry, its first migration batch, as the inbox's design says (re
    or first page agreed. For the works that had only the subagent's descriptive title, a second pass matched on author,
    year and title words, and each match was read by eye.
 
-   70 works now carry a Crossref-checked DOI (`custom.checked`), with Crossref's title, journal, volume and pages.
+   75 works now carry a Crossref-checked DOI (`custom.checked`), with Crossref's title, journal, volume and pages.
 
    What Crossref corrected:
    - Okamoto and Lienhard 2019 is in *Desalination* 470, not in *J. Membr. Sci.*;
@@ -54,7 +54,7 @@ The self-test fires on each.
 
 ## Left for later batches
 
-- 35 works keep a descriptive title in brackets: they are cited only second-hand, or by a maker's page the repository
+- 24 works keep a descriptive title in brackets: they are cited only second-hand, or by a maker's page the repository
   names without a link.
 - Undated makers' pages and tools carry the year they were read, with their `accessed` date.
 - Two entries borrow a value without naming its work, so they stay `[]`:
