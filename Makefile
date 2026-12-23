@@ -460,10 +460,14 @@ pre-land:
 	JOBS=$(JOBS) python3 -I tools/land.py pre
 land:
 	@python3 -I tools/records_scope.py check
-	JOBS=$(JOBS) LAND_PRIORITY=$(PRIORITY) LAND_LANE_OF=$(LANE) python3 -I tools/land.py land
+	JOBS=$(JOBS) LAND_PRIORITY=$(PRIORITY) LAND_LANE_OF=$(LANE) LAND_WITH=$(WITH) python3 -I tools/land.py land
 # (Stage 371) a queued branch's priority, the user's say: the highest queued make the next train of their own
 land-priority:
 	@python3 -I tools/train.py priority $(B) $(P)
+# (Stage 987) a queued branch out of the queue by its owner: make land-out B=stage-N WHY='...' [WHO=]
+land-out:
+	@test -n "$(B)" -a -n "$(WHY)" || { echo "land-out: B=stage-N WHY='...' (WHO= your session)"; exit 2; }
+	@python3 -I tools/train.py out $(B) "$(or $(WHO),$(USER))" "$(WHY)"
 # (Stage 192) CI in shadow: each pre-land's local verdict beside CI's on the same merge, and main's (tools/ci.py)
 ci-compare:
 	@python3 -I tools/ci.py compare
@@ -540,10 +544,11 @@ verify-record: core
 endif
 
 # (Stage 229, GAME_SPEC §13.7) each experiment's time at a person's pace: its person run's (the screen's seconds, its
-# cards' reading) kept in data/times.json, or held to it (the same minutes; within a tenth, 3)
+# cards' reading) kept in data/times.json, or held to it (the same minutes; within a tenth, 3). (Stage 1000) ID=a,b: those
+# alone (make records: the stage's own, its tutorials', or every one where the screen's person run changed)
 times-record: core
 	@$(SLOT) --slots $(RECORD_JOBS) --kind test --name times-record --hint "it writes a record, the Mac's: LOCAL=only REASON='records' (Stage 263: no macOS runs on CI)" -- \
-		python3 -I tools/records_fan.py times $(BUILD_CORE)/chem_tool --jobs $(RECORD_JOBS) > $(BUILD_CORE)/times_record.txt; c=$$?; \
+		python3 -I tools/records_fan.py times $(BUILD_CORE)/chem_tool --jobs $(RECORD_JOBS) $(if $(ID),--ids $(ID)) > $(BUILD_CORE)/times_record.txt; c=$$?; \
 		grep -v '^ok \|(the same)$$' $(BUILD_CORE)/times_record.txt; [ $$c = 0 ]
 # (Stage 519, GAME_SPEC §4.1 "Estimators") each estimator's hold-out on the data's own rows kept in bench/estimates/
 # (ctest estimates_holdout holds it); a method gone worse than its record is refused until the user approved (APPROVED=1)
@@ -787,7 +792,7 @@ shares-smoke: core
 # escalated WHY='...', make inbox-filtered (what it brought to the user), make inbox-user ID= VERDICT=signed|rejected|
 # note NOTE='...' (the user's own), make inbox-verdicts
 ask:
-	@$(if $(filter-out signoff,$(or $(KIND),signoff)),true,python3 -I tools/records_scope.py check) && python3 -I tools/inbox.py ask --summary $(call text,SUMMARY) --look $(call text,LOOK) --question $(call text,QUESTION) --evidence $(call text,EVIDENCE) --kind $(or $(KIND),signoff)
+	@$(if $(filter-out signoff,$(or $(KIND),signoff)),true,python3 -I tools/records_scope.py check) && $(if $(RUNS_SAID),RUNS_SAID=1 )python3 -I tools/inbox.py ask --summary $(call text,SUMMARY) --look $(call text,LOOK) --question $(call text,QUESTION) --evidence $(call text,EVIDENCE) --kind $(or $(KIND),signoff) $(if $(INCOMPLETE),--incomplete $(call text,INCOMPLETE))
 # (Stage 609, docs/TDD_609_QUESTIONS_TO_THE_INBOX.md; the user, 2026-12-20) every question for the user is asked of the
 # inbox first: make ask KIND=question SUMMARY='...' QUESTION='the options, your recommendation' [LOOK=], then make ask-wait
 # ID=n (0: answered, its answer; one the inbox brings to the user is waited for: they answer through it, Stage 617)
@@ -804,6 +809,9 @@ status-clear:
 	@python3 -I tools/status.py clear
 usage:
 	@python3 -I tools/usage.py $(if $(TOP),--top $(TOP)) $(if $(SINCE),--since $(SINCE))
+# (Stage 1009, docs/WORKFLOW.md "The target") landings per usage week, now: what every session maximises
+efficiency:
+	@python3 -I tools/efficiency.py
 sessions-status:
 	@python3 -I tools/status.py show $(if $(filter 1,$(ALL)),--all)
 # (Stage 730) the idle sessions whose wait has ended (or that nothing would wake): for the Inbox to wake them
@@ -833,7 +841,7 @@ records:
 		&& python3 -I tools/records_scope.py keep \
 		&& parted="$$(python3 -I tools/records_scope.py own --parted)" && { [ -z "$$parted" ] || [ "$(LOCAL)" = only ] || $(MAKE) -s verify-record LOCAL=only REASON='records: the points of parted experiments are the Mac s' ID="$$parted" $(if $(APPROVED),APPROVED=$(APPROVED)); } \
 		&& ids="$$(python3 -I tools/records_scope.py own)" && { [ -z "$$ids" ] || $(MAKE) -s pace-parts LOCAL=only REASON='records' ONLY="$$ids"; } \
-		&& $(MAKE) -s times-record LOCAL=only REASON='records' \
+		&& times="$$(python3 -I tools/records_scope.py times)" && { [ -z "$$times" ] || $(MAKE) -s times-record LOCAL=only REASON='records' $$([ "$$times" = all ] || echo ID="$$times"); } \
 		&& $(MAKE) -s shares-pending \
 		&& $(if $(filter 0,$(SMOKE)),true,$(MAKE) -s shares-smoke)
 # (Stage 545, GAME_SPEC §12.8, SM1) what changes at once in each experiment, walked on the runners (some 7 runner-hours
@@ -892,6 +900,8 @@ prism-shots: native
 # else built first
 # (Stage 792) the user's own runs take the slots first, over the cap after SLOTS_FIRST_WAIT_S (10 s): never a wait on a build
 run play-ready: export SLOTS_FIRST := 1
+# (Stage 988) and every job it asks for, none other starting while it builds
+run play-ready: export SLOTS_USER := 1
 run:
 	@python3 -I tools/play_ready.py check || $(MAKE) -s play-ready
 	$(GODOT) --path $(GODOT_PROJECT) $(RUN_ARGS)

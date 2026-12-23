@@ -37,6 +37,45 @@ double mean_of(const Film &film) {
 }
 } // namespace
 
+Film film_of(const SpeciesTable &table, const CellState &water, double m3, double kelvin) {
+	Film film;
+	film.kelvin = kelvin;
+	film.dielectric = solvent_dielectric(table, kelvin);
+	if (!(m3 > 0.0)) {
+		return film;
+	}
+	const std::vector<IonDef> &ions = table.solution().ions;
+	std::vector<double> mol(ions.size(), 0.0);
+	for (size_t s = water.amount.first(); s < water.amount.size(); s = water.amount.after(s)) {
+		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+		if (water.amount[s] <= 0 || def.phase != Phase::Aqueous) {
+			continue;
+		}
+		for (const IonCount &ion : def.ions) {
+			if (ion.count <= 0 || ion.ion < 0) {
+				break;
+			}
+			mol[static_cast<size_t>(ion.ion)] += static_cast<double>(ion.count) * static_cast<double>(water.amount[s]) * 1e-12;
+		}
+	}
+	int soap = -1;
+	for (size_t j = 0; j < ions.size(); ++j) {
+		film.strength_mol_m3 += 0.5 * mol[j] * static_cast<double>(ions[j].charge * ions[j].charge) / m3;
+		soap = soap < 0 && ions[j].soap.cmc > 0.0 && mol[j] > 0.0 ? static_cast<int>(j) : soap;
+	}
+	if (soap >= 0) {
+		const IonDef &it = ions[static_cast<size_t>(soap)];
+		film.soap = it.soap;
+		film.soap_mol_m3 = mol[static_cast<size_t>(soap)] / m3;
+		for (size_t j = 0; j < ions.size(); ++j) {
+			if (ions[j].charge * it.charge < 0) {
+				film.counter_mol_m3 += mol[j] * static_cast<double>(std::abs(ions[j].charge)) / m3;
+			}
+		}
+	}
+	return film;
+}
+
 double cmc_mol_m3(const Film &film) {
 	if (!(film.soap.cmc > 0.0)) {
 		return 0.0;
