@@ -1595,6 +1595,7 @@ TEST_CASE("smooth: a tray of wet ice tipped out goes as the wet bed it lay as, s
 	CHECK(wet == 12);
 	CHECK(was < stood); // (it goes)
 	CHECK(most < 0.25 * (stood - was)); // (by a little a frame)
+}
 
 // (Stage 793, SM1: charles 4 and 5) a syringe standing in a bath, right-clicked: pressed, it stays in its place in the scene's
 // order, its plunger in its glass's complex; it went after all as it was pressed, and its complex, cut in fours, put the
