@@ -2124,7 +2124,9 @@ void Simulation::stratify(const Column &col) {
 	// (Stage 838, GAME_SPEC §6 "A column") a vessel's top is its gas alone: what came into it of its liquid and its solids
 	// goes down to its first layer, which evaporates into it at its surface (rated: deposit_on_walls), never at once. (A
 	// split vessel's top keeps its film and shares the rest out: Stage 112)
-	if (col.share >= 1.0 && n >= 2) {
+	// Dust left of a pour (a few quanta: under a molecule's depth over the bench, NO_FILM) stays: its own enthalpy alone,
+	// in a layer emptied of all else, is no temperature (a pour's last ions' formation enthalpy, under nought)
+	if (col.share >= 1.0 && n >= 2 && column_m3(col.cells[0], volume_kelvin(0)) > NO_FILM) {
 		move(0, 1, PHASES_ALL & ~gas, 1.0);
 	}
 	// the layers in use stay together under the top: one with no liquid over it rises into that place. (Stage 532) Into
