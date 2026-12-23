@@ -9953,6 +9953,26 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
   nothing and a test can hold it bit for bit; the same scenes make the same samples however the host splits its asks.
 - `chem_tool sound SCENES.json OUT.wav` writes the mixer's sound of scenes given as key frames (a maker's ear).
 
+### 13.23 Asleep
+
+The player away, the game spends next to nothing (Stage 1079, `docs/TDD_1079_SLEEP.md`; the user, 2026-12-23: "a
+sleep mode ... to be AFK but not put pressure on the host resources").
+
+- **When**: in a host's window a person plays (`Ui::watch_idle`; never while a play runs, nor for a test's or a tool's
+  screen), after the settings' minutes with no input (chem-settings/1 `sleep_min`, default 5; 0 never; the settings'
+  − and + step 0, 1, 2, 5, 10, 15, 30, 60); at once by **Z** (not Ctrl+Z, undo's) or the settings' "sleep now"; and
+  while the window is minimised.
+- **Dozing**: over half a second a veil comes over the screen (black, to 60 %) with one line, "asleep: any key or click
+  wakes it", and the sound glides to silence (its scene empty, as paused). Then **asleep**: a frame does nothing, so the
+  lab's clock stands and nothing happens unseen; the host draws nothing new and rests (Godot's low-processor mode, its
+  loop taking input within 20 ms) once what rang has rung out to exact silence.
+- **Waking**: any input (a pointer's move, a press, a key, a wheel, a pinch; the window shown again) wakes it at once
+  and does nothing else: a press so, and the button until it is let go, are not the bench's; a key so is not typed.
+  Nothing on the bench has moved (SM1); the clock runs as it was left (a paused clock stays paused); the veil lifts over
+  a fifth of a second and the sound glides back.
+- **Measured** (`make sleep-cost`, `tools/sleep_cost.py`): the game in a window, silent, 15 s awake, 20 s asleep, then
+  a key: each phase's frames drawn and share of a core, and the waking's milliseconds.
+
 ## 14. C API and hosts
 
 - `native/capi/include/chem_api.h` is the game for any host. Rules: every struct starts with its

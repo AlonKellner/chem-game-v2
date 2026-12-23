@@ -3,6 +3,7 @@
 // its clock standing; any input wakes it and does nothing else, and nothing on the bench has moved (SM1).
 #include "lab/lab.hpp"
 #include "lab/ui.hpp"
+#include "pupil.hpp"
 
 #include <doctest/doctest.h>
 
@@ -79,13 +80,13 @@ TEST_CASE("sleep: left alone for its minutes it dozes, the veil coming over half
 	CHECK_FALSE(ui->sleeping());
 	CHECK(veil(*ui) == 0);
 	CHECK(loudness(*ui, 30) > 0.0); // (the burner roars)
-	loudness(*ui, 31);
+	loudness(*ui, 33); // (its minute's last frame, give or take a frame's rounding, and two more)
 	CHECK(ui->sleeping()); // dozing
 	CHECK_FALSE(ui->asleep());
 	const int dozing = veil(*ui);
 	CHECK(dozing > 0);
 	CHECK(dozing < 153); // (the veil coming, not there at once)
-	loudness(*ui, 30); // its half second
+	loudness(*ui, 31); // its half second
 	CHECK(ui->asleep());
 	CHECK(veil(*ui) == 153);
 	loudness(*ui, 120); // (what rang rings out, as a host feeds its sound until it is silent)
@@ -146,9 +147,8 @@ TEST_CASE("sleep: a press that wakes it does nothing on the bench until the butt
 	ui->zoom(900.0f, 500.0f, 1.25f);
 	CHECK_FALSE(ui->sleeping());
 	CHECK(ui->view().scale == before.scale);
-	// the settings' "sleep now": the panel shut, asleep
-	REQUIRE(ui->press("menu:settings"));
-	REQUIRE(ui->press("settings:sleep"));
+	// sleep(true) and sleep(false): a host's window minimised and shown again
+	ui->sleep(true);
 	CHECK(ui->sleeping());
 	ui->sleep(false);
 	CHECK_FALSE(ui->sleeping());
@@ -172,4 +172,34 @@ TEST_CASE("sleep: a press that wakes it does nothing on the bench until the butt
 	CHECK_FALSE(ui->sleeping());
 	// kept in the settings
 	CHECK(ui->settings().find("\"sleep_min\":1.0") != std::string::npos);
+}
+
+TEST_CASE("sleep: the settings at a person's pace: the minutes stepped down and up, kept; \"sleep now\" pressed: asleep, its own button's release not waking it; a move of the pointer wakes it (Stage 1079)") {
+	pupil::Pupil p;
+	std::string why;
+	REQUIRE_MESSAGE(p.ui->experiments(pupil::read("data/experiments.json"), why, [](const std::string &path) { return pupil::read("data/" + path); }), why);
+	p.click("menu:experiments");
+	p.frames(20);
+	p.click("menu:settings");
+	p.frames(20);
+	CHECK(p.drawn("after 5 min"));
+	p.click("settings:sleep_up");
+	p.frames(3);
+	CHECK(p.drawn("after 10 min"));
+	p.click("settings:sleep_down");
+	p.frames(3);
+	p.click("settings:sleep_down");
+	p.frames(3);
+	CHECK(p.drawn("after 2 min"));
+	CHECK(p.ui->take_settings_changed());
+	CHECK(p.ui->settings().find("\"sleep_min\":2.0") != std::string::npos);
+	p.click("settings:sleep");
+	CHECK(p.ui->sleeping());
+	p.frames(40);
+	CHECK(p.ui->asleep());
+	CHECK(p.drawn("asleep: any key or click wakes it"));
+	float x = 0.0f, y = 0.0f;
+	p.at("menu:experiments", x, y);
+	p.ui->pointer(x + 30.0f, y + 200.0f, false);
+	CHECK_FALSE(p.ui->sleeping());
 }

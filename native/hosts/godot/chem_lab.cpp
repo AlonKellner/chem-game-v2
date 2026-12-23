@@ -649,6 +649,10 @@ bool ChemLab::paused() const {
 	return ui_ != nullptr && cg_ui_signals(ui_, &sig) == CG_OK && sig.paused != 0;
 }
 
+bool ChemLab::asleep() const {
+	return ui_ != nullptr && cg_ui_asleep(ui_) != 0;
+}
+
 godot::String ChemLab::build_name() const {
 	return godot::String::utf8(cg_build_name());
 }
@@ -2149,6 +2153,7 @@ void ChemLab::_bind_methods() {
 	godot::ClassDB::bind_method(godot::D_METHOD("key", "code", "codepoint"), &ChemLab::key);
 	godot::ClassDB::bind_method(godot::D_METHOD("signals"), &ChemLab::signals);
 	godot::ClassDB::bind_method(godot::D_METHOD("paused"), &ChemLab::paused);
+	godot::ClassDB::bind_method(godot::D_METHOD("asleep"), &ChemLab::asleep);
 	godot::ClassDB::bind_method(godot::D_METHOD("build_name"), &ChemLab::build_name);
 	godot::ClassDB::bind_method(godot::D_METHOD("debug_report", "message"), &ChemLab::debug_report);
 	godot::ClassDB::bind_method(godot::D_METHOD("pointer", "x", "y", "down", "mods"), &ChemLab::pointer, DEFVAL(0));

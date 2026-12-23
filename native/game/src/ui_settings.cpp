@@ -356,6 +356,7 @@ auto Ui::Impl::settings_press(float x, float y) -> bool {
 	} else if (pressed("settings:sleep")) {
 		set_menu(false); // (Stage 1079) asleep now, the panel shut
 		fall_asleep();
+		woke_down = true; // (its own press, until let go, does not wake it)
 	} else if (pressed("settings:gas_aid")) {
 		pref_gas_aid = !pref_gas_aid; // (Stage 706, §12.5: an aid, each gas a mouth sends tinted)
 		settings_changed = true;

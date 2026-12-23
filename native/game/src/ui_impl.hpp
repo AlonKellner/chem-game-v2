@@ -571,7 +571,7 @@ struct Ui::Impl {
 	double sleep_veil = 0.0;
 	bool woke_down = false;
 	bool sleep_frame(double seconds);
-	bool woken(bool down = false);
+	bool woken(bool pressed = false);
 	void fall_asleep();
 	void paint_sleep(DrawList &out) const;
 	// (Stage 745) what the sound last saw of blows on glass: each vessel's landing under way (its start), each vessel shut

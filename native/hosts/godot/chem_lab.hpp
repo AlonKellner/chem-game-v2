@@ -92,6 +92,7 @@ public:
 	// The signal parts (§13.3): each {id, kind, out, ringing, left_s}; and whether the clock is paused.
 	godot::Array signals() const;
 	bool paused() const;
+	bool asleep() const; // (Stage 1079) the screen asleep, the host resting
 
 	godot::String build_name() const;
 	// the library's self-check (cg_debug_report): the message reaches push_error

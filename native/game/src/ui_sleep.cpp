@@ -69,17 +69,17 @@ auto Ui::Impl::sleep_frame(double seconds) -> bool {
 }
 
 // an input: true where it only woke the screen (or is the rest of the press that did), so is not the bench's
-auto Ui::Impl::woken(bool down) -> bool {
+auto Ui::Impl::woken(bool pressed) -> bool {
 	idle_s = 0.0;
 	if (woke_down) {
-		woke_down = down;
+		woke_down = pressed;
 		return true;
 	}
 	if (sleep_state == Sleep::Awake) {
 		return false;
 	}
 	sleep_state = Sleep::Awake;
-	woke_down = down;
+	woke_down = pressed;
 	return true;
 }
 
