@@ -923,6 +923,11 @@ struct Ui::Impl {
 	void paint_item_card(int i);
 	int hud_hover = -1; // (Stage 779) the item the pointer is over, or over whose card it is: its card shown, in focus or not
 	std::vector<std::pair<int, Rect>> hud_cards; // (the cards drawn last, by their item)
+	// (Stage 779, inbox request 587, the user: "details by level") the layer the pointer is over, in a vessel or on its card's
+	// bar: its index in the vessel's layers (from the top, as the view's), -1 none; the card tells that layer's own
+	int hud_layer_of = -1, hud_layer = -1;
+	std::vector<std::pair<int, Bar>> hud_bars; // (the cards' bars drawn last, by their item)
+	int layer_at_ml(const ItemView &v, double ml) const; // (the layer at `ml` up its column, -1 over it or none)
 	static double knob_share(float cx, float cy, float x, float y);
 	static constexpr float KNOB_REACH = 46.0f, KNOB_RING = 36.0f; // (a knob's ring's radius, and how far out a press takes it)
 	bool knob_press(float x, float y);

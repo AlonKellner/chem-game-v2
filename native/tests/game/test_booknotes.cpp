@@ -432,7 +432,7 @@ TEST_CASE("booknotes: what is chosen is outlined in white by its own shape, not 
 // (Stage 779, inbox request 583) the focus card tells its own vessel: the demo's beaker with the acid poured into it reads
 // the acid's pH, so its card names what makes it acid (its ions), not only the water and the air over it: a card too short
 // for every line puts the liquid's and the solids' before the gases' and says how many more the details hold
-TEST_CASE("booknotes: the focus card's readings are its own vessel's, and what it holds is named before the air over it (Stage 779)") {
+TEST_CASE("booknotes: the focus card's readings are its own vessel's, told at its level; the pointer on its liquid tells what is in it, never the air over it (Stage 779)") {
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/demo.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
@@ -450,24 +450,24 @@ TEST_CASE("booknotes: the focus card's readings are its own vessel's, and what i
 	for (int k = 0; k < 4; ++k) {
 		ui->frame(1.0 / 60.0);
 	}
-	const lab::DrawList &d = ui->draw();
-	std::vector<std::string> card;
-	bool in = false;
-	for (const lab::DrawCommand &c : d.commands) {
-		if (c.type != lab::DrawCommand::Text) {
-			continue;
+	const auto card_now = [&]() {
+		const lab::DrawList &d = ui->draw();
+		std::string all;
+		bool in = false;
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type != lab::DrawCommand::Text) {
+				continue;
+			}
+			const std::string t(&d.text[static_cast<size_t>(c.first)]);
+			in = in || t == "beaker"; // (the card's first line: its vessel's name)
+			if (in) {
+				all += t + " | ";
+			}
 		}
-		const std::string t(&d.text[static_cast<size_t>(c.first)]);
-		in = in || t == "beaker"; // (the card's first line: its vessel's name)
-		if (in) {
-			card.push_back(t);
-		}
-	}
-	REQUIRE(!card.empty());
-	std::string all;
-	for (const std::string &t : card) {
-		all += t + " | ";
-	}
+		return all;
+	};
+	const std::string all = card_now();
+	REQUIRE(!all.empty());
 	MESSAGE(all);
 	// its readings: the beaker's own (the acid's pH, which pure water's 7 is not)
 	const lab::LabView view = ui->lab().view();
@@ -481,13 +481,24 @@ TEST_CASE("booknotes: the focus card's readings are its own vessel's, and what i
 	char ph[32];
 	std::snprintf(ph, sizeof ph, "pH %.2f", *beaker->ph);
 	CHECK(all.find(ph) != std::string::npos);
-	// what makes it acid named on the card, or counted in its "more"
-	const bool ions = all.find("(aq)") != std::string::npos;
-	CHECK_MESSAGE((ions || all.find("more: the details tell all") != std::string::npos), all);
-	CHECK(ions); // (8 lines hold the liquid's species before the air's)
-	// the air's last: no gas line before a liquid's
-	const size_t first_gas = all.find("(g)  "), last_liquid = all.rfind("(aq)");
-	CHECK((first_gas == std::string::npos || last_liquid == std::string::npos || last_liquid < first_gas));
+	// (the user: "details by level") at its own level: its liquid whole and its mass, no species
+	CHECK(all.find("liquid 15") != std::string::npos);
+	CHECK(all.find("mass ") != std::string::npos);
+	CHECK(all.find("(aq)") == std::string::npos);
+	// the pointer on its liquid (low in it): what is in that liquid, the acid's ions with it, and nothing of the air's
+	ui->pointer(x, y + 30.0f, false);
+	for (int k = 0; k < 2; ++k) {
+		ui->frame(1.0 / 60.0);
+	}
+	const std::string liquid = card_now();
+	MESSAGE(liquid);
+	CHECK(liquid.find("its liquid") != std::string::npos);
+	CHECK(liquid.find("(aq)") != std::string::npos);
+	CHECK(liquid.find("(g)  ") == std::string::npos);
+	// over the beaker's top, over the liquid: its level again
+	ui->pointer(960.0f, 200.0f, false);
+	ui->frame(1.0 / 60.0);
+	CHECK(card_now().find("(aq)") == std::string::npos);
 }
 
 // (Stage 779, inbox request 587, the user: "I can't control burners at all") a burner chosen: its card's knobs are pressed

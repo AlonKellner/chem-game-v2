@@ -365,9 +365,27 @@ auto Ui::Impl::hud_items() const -> std::vector<int> {
 
 // (Stage 779) the item the pointer is over, kept while it is over that item's cards (to reach a knob on one)
 auto Ui::Impl::hud_hover_follow(float x, float y) -> void {
+	hud_layer_of = hud_layer = -1;
+	for (const auto &[k, bar] : hud_bars) { // (on a card's bar: the layer at its height)
+		if (Rect{ bar.left - 6.0f, bar.top(), BAR_W + 12.0f, bar.px }.has(x, y) && k < static_cast<int>(view.items.size())) {
+			hud_layer_of = k;
+			hud_layer = layer_at_ml(view.items[static_cast<size_t>(k)], bar.ml_at(y));
+			hud_layer_of = hud_layer >= 0 ? k : -1;
+			return;
+		}
+	}
 	const int at = item_at(x, y);
 	if (at >= 0 && at < supply_base) {
 		hud_hover = at;
+		// (in the vessel itself, upright: the layer at the pointer's height in its glass)
+		const ItemView &v = view.items[static_cast<size_t>(at)];
+		const glass::Vessel *g = v.kind == "vessel" ? glass_of(v) : nullptr;
+		const Rect e = on_screen(drawn(at));
+		if (g != nullptr && std::fabs(v.tilt) < 0.05 && e.h > 0.0f && g->height > 0.0) {
+			const double up = std::clamp(static_cast<double>((e.y + e.h - y) / e.h), 0.0, 1.0) * g->height;
+			hud_layer = layer_at_ml(v, g->volume_below(up));
+			hud_layer_of = hud_layer >= 0 ? at : -1;
+		}
 		return;
 	}
 	const bool on_its_card = hud_hover >= 0 && std::any_of(hud_cards.begin(), hud_cards.end(), [&](const std::pair<int, Rect> &c) { return c.first == hud_hover && Rect{ c.second.x - 48.0f, c.second.y - 12.0f, c.second.w + 96.0f, c.second.h + 24.0f }.has(x, y); });
@@ -376,8 +394,37 @@ auto Ui::Impl::hud_hover_follow(float x, float y) -> void {
 	}
 }
 
+// (Stage 779) the layer at `ml` up a vessel's column (its liquid's layers from the bottom, each its solution and its solids,
+// the whole as tall as what it holds): its index in the view's layers, from the top; 0 a vessel of one liquid; -1 over it
+auto Ui::Impl::layer_at_ml(const ItemView &v, double ml) const -> int {
+	const double held = v.held_ml();
+	if (!(held > 0.0) || ml < 0.0 || ml > held) {
+		return -1;
+	}
+	if (v.layers.size() <= 1) {
+		return 0;
+	}
+	double whole = 0.0;
+	for (const LayerView &l : v.layers) {
+		whole += std::max(l.solution_ml(), 0.0) + std::max(l.solid_ml, 0.0);
+	}
+	if (!(whole > 0.0)) {
+		return 0;
+	}
+	double under = 0.0;
+	for (size_t k = v.layers.size(); k-- > 0;) {
+		const LayerView &l = v.layers[k];
+		under += (std::max(l.solution_ml(), 0.0) + std::max(l.solid_ml, 0.0)) * held / whole;
+		if (ml <= under) {
+			return static_cast<int>(k);
+		}
+	}
+	return 0;
+}
+
 auto Ui::Impl::paint_focus_card() -> void {
 	hud_cards.clear();
+	hud_bars.clear();
 	for (const int i : hud_items()) {
 		paint_item_card(i);
 	}
@@ -402,6 +449,62 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 			}
 		}
 		rest.insert(rest.end(), gases.begin(), gases.end());
+		// (Stage 779, inbox request 587, the user: "details by level") a vessel's card tells it at its own level: what it holds
+		// whole (its liquid, its solids, its gas, its mass), not each species; the layer the pointer is over tells its own
+		// (its volume, its temperature, what is in it); the details panel tells all
+		std::vector<Told> level;
+		if (g != nullptr) {
+			const auto species = [](const std::string &t) {
+				return t.find(")  ") != std::string::npos && (t.find(" g") != std::string::npos);
+			};
+			std::vector<const Told *> kept;
+			for (const Told *t : rest) {
+				if (!species(t->text) && t->text.find("mL gas, ") == std::string::npos) {
+					kept.push_back(t);
+				}
+			}
+			const bool measured = view.instruments;
+			if (hud_layer_of == i && hud_layer >= 0) {
+				const bool one = v.layers.size() <= 1;
+				const LayerView *l = !v.layers.empty() ? &v.layers[static_cast<size_t>(std::min<int>(hud_layer, static_cast<int>(v.layers.size()) - 1))] : nullptr;
+				level.push_back(Told{ one ? std::string("its liquid") : text_of("layer %.0f", static_cast<double>(hud_layer + 1)) + text_of(" of %.0f", static_cast<double>(v.layers.size())) + (hud_layer == 0 ? ", the top" : hud_layer + 1 == static_cast<int>(v.layers.size()) ? ", the bottom" : ""), INK, 15, false });
+				if (l != nullptr && !measured) {
+					level.push_back(Told{ text_of("%.1f mL", l->solution_ml()) + text_of(", %.1f C", l->celsius) + (l->solid_ml > 0.0 ? text_of(", %.2f mL solids", l->solid_ml) : std::string()), DIM, 15, false });
+				}
+				std::vector<SubstanceView> in;
+				if (!measured) {
+					for (const SubstanceView &c : l != nullptr && !l->contents.empty() ? l->contents : v.contents) {
+						if (!c.wall && c.phase != 'g' && !(c.phase == 'a' && c.g < 0.00005)) {
+							in.push_back(c);
+						}
+					}
+				}
+				std::stable_sort(in.begin(), in.end(), [](const SubstanceView &a, const SubstanceView &b) { return a.g > b.g; });
+				for (const SubstanceView &c : in) {
+					level.push_back(Told{ c.formula + "(" + (c.phase == 'a' ? std::string("aq") : std::string(1, c.phase)) + ")" + text_of("  %.4f g", c.g), DIM, 15, false });
+				}
+			} else if (!measured) {
+				double liquid_g = 0.0, solid_g = 0.0, gas_g = 0.0;
+				for (const SubstanceView &c : v.contents) {
+					(c.phase == 'g' ? gas_g : c.phase == 's' ? solid_g : liquid_g) += c.wall ? 0.0 : c.g;
+				}
+				if (v.liquid_ml > 0.0) {
+					level.push_back(Told{ text_of("liquid %.1f mL", v.liquid_ml) + text_of(", %.2f g", liquid_g) + (v.layers.size() > 1 ? text_of(" in %.0f layers", static_cast<double>(v.layers.size())) : std::string()), INK, 15, false });
+				}
+				if (solid_g > 0.0) {
+					level.push_back(Told{ text_of("solids %.2f mL", v.solid_ml) + text_of(", %.3f g", solid_g), DIM, 15, false });
+				}
+				level.push_back(Told{ text_of("gas %.1f mL", v.gas_ml) + text_of(", %.4f g", gas_g), DIM, 15, false });
+				level.push_back(Told{ text_of("mass %.2f g", liquid_g + solid_g + gas_g) + (v.liquid_ml > 0.0 ? std::string(": point at a layer for what is in it") : std::string()), DIM, 15, false });
+			}
+			rest.clear();
+			for (const Told &t : level) {
+				rest.push_back(&t);
+			}
+			if (hud_layer_of != i || hud_layer < 0) {
+				rest.insert(rest.end(), kept.begin(), kept.end());
+			}
+		}
 		Told more;
 		if (rest.size() > CARD_LINES) {
 			more = Told{ text_of("and %.0f more: the details tell all", static_cast<double>(rest.size() - (CARD_LINES - 1))), DIM, 15, false };
@@ -439,6 +542,7 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 			const std::vector<uint32_t> colours = c != card_colours.end() ? c->second.first : std::vector<uint32_t>{ tint.value_or(0xc8dcf0ffu) };
 			const double held = v.held_ml();
 			paint_bar(bar, std::min(held, bar.capacity), text_of("%.0f mL", held * bar.scale), BAR_WRITING, GUIDE, colours, c != card_colours.end() ? c->second.second : BED_COLOUR);
+			hud_bars.emplace_back(i, bar);
 		}
 		const auto fit = [](const std::string &t, size_t most) { return t.size() > most ? t.substr(0, most - 1) + "." : t; };
 		const size_t most = static_cast<size_t>((w - left - 20.0f) / 7.4f);
