@@ -21,6 +21,11 @@
 - `docs/TDD_808_SUITE_STEP_BOUND.md`. Tooling only: no behaviour of the lab and no record moves.
 - CI stops the Godot suite after 120 s, and its step after 4 minutes; it takes some 20 s.
 
+## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
+
+- `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
+  Krause from 0 to 40 °C. Nothing is oxidised by it yet.
+
 ## Unreleased (2026-12-22, Stage 787; a stage gates what it reaches, briefly; the rest is main's)
 
 - `docs/TDD_787_LESS_BEFORE_A_LAND.md` (the user, 2026-12-22). Tooling only: no behaviour of the lab and no record moves.

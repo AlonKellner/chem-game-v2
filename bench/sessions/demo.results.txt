@@ -1,30 +1,32 @@
-measured after 13900 s of simulated time (7182 steps)
-  submitted: flask, at 20.26 C, 347.2 mL of gas, 4.19 mL of solids and liquids
+measured after 13907 s of simulated time (7182 steps)
+  submitted: flask, at 20.27 C, 347.2 mL of gas, 4.19 mL of solids and liquids
     CO2(g)             0.000493 g    0.08% of the gas
-    H2O(g)             0.005844 g    2.25% of the gas
-    N2(g)              0.311960 g   77.22% of the gas
-    O2(g)              0.094369 g   20.45% of the gas
-    CuSO4.5H2O(s)      9.576818 g  100.000% of the solids and liquids, in 1861 particles of 1626.0 um
+    H2O(g)             0.005840 g    2.25% of the gas
+    N2(g)              0.312043 g   77.24% of the gas
+    O2(g)              0.094273 g   20.43% of the gas
+    CuSO4.5H2O(s)      9.575814 g  100.000% of the solids and liquids, in 1862 particles of 1625.7 um
   submitted: balloon, at 20.00 C, 792.0 mL of gas, 0.10 mL of solids and liquids
     CO2(g)             0.785971 g   54.25% of the gas
-    H2O(l)             0.094971 g   99.905% of the solids and liquids
+    H2O(l)             0.094971 g   99.904% of the solids and liquids
     H2O(g)             0.013679 g    2.31% of the gas
     N2(g)              0.316568 g   34.32% of the gas
     O2(g)              0.096118 g    9.12% of the gas
     H+(aq)             0.000000 g    0.000% of the solids and liquids
     HCO3-(aq)          0.000001 g    0.001% of the solids and liquids
     CO2(aq)            0.000090 g    0.095% of the solids and liquids
+    O2(aq)             0.000000 g    0.000% of the solids and liquids
   submitted: beaker, at 19.84 C, 294.3 mL of gas, 36.10 mL of solids and liquids
-    CO2(g)             0.000440 g    0.08% of the gas
-    H2O(l)            36.032917 g  100.000% of the solids and liquids
+    CO2(g)             0.000441 g    0.08% of the gas
+    H2O(l)            36.035706 g   99.999% of the solids and liquids
     H2O(g)             0.005039 g    2.29% of the gas
-    N2(g)              0.264705 g   77.19% of the gas
-    O2(g)              0.080054 g   20.44% of the gas
+    N2(g)              0.264701 g   77.19% of the gas
+    O2(g)              0.080053 g   20.44% of the gas
     H+(aq)             0.000000 g    0.000% of the solids and liquids
     OH-(aq)            0.000000 g    0.000% of the solids and liquids
     CO3 2-(aq)         0.000000 g    0.000% of the solids and liquids
     HCO3-(aq)          0.000008 g    0.000% of the solids and liquids
     CO2(aq)            0.000052 g    0.000% of the solids and liquids
+    O2(aq)             0.000330 g    0.001% of the solids and liquids
   conservation, start (with what crossed its boundary) -> end (integers):
     C         1000585081186242 ->       1000585081186242 quanta of atoms
     Cu             45225539766 ->            45225539766 quanta of atoms
@@ -33,6 +35,6 @@ measured after 13900 s of simulated time (7182 steps)
     O          471128476308121 ->        471128476308121 quanta of atoms
     S             250000000000 ->           250000000000 quanta of atoms
     Si          14979278664514 ->         14979278664514 quanta of atoms
-    energy  -95585154101533741 ->     -95585154101533741 quanta (1e-9 J)
+    energy  -95585155053575752 ->     -95585155053575752 quanta (1e-9 J)
     mass   45961.342688437 g -> 45961.342688437 g
     every element, the mass, the charge and the energy: unchanged

@@ -331,6 +331,7 @@
 		{"id": "tartrate_ion", "formula": "C4H4O6-2", "phase": "aq", "ions": {"C4H4O6-2": 1}, "thermo": {"hf_kj": 0, "cp": 412.42, "s0": 0}},
 		{"id": "hydrogen_tartrate_ion", "formula": "HC4H4O6-1", "phase": "aq", "ions": {"HC4H4O6-1": 1}, "basis": {"C4H4O6-2": 1, "H+1": 1}, "thermo": {"hf_kj": -0.93, "cp": 414.07, "s0": 80.4668}},
 		{"id": "tartaric_acid_aq", "formula": "H2C4H4O6", "phase": "aq", "basis": {"C4H4O6-2": 1, "H+1": 2}, "thermo": {"hf_kj": -4.12, "cp": 344.72, "s0": 127.8909}},
-		{"id": "potassium_hydrogen_tartrate", "formula": "KHC4H4O6", "phase": "s", "density": 1.984, "grain_um": 10.0, "dissolves": {"log_k": -3.277, "kj": 44.3}}
+		{"id": "potassium_hydrogen_tartrate", "formula": "KHC4H4O6", "phase": "s", "density": 1.984, "grain_um": 10.0, "dissolves": {"log_k": -3.277, "kj": 44.3}},
+		{"id": "oxygen_aq", "formula": "O2", "phase": "aq", "volume_cm3": 30.38, "thermo": {"hf_kj": -12.134, "cp": 234.304, "s0": 108.951}}
 	]
 }

@@ -5463,3 +5463,16 @@ tried once against von Ende's points outside the tables, and dropped with its sc
 425). The mend is a measured pair at its own conditions (roadmap).
 
 Confidence: high for silver iodate, good for lead chloride to 100 °C and in dilute chloride, **wrong** in strong acid, medium for cream of tartar.
+
+## Dissolved oxygen (Stage 830)
+
+`oxygen_aq`, O2(aq), at Henry's balance with O2(g) (`oxygen_dissolution`, a fast equilibrium with no constant of its own).
+
+- **Its row** (measured): OBIGT (CHNOSZ), O2 aq, after Shock, Helgeson and Sverjensky 1989: ΔfH° −2900 cal/mol, S° 26.04 and Cp° 56
+  cal/(mol K), V° 30.38 cm³/mol: −12.134 kJ/mol, 108.951 and 234.304 J/(mol K). The NBS tables' row, tried on paper, gives 6 % more
+  than the check below at 25 °C.
+- **Diffusion**: 2.35 × 10⁻⁹ m²/s at 25 °C (PHREEQC v3's `phreeqc.dat`, -dw).
+- **The check** (nothing set by it): Benson and Krause 1980, 1984, as USGS Office of Water Quality Technical Memorandum 2011.03 gives
+  their equations: fresh water under air at 1 atm holds 14.62, 11.29, 9.09, 8.26, 7.56 and 6.41 mg/L at 0, 10, 20, 25, 30 and 40 °C;
+  the rows give 14.69, 11.34, 9.12, 8.28, 7.57 and 6.43.
+- Salt's lowering of it is left out (a fifth at 35 g/kg and 25 °C).

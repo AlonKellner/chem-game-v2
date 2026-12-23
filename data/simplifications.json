@@ -699,6 +699,15 @@
 			"error": "An open vessel's headspace trades with the room at its mouth (Stage 50); what is dissolved meets the headspace at once, where a real surface takes minutes"
 		},
 		{
+			"id": "dissolved_oxygen",
+			"about": "model",
+			"touches": [
+				"species:oxygen_aq"
+			],
+			"text": "Oxygen dissolves at Henry's equilibrium with the gas in its cell (Stage 830); no salt lowers it, nitrogen does not dissolve, and what is dissolved oxidises nothing yet but by the listed reactions",
+			"error": "In sea water (35 g/kg of salt) a fifth less oxygen dissolves at 25 °C; water met by air takes hours to fill where it stands still, and minutes stirred, where the game's surface fills at once; warmed water gives off no bubbles of air's nitrogen"
+		},
+		{
 			"id": "copper_hydrolysis_cuoh",
 			"about": "model",
 			"touches": [

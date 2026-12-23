@@ -1,0 +1,73 @@
+// Dissolved oxygen (Stage 830, GAME_SPEC §8; docs/TDD_830_DISSOLVED_OXYGEN.md): O2(aq) at Henry's balance with the gas
+// over it, held to Benson and Krause's dissolved oxygen in water under air. Nothing here set its rows.
+#include "tables.hpp"
+#include "chem/builtin_ids.hpp"
+#include "chem/sim.hpp"
+#include "chem/thermo.hpp"
+
+#include <doctest/doctest.h>
+
+#include <cmath>
+#include <string>
+
+using namespace chem;
+
+namespace {
+
+// Benson and Krause 1980 and 1984, as USGS Office of Water Quality Technical Memorandum 2011.03 gives them: fresh water under
+// air saturated with water vapour at 1 atm, mg/L (its equation 7), and the vapour's pressure, atm (its equation 11)
+double benson_krause(double t) {
+	return std::exp(-139.34411 + 1.575701e5 / t - 6.642308e7 / (t * t) + 1.243800e10 / (t * t * t) - 8.621949e11 / (t * t * t * t));
+}
+double vapour(double t) {
+	return std::exp(11.8571 - 3840.70 / t - 216961.0 / (t * t));
+}
+
+double henry(double t) { // mol/(kg bar)
+	const SpeciesDef &gas = builtin_species().species(builtin::oxygen), &aq = builtin_species().species(builtin::oxygen_aq);
+	const double cp = aq.cp - gas.cp, t25 = 298.15;
+	const double h = aq.hf - gas.hf + cp * (t - t25), s = aq.s0 - gas.s0 + cp * std::log(t / t25);
+	return std::exp(-(h - t * s) / (GAS_CONSTANT * t));
+}
+
+} // namespace
+
+TEST_CASE("measured: oxygen's constant in water is Benson and Krause's dissolved oxygen from 0 to 40 C (Stage 830)") {
+	for (const double celsius : { 0.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0 }) {
+		const double t = celsius + 273.15;
+		// air's oxygen 0.20946 of the dry gas; a litre of the water 0.99984 to 0.9922 kg
+		const double kg = 1.0 - 4.9e-6 * (celsius - 4.0) * (celsius - 4.0);
+		const double ours = henry(t) * 0.20946 * 1.01325 * (1.0 - vapour(t)) * 31998.0 * kg;
+		MESSAGE(celsius << " C: " << ours << " mg/L, Benson and Krause " << benson_krause(t));
+		CHECK(std::abs(ours / benson_krause(t) - 1.0) < 0.015);
+	}
+}
+
+TEST_CASE("measured: water shaken with air in a closed flask holds the oxygen its gas allows; with no oxygen over it, none (Stage 830)") {
+	using namespace builtin;
+	bool ok = false;
+	for (const bool air : { true, false }) {
+		World::Builder b(builtin_species());
+		const CellId room = b.add_cell("room");
+		const CellId flask = b.add_rigid_cell("flask", 1e-3);
+		b.set_amount(room, nitrogen, amount_from_mol(40.0, ok));
+		b.set_amount(flask, water, amount_from_mol(0.5 / 0.018015, ok));
+		b.set_amount(flask, nitrogen, amount_from_mol(0.016, ok));
+		if (air) {
+			b.set_amount(flask, oxygen, amount_from_mol(0.0043, ok));
+		}
+		b.set_temperature(room, 298.15).set_temperature(flask, 298.15);
+		std::string why;
+		auto world = build_settled(b, builtin_reactions(), &why);
+		REQUIRE_MESSAGE(world, why);
+		const double aq = world->amount(flask, oxygen_aq).mol(), gas = world->amount(flask, oxygen).mol();
+		if (!air) {
+			CHECK(aq == 0.0);
+			continue;
+		}
+		const double bar = gas * GAS_CONSTANT * 298.15 / 0.5e-3 * 1e-5; // (half a litre of gas over half a litre of water)
+		MESSAGE("dissolved: " << aq / 0.5 * 31998.0 << " mg/kg under " << bar << " bar of oxygen");
+		CHECK(std::abs(aq / 0.5 / (henry(298.15) * bar) - 1.0) < 0.01);
+		CHECK(std::abs(aq + gas - 0.0043) < 1e-11); // the oxygen is all there
+	}
+}

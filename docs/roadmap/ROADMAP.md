@@ -51,6 +51,7 @@ knobs come after T-CORE-6 and T-CORE-8. Every other stage keeps this file's orde
 | T-Y1-8 | Vanadium's oxidation states; ion exchange. **Open** (no vanadium in the tables) | M | T-CORE-5 and T-CORE-6 for the resin (a surface's sites as a phase) | R-Y1-2 |
 | T-Y1-9 | Alum's and the ammine salt's analyses (51). Stage 138 (`docs/TDD_138_ALUM_AMMINE_ANALYSES.md`). **Done: Stage 138.** | S | — | R-Y1-1 |
 | T-Y1-10 | On Stages 110/139/140: an ISE, a fuel cell, corrosion. **Open**; Stages 110, 139, 140, 151 and 155, which it stands on, landed | M | Stage 110 | R-Y1-2 |
+| T-Y1-10b | Salt speeding rusting: local cells, conductivity and broken films, so it belongs with the mixed-potential model and the ferroxyl stage, never an assumed factor. NISTIR 90-4266 finds no speeding from 0.0035 to 3.5 % NaCl. Uhlig, Triadis and Stern 1955 and Borgmann 1937 (Ind. Eng. Chem. 29, 814) were not readable and no library access is to be had (inbox, 2026-12-22): look in open sources (NBS and NIST legacy papers, OSTI, NASA NTRS, J-STAGE, PubMed Central, legal open copies by Unpaywall), numbers with their citation only. **Open.** | M | T-Y1-10; the rusting stage after 830 | R-Y1-2 |
 
 48 landed as Stage 110, and its dilution and concentration cell as Stage 673; 49 as Stages 139 and 151, and the
 battery as Stage 140. 51's analyses landed as Stage 138. 53 comes with T-ORG-4 and T-ORG-5.

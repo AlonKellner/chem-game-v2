@@ -412,6 +412,7 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `solutions.json`: (Stage 605) Szyszkowski's constant, to Verhoeckx, de Bruyn and Overbeek 1987's 2.42 mN/m above the CMC in 0.30 M NaCl (Fig. 9's caption), from Rehfeld's clean 50 mN/m
 - `solutions.json`: (Stage 605) the share at the boundary that keeps its charge, to Urbina-Villalba, Di Scipio and Garcia-Valera 2013's -78.6 mV (arXiv:1401.1088) with 7.5 mM at an ionic strength of 10 mM, Grahame's potential taken for the zeta
 - `reactions.json`: (Stage 605) every soluble salt's growth and nucleation (potassium chloride's, itself copper sulfate's pentahydrate's), a stand-in: no rate read; it dissolves at transport's pace
+- `species.json`: (Stage 830) OBIGT's O2(aq) (Shock, Helgeson and Sverjensky 1989): H -2900 cal/mol, S 26.04 and Cp 56 cal/(mol K), V 30.38 cm3/mol, by 4.184
 - `smell/table.json`: (Stage 684) Nagata 2003 (Ministry of the Environment, Japan), Table 2: odour thresholds by the triangle odour bag method, ppm by volume, read at the source by hand
 - `smell/table.json`: (Stage 684) benzaldehyde, 0.2 mg/m3: OECD SIDS 1996, as Bundesgesundheitsblatt 53, 636 (2010) gives it
 - `species.json`: (Stage 827) OBIGT (CHNOSZ inst/extdata/OBIGT/inorganic_aq.csv, fetched 2026-12-22; Shock and Helgeson 1988): Pb2+ Cp -12.7 cal/(mol K), V -15.6 cm3/mol; IO3- -16.2, 25.9; the heat capacities on the model's footing, less 216.35 z J/(mol K) (Stage 64)
@@ -511,6 +512,7 @@ From the U.S. Geological Survey's PHREEQC, free to use, copy, modify and distrib
 
 - `solutions.json`: (Stage 321) PHREEQC v3's pitzer.dat, -THETA and -PSI (Harvie, Moller and Weare 1984's set), every entry whose ions the game has, each its value at 25 C (A0); E-theta by Harvie's fit of J (Pitzer 1991, Appendix B); held to Harned's HCl-NaCl mixtures (Lietzke and Stoughton 1963, ORNL-3471), Ingham's NaCl and Linke's KCl in HCl, Chretien's NaCl with Na2SO4, D'Ans's and Babajewa's K2SO4 in H2SO4
 - `solutions.json`: (Stage 508) caesium chloride's fitted to the NBS tables' heats of dilution and Cohen-Adad's solubilities; (Stage 341) each parameter's change with temperature, A1 to A5: PHREEQC v3's pitzer.dat (16 pairs, 11 mixing terms); Silvester and Pitzer 1978's first derivatives at 25 C (11 pairs, through pytzer, unscaled) and Hoffler 2017's copper sulfate beta', each P' carried as A1 = -P' Tr^2 (a constant heat)
+- `solutions.json`: (Stage 830) PHREEQC v3's phreeqc.dat, O2's -dw, 2.35e-9 m2/s at 25 C
 
 ## No terms stated
 
