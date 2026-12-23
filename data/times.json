@@ -267,6 +267,11 @@
 			"reading_s": 58.0,
 			"minutes": 1
 		},
+		"metal_unknown": {
+			"screen_s": 396.6,
+			"reading_s": 240.0,
+			"minutes": 11
+		},
 		"mixtures": {
 			"screen_s": 103.5,
 			"reading_s": 140.5,
