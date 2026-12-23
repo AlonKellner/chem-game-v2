@@ -82,6 +82,22 @@ inline chem::CellMeta::Divider porous_divider(const chem::SpeciesTable &table, d
 		walls::bed_conductivity(chem::solvent_at(table, kelvin).k, table.species(chem::builtin::glass).conductivity, d.porosity, walls::SPHERES) };
 }
 
+// (Stage 785, GAME_SPEC §6 A membrane) a membrane (data/walls.json "membranes") as a divider: its slab's heat at the
+// water's own conductivity (a wet film a fraction of a micrometre thick)
+inline chem::CellMeta::Divider membrane_divider(const chem::SpeciesTable &table, double kelvin, const walls::Membrane &m) {
+	chem::CellMeta::Divider d{ m.thickness_m, m.formation, chem::solvent_at(table, kelvin).k };
+	d.water_permeability = m.water_permeability;
+	d.holds_above_g = m.holds_above_g;
+	d.reflection = m.reflection;
+	for (const walls::Membrane::Solute &x : m.solutes) { // (Stage 882) its solutes' permeability P_s = omega R T, held at 25 C's
+		const chem::SpeciesId id = table.find(x.species);
+		if (table.has(id)) {
+			d.solutes.push_back(chem::CellMeta::Divider::Solute{ id.index, x.reflection, x.omega * chem::GAS_CONSTANT * 298.15 });
+		}
+	}
+	return d;
+}
+
 // (Stage 68) Lab::stamp's: one count for the process
 inline uint64_t next_stamp() {
 	static std::atomic<uint64_t> last{ 0 };
@@ -345,6 +361,11 @@ struct Item : Air {
 	double swell_s = 0.0; // (Stage 802) how long a burst's swell takes to subside (none: a bubble's rise up its height)
 	double boil_c = 0.0; // (Stage 802) its boiling point at its surface as last read (read only while its floor is heated)
 	bool solids_fresh = false, boiled_since = false, bump_held = false;
+	// (Stage 953, its cost) its floor and its boil as swell_liquids read them this step (the step's number; -1: none),
+	// bump_liquids' after it in the same step, nothing between them changed: not saved
+	int64_t boil_read_step = -1;
+	bubbles::Floor floor_read;
+	bubbles::Bubbles boil_read;
 	bool bump_warned = false, bump_hot = false;
 	int bumps = 0; // (Stage 802) how often it has bumped since it was last cool (told of the first, and that it goes on)
 	double air() const { return water_was > 0.0 ? 1.0 - std::min(degassed_mol / water_was, 1.0) : 1.0; }
@@ -358,6 +379,11 @@ struct Item : Air {
 	// of its rings and each cell of that one's column, set each step by what of the ring faces what of the cell
 	int stands_in = -1;
 	std::vector<Contact> facing;
+	// (Stage 900, GAME_SPEC §6 "A membrane between two vessels") its mouth tied over with a membrane (data/walls.json's
+	// `membranes`; "": none), and, standing in another, its base this far over that one's inside floor, cm (0: on it). A
+	// tied vessel standing in another's liquid is its mouth there (set_mouths)
+	std::string membrane;
+	double lift_cm = 0.0;
 	// (Stage 591, GAME_SPEC §6 "The wall") its wall's profile as last worked out (s from its floor's top, `profile_from` cm
 	// over its base): what its deposits, its drawing and its readings take its glass's temperature by height from (not
 	// saved: worked out again from its cells)
@@ -553,6 +579,14 @@ struct Item : Air {
 	// what the streams that landed in it left turning in its liquid, J, given up over SWIRL_SECONDS: the shear its flocs
 	// grow in as a base poured in mixes
 	double jet_j = 0.0;
+	// (Stage 716, GAME_SPEC §11 What comes in) for the screen's streak: what has landed in it from a stream since the lab was
+	// made or loaded (m^3: it only grows), the item it last came from (-1: none) and that landing's power over the last
+	// step it landed in (W, its kinetic energy a second), with the stream's width as it landed (cm: its flow over its speed)
+	double landed_m3 = 0.0, landed_w = 0.0, landed_cm = 0.0;
+	int landed_from = -1;
+	// (Stage 716, GAME_SPEC §13.4) and that landing's speed (m/s), and whether it came as drops (its tip dripping)
+	double landed_m_s = 0.0;
+	bool landed_drops = false;
 	// (Stage 560, GAME_SPEC §13 Shaken by hand) the power a hand shaking it gives each kilogram of its liquid, W/kg (0: not)
 	double shaken = 0.0;
 	// (Stage 473, GAME_SPEC §11 A sediment as strata) what lies, as the deposits it arrived in, from the floor up: each its
@@ -1496,6 +1530,12 @@ struct Lab::Impl {
 	void set_swells();
 	void follow_coats();
 	void follow_jets(); // (Stage 316)
+	void follow_landings(); // (Stage 716) what landed in each vessel, for the screen's streak
+	// (Stage 716) the time its liquid takes to blend what lands in it (Stage 697's law, s; 0: never), by its stirrer as it
+	// turns now, and by the last landing's own power with the stream's width as its stirrer's
+	void blend_times(const Item &x, double &stirred, double &landing) const;
+	// (Stage 716, GAME_SPEC §13.4) what a drop's plume in it is solved by, as the last landed (ItemView's landed_drops on)
+	void plume_numbers(const Item &x, ItemView &v) const;
 	// what is aloft of the vessels no tip or lip was seen to this step lands too (a pour ended, an outlet taken off)
 	void air_lands();
 	static constexpr double LIP_BACK_S = 0.2; // a lip's liquid, no longer passed over it, is back behind it within this
@@ -1682,6 +1722,13 @@ struct Lab::Impl {
 	bool set_pumping(Item &jar, bool on);
 
 	void leave_bath(int inner);
+	// (Stage 900, GAME_SPEC §6 "A membrane between two vessels") each tied vessel standing in another as its mouth in that one's
+	// liquid (Simulation::tie_mouth), tied again where anything changed, untied where it left; and a refusal of what a tied
+	// vessel is not done to (a divider, a cap, a pour)
+	void set_mouths();
+	bool refuse_tied(const Item &x, std::string &why) const;
+	// (Stage 900) how far over the outer's inside floor a vessel standing in it stands, cm (0: on it)
+	double lift_of(const Item &x) const { return x.stands_in >= 0 && x.lift_cm > 0.0 ? x.lift_cm : 0.0; }
 	// A vessel's wall as rings (GAME_SPEC §6, Stage 53): each step, the conductance between each ring and each cell of
 	// its column is what the ring touches of that cell (the height of the cell's liquid, or of the gas over the
 	// liquid, along the ring) times how fast heat crosses there: natural convection on a vertical wall into the
@@ -2006,7 +2053,7 @@ struct Lab::Impl {
 	mutable std::vector<std::vector<int32_t>> below_of; // each cell's lowers along the open column edges
 	// (Stage 132) each vessel's shape less what stands in it, kept by the glass it is and the glass of what stands in it
 	// (the walls, the facings and the stems asked it three times a step: a fifth of a thermometer's step)
-	mutable std::map<int, std::pair<std::vector<const glass::Vessel *>, Shape>> shaped_with;
+	mutable std::map<int, std::pair<std::pair<std::vector<const glass::Vessel *>, std::vector<double>>, Shape>> shaped_with; // (Stage 900: and their lifts)
 	// (Stage 112) each column under a vessel's cell, from the top down: one, or a split vessel's left and right
 	std::vector<std::vector<CellId>> chains_of(const Item &x) const;
 	// every layer under it, each column's from the top down, the left's first
@@ -2256,6 +2303,8 @@ struct Lab::Impl {
 	void drops_into(const Item &x, ItemView &v) const; // (Stage 560)
 	void fronts_into(const Item &x, ItemView &v) const; // (Stage 546)
 	LayerView cell_layer(CellId c) const; // (Stage 97) one cell as a layer
+	// (Stage 716) what a stream from `from` and the liquid of `into` it lands in make at each share of the stream's (Lab::mixed)
+	std::vector<LayerView> mixed(const Item &into, const Item &from, std::span<const double> shares) const;
 	bool layered_cell(CellId c) const;
 	// its temperature as a whole: what it would come to mixed (its heat over its heat capacity)
 	double kelvin(const Item &x) const;
@@ -2433,6 +2482,7 @@ struct Lab::Impl {
 	bool cmd_stir(const json &c, std::string &why);
 	bool cmd_shake(const json &c, std::string &why); // (Stage 560)
 	bool cmd_divider(const json &c, std::string &why);
+	bool cmd_tie(const json &c, std::string &why); // (Stage 900) `tie`, `untie`
 	bool cmd_hold(const json &c, std::string &why);
 	bool cmd_unpour(const json &c, std::string &why);
 	bool cmd_cap(const json &c, std::string &why);

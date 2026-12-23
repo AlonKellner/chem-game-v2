@@ -151,6 +151,31 @@
           "minItems": 3,
           "maxItems": 3
         },
+        "membrane": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "membrane_solutes": {
+          "type": "array"
+        },
+        "mouth": {
+          "type": "array",
+          "items": {
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "minItems": 9,
+          "maxItems": 9
+        },
+        "mouth_solutes": {
+          "type": "array"
+        },
         "over": {
           "type": "array",
           "items": {
@@ -343,6 +368,9 @@
           "type": "string"
         },
         "glass": {
+          "type": "boolean"
+        },
+        "membrane": {
           "type": "boolean"
         },
         "burnt": {
@@ -906,6 +934,12 @@
         },
         "stands_in": {
           "type": "integer"
+        },
+        "membrane": {
+          "type": "string"
+        },
+        "lift_cm": {
+          "type": "string"
         },
         "held": {
           "type": "array",
