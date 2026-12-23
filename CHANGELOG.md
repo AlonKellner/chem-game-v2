@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 1076; a train main has moved past is made again before CI's run, not after it)
+
+- `docs/TDD_1076_MOVED_PAST_ENDS.md`. Tooling only: no behaviour of the lab and no record moves.
+- The train's settle test over main is asked before its push and while CI runs, each time main moves: where it would
+  make the train again, it is made again there and then, and its run cancelled (87b195dad: 37 min and 227
+  runner-minutes after main had already moved past it).
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
