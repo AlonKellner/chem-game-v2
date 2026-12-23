@@ -1,6 +1,7 @@
 // The cards' verbs match the lab's gestures (GAME_SPEC §13, "Gestures"): a drag over an item moves nothing, so a card
 // never says "drag" for what its own play carries.
 #include <doctest/doctest.h>
+#include "lab/conditions.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -79,19 +80,21 @@ TEST_CASE("cards: a step whose play carries a thing says drag only of a control 
 	CHECK(carrying > 100);
 }
 
-TEST_CASE("free lab: its bench is the interactive bench and a bottle of water in Supplies (Stage 1033)") {
-	const std::string benches = std::string(CHEM_REPO_ROOT) + "/data/benches/";
-	json lab = parsed(benches + "lab.json");
-	json free = parsed(benches + "free_lab.json");
-	const json water = free.at("items").back();
-	CHECK(water.at("id") == "water_bottle");
-	for (const json &goal : free.at("goals")) {
-		CHECK(goal.at("id") != water.at("id")); // (a goal's name would take the copy's)
+TEST_CASE("free lab: a bottle of water in Supplies, its id no goal's (Stage 1033)") {
+	json lab = parsed(std::string(CHEM_REPO_ROOT) + "/data/benches/lab.json");
+	const json *water = nullptr;
+	for (const json &item : lab.at("items")) {
+		if (item.at("id") == "water_bottle") water = &item;
 	}
-	CHECK_FALSE(water.contains("at")); // (in Supplies)
-	CHECK(water.at("contents").contains("water"));
-	free["items"].erase(free["items"].size() - 1);
-	lab.erase("note");
-	free.erase("note");
-	CHECK(free == lab);
+	REQUIRE(water != nullptr);
+	for (const json &goal : lab.at("goals")) {
+		CHECK(goal.at("id") != water->at("id")); // (a goal's name would take the copy's)
+	}
+	CHECK_FALSE(water->contains("at")); // (in Supplies)
+	CHECK(water->at("contents").contains("water"));
+}
+
+TEST_CASE("a tap's check row shows how far it is open in %, as its panel does (Stage 1033)") {
+	CHECK(lab::shown(lab::Quantity{ "burette", "tap", "g" }, 0.0) == "0.0 %");
+	CHECK(lab::shown(lab::Quantity{ "burette", "tap", "g" }, 35.0) == "35.0 %");
 }

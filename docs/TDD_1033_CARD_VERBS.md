@@ -8,7 +8,7 @@ An item is carried: a click picks it up, the next puts it down. No behaviour of 
 |---|---|---|
 | 1 | "Drag" rewritten on the cards, and the rule's test | yes |
 | 2 | The other wording faults, water in the free lab | yes |
-| 3 | The titration's tap row in mL | no: lab code (below) |
+| 3 | The titration's tap row in mL | done: `lab::shown` gives a tap its % (one line, tested) |
 | 4 | henry, step 2: the syringe's temperature shown and said | yes |
 | 5 | Sign-off | |
 
@@ -22,9 +22,10 @@ An item is carried: a click picks it up, the next puts it down. No behaviour of 
 3. **copper_cycle.** Step 7 named "the dish of magnesium" (the magnesium stands in `mg`, "magnesium powder"; "dish" is
    the empty weighing dish). The checks "the acid in (now 100.05 mL)" show what is left in the bottle: they now read
    "acid left in the bottle" and "hydrochloric acid left in the bottle". Conditions unchanged.
-4. **free_lab had no water.** It shared `benches/lab.json` with the demo. A new item there would move the demo's
-   state and records, so free_lab has its own `benches/free_lab.json`: that bench and a 500 mL bottle of 450 g of
-   water, in Supplies (its id `water_bottle`: `water` is a goal's, and the copy taken out would be named `water2`). A test holds the two equal but for the bottle and the note.
+4. **free_lab had no water.** It shares `benches/lab.json` with the demo; the bottle (`water_bottle`, 500 mL of glass
+   holding 450 g of water, in Supplies; `water` is a goal's id) is added there, as Stage 1026 added the black card,
+   rather than a copy of the bench that would drift from it. The demo's cabinet holds it too: its digest moves, no
+   reading. A test holds the bottle in Supplies and its id no goal's.
 5. **buffer.** Step 12 and the report said the water starts at pH 7; water open to the air reads near 6 (its carbon
    dioxide). The text now says so.
 
@@ -33,12 +34,11 @@ An item is carried: a click picks it up, the next puts it down. No behaviour of 
    alone. The check is now two rows with the same conditions, the second showing the temperature, and the card says to
    click 60x and wait for the room's 20 C. No condition's value moves.
 
-## Not fixed: the tap's check row says mL
+## The tap's check row in %
 
-"the tap open (now 0.00 mL)" while the panel says %. The row's figure is made by `lab::shown`
-(`native/game/src/conditions.cpp`): `tap` has no format of its own there and falls to the `fixed(what)` millilitres.
-No card's words can change it, and this stage changes no lab code. The fix is one line, `tap` as `%` in `shown`; it
-reaches every tutorial that checks a tap.
+"the tap open (now 0.00 mL)" while the panel says %: `lab::shown` (native/game/src/conditions.cpp) had no format for
+`tap` and fell through to mL; a tap now shows `%.1f %` like a valve or a collar, the unit `unit()` already gave it. Every
+tutorial that checks a tap shows it so (titration, standardise and the others: the one function). A test holds 0 and 35.
 
 ## The rule (`native/tests/game/test_card_verbs.cpp`)
 

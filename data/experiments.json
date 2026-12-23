@@ -626,8 +626,8 @@
 		{
 			"id": "free_lab",
 			"title": "The lab, free",
-			"summary": "The demo's bench with water added and no steps: everything in Supplies, yours to try.",
-			"bench": "benches/free_lab.json",
+			"summary": "The demo's bench with no steps: everything in Supplies, yours to try.",
+			"bench": "benches/lab.json",
 			"tutorial": null
 		},
 		{
