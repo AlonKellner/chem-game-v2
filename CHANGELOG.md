@@ -28,6 +28,16 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.887.0 (2026-12-23, Stage 887; a train CI passed, made again on a moved main, keeps its set)
+
+- `docs/TDD_887_PROVEN_SET_KEPT.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train that passed CI and is made again because main moved takes its own branches again alone, not newcomers.
+
+## 0.885.0 (2026-12-23, Stage 885; the error ledger: a claim signed by the folder names no session)
+
+- `docs/TDD_885_CLAIM_BY_FOLDER.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make errors` no longer gives the session Chem the errors of stages claimed in the main checkout (786, 800): "?".
+
 ## 0.883.0 (2026-12-23, Stage 883; a refusal that asking again cannot change says so plainly)
 
 - `docs/TDD_883_REFUSED_PLAINLY.md`. Tooling only: no behaviour of the lab and no record moves. No limit changes.
