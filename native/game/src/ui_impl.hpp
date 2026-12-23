@@ -918,13 +918,21 @@ struct Ui::Impl {
 	};
 	bool burner_card(int item, BurnerCard &out) const; // (the card of the burner `item` is, or stands under it)
 	std::vector<int> hud_items() const;
-	void hud_hover_follow(float x, float y);
+	void hud_hover_follow(float sx, float sy, float x, float y); // (the pointer on the screen, and in the room's layout)
+	float screen_px = 0.0f, screen_py = 0.0f; // (Stage 779) the pointer on the screen, unzoomed: where the cards are
 	void paint_item_card(int i);
 	int hud_hover = -1; // (Stage 779) the item the pointer is over, or over whose card it is: its card shown, in focus or not
 	std::vector<std::pair<int, Rect>> hud_cards; // (the cards drawn last, by their item)
 	// (Stage 779, inbox request 587, the user: "details by level") the layer the pointer is over, in a vessel or on its card's
 	// bar: its index in the vessel's layers (from the top, as the view's), -1 none; the card tells that layer's own
 	int hud_layer_of = -1, hud_layer = -1;
+	// (Stage 779, inbox request 673) what the pointer is with now, when that is not what the card shows: since when, and
+	// the layer it points at there; it is shown once the pointer has stayed with it HOVER_SWITCH_S
+	static constexpr int HUD_NONE = -2;
+	static constexpr double HOVER_SWITCH_S = 0.2;
+	int hud_pending = HUD_NONE, hud_pending_layer = -1;
+	double hud_pending_since = 0.0;
+	void hud_hover_settle();
 	int layer_at_ml(const ItemView &v, double ml) const; // (the layer at `ml` up its column, -1 over it or none)
 	static double knob_share(float cx, float cy, float x, float y);
 	static constexpr float KNOB_REACH = 46.0f, KNOB_RING = 36.0f; // (a knob's ring's radius, and how far out a press takes it)

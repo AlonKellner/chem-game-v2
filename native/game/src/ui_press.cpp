@@ -192,6 +192,11 @@ auto Ui::Impl::press(float x, float y) -> void {
 	if (chips_press(x, y)) {
 		return; // (Stage 738) a press on the hovered pair's chips, over everything: pinned, and theirs
 	}
+	// (Stage 779, inbox request 673, the user: "the burner controls still can't be used") a burner's card is drawn over the
+	// bench and what stands on it: a press on its knob or on it is the card's, before anything the card covers takes it
+	if (draft.edit == Draft::None && knob_press(screen_px, screen_py)) {
+		return;
+	}
 	if (framing >= 0 && frame_in_hand) {
 		drop_frame(framing, x, y); // a frame in hand (Stage 48): this press is where it goes
 		return;
@@ -260,9 +265,6 @@ auto Ui::Impl::press(float x, float y) -> void {
 	}
 	if (notices_press(x, y) || debug_press(x, y) || notebook_press(x, y) || press_scan(scanning(), x, y) || predict_press(x, y) || report_press(x, y)) {
 		return; // the notices and the debug panel are the player's, like the clock, under a tutorial too
-	}
-	if (draft.edit == Draft::None && knob_press(x, y)) {
-		return; // (Stage 779) a burner card's knob, or the card
 	}
 	if (strict_shown() && strict_rect().has(x, y)) {
 		strict = !strict; // the player's at any time (Stage 41): strict again holds the player to this step at once

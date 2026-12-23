@@ -364,14 +364,20 @@ auto Ui::Impl::hud_items() const -> std::vector<int> {
 }
 
 // (Stage 779) the item the pointer is over, kept while it is over that item's cards (to reach a knob on one)
-auto Ui::Impl::hud_hover_follow(float x, float y) -> void {
-	hud_layer_of = hud_layer = -1;
+// (Stage 779, inbox request 673, the user: "the burner controls still can't be used"; the details "can stay up and
+// flicker while the cursor is above the vessel") a hand on its way crosses other things: the card shown changes only
+// once the pointer has stayed with another thing (or with nothing) HOVER_SWITCH_S, so a card is never lost on the way
+// to it, nor another's flashed up on the way; the layer told is the last one pointed at (on the bar or in the glass),
+// kept while its card is
+auto Ui::Impl::hud_hover_follow(float x, float y, float lx, float ly) -> void {
+	int want = hud_hover, layer = -1; // (what the pointer is with now, and the layer it points at there)
+	bool found = false;
 	for (const auto &[k, bar] : hud_bars) { // (on a card's bar: the layer at its height)
 		if (Rect{ bar.left - 6.0f, bar.top(), BAR_W + 12.0f, bar.px }.has(x, y) && k < static_cast<int>(view.items.size())) {
-			hud_layer_of = k;
-			hud_layer = layer_at_ml(view.items[static_cast<size_t>(k)], bar.ml_at(y));
-			hud_layer_of = hud_layer >= 0 ? k : -1;
-			return;
+			want = k;
+			layer = layer_at_ml(view.items[static_cast<size_t>(k)], bar.ml_at(y));
+			found = true;
+			break;
 		}
 	}
 	// (on a card shown, or within reach of it: the card's own item kept, never what stands behind the card; a burner's card
@@ -382,33 +388,55 @@ auto Ui::Impl::hud_hover_follow(float x, float y) -> void {
 			cards.emplace_back(k, c.card);
 		}
 	}
-	for (const auto &[k, r] : cards) {
+	for (size_t n = 0; !found && n < cards.size(); ++n) {
+		const auto &[k, r] = cards[n];
 		if (Rect{ r.x - 12.0f, r.y - 12.0f, r.w + 24.0f, r.h + 24.0f }.has(x, y)) {
 			const std::vector<int> chosen = focus_chosen();
-			if (chosen.empty() || chosen.front() != k) {
-				hud_hover = k;
-			}
-			return;
+			want = chosen.empty() || chosen.front() != k ? k : hud_hover;
+			found = true;
 		}
 	}
-	const int at = item_at(x, y);
-	if (at >= 0 && at < supply_base) {
-		hud_hover = at;
-		// (in the vessel itself, upright: the layer at the pointer's height in its glass)
+	if (const int at = found ? -1 : item_at(lx, ly); at >= 0 && at < supply_base) {
+		want = at;
+		found = true;
+		// (in the vessel itself, upright: the layer at the pointer's height in its glass; over what it holds, the last kept)
 		const ItemView &v = view.items[static_cast<size_t>(at)];
 		const glass::Vessel *g = v.kind == "vessel" ? glass_of(v) : nullptr;
 		const Rect e = on_screen(drawn(at));
 		if (g != nullptr && std::fabs(v.tilt) < 0.05 && e.h > 0.0f && g->height > 0.0) {
 			const double up = std::clamp(static_cast<double>((e.y + e.h - y) / e.h), 0.0, 1.0) * g->height;
-			hud_layer = layer_at_ml(v, g->volume_below(up));
-			hud_layer_of = hud_layer >= 0 ? at : -1;
+			layer = layer_at_ml(v, g->volume_below(up));
 		}
+	}
+	if (!found) {
+		const bool on_its_card = hud_hover >= 0 && std::any_of(cards.begin(), cards.end(), [&](const std::pair<int, Rect> &c) { return c.first == hud_hover && Rect{ c.second.x - 48.0f, c.second.y - 12.0f, c.second.w + 96.0f, c.second.h + 24.0f }.has(x, y); });
+		want = on_its_card || (knob_turning && valve_drag >= 0) ? hud_hover : -1;
+	}
+	if (want == hud_hover) {
+		hud_pending = HUD_NONE;
+		if (layer >= 0 && want >= 0) {
+			hud_layer_of = want;
+			hud_layer = layer;
+		}
+	} else {
+		if (hud_pending != want) {
+			hud_pending = want;
+			hud_pending_since = clock;
+		}
+		hud_pending_layer = layer;
+	}
+	hud_hover_settle();
+}
+
+// (Stage 779) the thing the pointer has stayed with HOVER_SWITCH_S becomes the one whose card is shown
+auto Ui::Impl::hud_hover_settle() -> void {
+	if (hud_pending == HUD_NONE || clock - hud_pending_since < HOVER_SWITCH_S) {
 		return;
 	}
-	const bool on_its_card = hud_hover >= 0 && std::any_of(cards.begin(), cards.end(), [&](const std::pair<int, Rect> &c) { return c.first == hud_hover && Rect{ c.second.x - 48.0f, c.second.y - 12.0f, c.second.w + 96.0f, c.second.h + 24.0f }.has(x, y); });
-	if (!on_its_card && !(knob_turning && valve_drag >= 0)) {
-		hud_hover = -1;
-	}
+	hud_hover = hud_pending;
+	hud_pending = HUD_NONE;
+	hud_layer_of = hud_pending_layer >= 0 && hud_hover >= 0 ? hud_hover : -1;
+	hud_layer = hud_layer_of >= 0 ? hud_pending_layer : -1;
 }
 
 // (Stage 779) the layer at `ml` up a vessel's column (its liquid's layers from the bottom, each its solution and its solids,
@@ -440,6 +468,7 @@ auto Ui::Impl::layer_at_ml(const ItemView &v, double ml) const -> int {
 }
 
 auto Ui::Impl::paint_focus_card() -> void {
+	hud_hover_settle(); // (a pointer at rest: what it has stayed with, shown once it has stayed long enough)
 	hud_cards.clear();
 	hud_bars.clear();
 	for (const int i : hud_items()) {
@@ -536,8 +565,11 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 			widest = std::max(widest, t->text.size());
 		}
 		const float left = g != nullptr ? 170.0f : 22.0f; // (right of its bar and the bar's notes)
-		const float w = std::clamp(left + 7.4f * static_cast<float>(std::min<size_t>(widest, 52)) + 40.0f, 280.0f, 520.0f);
-		const float h = std::max(118.0f + 22.0f * static_cast<float>(rest.size()) + (rest.empty() ? 0.0f : 10.0f), 150.0f);
+		// (Stage 779, inbox request 673, the user: "the details change height and content as the cursor moves onto them") a
+		// vessel's card one size, whatever level it tells: as large as its most lines, so it never moves under the pointer
+		// (its bar with it) as what it tells changes
+		const float w = g != nullptr ? 520.0f : std::clamp(left + 7.4f * static_cast<float>(std::min<size_t>(widest, 52)) + 40.0f, 280.0f, 520.0f);
+		const float h = g != nullptr ? 118.0f + 22.0f * static_cast<float>(CARD_LINES) + 10.0f : std::max(118.0f + 22.0f * static_cast<float>(rest.size()) + (rest.empty() ? 0.0f : 10.0f), 150.0f);
 		const bool right = e.x + e.w + 48.0f + w <= 1880.0f;
 		const float x = right ? e.x + e.w + 48.0f : e.x - 48.0f - w, y = std::clamp(e.y + e.h / 2.0f - h / 2.0f, 72.0f, 1064.0f - h);
 		line(right ? e.x + e.w + 8.0f : e.x - 8.0f, e.y + e.h / 2.0f, right ? x : x + w, y + h / 2.0f, rgba(60, 62, 66), 2.0f); // (its leader)
@@ -619,7 +651,14 @@ auto Ui::Impl::burner_card(int i, BurnerCard &out) const -> bool {
 		const auto covers_any = [&](const Rect &q) {
 			for (int u = 0; u <= 16; ++u) { // (every 16 px or so: a stand's rod is not missed)
 				for (int v = 0; v <= 9; ++v) {
-					const int at = item_at(q.x + q.w * static_cast<float>(u) / 16.0f, q.y + q.h * static_cast<float>(v) / 9.0f);
+					// (the card is the screen's; what stands on the bench, the room's layout's)
+					float qx = q.x + q.w * static_cast<float>(u) / 16.0f, qy = q.y + q.h * static_cast<float>(v) / 9.0f;
+					if (zoomed() && room_at(qx, qy)) {
+						const float sx = qx;
+						qx = layout_x(vw, VIEW_ROOM, sx);
+						qy = layout_y(vw, VIEW_ROOM, qy);
+					}
+					const int at = item_at(qx, qy);
 					if (at >= 0 && at != static_cast<int>(j)) {
 						return true;
 					}

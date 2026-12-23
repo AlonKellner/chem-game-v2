@@ -86,6 +86,7 @@ void ChemLab::_notification(int what) {
 		quit_after_ = true;
 		close_asked();
 	} else if (what == NOTIFICATION_EXIT_TREE) {
+		looks_.clear(); // (Stage 779: the bold face's shaped texts and the cards' looks were left at exit, never let go)
 		// (Stage 797) the sound ended and let go before the player is freed: its playback is not held past it
 		if (sound_player_ != nullptr) {
 			sound_player_->stop();
@@ -1976,7 +1977,7 @@ void ChemLab::paint_side(int64_t run) {
 	cg_draw_list list;
 	list.size = sizeof list;
 	if (drawn(screen, 1 + static_cast<int>(run), false, list)) {
-		paint_list(sides_[run], list, false, &textures_);
+		paint_list(sides_[run], list, false, &textures_, &looks_);
 	}
 	paint_ms_ += static_cast<double>(godot::Time::get_singleton()->get_ticks_usec() - began) / 1000.0; // (Stage 502)
 }
@@ -1991,7 +1992,7 @@ void ChemLab::paint_side_over(int64_t run) {
 	cg_draw_list list;
 	list.size = sizeof list;
 	if (drawn(screen, 1 + static_cast<int>(run), true, list)) {
-		paint_list(side_over_[run], list, true, &textures_);
+		paint_list(side_over_[run], list, true, &textures_, &looks_);
 	}
 	paint_ms_ += static_cast<double>(godot::Time::get_singleton()->get_ticks_usec() - began) / 1000.0; // (Stage 502)
 }
@@ -2004,7 +2005,7 @@ void ChemLab::paint(godot::CanvasItem *on, bool above) {
 	cg_draw_list list;
 	list.size = sizeof list;
 	if (drawn(ui_, 0, above, list)) {
-		paint_list(on, list, above, &textures_);
+		paint_list(on, list, above, &textures_, &looks_);
 	}
 	paint_ms_ += static_cast<double>(godot::Time::get_singleton()->get_ticks_usec() - began) / 1000.0;
 }

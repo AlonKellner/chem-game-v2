@@ -786,3 +786,15 @@ func test_what_a_frames_pixels_asked_comes_back_to_a_lab_freed_meanwhile() -> vo
 	told.call(PackedByteArray())
 	lab.free()
 	assert_false(told.is_valid(), "and to nobody once it is freed")
+
+# (Stage 779; the user, 2026-12-23, inbox request 673: "21 Texture RIDs, 2112 ShapedTextDataAdvanced RIDs, 2 FontAdvanced
+# RIDs, 2176 ObjectDB instances leaked" at exit) a vessel hovered: its card painted, its bold texts and rounded looks with
+# it, a frame at a time; the suite's exit is held to leaving nothing (run_tests_parallel.sh)
+func test_a_hovered_vessels_card_is_painted_and_nothing_of_it_is_left_at_exit() -> void:
+	var at := _lab.reveal("item:flask") # (in sight first, as a hand brings it: Stage 290)
+	assert_ne(at, Vector2(-1, -1), "the flask on the screen")
+	for i in 12: # (the pointer brought over it, as a hand does, a frame a step)
+		_lab.pointer(960.0 + (at.x - 960.0) * i / 11.0, 140.0 + (at.y - 140.0) * i / 11.0, false)
+		await wait_process_frames(1)
+	await wait_process_frames(10)
+	assert_ne(_lab.locate("card-bar:flask@0.5"), Vector2(-1, -1), "its card painted, its bar on it")

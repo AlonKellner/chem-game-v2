@@ -728,6 +728,10 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 		// over the room, a point of the view: where it is in the room's layout (Stage 42; at 1x, itself)
 		const float screen_y = y; // (Stage 345: the pour bar is the screen's, unzoomed)
 		const float screen_x = x; // (Stage 738: the chips are the screen's)
+		// (Stage 779, inbox request 673: the cards, their bars and a burner's knobs are the screen's, unzoomed; a zoomed view's
+		// pointer, taken for the room's layout, missed them all in the game, whose experiments open zoomed to fit)
+		m.screen_px = screen_x;
+		m.screen_py = screen_y;
 		const bool of_room = m.room_at(x, y);
 		if (m.zoomed() && of_room) {
 			x = layout_x(m.vw, Impl::VIEW_ROOM, x);
@@ -778,7 +782,7 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			} else if (m.speed_drag) {
 				m.set_speed(x);
 			} else if (m.valve_drag >= 0 && m.knob_turning) {
-				m.turn_knob(x, y); // (Stage 779)
+				m.turn_knob(screen_x, screen_y); // (Stage 779: the screen's, as its card is)
 			} else if (m.valve_drag >= 0) {
 				m.turn(x);
 			} else if (m.plunging >= 0) {
@@ -903,7 +907,7 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			if (at >= 0) {
 				m.hover = at;
 			}
-			m.hud_hover_follow(x, y); // (Stage 779)
+			m.hud_hover_follow(screen_x, screen_y, x, y); // (Stage 779: the cards the screen's, the room's things its layout's)
 			m.hover_area = m.area_edge_at(x, y); // (Stage 360) an area's outline under the pointer
 		}
 		if (m.alongside.on) { // (Stage 527) the press gave a command that runs beside the frames: its end, once that has ended
@@ -2667,6 +2671,45 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 				covers(bar.box());
 				return true;
 			}
+		}
+		return false;
+	}
+	if (after("card-layer:", rest)) { // (Stage 779) a layer on a card's bar, its middle: "card-layer:<id>@<k>", k from the top
+		const size_t at = rest.find('@');
+		const int i = index_of(rest.substr(0, at));
+		const int want = at == std::string_view::npos ? -1 : std::atoi(std::string(rest.substr(at + 1)).c_str());
+		for (const auto &[k, bar] : m.hud_bars) {
+			if (k != i || i < 0 || want < 0) {
+				continue;
+			}
+			const ItemView &v = m.view.items[static_cast<size_t>(i)];
+			const double held = v.held_ml();
+			double whole = 0.0;
+			for (const LayerView &l : v.layers) {
+				whole += std::max(l.solution_ml(), 0.0) + std::max(l.solid_ml, 0.0);
+			}
+			double lo = 0.0, hi = held;
+			if (v.layers.size() > 1 && whole > 0.0) { // (as layer_at_ml reads them: from the bottom up, each its share of what it holds)
+				if (want >= static_cast<int>(v.layers.size())) {
+					return false;
+				}
+				double under = 0.0;
+				for (size_t j = v.layers.size(); j-- > 0;) {
+					const LayerView &l = v.layers[j];
+					const double its = (std::max(l.solution_ml(), 0.0) + std::max(l.solid_ml, 0.0)) * held / whole;
+					if (static_cast<int>(j) == want) {
+						lo = under;
+						hi = under + its;
+					}
+					under += its;
+				}
+			} else if (want > 0) {
+				return false;
+			}
+			x = bar.left + 0.5f * Impl::BAR_W;
+			y = bar.y_of(0.5 * (lo + hi));
+			covers(bar.box());
+			return true;
 		}
 		return false;
 	}
