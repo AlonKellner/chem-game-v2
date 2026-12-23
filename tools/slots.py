@@ -34,7 +34,7 @@ is held or a game's window is open.
       train's Godot suite is in no queue), 10 minutes at most. A study of many runs (a script, an A/B) holds the GPU
       once for them all: the runs it makes through the Makefile's GPU targets pass straight through (GPU_HELD).
       (Stage 516) The Godot it runs opens no window on the screen and takes no focus (tools/quiet_godot.py);
-      GPU_WINDOW=1: shown.
+      GPU_WINDOW=1: shown. (Stage 1030) and plays no sound on the speakers (`--audio-driver Dummy`); GPU_AUDIO=1: heard.
       (Stage 641) --minutes M (SLOTS_GPU_MINUTES): its expected length, declared; else its name's past runs' median,
       else its class's (short 2, long 30). Its waiters ranked by their minutes, the shortest first (the class no
       longer ranks: a 3-minute look waited behind a 2-hour study as both were "long"). A hold past its minutes gives
@@ -96,6 +96,28 @@ SHARE = max(1, int(os.environ.get("SLOTS_SHARE") or SLOTS // 2))
 # run's ticket ahead of every other, no refusal, whatever slots are free taken; none free after FIRST_WAIT_S, it runs
 # over the cap, holding none
 FIRST = os.environ.get("SLOTS_FIRST", "") == "1"
+# (Stage 988, docs/TDD_988_USER_BUILDS_WHOLE.md; the inbox, urgent: at 16:05 on 2026-12-23 the user's `make run` in a
+# branch not play-ready took one free slot, so ninja -j 1, about ten minutes on a load of 28 with five builds queued
+# behind) SLOTS_USER=1 (make run, make play-ready: the Makefile sets it, with SLOTS_FIRST): the user's own run keeps
+# every job it asked for (never cut to the slots it found), and while one runs no other run starts (each waits, not
+# refused for it); runs already going go on
+USER = os.environ.get("SLOTS_USER", "") == "1"
+FIRST = FIRST or USER
+# (Stage 981; Watch, 2026-12-23 14:52) SLOTS_TRAIN=1 (the train's records steps, land.records_env): its ticket goes
+# ahead of every other waiting one but the user's own (SLOTS_FIRST), not ahead of what runs nor past the cap: twenty
+# signed stages wait on it where one session waits on its record
+TRAIN = os.environ.get("SLOTS_TRAIN", "") == "1"
+
+
+def user_running(s):
+    """(Stage 988) Whether a run of the user's own (SLOTS_USER) is running now: no other starts meanwhile."""
+    return any(h.get("user") for h in s.holders())
+
+
+def ticket_name(t, pid, first=False, train=False):
+    """(Stage 792, 981) A queue ticket's name: the queue is in their order: "0-" the user's, "1-" the train's (both sort
+    before every time), then by when asked."""
+    return ("0-" if first else "1-" if train else "") + f"{t:.6f}-{pid}"
 FIRST_WAIT_S = float(os.environ.get("SLOTS_FIRST_WAIT_S") or 10)
 GRACE_S = 60.0  # (Stage 283) a wait past LOCAL_MOST_S kept while the slots are this near
 POLL_S = 0.5
@@ -649,7 +671,7 @@ def run(argv):
         print("!! slots: LOCAL=only needs REASON='why this must run on this machine'", file=sys.stderr)
         return 2
     need = max(1, min(int(opts["slots"] or SLOTS // 2), SLOTS))
-    if need > SHARE and (cut := shared(cmd, need)) is not None:  # (Stage 778) half the slots at most
+    if need > SHARE and not USER and (cut := shared(cmd, need)) is not None:  # (Stage 778) half the slots at most (Stage 988: not the user's)
         cmd, need, opts["slots"] = cut, SHARE, str(SHARE)
     name = opts["name"] or " ".join(cmd)[:80]
     key = name
@@ -676,7 +698,7 @@ def run(argv):
     narrows = opts["kind"] in NARROW_KINDS and with_jobs(cmd, asked, 1) is not None
     least = min(need, LEAST) if narrows else need
     quick, got, in_quick, looked, is_open = quick_run(opts["kind"], est, need), 0, False, 0.0, False
-    ticket = ("0-" if FIRST else "") + f"{time.time():.6f}-{os.getpid()}"  # (Stage 792: "0-" sorts before every time)
+    ticket = ticket_name(time.time(), os.getpid(), FIRST, TRAIN)  # (Stage 792, 981)
     if FIRST:
         least = 1
     qpath = os.path.join(s.d, "queue", ticket)
@@ -709,6 +731,13 @@ def run(argv):
                           plainly(name, est, opts["kind"], most, refused_again(hist, key, os.path.basename(ROOT), t0)))
         said = False
         while True:
+            if not USER and user_running(s):  # (Stage 988) the user's own runs: none starts beside it, none refused for it
+                if not said:
+                    print(f"slots: {name}: waiting: the user's own run is building (SLOTS_USER)", file=sys.stderr, flush=True)
+                    said = True
+                t0 += POLL_S  # (its wait not counted toward a refusal)
+                time.sleep(POLL_S)
+                continue
             q = s.queue()
             mine = [i for i, (f, _) in enumerate(q) if f == ticket]
             if not mine:  # (Stage 856) its ticket gone (taken by a tool from before 856): put back, in its place
@@ -790,10 +819,11 @@ def run(argv):
     # (a place's: no slots, as a tool from before Stage 541 adds them up; Stage 856: written whole, so a run that dies
     # as it is written leaves no empty file: 22:36's two, below, were)
     write_holder(hpath, {"pid": os.getpid(), "name": name, "slots": 0 if in_quick else got, "places": got if in_quick else 0,
-                         "started": time.time(), "estimate": est and est * need / max(got, 1), "kind": opts["kind"]})
+                         "started": time.time(), "estimate": est and est * need / max(got, 1), "kind": opts["kind"],
+                         **({"user": True} if USER else {})})  # (Stage 988)
     # (Stage 834: a SLOTS_FIRST run over the cap holds none: it divided by zero, and every train's recheck and the
     # user's own `make run` with it failed whenever every slot was held, 12-22 22:36)
-    if got < need and not over:
+    if got < need and not over and not USER:  # (Stage 988) the user's own run keeps every job it asked for
         cmd = with_jobs(cmd, asked, got)
         print(f"slots: {name}: starts on {got} (asked {need}): no wait for the rest", file=sys.stderr, flush=True)
     tree = None
@@ -1692,6 +1722,33 @@ def self_test_792():
         assert "over the cap" in r.stderr, r.stderr
 
 
+def self_test_988():
+    """(Stage 988) The user's own run (SLOTS_USER) keeps its -j though one slot alone is free; while it runs, a run asked
+    after it waits for it (not refused), though slots are free."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        env = dict(os.environ, SLOTS_DIR=d, LOCAL_SLOTS="2", SLOTS_QUICK="0", SLOTS_SHORT_PLACES="0", LOCAL="", SLOTS_HELD="",
+                   SLOTS_FIRST_WAIT_S="1")
+        for k in ("SLOTS_FIRST", "SLOTS_USER"):
+            env.pop(k, None)
+        me = [sys.executable, "-I", os.path.abspath(__file__), "run", "--kind", "build", "--name"]
+        hold = subprocess.Popen(me + ["hold", "--slots", "1", "--", sys.executable, "-c", "import time; time.sleep(3)"], env=env)
+        time.sleep(1.0)
+        show = "import sys, time; print(' '.join(sys.argv[1:])); time.sleep(3)"
+        user = subprocess.Popen(me + ["mine", "--slots", "2", "--", sys.executable, "-c", show, "-j", "2"],
+                                env=dict(env, SLOTS_USER="1"), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        time.sleep(1.0)
+        hold.wait()
+        t0 = time.time()
+        other = subprocess.run(me + ["other", "--slots", "1", "--", sys.executable, "-c", "print('ran')"], env=env,
+                               capture_output=True, text=True, timeout=30)
+        waited = time.time() - t0
+        out, err = user.communicate(timeout=30)
+        assert user.returncode == 0 and out.strip() == "-j 2", (out, err)
+        assert other.returncode == 0 and "ran" in other.stdout and "the user's own run" in other.stderr and waited > 0.8, (
+            other.stdout, other.stderr, waited)
+
+
 def self_test_856():
     """(Stage 856) A ticket or a holder being written (empty) is not taken while its process lives; a dead one's is; a
     waiter whose ticket was taken puts it back and runs."""
@@ -1765,6 +1822,7 @@ def self_test():
     self_test_856()
     self_test_778()
     self_test_792()
+    self_test_988()
     os.environ["SLOTS_SHARE"] = str(SLOTS)  # (Stage 778) the cases before it, with a run's whole width
     import tempfile
     # a build's estimate: its objects' last times over the cores, the longest at least; an unknown one the median
@@ -1946,6 +2004,9 @@ def main(argv):
         print(__doc__)
         return 2
     if argv[0] == "--self-test":
+        names = sorted([ticket_name(1766500000.5, 9), ticket_name(1766500001.5, 8, train=True),
+                        ticket_name(1766500002.5, 7, first=True), ticket_name(1766499999.5, 6)])
+        assert [x.split("-")[-1] for x in names] == ["7", "8", "6", "9"], names  # (Stage 981) the user's, the train's, then by time
         return self_test()
     if argv[0] == "run":
         return run(argv[1:])

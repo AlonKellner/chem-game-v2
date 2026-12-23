@@ -1,5 +1,27 @@
 # Workflow
 
+## The target: landings per usage week (the user, 2026-12-23; Stage 1009)
+
+What every session maximises is how many stages LAND on main in one usage week (Sat 01:00 UTC to Sat 01:00 UTC; extra
+usage is off, so 100 % stops every session).
+
+    weekly landings = min( by rate, by usage )
+      by rate  = landed so far + (the recent landing rate) x (hours left to the reset)
+      by usage = (landings so far per % of usage) x 100 %
+
+- A fast day that burns the week's usage early does not count: if usage runs out three days early, the week is only what
+  that usage bought.
+- A frugal day that leaves usage unspent at the reset does not count either: unspent usage is lost.
+- So: when the rate binds, land faster: unblock, queue, fix the train, don't wait. When usage binds, cut the cost of
+  each landing (fewer calls, smaller context, cheaper subagents, no reruns).
+- Only LANDED stages count: built, signed or queued ones count for nothing until they are on main. A stage held behind
+  another, a record remade for nothing, a re-ask, a rework round, a fix forward of something that should not have
+  landed: each costs usage and lands nothing.
+- Judge a stage by how it raises that number, and report it the same way.
+- `make efficiency`: the number now (`tools/efficiency.py`: the landings from main's merges, the land queue, the usage as
+  the inbox last measured it; nothing written). The inbox measures it hourly (`--record --usage`: the log
+  `~/Library/Caches/chem-game-v2/inbox/efficiency.log`).
+
 ## Commands (Stage 601: moved here from CLAUDE.md, verbatim)
 
 Every make target with what it does, the stage that made it and its knobs. CLAUDE.md keeps the everyday ones.
@@ -61,7 +83,7 @@ make smell-middle NAME=<kept as> OF=<start>,<start>,... [AGAINST=<table>] [OWN=<
 make smell-tell MODEL=<name>    # (Stage 639) whether smells are told apart by a kept mapping's looks, or a found table's (smell-found: a table with no mapping, ADD=id a row added to it; smell-learned TELL=2: a mapping trained to; smell-relatives: a compound with no row): tools/smell/README.md
 make smell-row ID=<species>     # (Stage 637) a compound's smell, the one procedure ("A compound's smell", below): what every source says of it and its row drafted; then make smell-table
 make smell-gallery              # (Stage 603) the blind gallery of a smell's finalists (CHECK=1: walked by a headless browser); smell-verdict FILE= ranks its saved choices; smell-judge STEP=estimate|sheet|send YES=1|take (send is paid: the user's go first)
-make ask SUMMARY='...'          # (Stage 599) a stage's sign-off asked of the inbox (LOOK=, QUESTION=, EVIDENCE=); make ask-wait COMMIT=1 && make land in the background: its verdict, signed its commit made (Stage 864); make inbox: the inbox session's
+make ask SUMMARY='...'          # (Stage 599) a stage's sign-off asked of the inbox (LOOK=, QUESTION=, EVIDENCE=); make ask-wait COMMIT=1 && make land in the background: its verdict, signed its commit made (Stage 864; Stage 1018: the inbox's sign-off queues the tip asked itself, no worktree touched, the session's land then finding it queued); make inbox: the inbox session's
 make ask KIND=question SUMMARY='...' QUESTION='...'   # (Stage 609) any other question for the user, asked of the inbox first; make ask-wait ID=n: 0 answered, 4 the user's (ask them now, with the inbox's opinion)
 make approvals                  # (Stage 597) the readings recorded beyond their resolution, the stages gone on, for the user to look at (DONE=1,2 or DONE=all: taken; Stage 631: each list's mover and its ranked moves, the answer's first; FULL=1 every big move; BISECT=n|all a train's lists' mover found on the runners)
 make pace-hold [ONLY='a b']     # (Stage 676) the short experiments' cost in instructions held to data/pace.json's ceilings, a quarter over at most (the Mac; about a minute; held where a change moved the game or its data; Stage 776: on main after the land, by tools/main_holds.py, an ALARM to the inbox on failure; LAND_PACE=1: at make land too)
@@ -168,7 +190,10 @@ a stage, nearly all of it bookkeeping. The files two stages both change now merg
   `bench/verify`) and the experiment marked (`.git/.../records_remake`). The train (and `make pre-land`) makes its
   golden record, time and pace floor again on the merged build (`tools/land.py`'s `records_remade`: the record within
   its readings' resolutions of the kept one, else left out for the user) and commits them; in a worktree, `make
-  remake` does, and the gate fails while the mark stands. (Stage 503, `docs/TDD_503_RECORDS_CHECKED_FIRST.md`) First its
+  remake` does; (Stage 1008) the gate warns while the mark stands and does not fail: the train makes them once on its
+  tip. A branch does not run `make records` after merging main unless its own code moved them: (Stage 1008) the train
+  marks the branch's own records made before main's game files moved (at most ten; a larger set CI's runners judge,
+  and those it finds moved are made after, Stage 618) and makes them on its tip before its CI. (Stage 503, `docs/TDD_503_RECORDS_CHECKED_FIRST.md`) First its
   files are taken whole from the side that moved it and checked on the merged build: there digest for digest, nothing
   is made again. Shares are not measured on a merge: `shares_drift` holds
   them. (Stage 416) An experiment whose record moved past its shares is named in `bench/verify/shares_pending.txt`
@@ -390,7 +415,9 @@ nor is replaced by it.
   tip (or the build fails), the train is made again with the check at each merge, which leaves out the branch whose
   merge moved it (`records`; `LAND_POINTS_ONCE=0`: at each merge always). (Stage 397) CI's run starts on the merged tip
   while the check runs (`push_early`; `LAND_EARLY=0`: after it): a tip that holds is gated by that run, one that moves is
-  pushed again (the ref's run in progress cancelled). (Stage 461) What a tip's check made (or that it held) is kept by what the records are
+  pushed again (the ref's run in progress cancelled); (Stage 1010) one its records alone moved is pushed at once to
+  `land/train-moved*`, beside the early run left to its end, and its plan starts from what that run's shards have
+  finished (`ci.py early-results`; `LAND_MOVED_AT_ONCE=0`: the early run waited for, Stage 630). (Stage 461) What a tip's check made (or that it held) is kept by what the records are
   made from (the tree but for the tooling lane's files; `land/train.records.json`): a train made again where main moved
   by tools alone takes it as it was, nothing run (`LAND_RECORDS_REUSE=0`: made again). A remake's record, person run
   and pace survey run side by side. A pre-land checks its one merge. The train's fast tier runs here (if the machine's slots are free within a minute,
@@ -739,7 +766,7 @@ re-recorded). Everything else that is long goes to GitHub's runners.
 | `python3 -I tools/converge_survey.py --remote linux [ID ...]` | (Stage 194) the convergence survey, a group of experiments a shard, merged into `--out` and its table (13 min on Linux); `--compare A B` two surveys (Linux's against the Mac's: a step count or a reading a stage records is the Mac's, run here) |
 | `make remote-wait [RUN=ref\|sha]`, `tools/remote.py list`, `prune` | a run's outcome and files; this machine's runs; refs left by runs that died |
 
-- **Where**: Linux x64 (20 runners at once), alone. (Stage 263, the user, 2026-12-06: macOS's 5 runners are shared
+- **Where**: Linux x64 (40 runners at once), alone. (Stage 263, the user, 2026-12-06: macOS's 5 runners are shared
   by every session and the gates waited behind full runs on them; macOS on CI is the smoke in main's verification
   and nothing more, anything more extensive by hand.) `OS=macos` is refused, and so is a command that writes a
   record (sessions, verify's golden records, pace's floors: a record holds the Mac's digests): run it here, under
@@ -805,7 +832,7 @@ which the train does (main's verification runs it as ever).
   Linux build (a gate's, a remote run's, of either tree) leaves the objects it used (`objects-<tree>-<who>`, two days)
   and starts from main's cache with the two newest trains' over it, its branch's own two, and on a train each carried
   branch's newest (`tools/ci.py objects-take`, in `setup-linux`; `objects-pack`).
-- **`gate (<level>)`** (`.github/workflows/gate.yml`): (Stage 224) the release tree on Linux x64, 20 runners at once
+- **`gate (<level>)`** (`.github/workflows/gate.yml`): (Stage 224) the release tree on Linux x64, 40 runners at once
   against macOS's 5 (the user, 2026-12-05: most of CI on one OS, the one more abundant and faster, a smoke for
   macOS): one Linux build, its share of the entries (every one but the Mac's: `tools/remote.py share`, the closure of
   `tools/ci/mac_only.txt`'s and the fixtures they set up) planned in shards (`tools/gate_cache.py ctest BUILD --regex
@@ -988,7 +1015,7 @@ extension, and saved after them where the build added an entry, keyed by what it
 into it: without this each of their builds solved the flame fields again until main's next save.
 
 **A branch's rungs reach every build on GitHub through a store** (Stage 505, `docs/TDD_505_FLAMES_SHARED.md`): the ref
-`refs/store/flame-rungs`, which every build there reads (`setup-linux`, `setup-mac`). `make remote-check`,
+`refs/store/flame-rungs-2` (Stage 1002), which every build there reads (`setup-linux`, `setup-mac`). `make remote-check`,
 `make remote` and `make land` put this tree's rungs in it themselves where the solver or its data changed, and
 `make remote-check` has the runners solve first what nobody has. By hand: `make flame-share`. `FLAME_SHARE=0`: not shared.
 

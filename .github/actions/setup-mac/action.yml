@@ -30,7 +30,9 @@ runs:
         key: ccache-${{ inputs.tree }}-${{ env.CI_CLANG }}-${{ github.sha }}
         restore-keys: ccache-${{ inputs.tree }}-${{ env.CI_CLANG }}-
     - shell: bash  # (Stage 505) the flame fields' rungs, as on Linux (setup-linux)
-      run: python3 -I tools/flame_fields.py pull ~/Library/Caches/chem-game-v2/ccache/chem-gen/flame-rungs || true
+      run: |
+        python3 -I tools/flame_fields.py pull ~/Library/Caches/chem-game-v2/ccache/chem-gen/flame-rungs || true
+        python3 -I tools/flame_fields.py --kind plume pull ~/Library/Caches/chem-game-v2/ccache/chem-gen/plume-rungs || true
     - shell: bash
       if: inputs.save == 'true'
       run: echo "CI_CCACHE_KEY=ccache-${{ inputs.tree }}-${{ env.CI_CLANG }}-${{ github.sha }}" >> "$GITHUB_ENV"
