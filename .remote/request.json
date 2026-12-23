@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1014",
+ "kind": "check",
+ "made": 1798053370,
+ "os_split": {
+  "linux": null
+ },
+ "regex": "^lab_tests\\.[a-z0-9_]*(flame|optics|soot|shimmer|sound|pass_digest|smooth_spirit)",
+ "version": 1,
+ "what": "check regex=^lab_tests\\.[a-z0-9_]*(flame|optics|soot|shimmer|sound|pass_digest|smooth_spirit)",
+ "worktree": "candle-flame"
+}
