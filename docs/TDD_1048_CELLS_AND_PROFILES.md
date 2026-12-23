@@ -31,5 +31,8 @@ Found by a search of the kernel and the lab for fixed-size state arrays that evo
   Stage 1041.
 - Stage 591's 32 wall knots for dew and deposit (`walls::KNOTS`: `Item::lying`, `FaceKnots`, saved): Wall, Stage 1049.
 - Stage 1045's link grid: withdrawn before it was built (Chem: one number per reaction on the link).
-- Stage 265's rivulet way, 32 cells of liquid on a wall (`rivulet::WAY_CELLS`, `Way::m3`, likely not saved): unowned.
-- Stage 473's sediment strata, up to 8 (`STRATA_MOST`, `Item::strata`, likely not saved): unowned.
+- Stage 265's rivulet way, 32 cells of liquid on a wall (`rivulet::WAY_CELLS`, `Way::m3`, likely not saved): Wall.
+- Stage 473's sediment strata, up to 8 (`STRATA_MOST`, `Item::strata`, likely not saved): Sep; first measured whether fewer cells with a profile hold
+  strata that are truly distinct deposits.
+- GAME_SPEC §6 "Grown as it needs" (Stage 47): layers grown where a steep step wants one, a split by steepness: Sep,
+  Stage 909 (its step-splitting removed); the bullet marked superseded once 909 lands.
