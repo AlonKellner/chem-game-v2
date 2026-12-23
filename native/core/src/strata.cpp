@@ -2090,7 +2090,9 @@ void Simulation::stratify(const Column &col) {
 			every = every && m.amount.quanta == c.amount[static_cast<size_t>(m.species.index)];
 		}
 		const bool all = from > 0 && every;
-		const Energy energy = all ? Energy{ c.energy } : carried_from(from, amounts, kelvin(from));
+		// (Stage 838) a whole vessel's top that held nothing but what goes down (no gas: a vessel of liquid alone) is left
+		// with no energy either, as a layer is: its liquid's own
+		const Energy energy = all || (from == 0 && every) ? Energy{ c.energy } : carried_from(from, amounts, kelvin(from));
 		const double part_m3 = all ? 0.0 : moved_m3;
 		const Refusal refused = transfer(edge, col.cells[from], amounts, energy);
 		CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));

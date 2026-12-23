@@ -774,7 +774,7 @@ Violations check_T1(const SpeciesTable &table, const StepTrace &trace) {
 	// its saturation at the wall (WD1), not down the ring's own affinity (what crossed the face is the ring's only gas)
 	std::vector<char> faces(trace.before.cells.size(), 0);
 	for (const Edge &e : trace.edges) {
-		if (e.deposit > 0.0 && !e.column && e.a.index >= 0 && static_cast<size_t>(e.a.index) < faces.size()) { // (Stage 838: a layer's surface is no ring: it settles)
+		if (e.deposit > 0.0 && e.a.index >= 0 && static_cast<size_t>(e.a.index) < faces.size()) { // (Stage 838: a layer's surface too: its vapour given or taken is WD1's, its own settling down its affinity besides)
 			faces[static_cast<size_t>(e.a.index)] = 1;
 		}
 	}
