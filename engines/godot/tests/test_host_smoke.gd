@@ -32,16 +32,19 @@ func _supplied(id: String) -> bool: # (Stage 61) a supply of the bench's, whethe
 	return false
 
 func _drag(what: String, to: String) -> void:
-	var b := _lab.reveal(to) # (Stage 290: where it goes first: a square past the fitted view, "whole" pressed, as a hand does)
-	var a := _lab.reveal(what) # (Stage 241: a part's box in the cabinet's parts tab, pressed first, as a hand does)
-	b = _lab.locate(to)
+	_lab.reveal(to) # (Stage 290: where it goes first: a square past the fitted view, "whole" pressed, as a hand does)
+	var a := _lab.reveal(what) # (Stage 241: a part's box in the cabinet's parts tab; Stage 679: its panel opened by its booknote)
 	assert_ne(a, Vector2(-1, -1), what + " is on the screen")
-	assert_ne(b, Vector2(-1, -1), to + " is on the screen")
+	var carried := what.begins_with("item:")
 	_lab.pointer(a.x, a.y, true)
-	if what.begins_with("item:"): # carried (Stage 27): a click picks it up, and a click puts it down
+	if carried: # carried (Stage 27): a click picks it up, and a click puts it down
 		_lab.pointer(a.x, a.y, false)
+	var b := _lab.locate(to)
+	if b == Vector2(-1, -1): # (Stage 679) under the panel it came from: the hand off the panels first, and the panel shuts
+		_lab.pointer(1450, 32, not carried)
 		b = _lab.locate(to)
-	else:
+	assert_ne(b, Vector2(-1, -1), to + " is on the screen")
+	if not carried:
 		_lab.pointer((a.x + b.x) / 2, (a.y + b.y) / 2, true)
 	_lab.pointer(b.x, b.y, true)
 	_lab.pointer(b.x, b.y, false)
@@ -109,7 +112,7 @@ func _journalling(folder: String, settings := "", experiments := "", packs := ""
 	return lab
 
 func _click_on(lab: ChemLab, what: String) -> void:
-	var at := lab.locate(what)
+	var at := lab.reveal(what) # (Stage 679: from behind its booknote)
 	assert_ne(at, Vector2(-1, -1), what + " is on the screen")
 	lab.pointer(at.x, at.y, true)
 	lab.pointer(at.x, at.y, false)
@@ -151,11 +154,11 @@ func _clear(folder: String) -> void:
 		DirAccess.remove_absolute(folder)
 
 func _done_something(lab: ChemLab) -> void: # a flask out on the bench: a command in the journal
-	var b := lab.reveal("square:25,27") # (Stage 290: past the fitted view, "whole" pressed first, as a hand does)
-	var a := lab.locate("item:flask")
-	b = lab.locate("square:25,27")
+	lab.reveal("square:25,27") # (Stage 290: past the fitted view, "whole" pressed first, as a hand does)
+	var a := lab.reveal("item:flask") # (Stage 679: Supplies opened by its booknote)
 	lab.pointer(a.x, a.y, true)
 	lab.pointer(a.x, a.y, false)
+	var b := lab.reveal("square:25,27") # (the hand off the panel: it shuts)
 	lab.pointer(b.x, b.y, true)
 	lab.pointer(b.x, b.y, false)
 	for i in 20:
@@ -575,7 +578,7 @@ func test_it_lists_the_experiments_and_a_free_tutorial_takes_any_gesture() -> vo
 	assert_false(_lab.choose("kettle"))
 
 func _click(what: String) -> void:
-	var a := _lab.locate(what)
+	var a := _lab.reveal(what) # (Stage 679: from behind its booknote)
 	assert_ne(a, Vector2(-1, -1), what + " is on the screen")
 	_lab.pointer(a.x, a.y, false)
 	_lab.pointer(a.x, a.y, true)
@@ -687,7 +690,7 @@ func test_the_optical_pass_lies_between_the_two_flat_layers() -> void:
 
 func test_the_debug_panels_export_is_written_to_user_saves() -> void:
 	for what in ["debug", "debug:export"]:
-		var at := _lab.locate(what)
+		var at := _lab.reveal(what) # (Stage 679: from behind its booknote)
 		assert_ne(at, Vector2(-1, -1), what + " is on the screen")
 		_lab.pointer(at.x, at.y, true)
 		_lab.pointer(at.x, at.y, false)
@@ -703,7 +706,7 @@ func test_the_notebooks_export_is_written_to_a_folder_of_its_own() -> void:
 	# (Stage 145, GAME_SPEC §13.9) the notebook's three files at least, as the game gave them (a byte-order mark first);
 	# (Stage 205) the formats chosen in its panel, then "save to..." (no dialog here: a folder of user://)
 	for what in ["notebook", "notebook:export", "notebook:save"]:
-		var at := _lab.locate(what)
+		var at := _lab.reveal(what) # (Stage 679: from behind its booknote)
 		assert_ne(at, Vector2(-1, -1), what + " is on the screen")
 		_lab.pointer(at.x, at.y, true)
 		_lab.pointer(at.x, at.y, false)
@@ -727,13 +730,15 @@ func test_a_thermal_camera_its_frame_carried_and_the_cabinet_scrolled_by_the_whe
 	assert_eq(_item("camera")["frame"], "home", "its frame over its own screen at first")
 	_drag("frame:camera", "square:18,23")
 	assert_true(_item("camera")["frame"] is Dictionary, "its frame on the room")
-	# the wheel over Supplies scrolls them: the room's view stays as it was
+	# the wheel over Supplies scrolls them: the room's view stays as it was (Stage 679: Supplies opened by its booknote)
+	var note := _lab.locate("booknote:supplies")
+	_lab.pointer(note.x, note.y, false)
 	var before: float = _lab.get_view_scale()
 	var wheel := InputEventMouseButton.new()
 	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
 	wheel.pressed = true
 	wheel.factor = 1.0
-	wheel.position = Vector2(120, 500)
+	wheel.position = Vector2(note.x + 90, note.y)
 	wheel.global_position = wheel.position
 	get_viewport().push_input(wheel, true)
 	assert_eq(_lab.get_view_scale(), before, "the wheel over Supplies is not the room's")

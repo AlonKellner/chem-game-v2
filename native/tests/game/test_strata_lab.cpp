@@ -280,7 +280,9 @@ TEST_CASE("strata: drawn by their own solids: copper hydroxide's sludge rained o
 	lab::optics_truth(scene, static_cast<int>(across), over_row, over_rgb);
 	MESSAGE("the truth at column " << static_cast<int>(across) << ": row " << under_row << " " << under_rgb[0] << " " << under_rgb[1] << " " << under_rgb[2] << "; row " << over_row << " " << over_rgb[0] << " " << over_rgb[1] << " " << over_rgb[2]);
 	CHECK(over_rgb[2] / over_rgb[0] > under_rgb[2] / under_rgb[0]);
-	CHECK(over_rgb[2] > under_rgb[2]);
+	// (Stage 679: the heap's pixel grey, not blue; how bright it is is what the bent line of sight meets beyond it, 0.56
+	// at the old layout's eye and 0.80 with the room across the screen, so its blue no longer held under the band's)
+	CHECK(under_rgb[2] < 1.1 * under_rgb[0]);
 }
 
 TEST_CASE("strata: what is held up drawn by its own solids: copper hydroxide's cloud over copper oxide lying is blue, not the mix of both; its key at SEDIMENT_CLOUD (Stage 487)") {

@@ -8,6 +8,7 @@
 #include <nlohmann/json.hpp>
 
 #include "pupil.hpp"
+#include "reach.hpp"
 
 #include <algorithm>
 #include <map>
@@ -87,7 +88,7 @@ std::vector<Drawn> texts(Pupil &p) {
 
 void wheel(Pupil &p, float factor, int notches = 1) {
 	float x = 0, y = 0;
-	REQUIRE(p.ui->locate("experiments:scroll", x, y));
+	REQUIRE(reach::locate(*p.ui, "experiments:scroll", x, y));
 	for (int i = 0; i < notches; ++i) {
 		p.ui->zoom(x, y, factor);
 	}
@@ -130,18 +131,18 @@ TEST_CASE("experiments' list: one column, ten rows in sight, the wheel and a tra
 	CHECK(titles_drawn() == first);
 	CHECK(p.drawn(std::to_string(all.size()) + " of " + std::to_string(all.size())));
 	float x = 0, y = 0, bar_y = 0;
-	REQUIRE(p.ui->locate("experiments:bar", x, bar_y));
+	REQUIRE(reach::locate(*p.ui, "experiments:bar", x, bar_y));
 	// the wheel: a notch down, a row down; the room's view stays as it was
 	const lab::View before = p.ui->view();
 	wheel(p, 0.8f);
 	CHECK_FALSE(p.ui->locate("experiment:" + all[0].id, x, y));
-	REQUIRE(p.ui->locate("experiment:" + all[10].id, x, y));
+	REQUIRE(reach::locate(*p.ui, "experiment:" + all[10].id, x, y));
 	CHECK(y < PANEL_FOOT);
 	CHECK(p.ui->view() == before);
-	REQUIRE(p.ui->locate("experiments:bar", x, y));
+	REQUIRE(reach::locate(*p.ui, "experiments:bar", x, y));
 	CHECK(y > bar_y);
 	// to its end and no further: the last in sight, at its foot within the panel
-	wheel(p, 0.8f, 100);
+	wheel(p, 0.8f, static_cast<int>(all.size())); // (Stage 803) by the list's own length: a fixed 100 reached the end of 111 at most
 	std::set<std::string> last;
 	for (size_t k = all.size() - 10; k < all.size(); ++k) {
 		last.insert(all[k].id);
@@ -150,12 +151,12 @@ TEST_CASE("experiments' list: one column, ten rows in sight, the wheel and a tra
 	CHECK(titles_drawn() == last);
 	// up a notch, a row up
 	wheel(p, 1.25f);
-	CHECK(p.ui->locate("experiment:" + all[all.size() - 11].id, x, y));
+	CHECK(reach::locate(*p.ui, "experiment:" + all[all.size() - 11].id, x, y));
 	CHECK_FALSE(p.ui->locate("experiment:" + all.back().id, x, y));
 	// its bar dragged to its top: the first ten again
 	float bx = 0, by = 0, tx = 0, ty = 0;
-	REQUIRE(p.ui->locate("experiments:bar", bx, by));
-	REQUIRE(p.ui->locate("experiments:bar@0", tx, ty));
+	REQUIRE(reach::locate(*p.ui, "experiments:bar", bx, by));
+	REQUIRE(reach::locate(*p.ui, "experiments:bar@0", tx, ty));
 	p.ui->pointer(bx, by, false);
 	p.ui->pointer(bx, by, true);
 	for (int i = 1; i <= 10; ++i) {
@@ -165,12 +166,12 @@ TEST_CASE("experiments' list: one column, ten rows in sight, the wheel and a tra
 	CHECK(in_sight(p) == first);
 	// a trackpad's two fingers: the rows follow them, a whole row for each row's height
 	p.ui->pan(0, -84.0f * 3 - 20);
-	CHECK(p.ui->locate("experiment:" + all[12].id, x, y));
+	CHECK(reach::locate(*p.ui, "experiment:" + all[12].id, x, y));
 	CHECK_FALSE(p.ui->locate("experiment:" + all[2].id, x, y));
 	p.ui->pan(0, 84.0f * 3 + 20);
 	CHECK(in_sight(p) == first);
 	// the list still open after all of it, and a press beside it closes it
-	CHECK(p.ui->locate("experiments:search", x, y));
+	CHECK(reach::locate(*p.ui, "experiments:search", x, y));
 	p.ui->pointer(30, 1000, false);
 	p.ui->pointer(30, 1000, true);
 	p.ui->pointer(30, 1000, false);
@@ -219,7 +220,7 @@ TEST_CASE("experiments' list: typing filters its rows live, a backspace and Esca
 	CHECK(in_sight(p).count("titration_curve") == 1);
 	CHECK(in_sight(p).size() < titr.size());
 	key(p, lab::Ui::KeyEscape);
-	CHECK(p.ui->locate("experiments:search", x, y)); // (cleared, still open)
+	CHECK(reach::locate(*p.ui, "experiments:search", x, y)); // (cleared, still open)
 	CHECK(in_sight(p).size() == 10);
 	CHECK(p.drawn(std::to_string(n) + " of " + std::to_string(n)));
 	// a row the query leaves is chosen with the pointer: it opens, the list closes and lets its query go
@@ -327,7 +328,7 @@ TEST_CASE("experiments' list: a query nothing matches says so, and none of its r
 	CHECK(in_sight(p).empty());
 	float x = 0, y = 0;
 	CHECK_FALSE(p.ui->locate("experiments:bar", x, y));
-	CHECK(p.ui->locate("experiments:scroll", x, y));
+	CHECK(reach::locate(*p.ui, "experiments:scroll", x, y));
 	// a press where the rows were does nothing, and Enter opens none
 	const std::string shown = p.ui->experiment();
 	p.ui->pointer(x, y, false);
@@ -335,7 +336,7 @@ TEST_CASE("experiments' list: a query nothing matches says so, and none of its r
 	p.ui->pointer(x, y, false);
 	key(p, lab::Ui::KeyEnter);
 	CHECK(p.ui->experiment() == shown);
-	CHECK(p.ui->locate("experiments:search", x, y));
+	CHECK(reach::locate(*p.ui, "experiments:search", x, y));
 	key(p, lab::Ui::KeyEscape);
 	CHECK_FALSE(p.drawn("no experiments match"));
 	CHECK(in_sight(p).size() == 10);
@@ -350,17 +351,17 @@ TEST_CASE("experiments' list: its names on the screen while it is open; a row ou
 	}
 	p.click("menu:experiments");
 	for (const char *name : { "experiments:search", "experiments:scroll", "experiments:bar", "experiments:bar@0.5", "experiment:demo" }) {
-		CHECK_MESSAGE(p.ui->locate(name, x, y), name);
+		CHECK_MESSAGE(reach::locate(*p.ui, name, x, y), name);
 	}
 	CHECK_FALSE(p.ui->locate("experiments:bar@2", x, y));
 	CHECK_FALSE(p.ui->locate("experiment:free_lab", x, y)); // (the last, out of sight)
 	CHECK_FALSE(p.ui->locate("experiment:nothing", x, y));
 	// scroll_to: the wheel turned over the list until it is in sight, down or up
 	CHECK(lab::scroll_to(*p.ui, "experiment:free_lab"));
-	CHECK(p.ui->locate("experiment:free_lab", x, y));
+	CHECK(reach::locate(*p.ui, "experiment:free_lab", x, y));
 	CHECK_FALSE(p.ui->locate("experiment:demo", x, y));
 	CHECK(lab::scroll_to(*p.ui, "experiment:demo"));
-	CHECK(p.ui->locate("experiment:demo", x, y));
+	CHECK(reach::locate(*p.ui, "experiment:demo", x, y));
 	CHECK_FALSE(lab::scroll_to(*p.ui, "experiment:nothing"));
 	p.type("mercury");
 	CHECK_FALSE(lab::scroll_to(*p.ui, "experiment:demo")); // (left by the search)

@@ -41,7 +41,9 @@ TEST_CASE("tear: a bottle carried across the bench, shown as the truth, is not t
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	lab::Play play;
 	REQUIRE_MESSAGE(lab::Play::read(read("data/plays/carried.json"), play, why), why);
-	lab::Tear truth(8 * sparse()), behind(8 * sparse()), catching(8 * sparse());
+	// (Stage 679: no coarser than every 16th pixel: the bottle carried across the whole screen's room changes too few of
+	// every 24th to tell a share)
+	lab::Tear truth(8 * std::min(sparse(), 2)), behind(8 * std::min(sparse(), 2)), catching(8 * std::min(sparse(), 2));
 	int64_t jumps = 0; // (Stage 583) a picture that holds two moves behind and then catches up, turn about: it jumps
 	std::deque<lab::OpticsScene> scenes; // the scenes of the last moves, the latest last
 	int moves = 0, judged = 0, fired_ghost = 0, fired_hole = 0, fired_share = 0;
@@ -94,7 +96,7 @@ TEST_CASE("tear: a bottle carried across the bench, shown as the truth, is not t
 	CHECK(ghost > 0);
 	CHECK(hole > 0);
 	CHECK(lagging > 0);
-	CHECK(share_least > 0.1);
+	CHECK(share_least > 0.05); // (Stage 679: the room's layout of the whole screen, its least 0.064; over the limit the share is fired at)
 	CHECK(fired_ghost > 0);
 	CHECK(fired_hole > 0);
 	CHECK(fired_share == moves);
@@ -107,6 +109,7 @@ namespace {
 // rest, changed and moved pixels in turns), over the part of the screen the bottle crosses: each frame of the mark given
 // to `each` with the scene before it, until it says to stop
 struct Across {
+	std::string played = "data/plays/carried.json", marked = "across"; // (Stage 665: another play's mark)
 	std::unique_ptr<lab::Ui> ui;
 	lab::Play play;
 	int box[4] = { 1920, 1080, 0, 0 };
@@ -115,7 +118,7 @@ struct Across {
 	void open() {
 		ui = lab::Ui::open(read("data/benches/lab.json"), why);
 		REQUIRE_MESSAGE(ui != nullptr, why);
-		REQUIRE_MESSAGE(lab::Play::read(read("data/plays/carried.json"), play, why), why);
+		REQUIRE_MESSAGE(lab::Play::read(read(played), play, why), why);
 	}
 	// the part of the screen its first `moves` moves cross
 	void find(int moves) {
@@ -124,7 +127,7 @@ struct Across {
 		for (int i = 0, n = 0; i < 6000 && n < moves && play.next(*ui, FRAME_S); ++i) {
 			ui->frame(FRAME_S);
 			const lab::OpticsScene &scene = ui->optics();
-			if (play.mark() == "across") {
+			if (play.mark() == marked) {
 				const std::vector<lab::TearMove> moved = lab::tear_moves(was, scene);
 				n += moved.empty() ? 0 : 1;
 				for (const lab::TearMove &m : moved) {
@@ -301,4 +304,68 @@ TEST_CASE("tear: a bottle carried across the bench takes its picture with it: mo
 	CHECK(went_with * 10 > told * 4); // (those whose turn it was are traced, and show their own place's truth)
 	CHECK(stayed_with * 10 < told);
 	CHECK(went_without * 10 < told);
+}
+
+TEST_CASE("tear: an opaque thing carried before two bottles ends the view of every pixel it wholly covers: no vessel bends it, in each frame it moves; where it is not, the bottles bend the view as before (Stage 665)") {
+	// carried_opaque.json's "camera over": the thermal camera held before a red and a yellow bottle seen 2.4 times closer.
+	// The truth's rays end on it; so does the pass's view of a pixel it wholly covers (path_of): the bottle behind is none of
+	// its layers, so it is the screen's at once. Before Stage 665 such a pixel looked through the bottle and on the GPU
+	// waited its tile's turn, up to eight frames, showing the bottle where the camera was: columns of it in the camera
+	// (make carry-gpu, bench/carry/carried_opaque_gpu.json).
+	Across a;
+	a.played = "data/plays/carried_opaque.json";
+	a.marked = "camera over";
+	a.open();
+	lab::OpticsScene was;
+	int moves = 0;
+	int64_t over = 0, ended = 0, bottle = 0, rim = 0;
+	const int step = 2 * sparse();
+	using namespace lab::optics_layout;
+	for (int i = 0; i < 6000 && a.play.next(*a.ui, FRAME_S); ++i) {
+		a.ui->frame(FRAME_S);
+		const lab::OpticsScene &scene = a.ui->optics();
+		const std::vector<lab::TearMove> moved = a.play.mark() == a.marked && !was.table.empty() ? lab::tear_moves(was, scene) : std::vector<lab::TearMove>{};
+		if (!moved.empty()) {
+			++moves;
+			// the widest of what moved is the camera's case
+			const std::array<float, 4> &c = std::max_element(moved.begin(), moved.end(), [](const lab::TearMove &l, const lab::TearMove &r) { return l.is[2] < r.is[2]; })->is;
+			for (const char *id : { "cobalt_chloride", "chromate" }) {
+				const int b = lab::optics_body(scene, id);
+				REQUIRE(b >= 0);
+				const float *r = &scene.table[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + RECT) * 4];
+				for (int y = static_cast<int>(r[1]); y < static_cast<int>(r[1] + r[3]); y += step) {
+					for (int x = static_cast<int>(r[0]); x < static_cast<int>(r[0] + r[2]); x += step) {
+						// (its inner part: two in from its edge, where it covers part of a pixel, and eight from its rounded corners; and
+						// none of the edge's ring)
+						const float in_x = std::min(x - c[0], c[0] + c[2] - x), in_y = std::min(y - c[1], c[1] + c[3] - y);
+						const bool covered = in_x > 2.0f && in_y > 2.0f && (in_x > 8.0f || in_y > 8.0f);
+						const bool near = x >= c[0] - 3.0f && x < c[0] + c[2] + 3.0f && y >= c[1] - 3.0f && y < c[1] + c[3] + 3.0f;
+						const int bends = lab::optics_refractor(scene, x + 0.5, y + 0.5);
+						double key[4];
+						lab::optics_point_key(scene, x + 0.5, y + 0.5, 1.0, key);
+						if (near && !covered) {
+							// (its edge covers part of a pixel: the bottle bends that one's view still, and its key says the camera is over it)
+							rim += bends == b && key[0] <= -10.0 ? 1 : 0;
+							continue;
+						}
+						if (covered) {
+							over += 1;
+							ended += bends < 0 ? 1 : 0;
+						} else {
+							bottle += bends == b && key[0] > -10.0 ? 1 : 0; // (the bottle bends the view of its own pixels the camera does not cover)
+						}
+					}
+				}
+			}
+		}
+		if (was.revision != scene.revision || was.table.empty()) {
+			was = scene;
+		}
+	}
+	MESSAGE(moves << " moves: of " << over << " pixels the camera wholly covers within the bottles' rectangles, " << ended << " no vessel bends; " << bottle << " of the bottles' own it does not cover a bottle bends; " << rim << " its edge covers a part of");
+	CHECK(moves > 60);
+	CHECK(rim > 0);
+	CHECK(over > 400 / (sparse() * sparse()));
+	CHECK(ended == over);
+	CHECK(bottle > 400 / (sparse() * sparse()));
 }
