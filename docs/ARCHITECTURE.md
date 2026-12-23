@@ -1120,6 +1120,7 @@ header. The clauses stage by stage follow, a section a layer.
 ## `data/`
 
 - Source-of-truth data: `elements.json`, `species.json`, `reactions.json` (embedded at build), `instruments.json` (Stage 50, embedded in the lab), `benches/` (equipment and what it holds), `sessions/` (scripts), `tutorials/` (the demo and the experiments as steps with checks), `experiments.json` (the catalogue the screen lists;
+  Stage 898 (`docs/TDD_898_BROMINE_AND_CHLORINE_WATER.md`): `species.json`'s halogens in water, `reactions.json`'s ten `chlorine_`, `bromine_` and their acids' balances, `optics/{bromine_aq,tribromide,pentabromide,chlorine_aq}.csv`; `native/tests/test_halogen_water.cpp`.
   an entry a bench and its tutorial, or a scene of the optics alone: the prism).
   
   Stage 108: `liquids.json`, each liquid's own (water's moved there from `solutions.json`) and the NRTL pairs (`tools/liquids_data.py` writes it, `tools/nrtl_fit.py` fits the pairs and the vapours).
@@ -1147,6 +1148,7 @@ header. The clauses stage by stage follow, a section a layer.
   Stage 673: `benches/nernst.json`, `benches/entropy.json` and their `tutorials/` (the experiments `nernst` and `entropy`), their `bench/verify/` and `bench/smooth/` records; `native/tests/game/test_first_year.cpp`, the first-year track's experiments.
   Stage 828: `benches/alkaline_earths.json` and `tutorials/alkaline_earths.json` (the experiment `alkaline_earths`), its `bench/verify/` records.
   Stage 803: `benches/standard_addition.json` and `tutorials/standard_addition.json` (the experiment `standard_addition`), its `bench/verify/` records.
+  Stage 913: `benches/halogens.json` and `tutorials/halogens.json` (the experiment `halogens`); `native/tests/game/test_first_year_halogens.cpp` and `first_year.hpp`.
   Stage 752: `benches/metal_unknown.json` and `tutorials/metal_unknown.json` (the experiment `metal_unknown`), its `bench/verify/` and `bench/smooth/` records.
   Stage 759: `benches/henry.json` and `tutorials/henry.json` (the experiment `henry`), its `bench/verify/` and `bench/smooth/` records.
   Stage 742: `benches/job.json` and `tutorials/job.json` (the experiment `job`, Job's method), its `bench/verify/` and `bench/smooth/` records.

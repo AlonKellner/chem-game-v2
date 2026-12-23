@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 913; the halogens by test tubes: chlorine and bromine water displacing the heavier halides)
+
+- `docs/TDD_913_HALOGENS.md`. A first-year experiment (T-Y1-6, R-Y1-2) on Stage 898's species: no kernel or lab change.
+- **`halogens`**: chlorine water, bromine water and iodine solution on potassium halides: chlorine displaces bromine and
+  iodine, bromine only iodine, iodine neither; an unknown halide by its pattern.
+
+## Unreleased (2026-12-23, Stage 898; bromine and chlorine water, and a halogen that displaces another)
+
+- `docs/TDD_898_BROMINE_AND_CHLORINE_WATER.md`. Chlorine and bromine dissolve, react with water to their weak acids, and colour it; chlorine turns
+  bromide to bromine, bromine iodide to iodine. Every balance by the NBS tables; chlorine's solubility within 5 % from 10 to 60 °C,
+  bromine's in potassium bromide within 9 % to 1 mol/L.
+- No liquid bromine, and no experiment with them, yet.
+
 ## Unreleased (2026-12-22, Stage 764; everything a vessel gains or loses at once is drawn coming or going)
 
 - `docs/TDD_764_EVERYTHING_ARRIVES.md` (GAME_SPEC §12, §18 SM1; the user: exceptions to smoothness "rare and deliberate,
