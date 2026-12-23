@@ -9,3 +9,4 @@ neutralisation  # moved on stage-924
 peroxide  # moved on stage-924
 thermometer_ideal  # moved on stage-924
 titration  # moved on stage-924
+heating_curve  # moved on stage-648

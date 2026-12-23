@@ -899,7 +899,58 @@ POINTS_ONCE = os.environ.get("LAND_POINTS_ONCE", "1")
 TRAIN_SUBJECT = "The train: "  # (Stage 367) the trailing commit's subject: never "Merge Stage" (prefixes, ci.train_stages)
 
 
-def make_train(entries, main_tip, scratch, per_entry=None, run=None, hold=None, early=None):
+# (Stage 976; Watch, 2026-12-23 13:40) a train made again at each merge after its points' check failed starts from main
+# as it is then, not the base it was formed on: 17a6d49bb, formed at 11:20 on f6d2c07a2, was made again at 12:04 on it
+# though five lands had moved main (953 mended vapour's cost); 800 was left out over battery and vapour, and 921 blamed
+# at 13:25 for kc and vapour, which main passed by then: some 75 minutes of the Mac's records. Its records are made anew
+# either way. REBASED: the scratch -> the main it was made again on, for the caller to settle over.
+REBASED = {}
+LAND_REBASE = os.environ.get("LAND_REBASE", "1")
+
+
+def rebased(main_tip, now=None, ancestor=None):
+    """(Stage 976) Main as it is, where MAIN_TIP is behind it; else MAIN_TIP."""
+    if LAND_REBASE != "1":
+        return main_tip
+    try:
+        if now is None:
+            with PUSH_LOCK:
+                now = L.out("rev-parse", L.MAIN)
+        ancestor = ancestor or (lambda a, b: sh("merge-base", "--is-ancestor", a, b).returncode == 0)
+        return now if now != main_tip and ancestor(main_tip, now) else main_tip
+    except Exception:
+        return main_tip
+
+
+def records_carried(scratch, old_tip, old_main, new_main, git=None, out=None):
+    """(Stage 979; Watch, 2026-12-23 14:22: d462fd97b passed, main moved by 974 and 976 alone, and the settling made
+    demo, alkaline_earths, alum and solubility again for 592 s, which differed from the gated ones in one pace figure of
+    the Mac's alone: gated again) OLD_TIP's own commits after its last merge (its records, its shares) carried onto
+    SCRATCH's HEAD, file for file, where main's move (OLD_MAIN to NEW_MAIN) changed none of them: True, committed; else
+    False (made as before)."""
+    git, out = git or L.git, out or L.out
+    try:
+        base = old_tip
+        while len(out("rev-list", "--parents", "-n", "1", base, cwd=scratch).split()) == 2:  # (one parent: its own)
+            base = out("rev-parse", f"{base}^", cwd=scratch)
+        if base == old_tip:
+            return False
+        files = out("diff", "--name-only", base, old_tip, cwd=scratch).split()
+        moved = set(out("diff", "--name-only", old_main, new_main, cwd=scratch).split())
+        if not files or moved & set(files):
+            return False
+        git("checkout", old_tip, "--", *files, cwd=scratch)
+        if not out("status", "--porcelain", cwd=scratch).strip():
+            return True  # (already so)
+        git("commit", "-q", "-m", f"The train's records and shares carried from {old_tip[:9]}, which CI passed (Stage 979)",
+            cwd=scratch)
+        return True
+    except Exception as e:
+        log(f"the train {old_tip[:9]}: its records not carried over ({type(e).__name__}: {str(e)[:80]}): made again")
+        return False
+
+
+def make_train(entries, main_tip, scratch, per_entry=None, run=None, hold=None, early=None, rebase=False, carry=None):
     """The train on MAIN_TIP for ENTRIES in order: (tip, [(entry, its landed commit)], [(entry, why, what)]): those
     left out, why ('conflict', 'records', (Stage 337) 'build' or, Stage 318, 'version') and what (the files, or the
     lint's lines). (Stage 367) Each merge's parted experiments in doubt and marked records collected, then checked and
@@ -917,6 +968,11 @@ def make_train(entries, main_tip, scratch, per_entry=None, run=None, hold=None, 
     tip = shares_applied(scratch, tip) if follow else tip
     # (Stage 904) a branch alone made again for records its CI failed on (Stage 618): no early run, its records first
     again_for = moved_alone(moved_key([e for e, _ in carried])) if len(carried) == 1 and not per_entry else []
+    if carry and carried and not per_entry and records_carried(scratch, carry[0], carry[1], main_tip):  # (Stage 979)
+        top = L.out("rev-parse", "HEAD", cwd=scratch)
+        log(f"the train {tip[:9]}: the records and shares of {carry[0][:9]}, which CI passed, carried over as {top[:9]}: "
+            "none made again")
+        return top, carried, left
     if early and carried and not per_entry and not again_for:
         early(tip, carried)
     if per_entry or not (doubt or marked):
@@ -928,6 +984,11 @@ def make_train(entries, main_tip, scratch, per_entry=None, run=None, hold=None, 
         return top, carried, left
     log(f"the train {tip[:9]}: {why[0][:200]}: made again with its points and records checked at each stage's merge, "
         "to find whose")
+    if rebase:  # (Stage 976) on main as it is now
+        now = rebased(main_tip)
+        if now != main_tip:
+            log(f"the train {tip[:9]}: made again on main as it is, {now[:9]} (it was formed on {main_tip[:9]})")
+            main_tip = REBASED[scratch] = now
     tip, carried, more, _, _ = merged_train([e for e, _ in carried], main_tip, scratch, True, run, hold)
     tip = shares_applied(scratch, tip) if carried and not tooling_scratch(scratch) else tip
     return tip, carried, left + more
@@ -1175,6 +1236,7 @@ def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
     if not per_entry:  # (Stage 873) a new train: main's parts measured again on its own tip
         L.PARTS_BESIDE.pop(scratch, None)
         L.PARTS_MAIN_OWN.pop(scratch, None)
+    floors_beside(scratch, main_tip, run)  # (Stage 974) this train's main
     """make_train's merges: (tip, carried, left, doubt, marked); (Stage 367) DOUBT [(entry, parted ids its merge put
     in doubt)] and MARKED [(entry, ids its merge marked records of)], collected where not PER_ENTRY."""
     if not os.path.isdir(scratch):
@@ -1543,6 +1605,7 @@ def records_reused(scratch, tip, was, checked):
 
 
 PARTS_FAILED = re.compile(r"^([\w, ]+): pace's parts not made: ")
+FLOOR_FAILED = re.compile(r"^([\w, ]+): the pace floor not made: ")  # (Stage 974)
 MOVED_HINT = ("its sessions' readings on the merged build moved beyond their instruments' resolution (train_files: what "
               "moved): with the user's approval, make pre-land APPROVED=1 on the branch, then make land again")
 PARTS_HINT = ("its pace parts on the merged build are over the record's (train_files: which; no reading moved, nothing "
@@ -1551,16 +1614,22 @@ PARTS_HINT = ("its pace parts on the merged build are over the record's (train_f
               "(make ask KIND=question); then make land again")
 
 
+FLOOR_HINT = ("its pace floor on the merged build is over the record's, and main's tip's where measured, by more than the "
+              "margin (train_files: which; no reading moved, nothing to approve): merge main into the branch and make the "
+              "step cheaper (make pace-hold ONLY=...); then make land again")
+
+
 def records_hint(what):
     """(Stage 886, Watch's ledger reported:1797995921) A branch left out for its records, told by what refused it: pace
     parts alone (PARTS_FAILED) are not readings that moved, and approving is not their remedy (786 and 800, 2026-12-23,
-    were told to approve); moved readings as before; both where both."""
+    were told to approve); (Stage 974) nor a whole experiment's pace floor (FLOOR_FAILED); moved readings as before;
+    each where each."""
     parts = [w for w in what if PARTS_FAILED.match(w)]
-    if parts and len(parts) == len(what):
-        return PARTS_HINT
-    if parts:
-        return MOVED_HINT + "; and " + PARTS_HINT
-    return MOVED_HINT
+    floors = [w for w in what if FLOOR_FAILED.match(w)]
+    pace = [PARTS_HINT] * bool(parts) + [FLOOR_HINT] * bool(floors)
+    if pace and len(parts) + len(floors) == len(what):
+        return "; and ".join(pace)
+    return "; and ".join([MOVED_HINT] + pace)
 MAIN_PARTS = {}  # (Stage 873) (main's tip, ids) -> the path of main's tip's parts' figures, or None
 
 
@@ -1579,24 +1648,23 @@ def main_parts_figures(main_tip, ids, run=None, where=None, cut_from=None):
     cut = hashlib.sha1(b"".join(open(os.path.join(cut_from, f), "rb").read() for f in cut_files(ids)
                                 if os.path.exists(os.path.join(cut_from, f)))).hexdigest()[:12] if cut_from else ""
     k = (main_tip, tuple(sorted(ids)), cut)
-    if k in MAIN_PARTS:
+    if k in MAIN_PARTS and (MAIN_PARTS[k] is None or os.path.exists(MAIN_PARTS[k])):  # (Stage 982: one gone, made again)
         return MAIN_PARTS[k]
     run = run or L.records_run
     where = where or os.path.join(L.cache_dir(), "main-parts")
     out = os.path.join(L.cache_dir(), f"main-parts.{main_tip[:12]}.{'-'.join(sorted(ids))}.{cut or 'own'}.json")
-    try:
-        if not os.path.isdir(where):
-            L.git("worktree", "add", "-q", "--detach", where, main_tip)
-        L.git("checkout", "-q", "--detach", "--force", main_tip, cwd=where)
-        for f in cut_files(ids) if cut_from else []:  # (the merged tree's cut, main's code)
-            if os.path.exists(os.path.join(cut_from, f)):
-                shutil.copyfile(os.path.join(cut_from, f), os.path.join(where, f))
-    except Exception as e:  # (not made: not known)
-        log(f"main's {main_tip[:9]}: its pace parts not measured ({str(e)[:80]})")
+    code, said = main_tool(main_tip, run, where, "its pace parts")
+    if code is None:
         return None
-    code, said = run(["make", "-s", "core"], where)
     step = "make core"
     if code == 0:
+        try:
+            for f in cut_files(ids) if cut_from else []:  # (the merged tree's cut, main's code)
+                if os.path.exists(os.path.join(cut_from, f)):
+                    shutil.copyfile(os.path.join(cut_from, f), os.path.join(where, f))
+        except Exception as e:  # (not made: not known)
+            log(f"main's {main_tip[:9]}: its pace parts not measured ({str(e)[:80]})")
+            return None
         tool = os.path.join(where, "native", "build-core", "chem_tool")
         step = "check_pace.py --parts-figures"
         code, said = run([sys.executable, "-I", "tools/check_pace.py", "--parts-figures", tool, *sorted(ids)], where)
@@ -1612,6 +1680,76 @@ def main_parts_figures(main_tip, ids, run=None, where=None, cut_from=None):
     MAIN_PARTS[k] = out
     log(f"main's {main_tip[:9]}: {', '.join(sorted(ids))}'s pace parts measured there{' on the train' + chr(39) + 's cut' if cut else ''}: {lines[-1][:300]}")
     return out
+
+
+def main_tool(main_tip, run, where, what):
+    """(Stage 974, from 873's main_parts_figures) Main's own tip built in WHERE (a worktree of it kept for the train's
+    measures of main, the conductor's alone): (code, said) of its `make core`; code None where the worktree could not be
+    put at the tip (said in the log, as WHAT not measured)."""
+    built = os.path.join(where, ".main-tool-built")  # (Stage 981) the tip its build was last made at
+    try:
+        if not os.path.isdir(where):
+            L.git("worktree", "add", "-q", "--detach", where, main_tip)
+        L.git("checkout", "-q", "--detach", "--force", main_tip, cwd=where)
+    except Exception as e:  # (not made: not known)
+        log(f"main's {main_tip[:9]}: {what} not measured ({str(e)[:80]})")
+        return None, ""
+    try:
+        before = open(built).read().strip()
+    except OSError:
+        before = ""
+    if before and os.path.exists(os.path.join(where, "native", "build-core", "chem_tool")):
+        moved = L.out("diff", "--name-only", before, main_tip, cwd=where, check=False).split() if before != main_tip else []
+        if before == main_tip or (moved and all(unbuilt(f) for f in moved)):
+            log(f"main's {main_tip[:9]}: {what}: its build at {before[:9]} kept (main moved by no file it is built from)")
+            return 0, ""
+    log(f"main's {main_tip[:9]}: {what}: its build made (make core in {os.path.basename(where)})")
+    code, said = run(["make", "-s", "core"], where)
+    if code == 0:
+        with open(built, "w") as f:
+            f.write(main_tip + "\n")
+    return code, said
+
+
+def unbuilt(f):
+    """(Stage 981; Watch, 2026-12-23) A file main's chem_tool is not built from: the tooling, the docs, CI, the records,
+    the changelogs (GAME_SPEC.md's version line; its catalogue's names are the tests', from tools/catalogue_names.py)."""
+    return (f.startswith(("tools/", "docs/", ".github/", "bench/", ".claude/")) and f != "tools/catalogue_names.py"
+            or f in ("CHANGELOG.md", "GAME_SPEC.md", "CLAUDE.md", "README.md", "THIRD_PARTY.md"))
+
+
+MAIN_FLOORS = {}  # (Stage 974) (main's tip, ids) -> the path of main's tip's survey of them, or None
+
+
+def main_floors(main_tip, ids, run=None, where=None):
+    """(Stage 974, Watch's ask of 2026-12-23: 800 left out for battery's and vapour's floors, main as dear) IDS'
+    (whole experiments' whose floors a merge's survey is over) pace played on main's own tip (main_tool, then
+    tools/pace_survey.py on those alone, main's own points: a whole experiment has no cut): the survey's path, kept by
+    tip and ids; None where not known (then the floor is refused as before)."""
+    k = (main_tip, tuple(sorted(ids)))
+    if k in MAIN_FLOORS and (MAIN_FLOORS[k] is None or os.path.exists(MAIN_FLOORS[k])):  # (Stage 982)
+        return MAIN_FLOORS[k]
+    run = run or L.records_run
+    where = where or os.path.join(L.cache_dir(), "main-parts")
+    out = os.path.join(L.cache_dir(), f"main-floors.{main_tip[:12]}.{'-'.join(k[1])}.json")
+    code, said = main_tool(main_tip, run, where, "its pace floors")
+    if code == 0:
+        code, said = run([sys.executable, "-I", "tools/pace_survey.py", "--out", out, *k[1]], where)
+    if code != 0 or not os.path.exists(out):
+        if code is not None:
+            tail = [l for l in (said or "").splitlines() if l.strip()][-4:]
+            log(f"main's {main_tip[:9]}: {', '.join(k[1])}'s pace floors not measured (code {code}): " + " | ".join(tail)[:400])
+        MAIN_FLOORS[k] = None
+        return None
+    MAIN_FLOORS[k] = out
+    log(f"main's {main_tip[:9]}: {', '.join(k[1])}'s pace floors measured there, beside the merge's (Stage 974)")
+    return out
+
+
+def floors_beside(scratch, main_tip, run=None, measure=None):
+    """(Stage 974) A merged build's pace floors over their records checked once more beside main's tip's
+    (L.PACE_MAIN: records_remade asks it for those over alone): a merge is refused only for what it adds."""
+    L.PACE_MAIN[scratch] = lambda ids: (measure or main_floors)(main_tip, ids, run)
 
 
 def main_beside(scratch, main_tip, moved, run=None, measure=None):
@@ -1637,8 +1775,8 @@ def main_owes_told(scratch, main_tip, report=None):
     if not own:
         return []
     log(f"main's own tip {main_tip[:9]}: {'; '.join(own)[:400]}: main's failure, not this train's; main's rows kept")
-    ids = sorted({o.split(" part ")[0] for o in own})
-    what = f"main: {', '.join(ids)}: pace parts over the record's (a train's check, Stage 873)"
+    ids = sorted({re.split(r" part |: ", o, maxsplit=1)[0] for o in own})  # (Stage 974: a floor's "id: ...")
+    what = f"main: {', '.join(ids)}: pace over the record's (a train's check, Stages 873 and 974)"
     if report:
         report(what)
     elif not DRY:
@@ -1647,7 +1785,7 @@ def main_owes_told(scratch, main_tip, report=None):
     return ids
 
 
-def points_once(scratch, main_tip, carried, doubt, marked, run=None, hold=None, check=None, measure=None):
+def points_once(scratch, main_tip, carried, doubt, marked, run=None, hold=None, check=None, measure=None, measure_floors=None):
     """(Stage 367) The train's tip (SCRATCH's HEAD, every merge made) put right once: one build; the records its merges
     marked (MARKED) made again (records_remade, held to main's tip's and each carried branch's); the parted
     experiments in doubt (DOUBT) checked by their parts side by side and made again where they do not hold
@@ -1666,6 +1804,7 @@ def points_once(scratch, main_tip, carried, doubt, marked, run=None, hold=None, 
     code, said = (run or L.records_run)(["make", "-s", "core"], scratch)
     if code != 0:
         return tip, [f"{L.BUILD_FAILED}: {said[-400:]}"]
+    floors_beside(scratch, main_tip, run, measure_floors)  # (Stage 974)
     # (Stage 503) the marked ones that are one side's and this build's, digest for digest: not made again
     held = L.records_held(scratch, records, main_tip, [e["tip"] for e, _ in carried], check) if records else []
     if held:
@@ -2943,7 +3082,7 @@ def early_kept(sha, state_of=None, most_s=None, poll_s=None, sleep=time.sleep, n
         sleep(poll_s)
 
 
-def prepare(entries, base, scratch, on=None, ref=None, push=None):
+def prepare(entries, base, scratch, on=None, ref=None, push=None, rebase=False, carry=None):
     """The train for ENTRIES made on BASE (main's tip; (Stage 309) or ON, the train it is stacked on): those left out
     told and out of the queue, the rest 'on its way'. (tip, carried), or None when none is left. (Stage 397) REF, the
     train's branch: CI's run started on the merged tip while its points are checked (PUSH: push_early); a tip that
@@ -2954,7 +3093,8 @@ def prepare(entries, base, scratch, on=None, ref=None, push=None):
         def early(tip, carried):
             if (push or push_early)(tip, [e for e, _ in carried], ref):
                 pushed.append(tip)
-    tip, carried, left = make_train(entries, base, scratch, early=early)
+    tip, carried, left = make_train(entries, base, scratch, early=early, **({"rebase": True} if rebase else {}),
+                                    **({"carry": carry} if carry else {}))
     if pushed and (pushed[0] != tip or not carried):
         moved = L.out("diff", "--name-only", pushed[0], tip, cwd=scratch).split() if carried else []
         keep = carried and LAND_EARLY_KEEP != "0" and records_only(moved)
@@ -3099,7 +3239,9 @@ def conduct_once(entries, which="game"):
         return []
     with PUSH_LOCK:  # (Stage 375) main as it is: not between another lane's push and its checkout's
         main_tip = L.out("rev-parse", L.MAIN)
-    made = prepare(entries, main_tip, scratch_dir(0, which), ref=train_ref(0, which))
+    REBASED.pop(scratch_dir(0, which), None)
+    made = prepare(entries, main_tip, scratch_dir(0, which), ref=train_ref(0, which), rebase=True)
+    main_tip = REBASED.pop(scratch_dir(0, which), main_tip)  # (Stage 976) made again on a newer main: settled over it
     if made is None:
         return []
     tip, carried = made
@@ -3481,7 +3623,10 @@ def remade_on(ref, tip, main_tip, new_main, carried, why, make=None, changed_of=
     merges on NEW_MAIN left out were told why by prepare)."""
     which, n = lane_of_ref(ref)
     changed_of = changed_of or changed
-    made = (make or (lambda entries: prepare(entries, new_main, scratch_dir(n, which))))([e for e, _ in carried])
+    REBASED.pop(scratch_dir(n, which), None)
+    made = (make or (lambda entries: prepare(entries, new_main, scratch_dir(n, which), rebase=True,
+                                             carry=(tip, main_tip))))([e for e, _ in carried])  # (Stage 979)
+    new_main = REBASED.pop(scratch_dir(n, which), new_main)  # (Stage 976)
     if made is None:
         return None
     new_tip, again = made
@@ -4752,7 +4897,7 @@ def self_tests():
                                        ("failed", False, "1")):
             b_made, said, settled, cancelled = th.Event(), [], [], []
 
-            def fake_prepare(entries, base, scratch, on=None, ref=None):
+            def fake_prepare(entries, base, scratch, on=None, ref=None, rebase=False):
                 assert ref == (train_ref(1) if on else train_ref(0)), ref  # ((Stage 397) pushed early to its own)
                 tip = "B" * 40 if on else "A" * 40
                 return tip, [(e, "c") for e in entries]
@@ -4985,6 +5130,9 @@ def self_tests():
     self_test_859()
     self_test_887()
     self_test_904()
+    self_test_979()
+    self_test_981()
+    self_test_976()
     self_test_972()
     self_test_932()
     self_test_918()
@@ -5697,10 +5845,43 @@ def self_test_873():
         L.parts_said("T", "check_pace: main's own: alum part 1: work_all 1.38 of the record's (x)\ncheck_pace: alum: 4 parts")
         told = []
         assert main_owes_told("T", "M", told.append) == ["alum"] and told == [
-            "main: alum: pace parts over the record's (a train's check, Stage 873)"], told
+            "main: alum: pace over the record's (a train's check, Stages 873 and 974)"], told
         assert main_owes_told("T", "M", told.append) == [] and len(told) == 1
         L.PARTS_BESIDE.clear()
     assert cut_files(["alum"]) == ["bench/verify/parts.json", "bench/verify/alum.points.jsonl"]
+    # (Stage 974) a floor: records_remade asks main's tip for those over alone; main's own floor told as a part's is
+    asked = []
+    floors_beside("S", "M", measure=lambda m, ids, run: asked.append((m, ids)) or "f.json")
+    assert L.PACE_MAIN["S"](["battery"]) == "f.json" and asked == [("M", ["battery"])]
+    L.PACE_MAIN.pop("S")
+    with contextlib.redirect_stdout(io.StringIO()):
+        L.parts_said("T", "check_pace: main's own: battery: at 100x: work_most 1.64 of the record's (x): its ceiling kept")
+        told = []
+        assert main_owes_told("T", "M", told.append) == ["battery"] and "battery: pace over" in told[0], told
+    floor = "battery, vapour: the pace floor not made: battery: at 100x: work_most 1.64 of the record's"
+    assert records_hint([floor]) == FLOOR_HINT and "APPROVED=1" not in FLOOR_HINT
+    assert records_hint([floor, "alum: pace's parts not made: x"]) == PARTS_HINT + "; and " + FLOOR_HINT
+    assert records_hint([floor, "alum: the golden record moved"]) == MOVED_HINT + "; and " + FLOOR_HINT
+    MAIN_FLOORS.clear()
+    calls = []
+
+    def runs(argv, cwd):
+        calls.append(argv[1] if argv[0] != sys.executable else argv[2])
+        if "tools/pace_survey.py" in argv:
+            open(argv[argv.index("--out") + 1], "w").write("[]")
+        return 0, ""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
+        real, was_cache = L.git, L.cache_dir
+        L.git, L.cache_dir = (lambda *a, **k: None), (lambda: d)
+        try:
+            got = main_floors("abc", ["vapour", "battery"], runs, where=d)
+            assert got and got.endswith("main-floors.abc.battery-vapour.json") and calls == ["-s", "tools/pace_survey.py"], calls
+            assert main_floors("abc", ["battery", "vapour"], runs, where=d) == got and len(calls) == 2, "kept by tip"
+            assert main_floors("abd", ["battery"], lambda argv, cwd: (2, "no"), where=d) is None
+        finally:
+            L.git, L.cache_dir = real, was_cache
+    MAIN_FLOORS.clear()
 
 
 def self_test_892():
@@ -5895,6 +6076,98 @@ def self_test_972():
         assert state["stage-800"]["train_left"] == "records" and "1.26" in state["stage-800"]["train_left_why"]
     finally:
         globals()["log"], L.load_state, L.save_state = saved
+
+
+def self_test_976():
+    """(Stage 976) A train made again at each merge starts from main as it is then: main moved between the forming and
+    the making again, and the second base is the new main; one stacked (not behind main) keeps its base."""
+    assert rebased("A", now="B", ancestor=lambda a, b: True) == "B", "main moved on: the new main"
+    assert rebased("A", now="A", ancestor=lambda a, b: True) == "A"
+    assert rebased("T", now="B", ancestor=lambda a, b: False) == "T", "a train below, not on main: kept"
+    saved = (globals()["merged_train"], globals()["points_once"], globals()["rebased"], globals()["log"], globals()["shares_applied"])
+    bases = []
+    try:
+        def merged(entries, main_tip, scratch, per_entry, run=None, hold=None):
+            bases.append(main_tip)
+            return "T" + main_tip, [(e, None) for e in entries], [], [] if per_entry else [(entries[0], ["alum"])], []
+        globals().update(merged_train=merged, points_once=lambda *a: ("X", ["alum's records beyond"]),
+                         rebased=lambda m: "NEW", log=lambda t: None, shares_applied=lambda s, t: t)
+        REBASED.clear()
+        make_train([{"branch": "stage-800"}], "OLD", "/x/train", rebase=True)
+        assert bases == ["OLD", "NEW"] and REBASED.pop("/x/train") == "NEW", bases
+        bases.clear()
+        make_train([{"branch": "stage-800"}], "OLD", "/x/train")
+        assert bases == ["OLD", "OLD"] and not REBASED, "not asked: as before"
+    finally:
+        globals().update(merged_train=saved[0], points_once=saved[1], rebased=saved[2], log=saved[3], shares_applied=saved[4])
+
+
+def self_test_981():
+    """(Stage 981) main's build kept over a move by tooling and docs alone; made again where a kernel or data file moved."""
+    assert unbuilt("tools/train.py") and unbuilt("docs/TDD_1.md") and unbuilt("GAME_SPEC.md") and unbuilt("bench/x.jsonl")
+    assert not unbuilt("native/core/a.cpp") and not unbuilt("data/x.json") and not unbuilt("tools/catalogue_names.py")
+    import tempfile
+    saved = (L.git, L.out, globals()["log"])
+    with tempfile.TemporaryDirectory() as d:
+        os.makedirs(os.path.join(d, "native", "build-core"))
+        open(os.path.join(d, "native", "build-core", "chem_tool"), "w").close()
+        open(os.path.join(d, ".main-tool-built"), "w").write("OLD\n")
+        made = []
+        moved = {"T1": "tools/train.py\ndocs/TDD_1.md\n", "K1": "tools/train.py\nnative/core/a.cpp\n"}
+        try:
+            L.git = lambda *a, **k: ""
+            L.out = lambda *a, **k: moved[a[-1]]
+            globals()["log"] = lambda t: None
+            run = lambda argv, cwd: (made.append(argv) or (0, ""))
+            assert main_tool("T1", run, d, "x") == (0, "") and not made, "a tooling move: kept"
+            assert main_tool("K1", run, d, "x") == (0, "") and made, "a kernel move: made"
+            assert open(os.path.join(d, ".main-tool-built")).read().strip() == "K1"
+        finally:
+            L.git, L.out, globals()["log"] = saved
+
+
+def self_test_979():
+    """(Stage 979) A passed train's own records commit carried onto its merge over a main moved by tooling alone; none
+    carried where main changed one of its files, or where it has no commit of its own after its merges."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        g = lambda *a: subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", *a], cwd=d, capture_output=True,
+                                      text=True, check=True).stdout.strip()
+        g("init", "-q", "-b", "main")
+        os.makedirs(os.path.join(d, "bench"))
+        os.makedirs(os.path.join(d, "tools"))
+        for f, t in (("bench/r.json", "old\n"), ("tools/x.py", "1\n"), ("data.txt", "d\n")):
+            open(os.path.join(d, f), "w").write(t)
+        g("add", "-A")
+        g("commit", "-q", "-m", "main")
+        old_main = g("rev-parse", "HEAD")
+        g("checkout", "-q", "-b", "stage-1")
+        open(os.path.join(d, "data.txt"), "w").write("d1\n")
+        g("commit", "-q", "-am", "Stage 1")
+        g("checkout", "-q", "--detach", old_main)
+        g("merge", "-q", "--no-ff", "-m", "Stage 1: merged", "stage-1")
+        open(os.path.join(d, "bench/r.json"), "w").write("made\n")
+        g("commit", "-q", "-am", "The train: records made again")
+        old_tip = g("rev-parse", "HEAD")
+        g("checkout", "-q", "main")
+        open(os.path.join(d, "tools/x.py"), "w").write("2\n")
+        g("commit", "-q", "-am", "Merge Stage 2 (tooling)")
+        new_main = g("rev-parse", "HEAD")
+        L_git = lambda *a, cwd=None: g(*a)
+        L_out = lambda *a, cwd=None: g(*a)
+        g("checkout", "-q", "--detach", new_main)
+        g("merge", "-q", "--no-ff", "-m", "Stage 1: merged", "stage-1")
+        assert records_carried(d, old_tip, old_main, new_main, L_git, L_out) is True
+        assert open(os.path.join(d, "bench/r.json")).read() == "made\n" and open(os.path.join(d, "tools/x.py")).read() == "2\n"
+        assert "carried from" in g("log", "-1", "--format=%s")
+        # main changed the records' own file: not carried
+        g("checkout", "-q", "main")
+        open(os.path.join(d, "bench/r.json"), "w").write("main's\n")
+        g("commit", "-q", "-am", "Merge Stage 3 (records)")
+        assert records_carried(d, old_tip, old_main, g("rev-parse", "HEAD"), L_git, L_out) is False
+        # no commit of its own after its merges: not carried
+        merged = g("rev-parse", f"{old_tip}^")
+        assert records_carried(d, merged, old_main, new_main, L_git, L_out) is False
 
 
 def self_test_904():
@@ -6846,7 +7119,7 @@ def self_test_630():
             making, a_done, b_started, order, said, cancelled = th.Event(), th.Event(), th.Event(), [], [], []
             busy = th.Lock()
 
-            def fake_prepare(entries, base, scratch, on=None, ref=None):
+            def fake_prepare(entries, base, scratch, on=None, ref=None, rebase=False):
                 if not on:
                     return "A" * 40, [(e, "c") for e in entries]
                 order.append("B made from")
@@ -6993,7 +7266,7 @@ def self_test_499():
             items = [{"branch": f"stage-{i}", "tip": f"t{i}", "at": time.time()} for i in (3, 4, 5, 6)]
             outs, stacks, made2 = [], [], threading.Event()
 
-            def fake_prepare(entries, base, scratch, on=None, ref=None):
+            def fake_prepare(entries, base, scratch, on=None, ref=None, rebase=False):
                 if on:
                     stacks.append([e["branch"] for e in entries])
                 return ("B" if on else "A") * 40, [(e, "c") for e in entries]

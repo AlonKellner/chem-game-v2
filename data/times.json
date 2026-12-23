@@ -108,7 +108,7 @@
 			"minutes": 6
 		},
 		"copper_cycle": {
-			"screen_s": 100.6,
+			"screen_s": 99.6,
 			"reading_s": 245.5,
 			"minutes": 6
 		},
@@ -138,9 +138,9 @@
 			"minutes": 2
 		},
 		"dumas": {
-			"screen_s": 1445.5,
+			"screen_s": 1541.7,
 			"reading_s": 168.5,
-			"minutes": 27
+			"minutes": 29
 		},
 		"electroplating": {
 			"screen_s": 662.7,
@@ -278,7 +278,7 @@
 			"minutes": 11
 		},
 		"mixtures": {
-			"screen_s": 117.3,
+			"screen_s": 119.8,
 			"reading_s": 140.5,
 			"minutes": 4
 		},
@@ -403,9 +403,9 @@
 			"minutes": 10
 		},
 		"solubility": {
-			"screen_s": 6806.2,
+			"screen_s": 6308.7,
 			"reading_s": 381.5,
-			"minutes": 120
+			"minutes": 112
 		},
 		"solution_heat": {
 			"screen_s": 93.4,
