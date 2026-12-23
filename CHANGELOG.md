@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 982; a land's refresh forgets only branches' records, never the train's files)
+
+- `docs/TDD_982_REFRESH_KEEPS_TRAIN_FILES.md`. Tooling only: no behaviour of the lab and no record moves.
+- A land's refresh no longer unlinks main's pace measures (main-parts, main-floors) a train is about to read, nor the
+  cache's alarms, known failures, smooth blame and timeouts; a measure whose file is gone is made again.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.

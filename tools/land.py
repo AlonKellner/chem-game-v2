@@ -1624,8 +1624,12 @@ def start_refresh(primary, exclude=None):
 # (Stage 451) the land directory's files that are no branch's record: the queue (a list), the shares' follow-up
 # (tools/shares.py), the train's results and estimates; a refresh that read them as records of branches gone deleted
 # them, and failed on the queue, from 2026-12-08 on
-NOT_STATES = ("queue.json", "shares_follow.json")
-TRAIN_FILES = ("train.",)
+NOT_STATES = ("queue.json", "shares_follow.json", "main_known.json", "alarms.json", "smooth_blame.json", "timeouts.json")
+# (Stage 982; Watch and the inbox, 2026-12-23 15:05) the train's files, never a branch's record: a land's refresh unlinked
+# main-parts.<tip>...json while the game train was about to read it (check_pace --beside: FileNotFoundError), and the
+# eight stages were searched for whose with none at fault. main-floors (974) the same; and the cache's own main_known,
+# alarms, smooth_blame and timeouts (NOT_STATES) were forgotten at each land as branches' records
+TRAIN_FILES = ("train.", "main-parts.", "main-floors.")
 
 
 def a_state(f, s):
@@ -2230,6 +2234,14 @@ def self_test(args):
         assert marked_records("data/pace.json ksp\nbench/verify/ksp.jsonl ksp\ndata/times.json alum\n") == ["ksp", "alum"]
         self_test_597(d, head, g)
         self_test_600()
+    # (Stage 982) a land's refresh keeps the train's files and the cache's own; a branch's record is one
+    assert not a_state("/c/main-parts.dfa292f8b12c.alum-solubility.ab12.json", {"id": "alum", "parts": 4})
+    assert not a_state("/c/main-floors.dfa292f8b12c.alum.json", {"alum": 1})
+    assert not a_state("/c/train.protected.json", {"game": {}})
+    for f, j in (("main_known.json", {"at": 1, "known": [], "tip": "x"}), ("alarms.json", {"_checked": 1}),
+                 ("smooth_blame.json", {"at": 1, "blame": {}}), ("timeouts.json", {"x": 1})):
+        assert not a_state("/c/" + f, j), f
+    assert a_state("/c/stage-827.json", {"train": "queued", "train_at": 1}) and a_state("/c/stage-1.json", {"result": "ok"})
     print("land: self-test ok")
     return 0
 

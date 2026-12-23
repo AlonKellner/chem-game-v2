@@ -1648,7 +1648,7 @@ def main_parts_figures(main_tip, ids, run=None, where=None, cut_from=None):
     cut = hashlib.sha1(b"".join(open(os.path.join(cut_from, f), "rb").read() for f in cut_files(ids)
                                 if os.path.exists(os.path.join(cut_from, f)))).hexdigest()[:12] if cut_from else ""
     k = (main_tip, tuple(sorted(ids)), cut)
-    if k in MAIN_PARTS:
+    if k in MAIN_PARTS and (MAIN_PARTS[k] is None or os.path.exists(MAIN_PARTS[k])):  # (Stage 982: one gone, made again)
         return MAIN_PARTS[k]
     run = run or L.records_run
     where = where or os.path.join(L.cache_dir(), "main-parts")
@@ -1727,7 +1727,7 @@ def main_floors(main_tip, ids, run=None, where=None):
     tools/pace_survey.py on those alone, main's own points: a whole experiment has no cut): the survey's path, kept by
     tip and ids; None where not known (then the floor is refused as before)."""
     k = (main_tip, tuple(sorted(ids)))
-    if k in MAIN_FLOORS:
+    if k in MAIN_FLOORS and (MAIN_FLOORS[k] is None or os.path.exists(MAIN_FLOORS[k])):  # (Stage 982)
         return MAIN_FLOORS[k]
     run = run or L.records_run
     where = where or os.path.join(L.cache_dir(), "main-parts")
