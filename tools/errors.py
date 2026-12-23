@@ -65,10 +65,10 @@ RUN_OLD_S = 12 * HOUR        # a finished run's failure older than this is not n
 TOLD_S = 10 * MIN            # make land and the gate's own wait tell the owner of these first: due after it
 REMOTE_LEFT_S = 1 * HOUR     # a remote run's failure is a session's daily work until left this long
 LOOP_LEAST = 4
-LONG_MIN = {"stage": 90, "preland": 75, "main": 90, "remote": 120, "impact": 360, "verify-main": 360, "smooth": 240}
+LONG_MIN = {"stage": 90, "preland": 75, "main": 90, "remote": 120, "impact": 360, "verify-main": 360, "smooth": 240, "platforms": 240}
 JOB_LONG_MIN = {"stage": 45, "preland": 45, "main": 45}   # a job itself (the Godot suite's hangs, 2026-12-22)
 JOBS_READ = 12               # runs whose jobs one read asks for, at most
-FINISH_H = {"verify-main": 12, "smooth": 30, "impact": 60}
+FINISH_H = {"verify-main": 12, "smooth": 30, "impact": 60, "platforms": 14}
 SIGNED_IDLE_S = 1 * HOUR
 SIGNED_OLD_S = 24 * HOUR
 OUT_OLD_S = 72 * HOUR
@@ -87,7 +87,7 @@ GONE_READS = 2
 BLOCKS = ("land_stalled", "conductor_down", "main_red", "main_hold", "disk_low")   # the Inbox is told at once
 TOOL_OWNER = {"train_failed": "Flow", "land_stalled": "Flow", "conductor_down": "Flow", "gate_loop": "Flow",
               "main_unverified": "Flow", "slots_refused": "Dev", "local_hung": "Dev", "alarm_open": "Inbox", "source_unread": "Watch"}
-MAIN_WORKFLOWS = ("main", "verify-main", "smooth")
+MAIN_WORKFLOWS = ("main", "verify-main", "smooth", "platforms")  # (Stage 893: Windows, Linux, the web)
 RENAMED = {"dev-cycle": "Dev", "smooth": "Screen", "mod": "Pack", "haze": "Wall", "dense": "Sep", "plumes": "Torch"}
 
 

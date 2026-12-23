@@ -3,6 +3,7 @@
 # output and its exit code. sh chemsim.sh BINARY REPO_ROOT CASE (a ctest entry a case: native/CMakeLists.txt)
 set -u
 bin=$1 root=$2 case=$3
+case $bin in /*) ;; *) bin=$(pwd)/$bin ;; esac
 here=$root/native/tests/headless
 out=${TMPDIR:-/tmp}/chemsim_test.$$
 mkdir -p "$out"
@@ -66,13 +67,92 @@ exits)
 	exits 2 "$bin" run "$here/short.json" --bench no_such_bench.json; exits 2 "$bin" run "$here/short.json" --format xml
 	exits 2 "$bin" run "$here/short.json" --data no_such_folder ;;
 examples)
-	# every verb's help ends with an example that runs as written, from the repository's root (TDD 710 §2)
+	# every verb's help ends with an example that runs as written (TDD 710 §2): in the order help lists them, in a
+	# folder beside the repository's data (run's makes the save the later ones read)
+	mkdir -p "$out/ex" && ln -s "$root/data" "$out/ex/data" && cd "$out/ex" || exit 1
 	for v in $("$bin" help | sed -n 's/^  \([a-z]*\) .*/\1/p'); do
 		ex=$("$bin" help "$v" | sed -n '/^example:/{n;s/^  [^ ]* //;p;}')
 		[ -n "$ex" ] || { no "$v: no example"; continue; }
-		# shellcheck disable=SC2086
-		exits 0 "$bin" $ex
+		eval "exits 0 \"\$bin\" $ex" < /dev/null
 	done ;;
+resume)
+	# (Stage 717) a lab saved and gone on with is the lab that never stopped: run --from and step against one run
+	exits 0 "$bin" -q run "$here/short.json" --save "$out/whole.json" --digest; whole=$(cat "$out/stdout")
+	exits 0 "$bin" -q run "$here/lit.json" --save "$out/lit.json" --digest
+	exits 0 "$bin" -q run "$here/wait30.json" --from "$out/lit.json" --digest; [ "$(cat "$out/stdout")" = "$whole" ] || no "run --from: another lab"
+	exits 0 "$bin" step "$out/lit.json" --for 30s --save "$out/stepped.json"
+	exits 0 "$bin" diff "$out/whole.json" "$out/stepped.json"; grep -q '^the same lab' "$out/stdout" || no "step: another lab"
+	exits 0 "$bin" step "$out/lit.json" --for 0.5m; cmp -s "$out/stdout" "$out/stepped.json" || no "step to stdout: another save"
+	exits 0 "$bin" diff "$out/lit.json" "$out/whole.json" --json; grep -q '"same": false' "$out/stdout" || no "diff --json"
+	grep -q '"what": "celsius"' "$out/stdout" || no "diff: the flask's temperature not among the changes"
+	exits 2 "$bin" run "$here/wait30.json" --from "$out/lit.json" --bench data/benches/pressure.json
+	exits 2 "$bin" step "$out/lit.json" --for 30; exits 2 "$bin" step "$out/lit.json"; exits 2 "$bin" step no_such_save.json --for 1s
+	exits 2 "$bin" step "$here/short.json" --for 1s ;;
+until)
+	exits 0 "$bin" -q run "$here/short.json" --until 10s --save "$out/u10.json"
+	exits 0 "$bin" show "$out/u10.json" --json; grep -q '"seconds": 10.0' "$out/stdout" || no "--until 10s: not at 10 s"
+	exits 0 "$bin" -q run "$here/short.json" --until 1m --save "$out/u60.json"
+	exits 0 "$bin" show "$out/u60.json" --json; grep -q '"seconds": 60.0' "$out/stdout" || no "--until 1m: not at 60 s"
+	exits 2 "$bin" run "$here/short.json" --until soon ;;
+save)
+	exits 0 "$bin" -q run "$here/short.json" --save "$out/s.json" --out "$out/run"
+	exits 0 "$bin" read "$out/s.json" flask; grep -q '^flask celsius ' "$out/stdout" || no "read flask"
+	exits 0 "$bin" read "$out/s.json" --json; grep -q '"format": "chemsim-readings/1"' "$out/stdout" || no "read --json"
+	exits 0 "$bin" show "$out/s.json" flask; grep -q '^  H2O(l) ' "$out/stdout" || no "show flask: no water"
+	exits 0 "$bin" show "$out/s.json" --json; grep -q '"format": "chemsim-show/1"' "$out/stdout" || no "show --json"
+	exits 0 "$bin" export "$out/s.json" --format csv; cmp -s "$out/stdout" "$out/run/notebook.csv" || no "export SAVE: not run's notebook"
+	exits 0 "$bin" export "$out/run" --format wide --out "$out/w.csv"; cmp -s "$out/w.csv" "$out/run/notebook-wide.csv" || no "export RUN"
+	exits 0 "$bin" do "$out/s.json" '{"do": "valve", "burner": "burner", "to": 0}' --save "$out/off.json"
+	exits 1 "$bin" do "$out/s.json" '{"do": "heat", "burner": "burner", "vessel": "no_such_flask"}'
+	exits 2 "$bin" do "$out/s.json" '{"do": "valve", "burner": "burner", "to": 0, "too": 1}'; grep -q too "$out/stderr" || no "do: the stray key not named"
+	exits 2 "$bin" do "$out/s.json" 'not json'; exits 2 "$bin" export "$out/s.json" --format xml; exits 2 "$bin" read ;;
+words)
+	# (Stage 717, q202) the phrase table as the binary has it: each example means its JSON, field for field
+	exits 0 "$bin" help words --json; cp "$out/stdout" "$out/words.json"
+	python3 -I -c 'import json,sys; rows=json.load(open(sys.argv[1]))["phrases"]; assert len(rows) >= 20, len(rows); open(sys.argv[2], "w").write("".join(r["example"] + "\n" for r in rows))' "$out/words.json" "$out/ex.chem" || no "help words --json"
+	exits 0 "$bin" check --json "$out/ex.chem"
+	python3 -I -c '
+import json, sys
+rows = json.load(open(sys.argv[1]))["phrases"]
+got = json.load(open(sys.argv[2]))["files"][0]["session"]["script"]
+bad = [(r["example"], g, r["means"]) for r, g in zip(rows, got) if g != r["means"]]
+for b in bad: print("FAIL (words): %s: %s, not %s" % b, file=sys.stderr)
+sys.exit(1 if bad or len(got) != len(rows) else 0)' "$out/words.json" "$out/stdout" || no "a phrase does not mean its JSON"
+	# a script in words is the lab its JSON twin is
+	exits 0 "$bin" -q run "$here/short.json" --digest; json_digest=$(cat "$out/stdout")
+	exits 0 "$bin" -q run "$here/short.chem" --digest; [ "$(cat "$out/stdout")" = "$json_digest" ] || no "short.chem: not short.json's lab"
+	# the fields by name, key=value, units, and refusals that say why
+	exits 0 "$bin" check --json "$here/short.chem"; grep -q '"seconds": 30' "$out/stdout" || no "wait 30s"
+	printf 'bench x.json\nheat burner burner vessel flask\nheat vessel=flask burner=burner\nwait 0.5m\n' > "$out/f.chem"
+	exits 0 "$bin" check --json "$out/f.chem"; [ "$(grep -c '"seconds": 30' "$out/stdout")" = 1 ] || no "wait 0.5m"
+	printf 'heat flask with burner\nwait 30\n' > "$out/bad.chem"
+	exits 2 "$bin" check "$out/bad.chem"; grep -q 'line 2: seconds: 30 wants its unit' "$out/stderr" || no "a bare number: not refused by line"
+	printf 'valve burner 1\n' > "$out/nobench.chem"; exits 2 "$bin" run "$out/nobench.chem"; grep -q 'names no bench' "$out/stderr" || no "no bench"
+	exits 2 "$bin" do "$here/short.chem" 'frobnicate flask'; grep -q 'no command "frobnicate"' "$out/stderr" || no "an unknown verb"
+	exits 0 "$bin" help words fields; grep -q '^  valve takes burner (required), to (required)' "$out/stdout" || no "help words fields" ;;
+shell)
+	# (Stage 718) a lab kept open, fed lines: the lab short.json's script makes, undo the lab before, save a save
+	exits 0 "$bin" -q run "$here/short.json" --digest; whole=$(cat "$out/stdout")
+	exits 0 "$bin" -q run "$here/lit.json" --save "$out/lit.json" --digest; lit=$(cat "$out/stdout")
+	printf 'heat flask with burner\n{"do": "valve", "burner": "burner", "to": 1}\nwait 30s\ndigest\nclock\n' > "$out/in"
+	exits 0 "$bin" shell data/benches/pressure.json < "$out/in"; [ "$(sed -n 1p "$out/stdout")" = "$whole" ] || no "shell: not short.json's lab"
+	[ "$(sed -n 2p "$out/stdout")" = "30.000 s" ] || no "clock"
+	printf 'wait 30s\nwait 10s\nundo\nundo\ndigest\nundo\nsave %s\nquit\nwait 1s\n' "$out/back.json" > "$out/in"
+	exits 0 "$bin" shell "$out/lit.json" < "$out/in"; [ "$(cat "$out/stdout")" = "$lit" ] || no "undo: not the lab before"
+	grep -q 'nothing to undo' "$out/stderr" || no "undo past the start"
+	exits 0 "$bin" diff "$out/lit.json" "$out/back.json"; grep -q '^the same lab' "$out/stdout" || no "save in the shell"
+	printf 'read flask celsius\nshow flask --json\nexport wide\n' > "$out/in"
+	exits 0 "$bin" shell "$out/lit.json" < "$out/in"; grep -q '^flask celsius ' "$out/stdout" || no "read in the shell"
+	grep -q '"format": "chemsim-show/1"' "$out/stdout" || no "show --json in the shell"
+	printf 'heat flask with no_such_burner\nwait 30\nwait 1s\ndigest\n' > "$out/in"
+	exits 1 "$bin" shell "$out/lit.json" < "$out/in"; [ "$(wc -l < "$out/stdout")" = 1 ] || no "the shell stopped at a refusal"
+	grep -q 'wants its unit' "$out/stderr" || no "the shell's refusal not said"
+	exits 2 "$bin" shell; exits 2 "$bin" shell no_such_file.json; exits 2 "$bin" shell "$here/short.json" < /dev/null ;;
+tty)
+	# (Stage 718, q207) the shell's keys on a pseudo-terminal (chemsim_tty.py)
+	exits 0 "$bin" -q run "$here/lit.json" --save "$out/lit.json" --digest
+	python3 -I "$here/chemsim_tty.py" "$bin" "$out/lit.json" "$out/history" > "$out/tty" 2>&1 || { no "the shell on a terminal"; cat "$out/tty" >&2; }
+	grep -q 'the clock at 60' "$out/tty" || no "the clock after two waits of 30 s" ;;
 *) no "no case $case"; ;;
 esac
 exit $failed

@@ -879,11 +879,15 @@ def make_train(entries, main_tip, scratch, per_entry=None, run=None, hold=None, 
     # the tooling's (its verdict carried over a game land where the entries are apart: data/shares.json is read by most)
     follow = bool(carried) and not tooling_scratch(scratch)
     tip = shares_applied(scratch, tip) if follow else tip
-    if early and carried and not per_entry:
+    # (Stage 904) a branch alone made again for records its CI failed on (Stage 618): no early run, its records first
+    again_for = MOVED_ALONE.get(moved_key([e for e, _ in carried]), []) if len(carried) == 1 and not per_entry else []
+    if early and carried and not per_entry and not again_for:
         early(tip, carried)
     if per_entry or not (doubt or marked):
         return tip, carried, left
     top, why = points_once(scratch, main_tip, carried, doubt, marked, run, hold)
+    if not why and again_for and top == tip:
+        return tip, [], left + [(carried[0][0], "records", [not_the_record(again_for)])]
     if not why:
         return top, carried, left
     log(f"the train {tip[:9]}: {why[0][:200]}: made again with its points and records checked at each stage's merge, "
@@ -1290,6 +1294,19 @@ def moved_ids(new):
             return []
         ids.append(m.group(1))
     return list(dict.fromkeys(ids))
+
+
+def not_the_record(ids):
+    """(Stage 904; Watch, 2026-12-23: stage-780's train run twice on torricelli's pace) A branch alone whose CI failed on
+    IDS' verify_golden entries, made again with them made on its tip, where they came out the merged build's digest for
+    digest: what failed is not the golden record but what the entry holds besides (its pace, its time): out, as it was,
+    no CI run again."""
+    said = ", ".join(f"verify_golden.{i}" for i in ids)
+    log(f"{said}: its records came out the merged build's again, digest for digest: the failure is not a record to "
+        "make (the entry's pace or time): out of the queue as it failed, no CI run again (Stage 904)")
+    return (f"{said} failed on CI and its golden records are the merged build's, digest for digest: what failed is the "
+            "entry's pace or time (CI's log: '!! all_steps', '!! work_all'). Make the step cheaper, or ask the inbox "
+            "for a slower pace (the user's); then make land again")
 
 
 def marked_moved(marked, carried):
@@ -2417,6 +2434,80 @@ def proven_taken(lane_name, entries, path=None):
     return [by[n] for n in names]
 
 
+# (Stage 892, docs/TDD_892_REMADE_TRAIN_FIRST.md; Watch, 2026-12-23 04:05) a train made again because main moved lands
+# before another lane lands over its files: three game trains passed CI (03:14, 03:48, 04:00) and none landed, each
+# voided by the second lane landing one or two branches over the same files during its 30 minutes of CI. Kept by lane
+# (on disk, across a handover); valid while every branch of it is queued, PROTECT_MOST_S at most.
+PROTECT = os.environ.get("LAND_PROTECT", "1")
+PROTECT_MOST_S = float(os.environ.get("LAND_PROTECT_MOST_S") or 90 * 60)
+# (the Inbox, 04:06: "hold every direct land, tooling and docs too ... queue them behind it") every other lane's land
+# held, its files apart or not; LAND_PROTECT_ALL=0: those over the remade train's files alone (Watch's rule)
+PROTECT_ALL = os.environ.get("LAND_PROTECT_ALL", "1")
+EVERY_LAND = "every land (the Inbox, Stage 892)"
+
+
+def protected_path():
+    return os.path.join(L.cache_dir(), "train.protected.json")
+
+
+def protect(lane_name, names, tip, main_tip, path=None, now=None):
+    if PROTECT != "1":
+        return
+    path = path or protected_path()
+    with PROVEN_LOCK:
+        got = proven_read(path)
+        got[lane_name] = {"names": list(names), "tip": tip, "main": main_tip, "at": now or time.time()}
+        proven_write(path, got)
+
+
+def protected_against(which, own, queued, path=None, now=None, changed_of=None):
+    """(Stage 892) The lane (not WHICH) whose remade train OWN (files) would land over: (lane, the files both change),
+    or None. Its record holds while every branch of it is in QUEUED (names) and for PROTECT_MOST_S."""
+    path = path or protected_path()
+    if PROTECT != "1" or not os.path.exists(path):
+        return None
+    now, changed_of = now or time.time(), changed_of or changed
+    for lane_name, p in proven_read(path).items():
+        if lane_name == which or not isinstance(p, dict) or now - p.get("at", 0) > PROTECT_MOST_S:
+            continue
+        if not p.get("names") or not all(n in queued for n in p["names"]):
+            continue
+        if PROTECT_ALL == "1":
+            return lane_name, [EVERY_LAND]
+        try:
+            theirs = set(changed_of(p["main"], p["tip"])) - set(VERSION_FILES)
+        except Exception:
+            continue
+        both = sorted(set(own) & theirs)
+        if both:
+            return lane_name, both
+    return None
+
+
+def protected_wait(which, tip, main_tip, sleep=None, queued_of=None, changed_of=None, most_s=None):
+    """(Stage 892) A passed train of lane WHICH (TIP on MAIN_TIP) held before its land while another lane's remade train
+    changes its files too, until that one lands or leaves the queue (PROTECT_MOST_S at most). Seconds held."""
+    changed_of = changed_of or changed
+    own = set(changed_of(main_tip, tip)) - set(VERSION_FILES)
+    def queued_now():
+        with Queue() as q:
+            return {e["branch"] for e in q.items}
+    queued_of = queued_of or queued_now
+    sleep, most_s = sleep or time.sleep, PROTECT_MOST_S if most_s is None else most_s
+    t0, said = time.time(), False
+    while True:
+        hit = protected_against(which, own, queued_of(), changed_of=changed_of)
+        if not hit or time.time() - t0 > most_s:
+            if said:
+                log(f"the train {tip[:9]}: held {time.time() - t0:.0f} s for the {said} lane's train: lands now")
+            return time.time() - t0
+        if not said:
+            said = hit[0]
+            log(f"the train {tip[:9]}: passed; held until the {hit[0]} lane's train, made again before, lands "
+                f"(both change {', '.join(hit[1][:4])}) (Stage 892)")
+        sleep(60)
+
+
 def owed_path():
     # (Stage 851) a train's file by its name: land's refresh forgets any other JSON there with no branch of its name, and
     # forgot owed_entries.json twice on 2026-12-22 (23:33 seeded, gone by 23:50)
@@ -3220,6 +3311,10 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
             paid(names)  # (Stage 841) every entry it was owed ran: named in its Gate-Must, or its full tier
         except OSError:
             pass
+        try:  # (Stage 892) another lane's remade train over the same files lands first
+            protected_wait(lane_of_ref(ref)[0], tip, main_tip)
+        except Exception as e:
+            log(f"the train {tip[:9]}: the remade trains not asked ({type(e).__name__}: {e})")
         with PUSH_LOCK:  # (Stage 375) one lane's push at a time: main checked, pushed and its checkout brought along
             now_main = L.out("rev-parse", L.MAIN)
             if now_main != main_tip:
@@ -3234,6 +3329,7 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
                     lane_name, stacked = lane_of_ref(ref)
                     if not stacked:  # (Stage 887) its set kept for the lane's next train
                         try:
+                            protect(lane_name, names, tip, main_tip)  # (Stage 892) and landed before another over it
                             proven_kept(lane_name, names)
                         except OSError as e:
                             log(f"the train {tip[:9]}: its set not kept ({e})")
@@ -4621,6 +4717,8 @@ def self_tests():
     self_test_886()
     self_test_859()
     self_test_887()
+    self_test_904()
+    self_test_892()
     self_test_814()
     self_test_835()
     self_test_841()
@@ -5329,6 +5427,86 @@ def self_test_873():
             "main: alum: pace parts over the record's (a train's check, Stage 873)"], told
         assert main_owes_told("T", "M", told.append) == [] and len(told) == 1
         L.PARTS_BESIDE.clear()
+
+
+def self_test_892():
+    """(Stage 892) A remade train's files are landed over by no other lane until it lands or leaves the queue."""
+    global PROTECT_ALL
+    saved_all, PROTECT_ALL = PROTECT_ALL, "0"
+    try:
+        self_test_892_files()
+    finally:
+        PROTECT_ALL = saved_all
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "train.protected.json")
+        protect("game", ["stage-683"], "T", "M", path, now=1000.0)
+        PROTECT_ALL = "1"
+        try:
+            assert protected_against("tools", {"docs/x.md"}, {"stage-683"}, path, 1001.0, lambda a, b: 1 / 0) == (
+                "game", [EVERY_LAND]), "the Inbox's hold: every land"
+        finally:
+            PROTECT_ALL = saved_all
+
+
+def self_test_892_files():
+    import contextlib
+    import io
+    import tempfile
+    with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
+        path = os.path.join(d, "train.protected.json")
+        files = {("M", "T"): ["native/game/include/lab/lab.hpp", "data/sources.json", "CHANGELOG.md"], ("M", "S"): ["lab.hpp"]}
+        ch = lambda a, b: files.get((a, b), [])
+        assert protected_against("game-2", {"native/game/include/lab/lab.hpp"}, {"stage-683"}, path, changed_of=ch) is None
+        protect("game", ["stage-683", "stage-665"], "T", "M", path, now=1000.0)
+        q = {"stage-683", "stage-665", "stage-803"}
+        assert protected_against("game-2", {"native/game/include/lab/lab.hpp", "x"}, q, path, 1001.0, ch) == (
+            "game", ["native/game/include/lab/lab.hpp"])
+        assert protected_against("game", {"native/game/include/lab/lab.hpp"}, q, path, 1001.0, ch) is None, "its own lane"
+        assert protected_against("tools", {"tools/x.py"}, q, path, 1001.0, ch) is None, "apart: lands"
+        assert protected_against("tools", {"CHANGELOG.md"}, q, path, 1001.0, ch) is None, "versions: not the train's"
+        assert protected_against("game-2", {"data/sources.json"}, {"stage-683"}, path, 1001.0, ch) is None, "one landed"
+        assert protected_against("game-2", {"data/sources.json"}, q, path, 1000.0 + PROTECT_MOST_S + 1, ch) is None
+        saved = protected_path
+        globals()["protected_path"] = lambda: path
+        try:
+            protect("game", ["stage-683", "stage-665"], "T", "M", path)  # (now)
+            slept, gone = [], iter([q, q, {"stage-803"}])
+            protected_wait("game-2", "S", "M", sleep=slept.append, queued_of=lambda: next(gone),
+                           changed_of=lambda a, b: ["native/game/include/lab/lab.hpp"] if b == "S" else ch(a, b))
+            assert slept == [60, 60], slept
+            assert protected_wait("game-2", "S", "M", sleep=lambda s: 1 / 0, queued_of=lambda: q, most_s=-1,
+                                  changed_of=lambda a, b: ["native/game/include/lab/lab.hpp"] if b == "S" else ch(a, b)) >= 0
+        finally:
+            globals()["protected_path"] = saved
+
+
+def self_test_904():
+    """(Stage 904) A lone branch made again for records CI failed on, whose records come out the same: out, no CI."""
+    import contextlib
+    import io
+    e = {"branch": "stage-780", "tip": "f" * 40, "stage": 780}
+    saved = {k: globals()[k] for k in ("merged_train", "points_once", "shares_applied")}
+    pushed = []
+    try:
+        globals()["merged_train"] = lambda es, m, sc, pe, run=None, hold=None: ("T", [(e, "c")], [], [], [])
+        globals()["shares_applied"] = lambda sc, tip, apply=None: tip
+        MOVED_ALONE[moved_key([e])] = ["torricelli"]
+        with contextlib.redirect_stdout(io.StringIO()):
+            globals()["points_once"] = lambda *a, **k: ("T", [])  # (held: nothing made)
+            tip, carried, left = make_train([e], "M", "s", early=lambda t, c: pushed.append(t))
+            assert tip == "T" and carried == [] and left[0][:2] == (e, "records") and "pace or time" in left[0][2][0]
+            assert not pushed, "no early run"
+            globals()["points_once"] = lambda *a, **k: ("T2", [])  # (made again: a new tip goes to CI)
+            tip, carried, left = make_train([e], "M", "s", early=lambda t, c: pushed.append(t))
+            assert tip == "T2" and carried and not left
+            MOVED_ALONE.clear()
+            globals()["points_once"] = lambda *a, **k: ("T", [])
+            tip, carried, left = make_train([e], "M", "s", early=lambda t, c: pushed.append(t))
+            assert carried and pushed == ["T"], "not made again for records: as before"
+    finally:
+        MOVED_ALONE.clear()
+        globals().update(saved)
 
 
 def self_test_887():
