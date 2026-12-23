@@ -1,6 +1,28 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-21, Stage 648; what a flame meets on the bench)
+## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
+
+- `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
+- No impact map had been made since 12-19 (the coverage build solved the flame fields until its limit; one late shard threw
+  seven others' maps away), so gates ran again every entry whose test file had changed since. The map takes the gates'
+  flame fields, keeps what each shard mapped, and by day maps its stale entries again every three hours.
+- The golden replays, the keyboard's and the carry's are in the map, and `chem_tool verify ID` opens ID's files alone: a
+  new experiment no longer runs the other hundred's replays again.
+
+## Unreleased (2026-12-22, Stage 808; the Godot suite's step on CI bounded near its own time)
+
+- `docs/TDD_808_SUITE_STEP_BOUND.md`. Tooling only: no behaviour of the lab and no record moves.
+- CI stops the Godot suite after 120 s, and its step after 4 minutes; it takes some 20 s.
+
+## Unreleased (2026-12-22, Stage 787; a stage gates what it reaches, briefly; the rest is main's)
+
+- `docs/TDD_787_LESS_BEFORE_A_LAND.md` (the user, 2026-12-22). Tooling only: no behaviour of the lab and no record moves.
+- A train whose every branch passed its own gate runs the commit gate's entries (to 10 s, and 1,200 s of the longer ones the
+  change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
+- No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
+  starts its sanitizers two hours apart at least, not at every land.
+
+## 0.984.2 (2026-12-21, Stage 648; what a flame meets on the bench)
 
 - `docs/TDD_648_WHAT_A_FLAME_MEETS.md` (T-BURN-11b, Stage 616b; GAME_SPEC §12.5 "What a flame meets"; R-BURN-1).
   - **One gap on the bench**: a vessel over a burner stands on its tripod's gauze, a crucible in its triangle, either's
@@ -25,28 +47,6 @@
   - **The soot a sooty flame lays on its glass** is read under that glass at the bench's gap.
   - **What is given up**: one vessel width, one height, the four floors (TDD §6).
   - **A flame is one optical body** (request 331's pale crucible; question 359 A): its soot and inner cone its parts, combined at each wavelength as the three stacked bodies were (equal to rounding), so a flame takes one of a pixel's four bodies; a crucible over a lazy Bunsen with its soot film is whole at every air. `lab::optics_dropped` counts pixels past four (tested to none). The full redraw costs some 1 ms more (question 438).
-
-## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
-
-- `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
-- No impact map had been made since 12-19 (the coverage build solved the flame fields until its limit; one late shard threw
-  seven others' maps away), so gates ran again every entry whose test file had changed since. The map takes the gates'
-  flame fields, keeps what each shard mapped, and by day maps its stale entries again every three hours.
-- The golden replays, the keyboard's and the carry's are in the map, and `chem_tool verify ID` opens ID's files alone: a
-  new experiment no longer runs the other hundred's replays again.
-
-## Unreleased (2026-12-22, Stage 808; the Godot suite's step on CI bounded near its own time)
-
-- `docs/TDD_808_SUITE_STEP_BOUND.md`. Tooling only: no behaviour of the lab and no record moves.
-- CI stops the Godot suite after 120 s, and its step after 4 minutes; it takes some 20 s.
-
-## Unreleased (2026-12-22, Stage 787; a stage gates what it reaches, briefly; the rest is main's)
-
-- `docs/TDD_787_LESS_BEFORE_A_LAND.md` (the user, 2026-12-22). Tooling only: no behaviour of the lab and no record moves.
-- A train whose every branch passed its own gate runs the commit gate's entries (to 10 s, and 1,200 s of the longer ones the
-  change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
-- No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
-  starts its sanitizers two hours apart at least, not at every land.
 
 ## 0.984.1 (2026-12-23, Stage 982; a land's refresh forgets only branches' records, never the train's files)
 
