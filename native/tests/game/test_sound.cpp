@@ -863,4 +863,6 @@ TEST_CASE("sound: a stoppered flask heated till its stopper pops is heard poppin
 	MESSAGE("popped at " << kpa << " kPa, " << gas_ml << " mL of gas: " << m3 * 1e6 << " mL let out over " << seconds * 1e3 << " ms, " << release_pa(m3, seconds) << " Pa at 0.5 m; the frame's peak sample " << popped << " (the roar's before it " << before << ")");
 	CHECK(m3 * 1e6 == doctest::Approx(gas_ml * (std::pow(kpa / 101.325, 1.0 / 1.4) - 1.0)).epsilon(0.02));
 	CHECK(popped > 4.0 * before); // (heard over the roar: 12 dB)
+	CHECK(popped <= 0.8913); // (the inbox's q634 B: physical, its peak brought down to -1 dBFS by the limiter)
+	CHECK(popped > 0.85);
 }

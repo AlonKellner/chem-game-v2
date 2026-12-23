@@ -57,6 +57,9 @@ struct Data {
 	// (Stage 959) a stopper's grip in a vessel's neck (m: how far it must move to let the gas go; a design number), and the
 	// share of a release's physical pressure heard (the inbox's question 634)
 	double stopper_grip_m = 0.015, release_share = 1.0;
+	// (Stage 959; the inbox's q634 B) a peak limiter before the output's soft clip: down at once to what comes out at
+	// limit_dbfs, back up over limit_release_s
+	double limit_dbfs = -1.0, limit_release_s = 0.08;
 	// (Stage 832) a blow rings each mode by its swing where it lands over its modal mass, as the modal mass of
 	// modes_kind's (of modes_ml) lowest mode of modes_n, whose ring Stage 745 was heard by; set down level, the foot's
 	// whole ring at once, only its axisymmetric modes (n 0); as it leans by tilt_rad, one point of it first, the rest
@@ -313,6 +316,7 @@ private:
 	std::vector<Burst> bursts_;
 	std::vector<Pop> pops_due_;
 	std::vector<Release> releases_due_; // (Stage 959)
+	double limit_ = 1.0; // (Stage 959) the limiter's gain
 	std::vector<Blow> blows_;
 	std::vector<Strike> strikes_due_; // (the scene's, set off as the next render starts)
 	std::vector<Click> clicks_;

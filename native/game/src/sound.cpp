@@ -70,6 +70,10 @@ const Data &data() {
 			o.stopper_grip_m = strike.at("stopper").at("grip_m").get<double>();
 			o.release_share = strike.at("stopper").at("share").get<double>();
 		}
+		if (j.contains("limit")) { // (Stage 959)
+			o.limit_dbfs = j.at("limit").at("dbfs").get<double>();
+			o.limit_release_s = j.at("limit").at("release_s").get<double>();
+		}
 		o.contact_wood_s = strike.at("contact_s").at("wood").get<double>();
 		o.contact_metal_s = strike.at("contact_s").at("metal").get<double>();
 		o.contact_glass_s = strike.at("contact_s").at("glass").get<double>();
@@ -486,6 +490,10 @@ void Mixer::render(float *lr, int frames, int rate) {
 	const double glide = 1.0 - chem::portable::exp(-BLOCK * dt / d.glide_s);
 	const double gain_glide = 1.0 - chem::portable::exp(-dt / d.gain_glide_s);
 	const double splash_lp = 1.0 - chem::portable::exp(-2.0 * PI * d.splash_hz * dt);
+	// (Stage 959) the limiter's ceiling as the soft clip's input, and its release a sample
+	const double limit_out = std::min(chem::portable::pow(10.0, d.limit_dbfs / 20.0), 0.999);
+	const double limit_in = 0.5 * chem::portable::log((1.0 + limit_out) / (1.0 - limit_out));
+	const double limit_up = 1.0 - chem::portable::exp(-dt / std::max(d.limit_release_s, 1e-4));
 	const double burble_lp = 1.0 - chem::portable::exp(-2.0 * PI * d.burble_hz * dt);
 	const auto toward = [&](double &now, double to) {
 		now += (to - now) * glide;
@@ -791,7 +799,16 @@ void Mixer::render(float *lr, int frames, int rate) {
 		if (std::abs(gain_to_ - gain_) < 1e-5) { // (100 dB down: no step heard)
 			gain_ = gain_to_;
 		}
-		const double scale = gain_ / d.full_scale_pa;
+		double scale = gain_ / d.full_scale_pa;
+		// (Stage 959) the limiter: what would come out past limit_dbfs brought down to it at once (the soft clip's own
+		// input for it, atanh), its gain back up over limit_release_s
+		const double most = std::max(std::abs(left), std::abs(right)) * scale;
+		if (most * limit_ > limit_in) {
+			limit_ = limit_in / most;
+		} else if (limit_ < 1.0) {
+			limit_ = std::min(1.0, limit_ + (1.0 - limit_) * limit_up);
+		}
+		scale *= limit_;
 		lr[2 * n] = gain_ == 0.0 || left == 0.0 ? 0.0f : static_cast<float>(chem::portable::tanh(left * scale));
 		lr[2 * n + 1] = gain_ == 0.0 || right == 0.0 ? 0.0f : static_cast<float>(chem::portable::tanh(right * scale));
 	}
