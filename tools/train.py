@@ -2576,6 +2576,8 @@ def ci_gate(tip, entries, stop=None, ref=None):
     if early_on(tip, ref):  # (Stage 397) pushed while its points were checked: that run; (Stage 1010) or at once, moved
         log(f"{tip[:9]} on {EARLY[tip]} since its points' check: CI's full gate runs on it")
     else:
+        if stop and stop():  # (Stage 1076) main moved past it while its records were made: not pushed
+            return "stopped", ""
         r = L.git("push", "-q", "--force", "origin", f"{tip}:refs/heads/{ref}", check=False)
         if r.returncode != 0:
             return "offline", r.stderr.strip()[-200:]
@@ -2784,6 +2786,65 @@ def failed_run_ends(tip, url, local, cancel=None):
     return True
 
 
+# (Stage 1076; Watch, 2026-12-23 21:55) a train whose verdict main has already moved past is made again at once, not
+# after its CI run: 87b195dad was made on b89d817fb at 20:43, main took records it shares at 20:50 (1025, 1024, 1016,
+# 992), its records were made until 21:12, then pushed; CI passed at 21:50 (37 min, 227 runner-minutes) and settle made
+# it again ("main and the train both changed bench/verify/battery..."). The same test (carried_over) is asked before
+# the push and while CI runs, each time main moves; where it would send the train back, its run is ended there and
+# then. LAND_MOVED_ENDS=0: settled at CI's end, as before
+MOVED_ENDS = os.environ.get("LAND_MOVED_ENDS", "1")
+MOVED_SEEN = {}  # tip -> {main's tip looked at: why or None}
+MOVED_WHY = {}   # tip -> why main moved past it (gates' "moved" verdict)
+
+
+def doomed(which, tip, main_tip, carried, now_of=None, over=None, gone_of=None):
+    """(Stage 1076) Why a train (TIP made on MAIN_TIP, CARRIED, lane WHICH) would be made again at its settling over
+    main as it is now (carried_over's test), or None: main not moved, its verdict carries over, its branches landed
+    meanwhile (settled as they are), or it cannot be told. Asked once a main tip."""
+    if MOVED_ENDS == "0" or not main_tip:
+        return None
+    try:
+        now = (now_of or (lambda: L.out("rev-parse", L.MAIN)))()
+    except Exception:
+        return None
+    if not now or now == main_tip:
+        return None
+    seen = MOVED_SEEN.setdefault(tip, {})
+    if now in seen:
+        return seen[now]
+    why = None
+    try:
+        if (gone_of or landed_meanwhile)(tip, carried, now) is None:
+            kept = RECHECK.get(tip)  # (carried_over writes RECHECK: settle asks again and writes its own)
+            holds, said = (over or carried_over)(which, tip, main_tip, now)
+            if kept is None:
+                RECHECK.pop(tip, None)
+            else:
+                RECHECK[tip] = kept
+            why = None if holds else said
+    except Exception:
+        why = None
+    seen[now] = why
+    return why
+
+
+def moved_ends(tip, why, url, ref, names, main_tip, cancel=None):
+    """(Stage 1076) A train main moved past: its run cancelled, its branches queued again (the lane's next train), its
+    set kept as settle keeps it."""
+    if run_of(url):
+        (cancel or cancel_run)(url)
+    log(f"the train {tip[:9]}: main moved past it before CI's verdict ({why}): "
+        + (f"its run {run_of(url)} cancelled, " if run_of(url) else "not pushed, ")
+        + "made again on it (Stage 1076)")
+    lane_name, stacked = lane_of_ref(ref)
+    if not stacked:
+        try:
+            protect(lane_name, names, tip, main_tip)
+            proven_kept(lane_name, names)
+        except OSError as e:
+            log(f"the train {tip[:9]}: its set not kept ({e})")
+
+
 def cancel_run(url):
     run = run_of(url)
     if run:
@@ -2827,7 +2888,7 @@ def cancel_early(tip, state_of=None, cancel=None, tries=6, wait_s=5.0):
     return None
 
 
-def gates(scratch, tip, entries, local_tier=None, ci=None, cancel=None, here=None, ref=None, halt=None):
+def gates(scratch, tip, entries, local_tier=None, ci=None, cancel=None, here=None, ref=None, halt=None, moved=None):
     """(Stage 306) The train's local fast tier and CI's full gate side by side, not one after the other (the local
     tier took some two minutes a train before CI's run was pushed): (local, state, url). A local failure cancels CI's
     run (at most its build spent) and is the train's verdict: ("fail", "failed", its log). (Stage 307) First, the
@@ -2854,9 +2915,21 @@ def gates(scratch, tip, entries, local_tier=None, ci=None, cancel=None, here=Non
     # (Stage 309) HALT set: the train this one is stacked on did not land: CI's wait ends ("stopped"); (Stage 1035) so
     # does a train whose every branch was taken out: nothing is left for it to land
     names = [e["branch"] for e in entries if isinstance(e, dict) and e.get("branch")]
+
+    def gone():  # (Stage 1076) main moved past the train: why, kept for the verdict
+        if moved and "moved" not in box:
+            why = moved()
+            if why:
+                box["moved"] = why
+        return "moved" in box
     stop = lambda: ("local" in box and box["local"][0] != "ok") or bool(halt and halt.is_set()) or bool(
-        names and len(carried_out(names)) == len(names))
+        names and len(carried_out(names)) == len(names)) or gone()
     state, url = ci(tip, entries, stop=stop, ref=ref) if ref else ci(tip, entries, stop=stop)
+    if state == "stopped" and "moved" in box:
+        MOVED_WHY[tip] = box["moved"]
+        if "local" not in box:  # (its local tier not waited for: the train is made again whatever it says)
+            return "ok", "moved", url
+        state = "moved"
     t.join()
     local, logf = box["local"]
     if local != "ok":
@@ -3663,13 +3736,15 @@ class Gating:
     """(Stage 309) A train's gates (gates) on a thread of their own: a train stacked on it is made and gated
     meanwhile; HALT ends its wait for CI."""
 
-    def __init__(self, scratch, tip, carried, ref, run=None):
+    def __init__(self, scratch, tip, carried, ref, run=None, moved=None):
         self.halt, self.result = threading.Event(), None
         run = run or gates
+        import inspect  # (Stage 1076) MOVED to a gates that asks it (the self-tests' own take none)
+        kw = {"moved": moved} if moved and "moved" in inspect.signature(run).parameters else {}
 
         def go():
             try:
-                self.result = run(scratch, tip, [e for e, _ in carried], ref=ref, halt=self.halt)
+                self.result = run(scratch, tip, [e for e, _ in carried], ref=ref, halt=self.halt, **kw)
             except Exception as err:  # (said as a failed local tier: the conductor's own errors are its, Stage 318)
                 self.result = ("fail", "failed", f"the gates met an error: {type(err).__name__}: {err}")
         self.thread = threading.Thread(target=go, daemon=True)
@@ -3786,7 +3861,8 @@ def conduct_once(entries, which="game"):
         return []
     tip, carried = made
     names = [e["branch"] for e, _ in carried]
-    gating, stacked, making = Gating(scratch_dir(0, which), tip, carried, train_ref(0, which)), None, None
+    gating, stacked, making = Gating(scratch_dir(0, which), tip, carried, train_ref(0, which),
+                                     moved=lambda: doomed(which, tip, main_tip, carried)), None, None  # (Stage 1076)
 
     def gated(made2):
         return (made2[0], made2[1], Gating(scratch_dir(1, which), made2[0], made2[1], train_ref(1, which)))
@@ -4261,6 +4337,9 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
         log(f"the train {tip[:9]}: {', '.join(out)} taken out of the queue while it rode: not landed; "
             + (f"{', '.join(rest)} made a train again without it" if rest else "nothing left: its run ended"))
         return []
+    if state == "moved":  # (Stage 1076) main moved past it before CI's verdict: made again now, not after the run
+        moved_ends(tip, MOVED_WHY.pop(tip, "main moved"), url, ref, names, main_tip)
+        return None
     if local == "ok" and state == "timeout":  # (Stage 632) no verdict: its branches queued again as they were
         cancel_run(url)
         for e, _ in carried:
@@ -5765,6 +5844,7 @@ def self_tests():
     self_test_979()
     self_test_1067()
     self_test_1078()
+    self_test_1076()
     self_test_1062()
     self_test_1064()
     self_test_1060()
@@ -7158,6 +7238,47 @@ def self_test_1078():
             L.cache_dir = saved
 
 
+def self_test_1076():
+    """(Stage 1076) A train main moved past is made again before CI's verdict: asked once a main tip; not where its
+    verdict carries over, main did not move, or its branches landed meanwhile; gates end CI's wait with "moved"."""
+    import contextlib
+    import io
+    asked = []
+    over = lambda which, tip, a, b: (asked.append(b) or (b != "M3", "main and the train both changed bench/verify/boyle.jsonl"))
+    gone = lambda tip, carried, now: None
+    MOVED_SEEN.clear()
+    RECHECK["T"] = ["x"]
+    assert doomed("game", "T", "M1", [], lambda: "M1", over, gone) is None, "main not moved"
+    assert doomed("game", "T", "M1", [], lambda: "M2", over, gone) is None, "carries over"
+    assert doomed("game", "T", "M1", [], lambda: "M3", over, gone).startswith("main and the train")
+    assert doomed("game", "T", "M1", [], lambda: "M3", over, gone) and asked == ["M2", "M3"], "once a main tip"
+    assert RECHECK.pop("T") == ["x"], "RECHECK as it was"
+    assert doomed("game", "U", "M1", [], lambda: "M3", over, lambda t, c, n: ["stage-1"]) is None, "landed meanwhile"
+    MOVED_SEEN.clear()
+    seen = []
+
+    def ci(tip, entries, stop=None, ref=None):
+        seen.append(stop())
+        return ("stopped", "https://x/actions/runs/9") if seen[-1] else ("ok", "u")
+    slow = lambda scratch, tip: time.sleep(0.2) or ("ok", "log")
+    with contextlib.redirect_stdout(io.StringIO()):
+        got = gates("s", "V", [], local_tier=slow, ci=ci, ref=train_ref(1, "game"), moved=lambda: "main moved by x")
+        assert got[1] == "moved" and MOVED_WHY.pop("V") == "main moved by x", got
+        got = gates("s", "W", [], local_tier=slow, ci=ci, ref=train_ref(1, "game"), moved=lambda: None)
+        assert got == ("ok", "ok", "u") and "W" not in MOVED_WHY, got
+        cancelled, saved, kept = [], cancel_run, (protect, proven_kept)
+        globals()["cancel_run"] = cancelled.append
+        globals()["protect"] = lambda *a, **k: None
+        globals()["proven_kept"] = lambda *a, **k: None
+        try:
+            MOVED_WHY["X"] = "main moved by y"
+            assert settle("X", "M", [], [], "ok", "moved", "https://x/actions/runs/10", train_ref(0, "game")) is None
+        finally:
+            globals()["cancel_run"] = saved
+            globals()["protect"], globals()["proven_kept"] = kept
+    assert cancelled == ["https://x/actions/runs/10"] and "X" not in MOVED_WHY, cancelled
+
+
 def self_test_1067():
     """(Stage 1067) A failed train's run is cancelled once it is made again."""
     import contextlib
@@ -7752,8 +7873,10 @@ def self_test_367():
                 return run(argv, cwd)
             top, moved = points_once(d, main_tip, carried, [(e1, ["alum", "ksp"])], [(e1, ["ksp"]), (e2, ["ksp", "dry"]), (e9, ["one"])],
                                      run_records, hold)
-            assert not moved and calls[0] == "make -s core" and "verify ksp dry --record bench/verify" in calls, calls
-            assert "chem_tool verify ksp dry --times data/times.json" in calls and calls[3] == "hold alum 4", calls
+            # (Stage 1082) each record its own run, side by side
+            assert not moved and calls[0] == "make -s core" and {"verify ksp --record bench/verify",
+                                                                  "verify dry --record bench/verify"} <= set(calls), calls
+            assert "chem_tool verify ksp dry --times data/times.json" in calls and calls[4] == "hold alum 4", calls
             assert L.git("log", "-1", "--format=%s", top, cwd=d).stdout.startswith("The train: ksp, dry's records and alum's points"), top
             assert L.git("rev-parse", f"{top}^", cwd=d).stdout.strip() == tip
             # (Stage 503) the marked ones the build gives digest for digest: not made again, nor their points looked at,
