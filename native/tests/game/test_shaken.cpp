@@ -4,6 +4,7 @@
 #include "lab/conditions.hpp"
 #include "lab/lab.hpp"
 #include "lab/ui.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
@@ -152,7 +153,7 @@ TEST_CASE("shaken by hand: the cylinder in hand moved quickly up and down clouds
 		ui.frame(FRAME);
 	}
 	float x = 0.0f, y = 0.0f;
-	REQUIRE(ui.locate("item:tube", x, y));
+	REQUIRE(reach::locate(ui, "item:tube", x, y));
 	const auto pick = [&](float at_x, float at_y) {
 		ui.pointer(at_x, at_y, false);
 		ui.pointer(at_x, at_y, true);
@@ -202,7 +203,7 @@ TEST_CASE("shaken by hand: the cylinder in hand moved quickly up and down clouds
 	lab::Ui &open = *other;
 	open.whole_view();
 	open.frame(FRAME);
-	REQUIRE(open.locate("item:tube", x, y));
+	REQUIRE(reach::locate(open, "item:tube", x, y));
 	open.pointer(x, y, false);
 	open.pointer(x, y, true);
 	open.pointer(x, y, false);
@@ -236,7 +237,7 @@ TEST_CASE("the S key with a stoppered cylinder chosen where it stands: shaken th
 	ui.whole_view();
 	ui.frame(1.0 / 60.0);
 	float x = 0.0f, y = 0.0f;
-	REQUIRE(ui.locate("item:tube", x, y));
+	REQUIRE(reach::locate(ui, "item:tube", x, y));
 	const auto chosen = [&] {
 		ui.pointer(x, y, false, lab::Ui::ModRight);
 		ui.pointer(x, y, true, lab::Ui::ModRight);
@@ -340,7 +341,7 @@ TEST_CASE("a stopper stays in the mouth of the cylinder a hand takes, carries an
 		return now;
 	};
 	float x = 0.0f, y = 0.0f;
-	REQUIRE(ui.locate("item:tube", x, y));
+	REQUIRE(reach::locate(ui, "item:tube", x, y));
 	const auto pick = [&](float at_x, float at_y) {
 		ui.pointer(at_x, at_y, false);
 		ui.pointer(at_x, at_y, true);
@@ -408,7 +409,7 @@ TEST_CASE("a tube standing in a beaker goes with it when a hand takes it and car
 		CHECK(std::fabs(now.up - stood.up) < 1.0f);
 	};
 	float x = 0.0f, y = 0.0f;
-	REQUIRE(ui.locate("item:beaker", x, y));
+	REQUIRE(reach::locate(ui, "item:beaker", x, y));
 	const auto pick = [&](float at_x, float at_y) {
 		ui.pointer(at_x, at_y, false);
 		ui.pointer(at_x, at_y, true);

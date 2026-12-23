@@ -1132,13 +1132,19 @@ auto Lab::Impl::floor_now(const Item &item, double kelvin, bubbles::Floor &f) co
 	f.water_activity = activity(table(), cell, builtin::water, &world().meta(item.cell));
 	f.nucleating = item.floor_nucleating;
 	f.level = !knob_on(item, knobs::Knob::PressureHead); // (Stage 428)
+	f.heat_w = floor_heat_w(item);
+	return true;
+}
+
+auto Lab::Impl::floor_heat_w(const Item &item) const -> double {
+	double heat_w = 0.0;
 	const StepFlows &flows = sim->flows();
 	const std::span<const Edge> edges = world().edges();
 	for (const Item::Contact &c : item.contacts) { // (Stage 53) what its floor passed into its column
 		const size_t slot = static_cast<size_t>(c.edge.index) * PROCESSES + static_cast<size_t>(Process::Heat);
 		if (c.ring == 0 && c.edge.index >= 0 && slot < flows.energy.size()) {
 			const Edge &e = edges[static_cast<size_t>(c.edge.index)];
-			f.heat_w += (e.b == c.cell ? 1.0 : -1.0) * static_cast<double>(flows.energy[slot]) * JOULE_PER_QUANTUM / sim->flows_seconds();
+			heat_w += (e.b == c.cell ? 1.0 : -1.0) * static_cast<double>(flows.energy[slot]) * JOULE_PER_QUANTUM / sim->flows_seconds();
 		}
 	}
 	for (const Item &b : items) {
@@ -1150,10 +1156,10 @@ auto Lab::Impl::floor_now(const Item &item, double kelvin, bubbles::Floor &f) co
 		const std::vector<CellId> column = layers_of(item);
 		const bool ours = e.a == item.cell || e.b == item.cell || std::find(column.begin(), column.end(), e.a) != column.end();
 		if (ours && slot < flows.energy.size()) {
-			f.heat_w += (e.b == item.cell ? 1.0 : -1.0) * static_cast<double>(flows.energy[slot]) * JOULE_PER_QUANTUM / sim->flows_seconds();
+			heat_w += (e.b == item.cell ? 1.0 : -1.0) * static_cast<double>(flows.energy[slot]) * JOULE_PER_QUANTUM / sim->flows_seconds();
 		}
 	}
-	return true;
+	return heat_w;
 }
 
 auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const -> void {
