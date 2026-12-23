@@ -1583,7 +1583,16 @@ auto Lab::Impl::holds_condensed(CellId c) const -> bool {
 }
 
 auto Lab::Impl::surface_of(const Item &x) const -> CellId {
-	if (holds_condensed(x.cell)) {
+	// (Stage 838) a top that holds gas is the vessel's gas: a trace of dew or spray in it is not the liquid's surface,
+	// which is its first layer that holds any (what is poured joins that liquid, and mixes with it at once)
+	bool gas = false;
+	if (x.cell.index >= 0 && x.cell.index < static_cast<int32_t>(world().cell_count())) {
+		const chem::SparseCounts &held = world().snapshot_cell(x.cell).amount;
+		for (size_t s = held.first(); s < held.size() && !gas; s = held.after(s)) {
+			gas = held[s] > 0 && table().species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas;
+		}
+	}
+	if (holds_condensed(x.cell) && !gas) {
 		return x.cell;
 	}
 	for (const CellId c : layers_of(x)) {
