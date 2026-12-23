@@ -6,6 +6,16 @@
 - A solid too little to raise the level, but clouding its liquid, is eased in as Stage 764's solids are: Stage 828's nine tubes
   no longer turn cloudy in one frame.
 - The smoothness walker no longer reports a click's own pour as a screen it could not place.
+- `docs/TDD_764_EVERYTHING_ARRIVES.md` (GAME_SPEC §12, §18 SM1; the user: exceptions to smoothness "rare and deliberate,
+  never by mistake"). The drawing alone changed.
+  - **A solid tipped in rises from the vessel's floor over 0.3 s**, and one taken out sinks to it, as Stage 666's layers
+    of liquid come: a lump, a powder, a crystal, a filter's cake.
+  - **Known wrong** (inbox q547): seen at the first view's 2x, a heap's first frame still whitens the vessel's whole floor
+    (the sediment's sheet comes with its first grain; `heap_first_grain`, GAME_SPEC §20): printed by its check, not held,
+    until the renderer draws a thin sediment as thin. An emptied vessel no longer keeps a residue in its drawn volume.
+  - **A vessel emptied at once is drawn emptying** over the same time, from what it last held.
+  - **A liquid whose colour turns at once turns over the same time**: an indicator, a starch stirred in, the iodine
+    clock (triiodide 29, copper_cycle 7). A law that takes its own time (the blend) is drawn as it goes.
 
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
@@ -38,6 +48,30 @@
   - **A vessel emptied at once is drawn emptying** over the same time, from what it last held.
   - **A liquid whose colour turns at once turns over the same time**: an indicator, a starch stirred in, the iodine
     clock (triiodide 29, copper_cycle 7). A law that takes its own time (the blend) is drawn as it goes.
+
+## 0.889.1 (2026-12-23, Stage 884; carry_record runs alone under ASan)
+
+- `docs/TDD_884_CARRY_ALONE_UNDER_ASAN.md`. Tooling only: no behaviour of the lab and no record moves.
+- In a sanitized build, `carry_record` runs with the machine to itself (`RUN_SERIAL`). It passes alone and timed out
+  only beside other entries' load. Its time limit is unchanged.
+
+## 0.889.0 (2026-12-23, Stage 889; a branch's gate runs every record check and script)
+
+- `docs/TDD_889_RECORDS_ALWAYS_RUN.md`. Tooling only, a fix of Stage 870: no behaviour of the lab and no record moves.
+- The cover a branch's gate runs is chosen among the C++ test cases alone.
+
+## 0.887.2 (2026-12-22, Stage 714; glass that cracks from sudden heat or cold)
+
+- `docs/TDD_714_GLASS_CRACKS.md` (GAME_SPEC §6 "Glass that cracks", §18 CR1; T-MISHAP-1, R-MISHAP-1; the inbox's q201,
+  A in all five).
+  - **A vessel's glass cracks from sudden heat or cold.** Each step its wall's thermal stress is read from its cells:
+    the heat through its glass, a sudden contact (cold water on hot glass), and the glass along its wall held by the
+    glass about it. At its strength, its maker's rated 100 K quench step (DURAN), it cracks where the stress peaked.
+  - **A cracked vessel leaks.** A hairline slit lets the liquid over it out onto the floor, into the puddle under the
+    vessel; it keeps the rest and its uses. The crack is drawn growing over 0.3 s; the readout says where it leaks.
+  - **Warned, never refused.** At half its strength a warning names the vessel and the cause; a pour into hot glass is
+    warned of before it begins. With W3 off its glass does not crack.
+  - Soda-lime glass and fused silica are in the data for a later stage; no shelf item is made of them.
 
 ## 0.887.1 (2026-12-23, Stage 886; a train's refused pace parts told as pace, not as readings to approve)
 

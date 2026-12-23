@@ -62,3 +62,20 @@ them to be on main"), no walk before the ask (the inbox: land 764 without one). 
 land. What it shows of the rows this stage is for (691's crucibles and funnels, 719's glassware, 752's metal_unknown once
 it lands, triiodide 29, copper_cycle 7), and of Stage 588's that remain (quota 6, alum 18), is fixed forward under Stage
 700's number (the inbox: 700's own code dropped, nothing lands from it).
+
+## 6. Main merged: the heap's subcase known wrong (inbox q547)
+
+Main merged at da4eaf800 (with Stages 679, 793 and others). Stage 679's first view is closer (2.04x where it was 1.22x),
+and the subcase "tipped in" then moved 22 of its 23 samples in the tip's frame (it holds at most 0.6 of them). Traced:
+
+| What | Found |
+|---|---|
+| The heap's ease | right: 0.00001 mL drawn in the first frame. Eased by its volume, the first frame's cone is a fifth of its width; eased by its size (the cube root), 0.2 px. Neither changes the 22 |
+| The 22 | the floor's rows (y 906 to 914 about the beaker at 2x): the sediment's first grain draws a white sheet over the whole inner floor (the scene says "holds sediment" from the first grain, at a level a hair over the floor). Pictures were made before and after the tip's frame |
+| A residue | an emptied vessel's drawn volume kept a residue (`condensed_ml -= before - solid_ml` by float), which a lying read as a film of liquid on its floor: fixed, the condensed volume now kept exact (`ui_compose.cpp`, `scale_each`) |
+
+The inbox (q547, as q419): main is worse at the same moment (the whole heap at once), so 764 lands with the residue's fix;
+the subcase is printed (WARN, with its numbers), never held nor recorded, and named in `data/simplifications.json`
+(`heap_first_grain`, GAME_SPEC §20). The sheet is the flaw Artifact named after Stage 720 (fizz 2, freezing_point 3,
+freezing_ideal 2) as its next renderer stage; this case goes to it. After that stage lands, a follow-up of mine eases a
+heap by its size and turns the check back on.

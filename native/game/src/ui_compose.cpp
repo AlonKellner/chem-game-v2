@@ -5,6 +5,7 @@
 #include "lab/shimmer.hpp"
 #include "lab/tables.hpp"
 #include "lab/optics_print.hpp"
+#include "lab/shock.hpp"
 #include "lab/coat.hpp"
 #include "ui_kinds.hpp"
 #include <cstdlib>
@@ -380,7 +381,9 @@ template <typename K> static void scale_each(ItemView &a, const K &k) {
 	a.flocs_per_ml *= all;
 	const double before = a.solid_ml;
 	a.solid_ml *= all;
-	a.condensed_ml -= before - a.solid_ml;
+	// (what is not solid first, then the solids drawn: an empty vessel's condensed its solids to the bit, not a residue a
+	// lying takes for a film of liquid on its floor)
+	a.condensed_ml = (a.condensed_ml - before) + a.solid_ml;
 }
 
 static void scale_solids(ItemView &a, double k) {
@@ -1578,6 +1581,16 @@ auto Ui::Impl::compose() -> void {
 							bodies[k].print = &coat;
 						}
 					}
+				}
+			}
+			if (const glass::Vessel *g = glass_of(v); g != nullptr && v.cracked && v.crack_grown > 0.0 && g->height > 0.0) {
+				// (Stage 714, GAME_SPEC §6 "Glass that cracks") its crack, a hairline grown over 0.3 s from where it peaked
+				OpticsPrint &line = prints[who + "/crack"];
+				line.own = true;
+				const Rect box = place_print(line, print::crack(*g, v.crack_cm, v.crack_grown, shock::crack().length * 100.0, print::seed_of(v.id)), static_cast<double>(r.h) / g->height);
+				if (!line.strokes.empty()) {
+					const size_t k = thing(who, "crack", OpticsBody::Print, box, 0.0f, "ground_glass", nullptr, in_hand);
+					bodies[k].print = &line;
 				}
 			}
 			if (const glass::Vessel *g = glass_of(v); g != nullptr && !v.soot_mg.empty() && g->height > 0.0) {

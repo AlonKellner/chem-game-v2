@@ -56,6 +56,9 @@
 #include <vector>
 
 namespace lab {
+namespace shock {
+struct Material;
+} // namespace shock
 
 using json = nlohmann::json;
 using namespace chem;
@@ -349,6 +352,21 @@ struct Item : Air {
 	// saved: worked out again from its cells)
 	walls::Profile profile;
 	double profile_from = 0.0;
+	uint64_t profile_made = 0; // (Stage 714) how many times its profile was made: what its hoop stress was read of
+	// (Stage 714, GAME_SPEC §6 "Glass that cracks") its glass's thermal stress over its strength now (read again each
+	// step), and the most it has been; each wall cell's onset on each face (inside, outside) carried (K), then its
+	// liquid's and its solid's contact's share of a step last step (`onset[2 k + f]`, `onset[6 + 4 k + 2 f + c]`, and the room it and all on that face with it took, `onset[18 + 4 k + 2 f + c]`; saved, so
+	// a loaded lab cracks as the one not saved); its hoop departure along its wall as last read (K) and where (cm over its base, a cache of its profile);
+	// whether it has been read and warned of
+	double strain = 0.0, strain_most = 0.0;
+	std::vector<double> onset;
+	uint64_t hoop_made = ~uint64_t{ 0 };
+	double hoop_k = 0.0, hoop_cm = 0.0;
+	bool strain_seen = false, strain_warned = false;
+	// (Stage 714) cracked: where (cm over its base; at its floor, across it), when (ticks), at what share of its strength
+	bool cracked = false;
+	double crack_cm = 0.0, cracked_at = 0.0;
+	int64_t crack_ticks = 0;
 	double profile_wet_k = 0.0, profile_dry_k = 0.0; // (Stage 591) the cells' temperatures its profile was made to hold (WP1)
 	double split_to = -1.0; // (Stage 591) where set_walls found its liquid's level, for move_splits (-1: none)
 	// (Stage 591) where on its wall what comes to it by no face's knot is laid, by species, a weight a knot (a flame's
@@ -1776,6 +1794,7 @@ struct Lab::Impl {
 
 	static constexpr size_t MAX_NOTICES = 2000;
 	static constexpr int64_t READ_EVERY = 15; // the detectors read a quarter of a lab-second at a time
+	static constexpr int64_t STRAIN_EVERY = 4; // (Stage 714) a glass's strain read a fifteenth of a lab-second at a time
 
 	void note(Notice::Level level, const std::string &about, const std::string &says);
 
@@ -1812,6 +1831,13 @@ struct Lab::Impl {
 	// open to the room again, the stopper beside it. Else its glass bursts: what is on it comes off, its gas goes
 	// into the room's air, the rest into the tray, and it is broken: empty, in the cabinet.
 	void relieve_pressure();
+	// (Stage 714, GAME_SPEC §6 "Glass that cracks") each wall's thermal stress, its warning and its crack; a cracked
+	// vessel's slit let out into the floor's puddle (before the step); a pour's warning; what its wall is made of
+	void strain_walls();
+	void crack(size_t i, double at_cm, double ratio, const std::string &cause);
+	void set_cracks();
+	void warn_pour_shock(const Item &from, const Item &into);
+	const shock::Material *wall_material(const Item &x) const;
 	void shatter(size_t i, double kpa);
 
 	// A balloon filled past its capacity bursts (GAME_SPEC §13): it comes off
