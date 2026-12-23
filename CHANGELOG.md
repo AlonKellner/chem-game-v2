@@ -40,6 +40,115 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.964.2 (2026-12-23, Stage 900; a membrane between two vessels: the thistle funnel osmometer)
+
+- `docs/TDD_900_MEMBRANE_BETWEEN_VESSELS.md` (GAME_SPEC §6 "A membrane between two vessels"; T-Y1-3, the inbox's request 541).
+  - **A vessel's mouth tied over with a membrane** and stood in another's liquid joins the two by membrane edges: water and
+    solutes cross by the split vessel's own law, between the inner's lowest layer and the outer's at the mouth's height,
+    each column's head by its own field. L3 holds the link's structure.
+  - **The thistle funnel** (glassware), `tie`/`untie`, `stand`'s `at_mm`; `data/benches/osmosis.json`: sugar solution
+    behind Visking rises up the stem, then falls back as the sugar leaks.
+  - Split vessels the same to the bit (the crossing moved to `membrane.cpp`, pinned).
+
+## 0.964.1 (2026-12-23, Stage 961; CI's gates run four entries at once on a runner's four cores)
+
+- `docs/TDD_961_FOUR_AT_ONCE.md`. Tooling only: no behaviour of the lab and no record moves.
+- CI's gates run four entries at once, not three (a tenth sooner on the same runner); the commit tier's limits grow by the tenth each entry then takes longer.
+
+## 0.964.0 (2026-12-23, Stage 964; a passed train held is seen in 20 minutes)
+
+- `docs/TDD_964_HELD_TRAINS_SEEN.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make errors`: `land_held`, a train that passed and is held for another lane's longer than 20 minutes.
+- The alarms fetch no commit that is not here (their self-test reached its limit on a runner).
+
+## 0.963.2 (2026-12-23, Stage 962; a case that needs the lab's checks keeps them under the sanitizers)
+
+- `docs/TDD_962_CHECKS_KEPT.md`. Tooling only: no behaviour of the lab and no record moves.
+- `// ctest: checks` before a case: `LAB_CHECK=1` in every tree. Stage 822's `failure_named` case, whose subject is a
+  failed invariant, failed under ASan, where no lab checks one (`LAB_CHECK=0`, Stage 68).
+
+## 0.963.1 (2026-12-23, Stage 957; no second pace run where the CPU is a note)
+
+- `docs/TDD_957_NO_SECOND_PACE_RUN.md`. Tooling only: no behaviour of the lab and no record moves.
+- `check_pace.py`: on CI (`CHEM_PACE_CPU=off`) a pace short in its CPU alone is a note and is not run again; a second
+  run of a verify-played pace plays verify again, not `chem_tool pace`, which stops the longest waits short.
+
+## 0.963.0 (2026-12-23, Stage 963; a passed train is never held by its own branches' protection)
+
+- `docs/TDD_963_NOT_HELD_BY_ITS_OWN.md`. Tooling only: no behaviour of the lab and no record moves.
+- Stage 892's hold skips a remade train's record whose branches the passed train carries itself (957, boarded in
+  another lane, held itself and three passed trains 40 min).
+
+## 0.960.2 (2026-12-23, Stage 952; the records on the runners made side by side, not one at a time)
+
+- `docs/TDD_952_RECORDS_SIDE_BY_SIDE_ON_RUNNERS.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make verify-record` plays four experiments at once on each runner, dealt by their cost: half the runner-minutes, the same bytes.
+
+## 0.960.1 (2026-12-23, Stage 953; a vessel's floor and boil read once a step)
+
+- `docs/TDD_953_BUMP_READ_ONCE.md`. A fix forward of Stage 802's cost: bumping takes the floor and boil the boil-over
+  read this step (`Item::boil_read_step`), not reading them again. `vapour` at 100x from 1.63 of its record to 1.43 (its
+  known row, Stage 591's). No behaviour changes and no record moves.
+
+## 0.960.0 (2026-12-23, Stage 960; a prune takes no worktree still in use)
+
+- `docs/TDD_960_PRUNE_CAREFULLY.md`. Tooling only: no behaviour of the lab and no record moves.
+- `tools/worktrees.py prune`: a landed stage's tree is kept for three hours, and one that a session's status line or a running
+  command names, or that holds files of its own; each is judged again just before it goes.
+
+## 0.958.0 (2026-12-23, Stage 958; a shard ends itself before its job is cut, its times kept)
+
+- `docs/TDD_958_A_SHARD_ENDS_ITSELF.md`. Tooling only: no behaviour of the lab and no record moves.
+- A shard of CI's gates ends itself after 105 minutes, before its job's two hours, and still fails; what it measured reaches the next plan.
+
+## 0.954.0 (2026-12-23, Stage 954; the ledger knows a held branch again)
+
+- `docs/TDD_954_HELD_AGAIN.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make errors`: a held branch whose mark goes for a round of the conductor's and comes back keeps its acknowledgement.
+
+## 0.949.6 (2026-12-22, Stage 738; what a thing in hand can do with what it is over, as chips in a ring about it)
+
+- Carried over a vessel, or anything it can act on, the pair's chips are held in space in a ring about it (the user's
+  look, inbox request 354): they stay while the pointer is anywhere in their zone, the ways from the element to each chip
+  included, and go as it leaves the zone, at Escape, or at a choice; over the element where the screen's foot is near.
+  The chips: pour (a click all of it, held
+  a pour by hand counted as it goes), pour gently, tip each solid, to the mark, salt bridge, stand it in, on its mouth,
+  upside down. One rule, `lab::actions`, for the chips, a drop and every player; the pour menu is the same chips, pinned
+  by the right button, about the vessel instead of in the screen's middle. (GAME_SPEC §13 "What the pair can do"; R-UI-8)
+
+## 0.949.5 (2026-12-23, Stage 933; a vessel whose liquid froze through is not drawn emptied)
+
+- `docs/TDD_933_FROZEN_NOT_EMPTIED.md`, a fix forward of Stage 764 (main's `freezing_lab.4`, Watch). A vessel's liquid
+  gone at once is drawn emptying only where its mass left it. One frozen through by a wait (a block, ice) is drawn as it
+  is, not as the liquid it was for 0.3 s. And nothing eases in from a view no frame showed: commands before a screen's
+  first frame are drawn as they leave it (the frozen block eased in from the empty tube the screen opened with). No
+  record moves.
+
+## 0.949.4 (2026-12-23, Stage 882; a membrane's own solutes: Visking, sucrose leaking)
+
+- `docs/TDD_882_MEMBRANE_SOLUTES.md` (GAME_SPEC §6 "A membrane's own solutes"; T-Y1-3, the inbox's q518).
+  - **Kedem and Katchalsky in full**: a membrane lists solutes, each at its own permeability and reflection, and every
+    crossing solute is carried with the water at 1 − σ.
+  - **Visking dialysis tubing** (`data/walls.json`): Ginzburg and Katchalsky's L_p and sucrose's σ 0.163 and ω, so a
+    sugar solution behind it draws water and then lets it go as the sugar comes through. Starch held whole.
+  - BW30 (Stage 785) the same to the bit.
+
+## 0.949.3 (2026-12-22, Stage 785; a membrane between a split vessel's sides)
+
+- `docs/TDD_785_MEMBRANE.md`. A membrane passes water by its chemical potential (Kedem and Katchalsky, as an affinity),
+  the levels either side free: water runs to the side with more dissolved until its head is the osmotic pressure; what
+  is heavier than its cut-off is held back. `bw30` (a polyamide RO membrane) from its maker's sheet. A bench's
+  `"sides": {"membrane": "bw30"}`, the lab's `divider {vessel, on, membrane}`, the knob `mixing.osmosis` (M13). No record
+  moves.
+
+## 0.949.2 (2026-12-22, Stage 786; magnesium oxide dissolves in acid)
+
+- `docs/TDD_786_MGO_IN_ACID.md` (Hess by MgO, Year1's Stage 784). Behaviour: magnesium oxide dissolves in acid at its
+  surface, `magnesium_oxide_dissolution` (MgO + 2 H+ -> Mg2+ + H2O), half order in the hydrogen ions: Segall, Smart and
+  Turner's 1.2e-4 mol/m2/s at pH 1 and 30 C, 57 kJ/mol (Bugajski and Gamsjager), both second-hand. Its heat is the
+  tables' (some -151 kJ/mol). In water it barely goes: magnesium_oxide's wet step reads pH 5.56 (was 5.46) and 1.20
+  uS/cm (was 1.33), its masses and its answer as they were.
+
 ## 0.949.1 (2026-12-23, Stage 940; make pace-parts RECUT=1: a re-cut's part ceilings made again, held to main's build on that cut)
 
 - `docs/TDD_940_RECUT_PARTS.md`. Tooling only: no behaviour of the lab and no record moves.

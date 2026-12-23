@@ -465,7 +465,8 @@ auto Lab::Impl::set_ideal_of(const Item &x) -> void {
 		{ Knob::KineticsSizes, Ideal::Sizes }, // (Stage 509, K7)
 		{ Knob::MixingParting, Ideal::Parting }, // (Stage 560, M10)
 		{ Knob::MixingSoap, Ideal::Soap }, // (Stage 605, M11)
-		{ Knob::MixingBlend, Ideal::Blended } }; // (Stage 697, M12)
+		{ Knob::MixingBlend, Ideal::Blended }, // (Stage 697, M12)
+		{ Knob::MixingOsmosis, Ideal::Osmosis } }; // (Stage 785, M13)
 	World &w = world();
 	uint16_t ideal = 0;
 	for (const auto &[k, i] : LIMITS) {
