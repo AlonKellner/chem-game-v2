@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 839; the throw)
+
+- `docs/TDD_839_THE_THROW.md` (GAME_SPEC §11 "Bumping", The throw; T-MISHAP-3b, R-MISHAP-1; the inbox's q423, A): what a
+  bump lifts past its brim is pushed out of its mouth by its steam (the steam's volume a second over the mouth's round),
+  spreading at a round jet's slope (Hussein, Capp and George: 0.094), half to each side, and flies through the air to
+  the floor (weight and square-law drag, a 2 mm drop's terminal speed: Gunn and Kinzer), landing in the puddle there:
+  the overflow goes to an air cell of its own while the burst lasts, each side's air as a pour's. `lab/thrown.hpp` (new,
+  pure), `src/lab_throw.cpp` (new), `Outflow::falls_s`; the screen draws each length in the air a spray of drops on
+  the same flight. No experiment bumps: no record moves.
+
 ## Unreleased (2026-12-22, Stage 802; bumping)
 
 - `docs/TDD_802_BUMPING.md` (GAME_SPEC §11 "Bumping", §4.7; T-MISHAP-3, R-MISHAP-1; the inbox's q378, A in all five,

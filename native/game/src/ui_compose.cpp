@@ -6,6 +6,7 @@
 #include "lab/tables.hpp"
 #include "lab/optics_print.hpp"
 #include "lab/coat.hpp"
+#include "lab/thrown.hpp"
 #include "ui_kinds.hpp"
 #include <cstdlib>
 #include <algorithm>
@@ -1667,8 +1668,8 @@ auto Ui::Impl::compose() -> void {
 	// (Stage 264: and what ran over its brim: its rivulet (Stage 265: one body) and beads, what hangs over its brim, its
 	// foot's drops and streams)
 	constexpr int COAT_BODIES = 1 + DROPS_MOST + 1 + DROPS_MOST + COATS_MOST;
-	streams.reserve(view.items.size() * static_cast<size_t>((1 + TAILS_MOST) * STREAM_LENGTHS + 2 + DROPS_MOST + BROKEN_MOST + COAT_BODIES));
-	stream_tubes.reserve(view.items.size() * static_cast<size_t>(2 + TAILS_MOST + DROPS_MOST + BROKEN_MOST + COAT_BODIES) + 8);
+	streams.reserve(view.items.size() * static_cast<size_t>((1 + TAILS_MOST) * STREAM_LENGTHS + 2 + DROPS_MOST + BROKEN_MOST + COAT_BODIES + 2 * THROWN_MOST));
+	stream_tubes.reserve(view.items.size() * static_cast<size_t>(2 + TAILS_MOST + DROPS_MOST + BROKEN_MOST + COAT_BODIES + 2 * THROWN_MOST) + 8);
 	// where a stream lands in a vessel: the row of its liquid's surface on its axis (or of what lies there with none)
 	const auto lands_at = [&](int target, const Rect &to_r) {
 		const ItemView &t = target < supply_base ? drawn_item(view.items[static_cast<size_t>(target)]) : view.items[static_cast<size_t>(target)]; // (Stage 265: its surface as drawn, at the frame's time)
@@ -2677,6 +2678,43 @@ auto Ui::Impl::compose() -> void {
 			const double top = a.open ? 0.0 : fallen_in(runs, a.ended_s + ahead), front = front_of(oldest, runs);
 			if (front > top + 1.0e-3 && run_of(v, v.id + "~footstream" + std::to_string(foot_streams), path, form, s_foot + top, s_foot + front, layer, true)) {
 				++foot_streams;
+			}
+		}
+	}
+	// (Stage 839, GAME_SPEC §11 Bumping, The throw) what a bump threw out of its mouth, in the air: each length that left
+	// it a spray of drops along its flight (lab/thrown.hpp, as the lab lands it), from its mouth's edge out to its side
+	// and down to the floor; drawn ahead of the lab's step as its other drops are
+	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
+		const ItemView &v = view.items[static_cast<size_t>(i)];
+		const glass::Vessel *made = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
+		if (made == nullptr || hidden(i) || (v.thrown_l.empty() && v.thrown_r.empty())) {
+			continue;
+		}
+		const Rect r = seen(i);
+		const float px_glass = r.w / static_cast<float>(2.0 * made->widest());
+		const double mouth_cm = made->radius_inside(made->height);
+		const double mouth_z = bench_cm_z(r.y + r.h - static_cast<float>(made->height) * px_glass);
+		const thrown::Launch launch{ v.thrown_up_cm_s, v.thrown_side_cm_s, v.thrown_terminal_cm_s, v.thrown_from_cm };
+		const double least = 0.55 / ppc;
+		for (int side = 0; side < 2; ++side) {
+			const std::vector<ItemView::Aloft> &all = side == 0 ? v.thrown_l : v.thrown_r;
+			const double way = side == 0 ? -1.0 : 1.0;
+			const double edge_x = bench_cm_x(r.cx() + static_cast<float>(way * mouth_cm) * px_glass);
+			int drawn = 0;
+			for (size_t k = all.size(); k-- > 0 && drawn < THROWN_MOST;) {
+				const ItemView::Aloft &a = all[k];
+				// (a length the lab let go of in a step: drops spread along the time it left over, each a share of it)
+				const int n = std::clamp(static_cast<int>(std::ceil(a.ml / THROWN_DROP_ML)), 1, THROWN_EACH);
+				const double whole = chem::portable::cbrt(0.75 * a.ml / static_cast<double>(n) / STREAM_PI);
+				for (int d = 0; d < n && drawn < THROWN_MOST; ++d) {
+					const double t = a.ended_s + (a.began_s - a.ended_s) * (static_cast<double>(d) + 0.5) / static_cast<double>(n) + ahead;
+					if (t < 0.0 || t >= a.falls_s) {
+						continue;
+					}
+					const thrown::At at = thrown::at(launch, t);
+					const double z = std::max(mouth_z + at.up_cm, std::max(whole, least));
+					blob(v, v.id + "~thrown" + std::to_string(side) + "_" + std::to_string(++drawn), edge_x + way * at.out_cm, z, 0.0, -1.0, whole, whole, whole, 0);
+				}
 			}
 		}
 	}

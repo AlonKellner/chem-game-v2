@@ -1205,6 +1205,10 @@ struct Ui::Impl {
 	}
 	static constexpr float LIP_GAP = 10; // a pouring lip above the mouth it pours into
 	static constexpr int STREAM_LENGTHS = 8; // a stream is drawn in at most so many lengths, each its own width
+	// (Stage 839) of what a bump threw, so many drops drawn a side at most, so many of each length it let go in a step, each
+	// of about so many millilitres
+	static constexpr int THROWN_MOST = 24, THROWN_EACH = 6;
+	static constexpr double THROWN_DROP_ML = 0.05;
 	static constexpr int DROPS_MOST = 6; // (Stage 174) so many of a tip's drops in the air are drawn, the first that left first
 	static constexpr int TAILS_MOST = 6; // (Stage 174) and so many stretches of its streams in the air at once
 	static constexpr int COATS_MOST = 4; // (Stage 264) and so many stretches of the stream falling from a raised foot (Stage 265: its rivulet one body)

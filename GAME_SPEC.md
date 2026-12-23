@@ -3856,10 +3856,21 @@ boiling, and then boils at once, throwing its liquid up.
   sqrt(α t): about 2 s in a 250 mL conical flask 60% full, sooner the shallower), past its brim where it reaches: that
   flask throws about a fifth of its water. The swell then subsides over that time, as a
   share of the liquid left (what ran over took its own). The burst is the one break of SM1 (§13, a sub-frame event:
-  "a superheated liquid bumping"); what it throws falls and runs as a boil-over's does. Still with nothing to start a
+  "a superheated liquid bumping"). Still with nothing to start a
   bubble, it is held again and bumps again as often as its heat brings it back over (a test tube on a strong flame
   chugs every few seconds and throws its liquid out over minutes, as a tube heated without chips does): told of
   the first bump, and once that it goes on ("bumps again and again"), until it has cooled.
+- **The throw** (Stage 839; `src/lab_throw.cpp`, `lab/thrown.hpp`, `docs/TDD_839_THE_THROW.md`; T-MISHAP-3b, the inbox's
+  q423 A): what the burst lifts past its brim is pushed out of its mouth by the steam growing under it, as a piston
+  would push it, at the steam's volume a second over the mouth's round (a 250 mL conical flask's: about 4.8 m/s; a test
+  tube's, its mouth small, faster), spreading as it leaves at a round jet's slope (0.094, Hussein, Capp and George),
+  half to each side. Its overflow goes, while the burst lasts, to an air cell of its own (`World::set_spill_to`), and
+  leaves it as the burst goes on, through the air as a pour's does (§11 The air between: each side's air cell, what
+  leaves and what lands), landing on the floor in the puddle where its flight comes down: a drop's flight in still air,
+  its weight and its drag as its speed's square (its terminal speed a 2 mm drop's, 6.49 m/s: Gunn and Kinzer), from its
+  mouth to the floor. The screen draws each length that left a spray of drops along that same flight. A burst too slow
+  to lift anything past its brim throws nothing; after the burst, what still comes over runs down its outside as a
+  boil-over's does. Saved (its air, its flight's launch), digested as the air's are.
 - **Warned of, never refused**: before it boils again with no site ("the flask has boiled before and has nothing to
   start its bubbles (no fresh boiling chip, not stirred): it may bump once it boils"); held 2 K over its boil ("the flask
   stands 2.0 K over its boiling point, not boiling: it may bump"); and the event "bumped" with the Danger "the flask
