@@ -344,6 +344,26 @@ with tempfile.TemporaryDirectory() as home:
         json.dump({**plan, **changes}, open(path, "w"))
         return gate_cache.run_plan(build, path, 0, 1, None)
     check("a shard on its plan's kit: runs (its empty shard passes)", run_with() == 0)
+    # (Stage 938) a branch gate's quick checks: listed by their measured time, run as a part of the plan of their own
+    known = {"lint": 0.5, "drift": 2.0, "slow": 9.0, "wide": 1.0, "fix": 0.1, "uses": 0.1, "lab_tests.a.1": 0.1, "godot_api_matches_binary": 0.1}
+    names = ["uses", "lab_tests.a.1", "drift", "fix", "lint", "new", "slow", "wide", "godot_api_matches_binary"]
+    groups_of = [[n] for n in names if n not in ("fix", "uses")] + [["fix", "uses"]]
+    check("quick checks: short by a measured time, alone, of one core, no test case",
+          gate_cache.quick_of(names, groups_of, known, {"wide": 2}) == ["drift", "lint"])
+    many = {f"c{n:03d}": 2.9 for n in range(100)}
+    held = gate_cache.quick_of(sorted(many), [[n] for n in sorted(many)], many, {})
+    check("quick checks: no more than QUICK_ALL_S together", 0 < sum(many[n] for n in held) <= gate_cache.QUICK_ALL_S)
+    ran_first = []
+    was = gate_cache.execute
+    gate_cache.execute = lambda build, run, *a: ran_first.append(run) or 0
+    try:
+        path = os.path.join(home, "first.json")
+        json.dump({**plan, "first": ["lint"]}, open(path, "w"))
+        check("quick checks: the plan's first part runs alone", gate_cache.run_plan(build, path, "first", 1, None) == 0 and ran_first == [["lint"]])
+        json.dump(plan, open(path, "w"))
+        check("quick checks: a plan with none passes", gate_cache.run_plan(build, path, "first", 1, None) == 0 and len(ran_first) == 1)
+    finally:
+        gate_cache.execute = was
     check("a shard on another binary: refused", run_with(binaries={"tool": "0" * 64}) == 2)
     check("a shard in another environment: refused", run_with(env=[["LAB_SPARSE", "99"]]) == 2)
     # (Stage 364) the runner's image alone differs: run as the build's
@@ -439,7 +459,7 @@ with tempfile.TemporaryDirectory() as home:
                 ({"a"}, {"b", "c"}, "1", 1, 1, [], 1)):                 # more failed than RETRY_MOST: none again
             calls = []
 
-            def fake(build_, names, jobs, tag="", first=first, again=again, limits=None):
+            def fake(build_, names, jobs, tag="", first=first, again=again, limits=None, stop_at=None):
                 calls.append(list(names))
                 ok = first if not tag else again & set(names)
                 return (0 if set(names) <= ok else 8), set(names), set(ok) & set(names), {n: 1.0 for n in ok}, {}
@@ -464,6 +484,44 @@ with tempfile.TemporaryDirectory() as home:
     finally:
         gate_cache.CACHE, gate_cache.COSTS, gate_cache.run_ctest, gate_cache.RETRY, gate_cache.RETRY_MOST = saved
 
+# (Stage 958) a shard that ends itself, by a real ctest: what passed is kept with its times, the entry cut is neither passed
+# nor failed and has a floor, the one never started is "never ran", a real failure stays one, and the run fails
+with tempfile.TemporaryDirectory() as home:
+    import contextlib
+    import io
+    import json
+    saved = gate_cache.CACHE, gate_cache.COSTS, gate_cache.RETRY, gate_cache.LIMITS_ON
+    gate_cache.CACHE, gate_cache.COSTS = os.path.join(home, "gate_cache.json"), os.path.join(home, "costs")
+    gate_cache.RETRY, gate_cache.LIMITS_ON = "1", "1"
+    build = os.path.join(home, "build-asan")
+    os.makedirs(build)
+    open(os.path.join(build, "CTestTestfile.cmake"), "w").write("".join(
+        f'add_test([=[{n}]=] "sh" "-c" "{c}")\n'
+        for n, c in (("good", "exit 0"), ("bad", "exit 3"), ("long", "sleep 30"), ("late", "exit 0"))))
+    try:
+        run, out = ["good", "bad", "long", "late"], os.path.join(home, "r.json")
+        keys = {n: "k-" + n for n in run}
+        status = gate_cache.execute(build, run, keys, {}, 1, out, cost={n: 1.0 for n in run}, most_s=4.0)
+        r = json.load(open(out))
+        check("ends itself: the run fails, its results written", status != 0 and r["ok"] == ["good"])
+        check("ends itself: the cut and the never started are not among those that ran", r["ran"] == ["good", "bad"])
+        check("ends itself: the cut entry's floor, no other's",
+              list(r["timeouts"]) == ["long"] and 1.0 < r["timeouts"]["long"] < 10.0)
+        plan = os.path.join(home, "plan.json")
+        json.dump({"shards": [run]}, open(plan, "w"))
+        gate_cache.CACHE, gate_cache.COSTS = os.path.join(home, "merged.json"), os.path.join(home, "costs2")
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            merged = gate_cache.merge_state([out], plan)
+        said = said.getvalue()
+        check("ends itself: merged, still a failure, naming what never ran", merged == 1 and "!! failed: bad" in said
+              and "!! failed: long" not in said and "!! never ran: long, late" in said)
+        check("ends itself: the next plan knows the floor", gate_cache.timeouts_of("build-asan").get("long", 0) > 1.0)
+        gate_cache.execute(build, ["good", "late"], keys, {}, 1, out, cost={}, most_s=60.0)
+        check("ends itself: a run inside its time is as any", json.load(open(out))["ok"] == ["good", "late"])
+    finally:
+        gate_cache.CACHE, gate_cache.COSTS, gate_cache.RETRY, gate_cache.LIMITS_ON = saved
+
 # (Stage 385) an entry cut at its time limit: its cost's floor the seconds it was cut at, until it passes
 with tempfile.TemporaryDirectory() as home:
     import json
@@ -480,7 +538,7 @@ with tempfile.TemporaryDirectory() as home:
               gate_cache.timed_out({"a.1": 599.0, "b.1": 100.0, "c.1": 9.0}, {"a.1": 606.0, "b.1": 606.0}) == {"a.1": 599.0})
         outcome = {"ok": set(), "times": {}, "failed": {"a.1": 606.1, "b.1": 5.0}}
 
-        def fake(build_, names, jobs, tag="", limits=None):
+        def fake(build_, names, jobs, tag="", limits=None, stop_at=None):
             return (8 if outcome["failed"] else 0), set(names), set(outcome["ok"]), dict(outcome["times"]), dict(outcome["failed"])
         gate_cache.run_ctest = fake
         out = os.path.join(home, "results.json")
