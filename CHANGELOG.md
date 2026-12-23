@@ -29,6 +29,25 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1009.0 (2026-12-23, Stage 1009; the target written down, and make efficiency)
+
+- `docs/TDD_1009_THE_TARGET.md`. Tooling only: no behaviour of the lab and no record moves.
+- `docs/WORKFLOW.md` opens with the target every session maximises (landings per usage week); `make efficiency` shows it
+  now (`tools/efficiency.py`, the inbox's measure).
+
+## 0.1004.0 (2026-12-23, Stage 1004; a failed train finds its culprit without remaking every merge)
+
+- `docs/TDD_1004_CULPRIT_WITHOUT_THE_WHOLE_SEARCH.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train whose tip's records do not hold is bisected (about log2(N) checks, 3 for 8 stages, not 8); a CI failure
+  whose entries one stage's change alone reaches by the impact map leaves that stage out with no search.
+
+## 0.1000.0 (2026-12-23, Stage 1000; make records times only what the stage can move)
+
+- `docs/TDD_1000_TIMES_IN_SCOPE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make records` runs `times-record` over the stage's own experiments and those whose tutorial changed (every one where
+  the screen's person run or the catalogue changed), not all 101: 11.2 Mac slot-hours a day; every time is still held by
+  `verify_golden.*` at the train and on main.
+
 ## 0.994.3 (2026-12-23, Stage 989; a cool vessel's boil-over warning walked once, not every step)
 
 - `docs/TDD_989_COOL_SWELL_COST.md`. No behaviour of the lab and no record moves.

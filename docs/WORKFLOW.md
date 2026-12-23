@@ -1,5 +1,27 @@
 # Workflow
 
+## The target: landings per usage week (the user, 2026-12-23; Stage 1009)
+
+What every session maximises is how many stages LAND on main in one usage week (Sat 01:00 UTC to Sat 01:00 UTC; extra
+usage is off, so 100 % stops every session).
+
+    weekly landings = min( by rate, by usage )
+      by rate  = landed so far + (the recent landing rate) x (hours left to the reset)
+      by usage = (landings so far per % of usage) x 100 %
+
+- A fast day that burns the week's usage early does not count: if usage runs out three days early, the week is only what
+  that usage bought.
+- A frugal day that leaves usage unspent at the reset does not count either: unspent usage is lost.
+- So: when the rate binds, land faster: unblock, queue, fix the train, don't wait. When usage binds, cut the cost of
+  each landing (fewer calls, smaller context, cheaper subagents, no reruns).
+- Only LANDED stages count: built, signed or queued ones count for nothing until they are on main. A stage held behind
+  another, a record remade for nothing, a re-ask, a rework round, a fix forward of something that should not have
+  landed: each costs usage and lands nothing.
+- Judge a stage by how it raises that number, and report it the same way.
+- `make efficiency`: the number now (`tools/efficiency.py`: the landings from main's merges, the land queue, the usage as
+  the inbox last measured it; nothing written). The inbox measures it hourly (`--record --usage`: the log
+  `~/Library/Caches/chem-game-v2/inbox/efficiency.log`).
+
 ## Commands (Stage 601: moved here from CLAUDE.md, verbatim)
 
 Every make target with what it does, the stage that made it and its knobs. CLAUDE.md keeps the everyday ones.
