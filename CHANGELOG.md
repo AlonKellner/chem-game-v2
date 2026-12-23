@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 948; the lab heard by two ears at the cursor, two metres out in the room)
+
+- `docs/TDD_948_TWO_EARS.md`. The sound alone changed: no record moves.
+- The screen's sound is heard by two ears 0.15 m apart at the cursor, 2 m in front of the bench: each source by its
+  distance to each ear, its delay and the head's shadow (Brown and Duda), the room's reverberation 0.6 s (ANSI S12.60).
+  Everything is quieter than at the 0.5 m it was made for (a source ahead 2 m away 12 dB down), and moves between the
+  ears as the cursor crosses the bench.
+- A burner under a vessel is heard from under it (it was heard from its own squares).
+- A half-open pour, held to two CC0 recordings (analysis only): its spectrum's balance, its bubbles' pulses and its
+  column's resonance as theirs; it was too loud for its distance, not wrong in kind, and is left as it was.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
