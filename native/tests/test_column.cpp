@@ -318,6 +318,8 @@ TEST_CASE("measured: stirred, a layered column's potential energy rises at Linde
 	run(still, 2);
 	run(stirred, 2);
 	const double watts = 1e-3;
+	// (Stage 697) the work's law alone, at once (M12 off): blending in its own time, the work pays for less (test_blending.cpp)
+	REQUIRE(stirred.sim->world().set_ideal(stirred.top, ideal_bit(Ideal::Blended)) == Refusal::None);
 	REQUIRE(stirred.sim->world().set_stirring(stirred.top, watts) == Refusal::None);
 	const double before_still = potential(still), before_stirred = potential(stirred);
 	const int steps = 6;
@@ -336,6 +338,8 @@ TEST_CASE("column: stirred, two layers become one in the time the turning pays f
 	Bench b = two_liquids();
 	run(b, 2);
 	const double start = potential(b);
+	// (Stage 697) the work's law alone, at once (M12 off; in its own time, test_blending.cpp)
+	REQUIRE(b.sim->world().set_ideal(b.top, ideal_bit(Ideal::Blended)) == Refusal::None);
 	REQUIRE(b.sim->world().set_stirring(b.top, 0.002) == Refusal::None); // a fifth of a stirrer's full turning
 	run(b, 30); // half a second: 0.2 mJ of the 0.7 that make them one
 	const double partly = potential(b);
