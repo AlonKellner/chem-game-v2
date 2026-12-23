@@ -429,7 +429,9 @@ TEST_CASE("next body: the freezing point's ice bath with both its tubes stood in
 		CHECK(r.body[0] == bath);
 		CHECK(r.body[1] == water);
 	}
+	setenv("LAB_O9_PRINT", "1", 1); // PROBE
 	CHECK(lab::check_O9(scene, x0, y0, x1, y1, 4 * sparse()) == "");
+	unsetenv("LAB_O9_PRINT");
 	const int step = sparse(), w = (x1 - x0) / step, h = (y1 - y0) / step; // (every pixel: the bath at the bench's half scale, Stage 134)
 	lab::OpticsFrames exact(x0, y0, w, h, 16.0, step);
 	for (int f = 0; f < 600 && (f < 8 || exact.asked() > 0.0); ++f) {
