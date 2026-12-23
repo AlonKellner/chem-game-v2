@@ -78,7 +78,19 @@ void Lab::Impl::keep_failure(const std::string &violation, const std::string &ve
 
 bool Lab::Impl::stop(std::string &why, const std::string &violation, const std::string &vessel, bool noticed) {
 	broken = true;
-	why = refuse("invariant_failed", "an invariant failed: {value}", { { "value", vessel.empty() ? violation : vessel + ": " + violation } });
+	std::string named = violation; // PROBE838: the failing cell's name
+	if (const size_t at = violation.find("cell "); at != std::string::npos) {
+		const long c = std::strtol(violation.c_str() + at + 5, nullptr, 10);
+		if (c >= 0 && c < static_cast<long>(world().cell_count())) {
+			const CellState &st = world().snapshot_cell(CellId{ static_cast<int32_t>(c) });
+			named += " [" + world().cell_name(CellId{ static_cast<int32_t>(c) }) + " E " + std::to_string(st.energy) + ":";
+			for (size_t q = st.amount.first(); q < st.amount.size(); q = st.amount.after(q)) {
+				named += " " + std::string(table().species(SpeciesId{ static_cast<int32_t>(q) }).id) + " " + std::to_string(st.amount[q]);
+			}
+			named += "]";
+		}
+	}
+	why = refuse("invariant_failed", "an invariant failed: {value}", { { "value", vessel.empty() ? named : vessel + ": " + named } });
 	if (noticed) {
 		note(Notice::Danger, "", why + ": the lab stopped");
 	}
