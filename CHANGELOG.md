@@ -39,6 +39,79 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.972.2 (2026-12-23, Stage 970; make pace-parts RECUT=1 says why main's parts were not measured)
+
+- `docs/TDD_970_RECUT_SAYS_WHY.md`. Tooling only: no behaviour of the lab and no record moves.
+- A failure to measure main's pace parts names its step and what it said, each failing part with its code.
+
+## 0.972.1 (2026-12-23, Stage 969; a pace hold names what it did not compare)
+
+- `docs/TDD_969_HOLD_SAYS_UNCOMPARED.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make pace-hold`: a part played from other points than its record's (or with no samples at 100x's cap) is named,
+  not counted as held, and fails the hold; it said "ok" before (Sep's alum:0, 1.40 times its record).
+
+## 0.972.0 (2026-12-23, Stage 972; a branch left out while its train is made is said at once)
+
+- `docs/TDD_972_LEFT_OUT_SAID_AT_ONCE.md`. Tooling only: no behaviour of the lab and no record moves.
+- The train's per-entry search says each branch it leaves out, with why, in the log and the branch's state at once
+  (800 left at 12:39, said nowhere until the train was formed).
+
+## 0.964.2 (2026-12-23, Stage 900; a membrane between two vessels: the thistle funnel osmometer)
+
+- `docs/TDD_900_MEMBRANE_BETWEEN_VESSELS.md` (GAME_SPEC §6 "A membrane between two vessels"; T-Y1-3, the inbox's request 541).
+  - **A vessel's mouth tied over with a membrane** and stood in another's liquid joins the two by membrane edges: water and
+    solutes cross by the split vessel's own law, between the inner's lowest layer and the outer's at the mouth's height,
+    each column's head by its own field. L3 holds the link's structure.
+  - **The thistle funnel** (glassware), `tie`/`untie`, `stand`'s `at_mm`; `data/benches/osmosis.json`: sugar solution
+    behind Visking rises up the stem, then falls back as the sugar leaks.
+  - Split vessels the same to the bit (the crossing moved to `membrane.cpp`, pinned).
+
+## 0.964.1 (2026-12-23, Stage 961; CI's gates run four entries at once on a runner's four cores)
+
+- `docs/TDD_961_FOUR_AT_ONCE.md`. Tooling only: no behaviour of the lab and no record moves.
+- CI's gates run four entries at once, not three (a tenth sooner on the same runner); the commit tier's limits grow by the tenth each entry then takes longer.
+
+## 0.964.0 (2026-12-23, Stage 964; a passed train held is seen in 20 minutes)
+
+- `docs/TDD_964_HELD_TRAINS_SEEN.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make errors`: `land_held`, a train that passed and is held for another lane's longer than 20 minutes.
+- The alarms fetch no commit that is not here (their self-test reached its limit on a runner).
+
+## 0.963.2 (2026-12-23, Stage 962; a case that needs the lab's checks keeps them under the sanitizers)
+
+- `docs/TDD_962_CHECKS_KEPT.md`. Tooling only: no behaviour of the lab and no record moves.
+- `// ctest: checks` before a case: `LAB_CHECK=1` in every tree. Stage 822's `failure_named` case, whose subject is a
+  failed invariant, failed under ASan, where no lab checks one (`LAB_CHECK=0`, Stage 68).
+
+## 0.963.1 (2026-12-23, Stage 957; no second pace run where the CPU is a note)
+
+- `docs/TDD_957_NO_SECOND_PACE_RUN.md`. Tooling only: no behaviour of the lab and no record moves.
+- `check_pace.py`: on CI (`CHEM_PACE_CPU=off`) a pace short in its CPU alone is a note and is not run again; a second
+  run of a verify-played pace plays verify again, not `chem_tool pace`, which stops the longest waits short.
+
+## 0.963.0 (2026-12-23, Stage 963; a passed train is never held by its own branches' protection)
+
+- `docs/TDD_963_NOT_HELD_BY_ITS_OWN.md`. Tooling only: no behaviour of the lab and no record moves.
+- Stage 892's hold skips a remade train's record whose branches the passed train carries itself (957, boarded in
+  another lane, held itself and three passed trains 40 min).
+
+## 0.960.2 (2026-12-23, Stage 952; the records on the runners made side by side, not one at a time)
+
+- `docs/TDD_952_RECORDS_SIDE_BY_SIDE_ON_RUNNERS.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make verify-record` plays four experiments at once on each runner, dealt by their cost: half the runner-minutes, the same bytes.
+
+## 0.960.1 (2026-12-23, Stage 953; a vessel's floor and boil read once a step)
+
+- `docs/TDD_953_BUMP_READ_ONCE.md`. A fix forward of Stage 802's cost: bumping takes the floor and boil the boil-over
+  read this step (`Item::boil_read_step`), not reading them again. `vapour` at 100x from 1.63 of its record to 1.43 (its
+  known row, Stage 591's). No behaviour changes and no record moves.
+
+## 0.960.0 (2026-12-23, Stage 960; a prune takes no worktree still in use)
+
+- `docs/TDD_960_PRUNE_CAREFULLY.md`. Tooling only: no behaviour of the lab and no record moves.
+- `tools/worktrees.py prune`: a landed stage's tree is kept for three hours, and one that a session's status line or a running
+  command names, or that holds files of its own; each is judged again just before it goes.
+
 ## 0.958.0 (2026-12-23, Stage 958; a shard ends itself before its job is cut, its times kept)
 
 - `docs/TDD_958_A_SHARD_ENDS_ITSELF.md`. Tooling only: no behaviour of the lab and no record moves.
