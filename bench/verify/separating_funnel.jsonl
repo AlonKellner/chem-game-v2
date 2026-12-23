@@ -1,17 +1,17 @@
 {"digest":"7844ba7214ebf1caa0184ae30de9bd0a8611c8490570af9368d1fcca7ca75907","do":"step 1: Your guess","i":0,"step":0}
-{"digest":"2a44565de6a3a2045ebe20ed1a0956ac4cf6424f93051c64eb9fe38d53f49b21","do":"step 2: The blue solution in","i":1,"step":121}
-{"digest":"0e4bb2e1f3e8b43a92f8075247221b38479c5a0b9e42b5ee0b481f25c1cc2339","do":"step 3: The oil on it","i":2,"step":182}
-{"digest":"4f101ef889aa031e748d94fa72e579b6703f7c1de1d2eb584971a9123cb847b0","do":"step 4: Stopper it","i":3,"step":182}
-{"digest":"d086e3e61a1c96b930406b74ac83fb6376e560b21dd837639fde9661f7344ae0","do":"step 5: Shake it","i":4,"step":453}
-{"digest":"da1444e9ef6da3eef9a7826e7efbf36f0c766ab82a34f3444aef545f1cd7bab0","do":"step 6: Let it clear","i":5,"step":2103}
-{"digest":"711b5b349cc68ffbad0b45cefe63a15152ff6bd3d6a1c95a46a208356c6a4f23","do":"step 7: Over flask A","i":6,"step":2103}
-{"digest":"3564ff897a251252bc8cddfaa32cb74cc1190f5a209e12c5861465d79f0e30c1","do":"step 8: The stopper out","i":7,"step":2103}
-{"digest":"08e8f3028ab8dd29fcf96cdea54ee935ee6f5df4dd3155623d7980189cf0a572","do":"step 9: Open the tap","i":8,"step":2703}
-{"digest":"39526e061718d24fbc409106c92227e22e14a97fa7e2dccfc1e6e805eec7e8e5","do":"step 10: Slowly now","i":9,"step":2703}
-{"digest":"d03a3a1067a757c29fb480890f987e244385bc78cfecb645396196318bf385c5","do":"step 11: Watch the line","i":10,"step":4320}
-{"digest":"270140cd2ae6b6d5f7d65708d2488c1db7ee94ddcc948234d1ee3c1af76b341b","do":"step 12: Shut it","i":11,"step":4320}
-{"digest":"b817943e17915607f9b3e75586d0acd17a2f268d0427d666005c8e231d77aebe","do":"step 13: Over flask B","i":12,"step":4320}
-{"digest":"1931be2b79f0c72b1599085e1f36bbc0d64e01dafb916a77c23be10db3d26fe8","do":"step 14: Until it is empty","i":13,"step":4768}
-{"digest":"ebddfe50030b19b72e3951ef4594831e2a6715016f171d9f6f20b31fc86c805d","do":"step 15: Flask A","i":14,"step":4768}
-{"digest":"932053933fe9d2736406b42b0ec7f1d9d1875df7e62ae51ca5c870eb04fff818","do":"step 16: Flask B","i":15,"step":4768}
-{"digest":"932053933fe9d2736406b42b0ec7f1d9d1875df7e62ae51ca5c870eb04fff818","do":"the report","i":16,"step":4768}
+{"digest":"475c7263a54f4e7ed08504be406ce337def8be465164253e0d1fbb131ae8fa79","do":"step 2: The blue solution in","i":1,"step":121}
+{"digest":"4e4fa54ca6dcec8b38e98dd34866cc42ed1b7851e7e0330c17c9ea6a3b8b5d37","do":"step 3: The oil on it","i":2,"step":182}
+{"digest":"cf11553d96429cf55bba775c3564376acf2f73380620f93e62df04964d58dc33","do":"step 4: Stopper it","i":3,"step":182}
+{"digest":"cda6fdbab735adfc16b3dd7d051208cfe4e7d1e1ef140fdaa14c4212b2740ef7","do":"step 5: Shake it","i":4,"step":453}
+{"digest":"b893f80fdb2af95b4d5fcc4aff29199f17f5c3144843969791ccab5d69c9d6ba","do":"step 6: Let it clear","i":5,"step":2102}
+{"digest":"050f507311c7631e9d2346ed59ab8e1a6fe1ba33e796bfb1826c2c7e5fe57468","do":"step 7: Over flask A","i":6,"step":2102}
+{"digest":"e578ae3b4098dee90566a1344be9586dd5ed80aa4c381336d005a1ef474844be","do":"step 8: The stopper out","i":7,"step":2102}
+{"digest":"22378221cba58bd57adf800e6d5745332070085d22137bc0cfe8d18528516854","do":"step 9: Open the tap","i":8,"step":2702}
+{"digest":"6bd217ab46f11e8d557fba9343b7064119d74c841def515d9e83ef06610bebf4","do":"step 10: Slowly now","i":9,"step":2702}
+{"digest":"023d5a0b06fcc65844d921e97c5563ef6db9cd1792dc91dbad01699fc01825e8","do":"step 11: Watch the line","i":10,"step":4319}
+{"digest":"5c371da57483da3a5b8599b136c5d933fdf403907ea3ccaab188cafe8b4534ab","do":"step 12: Shut it","i":11,"step":4319}
+{"digest":"e0ea10178fd0d1a37464448074fe91a4deb889e441348f897712d55e4662a6f2","do":"step 13: Over flask B","i":12,"step":4319}
+{"digest":"e826ae5d7594e71e35aeb0445d3cb73e353bfcd119d1729522058e02778e3e9f","do":"step 14: Until it is empty","i":13,"step":4767}
+{"digest":"46ae8e6f7e7f1eb4ca6479e845ed5f342e48f4e74465e5fe4d60e85f666f4a9d","do":"step 15: Flask A","i":14,"step":4767}
+{"digest":"1e57cb568cd0fa25a1fe21cb1385e5fa78b5d10870a71891543c483b1574aa9b","do":"step 16: Flask B","i":15,"step":4767}
+{"digest":"1e57cb568cd0fa25a1fe21cb1385e5fa78b5d10870a71891543c483b1574aa9b","do":"the report","i":16,"step":4767}
