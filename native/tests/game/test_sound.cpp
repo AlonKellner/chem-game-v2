@@ -842,7 +842,7 @@ TEST_CASE("sound: at a person's pace, the cursor moved across the bench while a 
 	MESSAGE("poured at " << ml_s << " mL/s, heard at " << 20.0 * std::log10(pour[0]) << " and " << 20.0 * std::log10(pour[1]) << " dBFS (left, right)");
 	CHECK(ml_s > 5.0);
 	CHECK(pour[0] > 0.0);
-	CHECK(pour[1] < pour[0]); // (it stands left of the cursor)
+	CHECK(pour[1] > pour[0]); // (the beaker it lands in stands right of the cursor)
 }
 
 TEST_CASE("sound: two ears a head apart: a source to the left is louder and sooner in the left ear; twice as far, half the pressure; its room's reverberation dies to exact silence (Stage 948)") {
