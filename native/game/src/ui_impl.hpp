@@ -127,6 +127,7 @@ constexpr Rect TRASH{ CABINET.x + 16, CABINET.y + CABINET.h - 108, CABINET.w - 3
 constexpr Rect OUTBOX{ 2 * PANEL_SPACE + LEFT_OPEN, 760, 1120, 300 }; // (Stage 241: the bench's width, the drawer's parts now the cabinet's)
 constexpr Rect EDITOR{ 440, 76, 720, 340 }; // a part's settings, or a rig's, being written
 constexpr float BENCH_SHOWN = 44; // (Stage 779) the bench's front at the screen's foot in an experiment's first view
+constexpr float PLACED_CLEAR = 24; // (Stage 779) and what is placed no nearer the screen's foot than this
 constexpr Rect READOUT{ 3 * PANEL_SPACE + DETAILS_X, 92, 520, 920 }; // (Stage 779: a floating card, a margin from the edges)
 constexpr Rect PANEL{ 600, 250, 440, 380 }; // the pour menu (Stage 27: and upside down, with a cap; Stage 234: 40 taller, its bottom row clear of the salt bridge's button)
 constexpr Rect TUTOR{ READOUT.x, 92, 520, 474 }; // a tutorial's card, above the readout (§13.2)

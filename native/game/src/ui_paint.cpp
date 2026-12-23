@@ -460,7 +460,8 @@ auto Ui::Impl::paint_under() -> void {
 	// over them is drawn by the pass, over them, seeing the room's wall)
 	for (int i = supply_base; i < static_cast<int>(view.items.size()); ++i) {
 		const auto pic = pictures.find(picture_key(view.items[static_cast<size_t>(i)]));
-		const std::optional<Rect> box = pic != pictures.end() && capture_only.empty() ? cabinet_box(slot(i, "cabinet")) : std::nullopt;
+		const bool tile = view.items[static_cast<size_t>(i)].kind == "vessel"; // (Stage 779: a tube, painted; no picture needed)
+		const std::optional<Rect> box = (tile || pic != pictures.end()) && capture_only.empty() ? cabinet_box(slot(i, "cabinet")) : std::nullopt;
 		if (box) {
 			// (Stage 779, the mockup) a light tile: a reagent a tube in its own colour, an empty vessel or a thing its picture
 			card(*box, WALL, 12.0f);

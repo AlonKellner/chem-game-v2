@@ -78,6 +78,7 @@ TEST_CASE("text player: D35: fizz played to its end by the names the screen show
 	CHECK(t->act("report confused: which powder is green?") == "Noted. Play on.\n");
 	took(*t, "hover item:balloon");
 	CHECK(has(t->read(), "balloon"));
+	took(*t, "hover booknote:clock"); // (Stage 779: the clock's controls in its menu)
 	took(*t, "click speed:10");
 	std::string last;
 	for (int i = 0; i < 40 && t->ui().tutorial()->view().state == lab::TutorialView::Running; ++i) {
@@ -187,12 +188,14 @@ TEST_CASE("text player: no button of the pour menu or of a chosen item in the el
 
 TEST_CASE("text player: the clock says how it is set, and a click on the card's words says it did nothing (Stage 688)") {
 	auto t = played("fizz"); // (a model clicked the card's line about the clock a hundred times: "Click 10x on the clock")
+	took(*t, "hover booknote:clock"); // (Stage 779: the clock's controls in its menu)
 	CHECK(has(t->look(), "speed:1, slider: 1x (it slides from a millionth to a million times; click speed:60"));
 	CHECK(has(t->look(), "tutorial:clock \"about the clock\""));
 	CHECK(has(took(*t, "click tutorial:clock"), "Those are words to read: a click on them does nothing."));
 	CHECK(has(took(*t, "click tutorial:check:0"), "Those are words to read"));
 	CHECK(!has(took(*t, "click tutorial:strict"), "Those are words to read")); // (a button)
 	CHECK(!has(took(*t, "click item:jar"), "Those are words to read"));
+	took(*t, "hover booknote:clock");
 	CHECK(has(took(*t, "click speed:10"), "slider: 10x"));
 }
 

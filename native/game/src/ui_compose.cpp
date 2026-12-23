@@ -1410,7 +1410,10 @@ auto Ui::Impl::compose() -> void {
 			// (Stage 61) a supply's box: its picture, captured ahead, shown by a screen of the box's size; drawn by the
 			// pass only until it has one (and while its own is being captured)
 			// (Stage 61) a supply's box with its picture: painted by the screen under the pass (paint), no body of it
-			if (i >= supply_base && capture_only.empty() && pictures.find(picture_key(view.items[static_cast<size_t>(i)])) != pictures.end()) {
+			// (Stage 779, the mockup) a vessel's box is a tile the screen paints, a tube in its contents' colour: no body, and no
+			// picture to wait for
+			if (i >= supply_base && capture_only.empty() &&
+					(view.items[static_cast<size_t>(i)].kind == "vessel" || pictures.find(picture_key(view.items[static_cast<size_t>(i)])) != pictures.end())) {
 				continue;
 			}
 			const size_t first = bodies.size();

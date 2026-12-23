@@ -257,8 +257,8 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 	if (starts(name, "booknote:")) {
 		return "booknotes"; // (Stage 679) on the screen's edges, the panels' tabs
 	}
-	if (y < CABINET.y) {
-		return "top";
+	if (y < CABINET.y || drawer_in(x) == Drawer::Menu) {
+		return "top"; // (Stage 779: the bar's controls, in the clock's menu)
 	}
 	if (starts(name, "tab:") || starts(name, "search:supplies")) {
 		return "cabinet tabs";

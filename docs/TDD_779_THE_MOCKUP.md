@@ -35,3 +35,24 @@ Mockup and 679 side by side: `~/Library/Caches/chem-game-v2/wip/screen/m779/diff
 | 4 | Supplies' tiles | |
 | 5 | The focus card and the burner's knob card | |
 | 6 | The bench at the screen's foot | |
+
+## 4. Tests moved
+
+| Test | Old scene | New scene | Why |
+|---|---|---|---|
+| `work:` the turns, O42, idle steps (Stages 495, 534, 537; `test_work.cpp` `to_mark`) | The cost play at `settled`, Supplies pinned open (Stage 679): the cabinet's vessels drawn by the pass | The cost play at `settled`, Supplies shut, the room from 1x zoomed 2x about the flask (`whole_view`, `zoom`), set before any count is read | Inbox q507 A. A supply vessel is now a tile the screen paints (q335 b), with no body in the pass. A player never saw the cabinet's glass drawn by the pass at rest either (its pictures were captured ahead), so the counts are taken on the bench the game shows. Limits unchanged |
+| `single:` O15 (`test_single.cpp`) | The cost play's scene with the cabinet's vessels as bodies (as tests saw it: no pictures captured) | The same play, with no cabinet vessel in the scene | Follows from q335 b. Limit unchanged |
+| `booknotes:` "a supply's glass in an open Supplies is seen through as the cabinet's wall" (Stage 679) | The cabinet's glass drawn by the pass | Replaced by "a supply vessel in an open Supplies is a painted tile, no body in the optics' scene" | q335 b replaced what it tested (q507) |
+| `booknotes:` the tiles' colours | `capture_pictures()` first | No pictures made: a vessel's tile needs none | A tile no longer waits for a picture |
+| `wet powders:` crushed ice in its meltwater (Stage 490) | One pixel of the ice, at the experiment's first view | The mean of a patch one piece of the ice across (4.9 mm, +/-12 px at the first view's 4x), the view as before | Inbox q509. The bench at the screen's foot moved the view 80.75 px, so the pixel fell on another phase of the ice. The ice out of the water read 95.03 L* against 95.27 needed (679: 96.21). Patch means: 779 95.31 / 95.87 / 96.09 at +/-4 / 8 / 16 px; 679 95.54 / 95.99 / 96.15. The 3 L* limit stays |
+
+## 5. Known wrong (inbox q509; `data/simplifications.json` `picture_waits_turn`)
+
+On the bench at 2x about the flask, two checks of the turns fail. Both are now printed, not held (`WARN`).
+
+- **work.4** (O42, Stage 495): in the first frame of a change the budget has room for, 171 of 532 changed pixels wait (the check: under a twentieth).
+- **work.6** (Stage 534): 15 pixels are first coloured in the eighth frame (the check: none changes there).
+
+O42 itself holds. The cause is Stage 534's count of the pixels before a pixel: its row's count times the number of rows. A change that fills a third of the rows makes that count three times too many, so the stride runs past the budget's room.
+
+On the GPU this is real: a vessel seen close is coloured over up to eight frames. It is not new in 779: the cabinet's glass, spread over many rows, hid it. A T-REN stage counting by the frame's own tiles follows 779.

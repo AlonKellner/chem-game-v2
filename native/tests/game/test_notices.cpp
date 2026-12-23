@@ -211,7 +211,7 @@ TEST_CASE("notices: on the screen: the newest heard by the clock, the panel with
 	click("notices:close");
 	CHECK_FALSE(ui->locate("notices:close", x, y));
 	// a notice part out of the drawer: its level and its item
-	drag("drawer:notice", "square:0,0");
+	drag("drawer:notice", "square:10,0"); // (Stage 779: right of the Supplies card, 512 px wide)
 	click("edit:level:danger");
 	click("edit:item:flask");
 	click("edit:set");
@@ -309,7 +309,7 @@ TEST_CASE("notices: a writer and a notice part on the screen: parts like the oth
 		REQUIRE(i != v.items.end());
 		return i->part;
 	};
-	drag("drawer:writer", "square:0,0");
+	drag("drawer:writer", "square:10,0"); // (Stage 779: right of the Supplies card, 512 px wide)
 	click("edit:level:warning");
 	click("edit:says");
 	for (const char32_t ch : std::u32string(U"low water ✓!")) {
@@ -323,13 +323,13 @@ TEST_CASE("notices: a writer and a notice part on the screen: parts like the oth
 	float x = 0, y = 0;
 	CHECK_FALSE(ui->locate("port:writer1", x, y)); // it sends nothing
 	// a notice part that hears the writer, out of the drawer: a part, with a port
-	drag("drawer:notice", "square:2,0");
+	drag("drawer:notice", "square:12,0"); // (Stage 779: right of the Supplies card, 512 px wide)
 	click("edit:item:writer1");
 	click("edit:set");
 	CHECK(part("notice1").quantity.item == "writer1");
 	REQUIRE(reach::locate(*ui, "port:notice1", x, y));
 	// a timer wired into the writer from its port
-	drag("drawer:timer", "square:4,0");
+	drag("drawer:timer", "square:14,0"); // (Stage 779: right of the Supplies card, 512 px wide)
 	click("edit:set");
 	drag("port:timer1", "item:writer1");
 	CHECK(ui->lab().view().wires == std::vector<lab::Wire>{ { "timer1", "writer1" } });
@@ -436,7 +436,7 @@ TEST_CASE("notices: on the screen, a notice part's text and seconds typed, and a
 			ui->key(lab::Ui::KeyText, static_cast<uint32_t>(static_cast<unsigned char>(ch)));
 		}
 	};
-	drag("drawer:notice", "square:0,0");
+	drag("drawer:notice", "square:10,0"); // (Stage 779: right of the Supplies card, 512 px wide)
 	click("edit:level:event");
 	click("edit:contains");
 	typed("boils");
@@ -445,7 +445,7 @@ TEST_CASE("notices: on the screen, a notice part's text and seconds typed, and a
 	click("edit:set");
 	CHECK(part("notice1").contains == "boils");
 	CHECK(part("notice1").hold == 150 * lab::STEP_TICKS);
-	drag("drawer:writer", "square:2,0");
+	drag("drawer:writer", "square:12,0"); // (Stage 779: right of the Supplies card, 512 px wide)
 	click("edit:writes:off");
 	click("edit:set");
 	CHECK(part("writer1").writes == 1);

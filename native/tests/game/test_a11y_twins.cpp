@@ -54,7 +54,7 @@ std::string target_faults(const lab::Ui &ui, float least) {
 						continue; // (a nearer centre's)
 					}
 				}
-				out += t.name + " at (" + std::to_string(static_cast<int>(dx)) + ", " + std::to_string(static_cast<int>(dy)) + "): " + (took.empty() ? std::string("nothing") : took) + "; ";
+				out += t.name + " (" + std::to_string(static_cast<int>(t.x)) + ", " + std::to_string(static_cast<int>(t.y)) + ") at (" + std::to_string(static_cast<int>(dx)) + ", " + std::to_string(static_cast<int>(dy)) + "): " + (took.empty() ? std::string("nothing") : took) + "; ";
 				fault = true;
 				break;
 			}

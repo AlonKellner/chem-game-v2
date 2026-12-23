@@ -72,7 +72,12 @@ auto Ui::Impl::default_view() const -> View {
 	View v = placed ? view_fit(VIEW_ROOM, ViewRoom{ placed->x, placed->y, placed->w, placed->h }) : view_centred_on(VIEW_ROOM, BENCH.cx(), BENCH.cy(), EMPTY_SCALE);
 	// (Stage 779, the mockup) the bench at the screen's foot: its top BENCH_SHOWN px over the screen's bottom
 	const float top = BENCH.y + static_cast<float>(view.rows) * square() - stand_px();
-	const float want = top - (VIEW_ROOM.y + VIEW_ROOM.h - BENCH_SHOWN - VIEW_ROOM.y) / v.scale;
+	float want = top - (VIEW_ROOM.y + VIEW_ROOM.h - BENCH_SHOWN - VIEW_ROOM.y) / v.scale;
+	if (placed) {
+		// never past what is placed: its foot (a condenser's outlet, a vessel on a back row seen close) kept on the screen,
+		// PLACED_CLEAR px over its foot
+		want = std::max(want, placed->y + placed->h - (VIEW_ROOM.h - PLACED_CLEAR) / v.scale);
+	}
 	if (want < v.y) {
 		v.y = want; // (what is placed only goes down the screen, onto the bench at its foot)
 		v = view_within(v, VIEW_ROOM);

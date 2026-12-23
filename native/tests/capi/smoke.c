@@ -332,7 +332,7 @@ int main(void) {
 	}
 	/* Stage 13: signals with the pointer and the keys: a timer of 2 s out of the drawer, an alarm, a wire between them */
 	float x = 0, y = 0, x1 = 0, y1 = 0;
-	const char *drags[][2] = { { "drawer:timer", "square:0,0" }, { "drawer:alarm", "square:3,0" } };
+	const char *drags[][2] = { { "drawer:timer", "square:10,0" }, { "drawer:alarm", "square:13,0" } }; /* (Stage 779: right of the Supplies card, 512 px wide) */
 	for (int i = 0; i < 2; ++i) {
 		/* (Stage 679) the drawer's box in Supplies, shut behind its booknote: revealed as a hand reaches it */
 		if (!cg_ui_reveal(ui, drags[i][0], &x, &y) || !cg_ui_locate(ui, drags[i][1], &x1, &y1)) {
