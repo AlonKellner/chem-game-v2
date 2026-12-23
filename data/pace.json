@@ -45,66 +45,68 @@
 			},
 			"parts": [
 				{
-					"all_steps": 6826,
+					"all_steps": 5926,
 					"most_steps": 234,
-					"samples": 107,
-					"work_all": 131429212864,
+					"samples": 92,
+					"work_all": 111331941241,
 					"work_most": 3911292653,
 					"x100": {
-						"all_steps": 1878,
+						"all_steps": 1663,
 						"most_steps": 216,
-						"samples": 107,
-						"work_all": 33371150989,
+						"samples": 92,
+						"work_all": 28961053235,
 						"work_most": 3369232828
 					},
-					"points": "04dd5284f2ce3dcfbc7ac529145d4479e053",
+					"points": "1116a58b2af5806c703087a9db5540ab0a2e",
 					"work_why": "Stage 924: the floors take the flame (the user, inbox request 653)"
 				},
 				{
-					"all_steps": 4200,
+					"all_steps": 4080,
 					"most_steps": 60,
-					"samples": 70,
-					"work_all": 68519141470,
+					"samples": 68,
+					"work_all": 86607191191,
 					"work_most": 1211361596,
 					"x100": {
-						"all_steps": 666,
+						"all_steps": 718,
 						"most_steps": 15,
-						"samples": 70,
+						"samples": 68,
 						"work_all": 12388433321,
 						"work_most": 271119767
 					},
-					"points": "04dd5284f2ce3dcfbc7ac529145d4479e053"
+					"points": "1116a58b2af5806c703087a9db5540ab0a2e",
+					"work_why": "Stage 946: the flame on the walls it reaches (the user, inbox request 675)"
 				},
 				{
-					"all_steps": 3240,
+					"all_steps": 3840,
 					"most_steps": 60,
-					"samples": 54,
+					"samples": 64,
 					"work_all": 60120289881,
 					"work_most": 986914795,
 					"x100": {
-						"all_steps": 555,
+						"all_steps": 647,
 						"most_steps": 11,
-						"samples": 54,
-						"work_all": 10172539767,
+						"samples": 64,
+						"work_all": 12940796233,
 						"work_most": 179380891
 					},
-					"points": "04dd5284f2ce3dcfbc7ac529145d4479e053"
+					"points": "1116a58b2af5806c703087a9db5540ab0a2e",
+					"work_why": "Stage 946: the flame on the walls it reaches (the user, inbox request 675)"
 				},
 				{
-					"all_steps": 5434,
-					"most_steps": 279,
-					"samples": 79,
+					"all_steps": 5765,
+					"most_steps": 476,
+					"samples": 87,
 					"work_all": 125852949313,
-					"work_most": 7824024653,
+					"work_most": 13187281492,
 					"x100": {
-						"all_steps": 1639,
-						"most_steps": 279,
-						"samples": 79,
+						"all_steps": 1577,
+						"most_steps": 476,
+						"samples": 87,
 						"work_all": 33092403178,
-						"work_most": 7822248318
+						"work_most": 13185512008
 					},
-					"points": "04dd5284f2ce3dcfbc7ac529145d4479e053",
-					"work_why": "Stage 924: the floors take the flame (the user, inbox request 653)"
+					"points": "1116a58b2af5806c703087a9db5540ab0a2e",
+					"work_why": "Stage 946: the flame on the walls it reaches (the user, inbox request 675)"
 				}
 			]
 		},
@@ -749,17 +751,18 @@
 			"all_steps": 189,
 			"most_steps": 63,
 			"samples": 3,
-			"worst": 508.4,
-			"work_all": 589344844,
-			"work_most": 214962671,
+			"worst": 463.4,
+			"work_all": 647489993,
+			"work_most": 245106083,
 			"x100": {
-				"all_steps": 94,
-				"most_steps": 39,
+				"all_steps": 107,
+				"most_steps": 43,
 				"samples": 3,
-				"worst": 820.2,
-				"work_all": 256674231,
-				"work_most": 109904625
-			}
+				"worst": 712.2,
+				"work_all": 343674012,
+				"work_most": 146301967
+			},
+			"work_why": "Stage 946: the flame on the walls it reaches (the user, inbox request 675)"
 		},
 		"mixtures": {
 			"all_steps": 1122,
@@ -1056,51 +1059,51 @@
 			},
 			"parts": [
 				{
-					"all_steps": 3075,
+					"all_steps": 2641,
 					"most_steps": 107,
-					"samples": 47,
-					"work_all": 32125777541,
+					"samples": 40,
+					"work_all": 27713596304,
 					"work_most": 969157781,
 					"x100": {
-						"all_steps": 784,
+						"all_steps": 697,
 						"most_steps": 84,
-						"samples": 47,
-						"work_all": 6976433407,
+						"samples": 40,
+						"work_all": 6202890061,
 						"work_most": 651931618
 					},
-					"points": "c87efb5e0bd5f6a8059ceed5",
+					"points": "37ea50eb905fe6bbab53c4b8",
 					"work_why": "Stage 924: the floors take the flame (the user, inbox request 653)"
 				},
 				{
-					"all_steps": 2486,
+					"all_steps": 2672,
 					"most_steps": 63,
-					"samples": 40,
-					"work_all": 19680749246,
+					"samples": 43,
+					"work_all": 26754574680,
 					"work_most": 609266043,
 					"x100": {
-						"all_steps": 512,
+						"all_steps": 551,
 						"most_steps": 18,
-						"samples": 40,
+						"samples": 43,
 						"work_all": 4278462174,
 						"work_most": 152892161
 					},
-					"points": "c87efb5e0bd5f6a8059ceed5",
-					"work_why": "Stage 924: the floors take the flame (the user, inbox request 653)"
+					"points": "37ea50eb905fe6bbab53c4b8",
+					"work_why": "Stage 946: the flame on the walls it reaches (the user, inbox request 675)"
 				},
 				{
 					"all_steps": 2109,
 					"most_steps": 63,
 					"samples": 34,
-					"work_all": 22626769240,
+					"work_all": 22611994120,
 					"work_most": 693351295,
 					"x100": {
-						"all_steps": 528,
-						"most_steps": 38,
+						"all_steps": 500,
+						"most_steps": 29,
 						"samples": 34,
-						"work_all": 4529858498,
-						"work_most": 260103115
+						"work_all": 4510031138,
+						"work_most": 252278520
 					},
-					"points": "c87efb5e0bd5f6a8059ceed5"
+					"points": "37ea50eb905fe6bbab53c4b8"
 				}
 			]
 		},
@@ -1286,29 +1289,21 @@
 			"work_most": 351757393
 		},
 		"vapour": {
-			"all_steps": 2614,
-			"most_steps": 70,
+			"all_steps": 2626,
+			"most_steps": 74,
 			"samples": 43,
-			"worst": 277.8,
+			"worst": 531.3,
+			"work_all": 7531554166,
+			"work_most": 213491067,
 			"x100": {
-				"all_steps": 441,
-				"most_steps": 38,
+				"all_steps": 437,
+				"most_steps": 47,
 				"samples": 43,
-				"worst": 1081.3,
-				"work_all": 1423396983,
-				"work_most": 61727762
+				"worst": 1014.2,
+				"work_all": 1422646164,
+				"work_most": 104525810
 			},
-			"work_all": 7659897993,
-			"work_most": 215050540,
-			"owed": {
-				"why": "since Stage 591; Wall owes the fix",
-				"work_all": 7659897993,
-				"work_most": 349832203,
-				"x100": {
-					"work_all": 1475596432,
-					"work_most": 85524827
-				}
-			}
+			"work_why": "Stage 946: the flame on the walls it reaches (the user, inbox request 675)"
 		},
 		"vinegar": {
 			"all_steps": 1171,
