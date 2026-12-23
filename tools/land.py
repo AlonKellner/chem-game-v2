@@ -1595,8 +1595,10 @@ def land(args):
         since = int(time.time())
         pr = os.environ.get("LAND_PRIORITY", "").strip()  # (Stage 371) make land PRIORITY=n: the user's say
         lane = os.environ.get("LAND_LANE_OF", "").strip()  # (Stage 375) make land LANE=game: kept off the tooling lane
+        top = os.environ.get("LAND_WITH", "").strip()  # (Stage 1038) make land WITH=stage-M: boards only beside it
         place = train.enqueue(b, tip, trees.get(b, ROOT), int(pr) if re.fullmatch(r"-?\d+", pr) else None,
-                              lane if lane in train.LANES else None, red=red, behind=behind)
+                              lane if lane in train.LANES else None, red=red, behind=behind,
+                              **({"with_top": top} if re.fullmatch(r"stage-\d+", top) and top != b else {}))
         print(f"land: {b} at {tip[:9]} queued, {place} in the queue (tools/train.py queue); the conductor "
               + ("starts" if train.start_conductor() else "runs already") + f" (its log: {cache_dir()}/train.log)")
         if os.environ.get("LAND_WAIT", "1") == "0":

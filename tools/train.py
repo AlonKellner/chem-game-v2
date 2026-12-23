@@ -503,7 +503,7 @@ def log(text):
     print(f"{time.strftime('%m-%d %H:%M:%S')} train: {text}", flush=True)
 
 
-def enqueue(b, tip, worktree, priority=None, lane_given=None, red=False, behind=(), signoff=None):
+def enqueue(b, tip, worktree, priority=None, lane_given=None, red=False, behind=(), signoff=None, with_top=None):
     """B queued at TIP; (Stage 371) PRIORITY; (Stage 375) LANE_GIVEN, a lane given (make land LANE=game), else its
     change's; (Stage 447) RED, queued past its own gate's failure (make land LAND_RED=1); (Stage 859) BEHIND, the
     branches queued ahead it conflicts with: held until none of them is queued."""
@@ -511,7 +511,8 @@ def enqueue(b, tip, worktree, priority=None, lane_given=None, red=False, behind=
         q.items = enqueued(q.items, {"branch": b, "tip": tip, "worktree": worktree, "stage": L.stage_of(b),
                                      "at": int(time.time()), "tip_at": int(time.time()), "priority": priority, "red": bool(red),
                                      "behind": sorted(behind), **({"lane": lane_given} if lane_given else {}),
-                                     **({"signoff": signoff} if signoff else {})})  # (Stage 1018) queued by it
+                                     **({"signoff": signoff} if signoff else {}),  # (Stage 1018) queued by it
+                                     **({"with": with_top} if with_top else {})})  # (Stage 1038) boards beside it alone
         place = [it["branch"] for it in q.items].index(b) + 1
     outcome(b, "queued", train_tip=tip, train_partly=None,
             train_behind=sorted(behind) or None)  # (Stage 859: land-status says whom it waits behind)
@@ -594,6 +595,12 @@ OWN_GATE = {}  # tip -> (asked at, (verdict, commit judged, url, note))
 # 693 and 675 merged main and their gates failed on the same eight records, which the train makes again on its tip;
 # 693 was out of the queue for three hours. LAND_RECORDS_BOARD=0: out of the queue, as before
 RECORDS_BOARD = os.environ.get("LAND_RECORDS_BOARD", "1")
+# (Stage 1036; Watch, 2026-12-23 18:58: 998 boarded on 'records', its gate failed on quota, vacuum and vapour, and no
+# merge marked them: the train's CI would fail on them, then make them, then CI again, a round for eight stages) the
+# experiments a 'records' verdict named, by the tip judged: marked at the branch's merge, made on the train's tip before
+# its CI, as a merge's both-sides records are. LAND_RECORDS_BOARD_MARK=0: left to CI, as before
+RECORDS_BOARD_MARK = os.environ.get("LAND_RECORDS_BOARD_MARK", "1")
+RECORDS_OF = {}  # tip -> the experiments its own gate's 'records' verdict named
 
 
 def own_gate(tip, api=None, now=None, failures=None, known=None):
@@ -628,6 +635,7 @@ def own_gate(tip, api=None, now=None, failures=None, known=None):
                 # (Stage 757) golden records alone: the train makes them again on its tip (Stage 618's records_moved),
                 # and its full gate checks them; a reading beyond its resolution is listed for the user (Stage 597)
                 v = "records"
+                RECORDS_OF[tip] = moved_ids(sorted(entries))  # (Stage 1036)
         except (ci.Offline, OSError, ValueError, KeyError, RuntimeError):
             pass
     out = (v, judged_sha, url, note)
@@ -904,6 +912,26 @@ def held_cleared(entries, load=None, save=None):
             save(e["branch"], {k: v for k, v in s.items() if k not in ("train_held", "train_held_at")})
 
 
+# (Stage 1038, docs/TDD_1038_WITH_ITS_TOP.md; Torch and the inbox, 2026-12-23: a stack 721, 753, 770, 813 under 783, the
+# bases queued past their red gates (LAND_RED=1) on the condition that they land only with 783) a stage queued with its
+# top (make land WITH=stage-M: the queue entry's "with") boards a train only where that top boards the same train; and a
+# train made of part of one (halved, a branch left out) that would carry such a stage without its top leaves the whole
+# group out of the queue together, its owners told: never a base landed alone.
+WITH_SAID = {}
+
+
+def with_tops(entries):
+    """(Stage 1038) ENTRIES without those queued with a top that is not among them: (kept, held)."""
+    names = {e["branch"] for e in entries}
+    kept = [e for e in entries if not e.get("with") or e["with"] in names]
+    held = [e for e in entries if e.get("with") and e["with"] not in names]
+    for e in held:
+        if WITH_SAID.get(e["branch"]) != e.get("tip"):
+            WITH_SAID[e["branch"]] = e.get("tip")
+            log(f"{e['branch']}: queued with {e['with']}: boards only beside it, held until it does")
+    return kept, held
+
+
 def boarded(entries, aboard=(), idle=False):
     """(Stage 499, docs/TDD_499_ONE_WAY_ABOARD.md) Those of ENTRIES (one lane's) that board a train now, by `boarding`:
     the red out of the queue, the held said once. Every train made of the queue asks it, a stacked one too (Stage 687:
@@ -914,6 +942,7 @@ def boarded(entries, aboard=(), idle=False):
     board, held, out = boarding(entries, idle=idle and not aboard)
     take_out_red(out)
     board = hold_stacked(board, aboard)  # (again: the stage below may be held for its own gate)
+    board, _ = with_tops(board)  # (Stage 1038) a stage queued with its top: only beside it
     for e in held:
         if HELD_SAID.get(e["branch"]) != e["tip"]:
             HELD_SAID[e["branch"]] = e["tip"]
@@ -1130,6 +1159,13 @@ RECORDS_MAIN_MOVED = os.environ.get("LAND_RECORDS_MAIN_MOVED", "1")
 RECORDS_MAIN_MOVED_MOST = int(os.environ.get("LAND_RECORDS_MAIN_MOVED_MOST", "10"))
 RECORD_DIGEST = re.compile(r"^bench/verify/([A-Za-z0-9_]+)\.jsonl$")
 NOT_GAME = ("data/pace.json", "data/times.json", "data/shares.json")
+
+
+def boarded_records(branch_tip, already=(), of=None):
+    """(Stage 1036) The experiments BRANCH_TIP's own gate failed on, where it boarded on the verdict 'records' (Stage
+    757): [ids], not those ALREADY marked, RECORDS_MAIN_MOVED_MOST at most (a larger set left to CI's runners)."""
+    ids = [i for i in (of if of is not None else RECORDS_OF).get(branch_tip, []) if i not in set(already)]
+    return ids if len(ids) <= RECORDS_MAIN_MOVED_MOST else []
 
 
 def main_moved_records(scratch, train_tip, branch_tip, already=(), diff=None):
@@ -1474,6 +1510,12 @@ def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
                         continue
             # (Stage 1008) the records the branch made that main's game files moved under since: the train's to make,
             # once on its tip before its CI (not the branch's after merging main, nor a CI ride failed first)
+            if not per_entry and RECORDS_BOARD_MARK == "1":  # (Stage 1036) those its own gate failed on: before CI
+                ids = boarded_records(e["tip"], [i for _, xs in marked for i in xs])
+                if ids:
+                    log(f"{b}: boarded on its gate's 'records' ({', '.join(ids[:8])}{', ...' if len(ids) > 8 else ''}): "
+                        "made on the train's tip before its CI")
+                    marked.append((e, ids))
             if not per_entry and RECORDS_MAIN_MOVED == "1":
                 ids = main_moved_records(scratch, tip, e["tip"], [i for _, xs in marked for i in xs])
                 if len(ids) > RECORDS_MAIN_MOVED_MOST:  # (the Mac's: a whole set is left to CI's runners, Stage 618)
@@ -3543,6 +3585,18 @@ def conduct_once(entries, which="game"):
     if HANDED.is_set():  # (Stage 821)
         log(f"the conductor on older tools makes no new train: {', '.join(e['branch'] for e in entries)} wait for the new one")
         return []
+    entries, apart = with_tops(entries)  # (Stage 1038) a part of a train (halved, one left out): never a base alone
+    if apart:
+        with Queue() as q:
+            group = {e["branch"] for e in apart} | {x["branch"] for x in q.items if x.get("with") in {e["with"] for e in apart}}
+            group |= {e["with"] for e in apart}
+            q.items = dequeued(q.items, group)
+        for b in sorted(group):
+            outcome(b, "failed", train_hint=f"its train, carrying {', '.join(sorted(group))} queued together (make land "
+                    "WITH=), failed and was split: the group out of the queue together; fixed, make land again on each")
+        log(f"{', '.join(sorted(group))}: queued together, their train split: out of the queue together")
+        if not entries:
+            return []
     with PUSH_LOCK:  # (Stage 375) main as it is: not between another lane's push and its checkout's
         main_tip = L.out("rev-parse", L.MAIN)
     REBASED.pop(scratch_dir(0, which), None)
@@ -5450,6 +5504,8 @@ def self_tests():
     self_test_887()
     self_test_904()
     self_test_979()
+    self_test_1036()
+    self_test_1038()
     self_test_1035()
     self_test_1008()
     self_test_1003()
@@ -6634,6 +6690,14 @@ def self_test_1008():
         L.out = saved
 
 
+def self_test_1036():
+    """(Stage 1036) A branch boarded on its gate's 'records' has those experiments marked at its merge."""
+    of = {"t": ["quota", "vacuum", "vapour"], "big": [f"x{i}" for i in range(RECORDS_MAIN_MOVED_MOST + 1)]}
+    assert boarded_records("t", of=of) == ["quota", "vacuum", "vapour"]
+    assert boarded_records("t", already=["vapour"], of=of) == ["quota", "vacuum"]
+    assert boarded_records("u", of=of) == [] and boarded_records("big", of=of) == []
+
+
 def self_test_1035():
     """(Stage 1035) A branch taken out while its train rides is not landed by it; the rest queued again; all out: the
     wait for CI ends."""
@@ -6658,6 +6722,19 @@ def self_test_1035():
     finally:
         globals().update(saved)
         L.load_state = saved_state
+
+
+def self_test_1038():
+    """(Stage 1038) A stage queued with its top boards only beside it."""
+    import contextlib
+    import io
+    es = [{"branch": "stage-721", "with": "stage-783"}, {"branch": "stage-753", "with": "stage-783"},
+          {"branch": "stage-783"}, {"branch": "stage-9"}]
+    with contextlib.redirect_stdout(io.StringIO()):
+        kept, held = with_tops(es)
+        assert [e["branch"] for e in kept] == ["stage-721", "stage-753", "stage-783", "stage-9"] and not held
+        kept, held = with_tops([es[0], es[1], es[3]])
+        assert [e["branch"] for e in kept] == ["stage-9"] and [e["branch"] for e in held] == ["stage-721", "stage-753"]
 
 
 def self_test_979():

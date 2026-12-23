@@ -519,6 +519,11 @@ def gather(now, known_reader=None, pending=None, smooth_reader=None):
 		signed_requests(now), states, queued, now, claims, landed_stages())
 	import pace_daily  # (Stage 678) a long experiment dearer than its record, found by the daily hold
 	alarms += pace_daily.alarm(pace_daily.state(), lambda n: owner_said(n, claims))
+	import errors  # (Stage 1044) queued branches that hold each other
+	try:
+		alarms += errors.cycle_alarms(errors.hold_cycles(load(os.path.join(d, "queue.json"), [])), lambda b: owner_said(int(re.sub(r"\D", "", b) or 0), claims))
+	except Exception as e:  # (the other alarms are said all the same; the errors' ledger says a source it cannot read)
+		print(f"alarms: the queue's holds not read ({type(e).__name__}: {e})", file=sys.stderr)
 	return alarms, claims
 
 

@@ -1577,6 +1577,46 @@
 			}
 		},
 		{
+			"id": "thakore2021foam",
+			"type": "paper-conference",
+			"title": "High temperature stability of aqueous foams for potential application in enhanced geothermal system (EGS)",
+			"author": [
+				{
+					"family": "Thakore"
+				},
+				{
+					"family": "Ren"
+				},
+				{
+					"family": "Voytek"
+				},
+				{
+					"family": "Wang"
+				},
+				{
+					"family": "Wang"
+				},
+				{
+					"family": "Polsky"
+				}
+			],
+			"container-title": "Proceedings, 46th Workshop on Geothermal Reservoir Engineering",
+			"publisher": "Stanford University",
+			"number": "SGP-TR-218",
+			"issued": {
+				"date-parts": [
+					[
+						2021
+					]
+				]
+			},
+			"URL": "https://pangea.stanford.edu/ERE/db/GeoConf/papers/SGW/2021/Thakore.pdf",
+			"custom": {
+				"access": "open copy (Stanford's geothermal workshop papers)",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "janssen2006transport",
 			"type": "book",
 			"title": "Transport phenomena data companion",
