@@ -22,8 +22,8 @@ so which to leave out is not known beforehand; how they are run is.
 | Four at once, dealt by cost | 27 | 378 s |
 
 One run of each. The two and the four gave the same 202 files byte for byte, and the five ways above one another's. Four experiments (boyle,
-henry, siphon, syringes) differ from the records on main at f9d3bc5d5; a run one at a time (stage-779's, 51249909910) gives the same
-new digests, so it is main's records that are old, not the running side by side.
+henry, siphon, syringes) differed from the records on main at f9d3bc5d5, so those were made again on one code (51315459801): one at a
+time, four at once and one at a time again gave the same eight files. It is main's records of them that are old.
 
 Only `make verify-record` on the runners is changed; a session's own `make remote CMD='... verify {item}'` runs one at a time unless it
 gives `--together`.
