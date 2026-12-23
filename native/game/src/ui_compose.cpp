@@ -186,13 +186,17 @@ auto Ui::Impl::note_flows() -> void {
 			across.across_since = -1.0;
 		}
 		Flowing &f = flowing[v.id];
+		// (Stage 933) and seen at all: a screen that has drawn no frame yet showed none of it (a test's commands before its first
+		// frame: the cyclohexane frozen through in its tube was drawn coming from the empty tube the screen opened with)
+		const bool shown = f.framed;
+		f.framed = frames_made > 0;
 		// (Stage 666) a command run with no step (the tutorial's clock standing as a pipette draws up) changes it too, at once
 		const bool stood = f.ticks == view.ticks;
 		if (stood && v.liquid_ml == f.ml && v.condensed_ml == f.all) {
 			continue;
 		}
 		const double dt = stood ? 0.0 : seconds_of_ticks(view.ticks - f.ticks);
-		const bool on = f.ticks >= 0 && dt > 0.0, seen_before = on || (stood && f.ticks >= 0);
+		const bool on = f.ticks >= 0 && dt > 0.0 && shown, seen_before = on || (stood && f.ticks >= 0 && shown);
 		if (!stood) {
 			f.was = on ? f.rate : 0.0;
 			f.rate = on ? (v.liquid_ml - f.ml) / dt : 0.0; // (a clock set back, a load: none, until two steps have run)
