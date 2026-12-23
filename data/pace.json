@@ -36,89 +36,93 @@
 			"all_steps": 252,
 			"most_steps": 63,
 			"samples": 4,
-			"worst": 37.3,
-			"work_all": 10307834457,
+			"worst": 35.1,
+			"work_all": 10250354662,
 			"work_most": 2654767774,
 			"x100": {
 				"all_steps": 57,
 				"most_steps": 15,
 				"samples": 4,
-				"worst": 183.9,
-				"work_all": 1951034578,
-				"work_most": 522141651
+				"worst": 179.2,
+				"work_all": 1906828270,
+				"work_most": 518570497
 			}
 		},
 		"alum": {
-			"all_steps": 20041,
-			"most_steps": 234,
-			"samples": 322,
-			"worst": 13.4,
+			"all_steps": 19925,
+			"most_steps": 233,
+			"samples": 320,
+			"worst": 21.9,
+			"work_all": 378135969011,
+			"work_most": 4444188730,
 			"x100": {
-				"all_steps": 4403,
+				"all_steps": 4454,
 				"most_steps": 215,
-				"samples": 322,
-				"worst": 14.4
+				"samples": 320,
+				"worst": 22.5,
+				"work_all": 86123790476,
+				"work_most": 4327852787
 			},
 			"parts": [
 				{
 					"all_steps": 6164,
 					"most_steps": 233,
 					"samples": 96,
-					"work_all": 92269063772,
-					"work_most": 3911292653,
+					"work_all": 106645248520,
+					"work_most": 4104956553,
 					"x100": {
 						"all_steps": 1704,
 						"most_steps": 215,
 						"samples": 96,
-						"work_all": 23787122452,
-						"work_most": 3369232828
+						"work_all": 27069853244,
+						"work_most": 3533820727
 					},
-					"points": "25d2ff0cd95d09c4b6c918ae81804d40e274"
+					"points": "d67826d9177d2332ede45029ca05d8a93eb6"
 				},
 				{
 					"all_steps": 4080,
 					"most_steps": 60,
 					"samples": 68,
-					"work_all": 68519141470,
-					"work_most": 1211361596,
+					"work_all": 74396618416,
+					"work_most": 1266348793,
 					"x100": {
 						"all_steps": 736,
 						"most_steps": 16,
 						"samples": 68,
-						"work_all": 12388433321,
-						"work_most": 271119767
+						"work_all": 13404520243,
+						"work_most": 287265167
 					},
-					"points": "25d2ff0cd95d09c4b6c918ae81804d40e274"
+					"points": "d67826d9177d2332ede45029ca05d8a93eb6"
 				},
 				{
 					"all_steps": 3840,
 					"most_steps": 60,
 					"samples": 64,
-					"work_all": 62077337748,
-					"work_most": 986914795,
+					"work_all": 64466531547,
+					"work_most": 1024810368,
 					"x100": {
 						"all_steps": 634,
 						"most_steps": 10,
 						"samples": 64,
-						"work_all": 10172539767,
-						"work_most": 179380891
+						"work_all": 11341216455,
+						"work_most": 185864217
 					},
-					"points": "25d2ff0cd95d09c4b6c918ae81804d40e274"
+					"points": "d67826d9177d2332ede45029ca05d8a93eb6"
 				},
 				{
 					"all_steps": 5781,
 					"most_steps": 159,
 					"samples": 91,
-					"work_all": 127266986319,
-					"work_most": 4293472796,
+					"work_all": 131478678253,
+					"work_most": 4451034938,
 					"x100": {
 						"all_steps": 1371,
 						"most_steps": 155,
 						"samples": 91,
-						"work_all": 33092403178,
-						"work_most": 4185251895
+						"work_all": 34107801722,
+						"work_most": 4332971656
 					},
-					"points": "25d2ff0cd95d09c4b6c918ae81804d40e274"
+					"points": "d67826d9177d2332ede45029ca05d8a93eb6"
 				}
 			]
 		},
@@ -189,11 +193,12 @@
 				"most_steps": 40,
 				"samples": 17,
 				"worst": 406.3,
-				"work_all": 2685089508,
-				"work_most": 297466288
+				"work_all": 4011730693,
+				"work_most": 426015010
 			},
-			"work_all": 10572947613,
-			"work_most": 662373830
+			"work_all": 16350649116,
+			"work_most": 1030922035,
+			"work_why": "Stage 909: battery at about 1.54x, its left side two layers where one before Stage 704 (the user, 2026-12-23, inbox request 624)"
 		},
 		"beer": {
 			"all_steps": 630,
@@ -486,19 +491,19 @@
 			"work_most": 1052976803
 		},
 		"density_column": {
-			"all_steps": 724,
-			"most_steps": 76,
+			"all_steps": 704,
+			"most_steps": 66,
 			"samples": 11,
-			"worst": 48.5,
-			"work_all": 15600105693,
-			"work_most": 2014820645,
+			"worst": 111.4,
+			"work_all": 9585202549,
+			"work_most": 966598702,
 			"x100": {
-				"all_steps": 198,
-				"most_steps": 23,
+				"all_steps": 267,
+				"most_steps": 29,
 				"samples": 11,
-				"worst": 187.1,
-				"work_all": 3506890569,
-				"work_most": 468540289
+				"worst": 318.5,
+				"work_all": 2899102682,
+				"work_most": 326771754
 			}
 		},
 		"dilution": {
@@ -518,20 +523,20 @@
 			"work_most": 468073236
 		},
 		"divider": {
-			"all_steps": 351,
-			"most_steps": 153,
+			"all_steps": 372,
+			"most_steps": 174,
 			"samples": 4,
-			"worst": 57.7,
+			"worst": 141.6,
+			"work_all": 2539010348,
+			"work_most": 1087376532,
 			"x100": {
-				"all_steps": 192,
-				"most_steps": 105,
+				"all_steps": 208,
+				"most_steps": 163,
 				"samples": 4,
-				"worst": 70.8,
-				"work_all": 1934401992,
-				"work_most": 1555832057
-			},
-			"work_all": 4346560035,
-			"work_most": 2312905968
+				"worst": 166.1,
+				"work_all": 1229419895,
+				"work_most": 934436314
+			}
 		},
 		"dumas": {
 			"all_steps": 3666,
@@ -1437,31 +1442,31 @@
 					"all_steps": 2392,
 					"most_steps": 107,
 					"samples": 36,
-					"work_all": 23812519594,
+					"work_all": 23579793683,
 					"work_most": 973825472,
 					"x100": {
 						"all_steps": 653,
 						"most_steps": 84,
 						"samples": 36,
-						"work_all": 5482219551,
+						"work_all": 5395382230,
 						"work_most": 651421193
 					},
-					"points": "8e4ba77dcc2b57a8f9466e24"
+					"points": "0703ad09f1dbd11dcb21391b"
 				},
 				{
 					"all_steps": 2235,
 					"most_steps": 63,
 					"samples": 36,
-					"work_all": 21213606484,
-					"work_most": 626667745,
+					"work_all": 20716195313,
+					"work_most": 610516064,
 					"x100": {
 						"all_steps": 442,
 						"most_steps": 20,
 						"samples": 36,
-						"work_all": 3635792282,
-						"work_most": 161883182
+						"work_all": 3501877642,
+						"work_most": 154560340
 					},
-					"points": "8e4ba77dcc2b57a8f9466e24"
+					"points": "0703ad09f1dbd11dcb21391b"
 				},
 				{
 					"all_steps": 2484,
@@ -1473,10 +1478,10 @@
 						"all_steps": 546,
 						"most_steps": 33,
 						"samples": 40,
-						"work_all": 4443544568,
+						"work_all": 4433163964,
 						"work_most": 255873939
 					},
-					"points": "8e4ba77dcc2b57a8f9466e24"
+					"points": "0703ad09f1dbd11dcb21391b"
 				}
 			]
 		},
