@@ -8,6 +8,7 @@
 tier="$2"; [ "${GATE_TIER:-}" = commit ] && tier=commit
 case "$2" in
 full) export GATE_LEVEL=merge ;;
+every) export GATE_LEVEL=merge GATE_SPARSE=1 LAB_SPARSE=1 GATE_LIMIT_MAX_S=5400; tier=full ;;  # (Stage 995, samples.yml)
 *) export GATE_LEVEL=commit ;;
 esac
 LIMITS=""

@@ -67,6 +67,7 @@ LOCAL = os.environ.get("VERIFY_LOCAL", "0") == "1"   # (Stage 210) the loop on t
 BANNER_S = int(os.environ.get("VERIFY_BANNER_S", "120"))
 CI_WORKFLOWS = (("main.yml", "main's gate after a land"), ("verify-main.yml", "main's sanitizers"),
                 ("platforms.yml", "main on Windows, Linux and the web"),  # (Stage 893)
+                ("samples.yml", "the sampled tests at every sample"),  # (Stage 995: once a day)
                 ("smooth.yml", "what changes at once on the bench, SM1"))  # (Stage 545: once a day; tools/smooth_record.py)
 
 
