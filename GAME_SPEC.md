@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1009.6 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1009.7 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -9880,7 +9880,14 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
   never sped up); each vessel's rates move to the frame's over 0.1 s, so nothing heard changes at once (SM1's rule for
   the picture); paused, the sound glides to silence as the picture stands.
 - **Placed by the bench**: each vessel panned by its footprint's middle, the bench's left end to its right, at equal
-  power. The listener 0.5 m from the bench; 0.1 Pa written as full scale at full volume.
+  power. The listener 0.5 m from the bench; 0.1 Pa written as full scale at full volume. (Stage 948) On the screen,
+  heard by two ears instead (below).
+- **Two ears at the cursor** (Stage 948, `docs/TDD_948_TWO_EARS.md`): the listener stands in the room 2 m in front of the
+  bench, at the cursor's place across it and its height (the bench's middle while the cursor is off it), its ears
+  0.15 m apart. Each source (a vessel by its footprint's middle; a burner under a vessel by that vessel's) is heard by
+  each ear at its own distance (pressure as 0.5 m over it), late by its distance over the speed of sound, the far ear
+  shadowed by a sphere's head (Brown and Duda); the room's reverberation 0.6 s behind it all. Moving the cursor moves
+  the ears, gliding, never a step; nothing sounding, the room dies to exact silence (AU1).
 - **The player's volume and mute**: one volume (chem-settings/1 `volume`, 0 to 1, default 0.5; its gain the square)
   stepped a tenth by the settings' − and +, and mute (`mute`; the settings' button, or **M** on the keyboard), both
   kept between runs; the gain moves to them over 0.03 s.
