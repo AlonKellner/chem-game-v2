@@ -100,6 +100,8 @@ const Data &data() {
 			o.bunsen.soot_drift = b.at("soot_drift").get<double>();
 			o.bunsen.soot_burns = { b.at("soot_burns").at("rate").get<double>(), b.at("soot_burns").at("kj_mol").get<double>() * 1e3, b.at("soot_burns").at("m2_g").get<double>() * 1e3 };
 			o.bunsen.fall = b.at("fall").get<double>();
+			o.bunsen.planck_h2o = b.at("planck_mean").at("h2o").get<std::array<double, 6>>();
+			o.bunsen.planck_co2 = b.at("planck_mean").at("co2").get<std::array<double, 6>>();
 			o.bunsen.gap = b.at("gap_mm").get<double>() * 1e-3;
 			o.bunsen.zone_mol = b.at("zone_mol").get<double>();
 			o.bunsen.main_mol = b.at("main_mol").get<double>();
@@ -658,6 +660,42 @@ double stagnation_w_m2_k(const Flame &f, double wall_k) {
 	return bunsen().over_laminar * spirit().sibulkin * std::sqrt(f.speed / f.across * rho * mu) * chem::portable::pow(a.pr, -0.6) * cp;
 }
 
+double absorbs_per_m(const chem::SpeciesTable &t, const chem::SpeciesId &fuel, double air_per_mol, double kelvin) {
+	if (!(kelvin > 0.0) || !(air_per_mol >= 0.0)) {
+		return 0.0;
+	}
+	const auto count = [&](const char *symbol) {
+		for (int e = 0; e < t.element_count(); ++e) {
+			if (t.element(e).symbol == symbol) {
+				return static_cast<double>(t.species(fuel).atoms[static_cast<size_t>(e)]);
+			}
+		}
+		return 0.0;
+	};
+	const auto fit = [&](const std::array<double, 6> &c) {
+		const double x = 1000.0 / kelvin;
+		double sum = 0.0, power = 1.0;
+		for (const double k : c) {
+			sum += k * power;
+			power *= x;
+		}
+		return std::max(sum, 0.0);
+	};
+	const double gas = 1.0 + air_per_mol; // mol burnt gas a mol of its fuel (as many mol burnt as came)
+	return fit(bunsen().planck_co2) * count("C") / gas + fit(bunsen().planck_h2o) * 0.5 * count("H") / gas; // (atm: its share of one)
+}
+
+double glow_w_m2_k(const Flame &f, double wall_k) {
+	if (!(f.absorbs > 0.0) || !(f.across > 0.0) || !(f.kelvin > wall_k) || !(wall_k > 0.0)) {
+		return 0.0;
+	}
+	constexpr double SIGMA = 5.670374419e-8;
+	const double t2 = f.kelvin * f.kelvin, w2 = wall_k * wall_k;
+	return std::min(f.absorbs * f.across, 1.0) * SIGMA * (t2 + w2) * (f.kelvin + wall_k); // (T^4 - T_w^4) / (T - T_w)
+}
+
+double meets_w_m2_k(const Flame &f, double wall_k) { return stagnation_w_m2_k(f, wall_k) + glow_w_m2_k(f, wall_k); }
+
 namespace {
 // a wall's rings added as they are met, from the middle of its base out and up: the area each is worth
 struct Reach {
@@ -704,7 +742,7 @@ double reached_m2(const Flame &f, double radius_m, double height_m) {
 }
 
 double taken_share(const Flame &f, double reached, double wall_k) {
-	return f.carries_w_k > 0.0 ? 1.0 - chem::portable::exp(-stagnation_w_m2_k(f, wall_k) * reached / f.carries_w_k) : 0.0;
+	return f.carries_w_k > 0.0 ? 1.0 - chem::portable::exp(-meets_w_m2_k(f, wall_k) * reached / f.carries_w_k) : 0.0;
 }
 
 double soot_drift_m_s(double kelvin, double k_per_m) { return bunsen().soot_drift * walls::air_at(kelvin).nu * k_per_m / kelvin; }
@@ -763,7 +801,7 @@ std::vector<double> soot_laid(const Flame &f, const glass::Vessel &g, const std:
 
 std::vector<double> taken_by(const Flame &f, const glass::Vessel &g, const std::vector<double> &tops, double wall_k) {
 	std::vector<double> share(tops.size() + 1, 0.0);
-	const double coefficient = stagnation_w_m2_k(f, wall_k);
+	const double coefficient = meets_w_m2_k(f, wall_k);
 	if (!(f.across > 0.0) || !(f.carries_w_k > 0.0) || !(coefficient > 0.0)) {
 		share[0] = 1.0;
 		return share;

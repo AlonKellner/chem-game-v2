@@ -249,7 +249,8 @@ auto Lab::Impl::set_burner(Item &x) -> void {
 		lay_soot(x, nullptr);
 		return;
 	}
-	const flame::Flame f = flame::burnt(b, gas, j_mol, in_barrel ? 0.0 : shimmer::bunsen_light(x.air_open()), air_k, b.gap);
+	flame::Flame f = flame::burnt(b, gas, j_mol, in_barrel ? 0.0 : shimmer::bunsen_light(x.air_open()), air_k, b.gap);
+	f.absorbs = in_barrel ? 0.0 : flame::absorbs_per_m(table(), fuel_of(x), b.air_per_mol, f.kelvin); // (Stage 946: its glow on what it meets)
 	const double light = f.radiant * f.released_w / (f.kelvin - room_k);
 	// (Stage 531: burning at its jet, what its barrel leaves of its burnt gas's heat is at its mouth, none of its light;
 	// the barrel's share goes to the room's air with its plume's)
