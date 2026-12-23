@@ -797,7 +797,7 @@ int pace(int argc, char **argv) {
 		int64_t next = start + static_cast<int64_t>(EVERY_S * lab::TICKS_PER_SECOND);
 		bool part_ended = false;
 		while (ui->tutorial()->view().step == step && ui->tutorial()->view().state == lab::TutorialView::Running) {
-			if (step == end_step && ui->lab().ticks() == end_ticks) {
+			if (step == end_step && ui->lab().ticks() >= end_ticks) { // (Stage 783) at or past it: a build whose steps differ (753's gas layers) ends there too, as --split counts
 				part_ended = true; // (Stage 299) a part's end, in this step's wait (the run first stands there)
 				break;
 			}
