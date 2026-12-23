@@ -1,5 +1,6 @@
 // outlets, shapes, baths, heights, walls, facings, contacts, exchanges, drains, columns (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
+#include "chem/builtin_ids.hpp"
 #include "chem/math.hpp"
 #include "kinds.hpp"
 #include "lab/reasons.hpp"

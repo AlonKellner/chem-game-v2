@@ -9,6 +9,7 @@
 #include "lab/rivulet.hpp"
 #include "lab/surface.hpp"
 #include "lab/shimmer.hpp"
+#include "chem/builtin_ids.hpp"
 #include "chem/math.hpp"
 
 #include <numeric>

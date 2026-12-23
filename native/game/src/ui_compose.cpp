@@ -11,6 +11,7 @@
 #include <cstdlib>
 #include <algorithm>
 #include <deque>
+#include <numeric>
 #include <cstring>
 #include <mutex>
 #include <set>
@@ -1630,9 +1631,10 @@ auto Ui::Impl::compose() -> void {
 		bodies[k].y1 = y1;
 	};
 	// (Stage 313, GAME_SPEC §12.5 A flame's fields) a lit burner's flame: its field at its parameter (made again only
-	// where that moved), as up to three bodies over its box that share it: its inner cone and its mantle by their
-	// emitters, its soot by heat (Kirchhoff's: it darkens what is behind it as it glows); its hot gas the mantle's
-	// long-wave, its soot the soot's. Each channel at its look's light. Its mantle's body is the one returned.
+	// where that moved), as one body over its box (Stage 648: its channels its parts, up to three, where they were each a
+	// body): its inner cone and its mantle by their emitters, its soot by heat (Kirchhoff's: it darkens what is behind it
+	// as it glows); its hot gas the mantle's long-wave, its soot the soot's. Each channel at its look's light. Its body,
+	// its mantle's, is the one returned.
 	// (Stage 320, GAME_SPEC §12.5 "Under a floor") under what stands over it, its field at that gap, its box's top there
 	// (Stage 588, SM1) a flame as drawn: its level and its light brought toward the lab's by the lab's time since; first
 	// seen, as the lab has it. Out, it shrinks as it fades; lit, it grows from the least as it comes
@@ -1661,15 +1663,16 @@ auto Ui::Impl::compose() -> void {
 		f.level = f.level < toward ? std::min(toward, f.level + d) : std::max(toward, f.level - d);
 		return f;
 	};
-	const auto flame_bodies = [&](const std::string &who, const ItemView &v, const Rect &r, bool in_hand, double gap, double over_m, int over, double fade = 1.0) -> size_t {
+	const auto flame_bodies = [&](const std::string &who, const ItemView &v, const Rect &r, bool in_hand, double gap, double over_m, int over, int under, double fade = 1.0) -> size_t {
 		const flame_field::Look &look = flame_field::look(flame_kind(v));
 		FlameField &held = flame_fields[v.id];
 		const flame_field::Point param = flame_param(v);
-		if (!(held.param == param) || held.gap != gap || held.hash == 0) {
+		if (!(held.param == param) || held.gap != gap || held.over != under || held.hash == 0) {
 			const flame_field::Kind *k = flame_field::kind(flame_kind(v));
-			held.field = k != nullptr ? flame_field::at(*k, param, gap) : flame_field::Field{};
+			held.field = k != nullptr ? flame_field::at(*k, param, gap, under) : flame_field::Field{}; // (Stage 648: under what stands over it)
 			held.param = param;
 			held.gap = gap;
+			held.over = under;
 			uint64_t h = 1469598103934665603ULL ^ static_cast<uint64_t>(v.spirit);
 			const auto mix = [&h](double x) {
 				unsigned char bits[sizeof x];
@@ -1680,6 +1683,9 @@ auto Ui::Impl::compose() -> void {
 			};
 			mix(param.gas);
 			mix(gap);
+			if (under == flame_field::CRUCIBLE) { // (Stage 648; a gauze's as before)
+				mix(1.0);
+			}
 			if (param.air != param.gas) { // (Stage 523)
 				mix(param.air);
 			}
@@ -1690,36 +1696,53 @@ auto Ui::Impl::compose() -> void {
 			}
 		}
 		const flame_field::Blend blend = flame_field::blend(flame_kind(v), param); // (Stage 498) what its blue is made of
-		const Rect box = flame_rect(r, v, gap);
+		const Rect box = flame_rect(r, v, gap, under);
 		const double px_m = flame_px_m(r, v), kelvin = v.flame_c + 273.15;
-		const auto body = [&](const char *role, int channel, int lwir, const char *row) {
+		// (Stage 648, GAME_SPEC §12.5 A flame's fields; the inbox, q359 A) its channels, each at its look's light: its mantle
+		// the body's own, its soot and its inner cone its parts (one body, one layer of a pixel's path whatever overlaps it)
+		const auto part = [&](int channel, int lwir, const char *row) {
+			OpticsBody::FieldPart p;
 			const double light = blend.light[static_cast<size_t>(channel)] * px_m * fade; // (Stage 588: as it comes and goes)
-			const size_t k = thing(who, role, OpticsBody::Cone, box, 0.0f, nullptr, channel == flame_field::SOOT ? nullptr : look.emitter[static_cast<size_t>(channel)], in_hand);
-			OpticsBody &b = bodies[k];
+			p.channel = channel;
+			p.lwir = lwir;
+			p.scale = light;
+			p.light = channel == flame_field::SOOT ? nullptr : look.emitter[static_cast<size_t>(channel)];
+			p.thermal = channel == flame_field::SOOT ? look.emitter[static_cast<size_t>(channel)] : nullptr;
+			if (blend.to[static_cast<size_t>(channel)] != nullptr && blend.toward[static_cast<size_t>(channel)] > 0.0) { // (Stage 498)
+				p.light_to = blend.to[static_cast<size_t>(channel)];
+				p.toward = static_cast<double>(blend.toward[static_cast<size_t>(channel)]);
+			}
+			p.lwir_row = row;
+			p.lwir_factor = lwir >= 0 && light > 0.0 ? look.light[static_cast<size_t>(lwir)] * px_m / light : 1.0;
+			return p;
+		};
+		const OpticsBody::FieldPart own = part(flame_field::MANTLE, flame_field::HOT, "flame_blue");
+		const size_t mantle = thing(who, "flame", OpticsBody::Cone, box, 0.0f, nullptr, own.light, in_hand);
+		{
+			OpticsBody &b = bodies[mantle];
 			b.kelvin = kelvin; // its flame's temperature (Stage 46)
 			b.field = &held.field.grid;
 			b.field_hash = held.hash;
-			b.field_channel = channel;
-			b.field_lwir = lwir;
-			b.field_scale = light;
-			if (blend.to[static_cast<size_t>(channel)] != nullptr && blend.toward[static_cast<size_t>(channel)] > 0.0) { // (Stage 498)
-				b.light_to = blend.to[static_cast<size_t>(channel)];
-				b.toward = static_cast<decltype(b.toward)>(blend.toward[static_cast<size_t>(channel)]);
-			}
-			b.field_lwir_row = row;
-			b.field_lwir_factor = lwir >= 0 && light > 0.0 ? look.light[static_cast<size_t>(lwir)] * px_m / light : 1.0;
+			b.field_channel = own.channel;
+			b.field_lwir = own.lwir;
+			b.field_scale = own.scale;
+			b.light_to = own.light_to;
+			b.toward = own.toward;
+			b.field_lwir_row = own.lwir_row;
+			b.field_lwir_factor = own.lwir_factor;
 			// (Stage 314, GAME_SPEC §12.5 "A flame moves") its cycle, and each channel's luminance a unit of its column
 			b.field_wave = held.moving ? &held.field.wave : nullptr;
 			b.field_hz = flame_field::flicker_hz(flame_kind(v));
 			b.field_x = blend.xyz[0]; // (Stage 498: and its hue)
 			b.field_weights = blend.xyz[1];
 			b.field_z = blend.xyz[2];
-			if (channel == flame_field::SOOT) {
-				b.thermal = look.emitter[static_cast<size_t>(channel)];
+			if (held.field.total(flame_field::SOOT) > 0.0) {
+				b.field_parts[static_cast<size_t>(b.field_part_count++)] = part(flame_field::SOOT, flame_field::SOOT, "flame_soot");
 			}
-			return k;
-		};
-		const size_t mantle = body("flame", flame_field::MANTLE, flame_field::HOT, "flame_blue");
+			if (look.light[flame_field::INNER] > 0.0 && held.field.total(flame_field::INNER) > 0.0) {
+				b.field_parts[static_cast<size_t>(b.field_part_count++)] = part(flame_field::INNER, -1, nullptr);
+			}
+		}
 		{
 			// (Stage 319, GAME_SPEC §12.5 Heat shimmer) what its shimmer is drawn by, on its first body: the heat its gas
 			// carries to the room's air (a spirit burner's the lab's account; a Bunsen's its gas burnt, less its light and
@@ -1741,12 +1764,6 @@ auto Ui::Impl::compose() -> void {
 			if (gap > 0.0 && over >= 0) {
 				flame_heats.push_back(FlameHeat{ mantle, over, heat, &held.field, &look }); // (Stage 616: merged below, where its vessel's rises)
 			}
-		}
-		if (held.field.total(flame_field::SOOT) > 0.0) {
-			body("flame_soot", flame_field::SOOT, flame_field::SOOT, "flame_soot");
-		}
-		if (look.light[flame_field::INNER] > 0.0 && held.field.total(flame_field::INNER) > 0.0) {
-			body("flame_inner", flame_field::INNER, -1, nullptr);
 		}
 		return mantle;
 	};
@@ -2236,7 +2253,7 @@ auto Ui::Impl::compose() -> void {
 			} else if (const FlameShown &f = flame_shown(who, v, v.lit); f.on > 0.0) {
 				ItemView drawn_as = v.lit ? v : f.lit; // (Stage 588: as it is drawn, coming or going: going out, as it last burned)
 				drawn_as.burning = f.level;
-				flame_bodies(who, drawn_as, r, in_hand, flame_gap_m(i, &drawn_as), flame_over_m(i, &drawn_as), flame_floor_item(i, &drawn_as), f.on); // (Stage 313) its field's (Stage 320: under its floor)
+				flame_bodies(who, drawn_as, r, in_hand, flame_gap_m(i, &drawn_as), flame_over_m(i, &drawn_as), flame_floor_item(i, &drawn_as), flame_over(i, &drawn_as), f.on); // (Stage 313) its field's (Stage 320: under its floor)
 			}
 		} else if (v.kind == "burner") {
 			if (v.make == "cartridge") {
@@ -2266,7 +2283,7 @@ auto Ui::Impl::compose() -> void {
 				// its metals glow in)
 				ItemView drawn_as = v.flame_shows() ? v : f.lit; // (Stage 588: as it is drawn, coming or going: going out, as it last burned)
 				drawn_as.valve = f.level;
-				const size_t k = flame_bodies(who, drawn_as, r, in_hand, flame_gap_m(i, &drawn_as), flame_over_m(i, &drawn_as), flame_floor_item(i, &drawn_as), f.on);
+				const size_t k = flame_bodies(who, drawn_as, r, in_hand, flame_gap_m(i, &drawn_as), flame_over_m(i, &drawn_as), flame_floor_item(i, &drawn_as), flame_over(i, &drawn_as), f.on);
 				if (!v.flame_load.empty()) {
 					// (Stage 82) the metals in it: their light, from their amounts to 5 % (a flame's pixels keep their history
 					// while what fades in it moves by less)
@@ -2364,7 +2381,31 @@ auto Ui::Impl::compose() -> void {
 		}
 		rotor_drawn[static_cast<size_t>(i)] = 1;
 	}
-	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
+	// (Stage 945) a black card's body before every other's: a layer's flat things are met in the order given, and what
+	// stands before it is given after (the one in hand too, apart from the rest, so behind the tubes it carries)
+	const auto add_apart = [&]() {
+		const size_t first = bodies.size();
+		add(drag, taken(drawn(drag)), hand_has(drag));
+		for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
+			if (i != drag && !hidden(i) && stops_held(i)) {
+				add(i, landed(i, drawn(i)), hand_has(drag));
+			}
+		}
+		for (size_t k = first; k < bodies.size(); ++k) {
+			bodies[k].carried = hand_has(drag);
+			bodies[k].depth += bodies[k].layer == 1 ? behind_hand(drag) : 0.0f;
+			bodies[k].on_its_way = true;
+			bodies[k].axis_off = axis_off(drag);
+		}
+	};
+	const bool drag_backs = drag_apart && view.items[static_cast<size_t>(drag)].kind == "black_card";
+	std::vector<int> order(view.items.size());
+	std::iota(order.begin(), order.end(), 0);
+	std::stable_partition(order.begin(), order.end(), [&](int i) { return view.items[static_cast<size_t>(i)].kind == "black_card"; });
+	if (drag_backs) {
+		add_apart();
+	}
+	for (const int i : order) {
 		Rect rotor_at;
 		bool rotor_hand = false;
 		if (rotor_drawn[static_cast<size_t>(i)] != 0) {
@@ -2459,20 +2500,8 @@ auto Ui::Impl::compose() -> void {
 			bodies[b].hidden |= PANEL_BIT;
 		}
 	}
-	if (drag_apart) {
-		const size_t first = bodies.size();
-		add(drag, taken(drawn(drag)), hand_has(drag));
-		for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
-			if (i != drag && !hidden(i) && stops_held(i)) {
-				add(i, landed(i, drawn(i)), hand_has(drag));
-			}
-		}
-		for (size_t k = first; k < bodies.size(); ++k) {
-			bodies[k].carried = hand_has(drag);
-			bodies[k].depth += bodies[k].layer == 1 ? behind_hand(drag) : 0.0f;
-			bodies[k].on_its_way = true;
-			bodies[k].axis_off = axis_off(drag);
-		}
+	if (drag_apart && !drag_backs) {
+		add_apart();
 	}
 	// (Stage 616, GAME_SPEC §12.5 Heat shimmer; TDD 380's open item) a flame under a vessel whose outside rises as a plume:
 	// its gas passes up the vessel's sides and over its top into the vessel's own, one plume of their summed heat from
