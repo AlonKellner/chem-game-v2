@@ -680,6 +680,59 @@ def cancel_landed(sha, runs=None, inside=None, cancel=None):
     return gone
 
 
+CACHE_KEPT_S = 3600  # (Stage 1007) an older cache stays this long beside its successor: a job may be reading it
+
+
+def caches_spent(caches, now):
+    """(Stage 1007) Of main's compiler CACHES (GitHub's rows) those a newer one of the same kind replaced CACHE_KEPT_S ago
+    or more: a restore takes a kind's newest, so they are read no more. GitHub keeps 10 GB a repository and drops what was
+    read longest ago: 3.2 GB of these were kept on 2026-12-23, and Windows', read every six hours, was not."""
+    kinds = {}
+    for c in caches:
+        m = re.fullmatch(r"(ccache(?:-[a-z]+)+)-[0-9a-f].*", c.get("key") or "")
+        if m and c.get("ref") == "refs/heads/main":
+            kinds.setdefault(m.group(1), []).append(c)
+    out = []
+    for rows in kinds.values():
+        rows.sort(key=lambda c: c["created_at"], reverse=True)
+        made = iso_s(rows[0]["created_at"][:19] + "Z")  # (a cache's time has fractions)
+        out += rows[1:] if now - made >= CACHE_KEPT_S else rows[2:]
+    return out
+
+
+def caches_trim(now=None, caches=None, delete=None):
+    """(Stage 1007) caches_spent's, deleted (main.yml, after a land)."""
+    if caches is None:
+        caches = json.loads(gh("api", f"repos/{repo()}/actions/caches?per_page=100&key=ccache-&ref=refs/heads/main")).get("actions_caches", [])
+    delete = delete or (lambda id_: gh("api", "-X", "DELETE", f"repos/{repo()}/actions/caches/{id_}"))
+    gone = []
+    for c in caches_spent(caches, now or time.time()):
+        try:
+            delete(c["id"])
+            gone.append(c["key"])
+        except Exception as e:  # (gone meanwhile)
+            print(f"ci: cache {c['key']} not deleted ({str(e)[:120]})", file=sys.stderr)
+    print(f"ci: caches-trim: {len(gone)} replaced by a newer: {', '.join(gone) or 'none'}")
+    return gone
+
+
+def self_test_1007():
+    """(Stage 1007) The older caches of a kind go once the newest has stood an hour; kinds apart, main's alone."""
+    row = lambda id_, key, at, ref="refs/heads/main": {"id": id_, "key": key, "created_at": f"2026-12-23T{at}:52.644405Z", "ref": ref}
+    rows = [row(1, "ccache-linux-20261223-3", "12:00"), row(2, "ccache-linux-20261223-4", "16:20"),
+            row(3, "ccache-ext-linux-20261223-4", "16:34"), row(4, "ccache-windows-51371895609-1", "17:25"),
+            row(5, "ccache-windows-51300000000-1", "09:44"), row(6, "ccache-windows-51200000000-1", "03:44"),
+            row(7, "ccache-linux-20261223-2", "08:00", "refs/heads/x"), row(8, "gate-state-core-full-1-1", "01:00")]
+    now = iso_s("2026-12-23T18:00:00Z")
+    # (Windows' newest is 35 min old: the one before it is kept yet, the third not)
+    assert sorted(c["id"] for c in caches_spent(rows, now)) == [1, 6], caches_spent(rows, now)
+    import contextlib
+    import io
+    asked = []
+    with contextlib.redirect_stdout(io.StringIO()):
+        assert caches_trim(now, rows, asked.append) == ["ccache-linux-20261223-3", "ccache-windows-51200000000-1"] and asked == [1, 6]
+
+
 def main_red(runs=None, jobs=None):
     """(Stage 393) Whether main is red by verify-main: its newest run that judged main (its verdict job passed or
     failed; a run of `decide` alone, a cancelled one, judge nothing) failed. (red, run's id or None)."""
@@ -1178,10 +1231,12 @@ def self_test():
     self_test_391()
     self_test_893()
     self_test_857()
+    self_test_1007()
     self_test_642()
     self_test_393()
     self_test_486()
     self_test_543()
+    self_test_996()
     self_test_626()
     self_test_1010()
     print("ci: self-test ok")
@@ -1923,7 +1978,62 @@ def objects_wanted(ref, tree, stages=()):
     return out + [(f"objects-{tree}-stage-{n}", 1) for n in stages]
 
 
-def objects_take(ref, sha, tree, cache, lookup=None, fetch=None, own=None, now=time.time):
+OBJECT_LOOKED = 30  # (Stage 996) the trains' newest builds the nearest are chosen of
+
+
+def sources_weight(files):
+    """(Stage 996) What compiling anew for FILES may cost, as a number: a header, or the species' lists every source of
+    them is made from, as twenty sources."""
+    return sum(20 if f.endswith((".hpp", ".h", ".inc")) or f in ("data/species.json", "data/reactions.json") else 1
+               for f, _ in files if f.startswith("native/") or f.endswith(".json"))
+
+
+def nearest_builds(mine, trees, most):
+    """(Stage 996) Of TREES ([(run, {(file, blob)} or None)], the newest first) the MOST a build of the files MINE takes the
+    objects of: the one most like it, then each time the one that holds most of what those taken do not; the newer of two
+    alike. The two newest were taken: on 2026-12-23 a train built for 25 minutes beside its own twin's objects, two files
+    apart, a tooling train's newer by minutes."""
+    known, taken, left = [(k, run, t) for k, (run, t) in enumerate(trees) if t], [], set(mine)
+    while known and len(taken) < most:
+        best = min(known, key=lambda c: (sources_weight(left - c[2]), sources_weight(mine ^ c[2]), c[0]))
+        known.remove(best)
+        taken.append(best[1])
+        left -= best[2]
+    return taken + [run for run, t in trees if run not in taken][:most - len(taken)]
+
+
+def trees_of(shas, url=None):
+    """(Stage 996) {sha: {(file, blob)}} of native/ and data/ at each of SHAS, their file lists alone fetched (no contents)
+    into a repository of its own, thrown away; one that cannot be had is left out."""
+    import tempfile
+    url = url or f"https://github.com/{os.environ.get('GITHUB_REPOSITORY') or repo()}"
+    out = {}
+    with tempfile.TemporaryDirectory() as d:
+        def git(*args):
+            return subprocess.run(["git", "-C", d, *args], capture_output=True, text=True, timeout=60,
+                                  env=dict(os.environ, GIT_TERMINAL_PROMPT="0"))
+        try:
+            git("init", "-q", "--bare", ".")
+            get = ("fetch", "-q", "--depth=1", "--filter=blob:none", url)
+            if git(*get, *shas).returncode != 0:  # (one gone refuses them all)
+                for sha in shas:
+                    git(*get, sha)
+            for sha in shas:
+                got = git("ls-tree", "-r", sha, "native", "data")
+                if got.returncode == 0:
+                    out[sha] = {(line.split("\t", 1)[1], line.split()[2]) for line in got.stdout.splitlines()}
+        except (OSError, subprocess.TimeoutExpired) as e:
+            print(f"ci: objects-take: the builds' files not read ({str(e)[:120]})", flush=True)
+    return out
+
+
+def tree_here():
+    """(Stage 996) {(file, blob)} of native/ and data/ as checked out (a branch's merge with main too: the index)."""
+    got = subprocess.run(["git", "ls-files", "-s", "native", "data"], cwd=ROOT, capture_output=True, text=True)
+    return {(line.split("\t", 1)[1], line.split()[1]) for line in got.stdout.splitlines()}
+
+
+def objects_take(ref, sha, tree, cache, lookup=None, fetch=None, own=None, now=time.time, trees=None, here=None):
     """The wanted builds' objects put into the compiler cache CACHE: [(name, run)]. An object is keyed by all it is
     compiled of, so another build's is right or not used. Whatever cannot be had is left: the build compiles it."""
     import tarfile
@@ -1953,11 +2063,11 @@ def objects_take(ref, sha, tree, cache, lookup=None, fetch=None, own=None, now=t
     picked = []
     for name, most in objects_wanted(ref, tree, stages):
         try:
-            had = lookup(f"repos/{r}/actions/artifacts?name={name}&per_page=10").get("artifacts") or []
+            had = lookup(f"repos/{r}/actions/artifacts?name={name}&per_page={OBJECT_LOOKED}").get("artifacts") or []
         except Offline as e:
             print(f"ci: objects-take: {name}: not asked ({e})", flush=True)
             continue
-        runs = []
+        runs, at = [], {}
         for a in sorted(had, key=lambda a: a.get("created_at") or "", reverse=True):
             w = a.get("workflow_run") or {}
             if a.get("expired") or not w.get("id") or str(w["id"]) == own or w["id"] in runs:
@@ -1965,6 +2075,10 @@ def objects_take(ref, sha, tree, cache, lookup=None, fetch=None, own=None, now=t
             if w.get("head_repository_id") != w.get("repository_id"):  # (a fork's run: none of ours)
                 continue
             runs.append(w["id"])
+            at[w["id"]] = w.get("head_sha") or ""
+        if len(runs) > most and all(at.values()):  # (Stage 996)
+            files = (trees or trees_of)([at[run] for run in runs])
+            runs = nearest_builds((here or tree_here)(), [(run, files.get(at[run])) for run in runs], most)
         picked += [(name, run) for run in runs[:most]]
     taken = []
     with tempfile.TemporaryDirectory() as tmp:
@@ -2042,9 +2156,9 @@ def self_test_543():
                 open(path, "w").write(text)
                 os.utime(path, (at, at))
             api = {"compare/main...s": {"commits": [{"commit": {"message": "Merge Stage 7: x"}}]},
-                   "artifacts?name=objects-core-train&per_page=10": {"artifacts": [
+                   "artifacts?name=objects-core-train&per_page=30": {"artifacts": [
                        mark(1, "1"), mark(2, "2"), mark(3, "3"), mark(4, "4", expired=True), mark(5, "5", repo=2), mark(9, "9")]},
-                   "artifacts?name=objects-core-stage-7&per_page=10": {"artifacts": [mark(6, "1")]}}
+                   "artifacts?name=objects-core-stage-7&per_page=30": {"artifacts": [mark(6, "1")]}}
 
             def lookup(path):
                 return next(v for k, v in api.items() if path.endswith(k))
@@ -2080,6 +2194,39 @@ def self_test_543():
             os.environ.pop("GITHUB_REPOSITORY")
         else:
             os.environ["GITHUB_REPOSITORY"] = saved
+
+
+def self_test_996():
+    """(Stage 996) The builds nearest to what is built give their objects, not the newest; files read by commit."""
+    import tempfile
+    f = lambda **k: {(n.replace("__", "/").replace("_", "."), v) for n, v in k.items()}
+    mine = f(native__a_cpp="1", native__b_cpp="1", native__h_hpp="1", data__x_json="1")
+    other = f(native__a_cpp="1", native__b_cpp="1", native__h_hpp="2", data__x_json="1")   # (a header apart)
+    near = f(native__a_cpp="2", native__b_cpp="1", native__h_hpp="1", data__x_json="1")    # (a source apart)
+    far = f(native__a_cpp="1", native__b_cpp="9", native__h_hpp="3", data__x_json="9")
+    assert nearest_builds(mine, [(3, other), (2, far), (1, near)], 1) == [1]
+    # the second the one with what the first has not (a.cpp), the newer of two that have it as well as each other
+    assert nearest_builds(mine, [(5, far), (4, other), (3, other), (1, near)], 2) == [1, 4]
+    assert nearest_builds(mine, [(5, far), (4, mine), (3, mine)], 1) == [4]
+    assert nearest_builds(mine, [(5, None), (4, None), (3, near)], 2) == [3, 5]  # (not read: the newest)
+    assert nearest_builds(mine, [(5, None), (4, None), (3, None)], 2) == [5, 4]
+    with tempfile.TemporaryDirectory() as d:
+        git = lambda *a: subprocess.run(["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@t", *a], capture_output=True,
+                                        text=True, check=True).stdout.strip()
+        git("init", "-q", ".")
+        git("config", "uploadpack.allowAnySHA1InWant", "true")
+        shas = []
+        for text in ("one", "two"):
+            for p in ("native/a.cpp", "data/x.json", "docs/n.md"):
+                os.makedirs(os.path.join(d, os.path.dirname(p)), exist_ok=True)
+                open(os.path.join(d, p), "w").write(text if p != "data/x.json" else "same")
+            git("add", "-A")
+            git("commit", "-qm", text)
+            shas.append(git("rev-parse", "HEAD"))
+        got = trees_of([shas[0], "0" * 40, shas[1]], url="file://" + d)
+        assert sorted(got) == sorted(shas), got  # (one that is gone leaves the others)
+        assert {n for n, _ in got[shas[0]] ^ got[shas[1]]} == {"native/a.cpp"}, got
+    assert any(n == "native/CMakeLists.txt" for n, _ in tree_here())
 
 
 def self_test_682():
@@ -2968,6 +3115,9 @@ def main(argv):
             return 0
         if argv[0] == "cancel-landed" and len(argv) == 2:
             cancel_landed(argv[1])
+            return 0
+        if argv[0] == "caches-trim" and len(argv) == 1:
+            caches_trim()
             return 0
         if argv[0] == "main-red" and len(argv) == 1:
             red, run = main_red()
