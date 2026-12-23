@@ -147,6 +147,12 @@ completion)
 	exits 0 "$bin" completion zsh; ! command -v zsh > /dev/null || zsh -n "$out/stdout" || no "completion zsh does not parse"
 	exits 0 "$bin" completion fish; grep -q "^complete -c chemsim -n '__fish_seen_subcommand_from run' -l bench -r$" "$out/stdout" || no "completion fish"
 	exits 2 "$bin" completion; exits 2 "$bin" completion tcsh ;;
+man)
+	# (Stage 739, T-HEAD-6) the manual from the help's own table: every verb in it; roff that mandoc reads clean
+	exits 0 "$bin" help --man; head -1 "$out/stdout" | grep -q '^\.TH CHEMSIM 1' || no "help --man: no .TH"
+	cp "$out/stdout" "$out/chemsim.1"
+	for v in $("$bin" help | sed -n 's/^  \([a-z]*\) .*/\1/p'); do grep -q "^\.B chemsim $v" "$out/chemsim.1" || no "the manual has no $v"; done
+	! command -v mandoc > /dev/null || mandoc -T lint -W error "$out/chemsim.1" || no "mandoc finds errors in the manual" ;;
 resume)
 	# (Stage 717) a lab saved and gone on with is the lab that never stopped: run --from and step against one run
 	exits 0 "$bin" -q run "$here/short.json" --save "$out/whole.json" --digest; whole=$(cat "$out/stdout")
