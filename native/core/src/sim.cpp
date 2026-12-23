@@ -3603,7 +3603,20 @@ bool Simulation::project(CellId cell) {
 						all += quanta[s2];
 					}
 				}
-				return kinds > 1 && all < 1e6;
+				if (kinds < 2 || all < 1e6) {
+					return kinds > 1;
+				}
+				// (Stage 830) nor where the lesser liquid is itself a trace (the water an oil holds) and what is dissolved in it is a
+				// quantum or so (its oxygen): made whole, that moves the liquid's activity by its share of it, past what P1 allows
+				double least = INFINITY, off = 0.0;
+				for (size_t s2 = 0; s2 < quanta.size(); ++s2) {
+					if (quanta[s2] > 0.0) {
+						const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s2) });
+						least = d.phase == Phase::Liquid && d.dissolves ? std::min(least, quanta[s2]) : least;
+						off += d.phase == Phase::Aqueous && quanta[s2] < 1e6 ? std::fabs(quanta[s2] - std::round(quanta[s2])) : 0.0;
+					}
+				}
+				return off > 1e-6 * least;
 			};
 			// (Stage 572) whether the cell holds a liquid that dissolves: a solve plans what can be there from what is, so
 			// one that makes the first of it (dew into an oil) leaves what it dissolves dormant, and is solved again

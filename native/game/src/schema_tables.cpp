@@ -159,6 +159,7 @@ std::vector<Key> matter(std::initializer_list<Key> own) {
 		K("sides", OBJECT).of_(sides()).d("(Stage 112) set out split: a left and a right column under its top"),
 		K("one_of", ARRAY).el(OBJECT).of_(contents()).d("(Stage 85) an unknown: one of these contents, chosen once by the bench's seed"),
 		K("coolant", OBJECT).of_(coolant()).d("a reservoir it loses heat to (a condenser's jacket)"),
+		K("boiled_out", BOOL).d("its water begins with none of the air's oxygen, as after boiling (it begins with what the air gives it otherwise)"),
 	};
 	keys.insert(keys.end(), own.begin(), own.end());
 	return keys;

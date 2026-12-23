@@ -44,6 +44,13 @@ struct Pour {
 };
 
 // a 15 mL tube under a headspace of air (its water's vapour fills it, and no more evaporates), its column of eight layer cells, the first `fills` filled from the top
+// (Stage 830) the oxygen `g` of water holds at rest under the test's air (its share `share` of 1 atm), so that none goes in as it runs
+double air_oxygen(double g, double kelvin, double share) {
+	const SpeciesDef &gas = builtin_species().species(builtin::oxygen), &aq = builtin_species().species(builtin::oxygen_aq);
+	const double cp = aq.cp - gas.cp, h = aq.hf - gas.hf + cp * (kelvin - T0), s = aq.s0 - gas.s0 + cp * std::log(kelvin / T0);
+	return std::exp(-(h - kelvin * s) / (GAS_CONSTANT * kelvin)) * share * 1.01325 * g * 1e-3;
+}
+
 Spun tube(const std::vector<Pour> &fills, uint16_t ideal = 0) {
 	const SpeciesTable &table = builtin_species();
 	World::Builder b(table);
@@ -64,6 +71,7 @@ Spun tube(const std::vector<Pour> &fills, uint16_t ideal = 0) {
 	for (size_t i = 0; i < fills.size(); ++i) {
 		const Pour &f = fills[i];
 		b.set_amount(out.layers[i], builtin::water, amount_of(f.water_g / 18.015)).set_temperature(out.layers[i], KELVIN);
+		b.set_amount(out.layers[i], builtin::oxygen_aq, amount_of(air_oxygen(f.water_g, KELVIN, 1.6 / 7.6 * (1.0 - 0.0313))));
 		if (f.salt_mol > 0.0) {
 			b.set_amount(out.layers[i], builtin::sodium_ion, amount_of(f.salt_mol)).set_amount(out.layers[i], builtin::chloride_ion, amount_of(f.salt_mol));
 		}

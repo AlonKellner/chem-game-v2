@@ -39,6 +39,13 @@ struct Bench {
 // a 250 mL beaker open to the room, a column of seven layers: 80 g of water over 80 g, a little nickel sulfate in the
 // upper and a little more copper sulfate in the lower (the lower a hair the denser: what holds them two is what is
 // dissolved, not the work it takes to stir them)
+// (Stage 830) the oxygen `g` of water holds at rest under the test's air (its share `share` of 1 atm), so that none goes in as it runs
+double air_oxygen(double g, double kelvin, double share) {
+	const SpeciesDef &gas = builtin_species().species(builtin::oxygen), &aq = builtin_species().species(builtin::oxygen_aq);
+	const double cp = aq.cp - gas.cp, h = aq.hf - gas.hf + cp * (kelvin - T0), s = aq.s0 - gas.s0 + cp * std::log(kelvin / T0);
+	return std::exp(-(h - kelvin * s) / (GAS_CONSTANT * kelvin)) * share * 1.01325 * g * 1e-3;
+}
+
 Bench beaker(double nickel = 0.004, double copper = 0.006) {
 	const SpeciesTable &table = builtin_species();
 	World::Builder b(table);
@@ -58,6 +65,8 @@ Bench beaker(double nickel = 0.004, double copper = 0.006) {
 	b.set_column(out.top, PI * RADIUS * RADIUS);
 	b.set_amount(out.top, builtin::water, amount_of(80.0 / 18.015)).set_temperature(out.top, 293.15);
 	b.set_amount(out.top, builtin::nickel_sulfate_aq, amount_of(nickel));
+	const double held = air_oxygen(80.0, 293.15, 2.6 / 12.6 * (1.0 - 0.0231)); // (the air over it takes up its steam)
+	b.set_amount(out.top, builtin::oxygen_aq, amount_of(held)).set_amount(out.layers[0], builtin::oxygen_aq, amount_of(held));
 	b.set_amount(out.layers[0], builtin::water, amount_of(80.0 / 18.015)).set_amount(out.layers[0], builtin::copper_sulfate_aq, amount_of(copper)).set_temperature(out.layers[0], 293.15);
 	std::string why;
 	auto world = b.build(&why);
