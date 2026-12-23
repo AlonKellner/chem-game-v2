@@ -169,6 +169,19 @@ struct Divider {
 	double thickness_m = 0.0, porosity = 0.0, formation = 1.0;
 };
 const Divider &divider();
+// (Stage 785, GAME_SPEC §6 A membrane) a membrane between a split vessel's sides (data/walls.json "membranes"): its slab
+// (thickness, formation factor), its water's permeability L_p (m/(s Pa)), its cut-off (g/mol, 0: none) and reflection
+struct Membrane {
+	std::string id;
+	double thickness_m = 0.0, formation = 1.0, water_permeability = 0.0, holds_above_g = 0.0, reflection = 1.0;
+	// (Stage 882) solutes of its own (Kedem and Katchalsky's): each by its species' id, its omega, mol/(m^2 s Pa), and reflection
+	struct Solute {
+		std::string species;
+		double omega = 0.0, reflection = 1.0;
+	};
+	std::vector<Solute> solutes;
+};
+const Membrane *membrane(std::string_view id); // nullptr: none of that name
 inline constexpr double SPHERES = 1.25; // (Zehner and Schlünder's shape constant for spheres, as Kandula gives it)
 
 } // namespace lab::walls
