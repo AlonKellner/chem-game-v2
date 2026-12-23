@@ -289,7 +289,10 @@ TEST_CASE("shock: a cracked beaker saved and loaded is cracked still, and goes o
 	CHECK(item(*back, "hot").liquid_ml == item(*l, "hot").liquid_ml);
 }
 
-TEST_CASE("shock: a dry beaker heated on a full flame is warned of, then cracks: never heat glass empty (Stage 714)") {
+// (known wrong since Stage 924, the user's A on inbox request 611: a beaker's floor ring takes its corner's round, and the
+// step from its hot floor to its wall that cracked it is gone (main warned at 29 s and cracked at 49 s, 0.31 cm up); the
+// flame's heat on the walls it reaches, the next stage, turns it on again or brings it to the user)
+TEST_CASE("shock: a dry beaker heated on a full flame is warned of, then cracks: never heat glass empty (Stage 714)" * doctest::should_fail()) {
 	auto l = open(R"({"format": "chem-bench/2", "room": {"celsius": 20, "air_mol": 1000}, "items": [
 		{"id": "hot", "at": [8, 7], "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80},
 		{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})");
