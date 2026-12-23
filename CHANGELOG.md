@@ -22,6 +22,16 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.949.6 (2026-12-22, Stage 738; what a thing in hand can do with what it is over, as chips in a ring about it)
+
+- Carried over a vessel, or anything it can act on, the pair's chips are held in space in a ring about it (the user's
+  look, inbox request 354): they stay while the pointer is anywhere in their zone, the ways from the element to each chip
+  included, and go as it leaves the zone, at Escape, or at a choice; over the element where the screen's foot is near.
+  The chips: pour (a click all of it, held
+  a pour by hand counted as it goes), pour gently, tip each solid, to the mark, salt bridge, stand it in, on its mouth,
+  upside down. One rule, `lab::actions`, for the chips, a drop and every player; the pour menu is the same chips, pinned
+  by the right button, about the vessel instead of in the screen's middle. (GAME_SPEC §13 "What the pair can do"; R-UI-8)
+
 ## 0.949.5 (2026-12-23, Stage 933; a vessel whose liquid froze through is not drawn emptied)
 
 - `docs/TDD_933_FROZEN_NOT_EMPTIED.md`, a fix forward of Stage 764 (main's `freezing_lab.4`, Watch). A vessel's liquid
