@@ -210,6 +210,6 @@ Pace:
 - **alum:** its points were chosen again, so its parts were re-cut under the user's re-cut rule (inbox q529). Each part is held to main's build on the same cut, with steps [7184, 4020, 3480, 5181]. The whole run is +0.27 % (2.0318e12 against main's 2.0264e12, the same 100015 steps and end state).
 - **The rest:** held.
 
-Times re-recorded:
-- sedimentation_velocity, sedimentation_equilibrium and freezing_ideal moved;
-- the shares moved past none.
+Times: only those of the experiments whose digests moved are kept, made again; the rest (a busy Mac's re-picking) put back as main had them. The shares moved past none.
+
+Divider takes more steps (all 349 -> 372, the most in a sample 151 -> 174, at 100x 103 -> 163) while its work halves (5.01e9 -> 2.54e9 instructions). The guide limits a species' share change in its receiving layer, so nickel arriving across the fresh front at the lift holds steps short for about 4 s. Asked of the inbox with the sign-off.
