@@ -4682,8 +4682,7 @@ void Simulation::settle_cells() {
 			if (!project(cell)) {
 				// what the draw's rounding left; and (Stage 1042) what a real gas's mixing left of the draw's reckoning,
 				// which takes the gases as ideal: each draw closes all but some hundredths of the rest, until it is full
-				for (int more = round; more < ROUNDS && fill(cell, up, edge); ++more) {
-				}
+				fill(cell, up, edge); // PROBE1042: one draw, as before
 				break;
 			}
 			if (round == ROUNDS - 1) {
