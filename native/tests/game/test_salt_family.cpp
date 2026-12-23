@@ -243,7 +243,7 @@ TEST_CASE("salt family: a molality that cannot be is refused with its reason (St
 		{ "at one temperature", { { "molality", json::array() } } },
 		{ "[C, mol/kg] pairs", { { "molality", points({ { 25, 3.8 }, { 20, 3.1 } }) } } },
 		{ "[C, mol/kg] pairs", { { "molality", points({ { 25, 0.0 } }) } } },
-		{ "above nought", { { "molality", points({ { 0, 0.5 }, { 25, 3.8 }, { 50, 30.0 } }) } } }, // (no crystal's entropy is so low)
+		{ "above nought", { { "molality", points({ { 0, 0.05 }, { 25, 3.8 }, { 50, 19.0 } }) } } }, // (no crystal's entropy is so low; (Stage 944) all within I 20, what is fitted)
 	};
 	for (const auto &c : refused) {
 		std::string why;

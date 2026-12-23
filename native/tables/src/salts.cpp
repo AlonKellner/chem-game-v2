@@ -274,7 +274,9 @@ void add_salts(const Files &files, TableSet &set) {
 // (Stage 563) At each temperature of its curve a salt's solution, made of its ions and its own share of water, is saturated:
 // the salt's Gibbs energy is what its ions and waters come to there by the table's activities. Its enthalpy and entropy
 // (with its heat measured, its entropy alone) are the curve's by least squares; its heat capacity is measured or estimated, never
-// the curve's, where it took up what the activity model misses (kieserite's came out at -286 J/(mol K)).
+// the curve's, where it took up what the activity model misses (kieserite's came out at -286 J/(mol K)). (Stage 944) The fit
+// is through the points at an ionic strength of MOST_IONIC_STRENGTH and under, the activity model's measured range; those past
+// it only check what it says there. A curve with none inside is fitted whole.
 bool saturate_salts(const Files &files, TableSet &set) {
 	const std::string file = files.where + "species.json";
 	const std::vector<int> dissolved = dissolved_ions(set);
@@ -294,9 +296,8 @@ bool saturate_salts(const Files &files, TableSet &set) {
 		for (const chem::Term &t : dissolved_as(set, row, dissolved)) {
 			terms.push_back(chem::Term{ t.species, -t.nu });
 		}
-		// what of its row the curve sets: each a column of the change in its Gibbs energy over T
-		const bool enthalpy = !row.dissolves.heat, entropy = row.dissolves.heat || curve.size() > 1;
-		std::array<std::array<double, 3>, 2> normal{}; // (least squares' equations: H, S, and what they are to give)
+		// its curve's solutions, and whether the model's range holds each
+		std::vector<std::pair<std::array<double, 2>, bool>> points; // {T, its affinity over T}, within
 		for (const auto &[celsius, molality] : curve) {
 			const double kelvin = celsius + 273.15;
 			chem::CellState cell;
@@ -313,7 +314,21 @@ bool saturate_salts(const Files &files, TableSet &set) {
 			if (!defined || !std::isfinite(short_by)) {
 				fail(file, "species " + row.id + ": dissolves: the table gives its solution no activity at " + std::to_string(celsius) + " C");
 			}
-			const std::array<double, 3> column{ enthalpy ? 1.0 / kelvin : 0.0, entropy ? -1.0 : 0.0, short_by / kelvin };
+			points.push_back({ { kelvin, short_by / kelvin }, chem::ionic_strength(set.table(), cell) <= chem::MOST_IONIC_STRENGTH });
+		}
+		const size_t within = static_cast<size_t>(std::count_if(points.begin(), points.end(), [](const auto &p) { return p.second; }));
+		const size_t used = within > 0 ? within : points.size();
+		// what of its row the curve sets: each a column of the change in its Gibbs energy over T
+		const bool enthalpy = !row.dissolves.heat, entropy = row.dissolves.heat || used > 1;
+		if (!entropy && curve.size() > 1) { // (one point within: its entropy stays the estimate)
+			row.estimated.emplace_back("s0", "volume_entropy");
+		}
+		std::array<std::array<double, 3>, 2> normal{}; // (least squares' equations: H, S, and what they are to give)
+		for (const auto &[point, inside] : points) {
+			if (within > 0 && !inside) {
+				continue;
+			}
+			const std::array<double, 3> column{ enthalpy ? 1.0 / point[0] : 0.0, entropy ? -1.0 : 0.0, point[1] };
 			for (size_t i = 0; i < 2; ++i) {
 				for (size_t j = 0; j < 3; ++j) {
 					normal[i][j] += column[i] * column[j];
