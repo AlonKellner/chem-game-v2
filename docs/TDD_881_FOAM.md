@@ -57,15 +57,22 @@ nothing (`docs/DATA_SOURCES.md`, Foam).
   everything (Stage 159's plume, its foot the foam's): 3 × 0.95 / (4 r) of cross-section a cm³ at the scatterer's
   efficiency, r half a millimetre (a design: opaque in a few millimetres whatever it is).
 
-What a strong soapy beaker does: 150 mL of 35 mM SDS in a 250 mL beaker on a full flame (some 300 W into it) boils off
-some 200 cm³ of steam a second; its foam's most would be some 100 L, so it fills the 100 mL over its liquid in under a
-second of boiling and foams over at once, as a pot of soapy water does. A trace of soap (0.05 mM, under a hundredth of its
-CMC) holds a lifetime of 1.3 s: a cap of some millilitres on a gentle flame.
+What a strong soapy beaker does (the look's pictures, `~/Library/Caches/chem-game-v2/evidence/stage-881/`): 150 mL of 35
+mM SDS at 95 °C in a 250 mL beaker on a half-open flame, beside one of water alone. As its surface comes to boil (23 s)
+its foam rises some 200 cm³ a second (the steam it lets out), fills the 100 mL over its liquid in under a second and
+runs over its brim and down its outside; the foam that runs over takes its liquid's 0.05 with it, some 10 mL a second, so
+it has foamed itself dry 20 s on. The water beside it swells a little and bubbles. A trace of soap (0.005 mM, a
+four-thousandth of its CMC at 100 °C) holds a lifetime of 0.13 s: a cap of some 30 mL on a gentle flame, gone within
+seconds of its flame's going out. Under the CMC the lifetime is a straight line in the soap (a row): 0.05 mM already
+foams over on a half-open flame (1.3 s of some 200 cm³ a second).
 
 ## 4. Records
 
 No shipped experiment boils a soap or starch (the soap bench has no heater; extraction's and triiodide's starch are not
-heated), so nothing foams and no record moves. The tests (`native/tests/game/test_foam.cpp`): the source's numbers; a 1
+heated), so nothing foams and no record moves. `make records`' remote run (GitHub's runners, merged with main) gave
+heating_curve's ice water 4.4 times its resolution off main's record and four others within theirs; on this branch's own
+build, main's records of all five hold (`verify_golden.heating_curve`, `.boyle`, `.henry`, `.siphon`, `.syringes`), so
+main's are kept: a soap-less vessel's foam is nought and its swell the same to the bit. The tests (`native/tests/game/test_foam.cpp`): the source's numbers; a 1
 wt% beaker on a full flame warned of, foaming over, conserved; water alone holding none; a trace of soap holding a cap
 that collapses at its lifetime with the flame off; a foaming beaker saved and loaded.
 
