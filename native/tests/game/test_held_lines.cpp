@@ -5,7 +5,6 @@
 // in the sanitizers' backstop runs (daily, and Sundays) and in every release gate. Not here: walls.5's (an affinity
 // probed at exactly zero) and resting_lab.6's (the rays its area truth sends through the cold flask's coat into a
 // slab): no short case found reaches them, so those two stay in the cover.
-#include "lab/a11y.hpp"
 #include "lab/colour.hpp"
 #include "lab/lab.hpp"
 #include "lab/optics_scene.hpp"
@@ -53,11 +52,6 @@ bool said(const lab::Lab &l, const std::string &what) {
 
 void wait(lab::Lab &l, double seconds) {
 	ok(l, nlohmann::json{ { "do", "wait" }, { "seconds", seconds } }.dump());
-}
-
-const lab::a11y::Element *element(const std::vector<lab::a11y::Element> &tree, const std::string &name) {
-	const auto at = std::find_if(tree.begin(), tree.end(), [&](const lab::a11y::Element &e) { return e.name == name; });
-	return at == tree.end() ? nullptr : &*at;
 }
 
 double eye(const double a[3], const double b[3]) {
