@@ -583,6 +583,7 @@ def hold(tool, ids=None, jobs=6, runs=None):
 	"""(Stage 676) The instructions of IDS' samples (every short experiment's by default) held to the record: 1 where one is
 	over, 0 with none (or none counted: said)."""
 	pace = json.load(open(PACE))
+	asked = list(ids or [])
 	ids = longs(pace['experiments']) if ids == ['long'] else ids or shorts(pace['experiments'])
 	got = (runs or played)(tool, ids, jobs)
 	bad, seen, unseen = 0, 0, 0
@@ -615,6 +616,11 @@ def hold(tool, ids=None, jobs=6, runs=None):
 	said = [f'{bad} dearer'] * bool(bad) + [f'{unseen} not compared'] * bool(unseen)
 	print(f"check_pace: figures {json.dumps(figures, sort_keys=True)}")  # (Stage 991) one line: tools/main_holds.py reads it
 	print(f"check_pace: {seen} of {len(ids)} experiments' instructions held to {PACE}: " + (', '.join(said) or 'ok'))
+	here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+	if runs is None and os.path.realpath(tool).startswith(os.path.realpath(here) + os.sep):
+		sys.path.insert(0, os.path.join(here, 'tools'))
+		import ask_complete  # (Stage 1001) what was held, for the sign-off's ask: this tree's own build alone
+		ask_complete.pace_seen(here, asked, 1 if bad or unseen else 0)
 	return 1 if bad or unseen else 0
 
 

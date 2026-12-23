@@ -1431,6 +1431,14 @@ def smooth_held(branch, files, base=None):
     return False
 
 
+# (Stage 1023, docs/TDD_1023_PACE_HELD_BEFORE_BOARDING.md; the inbox's q852, with Gate's q853) a game branch's pace held
+# here again before it boards: the trains of 12-23 failed on kc's, vapour's and beer's instructions on the Mac (1.26-1.65
+# times, the limit 1.25), which no branch gate counts (Linux has none), and each failure sent its train-mates round
+# again. Until Gate's ARM pace job refuses in the branch gate (Stage 997's step 1, then the swap): LAND_PACE_BRANCH=0
+# puts Stage 776's default back (held on main after the land), and the two never both run on a branch.
+LAND_PACE_BRANCH = os.environ.get("LAND_PACE_BRANCH", "1")
+
+
 def pace_held(files, run=None, mac=None, tool=None, mark=None):
     """(Stage 676) Whether the short experiments' instructions hold on this tree's build (make pace-hold, about a minute),
     where FILES, the branch's own, can move them. GitHub's runners count no instructions, and the commit gate's budget
@@ -1438,7 +1446,7 @@ def pace_held(files, run=None, mac=None, tool=None, mark=None):
     A build that held is not run again (MARK keeps its digest). LAND_PACE=0: not held, said."""
     if not (sys.platform == "darwin" if mac is None else mac) or not pace_moved(files):
         return True
-    if os.environ.get("LAND_PACE", "0") == "0":  # (Stage 776: on main after the land, tools/main_holds.py; 1: here too)
+    if os.environ.get("LAND_PACE", LAND_PACE_BRANCH) == "0":  # (Stage 776: on main; Stage 1023: here till the ARM job)
         print("land: the experiments' instructions held on main after the land (tools/main_holds.py; LAND_PACE=1: here too)")
         return True
     run = run or (lambda argv: subprocess.run(argv, cwd=ROOT).returncode)
@@ -1465,6 +1473,53 @@ def pace_held(files, run=None, mac=None, tool=None, mark=None):
         return False
     open(mark, "w").write(key())
     return True
+
+
+def queue_signed(b, tip, request):
+    """(Stage 1018; the inbox's answer to q734 and its rejection of 736) B's TIP, signed by the inbox's REQUEST, queued
+    by the sign-off itself with no worktree touched: the checks of a land that need none (the records' scope, the
+    conflicts the train would meet, its own gate), then the queue entry, carrying the sign-off. pace, carry and smooth
+    hold on main after the land (Stage 776). 0 where queued (or queued already, or landed), 1 where a check refused it:
+    the session's own land then."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import inbox
+    import records_scope
+    import train
+    n = stage_of(b)
+    why = inbox.not_signed(int(request), n, b)
+    if why:
+        print(f"land: queue-signed: {why}")
+        return 1
+    if git("merge-base", "--is-ancestor", tip, MAIN, check=False).returncode == 0:
+        print(f"land: queue-signed: {b} at {tip[:9]} is in main already")
+        return 0
+    with train.Queue() as q:
+        mine = [it for it in q.items if it["branch"] == b]
+        ahead = [it for it in q.items if it["branch"] != b]
+    if mine:
+        print(f"land: queue-signed: {b} is queued already (at {mine[0]['tip'][:9]}): left as it is")
+        return 0
+    refused = records_scope.check(tip=tip)
+    if refused:
+        print(f"land: queue-signed: {refused}")
+        return 1
+    with_main, found = queue_conflicts(tip, out("rev-parse", MAIN), ahead)
+    if with_main:
+        for line in conflicts_said(b, with_main, found):
+            print(line)
+        return 1
+    got = train.own_gate(tip)
+    if got[0] == "failed":
+        print(f"land: queue-signed: {train.own_gate_said(b, got)}: not queued (the session fixes it and lands)")
+        return 1
+    if git("remote", check=False).stdout.strip():  # (no force: where the session pushed past it, its own push stands)
+        git("push", "-q", "origin", f"{tip}:refs/heads/{b}", check=False)
+    trees, _ = worktrees()
+    place = train.enqueue(b, tip, trees.get(b, ROOT), None, None, behind=[x for x, _ in found],
+                          signoff={"request": int(request), "by": "inbox"})
+    print(f"land: queue-signed: {b} at {tip[:9]} queued by its sign-off (inbox request {request}), {place} in the "
+          "queue; the conductor " + ("starts" if train.start_conductor() else "runs already"))
+    return 0
 
 
 def land(args):
@@ -1530,6 +1585,10 @@ def land(args):
         if not smooth_held(b, out("diff", "--name-only", "main...HEAD").splitlines()):
             return 1
         if not pace_held(out("diff", "--name-only", "main...HEAD").splitlines()):
+            # (Stage 1023) queued already by its sign-off (Stage 1018, no worktree, no hold): out until it holds
+            said = train.taken_out(b, "its land", "its pace did not hold on this Mac (make pace-hold)")
+            if said:
+                print(f"land: {said}")
             return 1
         if not carry_held(out("diff", "--name-only", "main...HEAD").splitlines()):
             return 1
@@ -1905,6 +1964,26 @@ def self_test_798():
     assert released_copies_dropped(text, 675)[0] == text, "Stage N's own entry is never dropped"
 
 
+def self_test_1023():
+    """(Stage 1023) A game branch's pace held at its land by default; LAND_PACE_BRANCH=0 (the ARM job's swap): not."""
+    import tempfile
+    global LAND_PACE_BRANCH
+    saved, saved_b = os.environ.pop("LAND_PACE", None), LAND_PACE_BRANCH
+    try:
+        with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
+            tool, ran = os.path.join(d, "tool"), []
+            open(tool, "w").write("a")
+            run = lambda argv: ran.append(argv[2]) or 0
+            assert pace_held(["native/game/src/kc.cpp"], run, True, tool, os.path.join(d, "m1")) and "pace-hold" in ran
+            ran.clear()
+            LAND_PACE_BRANCH = "0"
+            assert pace_held(["native/game/src/kc.cpp"], run, True, tool, os.path.join(d, "m2")) and not ran
+    finally:
+        LAND_PACE_BRANCH = saved_b
+        if saved is not None:
+            os.environ["LAND_PACE"] = saved
+
+
 def self_test_676():
     """(Stage 676) The land holds the experiments' instructions where the branch can move them, once a build."""
     import tempfile
@@ -1961,6 +2040,7 @@ def self_test(args):
     os.environ["CHEM_APPROVALS"] = tempfile.mkdtemp(prefix="approvals.")
     self_test_798()
     self_test_805()
+    self_test_1023()
     os.environ["LAND_PACE"] = os.environ["LAND_CARRY"] = "1"  # (Stage 776: main's by default; held here when asked)
     self_test_708()
     self_test_503()
@@ -2307,6 +2387,8 @@ def status(args):
 
 
 def main(argv):
+    if argv[:1] == ["queue-signed"] and len(argv) == 4:  # (Stage 1018) BRANCH TIP REQUEST: by the inbox's sign-off
+        return queue_signed(*argv[1:])
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("command", choices=["check", "pre", "land", "status", "results", "refresh", "remake", "self-test"])
     p.add_argument("--no-push", action="store_true")
