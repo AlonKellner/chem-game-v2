@@ -1,16 +1,16 @@
-{"digest":"2d1d94009e9ad883ffa304afb174cb34a72ae006771727f14430c7d43dc007a1","do":"step 1: The flask on the balance","i":0,"step":0}
-{"digest":"ed7c8156b680f3280fcaa2347a5047d0ed7f3d8834061519dfa9b7f8e2c148e7","do":"step 2: The tablet","i":1,"step":0}
-{"digest":"a5d5c4ede1f0cf17d7d3e795c49329a0146ad21cc30fe3e12818adc0a1553f6f","do":"step 3: 25 mL of the acid","i":2,"step":1}
-{"digest":"88629971ce44160ab6bdd54ce5b36d0c586bac80939ad230284bf01f543ce426","do":"step 4: Until it is empty","i":3,"step":2139}
-{"digest":"cc19797e06c8164f8709016769901b28bcc37fbe808dbd1592a8b90809d462b7","do":"step 5: Swirled","i":4,"step":2139}
-{"digest":"5aaa2b783df0764d96d52ceadb094b97266bed0151722b22487342f4b27eab47","do":"step 6: Until it has dissolved","i":5,"step":3591}
-{"digest":"a783ad5aa246be0c116999767be7808574c9855cf7e936c791cd2175243e070c","do":"step 7: Over a burner","i":6,"step":3591}
-{"digest":"86c0dbc513a2ceb2b98c4c1d3d6113ed30634bb3a636279c949d44b5206199f0","do":"step 8: Boil it","i":7,"step":3591}
-{"digest":"4723a66d36596027dc230dd4f7ebf12d01cdb389a6365303c90338ba330fc13c","do":"step 9: Until its gas has gone","i":8,"step":4060}
-{"digest":"c8e5c7b68e3273865a8c6b2899d8f18dfd6bd9f814b9f389665da45756c11b22","do":"step 10: Let it cool","i":9,"step":5608}
-{"digest":"2bab63782d514ae4c469c5360d6caeb5e79ee946f64115c2070d8fa63e9ea9c3","do":"step 11: Phenolphthalein","i":10,"step":5609}
-{"digest":"e149c51864e191d1fb56e3aabfb25d2e2afa68ff6e6c5c24ca6948447bf9d325","do":"step 12: Fill the burette","i":11,"step":5829}
-{"digest":"cfef20c4d0b9c0be58042097fc74c4023f195bdb9f9572c2fcf1592a5b878951","do":"step 13: Drop by drop","i":12,"step":5829}
-{"digest":"717396432a82acde2204714f5e50baefad2209459fdb16000e4405c2390d8821","do":"step 14: The first lasting pink","i":13,"step":6135}
-{"digest":"db1fe1d215814c598b3c20ed55304a0f6301b1532ade29ca15d8c8d7f4c5c4f9","do":"step 15: Shut it, and read it","i":14,"step":6135}
-{"digest":"db1fe1d215814c598b3c20ed55304a0f6301b1532ade29ca15d8c8d7f4c5c4f9","do":"the report","i":15,"step":6135}
+{"digest":"704acc3ae59c372e88332520b9338baa18f52d99b7d7d33a640ea8fb8e2bb879","do":"step 1: The flask on the balance","i":0,"step":0}
+{"digest":"e01c423c7e2d910ebd609cbf230368313ed542630212e06a4df23fac6ea3eb0c","do":"step 2: The tablet","i":1,"step":0}
+{"digest":"ebd738c023412f22fa3bf9e5dc8838f646d6927bc69af9df7ea18ac4f4b6712b","do":"step 3: 25 mL of the acid","i":2,"step":1}
+{"digest":"dcb2a9a3ee082f63ab0fb216fb0070e5b21c8973e8663aaa7c3a3a0fd239577a","do":"step 4: Until it is empty","i":3,"step":2139}
+{"digest":"5fd2be2b0f1fffe21e27885df8112edafb5a9e65c747eebe8c661dd18001b0ae","do":"step 5: Swirled","i":4,"step":2139}
+{"digest":"11aab95eba490f852bf2c0b449af14a7a49016dbd53dbda32dfa42dd6d561e66","do":"step 6: Until it has dissolved","i":5,"step":3591}
+{"digest":"4d821039b32d4044d59bff844da8e54569d751619eb2b49b25b2e197cfa0c238","do":"step 7: Over a burner","i":6,"step":3591}
+{"digest":"4df7b7d4f28a1bb1d43ac9da4f67cb6d5fb70a25f2fbda302268beb5a85b8915","do":"step 8: Boil it","i":7,"step":3591}
+{"digest":"a26ca645635070f3cd2802d78bae3ae569a009eeaddd1bb6b80fa34df79fc4cf","do":"step 9: Until its gas has gone","i":8,"step":4060}
+{"digest":"7cb71bc6dea4fc298d624db75602f584a72a37cd6de3e7ac7aa6df6d6a860c38","do":"step 10: Let it cool","i":9,"step":5608}
+{"digest":"fe6d440c7e55b71248f2ddcf9773218956a4808e74a59b33cf569d1aab3f413d","do":"step 11: Phenolphthalein","i":10,"step":5609}
+{"digest":"75bb90ce093946ba95fa2bc427369300b699570c59970ed583c428c40c32a387","do":"step 12: Fill the burette","i":11,"step":5829}
+{"digest":"76592ca7273ab32c60ff9477d2bca50ac8c4ce3f005e530af4e8349dfc01efe1","do":"step 13: Drop by drop","i":12,"step":5829}
+{"digest":"20f833ee71d5b45e1df729738a6fd698ef63810e72b937e1b9aa54dcecf9a33f","do":"step 14: The first lasting pink","i":13,"step":6135}
+{"digest":"20ca3014bdd783302c063fa65b02f3c75f0e252128c29618ec6161973fcda10a","do":"step 15: Shut it, and read it","i":14,"step":6135}
+{"digest":"20ca3014bdd783302c063fa65b02f3c75f0e252128c29618ec6161973fcda10a","do":"the report","i":15,"step":6135}

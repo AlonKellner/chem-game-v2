@@ -346,7 +346,8 @@ TEST_CASE("equilibrium: the corpus's open cells, each solved from the cell the s
 	//   940, by the sample alone: the ammine's play again took 197 lines, 163 of them where the settling stops short
 	//   of the balance (133 of 170 before), and the size left out 30 of the others'; of the others' lines the share
 	//   within 2 is as it was, 72.6 % of them against 72.4 %). (Stage 321: 907, the sample harvested again, 65.0 % of
-	//   the solved against 64.5 %). (Stage 563: 901 of 1360, 66.3 %, the sample harvested again)
+	//   the solved against 64.5 %). (Stage 563: 901 of 1360, 66.3 %, the sample harvested again; Stage 830: 958
+	//   of 1414, 67.8 %, again)
 	CHECK(within2 >= 901);
 }
 
