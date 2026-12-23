@@ -172,7 +172,7 @@ ItemDebug Lab::debug(const std::string &id) const {
 	out.found = true;
 	const Item &x = m.items[static_cast<size_t>(i)];
 	const CellId cell = x.cell;
-	const CellState &state = world.snapshot_cell(cell);
+	const CellState state = m.whole(x); // (Stage 838: its layers' with its own)
 	const CellMeta &meta = world.meta(cell);
 	const Thermal thermal = thermal_state(table, state, &meta);
 	// its pressure, and its pour (Stage 28)
@@ -186,7 +186,7 @@ ItemDebug Lab::debug(const std::string &id) const {
 			out.facts.push_back(text_of("pH %.2f", p) + text_of(" (Kw %.3g at its temperature)", chem::water_ionisation(table, thermal.temperature)));
 		}
 		// its column (Stage 47): each layer, from the top
-		if (m.layered(x)) {
+		if (m.layered(x) && (m.stacked(x) || m.split_share(x) > 0.0)) {
 			ItemView layered;
 			m.layers_into(x, layered);
 			std::string fact = text_of("layered, %.0f layers from the top:", static_cast<double>(layered.layers.size()));
@@ -261,12 +261,14 @@ ItemDebug Lab::debug(const std::string &id) const {
 	const StepFlows &f = m.sim->flows();
 	const std::span<const Edge> edges = world.edges();
 	static const char *const PROCESS[] = { "reaction", "heat", "drain", "settle", "overflow", "work", "column", "exchange" };
+	const std::vector<CellId> own = m.holding(x); // (Stage 838: its layers' with its own)
+	const auto ours = [&](CellId c) { return std::find(own.begin(), own.end(), c) != own.end(); };
 	for (size_t e = 0; e < edges.size() && (e + 1) * PROCESSES <= f.energy.size(); ++e) {
-		if (edges[e].a != cell && edges[e].b != cell) {
+		if (ours(edges[e].a) == ours(edges[e].b)) {
 			continue;
 		}
-		const double sign = edges[e].b == cell ? 1.0 : -1.0;
-		const CellId other = edges[e].a == cell ? edges[e].b : edges[e].a;
+		const double sign = ours(edges[e].b) ? 1.0 : -1.0;
+		const CellId other = ours(edges[e].a) ? edges[e].b : edges[e].a;
 		for (size_t p = 0; p < PROCESSES; ++p) {
 			const int64_t q = f.energy[e * PROCESSES + p];
 			const double g = f.grams[e * PROCESSES + p];
@@ -427,7 +429,7 @@ std::string Lab::report() const {
 		j["celsius"] = kelvin - 273.15;
 		const CellState &cell = layered ? column : m.world().snapshot_cell(item.cell);
 		const Fill fill = layered ? m.fill(item) : fill_of(table, cell, kelvin, &m.world().open_meta());
-		if (layered) {
+		if (layered && (m.stacked(item) || m.split_share(item) > 0.0)) {
 			int used = 1; // its own cell, and each layer that holds something
 			for (const CellId c : m.layers_of(item)) {
 				used += m.layered_cell(c) ? 1 : 0;

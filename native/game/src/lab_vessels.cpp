@@ -75,7 +75,7 @@ auto Lab::Impl::set_outlets() -> void {
 			// its head, or holds it up. No more leaves in a step than brings the two level, the gas growing as it goes (at its
 			// temperature) and the head falling: p' V = p (V + dV), h' = h - dV / A
 			const double p = pressure_pa(x), over = p - world().room_pressure();
-			const double heavy = chem::liquid_density(table(), world().snapshot_cell(world().edges()[static_cast<size_t>(edge.index)].a)) * GRAVITY; // Pa / m
+			const double heavy = chem::liquid_density(table(), world().snapshot_cell(lowest_cell(x))) * GRAVITY; // Pa / m
 			const double drives = over + heavy * head_m, gas = world().meta(x.cell).volume - held.condensed, r = g->radius_inside(g->level(held.condensed * 1e6)) / 100.0;
 			if (heavy > 0.0 && drives > 0.0) {
 				const double level_at = drives / ((gas > 0.0 ? p / gas : 1.0e30) + (r > 0.0 ? heavy / (PI * r * r) : 0.0)); // m^3
@@ -88,13 +88,13 @@ auto Lab::Impl::set_outlets() -> void {
 			// (Stage 85) a filter crucible on a suction flask: through its flat frit by Darcy's law, in proportion to the
 			// pressure across it, the suction's and its liquid's own head, as water's viscosity goes. Drained, its residue
 			// keeps the water of its pores (its cake's porosity) and its frit its own: a wet cake, which drying takes
-			const double kelvin_now = kelvin(x.cell);
+			const double kelvin_now = kelvin(lowest_cell(x));
 			const double over = head_m * 100.0 - g->floor; // cm of liquid over the frit
 			const double bar = g->suction_bar + std::max(over, 0.0) * 0.01 * 0.980665;
-			rate = over > 0.0 ? x.cap * g->frit_ml_min_cm2_bar / 60.0 * g->frit_area * bar * 1e-6 * chem::solvent_viscosity(table(), 293.15) / chem::cell_liquid_viscosity(table(), world().snapshot_cell(x.cell), kelvin_now) : 0.0;
+			rate = over > 0.0 ? x.cap * g->frit_ml_min_cm2_bar / 60.0 * g->frit_area * bar * 1e-6 * chem::solvent_viscosity(table(), 293.15) / chem::cell_liquid_viscosity(table(), world().snapshot_cell(lowest_cell(x)), kelvin_now) : 0.0;
 			// (Stage 508) its last step draws what is left over what its cake keeps, no more: a step's flow under it, as long
 			// as the step was, left a cake the drier the longer its last step
-			rate = std::min(rate, std::max(liquid_m3(x.cell) - cake_keeps_m3(x, *g), 0.0) / sim->step_seconds());
+			rate = std::min(rate, std::max(liquid_m3(x) - cake_keeps_m3(x, *g), 0.0) / sim->step_seconds());
 		} else if (g->paper_herzberg_s > 0.0) {
 			// (Stage 59) a filter funnel: through its paper by Darcy's law, every patch of the wetted cone passing water in
 			// proportion to the head over it, its stem's column hanging under it: Q = k 2 pi tan(a) / cos(a) (h^3 / 6 +
@@ -103,8 +103,8 @@ auto Lab::Impl::set_outlets() -> void {
 			// what is in its stem runs out of it.
 			const double h = std::min(head_m * 100.0 - g->stem, g->paper_height);
 			if (h > PAPER_DRAINED_CM) { // (under it, the cone is drained: its stem's column falls out of it, as an orifice)
-				const double kelvin_now = kelvin(x.cell);
-				const double k = 100.0 / (g->paper_herzberg_s * 10.0 * 10.0) * chem::solvent_viscosity(table(), 293.15) / chem::cell_liquid_viscosity(table(), world().snapshot_cell(x.cell), kelvin_now); // cm/s per cm (Stage 108: its own liquid's viscosity)
+				const double kelvin_now = kelvin(lowest_cell(x));
+				const double k = 100.0 / (g->paper_herzberg_s * 10.0 * 10.0) * chem::solvent_viscosity(table(), 293.15) / chem::cell_liquid_viscosity(table(), world().snapshot_cell(lowest_cell(x)), kelvin_now); // cm/s per cm (Stage 108: its own liquid's viscosity)
 				const double a = g->cone_half_angle;
 				rate = x.cap * k * 2.0 * PI * chem::portable::tan(a) / chem::portable::cos(a) * (h * h * h / 6.0 + g->stem * h * h / 2.0) * 1e-6;
 			}
@@ -1519,7 +1519,10 @@ auto Lab::Impl::set_walls() -> void {
 		// of that disc its contents cover (a film's micron covers, as a liquid's does: film_covers), by their emittances,
 		// their volumes' mean; what its gas holds is clear. None where the wall is at its contents' temperature (H4 off),
 		// nor upside down, nor in a syringe (its plunger over it)
-		const double top = on_floor(x.cell) ? std::max(surface, gridded(g->floor + bed_of(x.cell).first, WALL_GRID_CM)) : surface;
+		double top = surface;
+		for (const auto &[on, share] : floor_share) { // (Stage 838: its bed in its lowest layer)
+			top = std::max(top, gridded(g->floor + bed_of(CellId{ on }).first, WALL_GRID_CM));
+		}
 		// (Stage 591, GAME_SPEC §6 "The wall") its glass split at the level of what it holds (its liquid's; a dry bed's
 		// bulk, Stage 589's top: the glass beside a bed touches the bed, over it the gas): moved there once it has moved a
 		// tenth of a millimetre, with what lies on the strip, by move_splits, after every pass that sets an edge (a transfer
@@ -1535,7 +1538,7 @@ auto Lab::Impl::set_walls() -> void {
 		}
 		double glow = 0.0;
 		if (wall != nullptr && !(wk & WALL_FILM) && !x.inverted && !g->syringe) {
-			const CellState &st = world().snapshot_cell(x.cell);
+			const CellState st = whole(x); // (Stage 838: its layers' with its own)
 			const Inside &in = inside();
 			double liquid = 0.0, liquid_e = 0.0, solid = 0.0, solid_e = 0.0;
 			for (size_t s = st.amount.first(); s < st.amount.size(); s = st.amount.after(s)) {
@@ -2340,7 +2343,7 @@ auto Lab::Impl::set_exchanges() -> void {
 
 auto Lab::Impl::cake_keeps_m3(const Item &x, const glass::Vessel &g) const -> double {
 	double solid_m3 = 0.0;
-	const CellState &held = world().snapshot_cell(x.cell);
+	const CellState held = whole(x); // (Stage 838: its layers' with its own)
 	for (size_t s = held.amount.first(); s < held.amount.size(); s = held.amount.after(s)) {
 		const chem::SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
 		if (def.phase == Phase::Solid && !def.wall && held.amount[s] > 0) {
@@ -2351,7 +2354,7 @@ auto Lab::Impl::cake_keeps_m3(const Item &x, const glass::Vessel &g) const -> do
 }
 
 auto Lab::Impl::suction_air(const Item &x, const glass::Vessel &g) const -> double {
-	if (!(g.frit_area > 0.0) || x.drains_to < 0 || x.place != Place::On || liquid_m3(x.cell) > cake_keeps_m3(x, g)) {
+	if (!(g.frit_area > 0.0) || x.drains_to < 0 || x.place != Place::On || liquid_m3(x) > cake_keeps_m3(x, g)) {
 		return 0.0;
 	}
 	const double eta_air = chem::gas_viscosity(table(), kelvin(x.cell)), eta_water = chem::solvent_viscosity(table(), 293.15);

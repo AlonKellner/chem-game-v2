@@ -1529,8 +1529,8 @@ auto Lab::Impl::carried(const Item &x, double slice_m3) const -> Carried {
 			kinds += all.state.amount[s] > 0 && !def.wall && def.phase == Phase::Solid && def.molar_volume > 0.0 ? 1 : 0;
 		}
 		if (kinds > 1) { // (Stage 513) each solid by what of it stands there
-			const CellState &at = world().snapshot_cell(x.cell);
-			const double liquid = layered(x) ? liquid_m3(at, kelvin(x.cell)) : all.liquid_m3;
+			const CellState at = top_of(x);
+			const double liquid = stacked(x) ? liquid_m3(at, kelvin(surface_of(x))) : all.liquid_m3;
 			out.of.assign(at.amount.size(), 0.0);
 			for (size_t s = at.amount.first(); s < at.amount.size(); s = at.amount.after(s)) {
 				const double m3 = static_cast<double>(at.amount[s]) * MOL_PER_QUANTUM * table().species(SpeciesId{ static_cast<int32_t>(s) }).molar_volume;
@@ -1547,10 +1547,10 @@ auto Lab::Impl::carried(const Item &x, double slice_m3) const -> Carried {
 	const Zones r = zoned(x, all, true, up, region);
 	const double packing = flocs::constants().packing, total = r.beyond + r.bulk > 0.0 ? r.beyond + r.bulk : all.liquid_m3 + every;
 	const double depth = slice_m3 > 0.0 ? std::min(slice_m3, total) : 1e-9 * total; // (from its surface down)
-	const CellState &at = world().snapshot_cell(x.cell); // (its surface's cell: what a drain takes from)
-	const double liquid = layered(x) ? liquid_m3(at, kelvin(x.cell)) : all.liquid_m3;
+	const CellState at = top_of(x); // (its surface's cell: what a drain takes from)
+	const double liquid = stacked(x) ? liquid_m3(at, kelvin(surface_of(x))) : all.liquid_m3;
 	double rho = 0.0;
-	const double density = liquid > 0.0 && chem::liquid_density(table(), at, layered(x) ? kelvin(x.cell) : all.kelvin, rho) ? rho : all.density;
+	const double density = liquid > 0.0 && chem::liquid_density(table(), at, stacked(x) ? kelvin(surface_of(x)) : all.kelvin, rho) ? rho : all.density;
 	const auto volume = [&](size_t s) { return static_cast<double>(at.amount[s]) * MOL_PER_QUANTUM * table().species(SpeciesId{ static_cast<int32_t>(s) }).molar_volume; };
 	std::vector<int> kind(at.amount.size(), 0); // (1: sinks; 2: rises; 3: a lump that floats)
 	double lumps = 0.0, rises = 0.0;
@@ -2263,7 +2263,9 @@ auto Lab::Impl::slabs_of(const Item &x, ItemView &v) const -> void {
 			}
 			++layer;
 		};
-		into(x.cell);
+		if (v.split > 0.0 || holds_condensed(x.cell)) { // (as layers_into lists them)
+			into(x.cell);
+		}
 		const std::vector<std::vector<CellId>> its = chains_of(x);
 		for (const CellId c : its[0]) {
 			if (layered_cell(c) && layer < v.layers.size()) {
@@ -2962,7 +2964,7 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid, double held_m3) 
 auto Lab::Impl::lip_hold_cm(const Item &x) const -> double {
 	const bool whole_column = x.kind == Kind::Vessel && layered(x);
 	const CellState column = whole_column ? whole(x) : CellState{};
-	return surface::puddle(surface::of(table(), whole_column ? column : world().snapshot_cell(x.cell), whole_column ? kelvin(x) : kelvin(x.cell)));
+	return surface::puddle(surface::of(table(), whole_column ? column : top_of(x), whole_column ? kelvin(x) : kelvin(x.cell)));
 }
 
 auto Lab::Impl::aired(Item &x, const Outflow &o, CellId from, int under) -> bool {
@@ -3366,7 +3368,7 @@ double Lab::pour_tilt(const std::string &id, double ml_s, double near) const {
 auto Lab::Impl::film_holds(const Item &x, double runs_ml_s) const -> bool {
 	double drop = x.drop_m3;
 	if (!(drop > 0.0)) {
-		const drops::Liquid of = drops::of(table(), world().snapshot_cell(x.cell), kelvin(x.cell));
+		const drops::Liquid of = drops::of(table(), top_of(x), kelvin(surface_of(x)));
 		const double rim = of.tension > 0.0 && of.density > 0.0 ? 100.0 * std::sqrt(of.tension / (of.density * GRAVITY)) : 0.0;
 		drop = drops::drop_cm3(of, drops::rim_cm(of, rim)) * 1.0e-6;
 	}
@@ -3639,7 +3641,7 @@ auto Lab::Impl::column_under(CellId upper) const -> CellId {
 }
 
 auto Lab::Impl::push_surface(Item &t) -> void {
-	if (!(world().meta(t.cell).column_volume > 0.0) || !(liquid_m3(t.cell) > 0.0) || split_share(t) > 0.0) {
+	if (!(world().meta(t.cell).column_volume > 0.0) || !(liquid_m3(t) > 0.0) || split_share(t) > 0.0) {
 		return; // (Stage 112: what lands on a split vessel is shared out into its sides by the step)
 	}
 	std::vector<CellId> layers = layers_of(t);
@@ -3666,11 +3668,7 @@ auto Lab::Impl::push_surface(Item &t) -> void {
 		}
 		(void)to;
 	};
-	for (size_t k = n - 1; k >= 1; --k) {
-		if (layered_cell(layers[k - 1])) {
-			all_of(layers[k - 1], layers[k], column_edge(layers[k], layers[k - 1]));
-		}
-	}
+	// (Stage 838) what a command left in its top goes to its first layer before the layers shift
 	const CellState &top = world().snapshot_cell(t.cell);
 	std::vector<SpeciesAmount> down;
 	for (size_t s = top.amount.first(); s < top.amount.size(); s = top.amount.after(s)) {
@@ -3679,8 +3677,15 @@ auto Lab::Impl::push_surface(Item &t) -> void {
 			down.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ top.amount[s] } });
 		}
 	}
-	const Refusal refused = world().transfer(column_edge(layers[0], t.cell), t.cell, down, enthalpy_carried(table(), down, kelvin(t.cell)));
-	CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+	if (!down.empty()) {
+		const Refusal refused = world().transfer(column_edge(layers[0], t.cell), t.cell, down, enthalpy_carried(table(), down, kelvin(t.cell)));
+		CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+	}
+	for (size_t k = n - 1; k >= 1; --k) {
+		if (layered_cell(layers[k - 1])) {
+			all_of(layers[k - 1], layers[k], column_edge(layers[k], layers[k - 1]));
+		}
+	}
 	mid_step = true; // (moved before the step: a trace begun after it cannot start where the last one ended)
 }
 

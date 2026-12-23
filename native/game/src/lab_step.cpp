@@ -188,15 +188,29 @@ auto Lab::Impl::detect(bool quiet) -> void {
 			}
 		}
 		// a reaction with a rate law starting or stopping there (moving more than a ten-millionth of a mole a reading, or none)
-		const chem::SparseCounts *ran = sim->tallied(x.cell);
+		std::vector<const chem::SparseCounts *> ran; // (Stage 838: its cells', its liquid's in its layers)
+		for (const CellId c : its) {
+			if (const chem::SparseCounts *of = sim->tallied(c); of != nullptr) {
+				ran.push_back(of);
+			}
+		}
 		const auto reaction_debt = [&](chem::CellId cell, size_t r) {
 			const std::vector<double> &carried = sim->reaction_remainders();
 			const size_t slot = static_cast<size_t>(cell.index) * sim->rated().size() + r;
 			return slot < carried.size() && carried[slot] <= -1.0;
 		};
-		const auto next_run = [&](size_t r) { return std::min(next_on(running.data() + i * rated, rated, r), ran != nullptr ? ran->from(r) : rated); };
+		const auto next_run = [&](size_t r) {
+			size_t at = next_on(running.data() + i * rated, rated, r);
+			for (const chem::SparseCounts *of : ran) {
+				at = std::min(at, static_cast<size_t>(of->from(r)));
+			}
+			return at;
+		};
 		for (size_t r = next_run(0); r < rated; r = next_run(r + 1)) {
-			const int64_t extent = ran != nullptr ? (*ran)[r] : 0;
+			int64_t extent = 0;
+			for (const chem::SparseCounts *of : ran) {
+				extent += (*of)[r];
+			}
 			const double mol = std::fabs(static_cast<double>(extent)) * MOL_PER_QUANTUM;
 			uint8_t &on = running[i * rated + r];
 			const Reaction &reaction = sim->rated()[r];
@@ -214,7 +228,7 @@ auto Lab::Impl::detect(bool quiet) -> void {
 				on = 2;
 			} else if (on == 2 && mol >= 1e-9) {
 				on = 1;
-			} else if (on == 2 && reaction_debt(x.cell, r)) {
+			} else if (on == 2 && std::any_of(its.begin(), its.end(), [&](chem::CellId c) { return reaction_debt(c, r); })) {
 				// (Stage 585) still paying back what a long step took too much (its trapezoid's carry below nought, GAME_SPEC
 				// §7): it goes on. A reaction that stops (at its balance, with nothing to go with) carries nothing
 			} else if (on == 2) {
@@ -228,7 +242,7 @@ auto Lab::Impl::detect(bool quiet) -> void {
 		}
 		// boiling, and boiling dry: open, at 99.5 C; sealed (Stage 28), where its gas is nearly all steam, at
 		// whatever temperature its pressure lets it
-		const double kelvin_now = kelvin(x.cell), water = grams(x.cell, builtin::water);
+		const double kelvin_now = kelvin(surface_of(x)), water = grams(x, builtin::water);
 		double steam_share = 0.0;
 		if (sealed(x)) {
 			double gas = 0.0;
@@ -806,34 +820,39 @@ auto Lab::Impl::shatter(size_t i, double kpa) -> void {
 	if (v.mouth.index < 0) {
 		world().connect(v.cell, gas_around(v), PHASES_GAS, &v.mouth);
 	}
-	// its contents out: the gas into the room's air, the rest into the tray
-	const CellState cell = world().snapshot_cell(v.cell);
-	std::vector<SpeciesAmount> gas, rest;
-	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
-		const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
-		if (cell.amount[s] > 0 && !def.wall) {
-			(def.phase == Phase::Gas ? gas : rest).push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ cell.amount[s] } });
-		}
-	}
 	const double t = kelvin(v.cell); // opened: read as an expansion against the room
-	// (Stage 53) a vessel whose glass is in its rings is left empty: what goes last takes all the energy left, so
-	// that an empty cell holds none (T3)
-	bool walled = false;
-	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
-		walled = walled || (cell.amount[s] > 0 && table().species(SpeciesId{ static_cast<int32_t>(s) }).wall);
-	}
+	// its contents out: the gas into the room's air, the rest into the tray; (Stage 838) its own cell's and each layer's
+	const std::vector<CellId> cells = holding(v);
 	// (Stage 265) the rest onto the floor under it, into the puddle there (off the bench: the tray's)
 	const int tray_at = find("tray");
-	const CellId onto = rest.empty() ? CellId{} : v.col >= 0 ? puddle_at(item_x_cm(v)) : tray_at >= 0 ? items[static_cast<size_t>(tray_at)].cell : CellId{};
-	EdgeId spill;
-	const bool spills = onto.index >= 0 && world().connect(v.cell, onto, HANDLED, &spill) == Refusal::None;
-	if (!gas.empty()) {
-		const Energy e = !walled && !spills ? Energy{ world().snapshot_cell(v.cell).energy } : enthalpy_carried(table(), gas, t);
-		world().transfer(v.mouth, v.cell, gas, e);
-	}
-	if (spills) {
-		const Energy e = !walled ? Energy{ world().snapshot_cell(v.cell).energy } : enthalpy_carried(table(), rest, t);
-		world().transfer(spill, v.cell, rest, e);
+	const CellId onto = !(liquid_m3(v) > 0.0 || solid_m3(v) > 0.0) ? CellId{} : v.col >= 0 ? puddle_at(item_x_cm(v)) : tray_at >= 0 ? items[static_cast<size_t>(tray_at)].cell : CellId{};
+	for (const CellId from : cells) {
+		const CellState cell = world().snapshot_cell(from);
+		std::vector<SpeciesAmount> gas, rest;
+		// (Stage 53) a vessel whose glass is in its rings is left empty: what goes last takes all the energy left, so
+		// that an empty cell holds none (T3)
+		bool walled = false;
+		for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
+			const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
+			if (cell.amount[s] > 0 && !def.wall) {
+				(def.phase == Phase::Gas ? gas : rest).push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ cell.amount[s] } });
+			}
+			walled = walled || (cell.amount[s] > 0 && def.wall);
+		}
+		EdgeId spill;
+		const bool spills = !rest.empty() && onto.index >= 0 && world().connect(from, onto, HANDLED, &spill) == Refusal::None;
+		if (!gas.empty()) {
+			EdgeId out = v.mouth;
+			if (from != v.cell && world().connect(from, gas_around(v), PHASES_GAS, &out) != Refusal::None) {
+				continue;
+			}
+			const Energy e = !walled && !spills ? Energy{ world().snapshot_cell(from).energy } : enthalpy_carried(table(), gas, from == v.cell ? t : kelvin(from));
+			world().transfer(out, from, gas, e);
+		}
+		if (spills) {
+			const Energy e = !walled ? Energy{ world().snapshot_cell(from).energy } : enthalpy_carried(table(), rest, from == v.cell ? t : kelvin(from));
+			world().transfer(spill, from, rest, e);
+		}
 	}
 	mid_step = true;
 	touched.resize(items.size(), 0);

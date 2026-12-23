@@ -2037,6 +2037,12 @@ struct Lab::Impl {
 	// alone while no layer is in use (a mixed vessel reads as it always did)
 	bool layered(const Item &x) const;
 	CellState whole(const Item &x) const;
+	// (Stage 838, GAME_SPEC §6 "A vessel's gas") a whole vessel's top is its gas alone, its liquid and solids in its layers:
+	bool holds_condensed(CellId c) const; // liquid, dissolved or solid matter (no wall)
+	CellId surface_of(const Item &x) const; // the uppermost cell that holds any (its own cell where none does)
+	std::vector<CellId> top_cells(const Item &x) const; // its own cell, and the first layer that holds any
+	CellState top_of(const Item &x) const; // those two as one: its surface's matter under its gas
+	bool stacked(const Item &x) const; // liquid or solids in more than one of its cells
 	double liquid_m3(const Item &x) const { return layered(x) ? liquid_m3(whole(x), kelvin(x)) : liquid_m3(x.cell); }
 	double solid_m3(const Item &x) const { return layered(x) ? solid_m3(whole(x)) : solid_m3(x.cell); }
 	// (Stage 316) what its held-up grains are as flocs grow among them: its cohesive grains, its liquid, its shear, at

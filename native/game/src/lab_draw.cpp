@@ -148,7 +148,7 @@ auto Lab::Impl::draw_at(const Item &x, double m3, double at_m, Draw &out, std::s
 		from[i] = from[i - 1] + liquid[i - 1];
 	}
 	const double tip = std::clamp(g->volume_below(g->floor + at_m * 100.0) * 1e-6, 0.0, bulk);
-	const double kelvin_x = volume_kelvin(x.cell);
+	const double kelvin_x = volume_kelvin(surface_of(x));
 	// what a slab of `length` (m^3 of the bulk) about the tip takes, and its volume once drawn
 	const auto take = [&](double length, std::vector<Drawn> &d, bool &whole) {
 		d.clear();

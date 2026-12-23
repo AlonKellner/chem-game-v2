@@ -128,17 +128,17 @@ auto Lab::Impl::basis_of(const std::string &id, double &g, double &cp, uint64_t 
 	if (i < 0 || !holds_matter(items[static_cast<size_t>(i)])) {
 		return;
 	}
-	const CellId cell = items[static_cast<size_t>(i)].cell;
-	const CellState &state = world().snapshot_cell(cell);
+	const Item &x = items[static_cast<size_t>(i)];
+	const CellState state = whole(x); // (Stage 838: its layers' with its own)
 	for (size_t s = state.amount.first(); s < state.amount.size() && s < 64; s = state.amount.after(s)) {
 		const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
-		const double grams_here = grams(cell, SpeciesId{ static_cast<int32_t>(s) });
+		const double grams_here = grams(x, SpeciesId{ static_cast<int32_t>(s) });
 		if (!def.wall && def.phase != Phase::Gas) {
 			g += grams_here;
 			has |= grams_here >= 0.001 ? uint64_t{ 1 } << s : 0;
 		}
 	}
-	const Thermal t = thermal_state(table(), state, &world().meta(cell));
+	const Thermal t = thermal_state(table(), state, &world().meta(x.cell));
 	cp = t.defined ? t.heat_capacity : 0.0;
 }
 

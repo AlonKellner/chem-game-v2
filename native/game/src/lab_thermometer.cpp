@@ -184,8 +184,8 @@ auto Lab::Impl::lay_stem(int index, bool counted, std::string &why) -> bool {
 	}
 	const Tube tube = world().tubes()[static_cast<size_t>(t.tube)];
 	const SpeciesDef &hg = table().species(builtin::mercury);
-	const double now = kelvin(x.cell), molar = molar_volume_at(table(), hg, now);
-	const double in_bulb = static_cast<double>(world().snapshot_cell(x.cell).amount[static_cast<size_t>(builtin::mercury.index)]) * MOL_PER_QUANTUM;
+	const double now = kelvin(surface_of(x)), molar = molar_volume_at(table(), hg, now);
+	const double in_bulb = static_cast<double>(whole(x).amount[static_cast<size_t>(builtin::mercury.index)]) * MOL_PER_QUANTUM;
 	// (colder than its scale's foot its thread is all in its bulb: a trace is left in the stem, to grow from)
 	const double span = std::clamp((thermometer_mol(*g) - in_bulb) * molar, tube.section() * bore, 0.98 * tube.volume());
 	std::vector<double> spans(tube.cells.size(), 0.0);

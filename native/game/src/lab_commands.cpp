@@ -1597,14 +1597,14 @@ bool Lab::Impl::cmd_flame_test(const json &c, std::string &why) {
 		why = refuse("burner_not_lit", "the burner {id} is not lit", { { "id", flame.id } });
 		return false;
 	}
-	const CellId cell = items[static_cast<size_t>(from)].cell;
-	const double litres = liquid_m3(cell) * 1000.0;
+	const Item &dipped_in = items[static_cast<size_t>(from)];
+	const CellState state = top_of(dipped_in); // (Stage 838: its surface's matter)
+	const double litres = liquid_m3(state, volume_kelvin(surface_of(dipped_in))) * 1000.0;
 	if (!(litres > 1e-7)) {
 		why = refuse("holds_no_liquid_dip_loop", "{id} holds no liquid to dip a loop in", { { "id", items[static_cast<size_t>(from)].id } });
 		return false;
 	}
 	const double share = flame::drop_ml() * 1e-3 / litres;
-	const CellState &state = world().snapshot_cell(cell);
 	const SpeciesTable &t = table();
 	bool any = false, chlorides = false; // (Stage 498) whether it holds a metal whose chloride shows: its chloride is then held too
 	for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
@@ -2083,7 +2083,8 @@ bool Lab::Impl::cmd_tip(const json &c, std::string &why) {
 			why = refuse("sealed_open_first", "\"{id}\" is sealed: open it first", { { "id", items[static_cast<size_t>(sealed(items[static_cast<size_t>(from)]) ? from : to)].id } });
 			return false;
 		}
-		const CellState &source = world().snapshot_cell(items[static_cast<size_t>(from)].cell);
+		const CellState source = top_of(items[static_cast<size_t>(from)]); // (Stage 838: its surface's matter)
+		const CellId surface = surface_of(items[static_cast<size_t>(from)]);
 		std::vector<SpeciesAmount> amounts;
 		if (what == "pour") {
 			// the liquid, with what is dissolved in it: a volume of it, or all
@@ -2091,10 +2092,10 @@ bool Lab::Impl::cmd_tip(const json &c, std::string &why) {
 			for (size_t s = source.amount.first(); s < source.amount.size(); s = source.amount.after(s)) {
 				const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
 				if (source.amount[s] > 0 && def.phase == Phase::Liquid) {
-					volume += static_cast<double>(source.amount[s]) * MOL_PER_QUANTUM * molar_volume_at(table(), def, volume_kelvin(items[static_cast<size_t>(from)].cell));
+					volume += static_cast<double>(source.amount[s]) * MOL_PER_QUANTUM * molar_volume_at(table(), def, volume_kelvin(surface));
 				}
 			}
-			volume += volume > 0.0 ? chem::volume_of_mixing(table(), source, volume_kelvin(items[static_cast<size_t>(from)].cell), false) : 0.0; // (Stage 427)
+			volume += volume > 0.0 ? chem::volume_of_mixing(table(), source, volume_kelvin(surface), false) : 0.0; // (Stage 427)
 			double fraction = 1.0;
 			if (!c.value("all", false)) {
 				const double wanted = number(c, "ml", -1.0) * 1e-6;
@@ -2264,15 +2265,16 @@ bool Lab::Impl::cmd_fill(const json &c, std::string &why) {
 		move_drawn(drawn, x);
 		return true;
 	}
-	const CellState &source = world().snapshot_cell(items[static_cast<size_t>(from)].cell);
+	const CellState source = top_of(items[static_cast<size_t>(from)]); // (Stage 838: its surface's matter)
+	const CellId surface = surface_of(items[static_cast<size_t>(from)]);
 	double solution = 0.0; // m^3: its liquid and what is dissolved in it
 	for (size_t s = source.amount.first(); s < source.amount.size(); s = source.amount.after(s)) {
 		const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
 		if (source.amount[s] > 0 && !def.wall && (def.phase == Phase::Liquid || def.phase == Phase::Aqueous)) {
-			solution += static_cast<double>(source.amount[s]) * MOL_PER_QUANTUM * molar_volume_at(table(), def, volume_kelvin(items[static_cast<size_t>(from)].cell));
+			solution += static_cast<double>(source.amount[s]) * MOL_PER_QUANTUM * molar_volume_at(table(), def, volume_kelvin(surface));
 		}
 	}
-	solution += chem::volume_of_mixing(table(), source, volume_kelvin(items[static_cast<size_t>(from)].cell)); // (Stage 427) as one mixture
+	solution += chem::volume_of_mixing(table(), source, volume_kelvin(surface)); // (Stage 427) as one mixture
 	if (want > solution * (1.0 - 1e-12)) {
 		why = refuse("does_not_hold_enough_liquid_fill", "\"{id}\" does not hold enough liquid to fill \"{id2}\" to its mark", { { "id", items[static_cast<size_t>(from)].id }, { "id2", x.id } });
 		return false;
@@ -2294,8 +2296,8 @@ bool Lab::Impl::cmd_fill(const json &c, std::string &why) {
 	};
 	// (Stage 427, GAME_SPEC §10, Volumes that mix) a hand pours to the mark: what mixing with what the vessel holds takes
 	// away (or adds) is poured too, the vessel's and the share's own volumes of mixing aside, at the vessel's temperature
-	const CellState &held_cell = world().snapshot_cell(x.cell);
-	const double at = volume_kelvin(x.cell), apart = chem::volume_of_mixing(table(), held_cell, at);
+	const CellState held_cell = top_of(x);
+	const double at = volume_kelvin(surface_of(x)), apart = chem::volume_of_mixing(table(), held_cell, at);
 	if (held.defined && held.condensed > 0.0 && fraction < 1.0) {
 		for (int k = 0; k < 4; ++k) {
 			CellState portion, joined = held_cell;

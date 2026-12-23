@@ -97,6 +97,7 @@ auto Lab::Impl::strain_walls() -> void {
 			const double room_k = world().meta(room).reservoir_temperature;
 			double tk = 0.0;
 			bool still = sim->temperature(x.cell, tk) && std::fabs(tk - room_k) < 1.0;
+			still = still && sim->temperature(lowest_cell(x), tk) && std::fabs(tk - room_k) < 1.0;
 			for (size_t k = 0; k < 3 && still; ++k) {
 				still = sim->temperature(x.rings[k], tk) && std::fabs(tk - room_k) < 1.0;
 			}
@@ -263,7 +264,7 @@ auto Lab::Impl::set_cracks() -> void {
 		const double level_m = held.defined ? std::max(g->level(held.condensed * 1e6) - g->floor, 0.0) / 100.0 : 0.0;
 		const bool floor = !(x.crack_cm > g->floor);
 		const double rate = shock::slit_m3_s(shock::crack(), floor ? 0.0 : (x.crack_cm - g->floor) / 100.0, level_m, floor);
-		world().set_drain(edge, std::min(rate, liquid_m3(x.cell) / sim->step_seconds()), 0.0, 0.0);
+		world().set_drain(edge, std::min(rate, liquid_m3(x) / sim->step_seconds()), 0.0, 0.0);
 	}
 }
 
@@ -276,13 +277,13 @@ auto Lab::Impl::warn_pour_shock(const Item &from, const Item &into) -> void {
 	const shock::Props p = shock::props(*m, table());
 	const double strength = shock::strength(*m, table());
 	double poured = 0.0, glass_k = 0.0, wet = 0.0;
-	if (!(strength > 0.0) || !sim->temperature(from.cell, poured) || !sim->temperature(into.rings[0], glass_k)) {
+	if (!(strength > 0.0) || !sim->temperature(surface_of(from), poured) || !sim->temperature(into.rings[0], glass_k)) {
 		return;
 	}
 	if (sim->temperature(into.rings[1], wet)) {
 		glass_k = std::max(glass_k, wet);
 	}
-	const double e = contact_effusivity(table(), world().snapshot_cell(from.cell), poured).liquid;
+	const double e = contact_effusivity(table(), top_of(from), poured).liquid;
 	const double ratio = shock::stiffness(*m) * shock::contact_share(shock::effusivity(p), e) * (glass_k - poured) / strength;
 	if (ratio >= shock::warn_share()) {
 		note(Notice::Warning, into.id,

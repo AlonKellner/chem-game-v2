@@ -29,7 +29,7 @@ auto Lab::Impl::bump_liquids() -> void {
 			continue;
 		}
 		const CellMeta &meta = world().meta(x.cell);
-		const CellState &cell = world().snapshot_cell(x.cell);
+		const CellState cell = whole(x); // (Stage 838: its layers' with its own)
 		// its water's air: what comes in brings its own (taken as aired: a pour's source is not followed), what leaves takes
 		// its share; boiling strips it at once (Battino: at its boil water holds a hundred-thousandth of the air the steam
 		// over it carries)
@@ -53,9 +53,9 @@ auto Lab::Impl::bump_liquids() -> void {
 		double kelvin = 0.0;
 		bubbles::Floor f;
 		const bool held = (meta.off & settle) != 0 && x.bump_held;
-		const bool hot = sim->temperature(x.cell, kelvin) && kelvin > 333.15;
+		const bool hot = sim->temperature(lowest_cell(x), kelvin) && kelvin > 333.15;
 		bool hold = false;
-		if (hot && water > 0.0 && meta.rigid && !meta.sealed && !meta.frozen && layers_of(x).empty() && floor_now(x, kelvin, f)) {
+		if (hot && water > 0.0 && meta.rigid && !meta.sealed && !meta.frozen && !stacked(x) && floor_now(x, kelvin, f)) {
 			const bubbles::Bubbles b = bubbles::boil(f);
 			if (b.boiling && f.bulk_c > b.saturation_top_c - HELD_FROM_K) {
 				// (its bulk at its boil, its steam leaving it: a bubble that collapses in a cooler bulk gives its air back)
@@ -121,6 +121,9 @@ auto Lab::Impl::bump_liquids() -> void {
 		const uint16_t want = hold ? static_cast<uint16_t>(meta.off | settle) : (x.bump_held ? static_cast<uint16_t>(meta.off & ~settle) : meta.off);
 		if (want != meta.off) {
 			world().set_off(x.cell, want);
+			for (const CellId c : layers_of(x)) { // (Stage 838: its liquid's cells)
+				world().set_off(c, want);
+			}
 		}
 		x.bump_held = hold;
 	}

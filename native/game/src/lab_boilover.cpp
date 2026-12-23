@@ -68,7 +68,7 @@ auto Lab::Impl::swell_liquids() -> void {
 		double kelvin = 0.0;
 		bubbles::Floor f;
 		// (its cost) under 60 C (a floor boils under a bulk below its boiling point) and not swollen, only what it would do once it boils, a quarter of a lab-second at a time
-		const bool known = meta != nullptr && sim->temperature(x.cell, kelvin);
+		const bool known = meta != nullptr && sim->temperature(lowest_cell(x), kelvin); // (Stage 838: its floor's liquid)
 		const bool hot = known && kelvin > 333.15;
 		const bool quarter = world().ticks() / (READ_EVERY * STEP_TICKS) != (world().ticks() - sim->step_ticks()) / (READ_EVERY * STEP_TICKS);
 		if (!hot && !(x.swell > 0.0) && (x.boil_warned || !quarter)) {
@@ -81,7 +81,7 @@ auto Lab::Impl::swell_liquids() -> void {
 		if (!hot && !(x.swell > 0.0)) {
 			x.swell = 0.0;
 			const double in_w = known && meta->rigid && !meta->sealed && !meta->frozen && !x.burst && x.place == Place::Bench && !x.inverted && x.pours_into < 0 ? heat_in(x) : 0.0;
-			if (in_w > 0.0 && world().snapshot_cell(x.cell).amount[static_cast<size_t>(builtin::water.index)] > 0) {
+			if (in_w > 0.0 && whole(x).amount[static_cast<size_t>(builtin::water.index)] > 0) {
 				const Fill fill = this->fill(x);
 				const double liquid_cm3 = fill.defined ? fill.condensed * 1e6 : 0.0;
 				if (liquid_cm3 > 0.0) {
