@@ -22,7 +22,7 @@ height, and what is given up said here (§6).
 | 648.6 | Docs, the gate, the look (request 110: rejected) | done |
 | 648.7 | The look's three faults, their causes (question 116), the fix, the rungs again on the runners, sweeps | in progress |
 | 648.8 | The look again (request 331: rejected, the crucible pale between 90 and 60 % air) | done |
-| 648.9 | Its cause (five bodies at a pixel), the fix (question 359, A: a flame one body), its cost (question 438), the look again | in progress |
+| 648.9 | Its cause (five bodies at a pixel), the fix (question 359, A: a flame one body), its cost (question 438: the user, 2026-12-23, the provisional A stands: land, the 1 ms won back by Torch's very next stage), the look again | done |
 
 ## 1. The prototype
 
