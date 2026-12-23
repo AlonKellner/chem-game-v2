@@ -3,6 +3,7 @@
 // down Stage 264's way (the kernel's overflow less the swell's room, CellMeta::swell). Warned of before it boils, as it
 // comes near its brim, and when it boils over; never refused.
 #include "lab_impl.hpp"
+#include "chem/builtin_ids.hpp"
 #include "chem/math.hpp"
 
 #include "chem/emulsion.hpp"
