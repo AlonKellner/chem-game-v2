@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 1008; records main moved are the train's: a branch is not made to remake them)
+
+- `docs/TDD_1008_RECORDS_MAIN_MOVED_ARE_THE_TRAINS.md`. Tooling only: no behaviour of the lab and no record moves.
+- A record both sides made no longer fails a branch's gate, and a branch's own records made before main's game files
+  moved are made once on the train's tip before its CI (at most ten; a larger set is CI's): no remake after a merge.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
