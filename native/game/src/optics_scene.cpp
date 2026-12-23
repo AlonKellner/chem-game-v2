@@ -56,6 +56,8 @@ constexpr double PI = 3.14159265358979323846;
 constexpr double LN10 = 2.302585092994046;
 constexpr double REPOSE = 0.7; // a heap's slope: tan 35 degrees, a dry powder's angle of repose
 constexpr double PACKING = 0.5; // how much of a heap is solid
+constexpr double FOAM_BUBBLE_CM = 0.05; // (Stage 881) a foam's bubbles' radius, cm: a millimetre across (a design: opaque in a few millimetres whatever it is)
+constexpr double FOAM_WIDE_PX = 1.0e6; // (Stage 881) a foam's plume's half width: past every pixel
 // (Stage 316, zone settling) how much bulkier than a heap of grains what lies in it is: a sludge of flocs, at its own share
 // (ItemView::bed_share), packing as it drains; to a thousandth in its log, so a sludge packing by a hair keeps its pixels
 double bulky(const lab::ItemView &v) {
@@ -299,12 +301,11 @@ void held_up_stands(const OpticsScene &scene, const OpticsScene::Held *before, f
 	const double level = static_cast<double>(body[FORM * 4 + 2]), floor_row = level + HELD_SAMPLES / static_cast<double>(body[FLOCS_DRAWN * 4 + 3]);
 	std::vector<float> is_table(table, table + ROW);
 	std::copy(exact.begin(), exact.end(), is_table.begin() + HELD_AT); // (not the table's, to 3 %: each step of those is seen)
-	const std::array<float, 48> is_body = [&] {
-		std::array<float, 48> out{};
+	const std::array<float, BODY_VECS * 4> is_body = [&] {
+		std::array<float, BODY_VECS * 4> out{};
 		std::copy_n(body, BODY_VECS * 4, out.begin());
 		return out;
 	}();
-	static_assert(BODY_VECS * 4 == 48);
 	const float *was = nullptr, *was_table = nullptr;
 	if (before != nullptr && !before->sets.empty()) {
 		const size_t from = static_cast<size_t>(HEADER_VECS + before->body * BODY_VECS) * 4, rows_from = static_cast<size_t>((before->sets[0] * ROWS_PER_SET + BANDS_ROW) * ROW);
@@ -1433,6 +1434,99 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	constexpr int FIELD_VECS = 16 * 48 * FIELD_BLOCKS; // (Stage 314: its mean and its harmonics)
 	std::vector<OpticsScene::Held> held_now; // (Stage 496) each body that holds something, its sets
 	std::vector<char> heaped(static_cast<size_t>(MAX_BODIES), 0); // (Stage 431) the bodies that drew a heap (FORM w, MORE z)
+	// a thing's set of spectra (Stage 22: the sets things share, by what they are made of), made where no thing made one
+	// of the same before: its key and its set (Stage 648: a flame's parts' too, each as a body of its own)
+	const auto thing_set = [&](const OpticsBody &body, bool screen) -> std::pair<std::string, int> {
+		const std::string made = screen ? "screen|" + std::to_string(screens.size()) + "|" + (body.surface ? body.surface : "")
+										: std::string(body.surface ? body.surface : "") + "|" + (body.light ? body.light : "") + "|" + (body.light_to ? body.light_to : "") + "|" + std::to_string(body.toward) + "|" + std::to_string(body.strength) +
+					  (body.glow_add != nullptr ? "|" + std::to_string(fnv(body.glow_add->data(), body.glow_add->size() * sizeof(double))) : std::string()) + // (Stage 82: a flame's metals' light)
+					  (body.thermal != nullptr ? std::string("|t") + body.thermal + "|" + std::to_string(body.kelvin) : std::string()) + // (Stage 313)
+					  (body.field != nullptr ? "|f" + std::string(body.field_lwir_row ? body.field_lwir_row : "") + "|" + std::to_string(body.field_lwir_factor) : std::string()) +
+					  (body.scatter != nullptr ? std::string("|s") + body.scatter : std::string()) + // (Stage 369)
+					  (body.field_absorb != nullptr ? "|g" + std::to_string(fnv(body.field_absorb->data(), body.field_absorb->size() * sizeof(float))) : std::string()) + // (Stage 382)
+					  (body.print != nullptr ? "|p" : ""); // (Stage 584: a print's faces' index is its own)
+		auto found = shared.find(made);
+		if (found == shared.end()) {
+			const int set = static_cast<int>(rows.size()) / (ROWS_PER_SET * ROW);
+			rows.resize(static_cast<size_t>((set + 1) * ROWS_PER_SET * ROW), 0.0f);
+			lwir.resize(static_cast<size_t>((set + 1) * ROWS_PER_SET * LWIR_ROW), 0.0f);
+			{
+				// its long-wave rows (Stage 46): air's indices; what its face does not emit; a flame's absorption per
+				// pixel of path (its gas's and its soot's, from the one light toward the other as its own light is)
+				float *lw = &lwir[static_cast<size_t>(set * ROWS_PER_SET * LWIR_ROW)];
+				const chem::optics::LwirFlame *fa = body.light ? chem::optics::lwir_flame(body.light) : nullptr, *fb = body.light_to ? chem::optics::lwir_flame(body.light_to) : nullptr;
+				if (body.field != nullptr) {
+					fa = body.field_lwir_row ? chem::optics::lwir_flame(body.field_lwir_row) : nullptr; // (Stage 313: a field's channel's own)
+					fb = nullptr;
+				}
+				const double r = body.surface ? lwir_reflectance(body.surface) : 0.0;
+				for (int i = 0; i < LWIR_ROW; ++i) {
+					const double nm = chem::optics::lwir_nm(i);
+					lw[LIQUID_INDEX_ROW * LWIR_ROW + i] = lw[WALL_INDEX_ROW * LWIR_ROW + i] = 1.0f;
+					lw[SOLID_ROW * LWIR_ROW + i] = static_cast<float>(r);
+					if (body.shape == OpticsBody::Cone && (fa != nullptr || fb != nullptr)) {
+						const double from = fa ? fa->per_cm(nm) : 0.0, to = fb ? fb->per_cm(nm) : from;
+						lw[LIQUID_ROW * LWIR_ROW + i] = static_cast<float>((from + (to - from) * body.toward) / (room.lwir_px_per_cm > 0.0 ? room.lwir_px_per_cm : room.wall_px / 20.0) * (body.field != nullptr ? body.field_lwir_factor : 1.0)); // (the wall's scale, as before a tube had one of its own; Stage 313: a field's long-wave channel's; Stage 319: its own, the wall's as it was)
+					}
+				}
+			}
+			float *base = &rows[static_cast<size_t>(set * ROWS_PER_SET * ROW)];
+			for (int i = 0; i < ROW; ++i) {
+				base[LIQUID_INDEX_ROW * ROW + i] = base[WALL_INDEX_ROW * ROW + i] = 1.0f; // air
+			}
+			if (const Spectrum *r = body.surface ? chem::optics::surface(body.surface) : nullptr) {
+				for (int i = 0; i < ROW; ++i) {
+					base[SOLID_ROW * ROW + i] = static_cast<float>((*r)[static_cast<size_t>(i)]);
+				}
+			}
+			// (Stage 584, GAME_SPEC §12.3 "A crystal's face is a mirror") a print's crystals whose surface names its faces'
+			// index: n and k where a liquid's are (a print holds none); a k over nought makes it a mirror (its pixels
+			// follow every body its faces may show, as a metal's)
+			if (const std::pair<const Spectrum *, const Spectrum *> faces = body.surface && body.print != nullptr ? chem::optics::faces(body.surface) : std::pair<const Spectrum *, const Spectrum *>{}; faces.first != nullptr && faces.second != nullptr) {
+				for (int i = 0; i < ROW; ++i) {
+					base[LIQUID_INDEX_ROW * ROW + i] = static_cast<float>((*faces.first)[static_cast<size_t>(i)]);
+					base[LIQUID_K_ROW * ROW + i] = static_cast<float>((*faces.second)[static_cast<size_t>(i)]);
+				}
+			}
+			// (Stage 369) a cloud's: what its haze turns back, its droplets' single-scattering albedo
+			if (const chem::optics::Scatterer *sc = body.scatter ? chem::optics::scatterer(body.scatter) : nullptr) {
+				for (int i = 0; i < ROW; ++i) {
+					base[SOLID_ROW * ROW + i] = static_cast<float>((*sc->albedo)[static_cast<size_t>(i)]);
+				}
+			}
+			// (Stage 382) a cloud whose gas absorbs: what it takes at each nm, a share of its most
+			for (int i = 0; body.field_absorb != nullptr && i < ROW && static_cast<size_t>(i) < body.field_absorb->size(); ++i) {
+				base[GAS_ROW * ROW + i] = (*body.field_absorb)[static_cast<size_t>(i)];
+			}
+			const Spectrum *a = body.light ? chem::optics::emitter(body.light) : nullptr, *b = body.light_to ? chem::optics::emitter(body.light_to) : nullptr;
+			for (int i = 0; i < ROW && screen; ++i) {
+				base[GLOW_ROW * ROW + i] = -1.0f; // its light is its image's
+			}
+			for (int i = 0; i < ROW && (a != nullptr || b != nullptr) && !screen; ++i) {
+				const double from = a ? (*a)[static_cast<size_t>(i)] : 0.0, to = b ? (*b)[static_cast<size_t>(i)] : from;
+				base[GLOW_ROW * ROW + i] = static_cast<float>(body.strength * (from + (to - from) * body.toward) / room.level); // (Stage 90: against the room's lights)
+			}
+			// (Stage 82) and what the metals in a flame add, each nanometre's light (lab/flame.hpp)
+			for (int i = 0; i < ROW && body.glow_add != nullptr && !screen; ++i) {
+				base[GLOW_ROW * ROW + i] += static_cast<float>((*body.glow_add)[static_cast<size_t>(i)] / room.level);
+			}
+			// (Stage 313, GAME_SPEC §12.4) what it gives off by heat: its absorption a pixel of path, Kirchhoff's (its
+			// emission over Planck's law at its temperature, both against the room's white at full light), which the
+			// pass reads back as its emission there (the light it neither passes nor turns back, at its temperature)
+			const Spectrum *heat = body.thermal ? chem::optics::emitter(body.thermal) : nullptr;
+			if (heat != nullptr && body.kelvin > 500.0 && !screen) {
+				for (int i = 0; i < ROW; ++i) {
+					const double e = (*heat)[static_cast<size_t>(i)] * body.strength;
+					const double um = (chem::optics::FIRST_NM + i) * 1e-3;
+					const double black = 1.191042972e5 / (um * um * um * um * um) / (chem::portable::exp(14387.769 / (um * body.kelvin)) - 1.0); // as the pass's theta_of
+					const double white = chem::optics::d65()[static_cast<size_t>(i)] / white_of().norm * ROOM_WHITE_CD_M2 / 683.002;
+					base[LIQUID_ROW * ROW + i] = static_cast<float>(e * white / black);
+				}
+			}
+			found = shared.emplace(made, set).first;
+		}
+		return { made, found->second };
+	};
 	for (const OpticsBody *each : ordered) {
 		const OpticsBody &body = *each;
 		const bool thing = body.shape != OpticsBody::Item;
@@ -1447,94 +1541,8 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			++count;
 			const bool screen = body.shape == OpticsBody::Screen && body.image != nullptr && body.image_w > 0 && body.image_h > 0;
 			const bool sensor = body.shape == OpticsBody::Sensor && body.relay != nullptr;
-			const std::string made = screen ? "screen|" + std::to_string(screens.size()) + "|" + (body.surface ? body.surface : "")
-											: std::string(body.surface ? body.surface : "") + "|" + (body.light ? body.light : "") + "|" + (body.light_to ? body.light_to : "") + "|" + std::to_string(body.toward) + "|" + std::to_string(body.strength) +
-						  (body.glow_add != nullptr ? "|" + std::to_string(fnv(body.glow_add->data(), body.glow_add->size() * sizeof(double))) : std::string()) + // (Stage 82: a flame's metals' light)
-						  (body.thermal != nullptr ? std::string("|t") + body.thermal + "|" + std::to_string(body.kelvin) : std::string()) + // (Stage 313)
-						  (body.field != nullptr ? "|f" + std::string(body.field_lwir_row ? body.field_lwir_row : "") + "|" + std::to_string(body.field_lwir_factor) : std::string()) +
-						  (body.scatter != nullptr ? std::string("|s") + body.scatter : std::string()) + // (Stage 369)
-						  (body.field_absorb != nullptr ? "|g" + std::to_string(fnv(body.field_absorb->data(), body.field_absorb->size() * sizeof(float))) : std::string()) + // (Stage 382)
-						  (body.print != nullptr ? "|p" : ""); // (Stage 584: a print's faces' index is its own)
-			auto found = shared.find(made);
-			if (found == shared.end()) {
-				const int set = static_cast<int>(rows.size()) / (ROWS_PER_SET * ROW);
-				rows.resize(static_cast<size_t>((set + 1) * ROWS_PER_SET * ROW), 0.0f);
-				lwir.resize(static_cast<size_t>((set + 1) * ROWS_PER_SET * LWIR_ROW), 0.0f);
-				{
-					// its long-wave rows (Stage 46): air's indices; what its face does not emit; a flame's absorption per
-					// pixel of path (its gas's and its soot's, from the one light toward the other as its own light is)
-					float *lw = &lwir[static_cast<size_t>(set * ROWS_PER_SET * LWIR_ROW)];
-					const chem::optics::LwirFlame *fa = body.light ? chem::optics::lwir_flame(body.light) : nullptr, *fb = body.light_to ? chem::optics::lwir_flame(body.light_to) : nullptr;
-					if (body.field != nullptr) {
-						fa = body.field_lwir_row ? chem::optics::lwir_flame(body.field_lwir_row) : nullptr; // (Stage 313: a field's channel's own)
-						fb = nullptr;
-					}
-					const double r = body.surface ? lwir_reflectance(body.surface) : 0.0;
-					for (int i = 0; i < LWIR_ROW; ++i) {
-						const double nm = chem::optics::lwir_nm(i);
-						lw[LIQUID_INDEX_ROW * LWIR_ROW + i] = lw[WALL_INDEX_ROW * LWIR_ROW + i] = 1.0f;
-						lw[SOLID_ROW * LWIR_ROW + i] = static_cast<float>(r);
-						if (body.shape == OpticsBody::Cone && (fa != nullptr || fb != nullptr)) {
-							const double from = fa ? fa->per_cm(nm) : 0.0, to = fb ? fb->per_cm(nm) : from;
-							lw[LIQUID_ROW * LWIR_ROW + i] = static_cast<float>((from + (to - from) * body.toward) / (room.lwir_px_per_cm > 0.0 ? room.lwir_px_per_cm : room.wall_px / 20.0) * (body.field != nullptr ? body.field_lwir_factor : 1.0)); // (the wall's scale, as before a tube had one of its own; Stage 313: a field's long-wave channel's; Stage 319: its own, the wall's as it was)
-						}
-					}
-				}
-				float *base = &rows[static_cast<size_t>(set * ROWS_PER_SET * ROW)];
-				for (int i = 0; i < ROW; ++i) {
-					base[LIQUID_INDEX_ROW * ROW + i] = base[WALL_INDEX_ROW * ROW + i] = 1.0f; // air
-				}
-				if (const Spectrum *r = body.surface ? chem::optics::surface(body.surface) : nullptr) {
-					for (int i = 0; i < ROW; ++i) {
-						base[SOLID_ROW * ROW + i] = static_cast<float>((*r)[static_cast<size_t>(i)]);
-					}
-				}
-				// (Stage 584, GAME_SPEC §12.3 "A crystal's face is a mirror") a print's crystals whose surface names its faces'
-				// index: n and k where a liquid's are (a print holds none); a k over nought makes it a mirror (its pixels
-				// follow every body its faces may show, as a metal's)
-				if (const std::pair<const Spectrum *, const Spectrum *> faces = body.surface && body.print != nullptr ? chem::optics::faces(body.surface) : std::pair<const Spectrum *, const Spectrum *>{}; faces.first != nullptr && faces.second != nullptr) {
-					for (int i = 0; i < ROW; ++i) {
-						base[LIQUID_INDEX_ROW * ROW + i] = static_cast<float>((*faces.first)[static_cast<size_t>(i)]);
-						base[LIQUID_K_ROW * ROW + i] = static_cast<float>((*faces.second)[static_cast<size_t>(i)]);
-					}
-				}
-				// (Stage 369) a cloud's: what its haze turns back, its droplets' single-scattering albedo
-				if (const chem::optics::Scatterer *sc = body.scatter ? chem::optics::scatterer(body.scatter) : nullptr) {
-					for (int i = 0; i < ROW; ++i) {
-						base[SOLID_ROW * ROW + i] = static_cast<float>((*sc->albedo)[static_cast<size_t>(i)]);
-					}
-				}
-				// (Stage 382) a cloud whose gas absorbs: what it takes at each nm, a share of its most
-				for (int i = 0; body.field_absorb != nullptr && i < ROW && static_cast<size_t>(i) < body.field_absorb->size(); ++i) {
-					base[GAS_ROW * ROW + i] = (*body.field_absorb)[static_cast<size_t>(i)];
-				}
-				const Spectrum *a = body.light ? chem::optics::emitter(body.light) : nullptr, *b = body.light_to ? chem::optics::emitter(body.light_to) : nullptr;
-				for (int i = 0; i < ROW && screen; ++i) {
-					base[GLOW_ROW * ROW + i] = -1.0f; // its light is its image's
-				}
-				for (int i = 0; i < ROW && (a != nullptr || b != nullptr) && !screen; ++i) {
-					const double from = a ? (*a)[static_cast<size_t>(i)] : 0.0, to = b ? (*b)[static_cast<size_t>(i)] : from;
-					base[GLOW_ROW * ROW + i] = static_cast<float>(body.strength * (from + (to - from) * body.toward) / room.level); // (Stage 90: against the room's lights)
-				}
-				// (Stage 82) and what the metals in a flame add, each nanometre's light (lab/flame.hpp)
-				for (int i = 0; i < ROW && body.glow_add != nullptr && !screen; ++i) {
-					base[GLOW_ROW * ROW + i] += static_cast<float>((*body.glow_add)[static_cast<size_t>(i)] / room.level);
-				}
-				// (Stage 313, GAME_SPEC §12.4) what it gives off by heat: its absorption a pixel of path, Kirchhoff's (its
-				// emission over Planck's law at its temperature, both against the room's white at full light), which the
-				// pass reads back as its emission there (the light it neither passes nor turns back, at its temperature)
-				const Spectrum *heat = body.thermal ? chem::optics::emitter(body.thermal) : nullptr;
-				if (heat != nullptr && body.kelvin > 500.0 && !screen) {
-					for (int i = 0; i < ROW; ++i) {
-						const double e = (*heat)[static_cast<size_t>(i)] * body.strength;
-						const double um = (chem::optics::FIRST_NM + i) * 1e-3;
-						const double black = 1.191042972e5 / (um * um * um * um * um) / (chem::portable::exp(14387.769 / (um * body.kelvin)) - 1.0); // as the pass's theta_of
-						const double white = chem::optics::d65()[static_cast<size_t>(i)] / white_of().norm * ROOM_WHITE_CD_M2 / 683.002;
-						base[LIQUID_ROW * ROW + i] = static_cast<float>(e * white / black);
-					}
-				}
-				found = shared.emplace(made, set).first;
-			}
+			const auto [made, set_index] = thing_set(body, screen);
+			std::array<int, FIELD_PARTS_MOST> part_sets{ -1, -1 }; // (Stage 648) a flame's parts' sets
 			float x = body.x, y = body.y, w = body.w, h = body.h;
 			if (body.shape == OpticsBody::Bar) {
 				x = std::min(body.x0, body.x1) - body.size * 0.5f;
@@ -1592,6 +1600,24 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 						put(at + FLAME_Z, c, (hued ? body.field_z : body.field_weights)[static_cast<size_t>(c)]);
 					}
 				}
+				// (Stage 648, GAME_SPEC §12.5 A flame's fields) its parts, its other channels: each one's set of spectra as
+				// a body of it alone would have (its light, or its heat, and its long-wave rows), its code and its scale
+				const int parts = body.field_cloud ? 0 : std::clamp(body.field_part_count, 0, FIELD_PARTS_MOST);
+				put(at + FLAME_CYCLE, 2, parts);
+				for (int k = 0; k < parts; ++k) {
+					const OpticsBody::FieldPart &part = body.field_parts[static_cast<size_t>(k)];
+					OpticsBody alone = body;
+					alone.light = part.light;
+					alone.light_to = part.light_to;
+					alone.toward = part.toward;
+					alone.thermal = part.thermal;
+					alone.glow_add = nullptr; // (its metals' light is its own channel's)
+					alone.field_lwir_row = part.lwir_row;
+					alone.field_lwir_factor = part.lwir_factor;
+					part_sets[static_cast<size_t>(k)] = thing_set(alone, false).second;
+					put(at + FLAME_PARTS, 2 * k, part_sets[static_cast<size_t>(k)] * FIELD_PART_SETS + part.channel + 4 * (part.lwir + 1));
+					put(at + FLAME_PARTS, 2 * k + 1, part.scale);
+				}
 			}
 			put(at + RECT, 0, x);
 			put(at + RECT, 1, y);
@@ -1626,12 +1652,12 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				put(at + FORM, 3, 1.0); // (Stage 85) a tube
 			}
 			put(at + REFRACT, 1, layer_of(body));
-			put(at + SET, 0, found->second);
+			put(at + SET, 0, set_index);
 			put(at + IDS, 0, tag(body.id != 0 ? body.id : fnv(made.data(), made.size())));
-			const uint64_t rows_told = fnv(&rows[static_cast<size_t>(found->second * ROWS_PER_SET * ROW)], ROWS_PER_SET * ROW * sizeof(float));
+			const uint64_t rows_told = fnv(&rows[static_cast<size_t>(set_index * ROWS_PER_SET * ROW)], ROWS_PER_SET * ROW * sizeof(float));
 			uint64_t h_sig = rows_told;
 			if (long_wave_seen) { // (Stage 422)
-				h_sig = fnv(&lwir[static_cast<size_t>(found->second * ROWS_PER_SET * LWIR_ROW)], ROWS_PER_SET * LWIR_ROW * sizeof(float), h_sig);
+				h_sig = fnv(&lwir[static_cast<size_t>(set_index * ROWS_PER_SET * LWIR_ROW)], ROWS_PER_SET * LWIR_ROW * sizeof(float), h_sig);
 			}
 			h_sig = fnv(&t[static_cast<size_t>(at) * 4], 3 * 4 * sizeof(float), h_sig);
 			h_sig = fnv(&wall_key, sizeof wall_key, h_sig);
@@ -1640,6 +1666,19 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			}
 			if (body.field != nullptr) {
 				h_sig = fnv(&body.field_hash, sizeof body.field_hash, h_sig); // (Stage 313) a new field is a new shape
+			}
+			uint64_t parts_told = 0; // (Stage 648) a flame's parts: their codes, their scales and their sets' rows
+			for (const int part : part_sets) {
+				if (part >= 0) {
+					parts_told = fnv(&rows[static_cast<size_t>(part * ROWS_PER_SET * ROW)], ROWS_PER_SET * ROW * sizeof(float), parts_told);
+					if (long_wave_seen) {
+						parts_told = fnv(&lwir[static_cast<size_t>(part * ROWS_PER_SET * LWIR_ROW)], ROWS_PER_SET * LWIR_ROW * sizeof(float), parts_told);
+					}
+				}
+			}
+			if (part_sets[0] >= 0) {
+				parts_told = fnv(&t[static_cast<size_t>(at + FLAME_PARTS) * 4], 4 * sizeof(float), parts_told);
+				h_sig = fnv(&parts_told, sizeof parts_told, h_sig);
 			}
 			if (body.print != nullptr) {
 				if (!body.print->coat.empty()) {
@@ -1665,7 +1704,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					const double part = bar ? std::round((static_cast<double>(own[MORE * 4 + k]) - static_cast<double>(own[k % 2])) * 256.0) : static_cast<double>(own[MORE * 4 + k]);
 					h_look = fnv(&part, sizeof part, h_look);
 				}
-				for (const uint64_t more : { wall_key, screen ? body.image_hash : 0, body.field != nullptr ? body.field_hash : 0, body.print == nullptr ? 0 : body.print->look != 0 ? body.print->look : body.print->hash }) {
+				for (const uint64_t more : { wall_key, screen ? body.image_hash : 0, body.field != nullptr ? body.field_hash : 0, body.print == nullptr ? 0 : body.print->look != 0 ? body.print->look : body.print->hash, parts_told }) {
 					h_look = fnv(&more, sizeof more, h_look);
 				}
 				look_ids[static_cast<size_t>((at - HEADER_VECS) / BODY_VECS)] = h_look;
@@ -2190,6 +2229,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					wall_index = &rows[static_cast<size_t>((set * ROWS_PER_SET + WALL_INDEX_ROW) * ROW)];
 				}
 			}
+			double foam_foot_cm = -1.0; // (Stage 881) its foam's foot, cm over its floor (-1: none)
 			if (made != nullptr) {
 				// What lies in it (Stage 30; lab/contents.hpp), in its own frame: its liquid's level in the room and
 				// the vortex hanging from it, its sediment's flat section and pile. What is stirred up is in the
@@ -2506,6 +2546,45 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					liquid_index = &rows[static_cast<size_t>((set * ROWS_PER_SET + LIQUID_INDEX_ROW) * ROW)];
 					wall_index = &rows[static_cast<size_t>((set * ROWS_PER_SET + WALL_INDEX_ROW) * ROW)];
 				}
+				// (Stage 716, GAME_SPEC §13.4 What it brings, where it lands) its drops' plumes: their mixes' sets, and sets of their
+				// own: the first's liquid row holds the grid's size, where it lies (its left from the vessel's axis, its cells' width
+				// and height, cm, from the surface's level down), the vessel's half width about it (cm), its mixes' sets; from its
+				// next row on, each cell's four bands' columns (cm, [z][x][band]). Its own band table's last place names that set
+				// under nought (a split vessel's right's over it: a split vessel draws none)
+				if (!v.plume.columns.empty() && l.liquid && !(v.split > 0.0) && v.plume.mixes.size() == PLUME_SHARES.size() &&
+				    v.plume.columns.size() == static_cast<size_t>(v.plume.nx * v.plume.nz * 4)) {
+					std::array<int, PLUME_SHARES.size()> knots{};
+					for (size_t k = 0; k < knots.size(); ++k) {
+						knots[k] = band_set_of(v.plume.mixes[k]);
+					}
+					const int own = static_cast<int>(rows.size()) / (ROWS_PER_SET * ROW);
+					const int sets = static_cast<int>((ROW + v.plume.columns.size() + ROWS_PER_SET * ROW - 1) / (ROWS_PER_SET * ROW));
+					rows.resize(static_cast<size_t>((own + sets) * ROWS_PER_SET * ROW), 0.0f);
+					lwir.resize(static_cast<size_t>((own + sets) * ROWS_PER_SET * LWIR_ROW), 0.0f);
+					lw = &lwir[static_cast<size_t>(set * ROWS_PER_SET * LWIR_ROW)]; // (the resize moves it)
+					float *head = &rows[static_cast<size_t>((own * ROWS_PER_SET + LIQUID_ROW) * ROW)];
+					head[0] = static_cast<float>(v.plume.nx);
+					head[1] = static_cast<float>(v.plume.nz);
+					head[2] = static_cast<float>(v.plume.left_cm);
+					head[3] = static_cast<float>(v.plume.cell_cm);
+					head[4] = static_cast<float>(drawn(l.liquid_level));
+					head[5] = static_cast<float>(v.plume.cell_h_cm);
+					head[6] = static_cast<float>(v.plume.half_cm);
+					for (size_t k = 0; k < knots.size(); ++k) {
+						head[7 + k] = static_cast<float>(knots[k]);
+						right_sets.push_back(knots[k]);
+					}
+					std::copy(v.plume.columns.begin(), v.plume.columns.end(), head + ROW);
+					rows[static_cast<size_t>((set * ROWS_PER_SET + BANDS_ROW) * ROW + ROW - 1)] = static_cast<float>(-own);
+					for (int k = 0; k < sets; ++k) {
+						right_sets.push_back(own + k); // (its grid's rows in the body's signature: it moves as its plumes do)
+					}
+					liquid = &rows[static_cast<size_t>((set * ROWS_PER_SET + LIQUID_ROW) * ROW)];
+					solid = &rows[static_cast<size_t>((set * ROWS_PER_SET + SOLID_ROW) * ROW)];
+					wall = &rows[static_cast<size_t>((set * ROWS_PER_SET + WALL_ROW) * ROW)];
+					liquid_index = &rows[static_cast<size_t>((set * ROWS_PER_SET + LIQUID_INDEX_ROW) * ROW)];
+					wall_index = &rows[static_cast<size_t>((set * ROWS_PER_SET + WALL_INDEX_ROW) * ROW)];
+				}
 				lie[2] = 1.0;
 				lie[12] = l.up_x;
 				lie[13] = l.up_y;
@@ -2691,6 +2770,13 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					rows[temps + TEMPS_HOTTEST] = static_cast<float>(hottest);
 					rows[temps + TEMPS_HOTTEST + 1] = static_cast<float>(signature / weights);
 				}
+				// (Stage 881, GAME_SPEC §11 Foam) a soap's foam: the top of its swollen contents as deep as its foam, from its foot
+				// (cm over its floor) up
+				if (v.foam_ml > 0.0 && l.liquid) {
+					// (the level its contents would stand at without it, found as its surface is: it lies on what is under it)
+					const contents::Lying unfoamed = contents::lying(*made, lie[3], std::max(std::max(v.condensed_ml - v.over_ml - sediment, 0.0) + v.displaced_ml + v.swell_ml - v.foam_ml, 0.0), sediment, body.vortex, body.side, of, lies_as.slope, lies_as.apex, lies_as.level_cm3);
+					foam_foot_cm = std::max(drawn(unfoamed.liquid_level) - v.floor_mm / 10.0, 0.0);
+				}
 			}
 			const double aspect = static_cast<double>(body.h) / body.w;
 			const double d_cm = made ? 2.0 * made->widest() : std::cbrt(4.0 * (v.volume_ml > 0.0 ? v.volume_ml : 1.0) / (PI * aspect));
@@ -2856,7 +2942,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			// boiling's bubbles (Stage 45): steam's from the floor up to where they end, a reaction's gas's all the way
 			// up; each a haze, white, of their extinction times 1 - g (they scatter mostly forward). Quantised (steps of 3 % in extinction, a twentieth in the exponent, a hundredth
 			// of a millimetre in height), so a pixel keeps its history while a boil stands still (GAME_SPEC §12.2)
-			if (!body.flipped && (v.bubble_extinction > 0.0 || v.gas_extinction > 0.0 || v.plume_extinction > 0.0)) {
+			if (!body.flipped && (v.bubble_extinction > 0.0 || v.gas_extinction > 0.0 || v.plume_extinction > 0.0 || foam_foot_cm >= 0.0)) {
 				// what they turn back at each wavelength: their albedo, as the optics has them
 				const chem::optics::Spectrum &albedo = *chem::optics::scatterer("bubbles")->albedo;
 				float *bubble_row = &rows[static_cast<size_t>((set * ROWS_PER_SET + BUBBLE_ROW) * ROW)];
@@ -2887,6 +2973,16 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				put(at + GAS_DRAWN, 1, std::round(v.gas_radius_cm * 1e4) / 1e4);
 				put(at + GAS_DRAWN, 2, std::round(v.gas_rise_cm_s * 1e3) / 1e3);
 				put(at + GAS_DRAWN, 3, v.plume_extinction > 0.0 && body.plume_x > 0.0f ? fine(v.plume_number) : 0.0);
+				if (foam_foot_cm >= 0.0) {
+					// (Stage 881, GAME_SPEC §11 Foam) a soap's foam as a plume as wide as everything, from its foot up through its
+					// surface: its bubbles' haze, white, their extinction the scatterer's efficiency over their cross-sections, 3
+					// times its gas share over 4 radii (its bubbles a millimetre across: opaque in a few, whatever their size)
+					const double foam_cm = chem::optics::scatterer("bubbles")->efficiency * 3.0 * bubbles::foam_gas_share() / (4.0 * FOAM_BUBBLE_CM);
+					put(at + 8, 0, steps(foam_cm * back));
+					put(at + 8, 1, 0.0);
+					put(at + 8, 2, FOAM_WIDE_PX);
+					put(at + 8, 3, std::round(foam_foot_cm * 1000.0) / 1000.0);
+				}
 			}
 			if (at_rest > 0.0) {
 				// at rest: a heap at its angle of repose, a cone until it reaches the wall; (Stage 316) a sludge level, a
@@ -3930,6 +4026,11 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		h = fnv(&t[vec + BUBBLES_DRAWN * 4], 3 * sizeof(float), h);
 		h = fnv(&t[vec + GAS_DRAWN * 4], 4 * sizeof(float), h);
 		h = fnv(&t[vec + FLOCS_DRAWN * 4], 4 * sizeof(float), h); // (Stage 316: its flocs and its solids' front)
+		for (int k = 0; k < static_cast<int>(t[vec + FLAME_CYCLE * 4 + 2] + 0.5f) && k < FIELD_PARTS_MOST; ++k) {
+			// (Stage 648) a flame's parts: their codes and scales, and their sets' rows
+			h = fnv(&t[vec + FLAME_PARTS * 4 + static_cast<size_t>(2 * k)], 2 * sizeof(float), h);
+			sets_rows(static_cast<size_t>(static_cast<int>(t[vec + FLAME_PARTS * 4 + static_cast<size_t>(2 * k)] + 0.5f) / FIELD_PART_SETS));
+		}
 		if (warm) {
 			h = fnv(&t[vec + KELVIN_VEC * 4 + KELVIN_PART], sizeof(float), h);
 			uint64_t g = fnv(&t[vec + KELVIN_VEC * 4 + KELVIN_PART], sizeof(float));

@@ -21,7 +21,8 @@
 #include "lab/spectro.hpp"
 #include "lab/tables.hpp"
 
-#include "chem/builtin_ids.hpp"
+// (Stage 968) nothing here includes chem/builtin_ids.hpp: a new species rewrites it, and every file it reaches is compiled
+// again. A source that names a species includes it itself
 #include "chem/circuit.hpp"
 #include "chem/equilibrium.hpp"
 #include "chem/error.hpp"
@@ -76,11 +77,7 @@ inline namespace lab_impl {
 
 // (Stage 112, GAME_SPEC §6, Side by side) a porous divider (data/walls.json): its slab's thickness and formation factor,
 // its conductivity Zehner and Schlünder's bed of glass spheres at its porosity in water at a temperature
-inline chem::CellMeta::Divider porous_divider(const chem::SpeciesTable &table, double kelvin) {
-	const walls::Divider &d = walls::divider();
-	return chem::CellMeta::Divider{ d.thickness_m, d.formation,
-		walls::bed_conductivity(chem::solvent_at(table, kelvin).k, table.species(chem::builtin::glass).conductivity, d.porosity, walls::SPHERES) };
-}
+chem::CellMeta::Divider porous_divider(const chem::SpeciesTable &table, double kelvin); // (lab.cpp)
 
 // (Stage 785, GAME_SPEC §6 A membrane) a membrane (data/walls.json "membranes") as a divider: its slab's heat at the
 // water's own conductivity (a wet film a fraction of a micrometre thick)
@@ -242,7 +239,7 @@ constexpr PhaseMask HANDLED = static_cast<PhaseMask>(PHASES_LIQUID | phase_bit(P
 // (Stage 110) an electrode: a metal rod, a cell of its metal, that stands in a vessel's liquid; a multimeter: an
 // instrument of two terminals (its com and its v), no cell, no edge
 // (Stage 423) a rack: a test-tube rack, an instrument that holds vessels at its places (kinds.cpp: its entry's `places`)
-enum class Kind { Vessel, Bag, Burner, Tray, Stopper, Viewer, Thermal, Balance, Spectro, Electrode, Meter, Supply, Led, Resistor, Rack, Centrifuge, Refractometer, DensityMeter, Ultracentrifuge, Analytical };
+enum class Kind { Vessel, Bag, Burner, Tray, Stopper, Viewer, Thermal, Balance, Spectro, Electrode, Meter, Supply, Led, Resistor, Rack, Centrifuge, Refractometer, DensityMeter, Ultracentrifuge, Analytical, BlackCard };
 // (Stage 508) a machine with a rotor: a bench centrifuge, an ultracentrifuge; its rotor's laws (lab/centrifuge.hpp)
 inline bool spins(Kind k) { return k == Kind::Centrifuge || k == Kind::Ultracentrifuge || k == Kind::Analytical; }
 inline const centrifuge::Rotor &rotor_of(Kind k) { return k == Kind::Analytical ? centrifuge::analytical() : k == Kind::Ultracentrifuge ? centrifuge::ultra() : centrifuge::rotor(); }
@@ -353,6 +350,14 @@ struct Item : Air {
 	// the one not saved); whether it was warned of boiling over before it boiled, of coming near its brim, and boiled over
 	double swell = 0.0;
 	bool boil_warned = false, boil_near = false, boiled_over = false;
+	// (Stage 881, GAME_SPEC §11 Foam) the foam a soap in its liquid holds up on it as it boils, m^3 (its gas and its
+	// films; in its swell, its gas share, and what passes its brim runs over), and whether it was warned of coming near
+	// its brim and foamed over (saved)
+	double foam = 0.0;
+	double foam_swell = 0.0; // (its part of `swell`: what the boiling's own swell grows from is the rest)
+	bool foam_near = false, foamed_over = false;
+	// (Stage 989, its cost) a liquid this vessel holds no more than, and a heat under which it does not boil over (warn_boil_over)
+	double boil_safe_cm3 = -1.0, boil_safe_w = 0.0;
 	// (Stage 802, GAME_SPEC §11 "Bumping") its water's air: what of it boiling stripped (mol of water, its share), its
 	// solids fresh (brought since it last boiled and cooled: their pores hold air), boiled since, its liquid held from
 	// boiling in its bulk (its cell's settling off), and its warnings
@@ -579,6 +584,14 @@ struct Item : Air {
 	// what the streams that landed in it left turning in its liquid, J, given up over SWIRL_SECONDS: the shear its flocs
 	// grow in as a base poured in mixes
 	double jet_j = 0.0;
+	// (Stage 716, GAME_SPEC §11 What comes in) for the screen's streak: what has landed in it from a stream since the lab was
+	// made or loaded (m^3: it only grows), the item it last came from (-1: none) and that landing's power over the last
+	// step it landed in (W, its kinetic energy a second), with the stream's width as it landed (cm: its flow over its speed)
+	double landed_m3 = 0.0, landed_w = 0.0, landed_cm = 0.0;
+	int landed_from = -1;
+	// (Stage 716, GAME_SPEC §13.4) and that landing's speed (m/s), and whether it came as drops (its tip dripping)
+	double landed_m_s = 0.0;
+	bool landed_drops = false;
 	// (Stage 560, GAME_SPEC §13 Shaken by hand) the power a hand shaking it gives each kilogram of its liquid, W/kg (0: not)
 	double shaken = 0.0;
 	// (Stage 473, GAME_SPEC §11 A sediment as strata) what lies, as the deposits it arrived in, from the floor up: each its
@@ -792,7 +805,7 @@ struct Binned {
 
 // (Stage 177) a double as its bits: bits() and from_bits() are state.hpp's, with the codecs that write the save
 
-const char *const KIND_NAME[] = { "vessel", "balloon", "burner", "tray", "stopper", "viewer", "thermal", "balance", "spectrophotometer", "electrode", "multimeter", "supply", "led", "resistor", "rack", "centrifuge", "refractometer", "density_meter", "ultracentrifuge", "analytical_ultracentrifuge" };
+const char *const KIND_NAME[] = { "vessel", "balloon", "burner", "tray", "stopper", "viewer", "thermal", "balance", "spectrophotometer", "electrode", "multimeter", "supply", "led", "resistor", "rack", "centrifuge", "refractometer", "density_meter", "ultracentrifuge", "analytical_ultracentrifuge", "black_card" };
 const char *const PLACE_NAME[] = { "cabinet", "bench", "on", "under", "outbox", "trash", "in", "held" };
 
 // A wall's glass (Stage 53): whether it loses to the room by its own outside (its species' conductivity and emittance
@@ -1522,6 +1535,12 @@ struct Lab::Impl {
 	void set_swells();
 	void follow_coats();
 	void follow_jets(); // (Stage 316)
+	void follow_landings(); // (Stage 716) what landed in each vessel, for the screen's streak
+	// (Stage 716) the time its liquid takes to blend what lands in it (Stage 697's law, s; 0: never), by its stirrer as it
+	// turns now, and by the last landing's own power with the stream's width as its stirrer's
+	void blend_times(const Item &x, double &stirred, double &landing) const;
+	// (Stage 716, GAME_SPEC §13.4) what a drop's plume in it is solved by, as the last landed (ItemView's landed_drops on)
+	void plume_numbers(const Item &x, ItemView &v) const;
 	// what is aloft of the vessels no tip or lip was seen to this step lands too (a pour ended, an outlet taken off)
 	void air_lands();
 	static constexpr double LIP_BACK_S = 0.2; // a lip's liquid, no longer passed over it, is back behind it within this
@@ -1977,6 +1996,10 @@ struct Lab::Impl {
 	double walls_heat_in(const Item &x, double floor_w) const; // (Stage 867) and with its walls', as a boil-over's warning reads it
 	double heat_in(const Item &x) const;
 	void warn_boil_over(Item &x, const glass::Vessel &g, double liquid_cm3, double in_w); // (Stage 768's warning, Stage 867 its own)
+	// (Stage 881) how long a soap's foam on its liquid holds its gas, s: the foam's lifetime, as far as its soap reaches its
+	// critical micelle concentration (none: nought); and the step of its foam: held up by its steam, collapsing, over its brim
+	double foam_life_s(const Item &x, double liquid_m3, double kelvin) const;
+	double foam_step(Item &x, const glass::Vessel &g, double liquid_m3, double swell_m3, double steam_m3_s, double kelvin);
 	bool floor_now(const Item &item, double kelvin, bubbles::Floor &f) const;
 	void cloud_into(const Item &item, ItemView &v) const; // (Stage 369) what its mouth sends out
 
@@ -2289,6 +2312,8 @@ struct Lab::Impl {
 	void drops_into(const Item &x, ItemView &v) const; // (Stage 560)
 	void fronts_into(const Item &x, ItemView &v) const; // (Stage 546)
 	LayerView cell_layer(CellId c) const; // (Stage 97) one cell as a layer
+	// (Stage 716) what a stream from `from` and the liquid of `into` it lands in make at each share of the stream's (Lab::mixed)
+	std::vector<LayerView> mixed(const Item &into, const Item &from, std::span<const double> shares) const;
 	bool layered_cell(CellId c) const;
 	// its temperature as a whole: what it would come to mixed (its heat over its heat capacity)
 	double kelvin(const Item &x) const;
