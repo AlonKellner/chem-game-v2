@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 875; main's pace parts played on the train's own cut points)
+
+- `docs/TDD_875_MAIN_ON_TRAINS_CUT.md`. Tooling only: no behaviour of the lab and no record moves.
+- Stage 873's comparison holds the same samples on both sides: main's build plays the merged tree's cut points.
+
 ## Unreleased (2026-12-23, Stage 873; a train blamed for pace parts only beyond main's own tip)
 
 - `docs/TDD_873_PACE_BEYOND_MAIN.md`. Tooling only: no behaviour of the lab and no record moves.
