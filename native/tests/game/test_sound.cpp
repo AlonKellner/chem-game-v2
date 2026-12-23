@@ -3,6 +3,7 @@
 #include "lab/glassware.hpp"
 #include "lab/shell.hpp"
 #include "lab/sound.hpp"
+#include "lab/flame_field.hpp"
 #include "lab/lab.hpp"
 #include "lab/ui.hpp"
 
@@ -673,6 +674,51 @@ TEST_CASE("sound: a Bunsen on the bench is heard while its gas burns, its lighti
 		frame();
 	}
 	CHECK(all_zero(out));
+}
+
+TEST_CASE("sound: a gas burner roars by Smith and Kilham's law: a Bunsen wide open as Stage 769 heard it, turned down as its flow's square, a Meker's laminar holes softer, higher (Stage 842)") {
+	struct Heard {
+		double db = 0.0, w = 0.0, mol_s = 0.0;
+	};
+	const auto hear = [](const std::string &make, double valve) {
+		std::string why;
+		const std::string own = make.empty() ? "" : R"("make": ")" + make + R"(", )";
+		auto ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+			{"id": "burner", "kind": "burner", )" + own + R"("celsius": 1927, "conductance": 0.25, "at": [28, 24]}]})", why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		REQUIRE_MESSAGE(ui->lab().command(R"({"do": "valve", "burner": "burner", "to": )" + std::to_string(valve) + "}", why), why);
+		std::vector<float> out(2 * 800);
+		double sum = 0.0;
+		int n = 0;
+		for (int k = 0; k < 240; ++k) {
+			ui->frame(1.0 / 60.0);
+			ui->sound(out.data(), 800, RATE);
+			if (k >= 120) {
+				const double r = rms(out);
+				sum += r * r;
+				++n;
+			}
+		}
+		Heard h;
+		h.db = 10.0 * std::log10(sum / n);
+		for (const lab::ItemView &i : ui->lab().view().items) {
+			if (i.id == "burner") {
+				h.w = i.released_w;
+				h.mol_s = i.gas_mol_s;
+			}
+		}
+		return h;
+	};
+	const Heard open = hear("", 1.0), half = hear("", 0.5), meker = hear("meker", 1.0);
+	MESSAGE("a Bunsen wide open " << open.db << " dBFS (" << open.w << " W, " << open.mol_s << " mol/s), half " << half.db << " (" << half.w << " W), a Meker " << meker.db << " (" << meker.w << " W, " << meker.mol_s << " mol/s)");
+	CHECK(open.w == doctest::Approx(data().roar_at_w).epsilon(0.02)); // (the heat 769's level was heard at)
+	CHECK(half.db < open.db - 4.0); // (its roar's power as its flow's square: 6 dB down, its hiss as well)
+	CHECK(meker.db < open.db);
+	namespace ff = lab::flame_field;
+	for (const char *k : {"bunsen", "meker"}) { // (for the samples: each flame's height, its roar's peak, its flicker)
+		const ff::Box b = ff::box_at(*ff::kind(k), ff::Point(1.0, 1.0), 0.0), h = ff::box_at(*ff::kind(k), ff::Point(0.6, 1.0), 0.0);
+		MESSAGE(std::string(k) << ": " << b.height_m << " m tall, its roar " << roar_hz(b.height_m) << " Hz, at 0.6 " << roar_hz(h.height_m) << " Hz; its flicker " << ff::flicker_hz(k) << " Hz");
+	}
 }
 
 TEST_CASE("sound: a set-down's blow is its momentum: a test tube set down is softer than a beaker, its floor drumming (Stage 832)") {
