@@ -130,6 +130,10 @@
 	"mixing": {
 		"note": "(Stage 321, GAME_SPEC §10, Mixed electrolytes) Pitzer's mixing terms at 25 C: theta of two ions of one sign, psi of those two with one of the other sign; E-theta, the unsymmetrical mixing of unlike charges of one sign, follows from A_phi alone (unsymmetrical true)",
 		"unsymmetrical": true,
+		"neutral_note": "(Stage 850, GAME_SPEC §10, A neutral solute) a neutral solute's own Pitzer terms at 25 C, lambda_nn (kg/mol) and mu_nnn (kg^2/mol^2): phi - 1 = lambda m + 2 mu m^2, ln gamma = 2 lambda m + 3 mu m^2; none with ions; at 25 C at every temperature",
+		"neutral": [
+			{"particle": "sucrose_aq", "lambda": 0.1182, "mu": -0.00286, "source": "(Stage 850) fitted in a_w to water's activity over sucrose solutions at 298.15 K, 0.43 to 5.4 mol/kg (doi 10.1016/j.fluid.2016.12.024, 26 points, by Chemeo's compilation): within 0.0011; checked against three sets it was not fitted to (doi 10.1016/j.jct.2017.08.023, 10.1021/acs.jced.9b00694, 10.1021/acs.jced.7b00682) within 0.0021"}
+		],
 		"theta": [
 			{"ions": ["Ba+2", "Na+1"], "theta": 0.07, "source": "PHREEQC v3's pitzer.dat (Harvie, Moller and Weare 1984 and its sources)"},
 			{"ions": ["Ca+2", "H+1"], "theta": 0.092, "source": "PHREEQC v3's pitzer.dat (Harvie, Moller and Weare 1984 and its sources)"},
