@@ -4304,8 +4304,11 @@ void Simulation::sideways() {
 		};
 		// (Stage 704) what runs across from side k's layer i lands on the other side at the height its density belongs at: merged
 		// into a layer alike it, else a layer of its own between the lighter over it and the denser under it (`where`, where
-		// given: each side's layers' places, those under a layer made moved a place)
-		const auto land = [&](int k, size_t i, std::vector<SpeciesAmount> &parcel, std::vector<size_t> *where) {
+		// given: each side's layers' places, those under a layer made moved a place). (Stage 909) a parcel of `m3` thinner
+		// than THINNEST over the side it lands in makes no layer of its own: it mixes into the nearer of the two it lies
+		// between (by contrast), as a diffusion zone that thin is one with its neighbour (a level's every step made a layer
+		// of each, 32 a side, and the experiment that levels most cost three times as much)
+		const auto land = [&](int k, size_t i, std::vector<SpeciesAmount> &parcel, std::vector<size_t> *where, double m3) {
 			const int to = 1 - k;
 			const Column &into = *side[to];
 			std::vector<size_t> none;
@@ -4335,6 +4338,19 @@ void Simulation::sideways() {
 						return;
 					}
 				}
+				if (m3 < THINNEST * area_at(top, 0.0) * into.share) {
+					size_t nearest = 0;
+					double least = 0.0;
+					for (const size_t near : { above, denser }) {
+						const double c = near > 0 ? contrast(table, from_state, from_k, state(to, near), kelvin(to, near)) : 0.0;
+						if (near > 0 && (nearest == 0 || c < least)) {
+							nearest = near;
+							least = c;
+						}
+					}
+					across(k, i, nearest, parcel);
+					return;
+				}
 				size_t at = denser > 0 ? denser : low + 1;
 				if (at >= into.cells.size()) {
 					at = low; // (no place under it: it mixes into the lowest)
@@ -4359,7 +4375,7 @@ void Simulation::sideways() {
 			const double dv = from == 0 ? a.v * r.share - b.v * l.share : b.v * l.share - a.v * r.share;
 			if (std::fabs(ha - hb) > LEVEL_WITHIN && f.high > 0 && dv > 0.0) {
 				std::vector<SpeciesAmount> amounts = part_of(cell(from, f.high), std::min(dv / volume(from, f.high), ACROSS_AT_MOST), PHASES_LIQUID);
-				land(from, f.high, amounts, nullptr);
+				land(from, f.high, amounts, nullptr, std::min(dv / volume(from, f.high), ACROSS_AT_MOST) * volume(from, f.high));
 			}
 		}
 		// The exchange by height: at each height the liquid runs across by the difference of the two sides' pressures
@@ -4485,7 +4501,7 @@ void Simulation::sideways() {
 						if (parcel.empty()) {
 							return;
 						}
-						land(k, i, parcel, where);
+						land(k, i, parcel, where, part * volume(k, i));
 					};
 					for (int k = 0; k < 2; ++k) {
 						for (size_t i = 1; i < gives[k].size(); ++i) {
