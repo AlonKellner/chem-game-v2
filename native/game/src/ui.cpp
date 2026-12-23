@@ -728,6 +728,10 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 		// over the room, a point of the view: where it is in the room's layout (Stage 42; at 1x, itself)
 		const float screen_y = y; // (Stage 345: the pour bar is the screen's, unzoomed)
 		const float screen_x = x; // (Stage 738: the chips are the screen's)
+		// (Stage 779, inbox request 673: the cards, their bars and a burner's knobs are the screen's, unzoomed; a zoomed view's
+		// pointer, taken for the room's layout, missed them all in the game, whose experiments open zoomed to fit)
+		m.screen_px = screen_x;
+		m.screen_py = screen_y;
 		const bool of_room = m.room_at(x, y);
 		if (m.zoomed() && of_room) {
 			x = layout_x(m.vw, Impl::VIEW_ROOM, x);
