@@ -1633,6 +1633,13 @@
 			"touches": ["species:quartz"],
 			"text": "(Stage 727) Sand is pure quartz, and inert: no reaction is listed for it, in water, acids or bases at a bench's temperatures",
 			"error": "Real quartz dissolves a little in water (some 6 mg/kg as silicic acid at 25 C, more hot) and slowly in hot strong bases; real sand often carries an iron oxide coat (its yellow) and other minerals"
+		},
+		{
+			"id": "effusion_unmeasured_gases",
+			"about": "model",
+			"touches": [["species:helium", "glassware:gas_syringe"], ["species:methane", "glassware:gas_syringe"]],
+			"text": "(Stage 843) Helium's and methane's flow through orifice No. 28 (the syringe's pinhole_28 plate) is held to no measurement; Stage 780 holds hydrogen and CO2 to Buckingham and Edwards",
+			"error": "The engine's helium ratio departs from Graham by more than Buckingham and Edwards' departures for hydrogen and CO2; it is not checked"
 		}
 	]
 }

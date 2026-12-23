@@ -18,7 +18,8 @@ TEST_CASE("experiment effusion: followed with its own gestures, strict, five wei
 	const std::vector<double> mine = worked_out(p);
 	REQUIRE(mine.size() == 5);
 	report(p, mine);
-	p.click("report:4:0");
+	p.click("report:3:0"); // methane
+	p.click("report:4:0"); // viscosity
 	p.click("report:check");
 	p.ui->frame(1.0 / 60.0);
 	CHECK(p.drawn("yours is within it"));
