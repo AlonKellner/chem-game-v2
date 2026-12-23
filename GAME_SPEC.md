@@ -1665,7 +1665,8 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   would make with the hottest of its floor and wet wall, warned at half (warned, never refused: the user's rule). At its
   strength it **cracks** where the stress peaked: a hairline slit 0.1 mm by 2 cm (in the floor, across it), its liquid
   let out by the pour's law, `Q = C_d w (2/3) √(2g) [(H − b)^{3/2} − (H − b − ℓ)^{3/2}]` (across the floor `C_d w ℓ
-  √(2gH)`), into the floor's puddle under it (on a shelf, the tray), drawn growing over 0.3 s (SM1); it holds the rest,
+  √(2gH)`), into the floor's puddle under it (on a shelf, the tray), drawn growing over 0.3 s (SM1; Stage 902: the screen's 0.3 s
+  from the frame it is first shown, the lab running ahead of the screen; one in a lab opened or loaded so, whole); it holds the rest,
   its other uses its own. Saved (`cracked`, where, when, at what share). With W3 off its glass does not crack (a
   stopper still pops). CR1 (§18).
 - **A powder bed** (Stage 53): solids lying on a floor take its heat through their bed over half its thickness, at
