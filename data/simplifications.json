@@ -1680,6 +1680,48 @@
 			"error": "Lead ions meeting sulfate, iodide or carbonate stay clear, where real ones give a precipitate at once; in hydrochloric acid lead chloride dissolves 28 % too much at 0.5 N, 1.5 times too much at 1 N, 2.5 times at 2 N, 4 times at 3 N and over 12 times at 5 N (von Ende 1901); in water at 95 °C 16 % too little (Lichty); cream of tartar at 80 °C 22 % too little (one old series)"
 		},
 		{
+			"id": "salts_come_out_at_once",
+			"about": "model",
+			"touches": [
+				"reaction:silver_iodide_precipitation",
+				"reaction:silver_chromate_precipitation",
+				"reaction:barium_chromate_precipitation",
+				"reaction:strontium_sulfate_precipitation",
+				"reaction:silver_sulfate_precipitation",
+				"reaction:silver_carbonate_precipitation",
+				"reaction:zinc_carbonate_precipitation",
+				"reaction:nickel_carbonate_precipitation",
+				"reaction:cobalt_carbonate_precipitation",
+				"reaction:manganese_carbonate_precipitation",
+				"reaction:calcium_hydrogen_phosphate_precipitation",
+				"reaction:magnesium_hydrogen_phosphate_precipitation",
+				"reaction:zinc_phosphate_precipitation",
+				"reaction:nickel_phosphate_precipitation",
+				"reaction:nickel_hydroxide_precipitation",
+				"reaction:manganese_hydroxide_precipitation",
+				"reaction:strontium_carbonate_precipitation",
+				"reaction:iron_ii_carbonate_precipitation",
+				"reaction:barium_hydrogen_phosphate_precipitation",
+				"reaction:cobalt_phosphate_precipitation",
+				"reaction:iron_ii_phosphate_precipitation",
+				"reaction:silver_phosphate_precipitation",
+				"reaction:magnesium_carbonate_precipitation",
+				"reaction:lead_ii_chloride_precipitation",
+				"reaction:silver_iodate_precipitation"
+			],
+			"text": "(Stage 951) A salt entered by its solubility product alone (Stage 539) comes out of its solution the moment it is past saturation, and dissolves at once: no first crystal to wait for, no rate of growth",
+			"error": "A solution a little past saturation gives a powder at once, where a real one stays clear for minutes to days; well past it, as when two solutions are mixed, a real precipitate comes in seconds too. Cream of tartar has its own rate since Stage 951"
+		},
+		{
+			"id": "cream_of_tartar_nucleation",
+			"about": "model",
+			"touches": [
+				"reaction:potassium_hydrogen_tartrate_crystallization"
+			],
+			"text": "(Stage 951) Cream of tartar's first crystal comes at the times Gerbaud (1996) measured in water with 12 % alcohol at 11.5 °C, stirred hard, taken for water at every temperature and stirring; its crystals grow by copper sulfate's surface step, assumed, no rate of its own having been found",
+			"error": "The times good to a factor of 10 or more: a second study (Bajul and Gerbaud 2017) saw crystals 40 to 160 times sooner than this law gives at its supersaturations; the growth held only to an order of magnitude"
+		},
+		{
 			"id": "cream_of_tartar_crystals_drawn_up",
 			"about": "model",
 			"touches": ["species:potassium_hydrogen_tartrate"],

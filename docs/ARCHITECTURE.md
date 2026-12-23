@@ -1150,6 +1150,7 @@ header. The clauses stage by stage follow, a section a layer.
   Stage 282: `benches/boiling_point.json` and `tutorials/boiling_point.json` (the experiment `boiling_point`: two burners in a bench's supplies), `bench/verify/boiling_point.jsonl`; `benches/sulfate.json` and `tutorials/sulfate.json` (the experiment `sulfate`), `bench/verify/sulfate.jsonl`.
   Stage 727 (`docs/TDD_727_SAND.md`): `species.json`'s `quartz` (sand: SiO2, its form `quartz`, beside `glass`), its rows in `optics/media.json`, `grains.json`, `sources.json`, `simplifications.json` (`sand_inert`); `native/tests/game/test_sand.cpp`.
   Stage 827 (`docs/TDD_827_LEAD_CHLORIDE_IODATE_TARTAR.md`): `species.json`'s lead(II) and its chloro complexes, iodate, the tartrates and their three salts; `reactions.json`'s six steps; lead's pairs in `solutions.json`; `salts.cpp`'s `pairs_ions` (a solid's ions are never such a complex).
+  Stage 951 (`docs/TDD_951_TARTAR_AT_A_RATE.md`): `reactions.json`'s `potassium_hydrogen_tartrate_crystallization`, listed, so the reader makes no precipitation of it.
   Stage 673: `benches/nernst.json`, `benches/entropy.json` and their `tutorials/` (the experiments `nernst` and `entropy`), their `bench/verify/` and `bench/smooth/` records; `native/tests/game/test_first_year.cpp`, the first-year track's experiments.
   Stage 828: `benches/alkaline_earths.json` and `tutorials/alkaline_earths.json` (the experiment `alkaline_earths`), its `bench/verify/` records.
   Stage 927: `benches/cream_of_tartar.json` and `tutorials/cream_of_tartar.json` (the experiment `cream_of_tartar`); `native/tests/game/first_year.hpp` and `test_first_year_cream_of_tartar.cpp`.
@@ -1502,6 +1503,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 916, `docs/TDD_916_HELD_IN_QUEUE.md`) `tools/errors.py`: `held_in_queue`.
 - (Stage 935, `docs/TDD_935_LANDS_UNJUDGED.md`) `tools/errors.py`: `main_unverified` of main's gate after each land (`LAND_FINISH_H`).
 - (Stage 943, `docs/TDD_943_RUNS_OVER.md`) `tools/errors.py`: `local_overrun` (`overruns` of slots.py's holders and their estimates).
+- (Stage 949, `docs/TDD_949_BLAME_KEPT.md`) `tools/smooth_blame.py`: its part file written after each probe, `among` the stages left, `SKIPS_MOST`.
 - (Stage 931, `docs/TDD_931_NEW_CAUSE_DUE.md`) `tools/errors.py`: an error's `causes`, and those `known` at its acknowledgement.
 - (Stage 908, `docs/TDD_908_ALARMS_ALONE.md`) `tools/alarms.py`, `tools/pace_daily.py`: the self-test's own folder; the lands left out said.
 - (Stage 910, `docs/TDD_910_HELD_AFTER_A_LAND.md`) `tools/pace_daily.py`: `moved_at`, `held_at`, `narrowed`.
@@ -1564,6 +1566,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 432, `docs/TDD_432_ONE_BUILD_A_TREE.md`) `tools/slots.py`'s `tree_lock` (a run with `--build DIR` holds DIR's
   lock in `slots/trees/` once it has its slots; `SLOTS_TREES`, `tree_env`: a nested run its parent's) and `heal_deps`
   (`no_deps`: objects ninja's deps log holds with no header removed before a build, logged in `stale_deps.jsonl`).
+- (Stage 925, `docs/TDD_925_CARRY_MAPPED.md`) `native/CMakeLists.txt`: `carry_record`, `carry_record_over` on one thread in the coverage tree.
 - (Stage 930, `docs/TDD_930_OWED_TAKEN_OUT.md`) `data/pace.json`: no `owed` where the hold says no longer dearer.
 - (Stage 888, `docs/TDD_888_HELD_LINES.md`) `native/tests/game/test_held_lines.cpp`: short cases for the lines only long cases ran.
 - (Stage 884, `docs/TDD_884_CARRY_ALONE_UNDER_ASAN.md`) `native/CMakeLists.txt`: `carry_record` is `RUN_SERIAL` in a sanitized tree.
