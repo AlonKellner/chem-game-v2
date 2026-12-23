@@ -7,6 +7,7 @@
 #include "lab/ui.hpp"
 
 #include "pupil.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 
@@ -238,7 +239,7 @@ TEST_CASE("limits: on the screen a Bunsen with its gas on is lit and blown out b
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	const auto click = [&](const std::string &what) {
 		float x = 0.0f, y = 0.0f;
-		REQUIRE_MESSAGE(ui->locate(what, x, y), what);
+		REQUIRE_MESSAGE(reach::locate(*ui, what, x, y), what);
 		CHECK_MESSAGE(ui->name_at(x, y).rfind(what.substr(0, what.find('@')), 0) == 0, what << " is " << ui->name_at(x, y));
 		ui->pointer(x, y, false);
 		ui->pointer(x, y, true);
@@ -250,7 +251,7 @@ TEST_CASE("limits: on the screen a Bunsen with its gas on is lit and blown out b
 	click("item:burner");
 	CHECK_FALSE(ui->locate("light:burner", x, y));
 	click("valve:burner@0.8");
-	CHECK(ui->locate("flame:burner", x, y));
+	CHECK(reach::locate(*ui, "flame:burner", x, y));
 	click("snuff:burner");
 	CHECK(burner().blown_out);
 	CHECK_FALSE(ui->locate("flame:burner", x, y));

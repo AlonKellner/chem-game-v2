@@ -1,6 +1,7 @@
 // Heat shimmer from a vessel's outside (GAME_SPEC §12.5 Heat shimmer, Stage 380): a warm or cold vessel's sides' boundary
 // layer and the plume its outside's convective heat makes, rising from its top or sinking from its floor (lab/shimmer.hpp's
 // of_wall, lab/plume.hpp). Drawn as a pixel is shown, never state.
+#include "lab/cloud.hpp"
 #include "lab/glassware.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/play.hpp"
@@ -281,7 +282,9 @@ TEST_CASE("shimmer: in the game, a beaker over a Bunsen and its flame rise as on
 	lab::shimmer::Wall alone{ g->height * 1e-2, g->widest() * 1e-2, g->radius_outside(rise) * 1e-2, g->radius_outside(g->height - rise) * 1e-2, beaker->outside_k, beaker->outside_air_w + beaker->floor_air_w };
 	lab::shimmer::Wall merged = alone;
 	merged.convective_w += burner->plume_w;
-	const std::array<double, 15> mine = lab::shimmer::of_wall(alone, room_k).slots(), ours = lab::shimmer::of_wall(merged, room_k).slots();
+	// (Stage 706) and what its open mouth sends, its steam
+	const lab::shimmer::Mouth mouth = lab::shimmer::mouth_of(lab::cloud::rounded(beaker->cloud));
+	const std::array<double, 15> mine = lab::shimmer::of_wall(alone, room_k).slots(), ours = lab::shimmer::of_wall(merged, room_k, mouth).slots();
 	MESSAGE("its flame's plume " << burner->plume_w << " W, the beaker's outside " << alone.convective_w << " W");
 	namespace L = lab::optics_layout;
 	const lab::OpticsScene scene = ui->optics();

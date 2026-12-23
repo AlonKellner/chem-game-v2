@@ -6,6 +6,7 @@
 #include "lab/ui.hpp"
 #include "fixtures.hpp"
 #include "pupil.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 
@@ -252,7 +253,7 @@ TEST_CASE("side by side at a person's pace: from the comparison, the two screens
 	p.frames(2);
 	CHECK(p.ui->side_by_side()->sync() == lab::SideBySide::Sync::Clock);
 	CHECK(p.drawn("by the labs' clocks"));
-	REQUIRE(p.ui->locate("side:track", x, y));
+	REQUIRE(reach::locate(*p.ui, "side:track", x, y));
 	p.ui->pointer(x - 300, y, true);
 	p.frames(3);
 	p.ui->pointer(x, y, true);
@@ -265,7 +266,7 @@ TEST_CASE("side by side at a person's pace: from the comparison, the two screens
 	p.ui->key(lab::Ui::KeyEscape);
 	p.frames(2);
 	CHECK(p.ui->side_by_side() == nullptr);
-	CHECK(p.ui->locate("compare:side", x, y));
+	CHECK(reach::locate(*p.ui, "compare:side", x, y));
 	// none of it in the journal: what this screen's replay would press is the comparison's alone
 	CHECK(inputs_in(p.ui->take_journal()) == 0);
 }

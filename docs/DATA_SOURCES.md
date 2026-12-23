@@ -469,6 +469,24 @@ row of a vessel's spectra, as it reads every other medium's.
 **Water's own boiling** is the table's (GAME_SPEC §8): the floor's boiling point is the table's saturation at the
 pressure there, the room's plus ρ g h, lowered by the solution's water activity.
 
+## Boiling over (Stage 768)
+
+How far a boiling liquid swells with its own vapour (GAME_SPEC §11 Boiling over), `data/boiling.json`'s
+`drift_flux`, read 2026-12-22 (standard results of two-phase flow, quoted in every text on it: Wallis, *One-dimensional
+Two-phase Flow*, 1969, ch. 4 and 9; Collier and Thome, *Convective Boiling and Condensation*, 3rd ed., 1994, §2.3).
+
+- **The drift flux**: Zuber and Findlay, "Average volumetric concentration in two-phase flow systems", *J. Heat
+  Transfer* 87 (1965) 453–468: the vapour's share of the volume is a = j_g / (C0 j + v_gj), j the mixture's volumetric
+  flux; where the liquid is still (a pool boiling, its liquid not flowing through), j = j_g. **c0 = 1.2**, their
+  distribution parameter for a round tube.
+- **A bubbly flow's drift**, **bubbly = 1.53**: v_gj = 1.53 (g σ Δρ / ρ_l²)^¼, Harmathy, "Velocity of large drops and
+  bubbles in media of infinite or restricted extent", *AIChE J.* 6 (1960) 281–288, the coefficient Zuber and Findlay
+  take for churn-turbulent bubbly flow: water at 100 °C, 0.240 m/s.
+- **A slug's**, **slug = 0.35**: a long bubble filling a vertical tube rises at 0.35 sqrt(g D) through still liquid,
+  Dumitrescu (*ZAMM* 23, 1943, 139–149: 0.351) and Davies and Taylor (*Proc. R. Soc. A* 200, 1950, 375–390: 0.328,
+  read as 0.35 in Wallis's eq. 9.2): 0.17 m/s in a 25 mm tube. The game's drift is the faster of the two, a bubbly
+  flow's in all but the widest of its vessels (a slug's passes it in a bore over 48 mm).
+
 ## Nickel sulfate (Stage 47)
 
 Green nickel sulfate in solution, `nickel_sulfate_aq`: the second coloured liquid, for a column that holds two apart
@@ -913,6 +931,28 @@ layer grows up the whole wall), the floor's base as a disc facing down, and radi
 emittance; heat crosses half its glass's thickness to either side, in series with what it touches. A vessel whose
 wall species has no conductivity or no emittance (the foam cup's polystyrene, until its own are sourced) keeps the
 bench's `loss`, shared by its rings' outsides.
+
+## Glass that cracks (Stage 714)
+
+A wall's thermal stress is its material's stiffness `E α / (1 − ν)` times a surface's departure from what the glass
+about it holds it at (`lab/shock.hpp`, GAME_SPEC §6 "Glass that cracks"); it cracks at its strength. The strength is
+the maker's rated step read at the maker's own conditions: a quench into water, the glass's surface taken at once to
+the contact temperature of the two, the step's share `e_w / (e_m + e_w)` of their effusivities `e = √(k ρ c)` (water's
+at 20 °C, the solvent's table). Held at those conditions by `measured: DURAN's glass cracks at the 100 K step its
+maker rates it to, quenched in water at 20 C (Stage 714)`.
+
+| What | Value | Source | Held by |
+|---|---|---|---|
+| Borosilicate 3.3's stiffness | E 63 GPa, ν 0.20, α 3.3 × 10⁻⁶/K (`data/walls.json`, `shock`) | SCHOTT, DURAN technical details (read 2026-12-22): E 63 × 10³ N/mm², Poisson number 0.20, α(20 °C; 300 °C) per DIN ISO 7991. Confidence: a datasheet's | the DURAN test |
+| Borosilicate 3.3's rated step | 100 K, in water at 20 °C: a strength of 13.5 MPa | DWK Life Sciences, DURAN technical information (2015, version 5.2.2): "a feature of DURAN® is its high thermal shock resistance up to ΔT = 100 K ... influenced by wall thickness and product geometry"; read as ISO 718's quench into water (its bath 0 to 27 °C). Confidence: a maker's rating, its conditions unstated | the DURAN test |
+| Porcelain's stiffness | E 104 GPa, α 4.9 × 10⁻⁶/K (25 to 1000 °C) | CoorsTek, Ceramic material properties (2008), the porcelain column; its modulus of rupture, 130 MPa, over the strength its step gives (62 MPa) | the materials test |
+| Porcelain's ν and rated step | 0.22; 300 K in water | **Estimated (stand-in)**: the sheet gives porcelain neither; its neighbours', the aluminas' 0.22 and mullite's water-quench step (NOTE 3) | the materials test |
+| Soda-lime glass | E 72 GPa, α 9.1 × 10⁻⁶/K, 2.5 g/cm³, 1.0 W/(m K); ν, its heat capacity and its strength borosilicate's (**stand-in**): cracks at about 31 K in water | DWK's table of technical glasses (α, density); Wikipedia, Soda–lime glass (E after Seward and Vascott 2005; k 0.7 to 1.3, Janssen and Warmoeskerken 2006) | the materials test |
+| Fused silica | E 71.7 GPa, ν 0.17, α 5.5 × 10⁻⁷/K, 2.203 g/cm³, 1.3 W/(m K), 754 J/(kg K); its strength borosilicate's (**stand-in**): cracks at about 550 K in water | Wikipedia, Fused quartz, list of physical properties (uncited there). Confidence: typical handbook values | the materials test |
+| A crack's slit | 0.1 mm by 2 cm, discharge coefficient 0.61, drawn over 0.3 s; warned at half the strength | Chosen for the game (`design`); the coefficient a sharp-edged orifice's (Stage 27) | `shock: a crack's slit lets out by its head` |
+
+Every shelf item is borosilicate still (a crucible porcelain): soda-lime and fused silica are kinds a later stage may
+give a vessel.
 
 ## Glass and stoppers under pressure (Stage 28)
 
@@ -3013,6 +3053,30 @@ over its and radiation's) is the heat its outside gives the room's air. Its plum
 rising from its top as wide as its top (sinking from its floor as wide as its foot, a cold vessel's). Held: `shimmer: a
 warm vessel's plume carries the heat its outside gives the air ...` (read back from what it bends within 3 %), and in
 the game a beaker over a Bunsen's sides to the walls' law at their mean temperature within a tenth.
+
+## A mouth's gas (Stage 706)
+
+A gas leaving an open vessel's mouth bends the light that passes through it by its own index, as a flame's hot gas does
+by its heat's (GAME_SPEC §12.5). Each gas's molar refractivity, (n - 1) times its molar volume, is the same at any
+temperature and pressure (Gladstone and Dale's), so one number a gas serves every room.
+
+| Gas | n - 1 at 0 C, 1 atm, 589.3 nm | Source |
+|---|---|---|
+| nitrogen, oxygen, hydrogen, methane | 298, 271, 132, 444 (x 1e-6) | Particle Data Group 2023, from Kaye and Laby 2.5.7 |
+| carbon dioxide | 449e-6 | Bideau-Mehu et al. 1973, Opt. Commun. 9, 432 (its dispersion formula at 589.3 nm) |
+| ammonia | 376.6e-6 | C. and M. Cuthbertson 1914, Phil. Trans. R. Soc. A 213, 1 |
+| steam, ethanol, acetone, cyclohexane, propane, butane, methanol, 2-propanol | from the static polarizability | NIST CCCBDB's experimental polarizabilities (Olney et al. 1997; Gussoni et al. 1998; Gray and Gubbins 1984; the CRC Handbook) |
+
+- A polarizability gives n - 1 = 2 pi N alpha (Lorentz and Lorenz's, a dilute gas): a static polarizability is a few per
+  cent under the index at 589 nm (carbon dioxide's 6 % under its measured index).
+- Mercury's, dodecane's and iodine's vapours have neither here: they bend light as the room's air does, mole for mole
+  (GAME_SPEC §20). Iodine's is drawn by its colour already.
+- The room's air from its gases' indices (nitrogen's, oxygen's, argon taken as air) is Edlen's standard air's within 1 %
+  (the gate's test).
+- A heavy gas over a vessel's rim runs down its sides as a laminar layer of its weight: Squire's thickness (Stage 380) and
+  Eckert's air speed across it, u_x = 5.17 nu (0.952 + Pr)^(-1/2) Gr_x^(1/2) / x (Holman), which with that thickness
+  carries up exactly the heat its wall gives (the gate's test, within 1 %).
+- A still room's draughts, 5 cm/s (design): a gas whose weight would move it slower is drawn the less, none at none.
 
 ## A flame under a floor (Stage 320)
 
@@ -5359,6 +5423,20 @@ What the experiment `entropy` is held beside (its report's ideals; no input of t
   through copper's exchange current in a solution without acid (0.167 A/m² at 1 mol/kg, to the half power: Stage 110's
   source), some 1.5 mV at 0.0001; with 0.01 mol/kg nitric acid 29.7, 29.7 and 30.1.
 - **Copper sulfate's activity coefficient** at 1 mol/kg: 0.042 (the CRC's row, above, Stage 19's oracle); the model 0.042.
+
+## Blending in a stirred vessel (Stage 697)
+
+| Value | Used | Source | Test | Confidence |
+|---|---|---|---|---|
+| The time a stirred vessel's liquid takes to blend to 95 % (`data/flow.json`, `grenville`) | n θ95 Po^(1/3) (D/T)² = 5.20 (H/T = 1, turbulent; ± 10 %), so with P = Po ρ n³ D⁵: θ95 = 5.20 T² (ρ / (P D))^(1/3) (`blend_seconds`, `native/core/src/strata.cpp`) | Grenville and Nienow 2003, "Blending of miscible liquids", in Paul, Atiemo-Obeng and Kresta (eds.), *Handbook of Industrial Mixing*, Wiley, ch. 9, pp. 507–542, as Fořt and Jirout 2011, "A study on blending characteristics of axial flow impellers", *Chem. Process Eng.* 32(4), 311–319 (doi 10.2478/v10176-011-0025-3), eq. 1 quote it: "with the standard deviation of the constant on the right hand side of Eq. (1) ±10%" (the handbook not read). Fořt and Jirout's own pilot plant (T = 300 mm, four baffles b/T = 1/10, D/T = 1/3, H/T = 1, a conductivity probe) blends faster: their Table 3 gives a six-blade 45° pitched turbine (Po 1.65) n θ95 = 28.6 ± 2.2 at 133 rpm where the law gives 39.6 | `measured: a stirred vessel's blend time is Grenville and Nienow's (Stage 697)`: the law's constant from `blend_seconds` at the source's tank to 1e-9; the law slower than Fořt and Jirout's turbine by less than 45 % (it is 39.6 against 28.6, 38 %); a 250 mL beaker stirred at the game's 10 mW blends in 2 to 6 s | medium for a baffled impeller tank; **declared** for a stir bar in a beaker (below) |
+| How the rest of the blending goes (`grenville`, `homogeneity` 0.95) | a layer's departure from the mean falls as (1 − 0.95)^(t / θ95), so a step of dt blends the share 1 − 0.05^(dt / θ95) (`blend_share`) | Fořt and Jirout 2011, eq. 8 and Table 3: n θ98 / n θ95 = 1.30 ± 0.10 (6PBT45) and 1.30 ± 0.08 (TX335) measured, 1.305 from the logarithmic decay | `measured: the time to blend to 98 % over that to 95 % is Fort and Jirout's (Stage 697)` | high (the ratio, two impellers) |
+| A stir bar (`data/glassware.json`, `stir_bar`) | 25 mm, at most 0.6 of the vessel floor's inside width (the stirrer's D in the law) | design: a common PTFE bar (BRAND 137120, 25 × 6 mm; IKAFLON 25), read 2026-12-22 | (the lab's stirring, `set_stirrer`) | design |
+
+Declared (GAME_SPEC §20): Grenville and Nienow's law is for a baffled tank stirred by an impeller at H/T about 1. A
+stir bar turning in an unbaffled beaker swirls more than it blends; no measured blend time for one was found, and
+the law is taken for it as for an impeller of the bar's length, so a beaker's blending here is likely faster than a
+real one's. The game's stirring power is its own (Stage 49), and the blend time reads it through the law. A pour's
+jet mixes by its own law (Stage 51), not by this one.
 
 ## The lab's sounds (Stage 715)
 

@@ -717,3 +717,51 @@ TEST_CASE("sound: a gas burner roars by Smith and Kilham's law: a Bunsen wide op
 		MESSAGE(std::string(k) << ": " << b.height_m << " m tall, its roar " << roar_hz(b.height_m) << " Hz, at 0.6 " << roar_hz(h.height_m) << " Hz; its flicker " << ff::flicker_hz(k) << " Hz");
 	}
 }
+
+TEST_CASE("sound: a set-down's blow is its momentum: a test tube set down is softer than it was, a full beaker's blow harder than an empty one's (Stage 812)") {
+	// the loudest frame after a vessel of the palette's is carried and set down on the bench
+	const auto set_down = [](const char *item) {
+		std::string why;
+		auto ui = lab::Ui::open(std::string(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [)") + item + "]}", why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		ui->whole_view();
+		std::vector<float> out(2 * 800);
+		const auto frame = [&]() {
+			ui->frame(1.0 / 60.0);
+			ui->sound(out.data(), 800, RATE);
+			return rms(out);
+		};
+		for (int k = 0; k < 10; ++k) {
+			frame();
+		}
+		const lab::LabView v = ui->lab().view();
+		double wall = 0.0;
+		for (const lab::ItemView &i : v.items) {
+			wall = i.id == "v" ? i.wall_g : wall;
+		}
+		float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+		REQUIRE(ui->locate("item:v", x0, y0));
+		REQUIRE(ui->locate("square:18,7", x1, y1));
+		ui->pointer(x0, y0, true);
+		frame();
+		for (int k = 1; k <= 10; ++k) {
+			ui->pointer(x0 + (x1 - x0) * static_cast<float>(k) / 10.0f, y0 + (y1 - y0) * static_cast<float>(k) / 10.0f, true);
+			frame();
+		}
+		ui->pointer(x1, y1, false);
+		double heard = 0.0;
+		for (int k = 0; k < 60; ++k) {
+			heard = std::max(heard, frame());
+		}
+		return std::pair<double, double>{ heard, wall };
+	};
+	const auto [tube, tube_g] = set_down(R"({"id": "v", "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 25, "at": [10, 7], "contents": {}})");
+	const auto [empty, empty_g] = set_down(R"({"id": "v", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [10, 7], "contents": {}})");
+	const auto [full, full_g] = set_down(R"({"id": "v", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [10, 7], "contents": {"water": {"g": 200}}})");
+	MESSAGE("set down: a test tube (" << tube_g << " g of glass) " << 20.0 * std::log10(tube) << " dBFS, a 250 mL beaker (" << empty_g << " g) " << 20.0 * std::log10(empty) << ", with 200 mL of water " << 20.0 * std::log10(full));
+	CHECK(tube_g == doctest::Approx(25.0).epsilon(0.01));
+	CHECK(empty_g == doctest::Approx(100.0).epsilon(0.01));
+	CHECK(tube > 0.0);
+	CHECK(empty > 0.0);
+	CHECK(full > 0.0);
+}
