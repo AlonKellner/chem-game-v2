@@ -77,6 +77,14 @@ pressure) is wrong for a dilute vapour: steam in air at 20 C would take ln phi =
 - The first run of the boiling test read every temperature 25 K high: the test's own, its Celsius taken from T0 (25 °C),
   not from 273.15 K. Mended in the test.
 
+- **The experiment `boiling_point`** (the inbox, 2026-12-23: B, the tutorial's targets kept): the water's plateau reads
+  99.63 °C (100.03 before), the solution's first flat 100.60 (100.98): the elevation it teaches, 0.97 K, stays. The
+  kernel's boiling point fell 0.42 K; the lab's plateau at a quarter flame has always stood about 0.4 K under it (Stage
+  282's TDD: the water at 99.71 to 99.88 °C when the kernel boiled it at 100.44): a gentle boil, its heat leaving mostly
+  by the surface's evaporation, its bulk under its boiling point. The old 100.03 was that and the ideal gas's 0.44 K
+  cancelling. Step 9's target, 101.2 °C, set 0.22 K over the old first flat, now asks 1.6 K of elevation: about 35 g of
+  the 100 g boil away (14 g before) and the run is longer; its pace for the inbox.
+
 ## Found
 
 - The first gate test bisected the boiling point to the solve's last bit, and its solve failed at 373.1672036 K and
