@@ -5396,3 +5396,70 @@ moderate fizz.
 **The game's own** (design): the listener 0.5 m from the bench; 0.1 Pa (74 dB SPL) written as full scale at full
 volume (a microphone near the bench: the room's own level, 94 dB SPL full scale, put a fizz under −50 dBFS at the
 default volume); a vessel's rates move to each frame's over 0.1 s and the volume over 0.03 s (SM1).
+
+## Lead chloride, silver iodate and cream of tartar (Stage 827)
+
+Three sparingly soluble salts, each by Stage 539's short row, and the dissolved species they need. Read 2026-12-22.
+Strontium sulfate and carbonate (Stage 539) and gypsum (Stage 76) were in the table already.
+
+**The solids**
+
+| Salt | log K, 25 °C | ΔH, kJ/mol | Density, g/cm³ | Source |
+|---|---|---|---|---|
+| PbCl2 (`lead_ii_chloride`, cotunnite) | −4.77 | 23.392 | 5.914 | Hagemann 1999, as Moog 2022 gives it (§3.3.1); the heat the NBS tables' (p. 2-119: −359.41 kJ/mol, Pb²⁺ −1.7); COD 1530320 |
+| AgIO3 (`silver_iodate`) | −7.505 | 55.67 | 5.891 | IUPAC Solubility Data Series 44, pp. 166–167: 3.105 × 10⁻⁸ mol²/dm⁶ recommended (30 measurements), by water's 0.99705 kg/dm³; COD 1509389 (Masse and Guitel 1980) |
+| KHC4H4O6 (`potassium_hydrogen_tartrate`) | −3.277, calibrated | 44.3, calibrated | 1.984 (HSDB, 18 °C) | Noyes and Clement 1894's 0.654 g in 100 g of solution at 25 °C (Seidell 1919, *Solubilities*, 2nd ed., p. 564) |
+
+- **Others' for AgIO3**: the NBS tables' rows give −7.48 and 55.2 kJ. Its heat capacity is theirs, 102.93 J/(mol K), p. 2-161.
+- **Cream of tartar's constant** is the ion product of K⁺ and HC4H4O6⁻ in that solution, with the acid's two steps settled in it
+  (35 % of the hydrogen tartrate stands as tartaric acid or tartrate) and Debye and Hückel's law. No pH was used.
+- **Its heat** is the one slope of three series from 0 to 100 °C, each with a level of its own: Alluard 1865 (45.8 alone), Blarez
+  1891 (44.3), Roelofsen 1894 (38.8), all in Seidell. They scatter by a third in level. No change of heat capacity.
+- Cotunnite's grains' index: 2.199, 2.217, 2.260, their mean 2.225 (the Handbook of Mineralogy). The other two have none read.
+
+**Lead(II) in chloride**: one set, fitted together, so taken whole. H. C. Moog, *Thermodynamic Database for Pb and its compounds*,
+THEREDA Journal 2022-02-01 (tubaf.qucosa.de, qucosa:105466), Tables 2-1 and 2-2, after Hagemann 1999: solubilities in NaCl, KCl, MgCl2
+and CaCl2 with spectra, 25 °C.
+
+| Pb²⁺ + n Cl⁻ | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|
+| log K | 1.481 | 2.225 | 1.811 | 0.041 |
+| ΔH, kJ/mol (`minteq.v4.dat`, NIST SRD 46) | 8.7 | 12 | 4 | 14.7695 |
+
+- **Pitzer's pairs** (β⁽⁰⁾, β⁽¹⁾, C^φ): Pb²⁺–Cl⁻ 0.3159, 1.6141, −0.00024 (calcium's); PbCl⁺–Cl⁻ 0.3008, −0.9916; PbCl3⁻ with Na⁺ −0.0822,
+  K⁺ −0.1589, −0.9885, Mg²⁺ 0.3242, −0.2030, Ca²⁺ 0.1908, 0.5348; PbCl4²⁻ with Na⁺ −0.0683, 2.104, K⁺ −0.2844, 1.476, Mg²⁺ 0.3513, 4.702,
+  0.03452, Ca²⁺ 0.1465, 5.458, 0.03544. **Hydrogen's are sodium's, a stand-in** (his model leaves strong acid out). His terms for
+  dissolved PbCl2 with K⁺, Mg²⁺ and Ca²⁺ are left out: the model holds a neutral solute ideal.
+- **Tried first and dropped**: `minteq.v4.dat`'s constants (1.55, 2.2, 1.8, 1.46; cotunnite −4.78) with no pairs. In hydrochloric acid
+  the complexes' activity by Debye and Hückel's law alone took up lead chloride without limit: 15 mmol/kg at 1 N against 4.4 measured.
+- A complex's heat capacity and volume are the sum of its parts', as Stage 81's.
+- **PbOH⁺**: log K −7.597 (`minteq.v4.dat`: -7.597), 53.92 kJ/mol (ThermoChimie, PHREEQC's `sit.dat`).
+- **Pb²⁺, IO3⁻**: the NBS tables, pp. 2-119 and 2-52: −1.7 kJ/mol, 10.5 J/(mol K); −221.3, 118.4. OBIGT's Cp −12.7 and −16.2 cal/(mol K)
+  (on the model's footing, less 216.35 z J/(mol K)) and V −15.6 and 25.9 cm³/mol (Shock and Helgeson 1988).
+
+**Tartaric acid**: Goldberg, Kishore and Lennen 2002 (*J. Phys. Chem. Ref. Data* 31, 231), Table 7.63, L-tartaric acid: pK 3.036 and 4.366,
+ΔH 3.19 and 0.93 kJ/mol, ΔCp −147 and −218 J/(mol K). Tartrate's own enthalpy and entropy are nought (design, as EDTA's); the three
+forms' level of heat capacity gives cream of tartar's dissolving no change of it.
+
+**Diffusion** (Vanýsek, as aqion.de gives it): Pb²⁺ 0.945, tartrate 0.794 × 10⁻⁹ m²/s; hydrogen tartrate and tartaric acid as
+tartrate (stand-ins). Iodate's was not read.
+
+**The gates** (`native/tests/test_salts_on_demand.cpp`), at the sources' own conditions:
+
+| Check | At | The game | Measured |
+|---|---|---|---|
+| PbCl2 in water, mmol in 100 g | 0, 15, 25, 35, 45 °C | 2.12, 3.14, 3.94, 4.83, 5.76 | 2.421, 3.272, 3.903, 4.767, 5.644 |
+| | 55, 65, 80, 95 °C | 6.70, 7.59, 8.74, 9.53 | 6.573, 7.651, 9.439, 11.394 (Lichty 1903) |
+| PbCl2 in HCl, 25.2 °C, mmol/kg (theirs a litre) | 0, 0.0151, 0.0452 N | 39.6, 34.4, 26.2 | 38.8, 33.75, 25.46 |
+| | 0.185, 0.514 N | 11.5, 6.90 | 10.25, 5.37 (von Ende 1901) |
+| | 1.03, 2.05, 3.09, 5 N: **not held** | 6.7, 12.9, 33.9, 242 | 4.41, 5.18, 7.78, 19.38 |
+
+Lichty's and von Ende's are as Seidell 1919, pp. 353-354, gives them; neither set anything here. Silver iodate is within 5 % of the
+IUPAC series' recommended solubilities from 10 to 45 °C; tartaric acid's pKs within 0.015 of Bates and Canham's from 0 to 50 °C;
+cream of tartar within 15 % of the older series' spread, and 22 % under the one point at 80 °C (3.42 against 4.4 %).
+
+**Strong acid is wrong, and not mended.** No published pair of H⁺ with PbCl3⁻ or PbCl4²⁻ has been found. A shift of the pair was
+tried once against von Ende's points outside the tables, and dropped with its script: nothing is fitted to a check (inbox request
+425). The mend is a measured pair at its own conditions (roadmap).
+
+Confidence: high for silver iodate, good for lead chloride to 100 °C and in dilute chloride, **wrong** in strong acid, medium for cream of tartar.
