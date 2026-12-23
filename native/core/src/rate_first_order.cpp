@@ -14,11 +14,11 @@ using rates::WATER_KG_PER_MOL;
 
 namespace {
 
+// (Stage 1037: not its own share, whose fall the extent solves exactly: close_rates would take it off a second time)
 double driver(const rates::Ask &ask) {
 	const Kinetics &kinetics = ask.reaction.kinetics();
 	const double rt = GAS_CONSTANT * ask.temperature;
-	const double k = kinetics.prefactor * exp(-kinetics.activation / rt) * ask.factor * catalysis(ask.table, ask.state, ask.reaction);
-	return kinetics.share_order > 0.0 ? k * pow(own_share(ask.table, ask.state, ask.reaction), kinetics.share_order) : k;
+	return kinetics.prefactor * exp(-kinetics.activation / rt) * ask.factor * catalysis(ask.table, ask.state, ask.reaction);
 }
 
 // the exact solution of first-order decay over the step; with the share's order q, of dx/dt = -k x^(1 + q)

@@ -114,8 +114,11 @@ TEST_CASE("potassium chlorate gives three moles of oxygen for two of itself, the
 	coarse.run(4);
 	MESSAGE("twenty minutes at 330 C: " << fine.gone() << " gone in 5 s steps, " << coarse.gone() << " in 300 s steps");
 	CHECK(coarse.gone() == doctest::Approx(fine.gone()).epsilon(0.02));
-	const double oxygen = static_cast<double>(fine.sim->world().amount(fine.cell, builtin::oxygen).quanta), chloride = static_cast<double>(fine.sim->world().amount(fine.cell, builtin::potassium_chloride).quanta);
-	CHECK(oxygen / chloride == doctest::Approx(1.5).epsilon(1e-9));
+	const auto held = [&](SpeciesId s) { return static_cast<double>(fine.sim->world().amount(fine.cell, s).quanta); };
+	// (Stage 1037) what comes apart without the dioxide, some millionths here, makes a perchlorate, a chloride and an oxygen
+	const double alone = held(builtin::potassium_perchlorate), beside = held(builtin::potassium_chloride) - alone;
+	CHECK(alone / beside < 1e-4);
+	CHECK((held(builtin::oxygen) - alone) / beside == doctest::Approx(1.5).epsilon(1e-9));
 }
 
 // (Stage 1037) Potassium chlorate alone: Freeman and Rudloff, AD0814879 (1967), Fig. 22 (p. 69) and Table 4 (p. 71); the law itself is

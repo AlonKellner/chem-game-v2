@@ -46,3 +46,22 @@ Fig. 22 read off a 4200-pixel rendering (10.2 pixels a mg), its first stage a th
 | 560 | 15.0 | 15.2 | 1.04 | held |
 
 The figure's 550 °C run loses less in its first ten minutes than its 535 °C run, so no law that rises with temperature meets all four.
+
+**The lab's own run** (`native/tests/test_potassium_chlorate.cpp`): 1.095, 2.66, 1.45 and 1.034. **Table 4**, printed and not held: 0.10 to 0.20 of the
+measured rate at all nine temperatures, 535 to 637 °C.
+
+## What is built
+
+- `potassium_perchlorate` (KClO4, a solid) and `potassium_chlorate_disproportionation`.
+- A first-order law may go with its own solid's share too (GAME_SPEC §7, `share_order`), its extent exact over a step: 0.714888 gone at 560 °C
+  in twenty minutes by 2 s steps and by 300 s steps. Its driver leaves the share out, as Stage 914's does: the first build had it in, the
+  step's trapezoid (`close_rates`) took the share's fall off a second time, and 300 s steps gave 7 % less.
+- Stage 911's test of three oxygen for two chlorate now takes off what comes apart without the dioxide (under 1e-4 at 330 °C); its precision is as it was.
+
+## Phases
+
+| Phase | What | State |
+|---|---|---|
+| 1 | The law and its limits, before the check was read | done |
+| 2 | The rows, the law and its tests | done |
+| 3 | The records | the sessions made again: the lists' layout |
