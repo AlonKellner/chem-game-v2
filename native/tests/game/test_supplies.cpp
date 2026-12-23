@@ -221,19 +221,19 @@ TEST_CASE("search: a query's words, in any order and case, each start a keyword 
 	CHECK(found(v, "") == std::vector<std::string>{ "flask", "stopper", "balloon", "condenser", "beaker", "waste", "jar", "acid", "burner", "viewer", "camera", "scale",
 			"hydrochloric", "hydroxide", "vinegar", "ammonia", "phenolphthalein", "bromothymol", "methyl_red", "khp", "soda", "bicarbonate", "silver_nitrate", "barium_chloride", "calcium_chloride", "magnesium_sulfate", "iron_iii_chloride", "iron_ii_sulfate", "zinc_sulfate", "aluminium_chloride", "cobalt_chloride",
 			"thiocyanate", "chromate", "dichromate", "ammonia_strong", "hydrochloric_strong", "hydroxide_strong", "edta", "buffer_10", "eriochrome", "limewater", "chalk", "salt",
-			"acetate", "ammonium", "sodium_chloride", "potassium_chloride", "lithium_chloride", "strontium_chloride", "copper_sulfate" });
+			"acetate", "ammonium", "sodium_chloride", "potassium_chloride", "lithium_chloride", "strontium_chloride", "copper_sulfate", "suction", "crucible", "bath", "wash" }); // (Stage 773: the demo's suction flask, crucible, ice bath and wash water)
 	CHECK(found(v, "BEAKER") == std::vector<std::string>{ "beaker", "waste", "jar", "phenolphthalein", "bromothymol", "methyl_red", "khp", "soda", "bicarbonate", "eriochrome",
-			"chalk", "salt", "acetate", "ammonium", "sodium_chloride", "potassium_chloride", "lithium_chloride", "strontium_chloride", "copper_sulfate" }); // (the waste and the jar are beakers; Stage 81: the indicator's; Stage 82: the flame tests' solutions)
-	CHECK(found(v, "conical") == std::vector<std::string>{ "flask" });
+			"chalk", "salt", "acetate", "ammonium", "sodium_chloride", "potassium_chloride", "lithium_chloride", "strontium_chloride", "copper_sulfate", "bath", "wash" }); // (the waste and the jar are beakers; Stage 81: the indicator's; Stage 82: the flame tests' solutions; Stage 773: the ice bath and the wash water)
+	CHECK(found(v, "conical") == std::vector<std::string>{ "flask", "suction" });
 	CHECK(found(v, "250 beaker") == std::vector<std::string>{ "beaker", "waste" });
 	CHECK(found(v, "malach") == std::vector<std::string>{ "jar" });
 	CHECK(found(v, "sulfuric") == std::vector<std::string>{ "acid" }); // (Stage 76: not a sulfate's trace of bisulfate)
 	CHECK(found(v, "solution") == std::vector<std::string>{ "acid", "hydrochloric", "hydroxide", "vinegar", "ammonia", "phenolphthalein", "bromothymol", "methyl_red",
 			"silver_nitrate", "barium_chloride", "calcium_chloride", "magnesium_sulfate", "iron_iii_chloride", "iron_ii_sulfate", "zinc_sulfate", "aluminium_chloride", "cobalt_chloride",
 			"thiocyanate", "chromate", "dichromate", "ammonia_strong", "hydrochloric_strong", "hydroxide_strong", "edta", "buffer_10", "eriochrome", "limewater",
-			"sodium_chloride", "potassium_chloride", "lithium_chloride", "strontium_chloride", "copper_sulfate" });
+			"sodium_chloride", "potassium_chloride", "lithium_chloride", "strontium_chloride", "copper_sulfate", "bath", "wash" });
 	CHECK(found(v, "latex") == std::vector<std::string>{ "stopper", "balloon" });
-	CHECK(found(v, "empty glass") == std::vector<std::string>{ "flask", "condenser", "beaker", "waste" });
+	CHECK(found(v, "empty glass") == std::vector<std::string>{ "flask", "condenser", "beaker", "waste", "suction", "crucible" });
 	CHECK(found(v, "camera") == std::vector<std::string>{ "camera" });
 	CHECK(found(v, "balance") == std::vector<std::string>{ "scale" });
 	CHECK(found(v, "hot").empty());
@@ -303,7 +303,7 @@ TEST_CASE("search: Supplies found with a word misspelt or in part, what it finds
 	const lab::LabView v = l->view();
 	CHECK(found(v, "beakr") == found(v, "beaker"));
 	CHECK(found(v, "BAEKER") == found(v, "beaker"));
-	CHECK(found(v, "conicl flaks") == std::vector<std::string>{ "flask" });
+	CHECK(found(v, "conicl flaks") == std::vector<std::string>{ "flask", "suction" });
 	CHECK(found(v, "flsk").empty()); // (four letters: as typed)
 	CHECK(found(v, "malachyte") == std::vector<std::string>{ "jar" });
 	CHECK(found(v, "sulphuric") == std::vector<std::string>{ "acid" });

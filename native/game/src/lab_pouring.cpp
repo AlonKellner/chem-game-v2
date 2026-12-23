@@ -193,7 +193,7 @@ auto Lab::Impl::drop_across(const Item &x, double depth_m) const -> double {
 	// (Stage 773) the bed's own liquid's weight over its depth, and a suction flask's pump under a frit it stands on
 	const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
 	const double sucked = g != nullptr && g->frit_area > 0.0 && x.drains_to >= 0 && x.place == Place::On ? g->suction_bar * 1e5 : 0.0;
-	return sucked + chem::liquid_density(table(), world().snapshot_cell(x.cell)) * 9.80665 * depth_m;
+	return sucked + chem::liquid_density(table(), world().snapshot_cell(x.cell)) * chem::STANDARD_GRAVITY * depth_m;
 }
 
 auto Lab::Impl::pores_m3(const Item &x) const -> double {
