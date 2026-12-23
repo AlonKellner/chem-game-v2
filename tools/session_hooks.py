@@ -8,7 +8,8 @@ background sessions (.claude/settings.json), so that no session sits idle with n
            hours in 36 hours to 2026-12-22 11:00).
   pretool  (PreToolUse, Bash) a background session's long foreground wait is refused with how to run it instead: a sleep
            of WAIT_MOST_S or more, a polling loop (while/until with a sleep, or a for loop sleeping that long in all),
-           `make land`/`ask-wait`/`remote-wait`/`pre-land`, `remote.py wait`, `gh run watch` not sent to the background.
+           `make land`/`ask-wait`/`remote-wait`/`pre-land`, `remote.py wait`, `gh run watch` not sent to the background;
+           (Stage 747) and those sent off with & or nohup, whose end wakes nobody: run_in_background instead.
            (The Inbox, 2026-12-22: Screen sat 32 minutes in a foreground sleep 2900, Pack 22 in a foreground make land.)
 
 Neither acts outside a background session (no CLAUDE_JOB_DIR), nor in the Inbox's (SKIP), and stop can't loop: it says
@@ -127,6 +128,9 @@ def pretool(event):
 	m = LONG.search(cmd)
 	if m and not backgrounded(cmd, m.end()):
 		return how + f"{m.group(0).strip()!r} in the foreground."
+	if m:  # (Stage 747) sent off with & (or nohup), its end wakes nobody: the lost wake-up the Stop hook finds later
+		return how + (f"{m.group(0).strip()!r} sent off with & or nohup: nothing wakes you when it ends. Run the same "
+		              f"command (without the &) with run_in_background.")
 	s = sleeps(cmd)
 	if s:
 		n = loop_count(cmd) if re.search(r"\b(?:for|while|until)\b", cmd) else 1
@@ -161,10 +165,11 @@ def self_test():
 		st()
 		bad = ["sleep 2900", "make land PRIORITY=1", "make -s ask-wait ID=4", "python3 -I tools/remote.py wait run/x/y",
 		       "while true; do sleep 30; done", "for i in $(seq 1 60); do grep -q x f && break; sleep 30; done",
-		       "cd w && make -s land", "gh run watch 123"]
+		       "cd w && make -s land", "gh run watch 123",
+		       "(timeout 9 make -s land > l 2>&1; echo $? >> l) >/dev/null 2>&1 & sleep 10; tail l",  # (Stage 747: & wakes nobody)
+		       "nohup make land > l &", "make ask-wait ID=3 > a.log 2>&1 &"]
 		good = ["sleep 100; tail f", "for k in 1 2 3; do x; sleep 40; done", "make gate", "make landmarks",
-		        "(timeout 9 make -s land > l 2>&1; echo $? >> l) >/dev/null 2>&1 & sleep 10; tail l",
-		        "nohup make land > l &", "make ask SUMMARY='x'", "echo 'make land' > notes", "git status"]
+		        "make play-ready > p.log 2>&1 &", "make ask SUMMARY='x'", "echo 'make land' > notes", "git status"]
 		for c in bad:
 			assert pretool({"tool_input": {"command": c}}), c
 			assert pretool({"tool_input": {"command": c, "run_in_background": True}}) is None, c
