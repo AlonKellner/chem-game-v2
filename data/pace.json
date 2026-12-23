@@ -432,16 +432,16 @@
 			"all_steps": 2844,
 			"most_steps": 663,
 			"samples": 21,
-			"worst": 15.5,
+			"worst": 21.3,
 			"work_all": 27938274667,
-			"work_most": 5258246436,
+			"work_most": 5206436279,
 			"x100": {
 				"all_steps": 2243,
 				"most_steps": 664,
 				"samples": 21,
-				"worst": 16.9,
+				"worst": 21.9,
 				"work_all": 19375164455,
-				"work_most": 5072919358
+				"work_most": 5054882309
 			}
 		},
 		"crystal_violet": {
@@ -534,18 +534,18 @@
 			"work_most": 2312905968
 		},
 		"dumas": {
-			"all_steps": 3667,
+			"all_steps": 3666,
 			"most_steps": 285,
 			"samples": 50,
-			"worst": 92.3,
+			"worst": 97.1,
 			"work_all": 19920877593,
 			"work_most": 1300171736,
 			"x100": {
-				"all_steps": 1790,
+				"all_steps": 1789,
 				"most_steps": 285,
 				"samples": 50,
-				"worst": 93.4,
-				"work_all": 8439898475,
+				"worst": 105.7,
+				"work_all": 8366441082,
 				"work_most": 1214232740
 			}
 		},
@@ -761,14 +761,14 @@
 			"all_steps": 2731,
 			"most_steps": 586,
 			"samples": 20,
-			"worst": 43.2,
+			"worst": 52.7,
 			"work_all": 12137420687,
 			"work_most": 2232597695,
 			"x100": {
 				"all_steps": 2112,
 				"most_steps": 586,
 				"samples": 20,
-				"worst": 46.5,
+				"worst": 54.4,
 				"work_all": 8337080543,
 				"work_most": 2149698841
 			}
@@ -1000,20 +1000,20 @@
 			}
 		},
 		"mixtures": {
-			"all_steps": 1122,
-			"most_steps": 64,
+			"all_steps": 1127,
+			"most_steps": 66,
 			"samples": 18,
-			"worst": 113.4,
+			"worst": 167.6,
+			"work_all": 8966766402,
+			"work_most": 654147222,
 			"x100": {
 				"all_steps": 285,
-				"most_steps": 32,
+				"most_steps": 33,
 				"samples": 18,
-				"worst": 330.5,
-				"work_all": 2071504585,
+				"worst": 388.0,
+				"work_all": 2052944196,
 				"work_most": 245523881
-			},
-			"work_all": 8999603697,
-			"work_most": 670483078
+			}
 		},
 		"molar_volume": {
 			"all_steps": 1262,
@@ -1185,20 +1185,20 @@
 			"work_most": 912971323
 		},
 		"quota": {
-			"all_steps": 2174,
-			"most_steps": 194,
+			"all_steps": 2222,
+			"most_steps": 212,
 			"samples": 28,
-			"worst": 54.6,
+			"worst": 83.0,
+			"work_all": 13896702315,
+			"work_most": 1394340923,
 			"x100": {
-				"all_steps": 1099,
-				"most_steps": 184,
+				"all_steps": 1141,
+				"most_steps": 200,
 				"samples": 28,
-				"worst": 65.7,
+				"worst": 93.8,
 				"work_all": 6361428474,
 				"work_most": 1168365309
-			},
-			"work_all": 13896702315,
-			"work_most": 1394340923
+			}
 		},
 		"rate": {
 			"all_steps": 1976,
@@ -1418,64 +1418,65 @@
 			}
 		},
 		"solubility": {
-			"all_steps": 7173,
+			"all_steps": 7235,
 			"most_steps": 107,
-			"samples": 113,
-			"worst": 92.1,
+			"samples": 114,
+			"worst": 132.2,
+			"work_all": 69703285192,
+			"work_most": 974221045,
 			"x100": {
-				"all_steps": 1663,
+				"all_steps": 1671,
 				"most_steps": 84,
-				"samples": 113,
-				"worst": 136.9
+				"samples": 114,
+				"worst": 187.9,
+				"work_all": 13733154717,
+				"work_most": 651277610
 			},
 			"parts": [
 				{
 					"all_steps": 2392,
 					"most_steps": 107,
 					"samples": 36,
-					"work_all": 23821691052,
-					"work_most": 973423588,
+					"work_all": 23812519594,
+					"work_most": 973825472,
 					"x100": {
 						"all_steps": 653,
 						"most_steps": 84,
 						"samples": 36,
-						"work_all": 5487160208,
-						"work_most": 651185489
+						"work_all": 5482219551,
+						"work_most": 651421193
 					},
-					"points": "d12726dff27202f5c09b2046",
-					"work_why": "Stage 648: solubility's pace points chosen again, judged by its total (0.95 of the record), each part held to main's on the same cut: the user's re-cut rule (inbox q529, 2026-12-23)"
+					"points": "8e4ba77dcc2b57a8f9466e24"
 				},
 				{
-					"all_steps": 2796,
+					"all_steps": 2235,
 					"most_steps": 63,
-					"samples": 45,
-					"work_all": 25957699188,
-					"work_most": 616740004,
+					"samples": 36,
+					"work_all": 21213606484,
+					"work_most": 626667745,
 					"x100": {
-						"all_steps": 569,
+						"all_steps": 442,
 						"most_steps": 20,
-						"samples": 45,
-						"work_all": 4529628214,
-						"work_most": 158701932
+						"samples": 36,
+						"work_all": 3635792282,
+						"work_most": 161883182
 					},
-					"points": "d12726dff27202f5c09b2046",
-					"work_why": "Stage 648: solubility's pace points chosen again, judged by its total (0.95 of the record), each part held to main's on the same cut: the user's re-cut rule (inbox q529, 2026-12-23)"
+					"points": "8e4ba77dcc2b57a8f9466e24"
 				},
 				{
-					"all_steps": 1923,
+					"all_steps": 2484,
 					"most_steps": 63,
-					"samples": 31,
-					"work_all": 18741854193,
-					"work_most": 711118316,
+					"samples": 40,
+					"work_all": 23845159876,
+					"work_most": 702853766,
 					"x100": {
-						"all_steps": 421,
-						"most_steps": 27,
-						"samples": 31,
-						"work_all": 3463919815,
-						"work_most": 198384432
+						"all_steps": 546,
+						"most_steps": 33,
+						"samples": 40,
+						"work_all": 4443544568,
+						"work_most": 255873939
 					},
-					"points": "d12726dff27202f5c09b2046",
-					"work_why": "Stage 648: solubility's pace points chosen again, judged by its total (0.95 of the record), each part held to main's on the same cut: the user's re-cut rule (inbox q529, 2026-12-23)"
+					"points": "8e4ba77dcc2b57a8f9466e24"
 				}
 			]
 		},
