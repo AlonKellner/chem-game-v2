@@ -25,5 +25,5 @@ times too much at 5 N): the lab showed it as surely as all else. The lab warns a
 | Phase | State |
 |---|---|
 | The row, its reader, the notice | done |
-| Tests | @@TESTS@@ |
-| Records | none move by the rule; @@REC@@ |
+| Tests | done: 20 pass with the notices' and the salts' own |
+| Records | none move: no bench, session or play holds one of the three salts |
