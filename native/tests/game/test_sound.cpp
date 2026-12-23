@@ -821,7 +821,7 @@ TEST_CASE("sound: glass that cracks is heard: a click and its wall struck where 
 }
 
 TEST_CASE("sound: a heap tipped out is heard as it lands: its grains rattling an empty beaker's glass by their momentum (a fine powder all but silent, coarse grains louder by their mass), or splashing into its water; silent while it falls and after (Stage 956)") {
-	const auto tipped = [](const char *particles, const char *into) {
+	const auto tipped = [](const std::string &particles, const std::string &into) {
 		std::string why;
 		auto ui = lab::Ui::open(std::string(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
 			{"id": "jar", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [3, 9], "contents": {"malachite": {"g": 2, "particles": )") + particles + R"(}}},
