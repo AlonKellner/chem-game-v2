@@ -70,6 +70,7 @@ TEST_CASE("kept: through the play, kept beams are the beams traced afresh (O12),
 	double worst = 0.0, worst_even = 0.0;
 	std::unique_ptr<lab::OpticsFrames> shared, own;
 	int frames = 0;
+	int probe_told = 0; // PROBE
 	for (int i = 0; i < 6000 && play.next(*ui); ++i) {
 		ui->frame(1.0 / 120.0);
 		if (i % (6 * sparse()) != 0) { // (every sixth frame; under the sanitizers fewer: sparse.hpp, Stage 40)
@@ -98,6 +99,9 @@ TEST_CASE("kept: through the play, kept beams are the beams traced afresh (O12),
 					shared->state(x, y, h1, p1, a1);
 					own->state(x, y, h2, p2, a2);
 					block_differing += p1[0] != p2[0] || p1[1] != p2[1] || p1[2] != p2[2] ? 1 : 0;
+					if ((p1[0] != p2[0] || p1[1] != p2[1] || p1[2] != p2[2] || (h1[3] == h2[3] && (a[0] != b[0] || a[1] != b[1] || a[2] != b[2]))) && probe_told++ < 40) { // PROBE
+						MESSAGE("PROBE differ frame " << i << " (" << play.mark() << ") at " << x << "," << y << " flask " << flask_x << "," << flask_y << " p " << p1[0] << "/" << p2[0] << " " << p1[1] << "/" << p2[1] << " pts " << h1[3] << "/" << h2[3] << " rgb " << a[0] << "/" << b[0]);
+					}
 					if (h1[3] == h2[3]) {
 						block_differing += a[0] != b[0] || a[1] != b[1] || a[2] != b[2] ? 1 : 0;
 					} else {
