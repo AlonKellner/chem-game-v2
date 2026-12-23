@@ -1,0 +1,25 @@
+{
+	"format": "chem-bench/2",
+	"note": "The halogens' tube tests (GAME_SPEC §13.7, Stage 913; the first-year descriptive chemistry of group 17): the potassium chloride, bromide and iodide as 0.1 M, against chlorine water and bromine water (0.1 % w/v) and iodine solution (0.1 M in 0.5 M potassium iodide), 2 mL of each to 2 mL, as the Royal Society of Chemistry's school practical makes them, and an unknown halide (potassium bromide) against chlorine and bromine water.",
+	"seed": 913,
+	"grid": [56, 30],
+	"room": {"celsius": 20, "air_mol": 1000},
+	"items": [
+		{"id": "br_cl2", "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 25, "at": [16, 9], "label": "Br-: potassium bromide, 0.1 M", "contents": {"water": {"g": 2}, "potassium_ion": {"mol": 0.0002}, "bromide_ion": {"mol": 0.0002}}},
+		{"id": "add_br_cl2", "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 25, "at": [18, 9], "label": "chlorine water, 0.1 %", "contents": {"water": {"g": 2}, "chlorine_aq": {"mol": 2.8206e-05}}},
+		{"id": "i_cl2", "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 25, "at": [24, 9], "label": "I-: potassium iodide, 0.1 M", "contents": {"water": {"g": 2}, "potassium_ion": {"mol": 0.0002}, "iodide_ion": {"mol": 0.0002}}},
+		{"id": "add_i_cl2", "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 25, "at": [26, 9], "label": "chlorine water, 0.1 %", "contents": {"water": {"g": 2}, "chlorine_aq": {"mol": 2.8206e-05}}},
+		{"id": "x_cl2", "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 25, "at": [36, 9], "label": "unknown X: a potassium halide, 0.1 M", "contents": {"water": {"g": 2}, "potassium_ion": {"mol": 0.0002}, "bromide_ion": {"mol": 0.0002}}},
+		{"id": "add_x_cl2", "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 25, "at": [38, 9], "label": "chlorine water, 0.1 %", "contents": {"water": {"g": 2}, "chlorine_aq": {"mol": 2.8206e-05}}},
+		{"id": "cl_br2", "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 25, "at": [8, 16], "label": "Cl-: potassium chloride, 0.1 M", "contents": {"water": {"g": 2}, "potassium_ion": {"mol": 0.0002}, "chloride_ion": {"mol": 0.0002}}},
+		{"id": "add_cl_br2", "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 25, "at": [10, 16], "label": "bromine water, 0.1 %", "contents": {"water": {"g": 2}, "bromine_aq": {"mol": 1.2515e-05}}},
+		{"id": "i_br2", "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 25, "at": [24, 16], "label": "I-: potassium iodide, 0.1 M", "contents": {"water": {"g": 2}, "potassium_ion": {"mol": 0.0002}, "iodide_ion": {"mol": 0.0002}}},
+		{"id": "add_i_br2", "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 25, "at": [26, 16], "label": "bromine water, 0.1 %", "contents": {"water": {"g": 2}, "bromine_aq": {"mol": 1.2515e-05}}},
+		{"id": "x_br2", "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 25, "at": [36, 16], "label": "unknown X: a potassium halide, 0.1 M", "contents": {"water": {"g": 2}, "potassium_ion": {"mol": 0.0002}, "bromide_ion": {"mol": 0.0002}}},
+		{"id": "add_x_br2", "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 25, "at": [38, 16], "label": "bromine water, 0.1 %", "contents": {"water": {"g": 2}, "bromine_aq": {"mol": 1.2515e-05}}},
+		{"id": "cl_i2", "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 25, "at": [8, 23], "label": "Cl-: potassium chloride, 0.1 M", "contents": {"water": {"g": 2}, "potassium_ion": {"mol": 0.0002}, "chloride_ion": {"mol": 0.0002}}},
+		{"id": "add_cl_i2", "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 25, "at": [10, 23], "label": "iodine solution, 0.1 M in KI", "contents": {"water": {"g": 2}, "iodine_aq": {"mol": 0.0002}, "potassium_ion": {"mol": 0.001}, "iodide_ion": {"mol": 0.001}}},
+		{"id": "br_i2", "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 25, "at": [16, 23], "label": "Br-: potassium bromide, 0.1 M", "contents": {"water": {"g": 2}, "potassium_ion": {"mol": 0.0002}, "bromide_ion": {"mol": 0.0002}}},
+		{"id": "add_br_i2", "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 25, "at": [18, 23], "label": "iodine solution, 0.1 M in KI", "contents": {"water": {"g": 2}, "iodine_aq": {"mol": 0.0002}, "potassium_ion": {"mol": 0.001}, "iodide_ion": {"mol": 0.001}}}
+	]
+}

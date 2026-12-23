@@ -346,6 +346,13 @@
 			"tutorial": "tutorials/qualitative.json"
 		},
 		{
+			"id": "halogens",
+			"title": "The halogens",
+			"summary": "Chlorine water, bromine water and iodine solution, each tried on potassium halides in test tubes: which halogen displaces which, the order of their reactivity, and an unknown halide named by its pattern.",
+			"bench": "benches/halogens.json",
+			"tutorial": "tutorials/halogens.json"
+		},
+		{
 			"id": "kc",
 			"title": "The equilibrium constant of FeSCN2+",
 			"summary": "Four mixtures of thiocyanate with iron(III) in excess, their absorbance at 447 nm: 1/A against 1/[Fe] is a line, and its intercept over its slope is the constant (Benesi and Hildebrand).",
