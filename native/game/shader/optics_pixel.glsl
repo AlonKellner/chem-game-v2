@@ -3356,6 +3356,23 @@ bool lies_in(int body) {
 	return shape_vec(body * SHAPE_BLOCK).z > 0.5;
 }
 
+// (Stage 891, GAME_SPEC §11 A thin sediment covers by its depth) an opaque sediment lying level over its floor (its flag's
+// fraction over 1: the share of the floor it leaves open, over COVER_SPAN) covers a cell of the floor COVER_CELL_CM
+// across where the cell's number is over that share: as many of them as its grains' shadows cover, the pixel the mean
+// of its places (lab/optics_trace.cpp: covers, the same)
+const float COVER_SPAN = 0.49;
+const float COVER_CELL_CM = 0.002;
+const int COVER_SEED = 891;
+bool covers(float flag, vec2 up, vec3 p) {
+	if (!(flag > 1.0) || flag > 1.5) {
+		return true;
+	}
+	float open = (flag - 1.0) / COVER_SPAN;
+	int i = int(floor((p.x * up.y - p.y * up.x) / COVER_CELL_CM));
+	int j = int(floor(p.z / COVER_CELL_CM));
+	return coat_unit(coat_hash(COVER_SEED, 0, i, j)) >= open;
+}
+
 // What is at a place in a body's core (Stage 30): its liquid (2), the air over it (3), or its sediment (4). Its
 // liquid lies under a level of the room, less the vortex's cone hanging from that surface; its sediment under
 // another, and in the pile's cone standing on it. A cone's base is an ellipse about its middle, as wide as the
@@ -3712,7 +3729,7 @@ int inside_medium(int block, vec3 p) {
 	float height = raft ? r0.x : b5.w;
 	vec4 cone = raft ? vec4(r1.x, r1.y, r0.y, r0.z) : vec4(b6.z, b6.w, b6.x, b6.y);
 	// (Stage 554: one grown into a block (b4's w over 1.5) lies to a level of its vessel's own, up its frame)
-	if ((b4.w > 0.5 && (b4.w > 1.5 ? p.y : level) <= b5.z) || ((raft || b4.w > 0.5) && height > 0.0 && level - base <= height && inside_cone(p, up, vec2(cone.x, cone.y), cone.z, cone.w, 1.0 - (level - base) / height))) {
+	if ((b4.w > 0.5 && (b4.w > 1.5 ? p.y : level) <= b5.z && covers(b4.w, up, p)) || ((raft || b4.w > 0.5) && height > 0.0 && level - base <= height && inside_cone(p, up, vec2(cone.x, cone.y), cone.z, cone.w, 1.0 - (level - base) / height))) {
 		return 4;
 	}
 	// (Stage 165) under its surface, where that is not level; a pool, within its footprint
