@@ -94,7 +94,17 @@ could read a thin orifice's choked discharge coefficients (e.g. Perry's or ISO 5
 ## Records
 
 No golden moved in part 1 (run 51174512803). Part 2 adds keys to a bench and a save only where they are used (`since
-780`). The records check (`verify_golden`, `verify_keys`): all 197 entries pass on the runners (run 51193664312): no golden
-moved.
+780`). The records check (`verify_golden`, `verify_keys`) before phase 7: all 197 entries pass (run 51193664312).
 
-**Signed off** by the inbox, on the user's behalf (2026-12-22; inbox request 450).
+After phase 7, `torricelli` moves (run 51203326210; every other entry the same): step 3, "Let the air back in", 44
+readings beyond their resolution, the most the jar's temperature (61.48 C where it was 56.43, 50 of its resolution),
+the column over the dish 760.46 mm where it was 760.75. The bell jar's stopcock had the same fault as the syringe's
+pinhole: opened on a jar pumped down to 13 kPa, its plain edge came first, its conduit was refused (WouldSeal) and so
+was taking the edge away again, so the air came back through a plain hole and the lab lost its mouth. Now it comes back
+through the stopcock's conduit, at the stopcock's rate. A behaviour change, the record to be made again (Stage 597:
+land first, approve after).
+
+**Times on the bench (phase 7).** Hydrogen, 80 to 30 mL under 1000 g: brought open 39.73 s, taken from the supplies
+39.73 s (to the step), uncapped after standing two minutes capped 40.78 s. The 2.6 % is the weight's squeeze: one
+brought open passes 80 mL with its gas at 24.6 C, cooling as it goes; one uncapped after standing is at 20.0 C.
+Capped under the weight a syringe holds at 112.73 kPa, its plunger still (80.84 mL, 0.002 mL in its last 30 s).
