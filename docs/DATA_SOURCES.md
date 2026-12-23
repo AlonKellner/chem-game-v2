@@ -5698,3 +5698,16 @@ only, never shipped or committed): 250 Hz on top, 500 Hz 5 dB, 1 kHz 11 dB, 2–
 (docs/TDD_769_BUNSEN_HEARD.md). (Stage 842) Another gas burner, or the Bunsen turned down, is scaled from it by Smith and
 Kilham's law (J. Acoust. Soc. Am. 35 (5), May 1963: a premixed flame's power rho U^4 D^2 / c (S_L / U)^2, its peak at a
 constant Strouhal number f D / S_L), the reference the lab's Bunsen wide open, 950.6 W (docs/TDD_842_BURNERS_ROAR.md).
+
+## Copper oxide and hydrogen (Stage 914)
+
+CuO(s) + H2(g) -> Cu(s) + H2O(g). Bond and Clark, *Reduction of Cupric Oxide by Hydrogen. I. Fundamental Kinetics*, ORNL-2815 (1960),
+osti.gov 4188430, read 2026-12-23: a gram of oxide in 2 L/min of hydrogen on a thermobalance. The law is their eq. 3; eq. 4 prints its integral
+without the constant that their appendix (eq. 14) has. Test: `measured: copper oxide is reduced by hydrogen at Bond and Clark's
+constants, 112 to 216 C (Stage 914)` (`native/tests/test_copper_oxide_reduction.cpp`).
+
+- Taken: the crushed reagent-grade wire's four constants (Table 4). The oxide from copper nitrate went 1.5 to 3.2 times as fast, that
+  from the hydroxide (190 °C alone) 0.6 times.
+- Second-hand: "only slightly affected" by hydrogen's pressure from 200 to 700 mm Hg (p. 14, of an earlier study): no order is taken.
+- Not used: Materials 2024, 17, 1613 (its Arrhenius plot does not follow from its own isotherms); Metals 2022, 12, 413 (copper
+  powder with 2 % oxide). Pease and Taylor (JACS 43, 2179, 1921) and Kim and others (JACS 125, 10684, 2003): the waits before it starts.
