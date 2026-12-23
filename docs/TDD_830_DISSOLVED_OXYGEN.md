@@ -54,7 +54,11 @@ Every vessel with water under air now holds some 8 to 9 mg/L of it, so the state
 | `antacid` | 2 | step 15: Shut it, and read it, flask pH | 9.07224 → 9.08252 | 1.0 |
 
 - `syringes` runs one command more: its step 2, "It hardly moved", is now noticed.
-- The session `pressure`: its bottle 104.589 to 104.463 °C (1.26 of the thermometer's resolution), 3,261 to 3,085 steps.
+- Steps, every experiment against Stage 827's: 1,928,409 to 1,928,692 in all. One moves by over 2 %: `capillary`, 397 to 448.
+- **The session `pressure` takes twice the steps**: 1,472 to 3,099, in its last wait alone (868 to 2,496). (This line said 3,261 to 3,085: two of this
+  stage's own versions, not before and after.) Its bottle bursts at 130 °C, and the 197 g of water that lies there holds a bubble of its boil. Of steam alone
+  the bubble went at once; with some 50 µmol of oxygen in it it shrinks as the water cools from 100 to 89 °C, its steam changing by more than its share a step,
+  so some nine seconds go at the guide's shortest step, 4.2 ms. No reading shows it. Left as it is: a looser rule for a bubble's steam moves every record.
 
 - **Known wrong, printed and not held** (question 559, the user, 2026-12-23): in a spun tube at rest, dissolved oxygen misses SD1's 2 %. It is some 65,000
   quanta a layer, 25 or fewer apart from one layer to the next, so a quantum is 5 % of the gap; at least 8 gaps miss, the worst seen by 1.26 times what a
