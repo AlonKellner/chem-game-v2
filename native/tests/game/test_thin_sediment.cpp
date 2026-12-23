@@ -162,3 +162,4 @@ TEST_CASE("thin sediment: fizz's flask with its first malachite shows its floor 
 	}
 	MESSAGE("fizz's floor: no sediment against covered whole: " << differ_none << " places differ; before the tip against the film: " << differ_before << " (of " << before.shade.size() << ")");
 }
+
