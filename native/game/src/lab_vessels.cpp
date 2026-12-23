@@ -1694,7 +1694,9 @@ auto Lab::Impl::set_walls() -> void {
 						f.nucleating = x.floor_nucleating;
 						const double resistance = half / area;
 						bubbles::Through q = wall_k > cell_k ? bubbles::floor_through(f, wall_k - 273.15, resistance) : bubbles::Through{ 0.0, wall_k - 273.15 };
-						nucleating = bubbles::floor_nucleates(f, q.surface_c);
+						// (Stage 802) only where something can start a bubble: its cavities flooded and nothing else, none (a
+						// sealed vessel's as before: the hold is measured at the room's pressure, in an open one)
+						nucleating = (world().meta(x.cell).sealed || sites_now(x)) && bubbles::floor_nucleates(f, q.surface_c);
 						if (nucleating != f.nucleating && wall_k > cell_k) {
 							f.nucleating = nucleating;
 							q = bubbles::floor_through(f, wall_k - 273.15, resistance);

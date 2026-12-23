@@ -113,5 +113,9 @@ int init(const Args &a);
 int new_(const Args &a);
 int runs(const Args &a);
 int data(const Args &a);
+// (Stage 809) a JSON session said in words (words.cpp): a command as the first phrase that reads back to it, else by
+// its fields, else its JSON on the line; "" where none reads back to it
+std::string command_to_words(const json &command);
+int words(const Args &a);
 
 } // namespace chemsim
