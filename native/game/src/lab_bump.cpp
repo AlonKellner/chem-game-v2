@@ -1,6 +1,7 @@
 // (Stage 802, GAME_SPEC §11 "Bumping") a liquid with no nucleus held from boiling in its bulk, superheating, then
 // boiling at once: its floor's cavities flooded (boiled, cooled, its air gone), no fresh solid in it, not stirred
 #include "lab_impl.hpp"
+#include "lab/thrown.hpp"
 #include "lab/bubbles.hpp"
 
 
@@ -90,6 +91,23 @@ auto Lab::Impl::bump_liquids() -> void {
 				const double burst_s = std::max(bubbles::burst_s(depth_cm * 1e-2, jakob), rise_s);
 				const Swell s = swell_walk(*g, liquid_cm3, steam_cm3 / burst_s, liquid_cm3, f.bulk_c);
 				x.swell_s = burst_s;
+				// (Stage 839) what it lifts past its brim is thrown out of its mouth: its steam, growing under it, pushes the
+				// liquid over it up through its mouth as a piston would, at the steam's volume a second over the mouth's
+				// round; spreading as it leaves at a jet's slope, half each side, for as long as the burst
+				const double mouth_cm = g->radius_inside(g->height), mouth_cm2 = PI * mouth_cm * mouth_cm;
+				const double rises_cm_s = mouth_cm2 > 0.0 ? steam_cm3 / burst_s / mouth_cm2 : 0.0;
+				const double slope = bubbles::jet_spread();
+				x.throw_up_cm_s = rises_cm_s / std::sqrt(1.0 + slope * slope);
+				x.throw_side_cm_s = rises_cm_s * slope / std::sqrt(1.0 + slope * slope);
+				x.throw_from_cm = g->height + lift_cm(i);
+				x.throw_until = rises_cm_s > 0.0 ? world().ticks() + static_cast<int64_t>(burst_s * TICKS_PER_SECOND) : -1;
+				if (rises_cm_s > 0.0 && x.throw_cell.index < 0) {
+					Refusal why = Refusal::None;
+					CellMeta thrown_meta = world().open_meta();
+					thrown_meta.passing = true;
+					x.throw_cell = world().add_cell(x.id + "~thrown", thrown_meta, &why);
+					CHEM_ASSERT(why == Refusal::None, refusal_text(why));
+				}
 				x.swell = std::max(x.swell, s.swell_cm3 * 1e-6);
 				x.swell_ratio = std::max(x.swell_ratio, liquid_cm3 > 0.0 ? s.swell_cm3 / liquid_cm3 : 0.0);
 				events.push_back(Event{ static_cast<int64_t>(world().step()), world().ticks(), "bumped", x.id });

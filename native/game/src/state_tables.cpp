@@ -613,6 +613,20 @@ Record<Item> make_item_record() {
 										 whole<Item>("foot_let_go", IN(foot.let_go)).since(265).not_digested() })
 			.when([](const Item &x) { return x.coat.index >= 0; })
 			.since(264));
+	// (Stage 839, GAME_SPEC §11 Bumping, The throw) what a bump threw out of its mouth: its air's cell, its burst's end, how
+	// its drops left it, and each side's air (as a coat's foot's): a lab in which nothing bumped saves as before
+	f.push_back(some<Item>("thrown", { ref<Item>("cell", ITEM(throw_cell)).always().req(), whole<Item>("until", ITEM(throw_until)).always().req(),
+										   num<Item>("up", ITEM(throw_up_cm_s)).always().req(), num<Item>("side", ITEM(throw_side_cm_s)).always().req(),
+										   num<Item>("from", ITEM(throw_from_cm)).always().req(),
+										   num<Item>("l_owed", IN(throw_l.owed_m3)).always().req(), list<Item>("l_aloft", IN(throw_l.aloft), aloft_record).always().req(),
+										   ref<Item>("l_cell", IN(throw_l.aloft_cell)).always().req(), ref<Item>("l_exits", IN(throw_l.exits)).always().req(),
+										   ref<Item>("l_lands", IN(throw_l.lands)).always().req(), whole<Item>("l_owed_began", IN(throw_l.owed_began)).always().req(),
+										   num<Item>("r_owed", IN(throw_r.owed_m3)).always().req(), list<Item>("r_aloft", IN(throw_r.aloft), aloft_record).always().req(),
+										   ref<Item>("r_cell", IN(throw_r.aloft_cell)).always().req(), ref<Item>("r_exits", IN(throw_r.exits)).always().req(),
+										   ref<Item>("r_lands", IN(throw_r.lands)).always().req(), whole<Item>("r_owed_began", IN(throw_r.owed_began)).always().req(),
+										   whole<Item>("l_let_go", IN(throw_l.let_go)).not_digested(), whole<Item>("r_let_go", IN(throw_r.let_go)).not_digested() })
+			.when([](const Item &x) { return x.throw_cell.index >= 0; })
+			.since(839));
 	f.push_back(knobs_field<Item>().since(269)); // (Stage 269, GAME_SPEC §13.19) its own knobs: an item with none saves as before
 	// not saved: made again as a lab loads, or worked out at each step (D6)
 	f.push_back(derived<Item>({ "profile", "profile_from", "profile_wet_k", "profile_dry_k", "split_to", "laid_at", "burnt_at", "contact_span", "facing_span", "room_span", "facing_pieces", "face_knots" },
@@ -629,6 +643,9 @@ Record<Item> make_item_record() {
 		"what its tip does and what a drop of its liquid is, worked out again at each step (Stage 174)"));
 	f.push_back(derived<Item>({ "foot.aired", "foot.drips_m3_s", "foot.streams_m3_s", "foot.drop_for", "foot.drop_m3", "foot.jets_m3_s", "foot.drop_rim_cm", "foot.drop_share" },
 		"what a coat's foot does and what a drop of it is, worked out again at each step (Stage 264)"));
+	f.push_back(derived<Item>({ "throw_l.aired", "throw_l.drips_m3_s", "throw_l.streams_m3_s", "throw_l.drop_for", "throw_l.drop_m3", "throw_l.jets_m3_s", "throw_l.drop_rim_cm", "throw_l.drop_share", "throw_l.lands_into",
+								  "throw_r.aired", "throw_r.drips_m3_s", "throw_r.streams_m3_s", "throw_r.drop_for", "throw_r.drop_m3", "throw_r.jets_m3_s", "throw_r.drop_rim_cm", "throw_r.drop_share", "throw_r.lands_into" },
+		"what a thrown drop's air does and what a drop of it is, worked out again at each step (Stage 839)"));
 	f.push_back(derived<Item>({ "coat_hangs_along" }, "a brim's drop's way round it, as the screen draws it: worked out again at each step (Stage 264)"));
 	f.push_back(derived<Item>({ "stem_faces", "stem_found" }, "a thermometer's stem's edges, found again from the world's at its first step (Stage 100)"));
 	return Record<Item>("item", std::move(f));

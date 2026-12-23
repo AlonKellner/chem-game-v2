@@ -179,3 +179,39 @@ TEST_CASE("bump: a fresh boiling chip dropped into water standing over its boil 
 	CHECK(item(*l, "it").celsius < 101.0);
 	CHECK(l->view().conserved);
 }
+
+TEST_CASE("bump: what a bump lifts past its brim is thrown out of its mouth through the air, landing on the floor to each side; all conserved (Stage 839)") {
+	auto l = open(flask());
+	ok(*l, R"({"do": "heat", "burner": "burner", "vessel": "it"})");
+	CHECK(!heat(*l, 60.0).bumped);
+	cool(*l, 120.0);
+	REQUIRE(heat(*l, 240.0).bumped);
+	const lab::ItemView at = item(*l, "it");
+	MESSAGE("thrown: up " << at.thrown_up_cm_s << " cm/s, out " << at.thrown_side_cm_s << " cm/s, from " << at.thrown_from_cm << " cm");
+	CHECK(at.thrown_up_cm_s > 0.0);
+	std::string why;
+	size_t most_l = 0, most_r = 0;
+	for (int k = 0; k < 40; ++k) {
+		REQUIRE(l->advance(15, why));
+		const lab::ItemView v = item(*l, "it");
+		most_l = std::max(most_l, v.thrown_l.size());
+		most_r = std::max(most_r, v.thrown_r.size());
+		CHECK(l->view().conserved);
+	}
+	MESSAGE("in the air at once: " << most_l << " left, " << most_r << " right");
+	CHECK(most_l > 0);
+	CHECK(most_r > 0);
+	// all of it landed: nothing in the air, on the floor to each side, as far apart as its flight
+	const lab::ItemView v = item(*l, "it");
+	CHECK(v.thrown_l.empty());
+	CHECK(v.thrown_r.empty());
+	double lo = 1e9, hi = -1e9, ml = 0.0;
+	for (const lab::LabView::PuddleView &p : l->view().puddles) {
+		lo = std::min(lo, p.x_cm);
+		hi = std::max(hi, p.x_cm);
+		ml += p.made.liquid_ml;
+		MESSAGE("puddle at " << p.x_cm << " cm: " << p.made.liquid_ml << " mL");
+	}
+	CHECK(hi - lo > 6.0);
+	CHECK(ml > 1.0);
+}

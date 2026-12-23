@@ -555,6 +555,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	set_burners(); // (Stage 514)
 	set_swells(); // (Stage 768: the room a boiling liquid's vapour takes, worked out at the last step's end)
 	set_brims(); // (Stage 264: after the pours and outlets, whose rates come into it)
+	throw_spills(); // (Stage 839: a bump's overflow into the air, its coat made or not)
 	set_walls();
 	set_facings(); // (Stage 71) what stands in another, ring by layer
 	set_holds(); // (Stage 441) what each ring's condensate holds on its glass, and where its drops run

@@ -441,6 +441,25 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			v.foot_aloft.push_back(out);
 		}
 	}
+	// (Stage 839) what it threw, in the air
+	for (int side = 0; side < 2 && item.throw_cell.index >= 0; ++side) {
+		for (const Item::Aloft &a : (side == 0 ? item.throw_l : item.throw_r).aloft) {
+			ItemView::Aloft out;
+			out.ml = a.all_m3 * 1e6;
+			out.began_s = static_cast<double>(world().ticks() - a.began) / TICKS_PER_SECOND;
+			out.ended_s = static_cast<double>(world().ticks() - a.ended) / TICKS_PER_SECOND;
+			out.falls_s = static_cast<double>(a.falls) / TICKS_PER_SECOND;
+			out.open = a.open;
+			out.drop = a.drop;
+			out.made.liquid_ml = a.m3 * 1e6;
+			(side == 0 ? v.thrown_l : v.thrown_r).push_back(out);
+		}
+		const thrown::Launch launch = throw_of(item);
+		v.thrown_up_cm_s = launch.up_cm_s;
+		v.thrown_side_cm_s = launch.side_cm_s;
+		v.thrown_terminal_cm_s = launch.terminal_cm_s;
+		v.thrown_from_cm = launch.from_cm;
+	}
 	if (item.kind == Kind::Vessel && item.cell.index >= 0 && world().meta(item.cell).brim > 0.0) {
 		const CellMeta &meta = world().meta(item.cell);
 		const Fill f = fill(item);

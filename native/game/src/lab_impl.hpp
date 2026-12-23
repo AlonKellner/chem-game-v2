@@ -8,6 +8,7 @@
 #include "lab/unknowns.hpp"
 #include "lab/lab.hpp"
 #include "lab/bubbles.hpp"
+#include "lab/thrown.hpp"
 #include "lab/contents.hpp"
 #include "lab/drops.hpp"
 #include "lab/rivulet.hpp"
@@ -482,6 +483,14 @@ struct Item : Air {
 	int64_t coat_wet_last = -1;
 	EdgeId coat_lands{};
 	Air foot;
+	// (Stage 839, GAME_SPEC §11 Bumping, The throw) what a bump lifts past its brim, thrown out of its mouth by its steam:
+	// its overflow sent through `throw_cell` (while `throw_until`, the clock) into the air, half each side (`throw_l`,
+	// `throw_r`), landing on the floor as far out as drops leaving its mouth at `throw_up_cm_s` up and `throw_side_cm_s`
+	// out reach from `throw_from_cm` over the floor
+	Air throw_l, throw_r;
+	CellId throw_cell{};
+	int64_t throw_until = -1;
+	double throw_up_cm_s = 0.0, throw_side_cm_s = 0.0, throw_from_cm = 0.0;
 	double pour_left_m3 = -1.0; // a scripted pour's liquid still to run (below 0: no limit); not saved: a command waits it out
 	bool stirred = false;
 	// A stirred liquid's turning (GAME_SPEC §11, Stage 32): the edge its stirrer's work comes along, from the
@@ -1430,6 +1439,7 @@ struct Lab::Impl {
 		std::vector<int64_t> first = {}; // (Stage 482) what of each solid runs by itself, its quanta (a sediment's top stratum); none: all alike
 		std::vector<double> carried_of = {}; // (Stage 485) each solid's own share with the liquid; none: all at `carried`
 		std::vector<chem::SizeShare> carried_sizes = {}; // (Stage 513) and of which of its sizes; none: every one alike
+		double falls_s = -1.0; // (Stage 839) its flight's own time, a thrown drop's (lab/thrown.hpp); under nought: a fall's
 	};
 	bool aired(Item &x, const Outflow &out, CellId from, int under);
 	// (Stage 264) the same of any account of the air (a coat's foot's): `name` its cell's, `liquid` the cell whose
@@ -1464,6 +1474,9 @@ struct Lab::Impl {
 	Swell swell_walk(const glass::Vessel &g, double liquid_cm3, double vapour_cm3_s, double bubbles_cm3, double celsius) const;
 	void swell_liquids();
 	void bump_liquids(); // (Stage 802)
+	void throw_spills(); // (Stage 839) a bump's overflow thrown through the air, after set_brims
+	thrown::Launch throw_of(const Item &x) const; // (Stage 839) how its drops leave its mouth
+	double lift_cm(size_t index) const; // (Stage 839) how high a vessel on the bench stands over the floor, cm
 	bool sites_now(const Item &x) const; // (Stage 802) its floor can start a bubble: air in its cavities, fresh solids, a stirrer, a boil going on
 	void set_swells();
 	void follow_coats();

@@ -2972,6 +2972,9 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 	// how long a fall from it to what is under it takes, for what leaves so: along its stream's own path (lab/stream.hpp)
 	// to the liquid there, as a pour's landing has it (set_landings)
 	const auto falls = [&](double all_ml_s, double from_cm_s) -> int64_t {
+		if (o.falls_s >= 0.0) {
+			return static_cast<int64_t>(std::llround(o.falls_s * TICKS_PER_SECOND));
+		}
 		double under_cm = drop_cm >= 0.0 ? drop_cm : 100.0 * LIP_GAP; // (Stage 264: a coat's foot's own fall)
 		if (under >= 0 && drop_cm < 0.0) {
 			const Item &t = items[static_cast<size_t>(under)];

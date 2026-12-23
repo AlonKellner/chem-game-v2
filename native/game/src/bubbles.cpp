@@ -29,7 +29,7 @@ constexpr double KELVIN = 273.15;
 struct Data {
 	double b = 0.0, mu = 0.0, b2 = 0.0, tc = 0.0;
 	double c0 = 0.0, bubbly = 0.0, slug = 0.0; // (Stage 768) the drift flux's
-	double held_k = 0.0, air_sites = 0.0, diffusivity = 0.0; // (Stage 802) bumping's
+	double held_k = 0.0, air_sites = 0.0, diffusivity = 0.0, spread = 0.0, terminal = 0.0; // (Stage 802) bumping's (Stage 839: its spray's spread, its drops' terminal speed)
 	std::map<std::string, Surface, std::less<>> surfaces;
 };
 
@@ -50,6 +50,8 @@ const Data &data() {
 		out.held_k = bump.at("held_k").get<double>();
 		out.air_sites = bump.at("air_sites").get<double>();
 		out.diffusivity = bump.at("diffusivity_m2_s").get<double>();
+		out.spread = bump.at("spread").get<double>();
+		out.terminal = bump.at("thrown_terminal_m_s").get<double>();
 		for (const auto &[name, v] : j.at("surfaces").items()) {
 			out.surfaces[name] = Surface{ v.at("cavity_um").get<double>() * 1e-6, v.at("contact_deg").get<double>(), v.at("csf").get<double>(), v.at("s").get<double>() };
 		}
@@ -306,6 +308,14 @@ double bump_held_k() {
 
 double bump_air_sites() {
 	return data().air_sites;
+}
+
+double jet_spread() {
+	return data().spread;
+}
+
+double thrown_terminal_m_s() {
+	return data().terminal;
 }
 
 double burst_s(double depth_m, double jakob) {

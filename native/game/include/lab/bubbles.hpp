@@ -159,6 +159,11 @@ double bump_air_sites();
 // heat drawn from the superheated liquid about it (Plesset and Zwick), takes to grow to half its depth; `jakob` its Jakob
 // number, the heat its superheat holds over what its volume of steam takes
 double burst_s(double depth_m, double jakob);
+// (Stage 839) how fast a round turbulent jet widens, its half-velocity radius over the distance from its source (Hussein,
+// Capp and George): what a burst pushes out of a mouth leaves it spreading at this slope to the upright
+double jet_spread();
+// (Stage 839) a thrown drop's terminal speed in the room's air (Gunn and Kinzer's, of a drop 2 mm across)
+double thrown_terminal_m_s();
 // (Stage 768) the steam a joule boils off water at its boiling point at `celsius` under the room's pressure, m^3/J
 double steam_per_joule(double celsius, const chem::SpeciesTable *table = nullptr);
 

@@ -53,18 +53,7 @@ auto Lab::Impl::coat_end(size_t index) const -> CoatEnd {
 		return out;
 	}
 	if (x.place == Place::Bench) {
-		double lift = 0.0; // held up as the screen draws it (tubing.hpp: over a burner, on a balance's pan, in a well)
-		for (const Item &o : items) {
-			if (!o.retired && o.under == static_cast<int>(index)) {
-				lift = o.kind == Kind::Burner ? tubing::OVER_BURNER_CM : lift_on(o.kind, lift);
-			}
-		}
-		// (Stage 265, the user: "the rivulet ... stops near the bottom of the vessel, without falling further") and as high
-		// as its footprint stands over the floor (the plate's top the bench's last row's top): what reaches its foot falls
-		// from it to the floor, as from a foot held up
-		if (x.row >= 0) {
-			lift += std::max(static_cast<double>(rows - x.row - x.h), 0.0) * glass::square_cm();
-		}
+		const double lift = lift_cm(index);
 		out.lift_cm = lift > 0.0 ? lift : -1.0;
 		// (Stage 265) on the floor, under where its way ends: its right silhouette's foot
 		const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
@@ -72,6 +61,23 @@ auto Lab::Impl::coat_end(size_t index) const -> CoatEnd {
 		out.floor_cm = item_x_cm(x) + (way.empty() ? 0.0 : way.back().r);
 	}
 	return out;
+}
+
+auto Lab::Impl::lift_cm(size_t index) const -> double {
+	const Item &x = items[index];
+	double lift = 0.0; // held up as the screen draws it (tubing.hpp: over a burner, on a balance's pan, in a well)
+	for (const Item &o : items) {
+		if (!o.retired && o.under == static_cast<int>(index)) {
+			lift = o.kind == Kind::Burner ? tubing::OVER_BURNER_CM : lift_on(o.kind, lift);
+		}
+	}
+	// (Stage 265, the user: "the rivulet ... stops near the bottom of the vessel, without falling further") and as high
+	// as its footprint stands over the floor (the plate's top the bench's last row's top): what reaches its foot falls
+	// from it to the floor, as from a foot held up
+	if (x.row >= 0) {
+		lift += std::max(static_cast<double>(rows - x.row - x.h), 0.0) * glass::square_cm();
+	}
+	return lift;
 }
 
 auto Lab::Impl::coat_law(size_t index, const CoatEnd &end) const -> CoatLaw {

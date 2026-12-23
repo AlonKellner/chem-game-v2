@@ -178,6 +178,10 @@ struct ItemView {
 	bool coat_comes = false;
 	double coat_stop_cm = -1.0, liquid_over_ml = 0.0, foot_lift_cm = -1.0, coat_hangs_ml = 0.0, coat_hangs_along = 0.0, coat_half_cm = 0.0, coat_deep_cm = 0.0;
 	std::vector<Aloft> foot_aloft;
+	// (Stage 839, GAME_SPEC §11 Bumping, The throw) what a bump threw out of its mouth and is in the air still, to its left
+	// and to its right, each drop's flight by `thrown` (lab/thrown.hpp: out from its mouth's edge, from its brim)
+	std::vector<Aloft> thrown_l, thrown_r;
+	double thrown_up_cm_s = 0.0, thrown_side_cm_s = 0.0, thrown_terminal_cm_s = 0.0, thrown_from_cm = 0.0;
 	bool condenser = false; // a vessel with a coolant
 	bool stirred = false;
 	// A stirred liquid's turning (GAME_SPEC §11, Stage 32): its kinetic energy and the most it can hold, J; its
