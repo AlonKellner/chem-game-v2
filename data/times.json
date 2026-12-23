@@ -78,8 +78,8 @@
 			"minutes": 3
 		},
 		"carbonate_curve": {
-			"screen_s": 107.5,
-			"reading_s": 164.5,
+			"screen_s": 111.9,
+			"reading_s": 192.5,
 			"minutes": 5
 		},
 		"charles": {
@@ -98,8 +98,8 @@
 			"minutes": 3
 		},
 		"conductivity": {
-			"screen_s": 115.3,
-			"reading_s": 180.5,
+			"screen_s": 119.7,
+			"reading_s": 208.5,
 			"minutes": 5
 		},
 		"copper_cycle": {
@@ -133,9 +133,9 @@
 			"minutes": 2
 		},
 		"dumas": {
-			"screen_s": 1614.7,
+			"screen_s": 1525.9,
 			"reading_s": 168.5,
-			"minutes": 30
+			"minutes": 28
 		},
 		"electroplating": {
 			"screen_s": 647.7,
@@ -189,7 +189,7 @@
 		},
 		"glassware": {
 			"screen_s": 229.3,
-			"reading_s": 476.0,
+			"reading_s": 475.0,
 			"minutes": 12
 		},
 		"gravimetric": {
@@ -198,14 +198,19 @@
 			"minutes": 12
 		},
 		"hardness": {
-			"screen_s": 408.4,
-			"reading_s": 125.5,
+			"screen_s": 412.9,
+			"reading_s": 153.5,
 			"minutes": 9
 		},
 		"heating_curve": {
 			"screen_s": 135.2,
 			"reading_s": 258.5,
 			"minutes": 7
+		},
+		"henry": {
+			"screen_s": 2580.9,
+			"reading_s": 288.0,
+			"minutes": 48
 		},
 		"hydrate": {
 			"screen_s": 67.5,
@@ -232,15 +237,20 @@
 			"reading_s": 323.0,
 			"minutes": 7
 		},
+		"job": {
+			"screen_s": 264.8,
+			"reading_s": 357.5,
+			"minutes": 10
+		},
 		"kc": {
 			"screen_s": 100.8,
 			"reading_s": 105.0,
 			"minutes": 3
 		},
 		"ksp": {
-			"screen_s": 786.6,
-			"reading_s": 256.0,
-			"minutes": 17
+			"screen_s": 795.5,
+			"reading_s": 288.0,
+			"minutes": 18
 		},
 		"lechatelier": {
 			"screen_s": 72.5,
@@ -443,13 +453,13 @@
 			"minutes": 3
 		},
 		"titration": {
-			"screen_s": 76.4,
-			"reading_s": 161.5,
-			"minutes": 4
+			"screen_s": 80.8,
+			"reading_s": 189.5,
+			"minutes": 5
 		},
 		"titration_curve": {
-			"screen_s": 84.9,
-			"reading_s": 129.5,
+			"screen_s": 89.3,
+			"reading_s": 157.5,
 			"minutes": 4
 		},
 		"torricelli": {
@@ -473,8 +483,8 @@
 			"minutes": 3
 		},
 		"vinegar": {
-			"screen_s": 138.6,
-			"reading_s": 196.0,
+			"screen_s": 143.1,
+			"reading_s": 224.0,
 			"minutes": 6
 		},
 		"yield": {

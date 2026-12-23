@@ -304,6 +304,13 @@
 			"tutorial": "tutorials/charles.json"
 		},
 		{
+			"id": "henry",
+			"title": "Henry's law",
+			"summary": "Carbon dioxide and air over water in two sealed syringes, each pushed in and locked: the air's pressure times volume stands, the carbon dioxide's falls as the water takes it. Henry's constant from the readings. A guess first.",
+			"bench": "benches/henry.json",
+			"tutorial": "tutorials/henry.json"
+		},
+		{
 			"id": "molar_volume",
 			"title": "A gas's molar volume",
 			"summary": "Malachite in acid gives carbon dioxide, collected in a gas syringe on the flask's mouth: its volume over its moles, about 24 litres a mole. A guess first.",
@@ -344,6 +351,13 @@
 			"summary": "Four mixtures of thiocyanate with iron(III) in excess, their absorbance at 447 nm: 1/A against 1/[Fe] is a line, and its intercept over its slope is the constant (Benesi and Hildebrand).",
 			"bench": "benches/kc.json",
 			"tutorial": "tutorials/kc.json"
+		},
+		{
+			"id": "job",
+			"title": "Job's method: a complex's formula",
+			"summary": "Iron(III) and thiocyanate in nine shares of one total, the half-and-half made by hand: their absorbance at 460 nm, two arms whose lines cross at the complex's ratio (Job's continuous variation).",
+			"bench": "benches/job.json",
+			"tutorial": "tutorials/job.json"
 		},
 		{
 			"id": "spectra",

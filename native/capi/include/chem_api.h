@@ -639,6 +639,11 @@ CG_API cg_status cg_ui_signals(cg_ui *ui, cg_signals *out);
 /* The last notice (a refusal's reason, a failed invariant), "" if none; the
  * lab's report (as cg_lab_report). Borrowed until the next call on this ui. */
 CG_API const char *cg_ui_message(cg_ui *ui);
+/* (Stage 822) What stopped the screen's lab, where an invariant failed (JSON:
+ * invariant, its id in GAME_SPEC §18's catalogue; message, the readout's;
+ * violation; step; ticks; and cell, cell_name, vessel where known), "" while
+ * it runs: for the host's log. Borrowed until the next call on this ui. */
+CG_API const char *cg_ui_failure(cg_ui *ui);
 /* The lab's save and the screen's work (chem-resume/1, Stage 196) once the
  * debug panel's "export" was pressed (GAME_SPEC §13.6), for the host to write;
  * "" when it was not since the last call. Borrowed until the next call on this
@@ -804,7 +809,9 @@ CG_API int32_t cg_ui_locate(cg_ui *ui, const char *what, float *x, float *y);
 
 /* The same, after scrolling it into sight as a hand turns the wheel: a row of
  * the experiments' list, an item scrolled out of the cabinet's (lab::scroll_to);
- * (Stage 290) a thing of the bench past the view, the view's "whole" pressed.
+ * (Stage 290) a thing of the bench past the view, the view's "whole" pressed;
+ * (Stage 679) one in a shut panel, the pointer left over the panel's booknote
+ * (it opens), or one the open panels cover, the pointer left off them.
  * 0 when it is nowhere to be scrolled to. */
 CG_API int32_t cg_ui_reveal(cg_ui *ui, const char *what, float *x, float *y);
 

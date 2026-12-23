@@ -329,6 +329,11 @@ struct Item : Air {
 	std::vector<std::array<double, 5>> outside_read; // (Stage 591: and its ring's stretch, which moves with its split)
 	// its floor's cavities hold nuclei (Stage 53): it boiled and has not cooled under its boiling point since
 	bool floor_nucleating = false;
+	// (Stage 768, GAME_SPEC §11 Boiling over) the room its boiling liquid's own vapour takes in it, m^3: worked out at a
+	// step's end from the steam its floor boiled off, set on its cell before the next (saved: a loaded lab boils over as
+	// the one not saved); whether it was warned of boiling over before it boiled, of coming near its brim, and boiled over
+	double swell = 0.0;
+	bool boil_warned = false, boil_near = false, boiled_over = false;
 	// (Stage 271) its wall's knobs off (WallIdeal) as its walls were last worked out at (not saved: a lab loaded works
 	// them out again)
 	uint32_t walls_knobs = 0;
@@ -1057,6 +1062,16 @@ struct Lab::Impl {
 	double cost_lab = 0.0, cost_check = 0.0;
 	uint64_t stamp = next_stamp(); // (Stage 68: Lab::stamp)
 	bool broken = false;
+	// (Stage 822) what stopped the lab, where it stopped on an invariant (null: it did not): the catalogue's id, the step
+	// and the lab's tick, the cell and its name where the violation names one, the vessel, the readout's message.
+	// Kept in a resume point and logged by the host, so a stopped lab is replayed knowing what failed. Not state.
+	json failure;
+	int64_t step_began = -1; // (Stage 822) the lab's clock as the last step began (a failure's "from_ticks"). Not state.
+	// (Stage 822) the lab stopped on VIOLATION (WHY: the refusal said) (an invariant's text, its id first: "C2: step 41: ..."), in VESSEL where
+	// one is known: broken, the refusal said, the notice given, the failure kept. False, for the step's return.
+	// NOTICED: the danger notice given (the controls' G1 gives none, as before).
+	bool stop(std::string &why, const std::string &violation, const std::string &vessel = {}, bool noticed = true);
+	void keep_failure(const std::string &violation, const std::string &vessel, const std::string &message);
 	std::optional<Reason> refusal_kept; // (Stage 180) the last command's reason, where it was refused (Lab::refusal)
 	// a command has moved matter since the last step ended: a step is in
 	// progress, and a change of connections waits for its end
@@ -1442,6 +1457,14 @@ struct Lab::Impl {
 	};
 	CoatLaw coat_law(size_t index, const CoatEnd &end) const;
 	void set_brims();
+	// (Stage 768) a boiling liquid's swell: walked up its vessel's inside, liquid in cm^3, its vapour cm^3/s, the liquid
+	// the bubbles rise through, cm^3; where its level comes to, the swell's room, and what runs over its brim
+	struct Swell {
+		double level_cm = 0.0, swell_cm3 = 0.0, over_cm3 = 0.0;
+	};
+	Swell swell_walk(const glass::Vessel &g, double liquid_cm3, double vapour_cm3_s, double bubbles_cm3, double celsius) const;
+	void swell_liquids();
+	void set_swells();
 	void follow_coats();
 	void follow_jets(); // (Stage 316)
 	// what is aloft of the vessels no tip or lip was seen to this step lands too (a pour ended, an outlet taken off)
@@ -1881,6 +1904,11 @@ struct Lab::Impl {
 	// its bulk, its liquid's depth, and the gas its reactions gave off in the liquid; an upright vessel of a
 	// standard shape on the bench, holding water as a liquid
 	void bubbles_into(const Item &item, double kelvin, ItemView &v) const;
+	double floor_heat_w(const Item &item) const; // (Stage 867) what its floor passed into it in the step, W (floor_now's)
+	double walls_heat_in(const Item &x, double floor_w) const; // (Stage 867) and with its walls', as a boil-over's warning reads it
+	double heat_in(const Item &x) const;
+	void warn_boil_over(Item &x, const glass::Vessel &g, double liquid_cm3, double in_w); // (Stage 768's warning, Stage 867 its own)
+	bool floor_now(const Item &item, double kelvin, bubbles::Floor &f) const;
 	void cloud_into(const Item &item, ItemView &v) const; // (Stage 369) what its mouth sends out
 
 	// connections change at a step boundary: take the step in progress to its end
