@@ -2734,17 +2734,17 @@
    "items": [
     {
      "error": true,
-     "ideal": -1.6831931832617784,
+     "ideal": -1.7686710686585911,
      "label": "the heat to melt a gram of ice",
-     "real": -1.860004914602655,
+     "real": -2.5719187490536797,
      "relative": true,
      "shares": [
-      -2.264915591588419,
-      0.6465569229075715,
-      0.8041655715929633,
-      0.2762139769561771,
-      0.19660385674307948,
-      0.16456353204775098
+      -1.6708648587417134,
+      0.6657983045266122,
+      0.34148267308334634,
+      0.21524807787638636,
+      0.19936839109168625,
+      -0.5542802682314061
      ],
      "tolerance": 40.08,
      "truth": 334.0,
@@ -2759,15 +2759,15 @@
      ]
     },
     {
-     "id": "loss.room",
-     "knobs": [
-      "loss.room"
-     ]
-    },
-    {
      "id": "exchange.diffusion",
      "knobs": [
       "exchange.diffusion"
+     ]
+    },
+    {
+     "id": "loss.room",
+     "knobs": [
+      "loss.room"
      ]
     },
     {
@@ -2783,9 +2783,10 @@
      ]
     },
     {
-     "id": "burner.exhaust",
+     "id": "the rest",
      "knobs": [
-      "burner.exhaust"
+      "burner.exhaust",
+      "kinetics.instant"
      ]
     }
    ],
@@ -2825,9 +2826,11 @@
     "mixing.sedimentation",
     "kinetics.sizes",
     "burner.gas",
-    "mixing.parting"
+    "mixing.parting",
+    "mixing.soap",
+    "mixing.blend"
    ],
-   "runs": 95,
+   "runs": 98,
    "subjects": [],
    "untouched": [
     "stir.heat",
@@ -2844,7 +2847,6 @@
     "activity.born",
     "volume.expansion",
     "surface.capillarity",
-    "kinetics.instant",
     "kinetics.salt_effect",
     "piston.losses",
     "reading.error",
@@ -2859,7 +2861,9 @@
     "mixing.sedimentation",
     "kinetics.sizes",
     "burner.gas",
-    "mixing.parting"
+    "mixing.parting",
+    "mixing.soap",
+    "mixing.blend"
    ]
   },
   "hydrate": {
