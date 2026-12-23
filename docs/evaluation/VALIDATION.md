@@ -14,10 +14,9 @@ density, radioactivity, and nearly all adsorption. Leaving them out flatters the
 | Case | Area | E | Engine against measured | Owner |
 |---|---|---|---|---|
 | potassium-chloride-freezing-point | transport | -0.65, reproduced | 0.3974 against 0.4014 C at 0.11679 mol/kg; 0.2020 against 0.2031 at 0.05818 | |
-| potassium-chloride-into-water-0.111-molal | heats | +5.31 | 20.27 against 17.61 kJ/mol taken up (U95 0.5): 15 % high, the way of Stage 673's KNO3 (13 %, roadmap T-CORE-16) | Pack |
 | magnesium-cylinder-in-tenth-molar-acetic-acid | surface | -7.13 | 5.30 against 62.3 mL of moist hydrogen in 10 min (U95 8): 12 times slow; the case's cylinder is one round grain, "stirred" stands for 300 r.p.m. | Pack |
 | iodine-water-absorbance-466nm | colour | -1.40 | 705 against 740 L/mol/cm (U95 23): 5 % low | Pack (spectra) |
-| silver-chloride-in-ammonia-25c | colour | -11.59 | -0.0037 against 0.147 mol/L of silver dissolved in 1.991 mol/L ammonia: none dissolves (no diammine silver taking it up) | Pack |
+| silver-chloride-in-ammonia-25c | colour | -1.05 (Stage 858; -1.10 before its setup was mended, -11.59 before its harness was) | 0.1333 against 0.147 mol/L of silver dissolved in 1.991 mol/L ammonia (U95 0.013): just outside, in a stoppered flask as the paper's, so not the ammonia leaving. Its harness mended in Stage 831 (Chem's finding), its setup in Stage 858 (below); every working and score in `frozen.json` | Pack (near the line) |
 
 ## Gaps: what the engine lacks to run them
 
@@ -37,6 +36,7 @@ density, radioactivity, and nearly all adsorption. Leaving them out flatters the
 | naphthalene-in-benzene-freezing-lowering-beckmann | phase | species | benzene and naphthalene (and the freezing of benzene, 5.5 C) are not in data/species.json or data/reactions.json; only water_freezing is there |
 | nitric-oxide-through-tenth-normal-nitric-acid | surface | species | nitric oxide (NO) and nitrous acid (HNO2) are not in data/species.json (nitric_acid_aq and nitrate_ion are); the reaction HNO3 + 2 NO + H2O = 3 HNO2 and its equilibrium are not in data/reactions.json |
 | o-methylbenzenediazonium-water-25c | rates | species | o-methylbenzenediazonium ion and its tetrafluoroborate, and o-cresol, are not in data/species.json; the dediazoniation (ArN2+ + H2O -> ArOH + N2 + H+) is not in data/reactions.json; nitrogen and water are there |
+| potassium-chloride-into-water-0.111-molal | heats | instrument | an electrically calibrated, closed, insulated calorimeter of some 300 mL: no heater in the lab heats a liquid (a resistor's heat goes to the room; GAME_SPEC §12's resistive element cell is not built), no lidded insulated vessel of that size (the foam cup holds 237 mL). Run before as a stand-in, E +5.31 (Stage 844, below); asked of Pack |
 | saturated-hydrogen-tartrate-ph-25c | acids | species | potassium hydrogen tartrate (and the hydrogen tartrate and tartrate ions, tartaric acid with its two dissociations): data/species.json holds none of them; the pH meter is there |
 | silver-iodate-both-sides-25c | solubility | species | silver iodate and the iodate ion: data/species.json holds neither (silver iodide, silver chloride and others only), so no solubility equilibrium of AgIO3, in water or in nitric acid |
 | tris-in-sodium-hydroxide-heat | heats | species | tris(hydroxymethyl)aminomethane (TRIS, SRM 724a) and its protonated cation are not in data/species.json, nor its protonation (the neutralisation by NaOH, TRISH+ + OH- -> TRIS + H2O) in data/reactions.json; sodium_hydroxide_aq is there |
@@ -45,3 +45,29 @@ density, radioactivity, and nearly all adsorption. Leaving them out flatters the
 
 With step 2's three not reproduced (`docs/TDD_690_EVALUATION_SCORER.md`): NH4Cl's solubility (E +10.0), the copper
 ammine's absorbance (E -2.89), the peroxide-iodide rate (E +1.35): Pack's too.
+
+**Mended after a reading** (EVALUATION.md §4, Stage 831): silver-chloride-in-ammonia-25c, its harness alone (before: the
+flask's first reading, after the dissolving; now: the 8.6 g weighed in), E −11.59 → −1.10. The headline is unchanged (1
+of 24); the median |E| of the five run falls from 5.31 to 1.40. For cases still to be written: an amount weighed in is
+taken from the bench, never from a first reading.
+
+**A stand-in made a gap** (Stage 844; Pack's trace; the user's rule, EVALUATION.md §4; inbox q454 A):
+potassium-chloride-into-water-0.111-molal. Its run was an open 1000 mL beaker, its glass (583 g) chosen to give the
+paper's own energy equivalent, 1732 J/K, and its formula multiplied by 1732.24: the setting the user rules out. Pack found
+the engine's heat of dissolving right (17.48 kJ/mol in the water alone, E about −0.2) and the stand-in wrong: 64 % of its
+glass dry and tied to the room, so about 1490 J/K takes part (+2.2 kJ/mol), and its evaporation not drift-corrected (+0.6);
+E +5.31. Mended to the paper's apparatus, the run would measure its own energy equivalent electrically in a closed,
+insulated, stirred vessel; the lab has neither the heater nor the vessel, so the case is an instrument gap
+(`evaluate.py freeze --setup`, the stand-in's hash and E in `frozen.json`; its bench and session in git before Stage 844).
+Counted not reproduced, as before: the headline is unchanged (1 of 24); the four now run have a median |E| of 1.25 (1.23 after Stage 858). Pack is asked for the apparatus; when it lands the case is
+mended to the paper's and scored once. (Stage 829's link of it to T-CORE-16, Stage 673's KNO3, is dropped.) For cases still
+to be written: a calorimeter calibrates its own energy equivalent in the bench and corrects its drift, as the papers did
+(EVALUATION.md §1).
+
+**Its setup mended** (Stage 858; EVALUATION.md §4, the user's rule; inbox request 456): silver-chloride-in-ammonia-25c.
+Stage 844's audit found its ammonia's volume reckoned with the measured solubility (the 0.0147 mol of AgCl that dissolves)
+and its 8.6 g excess sized as four times that, and its flask open where the paper's vessel was closed: values set from the
+experiment's own number, however little they moved it (about 2 %). Now the paper's procedure alone: the ammonia made up to
+1.991 mol/L first (0.1991 mol of NH3 in 100.000 g of liquid at 1.00 g/mL), a round 10.0 g excess, the flask stoppered.
+E −1.10 → −1.05 (engine 0.1333 against 0.147): not reproduced, as before; the headline is unchanged. The ammonia's leaving
+was not the cause of the shortfall.

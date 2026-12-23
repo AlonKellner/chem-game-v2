@@ -11,7 +11,9 @@
 #include <doctest/doctest.h>
 
 #include "pupil.hpp"
+#include "reach.hpp"
 
+#include <array>
 #include <cmath>
 #include <memory>
 #include <optional>
@@ -482,7 +484,7 @@ TEST_CASE("tubing ui: a laid tubing is in the scene in its sections: in the plac
 		std::vector<OpticsSection> out;
 		for (const OpticsSection &section : scene.sections) {
 			const float *r = rect_of(scene, section.body);
-			if (r[0] + r[2] > 255.0f) {
+			if (r[0] + r[2] > 255.0f && r[0] < 3000.0f) { // (Stage 679: the cabinet's in its panel's space)
 				out.push_back(section);
 			}
 		}
@@ -605,13 +607,17 @@ TEST_CASE("tubing ui: laid by clicks at a person's pace: its button, a click in 
 	// the pointer brought to a place over a third of a second, pressed and let go
 	const auto click = [&](const std::string &what) {
 		float x = 0, y = 0;
-		REQUIRE_MESSAGE(ui->locate(what, x, y), what);
-		for (int k = 1; k <= 20; ++k) {
-			ui->pointer(at_x + (x - at_x) * static_cast<float>(k) / 20.0f, at_y + (y - at_y) * static_cast<float>(k) / 20.0f, false);
-			ui->frame(1.0 / 60.0);
+		std::vector<std::array<float, 2>> way; // (Stage 679: by a booknote, where it is in a shut panel)
+		REQUIRE_MESSAGE(reach::way_to(*ui, what, at_x, at_y, false, way), what);
+		for (const auto &[wx, wy] : way) {
+			x = wx, y = wy;
+			for (int k = 1; k <= 20; ++k) {
+				ui->pointer(at_x + (x - at_x) * static_cast<float>(k) / 20.0f, at_y + (y - at_y) * static_cast<float>(k) / 20.0f, false);
+				ui->frame(1.0 / 60.0);
+			}
+			at_x = x;
+			at_y = y;
 		}
-		at_x = x;
-		at_y = y;
 		ui->pointer(x, y, true);
 		for (int k = 0; k < 4; ++k) {
 			ui->frame(1.0 / 60.0);
@@ -682,7 +688,7 @@ TEST_CASE("tubing ui: laid by clicks at a person's pace: its button, a click in 
 	// a click on it, and on its button: taken off
 	click("tubing:tubing");
 	float x = 0, y = 0;
-	REQUIRE(ui->locate("tubing:tubing:off", x, y));
+	REQUIRE(reach::locate(*ui, "tubing:tubing:off", x, y));
 	click("tubing:tubing:off");
 	CHECK(l.view().tubings.empty());
 	CHECK_FALSE(ui->locate("tubing:tubing:off", x, y));

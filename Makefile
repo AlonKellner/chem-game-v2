@@ -264,7 +264,9 @@ PICTURES ?= 1
 native:
 	$(CMAKE) -S native -B $(BUILD_EXT) $(call gen,$(BUILD_EXT)) -DCMAKE_BUILD_TYPE=RelWithDebInfo \
 		-DCHEM_BUILD_EXTENSION=ON -DCHEM_BUILD_TESTS=OFF -DCHEM_EXTENSION_OUTPUT_DIR=$(CURDIR)/$(GODOT_PROJECT)/bin
+	@touch $(BUILD_EXT)/.asked
 	LOCAL=gpu $(SLOT) --slots $(JOBS_EXT) --kind build --name native --build $(BUILD_EXT) -- $(CMAKE) --build $(BUILD_EXT) -j $(JOBS_EXT)
+	@python3 -I tools/gpu_snapshot.py built $(GODOT_PROJECT) $(BUILD_EXT)/.asked
 	@$(MAKE) -s godot-data
 	@if [ "$(PICTURES)" != 0 ]; then $(MAKE) -s pictures; fi
 	@if [ ! -s $(GODOT_PROJECT)/.godot/extension_list.cfg ] || [ $(GODOT_PROJECT)/chem.gdextension -nt $(GODOT_PROJECT)/.godot/extension_list.cfg ]; then \
@@ -349,7 +351,7 @@ asan-run:
 	$(ASAN_ENV) python3 -I tools/gate_cache.py ctest $(BUILD_ASAN) --jobs $(CTEST_JOBS) $(asan_limits) $(if $(filter 1,$(GATE_ASAN_COVER)),--cover,) $(GATE_ARGS)
 # (Stage 191) the release tree's run alone, as the commit gate runs it (gates.sh): LAB_SPARSE at the gate's sampling
 core-run:
-	LAB_SPARSE=$(GATE_SPARSE) python3 -I tools/gate_cache.py ctest $(BUILD_CORE) --jobs $(CTEST_JOBS) $(GATE_ARGS)
+	LAB_SPARSE=$(GATE_SPARSE) python3 -I tools/gate_cache.py ctest $(BUILD_CORE) --jobs $(CTEST_JOBS) $(if $(filter 1,$(GATE_CORE_COVER)),--cover,) $(GATE_ARGS)
 
 # the release ctest (build-core; `make core` first)
 ctest:
@@ -408,6 +410,11 @@ branches:
 # (Stage 628) the alarms that hold (main's known failures, branches out of the queue past their hours), their owners
 alarms:
 	@python3 -I tools/alarms.py $(if $(filter 1,$(CHECK)),check --force,list)
+# (Stage 849) every open error (red, stuck or wasting), its owner, its age and what to do next (tools/errors.py);
+# WAIT=1: until one asks for something (in the background; MOST= seconds)
+.PHONY: errors
+errors:
+	@python3 -I tools/errors.py $(if $(filter 1,$(WAIT)),wait $(if $(MOST),--most $(MOST),),list)
 # (Stage 448) what one session tells the others without a message (tools/peers.py): a stage number claimed (the next
 # free, or N=; TOPIC=, WHO=), the numbers claimed, the lands (every make says those since its last)
 .PHONY: claim claims news gpu-study
@@ -437,6 +444,7 @@ kpi-trend:
 pre-land:
 	JOBS=$(JOBS) python3 -I tools/land.py pre
 land:
+	@python3 -I tools/records_scope.py check
 	JOBS=$(JOBS) LAND_PRIORITY=$(PRIORITY) LAND_LANE_OF=$(LANE) python3 -I tools/land.py land
 # (Stage 371) a queued branch's priority, the user's say: the highest queued make the next train of their own
 land-priority:
@@ -504,14 +512,14 @@ RECORDS_REMOTE ?= 1
 # Linux's bit for bit, Stage 257); LOCAL=only: on this Mac, as before. Times and pace stay the Mac's
 ifeq ($(if $(filter only,$(LOCAL)),,$(RECORDS_REMOTE)),1)
 verify-record:
-	@mkdir -p bench/verify; python3 -I tools/records_fan.py remote $(if $(filter 1,$(APPROVED)),--approved,$(if $(filter 0,$(APPROVED)),,--later)) > $(BUILD_CORE)/verify_record.txt 2>&1; c=$$?; \
+	@mkdir -p bench/verify; python3 -I tools/records_fan.py remote $(if $(ID),--ids $(ID)) $(if $(filter 1,$(APPROVED)),--approved,$(if $(filter 0,$(APPROVED)),,--later)) > $(BUILD_CORE)/verify_record.txt 2>&1; c=$$?; \
 		grep -v '^ok \|(the same)$$' $(BUILD_CORE)/verify_record.txt; \
 		if [ $$c != 0 ]; then echo "!! a run failed (or, with APPROVED=0, a reading moved beyond its resolution: kept); LOCAL=only: on this Mac"; exit 1; fi; \
-		echo "verify-record: the digests made on the runners; a parted experiment's points are the Mac's: make pace-parts (make records runs it)"
+		echo "verify-record: the digests made on the runners; a parted experiment's points are the Mac's: make records makes them here (LOCAL=only ID=...)"
 else
 verify-record: core
 	@mkdir -p bench/verify; $(SLOT) --slots $(RECORD_JOBS) --kind test --name verify-record --hint "it writes records, the Mac's: LOCAL=only REASON='records' (Stage 263: no macOS runs on CI)" -- \
-		python3 -I tools/records_fan.py record $(BUILD_CORE)/chem_tool --jobs $(RECORD_JOBS) $(if $(filter 1,$(APPROVED)),--approved,$(if $(filter 0,$(APPROVED)),,--later)) > $(BUILD_CORE)/verify_record.txt; c=$$?; \
+		python3 -I tools/records_fan.py record $(BUILD_CORE)/chem_tool --jobs $(RECORD_JOBS) $(if $(ID),--ids $(ID)) $(if $(filter 1,$(APPROVED)),--approved,$(if $(filter 0,$(APPROVED)),,--later)) > $(BUILD_CORE)/verify_record.txt; c=$$?; \
 		grep -v '^ok \|(the same)$$' $(BUILD_CORE)/verify_record.txt; \
 		if [ $$c != 0 ]; then echo "!! a run failed (or, with APPROVED=0, a reading moved beyond its resolution: kept)"; exit 1; fi
 endif
@@ -764,12 +772,14 @@ shares-smoke: core
 # escalated WHY='...', make inbox-filtered (what it brought to the user), make inbox-user ID= VERDICT=signed|rejected|
 # note NOTE='...' (the user's own), make inbox-verdicts
 ask:
-	@python3 -I tools/inbox.py ask --summary $(call text,SUMMARY) --look $(call text,LOOK) --question $(call text,QUESTION) --evidence $(call text,EVIDENCE) --kind $(or $(KIND),signoff)
+	@$(if $(filter-out signoff,$(or $(KIND),signoff)),true,python3 -I tools/records_scope.py check) && python3 -I tools/inbox.py ask --summary $(call text,SUMMARY) --look $(call text,LOOK) --question $(call text,QUESTION) --evidence $(call text,EVIDENCE) --kind $(or $(KIND),signoff)
 # (Stage 609, docs/TDD_609_QUESTIONS_TO_THE_INBOX.md; the user, 2026-12-20) every question for the user is asked of the
 # inbox first: make ask KIND=question SUMMARY='...' QUESTION='the options, your recommendation' [LOOK=], then make ask-wait
 # ID=n (0: answered, its answer; one the inbox brings to the user is waited for: they answer through it, Stage 617)
+# (Stage 864, docs/TDD_864_SIGNOFF_BY_THE_TOOL.md) COMMIT=1: signed, the sign-off commit made by the tool itself, and none
+# otherwise: make ask-wait ID=n COMMIT=1 && make land, in the background (no pipe after the wait: it hides a rejection)
 ask-wait:
-	@python3 -I tools/inbox.py wait $(ID) $(if $(MOST_H),--most-h $(MOST_H))
+	@python3 -I tools/inbox.py wait $(ID) $(if $(MOST_H),--most-h $(MOST_H)) $(if $(filter 1,$(COMMIT)),--commit)
 # (Stage 629, docs/TDD_629_SESSION_STATUS.md) each session's one line (what it does, what it waits on, since when):
 # make status DOING='...' WAITING='...' [WHO=<its name>] in its worktree; make sessions-status every one (ALL=1 older)
 .PHONY: status status-clear sessions-status sessions-stuck
@@ -804,8 +814,10 @@ approvals:
 # (Stage 416) a behaviour stage's records in one chain: the golden records (APPROVED=1 as verify-record's), pace's
 # parts, the times, the shares named pending (measured after the land) and smoked on the runners (SMOKE=0: not)
 records:
-	@$(MAKE) -s verify-record LOCAL=only REASON='records' $(if $(APPROVED),APPROVED=$(APPROVED)) \
-		&& $(MAKE) -s pace-parts LOCAL=only REASON='records' \
+	@$(MAKE) -s verify-record $(if $(filter only,$(LOCAL)),LOCAL=only REASON='records') $(if $(APPROVED),APPROVED=$(APPROVED)) \
+		&& python3 -I tools/records_scope.py keep \
+		&& parted="$$(python3 -I tools/records_scope.py own --parted)" && { [ -z "$$parted" ] || [ "$(LOCAL)" = only ] || $(MAKE) -s verify-record LOCAL=only REASON='records: the points of parted experiments are the Mac s' ID="$$parted" $(if $(APPROVED),APPROVED=$(APPROVED)); } \
+		&& ids="$$(python3 -I tools/records_scope.py own)" && { [ -z "$$ids" ] || $(MAKE) -s pace-parts LOCAL=only REASON='records' ONLY="$$ids"; } \
 		&& $(MAKE) -s times-record LOCAL=only REASON='records' \
 		&& $(MAKE) -s shares-pending \
 		&& $(if $(filter 0,$(SMOKE)),true,$(MAKE) -s shares-smoke)
@@ -819,9 +831,10 @@ smooth-record:
 	@python3 -I tools/smooth_record.py walk $(if $(ID),--ids $(ID)) --write $(if $(filter 1,$(APPROVED)),--approved) $(if $(AGAIN),--again $(call text,AGAIN))
 # (Stage 299) pace's parts of bench/verify/parts.json's experiments, each played from its points side by side and
 # recorded in data/pace.json (after make verify-record: a record made again makes its points again)
+comma := ,
 pace-parts: core
 	@$(SLOT) --slots 4 --kind test --name pace-parts --hint "it writes a record, the Mac's: LOCAL=only REASON='records' (Stage 263: no macOS runs on CI)" -- \
-		python3 -I tools/check_pace.py --make-parts $(BUILD_CORE)/chem_tool
+		python3 -I tools/check_pace.py --make-parts $(BUILD_CORE)/chem_tool $(ONLY) $(subst $(comma), ,$(ID))
 # (Stage 676, docs/TDD_676_PACE_IN_INSTRUCTIONS.md) an experiment's cost in instructions (data/pace.json, work_all and
 # work_most; macOS counts them, the same within 0.3 % under any load). pace-hold: every short experiment's held to its
 # ceiling, about a minute (ONLY='a b': those). pace-work: the ceilings written, a lower one as it is, a dearer one only

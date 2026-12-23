@@ -92,6 +92,20 @@ def extension_stale(project, root=None):
 	        f"today's tools on yesterday's build (Stage 625: a GPU hung, 'timeout waiting for fence' every frame)")
 
 
+def mark_built(project, stamp, root=None):
+	"""(Stage 876) After a build that succeeded: an extension it had nothing to rebuild for (a ctest line added, a merge
+	that touched what does not reach it) is as current as one linked then, so it takes the time the build was asked,
+	STAMP's. A source changed since then stays newer than it. True where one was marked."""
+	asked = os.stat(stamp).st_mtime
+	folder, marked = os.path.join(project, "bin"), False
+	for f in os.listdir(folder) if os.path.isdir(folder) else []:
+		path = os.path.join(folder, f)
+		if f.endswith((".dylib", ".so", ".dll")) and os.stat(path).st_mtime < asked and extension_stale(project, root):
+			os.utime(path, (asked, asked))
+			marked = True
+	return marked
+
+
 def snapshot(project):
 	"""PROJECT cloned as it stands: the snapshot's path (a fresh directory of its own). (Stage 627) The tree's own
 	project with an extension older than its sources is refused (GPU_STALE_OK=1: played anyway)."""
@@ -203,6 +217,16 @@ def self_test_627():
 		os.utime(src, (t, t))                                               # a fast-forward touched a source
 		why = extension_stale(project, root)
 		assert why and "native/game/src/lab.cpp" in why, why
+		# (Stage 876) the build asked after the source changed had nothing to rebuild: current; a source changed since: not
+		stamp = os.path.join(root, "native", "build", "asked")
+		open(stamp, "w").close()
+		os.utime(stamp, (t + 10, t + 10))
+		assert mark_built(project, stamp, root) and extension_stale(project, root) is None
+		os.utime(src, (t + 20, t + 20))
+		assert not mark_built(project, stamp, root) and extension_stale(project, root)
+		os.utime(ext, (t + 30, t + 30))                                     # linked by the build itself: its own time kept
+		assert not mark_built(project, stamp, root) and os.stat(ext).st_mtime == t + 30
+		os.utime(ext, (t - 50, t - 50))
 		assert extension_stale(os.path.join(root, "elsewhere"), root) is None  # another project: not judged
 		global ROOT
 		saved = ROOT
@@ -225,6 +249,10 @@ def self_test_627():
 def main(argv):
 	if argv[:1] == ["--self-test"]:
 		return self_test()
+	if argv[:1] == ["built"] and len(argv) == 3:  # (Stage 876) make native, its build over: PROJECT STAMP
+		if mark_built(os.path.abspath(argv[1]), argv[2]):
+			print("gpu_snapshot: the extension is current (nothing of it to rebuild)")
+		return 0
 	if argv[:1] == ["run"] and "--" in argv:
 		sep = argv.index("--")
 		opts, command = argv[1:sep], argv[sep + 1:]

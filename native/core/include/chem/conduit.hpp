@@ -51,6 +51,9 @@ struct FlowLaw {
 	double zukoski_from = 0.0;
 	std::array<double, 20> zukoski{};
 	std::array<double, 4> tension{};
+	// (Stage 697, GAME_SPEC §6 Blending) Grenville and Nienow's blend time in a stirred vessel: n theta Po^(1/3) (D/T)^2 =
+	// `blend` to the homogeneity `blend_homogeneity` (a share), the liquid as deep as the vessel is wide
+	double blend = 0.0, blend_homogeneity = 0.0;
 };
 const FlowLaw &builtin_flow();
 

@@ -69,6 +69,7 @@ written under a lock, so gates in several worktrees share what passed.
 import glob
 import hashlib
 import html
+import itertools
 import json
 import os
 import re
@@ -133,6 +134,7 @@ def must_names(listing, must):
     return names
 KEEP = 32  # passing keys kept per entry (a revert, a branch switch back, another worktree: still cached); (Stage 390)
 #   32, not 16: a pass keeps two keys (its reach and its binary)
+UNION_KEEP = 64  # (Stage 846) and in a union of states: a train of ten's joins some sixteen, two generations of each
 # what the native tests read from the repo (CHEM_REPO_ROOT)
 DATA = ["data", "bench"]
 
@@ -607,9 +609,14 @@ def reached_key(name, t, props, cmd, build, deps, impact_map, env, cache, use_ca
     import impact
     if props.get("FIXTURES_SETUP") or props.get("FIXTURES_REQUIRED"):
         return None
+    also = []
     if not (cmd and os.path.isfile(cmd[0]) and os.path.abspath(cmd[0]).startswith(build + os.sep)):
-        return None
-    reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env)
+        # (Stage 772) or a script that runs one (an experiment's golden record): a stage runs its own experiments' replays
+        also = [l[6:] for l in (props.get("LABELS") or []) if l.startswith("reads:")]
+        if not cmd or not also or not tree_binaries(cmd[1:], build):
+            return None
+        also = [r for r in also if os.path.isfile(os.path.join(ROOT, r))]
+    reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env, also)
     if reach is None:
         return None
     key = "reach:" + reach
@@ -654,6 +661,17 @@ def read_outside(name, impact_map, root=None):
     if tuple(outside) not in _outside:
         _outside[tuple(outside)] = fingerprint(outside)
     return [_outside[tuple(outside)]]
+
+
+CASES = ("lab_tests.", "chem_tests.")
+
+
+def cover_pool(run, held, build):
+    """The entries of RUN the cover chooses among (HELD: those its map holds). (Stage 889) In the release tree the C++ test
+    cases alone: an experiment's record, a script, a tool's run judge what they print, not the lines they run (the map
+    holds them since Stage 772, and a branch's gate, Stage 870's, left them out). The sanitizers' tree: all it holds."""
+    asan = os.path.basename(build) == "build-asan"
+    return [n for n in run if n in held and (asan or n.startswith(CASES))]
 
 
 def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, local=0.0):
@@ -769,7 +787,8 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
                                              fingerprint(reads), given]).encode()).hexdigest()
             # (Stage 668) one that runs a binary of the tree: by its reach where the map has it, as a binary's entry
             if given and deps is not None:
-                reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env)
+                reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env,
+                                      [r for r in reads if os.path.isfile(os.path.join(ROOT, r))])
                 if reach is not None:
                     key, by_reach = ["reach:" + reach, key], by_reach + 1
             keys[name] = key
@@ -805,17 +824,18 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
         done = set().union(*(held[n] for n in skipped if n in held)) if skipped else set()
         quiet = costs_for(os.path.basename(build))
         cost_of = lambda n: quiet.get(n, UNMEASURED_S)
-        pool = [n for n in run if n in held]
+        pool = cover_pool(run, held, build)
         chosen = set(impact.cover_select(pool, held, cost_of, done))
         spared = [n for n in pool if n not in chosen]
         if spared:
-            run = [n for n in run if n not in held or n in chosen]
+            left_out = set(spared)
+            run = [n for n in run if n not in left_out]
             heavy = sorted(spared, key=lambda n: -cost_of(n))[:6]
             longest = max(chosen, key=cost_of) if chosen else None
             print(f"gate_cache: the cover: {len(chosen)} of the {len(pool)} entries the cover map holds run every line and "
                   f"branch of the game's code the {len(pool)} run ({sum(map(cost_of, chosen)):.0f} s of their "
                   f"{sum(map(cost_of, pool)):.0f} s" + (f"; the longest {longest} {cost_of(longest):.0f}s" if longest else "")
-                  + f"), {len(run) - len(chosen)} run that it does not hold; {len(spared)} left to a run by binary (the backstop: "
+                  + f"), {len(run) - len(chosen)} run that it does not hold or choose among; {len(spared)} left to a run without the cover (a branch's: its train; main's: the backstop): "
                   + ", ".join(f"{n} {cost_of(n):.0f}s" for n in heavy) + (", ..." if len(spared) > len(heavy) else "")
                   + ")", flush=True)
     # (Stage 120) a land's budget (GATE_BUDGET_S, tools/land.py): what fits, the cheapest first; the rest is main's
@@ -1494,9 +1514,10 @@ def union_history(files):
 
 
 def union(files):
-    """(Stage 285) Other gate states' passes added to this one's: an entry's keys, the others' new ones first (the
-    newest), at most KEEP. Nothing is taken away: a pass of a key elsewhere is a pass of what the key names. Returns
-    the passes added."""
+    """(Stage 285) Other gate states' passes added to this one's: a pass of a key elsewhere is a pass of what the key
+    names. (Stage 846) An entry's keys by turns, each state's newest, then each one's next, at most UNION_KEEP: a state
+    holds KEEP of an entry already, so one put before the others cut them all off, and only the last state joined was
+    left (2026-12-22: Stage 840's train, three states joined, 474 entries of theirs run again). Returns the passes added."""
     others = []
     for f in files:
         try:
@@ -1506,15 +1527,16 @@ def union(files):
     added = []
 
     def changes(cache):
-        for other in others:
-            for entry, value in other.items():
-                if not isinstance(value, (list, str)):
-                    continue
-                ours = keys_of(cache, entry)
-                new = [k for k in ([value] if isinstance(value, str) else value) if isinstance(k, str) and k not in ours]
-                if new:
-                    cache[entry] = (new + ours)[:KEEP]
-                    added.extend(new)
+        for entry in dict.fromkeys(e for other in others for e, v in other.items() if isinstance(v, (list, str))):
+            ours = keys_of(cache, entry)
+            states = [ours] + [keys_of(other, entry) for other in others if isinstance(other.get(entry), (list, str))]
+            turns = dict.fromkeys(k for turn in itertools.zip_longest(*states) for k in turn if isinstance(k, str))
+            kept = list(turns)[:UNION_KEEP]
+            had = set(ours)
+            new = [k for k in kept if k not in had]
+            if new:
+                cache[entry] = kept
+                added.extend(new)
     update(changes)
     print(f"gate_cache: union of {len(others)} states: {len(added)} passes added", flush=True)
     union_history(files)  # (Stage 346) and their entries' times where we have none
