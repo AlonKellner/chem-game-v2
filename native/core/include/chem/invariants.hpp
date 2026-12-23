@@ -154,6 +154,11 @@ Violations check_L1(const SpeciesTable &table, const StepTrace &trace);
 // top, every layer of each on its column's side at its share, the two shares the whole; neither holds more than its
 // share of the vessel while the other holds anything; a side edge joins two layers of one vessel on its two sides.
 Violations check_L2(const SpeciesTable &table, const StepTrace &trace);
+// L3 (Stage 900, GAME_SPEC §6 "A membrane between two vessels"): a column's mouth set in another's liquid is into another
+// vessel's top, neither split nor frozen, at a height within it, its area and its membrane's L_p above nought; an open
+// membrane edge joins a cell of such a mouth's column to a cell of the column it stands in, liquid alone, never a
+// column's edge or a side's.
+Violations check_L3(const SpeciesTable &table, const StepTrace &trace);
 
 // E1 (Stage 50): a gas exchanged along an edge (an open vessel's mouth) moves only down its mole fraction's difference,
 // along an open edge that exchanges gas and joins the two cells, and no further than to equal fractions.
@@ -209,6 +214,11 @@ Violations check_EM1(const SpeciesTable &table, const StepTrace &trace);
 // is the law's for its recorded power, stirrer, width and density, and no interface took more of the way to one in the
 // step than 1 - (1 - h)^(dt / theta)
 Violations check_BL1(const SpeciesTable &table, const StepTrace &trace);
+// (Stage 909, GAME_SPEC §6 "A front between two layers") FP1: every front's age (Edge::age) is finite and none under nought,
+// nought but on a column, side, tube or aqueous edge, and no step ages it past its seconds: a column link's from the oldest
+// of its column's as the step began or a landing thickened (StepTrace::ages_before, thickened), another's from its own;
+// an age of SETTLED or more is settled, and not held to this
+Violations check_FP1(const SpeciesTable &table, const StepTrace &trace);
 // (Stage 474) SD3: a profile's field is of its past: each column's top's field moved last (field_since), and its held field
 // was left (held_ticks), no later than the step's end; a held field is above nought, its age at least nought. It fires on a
 // field moved in the future and on a held field's age under nought

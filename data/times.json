@@ -3,209 +3,209 @@
 	"note": "Each experiment's time at a person's pace (Stage 229): verify's person run, the screen's seconds it passed and its cards read at 120 words a minute. Written by chem_tool verify --times (make times-record); held by verify_golden.",
 	"experiments": {
 		"activity_series": {
-			"screen_s": 275.9,
+			"screen_s": 297.9,
 			"reading_s": 158.0,
-			"minutes": 7
+			"minutes": 8
 		},
 		"alkaline_earths": {
-			"screen_s": 66.5,
-			"reading_s": 133.5,
-			"minutes": 3
+			"screen_s": 71.5,
+			"reading_s": 144.5,
+			"minutes": 4
 		},
 		"alum": {
-			"screen_s": 1751.0,
+			"screen_s": 1782.0,
 			"reading_s": 395.5,
 			"minutes": 36
 		},
 		"ammine": {
-			"screen_s": 582.2,
+			"screen_s": 628.2,
 			"reading_s": 588.0,
 			"minutes": 20
 		},
 		"antacid": {
-			"screen_s": 172.8,
+			"screen_s": 196.4,
 			"reading_s": 192.0,
 			"minutes": 6
 		},
 		"batch_settling": {
-			"screen_s": 972.0,
+			"screen_s": 993.4,
 			"reading_s": 139.5,
 			"minutes": 19
 		},
 		"battery": {
-			"screen_s": 669.1,
+			"screen_s": 678.1,
 			"reading_s": 190.0,
 			"minutes": 14
 		},
 		"beer": {
-			"screen_s": 114.6,
+			"screen_s": 138.0,
 			"reading_s": 270.5,
-			"minutes": 6
+			"minutes": 7
 		},
 		"bell_jar": {
-			"screen_s": 25.9,
+			"screen_s": 31.9,
 			"reading_s": 79.0,
 			"minutes": 2
 		},
 		"boiling": {
-			"screen_s": 286.0,
+			"screen_s": 293.3,
 			"reading_s": 161.5,
-			"minutes": 7
+			"minutes": 8
 		},
 		"boiling_point": {
-			"screen_s": 47.7,
+			"screen_s": 64.1,
 			"reading_s": 188.0,
 			"minutes": 4
 		},
 		"boyle": {
-			"screen_s": 88.1,
+			"screen_s": 99.1,
 			"reading_s": 181.5,
-			"minutes": 4
-		},
-		"buffer": {
-			"screen_s": 139.9,
-			"reading_s": 183.5,
 			"minutes": 5
 		},
+		"buffer": {
+			"screen_s": 175.9,
+			"reading_s": 183.5,
+			"minutes": 6
+		},
 		"calorimeter": {
-			"screen_s": 74.7,
+			"screen_s": 86.4,
 			"reading_s": 149.0,
 			"minutes": 4
 		},
 		"capillary": {
-			"screen_s": 9.7,
+			"screen_s": 10.1,
 			"reading_s": 122.0,
 			"minutes": 2
 		},
 		"carbonate": {
-			"screen_s": 62.3,
+			"screen_s": 70.9,
 			"reading_s": 136.5,
 			"minutes": 3
 		},
 		"carbonate_curve": {
-			"screen_s": 111.9,
+			"screen_s": 129.3,
 			"reading_s": 192.5,
 			"minutes": 5
 		},
 		"charles": {
-			"screen_s": 110.9,
+			"screen_s": 122.3,
 			"reading_s": 121.5,
 			"minutes": 4
 		},
 		"combustion": {
-			"screen_s": 103.4,
+			"screen_s": 120.1,
 			"reading_s": 109.5,
 			"minutes": 4
 		},
 		"combustion_ideal": {
-			"screen_s": 33.0,
+			"screen_s": 38.0,
 			"reading_s": 141.5,
 			"minutes": 3
 		},
 		"conductivity": {
-			"screen_s": 119.7,
+			"screen_s": 140.1,
 			"reading_s": 208.5,
-			"minutes": 5
+			"minutes": 6
 		},
 		"copper_cycle": {
-			"screen_s": 82.2,
+			"screen_s": 99.6,
 			"reading_s": 245.5,
-			"minutes": 5
+			"minutes": 6
 		},
 		"crystal_violet": {
-			"screen_s": 681.7,
+			"screen_s": 703.7,
 			"reading_s": 141.0,
 			"minutes": 14
 		},
 		"demo": {
-			"screen_s": 132.4,
+			"screen_s": 180.3,
 			"reading_s": 718.5,
-			"minutes": 14
+			"minutes": 15
 		},
 		"density_column": {
-			"screen_s": 55.4,
+			"screen_s": 58.7,
 			"reading_s": 278.0,
 			"minutes": 6
 		},
 		"dilution": {
-			"screen_s": 37.0,
+			"screen_s": 43.0,
 			"reading_s": 118.0,
 			"minutes": 3
 		},
 		"divider": {
-			"screen_s": 11.1,
+			"screen_s": 12.1,
 			"reading_s": 100.5,
 			"minutes": 2
 		},
 		"dumas": {
-			"screen_s": 1525.9,
+			"screen_s": 1541.7,
 			"reading_s": 168.5,
-			"minutes": 28
+			"minutes": 29
 		},
 		"electroplating": {
-			"screen_s": 647.7,
+			"screen_s": 662.7,
 			"reading_s": 152.5,
-			"minutes": 13
+			"minutes": 14
 		},
 		"emulsion": {
-			"screen_s": 243.5,
+			"screen_s": 266.9,
 			"reading_s": 311.5,
-			"minutes": 9
+			"minutes": 10
 		},
 		"entropy": {
-			"screen_s": 379.2,
+			"screen_s": 419.9,
 			"reading_s": 310.0,
-			"minutes": 11
+			"minutes": 12
 		},
 		"ethanol_rises": {
-			"screen_s": 141.0,
+			"screen_s": 159.3,
 			"reading_s": 213.5,
 			"minutes": 6
 		},
 		"extraction": {
-			"screen_s": 565.3,
+			"screen_s": 603.6,
 			"reading_s": 659.0,
-			"minutes": 20
+			"minutes": 21
 		},
 		"fizz": {
-			"screen_s": 115.4,
+			"screen_s": 118.1,
 			"reading_s": 95.0,
 			"minutes": 4
 		},
 		"flames": {
-			"screen_s": 316.9,
+			"screen_s": 325.2,
 			"reading_s": 658.0,
 			"minutes": 16
 		},
 		"freezing_ideal": {
-			"screen_s": 31.5,
+			"screen_s": 36.9,
 			"reading_s": 176.5,
-			"minutes": 3
+			"minutes": 4
 		},
 		"freezing_point": {
-			"screen_s": 60.8,
+			"screen_s": 71.1,
 			"reading_s": 263.5,
-			"minutes": 5
+			"minutes": 6
 		},
 		"galvanic_cell": {
-			"screen_s": 22.1,
+			"screen_s": 25.5,
 			"reading_s": 135.5,
 			"minutes": 3
 		},
 		"glassware": {
-			"screen_s": 229.3,
+			"screen_s": 272.9,
 			"reading_s": 475.0,
 			"minutes": 12
 		},
 		"gravimetric": {
-			"screen_s": 438.3,
+			"screen_s": 453.9,
 			"reading_s": 295.0,
 			"minutes": 12
 		},
 		"hardness": {
-			"screen_s": 412.9,
+			"screen_s": 424.2,
 			"reading_s": 153.5,
-			"minutes": 9
+			"minutes": 10
 		},
 		"heating_curve": {
 			"screen_s": 138.2,
@@ -213,299 +213,299 @@
 			"minutes": 7
 		},
 		"henry": {
-			"screen_s": 2580.9,
+			"screen_s": 2592.6,
 			"reading_s": 288.0,
 			"minutes": 48
 		},
 		"hydrate": {
-			"screen_s": 67.5,
+			"screen_s": 79.5,
 			"reading_s": 258.0,
-			"minutes": 5
+			"minutes": 6
 		},
 		"hydrogen_volume": {
-			"screen_s": 3432.1,
+			"screen_s": 3437.4,
 			"reading_s": 126.5,
 			"minutes": 59
 		},
 		"iodide_electrolysis": {
-			"screen_s": 83.8,
+			"screen_s": 88.8,
 			"reading_s": 107.5,
 			"minutes": 3
 		},
 		"iodine_clock": {
-			"screen_s": 761.3,
+			"screen_s": 800.3,
 			"reading_s": 252.0,
-			"minutes": 17
+			"minutes": 18
 		},
 		"isopycnic": {
-			"screen_s": 88.2,
+			"screen_s": 104.9,
 			"reading_s": 323.0,
 			"minutes": 7
 		},
 		"job": {
-			"screen_s": 264.8,
+			"screen_s": 303.8,
 			"reading_s": 357.5,
-			"minutes": 10
+			"minutes": 11
 		},
 		"kc": {
-			"screen_s": 100.8,
+			"screen_s": 119.2,
 			"reading_s": 105.0,
-			"minutes": 3
+			"minutes": 4
 		},
 		"ksp": {
-			"screen_s": 795.5,
+			"screen_s": 826.2,
 			"reading_s": 288.0,
-			"minutes": 18
+			"minutes": 19
 		},
 		"lechatelier": {
-			"screen_s": 72.5,
+			"screen_s": 76.2,
 			"reading_s": 144.5,
 			"minutes": 4
 		},
 		"magnesium_oxide": {
-			"screen_s": 358.5,
+			"screen_s": 380.2,
 			"reading_s": 190.0,
-			"minutes": 9
+			"minutes": 10
 		},
 		"manometer": {
-			"screen_s": 12.3,
+			"screen_s": 17.0,
 			"reading_s": 58.0,
 			"minutes": 1
 		},
 		"metal_unknown": {
-			"screen_s": 396.6,
+			"screen_s": 414.3,
 			"reading_s": 240.0,
 			"minutes": 11
 		},
 		"mixtures": {
-			"screen_s": 103.5,
+			"screen_s": 119.8,
 			"reading_s": 140.5,
 			"minutes": 4
 		},
 		"molar_volume": {
-			"screen_s": 139.6,
+			"screen_s": 144.9,
 			"reading_s": 100.5,
 			"minutes": 4
 		},
 		"mountain": {
-			"screen_s": 33.3,
+			"screen_s": 40.3,
 			"reading_s": 63.0,
 			"minutes": 2
 		},
 		"nernst": {
-			"screen_s": 139.5,
+			"screen_s": 160.8,
 			"reading_s": 320.0,
 			"minutes": 8
 		},
 		"neutralisation": {
-			"screen_s": 49.1,
+			"screen_s": 56.4,
 			"reading_s": 175.0,
 			"minutes": 4
 		},
 		"oil_and_water": {
-			"screen_s": 22.1,
+			"screen_s": 28.5,
 			"reading_s": 92.0,
 			"minutes": 2
 		},
 		"partial_molar_volume": {
-			"screen_s": 52.8,
+			"screen_s": 56.8,
 			"reading_s": 152.0,
 			"minutes": 3
 		},
 		"peroxide": {
-			"screen_s": 214.6,
+			"screen_s": 226.0,
 			"reading_s": 99.0,
 			"minutes": 5
 		},
 		"precipitate": {
-			"screen_s": 69.4,
+			"screen_s": 77.4,
 			"reading_s": 202.5,
 			"minutes": 5
 		},
 		"prepare": {
-			"screen_s": 85.8,
+			"screen_s": 95.2,
 			"reading_s": 222.0,
 			"minutes": 5
 		},
 		"qualitative": {
-			"screen_s": 55.7,
+			"screen_s": 62.1,
 			"reading_s": 128.0,
 			"minutes": 3
 		},
 		"quota": {
-			"screen_s": 112.0,
+			"screen_s": 133.0,
 			"reading_s": 254.5,
 			"minutes": 6
 		},
 		"rate": {
-			"screen_s": 68.0,
+			"screen_s": 80.0,
 			"reading_s": 181.0,
 			"minutes": 4
 		},
 		"rates": {
-			"screen_s": 1016.2,
+			"screen_s": 1071.9,
 			"reading_s": 476.5,
-			"minutes": 25
+			"minutes": 26
 		},
 		"redox_titration": {
-			"screen_s": 120.2,
+			"screen_s": 144.5,
 			"reading_s": 258.0,
-			"minutes": 6
+			"minutes": 7
 		},
 		"salts_ph": {
-			"screen_s": 72.7,
+			"screen_s": 111.1,
 			"reading_s": 131.5,
-			"minutes": 3
+			"minutes": 4
 		},
 		"sedimentation_equilibrium": {
-			"screen_s": 79.2,
+			"screen_s": 103.5,
 			"reading_s": 118.5,
-			"minutes": 3
+			"minutes": 4
 		},
 		"sedimentation_velocity": {
-			"screen_s": 47.8,
+			"screen_s": 55.5,
 			"reading_s": 161.0,
-			"minutes": 3
+			"minutes": 4
 		},
 		"seed": {
-			"screen_s": 47.0,
+			"screen_s": 52.3,
 			"reading_s": 183.5,
 			"minutes": 4
 		},
 		"separate": {
-			"screen_s": 50.1,
+			"screen_s": 62.4,
 			"reading_s": 149.5,
-			"minutes": 3
+			"minutes": 4
 		},
 		"separating_funnel": {
-			"screen_s": 133.3,
+			"screen_s": 151.3,
 			"reading_s": 198.5,
 			"minutes": 6
 		},
 		"settle_or_spin": {
-			"screen_s": 118.6,
+			"screen_s": 129.6,
 			"reading_s": 247.5,
 			"minutes": 6
 		},
 		"siphon": {
-			"screen_s": 35.3,
+			"screen_s": 37.1,
 			"reading_s": 148.0,
 			"minutes": 3
 		},
 		"size_by_settling": {
-			"screen_s": 2691.6,
+			"screen_s": 2704.6,
 			"reading_s": 226.5,
 			"minutes": 49
 		},
 		"soap": {
-			"screen_s": 334.1,
+			"screen_s": 364.7,
 			"reading_s": 264.5,
 			"minutes": 10
 		},
 		"solubility": {
-			"screen_s": 6267.0,
+			"screen_s": 6308.7,
 			"reading_s": 381.5,
-			"minutes": 111
+			"minutes": 112
 		},
 		"solution_heat": {
-			"screen_s": 80.1,
+			"screen_s": 93.4,
 			"reading_s": 261.0,
 			"minutes": 6
 		},
 		"specific_heat": {
-			"screen_s": 145.9,
+			"screen_s": 179.6,
 			"reading_s": 170.5,
-			"minutes": 5
+			"minutes": 6
 		},
 		"spectra": {
-			"screen_s": 57.8,
+			"screen_s": 70.4,
 			"reading_s": 131.5,
 			"minutes": 3
 		},
 		"spin_a_solution": {
-			"screen_s": 110.3,
+			"screen_s": 133.6,
 			"reading_s": 250.0,
 			"minutes": 6
 		},
 		"spin_law": {
-			"screen_s": 1057.0,
+			"screen_s": 1110.0,
 			"reading_s": 205.5,
-			"minutes": 21
+			"minutes": 22
 		},
 		"standard": {
-			"screen_s": 43.0,
+			"screen_s": 50.3,
 			"reading_s": 192.0,
 			"minutes": 4
 		},
 		"standard_addition": {
-			"screen_s": 249.1,
+			"screen_s": 285.1,
 			"reading_s": 340.5,
 			"minutes": 10
 		},
 		"standardise": {
-			"screen_s": 108.3,
+			"screen_s": 129.3,
 			"reading_s": 196.0,
 			"minutes": 5
 		},
 		"sulfate": {
-			"screen_s": 440.8,
+			"screen_s": 456.4,
 			"reading_s": 298.5,
-			"minutes": 12
+			"minutes": 13
 		},
 		"syringes": {
-			"screen_s": 20.9,
+			"screen_s": 21.9,
 			"reading_s": 221.5,
 			"minutes": 4
 		},
 		"thermometer": {
-			"screen_s": 120.9,
+			"screen_s": 129.6,
 			"reading_s": 121.0,
 			"minutes": 4
 		},
 		"thermometer_ideal": {
-			"screen_s": 33.9,
+			"screen_s": 39.9,
 			"reading_s": 123.5,
 			"minutes": 3
 		},
 		"titration": {
-			"screen_s": 80.8,
+			"screen_s": 92.8,
 			"reading_s": 189.5,
 			"minutes": 5
 		},
 		"titration_curve": {
-			"screen_s": 89.3,
+			"screen_s": 101.3,
 			"reading_s": 157.5,
 			"minutes": 4
 		},
 		"torricelli": {
-			"screen_s": 18.0,
+			"screen_s": 22.6,
 			"reading_s": 73.0,
 			"minutes": 2
 		},
 		"triiodide": {
-			"screen_s": 767.5,
+			"screen_s": 801.5,
 			"reading_s": 595.5,
 			"minutes": 23
 		},
 		"vacuum": {
-			"screen_s": 105.9,
+			"screen_s": 119.6,
 			"reading_s": 221.5,
-			"minutes": 5
+			"minutes": 6
 		},
 		"vapour": {
-			"screen_s": 72.9,
+			"screen_s": 83.6,
 			"reading_s": 89.5,
 			"minutes": 3
 		},
 		"vinegar": {
-			"screen_s": 143.1,
+			"screen_s": 158.7,
 			"reading_s": 224.0,
 			"minutes": 6
 		},
 		"yield": {
-			"screen_s": 93.3,
+			"screen_s": 111.6,
 			"reading_s": 221.0,
-			"minutes": 5
+			"minutes": 6
 		}
 	}
 }

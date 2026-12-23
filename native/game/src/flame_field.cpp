@@ -492,69 +492,83 @@ Box box_point(const Kind &k, Point p, int floor) {
 
 Field at(const Kind &k, Point p) {
 	Field f; // (the caller's: returned where it was made)
-	at_point(k, p, -1, f);
+	at_point(k, p, FREE, f);
 	return f;
 }
 
 namespace {
 
-// (Stage 640) at's field under a floor, into F: the levels it lies between in this thread's scratch, not the stack (each
-// 86 KB: at was 259 KB under ASan, of a macOS worker thread's 512 KB)
-void at_gap(const Kind &k, Point p, double gap_m, Field &f) {
-	at_point(k, p, -1, f); // (free)
-	if (!(gap_m > 0.0) || k.floors.empty() || k.floors.size() != k.floor_shares.size() || !(f.height_m > 0.0)) {
+// (Stage 648) whether a burner has its flames solved under `over`
+bool solved_under(const Kind &k, int over) {
+	return over >= 0 && static_cast<size_t>(over) < k.floors.size() && k.bench_gap_m > 0.0 && k.floors[static_cast<size_t>(over)].size() == k.rungs.size();
+}
+
+// the share of the way from its free field to the one under what stands over it: none at its free box's top and over
+// it, all of it at the bench's gap and under it, straight between (a free flame short of the gap: none over it)
+// (Stage 648) how much of what is solved under the bench's gap a flame FREE_HEIGHT_M high takes at GAP_M: none over its
+// tip, all of it at the bench's gap, linearly between; eased in over the bench's tip_m as its free tip passes the bench's
+// gap (a rung short of it is its free rung itself: without the ease, the field would leap there to its neighbour's
+// solved one, as a valve's turning or a burning carries its tip past the bottom)
+double share_under(const Kind &k, double free_height_m, double gap_m) {
+	if (!(gap_m > 0.0) || !(gap_m < free_height_m)) {
+		return 0.0;
+	}
+	static const double tip_m = bench_of(lab::flame::FLAME_JSON).tip_m;
+	const double room = free_height_m - k.bench_gap_m;
+	if (!(room > 0.0)) {
+		return 0.0; // (a flame short of the bench's gap: its rung its free one, a vessel set lower than the bench's met freely)
+	}
+	const double eased = tip_m > 0.0 ? std::min(room / tip_m, 1.0) : 1.0;
+	return std::clamp((free_height_m - gap_m) / room, 0.0, 1.0) * eased;
+}
+
+// (Stage 640) at's field under what stands over it, into F: the field under it in this thread's scratch, not the stack
+// (each 86 KB: at was 259 KB under ASan, of a macOS worker thread's 512 KB)
+void at_gap(const Kind &k, Point p, double gap_m, int over, Field &f) {
+	at_point(k, p, FREE, f);
+	if (!solved_under(k, over)) {
 		return;
 	}
-	const double share = gap_m / f.height_m;
-	if (share >= 1.0) {
+	const double t = share_under(k, f.height_m, gap_m);
+	if (!(t > 0.0)) {
 		return;
 	}
-	// its levels: the free field at a share of 1, then each floor's, falling
-	static thread_local std::unique_ptr<Field> held_a, held_b;
-	if (!held_a) {
-		held_a = std::make_unique<Field>();
-		held_b = std::make_unique<Field>();
+	static thread_local std::unique_ptr<Field> held_free, held_under;
+	if (!held_free) {
+		held_free = std::make_unique<Field>();
+		held_under = std::make_unique<Field>();
 	}
-	Field *above = held_a.get(), *below = held_b.get();
-	double upper = 1.0;
-	*above = f;
-	for (size_t n = 0; n < k.floors.size(); ++n) {
-		const double lower = k.floor_shares[n];
-		at_point(k, p, static_cast<int>(n), *below);
-		if (share >= lower) {
-			mixed(*above, *below, (upper - share) / (upper - lower), f);
-			f.height_m = gap_m; // (its top the floor: each level's is its share of the free box's, so this is theirs mixed)
-			return;
-		}
-		upper = lower;
-		std::swap(above, below);
+	at_point(k, p, over, *held_under);
+	if (t >= 1.0) {
+		f = *held_under;
+		return;
 	}
-	f = *above;
-	f.height_m = gap_m; // (under its last floor: the last's, its box's top the floor)
+	*held_free = f;
+	mixed(*held_free, *held_under, t, f);
 }
 
 } // namespace
 
-Field at(const Kind &k, Point p, double gap_m) {
+Field at(const Kind &k, Point p, double gap_m, int over) {
 	Field f; // (the caller's: returned where it was made)
-	at_gap(k, p, gap_m, f);
+	at_gap(k, p, gap_m, over, f);
 	return f;
 }
 
-double soot_under(Point p, double gap_m, double along_m) {
-	return soot_under("bunsen", p, gap_m, along_m);
+double under_share(const Kind &k, Point p, double gap_m) {
+	return share_under(k, box_point(k, p, FREE).height_m, gap_m);
 }
 
-double soot_under(const std::string &name, Point p, double gap_m, double along_m) {
+double soot_under(const std::string &name, Point p, double along_m, int over) {
 	struct Last {
 		std::string name;
 		Point p;
-		double gap = -1.0;
+		int over = FREE;
 		Under held{};
 	};
 	static thread_local std::array<Last, 4> kept; // (a pure function's: a field's mixing is some ten thousand numbers a call)
 	static thread_local size_t next = 0;
-	const auto found = std::find_if(kept.begin(), kept.end(), [&](const Last &l) { return l.gap == gap_m && l.p == p && l.name == name; });
+	const auto found = std::find_if(kept.begin(), kept.end(), [&](const Last &l) { return l.over == over && l.p == p && l.name == name; });
 	const Last *of = found != kept.end() ? &*found : nullptr;
 	if (of == nullptr) {
 		const Kind *k = kind(name);
@@ -564,10 +578,11 @@ double soot_under(const std::string &name, Point p, double gap_m, double along_m
 		if (!field) {
 			field = std::make_unique<Field>();
 		}
-		if (k != nullptr && p.gas > 0.0) {
-			at_gap(*k, p, gap_m, *field);
+		const bool under = k != nullptr && p.gas > 0.0 && solved_under(*k, over);
+		if (under) {
+			at_point(*k, p, over, *field); // (Stage 648: at the bench's gap, as everything over a burner stands)
 		}
-		l = Last{ name, p, gap_m, k != nullptr && p.gas > 0.0 ? field->soot_under : Under{} };
+		l = Last{ name, p, over, under ? field->soot_under : Under{} };
 		of = &l;
 	}
 	const Data::Burner *own = data().burner(name);
@@ -580,26 +595,20 @@ double soot_under(const std::string &name, Point p, double gap_m, double along_m
 	return (1.0 - t) * of->held[i] + t * of->held[i + 1];
 }
 
-Box box_at(const Kind &k, Point p, double gap_m) {
-	const Box free = box_point(k, p, -1);
-	if (!(gap_m > 0.0) || k.floors.empty() || k.floors.size() != k.floor_shares.size() || !(free.height_m > 0.0)) {
+Box box_at(const Kind &k, Point p, double gap_m, int over) {
+	const Box free = box_point(k, p, FREE);
+	if (!solved_under(k, over)) {
 		return free;
 	}
-	const double share = gap_m / free.height_m;
-	if (share >= 1.0) {
+	const double t = share_under(k, free.height_m, gap_m);
+	if (!(t > 0.0)) {
 		return free;
 	}
-	double upper = 1.0, above = free.half_width_m;
-	for (size_t n = 0; n < k.floors.size(); ++n) {
-		const double lower = k.floor_shares[n], below = box_point(k, p, static_cast<int>(n)).half_width_m;
-		if (share >= lower) {
-			const double t = (upper - share) / (upper - lower);
-			return { above + t * (below - above), gap_m };
-		}
-		upper = lower;
-		above = below;
+	const Box under = box_point(k, p, over);
+	if (t >= 1.0) {
+		return under; // (as at's: its field under it, to the bit)
 	}
-	return { above, gap_m };
+	return { free.half_width_m + t * (under.half_width_m - free.half_width_m), free.height_m + t * (under.height_m - free.height_m) };
 }
 
 Field Field::at_phase(double cycles, double span) const {
