@@ -1,0 +1,19 @@
+{
+ "branch": "probe/near-996",
+ "build": [
+  "none"
+ ],
+ "command": "sha=cae981ebbce227f116c94ae17137968baeef2f10; C=$PWD/cc_{item}; python3 -I tools/near_try.py {item} $sha 2026-12-23T16:20 $C > $OUT/take.txt 2>&1; git fetch -q --depth 1 origin $sha && git checkout -q -f --detach $sha && git submodule update -q --init --depth 1; export CCACHE_DIR=$C; ccache -z > /dev/null; s=$(date +%s); (cmake -S native -B native/build-core -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCHEM_BUILD_EXTENSION=OFF -DCHEM_BUILD_TESTS=ON -DCHEM_CCACHE_DIR=$C -DCHEM_CCACHE_SIZE=4G && cmake --build native/build-core -j 4) > $OUT/build.txt 2>&1; echo \"{item} built $? in $(( $(date +%s) - s )) s\" > $OUT/time.txt; ccache -s >> $OUT/time.txt; true",
+ "items": [
+  "new",
+  "old"
+ ],
+ "kind": "cmd",
+ "made": 1798045764,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "sha=cae981ebbce227f116c94ae17137968baeef2f10; C=$PWD/cc_{item}; python3 -I tools/near_try.py {item} $sha 2026-12-23T16:2",
+ "worktree": "stage-996"
+}
