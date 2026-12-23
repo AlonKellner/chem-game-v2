@@ -857,3 +857,20 @@ TEST_CASE("equilibrium: pure water boils at 100.00 C at 101.325 kPa within 0.05 
 	};
 	MESSAGE("water boils at " << boils_at(101325.0) << " C at 101.325 kPa; at 47 kPa " << boils_at(47000.0) << " C (the steam tables' 79.86); at 200 kPa " << boils_at(200000.0) << " C (120.21)");
 }
+
+TEST_CASE("probe1042 (to be removed)") {
+	using namespace builtin;
+	const SpeciesTable &table = builtin_species();
+	World::Builder b(table);
+	const CellId cell = b.add_cell("cell");
+	b.set_amount(cell, water, mol(5.0));
+	b.set_temperature(cell, T0 + 99.95);
+	std::string why;
+	std::optional<World> world = b.build(&why);
+	REQUIRE(world);
+	const CellState before = world->snapshot_cell(cell);
+	setenv("CHEM_EQ_TRACE", "1", 1);
+	const Equilibrium e = equilibrium_open(table, fast_reactions(), before, 101325.0);
+	unsetenv("CHEM_EQ_TRACE");
+	MESSAGE("P1042 converged " << e.converged << " T " << e.temperature << " steam " << e.quanta[static_cast<size_t>(steam.index)] << " water " << e.quanta[static_cast<size_t>(water.index)] << " sat " << saturation_fraction(table, std::vector<Term>{ { water, -1 }, { steam, 1 } }, T0 + 99.95, 101325.0, nullptr));
+}
