@@ -61,6 +61,14 @@ Water boiled a minute on a flame, the flame turned off (the floor's hottest glas
   0.31 cm up: the step from its hot floor to its wall, now inside its floor ring; its floor stands at 770 °C, its wall
   725 °C). The user's A on inbox request 611: its test held known wrong (should_fail), turned on again by Stage 946 or
   brought to the user.
+- Its gate on the merged tip (run 51369995549; the user's A on inbox request 693, 2026-12-23):
+  - `lab_tests.lay.3`: the census's minute leaves mixtures' vessel hotter, its liquid moving where it is seen close: 0.71
+    of its pixels read again (77153 of 109111; main 0.56) against the test's 0.6, not raised. Held known wrong
+    (should_fail), Screen's row T-REN-LAY-1.
+  - `lab_tests.ui.9`: the demo's flask, boiled before and with nothing to start its bubbles, bumps five times as it
+    boils again on a full flame (1472.5 s to 1493.7 s). No boiling chip is in the lab yet (T-MISHAP-9): the test holds its
+    events to those bumps until the demo adds one.
+  - `lab_tests.shares.4`: thermometer_ideal's real reading 50.36, the test 49.0 until now: 50.4 (its ideal 59.8 holds).
 
 ## Records
 
@@ -83,7 +91,16 @@ specific_heat, sulfate, thermometer, thermometer_ideal, titration, torricelli, t
   instructions a step against 18 M) 1.78 of its ceiling (1.82 at 100x). Entered as owed (`--owed 'since Stage 924;
   Mishap owes the fix'`): its ceilings stay, nothing slower recorded; its parts cut again by the user's re-cut rule
   (q529, Stage 940) on the train's merged build. The drying step's cost is Mishap's next stage after 946.
+- **rate's and antacid's pace** (the user, 2026-12-23, inbox request 693: A): at 100x rate all_steps 590 (545 on main),
+  most 44 (40), its hot bath's copper_oxide their limit; antacid most_steps 129 (114), at 100x most 118 (94), work_most
+  1.42, its flask's CO2(aq). Recorded at 924's cost, owed to the cost stage after Stage 989.
+- **magnesium_oxide** made again on the merged tip (Stages 827, 936): its crucible's conductivity 3.375 → 3.133 uS/cm
+  (14.3 of its resolution) at step 15, listed for the user.
 - The sessions' records made again (`make sessions`): demo (107 readings beyond their resolution, the most its flask's
   temperatures) and pressure (61), listed for the user.
 - Timing records (`data/times.json`, `data/pace.json`) made here; shares pending for bell_jar, conductivity,
   freezing_point, mountain, neutralisation, peroxide, thermometer_ideal, titration (measured again on main after the land).
+
+magnesium_oxide's pace (the user, inbox request 695, A): its steps and instructions recorded at 924's, 9650 steps in 121
+samples (main 6339 in 62), its work 29.9 G instructions: the crucible's carbon dioxide, hydroxide and pinned heat held
+step by step as its floor takes the flame. Owed to Mishap's cost stage (`work_why` in `data/pace.json`).

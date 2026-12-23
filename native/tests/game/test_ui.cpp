@@ -642,7 +642,11 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	// ---- GAME_SPEC §17: done when
 	const LabView view = p.ui->lab().view();
 	CHECK(view.conserved);
-	CHECK(view.events.empty());
+	// (Stage 924; the user, 2026-12-23, inbox request 693) its flask has boiled before and nothing starts its bubbles as it
+	// boils again on a full flame (no boiling chip in the lab yet: T-MISHAP-9): it bumps, and nothing else happens to it
+	for (const std::string &event : view.events) {
+		CHECK_MESSAGE(event.find("the flask bumped at") == 0, event);
+	}
 	CHECK(p.item("balloon").submitted);
 	CHECK(p.item("beaker").submitted);
 	CHECK(p.item("flask").submitted);

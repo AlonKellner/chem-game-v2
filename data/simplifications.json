@@ -735,6 +735,20 @@
 			"error": "An open vessel's headspace trades with the room at its mouth (Stage 50); what is dissolved meets the headspace at once, where a real surface takes minutes"
 		},
 		{
+			"id": "halogens_in_water",
+			"about": "model",
+			"touches": [
+				"species:chlorine_aq",
+				"species:bromine_aq",
+				"species:tribromide_ion",
+				"species:pentabromide_ion",
+				"species:hypochlorous_acid",
+				"species:hypobromous_acid"
+			],
+			"text": "Bromine's and chlorine's reactions in water are at their balance at once, and there is no liquid bromine; BrCl, Cl3-, chlorate and bromate, and the light that slowly turns chlorine water to acid and oxygen, are left out (Stage 898)",
+			"error": "Chlorine takes a few hundredths of a second to react with water at 25 C, longer in the cold; bromine past its solubility, 34 g/L, stays dissolved here; bleach kept hot, or bromine in base, would go on to chlorate and bromate; bromine's solubility in 1 mol/L of bromide is 8 % low"
+		},
+		{
 			"id": "copper_hydrolysis_cuoh",
 			"about": "model",
 			"touches": [
@@ -1683,19 +1697,6 @@
 			"error": "Real quartz dissolves a little in water (some 6 mg/kg as silicic acid at 25 C, more hot) and slowly in hot strong bases; real sand often carries an iron oxide coat (its yellow) and other minerals"
 		},
 		{
-			"id": "lead_and_tartrate_species",
-			"about": "model",
-			"touches": [
-				"species:lead_ion",
-				"species:iodate_ion",
-				"species:tartrate_ion",
-				"species:hydrogen_tartrate_ion",
-				"species:tartaric_acid_aq"
-			],
-			"text": "(Stage 827) Lead(II) in water is Pb2+, its four chloro complexes and PbOH+; lead's other salts and hydroxides, the complexes tartrate makes with metals and iodic acid's undissociated form are left out; hydrogen's pairs with PbCl3- and PbCl4 2- are sodium's, a stand-in; the other new ions have no interaction parameters (Debye and Hückel's law alone), iodate has no diffusion coefficient, and the tartrates take no room",
-			"error": "Lead ions meeting sulfate, iodide or carbonate stay clear, where real ones give a precipitate at once; in hydrochloric acid lead chloride dissolves 28 % too much at 0.5 N, 1.5 times too much at 1 N, 2.5 times at 2 N, 4 times at 3 N and over 12 times at 5 N (von Ende 1901); in water at 95 °C 16 % too little (Lichty); cream of tartar at 80 °C 22 % too little (one old series)"
-		},
-		{
 			"id": "membrane_rigid",
 			"about": "model",
 			"touches": ["sides"],
@@ -1717,6 +1718,19 @@
 			],
 			"text": "(Stage 946) Glazed porcelain's total emittance at a burner's heat is a proxy: no porcelain row was read, so it takes Pyrex's fall (Lienhard v6 Table 10.1: 0.94 to 0.74 over 260 to 540 C), its own 0.92 held to 260 C, 0.72 at 540 C and beyond, as a glaze is a silicate glass",
 			"error": "Porcelain's own body and glaze differ from Pyrex; ceramics' emittances at 500 to 1000 C run from 0.3 (white refractory) to 0.85 (silica brick) in the same table, so a crucible's radiation at red heat may be some tens of per cent off, and its temperature a few tens of kelvin"
+		},
+		{
+			"id": "lead_and_tartrate_species",
+			"about": "model",
+			"touches": [
+				"species:lead_ion",
+				"species:iodate_ion",
+				"species:tartrate_ion",
+				"species:hydrogen_tartrate_ion",
+				"species:tartaric_acid_aq"
+			],
+			"text": "(Stage 827) Lead(II) in water is Pb2+, its four chloro complexes and PbOH+; lead's other salts and hydroxides, the complexes tartrate makes with metals and iodic acid's undissociated form are left out; hydrogen's pairs with PbCl3- and PbCl4 2- are sodium's, a stand-in; the other new ions have no interaction parameters (Debye and Hückel's law alone), iodate has no diffusion coefficient, and the tartrates take no room",
+			"error": "Lead ions meeting sulfate, iodide or carbonate stay clear, where real ones give a precipitate at once; in hydrochloric acid lead chloride dissolves 28 % too much at 0.5 N, 1.5 times too much at 1 N, 2.5 times at 2 N, 4 times at 3 N and over 12 times at 5 N (von Ende 1901); in water at 95 °C 16 % too little (Lichty); cream of tartar at 80 °C 22 % too little (one old series)"
 		}
 	]
 }

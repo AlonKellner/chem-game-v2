@@ -9,8 +9,8 @@
 		},
 		"alkaline_earths": {
 			"screen_s": 71.5,
-			"reading_s": 133.5,
-			"minutes": 3
+			"reading_s": 144.5,
+			"minutes": 4
 		},
 		"alum": {
 			"screen_s": 1748.2,
@@ -108,7 +108,7 @@
 			"minutes": 6
 		},
 		"copper_cycle": {
-			"screen_s": 99.6,
+			"screen_s": 100.6,
 			"reading_s": 245.5,
 			"minutes": 6
 		},
@@ -138,9 +138,9 @@
 			"minutes": 2
 		},
 		"dumas": {
-			"screen_s": 1541.7,
+			"screen_s": 1445.5,
 			"reading_s": 168.5,
-			"minutes": 29
+			"minutes": 27
 		},
 		"electroplating": {
 			"screen_s": 662.7,
@@ -278,7 +278,7 @@
 			"minutes": 11
 		},
 		"mixtures": {
-			"screen_s": 119.8,
+			"screen_s": 117.3,
 			"reading_s": 140.5,
 			"minutes": 4
 		},
@@ -403,9 +403,9 @@
 			"minutes": 10
 		},
 		"solubility": {
-			"screen_s": 6308.7,
+			"screen_s": 6806.2,
 			"reading_s": 381.5,
-			"minutes": 112
+			"minutes": 120
 		},
 		"solution_heat": {
 			"screen_s": 93.4,

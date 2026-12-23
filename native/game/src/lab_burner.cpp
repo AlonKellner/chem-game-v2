@@ -4,6 +4,7 @@
 // from what its burnt gas carries a kelvin: what stands over it takes a share 1 - exp(-UA / C) of that over its own
 // temperature, its light its radiant share of what it burns, its plume the rest, so the zone stands at its flame's
 // temperature whatever the step's length.
+#include "chem/builtin_ids.hpp"
 #include "chem/math.hpp"
 #include "lab/flame.hpp"
 #include "lab/flame_field.hpp"
