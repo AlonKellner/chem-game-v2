@@ -197,6 +197,10 @@
           "description": "at least this many records",
           "type": "integer"
         },
+        "recorded_of": {
+          "description": "(Stage 1027) only the records read of this item's sample: on the pan, in the well, or drawn from it",
+          "type": "string"
+        },
         "noted_count": {
           "description": "(Stage 56) at least this many numbers noted",
           "type": "integer"

@@ -117,6 +117,7 @@ struct Cond {
 	std::optional<double> noted_value;
 	std::optional<int> noted_count; // with `noted`: at least that many such numbers (Stage 56)
 	std::optional<int> recorded_count; // with `recorded`: at least that many entries of it (Stage 55)
+	std::optional<std::string> recorded_of; // with `recorded`: only the entries read of that item's sample (Stage 1027)
 	std::optional<std::string> goal; // that goal is met (§13.5)
 	std::optional<std::array<std::string, 2>> lead; // (Stage 140) a lead joins these two terminals (either way round)
 	std::optional<bool> goals_met; // every game goal is met (and there is one)

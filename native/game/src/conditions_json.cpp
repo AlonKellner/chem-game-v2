@@ -164,6 +164,10 @@ bool CondReader::cond(const json &j, Cond &c) {
 			} else {
 				(key == "logging" ? c.logging : c.recorded) = v.get<std::string>();
 			}
+		} else if (key == "recorded_of") { // (Stage 1027) the item whose sample was in the instrument
+			std::string id;
+			ok = item(v, "recorded_of", id);
+			c.recorded_of = id;
 		} else if (key == "noted") { // (Stage 55) a label written in the notebook
 			if (!v.is_string()) {
 				ok = fail("\"noted\" names a label written in the notebook");
@@ -359,6 +363,9 @@ bool CondReader::cond(const json &j, Cond &c) {
 		if (c.quantity->item.empty() && c.item.empty()) {
 			return fail("a quantity names no \"item\"");
 		}
+	}
+	if (c.recorded_of && !c.recorded) {
+		return fail("a condition's \"recorded_of\" names whose sample a \"recorded\" reading was of: it wants \"recorded\""); // (Stage 1027)
 	}
 	const bool per_item = c.place || c.on || c.under || c.drains_to || c.stands_in || c.submitted || c.slot || c.stirred || c.spinning || c.turning || c.shaken || c.cloudy || c.lit || c.caught_up || c.burst || c.valve_at_least || c.valve_at_most || c.collar_at_least || c.collar_at_most || c.above_c || c.below_c ||
 			c.liquid_above_ml || c.liquid_below_ml || !c.species.empty() || c.holds_only;

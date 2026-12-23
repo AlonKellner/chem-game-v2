@@ -1152,7 +1152,8 @@ bool holds(const Cond &c, const CondContext &x) {
 		}
 		int count = 0;
 		for (const NoteEntry &e : x.view.notebook) {
-			count += c.recorded && e.quantity.item == c.item && e.quantity.what == *c.recorded ? 1 : 0;
+			// (Stage 1027) of the named sample alone; an entry that says none (a save before the stage) is any's
+			count += c.recorded && e.quantity.item == c.item && e.quantity.what == *c.recorded && (!c.recorded_of || !e.of || *e.of == *c.recorded_of) ? 1 : 0;
 		}
 		written = written || count >= c.recorded_count.value_or(1);
 		if (!logged || !written) {

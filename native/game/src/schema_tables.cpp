@@ -1028,6 +1028,7 @@ const Object &condition() {
 			K("recorded", STRING).d("this quantity of it is recorded"),
 			K("noted", STRING).d("(Stage 55) a label written in the notebook"),
 			K("recorded_count", INTEGER).d("at least this many records"),
+			K("recorded_of", STRING).d("(Stage 1027) only the records read of this item's sample: on the pan, in the well, or drawn from it"),
 			K("noted_count", INTEGER).d("(Stage 56) at least this many numbers noted"),
 			K("noted_value", NUMBER).d("the number noted"),
 			K("submitted", BOOL).d("it is in the outbox"),
