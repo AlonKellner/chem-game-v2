@@ -1,3 +1,5 @@
+#include "lab/walls.hpp"
+#include "lab/glassware.hpp"
 // Controllers (GAME_SPEC §13.3, Stage 26): a controller senses a quantity and holds it at its target, by a
 // level its rigs follow; it tunes itself by trying what it controls on a copy of the lab.
 #include "lab/lab.hpp"
@@ -322,4 +324,17 @@ TEST_CASE("controller: its trial runs beside the lab, two of its seconds a step:
 	CHECK_FALSE(item(b->view(), "controller1").part.trying);
 	REQUIRE(b->advance(steps + 10, why));
 	CHECK_FALSE(item(b->view(), "controller1").part.tuned);
+}
+
+TEST_CASE("PROBE rings of the 250 mL conical flask") {
+	const lab::glass::Vessel *g = lab::glass::find("conical_flask", 250);
+	REQUIRE(g != nullptr);
+	double out = 0.0, in = 0.0;
+	const auto rings = lab::walls::rings_of(*g);
+	for (size_t k = 0; k < rings.size(); ++k) {
+		out += rings[k].outside_cm2;
+		in += rings[k].inside_cm2;
+		MESSAGE("PROBERING " << k << " from " << rings[k].from << " to " << rings[k].to << " outside " << rings[k].outside_cm2 << " inside " << rings[k].inside_cm2);
+	}
+	MESSAGE("PROBERING all outside " << out << " inside " << in << " rings " << rings.size());
 }
