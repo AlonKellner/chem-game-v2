@@ -189,6 +189,9 @@ auto Ui::Impl::drop(int index, float x, float y) -> void {
 auto Ui::Impl::press(float x, float y) -> void {
 	clearing = cleared = false; // (Stage 689)
 	about_of.clear(); // (Stage 246) any press lets the cabinet's description go; the right button on an entry shows one
+	if (chips_press(x, y)) {
+		return; // (Stage 738) a press on the hovered pair's chips, over everything: pinned, and theirs
+	}
 	if (framing >= 0 && frame_in_hand) {
 		drop_frame(framing, x, y); // a frame in hand (Stage 48): this press is where it goes
 		return;
@@ -387,7 +390,8 @@ auto Ui::Impl::press(float x, float y) -> void {
 			}
 			return;
 		}
-		if (cancel_button().has(x, y) || !PANEL.has(x, y)) {
+		if (cancel_button().has(x, y) || !chip_at(x, y)) { // (pinned: a press on none of them closes them, as before Stage 738's ring)
+			chips_shut = to; // (Stage 738: closed over it until the pointer leaves it)
 			panel = false; // still in hand
 		}
 		return;
