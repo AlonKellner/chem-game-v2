@@ -5,6 +5,7 @@
 - `docs/TDD_1033_CARD_VERBS.md`. No behaviour of the kernel or the lab moves.
 - 67 cards of 19 tutorials say pick up and click where they said drag, held by a test; magnesium oxide's burner, the
   copper cycle's magnesium and its acid rows, and the buffer's water are said right; the free lab has water in Supplies.
+- Henry's law, step 2, shows the syringe's temperature it waits for and says to click 60x.
 
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 

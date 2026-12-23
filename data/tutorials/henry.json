@@ -32,11 +32,11 @@
 		{
 			"part": "Lock and push",
 			"title": "Let them stand",
-			"text": "The carbon dioxide has just been put over its water: its plunger is moving out. Wait until it rests near 80 mL.",
+			"text": "The carbon dioxide has just been put over its water: its plunger is moving out. Click 60x on the clock. Wait until it rests near 80 mL and the syringe has warmed back to the room's 20 C: that takes some 40 minutes of the lab's time.",
 			"why": "20 mL of the scale is water: the gas over it is the reading less 19.5 mL (the half millilitre in the nozzle is under the scale). And some of the pressure is water's own vapour, 2.34 kPa at 20 C: take it off each reading to have the gas's pressure (Dalton).",
 			"checks": [
 				{
-					"text": "its plunger at rest near 80 mL, at the room's temperature",
+					"text": "its plunger at rest near 80 mL",
 					"when": {
 						"all": [
 							{
@@ -54,7 +54,14 @@
 								},
 								"compare": "below",
 								"value": 82
-							},
+							}
+						]
+					}
+				},
+				{
+					"text": "the syringe back at the room's temperature (19.8 to 20.2 C)",
+					"when": {
+						"all": [
 							{
 								"item": "co2",
 								"below_c": 20.2

@@ -9,7 +9,8 @@ An item is carried: a click picks it up, the next puts it down. No behaviour of 
 | 1 | "Drag" rewritten on the cards, and the rule's test | yes |
 | 2 | The other wording faults, water in the free lab | yes |
 | 3 | The titration's tap row in mL | no: lab code (below) |
-| 4 | Sign-off | |
+| 4 | henry, step 2: the syringe's temperature shown and said | yes |
+| 5 | Sign-off | |
 
 ## Faults
 
@@ -26,6 +27,11 @@ An item is carried: a click picks it up, the next puts it down. No behaviour of 
    water, in Supplies. A test holds the two equal but for the bottle and the note.
 5. **buffer.** Step 12 and the report said the water starts at pH 7; water open to the air reads near 6 (its carbon
    dioxide). The text now says so.
+
+6. **henry, step 2** passed after 41 min 55 s of lab time with nothing saying why: its one check also wants the
+   syringe at 19.8 to 20.2 C, which it warms back to slowly (19.51 C at 6 min), while the row showed the plunger's mL
+   alone. The check is now two rows with the same conditions, the second showing the temperature, and the card says to
+   click 60x and wait for the room's 20 C. No condition's value moves.
 
 ## Not fixed: the tap's check row says mL
 
