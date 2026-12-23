@@ -2142,6 +2142,62 @@ apart, this 0.79 r); the surfaces stand at one level within 1 µm (`LEVEL_WITHIN
 takes more than half a layer (`ACROSS_AT_MOST`); a stirred vessel's turbulence crosses at u = (ε w)^⅓ (Kolmogorov's
 scaling, its coefficient taken as 1).
 
+## Membranes (Stage 785)
+
+`data/walls.json` (`membranes`); GAME_SPEC §6 "A membrane". A membrane between a split vessel's sides passes water by its
+chemical potential at its permeability L_p (Kedem and Katchalsky 1961's J_v = L_p (ΔP − σΔΠ), written as an affinity) and
+what is dissolved through its slab (thickness times formation factor) at each solute's own D, the slab so setting the
+solution-diffusion model's salt permeability B = D / slab.
+
+**BW30.** DuPont FilmTec BW30-400, Product Data Sheet Form No. 45-D01505-en Rev. 4 (October 2020), read 2026-12-22 from
+https://cdn.shopify.com/s/files/1/0529/9529/3345/files/RO-FilmTec-BW30-400-PDS-45-D01505-en.pdf: a spiral-wound polyamide
+thin-film composite element, 400 ft² (37 m²) of active area, 10,500 gpd (40 m³/d) of permeate, salt rejection 99.5 %
+stabilised (99.0 % least), at 2,000 ppm NaCl, 225 psi (15.5 bar), 77 °F (25 °C), pH 8 and 15 % recovery.
+
+| Number | Value | How |
+|---|---|---|
+| water_permeability_lmh_bar | 3.34 L m⁻² h⁻¹ bar⁻¹ (9.28e-12 m s⁻¹ Pa⁻¹) | calibrated: 45.05 L m⁻² h⁻¹ over 15.5 bar less 1.25 × the feed's osmotic pressure (the table's own, 1.58 bar) |
+| formation_factor | 128,000 | calibrated: B = J (1 − R)/R = 6.29e-8 m/s; the slab D/B at the table's NaCl D (1.608e-9 m²/s) = 0.0256 m, over 0.2 µm |
+| thickness_um | 0.2 | estimated: a polyamide active layer's 0.1–0.2 µm (Okamoto and Lienhard 2019) |
+| holds_above_g, reflection | 0, 1 | design: solution-diffusion, every solute through the slab, its whole ΔΠ driving water |
+
+The factor 1.25 is the element's mean osmotic pressure over its feed's: its brine is concentrated by its 15 % recovery
+(2,353 ppm at its end) and polarised at the membrane's surface; Okamoto and Lienhard 2019 (J. Membr. Sci., "How RO membrane
+permeability and other performance factors affect process cost and energy use: a review") put the mean near 2 bar for
+this sheet's conditions. The gate (`test_membrane_lab.cpp`) holds the table's own osmotic pressure of the feed to 1.58 bar
+within 2 %, the flux to 45.05 L m⁻² h⁻¹ within 2 % and the rejection to 99.5 % within 0.05 %.
+
+**Not read.** Ginzburg and Katchalsky 1963 (J. Gen. Physiol. 47, 403: Visking and wet gel cellophane's L_p, σ and ω for
+urea, glucose and sucrose) is behind its publisher's paywall and PMC's browser check; Visking tubing waits for it.
+
+## Membranes (Stage 882)
+
+GAME_SPEC §6 "A membrane", its own solutes. `data/walls.json` `membranes.visking`, regenerated cellulose dialysis tubing.
+
+- **Ginzburg and Katchalsky** (measured): Ginzburg and Katchalsky 1963 (J. Gen. Physiol. 47, 403), as Katchalsky's review
+  "Thermodynamic treatment of membrane transport" gives them (Table 1, "Properties of membranes", p. 237, its footnote d;
+  read 2026-12-23 at https://d-nb.info/1377291448/34; the paper itself is behind PMC's browser check and its publisher's
+  subscription from here). Visking dialysis tubing: L_p 3.2 × 10⁻¹¹ cm³ dyne⁻¹ s⁻¹ (3.2 × 10⁻¹² m s⁻¹ Pa⁻¹, 1.15 L m⁻² h⁻¹
+  bar⁻¹); sucrose's ω 3.9 × 10⁻¹⁵ mol dyne⁻¹ s⁻¹ (3.9 × 10⁻¹⁰ mol m⁻² s⁻¹ Pa⁻¹, P_s = ωRT 9.67 × 10⁻⁷ m/s at 25 °C)
+  and σ 0.163. The same table's urea (20.8, 0.013) and glucose (7.2, 0.123) are not in the table's species. Its
+  temperature is not in the review's table: P_s is held at 25 °C's (§20). Held by the test "measured: Visking: its
+  water's flow and sucrose's are Ginzburg and Katchalsky's terms".
+- **Its slab** (calibrated): sucrose's D in the table (5.2 × 10⁻¹⁰ m²/s, Stage 558) over its P_s, 5.38 × 10⁻⁴ m, a
+  50 µm wall (estimated: a dialysis tubing's wet wall 20 to 50 µm, Cuprophan's 20.7 µm in Sakai et al. 1987, J. Chem.
+  Eng. Japan 20, 351; Visking's own not read) at a formation factor of 10.8. A solute it does not list (a salt) crosses
+  at its D over it, and drives the water at urea's σ, 0.013 (estimated: the smallest measured; a salt's own on cellulose
+  not read).
+- **What it holds** (design): a cut-off of 12,000 g/mol, the order dialysis tubing's makers state (not read); starch's
+  chains held whole (σ 1), the table's starch a segment of one.
+
+## The thistle funnel (Stage 900)
+
+GAME_SPEC §6 "A membrane between two vessels". `data/glassware.json` `thistle_funnel`: a bell 40 mm across and 35 mm
+tall, open at its foot, under a stem 6 mm across, 300 mm long in all (25 mL). **Design**: a school osmometer's typical
+sizes, not read from a maker's catalogue (`data/sources.json` says so); nothing measured is gated on them. The bench
+`data/benches/osmosis.json` (design): about 20 mL of about 1 mol/kg sucrose behind Visking (Stage 882's terms), stood
+10 mm over a 250 mL beaker's floor in 200 g of water.
+
 ## A long bubble's rise in a tube (Stage 98)
 
 How fast the lighter passes the heavier within a bore (GAME_SPEC §6, Tubes): `data/flow.json`, `viana`,
@@ -2569,6 +2625,25 @@ own, nought at 1.36; g_B past 1.3 is the line's, and no Bunsen stream comes near
 **Design:** a barrel of 100 mm from jet to mouth; 3.66, a laminar stream's Nusselt number in a tube of one temperature.
 
 **Gated:** `measured: a natural gas flame strikes back and blows off at Vozone's gradients`.
+
+## A drop's plume (Stage 716)
+
+`data/drop_plume.json`; the solver in `native/game/src/drop_plume_solve.cpp` (run at build time by `chem_plumegen`,
+`native/datagen/plumegen.cpp`); gates in `native/tests/game/test_drop_plume.cpp`; `docs/TDD_716_STREAK.md` §5. What
+lands in a liquid is solved, not drawn: about its axis, a drop sinking as the vortex ring its landing makes, its
+liquid a share weighing by its density's excess. Its runs are design (`drop_plume.json`'s `solve` and its three
+lists); two numbers are measured.
+
+**Water's viscosity (measured).** 1.0e-6 m^2/s near 20 C: the IAPWS formulation's 1.002 mPa s over 998 kg/m^3. The
+gate holds it to the kernel's own water at 293.15 K.
+
+**A drop's ring starts at a sixth of its landing speed (measured).** Peck and Sigurdson 1995 (Exp. Fluids 18:351,
+doi:10.1007/BF00211391): a 2.6 mm water drop landing at Weber numbers 23.2 and 16.6 (0.80 and 0.68 m/s) makes a vortex
+ring of Re_D 320 to 390, some 0.12 to 0.15 m/s: 0.15 to 0.22 of its landing speed; 0.17 is taken. Saylor and
+Grizzard 2004 (Exp. Fluids 36:783, doi:10.1007/s00348-003-0760-4) see rings past 100 mm/s from 3.6 mm drops falling 4.8
+to 46 mm, their speed oscillating with the drop's shape as it lands (declared: one share). A ring forms below a
+Weber number U (rho D / sigma)^1/2 of about 8 (Hsiao, Lichter and Quintero 1988, Phys. Fluids 31:3560): every
+burette's and pipette's drop. The gate holds the share to Peck and Sigurdson's range.
 
 ## A flame's fields (Stage 313)
 
@@ -3121,11 +3196,52 @@ lies between the two. Its use: the mantle's, the soot's and the inner cone's lig
 `flame: no flame lives within a cold floor's quench layer: its mantle's light at the floor is a small part of its
 brightest row's`.
 
-**The floor ladder (design).** A floored domain 16 bore radii wide (`field/floor_across`: what spreads along the floor
-leaves at its side), and the shares of each Bunsen rung's free box's height it is solved again at
-(`field/bunsen/floors`: 0.85, 0.65, 0.45, 0.25; a gauze 5.5 cm over the Bunsen's top lies at 0.65 to 0.75 of its
-open flame's box, past its lazy flame's). Held by `flame: a sweep of the gap from past its flame to a fifth of it, and
-of the valve under a floor, in small steps, is a smooth change of each channel's light`.
+**The floor ladder (design; retired, Stage 648).** A floored domain 16 bore radii wide (`field/floor_across`: what
+spreads along the floor leaves at its side), each Bunsen rung solved again at shares of its free box's height (0.85,
+0.65, 0.45, 0.25). Retired by Stage 648: nothing on the bench stood at another gap than the tripod's ("What a flame
+meets on the bench (Stage 648)").
+
+## What a flame meets on the bench (Stage 648)
+
+GAME_SPEC §12.5, "What a flame meets". Read 2026-12-21.
+
+**The bench's gap (design).** A vessel over a burner stands on a tripod's gauze, the burner drawn 64 px under its
+bottom (its mouth there) and a spirit burner's wick 4 px under its top, at 11.75 px a centimetre: 54.45 mm over a gas
+burner's mouth, 51.05 mm over a spirit burner's wick, to the screen's 20th of a millimetre
+(`field/{bunsen,cartridge,meker,spirit,spirit_methanol,spirit_isopropanol}/bench_gap_mm`). A laboratory sets a gauze
+some 5 to 8 cm over a Bunsen's top. Held by `flame: a vessel set over each burner on the bench stands at its kind's bench
+gap, and the flame under it is the one solved there`.
+
+**What stands there (design).** On the gauze, whatever the vessel, a 250 mL beaker's bottom, 70 mm across (ISO 3819,
+`glassware.json`); in the pipeclay triangle the crucible's base, 30 mm across (`glassware.json`'s CoorsTek 66136)
+(`field/bench/gauze/bottom_mm`, `field/bench/crucible/bottom_mm`). The solver's domain under it is open at its top 60 mm
+over the bottom (`field/bench/above_mm`; at least `over`, 6 bore radii; at most its free box's top), and a crucible's 8
+bore radii past its side (`field/bench/side`). Held by `flame: what stands over a burner on the bench is a 250 mL beaker's
+bottom on its gauze and the crucible's base, as the glassware's own` and `flame: under what stands over it on the bench a
+flame spreads under its bottom, curls up a crucible's sides and is held under a gauze beside a beaker`. How far a free
+flame's tip passes the gap before it takes all of what is solved there (`field/bench/tip_mm`, 10 mm, design) is by
+measure: `docs/TDD_648_WHAT_A_FLAME_MEETS.md`, "The ease".
+
+**A laboratory wire gauze (measured).** Plain iron wire gauze for laboratory heating, "24 SWG/10 Mesh", 4, 5 and 6 inch
+squares (United Scientific's, as Fisher Scientific lists it, product S12870, read through a search's summary
+2026-12-21: its page refuses automated readers): a pitch of 2.54 mm and a wire of 0.022 in, 0.559 mm (the standard wire
+gauge's table) (`field/bench/wire_gauze/{mesh_mm,wire_mm}`).
+
+**A woven screen's pressure loss (measured).** F. Azizi, "On the pressure drop of fluids through woven screen meshes",
+Chemical Engineering Science 207 (2019) 464-478 (the author's university repository,
+https://scholarworks.aub.edu.lb/items/b508e6d1-1a9e-45f7-9699-6f86ba12b855, read 2026-12-21), eq. 1-5 and 12: a single
+screen takes K = Δp / (½ ρ U0²) = G2(a) F2(Re), G2 = (1 − a²) / a², a = ((M − b) / M)² its open area seen straight on (M
+its pitch, b its wire), F2 = 10.76 Re^−0.8213 + 0.4537, Re = ρ U0 b / μ at the speed coming to it (U0, not the speed
+through its openings), fitted to 957 points of 60 screens (open areas 0.21 to 0.84, Re 2 to 14,000; most within 30 %),
+among them Schubauer et al.'s (NACA TN 2001, 1950) and Pinker and Herbert's (1967) (`field/bench/wire_gauze/law`: A, P,
+B). The other forms it lists at slow flow lie near it: Groth and Johansson's 0.4 + 8.4 Re^−0.8 within 30 % of it from Re 2
+to 50, Wakeland and Keolian's 0.4 + 11.5 / Re within 30 % at a flame's own (Re 2 to 6) and some 40 % under it at Re 20
+to 50; Kurian and Fransson's, twice it at Re 3. A flame's gas
+through a laboratory gauze at 1 m/s (ν 2 × 10⁻⁴ m²/s, Re 2.8): K 8.65. Under Re 2 (gas slower than some 0.7 m/s) it
+is the fit carried past its data, its 1/Re term keeping it a viscous loss. Confidence: medium (the fit's 30 %; a gauze's
+wire kinked by its weave as the paper's were). Held by `measured: a wire gauze takes the pressure Azizi's fit gives, at
+its data's ends and a laboratory gauze's flow`.
+
 ## A liquid's end in glass (Stage 100)
 
 GAME_SPEC §6, Tubes ("A liquid's end pulls"). Read 2026-11-30.
@@ -5432,6 +5548,22 @@ NSRDS-NBS 36, a US government work, nvlpubs.nist.gov, SDS's table, p. 61 of the 
   this balance at all, at ionic strengths to 60 mM.
 
 
+## Magnesium oxide in acid (Stage 786)
+
+MgO(s) + 2 H+ -> Mg2+ + H2O at the oxide's surface, in series with the acid's transport to it (GAME_SPEC §7 Surface
+law), as copper oxide's (Majima's, above). Read 2026-12-22, from secondary sources only (low confidence).
+
+| Quantity | Value | Source | Class |
+|---|---|---|---|
+| Rate per area | 1.2e-4 mol/(m² s) at pH 1, 30 °C | Segall, Smart and Turner 1978, J. Chem. Soc. Faraday Trans. 1 74, 2907, as Fedoročková and Raschman 2006 (Chem. Listy 100, 337) tabulate it, Table I; 5e-4 below pH 1 | measured |
+| Order in H⁺ | 0.5 | the same table: 0.47-0.49 for MgO in HCl or HNO₃; Raschman and Fedoročková 2008 (Chem. Eng. Sci. 63, 576): 0.4-0.7 | measured |
+| Activation energy | 57 kJ/mol | Bugajski and Gamsjäger 1986 (Monatsh. Chem. 117, 763), in HCl, as Aguilar-Pozo et al. 2024 (Sep. Purif. Technol. 353, 128406) cite it | measured |
+| Prefactor | 2.5145e6 mol/(m² s) per (mol/kg)^0.5 | the law at 0.1 mol/kg H⁺ and 303.15 K set to the rate above | calibrated |
+
+Its heat is the tables' (Mg²⁺, water and MgO's enthalpies of formation: some −151 kJ/mol). In plain water the oxide's
+own hydroxide holds the hydrogen ions down, and it barely goes (Stage 786's test). Dead-burned MgO's negative order in
+strong acid (Raschman and Fedoročková 2004, 2006) is a sintered periclase's, not a lab's powder: left out.
+
 ## Sand (Stage 727)
 
 Sand, as a lab's washed white sand: pure alpha-quartz (SiO2, solid, its form "quartz"; the glass wall stays its own
@@ -5569,4 +5701,6 @@ flame's own roar, a small share of its heat release radiated, its gas's hiss and
 shape to the one Bunsen recording found, "Bunsen burner" (eduardvlog, CC BY-NC 4.0, freesound.org 766176; analysed
 only, never shipped or committed): 250 Hz on top, 500 Hz 5 dB, 1 kHz 11 dB, 2–8 kHz 13 to 15 dB under. Its share 5e-10
 (a 1 kW flame 52 dB SPL at 0.5 m), its peak 18 m/s over its flame's height, its pops and its hiss by ear for the user
-(docs/TDD_769_BUNSEN_HEARD.md).
+(docs/TDD_769_BUNSEN_HEARD.md). (Stage 842) Another gas burner, or the Bunsen turned down, is scaled from it by Smith and
+Kilham's law (J. Acoust. Soc. Am. 35 (5), May 1963: a premixed flame's power rho U^4 D^2 / c (S_L / U)^2, its peak at a
+constant Strouhal number f D / S_L), the reference the lab's Bunsen wide open, 950.6 W (docs/TDD_842_BURNERS_ROAR.md).

@@ -3,3 +3,4 @@
 # An id a line, its first word; after it, "#" and the branch that moved it. ctest shares_drift holds these to D34 alone.
 bell_jar  # moved on stage-692
 freezing_point  # moved on stage-675
+heating_curve  # moved on stage-648

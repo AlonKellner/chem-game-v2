@@ -238,6 +238,16 @@ flame-share: core-config
 	$(SLOT) --slots 2 --kind build --name flamegen --build $(BUILD_CORE) --targets chem_flamegen -- \
 		$(CMAKE) --build $(BUILD_CORE) -j 2 --target chem_flamegen
 	@python3 -I tools/flame_fields.py share
+# (Stage 716) a drop's plumes' runs the same way (tools/flame_fields.py --kind plume): solved on the runners, a run a
+# shard, kept here and shared
+plume-fields: core-config
+	$(SLOT) --slots 2 --kind build --name plumegen --build $(BUILD_CORE) --targets chem_plumegen -- \
+		$(CMAKE) --build $(BUILD_CORE) -j 2 --target chem_plumegen
+	@python3 -I tools/flame_fields.py --kind plume $(if $(filter 0,$(WAIT)),--no-wait,)
+plume-share: core-config
+	$(SLOT) --slots 2 --kind build --name plumegen --build $(BUILD_CORE) --targets chem_plumegen -- \
+		$(CMAKE) --build $(BUILD_CORE) -j 2 --target chem_plumegen
+	@python3 -I tools/flame_fields.py --kind plume share
 remote-wait:
 	@python3 -I tools/remote.py wait $(RUN)
 # (Stage 210) every local run's wait and length by kind (HOURS, 24): those over LOCAL_MOST_S, the 90th percentile
@@ -837,9 +847,14 @@ smooth-record:
 # (Stage 299) pace's parts of bench/verify/parts.json's experiments, each played from its points side by side and
 # recorded in data/pace.json (after make verify-record: a record made again makes its points again)
 comma := ,
+# (Stage 940; the user's re-cut rule, inbox q529) RECUT=1 ONLY='ids' WHY='the user's words': a re-cut's part ceilings
+# made again, each held to main's build played on this tree's cut (25 %), WHY written beside them; the whole judges it
 pace-parts: core
-	@$(SLOT) --slots 4 --kind test --name pace-parts --hint "it writes a record, the Mac's: LOCAL=only REASON='records' (Stage 263: no macOS runs on CI)" -- \
-		python3 -I tools/check_pace.py --make-parts $(BUILD_CORE)/chem_tool $(ONLY) $(subst $(comma), ,$(ID))
+	@$(if $(filter 1,$(RECUT)),{ [ -n "$(ONLY)$(ID)" ] && [ -n "$(WHY)" ] || { echo "make pace-parts RECUT=1: ONLY='ids' and WHY='the user's words' both" >&2; exit 2; }; } \
+		&& beside="$$(python3 -I tools/train.py main-parts $(ONLY) $(subst $(comma), ,$(ID)))" && [ -n "$$beside" ] &&) \
+	$(SLOT) --slots 4 --kind test --name pace-parts --hint "it writes a record, the Mac's: LOCAL=only REASON='records' (Stage 263: no macOS runs on CI)" -- \
+		python3 -I tools/check_pace.py --make-parts $(BUILD_CORE)/chem_tool $(ONLY) $(subst $(comma), ,$(ID)) \
+		$(if $(filter 1,$(RECUT)),--recut "$$beside" --why $(call text,WHY))
 # (Stage 676, docs/TDD_676_PACE_IN_INSTRUCTIONS.md) an experiment's cost in instructions (data/pace.json, work_all and
 # work_most; macOS counts them, the same within 0.3 % under any load). pace-hold: every short experiment's held to its
 # ceiling, about a minute (ONLY='a b': those). pace-work: the ceilings written, a lower one as it is, a dearer one only
