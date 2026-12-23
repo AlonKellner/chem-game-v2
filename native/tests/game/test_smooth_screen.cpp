@@ -1585,3 +1585,17 @@ TEST_CASE("smooth: a solid tipped in at once rises from the vessel's floor over 
 		CHECK(most < 0.3 * all);
 	}
 }
+
+// (Stage 837) a precipitate a pour makes is too little to raise the level and clouds the whole tube: it comes in with the
+// pour, over the same third of a second (alkaline_earths' nine tubes: each clouded in one frame, its liquid still rising)
+TEST_CASE("smooth: a precipitate made by a pour clouds its tube over a third of a second, not in a frame (Stage 837)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [28, 15], "seed": 1, "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "tube", "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 25, "at": [10, 9], "contents": {"water": {"g": 2}, "barium_chloride_aq": {"mol": 0.0002}}},
+		{"id": "sulfate", "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 25, "at": [18, 9], "contents": {"water": {"g": 2}, "sodium_sulfate_aq": {"mol": 0.0002}}}]})", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const auto [most, all] = frames_move(*ui, "tube", [&] { REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "sulfate", "to": "tube", "all": true})", why), why); }, 40);
+	MESSAGE("a tube clouded by a pour: " << all << " samples about it moved in all, at most " << most << " in a frame");
+	CHECK(all > 20);
+	CHECK(most < 0.3 * all);
+}
