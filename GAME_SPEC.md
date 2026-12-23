@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.920.8 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.949.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1986,7 +1986,9 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   square metre of the solid's surface, in moles of the reaction (Stage 23):
   - **at the surface**, `s = k(T) · m_driver^q · f(A)`, with `k` in mol/m²/s and `q` the driver's
     order (`"driver_order"`, 1 unless the data says otherwise: ½ for copper oxide in sulfuric
-    acid);
+    acid, and for magnesium oxide in hydrochloric acid (Stage 786, `docs/TDD_786_MGO_IN_ACID.md`: Segall, Smart and
+    Turner's 1.2e-4 mol/m²/s at pH 1 and 30 °C, 57 kJ/mol; in water, its hydrogen ions a ten-millionth, it barely
+    goes));
   - **by transport** through the liquid, to the surface or away from it,
     `t = (Sh · D / d) · |C − C_eq| / ν`: `D` the carried species' diffusion coefficient, `d` the
     particles' diameter, `C` its concentration (mol per m³ of the solvent), `ν` its coefficient
@@ -3167,6 +3169,16 @@ ions, no state of its own: `κ = Σ c_i λ_i` over its ions, `c_i` per litre of 
 **Status:**
 - Stage 6: ideal-dilute solutions and additive volumes.
 - Stage 19: electrolytes, and dissolved volumes. Signed off by the user on 2026-11-19.
+
+**A neutral solute** *(Stage 850; `docs/TDD_850_NEUTRAL_SOLUTE.md`; T-Y1-3, the inbox's q348)*. A solute of no charge adds
+`λ_nn m² + μ_nnn m³` to `G_ex / (w R T)` (Pitzer's terms of a neutral with itself), so `ln γ = 2 λ m + 3 μ m²` and
+`φ − 1 = λ m + 2 μ m²`.
+- `data/solutions.json`'s `mixing.neutral`: sucrose's, λ 0.1182 kg/mol and μ −0.00286 kg²/mol², fitted to water's
+  activity over its solutions at 25 °C to 5.4 mol/kg and held to three sets it was not fitted to (`docs/DATA_SOURCES.md`,
+  "A neutral solute"). Every other neutral solute mixes ideally (γ 1), as before.
+- Its own model (`chem::excess::neutral`, the last asked): the derivatives of one function give its ln γ and the water's
+  share, so Gibbs and Duhem hold, and an osmotic pressure across a membrane is the water's.
+- None with ions (λ_nc, λ_na), none with temperature (§20). The knob S1 (`activity.electrolyte`) off leaves it out.
 
 **One excess, its models** (Stage 552; `docs/TDD_552_ACTIVITY_MODELS.md`; T-FND-6, R-PACK-3). How a mixture departs from
 an ideal one is the sum of its models, each one excess Gibbs energy: Pitzer's for electrolytes, Born's for salts in
@@ -5230,6 +5242,16 @@ of every ray through its area, and its colour is their average (a box filter).
       layer taken whole, is as it is at once. Liquid that freezes or melts where it is neither came nor went. A command
       that runs no step (the clock standing for a gesture, a pipette drawn up) is noted as it is seen. The lab's
       liquid is the lab's at once; only the drawing eases, each lab's of a pair (§13.20) by its own flows.
+      (Stage 720, `SM1`; `docs/TDD_720_A_TIP_FALLS.md`) A heap tipped out (`tip`, which the lab moves whole) leaves its
+      vessel and lands in the other over 0.4 s of the screen's clock (`TIP_S`, a smoothstep), each solid species by
+      what it lost or gained, what it holds up and what lies in strata as much less; a heap from or to nothing by the
+      cube of the ease, so that its height (as its volume's cube root) falls or rises as the ease does. Its grains are
+      seen falling over the mouth of the vessel gaining it, a powder's stream (Stage 475) of what it lost, all left by
+      the time the last can land. What dissolves, settles out, freezes or melts where it is neither came nor went;
+      a heap is a tip's only where another vessel lost or gained the same solid at that moment (a precipitate stays as
+      the lab has it). A reaction's gas comes as its heap arrives (its share of the gas the lab's solids drawn are of
+      it). A vessel a tip empties draws what goes as it lay: its grains (one at least while any is left), its strata and
+      packing, the liquid in its pores and its wetting of the glass, less what has gone.
       (Stage 764, `SM1`; the user, 2026-12-22: "never by mistake"; `docs/TDD_764_EVERYTHING_ARRIVES.md`) The same for all
       else a vessel gains or loses at once: its solids (a heap tipped in rises from its floor, one taken out sinks to it,
       every amount of them together: its strata, slabs, held sizes and species, its level with them); all its liquid
@@ -9759,6 +9781,9 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
 - **Glass that cracks** (Stage 894, `docs/TDD_894_GLASS_CRACKING_HEARD.md`): as a vessel cracks, a click and its wall
   struck where it cracked, by a burst's blow as the root of its crack's share of its wall; its crack's ticks over the
   screen's 0.3 s as it grows.
+- **Every gas burner by its jet** (Stage 842, `docs/TDD_842_BURNERS_ROAR.md`): a gas burner roars as the Bunsen heard
+  wide open, scaled by Smith and Kilham's law (rho U^2 D^2 S_L^2 a port, a grid's holes heard apart), its peak a
+  grid's by their Strouhal number; turned down, softer as its flow's square; a Meker's laminar holes softer and higher.
 - **Pouring** (Stage 725, `docs/TDD_725_POURING_HEARD.md`): a stream landing in a vessel's liquid takes air down by
   a plunging jet's law (its flow, its speed at the surface: the speed it left at and its fall from 1 cm over the
   receiver's brim down to its liquid, and that fall over the stream's width), none under a poured stream's inception
@@ -10318,6 +10343,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | Activity coefficients change with temperature to second order about 25 °C, fitted from 0 to 100 °C; pairs with no source keep their 25 °C values; CuSO₄(aq)'s `Hf`, `S°` and `Cp` are fitted to its solubility | NaCl's ln γ± is within 0.012 (1 % in γ±) of PHREEQC's pitzer.dat from 0 to 100 °C up to 6 mol/kg. The heat of dilution's own heat capacity is constant at a composition. Past an ionic strength of 10 the temperature terms are the edge's. Some twenty pairs (NiSO₄, ZnSO₄, (NH₄)₂SO₄, the acetates, most phosphates, the ammines) have no temperature source. CuSO₄'s solubility is within 3 % of the handbook from 0 to 100 °C in water alone (rms 1.9 %) |
 | The activity coefficients are extrapolated beyond their data: CuSO₄'s to 1.4 mol/kg, the acid's to 5 | In a solution boiled down past them only the trend is right; the lower hydrates crystallise there. CuSO₄'s C^φ is left out so that the water's activity falls at every strength |
 | Between the acid's and the salt's ions one term alone, copper's with the bisulfate (Stage 63: its β0 calibrated to one old measurement; no θ or ψ) | The acid lowers the salt's solubility to 0.54 of it at 15 °C with 1 mol/kg of acid, as that measurement (Holler and Peffer, on an unclear basis); elsewhere the trend only |
+| A neutral solute's activity by its own Pitzer terms alone (Stage 850): sucrose's lambda and mu at 25 °C at every temperature, no term with ions (lambda_nc, lambda_na), so in a salt solution it and the salt are each their own; every other neutral solute ideal (gamma 1) | Sucrose's water activity within 0.0021 of three sets to 2.35 mol/kg at 25 °C (DATA_SOURCES, A neutral solute); off at other temperatures by its heat of dilution (not read); in salt water off by the salting-out its lambda_nc would give (not read) |
 | Sulfuric acid by Pitzer, Roy and Silvester with its bisulfate at PHREEQC's constant (Stage 63); no vapour of its own | Its stoichiometric activity within 1.1% of Staples to 3 mol/kg, 3.2% at 5; its osmotic coefficient within 2% to 5 (Stage 129: at 25 °C). (Stage 64: its heat capacity NBS's at infinite dilution, −293.8 J/K mol, no longer the pure liquid's; water's ionisation −223.8, pKw from the tables 12.31 at 100 °C against IAPWS's 12.25, its heat capacity held constant) |
 | Metals and precipitates (Stage 76): a precipitate forms and dissolves at once (a fast equilibrium), as one form (the fresh precipitate's, not its aged one), its grains of one size; no complex (zincate and aluminate in a strong base, silver's and copper's with ammonia: step E's next stage); silver chloride does not grey in light; FeOH²⁺'s absorption past 390 nm its band's tail, not measured; iron(III) hydroxide's heat capacity Kopp's; the activity model's pairs 25 °C's | Calcite's and gypsum's solubility products within 0.08 of wateq4f's to 50 °C, 0.16 at 80; saturated calcium hydroxide 0.07 low in pH at 50 °C; zinc and aluminium hydroxides do not redissolve in excess base |
 | Conductivity (Stage 65): one ion size for every ion; the per-ion Onsager form exact only for a 1:1 electrolyte's pair; no ion association; no viscosity of the solution itself; Walden's exponent one for all ions but H⁺, from KCl and HCl (OH⁻ and the rest assumed as K⁺ and Cl⁻); a meter reads at the solution's temperature, uncompensated | Within 0.5 % of the measured to 0.1 mol/L; past it HCl reads high (2.5 % at 0.5 mol/L, 8 % at 1) and 1 M KCl low (1.5 % at 25 °C, 6 % at 0 °C); a doubly charged ion's conductivity is less exact |
@@ -10429,5 +10455,6 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 572) Starch is its amylose alone, a segment of 8 glucose units holding one I2 by Khan's constants: its amylopectin (some 78 % of potato starch, red-violet with iodine and some twenty times less avid) is left out; it holds I2 whether iodide is there or not (really triiodide, more firmly) and lets it go at once; dried out it stays as it was dissolved; it does not diffuse | A strong iodine solution's starch gives up its iodine to thiosulfate at once, where a lab's does so slowly (so starch is put in near the end point); a starch solution's blue a little bluer than a whole starch's (its peak 620 nm, potato starch's 571) |
 | (Stage 605) A soap between two liquids: micelles are only where the laws put them, past the critical micelle concentration, holding nothing and scattering nothing; what the boundary adsorbs takes nothing from the water; its tension is Szyszkowski's at once, never under 0.1 mN/m; a film's charge is held fixed as two drops near (DLVO's weak overlap, no hydration nor steric force), its zeta potential the surface's own; the cream holds by one length, L = 0.4986 um, calibrated to one measured pressure; one soap a column, the first its water holds; the Krafft point is not modelled | A tube's cream holds or breaks at a pressing within a factor of about two of a real one's (the measured span is 0.1 to 0.4 Pa m); a soap below its Krafft point (about 16 C) still lowers the tension; drops in a very dilute soap stay apart a little longer than real ones, which take what their boundary adsorbs from it |
 | (Stage 605) Sodium dodecyl sulfate's data: its ion's enthalpy of formation is dodecanol's and the hydrogen sulfate ion's, less water's, and its entropy is set by its measured solubility at 20 C; the solid's heat capacity and entropy are estimates; it dissolves and crystallises at the soluble salts' surface rates | Its heat of solution is about nought, and its solubility follows the right one at 20 C only: hot or cold it may be some tens of per cent off; it dissolves at a common salt's pace |
+| (Stage 786) Magnesium oxide dissolves in acid at one powder's rate per area: Segall, Smart and Turner's at pH 1 and 30 C, half order in the hydrogen ions, 57 kJ/mol, read second-hand; the grains' area is geometric, from the table's 10 um | Real MgO's rate depends on how it was burned: light-burned powder has tens of m2/g and goes in a minute or two, dead-burned periclase is slower by orders and its order in strong acid falls below nought (Raschman and Fedorockova); its slow hydration to Mg(OH)2 in water goes only by the acid's path here |
 | (Stage 727) Sand is pure quartz, and inert: no reaction is listed for it, in water, acids or bases at a bench's temperatures | Real quartz dissolves a little in water (some 6 mg/kg as silicic acid at 25 C, more hot) and slowly in hot strong bases; real sand often carries an iron oxide coat (its yellow) and other minerals |
 | (Stage 785) A membrane between a split vessel's sides is rigid and flat down the vessel's middle: it neither stretches nor bulges under the head across it; one reflection coefficient for every solute that crosses it but those it lists (Stage 882: each its own, its permeability held at 25 C's), every unlisted solute through its one slab at its own D; no unstirred layers beside it (concentration polarisation) but what the sides' own layers hold | A real membrane under some tens of centimetres of head bulges a little (a dialysis bag swells markedly); each solute's sigma is its own (Ginzburg and Katchalsky's for urea, glucose and sucrose differ); the unstirred layers either side slow a real osmometer's rate by some tens of per cent (polarisation: the BW30's calibration carries its element's mean) |

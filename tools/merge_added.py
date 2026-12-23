@@ -15,9 +15,13 @@ import sys
 import tempfile
 
 START, BASE, MID, END = "<<<<<<< ", "||||||| ", "=======", ">>>>>>> "
+# (Stage 947) the documents written from the data (tools/credits.py, tools/simplifications.py): both sides' added rows
+# theirs first, as merge_tables.py puts theirs' additions to the data first, so the merge is what the merged data writes
+# (by the path: a copy of this driver from before it merges them ours first, and its drift test says so)
+WRITTEN = ("data/CREDITS.md", "GAME_SPEC.md")
 
 
-def resolve(text):
+def resolve(text, theirs_first=False):
     """git merge-file --diff3's output with every both-added hunk resolved: (text, conflicts left)."""
     out, left = [], 0
     lines = text.splitlines(keepends=True)
@@ -43,7 +47,8 @@ def resolve(text):
         end = lines[i] if i < len(lines) else END + "\n"
         i += 1
         if not base:
-            out += ours + [l for l in theirs if l not in ours]
+            first, then = (theirs, ours) if theirs_first else (ours, theirs)
+            out += first + [l for l in then if l not in first]
         else:
             left += 1
             out += [start] + ours + [marks.get("base", BASE + "base\n")] + base + [marks.get("mid", MID + "\n")] + theirs + [end]
@@ -56,7 +61,7 @@ def merge(base, ours, theirs, path):
     if r.returncode < 0 or r.returncode > 127:
         print(f"merge_added: git merge-file failed on {path}", file=sys.stderr)
         return 2
-    text, left = resolve(r.stdout)
+    text, left = resolve(r.stdout, path in WRITTEN)
     with open(ours, "w") as f:
         f.write(text)
     if left:
@@ -86,6 +91,10 @@ def self_test():
         assert merge(b, o, t, "doc") == 1
         got = open(o).read()
         assert re.search(r"<<<<<<< ours\n- two \(ours\)\n\|\|\|\|\|\|\| base\n- two\n=======\n- two \(theirs\)\n>>>>>>> theirs\n", got), got
+        # (Stage 947) a document written from the data: theirs' rows first, as the data's merge puts them
+        b, o, t = files(base, ours, theirs)
+        assert merge(b, o, t, "data/CREDITS.md") == 0
+        assert open(o).read() == "# A\n- one\n- two\n- theirs added\n- ours added\n\n# B\n- three\n- theirs at B\n"
         # one side's edit, the other's addition elsewhere: git's own merge
         b, o, t = files(base, base.replace("- one", "- one!"), base + "- end\n")
         assert merge(b, o, t, "doc") == 0 and open(o).read() == base.replace("- one", "- one!") + "- end\n"
