@@ -81,6 +81,7 @@ STALL_S = 2 * HOUR
 CONDUCTOR_S = 15 * MIN
 ALARM_OPEN_S = 30 * MIN
 REFUSED_MOST = 100
+COMES_BACK = ("held_in_queue",)  # (Stage 954) kinds whose mark goes and comes with the conductor's own rounds
 LOCAL_HUNG_S = 30 * MIN
 OVERRUN_S = 15 * MIN          # (Stage 943) past its estimate by so much, and
 OVERRUN_X = 5                 # so many times it
@@ -484,7 +485,8 @@ def merge(led, found, read, now):
 			found = {**found, f"source_unread:{s}": error("source_unread", since, f"the ledger's {s} not read: {read[s]}")}
 	op, closed = led.setdefault("open", {}), []
 	for k, e in found.items():
-		h = op.setdefault(k, {"seen": now, "state": "new"})
+		was = led.get("was", {}).pop(k, None)  # (Stage 954) held again, in the same words, within the wait it was acknowledged for
+		h = op.setdefault(k, was if was and was["what"] == e["what"] and now < was.get("wait_until", 0) else {"seen": now, "state": "new"})
 		owner = h["owner"] if h.get("owner_said") or (e["owner"] == "?" and h.get("owner")) else e["owner"]
 		h.update(kind=e["kind"], at=min(e["at"], h.get("at", e["at"])), what=e["what"], url=e["url"], owner=owner, gone=0)
 		h["causes"] = e.get("causes", [])
@@ -499,7 +501,10 @@ def merge(led, found, read, now):
 			continue
 		h["gone"] = h.get("gone", 0) + 1
 		if h["gone"] >= GONE_READS:
+			if h["kind"] in COMES_BACK and now < h.get("wait_until", 0):
+				led.setdefault("was", {})[k] = h
 			closed.append(dict(op.pop(k), key=k, fixed=now))
+	led["was"] = {k: h for k, h in led.get("was", {}).items() if now < h.get("wait_until", 0)}
 	led["unread"], led["read_at"] = unread, now
 	return closed
 
@@ -839,6 +844,17 @@ def self_test():
 	k = reported(led, "main: alum's parts", "Watch", False, now)
 	led["open"][k].update(state="acked", owner="Mishap")
 	assert reported(led, "main: alum's parts", "Watch", True, now + 5) == k and len(led["open"]) == 1
+	# (Stage 954) a branch held, acknowledged, its mark gone for a round and back: still acknowledged; held on another stage, or
+	# past its wait: new; another kind that comes back is new
+	def back(kind="held_in_queue", what="held: Stage 675", after=600):
+		l = {}
+		merge(l, {"x": error(kind, now, "held: Stage 675")}, ok, now)
+		l["open"]["x"].update(state="acked", told=now, acked=now, wait_until=now + HOUR)
+		gone = [c for i in range(GONE_READS) for c in merge(l, {}, ok, now + 60 + i)]
+		assert len(gone) == 1 and not l["open"]
+		merge(l, {"x": error(kind, now + after, what)}, ok, now + after)
+		return l["open"]["x"]["state"]
+	assert (back(), back(what="held: Stage 693"), back(after=2 * HOUR), back(kind="main_red")) == ("acked", "new", "new", "new")
 	assert (led["open"][k]["owner"], led["open"][k]["state"], led["open"][k]["blocks"], led["open"][k]["at"]) == ("Mishap", "acked", True, now)
 	assert reported(led, "another", "Watch", False, now) != k and len(led["open"]) == 2
 	led["open"].pop(k)

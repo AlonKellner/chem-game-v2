@@ -1533,6 +1533,10 @@
           "description": "(Stage 112) a porous divider between them",
           "type": "boolean"
         },
+        "membrane": {
+          "description": "(Stage 785) a membrane between them, by its name (data/walls.json's membranes): held apart, water crossing by its potential",
+          "type": "string"
+        },
         "held": {
           "description": "held apart (not one again once alike)",
           "type": "boolean"
@@ -2942,6 +2946,10 @@
             "on": {
               "description": "set down or lifted",
               "type": "boolean"
+            },
+            "membrane": {
+              "description": "(Stage 785) a membrane in its place, by its name (data/walls.json's membranes)",
+              "type": "string"
             }
           },
           "required": [

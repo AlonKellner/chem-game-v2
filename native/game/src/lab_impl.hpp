@@ -82,6 +82,22 @@ inline chem::CellMeta::Divider porous_divider(const chem::SpeciesTable &table, d
 		walls::bed_conductivity(chem::solvent_at(table, kelvin).k, table.species(chem::builtin::glass).conductivity, d.porosity, walls::SPHERES) };
 }
 
+// (Stage 785, GAME_SPEC §6 A membrane) a membrane (data/walls.json "membranes") as a divider: its slab's heat at the
+// water's own conductivity (a wet film a fraction of a micrometre thick)
+inline chem::CellMeta::Divider membrane_divider(const chem::SpeciesTable &table, double kelvin, const walls::Membrane &m) {
+	chem::CellMeta::Divider d{ m.thickness_m, m.formation, chem::solvent_at(table, kelvin).k };
+	d.water_permeability = m.water_permeability;
+	d.holds_above_g = m.holds_above_g;
+	d.reflection = m.reflection;
+	for (const walls::Membrane::Solute &x : m.solutes) { // (Stage 882) its solutes' permeability P_s = omega R T, held at 25 C's
+		const chem::SpeciesId id = table.find(x.species);
+		if (table.has(id)) {
+			d.solutes.push_back(chem::CellMeta::Divider::Solute{ id.index, x.reflection, x.omega * chem::GAS_CONSTANT * 298.15 });
+		}
+	}
+	return d;
+}
+
 // (Stage 68) Lab::stamp's: one count for the process
 inline uint64_t next_stamp() {
 	static std::atomic<uint64_t> last{ 0 };

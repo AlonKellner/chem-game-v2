@@ -1423,6 +1423,10 @@
             "on": {
               "description": "set down or lifted",
               "type": "boolean"
+            },
+            "membrane": {
+              "description": "(Stage 785) a membrane in its place, by its name (data/walls.json's membranes)",
+              "type": "string"
             }
           },
           "required": [
