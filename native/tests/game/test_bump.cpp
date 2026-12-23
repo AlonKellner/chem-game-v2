@@ -3,10 +3,12 @@
 // in its bulk, stands over its boiling point, and boils at once; warned of before and as it stands over, never refused.
 #include "lab/bubbles.hpp"
 #include "lab/lab.hpp"
+#include "lab/thrown.hpp"
 
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <cmath>
 #include <memory>
 #include <string>
 
@@ -48,13 +50,20 @@ std::string flask(const std::string &extra = "") {
 			"contents": {"quartz": {"g": 2, "particles": 20}}},
 		{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})";
 }
+// an 18 mL test tube of hot tap water, 12 g, on the burner (on a low flame, not boiling over)
+std::string tube() {
+	return R"({"format": "chem-bench/2", "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "it", "at": [8, 7], "kind": "vessel", "volume_ml": 18, "wall": "glass", "glassware": "test_tube", "wall_g": 25,
+			"celsius": 95, "contents": {"water": {"g": 12}}},
+		{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})";
+}
 struct Run {
 	double most_c = 0.0;
 	bool bumped = false;
 };
 // heated for `seconds` at half its valve: the hottest it stood, whether it bumped
-Run heat(lab::Lab &l, double seconds) {
-	ok(l, R"({"do": "valve", "burner": "burner", "to": 0.5})");
+Run heat(lab::Lab &l, double seconds, double valve = 0.5) {
+	ok(l, "{\"do\": \"valve\", \"burner\": \"burner\", \"to\": " + std::to_string(valve) + "}");
 	Run r;
 	std::string why;
 	for (int s = 0; s < static_cast<int>(2.0 * seconds) && !r.bumped; ++s) {
@@ -187,14 +196,28 @@ TEST_CASE("bump: a fresh boiling chip dropped into water standing over its boil 
 	CHECK(l->view().conserved);
 }
 
-TEST_CASE("bump: what a bump lifts past its brim is thrown out of its mouth through the air, landing on the floor to each side; all conserved (Stage 839)") {
-	auto l = open(flask());
+TEST_CASE("bump: a test tube's bump throws what its slug lifts out of its mouth through the air, landing on the floor to each side; a flask's runs down its outside; all conserved (Stage 839)") {
+	{
+		// a flask: its bubble (as wide as its water is deep) narrower than its body: the steam rises past, none thrown
+		auto l = open(flask());
+		ok(*l, R"({"do": "heat", "burner": "burner", "vessel": "it"})");
+		CHECK(!heat(*l, 60.0).bumped);
+		cool(*l, 120.0);
+		REQUIRE(heat(*l, 240.0).bumped);
+		CHECK(item(*l, "it").thrown_up_cm_s == 0.0);
+		std::string why;
+		REQUIRE(l->advance(300, why));
+		CHECK(item(*l, "it").thrown_l.empty());
+		CHECK(l->view().conserved);
+	}
+	auto l = open(tube());
 	ok(*l, R"({"do": "heat", "burner": "burner", "vessel": "it"})");
-	CHECK(!heat(*l, 60.0).bumped);
+	CHECK(!heat(*l, 60.0, 0.15).bumped);
+	MESSAGE("boiled: " << item(*l, "it").liquid_ml << " mL");
 	cool(*l, 120.0);
-	REQUIRE(heat(*l, 240.0).bumped);
+	REQUIRE(heat(*l, 240.0, 0.15).bumped);
 	const lab::ItemView at = item(*l, "it");
-	MESSAGE("thrown: up " << at.thrown_up_cm_s << " cm/s, out " << at.thrown_side_cm_s << " cm/s, from " << at.thrown_from_cm << " cm");
+	MESSAGE("thrown: up " << at.thrown_up_cm_s << " cm/s, out " << at.thrown_side_cm_s << " cm/s, from " << at.thrown_from_cm << " cm; " << at.liquid_ml << " mL left");
 	CHECK(at.thrown_up_cm_s > 0.0);
 	std::string why;
 	size_t most_l = 0, most_r = 0;
@@ -208,17 +231,33 @@ TEST_CASE("bump: what a bump lifts past its brim is thrown out of its mouth thro
 	MESSAGE("in the air at once: " << most_l << " left, " << most_r << " right");
 	CHECK(most_l > 0);
 	CHECK(most_r > 0);
-	// all of it landed: nothing in the air, on the floor to each side, as far apart as its flight
+	// all of it landed: nothing in the air, on the floor beside it (a slug pushed out over a burst of seconds leaves its
+	// mouth slowly: it lands a few centimetres out, by its flight)
 	const lab::ItemView v = item(*l, "it");
 	CHECK(v.thrown_l.empty());
 	CHECK(v.thrown_r.empty());
-	double lo = 1e9, hi = -1e9, ml = 0.0;
+	const lab::thrown::Launch launch{ at.thrown_up_cm_s, at.thrown_side_cm_s, at.thrown_terminal_cm_s, at.thrown_from_cm };
+	MESSAGE("its flight: " << lab::thrown::lands_s(launch) << " s, " << lab::thrown::at(launch, lab::thrown::lands_s(launch)).out_cm << " cm out from its mouth's edge");
+	double ml = 0.0;
 	for (const lab::LabView::PuddleView &p : l->view().puddles) {
-		lo = std::min(lo, p.x_cm);
-		hi = std::max(hi, p.x_cm);
 		ml += p.made.liquid_ml;
 		MESSAGE("puddle at " << p.x_cm << " cm: " << p.made.liquid_ml << " mL");
 	}
-	CHECK(hi - lo > 6.0);
-	CHECK(ml > 1.0);
+	CHECK(ml > 0.5);
+}
+
+TEST_CASE("thrown: a drop's flight comes down where and when its weight and drag have it (Stage 839)") {
+	using lab::thrown::Launch;
+	// no drag (a terminal speed far past its speed): a parabola, from rest a fall of 1 m in sqrt(2 / g)
+	const Launch still{ 0.0, 0.0, 1.0e9, 100.0 };
+	CHECK(lab::thrown::lands_s(still) == doctest::Approx(std::sqrt(2.0 / 9.80665)).epsilon(1e-4));
+	const Launch thrown{ 300.0, 50.0, 1.0e9, 100.0 };
+	const double t = lab::thrown::lands_s(thrown);
+	CHECK(t == doctest::Approx((300.0 + std::sqrt(300.0 * 300.0 + 2.0 * 980.665 * 100.0)) / 980.665).epsilon(1e-4));
+	CHECK(lab::thrown::at(thrown, t).out_cm == doctest::Approx(50.0 * t).epsilon(1e-4));
+	CHECK(lab::thrown::at(thrown, t).up_cm == doctest::Approx(-100.0));
+	// with a 2 mm drop's drag: it falls toward its terminal speed and goes less far
+	const Launch dragged{ 300.0, 50.0, 649.0, 100.0 };
+	CHECK(lab::thrown::lands_s(dragged) > t);
+	CHECK(lab::thrown::at(dragged, lab::thrown::lands_s(dragged)).out_cm < 50.0 * t);
 }

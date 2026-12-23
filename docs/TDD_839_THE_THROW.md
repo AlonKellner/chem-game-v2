@@ -24,11 +24,18 @@ boil-over.
 
 ## 2. What was built
 
-- **The launch** (`lab_bump.cpp`, at the burst): the steam growing under the liquid pushes it up through the mouth as a
-  piston would, at the steam's volume a second (its whole volume over the burst's time, Plesset and Zwick's, Stage 802)
-  over the mouth's round. A 250 mL conical flask, 150 g at 7.35 K over: 4.80 m/s up, 0.45 m/s out. It leaves spreading
-  at a round turbulent jet's slope, dr½/dx = 0.094 (Hussein, Capp and George 1994): its speed split up and out by that
-  slope, half the overflow to each side.
+- **The launch** (`lab_bump.cpp`, at the burst): a slug where the burst's bubble fills the bore. Stage 802's burst lasts
+  as long as one bubble takes to grow to half the liquid's depth (Plesset and Zwick): then it is as wide as the liquid is
+  deep, and where the vessel is no wider there (a test tube) it is a Taylor bubble, which pushes the liquid over it up
+  through the mouth as a piston would, at the steam's volume a second (its whole volume over the burst's time) over the
+  mouth's round. In a wider vessel (a flask, a beaker) the steam rises past the liquid, and what it lifts past the brim
+  runs down the outside as before (a first try pushed every vessel's so: a 250 mL flask's left at 4.8 m/s, because its
+  mouth is narrow, though its bubble never filled its body). It leaves spreading at a round turbulent jet's slope,
+  dr½/dx = 0.094 (Hussein, Capp and George 1994): its speed split up and out by that slope, half to each side.
+- **What it comes to**: an 18 mL test tube of 10.2 mL boiled, cooled and heated again on a low flame bumps at 7 K over;
+  its burst takes some 6 s (Plesset and Zwick, Ja 22, 9 cm deep), so the slug leaves the mouth at 0.29 m/s up and
+  0.03 m/s out, in the air 0.45 s, landing 1.2 cm out from the mouth's edge on the floor 81 cm under it: a gentle throw.
+  A faster burst (many bubbles at once, not one) would throw farther: not built (§3).
 - **The flight** (`lab/thrown.hpp`, pure): dv/dt = −g − (g / v_t²)|v|v, integrated at a fixed 1 ms step (midpoint, the
   same on every machine), from the mouth's edge to the floor under it; v_t a 2 mm drop's terminal speed in air, 6.49 m/s
   (Gunn and Kinzer 1949). The lab reads where and when it lands; the screen draws the same path.
@@ -44,12 +51,15 @@ boil-over.
 - **The screen** (`ui_compose.cpp`): each length a side's air holds, a spray of up to six drops spread over the time it
   left in, each at its place on the flight at its age (ahead of the lab's step as other drops are), at most 24 a side.
 
-The test (`test_bump.cpp`, "what a bump lifts past its brim is thrown out of its mouth"): the 250 mL flask bumps, both
-sides' air holds drops at once (49 lengths in the air a side at the most), all of it lands, 17.3 mL in a puddle each
-side, 70 cm apart (the left at the bench's edge), conserved at every step.
+The tests (`test_bump.cpp`): "a test tube's bump throws what its slug lifts": the flask bumps and throws nothing (its
+overflow runs down its outside); the tube bumps, both sides' air holds drops, all of it lands (on the floor beside it),
+conserved at every step. "a drop's flight comes down where and when its weight and drag have it": without drag a
+parabola to 1e-4, with a 2 mm drop's drag longer and nearer.
 
 ## 3. Not built
 
+- A burst of many bubbles at once (faster than one bubble's growth, so a more violent throw): Stage 802's burst time is
+  one bubble's.
 - Drops of several sizes (one terminal speed, a 2 mm drop's) and a spread of angles: every drop of a side lands in one
   puddle.
 - Landing on what is in the way (another vessel, a shelf): it lands on the floor.

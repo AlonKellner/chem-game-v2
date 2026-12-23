@@ -91,11 +91,14 @@ auto Lab::Impl::bump_liquids() -> void {
 				const double burst_s = std::max(bubbles::burst_s(depth_cm * 1e-2, jakob), rise_s);
 				const Swell s = swell_walk(*g, liquid_cm3, steam_cm3 / burst_s, liquid_cm3, f.bulk_c);
 				x.swell_s = burst_s;
-				// (Stage 839) what it lifts past its brim is thrown out of its mouth: its steam, growing under it, pushes the
-				// liquid over it up through its mouth as a piston would, at the steam's volume a second over the mouth's
-				// round; spreading as it leaves at a jet's slope, half each side, for as long as the burst
+				// (Stage 839) what it lifts past its brim is thrown out of its mouth where its bubble fills its bore: grown to
+				// half its depth (burst_s), one as wide as its liquid is deep, in a vessel no wider, is a slug (Taylor's): it
+				// pushes the liquid over it up and out of its mouth as a piston would, at the steam's volume a second over the
+				// mouth's round, spreading as it leaves at a jet's slope, half each side, for as long as the burst. In a wider
+				// vessel the steam rises past the liquid: what it lifts past its brim runs down its outside (Stage 768's way)
+				const double bore_cm = 2.0 * g->radius_inside(g->floor + 0.5 * depth_cm);
 				const double mouth_cm = g->radius_inside(g->height), mouth_cm2 = PI * mouth_cm * mouth_cm;
-				const double rises_cm_s = mouth_cm2 > 0.0 ? steam_cm3 / burst_s / mouth_cm2 : 0.0;
+				const double rises_cm_s = depth_cm >= bore_cm && mouth_cm2 > 0.0 ? steam_cm3 / burst_s / mouth_cm2 : 0.0;
 				const double slope = bubbles::jet_spread();
 				x.throw_up_cm_s = rises_cm_s / std::sqrt(1.0 + slope * slope);
 				x.throw_side_cm_s = rises_cm_s * slope / std::sqrt(1.0 + slope * slope);

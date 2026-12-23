@@ -2,8 +2,9 @@
 
 ## Unreleased (2026-12-23, Stage 839; the throw)
 
-- `docs/TDD_839_THE_THROW.md` (GAME_SPEC §11 "Bumping", The throw; T-MISHAP-3b, R-MISHAP-1; the inbox's q423, A): what a
-  bump lifts past its brim is pushed out of its mouth by its steam (the steam's volume a second over the mouth's round),
+- `docs/TDD_839_THE_THROW.md` (GAME_SPEC §11 "Bumping", The throw; T-MISHAP-3b, R-MISHAP-1; the inbox's q423, A): where a
+  bump's bubble fills its bore (a test tube's slug), what it lifts past its brim is pushed out of its mouth by its steam
+  (the steam's volume a second over the mouth's round),
   spreading at a round jet's slope (Hussein, Capp and George: 0.094), half to each side, and flies through the air to
   the floor (weight and square-law drag, a 2 mm drop's terminal speed: Gunn and Kinzer), landing in the puddle there:
   the overflow goes to an air cell of its own while the burst lasts, each side's air as a pour's. `lab/thrown.hpp` (new,

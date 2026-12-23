@@ -3861,10 +3861,11 @@ boiling, and then boils at once, throwing its liquid up.
   chugs every few seconds and throws its liquid out over minutes, as a tube heated without chips does): told of
   the first bump, and once that it goes on ("bumps again and again"), until it has cooled.
 - **The throw** (Stage 839; `src/lab_throw.cpp`, `lab/thrown.hpp`, `docs/TDD_839_THE_THROW.md`; T-MISHAP-3b, the inbox's
-  q423 A): what the burst lifts past its brim is pushed out of its mouth by the steam growing under it, as a piston
-  would push it, at the steam's volume a second over the mouth's round (a 250 mL conical flask's: about 4.8 m/s; a test
-  tube's, its mouth small, faster), spreading as it leaves at a round jet's slope (0.094, Hussein, Capp and George),
-  half to each side. Its overflow goes, while the burst lasts, to an air cell of its own (`World::set_spill_to`), and
+  q423 A): where the burst's bubble fills its bore (grown to half its depth, Plesset and Zwick's, it is as wide as the
+  liquid is deep: a slug, Taylor's, in a test tube; not in a flask, whose steam rises past its liquid and what it lifts
+  runs down its outside), what it lifts past its brim is pushed out of its mouth as a piston would push it, at the
+  steam's volume a second over the mouth's round (an 18 mL tube of 10 mL at 7 K over: 0.29 m/s, its burst some 6 s),
+  spreading as it leaves at a round jet's slope (0.094, Hussein, Capp and George), half to each side. Its overflow goes, while the burst lasts, to an air cell of its own (`World::set_spill_to`), and
   leaves it as the burst goes on, through the air as a pour's does (§11 The air between: each side's air cell, what
   leaves and what lands), landing on the floor in the puddle where its flight comes down: a drop's flight in still air,
   its weight and its drag as its speed's square (its terminal speed a 2 mm drop's, 6.49 m/s: Gunn and Kinzer), from its
