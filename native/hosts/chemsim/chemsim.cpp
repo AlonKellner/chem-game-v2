@@ -135,19 +135,21 @@ int completion(const Args &a);
 
 const std::vector<Verb> &verbs() {
 	static const std::vector<Verb> all = {
-		{ "run", "run SCRIPT [--bench FILE | --from SAVE] [--until TIME] [--data DIR] [--out DIR] [--save FILE] [--format json|csv|wide] [--digest] [--json]",
+		{ "run", "run SCRIPT [--bench FILE | --from SAVE] [--until TIME] [--every TIME] [--data DIR] [--out DIR] [--save FILE] [--format json|csv|wide] [--digest] [--json]",
 				"a script (chem-session/1) played on its bench, or on a save from where it stood; the notebook out",
 				"  --bench FILE    in place of the bench the script names\n"
 				"  --from SAVE     on a save (chem-save/2), from where it stood: as that lab would have gone on\n"
 				"  --until TIME    stop when the lab's clock reads TIME (90s, 15m, 2h): the script cut there, or the lab left\n"
 				"                  to itself until then\n"
+				"  --every TIME    (Stage 809) every reading the instruments give, at each multiple of TIME (1s to 1h) and as the\n"
+				"                  run begins: a CSV on stdout (the notebook with --format), readings.csv in --out, in --json\n"
 				"  --data DIR      a table set read from DIR in place of the built-in data\n"
 				"  --out DIR       notebook.json, notebook.csv, notebook-wide.csv, final.save.json and run.json into DIR\n"
 				"  --save FILE     the lab as it ended (chem-save/2); an interrupted run's where it stood\n"
 				"  --format F      the notebook on stdout as json, csv (the default) or wide (a column an instrument)\n"
 				"  --digest        stdout the lab's digest alone: the same inputs give the same digest on every machine\n"
 				"  --json          stdout one chemsim-run/1 document: the digest, the clock, the laws, the notebook\n",
-				"run data/sessions/pressure.json --save pressure.save.json --digest", { "--bench", "--from", "--until", "--data", "--out", "--save", "--format" }, { "--digest", "--json" }, run },
+				"run data/sessions/pressure.json --save pressure.save.json --digest", { "--bench", "--from", "--until", "--every", "--data", "--out", "--save", "--format" }, { "--digest", "--json" }, run },
 		{ "step", "step SAVE --for TIME [--save FILE]", "a save left to itself for TIME (90s, 15m, 2h); the save after it to stdout, or --save",
 				"  --for TIME      how long, with its unit\n  --save FILE     the save after it into FILE (else stdout)\n",
 				"step pressure.save.json --for 60s --save later.save.json", { "--for", "--save" }, {}, step },
@@ -164,8 +166,10 @@ const std::vector<Verb> &verbs() {
 				"diff pressure.save.json later.save.json", {}, { "--json" }, diff },
 		{ "shell", "shell BENCH|SAVE", "a lab kept open: commands one by one, the clock moved by hand, undo, save (help in it)", "",
 				"shell pressure.save.json", {}, {}, shell },
-		{ "check", "check FILE... [--json]", "each file held to the format it names (\"format\": \"chem-bench/2\" ...)", "",
-				"check data/benches/lab.json data/sessions/demo.json", {}, { "--json" }, check },
+		{ "check", "check FILE... [--json] | check SCRIPT --words", "each file held to the format it names (\"format\": \"chem-bench/2\" ...)",
+				"  --words         (Stage 809) a script said in words (help words): each command as the phrase that reads back to it,\n"
+				"                  else by its fields; its notes as comments. The same lab: run it with the bench it names\n",
+				"check data/benches/lab.json data/sessions/demo.json", {}, { "--json", "--words" }, check },
 		{ "species", "species [QUERY] [--json]", "the built-in species: id, formula, phase, charge, molar mass (QUERY: a part of an id or a formula)", "",
 				"species copper", {}, { "--json" }, species },
 		{ "reactions", "reactions [QUERY] [--json]", "the built-in reactions: id and equation (QUERY: a part of either)", "", "reactions CO2", {}, { "--json" },

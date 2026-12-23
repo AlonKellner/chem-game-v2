@@ -497,6 +497,7 @@ sees starts with a question to the inbox carrying pictures or mock-ups; each des
 | T-HEAD-4 | **`chemsim shell`**: history, completion, undo by save. Dev, Stage 718 (`docs/TDD_718_CHEMSIM_SHELL.md`; line editing q207 A). **Done.** | M | T-HEAD-3 | R-HEAD-1 |
 | T-HEAD-5 | **Lab folders** (`init`, `runs`, `new`, templates), `config` and its order of settings, `completion`, `data check`. Dev, Stage 734 (`docs/TDD_734_CHEMSIM_FOLDERS.md`). **Done.** | M | T-HEAD-3 | R-HEAD-1 |
 | T-HEAD-6 | **The manual** (`help` and a man page from one source), the CI build on macOS arm64 and Linux x64, a tarball each (publishing asked of the user first); Windows later. Dev, Stage 739 (`docs/TDD_739_CHEMSIM_MANUAL.md`: the Linux tarball on CI by hand, the Mac's by `make chemsim-dist`, the user's Stage 263 rule). **Done** but publishing (the user's to ask). | M | T-HEAD-5 | R-HEAD-1 |
+| T-HEAD-7 | **chemsim's follow-ups**: `config set` keeping comments, `check --words` (JSON to words), `run --every TIME`, a distillation template, the Windows build. Dev, Stage 809 (`docs/TDD_809_CHEMSIM_FOLLOW_UPS.md`). **Done.** | M | T-HEAD-6 | R-HEAD-1 |
 
 ## 3. Dependencies that set the order
 
