@@ -22,6 +22,15 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.893.11 (2026-12-22, Stage 741; the sessions' hooks)
+
+- `docs/TDD_741_SESSION_HOOKS.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A background session never sits idle with nothing to wake it, nor in a long foreground wait** (the user, 2026-12-22,
+  Flow's proposal B): `.claude/settings.json`'s Stop hook tells a session once when its status line names a wait and
+  nothing is in flight to wake it; its PreToolUse hook refuses foreground sleeps of 240 s or more, polling loops and
+  foreground `make land`/`ask-wait`/`remote.py wait` (`tools/session_hooks.py`). Never the Inbox; never a loop. Lost
+  wake-ups were 14 % of the sessions' waits.
+
 ## 0.893.10 (2026-12-22, Stage 766; a solid melts where it touches a hot floor)
 
 - `docs/TDD_766_MELTS_WHERE_IT_TOUCHES.md` (GAME_SPEC §11 "A powder bed"; Mishap's finding, the inbox's question 345 A).

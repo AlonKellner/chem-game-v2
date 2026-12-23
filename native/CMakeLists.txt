@@ -1219,6 +1219,7 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME train_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/train.py --self-test)
     # (Stage 628) tools/alarms.py: main's known failures and branches out of the queue past their hours, to the Inbox and the owner
     add_test(NAME alarms_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/alarms.py --self-test)
+    add_test(NAME session_hooks_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/session_hooks.py --self-test)  # (Stage 741)
     # (Stage 776) tools/main_holds.py: the land's Mac-only holds (pace, GPU carry) on main after the land
     add_test(NAME main_holds_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/main_holds.py --self-test)
     # (Stage 292) tools/worktrees.py: each kind of worktree (landed, a landed stage's pre-land tree, fresh, the train's,
