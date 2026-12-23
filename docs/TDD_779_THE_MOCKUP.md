@@ -65,3 +65,19 @@ On the GPU this is real: a vessel seen close is coloured over up to eight frames
 **wet powders** (Stage 490), crushed ice in its meltwater: the check is that the ice out of the water reads 3 L* over the ice in it. One pixel of each is read at the first view. With the bench at the screen's foot the view stands 80.75 px lower, and the ice out of the water reads 95.03 against the 95.27 needed; it read 96.21 before. Now printed, not held. A patch's mean passes on both branches (95.31 to 96.09 at +/-4 to 16 px; 679 95.54 to 96.15), so the inbox kept the check as it is and the point known wrong, pending the user's word.
 
 **kept.3** (O12, Stage 518), a vessel carried across the bench: the check is that it traces again under half the beams that every move everywhere would. At 2x about square 25,27 it traces 11,614 of 14,677 (79 %). Its other checks hold, held_most among them. The carried flask's flight crosses more of the screen at 2x. Whether a beam beside the flight is wrongly traced again has not been traced; it goes with the T-REN stage above. Now printed, not held.
+
+## 6. The focus card's lines (inbox request 583, rejected)
+
+The inbox read `p8/m-focus.png`'s card for the demo's beaker as pure water carrying the acid's readings (pH 0.01, 367
+mS/cm). The readings were the beaker's own: the look's play pours 150 mL of the acid into it. The card was at fault. It
+showed the first eight lines as told, and the beaker's contents are told in order (CO2(g), H2O(l), H2O(g), N2(g),
+O2(g), then the ions), so the ions that make it acid fell past the eighth line and the card read as water under air.
+
+The card now puts the liquid's and the solids' species before the gases', whose volume is already told whole above
+them. When the lines run past `CARD_LINES`, its last line says how many more there are ("and 5 more: the details tell
+all").
+
+New test, test_booknotes.cpp "the focus card's readings are its own vessel's, and what it holds is named before the air
+over it (Stage 779)", passes on the runners. Its card reads: beaker | 19.99 C | 101.3 kPa, pH 0.01, 367 mS/cm | colour:
+reading | absorbs most at 755 nm, absorbance 0.08 | 175.3 mL gas, 155.05 mL solids and liquids | H2O(l) 149.7281 g |
+H+(aq) 0.1960 g | SO4 2-(aq) 3.7304 g | HSO4-(aq) 11.3383 g | and 5 more: the details tell all.
