@@ -349,6 +349,7 @@ header. The clauses stage by stage follow, a section a layer.
   `optics_point`, one ray's light at a point, and `check_O18`, the view a similarity);
   `OpticsBody::layer`: what is held stands a gap nearer the eye, in one world of the screen's pixels;
   Stage 96: a tube's section is a body (`OpticsTube`, `OpticsBody::tubing` with its stretch; `OpticsScene::sections`), its shape with its pieces and its slugs in the shapes' buffer, its tags by its path and its slugs, its footprints the tracing passes' rectangles and the grid's squares; a bridge, a member of every layer it goes through and met by a ray once (`OpticsBody::layer_to`; GAME_SPEC §12.3, Tubing layers);
+  Stage 740 (a screen square's bodies, `docs/TDD_740_SQUARE_SLOTS.md`): `optics_scene.hpp`'s `GRID_SLOTS` 31 in `GRID_VECS` 8 (the shader's alike); past them the furthest still goes.
   Stage 96: a tube's slug its own liquid's colour (`OpticsTube::Slug::layer`: a band of the body along the path, read by `tube_along` in the per-pixel source); a torus met by a ray along its axis solved from where the ray is level with its tube's circle;
   Stage 127 (A vessel's liquids, each its own medium): `LayerView::apart` (`lab.hpp`: a layer meets the liquid under it at a boundary); the scene's strata in the shapes' head (`SHAPE_BLOCK` 12: `STRATA_LIE`, `STRATA_SETS`), each one's index and k in its lowest band's set, in the body's tags; the per-pixel source's `liquid_media` and `inside_between`; `check` O32 in `test_reflection.cpp`;
   Stage 98: `tubing.hpp`: how flexible tubing hangs (`hanging`); the lab's hose between two syringes (`lab_tubing.cpp`: `lay_hose`, `take_hose`, `follow_hoses`), a tubing's bore a choice (`glass::tubing_of`), the screen's 12 mm (`ui_tubing.cpp`);
@@ -1102,6 +1103,7 @@ header. The clauses stage by stage follow, a section a layer.
   Stage 282: `benches/boiling_point.json` and `tutorials/boiling_point.json` (the experiment `boiling_point`: two burners in a bench's supplies), `bench/verify/boiling_point.jsonl`; `benches/sulfate.json` and `tutorials/sulfate.json` (the experiment `sulfate`), `bench/verify/sulfate.jsonl`.
   Stage 727 (`docs/TDD_727_SAND.md`): `species.json`'s `quartz` (sand: SiO2, its form `quartz`, beside `glass`), its rows in `optics/media.json`, `grains.json`, `sources.json`, `simplifications.json` (`sand_inert`); `native/tests/game/test_sand.cpp`.
   Stage 673: `benches/nernst.json`, `benches/entropy.json` and their `tutorials/` (the experiments `nernst` and `entropy`), their `bench/verify/` and `bench/smooth/` records; `native/tests/game/test_first_year.cpp`, the first-year track's experiments.
+  Stage 759: `benches/henry.json` and `tutorials/henry.json` (the experiment `henry`), its `bench/verify/` and `bench/smooth/` records.
   Stage 742: `benches/job.json` and `tutorials/job.json` (the experiment `job`, Job's method), its `bench/verify/` and `bench/smooth/` records.
   Stage 719: `benches/glassware.json` and `tutorials/glassware.json` (the experiment `glassware`, first-year experiment 1), its `bench/verify/` and `bench/smooth/` records.
   Stage 689 (`docs/TDD_689_IN_THE_WAY.md`): `ui_impl.hpp`'s `InTheWay`, `in_the_way`, `may_clear`, `clears`, `keep_refusal`, `frees` (`ui_menu.cpp`), called by `act` (`ui_controls.cpp`), `allowed_click`, `guided_drop` and a pour's end (`ui.cpp`); `ui_kinds.hpp`'s `takes_on`; `hosts/headless/skips.cpp` (`chem_tool skips`; ctest `chem_tool_skips`); `native/tests/game/test_in_the_way.cpp`.
@@ -1441,6 +1443,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 864, `docs/TDD_864_SIGNOFF_BY_THE_TOOL.md`) `tools/inbox.py`: `wait(..., commit)`, `commit_signoff`, `signoff_subject`; `tools/land.py`'s `signed_off` looks the user's request up too.
 - (Stage 868, `docs/TDD_868_ONE_ALARM_A_CAUSE.md`) `tools/main_holds.py`: `causes_of`, `ask_why`, `ledger_entry`; `holds.json`'s `asked`.
 - (Stage 878, `docs/TDD_878_RECORDS_ASKED_BY_NAME.md`) `tools/records_fan.py`: `ids_asked`.
+- (Stage 876, `docs/TDD_876_CURRENT_WITH_NOTHING_TO_BUILD.md`) `tools/gpu_snapshot.py`: `mark_built` (`make native` runs it); `tools/main_holds.py`: `refused`.
 - (Stage 736, `docs/TDD_736_IDLE_LANE_BOARDS.md`) `tools/train.py` `boarding(..., idle)`, `boarded(..., idle)`: a free lane boards the oldest held branch alone.
 - (Stage 743, `docs/TDD_743_PARALLEL_LANES.md`) `tools/train.py`: `KINDS`, `LANES` (+ game-2, tools-2), `kind_of`, `lane_suffix`, `claim`/`unclaim`/`CLAIMED`; second lanes beside their first's train, one branch each.
 - (Stage 746, `docs/TDD_746_GAME_CARRY.md`) `tools/train.py`: `soft_file`, `game_reached`, `GAME_CARRY`; `carried_over` for game trains by the impact map.
