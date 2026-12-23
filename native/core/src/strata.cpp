@@ -4275,6 +4275,20 @@ void Simulation::close_joined() {
 	joining_.clear();
 }
 
+// (Stage 882) a species' reflection at a membrane: 1 where it is held back (heavier than its cut-off), its own where the
+// membrane lists it, else the membrane's one for every crossing solute
+double reflection_of(const SpeciesTable &table, const CellMeta::Divider &divider, int32_t species) {
+	if (divider.holds_above_g > 0.0 && static_cast<double>(table.molar_mass_ug(SpeciesId{ species })) * 1e-6 > divider.holds_above_g) {
+		return 1.0;
+	}
+	const CellMeta::Divider::Solute *x = divider.solute(species);
+	return x != nullptr ? x->reflection : divider.reflection;
+}
+
+double membrane_drive(double dp, double ln_a_from, double ln_a_to, double kelvin, double v_w, double driving) {
+	return dp + GAS_CONSTANT * kelvin / v_w * driving * (ln_a_from - ln_a_to);
+}
+
 void Simulation::sideways() {
 	find_columns();
 	const SpeciesTable &table = world_.species();
@@ -4368,8 +4382,10 @@ void Simulation::sideways() {
 				across(k, i, at, parcel);
 		};
 		// the two surfaces at one level: what stands higher runs across from its topmost liquid, landing where its density
-		// belongs (Stage 704: it went into the other's topmost, a dense solution mixed through the water there)
-		if (!joining) {
+		// belongs (Stage 704: it went into the other's topmost, a dense solution mixed through the water there; Stage 785: a
+		// membrane's levels free, its water crossing by its potential, below)
+		const bool osmotic = divider.membrane() && !world_.ideal(Ideal::Osmosis, sd.top);
+		if (!joining && !osmotic) {
 			const Summary a = summary(0), b = summary(1);
 			const double ha = height_of(top, a.v / l.share), hb = height_of(top, b.v / r.share);
 			const int from = ha > hb ? 0 : 1;
@@ -4519,6 +4535,190 @@ void Simulation::sideways() {
 				}
 			}
 		}
+		// (Stage 785, GAME_SPEC §6 "A membrane") water crosses a membrane by its chemical potential: at each height,
+		// Kedem and Katchalsky's J_v = L_p (dP - sigma dPi) as an affinity, L_p (dp + (RT / V_w) d ln a_w), dp the two
+		// sides' heads there and a_w each side's layer's own (Pitzer's), a crossing solute's share of it at its reflection.
+		// Water alone, from the higher potential's layer to the lower's: so it never runs up its potential, its entropy
+		// made never below nought (T2). At most half the way to one potential in a step (the heads' stiffness, rho a
+		// over each side's area, and the activities', RT / V_w^2 their osmotic moles over their water's square), never
+		// past the receiving side's room, nor more of a layer's water than ACROSS_AT_MOST
+		if (!joining && osmotic) {
+			const SpeciesId water = table.find("water");
+			const CellMeta &held = world_.meta(sd.top);
+			if (water.index >= 0) {
+				struct Face {
+					double bottom, top;
+					size_t at;
+				};
+				std::vector<Face> faces[2];
+				double surface[2] = { 0.0, 0.0 }, held_mol[2] = { 0.0, 0.0 }, osmotic_mol[2] = { 0.0, 0.0 }, liquid_m3[2] = { 0.0, 0.0 };
+				double solute_held = 0.0, solute_passing = 0.0;
+				std::vector<double> solute_mol[2] = { std::vector<double>(species_n, 0.0), std::vector<double>(species_n, 0.0) }; // (Stage 882)
+				std::vector<double> ln_a[2];
+				for (int k = 0; k < 2; ++k) {
+					const Levels lv = levels_of(world_, sd.top, side[k]->cells, kelvin_of, [this](CellId c, double t) { return column_m3(c, t); }, side[k]->share);
+					ln_a[k].assign(side[k]->cells.size(), 0.0);
+					for (size_t i = 1; i < side[k]->cells.size(); ++i) {
+						if (!liquid(k, i) || !(lv.top[i] > lv.bottom[i])) {
+							continue;
+						}
+						const CellState &c = state(k, i);
+						const double a = activity(table, c, water);
+						if (!(a > 0.0)) {
+							continue;
+						}
+						faces[k].push_back(Face{ lv.bottom[i], lv.top[i], i });
+						surface[k] = std::max(surface[k], lv.top[i]);
+						ln_a[k][i] = chem::log(a);
+						const double w = static_cast<double>(c.amount[static_cast<size_t>(water.index)]) * MOL_PER_QUANTUM;
+						held_mol[k] += w;
+						osmotic_mol[k] -= w * ln_a[k][i];
+						liquid_m3[k] += volume(k, i);
+						for (size_t sp = c.amount.first(); sp < c.amount.size(); sp = c.amount.after(sp)) {
+							const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(sp) });
+							if (d.phase == Phase::Aqueous && c.amount[sp] > 0) {
+								const double mol = static_cast<double>(c.amount[sp]) * MOL_PER_QUANTUM;
+								(divider.holds_above_g > 0.0 && static_cast<double>(table.molar_mass_ug(SpeciesId{ static_cast<int32_t>(sp) })) * 1e-6 > divider.holds_above_g ? solute_held : solute_passing) += mol;
+								solute_mol[k][sp] += mol;
+							}
+						}
+					}
+				}
+				if (!faces[0].empty() && !faces[1].empty() && held_mol[0] > 0.0 && held_mol[1] > 0.0) {
+					const double kelvin_mean = 0.5 * (kelvin(0, faces[0].front().at) + kelvin(1, faces[1].front().at));
+					const double v_w = molar_volume_at(table, table.species(water), kelvin_mean);
+					const double rt_v = GAS_CONSTANT * kelvin_mean / v_w;
+					// a crossing solute drives water at its reflection's share (held ones whole): one share for the two sides
+					const double solutes = solute_held + solute_passing;
+					double driving = solutes > 0.0 ? (solute_held + divider.reflection * solute_passing) / solutes : 1.0;
+					if (!divider.solutes.empty() && liquid_m3[0] > 0.0 && liquid_m3[1] > 0.0) {
+						// (Stage 882) each solute's at its own reflection, weighted by its share of the difference across (Kedem
+						// and Katchalsky's sum of sigma_i d pi_i): the solutes alike on both sides drive nothing
+						// (alike on both sides, each by its amount)
+						double weighted = 0.0, across_c = 0.0, by_mol = 0.0, mol = 0.0;
+						for (size_t sp = 0; sp < species_n; ++sp) {
+							const double n = solute_mol[0][sp] + solute_mol[1][sp];
+							if (!(n > 0.0)) {
+								continue;
+							}
+							const double sigma = reflection_of(table, divider, static_cast<int32_t>(sp));
+							const double dc = std::fabs(solute_mol[0][sp] / liquid_m3[0] - solute_mol[1][sp] / liquid_m3[1]);
+							weighted += sigma * dc;
+							across_c += dc;
+							by_mol += sigma * n;
+							mol += n;
+						}
+						driving = across_c > 0.0 ? weighted / across_c : mol > 0.0 ? by_mol / mol : driving;
+					}
+					const double level = std::max(surface[0], surface[1]);
+					const auto pressure = [&](int k, double z) { // side k's head over z, its own surface's
+						double p = 0.0, deeper = 0.0;
+						for (const Face &f : faces[k]) {
+							const double hi = std::min(f.top, surface[k]), lo = std::max(f.bottom, z), dh = std::max(hi - lo, 0.0);
+							const double rho = density(k, f.at);
+							p += rho * dh;
+							if (held.field_gradient != 0.0 && dh > 0.0) {
+								deeper += rho * dh * (level - 0.5 * (hi + lo));
+							}
+						}
+						return held.field_gradient != 0.0 ? held.field * p + held.field_gradient * deeper : held.field * p;
+					};
+					const auto face_at = [&](int k, double z) -> const Face * {
+						for (const Face &f : faces[k]) {
+							if (z >= f.bottom && z < f.top) {
+								return &f;
+							}
+						}
+						return nullptr;
+					};
+					const double depth = std::min(surface[0], surface[1]);
+					std::vector<double> cuts{ 0.0, depth };
+					for (const std::vector<Face> &fs : faces) {
+						for (const Face &f : fs) {
+							for (const double z : { f.bottom, f.top }) {
+								if (z > 0.0 && z < depth) {
+									cuts.push_back(z);
+								}
+							}
+						}
+					}
+					std::sort(cuts.begin(), cuts.end());
+					cuts.erase(std::unique(cuts.begin(), cuts.end()), cuts.end());
+					struct Flow {
+						size_t from_at, to_at;
+						int from;
+						double m3; // this step's
+					};
+					std::vector<Flow> flows;
+					double net = 0.0, drive_area = 0.0, area = 0.0; // m^3 left to right; Pa m^2; m^2
+					for (size_t s = 0; s + 1 < cuts.size(); ++s) {
+						const double z = 0.5 * (cuts[s] + cuts[s + 1]);
+						const Face *a = face_at(0, z), *b = face_at(1, z);
+						if (a == nullptr || b == nullptr) {
+							continue;
+						}
+						const double width = (cuts[s + 1] - cuts[s]) * split_chord(area_at(top, z), l.share);
+						const double drive = membrane_drive(pressure(0, z) - pressure(1, z), ln_a[0][a->at], ln_a[1][b->at], kelvin_mean, v_w, driving); // the left's water's over the right's
+						const double q = divider.water_permeability * drive * width * dt;
+						if (q != 0.0) {
+							flows.push_back(Flow{ q > 0.0 ? a->at : b->at, q > 0.0 ? b->at : a->at, q > 0.0 ? 0 : 1, std::fabs(q) });
+						}
+						net += q;
+						drive_area += drive * width;
+						area += width;
+					}
+					if (!flows.empty() && area > 0.0) {
+						// half the way to one potential: the drive falls by `stiff` a cubic metre carried left to right
+						double stiff = 0.0;
+						for (int k = 0; k < 2; ++k) {
+							const double across_m2 = surface[k] > 0.0 ? liquid_m3[k] / surface[k] : 0.0;
+							stiff += (across_m2 > 0.0 ? held.field * 0.5 * (density(0, faces[0].front().at) + density(1, faces[1].front().at)) / across_m2 : 0.0) +
+									rt_v * driving * osmotic_mol[k] / (held_mol[k] * held_mol[k] * v_w);
+						}
+						double scale = 1.0;
+						const double drive_mean = drive_area / area;
+						if (stiff > 0.0 && std::fabs(net) > 0.5 * std::fabs(drive_mean) / stiff) {
+							scale = 0.5 * std::fabs(drive_mean) / stiff / std::fabs(net);
+						}
+						// never past the receiving side's room (its share of the vessel's whole)
+						const double whole = top.column_volume;
+						for (int k = 0; k < 2; ++k) {
+							const double room = side[k]->share * whole - liquid_m3[k], in = k == 1 ? net : -net;
+							if (whole > 0.0 && in > 0.0 && in * scale > 0.5 * std::max(room, 0.0)) {
+								scale = 0.5 * std::max(room, 0.0) / in;
+							}
+						}
+						for (const Flow &f : flows) {
+							const CellState &c = state(f.from, f.from_at);
+							const int64_t there = c.amount[static_cast<size_t>(water.index)];
+							const double mol = std::min(f.m3 * scale / v_w, ACROSS_AT_MOST * static_cast<double>(there) * MOL_PER_QUANTUM);
+							const int64_t q = static_cast<int64_t>(mol / MOL_PER_QUANTUM);
+							if (q > 0) {
+								std::vector<SpeciesAmount> amounts{ SpeciesAmount{ water, Amount{ q } } };
+								// (Stage 882) what crosses is carried with it at 1 - its reflection, at the two layers' mean
+								// concentration (Kedem and Katchalsky's (1 - sigma) c J_v)
+								const int to = 1 - f.from;
+								const CellState &d = state(to, f.to_at);
+								const double v_from = volume(f.from, f.from_at), v_to = volume(to, f.to_at), carried_m3 = static_cast<double>(q) * MOL_PER_QUANTUM * v_w;
+								for (size_t sp = c.amount.first(); sp < c.amount.size() && v_from > 0.0 && v_to > 0.0 && !divider.solutes.empty(); sp = c.amount.after(sp)) {
+									const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(sp) });
+									const double free = 1.0 - reflection_of(table, divider, static_cast<int32_t>(sp));
+									if (def.phase != Phase::Aqueous || !(free > 0.0) || c.amount[sp] <= 0) {
+										continue;
+									}
+									const double mean = 0.5 * (static_cast<double>(c.amount[sp]) / v_from + static_cast<double>(sp < d.amount.size() ? d.amount[sp] : 0) / v_to); // quanta/m^3
+									const auto n = static_cast<int64_t>(std::min(free * mean * carried_m3, ACROSS_AT_MOST * static_cast<double>(c.amount[sp])));
+									if (n > 0) {
+										amounts.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(sp) }, Amount{ n } });
+									}
+								}
+								across(f.from, f.from_at, f.to_at, amounts);
+							}
+						}
+					}
+				}
+			}
+		}
 		// what lies beside each other across the overlap of their heights, at the half-widths' distance
 		std::vector<EdgeId> faced; // (Stage 112: the side edges whose two layers face each other with liquid)
 		const Levels la = levels_of(world_, sd.top, l.cells, kelvin_of, [this](CellId c, double t) { return column_m3(c, t); }, l.share), lb = levels_of(world_, sd.top, r.cells, kelvin_of, [this](CellId c, double t) { return column_m3(c, t); }, r.share);
@@ -4560,6 +4760,32 @@ void Simulation::sideways() {
 					diffusion_moves(table, state(0, i), state(1, j), volume(0, i), volume(1, j), whole / (2.0 * chord), (hi - lo) * chord, 0.5 * (kelvin(0, i) + kelvin(1, j)), dt,
 							flux, scaled, d_of, to_right, to_left, age, divider.thickness * divider.formation,
 							[this, e](size_t s, double quanta) { return carry_over(carry_key(Process::Column, e.index, static_cast<int32_t>(s)), quanta); }, &drift);
+				}
+				if (osmotic && !divider.solutes.empty() && !world_.ideal(Ideal::Diffusion, sd.top)) {
+					// (Stage 882) a solute of the membrane's own list crosses at its own permeability, J = P_s dc over the
+					// faces' overlap, at most half the way to one concentration a step, not by its D over the slab
+					const auto listed = [&](const SpeciesAmount &m) { return divider.solute(m.species.index) != nullptr; };
+					std::erase_if(to_right, listed);
+					std::erase_if(to_left, listed);
+					const CellState &a = state(0, i), &b = state(1, j);
+					for (const CellMeta::Divider::Solute &x : divider.solutes) {
+						const auto sp = static_cast<size_t>(x.species);
+						const double na = sp < a.amount.size() ? static_cast<double>(a.amount[sp]) : 0.0, nb = sp < b.amount.size() ? static_cast<double>(b.amount[sp]) : 0.0;
+						const double dc = na / vi - nb / vj; // quanta/m^3, the left's over the right's
+						if (dc == 0.0 || !(x.permeability > 0.0)) {
+							continue;
+						}
+						const double flow = x.permeability * std::fabs(dc) * (hi - lo) * chord * dt, half = 0.5 * std::fabs(dc) / (1.0 / vi + 1.0 / vj);
+						const auto n = static_cast<int64_t>(std::min({ flow, half, ACROSS_AT_MOST * (dc > 0.0 ? na : nb) }));
+						if (n > 0) {
+							(dc > 0.0 ? to_right : to_left).push_back(SpeciesAmount{ SpeciesId{ x.species }, Amount{ n } });
+						}
+					}
+				}
+				if (divider.holds_above_g > 0.0) { // (Stage 785) a membrane holds back what is heavier than its cut-off
+					const auto heavy = [&](const SpeciesAmount &m) { return static_cast<double>(table.molar_mass_ug(m.species)) * 1e-6 > divider.holds_above_g; };
+					std::erase_if(to_right, heavy);
+					std::erase_if(to_left, heavy);
 				}
 				across(0, i, j, to_right);
 				across(1, j, i, to_left);

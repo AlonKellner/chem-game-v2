@@ -212,8 +212,25 @@ World::Builder &World::Builder::set_side(CellId layer, double share, uint8_t sid
 	return *this;
 }
 
+// (Stage 785) a membrane's terms: a permeability not below nought, a slab under it, a reflection a share
+static bool divider_valid(const CellMeta::Divider &d, int32_t species) {
+	for (size_t i = 0; i < d.solutes.size(); ++i) { // (Stage 882) each solute once, a species, its terms in range
+		const CellMeta::Divider::Solute &x = d.solutes[i];
+		if (x.species < 0 || x.species >= species || !(x.reflection >= 0.0 && x.reflection <= 1.0) || !(x.permeability >= 0.0) || !std::isfinite(x.permeability)) {
+			return false;
+		}
+		for (size_t j = 0; j < i; ++j) {
+			if (d.solutes[j].species == x.species) {
+				return false;
+			}
+		}
+	}
+	return d.water_permeability >= 0.0 && d.holds_above_g >= 0.0 && d.reflection >= 0.0 && d.reflection <= 1.0 && (d.water_permeability == 0.0 || d.thickness > 0.0) &&
+			(d.solutes.empty() || d.water_permeability > 0.0);
+}
+
 World::Builder &World::Builder::set_divider(CellId layer, const CellMeta::Divider &divider) {
-	if (layer.index >= 0 && static_cast<size_t>(layer.index) < meta_.size() && divider.thickness >= 0.0 && divider.formation >= 1.0 && divider.conductivity >= 0.0) {
+	if (layer.index >= 0 && static_cast<size_t>(layer.index) < meta_.size() && divider.thickness >= 0.0 && divider.formation >= 1.0 && divider.conductivity >= 0.0 && divider_valid(divider, table_->species_count())) {
 		meta_[static_cast<size_t>(layer.index)].divider = divider;
 	}
 	return *this;
@@ -1978,7 +1995,7 @@ Refusal World::set_divider(CellId layer, const CellMeta::Divider &divider) {
 		return Refusal::UnknownCell;
 	}
 	CellMeta &m = meta_[static_cast<size_t>(layer.index)];
-	if (!m.layer || !(divider.thickness >= 0.0) || !(divider.formation >= 1.0) || !(divider.conductivity >= 0.0) || (divider.thickness > 0.0 && !(m.share > 0.0))) {
+	if (!m.layer || !(divider.thickness >= 0.0) || !(divider.formation >= 1.0) || !(divider.conductivity >= 0.0) || (divider.thickness > 0.0 && !(m.share > 0.0)) || !divider_valid(divider, table_->species_count())) {
 		return Refusal::BadValue;
 	}
 	m.divider = divider;
