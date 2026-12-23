@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 940; make pace-parts RECUT=1: a re-cut's part ceilings made again, held to main's build on that cut)
+
+- `docs/TDD_940_RECUT_PARTS.md`. Tooling only: no behaviour of the lab and no record moves.
+- The user's re-cut rule (inbox q529): `make pace-parts RECUT=1 ONLY='ids' WHY='...'` makes a re-cut's part ceilings
+  again, each within 25 % of main's build played on the same cut, the user's words beside them.
+
 ## Unreleased (2026-12-23, Stage 875; main's pace parts played on the train's own cut points)
 
 - `docs/TDD_875_MAIN_ON_TRAINS_CUT.md`. Tooling only: no behaviour of the lab and no record moves.

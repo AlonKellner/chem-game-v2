@@ -6729,6 +6729,21 @@ def main(argv):
         return conduct()
     if argv[:1] == ["queue"]:
         return show_queue()
+    if argv[:1] == ["main-parts"] and len(argv) >= 2:
+        # (Stage 940; make pace-parts RECUT=1) IDS' pace parts played by main's build on this tree's cut: the JSON's path
+        import fcntl
+        L.git("fetch", "-q", "origin", L.MAIN, check=False)
+        tip = L.out("rev-parse", f"origin/{L.MAIN}")
+        import contextlib
+        with open(os.path.join(L.cache_dir(), "main-parts-recut.lock"), "a+") as lock, contextlib.redirect_stdout(sys.stderr):
+            fcntl.flock(lock, fcntl.LOCK_EX)  # (one session's at a time: one worktree of main, its build kept)
+            got = main_parts_figures(tip, set(argv[1:]), cut_from=os.getcwd(),
+                                     where=os.path.join(L.cache_dir(), "main-parts-recut"))
+        if not got:
+            print(f"train: main's {tip[:9]} build's pace parts not made on this cut (said above)", file=sys.stderr)
+            return 1
+        print(got)
+        return 0
     if argv[:1] == ["priority"] and len(argv) == 3 and re.fullmatch(r"-?\d+", argv[2]):  # (Stage 371)
         place = prioritised(argv[1], argv[2])
         print(f"train: {argv[1]} " + (f"at priority {int(argv[2])}, {place} in the queue: the highest priority queued "
