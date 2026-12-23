@@ -1,0 +1,18 @@
+{
+	"format": "chem-evaluation-run/1",
+	"case": "iodine-water-absorbance-466nm",
+	"session": "iodine-water-absorbance-466nm.session.json",
+	"readings": [
+		{ "name": "molar absorptivity of iodine in water, 466 nm", "after": "read", "value": "{spec A} / 0.000224",
+		  "measured": 740, "U95": 23, "unit": "L/mol/cm", "from": "Labasque's 740 against Pai's 717 (cases.json); the instrument's three decimals, 0.001 in 0.166, are a fifth of U" }
+	],
+	"conditions": [
+		{ "what": "Pai's strength, 221 to 224 umol/L (the reading is divided by 224)", "set": [ { "file": "bench", "pointer": "/items/2/contents/iodine_aq/mol" } ], "low": 7.735e-7, "high": 7.84e-7 },
+		{ "what": "25 C, taken as +-0.5 K", "set": [ { "file": "bench", "pointer": "/room/celsius" }, { "file": "bench", "pointer": "/items/1/celsius" }, { "file": "bench", "pointer": "/items/2/celsius" } ], "low": 24.5, "high": 25.5 }
+	],
+	"baseline": {
+		"values": [ 746 ],
+		"how": "Beer's law with the textbook molar absorptivity of aqueous iodine, 746 L/(mol cm) at 460 nm (Awtrey and Connick 1951, as Labasque quotes it), taken at 466 nm unchanged: A = 746 x 0.000224 x 1 = 0.167"
+	},
+	"simplifications": [ "a 1 cm cuvette in a spectrophotometer of 4 nm band; Pai's water, with no sulfuric acid; no thermostat, the room's 25 C" ]
+}

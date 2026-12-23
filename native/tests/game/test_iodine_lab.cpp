@@ -12,6 +12,7 @@
 #include "lab/optics_scene.hpp"
 #include "lab/play.hpp"
 #include "lab/ui.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 
@@ -121,6 +122,10 @@ TEST_CASE("iodine: the headspace of a warm beaker of iodine is drawn violet by i
 	REQUIRE_MESSAGE(violet != nullptr, why);
 	auto clear = lab::Ui::open(bench(60.0, 0.0), why);
 	REQUIRE_MESSAGE(clear != nullptr, why);
+	// (Stage 679) the bench whole: fitted to the room across the screen, one beaker comes to the view's most (4x), where
+	// the pass's beam reads its chord off the truth by up to 0.01 of the room's light at 450 nm (as at 4x before)
+	violet->whole_view();
+	clear->whole_view();
 	for (int k = 0; k < 3; ++k) {
 		violet->frame(1.0 / 60.0);
 		clear->frame(1.0 / 60.0);
@@ -132,7 +137,7 @@ TEST_CASE("iodine: the headspace of a warm beaker of iodine is drawn violet by i
 		float h = 0.0f;
 		for (int b = 0; b < count; ++b) {
 			const float *r = &scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::RECT) * 4];
-			if (scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::FORM) * 4] == 0.0f && r[3] > h) {
+			if (scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::FORM) * 4] == 0.0f && r[3] > h && r[0] < 3000.0f) { // (Stage 679: not a supply's, in its panel's space)
 				best = b;
 				h = r[3];
 			}
@@ -395,7 +400,7 @@ TEST_CASE("iodine: the experiment, at a person's pace: the burner lit under the 
 		const lab::OpticsScene &scene = ui->optics();
 		const int count = scene.table.empty() ? 0 : static_cast<int>(scene.table[0]);
 		float wx = 0.0f, wy = 0.0f;
-		REQUIRE(ui->locate("item:" + id, wx, wy));
+		REQUIRE(reach::locate(*ui, "item:" + id, wx, wy));
 		int body = -1;
 		float best = 1e9f;
 		for (int b = 0; b < count; ++b) {
@@ -491,7 +496,7 @@ TEST_CASE("iodine: the experiment, at a person's pace: the burner lit under the 
 		const lab::OpticsScene &scene = ui->optics();
 		const int count = scene.table.empty() ? 0 : static_cast<int>(scene.table[0]);
 		float fx = 0.0f, fy = 0.0f;
-		REQUIRE(ui->locate("item:flask", fx, fy));
+		REQUIRE(reach::locate(*ui, "item:flask", fx, fy));
 		int body = -1;
 		float best = 1e9f;
 		for (int b = 0; b < count; ++b) {
