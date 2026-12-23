@@ -1360,9 +1360,32 @@ PACE_STILL = ("data/pace.json", "data/times.json", "data/shares.json", "data/sou
               "data/references.json", "data/references_todo.json")
 
 
-def pace_moved(files):
-    """(Stage 676) The FILES that can move what an experiment costs: the kernel's, the lab's, chem_tool's and the data's."""
-    return [f for f in files if f.startswith(PACE_MOVERS) and not f.startswith(PACE_STILL) and not f.endswith(".md")]
+def pace_moved(files, lines_of=None):
+    """(Stage 676) The FILES that can move what an experiment costs: the kernel's, the lab's, chem_tool's and the data's.
+    (Stage 1065) native/CMakeLists.txt not, where the branch adds test lines there alone (LINES_OF(f): its added and
+    removed lines, main...HEAD's)."""
+    got = [f for f in files if f.startswith(PACE_MOVERS) and not f.startswith(PACE_STILL) and not f.endswith(".md")]
+    if PACE_TESTS_STILL == "1" and PACE_CMAKE in got:
+        added, removed = (lines_of or branch_lines)(PACE_CMAKE)
+        if not removed and added and all(PACE_TEST_LINE.match(l) for l in added):
+            got.remove(PACE_CMAKE)
+    return got
+
+
+# (Stage 1065; Gate, 2026-12-23: in the 48 h to 20:40, 22 of 103 stages whose files held a pace held it for
+# native/CMakeLists.txt alone, and in 8 of them every changed line was an add_test, a comment or a blank) a branch that
+# adds test lines alone there holds no pace: a test's registration builds nothing chem_tool runs. Anything else held
+# as before. LAND_PACE_TESTS_STILL=0: held, as before
+PACE_TESTS_STILL = os.environ.get("LAND_PACE_TESTS_STILL", "1")
+PACE_CMAKE = "native/CMakeLists.txt"
+PACE_TEST_LINE = re.compile(r"^\s*(add_test\(|set_tests_properties\(|set_property\(TEST|#|$)")
+
+
+def branch_lines(f):
+    """(Stage 1065) F's lines main...HEAD adds and removes: (added, removed)."""
+    got = git("diff", "-U0", "main...HEAD", "--", f, check=False).stdout or ""
+    return ([l[1:] for l in got.splitlines() if l.startswith("+") and not l.startswith("+++")],
+            [l[1:] for l in got.splitlines() if l.startswith("-") and not l.startswith("---")])
 
 
 # (Stage 708; the inbox, question 186) what can move a carried body's picture on the GPU: the pass, its host, the screen's
@@ -2046,6 +2069,11 @@ def self_test_676():
     assert pace_moved(["docs/x.md", "tools/x.py", "data/pace.json", "native/tests/t.cpp", "bench/verify/a.jsonl"]) == []
     assert pace_moved(["native/core/src/sim.cpp", "data/tables.json"]) == ["native/core/src/sim.cpp", "data/tables.json"]
     assert pace_moved(["data/references.json", "data/references_todo.json"]) == [], "(Stage 1055) provenance alone"
+    tests = lambda f: (["    add_test(NAME x COMMAND y)", "# (Stage 1) x", ""], [])
+    build = lambda f: (["    add_test(NAME x COMMAND y)", "target_link_libraries(a b)"], [])
+    assert pace_moved(["native/CMakeLists.txt"], tests) == [], "(Stage 1065) test lines alone"
+    assert pace_moved(["native/CMakeLists.txt"], build) == ["native/CMakeLists.txt"], "(Stage 1065) a build line"
+    assert pace_moved(["native/CMakeLists.txt"], lambda f: ([], ["add_test(NAME x COMMAND y)"])) == ["native/CMakeLists.txt"]
     with tempfile.TemporaryDirectory() as d:
         tool, mark, ran, codes = os.path.join(d, "tool"), os.path.join(d, "mark"), [], {}
         open(tool, "w").write("a")
