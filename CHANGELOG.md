@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 994; a branch is matched whole in the approvals' lists)
+
+- `docs/TDD_994_BRANCH_MATCHED_WHOLE.md`. Tooling only: no behaviour of the lab and no record moves.
+- A sign-off's request takes its own branch's lists alone (stage-9 took every stage-9xx's), and the inbox's self-test, over
+  200 s for it, takes 6 s and reads none of the machine's lists.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
