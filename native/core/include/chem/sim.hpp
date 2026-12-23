@@ -714,6 +714,7 @@ private:
 	// amount its wall's temperature holds the gas at (`held`, mol), its stable pair, and whether it gives back
 	struct VapourWeights {
 		std::vector<double> k, held;
+		std::vector<double> activity; // (Stage 838) a layer's surface's condensed's, as weighed; a glass face's, 1
 		std::vector<size_t> stable;
 		std::vector<char> gives_back;
 		double sum_k = 0.0, sum_kn = 0.0;

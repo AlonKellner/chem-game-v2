@@ -675,6 +675,9 @@ struct Deposited {
 	bool held = false; // (Stage 441) the gas held at its fraction by its own liquid in its cell (Simulation::deposit_on_walls)
 	int64_t had = 0; // (Stage 584) given back: what the wall held of its solid as it gave (its own settling may have made it this step)
 	int32_t knot = -1; // (Stage 591) the knot of the face it crossed at (FaceKnots), -1: the face as one
+	// (Stage 838) a layer's surface: the activity its condensed had in the layer as the face was weighed (the layer as it
+	// stood then, in the step); a glass face's, 1
+	double activity = 1.0;
 };
 
 // (Stage 591, GAME_SPEC §6 "The wall") A wall's face read along its height: each knot its share of the face's area and

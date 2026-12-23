@@ -3264,6 +3264,7 @@ void Simulation::weigh_vapour(const FaceList &faces, int32_t gas_index, int32_t 
 	const SpeciesId vapour{ vapour_index };
 	out.k.assign(list.size(), 0.0);
 	out.held.assign(list.size(), 0.0);
+	out.activity.assign(list.size(), 1.0);
 	out.stable.assign(list.size(), 0);
 	out.gives_back.assign(list.size(), 0);
 	out.sum_k = out.sum_kn = 0.0;
@@ -3326,9 +3327,11 @@ void Simulation::weigh_vapour(const FaceList &faces, int32_t gas_index, int32_t 
 				if (layer.amount[static_cast<size_t>(condensed.index)] <= 0) {
 					continue;
 				}
-				const double h = saturation_fraction(table, group[p]->terms(), kelvin[i], pressure, &world_.meta(gas)) * n_gas * activity(table, layer, condensed, &world_.meta(e.a));
+				const double a = activity(table, layer, condensed, &world_.meta(e.a));
+				const double h = saturation_fraction(table, group[p]->terms(), kelvin[i], pressure, &world_.meta(gas)) * n_gas * a;
 				if (!any || h < out.held[i]) {
 					out.held[i] = h;
+					out.activity[i] = a;
 					out.stable[i] = p;
 					any = true;
 				}
@@ -3628,7 +3631,7 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 					CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
 					refused = transform(e.a, reaction, -q);
 					CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
-					deposited_.push_back(Deposited{ EdgeId{ static_cast<int32_t>(at) }, vapour, solid, true, n_held / n_gas, n_end / n_gas, pressure, kelvin[i], tg.temperature, q, held_by_liquid, 0, knots[i] });
+					deposited_.push_back(Deposited{ EdgeId{ static_cast<int32_t>(at) }, vapour, solid, true, n_held / n_gas, n_end / n_gas, pressure, kelvin[i], tg.temperature, q, held_by_liquid, 0, knots[i], wt.activity[i] });
 				} else if (signed_q < 0 && wt.gives_back[i] != 0) {
 					// given back from what the wall holds: the stable phase's first, then the others' in their order
 					int64_t left = -signed_q;
@@ -3691,7 +3694,7 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 						CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
 						refused = transfer(EdgeId{ static_cast<int32_t>(at) }, e.a, as_gas, enthalpy_carried(table, as_gas, cell_kelvin[i]));
 						CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
-						deposited_.push_back(Deposited{ EdgeId{ static_cast<int32_t>(at) }, vapour, solid, false, n_held / n_gas, n_end / n_gas, pressure, kelvin[i], cell_kelvin[i], q, held_by_liquid, had, knots[i] });
+						deposited_.push_back(Deposited{ EdgeId{ static_cast<int32_t>(at) }, vapour, solid, false, n_held / n_gas, n_end / n_gas, pressure, kelvin[i], cell_kelvin[i], q, held_by_liquid, had, knots[i], wt.activity[i] });
 					}
 				}
 			}

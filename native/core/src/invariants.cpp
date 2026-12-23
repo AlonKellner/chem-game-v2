@@ -2162,8 +2162,13 @@ Violations check_WD1(const SpeciesTable &table, const StepTrace &trace) {
 		// down the gas's fraction from its saturation at the wall, as the face read them
 		const Term terms[] = { Term{ x.solid, -1 }, Term{ x.species, 1 } };
 		// (Stage 838) a layer's surface at its condensed species' activity in the layer's solution, as the face read it
-		const double saturated = saturation_fraction(table, terms, x.wall_kelvin, x.pa, &trace.meta[gas]) *
-				(e->column ? activity(table, trace.before.cells[wall], x.solid, &trace.meta[wall]) : 1.0);
+		// (Stage 838) a layer's surface at the activity its condensed had as the face was weighed: the layer as it stood then
+		// (a drain's liquid in, a brine's water out, earlier in the step), within what an activity is
+		if (e->column && !(x.activity > 0.0 && x.activity <= 1.0 + 1e-9)) {
+			say("weighed a layer's surface at no activity", x.edge.index);
+			continue;
+		}
+		const double saturated = saturation_fraction(table, terms, x.wall_kelvin, x.pa, &trace.meta[gas]) * (e->column ? x.activity : 1.0);
 		if (x.taken ? !(std::max(x.began, x.ended) > saturated * (1.0 - 1e-9)) : !(std::min(x.began, x.ended) < saturated * (1.0 + 1e-9))) {
 			say(x.taken ? "took a gas under its saturation at the wall" : "gave a gas over its saturation at the wall", x.edge.index);
 		}
