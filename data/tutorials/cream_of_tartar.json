@@ -356,19 +356,19 @@
 				{
 					"drag": [
 						"item:funnel_a",
-						"square:25,18"
+						"square:23,18"
 					]
 				},
 				{
 					"drag": [
 						"item:funnel_b",
-						"square:29,18"
+						"square:27,18"
 					]
 				},
 				{
 					"drag": [
 						"item:funnel_c",
-						"square:33,18"
+						"square:31,18"
 					]
 				}
 			]
