@@ -137,6 +137,11 @@
 			"reading_s": 168.5,
 			"minutes": 30
 		},
+		"effusion": {
+			"screen_s": 338.0,
+			"reading_s": 232.0,
+			"minutes": 10
+		},
 		"electroplating": {
 			"screen_s": 647.7,
 			"reading_s": 152.5,
