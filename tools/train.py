@@ -434,16 +434,27 @@ def log(text):
     print(f"{time.strftime('%m-%d %H:%M:%S')} train: {text}", flush=True)
 
 
-def enqueue(b, tip, worktree, priority=None, lane_given=None, red=False):
+def enqueue(b, tip, worktree, priority=None, lane_given=None, red=False, behind=()):
     """B queued at TIP; (Stage 371) PRIORITY; (Stage 375) LANE_GIVEN, a lane given (make land LANE=game), else its
-    change's; (Stage 447) RED, queued past its own gate's failure (make land LAND_RED=1)."""
+    change's; (Stage 447) RED, queued past its own gate's failure (make land LAND_RED=1); (Stage 859) BEHIND, the
+    branches queued ahead it conflicts with: held until none of them is queued."""
     with Queue() as q:
         q.items = enqueued(q.items, {"branch": b, "tip": tip, "worktree": worktree, "stage": L.stage_of(b),
                                      "at": int(time.time()), "tip_at": int(time.time()), "priority": priority, "red": bool(red),
-                                     **({"lane": lane_given} if lane_given else {})})
+                                     "behind": sorted(behind), **({"lane": lane_given} if lane_given else {})})
         place = [it["branch"] for it in q.items].index(b) + 1
-    outcome(b, "queued", train_tip=tip, train_partly=None)
+    outcome(b, "queued", train_tip=tip, train_partly=None,
+            train_behind=sorted(behind) or None)  # (Stage 859: land-status says whom it waits behind)
     return place
+
+
+# (Stage 859, docs/TDD_859_HELD_BEHIND.md; Watch, 2026-12-23) A branch that would conflict with a branch queued ahead is
+# queued held behind it, not refused: six signed stages (731, 740, 785, 812, 832, 849) were refused tonight and waited
+# out of the queue unseen. Once none of those is queued it boards, merged with main as any branch: where the drivers
+# settle the conflict (two add_test lines at one place), it lands; where not, it leaves with "conflict", as before
+def held_behind(entry, queued):
+    """(Stage 859) Whether ENTRY waits behind a branch still in QUEUED (names)."""
+    return any(x in queued for x in entry.get("behind") or ())
 
 
 # (Stage 447, docs/TDD_447_RED_BOARDS_NOT.md) A branch's own gate (stage.yml's commit gate, on the branch merged with
@@ -3257,7 +3268,11 @@ def apart(own, theirs, reached_of=None):
     return reached is not None and not reached
 
 
-SECOND_APART = os.environ.get("LAND_SECOND_APART", "1")  # (Stage 765) 0: a second game lane takes the oldest, as before
+# (Stage 765) 1: a second game lane takes only branches apart from its first lane's train. (Stage 872, docs/TDD_872_SECOND_
+# LANE_NOT_APART.md) 0 now: almost every game change reaches lab_tests, so none was apart (01:15 on 12-23: 0 of 10 queued
+# beside a train of 17) and the second lane made no game train after 848 turned it on. Its train is gated beside the
+# first's; where the first's land reaches it, it is made again on the new main and gated again, from the gate's cache
+SECOND_APART = os.environ.get("LAND_SECOND_APART", "0")
 
 
 def apart_from(entries, theirs, main, changed_of=None, reached_of=None):
@@ -3647,6 +3662,8 @@ def conduct(args=None, restart=None, poll_s=None, lane_of=None, hand=None):
         if main and ON_MAIN_DROP == "1":  # (Stage 869) a tip main has already: dequeued, never landed again
             landed_ = {e["branch"] for e in already_on_main([e for e in items if e["branch"] not in busy], main)}
             items = [e for e in items if e["branch"] not in landed_]
+        queued_now = {e["branch"] for e in items}
+        items = [e for e in items if not held_behind(e, queued_now)]  # (Stage 859) behind a branch still queued
         if DIRECT == "1" and main and "direct" not in alive:  # (Stage 771) one branch its own gate passed, landed alone
             kinds = {e["branch"]: (lane_of or (lambda x: lane_of_entry(x, main)))(e) for e in items}
             tried = [(e, kinds[e["branch"]]) for e in items if e["branch"] not in busy and not e.get("red")
@@ -3683,6 +3700,8 @@ def conduct(args=None, restart=None, poll_s=None, lane_of=None, hand=None):
                         apart_known = False
                     # (Stage 848) a train of those apart, the highest priority first, up to TRAIN_MOST
                     entries = lane(entries) if SECOND_BATCH == "1" and apart_known else entries[:1]
+                elif kind_of(which) == "game" and SECOND_BATCH == "1":
+                    entries = lane(entries)  # (Stage 872) a train of the next, apart or not
                 else:
                     entries = entries[:1]
             entries = [e for e in entries if e["branch"] in claim(which, [e["branch"] for e in entries])]
@@ -4415,6 +4434,7 @@ def self_tests():
     self_test_854()
     self_test_852()
     self_test_869()
+    self_test_859()
     self_test_814()
     self_test_835()
     self_test_841()
@@ -5050,6 +5070,12 @@ def self_test_852():
         OWN_GATE_ASKED.clear()
         OWN_GATE_ASKED.update(saved[0])
         globals().update(LAND_OWN_GATE=saved[1], DRY=saved[2])
+
+
+def self_test_859():
+    """(Stage 859) A branch queued behind another waits until that one has left the queue."""
+    a, b = {"branch": "stage-a"}, {"branch": "stage-b", "behind": ["stage-a"]}
+    assert held_behind(b, {"stage-a", "stage-b"}) and not held_behind(b, {"stage-b"}) and not held_behind(a, {"stage-a"})
 
 
 def self_test_869():
