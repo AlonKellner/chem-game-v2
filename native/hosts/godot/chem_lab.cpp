@@ -1013,7 +1013,12 @@ void ChemLab::_process(double delta) {
 			return;
 		}
 		// a picture the play asks for (Stage 42): taken once the frame is painted, into LAB_SHOTS (or user://)
-		if (shot_wait_ > 0 && --shot_wait_ == 0 && get_viewport() != nullptr) {
+		for (std::pair<godot::String, int> &asked : shots_asked_) {
+			--asked.second;
+		}
+		if (!shots_asked_.empty() && shots_asked_.front().second <= 0 && get_viewport() != nullptr) {
+			shot_ = shots_asked_.front().first;
+			shots_asked_.pop_front();
 			const godot::String dir = godot::OS::get_singleton()->has_environment("LAB_SHOTS") ? godot::OS::get_singleton()->get_environment("LAB_SHOTS") : godot::String("user://");
 			const godot::Ref<godot::Image> image = get_viewport()->get_texture()->get_image();
 			if (image.is_valid()) {
@@ -1075,8 +1080,7 @@ void ChemLab::_process(double delta) {
 		}
 		const char *shot = cg_ui_play_shot(ui_);
 		if (shot != nullptr && shot[0] != '\0') {
-			shot_ = godot::String::utf8(shot);
-			shot_wait_ = 3;
+			shots_asked_.emplace_back(godot::String::utf8(shot), 3);
 			if (godot::OS::get_singleton()->has_environment("LAB_SHOT_PARITY")) {
 				set_flat_visible(false); // (painted without it for the two frames before the picture)
 			}

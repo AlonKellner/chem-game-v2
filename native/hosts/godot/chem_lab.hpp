@@ -5,6 +5,7 @@
 // second part over that (another child).
 #pragma once
 
+#include <deque>
 #include <memory>
 #include <string>
 
@@ -287,8 +288,9 @@ private:
 	bool down_ = false;
 	bool panning_ = false; // the middle button held: the room's view moves with the pointer (Stage 42)
 	bool anchored_ = false; // the view moves: the pass shows its pixels carried from the view `anchor_view_`
-	godot::String shot_; // a picture a play asked for, taken when shot_wait_ frames have passed (Stage 42)
-	int shot_wait_ = 0;
+	godot::String shot_; // a picture a play asked for, taken three frames after it asked (Stage 42)
+	// (Stage 779) every picture asked and not yet taken, with the frames left: a play that asks one each frame gets each
+	std::deque<std::pair<godot::String, int>> shots_asked_;
 	float anchor_view_[4] = { 1.0f, 0.0f, 0.0f, 0.0f };
 	// (Stage 330) a play's pictures: the black pixels of the last taken at rest, and how many taken while the view moved
 	// showed more of them than it (what a moving view shows was black where it had nothing)

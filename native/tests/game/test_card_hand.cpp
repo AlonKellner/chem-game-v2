@@ -338,7 +338,7 @@ TEST_CASE("card hand: a vessel of two layers hovered, its card steady in place a
 }
 
 // (the user: "the burner controls still can't be used")
-TEST_CASE("card hand: a burner under a beaker, hovered, its card's gas knob reached across the beaker, past the knob and back, pressed and turned round at a person's pace: its gas follows step by step and stays where let go; the card does not move (Stage 779)") {
+TEST_CASE("card hand: a burner under a beaker, hovered, its card's gas knob reached across the beaker, past the knob and back, pressed and turned round at a person's pace: its gas follows step by step and stays where let go; then its air knob turned back to three tenths, step by step, the gas left as it was; the card does not move (Stage 779)") {
 	// (the game's first bench, as it opens, no tutorial holding the hand: a gas burner taken from the supplies onto the bench)
 	Hand hand("", "burner_knob");
 	float bx = 0.0f, by = 0.0f;
@@ -380,12 +380,13 @@ TEST_CASE("card hand: a burner under a beaker, hovered, its card's gas knob reac
 	}
 	REQUIRE_MESSAGE(!id.empty(), "no burner set on the bench");
 	std::vector<Card> cards;
-	std::vector<double> valve;
+	std::vector<double> valve, air;
 	hand.each = [&](int) {
 		cards.push_back(knobs_of(*hand.ui, id));
 		const lab::LabView v = hand.ui->lab().view();
 		const auto it = std::find_if(v.items.begin(), v.items.end(), [&](const lab::ItemView &i) { return i.id == id; });
 		valve.push_back(it != v.items.end() ? it->valve : -1.0);
+		air.push_back(it != v.items.end() ? it->air : -1.0);
 	};
 	hand.find("item:" + id, bx, by);
 	hand.glide(bx, by, 0.7, 20.0f, 14.0f);
@@ -430,10 +431,39 @@ TEST_CASE("card hand: a burner under a beaker, hovered, its card's gas knob reac
 	hand.release();
 	const size_t let_go = cards.size();
 	hand.pause(0.5);
+	// then its air: across to the air knob, pressed where it stands, turned back to three tenths
+	REQUIRE(!air.empty());
+	const double air_from = air.back();
+	float qx = 0.0f, qy = 0.0f;
+	hand.at("knob:air:" + id + "@" + std::to_string(air_from), qx, qy);
+	std::vector<std::pair<float, float>> back;
+	for (int k = 0; k <= 30; ++k) {
+		float ax = 0.0f, ay = 0.0f;
+		hand.at("knob:air:" + id + "@" + std::to_string(air_from + (0.3 - air_from) * k / 30.0), ax, ay);
+		back.emplace_back(ax, ay);
+	}
+	hand.glide(qx, qy, 0.5, 14.0f, 10.0f);
+	hand.pause(0.3);
+	const size_t air_pressed = cards.size();
+	hand.press();
+	for (const auto &[ax, ay] : back) {
+		hand.step(ax, ay);
+	}
+	hand.pause(0.3);
+	hand.release();
+	const size_t air_let_go = cards.size();
+	hand.pause(0.5);
 	hand.glide(700.0f, 90.0f, 0.6);
 	hand.pause(0.3);
+	// the air, frame by frame: down with the pointer, a little at a time, never up, to three tenths; the gas left as it was
+	for (size_t k = air_pressed + 1; k < air_let_go && k < air.size(); ++k) {
+		CHECK_MESSAGE(air[k] <= air[k - 1] + 1e-9, "frame " << k << ": air back from " << air[k - 1] << " to " << air[k]);
+		CHECK_MESSAGE(air[k - 1] - air[k] <= 0.05, "frame " << k << ": air from " << air[k - 1] << " to " << air[k] << " in one frame");
+		CHECK_MESSAGE(valve[k] == doctest::Approx(valve[let_go - 1]), "frame " << k << ": the gas moved with the air, to " << valve[k]);
+	}
+	CHECK_MESSAGE(air[air_let_go - 1] == doctest::Approx(0.3).epsilon(0.05), "the air let go at " << air[air_let_go - 1]);
 	// the knobs' card where it first showed, every frame from then until the pointer went away
-	for (size_t k = shown_from; k < let_go + 30 && k < cards.size(); ++k) {
+	for (size_t k = shown_from; k < air_let_go + 30 && k < cards.size(); ++k) {
 		CHECK_MESSAGE(cards[k].same_place(placed), "frame " << k << ": the knobs' card at " << cards[k].x << "," << cards[k].y << " (shown " << cards[k].shown << "), first at " << placed.x << "," << placed.y);
 	}
 	// the gas, frame by frame: none until pressed, then up with the pointer, a little at a time, never down, to six tenths
@@ -445,7 +475,7 @@ TEST_CASE("card hand: a burner under a beaker, hovered, its card's gas knob reac
 		CHECK_MESSAGE(valve[k] - valve[k - 1] <= 0.05, "frame " << k << ": gas from " << valve[k - 1] << " to " << valve[k] << " in one frame");
 	}
 	REQUIRE(!valve.empty());
-	if (!(valve.back() == doctest::Approx(0.6).epsilon(0.05))) { // (what the screen says, to see why)
+	if (!(valve[let_go - 1] == doctest::Approx(0.6).epsilon(0.05))) { // (what the screen says, to see why)
 		const lab::DrawList &d = hand.ui->draw();
 		std::string all;
 		for (const lab::DrawCommand &c : d.commands) {
@@ -455,5 +485,5 @@ TEST_CASE("card hand: a burner under a beaker, hovered, its card's gas knob reac
 		}
 		MESSAGE("the knob at " << kx << "," << ky << "; the screen's edges say: " << all);
 	}
-	CHECK_MESSAGE(valve.back() == doctest::Approx(0.6).epsilon(0.05), "the gas let go at " << valve.back());
+	CHECK_MESSAGE(valve[let_go - 1] == doctest::Approx(0.6).epsilon(0.05), "the gas let go at " << valve[let_go - 1]);
 }
