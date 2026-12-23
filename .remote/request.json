@@ -1,0 +1,12 @@
+{
+ "branch": "stage-909",
+ "kind": "check",
+ "ltc": "column: a front between two layers never adds*",
+ "made": 1798036393,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check ltc=column: a front between two layers never adds*",
+ "worktree": "stage-909"
+}
