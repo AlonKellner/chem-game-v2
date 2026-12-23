@@ -5653,3 +5653,10 @@ so its middle some 4.5 m from a bench at its wall; no source of a room's depth w
 Schroeder's four parallel combs and two all-passes a channel, each comb falling 60 dB in `reverb_s` 0.6 s, the most
 ANSI/ASA S12.60-2010 Part 1 allows a core learning space under 283 m3 (a teaching laboratory's own was not found);
 `reverb_wet` 0.12 of the ears' sound sent into it is by ear.
+**A grain's tick on glass** (Stage 965): L. Cremer, M. Heckl and B. A. T. Petersson, *Structure-Borne Sound* (3rd ed.,
+Springer 2005), the sound a point force radiates from an infinite thin plate under its coincidence frequency: power
+rho0 F^2 / (2 pi c m''^2), independent of frequency, so the pressure follows the force, p = rho0 F / (2 pi r m'') (one
+side). A grain's blow of momentum J, its contact (Hertz) a few microseconds, so in the hearing's band an impulse of
+area rho0 J / (2 pi r m''); m'' the glass's density (2230 kg/m3, already here) times its floor's thickness (the view's
+`floor_mm`). Coincidence for 2 mm borosilicate glass some 5.8 kHz: above it a plate radiates more, left out (the tick a
+little quiet in its top octaves). No new number.

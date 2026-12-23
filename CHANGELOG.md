@@ -19,6 +19,21 @@
 - A half-open pour, held to two CC0 recordings (analysis only): its spectrum's balance, its bubbles' pulses and its
   column's resonance as theirs; it was too loud for its distance, not wrong in kind, and is left as it was.
 
+## Unreleased (2026-12-23, Stage 965; a grain landing on glass ticks)
+
+- `docs/TDD_965_GRAIN_TICKS.md`. The sound alone changed: no record moves.
+- A grain landing on glass is heard by its own tick: the glass's near field (Heckl's infinite plate, under its
+  coincidence), its pressure as the blow's force, rho0 J / (2 pi r m''). 2 g of salt-sized grains tipped into a dry
+  beaker -54 dBFS (it was -95), a fine powder -76: the inbox's request 633 (a dry tip known wrong in 956).
+
+## Unreleased (2026-12-23, Stage 956; a solid tipped or poured is heard landing)
+
+- `docs/TDD_956_GRAINS_LAND.md`. The sound alone changed: no record moves.
+- A heap tipped out (Stage 720) or a powder poured lands heard: into a liquid its splash; on glass its grains' blows,
+  each its momentum over a set-down's (a fine powder all but silent on glass, coarse grains louder by their mass).
+- A stream's speed into the vessel it lands in is its fall's alone: the lab's aloft `cm_s` of a stream is its rate, read
+  as a speed since Stage 725 (some 1e-5 cm/s: nothing heard changes).
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.

@@ -1001,3 +1001,49 @@ TEST_CASE("sound: two ears a head apart: a source to the left is louder and soon
 	CHECK(near[0] == doctest::Approx(near[1]).epsilon(0.02));
 	CHECK(20.0 * std::log10(near[0] / far[0]) == doctest::Approx(6.0).epsilon(0.25)); // (1 / r, the reverberation's share aside)
 }
+
+TEST_CASE("sound: a heap tipped out is heard as it lands: its grains rattling an empty beaker's glass by their momentum (a fine powder all but silent, coarse grains louder by their mass), or splashing into its water; silent while it falls and after (Stage 956)") {
+	const auto tipped = [](const std::string &particles, const std::string &into) {
+		std::string why;
+		auto ui = lab::Ui::open(std::string(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+			{"id": "jar", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [3, 9], "contents": {"malachite": {"g": 2, "particles": )") + particles + R"(}}},
+			{"id": "into", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [14, 7], "contents": )" + into + "}]}", why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		std::vector<float> out(2 * 800);
+		for (int k = 0; k < 30; ++k) {
+			ui->frame(1.0 / 60.0);
+			ui->sound(out.data(), 800, RATE);
+		}
+		const double before = rms(out);
+		REQUIRE_MESSAGE(ui->lab().command(R"({"do": "tip", "from": "jar", "to": "into", "all": true})", why), why);
+		std::vector<double> frames;
+		for (int k = 0; k < 60; ++k) {
+			ui->frame(1.0 / 60.0);
+			ui->sound(out.data(), 800, RATE);
+			frames.push_back(rms(out));
+		}
+		std::vector<float> after;
+		for (int k = 0; k < 300; ++k) {
+			ui->frame(1.0 / 60.0);
+			ui->sound(out.data(), 800, RATE);
+			after.insert(after.end(), out.begin(), out.end());
+		}
+		CHECK(check_AU1(after.data(), static_cast<int>(after.size() / 2), static_cast<int>(after.size() / 2) - 60 * 800) == "");
+		CHECK(before == 0.0);
+		const double loudest = *std::max_element(frames.begin(), frames.end());
+		const int first = static_cast<int>(std::find_if(frames.begin(), frames.end(), [](double r) { return r > 0.0; }) - frames.begin());
+		MESSAGE("2 g of malachite as " << particles << " grains tipped into " << into << ": first heard frame " << first << ", loudest " << 20.0 * std::log10(std::max(loudest, 1e-12)) << " dBFS");
+		CHECK(first >= 2); // (its grains first fall: some 0.1 s to the beaker's floor or water)
+		CHECK(loudest > 0.0);
+		return 20.0 * std::log10(std::max(loudest, 1e-12));
+	};
+	const double fine = tipped("1000000", "{}"), coarse = tipped("6600", "{}"), wet = tipped("1000000", R"({"water": {"g": 100}})");
+	// on glass the grains' sound's power as their count times each's momentum squared: the same mass in grains 150 times as
+	// heavy, 150 times it (22 dB)
+	CHECK(coarse - fine == doctest::Approx(21.8).epsilon(0.15));
+	CHECK(wet > -50.0); // (into water: its splash, as a stream's)
+	// (Stage 965) each grain's own tick on the glass, the glass's near field: a salt's size plainly heard on a dry beaker's
+	// floor (by Heckl's plate some 36 dB SPL at 0.5 m), a fine powder some 20 dB under it
+	CHECK(coarse > -55.0);
+	CHECK(fine < coarse - 15.0);
+}

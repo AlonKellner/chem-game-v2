@@ -9815,6 +9815,13 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
 - **Every gas burner by its jet** (Stage 842, `docs/TDD_842_BURNERS_ROAR.md`): a gas burner roars as the Bunsen heard
   wide open, scaled by Smith and Kilham's law (rho U^2 D^2 S_L^2 a port, a grid's holes heard apart), its peak a
   grid's by their Strouhal number; turned down, softer as its flow's square; a Meker's laminar holes softer and higher.
+- **A solid landing** (Stage 956, `docs/TDD_956_GRAINS_LAND.md`): a heap tipped out (Stage 720's fall) or a powder
+  poured lands in a vessel over its fall's time: into its liquid, its grains' splash as a stream's of their volume; onto
+  its glass, each grain a blow on its floor as its momentum over a set-down's (Stage 745's, from 1 cm), their count a
+  sample a Poisson draw. A fine powder is all but silent on glass; the same mass in coarser grains louder as each
+  grain's mass. (Stage 965, `docs/TDD_965_GRAIN_TICKS.md`) Each grain ticks too: the glass's near field, a point force
+  on a thin plate under its coincidence radiating as the force (Heckl), the impulse rho0 J / (2 pi r m'') straight to
+  the ears: a salt's grains plainly heard on a dry beaker, a fine powder some 22 dB under them.
 - **A stopper pops** (Stage 959, `docs/TDD_959_STOPPER_POPS.md`): as a pressurised vessel's stopper gives way (the lab's
   own event), the gas past the room's pressure leaves adiabatically, V ((p/p0)^(1/gamma) - 1), over the time the
   stopper takes to clear its grip (1.5 cm) under its excess, sqrt(2 grip m / (dP A)); heard as a monopole, the volume's
