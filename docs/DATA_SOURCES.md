@@ -5396,3 +5396,21 @@ moderate fizz.
 **The game's own** (design): the listener 0.5 m from the bench; 0.1 Pa (74 dB SPL) written as full scale at full
 volume (a microphone near the bench: the room's own level, 94 dB SPL full scale, put a fizz under −50 dBFS at the
 default volume); a vessel's rates move to each frame's over 0.1 s and the volume over 0.03 s (SM1).
+
+## A neutral solute (Stage 850)
+
+GAME_SPEC §10 "A neutral solute". Sucrose's own Pitzer terms, `data/solutions.json` `mixing.neutral`: lambda 0.1182
+kg/mol and mu −0.00286 kg²/mol² (phi − 1 = lambda m + 2 mu m², ln gamma = 2 lambda m + 3 mu m²).
+
+- **Fitted to** water's activity over sucrose solutions at 298.15 K, 0.43 to 5.4 mol/kg, 26 points (doi
+  10.1016/j.fluid.2016.12.024), read as Chemeo's compilation gives them (https://www.chemeo.com/mid/11-166-f/Sucrose_Water),
+  by least squares in a_w. Within 0.0011 in a_w of its own points; phi at 1 mol/kg 1.112 (the four sets' points near 1
+  mol/kg average 1.12). Robinson and Stokes' table (the inbox's q348 choice) is not openly readable: the open sets fit, and
+  three more check.
+- **Checked against three sets it was not fitted to** (ctest `chem_tests`, "measured: sucrose: water's activity at 25 C
+  against three sets it was not fitted to"): doi 10.1016/j.jct.2017.08.023 (8 points, 0.56 to 1.07 mol/kg) within 0.0005,
+  10.1021/acs.jced.9b00694 (8 points, 0.83 to 2.35 mol/kg) within 0.0021, 10.1021/acs.jced.7b00682 (7 points, 0.52 to 1.03
+  mol/kg) within 0.0007. The gate holds each within 0.0025, the fitted set within 0.0015.
+- **Not modelled** (§20): its terms with ions (lambda_nc, lambda_na), so sucrose in a salt solution is its own and the
+  salt's apart; its change with temperature (25 C's at every temperature); past 5.4 mol/kg (sucrose saturates near 6.2)
+  extrapolated.
