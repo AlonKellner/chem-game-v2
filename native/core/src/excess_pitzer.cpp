@@ -564,7 +564,7 @@ constexpr double JOIN_STEP = 2e-2;
 void law_of(const SolutionDef &model, const Subset *subset, size_t n, double n_w, double n_d, double charged, double a_phi, double *ln_f, double &ln_f_w) {
 	const double root = std::sqrt(SOLVENT_MOL_PER_UNIT);
 	const double a_x = a_phi * root, rho = model.b * root;
-	const double ix = charged / (n_w + n_d), s = std::sqrt(ix), lnp = std::log1p(rho * s), by = 1.0 / (1.0 + rho * s);
+	const double ix = charged / (n_w + n_d), s = std::sqrt(ix), lnp = log(1.0 + rho * s), by = 1.0 / (1.0 + rho * s);
 	ln_f_w = 2.0 * a_x * ix * s * by;
 	for (size_t k = 0; k < n; ++k) {
 		const size_t j = subset ? static_cast<size_t>(subset->ions[k]) : k;
@@ -591,7 +591,7 @@ void joined_of(const SolutionDef &model, Mix &mix, const Subset *subset, double 
 		const double t = 1.0 + (static_cast<double>(p) - static_cast<double>(JOIN_MIDDLE)) * JOIN_STEP, at = n_e * t;
 		mix.solvent = at;
 		pitzer_of(model, mix, subset, charged);
-		const double ln_x = -std::log1p(n_d / at);
+		const double ln_x = -log(1.0 + n_d / at);
 		for (size_t L = 0; L < LAYERS; ++L) {
 			double ln_f_w = 0.0;
 			law_of(model, subset, n, at, n_d, charged, a_phi[L], ln_f.data(), ln_f_w);
@@ -622,7 +622,7 @@ void joined_of(const SolutionDef &model, Mix &mix, const Subset *subset, double 
 		return sum / (5040.0 * JOIN_STEP * JOIN_STEP);
 	};
 	const double dt = (n_w - n_e) / n_e; // under nought: past the edge
-	const double ln_x = -std::log1p(n_d / n_w);
+	const double ln_x = -log(1.0 + n_d / n_w);
 	const double by_charge = SOLVENT_MOL_PER_UNIT / (2.0 * MOST_IONIC_STRENGTH); // dn_e / dn_i over z_i^2
 	for (size_t L = 0; L < LAYERS; ++L) {
 		double ln_f_w = 0.0;

@@ -2302,7 +2302,7 @@ double gibbs_duhem_off(const SpeciesTable &table, const CellState &cell, double 
 		std::vector<double> moved = amounts;
 		for (size_t s = 0; s < count; ++s) {
 			const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
-			if (moved[s] > 0.0 && def.phase == Phase::Liquid && def.dissolves && !def.wall) {
+			if (moved[s] > 0.0 && def.phase == Phase::Liquid && !def.wall) {
 				moved[s] *= 1.0 + points[p] * STEP;
 			}
 		}
