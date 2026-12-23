@@ -776,10 +776,11 @@ TEST_CASE("sound: glass that cracks is heard: a click and its wall struck where 
 
 TEST_CASE("sound: a beaker poured half open into another: what the sound is given, second by second (Stage 948)") {
 	std::string why;
-	auto ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
-		{"id": "from", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [20, 20], "contents": {"water": {"g": 200}}},
-		{"id": "into", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [26, 24], "contents": {"water": {"g": 10}}}]})", why);
+	auto ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "from", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [3, 7], "contents": {"water": {"g": 200}}},
+		{"id": "into", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [14, 7], "contents": {"water": {"g": 10}}}]})", why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "hold", "item": "from", "over": "into"})", why), why);
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "from", "to": "into", "rate": 0.5})", why), why);
 	std::vector<float> out(2 * 800);
 	std::ostringstream said;
