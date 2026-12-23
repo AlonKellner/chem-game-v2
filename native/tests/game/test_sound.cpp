@@ -808,3 +808,38 @@ TEST_CASE("sound: a beaker poured half open into another: what the sound is give
 	}
 	MESSAGE("poured at half:" << said.str());
 }
+
+TEST_CASE("sound: two ears a head apart: a source to the left is louder and sooner in the left ear; twice as far, half the pressure; its room's reverberation dies to exact silence (Stage 948)") {
+	const auto heard = [](double x, double z) {
+		Mixer m;
+		Source s;
+		s.id = "burner";
+		s.flame_w = 950.0;
+		s.flame_air = 1.0;
+		s.roar_hz = 300.0;
+		s.at = { x, 0.1, 0.0 };
+		Ears e;
+		e.on = true;
+		e.left = { -0.075, 0.1, z };
+		e.right = { 0.075, 0.1, z };
+		m.set_ears(e);
+		m.set_scene(Scene{ { s }, {}, {} });
+		render(m, 0.5);
+		std::vector<float> out = render(m, 1.0);
+		double l = 0.0, r = 0.0;
+		for (size_t i = 0; i + 1 < out.size(); i += 2) {
+			l += static_cast<double>(out[i]) * out[i];
+			r += static_cast<double>(out[i + 1]) * out[i + 1];
+		}
+		m.set_scene(Scene{});
+		const std::vector<float> after = render(m, 6.0);
+		CHECK(check_AU1(after.data(), static_cast<int>(after.size() / 2), static_cast<int>(after.size() / 2) - RATE) == "");
+		CHECK(m.silent());
+		return std::array<double, 2>{ std::sqrt(l), std::sqrt(r) };
+	};
+	const std::array<double, 2> left = heard(-1.0, 1.0), near = heard(0.0, 1.0), far = heard(0.0, 2.0);
+	MESSAGE("a roar a metre to the left: left ear " << 20.0 * std::log10(left[0] / left[1]) << " dB over the right; ahead at 1 m and 2 m: " << 20.0 * std::log10(near[0] / far[0]) << " dB apart");
+	CHECK(left[0] > 1.2 * left[1]);
+	CHECK(near[0] == doctest::Approx(near[1]).epsilon(0.02));
+	CHECK(20.0 * std::log10(near[0] / far[0]) == doctest::Approx(6.0).epsilon(0.25)); // (1 / r, the reverberation's share aside)
+}
