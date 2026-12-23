@@ -22,6 +22,13 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1050.9 (2026-12-22, Stage 827; lead chloride, silver iodate and cream of tartar dissolve and come out as measured)
+
+- `docs/TDD_827_LEAD_CHLORIDE_IODATE_TARTAR.md`. Three sparingly soluble salts and their ions, each by its source: lead chloride with
+  its chloro complexes (Hagemann 1999's set), silver iodate (the IUPAC series), cream of tartar with tartaric acid's two steps.
+- A solid whose metal makes a complex with its own anion dissolves as its bare ions.
+- Known wrong: lead chloride in hydrochloric acid past 0.5 N dissolves too much (2.5 times at 2 N, over 12 at 5 N).
+
 ## 0.1050.8 (2026-12-23, Stage 941; a flame as one body at the old redraw cost)
 
 - `docs/TDD_941_A_FLAME_AT_ITS_OLD_COST.md` (the follow-up of Stage 648, question 438). Stage 648's flame as one body

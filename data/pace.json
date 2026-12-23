@@ -1778,12 +1778,12 @@
 			"work_all": 7659897993,
 			"work_most": 215050540,
 			"owed": {
-				"why": "since Stage 591; Wall owes the fix",
+				"why": "since Stage 591; Wall owes the fix; Stage 827's part at 100x accepted to 90.5 M with the check's 5 % (the inbox, on the user's behalf, 2026-12-23, request 729), Stage 998 mends it",
 				"work_all": 7659897993,
 				"work_most": 349832203,
 				"x100": {
 					"work_all": 1475596432,
-					"work_most": 85524827
+					"work_most": 86190476
 				}
 			}
 		},
