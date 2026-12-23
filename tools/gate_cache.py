@@ -44,7 +44,7 @@ written under a lock, so gates in several worktrees share what passed.
       each to the least loaded; an entry's cost its quietest measured, else tools/ci/costs_seed.json's, else its
       binary's median), with every key and the binaries' contents; nothing run
   gate_cache.py ctest BUILD_DIR --plan PLAN --index I [--jobs N] [--results-out FILE]
-      (Stage 191) shard I of PLAN, on a kit of the tree it was made on (its binaries, environment and level checked)
+      (Stage 191; "first": the quick checks --quick-first set apart, Stage 938) shard I of PLAN, on a kit of the tree it was made on (its binaries, environment and level checked)
   gate_cache.py merge-state [--plan PLAN]... [--summary MD] RESULTS...
       (Stage 191) shards' --results-out files into this machine's cache, history and costs; fails when an entry
       failed or (with PLAN) never ran
@@ -603,6 +603,31 @@ def reached_chosen(reached, cost_of, most):
     return chosen, over, took
 
 
+# (Stage 899, docs/TDD_899_THE_CHANGE_ALONE.md) what the game, its tests and its records are made of. A gate whose tree
+# differs from main's (GATE_BASE) in none of it runs main's own binaries on main's own data
+GAME = ("native/", "data/", "engines/", "bench/", ".gitmodules")
+
+
+def changed_since(base):
+    """(Stage 899) The files that differ between commit BASE and this checkout, or None where it cannot be told."""
+    if not base:
+        return None
+    r = subprocess.run(["git", "diff", "--name-only", base, "--"], cwd=ROOT, capture_output=True, text=True)
+    return r.stdout.split("\n")[:-1] if r.returncode == 0 else None
+
+
+def reached_by(reached, changed, reads):
+    """(Stage 899) Of REACHED [(name, key)], long entries with no pass at their inputs, (those this change can have
+    moved, the names of the rest). CHANGED None or with a file of GAME: all of them. Else those that read a file changed
+    (READS(name)): the others have no pass because of what landed before, and main's gate runs them."""
+    if changed is None or any(f.startswith(GAME) for f in changed):
+        return reached, []
+    changed = set(changed)
+    own = [(n, k) for n, k in reached if changed & set(reads(n))]
+    mine = {n for n, _ in own}
+    return own, [n for n, _ in reached if n not in mine]
+
+
 def reached_key(name, t, props, cmd, build, deps, impact_map, env, cache, use_cache):
     """(Stage 372) An entry over a limit, its key where the change reaches it: keyed by what it reaches (the impact
     map has it), not passed at that key, and setting up no fixture (an entry that needs one runs it). Else None."""
@@ -617,9 +642,10 @@ def reached_key(name, t, props, cmd, build, deps, impact_map, env, cache, use_ca
             return None
         also = [r for r in also if os.path.isfile(os.path.join(ROOT, r))]
     reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env, also)
-    if reach is None:
+    case = None if also else impact.case_key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env)  # (Stage 919)
+    key = (["reach:" + reach] if reach else []) + (["case:" + case] if case else [])
+    if not key:
         return None
-    key = "reach:" + reach
     return None if use_cache and passed(cache, entry_of(build, name), key) else key
 
 
@@ -772,8 +798,10 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
             key = binary
             if deps is not None:
                 reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env)
-                if reach is not None:
-                    key, by_reach = ["reach:" + reach, binary], by_reach + 1
+                # (Stage 919) and by its case's own text, where the map has the case: its key once its file has changed
+                case = impact.case_key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env)
+                key = (["reach:" + reach] if reach else []) + (["case:" + case] if case else []) + [binary]
+                by_reach += reach is not None or case is not None
             keys[name] = key
             if use_cache and passed(cache, entry_of(build, name), key):
                 skipped.append(name)
@@ -798,6 +826,14 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
         run.append(name)
     if reached:  # (Stage 372) the long entries the change reaches: the cheapest first, within GATE_REACHED_MOST_S
         cost_of = lambda n: max([m.get(n, 0.0) for m, _ in measured] + [UNMEASURED_S])
+        labels = {t["name"]: next((p["value"] for p in t.get("properties", []) if p["name"] == "LABELS"), []) or []
+                  for t in listing["tests"]}
+        reached, before = reached_by(reached, changed_since(os.environ.get("GATE_BASE")), lambda n: list(impact_map.get(n, {}).get("data", []))
+                                     + list(impact_map.get(n, {}).get("sources", [])) + [l[6:] for l in labels[n] if l.startswith("reads:")])
+        left += before
+        if before:
+            print(f"gate_cache: nothing of the game differs from main's: {len(before)} long entries that wait for a pass since "
+                  "earlier lands are main's gate's", flush=True)
         chosen, over, took = reached_chosen(reached, cost_of, REACHED_MOST_S)
         keys.update({n: k for n, k in reached if n in chosen})
         left += over
@@ -1393,7 +1429,28 @@ def binaries_of(build, listing, names):
     return dict(sorted(out.items()))
 
 
-def write_plan(path, chosen, shards, cores):
+# (Stage 938, docs/TDD_938_QUICK_CHECKS_FIRST.md) a branch gate's quick checks: what its build job runs before a shard starts
+QUICK_S = 3.0        # an entry no longer than this, by a time measured
+QUICK_ALL_S = 150.0  # and no more than this together, the cheapest first (100 s of CPU on 2026-12-23: half a minute there)
+QUICK_NOT = ("godot_api_matches_binary",)  # (reads a submodule, which the build job has not)
+
+
+def quick_of(run, groups, known, processors):
+    """Of RUN, the entries that check the repository's lists, records and tools: no test case, alone in its fixture group,
+    of one core, KNOWN to take QUICK_S at most; the cheapest first, QUICK_ALL_S together. In RUN's order."""
+    alone = {g[0] for g in groups if len(g) == 1}
+    can = [n for n in run if n in alone and not re.match(r"(lab|chem)_tests\.", n) and n not in QUICK_NOT
+           and processors.get(n, 1) <= 1 and known.get(n, QUICK_S + 1) <= QUICK_S]
+    held, total = set(), 0.0
+    for n in sorted(can, key=lambda n: (known[n], n)):
+        total += known[n]
+        if total > QUICK_ALL_S:
+            break
+        held.add(n)
+    return [n for n in run if n in held]
+
+
+def write_plan(path, chosen, shards, cores, quick=False):
     kind = os.path.basename(chosen.build)
     cost = plan_costs(chosen, kind)
     processors = {}
@@ -1403,17 +1460,22 @@ def write_plan(path, chosen, shards, cores):
         except (TypeError, ValueError):
             processors[t["name"]] = 1
     groups = fixture_groups(chosen.listing, chosen.run)
+    known = plan_costs(chosen, kind, known_only=True)
+    first = quick_of(chosen.run, groups, known, processors) if quick else []
+    groups = [g for g in groups if g[0] not in set(first)]
     shards = shards_needed(groups, cost, processors, shards, cores)
     parts, loads = shard_plan(groups, cost, processors, shards, cores)
     plan = {"version": 1, "kind": kind, "level": LEVEL, "env": rc_env(), "cores": cores,
             "binaries": binaries_of(chosen.build, chosen.listing, chosen.run),
             "keys": {n: chosen.keys[n] for n in chosen.run if n in chosen.keys},
             "ident": {n: chosen.ident.get(n, n) for n in chosen.run},
-            "cost": {n: round(c, 3) for n, c in plan_costs(chosen, kind, known_only=True).items()}, "shards": parts, "loads": [round(l, 1) for l in loads]}
+            "cost": {n: round(c, 3) for n, c in known.items()}, "first": first, "shards": parts, "loads": [round(l, 1) for l in loads]}
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with open(path, "w") as f:
         json.dump(plan, f, indent=0, sort_keys=True)
-    print(f"gate_cache: a plan of {len(chosen.run)} entries in {shards} shards of {cores} cores, their loads "
+    if quick:
+        print(f"gate_cache: {len(first)} quick checks before a shard starts ({sum(known[n] for n in first):.0f} s of their measured cost)", flush=True)
+    print(f"gate_cache: a plan of {len(chosen.run) - len(first)} entries in {shards} shards of {cores} cores, their loads "
           + ", ".join(f"{l:.0f} s" for l in loads) + f" ({path})", flush=True)
     return 0
 
@@ -1467,11 +1529,14 @@ def run_plan(build, path, index, jobs, results_out):
         f = os.path.join(build, rel)
         if not os.path.isfile(f) or sha_binary(f) != sha:
             wrong.append(f"{rel} is not the plan's")
-    if not 0 <= index < len(plan["shards"]):
+    if index != "first" and not 0 <= index < len(plan["shards"]):
         wrong.append(f"no shard {index} of {len(plan['shards'])}")
     if wrong:
         print("!! gate_cache: the kit is not the plan's: " + "; ".join(wrong), flush=True)
         return 2
+    if index == "first":  # (Stage 938)
+        print(f"gate_cache: {len(plan.get('first', []))} quick checks first", flush=True)
+        return execute(build, plan["first"], plan["keys"], plan["ident"], jobs, results_out, plan.get("cost")) if plan.get("first") else 0
     run = plan["shards"][index]
     print(f"gate_cache: shard {index + 1} of {len(plan['shards'])}: {len(run)} entries, about "
           f"{plan['loads'][index]:.0f} s on {plan['cores']} cores", flush=True)
@@ -1594,7 +1659,7 @@ def merge_state(files, plan_path=None, summary=None):
     missing = []
     for path in ([plan_path] if isinstance(plan_path, str) else plan_path or []):
         plan = json.load(open(path))
-        missing += [n for shard in plan["shards"] for n in shard if n not in ran]
+        missing += [n for shard in plan["shards"] + [plan.get("first", [])] for n in shard if n not in ran]
     slowest = sorted(times.items(), key=lambda kv: -kv[1])[:10]
     print(f"gate_cache: merged {len(results)} results: {len(ran)} entries ran, {len(failed)} failed"
           + (f", {len(missing)} of the plan's never ran" if missing else "") + f"; {sum(times.values()):.0f} s summed",
@@ -1741,7 +1806,7 @@ def main(argv):
         jobs, regex, args = int(os.environ.get("SLOTS_HELD") or 0) or os.cpu_count() or 4, None, argv[2:]
         limits, budget, cover, local = [], 0.0, False, 0.0
         plan_out, shards, cores, plan_in, index, results_out = None, 0, 3, None, None, None
-        estimate_out, ci_cores = None, 4
+        estimate_out, ci_cores, quick = None, 4, False
         while args:
             if args[0] == "--estimate-out":  # (Stage 307)
                 estimate_out, args = args[1], args[2:]
@@ -1758,7 +1823,9 @@ def main(argv):
             elif args[0] == "--plan":
                 plan_in, args = args[1], args[2:]
             elif args[0] == "--index":
-                index, args = int(args[1]), args[2:]
+                index, args = args[1] if args[1] == "first" else int(args[1]), args[2:]
+            elif args[0] == "--quick-first":
+                quick, args = True, args[1:]
             elif args[0] == "--results-out":
                 results_out, args = args[1], args[2:]
             elif args[0] == "--jobs":
@@ -1793,7 +1860,7 @@ def main(argv):
             print("gate_cache: estimate " + json.dumps(got), flush=True)
             return 0
         if plan_out is not None:
-            return write_plan(plan_out, select(argv[1], jobs, regex, use_cache, limits, budget, cover), max(shards, 1), cores)
+            return write_plan(plan_out, select(argv[1], jobs, regex, use_cache, limits, budget, cover), max(shards, 1), cores, quick)
         return ctest(argv[1], jobs, regex, use_cache, limits, budget, cover, results_out, local)
     if argv[0] == "merge-state" and len(argv) >= 2:
         args, plan_path, summary, files = argv[1:], [], None, []

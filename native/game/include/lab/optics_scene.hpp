@@ -847,6 +847,9 @@ double optics_point_drawn(const OpticsScene &scene, double x, double y, double n
 // walked, chosen as the pass chooses; the rest the room's mean (a seed of -1 above: the pass's own)
 double optics_point_truth_beam(const OpticsScene &scene, double x, double y, double nm);
 void optics_point_key(const OpticsScene &scene, double x, double y, double size, double key[4]);
+// (Stage 665) the vessel that bends the view of a pixel at (x, y), the nearest the eye of those it looks through (the pass's
+// path_of; -1: none, it is the screen's)
+int optics_refractor(const OpticsScene &scene, double x, double y);
 // (Stage 648, the inbox q359 A: a debug counter) how many pixels of the screen, every `step`-th each way, have more bodies
 // reaching them than the pass keeps (optics_pixel.glsl MAX_LAYERS), so their path dropped one (a crucible's bottom drew
 // pale, the wall through it), by the pass's own path_of; the first such pixel at (x, y) where asked (-1: none)

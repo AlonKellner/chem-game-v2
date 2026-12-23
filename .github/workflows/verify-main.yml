@@ -4,6 +4,7 @@
 # `asan (full) / verdict`. (Stage 263) Beside it, macOS's one automated run: its smoke (`macos smoke`). (Stage 275)
 # And the smoke on Windows and Linux and the determinism probe, once main is quiet, no longer after every land (a land
 # minutes after another made both twice; CI's usage, tools/ci.py usage).
+# (Stage 893: Windows, Linux and the web are platforms.yml's, no longer these runs')
 # (Stage 374) Every two quiet hours the sanitizers run what main's lands reached (keyed by the impact map, as main's
 # gate after a land); once a day (the backstop, before impact.yml's new map) every entry a binary change touches, keyed
 # by its binary as before, and with it the smokes and the determinism probe; Sundays everything, the cache off.
@@ -23,7 +24,7 @@ on:
         type: boolean
         default: false
       backstop:
-        description: (Stage 374) keyed by binary, with the smokes and the determinism probe
+        description: (Stage 374) keyed by binary, with the macOS smoke
         type: boolean
         default: false
 
@@ -56,6 +57,8 @@ jobs:
           # (Stage 374) the backstop: the uncached run, the daily run, one asked for
           backstop=$uncached
           if [ "${{ github.event.schedule }}" = "11 1 * * 1-6" ] || [ "${{ inputs.backstop }}" = true ]; then backstop=true; fi
+          # (Stage 893) and any run where the daily one never came to its end (replaced while it waited)
+          if [ "$backstop" = false ] && [ "$(python3 -I tools/ci.py backstop-owed || true)" = true ]; then backstop=true; echo "no backstop ended lately: this run is one"; fi
           sha=$(git rev-parse HEAD)
           age=$(( $(date +%s) - $(git log -1 --format=%ct HEAD) ))
           state=$(python3 -I tools/ci.py result "$sha" "asan (full) / verdict" | cut -d' ' -f1 || true)
@@ -80,7 +83,7 @@ jobs:
     with:
       level: full
       tree: asan
-      linux-shards: 10  # (Stage 235) on Linux (20 runners at once); (Stage 263) the Mac share on this Mac by hand
+      linux-shards: 10  # (Stage 235) on Linux (40 runners at once); (Stage 263) the Mac share on this Mac by hand
       godot: false
       save-ccache: true
       cache: ${{ needs.decide.outputs.uncached != 'true' }}
@@ -115,18 +118,4 @@ jobs:
     with:
       os: macos
 
-  # (Stage 275) once a quiet main is verified: Windows' and Linux's smoke, the determinism probe (never red: its jobs
-  # continue on error, as before)
-  smoke:
-    name: smoke
-    needs: decide
-    if: needs.decide.outputs.go == 'true' && needs.decide.outputs.backstop == 'true'  # (Stage 374) with the backstop alone
-    uses: ./.github/workflows/smoke.yml
-    with:
-      os: windows-linux
-
-  determinism:
-    name: determinism
-    needs: decide
-    if: needs.decide.outputs.go == 'true' && needs.decide.outputs.backstop == 'true'  # (Stage 374) with the backstop alone
-    uses: ./.github/workflows/determinism.yml
+  # (Stage 893) Windows, Linux and the web: platforms.yml, on a schedule of its own

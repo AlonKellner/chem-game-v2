@@ -344,6 +344,26 @@ with tempfile.TemporaryDirectory() as home:
         json.dump({**plan, **changes}, open(path, "w"))
         return gate_cache.run_plan(build, path, 0, 1, None)
     check("a shard on its plan's kit: runs (its empty shard passes)", run_with() == 0)
+    # (Stage 938) a branch gate's quick checks: listed by their measured time, run as a part of the plan of their own
+    known = {"lint": 0.5, "drift": 2.0, "slow": 9.0, "wide": 1.0, "fix": 0.1, "uses": 0.1, "lab_tests.a.1": 0.1, "godot_api_matches_binary": 0.1}
+    names = ["uses", "lab_tests.a.1", "drift", "fix", "lint", "new", "slow", "wide", "godot_api_matches_binary"]
+    groups_of = [[n] for n in names if n not in ("fix", "uses")] + [["fix", "uses"]]
+    check("quick checks: short by a measured time, alone, of one core, no test case",
+          gate_cache.quick_of(names, groups_of, known, {"wide": 2}) == ["drift", "lint"])
+    many = {f"c{n:03d}": 2.9 for n in range(100)}
+    held = gate_cache.quick_of(sorted(many), [[n] for n in sorted(many)], many, {})
+    check("quick checks: no more than QUICK_ALL_S together", 0 < sum(many[n] for n in held) <= gate_cache.QUICK_ALL_S)
+    ran_first = []
+    was = gate_cache.execute
+    gate_cache.execute = lambda build, run, *a: ran_first.append(run) or 0
+    try:
+        path = os.path.join(home, "first.json")
+        json.dump({**plan, "first": ["lint"]}, open(path, "w"))
+        check("quick checks: the plan's first part runs alone", gate_cache.run_plan(build, path, "first", 1, None) == 0 and ran_first == [["lint"]])
+        json.dump(plan, open(path, "w"))
+        check("quick checks: a plan with none passes", gate_cache.run_plan(build, path, "first", 1, None) == 0 and len(ran_first) == 1)
+    finally:
+        gate_cache.execute = was
     check("a shard on another binary: refused", run_with(binaries={"tool": "0" * 64}) == 2)
     check("a shard in another environment: refused", run_with(env=[["LAB_SPARSE", "99"]]) == 2)
     # (Stage 364) the runner's image alone differs: run as the build's
@@ -370,6 +390,18 @@ cost = {"a.1": 30.0, "b.1": 200.0, "c.1": 60.0, "d.1": 900.0}.get
 chosen, over, took = gate_cache.reached_chosen([("b.1", "k"), ("a.1", "k"), ("d.1", "k"), ("c.1", "k")], cost, 300.0)
 check("reached: the cheapest first within the budget", (chosen, over, took) == (["a.1", "c.1", "b.1"], ["d.1"], 290.0))
 check("reached: none within a budget of nothing", gate_cache.reached_chosen([("a.1", "k")], cost, 0.0)[0] == [])
+
+# (Stage 899) a change that touches nothing of the game leaves main the long entries earlier lands left unproven
+long899 = [("lab_tests.a.1", "k"), ("verify_golden.b", "k"), ("pass_limits", "k")]
+reads899 = {"lab_tests.a.1": ["native/game/src/ui.cpp"], "verify_golden.b": ["bench/b.jsonl"], "pass_limits": ["tools/limits.py"]}.get
+own899 = lambda changed: gate_cache.reached_by(long899, changed, reads899)
+check("reached: a tooling change, main's debt left to main", own899(["tools/train.py", "docs/x.md"]) == ([], [n for n, _ in long899]))
+check("reached: the one that reads the tool changed runs", own899(["tools/limits.py"]) == (long899[2:], ["lab_tests.a.1", "verify_golden.b"]))
+for f in ("native/game/src/bench.cpp", "data/species.json", "bench/b.jsonl", "engines/godot/project.godot", "native/CMakeLists.txt"):
+    check(f"reached: {f} changed, all as before", own899(["tools/train.py", f]) == (long899, []))
+check("reached: a change not known, all as before", own899(None) == (long899, []) and gate_cache.changed_since(None) is None
+      and gate_cache.changed_since("0" * 40) is None)
+check("reached: the same commit, nothing changed is told from unknown", isinstance(gate_cache.changed_since("HEAD"), list))
 
 # (Stage 815) a train's Gate-Must line: what it names, and the fixtures that needs, are left out by no limit
 L815 = lambda n, **p: {"name": n, "properties": [{"name": k, "value": v} for k, v in p.items()]}

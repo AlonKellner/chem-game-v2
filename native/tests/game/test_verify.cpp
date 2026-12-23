@@ -291,6 +291,15 @@ TEST_CASE("verify: the golden record: a step a line, the report's last; held to 
 	read[3] = r.dump();
 	CHECK(lab::golden_compare(run, lab::golden_text(other), lab::golden_text(read), report) == 1);
 	CHECK_MESSAGE(report.find("A READING MOVED BEYOND ITS RESOLUTION") != std::string::npos, report);
+	// (Stage 912) the digests the run's own and the readings another build's (a merge that took a file from each side): told
+	CHECK(lab::golden_compare(run, digests, lab::golden_text(read), report) == 1);
+	CHECK_MESSAGE(report.find("its readings another build's") != std::string::npos, report);
+	nlohmann::json within = nlohmann::json::parse(run.readings[3]);
+	nlohmann::json &slight = within.at("readings").begin().value();
+	slight[0] = slight[0].get<double>() + 0.5 * slight[1].get<double>();
+	std::vector<std::string> near = run.readings;
+	near[3] = within.dump();
+	CHECK(lab::golden_compare(run, digests, lab::golden_text(near), report) == 3);
 	// a record of a step more: not to be compared
 	std::vector<std::string> longer = run.readings;
 	longer.push_back(lab::record_line(6, "step 6: more", "{}"));
