@@ -238,6 +238,16 @@ flame-share: core-config
 	$(SLOT) --slots 2 --kind build --name flamegen --build $(BUILD_CORE) --targets chem_flamegen -- \
 		$(CMAKE) --build $(BUILD_CORE) -j 2 --target chem_flamegen
 	@python3 -I tools/flame_fields.py share
+# (Stage 716) a drop's plumes' runs the same way (tools/flame_fields.py --kind plume): solved on the runners, a run a
+# shard, kept here and shared
+plume-fields: core-config
+	$(SLOT) --slots 2 --kind build --name plumegen --build $(BUILD_CORE) --targets chem_plumegen -- \
+		$(CMAKE) --build $(BUILD_CORE) -j 2 --target chem_plumegen
+	@python3 -I tools/flame_fields.py --kind plume $(if $(filter 0,$(WAIT)),--no-wait,)
+plume-share: core-config
+	$(SLOT) --slots 2 --kind build --name plumegen --build $(BUILD_CORE) --targets chem_plumegen -- \
+		$(CMAKE) --build $(BUILD_CORE) -j 2 --target chem_plumegen
+	@python3 -I tools/flame_fields.py --kind plume share
 remote-wait:
 	@python3 -I tools/remote.py wait $(RUN)
 # (Stage 210) every local run's wait and length by kind (HOURS, 24): those over LOCAL_MOST_S, the 90th percentile

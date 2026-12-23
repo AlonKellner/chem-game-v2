@@ -294,6 +294,11 @@ public:
 	Refusal set_divider(CellId top, const CellMeta::Divider &divider);
 	Refusal join_vessel(CellId top);
 	bool is_split(CellId top);
+	// (Stage 900, GAME_SPEC §6 "A membrane between two vessels") a vessel's mouth a membrane set in another's liquid, its
+	// height over the other's floor and its area (World::set_mouth's refusals; refused mid-step, and for a split vessel),
+	// every cell of the one's column joined to every cell of the other's; and untied. Between steps
+	Refusal tie_mouth(CellId inner_top, CellId outer_top, double height, double area, const CellMeta::Divider &membrane);
+	Refusal untie_mouth(CellId inner_top);
 
 	// Checking runs every invariant on every step. On by default where
 	// CHEM_ASSERT aborts (Debug and sanitizer builds), off otherwise.
@@ -430,6 +435,10 @@ public:
 	// between steps
 	double landed_kg(CellId top) const {
 		return top.index >= 0 && static_cast<size_t>(top.index) < landed_kg_.size() ? landed_kg_[static_cast<size_t>(top.index)] : 0.0;
+	}
+	// (Stage 716) and its volume, m^3 (as it landed: its species' molar volumes at their temperature)
+	double landed_m3(CellId top) const {
+		return top.index >= 0 && static_cast<size_t>(top.index) < landed_m3_.size() ? landed_m3_[static_cast<size_t>(top.index)] : 0.0;
 	}
 	// the rated reactions the last step held short of what their rates asked (by what the cell held, or where their
 	// affinity ended): the cell, the reaction (its place among `rated()`), what it asked and what it took. Not state.
@@ -739,11 +748,20 @@ private:
 		std::vector<int32_t> edge;
 	};
 	std::vector<Sides> sides_;
+	// (Stage 900) a vessel whose mouth is a membrane in another's liquid: the inner's top, its column and the outer's (in
+	// columns_), and the membrane edge between each two of their cells, edge[i * outer's cells + j] (-1: none)
+	struct Mouths {
+		CellId top;
+		size_t inner = 0, outer = 0;
+		std::vector<int32_t> edge;
+	};
+	std::vector<Mouths> mouths_;
 	// (GAME_SPEC §4.7, Stage 266) a part held off in any cell or along any edge of a column, a split vessel or a tube:
 	// that part passes the whole of it by
 	bool held_off(Process p, const Column &col) const;
 	bool held_off(Process p, const Sides &sd) const;
 	bool held_off(Process p, const Tube &tube) const;
+	bool held_off(Process p, const Mouths &mo) const; // (Stage 900)
 	// (Stage 110) a column's layers' liquid, each from its bottom to its top, m over the floor (strata's levels)
 	void column_spans(const Column &column, std::vector<double> &bottom, std::vector<double> &top);
 	// (Stage 110) each cell of a column that holds liquid and the heights it spans over the floor: its layers, or its top
@@ -759,6 +777,11 @@ private:
 	// layers); the side edges a split vessel's layers keep with every layer beside them
 	void sideways();
 	void link_sides(CellId top);
+	// (Stage 900, GAME_SPEC §6 "A membrane between two vessels") the membrane edges a mouth keeps between every cell of its
+	// two columns; and the crossing at the end of stratify (after sideways): the water and what is dissolved between the
+	// inner's lowest wet cell and the outer's at the mouth's height, by membrane.cpp's pieces
+	void link_mouths(CellId top);
+	void across_mouths();
 	void share_out(const Sides &sides); // the top's matter past its surface film into its sides' first layers, by share
 	std::vector<SpeciesAmount> part_of(CellId cell, double part, PhaseMask phases) const; // of its own, never its wall's
 	void pass(EdgeId edge, CellId from, std::vector<SpeciesAmount> &amounts); // with its enthalpy; all with all its energy
@@ -796,7 +819,9 @@ private:
 	double column_potential(const Column &column, double &surface, double cooler = 0.0);
 	// its cells' mean temperature by their heat capacities, K
 	double column_warmth(const Column &column);
-	void weigh_column(const Column &column, double before, double warmth, double surface, const std::vector<uint64_t> &revisions, double unweighed = 0.0);
+	// (Stage 900) `raised`, m: its floor's height over the frame it is weighed in (a mouth's inner over its outer's floor)
+	void weigh_column(const Column &column, double before, double warmth, double surface, const std::vector<uint64_t> &revisions, double unweighed = 0.0, double raised = 0.0);
+	double raised_potential(const Column &column, double raised); // its condensed mass lifted `raised` in its top's field, J
 	// (Stage 428, GAME_SPEC §6 The head in a column) each layer's head (CellMeta::head) kept from its column, as a step
 	// begins (what a command left) and before its settling (what its processes left)
 	void weigh_heads();
