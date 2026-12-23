@@ -1376,6 +1376,35 @@ def not_the_record(ids):
             "for a slower pace (the user's); then make land again")
 
 
+def paced_alone(ids, url, text_of=None):
+    """(Stage 918; Watch, 2026-12-23: 780's verify_golden.torricelli failed on its pace, 629 steps to 568 and 10 %, its
+    record "the same, digest for digest", and was made again as a record) Where CI's failed log says every one of IDS'
+    golden records is the same, digest for digest, and gives a pace line ("!! all_steps ..."): those lines; else []
+    (a record moved, or the log not read: made again as before)."""
+    try:
+        text = (text_of or failed_log)(url)
+    except Exception:
+        return []
+    if not text:
+        return []
+    said = []
+    for i in ids:
+        if not re.search(rf"golden\s+{re.escape(i)}: the same, digest for digest", text):
+            return []
+        m = re.search(rf"verify_golden\.{re.escape(i)}\b[^\n]*\*\*\*Failed.*?(?=Test #|\Z)", text, re.S)
+        pace = re.findall(r"!! ((?:all_steps|most_steps|samples|work_all|work_most|worst)[^\n]*)", m.group(0) if m else "")
+        if not pace:
+            return []
+        said += [f"{i}: {p.strip()}" for p in dict.fromkeys(pace)]
+    return said
+
+
+def failed_log(url):
+    """CI's failed jobs' log of the run URL names (through the shared reader)."""
+    run = run_of(url)
+    return ci.gh("run", "view", str(run), "--log-failed") if run else ""
+
+
 def marked_moved(marked, carried):
     """(Stage 618) MARKED with the ids the train of CARRIED's branches (at their tips) was failed on, as its first
     branch's marks: points_once makes those records again on the tip."""
@@ -1383,7 +1412,7 @@ def marked_moved(marked, carried):
     return marked + [(carried[0][0], ids)] if ids else marked
 
 
-def records_moved(tip, main_tip, carried, local, url, failures=None, known=None, again=None):
+def records_moved(tip, main_tip, carried, local, url, failures=None, known=None, again=None, text_of=None):
     """(Stage 618) A train whose CI failed only on golden records new to main (no build, no shard, no other entry):
     made again once on the same branches with those records marked (AGAIN(entries): conduct_once's). What AGAIN
     returns, or None: something else failed, a local tier's failure, or this train was made again for them already."""
@@ -1401,6 +1430,12 @@ def records_moved(tip, main_tip, carried, local, url, failures=None, known=None,
     key = moved_key([e for e, _ in carried])
     if not ids or set(ids) <= set(moved_alone(key)):
         return None
+    paced = paced_alone(ids, url, text_of)  # (Stage 918) the record held; its pace failed: nothing to make
+    if paced:
+        log(f"the train {tip[:9]}: CI failed on {', '.join(ids)}: their golden records the same, digest for digest; "
+            f"what failed is their pace ({'; '.join(paced)[:200]}): not made again (Stage 918)")
+        return None
+    MOVED_ALONE[key] = list(dict.fromkeys(MOVED_ALONE.get(key, []) + ids))
     MOVED_ALONE[key] = list(dict.fromkeys(moved_alone(key) + ids))
     moved_noted(key, MOVED_ALONE[key])
     log(f"the train {tip[:9]}: CI failed on {', '.join(ids)}'s golden records alone, which no merge marked: made "
@@ -4812,6 +4847,7 @@ def self_tests():
     self_test_859()
     self_test_887()
     self_test_904()
+    self_test_918()
     self_test_906()
     self_test_915()
     self_test_892()
@@ -5621,6 +5657,18 @@ def self_test_915():
     assert saved == [("stage-882", {"train": "queued"})], saved
 
 
+def self_test_918():
+    """(Stage 918) A golden entry failed on its pace alone is not made again as a record."""
+    log_text = ("x  11/45 Test #3196: verify_golden.torricelli .........***Failed    1.81 sec\n"
+                "x golden     torricelli: the same, digest for digest\n"
+                "x   !! all_steps 629, the record's 568 and a 10% margin\n"
+                "x  12/45 Test #3197: verify_golden.alum ....... Passed\n")
+    assert paced_alone(["torricelli"], "u", lambda u: log_text) == ["torricelli: all_steps 629, the record's 568 and a 10% margin"]
+    moved = log_text.replace("the same, digest for digest", "digests moved at step 12")
+    assert paced_alone(["torricelli"], "u", lambda u: moved) == [], "a record moved: made again"
+    assert paced_alone(["torricelli", "alum"], "u", lambda u: log_text) == [], "alum's not said"
+    assert paced_alone(["torricelli"], "u", lambda u: 1 / 0) == [], "not read: as before"
+    assert paced_alone(["torricelli"], "u", lambda u: log_text.replace("  !! all_steps", "  ok all_steps")) == []
 def self_test_917():
     """(Stage 917) A train made again for its records once, said so on disk: a conductor after it does not again."""
     import tempfile
