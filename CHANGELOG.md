@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 872; the second game lane takes a train whether apart or not)
+
+- `docs/TDD_872_SECOND_LANE_NOT_APART.md`. Tooling only: no behaviour of the lab and no record moves.
+- The second game lane makes a train of its next branches beside the first's, apart or not; it made none since 848
+  because no game branch was apart.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
