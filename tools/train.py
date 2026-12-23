@@ -922,7 +922,35 @@ def rebased(main_tip, now=None, ancestor=None):
         return main_tip
 
 
-def make_train(entries, main_tip, scratch, per_entry=None, run=None, hold=None, early=None, rebase=False):
+def records_carried(scratch, old_tip, old_main, new_main, git=None, out=None):
+    """(Stage 979; Watch, 2026-12-23 14:22: d462fd97b passed, main moved by 974 and 976 alone, and the settling made
+    demo, alkaline_earths, alum and solubility again for 592 s, which differed from the gated ones in one pace figure of
+    the Mac's alone: gated again) OLD_TIP's own commits after its last merge (its records, its shares) carried onto
+    SCRATCH's HEAD, file for file, where main's move (OLD_MAIN to NEW_MAIN) changed none of them: True, committed; else
+    False (made as before)."""
+    git, out = git or L.git, out or L.out
+    try:
+        base = old_tip
+        while len(out("rev-list", "--parents", "-n", "1", base, cwd=scratch).split()) == 2:  # (one parent: its own)
+            base = out("rev-parse", f"{base}^", cwd=scratch)
+        if base == old_tip:
+            return False
+        files = out("diff", "--name-only", base, old_tip, cwd=scratch).split()
+        moved = set(out("diff", "--name-only", old_main, new_main, cwd=scratch).split())
+        if not files or moved & set(files):
+            return False
+        git("checkout", old_tip, "--", *files, cwd=scratch)
+        if not out("status", "--porcelain", cwd=scratch).strip():
+            return True  # (already so)
+        git("commit", "-q", "-m", f"The train's records and shares carried from {old_tip[:9]}, which CI passed (Stage 979)",
+            cwd=scratch)
+        return True
+    except Exception as e:
+        log(f"the train {old_tip[:9]}: its records not carried over ({type(e).__name__}: {str(e)[:80]}): made again")
+        return False
+
+
+def make_train(entries, main_tip, scratch, per_entry=None, run=None, hold=None, early=None, rebase=False, carry=None):
     """The train on MAIN_TIP for ENTRIES in order: (tip, [(entry, its landed commit)], [(entry, why, what)]): those
     left out, why ('conflict', 'records', (Stage 337) 'build' or, Stage 318, 'version') and what (the files, or the
     lint's lines). (Stage 367) Each merge's parted experiments in doubt and marked records collected, then checked and
@@ -940,6 +968,11 @@ def make_train(entries, main_tip, scratch, per_entry=None, run=None, hold=None, 
     tip = shares_applied(scratch, tip) if follow else tip
     # (Stage 904) a branch alone made again for records its CI failed on (Stage 618): no early run, its records first
     again_for = moved_alone(moved_key([e for e, _ in carried])) if len(carried) == 1 and not per_entry else []
+    if carry and carried and not per_entry and records_carried(scratch, carry[0], carry[1], main_tip):  # (Stage 979)
+        top = L.out("rev-parse", "HEAD", cwd=scratch)
+        log(f"the train {tip[:9]}: the records and shares of {carry[0][:9]}, which CI passed, carried over as {top[:9]}: "
+            "none made again")
+        return top, carried, left
     if early and carried and not per_entry and not again_for:
         early(tip, carried)
     if per_entry or not (doubt or marked):
@@ -3027,7 +3060,7 @@ def early_kept(sha, state_of=None, most_s=None, poll_s=None, sleep=time.sleep, n
         sleep(poll_s)
 
 
-def prepare(entries, base, scratch, on=None, ref=None, push=None, rebase=False):
+def prepare(entries, base, scratch, on=None, ref=None, push=None, rebase=False, carry=None):
     """The train for ENTRIES made on BASE (main's tip; (Stage 309) or ON, the train it is stacked on): those left out
     told and out of the queue, the rest 'on its way'. (tip, carried), or None when none is left. (Stage 397) REF, the
     train's branch: CI's run started on the merged tip while its points are checked (PUSH: push_early); a tip that
@@ -3038,7 +3071,8 @@ def prepare(entries, base, scratch, on=None, ref=None, push=None, rebase=False):
         def early(tip, carried):
             if (push or push_early)(tip, [e for e, _ in carried], ref):
                 pushed.append(tip)
-    tip, carried, left = make_train(entries, base, scratch, early=early, **({"rebase": True} if rebase else {}))
+    tip, carried, left = make_train(entries, base, scratch, early=early, **({"rebase": True} if rebase else {}),
+                                    **({"carry": carry} if carry else {}))
     if pushed and (pushed[0] != tip or not carried):
         moved = L.out("diff", "--name-only", pushed[0], tip, cwd=scratch).split() if carried else []
         keep = carried and LAND_EARLY_KEEP != "0" and records_only(moved)
@@ -3568,7 +3602,8 @@ def remade_on(ref, tip, main_tip, new_main, carried, why, make=None, changed_of=
     which, n = lane_of_ref(ref)
     changed_of = changed_of or changed
     REBASED.pop(scratch_dir(n, which), None)
-    made = (make or (lambda entries: prepare(entries, new_main, scratch_dir(n, which), rebase=True)))([e for e, _ in carried])
+    made = (make or (lambda entries: prepare(entries, new_main, scratch_dir(n, which), rebase=True,
+                                             carry=(tip, main_tip))))([e for e, _ in carried])  # (Stage 979)
     new_main = REBASED.pop(scratch_dir(n, which), new_main)  # (Stage 976)
     if made is None:
         return None
@@ -5073,6 +5108,7 @@ def self_tests():
     self_test_859()
     self_test_887()
     self_test_904()
+    self_test_979()
     self_test_976()
     self_test_972()
     self_test_932()
@@ -6041,6 +6077,50 @@ def self_test_976():
         assert bases == ["OLD", "OLD"] and not REBASED, "not asked: as before"
     finally:
         globals().update(merged_train=saved[0], points_once=saved[1], rebased=saved[2], log=saved[3], shares_applied=saved[4])
+
+
+def self_test_979():
+    """(Stage 979) A passed train's own records commit carried onto its merge over a main moved by tooling alone; none
+    carried where main changed one of its files, or where it has no commit of its own after its merges."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        g = lambda *a: subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", *a], cwd=d, capture_output=True,
+                                      text=True, check=True).stdout.strip()
+        g("init", "-q", "-b", "main")
+        os.makedirs(os.path.join(d, "bench"))
+        os.makedirs(os.path.join(d, "tools"))
+        for f, t in (("bench/r.json", "old\n"), ("tools/x.py", "1\n"), ("data.txt", "d\n")):
+            open(os.path.join(d, f), "w").write(t)
+        g("add", "-A")
+        g("commit", "-q", "-m", "main")
+        old_main = g("rev-parse", "HEAD")
+        g("checkout", "-q", "-b", "stage-1")
+        open(os.path.join(d, "data.txt"), "w").write("d1\n")
+        g("commit", "-q", "-am", "Stage 1")
+        g("checkout", "-q", "--detach", old_main)
+        g("merge", "-q", "--no-ff", "-m", "Stage 1: merged", "stage-1")
+        open(os.path.join(d, "bench/r.json"), "w").write("made\n")
+        g("commit", "-q", "-am", "The train: records made again")
+        old_tip = g("rev-parse", "HEAD")
+        g("checkout", "-q", "main")
+        open(os.path.join(d, "tools/x.py"), "w").write("2\n")
+        g("commit", "-q", "-am", "Merge Stage 2 (tooling)")
+        new_main = g("rev-parse", "HEAD")
+        L_git = lambda *a, cwd=None: g(*a)
+        L_out = lambda *a, cwd=None: g(*a)
+        g("checkout", "-q", "--detach", new_main)
+        g("merge", "-q", "--no-ff", "-m", "Stage 1: merged", "stage-1")
+        assert records_carried(d, old_tip, old_main, new_main, L_git, L_out) is True
+        assert open(os.path.join(d, "bench/r.json")).read() == "made\n" and open(os.path.join(d, "tools/x.py")).read() == "2\n"
+        assert "carried from" in g("log", "-1", "--format=%s")
+        # main changed the records' own file: not carried
+        g("checkout", "-q", "main")
+        open(os.path.join(d, "bench/r.json"), "w").write("main's\n")
+        g("commit", "-q", "-am", "Merge Stage 3 (records)")
+        assert records_carried(d, old_tip, old_main, g("rev-parse", "HEAD"), L_git, L_out) is False
+        # no commit of its own after its merges: not carried
+        merged = g("rev-parse", f"{old_tip}^")
+        assert records_carried(d, merged, old_main, new_main, L_git, L_out) is False
 
 
 def self_test_904():
