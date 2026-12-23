@@ -722,10 +722,12 @@
 			"touches": [
 				"reaction:iron_ii_oxidation",
 				"reaction:iron_ii_hydroxo_oxidation",
-				"reaction:iron_ii_alkaline_oxidation"
+				"reaction:iron_ii_alkaline_oxidation",
+				"reaction:iron_ii_carbonate_oxidation",
+				"reaction:iron_ii_mixed_oxidation"
 			],
-			"text": "Iron(II) is oxidised by oxygen as the sum over Fe2+, FeOH+ and dissolved Fe(OH)2, by one set of constants for micromolar iron at an ionic strength of 0.1 (Stage 890); its carbonate complexes, the superoxide and peroxide made on the way, and rust's own speeding of it are left out",
-			"error": "Three published sets differ by up to 70 times in the constant for dissolved Fe(OH)2. Under pH 7, iron at nanomolar levels goes up to a hundred times faster than here; strong salt slows it several times more than here. Held to six measured points it is within a factor of 3 at one: 15 % slow in almost pure water at pH 8, 8 times slow at pH 7, and 5 to 16 times slow in salt water with 2 mM of bicarbonate (pH 7.4 to 8.05)"
+			"text": "Iron(II) is oxidised by oxygen as the sum over Fe2+, FeOH+, dissolved Fe(OH)2, Fe(CO3)2 2- and Fe(CO3)(OH)-, by one set of constants for micromolar iron at an ionic strength of 0.1 (Stage 890); the iron that carbonate and chloride hold in slower forms is counted as free, and the superoxide and peroxide made on the way, and rust's own speeding of it are left out",
+			"error": "Three published sets differ by up to 70 times in the constant for dissolved Fe(OH)2. Under pH 7, iron at nanomolar levels goes up to a hundred times faster than here; strong salt slows it several times more than here. Held to six measured points it is within a factor of 3 at five: 0.4 to 1.2 of the rate in salt water with 2 mM of bicarbonate (pH 7.4 to 8.05) and 0.85 in almost pure water at pH 8; there at pH 7 it is 8 times too slow, no cause known"
 		},
 		{
 			"id": "copper_hydrolysis_cuoh",

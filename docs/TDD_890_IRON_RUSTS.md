@@ -1,6 +1,6 @@
 # TDD 890: iron rusts in water that holds oxygen
 
-**Draft: the metal's half built, iron(II)'s not.** On Stage 830's dissolved oxygen. Inbox request 430 gives the metal's rate.
+On Stage 830's dissolved oxygen. Inbox request 430 gives the metal's rate.
 
 ## 1. The metal: 2 Fe + O2 + 2 H2O -> 2 Fe2+ + 4 OH-
 
@@ -69,3 +69,27 @@ Waite's constants, and Table 5 above, are for 25 to 100 nM. The lab's rusty wate
 The likely cause for the first four, not shown: they hold 2 mM bicarbonate, against this document's own condition of little carbonate. In
 King's set the dicarbonate form (log k 3.68) would carry most of the rate there by a rough estimate, and it is left out. For pH 7 without
 carbonate no cause is known; that paper calls its own pH 5 value far above others'.
+
+### With the carbonate forms (request 535, A)
+
+King's routes by Fe(CO3)2 2- and Fe(CO3)(OH)-, from the same two tables, nothing tuned; the 2 mM of bicarbonate put in the check. FeHCO3+
+and FeCO3 have upper bounds alone there and are left out. **This comparison is not blind**: the routes went in after the misses above were
+seen. The limit is the same.
+
+| Points at 20 uM | pH | Ours over theirs, before | with them |
+|---|---|---|---|
+| Santana-Casiano 2005 | 7.39 | 0.19 | 1.18 |
+| | 7.60 | 0.11 | 0.69 |
+| | 7.98 | 0.061 | 0.40 |
+| | 8.05 | 0.068 | 0.45 |
+| Mundra 2023 | 7.0 | 0.13 | 0.13, known wrong |
+| | 8.0 | 0.85 | 0.85 |
+
+Iron that carbonate and chloride hold in slower forms is counted as free here, which makes ours too fast in such water, by a factor not
+worked out: the four would then stand lower than the table says.
+
+| Phase | State |
+|---|---|
+| The metal; iron(II)'s five routes; their tests | done |
+| The step's length where oxygen has nothing to take | done |
+| Reach on the experiments, records, the spec, the gate | to do |

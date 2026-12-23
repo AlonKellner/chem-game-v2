@@ -82,10 +82,10 @@ TEST_CASE("steps: dissolved oxygen sets a step's length only where something the
 	}
 }
 
-TEST_CASE("measured: micromolar iron(II) is oxidised by oxygen as Santana-Casiano and Mundra measured, within a factor of 3 at one point of six (Stage 890)") {
+TEST_CASE("measured: micromolar iron(II) is oxidised by oxygen as Santana-Casiano and Mundra measured, within a factor of 3 at five points of six (Stage 890)") {
 	// The limit was written before any set was looked for (docs/TDD_890_IRON_RUSTS.md). King 1998's constants, none set here.
 	// Iron's 20 umol a kg at the pH, its FeOH+ at the table's own balance; the rate over the iron, 1/min
-	const auto per_minute = [](double ph, double salt) {
+	const auto per_minute = [](double ph, double salt, double carbonate) {
 		const double t = 298.15;
 		World::Builder b(builtin_species());
 		bool ok = false;
@@ -122,8 +122,12 @@ TEST_CASE("measured: micromolar iron(II) is oxidised by oxygen as Santana-Casian
 		put(iron_ii_hydroxo_ion, iron2 * first / (1.0 + first));
 		const double mg = std::exp(-139.34411 + 1.575701e5 / t - 6.642308e7 / (t * t) + 1.243800e10 / (t * t * t) - 8.621949e11 / (t * t * t * t));
 		put(oxygen_aq, mg / 31.998e3 / 0.99705);
+		// (its carbonate, among the three forms at the table's own balance)
+		const double k1 = std::exp(constant({ { carbon_dioxide_aq, -1 }, { water, -1 }, { bicarbonate_ion, 1 }, { hydrogen_ion, 1 } })) / h, k2 = std::exp(constant({ { bicarbonate_ion, -1 }, { carbonate_ion, 1 }, { hydrogen_ion, 1 } })) / h;
+		put(bicarbonate_ion, carbonate / (1.0 + 1.0 / k1 + k2));
+		put(carbonate_ion, carbonate * k2 / (1.0 + 1.0 / k1 + k2));
 		double rate = 0.0;
-		for (const int index : { reaction::iron_ii_oxidation, reaction::iron_ii_hydroxo_oxidation, reaction::iron_ii_alkaline_oxidation }) {
+		for (const int index : { reaction::iron_ii_oxidation, reaction::iron_ii_hydroxo_oxidation, reaction::iron_ii_alkaline_oxidation, reaction::iron_ii_carbonate_oxidation, reaction::iron_ii_mixed_oxidation }) {
 			rate += 4.0 * solution_rate(builtin_species(), state, builtin_reactions()[static_cast<size_t>(index)].kinetics(), t, true);
 		}
 		return rate / iron2 * 60.0;
@@ -140,11 +144,11 @@ TEST_CASE("measured: micromolar iron(II) is oxidised by oxygen as Santana-Casian
 		{ "Mundra", 8.0, 0.001, std::log(2.0) / 4.5 },
 	};
 	for (const auto &p : points) {
-		const double ours = per_minute(p.ph, p.salt);
+		const double ours = per_minute(p.ph, p.salt, p.salt > 0.1 ? 2e-3 : 0.0);
 		MESSAGE(std::string(p.who) << " pH " << p.ph << ": " << ours << " a minute, measured " << p.theirs << ", " << ours / p.theirs << " times");
-		// KNOWN WRONG past the factor of 3, said and not held: 5 to 16 times too slow at all four of Santana-Casiano's (2 mM
-		// bicarbonate: iron's carbonate forms are left out) and 8 times at Mundra's pH 7 (iron_ii_oxidation_routes)
-		if (!(p.ph == 8.0)) {
+		// KNOWN WRONG past the factor of 3, said and not held: 8 times too slow at Mundra's pH 7, with no carbonate; no cause known
+		// (iron_ii_oxidation_routes). The four with bicarbonate missed too until iron's carbonate forms were put in, after they were seen
+		if (p.ph == 7.0) {
 			continue;
 		}
 		CHECK(ours < 3.0 * p.theirs);
