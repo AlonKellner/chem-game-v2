@@ -37,3 +37,8 @@ The set may rest partly on the older of these: how independent they are is not k
   is there, its volume 0 a placeholder, not used. Br2(aq) is not in it: both to be estimated, and said.
 - From the NBS set at 25 C by hand: Cl2's Henry constant 0.059 mol/kg/bar, its hydrolysis 4.9e-4; Br2's 0.73 and 6.5e-9; Br3- 17; HOCl pKa 7.64;
   HOBr 8.53. (By its enthalpies and entropies, as the game takes them; by its Gibbs energies 4.6e-4, 6.2e-9, 7.55 and 8.58.)
+
+## 5. What came out, the first run (2026-12-23; nothing moved after it)
+
+- **Chlorine: all nine points inside 10 %**: ours over IUPAC's 0.96, 1.00, 1.02, 1.05, 1.05, 1.04 from 10 to 60 C; over Whitney and Vivian's 0.97, 0.99, 1.03.
+- **Bromine in KBr: two of six miss 15 %, both too little**: 1.01, 0.99, 0.95, 0.89, 0.83 (missed), 0.77 (missed) at 0.01, 0.05, 0.1, 0.2, 0.5 and 1 mol/L.

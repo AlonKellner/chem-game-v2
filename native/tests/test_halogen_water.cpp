@@ -30,12 +30,19 @@ World settled(double celsius, const Put &put) {
 	return std::move(*world);
 }
 constexpr CellId FLASK{ 1 };
+double warm(const World &w) {
+	double kelvin = 0.0;
+	REQUIRE(w.temperature(FLASK, kelvin));
+	return kelvin;
+}
 
 // chlorine dissolved in all, mol/kg, under `bar` of it: two flasks about it, straight between
 double chlorine_under(double celsius, double bar) {
+	double warms = 0.0; // (it warms as it goes in, half a degree: begun as much cooler, so that it ends at `celsius`)
 	const auto at = [&](double mol, double &p) {
-		const World w = settled(celsius, [&](World::Builder &b, CellId f) { bool ok = false; b.set_amount(f, chlorine, amount_from_mol(mol, ok)); });
-		const double gas = w.amount(FLASK, chlorine).mol(), t = w.temperature(FLASK);
+		const World w = settled(celsius - warms, [&](World::Builder &b, CellId f) { bool ok = false; b.set_amount(f, chlorine, amount_from_mol(mol, ok)); });
+		const double gas = w.amount(FLASK, chlorine).mol(), t = warm(w);
+		warms += t - 273.15 - celsius;
 		p = gas * GAS_CONSTANT * t / 1.0e-3 * 1e-5; // (a litre of gas over the water, within its swelling)
 		return mol - gas;
 	};
@@ -43,6 +50,9 @@ double chlorine_under(double celsius, double bar) {
 	for (int k = 0; k < 24; ++k) {
 		const double mid = 0.5 * (lo + hi);
 		in = at(mid, p);
+		if (k == 23) {
+			CHECK(std::abs(warms) < 2.0);
+		}
 		(p < bar ? lo : hi) = mid;
 	}
 	return in;
