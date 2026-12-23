@@ -5660,7 +5660,7 @@ void Simulation::guide_after() {
 			}
 			const int64_t whole_gas = std::max(gas_was, gas_is);
 			const bool open_made_up = whole_gas > 0 && made_up_open;
-			// (Stage 983) a vapour of a liquid in the cell itself, most of its gas (a boil): its fraction is its saturation's at
+			// (Stage 998) a vapour of a liquid in the cell itself, most of its gas (a boil): its fraction is its saturation's at
 			// the cell's temperature, set again by the cell's equilibria every step, and so are the other gases', its complement
 			bool pinned = false;
 			for (const int32_t gas : either) {
@@ -5730,7 +5730,7 @@ void Simulation::guide_after() {
 							// none, or none where there was: no fraction changed)
 							if (static_cast<double>(gas_was) >= floor && static_cast<double>(gas_is) >= floor) {
 								const double was = static_cast<double>(g.amount[s]) / static_cast<double>(gas_was), is = static_cast<double>(now[s]) / static_cast<double>(gas_is);
-								// (Stage 983) beside a vapour over its own liquid, most of the gas, a gas that is no such vapour is pushed out (or let
+								// (Stage 998) beside a vapour over its own liquid, most of the gas, a gas that is no such vapour is pushed out (or let
 								// in) as the liquid's temperature sets the vapour's share: held by the gas's measure, its fraction's
 								// change a share of the whole gas, not of itself (the guide's kelvin holds the temperature that sets
 								// it); of itself, the air a boil sweeps out took some 150 steps to its trace however fast it went
