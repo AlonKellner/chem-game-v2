@@ -1204,7 +1204,8 @@ void ChemLab::_input(const godot::Ref<godot::InputEvent> &event) {
 // puts it to sleep, and shown again wakes it. True while it rests
 bool ChemLab::rest() {
 	godot::DisplayServer *ds = godot::DisplayServer::get_singleton();
-	const bool minimised = ds != nullptr && ds->window_get_mode() == godot::DisplayServer::WINDOW_MODE_MINIMIZED;
+	// (a headless run's display has no window to see: it says minimised, and is not)
+	const bool minimised = ds != nullptr && ds->get_name() != "headless" && ds->window_get_mode() == godot::DisplayServer::WINDOW_MODE_MINIMIZED;
 	if (minimised != minimised_) {
 		minimised_ = minimised;
 		cg_ui_sleep(ui_, minimised ? 1 : 0);
