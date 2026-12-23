@@ -346,6 +346,13 @@
 			"tutorial": "tutorials/kc.json"
 		},
 		{
+			"id": "job",
+			"title": "Job's method: a complex's formula",
+			"summary": "Iron(III) and thiocyanate in nine shares of one total, the half-and-half made by hand: their absorbance at 460 nm, two arms whose lines cross at the complex's ratio (Job's continuous variation).",
+			"bench": "benches/job.json",
+			"tutorial": "tutorials/job.json"
+		},
+		{
 			"id": "spectra",
 			"title": "Atomic spectra: hydrogen's lines",
 			"summary": "Four discharge lamps (hydrogen, helium, mercury, neon) through the spectral viewer: each gas's own lines, and from hydrogen's red and blue-green the Rydberg constant.",
@@ -435,6 +442,13 @@
 			"summary": "A zinc rod in zinc sulfate and a copper rod in copper sulfate, read by a multimeter: nothing until a salt bridge of potassium nitrate in agar joins the two solutions, then 1.10 V, the copper positive. Its two halves' potentials' difference.",
 			"bench": "benches/galvanic_cell.json",
 			"tutorial": "tutorials/galvanic_cell.json"
+		},
+		{
+			"id": "glassware",
+			"title": "How accurate is glassware?",
+			"summary": "The same 10 mL of water measured by a beaker's graduation, a measuring cylinder, a burette and a volumetric pipette, each weighed on the analytical balance: a volume is a mass over water's density at the room's temperature, and each glass's error against its class. Then an unknown liquid's density by the pipette, and on the density meter.",
+			"bench": "benches/glassware.json",
+			"tutorial": "tutorials/glassware.json"
 		},
 		{
 			"id": "nernst",

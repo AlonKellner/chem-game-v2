@@ -392,6 +392,12 @@ struct ItemView {
 	// number (its bubbles the gas's size and rise: the same departure in the same liquid)
 	double bubble_number = 0.0, bubble_radius_cm = 0.0, bubble_rise_cm_s = 0.0;
 	double gas_number = 0.0, gas_radius_cm = 0.0, gas_rise_cm_s = 0.0, plume_number = 0.0;
+	// (Stage 715, GAME_SPEC §13.22) what its sound is made of: the steam bubbles leaving the floor a second, a reaction's
+	// gas's bubbles a second (an electrode's plume's among them), and the plume's own size; the liquid's density
+	// (kg/m^3), its kinematic viscosity (m^2/s), the pressure over it, and that pressure less the bulk's own vapour
+	// pressure (Pa: what crushes a steam bubble that leaves the floor's hot layer)
+	double steam_per_s = 0.0, gas_per_s = 0.0, plume_per_s = 0.0, plume_bubble_cm = 0.0;
+	double liquid_kg_m3 = 0.0, liquid_nu = 0.0, liquid_pa = 0.0, subcooled_pa = 0.0;
 	// (Stage 369, GAME_SPEC §11 Steam over a mouth) what its open mouth sends out into the room, derived from the state
 	// (the step's exchange at the mouth's law, and what its last step's settling drove out), not state: each liquid's
 	// vapour, the heat its gases carry and their lightness; what the picture draws its steam by (none: no vapour leaves)
@@ -419,6 +425,9 @@ struct ItemView {
 	// under its surface, mL (its level stands as its contents' and this together would in it alone)
 	std::string stands_in;
 	double displaced_ml = 0.0;
+	// (Stage 768, GAME_SPEC §11 Boiling over) the room its boiling liquid's vapour takes in it, mL: drawn as its liquid
+	// is, its level as high as its liquid and this together would stand
+	double swell_ml = 0.0;
 	double liquid_ml = 0.0;
 	double solid_ml = 0.0; // its solids, not its wall: what rests on its floor (Stage 26: not what is condensed less what is liquid, which counts a solute's volume as solid)
 	double solutes_mixing_ml = 0.0, liquids_mixing_ml = 0.0; // (Stages 460, 558) as a layer's (LayerView), the whole of it
