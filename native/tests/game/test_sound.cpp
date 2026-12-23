@@ -982,7 +982,6 @@ TEST_CASE("sound: at a person's pace, zoomed in on a roaring burner's beaker: he
 	REQUIRE(ui->locate("item:beaker", x, y));
 	ui->pointer(x, y, false);
 	ears_heard(*ui, 60); // (its roar risen)
-	const auto level = [](const Heard &h) { return 10.0 * std::log10(0.5 * (h.left * h.left + h.right * h.right)); };
 	// every 100 ms window's level (six frames, their power's mean), each notch at a window's start: a roar flickers a few
 	// dB a frame, a window holds it to some 1 dB; an ear moved at once would put a notch's whole 6 dB between two windows,
 	// a glide of 100 ms spreads it over three
