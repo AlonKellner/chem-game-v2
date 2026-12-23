@@ -160,7 +160,14 @@ TEST_CASE("layers boil: the two-layer beaker on a lit burner at a person's pace 
 				if (!placed || std::abs(static_cast<int>(k) - ABOUT) <= 1) {
 					continue; // (the surface's own row, and those a pixel from it)
 				}
-				const double d = lab::eye_difference(now.column[k], was.column[k]);
+				// (SM1's reach: what it shows lies within what the frame before showed a pixel from it or nearer: the rows are
+				// read from the surface's pixel, which moves by a pixel now and then)
+				double d = lab::eye_difference(now.column[k], was.column[k]);
+				for (const size_t j : { k - 1, k + 1 }) {
+					if (j < was.column.size()) {
+						d = std::min(d, lab::eye_difference(now.column[k], was.column[j]));
+					}
+				}
 				most_colour = std::max(most_colour, d);
 				if (d > MOVED) {
 					if (++colour_jumps <= 16) {
