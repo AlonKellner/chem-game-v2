@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-23, Stage 1043; a branch is never behind one made on it; a held behind is said)
-
-- `docs/TDD_1043_NEVER_BEHIND_ITS_OWN.md`. Tooling only: no behaviour of the lab and no record moves.
-- The queue's "behind" never holds a branch behind one made on it (827 and 880 each waited for the other), and a
-  branch held behind is said in the log and by land-status.
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -27,6 +21,12 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.1050.1 (2026-12-23, Stage 1043; a branch is never behind one made on it; a held behind is said)
+
+- `docs/TDD_1043_NEVER_BEHIND_ITS_OWN.md`. Tooling only: no behaviour of the lab and no record moves.
+- The queue's "behind" never holds a branch behind one made on it (827 and 880 each waited for the other), and a
+  branch held behind is said in the log and by land-status.
 
 ## 0.1050.0 (2026-12-23, Stage 1050; main_tool's diff no longer crashes pace-parts RECUT once main moved)
 
