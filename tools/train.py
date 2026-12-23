@@ -2896,10 +2896,17 @@ def protected_against(which, own, queued, path=None, now=None, changed_of=None, 
             theirs = set(changed_of(p["main"], p["tip"])) - set(VERSION_FILES)
         except Exception:
             continue
-        both = sorted(set(own) & theirs)
+        both = sorted(f for f in set(own) & theirs if not merged_apart(f))  # (Stage 993)
         if both:
             return lane_name, both
     return None
+
+
+def merged_apart(f):
+    """(Stage 993; Flow's measure of 2026-12-23: of 478 train-minutes passed trains were held for another lane's, 230
+    cited docs/ARCHITECTURE.md alone, the longest 74 min) A file two lands both change that merges apart, by the added
+    driver or as a document (soft_file): no hold over it."""
+    return soft_file(f) or f in ("data/CREDITS.md",)
 
 
 def protected_wait(which, tip, main_tip, sleep=None, queued_of=None, changed_of=None, most_s=None, carried=()):
@@ -5972,7 +5979,8 @@ def self_test_892_files():
     import tempfile
     with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
         path = os.path.join(d, "train.protected.json")
-        files = {("M", "T"): ["native/game/include/lab/lab.hpp", "data/sources.json", "CHANGELOG.md"], ("M", "S"): ["lab.hpp"]}
+        files = {("M", "T"): ["native/game/include/lab/lab.hpp", "data/sources.json", "CHANGELOG.md", "docs/ARCHITECTURE.md",
+                              "data/CREDITS.md"], ("M", "S"): ["lab.hpp"]}
         ch = lambda a, b: files.get((a, b), [])
         assert protected_against("game-2", {"native/game/include/lab/lab.hpp"}, {"stage-683"}, path, changed_of=ch) is None
         protect("game", ["stage-683", "stage-665"], "T", "M", path, now=1000.0)
@@ -5982,6 +5990,8 @@ def self_test_892_files():
         assert protected_against("game", {"native/game/include/lab/lab.hpp"}, q, path, 1001.0, ch) is None, "its own lane"
         assert protected_against("tools", {"tools/x.py"}, q, path, 1001.0, ch) is None, "apart: lands"
         assert protected_against("tools", {"CHANGELOG.md"}, q, path, 1001.0, ch) is None, "versions: not the train's"
+        assert protected_against("tools", {"docs/ARCHITECTURE.md", "data/CREDITS.md"}, q, path, 1001.0, ch) is None, (
+            "(Stage 993) the documents merge apart: not held")
         assert protected_against("game-2", {"data/sources.json"}, {"stage-683"}, path, 1001.0, ch) is None, "one landed"
         # (Stage 963; Watch, 2026-12-23 11:58: 957's train remade in tools-2, boarded in tools, held by its own record 40 min)
         assert protected_against("game-2", {"native/game/include/lab/lab.hpp", "x"}, q, path, 1001.0, ch,
