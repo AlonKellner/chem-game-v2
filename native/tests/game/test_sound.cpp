@@ -11,6 +11,7 @@
 #include <array>
 #include <cmath>
 #include <string>
+#include <sstream>
 #include <vector>
 
 using namespace lab::sound;
@@ -718,7 +719,7 @@ TEST_CASE("sound: a gas burner roars by Smith and Kilham's law: a Bunsen wide op
 	}
 }
 
-TEST_CASE("sound: a set-down's blow is its momentum: a test tube set down is softer than it was, a full beaker's blow harder than an empty one's (Stage 812)") {
+TEST_CASE("sound: a set-down's blow is its momentum: a test tube set down is softer than a beaker, its floor drumming (Stage 832)") {
 	// the loudest frame after a vessel of the palette's is carried and set down on the bench
 	const auto set_down = [](const char *item) {
 		std::string why;
@@ -764,4 +765,57 @@ TEST_CASE("sound: a set-down's blow is its momentum: a test tube set down is sof
 	CHECK(tube > 0.0);
 	CHECK(empty > 0.0);
 	CHECK(full > 0.0);
+	CHECK(empty > tube); // (Stage 832: a beaker set down drums its floor; a test tube, light, rings only as it leans)
+}
+
+TEST_CASE("sound: glass that cracks is heard: a click and its wall struck where it cracked, then its crack's ticks as it grows; glass that does not crack is not (Stage 894)") {
+	const auto hear = [](double hot_c, int &crack_frame) {
+		std::string why;
+		auto ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+			{"id": "hot", "at": [8, 7], "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "celsius": )" +
+		                            std::to_string(hot_c) + R"(},
+			{"id": "water", "at": [16, 7], "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80,
+				"contents": {"water": {"g": 60}}}]})",
+		                        why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		std::vector<float> out(2 * 800);
+		for (int k = 0; k < 10; ++k) {
+			ui->frame(1.0 / 60.0);
+			ui->sound(out.data(), 800, RATE);
+		}
+		REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "water", "to": "hot", "all": true})", why), why);
+		std::vector<double> levels;
+		crack_frame = -1;
+		for (int k = 0; k < 120; ++k) {
+			ui->frame(1.0 / 60.0);
+			ui->sound(out.data(), 800, RATE);
+			levels.push_back(rms(out));
+			for (const lab::ItemView &i : ui->lab().view().items) {
+				if (i.id == "hot" && i.cracked && crack_frame < 0) {
+					crack_frame = k;
+				}
+			}
+		}
+		std::ostringstream said;
+		for (size_t k = 0; k < 30 && k < levels.size(); ++k) {
+			said << " " << 20.0 * std::log10(std::max(levels[k], 1e-12));
+		}
+		MESSAGE("its levels, frame by frame, dBFS:" << said.str());
+		return levels;
+	};
+	int cracked_at = -1, whole_at = -1;
+	const std::vector<double> cracked = hear(250.0, cracked_at), whole = hear(50.0, whole_at);
+	REQUIRE(cracked_at >= 0);
+	CHECK(whole_at < 0);
+	const double at = *std::max_element(cracked.begin() + cracked_at, cracked.begin() + std::min<int>(cracked_at + 3, 120));
+	// its crack's ticks: the frames over its growth (0.3 s) rising again over the one before, its ring dying between
+	int rises = 0;
+	for (int k = cracked_at + 2; k < std::min<int>(cracked_at + 24, 120); ++k) {
+		rises += cracked[static_cast<size_t>(k)] > 1.2 * cracked[static_cast<size_t>(k - 1)] ? 1 : 0;
+	}
+	const double whole_most = *std::max_element(whole.begin(), whole.end());
+	MESSAGE("cracked at frame " << cracked_at << ": " << 20.0 * std::log10(at) << " dBFS, " << rises << " rises as it grows; poured (all at once) into glass that holds, at most " << whole_most);
+	CHECK(at > 1e-3);         // (over 60 dB under full scale)
+	CHECK(rises >= 2);        // (its ticks)
+	CHECK(whole_most == 0.0); // (the same pour into glass that holds: nothing)
 }
