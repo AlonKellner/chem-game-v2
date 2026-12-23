@@ -161,6 +161,9 @@ const Divider &divider() {
 }
 
 double foot(const glass::Vessel &v) {
+	if (v.floor >= 0.0) {
+		return v.floor; // (SPLIT, not for landing: 924's bowl undone, the rest of 924 kept)
+	}
 	// (kept for the shapes glass::find keeps: asked of every wall cut)
 	static thread_local std::map<const glass::Vessel *, double> kept;
 	if (glass::kept(&v)) {
