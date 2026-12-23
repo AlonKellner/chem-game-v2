@@ -1587,6 +1587,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 432, `docs/TDD_432_ONE_BUILD_A_TREE.md`) `tools/slots.py`'s `tree_lock` (a run with `--build DIR` holds DIR's
   lock in `slots/trees/` once it has its slots; `SLOTS_TREES`, `tree_env`: a nested run its parent's) and `heal_deps`
   (`no_deps`: objects ninja's deps log holds with no header removed before a build, logged in `stale_deps.jsonl`).
+- (Stage 936, `docs/TDD_936_TIMES_BY_SECONDS.md`) `lab::time_compare` holds the seconds within a tenth; `tools/census.py` `expected_s(..., times)`.
 - (Stage 925, `docs/TDD_925_CARRY_MAPPED.md`) `native/CMakeLists.txt`: `carry_record`, `carry_record_over` on one thread in the coverage tree.
 - (Stage 930, `docs/TDD_930_OWED_TAKEN_OUT.md`) `data/pace.json`: no `owed` where the hold says no longer dearer.
 - (Stage 962, `docs/TDD_962_CHECKS_KEPT.md`) `native/CMakeLists.txt` `chem_add_cases`: `// ctest: checks`, `LAB_CHECK=1` in every tree.

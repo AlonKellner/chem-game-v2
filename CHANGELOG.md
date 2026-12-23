@@ -22,6 +22,13 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1009.5 (2026-12-23, Stage 936; data/times.json remade whole, and held by its seconds)
+
+- `docs/TDD_936_TIMES_BY_SECONDS.md`. No behaviour of the lab changes and no digest moves.
+- The times kept were stale since Stage 679 lengthened every person run (the median 13 %): made again, the minutes
+  shown move up by one in 34 experiments.
+- `verify --times-check` holds the seconds within a tenth, not the minutes, so the next such change asks for it.
+
 ## 0.1009.4 (2026-12-23, Stage 1008; records main moved are the train's: a branch is not made to remake them)
 
 - `docs/TDD_1008_RECORDS_MAIN_MOVED_ARE_THE_TRAINS.md`. Tooling only: no behaviour of the lab and no record moves.
