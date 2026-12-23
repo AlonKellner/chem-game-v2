@@ -94,6 +94,12 @@ pressure) is wrong for a dilute vapour: steam in air at 20 C would take ln phi =
   the ideal gas's boundary was not probed this finely before). The gate asks its limit on either side (99.95 and 100.05 °C), and the
   bisection that tells the other pressures stops at 0.005 K.
 
+- **An open rigid cell's draw** (the pressure session's V1, step 2266: a boiling flask's gas 2.2e-10 m³ under its
+  3.5e-4): the settle reckons the room's air it draws to be full as for ideal gases (a quadratic of the two heat
+  capacities), and a real gas's mixing leaves about 1.7 % of each draw's gap. The loop took one more draw, for the
+  rounding, and stopped. Now it draws until the cell is full (within its eight rounds): each round closes all but some
+  hundredths of the rest.
+
 ## Open
 
 - **The solve at a phase boundary's last microkelvin** (found above): a cell held within a few microkelvin of its own
