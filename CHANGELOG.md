@@ -22,6 +22,12 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1073.1 (2026-12-23, Stage 1067; a failed train's CI run ends once it is made again)
+
+- `docs/TDD_1067_FAILED_RUN_ENDS.md`. Tooling only: no behaviour of the lab and no record moves.
+- A failed train made again without its culprit, or halved, has its CI run cancelled at once: its runners go to the
+  trains waiting (01533319c's run held 15 jobs for 15 minutes after it was made again).
+
 ## 0.1073.0 (2026-12-23, Stage 1073; a stage made on a signed stage waiting in the queue carries it)
 
 - `docs/TDD_1073_SIGNED_BELOW_QUEUED_CARRIED.md`. Tooling only: no behaviour of the lab and no record moves.
