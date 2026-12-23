@@ -334,7 +334,9 @@ struct Whites {
 
 Whites whites_of(lab::Ui &ui) {
 	Whites out;
-	// (Stage 779, inbox request 587) a card's bar is the pour's, its marks and lines white: not the outline's
+	// (Stage 779, inbox request 587) a card's bar is the pour's, its marks and lines white: not the outline's (where the
+	// draw just made put it)
+	const lab::DrawList &d = ui.draw();
 	std::vector<std::array<float, 4>> bars;
 	for (const lab::ItemView &v : ui.lab().view().items) {
 		float bx = 0.0f, foot = 0.0f, top = 0.0f;
@@ -342,7 +344,6 @@ Whites whites_of(lab::Ui &ui) {
 			bars.push_back({ bx - 22.0f, top - 6.0f, 44.0f, foot - top + 12.0f });
 		}
 	}
-	const lab::DrawList &d = ui.draw();
 	for (size_t k = static_cast<size_t>(d.above); k < d.commands.size(); ++k) {
 		const lab::DrawCommand &c = d.commands[k];
 		const bool on_bar = std::any_of(bars.begin(), bars.end(), [&](const auto &b) { return c.x >= b[0] && c.x + c.w <= b[0] + b[2] && c.y >= b[1] && c.y + c.h <= b[1] + b[3]; });
@@ -697,11 +698,13 @@ TEST_CASE("booknotes: the pointer down a card's bar tells each layer's own, top 
 	CHECK(any("layer 1 of 2, the top"));
 	CHECK(any("layer 2 of 2, the bottom"));
 	for (const std::string &s : said) {
+		// each layer's own, by mass: the bottom's first the water, the top's the oil (a trace of water dissolved in it after)
+		const size_t water = s.find("H2O(l)"), oil = s.find("C12H26(l)");
 		if (s.find("layer 2 of 2") != std::string::npos) {
-			CHECK_MESSAGE(s.find("H2O(l)") != std::string::npos, s); // (the bottom: the water's)
+			CHECK_MESSAGE((water != std::string::npos && (oil == std::string::npos || water < oil)), s);
 		}
 		if (s.find("layer 1 of 2") != std::string::npos) {
-			CHECK_MESSAGE(s.find("H2O(l)") == std::string::npos, s); // (the top: the oil's alone)
+			CHECK_MESSAGE((oil != std::string::npos && (water == std::string::npos || oil < water)), s);
 		}
 	}
 	away(*ui);
