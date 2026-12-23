@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.916.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.920.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -8426,6 +8426,11 @@ stand on.
     (0.6 M sodium nitrate), read as its thiocyanate complex at 460 nm. Plain standards (0 to 0.20 mM) read the sample
     31 % low (0.074 against 0.107 mM): the salt's ionic strength weakens the complex. Spikes added to the sample itself
     give 0.109 mM by the line's intercept. Its report: both answers and which to trust.
+  - `alkaline_earths`, *the alkaline earths by test tubes* (Stage 828): 2 mL of 0.1 M magnesium, calcium, strontium and
+    barium chlorides, each with 2 mL of 0.1 M sodium sulfate, carbonate and hydroxide. The sulfates grow less soluble
+    down the group (magnesium's stays clear, calcium's clouds a little, strontium's and barium's thickly), the hydroxides
+    more (magnesium's thick, calcium's faint, strontium's and barium's clear); every carbonate clouds. Its report: each
+    reagent's precipitates, the two trends and an unknown (magnesium) by its pattern.
   - `glassware`, *how accurate glassware is* (Stage 719; experiment 1): about 10 mL of water measured by a 50 mL
     beaker's graduation, a 25 mL measuring cylinder, a 50 mL burette (its two readings, the tip left full) and a 10 mL
     pipette (rinsed first), each read and then delivered into one tared beaker on the analytical balance. A volume is
