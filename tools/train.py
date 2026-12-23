@@ -915,7 +915,7 @@ def make_train(entries, main_tip, scratch, per_entry=None, run=None, hold=None, 
     follow = bool(carried) and not tooling_scratch(scratch)
     tip = shares_applied(scratch, tip) if follow else tip
     # (Stage 904) a branch alone made again for records its CI failed on (Stage 618): no early run, its records first
-    again_for = MOVED_ALONE.get(moved_key([e for e, _ in carried]), []) if len(carried) == 1 and not per_entry else []
+    again_for = moved_alone(moved_key([e for e, _ in carried])) if len(carried) == 1 and not per_entry else []
     if early and carried and not per_entry and not again_for:
         early(tip, carried)
     if per_entry or not (doubt or marked):
@@ -1312,6 +1312,38 @@ def ids_of(pairs, carried):
 # recorded and listed for the user (Stage 597: land first, approve after). LAND_MOVED_RECORDS=0: as before.
 MOVED_RECORDS = os.environ.get("LAND_MOVED_RECORDS", "1")
 MOVED_ALONE = {}  # the branches' tips (a train's key) -> the ids whose records its merged build moved
+# (Stage 917; Watch, 2026-12-23: 780's train made again for torricelli, then a handover could make it a third time) kept
+# on disk too, a day at most: "once" holds across a conductor that takes over. LAND_MOVED_KEEP=0: in memory alone.
+MOVED_KEEP = os.environ.get("LAND_MOVED_KEEP", "1")
+MOVED_KEEP_S = 86400
+
+
+def moved_path():
+    return os.path.join(L.cache_dir(), "train.moved_alone.json")
+
+
+def moved_name(key):
+    return " ".join(f"{b}@{t}" for b, t in key)
+
+
+def moved_alone(key, path=None, now=None):
+    """(Stage 917) The ids KEY's train was made again for: this conductor's, else one before it's (on disk)."""
+    if key in MOVED_ALONE or MOVED_KEEP != "1":
+        return list(MOVED_ALONE.get(key, []))
+    got = proven_read(path or moved_path()).get(moved_name(key)) or {}
+    if (now or time.time()) - got.get("at", 0) > MOVED_KEEP_S:
+        return []
+    return list(got.get("ids") or [])
+
+
+def moved_noted(key, ids, path=None, now=None):
+    if MOVED_KEEP != "1":
+        return
+    path, now = path or moved_path(), now or time.time()
+    with PROVEN_LOCK:
+        got = {k: v for k, v in proven_read(path).items() if now - (v or {}).get("at", 0) <= MOVED_KEEP_S}
+        got[moved_name(key)] = {"ids": list(ids), "at": now}
+        proven_write(path, got)
 
 
 def moved_key(entries):
@@ -1376,7 +1408,7 @@ def failed_log(url):
 def marked_moved(marked, carried):
     """(Stage 618) MARKED with the ids the train of CARRIED's branches (at their tips) was failed on, as its first
     branch's marks: points_once makes those records again on the tip."""
-    ids = MOVED_ALONE.get(moved_key([e for e, _ in carried]), []) if carried else []
+    ids = moved_alone(moved_key([e for e, _ in carried])) if carried else []
     return marked + [(carried[0][0], ids)] if ids else marked
 
 
@@ -1396,7 +1428,7 @@ def records_moved(tip, main_tip, carried, local, url, failures=None, known=None,
     k = known if known is not None else (main_known(main_tip) or {})
     ids = moved_ids(sorted(n for n in entries if n not in k or k[n].get("expired")))
     key = moved_key([e for e, _ in carried])
-    if not ids or set(ids) <= set(MOVED_ALONE.get(key, [])):
+    if not ids or set(ids) <= set(moved_alone(key)):
         return None
     paced = paced_alone(ids, url, text_of)  # (Stage 918) the record held; its pace failed: nothing to make
     if paced:
@@ -1404,6 +1436,8 @@ def records_moved(tip, main_tip, carried, local, url, failures=None, known=None,
             f"what failed is their pace ({'; '.join(paced)[:200]}): not made again (Stage 918)")
         return None
     MOVED_ALONE[key] = list(dict.fromkeys(MOVED_ALONE.get(key, []) + ids))
+    MOVED_ALONE[key] = list(dict.fromkeys(moved_alone(key) + ids))
+    moved_noted(key, MOVED_ALONE[key])
     log(f"the train {tip[:9]}: CI failed on {', '.join(ids)}'s golden records alone, which no merge marked: made "
         "again with them made on its tip (a reading beyond its resolution listed for the user, Stage 597)")
     return (again or (lambda es: conduct_once(es, lane_of_ref(L.MAIN)[0])))([e for e, _ in carried])
@@ -4451,6 +4485,8 @@ def self_test_424():
 
 
 def self_tests():
+    globals()["MOVED_KEEP"] = "0"  # (Stage 917: the cases below never write this machine's file)
+    self_test_917()
     globals()["ON_MAIN_DROP"] = "0"  # (Stage 869: the cases below queue this tree's HEAD, which main has)
     items = enqueued([], {"branch": "stage-1", "tip": "a", "at": 1})
     items = enqueued(items, {"branch": "stage-2", "tip": "b", "at": 2})
@@ -5633,6 +5669,23 @@ def self_test_918():
     assert paced_alone(["torricelli", "alum"], "u", lambda u: log_text) == [], "alum's not said"
     assert paced_alone(["torricelli"], "u", lambda u: 1 / 0) == [], "not read: as before"
     assert paced_alone(["torricelli"], "u", lambda u: log_text.replace("  !! all_steps", "  ok all_steps")) == []
+def self_test_917():
+    """(Stage 917) A train made again for its records once, said so on disk: a conductor after it does not again."""
+    import tempfile
+    global MOVED_KEEP
+    saved = MOVED_KEEP
+    MOVED_KEEP = "1"
+    key = (("stage-780", "f" * 40),)
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "train.moved_alone.json")
+            assert moved_alone(key, path) == []
+            moved_noted(key, ["torricelli"], path, now=1000.0)
+            assert moved_alone(key, path, now=1001.0) == ["torricelli"], "a conductor after it reads it"
+            assert moved_alone(key, path, now=1000.0 + MOVED_KEEP_S + 1) == [], "a day at most"
+            assert moved_alone((("stage-780", "e" * 40),), path, now=1001.0) == [], "another tip: its own"
+    finally:
+        MOVED_KEEP = saved
 
 
 def self_test_904():
