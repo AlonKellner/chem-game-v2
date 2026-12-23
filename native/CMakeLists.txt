@@ -1078,6 +1078,9 @@ if(CHEM_BUILD_TESTS)
     # (tools/check_pace.py; data/pace.json, recorded from tools/pace_survey.py by `check_pace.py --record`)
     add_test(NAME pace_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_pace.py --self-test)
     set_property(TEST pace_self_test APPEND PROPERTY LABELS "reads:tools/check_pace.py")
+    # (Stage 820) the pace of a record in parts is of its points as they are: told in a second, before any play
+    add_test(NAME pace_points COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_pace.py --points)
+    set_property(TEST pace_points APPEND PROPERTY LABELS "reads:tools/check_pace.py" "reads:data" "reads:bench/verify")
     string(JSON pace_count LENGTH "${pace_json}" experiments)
     # (Stage 157) none in a sanitizer's tree: its CPU is several times the release build's the record was taken on, and
     # the steps alone are the release tree's to hold (main's verification, 2026-12-03: 24 entries under their floors
@@ -1239,6 +1242,14 @@ if(CHEM_BUILD_TESTS)
         get_property(chem_every_test DIRECTORY PROPERTY TESTS)
         foreach(t IN LISTS chem_every_test)
             set_property(TEST ${t} APPEND PROPERTY ENVIRONMENT CHEM_CTEST_NAME=${t})
+            # (Stage 772) an entry no launcher runs (a script that runs chem_tool: the golden records, the carry's; a command
+            # that names it by its file) says its profile and its reads the same way; the launcher sets its own over these
+            set_property(TEST ${t} APPEND PROPERTY ENVIRONMENT
+                "LLVM_PROFILE_FILE=${CMAKE_BINARY_DIR}/Testing/impact/${t}/%p.profraw"
+                "CHEM_TRACE_READS_FILE=${CMAKE_BINARY_DIR}/Testing/impact/${t}/reads.txt")
+            if(NOT APPLE)
+                set_property(TEST ${t} APPEND PROPERTY ENVIRONMENT "LD_PRELOAD=${CMAKE_BINARY_DIR}/libtrace_reads.so")
+            endif()
         endforeach()
     endif()
 endif()

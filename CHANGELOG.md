@@ -11,6 +11,20 @@
   - The centrifuge's windage read in waits of 10 s, where its hour no longer depends on the step: 0.582 W (0.52).
     The guide's own steps still warm its tubes 13 % more: T-CORE-19.
 
+## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
+
+- `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
+- No impact map had been made since 12-19 (the coverage build solved the flame fields until its limit; one late shard threw
+  seven others' maps away), so gates ran again every entry whose test file had changed since. The map takes the gates'
+  flame fields, keeps what each shard mapped, and by day maps its stale entries again every three hours.
+- The golden replays, the keyboard's and the carry's are in the map, and `chem_tool verify ID` opens ID's files alone: a
+  new experiment no longer runs the other hundred's replays again.
+
+## Unreleased (2026-12-22, Stage 808; the Godot suite's step on CI bounded near its own time)
+
+- `docs/TDD_808_SUITE_STEP_BOUND.md`. Tooling only: no behaviour of the lab and no record moves.
+- CI stops the Godot suite after 120 s, and its step after 4 minutes; it takes some 20 s.
+
 ## Unreleased (2026-12-22, Stage 787; a stage gates what it reaches, briefly; the rest is main's)
 
 - `docs/TDD_787_LESS_BEFORE_A_LAND.md` (the user, 2026-12-22). Tooling only: no behaviour of the lab and no record moves.
@@ -54,6 +68,108 @@
     `check --json SCRIPT.chem` the JSON each line means.
   - **On a save**: `step SAVE --for 60s`, `do SAVE 'valve burner 0'`, `read`, `show`, `export`, `diff`; `run --from
     SAVE` goes on from where a save stood, `run --until 15m` stops the lab's clock there.
+
+## 0.861.0 (2026-12-23, Stage 861; the slots self-test apart from the recheck's SLOTS_FIRST)
+
+- `docs/TDD_861_SLOTS_TEST_APART.md`. Tooling only: no behaviour of the lab and no record moves.
+- slots_self_test no longer fails in a direct land's recheck, which runs it with SLOTS_FIRST=1 (five rechecks).
+
+## 0.857.1 (2026-12-23, Stage 856; a slots ticket written whole, and no reader takes a live one)
+
+- `docs/TDD_856_TICKETS_WRITTEN_WHOLE.md`. Tooling only: no behaviour of the lab and no record moves.
+- A waiter's queue ticket read while it was being written was empty, and another waiter removed it. A `LOCAL=only`
+  run, which nothing refuses, then waited 8 h 39 min outside the queue. Tickets and holders are now written whole.
+  An unreadable one is removed only when its process is gone, and a waiter whose ticket is gone puts it back.
+
+## 0.857.0 (2026-12-23, Stage 857; a landed branch's gate is cancelled)
+
+- `docs/TDD_857_SPENT_GATES.md`. Tooling only: no behaviour of the lab and no record moves.
+- When main moves, the branch gates still running on what it now holds are cancelled: main's own gate runs their tests.
+
+## 0.855.2 (2026-12-22, Stage 848; two game lanes)
+
+- `docs/TDD_848_TWO_GAME_LANES.md`. Tooling only: no behaviour of the lab and no record moves.
+- Two lanes a kind again (LAND_LANES=1: one): while a game train gates, a second game train of the branches apart from
+  it, up to ten, is made and gated beside it.
+
+## 0.855.1 (2026-12-22, Stage 844; a validation case's setup may be mended to the paper's, never fitted)
+
+- `docs/TDD_844_KCL_TRACED.md` (the user, 2026-12-22, through the inbox). No behaviour of the lab and no record moves.
+- EVALUATION.md §4 quotes the user: a validation case's setup that does not match the paper's, or has a bug, may be mended
+  after a reading (`evaluate.py freeze --setup`, both scores logged); never a value set to the experiment's own number.
+- The KCl-into-water case, whose stand-in was set by the paper's energy equivalent, is an instrument gap until the lab has
+  an electrically calibrated, closed, insulated calorimeter (headline unchanged).
+
+## 0.855.0 (2026-12-23, Stage 855; no branch trained twice over a hand over)
+
+- `docs/TDD_855_READ_LANES_FIRST.md`. Tooling only: no behaviour of the lab and no record moves.
+- The conductor reads its lanes before the queue: a train of the conductor before, ending in between, had its branch
+  trained again by the new one. train_self_test's self_test_506 no longer fails at random (stage-721's and 846's gates).
+
+## 0.854.1 (2026-12-22, Stage 846; a gate does not run again what has just passed)
+
+- `docs/TDD_846_LANDED_PASSES.md`. Tooling only: no behaviour of the lab and no record moves.
+- Gate states joined keep each one's newest passes (only the last one's were left), and a gate starts from the passes of the
+  stages that landed alone.
+
+## 0.854.0 (2026-12-22, Stage 854; main's runs freed from a lost job)
+
+- `docs/TDD_854_LOST_JOBS.md`. Tooling only: no behaviour of the lab and no record moves.
+- The conductor cancels a verify-main or main.yml run whose job has been in progress 30 minutes past its workflow's
+  timeout: GitHub lost one and held verify-main's group for eleven hours (2026-12-22).
+
+## 0.853.0 (2026-12-22, Stage 853; main's sanitizers late are seen to be late)
+
+- `docs/TDD_853_LATE_IS_SEEN.md`. Tooling only: no behaviour of the lab and no record moves.
+- Runs cancelled while they waited no longer hide how long ago main's sanitizers finished: a late run gets every shard.
+
+## 0.852.0 (2026-12-22, Stage 852; a branch's gate asked once a tip, across conductors)
+
+- `docs/TDD_852_ASKED_ONCE.md`. Tooling only: no behaviour of the lab and no record moves.
+- The tips whose own gate was asked are kept on disk. A new conductor does not ask again within OWN_GATE_WAIT_S, which
+  had cancelled the waiting run each time (stage-703: 13 asks on one tip).
+
+## 0.851.0 (2026-12-22, Stage 851; owed entries kept from land's refresh)
+
+- `docs/TDD_851_OWED_KEPT.md`. Tooling only: no behaviour of the lab and no record moves.
+- Stage 841's owed entries live in land/train.owed_entries.json, which land's refresh keeps; it forgot owed_entries.json.
+
+## 0.845.2 (2026-12-22, Stage 841; a train's failures run again on the next train carrying its branches)
+
+- `docs/TDD_841_FAILURES_OWED.md`. Tooling only: no behaviour of the lab and no record moves.
+- The entries a train failed on are named in the Gate-Must line of the next commit-tier train carrying any of its
+  branches, until a train carrying the branch passes: the commit tier no longer leaves a just-failed entry to main.
+
+## 0.845.1 (2026-12-22, Stage 840; a direct land waits for the game train it would void)
+
+- `docs/TDD_840_DIRECT_WAITS_FOR_THE_TRAIN.md`. Tooling only: no behaviour of the lab and no record moves.
+- While a game train gates, a game branch whose change is not apart from it waits instead of landing alone and voiding
+  the train's verdict; tooling branches still land alone.
+
+## 0.845.0 (2026-12-22, Stage 845; a train of one branch or of tooling takes the commit tier)
+
+- `docs/TDD_845_ONE_BRANCH_TIER.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train of one branch, or of tooling and documents alone, runs at the commit tier though no gate of its own was asked:
+  its train's commit gate is that gate.
+
+## 0.835.3 (2026-12-22, Stage 820; a part's pace held to its points without a play)
+
+- `docs/TDD_820_PACE_POINTS.md`. Tooling only: no behaviour of the lab and no record moves.
+- ctest `pace_points`: a golden record in parts made again without its pace (Stage 670's alum) fails in a second.
+
+## 0.835.2 (2026-12-22, Stage 831; a validation case's harness mendable after its reading)
+
+- `docs/TDD_831_HARNESS_MEND.md`. The engine evaluation's protocol (EVALUATION.md §4; the user, inbox question 421: A):
+  a validation case's harness error may be mended after a reading, its working alone (`evaluate.py freeze --harness WHY
+  --e-before E`, held by the run's other parts' hashes), both workings and both scores logged; the test set is frozen
+  once as before. Silver chloride in ammonia mended (its "before" taken after the dissolving): E −11.59 → −1.10; the
+  validation set stays 1 of 24. Tooling and docs: no behaviour of the lab and no record moves.
+
+## 0.835.1 (2026-12-22, Stage 834; the user's run over the cap does not crash)
+
+- `docs/TDD_834_FIRST_OVER_CAP.md`. Tooling only: no behaviour of the lab and no record moves.
+- A first run (the user's `make run`, every train's recheck) that finds every slot held runs over the cap as Stage 792
+  meant, instead of failing on a division by zero.
 
 ## 0.835.0 (2026-12-22, Stage 835; the train's tier lines at its head)
 
