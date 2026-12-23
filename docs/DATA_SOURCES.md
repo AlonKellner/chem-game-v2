@@ -3321,7 +3321,10 @@ Mathewson and Myers' 0.66. Held by `measured: aluminium and lead reflect their m
 (ASTM C408) (measured, the maker's). Its heat capacity (calibrated): none read for porcelain (unsourced tables give 0.6 to
 1.07 J/g K); CoorsTek's mullite's, 950 J/kg K at 100 C (ASTM E1269), taken per mole of mullite, Al6Si2O13. Its emittance
 (calibrated): glazed porcelain's 0.92 at 20 C, as the infrared thermometry tables give it (Mikron, Calex, Fluke, Omega;
-none names a measurement), held at a burner's temperatures. The crucible (measured, a maker's listing): CoorsTek's 66136,
+none names a measurement); (Stage 946) at a burner's temperatures a proxy: glazed porcelain taken as Pyrex's fall
+(Lienhard v6 Table 10.1, p. 546: Pyrex 0.94 to 0.74 over 260 to 540 C; the table has no porcelain row, and a glaze is a
+silicate glass), its 0.92 held to 260 C, times 0.74 / 0.94 at 540 C, held beyond (simplification
+`porcelain_emittance_proxy`). Touloukian's TPRC Vol. 8 (1972), which has porcelain's rows, is wanted to replace it. The crucible (measured, a maker's listing): CoorsTek's 66136,
 30 mL, 50 mm across its top, 31 mm high; its base, wall and corner design (none read). Held by `measured: a porcelain
 crucible is CoorsTek's 66136, ...`.
 
