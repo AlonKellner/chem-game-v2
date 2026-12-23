@@ -1023,9 +1023,53 @@ CONFIGURE = {
 }
 
 
-def build_tree(tree, targets, jobs, env):
-    """The tree configured and its TARGETS built (every one when empty)."""
-    return sh(f"{CONFIGURE[tree]} && cmake --build native/build-{tree} -j {jobs}"
+TEST_DIRS = {"chem_tests": "native/tests", "lab_tests": "native/tests/game"}
+CASE = re.compile(r'\bTEST_CASE\s*\(\s*("(?:[^"\\\n]|\\.)*")\s*(?:\*|\))')
+
+
+def filter_matches(patterns, text):
+    """doctest's match of TEXT against comma-separated PATTERNS: `*` any run, `?` one character, no case."""
+    return any(re.fullmatch("".join(".*" if c == "*" else "." if c == "?" else re.escape(c) for c in p), text, re.I | re.S)
+               for p in patterns.split(",") if p)
+
+
+def files_of_filter(sources, tc="", lsf=""):
+    """(Stage 901) Of SOURCES {file name: its text}, the files a doctest filter (-tc, -sf='*LSF') can run a case of, with
+    those that hold none (doctest's main) and those with a case whose name cannot be read; [] (every file) where no
+    case is seen to match, or the filter escapes a character."""
+    if "\\" in tc + lsf:
+        return []
+    keep, hit = [], False
+    for f, text in sorted(sources.items()):
+        said = len(re.findall(r"\bTEST_CASE\w*\s*\(", text))
+        names = [None if re.search(r'\\[^"\\]', n) else re.sub(r"\\(.)", r"\1", n[1:-1]) for n in CASE.findall(text)]
+        if lsf and said and not filter_matches("*" + lsf, f):
+            continue
+        read = len(names) == said and None not in names
+        found = bool(said) and (not tc or any(n is not None and filter_matches(tc, n) for n in names))
+        hit = hit or found
+        if not said or not read or found:
+            keep.append(f)
+    return keep if hit else []
+
+
+def build_filter(tree, target, r, jobs, env):
+    """(Stage 901) TARGET with the test files R's filter names alone; every one where they do not link without the rest."""
+    d = os.path.join(ROOT, TEST_DIRS[target])
+    sources = {f: open(os.path.join(d, f), encoding="utf-8").read() for f in os.listdir(d) if f.endswith(".cpp")}
+    files = files_of_filter(sources, r.get("tc") or r.get("ltc") or "", r.get("lsf") or "")
+    if files:
+        print(f"remote: {len(files)} of {target}'s {len(sources)} files hold what the filter names: built alone", flush=True)
+        if build_tree(tree, [target], jobs, env, files) == 0:
+            return 0
+        print("remote: they do not build alone: every file", flush=True)
+    return build_tree(tree, [target], jobs, env)
+
+
+def build_tree(tree, targets, jobs, env, files=()):
+    """The tree configured and its TARGETS built (every one when empty), of the test sources FILES alone (all when empty)."""
+    configure = CONFIGURE[tree].replace(" > /dev/null", f" '-DCHEM_TEST_FILES={';'.join(files)}' > /dev/null")
+    return sh(f"{configure} && cmake --build native/build-{tree} -j {jobs}"
               + "".join(f" --target {t}" for t in targets), env)
 
 
@@ -1059,7 +1103,7 @@ def runner_build(os_):
         target = "chem_tests" if r.get("tc") else ("lab_tests" if r.get("ltc") or r.get("lsf") else "")
         taken = bool(r.get("reuse")) and os.path.exists(TAKEN)
         if not (taken and os.path.exists(os.path.join(ROOT, f"native/build-{tree}", target or "lab_tests"))):
-            rc = build_tree(tree, [target] if target else [], jobs, env)
+            rc = build_filter(tree, target, r, jobs, env) if target else build_tree(tree, [], jobs, env)
         if rc == 0 and target:
             json.dump({"kind": "filter", "shards": [[target]]}, open(os.path.join(ROOT, ".ci", "plan.json"), "w"))
         elif rc == 0:
@@ -1521,6 +1565,18 @@ def self_test():
             pass
     assert split({"kind": "check", "ltc": "journal*"}, listing, pats) == {"linux": None}
     assert lsf_entry_prefix("test_state.cpp") == "lab_tests.state."
+    # (Stage 901) the files a filter names, with doctest's main and one whose case's name is no plain string
+    src = {"test_main.cpp": "#define DOCTEST_CONFIG_IMPLEMENT\n", "test_a.cpp": 'TEST_CASE("Journal: kept (Stage 1)") {}\nTEST_CASE("b") {}',
+           "test_b.cpp": 'TEST_CASE("ghost: x" * doctest::skip()) {}'}
+    assert files_of_filter(src, "journal*") == ["test_a.cpp", "test_main.cpp"]
+    assert files_of_filter(src, "nothing*,*ghost?*") == ["test_b.cpp", "test_main.cpp"]
+    assert files_of_filter(src, "", "test_b.cpp") == ["test_b.cpp", "test_main.cpp"]
+    assert files_of_filter(src, "journal*", "test_b.cpp") == [] and files_of_filter(src, "journal") == []
+    assert files_of_filter({**src, "test_c.cpp": 'TEST_CASE("a " "ghost") {}', "test_d.cpp": 'TEST_CASE_TEMPLATE("t", T, int) {}'}, "b") \
+        == ["test_a.cpp", "test_c.cpp", "test_d.cpp", "test_main.cpp"]
+    assert files_of_filter(src, "a\\,b") == []
+    esc = {"test_e.cpp": 'TEST_CASE("the \\"ghost\\" row") {}', "test_f.cpp": 'TEST_CASE("25 \\u00B0C") {}', "test_g.cpp": 'TEST_CASE("x") {}'}
+    assert files_of_filter(esc, 'the "ghost"*') == ["test_e.cpp", "test_f.cpp"], files_of_filter(esc, 'the "ghost"*')
     # a command: what writes a record refused (the Mac's, by hand), what checks on Linux
     for c in ("native/build-core/chem_tool verify {item} --record", "make verify-record", "make sessions",
               "python3 tools/pace_survey.py --runs 3", "make sessions APPROVED=1"):
