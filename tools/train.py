@@ -922,7 +922,35 @@ def rebased(main_tip, now=None, ancestor=None):
         return main_tip
 
 
-def make_train(entries, main_tip, scratch, per_entry=None, run=None, hold=None, early=None, rebase=False):
+def records_carried(scratch, old_tip, old_main, new_main, git=None, out=None):
+    """(Stage 979; Watch, 2026-12-23 14:22: d462fd97b passed, main moved by 974 and 976 alone, and the settling made
+    demo, alkaline_earths, alum and solubility again for 592 s, which differed from the gated ones in one pace figure of
+    the Mac's alone: gated again) OLD_TIP's own commits after its last merge (its records, its shares) carried onto
+    SCRATCH's HEAD, file for file, where main's move (OLD_MAIN to NEW_MAIN) changed none of them: True, committed; else
+    False (made as before)."""
+    git, out = git or L.git, out or L.out
+    try:
+        base = old_tip
+        while len(out("rev-list", "--parents", "-n", "1", base, cwd=scratch).split()) == 2:  # (one parent: its own)
+            base = out("rev-parse", f"{base}^", cwd=scratch)
+        if base == old_tip:
+            return False
+        files = out("diff", "--name-only", base, old_tip, cwd=scratch).split()
+        moved = set(out("diff", "--name-only", old_main, new_main, cwd=scratch).split())
+        if not files or moved & set(files):
+            return False
+        git("checkout", old_tip, "--", *files, cwd=scratch)
+        if not out("status", "--porcelain", cwd=scratch).strip():
+            return True  # (already so)
+        git("commit", "-q", "-m", f"The train's records and shares carried from {old_tip[:9]}, which CI passed (Stage 979)",
+            cwd=scratch)
+        return True
+    except Exception as e:
+        log(f"the train {old_tip[:9]}: its records not carried over ({type(e).__name__}: {str(e)[:80]}): made again")
+        return False
+
+
+def make_train(entries, main_tip, scratch, per_entry=None, run=None, hold=None, early=None, rebase=False, carry=None):
     """The train on MAIN_TIP for ENTRIES in order: (tip, [(entry, its landed commit)], [(entry, why, what)]): those
     left out, why ('conflict', 'records', (Stage 337) 'build' or, Stage 318, 'version') and what (the files, or the
     lint's lines). (Stage 367) Each merge's parted experiments in doubt and marked records collected, then checked and
@@ -940,6 +968,11 @@ def make_train(entries, main_tip, scratch, per_entry=None, run=None, hold=None, 
     tip = shares_applied(scratch, tip) if follow else tip
     # (Stage 904) a branch alone made again for records its CI failed on (Stage 618): no early run, its records first
     again_for = moved_alone(moved_key([e for e, _ in carried])) if len(carried) == 1 and not per_entry else []
+    if carry and carried and not per_entry and records_carried(scratch, carry[0], carry[1], main_tip):  # (Stage 979)
+        top = L.out("rev-parse", "HEAD", cwd=scratch)
+        log(f"the train {tip[:9]}: the records and shares of {carry[0][:9]}, which CI passed, carried over as {top[:9]}: "
+            "none made again")
+        return top, carried, left
     if early and carried and not per_entry and not again_for:
         early(tip, carried)
     if per_entry or not (doubt or marked):
@@ -1615,7 +1648,7 @@ def main_parts_figures(main_tip, ids, run=None, where=None, cut_from=None):
     cut = hashlib.sha1(b"".join(open(os.path.join(cut_from, f), "rb").read() for f in cut_files(ids)
                                 if os.path.exists(os.path.join(cut_from, f)))).hexdigest()[:12] if cut_from else ""
     k = (main_tip, tuple(sorted(ids)), cut)
-    if k in MAIN_PARTS:
+    if k in MAIN_PARTS and (MAIN_PARTS[k] is None or os.path.exists(MAIN_PARTS[k])):  # (Stage 982: one gone, made again)
         return MAIN_PARTS[k]
     run = run or L.records_run
     where = where or os.path.join(L.cache_dir(), "main-parts")
@@ -1653,6 +1686,7 @@ def main_tool(main_tip, run, where, what):
     """(Stage 974, from 873's main_parts_figures) Main's own tip built in WHERE (a worktree of it kept for the train's
     measures of main, the conductor's alone): (code, said) of its `make core`; code None where the worktree could not be
     put at the tip (said in the log, as WHAT not measured)."""
+    built = os.path.join(where, ".main-tool-built")  # (Stage 981) the tip its build was last made at
     try:
         if not os.path.isdir(where):
             L.git("worktree", "add", "-q", "--detach", where, main_tip)
@@ -1660,7 +1694,28 @@ def main_tool(main_tip, run, where, what):
     except Exception as e:  # (not made: not known)
         log(f"main's {main_tip[:9]}: {what} not measured ({str(e)[:80]})")
         return None, ""
-    return run(["make", "-s", "core"], where)
+    try:
+        before = open(built).read().strip()
+    except OSError:
+        before = ""
+    if before and os.path.exists(os.path.join(where, "native", "build-core", "chem_tool")):
+        moved = L.out("diff", "--name-only", before, main_tip, cwd=where, check=False).split() if before != main_tip else []
+        if before == main_tip or (moved and all(unbuilt(f) for f in moved)):
+            log(f"main's {main_tip[:9]}: {what}: its build at {before[:9]} kept (main moved by no file it is built from)")
+            return 0, ""
+    log(f"main's {main_tip[:9]}: {what}: its build made (make core in {os.path.basename(where)})")
+    code, said = run(["make", "-s", "core"], where)
+    if code == 0:
+        with open(built, "w") as f:
+            f.write(main_tip + "\n")
+    return code, said
+
+
+def unbuilt(f):
+    """(Stage 981; Watch, 2026-12-23) A file main's chem_tool is not built from: the tooling, the docs, CI, the records,
+    the changelogs (GAME_SPEC.md's version line; its catalogue's names are the tests', from tools/catalogue_names.py)."""
+    return (f.startswith(("tools/", "docs/", ".github/", "bench/", ".claude/")) and f != "tools/catalogue_names.py"
+            or f in ("CHANGELOG.md", "GAME_SPEC.md", "CLAUDE.md", "README.md", "THIRD_PARTY.md"))
 
 
 MAIN_FLOORS = {}  # (Stage 974) (main's tip, ids) -> the path of main's tip's survey of them, or None
@@ -1672,7 +1727,7 @@ def main_floors(main_tip, ids, run=None, where=None):
     tools/pace_survey.py on those alone, main's own points: a whole experiment has no cut): the survey's path, kept by
     tip and ids; None where not known (then the floor is refused as before)."""
     k = (main_tip, tuple(sorted(ids)))
-    if k in MAIN_FLOORS:
+    if k in MAIN_FLOORS and (MAIN_FLOORS[k] is None or os.path.exists(MAIN_FLOORS[k])):  # (Stage 982)
         return MAIN_FLOORS[k]
     run = run or L.records_run
     where = where or os.path.join(L.cache_dir(), "main-parts")
@@ -3027,7 +3082,7 @@ def early_kept(sha, state_of=None, most_s=None, poll_s=None, sleep=time.sleep, n
         sleep(poll_s)
 
 
-def prepare(entries, base, scratch, on=None, ref=None, push=None, rebase=False):
+def prepare(entries, base, scratch, on=None, ref=None, push=None, rebase=False, carry=None):
     """The train for ENTRIES made on BASE (main's tip; (Stage 309) or ON, the train it is stacked on): those left out
     told and out of the queue, the rest 'on its way'. (tip, carried), or None when none is left. (Stage 397) REF, the
     train's branch: CI's run started on the merged tip while its points are checked (PUSH: push_early); a tip that
@@ -3038,7 +3093,8 @@ def prepare(entries, base, scratch, on=None, ref=None, push=None, rebase=False):
         def early(tip, carried):
             if (push or push_early)(tip, [e for e, _ in carried], ref):
                 pushed.append(tip)
-    tip, carried, left = make_train(entries, base, scratch, early=early, **({"rebase": True} if rebase else {}))
+    tip, carried, left = make_train(entries, base, scratch, early=early, **({"rebase": True} if rebase else {}),
+                                    **({"carry": carry} if carry else {}))
     if pushed and (pushed[0] != tip or not carried):
         moved = L.out("diff", "--name-only", pushed[0], tip, cwd=scratch).split() if carried else []
         keep = carried and LAND_EARLY_KEEP != "0" and records_only(moved)
@@ -3568,7 +3624,8 @@ def remade_on(ref, tip, main_tip, new_main, carried, why, make=None, changed_of=
     which, n = lane_of_ref(ref)
     changed_of = changed_of or changed
     REBASED.pop(scratch_dir(n, which), None)
-    made = (make or (lambda entries: prepare(entries, new_main, scratch_dir(n, which), rebase=True)))([e for e, _ in carried])
+    made = (make or (lambda entries: prepare(entries, new_main, scratch_dir(n, which), rebase=True,
+                                             carry=(tip, main_tip))))([e for e, _ in carried])  # (Stage 979)
     new_main = REBASED.pop(scratch_dir(n, which), new_main)  # (Stage 976)
     if made is None:
         return None
@@ -5073,6 +5130,8 @@ def self_tests():
     self_test_859()
     self_test_887()
     self_test_904()
+    self_test_979()
+    self_test_981()
     self_test_976()
     self_test_972()
     self_test_932()
@@ -6041,6 +6100,74 @@ def self_test_976():
         assert bases == ["OLD", "OLD"] and not REBASED, "not asked: as before"
     finally:
         globals().update(merged_train=saved[0], points_once=saved[1], rebased=saved[2], log=saved[3], shares_applied=saved[4])
+
+
+def self_test_981():
+    """(Stage 981) main's build kept over a move by tooling and docs alone; made again where a kernel or data file moved."""
+    assert unbuilt("tools/train.py") and unbuilt("docs/TDD_1.md") and unbuilt("GAME_SPEC.md") and unbuilt("bench/x.jsonl")
+    assert not unbuilt("native/core/a.cpp") and not unbuilt("data/x.json") and not unbuilt("tools/catalogue_names.py")
+    import tempfile
+    saved = (L.git, L.out, globals()["log"])
+    with tempfile.TemporaryDirectory() as d:
+        os.makedirs(os.path.join(d, "native", "build-core"))
+        open(os.path.join(d, "native", "build-core", "chem_tool"), "w").close()
+        open(os.path.join(d, ".main-tool-built"), "w").write("OLD\n")
+        made = []
+        moved = {"T1": "tools/train.py\ndocs/TDD_1.md\n", "K1": "tools/train.py\nnative/core/a.cpp\n"}
+        try:
+            L.git = lambda *a, **k: ""
+            L.out = lambda *a, **k: moved[a[-1]]
+            globals()["log"] = lambda t: None
+            run = lambda argv, cwd: (made.append(argv) or (0, ""))
+            assert main_tool("T1", run, d, "x") == (0, "") and not made, "a tooling move: kept"
+            assert main_tool("K1", run, d, "x") == (0, "") and made, "a kernel move: made"
+            assert open(os.path.join(d, ".main-tool-built")).read().strip() == "K1"
+        finally:
+            L.git, L.out, globals()["log"] = saved
+
+
+def self_test_979():
+    """(Stage 979) A passed train's own records commit carried onto its merge over a main moved by tooling alone; none
+    carried where main changed one of its files, or where it has no commit of its own after its merges."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        g = lambda *a: subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", *a], cwd=d, capture_output=True,
+                                      text=True, check=True).stdout.strip()
+        g("init", "-q", "-b", "main")
+        os.makedirs(os.path.join(d, "bench"))
+        os.makedirs(os.path.join(d, "tools"))
+        for f, t in (("bench/r.json", "old\n"), ("tools/x.py", "1\n"), ("data.txt", "d\n")):
+            open(os.path.join(d, f), "w").write(t)
+        g("add", "-A")
+        g("commit", "-q", "-m", "main")
+        old_main = g("rev-parse", "HEAD")
+        g("checkout", "-q", "-b", "stage-1")
+        open(os.path.join(d, "data.txt"), "w").write("d1\n")
+        g("commit", "-q", "-am", "Stage 1")
+        g("checkout", "-q", "--detach", old_main)
+        g("merge", "-q", "--no-ff", "-m", "Stage 1: merged", "stage-1")
+        open(os.path.join(d, "bench/r.json"), "w").write("made\n")
+        g("commit", "-q", "-am", "The train: records made again")
+        old_tip = g("rev-parse", "HEAD")
+        g("checkout", "-q", "main")
+        open(os.path.join(d, "tools/x.py"), "w").write("2\n")
+        g("commit", "-q", "-am", "Merge Stage 2 (tooling)")
+        new_main = g("rev-parse", "HEAD")
+        L_git = lambda *a, cwd=None: g(*a)
+        L_out = lambda *a, cwd=None: g(*a)
+        g("checkout", "-q", "--detach", new_main)
+        g("merge", "-q", "--no-ff", "-m", "Stage 1: merged", "stage-1")
+        assert records_carried(d, old_tip, old_main, new_main, L_git, L_out) is True
+        assert open(os.path.join(d, "bench/r.json")).read() == "made\n" and open(os.path.join(d, "tools/x.py")).read() == "2\n"
+        assert "carried from" in g("log", "-1", "--format=%s")
+        # main changed the records' own file: not carried
+        g("checkout", "-q", "main")
+        open(os.path.join(d, "bench/r.json"), "w").write("main's\n")
+        g("commit", "-q", "-am", "Merge Stage 3 (records)")
+        assert records_carried(d, old_tip, old_main, g("rev-parse", "HEAD"), L_git, L_out) is False
+        # no commit of its own after its merges: not carried
+        merged = g("rev-parse", f"{old_tip}^")
+        assert records_carried(d, merged, old_main, new_main, L_git, L_out) is False
 
 
 def self_test_904():

@@ -48,6 +48,30 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.984.1 (2026-12-23, Stage 982; a land's refresh forgets only branches' records, never the train's files)
+
+- `docs/TDD_982_REFRESH_KEEPS_TRAIN_FILES.md`. Tooling only: no behaviour of the lab and no record moves.
+- A land's refresh no longer unlinks main's pace measures (main-parts, main-floors) a train is about to read, nor the
+  cache's alarms, known failures, smooth blame and timeouts; a measure whose file is gone is made again.
+
+## 0.984.0 (2026-12-23, Stage 984; a crash of check_pace is the tool's, run once more, never a search for whose)
+
+- `docs/TDD_984_TOOL_CRASH_NOT_A_STAGE.md`. Tooling only: no behaviour of the lab and no record moves.
+- A traceback from the train's pace parts check is said as the tool's, run once more, then without main's figures
+  beside; it is no longer read as a stage's refusal that starts the search for whose.
+
+## 0.981.0 (2026-12-23, Stage 981; the train's slots asked first, its waits said, main's build kept over tooling lands)
+
+- `docs/TDD_981_TRAIN_SLOTS_FIRST.md`. Tooling only: no behaviour of the lab and no record moves.
+- The train's records steps ask the machine's slots ahead of other waiting runs (not of the user's own), say their
+  waits in the train's log, and main's build for its pace parts is kept where main moved by tooling and docs alone.
+
+## 0.979.0 (2026-12-23, Stage 979; a passed train settled over main carries its own records commit)
+
+- `docs/TDD_979_RECORDS_CARRIED_OVER.md`. Tooling only: no behaviour of the lab and no record moves.
+- A passed train settled over a main moved by none of its records' files carries its records commit over instead of
+  making them again (d462fd97b's, made again for 592 s, differed in one pace figure and was gated again).
+
 ## 0.976.5 (2026-12-22, Stage 716; a drop's plume where it lands, solved as the flames are)
 
 - A drop that lands in a liquid it sinks in (a burette's, a pipette's) is drawn as its plume: solved ahead about its
