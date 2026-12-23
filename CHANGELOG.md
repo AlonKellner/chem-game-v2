@@ -22,6 +22,12 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.964.0 (2026-12-23, Stage 964; a passed train held is seen in 20 minutes)
+
+- `docs/TDD_964_HELD_TRAINS_SEEN.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make errors`: `land_held`, a train that passed and is held for another lane's longer than 20 minutes.
+- The alarms fetch no commit that is not here (their self-test reached its limit on a runner).
+
 ## 0.963.2 (2026-12-23, Stage 962; a case that needs the lab's checks keeps them under the sanitizers)
 
 - `docs/TDD_962_CHECKS_KEPT.md`. Tooling only: no behaviour of the lab and no record moves.
