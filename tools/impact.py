@@ -107,12 +107,14 @@ def sha_file(path):
     return _sha[path]
 
 
-def test_file_of(args):
-    """An entry's test source, from its --source-file=*stem.cpp: native/tests/(game/)stem.cpp."""
+def test_file_of(args, entry=""):
+    """An entry's test source, from its --source-file=*stem.cpp: native/tests/(game/)stem.cpp. (Stage 919) ENTRY its name:
+    a file of both binaries (test_flames.cpp, five more) is its own binary's; the lab's were taken for the core's."""
+    dirs = {"chem_tests": ("native/tests",), "lab_tests": ("native/tests/game",)}.get(entry.partition(".")[0], ("native/tests", "native/tests/game"))
     for a in args:
         m = re.match(r"--source-file=\*?(.+\.cpp)$", a)
         if m:
-            for d in ("native/tests", "native/tests/game"):
+            for d in dirs:
                 p = os.path.join(ROOT, d, m.group(1))
                 if os.path.exists(p):
                     return os.path.relpath(p, ROOT)
@@ -264,6 +266,70 @@ def cover_select(pool, items, cost_of, done=frozenset()):
     return [n for n in pool if n in keep]
 
 
+# ------------------------------------------------------------------------------------------------ a case alone
+
+
+# (Stage 919, docs/TDD_919_A_TESTS_OWN_TEXT.md) A test case is its own text and what its file holds outside every case (the
+# headers, the helpers): where both are as they were when it was mapped, it reaches what it reached, whatever other case of
+# the file was added, changed or moved
+def cases_of(text):
+    """[(a case's text, with its `// ctest:` marks)] by their order in a test file (ctest's --first), and the rest's text;
+    None where the file is not of the shape every one of ours has: a case opens at a line's start and closes at a line that
+    starts with a brace, with nothing else at a line's start between."""
+    lines = text.split("\n")
+    cases, rest, marks, i = [], [], [], 0
+    while i < len(lines):
+        line = lines[i]
+        if line.startswith("// ctest: "):
+            marks.append(line)
+        elif line.startswith("TEST_CASE("):
+            body = [line]
+            if not (line.rstrip().endswith("}") and line.count("{") == line.count("}")):
+                i += 1
+                while i < len(lines) and not lines[i].startswith("}"):
+                    if lines[i] and not lines[i][0].isspace() and not lines[i].startswith("//"):
+                        return None
+                    if lines[i].lstrip().startswith("#"):
+                        return None  # (a directive in a case holds for the cases after it)
+                    body.append(lines[i])
+                    i += 1
+                if i == len(lines) or lines[i].rstrip() != "}":
+                    return None
+            cases.append("\n".join(marks + body))
+            marks = []
+        elif re.match(r"\s*TEST_CASE", line):
+            return None
+        else:
+            rest += marks + [line]
+            marks = []
+        i += 1
+    rest += marks
+    if not any('R"' in l for l in rest):  # (no raw string: an empty line or a comment's is no code)
+        rest = [l for l in rest if l.strip() and not (l.startswith("//") and not l.endswith("\\"))]
+    return cases, "\n".join(rest)
+
+
+_cases = {}
+
+
+def case_of(test_file, args, environment, root=None):
+    """The case an entry runs, as a hash of its text, its file's outside every case and its part (LAB_PART), or None."""
+    first = next((a[len("--first="):] for a in args if a.startswith("--first=")), "")
+    if not test_file or not first.isdigit():
+        return None
+    path = os.path.join(root or ROOT, test_file)
+    if path not in _cases:
+        try:
+            _cases[path] = cases_of(open(path, encoding="utf-8").read())
+        except (OSError, ValueError):
+            _cases[path] = None
+    got = _cases[path]
+    if got is None or not 1 <= int(first) <= len(got[0]):
+        return None
+    part = sorted(e for e in environment or [] if e.startswith("LAB_PART="))
+    return hashlib.sha256(json.dumps([test_file, got[0][int(first) - 1], got[1], part]).encode()).hexdigest()
+
+
 # ------------------------------------------------------------------------------------------------ the map
 
 
@@ -286,11 +352,16 @@ def seconds_in(log):
     return out
 
 
+def environment_of(t):
+    """A listed entry's environment (ctest's JSON)."""
+    return next((p["value"] for p in t.get("properties", []) if p["name"] == "ENVIRONMENT"), None)
+
+
 def stale(name, args, impact, cover, now_s=None):
     """(Stage 126) An entry whose map is missing, of another version, or made before its test file last changed (its
     reach, or its lines, may have moved): mapped again though it did not run (its pass came from the cache)."""
     m, c = impact.get(name), cover.get(name)
-    test_file = test_file_of(args)
+    test_file = test_file_of(args, name)
     now = sha_file(os.path.join(ROOT, test_file)) if test_file else None
     if m and m.get("version") == STOPPED and m.get("test_sha") == now:
         return (time.time() if now_s is None else now_s) - m.get("at", 0) >= STOPPED_AGAIN_S
@@ -335,6 +406,32 @@ def share_of(tests, i, n, seconds):
     return mine
 
 
+ENTRY = re.compile(r"^(?:lab|chem)_tests\.\w+\.(\d+)(?:\.(\d+))?$")  # (native/CMakeLists.txt, chem_add_cases)
+
+
+def cases_told(m, root=None):
+    """(Stage 919) The entries of map M that have no `case` yet, with it, where this checkout holds their test file as it
+    was when they were mapped: {name: entry}. The case's place is in the entry's name, its part of N by the case's mark."""
+    out = {}
+    for name, e in m.items():
+        at = ENTRY.match(name)
+        path = os.path.join(root or ROOT, e.get("test_file") or "")
+        own = "native/tests" + ("/game" if name.startswith("lab_tests.") else "")
+        if not at or not e.get("test_file") or os.path.dirname(e["test_file"]) != own or e.get("case") or e.get("version") != VERSION or sha_file(path) != e.get("test_sha"):
+            continue
+        env = None
+        if at[2] is not None:
+            texts = (cases_of(open(path, encoding="utf-8").read()) or [[]])[0]
+            parts = re.search(r"^// ctest: parts (\d+)$", (texts[int(at[1]) - 1:] or [""])[0], re.M)
+            if not parts:
+                continue
+            env = [f"LAB_PART={at[2]}/{parts[1]}"]
+        case = case_of(e["test_file"], [f"--first={at[1]}"], env, root)
+        if case:
+            out[name] = {**e, "case": case}
+    return out
+
+
 def join_shards(d):
     """(Stage 772) The maps and covers under D (a run's shards' artifacts) into this map, an entry where it is newer."""
     maps, covers = {}, {}
@@ -345,6 +442,9 @@ def join_shards(d):
             covers.update(load(os.path.join(root, "cover.json")))
     save(newer(maps, load_all()))
     save(newer(covers, load(cover_file())), cover_file())
+    told = cases_told(load_all())
+    save(told)
+    print(f"impact: {len(told)} entries told their case (Stage 919)")
     print(f"impact: {len(maps)} entries joined, {len(load())} in the map")
     return 0 if load() else 1
 
@@ -437,10 +537,11 @@ def map_tree(build, jobs, regex, also_stale=False, shard=None, most=0, only_stal
                     data.add(p)
         except OSError:
             pass
-        test_file = test_file_of(cmd[1:])
+        test_file = test_file_of(cmd[1:], name)
         test_sha = sha_file(os.path.join(ROOT, test_file)) if test_file else None
         return name, {"sources": sorted(sources), "data": sorted(data), "test_file": test_file,
-                      "test_sha": test_sha, "version": VERSION, "at": int(time.time())}, (
+                      "test_sha": test_sha, "version": VERSION, "at": int(time.time()),
+                      "case": case_of(test_file, cmd[1:], environment_of(t))}, (
             {"items": cover, "test_sha": test_sha, "version": COVER_VERSION} if cover is not None else None)
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(max_workers=jobs) as pool:
@@ -453,7 +554,7 @@ def map_tree(build, jobs, regex, also_stale=False, shard=None, most=0, only_stal
             took = {}
         for t in tests:
             if took.get(t["name"], 0.0) >= STOPPED_LEAST_S and t["name"] in failed and t["name"] not in update:
-                f = test_file_of(own(t)[1:]) if own(t) else None
+                f = test_file_of(own(t)[1:], t["name"]) if own(t) else None
                 update[t["name"]] = {"version": STOPPED, "test_file": f, "at": int(time.time()),
                                      "test_sha": sha_file(os.path.join(ROOT, f)) if f else None}
                 print(f"impact: {t['name']} gave no map in {took[t['name']]:.0f} s: not run again for it within {STOPPED_AGAIN_S // 86400} days", flush=True)
@@ -514,8 +615,8 @@ class Deps:
     def path_of(self, dep):
         return dep if os.path.isabs(dep) else os.path.normpath(os.path.join(self.build, dep))
 
-    def closure(self, src):
-        """A source's content and its headers', and its compile command."""
+    def closure(self, src, itself=True):
+        """A source's content (not where ITSELF is False: Stage 919) and its headers', and its compile command."""
         h = hashlib.sha256()
         deps = self.of.get(src)
         if deps is None:
@@ -523,7 +624,8 @@ class Deps:
                               os.path.join(self.build, "generated", src[4:])).encode())
         else:
             for line in sorted(self.line_of(d) for d in deps):
-                h.update(line.encode())
+                if itself or not line.startswith(src + ":"):
+                    h.update(line.encode())
         h.update(self.command.get(src, "").encode())
         return h.hexdigest()
 
@@ -563,6 +665,35 @@ def key_of(entry, impact, deps, args, environment, env, also=()):
         h.update(f"G {os.path.relpath(g, deps.build)} {sha_file(g)}\n".encode())
     for d in sorted(set(m["data"]) | set(also)):  # (Stage 772: ALSO, the files a script entry's labels say it reads)
         h.update(f"D {d} {sha_read(entry, d)}\n".encode())
+    return h.hexdigest()
+
+
+_by_case = {}
+
+
+def case_key_of(entry, impact, deps, args, environment, env):
+    """(Stage 919) An entry's key by its case's own text and what the case reaches, or None: the map has no such case (by
+    its text, not its name: a case added above it moves its name), or its test source's headers are not known. Beside
+    key_of's, never in its place: a pass at either is a pass."""
+    test_file = test_file_of(args, entry)
+    case = case_of(test_file, args, environment)
+    if case is None or test_file not in deps.of:
+        return None
+    if _by_case.get("map") is not impact:
+        _by_case.update(map=impact, by={m["case"]: m for m in impact.values() if m.get("case") and m.get("version") == VERSION})
+    m = _by_case["by"].get(case)
+    if m is None:
+        return None
+    said = [a.replace(ROOT, "<root>") for a in args if not a.startswith(("--first=", "--last="))]
+    h = hashlib.sha256()
+    h.update(json.dumps(["case", VERSION, case, said, [e.replace(ROOT, "<root>") for e in environment or []], env, deps.compiler]).encode())
+    for src in m["sources"]:
+        h.update(f"S {src} {deps.closure(src, src != test_file)}\n".encode())
+    for g in deps.generated:
+        if g.endswith(GENERATED_SOURCES):
+            h.update(f"G {os.path.relpath(g, deps.build)} {sha_file(g)}\n".encode())
+    for d in sorted(m["data"]):
+        h.update(f"D {d} {sha_file(os.path.join(ROOT, d))}\n".encode())
     return h.hexdigest()
 
 

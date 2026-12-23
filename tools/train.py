@@ -43,6 +43,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -318,6 +319,27 @@ def lane_taken(which, branches):
     f.write(json.dumps(branches))
     f.flush()
     return f
+
+
+HELD = {}  # (Stage 906) lane -> its lane lock's open file (lane_taken's), while its round runs
+
+
+def lane_noted(which, branches, held=None):
+    """(Stage 906; Gate, 2026-12-23: stage-893 on a stacked tools train and a tools-2 train at once, merged twice) A
+    stacked train's BRANCHES written into lane WHICH's lock beside the train's below, so a conductor that takes over
+    (lane_elsewhere) leaves them to it."""
+    f = held or HELD.get(which)
+    if f is None:
+        return
+    f.seek(0)
+    try:
+        had = json.loads(f.read() or "[]")
+    except ValueError:
+        had = []
+    f.seek(0)
+    f.truncate(0)
+    f.write(json.dumps(list(dict.fromkeys(list(had) + list(branches)))))
+    f.flush()
 
 
 def lane_elsewhere(which):
@@ -770,12 +792,26 @@ def hold_stacked(board, aboard=()):
                 log(f"!! {e['branch']}: made on {names}, not landed, and {gone} not queued: held until "
                     + ("it is landed (make land on its branch again)" if len(lost) == 1 else "they are landed (make land on their branches again)"))
                 outcome(e["branch"], "queued", train_hint=f"it holds {names}, not landed, and {gone} is out of the queue (left out: "
-                        "a conflict, a failure): make land on that branch again, or merge it into this one's base differently")
+                        "a conflict, a failure): make land on that branch again, or merge it into this one's base differently",
+                        train_held=f"made on {names}, {gone} not queued: make land on it", train_held_at=int(time.time()))
                 continue
             log(f"{e['branch']}: made on {names}, not landed: held until " + ("it does" if len(under) == 1 else "they do"))
             outcome(e["branch"], "queued", train_hint=f"it holds {names}, not landed: it waits for " + ("that one" if len(under) == 1 else "those")
-                    + " (queued by its own make land), and needs nothing done here")
+                    + " (queued by its own make land), and needs nothing done here",
+                    train_held=f"made on {names}, not landed: waits for " + ("it" if len(under) == 1 else "them"),
+                    train_held_at=int(time.time()))
+    held_cleared(ride)
     return ride
+
+
+def held_cleared(entries, load=None, save=None):
+    """(Stage 915; Watch, 2026-12-23: stage-882 listed "queued" while held below since 04:48) The branches of ENTRIES
+    that board: their train_held (hold_stacked's, read by the queue's listing and the errors' ledger) cleared."""
+    load, save = load or L.load_state, save or L.save_state
+    for e in entries:
+        s = load(e["branch"])
+        if s.get("train_held"):
+            save(e["branch"], {k: v for k, v in s.items() if k not in ("train_held", "train_held_at")})
 
 
 def boarded(entries, aboard=(), idle=False):
@@ -880,7 +916,7 @@ def make_train(entries, main_tip, scratch, per_entry=None, run=None, hold=None, 
     follow = bool(carried) and not tooling_scratch(scratch)
     tip = shares_applied(scratch, tip) if follow else tip
     # (Stage 904) a branch alone made again for records its CI failed on (Stage 618): no early run, its records first
-    again_for = MOVED_ALONE.get(moved_key([e for e, _ in carried]), []) if len(carried) == 1 and not per_entry else []
+    again_for = moved_alone(moved_key([e for e, _ in carried])) if len(carried) == 1 and not per_entry else []
     if early and carried and not per_entry and not again_for:
         early(tip, carried)
     if per_entry or not (doubt or marked):
@@ -1277,6 +1313,38 @@ def ids_of(pairs, carried):
 # recorded and listed for the user (Stage 597: land first, approve after). LAND_MOVED_RECORDS=0: as before.
 MOVED_RECORDS = os.environ.get("LAND_MOVED_RECORDS", "1")
 MOVED_ALONE = {}  # the branches' tips (a train's key) -> the ids whose records its merged build moved
+# (Stage 917; Watch, 2026-12-23: 780's train made again for torricelli, then a handover could make it a third time) kept
+# on disk too, a day at most: "once" holds across a conductor that takes over. LAND_MOVED_KEEP=0: in memory alone.
+MOVED_KEEP = os.environ.get("LAND_MOVED_KEEP", "1")
+MOVED_KEEP_S = 86400
+
+
+def moved_path():
+    return os.path.join(L.cache_dir(), "train.moved_alone.json")
+
+
+def moved_name(key):
+    return " ".join(f"{b}@{t}" for b, t in key)
+
+
+def moved_alone(key, path=None, now=None):
+    """(Stage 917) The ids KEY's train was made again for: this conductor's, else one before it's (on disk)."""
+    if key in MOVED_ALONE or MOVED_KEEP != "1":
+        return list(MOVED_ALONE.get(key, []))
+    got = proven_read(path or moved_path()).get(moved_name(key)) or {}
+    if (now or time.time()) - got.get("at", 0) > MOVED_KEEP_S:
+        return []
+    return list(got.get("ids") or [])
+
+
+def moved_noted(key, ids, path=None, now=None):
+    if MOVED_KEEP != "1":
+        return
+    path, now = path or moved_path(), now or time.time()
+    with PROVEN_LOCK:
+        got = {k: v for k, v in proven_read(path).items() if now - (v or {}).get("at", 0) <= MOVED_KEEP_S}
+        got[moved_name(key)] = {"ids": list(ids), "at": now}
+        proven_write(path, got)
 
 
 def moved_key(entries):
@@ -1309,14 +1377,43 @@ def not_the_record(ids):
             "for a slower pace (the user's); then make land again")
 
 
+def paced_alone(ids, url, text_of=None):
+    """(Stage 918; Watch, 2026-12-23: 780's verify_golden.torricelli failed on its pace, 629 steps to 568 and 10 %, its
+    record "the same, digest for digest", and was made again as a record) Where CI's failed log says every one of IDS'
+    golden records is the same, digest for digest, and gives a pace line ("!! all_steps ..."): those lines; else []
+    (a record moved, or the log not read: made again as before)."""
+    try:
+        text = (text_of or failed_log)(url)
+    except Exception:
+        return []
+    if not text:
+        return []
+    said = []
+    for i in ids:
+        if not re.search(rf"golden\s+{re.escape(i)}: the same, digest for digest", text):
+            return []
+        m = re.search(rf"verify_golden\.{re.escape(i)}\b[^\n]*\*\*\*Failed.*?(?=Test #|\Z)", text, re.S)
+        pace = re.findall(r"!! ((?:all_steps|most_steps|samples|work_all|work_most|worst)[^\n]*)", m.group(0) if m else "")
+        if not pace:
+            return []
+        said += [f"{i}: {p.strip()}" for p in dict.fromkeys(pace)]
+    return said
+
+
+def failed_log(url):
+    """CI's failed jobs' log of the run URL names (through the shared reader)."""
+    run = run_of(url)
+    return ci.gh("run", "view", str(run), "--log-failed") if run else ""
+
+
 def marked_moved(marked, carried):
     """(Stage 618) MARKED with the ids the train of CARRIED's branches (at their tips) was failed on, as its first
     branch's marks: points_once makes those records again on the tip."""
-    ids = MOVED_ALONE.get(moved_key([e for e, _ in carried]), []) if carried else []
+    ids = moved_alone(moved_key([e for e, _ in carried])) if carried else []
     return marked + [(carried[0][0], ids)] if ids else marked
 
 
-def records_moved(tip, main_tip, carried, local, url, failures=None, known=None, again=None):
+def records_moved(tip, main_tip, carried, local, url, failures=None, known=None, again=None, text_of=None):
     """(Stage 618) A train whose CI failed only on golden records new to main (no build, no shard, no other entry):
     made again once on the same branches with those records marked (AGAIN(entries): conduct_once's). What AGAIN
     returns, or None: something else failed, a local tier's failure, or this train was made again for them already."""
@@ -1332,9 +1429,16 @@ def records_moved(tip, main_tip, carried, local, url, failures=None, known=None,
     k = known if known is not None else (main_known(main_tip) or {})
     ids = moved_ids(sorted(n for n in entries if n not in k or k[n].get("expired")))
     key = moved_key([e for e, _ in carried])
-    if not ids or set(ids) <= set(MOVED_ALONE.get(key, [])):
+    if not ids or set(ids) <= set(moved_alone(key)):
+        return None
+    paced = paced_alone(ids, url, text_of)  # (Stage 918) the record held; its pace failed: nothing to make
+    if paced:
+        log(f"the train {tip[:9]}: CI failed on {', '.join(ids)}: their golden records the same, digest for digest; "
+            f"what failed is their pace ({'; '.join(paced)[:200]}): not made again (Stage 918)")
         return None
     MOVED_ALONE[key] = list(dict.fromkeys(MOVED_ALONE.get(key, []) + ids))
+    MOVED_ALONE[key] = list(dict.fromkeys(moved_alone(key) + ids))
+    moved_noted(key, MOVED_ALONE[key])
     log(f"the train {tip[:9]}: CI failed on {', '.join(ids)}'s golden records alone, which no merge marked: made "
         "again with them made on its tip (a reading beyond its resolution listed for the user, Stage 597)")
     return (again or (lambda es: conduct_once(es, lane_of_ref(L.MAIN)[0])))([e for e, _ in carried])
@@ -1444,20 +1548,33 @@ def records_hint(what):
 MAIN_PARTS = {}  # (Stage 873) (main's tip, ids) -> the path of main's tip's parts' figures, or None
 
 
-def main_parts_figures(main_tip, ids, run=None, where=None):
+def cut_files(ids):
+    """(Stage 873) Where a parted experiment's parts are cut: bench/verify/parts.json and each one's points."""
+    return ["bench/verify/parts.json"] + [f"bench/verify/{i}.points.jsonl" for i in sorted(ids)]
+
+
+def main_parts_figures(main_tip, ids, run=None, where=None, cut_from=None):
     """(Stage 873) IDS' (parted experiments') pace parts played on main's own tip as a train's are (`make core`, then
     check_pace.py --parts-figures, in a worktree of main's tip kept for it), nothing written there: the path of their
-    JSON, kept by tip; None where not known (main not built, a part failed): then a train is judged as before."""
-    k = (main_tip, tuple(sorted(ids)))
+    JSON, kept by tip and cut; None where not known (main not built, a part failed): then a train is judged as before.
+    CUT_FROM (the train's scratch): its cut points played by main's build, so both sides hold the same samples (Watch's
+    figures, 2026-12-23: main passes on its own cut while the merged tree's re-cut part 1 held 76 samples to 59); main's
+    build resumes the merged tree's points, and where it cannot, not known."""
+    cut = hashlib.sha1(b"".join(open(os.path.join(cut_from, f), "rb").read() for f in cut_files(ids)
+                                if os.path.exists(os.path.join(cut_from, f)))).hexdigest()[:12] if cut_from else ""
+    k = (main_tip, tuple(sorted(ids)), cut)
     if k in MAIN_PARTS:
         return MAIN_PARTS[k]
     run = run or L.records_run
     where = where or os.path.join(L.cache_dir(), "main-parts")
-    out = os.path.join(L.cache_dir(), f"main-parts.{main_tip[:12]}.{'-'.join(sorted(ids))}.json")
+    out = os.path.join(L.cache_dir(), f"main-parts.{main_tip[:12]}.{'-'.join(sorted(ids))}.{cut or 'own'}.json")
     try:
         if not os.path.isdir(where):
             L.git("worktree", "add", "-q", "--detach", where, main_tip)
         L.git("checkout", "-q", "--detach", "--force", main_tip, cwd=where)
+        for f in cut_files(ids) if cut_from else []:  # (the merged tree's cut, main's code)
+            if os.path.exists(os.path.join(cut_from, f)):
+                shutil.copyfile(os.path.join(cut_from, f), os.path.join(where, f))
     except Exception as e:  # (not made: not known)
         log(f"main's {main_tip[:9]}: its pace parts not measured ({str(e)[:80]})")
         return None
@@ -1466,13 +1583,14 @@ def main_parts_figures(main_tip, ids, run=None, where=None):
         tool = os.path.join(where, "native", "build-core", "chem_tool")
         code, said = run([sys.executable, "-I", "tools/check_pace.py", "--parts-figures", tool, *sorted(ids)], where)
     lines = [l for l in (said or "").splitlines() if l.startswith("{")]
+    L.git("checkout", "-q", "--force", "--", "bench", cwd=where, check=False)  # (the cut put back)
     if code != 0 or not lines:
-        log(f"main's {main_tip[:9]}: its pace parts not measured (code {code})")
+        log(f"main's {main_tip[:9]}: its pace parts not measured{' on the train' + chr(39) + 's cut' if cut else ''} (code {code})")
         return None
     with open(out, "w") as f:
         f.write(lines[-1] + "\n")
     MAIN_PARTS[k] = out
-    log(f"main's {main_tip[:9]}: {', '.join(sorted(ids))}'s pace parts measured there: {lines[-1][:300]}")
+    log(f"main's {main_tip[:9]}: {', '.join(sorted(ids))}'s pace parts measured there{' on the train' + chr(39) + 's cut' if cut else ''}: {lines[-1][:300]}")
     return out
 
 
@@ -1484,7 +1602,7 @@ def main_beside(scratch, main_tip, moved, run=None, measure=None):
     if not moved or not all(got) or scratch in L.PARTS_BESIDE:
         return False
     ids = {i.strip() for m in got for i in m.group(1).split(",") if i.strip()}
-    path = (measure or main_parts_figures)(main_tip, ids, run)
+    path = (measure or main_parts_figures)(main_tip, ids, run, cut_from=scratch) if not measure else measure(main_tip, ids, run)
     if not path:
         return False
     L.PARTS_BESIDE[scratch] = path
@@ -1624,6 +1742,15 @@ def main_known(main_tip=None, known=None):
     except (ci.Offline, OSError, ValueError, KeyError) as e:
         log(f"main's known failures not had ({e})")
         return None
+    got = dict(got)
+    for e, info in known_by_hand().items():  # (Stage 932) said by hand: main's until main's own run passes it
+        if e in got:
+            continue
+        if not known and hand_passed(e, info.get("seen", ""), main_tip):
+            known_hand_said(e, None)
+            log(f"main's known failure said by hand, {e}: main's own verification passed it since: dropped")
+            continue
+        got[e] = info
     now = time.time()
     for info in got.values():
         try:
@@ -1637,8 +1764,80 @@ def main_known(main_tip=None, known=None):
     return got
 
 
+def known_hand_path():
+    return os.path.join(L.cache_dir(), "train.known_by_hand.json")
+
+
+def known_by_hand(path=None):
+    """(Stage 932; Watch, 2026-12-23: lab_tests.freezing_lab.4 failed main's own tip on this Mac before main's
+    verification ran it, so a train would be put out for main's failure) The entries said to be main's by hand
+    (`train.py known ENTRY WHY`): {entry: info} as ci.known_failures gives them, its since_at when said (so
+    LAND_KNOWN_MOST_H holds them too)."""
+    return {e: {"since": v.get("seen", ""), "since_at": v.get("since_at", ""), "seen": v.get("seen", ""),
+                "by_hand": f"{v.get('who', '?')}: {v.get('why', '')}", "workflow": "by hand"}
+            for e, v in proven_read(path or known_hand_path()).items()}
+
+
+HAND_ENTRY = re.compile(r"[A-Za-z0-9_\-]+(\.[A-Za-z0-9_\-]+)+")  # one ctest entry by its full name, no pattern
+
+
+def hand_refused(entry, seen, on_main=None):
+    """(Stage 932; Watch's guards) Why ENTRY at SEEN may not be said main's by hand, or None."""
+    if not HAND_ENTRY.fullmatch(entry or ""):
+        return f"{entry!r} is not one entry's full name (lab_tests.freezing_lab.4): no patterns"
+    if not re.fullmatch(r"[0-9a-f]{7,40}", seen or ""):
+        return f"{seen!r} is not a commit"
+    on_main = on_main or (lambda c: subprocess.run(["git", "merge-base", "--is-ancestor", c, f"origin/{L.MAIN}"],
+                                                   capture_output=True).returncode == 0)
+    if not on_main(seen):
+        return f"{seen} is not on origin/{L.MAIN} (git fetch first): say the main commit it was seen to fail on"
+    return None
+
+
+def hand_passed(entry, seen, main_tip=None, runs=None, failures=None, ancestor=None):
+    """(Stage 932) Whether the newest finished run of one of main's verifications, on a main at or past SEEN, ran ENTRY
+    and passed it (as ci.py's Stage 699 clears a remote run's failure). False when not read."""
+    try:
+        ancestor = ancestor or (lambda a, b: subprocess.run(["git", "merge-base", "--is-ancestor", a, b],
+                                                            capture_output=True).returncode == 0)
+        failures = failures or (lambda run: ci.run_failures(run))
+        if runs is None:
+            r = ci.repo()
+            runs = []
+            for wf in ci.KNOWN_WORKFLOWS:
+                got = json.loads(ci.gh("api", f"repos/{r}/actions/workflows/{wf}/runs?branch={L.MAIN}&status=completed"
+                                              "&per_page=30"))
+                ok = sorted((w for w in got.get("workflow_runs", []) if w.get("conclusion") in ("success", "failure")
+                             and w.get("head_sha") and ancestor(seen, w["head_sha"])),
+                            key=lambda w: w.get("created_at", ""), reverse=True)
+                runs += ok[:1]
+        for w in runs:
+            f = failures(w["id"])
+            if any(entry in v for v in f.get("ran", {}).values()) and \
+                    not any(entry in v for v in f.get("entries", {}).values()):
+                return True
+    except Exception as e:  # (not read: kept, its hours bound it)
+        log(f"main's runs not read for {entry} ({type(e).__name__}: {e})")
+    return False
+
+
+def known_hand_said(entry, why=None, path=None, now=None, seen="", who=""):
+    """(Stage 932) ENTRY said main's by hand (WHY, by WHO, seen failing on main's SEEN), or (WHY None) no more."""
+    path = path or known_hand_path()
+    with PROVEN_LOCK:
+        got = proven_read(path)
+        if why is None:
+            got.pop(entry, None)
+        else:
+            got[entry] = {"why": why, "who": who, "seen": seen, "since_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now or time.time()))}
+        proven_write(path, got)
+    return got
+
+
 def known_said(n, info):
     stages = info.get("stages") or []
+    if info.get("by_hand") is not None:  # (Stage 932)
+        return f"{n} (main's, said by hand: {info['by_hand']})"
     return (f"{n} (main fails it since {info.get('since', '')[:9]}"
             + (f"; landed since it last passed: Stages {', '.join(stages)}" if stages else "") + ")")
 
@@ -2900,6 +3099,7 @@ def conduct_once(entries, which="game"):
             newer = [e for e in newer if e["branch"] in got]
             if newer:
                 making = Making(newer, tip, which)
+                lane_noted(which, [e["branch"] for e in newer])  # (Stage 906)
     local, state, url = gating.result
     if stacked and state != "ok":
         unstacked(stacked[0], stacked[1], stacked[2], f"the train {tip[:9]} failed")
@@ -3317,6 +3517,10 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
             log(f"the train {tip[:9]}: the remade trains not asked ({type(e).__name__}: {e})")
         with PUSH_LOCK:  # (Stage 375) one lane's push at a time: main checked, pushed and its checkout brought along
             now_main = L.out("rev-parse", L.MAIN)
+            if now_main != main_tip and carried and L.MAIN == "main":  # (Stage 906) landed by another train meanwhile
+                gone = landed_meanwhile(tip, carried, now_main)
+                if gone is not None:
+                    return gone
             if now_main != main_tip:
                 holds, why = carried_over(lane_of_ref(ref)[0], tip, main_tip, now_main)
                 again_on = remade_on(ref, tip, main_tip, now_main, carried, why) if holds else None
@@ -3370,6 +3574,7 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
         log(f"landed {', '.join(names)}: main at {tip[:9]}" + (f" (past main's known failures: {FORGIVEN[tip]})"
                                                               if tip in FORGIVEN else ""))
         if L.MAIN == "main":
+            gates_cancelled(tip)  # (Stage 920)
             # (Stage 726, the user: the remote's cleanup phase) each landed branch and its land/ branch deleted on
             # origin where main holds their tips (one queued again, or pushed since, kept)
             try:
@@ -3509,9 +3714,12 @@ def main_now():
 
 def lane_round(which, entries, errors, stops, held=None):
     """(Stage 506) `lane_trains`, and the lane let go (HELD: lane_taken's) at its end, whatever it was."""
+    if held is not None:
+        HELD[which] = held  # (Stage 906)
     try:
         lane_trains(which, entries, errors, stops)
     finally:
+        HELD.pop(which, None)
         unclaim(which)  # (Stage 743)
         if held is not None:
             held.close()
@@ -3619,6 +3827,39 @@ def merges_nothing(tip, main):
         return False
     tree = (r.stdout or "").split("\n", 1)[0].strip()
     return bool(tree) and tree == L.out("rev-parse", f"{main}^{{tree}}")
+
+
+CANCEL_LANDED = os.environ.get("LAND_CANCEL_LANDED", "1")
+
+
+def gates_cancelled(tip, cancel=None, start=None):
+    """(Stage 920; Gate, 2026-12-23: stage-906's gate still ran a minute after its land, 857's `spent` job waiting for a
+    runner) The landed branches' own gates cancelled right after the push (ci.py cancel-landed: those on a commit main
+    TIP holds), on a thread of its own: 857's job stays as the net. LAND_CANCEL_LANDED=0: 857's alone."""
+    if CANCEL_LANDED != "1":
+        return False
+
+    def go():
+        try:
+            (cancel or ci.cancel_landed)(tip)
+        except Exception as e:  # (857's job stays the net)
+            log(f"main's {tip[:9]}: the landed branches' gates not cancelled here ({type(e).__name__}: {e})")
+    (start or (lambda f: threading.Thread(target=f, daemon=True).start()))(go)
+    return True
+
+
+def landed_meanwhile(tip, carried, main, is_on=None):
+    """(Stage 906) Where every branch of a passed train (CARRIED) is on MAIN already, landed by another train while it
+    was gated (stage-893 on 2026-12-23, an empty merge at 05:15): nothing landed again, its branches told landed. Their
+    names, or None."""
+    items = [e for e, _ in carried]
+    is_on = is_on or (lambda t: L.git("merge-base", "--is-ancestor", t, main, check=False).returncode == 0
+                      or merges_nothing(t, main))
+    if not items or not all(e.get("tip") and is_on(e["tip"]) for e in items):
+        return None
+    log(f"the train {tip[:9]}: {', '.join(e['branch'] for e in items)} on main's {main[:9]} already, landed by another "
+        "train while it was gated: nothing landed again (Stage 906)")
+    return [e["branch"] for e in already_on_main(items, main, is_ancestor=is_on)]
 
 
 def already_on_main(items, main, is_ancestor=None):
@@ -4130,7 +4371,9 @@ def show_queue(args=None):
         s = L.load_state(it["branch"])
         print(f"  {i}. {it['branch']} at {it['tip'][:9]}, signed off {time.strftime('%H:%M', time.localtime(it['at']))}"
               + (f", priority {priority_of(it)}" if priority_of(it) else "")
-              + (", the tooling lane" if lane_of_entry(it) == "tools" else "") + f": {s.get('train', 'queued')}")
+              + (", the tooling lane" if lane_of_entry(it) == "tools" else "") + f": {s.get('train', 'queued')}"
+              + (f" (held since {time.strftime('%H:%M', time.localtime(s.get('train_held_at', 0)))}: {s['train_held']})"
+                 if s.get("train_held") else ""))  # (Stage 915)
     logf = os.path.join(L.cache_dir(), "train.log")
     if items and os.path.exists(logf):  # (Stage 277) where the train on its way is
         print("  the conductor's last lines:")
@@ -4358,6 +4601,8 @@ def self_test_424():
 
 
 def self_tests():
+    globals()["MOVED_KEEP"] = "0"  # (Stage 917: the cases below never write this machine's file)
+    self_test_917()
     globals()["ON_MAIN_DROP"] = "0"  # (Stage 869: the cases below queue this tree's HEAD, which main has)
     items = enqueued([], {"branch": "stage-1", "tip": "a", "at": 1})
     items = enqueued(items, {"branch": "stage-2", "tip": "b", "at": 2})
@@ -4718,6 +4963,11 @@ def self_tests():
     self_test_859()
     self_test_887()
     self_test_904()
+    self_test_932()
+    self_test_918()
+    self_test_906()
+    self_test_920()
+    self_test_915()
     self_test_892()
     self_test_814()
     self_test_835()
@@ -5427,6 +5677,7 @@ def self_test_873():
             "main: alum: pace parts over the record's (a train's check, Stage 873)"], told
         assert main_owes_told("T", "M", told.append) == [] and len(told) == 1
         L.PARTS_BESIDE.clear()
+    assert cut_files(["alum"]) == ["bench/verify/parts.json", "bench/verify/alum.points.jsonl"]
 
 
 def self_test_892():
@@ -5479,6 +5730,127 @@ def self_test_892_files():
                                   changed_of=lambda a, b: ["native/game/include/lab/lab.hpp"] if b == "S" else ch(a, b)) >= 0
         finally:
             globals()["protected_path"] = saved
+
+
+def self_test_920():
+    """(Stage 920) A land cancels its branches' gates at once, on a thread of its own; an error there is said, not raised."""
+    import contextlib
+    import io
+    asked = []
+    assert gates_cancelled("T", cancel=asked.append, start=lambda f: f()) and asked == ["T"]
+    with contextlib.redirect_stdout(io.StringIO()) as out:
+        gates_cancelled("T", cancel=lambda t: 1 / 0, start=lambda f: f())
+    assert "not cancelled here" in out.getvalue()
+
+
+def self_test_906():
+    """(Stage 906) A stacked train's branches in its lane's lock; a train whose branches all landed lands nothing."""
+    import contextlib
+    import io
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        f = open(os.path.join(d, "lane-tools.lock"), "a+")
+        f.write(json.dumps(["stage-892"]))
+        f.flush()
+        lane_noted("tools", ["stage-893"], f)
+        f.seek(0)
+        assert json.loads(f.read()) == ["stage-892", "stage-893"]
+        lane_noted("tools", ["stage-893"], f)
+        f.seek(0)
+        assert json.loads(f.read()) == ["stage-892", "stage-893"], "once each"
+        f.close()
+        saved = os.environ.get("LAND_STATE_DIR")
+        os.environ["LAND_STATE_DIR"] = d
+        try:
+            e1, e2 = {"branch": "stage-893", "tip": "a" * 40}, {"branch": "stage-894", "tip": "b" * 40}
+            with Queue() as q:
+                q.items = [e1, e2]
+            TIP_ON_MAIN.clear()
+            with contextlib.redirect_stdout(io.StringIO()):
+                assert landed_meanwhile("T", [(e1, "c")], "M", lambda t: t == "a" * 40) == ["stage-893"]
+                assert landed_meanwhile("T", [(e1, "c"), (e2, "d")], "M", lambda t: t == "a" * 40) is None, "one new"
+            with Queue() as q:
+                assert [e["branch"] for e in q.items] == ["stage-894"]
+        finally:
+            TIP_ON_MAIN.clear()
+            if saved is None:
+                os.environ.pop("LAND_STATE_DIR", None)
+            else:
+                os.environ["LAND_STATE_DIR"] = saved
+def self_test_915():
+    """(Stage 915) A branch held below is said held in its state, and the hold cleared when it boards."""
+    states = {"stage-882": {"train": "queued", "train_held": "made on Stage 785, Stage 785 not queued: make land on it"},
+              "stage-9": {"train": "queued"}}
+    saved = []
+    held_cleared([{"branch": "stage-882"}, {"branch": "stage-9"}], load=lambda b: dict(states[b]),
+                 save=lambda b, s: saved.append((b, s)))
+    assert saved == [("stage-882", {"train": "queued"})], saved
+
+
+def self_test_918():
+    """(Stage 918) A golden entry failed on its pace alone is not made again as a record."""
+    log_text = ("x  11/45 Test #3196: verify_golden.torricelli .........***Failed    1.81 sec\n"
+                "x golden     torricelli: the same, digest for digest\n"
+                "x   !! all_steps 629, the record's 568 and a 10% margin\n"
+                "x  12/45 Test #3197: verify_golden.alum ....... Passed\n")
+    assert paced_alone(["torricelli"], "u", lambda u: log_text) == ["torricelli: all_steps 629, the record's 568 and a 10% margin"]
+    moved = log_text.replace("the same, digest for digest", "digests moved at step 12")
+    assert paced_alone(["torricelli"], "u", lambda u: moved) == [], "a record moved: made again"
+    assert paced_alone(["torricelli", "alum"], "u", lambda u: log_text) == [], "alum's not said"
+    assert paced_alone(["torricelli"], "u", lambda u: 1 / 0) == [], "not read: as before"
+    assert paced_alone(["torricelli"], "u", lambda u: log_text.replace("  !! all_steps", "  ok all_steps")) == []
+def self_test_917():
+    """(Stage 917) A train made again for its records once, said so on disk: a conductor after it does not again."""
+    import tempfile
+    global MOVED_KEEP
+    saved = MOVED_KEEP
+    MOVED_KEEP = "1"
+    key = (("stage-780", "f" * 40),)
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "train.moved_alone.json")
+            assert moved_alone(key, path) == []
+            moved_noted(key, ["torricelli"], path, now=1000.0)
+            assert moved_alone(key, path, now=1001.0) == ["torricelli"], "a conductor after it reads it"
+            assert moved_alone(key, path, now=1000.0 + MOVED_KEEP_S + 1) == [], "a day at most"
+            assert moved_alone((("stage-780", "e" * 40),), path, now=1001.0) == [], "another tip: its own"
+    finally:
+        MOVED_KEEP = saved
+
+
+def self_test_932():
+    """(Stage 932) An entry said main's by hand forgives a train's failure of it alone; not past its hours, not others."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "k.json")
+        known_hand_said("lab_tests.freezing_lab.4", "Screen's fix owed", path, seen="3abc4bf63", who="Watch")
+        got = known_by_hand(path)
+        assert set(got) == {"lab_tests.freezing_lab.4"} and got["lab_tests.freezing_lab.4"]["by_hand"] == "Watch: Screen's fix owed"
+        assert hand_refused("lab_tests.freezing_lab.*", "3abc4bf63", lambda c: True), "no patterns"
+        assert hand_refused("freezing_lab", "3abc4bf63", lambda c: True), "a full name"
+        assert hand_refused("lab_tests.freezing_lab.4", "3abc4bf63", lambda c: False), "on main"
+        assert hand_refused("lab_tests.freezing_lab.4", "3abc4bf63", lambda c: True) is None
+        ran = {"r1": {"ran": {"release": ["lab_tests.freezing_lab.4"]}, "entries": {}},
+               "r2": {"ran": {"release": ["lab_tests.freezing_lab.4"]}, "entries": {"release": ["lab_tests.freezing_lab.4"]}},
+               "r3": {"ran": {"release": ["x.1"]}, "entries": {}}}
+        assert hand_passed("lab_tests.freezing_lab.4", "s", runs=[{"id": "r1"}], failures=ran.get)
+        assert not hand_passed("lab_tests.freezing_lab.4", "s", runs=[{"id": "r2"}], failures=ran.get), "still fails"
+        assert not hand_passed("lab_tests.freezing_lab.4", "s", runs=[{"id": "r3"}], failures=ran.get), "not run"
+        saved = globals()["known_by_hand"]
+        globals()["known_by_hand"] = lambda path=None: got
+        try:
+            k = main_known("m", known=lambda sha: {})
+        finally:
+            globals()["known_by_hand"] = saved
+        assert forgiven(["lab_tests.freezing_lab.4"], True, k).endswith("said by hand: Watch: Screen's fix owed)")
+        assert forgiven(["lab_tests.freezing_lab.4", "lab_tests.other.1"], True, k) is None, "others stay the train's"
+        old = {"lab_tests.freezing_lab.4": dict(got["lab_tests.freezing_lab.4"], since_at="2026-01-01T00:00:00Z")}
+        globals()["known_by_hand"] = lambda path=None: old
+        try:
+            assert forgiven(["lab_tests.freezing_lab.4"], True, main_known("m", known=lambda sha: {})) is None, "expired"
+        finally:
+            globals()["known_by_hand"] = saved
+        assert known_hand_said("lab_tests.freezing_lab.4", None, path) == {}
 
 
 def self_test_904():
@@ -7021,6 +7393,19 @@ def main(argv):
         return conduct()
     if argv[:1] == ["queue"]:
         return show_queue()
+    if argv[:1] == ["known"] and (len(argv) == 5 or argv[1:2] == ["--drop"] and len(argv) == 3):
+        # (Stage 932) ENTRY MAIN_SHA WHO WHY: ENTRY seen failing on main's MAIN_SHA; --drop ENTRY
+        if argv[1] == "--drop":
+            got = known_hand_said(argv[2], None)
+        else:
+            why_not = hand_refused(argv[1], argv[2])
+            if why_not:
+                print(f"train: refused: {why_not}")
+                return 1
+            got = known_hand_said(argv[1], argv[4], seen=argv[2], who=argv[3])
+        print(f"train: main's known failures said by hand: {', '.join(sorted(got)) or 'none'} "
+              f"(held {KNOWN_MOST_H:g} h from when said; the conductor reads them at each gate)")
+        return 0
     if argv[:1] == ["priority"] and len(argv) == 3 and re.fullmatch(r"-?\d+", argv[2]):  # (Stage 371)
         place = prioritised(argv[1], argv[2])
         print(f"train: {argv[1]} " + (f"at priority {int(argv[2])}, {place} in the queue: the highest priority queued "
