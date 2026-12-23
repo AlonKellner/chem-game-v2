@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 859; a conflict with a branch ahead held behind it, not refused)
+
+- `docs/TDD_859_HELD_BEHIND.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make land` queues a branch that conflicts with a branch queued ahead held behind it; it boards once that one has
+  left the queue. A conflict with main is written to the branch's state. native/CMakeLists.txt keeps both sides' added
+  add_test lines.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
