@@ -7,6 +7,7 @@
   after a reading (`evaluate.py freeze --setup`, both scores logged); never a value set to the experiment's own number.
 - The KCl-into-water case, whose stand-in was set by the paper's energy equivalent, is an instrument gap until the lab has
   an electrically calibrated, closed, insulated calorimeter (headline unchanged).
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -28,6 +29,58 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.855.0 (2026-12-23, Stage 855; no branch trained twice over a hand over)
+
+- `docs/TDD_855_READ_LANES_FIRST.md`. Tooling only: no behaviour of the lab and no record moves.
+- The conductor reads its lanes before the queue: a train of the conductor before, ending in between, had its branch
+  trained again by the new one. train_self_test's self_test_506 no longer fails at random (stage-721's and 846's gates).
+
+## 0.854.1 (2026-12-22, Stage 846; a gate does not run again what has just passed)
+
+- `docs/TDD_846_LANDED_PASSES.md`. Tooling only: no behaviour of the lab and no record moves.
+- Gate states joined keep each one's newest passes (only the last one's were left), and a gate starts from the passes of the
+  stages that landed alone.
+
+## 0.854.0 (2026-12-22, Stage 854; main's runs freed from a lost job)
+
+- `docs/TDD_854_LOST_JOBS.md`. Tooling only: no behaviour of the lab and no record moves.
+- The conductor cancels a verify-main or main.yml run whose job has been in progress 30 minutes past its workflow's
+  timeout: GitHub lost one and held verify-main's group for eleven hours (2026-12-22).
+
+## 0.853.0 (2026-12-22, Stage 853; main's sanitizers late are seen to be late)
+
+- `docs/TDD_853_LATE_IS_SEEN.md`. Tooling only: no behaviour of the lab and no record moves.
+- Runs cancelled while they waited no longer hide how long ago main's sanitizers finished: a late run gets every shard.
+
+## 0.852.0 (2026-12-22, Stage 852; a branch's gate asked once a tip, across conductors)
+
+- `docs/TDD_852_ASKED_ONCE.md`. Tooling only: no behaviour of the lab and no record moves.
+- The tips whose own gate was asked are kept on disk. A new conductor does not ask again within OWN_GATE_WAIT_S, which
+  had cancelled the waiting run each time (stage-703: 13 asks on one tip).
+
+## 0.851.0 (2026-12-22, Stage 851; owed entries kept from land's refresh)
+
+- `docs/TDD_851_OWED_KEPT.md`. Tooling only: no behaviour of the lab and no record moves.
+- Stage 841's owed entries live in land/train.owed_entries.json, which land's refresh keeps; it forgot owed_entries.json.
+
+## 0.845.2 (2026-12-22, Stage 841; a train's failures run again on the next train carrying its branches)
+
+- `docs/TDD_841_FAILURES_OWED.md`. Tooling only: no behaviour of the lab and no record moves.
+- The entries a train failed on are named in the Gate-Must line of the next commit-tier train carrying any of its
+  branches, until a train carrying the branch passes: the commit tier no longer leaves a just-failed entry to main.
+
+## 0.845.1 (2026-12-22, Stage 840; a direct land waits for the game train it would void)
+
+- `docs/TDD_840_DIRECT_WAITS_FOR_THE_TRAIN.md`. Tooling only: no behaviour of the lab and no record moves.
+- While a game train gates, a game branch whose change is not apart from it waits instead of landing alone and voiding
+  the train's verdict; tooling branches still land alone.
+
+## 0.845.0 (2026-12-22, Stage 845; a train of one branch or of tooling takes the commit tier)
+
+- `docs/TDD_845_ONE_BRANCH_TIER.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train of one branch, or of tooling and documents alone, runs at the commit tier though no gate of its own was asked:
+  its train's commit gate is that gate.
 
 ## 0.835.3 (2026-12-22, Stage 820; a part's pace held to its points without a play)
 
