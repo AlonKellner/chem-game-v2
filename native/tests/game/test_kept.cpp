@@ -115,6 +115,11 @@ TEST_CASE("kept: through the play, kept beams are the beams traced afresh (O12),
 					for (const auto &[h, c] : v.wall_profile) {
 						w += " " + std::to_string(h) + ":" + std::to_string(c);
 					}
+					w += " deposits";
+					for (const auto &d : v.deposits) {
+						w += " " + std::to_string(d.ring) + ":" + d.species + ":" + std::to_string(d.mol) + (d.liquid ? "L" : "S") + (d.outside ? "o" : "i") + ":knots" + std::to_string(d.knots.size());
+					}
+					w += " soot " + std::to_string(v.soot_mg.size()) + " liquid_ml " + std::to_string(v.liquid_ml);
 					MESSAGE(w);
 				}
 			}
