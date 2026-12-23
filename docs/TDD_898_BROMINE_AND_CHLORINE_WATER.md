@@ -6,6 +6,9 @@
 
 - Dissolved Cl2 and Br2, each in balance with its gas (and bromine's liquid); HOCl, OCl-, HOBr, OBr-; Br3- (Cl3- if its enthalpy is found).
 - Hydrolysis: X2 + H2O = HOX + H+ + X-. Displacement: Cl2 + 2 Br- = Br2 + 2 Cl-; Cl2 + 2 I- and Br2 + 2 I- alike, to iodine.
+- HOCl + 2 I- + H+ = I2 + Cl- + H2O, by itself: through Cl2 alone, of which water that is not acid holds next to none, the last of the
+  acid went a quantum at a time. Fast: it was measured by pulsed accelerated flow (Nagy 1988, Purdue, abstract; its constant not read).
+  The two iodide rows by chlorine came after the first gate: Year1's bench found chlorine water leaving iodide alone.
 - Their colours, from measured spectra.
 
 ## 2. Its sources

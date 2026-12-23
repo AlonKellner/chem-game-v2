@@ -127,6 +127,23 @@ TEST_CASE("displacement: chlorine turns bromide to bromine and bromine iodide to
 	const auto all = [](const World &w, SpeciesId a, SpeciesId g, SpeciesId three) { return w.amount(FLASK, a).mol() + (g.index >= 0 ? w.amount(FLASK, g).mol() : 0.0) + w.amount(FLASK, three).mol(); };
 	CHECK(all(mix(chlorine_aq, bromide_ion), bromine_aq, bromine_vapour, tribromide_ion) == doctest::Approx(0.01).epsilon(0.01));
 	CHECK(all(mix(bromine_aq, iodide_ion), iodine_aq, iodine_vapour, triiodide_ion) == doctest::Approx(0.01).epsilon(0.01));
+	CHECK(all(mix(chlorine_aq, iodide_ion), iodine_aq, iodine_vapour, triiodide_ion) == doctest::Approx(0.01).epsilon(0.01));
+	// (Year1's find, building the bench: chlorine water, most of it hydrolysed, into an iodide with no bromide about)
+	const World poured = settled(25.0, [&](World::Builder &b, CellId f) {
+		bool ok = false;
+		b.set_amount(f, chlorine_aq, amount_from_mol(0.007, ok)).set_amount(f, iodide_ion, amount_from_mol(0.05, ok)).set_amount(f, potassium_ion, amount_from_mol(0.05, ok));
+	});
+	CHECK(poured.amount(FLASK, hypochlorous_acid).mol() < 1e-9);
+	// bleach's own: hypochlorite in water (no chlorine to go by) into iodide: triiodide, its hydroxide the more by what it used
+	const World bleach = settled(25.0, [&](World::Builder &b, CellId f) {
+		bool ok = false;
+		b.set_amount(f, hypochlorite_ion, amount_from_mol(0.001, ok)).set_amount(f, iodide_ion, amount_from_mol(0.05, ok)).set_amount(f, sodium_ion, amount_from_mol(0.051, ok));
+	});
+	MESSAGE("1 mM of hypochlorite in iodide: " << bleach.amount(FLASK, hypochlorite_ion).mol() + bleach.amount(FLASK, hypochlorous_acid).mol() << " mol left, " << all(bleach, iodine_aq, iodine_vapour, triiodide_ion) << " mol of iodine");
+	CHECK(bleach.amount(FLASK, hypochlorite_ion).mol() + bleach.amount(FLASK, hypochlorous_acid).mol() < 1e-8);
+	CHECK(all(bleach, iodine_aq, iodine_vapour, triiodide_ion) == doctest::Approx(0.001).epsilon(0.02));
+	CHECK(all(poured, iodine_aq, iodine_vapour, triiodide_ion) == doctest::Approx(0.007).epsilon(0.01));
+	CHECK(mix(iodine_aq, chloride_ion).amount(FLASK, chlorine_aq).mol() < 1e-6);
 	CHECK(mix(bromine_aq, chloride_ion).amount(FLASK, chlorine_aq).mol() < 1e-6);
 	CHECK(mix(iodine_aq, bromide_ion).amount(FLASK, bromine_aq).mol() < 1e-6);
 }
