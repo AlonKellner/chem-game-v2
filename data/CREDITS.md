@@ -9,6 +9,7 @@ The game's code is under the MIT licence. Its own data, the choices, the fits an
 
 Single measured values and the constants of a fit, cited from a publication, a standard or a maker's sheet, in the game's own arrangement; nothing of its text or figures.
 
+- `sound.json`: (Stage 725) a vessel's open column of air over its liquid as a quarter-wave resonator: the speed of sound in air at 20 C, 343 m/s, and its density, 1.204 kg/m3; the end correction of an unflanged pipe's open end, 0.6133 of its radius (Levine and Schwinger 1948)
 - `sound.json`: (Stage 715) the bubble's gas and the liquid in Minnaert's pitch and Devin's damping: air's ratio of heat capacities, 1.4 (Moss et al. 2010, eq. 1, 'approximately 1.4 for air'); water's speed of sound at 20 C, 1482 m/s (Del Grosso and Mader 1972); air's thermal diffusivity at 300 K, 22.5e-6 m2/s (Incropera and DeWitt, Table A.4)
 - `sound.json`: (Stage 715) Rayleigh 1917: an empty cavity of radius R collapses under a pressure dp in 0.915 R sqrt(rho / dp)
 - `sound.json`: (Stage 715) taken as Moss et al. 2010 (section 3) give them, not measured by the game: the pitch's rise xi = 0.1, van den Doel 2005's user study's best; a bubble's first swing 1 % to 10 % of its radius (Longuet-Higgins 1992)
@@ -270,6 +271,7 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `flow.json`: the width of the fit that brings Viana's correlation (stated for Eo over 6) to nought at the least Eotvos number that moves: 2.7, fitted to White and Beardmore 1962's four water points under Eo 8 (within 7 % of each); Zukoski's 6.95 mm tube of water rose half again as fast (within 40 %)
 - `flow.json`: Zukoski 1966 (J. Fluid Mech. 25, 821; read in full), eq. 6: in a tube aslant the rise is the upright one and a part by the angle alone, his figure 9's curve read by eye to 0.01; held to his figure 5's 10.6 and 13.6 mm tubes of water at 45 degrees (within 12 %)
 - `flow.json`: IAPWS, Revised Release on Surface Tension of Ordinary Water Substance (Moscow, 2014; the 1994 formulation): the interpolating equation and its constants, read from the release; held to its own table
+- `flow.json`: (Stage 697) Grenville and Nienow 2003 (in Paul, Atiemo-Obeng and Kresta, Handbook of Industrial Mixing, Wiley, ch. 9, pp. 507-542): n theta_95 Po^(1/3) (D/T)^2 = 5.20 at 95 % homogeneity, H/T = 1, a single high-speed impeller in the turbulent regime, the constant's standard deviation 10 %; as Fort and Jirout 2011 (Chem. Process Eng. 32 (4), 311-319, eq. 1) quote it. Their own pilot vessel (T 300 mm, four baffles, five axial impellers at D/T 1/3, water and glycerol, Re over 1.5e4) blended faster, the same 5.20 at 98 % (eq. 11), and measured n theta_98 / n theta_95 = 1.30 +/- 0.10 (their Table 3), the logarithmic law's 1.305
 - `glassware.json`: borosilicate glass 3.3 (ISO 3585): SCHOTT's DURAN sheet, mean linear expansion 3.3e-6 /K from 20 to 300 C, thermal conductivity 1.2 W/(m K)
 - `liquids.json`: Mohsen-Nia and Amiri 2013 (J. Chem. Thermodyn. 57, 67), the ThermoML record: ethanol + water's relative permittivity at 293.15 K over the whole composition, the pure liquids its ends (Stage 130)
 - `liquids.json`: Engineering ToolBox's 20.7 at 25 C (a secondary compilation; weak), taken at 20 C: only a mixture's mole-fraction mean reads it, no salt in water-acetone gated (Stage 130)
@@ -418,6 +420,7 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `reactions.json`: (Stage 605) every soluble salt's growth and nucleation (potassium chloride's, itself copper sulfate's pentahydrate's), a stand-in: no rate read; it dissolves at transport's pace
 - `smell/table.json`: (Stage 684) Nagata 2003 (Ministry of the Environment, Japan), Table 2: odour thresholds by the triangle odour bag method, ppm by volume, read at the source by hand
 - `smell/table.json`: (Stage 684) benzaldehyde, 0.2 mg/m3: OECD SIDS 1996, as Bundesgesundheitsblatt 53, 636 (2010) gives it
+- `boiling.json`: Zuber and Findlay's (1965) distribution parameter for a round tube (1.2); Harmathy's (1960) bubbly drift coefficient (1.53); Dumitrescu's (1943) and Davies and Taylor's (1950) slug rise coefficient (0.35)
 
 ## Works of the United States government
 

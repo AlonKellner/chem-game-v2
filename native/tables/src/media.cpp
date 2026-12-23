@@ -655,6 +655,11 @@ bool load_flow(const Files &files, chem::FlowLaw &out, bool &given, std::string 
 		for (const char *key : { "b_n_m", "b", "mu", "tc" }) {
 			more.push_back(f.at("tension").at(key).get<double>());
 		}
+		// (Stage 697) Grenville and Nienow's blend time: its constant, and the homogeneity it is given to (a share under 1)
+		const double blend = f.at("grenville").at("constant").get<double>(), homogeneity = f.at("grenville").at("homogeneity").get<double>();
+		if (!(blend > 0.0) || !(homogeneity > 0.0) || !(homogeneity < 1.0)) {
+			fail(flow_file, "Grenville's constant is above 0 and its homogeneity between 0 and 1");
+		}
 		for (const double x : more) {
 			if (x - x != 0.0) {
 				fail(flow_file, "every number of the flow law is finite");
@@ -676,6 +681,8 @@ bool load_flow(const Files &files, chem::FlowLaw &out, bool &given, std::string 
 		for (double &x : out.tension) {
 			x = more[at++];
 		}
+		out.blend = blend;
+		out.blend_homogeneity = homogeneity;
 	} catch (const std::exception &e) {
 		why = e.what();
 		return false;

@@ -744,6 +744,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 				v.displaced_ml = m.displaced_cm3(index, m.shape_with(index, g).level(v.condensed_ml));
 			}
 		}
+		v.swell_ml = item.swell * 1e6; // (Stage 768)
 		for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 			if (cell.amount[s] == 0) {
 				continue;
@@ -1107,17 +1108,20 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 // bubbles spread to as they rise from a rod (seen either side of the rod, which stands in front of it)
 constexpr double PLUME_RADIUS_M = 0.008;
 
-auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const -> void {
+// (Stage 45; Stage 768: the step's boil-over reads it too) what a vessel's floor is under its liquid: the heat it passed
+// in the last step (its contacts' flows, a burner's under a vessel with no rings), its depth, its pressure; false for
+// one with no water in it on the bench, upright
+auto Lab::Impl::floor_now(const Item &item, double kelvin, bubbles::Floor &f) const -> bool {
 	const CellState &cell = world().snapshot_cell(item.cell);
 	if (item.place != Place::Bench || item.inverted || item.pours_into >= 0 || cell.amount[static_cast<size_t>(builtin::water.index)] <= 0) {
-		return;
+		return false;
 	}
 	const glass::Vessel *g = glass::find(item.glassware, item.nominal_ml);
 	const Fill fill = fill_of(table(), cell, kelvin, &world().meta(item.cell));
 	if (g == nullptr || !fill.defined) {
-		return;
+		return false;
 	}
-	bubbles::Floor f;
+	f = bubbles::Floor{};
 	f.table = &table(); // (Stage 148)
 	const double r = g->radius_inside(g->floor + 1e-3) * 1e-2; // m
 	f.floor_m2 = 3.14159265358979323846 * r * r;
@@ -1149,6 +1153,16 @@ auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const
 			f.heat_w += (e.b == item.cell ? 1.0 : -1.0) * static_cast<double>(flows.energy[slot]) * JOULE_PER_QUANTUM / sim->flows_seconds();
 		}
 	}
+	return true;
+}
+
+auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const -> void {
+	bubbles::Floor f;
+	if (!floor_now(item, kelvin, f)) {
+		return;
+	}
+	const CellState &cell = world().snapshot_cell(item.cell);
+	const StepFlows &flows = sim->flows();
 	// the gas its rated reactions made this step in the liquid, at its temperature and pressure. (Stage 316) A vapour of
 	// its own liquid (water's from a hydroxide's dehydration) condenses in it under its boiling point and leaves in no
 	// bubble of its own: what boils is the heat's (bubbles::boil)
@@ -1223,6 +1237,10 @@ auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const
 	f.gas_m3_s = gas_mol * GAS_CONSTANT * kelvin / f.pressure_pa / sim->flows_seconds();
 	const bubbles::Bubbles b = bubbles::boil(f);
 	v.depth_cm = f.depth_m * 100.0;
+	if (const glass::Vessel *g = glass::find(item.glassware, item.nominal_ml); g != nullptr && item.swell > 0.0) {
+		// (Stage 768) swollen by its vapour: its bubbles to its swollen surface
+		v.depth_cm = std::max(g->level(fill_of(table(), cell, kelvin, &world().meta(item.cell)).condensed * 1e6 + item.swell * 1e6) - g->floor, v.depth_cm);
+	}
 	v.floor_c = b.floor_c;
 	v.floor_boils_c = b.saturation_floor_c;
 	v.boiling = b.boiling;

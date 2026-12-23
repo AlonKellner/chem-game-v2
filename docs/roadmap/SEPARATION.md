@@ -417,3 +417,91 @@ scan, haemoglobin (the user's choice, in place of serum albumin: it is seen), `s
   - partition and extraction across a boundary (T-ORG-5);
   - spin columns and ultrafiltration (T-Y1-3's membrane).
 - **Tolman's experiment:** an electrolyte's EMF when a rotor stops suddenly.
+
+## 9. Where the track stands (handover, 2026-12-22)
+
+Stages 697 (the blend time's part 2) and 704 (a split vessel's levelling lands by density, the sides row of Stage 695's
+walk); then part 3, Sep's again (the inbox, 2026-12-22). Landed: T-SEP-0 to 13 (with T-SEP-12's and
+13's parts), T-SEP-15 parts 1 and 2. Left: T-SEP-14 (to Torch), T-SEP-15 part 3 (Sep), T-SEP-16 (unowned).
+
+### 9.1 T-SEP-15 part 3: the fresh layer drawn in time (Sep, next)
+
+- **What**: what comes into a vessel is drawn arriving and fading into the bulk over the time it really takes, not at
+  once: a pour's or a burette's stream as a streak that fades as the stirred vessel blends (its law: Stage 697,
+  `blend_seconds`, the trace's `Blended` rows give each step's time and share); the starch's blue coming and going in
+  triiodide; an indicator's colour change at the drop. The look at its sign-off was asked by q115 (A).
+- **What the kernel gives**: a layer that stands (a gentle pour's, Stage 47) blends by Stage 697's law and is a layer
+  until it is one. What a burette's drop or a stream brings mixes at once by its own landing (Stage 51; Stage 697's TDD
+  §3: a rule landing it as a layer was tried and changed nothing), so a streak for it is the screen's: a closed form of
+  the step's arrival (Stage 666's `Flowing::arriving`) and the vessel's blend time, as SM1 asks (nothing at once).
+- **Readings** stay the whole vessel's (q176 A); a probe in its own layer is T-SEP-16.
+
+### 9.2 T-SEP-14: gas layers (to Torch)
+
+Torch's five questions, answered from a read-only survey of the code at 4f4132f9a (line numbers of that commit). Torch
+writes the outflow design (extending `lab::cloud::Source`); its review was Sep's, now the inbox's to place.
+
+Source of Q2: a read-only survey of stage-666 at 4f4132f9a (2026-12-22). Line numbers are of that commit.
+
+#### Q1. Layers: a profile or cells
+- Recommendation: cells (a stack of gas cells over the top liquid, joined by column edges), overturn by density,
+  diffusion between them, not T-SEP-8's in-layer profile.
+- Why the profile was ruled out here: T-SEP-8's profile is the closed form of a *field-driven* gradient (Mason-Weaver).
+  For a gas at 1 g that gradient is nothing (CO2's scale height is kilometres; about a metre at 4,000 g). What a bench
+  shows is a *history*: a heavy gas poured or made under air pools and stays as a step, then diffuses. A step that
+  came from a pour is not any closed form of the layer's field and age. It is the immiscible liquids' case with
+  diffusion, which the column already holds as cells.
+- Not known: how many cells; whether a "pooled" cell can be one cell with a moving boundary (as strata's layers).
+
+#### Q2. Paths that assume one mixed headspace (survey)
+1. Mouth exchange: lab_vessels.cpp set_exchanges 2095 (liquid rule 2133-2156, MOUTH_SPECK 2093; density of the whole
+   cell 2157/2211; walls.cpp exchange_flow 539-546 returns 0 for a gas heavier than the room; exchange_left 548).
+   sim.cpp exchange_gases 2797-2889 (whole-cell mole fractions). lab_views.cpp cloud_into 1289 max(out_g,0), 1375,
+   1380 drop inward flow.
+2. Liquid surface: sim.cpp project 3499 (fast equilibria with all the gas); boiled steam into the top cell
+   (sim.cpp 4356-4363, strata.cpp 2106-2111); strata.cpp 3681 surface film; sim.cpp guide_after 5456-5470;
+   deposit_on_walls 2910 (all wall faces on one gas cell).
+3. Diffusion: Edge::exchange from glass::Vessel::mouth_path (glassware.cpp 500), Stefan's integral surface-to-brim:
+   the headspace's length is already a diffusion path though its gas is mixed.
+4. Tubing: closure.cpp parts[0] the one gas part (32-55); stands_at 422-523 offers gas at any port height; gas
+   properties 1515-1560; conduit.cpp gas_rate 464 (fine if fed the right cell); lab_tubing.cpp 68; strata.cpp
+   touch_ports ~4461 (liquid spans only).
+5. Pours: lab_pouring.cpp 74, sim.cpp drain_liquids 2334 (no gas ever poured); 3557 an inverted vessel keeps its gas,
+   set_exchanges does not read `inverted`; sim.cpp fill 4122 and equalize 4466 push gas at the mean composition.
+   §20 "no air coming in against the liquid".
+6. Invariants: P2 invariants.cpp 2059, V3 1310 (world.cpp sealed_cells 76), E1 1709, T1 ~1012 (column-edge gas
+   exemption); strata.cpp size_vessel 3476 (parts[0] takes the free volume).
+7. Column: world.hpp 333-343 (layers hold no gas), sim.hpp 719-721, strata.cpp find_columns 837, stratify 2106-2127
+   (close_up excludes gas); lab.cpp 777 refuses a save with gas in a layer.
+8. Readouts and the plume: cloud.hpp 47-79 (one x_mouth), lab_views.cpp cloud_into 1248-1400 and 1303-1308 (swap
+   counts all the gas), cloud.cpp 503-514 (heavy gas faded, a sinking plume not drawn), lab_views.cpp 734, 760-765.
+9. Optics: optics_scene.cpp GAS_ROW 1911-1921; optics_pixel.glsl gas_cm 1728, gas_depth 3064; ui_flat.cpp 399;
+   §20 "headspace drawn uniform".
+- Knobs: none for gas mixing (M1 is liquids; M4/M5 mouth diffusion and buoyancy). §20 lines that say it: iodine's
+  "one mixture", gas colour, Henry "at once", buoyancy only for a gas lighter than the room. No barometric term,
+  no gas weight in any head.
+
+#### Q3. Benches and records that should move (not traced: to be measured at the stage)
+- Every open vessel making or holding a gas heavier than air: CO2 (fizz, neutralisation of a carbonate, limewater),
+  iodine vapour (iodine, cold_finger, cold_flask), bromine/NO2 if any. And every vessel with liquid once the liquid
+  rule changes (its mouth exchange). Expect: evaporation records (heating_curve, boiling, specific_heat baths) move if
+  a saturated bottom cell under drier top cells changes the rate; tubing benches move where a port is high.
+- Not known: which records move beyond resolution. Method: the stage's walk with the knob off must be bit-identical.
+
+#### Q4. The 2026-12-01 choice (a vessel holding liquid keeps to diffusion)
+- Why it was made: one mixed cell held at saturation is humid and light, so buoyancy would pump vapour out as if the
+  whole headspace were saturated to the brim.
+- With layers: it no longer has to stand. The gas next to the liquid is saturated; the top cell at the mouth need
+  not be. The mouth's buoyant exchange can read the top cell's density, and the liquid's evaporation goes by
+  diffusion through the cells. So the rule becomes "the bottom cell is saturated", not "no buoyancy". Re-decide it
+  at the stage with the evaporation records (Q3).
+
+#### Q5. Sources (candidates, none read or verified for this; each needs a DATA_SOURCES row and a gate at its stage)
+- Exchange through an opening: Epstein (1988), already used for the mouth.
+- Filling and emptying boxes, entrainment: Baines & Turner (1969) "Turbulent buoyant convection from a source in a
+  confined region"; Linden, Lane-Serff & Smeed (1990) "Emptying filling boxes".
+- A heavy gas leaving a tilted or open container (lock-exchange gravity currents): Benjamin (1968); Shin, Dalziel &
+  Linden (2004) "Gravity currents produced by lock exchange".
+- Dense gas dispersion: Britter & McQuaid (1988) workbook.
+- Not known: a source measured on bench glassware (a beaker of CO2 tipped); likely none, so a closed form held to a
+  gravity-current law.
