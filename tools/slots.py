@@ -385,6 +385,13 @@ SHORT_S = float(os.environ.get("SLOTS_SHORT_S") or 30)
 SHORT_SLOTS = int(os.environ.get("SLOTS_SHORT_SLOTS") or 2)
 
 
+# (Stage 866, docs/TDD_866_SHORT_PLACES.md) places of their own for short small runs, beside the slots and the quick
+# places: from 23:42 to 00:42 on 2026-12-23 short runs (2 slots or fewer, 30 s or less) waited 139 s at p90, 4 to 6 of
+# them at once behind two quick places while records' runs held the slots. Each takes at most 2 cores for 30 s on a
+# machine of 12 (10 slots, 2 quick places). SLOTS_SHORT_PLACES=0: none
+SHORT_PLACES = max(0, int(os.environ.get("SLOTS_SHORT_PLACES") or 2))
+
+
 def short_run(need, est):
     """(Stage 825) Whether a run is short and small: NEED slots and EST seconds."""
     return est is not None and need <= SHORT_SLOTS and est <= SHORT_S
@@ -455,6 +462,8 @@ class Slots:
         self.held = []
 
     def files(self, quick=False):
+        if quick == "short":  # (Stage 866)
+            return [os.path.join(self.d, f"short.{i}") for i in range(SHORT_PLACES)]
         return [os.path.join(self.d, f"quick.{i}") for i in range(QUICK)] if quick else [
             os.path.join(self.d, f"slot.{i}") for i in range(SLOTS)]
 
@@ -702,6 +711,14 @@ def run(argv):
                     is_open, looked = quick_open(s.d), time.time()
                 got = (s.try_take(need, 1 if narrows else need, quick=True)
                        if is_open and (not opts["build"] or tree_free(opts["build"], s.d)) else 0)
+                if got:
+                    in_quick = True
+                    break
+            # (Stage 866) a short small run: a place of its own when the quick places are full
+            if quick and short_run(need, est) and s.free_count(quick="short") >= need:
+                if time.time() - looked > 2:
+                    is_open, looked = quick_open(s.d), time.time()
+                got = s.try_take(need, need, quick="short") if is_open else 0
                 if got:
                     in_quick = True
                     break
@@ -1596,6 +1613,20 @@ def free_cores_self_test():
         assert other.try_take(SLOTS - 4) and ask("build", 100, "200") == (0, ["4", "4"])
         assert ask("test", 1)[0] == 75                              # (a test waits for its width)
         other.release()
+        # (Stage 866) every slot and quick place held: a short small run takes a place of its own; a longer one waits
+        if QUICK and SHORT_PLACES >= 2 and quick_open(d):
+            quick_held = Slots(d)
+            assert other.try_take(SLOTS) and quick_held.try_take(QUICK, quick=True)
+            r = subprocess.run([sys.executable, "-I", os.path.abspath(__file__), "run", "--slots", "2", "--kind", "test",
+                                "--name", "short", "--estimate", "5", "--most", "60", "--", sys.executable, "-I", say,
+                                "-j", "2"], env=dict(env, SLOTS_WAIT_MOST_S="8"), capture_output=True, text=True)
+            assert r.returncode == 0, (r.returncode, r.stderr[-300:])
+            r = subprocess.run([sys.executable, "-I", os.path.abspath(__file__), "run", "--slots", "2", "--kind", "test",
+                                "--name", "long", "--estimate", "40", "--most", "60", "--", sys.executable, "-I", say,
+                                "-j", "2"], env=dict(env, SLOTS_WAIT_MOST_S="3"), capture_output=True, text=True)
+            assert r.returncode == 75, (r.returncode, r.stderr[-300:])
+            quick_held.release()
+            other.release()
         assert other.try_take(SLOTS - 2) and ask("build", 16, "18")[0] == 75  # under LEAST, and not soon done
         if QUICK and quick_open(d):                                 # (a game open on this machine: closed)
             assert ask("build", 1) == (0, [str(QUICK), str(QUICK)])

@@ -543,6 +543,9 @@ nor is replaced by it.
   main or with a branch queued ahead is not queued, and is told the files, the branch, and what to do (merge main; or
   wait for that branch to land, merge main, then make land again; the sign-off stands). About a second a branch;
   `LAND_CONFLICTS=0` queues it all the same.
+  (Stage 870) **A branch's own gate runs the cover** (the tests that between them run every line; those the map does not
+  hold, the golden records and the scripts all run) and the Godot suite only where the branch changes what it tests: its
+  train runs what is left.
   (Stage 447) **A branch whose own gate failed boards no train.** Its own gate is CI's commit gate on its tip (stage.yml,
   the branch merged with main), or on the nearest commit below it whose gate judged something, every commit since it
   documents alone (a sign-off). Failed, `make land` names the failures and the run and queues nothing: fix them, push,
@@ -728,7 +731,7 @@ re-recorded). Everything else that is long goes to GitHub's runners.
 |---|---|
 | `make remote-check [AREA=core\|lab]` | (Stage 417) the branch's own commit gate on its pushed tip, waited for and said (its failures named; Stage 477: asked where none judges the tip): CI's gate runs the fast tier and the long entries the change reaches, merged with main; nothing more is run. An edit not committed, or a commit not pushed: said, nothing waited for |
 | `make remote-check [AREA=core\|lab] [RE=...] [ASAN=1] [SPARSE=n]` | named entries (RE, ASAN, SPARSE; or `THOROUGH=1` with none): every entry of the area (long ones too, the cache off), at every sample unless `SPARSE` (the sanitizers' every third) |
-| `make remote-check LTC='journal*' [LSF=test_ui.cpp] [ASAN=1]` / `TC=...` | one doctest filter in lab_tests / chem_tests |
+| `make remote-check LTC='journal*' [LSF=test_ui.cpp] [ASAN=1]` / `TC=...` | one doctest filter in lab_tests / chem_tests. (Stage 789) Named entries or a filter on a clean, pushed tip run on its branch gate's tree (merged with the main it merged). They take its kit and do not build. An entries check runs at its sampling (3; `SPARSE=1` every sample) and only what the gate did not pass at the same key. Not with `THOROUGH=1`, `ASAN=1`, edits, or a tip not pushed |
 | `tools/remote.py check --entries FILE` | the entries a file names (`make quick`'s rest) |
 | `native/build-core/chem_tool skips [ID...] [--steps A-B] [--all]` | (Stage 689) an experiment played with each gesture that sets a thing aside, opens, shuts or lets go left out: the steps that pass without it, and where the play is then stuck. Run it on a tutorial you write or change (2 to 100 s each) |
 | `make remote CMD='native/build-core/chem_tool verify {item}' ITEMS=@experiments` | a command for each item, the items dealt to the shards (`@experiments`, `@surveyed`, `@sessions`, or a list); `$OUT` a directory whose files come back; `BUILD=chem_tool,lab_tests\|all\|none` |
@@ -893,6 +896,10 @@ which the train does (main's verification runs it as ever).
 - **Alarms** (Stage 628, `docs/TDD_628_ALARMS_WITH_OWNERS.md`): a known failure open on main past 3 h, and a branch
   left out of the queue past 3 h, are put to the Inbox with their owner and said at every make in the owner's worktree
   (`!! alarm`). `make alarms` lists what holds.
+- **Errors** (Stage 849, `docs/TDD_849_ERRORS_LEDGER.md`): `make errors` lists everything red, stuck or wasting (a failed
+  gate or train, a run past its time, main red or unverified, a signed stage going nowhere, lands stalled), each with its
+  owner, its age and what to do next. The session Watch keeps it: it tells the owner (`tools/errors.py told`, `ack`,
+  `escalated`), and the Inbox where nobody answers. `WAIT=1`, in the background, ends when something is due.
 - Pushing a workflow needs `gh`'s `workflow` scope (`gh auth refresh -h github.com -s workflow`).
 - **One reader asks GitHub for every session** (Stage 626, `docs/TDD_626_ONE_CI_READER.md`). GitHub limits the
   questions a minute across the account, and the conductor shares that limit with every session. So every tool here

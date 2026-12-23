@@ -1516,3 +1516,41 @@ TEST_CASE("smooth: what a command draws up while the clock stands comes in over 
 	CHECK(was > stood + 1.0);
 	CHECK(most < 0.2 * (was - stood));
 }
+
+// (Stage 793, SM1: charles 4 and 5) a syringe standing in a bath, right-clicked: pressed, it stays in its place in the scene's
+// order, its plunger in its glass's complex; it went after all as it was pressed, and its complex, cut in fours, put the
+// plunger in another four than its glass at once (the walk's rows as it was clicked and let go)
+TEST_CASE("smooth: a syringe standing in a bath, right-clicked and recorded, keeps its plunger where it was in the scene's order (Stage 793)") {
+	pupil::Pupil p("data/benches/charles.json", "data/tutorials/charles.json");
+	p.last_step = 2;
+	pupil::follow_through(p, 20000);
+	namespace L = lab::optics_layout;
+	const float plunger_tag = static_cast<float>(1 + (std::hash<std::string>{}("s/plunger") % ((1u << 20) - 1)));
+	const auto plunger = [&]() {
+		const lab::OpticsScene &scene = p.ui->optics();
+		const int n = scene.table.empty() ? 0 : static_cast<int>(scene.table[0]);
+		for (int b = 0; b < n; ++b) {
+			if (scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS) * 4 + static_cast<size_t>(L::IDS) * 4] == plunger_tag) {
+				return b;
+			}
+		}
+		return -1;
+	};
+	const int was = plunger();
+	REQUIRE(was >= 0);
+	int frames = 0, moved = 0;
+	p.on_frame = [&](double seconds) {
+		p.ui->frame(seconds);
+		++frames;
+		moved += plunger() != was ? 1 : 0;
+	};
+	for (const char *g : { "item:s", "record:s:celsius", "record:s:plunger_ml" }) {
+		lab::TutorialGesture c;
+		c.what = g;
+		p.person(c);
+	}
+	p.on_frame = nullptr;
+	MESSAGE("the plunger body " << was << ": elsewhere in " << moved << " of " << frames << " frames of the right-click and the records");
+	CHECK(frames > 100);
+	CHECK(moved == 0);
+}

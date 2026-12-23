@@ -1398,6 +1398,12 @@ def self_test_337():
                          failures=lambda run: fails[run], ancestor=lambda a, b: True, log=lambda a, b: merges.get((a, b), ""))
     assert list(got) == ["r.8"] and got["r.8"]["since"] == "m3" and got["r.8"]["passed"] == "m1", got
     assert got["r.8"]["stages"] == ["305", "313", "331"] and got["r.8"]["since_at"] == "2026-12-08T18:00:00Z", got
+    # (Stage 849) 33 cancelled in a row over the failed one (verify-main.yml, 2026-12-22) hide nothing: pages as GitHub's
+    lost = [{"id": 100 + i, "head_sha": "m5", "conclusion": "cancelled", "created_at": f"2026-12-09T{i % 24:02d}:00:00Z"} for i in range(33)]
+    paged = lambda p: {"workflow_runs": (lost + runs["main.yml"] if "/main.yml" in p else [])[:int(re.search(r"per_page=(\d+)", p).group(1))]}
+    got = known_failures("m5", lookup=paged, failures=lambda run: fails[run], ancestor=lambda a, b: True, log=lambda a, b: "",
+                         first_parent=lambda sha: set())
+    assert list(got) == ["r.8"] and got["r.8"]["since"] == "m3", got
     # (Stage 667) a remote run on main's own tip (its commit main's, .remote/ alone added) that failed an entry: known;
     # a branch's run is not, nor one at main's commit with more than the request; a newer run that passed it clears it
     rruns = [{"id": 31, "head_sha": "q3", "conclusion": "success", "created_at": "2026-12-08T21:00:00Z", "head_branch": "run/HEAD/q3"},
@@ -1673,7 +1679,8 @@ KNOWN_RUNS = 15  # how far back main's runs are read to find where an entry firs
 # data/ and bench/ (parts.json, pace.json); the Makefile and gate.yml give its flags; setup-linux its compiler; gen-cache
 # its flame fields. Every other top-level path (a new one too) is the build's.
 KIT_FREE_TOP = {"tools", "docs", ".github", "CHANGELOG.md", "CLAUDE.md", "GAME_SPEC.md", "README.md", ".gitattributes",
-                ".gitignore", "gates.sh", "run_tests_parallel.sh"}
+                ".gitignore", "gates.sh", "run_tests_parallel.sh",
+                ".remote"}  # (Stage 789) a remote run's request: its run takes the branch gate's kit
 KIT_GITHUB = (".github/actions/setup-linux", ".github/actions/gen-cache", ".github/workflows/gate.yml")
 KIT_RUNS = 20  # the newest markers of a key looked at (a kit and its marker are kept 3 days, as long as each other)
 
@@ -2371,10 +2378,12 @@ def known_failures(main_sha, lookup=None, failures=None, ancestor=None, log=None
                                                        capture_output=True).returncode == 0)
     known, newest_runs = {}, []
     for wf in KNOWN_WORKFLOWS:
-        got = lookup(f"repos/{r}/actions/workflows/{wf}/runs?branch=main&status=completed&per_page={depth}")
+        # (Stage 849) 100 read and DEPTH of those that finished kept: 33 cancelled in a row (2026-12-22) hid ghost.1
+        got = lookup(f"repos/{r}/actions/workflows/{wf}/runs?branch=main&status=completed&per_page=100")
         runs = [w for w in got.get("workflow_runs", []) if w.get("conclusion") in ("success", "failure")
                 and w.get("head_sha") and ancestor(w["head_sha"], main_sha)]
         runs.sort(key=lambda w: w.get("created_at", ""), reverse=True)
+        runs = runs[:depth]
         if runs:
             newest_runs.append(runs[0])
         if not runs or runs[0].get("conclusion") == "success":
