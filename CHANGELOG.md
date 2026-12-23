@@ -6,6 +6,12 @@
   - **A heap tipped out leaves its vessel and lands in the other over 0.4 s**, not in a frame: each species by what moved,
     what it holds up and its strata with it; a heap from or to nothing by its height.
   - **Its grains are seen falling**, a short powder's stream over the mouth of the vessel it lands in, in its colour.
+  - **Only a tip's heap is eased**: a vessel's solids that came or went at once are a tip's only where another vessel lost
+    or gained the same solid at that step; a precipitate, a deposit or a crop stays as the lab has it.
+  - **A reaction's gas comes as its heap arrives** (fizz's carbon dioxide over the acid as the malachite lands in it).
+  - **What goes lies as it lay while it goes**: a vessel emptied by a tip draws what it had as it was (its grains, its
+    strata, its packing, the liquid in its pores and how it wet the glass), less what has gone: a tray of wet ice stays
+    a wet bed seen through, not a white heap at the tip's first frame (heating_curve 4).
 
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 

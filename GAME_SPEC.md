@@ -5121,7 +5121,11 @@ of every ray through its area, and its colour is their average (a box filter).
       what it lost or gained, what it holds up and what lies in strata as much less; a heap from or to nothing by the
       cube of the ease, so that its height (as its volume's cube root) falls or rises as the ease does. Its grains are
       seen falling over the mouth of the vessel gaining it, a powder's stream (Stage 475) of what it lost, all left by
-      the time the last can land. What dissolves, settles out, freezes or melts where it is neither came nor went.
+      the time the last can land. What dissolves, settles out, freezes or melts where it is neither came nor went;
+      a heap is a tip's only where another vessel lost or gained the same solid at that moment (a precipitate stays as
+      the lab has it). A reaction's gas comes as its heap arrives (its share of the gas the lab's solids drawn are of
+      it). A vessel a tip empties draws what goes as it lay: its grains (one at least while any is left), its strata and
+      packing, the liquid in its pores and its wetting of the glass, less what has gone.
     So a pour begins at the lip and its front goes down to the surface; it thins from the top as the hand turns
     back; it leaves the lip and its last falls on; then some drops, and the lip's liquid drawn back behind it. At
     a hundredth of the clock's speed every one of these is a motion of a fraction of a pixel a frame.
