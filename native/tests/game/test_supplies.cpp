@@ -498,6 +498,9 @@ TEST_CASE("supplies: a supply pressed is its copy in hand at its full size, simu
 	CHECK(ui->lab().last_taken() == "flask");
 	CHECK(ui->lab().digest() != start);
 	ui->pointer(sx, sy, false);
+	for (int k = 0; k < 60; ++k) { // (Stage 779: a person's second over the square, the hand's ease from its tile done)
+		ui->frame(1.0 / 60.0);
+	}
 	const float in_hand = body_width(*ui, "flask");
 	{
 		// (the user: it was drawn off the screen, held by its storage slot's place, not by where its box was pressed)
@@ -523,7 +526,9 @@ TEST_CASE("supplies: a supply pressed is its copy in hand at its full size, simu
 	ui->pointer(sx, sy, false);
 	ui->pointer(sx, sy, true);
 	ui->pointer(sx, sy, false);
-	ui->frame(1.0 / 60.0);
+	for (int k = 0; k < 60; ++k) { // (Stage 779: its landing's ease done)
+		ui->frame(1.0 / 60.0);
+	}
 	bool placed = false;
 	for (const lab::ItemView &v : ui->lab().view().items) {
 		placed = placed || (v.id == "flask" && v.place == "bench");
