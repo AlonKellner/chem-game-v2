@@ -45,64 +45,68 @@
 			},
 			"parts": [
 				{
-					"all_steps": 6164,
+					"all_steps": 7184,
 					"most_steps": 233,
-					"samples": 96,
-					"work_all": 92269063772,
-					"work_most": 3911292653,
+					"samples": 113,
+					"work_all": 128728809945,
+					"work_most": 4079573635,
 					"x100": {
-						"all_steps": 1704,
+						"all_steps": 1959,
 						"most_steps": 215,
-						"samples": 96,
-						"work_all": 23787122452,
-						"work_most": 3369232828
+						"samples": 113,
+						"work_all": 32392554201,
+						"work_most": 3508561128
 					},
-					"points": "12a6ca52ab8ffe8250b41fe61d5220d8367c"
+					"points": "c50aa177216c16339c5e0ea89298bc4d3e26",
+					"work_why": "the user's re-cut rule (2026-12-23, inbox q529): alum's points chosen again by Stage 909's records; its whole +0.27 % (2.0318e12 against main's 2.0264e12, the same steps and end)"
 				},
 				{
-					"all_steps": 4080,
+					"all_steps": 4020,
 					"most_steps": 60,
-					"samples": 68,
-					"work_all": 68519141470,
-					"work_most": 1211361596,
-					"x100": {
-						"all_steps": 736,
-						"most_steps": 16,
-						"samples": 68,
-						"work_all": 12388433321,
-						"work_most": 271119767
-					},
-					"points": "12a6ca52ab8ffe8250b41fe61d5220d8367c"
-				},
-				{
-					"all_steps": 3840,
-					"most_steps": 60,
-					"samples": 64,
-					"work_all": 62077337748,
-					"work_most": 986914795,
+					"samples": 67,
+					"work_all": 71029301352,
+					"work_most": 1240908374,
 					"x100": {
 						"all_steps": 634,
-						"most_steps": 10,
-						"samples": 64,
-						"work_all": 10172539767,
-						"work_most": 179380891
+						"most_steps": 14,
+						"samples": 67,
+						"work_all": 11829556395,
+						"work_most": 268019357
 					},
-					"points": "12a6ca52ab8ffe8250b41fe61d5220d8367c"
+					"points": "c50aa177216c16339c5e0ea89298bc4d3e26",
+					"work_why": "the user's re-cut rule (2026-12-23, inbox q529): alum's points chosen again by Stage 909's records; its whole +0.27 % (2.0318e12 against main's 2.0264e12, the same steps and end)"
 				},
 				{
-					"all_steps": 5781,
-					"most_steps": 159,
-					"samples": 91,
-					"work_all": 127266986319,
-					"work_most": 4293472796,
+					"all_steps": 3480,
+					"most_steps": 60,
+					"samples": 58,
+					"work_all": 59344641188,
+					"work_most": 1045382795,
 					"x100": {
-						"all_steps": 1371,
-						"most_steps": 155,
-						"samples": 91,
-						"work_all": 33092403178,
-						"work_most": 4185251895
+						"all_steps": 588,
+						"most_steps": 11,
+						"samples": 58,
+						"work_all": 10847659307,
+						"work_most": 201359835
 					},
-					"points": "12a6ca52ab8ffe8250b41fe61d5220d8367c"
+					"points": "c50aa177216c16339c5e0ea89298bc4d3e26",
+					"work_why": "the user's re-cut rule (2026-12-23, inbox q529): alum's points chosen again by Stage 909's records; its whole +0.27 % (2.0318e12 against main's 2.0264e12, the same steps and end)"
+				},
+				{
+					"all_steps": 5181,
+					"most_steps": 159,
+					"samples": 81,
+					"work_all": 122253657530,
+					"work_most": 4394927788,
+					"x100": {
+						"all_steps": 1262,
+						"most_steps": 155,
+						"samples": 81,
+						"work_all": 32334454671,
+						"work_most": 4281205248
+					},
+					"points": "c50aa177216c16339c5e0ea89298bc4d3e26",
+					"work_why": "the user's re-cut rule (2026-12-23, inbox q529): alum's points chosen again by Stage 909's records; its whole +0.27 % (2.0318e12 against main's 2.0264e12, the same steps and end)"
 				}
 			]
 		},
@@ -157,11 +161,12 @@
 				"most_steps": 40,
 				"samples": 17,
 				"worst": 406.3,
-				"work_all": 2685089508,
-				"work_most": 297466288
+				"work_all": 4011730693,
+				"work_most": 426015010
 			},
-			"work_all": 10572947613,
-			"work_most": 662373830
+			"work_all": 16350649116,
+			"work_most": 1030922035,
+			"work_why": "Stage 909: battery at about 1.54x, its left side two layers where one before Stage 704 (the user, 2026-12-23, inbox request 624)"
 		},
 		"beer": {
 			"all_steps": 630,

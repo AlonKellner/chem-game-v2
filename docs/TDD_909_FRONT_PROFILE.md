@@ -195,3 +195,21 @@ Every layered column's digest moves, because the age is digested. 909.0 makes th
 - the centrifuge benches, by their refining step-splits.
 
 Readings beyond resolution go to the approvals list: land first, approve after (Stage 597).
+
+## The records (909.6, made 2026-12-23 at b9d03bb83)
+
+The digests were made on the runners (run 51314709803), and every layered experiment's moved. All readings stayed within resolution, except in two experiments, which go to the approvals list (land first, approve after, Stage 597):
+
+| Experiment | Readings moved | The most | What |
+|---|---|---|---|
+| extraction | 5750 | 41.1 resolutions | funnel_2's conductivity, 0.0255 → 0.0202 µS/cm: the trace of ions that reach a nearly pure layer by diffusion now crosses by the front's closed form, no longer by step-split cells |
+| triiodide | 4368 | 3.65 resolutions | beaker_b's water, 48.558 → 48.594 g |
+
+Pace:
+- **battery:** 1.54× its record, written with the user's WHY (2026-12-23, inbox request 624).
+- **alum:** its points were chosen again, so its parts were re-cut under the user's re-cut rule (inbox q529). Each part is held to main's build on the same cut, with steps [7184, 4020, 3480, 5181]. The whole run is +0.27 % (2.0318e12 against main's 2.0264e12, the same 100015 steps and end state).
+- **The rest:** held.
+
+Times re-recorded:
+- sedimentation_velocity, sedimentation_equilibrium and freezing_ideal moved;
+- the shares moved past none.
