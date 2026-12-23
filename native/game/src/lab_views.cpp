@@ -2040,7 +2040,14 @@ auto Lab::Impl::move(const Item &from, const Item &to, const std::vector<Species
 			return false;
 		}
 	}
-	// (Stage 838) from the source's own cell, then the layer at its surface
+	// (Stage 838) from the source's own cell, then the layer at its surface; into the layer at the vessel's surface,
+	// where what it pours joins what is there at once (a solution made up to its mark reads its mark), or into its top
+	// where any of it is gas
+	bool any_gas = false;
+	for (const SpeciesAmount &a : amounts) {
+		any_gas = any_gas || table().species(a.species).phase == Phase::Gas;
+	}
+	const CellId into = any_gas ? to.cell : surface_of(to);
 	std::vector<SpeciesAmount> left = amounts;
 	for (const CellId source : top_cells(from)) {
 		const CellState &held = world().snapshot_cell(source);
@@ -2068,12 +2075,12 @@ auto Lab::Impl::move(const Item &from, const Item &to, const std::vector<Species
 		const std::span<const Edge> edges = world().edges();
 		for (size_t i = 0; i < edges.size(); ++i) {
 			const Edge &e = edges[i];
-			const bool joins = (e.a == source && e.b == to.cell) || (e.a == to.cell && e.b == source);
+			const bool joins = (e.a == source && e.b == into) || (e.a == into && e.b == source);
 			if (e.open && joins && e.phases == HANDLED && !e.drain) {
 				edge = EdgeId{ static_cast<int32_t>(i) };
 			}
 		}
-		if (edge.index < 0 && world().connect(source, to.cell, HANDLED, &edge) != Refusal::None) {
+		if (edge.index < 0 && world().connect(source, into, HANDLED, &edge) != Refusal::None) {
 			why = refuse("two_cannot_joined", "the two cannot be joined");
 			return false;
 		}
