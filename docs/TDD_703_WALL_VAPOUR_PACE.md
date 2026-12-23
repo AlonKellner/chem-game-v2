@@ -95,3 +95,7 @@ only owed row was specific_heat's, and it is gone too: its ceiling raised, its r
 
 - A liquid trace in a mostly-gas cell held against what a reading resolves (the user, request 198): Wall's, after
   T-CORE-18, its design asked of the inbox first.
+
+## Merged into 692
+
+Stage 692 took the same two economies (a dry knot over its dew point unread; a face's wall read once) while its own pace was asked of the user (inbox q476, 2026-12-23), so on 692 merged this branch's code is 692's, line for line, and its pace records are 692's. What this stage adds is this document and its CHANGELOG entry.
