@@ -95,6 +95,7 @@ TEST_CASE("kept: through the play, kept beams are the beams traced afresh (O12),
 					shared->state(x, y, h1, p1, a1);
 					own->state(x, y, h2, p2, a2);
 					block_differing += p1[0] != p2[0] || p1[1] != p2[1] || p1[2] != p2[2] ? 1 : 0;
+					if ((p1[0] != p2[0] || p1[1] != p2[1] || p1[2] != p2[2]) && block_differing < 8) MESSAGE("PROBE block frame " << i << " (" << play.mark() << ") at " << x - flask_x << "," << y - flask_y << " p " << p1[0] << "/" << p2[0] << " h " << h1[3] << "/" << h2[3]);
 					if (h1[3] == h2[3]) {
 						block_differing += a[0] != b[0] || a[1] != b[1] || a[2] != b[2] ? 1 : 0;
 					} else {
@@ -130,6 +131,7 @@ TEST_CASE("kept: through the play, kept beams are the beams traced afresh (O12),
 					++young;
 					continue;
 				}
+				if (eye > 4.0) MESSAGE("PROBE worst frame " << i << " (" << play.mark() << ") at " << x << "," << y << " eye " << eye << " h " << h1[3] << "/" << h2[3] << " flask at " << flask_x << "," << flask_y);
 				worst = std::max(worst, eye);
 				// (both settled: SETTLED_POINTS. Stage 518: no longer those young with as many points in both: one whose beam stood
 				// while a vessel was carried by took its points in other frames than one traced again at every move, so two draws
