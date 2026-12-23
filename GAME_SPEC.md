@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.866.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.893.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1644,6 +1644,30 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   keeps its outside's share the same way; the picture's coats and where dew runs (into its vessel, or down its outside)
   are each side's (Stage 441's guess, the side whose gas held the more of its vapour, retired). Drawn by
   the profile at 23 heights and the floor, and a coat a knot (§12.2).
+- **Glass that cracks** (Stage 714, T-MISHAP-1, R-MISHAP-1; `lab/shock.hpp`, `docs/TDD_714_GLASS_CRACKS.md`; the inbox
+  for the user, question 201, A in all five). Each step each vessel's wall cell (floor, wet wall, dry wall) is read
+  for its thermal stress: its material's stiffness `E α / (1 − ν)` times the most any face of its glass departs from
+  what the glass about it holds it at, the greatest of three. (a) **Through the glass**: the face fluxes' parabola
+  through a slab, `T_out − T̄ = t (2 q₀ + q₁) / 6k`, `T_in − T̄ = −t (q₀ + 2 q₁) / 6k` (`q₀` into the outside face,
+  `q₁` out of the inside one); a wall is held round by its curve (its faces against its mean), a floor is a plate free
+  to bow (only the parabola's curve, `(q₁ − q₀) t / 12k`, stresses it). (b) **A sudden contact**: what touches a face
+  takes its surface at once to the contact temperature, a share `e_c / (e_g + e_c)` of the difference, `e = √(k ρ c)`
+  the effusivities (a contact's liquid and its largest solid each a contact of its own: a lump lying in water touches the glass beside it; a solid's share of the face it covers alone, its volume to the two thirds over the face: a lump dropped on a hot floor shocks a spot, its liquid the rest; a gas none), and of a contact's arrival only what came (its share of the room all that touches the face takes that it grew: what melts or crystallises where it lies touched the face already); carried as `X ← X e^(−dt/τ) + max(0, s − s_prev) ΔT`
+  (`s` the face's contact's share, `ΔT` how much hotter the glass is than it), `τ = t² ρ c / (π² k)` the slab's own
+  time: a contact counts as it arrives, and fades as the glass takes it through; the glass warming under one that stays
+  is the heat through it, (a) (a hot plate's dish of a metal lump under a full flame cracked at 4.8 s when it counted). (c) **Along the wall**: a shell held to its neighbours, its hoop departure the profile against its
+  own smoothing by a beam on an elastic foundation, `(β/2) e^(−β|u|) (cos βu + sin β|u|)`, `β⁴ = 3 (1 − ν²) / (R t)²`,
+  read from half a wave over its foot (the floor's one temperature is its middle's, not its corner's), stiffness `E α`.
+  Its **strength** is its maker's rated water-quench step at the maker's conditions (water at 20 °C): `σ = E α / (1 − ν)
+  ΔT e_w / (e_m + e_w)`, DURAN's 100 K giving 13.5 MPa; soda-lime glass (about 31 K) and fused silica (about 550 K) are
+  kinds a later stage may give a vessel, porcelain (a crucible's) its own. At half its strength a **warning** names the
+  vessel, the share and the cause (once, until it falls under 0.4); before a pour, the contact (b) the poured liquid
+  would make with the hottest of its floor and wet wall, warned at half (warned, never refused: the user's rule). At its
+  strength it **cracks** where the stress peaked: a hairline slit 0.1 mm by 2 cm (in the floor, across it), its liquid
+  let out by the pour's law, `Q = C_d w (2/3) √(2g) [(H − b)^{3/2} − (H − b − ℓ)^{3/2}]` (across the floor `C_d w ℓ
+  √(2gH)`), into the floor's puddle under it (on a shelf, the tray), drawn growing over 0.3 s (SM1); it holds the rest,
+  its other uses its own. Saved (`cracked`, where, when, at what share). With W3 off its glass does not crack (a
+  stopper still pops). CR1 (§18).
 - **A powder bed** (Stage 53): solids lying on a floor take its heat through their bed over half its thickness, at
   Zehner and Schlünder's stagnant conductivity (broken grains, C = 1.40; the porosity a heap's, or its own where some of it
   grew in its pores, Stage 554), with the liquid over them as its fluid, or the gas. A grain's conductivity is its species'
@@ -5010,7 +5034,7 @@ of every ray through its area, and its colour is their average (a box filter).
     it names by number, so fifty parts are one set. A vessel's set is its own.
   - **As many bodies as a bench of parts needs** (256), and a pixel finds its own without looking
     at all of them: the screen is cut into squares of 40 px, and each square lists the bodies that
-    reach into it (fifteen at most: the nearest the eye; Stage 26: with seven, two signal parts side by side, each a face, a lamp and ports, lost the first drawn of them, half a part unseen; a sensing line is one body, dashed by the pass). What stands in a vessel's rows on a layer
+    reach into it (thirty-one at most: the nearest the eye; Stage 26: with seven, two signal parts side by side, each a face, a lamp and ports, lost the first drawn of them, half a part unseen; Stage 740: with fifteen, a near view's 135 px square under a pipette's falling stream lost the flask behind it for three seconds, and a tripod's ring under a column a frame; a pixel reads only the bodies its square lists, so the frame costs no more; a sensing line is one body, dashed by the pass). What stands in a vessel's rows on a layer
     behind it is found on the CPU, when the scene is composed, and is part of the vessel's
     signature.
   - **No lab thing is drawn over the pass.** What the screen draws flat is what is not in the
@@ -7078,7 +7102,9 @@ input to them, and a session script is a list of them.
   one, it goes down into it from there, as anything is set down, and that one's liquid rises as it goes in. What is in
   hand is where the pointer is in the room wherever the room's view is, also where the view's buttons or a panel take
   the pointer. (Stage 652) Going down into a vessel it stands in, it is the hand's until its foot is under that one's
-  mouth and in that one from there, all of it on one layer, as it rises out of it the same way back.
+  mouth and in that one from there, all of it on one layer, as it rises out of it the same way back. (Stage 793) Pressed
+  (a click, a right-click, the start of a drag) while it stands in a vessel, it keeps its place in what is drawn, as one
+  standing on the bench does, until the hand has it: its parts with its glass (a syringe's plunger in its barrel).
 - **Adjacency decides what joins what** (Stage 27), by each vessel's mouth (`data/glassware.json`):
   a balloon or a condenser fits a neck no wider than it seals (a flask's, a bottle's), not a
   beaker's rim; a vessel under an outlet, or under an inverted vessel, catches it if its mouth is
@@ -7303,6 +7329,40 @@ lab command here, so it is the same on every host and is tested without one.
 **Layout** (1920 × 1080): the cabinet on the left; the bench's grid of squares in the middle; the
 outbox under it, as wide as the bench (Stage 241: the drawer of signal parts beside it until then, its parts the
 cabinet's since); on the right the readout; on top the clock.
+
+**The lab across the screen, its panels behind booknotes** *(Stage 679, `docs/TDD_679_SCREEN_UX.md`; the user,
+2026-12-21: "The lab portion of the screen is tiny right now, I want it to cover almost all of the screen. The supply
+cabinet and outbox should be hidden by default, with a small booknote indication of their positions, when the cursor is
+over the booknotes, they should pop up and be available for interaction. When the cursor leaves them, they hide again.
+Same should be true for all panels on screen."; the size theirs, inbox question 154: "Go with A")*:
+- **The room** is all of the screen under the top bar, 1920 × 1016, and the view (Stage 290) is all of it; the bench
+  stands in its middle on its floor, its squares and its scale as before (no session's digest moves).
+- **Booknotes**: a small tab on the screen's edge for each panel, beside where it opens: Supplies on the left level with
+  the room's middle, Storage on the left low, by the outbox, the details (the readout, the tutorial's card at its head:
+  the step, "step 3/7", while one runs) on the right. Each panel is shut at the start.
+  It opens beside its tab while the pointer is over its booknote or over it (the gap between them too), and shuts
+  once the pointer has left both; one panel a side at a time. A press on a booknote pins its panel open until pressed
+  again. What the hand takes out of a panel shuts it as the hand leaves the panel (pinned, it stays): the bench it
+  covered is where it goes. A
+  carried thing opens a panel over its booknote, as the pointer does. An opened circuit (Stage 14) opens beside
+  Supplies, over where Storage opens, while it is open.
+- **The debug view** (the top bar's "debug") keeps the details open, the debug panel (§13.6) on the screen's left, the
+  lab's middle clear between them; Supplies or Storage open over it hides it while they are open.
+- **A panel is the screen's, never the room's** (as the cabinet and the outbox were beyond the view, Stage 290): each
+  is laid out, pressed and named in a space of its own past the screen's right edge, and shown where it opens only
+  while it is open. Under an open panel nothing of the bench is seen, in the pass and its truth alike (a pixel in an
+  open panel is past the view: `beyond_view`), and no name of the bench is found there (`Ui::locate`).
+- **Reached as a hand reaches it** (§13.18): the booknotes are tabs of the tree's group "booknotes"; a shut panel's
+  elements are not in the tree. The keyboard's focus on a panel's name opens the panel, as the pointer over its booknote
+  does. A play's name in a shut panel is reached by the pointer over the booknotes, and one an open panel covers by the
+  pointer moved off the panels (`lab::scroll_to`, `tap`, `drag`).
+- **In focus** (the user, 2026-12-21: "instead of a box border, and actual thick white outline of the selected element
+  complex, to signify it's in focus. The outline should be of the actual vessel, and the attached instruments and
+  elements, not its bounding box"; the inbox, question 167): what is chosen is outlined by its own shape together with
+  what stands in or on it and moves with it (on its mouth, standing in it, held in its places): a white line 4 px wide,
+  2 px off the glass, with a 1 px dark edge outside it. What is joined to it only by a line (a tubing, a lead, a rig, a
+  monitor's watch, a viewer's probe) gets a thin line of its own while the pointer is over it. It fades in and out over
+  0.15 s of the screen's own time; what is in hand has none.
 
 **Supplies** (Stage 48: the cabinet, the user's word; Stage 61: Supplies). Every supply is in a box of one size
 (100 px square), two to a row, as large as fits it, its name under it.
@@ -8378,6 +8438,16 @@ stand on.
     the middle mixture made by the pupil from 5 mL of each stock. The absorbance rises to 0.595 at x = 0.5 and falls
     back alike. Its report: where the two arms' lines cross (0.497 against a half), where the top is, and the formula
     (1 : 1); the top rounded because the complex is weak (K about 146).
+  - `metal_unknown`, *a metal unknown* (Stage 752): two lumps, 10 g and 12 g, each weighed and dropped into a 25 mL
+    cylinder read before and after (its 0.5 mL marks: half a graduation of some 1.4 mL is ±18 %). The densities, 7.14
+    and 8.89 g/cm³, each take in iron's 7.87 within what the cylinder supports; a second property settles them: the
+    second lump in dilute hydrochloric acid gives no gas (copper; iron would fizz), the first in iron(II) sulfate is
+    coated with iron (zinc; iron would not change). Its report: both densities, and each metal as a choice.
+  - `henry`, *Henry's law: CO₂ in water against pressure* (Stage 759): two capped 100 mL gas syringes at 20 °C, each
+    with 20 g of water, one under some 60 mL of carbon dioxide, one under air; each pushed in and locked twice, its
+    pressure and plunger read. Less water's vapour (2.34 kPa), the air's P V stands; the CO₂'s falls (828 kPa mL) as
+    it dissolves (0.340 mmol). Its report: both falls, the CO₂ dissolved and Henry's constant from the readings (0.0385
+    mol/(kg bar); the engine's 0.0391, Sander's compilation 0.0379).
   - Stage 101's, the room's pressure (`docs/TDD_101_PRESSURE_AROUND.md`):
     - `mountain` ("Boiling up a mountain"): a laboratory about 3 km up, its room at 70 kPa: a beaker of water at full
       flame boils at 90 °C and stays there. Its report: the boiling temperature, and where the same water boils by
@@ -9949,6 +10019,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | WP1 | A wall's profile holds its cells (Stage 591; §6 "The wall"; `walls::check_WP1`, `lab/wall_profile.hpp`): each wall cell's mean over its stretch, weighted by its glass's heat capacity, is the cell's temperature; at the split the profile's temperature and its heat along the glass are each one, where its glass conducts along it there (a foam cup's, which conducts nothing along it, is each height its own) (each side read at the split from two points a picometre apart, so that a cell's steep slope is not read as a step); the brim passes no heat. Checked on every checked step of the lab. It fires on a cell's mean moved, a step at the split in the temperature or in the heat, and heat through the brim | 1e-9 K the means; 1e-6 K and 1e-6 of the heat at the split; 1e-9 W the brim | 591 |
 | WP3 | A wall's profile keeps the maximum principle (Stage 591; §6 "The wall"; `walls::check_WP3`, `lab/wall_profile.hpp`): at 65 heights over each wall cell and at each knot it lies between the lowest and the highest of what its glass touches and holds (its foot, its two cells, what each stretch exchanges with inside and out), each a half-hundredth of a kelvin wider (the grid its temperatures are read on). Checked on every checked step of the lab. It fires on the profile of the cells' own sources alone where a crucible's wall is warmed fast over a burner (its rim at −28 °C, the room at 20 °C), and on a knot read over the highest | 1e-6 K | 591 |
 | WP2 | What lies on a wall lies at its knots, each side its own (Stage 591; §6 "The wall"; `lab::check_WP2`, `lab/lab.hpp`; `walls::check_WP2_sides`, `lab/wall_profile.hpp`): each deposit's 32 knots (inside and outside each a deposit) sum to what lies on its side of its cell, none less than nothing, none on a knot the other wall cell owns; and in each checked step what lies inside and outside each knot moved by its own side's faces' rows alone. It fires on a sum changed, a knot moved to the other cell, a knot made negative, a face's row laid on the other side and dew taken from the other side | 1e-9 of the amount; 1e-9 of what moved | 591 |
+| CR1 | Glass cracks only at its strength (Stage 714; §6 "Glass that cracks"; `shock::check_CR1`, `lab/shock.hpp`): each vessel's stress over its glass's strength stands under 1, or it cracked at a share of at least 1, or W3 is off for it (its glass unbreakable). Checked on every checked step of the lab. It fires on a vessel cracked under its strength and on one standing past it uncracked | exact | 714 |
 | G1 | Every control of the lab is as its last setting left it, a rig's or the player's (§13.3): a vessel's stirring, a burner's valve | exact | 13 |
 | G2 | Every part's signal is its own condition while its inputs, as they were at the end of the step before, let it; an alarm sends none | exact | 13 |
 | G3 | A controller's level is within 0 and 1, and 0 while its inputs do not let it or it is untuned; its signal is its level above 0 | exact | 26 |
@@ -10141,6 +10212,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A vessel side by side (Stage 112): two columns, each at its share of the cross-section at every height | Its partition is no surface (nothing is drawn at it, nothing reflects there; a porous divider is not drawn either: the colours either side of it show where it stands); a gradient across is a profile between the two columns, not cells (an error function of its age: exact for plain diffusion between two uniform liquids; a reaction where two reagents meet across, or a zone turning unstable, is not resolved within it, the user's choice); the exchange by height's speed at a height is its own pressure difference's (no shear between the currents); the sides' levels in a tipped vessel are an upright one's at their shares; a place's side drawn by the vessel's half-width at a share other than a half; a pour's stream lands on the film (no jet into a split vessel); a drain leaves from one side |
 | A vessel's wall in rings (Stage 53): rings of fixed heights; each one's contact by overlap, the wall's slope within a ring aside; a vertical wall's correlation for a flask's sloping sides, inside and out; each ring's outside convects as a part of the whole wall's (its average over the vessel's height, at its own temperature); a floor's base faces free air (the bench or the burner under it not modelled); each radiates to a black room (no ring sees another, nor another vessel); the inside's rings do not radiate to each other; a bed's grains by mineral analogues; (Stage 589) a bed's grain with none measured by its class's middle (the metals' or the rest's); a bed's side conducts as its floor does, over half the wall's radius; what lies in a vessel radiates from its top alone, a flat disc at its top's height, to each ring over it by the view between coaxial discs and out of its mouth to a black room at the air's temperature, grey surfaces each taking its emittance of what the other gives (what each reflects goes nowhere), a powder's top as flat as a pool's (no cavities), a lid's underside reflecting all it gets back | A conical flask's sloping wall convects as a vertical one; the controller's trial fits a flask as an integrator, and its gentle speed overshoots a step by about a tenth; the pass reads a ring's temperature along its axis at the place a ray crosses its silhouette (front and back walls alike) |
 | A vessel's wall as two cells and a profile (Stage 591): the rings above are the floor, the wet wall up to the level of what it holds (its liquid's, a dry bed's bulk top, a syringe's gas to its plunger) and the dry wall over it; the glass's temperature along the wall is the fin equation's solution with each wall cell's change a uniform source over its stretch (the glass warming at one rate along a cell), so a wall far from steady has each cell's exact heat and the shape of a uniformly warming fin, not its transient's own (where that shape would leave what the glass touches and holds, clamped to it and the cells' heat given back where there is room, WP3); the split moves when the level is a millimetre off it; what lies on the wall lies at 32 fixed knots, each side's apart (inside and outside: each face gives back only its own side's), a new gain spread by the knots' inside area (a flame's soot by its weights, outside) | Against the glass's own transient (the fin equation in time over half-millimetre nodes), a wall two minutes into cooling: the wet wall's mean within 0.15 K, the dry wall's 0.4 K cooler, the profile off a node by at most 1.8 K; a cold finger's deposit edge to a knot, about 3 % of the wall's height |
+| Glass that cracks (Stage 714): a wall cell's stress the greatest of its steady slab's parabola, a sudden contact's step at the contact temperature (carried and fading over the slab's own time) and its hoop departure along a shell held to its neighbours; its strength its maker's rated quench step in water at 20 °C; a crack a fixed slit, drawn over 0.3 s | The glass's own transient through its thickness (a slab of nodes) not solved: the onset's fade is its first mode's; the floor and its corner a cell's one temperature, so the hoop term starts half a wave over its foot; the maker's rating read as a quench into 20 °C water, its conditions unstated; one strength a material, no flaw statistics (every DURAN beaker cracks at the same step); a crack does not grow or join others |
 | A pour's stream (Stage 51): a free round jet's entrainment (Ricou and Spalding's, from gas jets far from their nozzle) and a forced fountain's reach, from where it lands; all of its kinetic energy work on the column at Linden's 0.2 | A stream a few centimetres long in a beaker is near its nozzle and confined, ± 30%; the energy that stays in the layer it lands in is counted as if it reached the interfaces below, so a pour mixes at most as much as it could |
 | Stirring a column (Stage 49): the mixing efficiency a constant, Linden's maximum (0.2); the stirring's work spent from the bottom up, at the interfaces alone | A weakly stratified column mixes faster than it would (its efficiency would be lower); the layer the stirrer stirs deepens up the column, the top's mixed last |
 | Blending (Stage 697): a stirred vessel blends in Grenville and Nienow's time (a baffled tank's turbulent law at H/T about 1, from a book read as Fořt and Jirout quote it), the game's stir bar taken as an impeller of its length; a column's layers relax to their hub's mix, each layer whole; a reading takes its vessel's whole (a probe in one layer is a later stage) | A stir bar in an unbaffled beaker swirls more than it blends: no measured blend time for one was found, and a real beaker likely blends slower; tall or squat liquids (H/T far from 1) blend in the same law's time; a pour's jet keeps its own law (Stage 51) |

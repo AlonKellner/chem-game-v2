@@ -5,6 +5,7 @@
 #include "lab/shimmer.hpp"
 #include "lab/tables.hpp"
 #include "lab/optics_print.hpp"
+#include "lab/shock.hpp"
 #include "lab/coat.hpp"
 #include "ui_kinds.hpp"
 #include <cstdlib>
@@ -1303,6 +1304,16 @@ auto Ui::Impl::compose() -> void {
 					}
 				}
 			}
+			if (const glass::Vessel *g = glass_of(v); g != nullptr && v.cracked && v.crack_grown > 0.0 && g->height > 0.0) {
+				// (Stage 714, GAME_SPEC §6 "Glass that cracks") its crack, a hairline grown over 0.3 s from where it peaked
+				OpticsPrint &line = prints[who + "/crack"];
+				line.own = true;
+				const Rect box = place_print(line, print::crack(*g, v.crack_cm, v.crack_grown, shock::crack().length * 100.0, print::seed_of(v.id)), static_cast<double>(r.h) / g->height);
+				if (!line.strokes.empty()) {
+					const size_t k = thing(who, "crack", OpticsBody::Print, box, 0.0f, "ground_glass", nullptr, in_hand);
+					bodies[k].print = &line;
+				}
+			}
 			if (const glass::Vessel *g = glass_of(v); g != nullptr && !v.soot_mg.empty() && g->height > 0.0) {
 				// (Stage 538, GAME_SPEC §11 "Soot") what a flame left on its outside: a dark film, over its dew
 				std::vector<print::Coat> coats;
@@ -1444,7 +1455,15 @@ auto Ui::Impl::compose() -> void {
 	// or the trash, is the hand's as it is pressed: its box's picture is not painted under it. One in a vessel is traced in
 	// it, and after it: the later of the two is the innermost)
 	const std::string *drag_place = drag >= 0 && drag < static_cast<int>(view.items.size()) ? &view.items[static_cast<size_t>(drag)].place : nullptr;
-	const bool drag_stands = drag_place != nullptr && drag < supply_base && (*drag_place == "bench" || *drag_place == "on" || *drag_place == "under");
+	// (Stage 793, SM1) one standing in a vessel too: given apart as it was pressed, its parts came after all and the complex it is
+	// of was cut in fours otherwise, a syringe's plunger in another four than its glass at once as it was right-clicked (charles
+	// 4 and 5). Its depth in its vessel is its level there, not its order (Stage 652). Not one with a stopper on it: drawn apart
+	// from its press, its stopper with it, as before (Stage 646: given in its place, the stopper came 0.7 px apart from the flask
+	// the frame it went apart)
+	const auto bears = [&](int holder) {
+		return std::any_of(view.items.begin(), view.items.end(), [&](const ItemView &it) { return it.place == "on" && it.on == holder; });
+	};
+	const bool drag_stands = drag_place != nullptr && drag < supply_base && (*drag_place == "bench" || *drag_place == "on" || *drag_place == "under" || (*drag_place == "in" && !bears(drag)));
 	const bool drag_apart = drag >= 0 && (hand_has(drag) || !drag_stands);
 	const auto stops_held = [&](int i) { return drag_apart && view.items[static_cast<size_t>(i)].kind == "stopper" && view.items[static_cast<size_t>(i)].place == "on" && view.items[static_cast<size_t>(i)].on == drag; };
 	// (Stage 644) a tube going down into a rotor or coming up out of it: its centrifuge's lid first, then the tube, and the
@@ -3081,7 +3100,17 @@ auto Ui::Impl::compose() -> void {
 	room_drawn = room; // (Stage 61: as painted, for a supply's picture where no body is)
 	{
 		int k = 0;
-		for (const Rect &box : { CABINET, OUTBOX }) { // (where the pass leaves the wall to the screen's drawing; Stage 290: as they are at any view)
+		for (const Drawer d : { Drawer::Supplies, Drawer::Storage }) { // (where the pass leaves the wall to the screen's drawing; Stage 290: as they are at any view)
+			Rect box = drawer_shown(d) ? panel_open(d) : Rect{}; // (Stage 679: where it is open; none, shut)
+			if (d == Drawer::Storage && drawer_shown(Drawer::Circuit)) { // (and a circuit opened beside the cabinet: the two as one)
+				const Rect c = panel_open(Drawer::Circuit);
+				if (box.w <= 0.0f) {
+					box = c;
+				} else {
+					const float l = std::min(box.x, c.x), t = std::min(box.y, c.y);
+					box = Rect{ l, t, std::max(box.x + box.w, c.x + c.w) - l, std::max(box.y + box.h, c.y + c.h) - t };
+				}
+			}
 			room.panels[k][0] = s * box.x;
 			room.panels[k][1] = s * box.y;
 			room.panels[k][2] = s * box.w;
@@ -3115,7 +3144,11 @@ auto Ui::Impl::compose() -> void {
 			}
 		};
 		const float sq = square();
-		for (const Rect &box : { CABINET, OUTBOX }) {
+		for (const Drawer d : { Drawer::Supplies, Drawer::Storage, Drawer::Circuit }) {
+			if (!drawer_shown(d)) {
+				continue; // (Stage 679: shut)
+			}
+			const Rect box = panel_open(d);
 			const float c0 = std::floor((box.x - BENCH.x) / sq), c1 = std::ceil((box.x + box.w - BENCH.x) / sq);
 			for (float c = c0; c <= c1; c += 1.0f) {
 				const float x = BENCH.x + c * sq;
@@ -3155,8 +3188,10 @@ auto Ui::Impl::compose() -> void {
 	room_was = room; // (Stage 61: the wall a supply's picture is captured against)
 	room.held = true; // (Stage 496: the screen's; what a probe reads, `whole`, is as it is)
 	// while the view moves, the scene stands as it was made: the host carries its pixels to the view now
+	// (Stage 679) a panel open: its bodies from its own space onto the screen where it is, at any view (at_view)
+	const bool panel_open_now = drawer_shown(Drawer::Supplies) || drawer_shown(Drawer::Storage) || drawer_shown(Drawer::Details) || drawer_shown(Drawer::Circuit);
 	if (flat || !view_moving() || compose_now || scene.table.empty()) { // (Stage 244: flat, nothing carries the scene's pixels)
-		if (!scene_scaled()) {
+		if (!scene_scaled() && !panel_open_now) {
 			optics_compose(scene, room, bodies);
 			if (flat) {
 				flat_bodies = bodies;
@@ -3169,7 +3204,7 @@ auto Ui::Impl::compose() -> void {
 			optics_compose(scene, room, at_view(bodies, pass_scale));
 			clip_rectangles();
 			if (flat) {
-				flat_bodies = zoomed() ? at_view(bodies) : bodies;
+				flat_bodies = zoomed() || panel_open_now ? at_view(bodies) : bodies;
 			}
 		}
 		// (Stage 333) and the room past the screen, while zoomed: what a view in motion shows where no view has shown it
@@ -3182,7 +3217,7 @@ auto Ui::Impl::compose() -> void {
 		bar_capture(bodies); // (Stage 345) the pour bar's colours, from the scene as made
 	}
 	if (!flat && !(rays_ready && groups_ready)) { // (Stage 349) what may be painted flat over the pass, at the view now
-		flat_bodies = zoomed() ? at_view(bodies) : bodies;
+		flat_bodies = zoomed() || panel_open_now ? at_view(bodies) : bodies;
 	}
 	// (Stage 233, GAME_SPEC §11 Bubbles as a texture) the animation's phase: the lab's simulated seconds at the frame's
 	// clock (as what is in the air, Stage 208), wrapped at the texture's period; never state

@@ -121,8 +121,10 @@ inline constexpr int FIELD_BLOCKS = 7;
 // round them) reach into it, in painting order, the nearest the eye last: its count and up to GRID_SLOTS
 // bodies, in GRID_VECS vec4s. A pixel looks at its square's bodies alone. Where more reach in, the nearest are
 // kept (Stage 26: fifteen, not seven: two signal parts side by side, each a face, a lamp and ports, straddle
-// one square of the screen, and the first of them were left out, half a part unseen).
-inline constexpr int GRID_SQUARE = 40, GRID_COLS = 48, GRID_ROWS = 27, GRID_SLOTS = 15, GRID_VECS = 4;
+// one square of the screen, and the first of them were left out, half a part unseen; Stage 740: thirty-one, not fifteen: at
+// a near view a square is 135 px, and a pipette's falling stream, 16 pieces in one square, left the flask behind it out, its
+// glass gone for three seconds. A pixel reads only as many as its square lists).
+inline constexpr int GRID_SQUARE = 40, GRID_COLS = 48, GRID_ROWS = 27, GRID_SLOTS = 31, GRID_VECS = 8;
 inline constexpr int GRID_BASE = HEADER_VECS + MAX_BODIES * BODY_VECS;
 // (Stage 518, GAME_SPEC §12.3 "Where a beam's rays flew") After the squares: where bodies moved between the scene before and
 // this one, a box on the screen (x0, y0, x1, y1; x1 under x0: nowhere); whether only bodies of the nearest layer did (what

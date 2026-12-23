@@ -37,6 +37,12 @@ lab::OpticsScene settled_scene() {
 	for (int i = 0; i < 6000 && play.next(*ui) && play.mark() != "settled"; ++i) {
 		ui->frame(1.0 / 120.0);
 	}
+	// (Stage 679) Supplies pinned open: the cabinet's glass on the screen, as in the scene these counts were set by
+	float nx = 0, ny = 0;
+	REQUIRE(ui->locate("booknote:supplies", nx, ny));
+	ui->pointer(nx, ny, true);
+	ui->pointer(nx, ny, false);
+	ui->frame(1.0 / 120.0);
 	return ui->optics();
 }
 
