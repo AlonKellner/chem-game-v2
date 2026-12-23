@@ -2270,16 +2270,20 @@ auto Lab::Impl::set_exchanges() -> void {
 					}
 				}
 			}
-			const double turn = turn_of(x), up = std::max(1e-2 * (g->height - g->level(held)), 0.0), r = 1e-2 * g->radius_inside(g->height - 1e-6);
-			const bool upside = turn > 0.5 * PI;
-			const double height = upside ? up : up * chem::portable::cos(turn) + 2.0 * r * chem::portable::sin(turn), mouth_z = upside ? 0.0 : up * chem::portable::cos(turn);
-			const double warm = std::max(kelvin(x.cell) - kelvin(air), 0.0);
-			double mixing = height > 0.0 && warm > 0.0 ? 0.2 * std::sqrt(chem::STANDARD_GRAVITY * warm / kelvin(air) * height) / height : 0.0;
-			mixing += world().meta(x.cell).stirring > 0.0 ? 1.0 : 0.0;
-			const chem::CellMeta &m = world().meta(x.cell);
-			if (m.layer_species != layer || std::fabs(m.gas_height - height) > 1e-6 || std::fabs(m.gas_mouth - mouth_z) > 1e-6 || std::fabs(m.gas_mixing - mixing) > 1e-3 * mixing) {
-				// (a bench as set out, before its first step: its gases put in as they lie, a gas jar filled from below)
-				world().set_gas_layer(x.cell, layer, std::max(height, 0.0), std::clamp(mouth_z, 0.0, std::max(height, 0.0)), mixing, world().ticks() == 0);
+			// (its heights read only while it has a layer's gases, or is to lose them: with none, nothing reads them, and its
+			// liquid's level, solved from its glass's shape each step, was 3 % of alum's whole run)
+			if (layer[0] >= 0 || world().meta(x.cell).layer_species[0] >= 0) {
+				const double turn = turn_of(x), up = std::max(1e-2 * (g->height - g->level(held)), 0.0), r = 1e-2 * g->radius_inside(g->height - 1e-6);
+				const bool upside = turn > 0.5 * PI;
+				const double height = upside ? up : up * chem::portable::cos(turn) + 2.0 * r * chem::portable::sin(turn), mouth_z = upside ? 0.0 : up * chem::portable::cos(turn);
+				const double warm = std::max(kelvin(x.cell) - kelvin(air), 0.0);
+				double mixing = height > 0.0 && warm > 0.0 ? 0.2 * std::sqrt(chem::STANDARD_GRAVITY * warm / kelvin(air) * height) / height : 0.0;
+				mixing += world().meta(x.cell).stirring > 0.0 ? 1.0 : 0.0;
+				const chem::CellMeta &m = world().meta(x.cell);
+				if (m.layer_species != layer || std::fabs(m.gas_height - height) > 1e-6 || std::fabs(m.gas_mouth - mouth_z) > 1e-6 || std::fabs(m.gas_mixing - mixing) > 1e-3 * mixing) {
+					// (a bench as set out, before its first step: its gases put in as they lie, a gas jar filled from below)
+					world().set_gas_layer(x.cell, layer, std::max(height, 0.0), std::clamp(mouth_z, 0.0, std::max(height, 0.0)), mixing, world().ticks() == 0);
+				}
 			}
 		}
 		// (its gas's density at its mouth: what of a heavy layer lies under it drives nothing, a light one's at it all)
