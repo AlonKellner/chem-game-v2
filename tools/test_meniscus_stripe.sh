@@ -12,7 +12,7 @@ tool=$1
 MOST=100     # of the region's 2000 pixels
 GREENER=0.25 # green over red, more than the frames with no limit
 play=data/plays/meniscus.json
-region=790,505,200,10 # the surface's rows at the close mark, a pixel each
+region=926,824,200,10 # the surface's rows at the close mark, a pixel each (Stage 679: the bottle where the lab across the screen shows it, 790,505 before)
 dir=$(mktemp -d "${TMPDIR:-/tmp}/meniscus.XXXXXX")
 trap 'rm -rf "$dir"' EXIT
 mkdir "$dir/none" "$dir/game"

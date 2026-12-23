@@ -13,6 +13,7 @@
 #include "scene_file.hpp"
 #include "sparse.hpp"
 #include "../support/approx.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
@@ -503,14 +504,14 @@ TEST_CASE("optics: through the demo the screen's scene holds O1 and O2, and the 
 		for (int b = 0; b < static_cast<int>(scene.table[0]); ++b) {
 			const float *r = &scene.table[static_cast<size_t>(lab::optics_layout::HEADER_VECS + b * lab::optics_layout::BODY_VECS + lab::optics_layout::RECT) * 4];
 			const bool print = r[(lab::optics_layout::FORM - lab::optics_layout::RECT) * 4 + 3] < -0.5f; // (Stage 345: a vessel's print, with its vessel)
-			n += r[0] + r[2] > 255.0f && !print ? 1 : 0;
+			n += r[0] + r[2] > 255.0f && r[0] < 3000.0f && !print ? 1 : 0; // (Stage 679: not in a panel's space)
 		}
 		return n;
 	};
 	CHECK(benched(ui->optics()) == 10);
 	const lab::CieLab empty = [&] {
 		float x = 0, y = 0;
-		REQUIRE(ui->locate("item:flask", x, y));
+		REQUIRE(reach::locate(*ui, "item:flask", x, y));
 		ui->frame(0.0);
 		return flask_colour(ui->optics(), x, y);
 	}();
@@ -537,12 +538,10 @@ TEST_CASE("optics: through the demo the screen's scene holds O1 and O2, and the 
 	std::vector<std::pair<int, int>> mine;
 	for (const nlohmann::json &command : session.at("script")) {
 		const nlohmann::json &at = kept[static_cast<size_t>(n)];
-		const bool scan = at.at("changed").get<bool>();
-		const bool colour = (command.value("do", "") == "stir" && !command.at("on").get<bool>()) || (command.contains("below_g") && command.value("species", "") == "water");
-		if (!scan && !colour) {
-			++n;
-			continue; // the scene before it, whose O1 and O2 were held
-		}
+		// (the train's gate, 2026-12-23, inbox q480 C) every command's scene scanned, the same as the one before or not: a
+		// scene's revisions also move with the renderer's own turns (a slight move of the rays taken up tile by tile, Stage
+		// 564), so a count of the scenes that moved counted those as well
+		const bool scan = true;
 		lab::OpticsScene scene;
 		REQUIRE(scene_file::read(fixtures::read("demo", std::to_string(n) + ".scene"), scene));
 		const float fx = at.at("flask")[0].get<float>(), fy = at.at("flask")[1].get<float>();
@@ -584,7 +583,7 @@ TEST_CASE("optics: through the demo the screen's scene holds O1 and O2, and the 
 		}
 		++n;
 	}
-	CHECK(scans > 20); // every command's scene but those that are the scene before them (26 commands, 23 scenes)
+	CHECK(scans == static_cast<int>(session.at("script").size())); // every command's scene (29)
 	CHECK(after_dissolving.b < -15.0); // blue
 	CHECK(boiled_down.b < -15.0);
 	MESSAGE("flask L*: empty " << empty.l << ", dissolved " << after_dissolving.l << " b " << after_dissolving.b << ", boiled down " << boiled_down.l << " b " << boiled_down.b);
