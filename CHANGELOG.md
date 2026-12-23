@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-23, Stage 975; pace --split: main plays the whole experiment, its samples split at the cut)
-
-- `docs/TDD_975_PACE_SPLIT.md`. Tooling only: no behaviour of the lab and no record moves.
-- `chem_tool pace ID --split`: the whole play's samples split at the cut, a line a part; the re-cut and train checks
-  use it where a build cannot resume a cut's points (753's new saved field), so the user's re-cut rule stays exact.
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -27,6 +21,12 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.976.2 (2026-12-23, Stage 975; pace --split: main plays the whole experiment, its samples split at the cut)
+
+- `docs/TDD_975_PACE_SPLIT.md`. Tooling only: no behaviour of the lab and no record moves.
+- `chem_tool pace ID --split`: the whole play's samples split at the cut, a line a part; the re-cut and train checks
+  use it where a build cannot resume a cut's points (753's new saved field), so the user's re-cut rule stays exact.
 
 ## 0.976.1 (2026-12-23, Stage 974; a merge's pace floor as dear as main's is main's own)
 
