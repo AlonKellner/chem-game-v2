@@ -79,3 +79,5 @@ value. Any reaction a later stage lists will move these digests the same way.
 | 800.2 | The tests | Done |
 | 800.3 | Docs; the smell row; two records made again by digest alone (0 readings); main merged | Done |
 | 800.4 | The sign-off: the inbox's, on the user's behalf (request 413) | Signed |
+
+- Made again on main with 766 (2026-12-23): heating_curve now equals main's readings line for line (the 4.4 and the 275 listed for the user were against stale records: nothing of 800's); alum's points chosen again by the merge (once), its parts' steps 6104/3840/3780/6141 against main's 6164/4080/3840/5781, every part within its ceiling.
