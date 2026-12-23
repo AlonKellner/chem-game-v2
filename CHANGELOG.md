@@ -22,6 +22,11 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.905.0 (2026-12-23, Stage 905; a remade train's hold, files only by default)
+
+- `docs/TDD_905_PROTECT_FILES_ONLY.md`. Tooling only: no behaviour of the lab and no record moves.
+- Stage 892's hold covers only lands over the remade train's files (LAND_PROTECT_ALL=1: every land, as before).
+
 ## 0.904.7 (2026-12-22, Stage 812; a set-down's blow as its momentum)
 
 - `docs/TDD_812_SET_DOWN_MOMENTUM.md` (GAME_SPEC §13.22; T-SOUND-2, R-SOUND-1). No record moves.
