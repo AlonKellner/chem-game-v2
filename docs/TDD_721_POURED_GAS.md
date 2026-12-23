@@ -116,3 +116,23 @@ after; approvals 26, 27), both a reaction's hydrogen leaving its wet beaker by b
 Within their resolution, made again: activity_series, entropy, nernst, the demo's session (the most by 0.171 of one).
 The first form's lists (1 to 20: gravimetric, lechatelier, sulfate, conductivity, ammine, extraction and more) are gone
 with the air kept out of the exchange and option A.
+
+**Its shader's budget** (2026-12-23, merging main after 706 landed): the ground layer adds 24 lines of code and one function to `optics_pixel.glsl` (tools/shader_budget.json: 10154 lines, 445 functions).
+
+**Stage 548's speck test under the narrowed rule** (2026-12-23, the train's gate): `test_crucible_lab.cpp` held a flask
+with 20 g of water to diffusion (its hydrogen left 1.3 times the dry flask's after 10 s). Under the user's narrowed rule
+(item 2 above) hydrogen crosses a wet mouth by buoyancy: after 10 s the dry flask holds 0.005977 g, the wet 0.005582 g
+(a little less: its water's vapour, rising to saturation from 0.00298 to 0.00573 g, pushes gas out), the speck's
+0.0059777 g (the dry one's to 3e-7). Shown to be 721's alone by turning its wet-vessel block off (the wet flask back to
+0.009343 g, the dry one's unchanged to the bit). The test now holds the wet flask's hydrogen to what the dry one's predicts, set before the numbers were read: the mouth
+carries the same volume a second from each, so a share goes as exp(-Q t / V), the dry one's share left raised to
+V_dry / V_wet (351.4 and 331.4 mL of gas), less the gas the water's vapour pushes out as it rises to saturation; held to
+3 % (the drive's reading of the gas without its vapour, some 1 % of the rate). Expected 0.005569 g, found 0.005582 g
+(0.2 %); the wet flask holds less than the dry, as the rule says. The speck's is held to the dry one's within a
+thousandth: its subject (a speck leaves a mouth as none does) kept. A signed stage (721) changed an older stage's (548)
+test: said at its land.
+
+**Alum's record made again from main's** (2026-12-23): the branch carried an alum record older than main's (Stage 670's
+moves not taken), so its pace parts' points no longer fell on its play (two parts ran to the experiment's end, 4.3
+times their record). Main's record taken and made again: 721's own moves listed for the user (land first, approve
+after); its pace parts made again.

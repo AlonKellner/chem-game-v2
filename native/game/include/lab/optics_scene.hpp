@@ -1306,6 +1306,10 @@ std::string check_O43(const OpticsScene &drawn, const OpticsScene &there);
 // holds no liquid lays its liquid's level and vortex (its lie's 15 to 18, 20 and 21) as 0, as no ray reads them, so that
 // they tell no change (its content's tag, the rows it changed on). "" when it holds.
 std::string check_O52(const OpticsScene &scene);
+// O53, what stands before the eye is met (GAME_SPEC §18, Stage 652): of the rays aimed at the middle of a vessel (its upright
+// middle, a point at each of nine heights, 550 nm) where no other but its complex's stands in the way, at least half meet it (seen through
+// what it stands in, where its light is bent: some ray of that height does), by the pass's tracer and the truth's, whatever order the bodies were given in (`asked`: how many vessels had rays to judge). "" when it holds.
+std::string check_O53(const OpticsScene &scene, int *asked = nullptr);
 // O49, a slight move of the rays is taken up once by each tile, in its turn (GAME_SPEC §18, Stage 564): between two scenes
 // in which only liquids' indices moved, each by less than OPTICS_BENT_TURN_PX, every `step`-th pixel of the screen is told
 // of it (path_of's shape) in the frame its tile's turn comes and in no other, none waits again before all have, and no frame

@@ -571,6 +571,15 @@
 			"error": "A weakly stratified column mixes faster than it would (its efficiency would be lower); the layer the stirrer stirs deepens up the column, the top's mixed last"
 		},
 		{
+			"id": "blending_time",
+			"about": "model",
+			"touches": [
+				"phase:liquid"
+			],
+			"text": "Blending (Stage 697): a stirred vessel blends in Grenville and Nienow's time (a baffled tank's turbulent law at H/T about 1, from a book read as Fořt and Jirout quote it), the game's stir bar taken as an impeller of its length; a column's layers relax to their hub's mix, each layer whole; a reading takes its vessel's whole (a probe in one layer is a later stage)",
+			"error": "A stir bar in an unbaffled beaker swirls more than it blends: no measured blend time for one was found, and a real beaker likely blends slower; tall or squat liquids (H/T far from 1) blend in the same law's time; a pour's jet keeps its own law (Stage 51)"
+		},
+		{
 			"id": "one_temperature_per",
 			"about": "model",
 			"touches": [

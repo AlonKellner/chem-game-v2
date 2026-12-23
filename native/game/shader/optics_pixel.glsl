@@ -5093,6 +5093,13 @@ bool branch_take(float share, float whole, float total, float best) {
 	return false;
 }
 
+// (Stage 702) Under the truth's limits (sixteen meetings, four turnings back: the CPU's own, and the truth's,
+// optics_trace.hpp's MEETINGS_MOST and TURNS_MOST) a ray at a limit goes on as it is, the truth's rule (O9). Under fewer
+// (the game's, Stage 465) a ray turned back once too often takes that turn and its next chord, and from there goes on as
+// it came; one out of meetings in the liquid takes its next chord: so a surface's band is not cut off in a stripe of
+// another colour (the meniscus stripe, TDD 649 §5)
+#define TRACE_CUTS (TRACE_TURNS < 4 || TRACE_MOST < 16)
+
 Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, int block, float alpha_glass, float alpha_core, float k_core, float nm, vec4 from_here) {
 	Traced r;
 	vec3 o = from;
@@ -5121,11 +5128,16 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 	int count = pieced ? 0 : int(shape_vec(s).x);
 	int here = from_here.x < -0.5 ? 0 : int(from_here.x + 0.5); // (Stage 133: a branch, in the medium it was turned away in)
 	int turned = 0; // how often it has been turned back
+	bool cut = false; // (Stage 702) turned back once more than allowed (the meniscus stripe, TDD 649 §5)
+	vec3 cut_way = vec3(0.0); // (Stage 702) its way when a turn cut it
 	int bends = 0; // (Stage 460) the chords of its way through a graded liquid
 	float reach = shape_vec(s).y; // how far from its axis the shape reaches
-	for (int m = 0; m < TRACE_MOST + TRACE_BENDS; m++) {
+	for (int m = 0; m < TRACE_MOST + TRACE_BENDS + 1; m++) {
 		if (r.meetings >= TRACE_MOST) {
-			break;
+			if (cut || here != 2 || !TRACE_CUTS) {
+				break;
+			}
+			cut = true; // (Stage 702) cut by the meetings allowed while in the liquid: its next chord is its last
 		}
 		float best = 1.0e30;
 #ifdef OPTICS_WORK_HOOK
@@ -5255,6 +5267,9 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 					u = bend_way(bend, block, crossing.x / bend.reach); // (Stage 460: its way there, not its chord's)
 				}
 				r.meetings = r.meetings + 1;
+				if (cut) {
+					break; // (Stage 702) the chord past the turn it was cut at taken: it ends here, as it is (below)
+				}
 				r.span = vec2(min(r.span.x, trace_level.x * o.x + trace_level.y * o.y), max(r.span.y, trace_level.x * o.x + trace_level.y * o.y));
 				int beyond = inside_medium(block, ray_point(o, u, TRACE_NUDGE));
 				if (beyond == 4) {
@@ -5291,7 +5306,11 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 				if (csin2 >= 1.0) {
 					turned = turned + 1;
 					if (turned > TRACE_TURNS) {
-						break; // turned back once too often: it goes on as it is (below)
+						if (cut || !TRACE_CUTS) {
+							break;
+						}
+						cut = true; // (Stage 702) once too often: the turn is taken and its next chord is its last,
+						cut_way = u; // and from there it goes on as it came (its way when cut)
 					}
 					u = vec3(u.x + 2.0 * ccos_i * cn.x, u.y + 2.0 * ccos_i * cn.y, u.z + 2.0 * ccos_i * cn.z);
 					r.route = r.route * uint(31) + uint(2 * (100 + which) + 1);
@@ -5383,6 +5402,9 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 			u = bend_way(bend, block, best / bend.reach); // (Stage 460: its way there)
 		}
 		r.meetings = r.meetings + 1;
+		if (cut) {
+			break; // (Stage 702) the chord past the turn it was cut at taken: it ends here, as it is (below)
+		}
 		r.span = vec2(min(r.span.x, trace_level.x * o.x + trace_level.y * o.y), max(r.span.y, trace_level.x * o.x + trace_level.y * o.y));
 		// the surface's normal, and which medium is beyond it
 		vec3 n = vec3(2.0 * qa.x * o.x + ql.x, 2.0 * qa.y * o.y + ql.y, 2.0 * qa.z * o.z + ql.z);
@@ -5437,7 +5459,11 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 			// turned back, all of it
 			turned = turned + 1;
 			if (turned > TRACE_TURNS) {
-				break; // once too often: it goes on as it is (below)
+				if (cut || !TRACE_CUTS) {
+					break;
+				}
+				cut = true; // (Stage 702) once too often: the turn is taken and its next chord is its last,
+				cut_way = u; // and from there it goes on as it came (its way when cut)
 			}
 			u = vec3(u.x + 2.0 * cos_i * n.x, u.y + 2.0 * cos_i * n.y, u.z + 2.0 * cos_i * n.z);
 			r.route = r.route * uint(31) + uint(2 * (hit + 1) + 1);
@@ -5471,7 +5497,7 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 		r.route = r.route * uint(31) + uint(2 * (hit + 1));
 	}
 	r.at = o;
-	r.toward = u;
+	r.toward = dot3(cut_way, cut_way) > 0.0 ? cut_way : u; // (Stage 702) a turn cut it: as it came
 	if (r.solid) {
 		// it ended in the sediment: it reaches no wall, and what its surfaces passed is what lights the sediment
 		r.left = false;
@@ -5573,14 +5599,23 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 	}
 	vec4 here = from_here.x < -0.5 ? vec4(0.0) : from_here; // each member's medium where the ray is (0: outside it; Stage 133: a branch's, given)
 	int turned = 0; // how often it has been turned back
+	bool cut = false; // (Stage 702) turned back once more than allowed (the meniscus stripe, TDD 649 §5)
+	vec3 cut_way = vec3(0.0); // (Stage 702) its way when a turn cut it
 	int most = TRACE_MOST * members;
 	int turns = TRACE_TURNS * members;
 	int bends = 0; // (Stage 460) the chords of its way through a graded liquid
 	bool any = false; // it has met a surface
 	bool ended = false;
-	for (int step = 0; step < most + TRACE_BENDS * members; step++) {
-		if (ended || r.meetings >= most) {
+	for (int step = 0; step < most + TRACE_BENDS * members + 1; step++) {
+		if (ended) {
 			break;
+		}
+		if (r.meetings >= most) {
+			bool wet = abs(here.x - 2.0) < 0.5 || abs(here.y - 2.0) < 0.5 || abs(here.z - 2.0) < 0.5 || abs(here.w - 2.0) < 0.5;
+			if (cut || !wet || !TRACE_CUTS) {
+				break;
+			}
+			cut = true; // (Stage 702) cut by the meetings allowed while in the liquid: its next chord is its last
 		}
 #ifdef OPTICS_WORK_HOOK
 		OPTICS_WORK_HOOK(1);
@@ -5782,6 +5817,9 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 					u = frames_way_out(fe, e, bend_way(bend, be, crossing.x / bend.reach)); // (Stage 460: its way there)
 				}
 				r.meetings = r.meetings + 1;
+				if (cut) {
+					break; // (Stage 702) the chord past the turn it was cut at taken: it ends here, as it is (below)
+				}
 				r = member_met(r, e);
 				r.span = vec2(min(r.span.x, trace_level.x * o.x + trace_level.y * o.y), max(r.span.y, trace_level.x * o.x + trace_level.y * o.y));
 				int beyond = inside_medium(be, ray_point(oe, ue, TRACE_NUDGE));
@@ -5821,7 +5859,11 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 				if (csin2 >= 1.0) {
 					turned = turned + 1;
 					if (turned > turns) {
-						break; // turned back once too often: it goes on as it is (below)
+						if (cut || !TRACE_CUTS) {
+							break;
+						}
+						cut = true; // (Stage 702) once too often: the turn is taken and its next chord is its last,
+						cut_way = u; // and from there it goes on as it came (its way when cut)
 					}
 					u = vec3(u.x + 2.0 * ccos_i * cn.x, u.y + 2.0 * ccos_i * cn.y, u.z + 2.0 * ccos_i * cn.z);
 					r = route_mark(r, e, uint(2 * (100 + which) + 1));
@@ -5920,6 +5962,9 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 		}
 		any = true;
 		r.meetings = r.meetings + 1;
+		if (cut) {
+			break; // (Stage 702) the chord past the turn it was cut at taken: it ends here, as it is (below)
+		}
 		r.span = vec2(min(r.span.x, trace_level.x * o.x + trace_level.y * o.y), max(r.span.y, trace_level.x * o.x + trace_level.y * o.y));
 		// the surface's normal (in its member's frame), and which medium is beyond it
 		int at = (hit_m == 0 ? s : int(shape_vec((root + hit_m) * SHAPE_BLOCK).x)) + 1 + hit * SHAPE_PATCH;
@@ -6038,7 +6083,11 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 			// turned back, all of it
 			turned = turned + 1;
 			if (turned > turns) {
-				break; // once too often: it goes on as it is (below)
+				if (cut || !TRACE_CUTS) {
+					break;
+				}
+				cut = true; // (Stage 702) once too often: the turn is taken and its next chord is its last,
+				cut_way = u; // and from there it goes on as it came (its way when cut)
 			}
 			u = vec3(u.x + 2.0 * cos_i * n.x, u.y + 2.0 * cos_i * n.y, u.z + 2.0 * cos_i * n.z);
 			r = route_mark(r, hit_m, uint(2 * (hit + 1) + 1));
@@ -6075,7 +6124,7 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 	}
 	if (!ended) {
 		r.at = o;
-		r.toward = u;
+		r.toward = dot3(cut_way, cut_way) > 0.0 ? cut_way : u; // (Stage 702) a turn cut it: as it came
 	}
 	if (r.solid) {
 		// it ended in the sediment: it reaches no wall, and what its surfaces passed is what lights the sediment
@@ -11678,24 +11727,36 @@ float relay_step(Path q, vec2 p, int frame) {
 	return max(more, 0.0);
 }
 
-// how much of each subpixel of the display's LCD pixel under p a sample `size` across about p covers, over the
-// sample (the display's LCD pixels are its layout pixels; each subpixel a third across, its fill lit)
+// (Stage 782) how much of [0, u] lies within [from, to] of each unit (an LCD pixel's subpixel, or its lit rows)
+float lit_along(float u, float from, float to) {
+	float k = floor(u);
+	return k * (to - from) + clamp(u - k, from, to) - from;
+}
+
+// how much of each subpixel of the display's LCD pixels a sample `size` across about p covers, over the sample (the
+// display's LCD pixels are its layout pixels; each subpixel a third across, its fill lit). (Stage 782) Over every LCD
+// pixel the sample reaches, not that under p alone; and a sample too narrow for the subpixels it stands over to be shown
+// (an LCD pixel under three samples across: its subpixels under one, aliased into stripes of colour) is widened toward
+// the LCD pixel, so that it shows their mean: from six samples across, as it is
 vec3 relay_stripes(int body, vec2 p, float size) {
 	vec4 rect = scene_vec(HEADER_VECS + body * BODY_VECS);
 	int b = relay_block(body);
 	float px = image_vec(b + 1).w;
 	vec4 h3 = image_vec(b + 3);
-	float u0 = (p.x - 0.5 * size - rect.x) / px;
-	float u1 = (p.x + 0.5 * size - rect.x) / px;
-	float v0 = (p.y - 0.5 * size - rect.y) / px;
-	float v1 = (p.y + 0.5 * size - rect.y) / px;
-	float i = floor((p.x - rect.x) / px);
-	float j = floor((p.y - rect.y) / px);
+	// (Stage 782) judged by the screen's pixel (1 here), not the sample: the pass cuts a pixel into halves and quarters at edges, and
+	// a quarter resolving the subpixels its pixel cannot show would alias them again in the pixel's mean
+	float shown = clamp((px - 8.0) / 8.0, 0.0, 1.0); // (the mean under 8 screen pixels an LCD pixel, the subpixels from 16)
+	float w = mix(max(px, size), size, shown);
+	float u0 = (p.x - 0.5 * w - rect.x) / px;
+	float u1 = (p.x + 0.5 * w - rect.x) / px;
+	float v0 = (p.y - 0.5 * w - rect.y) / px;
+	float v1 = (p.y + 0.5 * w - rect.y) / px;
 	float gap = (1.0 - h3.z) / 6.0;
-	float down = max(min(v1, j + 0.5 * (1.0 + h3.w)) - max(v0, j + 0.5 * (1.0 - h3.w)), 0.0);
+	float lo = 0.5 * (1.0 - h3.w), hi = 0.5 * (1.0 + h3.w);
+	float down = lit_along(v1, lo, hi) - lit_along(v0, lo, hi);
 	float area = max((u1 - u0) * (v1 - v0), 1.0e-20);
-	return vec3(max(min(u1, i + 1.0 / 3.0 - gap) - max(u0, i + gap), 0.0), max(min(u1, i + 2.0 / 3.0 - gap) - max(u0, i + 1.0 / 3.0 + gap), 0.0),
-				   max(min(u1, i + 1.0 - gap) - max(u0, i + 2.0 / 3.0 + gap), 0.0)) * (down / area);
+	return vec3(lit_along(u1, gap, 1.0 / 3.0 - gap) - lit_along(u0, gap, 1.0 / 3.0 - gap), lit_along(u1, 1.0 / 3.0 + gap, 2.0 / 3.0 - gap) - lit_along(u0, 1.0 / 3.0 + gap, 2.0 / 3.0 - gap),
+				   lit_along(u1, 2.0 / 3.0 + gap, 1.0 - gap) - lit_along(u0, 2.0 / 3.0 + gap, 1.0 - gap)) * (down / area);
 }
 
 // what the display's primaries are driven to at p: its palette's colour at t (0 to RELAY_PALETTE - 1), or its overlay
