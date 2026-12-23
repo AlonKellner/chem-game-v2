@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 939; lead chloride in strong acid: the search for its constants, parked)
+
+- `docs/TDD_939_LEAD_IN_ACID_PARKED.md`. Documents only: no behaviour of the lab and no record moves.
+
 ## Unreleased (2026-12-22, Stage 827; lead chloride, silver iodate and cream of tartar dissolve and come out as measured)
 
 - `docs/TDD_827_LEAD_CHLORIDE_IODATE_TARTAR.md`. Three sparingly soluble salts and their ions, each by its source: lead chloride with
