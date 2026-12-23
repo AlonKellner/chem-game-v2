@@ -3663,17 +3663,23 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 						if (q <= 0) {
 							continue;
 						}
-						// (Stage 838) a layer's surface gives no more of a brine's liquid than leaves the layer holding the gas at
-						// its vapour as it will then be: the relaxation holds the layer at its activity as the step began, and a
-						// wet salt's film given whole dries it far past that, its entropy fallen (T2: separate's tipped powder)
-						if (e.column && brine) {
+						// (Stage 838) a layer's surface gives no more than leaves the layer holding the gas at its vapour as the
+						// layer will then be, at its own temperature and activity: the relaxation holds it as the step began, and a
+						// layer that gives a sizeable share of its liquid in a step is no longer that (a wet salt's film given whole
+						// dried past its balance, T2: separate's tipped powder; a micromole's film in a pumped jar cooled by its own
+						// evaporation under 0 K, T3: torricelli's). A share under a thousandth moves neither past its resolution
+						if (e.column && (brine || static_cast<double>(q) * 1000.0 > static_cast<double>(on.amount[static_cast<size_t>(solid.index)]))) {
 							const double vapour_now = static_cast<double>(world_.snapshot_cell(gas).amount[x]);
-							const double saturated = saturation_fraction(table, reaction.terms(), kelvin[i], pressure, &world_.meta(gas)) * n_gas / MOL_PER_QUANTUM;
 							const auto holds_at = [&](int64_t given) {
 								CellState trial = on;
 								trial.amount[static_cast<size_t>(solid.index)] -= given;
-								const SpeciesAmount liquid[] = { SpeciesAmount{ solid, Amount{ given } } };
-								trial.energy -= enthalpy_carried(table, liquid, cell_kelvin[i]).quanta;
+								const SpeciesAmount out_gas[] = { SpeciesAmount{ vapour, Amount{ given } } };
+								trial.energy -= enthalpy_carried(table, out_gas, cell_kelvin[i]).quanta;
+								const Thermal t = thermal_state(table, trial, &world_.meta(e.a));
+								if (!t.defined || !(t.temperature > 0.0)) {
+									return false;
+								}
+								const double saturated = saturation_fraction(table, reaction.terms(), t.temperature, pressure, &world_.meta(gas)) * n_gas / MOL_PER_QUANTUM;
 								return vapour_now + static_cast<double>(given) <= saturated * activity(table, trial, solid, &world_.meta(e.a));
 							};
 							if (!holds_at(q)) {
