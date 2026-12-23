@@ -4,10 +4,86 @@
 #include "lab/reasons.hpp"
 #include "state_tables.hpp"
 
+#include <algorithm>
 #include <array>
+#include <cctype>
+#include <map>
+#include <cstdlib>
 #include <cstring>
 
 namespace lab {
+
+// (Stage 822) An invariant's failure kept by name: its catalogue id (the text's own first word: "C2: step 41: ..."), the
+// lab's step and tick, the cell the text names and that cell's name, the vessel, and the readout's message
+namespace {
+const std::map<std::string, std::string> &catalogue_names() {
+	static const std::map<std::string, std::string> names{
+#include "catalogue_names.inc"
+	};
+	return names;
+}
+bool word_in(const std::string &text, const std::string &word) {
+	for (size_t at = text.find(word); at != std::string::npos; at = text.find(word, at + 1)) {
+		const auto part = [](char c) { return std::isalnum(static_cast<unsigned char>(c)) != 0 || c == '_'; };
+		if ((at == 0 || !part(text[at - 1])) && (at + word.size() == text.size() || !part(text[at + word.size()]))) {
+			return true;
+		}
+	}
+	return false;
+}
+} // namespace
+
+void Lab::Impl::keep_failure(const std::string &violation, const std::string &vessel, const std::string &message) {
+	json f{ { "invariant", "" }, { "message", message }, { "violation", violation }, { "step", static_cast<int64_t>(world().step()) - 1 }, // (the step that failed, as the checks count it: the world has taken it)
+		
+		{ "ticks", static_cast<int64_t>(world().ticks()) }, { "from_ticks", step_began }, { "seconds", chem::ticks_seconds(static_cast<int64_t>(world().ticks())) } };
+	if (const size_t colon = violation.find(':'); colon != std::string::npos && colon > 0 && colon <= 8) {
+		f["invariant"] = violation.substr(0, colon);
+		const auto named = catalogue_names().find(f["invariant"].get<std::string>());
+		f["name"] = named != catalogue_names().end() ? named->second : std::string{}; // (GAME_SPEC §18's own words)
+	}
+	json species = json::array(); // the species the text names, by the table's ids
+	for (int32_t s = 0; s < table().species_count(); ++s) {
+		const std::string id(table().species(SpeciesId{ s }).id);
+		if (word_in(violation, id)) {
+			species.push_back(id);
+		}
+	}
+	if (!species.empty()) {
+		f["species"] = std::move(species);
+	}
+	if (const size_t at = violation.find("cell "); at != std::string::npos) {
+		const char *p = violation.c_str() + at + 5;
+		char *end = nullptr;
+		const long c = std::strtol(p, &end, 10);
+		if (end != p && c >= 0 && c < static_cast<long>(world().cell_count())) {
+			f["cell"] = c;
+			f["cell_name"] = world().cell_name(CellId{ static_cast<int32_t>(c) });
+		}
+	}
+	if (!vessel.empty()) {
+		f["vessel"] = vessel;
+	} else if (f.contains("cell")) {
+		const int32_t c = f["cell"].get<int32_t>();
+		for (const Item &x : items) { // the vessel whose cell, or one of whose wall's rings, it is
+			if (x.cell.index == c || std::any_of(x.rings.begin(), x.rings.end(), [&](CellId r) { return r.index == c; })) {
+				f["vessel"] = x.id;
+				break;
+			}
+		}
+	}
+	failure = std::move(f);
+}
+
+bool Lab::Impl::stop(std::string &why, const std::string &violation, const std::string &vessel, bool noticed) {
+	broken = true;
+	why = refuse("invariant_failed", "an invariant failed: {value}", { { "value", vessel.empty() ? violation : vessel + ": " + violation } });
+	if (noticed) {
+		note(Notice::Danger, "", why + ": the lab stopped");
+	}
+	keep_failure(violation, vessel, why);
+	return false;
+}
 
 namespace {
 
@@ -422,7 +498,7 @@ auto Lab::Impl::guided_step(int64_t longest, std::string &why, int64_t &h) -> bo
 			}
 		}
 		double kelvin_now = 0.0;
-		for (int32_t c = 0; c < world().cell_count(); ++c) {
+		for (int32_t c = 0; c < static_cast<long>(world().cell_count()); ++c) {
 			kelvin_now = world().cell_name(CellId{ c }) == probe ? kelvin(CellId{ c }) : kelvin_now;
 		}
 		const double s = seconds_of_ticks(h);
@@ -542,6 +618,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	// (Stage 149) the lab's own passes timed around the core's step, where a host set a clock (Lab::costs)
 	const auto now = [&] { return cost_clock != nullptr ? cost_clock() : 0.0; };
 	const double began = now();
+	step_began = static_cast<int64_t>(world().ticks()); // (Stage 822) where a failure's step began
 	set_circuit(); // (Stage 110) the electrodes and leads as they stand (Stage 139: first, before anything moves)
 	set_heights(); // (Stage 94: where everything stands now)
 	set_fields(); // (Stage 468: a centrifuge's field on each tube it holds, before anything reads it: settling first)
@@ -580,35 +657,23 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 		const Violations violations = check_all(table(), trace, sim->equilibria());
 		checked = now();
 		if (!violations.empty()) {
-			broken = true;
-			why = refuse("invariant_failed", "an invariant failed: {value}", { { "value", violations[0] } });
-			note(Notice::Danger, "", why + ": the lab stopped");
-			return false;
+			return stop(why, violations[0]);
 		}
 		// (Stage 591, GAME_SPEC §18 WP1) each wall's profile held its cells as the step began
 		for (const Item &x : items) {
 			if (const std::string wp1 = x.profile.length() > 0.0 && !x.retired ? walls::check_WP1(x.profile, x.profile_wet_k, x.profile_dry_k) : std::string{}; !wp1.empty()) {
-				broken = true;
-				why = refuse("invariant_failed", "an invariant failed: {value}", { { "value", x.id + ": " + wp1 } });
-				note(Notice::Danger, "", why + ": the lab stopped");
-				return false;
+				return stop(why, wp1, x.id);
 			}
 			// (Stage 591, GAME_SPEC §18 WP3, the maximum principle) and lay between what its glass touches and holds, at
 			// every knot
 			if (const std::string wp3 = x.profile.length() > 0.0 && !x.retired ? walls::check_WP3(x.profile) : std::string{}; !wp3.empty()) {
-				broken = true;
-				why = refuse("invariant_failed", "an invariant failed: {value}", { { "value", x.id + ": " + wp3 } });
-				note(Notice::Danger, "", why + ": the lab stopped");
-				return false;
+				return stop(why, wp3, x.id);
 			}
 		}
 	}
 	// (Stage 591) where on its wall each face took and gave, each on its side; WP2 by side on a checked step
 	if (const std::string wp2 = follow_knots(); !wp2.empty() && check && traceable) {
-		broken = true;
-		why = refuse("invariant_failed", "an invariant failed: {value}", { { "value", wp2 } });
-		note(Notice::Danger, "", why + ": the lab stopped");
-		return false;
+		return stop(why, wp2);
 	}
 	follow_grown(); // (Stage 554) what came out of a liquid in the step, in the pores of what lies there
 	follow_coats(); // (Stage 264) what ran over a brim in the step, on its wall

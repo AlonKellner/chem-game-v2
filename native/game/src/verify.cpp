@@ -1513,6 +1513,17 @@ bool verify(std::string_view catalogue_json, const std::function<std::optional<s
 	const std::function<std::optional<std::string>(const std::string &)> &every = read;
 	std::function<std::optional<std::string>(const std::string &)> read_own = read;
 	std::string own_json;
+	// (Stage 865) a bench to open the screen on: the first of the entries played, or, where none of them has one (a scene
+	// of the optics alone: prism, tubes), the whole catalogue's first
+	const auto first_bench = [&read](const json &entries) -> std::optional<std::string> {
+		for (const json &e : entries) {
+			if (e.is_object() && e.contains("bench") && !e.at("bench").is_null()) {
+				return file_of(e, "bench", read);
+			}
+		}
+		return std::nullopt;
+	};
+	const json whole = catalogue.at("experiments");
 	if (!ids.empty()) {
 		json own = json::array();
 		for (const json &e : catalogue.at("experiments")) {
@@ -1530,13 +1541,8 @@ bool verify(std::string_view catalogue_json, const std::function<std::optional<s
 	const std::string_view opened = ids.empty() ? catalogue_json : std::string_view(own_json);
 	const json &list = catalogue.at("experiments");
 	// the catalogue opened whole, as a screen opens it (its own checks: each entry's files opened)
-	std::optional<std::string> first;
-	for (const json &e : list) {
-		if (e.is_object() && e.contains("bench") && !e.at("bench").is_null()) {
-			first = file_of(e, "bench", read);
-			break;
-		}
-	}
+	const bool any = std::any_of(list.begin(), list.end(), [](const json &e) { return e.is_object() && e.contains("bench") && !e.at("bench").is_null(); });
+	const std::optional<std::string> first = first_bench(any ? list : whole);
 	if (!first) {
 		why = "the catalogue names no bench that can be read";
 		return false;

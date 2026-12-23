@@ -349,6 +349,7 @@ header. The clauses stage by stage follow, a section a layer.
   `optics_point`, one ray's light at a point, and `check_O18`, the view a similarity);
   `OpticsBody::layer`: what is held stands a gap nearer the eye, in one world of the screen's pixels;
   Stage 96: a tube's section is a body (`OpticsTube`, `OpticsBody::tubing` with its stretch; `OpticsScene::sections`), its shape with its pieces and its slugs in the shapes' buffer, its tags by its path and its slugs, its footprints the tracing passes' rectangles and the grid's squares; a bridge, a member of every layer it goes through and met by a ray once (`OpticsBody::layer_to`; GAME_SPEC §12.3, Tubing layers);
+  Stage 740 (a screen square's bodies, `docs/TDD_740_SQUARE_SLOTS.md`): `optics_scene.hpp`'s `GRID_SLOTS` 31 in `GRID_VECS` 8 (the shader's alike); past them the furthest still goes.
   Stage 96: a tube's slug its own liquid's colour (`OpticsTube::Slug::layer`: a band of the body along the path, read by `tube_along` in the per-pixel source); a torus met by a ray along its axis solved from where the ray is level with its tube's circle;
   Stage 127 (A vessel's liquids, each its own medium): `LayerView::apart` (`lab.hpp`: a layer meets the liquid under it at a boundary); the scene's strata in the shapes' head (`SHAPE_BLOCK` 12: `STRATA_LIE`, `STRATA_SETS`), each one's index and k in its lowest band's set, in the body's tags; the per-pixel source's `liquid_media` and `inside_between`; `check` O32 in `test_reflection.cpp`;
   Stage 98: `tubing.hpp`: how flexible tubing hangs (`hanging`); the lab's hose between two syringes (`lab_tubing.cpp`: `lay_hose`, `take_hose`, `follow_hoses`), a tubing's bore a choice (`glass::tubing_of`), the screen's 12 mm (`ui_tubing.cpp`);
@@ -449,6 +450,7 @@ header. The clauses stage by stage follow, a section a layer.
   Stage 653 (a wall's profile for less, `docs/TDD_653_WALL_PROFILE_COST.md`): `wall_profile.hpp`'s `Profile::fitted_range` (the cells' own profile's lowest and highest, exact: each piece's ends and its one turn; WP3's bound decided by it).
   Stage 663 (a wall's junctions continuous, `docs/TDD_663_WALL_JUNCTIONS.md`): `wall_profile.hpp`'s `Profile::admittance_w_k` (the glass's own `K A m` at a junction, each side's); the lab's junction conductance the least squares of the steady ratio and it (`lab_vessels.cpp`).
   Stage 768 (a boil-over, `docs/TDD_768_BOILING_OVER.md`): `bubbles.hpp`'s `Bubbles::vapour_m3_s`, `vapour_share` (Zuber and Findlay's drift flux), `drift`, `steam_per_joule`; `src/lab_boilover.cpp` (new: `Lab::Impl::swell_walk`, `swell_liquids` at a step's end, `set_swells` before `set_brims`; `floor_now` from `bubbles_into`); the kernel's `CellMeta::swell`, `World::set_swell`, the overflow, V1, V2 and L1 less it; `ItemView::swell_ml`, the liquid drawn swollen.
+  Stage 867 (a boil-over's warning for less, `docs/TDD_867_BOILOVER_PACE.md`): `Lab::Impl::floor_heat_w` (`floor_now`'s heat, taken out), `walls_heat_in`, `heat_in`, `warn_boil_over` (`lab_boilover.cpp`): a cool vessel's warning read without its floor.
   Stage 670 (outside dew dries, `docs/TDD_670_OUTSIDE_DEW_DRIES.md`): `Simulation::deposit_on_walls` (`sim.cpp`): a face read at its knots gives back by what lies at them, not by its ring's wet face.
   Stage 680 (the walls' pace, `docs/TDD_680_WALL_PROFILE_PACE.md`): `wall_profile.cpp`'s `Profile::each_part` (the parts every sum over a wall is read by) and each solved piece's waves kept in it; `glassware.cpp`'s `radius_kept` (a kept vessel's radii, a slot a height on each thread).
   Stage 437 (a vessel resting on another's mouth, `docs/TDD_437_RESTING_FLASK.md`): `glassware.hpp`'s `rests_at` (how deep a vessel sinks in a mouth), `rest_gap` (`data/glassware.json` `rest_gap_mm`); `lab_impl.hpp`'s `rests_on`, `rest_depth` (`attach`'s rest path, `detach`; `set_heights`; `set_facings` a resting vessel's rings under the rim facing the other's column; `set_exchanges` the mouth through the gap as a bore); `ui_impl.hpp`'s `could_rest`, `rests` (the panel's "on its mouth"; drawn sunk); `data/benches/cold_flask.json` (the experiment "cold_flask").
@@ -896,6 +898,9 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 652, `docs/TDD_652_ONE_LAYER_IN.md`) `ui_impl.hpp`: `over_its_mouth` (one going down into what it stands in, its foot still over that one's mouth: the hand's, not yet in it; `lands_in_hand` and the link to what it stands in, `within`, read it: its glass and its parts on one layer). `native/hosts/headless/smooth.cpp`: `--shots-from K`. `optics_scene.cpp`: a complex's bodies together in the scene, at the earliest given of it. `optics_scene.hpp`: `check_O53` (GAME_SPEC §18).
 - (Stage 793, `docs/TDD_793_PRESSED_IN_PLACE.md`, GAME_SPEC §13) `ui_compose.cpp`: `drag_stands` takes a pressed item standing "in" a vessel too (kept in its place in the order until the hand has it).
 - (Stage 695, `docs/TDD_695_WALKED_LEFT_TO_ITSELF.md`) `verify.hpp`: `Pupil::watching_tutorial(title, seconds)`, a bench with no tutorial left to itself as a person watches it (one step: the clock sped to 60x, then SECONDS of the lab's waited).
+- (Stage 822, `docs/TDD_822_FAILURE_NAMED.md`) `lab.hpp`: `Lab::failure`; `lab_impl.hpp`: `failure`, `step_began`, `stop`,
+  `keep_failure`; `catalogue_names.inc` (GAME_SPEC §18's ids and names, made as the lab builds by `tools/catalogue_names.py`); `journal.hpp`:
+  `Replay::run_to`; `ui_impl.hpp`: `resume_json` (`failure` with `journal` and `before`). Test: `test_failure_named.cpp`.
 
 ## `native/capi/`
 
@@ -935,6 +940,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 578) `cg_optics`: `carry_count`, `carry_from`, `carry_box` (the scene's carries, for a host's carry pass). `cg_ui_tear`, `cg_ui_tear_report`: a host's own frames of a play held to the truth, mark by mark (O50).
 - (Stage 583) `cg_ui_tear`: `LAB_TEAR_FRAMES=1`, a line for each frame judged.
 - (Stage 621) `cg_ui_tear`: a frame is held to `Ui::optics_now`; an unmarked frame ends no mark; the tear's room is `Ui::view_room`.
+- (Stage 822, `docs/TDD_822_FAILURE_NAMED.md`) `cg_ui_failure`: what stopped the screen's lab, as JSON ("" while it runs).
 
 ## `native/hosts/headless/`
 
@@ -1069,6 +1075,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 583) `optics_compute.cpp`: the carry pass marks a pixel whose carried picture is not its place's (`CARRIED_APART`); the lean pass's turns of their own for those over another body (the totals' last pair, the count kept in the exposure's pass; `LAB_URGENT_TURNS=0` off); `LAB_MOVED_A_FRAME`, a study's budget of retraces a frame. The resample pass's mode 4, the fill (`OpticsCompute::fill`, after a frame's tracing, before the meter): a waiting pixel of the class takes its nearest traced neighbour's picture; `LAB_URGENT_TURNS` (1 tiles, 2 interleaved), `LAB_URGENT_FILL=0`, `LAB_URGENT_ALL=1`.
 - (Stage 621) `optics_compute.cpp`: the resample pass's mode 0 past the anchor: `whole_shown` where it shows a body (`whole_bare`), else `room_at` (the room's table at 1x, `params.listed`), never a flat patch; `wall_seen` gone; `LAB_RESAMPLE_TINT=1` tints the fill (a study's knob). `chem_lab.cpp`: `LAB_TEAR` gives the moving frames to `cg_ui_tear` too.
 - (Stage 622) `optics_compute.cpp`: `LAB_SECOND_RATIO=N` written as `OPTICS_SECOND_RATIO_ASKED` (1: every second colour read, for timing).
+- (Stage 822, `docs/TDD_822_FAILURE_NAMED.md`) `chem_lab.cpp`: `log_failure` (`cg_ui_failure` once to Godot's log).
 
 ## `engines/godot/`
 
@@ -1103,6 +1110,7 @@ header. The clauses stage by stage follow, a section a layer.
   Stage 282: `benches/boiling_point.json` and `tutorials/boiling_point.json` (the experiment `boiling_point`: two burners in a bench's supplies), `bench/verify/boiling_point.jsonl`; `benches/sulfate.json` and `tutorials/sulfate.json` (the experiment `sulfate`), `bench/verify/sulfate.jsonl`.
   Stage 727 (`docs/TDD_727_SAND.md`): `species.json`'s `quartz` (sand: SiO2, its form `quartz`, beside `glass`), its rows in `optics/media.json`, `grains.json`, `sources.json`, `simplifications.json` (`sand_inert`); `native/tests/game/test_sand.cpp`.
   Stage 673: `benches/nernst.json`, `benches/entropy.json` and their `tutorials/` (the experiments `nernst` and `entropy`), their `bench/verify/` and `bench/smooth/` records; `native/tests/game/test_first_year.cpp`, the first-year track's experiments.
+  Stage 759: `benches/henry.json` and `tutorials/henry.json` (the experiment `henry`), its `bench/verify/` and `bench/smooth/` records.
   Stage 742: `benches/job.json` and `tutorials/job.json` (the experiment `job`, Job's method), its `bench/verify/` and `bench/smooth/` records.
   Stage 719: `benches/glassware.json` and `tutorials/glassware.json` (the experiment `glassware`, first-year experiment 1), its `bench/verify/` and `bench/smooth/` records.
   Stage 689 (`docs/TDD_689_IN_THE_WAY.md`): `ui_impl.hpp`'s `InTheWay`, `in_the_way`, `may_clear`, `clears`, `keep_refusal`, `frees` (`ui_menu.cpp`), called by `act` (`ui_controls.cpp`), `allowed_click`, `guided_drop` and a pour's end (`ui.cpp`); `ui_kinds.hpp`'s `takes_on`; `hosts/headless/skips.cpp` (`chem_tool skips`; ctest `chem_tool_skips`); `native/tests/game/test_in_the_way.cpp`.
@@ -1441,6 +1449,8 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 737, `docs/TDD_737_PROVISIONAL.md`) `tools/inbox.py`: `decide(..., provisional)`, `NEVER_PROVISIONAL`; `wait` returns on a provisional escalation; `not_signed` takes it.
 - (Stage 864, `docs/TDD_864_SIGNOFF_BY_THE_TOOL.md`) `tools/inbox.py`: `wait(..., commit)`, `commit_signoff`, `signoff_subject`; `tools/land.py`'s `signed_off` looks the user's request up too.
 - (Stage 868, `docs/TDD_868_ONE_ALARM_A_CAUSE.md`) `tools/main_holds.py`: `causes_of`, `ask_why`, `ledger_entry`; `holds.json`'s `asked`.
+- (Stage 878, `docs/TDD_878_RECORDS_ASKED_BY_NAME.md`) `tools/records_fan.py`: `ids_asked`.
+- (Stage 876, `docs/TDD_876_CURRENT_WITH_NOTHING_TO_BUILD.md`) `tools/gpu_snapshot.py`: `mark_built` (`make native` runs it); `tools/main_holds.py`: `refused`.
 - (Stage 736, `docs/TDD_736_IDLE_LANE_BOARDS.md`) `tools/train.py` `boarding(..., idle)`, `boarded(..., idle)`: a free lane boards the oldest held branch alone.
 - (Stage 743, `docs/TDD_743_PARALLEL_LANES.md`) `tools/train.py`: `KINDS`, `LANES` (+ game-2, tools-2), `kind_of`, `lane_suffix`, `claim`/`unclaim`/`CLAIMED`; second lanes beside their first's train, one branch each.
 - (Stage 746, `docs/TDD_746_GAME_CARRY.md`) `tools/train.py`: `soft_file`, `game_reached`, `GAME_CARRY`; `carried_over` for game trains by the impact map.

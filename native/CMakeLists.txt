@@ -380,7 +380,18 @@ add_custom_command(
     COMMENT "The per-pixel source's per-thread globals, as an invocation begins with them"
     VERBATIM)
 file(GLOB CHEM_LAB_SOURCES CONFIGURE_DEPENDS game/src/*.cpp)
-add_library(chem_lab STATIC ${CHEM_LAB_SOURCES} "${CHEM_GLASSWARE_BUILT}" "${CHEM_FLAME_FIELD_BUILT}" "${CHEM_RENDERER_KEY}" "${CHEM_OPTICS_GLOBALS}")
+# (Stage 822) GAME_SPEC §18's ids and names, as the lab names a failure by them: made from GAME_SPEC.md as it builds
+# (written only when they change: the version line's every land rebuilds nothing), so no stage that adds an invariant
+# leaves another's copy behind
+find_package(Python3 COMPONENTS Interpreter REQUIRED)
+set(CHEM_CATALOGUE_NAMES "${CHEM_GEN_DIR}/lab_include/catalogue_names.inc")
+add_custom_command(
+    OUTPUT "${CHEM_CATALOGUE_NAMES}"
+    COMMAND Python3::Interpreter -I "${CMAKE_SOURCE_DIR}/../tools/catalogue_names.py" --out "${CHEM_CATALOGUE_NAMES}"
+    DEPENDS "${CMAKE_SOURCE_DIR}/../GAME_SPEC.md" "${CMAKE_SOURCE_DIR}/../tools/catalogue_names.py"
+    COMMENT "GAME_SPEC §18's names"
+    VERBATIM)
+add_library(chem_lab STATIC ${CHEM_LAB_SOURCES} "${CHEM_GLASSWARE_BUILT}" "${CHEM_FLAME_FIELD_BUILT}" "${CHEM_RENDERER_KEY}" "${CHEM_OPTICS_GLOBALS}" "${CHEM_CATALOGUE_NAMES}")
 target_include_directories(chem_lab PUBLIC game/include "${CHEM_GEN_DIR}/lab_include")
 # (Stage 247, `make pass-cpu-profile`) the per-pixel source's functions kept as functions in the single-precision
 # build: only what is marked inline is put in line (the arithmetic's own small helpers are; the source's functions
@@ -1166,6 +1177,8 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME docs_only_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/docs_only.py --self-test)
     # (Stage 599) tools/inbox.py: sign-off requests, their verdicts, the user's kept
     add_test(NAME inbox_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/inbox.py --self-test)
+    # (Stage 822) GAME_SPEC §18's ids and names, as the lab names a failure by them (made as it builds)
+    add_test(NAME catalogue_names_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/catalogue_names.py --self-test)
     add_test(NAME said_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/said.py --self-test)
     # (Stage 629) tools/status.py: each session's one line, every one shown with its branch's train and open requests
     add_test(NAME status_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/status.py --self-test)

@@ -151,6 +151,10 @@ int main(void) {
 		fprintf(stderr, "the screen did not open: %s\n", cg_last_error());
 		return 1;
 	}
+	if (cg_ui_failure(ui)[0] != '\0' || cg_ui_failure(NULL)[0] != '\0') {
+		fprintf(stderr, "a lab that runs names a failure: %s\n", cg_ui_failure(ui)); /* (Stage 822) */
+		return 1;
+	}
 	{
 		/* Stage 290: opened fitted to the cup; its "whole" pressed, as a hand does: the screen this test reads, at 1x */
 		float wx = 0.0f, wy = 0.0f;
@@ -281,7 +285,7 @@ int main(void) {
 		fprintf(stderr, "the draw list is not in two parts around the optical pass\n");
 		return 1;
 	}
-	if (cg_ui_optics(ui, &optics) != CG_OK || optics.vec_count != 12 + 8 * 6 /* (Stage 706: a source its tint) */ + 256 * 12 + 48 * 27 * 4 + 3 + 2 * 256 / 4 /* (Stage 518: what moved) */ + 48 * 27 / 2 /* (Stage 550: the squares) */ + 2 * 256 / 4 /* (Stage 553: what lies in them moved) */ + 3 * 256 / 4 /* (Stage 564: what waits of a slight move) */ + 1 + 16 /* (Stage 578: the carries) */ || optics.table[0] < 1.0f || optics.revision == 0 || optics.row_count < 1 * 11 * (401 + 301) || optics.row_count % (11 * (401 + 301)) != 0 || /* (Stage 316: 12 vecs a body; Stage 382: 11 rows a set) */
+	if (cg_ui_optics(ui, &optics) != CG_OK || optics.vec_count != 12 + 8 * 6 /* (Stage 706: a source its tint) */ + 256 * 12 + 48 * 27 * 8 /* (Stage 740: 31 bodies a square) */ + 3 + 2 * 256 / 4 /* (Stage 518: what moved) */ + 48 * 27 / 2 /* (Stage 550: the squares) */ + 2 * 256 / 4 /* (Stage 553: what lies in them moved) */ + 3 * 256 / 4 /* (Stage 564: what waits of a slight move) */ + 1 + 16 /* (Stage 578: the carries) */ || optics.table[0] < 1.0f || optics.revision == 0 || optics.row_count < 1 * 11 * (401 + 301) || optics.row_count % (11 * (401 + 301)) != 0 || /* (Stage 316: 12 vecs a body; Stage 382: 11 rows a set) */
 			optics.line_count != 256 || optics.light_count != 2 * (4097 + 401) || optics.rows == NULL || optics.lights == NULL || optics.lights[4 * 4096 + 2] < 0.99f || optics.phase < 0.0f || optics.phase >= 64.0f || /* (Stage 233: the phase) */
 			optics.carry_count != 0) { /* (Stage 578: nothing moved: no carry) */
 		/* (Stage 246) the cup first; after it, the cabinet's parts' boxes as bodies (each with its spectra's rows) until

@@ -399,7 +399,7 @@ auto Ui::Impl::debug_press(float x, float y) -> bool {
 		if (k == 0) {
 			step_once();
 		} else if (k == 1) {
-			exported = json{ { "format", "chem-resume/1" }, { "save", lab->save() }, { "screen", screen_work() } }.dump(); // (Stage 196)
+			exported = resume_json().dump(); // (Stage 196; Stage 822: with what stopped the lab, where it stopped)
 			message = "exported: the host keeps the lab's save and the screen's work (chem-resume/1)";
 		} else if (k == 2) {
 			debug_from = std::max(0, debug_from - 12);
