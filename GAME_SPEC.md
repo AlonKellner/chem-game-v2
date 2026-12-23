@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.877.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.877.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -8340,6 +8340,11 @@ stand on.
     the middle mixture made by the pupil from 5 mL of each stock. The absorbance rises to 0.595 at x = 0.5 and falls
     back alike. Its report: where the two arms' lines cross (0.497 against a half), where the top is, and the formula
     (1 : 1); the top rounded because the complex is weak (K about 146).
+  - `henry`, *Henry's law: CO₂ in water against pressure* (Stage 759): two capped 100 mL gas syringes at 20 °C, each
+    with 20 g of water, one under some 60 mL of carbon dioxide, one under air; each pushed in and locked twice, its
+    pressure and plunger read. Less water's vapour (2.34 kPa), the air's P V stands; the CO₂'s falls (828 kPa mL) as
+    it dissolves (0.340 mmol). Its report: both falls, the CO₂ dissolved and Henry's constant from the readings (0.0385
+    mol/(kg bar); the engine's 0.0391, Sander's compilation 0.0379).
   - Stage 101's, the room's pressure (`docs/TDD_101_PRESSURE_AROUND.md`):
     - `mountain` ("Boiling up a mountain"): a laboratory about 3 km up, its room at 70 kPa: a beaker of water at full
       flame boils at 90 °C and stays there. Its report: the boiling temperature, and where the same water boils by
