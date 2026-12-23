@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-23, Stage 1088; main's counted paces are kept at once)
-
-- `docs/TDD_1088_PACES_KEPT_AT_ONCE.md`. Tooling only: no behaviour of the lab and no record moves.
-- After a land that moves the game, main's own costs are kept as soon as they are counted, not after the pictures' holds:
-  a branch is let through sooner where only main is dear (Stage 1074).
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -27,6 +21,12 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.1088.0 (2026-12-23, Stage 1088; main's counted paces are kept at once)
+
+- `docs/TDD_1088_PACES_KEPT_AT_ONCE.md`. Tooling only: no behaviour of the lab and no record moves.
+- After a land that moves the game, main's own costs are kept as soon as they are counted, not after the pictures' holds:
+  a branch is let through sooner where only main is dear (Stage 1074).
 
 ## 0.1082.9 (2026-12-23, Stage 939; lead chloride in strong acid: the search for its constants, parked)
 
