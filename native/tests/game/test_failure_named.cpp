@@ -48,6 +48,9 @@ std::string corrupted(const std::string &how, std::string &why) {
 }
 } // namespace
 
+// (Stage 962) it needs the lab's checks: under the sanitizers (LAB_CHECK=0 for every other case) the corrupted lab ran on
+// unchecked and the case failed at its REQUIRE (main's ASan run 51267091807)
+// ctest: checks
 TEST_CASE("failure named: a lab stopped on an invariant names it, and the screen's export holds it with its journal's last records and the lab as the failing step began, which loads and fails on its next step; the journal replays to the same failure (Stage 822)") {
 	std::string why;
 	// a corrupted state: the flask's energy taken below absolute zero (T3), placed on a screen that records
