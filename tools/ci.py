@@ -2151,6 +2151,9 @@ def self_test_391_shares():
 def self_test_903():
     """(Stage 903) A branch's commit gate starts from the game's newest trains too, a tooling lane's never; a state not
     kept is passed over; no other level's gate does."""
+    import contextlib
+    import io
+    import tempfile
     at = {"land/train": [(1, "01"), (4, "04")], "land/train2": [(3, "03")], "land/train-2": [(2, "02"), (5, "05"), (6, "06")]}
     asked = []
 
