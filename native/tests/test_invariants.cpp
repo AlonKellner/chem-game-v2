@@ -622,7 +622,8 @@ TEST_CASE("invariants: P1 takes a direction with no more left than its slack as 
 		t.after.cells[0].amount[sulfate] += 3000 * slack;
 		const auto water = static_cast<size_t>(table.find("water").index);
 		t.after.cells[0].amount[water] += t.after.cells[0].amount[water] / 100;
-		REQUIRE(ionic_strength(table, t.after.cells[0]) < MOST_IONIC_STRENGTH);
+		// (Stage 944) no range now: past I 20 every reaction is asked of the film, so where it stands no longer matters
+		MESSAGE("its ionic strength: " << ionic_strength(table, t.after.cells[0]));
 		const Violations v = check_P1(table, t, equilibria);
 		CHECK(has(v, "P1"));
 		CHECK(std::any_of(v.begin(), v.end(), [](const std::string &m) { return m.find("aluminium_hydroxide_dissolution") != std::string::npos; }));
