@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 1010; a train's tip moved by its records is pushed at once, starting from the early run's passes)
+
+- `docs/TDD_1010_MOVED_TIP_AT_ONCE.md`. Tooling only: no behaviour of the lab and no record moves.
+- A game train's tip that its records moved is pushed at once to land/train-moved*, beside its early run. Its plan
+  starts from what that run's shards have finished (`ci.py early-results`), with no 20-25 minute wait for its end.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
