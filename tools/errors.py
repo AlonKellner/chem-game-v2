@@ -77,6 +77,7 @@ CONDUCTOR_S = 15 * MIN
 ALARM_OPEN_S = 30 * MIN
 REFUSED_MOST = 100
 LOCAL_HUNG_S = 30 * MIN
+REPOSITORY = "chem-game-v2"  # (Stage 885) the main checkout's folder
 DISK_LOW_GB = 50             # (Stage 874; the inbox, 2026-12-23: 2.4 GB of 927 were left, seen by chance)
 SOURCE_S = 30 * MIN
 ANSWER_S = 30 * MIN          # told and no answer: to the Inbox
@@ -129,6 +130,8 @@ def branch_of(ref):
 def session_named(word, names):
 	"""The live session WORD (a claim's or a status line's who: flow-apart, mishap-3, dev-cycle) names, or ""."""
 	w = (word or "").lower()
+	if w == REPOSITORY:  # (Stage 885) a claim made in the main checkout is signed by its folder: no session's name
+		return ""
 	head = re.split(r"[-_ ]", w)[0]
 	for cand in (RENAMED.get(w), RENAMED.get(head), w, head):
 		for n in names:
@@ -708,10 +711,11 @@ def self_test():
 	fires("session_stuck", of_machine({}, [], [("Wall", "idle 40 min")], now))
 
 	# whose: the status line first, then the claim, its worktree's name read as its session's
-	names = ["Flow", "Wall", "Dev", "Mishap"]
+	names = ["Flow", "Wall", "Dev", "Mishap", "Chem"]  # (Stage 885) Chem: the repository's folder is not that session
 	who = lambda b, claims=(), lines=(): owner_of(b, claims, lines, names)
 	assert who("stage-7", [{"n": 7, "who": "flow-apart"}]) == "Flow" and who("stage-7", [{"n": 7, "who": "mishap-3"}]) == "Mishap"
 	assert who("stage-7", [{"n": 7, "who": "chem-game-v2"}], [{"branch": "stage-7", "who": "dev-cycle", "at": 1}]) == "Dev"
+	assert who("stage-7", [{"n": 7, "who": "chem-2"}]) == "Chem"
 	assert who("stage-7", [{"n": 7, "who": "chem-game-v2"}]) == "?" and branch_of("land/train") == ""
 
 	# one cause, one line

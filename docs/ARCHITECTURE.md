@@ -1451,6 +1451,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 864, `docs/TDD_864_SIGNOFF_BY_THE_TOOL.md`) `tools/inbox.py`: `wait(..., commit)`, `commit_signoff`, `signoff_subject`; `tools/land.py`'s `signed_off` looks the user's request up too.
 - (Stage 868, `docs/TDD_868_ONE_ALARM_A_CAUSE.md`) `tools/main_holds.py`: `causes_of`, `ask_why`, `ledger_entry`; `holds.json`'s `asked`.
 - (Stage 878, `docs/TDD_878_RECORDS_ASKED_BY_NAME.md`) `tools/records_fan.py`: `ids_asked`.
+- (Stage 885, `docs/TDD_885_CLAIM_BY_FOLDER.md`) `tools/errors.py`: `session_named` (`REPOSITORY`).
 - (Stage 876, `docs/TDD_876_CURRENT_WITH_NOTHING_TO_BUILD.md`) `tools/gpu_snapshot.py`: `mark_built` (`make native` runs it); `tools/main_holds.py`: `refused`.
 - (Stage 736, `docs/TDD_736_IDLE_LANE_BOARDS.md`) `tools/train.py` `boarding(..., idle)`, `boarded(..., idle)`: a free lane boards the oldest held branch alone.
 - (Stage 743, `docs/TDD_743_PARALLEL_LANES.md`) `tools/train.py`: `KINDS`, `LANES` (+ game-2, tools-2), `kind_of`, `lane_suffix`, `claim`/`unclaim`/`CLAIMED`; second lanes beside their first's train, one branch each.
