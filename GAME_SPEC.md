@@ -1606,7 +1606,9 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   what it reads has moved on it. A convection's coefficient goes as dT^1/4, so 0.01 K at 10 K is 0.025 % of it. What
   the walls pass stays a function of the state alone: a lab saved and loaded sets what it would have (D2).
 - **The wall** (Stage 591; `lab/wall_profile.hpp`, `docs/TDD_591_WALL_PROFILES.md`; the user, 2026-12-19: "we
-  should prefer single ring profiles or dual ring gradient"). The rings above are three cells: the floor, the **wet
+  should prefer single ring profiles or dual ring gradient"). The rings above are three cells: the floor (Stage 924:
+  its glass up to where its inside stops facing up, the inside's slope dr/dy under 1: a flat floor's with its corner's
+  round, a round bottom's whole bowl, its inside and outside along their slope; the flame's heat and its boiling on it), the **wet
   wall** from it up to the level of what it holds against the wall (its liquid's; a dry bed's bulk top, Stage 589's:
   the glass beside a bed touches the bed, over it the gas; a syringe holding nothing condensed: its gas's, to its
   plunger's face), and the **dry wall** from there to the brim. The glass's

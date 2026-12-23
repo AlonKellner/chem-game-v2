@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 924; a round bottom's floor over its boiling water)
+
+- `docs/TDD_924_ROUND_FLOORS.md`. A fix forward of Stage 591's wall, found by Stage 839's merge with Stage 714: a
+  vessel's floor ring is its glass up to where its inside stops facing up (a round bottom's bowl; a flat floor's corner),
+  its faces along their slope, its wall's rings, knots and profile from there (`walls::foot`). A round flask of boiling
+  water on a burner no longer holds its floor at 700-1000 C and cracks when its flame goes out; beakers' and conical
+  flasks' floors stand cooler, unwarned. A glass face's heat read over its mean face (Stage 714's strain); a boil-over
+  warned before its bubbles reach its surface. **A test tube is not mended**: its flame is all on its bowl (the next
+  stage). Records moved: listed in the TDD.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
