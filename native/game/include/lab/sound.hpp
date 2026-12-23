@@ -54,6 +54,7 @@ struct Data {
 	// blow Stage 745 was heard by): another's is as its momentum, its mass (its wall and what is in it) over that, set
 	// down as fast
 	double set_down_g = 100.0;
+	double set_down_cm = 1.0; // (Stage 956) the fall it was set down from (Stage 745's "about 1 cm"): its speed
 	// (Stage 832) a blow rings each mode by its swing where it lands over its modal mass, as the modal mass of
 	// modes_kind's (of modes_ml) lowest mode of modes_n, whose ring Stage 745 was heard by; set down level, the foot's
 	// whole ring at once, only its axisymmetric modes (n 0); as it leans by tilt_rad, one point of it first, the rest
@@ -145,7 +146,15 @@ struct Source {
 	// wide open would roar as loud at), its air's opening (0 to 1), its roar's peak and
 	// its flicker (Hz), its gas (mol/s), and struck back its barrel's quarter wave (Hz; 0: on its mouth)
 	double flame_w = 0.0, flame_air = 0.0, roar_hz = 0.0, flicker_hz = 0.0, gas_mol_s = 0.0, barrel_hz = 0.0;
+	// (Stage 956) a solid's grains landing in it: a second on its glass (each a blow at the listener, Pa s, on its modes by
+	// `grain_weight`), and into its liquid (mL/s, at m/s, of kg/m3: their splash)
+	double grains_per_s = 0.0, grain_pa_s = 0.0;
+	std::array<double, 6> grain_weight{};
+	double grains_ml_s = 0.0, grains_m_s = 0.0, grains_kg_m3 = 0.0;
 };
+
+// (Stage 956) a grain's blow on glass at the listener (Pa s): a set-down's (strike_pa_s) as its momentum over the set-down's
+double grain_pa_s(double grain_g, double m_s);
 
 // (Stage 769) the roar's pressure at the listener, Pa (root mean square), of a flame releasing `w` with its air open `air`
 double roar_pa(double w, double air);
@@ -241,6 +250,7 @@ private:
 		std::string id;
 		Source now, to; // what it sounds by, and the frame's
 		double steam_due = 0.0, gas_due = 0.0, jet_due = 0.0, drop_due = 1.0; // time left to the next of each
+		double grain_due = 1.0; // (Stage 956) its grains' (few a sample)
 		bool gone = false, used = true;
 		int voices = 0;
 		double sum = 0.0, left = 0.0, right = 0.0; // a sample's sum; its pan's gains

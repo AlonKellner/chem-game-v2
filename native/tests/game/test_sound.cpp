@@ -819,3 +819,47 @@ TEST_CASE("sound: glass that cracks is heard: a click and its wall struck where 
 	CHECK(rises >= 2);        // (its ticks)
 	CHECK(whole_most == 0.0); // (the same pour into glass that holds: nothing)
 }
+
+TEST_CASE("sound: a heap tipped out is heard as it lands: its grains rattling an empty beaker's glass, or splashing into its water; silent while it falls and after (Stage 956)") {
+	const auto tipped = [](const char *into) {
+		std::string why;
+		auto ui = lab::Ui::open(std::string(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+			{"id": "jar", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [3, 9], "contents": {"malachite": {"g": 2, "particles": 1000000}}},
+			{"id": "into", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [14, 7], "contents": )") + into + "}]}", why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		std::vector<float> out(2 * 800);
+		for (int k = 0; k < 30; ++k) {
+			ui->frame(1.0 / 60.0);
+			ui->sound(out.data(), 800, RATE);
+		}
+		const double before = rms(out);
+		REQUIRE_MESSAGE(ui->lab().command(R"({"do": "tip", "from": "jar", "to": "into", "all": true})", why), why);
+		std::vector<double> frames;
+		for (int k = 0; k < 60; ++k) {
+			ui->frame(1.0 / 60.0);
+			ui->sound(out.data(), 800, RATE);
+			frames.push_back(rms(out));
+		}
+		std::vector<float> after;
+		for (int k = 0; k < 300; ++k) {
+			ui->frame(1.0 / 60.0);
+			ui->sound(out.data(), 800, RATE);
+			after.insert(after.end(), out.begin(), out.end());
+		}
+		CHECK(check_AU1(after.data(), static_cast<int>(after.size() / 2), static_cast<int>(after.size() / 2) - 60 * 800) == "");
+		return std::make_pair(before, frames);
+	};
+	for (const char *into : { "{}", R"({"water": {"g": 100}})" }) {
+		const auto [before, frames] = tipped(into);
+		const auto loudest = std::max_element(frames.begin(), frames.end());
+		const int first = static_cast<int>(std::find_if(frames.begin(), frames.end(), [](double r) { return r > 0.0; }) - frames.begin());
+		std::ostringstream said;
+		for (int k = 0; k < 40; k += 2) {
+			said << " " << std::round(20.0 * std::log10(std::max(frames[static_cast<size_t>(k)], 1e-12)));
+		}
+		MESSAGE("tipped into " << into << ": first heard frame " << first << ", loudest " << 20.0 * std::log10(std::max(*loudest, 1e-12)) << " dBFS at frame " << loudest - frames.begin() << "; every other frame's dBFS:" << said.str());
+		CHECK(before == 0.0);
+		CHECK(*loudest > 1e-4); // (heard: over -80 dBFS)
+		CHECK(first >= 2); // (its grains first fall: some 0.12 s to an empty beaker's floor)
+	}
+}
