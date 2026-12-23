@@ -52,3 +52,14 @@ stands at 60 to 90 C and the poured gas stays.
 ## 4. Records
 
 No bench stood a burner in a vessel: no record moves (the gate's verify-check and sessions-check hold every digest).
+
+**At a person's pace (the inbox, request 645: screen stages signed with person-paced control tests).**
+`test_ui_candle.cpp`: the burner carried and right-dropped on a beaker at a person's pace (45 frames a move, a second's
+rest between gestures, the clock at 1x as the bench opens): the panel, then "stand in"; a plain drop still heats; and
+the candle played through: the burner stood in the beaker and lit there, the jar carried over it and poured by hand, the
+flame out 0.37 s after the press, the SM1 walk over every frame from the match to the flame out finding nothing (the
+test 290 s on a runner). Found by it, fixed: a burner stood in a vessel had lost its controls (its match, cap and wick:
+`valve_rect`, `spirit_rects` took only the bench and under); and the SM1 walk's replay began with the booknote panels
+shut (`Ui::booknotes_open`, `set_booknotes_open`, restored by `SmoothScreen`; nothing saved changes). Found, older than
+this stage: two SM1 rows 0.8 s after a match is struck on a spirit burner on the bench (`lamp/flame`, three of its
+vectors at once), on main too (fd09dc0c9), given to the errors' ledger.
