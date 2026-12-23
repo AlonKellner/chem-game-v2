@@ -149,6 +149,16 @@ double drift(double bore_m, double celsius, const chem::SpeciesTable *table = nu
 // distribution parameter C0
 double slug_drift(double bore_m);
 double distribution();
+// (Stage 802, GAME_SPEC §11 "Bumping") how far over its boiling point water stands, held by floors whose cavities have
+// flooded (boiled, cooled, no air in them), before it bursts into boiling at once, K (Chang's degassed water in glass);
+// and the share of its air's saturation its water must hold for its floor's cavities to hold a nucleus (Steinke and
+// Kandlikar's dissolved-air threshold)
+double bump_held_k();
+double bump_air_sites();
+// (Stage 802) how long a liquid's superheat takes to boil off once it bursts, s: as long as a bubble growing in it, its
+// heat drawn from the superheated liquid about it (Plesset and Zwick), takes to grow to half its depth; `jakob` its Jakob
+// number, the heat its superheat holds over what its volume of steam takes
+double burst_s(double depth_m, double jakob);
 // (Stage 768) the steam a joule boils off water at its boiling point at `celsius` under the room's pressure, m^3/J
 double steam_per_joule(double celsius, const chem::SpeciesTable *table = nullptr);
 
