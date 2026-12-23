@@ -720,6 +720,19 @@ def main(argv):
         print(f"inbox: {'question' if args.kind == 'question' else 'request'} {n} put in the inbox; its "
               f"{'answer' if args.kind == 'question' else 'verdict'}: make ask-wait ID={n}{'' if args.kind == 'question' else ' COMMIT=1 && make land'} (in the background)"
               + ("; ask the user nothing of it until then" if args.kind == "question" else ""))
+        if args.kind == "signoff":  # (Stage 1020) a routine tooling stage signed by rule (the user, 2026-12-23)
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            import auto_sign
+            verdict, why = auto_sign.consider(load(n), os.getcwd(), incomplete=bool(getattr(args, "incomplete", "")),
+                                              runs_said=os.environ.get("RUNS_SAID") == "1")
+            if verdict == "signed":
+                e = decide(n, "signed", why)
+                print(f"inbox: request {n} {why}")
+                said = queue_signed(e)  # (Stage 1018)
+                if said:
+                    print(f"inbox: {said}")
+            else:
+                print(f"inbox: left for the inbox's hand: {why}")
         return 0
     if args.cmd == "wait":
         return wait(args.id, args.most_h, commit=args.commit)
