@@ -67,6 +67,8 @@ TEST_CASE("layers boil: the two-layer beaker on a lit burner at a person's pace 
 		int layers = 0, bands = 0;
 		double drawn_cm = 0.0, px_cm = 0.0, low_c = 0.0, top_c = 0.0, liquid_ml = 0.0, band_top_cm = 0.0;
 		bool boiling = false, still = false;
+		float rect[4] = { 0.0f, 0.0f, 0.0f, 0.0f }; // where the beaker is drawn
+		int changed = 0; // whether its layer count or its bands' changed this frame
 		float phase = -1.0f;
 		std::vector<lab::CieLab> column; // the pixels about the surface, from over it down, at rows relative to it
 		double steepest = 0.0; // the steepest row-to-row change there
@@ -109,6 +111,10 @@ TEST_CASE("layers boil: the two-layer beaker on a lit burner at a person's pace 
 		const int set = static_cast<int>(scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::SET) * 4]);
 		const float *bands = &scene.rows[static_cast<size_t>((set * L::ROWS_PER_SET + L::BANDS_ROW) * L::ROW)];
 		now.bands = static_cast<int>(bands[0]);
+		std::copy(rect, rect + 4, now.rect);
+		if (!frames.empty()) {
+			now.changed = now.layers != frames.back().layers || now.bands != frames.back().bands ? 1 : 0;
+		}
 		double below = -1e9;
 		for (int k = 0; k < now.bands; ++k) {
 			const float *band = bands + 1 + L::BAND_STRIDE * k;
@@ -148,15 +154,17 @@ TEST_CASE("layers boil: the two-layer beaker on a lit burner at a person's pace 
 				++surface_jumps;
 				first_jump = first_jump < 0 ? f : first_jump;
 			}
+			// (the beaker itself moving, set up on the burner's stand: what is behind it is another place, SM1's motion)
+			const bool placed = std::equal(now.rect, now.rect + 4, was.rect);
 			for (size_t k = 0; k < now.column.size(); ++k) {
-				if (std::abs(static_cast<int>(k) - ABOUT) <= 1) {
+				if (!placed || std::abs(static_cast<int>(k) - ABOUT) <= 1) {
 					continue; // (the surface's own row, and those a pixel from it)
 				}
 				const double d = lab::eye_difference(now.column[k], was.column[k]);
 				most_colour = std::max(most_colour, d);
 				if (d > MOVED) {
 					if (++colour_jumps <= 16) {
-						jumps << " " << f << "@" << static_cast<int>(k) - ABOUT << ":" << d << "(L* " << was.column[k].l << "->" << now.column[k].l << ")";
+						jumps << " " << f << (now.changed ? "(layers " + std::to_string(was.layers) + "->" + std::to_string(now.layers) + ", bands " + std::to_string(was.bands) + "->" + std::to_string(now.bands) + ")" : std::string()) << "@" << static_cast<int>(k) - ABOUT << ":" << d << "(L* " << was.column[k].l << "->" << now.column[k].l << ")";
 					}
 					first_colour = first_colour < 0 ? f : first_colour;
 				}
