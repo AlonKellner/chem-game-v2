@@ -1650,21 +1650,24 @@ int golden_compare(const VerifyRun &run, std::string_view whole_digests, std::st
 	const std::string part_readings = run.part ? lines_of(whole_readings, run.first_line, run.readings.size()) : std::string();
 	const std::string_view digests = run.part ? std::string_view(part_digests) : whole_digests;
 	const std::string_view readings = run.part ? std::string_view(part_readings) : whole_readings;
-	if (golden_text(run.digests) == digests) {
+	const bool same = golden_text(run.digests) == digests;
+	if (same && golden_text(run.readings) == readings) {
 		report = "the same, digest for digest";
 		return 0;
 	}
 	const RecordDifference d = record_compare(readings, golden_text(run.readings));
+	// (Stage 912) the digests this run's and the readings another build's: a merge took the record's two files from two sides
+	const std::string stale = same ? "its digests are this run's and its readings another build's (make verify-record): " : "";
 	if (!d.comparable) {
-		report = "its record is not to be compared with this run's: " + d.why;
+		report = stale + "its record is not to be compared with this run's: " + d.why;
 		return 1;
 	}
 	char head[160];
-	std::snprintf(head, sizeof head, "%s (%zu readings moved, the most by %.3g of its resolution)\n", d.beyond == 0 ? "a digest moved, every reading within its resolution of the record's" : "A READING MOVED BEYOND ITS RESOLUTION",
+	std::snprintf(head, sizeof head, "%s (%zu readings moved, the most by %.3g of its resolution)\n", d.beyond == 0 ? (same ? "every reading within its resolution of the record's" : "a digest moved, every reading within its resolution of the record's") : "A READING MOVED BEYOND ITS RESOLUTION",
 			d.moved.size(), d.worst);
 	// (Stage 463) CHEM_RECORD_ROWS=n: n rows of the readings that moved, not the first few (a behaviour change's evidence)
 	const char *rows = std::getenv("CHEM_RECORD_ROWS");
-	report = head + (rows != nullptr && std::atoi(rows) > 0 ? record_table(d, static_cast<size_t>(std::atoi(rows))) : record_table(d));
+	report = stale + head + (rows != nullptr && std::atoi(rows) > 0 ? record_table(d, static_cast<size_t>(std::atoi(rows))) : record_table(d));
 	return d.beyond == 0 ? 3 : 1;
 }
 

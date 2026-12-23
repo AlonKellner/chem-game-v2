@@ -118,6 +118,9 @@ SANITIZER_YIELD = 3
 # the long entries a train leaves out, and GitHub holds it to the share it was told when its build ended. Told one (12-23
 # 06:57), its 12 shards ran one after the other, two and a half hours, every later land's run waiting behind it
 MAIN_LEAST = 4
+# (Stage 942, docs/TDD_942_NO_GATE_IN_SINGLE_FILE.md) nor, on forty runners, any gate fewer than this (a remote run's
+# REMOTE_LEAST, Stage 755): a branch's whose build ended at a busy moment ran its four one by one beside idle runners
+GATE_LEAST = 3
 # (Stage 642, docs/TDD_642_SANITIZERS_DUE.md) main's sanitizers finish at least this often: three shards at a time,
 # an hour each, took a run 4.5 hours on 2026-12-20, and the run waiting behind it started only then (none finished in
 # five). A run on main takes as many shards at once as end it within this of the last run that finished, by that
@@ -151,7 +154,8 @@ def parallel_of(tree, ref, n, train=None, held=None, due=None):
     main_gate = tree == "core" and ref == "refs/heads/main"
     k, why = commit_gate.share_now(n, api, own_run=os.environ.get("GITHUB_RUN_ID"),
                                    most=SANITIZER_YIELD if tree == "asan" else None, train=train, held=held,
-                                   least=SANITIZER_YIELD if tree == "asan" else MAIN_LEAST if main_gate else 1)
+                                   least=SANITIZER_YIELD if tree == "asan" else MAIN_LEAST if main_gate
+                                   else GATE_LEAST if commit_gate.RUNNERS >= 40 else 1)
     print(f"ci: {why}", file=sys.stderr)
     if tree == "asan" and ref == "refs/heads/main" and k < n:
         try:
@@ -673,6 +677,59 @@ def cancel_landed(sha, runs=None, inside=None, cancel=None):
     return gone
 
 
+CACHE_KEPT_S = 3600  # (Stage 1007) an older cache stays this long beside its successor: a job may be reading it
+
+
+def caches_spent(caches, now):
+    """(Stage 1007) Of main's compiler CACHES (GitHub's rows) those a newer one of the same kind replaced CACHE_KEPT_S ago
+    or more: a restore takes a kind's newest, so they are read no more. GitHub keeps 10 GB a repository and drops what was
+    read longest ago: 3.2 GB of these were kept on 2026-12-23, and Windows', read every six hours, was not."""
+    kinds = {}
+    for c in caches:
+        m = re.fullmatch(r"(ccache(?:-[a-z]+)+)-[0-9a-f].*", c.get("key") or "")
+        if m and c.get("ref") == "refs/heads/main":
+            kinds.setdefault(m.group(1), []).append(c)
+    out = []
+    for rows in kinds.values():
+        rows.sort(key=lambda c: c["created_at"], reverse=True)
+        made = iso_s(rows[0]["created_at"][:19] + "Z")  # (a cache's time has fractions)
+        out += rows[1:] if now - made >= CACHE_KEPT_S else rows[2:]
+    return out
+
+
+def caches_trim(now=None, caches=None, delete=None):
+    """(Stage 1007) caches_spent's, deleted (main.yml, after a land)."""
+    if caches is None:
+        caches = json.loads(gh("api", f"repos/{repo()}/actions/caches?per_page=100&key=ccache-&ref=refs/heads/main")).get("actions_caches", [])
+    delete = delete or (lambda id_: gh("api", "-X", "DELETE", f"repos/{repo()}/actions/caches/{id_}"))
+    gone = []
+    for c in caches_spent(caches, now or time.time()):
+        try:
+            delete(c["id"])
+            gone.append(c["key"])
+        except Exception as e:  # (gone meanwhile)
+            print(f"ci: cache {c['key']} not deleted ({str(e)[:120]})", file=sys.stderr)
+    print(f"ci: caches-trim: {len(gone)} replaced by a newer: {', '.join(gone) or 'none'}")
+    return gone
+
+
+def self_test_1007():
+    """(Stage 1007) The older caches of a kind go once the newest has stood an hour; kinds apart, main's alone."""
+    row = lambda id_, key, at, ref="refs/heads/main": {"id": id_, "key": key, "created_at": f"2026-12-23T{at}:52.644405Z", "ref": ref}
+    rows = [row(1, "ccache-linux-20261223-3", "12:00"), row(2, "ccache-linux-20261223-4", "16:20"),
+            row(3, "ccache-ext-linux-20261223-4", "16:34"), row(4, "ccache-windows-51371895609-1", "17:25"),
+            row(5, "ccache-windows-51300000000-1", "09:44"), row(6, "ccache-windows-51200000000-1", "03:44"),
+            row(7, "ccache-linux-20261223-2", "08:00", "refs/heads/x"), row(8, "gate-state-core-full-1-1", "01:00")]
+    now = iso_s("2026-12-23T18:00:00Z")
+    # (Windows' newest is 35 min old: the one before it is kept yet, the third not)
+    assert sorted(c["id"] for c in caches_spent(rows, now)) == [1, 6], caches_spent(rows, now)
+    import contextlib
+    import io
+    asked = []
+    with contextlib.redirect_stdout(io.StringIO()):
+        assert caches_trim(now, rows, asked.append) == ["ccache-linux-20261223-3", "ccache-windows-51200000000-1"] and asked == [1, 6]
+
+
 def main_red(runs=None, jobs=None):
     """(Stage 393) Whether main is red by verify-main: its newest run that judged main (its verdict job passed or
     failed; a run of `decide` alone, a cancelled one, judge nothing) failed. (red, run's id or None)."""
@@ -1147,6 +1204,7 @@ def self_test():
     self_test_391()
     self_test_893()
     self_test_857()
+    self_test_1007()
     self_test_642()
     self_test_393()
     self_test_486()
@@ -2103,6 +2161,17 @@ def self_test_391_shares():
         assert parallel_of("core", "refs/heads/main", 12, lambda: True, full) == MAIN_LEAST
         assert parallel_of("core", "refs/heads/main", 2, lambda: True, full) == 2
         assert parallel_of("core", "refs/heads/stage-9", 10, lambda: True, full) == 1
+        # (Stage 942) on forty runners, all of them taken, a branch's gate has three all the same; its two, where it has two
+        import commit_gate
+        twenty = commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN, commit_gate.TRAIN_NEEDS
+        commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN, commit_gate.TRAIN_NEEDS = 40, 6, 34, 26
+        try:
+            taken = lambda: (60, {"stage.yml": 60}, 40)
+            assert parallel_of("core", "refs/heads/stage-9", 4, lambda: True, taken) == GATE_LEAST
+            assert parallel_of("core", "refs/heads/stage-9", 2, lambda: True, taken) == 2
+            assert parallel_of("core", "refs/heads/main", 12, lambda: True, taken) == MAIN_LEAST
+        finally:
+            commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN, commit_gate.TRAIN_NEEDS = twenty
         # (Stage 408) every tree yields off land/*: what the others leave of the runners
         assert parallel_of("core", "refs/heads/main", 12, lambda: True, none) == 6
         assert parallel_of("core", "refs/heads/stage-9", 4, lambda: True, lambda: (3, {"stage.yml": 3})) == 3
@@ -2857,6 +2926,9 @@ def main(argv):
             return 0
         if argv[0] == "cancel-landed" and len(argv) == 2:
             cancel_landed(argv[1])
+            return 0
+        if argv[0] == "caches-trim" and len(argv) == 1:
+            caches_trim()
             return 0
         if argv[0] == "main-red" and len(argv) == 1:
             red, run = main_red()

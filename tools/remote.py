@@ -642,16 +642,17 @@ def submit(request, wait_after=True):
     if mac_left:
         print(f"remote: {len(mac_left)} entries left to this Mac (their digests are the Mac's, tools/ci/mac_only.txt): "
               f"check them here by hand, e.g. ctest -R '{'|'.join(sorted(mac_left)[:3])}{'|...' if len(mac_left) > 3 else ''}'")
-    if request.get("build") != ["chem_flamegen"]:  # (Stage 505; that run is the one that solves them)
+    if request.get("build") not in (["chem_flamegen"], ["chem_plumegen"]):  # (Stage 505; that run is the one that solves them)
         import flame_fields
         flame_fields.share_here(say=lambda line: print(f"remote: {line}"))
+        flame_fields.share_here(say=lambda line: print(f"remote: {line}"), k=flame_fields.KINDS["plume"])  # (Stage 716)
     same, jobs = same_of(request), remote_hold.jobs_asked(request, SHARDS_MOST["linux"])
     replace_older(request["branch"], same)
     command = request.get("command") or request["what"]
     items = len(request["items"]) if isinstance(request.get("items"), list) else 1
     cost = expected_minutes(command, items)
     if cost and jobs > 1:
-        print(f"remote: about {cost:.0f} runner-minutes, by the last run of its command (20 runners: {cost / 20:.0f} min of them all)")
+        print(f"remote: about {cost:.0f} runner-minutes, by the last run of its command ({cost / 40:.0f} min of all 40 runners)")
     entry = {"command": command, "items": items, "ref": ref, "sha": sha, "head": head, "what": request["what"], "made": request["made"], "same": same, "jobs": jobs,
              "worktree": request["worktree"], "os": list(request["os_split"])}
     # (Stage 682) more than one job: held on this Mac while a train is at the runners and remote runs have their share

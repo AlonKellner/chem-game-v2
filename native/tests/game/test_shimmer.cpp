@@ -529,9 +529,10 @@ TEST_CASE("shimmer: no tear, no step: each pixel reads the wall over where its b
 		const char *name, *kind;
 		double param, gap_m, radius_m, vessel_w;
 	};
-	double worst = 0.0, apart = 0.0, least = 1e9, most_side = 0.0;
-	for (const Case &k : { Case{ "a Bunsen all but shut (0.03)", "bunsen", 0.03, 0.0, 0.0, 0.0 }, Case{ "a Bunsen at 0.2", "bunsen", 0.2, 0.0, 0.0, 0.0 }, Case{ "a Bunsen at 0.5", "bunsen", 0.5, 0.0, 0.0, 0.0 }, Case{ "a Bunsen wide open", "bunsen", 1.0, 0.0, 0.0, 0.0 }, Case{ "a spirit burner", "spirit", 1.0, 0.0, 0.0, 0.0 }, Case{ "a Bunsen under a beaker", "bunsen", 1.0, 0.06, 0.035, 300.0 } }) {
+	double worst = 0.0, apart = 0.0, least = 1e9, most_side = 0.0, free_side = 0.0, free_least = 1e9;
+	for (const Case &k : { Case{ "a Bunsen all but shut (0.03)", "bunsen", 0.03, 0.0, 0.0, 0.0 }, Case{ "a Bunsen at 0.2", "bunsen", 0.2, 0.0, 0.0, 0.0 }, Case{ "a Bunsen at 0.5", "bunsen", 0.5, 0.0, 0.0, 0.0 }, Case{ "a Bunsen wide open", "bunsen", 1.0, 0.0, 0.0, 0.0 }, Case{ "a spirit burner", "spirit", 1.0, 0.0, 0.0, 0.0 }, Case{ "a Bunsen under a beaker", "bunsen", 1.0, 0.06, 0.035, 300.0 }, Case{ "a Bunsen under a beaker at the bench gap", "bunsen", 1.0, 0.05445, 0.035, 300.0 }, Case{ "a Bunsen under a beaker coming down", "bunsen", 1.0, 0.15, 0.035, 300.0 } }) {
 		const double zoom = 7.0;
+		double case_side = 0.0, case_least = 1e9;
 		const Flame f = flame_at(k.kind, k.param, 1500.0f, 2900.0f, zoom, true, k.gap_m, k.radius_m, k.vessel_w);
 		lab::OpticsScene scene = scene_of(f, zoom, 3000.0f);
 		const double hw = 0.5 * f.w, cx = f.x + hw;
@@ -567,6 +568,8 @@ TEST_CASE("shimmer: no tear, no step: each pixel reads the wall over where its b
 					}
 					least = std::min({ least, r[1] - r[0], r[3] - r[2] });
 					most_side = std::max({ most_side, r[1] - r[0], r[3] - r[2] });
+					case_side = std::max({ case_side, r[1] - r[0], r[3] - r[2] });
+					case_least = std::min({ case_least, r[1] - r[0], r[3] - r[2] });
 					row.push_back({ b[0], b[1] });
 					row_box.push_back({ r[0], r[1], r[2], r[3] });
 				}
@@ -574,15 +577,27 @@ TEST_CASE("shimmer: no tear, no step: each pixel reads the wall over where its b
 				was_box = row_box;
 			}
 			MESSAGE((std::string(k.name) + (phase < 0.0f ? ", still" : ", moving")) << ": its most bend " << most << " px at 7x, its most change from a pixel to the next " << step << " px (at " << step_u << " of its half width aside, " << step_up << " of its box's height up)");
+			// (Stage 648) under a vessel at the bench's gap, its hot gas a layer 2-3 mm thick turned along the bottom (its
+			// column 0.041, 0.089, 0.081 of the hot channel's scale over its last three rows, solved as drawn) and seen
+			// across it: a lens there, the bend changing up to 1.9 px a pixel at 7x (a pixel seeing up to 3 px of the wall,
+			// and past the lens's focus a sliver of it seen turned over, which the wall's read takes by its span; at 1x a
+			// fifth of that), its boxes tiling the wall still. Free, and anywhere else, as before
+			const bool under = k.gap_m > 0.0 && k.gap_m < 0.1;
 			worst = std::max(worst, step);
-			CHECK(step < 0.6);
-			CHECK(step < 0.5 * most + 0.02);
+			CHECK(step < (under ? 2.1 : 0.6));
+			CHECK(step < (under ? 0.4 : 0.5) * most + 0.02);
+			if (!under) {
+				free_side = std::max(free_side, case_side);
+				free_least = std::min(free_least, case_least);
+			}
 		}
 	}
-	MESSAGE("every case: the bend's most change from a pixel to the next " << worst << " px; a pixel's box seen from " << least << " to " << most_side << " px a side; its edges and its neighbours' apart by at most " << apart << " px");
+	MESSAGE("every case: the bend's most change from a pixel to the next " << worst << " px; a pixel's box seen from " << least << " to " << most_side << " px a side (" << free_side << " under no vessel); its edges and its neighbours' apart by at most " << apart << " px");
 	CHECK(apart < 1e-3); // (the pass's single precision at some 1500 px)
-	CHECK(least > 0.3);
-	CHECK(most_side < 1.7);
+	CHECK(free_least > 0.3);
+	CHECK(least > -0.2); // (under the vessel's lens, past its focus: a sliver seen turned over, less than a fifth of a pixel)
+	CHECK(free_side < 1.7);
+	CHECK(most_side < 3.3);
 }
 
 TEST_CASE("shimmer: a flame's shimmer is in no tag a kept beam is held to: as the heat its vessel takes moves its plume at every step, what is seen through the vessel over it is not traced again (the user's speckle on a flask's sides) (Stage 319)") {
