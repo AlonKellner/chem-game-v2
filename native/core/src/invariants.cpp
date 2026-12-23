@@ -1166,6 +1166,58 @@ Violations check_T2(const SpeciesTable &table, const StepTrace &trace) {
 			std::fprintf(stderr, "PROBE838 T2 cell %zu ds %.6g (ok %d %d)\n", c, (ta.s_ok ? ta.s : 0.0) - (tb.s_ok ? tb.s : 0.0), tb.s_ok ? 1 : 0, ta.s_ok ? 1 : 0);
 			probe838_cell(table, trace, c, "T2");
 		}
+		{ // PROBE838: each entry's change of entropy, replayed from the start, at the start's meta
+			Snapshot replay = trace.before;
+			const auto s_of = [&](size_t c) {
+				const auto &x = replay.cells[c];
+				if (std::all_of(x.amount.begin(), x.amount.end(), [](int64_t a) { return a == 0; }) && x.energy == 0) {
+					return 0.0;
+				}
+				const Thermo t = thermo_of(table, trace, replay, c);
+				return t.s_ok ? t.s : std::nan("");
+			};
+			double sum = 0.0;
+			for (size_t i = 0; i < trace.ledger.size(); ++i) {
+				const LedgerEntry &e = trace.ledger[i];
+				if (e.kind != LedgerEntry::Kind::Transfer && e.kind != LedgerEntry::Kind::Transform) {
+					std::fprintf(stderr, "PROBE838 ds entry %zu kind %d (not replayed)\n", i, static_cast<int>(e.kind));
+					continue;
+				}
+				const auto a = static_cast<size_t>(e.from.index);
+				const bool transfer = e.kind == LedgerEntry::Kind::Transfer;
+				const auto b = transfer ? static_cast<size_t>(e.to.index) : a;
+				const double s0 = s_of(a) + (transfer && b != a ? s_of(b) : 0.0);
+				for (const SpeciesAmount &d : e.delta) {
+					const auto sp = static_cast<size_t>(d.species.index);
+					if (transfer) {
+						replay.cells[a].amount[sp] = wrap_add(replay.cells[a].amount[sp], -d.amount.quanta);
+						replay.cells[b].amount[sp] = wrap_add(replay.cells[b].amount[sp], d.amount.quanta);
+					} else {
+						replay.cells[a].amount[sp] = wrap_add(replay.cells[a].amount[sp], d.amount.quanta);
+					}
+				}
+				if (transfer) {
+					replay.cells[a].energy = wrap_add(replay.cells[a].energy, -e.energy.quanta);
+					replay.cells[b].energy = wrap_add(replay.cells[b].energy, e.energy.quanta);
+				}
+				const double s1 = s_of(a) + (transfer && b != a ? s_of(b) : 0.0);
+				sum += s1 - s0;
+				if (!(std::fabs(s1 - s0) < 1e-9)) {
+					std::fprintf(stderr, "PROBE838 ds entry %zu kind %d from %zu to %zu ds %.6g\n", i, static_cast<int>(e.kind), a, b, s1 - s0);
+				}
+			}
+			double end = 0.0;
+			for (size_t c = 0; c < replay.cells.size(); ++c) {
+				if (!(replay.cells[c] == trace.after.cells[c])) {
+					std::fprintf(stderr, "PROBE838 ds cell %zu replay differs from after\n", c);
+				}
+				if (!(trace.before.cells[c] == trace.after.cells[c])) {
+					const Thermo ta = thermo_of(table, trace, trace.after, c);
+					end += (ta.s_ok ? ta.s : 0.0) - s_of(c);
+				}
+			}
+			std::fprintf(stderr, "PROBE838 ds entries sum %.6g; after against the replay at the start's meta %.6g; change %.6g\n", sum, end, change);
+		}
 		out.push_back(buffer);
 	}
 	return out;
