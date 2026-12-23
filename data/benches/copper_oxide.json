@@ -1,0 +1,173 @@
+{
+	"format": "chem-bench/2",
+	"note": "The formula of copper oxide by reduction (GAME_SPEC §13.7, Stage 971; RSC Education, Reduction of copper(II) oxide by hydrogen): 3 g of black copper(II) oxide tipped into a weighed hard-glass test tube; a hydrogen generator, 200 g of granulated zinc (1200 granules) in a conical flask, about 5 M hydrochloric acid poured on it, stoppered; a delivery tube from the flask's gas down the test tube and a short outlet tube out of it, held where they lie, both passing the test tube's own stopper (the source's bung and hole); the tube heated over a burner once the hydrogen has driven the air out, cooled in the gas, and weighed again.",
+	"readings": "instruments",
+	"seed": 9,
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20,
+		"air_mol": 1000
+	},
+	"items": [
+		{
+			"id": "tube",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				28,
+				23
+			],
+			"label": "a hard-glass test tube"
+		},
+		{
+			"id": "oxide",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				33,
+				23
+			],
+			"label": "dry copper(II) oxide, about 3 g",
+			"contents": {
+				"copper_oxide": {
+					"g": 3.0,
+					"particles": 1000000
+				}
+			}
+		},
+		{
+			"id": "flask",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 100,
+			"at": [
+				20,
+				22
+			],
+			"label": "granulated zinc, 200 g",
+			"contents": {
+				"zinc": {
+					"g": 200.0,
+					"particles": 1200
+				}
+			}
+		},
+		{
+			"id": "acid",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 100,
+			"at": [
+				13,
+				22
+			],
+			"label": "hydrochloric acid, about 5 M",
+			"contents": {
+				"water": {
+					"g": 90
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.5
+				}
+			}
+		},
+		{
+			"id": "bung",
+			"kind": "stopper",
+			"wall": "latex",
+			"wall_g": 8,
+			"hold_n": 30,
+			"loss": 0.1,
+			"at": [
+				38,
+				24
+			]
+		},
+		{
+			"id": "tube_bung",
+			"kind": "stopper",
+			"wall": "latex",
+			"wall_g": 8,
+			"hold_n": 30,
+			"loss": 0.1,
+			"at": [
+				36,
+				24
+			]
+		},
+		{
+			"id": "burner",
+			"kind": "burner",
+			"celsius": 1927,
+			"conductance": 0.25
+		},
+		{
+			"id": "scale",
+			"kind": "balance",
+			"model": "top_loading",
+			"at": [
+				42,
+				25
+			]
+		}
+	],
+	"setup": [
+		{
+			"do": "tubing",
+			"id": "delivery",
+			"path": [
+				[
+					73.19,
+					14.4
+				],
+				[
+					73.19,
+					33.0
+				],
+				[
+					96.67,
+					33.0
+				],
+				[
+					96.67,
+					12.4
+				]
+			]
+		},
+		{
+			"do": "tubing",
+			"id": "exit",
+			"path": [
+				[
+					97.37,
+					16.4
+				],
+				[
+					97.37,
+					30.0
+				],
+				[
+					103.0,
+					30.0
+				],
+				[
+					103.0,
+					27.0
+				]
+			]
+		}
+	]
+}

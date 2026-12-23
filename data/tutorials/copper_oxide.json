@@ -1,0 +1,437 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §13.7, Stage 971) on data/benches/copper_oxide.json: the formula of copper oxide by its reduction in hydrogen.",
+	"title": "Experiment: the formula of copper oxide",
+	"bench": "../benches/copper_oxide.json",
+	"report": [
+		{
+			"label": "the copper(II) oxide taken",
+			"unit": "g",
+			"truth": "(entry(scale.reads_g, 2) - entry(scale.reads_g, 1))",
+			"answer": "(entry(scale.reads_g, 2) - entry(scale.reads_g, 1))",
+			"tolerance": 0.01,
+			"why": "The second weighing less the first."
+		},
+		{
+			"label": "the oxygen it gave up",
+			"unit": "g",
+			"truth": "(entry(scale.reads_g, 2) - entry(scale.reads_g, 3))",
+			"answer": "(entry(scale.reads_g, 2) - entry(scale.reads_g, 3))",
+			"tolerance": 0.01,
+			"why": "The second weighing less the third: what left with the hydrogen, as water."
+		},
+		{
+			"label": "the copper left",
+			"unit": "g",
+			"truth": "(entry(scale.reads_g, 3) - entry(scale.reads_g, 1))",
+			"answer": "(entry(scale.reads_g, 3) - entry(scale.reads_g, 1))",
+			"tolerance": 0.01,
+			"why": "The third weighing less the first."
+		},
+		{
+			"label": "moles of copper per mole of oxygen",
+			"unit": "",
+			"truth": "(((entry(scale.reads_g, 3) - entry(scale.reads_g, 1)) / 63.546) / ((entry(scale.reads_g, 2) - entry(scale.reads_g, 3)) / 15.999))",
+			"answer": "(((entry(scale.reads_g, 3) - entry(scale.reads_g, 1)) / 63.546) / ((entry(scale.reads_g, 2) - entry(scale.reads_g, 3)) / 15.999))",
+			"tolerance": 0.021,
+			"relative": true,
+			"why": "Each mass over its element's molar mass (63.546, 15.999 g/mol): one to one. Oxide left unreduced makes it high; copper that took oxygen back, or water left in the tube, too."
+		},
+		{
+			"label": "the formula of black copper oxide",
+			"single": true,
+			"choices": [
+				{
+					"label": "CuO",
+					"truth": "1"
+				},
+				{
+					"label": "Cu2O",
+					"truth": "0"
+				},
+				{
+					"label": "CuO2",
+					"truth": "0"
+				},
+				{
+					"label": "Cu2O3",
+					"truth": "0"
+				}
+			],
+			"why": "One mole of each: CuO, copper(II) oxide. The red oxide, Cu2O, would leave two moles of copper for each of oxygen."
+		}
+	],
+	"steps": [
+		{
+			"part": "Weighing",
+			"title": "The empty tube",
+			"text": "Drag the test tube onto the balance. Right-click the balance and record what it reads.",
+			"why": "Everything that follows is a difference of three weighings of the same tube.",
+			"checks": [
+				{
+					"text": "the tube on the balance",
+					"when": {
+						"item": "scale",
+						"under": "tube"
+					}
+				},
+				{
+					"text": "its mass recorded",
+					"when": {
+						"item": "scale",
+						"recorded": "reads_g"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:tube",
+						"item:scale"
+					]
+				},
+				{
+					"click": "item:scale"
+				},
+				{
+					"click": "record:scale:reads_g"
+				}
+			]
+		},
+		{
+			"title": "The oxide in",
+			"text": "Drag the beaker of copper(II) oxide onto the test tube and tip it in.",
+			"checks": [
+				{
+					"text": "the oxide in the tube",
+					"when": {
+						"item": "tube",
+						"species": "copper_oxide",
+						"above_g": 2.9
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:oxide",
+						"item:tube"
+					]
+				},
+				{
+					"click": "panel:tip:solid"
+				}
+			]
+		},
+		{
+			"title": "Weighed with the oxide",
+			"text": "Record what the balance reads now.",
+			"checks": [
+				{
+					"text": "its mass recorded again",
+					"when": {
+						"item": "scale",
+						"recorded": "reads_g",
+						"recorded_count": 2
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:scale"
+				},
+				{
+					"click": "record:scale:reads_g"
+				}
+			]
+		},
+		{
+			"part": "Hydrogen",
+			"title": "Under the tubes",
+			"text": "Drag the test tube back to where it stood, under the two glass tubes: their ends go down its mouth. Then drag the second stopper onto it: the tubes pass through it, hydrogen in by one and out by the other.",
+			"checks": [
+				{
+					"text": "both tubes in the test tube",
+					"when": {
+						"quantity": {
+							"item": "tube",
+							"what": "tubes"
+						},
+						"compare": "between",
+						"values": [
+							2,
+							2
+						]
+					}
+				},
+				{
+					"text": "the test tube stoppered",
+					"when": {
+						"item": "tube_bung",
+						"on": "tube"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:tube",
+						"square:28,23"
+					]
+				},
+				{
+					"drag": [
+						"item:tube_bung",
+						"item:tube"
+					]
+				}
+			]
+		},
+		{
+			"title": "Acid on the zinc",
+			"text": "Pick up the hydrochloric acid, right-click the flask of zinc, type 90 and click \"pour\". Then drag the other stopper onto the flask.",
+			"why": "Zn + 2 HCl makes zinc chloride and hydrogen. Stoppered, the flask's only way out is the delivery tube.",
+			"checks": [
+				{
+					"text": "the acid on the zinc",
+					"when": {
+						"item": "flask",
+						"liquid_above_ml": 80
+					}
+				},
+				{
+					"text": "the flask stoppered",
+					"when": {
+						"item": "bung",
+						"on": "flask"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:acid",
+						"item:flask"
+					]
+				},
+				{
+					"type": "90"
+				},
+				{
+					"click": "panel:pour"
+				},
+				{
+					"drag": [
+						"item:bung",
+						"item:flask"
+					]
+				}
+			]
+		},
+		{
+			"title": "Speed up time",
+			"text": "Speed the clock up ten times.",
+			"checks": [
+				{
+					"text": "time runs at least 10 times faster",
+					"when": {
+						"speed_at_least": 10
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "speed:10"
+				}
+			]
+		},
+		{
+			"title": "The air out first",
+			"text": "No flame yet. Wait while the hydrogen drives the air out of the tube.",
+			"why": "Hydrogen and air mixed explode at a flame. In the laboratory the gas coming out is collected in a small tube and tried at a flame: it must burn quietly, not pop, before anything is lit or heated; the excess is then burned where it leaves. Here it goes into the room's air.",
+			"checks": [
+				{
+					"text": "the tube full of hydrogen",
+					"wait": true,
+					"when": {
+						"item": "tube",
+						"species": "hydrogen",
+						"above_g": 0.0007
+					}
+				}
+			],
+			"play": []
+		},
+		{
+			"part": "Reduction",
+			"title": "Heat",
+			"text": "Drag the burner under the test tube, right-click it and open its valve fully.",
+			"checks": [
+				{
+					"text": "the burner under the tube, open",
+					"when": {
+						"all": [
+							{
+								"item": "burner",
+								"under": "tube"
+							},
+							{
+								"item": "burner",
+								"valve_at_least": 0.9
+							}
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:burner",
+						"item:tube"
+					]
+				},
+				{
+					"click": "item:burner"
+				},
+				{
+					"click": "valve:burner@1"
+				}
+			]
+		},
+		{
+			"title": "Black to pink",
+			"text": "Watch the oxide: it turns, a little at first and then quickly, to pink copper, and water vapour leaves. Wait until no black is left.",
+			"why": "CuO + H2 makes Cu + H2O. The first copper speeds the rest: the reduction starts slowly and then runs.",
+			"checks": [
+				{
+					"text": "no oxide left",
+					"wait": true,
+					"when": {
+						"item": "tube",
+						"species": "copper_oxide",
+						"below_g": 0.0005
+					}
+				}
+			],
+			"play": []
+		},
+		{
+			"title": "Cool in the gas",
+			"text": "Close the burner's valve and drag the burner away; leave the hydrogen passing while the tube cools.",
+			"why": "Hot copper in air takes oxygen back and turns black again.",
+			"checks": [
+				{
+					"text": "the burner closed and away",
+					"when": {
+						"all": [
+							{
+								"item": "burner",
+								"valve_at_most": 0.0
+							},
+							{
+								"item": "burner",
+								"place": "bench"
+							}
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:burner"
+				},
+				{
+					"click": "valve:burner@0"
+				},
+				{
+					"drag": [
+						"item:burner",
+						"square:25,26"
+					]
+				}
+			]
+		},
+		{
+			"title": "Cooled",
+			"text": "Wait until the tube is at the room's temperature.",
+			"why": "Weighed warm, a tube holds less air than a cold one and the air about it rises: it reads light.",
+			"checks": [
+				{
+					"text": "the tube under 22 C",
+					"wait": true,
+					"when": {
+						"item": "tube",
+						"below_c": 22
+					}
+				}
+			],
+			"play": []
+		},
+		{
+			"part": "Weighing again",
+			"title": "Weighed with the copper",
+			"text": "Slow the clock to its own pace. Take both stoppers off (drag them to the bench), drag the test tube onto the balance and record what it reads.",
+			"checks": [
+				{
+					"text": "both stoppers off",
+					"when": {
+						"all": [
+							{
+								"item": "bung",
+								"place": "bench"
+							},
+							{
+								"item": "tube_bung",
+								"place": "bench"
+							}
+						]
+					}
+				},
+				{
+					"text": "the tube on the balance",
+					"when": {
+						"item": "scale",
+						"under": "tube"
+					}
+				},
+				{
+					"text": "its mass recorded a third time",
+					"when": {
+						"item": "scale",
+						"recorded": "reads_g",
+						"recorded_count": 3
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "speed:1"
+				},
+				{
+					"drag": [
+						"item:bung",
+						"square:38,24"
+					]
+				},
+				{
+					"drag": [
+						"item:tube_bung",
+						"square:36,24"
+					]
+				},
+				{
+					"drag": [
+						"item:tube",
+						"item:scale"
+					]
+				},
+				{
+					"click": "item:scale"
+				},
+				{
+					"click": "record:scale:reads_g"
+				}
+			]
+		}
+	]
+}

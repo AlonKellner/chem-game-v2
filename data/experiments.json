@@ -659,6 +659,13 @@
 			"tutorial": "tutorials/magnesium_oxide.json"
 		},
 		{
+			"id": "copper_oxide",
+			"title": "The formula of copper oxide",
+			"summary": "Black copper oxide reduced to pink copper in a test tube over a burner, hydrogen from zinc and acid passing over it, weighed before and after: the moles of copper and of the oxygen lost, one to one.",
+			"bench": "benches/copper_oxide.json",
+			"tutorial": "tutorials/copper_oxide.json"
+		},
+		{
 			"id": "alum",
 			"title": "Alum from aluminium",
 			"summary": "Aluminium foil dissolved in potassium hydroxide, hydrogen off; sulfuric acid, which brings down aluminium hydroxide and takes it up again; alum crystals out in an ice bath, filtered, washed with ethanol, dried on the suction and weighed: the percent yield. A guess first.",
