@@ -45,7 +45,6 @@ struct cg_ui {
 	std::unique_ptr<lab::Ui, UiDeleter> ui;
 	lab::Play play; // the gestures given before each frame, while it runs (Stage 33)
 	bool playing = false;
-	bool watched = false; // (Stage 1079) a person's window: idle counted, but never while a play runs
 	std::string text; // the last report handed out
 	std::vector<cg_part> parts; // the last parts handed out, and their strings
 	std::vector<std::string> part_text;
@@ -63,7 +62,8 @@ struct cg_ui {
 	std::string tear_mark = {};
 	lab::TearMarks tear_marks = {};
 	int tear_step = 0, tear_frame = 0;
-	std::string failure = {}; // (Stage 822) the last failure handed out (last: the struct is made by its fields in order)
+	std::string failure = {}; // (Stage 822) the last failure handed out
+	bool watched = false; // (Stage 1079) a person's window: idle counted, never while a play runs (last: the struct is made by its fields in order)
 };
 
 // the draw list crosses the boundary as it is
