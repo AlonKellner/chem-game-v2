@@ -86,8 +86,14 @@ TEST_CASE("kept: through the play, kept beams are the beams traced afresh (O12),
 			own->share(false);
 		}
 		if (placed) {
+			if (i >= 1338 && i <= 1362) { // PROBE
+				setenv("PROBE_STEP", "1", 1);
+				std::fprintf(stderr, "FRAME %d\n", i);
+			}
 			shared->frame(scene);
+			unsetenv("PROBE_STEP");
 			own->frame(scene);
+			unsetenv("PROBE_STEP");
 			rays_block += shared->rays();
 			rays_block_own += own->rays();
 			for (int y = static_cast<int>(flask_y) - 30; y < static_cast<int>(flask_y) + 30; ++y) {
