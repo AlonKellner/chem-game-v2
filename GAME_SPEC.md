@@ -8424,6 +8424,10 @@ stand on.
     down the group (magnesium's stays clear, calcium's clouds a little, strontium's and barium's thickly), the hydroxides
     more (magnesium's thick, calcium's faint, strontium's and barium's clear); every carbonate clouds. Its report: each
     reagent's precipitates, the two trends and an unknown (magnesium) by its pattern.
+  - `cream_of_tartar`, *the solubility product of cream of tartar* (Stage 927): potassium hydrogen tartrate over its solid
+    in 200 mL of water, 0.0500 M and 0.100 M potassium chloride, stirred 15 minutes at 25 °C, filtered; 25.00 mL of each
+    titrated with 0.0500 M sodium hydroxide to phenolphthalein's pink, one burette filling for the three. Its report: the
+    solubility in water, Ksp = s × s, the solubility in each chloride and why it falls (the common ion).
   - `glassware`, *how accurate glassware is* (Stage 719; experiment 1): about 10 mL of water measured by a 50 mL
     beaker's graduation, a 25 mL measuring cylinder, a 50 mL burette (its two readings, the tip left full) and a 10 mL
     pipette (rinsed first), each read and then delivered into one tared beaker on the analytical balance. A volume is

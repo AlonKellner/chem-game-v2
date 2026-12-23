@@ -1145,6 +1145,7 @@ header. The clauses stage by stage follow, a section a layer.
   Stage 827 (`docs/TDD_827_LEAD_CHLORIDE_IODATE_TARTAR.md`): `species.json`'s lead(II) and its chloro complexes, iodate, the tartrates and their three salts; `reactions.json`'s six steps; lead's pairs in `solutions.json`; `salts.cpp`'s `pairs_ions` (a solid's ions are never such a complex).
   Stage 673: `benches/nernst.json`, `benches/entropy.json` and their `tutorials/` (the experiments `nernst` and `entropy`), their `bench/verify/` and `bench/smooth/` records; `native/tests/game/test_first_year.cpp`, the first-year track's experiments.
   Stage 828: `benches/alkaline_earths.json` and `tutorials/alkaline_earths.json` (the experiment `alkaline_earths`), its `bench/verify/` records.
+  Stage 927: `benches/cream_of_tartar.json` and `tutorials/cream_of_tartar.json` (the experiment `cream_of_tartar`); `native/tests/game/first_year.hpp` and `test_first_year_cream_of_tartar.cpp`.
   Stage 803: `benches/standard_addition.json` and `tutorials/standard_addition.json` (the experiment `standard_addition`), its `bench/verify/` records.
   Stage 752: `benches/metal_unknown.json` and `tutorials/metal_unknown.json` (the experiment `metal_unknown`), its `bench/verify/` and `bench/smooth/` records.
   Stage 759: `benches/henry.json` and `tutorials/henry.json` (the experiment `henry`), its `bench/verify/` and `bench/smooth/` records.

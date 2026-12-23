@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 927; cream of tartar's solubility product by titration, and the common ion)
+
+- `docs/TDD_927_CREAM_OF_TARTAR.md`. A new experiment, `cream_of_tartar`: potassium hydrogen tartrate saturated in water and in
+  0.050 and 0.100 M potassium chloride, filtered and titrated with sodium hydroxide. No engine data changes.
+
 ## Unreleased (2026-12-22, Stage 827; lead chloride, silver iodate and cream of tartar dissolve and come out as measured)
 
 - `docs/TDD_827_LEAD_CHLORIDE_IODATE_TARTAR.md`. Three sparingly soluble salts and their ions, each by its source: lead chloride with
