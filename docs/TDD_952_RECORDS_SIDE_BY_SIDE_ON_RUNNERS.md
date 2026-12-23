@@ -23,7 +23,8 @@ so which to leave out is not known beforehand; how they are run is.
 
 One run of each. The two and the four gave the same 202 files byte for byte, and the five ways above one another's. Four experiments (boyle,
 henry, siphon, syringes) differed from the records on main at f9d3bc5d5, so those were made again on one code (51315459801): one at a
-time, four at once and one at a time again gave the same eight files. It is main's records of them that are old.
+time, four at once and one at a time again gave the same eight files. They are main's own, byte for byte, once main was
+merged in again (ed10e323b and after): its records of the four had been old at f9d3bc5d5, and were made again since.
 
 Only `make verify-record` on the runners is changed; a session's own `make remote CMD='... verify {item}'` runs one at a time unless it
 gives `--together`.
