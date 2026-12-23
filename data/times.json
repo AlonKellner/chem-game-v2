@@ -13,7 +13,7 @@
 			"minutes": 36
 		},
 		"ammine": {
-			"screen_s": 582.2,
+			"screen_s": 586.0,
 			"reading_s": 588.0,
 			"minutes": 20
 		},
@@ -43,7 +43,7 @@
 			"minutes": 2
 		},
 		"boiling": {
-			"screen_s": 286.0,
+			"screen_s": 284.8,
 			"reading_s": 161.5,
 			"minutes": 7
 		},
@@ -193,7 +193,7 @@
 			"minutes": 12
 		},
 		"gravimetric": {
-			"screen_s": 438.3,
+			"screen_s": 437.0,
 			"reading_s": 295.0,
 			"minutes": 12
 		},
@@ -323,7 +323,7 @@
 			"minutes": 6
 		},
 		"rate": {
-			"screen_s": 68.0,
+			"screen_s": 69.2,
 			"reading_s": 181.0,
 			"minutes": 4
 		},
@@ -388,7 +388,7 @@
 			"minutes": 10
 		},
 		"solubility": {
-			"screen_s": 6267.0,
+			"screen_s": 6259.5,
 			"reading_s": 381.5,
 			"minutes": 111
 		},
@@ -438,7 +438,7 @@
 			"minutes": 4
 		},
 		"thermometer": {
-			"screen_s": 120.9,
+			"screen_s": 122.2,
 			"reading_s": 121.0,
 			"minutes": 4
 		},

@@ -1,0 +1,9 @@
+{
+	"format": "chem-session/1",
+	"note": "chemsim's tests (Stage 717): short.json's first half, the burner lit under the flask",
+	"bench": "../../../data/benches/pressure.json",
+	"script": [
+		{"do": "heat", "burner": "burner", "vessel": "flask"},
+		{"do": "valve", "burner": "burner", "to": 1}
+	]
+}

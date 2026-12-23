@@ -1,25 +1,25 @@
-measured after 13900 s of simulated time (7182 steps)
-  submitted: flask, at 20.26 C, 347.2 mL of gas, 4.19 mL of solids and liquids
+measured after 13884 s of simulated time (7487 steps)
+  submitted: flask, at 20.30 C, 347.2 mL of gas, 4.19 mL of solids and liquids
     CO2(g)             0.000493 g    0.08% of the gas
-    H2O(g)             0.005844 g    2.25% of the gas
-    N2(g)              0.311960 g   77.22% of the gas
-    O2(g)              0.094369 g   20.45% of the gas
-    CuSO4.5H2O(s)      9.576818 g  100.000% of the solids and liquids, in 1861 particles of 1626.0 um
+    H2O(g)             0.005861 g    2.26% of the gas
+    N2(g)              0.311894 g   77.22% of the gas
+    O2(g)              0.094349 g   20.45% of the gas
+    CuSO4.5H2O(s)      9.569920 g  100.000% of the solids and liquids, in 1864 particles of 1624.8 um
   submitted: balloon, at 20.00 C, 792.0 mL of gas, 0.10 mL of solids and liquids
-    CO2(g)             0.785971 g   54.25% of the gas
-    H2O(l)             0.094971 g   99.905% of the solids and liquids
+    CO2(g)             0.785961 g   54.25% of the gas
+    H2O(l)             0.094999 g   99.905% of the solids and liquids
     H2O(g)             0.013679 g    2.31% of the gas
     N2(g)              0.316568 g   34.32% of the gas
     O2(g)              0.096118 g    9.12% of the gas
     H+(aq)             0.000000 g    0.000% of the solids and liquids
     HCO3-(aq)          0.000001 g    0.001% of the solids and liquids
     CO2(aq)            0.000090 g    0.095% of the solids and liquids
-  submitted: beaker, at 19.84 C, 294.3 mL of gas, 36.10 mL of solids and liquids
+  submitted: beaker, at 19.78 C, 294.3 mL of gas, 36.07 mL of solids and liquids
     CO2(g)             0.000440 g    0.08% of the gas
-    H2O(l)            36.032917 g  100.000% of the solids and liquids
-    H2O(g)             0.005039 g    2.29% of the gas
-    N2(g)              0.264705 g   77.19% of the gas
-    O2(g)              0.080054 g   20.44% of the gas
+    H2O(l)            36.011518 g  100.000% of the solids and liquids
+    H2O(g)             0.005021 g    2.28% of the gas
+    N2(g)              0.264804 g   77.20% of the gas
+    O2(g)              0.080084 g   20.44% of the gas
     H+(aq)             0.000000 g    0.000% of the solids and liquids
     OH-(aq)            0.000000 g    0.000% of the solids and liquids
     CO3 2-(aq)         0.000000 g    0.000% of the solids and liquids

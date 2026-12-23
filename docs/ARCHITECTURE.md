@@ -32,7 +32,7 @@ header. The clauses stage by stage follow, a section a layer.
   `planner.hpp`), the journal and its replays (`journal.hpp`, `screen_replay.hpp`; `library.hpp`, the replay library's reading of a journal; `compare.hpp`, two runs read by replay and compared; `side_by_side.hpp`, two replays on one transport), `text_player.hpp` (the game played by lines of text), `verify.hpp` (an experiment verified by playing it), `colour.hpp`, `mie.hpp` (a sphere's scattering by Mie's series; a powder's colour under a liquid), `view.hpp`, `search.hpp`, `play.hpp`, `governor.hpp` (the frame's ray budget held to its cost), `pass_digest.hpp` (the optical pass's frames as a digest: what a change of the per-pixel source is held to), `smooth.hpp` and `smooth_screen.hpp` (nothing on the bench changes at once, SM1: a play walked frame by frame, a frame that moves the picture by much halved to a tick of the lab's clock; `chem_tool smooth`, `data/smooth.json` the declared exceptions), `tear.hpp` (what moves is shown where it is, O50: each frame of a move held to the truth of its scene, the pixels that show an earlier frame; `chem_tool study carry`, `bench/carry/` the record).
 - `native/capi/` — `chem_api.h`: the game behind a plain C ABI (size-prefixed structs, borrowed views, statuses).
 - `native/hosts/headless/` — `chem_tool`: the game without an engine (`run`, `bench`, `capture`, `study <name>`, `play`, `verify`, `trust`, `levels`, `pack`).
-- `native/hosts/chemsim/` — `chemsim` (Stage 711, T-HEAD): the lab from a shell for anyone, on the C API (`run`, `check`, `species`, `reactions`, `version`, `help`); `native/tests/headless/` its tests, the binary run as a person runs it.
+- `native/hosts/chemsim/` — `chemsim` (Stage 711, T-HEAD): the lab from a shell for anyone, on the C API (`run`, `step`, `do`, `read`, `show`, `export`, `diff`, `check`, `species`, `reactions`, `version`, `help`; commands in words); `native/tests/headless/` its tests, the binary run as a person runs it.
 - `native/hosts/godot/` — the Godot host: `ChemLab`, one `Node2D` that forwards input, calls a frame and paints (the
   optical pass in compute shaders). No game logic.
 - `engines/godot/` — the Godot project (`make native` builds the extension and copies `data/` and the shader in).
@@ -453,6 +453,8 @@ header. The clauses stage by stage follow, a section a layer.
   Stage 680 (the walls' pace, `docs/TDD_680_WALL_PROFILE_PACE.md`): `wall_profile.cpp`'s `Profile::each_part` (the parts every sum over a wall is read by) and each solved piece's waves kept in it; `glassware.cpp`'s `radius_kept` (a kept vessel's radii, a slot a height on each thread).
   Stage 768 (a boil-over, `docs/TDD_768_BOILING_OVER.md`): `bubbles.hpp`'s `Bubbles::vapour_m3_s`, `vapour_share` (Zuber and Findlay's drift flux), `drift`, `steam_per_joule`; `src/lab_boilover.cpp` (new: `Lab::Impl::swell_walk`, `swell_liquids` at a step's end, `set_swells` before `set_brims`; `floor_now` from `bubbles_into`); the kernel's `CellMeta::swell`, `World::set_swell`, the overflow, V1, V2 and L1 less it; `ItemView::swell_ml`, the liquid drawn swollen.
   Stage 802 (bumping, `docs/TDD_802_BUMPING.md`): `bubbles.hpp`'s `bump_held_k`, `bump_air_sites`, `burst_s` (data/boiling.json's `bumping`); `src/lab_bump.cpp` (new: `Lab::Impl::bump_liquids` after `swell_liquids`, `sites_now`; a vessel's air, fresh solids and hold on `Item`; its cell's settling held off by `World::set_off`); `lab_vessels.cpp`'s floor nucleating only with a site; `swell_liquids`' swell subsiding as a share of the liquid.
+  Stage 692 (a wall's vapour in the heat step, `docs/TDD_692_WALL_VAPOUR_HEAT.md`): `Simulation::plan_wall_heat` (`sim.cpp`) makes each face's vapour exchange links of `conduct_heat_once`'s network (`list_faces`, `weigh_vapour` shared with `deposit_on_walls`), solved again about each cell's mean; `StepTrace::vapour_heat` and `dew` (`world.hpp`) for T1 (`invariants.cpp`).
+  Stage 703 (the walls' vapour step cheaper, `docs/TDD_703_WALL_VAPOUR_PACE.md`): `weigh_vapour` reads the coldest dry knot of a gas's faces first and passes every warmer dry knot when that one is over the dew point (the held amount rising with temperature); `list_faces` visits a face once, not once a knot. No digest moves.
   Stage 437 (a vessel resting on another's mouth, `docs/TDD_437_RESTING_FLASK.md`): `glassware.hpp`'s `rests_at` (how deep a vessel sinks in a mouth), `rest_gap` (`data/glassware.json` `rest_gap_mm`); `lab_impl.hpp`'s `rests_on`, `rest_depth` (`attach`'s rest path, `detach`; `set_heights`; `set_facings` a resting vessel's rings under the rim facing the other's column; `set_exchanges` the mouth through the gap as a bore); `ui_impl.hpp`'s `could_rest`, `rests` (the panel's "on its mouth"; drawn sunk); `data/benches/cold_flask.json` (the experiment "cold_flask").
   light brighter than the display keeps its hue.
   Stage 91: redox in solution (manganese, iodine's forms, the sulfur oxyanions;
@@ -1005,6 +1007,17 @@ header. The clauses stage by stage follow, a section a layer.
   `--data`. A verb is a row of `verbs()` (its usage, options, example); options a verb does not take are refused. Exit
   codes: 0 done, 1 a command refused, 2 a usage or file error, 3 a conservation law moved, 130 interrupted. Tests:
   `native/tests/headless/chemsim.sh` (ctest `chemsim_<case>`; `chemsim_examples` runs every verb's help example).
+- (Stage 717, `docs/TDD_717_CHEMSIM_WORDS.md`) split by subject: `chemsim.hpp` (what the verbs share), `common.cpp`,
+  `data.cpp`, `lab.cpp` (`run`, `step`, `do`, `read`, `show`, `export`, `diff`: a save opened by `cg_lab_load`),
+  `words.cpp` (commands in words: `phrases()`, the one table the parser, `help words` and the tests read; a value's unit
+  turned into its field's by the unit `lab/schema.hpp` gives it), `chemsim.cpp` (`help`, `verbs()`, `main`).
+- (Stage 718, `docs/TDD_718_CHEMSIM_SHELL.md`) `shell.cpp`: `chemsim shell`, undo by save; `line_editor.cpp`:
+  `LineEditor` (a terminal's line, raw by termios, no dependency; plain lines from a pipe); `words.cpp`'s
+  `completions`. Tests: `chemsim_shell`, `chemsim_tty` (`native/tests/headless/chemsim_tty.py`, a pseudo-terminal).
+- (Stage 734, `docs/TDD_734_CHEMSIM_FOLDERS.md`) `folder.cpp`: lab folders (`init`, `new`, `runs`, a run's own folder),
+  the settings and their order (`config`, `apply_settings` before a verb runs), `data check`; `completion` in `chemsim.cpp`
+  from the verbs' table; the templates the data's own files, built in (`chemsim_templates.inc`, made at configure).
+  Tests: `chemsim_folder`, `chemsim_config`, `chemsim_completion`.
 
 ## `native/hosts/godot/`
 
