@@ -603,6 +603,31 @@ def reached_chosen(reached, cost_of, most):
     return chosen, over, took
 
 
+# (Stage 899, docs/TDD_899_THE_CHANGE_ALONE.md) what the game, its tests and its records are made of. A gate whose tree
+# differs from main's (GATE_BASE) in none of it runs main's own binaries on main's own data
+GAME = ("native/", "data/", "engines/", "bench/", ".gitmodules")
+
+
+def changed_since(base):
+    """(Stage 899) The files that differ between commit BASE and this checkout, or None where it cannot be told."""
+    if not base:
+        return None
+    r = subprocess.run(["git", "diff", "--name-only", base, "--"], cwd=ROOT, capture_output=True, text=True)
+    return r.stdout.split("\n")[:-1] if r.returncode == 0 else None
+
+
+def reached_by(reached, changed, reads):
+    """(Stage 899) Of REACHED [(name, key)], long entries with no pass at their inputs, (those this change can have
+    moved, the names of the rest). CHANGED None or with a file of GAME: all of them. Else those that read a file changed
+    (READS(name)): the others have no pass because of what landed before, and main's gate runs them."""
+    if changed is None or any(f.startswith(GAME) for f in changed):
+        return reached, []
+    changed = set(changed)
+    own = [(n, k) for n, k in reached if changed & set(reads(n))]
+    mine = {n for n, _ in own}
+    return own, [n for n, _ in reached if n not in mine]
+
+
 def reached_key(name, t, props, cmd, build, deps, impact_map, env, cache, use_cache):
     """(Stage 372) An entry over a limit, its key where the change reaches it: keyed by what it reaches (the impact
     map has it), not passed at that key, and setting up no fixture (an entry that needs one runs it). Else None."""
@@ -661,6 +686,17 @@ def read_outside(name, impact_map, root=None):
     if tuple(outside) not in _outside:
         _outside[tuple(outside)] = fingerprint(outside)
     return [_outside[tuple(outside)]]
+
+
+CASES = ("lab_tests.", "chem_tests.")
+
+
+def cover_pool(run, held, build):
+    """The entries of RUN the cover chooses among (HELD: those its map holds). (Stage 889) In the release tree the C++ test
+    cases alone: an experiment's record, a script, a tool's run judge what they print, not the lines they run (the map
+    holds them since Stage 772, and a branch's gate, Stage 870's, left them out). The sanitizers' tree: all it holds."""
+    asan = os.path.basename(build) == "build-asan"
+    return [n for n in run if n in held and (asan or n.startswith(CASES))]
 
 
 def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, local=0.0):
@@ -787,6 +823,14 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
         run.append(name)
     if reached:  # (Stage 372) the long entries the change reaches: the cheapest first, within GATE_REACHED_MOST_S
         cost_of = lambda n: max([m.get(n, 0.0) for m, _ in measured] + [UNMEASURED_S])
+        labels = {t["name"]: next((p["value"] for p in t.get("properties", []) if p["name"] == "LABELS"), []) or []
+                  for t in listing["tests"]}
+        reached, before = reached_by(reached, changed_since(os.environ.get("GATE_BASE")), lambda n: list(impact_map[n]["data"])
+                                     + list(impact_map[n]["sources"]) + [l[6:] for l in labels[n] if l.startswith("reads:")])
+        left += before
+        if before:
+            print(f"gate_cache: nothing of the game differs from main's: {len(before)} long entries that wait for a pass since "
+                  "earlier lands are main's gate's", flush=True)
         chosen, over, took = reached_chosen(reached, cost_of, REACHED_MOST_S)
         keys.update({n: k for n, k in reached if n in chosen})
         left += over
@@ -813,17 +857,18 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
         done = set().union(*(held[n] for n in skipped if n in held)) if skipped else set()
         quiet = costs_for(os.path.basename(build))
         cost_of = lambda n: quiet.get(n, UNMEASURED_S)
-        pool = [n for n in run if n in held]
+        pool = cover_pool(run, held, build)
         chosen = set(impact.cover_select(pool, held, cost_of, done))
         spared = [n for n in pool if n not in chosen]
         if spared:
-            run = [n for n in run if n not in held or n in chosen]
+            left_out = set(spared)
+            run = [n for n in run if n not in left_out]
             heavy = sorted(spared, key=lambda n: -cost_of(n))[:6]
             longest = max(chosen, key=cost_of) if chosen else None
             print(f"gate_cache: the cover: {len(chosen)} of the {len(pool)} entries the cover map holds run every line and "
                   f"branch of the game's code the {len(pool)} run ({sum(map(cost_of, chosen)):.0f} s of their "
                   f"{sum(map(cost_of, pool)):.0f} s" + (f"; the longest {longest} {cost_of(longest):.0f}s" if longest else "")
-                  + f"), {len(run) - len(chosen)} run that it does not hold; {len(spared)} left to a run by binary (the backstop: "
+                  + f"), {len(run) - len(chosen)} run that it does not hold or choose among; {len(spared)} left to a run without the cover (a branch's: its train; main's: the backstop): "
                   + ", ".join(f"{n} {cost_of(n):.0f}s" for n in heavy) + (", ..." if len(spared) > len(heavy) else "")
                   + ")", flush=True)
     # (Stage 120) a land's budget (GATE_BUDGET_S, tools/land.py): what fits, the cheapest first; the rest is main's

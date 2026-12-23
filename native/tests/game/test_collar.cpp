@@ -7,6 +7,7 @@
 #include "lab/shimmer.hpp"
 
 #include "pupil.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 
@@ -266,7 +267,7 @@ TEST_CASE("collar: on the screen a Bunsen has two sliders, its gas and its air: 
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	const auto click = [&](const std::string &what) {
 		float x = 0.0f, y = 0.0f;
-		REQUIRE_MESSAGE(ui->locate(what, x, y), what);
+		REQUIRE_MESSAGE(reach::locate(*ui, what, x, y), what);
 		ui->pointer(x, y, false);
 		ui->pointer(x, y, true);
 		ui->pointer(x, y, false);
@@ -283,7 +284,7 @@ TEST_CASE("collar: on the screen a Bunsen has two sliders, its gas and its air: 
 	CHECK(burner().collared);
 	CHECK(burner().air == doctest::Approx(0.25).epsilon(0.02));
 	CHECK(burner().valve == doctest::Approx(0.8).epsilon(0.01));
-	REQUIRE(ui->locate("collar:burner@0.6", x, y));
+	REQUIRE(reach::locate(*ui, "collar:burner@0.6", x, y));
 	CHECK(ui->name_at(x, y).rfind("collar:burner@0.6", 0) == 0);
 	click("collar:burner:follow");
 	CHECK_FALSE(burner().collared);

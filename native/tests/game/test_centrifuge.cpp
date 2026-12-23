@@ -6,6 +6,7 @@
 #include "lab/lab.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/ui.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
@@ -353,7 +354,7 @@ TEST_CASE("centrifuge: by hand at a person's pace: two tubes carried onto it are
 	auto ui = lab::Ui::open(bench(tube("a", 14, water) + ", " + tube("b", 16, water)), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	ui->whole_view();
-	const auto at = [&](const std::string &what, float &x, float &y) { REQUIRE_MESSAGE(ui->locate(what, x, y), "not on the screen: " << what); };
+	const auto at = [&](const std::string &what, float &x, float &y) { REQUIRE_MESSAGE(reach::locate(*ui, what, x, y), "not on the screen: " << what); };
 	const auto click = [&](const std::string &what) {
 		float x = 0, y = 0;
 		at(what, x, y);
@@ -420,7 +421,7 @@ TEST_CASE("centrifuge: by hand at a person's pace: two tubes carried onto it are
 	click("unload:spinner");
 	CHECK(item(ui->lab(), "a").place == "bench");
 	CHECK(item(ui->lab(), "b").place == "bench");
-	CHECK(ui->locate("item:a", x, y));
+	CHECK(reach::locate(*ui, "item:a", x, y));
 }
 
 TEST_CASE("centrifuge: a picture of it, its lid open beside one shut and turning, by the truth's own rays (written where LAB_PICTURE names a file, as a PPM) (Stage 468)") {
@@ -442,8 +443,8 @@ TEST_CASE("centrifuge: a picture of it, its lid open beside one shut and turning
 	REQUIRE(ui->lab().command(R"({"do": "wait", "seconds": 30})", waited));
 	ui->frame(1.0 / 60.0);
 	float rx = 0, ry = 0, sx = 0, sy = 0;
-	REQUIRE(ui->locate("item:open", rx, ry));
-	REQUIRE(ui->locate("item:shut", sx, sy));
+	REQUIRE(reach::locate(*ui, "item:open", rx, ry));
+	REQUIRE(reach::locate(*ui, "item:shut", sx, sy));
 	const lab::OpticsScene scene = ui->optics();
 	const int w = static_cast<int>(sx - rx) + 560, h = 420, x0 = static_cast<int>(rx) - 280, y0 = static_cast<int>(ry) - 220;
 	std::vector<double> rgb(static_cast<size_t>(w) * h * 3, 0.0);

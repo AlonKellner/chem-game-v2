@@ -203,9 +203,14 @@
 			"minutes": 9
 		},
 		"heating_curve": {
-			"screen_s": 120.2,
+			"screen_s": 138.2,
 			"reading_s": 258.5,
-			"minutes": 6
+			"minutes": 7
+		},
+		"henry": {
+			"screen_s": 2580.9,
+			"reading_s": 288.0,
+			"minutes": 48
 		},
 		"hydrate": {
 			"screen_s": 67.5,
@@ -261,6 +266,11 @@
 			"screen_s": 12.3,
 			"reading_s": 58.0,
 			"minutes": 1
+		},
+		"metal_unknown": {
+			"screen_s": 396.6,
+			"reading_s": 240.0,
+			"minutes": 11
 		},
 		"mixtures": {
 			"screen_s": 103.5,
@@ -421,6 +431,11 @@
 			"screen_s": 43.0,
 			"reading_s": 192.0,
 			"minutes": 4
+		},
+		"standard_addition": {
+			"screen_s": 249.1,
+			"reading_s": 340.5,
+			"minutes": 10
 		},
 		"standardise": {
 			"screen_s": 108.3,

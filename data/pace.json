@@ -654,20 +654,20 @@
 			"work_most": 949392648
 		},
 		"heating_curve": {
-			"all_steps": 2928,
+			"all_steps": 2731,
 			"most_steps": 586,
-			"samples": 22,
-			"worst": 41.7,
+			"samples": 20,
+			"worst": 43.2,
+			"work_all": 12137420687,
+			"work_most": 2232597695,
 			"x100": {
-				"all_steps": 2231,
+				"all_steps": 2112,
 				"most_steps": 586,
-				"samples": 22,
-				"worst": 40.6,
-				"work_all": 8480055771,
+				"samples": 20,
+				"worst": 46.5,
+				"work_all": 8337080543,
 				"work_most": 2149698841
-			},
-			"work_all": 12753335729,
-			"work_most": 2232597695
+			}
 		},
 		"hydrate": {
 			"all_steps": 3058,
