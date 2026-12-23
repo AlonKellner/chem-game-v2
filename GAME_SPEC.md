@@ -5123,7 +5123,8 @@ of every ray through its area, and its colour is their average (a box filter).
       a starch stirred in, the iodine clock's turn: in one step, its colour through 3 cm by 4 % of the light at some wavelength, by its species' own absorptivities), drawn from what
       was drawn then to what it is, its species (so its colour) a share of the way. Over the same 0.3 s. A floor, never
       in the way of a law that takes its own time (Stage 697's blend: a change spread over steps is not at once); a fall
-      drawn (Stage 720's tip) is the fall's own.
+      drawn (Stage 720's tip) is the fall's own. (Stage 837) A solid that came with a pour and is too little to raise the
+      level is eased in too where what formed of it shades 3 cm of its liquid by 4 % of the light (its grains' shadows).
     So a pour begins at the lip and its front goes down to the surface; it thins from the top as the hand turns
     back; it leaves the lip and its last falls on; then some drops, and the lip's liquid drawn back behind it. At
     a hundredth of the clock's speed every one of these is a motion of a fraction of a pixel a frame.

@@ -1,6 +1,37 @@
-# TDD 837: what lands clouds as it blends in
+# TDD 837: a precipitate a pour makes comes in with the pour
 
-**Draft: the design, nothing built.** Inbox requests 442, 443 (A: the pour's own mixing, a prototype first, no tuning; a nucleation
+What landed is on the screen alone (below); no behaviour of the lab and no record moves. The mixing law this stage began as was
+built, measured, found not to be the jumps' cause and taken out again: its design and its numbers follow, for roadmap row T-Y1-6d.
+
+## What it does
+
+A click's pour runs all its steps in one command, so the screen is handed the finished precipitate. Stage 764 eases in the solids
+that came with a pour, but only where they raise the level by what can be seen. A precipitate does not: 36 mg clouds a whole tube.
+So a solid that came with a pour is eased in too where it shades: what formed of each solid, its grains' shadows (3 V / d) through
+3 cm of the liquid, by 4 % of the light, the two numbers Stage 764 has for a colour. Nothing new is chosen.
+
+| `chem_tool smooth alkaline_earths` (Stage 828's data) | changes at once |
+|---|---|
+| main | 9 |
+| Stage 764 | 6 |
+| this stage on it | 0 |
+
+The walker also said "a screen could not be placed ... at another time", on main too. That was the walker's: a step's time is told
+after its click has poured, and was compared before the replay is given the click. The next step's time agreed in each case traced (3).
+A step whose own input acts is now left to the step after it.
+
+Tests: `smooth: a precipitate made by a pour clouds its tube over a third of a second, not in a frame (Stage 837)`: 107 samples
+moved, at most 12 in a frame; with the rule taken out @@OUT@@.
+
+| Phase | State |
+|---|---|
+| The mixing law, prototyped and taken out | done |
+| The screen's rule, its test | done |
+| Records | none move |
+
+# The mixing law, as it was designed and measured
+
+Inbox requests 442, 443 (A: the pour's own mixing, a prototype first, no tuning; a nucleation
 delay for gypsum alone, where an open measurement gives it).
 
 ## 1. What happens today (measured)
