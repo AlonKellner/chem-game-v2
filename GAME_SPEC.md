@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.861.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.861.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1772,7 +1772,8 @@ partition's length that chord (`split_chord`).
   nor overturning into a side's layer; then, along the **side edges** (`Edge::side`: between every layer of the left
   and every layer of the right; liquid and solid, no gas path):
   - **one level**: the two surfaces stand at one level (within a micrometre): what stands higher runs across from its
-    topmost liquid;
+    topmost liquid, landing on the other side where its density belongs, as the exchange by height's does (Stage 704:
+    it went into the other's topmost: a dense solution through the water there in one step);
   - **the exchange by height** (the user's test, 2026-11-29: lifted, the two sides' layers stood at different heights,
     the boundary crisp): at each height (over 32 slices of the depth, cut at every interface of either side) the
     liquid runs across by the difference of the two sides' pressures there, less the one offset that leaves no net

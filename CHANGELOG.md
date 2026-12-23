@@ -22,6 +22,14 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.861.1 (2026-12-22, Stage 704; what levels a split vessel lands where its density belongs)
+
+- `docs/TDD_704_LEVELLING_LANDS.md` (GAME_SPEC §6 Side by side; the sides row of Stage 695's walk, the inbox's q182 A).
+  - **A split vessel's two halves level without mixing the clear one**: what runs across to bring the two surfaces to
+    one level lands where its density belongs. In the sides beaker it went into the water half's whole layer, 0.47 % of
+    the copper sulfate in one step, and the clear half turned pale blue in a frame.
+  - `docs/roadmap/SEPARATION.md` §9: where the track stands; gas layers to Torch.
+
 ## 0.861.0 (2026-12-23, Stage 861; the slots self-test apart from the recheck's SLOTS_FIRST)
 
 - `docs/TDD_861_SLOTS_TEST_APART.md`. Tooling only: no behaviour of the lab and no record moves.
