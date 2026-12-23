@@ -33,3 +33,10 @@ between copper rods. The current gives the liquid 1.5636 mJ. The step's conducti
 given is no heat. The liquid's temperature after the step is not read, since its ions settle after the heat.
 
 Found beside it, older, and left (roadmap T-CORE-20): with the rods and the liquid at two temperatures J4 breaks by 1.4e-5 J.
+
+## 4. Records
+
+The six experiments with a circuit (battery, electroplating, galvanic_cell, iodide_electrolysis, nernst, specific_heat) move their digests;
+no reading moves beyond its instrument's resolution, the most by 0.036 of one (in electroplating). Their steps and instructions
+stand as main's: battery's 3.3 times its record is main's own (reported 2026-12-23, Stage 909 mends it; 34.7 G here, 34.4 G without
+this stage).
