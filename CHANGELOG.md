@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 959; a stopper pops)
+
+- `docs/TDD_959_STOPPER_POPS.md`. The sound alone changed (a stopper's view now gives its mass, read only by the
+  sound): no record moves.
+- A pressurised flask's stopper giving way is heard: the gas let out (adiabatic), over the time the stopper takes to
+  clear its 1.5 cm grip, a monopole pulse into the flask's column; a 250 mL flask at 138 kPa lets out 62 mL over
+  2.8 ms, 9.3 Pa at 0.5 m, five times the burner's roar under it. A peak limiter at -1 dBFS (the inbox's q634 B).
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.

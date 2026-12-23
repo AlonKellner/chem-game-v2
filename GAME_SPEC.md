@@ -9801,6 +9801,12 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
 - **Every gas burner by its jet** (Stage 842, `docs/TDD_842_BURNERS_ROAR.md`): a gas burner roars as the Bunsen heard
   wide open, scaled by Smith and Kilham's law (rho U^2 D^2 S_L^2 a port, a grid's holes heard apart), its peak a
   grid's by their Strouhal number; turned down, softer as its flow's square; a Meker's laminar holes softer and higher.
+- **A stopper pops** (Stage 959, `docs/TDD_959_STOPPER_POPS.md`): as a pressurised vessel's stopper gives way (the lab's
+  own event), the gas past the room's pressure leaves adiabatically, V ((p/p0)^(1/gamma) - 1), over the time the
+  stopper takes to clear its grip (1.5 cm) under its excess, sqrt(2 grip m / (dP A)); heard as a monopole, the volume's
+  second derivative over 4 pi r, one sine cycle of it over tau (its peak rho0 m3 / (2 r tau^2) at the listener), into
+  the vessel's column (which rings after).
+  Every sound is physical; a peak limiter at -1 dBFS (release 80 ms) keeps one past full scale under the soft clip.
 - **Pouring** (Stage 725, `docs/TDD_725_POURING_HEARD.md`): a stream landing in a vessel's liquid takes air down by
   a plunging jet's law (its flow, its speed at the surface: the speed it left at and its fall from 1 cm over the
   receiver's brim down to its liquid, and that fall over the stream's width), none under a poured stream's inception
