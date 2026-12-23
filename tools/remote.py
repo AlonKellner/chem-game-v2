@@ -137,8 +137,14 @@ def lsf_entry_prefix(lsf):
 SHARES = re.compile(r"\bchem_tool shares\b[^;&|]*--record\b")
 
 
+# (Stage 801, docs/TDD_801_DIGESTS_ON_RUNNERS.md) the experiments' digest records (bench/verify, `make verify-record`) are
+# made on the runners by default and written back here, by the user's choice (2026-12-22, inbox q371: "Recommendation
+# approved"): the lab is Linux's bit for bit (Stage 257). Times, pace and sessions stay the Mac's
+DIGESTS = re.compile(r"\bchem_tool verify\b[^;&|]*--record bench/verify\b")
+
+
 def writes_records(command):
-    return bool(RECORDS.search(SHARES.sub("", command or "")))
+    return bool(RECORDS.search(DIGESTS.sub("", SHARES.sub("", command or ""))))
 
 
 def mac_closure(listing, patterns):
