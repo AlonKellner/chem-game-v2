@@ -578,6 +578,10 @@ TEST_CASE("booknotes: the pointer over a thing shows its card with nothing chose
 		ui->frame(1.0 / 60.0);
 	}
 	CHECK(card_of("beaker"));
+	{ // (the user: the card's bar is the pour's, its features too: its print's capacity noted on it, as a pour's bar notes it)
+		const std::vector<std::string> t = texts();
+		CHECK(std::find(t.begin(), t.end(), "max 250 mL") != t.end());
+	}
 	away(*ui);
 	ui->frame(1.0 / 60.0);
 	CHECK_FALSE(card_of("beaker"));

@@ -1288,16 +1288,18 @@ struct Ui::Impl {
 		int item = -1; // the vessel it is a view of
 		double capacity = 0.0, scale = 1.0; // to its brim, true mL; its print's scale
 		const glass::Vessel *g = nullptr;
-		float y_of(double ml) const { return capacity > 0.0 ? foot - static_cast<float>(ml / capacity) * BAR_PX : foot; }
-		double ml_at(float y) const { return static_cast<double>(foot - y) / BAR_PX * capacity; }
-		float top() const { return foot - BAR_PX; }
-		Rect box() const { return Rect{ left, foot - BAR_PX, BAR_W, BAR_PX }; }
+		float px = BAR_PX; // (Stage 779) its height: a pour's BAR_PX, a card's what the card holds
+		float y_of(double ml) const { return capacity > 0.0 ? foot - static_cast<float>(ml / capacity) * px : foot; }
+		double ml_at(float y) const { return static_cast<double>(foot - y) / px * capacity; }
+		float top() const { return foot - px; }
+		Rect box() const { return Rect{ left, foot - px, BAR_W, px }; }
 		bool marked() const { return g != nullptr && g->zero <= 0.0 && !g->syringe; } // (its marks are its volumes)
 	};
 	bool bar_armed = false;
 	float bar_pivot_x = 0, bar_pivot_y = 0, bar_turn_r = 0; // (the layout's pixels, taken at the press)
 	double from0 = 0.0, into0 = 0.0; // what the vessel in hand and what it pours into held at the press, true mL
 	std::vector<uint32_t> into_colours; // the target bar's, as `bar_colours`
+	std::map<std::string, std::pair<std::vector<uint32_t>, uint32_t>> card_colours; // (Stage 779) each card's bar's, and its bed's, by its vessel
 	// (Stage 475) each bar's bed, its settled solids' colour as the flat picture's sediment (none known: a sand's)
 	static constexpr uint32_t BED_COLOUR = 0xb8b0a0ffu;
 	uint32_t bar_bed = BED_COLOUR, into_bed = BED_COLOUR;
@@ -3103,6 +3105,22 @@ struct Ui::Impl {
 	}
 	// (Stage 61) a picture over a rectangle, as the screen paints it: no part of the room (the pass never sees it)
 	void image(const Rect &r, const Picture &p);
+	// (Stage 779) an outline with its corners rounded by `radius`, each corner a quarter circle of four straight pieces
+	void rounded_outline(const Rect &r, uint32_t color, float radius, float width) {
+		static constexpr float C[5] = { 1.0f, 0.92388f, 0.70711f, 0.38268f, 0.0f }; // (cos of 0, 22.5, 45, 67.5, 90 degrees)
+		const float k = std::min(radius, 0.5f * std::min(r.w, r.h));
+		line(r.x + k, r.y, r.x + r.w - k, r.y, color, width);
+		line(r.x + k, r.y + r.h, r.x + r.w - k, r.y + r.h, color, width);
+		line(r.x, r.y + k, r.x, r.y + r.h - k, color, width);
+		line(r.x + r.w, r.y + k, r.x + r.w, r.y + r.h - k, color, width);
+		const float cx[4] = { r.x + r.w - k, r.x + k, r.x + k, r.x + r.w - k }, cy[4] = { r.y + k, r.y + k, r.y + r.h - k, r.y + r.h - k };
+		const float sx[4] = { 1.0f, -1.0f, -1.0f, 1.0f }, sy[4] = { -1.0f, -1.0f, 1.0f, 1.0f };
+		for (int q = 0; q < 4; ++q) {
+			for (int n = 0; n < 4; ++n) {
+				line(cx[q] + sx[q] * k * C[n], cy[q] + sy[q] * k * C[4 - n], cx[q] + sx[q] * k * C[n + 1], cy[q] + sy[q] * k * C[3 - n], color, width);
+			}
+		}
+	}
 	void outline(const Rect &r, uint32_t color, float width = 2) {
 		if (clipped_at(r.cx(), r.cy())) { // (Stage 290: its four sides, each kept to the view's part of the screen)
 			line(r.x, r.y, r.x + r.w, r.y, color, width);

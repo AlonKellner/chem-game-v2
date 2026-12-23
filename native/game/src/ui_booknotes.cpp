@@ -415,7 +415,7 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 		for (const Told *t : rest) {
 			widest = std::max(widest, t->text.size());
 		}
-		const float left = g != nullptr ? 76.0f : 22.0f;
+		const float left = g != nullptr ? 170.0f : 22.0f; // (right of its bar and the bar's notes)
 		const float w = std::clamp(left + 7.4f * static_cast<float>(std::min<size_t>(widest, 52)) + 40.0f, 280.0f, 520.0f);
 		const float h = std::max(118.0f + 22.0f * static_cast<float>(rest.size()) + (rest.empty() ? 0.0f : 10.0f), 150.0f);
 		const bool right = e.x + e.w + 48.0f + w <= 1880.0f;
@@ -423,17 +423,22 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 		line(right ? e.x + e.w + 8.0f : e.x - 8.0f, e.y + e.h / 2.0f, right ? x : x + w, y + h / 2.0f, rgba(60, 62, 66), 2.0f); // (its leader)
 		card(Rect{ x, y, w, h }, BACKGROUND, CARD_RADIUS, static_cast<int>(CARD_SHADOW));
 		hud_cards.emplace_back(i, Rect{ x, y, w, h });
-		if (g != nullptr) {
-			const Rect gauge{ x + 20.0f, y + 18.0f, 40.0f, h - 36.0f };
-			card(gauge, rgba(230, 232, 235), 8.0f);
-			const double full = g->height > 0.0 ? std::clamp(g->level(v.condensed_ml) / g->height, 0.0, 1.0) : 0.0;
-			if (full > 0.0) {
-				const float fh = std::max(gauge.h * static_cast<float>(full), 16.0f);
-				card(Rect{ gauge.x, gauge.y + gauge.h - fh, gauge.w, fh }, tint.value_or(rgba(170, 200, 230)), 8.0f);
-			}
-			for (int k = 0; k < 4; ++k) {
-				rect_fill(Rect{ gauge.x + gauge.w + 4.0f, gauge.y + 2.0f + (gauge.h - 4.0f) * static_cast<float>(k) / 4.0f, 8.0f, 2.0f }, DIM);
-			}
+		if (g != nullptr && g->capacity() > 0.0) {
+			// (Stage 779, inbox request 587, the user: "the focus HUD's bars ... must have the same look and features" as the
+			// pouring bar) the pour's bar: its layers in their colours as the pass has them, its bed, its marks, what it holds
+			Bar bar;
+			bar.item = i;
+			bar.g = g;
+			bar.capacity = g->capacity();
+			bar.scale = v.print_scale > 0.0 ? v.print_scale : 1.0;
+			bar.out = 1;
+			bar.left = x + 22.0f;
+			bar.px = h - 40.0f;
+			bar.foot = y + h - 20.0f;
+			const auto c = card_colours.find(v.id);
+			const std::vector<uint32_t> colours = c != card_colours.end() ? c->second.first : std::vector<uint32_t>{ tint.value_or(0xc8dcf0ffu) };
+			const double held = v.held_ml();
+			paint_bar(bar, std::min(held, bar.capacity), text_of("%.0f mL", held * bar.scale), BAR_WRITING, GUIDE, colours, c != card_colours.end() ? c->second.second : BED_COLOUR);
 		}
 		const auto fit = [](const std::string &t, size_t most) { return t.size() > most ? t.substr(0, most - 1) + "." : t; };
 		const size_t most = static_cast<size_t>((w - left - 20.0f) / 7.4f);

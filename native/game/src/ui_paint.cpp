@@ -597,7 +597,10 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 		rect_fill(Rect{ x - 1, y - 1.5f, w + 2, 3 }, BAR_EDGE);
 		rect_fill(Rect{ x, y - 0.5f, w, 1 }, colour);
 	};
-	outline(Rect{ left, top, BAR_W, BAR_PX }, frame, 1); // (first: what follows is the bar's own)
+	// (Stage 779, inbox request 587, the user: "I like the pouring bar better ... make it look more aligned with the look of the
+	// rest of the mockup") its outline the mockup's soft white, two pixels, its corners rounded as the cards' are; see-through
+	// where it is empty, as the user asked of it (2026-12-09)
+	rounded_outline(Rect{ left, top, BAR_W, bar.px }, frame == GUIDE ? rgba(230, 232, 235) : frame, 6.0f, 2.0f); // (first: what follows is the bar's own)
 	// its liquid: its layers from the bottom (the view's are from the top), each its colour as the pass has it
 	std::vector<double> layers;
 	if (!v.layers.empty()) {
@@ -682,7 +685,7 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	// its marks, in its enamel, as printed: a plain line, a longer, the longest numbered (a vessel's volumes alone)
 	const uint32_t ink = ink_colour(g->print.ink);
 	if (bar.marked()) {
-		const float px_apart = g->marks.size() > 1 ? std::fabs(bar.y_of(g->marks[1].ml) - bar.y_of(g->marks[0].ml)) : BAR_PX;
+		const float px_apart = g->marks.size() > 1 ? std::fabs(bar.y_of(g->marks[1].ml) - bar.y_of(g->marks[0].ml)) : bar.px;
 		for (const glass::Vessel::Mark &m : g->marks) {
 			const float y = bar.y_of(m.ml / bar.scale);
 			const float long_px = m.rank == 2 ? BAR_W * 0.6f : m.rank == 1 ? BAR_W * 0.42f : BAR_W * 0.25f;
