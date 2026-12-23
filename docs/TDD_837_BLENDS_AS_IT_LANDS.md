@@ -20,8 +20,10 @@ The walker also said "a screen could not be placed ... at another time", on main
 after its click has poured, and was compared before the replay is given the click. The next step's time agreed in each case traced (3).
 A step whose own input acts is now left to the step after it.
 
-Tests: `smooth: a precipitate made by a pour clouds its tube over a third of a second, not in a frame (Stage 837)`: 107 samples
-moved, at most 12 in a frame; with the rule taken out @@OUT@@.
+Test: `smooth: a precipitate made by a pour does not cloud its tube at once, but as the pour comes in (Stage 837)`, strontium
+sulfate and calcium carbonate: in a frame of 10 ns after the pour, at most 4 samples of a tile may move (the walk's own mark). With
+the rule 0 and 0; with it taken out 20 and 19. Its bench is the experiment's 56 by 30: on one half as wide the same solid raises the
+level by what is seen and Stage 764's rule eases it already, so a first test there passed with the rule taken out.
 
 | Phase | State |
 |---|---|
