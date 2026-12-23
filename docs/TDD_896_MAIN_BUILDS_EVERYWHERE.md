@@ -11,14 +11,19 @@ skipped then.
   `size_t`, which has 32 bits on wasm (`-Wshorten-64-to-32` is an error). The mix is now done in `uint64_t` and cast
   to `size_t` explicitly. Wall agreed (walls.cpp is Wall's).
 
+- **Web, behind it** (found by the whole wasm build, run 51244369789): `chem_tool`'s link, `wasm-ld: error: initial
+  memory too small, 25325856 bytes needed`. Its static data and main's 8 MB stack had passed Emscripten's 16 MB
+  default. `-sINITIAL_MEMORY=64MB`; it grows from there as before (`ALLOW_MEMORY_GROWTH`, at most 4 GB).
+
 No behaviour moves and no digest moves. The hash only places a memo's entries in their buckets (found by `Key ==`), and
 on 64-bit builds its value is the same bits as before. The wasm build stopped at its first error, so the whole wasm and
 Windows builds were run on GitHub before the ask, not the one file.
 
 ## Checks
 
-- `determinism.yml` (wasm) and `smoke.yml` with `os=windows`, dispatched on the branch: runs 51244369789 and
-  51244374540.
+- `smoke.yml` with `os=windows` on the branch (run 51244374540): windows and windows-godot green.
+- `determinism.yml` (wasm) on the branch: run 51244369789 compiled and failed at the link (above); run 51248620219 on
+  the fix.
 - The branch's own gate (release, the digests).
 
 ## Phases
