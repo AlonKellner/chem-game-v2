@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-23, Stage 915; a branch held below is said held in the queue and its state)
-
-- `docs/TDD_915_HELD_SAID.md`. Tooling only: no behaviour of the lab and no record moves.
-- The queue's listing and the branch's state say a branch held on a stage below (`train_held`, `train_held_at`).
-
 ## Unreleased (2026-12-23, Stage 908; the alarms' self-test reads no real state)
 
 - `docs/TDD_908_ALARMS_ALONE.md`. Tooling only: no behaviour of the lab and no record moves.
@@ -32,6 +27,11 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.916.1 (2026-12-23, Stage 915; a branch held below is said held in the queue and its state)
+
+- `docs/TDD_915_HELD_SAID.md`. Tooling only: no behaviour of the lab and no record moves.
+- The queue's listing and the branch's state say a branch held on a stage below (`train_held`, `train_held_at`).
 
 ## 0.916.0 (2026-12-23, Stage 916; the ledger lists a branch held in the queue)
 
