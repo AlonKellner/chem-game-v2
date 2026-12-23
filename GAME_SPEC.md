@@ -8414,6 +8414,10 @@ stand on.
     number, some twelvefold in activity) and which rod is positive.
   - `solution_heat`'s report (Stage 673; experiment 24) asks also for the heat of hydration, by Hess's law from its two
     beakers (−79.15 kJ/mol).
+  - `halogens`, *the halogens by test tubes* (Stage 913): 2 mL of chlorine water, bromine water (0.1 % w/v) or iodine
+    solution (0.1 M in potassium iodide) into 2 mL of 0.1 M potassium chloride, bromide or iodide. Chlorine frees bromine
+    and iodine, bromine frees iodine and nothing from chloride, iodine nothing. Its report: whether a new halogen formed
+    in each pairing, the order of reactivity, and an unknown halide (bromide) by its pattern.
   - `standard_addition`, *standard addition against a matrix* (Stage 803): an unknown iron(III) in a brackish sample
     (0.6 M sodium nitrate), read as its thiocyanate complex at 460 nm. Plain standards (0 to 0.20 mM) read the sample
     31 % low (0.074 against 0.107 mM): the salt's ionic strength weakens the complex. Spikes added to the sample itself

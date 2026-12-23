@@ -1129,6 +1129,7 @@ header. The clauses stage by stage follow, a section a layer.
   Stage 727 (`docs/TDD_727_SAND.md`): `species.json`'s `quartz` (sand: SiO2, its form `quartz`, beside `glass`), its rows in `optics/media.json`, `grains.json`, `sources.json`, `simplifications.json` (`sand_inert`); `native/tests/game/test_sand.cpp`.
   Stage 673: `benches/nernst.json`, `benches/entropy.json` and their `tutorials/` (the experiments `nernst` and `entropy`), their `bench/verify/` and `bench/smooth/` records; `native/tests/game/test_first_year.cpp`, the first-year track's experiments.
   Stage 803: `benches/standard_addition.json` and `tutorials/standard_addition.json` (the experiment `standard_addition`), its `bench/verify/` records.
+  Stage 913: `benches/halogens.json` and `tutorials/halogens.json` (the experiment `halogens`); `native/tests/game/test_first_year_halogens.cpp` and `first_year.hpp`.
   Stage 752: `benches/metal_unknown.json` and `tutorials/metal_unknown.json` (the experiment `metal_unknown`), its `bench/verify/` and `bench/smooth/` records.
   Stage 759: `benches/henry.json` and `tutorials/henry.json` (the experiment `henry`), its `bench/verify/` and `bench/smooth/` records.
   Stage 742: `benches/job.json` and `tutorials/job.json` (the experiment `job`, Job's method), its `bench/verify/` and `bench/smooth/` records.
