@@ -34,6 +34,7 @@
 		{"id": "ba_oh", "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 25, "at": [29, 23], "label": "Ba2+: barium chloride, 0.1 M", "contents": {"water": {"g": 2}, "barium_chloride_aq": {"mol": 0.0002}}},
 		{"id": "add_ba_oh", "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 25, "at": [31, 23], "label": "sodium hydroxide, 0.1 M", "contents": {"water": {"g": 2}, "sodium_hydroxide_aq": {"mol": 0.0002}}},
 		{"id": "x_oh", "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 25, "at": [38, 23], "label": "unknown X: one of the four, 0.1 M", "contents": {"water": {"g": 2}, "magnesium_chloride_aq": {"mol": 0.0002}}},
-		{"id": "add_x_oh", "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 25, "at": [40, 23], "label": "sodium hydroxide, 0.1 M", "contents": {"water": {"g": 2}, "sodium_hydroxide_aq": {"mol": 0.0002}}}
+		{"id": "add_x_oh", "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 25, "at": [40, 23], "label": "sodium hydroxide, 0.1 M", "contents": {"water": {"g": 2}, "sodium_hydroxide_aq": {"mol": 0.0002}}},
+		{"id": "black_card", "kind": "black_card"}
 	]
 }
