@@ -181,6 +181,11 @@ double foot(const glass::Vessel &v) {
 	return y;
 }
 
+double inside_below(const glass::Vessel &v, double y) {
+	const double nudge = 1e-6 * v.height, ri = v.radius_inside(v.floor + nudge);
+	return PI * ri * ri + sloped(v, v.floor + nudge, std::min(std::max(y, v.floor + nudge), foot(v)), true);
+}
+
 const Membrane *membrane(std::string_view id) {
 	for (const Membrane &m : data().membranes) {
 		if (m.id == id) {

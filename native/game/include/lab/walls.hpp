@@ -36,6 +36,9 @@ struct Ring {
 // floor's own, at most its corner's round; a round bottom's bowl (a test tube's, a round flask's), whose liquid stands on
 // it and its flame boils it as a floor's
 double foot(const glass::Vessel &vessel);
+// (Stage 1019) its inside's area, cm^2, from its lowest point up to Y (cm over the base), no higher than its foot: what a
+// bed of solids lying in its floor to Y touches (a round bowl's bottom under a ribbon, not the bowl's whole face)
+double inside_below(const glass::Vessel &vessel, double y);
 
 // how many rings a vessel's wall is cut into, and how tall each (data/walls.json: about 1 cm, at least 4, at most
 // 24), over the floor; with the floor first
