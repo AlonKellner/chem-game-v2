@@ -1,10 +1,10 @@
 {"digest":"6371d5df5e509db2ab7c1ed54ac5dbdc8d489c26111e5347f6e05f9e709f7a5a","do":"step 1: Your guess","i":0,"step":0}
 {"digest":"1eb62c746b9f7f3ab21b5822f08c6d27f1a857689546ebd7b0563f55514a7b6a","do":"step 2: A burner under the water","i":1,"step":0}
 {"digest":"20d706cfbbe30d7b4c1ce27692d55e7069558ad7869be1a0b3088fa075874333","do":"step 3: A burner under the solution","i":2,"step":0}
-{"digest":"f49d25ff80a16a8d1e5e3155638199d35a27e59b4cebe0a484c4eca26e774e15","do":"step 4: Two low flames","i":3,"step":0}
-{"digest":"f49d25ff80a16a8d1e5e3155638199d35a27e59b4cebe0a484c4eca26e774e15","do":"step 5: Log the water's temperature","i":4,"step":0}
-{"digest":"f49d25ff80a16a8d1e5e3155638199d35a27e59b4cebe0a484c4eca26e774e15","do":"step 6: Log the solution's temperature","i":5,"step":0}
-{"digest":"f49d25ff80a16a8d1e5e3155638199d35a27e59b4cebe0a484c4eca26e774e15","do":"step 7: Faster","i":6,"step":0}
-{"digest":"bfbbc26fd7e1009abe7e6c6c11f415b21208b12b80eb45eaccee3e1a18e0dd43","do":"step 8: The water boils","i":7,"step":320}
-{"digest":"c7bb0fca9c9b8b9ce9f7805ecdbce56e894ed2616714352741904a1ed543c865","do":"step 10: And climbs","i":8,"step":442}
-{"digest":"c7bb0fca9c9b8b9ce9f7805ecdbce56e894ed2616714352741904a1ed543c865","do":"the report","i":9,"step":442}
+{"digest":"cf61d3c9158149c3775deb6ee34e0cadc8d3547abed773c969d6bd9d63f74a64","do":"step 4: Two low flames","i":3,"step":0}
+{"digest":"cf61d3c9158149c3775deb6ee34e0cadc8d3547abed773c969d6bd9d63f74a64","do":"step 5: Log the water's temperature","i":4,"step":0}
+{"digest":"cf61d3c9158149c3775deb6ee34e0cadc8d3547abed773c969d6bd9d63f74a64","do":"step 6: Log the solution's temperature","i":5,"step":0}
+{"digest":"cf61d3c9158149c3775deb6ee34e0cadc8d3547abed773c969d6bd9d63f74a64","do":"step 7: Faster","i":6,"step":0}
+{"digest":"c3dd52cd98271d80939763e34fb39b9dc32111c3a5f76925ee9b980261c152bc","do":"step 8: The water boils","i":7,"step":320}
+{"digest":"f824d7640ef2b29e2202dc86d8a0425d396ca2e24929f5cc05f5b7746471b9b0","do":"step 10: And climbs","i":8,"step":464}
+{"digest":"f824d7640ef2b29e2202dc86d8a0425d396ca2e24929f5cc05f5b7746471b9b0","do":"the report","i":9,"step":464}

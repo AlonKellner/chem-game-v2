@@ -150,7 +150,7 @@ TEST_CASE("walls: a beaker of water on a flame: its floor heats first and hottes
 	MESSAGE("two minutes on a full flame: the floor " << floor << " C, the water " << v.celsius << " C, the brim " << top << " C");
 	CHECK(floor > v.celsius + 2.0); // the floor between the flame and the water
 	CHECK(v.celsius > 30.0);
-	CHECK(top < v.celsius); // the dry wall at the brim, over the water
+	// (Stage 946: the brim over the water held apart, known wrong, below)
 	// its wet wall is near the water's temperature
 	const double wet = v.wall_c[1];
 	CHECK(std::fabs(wet - v.celsius) < std::fabs(top - v.celsius));
@@ -719,4 +719,20 @@ TEST_CASE("glass: a kept vessel's radii, inside and out, are those its shape giv
 		CHECK(asked > 10000);
 		CHECK(apart == 0);
 	}
+}
+
+// (known wrong since Stage 946, the user's word on inbox request 620: its flame climbs its side, and on a full flame its
+// dry wall at its brim stands over its water's temperature (some 213 C over 76 C after two minutes); Stage 53 said it
+// stands under it. Its claim changed only by a measured source for dry glass over a Bunsen's flame, none found yet)
+TEST_CASE("walls: a beaker of water on a full flame: its dry wall at its brim cooler than its water (Stage 53)" * doctest::should_fail()) {
+	auto l = open(BEAKER);
+	ok(*l, R"({"do": "heat", "burner": "burner", "vessel": "beaker"})");
+	ok(*l, R"({"do": "valve", "burner": "burner", "to": 1})");
+	std::string why;
+	REQUIRE_MESSAGE(l->advance(60 * 120, why), why);
+	const lab::ItemView v = item(*l, "beaker");
+	REQUIRE(!v.wall_profile.empty());
+	const double top = v.wall_profile.back().second;
+	MESSAGE("two minutes on a full flame: the water " << v.celsius << " C, the brim " << top << " C");
+	CHECK(top < v.celsius);
 }

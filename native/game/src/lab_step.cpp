@@ -787,6 +787,7 @@ auto Lab::Impl::shatter(size_t i, double kpa) -> void {
 			b.under = -1;
 			if (b.gas.on) {
 				lay_soot(b, nullptr); // (Stage 538)
+				heat_walls(b, 0.0, 0.0); // (Stage 946)
 			}
 			b.heats = EdgeId{};
 			to_storage(b);

@@ -12,6 +12,7 @@
 
 #include <doctest/doctest.h>
 
+#include <array>
 #include <cmath>
 #include <memory>
 #include <string>
@@ -84,6 +85,37 @@ TEST_CASE("measured: a flame's stagnation point is Sibulkin's law times the 1.2 
 	MESSAGE("its stagnation flux " << flux / 1e3 << " kW/m^2; its burnt gas " << f.speed << " m/s, " << 1e3 * f.across << " mm across, " << f.kelvin << " K");
 	CHECK(flux > 5e4);
 	CHECK(flux < 2.5e5);
+}
+
+// (Stage 946) held to its source: the TNF workshop's fits to RADCAL as its page prints them (tnfworkshop.org/radiation,
+// revised 7 June 2000), and a methane flame's burnt gas absorbing as its carbon dioxide and its water at their shares of it
+TEST_CASE("measured: a flame's burnt gas absorbs as the TNF workshop's fits to RADCAL, its carbon dioxide and water at their shares of its burnt gas (Stage 946)") {
+	const lab::flame::Bunsen &b = lab::flame::bunsen();
+	const std::array<double, 6> h2o{ -0.23093, -1.12390, 9.41530, -2.99880, 0.51382, -1.86840e-5 }, co2{ 18.741, -121.310, 273.500, -194.050, 56.310, -5.8169 };
+	for (size_t k = 0; k < 6; ++k) {
+		CHECK(b.planck_h2o[k] == h2o[k]);
+		CHECK(b.planck_co2[k] == co2[k]);
+	}
+	for (const double kelvin : { 1000.0, 1500.0, 2000.0, 2135.0, 2500.0 }) {
+		const double x = 1000.0 / kelvin;
+		double ah = 0.0, ac = 0.0;
+		for (int k = 5; k >= 0; --k) {
+			ah = ah * x + h2o[static_cast<size_t>(k)];
+			ac = ac * x + co2[static_cast<size_t>(k)];
+		}
+		const double want = (ac * 1.0 + ah * 2.0) / (1.0 + b.air_per_mol); // (CH4 + 2 O2: a CO2 and two H2O)
+		const double got = lab::flame::absorbs_per_m(lab::builtin_table(), chem::builtin::methane, b.air_per_mol, kelvin);
+		MESSAGE(kelvin << " K: carbon dioxide " << ac << ", water " << ah << " 1/(m atm); its burnt gas " << got << " 1/m");
+		CHECK(got == doctest::Approx(want).epsilon(1e-12));
+	}
+	// and its glow on a wall: optically thin across its breadth
+	lab::flame::Flame f = lab::flame::burnt(lab::flame::gas_at(1.0, 1.0, b.gas_ml_min), lab::flame::methane_j_mol(lab::builtin_table()), 0.045, 293.15, b.bore, b.gap);
+	CHECK(lab::flame::glow_w_m2_k(f, 500.0) == 0.0); // (none set: none)
+	f.absorbs = lab::flame::absorbs_per_m(lab::builtin_table(), chem::builtin::methane, b.air_per_mol, f.kelvin);
+	const double sigma = 5.670374419e-8, wall = 500.0;
+	CHECK(lab::flame::glow_w_m2_k(f, wall) * (f.kelvin - wall) == doctest::Approx(f.absorbs * f.across * sigma * (std::pow(f.kelvin, 4) - std::pow(wall, 4))).epsilon(1e-9));
+	CHECK(lab::flame::meets_w_m2_k(f, wall) == doctest::Approx(lab::flame::stagnation_w_m2_k(f, wall) + lab::flame::glow_w_m2_k(f, wall)).epsilon(1e-12));
+	MESSAGE("its glow on a wall at " << wall << " K: " << lab::flame::glow_w_m2_k(f, wall) * (f.kelvin - wall) / 1e3 << " kW/m^2 (its emissivity " << f.absorbs * f.across << "); its stagnation point's " << lab::flame::stagnation_w_m2_k(f, wall) * (f.kelvin - wall) / 1e3);
 }
 
 TEST_CASE("bunsen: under a beaker its gas's heat goes into the beaker, its plume and its light, all of it; its carbon dioxide and steam into the room's air, its flame at its temperature at any pace (Stage 514)") {

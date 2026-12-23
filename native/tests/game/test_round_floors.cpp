@@ -104,8 +104,9 @@ TEST_CASE("floors: water boiled a minute on a flame at any valve and its flame t
 	}
 }
 
-// (Stage 924 leaves it: a test tube's flame is all on its bowl; the flame's heat over the rings it reaches is the next
-// stage's, which takes should_fail off)
-TEST_CASE("floors: a test tube's water boiled on a low flame and its flame turned off: no crack (Stage 924)" * doctest::should_fail()) {
-	boil_and_turn_off(Glass{ "test_tube", 18, 12.0, 25 }, 0.15);
+// (Stage 946: a test tube's flame climbs its side, not its bowl alone)
+TEST_CASE("floors: a test tube's water boiled a minute on a flame and its flame turned off: its floor's glass under its strain point, no crack, nothing warned (Stage 946)") {
+	for (const double valve : { 0.15, 0.5 }) {
+		boil_and_turn_off(Glass{ "test_tube", 18, 12.0, 25 }, valve);
+	}
 }

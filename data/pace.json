@@ -258,20 +258,21 @@
 			}
 		},
 		"boiling_point": {
-			"all_steps": 868,
+			"all_steps": 928,
 			"most_steps": 64,
-			"samples": 14,
-			"worst": 197.5,
-			"work_all": 4373257722,
-			"work_most": 417006809,
+			"samples": 15,
+			"worst": 200.4,
+			"work_all": 4642188822,
+			"work_most": 395411716,
 			"x100": {
-				"all_steps": 166,
+				"all_steps": 191,
 				"most_steps": 15,
-				"samples": 14,
-				"worst": 957.4,
-				"work_all": 752704655,
-				"work_most": 67431993
-			}
+				"samples": 15,
+				"worst": 755.9,
+				"work_all": 885857005,
+				"work_most": 87988343
+			},
+			"work_why": "Stage 946: the flame on the walls, the boil's swept air held step by step (the user, inbox request 696; owed to Mishap's cost stage)"
 		},
 		"boyle": {
 			"all_steps": 565,
@@ -795,20 +796,21 @@
 			}
 		},
 		"hydrate": {
-			"all_steps": 3058,
-			"most_steps": 255,
-			"samples": 41,
-			"worst": 220.3,
+			"all_steps": 3434,
+			"most_steps": 612,
+			"samples": 42,
+			"worst": 137.0,
+			"work_all": 5416929900,
+			"work_most": 799440641,
 			"x100": {
-				"all_steps": 1104,
-				"most_steps": 251,
-				"samples": 41,
-				"worst": 226.0,
-				"work_all": 1355287289,
-				"work_most": 318684148
+				"all_steps": 1446,
+				"most_steps": 612,
+				"samples": 42,
+				"worst": 128.8,
+				"work_all": 1930141823,
+				"work_most": 762659815
 			},
-			"work_all": 4038131756,
-			"work_most": 356323359
+			"work_why": "Stage 946: the flame on the walls, the dish's dehydration and the boil's swept air held step by step (the user, inbox request 696; owed to Mishap's cost stage)"
 		},
 		"hydrogen_volume": {
 			"all_steps": 4235,
@@ -968,17 +970,18 @@
 			"all_steps": 189,
 			"most_steps": 63,
 			"samples": 3,
-			"worst": 508.4,
-			"work_all": 589344844,
-			"work_most": 214962671,
+			"worst": 463.4,
+			"work_all": 647489993,
+			"work_most": 245106083,
 			"x100": {
-				"all_steps": 94,
-				"most_steps": 39,
+				"all_steps": 107,
+				"most_steps": 43,
 				"samples": 3,
-				"worst": 820.2,
-				"work_all": 256674231,
-				"work_most": 109904625
-			}
+				"worst": 712.2,
+				"work_all": 343674012,
+				"work_most": 146301967
+			},
+			"work_why": "Stage 946: the flame on the walls it reaches (the user, inbox request 675)"
 		},
 		"metal_unknown": {
 			"all_steps": 1091,

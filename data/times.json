@@ -53,7 +53,7 @@
 			"minutes": 7
 		},
 		"boiling_point": {
-			"screen_s": 64.1,
+			"screen_s": 65.3,
 			"reading_s": 188.0,
 			"minutes": 4
 		},
@@ -208,7 +208,7 @@
 			"minutes": 10
 		},
 		"heating_curve": {
-			"screen_s": 136.9,
+			"screen_s": 141.9,
 			"reading_s": 258.5,
 			"minutes": 7
 		},

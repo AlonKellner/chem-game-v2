@@ -2587,6 +2587,15 @@ speed and make deciding where, as M. J. Remie's thesis cites them (TU Eindhoven 
 middle is used. A Bunsen wide open gives a cold wall some 118 kW/m² at its middle. Held by `measured: a flame's
 stagnation point is Sibulkin's law times ...`. Confidence: medium (a fifth either way).
 
+**A flame's glow on what it meets (Stage 946) (measured, read from the fits' page).** Its burnt gas's carbon dioxide
+and water radiate to the wall it meets, optically thin across the gas's breadth: emissivity κ D, κ their Planck-mean
+absorption coefficients at their shares of the burnt gas (a mole of the fuel's products in 1 + its air's moles), each
+c0 + c1 (1000/T) + ... + c5 (1000/T)^5 in 1/(m atm) over 300 to 2500 K: the TNF workshop's fits (tnfworkshop.org/radiation,
+"Radiation Models", revised 7 June 2000) to Grosshandler's narrow-band RADCAL (NIST Technical Note 1402, 1993). At a
+Bunsen's 2135 K, 0.63 1/m and an emissivity of 0.018 across its 2.9 cm: 22 kW/m² on a 500 K wall. The page warns the
+optically thin model over-predicts a methane flame's loss, CO2's 4.3 µm band absorbing itself: an upper bound, a few cm
+thick. Held by `measured: a flame's burnt gas absorbs as the TNF workshop's fits to RADCAL ...`. Confidence: medium.
+
 **How it falls along a wall (calibrated).** (1 + s / D)^-1.5, s the way along the wall from its middle, D the burnt
 gas's breadth: one number, fitted to the share of its gross heat (890.6 kJ/mol) that a methane flame gives a steel pot
 101 mm across and 150 mm tall, 50 mm over a 5 mm bore that draws in half its air: 71, 72 and 69 % at 250, 375 and 600 W
@@ -3346,7 +3355,10 @@ Mathewson and Myers' 0.66. Held by `measured: aluminium and lead reflect their m
 (ASTM C408) (measured, the maker's). Its heat capacity (calibrated): none read for porcelain (unsourced tables give 0.6 to
 1.07 J/g K); CoorsTek's mullite's, 950 J/kg K at 100 C (ASTM E1269), taken per mole of mullite, Al6Si2O13. Its emittance
 (calibrated): glazed porcelain's 0.92 at 20 C, as the infrared thermometry tables give it (Mikron, Calex, Fluke, Omega;
-none names a measurement), held at a burner's temperatures. The crucible (measured, a maker's listing): CoorsTek's 66136,
+none names a measurement); (Stage 946) at a burner's temperatures a proxy: glazed porcelain taken as Pyrex's fall
+(Lienhard v6 Table 10.1, p. 546: Pyrex 0.94 to 0.74 over 260 to 540 C; the table has no porcelain row, and a glaze is a
+silicate glass), its 0.92 held to 260 C, times 0.74 / 0.94 at 540 C, held beyond (simplification
+`porcelain_emittance_proxy`). Touloukian's TPRC Vol. 8 (1972), which has porcelain's rows, is wanted to replace it. The crucible (measured, a maker's listing): CoorsTek's 66136,
 30 mL, 50 mm across its top, 31 mm high; its base, wall and corner design (none read). Held by `measured: a porcelain
 crucible is CoorsTek's 66136, ...`.
 

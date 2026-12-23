@@ -382,6 +382,8 @@ Record<Item> make_item_record() {
 
 	// a stirrer (Stage 32); a bell jar's pump (Stage 101); a syringe's plunger and tube (Stage 79)
 	f.push_back(ref<Item>("stirs", ITEM(stirs)).since(32));
+	f.push_back(ref<Item>("heats_wet", ITEM(heats_wet)).since(946));
+	f.push_back(ref<Item>("heats_dry", ITEM(heats_dry)).since(946));
 	f.push_back(tuple<Item>("pump", { ref<Item>("pump", ITEM(pump)), ref<Item>("pump_work", ITEM(pump_work)), truth<Item>("pumping", ITEM(pumping)) })
 			.when([](const Item &x) { return x.pump.index >= 0; })
 			.since(101)
@@ -641,6 +643,7 @@ Record<Item> make_item_record() {
 	f.push_back(derived<Item>({ "profile", "profile_from", "profile_wet_k", "profile_dry_k", "split_to", "laid_at", "burnt_at", "contact_span", "facing_span", "room_span", "facing_pieces", "face_knots" },
 		"(Stage 591) its wall's profile, where its split goes, where what comes to it is laid, its faces' stretches and knots: worked out again at each step from what is saved"));
 	f.push_back(derived<Item>({ "strain", "hoop_k", "hoop_cm", "hoop_made", "profile_made" }, "(Stage 714) its glass's stress read again from its cells each step, its hoop reading a cache of its profile"));
+	f.push_back(derived<Item>({ "covers" }, "(Stage 946) a burner's: what of its vessel's outside its flame stands over, set again by set_burner each step it heats"));
 	f.push_back(derived<Item>({ "boil_safe_cm3", "boil_safe_w" }, "(Stage 989) a liquid and a heat under which the vessel was found not to boil over, for warn_boil_over (a cache: read again past either)"));
 	f.push_back(derived<Item>({ "boil_read_step", "floor_read", "boil_read" }, "(Stage 953) its floor and its boil as swell_liquids read them this step, for bump_liquids after it in the same step (a cache: read again where its step is not this one)"));
 	f.push_back(derived<Item>({ "walls_knobs" }, "its wall's knobs as its walls were last worked out at (Stage 271): worked out again at a loaded lab's first step"));

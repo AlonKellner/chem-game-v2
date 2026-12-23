@@ -97,6 +97,9 @@ struct Bunsen {
 	double soot_drift = 0.0; // (Stage 538) soot_drift_m_s's
 	std::array<double, 3> soot_burns{}; // and soot_burnt_per_s's: its rate, its activation (J/mol), its surface (m^2/kg)
 	double nusselt = 0.0, barrel = 0.0; // a laminar stream's in a tube of one temperature; its barrel's length, m
+	// (Stage 946) its burnt gas's Planck-mean absorption coefficients, 1/(m atm), as polynomials in 1000 / T: water's and
+	// carbon dioxide's (the TNF workshop's fits to RADCAL)
+	std::array<double, 6> planck_h2o{}, planck_co2{};
 	// (Stage 565) its make ("field"'s object: "bunsen", "cartridge") and its fuel ("field" "fuels"' key): the line its
 	// flame strikes back at is methane's times (its fuel's fastest flame over methane's)^2, its quenching depth the
 	// diffusivity over the flame's speed (NACA Report 1300, p. 191); blow-off's the same (its p. 197)
@@ -160,23 +163,39 @@ double methane_j_mol(const chem::SpeciesTable &table);
 chem::SpeciesId fuel_gas(const chem::SpeciesTable &table, const std::string &fuel);
 // (Stage 565) any fuel's of carbon, hydrogen and oxygen, the same way
 double burnt_j_mol(const chem::SpeciesTable &table, const chem::SpeciesId &fuel);
+// (Stage 946) its burnt gas's Planck-mean absorption coefficient at `kelvin`, 1/m: its carbon dioxide's and water's, each at
+// its share of the burnt gas (a mole of the fuel's products in the mole of gas and its air burnt, at an atmosphere)
+double absorbs_per_m(const chem::SpeciesTable &table, const chem::SpeciesId &fuel, double air_per_mol, double kelvin);
 // its burnt gas: what it releases and the share of it radiated; the heat it carries a kelvin (its gas's heat over its
 // adiabatic rise), W/K; its temperature, what it radiates gone; its speed and its breadth where it meets what stands over
 // it, m/s and m (its mixture's speed at the bore, kept as it burns, and buoyancy's over the gap; its breadth by what it is)
 struct Flame {
 	double released_w = 0.0, radiant = 0.0, carries_w_k = 0.0, kelvin = 0.0, speed = 0.0, across = 0.0;
+	double absorbs = 0.0; // (Stage 946) its burnt gas's Planck-mean absorption coefficient, 1/m (absorbs_per_m; none: it gives no heat by its glow)
 };
 Flame burnt(const Gas &gas, double j_mol, double radiant, double air_k, double bore_m, double gap_m);
 Flame burnt(const Bunsen &b, const Gas &gas, double j_mol, double radiant, double air_k, double gap_m); // (Stage 565) a make's, its bore
 Flame burnt(const Bunsen &b, const Gas &gas, double j_mol, double radiant, double air_k, double gap_m, double bore_m);
 // the stagnation-point coefficient of such a flame at a wall, W/m^2 K: Sibulkin's, times `over_laminar`
 double stagnation_w_m2_k(const Flame &f, double wall_k);
+// (Stage 946) and what its glow gives the wall over its temperature, W/m^2 K: its gas optically thin across its breadth,
+// its emissivity its absorption coefficient times that breadth (4V/A of its column), sigma (T^4 - T_w^4) over (T - T_w)
+double glow_w_m2_k(const Flame &f, double wall_k);
+// the two together: what the wall takes of it a square metre and a kelvin
+double meets_w_m2_k(const Flame &f, double wall_k);
 // the area that coefficient acts over, m^2: the wall's outside from where the flame meets it, each ring of it by
 // (1 + s / D)^-fall, s its distance along the wall. A piece of glassware's outside; a cylinder's, its radius and height (m)
 double reached_m2(const Flame &f, const glass::Vessel &g);
 double reached_m2(const Flame &f, double radius_m, double height_m);
 // of the heat its burnt gas carries over the wall's temperature, the share the wall takes: 1 - exp(-UA / C)
 double taken_share(const Flame &f, double reached_m2, double wall_k);
+// (Stage 946) of what the wall takes, the share each band of its height takes: its base and its side up to `tops[0]` (m
+// over its base), then each up to the next, the last up to its brim (tops.size() + 1 shares, summing to 1): the flame
+// meets its base first, then climbs its side, each ring taking 1 - exp(-h dA / C) of what is left
+std::vector<double> taken_by(const Flame &f, const glass::Vessel &g, const std::vector<double> &tops, double wall_k);
+// (Stage 946) of each band's outside (its base and side to tops[0], then each band to the next top, m), the share the
+// flame stands over: its reach's area over the band's own (the flame's gases there, not the room's air)
+std::vector<double> covered_by(const Flame &f, const glass::Vessel &g, const std::vector<double> &tops);
 // (Stage 538, GAME_SPEC §11 "Soot") the soot a flame lays on a piece of glassware over it, kg/s, on its base and then each
 // height of its side (`heights`, m over its base: where each ends, rising; the base's first in what is given back). Soot
 // is drawn down its gas's fall in temperature (thermophoresis, v = 0.55 nu grad T / T), the fall that carries the heat: of

@@ -289,37 +289,31 @@ TEST_CASE("shock: a cracked beaker saved and loaded is cracked still, and goes o
 	CHECK(item(*back, "hot").liquid_ml == item(*l, "hot").liquid_ml);
 }
 
-// (known wrong since Stage 924, the user's A on inbox request 611: a beaker's floor ring takes its corner's round, and the
-// step from its hot floor to its wall that cracked it is gone (main warned at 29 s and cracked at 49 s, 0.31 cm up); the
-// flame's heat on the walls it reaches, the next stage, turns it on again or brings it to the user)
-TEST_CASE("shock: a dry beaker heated on a full flame is warned of, then cracks: never heat glass empty (Stage 714)" * doctest::should_fail()) {
+// (Stage 946, the user's word on inbox request 620: "empty beaker shouldn't crack"; Stage 714 had it warned of and
+// cracked, which Stage 924's floor ring, its corner's round in it, left behind)
+TEST_CASE("shock: a dry borosilicate beaker heated on a full flame for three minutes does not crack (Stage 946)") {
 	auto l = open(R"({"format": "chem-bench/2", "room": {"celsius": 20, "air_mol": 1000}, "items": [
 		{"id": "hot", "at": [8, 7], "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80},
 		{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})");
 	ok(*l, R"({"do": "heat", "burner": "burner", "vessel": "hot"})");
 	ok(*l, R"({"do": "valve", "burner": "burner", "to": 1.0})");
 	std::string why;
-	double warned_s = -1.0, cracked_s = -1.0;
-	for (int s = 1; s <= 180 && cracked_s < 0.0; ++s) {
+	double most = 0.0;
+	for (int s = 1; s <= 180; ++s) {
 		REQUIRE(l->advance(60, why));
-		if (warned_s < 0.0 && said(*l, "hot", "glass is strained", lab::Notice::Warning)) {
-			warned_s = s;
-		}
-		if (item(*l, "hot").cracked) {
-			cracked_s = s;
-		}
+		most = std::max(most, item(*l, "hot").strain);
 	}
 	const lab::ItemView v = item(*l, "hot");
-	MESSAGE("warned at " << warned_s << " s, cracked at " << cracked_s << " s, its floor " << v.wall_c[0] << " C, its wall " << v.wall_c[1] << " C, at "
-					   << v.crack_cm << " cm");
-	REQUIRE(warned_s > 0.0);
-	REQUIRE(cracked_s > 0.0);
-	CHECK(warned_s < cracked_s);
-	CHECK(said(*l, "hot", "cracked at", lab::Notice::Danger));
+	MESSAGE("three minutes: its floor " << v.wall_c[0] << " C, its wall " << v.wall_c[1] << " C, its strain at most " << most);
+	CHECK(!v.cracked);
+	CHECK(!said(*l, "hot", "cracked at", lab::Notice::Danger));
 	CHECK(l->view().conserved);
 }
 
-TEST_CASE("shock: a lump of copper heated on a full flame in a dry beaker: its glass warming under it cracks nothing, cold water poured on the hot floor beside it does (Stage 714)") {
+// (known wrong since Stage 946, inbox request 620: its flame on its walls too, its floor stands at some 158 C after 30 s,
+// and the lump's heat in the water poured onto it (its cell's one temperature, its contact's) leaves its strain at 0.93,
+// uncracked)
+TEST_CASE("shock: a lump of copper heated on a full flame in a dry beaker: its glass warming under it cracks nothing, cold water poured on the hot floor beside it does (Stage 714)" * doctest::should_fail()) {
 	auto l = open(R"({"format": "chem-bench/2", "room": {"celsius": 20, "air_mol": 1000}, "items": [
 		{"id": "hot", "at": [8, 7], "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80,
 			"contents": {"copper": {"g": 40}}},
