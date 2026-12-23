@@ -1,0 +1,11 @@
+{
+	"format": "chem-bench/2",
+	"note": "The evaluation's validation case magnesium-cylinder-in-tenth-molar-acetic-acid (docs/evaluation/cases.json): 400 cm3 of 0.105 M acetic acid at 25 C (0.0420 mol in 396.1 g of water; a bottle of 500 mL for the paper's conical flask, which the tables lack), and a magnesium cylinder 1.99 cm across and 3.95 cm long, 21.34 g (1.738 g/cm3), one grain: a sphere of that mass has 25.7 cm2, the cylinder's curved side 24.7 cm2. A 100 mL gas syringe takes the hydrogen, as the paper's gas burette did.",
+	"grid": [56, 30],
+	"room": { "celsius": 25.0, "air_mol": 1000 },
+	"items": [
+		{ "id": "flask", "kind": "vessel", "glassware": "bottle", "volume_ml": 500, "wall": "glass", "wall_g": 250, "celsius": 25.0, "at": [26, 22], "label": "400 cm3 of 0.105 M acetic acid", "contents": { "water": { "g": 396.1 }, "acetic_acid_aq": { "mol": 0.0420 } } },
+		{ "id": "jar", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "celsius": 25.0, "at": [20, 23], "label": "the magnesium cylinder", "contents": { "magnesium": { "g": 21.34, "particles": 1 } } },
+		{ "id": "burette", "kind": "vessel", "glassware": "gas_syringe", "volume_ml": 100, "wall": "glass", "wall_g": 60, "celsius": 25.0, "plunger_ml": 0, "at": [34, 21], "label": "the gas burette: a gas syringe, empty" }
+	]
+}

@@ -46,6 +46,14 @@ std::unique_ptr<Pupil> Pupil::open(std::string_view bench, std::string_view tuto
 	return p;
 }
 
+std::string Pupil::watching_tutorial(const std::string &title, double seconds) {
+	const nlohmann::json step{ { "title", "Left to itself" }, { "text", "Speed the clock up, then watch the bench." },
+		{ "checks", nlohmann::json::array({ nlohmann::json{ { "text", "the clock at 60x" }, { "when", { { "speed_at_least", 60 } } } },
+								   nlohmann::json{ { "text", "the bench watched" }, { "wait", true }, { "when", { { "step_s", seconds } } } } }) },
+		{ "play", nlohmann::json::array({ nlohmann::json{ { "click", "speed:60" } } }) } };
+	return nlohmann::json{ { "format", "chem-tutorial/1" }, { "title", title }, { "steps", nlohmann::json::array({ step }) } }.dump();
+}
+
 std::string Pupil::where() const {
 	return ui->tutorial() == nullptr ? std::string(" (no tutorial)") : " (" + step_of(tutorial()) + ")"; // (Stage 220: authoring has none)
 }
@@ -76,9 +84,9 @@ bool Pupil::click(const std::string &what, std::string &why) {
 
 // what a drag names: an item is carried, a click to pick it up and a click to put it down (Stage 27), a vessel onto a
 // vessel with the right button (the menu: what to pour or tip); from a port, a part's box (Stage 241) or a slider, a drag
-bool Pupil::drag(const std::string &what, const std::string &to, std::string &why) {
+bool Pupil::drag(const std::string &what, const std::string &to, std::string &why, TutorialGesture::Button button) {
 	std::string missed;
-	if (!lab::drag(*ui, what, to, missed)) {
+	if (!lab::drag(*ui, what, to, missed, button)) {
 		why = "not on the screen: " + missed + where();
 		return false;
 	}
@@ -100,7 +108,7 @@ bool Pupil::play(const TutorialGesture &g, std::string &why) {
 		type(g.type);
 		return true;
 	}
-	return g.drag ? drag(g.what, g.to, why) : click(g.what, why);
+	return g.drag ? drag(g.what, g.to, why, g.button) : click(g.what, why);
 }
 
 std::optional<ItemView> Pupil::item(const std::string &id) const {
@@ -255,7 +263,49 @@ bool Pupil::person(const TutorialGesture &g, std::string &why) {
 		x1 = x0;
 		y1 = y0;
 	}
-	move(x0 - 200, y0 - 100, x0, y0, false);
+	// (Stage 679) the hand comes to a thing as a person's does: from up and to the left of it; where that leaves it
+	// in a panel the hand's way shut, through the panel's booknote (over it the panel opens, and it stays open while the
+	// hand goes on across it); where an open panel covers it, the hand off the panels first. Its place where it is then.
+	float px = x0 - 200, py = y0 - 100;
+	const auto reach = [&](const std::string &name, float &x, float &y, bool down) {
+		move(px, py, x, y, down);
+		px = x, py = y;
+		if (ui->locate(name, x, y)) {
+			if (x != px || y != py) {
+				move(px, py, x, y, down);
+				px = x, py = y;
+			}
+			return true;
+		}
+		for (const a11y::Element &note : ui->elements()) {
+			if (note.group != "booknotes") {
+				continue;
+			}
+			const float bx = note.x + note.w / 2, by = note.y + note.h / 2;
+			move(px, py, bx, by, down);
+			px = bx, py = by;
+			if (!ui->locate(name, x, y)) {
+				continue;
+			}
+			const float ex = x > bx ? note.x + note.w + 24.0f : note.x - 24.0f; // (into the panel beside it, on its side: a split screen's notes in its half)
+			move(px, py, ex, by, down);
+			move(ex, by, x, y, down);
+			px = x, py = y;
+			return true;
+		}
+		move(px, py, 1450.0f, 32.0f, down); // (off the panels: the top bar's empty part)
+		px = 1450.0f, py = 32.0f;
+		if (!ui->locate(name, x, y)) {
+			return false;
+		}
+		move(px, py, x, y, down);
+		px = x, py = y;
+		return true;
+	};
+	if (!reach(g.what, x0, y0, false)) {
+		why = "not on the screen: " + g.what + where();
+		return false;
+	}
 	if (g.what.rfind("item:", 0) == 0) {
 		// an item is carried (Stage 27): a click picks it up, it follows the pointer, a click puts it down (onto a vessel
 		// it pours into, with the right button: the menu); a click on it alone, put back where it was
@@ -266,8 +316,16 @@ bool Pupil::person(const TutorialGesture &g, std::string &why) {
 		if (g.to.rfind("depth:", 0) == 0 && !target(g.to, x1, y1, why)) { // (Stage 508) where the hand, now it holds it, puts its tip there
 			return false;
 		}
-		move(x0, y0, x1, y1, false);
-		const int mods = g.drag && carried_onto_vessel(g.what.substr(5), g.to) ? Ui::ModRight : 0;
+		if (g.drag && !reach(g.to, x1, y1, false)) { // (Stage 679: found again, a panel shut as it was taken)
+			why = "not on the screen: " + g.to + where();
+			return false;
+		}
+		if (g.to == "outbox" && !target(g.to, x1, y1, why)) { // (over what it holds, the outbox open)
+			return false;
+		}
+		move(px, py, x1, y1, false);
+		// (Stage 691) with the button the card names: where a card and the game part, the person is stuck as a player is
+		const int mods = g.drag && (g.button == TutorialGesture::Unnamed ? carried_onto_vessel(g.what.substr(5), g.to) : g.button == TutorialGesture::Right) ? Ui::ModRight : 0;
 		ui->pointer(x1, y1, true, mods);
 		frame(1.0 / 60.0);
 		ui->pointer(x1, y1, false, mods);
@@ -276,7 +334,12 @@ bool Pupil::person(const TutorialGesture &g, std::string &why) {
 	}
 	ui->pointer(x0, y0, true);
 	frame(1.0 / 60.0);
-	move(x0, y0, x1, y1, true);
+	if (g.drag && !reach(g.to, x1, y1, true)) { // (Stage 679: found again, a panel shut as it was taken)
+		ui->pointer(px, py, false);
+		why = "not on the screen: " + g.to + where();
+		return false;
+	}
+	move(px, py, x1, y1, true);
 	if (g.what.rfind("plunger:", 0) == 0) {
 		// (Stage 89) a hand on a plunger holds it until it gets there or stands: what crosses a nozzle takes its time (a
 		// third of a second moved 6 mL of water through two of them), and a person feels it still going
@@ -437,6 +500,10 @@ bool Pupil::reach(const std::string &what, std::string &why, const std::string &
 			if (!find_in_cabinet(target, why)) {
 				return false;
 			}
+			continue;
+		}
+		if (float px = 0.0f, py = 0.0f; t == nullptr && ui->place_of(target, px, py)) {
+			press(Ui::KeyTab); // (Stage 679) in a shut panel: Tab on round the ring, which holds every panel's (the focus on it opens it)
 			continue;
 		}
 		if (t == nullptr) {
@@ -746,7 +813,7 @@ bool Pupil::keys(const TutorialGesture &g, std::string &why) {
 	if (std::getenv("CHEM_KEYS_TRACE") != nullptr) {
 		std::fprintf(stderr, "keys: drop %s on %s (focus %s) message '%s'\n", g.what.c_str(), to.c_str(), ui->focused().c_str(), ui->message().c_str());
 	}
-	const bool onto = begins(g.what, "item:") && carried_onto_vessel(g.what.substr(5), g.to);
+	const bool onto = begins(g.what, "item:") && (g.button == TutorialGesture::Unnamed ? carried_onto_vessel(g.what.substr(5), g.to) : g.button == TutorialGesture::Right);
 	press(onto ? Ui::KeyMenu : Ui::KeyEnter); // onto a vessel it pours into: the menu
 	return true;
 }
@@ -1431,33 +1498,59 @@ bool verify(std::string_view catalogue_json, const std::function<std::optional<s
 		why = "the catalogue is not a \"chem-experiments/1\"";
 		return false;
 	}
-	const json &list = catalogue.at("experiments");
-	// the catalogue opened whole, as a screen opens it (its own checks: each entry's files opened)
-	std::optional<std::string> first;
-	for (const json &e : list) {
-		if (e.is_object() && e.contains("bench") && !e.at("bench").is_null()) {
-			first = file_of(e, "bench", read);
-			break;
-		}
-	}
-	if (!first) {
-		why = "the catalogue names no bench that can be read";
-		return false;
-	}
-	std::unique_ptr<Ui> screen = Ui::open(*first, why);
-	if (screen == nullptr || !screen->experiments(catalogue_json, why, read)) {
-		why = "the catalogue: " + why;
-		return false;
-	}
 	for (const std::string &id : ids) {
 		bool found = false;
-		for (const json &e : list) {
+		for (const json &e : catalogue.at("experiments")) {
 			found = found || (e.is_object() && e.value("id", "") == id);
 		}
 		if (!found) {
 			why = "the catalogue has no experiment \"" + id + "\"";
 			return false;
 		}
+	}
+	// (Stage 772) with ids given, those entries alone, and none of the trust page's files: a replay reads what it plays,
+	// so its result is kept while another experiment changes; the whole catalogue is chem_tool_verify's (--static)
+	const std::function<std::optional<std::string>(const std::string &)> &every = read;
+	std::function<std::optional<std::string>(const std::string &)> read_own = read;
+	std::string own_json;
+	// (Stage 865) a bench to open the screen on: the first of the entries played, or, where none of them has one (a scene
+	// of the optics alone: prism, tubes), the whole catalogue's first
+	const auto first_bench = [&read](const json &entries) -> std::optional<std::string> {
+		for (const json &e : entries) {
+			if (e.is_object() && e.contains("bench") && !e.at("bench").is_null()) {
+				return file_of(e, "bench", read);
+			}
+		}
+		return std::nullopt;
+	};
+	const json whole = catalogue.at("experiments");
+	if (!ids.empty()) {
+		json own = json::array();
+		for (const json &e : catalogue.at("experiments")) {
+			if (std::find(ids.begin(), ids.end(), e.is_object() ? e.value("id", "") : std::string()) != ids.end()) {
+				own.push_back(e);
+			}
+		}
+		catalogue["experiments"] = std::move(own);
+		own_json = catalogue.dump();
+		read_own = [&every](const std::string &path) -> std::optional<std::string> {
+			static constexpr std::string_view TRUST[] = { "simplifications.json", "sources.json", "instruments.json", "times.json", "shares.json" };
+			return every && std::find(std::begin(TRUST), std::end(TRUST), path) == std::end(TRUST) ? every(path) : std::nullopt;
+		};
+	}
+	const std::string_view opened = ids.empty() ? catalogue_json : std::string_view(own_json);
+	const json &list = catalogue.at("experiments");
+	// the catalogue opened whole, as a screen opens it (its own checks: each entry's files opened)
+	const bool any = std::any_of(list.begin(), list.end(), [](const json &e) { return e.is_object() && e.contains("bench") && !e.at("bench").is_null(); });
+	const std::optional<std::string> first = first_bench(any ? list : whole);
+	if (!first) {
+		why = "the catalogue names no bench that can be read";
+		return false;
+	}
+	std::unique_ptr<Ui> screen = Ui::open(*first, why);
+	if (screen == nullptr || !screen->experiments(opened, why, read_own)) {
+		why = "the catalogue: " + why;
+		return false;
 	}
 	for (const json &e : list) {
 		const std::string id = e.value("id", "");

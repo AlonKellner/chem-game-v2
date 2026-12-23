@@ -1,0 +1,51 @@
+# (Stage 893, docs/TDD_893_PLATFORMS_ALONE.md, docs/WORKFLOW.md "CI") The game built and tried where the tests do not run
+# by default: Windows and Linux (smoke.yml), Linux's and the web's digests (determinism.yml). Every six hours, on main's
+# newest commit, where these have not judged it. It was verify-main.yml's daily backstop's: that run waits its turn behind
+# the sanitizers, and one replaced while it waited (2026-12-22) left the day with none; two builds were broken meanwhile
+# (Windows since Stage 711, the web since 591). macOS stays with main's verification (the user, Stage 263). Never a gate.
+name: platforms
+on:
+  schedule:
+    - cron: "37 3,9,15,21 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: platforms
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  decide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      go: ${{ steps.d.outputs.go }}
+    steps:
+      - id: d
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          go=true
+          if [ "${{ github.event_name }}" = schedule ]; then
+            n=$(gh api "repos/${{ github.repository }}/actions/workflows/platforms.yml/runs?head_sha=${{ github.sha }}&status=completed" \
+              --jq '[.workflow_runs[] | select(.conclusion == "success" or .conclusion == "failure")] | length' || echo 0)
+            if [ "${n:-0}" -gt 0 ]; then echo "${{ github.sha }} judged already"; go=false; fi
+          fi
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+
+  smoke:
+    name: smoke
+    needs: decide
+    if: needs.decide.outputs.go == 'true'
+    uses: ./.github/workflows/smoke.yml
+    with:
+      os: windows-linux
+
+  determinism:
+    name: determinism
+    needs: decide
+    if: needs.decide.outputs.go == 'true'
+    uses: ./.github/workflows/determinism.yml

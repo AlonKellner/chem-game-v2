@@ -166,9 +166,13 @@ Gathered from the documents. Each is repeated, with its context, in the document
 20. Which language comes first, if any, before the tools and the editor?
 
 **First year (`EXPERIMENTS_FIRST_YEAR.md` §5)**
-21. Should the bench-only experiments wait for the editor, as its first use?
-22. Is the vanishing cross worth particle scattering, or is a turbidity readout enough?
-23. Which of the additions to keep (radioactivity is proposed out of scope)?
+21. ~~Should the bench-only experiments wait for the editor, as its first use?~~ **Answered 2026-12-21 (the inbox, on the
+    user's behalf; request 120, T-Y1's order):** no: they are its second step, built as benches and tutorials as now.
+22. ~~Is the vanishing cross worth particle scattering, or is a turbidity readout enough?~~ **Answered 2026-12-21 (the
+    inbox, request 120):** scattering: T-Y1-5's cross is drawn by the light the particles scatter.
+23. ~~Which of the additions to keep?~~ **Answered 2026-12-21 (the user):** "Keep all the additions except radioactive
+    decay. I do expect radioactivity in general to be simulated further down the road, but it may be at a later stage."
+    Radioactive decay is T-RAD's (a later track).
 
 **Upper years**
 24. ~~Commercial or closed-source?~~ **Answered:** open source for now; the user is open to suggestions if that blocks
@@ -177,7 +181,8 @@ Gathered from the documents. Each is repeated, with its context, in the document
 26. ~~Are estimated thermodynamics allowed, under an `estimated` class?~~ **Answered 2026-12-14 (U8):** yes, as the
     fallback under every measured value, each estimator scored against what is measured (`GENERAL_LAWS.md` §3).
 27. For gels: chemistry and flow only, or a mechanics stage?
-28. Is a rigid membrane acceptable as a declared simplification?
+28. Is a rigid membrane acceptable as a declared simplification? (Open: T-Y1-3's design goes to the inbox as a question
+    first, agreed with Pack; request 120.)
 
 ## Keeping it true
 

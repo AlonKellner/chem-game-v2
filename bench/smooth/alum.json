@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "alum",
 	"unresolved": 0,
-	"million_samples": 37,
+	"million_samples": 39,
 	"rows": [
 		{
 			"step": 8,
@@ -13,6 +13,24 @@
 			"tiles": 4
 		},
 		{
+			"step": 14,
+			"title": "Until it has run through",
+			"thing": "crucible",
+			"frames": 1,
+			"eye": 19.0,
+			"tiles": 3,
+			"owner": "Smooth: fix-forward of Stage 691 (inbox question 178): a vessel under a hand held over its mouth (Stage 647) drawn as it is; a tip's or pour's arrival over time"
+		},
+		{
+			"step": 16,
+			"title": "Until it has run through",
+			"thing": "crucible",
+			"frames": 1,
+			"eye": 7.4,
+			"tiles": 2,
+			"owner": "Smooth: fix-forward of Stage 691 (inbox question 178): a vessel under a hand held over its mouth (Stage 647) drawn as it is; a tip's or pour's arrival over time"
+		},
+		{
 			"step": 18,
 			"title": "Until it has run through",
 			"thing": "crucible",
@@ -20,14 +38,6 @@
 			"eye": 19.1,
 			"tiles": 2,
 			"owner": "Smooth (Stage 588's merge; the fix-forward after Stage 679, inbox request 179)"
-		},
-		{
-			"step": 19,
-			"title": "Dry on the suction",
-			"thing": "bath",
-			"frames": 1,
-			"eye": 7.9,
-			"tiles": 6
 		},
 		{
 			"step": 19,

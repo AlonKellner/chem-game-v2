@@ -8,6 +8,7 @@
 #include "lab/play.hpp"
 #include "lab/unknowns.hpp"
 #include "pupil.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 
@@ -411,7 +412,7 @@ TEST_CASE("knobs: the inspector's presets, the bench's and an item's: a row each
 	p.frames(2);
 	for (const lab::knobs::Preset &pr : lab::knobs::presets()) {
 		float x = 0.0f, y = 0.0f;
-		REQUIRE_MESSAGE(p.ui->locate("inspect:bench:preset:" + pr.id, x, y), pr.id);
+		REQUIRE_MESSAGE(reach::locate(*p.ui, "inspect:bench:preset:" + pr.id, x, y), pr.id);
 		CHECK_MESSAGE(y + 16.0f < 1080.0f, pr.id << " at " << y);
 	}
 	p.click("inspect:bench:preset:closed");
