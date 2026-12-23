@@ -29,4 +29,6 @@ export GATE_LIMITS=1
 # (Stage 363) the sanitizers' tree's limits at most its job's two hours, not the release tree's 900 s: its long entries
 # run for an hour (ten times an entry's own cost still stops one that hangs)
 [ "$1" = asan ] && export GATE_LIMIT_MAX_S=7200
+# (Stage 958) a shard ends itself before its job's two hours (gate.yml's timeout-minutes), its times kept
+export GATE_SHARD_MOST_S=6300
 export RUN LIMITS
