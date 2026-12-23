@@ -395,9 +395,6 @@ private:
 // phi (dissolved particles) / (liquid), which is 1 when nothing is dissolved
 // in it. 0 for a gas or a solute that is absent.
 double activity(const SpeciesTable &table, const CellState &cell, SpeciesId species, const CellMeta *meta = nullptr);
-// (Stage 944) its logarithm, -infinity where activity is 0: finite where a liquid's activity is too small for a double
-// (a quantum of water under a gram of iodine)
-double ln_activity(const SpeciesTable &table, const CellState &cell, SpeciesId species, const CellMeta *meta = nullptr);
 
 // (Stage 321, GAME_SPEC §10, Mixed electrolytes) the integral J(x) of the unsymmetrical mixing of ions of one sign and
 // x J'(x) (Pitzer 1991, Appendix B: Harvie's Chebyshev fit), x = 6 z_i z_j A_phi sqrt(I)

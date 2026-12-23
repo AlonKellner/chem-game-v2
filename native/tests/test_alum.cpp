@@ -400,9 +400,7 @@ TEST_CASE("a film that goes round: where the dry solve gives back what the solve
 		most = std::max(most, sim.solved() - before);
 	}
 	MESSAGE("the solves of a step, at most: " << most);
-	// (Stage 944) the film is past the edge now, where it was held at it: five solves at most, where three was asked
-	// (data/simplifications.json, a_film_goes_round)
-	WARN(most <= 3);
+	CHECK(most <= 3);
 	CHECK(sim.unsolved() == 0);
 }
 

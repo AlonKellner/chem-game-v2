@@ -1948,11 +1948,6 @@ double saturation_fraction(const SpeciesTable &table, std::span<const Term> term
 }
 
 double activity(const SpeciesTable &table, const CellState &cell, SpeciesId species, const CellMeta *meta) {
-	const double ln = ln_activity(table, cell, species, meta);
-	return ln > -std::numeric_limits<double>::infinity() ? exp(ln) : 0.0;
-}
-
-double ln_activity(const SpeciesTable &table, const CellState &cell, SpeciesId species, const CellMeta *meta) {
 	double ln = 0.0;
 	// (Stage 341) at its temperature where its cell is known; a state alone, at 25 °C
 	Mix mix = mix_of(table, cell, meta != nullptr ? thermal_state(table, cell, meta).temperature : T0);
@@ -1964,7 +1959,7 @@ double ln_activity(const SpeciesTable &table, const CellState &cell, SpeciesId s
 		mix.pressure_ratio = head_of(meta) != 0.0 ? (meta->room + meta->head) / P_STANDARD : meta->room / P_STANDARD; // (Stage 101: open, at its room's; Stage 428: and its head)
 	}
 	const Presence presence = log_activity(table.species(species), static_cast<double>(cell.amount[static_cast<size_t>(species.index)]), mix, ln);
-	return presence == Presence::Present ? ln : -std::numeric_limits<double>::infinity();
+	return presence == Presence::Present ? exp(ln) : 0.0;
 }
 
 double water_ionisation(const SpeciesTable &table, double temperature) {
