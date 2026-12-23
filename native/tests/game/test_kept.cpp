@@ -10,6 +10,7 @@
 #include "sparse.hpp"
 #include <doctest/doctest.h>
 #include <cstdio>
+#include <cstdlib>
 
 #include <algorithm>
 #include <array>
@@ -83,6 +84,15 @@ TEST_CASE("kept: through the play, kept beams are the beams traced afresh (O12),
 			double h[4], p[4], a[4];
 			kept.state(916, 1012, h, p, a);
 			std::fprintf(stderr, "  after: points %g p3 %g\n", h[3], p[3]);
+			if (i == 1992 || i == 1956) {
+				setenv("PROBE_ROWS", "1", 1);
+				lab::OpticsFrames probe(916, 1012, 1, 1);
+				probe.frame(scene);
+				unsetenv("PROBE_ROWS");
+				double q[4], r[4], s4[4];
+				probe.state(916, 1012, q, r, s4);
+				std::fprintf(stderr, "  a fresh record at %d: points %g p3 %g\n", i, q[3], r[3]);
+			}
 		}
 		if (!placed && play.mark() == "settled" && ui->locate("item:flask", flask_x, flask_y)) {
 			placed = true;

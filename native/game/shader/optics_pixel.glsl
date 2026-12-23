@@ -10176,6 +10176,11 @@ void keep_beam(int at, Beam b, float g_lo, float g_hi, float share, float conten
 	// part, what its corrections found came by other ways: their rays' rows are taken in as they are traced (all
 	// rows were said here, and a level that moved by a hair anywhere in what it looks through traced it again)
 	kept_put(at + 22, vec4(b.span.x, b.span.y, content, guard_pack(b.gset.x, b.gset.y))); // (Stage 281: its guard's first two)
+#ifdef OPTICS_CORRECTIONS_APART
+	if (std::getenv("PROBE_ROWS") != nullptr) { // PROBE (O12, 924)
+		std::fprintf(stderr, "TRACED beam rows %.6g..%.6g content %.9g\n", to_double(b.span.x), to_double(b.span.y), to_double(content));
+	}
+#endif
 	kept_put(at + 23, b.absorb0);
 	kept_put(at + 24, b.absorb1);
 	kept_put(at + 25, b.mshare0); // (Stage 109)
