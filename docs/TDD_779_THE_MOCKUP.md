@@ -125,3 +125,19 @@ passing over the vessel, the card and its bar; the picture read every frame), th
 
 On 406e4a8a6 the new tests fail 382 of 1825 assertions (the card's place, the top and bottom layers, the gas); on the
 mend they pass; the Godot host's suite passes 28 of 28 with nothing left at exit.
+
+## 9. O12 on the train (`lab_tests.kept.1`, shared corners against each pixel's own; Watch, 2026-12-23)
+
+The play's flask block, frame 1362 (mark "fast"): 1,102 of 1,564,800 samples' estimates not the same bits (main alone:
+0), about 1e-16 relative, rows 980 to 986 under the flask (910, 962.8).
+
+- The cause found first: a shared corner held through a change of the dew on the flask. The coat's zone (`coat::changed`)
+  ended at row 980.949; the corners at row 981 (their rays' rows 981 to 987.9) were held by the corners' 0.05 margin,
+  and their rays had moved (one landing at x 1471.50 traced afresh, 1467.47 held).
+- The corners on the pixels' margin (1 + 0.25 x the rays' rows' span): 644 left, at rows 983 to 986. Not a bound: not
+  taken.
+- Stage 1070's mend (`coat::changed` to its neighbours' far ends and middles, as `coat_face` draws it): 894 left, at
+  rows 983 and 984 only. The coat's zone now ends at 983.57: the row-983 corners are traced again; the row-984
+  corners are held, their rays' rows 984 to 990.2, beyond the coat's drawn change (to 982.6) by more than a row. How a
+  ray held there differs is not named.
+- Left to the user's choice (Watch, as with Stage 924): land with `kept.1` red at full sampling, or wait.
