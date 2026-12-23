@@ -278,6 +278,92 @@ double atan2(double y, double x) {
 	return y < 0.0 ? -r : r;
 }
 
+// (Stage 1041) The complementary error function and its scaled form: fdlibm's s_erf.c (its notice above), its
+// rational approximations on [0, 0.84375), [0.84375, 1.25), [1.25, 1/0.35) and [1/0.35, 28), exp the core's own
+namespace {
+
+constexpr double ERX = 8.45062911510467529297e-01;
+constexpr double PP[5] = { 1.28379167095512558561e-01, -3.25042107247001499370e-01, -2.84817495755985104766e-02, -5.77027029648944159157e-03, -2.37630166566501626084e-05 };
+constexpr double QQ[5] = { 3.97917223959155352819e-01, 6.50222499887672944485e-02, 5.08130628187576562776e-03, 1.32494738004321644526e-04, -3.96022827877536812320e-06 };
+constexpr double PA[7] = { -2.36211856075265944077e-03, 4.14856118683748331666e-01, -3.72207876035701323847e-01, 3.18346619901161753674e-01, -1.10894694282396677476e-01, 3.54783043256182359371e-02, -2.16637559486879084300e-03 };
+constexpr double QA[6] = { 1.06420880400844228286e-01, 5.40397917702171048937e-01, 7.18286544141962662868e-02, 1.26171219808761642112e-01, 1.36370839120290507362e-02, 1.19844998467991074170e-02 };
+constexpr double RA[8] = { -9.86494403484714822705e-03, -6.93858572707181764372e-01, -1.05586262253232909814e+01, -6.23753324503260060396e+01, -1.62396669462573470355e+02, -1.84605092906711035994e+02, -8.12874355063065934246e+01, -9.81432934416914548592e+00 };
+constexpr double SA[8] = { 1.96512716674392571292e+01, 1.37657754143519042600e+02, 4.34565877475229228821e+02, 6.45387271733267880336e+02, 4.29008140027567833386e+02, 1.08635005541779435134e+02, 6.57024977031928170135e+00, -6.04244152148580987438e-02 };
+constexpr double RB[7] = { -9.86494292470009928597e-03, -7.99283237680523006574e-01, -1.77579549177547519889e+01, -1.60636384855821916062e+02, -6.37566443368389627722e+02, -1.02509513161107724954e+03, -4.83519191608651397019e+02 };
+constexpr double SB[7] = { 3.03380607434824582924e+01, 3.25792512996573918826e+02, 1.53672958608443695994e+03, 3.19985821950859553908e+03, 2.55305040643316442583e+03, 4.74528541206955367215e+02, -2.24409524465858183362e+01 };
+
+// x with the low 32 bits of its significand cleared (s_erf.c's SET_LOW_WORD(z, 0))
+double high_word(double x) {
+	return std::bit_cast<double>(std::bit_cast<uint64_t>(x) & 0xffffffff00000000ull);
+}
+
+// erfc(x) e^(x^2) for x >= 1.25, as -0.5625 + R/S over x: the tail's form, whose e^(-x^2) is taken out
+double tail_over(double x, double &r_over_s) {
+	const double s = 1.0 / (x * x);
+	double r = 0.0, q = 0.0;
+	if (x < 1.0 / 0.35) {
+		r = RA[0] + s * (RA[1] + s * (RA[2] + s * (RA[3] + s * (RA[4] + s * (RA[5] + s * (RA[6] + s * RA[7]))))));
+		q = 1.0 + s * (SA[0] + s * (SA[1] + s * (SA[2] + s * (SA[3] + s * (SA[4] + s * (SA[5] + s * (SA[6] + s * SA[7])))))));
+	} else {
+		r = RB[0] + s * (RB[1] + s * (RB[2] + s * (RB[3] + s * (RB[4] + s * (RB[5] + s * RB[6])))));
+		q = 1.0 + s * (SB[0] + s * (SB[1] + s * (SB[2] + s * (SB[3] + s * (SB[4] + s * (SB[5] + s * SB[6]))))));
+	}
+	r_over_s = r / q;
+	return r_over_s;
+}
+
+} // namespace
+
+double erfc(double x) {
+	if (x != x) {
+		return x;
+	}
+	const double ax = std::fabs(x);
+	if (ax < 0.84375) {
+		if (ax < 1.3877787807814457e-17) { // 2^-56
+			return 1.0 - x;
+		}
+		const double z = x * x;
+		const double r = PP[0] + z * (PP[1] + z * (PP[2] + z * (PP[3] + z * PP[4])));
+		const double s = 1.0 + z * (QQ[0] + z * (QQ[1] + z * (QQ[2] + z * (QQ[3] + z * QQ[4]))));
+		const double y = r / s;
+		if (x < 0.25) {
+			return 1.0 - (x + x * y);
+		}
+		return 0.5 - (x * y + (x - 0.5));
+	}
+	if (ax < 1.25) {
+		const double s = ax - 1.0;
+		const double p = PA[0] + s * (PA[1] + s * (PA[2] + s * (PA[3] + s * (PA[4] + s * (PA[5] + s * PA[6])))));
+		const double q = 1.0 + s * (QA[0] + s * (QA[1] + s * (QA[2] + s * (QA[3] + s * (QA[4] + s * QA[5])))));
+		return x >= 0.0 ? 1.0 - ERX - p / q : 1.0 + (ERX + p / q);
+	}
+	if (ax < 28.0) {
+		if (x < -6.0) {
+			return 2.0;
+		}
+		double rs = 0.0;
+		tail_over(ax, rs);
+		const double z = high_word(ax);
+		const double r = exp(-z * z - 0.5625) * exp((z - ax) * (z + ax) + rs);
+		return x > 0.0 ? r / ax : 2.0 - r / ax;
+	}
+	return x > 0.0 ? 0.0 : 2.0;
+}
+
+double erfcx(double x) {
+	if (x < 1.25) {
+		return exp(x * x) * erfc(x); // (x under nought: e^(x^2) erfc(x) grows as 2 e^(x^2): overflows past 26.6)
+	}
+	if (x < 28.0) {
+		double rs = 0.0;
+		tail_over(x, rs);
+		return exp(-0.5625 + rs) / x;
+	}
+	const double s = 1.0 / (x * x);
+	return (1.0 - s * (0.5 - s * (0.75 - s * 1.875))) * 0.56418958354775628695 / x; // (1/sqrt(pi): the asymptotic series)
+}
+
 // (Stage 257) The C library's meaning, chem's bits
 namespace portable {
 

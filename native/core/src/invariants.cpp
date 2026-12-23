@@ -2309,18 +2309,16 @@ Violations check_FP1(const SpeciesTable &, const StepTrace &trace) {
 	return out;
 }
 
-// (Stage 1041, GAME_SPEC §18) CC1, `field_kept` passing over a field's split (until Stage 1041.4 removes it): each
-// column's count of layer cells, those under its top that hold anything (its column links walked to its top, as FP1's),
-// rose in the step by no more than its recorded pours, phases and partings raised it; and no field and no front made one
+// (Stage 1041, GAME_SPEC §18) CC1: each column's count of layer cells, those under its top that hold anything (its column
+// links walked to its top, as FP1's), rose in the step by no more than its recorded pours, phases and partings raised it;
+// and no field and no front made one (Stage 1041 removed the field's split: a field-ordered layer is one cell)
 namespace {
 
-constexpr bool FIELD_SPLIT_KEPT = true; // (Stage 1041.1 to 1041.3: the field split still made; 1041.4 removes it, and this)
-
-Violations cc1_of(const StepTrace &trace, bool field_kept) {
+Violations cc1_of(const StepTrace &trace) {
 	Violations out;
 	const auto made_by = [](LayeredBy why) { return why == LayeredBy::Field ? "its field" : "a front"; };
 	for (const Layered &l : trace.layered) {
-		if ((l.why == LayeredBy::Front || (l.why == LayeredBy::Field && !field_kept)) && l.cells_after > l.cells_before && out.size() < MAX_MESSAGES) {
+		if ((l.why == LayeredBy::Front || l.why == LayeredBy::Field) && l.cells_after > l.cells_before && out.size() < MAX_MESSAGES) {
 			char buffer[200];
 			std::snprintf(buffer, sizeof buffer, "CC1: step %lld: column %lld's layer cells %d to %d, made by %s", static_cast<long long>(trace.step),
 					static_cast<long long>(l.top.index), l.cells_before, l.cells_after, made_by(l.why));
@@ -2360,7 +2358,7 @@ Violations cc1_of(const StepTrace &trace, bool field_kept) {
 		after[static_cast<size_t>(at)] += held(trace.after.cells[c]) ? 1 : 0;
 	}
 	for (const Layered &l : trace.layered) {
-		if (cell(l.top) && (l.why != LayeredBy::Front && (l.why != LayeredBy::Field || field_kept))) {
+		if (cell(l.top) && l.why != LayeredBy::Front && l.why != LayeredBy::Field) {
 			allowed[static_cast<size_t>(l.top.index)] += std::max(l.cells_after - l.cells_before, 0);
 		}
 	}
@@ -2376,14 +2374,10 @@ Violations cc1_of(const StepTrace &trace, bool field_kept) {
 	return out;
 }
 
-Violations check_CC1_kept(const SpeciesTable &, const StepTrace &trace) {
-	return cc1_of(trace, FIELD_SPLIT_KEPT);
-}
-
 } // namespace
 
 Violations check_CC1(const SpeciesTable &, const StepTrace &trace) {
-	return cc1_of(trace, false);
+	return cc1_of(trace);
 }
 
 Violations check_SD3(const SpeciesTable &, const StepTrace &trace) {
@@ -3483,7 +3477,7 @@ Violations check_all(const SpeciesTable &table, const StepTrace &trace, std::spa
 			out.insert(out.end(), v.begin(), v.end());
 		}
 	}
-	for (const auto check : { check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_X3, check_X4, check_S1, check_V1, check_V3, check_V4, check_L1, check_L2, check_L3, check_E1, check_N1, check_W1, check_W2, check_P2, check_P3, check_F1, check_Z1, check_SD2, check_EM1, check_BL1, check_SD3, check_Y1, check_U1, check_J1, check_J2, check_J3, check_J4, check_K0, check_WD1, check_BF1, check_BF2, check_FP1, check_CC1_kept }) { // (Stage 1041: CC1 passing over the field split until 1041.4)
+	for (const auto check : { check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_X3, check_X4, check_S1, check_V1, check_V3, check_V4, check_L1, check_L2, check_L3, check_E1, check_N1, check_W1, check_W2, check_P2, check_P3, check_F1, check_Z1, check_SD2, check_EM1, check_BL1, check_SD3, check_Y1, check_U1, check_J1, check_J2, check_J3, check_J4, check_K0, check_WD1, check_BF1, check_BF2, check_FP1, check_CC1 }) { // (Stage 1041: CC1, the field split gone)
 		Violations v = check(table, trace);
 		out.insert(out.end(), v.begin(), v.end());
 	}

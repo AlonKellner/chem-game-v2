@@ -222,6 +222,23 @@ TEST_CASE("analytical ultracentrifuge: saved and opened in the middle of a run, 
 	CHECK(item(*again, "auc").scan.a == item(*l, "auc").scan.a);
 }
 
+TEST_CASE("analytical ultracentrifuge: a save from before Stage 1041, its 512-part front with it, opens and goes on, its front the layer's profile (Stage 1041)") {
+	auto l = bench(0.42, 0.8);
+	start(*l, 60000);
+	wait(*l, 3600);
+	json saved = json::parse(l->save());
+	CHECK_FALSE(saved.contains("fronts"));
+	// Stage 546's form: [top, species, 512 shares' bits]
+	saved["fronts"] = json::array({ json::array({ 0, static_cast<int>(chem::builtin::haemoglobin.index), json::array() }) });
+	std::string why;
+	auto again = lab::Lab::load(saved.dump(), why);
+	REQUIRE_MESSAGE(again != nullptr, why);
+	CHECK(again->digest() == l->digest());
+	wait(*again, 1800);
+	ok(*again, { { "do", "scan" }, { "analytical_ultracentrifuge", "auc" }, { "mm", 63.2 } });
+	CHECK(item(*again, "auc").scan.a.size() > 0);
+}
+
 TEST_CASE("analytical ultracentrifuge: out of the rotor, its cell shows the boundary: clear over red, its whole amount kept (Stage 546)") {
 	auto l = bench(0.42, 0.8);
 	start(*l, 60000);

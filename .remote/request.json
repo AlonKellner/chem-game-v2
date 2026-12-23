@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1041",
+ "kind": "check",
+ "ltc": "*isopycnic*,*ultracentrifuge*,*micropipette*,*centrifuge*,*Stage 1041*,*Stage 546*,*Stage 508*,*Stage 558*,*Stage 474*",
+ "made": 1798065761,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check ltc=*isopycnic*,*ultracentrifuge*,*micropipette*,*centrifuge*,*Stage 1041*,*Stage 546*,*Stage 508*,*Stage 558*,*Stage 474*",
+ "worktree": "stage-1041"
+}

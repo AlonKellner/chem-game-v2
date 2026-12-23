@@ -1859,6 +1859,27 @@ void drift_terms(const SpeciesTable &table, const CellState &cell, double temper
 	}
 }
 
+double ions_held(const SpeciesTable &table, const CellState &cell, double temperature, double volume, double field) {
+	double rho = 0.0;
+	if (!(temperature > 0.0) || !(field > 0.0) || !liquid_density(table, cell, temperature, rho) || !(rho > 0.0)) {
+		return 0.0;
+	}
+	DriftTerms terms;
+	drift_terms(table, cell, temperature, volume, terms);
+	const double scale = field / (GAS_CONSTANT * temperature);
+	double zc = 0.0, zzc = 0.0;
+	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
+		const SpeciesId id{ static_cast<int32_t>(s) };
+		const SpeciesDef &d = table.species(id);
+		if (cell.amount[s] > 0 && !d.wall && d.phase == Phase::Aqueous && d.charge != 0) {
+			const double q = static_cast<double>(cell.amount[s]);
+			zc += d.charge * q * (static_cast<double>(table.molar_mass_ug(id)) * 1e-9 - terms.partial[s] * rho) * scale;
+			zzc += static_cast<double>(d.charge * d.charge) * q;
+		}
+	}
+	return zzc > 0.0 ? zc / zzc : 0.0;
+}
+
 std::vector<double> rest_exponents(const SpeciesTable &table, const CellState &cell, double temperature, double volume, double field) {
 	const size_t n = cell.amount.size();
 	std::vector<double> sigma(n, 0.0);
@@ -1888,6 +1909,56 @@ std::vector<double> rest_exponents(const SpeciesTable &table, const CellState &c
 		const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
 		if (cell.amount[s] > 0 && d.phase == Phase::Aqueous && d.charge != 0) {
 			sigma[s] -= d.charge * held;
+		}
+	}
+	// (Stage 1041, the fix) the rest is d ln a / dz = -sigma, and a concentration's slope is that over d ln a / d ln c: each
+	// species' (a salt's ions' mean activity together, their amounts scaled as one) read a part in a thousand either side
+	// of the cell's. Without it a concentrated salt's rest was too steep: caesium chloride's at 1.7 g/mL 1.51 times
+	const auto ln_of = [&](const std::vector<int64_t> &amount, size_t s) {
+		const Mix mix = mix_from(table, amount, temperature);
+		double ln = 0.0;
+		return log_activity(table.species(SpeciesId{ static_cast<int32_t>(s) }), static_cast<double>(amount[s]), mix, ln) == Presence::Present ? ln : NAN;
+	};
+	constexpr double EPS = 1e-3;
+	const auto scaled = [&](bool ions, size_t one, double by) {
+		std::vector<int64_t> out(n, 0);
+		for (size_t s = cell.amount.first(); s < n; s = cell.amount.after(s)) {
+			const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
+			out[s] = cell.amount[s];
+			if (ions ? (d.phase == Phase::Aqueous && d.charge != 0) : s == one) {
+				out[s] = static_cast<int64_t>(static_cast<double>(cell.amount[s]) * by);
+			}
+		}
+		return out;
+	};
+	// the ions' mean: their log activities weighted by their amounts
+	const auto ions_mean = [&](const std::vector<int64_t> &amount) {
+		const Mix mix = mix_from(table, amount, temperature);
+		double sum = 0.0, of = 0.0;
+		for (size_t s = cell.amount.first(); s < n; s = cell.amount.after(s)) {
+			const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
+			double ln = 0.0;
+			if (amount[s] > 0 && d.phase == Phase::Aqueous && d.charge != 0 && log_activity(d, static_cast<double>(amount[s]), mix, ln) == Presence::Present) {
+				sum += static_cast<double>(amount[s]) * ln;
+				of += static_cast<double>(amount[s]);
+			}
+		}
+		return of > 0.0 ? sum / of : NAN;
+	};
+	const double span = log((1.0 + EPS) / (1.0 - EPS));
+	double ions_factor = 0.0;
+	if (zzc > 0.0) {
+		ions_factor = (ions_mean(scaled(true, 0, 1.0 + EPS)) - ions_mean(scaled(true, 0, 1.0 - EPS))) / span;
+	}
+	for (size_t s = cell.amount.first(); s < n; s = cell.amount.after(s)) {
+		const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
+		if (sigma[s] == 0.0 || cell.amount[s] <= 0) {
+			continue;
+		}
+		const bool ion = d.phase == Phase::Aqueous && d.charge != 0;
+		const double factor = ion ? ions_factor : (ln_of(scaled(false, s, 1.0 + EPS), s) - ln_of(scaled(false, s, 1.0 - EPS), s)) / span;
+		if (factor > 0.05 && factor < 20.0) { // (a factor no solution has: the activity's read failed; left as it was)
+			sigma[s] /= factor;
 		}
 	}
 	return sigma;

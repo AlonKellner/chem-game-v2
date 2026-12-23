@@ -2,7 +2,9 @@
 // (lamm::carry) hold down a spun column, and with how many parameters? (docs/TDD_1041_FIELD_PROFILE.md, "Shapes against
 // the grid (measured)"). Research code only: nothing of the lab reads it.
 //
-// Built from a checkout whose native/build-core holds libchem_core.a (`make core`):
+// Stage 1041 removed lamm::carry from the kernel (its shapes, chem/sediment.hpp, in its place): this study builds only
+// against a checkout before it, at its commit f2ed9110af (`git worktree add /tmp/pre1041 f2ed9110af`, then `make core`
+// there), its rest_exponents then without the activity's factor. Built from that checkout's native/build-core:
 //   c++ -std=c++20 -O2 -I native/core/include -I native/build-core/generated/include \
 //       tools/research/sedimentation_shapes.cpp native/build-core/libchem_core.a -o /tmp/sedimentation_shapes
 //   /tmp/sedimentation_shapes        (about half a minute)
