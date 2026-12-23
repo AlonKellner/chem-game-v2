@@ -82,6 +82,14 @@ rate move a state that is always at equilibrium for its fast reactions. The rede
 - **GAME_SPEC's principles:** conservation as an equality of whole numbers through the three primitives; one table
   of truth; every process reversible in form; every number with its source and its licence (T-LIC-1); layers and
   rings as full cells; the engine a host.
+- **Cells and profiles: one model, everywhere** (the user, 2026-12-23; Stage 1048; GAME_SPEC §6 "Cells and profiles"
+  in the user's words). A cell is its bounds, its whole numbers, and a few-parameter internal profile of a known shape;
+  a link carries the gradient between two cells; transport, readings and reactions are computed on the shape (closed
+  form, or quadrature whose points hold no state). No stored fine grid (cells under another name), no path special to a
+  field or a device. A cell splits only where its shape cannot hold its state, by a measured test: a new phase, a
+  packing at a sourced fraction, a parting by miscibility, or the shape's fit residual past a bound written first. It
+  merges where one shape fits both, and never splits by steepness alone. Each kernel design names its profile family,
+  its number of parameters, and its split and merge tests with their bounds.
 - **The same bits on arm64, x86-64 and wasm, on one thread and on several.** The build has forbidden fused
   multiply-adds since Stage 0 (`native/cmake/fp.cmake`). Another player's journal replayed on any machine (T-COM-3;
   the server of T-EXP-7 dropped in Stage 231) and a shadow lab "on one thread and on
