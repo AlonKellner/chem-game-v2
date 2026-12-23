@@ -840,7 +840,8 @@ auto Ui::Impl::circuit_panel() const -> Rect {
 	const Part &c = view.items[static_cast<size_t>(k < 0 ? 0 : k)].part;
 	const float w = static_cast<float>(std::max(c.inner_w, 8)) * 40 + 40, h = static_cast<float>(std::max(c.inner_h, 4)) * 40 + 100;
 	if (w <= OUTBOX.w && h <= OUTBOX.h) {
-		return Rect{ OUTBOX.x, OUTBOX.y, w, h }; // over the outbox: the bench stays in sight, to wire out to
+		// over the outbox: the bench stays in sight, to wire out to; (Stage 679) in its own space, shown beside the cabinet
+		return Rect{ 4 * PANEL_SPACE + LEFT_OPEN + CABINET.w + BOOKNOTE_GAP, OUTBOX.y, w, h };
 	}
 	return Rect{ std::clamp(BENCH.cx() - w / 2, BENCH.x, BENCH.x + BENCH.w - w), BENCH.y + BENCH.h - h, w, h };
 }
@@ -961,7 +962,7 @@ auto Ui::Impl::turn_drawn(int index, const Rect &r, float &angle, float &pivot_x
 	if (at == landings.end() || (at->second.turn == 0.0 && !is)) {
 		return is;
 	}
-	const double u = std::clamp((clock - at->second.since) / HAND_S, 0.0, 1.0), e = u * u * (3.0 - 2.0 * u);
+	const double u = std::clamp((clock - at->second.since) / at->second.hand_s, 0.0, 1.0), e = u * u * (3.0 - 2.0 * u);
 	const double now = at->second.turn + ((is ? static_cast<double>(angle) : 0.0) - at->second.turn) * e;
 	float lx = 0, ly = 0, tx = 0, ty = 0;
 	side = now < 0.0 ? -1 : 1;
