@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 747; a wait sent off with & is refused)
-
-- `docs/TDD_747_WAITS_WAKE.md`. Tooling only: no behaviour of the lab and no record moves.
-- **"In the background" is run_in_background, never `&`**: a background session's `make land`, `make ask-wait`,
-  `remote.py wait` sent off with `&` or `nohup` is refused by the PreToolUse hook (`tools/session_hooks.py`): its end
-  would wake nobody.
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -28,6 +21,13 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.904.6 (2026-12-22, Stage 747; a wait sent off with & is refused)
+
+- `docs/TDD_747_WAITS_WAKE.md`. Tooling only: no behaviour of the lab and no record moves.
+- **"In the background" is run_in_background, never `&`**: a background session's `make land`, `make ask-wait`,
+  `remote.py wait` sent off with `&` or `nohup` is refused by the PreToolUse hook (`tools/session_hooks.py`): its end
+  would wake nobody.
 
 ## 0.904.5 (2026-12-22, Stage 781; slender glass's clink)
 
