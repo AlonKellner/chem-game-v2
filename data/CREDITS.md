@@ -448,6 +448,11 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `boiling.json`: Zuber and Findlay's (1965) distribution parameter for a round tube (1.2); Harmathy's (1960) bubbly drift coefficient (1.53); Dumitrescu's (1943) and Davies and Taylor's (1950) slug rise coefficient (0.35)
 - `drop_plume.json`: water's kinematic viscosity near 20 C, 1.0e-6 m^2/s (the IAPWS formulation's 1.002 mPa s over 998 kg/m^3)
 - `drop_plume.json`: (Stage 716) a drop-formed vortex ring's speed over the drop's landing speed: Peck and Sigurdson 1995 (Exp. Fluids 18:351, doi:10.1007/BF00211391), a 2.6 mm water drop at We 23.2 and 16.6 (0.80 and 0.68 m/s) makes a ring of Re_D 320 to 390 (some 0.12 to 0.15 m/s): about a sixth; Saylor and Grizzard 2004 (Exp. Fluids 36:783) rings past 100 mm/s from 3.6 mm drops falling up to 46 mm
+- `species.json`: the NBS tables (Wagman et al. 1982), read off the scan: p. 2-331 KClO3(cr) -397.73 kJ/mol, S 143.1, Cp 100.25 J/(mol K); p. 2-191 MnO2(cr) -520.03, 53.05, 54.14 (Stage 911)
+- `species.json`: 2.346 g/cm3 from the crystal's cell at 296 K (346.98 A^3, four formulas; Reiner and Wartchow 2019, COD 3000226) (Stage 911)
+- `species.json`: 5.195 g/cm3 from pyrolusite's cell (55.578 A^3, two formulas; Baur 1976, COD 2105790) (Stage 911)
+- `reactions.json`: a line by least squares through ln k of eight stretches at one temperature (260 to 339 C) in four of the five runs of Goldblatt's Table 4C (thesis, Brunel University, 1998, p. 4-19; 80 : 20 by weight, 7 to 9 mg, nitrogen), each read as first order between its two shares: 268.3 /s and 63.70 kJ/mol, the worst stretch 2.06 times off the line; its fifth run (316 C) left out, and its rate there is 0.64 of the line's (Stage 911)
+- `reactions.json`: from the temperatures at which half had gone, heated at 10 C a minute, with 0.14 to 4.05 mol % of the dioxide against 8 to 26 % (Goldblatt's Table 4A, p. 4-17): the constant that gives each, over the law's own, 0.30, 0.52, 0.95 and 2.05 at 0.14, 0.42, 1.55 and 4.05 %, and about 3.0 from 8 % up: a power of 0.56, level from 9.6 mol % (Stage 911)
 
 ## Works of the United States government
 

@@ -318,6 +318,8 @@
 		{"id": "isopropanol_vapour", "formula": "C3H8O", "phase": "g", "smiles": "CC(C)O", "thermo": {"hf_kj": -270.968, "cp": 83.21, "s0": 311.25}, "air_diffusion": {"cm2_s": 0.104, "exponent": 1.75}},
 		{"id": "dodecyl_sulfate_ion", "formula": "C12H25SO4-1", "phase": "aq", "smiles": "CCCCCCCCCCCCOS(=O)(=O)[O-]", "ions": {"C12H25SO4-1": 1}, "volume_cm3": 249.75, "thermo": {"hf_kj": -1135.832, "cp": 619.95, "s0": 370.88}},
 		{"id": "sodium_dodecyl_sulfate", "formula": "NaC12H25SO4", "phase": "s", "smiles": "CCCCCCCCCCCCOS(=O)(=O)[O-].[Na+]", "density": 1.497, "thermo": {"hf_kj": -1375.952, "cp": 450.0, "s0": 450.0}},
-		{"id": "quartz", "formula": "SiO2", "phase": "s", "form": "quartz", "density": 2.65, "thermo": {"hf_kj": -910.86, "cp": 44.58, "s0": 41.46}}
+		{"id": "quartz", "formula": "SiO2", "phase": "s", "form": "quartz", "density": 2.65, "thermo": {"hf_kj": -910.86, "cp": 44.58, "s0": 41.46}},
+		{"id": "potassium_chlorate", "formula": "KClO3", "phase": "s", "density": 2.346, "thermo": {"hf_kj": -397.73, "cp": 100.25, "s0": 143.1}},
+		{"id": "manganese_dioxide", "formula": "MnO2", "phase": "s", "density": 5.195, "thermo": {"hf_kj": -520.03, "cp": 54.14, "s0": 53.05}}
 	]
 }

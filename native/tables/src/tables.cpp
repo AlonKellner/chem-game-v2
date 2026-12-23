@@ -932,6 +932,11 @@ void read(const Files &files, TableSet &set) {
 				row.kinetics.in = chem::SpeciesId{ species_named(k.at("in").get<std::string>(), reactions_file, "reaction " + row.id + ": kinetics") };
 				row.kinetics.prefactor = k.at("prefactor").get<double>();
 				row.kinetics.activation = k.at("activation_kj").get<double>() * 1000.0;
+				if (k.contains("catalyst")) { // (Stage 911)
+					row.kinetics.driver = chem::SpeciesId{ species_named(k.at("catalyst").get<std::string>(), reactions_file, "reaction " + row.id + ": kinetics") };
+					row.kinetics.driver_order = k.at("catalyst_order").get<double>();
+					row.kinetics.catalyst_full = k.at("catalyst_full").get<double>();
+				}
 			} else if (law == "autocatalytic") { // (Stage 914)
 				row.kinetics.law = chem::Kinetics::Law::Autocatalytic;
 				row.kinetics.in = chem::SpeciesId{ species_named(k.at("in").get<std::string>(), reactions_file, "reaction " + row.id + ": kinetics") };

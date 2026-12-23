@@ -338,11 +338,16 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 					row.kinetics.orders[static_cast<size_t>(o)].order);
 			orders += one;
 		}
-		cpp << " } }, " << row.terms.size() << kinetics << orders << " } }, " << row.kinetics.order_count << (row.kinetics.walls ? ", true" : row.kinetics.nuclei_share > 0.0 ? ", false" : "");
+		cpp << " } }, " << row.terms.size() << kinetics << orders << " } }, " << row.kinetics.order_count << (row.kinetics.walls ? ", true" : row.kinetics.nuclei_share > 0.0 || row.kinetics.catalyst_full > 0.0 ? ", false" : "");
 		if (row.kinetics.nuclei_share > 0.0) {
 			char seed[40];
 			std::snprintf(seed, sizeof seed, ", %.17g", row.kinetics.nuclei_share);
 			cpp << seed;
+		}
+		if (row.kinetics.catalyst_full > 0.0) { // (Stage 911; a first order's, which has no nuclei's share)
+			char full[40];
+			std::snprintf(full, sizeof full, ", 0.0, %.17g", row.kinetics.catalyst_full);
+			cpp << full;
 		}
 		cpp << " } },\n";
 	}

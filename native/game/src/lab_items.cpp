@@ -41,6 +41,9 @@ auto Lab::Impl::tables_key() const -> std::string {
 		if (k.nuclei_share > 0.0) { // (Stage 914: an autocatalytic law's alone, so that the others' stand as they were)
 			put_u64(out, std::bit_cast<uint64_t>(k.nuclei_share));
 		}
+		if (k.catalyst_full > 0.0) { // (Stage 911: a catalysed law's alone)
+			put_u64(out, std::bit_cast<uint64_t>(k.catalyst_full));
+		}
 		for (const double v : { k.prefactor, k.activation, k.nucleation, k.nucleation_order, k.driver_order, k.secondary, k.secondary_order, k.nucleation_barrier }) {
 			put_double(out, v);
 		}
