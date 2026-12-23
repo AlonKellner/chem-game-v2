@@ -707,6 +707,11 @@ auto Ui::Impl::knob_press(float x, float y) -> bool {
 	if (mods & Ui::ModRight) {
 		return false; // (a knob is turned by the left button: the right one is the menu of what lies under the card)
 	}
+	// (Stage 779: entropy's step 7, its "+ T" under a burner's card) what is drawn over the cards takes its own presses:
+	// an open panel, a booknote, the notebook, the notices, the debug view
+	if (under_panel(x, y) || notebook_button().has(x, y) || (notebook_open && NOTEBOOK.has(x, y)) || (notices_open && NOTICES.has(x, y)) || (debug_open && DEBUG.has(x, y))) {
+		return false;
+	}
 	BurnerCard c;
 	const std::vector<int> cards = hud_items();
 	if (!std::any_of(cards.begin(), cards.end(), [&](int i) {
