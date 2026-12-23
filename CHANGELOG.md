@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-23, Stage 855; no branch trained twice over a hand over)
-
-- `docs/TDD_855_READ_LANES_FIRST.md`. Tooling only: no behaviour of the lab and no record moves.
-- The conductor reads its lanes before the queue: a train of the conductor before, ending in between, had its branch
-  trained again by the new one. train_self_test's self_test_506 no longer fails at random (stage-721's and 846's gates).
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -27,6 +21,12 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.855.0 (2026-12-23, Stage 855; no branch trained twice over a hand over)
+
+- `docs/TDD_855_READ_LANES_FIRST.md`. Tooling only: no behaviour of the lab and no record moves.
+- The conductor reads its lanes before the queue: a train of the conductor before, ending in between, had its branch
+  trained again by the new one. train_self_test's self_test_506 no longer fails at random (stage-721's and 846's gates).
 
 ## 0.854.1 (2026-12-22, Stage 846; a gate does not run again what has just passed)
 
