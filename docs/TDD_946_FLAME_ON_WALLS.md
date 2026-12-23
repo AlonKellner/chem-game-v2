@@ -65,8 +65,8 @@ none cracked, none warned.
 
 ## Known wrong after it
 
-- Rows (`docs/roadmap/ROADMAP.md`): T-MISHAP-3 (the brim's source), T-MISHAP-4 (the one mixed cell under a quench),
-  T-MISHAP-5 (soot's burn rate on a cooler floor), T-MISHAP-6 (the flame's power into a narrow vessel: a test tube
+- Rows (`docs/roadmap/ROADMAP.md`): T-MISHAP-4 (the brim's source), T-MISHAP-5 (the one mixed cell under a quench),
+  T-MISHAP-6 (soot's burn rate on a cooler floor), T-MISHAP-7 (the flame's power into a narrow vessel: a test tube
   boils some 6 mL of its 12 in a minute on a low flame, some 225 W, high by Watch's reading).
 
 ## Records

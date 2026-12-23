@@ -114,6 +114,11 @@ const Data &data() {
 			o.bunsen.air_per_mol = gas.at("air_mol_per_mol").get<double>();
 			o.bunsen.adiabatic_k = gas.at("adiabatic_k").get<double>();
 			o.bunsen.metered_k = j.at("field").at("air").at("kelvin").get<double>();
+			const auto fastest = [](const nlohmann::json &f) {
+				const std::vector<double> s = f.at("flame_speed").at("cm_s").get<std::vector<double>>();
+				return *std::max_element(s.begin(), s.end());
+			};
+			o.bunsen.burning_m_s = fastest(gas) * 1e-2; // (Stage 842)
 			// (Stage 565) a cartridge burner: the Bunsen's but for its make, its fuel and its can
 			if (j.contains("cartridge") && j.at("field").contains("cartridge")) {
 				const nlohmann::json &c = j.at("cartridge"), &own = j.at("field").at("cartridge");
@@ -128,12 +133,9 @@ const Data &data() {
 				k.bore = own.at("bore_mm").get<double>() * 1e-3;
 				k.air_per_mol = fuel.at("air_mol_per_mol").get<double>();
 				k.adiabatic_k = fuel.at("adiabatic_k").get<double>();
-				const auto fastest = [](const nlohmann::json &f) {
-					const std::vector<double> s = f.at("flame_speed").at("cm_s").get<std::vector<double>>();
-					return *std::max_element(s.begin(), s.end());
-				};
 				const double ratio = fastest(fuel) / fastest(gas);
 				k.back_scale = ratio * ratio;
+				k.burning_m_s = fastest(fuel) * 1e-2;
 				k.can_volume = c.at("can_ml").get<double>() * 1e-6;
 				k.fuel_g = c.at("fuel_g").get<double>();
 				k.rated_pa = c.at("rated_kpa").get<double>() * 1e3;
@@ -158,6 +160,7 @@ const Data &data() {
 				k.air_per_mol = fuel.at("air_mol_per_mol").get<double>();
 				k.adiabatic_k = fuel.at("adiabatic_k").get<double>();
 				k.back_scale = hole.at("bore_mm").get<double>() < head.at("quenching_mm").get<double>() ? 0.0 : 1.0;
+				k.burning_m_s = fastest(fuel) * 1e-2;
 			}
 		}
 		if (j.contains("safety")) { // (Stage 608) a flame-failure device's tip: a cap of a thin wall, its end and its side

@@ -487,6 +487,31 @@ Two-phase Flow*, 1969, ch. 4 and 9; Collier and Thome, *Convective Boiling and C
   read as 0.35 in Wallis's eq. 9.2): 0.17 m/s in a 25 mm tube. The game's drift is the faster of the two, a bubbly
   flow's in all but the widest of its vessels (a slug's passes it in a bore over 48 mm).
 
+## Bumping (Stage 802)
+
+Water held from boiling in its bulk, and its burst (GAME_SPEC §11 Bumping), `data/boiling.json`'s `bumping`, read
+2026-12-22.
+
+- **How far over its boil it stands**, **held_k = 7**: H. Chang, *The Myth of the Boiling Point*, its degassed-water
+  experiments (sites.hps.cam.ac.uk/boiling/degassed_desc.htm): water boiled and cooled in clean glass "easily" reaches
+  107-108 °C, stands at 105-106 °C without bubbling, and bumps violently; after De Luc's, whose water degassed by weeks of
+  shaking reached 112.2 °C (DeLuc_boiling.htm). A demonstration, not a paper: the one measurement of water in glass found.
+  With a fresh boiling chip or a stirrer it holds 1-5 K (Ferrari et al., *Molecules* 20 (2015) 21672, organics: quartz
+  chips 1-2 K, a stir bar 2-5 K): the game's floor then nucleates as before (its own Hsu onset), not held.
+- **Its air's share for a nucleus**, **air_sites = 0.74**: Steinke and Kandlikar, *Int. J. Heat Mass Transfer* 47
+  (2004), water in copper channels at one atmosphere: at 8.0 ppm of dissolved oxygen it nucleated early (a wall at
+  90.5 °C), at 5.4 and 1.8 ppm not until 100 °C; of 9.09 mg/L at saturation at 20 °C (Benson and Krause, *Limnol.
+  Oceanogr.* 29 (1984) 620): between 0.59 and 0.88, the middle taken. Boiling strips it: at 100 °C water holds about
+  1e-5 of the air its steam carries (Battino, Rettich and Tominaga, *J. Phys. Chem. Ref. Data* 13 (1984) 563, Table 58),
+  so a liquid boiled is degassed (no time is taken for it: none was found). Boiling chips are spent once boiled and cooled
+  (Nichols, *Organic Chemistry Lab Techniques*, §1.4B: "Boiling stones cannot be reused").
+- **How long its superheat takes to boil off**, **diffusivity_m2_s = 1.68e-7**: a bubble in a superheated liquid grows
+  as R = 2 sqrt(3/π) Ja sqrt(α t), its heat drawn from the liquid about it (Plesset and Zwick, "The growth of vapor
+  bubbles in superheated liquids", *J. Appl. Phys.* 25 (1954) 493-500), Ja = ρ_l c ΔT / (ρ_v L); the burst lasts as long
+  as one takes to grow to half the liquid's depth. α = k / (ρ c) of water at 100 °C and one atmosphere: k = 0.6791 W/m·K
+  (Huber et al., IAPWS 2011, *J. Phys. Chem. Ref. Data* 41 (2012) 033102), ρ = 958.4 kg/m³ and c = 4216 J/kg·K (IAPWS-95,
+  NIST Chemistry WebBook): 1.68e-7 m²/s.
+
 ## Nickel sulfate (Stage 47)
 
 Green nickel sulfate in solution, `nickel_sulfate_aq`: the second coloured liquid, for a column that holds two apart
@@ -2111,6 +2136,62 @@ apart, this 0.79 r); the surfaces stand at one level within 1 µm (`LEVEL_WITHIN
 2.5e-4 m thick and a tenth of the liquid (`FILM`, `FILM_SHARE`: the column's thinnest layer, Stage 47); no move across
 takes more than half a layer (`ACROSS_AT_MOST`); a stirred vessel's turbulence crosses at u = (ε w)^⅓ (Kolmogorov's
 scaling, its coefficient taken as 1).
+
+## Membranes (Stage 785)
+
+`data/walls.json` (`membranes`); GAME_SPEC §6 "A membrane". A membrane between a split vessel's sides passes water by its
+chemical potential at its permeability L_p (Kedem and Katchalsky 1961's J_v = L_p (ΔP − σΔΠ), written as an affinity) and
+what is dissolved through its slab (thickness times formation factor) at each solute's own D, the slab so setting the
+solution-diffusion model's salt permeability B = D / slab.
+
+**BW30.** DuPont FilmTec BW30-400, Product Data Sheet Form No. 45-D01505-en Rev. 4 (October 2020), read 2026-12-22 from
+https://cdn.shopify.com/s/files/1/0529/9529/3345/files/RO-FilmTec-BW30-400-PDS-45-D01505-en.pdf: a spiral-wound polyamide
+thin-film composite element, 400 ft² (37 m²) of active area, 10,500 gpd (40 m³/d) of permeate, salt rejection 99.5 %
+stabilised (99.0 % least), at 2,000 ppm NaCl, 225 psi (15.5 bar), 77 °F (25 °C), pH 8 and 15 % recovery.
+
+| Number | Value | How |
+|---|---|---|
+| water_permeability_lmh_bar | 3.34 L m⁻² h⁻¹ bar⁻¹ (9.28e-12 m s⁻¹ Pa⁻¹) | calibrated: 45.05 L m⁻² h⁻¹ over 15.5 bar less 1.25 × the feed's osmotic pressure (the table's own, 1.58 bar) |
+| formation_factor | 128,000 | calibrated: B = J (1 − R)/R = 6.29e-8 m/s; the slab D/B at the table's NaCl D (1.608e-9 m²/s) = 0.0256 m, over 0.2 µm |
+| thickness_um | 0.2 | estimated: a polyamide active layer's 0.1–0.2 µm (Okamoto and Lienhard 2019) |
+| holds_above_g, reflection | 0, 1 | design: solution-diffusion, every solute through the slab, its whole ΔΠ driving water |
+
+The factor 1.25 is the element's mean osmotic pressure over its feed's: its brine is concentrated by its 15 % recovery
+(2,353 ppm at its end) and polarised at the membrane's surface; Okamoto and Lienhard 2019 (J. Membr. Sci., "How RO membrane
+permeability and other performance factors affect process cost and energy use: a review") put the mean near 2 bar for
+this sheet's conditions. The gate (`test_membrane_lab.cpp`) holds the table's own osmotic pressure of the feed to 1.58 bar
+within 2 %, the flux to 45.05 L m⁻² h⁻¹ within 2 % and the rejection to 99.5 % within 0.05 %.
+
+**Not read.** Ginzburg and Katchalsky 1963 (J. Gen. Physiol. 47, 403: Visking and wet gel cellophane's L_p, σ and ω for
+urea, glucose and sucrose) is behind its publisher's paywall and PMC's browser check; Visking tubing waits for it.
+
+## Membranes (Stage 882)
+
+GAME_SPEC §6 "A membrane", its own solutes. `data/walls.json` `membranes.visking`, regenerated cellulose dialysis tubing.
+
+- **Ginzburg and Katchalsky** (measured): Ginzburg and Katchalsky 1963 (J. Gen. Physiol. 47, 403), as Katchalsky's review
+  "Thermodynamic treatment of membrane transport" gives them (Table 1, "Properties of membranes", p. 237, its footnote d;
+  read 2026-12-23 at https://d-nb.info/1377291448/34; the paper itself is behind PMC's browser check and its publisher's
+  subscription from here). Visking dialysis tubing: L_p 3.2 × 10⁻¹¹ cm³ dyne⁻¹ s⁻¹ (3.2 × 10⁻¹² m s⁻¹ Pa⁻¹, 1.15 L m⁻² h⁻¹
+  bar⁻¹); sucrose's ω 3.9 × 10⁻¹⁵ mol dyne⁻¹ s⁻¹ (3.9 × 10⁻¹⁰ mol m⁻² s⁻¹ Pa⁻¹, P_s = ωRT 9.67 × 10⁻⁷ m/s at 25 °C)
+  and σ 0.163. The same table's urea (20.8, 0.013) and glucose (7.2, 0.123) are not in the table's species. Its
+  temperature is not in the review's table: P_s is held at 25 °C's (§20). Held by the test "measured: Visking: its
+  water's flow and sucrose's are Ginzburg and Katchalsky's terms".
+- **Its slab** (calibrated): sucrose's D in the table (5.2 × 10⁻¹⁰ m²/s, Stage 558) over its P_s, 5.38 × 10⁻⁴ m, a
+  50 µm wall (estimated: a dialysis tubing's wet wall 20 to 50 µm, Cuprophan's 20.7 µm in Sakai et al. 1987, J. Chem.
+  Eng. Japan 20, 351; Visking's own not read) at a formation factor of 10.8. A solute it does not list (a salt) crosses
+  at its D over it, and drives the water at urea's σ, 0.013 (estimated: the smallest measured; a salt's own on cellulose
+  not read).
+- **What it holds** (design): a cut-off of 12,000 g/mol, the order dialysis tubing's makers state (not read); starch's
+  chains held whole (σ 1), the table's starch a segment of one.
+
+## The thistle funnel (Stage 900)
+
+GAME_SPEC §6 "A membrane between two vessels". `data/glassware.json` `thistle_funnel`: a bell 40 mm across and 35 mm
+tall, open at its foot, under a stem 6 mm across, 300 mm long in all (25 mL). **Design**: a school osmometer's typical
+sizes, not read from a maker's catalogue (`data/sources.json` says so); nothing measured is gated on them. The bench
+`data/benches/osmosis.json` (design): about 20 mL of about 1 mol/kg sucrose behind Visking (Stage 882's terms), stood
+10 mm over a 250 mL beaker's floor in 200 g of water.
 
 ## A long bubble's rise in a tube (Stage 98)
 
@@ -3948,6 +4029,24 @@ three points in acid, as the minimax:
 Water's own point, 1.419 mol/kg, reads +0.020 throughout.
 
 
+## A neutral solute (Stage 850)
+
+GAME_SPEC §10 "A neutral solute". Sucrose's own Pitzer terms, `data/solutions.json` `mixing.neutral`: lambda 0.1182
+kg/mol and mu −0.00286 kg²/mol² (phi − 1 = lambda m + 2 mu m², ln gamma = 2 lambda m + 3 mu m²).
+
+- **Fitted to** water's activity over sucrose solutions at 298.15 K, 0.43 to 5.4 mol/kg, 26 points (doi
+  10.1016/j.fluid.2016.12.024), read as Chemeo's compilation gives them (https://www.chemeo.com/mid/11-166-f/Sucrose_Water),
+  by least squares in a_w. Within 0.0011 in a_w of its own points; phi at 1 mol/kg 1.112 (the four sets' points near 1
+  mol/kg average 1.12). Robinson and Stokes' table (the inbox's q348 choice) is not openly readable: the open sets fit, and
+  three more check.
+- **Checked against three sets it was not fitted to** (ctest `chem_tests`, "measured: sucrose: water's activity at 25 C
+  against three sets it was not fitted to"): doi 10.1016/j.jct.2017.08.023 (8 points, 0.56 to 1.07 mol/kg) within 0.0005,
+  10.1021/acs.jced.9b00694 (8 points, 0.83 to 2.35 mol/kg) within 0.0021, 10.1021/acs.jced.7b00682 (7 points, 0.52 to 1.03
+  mol/kg) within 0.0007. The gate holds each within 0.0025, the fitted set within 0.0015.
+- **Not modelled** (§20): its terms with ions (lambda_nc, lambda_na), so sucrose in a salt solution is its own and the
+  salt's apart; its change with temperature (25 C's at every temperature); past 5.4 mol/kg (sucrose saturates near 6.2)
+  extrapolated.
+
 ## Steam over a mouth (Stage 369)
 
 GAME_SPEC §11, Steam over a mouth. Read 2026-12-09. `lab/cloud.hpp`. What a mouth sends out, and the mixture's
@@ -5383,6 +5482,22 @@ NSRDS-NBS 36, a US government work, nvlpubs.nist.gov, SDS's table, p. 61 of the 
   this balance at all, at ionic strengths to 60 mM.
 
 
+## Magnesium oxide in acid (Stage 786)
+
+MgO(s) + 2 H+ -> Mg2+ + H2O at the oxide's surface, in series with the acid's transport to it (GAME_SPEC §7 Surface
+law), as copper oxide's (Majima's, above). Read 2026-12-22, from secondary sources only (low confidence).
+
+| Quantity | Value | Source | Class |
+|---|---|---|---|
+| Rate per area | 1.2e-4 mol/(m² s) at pH 1, 30 °C | Segall, Smart and Turner 1978, J. Chem. Soc. Faraday Trans. 1 74, 2907, as Fedoročková and Raschman 2006 (Chem. Listy 100, 337) tabulate it, Table I; 5e-4 below pH 1 | measured |
+| Order in H⁺ | 0.5 | the same table: 0.47-0.49 for MgO in HCl or HNO₃; Raschman and Fedoročková 2008 (Chem. Eng. Sci. 63, 576): 0.4-0.7 | measured |
+| Activation energy | 57 kJ/mol | Bugajski and Gamsjäger 1986 (Monatsh. Chem. 117, 763), in HCl, as Aguilar-Pozo et al. 2024 (Sep. Purif. Technol. 353, 128406) cite it | measured |
+| Prefactor | 2.5145e6 mol/(m² s) per (mol/kg)^0.5 | the law at 0.1 mol/kg H⁺ and 303.15 K set to the rate above | calibrated |
+
+Its heat is the tables' (Mg²⁺, water and MgO's enthalpies of formation: some −151 kJ/mol). In plain water the oxide's
+own hydroxide holds the hydrogen ions down, and it barely goes (Stage 786's test). Dead-burned MgO's negative order in
+strong acid (Raschman and Fedoročková 2004, 2006) is a sintered periclase's, not a lab's powder: left out.
+
 ## Sand (Stage 727)
 
 Sand, as a lab's washed white sand: pure alpha-quartz (SiO2, solid, its form "quartz"; the glass wall stays its own
@@ -5399,6 +5514,73 @@ species, Stage 470's forms telling them apart). Read 2026-12-22.
 Inert on a bench: no reaction is listed for it. Its true solubility in water (some 6 mg/kg as silicic acid at 25 °C)
 and its slow attack by hot strong bases are left out (GAME_SPEC §20). The gate holds its thermochemical row and its
 density to these (`test_sources.cpp`), and its fit at 298.15 K to the Cp and S used.
+
+## Lead chloride, silver iodate and cream of tartar (Stage 827)
+
+Three sparingly soluble salts, each by Stage 539's short row, and the dissolved species they need. Read 2026-12-22.
+Strontium sulfate and carbonate (Stage 539) and gypsum (Stage 76) were in the table already.
+
+**The solids**
+
+| Salt | log K, 25 °C | ΔH, kJ/mol | Density, g/cm³ | Source |
+|---|---|---|---|---|
+| PbCl2 (`lead_ii_chloride`, cotunnite) | −4.77 | 23.392 | 5.914 | Hagemann 1999, as Moog 2022 gives it (§3.3.1); the heat the NBS tables' (p. 2-119: −359.41 kJ/mol, Pb²⁺ −1.7); COD 1530320 |
+| AgIO3 (`silver_iodate`) | −7.505 | 55.67 | 5.891 | IUPAC Solubility Data Series 44, pp. 166–167: 3.105 × 10⁻⁸ mol²/dm⁶ recommended (30 measurements), by water's 0.99705 kg/dm³; COD 1509389 (Masse and Guitel 1980) |
+| KHC4H4O6 (`potassium_hydrogen_tartrate`) | −3.277, calibrated | 44.3, calibrated | 1.984 (HSDB, 18 °C) | Noyes and Clement 1894's 0.654 g in 100 g of solution at 25 °C (Seidell 1919, *Solubilities*, 2nd ed., p. 564) |
+
+- **Others' for AgIO3**: the NBS tables' rows give −7.48 and 55.2 kJ. Its heat capacity is theirs, 102.93 J/(mol K), p. 2-161.
+- **Cream of tartar's constant** is the ion product of K⁺ and HC4H4O6⁻ in that solution, with the acid's two steps settled in it
+  (35 % of the hydrogen tartrate stands as tartaric acid or tartrate) and Debye and Hückel's law. No pH was used.
+- **Its heat** is the one slope of three series from 0 to 100 °C, each with a level of its own: Alluard 1865 (45.8 alone), Blarez
+  1891 (44.3), Roelofsen 1894 (38.8), all in Seidell. They scatter by a third in level. No change of heat capacity.
+- Cotunnite's grains' index: 2.199, 2.217, 2.260, their mean 2.225 (the Handbook of Mineralogy). The other two have none read.
+
+**Lead(II) in chloride**: one set, fitted together, so taken whole. H. C. Moog, *Thermodynamic Database for Pb and its compounds*,
+THEREDA Journal 2022-02-01 (tubaf.qucosa.de, qucosa:105466), Tables 2-1 and 2-2, after Hagemann 1999: solubilities in NaCl, KCl, MgCl2
+and CaCl2 with spectra, 25 °C.
+
+| Pb²⁺ + n Cl⁻ | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|
+| log K | 1.481 | 2.225 | 1.811 | 0.041 |
+| ΔH, kJ/mol (`minteq.v4.dat`, NIST SRD 46) | 8.7 | 12 | 4 | 14.7695 |
+
+- **Pitzer's pairs** (β⁽⁰⁾, β⁽¹⁾, C^φ): Pb²⁺–Cl⁻ 0.3159, 1.6141, −0.00024 (calcium's); PbCl⁺–Cl⁻ 0.3008, −0.9916; PbCl3⁻ with Na⁺ −0.0822,
+  K⁺ −0.1589, −0.9885, Mg²⁺ 0.3242, −0.2030, Ca²⁺ 0.1908, 0.5348; PbCl4²⁻ with Na⁺ −0.0683, 2.104, K⁺ −0.2844, 1.476, Mg²⁺ 0.3513, 4.702,
+  0.03452, Ca²⁺ 0.1465, 5.458, 0.03544. **Hydrogen's are sodium's, a stand-in** (his model leaves strong acid out). His terms for
+  dissolved PbCl2 with K⁺, Mg²⁺ and Ca²⁺ are left out: the model holds a neutral solute ideal.
+- **Tried first and dropped**: `minteq.v4.dat`'s constants (1.55, 2.2, 1.8, 1.46; cotunnite −4.78) with no pairs. In hydrochloric acid
+  the complexes' activity by Debye and Hückel's law alone took up lead chloride without limit: 15 mmol/kg at 1 N against 4.4 measured.
+- A complex's heat capacity and volume are the sum of its parts', as Stage 81's.
+- **PbOH⁺**: log K −7.597 (`minteq.v4.dat`: -7.597), 53.92 kJ/mol (ThermoChimie, PHREEQC's `sit.dat`).
+- **Pb²⁺, IO3⁻**: the NBS tables, pp. 2-119 and 2-52: −1.7 kJ/mol, 10.5 J/(mol K); −221.3, 118.4. OBIGT's Cp −12.7 and −16.2 cal/(mol K)
+  (on the model's footing, less 216.35 z J/(mol K)) and V −15.6 and 25.9 cm³/mol (Shock and Helgeson 1988).
+
+**Tartaric acid**: Goldberg, Kishore and Lennen 2002 (*J. Phys. Chem. Ref. Data* 31, 231), Table 7.63, L-tartaric acid: pK 3.036 and 4.366,
+ΔH 3.19 and 0.93 kJ/mol, ΔCp −147 and −218 J/(mol K). Tartrate's own enthalpy and entropy are nought (design, as EDTA's); the three
+forms' level of heat capacity gives cream of tartar's dissolving no change of it.
+
+**Diffusion** (Vanýsek, as aqion.de gives it): Pb²⁺ 0.945, tartrate 0.794 × 10⁻⁹ m²/s; hydrogen tartrate and tartaric acid as
+tartrate (stand-ins). Iodate's was not read.
+
+**The gates** (`native/tests/test_salts_on_demand.cpp`), at the sources' own conditions:
+
+| Check | At | The game | Measured |
+|---|---|---|---|
+| PbCl2 in water, mmol in 100 g | 0, 15, 25, 35, 45 °C | 2.12, 3.14, 3.94, 4.83, 5.76 | 2.421, 3.272, 3.903, 4.767, 5.644 |
+| | 55, 65, 80, 95 °C | 6.70, 7.59, 8.74, 9.53 | 6.573, 7.651, 9.439, 11.394 (Lichty 1903); 95 °C known wrong, not held |
+| PbCl2 in HCl, 25.2 °C, mmol/kg (theirs a litre) | 0, 0.0151, 0.0452 N | 39.6, 34.4, 26.2 | 38.8, 33.75, 25.46 |
+| | 0.185, 0.514 N | 11.5, 6.90 | 10.25, 5.37 (von Ende 1901) |
+| | 1.03, 2.05, 3.09, 5 N: **known wrong, not held** | 6.7, 12.9, 33.9, 242 | 4.41, 5.18, 7.78, 19.38 |
+
+Lichty's and von Ende's are as Seidell 1919, pp. 353-354, gives them; neither set anything here. Silver iodate is within 5 % of the
+IUPAC series' recommended solubilities from 10 to 45 °C; tartaric acid's pKs within 0.015 of Bates and Canham's from 0 to 50 °C;
+cream of tartar within 15 % of the older series' spread, and 22 % under the one point at 80 °C (3.42 against 4.4 %: known wrong, not held).
+
+**Strong acid is wrong, and not mended.** No published pair of H⁺ with PbCl3⁻ or PbCl4²⁻ has been found. A shift of the pair was
+tried once against von Ende's points outside the tables, and dropped with its script: nothing is fitted to a check (inbox request
+425). The mend is a measured pair at its own conditions (roadmap).
+
+Confidence: high for silver iodate, good for lead chloride to 100 °C and in dilute chloride, **wrong** in strong acid, medium for cream of tartar.
 
 ## Potassium nitrate's heat and entropy of solution (Stage 673)
 
@@ -5520,4 +5702,6 @@ flame's own roar, a small share of its heat release radiated, its gas's hiss and
 shape to the one Bunsen recording found, "Bunsen burner" (eduardvlog, CC BY-NC 4.0, freesound.org 766176; analysed
 only, never shipped or committed): 250 Hz on top, 500 Hz 5 dB, 1 kHz 11 dB, 2–8 kHz 13 to 15 dB under. Its share 5e-10
 (a 1 kW flame 52 dB SPL at 0.5 m), its peak 18 m/s over its flame's height, its pops and its hiss by ear for the user
-(docs/TDD_769_BUNSEN_HEARD.md).
+(docs/TDD_769_BUNSEN_HEARD.md). (Stage 842) Another gas burner, or the Bunsen turned down, is scaled from it by Smith and
+Kilham's law (J. Acoust. Soc. Am. 35 (5), May 1963: a premixed flame's power rho U^4 D^2 / c (S_L / U)^2, its peak at a
+constant Strouhal number f D / S_L), the reference the lab's Bunsen wide open, 950.6 W (docs/TDD_842_BURNERS_ROAR.md).

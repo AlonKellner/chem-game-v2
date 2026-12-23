@@ -16,11 +16,11 @@ if [ "$1" = asan ]; then
 	[ "$2" = full ] && export ASAN_MOST_S=0 ASAN_OWN_MOST_S=0
 else
 	RUN=core-run
-	[ "$tier" = full ] || LIMITS="--limit build-core:10"
+	[ "$tier" = full ] || LIMITS="--limit build-core:11"  # (Stage 961: 10 at three entries at once; at four an entry takes a tenth longer)
 	# (Stage 372) the commit gate runs the entries over its limit that the change reaches (keyed by what they reach,
-	# not passed at it), the cheapest first, 1200 s of their cost at most: a branch meets its long entries' failures
+	# not passed at it), the cheapest first, 1320 s of their cost at most: a branch meets its long entries' failures
 	# itself, not a train of ten (2026-12-09: three of a train's four failures were such entries)
-	[ "$tier" = full ] || export GATE_REACHED_MOST_S=1200
+	[ "$tier" = full ] || export GATE_REACHED_MOST_S=1320  # (Stage 961: 1200 at three at once)
 fi
 # (Stage 346) each entry's own time limit from its cost (both trees); a failed entry run once more, the release
 # tree's alone (a sanitizer's failure now and then is a memory error, not a flake)
@@ -29,4 +29,6 @@ export GATE_LIMITS=1
 # (Stage 363) the sanitizers' tree's limits at most its job's two hours, not the release tree's 900 s: its long entries
 # run for an hour (ten times an entry's own cost still stops one that hangs)
 [ "$1" = asan ] && export GATE_LIMIT_MAX_S=7200
+# (Stage 958) a shard ends itself before its job's two hours (gate.yml's timeout-minutes), its times kept
+export GATE_SHARD_MOST_S=6300
 export RUN LIMITS

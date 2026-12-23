@@ -13,8 +13,8 @@ import sys
 CORE = pathlib.Path(__file__).resolve().parent.parent / "native" / "core" / "src"
 OWN = re.compile(r"^(excess(_\w+)?|species|invariants)\.(cpp|hpp)$")
 PARAMETERS = re.compile(r"\b(a_phi\w*|thetas|psis|unsymmetrical|liquid_pairs|volume_pairs|liquid_volumes|a_v|born_radius|"
-                        r"water_dielectric|PairDef|ThetaDef|PsiDef|LiquidPairDef|VolumePairDef|LiquidVolumeDef)\b"
-                        r"|\b(solution\(\)|solution|model)\.(pairs|b)\b")
+                        r"water_dielectric|PairDef|ThetaDef|PsiDef|NeutralDef|LiquidPairDef|VolumePairDef|LiquidVolumeDef)\b"
+                        r"|\b(solution\(\)|solution|model)\.(pairs|b|neutrals)\b")
 
 
 def named(text):

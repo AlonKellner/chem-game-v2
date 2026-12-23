@@ -135,6 +135,51 @@ try:
     say(impact.stale(entry, args, gave_none, {}, now_s=1000 + 7 * 86400), "stale: it gave no map a week ago")
     say(impact.stale(entry, args, {entry: dict(gave_none[entry], test_sha="before")}, {}, now_s=1001), "stale: it gave no map, its test file changed since")
     say(impact.key_of(entry, gave_none, None, args, None, {}) is None, "one that gave no map is keyed as before")
+
+    # (Stage 919) a case by its own text: its file's other cases added, changed or moved leave its key and its map
+    T = "native/tests/game/test_two.cpp"
+    os.makedirs(os.path.join(root, "native/tests/game"), exist_ok=True)
+    top = '#include "a.hpp"\n\nstatic int two() { return 2; }\n'
+    one, other = 'TEST_CASE("one") {\n\tCHECK(two() == 2);\n}\n', '\n// ctest: parts 2\nTEST_CASE("other") {\n\tCHECK(true);\n}\n'
+
+    class CaseDeps(FakeDeps):
+        def __init__(self):
+            super().__init__()
+            self.of[T] = [os.path.join(root, T), os.path.join(root, "native/core/include/a.hpp")]
+
+    def cased(first, m, part=None, entry="lab_tests.two.9"):
+        impact._sha.clear(), impact._cases.clear(), impact._by_case.clear()
+        return impact.case_key_of(entry, m, CaseDeps(), ["--source-file=*test_two.cpp", f"--first={first}", f"--last={first}"], part, [])
+
+    def two_map():
+        impact._sha.clear(), impact._cases.clear()
+        sha = impact.sha_file(os.path.join(root, T))
+        e = {"sources": ["native/core/src/a.cpp", T], "data": ["data/x.json"], "test_file": T, "test_sha": sha, "version": impact.VERSION}
+        m = {"lab_tests.two.1": e, "lab_tests.two.2.1": {**e, "data": []}, "chem_tests.two.1": e}
+        told = impact.cases_told(m)
+        say(sorted(told) == ["lab_tests.two.1", "lab_tests.two.2.1"], "the entries of a map told their case, another binary's not")
+        return {**m, **told}
+    edit(T, top + one + other)
+    mapped2 = two_map()
+    k, k2 = cased(1, mapped2), cased(2, mapped2, ["LAB_PART=1/2"])
+    say(k and k2 and k != k2 and cased(2, mapped2, ["LAB_PART=0/2"]) is None, "a case and a part have keys of their own; a part not mapped none")
+    edit(T, top + "\n// a note\n" + 'TEST_CASE("new") {\n\tCHECK(1);\n}\n' + one + other.replace("true", "false"))
+    say(cased(2, mapped2) == k and cased(1, mapped2) is None and cased(3, mapped2, ["LAB_PART=1/2"]) is None,
+        "a case moved by one added above it: its key as it was; the new and the changed have none")
+    say(impact.key_of("lab_tests.two.1", mapped2, CaseDeps(), [], [], []) is None, "(its file's change took every case's key by its file)")
+    edit("native/core/src/a.cpp", "int a = 9;")
+    say(cased(2, mapped2) not in (k, None), "a source it reached changed: another key")
+    edit(T, top.replace("2; }", "3; }") + one)
+    say(cased(1, mapped2) is None, "a helper of its file changed: none")
+    edit(T, top.replace("a.hpp", "b.hpp") + one)
+    say(cased(1, mapped2) is None, "a header of its file changed: none")
+    for bad, what in ((top + one.replace("\n}\n", "\nint x;\n}\n"), "a line of no case's shape"),
+                      (top + one.replace("\tCHECK", "\t#define X\n\tCHECK"), "a directive in a case"),
+                      (top + "  " + one, "a case not at its line's start")):
+        say(impact.cases_of(bad) is None, what + ": the file has no cases")
+    edit("native/tests/test_two.cpp", "")
+    say([impact.test_file_of(["--source-file=*test_two.cpp"], e) for e in ("lab_tests.two.1", "chem_tests.two.1")]
+        == [T, "native/tests/test_two.cpp"], "a file of both binaries: each entry's its own binary's")
     kept = os.path.join(root, "stopped.json")
     impact.save({**gave_none, "other": fresh}, kept)
     say(set(impact.load(kept)) == {"other"} and set(impact.load_all(kept)) == {entry, "other"}, "a reader sees none that gave no map; the map's makers do")
