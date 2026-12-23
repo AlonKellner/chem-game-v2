@@ -29,6 +29,56 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.871.0 (2026-12-23, Stage 871; game branches by a train, not landed alone)
+
+- `docs/TDD_871_GAME_BY_A_TRAIN.md`. Tooling only: no behaviour of the lab and no record moves.
+- A game branch lands by a train (of one if need be), never on its own gate alone: its gate will run fewer tests
+  (the inbox's option A on q490). Tooling and documents branches land alone as before.
+
+## 0.869.0 (2026-12-23, Stage 869; a branch already on main not landed again)
+
+- `docs/TDD_869_ON_MAIN_NOT_AGAIN.md`. Tooling only: no behaviour of the lab and no record moves.
+- A queued branch whose tip main has already is taken out of the queue as landed, not landed again as an empty merge
+  (stage-789, 00:56).
+
+## 0.868.0 (2026-12-23, Stage 868; a failed hold on main asked of the inbox once a cause)
+
+- `docs/TDD_868_ONE_ALARM_A_CAUSE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `tools/main_holds.py` names the experiments that fail and asks once while they are the same and the error ledger names
+  an owner; again where another fails, one gets dearer, or the fix landed and it still fails.
+
+## 0.866.2 (2026-12-23, Stage 858; the silver chloride validation case set up as the paper did)
+
+- `docs/TDD_858_AGCL_SETUP.md` (the inbox, request 456). No behaviour of the lab and no record moves.
+- silver-chloride-in-ammonia-25c: its ammonia made up first, a round excess, the flask stoppered, nothing sized from the
+  measured solubility (EVALUATION.md §4): E −1.10 → −1.05, not reproduced as before.
+
+## 0.866.1 (2026-12-22, Stage 789; a remote check takes its branch gate's build and passes)
+
+- `docs/TDD_789_REMOTE_REUSES_THE_GATE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make remote-check AREA=/RE=/ENTRIES=` or a filter (`LTC=`, `TC=`, `LSF=`) on a clean, pushed tip runs on its branch
+  gate's tree (merged with the main that gate merged). It takes that gate's kit instead of building, and runs only the
+  named entries the gate did not pass at the same key, at its sampling (3; `SPARSE=1` asks every sample). `THOROUGH=1`,
+  `ASAN=1`, edits not committed, or a tip not pushed run as before.
+
+## 0.866.0 (2026-12-23, Stage 866; short runs' own places beside the slots)
+
+- `docs/TDD_866_SHORT_PLACES.md`. Tooling only: no behaviour of the lab and no record moves.
+- Two places beside the slots for short small runs (2 slots or fewer, 30 s or less), taken when the slots and the quick
+  places are full: their p90 wait was 139 s in bursts behind records' runs.
+
+## 0.864.0 (2026-12-23, Stage 864; the sign-off commit made by the tool, only where the request is signed)
+
+- `docs/TDD_864_SIGNOFF_BY_THE_TOOL.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make ask-wait COMMIT=1` makes the sign-off commit itself; a rejected request makes none, whatever shell follows it.
+- `make land` takes a sign-off by the user only where it names its inbox request and that request is signed.
+
+## 0.863.0 (2026-12-23, Stage 863; records_fan, a runner folder with nothing to write)
+
+- `docs/TDD_863_RECORDS_NOTHING_TO_WRITE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make records` no longer fails an experiment whose run on the runners passed, had no record to write and said why
+  (12 of 731's); one with a record that wrote none stays an error.
+
 ## 0.862.0 (2026-12-23, Stage 862; the two lanes' self-test on a shallow checkout)
 
 - `docs/TDD_862_SHALLOW_SECOND_LANE.md`. Tooling only: no behaviour of the lab and no record moves.

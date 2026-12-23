@@ -1673,7 +1673,8 @@ KNOWN_RUNS = 15  # how far back main's runs are read to find where an entry firs
 # data/ and bench/ (parts.json, pace.json); the Makefile and gate.yml give its flags; setup-linux its compiler; gen-cache
 # its flame fields. Every other top-level path (a new one too) is the build's.
 KIT_FREE_TOP = {"tools", "docs", ".github", "CHANGELOG.md", "CLAUDE.md", "GAME_SPEC.md", "README.md", ".gitattributes",
-                ".gitignore", "gates.sh", "run_tests_parallel.sh"}
+                ".gitignore", "gates.sh", "run_tests_parallel.sh",
+                ".remote"}  # (Stage 789) a remote run's request: its run takes the branch gate's kit
 KIT_GITHUB = (".github/actions/setup-linux", ".github/actions/gen-cache", ".github/workflows/gate.yml")
 KIT_RUNS = 20  # the newest markers of a key looked at (a kit and its marker are kept 3 days, as long as each other)
 

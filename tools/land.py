@@ -1263,16 +1263,19 @@ def versioning_errors(changelog, spec, n):
 def signed_off(n, b, subjects):
     """Why the branch B's commits (SUBJECTS, a line each) hold no sign-off of Stage N (None: they do): the user's, or
     (Stage 600) the inbox's on the user's behalf, its request signed for that stage and branch (tools/inbox.py)."""
-    if re.search(rf"^Stage {n}: signed off by the user", subjects, re.M):
-        return None
     ids = re.findall(rf"^Stage {n}: signed off by the inbox, on the user's behalf \(.*?inbox request (\d+)\)", subjects, re.M)
+    # (Stage 864) the user's names its request too: their verdict is recorded on it, and is looked up as the inbox's is
+    ids += re.findall(rf"^Stage {n}: signed off by the user\b.*?inbox request (\d+)", subjects, re.M)
+    if not ids and re.search(rf"^Stage {n}: signed off by the user", subjects, re.M):
+        return ("the user's sign-off names no inbox request: the inbox records the user's verdict on the stage's request (make "
+                "inbox-user ID=R VERDICT=signed), then make ask-wait ID=R COMMIT=1 makes the commit that names it")
     if not ids:
         return (f"no sign-off on the branch (a commit 'Stage {n}: signed off by the user ...', or the inbox's: make ask, "
                 "make ask-wait): no stage is complete without its sign-off")
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import inbox
     whys = [inbox.not_signed(int(r), n, b) for r in ids]
-    return None if None in whys else f"the inbox's sign-off is not the inbox's: {'; '.join(whys)}"
+    return None if None in whys else f"the sign-off is not in the inbox's records: {'; '.join(whys)}"
 
 
 PACE_MOVERS = ("native/core/", "native/game/", "native/tables/", "native/datagen/", "native/hosts/headless/",
@@ -1786,7 +1789,12 @@ def self_test_600():
                 inbox.save({"id": rid, "stage": stage, "branch": branch, "status": status, "history": []})
             by_inbox = "Stage 593: signed off by the inbox, on the user's behalf (2026-12-19; inbox request 1)"
             assert signed_off(593, "stage-593", "Stage 593: x\n" + by_inbox + "\n") is None
-            assert signed_off(593, "stage-593", "Stage 593: signed off by the user (2026-12-19)\n") is None
+            # (Stage 864) the user's: its request named, and signed
+            assert "names no inbox request" in signed_off(593, "stage-593", "Stage 593: signed off by the user (2026-12-19)\n")
+            for by_user in ("by the user (2026-12-22; inbox request 1)", "by the user, through the inbox (d; inbox request 1: 'yes')",
+                            "by the user (d; inbox request 1, with a follow-up); its rows taken"):
+                assert signed_off(593, "stage-593", f"Stage 593: signed off {by_user}\n") is None, by_user
+            assert "rejected" in signed_off(594, "stage-594", "Stage 594: signed off by the user (d; inbox request 2, with a follow-up)")
             assert "no sign-off" in signed_off(593, "stage-593", "Stage 593: x\n")
             assert "not Stage 595's" in signed_off(595, "stage-595", by_inbox.replace("593", "595"))  # another's request
             assert "rejected" in signed_off(594, "stage-594", by_inbox.replace("593", "594").replace("request 1", "request 2"))
