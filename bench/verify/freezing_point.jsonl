@@ -1,15 +1,15 @@
-{"digest":"54082b212e022aac49c7e14c3ec27c803f8e47100e58aaf82a324d0e6614957a","do":"step 1: Your guess","i":0,"step":0}
-{"digest":"94d409dad3385e73dd9e347d185681723ed0798adc75efc9e44f7a1df84eb9cc","do":"step 2: Salt on the ice","i":1,"step":0}
-{"digest":"65bf927095954cab04391f553002c494f29cd9bd75436c950f90c306b4953851","do":"step 3: Stir it","i":2,"step":1}
-{"digest":"65bf927095954cab04391f553002c494f29cd9bd75436c950f90c306b4953851","do":"step 4: Speed up time","i":3,"step":1}
-{"digest":"3ce3ac5588372df3984f892e9ee9de0dbfb351f99830a7f4a433884abebe3b85","do":"step 5: Colder than ice","i":4,"step":348}
-{"digest":"bf5e9c80e0493f2b4737cd94092affe360a07fae3454113a46df9d9a8a8e03aa","do":"step 6: Stand it in the bath","i":5,"step":348}
-{"digest":"7418837fd84da4fbdff96e31458dfc4641d42e87cf785d175be8e1ad6f439c71","do":"step 7: Stand it in the bath too","i":6,"step":348}
-{"digest":"7418837fd84da4fbdff96e31458dfc4641d42e87cf785d175be8e1ad6f439c71","do":"step 8: Log the water's temperature","i":7,"step":348}
-{"digest":"7418837fd84da4fbdff96e31458dfc4641d42e87cf785d175be8e1ad6f439c71","do":"step 9: Log the solution's temperature","i":8,"step":348}
-{"digest":"7418837fd84da4fbdff96e31458dfc4641d42e87cf785d175be8e1ad6f439c71","do":"step 10: Faster","i":9,"step":348}
-{"digest":"a03ba7432b9509c8d90d93c0a0676777d7d4e9a01195cc1e1de77872fec51f83","do":"step 11: Below its freezing point, still liquid","i":10,"step":655}
-{"digest":"18e59e46ea2b042e5eed5f45f078ef91a4e0eb70b3a31fdcf6032d8ed91fd4c2","do":"step 12: The jump back","i":11,"step":793}
-{"digest":"284b846c3f6e5ee27bd99f67340a5d49f7ea038be91da4aa365fa45797c1968d","do":"step 13: The solution freezes lower","i":12,"step":868}
-{"digest":"6d7bd1e343311714cb7027b1780f4a06c4d8b7f0e06a74a6b0c237f0c1744cec","do":"step 14: Frozen","i":13,"step":2476}
-{"digest":"6d7bd1e343311714cb7027b1780f4a06c4d8b7f0e06a74a6b0c237f0c1744cec","do":"the report","i":14,"step":2476}
+{"digest":"f4133dbcd61ff17c9f41d363073c69079ac38156d97865791d863ae71ad2bdc0","do":"step 1: Your guess","i":0,"step":0}
+{"digest":"4ac318432984f81cb83d0b89b61adbb8a4f80060184a58367da9435fd7d21456","do":"step 2: Salt on the ice","i":1,"step":0}
+{"digest":"9f4cc685cd2e1ec2dbee3258f36662ca62d406b4b9e6113dbac21ba0ed2ec4c6","do":"step 3: Stir it","i":2,"step":1}
+{"digest":"9f4cc685cd2e1ec2dbee3258f36662ca62d406b4b9e6113dbac21ba0ed2ec4c6","do":"step 4: Speed up time","i":3,"step":1}
+{"digest":"b5f3290626834a0c6f1639297cfa9ae09941d0c03ec76bd906c7d14791f966d9","do":"step 5: Colder than ice","i":4,"step":348}
+{"digest":"d472c36148c3e4c3c69d04f0f26e3c8e58bbfbe8e3ac75a73475da400ed40280","do":"step 6: Stand it in the bath","i":5,"step":348}
+{"digest":"9040b227d9c332804a23135e7f498fdbc2ca587327f8814b63e5791895bdbb6d","do":"step 7: Stand it in the bath too","i":6,"step":348}
+{"digest":"9040b227d9c332804a23135e7f498fdbc2ca587327f8814b63e5791895bdbb6d","do":"step 8: Log the water's temperature","i":7,"step":348}
+{"digest":"9040b227d9c332804a23135e7f498fdbc2ca587327f8814b63e5791895bdbb6d","do":"step 9: Log the solution's temperature","i":8,"step":348}
+{"digest":"9040b227d9c332804a23135e7f498fdbc2ca587327f8814b63e5791895bdbb6d","do":"step 10: Faster","i":9,"step":348}
+{"digest":"af8352f9a4a52ea82776ca2e26b17261462cb17995f78363e2c0cc66f7b2c2c8","do":"step 11: Below its freezing point, still liquid","i":10,"step":654}
+{"digest":"d802e9ba90c1cd324dd6450a3381d844e0ea6333a444d9102c7e64dce149073e","do":"step 12: The jump back","i":11,"step":790}
+{"digest":"e0d890376539f89beb3dca1d32752456f21acb1dab6dc6138b769c543a627373","do":"step 13: The solution freezes lower","i":12,"step":865}
+{"digest":"6c672870ddc9e6cfd81760dfc6c9983e804008b67b4c7ac17d9c960acbdd9ac1","do":"step 14: Frozen","i":13,"step":2434}
+{"digest":"6c672870ddc9e6cfd81760dfc6c9983e804008b67b4c7ac17d9c960acbdd9ac1","do":"the report","i":14,"step":2434}
