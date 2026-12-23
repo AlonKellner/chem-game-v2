@@ -183,6 +183,14 @@ void optics_point_key(const OpticsScene &scene, double x, double y, double size,
 	key[3] = q.key.w + 0.31 * q.shape.x + 0.37 * q.shape.y + 0.41 * q.content.x + 0.43 * q.content.y + 0.47 * q.back + 0.53 * shader::wall_vec(0).z;
 }
 
+int optics_refractor(const OpticsScene &scene, double x, double y) {
+	if (!shader::ready(scene)) {
+		return -1;
+	}
+	const shader::Use use(scene);
+	return shader::path_of(shader::vec2(x, y), 1.0).refractor;
+}
+
 double optics_band(const OpticsScene &scene, int x, int y, double u0, double u1, double t) {
 	if (!shader::ready(scene)) {
 		return 0.0;

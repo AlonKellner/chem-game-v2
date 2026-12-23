@@ -3,10 +3,13 @@
 #include "chem/species.hpp"
 #include "lab/shock.hpp"
 #include "lab/lab.hpp"
+#include "lab/optics_scene.hpp"
+#include "lab/ui.hpp"
 #include "lab/tables.hpp"
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <memory>
 #include <string>
@@ -195,6 +198,30 @@ void pour_and_wait(lab::Lab &l, double seconds) {
 	REQUIRE_MESSAGE(l.advance(static_cast<int64_t>(60 * seconds), why), why);
 }
 
+std::vector<float> bars_h(const lab::OpticsScene &scene) {
+	namespace L = lab::optics_layout;
+	std::vector<float> out;
+	const int count = scene.table.empty() ? 0 : static_cast<int>(scene.table[0]);
+	for (int b = 0; b < count; ++b) {
+		if (static_cast<int>(scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::FORM) * 4] + 0.5f) == static_cast<int>(lab::OpticsBody::Bar)) {
+			out.push_back(scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::RECT) * 4 + 3]);
+		}
+	}
+	return out;
+}
+// (Stage 902) the screen's bars' heights, summed (a crack is a print of its vessel, passed as a bar: as it grows, its box does)
+float prints_h(const lab::OpticsScene &scene) {
+	namespace L = lab::optics_layout;
+	float h = 0.0f;
+	const int count = scene.table.empty() ? 0 : static_cast<int>(scene.table[0]);
+	for (int b = 0; b < count; ++b) {
+		if (static_cast<int>(scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::FORM) * 4] + 0.5f) == static_cast<int>(lab::OpticsBody::Bar)) {
+			h += scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::RECT) * 4 + 3];
+		}
+	}
+	return h;
+}
+
 } // namespace
 
 TEST_CASE("shock: cold water poured into a dry beaker at 250 C cracks it, warned before; it leaks onto the floor (Stage 714)") {
@@ -308,4 +335,56 @@ TEST_CASE("shock: a lump of copper heated on a full flame in a dry beaker: its g
 	const lab::ItemView v = item(*l, "hot");
 	MESSAGE("poured: strain " << v.strain << ", cracked " << v.cracked);
 	CHECK(v.cracked == (heated.wall_c[0] - 20.0 > 105.0));
+}
+
+TEST_CASE("shock: a crack is drawn growing over the screen's 0.3 s from when the screen first shows it, though the lab runs ahead (Stage 902)") {
+	// (Sound's finding, Stage 894) at the screen's speed a pour's command runs its own time: the lab's crack is whole by
+	// the first frame after it; the screen's grows from that frame
+	std::string why;
+	auto ui = lab::Ui::open(hot_beaker(250.0), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->frame(1.0 / 60.0);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "water", "to": "hot", "all": true})", why), why);
+	const float before = prints_h(ui->optics());
+	const auto crack_h = [&] { return prints_h(ui->optics()) - before; };
+	std::vector<float> h;
+	int first = -1;
+	for (int f = 0; f < 60 && h.size() < 30; ++f) {
+		ui->frame(1.0 / 60.0);
+		if (first < 0 && crack_h() > 0.0f) {
+			first = f;
+		}
+		if (first >= 0) {
+			h.push_back(crack_h());
+		}
+	}
+	REQUIRE(first >= 0);
+	MESSAGE("its crack first drawn at frame " << first << ": " << h[0] << " px high, then " << h[4] << ", " << h[9] << ", " << h[19] << ", " << h[29]);
+	CHECK(h[0] < 0.25f * h[29]); // (a frame's sixtieth of a second: a part of it)
+	CHECK(h[9] > h[0]);
+	CHECK(h[19] == doctest::Approx(h[29])); // (whole by 0.3 s)
+	for (size_t k = 1; k < h.size(); ++k) {
+		CHECK(h[k] >= h[k - 1]);
+	}
+}
+
+TEST_CASE("shock: a lab loaded with its beaker cracked shows its crack whole at once (Stage 902)") {
+	auto l = open(hot_beaker(250.0));
+	pour_and_wait(*l, 1.0);
+	REQUIRE(item(*l, "hot").cracked);
+	std::string why;
+	auto ui = lab::Ui::open(l->save(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->frame(1.0 / 60.0);
+	const std::vector<float> first = bars_h(ui->optics());
+	REQUIRE(!first.empty());
+	for (int f = 0; f < 30; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	// every bar drawn on its first frame (its crack among them) stands as it will: none grows after (a leak's stream may
+	// come)
+	const std::vector<float> later = bars_h(ui->optics());
+	for (const float h : first) {
+		CHECK(std::any_of(later.begin(), later.end(), [&](float x) { return std::fabs(x - h) < 1e-3f; }));
+	}
 }

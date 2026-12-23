@@ -2033,6 +2033,41 @@ bool bent_waits(vec2 p) {
 	return waits > 0.0 && !(lift_first(p) < 1.0 - waits);
 }
 
+// (Stage 683, GAME_SPEC §12.3 "Four along a line") A line of sight keeps four things. Where a fifth is met, what shows
+// least of them gives way: `seen` holds what each shows (a print's share of the line, by what stands before it: a coat's
+// texture, thin, near nought; any other thing over 1, never to give way). The one that gives way where one that shows
+// `shown` comes (-1: none shows less, and it is the one that comes that is not kept). Two that show as much
+// need not look alike (frost is white, soot black), so none is swapped for another while it is seen: a kept print fades
+// to nothing as it nears what gave way (`gone`), whole from twice that (print_kept). Nothing on the screen jumps.
+const float SEEN_WHOLE = 2.0;
+int gives_way(vec4 seen, float shown) {
+	int k = 0;
+	for (int j = 1; j < 4; j++) {
+		if (seen[j] < seen[k]) {
+			k = j;
+		}
+	}
+	return seen[k] < shown ? k : -1;
+}
+
+// how much of a kept print is drawn: nothing where it shows no more than what gave way, all of it from twice that
+float print_kept(float shown, float gone) {
+	return gone > 0.0 && shown < SEEN_WHOLE ? clamp(shown / gone - 1.0, 0.0, 1.0) : 1.0;
+}
+
+// four in their order without the k-th, those after it a place nearer
+vec4 four_without(vec4 v, int k, float none) {
+	return vec4(k < 1 ? v.y : v.x, k < 2 ? v.z : v.y, k < 3 ? v.w : v.z, none);
+}
+
+// what a pixel's layer shows of it: a print, its share; any other thing, all
+float layer_shown(Layer l) {
+	float shape = scene_vec(HEADER_VECS + body_of(l.body) * BODY_VECS + 1).x;
+	return shape > 3.5 && shape < 4.5 ? l.solid : SEEN_WHOLE;
+}
+
+// (Stage 665) a path's key.x where an opaque thing ends its view, or a part of it (the thing's edge): this, less what its layers make it (never more)
+const float ENDED_KEY = -10.0;
 Path path_of(vec2 p, float size) {
 	wall_base = 0;
 	Path q;
@@ -2066,6 +2101,9 @@ Path path_of(vec2 p, float size) {
 	int square = square_at(p);
 	int listed = int(scene_vec(square).x);
 	bool waits = bent_waits(p);
+	float gone = 0.0; // (Stage 683) the most that a print which gave way showed
+	float nearest = -1.0e30; // (Stage 665) the nearest layer of the bodies listed so far
+	bool ended = false; // (Stage 665) and whether an opaque thing ended its view, or a part of it
 	for (int k = 0; k < GRID_SLOTS; k++) {
 		if (k >= listed) {
 			break;
@@ -2083,13 +2121,51 @@ Path path_of(vec2 p, float size) {
 			continue; // within its rectangle and beyond its outline (Stage 33): not its pixel
 		}
 		Layer l = layer_at(i, p, size, size);
-		if (l.cover > 0.0 && q.layers >= MAX_LAYERS) {
-			dropped_bodies = dropped_bodies + 1; // (Stage 648)
+		vec4 form = scene_vec(at + 1);
+		// (Stage 665, GAME_SPEC §12.3 "What moves is shown where it is": before a vessel) An opaque thing (a slab, a bar: no
+		// print, coat or display) on a layer nearer the eye than every body listed before it, over the whole pixel, ends
+		// the pixel's view there: what stands behind it is none of the pixel's layers, so nothing bends it and nothing
+		// waits for its rays (as the truth's rays end on it). Over a part of the pixel (its edge) what stands behind is seen
+		// too, by its rays, and the key alone is the ended one's: as the edge passes, the pixel waits for no turn.
+		float layer = scene_vec(at + 5).y;
+		bool ends = q.layers > 0 && layer > nearest && form.x > 2.5 && form.x < 4.5 && form.w > -0.5 && !(form.x < 3.5 && scene_vec(at + 2).y > 1.5) && l.cover > 0.0;
+		ended = ended || ends;
+		if (ends && l.cover >= 1.0 && l.solid >= 1.0) {
+			q.layers = 0;
+			q.cover = 0.0;
+			q.glow = vec3(0.0);
+			q.key = vec4(0.0);
+			own = vec2(0.0, 0.0);
+			lay = true;
+			q.shape = vec2(0.0, 0.0);
+			q.content = vec2(0.0, 0.0);
+			q.zone = vec2(1.0e30, -1.0e30);
+			q.refractor = -1;
+			q.ways = false;
+			q.relay = -1;
+			q.relay_k = -1;
+			gone = 0.0;
 		}
-		if (l.cover <= 0.0 || q.layers >= MAX_LAYERS) {
+		if (l.cover <= 0.0) {
 			continue;
 		}
-		vec4 form = scene_vec(at + 1);
+		if (q.layers >= MAX_LAYERS) {
+			dropped_bodies = dropped_bodies + 1; // (Stage 648: one of five is dropped, the new body or a print that gives way)
+			// (Stage 683) of five, the print that shows least gives way (gives_way), as along a ray
+			vec4 four = vec4(layer_shown(q.l0), layer_shown(q.l1), layer_shown(q.l2), layer_shown(q.l3));
+			bool print = form.x > 3.5 && form.x < 4.5;
+			int least = gives_way(four, print ? l.solid : 1.0);
+			gone = max(gone, least >= 0 ? four[least] : (print ? l.solid : 0.0));
+			if (least < 0) {
+				continue;
+			}
+			q.l0 = least < 1 ? q.l1 : q.l0;
+			q.l1 = least < 2 ? q.l2 : q.l1;
+			q.l2 = least < 3 ? q.l3 : q.l2;
+			q.relay_k = q.relay_k > least ? q.relay_k - 1 : q.relay_k;
+			q.layers = q.layers - 1;
+		}
+		nearest = max(nearest, layer);
 		if (form.x > 5.5) {
 			q.ways = true;
 		}
@@ -2138,12 +2214,23 @@ Path path_of(vec2 p, float size) {
 		q.content = vec2(q.content.x + tags.z * w, q.content.y + tags.w * w);
 		q.zone = vec2(min(q.zone.x, changed.x), max(q.zone.y, changed.y));
 	}
+	if (gone > 0.0) { // (Stage 683) what shows little more than what gave way fades with it
+		q.l0.solid = q.l0.solid * print_kept(layer_shown(q.l0), gone);
+		q.l1.solid = q.l1.solid * print_kept(layer_shown(q.l1), gone);
+		q.l2.solid = q.l2.solid * print_kept(layer_shown(q.l2), gone);
+		q.l3.solid = q.l3.solid * print_kept(layer_shown(q.l3), gone);
+	}
 	q.key.w = own.x;
 	q.key_lay = lay ? own.y : -1.0;
 	// what glows is a light in the pass (each body's glow at 1 nm); its colour is in the key so that a pixel shows it anew
 	q.key.y = q.key.y + 13.0 * q.back + 0.001 * (q.glow.x + 2.0 * q.glow.y + 3.0 * q.glow.z);
 	// and the range it is read in (Stage 46): its rays go other ways there
 	q.key.x = q.key.x + 0.37 * float(band_range);
+	// (Stage 665) and a view an opaque thing ended, apart from every other (ENDED_KEY and under): what such a pixel shows
+	// is the thing's, nothing of what stands behind it, so uncovered it waits for no turn (record_waits)
+	if (ended) {
+		q.key.x = ENDED_KEY - q.key.x;
+	}
 	// Where an opaque thing covers part of the pixel and no vessel bends its view, the wall shows only where it
 	// is uncovered: read over those parts (four across, each by its uncovered share), once, here (Stage 22: a
 	// thin line under the covered part is not seen)
@@ -6727,6 +6814,22 @@ RayMet met_put(RayMet r, int k, vec4 slot, vec2 where, float absorbed, vec2 mirr
 	return r;
 }
 
+// (Stage 683) without its k-th, those after it a place nearer (gives_way)
+RayMet met_without(RayMet r, int k) {
+	r.s0 = k < 1 ? r.s1 : r.s0;
+	r.s1 = k < 2 ? r.s2 : r.s1;
+	r.s2 = k < 3 ? r.s3 : r.s2;
+	r.s3 = vec4(-1.0, 0.0, 1.0, 0.0);
+	r.w01 = vec4(k < 1 ? r.w01.z : r.w01.x, k < 1 ? r.w01.w : r.w01.y, k < 2 ? r.w23.x : r.w01.z, k < 2 ? r.w23.y : r.w01.w);
+	r.w23 = vec4(k < 3 ? r.w23.z : r.w23.x, k < 3 ? r.w23.w : r.w23.y, 0.0, 0.0);
+	r.absorb = four_without(r.absorb, k, 0.0);
+	r.mshare = four_without(r.mshare, k, 0.0);
+	r.mlit = four_without(r.mlit, k, 0.0);
+	r.gas = four_without(r.gas, k, -1.0);
+	r.count = r.count - 1;
+	return r;
+}
+
 // (Stage 382) the k-th one's gas chord as its trace crossed it
 RayMet met_gas_put(RayMet r, int k, float gas) {
 	r.gas = vec4(k == 0 ? gas : r.gas.x, k == 1 ? gas : r.gas.y, k == 2 ? gas : r.gas.z, k == 3 ? gas : r.gas.w);
@@ -7239,6 +7342,9 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 	vec2 b_where = vec2(0.0, 0.0);
 	bool from_fork = false;
 	bool b_through = false;
+	vec4 showing = vec4(SEEN_WHOLE); // (Stage 683) what each it has met shows, how much of the line is open past them,
+	float open = 1.0;
+	float gave = 0.0; // and the most that any print which gave way did
 #ifdef OPTICS_LEGS_ASKED
 	for (int leg = 0; leg < OPTICS_LEGS_ASKED; leg++) { // (Stage 465: LAB_LEGS) the legs walked
 #else
@@ -7249,6 +7355,9 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 				break; // (no first clear surface: none later either; or its light not asked)
 			}
 			main_r = r;
+			showing = vec4(SEEN_WHOLE);
+			open = 1.0;
+			gave = 0.0;
 			r.count = 0;
 			r.s0 = vec4(-1.0, 0.0, 1.0, 0.0);
 			r.s1 = r.s0;
@@ -7489,6 +7598,20 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 						bool solid = met_solid(met, b);
 						h = route_mix(h, uint(b * 8 + 6));
 						h = route_mix(h, met_route(met, j) + (solid ? uint(met.stratum) * 7919u : 0u));
+						if (r.count > 3) { // (Stage 683)
+							int out_k = gives_way(showing, open);
+							if (out_k >= 0) {
+								gave = max(gave, showing[out_k]);
+								r = met_without(r, out_k);
+								showing = four_without(showing, out_k, SEEN_WHOLE);
+								if (leg == 0) {
+									m_w = m_slot == out_k ? 0.0 : m_w;
+									m_slot = m_slot == out_k ? -1 : (m_slot > out_k ? m_slot - 1 : m_slot);
+									b_slot = b_slot > out_k ? b_slot - 1 : b_slot;
+								}
+								h = route_mix(h, uint(977 + out_k));
+							}
+						}
 						if (r.count < 4) {
 							vec2 mirror = vec2(0.0, 0.0);
 							if (leg == 0) {
@@ -7607,6 +7730,20 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 						h = route_mix(h, uint(b * 8 + 1 + (l.solid > 0.5 ? 2 : 0) + (l.depth_cm > 0.0 ? 4 : 0)));
 						h = route_mix(h, met_route(met, j) + (gone ? 2147483648u : 0u) + (solid ? uint(met.stratum) * 7919u : 0u));
 						h = route_mix(h, uint(trace_core(b, rowb)));
+						if (r.count > 3) { // (Stage 683)
+							int out_k = gives_way(showing, open);
+							if (out_k >= 0) {
+								gave = max(gave, showing[out_k]);
+								r = met_without(r, out_k);
+								showing = four_without(showing, out_k, SEEN_WHOLE);
+								if (leg == 0) {
+									m_w = m_slot == out_k ? 0.0 : m_w;
+									m_slot = m_slot == out_k ? -1 : (m_slot > out_k ? m_slot - 1 : m_slot);
+									b_slot = b_slot > out_k ? b_slot - 1 : b_slot;
+								}
+								h = route_mix(h, uint(977 + out_k));
+							}
+						}
 						if (r.count < 4) {
 							vec2 mirror = vec2(0.0, 0.0);
 							if (leg == 0) {
@@ -7756,6 +7893,24 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 				h = route_mix(h, uint(k * 8 + (l.solid > 0.5 ? 2 : 0) + (l.depth_cm > 0.0 ? 4 : 0)));
 				h = route_mix(h, grating ? uint(ray_way) + (ended ? 64u : 32u) : 0u);
 				h = route_mix(h, uint(0));
+				// (Stage 683) what it shows of the line: a print's share, by what is open past those before it
+				float shown = open * (form_l.x > 3.5 && form_l.x < 4.5 ? l.solid : 1.0);
+				if (r.count > 3) { // (Stage 683)
+					int out_k = gives_way(showing, shown);
+					if (out_k >= 0) {
+						gave = max(gave, showing[out_k]);
+						r = met_without(r, out_k);
+						showing = four_without(showing, out_k, SEEN_WHOLE);
+						if (leg == 0) {
+							m_w = m_slot == out_k ? 0.0 : m_w;
+							m_slot = m_slot == out_k ? -1 : (m_slot > out_k ? m_slot - 1 : m_slot);
+							b_slot = b_slot > out_k ? b_slot - 1 : b_slot;
+						}
+						h = route_mix(h, uint(977 + out_k));
+					} else if (form_l.x > 3.5 && form_l.x < 4.5) {
+						gave = max(gave, shown);
+					}
+				}
 				// (Stage 584, GAME_SPEC §12.3 "A crystal's face is a mirror") a crystal's face turns its share away (Fresnel's, of its
 				// faces' index, from the room's air), a ray of its own walked as the first clear surface's mirror is: the one mirror
 				// walked, where its share passes that surface's met before (whose share then shows the wall's light at the pixel,
@@ -7789,8 +7944,12 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 				if (r.count < 4) {
 					// (2: a grating, which passes a share as a body that bends does, and holds no liquid)
 					r = met_put(r, r.count, vec4(float(k), grating ? 2.0 : (face_met ? FACE_MET : 0.0), grating ? (ended ? 0.0 : GRATING_PASS) : 1.0, 0.0), at_k, 0.0, face_mirror);
+					if (form_l.x > 3.5 && form_l.x < 4.5) {
+						showing = vec4(r.count == 0 ? shown : showing.x, r.count == 1 ? shown : showing.y, r.count == 2 ? shown : showing.z, r.count == 3 ? shown : showing.w);
+					}
 					r.count = r.count + 1;
 				}
+				open = open * (1.0 - clamp(l.solid, 0.0, 1.0));
 				if (ended) {
 					lands = false;
 					cut_off = true;
@@ -7837,6 +7996,12 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 		} else if (lands) {
 			r.x = lp.x + (wall - lp.z) * lu.x / lu.z;
 			r.y = lp.y + (wall - lp.z) * lu.y / lu.z;
+		}
+		if (leg == 0 && gave > 0.0) { // (Stage 683) a kept print's kind under nought: how much of it is not drawn
+			r.s0.y = r.s0.y == 0.0 ? print_kept(showing.x, gave) - 1.0 : r.s0.y;
+			r.s1.y = r.s1.y == 0.0 ? print_kept(showing.y, gave) - 1.0 : r.s1.y;
+			r.s2.y = r.s2.y == 0.0 ? print_kept(showing.z, gave) - 1.0 : r.s2.y;
+			r.s3.y = r.s3.y == 0.0 ? print_kept(showing.w, gave) - 1.0 : r.s3.y;
 		}
 		r.route = h;
 		trace_spans = 0; // (no ray's bridges are another's)
@@ -8274,6 +8439,7 @@ void corner_step(vec2 corner) {
 // where)
 Layer beam_layer(vec4 met) {
 	Layer l = layer_at(int(met.x), vec2(met.z, met.w), 1.0e-3, 1.0e-3);
+	l.solid = l.solid * (1.0 + min(met.y, 0.0)); // (Stage 683: a print that fades before it gives way)
 	if (met.y > 0.5 && lies_in(int(met.x))) {
 		l.solid = met.y > 2.5 ? 1.0 : 0.0; // (what lies in it is traced, Stage 30)
 		l.body = int(met.x) + 256 * sediment_set(int(met.x), met.y); // (Stage 476: its stratum's colour)
@@ -9226,6 +9392,7 @@ vec2 slot_does(vec4 slot, vec2 where, float absorbed, vec2 mirror, float nm, flo
 		}
 	} else {
 		l.haze = haze_seen(l, seen_at.x, seen_at.y); // (Stage 233: as drawn)
+		l.solid = l.solid * (1.0 + min(slot.y, 0.0)); // (Stage 683)
 	}
 	int start = sediment_set(body, bent ? slot.y : (l.solid > 0.0 ? 3.0 : 1.0)) * ROWS_PER_SET * ROW; // (Stage 476: where it ended in its sediment, its stratum's; Stage 487: none of it, what it holds up's)
 	float glow = glow_of(body, start, where, 1.0e-3, 1.0e-3, nm, l.solid);
@@ -11087,9 +11254,10 @@ bool looks_alike(Path q, vec4 key) {
 // what lies there changed on rows they pass), one newly covered (the record another's), a history starting again: not;
 // those are stepped at once. (It writes: a record that holds through a change takes the change's tag here.)
 // (Stage 537) So (1); or whether it is one to be traced again in turns (2): its record its own, and what its rays found
-// has moved (moved_stride). Neither: 0, stepped now.
+// has moved (moved_stride). Neither: 0, stepped now. (Stage 665) One an opaque thing covers now, or covered (ENDED_KEY):
+// stepped now, for nothing of the one is the other's.
 int record_waits(Path q, vec4 key) {
-	if (kept_slot < 0 || key.x == -1.0 || (key.x == q.key.x && key.y == q.key.y && key.z == q.key.z && key.w == q.key.w)) {
+	if (kept_slot < 0 || key.x == -1.0 || key.x <= ENDED_KEY || q.key.x <= ENDED_KEY || (key.x == q.key.x && key.y == q.key.y && key.z == q.key.z && key.w == q.key.w)) {
 		return 0;
 	}
 	vec4 head = kept_vec(kept_slot);
