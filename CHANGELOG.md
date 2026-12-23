@@ -22,6 +22,11 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.947.7 (2026-12-23, Stage 943; the ledger lists a run that holds the Mac far past its estimate)
+
+- `docs/TDD_943_RUNS_OVER.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make errors` lists `local_overrun`: a run 15 minutes past its estimate and five times it, with its worktree.
+
 ## 0.947.6 (2026-12-23, Stage 930; owed pace ceilings taken out where no longer dearer)
 
 - `docs/TDD_930_OWED_TAKEN_OUT.md`. No behaviour of the lab changes and no golden record moves.
