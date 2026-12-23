@@ -34,7 +34,7 @@ TEST_CASE("experiment cream_of_tartar: followed with its own gestures, strict, t
 			value_of(p, "1000 * filtrate_c.potassium_ion.mol / filtrate_c.condensed_ml"));
 	MESSAGE("hydrogen tartrate's share in water: ", value_of(p, "1000 * filtrate_a.hydrogen_tartrate_ion.mol / filtrate_a.condensed_ml") / dissolved(p, "filtrate_a"));
 	MESSAGE("titres: ", value_of(p, "entry(burette.scale_ml, 2) - entry(burette.scale_ml, 1)"), " ", value_of(p, "entry(burette.scale_ml, 3) - entry(burette.scale_ml, 2)"), " ",
-			value_of(p, "entry(burette.scale_ml, 4) - entry(burette.scale_ml, 3)"), " mL; on the lab's clock ", p.ui->lab().view().time, " s");
+			value_of(p, "entry(burette.scale_ml, 4) - entry(burette.scale_ml, 3)"), " mL");
 	report(p, mine);
 	p.click("report:4:0");
 	p.click("report:check");
