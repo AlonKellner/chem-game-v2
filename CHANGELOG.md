@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 1003; a stage held behind a base nobody queued, told to the base's owner and the inbox)
+
+- `docs/TDD_1003_HELD_BEHIND_UNQUEUED.md`. Tooling only: no behaviour of the lab and no record moves.
+- A queued stage held over an hour behind a base not queued is an alarm to the inbox and the base's owner (then
+  daily); the hold's time is kept across the conductor's restarts. Six signed stages waited 4 to 23 h so today.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
