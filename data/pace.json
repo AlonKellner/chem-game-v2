@@ -1003,6 +1003,14 @@
 				"worst": 833.7,
 				"work_all": 1352768383,
 				"work_most": 108240721
+			},
+			"owed": {
+				"why": "Stage 890: five iron(II) oxidations, each reading the solution anew; accepted as owed (the inbox, on the user's behalf, 2026-12-23, question 879); Speed owes the fix, the reactions of a cell sharing the solution state they read",
+				"work_most": 641480772,
+				"x100": {
+					"work_all": 1716846661,
+					"work_most": 148940672
+				}
 			}
 		},
 		"mixtures": {
