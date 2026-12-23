@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.949.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.949.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1872,6 +1872,23 @@ partition's length that chord (`split_chord`).
   53's). The lab's `divider {vessel, on}` sets one down a vessel's middle (splitting it in halves) or lifts it; the
   selected vessel's button, "divider" or "lift divider"; a bench's `"sides": {..., "divider": true}`; a tutorial's
   check `divided`.
+- **A membrane** (Stage 785, `docs/TDD_785_MEMBRANE.md`; R-Y1 T-Y1-3, the user's first-year osmosis and dialysis): a
+  divider that passes water by its chemical potential (`CellMeta::Divider::water_permeability`, L_p, m s⁻¹ Pa⁻¹; nought, a
+  porous divider). Kedem and Katchalsky's J_v = L_p (ΔP − σΔΠ), written as an affinity: at each height where both sides
+  hold liquid, L_p (Δp + (RT / V̄_w) Δln a_w) (`membrane_drive`), Δp the two sides' heads there (their own surfaces, the
+  vessel's field), a_w each side's layer's own (its activity, Pitzer's for the salts), water alone moved from the higher
+  potential's layer to the lower's: it never runs up its potential, so its entropy made is never below nought. The levels
+  either side are free (no levelling, no exchange by height): water runs to the side with more dissolved until the head
+  it stands to is the osmotic pressure. At most half the way to one potential in a step (the heads' stiffness, ρa over
+  each side's area, and the activities', RT/V̄_w² their osmotic moles over their water's square), never past the
+  receiving side's room, nor more of a layer's water than `ACROSS_AT_MOST`. What is dissolved crosses its slab as the
+  porous divider's (thickness × formation at its own D: the solution-diffusion model's B = D / slab), save what is
+  heavier than `holds_above_g` (g/mol, a dialysis membrane's cut-off), held back whole; `reflection` (σ) is the share of
+  a crossing solute's osmotic pressure that drives water (held ones' whole). Membranes are data (`data/walls.json`
+  `membranes`): `bw30`, a polyamide reverse-osmosis membrane from its maker's sheet (3.34 L m⁻² h⁻¹ bar⁻¹, 99.5 % of
+  its salt held at 2,000 ppm and 15.5 bar). A bench's `"sides": {..., "membrane": "bw30"}`, the lab's `divider {vessel,
+  on, membrane}`; the knob `mixing.osmosis` (M13) off: no water crosses by its potential, the membrane a porous divider.
+  Rigid and flat (§20).
 - **In the lab**: a vessel's layers are both sides' (its whole, its fill, its contents); its view lists its left's in
   `layers` and its right's in `layers_right`, each from the film down, and `split` (the left's share); a burner heats
   each side's lowest layer through its share of the floor, each ring meets each side's layers on its arc of the wall;
@@ -9483,6 +9500,7 @@ lets no water out, a pump with no losses, glass that never bursts.
   | `mixing.parting` | M10 | (Stage 560; in the textbook preset) two liquids that do not mix part at once, shaken or not (§6, Drops; the cell's ideal limit `parting`, §4.7) |
   | `mixing.soap` | M11 | (Stage 605; in the textbook preset) a soap in the water lowers no tension between two liquids and keeps no drops apart: an emulsion parts as it would with none (§6, Drops, Soap; the cell's ideal limit `soap`, §4.7) |
   | `mixing.blend` | M12 | (Stage 697; in the textbook preset) stirring mixes a column at once as far as its work pays, as before Stage 697: no blend time (§6, Blending; the cell's ideal limit `blended`, §4.7) |
+  | `mixing.osmosis` | M13 | (Stage 785) a membrane passes no water by its chemical potential: its two sides' liquids level across it as across a porous divider (§6, Side by side, A membrane) |
   | `kinetics.sizes` | K7 | (Stage 509; in the textbook preset) a solid's grains all at their mean size (§9, Sizes; the cell's ideal limit `sizes`, §4.7): turned off, the sizes there are made one; on again, sizes part from then on |
   | `piston.losses` | W1 | (Stage 402) its plunger frictionless, its drag a thousandth of its glass's: a hand's push or pull reversible (its work the gas's and the room's alone, a few parts in 1e4 more at a hand's pace), and a plunger let go stands where its gas is at the room's pressure; not isothermal (with H6 too, Boyle's law) |
   | `conductivity.onsager` | S5 | (Stage 402; group "model" by its letter, a vessel's) its liquid conducting at Kohlrausch's limit, each ion at its own limiting conductivity: no relaxation, no electrophoresis (§10), its meter's reading and a circuit's current through it alike (the cell's ideal limit `kohlrausch`, §4.7) |
@@ -10430,3 +10448,4 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 605) Sodium dodecyl sulfate's data: its ion's enthalpy of formation is dodecanol's and the hydrogen sulfate ion's, less water's, and its entropy is set by its measured solubility at 20 C; the solid's heat capacity and entropy are estimates; it dissolves and crystallises at the soluble salts' surface rates | Its heat of solution is about nought, and its solubility follows the right one at 20 C only: hot or cold it may be some tens of per cent off; it dissolves at a common salt's pace |
 | (Stage 786) Magnesium oxide dissolves in acid at one powder's rate per area: Segall, Smart and Turner's at pH 1 and 30 C, half order in the hydrogen ions, 57 kJ/mol, read second-hand; the grains' area is geometric, from the table's 10 um | Real MgO's rate depends on how it was burned: light-burned powder has tens of m2/g and goes in a minute or two, dead-burned periclase is slower by orders and its order in strong acid falls below nought (Raschman and Fedorockova); its slow hydration to Mg(OH)2 in water goes only by the acid's path here |
 | (Stage 727) Sand is pure quartz, and inert: no reaction is listed for it, in water, acids or bases at a bench's temperatures | Real quartz dissolves a little in water (some 6 mg/kg as silicic acid at 25 C, more hot) and slowly in hot strong bases; real sand often carries an iron oxide coat (its yellow) and other minerals |
+| (Stage 785) A membrane between a split vessel's sides is rigid and flat down the vessel's middle: it neither stretches nor bulges under the head across it; one reflection coefficient for every solute that crosses it (its osmotic share of the water's drive taken by their moles together), every solute through its one slab at its own D; no unstirred layers beside it (concentration polarisation) but what the sides' own layers hold | A real membrane under some tens of centimetres of head bulges a little (a dialysis bag swells markedly); each solute's sigma is its own (Ginzburg and Katchalsky's for urea, glucose and sucrose differ); the unstirred layers either side slow a real osmometer's rate by some tens of per cent (polarisation: the BW30's calibration carries its element's mean) |

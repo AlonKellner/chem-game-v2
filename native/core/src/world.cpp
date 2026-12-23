@@ -212,8 +212,13 @@ World::Builder &World::Builder::set_side(CellId layer, double share, uint8_t sid
 	return *this;
 }
 
+// (Stage 785) a membrane's terms: a permeability not below nought, a slab under it, a reflection a share
+static bool divider_valid(const CellMeta::Divider &d) {
+	return d.water_permeability >= 0.0 && d.holds_above_g >= 0.0 && d.reflection >= 0.0 && d.reflection <= 1.0 && (d.water_permeability == 0.0 || d.thickness > 0.0);
+}
+
 World::Builder &World::Builder::set_divider(CellId layer, const CellMeta::Divider &divider) {
-	if (layer.index >= 0 && static_cast<size_t>(layer.index) < meta_.size() && divider.thickness >= 0.0 && divider.formation >= 1.0 && divider.conductivity >= 0.0) {
+	if (layer.index >= 0 && static_cast<size_t>(layer.index) < meta_.size() && divider.thickness >= 0.0 && divider.formation >= 1.0 && divider.conductivity >= 0.0 && divider_valid(divider)) {
 		meta_[static_cast<size_t>(layer.index)].divider = divider;
 	}
 	return *this;
@@ -1978,7 +1983,7 @@ Refusal World::set_divider(CellId layer, const CellMeta::Divider &divider) {
 		return Refusal::UnknownCell;
 	}
 	CellMeta &m = meta_[static_cast<size_t>(layer.index)];
-	if (!m.layer || !(divider.thickness >= 0.0) || !(divider.formation >= 1.0) || !(divider.conductivity >= 0.0) || (divider.thickness > 0.0 && !(m.share > 0.0))) {
+	if (!m.layer || !(divider.thickness >= 0.0) || !(divider.formation >= 1.0) || !(divider.conductivity >= 0.0) || (divider.thickness > 0.0 && !(m.share > 0.0)) || !divider_valid(divider)) {
 		return Refusal::BadValue;
 	}
 	m.divider = divider;

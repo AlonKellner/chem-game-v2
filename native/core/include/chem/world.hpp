@@ -65,11 +65,12 @@ inline constexpr const char *PROCESS_NAMES[PROCESS_PARTS] = { "reaction", "heat"
 // (Stage 605) Soap (a column's top): a soap in its water lowers no tension and holds no film between its drops (the knob M11)
 // (Stage 697) Blended (a column's top): stirred, its layers mix as far as the work pays at once, in no time of their own
 // (the knob M12; on, they blend over Grenville's time: GAME_SPEC §6 "Blending")
-enum class Ideal : uint8_t { Transport = 0, Barrier = 1, Secondary = 2, Bubbling = 3, Mixed = 4, Diffusion = 5, Concentrations = 6, Kohlrausch = 7, Level = 8, Sedimentation = 9, Sizes = 10, Parting = 11, Soap = 12, Blended = 13 };
-inline constexpr size_t IDEALS = 14;
+// (Stage 785) Osmosis (a column's top): no water crosses a membrane between its sides, held as a porous divider (the knob M13)
+enum class Ideal : uint8_t { Transport = 0, Barrier = 1, Secondary = 2, Bubbling = 3, Mixed = 4, Diffusion = 5, Concentrations = 6, Kohlrausch = 7, Level = 8, Sedimentation = 9, Sizes = 10, Parting = 11, Soap = 12, Blended = 13, Osmosis = 14 };
+inline constexpr size_t IDEALS = 15;
 inline constexpr uint16_t ideal_bit(Ideal i) { return static_cast<uint16_t>(1u << static_cast<unsigned>(i)); }
 inline constexpr uint16_t ALL_IDEALS = (1u << IDEALS) - 1u;
-inline constexpr const char *IDEAL_NAMES[IDEALS] = { "transport", "barrier", "secondary", "bubbling", "mixed", "diffusion", "concentrations", "kohlrausch", "level", "sedimentation", "sizes", "parting", "soap", "blended" };
+inline constexpr const char *IDEAL_NAMES[IDEALS] = { "transport", "barrier", "secondary", "bubbling", "mixed", "diffusion", "concentrations", "kohlrausch", "level", "sedimentation", "sizes", "parting", "soap", "blended", "osmosis" };
 
 // (Stage 509, GAME_SPEC §9 Sizes) one size of a solid that has more than one in a cell: so many equal spheres, holding so
 // much of it between them (quanta, a share of the cell's amount: no whole number)
@@ -434,6 +435,15 @@ struct CellMeta {
 		double thickness = 0.0; // m
 		double formation = 1.0; // its formation factor: a solution's conductivity over its own saturated with it
 		double conductivity = 0.0; // W/m K, saturated
+		// (Stage 785, GAME_SPEC §6 "A membrane") a membrane: water crosses it by its chemical potential's difference at
+		// L_p, m/(s Pa) (0: a porous divider, liquid running across it as levels), the levels on either side free; what is
+		// dissolved crosses its slab (thickness times formation) as through the porous divider's, but what is heavier than
+		// `holds_above_g` (g/mol; 0: nothing held) is held back whole; `reflection` the share of a crossing solute's
+		// osmotic pressure that drives water (Kedem and Katchalsky's sigma; a held one's is 1)
+		double water_permeability = 0.0; // m/(s Pa)
+		double holds_above_g = 0.0; // g/mol
+		double reflection = 1.0;
+		bool membrane() const { return water_permeability > 0.0; }
 		bool operator==(const Divider &) const = default;
 	} divider;
 	// (Stage 95, GAME_SPEC §6, Tubes) A cell of a tube's row (World::tubes()[tube]): rigid, its `volume` the span of
