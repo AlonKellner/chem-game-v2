@@ -2,8 +2,8 @@
 {"digest":"d9a51faf636615e6eef870143edd1660571a331a9157618ec74fe80dcefed902","do":"step 2: Blank the first spectrophotometer","i":1,"step":0}
 {"digest":"46651739466eb9aa7926b7861e8a1d2a52a4ffe0df9fa8e7e7941b1de0bac7ad","do":"step 3: Blank the second","i":2,"step":0}
 {"digest":"99ffadfe5711f6203da5c9ef92f98e3f69b7a201406fe376ff6823ab49f3ab7a","do":"step 4: The dye in both wells, held at 25 C","i":3,"step":0}
-{"digest":"f6f53249977a454b3185f501cd84dcc01c694b18094288284596b2cd8217402a","do":"step 5: Warming to 25 C","i":4,"step":611}
-{"digest":"c4785a8465852a13c116474585986cb8e7840bc2864c3a9e935040ef693c3313","do":"step 6: The hydroxide in, stirred","i":5,"step":643}
-{"digest":"c4785a8465852a13c116474585986cb8e7840bc2864c3a9e935040ef693c3313","do":"step 7: Log both absorbances","i":6,"step":643}
-{"digest":"2c1ae3bf03a3f1d9ab966081e0ceb34f8066bc4fb1a63f0483dd69cc9c89d49e","do":"step 8: The violet fades","i":7,"step":36264}
-{"digest":"2c1ae3bf03a3f1d9ab966081e0ceb34f8066bc4fb1a63f0483dd69cc9c89d49e","do":"the report","i":8,"step":36264}
+{"digest":"3ab9a9d9d4be8edb50b0da00785d34770fc96ab6e89fa6947141345aa88f0ea5","do":"step 5: Warming to 25 C","i":4,"step":611}
+{"digest":"634cbca7dd754c9d6cc2cba4c20aa27084b5400c3e7dc3f7a09e137929bbd44f","do":"step 6: The hydroxide in, stirred","i":5,"step":643}
+{"digest":"634cbca7dd754c9d6cc2cba4c20aa27084b5400c3e7dc3f7a09e137929bbd44f","do":"step 7: Log both absorbances","i":6,"step":643}
+{"digest":"e87d3f50687995da35874ff1ffe7e67c31aba7ccc4cc8d9912434fda4e3e2b45","do":"step 8: The violet fades","i":7,"step":36264}
+{"digest":"e87d3f50687995da35874ff1ffe7e67c31aba7ccc4cc8d9912434fda4e3e2b45","do":"the report","i":8,"step":36264}

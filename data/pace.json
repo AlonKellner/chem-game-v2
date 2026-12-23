@@ -45,64 +45,68 @@
 			},
 			"parts": [
 				{
-					"all_steps": 5444,
+					"all_steps": 6404,
 					"most_steps": 233,
-					"samples": 84,
-					"work_all": 105759678073,
-					"work_most": 5991916773,
+					"samples": 100,
+					"work_all": 112482510155,
+					"work_most": 4083829327,
 					"x100": {
-						"all_steps": 1530,
+						"all_steps": 1713,
 						"most_steps": 215,
-						"samples": 84,
-						"work_all": 30727018899,
-						"work_most": 5146625347
+						"samples": 100,
+						"work_all": 27999464849,
+						"work_most": 3518675599
 					},
-					"points": "d69e9579ed82e3f2db0c549d961bc5bea8df"
+					"points": "2dd396cfc9ebdad8fa55aae8d429abc11182",
+					"work_why": "Re-cut rule approved (the user, 2026-12-23, inbox q529): an experiment whose part points are chosen again is judged by its total, part ceilings re-made, held to 25 % against main's build on the same cut"
 				},
 				{
 					"all_steps": 3960,
 					"most_steps": 60,
 					"samples": 66,
-					"work_all": 85093560288,
-					"work_most": 1329299892,
+					"work_all": 72141363386,
+					"work_most": 1250604758,
 					"x100": {
-						"all_steps": 772,
-						"most_steps": 16,
+						"all_steps": 679,
+						"most_steps": 15,
 						"samples": 66,
-						"work_all": 15449501184,
-						"work_most": 302197616
+						"work_all": 12690556227,
+						"work_most": 279184293
 					},
-					"points": "d69e9579ed82e3f2db0c549d961bc5bea8df"
+					"points": "2dd396cfc9ebdad8fa55aae8d429abc11182",
+					"work_why": "Re-cut rule approved (the user, 2026-12-23, inbox q529): an experiment whose part points are chosen again is judged by its total, part ceilings re-made, held to 25 % against main's build on the same cut"
 				},
 				{
-					"all_steps": 3960,
+					"all_steps": 3840,
 					"most_steps": 60,
-					"samples": 66,
-					"work_all": 77745401643,
-					"work_most": 1294412901,
+					"samples": 64,
+					"work_all": 65211488492,
+					"work_most": 1036609948,
 					"x100": {
-						"all_steps": 645,
-						"most_steps": 10,
-						"samples": 66,
-						"work_all": 12865878327,
-						"work_most": 209552270
+						"all_steps": 646,
+						"most_steps": 11,
+						"samples": 64,
+						"work_all": 11803303990,
+						"work_most": 199411496
 					},
-					"points": "d69e9579ed82e3f2db0c549d961bc5bea8df"
+					"points": "2dd396cfc9ebdad8fa55aae8d429abc11182",
+					"work_why": "Re-cut rule approved (the user, 2026-12-23, inbox q529): an experiment whose part points are chosen again is judged by its total, part ceilings re-made, held to 25 % against main's build on the same cut"
 				},
 				{
-					"all_steps": 6540,
-					"most_steps": 161,
-					"samples": 102,
-					"work_all": 152232066470,
-					"work_most": 4815755804,
+					"all_steps": 5599,
+					"most_steps": 159,
+					"samples": 88,
+					"work_all": 128944423174,
+					"work_most": 4385307505,
 					"x100": {
-						"all_steps": 1600,
+						"all_steps": 1335,
 						"most_steps": 155,
-						"samples": 102,
-						"work_all": 40106334594,
-						"work_most": 4698131423
+						"samples": 88,
+						"work_all": 33657943763,
+						"work_most": 4278841099
 					},
-					"points": "d69e9579ed82e3f2db0c549d961bc5bea8df"
+					"points": "2dd396cfc9ebdad8fa55aae8d429abc11182",
+					"work_why": "Re-cut rule approved (the user, 2026-12-23, inbox q529): an experiment whose part points are chosen again is judged by its total, part ceilings re-made, held to 25 % against main's build on the same cut"
 				}
 			]
 		},
@@ -230,20 +234,11 @@
 				"most_steps": 12,
 				"samples": 9,
 				"worst": 16103.1,
-				"work_all": 87966435,
-				"work_most": 11185627
+				"work_all": 84447659,
+				"work_most": 11127386
 			},
-			"work_all": 541423902,
-			"work_most": 65810696,
-			"owed": {
-				"why": "since Stage 591; Wall owes the fix",
-				"work_all": 882073931,
-				"work_most": 184377068,
-				"x100": {
-					"work_all": 134427921,
-					"work_most": 30777728
-				}
-			}
+			"work_all": 507290948,
+			"work_most": 65582361
 		},
 		"buffer": {
 			"all_steps": 1057,
@@ -255,20 +250,11 @@
 				"most_steps": 219,
 				"samples": 11,
 				"worst": 44.4,
-				"work_all": 4167756675,
-				"work_most": 1634687702
+				"work_all": 3995391561,
+				"work_most": 1586394889
 			},
-			"work_all": 9281089757,
-			"work_most": 1995408580,
-			"owed": {
-				"why": "since Stage 591; Wall owes the fix",
-				"work_all": 10980096385,
-				"work_most": 2701257104,
-				"x100": {
-					"work_all": 6080774553,
-					"work_most": 2534661178
-				}
-			}
+			"work_all": 8141729077,
+			"work_most": 1734337702
 		},
 		"calorimeter": {
 			"all_steps": 377,
@@ -316,16 +302,7 @@
 				"work_most": 472379978
 			},
 			"work_all": 4119138368,
-			"work_most": 506319388,
-			"owed": {
-				"why": "since Stage 591; Wall owes the fix",
-				"work_all": 7696617882,
-				"work_most": 1491482136,
-				"x100": {
-					"work_all": 4025047739,
-					"work_most": 1449821943
-				}
-			}
+			"work_most": 506319388
 		},
 		"carbonate_curve": {
 			"all_steps": 1043,
@@ -353,20 +330,11 @@
 				"most_steps": 40,
 				"samples": 8,
 				"worst": 367.0,
-				"work_all": 773865666,
+				"work_all": 751831181,
 				"work_most": 162878382
 			},
 			"work_all": 2707502650,
-			"work_most": 376632531,
-			"owed": {
-				"why": "since Stage 591; Wall owes the fix",
-				"work_all": 4963553985,
-				"work_most": 1014064428,
-				"x100": {
-					"work_all": 1427001338,
-					"work_most": 455819985
-				}
-			}
+			"work_most": 376632531
 		},
 		"combustion": {
 			"all_steps": 7846,
@@ -381,17 +349,8 @@
 				"work_all": 15454751650,
 				"work_most": 1287778976
 			},
-			"work_all": 17483730774,
-			"work_most": 1348463403,
-			"owed": {
-				"why": "since Stage 591; Wall owes the fix",
-				"work_all": 19474162382,
-				"work_most": 1919308138,
-				"x100": {
-					"work_all": 17645357458,
-					"work_most": 1864300397
-				}
-			}
+			"work_all": 17339135668,
+			"work_most": 1348463403
 		},
 		"conductivity": {
 			"all_steps": 909,
@@ -463,17 +422,8 @@
 				"work_all": 10194689521,
 				"work_most": 886505631
 			},
-			"work_all": 31900631219,
-			"work_most": 1052976803,
-			"owed": {
-				"why": "since Stage 591; Wall owes the fix",
-				"work_all": 37361685385,
-				"work_most": 1820738896,
-				"x100": {
-					"work_all": 15844136451,
-					"work_most": 1781441090
-				}
-			}
+			"work_all": 31065688956,
+			"work_most": 1052976803
 		},
 		"dilution": {
 			"all_steps": 315,
@@ -508,20 +458,20 @@
 			"work_most": 2312905968
 		},
 		"dumas": {
-			"all_steps": 3869,
-			"most_steps": 289,
-			"samples": 52,
-			"worst": 71.9,
+			"all_steps": 3667,
+			"most_steps": 285,
+			"samples": 50,
+			"worst": 92.3,
+			"work_all": 19920877593,
+			"work_most": 1300171736,
 			"x100": {
-				"all_steps": 2120,
-				"most_steps": 289,
-				"samples": 52,
-				"worst": 76.0,
-				"work_all": 10010635517,
-				"work_most": 1288970330
-			},
-			"work_all": 21634310912,
-			"work_most": 1408113912
+				"all_steps": 1790,
+				"most_steps": 285,
+				"samples": 50,
+				"worst": 93.4,
+				"work_all": 8439898475,
+				"work_most": 1214232740
+			}
 		},
 		"electroplating": {
 			"all_steps": 1064,
@@ -553,16 +503,7 @@
 				"work_most": 235849385
 			},
 			"work_all": 1214366757,
-			"work_most": 332527693,
-			"owed": {
-				"why": "since Stage 591; Wall owes the fix",
-				"work_all": 1534947618,
-				"work_most": 447610559,
-				"x100": {
-					"work_all": 950835653,
-					"work_most": 306829148
-				}
-			}
+			"work_most": 332527693
 		},
 		"flames": {
 			"all_steps": 2015,
@@ -593,17 +534,8 @@
 				"work_all": 12959717363,
 				"work_most": 2010813707
 			},
-			"work_all": 18739136296,
-			"work_most": 2142295940,
-			"owed": {
-				"why": "since Stage 591; Wall owes the fix",
-				"work_all": 26310487458,
-				"work_most": 2314162335,
-				"x100": {
-					"work_all": 20491913515,
-					"work_most": 2257686685
-				}
-			}
+			"work_all": 18492628996,
+			"work_most": 2125740961
 		},
 		"galvanic_cell": {
 			"all_steps": 452,
@@ -654,20 +586,20 @@
 			"work_most": 949392648
 		},
 		"heating_curve": {
-			"all_steps": 2928,
+			"all_steps": 2731,
 			"most_steps": 586,
-			"samples": 22,
-			"worst": 41.7,
+			"samples": 20,
+			"worst": 43.2,
+			"work_all": 12137420687,
+			"work_most": 2232597695,
 			"x100": {
-				"all_steps": 2231,
+				"all_steps": 2112,
 				"most_steps": 586,
-				"samples": 22,
-				"worst": 40.6,
-				"work_all": 8480055771,
+				"samples": 20,
+				"worst": 46.5,
+				"work_all": 8337080543,
 				"work_most": 2149698841
-			},
-			"work_all": 12753335729,
-			"work_most": 2232597695
+			}
 		},
 		"hydrate": {
 			"all_steps": 3058,
@@ -683,16 +615,7 @@
 				"work_most": 318684148
 			},
 			"work_all": 4038131756,
-			"work_most": 356323359,
-			"owed": {
-				"why": "since Stage 591; Wall owes the fix",
-				"work_all": 6726338241,
-				"work_most": 961885474,
-				"x100": {
-					"work_all": 2901039167,
-					"work_most": 920353341
-				}
-			}
+			"work_most": 356323359
 		},
 		"hydrogen_volume": {
 			"all_steps": 4235,
@@ -796,17 +719,8 @@
 				"work_all": 2763929499,
 				"work_most": 788455258
 			},
-			"work_all": 10916672256,
-			"work_most": 1634879028,
-			"owed": {
-				"why": "since Stage 591; Wall owes the fix",
-				"work_all": 12302496559,
-				"work_most": 2126834371,
-				"x100": {
-					"work_all": 3657871958,
-					"work_most": 1179378681
-				}
-			}
+			"work_all": 10675684736,
+			"work_most": 1558819940
 		},
 		"magnesium_oxide": {
 			"all_steps": 6399,
@@ -843,20 +757,11 @@
 				"most_steps": 34,
 				"samples": 3,
 				"worst": 602.0,
-				"work_all": 258033857,
-				"work_most": 112464040
+				"work_all": 256674231,
+				"work_most": 109904625
 			},
-			"work_all": 602611233,
-			"work_most": 223166968,
-			"owed": {
-				"why": "since Stage 591; Wall owes the fix",
-				"work_all": 1187686255,
-				"work_most": 415228043,
-				"x100": {
-					"work_all": 491103638,
-					"work_most": 203802889
-				}
-			}
+			"work_all": 589344844,
+			"work_most": 214962671
 		},
 		"mixtures": {
 			"all_steps": 1122,
@@ -868,20 +773,11 @@
 				"most_steps": 32,
 				"samples": 18,
 				"worst": 330.5,
-				"work_all": 2222013762,
+				"work_all": 2071504585,
 				"work_most": 245523881
 			},
-			"work_all": 10177828354,
-			"work_most": 686591313,
-			"owed": {
-				"why": "since Stage 591; Wall owes the fix",
-				"work_all": 13822320164,
-				"work_most": 1411303320,
-				"x100": {
-					"work_all": 2783141452,
-					"work_most": 300266788
-				}
-			}
+			"work_all": 8999603697,
+			"work_most": 670483078
 		},
 		"molar_volume": {
 			"all_steps": 1262,
@@ -934,20 +830,11 @@
 				"most_steps": 12,
 				"samples": 7,
 				"worst": 1131.7,
-				"work_all": 313966107,
-				"work_most": 50465981
+				"work_all": 293995105,
+				"work_most": 47934772
 			},
-			"work_all": 1822301076,
-			"work_most": 295642713,
-			"owed": {
-				"why": "since Stage 591; Wall owes the fix",
-				"work_all": 2347941736,
-				"work_most": 427229725,
-				"x100": {
-					"work_all": 457773352,
-					"work_most": 87349265
-				}
-			}
+			"work_all": 1703661551,
+			"work_most": 276346846
 		},
 		"oil_and_water": {
 			"all_steps": 255,
@@ -1023,43 +910,27 @@
 				"most_steps": 12,
 				"samples": 7,
 				"worst": 434.0,
-				"work_all": 993878164,
-				"work_most": 150648590
+				"work_all": 993099634,
+				"work_most": 150545507
 			},
-			"work_all": 6407807924,
-			"work_most": 964758422,
-			"owed": {
-				"why": "since Stage 591; Wall owes the fix",
-				"work_all": 8050909156,
-				"work_most": 1301652795,
-				"x100": {
-					"work_all": 1208040961,
-					"work_most": 191505055
-				}
-			}
+			"work_all": 6077389039,
+			"work_most": 912971323
 		},
 		"quota": {
-			"all_steps": 2205,
-			"most_steps": 204,
+			"all_steps": 2174,
+			"most_steps": 194,
 			"samples": 28,
-			"worst": 63.2,
-			"work_all": 13896702315,
-			"work_most": 1394340923,
+			"worst": 54.6,
 			"x100": {
-				"all_steps": 1146,
-				"most_steps": 206,
+				"all_steps": 1099,
+				"most_steps": 184,
 				"samples": 28,
-				"worst": 68.0,
+				"worst": 65.7,
 				"work_all": 6361428474,
 				"work_most": 1168365309
 			},
-			"owed": {
-				"why": "since Stage 591; Wall owes the fix",
-				"x100": {
-					"work_all": 7731942016,
-					"work_most": 1493265050
-				}
-			}
+			"work_all": 13896702315,
+			"work_most": 1394340923
 		},
 		"rate": {
 			"all_steps": 1976,
@@ -1072,17 +943,10 @@
 				"samples": 32,
 				"worst": 268.8,
 				"work_all": 3686286870,
-				"work_most": 290693580
+				"work_most": 285144901
 			},
 			"work_all": 17022189870,
-			"work_most": 843385355,
-			"owed": {
-				"why": "since Stage 591; Wall owes the fix",
-				"x100": {
-					"work_all": 4268636342,
-					"work_most": 396929176
-				}
-			}
+			"work_most": 810832795
 		},
 		"rates": {
 			"all_steps": 2245,
@@ -1155,12 +1019,7 @@
 				"work_most": 51730327
 			},
 			"work_all": 9899506516,
-			"work_most": 334303180,
-			"owed": {
-				"why": "since Stage 591; Wall owes the fix",
-				"work_all": 11214413107,
-				"work_most": 446297517
-			}
+			"work_most": 334303180
 		},
 		"separate": {
 			"all_steps": 787,
@@ -1175,15 +1034,8 @@
 				"work_all": 2091012849,
 				"work_most": 400363808
 			},
-			"work_all": 4523178090,
-			"work_most": 596370406,
-			"owed": {
-				"why": "since Stage 591; Wall owes the fix",
-				"x100": {
-					"work_all": 2735252452,
-					"work_most": 524511846
-				}
-			}
+			"work_all": 4363790371,
+			"work_most": 589047896
 		},
 		"siphon": {
 			"all_steps": 414,
@@ -1214,49 +1066,49 @@
 			},
 			"parts": [
 				{
-					"all_steps": 2454,
+					"all_steps": 2392,
 					"most_steps": 107,
-					"samples": 37,
-					"work_all": 25555155472,
-					"work_most": 1051231238,
+					"samples": 36,
+					"work_all": 23714357427,
+					"work_most": 969456382,
 					"x100": {
-						"all_steps": 664,
+						"all_steps": 653,
 						"most_steps": 84,
-						"samples": 37,
-						"work_all": 5851465170,
-						"work_most": 711500291
+						"samples": 36,
+						"work_all": 5454016040,
+						"work_most": 650164077
 					},
-					"points": "7da860a0f9634799b4986dfc"
+					"points": "a157979c34c6580b4238a0b8"
 				},
 				{
-					"all_steps": 2111,
+					"all_steps": 2359,
 					"most_steps": 63,
-					"samples": 34,
-					"work_all": 20759023537,
-					"work_most": 699684167,
+					"samples": 38,
+					"work_all": 20754343781,
+					"work_most": 616368812,
 					"x100": {
-						"all_steps": 418,
+						"all_steps": 467,
 						"most_steps": 20,
-						"samples": 34,
-						"work_all": 3543647146,
-						"work_most": 165022496
+						"samples": 38,
+						"work_all": 3543043131,
+						"work_most": 155507202
 					},
-					"points": "7da860a0f9634799b4986dfc"
+					"points": "a157979c34c6580b4238a0b8"
 				},
 				{
-					"all_steps": 2546,
+					"all_steps": 2422,
 					"most_steps": 63,
-					"samples": 41,
-					"work_all": 24915094400,
+					"samples": 39,
+					"work_all": 23425180800,
 					"work_most": 693351295,
 					"x100": {
-						"all_steps": 559,
+						"all_steps": 544,
 						"most_steps": 33,
-						"samples": 41,
-						"work_all": 4610538149,
+						"samples": 39,
+						"work_all": 4419402835,
 						"work_most": 263075010
 					},
-					"points": "7da860a0f9634799b4986dfc"
+					"points": "a157979c34c6580b4238a0b8"
 				}
 			]
 		},
@@ -1323,20 +1175,11 @@
 				"most_steps": 146,
 				"samples": 9,
 				"worst": 97.9,
-				"work_all": 2637573115,
+				"work_all": 2622775183,
 				"work_most": 646062506
 			},
-			"work_all": 5084028160,
-			"work_most": 848583684,
-			"owed": {
-				"why": "since Stage 591; Wall owes the fix",
-				"work_all": 7897463603,
-				"work_most": 1425953548,
-				"x100": {
-					"work_all": 5036293492,
-					"work_most": 1277548051
-				}
-			}
+			"work_all": 4437020540,
+			"work_most": 775551267
 		},
 		"standardise": {
 			"all_steps": 1422,
@@ -1348,20 +1191,11 @@
 				"most_steps": 54,
 				"samples": 22,
 				"worst": 278.6,
-				"work_all": 2320783349,
+				"work_all": 2125261726,
 				"work_most": 287274984
 			},
-			"work_all": 12055623337,
-			"work_most": 644137988,
-			"owed": {
-				"why": "since Stage 591; Wall owes the fix",
-				"work_all": 12215536971,
-				"work_most": 851912187,
-				"x100": {
-					"work_all": 2493442220,
-					"work_most": 371551958
-				}
-			}
+			"work_all": 10500461908,
+			"work_most": 617714006
 		},
 		"syringes": {
 			"all_steps": 317,

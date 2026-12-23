@@ -9,6 +9,7 @@
 #include "lab/tables.hpp"
 #include "lab/themes.hpp"
 #include "lab/ui.hpp"
+#include "reach.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -38,6 +39,11 @@ std::unique_ptr<lab::Ui> screen(const std::string &bench = read("data/benches/la
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 	ui->frame(1.0 / 60.0);
+	float x = 0, y = 0; // (Stage 679) Supplies pinned open, as this test reads the cabinet throughout
+	REQUIRE(reach::locate(*ui, "booknote:supplies", x, y));
+	ui->pointer(x, y, false);
+	ui->pointer(x, y, true);
+	ui->pointer(x, y, false);
 	return ui;
 }
 
@@ -48,7 +54,7 @@ bool shown(const lab::Ui &ui, const std::string &what) {
 
 void click(lab::Ui &ui, const std::string &what) {
 	float x = 0, y = 0;
-	REQUIRE_MESSAGE(ui.locate(what, x, y), "not on the screen: " << what);
+	REQUIRE_MESSAGE(reach::locate(ui, what, x, y), "not on the screen: " << what);
 	ui.pointer(x, y, false);
 	ui.pointer(x, y, true);
 	ui.pointer(x, y, false);
@@ -57,7 +63,7 @@ void click(lab::Ui &ui, const std::string &what) {
 // the supplies the cabinet holds in its tab, by id: each one in sight as the wheel turns it from its first row to its last
 std::set<std::string> in_cabinet(lab::Ui &ui) {
 	float wx = 0, wy = 0;
-	REQUIRE(ui.locate("cabinet:scroll", wx, wy));
+	REQUIRE(reach::locate(ui, "cabinet:scroll", wx, wy));
 	const std::vector<lab::ItemView> supplies = ui.lab().view().supplies;
 	for (size_t k = 0; k < supplies.size(); ++k) {
 		ui.zoom(wx, wy, 1.25f); // (up to its first row)
@@ -231,9 +237,9 @@ TEST_CASE("cabinet: a part pressed in its box is made where it is put down; the 
 	};
 	click(*ui, "tab:parts");
 	float dx = 0, dy = 0, sx = 0, sy = 0;
-	REQUIRE(ui->locate("drawer:timer", dx, dy));
+	REQUIRE(reach::locate(*ui, "drawer:timer", dx, dy));
 	CHECK(dx < 240.0f); // (in the cabinet)
-	REQUIRE(ui->locate("square:16,17", sx, sy));
+	REQUIRE(reach::locate(*ui, "square:16,17", sx, sy));
 	ui->pointer(dx, dy, true);
 	ui->pointer(dx, dy, false);
 	CHECK(parts() == 0);
@@ -250,9 +256,12 @@ TEST_CASE("cabinet: a part pressed in its box is made where it is put down; the 
 	const lab::DrawList &d = ui->draw();
 	CHECK(d.text.find("parts: press one") == std::string::npos);
 	float ox = 0, oy = 0;
-	REQUIRE(ui->locate("outbox", ox, oy));
-	REQUIRE(ui->locate("search:storage", sx, sy));
-	CHECK(sx > 1200.0f);
+	click(*ui, "booknote:supplies"); // (Stage 679: Supplies let go; Storage open, over its booknote)
+	REQUIRE(reach::locate(*ui, "booknote:storage", ox, oy));
+	ui->pointer(ox, oy, false);
+	REQUIRE(reach::locate(*ui, "outbox", ox, oy));
+	REQUIRE(reach::locate(*ui, "search:storage", sx, sy));
+	CHECK(sx > 124.0f + 0.75f * 1120.0f); // (at its right end: Storage is the bench's width)
 }
 
 TEST_CASE("cabinet: the tab is kept in the screen's work, and left out of it at all; a play presses the tab that holds what it takes (Stage 241)") {
@@ -435,7 +444,7 @@ std::string painted(lab::Ui &ui) {
 
 void right_click(lab::Ui &ui, const std::string &what) {
 	float x = 0, y = 0;
-	REQUIRE_MESSAGE(ui.locate(what, x, y), "not on the screen: " << what);
+	REQUIRE_MESSAGE(reach::locate(ui, what, x, y), "not on the screen: " << what);
 	ui.pointer(x, y, false);
 	ui.pointer(x, y, true, lab::Ui::ModRight);
 	ui.pointer(x, y, false, lab::Ui::ModRight);
@@ -481,6 +490,7 @@ TEST_CASE("about: every thing a cabinet can hold has a description, in data/abou
 
 TEST_CASE("about: the right button on a cabinet's part, its tubing or a supply shows what it is and how it is used, and takes nothing out; any other press lets it go (Stage 246)") {
 	auto ui = screen();
+	click(*ui, "booknote:details"); // (Stage 679: the details pinned open, where what it is is said)
 	const size_t items = ui->lab().view().items.size();
 	const std::string none = painted(*ui);
 	CHECK(none.find("the right button on a supply: what it is") != std::string::npos);
@@ -538,7 +548,7 @@ TEST_CASE("cabinet: each part's box holds the part as the bench shows a fresh on
 	for (const char *part : { "timer", "monitor", "alarm", "controller" }) {
 		INFO(std::string(part));
 		float bx = 0, by = 0;
-		REQUIRE(ui->locate(std::string("drawer:") + part, bx, by));
+		REQUIRE(reach::locate(*ui, std::string("drawer:") + part, bx, by));
 		const std::vector<std::pair<int, int>> boxed = bodies_near(*ui, bx, by, 60.0f); // (the part stands on the box's floor)
 		click(*ui, std::string("drawer:") + part);
 		click(*ui, "square:" + std::to_string(column) + ",17");
@@ -551,7 +561,7 @@ TEST_CASE("cabinet: each part's box holds the part as the bench shows a fresh on
 		}
 		REQUIRE(!made.empty());
 		float px = 0, py = 0;
-		REQUIRE(ui->locate("item:" + made, px, py));
+		REQUIRE(reach::locate(*ui, "item:" + made, px, py));
 		const std::vector<std::pair<int, int>> placed = bodies_near(*ui, px, py, 16.0f);
 		CHECK(placed.size() >= 2); // its face and its lamp; its port(s) where it has them; a timer's strip and its time
 		// the same bodies, each the placed one's times one scale (the box's part is larger than a square of the bench)
@@ -566,7 +576,7 @@ TEST_CASE("cabinet: each part's box holds the part as the bench shows a fresh on
 	}
 	// the tubing's box: a body of the pass across it, no flat line
 	float tx = 0, ty = 0;
-	REQUIRE(ui->locate("tubing:new", tx, ty));
+	REQUIRE(reach::locate(*ui, "tubing:new", tx, ty));
 	CHECK_FALSE(bodies_near(*ui, tx, ty, 48.0f).empty());
 	// as a supply's box: its picture captured once (a build's tool lists each part's box by its entry's name), then shown
 	// as that picture, no body of the pass
@@ -580,7 +590,7 @@ TEST_CASE("cabinet: each part's box holds the part as the bench shows a fresh on
 	}
 	ui->capture_pictures();
 	float bx = 0, by = 0;
-	REQUIRE(ui->locate("drawer:timer", bx, by));
+	REQUIRE(reach::locate(*ui, "drawer:timer", bx, by));
 	CHECK(bodies_near(*ui, bx, by, 48.0f).empty());
 	CHECK(bodies_near(*ui, tx, ty, 48.0f).empty());
 	int images = 0;

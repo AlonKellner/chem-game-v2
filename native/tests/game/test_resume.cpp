@@ -4,6 +4,7 @@
 #include "lab/schema.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
@@ -33,10 +34,10 @@ void play_steps(Pupil &p, int steps) {
 void some_work(lab::Ui &ui) {
 	ui.zoom(900.0f, 500.0f, 2.0f); // (before the notebook covers that part of the room)
 	float x = 0, y = 0;
-	REQUIRE(ui.locate("notebook", x, y));
+	REQUIRE(reach::locate(ui, "notebook", x, y));
 	ui.pointer(x, y, true);
 	ui.pointer(x, y, false);
-	REQUIRE(ui.locate("notebook:tab:calculator", x, y));
+	REQUIRE(reach::locate(ui, "notebook:tab:calculator", x, y));
 	ui.pointer(x, y, true);
 	ui.pointer(x, y, false);
 }

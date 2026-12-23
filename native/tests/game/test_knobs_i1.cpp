@@ -8,6 +8,7 @@
 #include "lab/notebook.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
@@ -290,7 +291,7 @@ TEST_CASE("knobs I1 on the screen: a vessel chosen reads its thermometer and its
 		ui->frame(1.0 / 60.0);
 		ui->whole_view();
 		float x = 0.0f, y = 0.0f;
-		REQUIRE(ui->locate("item:acid", x, y));
+		REQUIRE(reach::locate(*ui, "item:acid", x, y));
 		for (const bool down : { false, true, false }) { // (chosen by the right button, Stage 27)
 			ui->pointer(x, y, down, lab::Ui::ModRight);
 		}

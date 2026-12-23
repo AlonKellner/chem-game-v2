@@ -1,0 +1,853 @@
+#!/usr/bin/env python3
+"""(Stage 849, docs/TDD_849_ERRORS_LEDGER.md; the user, 2026-12-22: "make sure that errors are never gone unnoticed and
+unaddressed") One ledger of what is red, stuck or wasting, with its owner, its age and what to do next.
+
+It finds nothing twice: each signal is read where the repository already keeps it (the land's queue, states and news,
+tools/alarms.py's alarms, tools/stuck.py's sessions, tools/main_holds.py's holds, tools/slots.py's history, the inbox's
+requests, GitHub's runs through tools/ci.py's one cached reader). An error is new once, keeps its first-seen time while
+its signal holds, and is closed when the signal is gone from two reads running (a source that could not be read closes
+nothing). Kinds:
+
+  gate_failed     a branch's newest finished gate failed, nothing newer under way
+  remote_failed   the same of a remote run (make remote), REMOTE_LEFT_S after it failed; not one of named tests or of a
+                  probe (Stage 874): a session trying its own unfinished stage, which its gate judges before it lands
+  gate_loop       a gate asked and cancelled LOOP_LEAST times or more on one commit
+  train_failed    a lane's newest train failed (or one of its jobs has, the run still going); not an early run whose
+                  tip moved (Stage 874): the gate on the tip it moved to judges that train
+  run_long        a run under way past its workflow's bound (LONG_MIN), or a job of one past JOB_LONG_MIN
+  main_red        a verification of main's failed (its newest finished run, or a job of one still going)
+  main_unverified a verification of main's that has finished no run for longer than FINISH_H,
+                  or (LAND_FINISH_H) none that judges a land for so long after it
+  main_hold       main's own holds (pace, carry) failed after a land
+  out_of_queue    a branch the train left out, not queued again
+  held_in_queue   a queued branch the conductor holds because a stage under it is not queued itself, for HELD_S
+  signed_idle     a stage signed and neither queued nor landed nor left out, SIGNED_IDLE_S after
+  land_stalled    branches queued and none that changes the game landed for STALL_S
+  conductor_down  branches queued and the conductor's log still for CONDUCTOR_S
+  alarm_open      an alarm the Inbox has not answered in ALARM_OPEN_S
+  disk_low        less than DISK_LOW_GB free on the disk the worktrees and caches are on
+  local_overrun   a run that holds the Mac OVERRUN_S past its estimate and OVERRUN_X times it
+  local_hung      a run waiting LOCAL_HUNG_S for the Mac's slots, neither queued nor running (2026-12-22: 8 h 39 min)
+  slots_refused   REFUSED_MOST runs or more refused the Mac's slots in the last hour
+  session_stuck   an idle session nothing will wake (tools/stuck.py)
+  source_unread   a source of this ledger that could not be read for SOURCE_S
+  reported        said by hand (an invariant failure the user reports): errors.py report
+
+  errors.py list [--all]          (make errors) read the sources, print the open errors
+  errors.py wait [--most S]       until an error asks for something not yet said (exit 0), or S seconds (exit 3): a
+                                  background command's loop, no model in it
+  errors.py told KEY [WHO]        its owner has it, with the evidence
+  errors.py ack KEY NOTE [--hours H]   the owner answered, or it progressed: the two hours start again (H: what it
+                                  waits on is known and takes that long)
+  errors.py escalated KEY         the Inbox has it
+  errors.py owner KEY WHO         whose it is, where the ledger does not know
+  errors.py report WHAT OWNER [--blocks]    one said by hand (the same WHAT while open: the same error, seen again);
+                                  errors.py fixed KEY [NOTE]  closes one
+  errors.py measures [--hours H]  the time to detect, to an owner and to fixed
+KEY: the whole key, or any part of it that names one open error.
+"""
+import argparse
+import calendar
+import concurrent.futures
+import contextlib
+import fcntl
+import glob
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+MIN, HOUR = 60.0, 3600.0
+RUNS_READ = 200
+RUN_OLD_S = 12 * HOUR        # a finished run's failure older than this is not news
+TOLD_S = 10 * MIN            # make land and the gate's own wait tell the owner of these first: due after it
+REMOTE_LEFT_S = 1 * HOUR     # a remote run's failure is a session's daily work until left this long
+LOOP_LEAST = 4
+LONG_MIN = {"stage": 90, "preland": 75, "main": 90, "remote": 120, "impact": 360, "verify-main": 360, "smooth": 240, "platforms": 240}
+JOB_LONG_MIN = {"stage": 45, "preland": 45, "main": 45}   # a job itself (the Godot suite's hangs, 2026-12-22)
+JOBS_READ = 12               # runs whose jobs one read asks for, at most
+FINISH_H = {"verify-main": 12, "smooth": 30, "impact": 60, "platforms": 14}
+LAND_FINISH_H = {"main": 2}  # (Stage 935) a workflow each land starts: a land no finished run judges for longer than this
+HELD_S = 0.5 * HOUR          # (Stage 916) a branch held in the queue for a stage under it that nobody has queued
+SIGNED_IDLE_S = 1 * HOUR
+SIGNED_OLD_S = 24 * HOUR
+OUT_OLD_S = 72 * HOUR
+STALL_S = 2 * HOUR
+CONDUCTOR_S = 15 * MIN
+ALARM_OPEN_S = 30 * MIN
+REFUSED_MOST = 100
+LOCAL_HUNG_S = 30 * MIN
+OVERRUN_S = 15 * MIN          # (Stage 943) past its estimate by so much, and
+OVERRUN_X = 5                 # so many times it
+REPOSITORY = "chem-game-v2"  # (Stage 885) the main checkout's folder
+DISK_LOW_GB = 50             # (Stage 874; the inbox, 2026-12-23: 2.4 GB of 927 were left, seen by chance)
+SOURCE_S = 30 * MIN
+ANSWER_S = 30 * MIN          # told and no answer: to the Inbox
+PROGRESS_S = 2 * HOUR        # answered and still open: to the Inbox
+READ_EVERY_S = 150.0
+GONE_READS = 2
+BLOCKS = ("land_stalled", "conductor_down", "main_red", "main_hold", "disk_low")   # the Inbox is told at once
+TOOL_OWNER = {"train_failed": "Flow", "land_stalled": "Flow", "conductor_down": "Flow", "gate_loop": "Flow",
+              "main_unverified": "Flow", "slots_refused": "Dev", "local_hung": "Dev", "local_overrun": "?", "alarm_open": "Inbox", "source_unread": "Watch"}
+MAIN_WORKFLOWS = ("main", "verify-main", "smooth", "platforms")  # (Stage 893: Windows, Linux, the web)
+RENAMED = {"dev-cycle": "Dev", "smooth": "Screen", "mod": "Pack", "haze": "Wall", "dense": "Sep", "plumes": "Torch"}
+
+
+def cache():
+	import land
+	return os.path.dirname(land.cache_dir())
+
+
+def load(path, default):
+	try:
+		with open(path) as f:
+			return json.load(f)
+	except (OSError, ValueError):
+		return default
+
+
+def iso_s(t):
+	try:
+		return calendar.timegm(time.strptime(str(t)[:19], "%Y-%m-%dT%H:%M:%S"))
+	except ValueError:
+		return 0
+
+
+def ago(s):
+	return f"{s / MIN:.0f} min" if s < 90 * MIN else f"{s / HOUR:.1f} h"
+
+
+def error(kind, at, what, owner="", url="", causes=()):
+	"""CAUSES (Stage 931): what failed in it, by name, where one key stands for many things (main's holds, its runs)."""
+	return {"kind": kind, "at": at, "what": what, "owner": owner or TOOL_OWNER.get(kind, "?"), "url": url, "causes": sorted(causes)}
+
+
+# --- whose it is
+
+def branch_of(ref):
+	"""The stage's branch a run's ref is of (stage-N, gate/stage-N/SHA, run/stage-N/SHA), or ""."""
+	m = re.match(r"(?:(?:gate|run|land)/)?(stage-\d+)(?:/|$)", ref or "")
+	return m.group(1) if m else ""
+
+
+def session_named(word, names):
+	"""The live session WORD (a claim's or a status line's who: flow-apart, mishap-3, dev-cycle) names, or ""."""
+	w = (word or "").lower()
+	if w == REPOSITORY:  # (Stage 885) a claim made in the main checkout is signed by its folder: no session's name
+		return ""
+	head = re.split(r"[-_ ]", w)[0]
+	for cand in (RENAMED.get(w), RENAMED.get(head), w, head):
+		for n in names:
+			if cand and cand.lower() == n.lower():
+				return n
+	return ""
+
+
+def owner_of(branch, claims, lines, names):
+	"""The session a stage's branch is of: who last said its status on it, else who claimed its number, else ?."""
+	said = [s for s in lines if s.get("branch") == branch and s.get("who")]
+	m = re.search(r"\d+", branch or "")
+	claimed = [c for c in claims if m and c.get("n") == int(m.group())]
+	for word in [s["who"] for s in sorted(said, key=lambda s: -s.get("at", 0))] + [c.get("who") for c in claimed]:
+		got = session_named(word, names)
+		if got:
+			return got
+	return "?"
+
+
+# --- the signals: each {key: error} from plain data, so the self-test can hand it any
+
+def trial(title):
+	"""(Stage 874) Whether a remote run's TITLE ("remote: check lsf=...") says a session trying its own work: named tests,
+	or a command that is no make target. A whole area's check, a make target and a title not known are none."""
+	said = re.match(r"remote: (.+)", title or "")
+	return bool(said) and (bool(re.search(r"\b(l?tc|lsf|regex)=", said[1])) or not re.match(r"(check|make)\b", said[1]))
+
+
+def early_runs(lines):
+	"""(Stage 874) The tips (nine digits) of the trains' early runs that moved on, by the conductor's log."""
+	return {m[1] for line in lines if (m := re.search(r"early run on ([0-9a-f]{9}): its tip moved to", line))}
+
+
+def of_runs(runs, jobs_of, now, own, landed=(), early=()):
+	"""GitHub's runs, the newest first as gh gives them. JOBS_OF(id) a run's jobs. EARLY: `early_runs`."""
+	runs = [r for r in runs if not (r["workflowName"] == "preland" and r["headSha"][:9] in early)]
+	out, by, asked = {}, {}, [0]
+
+	def jobs(r):
+		asked[0] += 1
+		return jobs_of(r["databaseId"]) if asked[0] <= JOBS_READ else []
+	for r in sorted(runs, key=lambda r: r["createdAt"], reverse=True):
+		by.setdefault((r["workflowName"], r["headBranch"]), []).append(r)
+	done = lambda r: r.get("conclusion") in ("success", "failure", "timed_out", "startup_failure")
+	newest_gate = {}
+	for (wf, ref), rs in by.items():
+		if wf in ("stage", "remote") and branch_of(ref):  # a branch's gates run on stage-N or on gate/stage-N/SHA
+			newest_gate.setdefault((wf, branch_of(ref)), []).extend(rs)
+	for (wf, b), rs in newest_gate.items():
+		rs.sort(key=lambda r: r["createdAt"], reverse=True)
+		live = [r for r in rs if r.get("conclusion") != "cancelled"]
+		if live and done(live[0]) and live[0]["conclusion"] != "success" and b not in landed:
+			r, end = live[0], iso_s(live[0]["updatedAt"])
+			later = wf == "remote" and any(g["createdAt"] > r["createdAt"] and g["headSha"] != r["headSha"]
+			                               for g in newest_gate.get(("stage", b), []))  # (the branch moved on: its gate judges it)
+			if now - end < RUN_OLD_S and not later and (wf == "stage" or (now - end > REMOTE_LEFT_S and not trial(r.get("displayTitle")))):
+				kind = "gate_failed" if wf == "stage" else "remote_failed"
+				out[f"{kind}:{b}:{r['headSha'][:9]}"] = error(kind, end, f"{b}'s {'gate' if wf == 'stage' else 'remote run'} "
+				    f"failed on {r['headSha'][:9]}, nothing newer under way", own(b), r["url"])
+	for (wf, ref), rs in by.items():
+		if wf == "stage":
+			lost = {}
+			for r in rs:
+				if r.get("conclusion") == "cancelled" and now - iso_s(r["createdAt"]) < RUN_OLD_S:
+					lost.setdefault(r["headSha"], []).append(r)
+			for sha, c in lost.items():
+				ended = any(done(r) for r in rs if r["headSha"] == sha)
+				if len(c) >= LOOP_LEAST and not ended and rs[0]["headSha"] == sha:
+					out[f"gate_loop:{ref}:{sha[:9]}"] = error("gate_loop", iso_s(c[-1]["createdAt"]), f"{ref}'s gate on "
+					    f"{sha[:9]} asked and cancelled {len(c)} times, never finished", url=c[0]["url"])
+		if wf in MAIN_WORKFLOWS and ref == "main":
+			fin = [r for r in rs if done(r)]
+			if fin and fin[0]["conclusion"] != "success":
+				out[f"main_red:{wf}"] = error("main_red", iso_s(fin[0]["updatedAt"]), f"main's {wf} failed at "
+				    f"{fin[0]['headSha'][:9]}", "?", fin[0]["url"], [fin[0]["url"]])
+		if wf in FINISH_H and ref == "main":
+			last = max([iso_s(r["updatedAt"]) for r in rs if done(r)], default=0)
+			if now - last > FINISH_H[wf] * HOUR:
+				n = sum(1 for r in rs if r.get("conclusion") == "cancelled" and iso_s(r["createdAt"]) > last)
+				out[f"main_unverified:{wf}"] = error("main_unverified", last + FINISH_H[wf] * HOUR if last else now,
+				    f"main's {wf} has finished no run {'for ' + ago(now - last) if last else 'among those read'} "
+				    f"({n} cancelled since)", url=rs[0]["url"])
+		if wf in LAND_FINISH_H and ref == "main":  # (Stage 935) by the runs begun since the last that finished, so a night with no land is none
+			began = max([iso_s(r["createdAt"]) for r in rs if done(r)], default=0)
+			later = [r for r in rs if iso_s(r["createdAt"]) > began]
+			first = min([iso_s(r["createdAt"]) for r in later], default=now)
+			if now - first > LAND_FINISH_H[wf] * HOUR:
+				n = sum(1 for r in later if r.get("conclusion") == "cancelled")
+				out[f"main_unverified:{wf}"] = error("main_unverified", first + LAND_FINISH_H[wf] * HOUR, f"main's own gate has judged no "
+				    f"land for {ago(now - first)}: {len(later)} runs begun since the last that finished, {n} of them cancelled", "Gate", later[0]["url"])
+		if wf == "preland" and ref.startswith("land/train"):
+			fin = [r for r in rs if done(r)]
+			if fin and fin[0]["conclusion"] != "success" and now - iso_s(fin[0]["updatedAt"]) < RUN_OLD_S:
+				r = fin[0]
+				out[f"train_failed:{r['headSha'][:9]}"] = error("train_failed", iso_s(r["updatedAt"]),
+				    f"the train {r['headSha'][:9]} ({ref}) failed, none on its lane passed since", url=r["url"])
+		for r in rs:
+			if r.get("status") == "completed":
+				continue
+			age = (now - iso_s(r["createdAt"])) / MIN
+			bound = LONG_MIN.get(wf)
+			watched = (wf == "preland" and ref.startswith("land/train")) or (wf in MAIN_WORKFLOWS and ref == "main")
+			who = own(branch_of(ref)) if branch_of(ref) else "Gate"
+			if not bound or r.get("status") == "pending" or not (watched or age > min(bound, JOB_LONG_MIN.get(wf, bound))):
+				continue
+			js = jobs(r)
+			red = [j for j in js if j.get("conclusion") in ("failure", "timed_out")]
+			wait = [j for j in js if j.get("status") in ("queued", "waiting", "pending")]
+			if red and watched:  # GitHub says "queued" or "in_progress" while one job waits, whatever the others found
+				names = ", ".join(sorted(j["name"] for j in red if "verdict" not in j["name"])[:4]) or red[0]["name"]
+				first = min(iso_s(j.get("completed_at")) or now for j in red)
+				if wf == "preland":
+					out[f"train_failed:{r['headSha'][:9]}"] = error("train_failed", first, f"the train {r['headSha'][:9]} "
+					    f"({ref}) has failed jobs, its run still {r['status']} ({len(wait)} jobs waiting): {names}", url=r["url"])
+				else:
+					out[f"main_red:{wf}"] = error("main_red", first, f"main's {wf} has failed jobs at "
+					    f"{r['headSha'][:9]}, its run still {r['status']}: {names}", "?", r["url"],
+					    [r["url"]] + [re.sub(r" \(\d+\)$", "", j["name"]) for j in red if "verdict" not in j["name"]])
+			slow = [j for j in js if j.get("status") == "in_progress" and j.get("started_at")
+			        and (now - iso_s(j["started_at"])) / MIN > JOB_LONG_MIN.get(wf, 1e9)]
+			if age > bound or slow:
+				at = min([iso_s(j["started_at"]) + JOB_LONG_MIN[wf] * MIN for j in slow] + [now])
+				if age > bound:
+					at = min(at, iso_s(r["createdAt"]) + bound * MIN)
+				why = (f"its job {slow[0]['name']} runs for {ago(now - iso_s(slow[0]['started_at']))}" if slow else
+				       f"{r['status']} for {ago(age * MIN)} (usually under {bound} min), {len(wait)} of {len(js)} jobs waiting")
+				out[f"run_long:{r['databaseId']}"] = error("run_long", at, f"{wf} on {ref}: {why}", who, r["url"])
+	return out
+
+
+def of_land(queue, states, news, log_at, now, own):
+	"""The land's queue [{branch}], states {branch: state}, news [{at, stages, subjects}], the conductor's log's time."""
+	out, queued = {}, {e.get("branch") for e in queue}
+	for b, s in states.items():
+		what, at = s.get("train"), s.get("train_at", 0)
+		if what in ("conflict", "records", "failed", "version", "stopped") and b not in queued and now - at < OUT_OLD_S:
+			out[f"out_of_queue:{b}:{int(at)}"] = error("out_of_queue", at, f"{b} out of the queue ({what}: "
+			    f"{(s.get('train_hint') or '')[:180]})", own(b), s.get("train_url", ""))
+		# (Stage 916) land/stage-N.json's train_held (Stage 915): 882 stood 1.3 h so, its list saying "queued"
+		held = s.get("train_held") or ""
+		if b in queued and "not queued" in held and now - s.get("train_held_at", now) > HELD_S:
+			out[f"held_in_queue:{b}"] = error("held_in_queue", s["train_held_at"] + HELD_S, f"{b} is in the queue and held: {held[:200]}", own(b))
+	if queue:
+		tooling = re.compile(r"Tooling only|Docs only|A record alone")
+		game = [n["at"] for n in news if any(not tooling.search(t) for t in (n.get("subjects") or {"": ""}).values())]
+		since = max(max(game, default=0), min(e.get("at") or now for e in queue))
+		if now - since > STALL_S:
+			out["land_stalled"] = error("land_stalled", since + STALL_S, f"{len(queue)} branches queued and none that changes "
+			    f"the game landed for {ago(now - since)}")
+		if log_at and now - log_at > CONDUCTOR_S:
+			out["conductor_down"] = error("conductor_down", log_at + CONDUCTOR_S, f"{len(queue)} branches queued and the "
+			    f"conductor has written nothing for {ago(now - log_at)}")
+	return out
+
+
+def of_inbox(requests, alarms, queue, states, landed, now, own):
+	"""The inbox's requests and the alarms that hold: a signed stage going nowhere, an alarm not answered."""
+	out, queued, signed = {}, {e.get("branch") for e in queue}, {}
+	for e in requests:
+		b = e.get("branch")
+		if e.get("kind", "signoff") == "signoff" and re.match(r"stage-\d+$", b or ""):
+			if b not in signed or e["id"] > signed[b]["id"]:
+				signed[b] = e
+	for b, e in signed.items():
+		at = (e.get("history") or [{}])[-1].get("at", e.get("at", 0))
+		if e.get("status") == "signed" and b not in queued and b not in landed and not (states.get(b) or {}).get("train") \
+				and SIGNED_IDLE_S < now - at < SIGNED_OLD_S:
+			out[f"signed_idle:{b}"] = error("signed_idle", at + SIGNED_IDLE_S, f"{b} signed {ago(now - at)} ago (request "
+			    f"{e['id']}), neither queued nor landed", own(b))
+	status = {e["id"]: e.get("status") for e in requests}
+	for key, a in alarms.items():
+		if not key.startswith("_") and status.get(a.get("id")) == "open" and now - a.get("raised", now) > ALARM_OPEN_S:
+			out[f"alarm_open:{key}"] = error("alarm_open", a["raised"] + ALARM_OPEN_S, f"request {a['id']} unanswered: "
+			    f"{a.get('what', '')[:160]}")
+	return out
+
+
+def hung(ps, tickets):
+	"""The slots.py runs that wait for slots and stand in no queue: [(pid, seconds, name)] from PS [(pid, parent, seconds,
+	command)] and the queue's TICKETS (named by pid). One with a child has its slots and runs."""
+	parents = {parent for _, parent, _, _ in ps}
+	return [(pid, s, (re.search(r"--name (\S+)", c) or [0, "?"])[1]) for pid, _, s, c in ps
+	        if re.match(r"\S*[Pp]ython\S* .*slots\.py run ", c) and pid not in parents and str(pid) not in tickets and s > LOCAL_HUNG_S]
+
+
+def etime_s(t):
+	"""ps's elapsed time ([[DD-]HH:]MM:SS) in seconds."""
+	days, _, rest = t.rpartition("-")
+	n = 0
+	for x in rest.split(":"):
+		n = n * 60 + int(x)
+	return n + 86400 * int(days or 0)
+
+
+def overruns(holders, now):
+	"""(Stage 943) The runs that hold the Mac's slots far past their estimate: [(holder, seconds held)] of HOLDERS (slots.py's,
+	each with its estimate; one with none is not judged)."""
+	return [(h, now - h["started"]) for h in holders if h.get("estimate") and h.get("started")
+	        and now - h["started"] > max(h["estimate"] + OVERRUN_S, OVERRUN_X * h["estimate"])]
+
+
+def of_machine(holds, refusals, stuck, now, waits=(), free_gb=None, over=()):
+	"""The Mac: main's holds after a land, the slots' refusals (their times), the sessions nothing will wake."""
+	out = {}
+	if holds.get("failed"):
+		out["main_hold"] = error("main_hold", holds.get("at", now), f"main's {', '.join(holds['failed'])} hold failed at "
+		    f"{str(holds.get('sha'))[:9]} (verify/holds.log)", "?", causes=[f"{c} {r:.2f}" if r else c for c, r in
+		    ((holds.get("asked") or {}).get("causes") or {}).items()])  # (Stage 868: a figure stays as asked until it is worse)
+	recent = [t for t in refusals if now - t < HOUR]
+	if len(recent) >= REFUSED_MOST:
+		out["slots_refused"] = error("slots_refused", sorted(recent)[REFUSED_MOST - 1], f"{len(recent)} runs refused the Mac's "
+		    "slots in the last hour")
+	for pid, s, name in waits:
+		out[f"local_hung:{pid}"] = error("local_hung", now - s, f"pid {pid} ({name}) waits for the Mac's slots for {ago(s)}, "
+		    "in no queue: it never starts (lsof -a -p PID -d cwd: whose)")
+	for h, s in over:
+		out[f"local_overrun:{h['pid']}"] = error("local_overrun", now - s, f"pid {h['pid']} ({h['name'][:90]}, {h.get('worktree') or 'its worktree: lsof -a -p PID -d cwd'}) "
+		    f"holds {h.get('slots') or 'a place beside the'} of the Mac's slots for {ago(s)}, its estimate {ago(h['estimate'])}: is it wanted?")
+	if free_gb is not None and free_gb < DISK_LOW_GB:
+		out["disk_low"] = error("disk_low", now, f"the Mac's disk has {free_gb:.0f} GB free (under {DISK_LOW_GB}): "
+		    "tools/worktrees.py list says what its landed worktrees hold; prune them on the Inbox's yes", "Watch")
+	for name, why in stuck:
+		out[f"session_stuck:{name}"] = error("session_stuck", now, f"{name}: {why}", name)
+	return out
+
+
+# --- the sources themselves
+
+def gh_runs():
+	import ci
+	fields = "databaseId,workflowName,headBranch,headSha,status,conclusion,createdAt,updatedAt,url,displayTitle"
+	got = {}
+	asks = [["--limit", str(RUNS_READ)]] + [["--workflow", f"{w}.yml", "--branch", "main", "--limit", "60"] for w in (*FINISH_H, *LAND_FINISH_H)] \
+		+ [["--status", s, "--limit", "100"] for s in ("queued", "in_progress")]  # one queued since the morning is past the 200
+	with concurrent.futures.ThreadPoolExecutor(len(asks)) as pool:  # (each may wait its turn at the shared reader)
+		for rows in pool.map(lambda a: json.loads(ci.gh("run", "list", *a, "--json", fields)), asks):
+			got.update((r["databaseId"], r) for r in rows)
+	return list(got.values())
+
+
+def gh_jobs(run):
+	import ci
+	return json.loads(ci.gh("api", f"repos/{ci.repo()}/actions/runs/{run}/jobs?filter=latest&per_page=100")).get("jobs", [])
+
+
+def lines_of(path, most=4 << 20):
+	"""A .jsonl's entries, its last MOST bytes'."""
+	with open(path, "rb") as f:
+		f.seek(max(0, os.path.getsize(path) - most))
+		rows = f.read().decode(errors="replace").splitlines()
+	got = []
+	for row in rows:
+		with contextlib.suppress(ValueError):
+			got.append(json.loads(row))
+	return got
+
+
+def local_holders():
+	import slots
+	got = slots.with_estimates(slots.Slots().holders(), slots.history())
+	for h in got:
+		cwd = subprocess.run(["lsof", "-a", "-p", str(h["pid"]), "-d", "cwd", "-Fn"], capture_output=True, text=True).stdout
+		h["worktree"] = (re.search(r"/worktrees/([^/\n]+)", cwd) or [0, ""])[1]
+	return got
+
+
+def local_waits(c):
+	rows = subprocess.run(["ps", "-axo", "pid=,ppid=,etime=,command="], capture_output=True, text=True, check=True).stdout.splitlines()
+	ps = [(int(a), int(b), etime_s(t), cmd) for a, b, t, cmd in (l.split(None, 3) for l in rows if len(l.split(None, 3)) == 4)]
+	return hung(ps, {n.rpartition("-")[2].split(".")[0] for n in os.listdir(os.path.join(c, "slots", "queue"))})
+
+
+def one_cause(out):
+	"""A branch's failed gate said once: by the queue where it left it out, else by the gate, not as a signed stage idle too."""
+	of = lambda kind: {k.split(":")[1]: k for k, e in out.items() if e["kind"] == kind}
+	gates, left, idle = of("gate_failed"), of("out_of_queue"), of("signed_idle")
+	for b, g in gates.items():
+		if b in left:
+			out[left[b]]["url"] = out[left[b]]["url"] or out[g]["url"]
+			del out[g]
+		elif b in idle:
+			out[g]["what"] += "; signed, not queued"
+			del out[idle[b]]
+	return out
+
+
+def gather(now):
+	"""({key: error}, {source: ""} read or {source: why} not)."""
+	import inbox
+	import land
+	import status
+	import stuck
+	c, out, read = cache(), {}, {}
+	d = land.cache_dir()
+	names = [s["name"] for s in stuck.sessions()]
+	claims, lines = load(os.path.join(c, "peers", "claims.json"), []), status.lines()
+	own = lambda b: owner_of(b, claims, lines, names)
+	states = {}
+	for p in glob.glob(os.path.join(d, "stage-*.json")):
+		s = load(p, None)
+		if isinstance(s, dict):
+			states[os.path.basename(p)[:-5]] = s
+
+	def source(name, kinds, f):
+		try:
+			out.update(f())
+			read[name] = ""
+		except Exception as e:  # a ledger that dies of one source is the silence it is here to end
+			read[name] = f"{type(e).__name__}: {e}"[:200]
+	queue = load(os.path.join(d, "queue.json"), [])
+	news = []
+	with contextlib.suppress(OSError):
+		news = lines_of(os.path.join(c, "peers", "news.jsonl"))
+	landed = {f"stage-{n}" for e in news for n in e.get("stages", [])} | {b for b, s in states.items() if s.get("train") == "landed"}
+	log = os.path.join(d, "train.log")
+	early = set()
+	with contextlib.suppress(OSError):
+		early = early_runs(open(log, errors="replace"))
+	source("github", None, lambda: of_runs(gh_runs(), gh_jobs, now, own, landed, early))
+	source("land", None, lambda: of_land(queue, {b: s for b, s in states.items() if b not in landed}, news, os.path.getmtime(log), now, own))
+	source("inbox", None, lambda: of_inbox(inbox.requests(), load(os.path.join(d, "alarms.json"), {}), queue, states, landed, now, own))
+	source("machine", None, lambda: of_machine(load(os.path.join(c, "verify", "holds.json"), {}),
+	       [h["at"] for h in lines_of(os.path.join(c, "slots", "history.jsonl")) if h.get("rc") == 75 and h.get("at")], stuck.stuck(now), now, local_waits(c), shutil.disk_usage(c).free / 2**30,
+	       overruns(local_holders(), now)))
+	return one_cause(out), read
+
+
+SOURCE_OF = {"gate_failed": "github", "remote_failed": "github", "gate_loop": "github", "train_failed": "github", "run_long": "github",
+             "main_red": "github", "main_unverified": "github", "out_of_queue": "land", "held_in_queue": "land", "land_stalled": "land",
+             "conductor_down": "land", "signed_idle": "inbox", "alarm_open": "inbox", "main_hold": "machine",
+             "slots_refused": "machine", "disk_low": "machine", "local_hung": "machine", "local_overrun": "machine", "session_stuck": "machine"}
+
+
+# --- the ledger
+
+def merge(led, found, read, now):
+	"""The ledger LED {"open": {key: entry}, "unread": {source: since}} with what was FOUND: the entries closed by it."""
+	unread = {s: led.get("unread", {}).get(s, now) for s, why in read.items() if why}
+	for s, since in unread.items():
+		if now - since > SOURCE_S:
+			found = {**found, f"source_unread:{s}": error("source_unread", since, f"the ledger's {s} not read: {read[s]}")}
+	op, closed = led.setdefault("open", {}), []
+	for k, e in found.items():
+		h = op.setdefault(k, {"seen": now, "state": "new"})
+		owner = h["owner"] if h.get("owner_said") or (e["owner"] == "?" and h.get("owner")) else e["owner"]
+		h.update(kind=e["kind"], at=min(e["at"], h.get("at", e["at"])), what=e["what"], url=e["url"], owner=owner, gone=0)
+		h["causes"] = e.get("causes", [])
+		# (Stage 931) said or acknowledged with the causes it had then: one more is a new error under the same key
+		fresh = [c for c in h["causes"] if c not in h.setdefault("known", h["causes"])] if h["state"] != "new" else []
+		if fresh:
+			h.update(state="new", wait_until=0, note="NEW IN IT: " + ", ".join(fresh)[:200])
+			h.pop("escalated", None)
+	for k in list(op):
+		h = op[k]
+		if k in found or h["kind"] == "reported" or read.get(SOURCE_OF.get(h["kind"], "")):
+			continue
+		h["gone"] = h.get("gone", 0) + 1
+		if h["gone"] >= GONE_READS:
+			closed.append(dict(op.pop(k), key=k, fixed=now))
+	led["unread"], led["read_at"] = unread, now
+	return closed
+
+
+def reported(led, what, owner, blocks, now):
+	"""The key of the error said by hand: (Stage 874) the open one of the same words, seen again, else a new one."""
+	op = led.setdefault("open", {})
+	for k, h in op.items():
+		if h["kind"] == "reported" and h["what"] == what:
+			h["again"], h["blocks"] = now, h.get("blocks") or blocks
+			return k
+	n = int(now)
+	while f"reported:{n}" in op:
+		n += 1
+	op[f"reported:{n}"] = dict(error("reported", now, what, owner), seen=now, state="new", blocks=blocks)
+	return f"reported:{n}"
+
+
+def next_of(h, now):
+	"""(what to do now, whether it is due) for an open error."""
+	who, state = h.get("owner") or "?", h["state"]
+	blocks = h["kind"] in BLOCKS or h.get("blocks")
+	if state == "new" and h["kind"] in ("gate_failed", "out_of_queue") and now - h["at"] < TOLD_S:
+		return f"{who} is told by its own wait; look again in {ago(h['at'] + TOLD_S - now)}", False
+	if state == "new":
+		if who == "?":
+			return "name its owner (errors.py owner), then tell them" + (" and the Inbox at once" if blocks else ""), True
+		return f"tell {who}" + (" and the Inbox at once" if blocks and who != "Inbox" else ""), True
+	if blocks and not h.get("escalated"):
+		return "tell the Inbox at once", True
+	last = max(h.get("told", 0), h.get("acked", 0), h.get("escalated", 0))
+	if now < h.get("wait_until", 0):
+		return f"{who} has it; look again in {ago(h['wait_until'] - now)}", False
+	most = PROGRESS_S if h.get("acked") or h.get("escalated") else ANSWER_S
+	if now - last > most:
+		return ("tell the Inbox: " + ("no progress in " if most == PROGRESS_S else "no answer in ") + ago(now - last)), True
+	return f"{who} has it; look again in {ago(last + most - now)}", False
+
+
+def show(led, now, all_=False, out=None):
+	out = out or sys.stdout
+	rows = sorted(led.get("open", {}).items(), key=lambda x: (not next_of(x[1], now)[1], x[1]["at"]))
+	due = 0
+	for k, h in rows:
+		do, is_due = next_of(h, now)
+		due += is_due
+		print(f"{'!!' if is_due else '  '} {k} [{h.get('owner', '?')}] {h['state']}, {ago(now - h['at'])} old, first seen "
+		      f"{time.strftime('%H:%M', time.localtime(h['seen']))}: {h['what']}" + (f" {h['url']}" if h.get("url") else "")
+		      + (f" ({h['note']})" if h.get("note") else "") + f"\n      next: {do}", file=out)
+	print(f"errors: {len(rows)} open, {due} due" + "".join(f"; {s} not read" for s in led.get("unread", {})), file=out)
+	return due
+
+
+def median(xs):
+	xs = sorted(xs)
+	return xs[len(xs) // 2] if xs else None
+
+
+def measures(rows):
+	"""The medians and the worst, in seconds: from an error's start to seen, seen to told, start to fixed."""
+	got = {}
+	for name, a, b in (("detect", "at", "seen"), ("owner", "seen", "told"), ("fixed", "at", "fixed")):
+		xs = [max(0.0, r[b] - r[a]) for r in rows if r.get(a) and r.get(b)]
+		got[name] = (len(xs), median(xs), max(xs, default=None))
+	return got
+
+
+@contextlib.contextmanager
+def ledger():
+	"""The ledger, held by one process while it is changed; written whole when done."""
+	p = os.path.join(cache(), "errors")
+	os.makedirs(p, exist_ok=True)
+	with open(os.path.join(p, "lock"), "a") as lock:
+		fcntl.flock(lock, fcntl.LOCK_EX)
+		f = os.path.join(p, "ledger.json")
+		led = load(f, {})
+		yield led
+		for h in led.pop("_closed", []):
+			with open(os.path.join(p, "closed.jsonl"), "a") as log:
+				log.write(json.dumps(h, sort_keys=True) + "\n")
+		with open(f + ".tmp", "w") as g:
+			json.dump(led, g, indent=1, sort_keys=True)
+		os.replace(f + ".tmp", f)
+
+
+def refresh():
+	now = time.time()
+	found, read = gather(now)  # outside the lock: GitHub may take its time
+	with ledger() as led:
+		if led.get("read_at", 0) < now:
+			led["_closed"] = merge(led, found, read, now)
+		got = json.loads(json.dumps({k: v for k, v in led.items() if k != "_closed"}))
+	return got
+
+
+def one(led, part):
+	op = led.get("open", {})
+	got = [part] if part in op else [k for k in op if part in k]
+	if len(got) != 1:
+		sys.exit(f"errors: {part!r} names {len(got)} open errors" + (": " + ", ".join(got) if got else ""))
+	return got[0]
+
+
+def main(argv):
+	a = argparse.ArgumentParser(prog="errors.py")
+	a.add_argument("--self-test", action="store_true")
+	sub = a.add_subparsers(dest="cmd")
+	sub.add_parser("list")
+	w = sub.add_parser("wait")
+	w.add_argument("--most", type=float, default=6 * HOUR)
+	for name, extra in (("told", "who"), ("ack", "note"), ("escalated", None), ("owner", "who"), ("fixed", "note")):
+		p = sub.add_parser(name)
+		p.add_argument("key")
+		if extra:
+			p.add_argument(extra, nargs=None if name == "owner" else "?", default="")
+		if name == "ack":
+			p.add_argument("--hours", type=float, default=0)
+	r = sub.add_parser("report")
+	r.add_argument("what")
+	r.add_argument("owner")
+	r.add_argument("--blocks", action="store_true")
+	m = sub.add_parser("measures")
+	m.add_argument("--hours", type=float, default=24)
+	args = a.parse_args(argv)
+	now = time.time()
+	if args.self_test:
+		return self_test()
+	if args.cmd in (None, "list"):
+		show(refresh(), now)
+		return 0
+	if args.cmd == "wait":
+		end = now + args.most
+		while True:
+			led = refresh()
+			if any(next_of(h, time.time())[1] for h in led.get("open", {}).values()):
+				show(led, time.time())
+				return 0
+			if time.time() + READ_EVERY_S > end:
+				print("errors: nothing due")
+				return 3
+			time.sleep(READ_EVERY_S)
+	if args.cmd == "measures":
+		rows = []
+		with contextlib.suppress(OSError):
+			rows = [h for h in lines_of(os.path.join(cache(), "errors", "closed.jsonl")) if now - h["fixed"] < args.hours * HOUR]
+		rows += list(load(os.path.join(cache(), "errors", "ledger.json"), {}).get("open", {}).values())
+		for name, (n, mid, worst) in measures(rows).items():
+			print(f"{name:7s} {n:4d}" + (f"  median {ago(mid)}, worst {ago(worst)}" if n else ""))
+		return 0
+	with ledger() as led:
+		if args.cmd == "report":
+			print(reported(led, args.what, args.owner, args.blocks, now))
+			return 0
+		k = one(led, args.key)
+		h = led["open"][k]
+		if args.cmd == "told":
+			h.update(told=now, state="told")
+			if args.who:
+				h.update(owner=args.who, owner_said=True)
+		elif args.cmd == "ack":
+			h.update(acked=now, state="acked", note=args.note)
+			h.setdefault("told", now)
+			h["wait_until"] = now + args.hours * HOUR
+		elif args.cmd == "escalated":
+			h.update(escalated=now, state="escalated")
+			h.setdefault("told", now)
+		elif args.cmd == "owner":
+			h.update(owner=args.who, owner_said=True)
+		if args.cmd in ("told", "ack", "escalated"):
+			h["known"] = sorted({*h.get("known", []), *h.get("causes", [])})  # (Stage 931)
+		if args.cmd == "fixed":
+			led["_closed"] = [dict(led["open"].pop(k), key=k, fixed=now, note=args.note)]
+		print(f"{k}: {args.cmd}")
+	return 0
+
+
+def self_test():
+	"""Every kind fires on its signal and not beside it; the ledger's life: new once, told, late, closed."""
+	now = iso_s("2026-12-22T23:50:00Z")
+	at = lambda m: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now - m * MIN))
+	ids = iter(range(1, 1000))
+
+	def run(wf, ref, concl, start, end=None, sha="a" * 40, status="completed"):
+		return {"databaseId": next(ids), "workflowName": wf, "headBranch": ref, "headSha": sha, "status": status,
+		        "conclusion": concl, "createdAt": at(start), "updatedAt": at(end if end is not None else start), "url": "u"}
+	kinds = lambda got: sorted({e["kind"] for e in got.values()})
+	fired = set()
+
+	def fires(kind, yes, *nos):
+		assert kinds(yes) == [kind], (kind, yes)
+		assert all(e["at"] <= now for e in yes.values()), yes
+		for no in nos:
+			assert no == {}, (kind, no)
+		fired.add(kind)
+	own = lambda b: "Wall"
+	R = lambda runs, jobs=(), **k: of_runs(runs, lambda i: list(jobs), now, own, **k)
+	job = lambda name, status, concl=None, start=5, end=5: {"name": name, "status": status, "conclusion": concl,
+	                                                        "started_at": at(start), "completed_at": at(end)}
+	bad = run("stage", "gate/stage-7/abc", "failure", 60, 20)
+	fires("gate_failed", R([bad]), R([bad, run("stage", "stage-7", "", 10, status="queued")]),
+	      R([bad, run("stage", "stage-7", "success", 15, 2)]), R([bad], landed={"stage-7"}), R([run("stage", "stage-7", "failure", 900, 800)]))
+	assert R([bad, run("stage", "stage-7", "cancelled", 10)]), "a cancelled run after it settles nothing"
+	fires("remote_failed", R([run("remote", "run/stage-7/x", "failure", 200, 100)]), R([run("remote", "run/stage-7/x", "failure", 40, 20)]))
+	assert R([run("remote", "run/stage-7/x", "failure", 200, 100), run("stage", "stage-7", "success", 50, 10, sha="b" * 40)]) == {}
+	# (Stage 874) a session's trial of its own work is none; a whole check and a title not known are
+	left = lambda title: R([dict(run("remote", "run/stage-7/x", "failure", 200, 100), displayTitle=title)])
+	for title in ("remote: check lsf=test_headspace.cpp", "remote: check area=lab ltc=single*,work:*", "remote: check area=all regex=^pass_limits$",
+	              "remote: check asan=True tc=*Stage 847*", "remote: CHEM_PROBE_T2=1 timeout 1500 lab_tests"):
+		assert trial(title) and left(title) == {}, title
+	for title in ("remote: check area=lab", "remote: check area=all asan=True", "remote: make verify-check", "remote", "", None):
+		assert not trial(title) and kinds(left(title)) == ["remote_failed"], title
+	loop = [run("stage", "stage-7", "cancelled", 10 * i) for i in range(1, 6)]
+	fires("gate_loop", R(loop), R(loop[:3]), R(loop + [run("stage", "stage-7", "success", 70, 60)]))
+	tr = run("preland", "land/train", "failure", 60, 30)
+	fires("train_failed", R([tr]), R([tr, run("preland", "land/train", "success", 20, 5)]), R([run("preland", "land/stage-7", "success", 20, 5)]))
+	# (Stage 874) 2026-12-23 00:19: an early run failed, its train on another tip by then; one whose tip stood is the train's
+	log = ["12-23 00:00:19 train: the train's early run on " + "a" * 9 + ": its tip moved to bf3ff0666 by its records alone (4 files)",
+	       "12-23 00:19:31 train: the train's early run on " + "b" * 9 + ": failed"]
+	assert early_runs(log) == {"a" * 9} and R([tr], early=early_runs(log)) == {}
+	assert kinds(R([dict(tr, headSha="b" * 40)], early=early_runs(log))) == ["train_failed"]
+	# 2026-12-22 22:25: a train whose shards had failed, "queued" while one job waited
+	going = run("preland", "land/train", "", 40, status="queued")
+	fires("train_failed", R([going], [job("shard (3)", "completed", "failure"), job("shard (4)", "queued")]),
+	      R([going], [job("shard (3)", "completed", "success"), job("shard (4)", "queued")]))
+	fires("run_long", R([run("stage", "stage-7", "", 100, status="queued")]), R([run("stage", "stage-7", "", 30, status="queued")]),
+	      R([run("stage", "stage-7", "", 300, status="pending")]))
+	fires("run_long", R([run("stage", "stage-7", "", 80, status="in_progress")], [job("godot", "in_progress", start=70)]),
+	      R([run("stage", "stage-7", "", 80, status="in_progress")], [job("godot", "in_progress", start=10)]))
+	fires("main_red", R([run("main", "main", "failure", 60, 30)]), R([run("main", "main", "failure", 60, 30), run("main", "main", "success", 20, 5)]))
+	vm = [run("verify-main", "main", "success", 200, 100), run("verify-main", "main", "", 90, status="in_progress")]
+	fires("main_red", R(vm, [job("long (0)", "completed", "failure"), job("asan (1)", "queued")]), R(vm, [job("asan (1)", "queued")]))
+	old = run("verify-main", "main", "success", 1000, 900)
+	lands = [run("main", "main", "cancelled", m) for m in (20, 50, 90, 130)]  # (Stage 935) each replaced by the next land's
+	going = [run("main", "main", "", 65, status="in_progress")]
+	fires("main_unverified", R([run("main", "main", "success", 200, 150)] + lands + going), R([run("main", "main", "success", 200, 150)] + lands[:3] + going),
+	      R([run("main", "main", "success", 600, 560)]), R(lands + [run("main", "main", "success", 15, 1)]))
+	fires("main_unverified", R([old] + [run("verify-main", "main", "cancelled", 20 * i) for i in range(1, 34)]),
+	      R([old, run("verify-main", "main", "success", 300, 100)]))
+	q = [{"branch": "stage-1", "at": now - 5 * HOUR}]
+	tool = {"at": now - 60, "stages": [9], "subjects": {"9": "Tooling only: x"}}
+	game = lambda h: {"at": now - h * HOUR, "stages": [8], "subjects": {"8": "a tube"}}
+	L = lambda queue=(), states={}, news=(), log=now: of_land(list(queue), states, list(news), log, now, own)
+	st = {"stage-3": {"train": "failed", "train_at": now - 60, "train_hint": "h"}}
+	under = lambda since, why="made on Stage 2, Stage 2 not queued: make land on it": {"stage-3": {
+	    "train": "queued", "train_at": now - 3 * HOUR, "train_held": why, "train_held_at": now - since}}
+	Q3 = [{"branch": "stage-3", "at": now}]
+	fires("held_in_queue", L(Q3, under(HOUR)), L(Q3, under(600)), L(Q3, under(HOUR, "made on Stage 2, not landed: waits for it")),
+	      L([], under(HOUR)), L(Q3, {"stage-3": {"train": "queued", "train_at": now - 3 * HOUR}}))
+	fires("out_of_queue", L(states=st), L([{"branch": "stage-3", "at": now}], st), L(states={"stage-3": {"train": "landed", "train_at": now}}))
+	fires("land_stalled", L(q, news=[game(3), tool]), L(q, news=[game(1), tool]), L((), news=[game(9)]))
+	fires("conductor_down", L(q, news=[game(1)], log=now - 20 * MIN), L((), log=now - 20 * MIN))
+	req = {"id": 5, "branch": "stage-4", "kind": "signoff", "status": "signed", "at": now - 3 * HOUR, "history": [{"at": now - 2 * HOUR}]}
+	I = lambda reqs, alarms={}, queue=(), states={}, landed=(): of_inbox(reqs, alarms, queue, states, landed, now, own)
+	fires("signed_idle", I([req]), I([req], queue=[{"branch": "stage-4"}]), I([req], landed={"stage-4"}),
+	      I([req], states={"stage-4": {"train": "failed"}}), I([req, dict(req, id=6, status="open")]))
+	al = {"_checked": 1, "out:x": {"id": 9, "raised": now - HOUR, "what": "ALARM"}}
+	ask = lambda s: {"id": 9, "branch": "main", "kind": "question", "status": s, "at": now}
+	fires("alarm_open", I([ask("open")], al), I([ask("answered")], al))
+	fires("main_hold", of_machine({"failed": ["pace"], "sha": "abc", "at": now}, [], [], now), of_machine({"failed": []}, [], [], now))
+	fires("disk_low", of_machine({}, [], [], now, free_gb=2.4), of_machine({}, [], [], now, free_gb=60), of_machine({}, [], [], now))
+	fires("slots_refused", of_machine({}, [now - i for i in range(120)], [], now), of_machine({}, [now - i for i in range(50)], [], now),
+	      of_machine({}, [now - 2 * HOUR] * 500, [], now))
+	py = "/usr/bin/python3 -I tools/slots.py run --slots 6 --name core -- cmake"
+	ps = [(1, 0, 9000, py), (2, 0, 9000, py), (3, 2, 9000, "cmake"), (4, 0, 9000, py), (5, 0, 60, py), (6, 0, 9000, "/bin/sh -c " + py)]
+	assert hung(ps, {"4"}) == [(1, 9000, "core")], "not one running (2), queued (4), just asked (5) or a shell's words (6)"
+	assert etime_s("08:39:16") == 31156 and etime_s("1-00:00:05") == 86405 and etime_s("02:03") == 123
+	fires("local_hung", of_machine({}, [], [], now, [(1, 9000, "core")]), of_machine({}, [], [], now, []))
+	# (Stage 943) this day's two filters too wide, for 17 s and for 3 s; a long one within its own, one a little over, one with no estimate
+	held = lambda s, e: overruns([{"pid": 7, "name": "lab_tests -tc=*wall*", "slots": 2, "started": now - s, "estimate": e}], now)
+	fires("local_overrun", of_machine({}, [], [], now, over=held(6000, 17)), of_machine({}, [], [], now, over=held(6000, 5400)),
+	      of_machine({}, [], [], now, over=held(600, 17)), of_machine({}, [], [], now, over=held(6000, None)))
+	fires("local_overrun", of_machine({}, [], [], now, over=held(2057, 3)))
+	fires("session_stuck", of_machine({}, [], [("Wall", "idle 40 min")], now))
+
+	# whose: the status line first, then the claim, its worktree's name read as its session's
+	names = ["Flow", "Wall", "Dev", "Mishap", "Chem"]  # (Stage 885) Chem: the repository's folder is not that session
+	who = lambda b, claims=(), lines=(): owner_of(b, claims, lines, names)
+	assert who("stage-7", [{"n": 7, "who": "flow-apart"}]) == "Flow" and who("stage-7", [{"n": 7, "who": "mishap-3"}]) == "Mishap"
+	assert who("stage-7", [{"n": 7, "who": "chem-game-v2"}], [{"branch": "stage-7", "who": "dev-cycle", "at": 1}]) == "Dev"
+	assert who("stage-7", [{"n": 7, "who": "chem-2"}]) == "Chem"
+	assert who("stage-7", [{"n": 7, "who": "chem-game-v2"}]) == "?" and branch_of("land/train") == ""
+
+	# one cause, one line
+	e3 = lambda *kinds_: {f"{k}:stage-7:x": error(k, now, "w", "Wall", "u" if k == "gate_failed" else "") for k in kinds_}
+	assert list(one_cause(e3("gate_failed", "out_of_queue"))) == ["out_of_queue:stage-7:x"]
+	assert list(one_cause(e3("gate_failed", "signed_idle"))) == ["gate_failed:stage-7:x"] and len(one_cause(e3("signed_idle"))) == 1
+
+	# the ledger: new once; a source not read closes nothing; closed after two reads without it
+	led, f, ok = {}, {"gate_failed:stage-7:a": error("gate_failed", now - 660, "w", "Wall")}, {"github": ""}
+	key = "gate_failed:stage-7:a"
+	assert merge(led, f, ok, now) == [] and next_of(led["open"][key], now) == ("tell Wall", True)
+	assert not next_of(dict(led["open"][key], at=now - 60), now)[1], "its own wait tells it first"
+	led["open"][key].update(told=now, state="told")
+	merge(led, f, ok, now + 60)
+	h = led["open"][key]
+	assert h["seen"] == now and not next_of(h, now + 60)[1], "told: not due again at the next read"
+	assert next_of(h, now + 31 * MIN)[1] and "no answer" in next_of(h, now + 31 * MIN)[0]
+	h.update(acked=now + 20 * MIN, state="acked")
+	assert not next_of(h, now + 60 * MIN)[1] and "no progress" in next_of(h, now + 150 * MIN)[0]
+	for i in range(4):
+		assert merge(led, {}, {"github": "Offline"}, now + 200 + i) == [] and key in led["open"]
+	got = merge(led, {}, {"github": "Offline"}, now + SOURCE_S + 300)
+	assert led["open"]["source_unread:github"]["kind"] == "source_unread" and got == []
+	fired.add("source_unread")
+	closed = [c for i, seen in enumerate(({}, f, {}, {})) for c in merge(led, seen, ok, now + 3000 + i)]
+	assert [(c["key"], c["fixed"]) for c in closed] == [("source_unread:github", now + 3001), (key, now + 3003)], closed
+	assert not led["open"] and measures(closed[1:])["detect"] == (1, 660, 660) and measures(closed[1:])["fixed"][1] == 3663
+	held = dict(h, acked=now, wait_until=now + 5 * HOUR)
+	assert not next_of(held, now + 4 * HOUR)[1] and next_of(held, now + 6 * HOUR)[1], "ack --hours: not due before"
+	# (Stage 931) one key, many causes: acknowledged for hours with one, it is due again with another, and not with the same
+	hold = lambda **c: {"main_hold": of_machine({"failed": ["pace"], "sha": "abc", "at": now, "asked": {"causes": c}}, [], [], now)["main_hold"]}
+	led, ok2 = {}, {"machine": ""}
+	merge(led, hold(vapour=1.63), ok2, now)
+	h = led["open"]["main_hold"]
+	assert h["causes"] == ["vapour 1.63"]
+	h.update(state="acked", acked=now, told=now, escalated=now, wait_until=now + 8 * HOUR, known=h["causes"])
+	merge(led, hold(vapour=1.63), ok2, now + 60)
+	assert not next_of(h, now + 60)[1], "the same cause: still acknowledged"
+	merge(led, hold(vapour=1.63, battery=3.07), ok2, now + 120)
+	assert next_of(h, now + 120)[1] and h["state"] == "new" and "battery 3.07" in h["note"] and "vapour" not in h["note"]
+	h.update(state="acked", acked=now, escalated=now, wait_until=now + 8 * HOUR, known=["battery 3.07", "vapour 1.63"])
+	merge(led, hold(battery=3.07), ok2, now + 180)
+	assert not next_of(h, now + 180)[1], "one cause fewer: nothing new"
+	led = {"open": {"main_hold": dict(hold(beer=1.4)["main_hold"], seen=now, state="acked", acked=now, escalated=now)}}
+	led["open"]["main_hold"].pop("causes")
+	merge(led, hold(beer=1.4), ok2, now + 60)
+	assert led["open"]["main_hold"]["state"] == "acked", "acknowledged before this stage: its causes now are the known ones"
+	# what blocks every land goes to the Inbox at once, told or not
+	b = dict(error("land_stalled", now, "w"), seen=now, state="told", told=now)
+	assert next_of(b, now) == ("tell the Inbox at once", True) and not next_of(dict(b, escalated=now), now)[1]
+	# one said by hand stays until it is closed by hand
+	led = {"open": {"reported:1": dict(error("reported", now, "T2", "Pack"), seen=now, state="new")}}
+	assert merge(led, {}, ok, now) == merge(led, {}, ok, now + 1) == merge(led, {}, ok, now + 2) == [] and led["open"]
+	fired.add("reported")
+	# (Stage 874) the same words while open: the same error; after it is closed, a new one
+	led = {}
+	k = reported(led, "main: alum's parts", "Watch", False, now)
+	led["open"][k].update(state="acked", owner="Mishap")
+	assert reported(led, "main: alum's parts", "Watch", True, now + 5) == k and len(led["open"]) == 1
+	assert (led["open"][k]["owner"], led["open"][k]["state"], led["open"][k]["blocks"], led["open"][k]["at"]) == ("Mishap", "acked", True, now)
+	assert reported(led, "another", "Watch", False, now) != k and len(led["open"]) == 2
+	led["open"].pop(k)
+	assert reported(led, "main: alum's parts", "Watch", False, now + 9) and len(led["open"]) == 2
+	listed = set(re.findall(r"^  ([a-z]+(?:_[a-z]+)+|reported) +\S", __doc__, re.M))
+	assert fired == listed and set(SOURCE_OF) == fired - {"source_unread", "reported"}, (fired ^ listed, set(SOURCE_OF) ^ fired)
+	print("errors: self-test ok")
+	return 0
+
+
+if __name__ == "__main__":
+	sys.exit(main(sys.argv[1:]))

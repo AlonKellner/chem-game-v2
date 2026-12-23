@@ -28,6 +28,8 @@ constexpr double KELVIN = 273.15;
 
 struct Data {
 	double b = 0.0, mu = 0.0, b2 = 0.0, tc = 0.0;
+	double c0 = 0.0, bubbly = 0.0, slug = 0.0; // (Stage 768) the drift flux's
+	double held_k = 0.0, air_sites = 0.0, diffusivity = 0.0; // (Stage 802) bumping's
 	std::map<std::string, Surface, std::less<>> surfaces;
 };
 
@@ -40,6 +42,14 @@ const Data &data() {
 		out.mu = s.at("mu").get<double>();
 		out.b2 = s.at("b2").get<double>();
 		out.tc = s.at("tc_k").get<double>();
+		const nlohmann::json &drift = j.at("drift_flux");
+		out.c0 = drift.at("c0").get<double>();
+		out.bubbly = drift.at("bubbly").get<double>();
+		out.slug = drift.at("slug").get<double>();
+		const nlohmann::json &bump = j.at("bumping");
+		out.held_k = bump.at("held_k").get<double>();
+		out.air_sites = bump.at("air_sites").get<double>();
+		out.diffusivity = bump.at("diffusivity_m2_s").get<double>();
 		for (const auto &[name, v] : j.at("surfaces").items()) {
 			out.surfaces[name] = Surface{ v.at("cavity_um").get<double>() * 1e-6, v.at("contact_deg").get<double>(), v.at("csf").get<double>(), v.at("s").get<double>() };
 		}
@@ -279,6 +289,51 @@ bool floor_nucleates(const Floor &f, double floor_c) {
 	return floor_c + KELVIN > root([&](double t) { return a_w * saturation_pressure(t, table) - floor_pa - 2.0 * surface_tension(t) / surf.cavity; }, floor_k, floor_k + 150.0);
 }
 
+double vapour_share(double j, double bore_m, double celsius, const chem::SpeciesTable *table) {
+	if (!(j > 0.0)) {
+		return 0.0;
+	}
+	return j / (data().c0 * j + drift(bore_m, celsius, table));
+}
+
+double slug_drift(double bore_m) {
+	return bore_m > 0.0 ? data().slug * std::sqrt(G * bore_m) : 0.0;
+}
+
+double bump_held_k() {
+	return data().held_k;
+}
+
+double bump_air_sites() {
+	return data().air_sites;
+}
+
+double burst_s(double depth_m, double jakob) {
+	// Plesset and Zwick's bubble in a superheated liquid, R = 2 sqrt(3/pi) Ja sqrt(alpha t), to half its column's depth
+	return jakob > 0.0 ? depth_m * depth_m * PI / (48.0 * jakob * jakob * data().diffusivity) : 0.0;
+}
+
+double distribution() {
+	return data().c0;
+}
+
+double drift(double bore_m, double celsius, const chem::SpeciesTable *table) {
+	const Data &d = data();
+	const chem::SpeciesTable &t = table_of(table);
+	const double kelvin = celsius + KELVIN;
+	const Water liquid = water_at(celsius, &t);
+	const double rho_v = 101325.0 * molar_mass(t) / (chem::GAS_CONSTANT * kelvin), sigma = surface_tension(kelvin);
+	const double bubbly = d.bubbly * chem::portable::pow(G * sigma * (liquid.rho - rho_v) / (liquid.rho * liquid.rho), 0.25);
+	const double slug = bore_m > 0.0 ? d.slug * std::sqrt(G * bore_m) : 0.0;
+	return std::max(bubbly, slug);
+}
+
+double steam_per_joule(double celsius, const chem::SpeciesTable *table) {
+	const chem::SpeciesTable &t = table_of(table);
+	const double kelvin = celsius + KELVIN;
+	return chem::GAS_CONSTANT * kelvin / (101325.0 * molar_mass(t) * latent(t, kelvin));
+}
+
 Bubbles boil(const Floor &f) {
 	Bubbles b;
 	b.floor_c = f.bulk_c;
@@ -332,7 +387,8 @@ Bubbles boil(const Floor &f) {
 	b.boiling = true;
 	const double d0 = departure(surf.contact_deg, sigma, at_sat.rho - rho_v);
 	b.diameter_m = d0;
-	b.per_second = b.boiling_w / h_fg / rho_v / (PI * d0 * d0 * d0 / 6.0);
+	b.vapour_m3_s = b.boiling_w / h_fg / rho_v;
+	b.per_second = b.vapour_m3_s / (PI * d0 * d0 * d0 / 6.0);
 	// up the column: each bubble rises at its speed and, where the bulk is under its boiling point at that
 	// height, gives it the latent heat of what condenses (Chen and Mayinger), shrinking
 	const double h = f.depth_m, sub_floor = sat_c - f.bulk_c, sub_top = b.saturation_top_c - f.bulk_c;

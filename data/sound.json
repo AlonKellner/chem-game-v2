@@ -7,12 +7,38 @@
 		"rise": 0.1,
 		"radius_spread": 0.25,
 		"attack_cycles": 1.0,
-		"steam_excitation": 0.125,
+		"steam_excitation": 0.08,
 		"excitation": { "least": 0.01, "most": 0.1, "exponent": 2.0 }
 	},
-	"collapse": { "rayleigh": 0.915, "slowing": 3.0, "cushion": 0.005 },
+	"collapse": { "rayleigh": 0.915, "slowing": 3.0, "cushion": 0.0004 },
 	"listener_m": 0.5,
 	"full_scale_pa": 0.1,
 	"glide_s": 0.1,
-	"gain_glide_s": 0.03
+	"gain_glide_s": 0.03,
+	"air_sound_m_s": 343,
+	"air_kg_m3": 1.204,
+	"column": { "end": 0.6133, "gain": 8.0, "least_q": 0.5, "most_q": 30 },
+	"jet": {
+		"bin": { "k": 0.04, "fr": 0.28, "hd": 0.4 },
+		"inception_m_s": 0.5,
+		"splash": { "efficiency": 1e-4, "hz": 4000 },
+		"bubble": { "least_m": 0.25e-3, "most_m": 2.5e-3, "exponent": 2.5 }
+	},
+	"drop": { "bubble": 0.5, "share": 0.6 },
+	"wall": { "young_pa": 63e9, "kg_m3": 2230, "poisson": 0.2, "q_dry": 300, "q_wet": 30, "gain": 0.4 },
+	"surface": { "merge": 1000, "grown": { "least": 3, "most": 15, "exponent": 2 }, "burst_excitation": 0.25, "cycles": 3, "depth": 0.25, "rising_excitation": 0.012, "click_s": 0.001, "click_pa": 2e-4 },
+	"flame": {
+		"roar": { "efficiency": 5e-10, "at_w": 950.6, "premix": 0.4, "air_power": 1.5, "m_s": 18, "q": 0.8, "below": 0.5 },
+		"flicker_depth": 0.45,
+		"hiss": { "pa": 0.0008, "at_mol_s": 1.2e-3, "hz": 3000, "q": 0.5 },
+		"barrel_q": 3,
+		"pop": { "pa": 0.15, "hz": 70, "s": 0.012, "crack_s": 0.002, "strike_back": 0.7, "blow_out": 0.3, "match_pa": 0.004, "match_s": 0.25 }
+	},
+	"strike": { "set_down_pa_s": 2.05e-3, "set_down_g": 100, "tilt_rad": 0.1, "modes_as": { "kind": "beaker", "ml": 250, "n": 2 }, "burst_pa_s": 8e-3, "crack": { "click_pa": 0.05, "click_s": 5e-4, "ticks": 4, "tick": 0.3 }, "contact_s": { "wood": 5e-4, "metal": 2e-4, "glass": 5e-5, "soft": 2e-3 } },
+	"boil": {
+		"spread": 1.6,
+		"collapse_subcooling_k": 40,
+		"burble": { "efficiency": 2.5e-5, "hz": 800 },
+		"cloud": { "q": 4, "gain": 6 }
+	}
 }
