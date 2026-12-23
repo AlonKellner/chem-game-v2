@@ -5,6 +5,7 @@
 
 #include <doctest/doctest.h>
 
+#include "reach.hpp"
 using namespace lab::plan;
 
 TEST_CASE("planner: copper sulfate crystals worked back to malachite, by the oxide or directly, with the yields expected (Stage 60)") {
@@ -58,7 +59,7 @@ TEST_CASE("planner screen: a target typed, its route chosen step by step, worked
 	p.click("notebook:plan:add"); // the sulfate in solution: from the oxide, or from malachite directly
 	CHECK(p.drawn("step 2 makes CuSO4"));
 	float x = 0, y = 0;
-	REQUIRE(p.ui->locate("notebook:plan:next:1", x, y));
+	REQUIRE(reach::locate(*p.ui, "notebook:plan:next:1", x, y));
 	// to the oxide's route, and a third step: the oxide from malachite
 	for (int k = 0; k < 4 && !p.drawn("CuO(s) + H2SO4(aq)"); ++k) {
 		p.click("notebook:plan:next:1");

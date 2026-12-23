@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "A volatile liquid's molar mass by Dumas's method (GAME_SPEC §13.7, Stage 108; docs/CURRICULUM.md, experiment 29): a dry 250 mL conical flask weighed with a stopper that has a capillary through it (1 mm across, 30 mm long: its vapour pushes the air out through it, and air hardly diffuses back in), a little of an unknown (acetone or cyclohexane, drawn by the seed) in it, stood in a boiling water bath of 750 mL in a 1000 mL beaker (Stage 633: 800 mL, with the flask in it, stood 1.5 mm under the brim, and ran over it a drop at a time as it warmed), most of it under the water until the liquid has gone, its vapour filling the flask at the bath's temperature and the room's pressure, driving the air out; taken out, cooled, its vapour condensed, weighed again. M = m R T / (P V): acetone 58.08 g/mol (about 0.5 g at 100 C), cyclohexane 84.16 (about 0.7 g).",
+	"note": "A volatile liquid's molar mass by Dumas's method (GAME_SPEC §13.7, Stage 108; docs/CURRICULUM.md, experiment 29): a dry 250 mL conical flask weighed with a stopper that has a capillary through it (1 mm across, 30 mm long: its vapour pushes the air out through it, and air hardly diffuses back in), a little of an unknown (acetone or cyclohexane, drawn by the seed) in it, stood in a boiling water bath of 1300 mL in a 2000 mL beaker, filled from the hot tap at 60 C (a building's hot water stored at 60 C, at least 50 C at a tap within a minute: HSE L8) (Stage 633: 800 mL in a 1000 mL beaker, with the flask in it, stood 1.5 mm under the brim, and ran over it a drop at a time as it warmed; 750 mL then; Stage 768: 750 mL boiling at half a valve swelled 12% by its vapour and boiled over: the bath the same height over the flask in a wider beaker, 5 cm under its brim), most of it under the water until the liquid has gone, its vapour filling the flask at the bath's temperature and the room's pressure, driving the air out; taken out, cooled, its vapour condensed, weighed again. M = m R T / (P V): acetone 58.08 g/mol (about 0.5 g at 100 C), cyclohexane 84.16 (about 0.7 g).",
 	"seed": 108,
 	"grid": [56, 30],
 	"room": {
@@ -12,14 +12,15 @@
 			"id": "bath",
 			"kind": "vessel",
 			"glassware": "beaker",
-			"volume_ml": 1000,
+			"volume_ml": 2000,
 			"wall": "glass",
-			"wall_g": 350,
+			"wall_g": 550,
 			"at": [22, 22],
-			"label": "a water bath, 750 mL",
+			"label": "a water bath, 1300 mL",
+			"celsius": 60,
 			"contents": {
 				"water": {
-					"g": 750
+					"g": 1300
 				}
 			}
 		},

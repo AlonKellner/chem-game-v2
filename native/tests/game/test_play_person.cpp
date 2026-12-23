@@ -6,6 +6,7 @@
 
 #include "part.hpp"
 #include "scene_file.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
@@ -236,8 +237,8 @@ TEST_CASE("play: \"busiest\" names the vessel on the bench there is the most to 
 	REQUIRE_MESSAGE(lab::Play::read(text, play, why), why);
 	const std::map<std::string, int> marks = played(play, *other, 60 * 120);
 	float x = 0.0f, y = 0.0f, mx = 0.0f, my = 0.0f;
-	REQUIRE(other->locate("view:middle", mx, my));
-	REQUIRE(other->locate(lab::busiest(*other, "@0.5,0.6"), x, y));
+	REQUIRE(reach::locate(*other, "view:middle", mx, my));
+	REQUIRE(reach::locate(*other, lab::busiest(*other, "@0.5,0.6"), x, y));
 	CHECK(std::abs(x - mx) < 40.0f); // (six times closer, and in the middle of the view)
 	CHECK(std::abs(y - my) < 120.0f);
 	INFO(said(marks));
