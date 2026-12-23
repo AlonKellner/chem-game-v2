@@ -45,64 +45,66 @@
 			},
 			"parts": [
 				{
-					"all_steps": 6164,
-					"most_steps": 233,
-					"samples": 96,
-					"work_all": 92269063772,
+					"all_steps": 6826,
+					"most_steps": 234,
+					"samples": 107,
+					"work_all": 131429212864,
 					"work_most": 3911292653,
 					"x100": {
-						"all_steps": 1704,
-						"most_steps": 215,
-						"samples": 96,
-						"work_all": 23787122452,
+						"all_steps": 1878,
+						"most_steps": 216,
+						"samples": 107,
+						"work_all": 33371150989,
 						"work_most": 3369232828
 					},
-					"points": "25d2ff0cd95d09c4b6c918ae81804d40e274"
+					"points": "04dd5284f2ce3dcfbc7ac529145d4479e053",
+					"work_why": "Stage 924: the floors take the flame (the user, inbox request 653)"
 				},
 				{
-					"all_steps": 4080,
+					"all_steps": 4200,
 					"most_steps": 60,
-					"samples": 68,
+					"samples": 70,
 					"work_all": 68519141470,
 					"work_most": 1211361596,
 					"x100": {
-						"all_steps": 736,
-						"most_steps": 16,
-						"samples": 68,
+						"all_steps": 666,
+						"most_steps": 15,
+						"samples": 70,
 						"work_all": 12388433321,
 						"work_most": 271119767
 					},
-					"points": "25d2ff0cd95d09c4b6c918ae81804d40e274"
+					"points": "04dd5284f2ce3dcfbc7ac529145d4479e053"
 				},
 				{
-					"all_steps": 3840,
+					"all_steps": 3240,
 					"most_steps": 60,
-					"samples": 64,
-					"work_all": 62077337748,
+					"samples": 54,
+					"work_all": 60120289881,
 					"work_most": 986914795,
 					"x100": {
-						"all_steps": 634,
-						"most_steps": 10,
-						"samples": 64,
+						"all_steps": 555,
+						"most_steps": 11,
+						"samples": 54,
 						"work_all": 10172539767,
 						"work_most": 179380891
 					},
-					"points": "25d2ff0cd95d09c4b6c918ae81804d40e274"
+					"points": "04dd5284f2ce3dcfbc7ac529145d4479e053"
 				},
 				{
-					"all_steps": 5781,
-					"most_steps": 159,
-					"samples": 91,
-					"work_all": 127266986319,
-					"work_most": 4293472796,
+					"all_steps": 5434,
+					"most_steps": 279,
+					"samples": 79,
+					"work_all": 125852949313,
+					"work_most": 7824024653,
 					"x100": {
-						"all_steps": 1371,
-						"most_steps": 155,
-						"samples": 91,
+						"all_steps": 1639,
+						"most_steps": 279,
+						"samples": 79,
 						"work_all": 33092403178,
-						"work_most": 4185251895
+						"work_most": 7822248318
 					},
-					"points": "25d2ff0cd95d09c4b6c918ae81804d40e274"
+					"points": "04dd5284f2ce3dcfbc7ac529145d4479e053",
+					"work_why": "Stage 924: the floors take the flame (the user, inbox request 653)"
 				}
 			]
 		},
@@ -747,17 +749,17 @@
 			"all_steps": 189,
 			"most_steps": 63,
 			"samples": 3,
-			"worst": 390.6,
+			"worst": 508.4,
+			"work_all": 589344844,
+			"work_most": 214962671,
 			"x100": {
-				"all_steps": 83,
-				"most_steps": 34,
+				"all_steps": 94,
+				"most_steps": 39,
 				"samples": 3,
-				"worst": 602.0,
+				"worst": 820.2,
 				"work_all": 256674231,
 				"work_most": 109904625
-			},
-			"work_all": 589344844,
-			"work_most": 214962671
+			}
 		},
 		"mixtures": {
 			"all_steps": 1122,
@@ -795,26 +797,18 @@
 			"all_steps": 369,
 			"most_steps": 63,
 			"samples": 6,
-			"worst": 457.8,
+			"worst": 584.5,
+			"work_all": 958625839,
+			"work_most": 207454496,
 			"x100": {
-				"all_steps": 83,
-				"most_steps": 19,
+				"all_steps": 102,
+				"most_steps": 36,
 				"samples": 6,
-				"worst": 1205.0,
-				"work_all": 147632321,
-				"work_most": 33296178
+				"worst": 1078.1,
+				"work_all": 255753819,
+				"work_most": 107368240
 			},
-			"work_all": 753603533,
-			"work_most": 134304328,
-			"owed": {
-				"why": "since Stage 591; Wall owes the fix",
-				"work_all": 1221778311,
-				"work_most": 353414961,
-				"x100": {
-					"work_all": 210029335,
-					"work_most": 54141532
-				}
-			}
+			"work_why": "Stage 924: the floors take the flame (the user, inbox request 653)"
 		},
 		"neutralisation": {
 			"all_steps": 441,
@@ -1062,49 +1056,51 @@
 			},
 			"parts": [
 				{
-					"all_steps": 2454,
+					"all_steps": 3075,
 					"most_steps": 107,
-					"samples": 37,
-					"work_all": 24332474564,
+					"samples": 47,
+					"work_all": 32125777541,
 					"work_most": 969157781,
 					"x100": {
-						"all_steps": 664,
+						"all_steps": 784,
 						"most_steps": 84,
-						"samples": 37,
-						"work_all": 5555092975,
+						"samples": 47,
+						"work_all": 6976433407,
 						"work_most": 651931618
 					},
-					"points": "2212b3ef3f127bf5ba6886f1"
+					"points": "c87efb5e0bd5f6a8059ceed5",
+					"work_why": "Stage 924: the floors take the flame (the user, inbox request 653)"
 				},
 				{
-					"all_steps": 2111,
+					"all_steps": 2486,
 					"most_steps": 63,
-					"samples": 34,
+					"samples": 40,
 					"work_all": 19680749246,
 					"work_most": 609266043,
 					"x100": {
-						"all_steps": 418,
-						"most_steps": 20,
-						"samples": 34,
-						"work_all": 3369229334,
-						"work_most": 157846107
+						"all_steps": 512,
+						"most_steps": 18,
+						"samples": 40,
+						"work_all": 4278462174,
+						"work_most": 152892161
 					},
-					"points": "2212b3ef3f127bf5ba6886f1"
+					"points": "c87efb5e0bd5f6a8059ceed5",
+					"work_why": "Stage 924: the floors take the flame (the user, inbox request 653)"
 				},
 				{
-					"all_steps": 2546,
+					"all_steps": 2109,
 					"most_steps": 63,
-					"samples": 41,
-					"work_all": 24315960840,
+					"samples": 34,
+					"work_all": 22626769240,
 					"work_most": 693351295,
 					"x100": {
-						"all_steps": 559,
-						"most_steps": 33,
-						"samples": 41,
+						"all_steps": 528,
+						"most_steps": 38,
+						"samples": 34,
 						"work_all": 4529858498,
 						"work_most": 260103115
 					},
-					"points": "2212b3ef3f127bf5ba6886f1"
+					"points": "c87efb5e0bd5f6a8059ceed5"
 				}
 			]
 		},
