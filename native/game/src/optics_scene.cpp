@@ -19,6 +19,8 @@
 
 #include <optional>
 #include <algorithm>
+#include <cstdio>
+#include <cstdlib>
 #include <atomic>
 #include <array>
 #include <cstdlib>
@@ -4523,6 +4525,17 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			if (high >= low) {
 				zone_lo[static_cast<size_t>(b)] = std::min(std::max(origin - high / std::max(cm, 1.0e-12) - 0.02, -1.0e30), rows_lo);
 				zone_hi[static_cast<size_t>(b)] = std::max(std::min(origin - low / std::max(cm, 1.0e-12) + 0.02, 1.0e30), rows_hi);
+			}
+			if (std::getenv("PROBE_ZONE") != nullptr) { // PROBE
+				std::fprintf(stderr, "ZONE body %d rect %g,%g,%g,%g low %.6g high %.6g origin %.6g cm %.6g rows %.6g..%.6g form %.6g->%.6g | was", b, static_cast<double>(t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + RECT) * 4]), static_cast<double>(t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + RECT) * 4 + 1]), static_cast<double>(t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + RECT) * 4 + 2]), static_cast<double>(t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + RECT) * 4 + 3]), low, high, origin, cm, zone_lo[static_cast<size_t>(b)], zone_hi[static_cast<size_t>(b)], form_was, form_now);
+				for (int k = 14; k <= 27; ++k) {
+					std::fprintf(stderr, " %.6g", was[k]);
+				}
+				std::fprintf(stderr, " | now");
+				for (int k = 14; k <= 27; ++k) {
+					std::fprintf(stderr, " %.6g", lie[k]);
+				}
+				std::fprintf(stderr, "\n");
 			}
 		}
 		std::vector<uint64_t> looks(static_cast<size_t>(count), 0);
