@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 803; standard addition against a matrix)
-
-- `docs/TDD_803_STANDARD_ADDITION.md`. A first-year experiment (R-Y1-2): a new experiment, no kernel or lab change.
-- **`standard_addition`**: iron(III) in a salty sample by its thiocyanate complex; plain standards read it 31 % low,
-  standard addition in the sample itself within 2 %: the matrix's ionic strength, from the engine's own activities.
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -27,6 +21,12 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.893.1 (2026-12-22, Stage 803; standard addition against a matrix)
+
+- `docs/TDD_803_STANDARD_ADDITION.md`. A first-year experiment (R-Y1-2): a new experiment, no kernel or lab change.
+- **`standard_addition`**: iron(III) in a salty sample by its thiocyanate complex; plain standards read it 31 % low,
+  standard addition in the sample itself within 2 %: the matrix's ionic strength, from the engine's own activities.
 
 ## 0.893.0 (2026-12-23, Stage 893; Windows and the web built on a schedule of their own)
 
