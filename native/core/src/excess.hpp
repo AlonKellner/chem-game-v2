@@ -162,12 +162,13 @@ public:
 };
 
 // every model, in the order they are asked: Pitzer's electrolytes, NRTL, Born's mixed solvents, Redlich and Kister's
-// volumes
+// volumes, a neutral solute's own terms (Stage 850)
 std::span<const Model *const> models();
 const Model &pitzer();
 const Model &nrtl();
 const Model &born();
 const Model &redlich_kister();
+const Model &neutral(); // (Stage 850)
 
 // the excess at 25 °C and its layers, once the mixture's amounts are known: what its heat is
 void first(const SpeciesTable &table, Mix &mix, const Subset *subset = nullptr);
