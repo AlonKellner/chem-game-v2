@@ -376,13 +376,13 @@
 		{
 			"part": "Pipetting",
 			"title": "25.00 mL of filtrate A",
-			"text": "Click 1x on the clock. Pick up the pipette and click filtrate A: it draws to its mark. Then click flask A: it stands in the flask and drains.",
-			"why": "A pipette delivers its 25.00 mL within 0.03 mL: the volume every result is divided by.",
+			"text": "Click 1x on the clock. Pick up pipette A and click filtrate A: it draws to its mark. Then click flask A: it stands in the flask and drains.",
+			"why": "A pipette delivers its 25.00 mL within 0.03 mL: the volume every result is divided by. A pipette for each solution carries nothing from one into the next.",
 			"checks": [
 				{
-					"text": "the pipette on flask A",
+					"text": "pipette A on flask A",
 					"when": {
-						"item": "pipette",
+						"item": "pipette_a",
 						"on": "flask_a"
 					}
 				}
@@ -393,13 +393,13 @@
 				},
 				{
 					"drag": [
-						"item:pipette",
+						"item:pipette_a",
 						"item:filtrate_a"
 					]
 				},
 				{
 					"drag": [
-						"item:pipette",
+						"item:pipette_a",
 						"item:flask_a"
 					]
 				}
@@ -407,14 +407,14 @@
 		},
 		{
 			"title": "Until it is empty",
-			"text": "Watch the pipette drain.",
+			"text": "Watch pipette A drain.",
 			"checks": [
 				{
-					"text": "the pipette empty",
+					"text": "pipette A empty",
 					"wait": true,
 					"when": {
 						"quantity": {
-							"item": "pipette",
+							"item": "pipette_a",
 							"what": "condensed_ml"
 						},
 						"compare": "below",
@@ -426,12 +426,12 @@
 		},
 		{
 			"title": "25.00 mL of filtrate B",
-			"text": "Pick up the pipette and click filtrate B: it draws to its mark. Then click flask B: it stands in the flask and drains.",
+			"text": "Pick up pipette B and click filtrate B: it draws to its mark. Then click flask B: it stands in the flask and drains.",
 			"checks": [
 				{
-					"text": "the pipette on flask B",
+					"text": "pipette B on flask B",
 					"when": {
-						"item": "pipette",
+						"item": "pipette_b",
 						"on": "flask_b"
 					}
 				}
@@ -439,13 +439,13 @@
 			"play": [
 				{
 					"drag": [
-						"item:pipette",
+						"item:pipette_b",
 						"item:filtrate_b"
 					]
 				},
 				{
 					"drag": [
-						"item:pipette",
+						"item:pipette_b",
 						"item:flask_b"
 					]
 				}
@@ -453,14 +453,14 @@
 		},
 		{
 			"title": "Until it is empty",
-			"text": "Watch the pipette drain.",
+			"text": "Watch pipette B drain.",
 			"checks": [
 				{
-					"text": "the pipette empty",
+					"text": "pipette B empty",
 					"wait": true,
 					"when": {
 						"quantity": {
-							"item": "pipette",
+							"item": "pipette_b",
 							"what": "condensed_ml"
 						},
 						"compare": "below",
@@ -472,12 +472,12 @@
 		},
 		{
 			"title": "25.00 mL of filtrate C",
-			"text": "Pick up the pipette and click filtrate C: it draws to its mark. Then click flask C: it stands in the flask and drains.",
+			"text": "Pick up pipette C and click filtrate C: it draws to its mark. Then click flask C: it stands in the flask and drains.",
 			"checks": [
 				{
-					"text": "the pipette on flask C",
+					"text": "pipette C on flask C",
 					"when": {
-						"item": "pipette",
+						"item": "pipette_c",
 						"on": "flask_c"
 					}
 				}
@@ -485,13 +485,13 @@
 			"play": [
 				{
 					"drag": [
-						"item:pipette",
+						"item:pipette_c",
 						"item:filtrate_c"
 					]
 				},
 				{
 					"drag": [
-						"item:pipette",
+						"item:pipette_c",
 						"item:flask_c"
 					]
 				}
@@ -499,14 +499,14 @@
 		},
 		{
 			"title": "Until it is empty",
-			"text": "Watch the pipette drain.",
+			"text": "Watch pipette C drain.",
 			"checks": [
 				{
-					"text": "the pipette empty",
+					"text": "pipette C empty",
 					"wait": true,
 					"when": {
 						"quantity": {
-							"item": "pipette",
+							"item": "pipette_c",
 							"what": "condensed_ml"
 						},
 						"compare": "below",
@@ -517,14 +517,32 @@
 			"play": null
 		},
 		{
-			"title": "The pipette away",
-			"text": "Pick up the pipette and click a free square.",
+			"title": "The pipettes away",
+			"text": "Pick up each pipette and click a free square.",
 			"checks": [
 				{
-					"text": "the pipette off flask C",
+					"text": "pipette A off flask A",
 					"when": {
 						"not": {
-							"item": "pipette",
+							"item": "pipette_a",
+							"on": "flask_a"
+						}
+					}
+				},
+				{
+					"text": "pipette B off flask B",
+					"when": {
+						"not": {
+							"item": "pipette_b",
+							"on": "flask_b"
+						}
+					}
+				},
+				{
+					"text": "pipette C off flask C",
+					"when": {
+						"not": {
+							"item": "pipette_c",
 							"on": "flask_c"
 						}
 					}
@@ -533,8 +551,20 @@
 			"play": [
 				{
 					"drag": [
-						"item:pipette",
+						"item:pipette_a",
 						"square:49,15"
+					]
+				},
+				{
+					"drag": [
+						"item:pipette_b",
+						"square:52,15"
+					]
+				},
+				{
+					"drag": [
+						"item:pipette_c",
+						"square:5,15"
 					]
 				}
 			]

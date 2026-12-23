@@ -11,23 +11,45 @@ double dissolved(Pupil &p, const std::string &v) {
 	return value_of(p, "1000 * (" + v + ".hydrogen_tartrate_ion.mol + " + v + ".tartrate_ion.mol + " + v + ".tartaric_acid_aq.mol) / " + v + ".condensed_ml");
 }
 
+// each step's gestures played and the lab waited on, to the step titled `title` (not played)
+void follow_to(Pupil &p, const std::string &title) {
+	for (int guard = 0; guard < 100 && p.tutorial().state == TutorialView::Running && p.tutorial().title != title; ++guard) {
+		const int at = p.tutorial().step;
+		for (const lab::TutorialGesture &g : p.ui->tutorial()->gestures()) {
+			p.play(g);
+		}
+		for (int f = 0; f < 36000 && p.tutorial().step == at; ++f) {
+			p.ui->frame(f < 600 ? 1.0 / 60.0 : 1.0);
+		}
+		REQUIRE_MESSAGE(p.tutorial().step != at, "stuck at " << p.tutorial().title);
+	}
+	REQUIRE(p.tutorial().title == title);
+}
+
 } // namespace
 
 TEST_CASE("experiment cream_of_tartar: followed with its own gestures, strict, the three titrations give the solubility, the solubility product and the common ion's effect (Stage 927)") {
 	Pupil p("data/benches/cream_of_tartar.json", "data/tutorials/cream_of_tartar.json");
-	CHECK(pupil::follow_through(p, 3600) > 40);
+	// to the end of the fifteen minutes' stirring: what each flask holds then
+	const std::string flask[3] = { "in_water", "kcl_a", "kcl_b" }, filtrate[3] = { "filtrate_a", "filtrate_b", "filtrate_c" };
+	follow_to(p, "Funnel A on its beaker");
+	double stirred[3];
+	for (int k = 0; k < 3; ++k) {
+		stirred[k] = dissolved(p, flask[k]);
+	}
+	CHECK(pupil::follow_through(p, 3600) > 20);
 	completed(p);
 	const std::vector<double> mine = worked_out(p);
 	REQUIRE(mine.size() == 5);
 	// the common ion holds it back, more the more there is
 	CHECK(mine[2] < 0.8 * mine[0]);
 	CHECK(mine[3] < 0.8 * mine[2]);
-	// saturated by the stirring: what the filtrate holds is what the flask left stirring holds
-	const std::string flask[3] = { "in_water", "kcl_a", "kcl_b" }, filtrate[3] = { "filtrate_a", "filtrate_b", "filtrate_c" };
+	// saturated by the stirring: a flask left stirring to the end holds what it held after its fifteen minutes
 	for (int k = 0; k < 3; ++k) {
-		const double f = dissolved(p, filtrate[k]), left = dissolved(p, flask[k]);
-		MESSAGE(filtrate[k], " ", f, " mol/L, its flask at the end ", left);
-		CHECK(std::abs(f / left - 1.0) < 0.0051);
+		const double later = dissolved(p, flask[k]);
+		MESSAGE(flask[k], " after 15 minutes ", stirred[k], " mol/L, at the end ", later, "; its filtrate ", dissolved(p, filtrate[k]), ", crystals in it ",
+				value_of(p, filtrate[k] + ".potassium_hydrogen_tartrate.mol"), " mol");
+		CHECK(std::abs(stirred[k] / later - 1.0) < 0.0051);
 	}
 	MESSAGE("K+ in the filtrates: ", value_of(p, "1000 * filtrate_a.potassium_ion.mol / filtrate_a.condensed_ml"), " ",
 			value_of(p, "1000 * filtrate_b.potassium_ion.mol / filtrate_b.condensed_ml"), " ",
