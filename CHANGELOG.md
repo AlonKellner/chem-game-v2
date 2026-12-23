@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 941; a flame as one body at the old redraw cost)
+
+- `docs/TDD_941_A_FLAME_AT_ITS_OLD_COST.md` (the follow-up of Stage 648, question 438). Stage 648's flame as one body
+  cost a full redraw some 1.4 ms more (by the compiler's layout, not more work): the field's channel picked by a dot
+  again, the flame's parts read in one loop the compiler does not write out, the tracer's cover-only reads reading no
+  parts, the rows read in their old order. The full redraw back at parity on the play (15.85 ms against main's 15.99,
+  648's 17.42); the same picture to the bit; the shader's and the passes' budgets lower.
+
 ## Unreleased (2026-12-21, Stage 648; what a flame meets on the bench)
 
 - `docs/TDD_648_WHAT_A_FLAME_MEETS.md` (T-BURN-11b, Stage 616b; GAME_SPEC §12.5 "What a flame meets"; R-BURN-1).
