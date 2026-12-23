@@ -27,6 +27,12 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.852.0 (2026-12-22, Stage 852; a branch's gate asked once a tip, across conductors)
+
+- `docs/TDD_852_ASKED_ONCE.md`. Tooling only: no behaviour of the lab and no record moves.
+- The tips whose own gate was asked are kept on disk. A new conductor does not ask again within OWN_GATE_WAIT_S, which
+  had cancelled the waiting run each time (stage-703: 13 asks on one tip).
+
 ## 0.851.0 (2026-12-22, Stage 851; owed entries kept from land's refresh)
 
 - `docs/TDD_851_OWED_KEPT.md`. Tooling only: no behaviour of the lab and no record moves.

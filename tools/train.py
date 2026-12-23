@@ -531,11 +531,43 @@ def capped_ask(b, tip, gate=None, ask=None, now=None):
     return (ask or ask_gate)(b, tip)
 
 
-def ask_gate(b, tip, api=None, ask=None, now=None):
-    """(Stage 477) TIP's own gate asked on B (stage.yml dispatched; once a tip, not waited for): whether it was."""
+def asked_path():
+    return os.path.join(L.cache_dir(), "train.gates_asked.json")
+
+
+def asked_on_disk(path=None, now=None):
+    """(Stage 852) The tips whose gate any conductor asked within OWN_GATE_WAIT_S: {tip: when}."""
+    now = time.time() if now is None else now
+    try:
+        got = json.load(open(path or asked_path()))
+    except (OSError, ValueError):
+        return {}
+    return {t: at for t, at in got.items() if isinstance(at, (int, float)) and now - at < OWN_GATE_WAIT_S}
+
+
+def asked_kept(tip, now, path=None):
+    path = path or asked_path()
+    got = asked_on_disk(path, now)
+    got[tip] = now
+    tmp = f"{path}.{os.getpid()}"
+    with open(tmp, "w") as f:
+        json.dump(got, f)
+    os.replace(tmp, path)
+
+
+def ask_gate(b, tip, api=None, ask=None, now=None, path=None):
+    """(Stage 477) TIP's own gate asked on B (stage.yml dispatched; once a tip, not waited for): whether it was.
+    (Stage 852, docs/TDD_852_ASKED_ONCE.md; Watch, 2026-12-22 23:55) once a tip across conductors too: OWN_GATE_ASKED
+    lived in memory alone, and each new conductor asked stage-703's gate on 740662c15 again (13 times from 21:05), each
+    dispatch cancelling the run waiting before it, so its gate never finished. Asked tips are kept on disk."""
     now = time.time() if now is None else now
     if LAND_OWN_GATE == "0" or DRY or tip in OWN_GATE_ASKED:
         return tip in OWN_GATE_ASKED
+    if ask is None or path:
+        at = asked_on_disk(path, now).get(tip)
+        if at is not None:  # (Stage 852) another conductor, or this one before its re-exec, asked it
+            OWN_GATE_ASKED[tip] = at
+            return True
     try:
         import commit_gate
         ask = ask or commit_gate.ask
@@ -547,6 +579,11 @@ def ask_gate(b, tip, api=None, ask=None, now=None):
     if got[0] is None:
         return False
     OWN_GATE_ASKED[tip] = now
+    if ask is None or path:
+        try:
+            asked_kept(tip, now, path)
+        except OSError as e:
+            log(f"{b}: its asked gate not kept ({e})")
     OWN_GATE.pop(tip, None)
     return True
 
@@ -4239,6 +4276,7 @@ def self_tests():
     self_test_807()
     self_test_811()
     self_test_845()
+    self_test_852()
     self_test_814()
     self_test_835()
     self_test_841()
@@ -4811,6 +4849,29 @@ def self_test_845():
     assert gateless_tier([a, dict(a, branch="stage-c")], "M", lambda e: files[e["tip"]]), "tooling alone"
     assert not gateless_tier([a, b], "M", lambda e: files[e["tip"]]), "a game branch beside: its own gate"
     assert not gateless_tier([a, b], "M", lambda e: (_ for _ in ()).throw(ValueError())), "not read: no"
+
+
+def self_test_852():
+    """(Stage 852) A tip's gate asked once across conductors: the second asks nothing."""
+    import tempfile
+    saved = dict(OWN_GATE_ASKED), globals()["LAND_OWN_GATE"], globals()["DRY"]
+    globals().update(LAND_OWN_GATE="1", DRY=False)
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            path, asked = os.path.join(d, "asked.json"), []
+            fake = lambda api, b, tip, wait=False: (asked.append(tip), ("asked", None, None, "asked"))[1]
+            OWN_GATE_ASKED.clear()
+            assert ask_gate("stage-1", "t1", api=object(), ask=fake, now=1000.0, path=path) and asked == ["t1"]
+            OWN_GATE_ASKED.clear()  # (a new conductor)
+            assert ask_gate("stage-1", "t1", api=object(), ask=fake, now=1060.0, path=path) and asked == ["t1"], asked
+            assert OWN_GATE_ASKED["t1"] == 1000.0
+            OWN_GATE_ASKED.clear()  # (past OWN_GATE_WAIT_S: asked again)
+            assert ask_gate("stage-1", "t1", api=object(), ask=fake, now=1000.0 + OWN_GATE_WAIT_S + 1, path=path)
+            assert asked == ["t1", "t1"], asked
+    finally:
+        OWN_GATE_ASKED.clear()
+        OWN_GATE_ASKED.update(saved[0])
+        globals().update(LAND_OWN_GATE=saved[1], DRY=saved[2])
 
 
 def self_test_814():
