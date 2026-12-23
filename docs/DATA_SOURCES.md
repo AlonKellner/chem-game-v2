@@ -5510,6 +5510,9 @@ tried once against von Ende's points outside the tables, and dropped with its sc
 
 Confidence: high for silver iodate, good for lead chloride to 100 °C and in dilute chloride, **wrong** in strong acid, medium for cream of tartar.
 
+(Stage 880) Each salt's `tested` is where the tests above hold it, and the lab warns past it: lead chloride 0 to 80 °C and up to
+0.5 mol/kg of hydrogen ion, silver iodate 10 to 45 °C, cream of tartar 0 to 50 °C.
+
 ## Potassium nitrate's heat and entropy of solution (Stage 673)
 
 What the experiment `entropy` is held beside (its report's ideals; no input of the model's).
