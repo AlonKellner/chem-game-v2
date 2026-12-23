@@ -32,9 +32,9 @@ Mockup and 679 side by side: `~/Library/Caches/chem-game-v2/wip/screen/m779/diff
 | 1 | The draw list's cards and bold or turned text. A Rect's `width` from 2 up is its corners' radius and `count` its soft shadow. A Text's `width` is its style. Same ABI; the Godot host draws them by `StyleBoxFlat` and a `FontVariation` | written |
 | 2 | Rounded buttons; the booknotes as narrow upright tabs; Supplies, Storage and the details as dark floating cards | written |
 | 3 | No bar: the wall above the room. The clock's pill (running or paused, the time, the speed) is a booknote: its menu, a card in a sixth space (`Drawer::Menu`, `MENU_CARD`), holds the experiments, pause, reset, the notebook, the speed, check every step, lights, debug and notices. The goals' pill shows each game goal ticked once met | written |
-| 4 | Supplies' tiles | |
-| 5 | The focus card and the burner's knob card | |
-| 6 | The bench at the screen's foot | |
+| 4 | Supplies' tiles: a light card, a vessel a tube in its contents' colour as the optics give it, painted by the screen (no body in the pass, no picture waited for); a part its picture | written |
+| 5 | The focus card and the burner's knob card | written |
+| 6 | The bench at the screen's foot: the first view lowered until the bench's front meets the screen's foot; the floor's plate to the room's foot | written |
 
 ## 4. Tests moved
 
@@ -45,7 +45,7 @@ Mockup and 679 side by side: `~/Library/Caches/chem-game-v2/wip/screen/m779/diff
 | `kept:` O12 through the play, pouring and stirring, carried, infrared (Stages 33, 518; `test_kept.cpp` `pin_supplies`) | Supplies pinned open from the play's start (Stage 679) | The room from 1x zoomed 2x about square 25,27, where the play puts the flask (it begins in the cabinet), as the play begins | As the `work:` row (inbox q507 A). Limits unchanged |
 | `kept walls:` O35 (Stage 201; `settled_scene`) | The cost play at `settled`, Supplies pinned open | The same, Supplies shut, 2x about the flask | As the `work:` row |
 | `ui:` everything that takes space is a body (Stage 22); `wall pixels:` parts side by side (Stage 26) | 18 + 1 vessels, 18 prints, the condenser's outlet a bar, all in the cabinet | 1 vessel (the flask), 1 print, no outlet | The cabinet's vessels are tiles (q335 b). The count is what the scene now holds |
-| `pictures:` a supply's picture leaves the screen's scene as it was (Stage 253) | The flask's picture made, the supply beaker drawn live beside it | The burner's picture made, the supply stopper drawn live beside it | A supply vessel is never in the screen's scene now, so neither its picture nor its body tells anything. Parts are as before |
+| `pictures:` a supply's picture leaves the screen's scene as it was (Stage 253) | The flask's picture made, the supply beaker drawn live beside it | The supply burner's picture made (its bodies gone from the scene), the beaker on the bench beside it | A supply vessel is never in the screen's scene now, so neither its picture nor its body tells anything. Parts are as before |
 | `capi_c_smoke` (Stage 13) | The timer and the alarm dragged to squares 0 and 3 of a 4 by 1 bench; pause pressed on the bar | Squares 2 and 3 (0 is under the Supplies card as a hand reveals the timer); pause revealed in the clock's menu | The card is 512 px wide; the bar is gone |
 | `booknotes:` "a supply's glass in an open Supplies is seen through as the cabinet's wall" (Stage 679) | The cabinet's glass drawn by the pass | Replaced by "a supply vessel in an open Supplies is a painted tile, no body in the optics' scene" | q335 b replaced what it tested (q507) |
 | `booknotes:` the tiles' colours | `capture_pictures()` first | No pictures made: a vessel's tile needs none | A tile no longer waits for a picture |

@@ -773,26 +773,28 @@ TEST_CASE("pictures: a supply's picture leaves the screen's scene as it was: the
 	// (a picture's scene was composed into the screen's own: the next one, told from the picture's, had every body new,
 	// so the pass traced every kept beam again, and what changed between the two was lost)
 	static const char *const TWO = R"({"format": "chem-bench/2", "room": {"celsius": 20, "air_mol": 1000}, "items": [
-	{"id": "beaker", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "contents": {"water": {"g": 100}}},
-	{"id": "stopper", "kind": "stopper", "wall": "latex", "wall_g": 8, "hold_n": 30, "loss": 0.1},
+	{"id": "beaker", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [12, 7], "contents": {"water": {"g": 100}}},
 	{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})";
-	// (Stage 779, the mockup: a supply vessel is a tile the screen paints, never a body of the screen's scene: the burner's
-	// picture made, the stopper, a supply drawn live until its own is, what the picture's scene must leave as it was)
+	// (Stage 779, the mockup: a supply vessel is a tile the screen paints, never a body of the screen's scene: the supply
+	// burner's picture made, its bodies gone from the scene, the beaker on the bench is what must be told as it was)
 	namespace L = lab::optics_layout;
 	std::string why;
 	auto ui = lab::Ui::open(TWO, why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 	ui->frame(1.0 / 60.0);
-	REQUIRE(lab::optics_body(ui->optics(), "supply:stopper") >= 0);
-	REQUIRE(lab::optics_body(ui->optics(), "supply:burner") >= 0);
+	const int beaker = lab::optics_body(ui->optics(), "beaker");
+	REQUIRE(beaker >= 0);
+	const int bodies = static_cast<int>(ui->optics().table[0]);
 	const auto content = [&](const lab::OpticsScene &scene, int b, int k) { return scene.lies[static_cast<size_t>(b) * L::SHAPE_BLOCK * 4 + static_cast<size_t>(k)]; };
+	REQUIRE(content(ui->optics(), beaker, 2) > 0.5); // (what lies in it is given: its content tag is its)
 	REQUIRE(ui->capture_picture("burner"));
 	ui->frame(1.0 / 60.0);
 	const lab::OpticsScene &after = ui->optics();
-	const int still = lab::optics_body(after, "supply:stopper");
-	REQUIRE(still >= 0); // (not captured: drawn live)
-	// (the burner now a picture, the scene is told from the screen's last: the stopper in it, as it was; from the
-	// picture's, the stopper was new to it, -1)
+	REQUIRE(static_cast<int>(after.table[0]) < bodies); // (the burner's box a picture: its bodies gone, every lie told again)
+	const int still = lab::optics_body(after, "beaker");
+	REQUIRE(still >= 0);
+	// (the burner now a picture, the scene is told from the screen's last: the beaker in it, as it was; from the
+	// picture's, the beaker was new to it, -1)
 	CHECK(content(after, still, 31) == content(after, still, 30));
 }
