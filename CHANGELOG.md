@@ -22,6 +22,12 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1009.0 (2026-12-23, Stage 1009; the target written down, and make efficiency)
+
+- `docs/TDD_1009_THE_TARGET.md`. Tooling only: no behaviour of the lab and no record moves.
+- `docs/WORKFLOW.md` opens with the target every session maximises (landings per usage week); `make efficiency` shows it
+  now (`tools/efficiency.py`, the inbox's measure).
+
 ## 0.1004.0 (2026-12-23, Stage 1004; a failed train finds its culprit without remaking every merge)
 
 - `docs/TDD_1004_CULPRIT_WITHOUT_THE_WHOLE_SEARCH.md`. Tooling only: no behaviour of the lab and no record moves.
