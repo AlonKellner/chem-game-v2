@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 936; data/times.json remade whole, and held by its seconds)
+
+- `docs/TDD_936_TIMES_BY_SECONDS.md`. No behaviour of the lab changes and no digest moves.
+- The times kept were stale since Stage 679 lengthened every person run (the median 13 %): made again, the minutes
+  shown move up by one in 34 experiments.
+- `verify --times-check` holds the seconds within a tenth, not the minutes, so the next such change asks for it.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
