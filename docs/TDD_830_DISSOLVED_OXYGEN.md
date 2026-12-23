@@ -34,16 +34,15 @@ Every vessel with water under air now holds some 8 to 9 mg/L of it, so the state
   19,925 and 19,924. It was 7.4 % for a while: a rule of this stage's, which finishes a trace dissolved in a trace of liquid to its quantum by the
   slow settling, compared the rounding with the least liquid there, so a trace of ethanol in much water set it off (365,000 of 1.2 million asked).
   It now compares with all the liquid that dissolves; no experiment's reading moved beyond its resolution by that.
-- The experiments (records made on GitHub's runners, against Stage 827's with the same main): 100, 111,809 readings shared, 88 experiments
-  with none beyond its instrument's resolution. The other twelve, each by its furthest reading. `henry` was traced: the oxygen its CO2
+- The experiments (records made on GitHub's runners, against Stage 827's with the same main): 101, 113,420 readings shared, 91 experiments
+  with none beyond its instrument's resolution. The other ten, each by its furthest reading (`siphon` and `triiodide` stood here too, by 14
+  and 3.7 times: the step's limit at fault, above; mended, both read as before). `henry` was traced: the oxygen its CO2
   syringe's water brings (0.21 mg) leaves for the gas, 0.26 % more of it, which is its 145.8 to 146.2 kPa; its 790 kPa is the first
   instant, before the plunger has moved, and it stands at 101.685 kPa both ways after. The others were not traced:
 
 | Experiment | Beyond | Furthest at | Before → after | Times its resolution |
 |---|---|---|---|---|
 | `henry` | 16 | step 1: Your guess, co2 kPa | 790.565 → 740.863 | 497.0 |
-| `siphon` | 4 | step 5: Until the tubing's end, high water l g | 39.7701 → 39.6295 | 14.1 |
-| `triiodide` | 2 | step 23: Shut it, beaker_b water l g | 48.5577 → 48.595 | 3.7 |
 | `alum` | 2 | step 19: Dry on the suction, bath water l g | 437.42 → 437.446 | 2.6 |
 | `magnesium_oxide` | 2 | step 11: The lid back, crucible celsius | 1200.04 → 1200.24 | 2.0 |
 | `syringes` | 2 | step 5: Push one, water_b water l g | 56.4999 → 56.514 | 1.4 |
@@ -54,8 +53,10 @@ Every vessel with water under air now holds some 8 to 9 mg/L of it, so the state
 | `ethanol_rises` | 4 | step 3: Ten days, tube_b kPa | 101.447 → 101.341 | 1.1 |
 | `antacid` | 2 | step 15: Shut it, and read it, flask pH | 9.07224 → 9.08252 | 1.0 |
 
-- `syringes` runs one command more: its step 2, "It hardly moved", is now noticed.
-- Steps, every experiment against Stage 827's: 1,928,409 to 1,928,692 in all. One moves by over 2 %: `capillary`, 397 to 448.
+- `syringes` runs one command more: its step 2, "It hardly moved", asks for the plunger above 49.9 mL, and the oxygen pressed into the water
+  comes out again one step after the hand lets go (101.94 kPa, then 101.69), so the step waits, where it passed at once. The pace record samples a
+  minute of each wait, so it holds six samples for five: 384 steps against 317, 78 against 62 at 100x; its most in one sample 66 against 65.
+- Steps, every experiment: 1,928,848 to 1,928,922 in all, over 1 % in two (`freezing_point` 2,484 to 2,513, `syringes` 393 to 398).
 - **The session `pressure` takes twice the steps**: 1,472 to 3,099, in its last wait alone (868 to 2,496). (This line said 3,261 to 3,085: two of this
   stage's own versions, not before and after.) Its bottle bursts at 130 °C, and the 197 g of water that lies there holds a bubble of its boil. Of steam alone
   the bubble went at once; with some 50 µmol of oxygen in it it shrinks as the water cools from 100 to 89 °C, its steam changing by more than its share a step,
