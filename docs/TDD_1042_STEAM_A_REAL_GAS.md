@@ -39,8 +39,8 @@ pressure) is wrong for a dilute vapour: steam in air at 20 C would take ln phi =
 ## Limits, set before the run
 
 - (the widened scope, written before its numbers) T1 and T2 hold exactly, as they are.
-- Water's latent heat at 100.00 C and 101.325 kPa within 0.05 kJ/mol of 40.657 kJ/mol (IAPWS-95 by way of the steam
-  tables: 2256.4 kJ/kg).
+- Water's latent heat at 100.00 C and 101.325 kPa within 0.05 kJ/mol of 40.65 kJ/mol (the steam tables' 2256.4
+  kJ/kg, IAPWS-95, times 18.015 g/mol).
 - Pure water still boils within 0.05 K of 100.00 C at 101.325 kPa.
 - Steam over water in air at 20 C: its partial pressure's rise over the pure vapour's, told (the simplification, listed:
   about +0.25 % against the real enhancement factor's +0.4 %).
