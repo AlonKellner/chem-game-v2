@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 978; the ears follow the zoom)
+
+- `docs/TDD_978_EARS_FOLLOW_THE_ZOOM.md`. The sound alone changed: no record moves.
+- Zoomed in, the sound is heard nearer, as a camera of a fixed angle would stand: 2 m at the whole view, 1 m at 2x,
+  0.5 m at 4x and closer (the inbox's q670 A, provisional; the user's answer comes after), gliding, never a step.
+
 ## Unreleased (2026-12-23, Stage 959; a stopper pops)
 
 - `docs/TDD_959_STOPPER_POPS.md`. The sound alone changed (a stopper's view now gives its mass, read only by the
