@@ -4,8 +4,8 @@
 
 - `docs/TDD_927_CREAM_OF_TARTAR.md`. A new experiment, `cream_of_tartar`: potassium hydrogen tartrate saturated in water and in
   0.050 and 0.100 M potassium chloride, filtered and titrated with sodium hydroxide. No engine data changes.
-- Known wrong until Stage 951: the lab crystallises cream of tartar from a cooling filtrate at once, so the solubility in water,
-  Ksp and the solubility in 0.050 M chloride are not checked (inbox question 618).
+- Its four numbers held within tolerances set before any run, on Stage 951 (cream of tartar no longer crystallises at once in
+  a cooling filtrate). Seven SM1 rows wait on Screen's stage (the slurry's band, a filtrate's first drops, a flask foot's film).
 
 ## Unreleased (2026-12-23, Stage 951; cream of tartar crystallises at a rate, on crystals or by a first one, not at once)
 

@@ -6,9 +6,9 @@ The first-year experiment on potassium hydrogen tartrate (KHT), on Stage 827's d
 |---|---|---|
 | 1 | Design, sources, tolerances (before any engine run) | done |
 | 2 | Bench, tutorial, experiments entry, sources entry | done |
-| 3 | Tests: strict, free, at a person's pace, the report | done; three rows taken off the report (§5) |
-| 4 | verify, smooth, data gates | see §4 and §5 |
-| 5 | Docs | done |
+| 3 | Tests: strict, free, at a person's pace, the report | **open: three rows outside their tolerances (§3)** |
+| 4 | verify, smooth, data gates | run: verify fails on §3's rows; 11 SM1 rows (§4); `data_sources` passes |
+| 5 | Docs | done, to follow what §3 comes to |
 | 6 | Sign-off | |
 
 ## 1. The design
@@ -93,13 +93,17 @@ Where the excess comes from, in umol (base 0.050003 M):
     once (9 to 10).
   - 5 at the three end points (steps 24, 29, 34): the pink changes at once (8 to 32).
   - `ksp`'s own record (`bench/smooth/ksp.json`) stands rows of these last kinds.
-- With Stage 764 merged (main, 9415bee33; run 51300492847): 7 rows. The end-point pinks are gone; left: a slurry's cloudy top band as its funnel is set on (in_water, kcl_a, kcl_b, lab 900-910 s), a filtrate's first drops in flask_a (916 s), a thin film at each titration flask's foot as indicator goes in (1021 s). All the screen's drawing: sent to Screen, none recorded; the stage waits on its word.
+- With Stage 764 merged (main, 9415bee33; run 51300492847): 7 rows. The end-point pinks are gone; left: a slurry's cloudy top band as its funnel is set on (in_water, kcl_a, kcl_b, lab 900-910 s), a filtrate's first drops in flask_a (916 s), a thin film at each titration flask's foot as indicator goes in (1021 s). All the screen's drawing (Screen, 2026-12-23: its to fix in one stage of its own); none recorded; the stage waits on it.
 
-## 5. The decision: three rows known wrong (inbox question 618)
+## 5. The three rows and Chem's Stage 951
 
-The rows "s in water", "Ksp" and "s in 0.0500 M KCl" are off the report until Chem's Stage 951 (cream of tartar crystallising
-at a rate, with nucleation) lands, as Stage 843 took helium's off. The card still asks for all three, unchecked, and says why.
-GAME_SPEC §20 `cream_of_tartar_crystals_drawn_up` declares it. No other tolerance, truth or bench quantity changed. Their
-measured misses, under the tolerances of §2: +0.63 % against 0.51 %, +1.27 % against 1.01 %, +1.23 % against 0.78 %.
-Without the crystals each would be inside (+0.20 %, +0.41 %, +0.49 %; the base past the salt alone is 0.28 %, 0.57 % and
-0.56 %). "s in 0.100 M KCl" (+0.78 % against 1.15 %) and the common-ion choice stay.
+Before Stage 951 the lab crystallised cream of tartar from the cooling open filtrates at once (a salt on demand, no nucleation
+barrier); the pipette drew crystals up (3.8, 3.7, 1.8 µmol) and "s in water", "Ksp" and "s in 0.0500 M KCl" read +0.63 %,
++1.27 % and +1.23 % against their tolerances of §2 (0.51 %, 1.01 %, 0.78 %). The inbox (question 618) had them off the report and
+on the known-wrong list until 951. With Stage 951 merged (`potassium_hydrogen_tartrate_crystallization`: a first crystal at
+Gerbaud's measured rate) no crystal forms in any filtrate, pipette or flask, and every row is inside the tolerance set before
+any run, unchanged: s in water +0.10 %, Ksp +0.20 %, s in 0.0500 M KCl +0.16 %, s in 0.100 M KCl +0.47 % (runs 51330314770,
+51330340746). The three rows are back as first written; the known-wrong entry is gone. The stage lands after 951.
+- Seen, not held: each filtrate holds 0.5 to 0.7 % more than its stirred flask did at 15 minutes, the flasks some 1 % under
+  the values before 951 (likely the flasks cooling onto their crystals while the clear filtrates keep theirs); the rows' truths
+  are the filtrates', so they are not touched by it.
