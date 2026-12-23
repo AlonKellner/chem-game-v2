@@ -1167,6 +1167,11 @@ void Simulation::conduct() {
 	}
 	for (const Leg &leg : legs) { // (Stage 161: the guide's: a rate read these cells)
 		for (const CellId end : { leg.a, leg.b }) {
+			// (Stage 1016) and what each implies is derived again, as after transfer() and transform(): the heat solve
+			// that follows began at the temperatures from before the current's heat (T1, T-CORE-18)
+			if (end.index >= 0 && static_cast<size_t>(end.index) < thermal_valid_.size()) {
+				thermal_valid_[static_cast<size_t>(end.index)] = 0;
+			}
 			if (end.index >= 0 && static_cast<size_t>(end.index) < guide_conducted_.size() && leg.kind != Leg::Kind::Energy) {
 				guide_conducted_[static_cast<size_t>(end.index)] = 1;
 			}

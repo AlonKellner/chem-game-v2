@@ -1355,12 +1355,37 @@ def signed_off(n, b, subjects):
 
 PACE_MOVERS = ("native/core/", "native/game/", "native/tables/", "native/datagen/", "native/hosts/headless/",
                "native/cmake/", "native/CMakeLists.txt", "native/third_party/", "data/")
-PACE_STILL = ("data/pace.json", "data/times.json", "data/shares.json", "data/sources.json", "data/schema/")
+# (Stage 1055; Dev: Stage 1040's citation registry is provenance alone, read by no build or run)
+PACE_STILL = ("data/pace.json", "data/times.json", "data/shares.json", "data/sources.json", "data/schema/",
+              "data/references.json", "data/references_todo.json")
 
 
-def pace_moved(files):
-    """(Stage 676) The FILES that can move what an experiment costs: the kernel's, the lab's, chem_tool's and the data's."""
-    return [f for f in files if f.startswith(PACE_MOVERS) and not f.startswith(PACE_STILL) and not f.endswith(".md")]
+def pace_moved(files, lines_of=None):
+    """(Stage 676) The FILES that can move what an experiment costs: the kernel's, the lab's, chem_tool's and the data's.
+    (Stage 1065) native/CMakeLists.txt not, where the branch adds test lines there alone (LINES_OF(f): its added and
+    removed lines, main...HEAD's)."""
+    got = [f for f in files if f.startswith(PACE_MOVERS) and not f.startswith(PACE_STILL) and not f.endswith(".md")]
+    if PACE_TESTS_STILL == "1" and PACE_CMAKE in got:
+        added, removed = (lines_of or branch_lines)(PACE_CMAKE)
+        if not removed and added and all(PACE_TEST_LINE.match(l) for l in added):
+            got.remove(PACE_CMAKE)
+    return got
+
+
+# (Stage 1065; Gate, 2026-12-23: in the 48 h to 20:40, 22 of 103 stages whose files held a pace held it for
+# native/CMakeLists.txt alone, and in 8 of them every changed line was an add_test, a comment or a blank) a branch that
+# adds test lines alone there holds no pace: a test's registration builds nothing chem_tool runs. Anything else held
+# as before. LAND_PACE_TESTS_STILL=0: held, as before
+PACE_TESTS_STILL = os.environ.get("LAND_PACE_TESTS_STILL", "1")
+PACE_CMAKE = "native/CMakeLists.txt"
+PACE_TEST_LINE = re.compile(r"^\s*(add_test\(|set_tests_properties\(|set_property\(TEST|#|$)")
+
+
+def branch_lines(f):
+    """(Stage 1065) F's lines main...HEAD adds and removes: (added, removed)."""
+    got = git("diff", "-U0", "main...HEAD", "--", f, check=False).stdout or ""
+    return ([l[1:] for l in got.splitlines() if l.startswith("+") and not l.startswith("+++")],
+            [l[1:] for l in got.splitlines() if l.startswith("-") and not l.startswith("---")])
 
 
 # (Stage 708; the inbox, question 186) what can move a carried body's picture on the GPU: the pass, its host, the screen's
@@ -1458,7 +1483,9 @@ def pace_held(files, run=None, mac=None, tool=None, mark=None):
         for f in (tool, os.path.join(ROOT, "data", "pace.json"), os.path.join(ROOT, "tools", "check_pace.py")):
             h.update(open(f, "rb").read() if os.path.exists(f) else b"-")
         return h.hexdigest()
-    if run(["make", "-s", "chem-tool"]) != 0:
+    # (Stage 1055; Dev, 2026-12-23: stage-1052's land said "chem_tool does not build" where a busy Mac's slots refused it)
+    # LOCAL=only, as the hold's own run (Stage 682): a land waits in the background for this Mac's slots
+    if run(["make", "-s", "chem-tool", "LOCAL=only", "REASON=the hold of a land: its build, on this Mac"]) != 0:
         print("land: chem_tool does not build: nothing queued")
         return False
     if os.path.exists(mark) and open(mark).read() == key():
@@ -1522,6 +1549,37 @@ def queue_signed(b, tip, request):
     return 0
 
 
+# (Stage 1059; Flow, 2026-12-23 19:58: 1055 and 1056 were queued at their signed tips by the inbox's sign-off (Stage
+# 1018) and boarded; their sessions' `make ask-wait COMMIT=1 && make land` then committed the sign-off, pushed it and
+# queued the branch again at that commit: its own gate asked afresh ("held for it, at most 90 min"), the queue's tip moved
+# under the train carrying it, and a second train for a sign-off commit alone) a land whose branch is queued by its
+# sign-off at an ancestor, the commits since being sign-off commits alone, waits for that entry. LAND_SIGNED_RIDES=0: as before
+SIGNED_RIDES = os.environ.get("LAND_SIGNED_RIDES", "1")
+SIGNOFF_SUBJECT = re.compile(r"^Stage \d+[a-z]?: signed off by ")
+
+
+def queued_by_signoff(b, tip, items=None, log_of=None):
+    """(Stage 1059) The tip B is queued at by its sign-off (an entry with "signoff"), where TIP adds sign-off commits
+    alone to it; else None."""
+    if SIGNED_RIDES == "0":
+        return None
+    if items is None:
+        import train
+        with train.Queue() as q:
+            items = list(q.items)
+    mine = [e for e in items if e.get("branch") == b and e.get("signoff") and e.get("tip")]
+    if not mine or mine[0]["tip"] == tip:
+        return None
+    rode = mine[0]["tip"]
+    log_of = log_of or (lambda a, z: git("log", "--format=%s", f"{a}..{z}", check=False).stdout
+                        if git("merge-base", "--is-ancestor", a, z, check=False).returncode == 0 else None)
+    subjects = log_of(rode, tip)
+    if subjects is None:
+        return None
+    lines = [s for s in subjects.splitlines() if s.strip()]
+    return rode if lines and all(SIGNOFF_SUBJECT.match(s) for s in lines) else None
+
+
 def land(args):
     os.environ["LAND_LANDING"] = "1"
     b = branch()
@@ -1538,6 +1596,13 @@ def land(args):
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python3 -I leaves the script's own directory out
         import train
         tip = out("rev-parse", "HEAD")
+        rode = queued_by_signoff(b, tip)
+        if rode:  # (Stage 1059) queued by its sign-off already: that entry waited for, never a second train
+            print(f"land: {b} queued at {rode[:9]} by its sign-off (Stage 1018); {tip[:9]} adds its sign-off commit "
+                  "alone: that entry waited for, not queued again")
+            if os.environ.get("LAND_WAIT", "1") == "0":
+                return 0
+            return train.wait_for(b, int(time.time()), rode)
         # (Stage 357) a conflict the train would meet, said now, not a train later: with main, or with a branch queued
         # ahead (LAND_CONFLICTS=0: queued all the same)
         behind = []
@@ -1966,6 +2031,18 @@ def self_test_798():
     assert released_copies_dropped(text, 675)[0] == text, "Stage N's own entry is never dropped"
 
 
+def self_test_1059():
+    """(Stage 1059) A land after the inbox queued the signed tip waits for that entry."""
+    items = [{"branch": "stage-7", "tip": "T", "signoff": 900}, {"branch": "stage-8", "tip": "U"}]
+    signed = lambda a, z: "Stage 7: signed off by the inbox, on the user's behalf (2026-12-23; inbox request 900)\n"
+    assert queued_by_signoff("stage-7", "S", items, signed) == "T"
+    assert queued_by_signoff("stage-7", "T", items, signed) is None, "the same tip: nothing to wait apart"
+    assert queued_by_signoff("stage-8", "S", items, signed) is None, "queued by its own land, not a sign-off"
+    assert queued_by_signoff("stage-7", "S", items, lambda a, z: "Stage 7: a fix\n") is None, "a change: queued again"
+    assert queued_by_signoff("stage-7", "S", items, lambda a, z: None) is None, "not an ancestor"
+    assert queued_by_signoff("stage-9", "S", items, signed) is None
+
+
 def self_test_1023():
     """(Stage 1023) A game branch's pace held at its land by default; LAND_PACE_BRANCH=0 (the ARM job's swap): not."""
     import tempfile
@@ -1991,6 +2068,12 @@ def self_test_676():
     import tempfile
     assert pace_moved(["docs/x.md", "tools/x.py", "data/pace.json", "native/tests/t.cpp", "bench/verify/a.jsonl"]) == []
     assert pace_moved(["native/core/src/sim.cpp", "data/tables.json"]) == ["native/core/src/sim.cpp", "data/tables.json"]
+    assert pace_moved(["data/references.json", "data/references_todo.json"]) == [], "(Stage 1055) provenance alone"
+    tests = lambda f: (["    add_test(NAME x COMMAND y)", "# (Stage 1) x", ""], [])
+    build = lambda f: (["    add_test(NAME x COMMAND y)", "target_link_libraries(a b)"], [])
+    assert pace_moved(["native/CMakeLists.txt"], tests) == [], "(Stage 1065) test lines alone"
+    assert pace_moved(["native/CMakeLists.txt"], build) == ["native/CMakeLists.txt"], "(Stage 1065) a build line"
+    assert pace_moved(["native/CMakeLists.txt"], lambda f: ([], ["add_test(NAME x COMMAND y)"])) == ["native/CMakeLists.txt"]
     with tempfile.TemporaryDirectory() as d:
         tool, mark, ran, codes = os.path.join(d, "tool"), os.path.join(d, "mark"), [], {}
         open(tool, "w").write("a")
@@ -2043,6 +2126,7 @@ def self_test(args):
     self_test_798()
     self_test_805()
     self_test_1023()
+    self_test_1059()
     os.environ["LAND_PACE"] = os.environ["LAND_CARRY"] = "1"  # (Stage 776: main's by default; held here when asked)
     self_test_708()
     self_test_503()

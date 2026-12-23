@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1038.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1073.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -746,7 +746,9 @@ reactions to the step, gas activities, affinity and the affinity factor.
   state, within the extremes it began with (Stage 100: a sealed cell, whose energy is no straight line in its
   temperature; Stage 155: every cell, within half of T1's slack, as a thin layer the circuit has heated with the gas its
   electrode made; Stage 419: a sealed cell within half of T1's quanta, its heat rounded to whole ones, so a speck sealed
-  over a thermometer's mercury, a few quanta of its vapour at 9 K a quantum, runs none of its network short). (Stage 178, `docs/TDD_178_HEAT_FORETOLD.md`) **A cell at a boil keeps its temperature as heat
+  over a thermometer's mercury, a few quanta of its vapour at 9 K a quantum, runs none of its network short).
+  (Stage 1016) It begins from each cell as the step's circuits left it, their heat and matter in it.
+  (Stage 178, `docs/TDD_178_HEAT_FORETOLD.md`) **A cell at a boil keeps its temperature as heat
   comes, and the solve takes it so.** As a step begins each cell's share of the last step's conducted heat that its
   fast equilibria hid is found from that step's own flows (a boil's, an evaporation's, a condensing's: taken the
   same way as the heat, and no more than came; a save holds the flows, so a loaded lab foretells as the saved one
@@ -1401,6 +1403,32 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   saved). A layer's bottom, middle (by volume) and top heights, and the area across each interface, come from it,
   so a conical flask's narrowing is in its diffusion, conduction and mixing; a column given none is a cylinder of
   its floor's area.
+- **Cells and profiles: one model, everywhere** (the user, 2026-12-23: "nothing may create many cells to simulate the
+  interaction of two; one cell with a profile, or two layers with a gradient on their link"; "Yes, profiles as
+  few-parameter shapes, make it a rule. However - I think it's also required that cells are created when profiles fail
+  to be realistic. ... The changes on a centrifuge are the bounds of the cells, their internal profiles, their
+  connections, and merging and splitting - just like anywhere in the code. Do we really need special treatment? Can't
+  we just use the same model which works everywhere else?"; Stage 1048).
+  - **Minimal, and realistic** (the user, 2026-12-23: "I do believe that layers, cells and profiles should be minimal and have minimal representations. I just don't want to overcomplicate any of them while being nonrealistic."). The fewest cells, the fewest profile parameters and the
+    simplest connection that stay realistic: a cell or a parameter is added only where a measurement shows the simpler
+    form misses its limit, that limit written first. Each split test and each shape family names the measurement that
+    justifies it.
+  - **A cell's state is its bounds, its whole numbers, and a few-parameter internal profile of a known shape.** The
+    shapes are: uniform; Boltzmann's exponential or Mason–Weaver's modes in a field; an equilibrium's own solution
+    (CsCl's self-formed gradient); a Gaussian band (Meselson–Stahl–Vinograd); erfc at a front. Transport, readings by
+    height and reactions are computed on the shape, in closed form or by quadrature whose points hold no state. A
+    stored fine grid that evolves freely (a profile of hundreds of parts) is cells under another name and is not used.
+  - **A link carries the gradient between two cells** (Stage 909's age, an erfc overlap). A steep front is the link's,
+    never a reason for cells.
+  - **A cell splits only where its shape cannot hold its state, by a test that is measured:**
+    - a new phase;
+    - a dispersed phase packing into a pellet, bed or cream (a packing fraction from a source, random close packing
+      for spheres);
+    - immiscible liquids parting by their miscibility;
+    - the shape's own fit residual past a bound written before the numbers (two bead bands: two cells).
+  - **It merges where one shape fits both.** Never by steepness alone.
+  - **No path is special:** a centrifuge is a stronger body force in the same transport law. CC1 (§18) holds a column's
+    cell count to these events: a pour landing, a new phase, a packing, a parting, a shape's failure, a merge.
 - **Grown as it needs.** A vessel starts as one cell. A column with no spare layer, where a steep step wants one,
   grows by four empty layers under its bottom at the next step's start (from the state alone: a saved lab grows as
   an unsaved one); one a gentle pour needs grows the same way. Emptied layers stay as spares (a world's cell ids are
@@ -1645,6 +1673,7 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   through it over the steady means' difference drawn toward the glass's own admittance there, `g` the `K A m` of the
   glass on each side, as the two means meet: `G = max(0, (q d + λ g) / (d² + λ))`, `λ = (q / g)² / 4`, continuous, never
   past 1.62 g, nought where heat and difference disagree), what lies on the wall
+  (Stage 992: a split within a picometre of a stretch's end is that end, so no sliver of wall is cut between them)
   (its knots' temperatures) and the drawing. The split follows the level: once it is a millimetre off, the strip's
   glass and what lies on it move between the two cells by `transfer`, along the one edge that may carry glass
   (`Edge::glass`), before the step (a transfer opens the step's ledger, which locks every edge's setting until the

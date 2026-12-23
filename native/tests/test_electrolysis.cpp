@@ -37,8 +37,9 @@ struct Bath {
 };
 
 // a 250 mL beaker of 100 g of water with `copper_molal` copper sulfate and `acid_molal` sulfuric acid; two copper rods,
-// each with a heat edge to the room and a work edge from the mains
-Bath bath(double copper_molal, double acid_molal) {
+// each with a heat edge to the room and a work edge from the mains; `cooled`, W/K, the beaker's own
+// heat edge to the room
+Bath bath(double copper_molal, double acid_molal, double cooled = 0.0) {
 	World::Builder b(builtin_species());
 	Bath out;
 	out.room = b.add_reservoir("room", KELVIN);
@@ -74,6 +75,9 @@ Bath bath(double copper_molal, double acid_molal) {
 	for (const CellId rod : { out.anode, out.cathode }) {
 		b.add_edge(rod, out.room, PHASES_NONE, 0.01);
 		b.add_edge(out.mains, rod, PHASES_NONE, 0.0);
+	}
+	if (cooled > 0.0) {
+		b.add_edge(out.top, out.room, PHASES_NONE, cooled);
 	}
 	std::string why;
 	auto world = b.build(&why);
@@ -295,4 +299,31 @@ TEST_CASE("measured: copper plated from an acid sulfate bath at under 0.01 A/cm2
 	CHECK(density < 100.0);
 	CHECK(share > 1.0 - 0.0021);
 	CHECK(share < 1.0 + 0.0002 + 1e-6);
+}
+
+TEST_CASE("electrolysis: the heat a current gives a liquid is conducted on in the same step, from the temperature it brought it to (Stage 1016)") {
+	// a beaker with a heat edge to the room so good that a step leaves it at the room's temperature; settled first (its
+	// ions pair: 1.4 K alone), then one step at 0.2 A: copper goes from rod to rod, so what the current gives the liquid is heat
+	// alone (past copper's limit, at 5 A, hydrogen comes and holds some 7 % of it)
+	Bath c = bath(0.5, 0.5, 1e7);
+	for (int s = 0; s < 60; ++s) {
+		c.sim->step();
+	}
+	double q = 0.0, w = 0.0, before = 0.0;
+	REQUIRE(c.sim->temperature(c.top, before)); // (one uniform liquid: it stands in the beaker's own cell)
+	REQUIRE(before == doctest::Approx(KELVIN).epsilon(1e-9));
+	REQUIRE(c.sim->set_circuit(supplied(c, 6.0, 0.2)) == Refusal::None);
+	run(c, 1, q, w);
+	// (what the edge carried: the liquid's ions settle after the heat, so its temperature after the step is not of this alone)
+	double carried = 0.0;
+	const std::span<const Edge> edges = c.sim->world().edges();
+	for (size_t e = 0; e < edges.size(); ++e) {
+		if (edges[e].a == c.top && edges[e].b == c.room) {
+			carried += static_cast<double>(c.sim->flows().energy[e * PROCESSES + static_cast<size_t>(Process::Heat)]) * JOULE_PER_QUANTUM;
+		}
+	}
+	const double given = w - c.sim->conducted()[0].loads; // J: the leads' share is the room's
+	MESSAGE("the current gave the liquid ", given, " J; the step's conduction took ", carried, " J of it to the room");
+	REQUIRE(given > 1e-4);
+	CHECK(carried == doctest::Approx(given).epsilon(0.01));
 }
