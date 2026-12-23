@@ -222,7 +222,7 @@ TEST_CASE("search: a query's words, in any order and case, each start a keyword 
 	CHECK(found(v, "") == std::vector<std::string>{ "flask", "stopper", "balloon", "condenser", "beaker", "waste", "jar", "acid", "burner", "viewer", "camera", "scale",
 			"hydrochloric", "hydroxide", "vinegar", "ammonia", "phenolphthalein", "bromothymol", "methyl_red", "khp", "soda", "bicarbonate", "silver_nitrate", "barium_chloride", "calcium_chloride", "magnesium_sulfate", "iron_iii_chloride", "iron_ii_sulfate", "zinc_sulfate", "aluminium_chloride", "cobalt_chloride",
 			"thiocyanate", "chromate", "dichromate", "ammonia_strong", "hydrochloric_strong", "hydroxide_strong", "edta", "buffer_10", "eriochrome", "limewater", "chalk", "salt",
-			"acetate", "ammonium", "sodium_chloride", "potassium_chloride", "lithium_chloride", "strontium_chloride", "copper_sulfate" });
+			"acetate", "ammonium", "sodium_chloride", "potassium_chloride", "lithium_chloride", "strontium_chloride", "copper_sulfate", "black_card" });
 	CHECK(found(v, "BEAKER") == std::vector<std::string>{ "beaker", "waste", "jar", "phenolphthalein", "bromothymol", "methyl_red", "khp", "soda", "bicarbonate", "eriochrome",
 			"chalk", "salt", "acetate", "ammonium", "sodium_chloride", "potassium_chloride", "lithium_chloride", "strontium_chloride", "copper_sulfate" }); // (the waste and the jar are beakers; Stage 81: the indicator's; Stage 82: the flame tests' solutions)
 	CHECK(found(v, "conical") == std::vector<std::string>{ "flask" });

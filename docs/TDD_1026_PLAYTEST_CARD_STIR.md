@@ -40,4 +40,5 @@ true}` before the waited one; the stir is taken, and the iron waited on after it
 
 The strict runs of alkaline_earths and metal_unknown now do what they did not (the card; the stir), and `lab.json`'s
 supplies are part of the demo's digests. Those records (`bench/verify`, the demo's session, the times) are to be made
-again.
+again. `data/times.json`'s reading time for alkaline_earths is set from the longer card (144.5 to 156 s, computed from the
+text); its screen time is not.
