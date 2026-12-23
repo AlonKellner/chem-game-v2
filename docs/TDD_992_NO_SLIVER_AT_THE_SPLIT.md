@@ -18,7 +18,8 @@ the length for each piece that meets there, so the sliver made it 7.3e9 W/K wher
 where the two means meet, which Stage 663 had taken away.
 
 How often, counted on Stage 830's build in the experiments' pace runs: 1,560 of `syringes`' 4,662 profiles, 896 of
-`charles`' 16,923; none in `kc`, `beer`, `capillary`, `vapour` and `heating_curve`.
+`charles`' 16,923; none in `kc`, `beer`, `capillary`, `vapour`,
+`heating_curve`, `henry`, `rate` and `specific_heat`.
 
 ## What changes
 
@@ -30,4 +31,9 @@ A split within 1e-12 m of a segment's end (`admittance_w_k`'s own tolerance) is 
 |---|---|---|
 | 1 | The test, red: a split 4e-14 and 9e-13 m either side of a stretch's end; 16 checks fail (7.2e9 against 0.0357 W/K) | done |
 | 2 | The snap; `test_wall_profile.cpp`'s 13 cases green | done |
-| 3 | The records made again, and what moved | RECORDS |
+| 3 | The records made again, and what moved | done: 33 of 101 experiments' digests moved, and no reading by its instrument's resolution (113,455 read) |
+
+## What it costs
+
+`charles`: 531 steps, 78 in its worst sample (the record 523 and 74), and at 100x 143 and 37 (180 and 40). `syringes` as
+its record: 317 and 65, 62 and 14. No pace record is made again.
