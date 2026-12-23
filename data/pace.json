@@ -187,18 +187,17 @@
 			"all_steps": 1069,
 			"most_steps": 66,
 			"samples": 17,
-			"worst": 162.5,
+			"worst": 40.2,
+			"work_all": 10572947613,
+			"work_most": 662373830,
 			"x100": {
 				"all_steps": 344,
 				"most_steps": 40,
 				"samples": 17,
-				"worst": 406.3,
-				"work_all": 4011730693,
-				"work_most": 426015010
-			},
-			"work_all": 16350649116,
-			"work_most": 1030922035,
-			"work_why": "Stage 909: battery at about 1.54x, its left side two layers where one before Stage 704 (the user, 2026-12-23, inbox request 624)"
+				"worst": 137.5,
+				"work_all": 2685089508,
+				"work_most": 297466288
+			}
 		},
 		"beer": {
 			"all_steps": 630,
@@ -558,17 +557,17 @@
 			"all_steps": 1064,
 			"most_steps": 67,
 			"samples": 17,
-			"worst": 142.7,
+			"worst": 173.4,
+			"work_all": 6770186708,
+			"work_most": 453176818,
 			"x100": {
 				"all_steps": 197,
 				"most_steps": 16,
 				"samples": 17,
-				"worst": 747.3,
+				"worst": 848.5,
 				"work_all": 1112611938,
 				"work_most": 75461385
-			},
-			"work_all": 6770186708,
-			"work_most": 453176818
+			}
 		},
 		"emulsion": {
 			"all_steps": 5308,
@@ -830,17 +829,17 @@
 			"all_steps": 452,
 			"most_steps": 132,
 			"samples": 5,
-			"worst": 77.6,
+			"worst": 106.1,
+			"work_all": 2920782677,
+			"work_most": 837009320,
 			"x100": {
 				"all_steps": 307,
 				"most_steps": 132,
 				"samples": 5,
-				"worst": 92.8,
+				"worst": 139.0,
 				"work_all": 1653106729,
 				"work_most": 704153722
-			},
-			"work_all": 2920782677,
-			"work_most": 837009320
+			}
 		},
 		"iodine_clock": {
 			"all_steps": 1385,

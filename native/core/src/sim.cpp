@@ -4749,6 +4749,10 @@ const Thermal &Simulation::thermal(CellId cell) {
 		kept_thermal(cell);
 		thermal_valid_[c] = 1;
 	}
+#if CHEM_ASSERT_ABORTS
+	// (Stage 1016) whatever changed the cell since said so (transfer(), transform(), a circuit's conduct)
+	CHEM_ASSERT(thermal_key_[c].same(world_, cell), "a cell changed within a step and its temperature was not derived again (thermal_valid_)");
+#endif
 	return thermal_[c];
 }
 
