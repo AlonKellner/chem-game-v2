@@ -29,6 +29,63 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1065.0 (2026-12-23, Stage 1065; test lines alone in native/CMakeLists.txt hold no pace)
+
+- `docs/TDD_1065_TEST_LINES_HOLD_NO_PACE.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch whose native/CMakeLists.txt change is added test lines alone (add_test, its properties, comments) no longer
+  builds chem_tool and holds the pace at its land.
+
+## 0.1064.4 (2026-12-23, Stage 992; a wall is cut at its liquid's line without a sliver)
+
+- `docs/TDD_992_NO_SLIVER_AT_THE_SPLIT.md`. Rounding could leave some 4e-14 m of glass between where a stretch of wall ends
+  and the split of its two cells: it stood in one cell with the other's surroundings, and made the junction's glass
+  pass 7e9 W/K instead of 0.04, which undid Stage 663's smoothing there. A split within a picometre of an end is that end.
+
+## 0.1064.3 (2026-12-23, Stage 1016; a current's heat is in the temperatures the heat solve begins from)
+
+- `docs/TDD_1016_THE_CURRENTS_HEAT_IS_SEEN.md`. A circuit's step changed its cells without their temperatures being derived
+  again, so the heat it gave was conducted on a step late, in every electrolysis and battery. Mended (T-CORE-18); no limit moves.
+
+## 0.1064.2 (2026-12-23, Stage 1024; the spectrophotometer is in Supplies, not Storage)
+
+- `docs/TDD_1024_SUPPLIES_NOT_STORAGE.md`. Three cards (standard_addition, job, kc) send the player to Supplies, where it is.
+
+## 0.1064.1 (2026-12-23, Stage 1025; the text player sets a plunger by its play's own name)
+
+- `docs/TDD_1025_PLUNGER_BY_NAME.md`. No behaviour of the lab changes and no record moves.
+- `chem_tool play` (and `tools/play.py`) takes `drag plunger:co2 to plunger:co2@65`, the name henry's own play uses, and
+  says so in `look` and `help`: a text player can finish henry.
+
+## 0.1064.0 (2026-12-23, Stage 1064; a lane boards only branches still queued when its train is made)
+
+- `docs/TDD_1064_STILL_QUEUED.md`. Tooling only: no behaviour of the lab and no record moves.
+- A lane's train is made of the branches still queued at their tip just before it is made: stage-1063, landed alone,
+  no longer rides a tooling train 14 seconds after.
+
+## 0.1063.0 (2026-12-23, Stage 1063; a run of some experiments alone is estimated as its own)
+
+- `docs/TDD_1063_ONLY_ITS_OWN_ESTIMATE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make pace-hold ONLY='a b'` (and pace-work, pace-parts, study pass) is no longer refused on the whole catalogue's
+  estimate: the slots key it by how many experiments it names.
+
+## 0.1060.1 (2026-12-23, Stage 1059; a land after the inbox queued the signed tip waits for it)
+
+- `docs/TDD_1059_SIGNED_RIDES_ONCE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make ask-wait COMMIT=1 && make land` after the inbox has queued the signed tip (Stage 1018) waits for that entry; the
+  sign-off commit no longer moves the queued tip, asks a new gate or makes a second train.
+
+## 0.1060.0 (2026-12-23, Stage 1060; a stage made on a signed stage that left by conflict carries it)
+
+- `docs/TDD_1060_SIGNED_BELOW_CARRIED.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch holding whole the tip of a signed stage below it that left the queue by a conflict carries that stage, not
+  held for it (959, 978, 980, 1011 lost a train they were on).
+
+## 0.1058.1 (2026-12-23, Stage 1057; a branch is behind only one queued ahead of it)
+
+- `docs/TDD_1057_BEHIND_ONLY_AHEAD.md`. Tooling only: no behaviour of the lab and no record moves.
+- The queue's "behind" holds a branch only behind one queued ahead of it: 780 and 880, each behind the other, no longer
+  wait for ever.
+
 ## 0.1058.0 (2026-12-23, Stage 1058; a circle in the queue is told as the conductor holds it now)
 
 - `docs/TDD_1058_CIRCLES_AS_THE_CONDUCTOR_HOLDS.md`. Tooling only: no behaviour of the lab and no record moves.
