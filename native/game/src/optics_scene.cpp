@@ -2205,7 +2205,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 						v.pours_into >= 0 && !v.inverted && (v.pours_ml_s > 0.0 || v.drips_ml_s > 0.0)); // (Stage 172: a lip a stream runs over; Stage 174: or drops leave)
 				sediment_parts = sediment_lie(*made, v, sediment, slope_of(v), true); // (Stage 473: its strata; Stage 476: what each is made of)
 				const SedimentLie &lies_as = sediment_parts;
-				contents::Lying l = contents::lying(*made, lie[3], std::max(v.condensed_ml - v.over_ml - sediment, 0.0) + v.displaced_ml, sediment, body.vortex, body.side, of, lies_as.slope, lies_as.apex, lies_as.level_cm3);
+				contents::Lying l = contents::lying(*made, lie[3], std::max(v.condensed_ml - v.over_ml - sediment, 0.0) + v.displaced_ml + v.swell_ml, sediment, body.vortex, body.side, of, lies_as.slope, lies_as.apex, lies_as.level_cm3);
 				// (Stage 554) a block whose liquid is all in its pores has none over it (none past a 200th of what it holds). Its
 				// white stands up the glass as far as the liquid in it still climbs: as high as a floating pile's, drawn to its
 				// surface's rim, as it comes to be a block, and no higher than itself once its pores are full

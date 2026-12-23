@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.861.8 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.861.9 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -876,6 +876,8 @@ a world with no such cell, a drain gives a rigid cell only what fits and the res
 **Stage 264:** an open rigid cell may hold its **brim** over its volume (`CellMeta::brim`, m³: the liquid that stands
 over a vessel's brim by its tension, §11 Over the brim), and spills what is past both to its own **spill**
 (`CellMeta::spill_to`) where it has one, the world's where not. With no brim and no spill of its own, as before.
+**Stage 768:** less its **swell** (`CellMeta::swell`, m³: the room its boiling liquid's own vapour takes in it, §11
+Boiling over; set before each step as its brim is): what the swell lifts past its volume and its brim spills as the rest.
 
 **Sealed cells** *(Stage 28)*. A rigid cell with no gas path, along open edges, to an elastic cell
 is sealed; the world keeps the mark as its edges change (V3).
@@ -3821,6 +3823,33 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
 - **Read**: the readout and the debug panel say where the bubbles end and how hot the floor is; a monitor
   reads `bubbles_cm` (§13.3).
 - **B1** (§18) holds the bubbles to the liquid and to the heat the floor took.
+
+**Boiling over** (Stage 768; `src/lab_boilover.cpp`, `docs/TDD_768_BOILING_OVER.md`; T-MISHAP-2, R-MISHAP-1; the
+design asked of the inbox for the user, q222, A in all four, 2026-12-22). A boiling liquid holds its own rising vapour:
+it swells, and a narrow vessel heated hard swells past its brim and boils over (the classic test tube held over a
+Bunsen). Bumping (a superheated liquid that flashes) and foam (a surfactant holding the bubbles) are rows of their own.
+- **The swell** (Zuber and Findlay's drift flux): where the vapour crosses a bore at `j` (its volume a second over the
+  section), it takes `a = j / (C0 j + v)` of the volume, C0 = 1.2, `v` the faster of a bubbly flow's drift `1.53 (g σ Δρ
+  / ρ_l²)^¼` (Harmathy: 0.24 m/s in water at 100 °C) and a slug's in a narrow bore `0.35 sqrt(g D)`. The vapour is what
+  the floor's bubbles boil off (Boiling's bubbles, above: their heat over the latent heat, at the floor's steam's
+  density), up as far as the bubbles reach. Walked up the vessel's inside from its floor, a slice at a time (64), each
+  slice holding its volume less the vapour's share at its bore: where the liquid is all placed is its swollen level,
+  and the room it took less the liquid's own volume its swell. At 100 W a test tube's liquid stands 2.4 times as high, a
+  flask's neck's 1.4, a 250 mL beaker's 1.09: a beaker of water to its mark never boils over.
+- **Worked out at a step's end** from the steam the step's floors boiled off, held on the vessel (saved: a loaded lab
+  boils over as the one not saved; a reading, not in the digest) and set on its cell before the next step
+  (`CellMeta::swell`, §6 Overflow): the kernel's overflow then spills what the swell lifts past the brim, down Stage
+  264's way (its coat, its rivulet down the outside, to the burner and the floor's puddles), its heat with it. The
+  coat is made as the swollen liquid comes to the brim.
+- **Seen**: the liquid is drawn swollen (its level as its liquid and its swell would stand together), its bubbles up to
+  its swollen surface.
+- **Warned of, never refused** (the user's standing rule): heated hard enough that, once it boils, its swell would
+  pass its brim, before it boils: "heated this hard, the tube boils over once it boils: it holds 12 mL, and boils over
+  past 7 mL" (the most it could hold so heated, found by halving); boiling, its swollen level within 1 cm of its brim:
+  "the boiling tube is 0.6 cm from its brim" (again once it has fallen 2 cm from it); and when it boils over, the event
+  "boiled over" and the notice "the tube boiled over at 12.5 s".
+- **Not yet**: the swell of a liquid other than water's (the drift its own properties'; the vapour its own), a turned
+  vessel's (it holds what its lip's law holds), and the flame a boil-over falls on (it burns on: its dousing a row).
 
 **Steam over a mouth** (Stage 369; `lab/cloud.hpp`, `docs/TDD_369_STEAM.md`; R-LIQ-7, R-LIQ-8; asked for by the
 user, 2026-12-03, its scope 2026-12-09: steam, the cloud general, fumes and smoke the next stages). What an open
@@ -9759,7 +9788,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | T3 | In a world with temperatures every cell has one: data for every species it holds, a positive heat capacity, T > 0. An empty cell (Stage 47: a column's spare layer) has none and holds no energy | exact | 2, 47 |
 | P1 | Every cell is at its fast equilibria at the end of the step. For each reaction of the equilibrium law: nothing is left to go in the direction of its affinity (liquid absent: vapour at or below saturation), or the affinity is within what rounding leaves: R T Σ\|ν_i\| N (1/n_i + 1/n_gas) over the reaction's gases, n_i each one's quanta and n_gas the cell's (Stage 19: before, 2 N R T / n_gas, which a minor gas exceeds: the steam over a cold condenser drawing dry air), or N quanta of the reaction spend it (N = the table's species + 1, the quanta that moving gas rounds by), (Stage 175) or the direction has no more than N quanta left to go by, whatever its affinity (a film held at the activity model's edge is at a balance its affinities do not show: each reaction that would strengthen it keeps the affinity the edge holds; alum's dish, 31 uL at 19.995 mol/kg, kept 13 quanta of hydrogen ion for its hydroxide's dissolution, four of extent, at 21 kJ/mol, and was named); (Stage 160) an affinity under 1e-10 R T is none (a cell settled by its solve is at its balance to a part in 1e13 of an amount: felt only where every species of a reaction is over 2e12 quanta) | tolerance | 5, 19, 175 |
 | V1 | An open rigid cell is exactly full: gas + solids and liquids = its volume, within the volume of one quantum of each gas species plus 1e-9 of the cell's; its solids and liquids over its volume, within its brim, with no gas (Stage 264). Under-full only where the trace marks it starved | tolerance | 4, 264 |
-| V2 | No rigid cell holds more solids and liquids than its volume, at its own temperature (Stage 67); an open one, than its volume and its brim (Stage 264). In a world with a spill cell the excess liquid is there (Stage 8), or in the cell's own spill (Stage 264) | exact | 5, 8, 67, 264 |
+| V2 | No rigid cell holds more solids and liquids than its volume, at its own temperature (Stage 67); an open one, than its volume and its brim (Stage 264), less its swell (Stage 768). In a world with a spill cell the excess liquid is there (Stage 8), or in the cell's own spill (Stage 264) | exact | 5, 8, 67, 264, 768 |
 | V3 | A rigid cell is marked sealed exactly when it has no path, along open gas edges, to an elastic cell, and a sealed one that holds gas leaves it room, so its pressure is defined (Stage 28; until then: no rigid cell is sealed); Stage 67: room at the temperature its energy holds, its liquids grown to it; Stage 88: its liquids give, so only what does not (its solids) can leave its gas no room; and a layer is marked at a sealed vessel's pressure exactly when its column's top is sealed | exact | 4, 28, 67, 88 |
 | V4 | A tube's slugs fill it (Stage 95; `chem/invariants.hpp`): as a step ends, the volumes of a tube's cells come to the volume of its bore along its path, none below nought (a span that holds nothing is a void), each cell marked the tube's own | 1e-9 of the tube's volume | 95 |
 | X1 | A solid has particles exactly when it is there: count > 0 where its amount is > 0, 0 where it is 0; nothing else has particles | exact | 6 |
