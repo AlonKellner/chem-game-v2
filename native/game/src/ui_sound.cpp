@@ -12,12 +12,8 @@
 
 namespace lab {
 
-// the boil is not heard yet: the user's ear (2026-12-22, inbox request 227: 'it sounds too much like a noise and not
-// like boiling') gave it a stage of its own; the mixer's steam bubbles stay, given no rate here until then
-constexpr bool BOIL_HEARD = false;
-
-// every vessel on the bench that sounds, from the view the last frame left: its bubbles (a gas's and, once heard, a
-// steam bubble's size, their rates, the liquid), (Stage 725) a stream or drops landing in it from another, and the open air column
+// every vessel on the bench that sounds, from the view the last frame left: its bubbles (a steam bubble's and a gas's
+// size, their rates, the liquid), (Stage 725) a stream or drops landing in it from another, and the open air column
 // over its liquid that rings with them; placed left to right by its footprint's middle on the bench. Paused, none:
 // the sound glides to silence as the picture stands
 auto Ui::Impl::sound_scene() const -> sound::Scene {
@@ -41,22 +37,31 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		const glass::Vessel *g = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
 		if (g != nullptr) { // its open column over its liquid, its mouth (none shut)
 			column_cm[i] = std::max(g->height - g->level(v.condensed_ml + v.displaced_ml), 0.0);
+			if (g->wall > 0.0) { // (Stage 733) its glass wall, whose modes the liquid lowers
+				s.wall_radius_m = (0.5 * g->diameter - 0.5 * g->wall) * 1e-2;
+				s.wall_height_m = g->height * 1e-2;
+				s.wall_m = g->wall * 1e-2;
+			}
 			if (!v.shut) {
 				s.column_m = column_cm[i] * 1e-2;
 				s.mouth_m = g->mouth() * 1e-2;
 			}
 		}
+		s.depth_m = v.depth_cm * 1e-2;
 		if (v.liquid_kg_m3 > 0.0) {
 			s.rho = v.liquid_kg_m3;
 			s.nu = v.liquid_nu;
 			s.pressure_pa = v.liquid_pa;
 		}
-		const double gas = v.gas_per_s + v.plume_per_s, steam = BOIL_HEARD ? v.steam_per_s : 0.0;
+		const double gas = v.gas_per_s + v.plume_per_s, steam = v.steam_per_s;
 		if ((steam > 0.0 || gas > 0.0) && v.liquid_kg_m3 > 0.0) {
 			s.steam_per_s = steam;
 			s.steam_radius_m = v.bubble_radius_cm * 1e-2;
 			s.steam_surface = v.bubbles_surface && v.boiling ? 1.0 : 0.0;
 			s.subcooled_pa = v.subcooled_pa;
+			s.subcooled_k = v.subcooled_k;
+			s.steam_rise_m = (v.bubbles_surface ? v.depth_cm : v.bubbles_end_cm) * 1e-2;
+			s.steam_void = steam > 0.0 ? v.steam_void : 0.0;
 			s.gas_per_s = gas;
 			// the gas's bubbles' size: the reaction's, or the plume's where it alone gives off gas
 			s.gas_radius_m = (v.gas_per_s > 0.0 ? v.gas_radius_cm : v.plume_bubble_cm) * 1e-2;

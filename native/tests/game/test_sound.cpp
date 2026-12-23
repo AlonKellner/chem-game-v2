@@ -6,6 +6,7 @@
 
 #include <doctest/doctest.h>
 
+#include <array>
 #include <cmath>
 #include <string>
 #include <vector>
@@ -300,9 +301,9 @@ TEST_CASE("sound: a heated beaker's view says what its boil sounds by: steam bub
 			collapsing = collapsing || v.subcooled_pa > 0.0;
 		}
 		rolling = v.boiling && v.bubbles_surface;
-		if (s % 20 == 0 || rolling) {
+		if (s % 5 == 0 || rolling) {
 			char line[200];
-			std::snprintf(line, sizeof line, "%4d s %6.2f C steam %8.1f/s r %.2f mm subcooled %7.0f Pa surface %d\n", s, v.celsius, v.steam_per_s, v.bubble_radius_cm * 10.0, v.subcooled_pa, v.bubbles_surface ? 1 : 0);
+			std::snprintf(line, sizeof line, "%4d s %6.2f C steam %8.1f/s r %.2f mm subcooled %7.0f Pa %5.2f K surface %d end %.2f cm depth %.2f cm void %.2e\n", s, v.celsius, v.steam_per_s, v.bubble_radius_cm * 10.0, v.subcooled_pa, v.subcooled_k, v.bubbles_surface ? 1 : 0, v.bubbles_end_cm, v.depth_cm, v.steam_void);
 			trace += line;
 		}
 	}
@@ -388,7 +389,7 @@ TEST_CASE("sound: a burette's tap open runs a stream into its flask and is heard
 	CHECK(all_zero(out));
 }
 
-TEST_CASE("sound: a heated beaker is not heard yet, its steam bubbles leaving the floor: the boil waits for its own stage (Stage 715)") {
+TEST_CASE("sound: a heated beaker is heard once its steam bubbles leave the floor, quietly at first (Stage 733)") {
 	std::string why;
 	auto ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
 		{"id": "beaker", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [10, 7],
@@ -399,16 +400,84 @@ TEST_CASE("sound: a heated beaker is not heard yet, its steam bubbles leaving th
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "valve", "burner": "burner", "to": 1})", why), why);
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "wait", "seconds": 60})", why), why);
 	std::vector<float> out(2 * 800);
-	bool silent = true;
+	double heard = 0.0;
 	for (int k = 0; k < 30; ++k) {
 		ui->frame(1.0 / 60.0);
 		ui->sound(out.data(), 800, RATE);
-		silent = silent && all_zero(out);
+		heard += rms(out);
 	}
 	double steam = 0.0;
 	for (const lab::ItemView &v : ui->lab().view().items) {
 		steam += v.id == "beaker" ? v.steam_per_s : 0.0;
 	}
 	CHECK(steam > 0.0);
-	CHECK(silent);
+	CHECK(heard > 0.0);
+}
+
+TEST_CASE("measured: a bubbly liquid's speed of sound by Wood's equation, the liquid's own without gas and 20 m/s at its least, half gas; its quarter wave falls as the steam grows (Stage 733)") {
+	CHECK(wood_m_s(0.0, 998.2, 1482.0, 101325.0) == doctest::Approx(1482.0));
+	CHECK(wood_m_s(0.5, 998.2, 1482.0, 101325.0) == doctest::Approx(std::sqrt(4.0 * 101325.0 / 998.2)).epsilon(0.01));
+	CHECK(wood_m_s(0.01, 998.2, 1482.0, 101325.0) == doctest::Approx(101.0).epsilon(0.02));
+	CHECK(cloud_hz(0.0, 0.044, 958.0, 101325.0) == 0.0);
+	CHECK(cloud_hz(0.02, 0.044, 958.0, 101325.0) > cloud_hz(0.15, 0.044, 958.0, 101325.0));
+	MESSAGE("a 4.4 cm boil: " << cloud_hz(3e-4, 0.044, 958.0, 101325.0) << " Hz with 0.03 % steam, " << cloud_hz(0.02, 0.044, 958.0, 101325.0) << " Hz with 2 %, "
+	        << cloud_hz(0.15, 0.044, 958.0, 101325.0) << " Hz with 15 %");
+}
+
+TEST_CASE("sound: a glass vessel's wall rings in its (n, 0) modes, higher in n, lower as liquid fills it (French); a subcooled bubble collapses smaller the colder its bulk (Stage 733)") {
+	const double r = 0.03445, h = 0.095, w = 0.0011;
+	const double dry2 = wall_mode_hz(2, r, h, w, 0.0, 958.0), wet2 = wall_mode_hz(2, r, h, w, 0.08, 958.0), dry3 = wall_mode_hz(3, r, h, w, 0.0, 958.0);
+	CHECK(dry2 > 500.0);
+	CHECK(dry2 < 3000.0);
+	CHECK(dry3 / dry2 == doctest::Approx(3.0 * 8.0 / std::sqrt(10.0) / (2.0 * 3.0 / std::sqrt(5.0))));
+	CHECK(wet2 < dry2);
+	CHECK(wall_mode_hz(2, 0.0, h, w, 0.0, 958.0) == 0.0);
+	CHECK(collapse_radius(1.17e-3, 0.0) == doctest::Approx(1.17e-3));
+	CHECK(collapse_radius(1.17e-3, 80.0) < collapse_radius(1.17e-3, 50.0));
+	MESSAGE("a 250 mL beaker's (2, 0): " << dry2 << " Hz empty, " << wet2 << " Hz 8 cm full; (3, 0) " << dry3 << " Hz");
+}
+
+TEST_CASE("sound: a heated beaker's boil starts quiet, sings louder as its bulk warms, and at its rolling boil goes quieter and low, as open pans do, its surface's bursts heard one by one (Stage 733)") {
+	// three moments of the lab's own heated beaker (test_sound's trace): 30 C, 60 C, at the boil
+	const auto at = [](double per_s, double pa, double k, bool surface, double end_m, double void_share) {
+		Source s = fizzing(0.0, "beaker");
+		s.steam_per_s = per_s;
+		s.steam_radius_m = 1.17e-3;
+		s.steam_surface = surface ? 1.0 : 0.0;
+		s.subcooled_pa = pa;
+		s.subcooled_k = k;
+		s.steam_rise_m = end_m;
+		s.steam_void = void_share;
+		s.depth_m = 0.044;
+		s.rho = 970.0;
+		s.column_m = 0.051;
+		s.mouth_m = 0.034;
+		s.wall_radius_m = 0.03445;
+		s.wall_height_m = 0.095;
+		s.wall_m = 0.0011;
+		Mixer m;
+		m.set_volume(0.5, false);
+		m.set_scene(Scene{{s}});
+		render(m, 0.5);
+		const std::vector<float> x = render(m, 4.0);
+		// its share under about 500 Hz (a one-pole low pass of the left channel) and its crest (peak over rms)
+		double low = 0.0, all = 0.0, y = 0.0, peak = 0.0;
+		const double a = 1.0 - std::exp(-2.0 * 3.14159265358979 * 500.0 / RATE);
+		for (size_t i = 0; i < x.size(); i += 2) {
+			y += a * (x[i] - y);
+			low += y * y;
+			all += static_cast<double>(x[i]) * x[i];
+			peak = std::max(peak, std::abs(static_cast<double>(x[i])));
+		}
+		const double level = rms(x);
+		return std::array<double, 3>{ 20.0 * std::log10(level), low / std::max(all, 1e-30), 20.0 * std::log10(peak / std::max(level, 1e-30)) };
+	};
+	const auto cold = at(6627.0, 97209.0, 71.0, false, 0.0004, 3.0e-4), song = at(18235.0, 81724.0, 40.7, false, 0.0006, 1.2e-3), rolling = at(31481.0, 1384.0, 0.39, true, 0.044, 0.15);
+	MESSAGE("cold " << cold[0] << " dBFS, singing " << song[0] << ", rolling " << rolling[0] << "; under 500 Hz " << song[1] << " singing, " << rolling[1]
+	                << " rolling; crest " << song[2] << " dB singing, " << rolling[2] << " rolling");
+	CHECK(song[0] > cold[0] + 6.0);
+	CHECK(song[0] < -12.0); // (not the 715 sample's -10)
+	CHECK(rolling[0] < song[0] - 3.0); // (request 279: the rolling boil under the song, as the kettles)
+	CHECK(rolling[1] > 2.0 * song[1]); // (the references: open pans' energy under 500 Hz at the boil)
+	CHECK(rolling[2] > 12.0); // (their crest, 14 to 16 dB: single bursts heard)
 }

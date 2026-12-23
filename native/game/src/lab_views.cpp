@@ -1279,6 +1279,8 @@ auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const
 	v.liquid_nu = liquid.nu;
 	v.liquid_pa = f.pressure_pa;
 	v.subcooled_pa = std::max(f.pressure_pa - f.water_activity * bubbles::saturation_pressure(kelvin, &table()), 0.0);
+	v.subcooled_k = b.boiling ? std::max(b.saturation_top_c - f.bulk_c, 0.0) : 0.0;
+	v.steam_void = b.boiling && f.depth_m > 0.0 ? b.holdup_floor * std::min(b.end_m / f.depth_m, 1.0) / (b.exponent + 1.0) : 0.0;
 }
 
 // (Stage 369, GAME_SPEC §11 Steam over a mouth) what an open mouth sends out into the room, a second: each gas by the

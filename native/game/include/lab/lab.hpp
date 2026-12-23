@@ -403,6 +403,9 @@ struct ItemView {
 	// pressure (Pa: what crushes a steam bubble that leaves the floor's hot layer)
 	double steam_per_s = 0.0, gas_per_s = 0.0, plume_per_s = 0.0, plume_bubble_cm = 0.0;
 	double liquid_kg_m3 = 0.0, liquid_nu = 0.0, liquid_pa = 0.0, subcooled_pa = 0.0;
+	// (Stage 733) how far its bulk is under the boiling point at its surface (K), and its steam's share of the liquid's
+	// volume over its depth (the floor's share as it falls to where the bubbles end)
+	double subcooled_k = 0.0, steam_void = 0.0;
 	// (Stage 369, GAME_SPEC §11 Steam over a mouth) what its open mouth sends out into the room, derived from the state
 	// (the step's exchange at the mouth's law, and what its last step's settling drove out), not state: each liquid's
 	// vapour, the heat its gases carry and their lightness; what the picture draws its steam by (none: no vapour leaves)

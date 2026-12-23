@@ -43,6 +43,13 @@ lab::sound::Source source_of(const json &j) {
 	s.jet_fall_m = j.value("jet_fall_m", 0.0);
 	s.drops_per_s = j.value("drops_per_s", 0.0);
 	s.drop_radius_m = j.value("drop_radius_m", 0.0);
+	s.subcooled_k = j.value("subcooled_k", 0.0);
+	s.steam_rise_m = j.value("steam_rise_m", 0.0);
+	s.steam_void = j.value("steam_void", 0.0);
+	s.depth_m = j.value("depth_m", 0.0);
+	s.wall_radius_m = j.value("wall_radius_m", 0.0);
+	s.wall_height_m = j.value("wall_height_m", 0.0);
+	s.wall_m = j.value("wall_m", 0.0);
 	return s;
 }
 
@@ -66,6 +73,13 @@ lab::sound::Source between(const lab::sound::Source &a, const lab::sound::Source
 	s.jet_fall_m = mix(a.jet_fall_m, b.jet_fall_m);
 	s.drops_per_s = mix(a.drops_per_s, b.drops_per_s);
 	s.drop_radius_m = mix(a.drop_radius_m, b.drop_radius_m);
+	s.subcooled_k = mix(a.subcooled_k, b.subcooled_k);
+	s.steam_rise_m = mix(a.steam_rise_m, b.steam_rise_m);
+	s.steam_void = mix(a.steam_void, b.steam_void);
+	s.depth_m = mix(a.depth_m, b.depth_m);
+	s.wall_radius_m = mix(a.wall_radius_m, b.wall_radius_m);
+	s.wall_height_m = mix(a.wall_height_m, b.wall_height_m);
+	s.wall_m = mix(a.wall_m, b.wall_m);
 	return s;
 }
 
