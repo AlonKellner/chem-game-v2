@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.904.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.904.5 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -9670,6 +9670,9 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
   field (a shorter, blue flame roars higher); a yellow flame's roar swung at its flicker; its gas's hiss as its flow's
   square, heard blown out too; struck back, its roar rung in its barrel's quarter wave; a pop when it lights, strikes
   back or blows out, and a match's strike.
+- **Slender glass** (Stage 781, `docs/TDD_781_SLENDER_GLASS.md`): a vessel bent whole as a free-free beam too, its two
+  lowest bending modes in the build-time table beside its wall's; its sound the lowest four of them all, so a test
+  tube, a burette or a pipette clinks at its beam's pitch, a beaker rings as before.
 - **Pouring** (Stage 725, `docs/TDD_725_POURING_HEARD.md`): a stream landing in a vessel's liquid takes air down by
   a plunging jet's law (its flow, its speed at the surface: the speed it left at and its fall from 1 cm over the
   receiver's brim down to its liquid, and that fall over the stream's width), none under a poured stream's inception

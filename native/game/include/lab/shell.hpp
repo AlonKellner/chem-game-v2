@@ -40,13 +40,19 @@ std::vector<Mode> modes(const std::vector<Node> &meridian, int n, int count, int
 // added mass for n waves, rho r / n (a liquid in a cylinder: Lamb); `base_node`: where its floor meets its wall
 std::vector<Node> meridian(const glass::Vessel &vessel, int elements, double level_cm = 0.0, double rho = 0.0, int n = 2, int *base_node = nullptr);
 
+// (Stage 781) The vessel bent whole as a beam, free at both ends (n = 1: a slender tube's clink, far under its wall's
+// own ring): Euler and Bernoulli's beam along its axis in `elements` Hermite pieces, each slice's stiffness its outside
+// ring's E pi (r^4 - r_in^4) / 4, its mass its glass's and the liquid's in it to `level_cm` (moving with it whole); its two rigid
+// motions passed over, its lowest `count` bending modes, each's swing at its foot and its brim
+std::vector<Mode> beam_modes(const glass::Vessel &vessel, int elements, double level_cm, double rho, int count, const Material &glass = {});
+
 // Rayleigh's inextensional ring (a long thin cylinder free at both ends): its n-wave frequency
 double ring_hz(double radius_m, double thickness_m, int n, const Material &glass = {});
 
 // The table of every offered glassware size's modes, as data/glass_modes.json holds it
 std::string table_json();
 
-// A glassware size's modes as the table gives them (n 2 to 5), filled to `fill` of its inside height with a liquid of
+// A glassware size's modes as the table gives them, its lowest four of its beam's (n 1) and its wall's (n 2 to 5), filled to `fill` of its inside height with a liquid of
 // density rho: the table's water fills drawn straight between, the liquid's added mass scaled by its density; none
 // (all 0) for a size it does not hold
 struct Wall {
