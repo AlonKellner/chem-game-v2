@@ -22,6 +22,14 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.861.7 (2026-12-22, Stage 782; the thermal camera's display without stripes)
+
+- `docs/TDD_782_THERMAL_DISPLAY_STRIPES.md` (GAME_SPEC §13 thermal, its screen; the user's report, inbox request 169).
+  - **A thermal camera set down and on shows its picture, not vertical stripes of red and blue**: its LCD's subpixels,
+    a third of an LCD pixel each, were drawn as they are at every view (at 1x and 2.4x stripes of orange, green and
+    violet); a sample now takes them over every LCD pixel it reaches, and under eight screen pixels an LCD pixel it shows
+    their mean. Seen close (from sixteen, about 8x), its subpixels as before.
+
 ## 0.861.6 (2026-12-22, Stage 702; the meniscus stripe)
 
 - `docs/TDD_702_THE_MENISCUS_STRIPE.md` (GAME_SPEC §12.3, the limits the picture is drawn with; inbox question 189 B).
