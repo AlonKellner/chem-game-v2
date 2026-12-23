@@ -5185,7 +5185,8 @@ bool guide_spent(int64_t began_with, double took) {
 
 void Simulation::guide_after() {
 	const double KELVIN = guide_limits_.kelvin, HIDDEN = guide_limits_.hidden, SHARE = guide_limits_.share;
-	const auto dissolved_gas = [&](size_t s) { return s < guide_dissolved_gas_.size() && guide_dissolved_gas_[s] != 0; };
+	// (Stage 830) one that nothing else takes or makes (guide_follows_) makes no ions: where its gas is not beside it, as any solute
+	const auto dissolved_gas = [&](size_t s) { return s < guide_dissolved_gas_.size() && guide_dissolved_gas_[s] != 0 && !(s < guide_follows_.size() && guide_follows_[s] >= 0); };
 	changed_ = Change{};
 	const size_t cells = std::min(guide_cells_.size(), static_cast<size_t>(world_.cell_count()));
 	// (Stage 441) the heat the walls' dew drew from a gas its own liquid holds (Deposited::held), J: its liquid evaporated

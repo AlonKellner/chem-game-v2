@@ -7,7 +7,7 @@ next stage's.
 |---|---|---|
 | 1 | O2(aq): its row, its exchange, its diffusion, their sources | done |
 | 2 | The gate: Benson and Krause, 0 to 40 °C | done |
-| 3 | Reach and cost | done; `alum`'s pace record waits on the user |
+| 3 | Reach and cost | done; `alum`'s 3.2 % accepted by the user (question 519), no ceiling raised |
 
 ## 1. What it is
 
@@ -27,7 +27,8 @@ Every vessel with water under air now holds some 8 to 9 mg/L of it, so the state
 - Cost, one timing each on a busy machine: 575 to 598 µs a step.
 - The step's length: a dissolved gas may change by 1 % a step, a limit set by carbon dioxide's ions in a conductivity (Stage 256). On
   oxygen, which nothing else reads, it cost short plays 13 to 30 % more steps. A dissolved gas that no other reaction names is now held by its gas
-  where that is beside it, and by the usual share elsewhere; `standard`, `boiling_point`, `separate` and `yield` take their old steps again. Once
+  where that is beside it, and by the usual share elsewhere (until 2026-12-23 the code still held it there to carbon dioxide's 1 %, which
+  took `capillary` to 503 steps against its record's 369, and 403 against 258 at 100x: the gate refused it; now 375 and 260); `standard`, `boiling_point`, `separate` and `yield` take their old steps again. Once
   a reaction takes dissolved oxygen (rusting), the limit is back by itself.
 - `alum`, whole, in instructions against Stage 827: all its work 3.2 % more, its dearest reading 2.6 % (3.2 % and 2.8 % at 100x), its steps
   19,925 and 19,924. It was 7.4 % for a while: a rule of this stage's, which finishes a trace dissolved in a trace of liquid to its quantum by the
