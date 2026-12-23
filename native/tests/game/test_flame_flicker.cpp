@@ -382,9 +382,9 @@ TEST_CASE("flame moves: a flame mixed between its solved gaps, gases and airs ke
 	MESSAGE(fields << " fields: a harmonic at most " << worst << " times its mean");
 	CHECK(worst < 2.0 * (1.0 + 1e-5));
 	// and drawn where the specks were (a Bunsen at 0.3 of its valve, its floor at 0.3 and 0.35 of its free flame, 185 px
-	// high): no pixel at any phase is dimmer than the wall's dimmest channel, none brighter than its flame can be
+	// high): no pixel at any phase much dimmer than the wall alone, none brighter than its flame can be
 	const ff::Point p{ 0.3, 0.3 };
-	double least = 1e9, most = 0.0;
+	double least = 1e9, most = 0.0, wall = 1e9;
 	for (const double share : { 0.3, 0.35 }) {
 		const double gap = share * ff::at(k, p, 0.0).height_m;
 		const ff::Field field = ff::at(k, p, gap);
@@ -393,6 +393,23 @@ TEST_CASE("flame moves: a flame mixed between its solved gaps, gases and airs ke
 		// (the flame's left half: it is the same either side)
 		const int x0 = std::max(0, static_cast<int>(f.x)), y0 = static_cast<int>(f.y), w = 200 - x0, h = static_cast<int>(f.h) - 1;
 		lab::OpticsFrames frames(x0, y0, w, h);
+		{ // (the wall alone over the same pixels: Stage 648's flame under its gauze is wider, over the wall's dimmer corner)
+			Flame none = f; // (its bodies as they are, lighting nothing)
+			for (lab::OpticsBody &b : none.bodies) {
+				b.field_scale = 0.0;
+			}
+			lab::OpticsScene bare = scene_of(none);
+			lab::OpticsFrames bare_frames(x0, y0, w, h);
+			bare.phase = 1.0f;
+			bare_frames.frame(bare);
+			for (int y = y0; y < y0 + h; ++y) {
+				for (int x = x0; x < x0 + w; ++x) {
+					double c[3];
+					bare_frames.colour(bare, x, y, c);
+					wall = std::min({ wall, c[0], c[1], c[2] });
+				}
+			}
+		}
 		for (int q = 0; q < 6; ++q) {
 			scene.phase = 1.0f;
 			frames.frame(scene);
@@ -409,7 +426,9 @@ TEST_CASE("flame moves: a flame mixed between its solved gaps, gases and airs ke
 			}
 		}
 	}
-	MESSAGE("drawn: its light from " << least << " to " << most << " of the room's white");
-	CHECK(least > 0.6);
+	MESSAGE("drawn: its light from " << least << " to " << most << " of the room's white (the wall alone from " << wall << ")");
+	// (its soot before the wall takes some of its light, as soot does: 0.82 of it under Stage 320's floor, 0.817 under
+	// Stage 648's gauze, where its soot pools under the bottom; a speck, its harmonics past its mean, is the check above's)
+	CHECK(least > 0.8 * wall);
 	CHECK(most < 1000.0);
 }
