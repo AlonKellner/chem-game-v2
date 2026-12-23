@@ -69,6 +69,23 @@ Water boiled a minute on a flame, the flame turned off (the floor's hottest glas
     boils again on a full flame (1472.5 s to 1493.7 s). No boiling chip is in the lab yet (T-MISHAP-9): the test holds its
     events to those bumps until the demo adds one.
   - `lab_tests.shares.4`: thermometer_ideal's real reading 50.36, the test 49.0 until now: 50.4 (its ideal 59.8 holds).
+- `lab_tests.kept.1`, red at every sample since Stage 924 (the gates' every third passes it; unmarked, its limits
+  untouched; owner Screen, the ledger's reported:1798049623; whether 924 lands so is the user's, asked by the inbox): a
+  pixel at 916,1012 at frame 1992 is 8.85 from the settled one where the test allows 8, at 32 points. Screen's finding
+  (runs 51449115391, 51451015581): the truth's red there 0.091; keeping and sharing play no part (frames begun anew with
+  keeping on, and with keeping and sharing off, give the same bits to frame 2058; the corners' shared rays and the
+  pixel's own are bit for bit equal). It is the estimate's noise behind the dew drops at the flask's foot: the pixel's
+  history began again near frame 1932, and its red against its points: 0.295 at 32 (frame 1992), 0.339 at 48, 0.275 at
+  64, 0.219 at 128 (2028), 0.156 at 208 (2058), 0.126 afresh at 401, falling about as 1/sqrt(points); young pixels
+  scatter both ways (-0.19 to 0.80 at 8 to 28 points). 924's taller first ring (its foot 0.212 to 0.604 cm) moves only
+  where it lands; main has the same machinery. Open: what began that history again at frame 1932 (no step of the
+  pixel's own there). The mend is a renderer stage of its own (more points where the variance is high, its frame cost
+  measured), not the test's line: EYE_VISIBLE and the young line stay.
+- Controller.4 on 924 alone (a flask held at 60 C, 1.06 K at 900 s against 1 K): its trial's fit tips from integrating
+  to a 580 s lag, and its closed-loop time with it (control.cpp); Stage 1075 makes the tuning the same either way. On the
+  merged tip with Stage 946 it passes.
+- The floor ring's corner at the floor's one temperature (Wall): at most 0.9 W of a crucible's 131 W over a flame; its
+  profile from the base disc's edge (Stage 591's fin) is owed to its own stage.
 
 ## Records
 
