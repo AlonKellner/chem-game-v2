@@ -2104,7 +2104,7 @@ auto Ui::Impl::compose() -> void {
 							coat.coat.clear();
 							box = place_print(coat, print::deposit(*g, drawn_rings(v, *g), coats, print::seed_of(v.id)), static_cast<double>(r.h) / g->height);
 						}
-						if (!coat.strokes.empty() || !coat.coat.empty()) {
+						if (!texture && (!coat.strokes.empty() || !coat.coat.empty())) { // (SPLIT, not for landing: no dew or frost drawn)
 							const size_t k = thing(who, interned(named), OpticsBody::Print, box, 0.0f, ink, nullptr, in_hand);
 							bodies[k].print = &coat;
 						}
