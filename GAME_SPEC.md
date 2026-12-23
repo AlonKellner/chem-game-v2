@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.861.5 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.861.6 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -5324,7 +5324,11 @@ showed one radiance, the room's faces' mean, and every liquid bent as water.
   pass and chord, coloured where the beam is read) and brings the wall's light at the pixel. (2) A ray is traced at one
   wavelength, 550 nm, and the spectrum's rays land where it does; a prism's and a grating's are traced at four. (3) A
   ray turned back inside a body goes straight on with what its surfaces passed, (4) as does one that has met four
-  surfaces of a body. (5) A pixel whose rays all go one way asks no corrections: its beam's estimate is shown as it is.
+  surfaces of a body. (Stage 702, `docs/TDD_702_THE_MENISCUS_STRIPE.md`) Under fewer than the truth's limits (sixteen
+  meetings, four turns: the game's), one cut by either within a liquid takes the
+  turn, or the meeting, and the chord after it through the liquid first, and goes on from where that ends as it was
+  when cut: a coloured liquid's surface seen from below is its colour, not that of the thin layer the ray had crossed
+  (dichromate's a stripe of yellow; ctest `meniscus_stripe` holds the surface's hue to the frames with none). (5) A pixel whose rays all go one way asks no corrections: its beam's estimate is shown as it is.
   Where vessels fill the screen the frame is a third of what it was (Le Chatelier's tubes in their bath at 6x: 61 ms to
   21) and a still bottle's frame while it settles there goes from 19 ms to 5; under 1 % of a picture's pixels differ
   visibly from the picture with none (the study's thirteen plays; ctest `pass_limits` holds a bottle's frames to 10 in a thousand).
