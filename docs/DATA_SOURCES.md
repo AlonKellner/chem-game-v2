@@ -3205,6 +3205,15 @@ amount). Pitzer's β are water's, held in the mixture (none read).
   al.'s solubilities ...`, `measured: copper sulfate's pentahydrate saturates water-ethanol at Urrejola et al.'s
   solubilities ...` and `measured: the mixture's dielectric constant, read back from a trace ion's Born term, is
   Mohsen-Nia and Amiri's at their rows`.
+- **Copper sulfate in strong ethanol** (Stage 773, the wash of a crop): R. A. Kiper's handbook (chemister.ru, copper(II)
+  sulfate pentahydrate, read), from A. M. Comey and D. A. Hahn, *A Dictionary of Chemical Solubilities: Inorganic*, 2nd
+  ed., Macmillan 1921, 962-967 (not read): 0.25 g of CuSO4.5H2O in 100 g of 40 % ethanol at 20 C, 1.1 g in 100 g of
+  absolute ethanol at 3 C; the anhydrous salt insoluble in absolute ethanol (the same handbook's copper(II) sulfate).
+  Secondary and old, and the absolute ethanol's point above the 40 %'s: doubtful. Past Urrejola et al.'s 20 % the model
+  is its own (no radius fitted to these): held within 0.25 in its saturation index at 40 % (0.13), and at absolute ethanol
+  one way only, no more soluble than the point (the model's saturation index there 1.85: some 70 times less soluble, as
+  the anhydrous salt's "insoluble" says). Held by `measured: copper sulfate's pentahydrate dissolves hardly at all in
+  strong ethanol ...`.
 
 ## Alum and the copper-ammonia salt (Stage 130)
 

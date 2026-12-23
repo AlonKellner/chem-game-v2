@@ -103,6 +103,25 @@ TEST_CASE("measured: copper sulfate's pentahydrate saturates water-ethanol at Ur
 	CHECK(worst < 0.1);
 }
 
+TEST_CASE("measured: copper sulfate's pentahydrate dissolves hardly at all in strong ethanol: a quarter of a gram in 100 g of 40 % ethanol at 20 C, and no more than 1.1 g in 100 g of absolute ethanol at 3 C (Stage 773)") {
+	// (Kiper's handbook, chemister.ru's copper(II) sulfate pentahydrate, from Comey and Hahn 1921, A Dictionary of Chemical
+	// Solubilities: Inorganic, 2nd ed., 962-967: g of CuSO4.5H2O in 100 g of the solvent. Its crystals' five waters join
+	// the solvent: mol per kg of the mixed solvent against its ethanol mass fraction. Past Urrejola et al.'s 20 %, the
+	// model's own: held to within 0.25 in its saturation index at 40 %, as the chlorides past their fit; the absolute
+	// ethanol's, an old single point and above the 40 %'s, held one way: the model no more soluble than it)
+	const auto row = [](double g, double ethanol_g, double water_g) {
+		const double mol = g / 249.685, water = water_g + 5.0 * mol * 18.015;
+		return Row{ ethanol_g / (ethanol_g + water), mol / ((ethanol_g + water) * 1e-3) };
+	};
+	const Row forty = row(0.25, 40.0, 60.0), absolute = row(1.1, 100.0, 0.0);
+	const double si_forty = saturation_index(builtin::reaction::pentahydrate_crystallization, builtin::copper_sulfate_aq, forty.ethanol, forty.m, 293.15);
+	const double si_absolute = saturation_index(builtin::reaction::pentahydrate_crystallization, builtin::copper_sulfate_aq, absolute.ethanol, absolute.m, 276.15);
+	MESSAGE("CuSO4 at " << forty.ethanol << " ethanol, " << forty.m << " mol/kg, 20 C: saturation index " << si_forty << "; at " << absolute.ethanol << ", " << absolute.m
+						<< " mol/kg, 3 C: " << si_absolute);
+	CHECK(std::abs(si_forty) < 0.25);
+	CHECK(si_absolute > -0.25);
+}
+
 TEST_CASE("measured: the mixture's dielectric constant, read back from a trace ion's Born term, is Mohsen-Nia and Amiri's at their rows (Stage 130)") {
 	// (Mohsen-Nia and Amiri 2013, J. Chem. Thermodyn. 57, 67, ThermoML: ethanol + water at 293.15 K) a micromole of
 	// sodium chloride in a mole of the liquids: its sodium's activity against the same molality in water is Born's term
