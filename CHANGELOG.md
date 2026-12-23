@@ -1,15 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 717; chemsim in words, and a save's state)
-
-- `docs/TDD_717_CHEMSIM_WORDS.md` (T-HEAD-3, R-HEAD-1; the inbox's q202 A). No behaviour of the lab and no record moves.
-  - **Scripts and commands in words**: `heat flask with burner`, `wait until flask above 95C, at most 15m`, `pour beaker
-    into flask 50mL`; any command as its verb and its fields by name (`heat burner burner vessel flask`); units turned
-    into each field's own, a bare number refused where a unit is meant. `chemsim help words` lists the phrases,
-    `check --json SCRIPT.chem` the JSON each line means.
-  - **On a save**: `step SAVE --for 60s`, `do SAVE 'valve burner 0'`, `read`, `show`, `export`, `diff`; `run --from
-    SAVE` goes on from where a save stood, `run --until 15m` stops the lab's clock there.
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -31,6 +21,16 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.893.8 (2026-12-22, Stage 717; chemsim in words, and a save's state)
+
+- `docs/TDD_717_CHEMSIM_WORDS.md` (T-HEAD-3, R-HEAD-1; the inbox's q202 A). No behaviour of the lab and no record moves.
+  - **Scripts and commands in words**: `heat flask with burner`, `wait until flask above 95C, at most 15m`, `pour beaker
+    into flask 50mL`; any command as its verb and its fields by name (`heat burner burner vessel flask`); units turned
+    into each field's own, a bare number refused where a unit is meant. `chemsim help words` lists the phrases,
+    `check --json SCRIPT.chem` the JSON each line means.
+  - **On a save**: `step SAVE --for 60s`, `do SAVE 'valve burner 0'`, `read`, `show`, `export`, `diff`; `run --from
+    SAVE` goes on from where a save stood, `run --until 15m` stops the lab's clock there.
 
 ## 0.893.7 (2026-12-22, Stage 758; a split vessel's sides seen as they run across)
 
