@@ -1144,6 +1144,7 @@ header. The clauses stage by stage follow, a section a layer.
 ## `data/`
 
 - Source-of-truth data: `elements.json`, `species.json`, `reactions.json` (embedded at build), `instruments.json` (Stage 50, embedded in the lab), `benches/` (equipment and what it holds), `sessions/` (scripts), `tutorials/` (the demo and the experiments as steps with checks), `experiments.json` (the catalogue the screen lists;
+  Stage 898 (`docs/TDD_898_BROMINE_AND_CHLORINE_WATER.md`): `species.json`'s halogens in water, `reactions.json`'s ten `chlorine_`, `bromine_` and their acids' balances, `optics/{bromine_aq,tribromide,pentabromide,chlorine_aq}.csv`; `native/tests/test_halogen_water.cpp`.
   an entry a bench and its tutorial, or a scene of the optics alone: the prism).
   
   Stage 108: `liquids.json`, each liquid's own (water's moved there from `solutions.json`) and the NRTL pairs (`tools/liquids_data.py` writes it, `tools/nrtl_fit.py` fits the pairs and the vapours).

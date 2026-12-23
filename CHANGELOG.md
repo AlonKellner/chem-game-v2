@@ -22,6 +22,13 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1009.6 (2026-12-23, Stage 898; bromine and chlorine water, and a halogen that displaces another)
+
+- `docs/TDD_898_BROMINE_AND_CHLORINE_WATER.md`. Chlorine and bromine dissolve, react with water to their weak acids, and colour it; chlorine turns
+  bromide to bromine, bromine iodide to iodine. Every balance by the NBS tables; chlorine's solubility within 5 % from 10 to 60 °C,
+  bromine's in potassium bromide within 9 % to 1 mol/L.
+- No liquid bromine, and no experiment with them, yet.
+
 ## 0.1009.5 (2026-12-23, Stage 936; data/times.json remade whole, and held by its seconds)
 
 - `docs/TDD_936_TIMES_BY_SECONDS.md`. No behaviour of the lab changes and no digest moves.
