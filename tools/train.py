@@ -535,17 +535,64 @@ def held_behind(entry, queued):
 BEHIND_SEEN = {}  # (tip, the other's tip, main) -> the files in conflict
 
 
-def behind_looked_at(items, main, conflicts=None):
+# (Stage 1043; Watch, 2026-12-23 19:18: 827, its gate passed, priority 1, was queued behind 880, whose old tip its new
+# one conflicts with, and 880 is made on 827 (Stage 687 holds it until 827 lands): each waited for the other, unsaid,
+# found only in queue.json) a branch is never behind one made on it, however far (its Unreleased entries hold this
+# one's): dropped each round. And a branch held behind another is said, once a tip, as the other holds are (the log, and
+# land-status by its train_held). LAND_BEHIND_ON=0: kept behind, as before
+BEHIND_ON = os.environ.get("LAND_BEHIND_ON", "1")
+BEHIND_SAID = {}
+
+
+def made_on(e, o, under=None):
+    """(Stage 1043) Whether queued branch O is made on branch E's stage (E's stage among O's Unreleased entries)."""
+    stage = str(e.get("stage") or L.stage_of(e["branch"]) or "")
+    return bool(stage) and stage in (under or under_of)(o)
+
+
+def behind_said(items, queued, load=None):
+    """(Stage 1043) Each of ITEMS held behind a branch still in QUEUED: said once a tip and those it waits behind, in
+    the log ("!!") and its state's train_held (land-status). Returns those held."""
+    held = []
+    for e in items:
+        ahead = [x for x in e.get("behind") or () if x in queued]
+        if not ahead:
+            continue
+        held.append(e)
+        key = (e.get("tip"), tuple(ahead))
+        if BEHIND_SAID.get(e["branch"]) == key:
+            continue
+        BEHIND_SAID[e["branch"]] = key
+        files = sorted({f for (t, _, _), fs in BEHIND_SEEN.items() if t == e.get("tip") for f in fs})
+        why = f"behind {', '.join(ahead)}, which it conflicts with" + (f" in {', '.join(files[:4])}" if files else "")
+        log(f"!! {e['branch']}: {why}: held until " + ("it leaves" if len(ahead) == 1 else "they leave") + " the queue")
+        try:
+            outcome(e["branch"], "queued", train_held=why, train_held_at=held_since(e["branch"], why))
+        except Exception:  # (said in the log at least)
+            pass
+    return held
+
+
+def behind_looked_at(items, main, conflicts=None, under=None):
     """(Stage 967) ITEMS with each "behind" merged again: a branch still queued that it now merges cleanly with dropped
-    (queue.json too, and said); one still conflicting, or not queued, kept as it is."""
+    (queue.json too, and said); one still conflicting, or not queued, kept as it is. (Stage 1043) One made on this
+    branch dropped too: it waits for this one, never this one for it."""
     conflicts = conflicts or (lambda tip, other: L.queue_conflicts(tip, main, [other])[1])
     tips = {e["branch"]: e for e in items}
-    cleared = {}
+    cleared, on = {}, set()
     for e in items:
         for x in e.get("behind") or ():
             o = tips.get(x)
             if not o:
                 continue
+            if BEHIND_ON == "1":
+                try:
+                    if made_on(e, o, under):
+                        cleared.setdefault(e["branch"], []).append(x)
+                        on.add((e["branch"], x))
+                        continue
+                except Exception:  # (not read: looked at by its merge)
+                    pass
             k = (e["tip"], o["tip"], main)
             if k not in BEHIND_SEEN:
                 try:
@@ -563,7 +610,11 @@ def behind_looked_at(items, main, conflicts=None):
             if gone:
                 it["behind"] = [x for x in it.get("behind") or () if x not in gone]
     for b, gone in cleared.items():
-        log(f"{b}: merges cleanly with {', '.join(gone)} now: no longer behind it (Stage 967)")
+        mine = [x for x in gone if (b, x) in on]
+        if mine:
+            log(f"{b}: {', '.join(mine)} made on it: never behind it (Stage 1043)")
+        if len(mine) < len(gone):
+            log(f"{b}: merges cleanly with {', '.join(x for x in gone if x not in mine)} now: no longer behind it (Stage 967)")
         outcome(b, "queued", train_behind=[x for x in tips[b].get("behind") or () if x not in gone] or None)
     return [dict(e, behind=[x for x in e.get("behind") or () if x not in cleared[e["branch"]]]) if e["branch"] in cleared
             else e for e in items]
@@ -4703,7 +4754,8 @@ def conduct(args=None, restart=None, poll_s=None, lane_of=None, hand=None):
         if main:
             items = behind_looked_at(items, main)  # (Stage 967) a "behind" now clean dropped
         queued_now = {e["branch"] for e in items}
-        items = [e for e in items if not held_behind(e, queued_now)]  # (Stage 859) behind a branch still queued
+        held_b = {e["branch"] for e in behind_said(items, queued_now)}  # (Stage 1043) said
+        items = [e for e in items if e["branch"] not in held_b]  # (Stage 859) behind a branch still queued
         if DIRECT == "1" and main and "direct" not in alive:  # (Stage 771) one branch its own gate passed, landed alone
             kinds = {e["branch"]: (lane_of or (lambda x: lane_of_entry(x, main)))(e) for e in items}
             tried = [(e, kinds[e["branch"]]) for e in items if e["branch"] not in busy and not e.get("red")
@@ -5484,6 +5536,7 @@ def self_tests():
     self_test_887()
     self_test_904()
     self_test_979()
+    self_test_1043()
     self_test_1038()
     self_test_1035()
     self_test_1008()
@@ -6706,6 +6759,41 @@ def self_test_1038():
         assert [e["branch"] for e in kept] == ["stage-721", "stage-753", "stage-783", "stage-9"] and not held
         kept, held = with_tops([es[0], es[1], es[3]])
         assert [e["branch"] for e in kept] == ["stage-9"] and [e["branch"] for e in held] == ["stage-721", "stage-753"]
+
+
+def self_test_1043():
+    """(Stage 1043) A branch is never behind one made on it; one held behind is said."""
+    import contextlib
+    import io
+    a = {"branch": "stage-827", "stage": "827", "tip": "a1", "behind": ["stage-880", "stage-9"]}
+    b = {"branch": "stage-880", "stage": "880", "tip": "b1"}
+    c = {"branch": "stage-9", "stage": "9", "tip": "c1"}
+    under = lambda o: {"stage-880": {"827"}, "stage-9": set()}.get(o["branch"], set())
+    saved = {k: globals()[k] for k in ("Queue", "outcome")}
+    said = []
+
+    class FakeQ:
+        items = [dict(a), dict(b), dict(c)]
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *x):
+            return False
+    try:
+        globals().update(Queue=FakeQ, outcome=lambda br, st, **more: said.append((br, more.get("train_held"))))
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            got = behind_looked_at([a, b, c], "M1043", lambda tip, o: [("x", ["CHANGELOG.md"])], under)
+            assert got[0]["behind"] == ["stage-9"], got[0]
+            assert "made on it" in out.getvalue()
+            held = behind_said(got, {"stage-827", "stage-880", "stage-9"})
+            assert [e["branch"] for e in held] == ["stage-827"] and "!! stage-827: behind stage-9" in out.getvalue()
+            assert said and said[-1][0] == "stage-827" and "stage-9" in said[-1][1], said
+            n = len(said)
+            behind_said(got, {"stage-827", "stage-880", "stage-9"})
+            assert len(said) == n, "(said once a tip)"
+    finally:
+        globals().update(saved)
 
 
 def self_test_979():
