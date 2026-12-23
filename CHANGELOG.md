@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 966; the black card in the alkaline earths' supplies)
+
+- `docs/TDD_966_CARD_IN_ALKALINE_EARTHS.md`. The alkaline earths' cabinet holds a black card, and its hydroxide card says to
+  stand a faint tube on it. Its records made again: its time about 4 minutes (was 3).
+
 ## Unreleased (2026-12-23, Stage 945; a black card in the supplies, stood behind test tubes so faint precipitates show)
 
 - `docs/TDD_945_BLACK_CARD.md`. No bench changes and no record moves.
