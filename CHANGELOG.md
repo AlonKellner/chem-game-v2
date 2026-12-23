@@ -22,6 +22,12 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1058.1 (2026-12-23, Stage 1057; a branch is behind only one queued ahead of it)
+
+- `docs/TDD_1057_BEHIND_ONLY_AHEAD.md`. Tooling only: no behaviour of the lab and no record moves.
+- The queue's "behind" holds a branch only behind one queued ahead of it: 780 and 880, each behind the other, no longer
+  wait for ever.
+
 ## 0.1058.0 (2026-12-23, Stage 1058; a circle in the queue is told as the conductor holds it now)
 
 - `docs/TDD_1058_CIRCLES_AS_THE_CONDUCTOR_HOLDS.md`. Tooling only: no behaviour of the lab and no record moves.
