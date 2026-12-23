@@ -9,6 +9,7 @@
 #include "lab/rivulet.hpp"
 #include "lab/surface.hpp"
 #include "lab/shimmer.hpp"
+#include "chem/builtin_ids.hpp"
 #include "chem/math.hpp"
 
 #include <numeric>
@@ -363,6 +364,14 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		v.leaving = cell_layer(item.pours_into >= 0 && !item.inverted ? item.cell : lowest_cell(item));
 	}
 	v.lands_into = item.lands_into;
+	// (Stage 716, GAME_SPEC §11 What comes in) what has landed in it, from which, and how soon its liquid blends it
+	if (item.kind == Kind::Vessel) {
+		v.landed_ml = item.landed_m3 * 1e6;
+		v.landed_cm = item.landed_cm;
+		v.landed_from = item.landed_from >= 0 && static_cast<size_t>(item.landed_from) < items.size() ? items[static_cast<size_t>(item.landed_from)].id : std::string{};
+		blend_times(item, v.blend_s, v.landing_blend_s);
+		plume_numbers(item, v);
+	}
 	// (Stage 264) what ran over its brim: on its wall, over its brim, under its foot
 	if (item.coat.index >= 0) {
 		const CellState &coat = world().snapshot_cell(item.coat);
@@ -1601,6 +1610,83 @@ double LayerView::solution_ml() const {
 		ml += liquid_ml > 0.0 && s.phase == 'a' && !s.wall ? s.ml : 0.0;
 	}
 	return liquid_ml > 0.0 ? std::max(ml + solutes_mixing_ml, 0.0) : 0.0;
+}
+
+// (Stage 716, GAME_SPEC §11 What comes in) a mix of a stream's liquid (the cell it leaves from, as `leaving` has it) and
+// the liquid it lands in (its top's), the stream's `share` of the volume, its gases left out, at the liquid's temperature
+// (no heat of mixing: a drop is a hundredth of the liquid it is drawn in): its whole amounts taken to the kernel's own
+// solve of them, the speciation that settles a cell (Stage 161), and made a layer as a cell is
+auto Lab::Impl::mixed(const Item &into, const Item &from, std::span<const double> shares) const -> std::vector<LayerView> {
+	std::vector<LayerView> out;
+	if (into.cell.index < 0 || from.cell.index < 0) {
+		return out;
+	}
+	const CellId into_cell = into.cell, leaves = from.pours_into >= 0 && !from.inverted ? from.cell : lowest_cell(from);
+	const CellState &b = world().snapshot_cell(into_cell), &s = world().snapshot_cell(leaves);
+	const double vb = liquid_m3(b, volume_kelvin(into_cell)), vs = liquid_m3(s, volume_kelvin(leaves)), kelvin_b = kelvin(into_cell);
+	if (!(vb > 0.0) || !(vs > 0.0)) {
+		return out;
+	}
+	const SpeciesTable &t = table();
+	for (const double share : shares) {
+		// (as much as the liquid it lands in: the stream's share of it, the liquid's the rest)
+		CellState mix;
+		mix.amount = SparseCounts(static_cast<size_t>(t.species_count()));
+		const auto add = [&](const CellState &c, double times) {
+			for (size_t k = c.amount.first(); k < c.amount.size(); k = c.amount.after(k)) {
+				const SpeciesDef &def = t.species(SpeciesId{ static_cast<int32_t>(k) });
+				if (def.phase != Phase::Gas && !def.wall) {
+					mix.amount[k] = mix.amount[k] + static_cast<int64_t>(static_cast<double>(c.amount[k]) * times);
+				}
+			}
+		};
+		add(s, share * vb / vs);
+		add(b, 1.0 - share);
+		bool ok = true;
+		const double joules = chem::enthalpy_at(t, mix, kelvin_b, ok);
+		if (!ok) {
+			continue;
+		}
+		mix.energy = static_cast<int64_t>(joules / JOULE_PER_QUANTUM);
+		const std::vector<double> real = sim->speciation(mix, world().meta(into_cell));
+		LayerView l;
+		l.liquid_ml = liquid_m3(mix, kelvin_b) * 1e6;
+		if (l.liquid_ml > 0.0) {
+			l.liquids_mixing_ml = chem::volume_of_mixing(t, mix, kelvin_b, false) * 1e6;
+			l.solutes_mixing_ml = chem::volume_of_mixing(t, mix, kelvin_b, true) * 1e6 - l.liquids_mixing_ml;
+		}
+		l.celsius = kelvin_b - 273.15;
+		static const char PHASE[] = { 's', 'l', 'g', 'a' };
+		for (size_t k = 0; k < real.size() && k < static_cast<size_t>(t.species_count()); ++k) {
+			const SpeciesId id{ static_cast<int32_t>(k) };
+			const SpeciesDef &def = t.species(id);
+			if (!(real[k] > 0.0) || def.wall || def.phase == Phase::Gas) {
+				continue;
+			}
+			SubstanceView row;
+			row.species = std::string(def.id);
+			row.formula = chem::written(def.formula);
+			row.phase = PHASE[static_cast<int>(def.phase)];
+			row.mol = real[k] * MOL_PER_QUANTUM;
+			row.g = row.mol * static_cast<double>(t.molar_mass_ug(id)) * 1e-6;
+			row.ml = def.phase != Phase::Gas ? row.mol * molar_volume_at(t, def, kelvin_b) * 1e6 : 0.0;
+			if (def.phase == Phase::Solid) {
+				l.solid_ml += row.mol * def.molar_volume * 1e6;
+			}
+			l.contents.push_back(row);
+		}
+		out.push_back(std::move(l));
+	}
+	return out;
+}
+
+auto Lab::mixed(const std::string &into, const std::string &from, std::span<const double> shares) const -> std::vector<LayerView> {
+	const Impl &m = *impl_;
+	const int i = m.find(into), f = m.find(from);
+	if (i < 0 || f < 0) {
+		return {};
+	}
+	return m.mixed(m.items[static_cast<size_t>(i)], m.items[static_cast<size_t>(f)], shares);
 }
 
 // one cell as a layer (a column's; Stage 97: a tubing's slug)

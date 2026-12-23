@@ -136,3 +136,8 @@ test: said at its land.
 moves not taken), so its pace parts' points no longer fell on its play (two parts ran to the experiment's end, 4.3
 times their record). Main's record taken and made again: 721's own moves listed for the user (land first, approve
 after); its pace parts made again.
+
+**copper_cycle made again on main with Stage 714 (2026-12-23).** Its readings are the user's approved ones (approvals 26
+and 27, 9e654ad8d) to the digit; what is new is main's glass-strain warnings (Stage 714) under 721's gas: main's three
+(67.20, 67.21 and 218.29 s) become 67.20, 67.21 and 216.37 s, and a fourth at 253.54 s (the funnel's glass strained to
+56 % of what cracks it), listed for the user (make approvals).

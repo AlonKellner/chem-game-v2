@@ -2150,6 +2150,16 @@ bool Ui::locate_screen(std::string_view what, float &x, float &y) const {
 	return impl_->from_panel(x, y); // (Stage 679) a panel's: where it is open; shut, not on the screen
 }
 
+bool Ui::flame_floor(std::string_view burner, double &gap_m, int &over) const {
+	const int i = impl_->item_index(std::string(burner));
+	if (i < 0 || impl_->view.items[static_cast<size_t>(i)].kind != "burner") {
+		return false;
+	}
+	gap_m = impl_->flame_gap_m(i);
+	over = impl_->flame_over(i);
+	return true;
+}
+
 bool Ui::place_of(std::string_view what, float &x, float &y) const {
 	impl_->collect();
 	return impl_->locate(what, x, y);
