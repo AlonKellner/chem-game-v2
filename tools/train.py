@@ -2728,6 +2728,22 @@ def ci_forgiven(tip, url, failures=None, known=None):
     return note
 
 
+# (Stage 1067; Watch, 2026-12-23 20:58: train 01533319c, its verdict "failed" at a failed job's first sight (Stage 499),
+# was bisected and made again without 780 at 20:43; its CI run 51428736552 went on, 15 jobs, while game-2's train had
+# jobs waiting for runners) a failed train's run is cancelled once the train is made again without its culprit or halved:
+# nothing reads it after (the new tip's run is its own). LAND_FAILED_RUN_ENDS=0: left to run out, as before
+FAILED_RUN_ENDS = os.environ.get("LAND_FAILED_RUN_ENDS", "1")
+
+
+def failed_run_ends(tip, url, local, cancel=None):
+    """(Stage 1067) The failed train TIP's CI run (URL) cancelled where CI judged it (LOCAL ok): True where asked."""
+    if FAILED_RUN_ENDS == "0" or local != "ok" or not run_of(url):
+        return False
+    (cancel or cancel_run)(url)
+    log(f"the train {tip[:9]}: made again: its run {run_of(url)} cancelled, its runners freed (Stage 1067)")
+    return True
+
+
 def cancel_run(url):
     run = run_of(url)
     if run:
@@ -4325,9 +4341,11 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
                            + (", ..." if len(new) > 6 else "") + f" ({where}); here they first fail with this "
                            f"branch's merge (the train's merges bisected: {logf}); fixed on the branch, make land again")
         log(f"{e['branch']}: its merge brings the failures: out of the queue; {', '.join(others)} made a train again")
+        failed_run_ends(tip, url, local)  # (Stage 1067)
         return conduct_once([x for x, _ in carried if x is not e], lane_of_ref(ref)[0])
     first = [e for e, _ in carried][:halves(len(carried))]
     log(f"failed: halved, {', '.join(e['branch'] for e in first)} alone next")
+    failed_run_ends(tip, url, local)  # (Stage 1067)
     return conduct_once(first, lane_of_ref(ref)[0])
 
 
@@ -5655,6 +5673,7 @@ def self_tests():
     self_test_887()
     self_test_904()
     self_test_979()
+    self_test_1067()
     self_test_1064()
     self_test_1060()
     self_test_1043()
@@ -6992,6 +7011,17 @@ def self_test_1064():
     with contextlib.redirect_stdout(io.StringIO()) as out:
         got = still_queued(es, "tools", [{"branch": "stage-9", "tip": "b"}, {"branch": "stage-8", "tip": "c2"}])
     assert [e["branch"] for e in got] == ["stage-9"] and "stage-1063, stage-8" in out.getvalue(), got
+
+
+def self_test_1067():
+    """(Stage 1067) A failed train's run is cancelled once it is made again."""
+    import contextlib
+    import io
+    asked = []
+    with contextlib.redirect_stdout(io.StringIO()):
+        assert failed_run_ends("T" * 9, "https://x/actions/runs/51428736552", "ok", asked.append)
+        assert not failed_run_ends("T" * 9, "/tmp/train.log", "fail", asked.append), "a local failure: no run"
+    assert asked == ["https://x/actions/runs/51428736552"], asked
 
 
 def self_test_979():
@@ -8383,7 +8413,9 @@ def self_test_415():
     with tempfile.TemporaryDirectory() as d:
         saved_dir = os.environ.get("LAND_STATE_DIR")
         os.environ["LAND_STATE_DIR"] = d
-        saved = {n: globals()[n] for n in ("conduct_once", "log", "flakes_of", "infra_failed", "rerun_wait", "land_train", "red_aboard")}
+        saved = {n: globals()[n] for n in ("conduct_once", "log", "flakes_of", "infra_failed", "rerun_wait", "land_train", "red_aboard",
+                                           "cancel_run")}
+        globals()["cancel_run"] = lambda url: None  # (Stage 1067: no real run cancelled by a self-test)
         try:
             globals()["red_aboard"] = lambda carried: []  # (Stage 499: its own test)
             said = []
@@ -8480,6 +8512,8 @@ def self_test_337():
         os.environ["LAND_STATE_DIR"] = d
         saved = {n: globals()[n] for n in ("conduct_once", "prefixes", "main_known", "log", "flakes_of", "infra_failed",
                                               "red_aboard")}
+        saved["cancel_run"] = globals()["cancel_run"]
+        globals()["cancel_run"] = lambda url: None  # (Stage 1067: no real run cancelled by a self-test)
         try:
             globals()["log"] = lambda text: None
             globals()["flakes_of"] = lambda *a, **k: []
