@@ -53,9 +53,10 @@ Every vessel with water under air now holds some 8 to 9 mg/L of it, so the state
 | `ethanol_rises` | 4 | step 3: Ten days, tube_b kPa | 101.447 → 101.341 | 1.1 |
 | `antacid` | 2 | step 15: Shut it, and read it, flask pH | 9.07224 → 9.08252 | 1.0 |
 
-- `syringes` runs one command more: its step 2, "It hardly moved", asks for the plunger above 49.9 mL, and the oxygen pressed into the water
-  comes out again one step after the hand lets go (101.94 kPa, then 101.69), so the step waits, where it passed at once. The pace record samples a
-  minute of each wait, so it holds six samples for five: 384 steps against 317, 78 against 62 at 100x; its most in one sample 66 against 65.
+- `syringes`: the plunger of the water let go is back to between 49.89 and 49.90 mL, the oxygen pressed into the water coming out a step later, and
+  its step 2, "It hardly moved", asked for 49.9: it waited once where it passed at once, 384 steps against the record's 317 (the same play 318). The user
+  (2026-12-23, inbox request 657): it asks for 49.85, its words, "back at 50 mL", as they were; no pace record moves. The number was changed after the count
+  was seen.
 - Steps, every experiment: 1,928,848 to 1,928,922 in all, over 1 % in two (`freezing_point` 2,484 to 2,513, `syringes` 393 to 398).
 - **`charles` is a little over its pace record** (found 2026-12-23, every `verify_golden` entry run on the runners: the commit gate had left it out): 539
   steps, 82 in its dearest minute, the record 523 and 74 (531 and 78 without oxygen); at 100x 159 and 45, the record 180 and 40. The last 5 quanta of
@@ -74,7 +75,7 @@ Every vessel with water under air now holds some 8 to 9 mg/L of it, so the state
 
 - **A bubble under water is not at rest in air** (`capillary: a tube of air lying under water`, found 2026-12-23: the commit gate had left it out). In 300
   steps one quantum of the bubble's oxygen dissolves and water enters at both mouths for the 2.4e-5 uL it leaves: 18 crossings, the limit 6. Under nitrogen
-  alone 4. The test is held under nitrogen, its limits as they were; in air all but that count is held, and the count is printed.
+  alone 4. The test is held under nitrogen, its limits as they were (the user, the same request); in air all but that count is held, and the count is printed.
 
 ## 3. Next
 
