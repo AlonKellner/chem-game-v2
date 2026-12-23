@@ -589,6 +589,15 @@
 			"error": "A stir bar in an unbaffled beaker swirls more than it blends: no measured blend time for one was found, and a real beaker likely blends slower; tall or squat liquids (H/T far from 1) blend in the same law's time; a pour's jet keeps its own law (Stage 51)"
 		},
 		{
+			"id": "plume_drawn",
+			"about": "picture",
+			"touches": [
+				"phase:liquid"
+			],
+			"text": "A drop's plume where it lands (Stage 716): drawn by the screen, not held by the kernel (which mixes what lands at once, Stage 51); solved ahead about its axis (no swirl, no splash or crater, no air it takes in), at the nearest of 18 runs, scaled by its radius and time; on the vessel's axis, its floor the vessel's, clipped at its wall; varied a little per drop (stretched, leaning); fading by the blend time, not by its own mixing; the liquid outside it drawn as the lab's whole, not short of what it holds; its mixes at the liquid's temperature, no heat of mixing, taken again each half second of the screen's clock; none for a stream, a lighter drop, a stirred flow solved or a split vessel",
+			"error": "A real drop's ring breaks into fingers and swirls, lands off the axis and is swept by a stirrer: drawn as a round plume sinking where it lands; its colour outside it is the vessel's as blended, a little ahead of it. A kernel-held unmixed share is T-SEP-17"
+		},
+		{
 			"id": "one_temperature_per",
 			"about": "model",
 			"touches": [
@@ -1660,11 +1669,32 @@
 		{"id": "soap_films", "about": "model", "touches": ["species:dodecyl_sulfate_ion", "species:sodium_dodecyl_sulfate"], "text": "(Stage 605) A soap between two liquids: micelles are only where the laws put them, past the critical micelle concentration, holding nothing and scattering nothing; what the boundary adsorbs takes nothing from the water; its tension is Szyszkowski's at once, never under 0.1 mN/m; a film's charge is held fixed as two drops near (DLVO's weak overlap, no hydration nor steric force), its zeta potential the surface's own; the cream holds by one length, L = 0.4986 um, calibrated to one measured pressure; one soap a column, the first its water holds; the Krafft point is not modelled", "error": "A tube's cream holds or breaks at a pressing within a factor of about two of a real one's (the measured span is 0.1 to 0.4 Pa m); a soap below its Krafft point (about 16 C) still lowers the tension; drops in a very dilute soap stay apart a little longer than real ones, which take what their boundary adsorbs from it"},
 		{"id": "soap_as_parts", "about": "model", "touches": ["species:dodecyl_sulfate_ion", "species:sodium_dodecyl_sulfate"], "text": "(Stage 605) Sodium dodecyl sulfate's data: its ion's enthalpy of formation is dodecanol's and the hydrogen sulfate ion's, less water's, and its entropy is set by its measured solubility at 20 C; the solid's heat capacity and entropy are estimates; it dissolves and crystallises at the soluble salts' surface rates", "error": "Its heat of solution is about nought, and its solubility follows the right one at 20 C only: hot or cold it may be some tens of per cent off; it dissolves at a common salt's pace"},
 		{
+			"id": "magnesium_oxide_rate_secondhand",
+			"about": "model",
+			"touches": ["reaction:magnesium_oxide_dissolution"],
+			"text": "(Stage 786) Magnesium oxide dissolves in acid at one powder's rate per area: Segall, Smart and Turner's at pH 1 and 30 C, half order in the hydrogen ions, 57 kJ/mol, read second-hand; the grains' area is geometric, from the table's 10 um",
+			"error": "Real MgO's rate depends on how it was burned: light-burned powder has tens of m2/g and goes in a minute or two, dead-burned periclase is slower by orders and its order in strong acid falls below nought (Raschman and Fedorockova); its slow hydration to Mg(OH)2 in water goes only by the acid's path here"
+		},
+		{
 			"id": "sand_inert",
 			"about": "model",
 			"touches": ["species:quartz"],
 			"text": "(Stage 727) Sand is pure quartz, and inert: no reaction is listed for it, in water, acids or bases at a bench's temperatures",
 			"error": "Real quartz dissolves a little in water (some 6 mg/kg as silicic acid at 25 C, more hot) and slowly in hot strong bases; real sand often carries an iron oxide coat (its yellow) and other minerals"
+		},
+		{
+			"id": "membrane_rigid",
+			"about": "model",
+			"touches": ["sides"],
+			"text": "(Stage 785) A membrane between a split vessel's sides is rigid and flat down the vessel's middle: it neither stretches nor bulges under the head across it; one reflection coefficient for every solute that crosses it but those it lists (Stage 882: each its own, its permeability held at 25 C's), every unlisted solute through its one slab at its own D; no unstirred layers beside it (concentration polarisation) but what the sides' own layers hold",
+			"error": "A real membrane under some tens of centimetres of head bulges a little (a dialysis bag swells markedly); each solute's sigma is its own (Ginzburg and Katchalsky's for urea, glucose and sucrose differ); the unstirred layers either side slow a real osmometer's rate by some tens of per cent (polarisation: the BW30's calibration carries its element's mean)"
+		},
+		{
+			"id": "membrane_mouth_pair",
+			"about": "model",
+			"touches": ["sides"],
+			"text": "(Stage 900) A membrane between two vessels crosses at one facing pair: the inner's lowest liquid layer and the outer's layer at the mouth's height, the mouth's area flat across the inner's floor; no heat crosses it, and the outer's own layers beside the mouth feel it only through that one",
+			"error": "A real thistle funnel's membrane is a little bag, bulging under the head; it meets the outer's liquid over its whole face and conducts heat (a few W/(m2 K) across a wet film); the unstirred layers either side slow its rate by some tens of per cent"
 		}
 	]
 }

@@ -313,7 +313,12 @@ TEST_CASE("ui: an item carried by a person is the hand's layer, and what stands 
 	const int px = static_cast<int>(rect[0] + rect[2] / 2), py = static_cast<int>(rect[1] + rect[3]) - 12;
 	const double through_both = lab::optics_through(held, px, py, 650.0);
 	CHECK(lab::optics_through(held, px, py, 650.0) == doctest::Approx(lab::optics_area_through(held, px, py, 650.0, 8)).epsilon(0.05));
-	// put back (Escape, Stage 27): it stands again, on the bench's layer
+	// put back (Escape, Stage 27): it stands again, on the bench's layer (Stage 738: rested over the flask, the pair's chips
+	// are about it, and the first Escape closes them)
+	if (float cx = 0.0f, cy = 0.0f; p.ui->locate("panel:cancel", cx, cy)) {
+		p.ui->key(lab::Ui::KeyEscape);
+		p.ui->frame(1.0 / 60.0);
+	}
 	p.ui->key(lab::Ui::KeyEscape);
 	p.ui->frame(1.0 / 60.0);
 	CHECK(p.ui->optics().table[3 * 4 + 1] == 1.0f); // (on its way)

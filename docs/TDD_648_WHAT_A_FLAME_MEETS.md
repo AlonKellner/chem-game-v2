@@ -341,3 +341,13 @@ the test says so.
 **Pictures** (`~/Library/Caches/chem-game-v2/evidence/stage-648/`): `sweep_base_over_fixed.png`, the crucible at 90 to
 40 % air before (above: pale at 75 to 65 %) and after (whole at every setting); full frames in `gpu_sweep_base/` and
 `gpu_sweep_unified/`.
+
+**Made again on main of 2026-12-23 13:40 (the train's local tier).** The sessions against main's: pressure's bottle
+104.59 to 104.28 °C (3.1 of its resolution), and the demo gains a glass-strain warning (Stage 714's) at 1793.6 s, the
+flask over the burner now heated as the flame meets it; listed for the user (make approvals). The passes' budget
+(`tools/pass_budget.json`, ctest `shader_compiles`) recorded with what this stage adds: every tracing pass 3 to 4.5 %
+more written out (BEAMS 513871 to 533846, CORRECT 491717 to 513995, RELAY 527173 to 544530, SCREEN 621710 to 641067),
+1 to 1.4 % more instructions, five functions more (the flame's parts read beside each body's sixteen points); RESAMPLE
+2.5 % more instructions. Its cost in frames (pass-cost, the full-air play, three rounds against main before this
+stage): the full redraw 17.42 against 15.99 ms, settled 2.46 against 2.29 ms; the user took it with the win-back the
+next stage (question 438): Stage 941, the same picture to the bit, the redraw at 15.85 ms and these budgets lower.

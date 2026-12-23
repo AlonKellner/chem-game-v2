@@ -83,6 +83,48 @@ def needed(files):
 
 
 WORSE = 0.05  # (Stage 868) an experiment's cost over its record, this much over what was asked: asked again
+# (Stage 991, docs/TDD_991_WON_BACK_WHOLE.md; the inbox, 2026-12-23) a pace alarm's experiments are held, once main holds
+# again, to the tip that last held before the alarm, not only to their records' margin: 768 cost beer 26.5 % at 100x, its
+# fix forward (867) won 5 % back and main held again under the 25 % margin, so the alarm closed with 22 % left, and the
+# next stage to add 2 % (827) was refused for it. BACK: instruction counts are near-deterministic (a build's own figure
+# again within a fraction of a percent), so a few percent is noise; chosen before any figure was looked at
+BACK = 0.03
+
+
+def figures_of(said):
+    """(Stage 991) The instructions check_pace's hold printed for each experiment ({} where none)."""
+    m = re.search(r"^check_pace: figures (\{.*\})$", said or "", re.M)
+    try:
+        return json.loads(m[1]) if m else {}
+    except ValueError:
+        return {}
+
+
+def over_before(now, was):
+    """(Stage 991) How many times WAS (an experiment's figures on the tip before the alarm) NOW is, its dearest count."""
+    keys = [k for k in now if k != "of_record" and was.get(k)]
+    return max([now[k] / was[k] for k in keys] or [0.0])
+
+
+def won_back(before, figures, partly, tell, log, sha):
+    """(Stage 991) BEFORE ({"sha", "figures"}: the alarm's experiments on the tip before it) against FIGURES (main's, as
+    it holds again): None once each is back within BACK of it; else BEFORE kept, the inbox told once a set of them
+    (PARTLY: the set told) that the alarm was fixed forward in part. (before, partly)."""
+    if not before or not figures:
+        return before, partly  # (no pace played on this tip: nothing known of it)
+    left = {e: (figures[e].get("of_record", 0.0), over_before(figures[e], was)) for e, was in before["figures"].items()
+            if e in figures and over_before(figures[e], was) > 1.0 + BACK}
+    if not left:
+        log(f"main_holds: {sha[:9]}: {', '.join(sorted(before['figures']))} won back to the tip before the alarm "
+            f"({before['sha'][:9]}): the alarm is over")
+        return None, None
+    said = ", ".join(f"{e} {r:.2f} of its record, {b:.2f} of {before['sha'][:9]}'s" for e, (r, b) in sorted(left.items()))
+    log(f"main_holds: {sha[:9]}: holds, fixed forward in part: {said} (the tip before the alarm; within {BACK:.0%} closes it)")
+    if sorted(left) != sorted(partly or []):
+        tell(f"PARTLY: main's pace holds again at {sha[:9]}, but the alarm is fixed forward in part: {said} (the tip "
+             f"before the alarm, {before['sha'][:9]}); its row stays open until each is within {BACK:.0%} of that tip",
+             "the alarm's owner wins the rest back (a slower pace record only with the user's word)")
+    return before, sorted(left)
 
 
 def causes_of(name, said):
@@ -130,13 +172,17 @@ def ask_why(causes, asked, entry, landed):
     return f"it still fails with Stage {', '.join(fixes)} landed, its fix" if fixes else None
 
 
-def hold_once(sha, held, changed, run, tell, log, asked=None, entry=None, lands=lands_between):
+def hold_once(sha, held, changed, run, tell, log, asked=None, entry=None, lands=lands_between, kept=None):
     """The holds on SHA where the files changed since HELD (the tip that last held) can move them: the new state. RUN
-    gives a hold's exit code, or that and what it printed. ASKED: what the inbox was asked of the failure before."""
+    gives a hold's exit code, or that and what it printed. ASKED: what the inbox was asked of the failure before.
+    (Stage 991) KEPT: the state's "held_figures" (the pace on the tip that last held), "before" (an alarm's experiments
+    on the tip before it) and "partly" (told fixed forward in part), carried on."""
     files = changed(held, sha)
     todo = needed(files)
-    state = {"sha": sha, "at": int(time.time()), "ran": [n for n, _ in todo], "failed": [], "asked": None}
-    causes = {}
+    kept = kept or {}
+    state = {"sha": sha, "at": int(time.time()), "ran": [n for n, _ in todo], "failed": [], "asked": None,
+             **{k: kept.get(k) for k in ("held_figures", "before", "partly")}}
+    causes, figures = {}, {}
     for name, argv in todo:
         log(f"main_holds: {sha[:9]}: {name} ({' '.join(argv[2:3])})")
         rc = run(argv)
@@ -148,7 +194,15 @@ def hold_once(sha, held, changed, run, tell, log, asked=None, entry=None, lands=
         elif rc != 0:
             state["failed"].append(name)
             causes.update(causes_of(name, said))
+        if name == "pace":
+            figures = figures_of(said)
     if state["failed"]:
+        # (Stage 991) the alarm's experiments as they stood on the tip that last held: what a fix forward wins back to
+        was = state["held_figures"] or {}
+        dear = {c[5:]: was[c[5:]] for c in causes if c.startswith("pace ") and c[5:] in was}
+        if dear:
+            before = state["before"] or {"sha": held, "figures": {}}
+            state["before"] = {**before, "figures": {**dear, **before["figures"]}}
         why = ask_why(causes, asked, (ledger_entry if entry is None else entry)(), lands(asked["sha"], sha) if asked else [])
         if why:
             stages, tool = lands(held, sha), all("not played" in c for c in causes)
@@ -163,6 +217,9 @@ def hold_once(sha, held, changed, run, tell, log, asked=None, entry=None, lands=
             state["asked"] = {"causes": {c: asked["causes"][c] for c in causes}, "sha": asked["sha"]}
     else:
         state["held"] = sha
+        state["before"], state["partly"] = won_back(state["before"], figures, state["partly"], tell, log, sha)
+        if figures:
+            state["held_figures"] = figures
     return state
 
 
@@ -202,7 +259,7 @@ def run_holds(sha, run=None, tell=None, changed=None, log=print, tree=None):
         if tree and os.path.isdir(tree):
             git("checkout", "-q", "--detach", "--force", want, cwd=tree)
         state = read("holds.json", {})
-        new = hold_once(want, state.get("held"), changed, run, tell, log, state.get("asked"))
+        new = hold_once(want, state.get("held"), changed, run, tell, log, state.get("asked"), kept=state)
         write("holds.json", {**state, **new, "held": new.get("held", state.get("held"))})
         done = want
 
@@ -251,8 +308,8 @@ def self_test():
 
     def land(sha, said):
         n = len(told)
-        new = hold_once(sha, "s3", changed, lambda argv: (1 if said else 0, said), lambda *a: told.append(a), lambda *a: None,
-                        state.get("asked"), lambda: entry, lambda a, b: list(lands))
+        new = hold_once(sha, "s3", changed, lambda argv: (1 if "!! " in said or "Error" in said else 0, said), lambda *a: told.append(a), lambda *a: None,
+                        state.get("asked"), lambda: entry, lambda a, b: list(lands), kept=state)
         state.update(new)
         return told[n][0] if len(told) > n else None
     one = line.format("beer", "1.28")
@@ -279,6 +336,24 @@ def self_test():
     assert "not played: the extension" in said and "a tool's error" in said and "fix of the tool" in told[-1][1], told[-1]
     assert "held" not in state and state["failed"] == ["pace (not played, a tool's error)"]
     assert "new: pace beer" in land("c2", one) and "fix-forward" in told[-1][1]  # (played, and dearer: the hold's own)
+    # (Stage 991) a fix forward that brings main back under the margin, not back to the tip before the alarm: told once
+    # "fixed forward in part", kept open; within BACK of that tip: over
+    fig = lambda beer, kc=100.0: "check_pace: figures " + json.dumps({"beer": {"work_all": beer, "x100_work_all": beer, "of_record": beer / 82},
+                                                                      "kc": {"work_all": kc, "of_record": kc / 82}}) + "\n"
+    state.clear()
+    lands[:] = []
+    told.clear()
+    assert land("d1", fig(83.0)) is None and state["held_figures"]["beer"]["work_all"] == 83.0 and state["before"] is None
+    assert "new" in land("d2", line.format("beer", "1.28") + fig(105.0)) and state["before"]["sha"] == "s3"
+    assert state["before"]["figures"] == {"beer": {"work_all": 83.0, "x100_work_all": 83.0, "of_record": 83.0 / 82}}
+    n = len(told)
+    assert land("d3", fig(100.0)).startswith("PARTLY") and "beer 1.22 of its record, 1.20 of s3's" in told[-1][0], told[-1]
+    assert state["held"] == "d3" and state["before"] and state["partly"] == ["beer"] and len(told) == n + 1
+    assert land("d4", fig(99.0)) is None and state["before"], "said once a set"
+    assert land("d5", "") is None and state["before"], "no pace played: nothing known"
+    assert land("d6", fig(85.0)) is None and state["before"] is None and state["partly"] is None, "within 3 %: over"
+    assert over_before({"work_all": 2.0, "x100_work_all": 3.3, "of_record": 9.0}, {"work_all": 2.0, "x100_work_all": 3.0}) == 3.3 / 3.0
+    assert figures_of("x\n" + fig(1.0)) and figures_of("check_pace: figures {bad") == {}
     os.environ["ERRORS_LEDGER"] = os.path.join(d, "none.json")
     assert ledger_entry() == {}
     json.dump({"open": {"main_hold": {"owner": "Mishap"}}}, open(os.environ["ERRORS_LEDGER"], "w"))

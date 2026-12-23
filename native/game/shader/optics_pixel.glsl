@@ -2354,6 +2354,23 @@ float across_cm(int body, int rows, vec2 p) {
 	return (across - row_value(other + BANDS_ROW * ROW + ROW - 1) * 0.5 * upright.z) * scene_vec(HEADER_VECS + body * BODY_VECS + 1).y;
 }
 
+// (Stage 716) a place's distance across from a vessel's axis (cm), turned back to where it stands upright, and its level
+// as its bands' are read (cm up the room from its frame's origin: band_in's)
+float axis_cm(int body, vec2 p) {
+	vec4 turned = shape_vec(body * SHAPE_BLOCK + 1); // its pivot, the turn's cosine and sine
+	vec4 upright = shape_vec(body * SHAPE_BLOCK + 2); // its rectangle upright
+	float dx = p.x - turned.x;
+	float dy = p.y - turned.y;
+	return (turned.x + turned.z * dx + turned.w * dy - (upright.x + 0.5 * upright.z)) * scene_vec(HEADER_VECS + body * BODY_VECS + 1).y;
+}
+
+float band_level(int body, vec2 p) {
+	vec4 turned = shape_vec(body * SHAPE_BLOCK + 1);
+	vec4 upright = shape_vec(body * SHAPE_BLOCK + 2);
+	float origin = turned.y + (upright.x + 0.5 * upright.z - turned.x) * turned.w + (upright.y + upright.w - turned.y) * turned.z;
+	return (origin - p.y) * scene_vec(HEADER_VECS + body * BODY_VECS + 1).y;
+}
+
 float erfc_of(float x) {
 	float a = abs(x);
 	float t = 1.0 / (1.0 + 0.3275911 * a);
@@ -2433,6 +2450,10 @@ struct Wet {
 	float a_w;
 	int b_on; // and b's
 	float b_w;
+	// (Stage 716) a drop's plumes there: each band's mix's set (lab::PLUME_SHARES; its first row's place, under nought:
+	// none), and its share of the ray's chord
+	vec4 plume;
+	vec4 plume_w;
 };
 
 Wet liquid_place(int body, int rows, vec2 p) {
@@ -2445,6 +2466,8 @@ Wet liquid_place(int body, int rows, vec2 p) {
 	at.a_w = 0.0;
 	at.b_on = -1;
 	at.b_w = 0.0;
+	at.plume = vec4(-1.0);
+	at.plume_w = vec4(0.0);
 	// (Stage 112) a split vessel's gradient across: each side's band at the place's height, mixed by the share of the
 	// right's matter the error-function profile puts there (an absorbance is linear in what absorbs): on the left
 	// a * erfc(-x / l), on the right 1 - b * erfc(x / l), a and b the shares of the difference in each side's liquid (a
@@ -2476,6 +2499,43 @@ Wet liquid_place(int body, int rows, vec2 p) {
 			at.b_w = band.w;
 		}
 	}
+	// (Stage 716, GAME_SPEC §13.4 What it brings, where it lands) drops' plumes: each band's column along the ray (cm) read
+	// between the grid's cells about the place (across from the vessel's axis, down from its surface), over the ray's
+	// chord through the liquid (taken as a circle's, about the axis): each band's share of what the ray crosses there,
+	// read as its mix's (an absorbance is linear in what absorbs), the rest the liquid's own
+	if (right < -0.5) {
+		int set = int(-right) * ROWS_PER_SET * ROW;
+		float nx = row_value(set);
+		float nz = row_value(set + 1);
+		float gx = (axis_cm(body, p) - row_value(set + 2)) / row_value(set + 3) - 0.5;
+		float gz = (row_value(set + 4) - band_level(body, p)) / row_value(set + 5) - 0.5;
+		if (gx > -0.5 && gx < nx - 0.5 && gz > -0.5 && gz < nz - 0.5) {
+			int x0 = clamp(int(floor(gx)), 0, int(nx) - 1);
+			int z0 = clamp(int(floor(gz)), 0, int(nz) - 1);
+			int x1 = min(x0 + 1, int(nx) - 1);
+			int z1 = min(z0 + 1, int(nz) - 1);
+			float fx = clamp(gx - float(x0), 0.0, 1.0);
+			float fz = clamp(gz - float(z0), 0.0, 1.0);
+			int grid = set + ROW;
+			int width = int(nx) * 4;
+			vec4 column = vec4(0.0);
+			for (int b = 0; b < 4; b++) {
+				float c00 = row_value(grid + z0 * width + x0 * 4 + b);
+				float c10 = row_value(grid + z0 * width + x1 * 4 + b);
+				float c01 = row_value(grid + z1 * width + x0 * 4 + b);
+				float c11 = row_value(grid + z1 * width + x1 * 4 + b);
+				column[b] = mix(mix(c00, c10, fx), mix(c01, c11, fx), fz);
+			}
+			float x = axis_cm(body, p);
+			float half_w = row_value(set + 6);
+			float chord = 2.0 * sqrt(max(half_w * half_w - x * x, 0.0));
+			float all = column.x + column.y + column.z + column.w;
+			if (chord > 0.0 && all > 0.0) {
+				at.plume_w = column * (1.0 / max(chord, all));
+				at.plume = vec4(row_value(set + 7), row_value(set + 8), row_value(set + 9), row_value(set + 10)) * float(ROWS_PER_SET * ROW);
+			}
+		}
+	}
 	if (other < 0 && at.a == rows) {
 		// (narrow lines are the visible's; a layer's band: its narrow lines are not drawn, GAME_SPEC §20)
 		at.lines = int(scene_vec(HEADER_VECS + body * BODY_VECS + 4).w);
@@ -2488,9 +2548,19 @@ Wet liquid_place(int body, int rows, vec2 p) {
 float liquid_read(Wet at, int body, float nm) {
 	float side = at.b >= 0 ? 1.0 - at.w : 1.0;
 	float depth = 0.0;
+	// (Stage 716) a drop's plumes: each band's mix by its share of the chord, the liquid's own the rest
+	float plumed = at.plume_w.x + at.plume_w.y + at.plume_w.z + at.plume_w.w;
+	if (plumed > 0.0) {
+		for (int b = 0; b < 4; b++) {
+			if (at.plume[b] > -0.5 && at.plume_w[b] > 0.0) {
+				depth = depth + at.plume_w[b] * row_at(int(at.plume[b] + 0.5), nm);
+			}
+		}
+		side = side * (1.0 - plumed);
+	}
 	for (int i = 0; i < 4; i++) {
 		int set = i == 0 ? at.a : (i == 1 ? at.a_on : (i == 2 ? at.b : at.b_on));
-		float share = i == 0 ? side * (1.0 - at.a_w) : (i == 1 ? side * at.a_w : (i == 2 ? at.w * (1.0 - at.b_w) : at.w * at.b_w));
+		float share = i == 0 ? side * (1.0 - at.a_w) : (i == 1 ? side * at.a_w : (i == 2 ? at.w * (1.0 - at.b_w) * (1.0 - plumed) : at.w * at.b_w * (1.0 - plumed)));
 		if (set >= 0 && share > 0.0) {
 			depth = depth + share * row_at(set, nm);
 		}
@@ -2984,6 +3054,8 @@ Spot spot_none() {
 	s.wet.a_w = 0.0;
 	s.wet.b_on = -1;
 	s.wet.b_w = 0.0;
+	s.wet.plume = vec4(-1.0);
+	s.wet.plume_w = vec4(0.0);
 	s.warm.kind = 0;
 	s.warm.k_in = 0.0;
 	s.warm.k_wall = 0.0;

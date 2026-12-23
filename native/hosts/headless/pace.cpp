@@ -571,6 +571,7 @@ int pace(int argc, char **argv) {
 	bool verbose = false, sampled = true;
 	int last = 1 << 30; // (--to N: no further than the tutorial's step N, to measure a scene up to where it is slow)
 	int part = -1; // (Stage 299) --part K: the play from the golden record's point K - 1 to its point K's step
+	bool split = false; // (Stage 975) --split: the whole play, its samples split at the points' cut: a line a part
 	std::string corpus_file; // (Stage 149: --corpus FILE)
 	int table_times = 0; // (Stage 525: --table N: the lab on a table N times the build's size, chemdata/padded.hpp)
 	std::vector<std::string> converge_scales; // (Stage 173: --converge SCALES)
@@ -587,6 +588,7 @@ int pace(int argc, char **argv) {
 		if (std::strcmp(argv[i], "--part") == 0 && i + 1 < argc) {
 			part = std::atoi(argv[++i]);
 		}
+		split = split || std::strcmp(argv[i], "--split") == 0;
 		if (std::strcmp(argv[i], "--corpus") == 0 && i + 1 < argc) {
 			corpus_file = argv[++i];
 		}
@@ -649,6 +651,7 @@ int pace(int argc, char **argv) {
 	bool mid_first = false; // (a part from a point in a step's wait: that step's gestures made, its first sample taken)
 	int end_step = -1; // (a part that ends in a step's wait: where, by the lab's ticks)
 	int64_t end_ticks = -1;
+	std::vector<std::pair<int, int64_t>> mids; // (Stage 975) each point's mid step and ticks ({-1, -1}: at a step's end)
 	{
 		const std::string parts_text = read_file("bench/verify/parts.json");
 		int n = 1;
@@ -667,7 +670,12 @@ int pace(int argc, char **argv) {
 			for (const nlohmann::json &p : points) {
 				bounds.push_back(p.value("step", -1));
 				points_digest += p.at("point").value("digest", "").substr(0, 12); // (Stage 299: which points)
+				mids.emplace_back(p.value("mid", false) ? p.value("step", -1) : -1, p.value("mid", false) ? p.value("ticks", static_cast<int64_t>(-1)) : -1);
 			}
+		}
+		if (split && (part >= 0 || bounds.empty())) {
+			std::fprintf(stderr, "pace: %s --split: no parts to split at, or with --part (bench/verify/parts.json, %s.points.jsonl)\n", id.c_str(), id.c_str());
+			return 2;
 		}
 		if (part >= 0) {
 			if (bounds.empty() || part > static_cast<int>(bounds.size())) {
@@ -711,6 +719,11 @@ int pace(int argc, char **argv) {
 	};
 	watch();
 	std::vector<Sample> samples, target; // (Stage 157) at the 10x cap, and at the target's
+	// (Stage 975; the user's re-cut rule, inbox q663) --split: a build that cannot resume a cut's points (a stage that adds
+	// a saved field) plays the whole experiment, each sample given to the part it falls in: a part ends after its
+	// point's step, or (a point in a step's wait) at its ticks, where the next part's samples count from, as --part's do
+	size_t cut = 0;
+	std::vector<size_t> part_of; // each sample's part
 	const auto take = [&](const std::string &at) {
 		if (const char *reading = std::getenv("CHEM_PACE_AT")) { // (debug) a reading at each point of the play
 			const lab::ConvergeReadings now = lab::converge_readings(ui->lab().view());
@@ -735,6 +748,7 @@ int pace(int argc, char **argv) {
 		}
 		samples.push_back(std::move(s));
 		target.push_back(std::move(t));
+		part_of.push_back(cut);
 	};
 	const int steps = ui->tutorial()->view().steps;
 #ifdef SIGSTOP
@@ -748,6 +762,9 @@ int pace(int argc, char **argv) {
 	int passed = -1; // (Stage 299) CHEM_PACE_DIGESTS: each step's digest as it passes, on stderr (against verify's record)
 	while (ui->tutorial()->view().state == lab::TutorialView::Running && ui->tutorial()->view().step < steps) {
 		const int step = ui->tutorial()->view().step;
+		while (split && cut < bounds.size() && (mids[cut].first < 0 ? step > bounds[cut] : step > mids[cut].first)) {
+			++cut; // (Stage 975) past a point's step
+		}
 		if (std::getenv("CHEM_PACE_DIGESTS") != nullptr && step != passed && step > 0) {
 			std::fprintf(stderr, "{\"i\": %d, \"step\": %lld, \"digest\": \"%s\"}\n", step - 1, static_cast<long long>(ui->lab().step()), ui->lab().digest().c_str());
 			passed = step;
@@ -783,6 +800,10 @@ int pace(int argc, char **argv) {
 			if (step == end_step && ui->lab().ticks() == end_ticks) {
 				part_ended = true; // (Stage 299) a part's end, in this step's wait (the run first stands there)
 				break;
+			}
+			if (split && cut < bounds.size() && mids[cut].first == step && ui->lab().ticks() >= mids[cut].second) {
+				++cut; // (Stage 975) a point in this wait: the next part's samples from here, as --part K + 1 counts them
+				next = ui->lab().ticks() + static_cast<int64_t>(EVERY_S * lab::TICKS_PER_SECOND);
 			}
 			if (ui->paused()) {
 				std::string missed;
@@ -833,6 +854,33 @@ int pace(int argc, char **argv) {
 		// (Stage 525) what the play came to and what it cost: the steps, the clock, what every cell holds as it ends
 		std::printf("%s\n", nlohmann::json({ { "id", id }, { "samples", 0 }, { "ended", ended }, { "steps", ui->lab().step() }, { "ticks", ui->lab().ticks() }, { "state", held_hash(ui->lab()) }, { "work", work }, { "instructions", lab::work_is_instructions() }, { "species", tables.species->species_count() } }).dump().c_str());
 		return !sampled && ended == "complete" ? 0 : 1;
+	}
+	if (split) { // (Stage 975) a line a part, as --part K's
+		int code = ended == "complete" ? 0 : 1;
+		for (size_t k = 0; k <= bounds.size(); ++k) {
+			std::vector<Sample> mine, theirs;
+			for (size_t i = 0; i < samples.size(); ++i) {
+				if (part_of[i] == k) {
+					mine.push_back(samples[i]);
+					theirs.push_back(target[i]);
+				}
+			}
+			if (mine.empty()) {
+				std::printf("%s\n", nlohmann::json({ { "id", id }, { "part", k }, { "parts_of", bounds.size() + 1 }, { "samples", 0 }, { "ended", "no sample in this part of the whole play" } }).dump().c_str());
+				code = 1;
+				continue;
+			}
+			nlohmann::json row = summary(mine);
+			row["id"] = id;
+			row["x100"] = summary(theirs);
+			row["ended"] = ended;
+			row["part"] = k;
+			row["parts_of"] = bounds.size() + 1;
+			row["points"] = points_digest;
+			row["split"] = true;
+			std::printf("%s\n", row.dump().c_str());
+		}
+		return code;
 	}
 	nlohmann::json out = summary(samples);
 	out["id"] = id;
