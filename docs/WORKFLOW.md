@@ -176,6 +176,15 @@ a stage, nearly all of it bookkeeping. The files two stages both change now merg
   The list merges by experiment (`tools/merge_lines.py`, the driver `pending`): an id either side took out stays out,
   one either side added or marked again is kept. git's union, before, brought back an id a train had taken out where
   a branch added another beside it, and its shares were measured again after the next land.
+- (Stage 801; the user, 2026-12-22, inbox q371: "Recommendation approved") **The digest records are made on GitHub's
+  runners.** `make verify-record` (and `make records`' first step) runs `tools/records_fan.py remote`: each experiment's
+  `chem_tool verify ID --record bench/verify` on the runners (`tools/remote.py cmd`, the experiments over its shards),
+  its digests and readings (`ID.jsonl`, `ID.readings.jsonl`) written back into `bench/verify` here, a reading beyond
+  its resolution listed for the user here as before. The lab is Linux's bit for bit (Stage 257), proven byte for byte
+  against the Mac's (runs 51155867679, 51158112445: 20 files of 20). A points file is placed by the machine's CPU share,
+  a timing record: refused from a runner, made here by `make pace-parts` (`make records` runs it next). `LOCAL=only`
+  (or `RECORDS_REMOTE=0`): on this Mac. The timing records (times, pace's parts and floors, points) and the sessions
+  stay the Mac's.
 - (Stage 416) **Shares are measured on main, after the land.** A behaviour stage makes its records with `make records`
   (`APPROVED=1` as `verify-record`'s): the golden records, pace's parts, the times (the Mac's, `LOCAL=only`; Stage 458:
   the experiments side by side, `RECORD_JOBS` at a time, `tools/records_fan.py`, some 15 minutes in all), then
@@ -223,6 +232,19 @@ nor is replaced by it.
 
 (Stage 118; the user's goal: a land in well under 5 minutes, 5 minutes the bound.)
 
+- (Stage 774, `docs/TDD_774_BIGGER_TRAINS.md`) **Bigger trains.** A train takes every boarded branch, the highest
+  priority first, up to `LAND_TRAIN_MOST` (6). There is one lane a kind (`LAND_LANES=1`). `LAND_BATCH=0` and
+  `LAND_LANES=2` restore the earlier behaviour: priority 1 apart, and second lanes.
+
+- (Stage 771, `docs/TDD_771_LANDS_ALONE.md`; Flow's levers A and B, the inbox's yes for tooling, the user's for the
+  game: "Recommendation approved", 2026-12-22) **A branch whose own gate passed lands alone.** Each round, the
+  conductor takes one queued branch, of either kind, whose own gate (stage.yml, commit level) passed on its tip or
+  below it through documents. Where that verdict holds on main as a train's holds over main's moves (`carried_over`: no
+  file both change but documents, and no entry both reach; the scripts both reach run again here), it is made on main
+  as a train is and pushed, with no train and no full gate. Main's verification is the backstop, and failures are
+  fixed forward. Otherwise it waits for its lane's train, as before. `LAND_DIRECT=0` sends every branch by a train;
+  `LAND_DIRECT_GAME=0` sends the game's.
+
 - (Stage 726, the user, 2026-12-22: "a remote cleanup phase which deletes unused branches from remote") **The remote
   cleaned up.** Once a train lands a branch, the branch and its `land/` branch are deleted on origin where main holds
   their tips (one queued again, or pushed since, kept: each deletion has its lease); the worktree's local branch stays.
@@ -261,8 +283,11 @@ nor is replaced by it.
   (the newest passed full gate's, fetched once a day). **An entry whose own test file or data file the branch changed runs
   outside the budget**, up to one more budget of them. What is left is counted, every name in
   `native/build-core/Testing/left_out.txt`.
-- (Stage 678; the user, 2026-12-21) **Smooth walks: one full walk a stage, on its final commit** (464 runner-minutes, 23 min
-  of all twenty runners).
+- (Stage 787; the user, 2026-12-22) **Before a land: the build and what the change reaches, briefly. The rest is main's**:
+  the long entries and records (`main (full)`), the sanitizers (`verify-main`), every experiment's smooth walk (`smooth.yml`,
+  every six hours). A failure there is fixed forward by the stage it names; nothing is accepted by moving.
+- (Stage 787; before, Stage 678: one a stage) **No full smooth walk before a land** (464 runner-minutes): refused without
+  `AGAIN='why'`.
   - First walk the few experiments the change is most likely to touch (`make smooth-check ID=a,b`).
   - Where the full walk finds a row and the fix is narrow, walk again only what the fix reaches, and say so in the ask.
   - A merge of main alone asks for no new walk. Nor does a stage whose digests all hold and that changes no drawing.
@@ -608,6 +633,10 @@ always run. `make gate-clear-cache` empties it.
   `impact.yml`'s new map) and Sundays uncached, every two quiet hours between by reach. `make quick`'s fetch, which timed out on the
   map and the cover together (64 MB in 20 s) from 2026-12-05 on, takes the map alone; a failure is said and tried
   again in ten minutes, a map over two days old said.
+  (Stage 772) **An experiment's replay** (`verify_golden.ID`, `verify_keys.ID`) is in the map, and its key holds its own row
+  of the files every experiment shares (`impact.py`'s `BY_EXPERIMENT`). The map is made whole at night and its stale
+  entries (none mapped, or a test file changed) every three hours by day (`--only-stale`); a run's shards that ended
+  well are joined to the map before it (`impact.py join`, the artifact `impact-whole`), so a late shard loses its own alone.
 
 ## Local runs and remote runs
 
@@ -750,6 +779,7 @@ which the train does (main's verification runs it as ever).
 | a push to `run/**` (`tools/remote.py`) | `remote.yml` | (never a gate) | (Stage 210) a session's remote run: "Local runs and remote runs" above |
 | (Stage 545, the user) daily at 02:37 UTC where main moved | `smooth.yml` | `smooth` (in main's verification) | what changes at once on the bench (SM1): every experiment with a bench walked (`chem_tool smooth`, some 5 runner-hours, 4 shards at once; Stage 695: one with no tutorial watched left to itself, and those not walked named with why) and held to `bench/smooth/` (`tools/smooth_record.py`); red stands until the next walk; by hand `make smooth-check`, `make smooth-record` (APPROVED=1 for a row new or worse, only after the user approved; Stage 696: a record names the commit it was walked on, `walked_on`, and `make land` says when a branch's changed record was walked before the branch last merged main; Stage 776: queued all the same, main's walk holds it; LAND_SMOOTH_STALE=0 refuses it) |
 | (Stage 657, the inbox's q97) after `smooth.yml` failed on main | `smooth-blame.yml` | none (it judges no commit) | each row the red walk found new or worse attributed to the land that made it: the walks before read back to where it was not (their artifacts), then each experiment's lands bisected, built and walked at each probe, judged against the failing commit's record (`tools/smooth_blame.py`, 4 jobs at once; runner time only on a red day). `blame.json` (30 days) is read by `tools/alarms.py`: each owner's rows put to the Inbox as an alarm (Stage 628) while main's newest walk is red. A push to `smooth-blame/<ids>` (or `smooth-blame/all`) attributes main's newest failed walk's rows of those experiments |
+| (Stage 713) by hand, on main, the user approving (`sealed-test` environment) | `sealed-test.yml` | none (never a gate) | the engine's evaluation: the sealed test set scored, its total alone printed (`docs/EVALUATION.md` §7) |
 | (Stage 275) main quiet 30 min, from `verify-main.yml` (Stage 374: its daily backstop); a push to `smoke/**` | `smoke.yml` | `smoke` (in main's verification) | (Stage 212) the game on Windows and Linux: "The smoke" below (`os=macos\|all` by hand) |
 | nightly, when main moved | `impact.yml` | (never a gate) | (Stage 210) the map of what each entry reaches (`tools/impact.py`); (Stage 274) on Linux in 8 shards, each shard's map checked whole (`impact.py check-map`: sources ran and files read traced); `tools/impact.py fetch` (every `make quick`) takes it where newer; `make impact-map` makes it here |
 | (Stage 210) a merge to main | main's verification | | on GitHub's runners alone: `tools/verify_main.py` no longer runs here (`VERIFY_LOCAL=1`: as before); its banner reads the newest verdicts of `main.yml` and `verify-main.yml` (cached, refreshed in the background) |
