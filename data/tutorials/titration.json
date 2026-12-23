@@ -336,7 +336,7 @@
 	],
 	"results": [
 		{
-			"label": "the burette's reading (what you recorded; now: the truth)",
+			"label": "the burette's reading (now: the truth)",
 			"quantity": {
 				"item": "burette",
 				"what": "scale_ml"
