@@ -21,7 +21,8 @@
 #include "lab/spectro.hpp"
 #include "lab/tables.hpp"
 
-#include "chem/builtin_ids.hpp"
+// (Stage 968) nothing here includes chem/builtin_ids.hpp: a new species rewrites it, and every file it reaches is compiled
+// again. A source that names a species includes it itself
 #include "chem/circuit.hpp"
 #include "chem/equilibrium.hpp"
 #include "chem/error.hpp"
@@ -76,11 +77,7 @@ inline namespace lab_impl {
 
 // (Stage 112, GAME_SPEC §6, Side by side) a porous divider (data/walls.json): its slab's thickness and formation factor,
 // its conductivity Zehner and Schlünder's bed of glass spheres at its porosity in water at a temperature
-inline chem::CellMeta::Divider porous_divider(const chem::SpeciesTable &table, double kelvin) {
-	const walls::Divider &d = walls::divider();
-	return chem::CellMeta::Divider{ d.thickness_m, d.formation,
-		walls::bed_conductivity(chem::solvent_at(table, kelvin).k, table.species(chem::builtin::glass).conductivity, d.porosity, walls::SPHERES) };
-}
+chem::CellMeta::Divider porous_divider(const chem::SpeciesTable &table, double kelvin); // (lab.cpp)
 
 // (Stage 785, GAME_SPEC §6 A membrane) a membrane (data/walls.json "membranes") as a divider: its slab's heat at the
 // water's own conductivity (a wet film a fraction of a micrometre thick)
@@ -242,7 +239,7 @@ constexpr PhaseMask HANDLED = static_cast<PhaseMask>(PHASES_LIQUID | phase_bit(P
 // (Stage 110) an electrode: a metal rod, a cell of its metal, that stands in a vessel's liquid; a multimeter: an
 // instrument of two terminals (its com and its v), no cell, no edge
 // (Stage 423) a rack: a test-tube rack, an instrument that holds vessels at its places (kinds.cpp: its entry's `places`)
-enum class Kind { Vessel, Bag, Burner, Tray, Stopper, Viewer, Thermal, Balance, Spectro, Electrode, Meter, Supply, Led, Resistor, Rack, Centrifuge, Refractometer, DensityMeter, Ultracentrifuge, Analytical };
+enum class Kind { Vessel, Bag, Burner, Tray, Stopper, Viewer, Thermal, Balance, Spectro, Electrode, Meter, Supply, Led, Resistor, Rack, Centrifuge, Refractometer, DensityMeter, Ultracentrifuge, Analytical, BlackCard };
 // (Stage 508) a machine with a rotor: a bench centrifuge, an ultracentrifuge; its rotor's laws (lab/centrifuge.hpp)
 inline bool spins(Kind k) { return k == Kind::Centrifuge || k == Kind::Ultracentrifuge || k == Kind::Analytical; }
 inline const centrifuge::Rotor &rotor_of(Kind k) { return k == Kind::Analytical ? centrifuge::analytical() : k == Kind::Ultracentrifuge ? centrifuge::ultra() : centrifuge::rotor(); }
@@ -353,6 +350,14 @@ struct Item : Air {
 	// the one not saved); whether it was warned of boiling over before it boiled, of coming near its brim, and boiled over
 	double swell = 0.0;
 	bool boil_warned = false, boil_near = false, boiled_over = false;
+	// (Stage 881, GAME_SPEC §11 Foam) the foam a soap in its liquid holds up on it as it boils, m^3 (its gas and its
+	// films; in its swell, its gas share, and what passes its brim runs over), and whether it was warned of coming near
+	// its brim and foamed over (saved)
+	double foam = 0.0;
+	double foam_swell = 0.0; // (its part of `swell`: what the boiling's own swell grows from is the rest)
+	bool foam_near = false, foamed_over = false;
+	// (Stage 989, its cost) a liquid this vessel holds no more than, and a heat under which it does not boil over (warn_boil_over)
+	double boil_safe_cm3 = -1.0, boil_safe_w = 0.0;
 	// (Stage 802, GAME_SPEC §11 "Bumping") its water's air: what of it boiling stripped (mol of water, its share), its
 	// solids fresh (brought since it last boiled and cooled: their pores hold air), boiled since, its liquid held from
 	// boiling in its bulk (its cell's settling off), and its warnings
@@ -800,7 +805,7 @@ struct Binned {
 
 // (Stage 177) a double as its bits: bits() and from_bits() are state.hpp's, with the codecs that write the save
 
-const char *const KIND_NAME[] = { "vessel", "balloon", "burner", "tray", "stopper", "viewer", "thermal", "balance", "spectrophotometer", "electrode", "multimeter", "supply", "led", "resistor", "rack", "centrifuge", "refractometer", "density_meter", "ultracentrifuge", "analytical_ultracentrifuge" };
+const char *const KIND_NAME[] = { "vessel", "balloon", "burner", "tray", "stopper", "viewer", "thermal", "balance", "spectrophotometer", "electrode", "multimeter", "supply", "led", "resistor", "rack", "centrifuge", "refractometer", "density_meter", "ultracentrifuge", "analytical_ultracentrifuge", "black_card" };
 const char *const PLACE_NAME[] = { "cabinet", "bench", "on", "under", "outbox", "trash", "in", "held" };
 
 // A wall's glass (Stage 53): whether it loses to the room by its own outside (its species' conductivity and emittance
@@ -1991,6 +1996,10 @@ struct Lab::Impl {
 	double walls_heat_in(const Item &x, double floor_w) const; // (Stage 867) and with its walls', as a boil-over's warning reads it
 	double heat_in(const Item &x) const;
 	void warn_boil_over(Item &x, const glass::Vessel &g, double liquid_cm3, double in_w); // (Stage 768's warning, Stage 867 its own)
+	// (Stage 881) how long a soap's foam on its liquid holds its gas, s: the foam's lifetime, as far as its soap reaches its
+	// critical micelle concentration (none: nought); and the step of its foam: held up by its steam, collapsing, over its brim
+	double foam_life_s(const Item &x, double liquid_m3, double kelvin) const;
+	double foam_step(Item &x, const glass::Vessel &g, double liquid_m3, double swell_m3, double steam_m3_s, double kelvin);
 	bool floor_now(const Item &item, double kelvin, bubbles::Floor &f) const;
 	void cloud_into(const Item &item, ItemView &v) const; // (Stage 369) what its mouth sends out
 
@@ -2386,6 +2395,8 @@ struct Lab::Impl {
 	bool knob_on(const Item &x, knobs::Knob k) const;
 	bool any_knob() const;
 	void set_knobs();
+	void set_ideal_of(const Item &x); // (Stage 909) its vessel's ideal limits, in its cell and its layers
+	void set_ideals(); // (Stage 909) every vessel's, at the step's head: before a pour lands
 	double pump_efficiency(const Item &jar) const;
 	// (Stage 271) a vessel's wall's knobs off (WallIdeal); a massless ring's temperature, steady between what it
 	// touches by the conductances it has (its own where it touches nothing); the lab's bath (H6 off: a reservoir at the
