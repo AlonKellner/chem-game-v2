@@ -133,7 +133,17 @@ tutorial, `play` ten lab hours at 60x of a bench with none):
 
 | Experiment | Most layers before | Step-splits before | Most layers after | Step-splits after |
 |---|---|---|---|---|
-PROBE_ROWS
+| battery (pace) | 7 | 65003 | 2 | 0 |
+| density_column (pace) | 9 | 1738 | 4 | 0 |
+| electroplating (pace) | 1 | 0 | 1 | 0 |
+| alum (pace) | 1 | 0 | 1 | 0 |
+| solubility (pace) | 0 | 0 | not run again (the machine full) | |
+| sides (play) | 5 | 72151 | 2 | 0 |
+| layers (play) | 5 | 36041 | 2 | 0 |
+| divider (play) | 0 | 0 | 0 | 0 |
+| cold_finger (play) | 0 | 0 | 0 | 0 |
+
+Stage 444's field splits: none in any of them, before or after. density_column's 4 are its four poured liquids.
 
 **Tests changed** (each pinned the many-layer mechanism itself, or the middles' law where a front now stands):
 - `test_column.cpp`, Fick's first step (Stage 47): the closed form of two media meeting, `A dc sqrt(D t / pi)`, in place of
@@ -146,13 +156,24 @@ PROBE_ROWS
 - `test_sides.cpp`, a split's share (Stage 112): the share of what the layers hold, the top's film apart (its first
   step's front carried some thousandths of the copper up into it).
 - `test_column_lab.cpp`, the layered bench (Stage 47): two layers, the copper on top and the nickel at the bottom a few
-  % of theirs, in place of `> 2` layers and `< 1e-4`.
+  % of theirs, in place of `> 2` layers and `< 1e-4`; a gentle pour (three tests): the top under a hundredth of the
+  copper, what a front crosses in a pour's ten seconds (some 3e-4 mol), in place of `< 1e-4` (the top a thin layer).
+- `test_sides_lab.cpp`, the split bench (Stage 112): the water read as the first layer, not the second of the thin
+  layers its boundary was resolved into.
 
 **Kept apart from the design:** a stirred, shaken or streamed column solves its links at the middles' law (`SETTLED`)
 and makes each front fresh as the step ends: a front made again each step exchanged at `sqrt(D / (pi dt))` and broke
 Stage 420's stirred field test by tenfold. Two layers alike (contrast under `MERGE_BELOW`, a field's split halves, a
 column's equal pours) are linked `SETTLED`: their drift over a fresh front's path ran as many times too fast (Stage 444's
 Mason and Weaver test).
+
+**A lab gap the front showed:** a knob's ideal limit (M2, diffusion off) was not in effect on the step a pour landed:
+the lab set it after the pour had moved its liquid (a transfer in the step's ledger), and `World::set_ideal` refuses
+then, unheard. The middles' law moved 4e-9 mol in that step, under `test_knobs_rates.cpp`'s 1e-7; a fresh front moves
+6e-6. The lab now sets every vessel's ideal limits at the step's head too (`set_ideals`), before anything moves; the
+test unchanged. A stirred column's last two layers take some 16 s to be one (Stage 697's blend, its tail under a merge's
+contrast), where its thin layers took under 15: `test_column_lab.cpp`'s stir now checks Grenville's 95 % at 15 s and one
+layer at 30 s.
 
 **A test's conditions moved after its first run:** the closed form's (a) first ran at 0.2 mol/L of sucrose and ammonia,
 and sucrose crossed 2.1 % over the closed form (its activity: the solve drives by it, the closed form by concentration).

@@ -2324,6 +2324,8 @@ struct Lab::Impl {
 	bool knob_on(const Item &x, knobs::Knob k) const;
 	bool any_knob() const;
 	void set_knobs();
+	void set_ideal_of(const Item &x); // (Stage 909) its vessel's ideal limits, in its cell and its layers
+	void set_ideals(); // (Stage 909) every vessel's, at the step's head: before a pour lands
 	double pump_efficiency(const Item &jar) const;
 	// (Stage 271) a vessel's wall's knobs off (WallIdeal); a massless ring's temperature, steady between what it
 	// touches by the conductances it has (its own where it touches nothing); the lab's bath (H6 off: a reservoir at the

@@ -59,12 +59,17 @@ double mol_in(const lab::LayerView &layer, const std::string &species) {
 	return lab::mol_of(layer.contents, species); // (Stage 63: a salt read from its ions)
 }
 
+// (Stage 909) what a front crosses while a pour lands: A dc sqrt(D t / pi), some 3e-4 mol of the copper in the ten
+// seconds a gentle pour of 40 mL takes, a hundredth of it at most (Stage 47: the boundary resolved into thin layers, the
+// top held under 1e-4 mol)
+constexpr double CROSSED = 0.01 * 0.112;
+
 // what the layers over the copper hold of a species (the green may lie as more than one layer as its boundary is
-// resolved: Stage 47)
+// resolved: Stage 47; Stage 909: one, the front on its link)
 double over_the_copper(const lab::ItemView &v, const std::string &species) {
 	double out = 0.0;
 	for (const lab::LayerView &layer : v.layers) {
-		if (lab::mol_of(layer.contents, "copper_sulfate_aq") >= 1e-4) {
+		if (lab::mol_of(layer.contents, "copper_sulfate_aq") >= CROSSED) {
 			break;
 		}
 		out += lab::mol_of(layer.contents, species);
@@ -113,7 +118,7 @@ TEST_CASE("column: a gentle pour lays a lighter liquid on a denser one; a fast o
 	lab::ItemView v = item(*gentle, "beaker");
 	REQUIRE(v.layers.size() >= 2);
 	CHECK(over_the_copper(v, "nickel_sulfate_aq") > 0.02); // on top, the green it poured
-	CHECK(mol_in(v.layers.front(), "copper_sulfate_aq") < 1e-4);
+	CHECK(mol_in(v.layers.front(), "copper_sulfate_aq") < CROSSED);
 	double under = 0.0; // the copper sulfate, in every layer under the one it poured (it splits as its boundary is resolved)
 	for (size_t k = 1; k < v.layers.size(); ++k) {
 		under += mol_in(v.layers[k], "copper_sulfate_aq");
@@ -134,7 +139,19 @@ TEST_CASE("column: a stirrer mixes a layered vessel into one as its turning buil
 	ok(*stirred, R"({"do": "stir", "vessel": "beaker", "on": true})");
 	ok(*stirred, R"({"do": "wait", "seconds": 0.25})");
 	CHECK(item(*stirred, "beaker").layers.size() >= 2); // a quarter of a second: still layered
-	// (Stage 697) and blends them in its own time: some 9 s (test_blend_lab.cpp)
+	// (Stage 697) and blends them in its own time: some 9 s (test_blend_lab.cpp). (Stage 909) In 15 s, past Grenville's
+	// time, the two layers' copper differs by less than 5 % of what it did (his 95 % blended); they are one once what is
+	// left is under a merge's contrast: two layers, not the thin layers their boundary was resolved into, so 30 s
+	ok(*stirred, R"({"do": "wait", "seconds": 15})");
+	{
+		const lab::ItemView half = item(*stirred, "beaker");
+		if (half.layers.size() >= 2) {
+			const lab::LayerView &top = half.layers.front(), &bottom = half.layers.back();
+			const double apart = std::fabs(mol_in(bottom, "copper_sulfate_aq") / bottom.liquid_ml - mol_in(top, "copper_sulfate_aq") / top.liquid_ml);
+			MESSAGE("stirred 15 s: " << half.layers.size() << " layers, their copper " << apart * 1e3 << " mmol/L apart, at first " << 0.112 / 80.0 * 1e3);
+			CHECK(apart < 0.05 * 0.112 / 80.0);
+		}
+	}
 	ok(*stirred, R"({"do": "wait", "seconds": 15})");
 	CHECK(item(*stirred, "beaker").layers.empty());
 	auto brief = open(read("data/benches/layers.json"));
@@ -220,7 +237,7 @@ TEST_CASE("column: the layered bench has vessels to layer by hand: the green pou
 	const lab::ItemView v = item(*l, "blue");
 	REQUIRE(v.layers.size() >= 2);
 	CHECK(over_the_copper(v, "nickel_sulfate_aq") > 0.02);
-	CHECK(mol_in(v.layers.front(), "copper_sulfate_aq") < 1e-4);
+	CHECK(mol_in(v.layers.front(), "copper_sulfate_aq") < CROSSED);
 	ok(*l, R"({"do": "pour", "from": "green", "to": "empty", "ml": 40})");
 	CHECK(item(*l, "empty").liquid_ml > 30.0);
 }
@@ -247,7 +264,7 @@ TEST_CASE("column: on the screen the pour menu's \"pour gently\" lays the green 
 		if (gently) {
 			REQUIRE(v.layers.size() >= 2);
 			CHECK(over_the_copper(v, "nickel_sulfate_aq") > 0.02);
-			CHECK(mol_in(v.layers.front(), "copper_sulfate_aq") < 1e-4);
+			CHECK(mol_in(v.layers.front(), "copper_sulfate_aq") < CROSSED);
 		} else {
 			// (Stage 51) its stream's energy mixes them
 			CHECK(v.layers.empty());

@@ -452,6 +452,47 @@ auto Lab::Impl::probe_k(const Item &x) const -> std::optional<double> {
 
 // At the step's head, after every pass that sets the world (its edges as they stand this step): what the knobs hold off
 // along each edge. A lab with no knob set, and none set before, passes by
+// (Stage 270) the ideal limits a vessel's rates are read at, in its cell and its layers (a layer grown in the step takes
+// its column's). (Stage 909) A limit is set between steps, before anything of the step is moved (World::set_ideal refuses
+// once a step's ledger has begun: a pour landing as a layer moves its liquid first), so it is set at the step's head too
+auto Lab::Impl::set_ideal_of(const Item &x) -> void {
+	static constexpr std::pair<Knob, Ideal> LIMITS[] = { { Knob::Transport, Ideal::Transport }, { Knob::Nucleation, Ideal::Barrier },
+		{ Knob::Secondary, Ideal::Secondary }, { Knob::Bubbling, Ideal::Bubbling }, { Knob::Column, Ideal::Mixed }, { Knob::Diffusion, Ideal::Diffusion },
+		{ Knob::SaltEffect, Ideal::Concentrations }, // (Stage 386, K6)
+		{ Knob::ConductivityOnsager, Ideal::Kohlrausch }, // (Stage 402, S5)
+		{ Knob::PressureHead, Ideal::Level }, // (Stage 428, V5)
+		{ Knob::MixingSedimentation, Ideal::Sedimentation }, // (Stage 444, M9)
+		{ Knob::KineticsSizes, Ideal::Sizes }, // (Stage 509, K7)
+		{ Knob::MixingParting, Ideal::Parting }, // (Stage 560, M10)
+		{ Knob::MixingSoap, Ideal::Soap }, // (Stage 605, M11)
+		{ Knob::MixingBlend, Ideal::Blended } }; // (Stage 697, M12)
+	World &w = world();
+	uint16_t ideal = 0;
+	for (const auto &[k, i] : LIMITS) {
+		ideal |= knob_on(x, k) ? uint16_t{ 0 } : ideal_bit(i);
+	}
+	std::vector<CellId> cells{ x.cell };
+	for (const CellId c : layers_of(x)) {
+		cells.push_back(c);
+	}
+	for (const CellId c : cells) {
+		if (w.meta(c).ideal != ideal) {
+			w.set_ideal(c, ideal);
+		}
+	}
+}
+
+auto Lab::Impl::set_ideals() -> void {
+	if (!knobbed && !any_knob()) {
+		return;
+	}
+	for (const Item &x : items) {
+		if (x.kind == Kind::Vessel && !x.retired && x.cell.index >= 0) {
+			set_ideal_of(x);
+		}
+	}
+}
+
 auto Lab::Impl::set_knobs() -> void {
 	if (!knobbed && !any_knob()) {
 		return;
@@ -532,35 +573,11 @@ auto Lab::Impl::set_knobs() -> void {
 				}
 			}
 		}
-		// (Stage 270) the ideal limits each vessel's rates are read at, in its cell and its layers (a layer grown in the
-		// step takes its column's)
-		static constexpr std::pair<Knob, Ideal> LIMITS[] = { { Knob::Transport, Ideal::Transport }, { Knob::Nucleation, Ideal::Barrier },
-			{ Knob::Secondary, Ideal::Secondary }, { Knob::Bubbling, Ideal::Bubbling }, { Knob::Column, Ideal::Mixed }, { Knob::Diffusion, Ideal::Diffusion },
-			{ Knob::SaltEffect, Ideal::Concentrations }, // (Stage 386, K6)
-			{ Knob::ConductivityOnsager, Ideal::Kohlrausch }, // (Stage 402, S5)
-			{ Knob::PressureHead, Ideal::Level }, // (Stage 428, V5)
-			{ Knob::MixingSedimentation, Ideal::Sedimentation }, // (Stage 444, M9)
-			{ Knob::KineticsSizes, Ideal::Sizes }, // (Stage 509, K7)
-			{ Knob::MixingParting, Ideal::Parting }, // (Stage 560, M10)
-			{ Knob::MixingSoap, Ideal::Soap }, // (Stage 605, M11)
-			{ Knob::MixingBlend, Ideal::Blended } }; // (Stage 697, M12)
 		for (const Item &x : items) {
 			if (x.kind != Kind::Vessel || x.retired || x.cell.index < 0) {
 				continue;
 			}
-			uint16_t ideal = 0;
-			for (const auto &[k, i] : LIMITS) {
-				ideal |= knob_on(x, k) ? uint16_t{ 0 } : ideal_bit(i);
-			}
-			std::vector<CellId> cells{ x.cell };
-			for (const CellId c : layers_of(x)) {
-				cells.push_back(c);
-			}
-			for (const CellId c : cells) {
-				if (w.meta(c).ideal != ideal) {
-					w.set_ideal(c, ideal);
-				}
-			}
+			set_ideal_of(x);
 			// (M8) a split vessel's sides held as its rods and its knob say, where they are not (a divider holds its own)
 			const std::vector<std::vector<CellId>> chains = split_share(x) > 0.0 ? chains_of(x) : std::vector<std::vector<CellId>>{};
 			if (!chains.empty() && !chains.front().empty() && !(w.meta(chains.front().front()).divider.thickness > 0.0)) {
