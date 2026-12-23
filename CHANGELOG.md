@@ -22,6 +22,11 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.960.2 (2026-12-23, Stage 952; the records on the runners made side by side, not one at a time)
+
+- `docs/TDD_952_RECORDS_SIDE_BY_SIDE_ON_RUNNERS.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make verify-record` plays four experiments at once on each runner, dealt by their cost: half the runner-minutes, the same bytes.
+
 ## 0.960.1 (2026-12-23, Stage 953; a vessel's floor and boil read once a step)
 
 - `docs/TDD_953_BUMP_READ_ONCE.md`. A fix forward of Stage 802's cost: bumping takes the floor and boil the boil-over
