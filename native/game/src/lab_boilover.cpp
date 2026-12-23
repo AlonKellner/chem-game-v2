@@ -5,6 +5,7 @@
 #include "lab_impl.hpp"
 #include "chem/math.hpp"
 
+#include "chem/emulsion.hpp"
 #include "lab/bubbles.hpp"
 
 #include <algorithm>
@@ -20,6 +21,8 @@ constexpr double PI_ = 3.14159265358979323846;
 constexpr int SLICES = 64; // the walk up a vessel's inside
 constexpr double NEAR_CM = 1.0; // (q222: "1 cm from its brim") warned of as its swollen level comes this near
 constexpr double CLEAR_CM = 2.0; // and again only once it has fallen this far from it
+constexpr double FOAM_TRACE_M3 = 1e-12; // (Stage 881) a foam under a thousandth of a microlitre: none
+constexpr double FOAM_NEAR_M3 = 1e-7; // and one of a tenth of a millilitre or more, near its brim, is warned of
 
 } // namespace
 
@@ -70,14 +73,16 @@ auto Lab::Impl::swell_liquids() -> void {
 		const bool known = meta != nullptr && sim->temperature(x.cell, kelvin);
 		const bool hot = known && kelvin > 333.15;
 		const bool quarter = world().ticks() / (READ_EVERY * STEP_TICKS) != (world().ticks() - sim->step_ticks()) / (READ_EVERY * STEP_TICKS);
-		if (!hot && !(x.swell > 0.0) && (x.boil_warned || !quarter)) {
+		// (Stage 881) a soap's foam on it collapses in its own time, so a vessel with foam on it is read on
+		const bool foamy = x.foam > 0.0;
+		if (!hot && !(x.swell > 0.0) && !foamy && (x.boil_warned || !quarter)) {
 			x.swell = 0.0;
 			continue;
 		}
 		// (Stage 867, its cost: at 100x a step is a quarter of a lab-second or more, so the quarter above saves nothing) cool
 		// and not swollen, all it can do is warn, and only with heat coming in: that heat read first, as the warning reads
 		// it (its floor's, then its walls'), and its floor (floor_now, its liquid's activity) read only then
-		if (!hot && !(x.swell > 0.0)) {
+		if (!hot && !(x.swell > 0.0) && !foamy) {
 			x.swell = 0.0;
 			const double in_w = known && meta->rigid && !meta->sealed && !meta->frozen && !x.burst && x.place == Place::Bench && !x.inverted && x.pours_into < 0 ? heat_in(x) : 0.0;
 			if (in_w > 0.0 && world().snapshot_cell(x.cell).amount[static_cast<size_t>(builtin::water.index)] > 0) {
@@ -89,6 +94,7 @@ auto Lab::Impl::swell_liquids() -> void {
 			}
 			continue;
 		}
+		double steam_m3_s = 0.0; // (Stage 881) what rises out of its surface, for its foam
 		if (known && meta->rigid && !meta->sealed && !meta->frozen && !x.burst && floor_now(x, kelvin, f)) {
 			const Fill fill = this->fill(x);
 			const double liquid_cm3 = fill.defined ? fill.condensed * 1e6 : 0.0;
@@ -111,6 +117,7 @@ auto Lab::Impl::swell_liquids() -> void {
 					}
 					vapour_m3_s += reach * std::max(std::max(in_w, f.heat_w) * bubbles::steam_per_joule(f.bulk_c, &table()) - vapour_m3_s, 0.0);
 				}
+				steam_m3_s = vapour_m3_s;
 				const Swell s = swell_walk(*g, liquid_cm3, vapour_m3_s * 1e6, reach * liquid_cm3, f.bulk_c);
 				// it swells as its bubbles rise through it: toward the walk's, over the time one takes up its column at the
 				// drift (a bubble's rise through it), not at once
@@ -144,20 +151,79 @@ auto Lab::Impl::swell_liquids() -> void {
 				x.boil_warned = false;
 			}
 		}
+		if (known && (steam_m3_s > 0.0 || foamy)) {
+			const Fill fill = this->fill(x);
+			swell = foam_step(x, *g, fill.defined ? fill.condensed : 0.0, swell, steam_m3_s, kelvin);
+		}
 		x.swell = swell;
 	}
 }
 
+auto Lab::Impl::foam_life_s(const Item &x, double liquid_m3, double kelvin) const -> double {
+	// (Stage 881, GAME_SPEC §11 Foam) as far as its soap reaches its critical micelle concentration in this water (Stage
+	// 605's: its counter-ions', its temperature's), the foam's lifetime; a soap past it, all of it (a simplification)
+	const chem::emulsion::Film film = chem::emulsion::film_of(table(), world().snapshot_cell(x.cell), liquid_m3, kelvin);
+	if (!film.any()) {
+		return 0.0;
+	}
+	const double cmc = chem::emulsion::cmc_mol_m3(film);
+	return cmc > 0.0 ? std::min(film.soap_mol_m3 / cmc, 1.0) * bubbles::foam_lifetime_s() : 0.0;
+}
+
+auto Lab::Impl::foam_step(Item &x, const glass::Vessel &g, double liquid_m3, double swell_m3, double steam_m3_s, double kelvin) -> double {
+	// (Stage 881, GAME_SPEC §11 Foam) its foam fed by the steam rising out of its surface and collapsing at its lifetime's
+	// rate: toward the steam's flow times its lifetime (Bikerman's foaminess, a steady foam's), at that rate; where it
+	// has no soap, or none is left, none
+	const double life = foam_life_s(x, liquid_m3, kelvin);
+	double foam = 0.0;
+	if (life > 0.0) {
+		const double most = steam_m3_s * life;
+		foam = most + (x.foam - most) * chem::portable::exp(-sim->step_seconds() / life);
+	}
+	foam = foam > FOAM_TRACE_M3 ? foam : 0.0;
+	// on its swollen liquid, under its brim's hold, its gas taking room (its films are its liquid's, already counted);
+	// what has no room passes its brim and runs over: in its swell its liquid's share, all of which the kernel lets go
+	const CellMeta &meta = world().meta(x.cell);
+	const double gas = bubbles::foam_gas_share();
+	const double room = std::max(meta.volume + meta.brim - liquid_m3 - swell_m3, 0.0);
+	const double kept = std::min(foam, room / gas), over = foam - kept;
+	x.foam = kept;
+	const double mouth_cm2 = PI_ * g.radius_inside(g.height) * g.radius_inside(g.height);
+	const double under_cm = mouth_cm2 > 0.0 ? (room - gas * kept) * 1e6 / mouth_cm2 : 0.0;
+	if (over > FOAM_TRACE_M3 && !x.foamed_over) {
+		x.foamed_over = true;
+		events.push_back(Event{ static_cast<int64_t>(world().step()), world().ticks(), "foamed over", x.id });
+		note(Notice::Danger, x.id, x.id + " foamed over at " + text_of("%.1f", chem::ticks_seconds(world().ticks())) + " s: the foam its soap holds up on its boiling liquid runs over its brim and down its outside");
+	} else if (!x.foam_near && kept > FOAM_NEAR_M3 && under_cm < NEAR_CM && !(over > FOAM_TRACE_M3)) {
+		x.foam_near = true;
+		note(Notice::Warning, x.id, "the foam on the boiling " + x.id + text_of(" is %.1f cm from its brim", under_cm));
+	} else if (under_cm > CLEAR_CM || !(kept > FOAM_NEAR_M3)) {
+		x.foam_near = false;
+		x.foamed_over = false;
+	}
+	return swell_m3 + gas * kept + (1.0 - gas) * over;
+}
+
 auto Lab::Impl::warn_boil_over(Item &x, const glass::Vessel &g, double liquid_cm3, double in_w) -> void {
 	const double vapour_cm3_s = std::max(in_w, 0.0) * bubbles::steam_per_joule(100.0, &table()) * 1e6;
-	if (swell_walk(g, liquid_cm3, vapour_cm3_s, liquid_cm3, 100.0).over_cm3 > 0.0) {
+	// (Stage 881) and a soap's foam on it: its gas the steam's flow times its foam's lifetime, the same solution however
+	// much of it there is
+	const double foam_cm3 = vapour_cm3_s > 0.0 ? vapour_cm3_s * foam_life_s(x, liquid_cm3 * 1e-6, 373.15) * bubbles::foam_gas_share() : 0.0;
+	const double inside = g.volume_below(g.height);
+	const auto over = [&](double ml, bool foamed) {
+		const Swell s = swell_walk(g, ml, vapour_cm3_s, ml, 100.0);
+		return s.over_cm3 > 0.0 || (foamed && ml + s.swell_cm3 + foam_cm3 > inside);
+	};
+	if (over(liquid_cm3, true)) {
 		double lo = 0.0, hi = liquid_cm3;
 		for (int k = 0; k < 24; ++k) {
 			const double mid = 0.5 * (lo + hi);
-			(swell_walk(g, mid, vapour_cm3_s, mid, 100.0).over_cm3 > 0.0 ? hi : lo) = mid;
+			(over(mid, true) ? hi : lo) = mid;
 		}
 		x.boil_warned = true;
-		note(Notice::Warning, x.id, "heated this hard, the " + x.id + text_of(" boils over once it boils: it holds %.0f mL, and boils over past %.0f mL", liquid_cm3, lo));
+		const bool foams = !over(liquid_cm3, false);
+		const std::string how = foams ? " foams over once it boils" : " boils over once it boils";
+		note(Notice::Warning, x.id, "heated this hard, the " + x.id + how + (lo < 0.5 ? text_of(": it holds %.0f mL, and its soap's foam runs over however little it held", liquid_cm3) : text_of(": it holds %.0f mL, and", liquid_cm3) + how.substr(0, how.find(" once")) + text_of(" past %.0f mL", lo)));
 	}
 }
 

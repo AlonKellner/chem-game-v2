@@ -356,6 +356,11 @@ Record<Item> make_item_record() {
 	f.push_back(truth<Item>("boil_warned", ITEM(boil_warned)).when([](const Item &x) { return x.boil_warned; }).since(768).not_digested());
 	f.push_back(truth<Item>("boil_near", ITEM(boil_near)).when([](const Item &x) { return x.boil_near; }).since(768).not_digested());
 	f.push_back(truth<Item>("boiled_over", ITEM(boiled_over)).when([](const Item &x) { return x.boiled_over; }).since(768).not_digested());
+	// (Stage 881, GAME_SPEC §11 Foam) the foam its soap holds up on its boiling liquid (state: it collapses in its own
+	// time), and what it was warned of; a reading of its boiling, as its swell, not digested
+	f.push_back(num<Item>("foam", ITEM(foam)).when([](const Item &x) { return x.foam > 0.0; }).since(881).not_digested());
+	f.push_back(truth<Item>("foam_near", ITEM(foam_near)).when([](const Item &x) { return x.foam_near; }).since(881).not_digested());
+	f.push_back(truth<Item>("foamed_over", ITEM(foamed_over)).when([](const Item &x) { return x.foamed_over; }).since(881).not_digested());
 
 	// a stirrer (Stage 32); a bell jar's pump (Stage 101); a syringe's plunger and tube (Stage 79)
 	f.push_back(ref<Item>("stirs", ITEM(stirs)).since(32));
