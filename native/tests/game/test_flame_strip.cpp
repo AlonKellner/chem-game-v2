@@ -1,6 +1,6 @@
 // A lit spirit burner's flame over 2 s of still air as pictures, for a look (GAME_SPEC §12.5, Stage 1014): nothing
 // is checked, and nothing is made but where asked: FLAME_STRIP=DIR (make check LSF=test_flame_strip.cpp), at its made
-// wick and its highest, DIR/{made,highest}_{every5th,consecutive}.ppm, frames side by side
+// wick and its highest, DIR/{made,highest}_{every7th,consecutive}.ppm, frames side by side
 #include "lab/optics_scene.hpp"
 #include "lab/ui.hpp"
 
@@ -70,23 +70,26 @@ TEST_CASE("flame strip: a lit spirit burner's flame over 2 s of still air, as pi
 		const int x = static_cast<int>(bx) - half, w = 2 * half;
 		const int y = static_cast<int>(by) - up, h = up - under;
 		const int count = side("FLAME_STRIP_FRAMES", 120);
-		// (a frame's truth is seconds of a core: only those shown are made, every 5th of the 2 s and the first ten)
+		// (a frame's truth is seconds of a core: only those shown are made. The scene is made every frame: a frame's span
+		// is the time since the one made before, and a flame's mean is drawn over a whole cycle. Every 7th, not every
+		// 5th: at the spirit flame's old 12 Hz five frames were a whole cycle, each at the same phase)
 		std::vector<std::vector<uint8_t>> frames(static_cast<size_t>(count));
-		std::vector<int> fifth, ten;
+		std::vector<int> seventh, ten;
 		for (int i = 0; i < count; ++i) {
 			ui->frame(1.0 / 60.0);
-			if (i % 5 == 0) {
-				fifth.push_back(i);
+			const lab::OpticsScene &scene = ui->optics();
+			if (i % 7 == 0) {
+				seventh.push_back(i);
 			}
 			if (i < 10) {
 				ten.push_back(i);
 			}
-			if (i % 5 == 0 || i < 10) {
-				frames[static_cast<size_t>(i)] = lab::optics_picture(ui->optics(), x, y, w, h);
+			if (i % 7 == 0 || i < 10) {
+				frames[static_cast<size_t>(i)] = lab::optics_picture(scene, x, y, w, h);
 			}
 		}
 		const std::string name = std::string(dir) + (highest ? "/highest" : "/made");
-		sheet(name + "_every5th.ppm", frames, fifth, w, h, 8);
+		sheet(name + "_every7th.ppm", frames, seventh, w, h, 6);
 		sheet(name + "_consecutive.ppm", frames, ten, w, h, 10);
 		MESSAGE(name << ": " << w << " x " << h << " px a frame from (" << x << ", " << y << "), the burner at (" << bx << ", " << by << ")");
 	}
