@@ -6,6 +6,7 @@
 #include "lab/schema.hpp"
 #include "lab/screen_replay.hpp"
 #include "lab/ui.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
@@ -147,7 +148,7 @@ TEST_CASE("screen replay: the pour panel's pours run beside the frames, the hand
 	ui->set_threaded(true, 6.0);
 	const auto click = [&](const std::string &what, int mods = 0) {
 		float x = 0.0f, y = 0.0f;
-		REQUIRE_MESSAGE(ui->locate(what, x, y), what);
+		REQUIRE_MESSAGE(reach::locate(*ui, what, x, y), what);
 		for (const bool down : { false, true, false }) {
 			ui->pointer(x, y, down, down ? mods : 0);
 			ui->frame(1.0 / 120.0);
@@ -158,7 +159,7 @@ TEST_CASE("screen replay: the pour panel's pours run beside the frames, the hand
 		click(std::string("item:") + from);
 		click(std::string("item:") + to, lab::Ui::ModRight);
 		float x = 0.0f, y = 0.0f;
-		REQUIRE(ui->locate("panel:pour", x, y));
+		REQUIRE(reach::locate(*ui, "panel:pour", x, y));
 		ui->pointer(x, y, true);
 		CHECK(ui->command_running());
 		ui->pointer(x, y, false);
@@ -350,12 +351,12 @@ TEST_CASE("screen replay: the closing question takes every press while it stands
 	CHECK(ui->asking_keep());
 	CHECK(ui->take_keep_answer().empty());
 	// a press elsewhere: nothing, not recorded
-	REQUIRE(ui->locate("menu:experiments", x, y) == false); // (no catalogue)
+	REQUIRE(reach::locate(*ui, "menu:experiments", x, y) == false); // (no catalogue)
 	ui->pointer(100.0f, 900.0f, true);
 	ui->pointer(100.0f, 900.0f, false);
 	ui->key(lab::Ui::KeyText, 'a');
 	CHECK(ui->asking_keep());
-	REQUIRE(ui->locate("journal:discard", x, y));
+	REQUIRE(reach::locate(*ui, "journal:discard", x, y));
 	ui->pointer(x, y, true);
 	ui->pointer(x, y, false);
 	CHECK_FALSE(ui->asking_keep());
@@ -367,7 +368,7 @@ TEST_CASE("screen replay: the closing question takes every press while it stands
 	// drawn over all while it stands
 	ui->ask_keep_journal("Keep the last session's journal?");
 	CHECK(ui->draw().text.find("Keep the last session") != std::string::npos);
-	REQUIRE(ui->locate("journal:keep", x, y));
+	REQUIRE(reach::locate(*ui, "journal:keep", x, y));
 	ui->pointer(x, y, true);
 	CHECK(ui->take_keep_answer() == "keep");
 }

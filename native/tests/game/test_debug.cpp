@@ -2,6 +2,7 @@
 // last step, and each reaction's account of itself and of what limits it.
 #include "lab/lab.hpp"
 #include "lab/ui.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
@@ -208,7 +209,7 @@ TEST_CASE("debug: on the screen: the panel for the item selected, a single step,
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	const auto click = [&](const std::string &what) {
 		float x = 0, y = 0;
-		REQUIRE_MESSAGE(ui->locate(what, x, y), what);
+		REQUIRE_MESSAGE(reach::locate(*ui, what, x, y), what);
 		ui->pointer(x, y, true);
 		ui->pointer(x, y, false);
 	};
@@ -268,10 +269,10 @@ TEST_CASE("debug: under a tutorial, a single step only while the tutorial lets t
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	REQUIRE_MESSAGE(ui->tutor(read("data/tutorials/demo.json"), why), why);
 	float x = 0, y = 0;
-	REQUIRE(ui->locate("debug", x, y));
+	REQUIRE(reach::locate(*ui, "debug", x, y));
 	ui->pointer(x, y, true);
 	ui->pointer(x, y, false);
-	REQUIRE(ui->locate("debug:step", x, y));
+	REQUIRE(reach::locate(*ui, "debug:step", x, y));
 	const int64_t before = ui->lab().step();
 	ui->pointer(x, y, true);
 	ui->pointer(x, y, false);

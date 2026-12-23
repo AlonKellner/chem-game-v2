@@ -61,7 +61,7 @@ make smell-middle NAME=<kept as> OF=<start>,<start>,... [AGAINST=<table>] [OWN=<
 make smell-tell MODEL=<name>    # (Stage 639) whether smells are told apart by a kept mapping's looks, or a found table's (smell-found: a table with no mapping, ADD=id a row added to it; smell-learned TELL=2: a mapping trained to; smell-relatives: a compound with no row): tools/smell/README.md
 make smell-row ID=<species>     # (Stage 637) a compound's smell, the one procedure ("A compound's smell", below): what every source says of it and its row drafted; then make smell-table
 make smell-gallery              # (Stage 603) the blind gallery of a smell's finalists (CHECK=1: walked by a headless browser); smell-verdict FILE= ranks its saved choices; smell-judge STEP=estimate|sheet|send YES=1|take (send is paid: the user's go first)
-make ask SUMMARY='...'          # (Stage 599) a stage's sign-off asked of the inbox (LOOK=, QUESTION=, EVIDENCE=); make ask-wait in the background: its verdict; make inbox: the inbox session's
+make ask SUMMARY='...'          # (Stage 599) a stage's sign-off asked of the inbox (LOOK=, QUESTION=, EVIDENCE=); make ask-wait COMMIT=1 && make land in the background: its verdict, signed its commit made (Stage 864); make inbox: the inbox session's
 make ask KIND=question SUMMARY='...' QUESTION='...'   # (Stage 609) any other question for the user, asked of the inbox first; make ask-wait ID=n: 0 answered, 4 the user's (ask them now, with the inbox's opinion)
 make approvals                  # (Stage 597) the readings recorded beyond their resolution, the stages gone on, for the user to look at (DONE=1,2 or DONE=all: taken; Stage 631: each list's mover and its ranked moves, the answer's first; FULL=1 every big move; BISECT=n|all a train's lists' mover found on the runners)
 make pace-hold [ONLY='a b']     # (Stage 676) the short experiments' cost in instructions held to data/pace.json's ceilings, a quarter over at most (the Mac; about a minute; held where a change moved the game or its data; Stage 776: on main after the land, by tools/main_holds.py, an ALARM to the inbox on failure; LAND_PACE=1: at make land too)
@@ -221,6 +221,10 @@ the user's behalf (DATE; inbox request R)`, then `make land`), rejects it where 
 fix, ask again), or brings it to the user, whose verdict ends the wait. It keeps every verdict and its notes on what
 the user cares about (`~/Library/Caches/chem-game-v2/inbox/`: `verdicts.jsonl`, `taste.md`).
 
+(Stage 864, `docs/TDD_864_SIGNOFF_BY_THE_TOOL.md`.) `make ask-wait ID=n COMMIT=1 && make land` in the background: the wait
+makes the sign-off commit itself, only where the request is signed. Put no pipe after the wait: it hides a rejection.
+`make land` looks every sign-off's request up, the user's too, and refuses one that names none.
+
 (Stage 609, the user, 2026-12-20, `docs/TDD_609_QUESTIONS_TO_THE_INBOX.md`.) Every other question for the user is asked
 of the inbox first as well: `make ask KIND=question SUMMARY='...' QUESTION='the options, your recommendation'
 [LOOK='cd <worktree> && make ...']`, then `make ask-wait ID=n` in the background. Exit 0: the inbox answered it on the
@@ -283,8 +287,11 @@ nor is replaced by it.
   (the newest passed full gate's, fetched once a day). **An entry whose own test file or data file the branch changed runs
   outside the budget**, up to one more budget of them. What is left is counted, every name in
   `native/build-core/Testing/left_out.txt`.
-- (Stage 678; the user, 2026-12-21) **Smooth walks: one full walk a stage, on its final commit** (464 runner-minutes, 23 min
-  of all twenty runners).
+- (Stage 787; the user, 2026-12-22) **Before a land: the build and what the change reaches, briefly. The rest is main's**:
+  the long entries and records (`main (full)`), the sanitizers (`verify-main`), every experiment's smooth walk (`smooth.yml`,
+  every six hours). A failure there is fixed forward by the stage it names; nothing is accepted by moving.
+- (Stage 787; before, Stage 678: one a stage) **No full smooth walk before a land** (464 runner-minutes): refused without
+  `AGAIN='why'`.
   - First walk the few experiments the change is most likely to touch (`make smooth-check ID=a,b`).
   - Where the full walk finds a row and the fix is narrow, walk again only what the fix reaches, and say so in the ask.
   - A merge of main alone asks for no new walk. Nor does a stage whose digests all hold and that changes no drawing.
@@ -536,6 +543,9 @@ nor is replaced by it.
   main or with a branch queued ahead is not queued, and is told the files, the branch, and what to do (merge main; or
   wait for that branch to land, merge main, then make land again; the sign-off stands). About a second a branch;
   `LAND_CONFLICTS=0` queues it all the same.
+  (Stage 870) **A branch's own gate runs the cover** (the tests that between them run every line; those the map does not
+  hold, the golden records and the scripts all run) and the Godot suite only where the branch changes what it tests: its
+  train runs what is left.
   (Stage 447) **A branch whose own gate failed boards no train.** Its own gate is CI's commit gate on its tip (stage.yml,
   the branch merged with main), or on the nearest commit below it whose gate judged something, every commit since it
   documents alone (a sign-off). Failed, `make land` names the failures and the run and queues nothing: fix them, push,
@@ -630,6 +640,10 @@ always run. `make gate-clear-cache` empties it.
   `impact.yml`'s new map) and Sundays uncached, every two quiet hours between by reach. `make quick`'s fetch, which timed out on the
   map and the cover together (64 MB in 20 s) from 2026-12-05 on, takes the map alone; a failure is said and tried
   again in ten minutes, a map over two days old said.
+  (Stage 772) **An experiment's replay** (`verify_golden.ID`, `verify_keys.ID`) is in the map, and its key holds its own row
+  of the files every experiment shares (`impact.py`'s `BY_EXPERIMENT`). The map is made whole at night and its stale
+  entries (none mapped, or a test file changed) every three hours by day (`--only-stale`); a run's shards that ended
+  well are joined to the map before it (`impact.py join`, the artifact `impact-whole`), so a late shard loses its own alone.
 
 ## Local runs and remote runs
 
@@ -717,7 +731,7 @@ re-recorded). Everything else that is long goes to GitHub's runners.
 |---|---|
 | `make remote-check [AREA=core\|lab]` | (Stage 417) the branch's own commit gate on its pushed tip, waited for and said (its failures named; Stage 477: asked where none judges the tip): CI's gate runs the fast tier and the long entries the change reaches, merged with main; nothing more is run. An edit not committed, or a commit not pushed: said, nothing waited for |
 | `make remote-check [AREA=core\|lab] [RE=...] [ASAN=1] [SPARSE=n]` | named entries (RE, ASAN, SPARSE; or `THOROUGH=1` with none): every entry of the area (long ones too, the cache off), at every sample unless `SPARSE` (the sanitizers' every third) |
-| `make remote-check LTC='journal*' [LSF=test_ui.cpp] [ASAN=1]` / `TC=...` | one doctest filter in lab_tests / chem_tests |
+| `make remote-check LTC='journal*' [LSF=test_ui.cpp] [ASAN=1]` / `TC=...` | one doctest filter in lab_tests / chem_tests. (Stage 789) Named entries or a filter on a clean, pushed tip run on its branch gate's tree (merged with the main it merged). They take its kit and do not build. An entries check runs at its sampling (3; `SPARSE=1` every sample) and only what the gate did not pass at the same key. Not with `THOROUGH=1`, `ASAN=1`, edits, or a tip not pushed |
 | `tools/remote.py check --entries FILE` | the entries a file names (`make quick`'s rest) |
 | `native/build-core/chem_tool skips [ID...] [--steps A-B] [--all]` | (Stage 689) an experiment played with each gesture that sets a thing aside, opens, shuts or lets go left out: the steps that pass without it, and where the play is then stuck. Run it on a tutorial you write or change (2 to 100 s each) |
 | `make remote CMD='native/build-core/chem_tool verify {item}' ITEMS=@experiments` | a command for each item, the items dealt to the shards (`@experiments`, `@surveyed`, `@sessions`, or a list); `$OUT` a directory whose files come back; `BUILD=chem_tool,lab_tests\|all\|none` |
@@ -772,6 +786,7 @@ which the train does (main's verification runs it as ever).
 | a push to `run/**` (`tools/remote.py`) | `remote.yml` | (never a gate) | (Stage 210) a session's remote run: "Local runs and remote runs" above |
 | (Stage 545, the user) daily at 02:37 UTC where main moved | `smooth.yml` | `smooth` (in main's verification) | what changes at once on the bench (SM1): every experiment with a bench walked (`chem_tool smooth`, some 5 runner-hours, 4 shards at once; Stage 695: one with no tutorial watched left to itself, and those not walked named with why) and held to `bench/smooth/` (`tools/smooth_record.py`); red stands until the next walk; by hand `make smooth-check`, `make smooth-record` (APPROVED=1 for a row new or worse, only after the user approved; Stage 696: a record names the commit it was walked on, `walked_on`, and `make land` says when a branch's changed record was walked before the branch last merged main; Stage 776: queued all the same, main's walk holds it; LAND_SMOOTH_STALE=0 refuses it) |
 | (Stage 657, the inbox's q97) after `smooth.yml` failed on main | `smooth-blame.yml` | none (it judges no commit) | each row the red walk found new or worse attributed to the land that made it: the walks before read back to where it was not (their artifacts), then each experiment's lands bisected, built and walked at each probe, judged against the failing commit's record (`tools/smooth_blame.py`, 4 jobs at once; runner time only on a red day). `blame.json` (30 days) is read by `tools/alarms.py`: each owner's rows put to the Inbox as an alarm (Stage 628) while main's newest walk is red. A push to `smooth-blame/<ids>` (or `smooth-blame/all`) attributes main's newest failed walk's rows of those experiments |
+| (Stage 713) by hand, on main, the user approving (`sealed-test` environment) | `sealed-test.yml` | none (never a gate) | the engine's evaluation: the sealed test set scored, its total alone printed (`docs/EVALUATION.md` §7) |
 | (Stage 275) main quiet 30 min, from `verify-main.yml` (Stage 374: its daily backstop); a push to `smoke/**` | `smoke.yml` | `smoke` (in main's verification) | (Stage 212) the game on Windows and Linux: "The smoke" below (`os=macos\|all` by hand) |
 | nightly, when main moved | `impact.yml` | (never a gate) | (Stage 210) the map of what each entry reaches (`tools/impact.py`); (Stage 274) on Linux in 8 shards, each shard's map checked whole (`impact.py check-map`: sources ran and files read traced); `tools/impact.py fetch` (every `make quick`) takes it where newer; `make impact-map` makes it here |
 | (Stage 210) a merge to main | main's verification | | on GitHub's runners alone: `tools/verify_main.py` no longer runs here (`VERIFY_LOCAL=1`: as before); its banner reads the newest verdicts of `main.yml` and `verify-main.yml` (cached, refreshed in the background) |
@@ -881,6 +896,10 @@ which the train does (main's verification runs it as ever).
 - **Alarms** (Stage 628, `docs/TDD_628_ALARMS_WITH_OWNERS.md`): a known failure open on main past 3 h, and a branch
   left out of the queue past 3 h, are put to the Inbox with their owner and said at every make in the owner's worktree
   (`!! alarm`). `make alarms` lists what holds.
+- **Errors** (Stage 849, `docs/TDD_849_ERRORS_LEDGER.md`): `make errors` lists everything red, stuck or wasting (a failed
+  gate or train, a run past its time, main red or unverified, a signed stage going nowhere, lands stalled), each with its
+  owner, its age and what to do next. The session Watch keeps it: it tells the owner (`tools/errors.py told`, `ack`,
+  `escalated`), and the Inbox where nobody answers. `WAIT=1`, in the background, ends when something is due.
 - Pushing a workflow needs `gh`'s `workflow` scope (`gh auth refresh -h github.com -s workflow`).
 - **One reader asks GitHub for every session** (Stage 626, `docs/TDD_626_ONE_CI_READER.md`). GitHub limits the
   questions a minute across the account, and the conductor shares that limit with every session. So every tool here
@@ -1301,7 +1320,9 @@ python3 -I tools/play.py close                  # what was told, the report and 
 
 - **What you see is a player's**: a name not on the screen is refused. A panel that is closed, a tab, a row of the cabinet
   or the list out of sight and a readout that follows the pointer have to be come to as a player does: `click` its
-  button or tab, `wheel cabinet down 3`, `hover item:flask` and then `read`.
+  button or tab, `wheel cabinet down 3`, `hover item:flask` and then `read`. Supplies, Storage and the details are shut
+  behind their booknotes (Stage 679): `hover booknote:supplies` opens Supplies, and what is in it is on the screen
+  while the pointer stays within its reach; `click` on a booknote pins its panel open.
 - **`report stuck:`** says you could not do it, **`report confused:`** that you did not understand it. Say it in the words
   that confused you: those are what a tutorial's or a puzzle's author needs. `bug:` and `note:` for the rest.
 - A play is kept between shell calls by a small process of its own, which ends by itself after half an hour with nothing
