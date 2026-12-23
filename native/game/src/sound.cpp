@@ -801,12 +801,14 @@ void Mixer::render(float *lr, int frames, int rate) {
 		}
 		double scale = gain_ / d.full_scale_pa;
 		// (Stage 959) the limiter: what would come out past limit_dbfs brought down to it at once (the soft clip's own
-		// input for it, atanh), its gain back up over limit_release_s
+		// input for it, atanh), its gain back up over limit_release_s: the release first, the ceiling last (a sample is
+		// never past it)
 		const double most = std::max(std::abs(left), std::abs(right)) * scale;
+		if (limit_ < 1.0) {
+			limit_ = std::min(1.0, limit_ + (1.0 - limit_) * limit_up);
+		}
 		if (most * limit_ > limit_in) {
 			limit_ = limit_in / most;
-		} else if (limit_ < 1.0) {
-			limit_ = std::min(1.0, limit_ + (1.0 - limit_) * limit_up);
 		}
 		scale *= limit_;
 		lr[2 * n] = gain_ == 0.0 || left == 0.0 ? 0.0f : static_cast<float>(chem::portable::tanh(left * scale));
