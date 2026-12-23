@@ -33,3 +33,16 @@ B's 51 kcal/mol (213.4 kJ/mol): **k = 5.00e10 /s e^(-213.4 kJ/mol / RT)**. Nothi
   come, as B defines it for a whole reaction. The line starts at 26.0 mg, a third of the oxygen of 199 mg; B's Fig. 22 ends near 82 mg.
 - The order is 2 by the authors' line ("approximately descriptive"); their own log-log plot gives about 2.3.
 - The 51 kcal/mol was worked out taking first order; B finds the apparent energy falling as it gets hotter.
+
+## The check, read after the above was committed (1204326289)
+
+Fig. 22 read off a 4200-pixel rendering (10.2 pixels a mg), its first stage a third of its own final loss (82 mg). By hand; the lab's own run is the test's.
+
+| °C | Lost in 10 min, mg | By the law, mg | The law's rate over the measured | |
+|---|---|---|---|---|
+| 535 | 8.4 | 8.9 | 1.10 | held |
+| 550 | 6.7 | 12.7 | 2.66 | **known wrong** |
+| 555 | 11.4 | 14.0 | 1.46 | **known wrong** |
+| 560 | 15.0 | 15.2 | 1.04 | held |
+
+The figure's 550 °C run loses less in its first ten minutes than its 535 °C run, so no law that rises with temperature meets all four.

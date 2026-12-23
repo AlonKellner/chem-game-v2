@@ -353,7 +353,7 @@ auto Ui::Impl::paint_reference() -> void {
 			text(x0, y, calc::equation(table, r), INK, 13);
 			y += 18;
 			const chem::Kinetics &k = r.kinetics();
-			const std::string law = k.law == chem::Kinetics::Law::FirstOrder ? text_of("first order, Ea %.1f kJ/mol", k.activation / 1000.0) + (k.catalyst_full > 0.0 ? ", with " + chem::written(table.species(k.driver).formula) : std::string()) // (Stage 911)
+			const std::string law = k.law == chem::Kinetics::Law::FirstOrder ? text_of(k.share_order > 0.0 ? "slowing as it thins, Ea %.1f kJ/mol" : "first order, Ea %.1f kJ/mol", k.activation / 1000.0) + (k.catalyst_full > 0.0 ? ", with " + chem::written(table.species(k.driver).formula) : std::string()) // (Stage 911)
 					: k.law == chem::Kinetics::Law::Surface											   ? text_of("at a surface, Ea %.1f kJ/mol", k.activation / 1000.0) + (table.has(k.driver) ? text_of(", order %.2g in ", k.driver_order) + chem::written(table.species(k.driver).formula) : std::string())
 					: k.law == chem::Kinetics::Law::Solution ? text_of("in solution, Ea %.1f kJ/mol", k.activation / 1000.0) + orders_of(table, r) // (Stage 87)
 					: k.law == chem::Kinetics::Law::Gas ? text_of("among gases, Ea %.1f kJ/mol", k.activation / 1000.0) + orders_of(table, r) // (Stage 108)

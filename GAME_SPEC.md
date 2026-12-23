@@ -1998,6 +1998,9 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   - **A solid catalyst** (Stage 911: `catalyst`, `catalyst_order`, `catalyst_full`): `k` is multiplied by `min(1, (s / catalyst_full)^catalyst_order)`,
     `s` the catalyst's share of the moles of itself and the reaction's own solids in the cell (what is left and what is made, so that `s`
     holds as it runs). With none of it there the reaction does not go; it is in no term of the equation, so it cannot be used up.
+  - **Its own share** (Stage 1037: `share_order` q): `k` is multiplied by `x^q`, `x` the share of `in` in the moles of the reaction's solids, which
+    must hold as it runs (as many made as go, checked where the reaction is made). The extent is the exact solution of `dx/dt = −k f x^(1 + q)`:
+    `(n_in / |ν_in|)(1 − (1 + q k f x^q h)^(−1/q))`. With q = 1 it is second order.
 - **Autocatalytic law** (`"law": "autocatalytic"`, Stage 914): a solid `in` turned into the solid `product_solid` where the two meet, `x` the
   share turned, `dx/dt = k(T) (a + x)(1 − x) · f(A)`, `a` its `nuclei_share`. Over a step the extent is its exact solution, `(a + x)/(1 − x)`
   growing as `e^((1 + a) k |f| h)`. `x` is read from the two solids in the cell.
