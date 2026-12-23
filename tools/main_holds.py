@@ -10,6 +10,8 @@ stage and move them to be on main") The land's Mac-only holds, run on main after
 Each runs in a worktree of its own (.claude/worktrees/main-holds), under the machine's slots, one run at a time, the
 newest tip of main taken (a land meanwhile: run once more on it). A hold that fails is the lands' since the tip that
 last held: asked of the inbox as an ALARM (a fix-forward stage; a slower pace record is still the user's alone).
+(Stage 868, docs/TDD_868_ONE_ALARM_A_CAUSE.md) Once a cause: while the same experiments fail and the error ledger names
+an owner, no new request; again where another fails, one is dearer than asked by WORSE, or the owner's fix landed.
 
   main_holds.py run SHA     (verify_main.py merged starts it, in the background, after each land on the Mac)
   main_holds.py status
@@ -80,20 +82,73 @@ def needed(files):
     return out
 
 
-def hold_once(sha, held, changed, run, tell, log):
-    """The holds on SHA where the files changed since HELD (the tip that last held) can move them: the new state."""
+WORSE = 0.05  # (Stage 868) an experiment's cost over its record, this much over what was asked: asked again
+
+
+def causes_of(name, said):
+    """(Stage 868) What of hold NAME failed, by what it printed: {"pace beer": 1.28 (its worst, of the record's)}; a hold
+    that names nothing is a cause itself. A slowdown known (`known, ...`: check_pace's owed) is none."""
+    out = {}
+    if name == "pace":
+        for i, line in re.findall(r"^\s*!! pace: ([\w:.-]+?): (?!known,)(.*)$", said, re.M):
+            ratio = max([float(x) for x in re.findall(r"([\d.]+) of the record's", line)] or [0.0])
+            out[f"pace {i}"] = max(ratio, out.get(f"pace {i}", 0.0))
+    return out or {name: 0.0}
+
+
+def ledger_entry():
+    """(Stage 868) The error ledger's open main_hold (tools/errors.py, Stage 849), {} where there is none."""
+    p = os.environ.get("ERRORS_LEDGER") or os.path.join(os.path.dirname(cache_dir()), "errors", "ledger.json")
+    try:
+        return json.load(open(p)).get("open", {}).get("main_hold") or {}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def ask_why(causes, asked, entry, landed):
+    """(Stage 868) Why a failure of CAUSES is asked of the inbox (None: it was, and somebody has it). ASKED: the state's
+    of the last ask ({"causes", "sha"}); ENTRY: the ledger's; LANDED: the stages on main since that ask."""
+    if not asked:
+        return "new"
+    had = asked.get("causes") or {}
+    new = sorted(c for c in causes if c not in had)
+    if new:
+        return f"new: {', '.join(new)}"
+    worse = sorted(c for c in causes if causes[c] > had[c] + WORSE)
+    if worse:
+        return "dearer than asked: " + ", ".join(f"{c} {had[c]:.2f} to {causes[c]:.2f}" for c in worse)
+    if entry.get("owner") in (None, "", "?"):
+        return "no owner named yet"
+    fixes = [s for s in landed if s in re.findall(r"\bStage (\d+)", entry.get("note") or "")]
+    return f"it still fails with Stage {', '.join(fixes)} landed, its fix" if fixes else None
+
+
+def hold_once(sha, held, changed, run, tell, log, asked=None, entry=None, lands=lands_between):
+    """The holds on SHA where the files changed since HELD (the tip that last held) can move them: the new state. RUN
+    gives a hold's exit code, or that and what it printed. ASKED: what the inbox was asked of the failure before."""
     files = changed(held, sha)
     todo = needed(files)
-    state = {"sha": sha, "at": int(time.time()), "ran": [n for n, _ in todo], "failed": []}
+    state = {"sha": sha, "at": int(time.time()), "ran": [n for n, _ in todo], "failed": [], "asked": None}
+    causes = {}
     for name, argv in todo:
         log(f"main_holds: {sha[:9]}: {name} ({' '.join(argv[2:3])})")
-        if run(argv) != 0:
+        rc = run(argv)
+        rc, said = rc if isinstance(rc, tuple) else (rc, "")
+        if rc != 0:
             state["failed"].append(name)
+            causes.update(causes_of(name, said))
     if state["failed"]:
-        stages = lands_between(held, sha)
-        tell(f"ALARM: main's {', '.join(state['failed'])} hold failed at {sha[:9]}, after the lands of Stage "
-             f"{', '.join(stages) or '?'} (since {str(held)[:9]} last held); its lines: {path('holds.log')}",
-             "a fix-forward stage by the stage that moved it (a slower pace record only with the user's word)")
+        why = ask_why(causes, asked, (ledger_entry if entry is None else entry)(), lands(asked["sha"], sha) if asked else [])
+        if why:
+            stages = lands(held, sha)
+            tell(f"ALARM: main's {', '.join(state['failed'])} hold failed at {sha[:9]} "
+                 f"({', '.join(c + (f' {r:.2f} of its record' if r else '') for c, r in sorted(causes.items()))}; {why}), after the "
+                 f"lands of Stage {', '.join(stages) or '?'} (since {str(held)[:9]} last held); its lines: {path('holds.log')}",
+                 "a fix-forward stage by the stage that moved it (a slower pace record only with the user's word)")
+            state["asked"] = {"causes": causes, "sha": sha}
+        else:  # (what holds again is forgotten; what still fails keeps the figure it was asked with, so none creeps up)
+            log(f"main_holds: {sha[:9]}: still {', '.join(sorted(causes))}: asked already, its owner has it")
+            state["asked"] = {"causes": {c: asked["causes"][c] for c in causes}, "sha": asked["sha"]}
     else:
         state["held"] = sha
     return state
@@ -117,7 +172,11 @@ def run_holds(sha, run=None, tell=None, changed=None, log=print, tree=None):
 
         def run(argv):
             with open(path("holds.log"), "a") as f:
-                return subprocess.run(argv, cwd=tree, stdout=f, stderr=subprocess.STDOUT).returncode
+                at = f.tell()
+                rc = subprocess.run(argv, cwd=tree, stdout=f, stderr=subprocess.STDOUT).returncode
+            with open(path("holds.log"), "rb") as f:
+                f.seek(at)
+                return rc, f.read().decode("utf-8", "replace")
     changed = changed or (lambda a, b: git("diff", "--name-only", f"{a}..{b}" if a else f"{b}^..{b}").stdout.split())
     if tell is None:
         def tell(summary, question):
@@ -131,7 +190,7 @@ def run_holds(sha, run=None, tell=None, changed=None, log=print, tree=None):
         if tree and os.path.isdir(tree):
             git("checkout", "-q", "--detach", "--force", want, cwd=tree)
         state = read("holds.json", {})
-        new = hold_once(want, state.get("held"), changed, run, tell, log)
+        new = hold_once(want, state.get("held"), changed, run, tell, log, state.get("asked"))
         write("holds.json", {**state, **new, "held": new.get("held", state.get("held"))})
         done = want
 
@@ -167,6 +226,44 @@ def self_test():
     ran.clear()
     run_holds("s3", run=run, tell=lambda *a: told.append(a), changed=changed, log=lambda *a: None, tree="")
     assert ran == [] and read("holds.json", {})["held"] == "s3", "nothing that moves a hold: held, none run"
+    # (Stage 868) one request a cause
+    line = "  !! pace: {}: at 100x's cap: work_all 1.05 G instructions, {} of the record's 0.82 G and a 25% margin (step 4)\n"
+    known = "!! pace: vapour: known, since Stage 591; Wall owes the fix: at 100x's cap: work_most 0.08 G, 1.35 of the record's 0.06 G\n"
+    both = line.format("beer", "1.28") + line.format("beer", "1.30") + known + line.format("kc", "1.31")
+    assert causes_of("pace", both) == {"pace beer": 1.3, "pace kc": 1.31}, causes_of("pace", both)
+    assert causes_of("pace", "make: *** Error 1") == {"pace": 0.0} and causes_of("carry", both) == {"carry": 0.0}
+    files.clear()
+    files["native/game/src/lab.cpp"] = True
+    told.clear()
+    state, entry, lands = {}, {}, []
+
+    def land(sha, said):
+        n = len(told)
+        new = hold_once(sha, "s3", changed, lambda argv: (1 if said else 0, said), lambda *a: told.append(a), lambda *a: None,
+                        state.get("asked"), lambda: entry, lambda a, b: list(lands))
+        state.update(new)
+        return told[n][0] if len(told) > n else None
+    one = line.format("beer", "1.28")
+    assert "new" in land("a1", one) and "pace beer 1.28" in told[-1][0]
+    assert "no owner" in land("a2", one)
+    entry.update(owner="Mishap", note="Stage 867 (Mishap) being built: Stage 768's look")
+    lands[:] = ["866"]
+    assert land("a3", one) is None and state["failed"] == ["pace"]  # (had, and its owner has it: failed still, none asked)
+    assert land("a4", line.format("beer", "1.31")) is None and land("a5", line.format("beer", "1.33")) is None
+    assert "dearer than asked: pace beer 1.28 to 1.34" in land("a6", line.format("beer", "1.34"))  # (no creep unseen)
+    assert "new: pace kc" in land("a7", both)
+    assert land("a8", one) is None and "new: pace kc" in land("a9", both)  # (kc held, then failed again)
+    lands[:] = ["869", "867"]
+    assert "with Stage 867 landed" in land("b1", both)
+    lands[:] = []
+    assert land("b2", both) is None
+    assert land("b3", "") is None and state["asked"] is None and state["held"] == "b3"
+    assert "new" in land("b4", one)
+    os.environ["ERRORS_LEDGER"] = os.path.join(d, "none.json")
+    assert ledger_entry() == {}
+    json.dump({"open": {"main_hold": {"owner": "Mishap"}}}, open(os.environ["ERRORS_LEDGER"], "w"))
+    assert ledger_entry()["owner"] == "Mishap"
+    os.environ.pop("ERRORS_LEDGER")
     os.environ["MAIN_HOLDS"] = "0"
     assert run_holds("s4", run=lambda a: 1 / 0) == 0
     os.environ.pop("MAIN_HOLDS")

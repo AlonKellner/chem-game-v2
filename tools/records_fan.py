@@ -6,6 +6,7 @@ the time or less: `make verify-record` took 16 to 27 minutes, `make times-record
 
     records_fan.py record TOOL [--approved | --later] [--jobs N] [--ids a,b]   # bench/verify (make verify-record)
     records_fan.py times TOOL [--jobs N] [--ids a,b]                 # data/times.json (make times-record)
+    records_fan.py remote [--approved | --later] [--ids a,b]         # (Stage 801) bench/verify made on the runners
     records_fan.py --self-test
 
 Each experiment's output in the catalogue's order, on stdout, as the one run printed it. Exit 0 where every one is
@@ -117,7 +118,98 @@ def recorded(i, cmd, later, run=None):
     return code, out
 
 
+# (Stage 801, docs/TDD_801_DIGESTS_ON_RUNNERS.md; the user, 2026-12-22, inbox q371) the digest records made on GitHub's
+# runners (tools/remote.py cmd, the experiments over its shards) and written back here: each one's files in
+# bench/verify, its output and exit code as `record` gives them, a reading beyond its resolution listed for the user
+# here (LATER). Times and pace stay the Mac's (make times-record, pace-parts). LOCAL=only: `record`, on this Mac
+REMOTE_CMD = ("native/build-core/chem_tool verify {item} --record bench/verify $FLAG > $OUT/out1.txt 2>&1; "
+              "echo $? > $OUT/code1; if [ \"$(cat $OUT/code1)\" = 1 ] && [ -n \"$LATER\" ]; then "
+              "native/build-core/chem_tool verify {item} --record bench/verify --approved > $OUT/out2.txt 2>&1; "
+              "echo $? > $OUT/code2; fi; mkdir -p $OUT/files; cp bench/verify/{item}.jsonl bench/verify/{item}.readings.jsonl "
+              "$OUT/files/ 2>/dev/null; true")
+# (Stage 801) what comes back from a runner: the digests and the readings alone, proven byte for byte the Mac's (runs
+# 51155867679, 51158112445: 20 files of 20). A points file is placed by the machine's CPU share (alum's and
+# solubility's differed): a timing record, the Mac's (make pace-parts here), refused from a runner
+def from_runner(name, i):
+    """(Stage 801) Whether file NAME, back from a runner for experiment I, may be written here: I's digests or readings."""
+    return name in (f"{i}.jsonl", f"{i}.readings.jsonl")
+
+
+def read(path, default=""):
+    try:
+        with open(path) as f:
+            return f.read()
+    except OSError:
+        return default
+
+
+NOTHING_EXPECTED = "no tutorial to play"  # (Stage 863) what a run that writes no record says
+
+
+def remote_records(ids, approved, later, remote=None, root=None):
+    """IDS' records made on the runners and written into bench/verify here: {id: (code, output)}, as `record` gives
+    them (LATER: one kept for a move beyond its resolution is listed for the user, here). REMOTE(command, ids) -> the
+    directory with a folder per id (tools/remote.py's files), or None where the run gave none."""
+    flag = "--approved" if approved else ""
+    cmd = f"FLAG='{flag}' LATER='{'1' if later and not approved else ''}'; " + REMOTE_CMD
+    where = (remote or remote_run)(cmd, ids)
+    done = {}
+    for i in ids:
+        d = next((os.path.join(r, i) for r in [where] if r and os.path.isdir(os.path.join(r, i))), None)
+        if d is None:
+            for at, _, _ in os.walk(where or "/nonexistent"):
+                # (Stage 863) or its code alone: an experiment whose run wrote nothing (no tutorial to play: 12 of 731's)
+                if os.path.basename(at) == i and any(os.path.exists(os.path.join(at, x)) for x in ("files", "code1")):
+                    d = at
+                    break
+        if d is None:
+            done[i] = (2, f"{i}: no files came back from the runners\n")
+            continue
+        code1, out1 = int(read(os.path.join(d, "code1"), "2").strip() or 2), read(os.path.join(d, "out1.txt"))
+        second = os.path.exists(os.path.join(d, "code2"))
+        answers = iter([(code1, out1)] + ([(int(read(os.path.join(d, "code2"), "2").strip() or 2),
+                                            read(os.path.join(d, "out2.txt")))] if second else []))
+        code, said = recorded(i, ["remote", i], later and not approved, run=lambda c: next(answers, (code1, out1)))
+        files = os.path.join(d, "files")
+        # (Stage 863; the inbox, request 477) a run that wrote nothing passes only where nothing was expected: no record
+        # of it here, and its run says why. One with a record here that wrote none is an error naming it
+        wrote = os.path.isdir(files) and any(from_runner(f, i) for f in os.listdir(files))
+        if not wrote and code == 0:
+            had = os.path.exists(os.path.join(root or ROOT, RECORDS, f"{i}.jsonl"))
+            if had or NOTHING_EXPECTED not in out1:
+                done[i] = (2, f"{i}: its run on the runners passed but wrote no record" + (
+                    f", and {RECORDS}/{i}.jsonl exists: a record that should have come back did not\n" if had else
+                    f", and did not say why ('{NOTHING_EXPECTED}')\n"))
+                continue
+        for f in sorted(os.listdir(files)) if os.path.isdir(files) else []:
+            if not from_runner(f, i):
+                print(f"records_fan: {f} from the runners refused: a timing record, the Mac's (make pace-parts)",
+                      file=sys.stderr)
+                continue
+            shutil.copyfile(os.path.join(files, f), os.path.join(root or ROOT, RECORDS, f))
+        done[i] = (code, said)
+    return done
+
+
+def remote_run(cmd, ids):
+    r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "remote.py"), "cmd", "--build", "chem_tool",
+                        "--items", " ".join(ids), "--", cmd], cwd=ROOT, capture_output=True, text=True)
+    said = r.stdout + r.stderr
+    print(said.strip().splitlines()[-1] if said.strip() else "remote: no answer", file=sys.stderr)
+    import re
+    m = re.search(r"files in (\S+);", said)
+    return m.group(1) if m else None
+
+
 def main(argv):
+    if argv and argv[0] == "remote":  # (Stage 801)
+        ids = ids_of()
+        if "--ids" in argv:
+            ids = argv[argv.index("--ids") + 1].split(",")
+        done = remote_records(ids, "--approved" in argv, "--later" in argv)
+        for i in ids:
+            print(done[i][1], end="" if done[i][1].endswith("\n") else "\n")
+        return status_of([c for c, _ in done.values()])
     if not argv or argv[0] not in ("record", "times") or len(argv) < 2:
         print(__doc__)
         return 2
@@ -212,6 +304,45 @@ def self_test():
         assert code == 0 and "MOVED      ksp" in out and [e["what"] for _, _, e in approvals.pending()] == \
             ["golden records (ksp) made again"], (code, out, approvals.pending())
         assert recorded("ksp", ["t"], True, lambda c: (1, "FAILED ksp: its run stopped\n"))[0] == 1
+        approvals.done("all")
+        # (Stage 801) made on the runners: each one's files written here, a move kept listed here, one with no files
+        # back a failure; the command a record of bench/verify alone (remote.py lets it go to the runners)
+        with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as back, \
+                tempfile.TemporaryDirectory() as lists2:
+            os.environ["CHEM_APPROVALS"] = lists2  # (a list like one taken already is not listed again)
+            os.makedirs(os.path.join(root, RECORDS))
+            # (Stage 863) runs that wrote nothing, their codes alone: iodine expected nothing (no record, and says why);
+            # dew has a record here, and mercury says no why: both errors
+            open(os.path.join(root, RECORDS, "dew.jsonl"), "w").write("dew digests\n")
+            for i, out1 in (("iodine", "ok iodine (opened; no tutorial to play)\n"), ("dew", "ok dew (opened; no tutorial to play)\n"),
+                            ("mercury", "ok mercury\n")):
+                os.makedirs(os.path.join(back, ".ci", "out", i))
+                open(os.path.join(back, ".ci", "out", i, "code1"), "w").write("0\n")
+                open(os.path.join(back, ".ci", "out", i, "out1.txt"), "w").write(out1)
+            for i, code1, out1, code2 in (("a", 0, "golden     a: the same\n", None), ("ksp", 1, said, 0)):
+                os.makedirs(os.path.join(back, ".ci", "out", i, "files"))
+                open(os.path.join(back, ".ci", "out", i, "files", f"{i}.jsonl"), "w").write(f"{i} digests\n")
+                open(os.path.join(back, ".ci", "out", i, "files", f"{i}.points.jsonl"), "w").write("timed\n")
+                open(os.path.join(back, ".ci", "out", i, "code1"), "w").write(f"{code1}\n")
+                open(os.path.join(back, ".ci", "out", i, "out1.txt"), "w").write(out1)
+                if code2 is not None:
+                    open(os.path.join(back, ".ci", "out", i, "code2"), "w").write(f"{code2}\n")
+                    open(os.path.join(back, ".ci", "out", i, "out2.txt"), "w").write("golden     ksp: recorded\n")
+            asked = []
+            got = remote_records(["a", "ksp", "gone", "iodine", "dew", "mercury"], False, True,
+                                 remote=lambda c, ids: (asked.append(c), back)[1], root=root)
+            assert got["a"] == (0, "golden     a: the same\n") and got["ksp"][0] == 0 and got["gone"][0] == 2, got
+            assert got["iodine"][0] == 0, got  # (Stage 863: nothing expected)
+            assert got["dew"][0] == 2 and "dew.jsonl exists" in got["dew"][1], got  # (a record that did not come back)
+            assert got["mercury"][0] == 2 and "did not say why" in got["mercury"][1], got
+            assert open(os.path.join(root, RECORDS, "ksp.jsonl")).read() == "ksp digests\n"
+            assert not os.path.exists(os.path.join(root, RECORDS, "a.points.jsonl")), "a points file from a runner"
+            assert from_runner("a.readings.jsonl", "a") and not from_runner("a.points.jsonl", "a")
+            assert not from_runner("b.jsonl", "a")
+            assert [e["what"] for _, _, e in approvals.pending()] == ["golden records (ksp) made again"], approvals.pending()
+            import remote
+            assert not remote.writes_records(asked[0]) and "LATER='1'" in asked[0], asked
+            assert remote.writes_records("chem_tool times --record data/times.json")
         del os.environ["CHEM_APPROVALS"]
     print("records_fan: self-test ok")
     return 0

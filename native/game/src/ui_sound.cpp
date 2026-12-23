@@ -2,6 +2,13 @@
 // writing it at the host's rate, the settings' volume and mute over it
 #include "lab/ui.hpp"
 #include "ui_impl.hpp"
+#include "chem/math.hpp"
+#include "chem/quantity.hpp"
+#include "lab/glassware.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <vector>
 
 namespace lab {
 
@@ -9,33 +16,85 @@ namespace lab {
 // like boiling') gave it a stage of its own; the mixer's steam bubbles stay, given no rate here until then
 constexpr bool BOIL_HEARD = false;
 
-// every vessel on the bench whose bubbles sound, from the view the last frame left: a reaction's gas's bubbles' size,
-// their rate, the liquid; placed left to right by its footprint's middle on the bench. Paused, none: the sound glides
-// to silence as the picture stands
+// every vessel on the bench that sounds, from the view the last frame left: its bubbles (a gas's and, once heard, a
+// steam bubble's size, their rates, the liquid), (Stage 725) a stream or drops landing in it from another, and the open air column
+// over its liquid that rings with them; placed left to right by its footprint's middle on the bench. Paused, none:
+// the sound glides to silence as the picture stands
 auto Ui::Impl::sound_scene() const -> sound::Scene {
 	sound::Scene out;
 	if (!lab || shown_scene || paused || view.cols <= 0) {
 		return out;
 	}
-	for (const ItemView &v : view.items) {
-		const double gas = v.gas_per_s + v.plume_per_s, steam = BOIL_HEARD ? v.steam_per_s : 0.0;
-		if (v.kind != "vessel" || !(steam > 0.0 || gas > 0.0) || !(v.liquid_kg_m3 > 0.0)) {
+	constexpr double GRAVITY_CM_S2 = chem::STANDARD_GRAVITY * 100.0, PI = 3.14159265358979323846;
+	const size_t count = view.items.size();
+	std::vector<sound::Source> each(count);
+	std::vector<char> sounds(count, 0);
+	std::vector<double> column_cm(count, 0.0);
+	for (size_t i = 0; i < count; ++i) {
+		const ItemView &v = view.items[i];
+		if (v.kind != "vessel") {
 			continue;
 		}
-		sound::Source s;
+		sound::Source &s = each[i];
 		s.id = v.id;
 		s.pan = std::clamp(2.0 * (v.col + 0.5 * v.w) / view.cols - 1.0, -1.0, 1.0);
-		s.steam_per_s = steam;
-		s.steam_radius_m = v.bubble_radius_cm * 1e-2;
-		s.steam_surface = v.bubbles_surface && v.boiling ? 1.0 : 0.0;
-		s.subcooled_pa = v.subcooled_pa;
-		s.gas_per_s = gas;
-		// the gas's bubbles' size: the reaction's, or the plume's where it alone gives off gas
-		s.gas_radius_m = (v.gas_per_s > 0.0 ? v.gas_radius_cm : v.plume_bubble_cm) * 1e-2;
-		s.rho = v.liquid_kg_m3;
-		s.nu = v.liquid_nu;
-		s.pressure_pa = v.liquid_pa;
-		out.sources.push_back(std::move(s));
+		const glass::Vessel *g = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
+		if (g != nullptr) { // its open column over its liquid, its mouth (none shut)
+			column_cm[i] = std::max(g->height - g->level(v.condensed_ml + v.displaced_ml), 0.0);
+			if (!v.shut) {
+				s.column_m = column_cm[i] * 1e-2;
+				s.mouth_m = g->mouth() * 1e-2;
+			}
+		}
+		if (v.liquid_kg_m3 > 0.0) {
+			s.rho = v.liquid_kg_m3;
+			s.nu = v.liquid_nu;
+			s.pressure_pa = v.liquid_pa;
+		}
+		const double gas = v.gas_per_s + v.plume_per_s, steam = BOIL_HEARD ? v.steam_per_s : 0.0;
+		if ((steam > 0.0 || gas > 0.0) && v.liquid_kg_m3 > 0.0) {
+			s.steam_per_s = steam;
+			s.steam_radius_m = v.bubble_radius_cm * 1e-2;
+			s.steam_surface = v.bubbles_surface && v.boiling ? 1.0 : 0.0;
+			s.subcooled_pa = v.subcooled_pa;
+			s.gas_per_s = gas;
+			// the gas's bubbles' size: the reaction's, or the plume's where it alone gives off gas
+			s.gas_radius_m = (v.gas_per_s > 0.0 ? v.gas_radius_cm : v.plume_bubble_cm) * 1e-2;
+			sounds[i] = 1;
+		}
+	}
+	// (Stage 725) what lands in a vessel with liquid in it: a stream plunging (its speed at the surface from the speed it
+	// left at and its fall, 1 cm over the brim and down the receiver's column), or drops
+	for (size_t j = 0; j < count; ++j) {
+		const ItemView &v = view.items[j];
+		const int into = v.lands_into;
+		if (into < 0 || static_cast<size_t>(into) >= count || static_cast<size_t>(into) == j || view.items[static_cast<size_t>(into)].kind != "vessel" || !(view.items[static_cast<size_t>(into)].condensed_ml > 0.0)) {
+			continue;
+		}
+		const size_t k = static_cast<size_t>(into);
+		sound::Source &s = each[k];
+		const double under_cm = 1.0 + column_cm[k];
+		const double ml_s = v.pours_ml_s + v.drains_ml_s;
+		if (ml_s > 0.0) {
+			double left_cm_s = 0.0;
+			for (const ItemView::Aloft &a : v.aloft) {
+				left_cm_s = a.open && !a.drop && !a.solid ? a.cm_s : left_cm_s;
+			}
+			s.jet_ml_s += ml_s;
+			s.jet_m_s = std::sqrt(left_cm_s * left_cm_s + 2.0 * GRAVITY_CM_S2 * under_cm) * 1e-2;
+			s.jet_fall_m = under_cm * 1e-2;
+			sounds[k] = 1;
+		}
+		if (v.drips_ml_s > 0.0 && v.drop_ml > 0.0) {
+			s.drops_per_s += v.drips_ml_s / v.drop_ml;
+			s.drop_radius_m = chem::portable::cbrt(3.0 * v.drop_ml / (4.0 * PI)) * 1e-2;
+			sounds[k] = 1;
+		}
+	}
+	for (size_t i = 0; i < count; ++i) {
+		if (sounds[i] != 0) {
+			out.sources.push_back(std::move(each[i]));
+		}
 	}
 	return out;
 }
