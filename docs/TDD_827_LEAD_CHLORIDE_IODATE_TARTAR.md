@@ -41,9 +41,10 @@ its source at the source's own conditions. Data, and one rule of the reader's. N
   (`lead_and_tartrate_species`); the test prints these points and holds none of them.
 - AgIO3: within 5 % of the IUPAC series' recommended values, 10 to 45 °C.
 - Cream of tartar: its constant is set by the 25 °C point, so that point is no check. Its other temperatures are within 15 % of
-  three series that scatter by a third, and 22 % under the single point at 80 °C.
-- Three limits of this stage's own new tests were widened once the numbers were seen, none of them an older test's: 95 °C (15 to
-  20 %), 80 and 100 °C for cream of tartar (15 to 25 %), and HCl held to 0.5 N where 5 N was first asked.
+  three series that scatter by a third (100 °C too), but 22 % under the single point at 80 °C.
+- **Known wrong**: each point past the limit first asked of it (15 % in water and for cream of tartar, 30 % in acid) is printed by the
+  test, named on the trust page and not held: PbCl2 at 95 °C and in 1.03, 2.05, 3.09 and 5 N acid; cream of tartar at 80 °C. The limits
+  had been widened to take the first and the last in once the numbers were seen; they are back as first written (inbox request 462).
 
 ## 4. Left
 
