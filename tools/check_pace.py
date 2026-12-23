@@ -458,6 +458,9 @@ def record(survey_paths, update=False):
 		'rules': pace.get('rules', {'steps_over': 0.10, 'cpu_share': 0.5, 'work_over': 0.25, 'owed_over': 0.05}),
 		'experiments': experiments,
 	}
+	unpaced = {i: why for i, why in pace.get('unpaced', {}).items() if i not in experiments}  # (Stage 923) kept, less the recorded
+	if unpaced:
+		out['unpaced'] = unpaced
 	json.dump(out, open(PACE, 'w'), indent='\t')
 	open(PACE, 'a').write('\n')
 	print(f"check_pace: {len(experiments)} experiments recorded in {PACE}, the CPU the slowest of {len(surveys)} "

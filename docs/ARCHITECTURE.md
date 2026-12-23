@@ -1547,6 +1547,7 @@ header. The clauses stage by stage follow, a section a layer.
   (`no_deps`: objects ninja's deps log holds with no header removed before a build, logged in `stale_deps.jsonl`).
 - (Stage 884, `docs/TDD_884_CARRY_ALONE_UNDER_ASAN.md`) `native/CMakeLists.txt`: `carry_record` is `RUN_SERIAL` in a sanitized tree.
 - (Stage 886, `docs/TDD_886_PARTS_TOLD_AS_PACE.md`) `tools/train.py`: `records_hint` (pace parts or moved readings).
+- (Stage 923, `docs/TDD_923_LONGEST_WAITS_PACED.md`) a record past pace's wait limit is taken from its golden run (`verify --pace-out`); `--update` keeps `"unpaced"`.
 - (Stage 921, `docs/TDD_921_EVERY_RECORD_PACED.md`) `tools/check_pace.py --covered` (ctest `pace_covered`); `data/pace.json`'s `"unpaced"`.
 - (Stage 883, `docs/TDD_883_REFUSED_PLAINLY.md`) `tools/slots.py`: `refused_again`, `plainly`, `refuse(plain=)`.
 - (Stage 856, `docs/TDD_856_TICKETS_WRITTEN_WHOLE.md`) `tools/slots.py`: `pid_of`; tickets and holders by `write_holder`;

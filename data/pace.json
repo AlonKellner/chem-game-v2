@@ -635,6 +635,22 @@
 				"work_most": 3850873977
 			}
 		},
+		"ethanol_rises": {
+			"all_steps": 16359,
+			"most_steps": 66,
+			"samples": 272,
+			"worst": 9.8,
+			"work_all": 2516466154001,
+			"work_most": 10470669911,
+			"x100": {
+				"all_steps": 1816,
+				"most_steps": 38,
+				"samples": 272,
+				"worst": 58.0,
+				"work_all": 268634108754,
+				"work_most": 1912417626
+			}
+		},
 		"extraction": {
 			"all_steps": 7049,
 			"most_steps": 655,
@@ -909,6 +925,22 @@
 					"work_all": 6054119108,
 					"work_most": 540719899
 				}
+			}
+		},
+		"isopycnic": {
+			"all_steps": 5356,
+			"most_steps": 70,
+			"samples": 88,
+			"worst": 10.1,
+			"work_all": 769249555460,
+			"work_most": 9917466462,
+			"x100": {
+				"all_steps": 773,
+				"most_steps": 39,
+				"samples": 88,
+				"worst": 61.3,
+				"work_all": 90912494116,
+				"work_most": 2074043482
 			}
 		},
 		"job": {
@@ -1365,6 +1397,22 @@
 			"work_all": 4953129585,
 			"work_most": 623049126
 		},
+		"sedimentation_equilibrium": {
+			"all_steps": 3372,
+			"most_steps": 63,
+			"samples": 56,
+			"worst": 473.0,
+			"work_all": 7223272669,
+			"work_most": 139191196,
+			"x100": {
+				"all_steps": 360,
+				"most_steps": 12,
+				"samples": 56,
+				"worst": 2379.9,
+				"work_all": 789182424,
+				"work_most": 21940230
+			}
+		},
 		"sedimentation_velocity": {
 			"all_steps": 2589,
 			"most_steps": 63,
@@ -1616,6 +1664,22 @@
 			},
 			"work_all": 153496493,
 			"work_most": 20423906
+		},
+		"spin_a_solution": {
+			"all_steps": 6888,
+			"most_steps": 66,
+			"samples": 114,
+			"worst": 11.7,
+			"work_all": 785218759538,
+			"work_most": 7822277047,
+			"x100": {
+				"all_steps": 762,
+				"most_steps": 15,
+				"samples": 114,
+				"worst": 96.6,
+				"work_all": 84402013762,
+				"work_most": 839863239
+			}
 		},
 		"spin_law": {
 			"all_steps": 1752,
@@ -1900,11 +1964,5 @@
 			"work_all": 8258223377,
 			"work_most": 735929668
 		}
-	},
-	"unpaced": {
-		"ethanol_rises": "(Stage 921) its tutorial waits past pace's WAIT_MOST_S (20 000 lab seconds, native/hosts/headless/pace.cpp): `chem_tool pace` never completes it, so no record is taken; its golden record still holds its digests",
-		"isopycnic": "(Stage 921) its tutorial waits past pace's WAIT_MOST_S (20 000 lab seconds, native/hosts/headless/pace.cpp): `chem_tool pace` never completes it, so no record is taken; its golden record still holds its digests",
-		"sedimentation_equilibrium": "(Stage 921) its tutorial waits past pace's WAIT_MOST_S (20 000 lab seconds, native/hosts/headless/pace.cpp): `chem_tool pace` never completes it, so no record is taken; its golden record still holds its digests",
-		"spin_a_solution": "(Stage 921) its tutorial waits past pace's WAIT_MOST_S (20 000 lab seconds, native/hosts/headless/pace.cpp): `chem_tool pace` never completes it, so no record is taken; its golden record still holds its digests"
 	}
 }
