@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 1013; the trains' waiting jobs get the runners first)
+
+- `docs/TDD_1013_TRAINS_FIRST.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch's gate, a remote run and main's gates and smooth walk hold their shards while a train's job waits for a runner,
+  10 minutes at most.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
