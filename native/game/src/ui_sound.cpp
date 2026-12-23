@@ -23,6 +23,34 @@ namespace lab {
 // its landing ends: on the bench's wood, a rack's, a burner's or balance's metal, or into another vessel, whose glass
 // rings too), shut by a stopper (at the brim, soft), burst. Paused, none: the sound glides to silence as the picture
 // stands
+// (Stage 948) where an item sounds, m: its footprint's middle across the bench and up from its floor, in the bench's
+// placed layer
+std::array<double, 3> Ui::Impl::sound_place(const ItemView &v) const {
+	const double per_m = glass_px_per_cm() * 100.0;
+	if (!(per_m > 0.0)) {
+		return {};
+	}
+	const Rect r = foot(v);
+	return { (r.x + 0.5 * r.w - BENCH.x) / per_m, (BENCH.y + BENCH.h - (r.y + 0.5 * r.h)) / per_m, 0.0 };
+}
+
+// (Stage 948) the listener's ears: in the room ears_m in front of the bench's placed layer, at the cursor's height, a
+// head apart about its place across the bench (the bench's middle while the cursor is off it)
+sound::Ears Ui::Impl::sound_ears() const {
+	sound::Ears e;
+	const double per_m = glass_px_per_cm() * 100.0;
+	if (!(per_m > 0.0)) {
+		return e;
+	}
+	const bool over = hand_px >= BENCH.x && hand_px <= BENCH.x + BENCH.w && hand_py >= BENCH.y && hand_py <= BENCH.y + BENCH.h;
+	const double x = ((over ? hand_px : BENCH.x + 0.5f * BENCH.w) - BENCH.x) / per_m, y = (BENCH.y + BENCH.h - (over ? hand_py : BENCH.y + 0.5f * BENCH.h)) / per_m;
+	const sound::Data &d = sound::data();
+	e.on = true;
+	e.left = { x - 0.5 * d.head_m, y, d.ears_m };
+	e.right = { x + 0.5 * d.head_m, y, d.ears_m };
+	return e;
+}
+
 auto Ui::Impl::sound_scene() const -> sound::Scene {
 	sound::Scene out;
 	if (!lab || shown_scene || paused || view.cols <= 0) {
@@ -41,6 +69,7 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		sound::Source &s = each[i];
 		s.id = v.id;
 		s.pan = std::clamp(2.0 * (v.col + 0.5 * v.w) / view.cols - 1.0, -1.0, 1.0);
+		s.at = sound_place(v);
 		const glass::Vessel *g = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
 		if (g != nullptr) { // its open column over its liquid, its mouth (none shut)
 			column_cm[i] = std::max(g->height - g->level(v.condensed_ml + v.displaced_ml), 0.0);
@@ -113,9 +142,41 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		sound::Source &s = each[i];
 		s.id = v.id;
 		s.pan = std::clamp(2.0 * (v.col + 0.5 * v.w) / view.cols - 1.0, -1.0, 1.0);
+		// (Stage 948) a burner under a vessel stands where it is drawn: under that vessel's foot
+		const bool under = v.place == "under" && v.under >= 0 && static_cast<size_t>(v.under) < count;
+		s.at = sound_place(under ? view.items[static_cast<size_t>(v.under)] : v);
 		const bool shows = v.flame_shows();
 		if (shows || v.struck_back) {
 			s.flame_w = std::max(v.released_w, 0.0);
+			// (Stage 842) a gas burner's flame on its mouth roars by Smith and Kilham's law over a Bunsen's wide open,
+			// its mixture's flow through its mouth or each hole of its grid
+			const flame::Bunsen *b = v.spirit || v.struck_back ? nullptr : flame::gas_burner(v.make.empty() ? "bunsen" : v.make);
+			if (b != nullptr && v.gas_mol_s > 0.0) {
+				const flame::Bunsen &ref = flame::bunsen();
+				const auto jet = [](const flame::Bunsen &m, double gas_mol_s) {
+					sound::Jet j;
+					j.mix_mol_s = gas_mol_s * (1.0 + m.primary_air * m.air_per_mol);
+					j.burning_m_s = m.burning_m_s;
+					if (const flame_field::Grid *g = flame_field::grid_of(m.kind)) {
+						j.ports = g->holes;
+						j.port_m = g->hole_m;
+						j.area_m2 = g->hole_m * g->hole_m; // (square holes)
+					} else {
+						j.port_m = m.bore;
+						j.area_m2 = 0.25 * PI * m.bore * m.bore;
+					}
+					return j;
+				};
+				const double ref_mol_s = 101325.0 * ref.gas_ml_min * 1e-6 / 60.0 / (8.314462618 * ref.metered_k);
+				s.flame_w = sound::data().roar_at_w * sound::jet_power(jet(*b, v.gas_mol_s)) / sound::jet_power(jet(ref, ref_mol_s));
+				// a grid's flamelets, a few mm tall, peak not by their height but by Smith and Kilham's constant Strouhal number
+				// on the port and its burning speed: a Bunsen's at the same setting, times its speed over its port
+				if (const flame_field::Grid *g = flame_field::grid_of(b->kind); g != nullptr && g->hole_m > 0.0) {
+					const flame_field::Kind *bk = flame_field::kind("bunsen");
+					const double at = bk != nullptr ? sound::roar_hz(flame_field::box_at(*bk, flame_param(v), 0.0).height_m) : 0.0;
+					s.roar_hz = at * (b->burning_m_s / ref.burning_m_s) * (ref.bore / g->hole_m);
+				}
+			}
 			s.flame_air = v.spirit ? 0.0 : v.air;
 			const flame_field::Kind *k = flame_field::kind(flame_kind(v));
 			const flame_field::Box box = k != nullptr ? flame_field::box_at(*k, flame_param(v), 0.0) : flame_field::Box{};
@@ -297,6 +358,7 @@ void Ui::sound(float *lr, int frames, int rate) {
 		return;
 	}
 	m.mixer.set_scene(m.sound_scene());
+	m.mixer.set_ears(m.sound_ears());
 	m.mixer.set_volume(m.pref_volume, m.pref_mute);
 	m.mixer.render(lr, frames, rate);
 }

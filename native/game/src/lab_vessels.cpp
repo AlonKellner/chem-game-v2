@@ -1,5 +1,6 @@
 // outlets, shapes, baths, heights, walls, facings, contacts, exchanges, drains, columns (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
+#include "chem/builtin_ids.hpp"
 #include "chem/math.hpp"
 #include "kinds.hpp"
 #include "lab/reasons.hpp"
@@ -149,7 +150,12 @@ auto Lab::Impl::displaced_cm3(int outer, double y) const -> double {
 	for (const Item &i : items) {
 		const glass::Vessel *inner = i.stands_in == outer && !i.retired ? glass::find(i.glassware, i.nominal_ml) : nullptr;
 		if (g != nullptr && inner != nullptr && y > g->floor) {
-			v += inner->outside_below(std::min(y, g->height) - g->floor);
+			const double lift = lift_of(i); // (Stage 900: held over its floor)
+			if (lift > 0.0) {
+				v += std::min(y, g->height) - g->floor > lift ? inner->outside_below(std::min(y, g->height) - g->floor - lift) : 0.0;
+			} else {
+				v += inner->outside_below(std::min(y, g->height) - g->floor);
+			}
 		}
 		// (Stage 110) an electrode's rod, from its foot (the core's size, m)
 		if (g != nullptr && is_rod(i) && i.stands_in == outer && !i.retired) {
@@ -886,9 +892,10 @@ auto Lab::Impl::shape_with(int index, const glass::Vessel *g) const -> Shape {
 	}
 	// (Stage 132) what it depends on: its glass, and the glass of each standing in it, in order
 	const Item &o = items[static_cast<size_t>(index)];
-	std::vector<const glass::Vessel *> key{ g, glass::find(o.glassware, o.nominal_ml) };
+	std::pair<std::vector<const glass::Vessel *>, std::vector<double>> key{ { g, glass::find(o.glassware, o.nominal_ml) }, {} };
 	for (const Item &i : items) {
-		key.push_back(i.stands_in == index && !i.retired ? glass::find(i.glassware, i.nominal_ml) : nullptr);
+		key.first.push_back(i.stands_in == index && !i.retired ? glass::find(i.glassware, i.nominal_ml) : nullptr);
+		key.second.push_back(i.stands_in == index && !i.retired ? lift_of(i) : 0.0); // (Stage 900: and how high each stands)
 	}
 	auto &kept = shaped_with[index];
 	if (kept.first == key) {
@@ -951,6 +958,9 @@ auto Lab::Impl::set_heights() -> void {
 				}
 			} else if (x.place == Place::In && x.stands_in >= 0) {
 				height[k] = height[static_cast<size_t>(x.stands_in)] + floor_of(k); // (its base on the outer one's inside's floor)
+				if (lift_of(x) > 0.0) {
+					height[k] += lift_of(x) * 0.01; // (Stage 900: held that far over it)
+				}
 			} else if (x.place == Place::On && x.on >= 0) {
 				const Item &under = items[static_cast<size_t>(x.on)];
 				const glass::Vessel *g = under.glassware.empty() ? nullptr : glass::find(under.glassware, under.nominal_ml);
@@ -969,6 +979,43 @@ auto Lab::Impl::set_heights() -> void {
 		if (world().meta(x.cell).height != height[k]) {
 			world().set_height(x.cell, height[k]);
 		}
+	}
+}
+
+// (Stage 900, GAME_SPEC §6 "A membrane between two vessels") each tied vessel standing in another: its mouth, the
+// membrane over it, there (its floor `lift_of` over the other's inside floor, its area its inside's at its foot), tied
+// again only where anything changed; untied where it no longer stands in a liquid it can reach (lifted out, trashed,
+// frozen)
+auto Lab::Impl::set_mouths() -> void {
+	const double kelvin = world().meta(room).reservoir_temperature;
+	for (Item &x : items) {
+		if (x.kind != Kind::Vessel || x.cell.index < 0 || x.retired) {
+			continue;
+		}
+		const chem::CellMeta::Mouth now = world().meta(x.cell).mouth;
+		const Item *o = !x.membrane.empty() && x.place == Place::In && x.stands_in >= 0 ? &items[static_cast<size_t>(x.stands_in)] : nullptr;
+		if (o != nullptr && (o->retired || o->cell.index < 0 || world().meta(o->cell).frozen || world().meta(x.cell).frozen)) {
+			o = nullptr;
+		}
+		const walls::Membrane *m = o != nullptr ? walls::membrane(x.membrane) : nullptr;
+		const glass::Vessel *g = m != nullptr ? glass::find(x.glassware, x.nominal_ml) : nullptr;
+		if (g == nullptr) {
+			if (now.into >= 0) {
+				const Refusal untied = sim->untie_mouth(x.cell);
+				CHEM_ASSERT(untied == Refusal::None, refusal_text(untied));
+			}
+			continue;
+		}
+		const double r = g->radius_inside(g->floor + 1e-3) * 1e-2;
+		const double height = (lift_of(x) + g->floor) * 1e-2, area = 3.14159265358979323846 * r * r;
+		const chem::CellMeta::Divider d = membrane_divider(table(), kelvin, *m);
+		if (now.into == o->cell.index && now.height == height && now.area == area && now.membrane == d) {
+			continue;
+		}
+		if (now.into >= 0 && now.into != o->cell.index) {
+			sim->untie_mouth(x.cell);
+		}
+		sim->tie_mouth(x.cell, o->cell, height, area, d); // (refused, it stays untied: a mouth over the other's brim)
 	}
 }
 
@@ -1093,6 +1140,11 @@ auto Lab::Impl::leave_bath(int inner) -> void {
 		world().disconnect(f.edge);
 	}
 	i.facing.clear();
+	if (world().meta(i.cell).mouth.into >= 0) { // (Stage 900) its mouth out of the other's liquid
+		const Refusal untied = sim->untie_mouth(i.cell);
+		CHEM_ASSERT(untied == Refusal::None, refusal_text(untied));
+	}
+	i.lift_cm = 0.0;
 	i.stands_in = -1;
 	i.walls_were.clear();
 	items[static_cast<size_t>(outer)].walls_were.clear();
@@ -1925,7 +1977,7 @@ auto Lab::Impl::face(Item &x, bool scaled) -> void {
 			wall = def.wall && world().snapshot_cell(x.rings.front()).amount[s] > 0 ? &def : nullptr;
 		}
 		// its base on the other's floor, or (Stage 437) sunk in its mouth: its heights over the other's base
-		const double mouth = go->mouth(), foot = resting ? go->height - rest_depth(x) : go->floor;
+		const double mouth = go->mouth(), foot = resting ? go->height - rest_depth(x) : lift_of(x) > 0.0 ? go->floor + lift_of(x) : go->floor; // (Stage 900: held over it)
 		// (Stage 437) a flat floor wider than the mouth, on its rim: the disc of its base over the mouth faces the gas under it
 		const auto disc_cm2 = [&](const walls::Ring &r) {
 			const double base = std::sqrt(r.base_cm2 / 3.14159265358979323846);

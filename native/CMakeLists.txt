@@ -333,6 +333,22 @@ else()
     chem_apply_flags(chem_flamegen)
     chem_unsanitized(chem_flamegen)
 endif()
+# (Stage 716) drops' plumes solved ahead of time, as the flames are: chem_plumegen compiles the solver
+# (drop_plume_solve.cpp) and its packing as the lab does; each run kept by what it is made of (their source text, the
+# data's solve and the run's numbers), in the generators' cache beside the flames' rungs (tools/flame_fields.py
+# --kind plume: solved on the runners and shared, as theirs); `--one` a drop alone (the design's sheets)
+if(EMSCRIPTEN)
+    add_executable(chem_plumegen IMPORTED)
+    set_target_properties(chem_plumegen PROPERTIES IMPORTED_LOCATION "${CHEM_HOST_TOOLS}/chem_plumegen")
+else()
+    add_executable(chem_plumegen datagen/plumegen.cpp game/src/drop_plume_solve.cpp game/src/drop_plume_pack.cpp core/src/math.cpp game/src/sha256.cpp)
+    target_include_directories(chem_plumegen PRIVATE game/include core/include)
+    target_include_directories(chem_plumegen SYSTEM PRIVATE extern)
+    set_target_properties(chem_plumegen PROPERTIES POSITION_INDEPENDENT_CODE ON) # (compiled as chem_lab's)
+    find_package(Threads REQUIRED)
+    target_link_libraries(chem_plumegen PRIVATE Threads::Threads)
+    chem_apply_flags(chem_plumegen)
+endif()
 set(CHEM_FLAME_FIELD_BUILT "${CHEM_GEN_DIR}/lab_include/lab/flame_field_built.inc")
 # (Stage 354) The solve is the build's longest step on a runner (10 to 13 minutes of 4 cores): (Stage 481,
 # docs/TDD_481_FLAME_SOLVE_KEYS.md) each rung is kept by what it is made of (the solver's source text, the values of
@@ -348,6 +364,14 @@ add_custom_command(
     DEPENDS chem_flamegen "${CHEM_DATA_DIR}/flame.json"
     COMMENT "Every burner's ladder of flame fields (data/flame.json): its rungs from the cache, or solved"
     VERBATIM)
+set(CHEM_DROP_PLUME_BUILT "${CHEM_GEN_DIR}/lab_include/lab/drop_plume_built.inc")
+add_custom_command(
+    OUTPUT "${CHEM_DROP_PLUME_BUILT}"
+    COMMAND chem_plumegen "${CHEM_DROP_PLUME_BUILT}" --data "${CHEM_DATA_DIR}/drop_plume.json"
+        --cache "${CHEM_GEN_CACHE_DIR}/plume-rungs" --root "${CMAKE_SOURCE_DIR}/.."
+    DEPENDS chem_plumegen "${CHEM_DATA_DIR}/drop_plume.json"
+    COMMENT "Every run of a drop's plume (data/drop_plume.json): from the cache, or solved"
+    VERBATIM)
 # The renderer's key (Stage 86): a hash of the files a supply's picture is rendered by, in each picture's key, so the
 # pictures built ahead are captured again once the renderer changes (ui.cpp's own part, what bodies a view composes,
 # is the key's version, "pictures"). A new file of the optics is taken in by its name.
@@ -360,9 +384,9 @@ file(GLOB CHEM_RENDERER_FILES CONFIGURE_DEPENDS RELATIVE "${CMAKE_SOURCE_DIR}/..
     "${CMAKE_SOURCE_DIR}/core/src/math.cpp" "${CMAKE_SOURCE_DIR}/core/include/chem/math.hpp"
     "${CHEM_DATA_DIR}/optics/*")
 list(SORT CHEM_RENDERER_FILES)
-set(CHEM_RENDERER_NAMES ${CHEM_RENDERER_FILES} "generated/builtin_optics.cpp" "generated/glassware_built.inc" "generated/flame_field_built.inc")
+set(CHEM_RENDERER_NAMES ${CHEM_RENDERER_FILES} "generated/builtin_optics.cpp" "generated/glassware_built.inc" "generated/flame_field_built.inc" "generated/drop_plume_built.inc")
 list(TRANSFORM CHEM_RENDERER_FILES PREPEND "${CMAKE_SOURCE_DIR}/../")
-list(APPEND CHEM_RENDERER_FILES "${CHEM_GEN_DIR}/builtin_optics.cpp" "${CHEM_GLASSWARE_BUILT}" "${CHEM_FLAME_FIELD_BUILT}")
+list(APPEND CHEM_RENDERER_FILES "${CHEM_GEN_DIR}/builtin_optics.cpp" "${CHEM_GLASSWARE_BUILT}" "${CHEM_FLAME_FIELD_BUILT}" "${CHEM_DROP_PLUME_BUILT}")
 set(CHEM_RENDERER_KEY "${CHEM_GEN_DIR}/lab_include/lab/renderer_key.hpp")
 # (Stage 212) the lists joined by "|": an escaped ";" does not reach the script through Windows's batch files
 string(REPLACE ";" "|" CHEM_RENDERER_NAMES_ARG "${CHEM_RENDERER_NAMES}")
@@ -395,7 +419,7 @@ add_custom_command(
     DEPENDS "${CMAKE_SOURCE_DIR}/../GAME_SPEC.md" "${CMAKE_SOURCE_DIR}/../tools/catalogue_names.py"
     COMMENT "GAME_SPEC §18's names"
     VERBATIM)
-add_library(chem_lab STATIC ${CHEM_LAB_SOURCES} "${CHEM_GLASSWARE_BUILT}" "${CHEM_FLAME_FIELD_BUILT}" "${CHEM_RENDERER_KEY}" "${CHEM_OPTICS_GLOBALS}" "${CHEM_CATALOGUE_NAMES}")
+add_library(chem_lab STATIC ${CHEM_LAB_SOURCES} "${CHEM_GLASSWARE_BUILT}" "${CHEM_FLAME_FIELD_BUILT}" "${CHEM_DROP_PLUME_BUILT}" "${CHEM_RENDERER_KEY}" "${CHEM_OPTICS_GLOBALS}" "${CHEM_CATALOGUE_NAMES}")
 target_include_directories(chem_lab PUBLIC game/include "${CHEM_GEN_DIR}/lab_include")
 # (Stage 247, `make pass-cpu-profile`) the per-pixel source's functions kept as functions in the single-precision
 # build: only what is marked inline is put in line (the arithmetic's own small helpers are; the source's functions
@@ -580,7 +604,9 @@ if(CHEM_BUILD_TESTS)
     # counts it as N processors; `// ctest: fixture setup NAME`, the case makes the fixture NAME (its files in the
     # tree's fixtures/NAME, tests/support/fixtures.hpp), and `// ctest: fixture NAME`, the case starts from it: ctest
     # runs the setup first, and whenever a case that needs it runs (Stage 68: a simulation played once for the cases
-    # that share it). Each file's count is checked against doctest's own (.count), each entry runs a
+    # that share it); (Stage 962) `// ctest: checks`, the case needs the lab's invariant checks: LAB_CHECK=1 in every
+    # tree, the sanitizers' too (whose LAB_CHECK=0 turns them off for every other case). Each file's count is checked
+    # against doctest's own (.count), each entry runs a
     # case (FAIL on none), and an edit to a file configures again (CMAKE_CONFIGURE_DEPENDS).
     function(chem_add_cases target)
         set(all "")
@@ -592,14 +618,17 @@ if(CHEM_BUILD_TESTS)
             string(REGEX REPLACE "^test_" "" short ${stem})
             list(APPEND all "*${stem}.cpp")
             set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${source})
-            file(STRINGS ${source} lines REGEX "^(TEST_CASE\\(|// ctest: (parts|threads) [0-9]+|// ctest: fixture )")
+            file(STRINGS ${source} lines REGEX "^(TEST_CASE\\(|// ctest: (parts|threads) [0-9]+|// ctest: fixture |// ctest: checks$)")
             set(case 0)
             set(parts 1)
             set(threads 1)
             set(fixture_setup "")
             set(fixture_needed "")
+            set(checks "")
             foreach(line IN LISTS lines)
-                if(line MATCHES "^// ctest: parts ([0-9]+)")
+                if(line STREQUAL "// ctest: checks")
+                    set(checks ";LAB_CHECK=1")
+                elseif(line MATCHES "^// ctest: parts ([0-9]+)")
                     set(parts ${CMAKE_MATCH_1})
                 elseif(line MATCHES "^// ctest: threads ([0-9]+)")
                     set(threads ${CMAKE_MATCH_1})
@@ -619,10 +648,10 @@ if(CHEM_BUILD_TESTS)
                     foreach(part RANGE ${last})
                         if(parts GREATER 1)
                             set(name ${target}.${short}.${case}.${part})
-                            set(environment "LAB_THREADS=${threads};LAB_PART=${part}/${parts}")
+                            set(environment "LAB_THREADS=${threads};LAB_PART=${part}/${parts}${checks}")
                         else()
                             set(name ${target}.${short}.${case})
-                            set(environment "LAB_THREADS=${threads}")
+                            set(environment "LAB_THREADS=${threads}${checks}")
                         endif()
                         add_test(NAME ${name} COMMAND ${target} --source-file=*${stem}.cpp --first=${case} --last=${case})
                         set_tests_properties(${name} PROPERTIES ENVIRONMENT "${environment}" PROCESSORS ${threads} FAIL_REGULAR_EXPRESSION "test cases: +0 [|]")
@@ -642,6 +671,7 @@ if(CHEM_BUILD_TESTS)
                     set(threads 1)
                     set(fixture_setup "")
                     set(fixture_needed "")
+                    set(checks "")
                 endif()
             endforeach()
             add_test(NAME ${target}.${short}.count COMMAND ${target} --count --source-file=*${stem}.cpp)
@@ -1002,6 +1032,13 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME carry_record_over COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" study carry --play data/plays/carried_over.json --step 6 --json carry_over_run.json && \"$<TARGET_FILE:Python3::Interpreter>\" -I ../../tools/carry_record.py check carry_over_run.json")
     set_property(TEST carry_record_over APPEND PROPERTY LABELS "reads:data" "reads:bench/carry" "reads:tools/carry_record.py")
     set_tests_properties(carry_record_over PROPERTIES PROCESSORS 4 ENVIRONMENT "LAB_THREADS=4")
+    if(CHEM_COVERAGE)
+        # (Stage 925) in the coverage tree alone, one thread: on four the optics loop's shared counters are fought over
+        # (a GitHub runner: carry_record not done in 3300 s on four threads, done in 1398 s on one), so the map never had
+        # them and main's gates ran both at every change. The pool's own lines are carry_torn_without's (four threads).
+        # Under ASan and in the gates the four threads stay: they are part of what these two test.
+        set_tests_properties(carry_record carry_record_over PROPERTIES PROCESSORS 1 ENVIRONMENT "LAB_THREADS=1")
+    endif()
     # and its self-test: with no carry (the pass as it was before Stage 578) the close-up carry is torn past O50, and said so
     add_test(NAME carry_torn_without COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" study carry --play data/plays/carried.json --marks close --step 6 --carry 0 > carry_without.txt && grep -q '^carry carried close: O50 does not hold' carry_without.txt")
     set_property(TEST carry_torn_without APPEND PROPERTY LABELS "reads:data")
@@ -1059,6 +1096,12 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME colour_names_source_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/colour_names.py --self-test)
     foreach(t colour_names_source colour_names_source_self_test)
         set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/colour_names.py" "reads:data/colour_names.json" "reads:data/colour/kelly_1958.csv" "reads:data/colour/munsell_all.csv")
+    endforeach()
+    # (Stage 785) every knob's code and id its own, and knobs.hpp's (the inbox's request 405)
+    add_test(NAME knob_codes COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/knob_codes.py)
+    add_test(NAME knob_codes_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/knob_codes.py --self-test)
+    foreach(t knob_codes knob_codes_self_test)
+        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/knob_codes.py" "reads:data/knobs.json" "reads:native/game/include/lab/knobs.hpp")
     endforeach()
     # (Stage 674) data/CREDITS.md is what data/sources.json writes (tools/credits.py --write)
     add_test(NAME credits_drift COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/credits.py)
@@ -1142,6 +1185,9 @@ if(CHEM_BUILD_TESTS)
     # (Stage 820) the pace of a record in parts is of its points as they are: told in a second, before any play
     add_test(NAME pace_points COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_pace.py --points)
     set_property(TEST pace_points APPEND PROPERTY LABELS "reads:tools/check_pace.py" "reads:data" "reads:bench/verify")
+    # (Stage 921) every experiment with a golden record has a pace record, or its reason written (data/pace.json "unpaced")
+    add_test(NAME pace_covered COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_pace.py --covered)
+    set_property(TEST pace_covered APPEND PROPERTY LABELS "reads:data/pace.json" "reads:data/experiments.json" "reads:bench/verify" "reads:tools/check_pace.py")
     string(JSON pace_count LENGTH "${pace_json}" experiments)
     # (Stage 157) none in a sanitizer's tree: its CPU is several times the release build's the record was taken on, and
     # the steps alone are the release tree's to hold (main's verification, 2026-12-03: 24 entries under their floors

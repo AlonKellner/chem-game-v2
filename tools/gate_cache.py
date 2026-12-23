@@ -1155,9 +1155,15 @@ class StackWatch:
         self.say(head + f" (all in {path}):\n" + "\n".join(shown), flush=True)
 
 
-def run_ctest(build, names, jobs, tag="", limits=None):
+# (Stage 958, docs/TDD_958_A_SHARD_ENDS_ITSELF.md) a shard of a plan ends itself after this many seconds, before its job's
+# two hours are up (0: never; tools/ci/gate_env.sh): what it did not end is not passed, and what it measured is kept. Cut by
+# the job, a shard left no results at all, so the entries that made it long were planned unmeasured at every run after
+SHARD_MOST_S = float(os.environ.get("GATE_SHARD_MOST_S", "0"))
+
+
+def run_ctest(build, names, jobs, tag="", limits=None, stop_at=None):
     """One ctest run of NAMES in BUILD: (its code, the entries seen, those passed, their seconds, (Stage 385) the failed
-    ones' seconds), from its junit."""
+    ones' seconds), from its junit. (Stage 958) STOP_AT (time.time()'s): nothing started past it, what runs then cut."""
     junit = os.path.join(build, "Testing", f"gate_cache_junit{tag}.xml")
     # (Stage 190) the entries by a file of their names, not a regular expression of them: past about 1,500 names
     # ctest's expression is "too big", it finds no tests and returns 0 (main's verification ran no release entry
@@ -1175,6 +1181,7 @@ def run_ctest(build, names, jobs, tag="", limits=None):
     # waited out another worktree's whole run
     most_load = os.environ.get("GATE_TEST_LOAD", "")
     argv = (["ctest", "--test-dir", build, "-j", str(jobs)] + (["--test-load", most_load] if most_load else [])
+            + (["--stop-time", time.strftime("%H:%M:%S", time.localtime(stop_at))] if stop_at else [])
             + ["--output-on-failure", "--tests-from-file", listed, "--output-junit", junit])
     if limits and STACKS == "1" and os.path.isdir("/proc"):  # (Stage 760) a hang names itself
         listing = json.loads(subprocess.run(["ctest", "--test-dir", build, "--show-only=json-v1"], capture_output=True, text=True).stdout or "{}")
@@ -1206,11 +1213,29 @@ def pace_said(junit):
     return sorted({html.unescape(l) for l in re.findall(r"(?:^|>)(!! pace: [^<\n]*)", junit, re.M)})
 
 
-def execute(build, run, keys, ident, jobs, results_out=None, cost=None):
+def cut_by_the_end(failed_times, limits):
+    """(Stage 958) Of the entries that failed in a run that reached its stop time (their seconds, ctest's "Timeout" alone),
+    those not at their own limit: cut by the run's end, neither passed nor failed."""
+    return {n: t for n, t in failed_times.items() if n not in timed_out(failed_times, limits)}
+
+
+def timeouts_in(junit):
+    """(Stage 958) The entries a junit file says ctest cut ("Timeout"), at their own limit or at the run's stop time."""
+    try:
+        text = open(junit).read()
+    except OSError:
+        return set()
+    return {m.group(1) for m in re.finditer(r'<testcase name="([^"]+)"(?:(?!</testcase>).)*?<failure message="Timeout"', text, re.S)}
+
+
+def execute(build, run, keys, ident, jobs, results_out=None, cost=None, most_s=0.0):
     """Runs RUN in BUILD's ctest (a file of their names), records each entry's pass or failure by its key at this
     run's level, its time in the history, the tree's costs; (Stage 191) RESULTS_OUT: the same as a file, for
     merge-state (a CI shard's). (Stage 346) COST, each entry's seconds: their time limits (GATE_LIMITS=1); a failed
-    entry run once more (GATE_RETRY=1)."""
+    entry run once more (GATE_RETRY=1). (Stage 958) MOST_S: the run ends itself after that many seconds (0: never), and
+    fails: what it cut or never started is left out of the results' "ran" (merge-state: "never ran")."""
+    stop_at = time.time() + most_s if most_s > 0 else None
+    unended = set()
     status = 0
     ok, times, flaky, cut = set(), {}, [], {}
     limits = {}
@@ -1220,9 +1245,18 @@ def execute(build, run, keys, ident, jobs, results_out=None, cost=None):
             if limits:
                 print(f"gate_cache: time limits for {len(limits)} entries, {min(limits.values()):.0f} to "
                       f"{max(limits.values()):.0f} s", flush=True)
-        status, seen, ok, times, failed_times = run_ctest(build, run, jobs, limits=limits)
-        failed = [n for n in run if n in seen and n not in ok]
-        if RETRY == "1" and failed and len(failed) <= RETRY_MOST:
+        status, seen, ok, times, failed_times = run_ctest(build, run, jobs, limits=limits, stop_at=stop_at)
+        ended = {}
+        if stop_at and time.time() >= stop_at - 2:
+            at_end = timeouts_in(os.path.join(build, "Testing", "gate_cache_junit.xml"))
+            ended = cut_by_the_end({n: t for n, t in failed_times.items() if n in at_end}, limits)
+            unended = set(ended) | {n for n in run if n not in seen}
+            print(f"!! gate_cache: ended after {most_s:.0f} s, before its job is cut: {len(ok)} passed, {len(ended)} cut while "
+                  f"they ran ({', '.join(f'{n} {t:.0f} s' for n, t in sorted(ended.items())) or 'none'}), "
+                  f"{len(unended) - len(ended)} not started; the times measured are kept for the next plan", flush=True)
+            status = status or 1
+        failed = [n for n in run if n in seen and n not in ok and n not in unended]
+        if RETRY == "1" and failed and len(failed) <= RETRY_MOST and not unended:
             print(f"gate_cache: {len(failed)} failed: run once more ({', '.join(failed[:6])}"
                   + (", ..." if len(failed) > 6 else "") + ")", flush=True)
             _, _, again_ok, _, _ = run_ctest(build, failed, jobs, tag="_retry", limits=limits)
@@ -1243,15 +1277,16 @@ def execute(build, run, keys, ident, jobs, results_out=None, cost=None):
         if cut:
             print(f"!! gate_cache: {len(cut)} cut at their time limits, their next limits from those seconds: "
                   + ", ".join(f"{n} {t:.0f} s" for n, t in sorted(timed_out(failed_times, limits).items())[:6]), flush=True)
+        cut.update({ident.get(n, n): t for n, t in ended.items()})  # (Stage 958) it takes at least that long
         record_timeouts(os.path.basename(build), cut, {ident.get(n, n) for n in times})
         def changes(cache):
             for name in run:
-                if name in keys:
+                if name in keys and name not in unended:
                     record(cache, entry_of(build, name), keys[name], name in ok)  # (a flake's pass is not kept)
         update(changes)
         share_costs(build)
     if results_out:
-        write_results(results_out, build, run, keys, ident, ok, times, flaky, cut)
+        write_results(results_out, build, [n for n in run if n not in unended], keys, ident, ok, times, flaky, cut)
     return status
 
 
@@ -1540,7 +1575,7 @@ def run_plan(build, path, index, jobs, results_out):
     run = plan["shards"][index]
     print(f"gate_cache: shard {index + 1} of {len(plan['shards'])}: {len(run)} entries, about "
           f"{plan['loads'][index]:.0f} s on {plan['cores']} cores", flush=True)
-    return execute(build, run, plan["keys"], plan["ident"], jobs, results_out, plan.get("cost"))
+    return execute(build, run, plan["keys"], plan["ident"], jobs, results_out, plan.get("cost"), most_s=SHARD_MOST_S)
 
 
 def union_history(files):
