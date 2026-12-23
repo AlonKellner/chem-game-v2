@@ -431,8 +431,7 @@ inline constexpr double MOST_IONIC_STRENGTH = 20.0;
 // with the solvent or before it (the solids take them)
 int64_t keeps_solvent(const SpeciesTable &table, const CellMixtures &mixtures, std::span<const Term> terms, bool forward, int64_t most);
 // (Stage 944, invariant X3) How far a cell's solution is off Gibbs and Duhem: |sum_k n_k d ln a_k| over sum_k |n_k d ln
-// a_k|, its liquids and its particles, as its liquids all change by a part in 1e3 (their shares of the liquid held: the
-// liquids' own mixing, NRTL's, is not what is asked, nor the ideal ln x among them; fourth-order differences:
+// a_k|, its liquids and its particles, as each liquid that dissolves changes by a part in 1e3 (fourth-order differences:
 // central, or on the cell's own side of the open solve's edge where they would cross it, the law joined there C^2). 0
 // with no solution. `rounding`: what float64 leaves of it, the same ratio of each ln a's rounding (a few bits of its
 // parts, ln m and ln gamma) to the change: a film's ions' ln a move by x_w of the water's, so at x_w 1e-6 it is some 1e-6.

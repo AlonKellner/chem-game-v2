@@ -1714,20 +1714,6 @@
 			"touches": ["phase:aqueous"],
 			"text": "(Stage 944; the user, 2026-12-06: never ions without water) No reaction takes a solution's last quantum of solvent while particles stay in it (keeps_solvent), unless its solids take them with it: a solution dried to a few quanta of ions keeps a quantum of water, whatever its activity asks",
 			"error": "Alum's residue held at 447 C keeps 1e-12 mol of water (a quantum) with 2e-12 mol of particles, x_w 1/3, where the bound held at the first run was x_w under 1 %: a picogram, 1e-11 of the residue's water"
-		},
-		{
-			"id": "alum_saturated_at_90_c",
-			"about": "model",
-			"touches": ["species:potassium_alum", "phase:aqueous"],
-			"text": "(Stage 944) Alum's saturated solution at 90 C (4.22 mol/kg, an ionic strength of 38) is past the open solve's edge: its activities are the mole-fraction law's, Debye and Hückel's term and Pitzer's short-range terms carried from I 20, which make its trivalent aluminium's too low",
-			"error": "Its saturation index at Seidell's 109 g in 100 g of water is -0.197 (its ions' activity product 0.64 of the crystal's constant: alum more soluble there than measured), where 0.1 is held at 0 to 80 C"
-		},
-		{
-			"id": "a_film_of_quanta",
-			"about": "model",
-			"touches": ["phase:aqueous"],
-			"text": "(Stage 944) Past the open solve's edge a film dries on to its last quanta, where the solve's continuous amounts swing about their balance by about a quantum and come to no rest (its rest is a step that moves no species by a part in a million of ten thousand quanta): the step's own settling, a reaction at a time to the quantum, takes such a cell",
-			"error": "Alum's liquor film (Stage 297's test) has three solves of 3000 steps without rest, at 21, 5 and 2 quanta of water holding 3, 1 and 1 of potassium and hydrogen sulfate, where none was held at the first run; none while it had a nanomole of water"
 		}
 	]
 }
