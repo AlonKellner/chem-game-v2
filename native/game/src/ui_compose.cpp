@@ -450,7 +450,12 @@ auto Ui::Impl::lands() -> void {
 			float angle = 0.0f, pivot_x = 0.0f, pivot_y = 0.0f;
 			// (Stage 646: lifted out of it, let go; Stage 647: held over it, put in it)
 			const int in = view.items[static_cast<size_t>(i)].place == "in" ? holder_of(i) : i == drag && hand_held && to >= 0 && to < supply_base ? to : -1;
-			landings[id(i)] = Landing{ from_r, clock, turned(i, from_r, angle, pivot_x, pivot_y) ? static_cast<double>(angle) : 0.0, i != drag || lifted, in >= 0 ? id(in) : std::string() };
+			Landing &l = landings[id(i)] = Landing{ from_r, clock, turned(i, from_r, angle, pivot_x, pivot_y) ? static_cast<double>(angle) : 0.0, i != drag || lifted, in >= 0 ? id(in) : std::string() };
+			if (in >= 0 && i == drag && hand_held && to == in) { // (Stage 768: held over it, put into it, down to its floor)
+				const Rect into = drawn(in);
+				const double down_cm = static_cast<double>(into.y + into.h - (from_r.y + from_r.h)) / static_cast<double>(glass_px_per_cm());
+				l.hand_s = std::max(HAND_S, down_cm / INTO_CM_S);
+			}
 		}
 	}
 }
@@ -494,11 +499,11 @@ auto Ui::Impl::landed(int index, const Rect &r) const -> Rect {
 	if (at == landings.end() || let_into(index, at->second) || in_view(r.cx(), r.cy()) != in_view(at->second.from.cx(), at->second.from.cy())) {
 		return r;
 	}
-	const double u = std::clamp((clock - at->second.since) / HAND_S, 0.0, 1.0);
+	const double u = std::clamp((clock - at->second.since) / at->second.hand_s, 0.0, 1.0);
 	const float left = static_cast<float>(1.0 - u * u * (3.0 - 2.0 * u));
 	const Rect &f = at->second.from;
 	// (Stage 557) to above where it stands first, and then down: by no more than it has come, for one hardly moved
-	const double v = std::clamp((clock - at->second.since - HAND_S) / DOWN_S, 0.0, 1.0);
+	const double v = std::clamp((clock - at->second.since - at->second.hand_s) / DOWN_S, 0.0, 1.0);
 	const float above = !at->second.by_hand || glass_of(view.items[static_cast<size_t>(index)]) == nullptr ? 0.0f
 																												   : std::min(0.5f * r.w, static_cast<float>(chem::portable::hypot(f.x - r.x, f.y - r.y))) * static_cast<float>(1.0 - v * v * (3.0 - 2.0 * v));
 	const float y = r.y - above;
@@ -522,7 +527,7 @@ auto Ui::Impl::lands_in_hand(int index, const Rect &r) const -> bool {
 	if (at == landings.end() || !at->second.by_hand || !in_view(r.cx(), r.cy())) {
 		return false;
 	}
-	if (clock - at->second.since < HAND_S) {
+	if (clock - at->second.since < at->second.hand_s) {
 		return true;
 	}
 	// (Stage 547) and while a part of it is past the view's edge: the bench's layer ends there, and that part was gone at once
@@ -604,7 +609,7 @@ auto Ui::Impl::hand_follow() -> void {
 	} else if (!lifted && (moved || carrying)) {
 		risen = std::max(risen, std::min(lift_need(), static_cast<float>(chem::portable::hypot(px - press_x, py - press_y)))); // (Stage 646)
 	}
-	std::erase_if(landings, [this](const auto &l) { return clock - l.second.since >= HAND_S + (l.second.by_hand ? DOWN_S : 0.0); });
+	std::erase_if(landings, [this](const auto &l) { return clock - l.second.since >= l.second.hand_s + (l.second.by_hand ? DOWN_S : 0.0); });
 	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
 		const bool up = hand_has(i) || (alongside.on && i == alongside.drag);
 		const auto at = nearness.find(id(i));
@@ -750,6 +755,7 @@ auto Ui::Impl::compose() -> void {
 	};
 	std::vector<FlameHeat> flame_heats;
 	std::map<size_t, shimmer::Wall> vessel_walls;
+	std::map<size_t, shimmer::Mouth> vessel_mouths; // (Stage 706) what each one's open mouth sends, by its body
 	const auto thing = [&](const std::string &who, const char *role, OpticsBody::Shape shape, Rect r, float size, const char *surface, const char *light, bool in_hand) {
 		OpticsBody b;
 		b.shape = shape;
@@ -1001,9 +1007,23 @@ auto Ui::Impl::compose() -> void {
 					body.plume_x = rect(rod).cx();
 				}
 			}
+			const size_t at_body = bodies.size();
 			bodies.push_back(body);
-			if (v.kind == "vessel" && i < supply_base && body.angle == 0.0f && !body.flipped && (v.cloud.any() || cloud_fields.contains(v.id))) {
+			// (Stage 706: or any gas its mouth sends, which its shimmer reads as the cloud's source settles it)
+			if (v.kind == "vessel" && i < supply_base && body.angle == 0.0f && !body.flipped && (v.cloud.any() || !v.cloud.gases.empty() || cloud_fields.contains(v.id))) {
 				cloud_bodies(who, v, r, ks, in_hand); // (Stage 369) its steam
+				// (Stage 706, GAME_SPEC §12.5 A mouth's gas) its outside's shimmer with what its mouth sends, at the step as the
+				// wall's heat is (not as the cloud settles it: that reads how often the screen was made, and the thread's first
+				// frame, made over the first view as well, showed another flask's mouth than the frame without it)
+				if (const auto wall = vessel_walls.find(at_body); wall != vessel_walls.end()) {
+					const shimmer::Mouth mouth = shimmer::mouth_of(cloud::rounded(v.cloud));
+					if (mouth.any()) {
+						vessel_mouths[at_body] = mouth;
+						const shimmer::Shape shape = shimmer::of_wall(wall->second, view.room_celsius + 273.15, mouth);
+						bodies[at_body].shimmer = (pref_gas_aid ? shape.aided() : shape).slots();
+						bodies[at_body].shimmer_tint = pref_gas_aid ? shape.tint : std::array<double, 4>{};
+					}
+				}
 			}
 			const glass::Vessel *made = glass_of(v);
 			// (Stage 644) a cap as it is put on or taken off: grown from nothing about where it sits, coming to it from beyond
@@ -1202,7 +1222,7 @@ auto Ui::Impl::compose() -> void {
 							double above = 0.0;
 							if (!coats.front().outside && v.liquid_ml > 0.0) {
 								const double sediment = v.sediment_ml();
-								const contents::Lying l = contents::lying(*g, 0.0, std::max(v.condensed_ml - sediment, 0.0) + v.displaced_ml, sediment, v.vortex, 1,
+								const contents::Lying l = contents::lying(*g, 0.0, std::max(v.condensed_ml - sediment, 0.0) + v.displaced_ml + v.swell_ml, sediment, v.vortex, 1,
 										optics_liquid(v.capillary_cm, v.wall_cos, v.dry_cos, false));
 								above = l.liquid ? l.liquid_level + std::max({ l.edge_lo.height, l.edge_hi.height, 0.0 }) : 0.0;
 							}
@@ -1555,7 +1575,10 @@ auto Ui::Impl::compose() -> void {
 		for (const auto &[k, w] : into) {
 			shimmer::Wall wall = vessel_walls[k];
 			wall.convective_w += w;
-			bodies[k].shimmer = shimmer::of_wall(wall, room_k).slots();
+			const auto mouth = vessel_mouths.find(k);
+			const shimmer::Shape shape = shimmer::of_wall(wall, room_k, mouth != vessel_mouths.end() ? mouth->second : shimmer::Mouth{});
+			bodies[k].shimmer = (pref_gas_aid ? shape.aided() : shape).slots();
+			bodies[k].shimmer_tint = pref_gas_aid ? shape.tint : std::array<double, 4>{};
 		}
 	}
 	// (Stage 83) a vessel standing in another is in it: traced inside it, on its layer, at its depth (one lifted out
@@ -1704,7 +1727,7 @@ auto Ui::Impl::compose() -> void {
 			const double sediment = t.sediment_ml();
 			// (Stage 312: its liquid as the scene draws it, so that its shape is made once for both)
 			const SedimentLie lies_as = sediment_lie(*g, t, sediment, contents::REPOSE); // (Stage 473: as its strata stack)
-			const contents::Lying l = contents::lying(*g, 0.0, std::max(t.condensed_ml - sediment, 0.0) + t.displaced_ml, sediment, t.vortex, 1,
+			const contents::Lying l = contents::lying(*g, 0.0, std::max(t.condensed_ml - sediment, 0.0) + t.displaced_ml + t.swell_ml, sediment, t.vortex, 1,
 					optics_liquid(t.capillary_cm, t.wall_cos, t.dry_cos, false), lies_as.slope, lies_as.apex, lies_as.level_cm3);
 			double top = g->floor;
 			if (l.liquid) {

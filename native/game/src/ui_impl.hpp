@@ -548,6 +548,7 @@ struct Ui::Impl {
 	bool pref_mute = false;
 	sound::Mixer mixer;
 	auto sound_scene() const -> sound::Scene;
+	bool pref_gas_aid = false; // (Stage 706, §12.5 A mouth's gas) an aid: each gas a mouth sends tinted, a colour named as an aid
 	static Rect settings_button() { return Rect{ menu_rect().x + 300, menu_rect().y + 14, 160, 34 }; }
 	nlohmann::json settings_json() const;
 	bool rules_open() const; bool open_bench() const;
@@ -1294,7 +1295,12 @@ struct Ui::Impl {
 		// (Stage 646) what it stood in as it was let go: from there it goes on its way, as from the bench; (Stage 647) or
 		// what it was held over, the panel asking, as it was put in it: into it from there
 		std::string out_of;
+		// (Stage 768) how long it takes to come down: HAND_S, or put into a vessel, as long as a hand lowering glass into its
+		// liquid takes (a tall bath's level rose a third of its way in one frame as a flask went into it)
+		double hand_s = HAND_S;
 	};
+	// (Stage 768) how fast a hand lowers glass into a vessel, cm/s: slowly, its liquid rising as it goes in (a choice)
+	static constexpr double INTO_CM_S = 25.0;
 	std::map<std::string, Landing> landings; // by the item
 	// (Stage 557) how far toward the eye an item is, of the way from the bench's layer to the hand's: it comes there over
 	// HAND_S as a hand takes it up, and goes back as it lands. What is seen through its glass, and bent by it, is by how far
