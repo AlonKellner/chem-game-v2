@@ -1041,6 +1041,10 @@ struct Ui::Impl {
 	};
 	std::map<std::string, CloudField> cloud_fields;
 	std::map<std::string, OpticsPrint> prints; // (Stage 345) each vessel's print as the pass is given it (its body's own)
+	// (Stage 902) when the screen first showed each vessel's crack (its clock, s; one made before its first look, long
+	// before), and whether it has looked yet
+	std::map<std::string, double> crack_seen;
+	bool cracks_looked = false;
 	// (Stage 401) each piece's print in its own frame, by the piece (glass::find's: the table's, for the program's life)
 	// and its print's scale: made once, not at every frame (a burette's fifty marks and their numbers)
 	std::map<std::pair<const glass::Vessel *, double>, std::vector<print::Stroke>> print_cm;
