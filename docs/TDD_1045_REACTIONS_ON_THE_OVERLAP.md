@@ -26,3 +26,22 @@ the limit is not moved. If neither passes the design says so and offers another 
 **What is expected, by hand, before the run**: today, for orders (1, 1), is (sqrt Da + sqrt Db) / sqrt(Da + Db) times too fast at the slow end, 1.41 for equal D,
 whatever the layers' depth: the dilution cancels, for a cell twice as deep holds half the concentration over twice the room. At the fast end
 it is right for equal A0, B0 and D, and too fast otherwise (2.4 times at 1 : 10). For (2, 1) the dilution does not cancel: the deeper the layer, the slower.
+
+## What came out (2026-12-23, the first run; `overlap_reference`)
+
+- **The reference**: halved, it moves by at most 0.01 %; the slow end is within 0.4 % of the closed form. The instant front's 2 % is met in six of the eight cases;
+  (2, 1) at 1 : 10 gives 0.980 and 0.971 at tau 1e5. That is looked at below; until then those two cases' fast end is not claimed.
+- **Today** is 0.68 to 2.67 of the reference: at the slow end 1.25 to 1.42 too fast at every order; at 1 : 10 and fast, 1.9 to 2.7 too fast; too slow only for
+  (2, 1) at 1 : 1 from tau 10 up (0.68 to 0.95). The expectation above was wrong for (2, 1) at the slow end: half of it is the B that
+  crosses into A's layer, which does not dilute away.
+- **The two series forms fail the 15 %**: p = 1 is off by up to 0.226 (too slow, tau 1 to 10), p = 2 by up to 0.285 (too fast). Neither is tuned.
+
+## The other closure, written before it is run
+
+**The link holds the front's profile**, not two closed forms: each reacting species' amount in P parts of the front's own coordinate, z / (2 sqrt(D t)), which
+stretches with the front, so P does not grow with its age. The parts diffuse and react by the reaction's own law; the layers stay two cells.
+
+- **Tried**: P = 16, 32 and 64 over z / (2 sqrt(Dmax t)) from -3 to 3, the age's steps a quarter of a doubling, from 1/1000 of the end's age.
+- **Limit**: the same 15 % at every case above. The smallest P that passes is the one offered; if none does, the design says so.
+- **Its cost** is timed in the same program: seconds a step for two species and one reaction.
+- **The fast end of the two cases above**: the reference at tau 1e6 and 1e7, to see whether it goes to the instant front's as it should.
