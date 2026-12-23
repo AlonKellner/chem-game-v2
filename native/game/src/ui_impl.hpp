@@ -7,6 +7,8 @@
 #include "lab/shimmer.hpp"
 #include "lab/knobs.hpp"
 #include "lab/drops.hpp"
+#include "lab/drop_plume.hpp"
+#include "lab/drop_plume_table.hpp"
 #include "chem/math.hpp"
 #include "lab/stream.hpp"
 #include "lab/ui.hpp"
@@ -987,6 +989,24 @@ struct Ui::Impl {
 		int count = 0; // its layers at its last step (one: a liquid all one; none: no liquid)
 		struct Arriving { int from_floor = 0; double since = 0.0, ml = 0.0; }; // (ml: what its layer gained; under nought: lost)
 		std::vector<Arriving> arriving; // what has yet to be drawn come, or gone, each in its layer from the floor
+		// (Stage 716, GAME_SPEC §13.4 What it brings, where it lands) its drops' plumes: each drop that landed (the lab's
+		// count of what has landed grown while it dripped), the lab's second it landed at, its run (lab/drop_plume.hpp's
+		// nearest), its radius (cm) and time unit (s), and its own small variation (stretched up to a twentieth, leaning a
+		// little); the lab's count of all that has landed (under nought: none seen yet); the blend time it fades at (s; 0:
+		// none drawn); its source, and the mixes at PLUME_SHARES (the lab's, taken again each PLUME_MIX_S of the screen's
+		// clock while one is drawn; those taken before them, which they take over from over PLUME_MIX_S: SM1)
+		struct Plume {
+			double at = 0.0, a_cm = 0.0, unit_s = 0.0, stretch = 1.0, lean = 0.0;
+			// (SM1) its blending as far as the last step: the integral of dt / theta to `blended_at` (a blend time that
+			// changes, as drops stop landing, changes how fast it fades from then, never at once how much)
+			double blended = 0.0, blended_at = 0.0;
+			const lab::drop_plume::Run *run = nullptr;
+		};
+		std::vector<Plume> plumes;
+		double landed = -1.0, theta = 0.0, mixed_at = -1.0e9;
+		std::string from;
+		std::vector<LayerView> mixes, mixes_was;
+		bool streaks() const { return !plumes.empty(); }
 		// (Stage 764, SM1; the user, 2026-12-22: "never by mistake") its solids at its last step, and what it was then: what
 		// comes or goes of its solids at once is drawn coming or going as its liquid's layers are, and an emptied vessel
 		// (its liquid, or its solids, all gone at once) is drawn with what it last held going
@@ -1045,6 +1065,14 @@ struct Ui::Impl {
 	};
 	static constexpr double TINT_PATH_CM = 3.0, TINT_SEEN = 0.04; // (Stage 764) a colour changed at once: through 3 cm, by 4 % of the light // (Stage 764) a liquid species changed by this share of itself in one step: at once
 	static constexpr double ARRIVE_S = 0.3;
+	// (Stage 716) how often a plume's mixes (PLUME_SHARES) are taken again while one is drawn (s: a design number); a
+	// plume is gone once its blend keeps under PLUME_GONE of it; drawn on a grid PLUME_NX across and PLUME_NZ down
+	static constexpr double PLUME_MIX_S = 0.5, PLUME_GONE = 0.01;
+	static constexpr int PLUME_NX = 48, PLUME_NZ = 96;
+	void note_plumes(const ItemView &v, Flowing &f);
+	// what of a plume is drawn at the lab's second `at`: coming in over ARRIVE_S of it, fading as its vessel blends it
+	// and as its run ends
+	double plume_kept(const Flowing &f, const Flowing::Plume &p, double at) const;
 	static constexpr double TIP_S = 0.4; // (Stage 720; inbox question 213) a tip's heap leaving and arriving (a design number)
 	static constexpr double TIP_TURN = 1.2, TIP_HEAD_CM = 0.3; // the turn its grains are seen to leave at (rad), how deep they run over the lip (cm)
 	static constexpr double RUNS_ON_S = 0.1; // steps noted further apart than this, on the screen's clock, are no flow (a design number)
