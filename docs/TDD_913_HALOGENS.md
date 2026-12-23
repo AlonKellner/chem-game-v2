@@ -58,6 +58,7 @@ reaction leaves under a hundredth of it as a new halogen (every form counted, th
 | Phase | What | State |
 |---|---|---|
 | 1 | Bench, tutorial, experiments.json and sources entries | done |
-| 2 | Tests; verify in three modes; SM1 | done |
+| 2 | Tests; verify in three modes (run 51265745062: strict, person, free ok) | done |
+| 2b | SM1: 10 rows open (run 51265745062): a test tube's pour of 2 mL is seen at once, the coloured liquid gone from one tube and in the next in a frame; fixed before the ask | open |
 | 3 | Records (its own only) | to do |
 | 4 | Sign-off | |
