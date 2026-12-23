@@ -1,6 +1,6 @@
 # TDD 890: iron rusts in water that holds oxygen
 
-**Draft: the design, nothing built.** On Stage 830's dissolved oxygen. Inbox request 430 gives the metal's rate.
+**Draft: the metal's half built, iron(II)'s not.** On Stage 830's dissolved oxygen. Inbox request 430 gives the metal's rate.
 
 ## 1. The metal: 2 Fe + O2 + 2 H2O -> 2 Fe2+ + 4 OH-
 
@@ -13,7 +13,7 @@
 
 ## 2. Iron(II) in solution: 4 Fe2+ + O2 + 10 H2O -> 4 Fe(OH)3 + 8 H+
 
-Request 430 took -d[Fe(II)]/dt = k [Fe(II)][O2][OH-]^2 with the constants of Pham and Waite 2008 (*Geochim. Cosmochim. Acta* 72, 3616), Table 5
+Request 532 (A) takes the sum below. Request 430 took -d[Fe(II)]/dt = k [Fe(II)][O2][OH-]^2 with the constants of Pham and Waite 2008 (*Geochim. Cosmochim. Acta* 72, 3616), Table 5
 (25 C, 0.1 M NaCl). **Table 5 does not follow that law over its own range.** Its apparent constant, 1/(M s):
 
 | pH | 6.0 | 6.5 | 7.0 | 7.5 | 8.0 |
@@ -31,3 +31,7 @@ the three sets differ by up to 70 times in Fe(OH)2's, and the authors say the ap
 - Its carbonate forms left out (to be said).
 - Temperature: Millero, Sotolongo and Izaguirre 1987, 29 +/- 2 kJ/mol (their abstract alone read).
 - Held to Table 5 at its own conditions: the constants are the authors' own reading of these same measurements, so this too is a carry-over check.
+- **The independent check** (inbox request 532; written 2026-12-23, before any such set was looked for or read): iron(II)'s half life or apparent
+  constant from another group's measurements over at least one unit of pH between 6 and 8.5, at their own temperature, salt and
+  oxygen, in a solution with little carbonate (the carbonate forms are left out). Held within a factor of 3 at every point they give.
+  A point past it is written as known wrong, and neither the limit nor a constant is moved for it.

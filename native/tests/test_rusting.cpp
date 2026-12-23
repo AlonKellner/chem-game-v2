@@ -7,6 +7,7 @@
 #include <doctest/doctest.h>
 
 #include <cmath>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -15,7 +16,7 @@ using namespace builtin;
 
 namespace {
 
-std::unique_ptr<World> flask(bool air, bool nail, double celsius = 23.0, double water_g = 100.0) {
+std::optional<World> flask(bool air, bool nail, double celsius = 23.0, double water_g = 100.0) {
 	World::Builder b(builtin_species());
 	bool ok = false;
 	const CellId cell = b.add_rigid_cell("flask", 2e-3);
