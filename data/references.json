@@ -1,0 +1,77 @@
+{
+	"references": [
+		{
+			"id": "iso1998borosilicate",
+			"type": "standard",
+			"title": "Borosilicate glass 3.3 — Properties",
+			"number": "ISO 3585:1998",
+			"authority": "International Organization for Standardization",
+			"publisher": "ISO",
+			"issued": {
+				"date-parts": [
+					[
+						1998
+					]
+				]
+			},
+			"custom": {
+				"access": "second-hand: its values as makers' sheets for borosilicate 3.3 quote them",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "wagman1982nbs",
+			"type": "article-journal",
+			"title": "The NBS tables of chemical thermodynamic properties: selected values for inorganic and C1 and C2 organic substances in SI units",
+			"author": [
+				{
+					"family": "Wagman",
+					"given": "Donald D."
+				},
+				{
+					"family": "Evans",
+					"given": "William H."
+				},
+				{
+					"family": "Parker",
+					"given": "Vivian B."
+				},
+				{
+					"family": "Schumm",
+					"given": "Richard H."
+				},
+				{
+					"family": "Halow",
+					"given": "Iva"
+				},
+				{
+					"family": "Bailey",
+					"given": "Sylvia M."
+				},
+				{
+					"family": "Churney",
+					"given": "Kenneth L."
+				},
+				{
+					"family": "Nuttall",
+					"given": "Ralph L."
+				}
+			],
+			"container-title": "Journal of Physical and Chemical Reference Data",
+			"volume": "11",
+			"issue": "Suppl. 2",
+			"issued": {
+				"date-parts": [
+					[
+						1982
+					]
+				]
+			},
+			"URL": "https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf",
+			"custom": {
+				"access": "open copy (NIST's Standard Reference Data)",
+				"licence": "facts"
+			}
+		}
+	]
+}
