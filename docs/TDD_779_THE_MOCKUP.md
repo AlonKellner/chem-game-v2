@@ -81,3 +81,17 @@ New test, test_booknotes.cpp "the focus card's readings are its own vessel's, an
 over it (Stage 779)", passes on the runners. Its card reads: beaker | 19.99 C | 101.3 kPa, pH 0.01, 367 mS/cm | colour:
 reading | absorbs most at 755 nm, absorbance 0.08 | 175.3 mL gas, 155.05 mL solids and liquids | H2O(l) 149.7281 g |
 H+(aq) 0.1960 g | SO4 2-(aq) 3.7304 g | HSO4-(aq) 11.3383 g | and 5 more: the details tell all.
+
+## 7. Controls first (inbox request 587, rejected: "the new mockup matching looks really good, but functionally things are worse")
+
+The user's four findings, each made a control a person reaches, each held by a test played at a person's pace (the
+pointer carried a little a frame, never set at its end):
+
+| # | The user | What it does now | Its test (`test_booknotes.cpp`) |
+|---|---|---|---|
+| 1 | "I can't control burners at all" | A burner chosen, or one under what is chosen or hovered: its card's knobs are pressed and turned. The press takes the knob within 46 px of its centre; while held, its share follows the pointer's angle round the centre (the arc paint_knob draws: 225 degrees none, clockwise through 270 to all; a place in the gap under it goes to the nearer end). Gas acts `valve`, air `collar`, as the old sliders did; `knob:gas:<id>@<share>` and `knob:air:<id>@<share>` name a place on a knob's ring for plays | "a burner chosen is turned by its card's knobs" |
+| 2 | Hovering an element opens its HUD even when it is not in focus | The card of the item in focus, and of the one the pointer is over (no press); it stays while the pointer is on its card (to reach a knob), and goes away from both | "the pointer over a thing shows its card with nothing chosen" |
+| 3 | The card's bar must have the pour bar's look and features | The card's bar is `paint_bar`, the pour's: its layers in the pass's colours, its bed, its marks in the glass's enamel, its notes (what it holds, its print's capacity, each boundary). Its outline the mockup's soft white, rounded (6 px, 2 px wide), on the pour bar too | the card test above: "max 250 mL" noted on it |
+| 4 | Details by level | A vessel's card tells what it holds whole: its liquid (mL, g, how many layers), its solids, its gas, its mass. The pointer on a layer (in the vessel, upright, at the layer's height in its glass, or on the card's bar) tells that layer's own: its volume, temperature and solids, then its species by mass. The details panel tells all, as before | "the focus card's readings are its own vessel's, told at its level"; "the pointer down a card's bar tells each layer's own" (oil over water: the top layer names no water, the bottom names it) |
+
+The old sliders stay in the details panel, so every play that names `valve:` or `collar:` is unchanged.
