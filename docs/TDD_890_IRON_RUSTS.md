@@ -25,7 +25,7 @@ A hundredfold from pH 6 to 8, where [OH-]^2 gives ten thousand. A constant set a
 Their own law (Table 4, p. 3621, read as a picture: the text layer loses the minus signs) sums over iron(II)'s dissolved forms, 25 C, I = 0.1,
 log k1 in 1/(M s): Fe2+ -0.9, FeOH+ 1.6, Fe(OH)2 (dissolved) 5.4; the apparent constant is twice that (their note b). In alkaline
 water the last leads, which is the [OH-]^2 law. King 1998 there: -6.40, 0.48, 5.58; Santana-Casiano et al. 2004: -2.35, 1.05, 7.24:
-the sets differ by up to a factor of forty in Fe(OH)2's, and the authors say the approach is hard to apply.
+the three sets differ by up to 70 times in Fe(OH)2's, and the authors say the approach is hard to apply.
 
 - FeOH+ is in the tables already (`iron_ii_hydroxo_ion`); dissolved Fe(OH)2 is not: its share by the hydrolysis constant the paper uses.
 - Its carbonate forms left out (to be said).
