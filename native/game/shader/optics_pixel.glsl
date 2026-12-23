@@ -10740,15 +10740,6 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 				vec3 got = beam_read(b, read_lo, read_hi, read_lo, read_hi, proxy ? PROXY_POINTS : n, proxy ? 0.5 : offset, cuts, proxy ? 0.0 : u_first,
 						proxy ? 1.0 : u_last, proxy ? false : single, 0.0, q, proxy ? 0 : rays) * read_share;
 				if (proxy) {
-#ifdef OPTICS_CORRECTIONS_APART
-					if (std::getenv("PROBE_CORNER") != nullptr && floor(q.x) == 876.0 && floor(q.y) == 980.0) { // PROBE
-						double hb = 0.0;
-						for (int k = 0; k < 4; ++k) {
-							hb = hb * 1.000001 + to_double(b.x0[k]) + 3.0 * to_double(b.y0[k]) + 5.0 * to_double(b.x1[k]) + 7.0 * to_double(b.y1[k]) + 11.0 * to_double(b.x2[k]) + 13.0 * to_double(b.y2[k]) + 17.0 * to_double(b.x3[k]) + 19.0 * to_double(b.y3[k]);
-						}
-						std::fprintf(stderr, "READ walls %d record %d kept %d share %.17g lo %.17g hi %.17g got %.17g,%.17g,%.17g beamhash %.17g cx %.17g\n", walls, beam_record, beam_kept, to_double(read_share), to_double(read_lo), to_double(read_hi), to_double(got.x), to_double(got.y), to_double(got.z), hb, to_double(b.cx[0]));
-					}
-#endif
 					pair.fixed_estimate = pair.fixed_estimate + got;
 					walls_end(signature);
 #ifdef OPTICS_TWICE_ASKED
