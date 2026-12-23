@@ -622,7 +622,7 @@ TEST_CASE("equilibrium: steps whose open cells are settled by the solve keep eve
 	}
 }
 
-TEST_CASE("equilibrium: a flask of copper sulfate boiled down past the open solve's edge is settled by the solve, its water's activity in (0, 1] and Gibbs and Duhem held (Stage 162; Stage 944)") {
+TEST_CASE("equilibrium: a flask of copper sulfate boiled down past the open solve's edge is settled by the solve, its water's activity over nought and at most 1, and Gibbs and Duhem held (Stage 162; Stage 944)") {
 	// main's verification after Stage 160 (chem_tests.solution.14, the build that stops at an invariant): the solve
 	// stands at the range's edge to a part in 1e13, and its whole state stood 0.004 of a quantum of water past it,
 	// where nothing holds a cell (within_range) and P1 asks the whole evaporation of it. The cell as it stood there.
