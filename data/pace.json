@@ -439,20 +439,20 @@
 			"work_most": 468073236
 		},
 		"divider": {
-			"all_steps": 351,
-			"most_steps": 153,
+			"all_steps": 372,
+			"most_steps": 174,
 			"samples": 4,
-			"worst": 57.7,
+			"worst": 141.6,
+			"work_all": 2539010348,
+			"work_most": 1087376532,
 			"x100": {
-				"all_steps": 192,
-				"most_steps": 105,
+				"all_steps": 208,
+				"most_steps": 163,
 				"samples": 4,
-				"worst": 70.8,
-				"work_all": 1934401992,
-				"work_most": 1555832057
-			},
-			"work_all": 4346560035,
-			"work_most": 2312905968
+				"worst": 166.1,
+				"work_all": 1229419895,
+				"work_most": 934436314
+			}
 		},
 		"dumas": {
 			"all_steps": 3667,
