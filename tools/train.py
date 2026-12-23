@@ -1155,6 +1155,22 @@ def gateless_tier(entries, main_tip, files_of=None):
         return False
 
 
+class LeftSaid(list):
+    """(Stage 972; Watch, 2026-12-23 12:59: 800 left its train at 12:39, said nowhere until the train was formed, six
+    sessions planning on "800 lands at 13:15") merged_train's left-outs, each said in the log and the branch's state as
+    it is left out (train_left, train_left_why, train_left_at), not when the train is formed."""
+    def append(self, item):
+        super().append(item)
+        try:
+            e, kind, what = item
+            why = "; ".join(str(w) for w in what)[:400]
+            log(f"{e['branch']}: left out of the train being made ({kind}): {why}")
+            L.save_state(e["branch"], {**L.load_state(e["branch"]), "train_left": kind, "train_left_why": why,
+                                       "train_left_at": int(time.time())})
+        except Exception:  # (said or not, the train goes on)
+            pass
+
+
 def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
     if not per_entry:  # (Stage 873) a new train: main's parts measured again on its own tip
         L.PARTS_BESIDE.pop(scratch, None)
@@ -1167,7 +1183,7 @@ def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
     L.git("reset", "--hard", "-q", cwd=scratch)
     L.git("clean", "-fdq", "-e", "native/build*", "-e", "engines/godot/bin", "-e", "engines/godot/.godot", cwd=scratch)
     subprocess.run(["tools/setup_git.sh"], cwd=scratch, capture_output=True)
-    tip, carried, left, doubt, marked = main_tip, [], [], [], []
+    tip, carried, left, doubt, marked = main_tip, [], LeftSaid(), [], []
     git_dir = L.out("rev-parse", "--path-format=absolute", "--git-dir", cwd=scratch)
     tier = commit_tier_read(main_tip)  # (Stage 775) every merge so far of a branch its own gate passed
     musts = set()  # (Stage 814) the records the merges so far change
@@ -1579,13 +1595,17 @@ def main_parts_figures(main_tip, ids, run=None, where=None, cut_from=None):
         log(f"main's {main_tip[:9]}: its pace parts not measured ({str(e)[:80]})")
         return None
     code, said = run(["make", "-s", "core"], where)
+    step = "make core"
     if code == 0:
         tool = os.path.join(where, "native", "build-core", "chem_tool")
+        step = "check_pace.py --parts-figures"
         code, said = run([sys.executable, "-I", "tools/check_pace.py", "--parts-figures", tool, *sorted(ids)], where)
     lines = [l for l in (said or "").splitlines() if l.startswith("{")]
     L.git("checkout", "-q", "--force", "--", "bench", cwd=where, check=False)  # (the cut put back)
     if code != 0 or not lines:
-        log(f"main's {main_tip[:9]}: its pace parts not measured{' on the train' + chr(39) + 's cut' if cut else ''} (code {code})")
+        tail = [l for l in (said or "").splitlines() if l.strip() and not l.startswith("{")][-6:]  # (Stage 970) why
+        log(f"main's {main_tip[:9]}: its pace parts not measured{' on the train' + chr(39) + 's cut' if cut else ''} (code {code}, "
+            f"at {step}): " + (" | ".join(tail)[:600] or "nothing said"))
         return None
     with open(out, "w") as f:
         f.write(lines[-1] + "\n")
@@ -2659,7 +2679,7 @@ def protect(lane_name, names, tip, main_tip, path=None, now=None):
         proven_write(path, got)
 
 
-def protected_against(which, own, queued, path=None, now=None, changed_of=None):
+def protected_against(which, own, queued, path=None, now=None, changed_of=None, carried=()):
     """(Stage 892) The lane (not WHICH) whose remade train OWN (files) would land over: (lane, the files both change),
     or None. Its record holds while every branch of it is in QUEUED (names) and for PROTECT_MOST_S."""
     path = path or protected_path()
@@ -2670,6 +2690,8 @@ def protected_against(which, own, queued, path=None, now=None, changed_of=None):
         if lane_name == which or not isinstance(p, dict) or now - p.get("at", 0) > PROTECT_MOST_S:
             continue
         if not p.get("names") or not all(n in queued for n in p["names"]):
+            continue
+        if set(p["names"]) & set(carried):  # (Stage 963) its own branches' record (one boarded in another lane): not held
             continue
         if PROTECT_ALL == "1":
             return lane_name, [EVERY_LAND]
@@ -2683,7 +2705,7 @@ def protected_against(which, own, queued, path=None, now=None, changed_of=None):
     return None
 
 
-def protected_wait(which, tip, main_tip, sleep=None, queued_of=None, changed_of=None, most_s=None):
+def protected_wait(which, tip, main_tip, sleep=None, queued_of=None, changed_of=None, most_s=None, carried=()):
     """(Stage 892) A passed train of lane WHICH (TIP on MAIN_TIP) held before its land while another lane's remade train
     changes its files too, until that one lands or leaves the queue (PROTECT_MOST_S at most). Seconds held."""
     changed_of = changed_of or changed
@@ -2695,7 +2717,7 @@ def protected_wait(which, tip, main_tip, sleep=None, queued_of=None, changed_of=
     sleep, most_s = sleep or time.sleep, PROTECT_MOST_S if most_s is None else most_s
     t0, said = time.time(), False
     while True:
-        hit = protected_against(which, own, queued_of(), changed_of=changed_of)
+        hit = protected_against(which, own, queued_of(), changed_of=changed_of, carried=carried)
         if not hit or time.time() - t0 > most_s:
             if said:
                 log(f"the train {tip[:9]}: held {time.time() - t0:.0f} s for the {said} lane's train: lands now")
@@ -3512,7 +3534,7 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
         except OSError:
             pass
         try:  # (Stage 892) another lane's remade train over the same files lands first
-            protected_wait(lane_of_ref(ref)[0], tip, main_tip)
+            protected_wait(lane_of_ref(ref)[0], tip, main_tip, carried=names)  # (Stage 963) never by its own
         except Exception as e:
             log(f"the train {tip[:9]}: the remade trains not asked ({type(e).__name__}: {e})")
         with PUSH_LOCK:  # (Stage 375) one lane's push at a time: main checked, pushed and its checkout brought along
@@ -4963,6 +4985,7 @@ def self_tests():
     self_test_859()
     self_test_887()
     self_test_904()
+    self_test_972()
     self_test_932()
     self_test_918()
     self_test_906()
@@ -5717,6 +5740,11 @@ def self_test_892_files():
         assert protected_against("tools", {"tools/x.py"}, q, path, 1001.0, ch) is None, "apart: lands"
         assert protected_against("tools", {"CHANGELOG.md"}, q, path, 1001.0, ch) is None, "versions: not the train's"
         assert protected_against("game-2", {"data/sources.json"}, {"stage-683"}, path, 1001.0, ch) is None, "one landed"
+        # (Stage 963; Watch, 2026-12-23 11:58: 957's train remade in tools-2, boarded in tools, held by its own record 40 min)
+        assert protected_against("game-2", {"native/game/include/lab/lab.hpp", "x"}, q, path, 1001.0, ch,
+                                 carried=["stage-683"]) is None, "its own branches' record: never held by it"
+        assert protected_against("game-2", {"native/game/include/lab/lab.hpp", "x"}, q, path, 1001.0, ch,
+                                 carried=["stage-960"]) is not None, "another's: held"
         assert protected_against("game-2", {"data/sources.json"}, q, path, 1000.0 + PROTECT_MOST_S + 1, ch) is None
         saved = protected_path
         globals()["protected_path"] = lambda: path
@@ -5851,6 +5879,22 @@ def self_test_932():
         finally:
             globals()["known_by_hand"] = saved
         assert known_hand_said("lab_tests.freezing_lab.4", None, path) == {}
+
+
+def self_test_972():
+    """(Stage 972) A branch left out of a train being made is said at once, in the log and its state."""
+    saved = (globals()["log"], L.load_state, L.save_state)
+    said, state = [], {}
+    try:
+        globals()["log"] = said.append
+        L.load_state, L.save_state = (lambda b: dict(state.get(b, {}))), (lambda b, s: state.__setitem__(b, s))
+        left = LeftSaid()
+        left.append(({"branch": "stage-800"}, "records", ["alum: pace's parts not made: part 2: at 100x: work_all 1.26"]))
+        assert len(left) == 1 and left[0][1] == "records"
+        assert said and "stage-800: left out of the train being made (records): alum" in said[0], said
+        assert state["stage-800"]["train_left"] == "records" and "1.26" in state["stage-800"]["train_left_why"]
+    finally:
+        globals()["log"], L.load_state, L.save_state = saved
 
 
 def self_test_904():

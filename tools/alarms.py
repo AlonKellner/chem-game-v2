@@ -339,8 +339,10 @@ def answered_stage_failed(h, run_sha, answer=None, merges=None):
 def lands_since_of(sha):
 	if not sha:
 		return None
+	# (Stage 964) a commit not here is not fetched: a runner's clone holds no blobs, and asked GitHub for the self-test's
+	# made-up one until the entry's 300 s limit, twice (953's gate, 2026-12-23)
 	r = subprocess.run(["git", "-C", ROOT, "rev-list", "--count", "--first-parent", "--merges", f"{sha}..origin/main"],
-	                   capture_output=True, text=True)
+	                   capture_output=True, text=True, env=dict(os.environ, GIT_NO_LAZY_FETCH="1"))
 	return int(r.stdout.strip()) if r.returncode == 0 and r.stdout.strip().isdigit() else None
 
 

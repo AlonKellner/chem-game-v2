@@ -192,13 +192,17 @@ auto Ui::Impl::note_flows() -> void {
 			across.across_since = -1.0;
 		}
 		Flowing &f = flowing[v.id];
+		// (Stage 933) and seen at all: a screen that has drawn no frame yet showed none of it (a test's commands before its first
+		// frame: the cyclohexane frozen through in its tube was drawn coming from the empty tube the screen opened with)
+		const bool shown = f.framed;
+		f.framed = frames_made > 0;
 		// (Stage 666) a command run with no step (the tutorial's clock standing as a pipette draws up) changes it too, at once
 		const bool stood = f.ticks == view.ticks;
 		if (stood && v.liquid_ml == f.ml && v.condensed_ml == f.all) {
 			continue;
 		}
 		const double dt = stood ? 0.0 : seconds_of_ticks(view.ticks - f.ticks);
-		const bool on = f.ticks >= 0 && dt > 0.0, seen_before = on || (stood && f.ticks >= 0);
+		const bool on = f.ticks >= 0 && dt > 0.0 && shown, seen_before = on || (stood && f.ticks >= 0 && shown);
 		if (!stood) {
 			f.was = on ? f.rate : 0.0;
 			f.rate = on ? (v.liquid_ml - f.ml) / dt : 0.0; // (a clock set back, a load: none, until two steps have run)
@@ -234,7 +238,12 @@ auto Ui::Impl::note_flows() -> void {
 			const auto seen_ml = [&](double ml) { // (too little to see come or go: none)
 				return g != nullptr && std::fabs(g->level(v.condensed_ml) - g->level(std::max(v.condensed_ml - ml, 0.0))) >= SEEN_FLOW_PX * (bench_cm_x(1.0f) - bench_cm_x(0.0f));
 			};
-			const bool liquid_gone = !(v.liquid_ml > 0.0) && f.ml > 0.0 && seen_ml(-f.ml) && !(clock - f.seen < RUNS_ON_S && f.was < 0.0 && -f.was * dt >= f.ml);
+			// (Stage 933) gone out of it, not frozen where it is: its mass went with it (half of its liquid's at the least). A
+			// liquid frozen through by a wait (cyclohexane's block, Stage 554) has gone nowhere, and drawn emptied, its block
+			// was drawn as what it held before for ARRIVE_S
+			const double liquid_g = grams(f.last, false) - grams(f.last, true);
+			const bool liquid_gone = !(v.liquid_ml > 0.0) && f.ml > 0.0 && seen_ml(-f.ml) && !(clock - f.seen < RUNS_ON_S && f.was < 0.0 && -f.was * dt >= f.ml) &&
+				-total_g >= 0.5 * liquid_g;
 			// (falls are Stage 720's, the inbox's split: a tip's solids, both the giver's and the taker's, are drawn by its
 			// fall where it draws one; it leaves the rest here)
 			// (Stage 837) or by what it shades: a precipitate a pour made is too little to raise the level and clouds all of its

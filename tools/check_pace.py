@@ -60,6 +60,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 
 PACE = 'data/pace.json'
 TEN_X = 27.8  # lab seconds a CPU second: ten of the lab's in a host's 0.36 s of steps
@@ -190,14 +191,15 @@ def owed_said(found, experiment, record):
 	return [(kind, m) for kind, m in found if kind not in ('cpu', 'owed')]
 
 
-def judged(runs, record, rules):
+def judged(runs, record, rules, cpu='on'):
 	"""(Stage 163) The misses that fail an entry, from RUNS (a callable giving chem_tool pace's JSON, or None when it
-	gave none): the first run's; where they are the CPU's alone, the second run's, its own misses or none."""
+	gave none): the first run's; where they are the CPU's alone, the second run's, its own misses or none. (Stage 957)
+	Not where CPU is 'off' (CHEM_PACE_CPU): the CPU's misses are notes there, and a second run would judge nothing more."""
 	first = runs()
 	if first is None:
 		return None, [('ended', 'no result')]
 	found = misses(first, record, rules)
-	if not cpu_alone(found):
+	if not cpu_alone(found) or cpu == 'off':
 		return first, found
 	for _, m in found:
 		print(f'  (the CPU alone, run once more: {m})')
@@ -242,6 +244,17 @@ def check(tool, experiment, part=None, given=None):
 			except (OSError, ValueError) as e:
 				print(f'check_pace: {experiment}: no result in {path} ({e})')
 				return None
+		if given is not None:  # (Stage 957) the second of a verify-played pace is that play again: `pace` stops a step's
+			# wait at WAIT_MOST_S (20 000 lab seconds), and the longest waits are paced from their golden play (Stage 923)
+			with tempfile.TemporaryDirectory() as d:
+				out = os.path.join(d, 'pace.json')
+				subprocess.run([tool, 'verify', experiment, '--catalogue', 'data/experiments.json', '--check', 'bench/verify',
+					'--pace-out', out] + ([] if part is None else ['--part', str(part)]), capture_output=True, text=True)
+				try:
+					return json.load(open(out))
+				except (OSError, ValueError) as e:
+					print(f'check_pace: {experiment}: no result from its play again ({e})')
+					return None
 		done = subprocess.run([tool, 'pace', experiment] + ([] if part is None else ['--part', str(part)]),
 			capture_output=True, text=True)
 		lines = [l for l in done.stdout.splitlines() if l.startswith('{')]
@@ -250,8 +263,9 @@ def check(tool, experiment, part=None, given=None):
 			return None
 		return json.loads(lines[-1])
 
-	run, found = judged(runs, held_to, pace['rules'])
-	found = owed_said(cpu_noted(found, os.environ.get('CHEM_PACE_CPU', 'on')), experiment, held_to)
+	cpu = os.environ.get('CHEM_PACE_CPU', 'on')
+	run, found = judged(runs, held_to, pace['rules'], cpu)
+	found = owed_said(cpu_noted(found, cpu), experiment, held_to)
 	if run is not None:
 		print(f"{experiment}{'' if part is None else f' part {part}'}: {run.get('all_steps')} steps in {run.get('samples')} samples (the most "
 			f"{run.get('most_steps')}), the worst {run.get('worst', 0):.1f} lab s a CPU second "
@@ -435,8 +449,13 @@ def parts_figures(tool, ids):
 	for i in ids:
 		for k in range(parted.get(i, 1) if parted.get(i, 1) > 1 else 0):
 			path = os.path.join(out, f'{i}.{k}.json')
-			runs.append((path, subprocess.Popen([tool, 'pace', i, '--part', str(k)], stdout=open(path, 'w'), stderr=subprocess.DEVNULL)))
-	if any(p.wait() != 0 for _, p in runs):
+			runs.append((path, subprocess.Popen([tool, 'pace', i, '--part', str(k)], stdout=open(path, 'w'), stderr=open(path + '.err', 'w'))))
+	codes = [p.wait() for _, p in runs]
+	if any(codes):  # (Stage 970) which part, and what it said
+		for (path, _), code in zip(runs, codes):
+			if code:
+				said = open(path + '.err').read().strip().splitlines()[-3:]
+				print(f"check_pace: !! {os.path.basename(path)[:-5]} exited {code}: {' | '.join(said) or 'nothing said'}", file=sys.stderr)
 		return None
 	got = parts_runs([path for path, _ in runs])
 	return {i: [part_row(r[k]) for k in sorted(r)] for i, r in got.items()}
@@ -535,21 +554,32 @@ def hold(tool, ids=None, jobs=6, runs=None):
 	pace = json.load(open(PACE))
 	ids = longs(pace['experiments']) if ids == ['long'] else ids or shorts(pace['experiments'])
 	got = (runs or played)(tool, ids, jobs)
-	bad, seen = 0, 0
+	bad, seen, unseen = 0, 0, 0
 	for i in ids:
 		run, rec = got.get(i), row_of(pace['experiments'], i)
 		if run is None or run.get('ended') != 'complete' or not counted(run, rec):
 			continue  # (an experiment that does not complete is its golden record's failure; no count here: nothing held)
+		every = misses(run, rec, pace['rules'])
+		# (Stage 969) what could not be compared (played from other points than its record's; no samples at 100x's cap)
+		# is said by name, is not counted as held, and fails: its record must be made again. It hid in "ok" before
+		# (Sep's alum:0, 1.40 times its record by pace-parts, held "ok"), and an `owed` row was told it was no longer dearer
+		apart = [m for k, m in every if k == 'ended']
+		if apart:
+			unseen += 1
+			for m in apart:
+				print(f'  !! pace: {i}: not compared: {m}')
+			continue
 		seen += 1
-		found = [(k, m) for k, m in misses(run, rec, pace['rules']) if k in ('work', 'owed')]
+		found = [(k, m) for k, m in every if k in ('work', 'owed')]
 		if rec.get('owed') and not found:
 			print(f"  {i}: no longer dearer than its record: make pace-work ONLY={i.partition(':')[0]} takes its `owed` out")
 		found = owed_said(found, i, rec)
 		for _, m in found:
 			print(f'  !! pace: {i}: {m}')
 		bad += bool(found)
-	print(f"check_pace: {seen} of {len(ids)} experiments' instructions held to {PACE}: " + (f'{bad} dearer' if bad else 'ok'))
-	return 1 if bad else 0
+	said = [f'{bad} dearer'] * bool(bad) + [f'{unseen} not compared'] * bool(unseen)
+	print(f"check_pace: {seen} of {len(ids)} experiments' instructions held to {PACE}: " + (', '.join(said) or 'ok'))
+	return 1 if bad or unseen else 0
 
 
 def write_work(tool, ids=None, why=None, jobs=6, runs=None, owed=None):
@@ -724,18 +754,35 @@ def self_test():
 		PACE = os.path.join(d, 'pace.json')
 		json.dump({'rules': rules, 'experiments': {'e': held}}, open(PACE, 'w'))
 		tool = os.path.join(d, 'tool')
-		open(tool, 'w').write('#!/bin/sh\necho \'%s\'\n' % json.dumps(good))
+		# (Stage 957) as verify, it writes --pace-out's file; as pace, it prints
+		open(tool, 'w').write('#!/bin/sh\nif [ "$1" = verify ]; then shift; while [ "$1" != --pace-out ]; do shift; done; '
+			'echo \'%s\' > "$2"; else echo \'%s\'; fi\n' % (json.dumps(good), json.dumps({**good, 'ended': 'waited 20000 s'})))
 		os.chmod(tool, 0o755)
 		from_file = os.path.join(d, 'run.json')
 		for run, want, what in [(good, 0, 'the file within its margins: passes, no pace run'),
 				({**good, 'all_steps': 1200}, 1, 'the file over its steps: fails'),
-				({**good, 'worst': 13.0}, 0, "the file's CPU alone short: `TOOL pace` once more, within: passes")]:
+				({**good, 'worst': 13.0}, 0, "the file's CPU alone short: its play once more (verify), within: passes")]:
 			json.dump(run, open(from_file, 'w'))
 			with contextlib.redirect_stdout(io.StringIO()) as said:
 				got = check(tool, 'e', given=from_file)
 			if got != want or (run is good and 'run once more' in said.getvalue()):
 				print(f'check_pace --self-test: {what}: {got}')
 				bad += 1
+		# (Stage 957) CHEM_PACE_CPU=off: the CPU short alone is a note, and nothing is played again
+		json.dump({**good, 'worst': 13.0}, open(from_file, 'w'))
+		was_cpu = os.environ.get('CHEM_PACE_CPU')
+		os.environ['CHEM_PACE_CPU'] = 'off'
+		try:
+			with contextlib.redirect_stdout(io.StringIO()) as said:
+				got = check(tool, 'e', given=from_file)
+		finally:
+			if was_cpu is None:
+				os.environ.pop('CHEM_PACE_CPU')
+			else:
+				os.environ['CHEM_PACE_CPU'] = was_cpu
+		if got != 0 or 'run once more' in said.getvalue() or 'a note' not in said.getvalue():
+			print(f'check_pace --self-test: CHEM_PACE_CPU=off, the CPU short: {got}, {said.getvalue()!r}')
+			bad += 1
 		with contextlib.redirect_stdout(io.StringIO()):
 			if check(tool, 'e', given=os.path.join(d, 'none.json')) != 1:
 				print('check_pace --self-test: --from a file not there passed')
@@ -796,6 +843,17 @@ def self_test():
 		after = json.load(open(PACE))['experiments']
 		if got != (0, 1, 1) or (after['e']['work_all'], after['f']['work_all']) != (800, 1000):
 			print(f'check_pace --self-test: held and written: {got}, {after}')
+			bad += 1
+		# (Stage 969) other points than the record's, with and without `owed`: named, not held, not "ok", and failing;
+		# an owed one not told it is no longer dearer
+		json.dump({'rules': r9, 'experiments': {'p': {**w, 'points': 'abc'}, 'q': {**w, 'points': 'abc', 'owed': {'why': 'since Stage 1', **w}}, 'e': dict(w)}}, open(PACE, 'w'))
+		moved = {**cheap, 'points': 'abd'}
+		with contextlib.redirect_stdout(io.StringIO()) as said:
+			got = hold('t', ['p', 'q', 'e'], runs=lambda t, i, j: {'p': moved, 'q': moved, 'e': cheap})
+		text = said.getvalue()
+		if got != 1 or text.count('not compared: played from other points') != 2 or 'no longer dearer' in text \
+				or not text.rstrip().endswith('1 of 3 experiments\' instructions held to ' + PACE + ': 2 not compared'):
+			print(f'check_pace --self-test: other points in a hold: {got}, {text!r}')
 			bad += 1
 	PACE = saved
 	# (Stage 820) the parts' points against the golden record's: alike, made again (670's alum), one part left, none
