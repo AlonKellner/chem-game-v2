@@ -1467,6 +1467,53 @@ def pace_held(files, run=None, mac=None, tool=None, mark=None):
     return True
 
 
+def queue_signed(b, tip, request):
+    """(Stage 1018; the inbox's answer to q734 and its rejection of 736) B's TIP, signed by the inbox's REQUEST, queued
+    by the sign-off itself with no worktree touched: the checks of a land that need none (the records' scope, the
+    conflicts the train would meet, its own gate), then the queue entry, carrying the sign-off. pace, carry and smooth
+    hold on main after the land (Stage 776). 0 where queued (or queued already, or landed), 1 where a check refused it:
+    the session's own land then."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import inbox
+    import records_scope
+    import train
+    n = stage_of(b)
+    why = inbox.not_signed(int(request), n, b)
+    if why:
+        print(f"land: queue-signed: {why}")
+        return 1
+    if git("merge-base", "--is-ancestor", tip, MAIN, check=False).returncode == 0:
+        print(f"land: queue-signed: {b} at {tip[:9]} is in main already")
+        return 0
+    with train.Queue() as q:
+        mine = [it for it in q.items if it["branch"] == b]
+        ahead = [it for it in q.items if it["branch"] != b]
+    if mine:
+        print(f"land: queue-signed: {b} is queued already (at {mine[0]['tip'][:9]}): left as it is")
+        return 0
+    refused = records_scope.check(tip=tip)
+    if refused:
+        print(f"land: queue-signed: {refused}")
+        return 1
+    with_main, found = queue_conflicts(tip, out("rev-parse", MAIN), ahead)
+    if with_main:
+        for line in conflicts_said(b, with_main, found):
+            print(line)
+        return 1
+    got = train.own_gate(tip)
+    if got[0] == "failed":
+        print(f"land: queue-signed: {train.own_gate_said(b, got)}: not queued (the session fixes it and lands)")
+        return 1
+    if git("remote", check=False).stdout.strip():  # (no force: where the session pushed past it, its own push stands)
+        git("push", "-q", "origin", f"{tip}:refs/heads/{b}", check=False)
+    trees, _ = worktrees()
+    place = train.enqueue(b, tip, trees.get(b, ROOT), None, None, behind=[x for x, _ in found],
+                          signoff={"request": int(request), "by": "inbox"})
+    print(f"land: queue-signed: {b} at {tip[:9]} queued by its sign-off (inbox request {request}), {place} in the "
+          "queue; the conductor " + ("starts" if train.start_conductor() else "runs already"))
+    return 0
+
+
 def land(args):
     os.environ["LAND_LANDING"] = "1"
     b = branch()
@@ -2307,6 +2354,8 @@ def status(args):
 
 
 def main(argv):
+    if argv[:1] == ["queue-signed"] and len(argv) == 4:  # (Stage 1018) BRANCH TIP REQUEST: by the inbox's sign-off
+        return queue_signed(*argv[1:])
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("command", choices=["check", "pre", "land", "status", "results", "refresh", "remake", "self-test"])
     p.add_argument("--no-push", action="store_true")

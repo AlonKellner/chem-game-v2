@@ -28,6 +28,24 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1030.2 (2026-12-23, Stage 996; a build takes the objects of the builds nearest to it, not the newest)
+
+- `docs/TDD_996_THE_NEAREST_BUILDS_OBJECTS.md`. Tooling only: no behaviour of the lab changes and no record moves.
+- A gate's build starts from the compiled objects of the builds whose files are most like its own; a train compiled 468 files again beside its own twin's.
+
+## 0.1030.1 (2026-12-23, Stage 1018; the inbox's sign-off queues the signed tip itself)
+
+- `docs/TDD_1018_SIGNED_IS_QUEUED.md`. Tooling only: no behaviour of the lab and no record moves.
+- A stage signed by the inbox (or the user through it) is queued at the tip asked, no session's worktree touched
+  (`land.py queue-signed`; the queue entry carries the sign-off); one still signed and not queued after 30 min is an
+  alarm to its owner. A branch's own alarms write to a scratch inbox, never the live one.
+
+## 0.1030.0 (2026-12-23, Stage 1030; a Godot run with no player plays no sound)
+
+- `docs/TDD_1030_HIDDEN_RUNS_SILENT.md`. Tooling only: no behaviour of the lab and no record moves.
+- Every run under `tools/slots.py gpu` starts Godot with `--audio-driver Dummy`, as its window is hidden: no sound on the
+  speakers (`GPU_AUDIO=1` or `GPU_WINDOW=1`: heard); `make run` keeps its sound.
+
 ## 0.1022.2 (2026-12-23, Stage 1015; a gate run an ask cites is checked)
 
 - `docs/TDD_1015_CITED_RUNS_CHECKED.md`. Tooling only: no behaviour of the lab and no record moves.
