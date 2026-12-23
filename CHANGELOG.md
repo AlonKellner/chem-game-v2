@@ -1,13 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 761; a remote run's build restores the generators' outputs)
-
-- `docs/TDD_761_REMOTE_GEN_CACHE.md`. Tooling only: no behaviour of the lab and no record moves.
-- `make remote-check ASAN=1` takes the generators' outputs the gate keeps (gen-cache) and keeps what it adds. The
-  glassware and flame generators run unsanitized in the sanitizers' tree, and every runner build takes the flame rungs'
-  store, which keeps 1500 rungs (300 held less than two of the solver's versions, and main's were pushed out): an ASan
-  remote build ran a generator under the sanitizers 85 minutes and was cancelled.
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -29,6 +21,14 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.861.8 (2026-12-22, Stage 761; a remote run's build restores the generators' outputs)
+
+- `docs/TDD_761_REMOTE_GEN_CACHE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make remote-check ASAN=1` takes the generators' outputs the gate keeps (gen-cache) and keeps what it adds. The
+  glassware and flame generators run unsanitized in the sanitizers' tree, and every runner build takes the flame rungs'
+  store, which keeps 1500 rungs (300 held less than two of the solver's versions, and main's were pushed out): an ASan
+  remote build ran a generator under the sanitizers 85 minutes and was cancelled.
 
 ## 0.861.7 (2026-12-22, Stage 782; the thermal camera's display without stripes)
 
