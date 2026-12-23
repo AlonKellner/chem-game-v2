@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 1064; a lane boards only branches still queued when its train is made)
+
+- `docs/TDD_1064_STILL_QUEUED.md`. Tooling only: no behaviour of the lab and no record moves.
+- A lane's train is made of the branches still queued at their tip just before it is made: stage-1063, landed alone,
+  no longer rides a tooling train 14 seconds after.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.

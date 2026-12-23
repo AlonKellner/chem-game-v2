@@ -4892,7 +4892,9 @@ def conduct(args=None, restart=None, poll_s=None, lane_of=None, hand=None):
                 else:
                     entries = entries[:1]
             entries = [e for e in entries if e["branch"] in claim(which, [e["branch"] for e in entries])]
+            entries = still_queued(entries, which)  # (Stage 1064) the queue as it is now, not as the round read it
             if not entries:
+                unclaim(which)
                 continue
             held = lane_taken(which, [e["branch"] for e in entries])
             if held is None:
@@ -4965,6 +4967,28 @@ def conductor_runs():
         return True
     finally:
         lock.close()
+
+
+# (Stage 1064; Flow, 2026-12-23 20:36: stage-1063 landed alone (the direct path) at 20:36:37, and the tooling lane,
+# boarding from the round's earlier read of the queue, made train 05300b806 of it at 20:36:51: a CI run for a stage on
+# main) a lane's boarding is checked against the queue as it is just before its train is made: a branch no longer
+# queued, or queued now at another tip, is left to the next round. LAND_STILL_QUEUED=0: as read, as before
+STILL_QUEUED = os.environ.get("LAND_STILL_QUEUED", "1")
+
+
+def still_queued(entries, which="", items=None):
+    """(Stage 1064) ENTRIES still in the queue at their tip now (ITEMS: the queue's, read now where None)."""
+    if STILL_QUEUED == "0" or not entries:
+        return entries
+    if items is None:
+        with Queue() as q:
+            items = list(q.items)
+    now = {it["branch"]: it.get("tip") for it in items}
+    kept = [e for e in entries if e["branch"] in now and now[e["branch"]] == e.get("tip")]
+    gone = [e["branch"] for e in entries if e not in kept]
+    if gone:
+        log(f"the {which or 'a'} lane: {', '.join(gone)} left the queue or moved while it boarded: left to the next round")
+    return kept
 
 
 def in_queue(b):
@@ -5631,6 +5655,7 @@ def self_tests():
     self_test_887()
     self_test_904()
     self_test_979()
+    self_test_1064()
     self_test_1060()
     self_test_1043()
     self_test_1057()
@@ -6957,6 +6982,16 @@ def self_test_1060():
     finally:
         UNDER_OF.clear()
         UNDER_OF.update(saved)
+
+
+def self_test_1064():
+    """(Stage 1064) A lane boards only branches still queued at their tip."""
+    import contextlib
+    import io
+    es = [{"branch": "stage-1063", "tip": "a"}, {"branch": "stage-9", "tip": "b"}, {"branch": "stage-8", "tip": "c"}]
+    with contextlib.redirect_stdout(io.StringIO()) as out:
+        got = still_queued(es, "tools", [{"branch": "stage-9", "tip": "b"}, {"branch": "stage-8", "tip": "c2"}])
+    assert [e["branch"] for e in got] == ["stage-9"] and "stage-1063, stage-8" in out.getvalue(), got
 
 
 def self_test_979():
