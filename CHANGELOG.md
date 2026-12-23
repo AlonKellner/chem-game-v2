@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 752; a metal unknown)
-
-- `docs/TDD_752_METAL_UNKNOWN.md`. A first-year experiment (T-Y1-2, R-Y1-2): a new experiment, no kernel or lab change.
-- **`metal_unknown`**: two metal lumps weighed and read in a measuring cylinder; each density too coarse to tell it
-  from iron, so a second property settles it: copper gives no gas in dilute acid, zinc takes iron out of iron(II)
-  sulfate.
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -28,6 +21,13 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.879.3 (2026-12-22, Stage 752; a metal unknown)
+
+- `docs/TDD_752_METAL_UNKNOWN.md`. A first-year experiment (T-Y1-2, R-Y1-2): a new experiment, no kernel or lab change.
+- **`metal_unknown`**: two metal lumps weighed and read in a measuring cylinder; each density too coarse to tell it
+  from iron, so a second property settles it: copper gives no gas in dilute acid, zinc takes iron out of iron(II)
+  sulfate.
 
 ## 0.879.2 (2026-12-21, Stage 679; the lab across the screen, its panels behind booknotes)
 
