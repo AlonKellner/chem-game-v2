@@ -1,0 +1,8 @@
+{
+	"format": "chem-evaluation-run/1",
+	"case": "potassium-chloride-into-water-0.111-molal",
+	"gap": {
+		"kind": "instrument",
+		"what": "an electrically calibrated, closed, insulated calorimeter of some 300 mL: the lab has no heater that heats a liquid (a resistor's heat goes to the room; GAME_SPEC §12's resistive element cell is not built) and no lidded insulated vessel of that size (the foam cup holds 237 mL). (Stage 844: its stand-in run, an open beaker with the paper's 1732 J/K, E +5.31, is in frozen.json's history; mended to the paper's apparatus when it lands)"
+	}
+}

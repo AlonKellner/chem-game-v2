@@ -1,6 +1,6 @@
 {
 	"format": "chem-boiling/1",
-	"note": "Boiling's bubbles (GAME_SPEC §11, Stage 45): what a vessel's heated floor does, derived each step from the heat its floor takes, its bulk's temperature and its liquid's depth; not state. Water's own properties by temperature are the core's (data/solutions.json's solvent, Stage 47). surface_tension: water's against its vapour, Lienhard's eq. 9.2a (IAPWS): b (mN/m) (1 - T/Tc)^mu (1 + b2 (1 - T/Tc)). surfaces: a floor's cavities (its largest, um: where a nucleus holds once the superheat's critical radius 2 sigma / (p_sat - p) is under it), the contact angle that sizes a departing bubble (Fritz, degrees) and Rohsenow's C_sf with its Prandtl exponent s. Sources: docs/DATA_SOURCES.md.",
+	"note": "Boiling's bubbles (GAME_SPEC §11, Stage 45): what a vessel's heated floor does, derived each step from the heat its floor takes, its bulk's temperature and its liquid's depth; not state. Water's own properties by temperature are the core's (data/solutions.json's solvent, Stage 47). surface_tension: water's against its vapour, Lienhard's eq. 9.2a (IAPWS): b (mN/m) (1 - T/Tc)^mu (1 + b2 (1 - T/Tc)). surfaces: a floor's cavities (its largest, um: where a nucleus holds once the superheat's critical radius 2 sigma / (p_sat - p) is under it), the contact angle that sizes a departing bubble (Fritz, degrees) and Rohsenow's C_sf with its Prandtl exponent s. Sources: docs/DATA_SOURCES.md. drift_flux (Stage 768): a boiling liquid's vapour's share of its volume a = j / (c0 j + v): Zuber and Findlay's distribution parameter c0 for a round tube, and the drift v the faster of a bubbly flow's bubbly (g sigma drho / rho_l^2)^(1/4) (Harmathy) and a slug's slug sqrt(g D) (Dumitrescu; Davies and Taylor).",
 	"surface_tension": {
 		"b_mn_m": 235.8,
 		"mu": 1.256,
@@ -14,5 +14,10 @@
 			"csf": 0.013,
 			"s": 1.0
 		}
+	},
+	"drift_flux": {
+		"c0": 1.2,
+		"bubbly": 1.53,
+		"slug": 0.35
 	}
 }
