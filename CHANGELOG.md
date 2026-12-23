@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 991; a pace alarm on main is over when main is back to the tip before it)
+
+- `docs/TDD_991_WON_BACK_WHOLE.md`. Tooling only: no behaviour of the lab and no record moves.
+- main's pace holds keep the experiments' figures of the tip before an alarm; once main holds again, the alarm stays
+  open ("fixed forward in part", told once) until each is within 3 % of that tip, not only under its record's margin
+  (768 cost 26.5 %, its fix won 5 % back, and the rest stayed unseen).
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
