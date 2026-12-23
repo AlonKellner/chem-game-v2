@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 919; a test keeps its map while its own text is unchanged)
+
+- `docs/TDD_919_A_TESTS_OWN_TEXT.md`. Tooling only: no behaviour of the lab and no record moves.
+- A test case changed no longer makes the gates run every other case of its file again at each change to the game.
+- Fixed: the map filed the lab's tests of six files under the core's file of the same name.
+
 ## Unreleased (2026-12-23, Stage 908; the alarms' self-test reads no real state)
 
 - `docs/TDD_908_ALARMS_ALONE.md`. Tooling only: no behaviour of the lab and no record moves.
