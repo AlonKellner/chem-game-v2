@@ -1047,7 +1047,8 @@ void pixel_main() {
 		return;
 	}
 	// (Stage 464) a history going on as it was: not one started again (its key cleared) nor shown again at a new exposure
-	bool going_on = s.key.x != -1.0 && exposure_buffer.reshow == 0u;
+	// (Stage 665: nor one an opaque thing has just uncovered, ENDED_KEY: what it shows is the thing's, so it waits for no turn)
+	bool going_on = s.key.x != -1.0 && s.key.x > ENDED_KEY && exposure_buffer.reshow == 0u;
 	// (Stage 495) One whose content changed while its kept record is its own for the shape it looks through (a liquid's
 	// colour, a bath's temperature at each step of the lab: its rays as they were) is coloured again on its tile's turn,
 	// the stride by how many there have been (the totals' fifth pair, and the count kept of them: the exposure's pass)

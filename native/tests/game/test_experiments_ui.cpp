@@ -142,7 +142,7 @@ TEST_CASE("experiments' list: one column, ten rows in sight, the wheel and a tra
 	REQUIRE(reach::locate(*p.ui, "experiments:bar", x, y));
 	CHECK(y > bar_y);
 	// to its end and no further: the last in sight, at its foot within the panel
-	wheel(p, 0.8f, 100);
+	wheel(p, 0.8f, static_cast<int>(all.size())); // (Stage 803) by the list's own length: a fixed 100 reached the end of 111 at most
 	std::set<std::string> last;
 	for (size_t k = all.size() - 10; k < all.size(); ++k) {
 		last.insert(all[k].id);

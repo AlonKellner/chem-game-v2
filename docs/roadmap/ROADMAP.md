@@ -44,7 +44,7 @@ knobs come after T-CORE-6 and T-CORE-8. Every other stage keeps this file's orde
 | T-Y1-3 | **The membrane:** osmosis, reverse osmosis, dialysis; sucrose as a neutral solute. **Open.** T-CORE-8 is done (Stages 266 to 268), and T-CORE-6's solve is in the step (Stage 160) | M | T-CORE-8 (a kind of link); T-CORE-6 for water's potential | R-Y1-2 |
 | T-Y1-4 | Graham's law: HCl gas, diffusion along a tube, a Knudsen conductance. **Open** (no HCl gas in the tables; T-CORE-8 is done) | M | T-CORE-8 (a kind of link) | R-Y1-1 (31) |
 | T-Y1-5 | Scattering by fine particles: the vanishing cross (41), a cloud by expansion. **Open.** Stages 457 and 490 draw a haze and a powder by their grains' scattering; left: the sulfur and its reaction, a turbidity reading, the cloud | M (renderer) | the renderer session | R-Y1-1 (41), R-Y1-2 |
-| T-Y1-6 | Chemistry data: the groups (Br₂, Cl₂, the alkaline earths), KClO₃ with MnO₂. **Open** (no Br₂, Cl₂, KClO₃ or MnO₂ in the tables) | S–M | — | R-Y1-2 |
+| T-Y1-6 | Chemistry data: the groups (Br₂, Cl₂, the alkaline earths), KClO₃ with MnO₂. **Partly done: Stage 828 (the alkaline earths' tube tests, `docs/TDD_828_ALKALINE_EARTHS.md`, on main's data); open: Br₂, Cl₂, KClO₃ (Chem)** (no Br₂, Cl₂, KClO₃ or MnO₂ in the tables) | S–M | — | R-Y1-2 |
 | T-Y1-7 | A Co(III) complex: synthesis, isomers, spectrum, aquation. **Open**; its isomers can be told apart since Stage 470 | M | T-ORG-1 (its isomers) | R-Y1-2, R-Y2-INORG |
 | T-Y1-8 | Vanadium's oxidation states; ion exchange. **Open** (no vanadium in the tables) | M | T-CORE-5 and T-CORE-6 for the resin (a surface's sites as a phase) | R-Y1-2 |
 | T-Y1-9 | Alum's and the ammine salt's analyses (51). Stage 138 (`docs/TDD_138_ALUM_AMMINE_ANALYSES.md`). **Done: Stage 138.** | S | — | R-Y1-1 |
@@ -493,10 +493,10 @@ sees starts with a question to the inbox carrying pictures or mock-ups; each des
 | — | "More": compounds, vessels and instruments, by T-Y1 (Year1) and T-PACK (Pack) | | | R-MORE-1 |
 | T-HEAD-1 | **A headless build of the engine as a command-line product** for anyone (the user, 2026-12-21): no host and no pictures; a command line made for an outside user, with saves, files and configuration; on the engine-free core, the C API and the library under `chem_tool`, which stays the makers' tool. Owner Dev (inbox q190: A, a separate binary, `chemsim` for now, macOS and Linux first, Windows later). Its surface: Stage 710 (`docs/TDD_710_CHEMSIM_COMMANDS.md`, approved q195). **Done (the surface); built by T-HEAD-2..6.** | L | — | R-HEAD-1 |
 | T-HEAD-2 | **The `chemsim` binary**: `version`, `help`, `species`, `reactions`, `check`, `run` on JSON sessions (`--out`, `--format`, `--digest`, `--json`); exit codes (710 §2); tests that run the binary. Dev, Stage 711 (`docs/TDD_711_CHEMSIM_BINARY.md`). **Done.** | M | T-HEAD-1 | R-HEAD-1 |
-| T-HEAD-3 | **The text commands** (710 §5) for scripts and `do`; `step`, `read`, `show`, `export`, `diff`; `run --from SAVE`, `--until`. Dev. | M | T-HEAD-2 | R-HEAD-1 |
-| T-HEAD-4 | **`chemsim shell`**: history, completion, undo by save. Dev. | M | T-HEAD-3 | R-HEAD-1 |
-| T-HEAD-5 | **Lab folders** (`init`, `runs`, `new`, templates), `config` and its order of settings, `completion`, `data check`. Dev. | M | T-HEAD-3 | R-HEAD-1 |
-| T-HEAD-6 | **The manual** (`help` and a man page from one source), the CI build on macOS arm64 and Linux x64, a tarball each (publishing asked of the user first); Windows later. Dev. | M | T-HEAD-5 | R-HEAD-1 |
+| T-HEAD-3 | **The text commands** (710 §5) for scripts and `do`; `step`, `read`, `show`, `export`, `diff`; `run --from SAVE`, `--until`. Dev, Stage 717 (`docs/TDD_717_CHEMSIM_WORDS.md`; words: q202 A). **Done.** | M | T-HEAD-2 | R-HEAD-1 |
+| T-HEAD-4 | **`chemsim shell`**: history, completion, undo by save. Dev, Stage 718 (`docs/TDD_718_CHEMSIM_SHELL.md`; line editing q207 A). **Done.** | M | T-HEAD-3 | R-HEAD-1 |
+| T-HEAD-5 | **Lab folders** (`init`, `runs`, `new`, templates), `config` and its order of settings, `completion`, `data check`. Dev, Stage 734 (`docs/TDD_734_CHEMSIM_FOLDERS.md`). **Done.** | M | T-HEAD-3 | R-HEAD-1 |
+| T-HEAD-6 | **The manual** (`help` and a man page from one source), the CI build on macOS arm64 and Linux x64, a tarball each (publishing asked of the user first); Windows later. Dev, Stage 739 (`docs/TDD_739_CHEMSIM_MANUAL.md`: the Linux tarball on CI by hand, the Mac's by `make chemsim-dist`, the user's Stage 263 rule). **Done** but publishing (the user's to ask). | M | T-HEAD-5 | R-HEAD-1 |
 
 ## 3. Dependencies that set the order
 
