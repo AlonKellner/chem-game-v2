@@ -651,8 +651,8 @@ auto Ui::Impl::turn_knob(float x, float y) -> void {
 	if (!burner_card(valve_drag, c) || c.burner != valve_drag) {
 		return;
 	}
-	const double to = knob_share(collar_drag ? c.air_x : c.gas_x, c.knob_y, x, y);
-	act({ { "do", collar_drag ? "collar" : "valve" }, { "burner", id(valve_drag) }, { "to", to } });
+	const double share = knob_share(collar_drag ? c.air_x : c.gas_x, c.knob_y, x, y);
+	act({ { "do", collar_drag ? "collar" : "valve" }, { "burner", id(valve_drag) }, { "to", share } });
 }
 
 auto Ui::Impl::onto_screen(const DrawList &painted) -> const DrawList & {
