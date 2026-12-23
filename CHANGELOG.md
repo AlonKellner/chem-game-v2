@@ -9,8 +9,10 @@
 - **No top bar**: the goals' pill and the clock's pill float over the room; the clock's pill opens **a menu** of the
   bar's other controls. The booknotes are narrow upright tabs; Supplies, Storage and the menu dark floating cards.
 - **Supplies in four columns of light tiles**, a reagent a tube in its contents' own colour as the optics give it.
-- **What is chosen is told on a card beside it** (its first reading large, its level a gauge), a gas burner's gas and
-  air as two knobs; the details' panel in full behind its booknote and in the debug view.
+- **What is chosen, or under the pointer, is told on a card beside it** (its first reading large, what it holds whole,
+  its level the pour's bar), a gas burner's gas and air as **two knobs turned by the pointer round their centres**; the
+  pointer on a layer, in the vessel or on the card's bar, tells that layer's own species (inbox request 587, the user:
+  controls first); the details' panel in full behind its booknote and in the debug view.
 - **The bench's front down to the screen's foot.** The draw list's Rect has rounded corners and a shadow, its Text bold
   and upright styles (the same ABI: `width` and `count`, unused for them before).
 
