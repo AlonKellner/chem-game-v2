@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 843; Graham's law: gases effuse through a pinhole)
+
+- `docs/TDD_843_EFFUSION.md`. A new first-year experiment, `effusion` (experiment 31's effusion part): air, carbon
+  dioxide, hydrogen, helium and an unknown gas, each pushed out of a syringe through a pinhole by the same weight;
+  their times held against Graham's square roots, and the unknown's molar mass. No behaviour of the lab changes.
+
 ## Unreleased (2026-12-22, Stage 780; each gas flows at its own viscosity, effusion through a pinhole)
 
 - `docs/TDD_780_EFFUSION.md`. A gas crossing a conduit flows at its own viscosity (the NIST WebBook's for 13 gases,

@@ -8277,6 +8277,12 @@ stand on.
     0.25 mL; the burette 0.05; the pipette 0.02), an unknown salt solution's density by the pipette (1.136 against the
     density meter's 1.137 g/mL) and which glass to trust for 10 mL. A pour menu's typed amount is the source's own
     guess: the glass's reading is what measures.
+  - `effusion`, *Graham's law* (Stage 843; experiment 31, `docs/TDD_843_EFFUSION.md`): five gas syringes, each with
+    a pinhole and 1000 g on its plunger: air, carbon dioxide, hydrogen, helium and an unknown gas. Each plunger is
+    logged, the caps come off, and the time from 80 to 30 mL is read. Its report: hydrogen's, carbon dioxide's and
+    helium's times over air's against √(M / 28.96), the unknown's molar mass and which gas it is. Graham's law holds
+    only roughly at this hole (friction, by viscosity): hydrogen's ratio 8 % over, helium's 20 %, carbon dioxide's 4 %
+    under, the unknown's molar mass 5 % under.
   - Stage 101's, the room's pressure (`docs/TDD_101_PRESSURE_AROUND.md`):
     - `mountain` ("Boiling up a mountain"): a laboratory about 3 km up, its room at 70 kPa: a beaker of water at full
       flame boils at 90 °C and stays there. Its report: the boiling temperature, and where the same water boils by

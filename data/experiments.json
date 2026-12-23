@@ -437,6 +437,13 @@
 			"tutorial": "tutorials/galvanic_cell.json"
 		},
 		{
+			"id": "effusion",
+			"title": "Graham's law",
+			"summary": "Air, carbon dioxide, hydrogen, helium and an unknown gas, each pushed out of a syringe through a pinhole by the same weight. Time each, hold the ratios against the square roots of the molar masses, and name the unknown. A guess first.",
+			"bench": "benches/effusion.json",
+			"tutorial": "tutorials/effusion.json"
+		},
+		{
 			"id": "glassware",
 			"title": "How accurate is glassware?",
 			"summary": "The same 10 mL of water measured by a beaker's graduation, a measuring cylinder, a burette and a volumetric pipette, each weighed on the analytical balance: a volume is a mass over water's density at the room's temperature, and each glass's error against its class. Then an unknown liquid's density by the pipette, and on the density meter.",
