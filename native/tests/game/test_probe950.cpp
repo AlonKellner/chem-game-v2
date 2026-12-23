@@ -2,6 +2,8 @@
 #include "lab/lab.hpp"
 #include "lab/signals.hpp"
 #include "lab/verify.hpp"
+#include "lab/tutorial.hpp"
+#include "lab/ui.hpp"
 
 #include <doctest/doctest.h>
 
@@ -28,6 +30,11 @@ TEST_CASE("probe950 freezing_point (Stage 950)") {
 		}
 		seen = lab.step();
 		const double t = static_cast<double>(lab.ticks()) / lab::TICKS_PER_SECOND;
+		static int was_step = -1;
+		if (p.ui->tutorial() != nullptr && p.ui->tutorial()->view().step != was_step) {
+			was_step = p.ui->tutorial()->view().step;
+			std::printf("P950 tutorial step %d at %.4f\n", was_step + 1, t);
+		}
 		if (!((t > 77.5 && t < 80.0) || (t > 550.0 && t < 552.0))) {
 			return;
 		}
