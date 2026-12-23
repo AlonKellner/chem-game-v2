@@ -89,7 +89,7 @@ def stop(event):
 	        f"on it now; if you wait on nothing, make status WAITING= to clear it. This is said once.")
 
 
-LONG = re.compile(r"(?:^|[\s;&|(])(?:make\s+(?:-\S+\s+)*(?:land|ask-wait|remote-wait|pre-land)\b|\S*remote\.py\s+wait\b|gh\s+run\s+watch\b)")
+LONG = re.compile(r"(?:^|[\s;&|(])(?:make\s+(?:-\S+\s+)*(?:land|ask-wait|remote-wait|pre-land)(?![\w-])|\S*remote\.py\s+wait\b|gh\s+run\s+watch\b)")
 
 
 def sleeps(cmd):
@@ -168,7 +168,7 @@ def self_test():
 		       "cd w && make -s land", "gh run watch 123",
 		       "(timeout 9 make -s land > l 2>&1; echo $? >> l) >/dev/null 2>&1 & sleep 10; tail l",  # (Stage 747: & wakes nobody)
 		       "nohup make land > l &", "make ask-wait ID=3 > a.log 2>&1 &"]
-		good = ["sleep 100; tail f", "for k in 1 2 3; do x; sleep 40; done", "make gate", "make landmarks",
+		good = ["sleep 100; tail f", "for k in 1 2 3; do x; sleep 40; done", "make gate", "make landmarks", "make land-status", "make -s land-status",
 		        "make play-ready > p.log 2>&1 &", "make ask SUMMARY='x'", "echo 'make land' > notes", "git status"]
 		for c in bad:
 			assert pretool({"tool_input": {"command": c}}), c
