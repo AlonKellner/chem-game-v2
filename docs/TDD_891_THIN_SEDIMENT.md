@@ -52,8 +52,9 @@ Tests it moved (the inbox's questions 569 and 574, on the user's behalf):
 | `test_a11y_colour.cpp` :196, D29's self-test | the reader aimed aside on fizz | on redox_titration (its permanganate) | fizz's flask is pale once its floor beside the malachite's cone is drawn bare, as pale as what is beside it: aimed aside reads alike (q569 A's half) |
 | `data/plays/keyboard_colour.json` | the malachite tipped in, then listened | the balloon put on by the keyboard and let go, as the tutorial's step 2 asks, then listened | the tutorial stands its clock until the balloon is on: the lab never ran, the malachite never dissolved, and the flask's "blue" was the zero-depth layer of malachite over its whole floor (Watch measured it on main). With the clock free the copper dissolves and the flask is not white: :296 holds as it was (q574) |
 
-Left: `test_a11y_colour.cpp` :295 ("said as it is now") fails once the clock runs: what was last said stays the colour
-of the move while the flask settles. Main's, not this stage's (Watch, 2026-12-23): Screen's Stage 922 mends it.
+| `test_a11y_colour.cpp` :294, "said as it is now" | the last colour said during the play | listened on after it, at most 12 s (Stage 922's MOVING_EVERY_S, SETTLED_S and a second), until the reader has settled and said what it reads; the check as it was | the clock runs now: the reader settles first on the clear acid, then on the copper's colour; Stage 922 (merged: its colour told as it settles, a panel never read) tells it again a little after the play's end |
+
+Stage 922 (Screen's, signed, inbox request 589) is merged here: this stage lands after it.
 
 ## 4. The walk
 
@@ -70,7 +71,8 @@ bath rows: mended by the index rule (§2), walked after it.
 | 891.2 | fizz 2 walked: its flask row gone | done |
 | 891.3 | the freezing rows traced to salt's missing index; the index rule | done |
 | 891.4 | the tests it moved, as the inbox answered (q569, q574) | done |
-| 891.5 | :295 with Stage 922 merged; ask; land | waits on Stage 922 |
+| 891.5 | :294 with Stage 922 merged, listened on | done |
+| 891.6 | the three walked on the final commit; ask; land | |
 
 ## Open
 

@@ -287,13 +287,24 @@ TEST_CASE("a11y colour: the fizz experiment by the keyboard alone at a person's 
 	CHECK(play.over());
 	CHECK_MESSAGE(play.missed().empty(), "not reached: " << play.missed());
 	CHECK_MESSAGE(play.refused().empty(), play.refused());
+	// (Stage 891) its clock runs once the balloon is on, the copper dissolving: listened on, at most a part's telling while
+	// it moves and its settling again (Stage 922's MOVING_EVERY_S 10 s, SETTLED_S 1 s, and a second), until the reader
+	// has settled and said what it reads
+	const auto told_now = [&]() { const lab::Ui::ColourRead r = p.ui->colour_read(); return r.settled && heard.find("colour: " + lab::colour_words(r.named)) != std::string::npos; };
+	for (int i = 0; i < 12 * 60 && !told_now(); ++i) {
+		p.ui->frame(1.0 / 60.0);
+		(void)p.ui->optics();
+		const std::string said = p.ui->take_spoken();
+		if (said.find("colour: ") != std::string::npos) {
+			heard = said;
+		}
+	}
 	const lab::Ui::ColourRead got = p.ui->colour_read();
 	REQUIRE(got.settled);
 	CHECK(got.item == "flask");
 	MESSAGE(heard);
 	CHECK(heard.find("colour: " + lab::colour_words(got.named)) != std::string::npos); // (said as it is now)
 	CHECK(got.named.name != "white"); // (the copper's colour, no longer the water's)
-
 }
 
 TEST_CASE("a11y colour: the fizz experiment by the keyboard with its clock running: what is said of the flask's colour is what its reader reads, and its colour is told as it settles while its temperature and pH still move (D29) (Stage 922)") {
