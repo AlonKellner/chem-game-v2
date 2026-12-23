@@ -151,6 +151,10 @@ int main(void) {
 		fprintf(stderr, "the screen did not open: %s\n", cg_last_error());
 		return 1;
 	}
+	if (cg_ui_failure(ui)[0] != '\0' || cg_ui_failure(NULL)[0] != '\0') {
+		fprintf(stderr, "a lab that runs names a failure: %s\n", cg_ui_failure(ui)); /* (Stage 822) */
+		return 1;
+	}
 	{
 		/* Stage 290: opened fitted to the cup; its "whole" pressed, as a hand does: the screen this test reads, at 1x */
 		float wx = 0.0f, wy = 0.0f;
@@ -334,7 +338,8 @@ int main(void) {
 	float x = 0, y = 0, x1 = 0, y1 = 0;
 	const char *drags[][2] = { { "drawer:timer", "square:0,0" }, { "drawer:alarm", "square:3,0" } };
 	for (int i = 0; i < 2; ++i) {
-		if (!cg_ui_locate(ui, drags[i][0], &x, &y) || !cg_ui_locate(ui, drags[i][1], &x1, &y1)) {
+		/* (Stage 679) the drawer's box in Supplies, shut behind its booknote: revealed as a hand reaches it */
+		if (!cg_ui_reveal(ui, drags[i][0], &x, &y) || !cg_ui_locate(ui, drags[i][1], &x1, &y1)) {
 			fprintf(stderr, "not on the screen: %s or %s\n", drags[i][0], drags[i][1]);
 			return 1;
 		}
