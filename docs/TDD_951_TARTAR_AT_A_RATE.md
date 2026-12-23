@@ -7,8 +7,8 @@ once, with no crystal in it. A real one stays clear.
 |---|---|---|
 | 1 | Sources read, the law fitted to Gerbaud's own table | done |
 | 2 | The row, its entries, the simplifications named | done |
-| 3 | Tests | see §4 |
-| 4 | Records | see §4 |
+| 3 | Tests | done |
+| 4 | Records | done |
 
 ## 1. What it is
 
@@ -45,3 +45,8 @@ once, with no crystal in it. A real one stays clear.
 
 Stage 827's solubility checks hold with their limits as they were; the test finds where the ions are at the constant, since the fast
 balances alone no longer crystallise it.
+
+**Records**: every digest moves, by the table's layout (a reaction made by the reader goes, a listed one comes). No reading of the 101
+experiments moves beyond its instrument's resolution, and no experiment holds cream of tartar. 195 values in `boyle`, `henry`, `siphon` and
+`syringes` moved within it (the most by 3 % of it): not this stage's. `boyle` played on main alone and on Stage 827 alone gives
+these same values; main's kept readings of it were old, and main has made them again since.
