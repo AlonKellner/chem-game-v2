@@ -329,9 +329,11 @@ TEST_CASE("shock: a lump of copper heated on a full flame in a dry beaker: its g
 	ok(*l, R"({"do": "heat", "burner": "burner", "vessel": "hot"})");
 	ok(*l, R"({"do": "valve", "burner": "burner", "to": 0.3})");
 	std::string why;
-	REQUIRE(l->advance(60 * 30, why));
+	// (Stage 946: its flame on its walls too, its floor stands at some 160 C after 30 s, where the lump's heat in the water
+	// poured onto it, its contact's, leaves it at the edge of cracking: a minute, its floor clear of it)
+	REQUIRE(l->advance(60 * 60, why));
 	const lab::ItemView heated = item(*l, "hot");
-	MESSAGE("after 30 s on the burner, its floor " << heated.wall_c[0] << " C; strain " << heated.strain << ", the most " << heated.cracked);
+	MESSAGE("after 60 s on the burner, its floor " << heated.wall_c[0] << " C; strain " << heated.strain << ", the most " << heated.cracked);
 	REQUIRE(!heated.cracked);
 	ok(*l, R"({"do": "unheat", "burner": "burner"})");
 	pour_and_wait(*l, 2.0);
