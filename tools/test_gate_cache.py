@@ -97,6 +97,11 @@ check("the cover holds every line", set().union(*(items[n] for n in chosen)) == 
 check("the cover: what passed already ran is not run again", impact.cover_select(pool, items, cost, done={7}) == ["a", "b", "c"])
 check("the cover: none of the dearest whose every line another chosen runs",
       impact.cover_select(["d", "a", "c"], items, {"d": 1.0, "a": 1.0, "c": 1.5}.get) == ["d", "a"])
+mixed = ["lab_tests.a.1", "verify_golden.ksp", "chem_tests.b.2", "chem_tool_replay", "lab_tests.new.1"]
+in_map = dict.fromkeys(mixed[:4])
+check("the cover: a branch's gate chooses among the test cases alone, records and scripts all run (Stage 889)",
+      gate_cache.cover_pool(mixed, in_map, "native/build-core") == ["lab_tests.a.1", "chem_tests.b.2"])
+check("the cover: the sanitizers choose among all the map holds", gate_cache.cover_pool(mixed, in_map, "/x/native/build-asan") == mixed[:4])
 check("the cover: nothing to run, nothing chosen", impact.cover_select([], items, cost) == [])
 check("the cover: every line done, nothing chosen", impact.cover_select(pool, items, cost, done=set(range(10))) == [])
 check("the cover's items as stored", impact.decode_items(impact.encode_items({5, 2**32 - 1, 0, 77})) == {0, 5, 77, 2**32 - 1})
@@ -309,10 +314,19 @@ with tempfile.TemporaryDirectory() as home:
                "odd": {"not": "keys"}}, open(other, "w"))
     check("union: two new passes", gate_cache.union([other, os.path.join(home, "missing.json")]) == 2)
     cache = gate_cache.load()
-    check("union: an entry's keys theirs then ours", cache.get("merge|ctest:build-core:a") == ["k-a2", "k-a"])
+    check("union: an entry's keys ours and theirs", cache.get("merge|ctest:build-core:a") == ["k-a", "k-a2"])
     check("union: an entry new to us taken", cache.get("merge|ctest:build-core:e") == ["k-e"])
     check("union: our passes kept where theirs has none", "k-c" in gate_cache.keys_of(cache, "merge|ctest:build-core:c"))
     check("union: the same again adds nothing", gate_cache.union([other]) == 0)
+    # (Stage 846) full states joined together: the newest passes of each are left, not the last one's alone
+    fulls = []
+    for n in range(16):
+        fulls.append(os.path.join(home, f"full{n}.json"))
+        json.dump({"ctest:build-core:f": [f"s{n}-{k}" for k in range(gate_cache.KEEP)]}, open(fulls[-1], "w"))
+    gate_cache.union(fulls)
+    left = gate_cache.keys_of(gate_cache.load(), "ctest:build-core:f")
+    check("union: of sixteen full states each one's two newest left", all(f"s{n}-{k}" in left for n in range(16) for k in range(2)))
+    check("union: no more kept than said", len(left) <= gate_cache.UNION_KEEP)
     gate_cache.CACHE, gate_cache.COSTS, gate_cache.LEVEL = saved
 
 # (Stage 191) a shard refuses a kit that is not its plan's: another binary, another environment, another level
@@ -356,6 +370,18 @@ cost = {"a.1": 30.0, "b.1": 200.0, "c.1": 60.0, "d.1": 900.0}.get
 chosen, over, took = gate_cache.reached_chosen([("b.1", "k"), ("a.1", "k"), ("d.1", "k"), ("c.1", "k")], cost, 300.0)
 check("reached: the cheapest first within the budget", (chosen, over, took) == (["a.1", "c.1", "b.1"], ["d.1"], 290.0))
 check("reached: none within a budget of nothing", gate_cache.reached_chosen([("a.1", "k")], cost, 0.0)[0] == [])
+
+# (Stage 815) a train's Gate-Must line: what it names, and the fixtures that needs, are left out by no limit
+L815 = lambda n, **p: {"name": n, "properties": [{"name": k, "value": v} for k, v in p.items()]}
+listing815 = {"tests": [L815("verify_golden.alum.0"), L815("verify_golden.alum.person", FIXTURES_REQUIRED=["alum_play"]),
+                        L815("play_alum", FIXTURES_SETUP=["alum_play"], FIXTURES_REQUIRED=["deep"]), L815("deepest", FIXTURES_SETUP=["deep"]),
+                        L815("pace_alum.1"), L815("verify_golden.alumina"), L815("lab_tests.ghost.1")]}
+line815 = "Merge Stage 9: x\n\nGate-Level: commit\nGate-Must: ^(verify_golden\\.|pace_)(alum|solubility)(\\.|$)\n"
+check("must: the entries named and what they need", gate_cache.must_names(listing815, gate_cache.must_of(line815))
+      == {"verify_golden.alum.0", "verify_golden.alum.person", "play_alum", "deepest", "pace_alum.1"})
+check("must: no line, nothing", gate_cache.must_of("Merge Stage 9\n\nsee Gate-Must: x") is None and gate_cache.must_names(listing815, None) == set())
+for bad in ("Gate-Must: a;b", "Gate-Must:", "Gate-Must: (a", "Gate-Must: a\nGate-Must: b"):
+    check(f"must: {bad!r} leaves nothing out", len(gate_cache.must_names(listing815, gate_cache.must_of(bad))) == 7)
 check("reached: an entry that sets up or needs a fixture is not run alone",
       gate_cache.reached_key("f.1", {}, {"FIXTURES_SETUP": ["demo"]}, ["/x"], "/b", None, {}, [], {}, True) is None
       and gate_cache.reached_key("f.2", {}, {"FIXTURES_REQUIRED": ["demo"]}, ["/x"], "/b", None, {}, [], {}, True) is None)

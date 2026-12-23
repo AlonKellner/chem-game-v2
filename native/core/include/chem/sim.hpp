@@ -172,6 +172,14 @@ double gas_extent(const SpeciesTable &table, const CellState &cell, const Kineti
 // (as a layer is split)
 bool slugs_alike(const SpeciesTable &table, const CellState &a, double kelvin_a, const CellState &b, double kelvin_b);
 bool slugs_unlike(const SpeciesTable &table, const CellState &a, double kelvin_a, const CellState &b, double kelvin_b);
+// (Stage 697, GAME_SPEC §6 Blending) The time a stirred column takes to blend to Grenville's homogeneity (FlowLaw::
+// blend_homogeneity), s: n theta Po^(1/3) (D/T)^2 = K (FlowLaw::blend) with the power P = Po rho n^3 D^5, so theta = K T^2
+// (rho / (P D))^(1/3), T the column's width, D the stirrer's length (none: T), rho its liquid's density. Infinite where
+// nothing stirs it.
+double blend_seconds(double watts, double stirrer_m, double width_m, double density);
+// and the share of the way to one that two layers go in `seconds` (the rest falling as a logarithmic law: Fort and Jirout's
+// eq. 6), 1 - (1 - homogeneity)^(seconds / theta)
+double blend_share(double seconds, double theta);
 // (Stage 127) whether two layers' liquids meet at a boundary (GAME_SPEC §6, Layers of liquids that do not mix: taken
 // together they would stand as more than one liquid), as the column holds them apart
 bool liquids_apart(const SpeciesTable &table, const CellState &a, const CellState &b);
@@ -678,6 +686,7 @@ private:
 	void drain_liquids();
 	void held_up(CellId layer, std::span<const SpeciesAmount> amounts, double m3); // (Stage 569) a shut vessel's liquid leaving: what its fall does against the vessel's pressure
 	void exchange_gases();
+	void settle_layers(); // (Stage 753) each gas's layer as the step ends: what came over it, what went, its mixing
 	template <typename Rate>
 	std::vector<double> burned_in(const Edge &e, const CellState &a, const CellState &b, double na, double nb, const Rate &rate_of) const; // (Stage 507) // (Stage 50) each gas down its mole fraction along an edge that exchanges it
 	// (Stage 425, GAME_SPEC §11 "Deposits") each gas of a reaction that deposits on walls, down its fraction's difference
@@ -875,6 +884,7 @@ private:
 	std::vector<Slid> slid_; // and its interfaces' moves (Stage 95)
 	std::vector<Fell> fell_; // and what fell through a lighter slug in a wide bore (Stage 98)
 	std::vector<Weighed> weighed_; // and each column's weight (Stage 426)
+	std::vector<Blended> blended_; // and each stirred column's blending (Stage 697)
 	mutable uint64_t closure_misses_ = 0, closure_nested_ = 0, closure_loaded_ = 0;
 	uint64_t closure_halved_ = 0;
 	// (Stage 132) the halvings a step's closure may take (closure.cpp, close_group), and the count as the step began

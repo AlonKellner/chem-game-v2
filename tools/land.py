@@ -821,6 +821,24 @@ def records_run(argv, cwd):
     return r.returncode, (r.stdout + r.stderr).strip()
 
 
+# (Stage 873, docs/TDD_873_PACE_BEYOND_MAIN.md; the inbox's A on q495) main's tip's pace parts for a scratch
+# (check_pace.py --parts-figures' JSON, a path): its parts made beside them, a part over its record's where main's is
+# as dear is main's own (`main's own:` lines, kept here for the train to tell), a part worse than main's the merge's
+PARTS_BESIDE = {}  # scratch -> path
+PARTS_MAIN_OWN = {}  # scratch -> [lines]
+
+
+def parts_argv(scratch, tool, ids):
+    beside = PARTS_BESIDE.get(scratch)
+    return [sys.executable, "-I", "tools/check_pace.py", "--make-parts", tool, *ids] + (["--beside", beside] if beside else [])
+
+
+def parts_said(scratch, said):
+    own = [l.split("main's own: ", 1)[1] for l in (said or "").splitlines() if "main's own: " in l]
+    if own:
+        PARTS_MAIN_OWN.setdefault(scratch, []).extend(own)
+
+
 def points_checked(scratch, doubt, run=None, hold=None, build=True, who=None):
     """(Stage 310; Stage 367 its own, for the train's tip) The parted experiments DOUBT checked by their parts on
     SCRATCH's build (made first: BUILD); where one does not hold, its golden record and points made again (held to the
@@ -844,9 +862,10 @@ def points_checked(scratch, doubt, run=None, hold=None, build=True, who=None):
                                lambda: run([tool, "verify", *stale, "--record", "bench/verify", "--approved"], scratch), who):
         return stale, [f"{', '.join(stale)}: the golden record moved beyond its readings' resolution on the merged "
                        f"build: {said[-300:]}"]
-    code, said = run([sys.executable, "-I", "tools/check_pace.py", "--make-parts", tool, *stale], scratch)
+    code, said = run(parts_argv(scratch, tool, stale), scratch)  # (Stage 873)
     if code != 0:
         return stale, [f"{', '.join(stale)}: pace's parts not made: {said[-300:]}"]
+    parts_said(scratch, said)
     return stale, []
 
 
@@ -1028,9 +1047,10 @@ def records_remade(scratch, branch, ids, run=None, commit=True, sides=(), build=
             return ids, [f"{', '.join(paced)}: the pace floor not made: {said[-300:]}"]
         split = [i for i in paced if json_in(scratch, "bench/verify/parts.json").get(i, 1) > 1]
         if split:
-            code, said = run([sys.executable, "-I", "tools/check_pace.py", "--make-parts", tool, *split], scratch)
+            code, said = run(parts_argv(scratch, tool, split), scratch)  # (Stage 873)
             if code != 0:
                 return ids, [f"{', '.join(split)}: pace's parts not made: {said[-300:]}"]
+            parts_said(scratch, said)
     shares_pending(scratch, ids, f"its record made again on the merged build ({branch})")
     if commit:
         git("add", *[f for f in ("bench/verify", "data/pace.json", "data/times.json")
@@ -1158,7 +1178,66 @@ def settled_changelog(changelog, n):
     between entries. What is still wrong, the lint says."""
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python3 -I leaves the script's own directory out
     import merge_changelog
-    return merge_changelog.settle(changelog, own=n)
+    changelog, done = merge_changelog.settle(changelog, own=n)
+    changelog, dropped = released_copies_dropped(changelog, n)
+    return changelog, done + dropped
+
+
+ENTRY_HEAD = re.compile(r"^## (Unreleased|\d+\.\d+\.\d+) \((.*)\)\s*$")
+
+
+def released_copies_dropped(changelog, n):
+    """(Stage 798, docs/TDD_798_RELEASED_COPIES.md) CHANGELOG.md with every Unreleased entry of a stage this changelog has
+    released already dropped (not Stage N's, not a part of a stage landed in parts): an older copy a branch carried of a
+    stage it was made on (693 carried 12 of 675's commits; in their train 675 was versioned, then 693's merge brought
+    675's older entry back: the lint refused it, and 7 branches left the train at 19:14 on 12-22). (text, [said])."""
+    lines = changelog.split("\n")
+    starts = [i for i, line in enumerate(lines) if line.startswith("## ")]
+    stage_of_head = lambda h: (re.search(r"Stage (\d+)", h) or [None, None])[1]
+    released = set()
+    for i in starts:
+        m = ENTRY_HEAD.match(lines[i])
+        if m and m.group(1) != "Unreleased" and stage_of_head(m.group(2)):
+            released.add(stage_of_head(m.group(2)))
+    drop, said = [], []
+    for k, i in enumerate(starts):
+        m = ENTRY_HEAD.match(lines[i])
+        if not m or m.group(1) != "Unreleased" or re.search(r"\bpart\b", m.group(2)):
+            continue
+        st = stage_of_head(m.group(2))
+        if st and st != str(n) and st in released:
+            end = starts[k + 1] if k + 1 < len(starts) else len(lines)
+            drop.append((i, end))
+            said.append(f"an Unreleased copy of Stage {st}, released above, dropped (a branch carried it)")
+    for i, end in reversed(drop):
+        del lines[i:end]
+    return "\n".join(lines), said
+
+
+def below_unreleased(changelog, version):
+    """(Stage 805, docs/TDD_805_VERSIONED_BELOW_UNRELEASED.md) CHANGELOG.md with VERSION's entry put below every
+    Unreleased entry (the newest version, above every other): another stage's Unreleased entry left in it (a stage
+    that rode a train unnamed, 12-22 19:13: 675 and 693) stays first, as the lint wants. Before, every stage versioned
+    after it was refused ("an Unreleased entry below a released one"): 717 at 20:00, 761 at 20:11."""
+    lines = changelog.split("\n")
+    starts = [i for i, line in enumerate(lines) if line.startswith("## ")]
+    mine = next((k for k, i in enumerate(starts) if lines[i].startswith(f"## {version} (")), None)
+    if mine is None:
+        return changelog
+    after = [k for k in range(mine + 1, len(starts)) if lines[starts[k]].startswith("## Unreleased ")]
+    if not after:
+        return changelog
+    last = after[-1]
+    a, b = starts[mine], starts[mine + 1]
+    block = lines[a:b]
+    end = starts[last + 1] if last + 1 < len(starts) else len(lines)
+    rest = lines[:a] + lines[b:end]
+    tail = lines[end:]
+    if rest and rest[-1] != "":
+        rest.append("")
+    if block and block[-1] != "" and tail:
+        block.append("")
+    return "\n".join(rest + block + tail)
 
 
 def versioned_texts(changelog, spec, n):
@@ -1171,6 +1250,7 @@ def versioned_texts(changelog, spec, n):
         return changelog, spec, None
     version = next_version(spec, n)
     changelog = changelog[:heading.start()] + f"## {version} ({heading.group(1)})" + changelog[heading.end():]
+    changelog = below_unreleased(changelog, version)
     spec = re.sub(r"^Version \d+\.\d+\.\d+", f"Version {version}", spec, count=1, flags=re.M)
     return changelog, spec, version
 
@@ -1203,16 +1283,19 @@ def versioning_errors(changelog, spec, n):
 def signed_off(n, b, subjects):
     """Why the branch B's commits (SUBJECTS, a line each) hold no sign-off of Stage N (None: they do): the user's, or
     (Stage 600) the inbox's on the user's behalf, its request signed for that stage and branch (tools/inbox.py)."""
-    if re.search(rf"^Stage {n}: signed off by the user", subjects, re.M):
-        return None
     ids = re.findall(rf"^Stage {n}: signed off by the inbox, on the user's behalf \(.*?inbox request (\d+)\)", subjects, re.M)
+    # (Stage 864) the user's names its request too: their verdict is recorded on it, and is looked up as the inbox's is
+    ids += re.findall(rf"^Stage {n}: signed off by the user\b.*?inbox request (\d+)", subjects, re.M)
+    if not ids and re.search(rf"^Stage {n}: signed off by the user", subjects, re.M):
+        return ("the user's sign-off names no inbox request: the inbox records the user's verdict on the stage's request (make "
+                "inbox-user ID=R VERDICT=signed), then make ask-wait ID=R COMMIT=1 makes the commit that names it")
     if not ids:
         return (f"no sign-off on the branch (a commit 'Stage {n}: signed off by the user ...', or the inbox's: make ask, "
                 "make ask-wait): no stage is complete without its sign-off")
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import inbox
     whys = [inbox.not_signed(int(r), n, b) for r in ids]
-    return None if None in whys else f"the inbox's sign-off is not the inbox's: {'; '.join(whys)}"
+    return None if None in whys else f"the sign-off is not in the inbox's records: {'; '.join(whys)}"
 
 
 PACE_MOVERS = ("native/core/", "native/game/", "native/tables/", "native/datagen/", "native/hosts/headless/",
@@ -1347,6 +1430,7 @@ def land(args):
         tip = out("rev-parse", "HEAD")
         # (Stage 357) a conflict the train would meet, said now, not a train later: with main, or with a branch queued
         # ahead (LAND_CONFLICTS=0: queued all the same)
+        behind = []
         if os.environ.get("LAND_CONFLICTS", "1") != "0":
             with train.Queue() as q:
                 ahead = [it for it in q.items if it["branch"] != b]
@@ -1354,7 +1438,15 @@ def land(args):
             if with_main or found:
                 for line in conflicts_said(b, with_main, found):
                     print(line)
+            if with_main:  # (Stage 859: said in its state too, for land-status and make errors)
+                save_state(b, {**load_state(b), "train": "conflict", "train_at": int(time.time()),
+                               "train_files": sorted(with_main), "train_hint": "refused at make land: conflicts with "
+                               "main; merge main in by hand, then make land again"})
                 return 1
+            behind = [x for x, _ in found]  # (Stage 859) queued held behind them, not refused
+            if behind:
+                print(f"land: {b} queued held behind {', '.join(behind)}: it boards once they have left the queue, "
+                      "merged with main then (the drivers may settle it; if not, it leaves with 'conflict')")
         if git("remote", check=False).stdout.strip():
             git("push", "-q", "origin", b, check=False)
             import flame_fields  # (Stage 505) its train's builds take the flame fields' rungs from the store
@@ -1390,7 +1482,7 @@ def land(args):
         pr = os.environ.get("LAND_PRIORITY", "").strip()  # (Stage 371) make land PRIORITY=n: the user's say
         lane = os.environ.get("LAND_LANE_OF", "").strip()  # (Stage 375) make land LANE=game: kept off the tooling lane
         place = train.enqueue(b, tip, trees.get(b, ROOT), int(pr) if re.fullmatch(r"-?\d+", pr) else None,
-                              lane if lane in train.LANES else None, red=red)
+                              lane if lane in train.LANES else None, red=red, behind=behind)
         print(f"land: {b} at {tip[:9]} queued, {place} in the queue (tools/train.py queue); the conductor "
               + ("starts" if train.start_conductor() else "runs already") + f" (its log: {cache_dir()}/train.log)")
         if os.environ.get("LAND_WAIT", "1") == "0":
@@ -1717,7 +1809,12 @@ def self_test_600():
                 inbox.save({"id": rid, "stage": stage, "branch": branch, "status": status, "history": []})
             by_inbox = "Stage 593: signed off by the inbox, on the user's behalf (2026-12-19; inbox request 1)"
             assert signed_off(593, "stage-593", "Stage 593: x\n" + by_inbox + "\n") is None
-            assert signed_off(593, "stage-593", "Stage 593: signed off by the user (2026-12-19)\n") is None
+            # (Stage 864) the user's: its request named, and signed
+            assert "names no inbox request" in signed_off(593, "stage-593", "Stage 593: signed off by the user (2026-12-19)\n")
+            for by_user in ("by the user (2026-12-22; inbox request 1)", "by the user, through the inbox (d; inbox request 1: 'yes')",
+                            "by the user (d; inbox request 1, with a follow-up); its rows taken"):
+                assert signed_off(593, "stage-593", f"Stage 593: signed off {by_user}\n") is None, by_user
+            assert "rejected" in signed_off(594, "stage-594", "Stage 594: signed off by the user (d; inbox request 2, with a follow-up)")
             assert "no sign-off" in signed_off(593, "stage-593", "Stage 593: x\n")
             assert "not Stage 595's" in signed_off(595, "stage-595", by_inbox.replace("593", "595"))  # another's request
             assert "rejected" in signed_off(594, "stage-594", by_inbox.replace("593", "594").replace("request 1", "request 2"))
@@ -1727,6 +1824,26 @@ def self_test_600():
                 os.environ.pop("CHEM_INBOX", None)
             else:
                 os.environ["CHEM_INBOX"] = kept
+
+
+def self_test_805():
+    """(Stage 805) The stage versioned goes below another's Unreleased entry left in the changelog."""
+    text = ("# h\n\n## Unreleased (d, Stage 761; x)\n\n- x\n\n## Unreleased (d, Stage 693; y)\n\n- y\n\n"
+            "## 0.9.0 (d, Stage 9; z)\n\n- z\n")
+    spec = "# s\n\nVersion 0.9.0\n"
+    assert versioning_errors(text, spec, 761) == [], versioning_errors(text, spec, 761)
+    got, _, version = versioned_texts(text, spec, 761)
+    assert got.index("Stage 693") < got.index(f"## {version} (d, Stage 761") < got.index("## 0.9.0"), got
+    assert "\n\n\n" not in got and got.endswith("- z\n"), repr(got)
+
+
+def self_test_798():
+    """(Stage 798) An Unreleased copy of a stage released above is dropped; the stage's own, and a part, stay."""
+    text = ("# h\n\n## Unreleased (d, Stage 693; x)\n\n- a\n\n## 0.9.1 (d, Stage 675; y)\n\n- new\n\n"
+            "## Unreleased (d, Stage 675; y)\n\n- old\n\n## Unreleased (d, Stage 675; y, part 2)\n\n- p\n\n## 0.9.0 (d, Stage 9; z)\n")
+    got, said = released_copies_dropped(text, 693)
+    assert "- old" not in got and "- new" in got and "- p" in got and "- a" in got and len(said) == 1, (got, said)
+    assert released_copies_dropped(text, 675)[0] == text, "Stage N's own entry is never dropped"
 
 
 def self_test_676():
@@ -1783,6 +1900,8 @@ def self_test(args):
     ci.no_github()  # (Stage 626) a self-test asks GitHub nothing, nor the machine's shared reader
     import tempfile  # (Stage 597) never the user's own list of approvals
     os.environ["CHEM_APPROVALS"] = tempfile.mkdtemp(prefix="approvals.")
+    self_test_798()
+    self_test_805()
     os.environ["LAND_PACE"] = os.environ["LAND_CARRY"] = "1"  # (Stage 776: main's by default; held here when asked)
     self_test_708()
     self_test_503()
@@ -1840,7 +1959,10 @@ def self_test(args):
     joined = first.replace("- a\n\n## 0.303.0", "- a\n## 0.303.0")
     assert settled_changelog(joined, 318) == (first, ["a blank line put between entries"])
     edited = dup.replace("## Unreleased (2026-12-08, Stage 299; t)\n\n- a\n", "## Unreleased (2026-12-08, Stage 299; t)\n\n- a, edited\n")
-    assert settled_changelog(edited, 297)[1] == [] and versioning_errors(edited, "Version 0.303.2\n", 297)
+    # (Stage 798) an edited copy too: the released entry is the stage's, a carried older one is dropped (a train never
+    # fails on its own changelog; before, the lint refused it and the branch left the train)
+    assert settled_changelog(edited, 297)[1] == ["an Unreleased copy of Stage 299, released above, dropped (a branch carried it)"]
+    assert versioning_errors(edited, "Version 0.303.2\n", 297) == []
     # (Stage 121) what a sign-off may change and still find its gate's pass
     assert SIGN_OFF_ONLY.match("CHANGELOG.md") and SIGN_OFF_ONLY.match("docs/TDD_121_UI_SPLIT.md")
     assert not SIGN_OFF_ONLY.match("docs/DATA_SOURCES.md") and not SIGN_OFF_ONLY.match("native/game/src/ui.cpp")

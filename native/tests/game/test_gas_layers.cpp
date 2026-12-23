@@ -67,3 +67,29 @@ TEST_CASE("a gas's layer: a heavy gas in a beaker leaves its mouth slower than t
 		}
 	}
 }
+
+TEST_CASE("a gas's layer: a lab saved with a layer lying, loaded, goes on as the one not saved, digest for digest (Stage 753)") {
+	// (what lies as the layer, its age and what was seen are its state; its gases, heights and mixing were set by the lab
+	// only where they moved past what it reads, so as held, not as made again: a load that dropped either drifted)
+	auto lab = bench(R"("carbon_dioxide": {"mol": 0.008})", "");
+	std::string why;
+	REQUIRE_MESSAGE(lab->advance(120, why), why);
+	REQUIRE_MESSAGE(lab->command(R"({"do": "hold", "item": "jar", "over": "catch"})", why), why);
+	REQUIRE_MESSAGE(lab->command(R"({"do": "pour", "from": "jar", "rate": 1.0})", why), why);
+	REQUIRE_MESSAGE(lab->advance(120, why), why);
+	const std::string saved = lab->save();
+	CHECK(saved.find("\"gas_layer\"") != std::string::npos); // (a layer lies: the case is the one meant)
+	auto loaded = lab::Lab::load(saved, why);
+	REQUIRE_MESSAGE(loaded != nullptr, why);
+	CHECK(loaded->save() == saved);
+	CHECK(loaded->digest() == lab->digest());
+	for (const char *command : { R"({"do": "unpour", "item": "jar"})", "" }) {
+		for (lab::Lab *l : { lab.get(), loaded.get() }) {
+			if (*command != '\0') {
+				REQUIRE_MESSAGE(l->command(command, why), why);
+			}
+			REQUIRE_MESSAGE(l->advance(300, why), why);
+		}
+		CHECK(loaded->digest() == lab->digest());
+	}
+}
