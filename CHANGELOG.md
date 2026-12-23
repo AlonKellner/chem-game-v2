@@ -22,6 +22,12 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1035.0 (2026-12-23, Stage 1035; a branch taken out is not landed by the train still carrying it)
+
+- `docs/TDD_1035_TAKEN_OUT_IS_NOT_LANDED.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch taken out of the queue while its train rides (make land-out) is never landed by it: the train ends before its
+  push, the rest made a train again; a train whose every branch was taken out stops waiting and its run is cancelled.
+
 ## 0.1030.2 (2026-12-23, Stage 996; a build takes the objects of the builds nearest to it, not the newest)
 
 - `docs/TDD_996_THE_NEAREST_BUILDS_OBJECTS.md`. Tooling only: no behaviour of the lab changes and no record moves.
