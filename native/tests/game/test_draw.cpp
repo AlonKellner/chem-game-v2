@@ -4,6 +4,7 @@
 #include "lab/lab.hpp"
 #include "lab/tables.hpp"
 #include "lab/ui.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
@@ -214,10 +215,10 @@ TEST_CASE("draw: by hand at a person's pace, an empty pipette carried over a lay
 		REQUIRE_MESSAGE(ui != nullptr, why);
 		ui->whole_view();
 		float px = 0, py = 0, foot_y = 0, fx = 0, bx = 0, by = 0, top_y = 0;
-		REQUIRE(ui->locate("item:pipette", px, py));
-		REQUIRE(ui->locate("item:pipette@0.5,1", fx, foot_y)); // (its tip, under where it is held)
-		REQUIRE(ui->locate("item:beaker@0.5,0.97", bx, by)); // (just over the beaker's floor)
-		REQUIRE(ui->locate("item:beaker@0.5,0.55", fx, top_y)); // (in its upper liquid)
+		REQUIRE(reach::locate(*ui, "item:pipette", px, py));
+		REQUIRE(reach::locate(*ui, "item:pipette@0.5,1", fx, foot_y)); // (its tip, under where it is held)
+		REQUIRE(reach::locate(*ui, "item:beaker@0.5,0.97", bx, by)); // (just over the beaker's floor)
+		REQUIRE(reach::locate(*ui, "item:beaker@0.5,0.55", fx, top_y)); // (in its upper liquid)
 		const float tip_below = foot_y - py, to_y = (low ? by : top_y) - tip_below;
 		ui->pointer(px, py, false);
 		ui->pointer(px, py, true);

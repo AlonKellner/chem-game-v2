@@ -3,6 +3,7 @@
 #include "chem/world.hpp"
 #include "lab/lab.hpp"
 #include "lab/ui.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
@@ -94,7 +95,7 @@ TEST_CASE("the S key on one stoppered tube, then on another while the first's sh
 	}
 	const auto press = [&](const std::string &what, int mods) {
 		float x = 0, y = 0;
-		REQUIRE_MESSAGE(ui->locate(what, x, y), what);
+		REQUIRE_MESSAGE(reach::locate(*ui, what, x, y), what);
 		ui->pointer(x, y, false, mods);
 		ui->pointer(x, y, true, mods);
 		ui->pointer(x, y, false, mods);

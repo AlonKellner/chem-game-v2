@@ -9,6 +9,7 @@
 #include "lab/surface.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/ui.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 
@@ -332,8 +333,8 @@ TEST_CASE("puddles: a beaker standing a square over the floor and filled past it
 	MESSAGE("a's foot at " << a.foot() << " px, the plate's top at " << plate.y);
 	CHECK(plate.y - a.foot() > 20.0f); // (its footprint's bottom a square over the floor)
 	float x = 0, y = 0, tx = 0, ty = 0;
-	REQUIRE(ui->locate("item:water", x, y));
-	REQUIRE(ui->locate("item:a", tx, ty));
+	REQUIRE(reach::locate(*ui, "item:water", x, y));
+	REQUIRE(reach::locate(*ui, "item:a", tx, ty));
 	ui->pointer(x, y, true);
 	ui->pointer(x, y, false);
 	for (int k = 1; k <= 20; ++k) {
@@ -509,7 +510,7 @@ TEST_CASE("puddles: at a person's pace, the clock at 600 times, a drying acetone
 	ui->whole_view();
 	ui->frame(1.0 / 60.0);
 	float x = 0.0f, y = 0.0f;
-	REQUIRE(ui->locate("speed:600", x, y)); // pressed, as a person does
+	REQUIRE(reach::locate(*ui, "speed:600", x, y)); // pressed, as a person does
 	ui->pointer(x, y, true);
 	ui->pointer(x, y, false);
 	float was = box(ui->optics(), "floor~0").w, first = was, most_step = 0.0f, last = was;
