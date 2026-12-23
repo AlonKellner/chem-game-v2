@@ -19,6 +19,14 @@ final commit, against main's records):
 | alum | 19 (Dry on the suction) | bath | by 7.9, 6 tiles |
 | freezing_ideal | 2 (Stir it) | salt, the ideal lab and the real lab | by 15.1, 11 tiles each |
 | heating_curve | 4 (Stir the cup) | cup | by 16, 12 tiles |
+| quota | 13 (The crystals onto the paper), 14 (Drained) | funnel | by 51.5, 3 tiles; by 48.8, 2 tiles |
+| quota | 6 (Until the green is gone) | beaker | by 53.5, 2 tiles (worse than its record on main) |
+| alum | 14 (Until it has run through) | crucible | by 19, 3 tiles |
+| yield | 12 (Until it has drained) | funnel | by 27, 4 tiles |
+
+(quota, alum, freezing_point, freezing_ideal and yield walked on GitHub's runners on the merge with main and on main
+itself, 2026-12-23: freezing_point 12, 13 and 14, freezing_ideal 8, 9 and 10, yield 6, quota 13's beaker, alum 4, 5, 16
+and 18 stand on main's walk alike, main's own.)
 
 ## 2. The law
 
@@ -83,7 +91,8 @@ hydrogen_volume), on the stage's commits; then those it reaches on the merge wit
 | 720.4 | the tip family walked, the rows it mends; a heap a tip's only where another vessel has it too (pairing) | done |
 | 720.5 | a reaction's gas as its heap arrives; an emptied vessel's going heap as it lay (heating_curve 4) | done |
 | 720.6 | the floor rows traced to the opaque sediment (q419 A: a renderer stage next) | done |
-| 720.7 | sign-off | |
+| 720.7 | merged with main; the five walked on the runners against main | done |
+| 720.8 | sign-off | |
 
 ## Open
 
