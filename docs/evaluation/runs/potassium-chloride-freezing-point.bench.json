@@ -1,0 +1,11 @@
+{
+	"format": "chem-bench/2",
+	"note": "The evaluation's validation case potassium-chloride-freezing-point (docs/evaluation/cases.json): Adams's potassium chloride solutions, 0.11679 and 0.05818 mol per 1000 g of water, each stirred with ice, beside a like cup of pure water and ice, all in a room at 0 C. The vacuum-jacketed vessel is a foam cup (the lab has no vacuum jacket), the interferometer's strength the amount of salt put in; 100 g of water, 30 g of ice a cup.",
+	"grid": [56, 30],
+	"room": { "celsius": 0.0, "air_mol": 1000, "humidity_pct": 100 },
+	"items": [
+		{ "id": "water", "kind": "vessel", "glassware": "foam_cup", "volume_ml": 237, "wall": "polystyrene_foam", "wall_g": 2.6, "loss": 0.12, "celsius": 0, "at": [14, 22], "label": "pure water and ice", "contents": { "ice": { "g": 30, "particles": 2000 }, "water": { "g": 100 } } },
+		{ "id": "strong", "kind": "vessel", "glassware": "foam_cup", "volume_ml": 237, "wall": "polystyrene_foam", "wall_g": 2.6, "loss": 0.12, "celsius": 0, "at": [22, 22], "label": "0.11679 mol/kg potassium chloride and ice", "contents": { "ice": { "g": 30, "particles": 2000 }, "water": { "g": 100 }, "potassium_chloride_aq": { "mol": 0.011679 } } },
+		{ "id": "weak", "kind": "vessel", "glassware": "foam_cup", "volume_ml": 237, "wall": "polystyrene_foam", "wall_g": 2.6, "loss": 0.12, "celsius": 0, "at": [30, 22], "label": "0.05818 mol/kg potassium chloride and ice", "contents": { "ice": { "g": 30, "particles": 2000 }, "water": { "g": 100 }, "potassium_chloride_aq": { "mol": 0.005818 } } }
+	]
+}

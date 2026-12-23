@@ -85,9 +85,17 @@ void ChemLab::_notification(int what) {
 	} else if (what == NOTIFICATION_WM_CLOSE_REQUEST) {
 		quit_after_ = true;
 		close_asked();
-	} else if (what == NOTIFICATION_EXIT_TREE && holds_quit_ && get_tree() != nullptr) {
-		get_tree()->set_auto_accept_quit(true);
-		holds_quit_ = false;
+	} else if (what == NOTIFICATION_EXIT_TREE) {
+		// (Stage 797) the sound ended and let go before the player is freed: its playback is not held past it
+		if (sound_player_ != nullptr) {
+			sound_player_->stop();
+			sound_player_ = nullptr;
+		}
+		sound_playback_.unref();
+		if (holds_quit_ && get_tree() != nullptr) {
+			get_tree()->set_auto_accept_quit(true);
+			holds_quit_ = false;
+		}
 	}
 }
 
@@ -804,8 +812,13 @@ void ChemLab::_ready() {
 		sound_player_ = memnew(godot::AudioStreamPlayer);
 		sound_player_->set_stream(generator);
 		add_child(sound_player_);
-		sound_player_->play();
-		sound_playback_ = sound_player_->get_stream_playback();
+		// (Stage 797) headless, nobody hears it: made, not played (the suite, playing, hung at Godot's exit in one run in
+		// six on CI's runners; LAB_SOUND=1: played all the same)
+		godot::DisplayServer *display = godot::DisplayServer::get_singleton();
+		if (godot::OS::get_singleton()->get_environment("LAB_SOUND") == "1" || (display != nullptr && display->get_name() != "headless")) {
+			sound_player_->play();
+			sound_playback_ = sound_player_->get_stream_playback();
+		}
 	}
 	overlay_->connect("draw", godot::Callable(this, "_paint_over"));
 	set_process(true);
@@ -932,6 +945,7 @@ void ChemLab::_process(double delta) {
 			keep_progress();
 			keep_pictures();
 			keep_export();
+			log_failure(); // (Stage 822)
 			keep_exports();
 			keep_authored(); // (Stage 220)
 			keep_packs(); // (Stage 245)
@@ -1180,6 +1194,19 @@ void ChemLab::pointer(double x, double y, bool down, int mods) {
 	if (ui_ != nullptr) {
 		down_ = down;
 		cg_ui_pointer(ui_, static_cast<float>(x), static_cast<float>(y), (down ? CG_POINTER_DOWN : 0) | mods);
+	}
+}
+
+// (Stage 822) what stopped the lab on an invariant, in Godot's log (user://logs/) once: its id, step, tick, cell, vessel
+// and the readout's message, as the game gives them (cg_ui_failure)
+void ChemLab::log_failure() {
+	const char *f = cg_ui_failure(ui_);
+	if (f == nullptr || failure_logged_ == f) {
+		return;
+	}
+	failure_logged_ = f;
+	if (f[0] != '\0') {
+		godot::UtilityFunctions::push_error("ChemLab: the lab stopped on an invariant: ", godot::String::utf8(f));
 	}
 }
 
@@ -1484,6 +1511,7 @@ void ChemLab::frame(double seconds) {
 		cg_ui_frame(ui_, seconds);
 		cg_ui_set_threaded(ui_, threaded_ ? 1 : 0, thread_most());
 		keep_export();
+		log_failure(); // (Stage 822)
 		keep_exports();
 		keep_authored(); // (Stage 220)
 		keep_journal(); // (Stage 186)

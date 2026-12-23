@@ -4,6 +4,7 @@
 // box around a vessel (a line one pixel wide on a whole coordinate split into two rows of half its darkness was one).
 #include "lab/optics_scene.hpp"
 #include "lab/ui.hpp"
+#include "reach.hpp"
 #include <doctest/doctest.h>
 #include <chrono>
 #include <cstdio>
@@ -77,7 +78,7 @@ TEST_CASE("wall pixels: the renderer's picture is the whole room; around a vesse
 	ui->frame(0.0);
 	const lab::OpticsScene &scene = ui->optics();
 	float cx = 0, cy = 0;
-	REQUIRE(ui->locate("item:flask", cx, cy));
+	REQUIRE(reach::locate(*ui, "item:flask", cx, cy));
 	const int x0 = static_cast<int>(cx) - 70, y0 = static_cast<int>(cy) - 95, w = 140, h = 190;
 	lab::OpticsFrames frames(x0, y0, w, h), before(x0, y0, w, h);
 	for (int k = 0; k < 3; ++k) {
@@ -120,7 +121,7 @@ TEST_CASE("wall pixels: signal parts side by side are each seen whole, a sensing
 	// each part's face, across all of it: its left and right thirds, its top and its foot
 	for (const char *part : { "monitor1", "monitor2", "timer1", "alarm1", "monitor3" }) {
 		float x = 0, y = 0;
-		REQUIRE(ui->locate(std::string("item:") + part, x, y));
+		REQUIRE(reach::locate(*ui, std::string("item:") + part, x, y));
 		for (const float dx : { -5.0f, 0.0f, 5.0f }) { // (Stage 134: a part fills its square, 20 px at the bench's scale)
 			for (const float dy : { -5.0f, 5.0f }) {
 				CAPTURE(part);
@@ -152,9 +153,9 @@ TEST_CASE("wall pixels: through a held vessel every part behind it is seen: two 
 	}
 	ui->frame(0.0);
 	float tx = 0, ty = 0, ax = 0, ay = 0, bx = 0, by = 0;
-	REQUIRE(ui->locate("item:timer1", tx, ty));
-	REQUIRE(ui->locate("item:alarm1", ax, ay));
-	REQUIRE(ui->locate("item:flask", bx, by));
+	REQUIRE(reach::locate(*ui, "item:timer1", tx, ty));
+	REQUIRE(reach::locate(*ui, "item:alarm1", ax, ay));
+	REQUIRE(reach::locate(*ui, "item:flask", bx, by));
 	// the flask carried over the three, as a hand does
 	ui->pointer(bx, by, true);
 	for (int k = 1; k <= 10; ++k) {
@@ -167,7 +168,7 @@ TEST_CASE("wall pixels: through a held vessel every part behind it is seen: two 
 	MESSAGE("compose, carried over six parts: " << std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count() << " ms");
 	for (const char *part : { "timer1", "monitor1", "alarm1", "notice1", "writer1", "controller1" }) {
 		float x = 0, y = 0;
-		REQUIRE(ui->locate(std::string("item:") + part, x, y));
+		REQUIRE(reach::locate(*ui, std::string("item:") + part, x, y));
 		double rgb[3];
 		lab::optics_truth(scene, static_cast<int>(x) - 3, static_cast<int>(y) - 2, rgb); // its face, clear of its lamp, its ports and a timer's strip (Stage 134: a 20 px square)
 		CAPTURE(std::string(part));
@@ -200,7 +201,7 @@ TEST_CASE("wall pixels: a suspension stirred up in a conical flask is in the fla
 	// the flask's body: its rectangle, and its liquid's surface
 	int flask = -1;
 	float cx = 0, cy = 0;
-	REQUIRE(ui->locate("item:flask", cx, cy));
+	REQUIRE(reach::locate(*ui, "item:flask", cx, cy));
 	for (int b = 0; b < static_cast<int>(scene.table[0]); ++b) {
 		const float *r = &scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::RECT) * 4];
 		if (scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::FORM) * 4] == 0.0f && cx > r[0] && cx < r[0] + r[2] && cy > r[1] && cy < r[1] + r[3]) {

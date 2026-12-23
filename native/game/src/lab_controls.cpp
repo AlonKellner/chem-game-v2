@@ -498,9 +498,7 @@ auto Lab::Impl::signals_step(std::string &why) -> bool {
 		failing = check_G1(controls, [this](const std::string &item_id, const std::string &control) { return control_now(item_id, control); });
 	}
 	if (!failing.empty()) {
-		broken = true;
-		why = refuse("invariant_failed", "an invariant failed: {value}", { { "value", failing[0] } });
-		return false;
+		return stop(why, failing[0], "", false);
 	}
 	return true;
 }
