@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 932; an entry said to be main's by hand counts as main's known failure)
+
+- `docs/TDD_932_KNOWN_BY_HAND.md`. Tooling only: no behaviour of the lab and no record moves.
+- `train.py known ENTRY MAIN_SHA WHO WHY`: one entry seen failing on main counts as main's known failure (Stage 337)
+  before main's verification runs it; dropped by itself once main's own run passes it.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
