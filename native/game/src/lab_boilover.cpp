@@ -74,6 +74,21 @@ auto Lab::Impl::swell_liquids() -> void {
 			x.swell = 0.0;
 			continue;
 		}
+		// (Stage 867, its cost: at 100x a step is a quarter of a lab-second or more, so the quarter above saves nothing) cool
+		// and not swollen, all it can do is warn, and only with heat coming in: that heat read first, as the warning reads
+		// it (its floor's, then its walls'), and its floor (floor_now, its liquid's activity) read only then
+		if (!hot && !(x.swell > 0.0)) {
+			x.swell = 0.0;
+			const double in_w = known && meta->rigid && !meta->sealed && !meta->frozen && !x.burst && x.place == Place::Bench && !x.inverted && x.pours_into < 0 ? heat_in(x) : 0.0;
+			if (in_w > 0.0 && world().snapshot_cell(x.cell).amount[static_cast<size_t>(builtin::water.index)] > 0) {
+				const Fill fill = this->fill(x);
+				const double liquid_cm3 = fill.defined ? fill.condensed * 1e6 : 0.0;
+				if (liquid_cm3 > 0.0) {
+					warn_boil_over(x, *g, liquid_cm3, in_w);
+				}
+			}
+			continue;
+		}
 		if (known && meta->rigid && !meta->sealed && !meta->frozen && !x.burst && floor_now(x, kelvin, f)) {
 			const Fill fill = this->fill(x);
 			const double liquid_cm3 = fill.defined ? fill.condensed * 1e6 : 0.0;
@@ -123,26 +138,7 @@ auto Lab::Impl::swell_liquids() -> void {
 			} else if (!x.boil_warned && liquid_cm3 > 0.0 && quarter) {
 				// before it boils: what the heat its glass passes into it now would boil off once it boils, and the most it
 				// could hold so heated that would not swell past its brim
-				const StepFlows &flows = sim->flows();
-				const std::span<const Edge> edges = world().edges();
-				double in_w = f.heat_w;
-				for (const Item::Contact &c : x.contacts) {
-					const size_t slot = static_cast<size_t>(c.edge.index) * PROCESSES + static_cast<size_t>(Process::Heat);
-					if (c.ring != 0 && c.edge.index >= 0 && slot < flows.energy.size()) {
-						const Edge &e = edges[static_cast<size_t>(c.edge.index)];
-						in_w += (e.b == c.cell ? 1.0 : -1.0) * static_cast<double>(flows.energy[slot]) * JOULE_PER_QUANTUM / sim->flows_seconds();
-					}
-				}
-				const double vapour_cm3_s = std::max(in_w, 0.0) * bubbles::steam_per_joule(100.0, &table()) * 1e6;
-				if (swell_walk(*g, liquid_cm3, vapour_cm3_s, liquid_cm3, 100.0).over_cm3 > 0.0) {
-					double lo = 0.0, hi = liquid_cm3;
-					for (int k = 0; k < 24; ++k) {
-						const double mid = 0.5 * (lo + hi);
-						(swell_walk(*g, mid, vapour_cm3_s, mid, 100.0).over_cm3 > 0.0 ? hi : lo) = mid;
-					}
-					x.boil_warned = true;
-					note(Notice::Warning, x.id, "heated this hard, the " + x.id + text_of(" boils over once it boils: it holds %.0f mL, and boils over past %.0f mL", liquid_cm3, lo));
-				}
+				warn_boil_over(x, *g, liquid_cm3, walls_heat_in(x, f.heat_w));
 			}
 			if (!(f.heat_w > 0.0) && !b.boiling) {
 				x.boil_warned = false;
@@ -150,6 +146,37 @@ auto Lab::Impl::swell_liquids() -> void {
 		}
 		x.swell = swell;
 	}
+}
+
+auto Lab::Impl::warn_boil_over(Item &x, const glass::Vessel &g, double liquid_cm3, double in_w) -> void {
+	const double vapour_cm3_s = std::max(in_w, 0.0) * bubbles::steam_per_joule(100.0, &table()) * 1e6;
+	if (swell_walk(g, liquid_cm3, vapour_cm3_s, liquid_cm3, 100.0).over_cm3 > 0.0) {
+		double lo = 0.0, hi = liquid_cm3;
+		for (int k = 0; k < 24; ++k) {
+			const double mid = 0.5 * (lo + hi);
+			(swell_walk(g, mid, vapour_cm3_s, mid, 100.0).over_cm3 > 0.0 ? hi : lo) = mid;
+		}
+		x.boil_warned = true;
+		note(Notice::Warning, x.id, "heated this hard, the " + x.id + text_of(" boils over once it boils: it holds %.0f mL, and boils over past %.0f mL", liquid_cm3, lo));
+	}
+}
+
+auto Lab::Impl::walls_heat_in(const Item &x, double floor_w) const -> double {
+	const StepFlows &flows = sim->flows();
+	const std::span<const Edge> edges = world().edges();
+	double in_w = floor_w;
+	for (const Item::Contact &c : x.contacts) {
+		const size_t slot = static_cast<size_t>(c.edge.index) * PROCESSES + static_cast<size_t>(Process::Heat);
+		if (c.ring != 0 && c.edge.index >= 0 && slot < flows.energy.size()) {
+			const Edge &e = edges[static_cast<size_t>(c.edge.index)];
+			in_w += (e.b == c.cell ? 1.0 : -1.0) * static_cast<double>(flows.energy[slot]) * JOULE_PER_QUANTUM / sim->flows_seconds();
+		}
+	}
+	return in_w;
+}
+
+auto Lab::Impl::heat_in(const Item &x) const -> double {
+	return walls_heat_in(x, floor_heat_w(x));
 }
 
 auto Lab::Impl::set_swells() -> void {
