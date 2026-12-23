@@ -22,6 +22,11 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.853.0 (2026-12-22, Stage 853; main's sanitizers late are seen to be late)
+
+- `docs/TDD_853_LATE_IS_SEEN.md`. Tooling only: no behaviour of the lab and no record moves.
+- Runs cancelled while they waited no longer hide how long ago main's sanitizers finished: a late run gets every shard.
+
 ## 0.852.0 (2026-12-22, Stage 852; a branch's gate asked once a tip, across conductors)
 
 - `docs/TDD_852_ASKED_ONCE.md`. Tooling only: no behaviour of the lab and no record moves.
