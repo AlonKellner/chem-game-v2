@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-23, Stage 962; a case that needs the lab's checks keeps them under the sanitizers)
-
-- `docs/TDD_962_CHECKS_KEPT.md`. Tooling only: no behaviour of the lab and no record moves.
-- `// ctest: checks` before a case: `LAB_CHECK=1` in every tree. Stage 822's `failure_named` case, whose subject is a
-  failed invariant, failed under ASan, where no lab checks one (`LAB_CHECK=0`, Stage 68).
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -27,6 +21,12 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.963.2 (2026-12-23, Stage 962; a case that needs the lab's checks keeps them under the sanitizers)
+
+- `docs/TDD_962_CHECKS_KEPT.md`. Tooling only: no behaviour of the lab and no record moves.
+- `// ctest: checks` before a case: `LAB_CHECK=1` in every tree. Stage 822's `failure_named` case, whose subject is a
+  failed invariant, failed under ASan, where no lab checks one (`LAB_CHECK=0`, Stage 68).
 
 ## 0.963.1 (2026-12-23, Stage 957; no second pace run where the CPU is a note)
 
