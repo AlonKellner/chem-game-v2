@@ -3513,6 +3513,23 @@ formula, 45.57 % of the 12-hydrate's mass (474.39 g/mol; burnt alum 258.21).
 - Held by `measured: potassium alum heated at 10 C a minute loses nine waters by 200 C and the last three past 250 C, as
   Sun et al. measured` and `measured: burnt alum and alum's trihydrate have NBS's Gibbs energies of formation at 25 C`.
 
+## Aluminium sulfate and burnt alum out of a drying liquor (Stage 944)
+
+GAME_SPEC §8, A solution dried out. Read 2026-12-23. Alum's liquor heated past 300 C kept its water: past the activity
+model's range water leaves only as the solution's ions crystallize, and the tables had no solid of aluminium and sulfate
+without potassium, nor a way for burnt alum to come out of a solution (inbox q608, q613).
+- **Anhydrous aluminium sulfate**: NBS 1982 (Wagman et al.), Table 29:Al, p. 2-129, read on the scanned page:
+  Al₂(SO₄)₃(cr) ΔfH° −3440.84 kJ/mol, ΔfG° −3099.94, S° 239.3, Cp 259.41 J/(mol K); its ai row −3791., −3205., −583.2.
+  Its density 2.857 g/cm³ from its rhombohedral cell, **COD 1545122** (Kato and Daimon 1979, Yogyo-Kyokai-Shi 87, 590,
+  from X-ray powder diffraction): R-3, Z 6, a 8.032, c 21.360 Å, 1193.38 Å³ (handbooks' 2.672 is not used: no
+  measurement is named for it).
+- **Their crystallizations** from 2 Al³⁺ + 3 SO₄²⁻ and from K⁺ + Al³⁺ + 2 SO₄²⁻: rated, so a solution at the range's
+  edge brings them out (GAME_SPEC §8, A solution dried out). Their rates are **estimated**, potassium hydrogen sulfate's
+  as a stand-in ("Estimated values (Stage 510)"); each dissolves again at transport's pace (no rate read; a real
+  burnt alum is taken up by water slowly).
+- Held by `measured: anhydrous aluminium sulfate has NBS's Gibbs energy of formation at 25 C and its crystal cell's
+  density (Stage 944)`.
+
 ## A liquid's surface as a shape (Stage 165)
 
 GAME_SPEC §11, A liquid's surface as a shape. Read 2026-12-03.

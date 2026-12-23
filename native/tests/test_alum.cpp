@@ -577,6 +577,34 @@ TEST_CASE("measured: burnt alum and alum's trihydrate have NBS's Gibbs energies 
 	}
 }
 
+TEST_CASE("measured: anhydrous aluminium sulfate has NBS's Gibbs energy of formation at 25 C and its crystal cell's density (Stage 944)") {
+	// NBS 1982, Table 29:Al p. 2-129: Al2(SO4)3 cr -3099.94 kJ/mol (the elements' entropies NBS's: Al 28.33, S rhombic
+	// 31.80, O2 205.138 J/(mol K)); COD 1545122 (Kato and Daimon 1979): R-3, Z 6, 1193.38 A^3
+	using namespace builtin;
+	const SpeciesTable &table = builtin_species();
+	const SpeciesDef &d = table.species(aluminium_sulfate);
+	REQUIRE(d.has_thermo);
+	const double elements = 2.0 * 28.33 + 3.0 * 31.80 + 6.0 * 205.138;
+	const double g = (d.hf - 298.15 * (d.s0 - elements)) / 1000.0;
+	const double cell = 6.0 * static_cast<double>(table.molar_mass_ug(aluminium_sulfate)) * 1e-6 / (6.02214076e23 * 1193.38e-24);
+	const double density = static_cast<double>(table.molar_mass_ug(aluminium_sulfate)) * 1e-6 / (d.molar_volume * 1e6);
+	MESSAGE(d.formula << ": " << g << " kJ/mol (NBS -3099.94); " << density << " g/cm3 (its cell " << cell << ")");
+	CHECK(std::abs(g - -3099.94) < 0.5);
+	CHECK(density == doctest::Approx(cell).epsilon(1e-3));
+}
+
+TEST_CASE("measured: anhydrous aluminium sulfate dissolves with NBS's heat and entropy of solution at 25 C (Stage 944)") {
+	// NBS 1982, Table 29:Al p. 2-129: Al2(SO4)3 ai, dfH -3791. kJ/mol, S -583.2 J/(mol K), against the cr row's -3440.84
+	// and 239.3; the table's own ions
+	using namespace builtin;
+	const SpeciesTable &table = builtin_species();
+	const SpeciesDef &al = table.species(aluminium_ion), &so4 = table.species(sulfate_ion), &cr = table.species(aluminium_sulfate);
+	const double dh = (2.0 * al.hf + 3.0 * so4.hf - cr.hf) / 1000.0, ds = 2.0 * al.s0 + 3.0 * so4.s0 - cr.s0;
+	MESSAGE("its dissolution: " << dh << " kJ/mol (NBS " << (-3791.0 + 3440.84) << "), " << ds << " J/(mol K) (NBS " << (-583.2 - 239.3) << ")");
+	CHECK(dh == doctest::Approx(-3791.0 + 3440.84).epsilon(1e-3));
+	CHECK(ds == doctest::Approx(-583.2 - 239.3).epsilon(1e-3));
+}
+
 TEST_CASE("a crystal grows from a solution whose ion a fast balance keeps: potassium sulfate in alum's ethanol wash grows as much in a second of steps of 1/240 s as of 1/6 s (Stage 463)") {
 	// the crucible of alum's second wash (docs/TDD_463_BUFFERED_TAKE.md): 2.6 g of water and 11 g of ethanol holding
 	// 0.78 mmol of potassium, 0.96 of hydrogen sulfate and 0.17 of hydrogen ion, on 0.38 mmol of potassium sulfate's
