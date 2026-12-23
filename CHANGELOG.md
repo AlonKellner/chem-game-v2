@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 893; Windows and the web built on a schedule of their own)
+
+- `docs/TDD_893_PLATFORMS_ALONE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `platforms.yml` builds and tries main on Windows, Linux and the web every six hours; a failure is told.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
