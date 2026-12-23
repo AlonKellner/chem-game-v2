@@ -1,6 +1,6 @@
 # TDD 1045: Reactions run where the reactants meet: on a front's overlap, on a cell's profile
 
-GAME_SPEC §6, §7. On Stage 909 (a front is an age on its link) and Stage 1041 (a field-ordered cell keeps a profile). **Design; nothing is built.**
+GAME_SPEC §6, §7. On Stage 909 (a front is an age on its link) and Stage 1041 (a field-ordered cell keeps a profile). **Built (2026-12-23): "Built" below; what stands before it is the design as it went.**
 
 The user (2026-12-23, through the inbox): "If a single cell with profiles is simulated as if it's homogeneous it's wrong. When there's a real
 material gradient, I want it estimated by having two cells and some overlap between them, and the reactions are on that overlap, so a
@@ -150,3 +150,20 @@ needs what reacted in each layer. The same test, 24 cases of orders (1, 1) stepp
 
 What missed was bookkeeping: amounts the points did not account for were read as lying past the front, all through the layer. The points at their middles held 16 % too little of
 what the slower species had carried across; one X left each layer's part of it to a guess.
+
+## Built: in the engine (2026-12-23)
+
+`Simulation::read_fronts` reads each young front as the step's reactions begin; `react` takes the law's own extent times the layer's share; what reacted in the front is added to its
+link (`Edge::front`), which rides with its age where layers move, and is saved with it.
+
+**The bench**: 100 mL of potassium persulfate at 10 mM over as much potassium iodide at 10 mM, both in 0.5 M sodium nitrate, 20 C, k and D the data's own (`test_front.cpp`).
+
+| | Overlap | The same build, its fronts not read (mixed) |
+|---|---|---|
+| Reacted in five minutes, of k a0 b0 sqrt((Da + Db) t / pi) integrated (limit 15 %) | **1.024** | 1.349 (fails) |
+| Ten minutes at steps of 1 s, of that at 1/60 s (limit 2 %) | 0.994 | 0.999 |
+| Ten minutes at steps of 60 s, of that at 1/60 s (limit 15 %) | 0.945 | 0.944 |
+
+**Its cost** on that bench, where the front reacts at every step: 41.03 against 40.95 G instructions, 0.2 % (some 4,000 of 2.3 M a step), each run twice.
+
+**Not mended**: two rated reactions that share a species in one front; equilibria (acid under base); gases; two layers side by side (Stage 112's), and a tube's run and mouths.

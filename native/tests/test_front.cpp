@@ -389,9 +389,11 @@ TEST_CASE("front: FP1 holds every front's age, and fires on an age under nought,
 	CHECK_FALSE(check_FP1(builtin_species(), grown).empty());
 }
 
-TEST_CASE("front: persulfate over iodide react on their overlap, k a0 b0 sqrt((Da + Db) t / pi) while little is used, not through the layers it reached (Stage 1045)") {
-	// 100 mL of potassium persulfate at 10 mM over as much potassium iodide at 10 mM, both in the one half-molar salt (the
-	// medium that sets their rate, and carries the current: each spreads by its own D), a little sucrose holding the lower down
+namespace {
+
+// 100 mL of potassium persulfate at 10 mM over as much potassium iodide at 10 mM, both in the one half-molar salt (the
+// medium that sets their rate, and carries the current: each spreads by its own D), a little sucrose holding the lower down
+Vessel persulfate_over_iodide() {
 	const auto fill = [](World::Builder &w, Vessel &x) {
 		for (const CellId c : { x.top, x.layers[0] }) {
 			water(w, c, 100.0, 293.15);
@@ -403,7 +405,17 @@ TEST_CASE("front: persulfate over iodide react on their overlap, k a0 b0 sqrt((D
 	};
 	Shape shape;
 	shape.reactions = true;
-	Vessel v = vessel(shape, fill);
+	return vessel(shape, fill);
+}
+
+double extent_made(const Vessel &v) {
+	return 0.5 * (mol(v, v.top, builtin::sulfate_ion) + mol(v, v.layers[0], builtin::sulfate_ion));
+}
+
+} // namespace
+
+TEST_CASE("front: persulfate over iodide react on their overlap, k a0 b0 sqrt((Da + Db) t / pi) while little is used, not through the layers it reached (Stage 1045)") {
+	Vessel v = persulfate_over_iodide();
 	const SpeciesTable &table = builtin_species();
 	const Reaction &reaction = builtin_reactions()[builtin::reaction::persulfate_iodide];
 	// its rate in the one medium, m^3/(mol s): the law's own, with both in one cell
@@ -416,12 +428,26 @@ TEST_CASE("front: persulfate over iodide react on their overlap, k a0 b0 sqrt((D
 	const double expected = k * a0 * b0 * std::sqrt(d / PI) * std::pow(seconds, 1.5) / 1.5 * v.area;
 	const EdgeId e = link(v, v.layers[0], v.top);
 	run(v, static_cast<int>(seconds * 60.0), 600);
-	const double made = 0.5 * (mol(v, v.top, builtin::sulfate_ion) + mol(v, v.layers[0], builtin::sulfate_ion));
-	MESSAGE("five minutes on " << made << " mol of extent, the overlap's " << expected << " (k " << k << "), " << made / expected << " of it; two mixed layers' is 1.4 of it");
+	const double made = extent_made(v);
+	MESSAGE("five minutes on " << made << " mol of extent, the overlap's " << expected << " (k " << k << "), " << made / expected << " of it");
 	CHECK(made / expected == doctest::Approx(1.0).epsilon(0.15));
 	CHECK(liquid_cells(v) == 2);
 	// its link holds what it has reacted, all of it, in each layer
 	const Edge &front = v.sim->world().edges()[static_cast<size_t>(e.index)];
 	REQUIRE(front.front.size() == 1);
 	CHECK((front.front[0].upper + front.front[0].lower) * v.area == doctest::Approx(made).epsilon(0.02));
+}
+
+TEST_CASE("front: what reacts on an overlap is the same at steps of 1/60, 1 and 60 seconds (Stage 1045)") {
+	std::vector<double> ends;
+	for (const double step : { 1.0 / 60.0, 1.0, 60.0 }) {
+		Vessel v = persulfate_over_iodide();
+		v.sim->set_step_seconds(step);
+		const int steps = static_cast<int>(std::lround(600.0 / step));
+		run(v, steps, std::max(1, steps / 10));
+		ends.push_back(extent_made(v));
+		MESSAGE("steps of " << step << " s: " << ends.back() << " mol of extent after ten minutes");
+	}
+	CHECK(ends[1] / ends[0] == doctest::Approx(1.0).epsilon(0.02));
+	CHECK(ends[2] / ends[0] == doctest::Approx(1.0).epsilon(0.15)); // (ten steps in all: no speed of the lab's takes one so long)
 }
