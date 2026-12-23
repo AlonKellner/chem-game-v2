@@ -107,6 +107,28 @@ auto Ui::Impl::paint_predict() -> void {
 	button(guess_make(), "predict", false, 15);
 }
 
+auto Ui::Impl::report_extra(int k) const -> float {
+	if (!tutorial || k < 0 || k >= static_cast<int>(tutorial->report().size())) {
+		return 0.0f;
+	}
+	const std::vector<TutorialChoice> &choices = tutorial->report()[static_cast<size_t>(k)].choices;
+	if (choices.empty()) {
+		return 0.0f;
+	}
+	// its chips' rows as report_chip lays them, and a gap under them, past the 80 px a row least takes
+	float x = READOUT.x + 16;
+	int rows = 1;
+	for (const TutorialChoice &c : choices) {
+		const float w = 20.0f + 8.0f * static_cast<float>(c.label.size());
+		if (x + w > READOUT.x + READOUT.w - 16 && x > READOUT.x + 16) {
+			x = READOUT.x + 16;
+			++rows;
+		}
+		x += w + 6;
+	}
+	return std::max(0.0f, 30.0f + 24.0f + static_cast<float>(rows - 1) * 28.0f + 16.0f - 80.0f);
+}
+
 auto Ui::Impl::report_chip(int k, int i) const -> Rect {
 	const std::vector<TutorialChoice> &choices = tutorial->report()[static_cast<size_t>(k)].choices;
 	const Rect f = report_field(k);
@@ -377,7 +399,7 @@ auto Ui::Impl::debug_press(float x, float y) -> bool {
 		if (k == 0) {
 			step_once();
 		} else if (k == 1) {
-			exported = json{ { "format", "chem-resume/1" }, { "save", lab->save() }, { "screen", screen_work() } }.dump(); // (Stage 196)
+			exported = resume_json().dump(); // (Stage 196; Stage 822: with what stopped the lab, where it stopped)
 			message = "exported: the host keeps the lab's save and the screen's work (chem-resume/1)";
 		} else if (k == 2) {
 			debug_from = std::max(0, debug_from - 12);

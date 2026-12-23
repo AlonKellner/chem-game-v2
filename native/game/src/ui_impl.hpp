@@ -2,6 +2,7 @@
 // the helpers and Ui::Impl. Internal to native/game/src: no header of the game includes it.
 #pragma once
 
+#include "lab/sound.hpp"
 #include "lab/flame_field.hpp"
 #include "lab/knobs.hpp"
 #include "lab/drops.hpp"
@@ -73,6 +74,10 @@ namespace lab {
 using json = nlohmann::json;
 
 inline namespace ui_impl {
+
+// (Stage 758) the clock's most while a split vessel's liquids run across (Ui::Impl::clock_speed)
+inline constexpr double EXCHANGE_SPEED = 0.5;
+inline constexpr double EXCHANGE_MOST_S = 2.0; // lab seconds: so long at most from when its sides began to run across
 
 // (Stage 190) the renderer's key (RENDERER_KEY, generated from the files a supply's picture is rendered by), from one
 // translation unit, renderer_key.cpp: the generated header moves with every optics edit, and included here it rebuilt
@@ -551,6 +556,22 @@ struct Ui::Impl {
 	bool pref_threaded = true, pref_governor = true;
 	std::string pref_journals = "ask"; // ask, always, never
 	bool pref_speak = false; // (Stage 262, §13.18) the game reads aloud where the keyboard's focus comes
+	// (Stage 715, §13.22) the sound's volume and mute, and the mixer the frames' scenes go to
+	double pref_volume = 0.5;
+	bool pref_mute = false;
+	sound::Mixer mixer;
+	// (Stage 745) what the sound last saw of blows on glass: each vessel's landing under way (its start), each vessel shut
+	// or open, how many of the lab's events it has heard
+	mutable std::map<std::string, double> sound_landings;
+	mutable std::map<std::string, bool> sound_shut;
+	mutable size_t sound_events = static_cast<size_t>(-1);
+	// (Stage 769) each burner as the sound last saw it: its flame showing, struck back, blown out, a match striking
+	mutable std::map<std::string, std::array<bool, 4>> sound_burners;
+	// (Stage 894) each cracked vessel as its crack is heard: the screen's clock it cracked at (below 0: this frame), its
+	// ticks heard as it grows
+	mutable std::map<std::string, std::pair<double, int>> sound_cracks;
+	auto sound_scene() const -> sound::Scene;
+	bool pref_gas_aid = false; // (Stage 706, §12.5 A mouth's gas) an aid: each gas a mouth sends tinted, a colour named as an aid
 	static Rect settings_button() { return Rect{ menu_rect().x + 300, menu_rect().y + 14, 160, 34 }; }
 	nlohmann::json settings_json() const;
 	bool rules_open() const; bool open_bench() const;
@@ -960,18 +981,61 @@ struct Ui::Impl {
 		int count = 0; // its layers at its last step (one: a liquid all one; none: no liquid)
 		struct Arriving { int from_floor = 0; double since = 0.0, ml = 0.0; }; // (ml: what its layer gained; under nought: lost)
 		std::vector<Arriving> arriving; // what has yet to be drawn come, or gone, each in its layer from the floor
+		// (Stage 764, SM1; the user, 2026-12-22: "never by mistake") its solids at its last step, and what it was then: what
+		// comes or goes of its solids at once is drawn coming or going as its liquid's layers are, and an emptied vessel
+		// (its liquid, or its solids, all gone at once) is drawn with what it last held going
+		double solid = 0.0, solid_rate = 0.0, solid_was = 0.0;
+		ItemView last;
+		// (its time: Eased, the lab's steps since it was seen at the clock's speed then, and the screen's time since spent
+		// paused: what is drawn of a view is the view's alone however the frames were composed (a frame's picture made on a
+		// thread while its steps run, Stage 502), and it only goes on, so its way never goes back; solid_ml: gained, under
+		// nought lost; liquid_ml: all of it gone)
+		struct Eased {
+			double paused = -1.0e9; // the screen's time spent paused, as it was seen
+			int64_t ticks = 0; // the lab's, then
+			double speed = 1.0; // the clock's speed, then
+		};
+		struct Change { Eased at; double solid_ml = 0.0, liquid_ml = 0.0; ItemView from; };
+		std::vector<Change> changes;
+		// (Stage 764, part 3) what its liquid is changing at once beyond any flow (a starch stirred in, a magnesium's colour):
+		// drawn going from what was drawn then to what it is, over ARRIVE_S, its species (so its colour) a share of the way
+		struct Tint { Eased at; std::vector<SubstanceView> from; std::vector<std::vector<SubstanceView>> layers; };
+		Tint tint;
+		// (Stage 758, SM1; the user, 2026-12-22: "as the liquid collects at the bottom of the other side, the layer gets
+		// thicker") a split vessel's side of one liquid till its step before, that now holds a layer at its floor or under
+		// its surface of a liquid unlike the one there before (what runs across from the other side: the denser under, the
+		// lighter over): its layers but its own liquid's come in over ARRIVE_S from that liquid's colour, each the
+		// thickness the lab gives it, so the layer at that end grows step by step. Kept by its side and its end, not by its
+		// cell (a side's cells are made again as its layers change); each side's count of layers and the densities at its
+		// ends, as the step before had them
+		struct Grown {
+			int side = 0; // 0: the left (one column's), 1: the right
+			bool top = false; // its end: the floor's layer, or the one under the surface
+			double since = 0.0;
+		};
+		std::vector<Grown> grown;
+		double across_since = -1.0; // (Stage 758) lab seconds: since when its sides run across (-1: they do not)
+		std::array<int, 2> side_count{ -1, -1 };
+		std::array<double, 2> side_floor_kg_l{}, side_top_kg_l{};
 	};
+	static constexpr double TINT_PATH_CM = 3.0, TINT_SEEN = 0.04; // (Stage 764) a colour changed at once: through 3 cm, by 4 % of the light // (Stage 764) a liquid species changed by this share of itself in one step: at once
 	static constexpr double ARRIVE_S = 0.3;
 	static constexpr double RUNS_ON_S = 0.1; // steps noted further apart than this, on the screen's clock, are no flow (a design number)
 	bool arriving() const; // a layer is still coming in some vessel (the screen is composed at every frame until it is in)
 	std::map<std::string, Flowing> flowing; // (the lab drawn's; the other face's its own)
 	std::map<std::string, Flowing> flows_found; // (Stage 527: as a command run beside the frames found them)
 	void note_flows(); // a step's changes, once a step (as the shown lab's view is taken: refresh)
+	void note_grown(const ItemView &v, Flowing &f, bool seen_before); // (Stage 758)
 	double flows_ml(const ItemView &v) const; // what the frame adds to its liquid, mL (ahead_s's share of its flow)
 	std::deque<ItemView> drawn_items; // (each frame's: a vessel as drawn at the frame's time, where that is not its step's)
 	static constexpr double SEEN_FLOW_PX = 0.05; // (Stage 265) a frame's change of a surface drawn, px at the least (a design number)
 	uint64_t drawn_frame = ~0ull;
 	const ItemView &drawn_item(const ItemView &v); // v, or its copy at the frame's time
+	// (Stage 764) the share of ARRIVE_S an ease has run: the lab's steps drawn since it was seen, at the clock's speed then
+	// (the same whether the steps ran on a thread or not, D1; a command's long wait ends it), the screen's clock while no
+	// step has; never back
+	double eased_u(const Flowing::Eased &e) const;
+	Flowing::Eased eased_now() const { return Flowing::Eased{ paused_s, view.ticks, clock_speed() }; }
 	double risen_out_ml(const ItemView &v) const; // (Stage 646) what of v's displaced liquid is seen lifted out of it, mL
 	std::map<std::string, Picture> meters; // (Stage 110) each multimeter's display
 	std::string lead_from; // (Stage 110) a lead begun at this jack ("meter.com"), to end on an electrode
@@ -1005,6 +1069,10 @@ struct Ui::Impl {
 	};
 	std::map<std::string, CloudField> cloud_fields;
 	std::map<std::string, OpticsPrint> prints; // (Stage 345) each vessel's print as the pass is given it (its body's own)
+	// (Stage 902) when the screen first showed each vessel's crack (its clock, s; one made before its first look, long
+	// before), and whether it has looked yet
+	std::map<std::string, double> crack_seen;
+	bool cracks_looked = false;
 	// (Stage 401) each piece's print in its own frame, by the piece (glass::find's: the table's, for the program's life)
 	// and its print's scale: made once, not at every frame (a burette's fifty marks and their numbers)
 	std::map<std::pair<const glass::Vessel *, double>, std::vector<print::Stroke>> print_cm;
@@ -1330,7 +1398,12 @@ struct Ui::Impl {
 		// (Stage 646) what it stood in as it was let go: from there it goes on its way, as from the bench; (Stage 647) or
 		// what it was held over, the panel asking, as it was put in it: into it from there
 		std::string out_of;
+		// (Stage 768) how long it takes to come down: HAND_S, or put into a vessel, as long as a hand lowering glass into its
+		// liquid takes (a tall bath's level rose a third of its way in one frame as a flask went into it)
+		double hand_s = HAND_S;
 	};
+	// (Stage 768) how fast a hand lowers glass into a vessel, cm/s: slowly, its liquid rising as it goes in (a choice)
+	static constexpr double INTO_CM_S = 25.0;
 	std::map<std::string, Landing> landings; // by the item
 	// (Stage 557) how far toward the eye an item is, of the way from the bench's layer to the hand's: it comes there over
 	// HAND_S as a hand takes it up, and goes back as it lands. What is seen through its glass, and bent by it, is by how far
@@ -1351,6 +1424,7 @@ struct Ui::Impl {
 	bool lands_in_hand(int index, const Rect &r) const; // on its way from a hand to the bench: the hand's layer's still
 	Rect landed(int index, const Rect &r) const; // `r`, where it stands, or the place on its way there
 	bool let_into(int index, const Landing &l) const; // (Stage 646) in a vessel it was not lifted out of: there from the first
+	bool over_its_mouth(int index) const; // (Stage 652) on its way down into what it stands in, its foot over that one's mouth
 	// (Stage 557) where each instrument that something may stand on stood as last seen: it stands with its middle under
 	// what is on it, and goes there from where it was as what it holds changes
 	std::map<std::string, Rect> instruments_at;
@@ -1778,6 +1852,7 @@ struct Ui::Impl {
 	bool menu_scrolling = false;
 	float menu_pan = 0.0f;
 	double clock = 0.0;
+	double paused_s = 0.0; // (Stage 764) the screen's seconds with the lab standing (paused, held by a guided step, failed), all told
 	int selected = -1; // the last item chosen
 	// signals (§13.3): the part editor, a part being made or wired, what rang
 	Draft draft;
@@ -2041,10 +2116,23 @@ struct Ui::Impl {
 	// (Stage 679) a row 96 px apart under the card, where that would take "check" past the screen's foot closer (80 px at
 	// the least) and then begun higher, over the finished card's foot: a press there is a hand's, on the screen
 	float report_lines() const { return tutorial ? std::max(1.0f, static_cast<float>(tutorial->report().size())) : 1.0f; }
-	float report_pitch() const { return std::clamp((READOUT.y + READOUT.h - 44 - (TUTOR.y + TUTOR.h + 70)) / report_lines(), 80.0f, 96.0f); }
-	float report_top() const { return std::min(TUTOR.y + TUTOR.h + 70, READOUT.y + READOUT.h - 44 - report_lines() * report_pitch()); }
-	Rect report_field(int k) const { return Rect{ READOUT.x + 300, report_top() + static_cast<float>(k) * report_pitch(), 150, 30 }; }
-	Rect report_check() const { return Rect{ READOUT.x + 16, report_top() + static_cast<float>(tutorial->report().size()) * report_pitch(), 120, 34 }; }
+	// (the train's gate, 2026-12-22: an item whose chips wrap to rows past its pitch takes the room they need, so the next
+	// item and "check" are under them, not under its chips; the entropy report's last item put three rows over "check")
+	float report_extra(int k) const;
+	float report_extra_before(int k) const {
+		float e = 0.0f;
+		for (int j = 0; j < k; ++j) {
+			e += report_extra(j);
+		}
+		return e;
+	}
+	float report_pitch() const { return std::clamp((READOUT.y + READOUT.h - 44 - (TUTOR.y + TUTOR.h + 70) - report_extra_before(static_cast<int>(report_lines()))) / report_lines(), 80.0f, 96.0f); }
+	float report_top() const { return std::min(TUTOR.y + TUTOR.h + 70, READOUT.y + READOUT.h - 44 - report_lines() * report_pitch() - report_extra_before(static_cast<int>(report_lines()))); }
+	Rect report_field(int k) const { return Rect{ READOUT.x + 300, report_top() + static_cast<float>(k) * report_pitch() + report_extra_before(k), 150, 30 }; }
+	Rect report_check() const {
+		const int n = static_cast<int>(tutorial->report().size());
+		return Rect{ READOUT.x + 16, report_top() + static_cast<float>(n) * report_pitch() + report_extra_before(n), 120, 34 };
+	}
 	// (Stage 85) a choice's chip, under its item's label: in rows across the readout, each as wide as its label
 	Rect report_chip(int k, int i) const;
 	// the chips picked of a choice item, as '1' and '0' in its answer
@@ -2106,6 +2194,10 @@ struct Ui::Impl {
 	// (Stage 196, GAME_SPEC §13.9: ui_resume.cpp) the screen's work as chem-screen/1, and set from it (on the lab
 	// placed, where one is given): refused, nothing set
 	json screen_work() const;
+	// (Stage 196) a resume point: the lab's save and the screen's work; (Stage 822) with what stopped the lab, where it
+	// stopped on an invariant (Lab::failure), so its save names it
+	json resume_json() const;
+	static constexpr size_t FAILURE_RECORDS = 200; // (Stage 822) a stopped lab's export: at least its journal's last 200 records
 	bool set_screen_work(const json &work, std::unique_ptr<Lab> placed, std::string &why);
 	// ---- the experiments (§13.7, Stage 41): a button over the cabinet, the list over the bench
 	static Rect menu_button() { return Rect{ 10, 14, 240, 36 }; }
@@ -2513,7 +2605,10 @@ struct Ui::Impl {
 	bool hand_working() const { return (pouring && drag >= 0) || plunging >= 0 || shaking.w_kg > 0.0 || shaking.key_left > 0.0; } // (Stage 560: or shakes it)
 	// (Stage 214, GAME_SPEC §13.10) the speed the clock runs at: the player's, no faster than the open file allows
 	double speed_now() const { return std::min(speed, lab_view.limits.speed_most); }
-	double clock_speed() const { return hand_working() ? std::min(speed_now(), 1.0) : speed_now(); }
+	// (Stage 758, GAME_SPEC §6 Side by side) and no faster than half time while a split vessel's liquids run across
+	// (runs_across: a lock exchange is over in a lab second or less): its layers come as the lab makes them
+	bool exchanging = false;
+	double clock_speed() const { return std::min(hand_working() ? std::min(speed_now(), 1.0) : speed_now(), exchanging ? EXCHANGE_SPEED : 1e300); }
 	void set_speed(float x) {
 		speed = std::min(speed_at(x), lab_view.limits.speed_most);
 	}

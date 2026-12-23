@@ -131,7 +131,8 @@ TEST_CASE("column: a stirrer mixes a layered vessel into one as its turning buil
 	ok(*stirred, R"({"do": "stir", "vessel": "beaker", "on": true})");
 	ok(*stirred, R"({"do": "wait", "seconds": 0.25})");
 	CHECK(item(*stirred, "beaker").layers.size() >= 2); // a quarter of a second: still layered
-	ok(*stirred, R"({"do": "wait", "seconds": 5})");
+	// (Stage 697) and blends them in its own time: some 9 s (test_blend_lab.cpp)
+	ok(*stirred, R"({"do": "wait", "seconds": 15})");
 	CHECK(item(*stirred, "beaker").layers.empty());
 	auto brief = open(read("data/benches/layers.json"));
 	ok(*brief, R"({"do": "stir", "vessel": "beaker", "on": true})");

@@ -599,6 +599,11 @@ CG_API void cg_ui_focus(cg_ui *ui, const char *name);
 CG_API int cg_ui_press_element(cg_ui *ui, const char *name, int menu);
 CG_API const char *cg_ui_take_spoken(cg_ui *ui);
 CG_API int cg_ui_speak(cg_ui *ui);
+/* (Stage 715, GAME_SPEC §13.22) The lab's sound: `frames` stereo frames into `lr` (left, right interleaved, floats in
+ * [-1, 1]) at `rate` Hz, made from the bench as the last cg_ui_frame left it, the settings' volume and mute applied;
+ * every sample exactly 0 where nothing sounds. It waits for nothing. Ask for what the audio device will take next,
+ * each frame (the host plays it as it is; it holds no game logic). Returns 0, or -1 for a bad argument. */
+CG_API int cg_ui_sound(cg_ui *ui, float *lr, int32_t frames, int32_t rate);
 CG_API void cg_ui_key(cg_ui *ui, int32_t key, uint32_t codepoint);
 
 /* The view of the room (GAME_SPEC §13.1, Stage 42; Stage 290: the bench's alone, the cabinet and the outbox fixed,
@@ -634,6 +639,11 @@ CG_API cg_status cg_ui_signals(cg_ui *ui, cg_signals *out);
 /* The last notice (a refusal's reason, a failed invariant), "" if none; the
  * lab's report (as cg_lab_report). Borrowed until the next call on this ui. */
 CG_API const char *cg_ui_message(cg_ui *ui);
+/* (Stage 822) What stopped the screen's lab, where an invariant failed (JSON:
+ * invariant, its id in GAME_SPEC §18's catalogue; message, the readout's;
+ * violation; step; ticks; and cell, cell_name, vessel where known), "" while
+ * it runs: for the host's log. Borrowed until the next call on this ui. */
+CG_API const char *cg_ui_failure(cg_ui *ui);
 /* The lab's save and the screen's work (chem-resume/1, Stage 196) once the
  * debug panel's "export" was pressed (GAME_SPEC §13.6), for the host to write;
  * "" when it was not since the last call. Borrowed until the next call on this

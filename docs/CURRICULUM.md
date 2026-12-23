@@ -118,7 +118,7 @@ are missing.
 | # | Experiment | The student finds | Chemistry | Needs |
 |---|---|---|---|---|
 | | **1. Measurement and technique** | | | |
-| 1 | Density; how accurate glassware is | a density; a pipette's true volume | Now | T1 T2 T3 S1 |
+| 1 | Density; how accurate glassware is (`glassware`, Stage 719) | a density; a pipette's true volume | Now | T1 T2 T3 S1 |
 | 2 | A standard solution and a dilution series | a molarity | Now | T1 T2 T3 S2 |
 | 3 | Separating a mixture | each part's mass, the recovery | Now (CuO from CuSO₄) | T2 T6 |
 | 4 | Recrystallisation; a solubility curve | solubility against temperature; the yield | C15 | T2 T6 S1 |

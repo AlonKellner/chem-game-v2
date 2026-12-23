@@ -2,7 +2,7 @@
 """(Stage 364) Whether a branch's push runs its commit gate, and on how many shards (stage.yml's `decide` job;
 docs/TDD_364_GATES_YIELD.md).
 
-    commit_gate.py decide SHA BEFORE      # prints go=true|false and shards=N for $GITHUB_OUTPUT, why on stderr
+    commit_gate.py decide SHA BEFORE      # prints go=true|false, shards=N, godot=true|false for $GITHUB_OUTPUT, why on stderr
     commit_gate.py ask [--no-wait]        # (Stage 477) this worktree's branch's gate asked on its pushed tip
     commit_gate.py --self-test
 
@@ -47,10 +47,21 @@ DOC_FILES = ("CHANGELOG.md",)
 LOOK_BACK = 8
 SHARDS = 12
 YIELD_SHARDS = 4
-RUNNERS = 40  # (Stage 408) GitHub's Linux runners at once; (Stage 722) 40 on GitHub Pro (the user, 2026-12-22), 20 before
-SHARE_BESIDE = 6  # (Stage 722: 3 with 20 runners) (Stage 501, docs/TDD_501_SHARE_BY_RUNNING.md) a run's shards at once beside a train, while the
-OTHERS_RUN = 34  # others' jobs a runner runs leave them of this many (Stage 722: 14 with 20 runners)
-TRAIN_NEEDS = 14  # a train's full gate at once: its 12 shards, its build (a stacked train's) and the Godot job
+def runners_of(value):
+    """(Stage 729) GitHub's Linux runners at once, as the repository variable CI_RUNNERS says (the workflows pass it in
+    the environment): 20 where it is unset or not a number. GitHub Pro's 40 (Stage 722) is set there once GitHub runs
+    them (`gh variable set CI_RUNNERS --body 40`): on 2026-12-22 it still ran 20 at once with 30 waiting."""
+    try:
+        return max(20, min(500, int(str(value).strip())))
+    except (TypeError, ValueError):
+        return 20
+
+
+RUNNERS = runners_of(os.environ.get("CI_RUNNERS"))  # (Stage 408) GitHub's Linux runners at once; (Stage 729) the variable's
+SHARE_BESIDE = 3 if RUNNERS < 40 else 6  # (Stage 501, docs/TDD_501_SHARE_BY_RUNNING.md) a run's shards at once beside a train, while the
+OTHERS_RUN = RUNNERS - 6  # others' jobs a runner runs leave them of this many (14 of 20; Stage 722: 34 of 40)
+TRAIN_SHARDS = 24 if RUNNERS >= 40 else 12  # (Stage 735) preland.yml's linux-shards, by the same variable
+TRAIN_NEEDS = TRAIN_SHARDS + 2  # a train's full gate at once: its shards, its build (a stacked train's) and the Godot job
 
 
 def gh_api(repo):
@@ -113,17 +124,23 @@ def judged(api, sha, look_back=LOOK_BACK):
     SHA's own, else the nearest commit below it whose gate judged something (passed, running or failed), every commit
     since it documents alone (a sign-off: none at all). (verdict, the commit judged, its check's page); (None, None,
     None) where no gate judges it (code since a commit no gate judged, or none in LOOK_BACK)."""
-    candidate = sha
+    candidate, since = sha, False
     for _ in range(look_back + 1):
         v, url = verdict_url_of(api, candidate)
+        if v == "failed" and since:
+            # (Stage 751) documents changed since a failed gate: a document check may be what they fix (746's CHANGELOG
+            # for changelog_form was refused its land): gated again. A sign-off alone over it stays failed
+            return None, None, None
         if v is not None:
             return v, candidate, url
         parents = api(f"commits/{candidate}").get("parents", [])
         if not parents:
             return None, None, None
         parent = parents[0]["sha"]
-        if not documents([f["filename"] for f in api(f"compare/{parent}...{sha}").get("files", [])]):
+        files = [f["filename"] for f in api(f"compare/{parent}...{sha}").get("files", [])]
+        if not documents(files):
             return None, None, None
+        since = bool(files)  # (Stage 751) documents changed between the parent and SHA
         candidate = parent
     return None, None, None
 
@@ -283,6 +300,25 @@ def ask_here(wait=True, say=print, branch=None, sha=None):
     return 3 if v is None and said.startswith("not asked") else (2 if v is None else 0)
 
 
+# (Stage 870) what the Godot suite tests of its own: a branch's gate runs the suite only where the branch changes one of
+# them; a train's gate runs it for every other (of 152 branch gates failed from 2026-12-20 to 23, one failed there alone)
+GODOT_OWN = ("engines/", "native/hosts/godot/", "native/capi/", "native/CMakeLists.txt", "run_tests_parallel.sh",
+             ".github/actions/", ".github/workflows/gate.yml")
+FILES_SHOWN = 300  # GitHub's compare names so many files at most
+
+
+def godot_own(api, sha):
+    """Whether SHA's branch changes what the Godot suite tests of its own; so too where its files are not all known."""
+    try:
+        files = api(f"compare/main...{sha}").get("files")
+    except RuntimeError:
+        return True
+    if files is None or len(files) >= FILES_SHOWN:
+        return True
+    names = [n for f in files for n in (f.get("filename"), f.get("previous_filename")) if n]
+    return any(n.startswith(GODOT_OWN) for n in names)
+
+
 def decide(api, sha, before):
     """(go, shards, why)."""
     try:
@@ -307,18 +343,39 @@ def decide(api, sha, before):
 
 
 def self_test():
-    global RUNNERS, SHARE_BESIDE, OTHERS_RUN
-    live = (RUNNERS, SHARE_BESIDE, OTHERS_RUN)
+    global RUNNERS, SHARE_BESIDE, OTHERS_RUN, TRAIN_NEEDS
+    live = (RUNNERS, SHARE_BESIDE, OTHERS_RUN, TRAIN_NEEDS)
     # (Stage 722) the arithmetic held on the twenty runners it was written for; the live counts after
-    RUNNERS, SHARE_BESIDE, OTHERS_RUN = 20, 3, 14
+    RUNNERS, SHARE_BESIDE, OTHERS_RUN, TRAIN_NEEDS = 20, 3, 14, 14
     try:
         bad = self_test_shares()
     finally:
-        RUNNERS, SHARE_BESIDE, OTHERS_RUN = live
-    if share_now(12, train=lambda: True, held=lambda: (0, {}, 0))[0] != 12:
-        bad.append("(Stage 722) on 40 runners a run beside an idle train's gate is not given its 12 shards")
-    if share_now(12, train=lambda: True, held=lambda: (40, {"stage.yml": 40}, 20))[0] != 6:
-        bad.append("(Stage 722) on 40 runners, others holding 40 (20 running): not SHARE_BESIDE's 6")
+        RUNNERS, SHARE_BESIDE, OTHERS_RUN, TRAIN_NEEDS = live
+    RUNNERS = runners_of("40")  # (Stage 729) forty where the variable says so
+    SHARE_BESIDE, OTHERS_RUN, TRAIN_NEEDS = 6, RUNNERS - 6, 26
+    try:
+        if share_now(12, train=lambda: True, held=lambda: (0, {}, 0))[0] != 12:
+            bad.append("(Stage 722) on 40 runners a run beside an idle train's gate is not given its 12 shards")
+        if share_now(12, train=lambda: True, held=lambda: (40, {"stage.yml": 40}, 20))[0] != 6:
+            bad.append("(Stage 722) on 40 runners, others holding 40 (20 running): not SHARE_BESIDE's 6")
+    finally:
+        RUNNERS, SHARE_BESIDE, OTHERS_RUN, TRAIN_NEEDS = live
+    # (Stage 870) the Godot suite on a branch's own gate: only where the branch changes what it tests, or that is not known
+    def compared(files):
+        return lambda path: {"files": files if files is None else [{"filename": f} for f in files]}
+
+    def down(path):
+        raise RuntimeError("HTTP 502")
+    own = [godot_own(compared(f), "d") for f in (
+        ["native/core/src/sim.cpp", "data/pace.json", "tools/ci.py"], ["docs/x.md", "engines/godot/main.gd"],
+        ["native/capi/include/chem_api.h"], [], None, ["docs/x.md"] * FILES_SHOWN)] + [godot_own(down, "d")]
+    if own != [False, True, True, False, True, True, True]:
+        bad.append(f"(Stage 870) godot_own: {own}")
+    moved = lambda path: {"files": [{"filename": "docs/a.gd", "previous_filename": "engines/godot/a.gd"}]}
+    if not godot_own(moved, "d"):
+        bad.append("(Stage 870) godot_own: a file moved out of engines/ not seen")
+    if [runners_of(v) for v in (None, "", "x", "40", "7", "9999")] != [20, 20, 20, 40, 20, 500]:
+        bad.append("(Stage 729) runners_of: 20 unset or not a number, 20 to 500")
     if bad:
         print("commit_gate --self-test: " + "; ".join(bad))
         return 1
@@ -387,6 +444,7 @@ def self_test_shares():
     for name, files, verdicts, want in [
             ("the tip's own", {}, {"d": {**failed, **page}}, ("failed", "d")),
             ("a sign-off over a failed gate", {"c": []}, {"c": {**failed, **page}}, ("failed", "c")),
+            ("(Stage 751) documents over a failed gate: gated again", {"c": ["CHANGELOG.md"]}, {"c": {**failed, **page}}, (None, None)),
             ("documents over a running one", {"c": ["docs/x.md"]}, {"c": {**running, **page}}, ("running", "c")),
             ("documents over a cancelled one, a passed one before", {"c": ["docs/x.md"], "b": ["docs/x.md"]},
              {"c": {**cancelled, **page}, "b": {**passed, **page}}, ("passed", "b")),
@@ -493,10 +551,12 @@ if __name__ == "__main__":
     if a[:1] == ["ask"] and set(a[1:]) <= {"--no-wait"}:
         sys.exit(ask_here(wait="--no-wait" not in a))
     if len(a) == 3 and a[0] == "decide":
-        go, shards, why = decide(gh_api(os.environ["GITHUB_REPOSITORY"]), a[1], a[2])
+        api = gh_api(os.environ["GITHUB_REPOSITORY"])
+        go, shards, why = decide(api, a[1], a[2])
         print(why, file=sys.stderr)
         print(f"go={'true' if go else 'false'}")
         print(f"shards={shards or SHARDS}")
+        print(f"godot={'true' if go and godot_own(api, a[1]) else 'false'}")
         sys.exit(0)
     print(__doc__)
     sys.exit(2)

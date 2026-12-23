@@ -49,6 +49,41 @@ def land_dir():
 	return land.cache_dir()
 
 
+MAIN_WORKFLOWS = ("main.yml", "verify-main.yml")  # (Stage 728) an alarm of main's failures reads main's own runs alone
+
+
+def asked_path():
+	"""(Stage 728) Every alarm put to the Inbox, {key: {"raised", "id", "what"}}: a file of its own, which a worktree on
+	older tools (a make there checks too, with its own alarms.py) never rewrites: requests 200, 209, 231 and 235 asked the
+	same rows four times as such a make dropped the alarm from alarms.json."""
+	return os.path.join(land_dir(), "alarms_asked.json")
+
+
+def same_alarm(what):
+	"""(Stage 728) An alarm's words with what grows as it waits (its hours, the lands since) taken out."""
+	return re.sub(r"\bfor \d+(\.\d+)? h\b|\(\d+ lands since\)|\s+", " ", what or "").strip()
+
+
+def asked_before(key, what, now, asked=None, requests=None):
+	"""(Stage 728) The newest request in ALARM_AGAIN_H that put this alarm to the Inbox, as kept ({"raised", "id"}), or
+	None: by its key in the asked file, else by its words among the inbox's requests (asked by any tools' version)."""
+	got = []
+	a = (asked if asked is not None else load(asked_path(), {})).get(key)
+	if a and now - a.get("raised", 0) < ALARM_AGAIN_H * 3600:
+		got.append({"raised": a["raised"], "id": a.get("id")})
+	if requests is None:
+		try:
+			import inbox
+			requests = inbox.requests()
+		except (OSError, ValueError, ImportError):
+			requests = []
+	words = same_alarm(what)
+	for e in requests:
+		if words and now - e.get("at", 0) < ALARM_AGAIN_H * 3600 and same_alarm(e.get("summary")) == words:
+			got.append({"raised": e.get("at", 0), "id": e.get("id")})
+	return max(got, key=lambda h: h["raised"]) if got else None
+
+
 def state_path():
 	return os.path.join(land_dir(), "alarms.json")
 
@@ -95,7 +130,43 @@ def owner_said(stage, claims):
 	return f"Stage {stage}" + (f" ({c.get('who')}, worktree {os.path.basename(c.get('cwd') or '') or '?'})" if c else "")
 
 
-def known_alarms(known, now, claims, lands_since=lambda sha: None, pending=lambda wf, sha: False):
+def files_of(stages):
+	"""(Stage 788) {stage: the files its land changed} for STAGES on main ("Merge Stage N"); one not found here, left out."""
+	out = {}
+	log = subprocess.run(["git", "-C", ROOT, "log", "--first-parent", "-n", "400", "--format=%H %s", "origin/main"],
+	                     capture_output=True, text=True).stdout
+	for sha, n in re.findall(r"^(\w{40}) Merge Stage (\d+)\b", log, re.M):
+		if int(n) in stages and int(n) not in out:
+			got = subprocess.run(["git", "-C", ROOT, "diff", "--name-only", f"{sha}^1", sha], capture_output=True, text=True)
+			if got.returncode == 0:
+				out[int(n)] = set(got.stdout.split())
+	return out
+
+
+# a change the map of an entry does not name but may reach it: a header's constants (no line of it run), what builds the
+# tree, the data made into its tables
+MAY_REACH = re.compile(r"^native/(?!tests/).*(\.(h|hpp|inc|cmake)|CMakeLists\.txt)$|^native/(datagen|tables)/|^data/[^/]+\.json$|^Makefile$")
+
+
+def reached_by(names, stages, reach=None, changed=None):
+	"""(Stage 788, docs/TDD_788_WHOSE_FAILURE.md) STAGES in two: those whose land changed what one of the entries NAMES
+	reaches (the impact map: the sources it ran, the files it read, its test file), or what may (MAY_REACH), or whose files
+	are not known; and the rest. An entry the map lacks tells nothing: every stage may have broken it."""
+	if len(stages) < 2:
+		return list(stages), []
+	if reach is None:
+		import impact
+		reach = impact.load()
+	maps = [reach.get(n) for n in names]
+	if not all(maps):
+		return list(stages), []
+	files = set().union(*(set(m.get("sources", [])) | set(m.get("data", [])) | {m.get("test_file")} for m in maps))
+	changed = (changed or files_of)(stages)
+	may = [s for s in stages if s not in changed or any(f in files or MAY_REACH.match(f) for f in changed[s])]
+	return (may, [s for s in stages if s not in may]) if may else (list(stages), [])
+
+
+def known_alarms(known, now, claims, lands_since=lambda sha: None, pending=lambda wf, sha: False, reached=lambda names, stages: (stages, [])):
 	"""Main's known failures open past ALARM_KNOWN_H: [(key, owner branches, summary, question)], one per run that
 	first failed them (its entries together). (The Inbox, 2026-12-20) One whose workflow runs again on a newer main
 	(PENDING(workflow, the failing run's commit): when that run was made, else None) waits for that run's verdict, while
@@ -104,6 +175,8 @@ def known_alarms(known, now, claims, lands_since=lambda sha: None, pending=lambd
 	from the failure: a failure 12 h old whose newer run had run 4.7 h was not held."""
 	groups = {}
 	for name, info in sorted((known or {}).items()):
+		if info.get("workflow") not in MAIN_WORKFLOWS:
+			continue  # (Stage 728, the inbox's requests 234: a remote check's failure is the train's to let past, not an alarm)
 		try:
 			at = time.mktime(time.strptime(info.get("since_at", ""), "%Y-%m-%dT%H:%M:%SZ")) - time.timezone
 		except ValueError:
@@ -120,6 +193,7 @@ def known_alarms(known, now, claims, lands_since=lambda sha: None, pending=lambd
 		if newer is not None and newer is not False and now - float(newer) < PENDING_MOST_H * 3600:
 			continue
 		stages = [int(s) for s in info.get("stages") or [] if str(s).isdigit()]
+		stages, others = reached(names, stages)  # (Stage 788)
 		hours = (now - g["at"]) / 3600
 		lands = lands_since(info.get("since", ""))
 		if len(stages) == 1:
@@ -129,6 +203,10 @@ def known_alarms(known, now, claims, lands_since=lambda sha: None, pending=lambd
 			         + (f" and Stages {', '.join(str(s) for s in stages[6:])}" if len(stages) > 6 else "")
 			         + " (bisect: which one broke it)")
 			owners = [f"stage-{s}" for s in stages]
+		if stages and others:
+			owner += f"; {len(others)} more landed between and changed nothing it reaches: {', '.join(str(s) for s in others[:12])}"
+		if stages:
+			pass
 		elif info.get("passed"):
 			owner, owners = "Dev (no stage landed between its last pass and its failure: a runner's or the tooling's)", []
 		else:
@@ -327,7 +405,7 @@ def gather(now, known_reader=None, pending=None, smooth_reader=None):
 				save(smooth_path(), smooth)
 			except OSError:
 				pass
-	alarms = known_alarms(cached.get("known"), now, claims, lands_since_of, pending or pending_run) + out_alarms(
+	alarms = known_alarms(cached.get("known"), now, claims, lands_since_of, pending or pending_run, reached_by) + out_alarms(
 		states, queued, now, claims) + smooth_alarms(smooth, claims)
 	import pace_daily  # (Stage 678) a long experiment dearer than its record, found by the daily hold
 	alarms += pace_daily.alarm(pace_daily.state(), lambda n: owner_said(n, claims))
@@ -356,7 +434,8 @@ def pending_run(workflow, sha):
 	return max(made) if made else None
 
 
-def check(now=None, force=False, known_reader=None, ask=None, status=None, say=None, pending=None, smooth_reader=None, fixed=None):
+def check(now=None, force=False, known_reader=None, ask=None, status=None, say=None, pending=None, smooth_reader=None, fixed=None,
+          requests=None):
 	"""At most once in CHECK_EVERY_S on the machine (FORCE: now): the alarms that hold kept (alarms.json), those due put
 	to the Inbox. The alarms that hold."""
 	now = time.time() if now is None else now
@@ -376,6 +455,11 @@ def check(now=None, force=False, known_reader=None, ask=None, status=None, say=N
 		quiet = {k: v for k, v in {**held.get("_quiet", {}), **{k: v for k, v in held.items() if not k.startswith("_")}}.items()
 		         if now - v.get("raised", 0) < ALARM_AGAIN_H * 3600}
 		kept = {k: held.get(k) or quiet[k] for k in alarms_by if k in held or k in quiet}
+		asked = load(asked_path(), {})
+		for k, (o, w, q) in alarms_by.items():  # (Stage 728) asked before, whatever alarms.json says now
+			before = asked_before(k, w, now, asked, requests)
+			if before and (k not in kept or before["raised"] > kept[k].get("raised", 0)):
+				kept[k] = before
 		runs = {f"known:{i.get('workflow')}:{str(i.get('since', ''))[:12]}": i.get("run_sha")
 		        for i in (load(known_path(), {}).get("known") or {}).values()}
 		for key, owners, what, question in due(alarms, kept, now, status or inbox_status,
@@ -386,6 +470,11 @@ def check(now=None, force=False, known_reader=None, ask=None, status=None, say=N
 				(say or print)(f"alarms: not put to the Inbox ({e})")
 				continue
 			kept[key] = {"raised": now, "id": n}
+			asked[key] = {"raised": now, "id": n, "what": what[:300]}
+			try:
+				save(asked_path(), {k: v for k, v in asked.items() if now - v.get("raised", 0) < 7 * 86400})
+			except OSError:
+				pass
 			(say or (lambda t: print(t, file=sys.stderr)))(f"!! alarm: put to the Inbox (request {n}): {what[:200]}")
 		for key in kept:
 			kept[key].update(owners=alarms_by[key][0], what=alarms_by[key][1])
@@ -423,6 +512,21 @@ def self_test():
 	         "z.none": {"workflow": "verify-main.yml", "tree": "asan", "run": 8, "since": "f" * 40,
 	                    "since_at": iso(t0 - 5 * 3600), "passed": "f" * 40, "stages": []}}
 	got = known_alarms(known, t0, claims, lambda sha: 7)
+	# (Stage 788) of the stages landed between, those that changed what the entry reaches; none said to reach it: all
+	reach = {"y.two": {"sources": ["native/game/src/a.cpp"], "data": ["data/benches/b.json"], "test_file": "native/tests/t.cpp"}}
+	changed = lambda files: (lambda stages: files)
+	by = lambda files, names=("y.two",), stages=(1, 2, 3): reached_by(names, list(stages), reach, changed(files))
+	assert by({1: {"native/game/src/a.cpp"}, 2: {"docs/x.md", "native/game/src/b.cpp"}, 3: {"tools/x.py"}}) == ([1], [2, 3])
+	assert by({1: {"native/game/include/lab/c.hpp"}, 2: {"data/sources.json"}, 3: {"data/benches/z.json"}}) == ([1, 2], [3])
+	assert by({1: {"docs/x.md"}, 2: {"docs/y.md"}, 3: {"native/tests/t.cpp"}}) == ([3], [1, 2])
+	assert by({1: {"docs/x.md"}, 3: {"docs/y.md"}}) == ([2], [1, 3])       # (2's files not known: it may be)
+	assert by({1: set(), 2: set(), 3: set()}) == ([1, 2, 3], [])           # (none reaches it: the map is wrong, all)
+	assert by({1: {"docs/x.md"}}, names=("y.two", "not.mapped")) == ([1, 2, 3], [])
+	told = next(a for a in known_alarms(known, t0, claims, reached=lambda n, s: (s[:1], s[1:]) if len(s) > 1 else (s, []))
+	            if "y.two" in a[2])
+	assert told[1] == ["stage-601"] and "one of" not in told[2] and "1 more landed between" in told[2] and "602" in told[2], told
+	# (Stage 728) a remote check's failure is no alarm (request 234: a branch's run, main's own verification passing it)
+	assert known_alarms({"carry_record": dict(known["z.none"], workflow="remote.yml")}, t0, claims) == []
 	keys = [k for k, _, _, _ in got]
 	assert len(got) == 3 and not any("x.young" in w for _, _, w, _ in got), got        # young: not yet
 	rest = next(a for a in got if "rest.8" in a[2])
@@ -458,8 +562,9 @@ def self_test():
 			ask = lambda w, q, o: (asked.append((w, o)), len(asked))[1]
 			st = lambda n: statuses.get(n, "open")
 			import land as L
-			real_cache = L.cache_dir
-			L.cache_dir = lambda: d
+			import pace_daily
+			real_cache, real_pace = L.cache_dir, pace_daily.folder
+			L.cache_dir = pace_daily.folder = lambda: d  # (Stage 908: this Mac's own pace alarm failed the test, and every tooling train)
 			try:
 				nope = lambda wf, sha: False
 				held = check(t0, ask=ask, status=st, say=said.append, pending=nope)
@@ -498,8 +603,21 @@ def self_test():
 				later = t0 + ALARM_AGAIN_H * 3600 + 4 * CHECK_EVERY_S
 				check(later, ask=ask, status=st, say=said.append, known_reader=lambda: reads.append(1) or {}, pending=nope)
 				assert reads == [1]
+				# (Stage 728) a worktree on older tools rewrote alarms.json without them: the asked file keeps them quiet
+				n = len(asked)
+				save(state_path(), {})
+				check(later + CHECK_EVERY_S, ask=ask, status=st, say=said.append, pending=nope, requests=[])
+				assert len(asked) == n, asked[n:]
+				# and one asked by such tools alone (in no asked file) is found by its words, its hours grown since
+				os.remove(asked_path())
+				save(state_path(), {})
+				reqs = [{"id": i + 1, "at": later, "summary": w.replace(" h, since", "1 h, since")} for i, (w, _) in enumerate(asked)]
+				check(later + 2 * CHECK_EVERY_S, ask=ask, status=st, say=said.append, pending=nope, requests=reqs)
+				assert len(asked) == n, asked[n:]
+				check(later + 2 * CHECK_EVERY_S + ALARM_AGAIN_H * 3600, ask=ask, status=st, say=said.append, pending=nope, requests=reqs)
+				assert len(asked) > n                                                     # a day on: asked again
 			finally:
-				L.cache_dir = real_cache
+				L.cache_dir, pace_daily.folder = real_cache, real_pace
 		finally:
 			land_dir = saved
 	# (Stage 657) a red walk's rows by their owners, while main's newest walk is red
