@@ -84,7 +84,10 @@ TEST_CASE("free lab: its bench is the interactive bench and a bottle of water in
 	json lab = parsed(benches + "lab.json");
 	json free = parsed(benches + "free_lab.json");
 	const json water = free.at("items").back();
-	CHECK(water.at("id") == "water");
+	CHECK(water.at("id") == "water_bottle");
+	for (const json &goal : free.at("goals")) {
+		CHECK(goal.at("id") != water.at("id")); // (a goal's name would take the copy's)
+	}
 	CHECK_FALSE(water.contains("at")); // (in Supplies)
 	CHECK(water.at("contents").contains("water"));
 	free["items"].erase(free["items"].size() - 1);

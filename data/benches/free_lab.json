@@ -148,7 +148,7 @@
 		{"id": "lithium_chloride", "kind": "vessel", "volume_ml": 50, "wall": "glass", "glassware": "beaker", "wall_g": 40, "label": "lithium chloride, 0.1 M", "contents": {"water": {"g": 25.0}, "lithium_chloride_aq": {"mol": 0.0025}}},
 		{"id": "strontium_chloride", "kind": "vessel", "volume_ml": 50, "wall": "glass", "glassware": "beaker", "wall_g": 40, "label": "strontium chloride, 0.1 M", "contents": {"water": {"g": 25.0}, "strontium_chloride_aq": {"mol": 0.0025}}},
 		{"id": "copper_sulfate", "kind": "vessel", "volume_ml": 50, "wall": "glass", "glassware": "beaker", "wall_g": 40, "label": "copper(II) sulfate, 0.1 M", "contents": {"water": {"g": 25.0}, "copper_sulfate_aq": {"mol": 0.0025}}},
-		{"id": "water", "kind": "vessel", "glassware": "bottle", "volume_ml": 500, "wall": "glass", "wall_g": 300, "label": "water", "contents": {"water": {"g": 450}}}
+		{"id": "water_bottle", "kind": "vessel", "glassware": "bottle", "volume_ml": 500, "wall": "glass", "wall_g": 300, "label": "water", "contents": {"water": {"g": 450}}}
 	],
 	"goals": [
 		{

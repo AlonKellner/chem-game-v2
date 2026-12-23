@@ -24,7 +24,7 @@ An item is carried: a click picks it up, the next puts it down. No behaviour of 
    "acid left in the bottle" and "hydrochloric acid left in the bottle". Conditions unchanged.
 4. **free_lab had no water.** It shared `benches/lab.json` with the demo. A new item there would move the demo's
    state and records, so free_lab has its own `benches/free_lab.json`: that bench and a 500 mL bottle of 450 g of
-   water, in Supplies. A test holds the two equal but for the bottle and the note.
+   water, in Supplies (its id `water_bottle`: `water` is a goal's, and the copy taken out would be named `water2`). A test holds the two equal but for the bottle and the note.
 5. **buffer.** Step 12 and the report said the water starts at pH 7; water open to the air reads near 6 (its carbon
    dioxide). The text now says so.
 
