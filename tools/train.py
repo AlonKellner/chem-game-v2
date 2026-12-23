@@ -879,11 +879,15 @@ def make_train(entries, main_tip, scratch, per_entry=None, run=None, hold=None, 
     # the tooling's (its verdict carried over a game land where the entries are apart: data/shares.json is read by most)
     follow = bool(carried) and not tooling_scratch(scratch)
     tip = shares_applied(scratch, tip) if follow else tip
-    if early and carried and not per_entry:
+    # (Stage 904) a branch alone made again for records its CI failed on (Stage 618): no early run, its records first
+    again_for = MOVED_ALONE.get(moved_key([e for e, _ in carried]), []) if len(carried) == 1 and not per_entry else []
+    if early and carried and not per_entry and not again_for:
         early(tip, carried)
     if per_entry or not (doubt or marked):
         return tip, carried, left
     top, why = points_once(scratch, main_tip, carried, doubt, marked, run, hold)
+    if not why and again_for and top == tip:
+        return tip, [], left + [(carried[0][0], "records", [not_the_record(again_for)])]
     if not why:
         return top, carried, left
     log(f"the train {tip[:9]}: {why[0][:200]}: made again with its points and records checked at each stage's merge, "
@@ -1290,6 +1294,19 @@ def moved_ids(new):
             return []
         ids.append(m.group(1))
     return list(dict.fromkeys(ids))
+
+
+def not_the_record(ids):
+    """(Stage 904; Watch, 2026-12-23: stage-780's train run twice on torricelli's pace) A branch alone whose CI failed on
+    IDS' verify_golden entries, made again with them made on its tip, where they came out the merged build's digest for
+    digest: what failed is not the golden record but what the entry holds besides (its pace, its time): out, as it was,
+    no CI run again."""
+    said = ", ".join(f"verify_golden.{i}" for i in ids)
+    log(f"{said}: its records came out the merged build's again, digest for digest: the failure is not a record to "
+        "make (the entry's pace or time): out of the queue as it failed, no CI run again (Stage 904)")
+    return (f"{said} failed on CI and its golden records are the merged build's, digest for digest: what failed is the "
+            "entry's pace or time (CI's log: '!! all_steps', '!! work_all'). Make the step cheaper, or ask the inbox "
+            "for a slower pace (the user's); then make land again")
 
 
 def marked_moved(marked, carried):
@@ -4700,6 +4717,7 @@ def self_tests():
     self_test_886()
     self_test_859()
     self_test_887()
+    self_test_904()
     self_test_892()
     self_test_814()
     self_test_835()
@@ -5461,6 +5479,34 @@ def self_test_892_files():
                                   changed_of=lambda a, b: ["native/game/include/lab/lab.hpp"] if b == "S" else ch(a, b)) >= 0
         finally:
             globals()["protected_path"] = saved
+
+
+def self_test_904():
+    """(Stage 904) A lone branch made again for records CI failed on, whose records come out the same: out, no CI."""
+    import contextlib
+    import io
+    e = {"branch": "stage-780", "tip": "f" * 40, "stage": 780}
+    saved = {k: globals()[k] for k in ("merged_train", "points_once", "shares_applied")}
+    pushed = []
+    try:
+        globals()["merged_train"] = lambda es, m, sc, pe, run=None, hold=None: ("T", [(e, "c")], [], [], [])
+        globals()["shares_applied"] = lambda sc, tip, apply=None: tip
+        MOVED_ALONE[moved_key([e])] = ["torricelli"]
+        with contextlib.redirect_stdout(io.StringIO()):
+            globals()["points_once"] = lambda *a, **k: ("T", [])  # (held: nothing made)
+            tip, carried, left = make_train([e], "M", "s", early=lambda t, c: pushed.append(t))
+            assert tip == "T" and carried == [] and left[0][:2] == (e, "records") and "pace or time" in left[0][2][0]
+            assert not pushed, "no early run"
+            globals()["points_once"] = lambda *a, **k: ("T2", [])  # (made again: a new tip goes to CI)
+            tip, carried, left = make_train([e], "M", "s", early=lambda t, c: pushed.append(t))
+            assert tip == "T2" and carried and not left
+            MOVED_ALONE.clear()
+            globals()["points_once"] = lambda *a, **k: ("T", [])
+            tip, carried, left = make_train([e], "M", "s", early=lambda t, c: pushed.append(t))
+            assert carried and pushed == ["T"], "not made again for records: as before"
+    finally:
+        MOVED_ALONE.clear()
+        globals().update(saved)
 
 
 def self_test_887():

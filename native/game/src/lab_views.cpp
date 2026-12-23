@@ -1279,6 +1279,8 @@ auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const
 	v.liquid_nu = liquid.nu;
 	v.liquid_pa = f.pressure_pa;
 	v.subcooled_pa = std::max(f.pressure_pa - f.water_activity * bubbles::saturation_pressure(kelvin, &table()), 0.0);
+	v.subcooled_k = b.boiling ? std::max(b.saturation_top_c - f.bulk_c, 0.0) : 0.0;
+	v.steam_void = b.boiling && f.depth_m > 0.0 ? b.holdup_floor * std::min(b.end_m / f.depth_m, 1.0) / (b.exponent + 1.0) : 0.0;
 }
 
 // (Stage 369, GAME_SPEC §11 Steam over a mouth) what an open mouth sends out into the room, a second: each gas by the
@@ -1691,6 +1693,7 @@ auto Lab::Impl::layers_into(const Item &x, ItemView &v) const -> void {
 	const std::vector<std::vector<CellId>> chains = chains_of(x);
 	v.split = chains.size() == 2 ? world().meta(chains[0].front()).share : 0.0;
 	v.divider_mm = v.split > 0.0 ? world().meta(chains[0].front()).divider.thickness * 1e3 : 0.0;
+	v.split_held = v.split > 0.0 && world().meta(chains[0].front()).held;
 	if (v.split > 0.0) {
 		// (Stage 112) the gradient across: its mean age over the side edges whose layers face each other, and what is
 		// dissolved's diffusion, by its moles, at the vessel's temperature
