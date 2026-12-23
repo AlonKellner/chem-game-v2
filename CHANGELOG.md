@@ -22,6 +22,12 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.866.0 (2026-12-23, Stage 866; short runs' own places beside the slots)
+
+- `docs/TDD_866_SHORT_PLACES.md`. Tooling only: no behaviour of the lab and no record moves.
+- Two places beside the slots for short small runs (2 slots or fewer, 30 s or less), taken when the slots and the quick
+  places are full: their p90 wait was 139 s in bursts behind records' runs.
+
 ## 0.864.0 (2026-12-23, Stage 864; the sign-off commit made by the tool, only where the request is signed)
 
 - `docs/TDD_864_SIGNOFF_BY_THE_TOOL.md`. Tooling only: no behaviour of the lab and no record moves.
