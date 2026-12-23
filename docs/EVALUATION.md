@@ -43,6 +43,12 @@ A case is one published experiment: a set-up, what was done, and what was read. 
    what it is made of: the engine could only be given the answer. (Added 2026-12-21, during the search; two cases went by it.)
 7. **Its source and its terms are recorded**, as any source's.
 
+**Writing a case's run** (Stages 831, 844): the run does what the paper did, not only what it read. An amount weighed in is
+taken from the bench, never from a first reading. A calorimeter's energy equivalent is measured in the run's own bench, as
+the paper measured its own (an electrical heat, or a reaction of known heat, into the same vessel, read the same way), and
+its drift is corrected as the paper corrected it (a blank run, or a fore and after period); a paper's own energy
+equivalent is never carried into a stand-in vessel that is not its calorimeter.
+
 ## 2. Which experiments, and who chooses
 
 60 cases, 5 from each of 12 areas: acids and bases; solubility and precipitates; complexes and colour; cells and
@@ -92,6 +98,22 @@ case may be its area's development case, marked so; an area has at most one.
 - **The bench is written from the paper and frozen by its hash before its first run.** No value of the engine is set for a case.
   (Stage 707, the inbox's request 192) A validation or test case written wrong may be mended and frozen again, its why in
   `frozen.json`, only before any reading of it: the scorer marks a case read at its first reading and refuses it after.
+  (Stage 831; the user, 2026-12-22, inbox q421: A) **A validation case's harness error may be mended after a reading**: a
+  reading taken at the wrong moment or of the wrong quantity, its working changed and nothing else (never a value, a
+  constant, the setup, the session or the bench; the scorer holds this by the run's other parts' hashes). Its why, the
+  working before and after and the score before and after are logged in `frozen.json` and `docs/evaluation/VALIDATION.md`
+  (`evaluate.py freeze CASE --harness WHY --e-before E`). The test set's rule is unchanged: frozen once.
+  (Stage 844; the user, 2026-12-22, through the inbox, verbatim: "I allow fixing the setup if it's really not matching the
+  experiment setup or if there's a bug in the setup or engine. I do not approve of exact calibration and setting values
+  following the values of the experiment. It could be used to try and find mistakes or inconsistencies with reality, but
+  never for actual fitting.") **A validation case's setup may be mended after a reading** where it does not match the
+  paper's apparatus or procedure, or where the setup or the engine has a bug: its session, bench and workings made to do
+  what the paper did. **Never is a run's value set to the experiment's own number**: not the paper's energy equivalent, not a
+  mass, a time or a grain moved toward a match; a quantity the paper measured in its apparatus (an energy equivalent, a
+  cell constant) is measured in the run's own, by the paper's procedure. A comparison with the paper's numbers may find a
+  mistake or an inconsistency with reality, never fit. Its why, both setups' hashes and both scores are logged in
+  `frozen.json` and `docs/evaluation/VALIDATION.md` (`evaluate.py freeze CASE --setup WHY --e-before E`). The test set's
+  rule is unchanged: frozen once.
 - **U_c** is what the uncertainty of the published conditions does to the result: the engine run at their ends.
 - **E = (engine − measured) / √(U² + U_c²).** A case is reproduced where |E| ≤ 1; one with several readings, where the root
   mean square of its E is.
