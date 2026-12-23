@@ -28,6 +28,58 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1000.0 (2026-12-23, Stage 1000; make records times only what the stage can move)
+
+- `docs/TDD_1000_TIMES_IN_SCOPE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make records` runs `times-record` over the stage's own experiments and those whose tutorial changed (every one where
+  the screen's person run or the catalogue changed), not all 101: 11.2 Mac slot-hours a day; every time is still held by
+  `verify_golden.*` at the train and on main.
+
+## 0.994.3 (2026-12-23, Stage 989; a cool vessel's boil-over warning walked once, not every step)
+
+- `docs/TDD_989_COOL_SWELL_COST.md`. No behaviour of the lab and no record moves.
+- Stage 768's warning walked a cool vessel's swell every step it took any heat (beer and kc at 100x, 1.22 and 1.24 of
+  their records): it keeps a liquid and a heat under which the vessel does not run over, walked again only past either.
+  `beer` 1002 M to 878 M instructions at 100x, `kc` 600 M to 525 M.
+
+## 0.994.2 (2026-12-23, Stage 993; a passed train is not held for another lane's over the documents both change)
+
+- `docs/TDD_993_NOT_HELD_FOR_DOCUMENTS.md`. Tooling only: no behaviour of the lab and no record moves.
+- Stage 892's hold of a passed train for another lane's remade train no longer counts docs/ (ARCHITECTURE.md above
+  all) or data/CREDITS.md, which merge apart: 230 of the day's 478 held train-minutes were for docs/ARCHITECTURE.md.
+
+## 0.994.1 (2026-12-23, Stage 991; a pace alarm on main is over when main is back to the tip before it)
+
+- `docs/TDD_991_WON_BACK_WHOLE.md`. Tooling only: no behaviour of the lab and no record moves.
+- main's pace holds keep the experiments' figures of the tip before an alarm; once main holds again, the alarm stays
+  open ("fixed forward in part", told once) until each is within 3 % of that tip, not only under its record's margin
+  (768 cost 26.5 %, its fix won 5 % back, and the rest stayed unseen).
+
+## 0.994.0 (2026-12-23, Stage 994; a branch is matched whole in the approvals' lists)
+
+- `docs/TDD_994_BRANCH_MATCHED_WHOLE.md`. Tooling only: no behaviour of the lab and no record moves.
+- A sign-off's request takes its own branch's lists alone (stage-9 took every stage-9xx's), and the inbox's self-test, over
+  200 s for it, takes 6 s and reads none of the machine's lists.
+
+## 0.988.0 (2026-12-23, Stage 988; the user's own build keeps its jobs and goes alone)
+
+- `docs/TDD_988_USER_BUILDS_WHOLE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make run` and `make play-ready` (SLOTS_USER) build with every job they ask for, and no other run starts while they
+  run (16:05: the user's `make run` built at -j 1 for ten minutes). `make ask` with a LOOK of `make run` starts
+  play-ready in a stale worktree itself.
+
+## 0.987.1 (2026-12-23, Stage 967; a branch held behind another is looked at again: a merge now clean drops it)
+
+- `docs/TDD_967_BEHIND_LOOKED_AT_AGAIN.md`. Tooling only: no behaviour of the lab and no record moves.
+- Stage 859's "behind" is merged again each round (once a tip pair and main); one now clean is dropped (827 waited behind
+  800 from 09:17, clean by 12:13 after Stage 947).
+
+## 0.987.0 (2026-12-23, Stage 987; make land-out: a queued branch taken out of the queue by its owner)
+
+- `docs/TDD_987_LAND_OUT.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make land-out B=stage-N WHY='...'` takes a queued branch out of the queue, its state "stopped" with the why; no
+  more editing queue.json by hand or waiting for a train to fail on a branch that should wait.
+
 ## 0.984.2 (2026-12-21, Stage 648; what a flame meets on the bench)
 
 - `docs/TDD_648_WHAT_A_FLAME_MEETS.md` (T-BURN-11b, Stage 616b; GAME_SPEC §12.5 "What a flame meets"; R-BURN-1).

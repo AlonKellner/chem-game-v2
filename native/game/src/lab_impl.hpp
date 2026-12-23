@@ -353,6 +353,8 @@ struct Item : Air {
 	// the one not saved); whether it was warned of boiling over before it boiled, of coming near its brim, and boiled over
 	double swell = 0.0;
 	bool boil_warned = false, boil_near = false, boiled_over = false;
+	// (Stage 989, its cost) a liquid this vessel holds no more than, and a heat under which it does not boil over (warn_boil_over)
+	double boil_safe_cm3 = -1.0, boil_safe_w = 0.0;
 	// (Stage 802, GAME_SPEC §11 "Bumping") its water's air: what of it boiling stripped (mol of water, its share), its
 	// solids fresh (brought since it last boiled and cooled: their pores hold air), boiled since, its liquid held from
 	// boiling in its bulk (its cell's settling off), and its warnings
