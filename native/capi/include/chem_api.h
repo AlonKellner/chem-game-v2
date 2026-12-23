@@ -809,7 +809,9 @@ CG_API int32_t cg_ui_locate(cg_ui *ui, const char *what, float *x, float *y);
 
 /* The same, after scrolling it into sight as a hand turns the wheel: a row of
  * the experiments' list, an item scrolled out of the cabinet's (lab::scroll_to);
- * (Stage 290) a thing of the bench past the view, the view's "whole" pressed.
+ * (Stage 290) a thing of the bench past the view, the view's "whole" pressed;
+ * (Stage 679) one in a shut panel, the pointer left over the panel's booknote
+ * (it opens), or one the open panels cover, the pointer left off them.
  * 0 when it is nowhere to be scrolled to. */
 CG_API int32_t cg_ui_reveal(cg_ui *ui, const char *what, float *x, float *y);
 

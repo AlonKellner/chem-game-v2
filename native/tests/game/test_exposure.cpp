@@ -4,6 +4,7 @@
 #include "lab/flame.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/ui.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 
@@ -153,7 +154,7 @@ TEST_CASE("exposure: the top bar's lights dim the room a step a click, from the 
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	const auto click = [&] {
 		float x = 0, y = 0;
-		REQUIRE(ui->locate("lights", x, y));
+		REQUIRE(reach::locate(*ui, "lights", x, y));
 		ui->pointer(x, y, false);
 		ui->pointer(x, y, true);
 		ui->pointer(x, y, false);

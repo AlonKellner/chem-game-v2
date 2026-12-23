@@ -107,6 +107,28 @@ auto Ui::Impl::paint_predict() -> void {
 	button(guess_make(), "predict", false, 15);
 }
 
+auto Ui::Impl::report_extra(int k) const -> float {
+	if (!tutorial || k < 0 || k >= static_cast<int>(tutorial->report().size())) {
+		return 0.0f;
+	}
+	const std::vector<TutorialChoice> &choices = tutorial->report()[static_cast<size_t>(k)].choices;
+	if (choices.empty()) {
+		return 0.0f;
+	}
+	// its chips' rows as report_chip lays them, and a gap under them, past the 80 px a row least takes
+	float x = READOUT.x + 16;
+	int rows = 1;
+	for (const TutorialChoice &c : choices) {
+		const float w = 20.0f + 8.0f * static_cast<float>(c.label.size());
+		if (x + w > READOUT.x + READOUT.w - 16 && x > READOUT.x + 16) {
+			x = READOUT.x + 16;
+			++rows;
+		}
+		x += w + 6;
+	}
+	return std::max(0.0f, 30.0f + 24.0f + static_cast<float>(rows - 1) * 28.0f + 16.0f - 80.0f);
+}
+
 auto Ui::Impl::report_chip(int k, int i) const -> Rect {
 	const std::vector<TutorialChoice> &choices = tutorial->report()[static_cast<size_t>(k)].choices;
 	const Rect f = report_field(k);
@@ -236,7 +258,7 @@ auto Ui::Impl::type_report(Ui::Key key, uint32_t codepoint) -> bool {
 
 auto Ui::Impl::paint_report() -> void {
 	const std::vector<TutorialReport> &items = tutorial->report();
-	float y = TUTOR.y + TUTOR.h + 46;
+	float y = report_top() - 24;
 	text(READOUT.x + 16, y, "Your report: type or choose each result, then check it", INK, 18);
 	for (size_t k = 0; k < items.size(); ++k) {
 		const Rect f = report_field(static_cast<int>(k));
@@ -367,7 +389,7 @@ auto Ui::Impl::debug_press(float x, float y) -> bool {
 		debug_from = 0;
 		return true;
 	}
-	if (!debug_open) {
+	if (!debug_shown()) {
 		return false;
 	}
 	for (int k = 0; k < DEBUG_BUTTON_COUNT; ++k) {
@@ -480,12 +502,16 @@ auto Ui::Impl::debug_lines() const -> std::vector<Line> {
 	return out;
 }
 
+auto Ui::Impl::debug_shown() const -> bool {
+	return debug_open && !drawer_shown(Drawer::Supplies) && !drawer_shown(Drawer::Storage);
+}
+
 auto Ui::Impl::paint_debug() -> void {
 	if (lab_view.limits.debug) { // (Stage 214, GAME_SPEC §13.10) none while the open file withholds it
 		button(debug_button(), "debug", debug_open, 15);
 	}
 	button(lights_button(), text_of("lights %.0f%%", 100.0 * room_level), room_level < 1.0, 15); // (Stage 90)
-	if (!debug_open) {
+	if (!debug_shown()) {
 		return;
 	}
 	rect_fill(DEBUG, PANEL_FILL);

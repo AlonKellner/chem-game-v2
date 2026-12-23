@@ -71,6 +71,8 @@ TEST_CASE("text player: D35: fizz played to its end by the names the screen show
 	CHECK(has(t->look(), "[in your hand]"));
 	CHECK(has(took(*t, "right item:flask"), "+ panel:tip:malachite"));
 	CHECK(has(took(*t, "click panel:tip:malachite"), "Step 2 of 3: Close it with the balloon"));
+	CHECK(!has(t->look(), "item:balloon")); // (Stage 679: Supplies shut behind its booknote; hovered, it opens, as a hand opens it)
+	CHECK(has(took(*t, "hover booknote:supplies"), "item:balloon"));
 	took(*t, "click item:balloon");
 	CHECK(has(took(*t, "click item:flask"), "Step 3 of 3"));
 	CHECK(t->act("report confused: which powder is green?") == "Noted. Play on.\n");
@@ -87,7 +89,7 @@ TEST_CASE("text player: D35: fizz played to its end by the names the screen show
 	REQUIRE(t->reports().size() == 1);
 	CHECK(t->reports()[0].kind == "confused");
 	CHECK(t->reports()[0].step == "Step 3 of 3: It fizzes and fills");
-	CHECK(t->reports()[0].action == 5);
+	CHECK(t->reports()[0].action == 6); // (Stage 679: Supplies hovered open before the balloon is taken)
 
 	const int64_t told_at = t->reports()[0].frame, frames = t->frames();
 	std::string why;
@@ -144,7 +146,8 @@ TEST_CASE("text player: a bottle pointed at reads its label and its instruments,
 	CHECK(has(took(*t, "right item:burette"), "+ panel:amount"));
 	CHECK(has(took(*t, "type 55"), "55 mL"));
 	CHECK(has(took(*t, "click panel:pour"), "the burette filled\", row: done"));
-	CHECK(has(took(*t, "right item:burette"), "cap:burette@0"));
+	took(*t, "right item:burette");
+	CHECK(has(took(*t, "hover booknote:details"), "cap:burette@0")); // (Stage 679: what is told of the chosen item, behind its booknote)
 	CHECK(!has(t->look(), "item: tap"));
 	CHECK(has(took(*t, "click record:burette:scale_ml"), "Step 2 of 12")); // (Stage 697: its titration one step more, "Stirred")
 }
@@ -174,7 +177,8 @@ TEST_CASE("text player: no button of the pour menu or of a chosen item in the el
 	CHECK(undrawn(t->ui()) == "");
 	took(*t, "type 55");
 	took(*t, "click panel:pour");
-	const std::string chosen = took(*t, "right item:burette");
+	took(*t, "right item:burette");
+	const std::string chosen = took(*t, "hover booknote:details"); // (Stage 679: its controls behind the booknote)
 	CHECK(has(chosen, "cap:burette@0"));
 	CHECK(!has(chosen, "stir:burette")); // (it lay under the word "tap")
 	CHECK(!has(chosen, "divider:burette"));

@@ -1869,7 +1869,7 @@ int32_t cg_ui_reveal(cg_ui *ui, const char *what, float *x, float *y) {
 	if (ui == nullptr || what == nullptr || x == nullptr || y == nullptr) {
 		return 0;
 	}
-	return lab::scroll_to(*ui->ui, what) && ui->ui->locate(what, *x, *y) ? 1 : 0;
+	return lab::bring_into_sight(*ui->ui, what) && ui->ui->locate(what, *x, *y) ? 1 : 0; // (Stage 679: or from behind its booknote)
 }
 
 } // extern "C"
