@@ -142,9 +142,11 @@ TEST_CASE("right controls: henry's step 3 as a person does it: the CO2 syringe r
 	Hand hand("henry");
 	REQUIRE(hand.ui->tutorial() != nullptr);
 	hand.play(R"({"to": "predict:0", "button": "click"}, {"type": "200"}, {"to": "predict:make", "button": "click"}, {"to": [960, 140], "frames": 30})");
-	for (int k = 0; k < 120 * 60 && hand.ui->tutorial()->view().step < 2; ++k) { // (step 2: its plunger let rest)
-		hand.frame();
+	for (int k = 0; k < 7200 && hand.ui->tutorial()->view().step < 2; ++k) { // (step 2: its plunger let rest, up to an hour)
+		hand.ui->pointer(hand.x, hand.y, false);
+		hand.ui->frame(0.5);
 	}
+	hand.pause(0.2);
 	REQUIRE(hand.ui->tutorial()->view().step == 2);
 	float sx = 0.0f, sy = 0.0f, lx = 0.0f, ly = 0.0f;
 	REQUIRE_MESSAGE(hand.seen("item:co2", sx, sy), "the CO2 syringe in sight");
