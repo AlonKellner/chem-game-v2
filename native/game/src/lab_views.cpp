@@ -765,6 +765,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			}
 		}
 		v.swell_ml = item.swell * 1e6; // (Stage 768)
+		v.foam_ml = item.foam * 1e6; // (Stage 881)
 		for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 			if (cell.amount[s] == 0) {
 				continue;
