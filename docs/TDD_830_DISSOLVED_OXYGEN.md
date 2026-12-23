@@ -57,6 +57,9 @@ Every vessel with water under air now holds some 8 to 9 mg/L of it, so the state
   its step 2, "It hardly moved", asked for 49.9: it waited once where it passed at once, 384 steps against the record's 317 (the same play 318). The user
   (2026-12-23, inbox request 657): it asks for 49.85, its words, "back at 50 mL", as they were; no pace record moves. The number was changed after the count
   was seen.
+- `charles`: its worst sample takes 82 steps (the limit was 81.4, the record 74), and 45 at 100x (44, 40): on Stage 992 without the
+  oxygen 78 and 37. Its totals stay inside their old records' limits. The user (2026-12-23, inbox q694) accepts the two: `data/pace.json`,
+  `steps_why`; no other limit moves.
 - The pressure session, made again on Stage 992: two readings beyond, both of the bottle that has just burst (1,288.5 s, 402 kPa,
   in both runs), read as its gas still leaves: 104.46 to 104.22 C (2.4 times its resolution), nitrogen 0.2104 to 0.1993 g (1.1).
   The last wait takes 3,100 steps where it took 3,099 (main without the oxygen: 1,472, to the same burst at 1,288.7 s, 403 kPa).
