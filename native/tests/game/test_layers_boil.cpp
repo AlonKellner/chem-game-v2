@@ -157,7 +157,8 @@ TEST_CASE("layers boil: the two-layer beaker on a lit burner at a person's pace 
 			// (the beaker itself moving, set up on the burner's stand: what is behind it is another place, SM1's motion)
 			const bool placed = std::equal(now.rect, now.rect + 4, was.rect);
 			for (size_t k = 0; k < now.column.size(); ++k) {
-				if (!placed || std::abs(static_cast<int>(k) - ABOUT) <= 1) {
+				if (!placed || std::abs(static_cast<int>(k) - ABOUT) <= 1 || k == 0 || k + 1 == now.column.size()) {
+					// (and the window's ends, which have no row past them to reach to)
 					continue; // (the surface's own row, and those a pixel from it)
 				}
 				// (SM1's reach: what it shows lies within what the frame before showed a pixel from it or nearer: the rows are
