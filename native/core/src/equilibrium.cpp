@@ -33,7 +33,7 @@ namespace {
 // most), and the most in a row that take less than a thousandth of their step (a cell the rounds do not lead out of: a
 // liquid alone far over its boiling point; a cell that comes to rest crawls for fewer): past either there is no answer,
 // and the cell is the step's own settling's. (Stage 403) A change of its phases (a solid joins or goes, a liquid or a
-// gas forms) is a solve begun again from where it stands, and is given its rounds
+// gas forms, the range's bound holds or lets go) is a solve begun again from where it stands, and is given its rounds
 // again, to ROUNDS_MOST in all: until then a film's second solid, joining at round 42, came to rest at the 64th or
 // not, as the last bit fell (the opening of 6 mol/kg copper sulfate: its pentahydrate, or Cu(OH)2 by the step's own)
 constexpr int ROUNDS = 64;
@@ -286,6 +286,7 @@ struct EquilibriumSolver::Plan {
 	std::string why; // not empty: no solve of such a cell
 	std::vector<size_t> at; // each reacting species' place in the table
 	std::vector<char> solid, reacts; // each reacting species: a solid; each of the table's: reacting
+	std::vector<double> range; // each reacting species' weight in the ionic strength's bound (open())
 	std::vector<std::vector<std::pair<size_t, int>>> terms; // each live reaction's: a reacting species and its number
 	std::vector<size_t> held; // the species that can be over nought in a solve of it: those there and the reacting, ascending
 	// a change's extents (settle()): the independent reactions' `rank` species of their own (`pivots`, reacting species),
@@ -335,6 +336,8 @@ std::shared_ptr<const EquilibriumSolver::Plan> EquilibriumSolver::plan_of(const 
 		const size_t reacting = plan->comp.species.size();
 		plan->at.resize(reacting);
 		plan->solid.assign(reacting, 0);
+		plan->range.assign(reacting, 0.0);
+		constexpr double S_K = 1.0 / 0.018015;
 		for (size_t r = 0; r < reacting; ++r) {
 			const SpeciesDef &def = table.species(plan->comp.species[r]);
 			plan->at[r] = static_cast<size_t>(plan->comp.species[r].index);
@@ -347,6 +350,19 @@ std::shared_ptr<const EquilibriumSolver::Plan> EquilibriumSolver::plan_of(const 
 				}
 				if (particles != 1 && plan->why.empty()) {
 					plan->why = "a dissolved species of several particles reacts: " + std::string(def.id);
+				}
+			}
+			// The activity model's range (GAME_SPEC §10; within_range): the ionic strength by every liquid, at most
+			// MOST_IONIC_STRENGTH: 0.5 S_K sum z^2 n_ion <= MOST sum n_liquid. A species' weight in what must stay
+			// under nought: an ion's 0.5 S_K z^2, a liquid's -MOST.
+			if (def.phase == Phase::Liquid) {
+				plan->range[r] = -MOST_IONIC_STRENGTH;
+			} else if (def.phase == Phase::Aqueous) {
+				for (const IonCount &ion : def.ions) {
+					if (ion.count > 0) {
+						const auto z = static_cast<double>(table.solution().ions[static_cast<size_t>(ion.ion)].charge);
+						plan->range[r] += 0.5 * S_K * z * z * static_cast<double>(ion.count);
+					}
 				}
 			}
 		}
@@ -583,6 +599,32 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 	Liquids strata; // (Stage 532) the liquids the cell's stand as, a round
 	std::vector<double> a, x;
 	std::vector<size_t> column(reacting, 0);
+	// The activity model's range (the plan's weights): held only where the balance without it would pass it, by a
+	// multiplier of its own (`bound`).
+	constexpr double S_K = 1.0 / 0.018015;
+	const std::vector<double> &range = plan.range;
+	// what of the measure is not the reacting species': the ions and liquids that take no part, mol
+	double range_apart = 0.0;
+	for (const size_t s : maybe) {
+		if (plan.reacts[s] || !(out.quanta[s] > 0.0)) {
+			continue;
+		}
+		const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
+		if (d.wall) {
+			continue;
+		}
+		if (d.phase == Phase::Liquid) {
+			range_apart -= MOST_IONIC_STRENGTH * out.quanta[s] * MOL_PER_QUANTUM;
+		} else if (d.phase == Phase::Aqueous) {
+			for (const IonCount &ion : d.ions) {
+				if (ion.count > 0) {
+					const auto z = static_cast<double>(table.solution().ions[static_cast<size_t>(ion.ion)].charge);
+					range_apart += 0.5 * S_K * z * z * static_cast<double>(ion.count) * out.quanta[s] * MOL_PER_QUANTUM;
+				}
+			}
+		}
+	}
+	bool bound = false;
 	std::vector<std::vector<double>> cm;
 	std::vector<size_t> order, ordered; // the species by their amounts, as the sums' basis was last made, and now
 	double best = INFINITY;
@@ -676,11 +718,6 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 			} else if (d.phase == Phase::Aqueous) {
 				k[r][SOLVENT] = 1.0;
 				w[r][DISSOLVED] = 1.0;
-				if (sums.past_edge) { // (Stage 944) the mole-fraction law's: ln m_i + ln x_w
-					const double x_d = sums.dissolved / (sums.solvent + sums.dissolved);
-					k[r][SOLVENT] = 1.0 - x_d;
-					k[r][DISSOLVED] = x_d;
-				}
 			} else {
 				k[r][LIQUID] = 1.0;
 				w[r][LIQUID] = 1.0;
@@ -692,13 +729,26 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 					}
 				}
 				if (d.dissolves && sums.solvent > 0.0) {
-					// (Stage 944) past the edge, ln x_w's: the dissolved's share of the solution, not of its solvent
-					const double share = d.solvent_weight * sums.dissolved / (sums.past_edge ? sums.solvent + sums.dissolved : sums.solvent);
+					const double share = d.solvent_weight * sums.dissolved / sums.solvent;
 					k[r][SOLVENT] = -share;
 					k[r][DISSOLVED] = share;
 					w[r][SOLVENT] = d.solvent_weight;
 				}
 			}
+		}
+		double beyond = range_apart; // how far past the range the cell stands, mol (under nought: within it)
+		for (size_t r = 0; r < reacting; ++r) {
+			if (active[r] && !solid[r]) {
+				beyond += range[r] * m[r];
+			}
+		}
+		if (!bound && beyond > 0.0) {
+			// a round took it past the range (a liquid going with its ions still in it): held from here
+			bound = true;
+			phases_from = out.rounds;
+			best = INFINITY;
+			paired = false;
+			stale = 0;
 		}
 		if (dried) {
 			// (Stage 562) a sum that only the liquid's species held any of is a solid's that can hold it: it is there
@@ -726,7 +776,7 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 				continue; // (the round again with it)
 			}
 		}
-		const size_t n = c + kinds + solids + 1, last = n - 1;
+		const size_t n = c + kinds + solids + (bound ? 1 : 0) + 1, last = n - 1, edge = last - 1; // (edge: the bound's column, where it holds)
 		a.assign(n * n, 0.0);
 		x.assign(n, 0.0);
 		// a row of the system from a weight a species: sum_r weight_r m_r (pi . C_r + K_r . y + theta_r tau) = ... + sum weight_r m_r g_r
@@ -742,6 +792,9 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 				a[row * n + c + s] += coef * (stratum && of_liquid ? (row == c + s ? 1.0 : 0.0) : k[r][s]);
 			}
 			a[row * n + last] += coef * theta[r];
+			if (bound) {
+				a[row * n + edge] -= coef * range[r]; // (d ln n_r holds -nu range_r)
+			}
 			x[row] += coef * g[r];
 		};
 		for (size_t j = 0; j < c; ++j) { // each component's balance
@@ -798,6 +851,14 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 				x[row] = g[r];
 			}
 		}
+		if (bound) { // the cell stands at the range's edge: the measure's change takes it there
+			for (size_t r = 0; r < reacting; ++r) {
+				if (!solid[r] && active[r] && range[r] != 0.0) {
+					spread(edge, r, range[r]);
+				}
+			}
+			x[edge] -= beyond;
+		}
 		for (size_t r = 0; r < reacting; ++r) { // the enthalpy is kept
 			if (!active[r]) {
 				continue;
@@ -852,7 +913,7 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 				step[r] = 0.0;
 				continue;
 			}
-			double d = -g[r] + theta[r] * tau;
+			double d = -g[r] + theta[r] * tau - (bound ? x[edge] * range[r] : 0.0);
 			for (size_t j = 0; j < c; ++j) {
 				d += x[j] * cm[j][r];
 			}
@@ -1018,6 +1079,15 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 			stale = 0;
 			continue;
 		}
+		// the range: let go where what holds the cell at its edge would pull the other way
+		if (bound && x[edge] < 0.0) {
+			bound = false;
+			phases_from = out.rounds;
+			best = INFINITY;
+			paired = false;
+			stale = 0;
+			continue;
+		}
 		// a liquid where the cell is dry: one would form pure, at activity 1 (the furthest past its saturation); what
 		// dissolves in it can then be there
 		if (!liquid) {
@@ -1083,6 +1153,7 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 			}
 		}
 		out.converged = true;
+		out.bounded = bound;
 		// what is left: each reaction's affinity over RT where its solids are there, each component's imbalance
 		for (const std::vector<std::pair<size_t, int>> &terms : plan.terms) {
 			double sum = 0.0;
@@ -1214,6 +1285,27 @@ Settling EquilibriumSolver::settle(const SpeciesTable &table, const CellState &c
 			}
 			for (size_t r = 0; r < n; ++r) {
 				whole[r] = !leading[r] && solved[r] > 0.0 ? std::llround(solved[r]) : 0;
+			}
+			// A cell held at the edge of the activity model's range is rounded to the range's side of it: each
+			// species to the whole amount that takes the ionic strength's measure down (its own weight, and what
+			// its sums' own species then give back). Rounded to the nearest, the cell could stand a quantum past the
+			// edge, where nothing holds it (within_range) and it is no state of rest.
+			if (solve.bounded) {
+				for (size_t r = 0; r < n; ++r) {
+					// (an amount that is whole already, nought among them, is that: a liquid that has gone leaves no quantum)
+					if (leading[r] || !(solved[r] > 0.0) || std::fabs(solved[r] - std::round(solved[r])) < 1e-6) {
+						continue;
+					}
+					double weight = plan.range[r];
+					for (size_t j = 0; j < c; ++j) {
+						weight -= static_cast<double>(cm[j][r]) / static_cast<double>(divisor[j]) * plan.range[leads[j]];
+					}
+					if (weight > 0.0) {
+						whole[r] = static_cast<int64_t>(std::floor(solved[r]));
+					} else if (weight < 0.0) {
+						whole[r] = static_cast<int64_t>(std::ceil(solved[r]));
+					}
+				}
 			}
 		};
 		if (led) {
@@ -1381,6 +1473,57 @@ Settling EquilibriumSolver::settle(const SpeciesTable &table, const CellState &c
 			}
 			whole = tried;
 		}
+		// (Stage 162) The edge again, by the measure that judges it. The solve stands at the range's edge as near as its
+		// numbers come (a part in 1e13 of an amount), and rounding to the range's side gains a fraction of a quantum
+		// of each species: a flask of copper sulfate boiled down stood 0.004 of a quantum of water past the edge,
+		// where nothing holds a cell and P1 asks the whole of the evaporation of it. So the whole state's ionic
+		// strength is read as P1 and the step read it (cell_mixtures), and while it is past the most, the species
+		// that takes the measure down furthest goes one quantum further that way.
+		if (solve.bounded) {
+			const auto past = [&](const std::vector<int64_t> &to) {
+				CellState made = from;
+				for (size_t r = 0; r < n; ++r) {
+					made.amount[plan.at[r]] = to[r];
+				}
+				return cell_mixtures(table, made).ionic > MOST_IONIC_STRENGTH;
+			};
+			for (int pass = 0; pass < 16 && past(whole); ++pass) {
+				size_t best = n;
+				int64_t way = 0;
+				double most = 0.0;
+				for (size_t r = 0; r < n; ++r) {
+					if (leading[r] || !(solved[r] > 0.0)) {
+						continue;
+					}
+					double weight = plan.range[r];
+					for (size_t j = 0; j < c; ++j) {
+						weight -= static_cast<double>(cm[j][r]) / static_cast<double>(divisor[j]) * plan.range[leads[j]];
+					}
+					const int64_t d = weight > 0.0 ? -1 : 1;
+					if (weight == 0.0 || whole[r] + d < 0 || !(std::fabs(weight) > most)) {
+						continue;
+					}
+					std::vector<int64_t> tried = whole;
+					tried[r] += d;
+					std::string unused;
+					if (keep_sums(tried, unused)) {
+						most = std::fabs(weight);
+						best = r;
+						way = d;
+					}
+				}
+				if (best == n) {
+					break;
+				}
+				whole[best] += way;
+				std::string unused;
+				keep_sums(whole, unused);
+			}
+			if (past(whole)) {
+				why = "the whole state stands past the activity model's range";
+				return false;
+			}
+		}
 		for (size_t r = 0; r < n; ++r) {
 			amounts[plan.at[r]] = whole[r];
 			own[plan.at[r]] = leading[r];
@@ -1438,6 +1581,7 @@ Settling EquilibriumSolver::settle(const SpeciesTable &table, const CellState &c
 				if (again.converged && make_whole(*second, first, again, finer, theirs, why)) {
 					amounts = finer;
 					out.solve.rounds += again.rounds;
+					out.solve.bounded = out.solve.bounded || again.bounded;
 				}
 			}
 		}
@@ -1496,6 +1640,15 @@ Settling EquilibriumSolver::settle(const SpeciesTable &table, const CellState &c
 	}
 	out.entropy = entropy(table, cell, was.temperature, meta);
 	out.gained = entropy(table, out.after, is.temperature, meta) - out.entropy; // (for a look: not what decides)
+	// A cell past the activity model's range (its ionic strength over the most the model is held to) is brought to the
+	// range's edge by the solve: a move against its entropy, where it is one. Not taken: the cell is left to the
+	// step's own settling, which holds what would take it further and moves nothing back.
+	if (out.solve.bounded && out.gained < -(1e-9 + 8e-16 * std::fabs(out.entropy))) {
+		out.solved = false;
+		out.why = "the edge of the activity model's range is of less entropy than the cell";
+		out.after = cell;
+		return out;
+	}
 	out.moved = false;
 	for (size_t q = either_from(cell.amount, amounts, 0); q < count && q < cell.amount.size() && !out.moved; q = either_from(cell.amount, amounts, q + 1)) {
 		const int64_t change = amounts[q] - cell.amount[q];

@@ -64,11 +64,6 @@ struct Mix {
 	double dissolved = 0.0; // the particles' sum
 	PerParticle<double> ln_gamma{ unset };
 	double solvent_excess = 0.0; // the excess part of ln a of the solvent
-	// (Stage 944, GAME_SPEC §10, Past the open solve's edge) a solution past an ionic strength of MOST_IONIC_STRENGTH has
-	// its solvent's ln a straight from the mole-fraction law (`ln_solvent`, its excess and its x_w both): read as
-	// -dissolved / solvent + solvent_excess, a film's would be the difference of two near equals
-	bool past_edge = false;
-	double ln_solvent = 0.0;
 	// (Stage 341, GAME_SPEC §10) the excess's slope and curve in T at 25 °C, each particle's and the solvent's, and
 	// their sums over the mixture's moles: what its heat is (heat_of), and what takes ln gamma to T
 	PerParticle<double> ln_gamma_slope{ unset }, ln_gamma_curve{ unset };
@@ -185,11 +180,6 @@ MixingVolume mixing_volume(const SpeciesTable &table, const Mix &mix, bool elect
 // the electrolyte's pairs among the particles `listed`, in the table's order, at most `pairs`' size of them; false where
 // there are more (a Subset is then given none: every pair)
 bool pairs_among(const SpeciesTable &table, std::span<const bool> listed, std::span<uint16_t> pairs, size_t &count);
-// (Stage 944) Pitzer's own excess of a solution (no other model's), at its temperature, past the edge too, where the
-// mole-fraction law is joined to it: what the join is held to
-void pitzer_unjoined(const SpeciesTable &table, Mix &mix);
-// (Stage 944) the mole-fraction law's Debye and Hückel slope, A_x = A_phi(T) sqrt(1000 / M_w)
-double mole_fraction_slope(const SpeciesTable &table, double kelvin);
 // Debye and Hueckel's part of a particle's ln gamma at an ionic strength over nought, mol/kg: df/dI, which a charge z
 // with no interactions of its own takes z^2 / 2 of
 double debye_huckel_by_ionic(const SpeciesTable &table, double ionic, double kelvin);

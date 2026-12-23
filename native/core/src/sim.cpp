@@ -57,6 +57,7 @@ void Simulation::take_reactions(std::vector<Reaction> reactions) {
 	walls_.clear();
 	dry_rated_.clear();
 	dry_slot_.clear();
+	boils_.clear();
 	dry_solver_ = EquilibriumSolver();
 	for (Reaction &r : reactions) {
 		if (r.table() != &world_.species()) {
@@ -131,6 +132,12 @@ void Simulation::take_reactions(std::vector<Reaction> reactions) {
 			if (!gas) {
 				dry.push_back(equilibria_[e]);
 				dry_slot_.push_back(reactions_.size() + e);
+			} else if (equilibria_[e].terms().size() == 2) {
+				const bool first = table.species(equilibria_[e].terms()[0].species).phase == Phase::Gas;
+				const SpeciesDef &other = table.species(equilibria_[e].terms()[first ? 1 : 0].species);
+				if (other.phase == Phase::Liquid && other.dissolves && !other.wall) {
+					boils_.push_back(e);
+				}
 			}
 		}
 		for (size_t r = 0; r < reactions_.size(); ++r) {
@@ -278,9 +285,13 @@ void Simulation::remap_rated(const std::vector<std::string> &was_rated, const st
 
 namespace {
 
-// (Stage 256; Stage 944) a solution this near the open solve's edge (MOST_IONIC_STRENGTH), or past it, has its
-// crystallizations solved at their balance (the dry solve)
+// (Stage 256) a solution this near the activity model's range's edge stands at it: the solve's edge, made whole, is a
+// part in 1e13 within it
 constexpr double DRY_EDGE = 0.999;
+// (Stage 563) the least part of a cell's liquid that leaves with the salt it held as the two go together (boiled_out)
+constexpr double LEAST_BOILED_OUT = 1.0 / 256.0;
+// ... and the least liquid beside the cell's gas (quanta each) that is dried so
+constexpr double FILM_BESIDE_GAS = 1e-4;
 // (Stage 256) the passes of a solve and a dry solve a step's settling takes at most
 constexpr int DRY_PASSES = 8;
 
@@ -537,6 +548,117 @@ int64_t Simulation::settled_reach(CellId cell, const Reaction &reaction, bool fo
 		}
 	}
 	return at_least == Held::Yes ? least : 0;
+}
+
+// (Stage 563, GAME_SPEC §8, A solution dried out) A solution at the range's edge whose solvent would leave, and whose salt is
+// not yet past its saturation: a salt more soluble hot than the model can say (potassium nitrate, past 60 mol/kg at 150 C,
+// and it melts at 334), so its last solvent was held, at any heat. The salt and the solvent that held it leave together
+// where the two together gain: an extent x of a crystallization gives back the solvent its ions needed at the edge,
+// n = (K/2 sum nu z^2) / MOST - its own. The edge's own first-order condition, A_crystal + n A_boiling > 0, picks the salt
+// and says whether there is anything to take; of the extents from all of it down by quarters, the most whose cell gains
+// entropy. A film the gas over it outnumbers ten thousand to one (micrograms) keeps its last solvent at the edge.
+Settling Simulation::boiled_out(CellId cell, const CellState &state) const {
+	Settling none;
+	const SpeciesTable &table = world_.species();
+	const CellMeta &meta = world_.meta(cell);
+	const CellMixtures mix = cell_mixtures(table, state);
+	if (mix.liquid < FILM_BESIDE_GAS * mix.gas) {
+		return none;
+	}
+	double boils = 0.0; // the most any solvent gains by leaving, J/mol
+	size_t leaves = equilibria_.size(); // its equilibrium
+	bool leaves_forward = false;
+	for (const size_t e : boils_) {
+		const Reaction &r = equilibria_[e];
+		const bool first = table.species(r.terms()[0].species).phase == Phase::Liquid;
+		const Term &liquid = r.terms()[first ? 0 : 1];
+		if (state.amount[static_cast<size_t>(liquid.species.index)] <= 0) {
+			continue;
+		}
+		const AffinityProbe probe(table, state, r.terms(), &meta);
+		double a = 0.0;
+		if (probe.at(0.0, a) && a == a) {
+			a = (liquid.nu < 0 ? a : -a) / static_cast<double>(liquid.nu < 0 ? -liquid.nu : liquid.nu);
+			if (a > boils) {
+				boils = a;
+				leaves = e;
+				leaves_forward = liquid.nu < 0;
+			}
+		}
+	}
+	if (!(boils > 0.0)) {
+		return none;
+	}
+	size_t best = reactions_.size();
+	double most_gain = 0.0;
+	for (const size_t r : dry_rated_) {
+		const Reaction &reaction = reactions_[r];
+		if (feasible_extent(state, reaction.terms(), true) == 0) { // (each makes its solid forward)
+			continue;
+		}
+		const double freed = liquid_freed(table, reaction.terms());
+		if (!(freed > 0.0)) {
+			continue;
+		}
+		const AffinityProbe probe(table, state, reaction.terms(), &meta);
+		double a = 0.0;
+		if (!probe.at(0.0, a) || a != a) {
+			continue;
+		}
+		const double gain = a + freed * boils;
+		if (gain > most_gain) {
+			most_gain = gain;
+			best = r;
+		}
+	}
+	if (best == reactions_.size()) {
+		return none;
+	}
+	// The crystal with the solvent it frees, written down: the cell stands at the edge after as before, so no solve is
+	// wanted. From all of the salt down by quarters, as far as the cell's entropy rises (its heat is the boiling's), and
+	// for a part of the liquid worth a step's while: a trace at its balance comes and goes by the quantum.
+	const Reaction &reaction = reactions_[best], &boiling = equilibria_[leaves];
+	const Term &solvent = boiling.terms()[table.species(boiling.terms()[0].species).phase == Phase::Liquid ? 0 : 1];
+	const double before = entropy(table, state, thermal_state(table, state, &meta).temperature, &meta);
+	const double least = LEAST_BOILED_OUT * mix.liquid;
+	for (int64_t take = feasible_extent(state, reaction.terms(), true); take > 0; take /= 4) {
+		CellState trial = state;
+		for (const Term &t : reaction.terms()) {
+			const auto at = static_cast<size_t>(t.species.index);
+			const SpeciesDef &def = table.species(t.species);
+			trial.amount[at] += t.nu * take;
+			if (t.nu > 0 && def.phase == Phase::Solid && state.amount[at] == 0) { // new: as its grains
+				const double volume = static_cast<double>(t.nu * take) * MOL_PER_QUANTUM * def.molar_volume;
+				const double grains = def.grain > 0.0 ? volume / (0.5235987755982988 * def.grain * def.grain * def.grain) : 1.0;
+				trial.particles[at] = grains < 1.0 ? 1 : grains < 1e15 ? static_cast<int64_t>(grains) : 1000000000000000;
+			}
+		}
+		const CellMixtures left = cell_mixtures(table, trial);
+		const double freed = left.liquid * (1.0 - left.ionic / MOST_IONIC_STRENGTH); // quanta: down to the edge again
+		if (!(freed >= least)) {
+			break; // (less of the salt frees less)
+		}
+		const auto each = static_cast<int64_t>(solvent.nu < 0 ? -solvent.nu : solvent.nu);
+		const int64_t goes = std::min(static_cast<int64_t>(freed) - (left.ionic > 0.0 ? 1 : 0), static_cast<int64_t>(trial.amount[static_cast<size_t>(solvent.species.index)])) / each;
+		if (goes <= 0) {
+			break;
+		}
+		const int64_t extent = leaves_forward ? goes : -goes;
+		for (const Term &t : boiling.terms()) {
+			trial.amount[static_cast<size_t>(t.species.index)] += t.nu * extent;
+		}
+		const double gained = entropy(table, trial, thermal_state(table, trial, &meta).temperature, &meta) - before;
+		if (!(gained > 0.0)) {
+			continue;
+		}
+		Settling out;
+		out.solved = out.moved = true;
+		out.after = std::move(trial);
+		out.extents.emplace_back(reactions_.size() + leaves, extent);
+		out.extents.emplace_back(best, take);
+		return out;
+	}
+	return none;
 }
 
 // (Stage 463, GAME_SPEC §7) A rated reaction that used up a species of its cell took all of it, and asked more: where a
@@ -942,10 +1064,12 @@ void Simulation::react(bool again) {
 				size = most;
 				remainder = 0.0;
 			}
-			// (Stage 944) a rated reaction, as a fast one, leaves a solution's particles their solvent (keeps_solvent): no
-			// ions without water
+			// (Stage 130) a rated reaction, as a fast one (Stage 85), carries no solution past the activity model's range: a
+			// crystal dissolving into the last trace of a liquid went on into its own water of crystallisation, the
+			// solution tens of mol/kg, where the activities are no function of anything
 			if (size > 0) {
-				const int64_t ranged = keeps_solvent(table, mixtures(cell), reaction.terms(), forward, size);
+				const int64_t ranged = mixtures(cell).ionic > MOST_IONIC_STRENGTH ? (strengthens(table, reaction.terms(), forward) ? 0 : size)
+																				  : within_range(table, mixtures(cell), reaction.terms(), forward, size);
 				if (ranged < size) {
 					size = ranged;
 					remainder = 0.0;
@@ -3520,6 +3644,15 @@ bool Simulation::project(CellId cell) {
 				const bool crystallized = dry();
 				moved = moved || crystallized;
 				const bool to_and_fro = took && met_at && *met_at == state;
+				// (Stage 563) at the edge still, with nothing ready to crystallize, or a trace alone each pass (silver's oxide
+				// beside its nitrate): the solvent and its salt together
+				if ((!crystallized || to_and_fro || pass + 2 == DRY_PASSES) && at_edge()) {
+					const Settling together = boiled_out(cell, state);
+					if (together.solved && take(together, [](size_t place) { return place; })) {
+						moved = true;
+						continue;
+					}
+				}
 				if (!crystallized) {
 					rest = true; // at its balance, and nothing at the edge to crystallize
 					break;
@@ -3580,15 +3713,21 @@ bool Simulation::project(CellId cell) {
 			if (feasible_extent(state, reaction.terms(), true) == 0 && feasible_extent(state, reaction.terms(), false) == 0) {
 				continue; // none of what it would consume, either way
 			}
+			if (stands(table, mixtures(cell), reaction.terms())) {
+				continue; // (Stage 63) past the activity model's range: among dissolved species alone, it stands
+			}
 			const AffinityProbe probe(table, state, reaction.terms(), thermal(cell), &world_.meta(cell), mixtures(cell));
 			double a = 0.0;
 			if (!probe.at(0.0, a) || a == 0.0 || a != a) {
 				continue;
 			}
 			const bool forward = a > 0.0;
-			// (Stage 944) no further than leaves a solution's particles their solvent (keeps_solvent)
+			// (Stage 85) no further than the activity model's range: a solution it would take past it stands at its edge.
+			// (Stage 256) One past it already (a quantum's rounding) is taken no further, as a rated reaction's (Stage
+			// 130): its water boiled away to the last quantum, its solid dissolved into that
 			const int64_t feasible = feasible_extent(state, reaction.terms(), forward);
-			const int64_t ranged = keeps_solvent(table, mixtures(cell), reaction.terms(), forward, feasible);
+			const int64_t ranged = mixtures(cell).ionic > MOST_IONIC_STRENGTH ? (strengthens(table, reaction.terms(), forward) ? 0 : feasible)
+																			   : within_range(table, mixtures(cell), reaction.terms(), forward, feasible);
 			const int64_t size = reach(probe, forward, ranged, forward ? a : -a);
 			if (size != 0) {
 				// a solid that appears out of the solution comes as its grains (a precipitate, Stage 44), not one lump
@@ -3674,7 +3813,7 @@ bool Simulation::solve_together(CellId cell) {
 			ok = ok && held > 0 && (def.phase != Phase::Gas || !world_.meta(cell).sealed);
 			dissolved = dissolved || def.phase == Phase::Aqueous;
 		}
-		if (ok && dissolved) {
+		if (ok && dissolved && !stands(table, mixtures(cell), equilibria_[e].terms())) {
 			which[k++] = e;
 		}
 	}
@@ -3960,8 +4099,11 @@ bool Simulation::solve_together(CellId cell) {
 			if (feasible < (forward ? go[r] : -go[r])) {
 				continue;
 			}
-			// (Stage 944) no further than leaves a solution's particles their solvent, as project()'s own rounds
-			const int64_t ranged = keeps_solvent(table, mixtures(cell), reaction.terms(), forward, feasible);
+			// (Stage 256) no further than the activity model's range, as project()'s own rounds (X3): a film the step's
+			// evaporation left at the edge, its bisulfate let go as its own ions, its copper's hydroxide ion as the
+			// free ion, went from 20 to 29.9; what would pass it is left to the rounds, which stop at the edge
+			const int64_t ranged = mixtures(cell).ionic > MOST_IONIC_STRENGTH ? (strengthens(table, reaction.terms(), forward) ? 0 : feasible)
+																			   : within_range(table, mixtures(cell), reaction.terms(), forward, feasible);
 			if (ranged < (forward ? go[r] : -go[r])) {
 				continue;
 			}

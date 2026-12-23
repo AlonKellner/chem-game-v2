@@ -211,6 +211,7 @@ TEST_CASE("equilibrium: the corpus's open cells, each solved from the cell the s
 		std::string where, what;
 		double worst = 0.0, share = 0.0;
 		double gained = 0.0; // the solve's entropy over the settling's, J/K
+		bool bounded = false; // the solve holds the cell at the range's edge
 		int rounds = 0;
 	};
 	std::vector<Line> lines;
@@ -244,6 +245,7 @@ TEST_CASE("equilibrium: the corpus's open cells, each solved from the cell the s
 		Line out;
 		out.where = line.at("experiment").get<std::string>() + " " + line.at("at").dump();
 		out.rounds = e.rounds;
+		out.bounded = e.bounded;
 		if (!e.converged) {
 			++unsolved;
 			if (first_unsolved.empty()) {
@@ -314,14 +316,19 @@ TEST_CASE("equilibrium: the corpus's open cells, each solved from the cell the s
 	}
 	int lower = 0, higher = 0;
 	double lowest = 0.0, highest = 0.0;
+	int bounded = 0;
 	for (const Line &l : lines) {
+		if (l.bounded) {
+			++bounded; // (held at the range's edge, where the settling's rule is another: no order between them)
+			continue;
+		}
 		lower += l.gained < -1e-9;
 		higher += l.gained > 1e-9;
 		lowest = std::min(lowest, l.gained);
 		highest = std::max(highest, l.gained);
 	}
 	MESSAGE("the solve's entropy against the settling's, the same matter and energy: higher by over 1e-9 J/K in " << higher << " cells (the most " << highest
-				 << " J/K), lower in " << lower << " (the most " << lowest << ")");
+				 << " J/K), lower in " << lower << " (the most " << lowest << "); " << bounded << " held at the range's edge, apart");
 	MESSAGE(open << " open cells: " << unsolved << " not solved (the first: " << first_unsolved << "); of the " << lines.size() << " solved, " << within2
 				 << " within 2 quanta of the settling, " << within10 << " within 10, " << within1000 << " within 1000; " << (lines.empty() ? 0.0 : static_cast<double>(rounds) / static_cast<double>(lines.size()))
 				 << " rounds a cell, " << most_rounds << " the most. The furthest:\n"
@@ -353,7 +360,7 @@ TEST_CASE("equilibrium: the solve's answer as a state: whole amounts that keep e
 	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/native/tests/data/corpus/settled.jsonl");
 	REQUIRE(static_cast<bool>(in));
 	int open = 0, solved = 0, moved = 0, rest = 0, kept = 0, near = 0, exact = 0;
-	int same = 0, stays = 0;
+	int same = 0, stays = 0, edged = 0;
 	std::string first_moving;
 	EquilibriumSolver one(fast);
 	double least = 1.0, farthest = 0.0;
@@ -416,6 +423,12 @@ TEST_CASE("equilibrium: the solve's answer as a state: whole amounts that keep e
 		CHECK_MESSAGE(keeps, line.at("experiment").get<std::string>() << " " << line.at("at").dump());
 		if (s.moved) {
 			++moved;
+			// (Stage 162) a cell held at the activity model's range is left within it, by the measure the step and P1
+			// read (cell_mixtures): never a hair past the edge, where nothing would hold it
+			if (s.solve.bounded) {
+				++edged;
+				CHECK_MESSAGE(ionic_strength(table, s.after) <= MOST_IONIC_STRENGTH, line.at("experiment").get<std::string>() << " " << line.at("at").dump());
+			}
 			// the state taken is at rest: settled again it does not move
 			{
 				const Settling again = one.settle(table, s.after, &meta);
@@ -474,6 +487,7 @@ TEST_CASE("equilibrium: the solve's answer as a state: whole amounts that keep e
 	CHECK(stays >= moved - 3);
 	CHECK(exact == moved);
 	MESSAGE("one solver kept " << one.plans() << " plans for the " << open << " cells");
+	MESSAGE(edged << " of the moved held at the activity model's range, each left within it");
 	// (the others: where the second tier solved a mixture's main species again, against the minor ones made whole)
 	CHECK(near >= moved - 60);
 }
@@ -622,7 +636,7 @@ TEST_CASE("equilibrium: steps whose open cells are settled by the solve keep eve
 	}
 }
 
-TEST_CASE("equilibrium: a flask of copper sulfate boiled down past the open solve's edge is settled by the solve, its water's activity in (0, 1] and Gibbs and Duhem held (Stage 162; Stage 944)") {
+TEST_CASE("equilibrium: a flask of copper sulfate boiled down to the activity model's range is settled within it, not a hair past its edge (Stage 162)") {
 	// main's verification after Stage 160 (chem_tests.solution.14, the build that stops at an invariant): the solve
 	// stands at the range's edge to a part in 1e13, and its whole state stood 0.004 of a quantum of water past it,
 	// where nothing holds a cell (within_range) and P1 asks the whole evaporation of it. The cell as it stood there.
@@ -644,31 +658,25 @@ TEST_CASE("equilibrium: a flask of copper sulfate boiled down past the open solv
 	std::string why;
 	std::optional<World> world = b.build(&why);
 	REQUIRE_MESSAGE(world, why);
-	// a little heat at a time, as the flame gave it: (Stage 944) each cell on the way is settled, past the edge (the
-	// mole-fraction law's) as within it
+	// a little heat at a time, as the flame gave it: each cell on the way is settled within the range
 	EquilibriumSolver solver(fast_reactions());
 	CellState cell = world->snapshot_cell(flask);
 	const CellMeta meta = world->meta(flask);
-	int solved = 0;
+	int held = 0;
 	for (int k = 0; k < 400; ++k) {
 		cell.energy += 20000000; // 0.02 J
 		const Settling s = solver.settle(table, cell, &meta);
 		if (!s.solved) {
 			continue; // (left to the step's own settling)
 		}
-		++solved;
+		held += s.solve.bounded;
 		if (s.moved) {
 			cell = s.after;
 		}
 		CAPTURE(k);
-		const double a_w = activity(table, cell, water, &meta);
-		REQUIRE(a_w > 0.0);
-		REQUIRE(a_w <= 1.0);
-		REQUIRE(gibbs_duhem_off(table, cell, thermal_state(table, cell, &meta).temperature) <= GIBBS_DUHEM_MOST);
+		REQUIRE(ionic_strength(table, cell) <= MOST_IONIC_STRENGTH);
 	}
-	MESSAGE("solved " << solved << " of 400; ionic strength " << ionic_strength(table, cell) << " at the end");
-	CHECK(solved > 300);
-	CHECK(ionic_strength(table, cell) > MOST_IONIC_STRENGTH); // (nothing holds it at the edge)
+	CHECK(held > 300); // (it stands at the edge all the way)
 }
 
 TEST_CASE("speciation: a film of water in air has its ions by shares of a quantum, and reads the pH and the conductivity a litre of the same water reads (Stage 161)") {

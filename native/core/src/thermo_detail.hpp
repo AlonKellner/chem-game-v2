@@ -19,7 +19,6 @@ enum class Presence : uint8_t { Present, Absent, Undefined };
 // is dissolved (its particles)
 struct Totals {
 	double gas = 0.0, liquid = 0.0, solvent = 0.0, dissolved = 0.0;
-	bool past_edge = false; // (Stage 944) its solution's activities are the mole-fraction law's (excess.hpp, Mix::past_edge)
 };
 
 // Each species' ln activity in a composition (`quanta[s]`, real, a species of the table each; walls and what is not

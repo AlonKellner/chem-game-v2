@@ -421,23 +421,27 @@ bool ph(const SpeciesTable &table, std::span<const double> quanta, double temper
 // The solution's ionic strength, I = 1/2 sum m_j z_j^2 over its particles, mol/kg (0 with no liquid).
 double ionic_strength(const SpeciesTable &table, const CellState &cell);
 double ionic_strength(const SpeciesTable &table, const CellMixtures &mixtures);
-// (Stage 63; Stage 944, GAME_SPEC §10, Past the open solve's edge) Pitzer's fits hold to about 6 mol/kg of a salt; past
-// an ionic strength of MOST_IONIC_STRENGTH (a 2:2 salt at 5 mol/kg, a 1:1 at 20) a solution's activities are a
-// mole-fraction law's, joined to Pitzer's there (excess_pitzer.cpp): its water's activity falls to nought with its
-// fraction, so a solution's solvent leaves wherever a_w p* > p and no further, and nothing holds a solution at the edge.
+// (Stage 63) The activity model's range: Pitzer's fits hold to about 6 mol/kg of a salt; past an ionic strength of
+// MOST_IONIC_STRENGTH (a 2:2 salt at 5 mol/kg, a 1:1 at 20) the game cannot say how a solution's ions share
+// themselves, and a fast equilibrium among dissolved species alone (every species dissolved, or the solvent: water's
+// ionisation, the bisulfate, copper's hydrolysis) stands as it was (`stands`). A solution boiled nearly dry keeps the
+// traces its ions held, and what crystallizes out of it still does (its solid is not among the dissolved).
 inline constexpr double MOST_IONIC_STRENGTH = 20.0;
-// (Stage 944; the user, 2026-12-06: never ions without water) The most of `most` quanta of extent a reaction may take in its
-// direction that leaves a solution's particles a quantum of their solvent at least: the whole, where the particles go
-// with the solvent or before it (the solids take them)
-int64_t keeps_solvent(const SpeciesTable &table, const CellMixtures &mixtures, std::span<const Term> terms, bool forward, int64_t most);
-// (Stage 944, invariant X3) How far a cell's solution is off Gibbs and Duhem: |sum_k n_k d ln a_k| over sum_k |n_k d ln
-// a_k|, its liquids and its particles, as each liquid that dissolves changes by a part in 1e3 (fourth-order differences:
-// central, or on the cell's own side of the open solve's edge where they would cross it, the law joined there C^2). 0
-// with no solution. `rounding`: what float64 leaves of it, the same ratio of each ln a's rounding (a few bits of its
-// parts, ln m and ln gamma) to the change: a film's ions' ln a move by x_w of the water's, so at x_w 1e-6 it is some 1e-6.
-// `skew`: each particle's ln gamma given skew * liquid / n of its own more, activities that are no energy's derivatives
-// (X3's self-test)
-double gibbs_duhem_off(const SpeciesTable &table, const CellState &cell, double kelvin, double skew = 0.0, double *rounding = nullptr);
+bool among_dissolved(const SpeciesTable &table, std::span<const Term> terms);
+bool stands(const SpeciesTable &table, const CellState &cell, std::span<const Term> terms);
+bool stands(const SpeciesTable &table, const CellMixtures &mixtures, std::span<const Term> terms);
+// (Stage 85) The most of `most` quanta of extent a reaction may take in its direction before its cell's solution passes
+// the activity model's range: no fast equilibrium carries a solution past it (water boiled off a drop of limewater left
+// its ions with a quantum of water, where Pitzer's sums diverge, ln gamma near -3.5e5, and the film's entropy was no
+// function of its state: diluted again, the world's entropy fell). Along an extent the ionic strength is
+// K (A + B x) / (L + D x), so the bound is exact. A solution past the range already is left to `stands`: `most`.
+int64_t within_range(const SpeciesTable &table, const CellMixtures &mixtures, std::span<const Term> terms, bool forward, int64_t most);
+// (Stage 130) whether a reaction, that way, takes its solution toward the range's edge (its ions' z^2 grow faster than
+// its liquid, for the bound): a rated one stands where it would carry a solution already past the range further
+bool strengthens(const SpeciesTable &table, std::span<const Term> terms, bool forward);
+// (Stage 563) the liquid a quantum of a reaction's extent leaves over at the range's edge, quanta: what the ions it takes needed
+// there, with the liquid it makes itself
+double liquid_freed(const SpeciesTable &table, std::span<const Term> terms);
 
 // (Stage 87, GAME_SPEC §7) A solution law's activity factor, as its ln: prod_j gamma_j^n_j over its ordered species,
 // over gamma of the activated complex (a particle of their charge, sum_j n_j z_j, with Debye and Hückel's part of the

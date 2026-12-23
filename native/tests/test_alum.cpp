@@ -266,6 +266,7 @@ TEST_CASE("a crystal beside the last milligram of a liquid dissolves no further 
 		if (step % 600 == 0) {
 			const Violations v = check_all(builtin_species(), trace, sim.equilibria());
 			REQUIRE_MESSAGE(v.empty(), (v.empty() ? std::string() : v.front()));
+			CHECK(ionic_strength(builtin_species(), sim.world().snapshot_cell(cell)) <= MOST_IONIC_STRENGTH * (1.0 + 1e-6));
 		}
 	}
 	const double left = salt();
@@ -298,6 +299,7 @@ TEST_CASE("a solution dried out: a film of salt water in dry air leaves its salt
 		const StepTrace trace = sim.step();
 		const Violations v = check_all(builtin_species(), trace, sim.equilibria());
 		REQUIRE_MESSAGE(v.empty(), (v.empty() ? std::string() : v.front()));
+		CHECK(ionic_strength(builtin_species(), sim.world().snapshot_cell(cell)) <= MOST_IONIC_STRENGTH * (1.0 + 1e-6));
 	}
 	MESSAGE("after a minute: " << amount(sodium_chloride) / salt * 100.0 << " % of the salt crystals, " << amount(water) * 18.015e6 << " ug of water, " << amount(sodium_ion) * 1e6
 								<< " umol of sodium dissolved");
@@ -343,6 +345,7 @@ TEST_CASE("a solution dried out: the film alum's liquor leaves on its beaker, in
 			MESSAGE("step " << step << ": I " << ionic_strength(builtin_species(), sim.world().snapshot_cell(cell)) << ", K2SO4 " << amount(potassium_sulfate) * 1e9 << " nmol, water " << amount(water) * 18.015e6 << " ug, K+ " << amount(potassium_ion) * 1e9 << ", SO4 " << amount(sulfate_ion) * 1e9 << ", HSO4 " << amount(hydrogen_sulfate_ion) * 1e9 << ", H+ " << amount(hydrogen_ion) * 1e9 << ", KHSO4 " << amount(potassium_bisulfate) * 1e9);
 		}
 	}
+	CHECK(ionic_strength(builtin_species(), sim.world().snapshot_cell(cell)) <= MOST_IONIC_STRENGTH * (1.0 + 1e-6));
 	CHECK(amount(potassium_sulfate) > 0.15 * (so4 + hso4));
 	CHECK(sim.unsolved() == 0);
 	CHECK(amount(potassium_ion) + 2.0 * amount(potassium_sulfate) + amount(potassium_bisulfate) == doctest::Approx(k));
@@ -456,10 +459,9 @@ TEST_CASE("a crystal dissolving into a solution that takes its ion on as it come
 	CHECK(left > 0.999 * broch);
 }
 
-TEST_CASE("invariants: a solution's water has an activity in (0, 1] and Gibbs and Duhem hold for it; a trace whose water is gone from its ions, or activities no energy's, fire X3 (Stage 944)") {
-	// a film of 10 mg of water with 15 mol/kg of sodium chloride, a step of it honest; its water halved as the step ends
-	// (30 mol/kg: past the open solve's edge, the mole-fraction law's, still one energy's); then its water taken from its
-	// ions; and the same film's activities skewed off Gibbs and Duhem
+TEST_CASE("invariants: a step that carries a solution past the activity model's range is detected, and one that leaves it no further past is not: X3 (Stage 256)") {
+	// a film of 10 mg of water with 15 mol/kg of sodium chloride, a step of it honest; then its water halved as the step
+	// ends (30 mol/kg: past the range of 20), and the same film past it before and after alike
 	using namespace builtin;
 	World::Builder b(builtin_species());
 	const CellId cell = b.add_cell("dish");
@@ -476,20 +478,28 @@ TEST_CASE("invariants: a solution's water has an activity in (0, 1] and Gibbs an
 	CHECK(check_X3(builtin_species(), t).empty());
 	const auto w = static_cast<size_t>(water.index), at = static_cast<size_t>(cell.index);
 	t.after.cells[at].amount[w] /= 2;
-	const Violations half = check_X3(builtin_species(), t);
-	CHECK_MESSAGE(half.empty(), (half.empty() ? std::string() : half.front()));
-	t.after.cells[at].amount[w] /= 1000; // 0.0075 of the ions' amount: a_w the law's, in (0, 1]
-	CHECK(check_X3(builtin_species(), t).empty());
-	MESSAGE("Gibbs-Duhem off by " << gibbs_duhem_off(builtin_species(), t.after.cells[at], 293.15) << " at x_w " << 1.0 / (1.0 + 2.0 * 0.36 * 2000.0));
-	t.after.cells[at].amount[w] = 0; // its ions without water: a_w 0
 	const Violations v = check_X3(builtin_species(), t);
 	REQUIRE(v.size() == 1);
 	CHECK(v.front().rfind("X3", 0) == 0);
 	CHECK(check_all(builtin_species(), t, sim.equilibria()).size() >= 1);
-	// the check itself, on activities that are no energy's derivatives: a skew of 1e-6 of ln a fires it, none does not
-	t.after.cells[at].amount[w] = t.before.cells[at].amount[w] / 2;
-	CHECK(gibbs_duhem_off(builtin_species(), t.after.cells[at], 293.15) <= GIBBS_DUHEM_MOST);
-	CHECK(gibbs_duhem_off(builtin_species(), t.after.cells[at], 293.15, 1e-6) > GIBBS_DUHEM_MOST);
+	t.before.cells[at].amount[w] = t.after.cells[at].amount[w]; // past it already: no further
+	t.before.cells[at].amount[static_cast<size_t>(nitrogen.index)] += 1; // (a step that changed the cell)
+	CHECK(check_X3(builtin_species(), t).empty());
+	// (Stage 563) a film of 10,000 quanta of water at the edge: past it by a fifth of a quantum is rounding, by three is
+	// not; of a film a million times that, half a part in a million is, as before, and ten are not
+	const auto stands = [&](int64_t ion, double liquid) {
+		for (Snapshot *side : { &t.before, &t.after }) {
+			side->cells[at].amount[static_cast<size_t>(sodium_ion.index)] = ion;
+			side->cells[at].amount[static_cast<size_t>(chloride_ion.index)] = ion;
+			side->cells[at].amount[w] = static_cast<int64_t>(static_cast<double>(ion) / 0.36);
+		}
+		t.after.cells[at].amount[w] = static_cast<int64_t>(liquid);
+		return check_X3(builtin_species(), t).empty();
+	};
+	CHECK(stands(3602, 9997.0)); // (the edge at 9,997.2)
+	CHECK_FALSE(stands(3602, 9994.0));
+	CHECK(stands(3602000000, 9997224535.0 * (1.0 - 5e-7)));
+	CHECK_FALSE(stands(3602000000, 9997224535.0 * (1.0 - 1e-5)));
 }
 
 TEST_CASE("measured: potassium alum heated at 10 C a minute loses nine waters by 200 C and the last three past 250 C, as Sun et al. measured (Stage 138)") {

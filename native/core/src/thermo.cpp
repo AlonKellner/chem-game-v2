@@ -912,10 +912,8 @@ Presence log_activity(const SpeciesDef &def, double quanta, const Mix &mix, doub
 			}
 			// (Stage 99) the solvent's share of the solution's excess is the dissolving liquids' alone
 			// (Stage 130) its share of the solutes' dilution and the excess by its weight in the solvent (water's 1)
-			// (Stage 944) past the open solve's edge, the solvent's own ln a from the law (excess.hpp, Mix::ln_solvent)
 			ln = def.dissolves && mix.solvent > 0.0
-					? (mix.past_edge ? (quanta < mix.liquid ? log(quanta / mix.liquid) : 0.0) + def.solvent_weight * mix.ln_solvent
-									 : (quanta < mix.liquid ? log(quanta / mix.liquid) : 0.0) - def.solvent_weight * (mix.dissolved / mix.solvent) + def.solvent_weight * mix.solvent_excess)
+					? (quanta < mix.liquid ? log(quanta / mix.liquid) : 0.0) - def.solvent_weight * (mix.dissolved / mix.solvent) + def.solvent_weight * mix.solvent_excess
 					: quanta < mix.liquid ? log(quanta / mix.liquid) : 0.0;
 			if (mix.mixes) { // (Stage 108) its NRTL ln gamma among the liquids
 				for (int k = 0; k < mix.liquid_kinds; ++k) {
@@ -990,7 +988,7 @@ Totals activities(const SpeciesTable &table, std::span<const double> quanta, dou
 		ln_activity[s] = ln;
 		presence[s] = p == chem::Presence::Present ? Presence::Present : p == chem::Presence::Absent ? Presence::Absent : Presence::Undefined;
 	}
-	return Totals{ mix.gas, mix.liquid, mix.solvent, mix.dissolved, mix.past_edge };
+	return Totals{ mix.gas, mix.liquid, mix.solvent, mix.dissolved };
 }
 
 Totals activities(const SpeciesTable &table, std::span<const double> quanta, double pressure_ratio, double kelvin, std::span<double> ln_activity, std::span<Presence> presence,
@@ -1030,7 +1028,7 @@ Totals activities(const SpeciesTable &table, std::span<const double> quanta, dou
 		ln_activity[s] = ln;
 		presence[s] = p == chem::Presence::Present ? Presence::Present : p == chem::Presence::Absent ? Presence::Absent : Presence::Undefined;
 	}
-	return Totals{ mix.gas, mix.liquid, mix.solvent, mix.dissolved, mix.past_edge };
+	return Totals{ mix.gas, mix.liquid, mix.solvent, mix.dissolved };
 }
 
 Totals activities(const SpeciesTable &table, std::span<const double> quanta, double pressure_ratio, Heat &heat, std::span<double> ln_activity, std::span<Presence> presence,
@@ -1068,7 +1066,7 @@ Totals activities(const SpeciesTable &table, std::span<const double> quanta, dou
 	heat.kelvin = heat.total_capacity > 0.0 ? T0 + (heat.energy - heat.formation - own.enthalpy) / heat.total_capacity : 0.0;
 	heat.defined = heat.total_capacity > 0.0 && heat.kelvin > 0.0;
 	if (!heat.defined) {
-		return Totals{ mix.gas, mix.liquid, mix.solvent, mix.dissolved, mix.past_edge };
+		return Totals{ mix.gas, mix.liquid, mix.solvent, mix.dissolved };
 	}
 	mix.kelvin = heat.kelvin;
 	excess::at_kelvin(table, mix);
@@ -1084,7 +1082,7 @@ Totals activities(const SpeciesTable &table, std::span<const double> quanta, dou
 		presence[s] = p == chem::Presence::Present ? Presence::Present : p == chem::Presence::Absent ? Presence::Absent : Presence::Undefined;
 		excess_enthalpy[s] = partial_excess_enthalpy(model, def, mix, heat.kelvin);
 	}
-	return Totals{ mix.gas, mix.liquid, mix.solvent, mix.dissolved, mix.past_edge };
+	return Totals{ mix.gas, mix.liquid, mix.solvent, mix.dissolved };
 }
 
 } // namespace detail
@@ -2001,7 +1999,7 @@ bool water_ions(const SpeciesTable &table, const Mix &mix, double temperature, W
 	const auto molal = [&](int j) { return j >= 0 ? mix.particles[static_cast<size_t>(j)] / mix.solvent * SOLVENT_MOL_PER_UNIT : 0.0; };
 	const auto gamma = [&](int j) { return j >= 0 ? exp(mix.ln_gamma[static_cast<size_t>(j)]) : 1.0; };
 	// the solvent's activity: the liquid is water, ln a = -dissolved / liquid + its excess (as log_activity has it)
-	const double water = exp(mix.past_edge ? mix.ln_solvent : -mix.dissolved / mix.solvent + mix.solvent_excess); // (Stage 944: past the edge, the law's own)
+	const double water = exp(-mix.dissolved / mix.solvent + mix.solvent_excess);
 	w.gamma_h = gamma(w.h);
 	const double k = kw * water / (w.gamma_h * gamma(w.oh));
 	w.d = molal(w.h) - molal(w.oh);
@@ -2233,119 +2231,90 @@ double ionic_strength(const SpeciesTable &, const CellMixtures &mix) {
 	return mix.ionic; // (Stage 81: worked out once, by cell_mixtures)
 }
 
-int64_t keeps_solvent(const SpeciesTable &table, const CellMixtures &mixtures, std::span<const Term> terms, bool forward, int64_t most) {
-	if (most <= 0 || !(mixtures.solvent > 0.0) || mixtures.present_count == 0) {
-		return most;
+bool among_dissolved(const SpeciesTable &table, std::span<const Term> terms) {
+	bool dissolved = false;
+	for (const Term &t : terms) {
+		const Phase phase = table.species(t.species).phase;
+		if (phase != Phase::Aqueous && phase != Phase::Liquid) {
+			return false;
+		}
+		dissolved = dissolved || phase == Phase::Aqueous;
 	}
-	double d_solvent = 0.0, d_particles = 0.0; // what a quantum of extent adds, that way, to the solvent and the particles
+	return dissolved;
+}
+
+bool stands(const SpeciesTable &table, const CellState &cell, std::span<const Term> terms) {
+	return among_dissolved(table, terms) && ionic_strength(table, cell) > MOST_IONIC_STRENGTH;
+}
+
+bool stands(const SpeciesTable &table, const CellMixtures &mixtures, std::span<const Term> terms) {
+	return among_dissolved(table, terms) && ionic_strength(table, mixtures) > MOST_IONIC_STRENGTH;
+}
+
+namespace {
+
+// what a quantum of extent adds, that way, to the sum of z^2 times each particle's quanta and to the liquid's quanta
+void range_steps(const SpeciesTable &table, std::span<const Term> terms, bool forward, double &d_charges, double &d_liquid) {
+	const std::vector<IonDef> &ions = table.solution().ions;
+	d_charges = d_liquid = 0.0;
 	const double way = forward ? 1.0 : -1.0;
 	for (const Term &t : terms) {
 		const SpeciesDef &def = table.species(t.species);
 		if (def.wall) {
 			continue;
 		}
-		if (def.phase == Phase::Liquid && def.dissolves) {
-			d_solvent += way * t.nu * def.solvent_weight;
+		if (def.phase == Phase::Liquid) {
+			d_liquid += way * t.nu;
 		} else if (def.phase == Phase::Aqueous) {
 			for (const IonCount &ion : def.ions) {
 				if (ion.count <= 0) {
 					break;
 				}
-				d_particles += way * t.nu * static_cast<double>(ion.count);
+				const double z = static_cast<double>(ions[static_cast<size_t>(ion.ion)].charge);
+				d_charges += way * t.nu * static_cast<double>(ion.count) * z * z;
 			}
 		}
 	}
-	if (!(d_solvent < 0.0)) {
-		return most;
-	}
-	double particles = 0.0;
-	for (size_t k = 0; k < mixtures.present_count; ++k) {
-		particles += mixtures.particles[mixtures.present[k]];
-	}
-	// where the particles go with the solvent, or before it, the solids take them: the whole
-	const double dry = mixtures.solvent / -d_solvent;
-	if (d_particles < 0.0 && particles / -d_particles <= dry) {
-		return most;
-	}
-	const double x = (mixtures.solvent - 1.0) / -d_solvent; // a quantum of it left
-	return !(x > 0.0) ? 0 : x < static_cast<double>(most) ? static_cast<int64_t>(x) : most;
 }
 
-double gibbs_duhem_off(const SpeciesTable &table, const CellState &cell, double kelvin, double skew, double *rounding) {
-	const auto count = static_cast<size_t>(table.species_count());
-	std::vector<double> amounts(count, 0.0);
-	for (size_t s = cell.amount.first(); s < count; s = cell.amount.after(s)) {
-		amounts[s] = cell.amount[s] > 0 ? static_cast<double>(cell.amount[s]) : 0.0;
+} // namespace
+
+bool strengthens(const SpeciesTable &table, std::span<const Term> terms, bool forward) {
+	double d_charges = 0.0, d_liquid = 0.0;
+	range_steps(table, terms, forward, d_charges, d_liquid);
+	return 0.5 * SOLVENT_MOL_PER_UNIT * d_charges - MOST_IONIC_STRENGTH * d_liquid > 0.0;
+}
+
+double liquid_freed(const SpeciesTable &table, std::span<const Term> terms) {
+	double d_charges = 0.0, d_liquid = 0.0;
+	range_steps(table, terms, true, d_charges, d_liquid);
+	return d_liquid - 0.5 * SOLVENT_MOL_PER_UNIT * d_charges / MOST_IONIC_STRENGTH;
+}
+
+int64_t within_range(const SpeciesTable &table, const CellMixtures &mixtures, std::span<const Term> terms, bool forward, int64_t most) {
+	if (most <= 0 || mixtures.ionic > MOST_IONIC_STRENGTH) {
+		return most;
 	}
-	const Mix at = mix_from(table, amounts, NO_EXCESS);
-	if (!(at.solvent > 0.0) || !(at.dissolved > 0.0)) {
-		return 0.0;
+	const std::vector<IonDef> &ions = table.solution().ions;
+	// sum of z^2 times each particle's quanta, and the liquid's quanta: now, and what a quantum of extent adds
+	double charges = 0.0, liquid = mixtures.liquid;
+	for (size_t k = 0; k < mixtures.present_count; ++k) {
+		const size_t j = mixtures.present[k];
+		const double z = static_cast<double>(ions[j].charge);
+		charges += mixtures.particles[j] * z * z;
 	}
-	const SolutionDef &model = table.solution();
-	const size_t ions = model.ions.size();
-	double charged = 0.0;
-	for (size_t j = 0; j < ions; ++j) {
-		const double z = static_cast<double>(model.ions[j].charge);
-		charged += 0.5 * at.particles[j] * z * z;
+	double d_charges = 0.0, d_liquid = 0.0;
+	range_steps(table, terms, forward, d_charges, d_liquid);
+	// 0.5 K (charges + x d_charges) <= MOST (liquid + x d_liquid): x c <= room
+	const double k = 0.5 * SOLVENT_MOL_PER_UNIT, c = k * d_charges - MOST_IONIC_STRENGTH * d_liquid, room = MOST_IONIC_STRENGTH * liquid - k * charges;
+	if (!(c > 0.0)) {
+		return most; // it never strengthens the solution
 	}
-	// the factor on the solvent that puts the solution at the open solve's edge: the stencil on the cell's side of it
-	constexpr double STEP = 1e-3;
-	const double edge = SOLVENT_MOL_PER_UNIT * charged / MOST_IONIC_STRENGTH / at.solvent;
-	const bool near = edge > 1.0 - 2.0 * STEP && edge < 1.0 + 2.0 * STEP;
-	const std::array<double, 5> points = !near ? std::array<double, 5>{ -2.0, -1.0, 1.0, 2.0, 0.0 } : edge > 1.0 ? std::array<double, 5>{ 0.0, -1.0, -2.0, -3.0, -4.0 } : std::array<double, 5>{ 0.0, 1.0, 2.0, 3.0, 4.0 };
-	const std::array<double, 5> weights = !near ? std::array<double, 5>{ 1.0, -8.0, 8.0, -1.0, 0.0 } : std::array<double, 5>{ -25.0, 48.0, -36.0, 16.0, -3.0 };
-	const double way = near && edge > 1.0 ? -1.0 : 1.0; // (a backward stencil's sign)
-	const size_t used = near ? 5 : 4;
-	std::vector<double> whole(ions + 1 + LIQUID_KINDS, 0.0), size(ions + 1 + LIQUID_KINDS, 0.0); // d ln a, and |ln a|'s parts
-	double weights_sum = 0.0;
-	for (size_t p = 0; p < used; ++p) {
-		std::vector<double> moved = amounts;
-		for (size_t s = 0; s < count; ++s) {
-			const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
-			if (moved[s] > 0.0 && def.phase == Phase::Liquid && def.dissolves && !def.wall) {
-				moved[s] *= 1.0 + points[p] * STEP;
-			}
-		}
-		Mix mix = mix_from(table, moved, kelvin > 0.0 ? kelvin : T0);
-		const double w = way * weights[p] / 12.0;
-		weights_sum += std::fabs(w);
-		for (size_t j = 0; j < ions; ++j) {
-			if (at.particles[j] > 0.0) {
-				const double ln_m = log(mix.particles[j] / mix.solvent * SOLVENT_MOL_PER_UNIT);
-				const double ln_gamma = mix.ln_gamma[j] + (skew != 0.0 ? skew * mix.liquid / at.particles[j] : 0.0);
-				whole[j] += w * (ln_m + ln_gamma);
-				size[j] = std::max(size[j], std::fabs(ln_m) + std::fabs(ln_gamma));
-			}
-		}
-		const double ln_solvent = mix.past_edge ? mix.ln_solvent : -mix.dissolved / mix.solvent + mix.solvent_excess;
-		whole[ions] += w * ln_solvent;
-		size[ions] = std::max(size[ions], mix.past_edge ? std::fabs(ln_solvent) : mix.dissolved / mix.solvent + std::fabs(mix.solvent_excess));
-		for (int k = 0; k < mix.liquid_kinds && mix.mixes; ++k) {
-			whole[ions + 1 + static_cast<size_t>(k)] += w * mix.liquid_ln_gamma[static_cast<size_t>(k)];
-			size[ions + 1 + static_cast<size_t>(k)] = std::max(size[ions + 1 + static_cast<size_t>(k)], std::fabs(mix.liquid_ln_gamma[static_cast<size_t>(k)]));
-		}
+	if (!(room > 0.0)) {
+		return 0;
 	}
-	// the ideal liquids' ln x keep Gibbs and Duhem by themselves (and a liquid that does not dissolve does not move)
-	double sum = 0.0, scale = 0.0, sizes = 0.0;
-	const auto add = [&](double n, size_t k) {
-		sum += n * whole[k];
-		scale += std::fabs(n * whole[k]);
-		sizes += n * size[k];
-	};
-	for (size_t j = 0; j < ions; ++j) {
-		add(at.particles[j], j);
-	}
-	add(at.solvent, ions);
-	for (int k = 0; k < at.liquid_kinds; ++k) {
-		add(at.liquid_amount[static_cast<size_t>(k)], ions + 1 + static_cast<size_t>(k));
-	}
-	if (!(scale > 0.0)) {
-		return 0.0;
-	}
-	if (rounding != nullptr) { // each ln a read to a few of its parts' last bits, at each point of the stencil
-		*rounding = 4.0 * std::numeric_limits<double>::epsilon() * weights_sum * sizes / scale;
-	}
-	return std::fabs(sum) / scale;
+	const double x = room / c;
+	return x < static_cast<double>(most) ? static_cast<int64_t>(x) : most;
 }
 
 double rate_activity(const SpeciesTable &table, const CellState &cell, const Kinetics &kinetics, double kelvin) {
