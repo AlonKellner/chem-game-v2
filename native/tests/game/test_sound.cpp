@@ -315,6 +315,79 @@ TEST_CASE("sound: a heated beaker's view says what its boil sounds by: steam bub
 	CHECK(v.liquid_kg_m3 == doctest::Approx(958.0).epsilon(0.005));
 }
 
+TEST_CASE("sound: an open column of air rings at its quarter wave, c / 4 (L + 0.61 a), higher as the vessel fills; a jet takes air down by Bin's law, none under its inception speed (Stage 725)") {
+	const Column tall = column(0.20, 0.02), short_one = column(0.05, 0.02);
+	CHECK(tall.hz == doctest::Approx(343.0 / (4.0 * (0.20 + 0.6133 * 0.02))));
+	CHECK(short_one.hz > 3.0 * tall.hz);
+	CHECK(tall.q <= data().most_q);
+	CHECK(tall.q >= data().least_q);
+	CHECK(column(0.0, 0.02).hz == 0.0);
+	// 10 mL/s at 1.5 m/s after 10 cm: Bin's air ratio, (1 - (0.5/1.5)^2) 0.04 Fr^0.28 (h/d)^0.4, as bubbles
+	const double d = 2.0 * std::sqrt(1e-5 / (3.14159265358979 * 1.5)), fr = 1.5 * 1.5 / (9.80665 * d);
+	const double ratio = (1.0 - (0.5 / 1.5) * (0.5 / 1.5)) * 0.04 * std::pow(fr, 0.28) * std::pow(0.1 / d, 0.4);
+	CHECK(jet_bubbles_per_s(10.0, 1.5, 0.1) * jet_bubble_m3() == doctest::Approx(ratio * 1e-5));
+	CHECK(jet_bubbles_per_s(10.0, 0.45, 0.1) == 0.0);
+	CHECK(jet_bubbles_per_s(20.0, 1.5, 0.1) > jet_bubbles_per_s(10.0, 1.5, 0.1));
+	MESSAGE("10 mL/s at 1.5 m/s: " << jet_bubbles_per_s(10.0, 1.5, 0.1) << " bubbles a second, the air " << ratio << " of the water; a 20 cm column "
+	        << tall.hz << " Hz (Q " << tall.q << "), 5 cm " << short_one.hz << " Hz");
+}
+
+TEST_CASE("sound: a pour sounds while it runs, rung by its vessel's column; it stops, and the bench falls to exact silence; drops ring one by one (Stage 725)") {
+	Mixer m;
+	Source s = fizzing(0.0, "beaker");
+	s.jet_ml_s = 15.0;
+	s.jet_m_s = 1.4;
+	s.jet_fall_m = 0.08;
+	s.column_m = 0.08;
+	s.mouth_m = 0.03;
+	m.set_scene(Scene{{s}});
+	const std::vector<float> pouring = render(m, 1.0);
+	CHECK(rms(pouring) > 1e-3);
+	CHECK(check_AU1(pouring.data(), static_cast<int>(pouring.size() / 2), static_cast<int>(pouring.size() / 2)) == "");
+	CHECK(m.rings_made() > 100);
+	m.set_scene(Scene{});
+	const std::vector<float> after = render(m, 3.0);
+	CHECK(check_AU1(after.data(), static_cast<int>(after.size() / 2), static_cast<int>(after.size() / 2) - RATE / 2) == "");
+	CHECK(m.silent());
+	Mixer drip;
+	Source t = fizzing(0.0, "flask");
+	t.drops_per_s = 4.0;
+	t.drop_radius_m = 2.3e-3;
+	drip.set_scene(Scene{{t}});
+	render(drip, 10.0);
+	CHECK(drip.rings_made() > 10);
+	CHECK(drip.rings_made() < 40);
+}
+
+TEST_CASE("sound: a burette's tap open runs a stream into its flask and is heard; barely open it drips, heard too; shut, the bench falls silent (Stage 725)") {
+	std::string why;
+	auto ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "burette", "kind": "vessel", "glassware": "burette", "volume_ml": 50, "wall": "glass", "wall_g": 60, "at": [15, 17], "contents": {"water": {"g": 40}}},
+		{"id": "flask", "kind": "vessel", "glassware": "conical_flask", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [22, 23], "contents": {"water": {"g": 50}}}]})", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "attach", "item": "burette", "to": "flask"})", why), why);
+	std::vector<float> out(2 * 800);
+	const auto heard = [&](double seconds) {
+		double sum = 0.0;
+		for (int k = 0; k < static_cast<int>(seconds * 60.0); ++k) {
+			ui->frame(1.0 / 60.0);
+			ui->sound(out.data(), 800, RATE);
+			sum += rms(out);
+		}
+		return sum;
+	};
+	heard(0.5);
+	CHECK(all_zero(out));
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "cap", "item": "burette", "to": 1.0})", why), why);
+	CHECK(heard(2.0) > 0.0);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "cap", "item": "burette", "to": 0.02})", why), why);
+	heard(1.0);
+	CHECK(heard(5.0) > 0.0);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "cap", "item": "burette", "to": 0.0})", why), why);
+	heard(4.0);
+	CHECK(all_zero(out));
+}
+
 TEST_CASE("sound: a heated beaker is not heard yet, its steam bubbles leaving the floor: the boil waits for its own stage (Stage 715)") {
 	std::string why;
 	auto ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
