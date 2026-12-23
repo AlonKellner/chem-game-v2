@@ -3,6 +3,7 @@
 // budget's clock is the test's own: each step costs a fixed time, so what a frame runs is exact.
 #include "lab/lab.hpp"
 #include "lab/ui.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 
@@ -23,7 +24,7 @@ std::string read(const std::string &relative) {
 
 void press(lab::Ui &ui, const std::string &what) {
 	float x = 0.0f, y = 0.0f;
-	REQUIRE_MESSAGE(ui.locate(what, x, y), what);
+	REQUIRE_MESSAGE(reach::locate(ui, what, x, y), what);
 	ui.pointer(x, y, true);
 	ui.pointer(x, y, false);
 }

@@ -1,0 +1,25 @@
+{
+	"format": "chem-bench/2",
+	"note": "Iron(III) in a brackish sample by standard addition (GAME_SPEC §13.7, Stage 803), read as its thiocyanate complex at 460 nm: standards of 0 to 0.200 mM iron(III) in 0.10 M nitric acid with 5 mM potassium thiocyanate; the sample (0.107 mM iron(III) in the cuvette) in 0.6 M sodium nitrate, the same acid and thiocyanate, with 0, 0.050, 0.100 and 0.150 mM iron added, 3.5 mL in each cuvette; the +0.100 one is made by the pupil from 5 mL of the sample (twice the cuvette's strength) and 5 mL of the spike by the lab's 5 mL pipettes in a beaker, 3.5 mL of it poured into the empty cuvette.",
+	"readings": "instruments",
+	"seed": 803,
+	"grid": [56, 30],
+	"room": {"celsius": 20, "air_mol": 1000},
+	"items": [
+		{"id": "spec", "kind": "spectrophotometer", "nm": 600},
+		{"id": "c0", "kind": "vessel", "glassware": "cuvette", "volume_ml": 5, "wall": "glass", "wall_g": 4, "at": [23, 22], "label": "blank and 0 standard: acid and thiocyanate, no iron", "contents": {"water": {"g": 3.4826}, "nitric_acid_aq": {"mol": 0.00035}, "potassium_thiocyanate_aq": {"mol": 1.75e-05}}},
+		{"id": "s1", "kind": "vessel", "glassware": "cuvette", "volume_ml": 5, "wall": "glass", "wall_g": 4, "at": [25, 22], "label": "standard 0.050 mM iron(III)", "contents": {"water": {"g": 3.4826}, "nitric_acid_aq": {"mol": 0.00035}, "iron_iii_nitrate_aq": {"mol": 1.75e-07}, "potassium_thiocyanate_aq": {"mol": 1.75e-05}}},
+		{"id": "s2", "kind": "vessel", "glassware": "cuvette", "volume_ml": 5, "wall": "glass", "wall_g": 4, "at": [27, 22], "label": "standard 0.100 mM iron(III)", "contents": {"water": {"g": 3.4826}, "nitric_acid_aq": {"mol": 0.00035}, "iron_iii_nitrate_aq": {"mol": 3.5e-07}, "potassium_thiocyanate_aq": {"mol": 1.75e-05}}},
+		{"id": "s3", "kind": "vessel", "glassware": "cuvette", "volume_ml": 5, "wall": "glass", "wall_g": 4, "at": [29, 22], "label": "standard 0.150 mM iron(III)", "contents": {"water": {"g": 3.4826}, "nitric_acid_aq": {"mol": 0.00035}, "iron_iii_nitrate_aq": {"mol": 5.25e-07}, "potassium_thiocyanate_aq": {"mol": 1.75e-05}}},
+		{"id": "s4", "kind": "vessel", "glassware": "cuvette", "volume_ml": 5, "wall": "glass", "wall_g": 4, "at": [31, 22], "label": "standard 0.200 mM iron(III)", "contents": {"water": {"g": 3.4826}, "nitric_acid_aq": {"mol": 0.00035}, "iron_iii_nitrate_aq": {"mol": 7e-07}, "potassium_thiocyanate_aq": {"mol": 1.75e-05}}},
+		{"id": "a0", "kind": "vessel", "glassware": "cuvette", "volume_ml": 5, "wall": "glass", "wall_g": 4, "at": [33, 22], "label": "sample + nothing added", "contents": {"water": {"g": 3.4199}, "nitric_acid_aq": {"mol": 0.00035}, "sodium_nitrate_aq": {"mol": 0.0021}, "iron_iii_nitrate_aq": {"mol": 3.745e-07}, "potassium_thiocyanate_aq": {"mol": 1.75e-05}}},
+		{"id": "a1", "kind": "vessel", "glassware": "cuvette", "volume_ml": 5, "wall": "glass", "wall_g": 4, "at": [35, 22], "label": "sample + 0.050 mM added", "contents": {"water": {"g": 3.4199}, "nitric_acid_aq": {"mol": 0.00035}, "sodium_nitrate_aq": {"mol": 0.0021}, "iron_iii_nitrate_aq": {"mol": 5.495e-07}, "potassium_thiocyanate_aq": {"mol": 1.75e-05}}},
+		{"id": "a2", "kind": "vessel", "glassware": "cuvette", "volume_ml": 5, "wall": "glass", "wall_g": 4, "at": [37, 22], "label": "empty cuvette, for + 0.100 mM"},
+		{"id": "a3", "kind": "vessel", "glassware": "cuvette", "volume_ml": 5, "wall": "glass", "wall_g": 4, "at": [39, 22], "label": "sample + 0.150 mM added", "contents": {"water": {"g": 3.4199}, "nitric_acid_aq": {"mol": 0.00035}, "sodium_nitrate_aq": {"mol": 0.0021}, "iron_iii_nitrate_aq": {"mol": 8.995e-07}, "potassium_thiocyanate_aq": {"mol": 1.75e-05}}},
+		{"id": "psa", "kind": "vessel", "glassware": "pipette", "volume_ml": 5, "wall": "glass", "wall_g": 10, "at": [44, 18], "label": "5 mL pipette for the sample"},
+		{"id": "psp", "kind": "vessel", "glassware": "pipette", "volume_ml": 5, "wall": "glass", "wall_g": 10, "at": [46, 18], "label": "5 mL pipette for the spike"},
+		{"id": "samp", "kind": "vessel", "glassware": "bottle", "volume_ml": 500, "wall": "glass", "wall_g": 300, "at": [48, 22], "label": "the sample: brackish water, acidified (iron unknown)", "contents": {"water": {"g": 383.42}, "nitric_acid_aq": {"mol": 0.04}, "sodium_nitrate_aq": {"mol": 0.48}, "iron_iii_nitrate_aq": {"mol": 8.56e-05}}},
+		{"id": "spk", "kind": "vessel", "glassware": "bottle", "volume_ml": 500, "wall": "glass", "wall_g": 300, "at": [52, 22], "label": "spike: 0.200 mM iron(III), 10 mM thiocyanate, in 0.10 M nitric acid", "contents": {"water": {"g": 397.91}, "nitric_acid_aq": {"mol": 0.04}, "iron_iii_nitrate_aq": {"mol": 8e-05}, "potassium_thiocyanate_aq": {"mol": 0.004}}},
+		{"id": "mix", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [10, 23], "label": "beaker"}
+	]
+}
