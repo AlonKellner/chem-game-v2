@@ -69,3 +69,9 @@ test 290 s on a runner). Found by it, fixed: a burner stood in a vessel had lost
 shut (`Ui::booknotes_open`, `set_booknotes_open`, restored by `SmoothScreen`; nothing saved changes). Found, older than
 this stage: two SM1 rows 0.8 s after a match is struck on a spirit burner on the bench (`lamp/flame`, three of its
 vectors at once), on main too (fd09dc0c9), given to the errors' ledger.
+
+**The stack's one train (2026-12-23).** 783 is the top of 721, 753, 770 and 813, merged with main; alum made once on it.
+Its pace parts re-cut under the user's rule (q529): [6165, 4080, 3960, 5660] steps against main's [6164, 4080, 3840,
+5781] on the same cut (the whole 20041). On the way, Flow found `chem_tool pace --part K` ended a part only on its
+point's exact tick (`pace.cpp`): on a build whose steps differ (753's gas layers) it never lands there and played to the
+experiment's end; it now ends at the first tick at or past it, as `--split` counts (nothing changes on main).
