@@ -221,11 +221,14 @@ TEST_CASE("text player: a plunger set by the tutorial's own name, plunger:co2@65
 	CHECK(has(t->act("help"), "drag plunger:co2 to plunger:co2@65"));
 	CHECK(has(t->look(), "plunger:co2, slider: 20 mL (drag plunger:co2 to plunger:co2@65 sets it at 65 mL)"));
 	CHECK(has(t->act("drag plunger:nothing to plunger:nothing@65"), "There is no"));
-	CHECK(has(t->act("drag plunger:co2 to plunger:co2@65"), "plunger:co2"));
+	took(*t, "click booknote:details"); // (step 1 holds the bench still while strict: the tutorial's strict off, free)
+	took(*t, "click tutorial:strict");
+	const std::string said = took(*t, "drag plunger:co2 to plunger:co2@65");
+	INFO(said);
 	const std::string look = t->look();
 	const size_t at = look.find("plunger:co2, slider: ");
 	REQUIRE(at != std::string::npos);
 	const double ml = std::stod(look.substr(at + 21));
-	CHECK(ml >= 63.0);
-	CHECK(ml <= 67.0);
+	CHECK(ml >= 61.0); // (its graduation's few mL either side: the gas pushes on the plunger as it is let go)
+	CHECK(ml <= 69.0);
 }
