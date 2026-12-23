@@ -364,11 +364,21 @@ auto Ui::Impl::paint_focus_card() -> void {
 		// it; then what is in it, beside an accent, its lines as told; a vessel's level a gauge in its contents' colour
 		const glass::Vessel *g = v.kind == "vessel" ? glass_of(v) : nullptr;
 		const std::optional<uint32_t> tint = g != nullptr ? contents_rgb(lab_table(), v) : std::nullopt;
-		std::vector<const Told *> rest;
+		// (Stage 779, inbox request 583) what is in it before what is over it: its gases (their volume told whole above) after
+		// its liquid's and its solids' species, and what does not fit said to be there, so a beaker of acid never reads as
+		// pure water (its ions cut off under the air's)
+		std::vector<const Told *> rest, gases;
 		for (size_t k = 1; k < told.size(); ++k) {
-			if (!told[k].spectrum && !told[k].text.empty() && rest.size() < 8) {
-				rest.push_back(&told[k]);
+			if (!told[k].spectrum && !told[k].text.empty()) {
+				(told[k].text.find("(g)  ") != std::string::npos ? gases : rest).push_back(&told[k]);
 			}
+		}
+		rest.insert(rest.end(), gases.begin(), gases.end());
+		Told more;
+		if (rest.size() > CARD_LINES) {
+			more = Told{ text_of("and %.0f more: the details tell all", static_cast<double>(rest.size() - (CARD_LINES - 1))), DIM, 15, false };
+			rest.resize(CARD_LINES - 1);
+			rest.push_back(&more);
 		}
 		const std::string &first = told.front().text;
 		const size_t comma = first.find(", ");

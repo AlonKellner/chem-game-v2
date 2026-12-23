@@ -904,6 +904,7 @@ struct Ui::Impl {
 	// readings: told_of's), and a burner's gas and air as two knobs on a card of their own; the details' panel in full
 	// stays behind its booknote and in the debug view
 	void paint_focus_card();
+	static constexpr size_t CARD_LINES = 8; // (Stage 779) the focus card's lines under its reading
 	void paint_knob(float cx, float cy, double share, const std::string &name, bool lit);
 	void paint_goals_pill(); // (Stage 779) the goals at a glance, at the top left
 	// the draw list as the host is given it: the commands painted in an open panel's space moved onto the screen, a shut
