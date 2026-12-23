@@ -1,0 +1,15 @@
+{
+ "branch": "stage-1014",
+ "build": [
+  "lab_tests"
+ ],
+ "command": "mkdir -p $OUT && FLAME_STRIP=$OUT native/build-core/lab_tests -sf=*test_flame_strip.cpp",
+ "kind": "cmd",
+ "made": 1798050339,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "mkdir -p $OUT && FLAME_STRIP=$OUT native/build-core/lab_tests -sf=*test_flame_strip.cpp",
+ "worktree": "candle-flame"
+}
