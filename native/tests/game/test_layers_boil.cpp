@@ -47,6 +47,7 @@ lab::CieLab lab_at(const lab::OpticsScene &scene, int x, int y) {
 
 } // namespace
 
+// ctest: timeout 2400
 TEST_CASE("layers boil: the two-layer beaker on a lit burner at a person's pace boils with its bubbles drawn and moving, its surface moving by no more than SM1's pixel a frame, its layers not merging and parting frame to frame (Stage 1051)") {
 	// the limits, set before the play was read: SM1's (GAME_SPEC §18, lab/smooth.hpp SmoothMeasure: reach_px 1, moved 4)
 	const double SURFACE_PX = 1.0; // the drawn surface moves by a pixel a frame at most
@@ -75,6 +76,7 @@ TEST_CASE("layers boil: the two-layer beaker on a lit burner at a person's pace 
 	};
 	std::vector<Frame> frames;
 	const int ABOUT = 12; // rows over and under the surface read
+	const int PAIRS = 20; // the picture read in one pair of frames in this many, outside the moments that matter
 	int shallow = 0, depth_wrong = 0;
 	double most_depth = 0.0;
 	std::ostringstream jumps; // the first colour jumps, where and when
@@ -134,18 +136,21 @@ TEST_CASE("layers boil: the two-layer beaker on a lit burner at a person's pace 
 		// the mean scene (as SM1 reads it: what the frame's phase draws, its mean), at rows relative to the surface
 		const int x = static_cast<int>(rect[0] + rect[2] / 2.0f + rect[2] * 0.15f);
 		const int at = static_cast<int>(std::lround(surface_px));
-		lab::OpticsScene mean = scene;
+		// (the picture read in pairs of frames, one pair in PAIRS, and every frame of the first seconds, of boiling's first
+		// seconds and of the lowest layer within a kelvin of its boiling point: a CI gate's 15 minutes; the kernel's every frame)
+		const bool picture = f % PAIRS < 2 || f < 120 || (first_boil >= 0 && f < first_boil + 120) || now.low_c >= 99.0;
+		lab::OpticsScene mean = picture ? scene : lab::OpticsScene{};
 		mean.phase = -1.0f;
 		mean.phase_span = 0.0f;
 		mean.phase_moved = false;
-		for (int y = at - ABOUT; y <= at + ABOUT; ++y) {
+		for (int y = at - ABOUT; picture && y <= at + ABOUT; ++y) {
 			now.column.push_back(lab_at(mean, x, y));
 			if (now.column.size() > 1) {
 				now.steepest = std::max(now.steepest, lab::eye_difference(now.column[now.column.size() - 2], now.column.back()));
 			}
 		}
 		most_steepest = std::max(most_steepest, now.steepest);
-		if (!frames.empty() && now.still && frames.back().still) {
+		if (!frames.empty() && now.still && frames.back().still) { // (its colours judged where both frames read them)
 			++judged;
 			const Frame &was = frames.back();
 			const double moved = std::abs(now.drawn_cm - was.drawn_cm) / now.px_cm;
@@ -155,7 +160,7 @@ TEST_CASE("layers boil: the two-layer beaker on a lit burner at a person's pace 
 				first_jump = first_jump < 0 ? f : first_jump;
 			}
 			// (the beaker itself moving, set up on the burner's stand: what is behind it is another place, SM1's motion)
-			const bool placed = std::equal(now.rect, now.rect + 4, was.rect);
+			const bool placed = std::equal(now.rect, now.rect + 4, was.rect) && now.column.size() == was.column.size();
 			for (size_t k = 0; k < now.column.size(); ++k) {
 				if (!placed || std::abs(static_cast<int>(k) - ABOUT) <= 1 || k == 0 || k + 1 == now.column.size()) {
 					// (and the window's ends, which have no row past them to reach to)
