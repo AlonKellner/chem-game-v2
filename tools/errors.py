@@ -21,6 +21,7 @@ nothing). Kinds:
   land_stalled    branches queued and none that changes the game landed for STALL_S
   conductor_down  branches queued and the conductor's log still for CONDUCTOR_S
   alarm_open      an alarm the Inbox has not answered in ALARM_OPEN_S
+  local_hung      a run waiting LOCAL_HUNG_S for the Mac's slots, neither queued nor running (2026-12-22: 8 h 39 min)
   slots_refused   REFUSED_MOST runs or more refused the Mac's slots in the last hour
   session_stuck   an idle session nothing will wake (tools/stuck.py)
   source_unread   a source of this ledger that could not be read for SOURCE_S
@@ -47,6 +48,7 @@ import glob
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 
@@ -55,6 +57,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 MIN, HOUR = 60.0, 3600.0
 RUNS_READ = 200
 RUN_OLD_S = 12 * HOUR        # a finished run's failure older than this is not news
+TOLD_S = 10 * MIN            # make land and the gate's own wait tell the owner of these first: due after it
 REMOTE_LEFT_S = 1 * HOUR     # a remote run's failure is a session's daily work until left this long
 LOOP_LEAST = 4
 LONG_MIN = {"stage": 90, "preland": 75, "main": 90, "remote": 120, "impact": 360, "verify-main": 360, "smooth": 240}
@@ -68,6 +71,7 @@ STALL_S = 2 * HOUR
 CONDUCTOR_S = 15 * MIN
 ALARM_OPEN_S = 30 * MIN
 REFUSED_MOST = 100
+LOCAL_HUNG_S = 30 * MIN
 SOURCE_S = 30 * MIN
 ANSWER_S = 30 * MIN          # told and no answer: to the Inbox
 PROGRESS_S = 2 * HOUR        # answered and still open: to the Inbox
@@ -75,7 +79,7 @@ READ_EVERY_S = 150.0
 GONE_READS = 2
 BLOCKS = ("land_stalled", "conductor_down", "main_red", "main_hold")   # the Inbox is told at once
 TOOL_OWNER = {"train_failed": "Flow", "land_stalled": "Flow", "conductor_down": "Flow", "gate_loop": "Flow",
-              "main_unverified": "Flow", "slots_refused": "Dev", "alarm_open": "Inbox", "source_unread": "Watch"}
+              "main_unverified": "Flow", "slots_refused": "Dev", "local_hung": "Dev", "alarm_open": "Inbox", "source_unread": "Watch"}
 MAIN_WORKFLOWS = ("main", "verify-main", "smooth")
 RENAMED = {"dev-cycle": "Dev", "smooth": "Screen", "mod": "Pack", "haze": "Wall", "dense": "Sep", "plumes": "Torch"}
 
@@ -160,7 +164,9 @@ def of_runs(runs, jobs_of, now, own, landed=()):
 		live = [r for r in rs if r.get("conclusion") != "cancelled"]
 		if live and done(live[0]) and live[0]["conclusion"] != "success" and b not in landed:
 			r, end = live[0], iso_s(live[0]["updatedAt"])
-			if now - end < RUN_OLD_S and (wf == "stage" or now - end > REMOTE_LEFT_S):
+			later = wf == "remote" and any(g["createdAt"] > r["createdAt"] and g["headSha"] != r["headSha"]
+			                               for g in newest_gate.get(("stage", b), []))  # (the branch moved on: its gate judges it)
+			if now - end < RUN_OLD_S and not later and (wf == "stage" or now - end > REMOTE_LEFT_S):
 				kind = "gate_failed" if wf == "stage" else "remote_failed"
 				out[f"{kind}:{b}:{r['headSha'][:9]}"] = error(kind, end, f"{b}'s {'gate' if wf == 'stage' else 'remote run'} "
 				    f"failed on {r['headSha'][:9]}, nothing newer under way", own(b), r["url"])
@@ -269,7 +275,24 @@ def of_inbox(requests, alarms, queue, states, landed, now, own):
 	return out
 
 
-def of_machine(holds, refusals, stuck, now):
+def hung(ps, tickets):
+	"""The slots.py runs that wait for slots and stand in no queue: [(pid, seconds, name)] from PS [(pid, parent, seconds,
+	command)] and the queue's TICKETS (named by pid). One with a child has its slots and runs."""
+	parents = {parent for _, parent, _, _ in ps}
+	return [(pid, s, (re.search(r"--name (\S+)", c) or [0, "?"])[1]) for pid, _, s, c in ps
+	        if re.match(r"\S*[Pp]ython\S* .*slots\.py run ", c) and pid not in parents and str(pid) not in tickets and s > LOCAL_HUNG_S]
+
+
+def etime_s(t):
+	"""ps's elapsed time ([[DD-]HH:]MM:SS) in seconds."""
+	days, _, rest = t.rpartition("-")
+	n = 0
+	for x in rest.split(":"):
+		n = n * 60 + int(x)
+	return n + 86400 * int(days or 0)
+
+
+def of_machine(holds, refusals, stuck, now, waits=()):
 	"""The Mac: main's holds after a land, the slots' refusals (their times), the sessions nothing will wake."""
 	out = {}
 	if holds.get("failed"):
@@ -279,6 +302,9 @@ def of_machine(holds, refusals, stuck, now):
 	if len(recent) >= REFUSED_MOST:
 		out["slots_refused"] = error("slots_refused", sorted(recent)[REFUSED_MOST - 1], f"{len(recent)} runs refused the Mac's "
 		    "slots in the last hour")
+	for pid, s, name in waits:
+		out[f"local_hung:{pid}"] = error("local_hung", now - s, f"pid {pid} ({name}) waits for the Mac's slots for {ago(s)}, "
+		    "in no queue: it never starts (lsof -a -p PID -d cwd: whose)")
 	for name, why in stuck:
 		out[f"session_stuck:{name}"] = error("session_stuck", now, f"{name}: {why}", name)
 	return out
@@ -315,6 +341,26 @@ def lines_of(path, most=4 << 20):
 	return got
 
 
+def local_waits(c):
+	rows = subprocess.run(["ps", "-axo", "pid=,ppid=,etime=,command="], capture_output=True, text=True, check=True).stdout.splitlines()
+	ps = [(int(a), int(b), etime_s(t), cmd) for a, b, t, cmd in (l.split(None, 3) for l in rows if len(l.split(None, 3)) == 4)]
+	return hung(ps, {n.rpartition("-")[2].split(".")[0] for n in os.listdir(os.path.join(c, "slots", "queue"))})
+
+
+def one_cause(out):
+	"""A branch's failed gate said once: by the queue where it left it out, else by the gate, not as a signed stage idle too."""
+	of = lambda kind: {k.split(":")[1]: k for k, e in out.items() if e["kind"] == kind}
+	gates, left, idle = of("gate_failed"), of("out_of_queue"), of("signed_idle")
+	for b, g in gates.items():
+		if b in left:
+			out[left[b]]["url"] = out[left[b]]["url"] or out[g]["url"]
+			del out[g]
+		elif b in idle:
+			out[g]["what"] += "; signed, not queued"
+			del out[idle[b]]
+	return out
+
+
 def gather(now):
 	"""({key: error}, {source: ""} read or {source: why} not)."""
 	import inbox
@@ -348,18 +394,14 @@ def gather(now):
 	source("land", None, lambda: of_land(queue, {b: s for b, s in states.items() if b not in landed}, news, os.path.getmtime(log), now, own))
 	source("inbox", None, lambda: of_inbox(inbox.requests(), load(os.path.join(d, "alarms.json"), {}), queue, states, landed, now, own))
 	source("machine", None, lambda: of_machine(load(os.path.join(c, "verify", "holds.json"), {}),
-	       [h["at"] for h in lines_of(os.path.join(c, "slots", "history.jsonl")) if h.get("rc") == 75 and h.get("at")], stuck.stuck(now), now))
-	for k in [k for k, e in out.items() if e["kind"] == "out_of_queue"]:  # one cause, one line: the queue's says more
-		for g in [g for g in out if g.startswith(f"gate_failed:{k.split(':')[1]}:")]:
-			out[k]["url"] = out[k]["url"] or out.pop(g)["url"]
-			out.pop(g, None)
-	return out, read
+	       [h["at"] for h in lines_of(os.path.join(c, "slots", "history.jsonl")) if h.get("rc") == 75 and h.get("at")], stuck.stuck(now), now, local_waits(c)))
+	return one_cause(out), read
 
 
 SOURCE_OF = {"gate_failed": "github", "remote_failed": "github", "gate_loop": "github", "train_failed": "github", "run_long": "github",
              "main_red": "github", "main_unverified": "github", "out_of_queue": "land", "land_stalled": "land",
              "conductor_down": "land", "signed_idle": "inbox", "alarm_open": "inbox", "main_hold": "machine",
-             "slots_refused": "machine", "session_stuck": "machine"}
+             "slots_refused": "machine", "local_hung": "machine", "session_stuck": "machine"}
 
 
 # --- the ledger
@@ -390,6 +432,8 @@ def next_of(h, now):
 	"""(what to do now, whether it is due) for an open error."""
 	who, state = h.get("owner") or "?", h["state"]
 	blocks = h["kind"] in BLOCKS or h.get("blocks")
+	if state == "new" and h["kind"] in ("gate_failed", "out_of_queue") and now - h["at"] < TOLD_S:
+		return f"{who} is told by its own wait; look again in {ago(h['at'] + TOLD_S - now)}", False
 	if state == "new":
 		if who == "?":
 			return "name its owner (errors.py owner), then tell them" + (" and the Inbox at once" if blocks else ""), True
@@ -569,6 +613,7 @@ def self_test():
 	      R([bad, run("stage", "stage-7", "success", 15, 2)]), R([bad], landed={"stage-7"}), R([run("stage", "stage-7", "failure", 900, 800)]))
 	assert R([bad, run("stage", "stage-7", "cancelled", 10)]), "a cancelled run after it settles nothing"
 	fires("remote_failed", R([run("remote", "run/stage-7/x", "failure", 200, 100)]), R([run("remote", "run/stage-7/x", "failure", 40, 20)]))
+	assert R([run("remote", "run/stage-7/x", "failure", 200, 100), run("stage", "stage-7", "success", 50, 10, sha="b" * 40)]) == {}
 	loop = [run("stage", "stage-7", "cancelled", 10 * i) for i in range(1, 6)]
 	fires("gate_loop", R(loop), R(loop[:3]), R(loop + [run("stage", "stage-7", "success", 70, 60)]))
 	tr = run("preland", "land/train", "failure", 60, 30)
@@ -605,6 +650,11 @@ def self_test():
 	fires("main_hold", of_machine({"failed": ["pace"], "sha": "abc", "at": now}, [], [], now), of_machine({"failed": []}, [], [], now))
 	fires("slots_refused", of_machine({}, [now - i for i in range(120)], [], now), of_machine({}, [now - i for i in range(50)], [], now),
 	      of_machine({}, [now - 2 * HOUR] * 500, [], now))
+	py = "/usr/bin/python3 -I tools/slots.py run --slots 6 --name core -- cmake"
+	ps = [(1, 0, 9000, py), (2, 0, 9000, py), (3, 2, 9000, "cmake"), (4, 0, 9000, py), (5, 0, 60, py), (6, 0, 9000, "/bin/sh -c " + py)]
+	assert hung(ps, {"4"}) == [(1, 9000, "core")], "not one running (2), queued (4), just asked (5) or a shell's words (6)"
+	assert etime_s("08:39:16") == 31156 and etime_s("1-00:00:05") == 86405 and etime_s("02:03") == 123
+	fires("local_hung", of_machine({}, [], [], now, [(1, 9000, "core")]), of_machine({}, [], [], now, []))
 	fires("session_stuck", of_machine({}, [], [("Wall", "idle 40 min")], now))
 
 	# whose: the status line first, then the claim, its worktree's name read as its session's
@@ -614,10 +664,16 @@ def self_test():
 	assert who("stage-7", [{"n": 7, "who": "chem-game-v2"}], [{"branch": "stage-7", "who": "dev-cycle", "at": 1}]) == "Dev"
 	assert who("stage-7", [{"n": 7, "who": "chem-game-v2"}]) == "?" and branch_of("land/train") == ""
 
+	# one cause, one line
+	e3 = lambda *kinds_: {f"{k}:stage-7:x": error(k, now, "w", "Wall", "u" if k == "gate_failed" else "") for k in kinds_}
+	assert list(one_cause(e3("gate_failed", "out_of_queue"))) == ["out_of_queue:stage-7:x"]
+	assert list(one_cause(e3("gate_failed", "signed_idle"))) == ["gate_failed:stage-7:x"] and len(one_cause(e3("signed_idle"))) == 1
+
 	# the ledger: new once; a source not read closes nothing; closed after two reads without it
-	led, f, ok = {}, {"gate_failed:stage-7:a": error("gate_failed", now - 60, "w", "Wall")}, {"github": ""}
+	led, f, ok = {}, {"gate_failed:stage-7:a": error("gate_failed", now - 660, "w", "Wall")}, {"github": ""}
 	key = "gate_failed:stage-7:a"
 	assert merge(led, f, ok, now) == [] and next_of(led["open"][key], now) == ("tell Wall", True)
+	assert not next_of(dict(led["open"][key], at=now - 60), now)[1], "its own wait tells it first"
 	led["open"][key].update(told=now, state="told")
 	merge(led, f, ok, now + 60)
 	h = led["open"][key]
@@ -632,7 +688,7 @@ def self_test():
 	fired.add("source_unread")
 	closed = [c for i, seen in enumerate(({}, f, {}, {})) for c in merge(led, seen, ok, now + 3000 + i)]
 	assert [(c["key"], c["fixed"]) for c in closed] == [("source_unread:github", now + 3001), (key, now + 3003)], closed
-	assert not led["open"] and measures(closed[1:])["detect"] == (1, 60, 60) and measures(closed[1:])["fixed"][1] == 3063
+	assert not led["open"] and measures(closed[1:])["detect"] == (1, 660, 660) and measures(closed[1:])["fixed"][1] == 3663
 	held = dict(h, acked=now, wait_until=now + 5 * HOUR)
 	assert not next_of(held, now + 4 * HOUR)[1] and next_of(held, now + 6 * HOUR)[1], "ack --hours: not due before"
 	# what blocks every land goes to the Inbox at once, told or not

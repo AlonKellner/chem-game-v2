@@ -21,6 +21,8 @@ Its kinds and their sources are in its head. It reads what the repository keeps 
   read closes nothing, and one unread for 30 minutes is itself an error.
 - **Due.** New: its owner is told (`told`). No answer in 30 minutes, or no progress in two hours after one (`ack`): the
   Inbox. What blocks every land or makes main red: the Inbox at once. `ack --hours H`: what it waits on is known.
+- **Little noise** (its first half hour). A failed gate or a branch left out is due after 10 minutes: its own wait tells
+  its owner first. A remote run's failure is dropped once the branch moved on. One cause is one line.
 - **Waiting costs no model.** `make errors WAIT=1` reads every 150 s and ends when something is due.
 - **Measured.** `errors.py measures`: the time from an error's start to seen, seen to told, start to fixed.
 - **A run is judged by its jobs.** A train or a verification of main's with a failed job is red, whatever its run's
@@ -35,7 +37,8 @@ Stages 787's and 789's gates were blamed for it. It reads 100 now and keeps 15 o
 28 errors. Among them: Stage 703's gate asked and cancelled 13 times on one commit (Flow, Stage 852); verify-main without a
 finished run since 09:33 (Flow); main red on ghost.1 with nothing saying so (Wall, Stage 683, moved to the front); a remote
 run 11 hours old; ten signed stages neither queued nor landed, most because `make land` had refused them for a conflict
-and left no record of it.
+and left no record of it. And by hand, a local run that had waited 8 h 39 min for slots in no queue (`local_hung` since; Dev,
+Stage 856), and a self-test's race that failed two gates and was a fault of the conductor's (Flow, Stage 855).
 
 ## Checks
 
