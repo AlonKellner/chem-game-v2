@@ -27,3 +27,13 @@ against the set's 4.6e-4; bromine's 3.5e-9 (Beckwith 1996) against 6.2e-9.
 | Bromine in KBr, 0.01 to 1 mol/L, 25 C | Seidell 1919, p. 159 | 15 % |
 
 The set may rest partly on the older of these: how independent they are is not known. A check that misses is written known wrong.
+
+## 4. Its scope, narrowed before any check was run
+
+- **No liquid bromine here**: a liquid needs its surface, its boiling and its mixing with every other liquid; a stage of its own. Bromine water, its vapour and
+  the solutions need none. So bromine alone in water at saturation is not checked here (the liquid's stage does); the KBr row is, as the
+  dissolved bromine at each strength over that in water, free Br2 held at water's own 34 g/L (its molality, not its activity), the same limit.
+- Heat capacities and volumes of the ions and HOX: OBIGT (Shock and Helgeson 1988; Shock and others 1997), fetched 2026-12-23. Cl2(aq): its heat capacity alone
+  is there, its volume 0 a placeholder, not used. Br2(aq) is not in it: both to be estimated, and said.
+- From the NBS set at 25 C by hand: Cl2's Henry constant 0.059 mol/kg/bar, its hydrolysis 4.9e-4; Br2's 0.73 and 6.5e-9; Br3- 17; HOCl pKa 7.64;
+  HOBr 8.53. (By its enthalpies and entropies, as the game takes them; by its Gibbs energies 4.6e-4, 6.2e-9, 7.55 and 8.58.)
