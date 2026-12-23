@@ -2621,6 +2621,25 @@ own, nought at 1.36; g_B past 1.3 is the line's, and no Bunsen stream comes near
 
 **Gated:** `measured: a natural gas flame strikes back and blows off at Vozone's gradients`.
 
+## A drop's plume (Stage 716)
+
+`data/drop_plume.json`; the solver in `native/game/src/drop_plume_solve.cpp` (run at build time by `chem_plumegen`,
+`native/datagen/plumegen.cpp`); gates in `native/tests/game/test_drop_plume.cpp`; `docs/TDD_716_STREAK.md` §5. What
+lands in a liquid is solved, not drawn: about its axis, a drop sinking as the vortex ring its landing makes, its
+liquid a share weighing by its density's excess. Its runs are design (`drop_plume.json`'s `solve` and its three
+lists); two numbers are measured.
+
+**Water's viscosity (measured).** 1.0e-6 m^2/s near 20 C: the IAPWS formulation's 1.002 mPa s over 998 kg/m^3. The
+gate holds it to the kernel's own water at 293.15 K.
+
+**A drop's ring starts at a sixth of its landing speed (measured).** Peck and Sigurdson 1995 (Exp. Fluids 18:351,
+doi:10.1007/BF00211391): a 2.6 mm water drop landing at Weber numbers 23.2 and 16.6 (0.80 and 0.68 m/s) makes a vortex
+ring of Re_D 320 to 390, some 0.12 to 0.15 m/s: 0.15 to 0.22 of its landing speed; 0.17 is taken. Saylor and
+Grizzard 2004 (Exp. Fluids 36:783, doi:10.1007/s00348-003-0760-4) see rings past 100 mm/s from 3.6 mm drops falling 4.8
+to 46 mm, their speed oscillating with the drop's shape as it lands (declared: one share). A ring forms below a
+Weber number U (rho D / sigma)^1/2 of about 8 (Hsiao, Lichter and Quintero 1988, Phys. Fluids 31:3560): every
+burette's and pipette's drop. The gate holds the share to Peck and Sigurdson's range.
+
 ## A flame's fields (Stage 313)
 
 `data/flame.json`'s `field`; the solver in `native/game/src/flame_field.cpp` (run at build time by `chem_flamegen`,
