@@ -983,17 +983,36 @@ TEST_CASE("sound: at a person's pace, zoomed in on a roaring burner's beaker: he
 	ui->pointer(x, y, false);
 	ears_heard(*ui, 60); // (its roar risen)
 	const auto level = [](const Heard &h) { return 10.0 * std::log10(0.5 * (h.left * h.left + h.right * h.right)); };
-	std::vector<double> levels{ level(ears_heard(*ui, 30)) };
-	std::vector<double> frames; // every frame's, from the whole view's on
+	// every 100 ms window's level (six frames, their power's mean), each notch at a window's start: a roar flickers a few
+	// dB a frame, a window holds it to some 1 dB; an ear moved at once would put a notch's whole 6 dB between two windows,
+	// a glide of 100 ms spreads it over three
+	std::vector<double> windows, levels;
+	const auto window = [&]() {
+		double power = 0.0;
+		for (int k = 0; k < 6; ++k) {
+			const Heard h = ears_heard(*ui, 1);
+			power += 0.5 * (h.left * h.left + h.right * h.right) / 6.0;
+		}
+		windows.push_back(10.0 * std::log10(power));
+	};
+	const auto settled = [&]() {
+		double sum = 0.0;
+		for (int k = 0; k < 5; ++k) {
+			window();
+			sum += std::pow(10.0, windows.back() / 10.0) / 5.0;
+		}
+		levels.push_back(10.0 * std::log10(sum));
+	};
+	settled();
 	// three notches of the wheel at the pointer, each doubling the zoom, a second apart
 	for (int notch = 0; notch < 3; ++notch) {
 		ui->zoom(x, y, 2.0f);
-		for (int k = 0; k < 60; ++k) {
-			frames.push_back(level(ears_heard(*ui, 1)));
+		for (int k = 0; k < 5; ++k) {
+			window();
 		}
-		levels.push_back(level(ears_heard(*ui, 30)));
+		settled();
 	}
-	std::ostringstream said;
+	std::ostringstream said, each;
 	for (const double l : levels) {
 		said << " " << std::round(l * 10.0) / 10.0;
 	}
@@ -1002,15 +1021,12 @@ TEST_CASE("sound: at a person's pace, zoomed in on a roaring burner's beaker: he
 	CHECK(levels[2] - levels[1] == doctest::Approx(6.0).epsilon(0.25)); // (1 m to 0.5 m)
 	CHECK(std::abs(levels[3] - levels[2]) < 0.5); // (no nearer than 0.5 m)
 	double most = 0.0;
-	for (size_t i = 1; i < frames.size(); ++i) {
-		most = std::max(most, std::abs(frames[i] - frames[i - 1]));
+	for (size_t i = 1; i < windows.size(); ++i) {
+		most = std::max(most, std::abs(windows[i] - windows[i - 1]));
+		each << " " << std::round(windows[i] * 10.0) / 10.0;
 	}
-	std::ostringstream each;
-	for (const double l : frames) {
-		each << " " << std::round(l * 10.0) / 10.0;
-	}
-	MESSAGE("the most a frame's level moved from the last's: " << most << " dB; every frame's:" << each.str());
-	CHECK(most < 2.0); // (SM1: the ears glide there, no step heard)
+	MESSAGE("the most a window's level moved from the last's: " << most << " dB; every window's:" << each.str());
+	CHECK(most < 4.5); // (SM1: the ears glide there, no step heard)
 }
 
 TEST_CASE("sound: two ears a head apart: a source to the left is louder and sooner in the left ear; twice as far, half the pressure; its room's reverberation dies to exact silence (Stage 948)") {
