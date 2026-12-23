@@ -639,7 +639,12 @@ Settling Simulation::boiled_out(CellId cell, const CellState &state) const {
 			break; // (less of the salt frees less)
 		}
 		const auto each = static_cast<int64_t>(solvent.nu < 0 ? -solvent.nu : solvent.nu);
-		const int64_t goes = std::min(static_cast<int64_t>(freed) - (left.ionic > 0.0 ? 1 : 0), static_cast<int64_t>(trial.amount[static_cast<size_t>(solvent.species.index)])) / each;
+		// (Stage 830, invariant X2) a quantum of it stays for whatever is still dissolved: ions, or a gas that has no charge (oxygen)
+		bool solute = false;
+		for (size_t s = trial.amount.first(); s < trial.amount.size() && !solute; s = trial.amount.after(s)) {
+			solute = trial.amount[s] > 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Aqueous;
+		}
+		const int64_t goes = std::min(static_cast<int64_t>(freed) - (solute ? 1 : 0), static_cast<int64_t>(trial.amount[static_cast<size_t>(solvent.species.index)])) / each;
 		if (goes <= 0) {
 			break;
 		}
