@@ -1522,6 +1522,37 @@ def queue_signed(b, tip, request):
     return 0
 
 
+# (Stage 1059; Flow, 2026-12-23 19:58: 1055 and 1056 were queued at their signed tips by the inbox's sign-off (Stage
+# 1018) and boarded; their sessions' `make ask-wait COMMIT=1 && make land` then committed the sign-off, pushed it and
+# queued the branch again at that commit: its own gate asked afresh ("held for it, at most 90 min"), the queue's tip moved
+# under the train carrying it, and a second train for a sign-off commit alone) a land whose branch is queued by its
+# sign-off at an ancestor, the commits since being sign-off commits alone, waits for that entry. LAND_SIGNED_RIDES=0: as before
+SIGNED_RIDES = os.environ.get("LAND_SIGNED_RIDES", "1")
+SIGNOFF_SUBJECT = re.compile(r"^Stage \d+[a-z]?: signed off by ")
+
+
+def queued_by_signoff(b, tip, items=None, log_of=None):
+    """(Stage 1059) The tip B is queued at by its sign-off (an entry with "signoff"), where TIP adds sign-off commits
+    alone to it; else None."""
+    if SIGNED_RIDES == "0":
+        return None
+    if items is None:
+        import train
+        with train.Queue() as q:
+            items = list(q.items)
+    mine = [e for e in items if e.get("branch") == b and e.get("signoff") and e.get("tip")]
+    if not mine or mine[0]["tip"] == tip:
+        return None
+    rode = mine[0]["tip"]
+    log_of = log_of or (lambda a, z: git("log", "--format=%s", f"{a}..{z}", check=False).stdout
+                        if git("merge-base", "--is-ancestor", a, z, check=False).returncode == 0 else None)
+    subjects = log_of(rode, tip)
+    if subjects is None:
+        return None
+    lines = [s for s in subjects.splitlines() if s.strip()]
+    return rode if lines and all(SIGNOFF_SUBJECT.match(s) for s in lines) else None
+
+
 def land(args):
     os.environ["LAND_LANDING"] = "1"
     b = branch()
@@ -1538,6 +1569,13 @@ def land(args):
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python3 -I leaves the script's own directory out
         import train
         tip = out("rev-parse", "HEAD")
+        rode = queued_by_signoff(b, tip)
+        if rode:  # (Stage 1059) queued by its sign-off already: that entry waited for, never a second train
+            print(f"land: {b} queued at {rode[:9]} by its sign-off (Stage 1018); {tip[:9]} adds its sign-off commit "
+                  "alone: that entry waited for, not queued again")
+            if os.environ.get("LAND_WAIT", "1") == "0":
+                return 0
+            return train.wait_for(b, int(time.time()), rode)
         # (Stage 357) a conflict the train would meet, said now, not a train later: with main, or with a branch queued
         # ahead (LAND_CONFLICTS=0: queued all the same)
         behind = []
@@ -1966,6 +2004,18 @@ def self_test_798():
     assert released_copies_dropped(text, 675)[0] == text, "Stage N's own entry is never dropped"
 
 
+def self_test_1059():
+    """(Stage 1059) A land after the inbox queued the signed tip waits for that entry."""
+    items = [{"branch": "stage-7", "tip": "T", "signoff": 900}, {"branch": "stage-8", "tip": "U"}]
+    signed = lambda a, z: "Stage 7: signed off by the inbox, on the user's behalf (2026-12-23; inbox request 900)\n"
+    assert queued_by_signoff("stage-7", "S", items, signed) == "T"
+    assert queued_by_signoff("stage-7", "T", items, signed) is None, "the same tip: nothing to wait apart"
+    assert queued_by_signoff("stage-8", "S", items, signed) is None, "queued by its own land, not a sign-off"
+    assert queued_by_signoff("stage-7", "S", items, lambda a, z: "Stage 7: a fix\n") is None, "a change: queued again"
+    assert queued_by_signoff("stage-7", "S", items, lambda a, z: None) is None, "not an ancestor"
+    assert queued_by_signoff("stage-9", "S", items, signed) is None
+
+
 def self_test_1023():
     """(Stage 1023) A game branch's pace held at its land by default; LAND_PACE_BRANCH=0 (the ARM job's swap): not."""
     import tempfile
@@ -2043,6 +2093,7 @@ def self_test(args):
     self_test_798()
     self_test_805()
     self_test_1023()
+    self_test_1059()
     os.environ["LAND_PACE"] = os.environ["LAND_CARRY"] = "1"  # (Stage 776: main's by default; held here when asked)
     self_test_708()
     self_test_503()
