@@ -576,6 +576,7 @@ What is left of each, from its rows in §2.
 | T-GPU | T-GPU-2 (LOW to ULTRA as one setting, calibration), T-GPU-3 (render scale), T-GPU-4 and 5 (the close views still over 8.33 ms), T-GPU-6 (MAX: needs a 4090 or 5090) | — |
 | T-REN-LEAN | 0 (work counted per function), 1 (the source in modules), 2 (the copies left), 3 (a pixel's state made small), 5 (the passes decided by cost) | — |
 | T-REN-ZOOM | closed by Stage 651; 6 (a colour table) and 7 (an upscaler, T-GPU-3's work) not built | — |
+| T-REN-ARRIVE | (Stage 764, the user's "simulationist everywhere") the kernel's own timed transfer: a tip, a pour by command, an emptying taking lab time as a hand's does, so what the screen eases now (Stage 666, 764) is the lab's own. **Open.** |
 | T-TOOL | 1 (repeatability noise and statistics; T-KNOB-2's last part), 2 (propagation, fits with errors), 3 (the micro-view lens), 4 (structure tools) | — |
 | T-COM | T-COM-2 (the graphics quality setting), T-COM-3 (several journals at once), T-COM-A11Y (sound by hue, patterns, a colour-vision preview), T-COM-L10N (localisation), T-COM-DEPLOY (signing and publishing: the user's identities) | T-GPU-2 for T-COM-2 |
 | T-AP | all but the excess volume of T-AP-3 | T-CORE-6 and 11 for T-AP-2, T-CORE-5 and 6 for T-AP-3's Langmuir; the rest nothing |
