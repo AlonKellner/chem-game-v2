@@ -483,6 +483,26 @@ def queued_again(items, carried):
     return {e["branch"]: now[e["branch"]] for e, _ in carried if e["branch"] in now and now[e["branch"]] != e["tip"]}
 
 
+# (Stage 1078; Watch, 2026-12-23 22:02) a train's failure takes a branch out only at the tip that rode: 1074 rode
+# 99eb60a96 at ac61dee1e, failed there by its own fault, was mended and queued again at d570f7d45 (21:59:22); at 22:00:35
+# the old train's verdict ("failed alone: out of the queue") took the new tip out with it. One queued again since is
+# said and left in, as the ledger does (Stage 1058). LAND_FAILED_TIP=0: out whatever its tip, as before
+FAILED_TIP = os.environ.get("LAND_FAILED_TIP", "1")
+
+
+def failed_out(e, why):
+    """(Stage 1078) E (a branch a failed train carried) out of the queue where it is queued at the tip that rode: True.
+    Queued again at another tip meanwhile (mended): left in, said, False."""
+    with Queue() as q:
+        again = queued_again(q.items, [(e, None)]) if FAILED_TIP == "1" else {}
+        if not again:
+            q.items = dequeued(q.items, {e["branch"]})
+            return True
+    log(f"{e['branch']}: {why} at {str(e.get('tip') or '')[:9]}; queued again at {again[e['branch']][:9]} meanwhile: "
+        "left in, its new tip waits for its train (Stage 1078)")
+    return False
+
+
 # (Stage 318) a train's outcomes for a branch that end its wait: 'version' (its CHANGELOG refused once versioned),
 # 'stopped' (the conductor stopped on its train twice running)
 FINAL = ("landed", "conflict", "records", "failed", "version", "stopped")
@@ -948,31 +968,51 @@ def on_main(main, stages_of=None):
 # conflict alone, is signed by the inbox, and whose last queued tip the branch above holds whole, is carried by it: not
 # work unsigned or not there, which is what Stage 687's hold is for. LAND_CARRY_BELOW=0: held, as before
 CARRY_BELOW = os.environ.get("LAND_CARRY_BELOW", "1")
+# (Stage 1073; Watch, 2026-12-23 21:40: 956 was queued again at 21:14, a merge of main alone, and its own gate ran up to
+# 90 min; 959, 978, 980 and 1011, holding 956's signed tip whole, rode 744aa778b but not 65ac2e08d, "made on Stage 956,
+# not landed": merging main as asked cost them a train) a stage below that is queued but not boarding now carries over
+# the same way where its signed head is an ancestor of the branch above's tip. LAND_CARRY_QUEUED=0: held, as before
+CARRY_QUEUED = os.environ.get("LAND_CARRY_QUEUED", "1")
 
 
 def signed_branches():
-    """(Stage 1060) The branches the inbox has signed off (or provisionally): a set, empty where it cannot be read."""
+    """(Stage 1060) The branches the inbox has signed off (or provisionally): {branch: the head signed, its newest
+    request's} (Stage 1073), empty where it cannot be read."""
     try:
         import inbox
-        return {e["branch"] for e in inbox.requests() if inbox.kind_of(e) == "signoff" and e.get("branch") and (
-            e.get("status") == "signed" or (e.get("status") == "escalated" and e.get("provisional")))}
+        got = {}
+        for e in sorted(inbox.requests(), key=lambda e: float(e.get("at") or 0)):
+            if inbox.kind_of(e) == "signoff" and e.get("branch") and (
+                    e.get("status") == "signed" or (e.get("status") == "escalated" and e.get("provisional"))):
+                got[e["branch"]] = e.get("head") or ""
+        return got
     except Exception:
-        return set()
+        return {}
 
 
 def carried_below(board, queued, load=None, signed=None, holds=None):
     """(Stage 1060) The stages under BOARD's branches, not QUEUED, that a branch above carries: left by "conflict",
-    signed, and their last queued tip an ancestor of that branch's tip. {stage: the branch carrying it}."""
+    signed, and their last queued tip an ancestor of that branch's tip. {stage: the branch carrying it}. (Stage 1073)
+    And a stage QUEUED but not boarding now (its own gate runs, it is behind another) whose signed head is an
+    ancestor of that branch's tip: carried too; its newer tip (a merge of main) lands after, or leaves as on main."""
     if CARRY_BELOW == "0":
         return {}
     load = load or L.load_state
     holds = holds or (lambda low, high: L.git("merge-base", "--is-ancestor", low, high, check=False).returncode == 0)
     got, signed_ = {}, None
+    boarding = {str(x.get("stage") or L.stage_of(x["branch"]) or "") for x in board}
     for e in board:
         for n in sorted(under_of(e)) if e.get("tip") else ():
-            if n in queued or n in got:
+            if n in got or n in boarding:
                 continue
             b = f"stage-{n}"
+            if n in queued:  # (Stage 1073) waiting in the queue: carried where its signed head is held whole
+                if CARRY_QUEUED == "1":
+                    signed_ = signed_ if signed_ is not None else (signed() if signed else signed_branches())
+                    head = (signed_.get(b) if isinstance(signed_, dict) else None) or ""
+                    if head and holds(head, e["tip"]):
+                        got[n] = e["branch"]
+                continue
             s = load(b) or {}
             if "conflict" not in (s.get("train"), s.get("train_left")) or not s.get("train_tip"):
                 continue
@@ -2536,6 +2576,8 @@ def ci_gate(tip, entries, stop=None, ref=None):
     if early_on(tip, ref):  # (Stage 397) pushed while its points were checked: that run; (Stage 1010) or at once, moved
         log(f"{tip[:9]} on {EARLY[tip]} since its points' check: CI's full gate runs on it")
     else:
+        if stop and stop():  # (Stage 1076) main moved past it while its records were made: not pushed
+            return "stopped", ""
         r = L.git("push", "-q", "--force", "origin", f"{tip}:refs/heads/{ref}", check=False)
         if r.returncode != 0:
             return "offline", r.stderr.strip()[-200:]
@@ -2728,6 +2770,81 @@ def ci_forgiven(tip, url, failures=None, known=None):
     return note
 
 
+# (Stage 1067; Watch, 2026-12-23 20:58: train 01533319c, its verdict "failed" at a failed job's first sight (Stage 499),
+# was bisected and made again without 780 at 20:43; its CI run 51428736552 went on, 15 jobs, while game-2's train had
+# jobs waiting for runners) a failed train's run is cancelled once the train is made again without its culprit or halved:
+# nothing reads it after (the new tip's run is its own). LAND_FAILED_RUN_ENDS=0: left to run out, as before
+FAILED_RUN_ENDS = os.environ.get("LAND_FAILED_RUN_ENDS", "1")
+
+
+def failed_run_ends(tip, url, local, cancel=None):
+    """(Stage 1067) The failed train TIP's CI run (URL) cancelled where CI judged it (LOCAL ok): True where asked."""
+    if FAILED_RUN_ENDS == "0" or local != "ok" or not run_of(url):
+        return False
+    (cancel or cancel_run)(url)
+    log(f"the train {tip[:9]}: made again: its run {run_of(url)} cancelled, its runners freed (Stage 1067)")
+    return True
+
+
+# (Stage 1076; Watch, 2026-12-23 21:55) a train whose verdict main has already moved past is made again at once, not
+# after its CI run: 87b195dad was made on b89d817fb at 20:43, main took records it shares at 20:50 (1025, 1024, 1016,
+# 992), its records were made until 21:12, then pushed; CI passed at 21:50 (37 min, 227 runner-minutes) and settle made
+# it again ("main and the train both changed bench/verify/battery..."). The same test (carried_over) is asked before
+# the push and while CI runs, each time main moves; where it would send the train back, its run is ended there and
+# then. LAND_MOVED_ENDS=0: settled at CI's end, as before
+MOVED_ENDS = os.environ.get("LAND_MOVED_ENDS", "1")
+MOVED_SEEN = {}  # tip -> {main's tip looked at: why or None}
+MOVED_WHY = {}   # tip -> why main moved past it (gates' "moved" verdict)
+
+
+def doomed(which, tip, main_tip, carried, now_of=None, over=None, gone_of=None):
+    """(Stage 1076) Why a train (TIP made on MAIN_TIP, CARRIED, lane WHICH) would be made again at its settling over
+    main as it is now (carried_over's test), or None: main not moved, its verdict carries over, its branches landed
+    meanwhile (settled as they are), or it cannot be told. Asked once a main tip."""
+    if MOVED_ENDS == "0" or not main_tip:
+        return None
+    try:
+        now = (now_of or (lambda: L.out("rev-parse", L.MAIN)))()
+    except Exception:
+        return None
+    if not now or now == main_tip:
+        return None
+    seen = MOVED_SEEN.setdefault(tip, {})
+    if now in seen:
+        return seen[now]
+    why = None
+    try:
+        if (gone_of or landed_meanwhile)(tip, carried, now) is None:
+            kept = RECHECK.get(tip)  # (carried_over writes RECHECK: settle asks again and writes its own)
+            holds, said = (over or carried_over)(which, tip, main_tip, now)
+            if kept is None:
+                RECHECK.pop(tip, None)
+            else:
+                RECHECK[tip] = kept
+            why = None if holds else said
+    except Exception:
+        why = None
+    seen[now] = why
+    return why
+
+
+def moved_ends(tip, why, url, ref, names, main_tip, cancel=None):
+    """(Stage 1076) A train main moved past: its run cancelled, its branches queued again (the lane's next train), its
+    set kept as settle keeps it."""
+    if run_of(url):
+        (cancel or cancel_run)(url)
+    log(f"the train {tip[:9]}: main moved past it before CI's verdict ({why}): "
+        + (f"its run {run_of(url)} cancelled, " if run_of(url) else "not pushed, ")
+        + "made again on it (Stage 1076)")
+    lane_name, stacked = lane_of_ref(ref)
+    if not stacked:
+        try:
+            protect(lane_name, names, tip, main_tip)
+            proven_kept(lane_name, names)
+        except OSError as e:
+            log(f"the train {tip[:9]}: its set not kept ({e})")
+
+
 def cancel_run(url):
     run = run_of(url)
     if run:
@@ -2771,7 +2888,7 @@ def cancel_early(tip, state_of=None, cancel=None, tries=6, wait_s=5.0):
     return None
 
 
-def gates(scratch, tip, entries, local_tier=None, ci=None, cancel=None, here=None, ref=None, halt=None):
+def gates(scratch, tip, entries, local_tier=None, ci=None, cancel=None, here=None, ref=None, halt=None, moved=None):
     """(Stage 306) The train's local fast tier and CI's full gate side by side, not one after the other (the local
     tier took some two minutes a train before CI's run was pushed): (local, state, url). A local failure cancels CI's
     run (at most its build spent) and is the train's verdict: ("fail", "failed", its log). (Stage 307) First, the
@@ -2798,9 +2915,21 @@ def gates(scratch, tip, entries, local_tier=None, ci=None, cancel=None, here=Non
     # (Stage 309) HALT set: the train this one is stacked on did not land: CI's wait ends ("stopped"); (Stage 1035) so
     # does a train whose every branch was taken out: nothing is left for it to land
     names = [e["branch"] for e in entries if isinstance(e, dict) and e.get("branch")]
+
+    def gone():  # (Stage 1076) main moved past the train: why, kept for the verdict
+        if moved and "moved" not in box:
+            why = moved()
+            if why:
+                box["moved"] = why
+        return "moved" in box
     stop = lambda: ("local" in box and box["local"][0] != "ok") or bool(halt and halt.is_set()) or bool(
-        names and len(carried_out(names)) == len(names))
+        names and len(carried_out(names)) == len(names)) or gone()
     state, url = ci(tip, entries, stop=stop, ref=ref) if ref else ci(tip, entries, stop=stop)
+    if state == "stopped" and "moved" in box:
+        MOVED_WHY[tip] = box["moved"]
+        if "local" not in box:  # (its local tier not waited for: the train is made again whatever it says)
+            return "ok", "moved", url
+        state = "moved"
     t.join()
     local, logf = box["local"]
     if local != "ok":
@@ -3607,13 +3736,15 @@ class Gating:
     """(Stage 309) A train's gates (gates) on a thread of their own: a train stacked on it is made and gated
     meanwhile; HALT ends its wait for CI."""
 
-    def __init__(self, scratch, tip, carried, ref, run=None):
+    def __init__(self, scratch, tip, carried, ref, run=None, moved=None):
         self.halt, self.result = threading.Event(), None
         run = run or gates
+        import inspect  # (Stage 1076) MOVED to a gates that asks it (the self-tests' own take none)
+        kw = {"moved": moved} if moved and "moved" in inspect.signature(run).parameters else {}
 
         def go():
             try:
-                self.result = run(scratch, tip, [e for e, _ in carried], ref=ref, halt=self.halt)
+                self.result = run(scratch, tip, [e for e, _ in carried], ref=ref, halt=self.halt, **kw)
             except Exception as err:  # (said as a failed local tier: the conductor's own errors are its, Stage 318)
                 self.result = ("fail", "failed", f"the gates met an error: {type(err).__name__}: {err}")
         self.thread = threading.Thread(target=go, daemon=True)
@@ -3730,7 +3861,8 @@ def conduct_once(entries, which="game"):
         return []
     tip, carried = made
     names = [e["branch"] for e, _ in carried]
-    gating, stacked, making = Gating(scratch_dir(0, which), tip, carried, train_ref(0, which)), None, None
+    gating, stacked, making = Gating(scratch_dir(0, which), tip, carried, train_ref(0, which),
+                                     moved=lambda: doomed(which, tip, main_tip, carried)), None, None  # (Stage 1076)
 
     def gated(made2):
         return (made2[0], made2[1], Gating(scratch_dir(1, which), made2[0], made2[1], train_ref(1, which)))
@@ -3881,7 +4013,46 @@ def game_reached(own, moved, impact_map=None):
 GAME_CARRY = os.environ.get("LAND_GAME_CARRY", "1")
 
 
-def carried_over(which, tip, main_tip, new_main, changed_of=None, lane_of=None, gated_of=None, same_of=None, reached_of=None):
+# (Stage 1062; Flow's measure of 2026-12-23, inbox q912: nine passed game trains were made again when main moved under
+# them, 194 CI minutes; in four the files both changed were append-only registries alone, data/sources.json above all, 72
+# minutes) a game train's verdict carries over a land where the files both changed are append-only registries alone
+# (REGISTRIES, and add_test lines of native/CMakeLists.txt on both sides): merged again on the new main (remade_on; a
+# conflict there is made again as before) and their own checks (REGISTRY_CHECKS: sources, the credits written byte for
+# byte, the simplifications) run here on the merged tip before it lands. Any other file both changed is gated again.
+# Main's verification after is the backstop. LAND_REGISTRY_CARRY=0: gated again, as before
+REGISTRY_CARRY = os.environ.get("LAND_REGISTRY_CARRY", "1")
+REGISTRIES = ("data/sources.json", "data/simplifications.json", "data/references.json", "data/references_todo.json",
+              "data/CREDITS.md")
+REGISTRY_CHECKS = ("data_sources", "credits_drift", "simplifications_drift", "references")  # (1040's registry: the inbox, q915)
+REGISTRY_CMAKE = "native/CMakeLists.txt"
+TEST_LINE = re.compile(r"^\s*(add_test\(|set_tests_properties\(|set_property\(TEST|#|$)")
+
+
+def cmake_lines(a, b, f):
+    """(Stage 1062) The lines F's diff from A to B changes: (added, removed)."""
+    got = L.git("diff", "-U0", a, b, "--", f, check=False).stdout or ""
+    added = [l[1:] for l in got.splitlines() if l.startswith("+") and not l.startswith("+++")]
+    removed = [l[1:] for l in got.splitlines() if l.startswith("-") and not l.startswith("---")]
+    return added, removed
+
+
+def registry_file(f, main_tip, tip, new_main, lines_of=None):
+    """(Stage 1062) Whether F is an append-only registry: one of REGISTRIES, or native/CMakeLists.txt where each side
+    (main_tip to tip, main_tip to new_main) adds test lines alone (add_test, its properties, comments, blanks)."""
+    if f in REGISTRIES:
+        return True
+    if f != REGISTRY_CMAKE:
+        return False
+    lines_of = lines_of or cmake_lines
+    for b in (tip, new_main):
+        added, removed = lines_of(main_tip, b, f)
+        if removed or not all(TEST_LINE.match(l) for l in added):
+            return False
+    return True
+
+
+def carried_over(which, tip, main_tip, new_main, changed_of=None, lane_of=None, gated_of=None, same_of=None, reached_of=None,
+                 lines_of=None):
     """(Stage 375) Whether a train's verdict, gated on TIP made on MAIN_TIP, holds on NEW_MAIN, main moved meanwhile by
     another lane's land: (holds, why). It holds where main moved by its versions alone; or, a game train (WHICH), where
     main moved by the tooling lane's files alone and none of them is the train's own. (Stage 656) A tooling train's
@@ -3931,7 +4102,17 @@ def carried_over(which, tip, main_tip, new_main, changed_of=None, lane_of=None, 
     if GAME_CARRY == "1":  # (Stage 746) the documents both add to merge apart (remade_on: its merges again, the same)
         same_of = same_of or same_file
         both = [f for f in both if not soft_file(f) and not same_of(tip, new_main, f)]
+    regs = set()
+    if REGISTRY_CARRY == "1":  # (Stage 1062) the append-only registries: merged again (remade_on), their checks run here
+        regs = {f for f in moved | own if registry_file(f, main_tip, tip, new_main, lines_of)}
+        if any(f in regs for f in both):
+            RECHECK[tip] = sorted(set(RECHECK.get(tip) or ()) | set(REGISTRY_CHECKS))
+        both = [f for f in both if f not in regs]
+        moved, own = moved - regs, own - regs
+        if not moved:
+            return True, "main moved by the append-only registries alone (merged again, their checks run here)"
     if both:
+        RECHECK.pop(tip, None)
         return False, f"main and the train both changed {', '.join(both[:5])}"
     if lane_of(main_tip, new_main) == "tools":
         return True, f"main moved by the tooling lane's {len(moved)} files alone, none the train's"
@@ -4156,6 +4337,9 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
         log(f"the train {tip[:9]}: {', '.join(out)} taken out of the queue while it rode: not landed; "
             + (f"{', '.join(rest)} made a train again without it" if rest else "nothing left: its run ended"))
         return []
+    if state == "moved":  # (Stage 1076) main moved past it before CI's verdict: made again now, not after the run
+        moved_ends(tip, MOVED_WHY.pop(tip, "main moved"), url, ref, names, main_tip)
+        return None
     if local == "ok" and state == "timeout":  # (Stage 632) no verdict: its branches queued again as they were
         cancel_run(url)
         for e, _ in carried:
@@ -4283,8 +4467,8 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
         return again_moved
     if len(carried) == 1:
         e = carried[0][0]
-        with Queue() as q:
-            q.items = dequeued(q.items, {e["branch"]})
+        if not failed_out(e, "failed alone"):  # (Stage 1078)
+            return []
         outcome(e["branch"], "failed", train_url=url, train_rerun=None,
                 train_hint=(f"its log: gh run view {run_of(url)} --log-failed" if run_of(url) else
                             f"the train's local tier failed: its log {url}") + "; fixed on the branch, make land again")
@@ -4314,8 +4498,9 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
     if found:
         e, new, logf = found
         others = [x["branch"] for x, _ in carried if x is not e]
-        with Queue() as q:
-            q.items = dequeued(q.items, {e["branch"]})
+        if not failed_out(e, "its merge brings the failures"):  # (Stage 1078)
+            failed_run_ends(tip, url, local)
+            return conduct_once([x for x, _ in carried if x is not e], lane_of_ref(ref)[0])
         where = (f"CI's log: gh run view {run_of(url)} --log-failed" if local == "ok" and run_of(url) else
                  f"the train's log: {url}")
         kept = moved_ids(sorted(new)) if RECORDS_LEFT_KEEP == "1" else []  # (Stage 1056) golden records alone: kept
@@ -4325,9 +4510,11 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
                            + (", ..." if len(new) > 6 else "") + f" ({where}); here they first fail with this "
                            f"branch's merge (the train's merges bisected: {logf}); fixed on the branch, make land again")
         log(f"{e['branch']}: its merge brings the failures: out of the queue; {', '.join(others)} made a train again")
+        failed_run_ends(tip, url, local)  # (Stage 1067)
         return conduct_once([x for x, _ in carried if x is not e], lane_of_ref(ref)[0])
     first = [e for e, _ in carried][:halves(len(carried))]
     log(f"failed: halved, {', '.join(e['branch'] for e in first)} alone next")
+    failed_run_ends(tip, url, local)  # (Stage 1067)
     return conduct_once(first, lane_of_ref(ref)[0])
 
 
@@ -4892,7 +5079,9 @@ def conduct(args=None, restart=None, poll_s=None, lane_of=None, hand=None):
                 else:
                     entries = entries[:1]
             entries = [e for e in entries if e["branch"] in claim(which, [e["branch"] for e in entries])]
+            entries = still_queued(entries, which)  # (Stage 1064) the queue as it is now, not as the round read it
             if not entries:
+                unclaim(which)
                 continue
             held = lane_taken(which, [e["branch"] for e in entries])
             if held is None:
@@ -4965,6 +5154,28 @@ def conductor_runs():
         return True
     finally:
         lock.close()
+
+
+# (Stage 1064; Flow, 2026-12-23 20:36: stage-1063 landed alone (the direct path) at 20:36:37, and the tooling lane,
+# boarding from the round's earlier read of the queue, made train 05300b806 of it at 20:36:51: a CI run for a stage on
+# main) a lane's boarding is checked against the queue as it is just before its train is made: a branch no longer
+# queued, or queued now at another tip, is left to the next round. LAND_STILL_QUEUED=0: as read, as before
+STILL_QUEUED = os.environ.get("LAND_STILL_QUEUED", "1")
+
+
+def still_queued(entries, which="", items=None):
+    """(Stage 1064) ENTRIES still in the queue at their tip now (ITEMS: the queue's, read now where None)."""
+    if STILL_QUEUED == "0" or not entries:
+        return entries
+    if items is None:
+        with Queue() as q:
+            items = list(q.items)
+    now = {it["branch"]: it.get("tip") for it in items}
+    kept = [e for e in entries if e["branch"] in now and now[e["branch"]] == e.get("tip")]
+    gone = [e["branch"] for e in entries if e not in kept]
+    if gone:
+        log(f"the {which or 'a'} lane: {', '.join(gone)} left the queue or moved while it boarded: left to the next round")
+    return kept
 
 
 def in_queue(b):
@@ -5631,6 +5842,11 @@ def self_tests():
     self_test_887()
     self_test_904()
     self_test_979()
+    self_test_1067()
+    self_test_1078()
+    self_test_1076()
+    self_test_1062()
+    self_test_1064()
     self_test_1060()
     self_test_1043()
     self_test_1057()
@@ -6940,6 +7156,31 @@ def self_test_1043():
         globals().update(saved)
 
 
+def self_test_1062():
+    """(Stage 1062) A game train's verdict carries over registries both changed, their checks asked here; not over code."""
+    ch = lambda a, b: {("M", "T"): ["data/sources.json", "native/core/src/a.cpp", "native/CMakeLists.txt"],
+                       ("M", "N"): ["data/sources.json", "data/CREDITS.md", "native/CMakeLists.txt"]}[(a, b)]
+    tests = lambda a, b, f: (["    add_test(NAME x COMMAND y)", ""], [])
+    RECHECK.pop("T", None)
+    held, why = carried_over("game", "T", "M", "N", ch, lambda a, b: "game", same_of=lambda *x: False, lines_of=tests)
+    assert held and "registries alone" in why and set(RECHECK.pop("T")) == set(REGISTRY_CHECKS), (held, why)
+    build = lambda a, b, f: (["target_link_libraries(x y)"], [])
+    held, why = carried_over("game", "T", "M", "N", ch, lambda a, b: "game", same_of=lambda *x: False, lines_of=build)
+    assert not held and "native/CMakeLists.txt" in why and "T" not in RECHECK, (held, why)
+    ch2 = lambda a, b: {("M", "T"): ["data/sources.json", "native/core/src/a.cpp"],
+                        ("M", "N"): ["data/sources.json", "native/core/src/a.cpp"]}[(a, b)]
+    held, why = carried_over("game", "T", "M", "N", ch2, lambda a, b: "game", same_of=lambda *x: False, lines_of=tests)
+    assert not held and "a.cpp" in why, (held, why)
+    global REGISTRY_CARRY
+    saved, REGISTRY_CARRY = REGISTRY_CARRY, "0"
+    try:
+        held, _ = carried_over("game", "T", "M", "N", ch, lambda a, b: "game", same_of=lambda *x: False, lines_of=tests)
+        assert not held, "off: gated again"
+    finally:
+        REGISTRY_CARRY = saved
+        RECHECK.pop("T", None)
+
+
 def self_test_1060():
     """(Stage 1060) A signed stage below that left by conflict is carried by the branch holding its tip whole."""
     saved = globals()["UNDER_OF"].copy()
@@ -6952,11 +7193,101 @@ def self_test_1060():
         got = carried_below(board, set(), st.get, lambda: {"stage-956", "stage-965"}, holds)
         assert got == {"956": "stage-959", "965": "stage-959"}, got
         assert carried_below(board, set(), st.get, lambda: {"stage-965"}, holds) == {"965": "stage-959"}, "unsigned: held"
-        assert carried_below(board, {"956", "965"}, st.get, lambda: {"stage-956", "stage-965"}, holds) == {}, "queued"
+        assert carried_below(board, {"956", "965"}, st.get, lambda: {"stage-956": "", "stage-965": ""}, holds) == {}, "queued, no head"
+        # (Stage 1073) queued, not boarding, its signed head held whole: carried; boarding itself: not
+        heads = lambda: {"stage-956": "h956", "stage-965": "h965"}
+        holds2 = lambda low, high: (low, high) in {("h956", "t959"), ("h965", "t959"), ("h956", "t1011")}
+        assert carried_below(board, {"956"}, st.get, heads, holds2) == {"956": "stage-959"}
+        with_956 = board + [{"branch": "stage-956", "tip": "q956", "stage": "956"}]
+        UNDER_OF["q956"] = set()
+        assert carried_below(with_956, {"956"}, st.get, heads, holds2) == {}, "956 boards itself"
         assert carried_below(board, set(), st.get, lambda: {"stage-956"}, lambda l, h: False) == {}, "not held whole"
     finally:
         UNDER_OF.clear()
         UNDER_OF.update(saved)
+
+
+def self_test_1064():
+    """(Stage 1064) A lane boards only branches still queued at their tip."""
+    import contextlib
+    import io
+    es = [{"branch": "stage-1063", "tip": "a"}, {"branch": "stage-9", "tip": "b"}, {"branch": "stage-8", "tip": "c"}]
+    with contextlib.redirect_stdout(io.StringIO()) as out:
+        got = still_queued(es, "tools", [{"branch": "stage-9", "tip": "b"}, {"branch": "stage-8", "tip": "c2"}])
+    assert [e["branch"] for e in got] == ["stage-9"] and "stage-1063, stage-8" in out.getvalue(), got
+
+
+def self_test_1078():
+    """(Stage 1078) A failed branch out of the queue at the tip that rode; queued again at another tip since: left in."""
+    import contextlib
+    import io
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        saved = L.cache_dir
+        L.cache_dir = lambda: d
+        try:
+            with Queue() as q:
+                q.items = [{"branch": "stage-1", "tip": "a" * 40}, {"branch": "stage-2", "tip": "n" * 40}]
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                assert failed_out({"branch": "stage-1", "tip": "a" * 40}, "failed alone")
+                assert not failed_out({"branch": "stage-2", "tip": "o" * 40}, "failed alone")
+            with Queue() as q:
+                assert [it["branch"] for it in q.items] == ["stage-2"], q.items
+            assert "left in" in out.getvalue(), out.getvalue()
+        finally:
+            L.cache_dir = saved
+
+
+def self_test_1076():
+    """(Stage 1076) A train main moved past is made again before CI's verdict: asked once a main tip; not where its
+    verdict carries over, main did not move, or its branches landed meanwhile; gates end CI's wait with "moved"."""
+    import contextlib
+    import io
+    asked = []
+    over = lambda which, tip, a, b: (asked.append(b) or (b != "M3", "main and the train both changed bench/verify/boyle.jsonl"))
+    gone = lambda tip, carried, now: None
+    MOVED_SEEN.clear()
+    RECHECK["T"] = ["x"]
+    assert doomed("game", "T", "M1", [], lambda: "M1", over, gone) is None, "main not moved"
+    assert doomed("game", "T", "M1", [], lambda: "M2", over, gone) is None, "carries over"
+    assert doomed("game", "T", "M1", [], lambda: "M3", over, gone).startswith("main and the train")
+    assert doomed("game", "T", "M1", [], lambda: "M3", over, gone) and asked == ["M2", "M3"], "once a main tip"
+    assert RECHECK.pop("T") == ["x"], "RECHECK as it was"
+    assert doomed("game", "U", "M1", [], lambda: "M3", over, lambda t, c, n: ["stage-1"]) is None, "landed meanwhile"
+    MOVED_SEEN.clear()
+    seen = []
+
+    def ci(tip, entries, stop=None, ref=None):
+        seen.append(stop())
+        return ("stopped", "https://x/actions/runs/9") if seen[-1] else ("ok", "u")
+    slow = lambda scratch, tip: time.sleep(0.2) or ("ok", "log")
+    with contextlib.redirect_stdout(io.StringIO()):
+        got = gates("s", "V", [], local_tier=slow, ci=ci, ref=train_ref(1, "game"), moved=lambda: "main moved by x")
+        assert got[1] == "moved" and MOVED_WHY.pop("V") == "main moved by x", got
+        got = gates("s", "W", [], local_tier=slow, ci=ci, ref=train_ref(1, "game"), moved=lambda: None)
+        assert got == ("ok", "ok", "u") and "W" not in MOVED_WHY, got
+        cancelled, saved, kept = [], cancel_run, (protect, proven_kept)
+        globals()["cancel_run"] = cancelled.append
+        globals()["protect"] = lambda *a, **k: None
+        globals()["proven_kept"] = lambda *a, **k: None
+        try:
+            MOVED_WHY["X"] = "main moved by y"
+            assert settle("X", "M", [], [], "ok", "moved", "https://x/actions/runs/10", train_ref(0, "game")) is None
+        finally:
+            globals()["cancel_run"] = saved
+            globals()["protect"], globals()["proven_kept"] = kept
+    assert cancelled == ["https://x/actions/runs/10"] and "X" not in MOVED_WHY, cancelled
+
+
+def self_test_1067():
+    """(Stage 1067) A failed train's run is cancelled once it is made again."""
+    import contextlib
+    import io
+    asked = []
+    with contextlib.redirect_stdout(io.StringIO()):
+        assert failed_run_ends("T" * 9, "https://x/actions/runs/51428736552", "ok", asked.append)
+        assert not failed_run_ends("T" * 9, "/tmp/train.log", "fail", asked.append), "a local failure: no run"
+    assert asked == ["https://x/actions/runs/51428736552"], asked
 
 
 def self_test_979():
@@ -7542,8 +7873,10 @@ def self_test_367():
                 return run(argv, cwd)
             top, moved = points_once(d, main_tip, carried, [(e1, ["alum", "ksp"])], [(e1, ["ksp"]), (e2, ["ksp", "dry"]), (e9, ["one"])],
                                      run_records, hold)
-            assert not moved and calls[0] == "make -s core" and "verify ksp dry --record bench/verify" in calls, calls
-            assert "chem_tool verify ksp dry --times data/times.json" in calls and calls[3] == "hold alum 4", calls
+            # (Stage 1082) each record its own run, side by side
+            assert not moved and calls[0] == "make -s core" and {"verify ksp --record bench/verify",
+                                                                  "verify dry --record bench/verify"} <= set(calls), calls
+            assert "chem_tool verify ksp dry --times data/times.json" in calls and calls[4] == "hold alum 4", calls
             assert L.git("log", "-1", "--format=%s", top, cwd=d).stdout.startswith("The train: ksp, dry's records and alum's points"), top
             assert L.git("rev-parse", f"{top}^", cwd=d).stdout.strip() == tip
             # (Stage 503) the marked ones the build gives digest for digest: not made again, nor their points looked at,
@@ -8348,7 +8681,9 @@ def self_test_415():
     with tempfile.TemporaryDirectory() as d:
         saved_dir = os.environ.get("LAND_STATE_DIR")
         os.environ["LAND_STATE_DIR"] = d
-        saved = {n: globals()[n] for n in ("conduct_once", "log", "flakes_of", "infra_failed", "rerun_wait", "land_train", "red_aboard")}
+        saved = {n: globals()[n] for n in ("conduct_once", "log", "flakes_of", "infra_failed", "rerun_wait", "land_train", "red_aboard",
+                                           "cancel_run")}
+        globals()["cancel_run"] = lambda url: None  # (Stage 1067: no real run cancelled by a self-test)
         try:
             globals()["red_aboard"] = lambda carried: []  # (Stage 499: its own test)
             said = []
@@ -8445,6 +8780,8 @@ def self_test_337():
         os.environ["LAND_STATE_DIR"] = d
         saved = {n: globals()[n] for n in ("conduct_once", "prefixes", "main_known", "log", "flakes_of", "infra_failed",
                                               "red_aboard")}
+        saved["cancel_run"] = globals()["cancel_run"]
+        globals()["cancel_run"] = lambda url: None  # (Stage 1067: no real run cancelled by a self-test)
         try:
             globals()["log"] = lambda text: None
             globals()["flakes_of"] = lambda *a, **k: []

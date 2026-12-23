@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1060.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1082.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -746,7 +746,9 @@ reactions to the step, gas activities, affinity and the affinity factor.
   state, within the extremes it began with (Stage 100: a sealed cell, whose energy is no straight line in its
   temperature; Stage 155: every cell, within half of T1's slack, as a thin layer the circuit has heated with the gas its
   electrode made; Stage 419: a sealed cell within half of T1's quanta, its heat rounded to whole ones, so a speck sealed
-  over a thermometer's mercury, a few quanta of its vapour at 9 K a quantum, runs none of its network short). (Stage 178, `docs/TDD_178_HEAT_FORETOLD.md`) **A cell at a boil keeps its temperature as heat
+  over a thermometer's mercury, a few quanta of its vapour at 9 K a quantum, runs none of its network short).
+  (Stage 1016) It begins from each cell as the step's circuits left it, their heat and matter in it.
+  (Stage 178, `docs/TDD_178_HEAT_FORETOLD.md`) **A cell at a boil keeps its temperature as heat
   comes, and the solve takes it so.** As a step begins each cell's share of the last step's conducted heat that its
   fast equilibria hid is found from that step's own flows (a boil's, an evaporation's, a condensing's: taken the
   same way as the heat, and no more than came; a save holds the flows, so a loaded lab foretells as the saved one
@@ -1659,6 +1661,7 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   through it over the steady means' difference drawn toward the glass's own admittance there, `g` the `K A m` of the
   glass on each side, as the two means meet: `G = max(0, (q d + λ g) / (d² + λ))`, `λ = (q / g)² / 4`, continuous, never
   past 1.62 g, nought where heat and difference disagree), what lies on the wall
+  (Stage 992: a split within a picometre of a stretch's end is that end, so no sliver of wall is cut between them)
   (its knots' temperatures) and the drawing. The split follows the level: once it is a millimetre off, the strip's
   glass and what lies on it move between the two cells by `transfer`, along the one edge that may carry glass
   (`Edge::glass`), before the step (a transfer opens the step's ledger, which locks every edge's setting until the
