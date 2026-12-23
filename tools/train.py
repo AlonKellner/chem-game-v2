@@ -503,7 +503,7 @@ def log(text):
     print(f"{time.strftime('%m-%d %H:%M:%S')} train: {text}", flush=True)
 
 
-def enqueue(b, tip, worktree, priority=None, lane_given=None, red=False, behind=(), signoff=None):
+def enqueue(b, tip, worktree, priority=None, lane_given=None, red=False, behind=(), signoff=None, with_top=None):
     """B queued at TIP; (Stage 371) PRIORITY; (Stage 375) LANE_GIVEN, a lane given (make land LANE=game), else its
     change's; (Stage 447) RED, queued past its own gate's failure (make land LAND_RED=1); (Stage 859) BEHIND, the
     branches queued ahead it conflicts with: held until none of them is queued."""
@@ -511,7 +511,8 @@ def enqueue(b, tip, worktree, priority=None, lane_given=None, red=False, behind=
         q.items = enqueued(q.items, {"branch": b, "tip": tip, "worktree": worktree, "stage": L.stage_of(b),
                                      "at": int(time.time()), "tip_at": int(time.time()), "priority": priority, "red": bool(red),
                                      "behind": sorted(behind), **({"lane": lane_given} if lane_given else {}),
-                                     **({"signoff": signoff} if signoff else {})})  # (Stage 1018) queued by it
+                                     **({"signoff": signoff} if signoff else {}),  # (Stage 1018) queued by it
+                                     **({"with": with_top} if with_top else {})})  # (Stage 1038) boards beside it alone
         place = [it["branch"] for it in q.items].index(b) + 1
     outcome(b, "queued", train_tip=tip, train_partly=None,
             train_behind=sorted(behind) or None)  # (Stage 859: land-status says whom it waits behind)
@@ -911,6 +912,26 @@ def held_cleared(entries, load=None, save=None):
             save(e["branch"], {k: v for k, v in s.items() if k not in ("train_held", "train_held_at")})
 
 
+# (Stage 1038, docs/TDD_1038_WITH_ITS_TOP.md; Torch and the inbox, 2026-12-23: a stack 721, 753, 770, 813 under 783, the
+# bases queued past their red gates (LAND_RED=1) on the condition that they land only with 783) a stage queued with its
+# top (make land WITH=stage-M: the queue entry's "with") boards a train only where that top boards the same train; and a
+# train made of part of one (halved, a branch left out) that would carry such a stage without its top leaves the whole
+# group out of the queue together, its owners told: never a base landed alone.
+WITH_SAID = {}
+
+
+def with_tops(entries):
+    """(Stage 1038) ENTRIES without those queued with a top that is not among them: (kept, held)."""
+    names = {e["branch"] for e in entries}
+    kept = [e for e in entries if not e.get("with") or e["with"] in names]
+    held = [e for e in entries if e.get("with") and e["with"] not in names]
+    for e in held:
+        if WITH_SAID.get(e["branch"]) != e.get("tip"):
+            WITH_SAID[e["branch"]] = e.get("tip")
+            log(f"{e['branch']}: queued with {e['with']}: boards only beside it, held until it does")
+    return kept, held
+
+
 def boarded(entries, aboard=(), idle=False):
     """(Stage 499, docs/TDD_499_ONE_WAY_ABOARD.md) Those of ENTRIES (one lane's) that board a train now, by `boarding`:
     the red out of the queue, the held said once. Every train made of the queue asks it, a stacked one too (Stage 687:
@@ -921,6 +942,7 @@ def boarded(entries, aboard=(), idle=False):
     board, held, out = boarding(entries, idle=idle and not aboard)
     take_out_red(out)
     board = hold_stacked(board, aboard)  # (again: the stage below may be held for its own gate)
+    board, _ = with_tops(board)  # (Stage 1038) a stage queued with its top: only beside it
     for e in held:
         if HELD_SAID.get(e["branch"]) != e["tip"]:
             HELD_SAID[e["branch"]] = e["tip"]
@@ -3563,6 +3585,18 @@ def conduct_once(entries, which="game"):
     if HANDED.is_set():  # (Stage 821)
         log(f"the conductor on older tools makes no new train: {', '.join(e['branch'] for e in entries)} wait for the new one")
         return []
+    entries, apart = with_tops(entries)  # (Stage 1038) a part of a train (halved, one left out): never a base alone
+    if apart:
+        with Queue() as q:
+            group = {e["branch"] for e in apart} | {x["branch"] for x in q.items if x.get("with") in {e["with"] for e in apart}}
+            group |= {e["with"] for e in apart}
+            q.items = dequeued(q.items, group)
+        for b in sorted(group):
+            outcome(b, "failed", train_hint=f"its train, carrying {', '.join(sorted(group))} queued together (make land "
+                    "WITH=), failed and was split: the group out of the queue together; fixed, make land again on each")
+        log(f"{', '.join(sorted(group))}: queued together, their train split: out of the queue together")
+        if not entries:
+            return []
     with PUSH_LOCK:  # (Stage 375) main as it is: not between another lane's push and its checkout's
         main_tip = L.out("rev-parse", L.MAIN)
     REBASED.pop(scratch_dir(0, which), None)
@@ -5471,6 +5505,7 @@ def self_tests():
     self_test_904()
     self_test_979()
     self_test_1036()
+    self_test_1038()
     self_test_1035()
     self_test_1008()
     self_test_1003()
@@ -6687,6 +6722,19 @@ def self_test_1035():
     finally:
         globals().update(saved)
         L.load_state = saved_state
+
+
+def self_test_1038():
+    """(Stage 1038) A stage queued with its top boards only beside it."""
+    import contextlib
+    import io
+    es = [{"branch": "stage-721", "with": "stage-783"}, {"branch": "stage-753", "with": "stage-783"},
+          {"branch": "stage-783"}, {"branch": "stage-9"}]
+    with contextlib.redirect_stdout(io.StringIO()):
+        kept, held = with_tops(es)
+        assert [e["branch"] for e in kept] == ["stage-721", "stage-753", "stage-783", "stage-9"] and not held
+        kept, held = with_tops([es[0], es[1], es[3]])
+        assert [e["branch"] for e in kept] == ["stage-9"] and [e["branch"] for e in held] == ["stage-721", "stage-753"]
 
 
 def self_test_979():
