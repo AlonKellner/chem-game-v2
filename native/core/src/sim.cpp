@@ -26,23 +26,6 @@
 
 namespace chem {
 
-// PROTOTYPE (Stage 837)
-static double liquid_m3_of(const SpeciesTable &table, const CellState &c, double kelvin) {
-	double out = 0.0;
-	for (size_t s = c.amount.first(); s < c.amount.size(); s = c.amount.after(s)) {
-		const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
-		if (c.amount[s] > 0 && !d.wall && (d.phase == Phase::Liquid || d.phase == Phase::Aqueous)) {
-			out += static_cast<double>(c.amount[s]) * MOL_PER_QUANTUM * molar_volume_at(table, d, kelvin);
-		}
-	}
-	return out;
-}
-static bool fresh_on() {
-	static const bool on = std::getenv("CHEM_FRESH") != nullptr;
-	return on;
-}
-
-
 Simulation::Simulation(World world, std::vector<Reaction> reactions) :
 		world_(std::move(world)), checking_(CHEM_ASSERT_ABORTS != 0) {
 	take_reactions(std::move(reactions));
@@ -2436,7 +2419,6 @@ void Simulation::drain_liquids() {
 			if (fraction > 0.0) {
 				held_up(edge.a, amounts, fraction * runs);
 			}
-			const double landed_before = landed_m3_[static_cast<size_t>(edge.b.index)]; // PROTOTYPE (Stage 837)
 			// what lands below (Stage 51): the liquid's volume and mass, for a column's jet
 			for (const SpeciesAmount &m : amounts) {
 				const SpeciesDef &def = table.species(m.species);
@@ -2445,9 +2427,6 @@ void Simulation::drain_liquids() {
 					landed_m3_[static_cast<size_t>(edge.b.index)] += mol * molar_volume_at(table, def, thermal.temperature);
 					landed_kg_[static_cast<size_t>(edge.b.index)] += mol * static_cast<double>(table.molar_mass_ug(m.species)) * 1e-9;
 				}
-			}
-			if (fresh_on()) {
-				fresh_landed(edge.b, amounts, landed_m3_[static_cast<size_t>(edge.b.index)] - landed_before);
 			}
 		}
 	}
@@ -3516,103 +3495,6 @@ void Simulation::burn_soot() {
 	}
 }
 
-// PROTOTYPE (Stage 837): the pour's own mixing. What lands blends in over Fox and Gex's time for a jet (1956, as Nordkvist's
-// thesis gives it, eq. 1.23), read as Grenville's homogeneity is (Stage 697's share): an assumption, not a source's
-void Simulation::fresh_landed(CellId cell, std::span<const SpeciesAmount> amounts, double m3) {
-	const CellMeta &meta = world_.meta(cell);
-	const SpeciesTable &table = world_.species();
-	if (!(m3 > 0.0) || !(meta.column_volume > 0.0) || !(meta.landing > 0.0) || !(step_seconds_ > 0.0)) {
-		return;
-	}
-	Fresh &fresh = fresh_[cell.index];
-	fresh.quanta.resize(static_cast<size_t>(table.species_count()), 0.0);
-	const auto grams = [&table](size_t s, double quanta) { return quanta * static_cast<double>(table.molar_mass_ug(SpeciesId{ static_cast<int32_t>(s) })); };
-	double was = 0.0, lands = 0.0; // what was blending already, and what lands now (their masses, in one unit)
-	for (size_t s = 0; s < fresh.quanta.size(); ++s) {
-		was += grams(s, fresh.quanta[s]);
-	}
-	for (const SpeciesAmount &m : amounts) {
-		const Phase phase = table.species(m.species).phase;
-		if (phase == Phase::Liquid || phase == Phase::Aqueous) {
-			fresh.quanta[static_cast<size_t>(m.species.index)] += static_cast<double>(m.amount.quanta);
-			lands += grams(static_cast<size_t>(m.species.index), static_cast<double>(m.amount.quanta));
-		}
-	}
-	double held = 0.0;
-	CellId at = cell;
-	for (int guard = 0; at.index >= 0 && guard < 64; ++guard) { // the column's cells, from its top down
-		held += liquid_m3_of(table, world_.snapshot_cell(at), thermal(cell).temperature);
-		CellId under{};
-		for (const Edge &e : world_.edges()) {
-			if (e.open && e.column && e.b == at) {
-				under = e.a;
-				break;
-			}
-		}
-		at = under;
-	}
-	const double depth = column_height(meta, std::min(held, meta.column_volume));
-	const double width = 2.0 * std::sqrt(column_area(meta, 0.5 * depth) / 3.14159265358979323846);
-	const double ud = std::sqrt(4.0 * (m3 / step_seconds_) * meta.landing / 3.14159265358979323846);
-	const double nu = solvent_viscosity(table, thermal(cell).temperature) / 997.0;
-	const double re = std::max(ud / nu, 250.0);
-	const double a = re < 2000.0 ? 7.8e5 / std::pow(re, 1.33) : 120.0 / std::pow(re, 0.17);
-	const double seconds = a * width * std::sqrt(depth) / (std::pow(ud, 0.67) * std::pow(9.80665, 0.17));
-	// each parcel blends in its own landing's time: together, at their mass-weighted rate (a last trickle does not slow the rest)
-	fresh.seconds = was > 0.0 && fresh.seconds > 0.0 ? (was + lands) / (was / fresh.seconds + lands / seconds) : seconds;
-}
-
-// the cell's fast equilibria for its blended part alone; false: not answered (project() settles the whole)
-bool Simulation::settle_blended(CellId cell, Fresh &fresh, bool &moved) {
-	const SpeciesTable &table = world_.species();
-	const CellState &state = world_.snapshot_cell(cell);
-	if (fresh.step != static_cast<int64_t>(world_.step())) {
-		fresh.step = static_cast<int64_t>(world_.step());
-		const double left = 1.0 - blend_share(step_seconds_, fresh.seconds);
-		for (double &q : fresh.quanta) {
-			q *= left;
-		}
-	}
-	CellState blended = state;
-	std::vector<SpeciesAmount> apart;
-	double liquid = 0.0;
-	for (size_t s = 0; s < fresh.quanta.size(); ++s) {
-		const auto q = std::min(static_cast<int64_t>(fresh.quanta[s]), static_cast<int64_t>(state.amount[s]));
-		if (q > 0) {
-			blended.amount[s] = state.amount[s] - q;
-			apart.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ q } });
-			liquid += table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Liquid ? static_cast<double>(blended.amount[s]) : 0.0;
-		}
-	}
-	if (apart.empty() || !(liquid > 0.0)) {
-		moved = false;
-		return !apart.empty();
-	}
-	blended.energy = state.energy - enthalpy_carried(table, apart, thermal(cell).temperature).quanta;
-	const Settling settling = solver_.settle(table, blended, &world_.meta(cell));
-	if (!settling.solved) {
-		return false;
-	}
-	moved = false;
-	if (settling.moved) {
-		std::vector<SpeciesAmount> delta;
-		for (size_t s = either_from(settling.after.amount, blended.amount, 0); s < settling.after.amount.size(); s = either_from(settling.after.amount, blended.amount, s + 1)) {
-			if (settling.after.amount[s] != blended.amount[s]) {
-				delta.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ settling.after.amount[s] - blended.amount[s] } });
-			}
-		}
-		thermal_valid_[static_cast<size_t>(cell.index)] = 0;
-		moved = world_.settle(cell, delta) == Refusal::None;
-		for (const SpeciesAmount &d : delta) {
-			const auto at = static_cast<size_t>(d.species.index);
-			if (moved && table.species(d.species).phase == Phase::Solid && settling.after.particles.size() > at && settling.after.particles[at] > 0 && state.amount[at] == d.amount.quanta) {
-				world_.set_particles(cell, d.species, settling.after.particles[at]);
-			}
-		}
-	}
-	return true;
-}
-
 // The fast equilibria of one cell (GAME_SPEC §8): each reaction of the
 // equilibrium law, in order, taken to the last quantum before its affinity
 // would change sign, or to the end of what the cell holds (dry-out, total
@@ -3628,14 +3510,6 @@ bool Simulation::project(CellId cell) {
 	const auto c = static_cast<size_t>(cell.index);
 	if (rest_key_.size() <= c) {
 		rest_key_.resize(c + 1);
-	}
-	if (fresh_on()) { // PROTOTYPE (Stage 837)
-		if (const auto it = fresh_.find(cell.index); it != fresh_.end()) {
-			bool moved = false;
-			if (settle_blended(cell, it->second, moved)) {
-				return moved;
-			}
-		}
 	}
 	if (rest_key_[c].same(world_, cell)) {
 		return false;
@@ -4515,30 +4389,6 @@ void Simulation::settle() {
 				break;
 			}
 		}
-	}
-	if (static const bool trace = std::getenv("CHEM_FRESH_TRACE") != nullptr; trace && !timeless_) { // PROTOTYPE (Stage 837)
-		double mg = 0.0, fresh_g = 0.0, seconds = 0.0;
-		const SpeciesTable &table = world_.species();
-		for (int c = 0; c < world_.cell_count(); ++c) {
-			const CellState &cell = world_.snapshot_cell(CellId{ c });
-			for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
-				const SpeciesId id{ static_cast<int32_t>(s) };
-				if (!table.species(id).wall && table.species(id).phase == Phase::Solid) {
-					mg += static_cast<double>(cell.amount[s]) * MOL_PER_QUANTUM * static_cast<double>(table.molar_mass_ug(id)) * 1e-3;
-					const double here = static_cast<double>(cell.amount[s]) * MOL_PER_QUANTUM * static_cast<double>(table.molar_mass_ug(id)) * 1e-3;
-					const double n = s < cell.particles.size() ? static_cast<double>(cell.particles[s]) : 0.0;
-					const double um = n > 0.0 ? 1e6 * std::cbrt(6.0 / 3.14159265358979323846 * static_cast<double>(cell.amount[s]) * MOL_PER_QUANTUM * table.species(id).molar_volume / n) : 0.0;
-					std::fprintf(stderr, "SOLID %llu cell %d %s %.6g mg n %.4g d %.4g um in %.4g mL dt %.4g\n", static_cast<unsigned long long>(world_.step()), c, std::string(table.species(id).id).c_str(), here, n, um, 1e6 * liquid_m3_of(table, cell, 298.15), step_seconds_);
-				}
-			}
-		}
-		for (const auto &[c, fresh] : fresh_) {
-			seconds = fresh.seconds;
-			for (size_t s = 0; s < fresh.quanta.size(); ++s) {
-				fresh_g += fresh.quanta[s] * MOL_PER_QUANTUM * static_cast<double>(table.molar_mass_ug(SpeciesId{ static_cast<int32_t>(s) })) * 1e-6;
-			}
-		}
-		std::fprintf(stderr, "FRESH %llu %.9g %.6g %.6g\n", static_cast<unsigned long long>(world_.step()), mg, fresh_g, seconds);
 	}
 }
 

@@ -348,29 +348,6 @@ public:
 	// a layer) moves at its rate however short the step. Dropped in a step that does not carry the flow. State: a save
 	// holds it, the digest takes it.
 	const std::map<uint64_t, double> &carried() const { return carried_; }
-	// PROTOTYPE (Stage 837): the fresh parts, by cell and species (species 0xffffffff: the time each takes to blend), for the save
-	std::vector<std::pair<uint64_t, double>> fresh_parts() const {
-		std::vector<std::pair<uint64_t, double>> out;
-		for (const auto &[cell, fresh] : fresh_) {
-			for (size_t s = 0; s < fresh.quanta.size(); ++s) {
-				if (fresh.quanta[s] >= 1.0) {
-					out.emplace_back(static_cast<uint64_t>(cell) << 32 | s, fresh.quanta[s]);
-				}
-			}
-			out.emplace_back(static_cast<uint64_t>(cell) << 32 | 0xffffffffull, fresh.seconds);
-		}
-		return out;
-	}
-	void restore_fresh(uint64_t key, double value) {
-		Fresh &fresh = fresh_[static_cast<int32_t>(key >> 32)];
-		fresh.quanta.resize(static_cast<size_t>(world_.species().species_count()), 0.0);
-		fresh.step = static_cast<int64_t>(world_.step()); // (its share of the step it was saved after is gone already)
-		if ((key & 0xffffffffull) == 0xffffffffull) {
-			fresh.seconds = value;
-		} else if ((key & 0xffffffffull) < fresh.quanta.size()) {
-			fresh.quanta[static_cast<size_t>(key & 0xffffffffull)] = value;
-		}
-	}
 	void restore_carried(std::map<uint64_t, double> carried) { carried_ = std::move(carried); }
 	// (Stage 202, GAME_SPEC §7, §18 D2) what each cell's gas bubbles stir its liquid by on the next step, W/kg (Stage
 	// 92: the gas its rated reactions made this step, rising through it): state, as the remainders are. A save holds
@@ -886,16 +863,6 @@ private:
 	std::vector<double> work_remainder_; // per edge; empty while no edge has done work
 	// what drained into each cell this step (Stage 51): its liquid's volume, m^3, and mass, kg (a column's jet)
 	std::vector<double> landed_m3_, landed_kg_;
-	// PROTOTYPE (Stage 837, CHEM_FRESH=1): what has landed in a cell and not yet blended, its own part of the cell's amounts,
-	// and the time it takes to blend (0: none lands)
-	struct Fresh {
-		std::vector<double> quanta;
-		double seconds = 0.0;
-		int64_t step = -1;
-	};
-	std::map<int32_t, Fresh> fresh_;
-	void fresh_landed(CellId cell, std::span<const SpeciesAmount> amounts, double m3);
-	bool settle_blended(CellId cell, Fresh &fresh, bool &moved);
 	std::vector<double> reaction_remainder_;
 	std::vector<double> nucleation_remainder_;
 	std::vector<SparseCounts> tally_; // by cell, then reaction

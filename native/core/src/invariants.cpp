@@ -1420,8 +1420,7 @@ Violations check_V2(const SpeciesTable &table, const StepTrace &trace) {
 
 Violations check_P1(const SpeciesTable &table, const StepTrace &trace, std::span<const Reaction> equilibria, const ReactionsBySpecies *by) {
 	Violations out;
-	static const bool unheld = std::getenv("CHEM_FRESH") != nullptr; // PROTOTYPE (Stage 837): P1 does not know the blended part yet
-	if (unheld || !trace.thermal || equilibria.empty()) {
+	if (!trace.thermal || equilibria.empty()) {
 		return out;
 	}
 	ReactionsBySpecies found;
