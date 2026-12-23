@@ -36,7 +36,20 @@ tables 79.86) and 120.30 °C at 200 kPa (120.21).
 | 2 | the gate tests: Table 5, the boiling point | running |
 | 3 | records made again (every experiment with steam in it moves) | |
 
+## Found
+
+- The first gate test bisected the boiling point to the solve's last bit, and its solve failed at 373.1672036 K and
+  101.325 kPa, within 3e-6 K of the solve's own boiling point (100.017 °C): the steam there is a few thousand quanta, and
+  the rounds move tens of quanta a round (the temperature's step 1e-11 K), so no round comes to rest ("no rest in 64
+  rounds of the same phases"). It is the solve's floor at an exact phase boundary, the ideal gas's as much (it boiled at
+  100.44 °C the same way), not the virial term's. The gate asks its limit on either side (99.95 and 100.05 °C), and the
+  bisection that tells the other pressures stops at 0.005 K.
+
 ## Open
+
+- **The solve at a phase boundary's last microkelvin** (found above): a cell held within a few microkelvin of its own
+  boiling point can fail to rest. Not seen in a record; a candidate for the solve's rest test (a move under the
+  quanta its energy's rounding can carry).
 
 - **The enthalpy's residual term** (the inbox's follow-up stage): steam's enthalpy keeps no `(B − T dB/dT) p`, so its
   latent heat at 100 °C is 40.87 kJ/mol against the real 40.65 (0.5 %), and its G and H are inconsistent by that term.
