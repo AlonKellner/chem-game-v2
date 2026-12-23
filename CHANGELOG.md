@@ -29,6 +29,25 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.857.0 (2026-12-23, Stage 857; a landed branch's gate is cancelled)
+
+- `docs/TDD_857_SPENT_GATES.md`. Tooling only: no behaviour of the lab and no record moves.
+- When main moves, the branch gates still running on what it now holds are cancelled: main's own gate runs their tests.
+
+## 0.855.2 (2026-12-22, Stage 848; two game lanes)
+
+- `docs/TDD_848_TWO_GAME_LANES.md`. Tooling only: no behaviour of the lab and no record moves.
+- Two lanes a kind again (LAND_LANES=1: one): while a game train gates, a second game train of the branches apart from
+  it, up to ten, is made and gated beside it.
+
+## 0.855.1 (2026-12-22, Stage 844; a validation case's setup may be mended to the paper's, never fitted)
+
+- `docs/TDD_844_KCL_TRACED.md` (the user, 2026-12-22, through the inbox). No behaviour of the lab and no record moves.
+- EVALUATION.md §4 quotes the user: a validation case's setup that does not match the paper's, or has a bug, may be mended
+  after a reading (`evaluate.py freeze --setup`, both scores logged); never a value set to the experiment's own number.
+- The KCl-into-water case, whose stand-in was set by the paper's energy equivalent, is an instrument gap until the lab has
+  an electrically calibrated, closed, insulated calorimeter (headline unchanged).
+
 ## 0.855.0 (2026-12-23, Stage 855; no branch trained twice over a hand over)
 
 - `docs/TDD_855_READ_LANES_FIRST.md`. Tooling only: no behaviour of the lab and no record moves.
