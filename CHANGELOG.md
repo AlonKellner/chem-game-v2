@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-23, Stage 987; make land-out: a queued branch taken out of the queue by its owner)
-
-- `docs/TDD_987_LAND_OUT.md`. Tooling only: no behaviour of the lab and no record moves.
-- `make land-out B=stage-N WHY='...'` takes a queued branch out of the queue, its state "stopped" with the why; no
-  more editing queue.json by hand or waiting for a train to fail on a branch that should wait.
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -27,6 +21,12 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.987.0 (2026-12-23, Stage 987; make land-out: a queued branch taken out of the queue by its owner)
+
+- `docs/TDD_987_LAND_OUT.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make land-out B=stage-N WHY='...'` takes a queued branch out of the queue, its state "stopped" with the why; no
+  more editing queue.json by hand or waiting for a train to fail on a branch that should wait.
 
 ## 0.984.2 (2026-12-21, Stage 648; what a flame meets on the bench)
 
