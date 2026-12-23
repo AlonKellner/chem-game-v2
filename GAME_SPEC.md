@@ -4174,6 +4174,15 @@ of one liquid whose rows are the same to the bit are one band, and one of severa
 neighbour (Stage 537: how many layers an even part is kept in changes from step to step, what is there does not); O1 holds a middle within its band and an α in 0 to 1 toward a neighbour beyond it. The pass
 and the truth read it through one source (`band_in`), the flat view in slices (§12.7). 
 
+**A front drawn** (Stage 955). A front between two layers that mix, held on their column's link (§6, Stage 909), is
+drawn as its profile and not as a step: on each side of their boundary b the neighbour's share is ½ erfc(|z − b| / l),
+l = 2 √(D t) with D what is dissolved in the two's by its moles at the vessel's temperature and t the link's age (as the
+gradient across a split vessel's, Stage 112; `LayerView::front_mm` its half-width √(D t)). Its half-width is held to an
+eighth of the thinner band's thickness (a band's middle takes under a quarter of a percent of a neighbour's, where its
+two sides' runs meet), l drawn to 2 %. The band table holds it in the colour's α on each side of the boundary, as −l
+(cm); O1 holds the two sides' alike. A settled link (`SETTLED`), none, or a boundary of liquids that do not mix is a step.
+The index still steps there (its αs are Stage 537's).
+
 **A gradient bends light** (Stage 460, T-SEP-9). The view's rays run level, along the layers: an index that steps at
 the bands' planes would bend none of them. So in a graded column the index varies within each band as its colour does:
 n² linear in the level in each half of a band, n²(z) = (1 − w) n_a² + w n_b², w = α (z − m) / (m' − m), α Stage 455's fit
