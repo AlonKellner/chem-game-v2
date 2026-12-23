@@ -51,6 +51,6 @@ ctest `chemsim_*` (22 entries, all passing):
 | 2 | `check --words` | done |
 | 3 | `run --every` | done |
 | 4 | the distillation template | done |
-| 5 | Windows: the job, the `#ifdef`s | built; dispatched once |
+| 5 | Windows: the job, the `#ifdef`s | done: chemsim.yml run 51257350208 red on one `-Wunused-parameter` (the line editor's completer, unused on Windows), fixed; run 51260716866 green on Windows and Linux. It also mends main's Windows build (Watch's ledger reported:1797998519: 717-739's chemsim files include `unistd.h`/`termios.h`) |
 | 6 | Docs | done |
 | 7 | Sign-off (the inbox), with its bases named (739, 734, 718, 717) | |
