@@ -1,0 +1,60 @@
+# TDD 1041: A field-ordered column is one cell with its sedimentation profile, not split; the cell-count invariant CC1
+
+GAME_SPEC §6 "A front kept inside a layer" and "A solution's gradient", §18 CC1. Track T-SEP. Stacked on Stage 909, because the code needs it: 909's link ages and its removed step-splitting.
+
+## Why (the user, 2026-12-23, through the inbox: request after 779, question 884)
+
+The user saw seven cells between two liquids and restated the rule:
+
+> nothing may create many cells to simulate the interaction of two; one cell with a profile, or two layers with a gradient on their link.
+
+Stage 909 cured the fronts between layers. The field split remains (Stages 444 and 508): a layer that its field orders is halved, `SPLIT_ABOVE` on `field_contrast`, until a spun CsCl tube is the top cell plus 32 layers. The inbox answered question 884 with A: the profile of Stage 546, made general.
+
+## What is there
+
+**Stage 546's fronts** (`Simulation::Fronts`, `chem/lamm.hpp`) hold one solute's whole in a column as `lamm::PARTS` (512) shares of equal volume. They are carried by Lamm's equation (Scharfetter–Gummel flux, two implicit stages, L-stable), are saved, and are checked by FR1. The column's layers hold the whole numbers; a front only says where within them the solute lies. They are limited to neutral aqueous solutes under `DILUTE` (1 %) of the liquid's mass, ordered past `FRONT_ORDER`.
+
+**The field split** has these parts:
+- `strata.cpp` 3636–3680: the worst layer halved; `front_share = lower_halves`; their link `SETTLED`.
+- `grow_columns` (1274, its test at 1323–1338).
+- `ordered_as_one` (2292–2303) keeps the halves from merging by likeness.
+- `drift_holds` (2304–2318) keeps them from merging by overturn.
+- `CellMeta`'s `held_*` fields hold a field's state between steps.
+
+## The design (A)
+
+1. **Every dissolved species keeps a profile.** In a field-ordered column, every dissolved species takes a front, not only neutral dilute ones.
+   - **A salt** drifts as its neutral pair. The cation's and the anion's fronts are carried as one, with the pair's buoyant mass, M₊ + M₋ − (v̄₊ + v̄₋)ρ, and the pair's diffusion coefficient, Nernst–Hartley's 2D₊D₋/(D₊ + D₋), so the zero current holds. The sedimentation potential is read from the two, as Stage 444's is.
+   - **Liquids** that mix (ethanol in water) take a front the same way.
+2. **Concentrated solutes.** Each part's density, activity and partial volume come from the profile:
+   - each part's composition is the layer's whole, scaled by each species' share in that part;
+   - its density comes from `liquid_density`, its rest exponent σ from `rest_exponents`.
+   σ is taken per gap from the step's start (lagged one step, as the column's other fields are). This makes CsCl's gradient form itself (Ifft, Voet and Vinograd 1961), and a dilute solute stays as Stage 546's.
+3. **No split.** The field split is removed (`SPLIT_ABOVE`'s field path, `lower_halves` as a split's, `ordered_as_one`, `drift_holds`, and the `held_*` state where nothing else reads it). A column's layers are made by pours, new phases and partings only, and a field-ordered layer stays one cell.
+4. **What reads by height reads the profile:**
+   - `draw_at` and `Simulation::profile`;
+   - the scanner (`lab_centrifuge.cpp`);
+   - `graded_of` (the bands drawn graded);
+   - `held_by_height`;
+   - a bead's isopycnic height, which is the local density's from the profile (T-SEP-11's banding).
+5. **CC1 (§18).** A column's cell count changes only by a pour landing, a new phase, a parting or an overturn's merge, never by a front or a field.
+   - The step trace gets `Layered{top, cells_before, cells_after, why}` for each change, and CC1 holds each column's count against the entries.
+   - Self-test: a corrupted trace in which a count rises with no entry, or with the entry `why = field`.
+   - Before 1041.4's removal, CC1 fires on today's field split; that run is the proof.
+
+## Phases
+
+| Phase | What | Test |
+|---|---|---|
+| 1041.0 | Census: the benches and experiments that split by field today, with their cell counts; the records expected to move | printed, in this TDD |
+| 1041.1 | CC1: the trace's `Layered`, the check, its self-test | `test_invariants`: CC1 fires on a corrupted trace; it fires on main's split |
+| 1041.2 | Fronts for every dissolved species of a field-ordered column; salts as neutral pairs | the pair's zero current; the Lamm limit at 4,000 g; Mason–Weaver's transient |
+| 1041.3 | Per-part density and σ from the profile | CsCl's self-formed gradient against Ifft's (3 %, the source's own limit); a dilute solute as Stage 546's, bit for bit where nothing is concentrated |
+| 1041.4 | The field split removed | CC1 green on every sweep; a spun CsCl tube stays one layer |
+| 1041.5 | Readers by height read the profile | beads band at their isopycnic height (`test_isopycnic`); drops drawn at a height |
+| 1041.6 | The layer-count tests (≥2, ≥16, ≥8 layers) become profile tests at the same sources' limits, written before the runs | as named |
+| 1041.7 | Records, pace, docs (GAME_SPEC §6, §18 CC1, §20), CHANGELOG, ARCHITECTURE | `make records` |
+
+## Records expected to move
+
+These move: isopycnic, spin_a_solution, ethanol_rises, sedimentation_velocity, sedimentation_equilibrium, and any bench whose column a field ordered (1041.0 makes the list exact). Readings beyond resolution go to the approvals list (land first, approve after; Stage 597).
