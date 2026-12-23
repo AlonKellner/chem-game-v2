@@ -35,7 +35,7 @@ double driver(const rates::Ask &ask) {
 
 // the law's exact solution over the step: (a + x) / (1 - x) grows as e^((1 + a) k t)
 double extent(const rates::Ask &ask, double seconds, rates::Sizes *) {
-	const double left = left_of(ask), made = made_of(ask), all = left + made, a = ask.reaction.kinetics().seed;
+	const double left = left_of(ask), made = made_of(ask), all = left + made, a = ask.reaction.kinetics().nuclei_share;
 	if (!(left > 0.0)) {
 		return 0.0;
 	}

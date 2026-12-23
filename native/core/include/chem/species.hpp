@@ -433,8 +433,8 @@ struct Kinetics {
 	// its solid on any wall colder than the gas's saturation over it, and a wall's deposit sublimes back into a gas under
 	// it (Simulation::deposit_on_walls; the lab sets each wall's coefficient, World::set_deposit)
 	bool walls = false;
-	// Autocatalytic (Stage 914): dx/dt = k (seed + x)(1 - x), x the share of `in` already become `driver`, the solid it makes
-	double seed = 0.0;
+	// Autocatalytic (Stage 914): dx/dt = k (nuclei_share + x)(1 - x), x the share of `in` already become `driver`, the solid it makes
+	double nuclei_share = 0.0;
 };
 
 constexpr Kinetics first_order(SpeciesId in, double prefactor, double activation) {

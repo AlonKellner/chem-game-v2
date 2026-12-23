@@ -692,8 +692,8 @@ std::optional<Reaction> Reaction::make(const SpeciesTable &table, std::string_vi
 			from = from || (t.species == kinetics.in && t.nu < 0 && solid);
 			to = to || (t.species == kinetics.driver && t.nu > 0 && solid);
 		}
-		if (!from || !to || !(kinetics.seed > 0.0) || !std::isfinite(kinetics.seed)) {
-			set_why(why, "reaction " + name + ": an autocatalytic law goes from a solid it uses up to a solid it makes, with a positive seed");
+		if (!from || !to || !(kinetics.nuclei_share > 0.0) || !std::isfinite(kinetics.nuclei_share)) {
+			set_why(why, "reaction " + name + ": an autocatalytic law goes from a solid it uses up to a solid it makes, with a positive nuclei_share");
 			return std::nullopt;
 		}
 	}
