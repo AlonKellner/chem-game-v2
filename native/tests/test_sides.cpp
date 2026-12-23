@@ -265,7 +265,9 @@ TEST_CASE("sides: a split divides each layer by its share, and a join puts the t
 	for (const CellId c : cols[0]) {
 		left += copper(b, c);
 	}
-	CHECK(left / cu == doctest::Approx(0.3).epsilon(1e-6));
+	// (Stage 909: of what the layers hold; the film the top keeps is both sides', and its step's front carried some
+	// thousandths of the copper up into it)
+	CHECK(left / (cu - copper(b, b.top)) == doctest::Approx(0.3).epsilon(1e-6));
 	// the layering kept on each side: the water over the copper sulfate
 	for (const auto &col : cols) {
 		CHECK(copper(b, col.front()) < 1e-3 * copper(b, col.back()) + 1e-3 * [&] {

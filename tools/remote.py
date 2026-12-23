@@ -1151,10 +1151,24 @@ def left_to_main(share, listing, patterns):
     return [n for n in share if n not in main], [n for n in share if n in main]
 
 
+def sampled_patterns(tests=None):
+    """(Stage 995) The entries of the test files that sample their comparisons (sparse(), native/tests/support/sparse.hpp):
+    a regex a file. Read from the sources, so that a file that begins to sample is among them."""
+    out = []
+    for where, _, files in os.walk(tests or os.path.join(ROOT, "native", "tests")):
+        for f in sorted(files):
+            if f.startswith("test_") and f.endswith(".cpp"):
+                with open(os.path.join(where, f), encoding="utf-8") as src:
+                    if re.search(r"\bsparse\(\)", src.read()):
+                        out.append(rf"^(chem|lab)_tests\.{re.escape(f[5:-4])}(\.|$)")
+    return sorted(out)
+
+
 def gate_share(os_, build, out, leave=None, only=None):
     """(Stage 224) The CI gate's share of a tree's every entry on OS_ (linux: all but the Mac's closure; macos: the
     closure), as gate_cache.py's --regex @OUT; prints how many. (Stage 299) LEAVE: a file of the entries a land's gate
-    leaves to main's (tools/ci/main_only.txt); (Stage 472) ONLY: those alone (verify-main's six-hourly run of them)."""
+    leaves to main's (tools/ci/main_only.txt); (Stage 472) ONLY: those alone (verify-main's six-hourly run of them);
+    (Stage 995) ONLY "sampled": the entries of the files that sample (samples.yml)."""
     if os_ not in ("linux", "macos"):
         raise SystemExit(f"remote: share needs linux or macos, not {os_}")
     listing = json.loads(subprocess.run(["ctest", "--test-dir", build, "--show-only=json-v1"], cwd=ROOT,
@@ -1162,7 +1176,7 @@ def gate_share(os_, build, out, leave=None, only=None):
     share = share_of({"kind": "check"}, os_, listing)
     left = []
     if leave or only:
-        share, left = left_to_main(share, listing, mac_patterns(leave or only))
+        share, left = left_to_main(share, listing, sampled_patterns() if only == "sampled" else mac_patterns(leave or only))
     if only:
         share, left = left, []
     write_share(out, share)
@@ -1176,7 +1190,7 @@ def gate_share(os_, build, out, leave=None, only=None):
 # smooth walk's (`chem_tool smooth {item}`) TOGETHER_WALK: a walk keeps 1.3 to 1.8 of a runner's 4 cores busy (measured,
 # run 51040888077: separate 5:12 for 360 s of CPU) and 160 to 210 MB, and its findings are the same under load (its
 # clock is its own, Stage 529: the walks of LAB_THREADS 2 and 4 were byte for byte alike but for their seconds)
-TOGETHER_WALK = 2
+TOGETHER_WALK = 4  # (Stage 973; two since 732) smooth walks at once on a runner, a thread each: 29 % less than two with two each
 TOGETHER_MOST = 8
 
 
@@ -1213,6 +1227,8 @@ def runner_shard(os_, index):
         status["unit"], status["count"] = "items", len(items)
         k = together_of(r)
         status["together"] = k
+        if k == TOGETHER_WALK and r.get("together") is None:
+            env.setdefault("LAB_THREADS", "1")  # (Stage 973: starting a second thread for each few samples cost more than it gave)
 
         def one(i, item):
             d = os.path.join(out, out_name(item))
@@ -1434,6 +1450,14 @@ def self_test_732():
     """(Stage 732) a walk's items three at once on a runner, each its own log joined in order; others one at a time."""
     global ROOT
     assert together_of({"command": "timeout 3000 $(find . -name chem_tool) smooth {item} --json > $OUT/w.json"}) == TOGETHER_WALK
+    import tempfile as _t  # (Stage 995) the sampled files read from the sources, whole names alone
+    with _t.TemporaryDirectory() as d:
+        for name, text in (("test_a.cpp", "x += sparse();"), ("test_b.cpp", "is_sparse(); // sparse"), ("test_ab.cpp", "for (;; i += 4 * sparse()) {}"), ("notes.txt", "sparse()")):
+            open(os.path.join(d, name), "w").write(text)
+        got = sampled_patterns(d)
+        assert got == [r"^(chem|lab)_tests\.a(\.|$)", r"^(chem|lab)_tests\.ab(\.|$)"], got
+        assert re.search(got[0], "lab_tests.a.3") and not re.search(got[0], "lab_tests.ab.3")
+    assert len(sampled_patterns()) >= 20, "the lab's sampled tests"
     assert together_of({"command": 'chem_tool smooth "{item}" --json'}) == TOGETHER_WALK
     assert together_of({"command": "chem_tool verify {item}"}) == 1 and together_of({"command": "x {item}", "together": 2}) == 2
     assert together_of({"command": "chem_tool smooth {item}", "together": 1}) == 1 and together_of({"command": "x", "together": 99}) == TOGETHER_MOST
