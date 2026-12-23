@@ -116,3 +116,5 @@ after; approvals 26, 27), both a reaction's hydrogen leaving its wet beaker by b
 Within their resolution, made again: activity_series, entropy, nernst, the demo's session (the most by 0.171 of one).
 The first form's lists (1 to 20: gravimetric, lechatelier, sulfate, conductivity, ammine, extraction and more) are gone
 with the air kept out of the exchange and option A.
+
+**Its shader's budget** (2026-12-23, merging main after 706 landed): the ground layer adds 24 lines of code and one function to `optics_pixel.glsl` (tools/shader_budget.json: 10154 lines, 445 functions).
