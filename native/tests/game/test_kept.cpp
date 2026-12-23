@@ -9,6 +9,7 @@
 
 #include "sparse.hpp"
 #include <doctest/doctest.h>
+#include <cstdio>
 
 #include <algorithm>
 #include <array>
@@ -73,8 +74,48 @@ TEST_CASE("kept: through the play, kept beams are the beams traced afresh (O12),
 			continue;
 		}
 		const lab::OpticsScene &scene = ui->optics();
+		static std::vector<lab::OpticsPixelWork> probe_work; // PROBE (O12, 924)
+		probe_work.clear();
+		kept.study(i >= 1926 && i <= 1962 ? &probe_work : nullptr);
 		kept.frame(scene);
+		kept.study(nullptr);
+		for (const lab::OpticsPixelWork &w : probe_work) {
+			if (w.x == 916 && w.y == 1012) {
+				std::fprintf(stderr, "KEPT %d traced %d keep %d span %g,%g,%g,%g\n", i, int(w.traced), w.keep, w.keep_span[0], w.keep_span[1], w.keep_span[2], w.keep_span[3]);
+			}
+		}
 		afresh.frame(scene);
+		static std::unique_ptr<lab::OpticsFrames> late_keep, late_none; // PROBE
+		if (i == 1956) {
+			late_keep = std::make_unique<lab::OpticsFrames>(911, 1012, 10, 1);
+			late_none = std::make_unique<lab::OpticsFrames>(911, 1012, 10, 1);
+			late_none->keep(false);
+			late_none->share(false);
+		}
+		if (late_keep && i <= 2200) {
+			late_keep->frame(scene);
+			late_none->frame(scene);
+			std::string line = "LATE " + std::to_string(i);
+			for (lab::OpticsFrames *f : { late_keep.get(), late_none.get(), &kept }) {
+				double h[4], q[4], a4[4], c[3];
+				f->state(916, 1012, h, q, a4);
+				line += " | pts " + std::to_string(static_cast<int>(h[3])) + " red";
+				for (int x = 911; x < 921; ++x) {
+					if (f == &kept && x != 916) {
+						continue;
+					}
+					f->colour(scene, x, 1012, c);
+					char b[16];
+					std::snprintf(b, sizeof b, " %.3f", c[0]);
+					line += b;
+				}
+			}
+			double t[3];
+			lab::optics_truth(scene, 916, 1012, t);
+			char b[40];
+			std::snprintf(b, sizeof b, " | truth %.3f", t[0]);
+			std::fprintf(stderr, "%s%s\n", line.c_str(), b);
+		}
 		if (!placed && play.mark() == "settled" && ui->locate("item:flask", flask_x, flask_y)) {
 			placed = true;
 			shared = std::make_unique<lab::OpticsFrames>(static_cast<int>(flask_x) - 40, static_cast<int>(flask_y) - 30, 80, 60);
