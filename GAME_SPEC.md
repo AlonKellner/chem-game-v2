@@ -7405,10 +7405,14 @@ Same should be true for all panels on screen."; the size theirs, inbox question 
   and the menu are dark floating cards with soft shadows, a margin from the screen's edges. **Supplies' tiles**: four
   columns of light rounded tiles, the name in each; a reagent a simple tube, its contents in their own colour as the
   optics give it (its liquid through 2 cm by each species' molar absorptivity under D65; a solid its reflectance), an
-  empty vessel or a thing its picture. **What is chosen is told on a card beside it**, a leader line to it: its name,
-  its first reading large, its level a gauge in its contents' colour, what is in it beside a green accent (the readout's
-  lines as told, `told_of`); **a gas burner** chosen, or under what is chosen, shows its gas and air as two knobs on a
-  card of their own. The details' panel tells it in full behind its booknote and in the debug view.
+  empty vessel or a thing its picture. **What is chosen, and what the pointer is over, is told on a card beside it**,
+  a leader line to it (a hovered thing's card stays while the pointer is on it): its name, its first reading large, its
+  level the pour's own bar (its layers, bed, marks and notes), what it holds whole beside a green accent (its liquid, its
+  solids, its gas, its mass; inbox request 587, the user: "details by level"); **the pointer on a layer**, in the vessel
+  upright or on the card's bar, tells that layer's own (its volume, temperature, species by mass). **A gas burner**
+  chosen or hovered, or under what is, shows its gas and air as two knobs on a card of their own, **turned by the
+  pointer**: pressed within a knob, its share follows the pointer's angle round the knob's centre (inbox request 587:
+  "I can't control burners at all"). The details' panel tells it in full behind its booknote and in the debug view.
 
 **Supplies** (Stage 48: the cabinet, the user's word; Stage 61: Supplies). Every supply is in a box of one size
 (100 px square), two to a row, as large as fits it, its name under it.
