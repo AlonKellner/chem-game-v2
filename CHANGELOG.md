@@ -3,7 +3,7 @@
 ## Unreleased (2026-12-23, Stage 1071; a node with no slope is closed alone, and Newton goes on)
 
 - `docs/TDD_1071_A_FLAT_NODE_ALONE.md`. Main's pace hold failed on `syringes` at 100x: one step's pressures, a hose giving all it holds to both its syringes,
-  were left to the nested solve after nine vain stages. 283.5 to 202.2 M instructions in its dearest minute; no limit raised.
+  were left to the nested solve after nine vain stages. 283.5 to 202.2 M instructions in its dearest minute; no limit raised. 86 records made again, no reading beyond its resolution: main's were stale.
 
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 

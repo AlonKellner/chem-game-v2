@@ -34,3 +34,10 @@ The jerked hands' tests pass, no solve left short.
 
 **Not mended**: a solve is still taken by degrees now and then (72 in those forty pushes, 71 before), at some 40 to 110 evaluations. The nested solve still serves some of the jerked
 hands' solves on water.
+
+## The records
+
+Made again on GitHub's runners: 86 digests moved, no reading beyond its resolution (113,456 readings of 101 experiments). **Most of it is not this stage's**: main's records
+were stale. Nine were made with main's own build (63c86248b) too: all nine part from main's record, and eight are this stage's new ones, digest for digest (`boyle`, `buffer`,
+`charles`, `dilution`, `henry`, `ksp`, `rate`, `syringes`). The ninth, `thermometer_ideal`, is moved by this stage: 0.006 of its resolution, its pressure. The other 77 were not made
+with main's build. `syringes` is the same on this Mac and on the runners, digest for digest. The two sessions' records are unchanged.
