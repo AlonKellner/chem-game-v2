@@ -29,6 +29,7 @@
       (Stage 305; gate.yml on a stage's branch or its pre-land) the branch's newest runs' gate states (the artifact
       gate-state-TREE-LEVEL; a pre-land's land/stage-N also its stage-N's commit gate's) joined to this run's: the
       cache keeps a branch's small state an hour at most (GitHub's 10 GB, ccache's saves), an artifact a week
+      (Stage 903) at the commit level the game's newest trains' states too
   ci.py objects-take REF SHA TREE DIR
       (Stage 543; setup-linux, every Linux build of TREE) the objects the builds most like this one used (the newest
       trains', the branch's own, a train's branches') put into the compiler cache DIR
@@ -113,6 +114,13 @@ def shards(plan_path, tree=None, ref=None, train=None, others=None):
 # many shards at a time while a land train's gate runs or waits: an hour a shard, ten of them, they held the runners a train's shards waited for (TDD 391: 12-10 01:31, ten of verify-main's and four of main's of the
 # seventeen running; 110 of the 369 minutes 63 trains' shards waited, six or more sanitizer shards running)
 SANITIZER_YIELD = 3
+# (Stage 934, docs/TDD_934_MAIN_WITHIN_THE_HOUR.md) main's gate after a land never fewer than this: it alone surely runs
+# the long entries a train leaves out, and GitHub holds it to the share it was told when its build ended. Told one (12-23
+# 06:57), its 12 shards ran one after the other, two and a half hours, every later land's run waiting behind it
+MAIN_LEAST = 4
+# (Stage 942, docs/TDD_942_NO_GATE_IN_SINGLE_FILE.md) nor, on forty runners, any gate fewer than this (a remote run's
+# REMOTE_LEAST, Stage 755): a branch's whose build ended at a busy moment ran its four one by one beside idle runners
+GATE_LEAST = 3
 # (Stage 642, docs/TDD_642_SANITIZERS_DUE.md) main's sanitizers finish at least this often: three shards at a time,
 # an hour each, took a run 4.5 hours on 2026-12-20, and the run waiting behind it started only then (none finished in
 # five). A run on main takes as many shards at once as end it within this of the last run that finished, by that
@@ -129,7 +137,7 @@ def parallel_of(tree, ref, n, train=None, held=None, due=None):
     """How many of a gate's N shards run at once. Off a land branch, while a train's gate runs or waits (TRAIN() true):
     (Stage 408) what every other run leaves of the runners (commit_gate.share_now; HELD() the others' Linux jobs), the
     sanitizers' tree SANITIZER_YIELD (Stage 391: at most; Stage 524: at least); else every one. A train or runners that
-    cannot be asked yield nothing. (Stage 642) Main's sanitizers no fewer than end them within SANITIZER_EVERY_S of
+    cannot be asked yield nothing. (Stage 934) Main's gate MAIN_LEAST at least. (Stage 642) Main's sanitizers no fewer than end them within SANITIZER_EVERY_S of
     the last that finished (DUE(): (seconds since, a shard's seconds) or None; sanitizer_share)."""
     n = max(1, n)
     if ref.startswith("refs/heads/land/"):
@@ -143,9 +151,11 @@ def parallel_of(tree, ref, n, train=None, held=None, due=None):
         except Exception as e:
             print(f"ci: whether a train runs could not be asked ({str(e)[:120]}): every shard at once", file=sys.stderr)
             return n
+    main_gate = tree == "core" and ref == "refs/heads/main"
     k, why = commit_gate.share_now(n, api, own_run=os.environ.get("GITHUB_RUN_ID"),
                                    most=SANITIZER_YIELD if tree == "asan" else None, train=train, held=held,
-                                   least=SANITIZER_YIELD if tree == "asan" else 1)
+                                   least=SANITIZER_YIELD if tree == "asan" else MAIN_LEAST if main_gate
+                                   else GATE_LEAST if commit_gate.RUNNERS >= 40 else 1)
     print(f"ci: {why}", file=sys.stderr)
     if tree == "asan" and ref == "refs/heads/main" and k < n:
         try:
@@ -1134,6 +1144,7 @@ def self_test():
         assert got == [("land/stage-9", 40), ("stage-9", 30)], got       # its own run and one without a state passed
         assert fetched == [(40, "gate-state-core-full"), (30, "gate-state-core-commit")], fetched
         assert joined == [[os.path.join(d, n, "gate_cache.json") for n in ("40", "30")]], joined
+    self_test_903()
     self_test_337()
     self_test_348()
     self_test_384()
@@ -1633,6 +1644,10 @@ def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=R
     return stages, found
 
 
+# (Stage 903, docs/TDD_903_TRAINS_PASSES.md) the trains whose passes a branch's gate starts from: the newest of the game's
+# lanes (a tooling train runs next to nothing, and its state holds none of what the game's passed)
+GAME_REFS = ("land/train", "land/train2", "land/train-2")
+BRANCH_TRAINS = 4
 BRANCH_RUNS = 3  # (Stage 305) a branch's newest finished runs looked in for its gate state
 
 
@@ -1676,6 +1691,27 @@ def branch_states(ref, tree, level, outdir, lookup=None, fetch=None, join=None, 
                 found.append((branch, run))
                 files.append(path)
             break
+    # (Stage 903) what landed since main's gate last saved its state was run again by every branch gated on it: the trains
+    # that carried it passed it at the same inputs. A pass is of its key: a train that never landed gives none wrong
+    if level == "commit":
+        runs = {}
+        for train in GAME_REFS:
+            for status in ("success", "cancelled"):
+                try:
+                    got = lookup(f"repos/{r}/actions/workflows/preland.yml/runs?branch={train}&status={status}&per_page={BRANCH_TRAINS}")
+                except Offline as e:
+                    print(f"ci: branch-states: {train}'s runs not read ({e})", flush=True)
+                    continue
+                runs.update({w["id"]: w.get("created_at", "") for w in got.get("workflow_runs") or [] if w.get("id")})
+        for run in sorted(runs, key=runs.get, reverse=True)[:BRANCH_TRAINS]:
+            d = os.path.join(outdir, str(run))
+            try:
+                fetch(run, f"gate-state-{tree}-full", d)
+            except Offline:
+                continue  # (one cancelled before a shard ended keeps no state)
+            if os.path.exists(os.path.join(d, "gate_cache.json")):
+                found.append(("a train", run))
+                files.append(os.path.join(d, "gate_cache.json"))
     print(f"ci: branch-states: {len(found)} states: " + ", ".join(f"{b} (run {run})" for b, run in found), flush=True)
     if files:
         join(files)
@@ -1687,7 +1723,8 @@ def branch_states(ref, tree, level, outdir, lookup=None, fetch=None, join=None, 
 # a gate run whose only failures are ctest entries' fails in these jobs' steps alone (gate.yml): a shard's ctest run,
 # the verdict's merge of the shards' results and the verdict itself; any other (a build, the Godot suite, goldens
 # unchanged, a shard's own set-up) is not an entry's
-ENTRY_STEPS = {"shard-linux": {"run"}, "verdict": {"merge", "verdict"}}
+QUICK_STEP = "the quick checks first"  # (Stage 938, gate.yml)
+ENTRY_STEPS = {"build-linux": {QUICK_STEP}, "shard-linux": {"run"}, "verdict": {"merge", "verdict"}}
 # (Stage 415) a job's steps that make a runner ready, before anything of the tree runs: a failure there (a mirror's
 # empty index, a runner lost at its start) is the runner's, never the branch's (run_failures' "infra")
 # (Stage 596) "Godot" is the Godot job's download of Godot (gate.yml): a runner made ready, as a checkout is
@@ -2062,11 +2099,25 @@ def self_test_391_shares():
         none = lambda: (0, {})
         assert parallel_of("asan", "refs/heads/main", 10, lambda: True, none) == SANITIZER_YIELD
         assert parallel_of("asan", "refs/heads/main", 10, lambda: False, none) == 10
-        # (Stage 524) the runners full: the sanitizers three all the same, a release tree one
+        # (Stage 524) the runners full: the sanitizers three all the same
         full = lambda: (20, {"stage.yml": 20}, 20)
         assert parallel_of("asan", "refs/heads/main", 10, lambda: True, full) == SANITIZER_YIELD
         assert parallel_of("asan", "refs/heads/main", 2, lambda: True, full) == 2
-        assert parallel_of("core", "refs/heads/main", 10, lambda: True, full) == 1
+        # (Stage 934) nor main's gate one after the other; a branch's is
+        assert parallel_of("core", "refs/heads/main", 12, lambda: True, full) == MAIN_LEAST
+        assert parallel_of("core", "refs/heads/main", 2, lambda: True, full) == 2
+        assert parallel_of("core", "refs/heads/stage-9", 10, lambda: True, full) == 1
+        # (Stage 942) on forty runners, all of them taken, a branch's gate has three all the same; its two, where it has two
+        import commit_gate
+        twenty = commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN, commit_gate.TRAIN_NEEDS
+        commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN, commit_gate.TRAIN_NEEDS = 40, 6, 34, 26
+        try:
+            taken = lambda: (60, {"stage.yml": 60}, 40)
+            assert parallel_of("core", "refs/heads/stage-9", 4, lambda: True, taken) == GATE_LEAST
+            assert parallel_of("core", "refs/heads/stage-9", 2, lambda: True, taken) == 2
+            assert parallel_of("core", "refs/heads/main", 12, lambda: True, taken) == MAIN_LEAST
+        finally:
+            commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN, commit_gate.TRAIN_NEEDS = twenty
         # (Stage 408) every tree yields off land/*: what the others leave of the runners
         assert parallel_of("core", "refs/heads/main", 12, lambda: True, none) == 6
         assert parallel_of("core", "refs/heads/stage-9", 4, lambda: True, lambda: (3, {"stage.yml": 3})) == 3
@@ -2074,6 +2125,18 @@ def self_test_391_shares():
         assert parallel_of("core", "refs/heads/stage-9", 12, lambda: False, lambda: (9, {})) == 12
         assert parallel_of("asan", "refs/heads/land/train", 10, lambda: True, none) == 10
         assert parallel_of("asan", "refs/heads/main", 2, lambda: True, none) == 2 and parallel_of("asan", "", 0, lambda: True, none) == 1
+
+        # (Stage 938) the quick checks stop a gate where one failed that is not main's own, or they left nothing
+        with tempfile.TemporaryDirectory() as d:
+            q = os.path.join(d, "linux-first.json")
+
+            def stops(ok, known=lambda: {}):
+                json.dump({"kind": "build-core", "ran": ["a", "b"], "ok": ok}, open(q, "w"))
+                with contextlib.redirect_stdout(io.StringIO()):
+                    return quick_failed(q, known)
+            assert not stops(["a", "b"]) and stops(["a"]) and not stops(["a"], lambda: {"b": {}}) and stops([], lambda: {"b": {}})
+            with contextlib.redirect_stdout(io.StringIO()):
+                assert quick_failed(q + ".none")
 
         # (Stage 410) a branch's known failures: its newest gate's verdict, skipped and cancelled runs passed over
         def fake_runs(runs, jobs):
@@ -2119,6 +2182,39 @@ def self_test_391_shares():
             got = shards(plan, "asan", "refs/heads/main", lambda: True, none)
             assert got.endswith("\nparallel=3"), got
             assert shards(plan, "core", "refs/heads/main", lambda: True, none).endswith("\nparallel=4")
+
+
+def self_test_903():
+    """(Stage 903) A branch's commit gate starts from the game's newest trains too, a tooling lane's never; a state not
+    kept is passed over; no other level's gate does."""
+    import contextlib
+    import io
+    import tempfile
+    at = {"land/train": [(1, "01"), (4, "04")], "land/train2": [(3, "03")], "land/train-2": [(2, "02"), (5, "05"), (6, "06")]}
+    asked = []
+
+    def api(path):
+        asked.append(path)
+        if "/artifacts" in path:
+            return {"artifacts": [{"name": "gate-state-core-commit"}]}
+        ref = re.search(r"branch=([^&]+)", path)[1]
+        if ref == "stage-9":
+            return {"workflow_runs": [{"id": 90}]}
+        return {"workflow_runs": [{"id": i, "created_at": t} for i, t in at[ref]] if "status=success" in path else []}
+
+    def fetch(run, name, out):
+        if run == 5:
+            raise Offline("no artifact")
+        assert name == ("gate-state-core-commit" if run == 90 else "gate-state-core-full"), (run, name)
+        os.makedirs(out)
+        open(os.path.join(out, "gate_cache.json"), "w").write("{}")
+    for level, want in (("commit", [90, 6, 4, 3]), ("full", [])):
+        with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
+            joined = []
+            got = branch_states("stage-9", "core", level, d, api, fetch, joined.append, own=1)
+            assert [run for _, run in got] == want, (level, got)
+            assert not want or len(joined[0]) == len(want), joined
+    assert not any("train-tools" in p for p in asked), asked
 
 
 def self_test_893():
@@ -2278,6 +2374,20 @@ def mains_own(known=None):
         return set()
 
 
+def quick_failed(path, known=None):
+    """(Stage 938) Whether the quick checks' results at PATH stop a branch's gate before its shards: an entry failed that
+    main's own verifications do not fail now, or none were left. What failed is said."""
+    try:
+        failed = {n for v in results_failed([json.load(open(path))])[0].values() for n in v}
+    except (OSError, ValueError):
+        print("ci: the quick checks left no results")
+        return True
+    mains = mains_own(known) & failed if failed else set()
+    for n in sorted(failed):
+        print(f"!! failed: {n}" + (" (main's own: the shards run)" if n in mains else ""))
+    return bool(failed - mains)
+
+
 def branch_failures(branch, tree="core", lookup=None, failures=None, own=None, known=None):
     """(Stage 410, docs/TDD_410_KNOWN_FIRST.md) The entries BRANCH's newest commit gate failed on, to run first in its
     next: its newest finished stage.yml run that gave a verdict (a push skipped or cancelled gave none: the one before
@@ -2363,7 +2473,7 @@ def run_failures(run, lookup=None, fetch=None, cache=True):
             else:
                 other += 1
     import tempfile
-    results = []
+    results, quick = [], 0
     with tempfile.TemporaryDirectory() as d:
         try:
             # (Stage 667) a remote run's results are in its out-* artifacts (results-*.json beside its logs)
@@ -2376,9 +2486,10 @@ def run_failures(run, lookup=None, fetch=None, cache=True):
                 if f.endswith(".json") and (f.startswith("results-") or not str(info.get("path", "")).endswith("remote.yml")):
                     try:
                         results.append(json.load(open(os.path.join(root, f))))
+                        quick += f == "linux-first.json"  # (Stage 938: the build job's, no shard's)
                     except (OSError, ValueError):
                         pass
-    missing = max(0, shards - len(results))
+    missing = max(0, shards - (len(results) - quick))
     if missing:
         why.append(f"{missing} of {shards} shards left no results")
     entries, ran = results_failed(results)
@@ -2733,6 +2844,8 @@ def main(argv):
         if argv[0] == "branch-states" and len(argv) == 5:
             branch_states(*argv[1:])
             return 0
+        if argv[0] == "quick-failed" and len(argv) == 2:
+            return 1 if quick_failed(argv[1]) else 0
         if argv[0] == "branch-failures" and len(argv) in (2, 3):
             # (Stage 410) a ctest regex of the entries the branch's last gate failed on (nothing: none), why on stderr
             got, why = branch_failures(*argv[1:])

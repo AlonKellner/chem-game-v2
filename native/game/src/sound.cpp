@@ -71,9 +71,21 @@ const Data &data() {
 		o.contact_glass_s = strike.at("contact_s").at("glass").get<double>();
 		o.contact_soft_s = strike.at("contact_s").at("soft").get<double>();
 		o.burst_pa_s = strike.at("burst_pa_s").get<double>();
+		if (strike.contains("crack")) { // (Stage 894)
+			const nlohmann::json &k = strike.at("crack");
+			o.crack_click_pa = k.at("click_pa").get<double>();
+			o.crack_click_s = k.at("click_s").get<double>();
+			o.crack_ticks = k.at("ticks").get<int>();
+			o.crack_tick = k.at("tick").get<double>();
+		}
 		o.set_down_g = strike.at("set_down_g").get<double>();
+		o.tilt_rad = strike.at("tilt_rad").get<double>();
+		o.modes_kind = strike.at("modes_as").at("kind").get<std::string>();
+		o.modes_ml = strike.at("modes_as").at("ml").get<double>();
+		o.modes_n = strike.at("modes_as").at("n").get<int>();
 		const auto &flame = j.at("flame");
 		o.roar_efficiency = flame.at("roar").at("efficiency").get<double>();
+		o.roar_at_w = flame.at("roar").at("at_w").get<double>(); // (Stage 842)
 		o.roar_premix = flame.at("roar").at("premix").get<double>();
 		o.roar_air_power = flame.at("roar").at("air_power").get<double>();
 		o.roar_m_s = flame.at("roar").at("m_s").get<double>();
@@ -219,6 +231,14 @@ double roar_pa(double w, double air) {
 	const double premixed = d.roar_premix + (1.0 - d.roar_premix) * chem::portable::pow(std::clamp(air, 0.0, 1.0), d.roar_air_power);
 	const double power = d.roar_efficiency * w * premixed;
 	return std::sqrt(power * d.air_kg_m3 * d.air_sound / (4.0 * PI * d.listener_m * d.listener_m)); // (radiated all round)
+}
+
+double jet_power(const Jet &j) {
+	if (j.ports <= 0 || !(j.area_m2 > 0.0) || !(j.mix_mol_s > 0.0)) {
+		return 0.0;
+	}
+	const double u = j.mix_mol_s / (j.ports * j.area_m2);
+	return j.ports * u * u * j.port_m * j.port_m * j.burning_m_s * j.burning_m_s;
 }
 
 double roar_hz(double flame_m) {
