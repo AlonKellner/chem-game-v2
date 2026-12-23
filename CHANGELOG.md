@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 1036; a branch boarding on its records verdict has them made on the train's tip before CI)
+
+- `docs/TDD_1036_RECORDS_VERDICT_MARKED_AT_BOARDING.md`. Tooling only: no behaviour of the lab and no record moves.
+- The golden records a branch's own gate failed on (it boarded on 'records', Stage 757) are made on the train's tip
+  before its CI, not after a CI failure on them.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.

@@ -571,6 +571,12 @@ OWN_GATE = {}  # tip -> (asked at, (verdict, commit judged, url, note))
 # 693 and 675 merged main and their gates failed on the same eight records, which the train makes again on its tip;
 # 693 was out of the queue for three hours. LAND_RECORDS_BOARD=0: out of the queue, as before
 RECORDS_BOARD = os.environ.get("LAND_RECORDS_BOARD", "1")
+# (Stage 1036; Watch, 2026-12-23 18:58: 998 boarded on 'records', its gate failed on quota, vacuum and vapour, and no
+# merge marked them: the train's CI would fail on them, then make them, then CI again, a round for eight stages) the
+# experiments a 'records' verdict named, by the tip judged: marked at the branch's merge, made on the train's tip before
+# its CI, as a merge's both-sides records are. LAND_RECORDS_BOARD_MARK=0: left to CI, as before
+RECORDS_BOARD_MARK = os.environ.get("LAND_RECORDS_BOARD_MARK", "1")
+RECORDS_OF = {}  # tip -> the experiments its own gate's 'records' verdict named
 
 
 def own_gate(tip, api=None, now=None, failures=None, known=None):
@@ -605,6 +611,7 @@ def own_gate(tip, api=None, now=None, failures=None, known=None):
                 # (Stage 757) golden records alone: the train makes them again on its tip (Stage 618's records_moved),
                 # and its full gate checks them; a reading beyond its resolution is listed for the user (Stage 597)
                 v = "records"
+                RECORDS_OF[tip] = moved_ids(sorted(entries))  # (Stage 1036)
         except (ci.Offline, OSError, ValueError, KeyError, RuntimeError):
             pass
     out = (v, judged_sha, url, note)
@@ -1109,6 +1116,13 @@ RECORD_DIGEST = re.compile(r"^bench/verify/([A-Za-z0-9_]+)\.jsonl$")
 NOT_GAME = ("data/pace.json", "data/times.json", "data/shares.json")
 
 
+def boarded_records(branch_tip, already=(), of=None):
+    """(Stage 1036) The experiments BRANCH_TIP's own gate failed on, where it boarded on the verdict 'records' (Stage
+    757): [ids], not those ALREADY marked, RECORDS_MAIN_MOVED_MOST at most (a larger set left to CI's runners)."""
+    ids = [i for i in (of if of is not None else RECORDS_OF).get(branch_tip, []) if i not in set(already)]
+    return ids if len(ids) <= RECORDS_MAIN_MOVED_MOST else []
+
+
 def main_moved_records(scratch, train_tip, branch_tip, already=(), diff=None):
     """(Stage 1008) The experiments whose digest BRANCH_TIP changed from its merge base with TRAIN_TIP, where TRAIN_TIP
     changed a game file (native/, data/ but the records' own) since: [ids], not those ALREADY marked."""
@@ -1451,6 +1465,12 @@ def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
                         continue
             # (Stage 1008) the records the branch made that main's game files moved under since: the train's to make,
             # once on its tip before its CI (not the branch's after merging main, nor a CI ride failed first)
+            if not per_entry and RECORDS_BOARD_MARK == "1":  # (Stage 1036) those its own gate failed on: before CI
+                ids = boarded_records(e["tip"], [i for _, xs in marked for i in xs])
+                if ids:
+                    log(f"{b}: boarded on its gate's 'records' ({', '.join(ids[:8])}{', ...' if len(ids) > 8 else ''}): "
+                        "made on the train's tip before its CI")
+                    marked.append((e, ids))
             if not per_entry and RECORDS_MAIN_MOVED == "1":
                 ids = main_moved_records(scratch, tip, e["tip"], [i for _, xs in marked for i in xs])
                 if len(ids) > RECORDS_MAIN_MOVED_MOST:  # (the Mac's: a whole set is left to CI's runners, Stage 618)
@@ -5413,6 +5433,7 @@ def self_tests():
     self_test_887()
     self_test_904()
     self_test_979()
+    self_test_1036()
     self_test_1008()
     self_test_1003()
     self_test_1004_bisect()
@@ -6594,6 +6615,14 @@ def self_test_1008():
         assert main_moved_records("s", "U", "S", diff=d) == [], "main moved no game file: the branch's records stand"
     finally:
         L.out = saved
+
+
+def self_test_1036():
+    """(Stage 1036) A branch boarded on its gate's 'records' has those experiments marked at its merge."""
+    of = {"t": ["quota", "vacuum", "vapour"], "big": [f"x{i}" for i in range(RECORDS_MAIN_MOVED_MOST + 1)]}
+    assert boarded_records("t", of=of) == ["quota", "vacuum", "vapour"]
+    assert boarded_records("t", already=["vapour"], of=of) == ["quota", "vacuum"]
+    assert boarded_records("u", of=of) == [] and boarded_records("big", of=of) == []
 
 
 def self_test_979():
