@@ -2034,8 +2034,8 @@ auto Lab::Impl::move(const Item &from, const Item &to, const std::vector<Species
 			}
 		}
 		const Fill there = fill(to); // (Stage 838: its layers' with its own)
-		const double room = meta.column_volume > 0.0 ? meta.column_volume : meta.volume; // (its whole: its top's is what its layers leave)
-		if (!there.defined || there.condensed + adds > room) {
+		const double fits_m3 = meta.column_volume > 0.0 ? meta.column_volume : meta.volume; // (its whole: its top's is what its layers leave)
+		if (!there.defined || there.condensed + adds > fits_m3) {
 			why = refuse("does_not_fit_2", "that does not fit in \"{id}\"", { { "id", to.id } });
 			return false;
 		}
