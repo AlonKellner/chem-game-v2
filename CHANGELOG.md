@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-23, Stage 942; no gate runs its shards in single file on forty runners)
-
-- `docs/TDD_942_NO_GATE_IN_SINGLE_FILE.md`. Tooling only: no behaviour of the lab and no record moves.
-- A branch's gate runs at least three of its shards at once on forty runners, however busy they were when its build ended.
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -26,6 +21,11 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.947.1 (2026-12-23, Stage 942; no gate runs its shards in single file on forty runners)
+
+- `docs/TDD_942_NO_GATE_IN_SINGLE_FILE.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch's gate runs at least three of its shards at once on forty runners, however busy they were when its build ended.
 
 ## 0.947.0 (2026-12-23, Stage 947; the shared documents merged by both sides' added lines)
 
