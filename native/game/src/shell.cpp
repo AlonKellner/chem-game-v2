@@ -423,6 +423,123 @@ std::vector<Node> meridian(const glass::Vessel &vessel, int elements, double lev
 	return out;
 }
 
+std::vector<Mode> beam_modes(const glass::Vessel &vessel, int elements, double level_cm, double rho, int count, const Material &g) {
+	std::vector<Mode> out;
+	// its outline finely: each piece of glass's height span, its radius, its thickness and its length along the outline
+	int base = 0;
+	const std::vector<Node> fine = meridian(vessel, 400, 0.0, 0.0, 1, &base);
+	if (fine.size() < 3 || elements < 2 || count < 1) {
+		return out;
+	}
+	double lo = fine.front().z, hi = fine.front().z;
+	for (const Node &n : fine) {
+		lo = std::min(lo, n.z);
+		hi = std::max(hi, n.z);
+	}
+	if (!(hi - lo > 0.0)) {
+		return out;
+	}
+	const int nodes = elements + 1, size = 2 * nodes;
+	const double len = (hi - lo) / elements;
+	std::vector<double> mass(static_cast<size_t>(elements), 0.0);
+	for (size_t k = 1; k < fine.size(); ++k) { // the glass: each piece's ring, shared among the slices it spans
+		const Node &a = fine[k - 1], &b = fine[k];
+		const double dr = b.r - a.r, dz = b.z - a.z, arc = std::sqrt(dr * dr + dz * dz);
+		const double m = 2.0 * PI * 0.5 * (a.r + b.r) * 0.5 * (a.h + b.h) * arc * g.kg_m3;
+		const double z0 = std::min(a.z, b.z), z1 = std::max(a.z, b.z);
+		for (int e = 0; e < elements; ++e) {
+			const double s0 = lo + e * len, s1 = s0 + len;
+			const double share = z1 > z0 ? std::max(0.0, std::min(z1, s1) - std::max(z0, s0)) / (z1 - z0) : (z0 >= s0 && (z0 < s1 || e == elements - 1) ? 1.0 : 0.0);
+			mass[static_cast<size_t>(e)] += m * share;
+		}
+	}
+	const double level = lo + level_cm * 1e-2;
+	Dense K(size), M(size);
+	for (int e = 0; e < elements; ++e) {
+		const double s0 = lo + e * len, mid = (s0 + 0.5 * len - lo) * 1e2; // (cm over its base)
+		const double r = vessel.radius_outside(mid) * 1e-2, inside = vessel.radius_inside(mid) * 1e-2;
+		// the liquid in this slice: its inside's disc, to the level
+		const double wet = rho > 0.0 && inside > 0.0 ? std::max(0.0, std::min(level, s0 + len) - s0) : 0.0;
+		const double per_m = (mass[static_cast<size_t>(e)] + rho * PI * inside * inside * wet) / len;
+		// its ring's: pi (r^4 - r_in^4) / 4 (solid glass where it has no inside)
+		const double ei = g.young_pa * PI * 0.25 * (r * r * r * r - inside * inside * inside * inside);
+		const double L = len, k0 = ei / (L * L * L), m0 = per_m * L / 420.0;
+		const double ke[4][4] = { { 12, 6 * L, -12, 6 * L }, { 6 * L, 4 * L * L, -6 * L, 2 * L * L }, { -12, -6 * L, 12, -6 * L }, { 6 * L, 2 * L * L, -6 * L, 4 * L * L } };
+		const double me[4][4] = { { 156, 22 * L, 54, -13 * L }, { 22 * L, 4 * L * L, 13 * L, -3 * L * L }, { 54, 13 * L, 156, -22 * L }, { -13 * L, -3 * L * L, -22 * L, 4 * L * L } };
+		for (int i = 0; i < 4; ++i) {
+			for (int j = 0; j < 4; ++j) {
+				K.at(2 * e + i, 2 * e + j) += k0 * ke[i][j];
+				M.at(2 * e + i, 2 * e + j) += m0 * me[i][j];
+			}
+		}
+	}
+	// K x = w^2 M x as L^-1 K L^-T y = w^2 y, M = L L^T
+	if (!cholesky(M, 3)) {
+		return out;
+	}
+	const auto forward = [&](std::vector<double> &x) {
+		for (int i = 0; i < size; ++i) {
+			double v = x[static_cast<size_t>(i)];
+			for (int k = std::max(0, i - 3); k < i; ++k) {
+				v -= M.at(i, k) * x[static_cast<size_t>(k)];
+			}
+			x[static_cast<size_t>(i)] = v / M.at(i, i);
+		}
+	};
+	Dense B(size), C(size);
+	std::vector<double> col(static_cast<size_t>(size));
+	for (int j = 0; j < size; ++j) {
+		for (int i = 0; i < size; ++i) {
+			col[static_cast<size_t>(i)] = K.at(i, j);
+		}
+		forward(col);
+		for (int i = 0; i < size; ++i) {
+			B.at(j, i) = col[static_cast<size_t>(i)]; // (B^T: its rows L^-1 K's columns)
+		}
+	}
+	for (int j = 0; j < size; ++j) {
+		for (int i = 0; i < size; ++i) {
+			col[static_cast<size_t>(i)] = B.at(i, j);
+		}
+		forward(col);
+		for (int i = 0; i < size; ++i) {
+			C.at(i, j) = col[static_cast<size_t>(i)];
+		}
+	}
+	for (int i = 0; i < size; ++i) { // (symmetric to rounding: made exactly so)
+		for (int j = i + 1; j < size; ++j) {
+			const double v = 0.5 * (C.at(i, j) + C.at(j, i));
+			C.at(i, j) = C.at(j, i) = v;
+		}
+	}
+	std::vector<double> values;
+	Dense V(size);
+	jacobi(C, values, V);
+	for (int j = 2; j < size && static_cast<int>(out.size()) < count; ++j) { // (its first two: it moving and turning whole)
+		std::vector<double> x(static_cast<size_t>(size));
+		for (int i = 0; i < size; ++i) {
+			x[static_cast<size_t>(i)] = V.at(i, j);
+		}
+		for (int i = size - 1; i >= 0; --i) { // x = L^-T y
+			double v = x[static_cast<size_t>(i)];
+			for (int k = i + 1; k < size && k <= i + 3; ++k) {
+				v -= M.at(k, i) * x[static_cast<size_t>(k)];
+			}
+			x[static_cast<size_t>(i)] = v / M.at(i, i);
+		}
+		double most = 0.0;
+		for (int i = 0; i < nodes; ++i) {
+			most = std::max(most, std::abs(x[static_cast<size_t>(2 * i)]));
+		}
+		Mode m;
+		m.hz = std::sqrt(std::max(values[static_cast<size_t>(j)], 0.0)) / (2.0 * PI);
+		m.base = most > 0.0 ? std::abs(x[0]) / most : 0.0;
+		m.brim = most > 0.0 ? std::abs(x[static_cast<size_t>(2 * (nodes - 1))]) / most : 0.0;
+		out.push_back(m);
+	}
+	return out;
+}
+
 double ring_hz(double radius_m, double thickness_m, int n, const Material &glass) {
 	const double nn = static_cast<double>(n);
 	return thickness_m / (radius_m * radius_m) * std::sqrt(glass.young_pa / (12.0 * glass.kg_m3 * (1.0 - glass.poisson * glass.poisson))) *
@@ -430,10 +547,10 @@ double ring_hz(double radius_m, double thickness_m, int n, const Material &glass
 }
 
 std::string table_json() {
-	constexpr int ELEMENTS = 48, MOST_N = 5;
+	constexpr int ELEMENTS = 48, MOST_N = 5, BEAM_ELEMENTS = 40;
 	const double fills[5] = {0.0, 0.25, 0.5, 0.75, 1.0};
-	std::string out = "{\n\t\"format\": \"chem-glass-modes/1\",\n\t\"note\": \"(Stage 745, GAME_SPEC 13.22) each glassware size's own modes, its outside a thin shell of revolution of "
-	                  "borosilicate glass 3.3 solved by conical elements (lab/shell.hpp), n waves round it, empty and with water to a quarter, half, three quarters "
+	std::string out = "{\n\t\"format\": \"chem-glass-modes/2\",\n\t\"note\": \"(Stage 745, GAME_SPEC 13.22) each glassware size's own modes, its outside a thin shell of revolution of "
+	                  "borosilicate glass 3.3 solved by conical elements (lab/shell.hpp), n waves round it (n 1: Stage 781, the vessel bent whole as a beam, its k-th bending mode), empty and with water to a quarter, half, three quarters "
 	                  "and its brim of its inside height: each mode's Hz and its swing at the base's edge and at the brim. Made by chem_tool glass-modes; never "
 	                  "edited by hand.\",\n\t\"fills\": [0, 0.25, 0.5, 0.75, 1],\n\t\"vessels\": [";
 	bool first_vessel = true;
@@ -450,14 +567,22 @@ std::string table_json() {
 			first_vessel = false;
 			std::snprintf(buf, sizeof buf, "\t\t{\"kind\": \"%s\", \"ml\": %g, \"modes\": [", offer.kind.c_str(), ml);
 			out += buf;
-			for (int n = 2; n <= MOST_N; ++n) {
+			// (Stage 781) its beam's two lowest bending modes (n 1, k 1 and 2), then its wall's lowest for n 2 to 5
+			for (int entry = 0; entry < 2 + MOST_N - 1; ++entry) {
+				const int n = entry < 2 ? 1 : entry, k = entry < 2 ? entry + 1 : 1;
 				std::string hz, base, brim;
 				for (const double fill : fills) {
 					int at = 0;
 					const double level = v->floor + fill * (v->height - v->floor);
-					const std::vector<Node> m = meridian(*v, ELEMENTS, fill > 0.0 ? level : 0.0, fill > 0.0 ? 1000.0 : 0.0, n, &at);
-					const std::vector<Mode> found = modes(m, n, 1, at, glass);
-					const Mode mode = found.empty() ? Mode{} : found.front();
+					Mode mode;
+					if (n == 1) {
+						const std::vector<Mode> found = beam_modes(*v, BEAM_ELEMENTS, fill > 0.0 ? level : 0.0, fill > 0.0 ? 1000.0 : 0.0, 2, glass);
+						mode = static_cast<int>(found.size()) >= k ? found[static_cast<size_t>(k - 1)] : Mode{};
+					} else {
+						const std::vector<Node> m = meridian(*v, ELEMENTS, fill > 0.0 ? level : 0.0, fill > 0.0 ? 1000.0 : 0.0, n, &at);
+						const std::vector<Mode> found = modes(m, n, 1, at, glass);
+						mode = found.empty() ? Mode{} : found.front();
+					}
 					const char *sep = hz.empty() ? "" : ", ";
 					std::snprintf(buf, sizeof buf, "%s%.5g", sep, mode.hz);
 					hz += buf;
@@ -466,7 +591,7 @@ std::string table_json() {
 					std::snprintf(buf, sizeof buf, "%s%.3f", sep, mode.brim);
 					brim += buf;
 				}
-				std::snprintf(buf, sizeof buf, "%s\n\t\t\t{\"n\": %d, ", n == 2 ? "" : ",", n);
+				std::snprintf(buf, sizeof buf, "%s\n\t\t\t{\"n\": %d, \"k\": %d, ", entry == 0 ? "" : ",", n, k);
 				out += buf;
 				out += "\"hz\": [" + hz + "], \"base\": [" + base + "], \"brim\": [" + brim + "]}";
 			}
@@ -491,9 +616,16 @@ Wall wall(std::string_view kind, double nominal_ml, double fill, double rho) {
 			++k;
 		}
 		const double f0 = fills[k].get<double>(), f1 = fills[k + 1].get<double>(), t = f1 > f0 ? std::clamp((f - f0) / (f1 - f0), 0.0, 1.0) : 0.0;
-		const nlohmann::json &modes = v.at("modes");
+		// (Stage 781) its lowest four, its beam's and its wall's, by their frequency dry
+		std::vector<const nlohmann::json *> modes;
+		for (const nlohmann::json &m : v.at("modes")) {
+			if (m.at("hz")[0].get<double>() > 0.0) {
+				modes.push_back(&m);
+			}
+		}
+		std::stable_sort(modes.begin(), modes.end(), [](const nlohmann::json *a, const nlohmann::json *b) { return a->at("hz")[0].get<double>() < b->at("hz")[0].get<double>(); });
 		for (size_t i = 0; i < out.hz.size() && i < modes.size(); ++i) {
-			const nlohmann::json &m = modes[i];
+			const nlohmann::json &m = *modes[i];
 			const auto at = [&](const char *key) { return m.at(key)[k].get<double>() * (1.0 - t) + m.at(key)[k + 1].get<double>() * t; };
 			const double dry = m.at("hz")[0].get<double>(), water = at("hz");
 			// f^2 = K / (M + m_liquid): the water's added mass scaled by rho over water's
