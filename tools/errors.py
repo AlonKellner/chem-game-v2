@@ -117,8 +117,9 @@ def ago(s):
 	return f"{s / MIN:.0f} min" if s < 90 * MIN else f"{s / HOUR:.1f} h"
 
 
-def error(kind, at, what, owner="", url=""):
-	return {"kind": kind, "at": at, "what": what, "owner": owner or TOOL_OWNER.get(kind, "?"), "url": url}
+def error(kind, at, what, owner="", url="", causes=()):
+	"""CAUSES (Stage 931): what failed in it, by name, where one key stands for many things (main's holds, its runs)."""
+	return {"kind": kind, "at": at, "what": what, "owner": owner or TOOL_OWNER.get(kind, "?"), "url": url, "causes": sorted(causes)}
 
 
 # --- whose it is
@@ -209,7 +210,7 @@ def of_runs(runs, jobs_of, now, own, landed=(), early=()):
 			fin = [r for r in rs if done(r)]
 			if fin and fin[0]["conclusion"] != "success":
 				out[f"main_red:{wf}"] = error("main_red", iso_s(fin[0]["updatedAt"]), f"main's {wf} failed at "
-				    f"{fin[0]['headSha'][:9]}", "?", fin[0]["url"])
+				    f"{fin[0]['headSha'][:9]}", "?", fin[0]["url"], [fin[0]["url"]])
 		if wf in FINISH_H and ref == "main":
 			last = max([iso_s(r["updatedAt"]) for r in rs if done(r)], default=0)
 			if now - last > FINISH_H[wf] * HOUR:
@@ -243,7 +244,8 @@ def of_runs(runs, jobs_of, now, own, landed=(), early=()):
 					    f"({ref}) has failed jobs, its run still {r['status']} ({len(wait)} jobs waiting): {names}", url=r["url"])
 				else:
 					out[f"main_red:{wf}"] = error("main_red", first, f"main's {wf} has failed jobs at "
-					    f"{r['headSha'][:9]}, its run still {r['status']}: {names}", "?", r["url"])
+					    f"{r['headSha'][:9]}, its run still {r['status']}: {names}", "?", r["url"],
+					    [r["url"]] + [re.sub(r" \(\d+\)$", "", j["name"]) for j in red if "verdict" not in j["name"]])
 			slow = [j for j in js if j.get("status") == "in_progress" and j.get("started_at")
 			        and (now - iso_s(j["started_at"])) / MIN > JOB_LONG_MIN.get(wf, 1e9)]
 			if age > bound or slow:
@@ -325,7 +327,8 @@ def of_machine(holds, refusals, stuck, now, waits=(), free_gb=None):
 	out = {}
 	if holds.get("failed"):
 		out["main_hold"] = error("main_hold", holds.get("at", now), f"main's {', '.join(holds['failed'])} hold failed at "
-		    f"{str(holds.get('sha'))[:9]} (verify/holds.log)", "?")
+		    f"{str(holds.get('sha'))[:9]} (verify/holds.log)", "?", causes=[f"{c} {r:.2f}" if r else c for c, r in
+		    ((holds.get("asked") or {}).get("causes") or {}).items()])  # (Stage 868: a figure stays as asked until it is worse)
 	recent = [t for t in refusals if now - t < HOUR]
 	if len(recent) >= REFUSED_MOST:
 		out["slots_refused"] = error("slots_refused", sorted(recent)[REFUSED_MOST - 1], f"{len(recent)} runs refused the Mac's "
@@ -451,6 +454,12 @@ def merge(led, found, read, now):
 		h = op.setdefault(k, {"seen": now, "state": "new"})
 		owner = h["owner"] if h.get("owner_said") or (e["owner"] == "?" and h.get("owner")) else e["owner"]
 		h.update(kind=e["kind"], at=min(e["at"], h.get("at", e["at"])), what=e["what"], url=e["url"], owner=owner, gone=0)
+		h["causes"] = e.get("causes", [])
+		# (Stage 931) said or acknowledged with the causes it had then: one more is a new error under the same key
+		fresh = [c for c in h["causes"] if c not in h.setdefault("known", h["causes"])] if h["state"] != "new" else []
+		if fresh:
+			h.update(state="new", wait_until=0, note="NEW IN IT: " + ", ".join(fresh)[:200])
+			h.pop("escalated", None)
 	for k in list(op):
 		h = op[k]
 		if k in found or h["kind"] == "reported" or read.get(SOURCE_OF.get(h["kind"], "")):
@@ -626,7 +635,9 @@ def main(argv):
 			h.setdefault("told", now)
 		elif args.cmd == "owner":
 			h.update(owner=args.who, owner_said=True)
-		elif args.cmd == "fixed":
+		if args.cmd in ("told", "ack", "escalated"):
+			h["known"] = sorted({*h.get("known", []), *h.get("causes", [])})  # (Stage 931)
+		if args.cmd == "fixed":
 			led["_closed"] = [dict(led["open"].pop(k), key=k, fixed=now, note=args.note)]
 		print(f"{k}: {args.cmd}")
 	return 0
@@ -756,6 +767,24 @@ def self_test():
 	assert not led["open"] and measures(closed[1:])["detect"] == (1, 660, 660) and measures(closed[1:])["fixed"][1] == 3663
 	held = dict(h, acked=now, wait_until=now + 5 * HOUR)
 	assert not next_of(held, now + 4 * HOUR)[1] and next_of(held, now + 6 * HOUR)[1], "ack --hours: not due before"
+	# (Stage 931) one key, many causes: acknowledged for hours with one, it is due again with another, and not with the same
+	hold = lambda **c: {"main_hold": of_machine({"failed": ["pace"], "sha": "abc", "at": now, "asked": {"causes": c}}, [], [], now)["main_hold"]}
+	led, ok2 = {}, {"machine": ""}
+	merge(led, hold(vapour=1.63), ok2, now)
+	h = led["open"]["main_hold"]
+	assert h["causes"] == ["vapour 1.63"]
+	h.update(state="acked", acked=now, told=now, escalated=now, wait_until=now + 8 * HOUR, known=h["causes"])
+	merge(led, hold(vapour=1.63), ok2, now + 60)
+	assert not next_of(h, now + 60)[1], "the same cause: still acknowledged"
+	merge(led, hold(vapour=1.63, battery=3.07), ok2, now + 120)
+	assert next_of(h, now + 120)[1] and h["state"] == "new" and "battery 3.07" in h["note"] and "vapour" not in h["note"]
+	h.update(state="acked", acked=now, escalated=now, wait_until=now + 8 * HOUR, known=["battery 3.07", "vapour 1.63"])
+	merge(led, hold(battery=3.07), ok2, now + 180)
+	assert not next_of(h, now + 180)[1], "one cause fewer: nothing new"
+	led = {"open": {"main_hold": dict(hold(beer=1.4)["main_hold"], seen=now, state="acked", acked=now, escalated=now)}}
+	led["open"]["main_hold"].pop("causes")
+	merge(led, hold(beer=1.4), ok2, now + 60)
+	assert led["open"]["main_hold"]["state"] == "acked", "acknowledged before this stage: its causes now are the known ones"
 	# what blocks every land goes to the Inbox at once, told or not
 	b = dict(error("land_stalled", now, "w"), seen=now, state="told", told=now)
 	assert next_of(b, now) == ("tell the Inbox at once", True) and not next_of(dict(b, escalated=now), now)[1]

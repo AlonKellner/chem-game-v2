@@ -1491,6 +1491,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 878, `docs/TDD_878_RECORDS_ASKED_BY_NAME.md`) `tools/records_fan.py`: `ids_asked`.
 - (Stage 885, `docs/TDD_885_CLAIM_BY_FOLDER.md`) `tools/errors.py`: `session_named` (`REPOSITORY`).
 - (Stage 916, `docs/TDD_916_HELD_IN_QUEUE.md`) `tools/errors.py`: `held_in_queue`.
+- (Stage 931, `docs/TDD_931_NEW_CAUSE_DUE.md`) `tools/errors.py`: an error's `causes`, and those `known` at its acknowledgement.
 - (Stage 908, `docs/TDD_908_ALARMS_ALONE.md`) `tools/alarms.py`, `tools/pace_daily.py`: the self-test's own folder; the lands left out said.
 - (Stage 910, `docs/TDD_910_HELD_AFTER_A_LAND.md`) `tools/pace_daily.py`: `moved_at`, `held_at`, `narrowed`.
 - (Stage 876, `docs/TDD_876_CURRENT_WITH_NOTHING_TO_BUILD.md`) `tools/gpu_snapshot.py`: `mark_built` (`make native` runs it); `tools/main_holds.py`: `refused`.
