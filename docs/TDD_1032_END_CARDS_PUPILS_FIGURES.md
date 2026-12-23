@@ -40,11 +40,22 @@ Left as they are: the other `start` lines are the bench as it stood, which agree
 is taken (solution_heat, neutralisation, heating_curve, boyle). Boyle's "most 184.7 kPa" is the pressure's true peak
 during the push (the pupil's reading at 60 mL is 168.4): a true figure, labelled as the most.
 
+## Verify
+
+`chem_tool verify ID --modes strict,person,free` and `--check bench/verify` for titration, calorimeter and henry, on the
+branch (run 51415056390) and on main a651ce6078 (run 51420928664): the same on both.
+
+- calorimeter and henry pass every mode.
+- titration passes strict and person; free fails as on main (the notebook's answer 2.775 mmol against the truth 2.593):
+  not this stage's, and open.
+- All three golden records say a digest moved with every reading within its resolution, on main too: no digest or reading
+  moves by this stage, and no record is made again.
+
 ## Phases
 
 | Phase | What | State |
 |---|---|---|
 | 1 | The two line forms, the schema, GAME_SPEC §13.2 | done |
 | 2 | The three cards, their tests | done |
-| 3 | Verify on the runners | |
+| 3 | Verify on the runners | done |
 | 4 | Sign-off | |
