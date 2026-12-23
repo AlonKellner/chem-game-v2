@@ -1,10 +1,14 @@
 # TDD 1039: played by hand, by text (Stage 1039)
 
-**Draft: the design, written before any of it is built.** The user (2026-12-23, 19:15): "I want to add screen gestures to
+The user (2026-12-23, 19:15): "I want to add screen gestures to
 the headless CLI. This way, we can let sub-agents playtest stuff which interacts with actual screen gestures rather than
 high level actions. This is more realistic and tests our accessibility capabilities, because I expect that by using the
 CLI, all expected visual interactions and gestures will be accessible enough to correctly play the game without actually
 seeing it."
+
+The design was asked of the inbox before it was built (question 877): yes, and the first choice in each of four. Internal
+names are never told; painted words in no element are not told, and are counted for the makers; the hand moves as a
+person's; and the order of section 6. It added that what the pointer reaches and the keys do not is a finding too.
 
 ## 1. What it is
 
@@ -28,7 +32,8 @@ Places are pixels of the 1920 x 1080 screen, 0,0 its top left.
 | `press [right]`, `release` | the button down, or up, where the pointer is |
 | `click [right]` | `press`, a tenth of a second, `release`: where the pointer is, with no place of its own |
 | `wheel up\|down [N]` | N notches where the pointer is |
-| `type TEXT`, `key NAME` | the keys, as in the named mode |
+| `pan DX,DY` | two fingers on the pad (or the middle button held): the bench's view moves |
+| `type TEXT`, `key NAME` | the keys, as in the named mode; `menu` and `view` added to both, which the game's keyboard has |
 | `wait S` | the hand still, the clock running; ends early at a step passed or a notice |
 | `screen [X,Y,W,H]` | every element of the tree, or those in a part of the screen |
 | `here` | what is under the pointer |
@@ -41,9 +46,11 @@ A drag is `press`, `move ... in S`, `release`: three things a hand does, and eac
 An element is told as a screen reader tells it (`a11y::spoken`: its label, role, value and state), then its place:
 
     button "light", at 1532,410, 96 by 28
-    slider "valve", 50% open, at 1480,366, 220 by 18
-    item "beaker", in your hand, at 640,512, 80 by 96
-    (no name) button, at 1500,700, 40 by 24
+    slider "valve", 50 % open, at 1480,366, 220 by 18
+    item "jar, beaker", in your hand, at 640,512, 80 by 96
+    button (no name), at 1500,700, 40 by 24
+
+The place is the element's middle, of the part of it on the screen.
 
 - **No internal name is ever said.** An element with nothing to call it is told as "(no name)": for the player what it is
   to a blind one, for us a finding.
@@ -79,14 +86,30 @@ experiment, what a hand mode could not tell.
 
 | Stage | What | Its tests |
 |---|---|---|
-| 1039 | the hand's paths, the mode, its commands and answers, `play.py --hand` | a robot that reads only the answers' text plays `fizz` to its end; its lab's digest is the named play's where both make the same commands; no answer holds an internal name; the element told under the pointer is the one a press there reaches; the journal replays |
+| 1039 | the hand's paths, the mode, its commands and answers, `play.py --hand` | a robot that reads only the answers' text plays `fizz` to its end; no answer holds an internal name; the element told under the pointer is the one a press there reaches; the journal replays |
 | next | the gaps, listed and held | a tree with a label, a value or a state taken out, each found |
 | then | a round of plays: the same weak player on the same experiments, named and by hand | each place the hand fails and the name does not is a finding, sent to the inbox |
 
 No behaviour of the lab changes and no record moves.
 
-## 7. Who else
+## 7. The size of the screen
+
+The inbox asked for the screen's size as an option, since layout bugs hide at other sizes. There is none to choose: the
+game lays itself out on 1920 x 1080 always, and the host stretches that picture to its window
+(`engines/godot/project.godot`, `window/stretch/mode`). Another size would only multiply the player's numbers. The option
+is left out until the layout itself depends on the size.
+
+## 8. Who else
 
 - **Screen** owns the element tree. Its next stages mend the wrong names and the report chips' missing state: this
   stage shows such things and mends none.
 - **Dev**: Stage 1025 changed `text_player.cpp` (a plunger by value). The hand goes in its own file.
+
+## 9. What was found building it
+
+- `fizz` is played to its end from the answers' text alone (`test_hand_player.cpp`).
+- `Ui::name_at` names what a tutorial's gesture can name, so nothing in the menus. Where it names nothing, or no bench is
+  on the screen, the player is told the smallest element the pointer is in. Held to the buttons, things and rows of
+  `titration`'s bench and of the experiments' list (30 of each at most), each pointed at in its middle.
+- Two gaps of the element tree, met in the first four gestures, for the next stage's list: the clock's slider has no label
+  ("slider (no name), 1x"), and a thing in the hand is told at the place it was taken from, not at the pointer.

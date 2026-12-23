@@ -1366,6 +1366,11 @@ python3 -I tools/play.py close                  # what was told, the report and 
 - By a script: `chem_tool play fizz --script FILE --journal OUT --report OUT`, a line an action, `#` a comment.
 - It is no picture: a look, a colour or a motion is still judged on the screen (`make run`, the smooth walk).
 
+**By hand** (Stage 1039): `python3 -I tools/play.py open fizz --hand`. The player has no names, only places: `screen` tells
+each thing as a screen reader would, with its middle and its size; `move 640,512`, `click`, `press`, `move 700,300 in 2`,
+`release`. Use it to find what the screen does not tell: what can be done by name and not by hand is a gap of the element
+tree's.
+
 **A model as the beginner** (Stage 688, `docs/TDD_688_A_MODEL_AS_THE_BEGINNER.md`): `python3 -I tools/beginner.py fizz`. A run of
 Claude Code apart from every session plays the tutorial by the same lines, given nothing but the screen, and tells what it
 could not do and what it did not understand, apart. **It spends the user's plan: ask the inbox before each play by a

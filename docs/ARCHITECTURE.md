@@ -673,6 +673,9 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 686, `docs/TDD_686_PLAYED_BY_TEXT.md`) `text_player.hpp` (GAME_SPEC §13.21; D35): `TextPlayer`, a screen played by
   lines of text over the element tree, `Ui::pointer`, `key` and `zoom`, recorded as it goes; `TextReport`, what the player told.
   `hosts/headless/play.cpp` (`chem_tool play`); `tools/play.py`, a game kept open between shell calls. Tests: `test_text_player.cpp`.
+- (Stage 1039, `docs/TDD_1039_PLAYED_BY_HAND.md`) `hand_player.hpp` (GAME_SPEC §13.21, "By hand"; D35): `HandPlayer`, a
+  `TextPlayer` told places in place of names (`--hand`); `hand.hpp`, a hand's way from one place to another, a point a
+  frame. Tests: `test_hand_player.cpp`, `test_hand.cpp`.
   (Stage 688, `docs/TDD_688_A_MODEL_AS_THE_BEGINNER.md`) `tools/beginner.py`: a model plays `chem_tool play` as a beginner, in a run of
   Claude Code apart from every session, its one tool the game's; by hand only.
 - (Stage 566, `docs/TDD_566_KEYS_WAIT_FASTER.md`) `src/verify.cpp` `play_by_keys`: a long wait's clock sped up by keys (`LONG_WAITS`, `clock_to`).
