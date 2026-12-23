@@ -86,11 +86,16 @@ std::string times_json(const std::map<std::string, ExperimentTime> &times) {
 }
 
 int time_compare(const ExperimentTime &kept, const ExperimentTime &now) {
-	const int a = kept.minutes(), b = now.minutes();
-	if (a == b) {
-		return 0;
-	}
-	return std::abs(a - b) <= std::max(1, static_cast<int>(std::lround(0.1 * a))) ? 3 : 1;
+	// (Stage 936) the seconds, not the minutes: Stage 679 lengthened every person run (median 11 %, manometer 12.3 to
+	// 17.0 s) and the minutes alone called it "the same", so the kept file went stale unasked. Each of the screen's and
+	// the reading's seconds: the same to the file's tenth of a second (0); within a tenth of what is kept (3: kept again
+	// by --times); beyond it (1)
+	const auto moved = [](double was, double is) {
+		const double by = std::abs(is - was);
+		return by < 0.05 ? 0 : by <= 0.1 * was ? 3 : 1;
+	};
+	const int screen = moved(kept.screen_s, now.screen_s), reading = moved(kept.reading_s, now.reading_s);
+	return screen == 1 || reading == 1 ? 1 : std::max(screen, reading);
 }
 
 } // namespace lab

@@ -16,6 +16,7 @@ namespace {
 
 constexpr double PI = 3.14159265358979323846;
 constexpr int BLOCK = 64; // the rates glide a block at a time, on the mixer's own count of samples
+constexpr size_t LINE = 4096; // (Stage 948) a track's sound kept for its ears' delays: 85 ms at 48 kHz, 29 m
 constexpr int TUNE = 32; // a ring's pitch is set again every so many samples
 constexpr size_t MOST_RINGS = 4096; // more at once are not made (a cap no bench of the game's reaches)
 constexpr double QUIET_PA = 1e-7; // a ring this faint is gone (140 dB under the full scale)
@@ -42,6 +43,15 @@ const Data &data() {
 		o.steam_excitation = b.at("steam_excitation").get<double>();
 		o.listener_m = j.at("listener_m").get<double>();
 		o.full_scale_pa = j.at("full_scale_pa").get<double>();
+		if (j.contains("ears")) { // (Stage 948)
+			const auto &e = j.at("ears");
+			o.head_m = e.at("head_m").get<double>();
+			o.ears_m = e.at("ears_m").get<double>();
+			o.shadow_least = e.at("shadow").at("least").get<double>();
+			o.shadow_deg = e.at("shadow").at("deg").get<double>();
+			o.reverb_s = e.at("reverb").at("s").get<double>();
+			o.reverb_wet = e.at("reverb").at("wet").get<double>();
+		}
 		o.glide_s = j.at("glide_s").get<double>();
 		o.gain_glide_s = j.at("gain_glide_s").get<double>();
 		const auto &c = j.at("column");
@@ -366,8 +376,12 @@ void Mixer::set_volume(double volume, bool mute) {
 	gain_to_ = mute ? 0.0 : v * v;
 }
 
+void Mixer::set_ears(const Ears &ears) {
+	ears_ = ears;
+}
+
 bool Mixer::silent() const {
-	return rings_.empty() && pulses_.empty() && blows_.empty() && clicks_.empty() && strikes_due_.empty() && bursts_.empty() && pops_due_.empty() && std::none_of(tracks_.begin(), tracks_.end(), [](const Track &t) { return t.used; });
+	return reverb_peak_ == 0.0 && rings_.empty() && pulses_.empty() && blows_.empty() && clicks_.empty() && strikes_due_.empty() && bursts_.empty() && pops_due_.empty() && std::none_of(tracks_.begin(), tracks_.end(), [](const Track &t) { return t.used; });
 }
 
 void Mixer::Resonator::tune(double hz, double q, double gain_at, int rate) {
@@ -476,6 +490,8 @@ void Mixer::render(float *lr, int frames, int rate) {
 	const double glide = 1.0 - chem::portable::exp(-BLOCK * dt / d.glide_s);
 	const double gain_glide = 1.0 - chem::portable::exp(-dt / d.gain_glide_s);
 	const double splash_lp = 1.0 - chem::portable::exp(-2.0 * PI * d.splash_hz * dt);
+	const double ear_glide = 1.0 - chem::portable::exp(-dt / d.glide_s); // (Stage 948) the ears' gains, delays and shadows
+	const double reverb_fall = chem::portable::pow(10.0, -3.0 * dt / std::max(d.reverb_s, 1e-3));
 	const double burble_lp = 1.0 - chem::portable::exp(-2.0 * PI * d.burble_hz * dt);
 	const auto toward = [&](double &now, double to) {
 		now += (to - now) * glide;
@@ -586,8 +602,31 @@ void Mixer::render(float *lr, int frames, int rate) {
 				const double angle = (t.now.pan + 1.0) * PI / 4.0;
 				t.left = chem::portable::cos(angle);
 				t.right = chem::portable::sin(angle);
+				// (Stage 948) each ear: its distance's level and delay, and its shadow by the source's direction from
+				// its own axis (outward, across the head): Brown and Duda's alpha(theta)
+				t.now.at = t.to.at;
+				if (ears_.on) {
+					for (size_t e = 0; e < 2; ++e) {
+						const std::array<double, 3> &ear = e == 0 ? ears_.left : ears_.right, &other = e == 0 ? ears_.right : ears_.left;
+						const double dx = t.now.at[0] - ear[0], dy = t.now.at[1] - ear[1], dz = t.now.at[2] - ear[2];
+						const double r = std::max(std::sqrt(dx * dx + dy * dy + dz * dz), 0.5 * d.head_m);
+						const double ax = ear[0] - other[0], ay = ear[1] - other[1], az = ear[2] - other[2];
+						const double across = std::sqrt(ax * ax + ay * ay + az * az);
+						const double cos_t = across > 0.0 ? (dx * ax + dy * ay + dz * az) / (r * across) : 1.0;
+						const double theta = chem::portable::acos(std::clamp(cos_t, -1.0, 1.0)) * 180.0 / PI;
+						t.gain_to[e] = d.listener_m / r;
+						t.delay_to[e] = r / d.air_sound * rate;
+						t.shade_to[e] = (1.0 + 0.5 * d.shadow_least) + (1.0 - 0.5 * d.shadow_least) * chem::portable::cos(std::min(theta / d.shadow_deg, 1.0) * PI);
+					}
+					if (!t.placed) { // (a source first heard: where it is, at once)
+						t.gain = t.gain_to;
+						t.delay = t.delay_to;
+						t.shade = t.shade_to;
+						t.placed = true;
+					}
+				}
 				tune(t, rate);
-				if (t.gone && quiet(t.now) && t.voices == 0 && !t.column.ringing() && !t.cloud.ringing() && !t.roar.ringing() && !t.roar_low.ringing() && !t.hiss.ringing() &&
+				if (t.gone && quiet(t.now) && t.voices == 0 && (!ears_.on || t.quiet_for > static_cast<int>(LINE)) && !t.column.ringing() && !t.cloud.ringing() && !t.roar.ringing() && !t.roar_low.ringing() && !t.hiss.ringing() &&
 				    !t.barrel.ringing() && std::none_of(t.modes.begin(), t.modes.end(), [](const Resonator &m) { return m.ringing(); })) {
 					t.used = false; // (its slot free for the next vessel)
 				}
@@ -804,8 +843,94 @@ void Mixer::render(float *lr, int frames, int rate) {
 				y += t.modes[i].run(t.sum + t.struck[i]);
 				t.struck[i] = 0.0;
 			}
-			left += y * t.left;
-			right += y * t.right;
+			if (!ears_.on) {
+				left += y * t.left;
+				right += y * t.right;
+				continue;
+			}
+			// (Stage 948) its two ears: each its delay (read between samples), its level, its head's shadow
+			if (t.line.size() != LINE) {
+				t.line.assign(LINE, 0.0f);
+				t.line_at = 0;
+			}
+			t.line[t.line_at] = static_cast<float>(y);
+			t.quiet_for = y == 0.0 ? t.quiet_for + 1 : 0;
+			const bool heard = t.quiet_for <= static_cast<int>(LINE);
+			for (size_t e = 0; e < 2; ++e) {
+				t.gain[e] += (t.gain_to[e] - t.gain[e]) * ear_glide;
+				t.delay[e] += (t.delay_to[e] - t.delay[e]) * ear_glide;
+				t.shade[e] += (t.shade_to[e] - t.shade[e]) * ear_glide;
+				if (!heard) {
+					t.last_in[e] = t.last_out[e] = 0.0;
+					continue;
+				}
+				const double back = std::clamp(t.delay[e], 0.0, static_cast<double>(LINE - 2));
+				const double from = static_cast<double>(t.line_at) + static_cast<double>(LINE) - back;
+				const size_t i0 = static_cast<size_t>(from) % LINE, i1 = (i0 + 1) % LINE;
+				const double f = from - std::floor(from);
+				const double x = t.line[i0] * (1.0 - f) + t.line[i1] * f;
+				// Brown and Duda's shelf, (1 + alpha tau s) / (1 + tau s), tau the head's radius over twice the speed of
+				// sound, by the bilinear transform
+				const double tk = 0.5 * d.head_m / (2.0 * d.air_sound) * 2.0 * rate;
+				const double out = ((1.0 + t.shade[e] * tk) * x + (1.0 - t.shade[e] * tk) * t.last_in[e] - (1.0 - tk) * t.last_out[e]) / (1.0 + tk);
+				t.last_in[e] = x;
+				t.last_out[e] = out;
+				(e == 0 ? left : right) += out * t.gain[e];
+			}
+			t.line_at = (t.line_at + 1) % LINE;
+		}
+		// (Stage 948) the room's reverberation: Schroeder's four combs, each falling 60 dB in reverb_s, then two all-passes,
+		// a channel each, the second's combs a millisecond longer; set to exact zero once it has died away
+		if (ears_.on && d.reverb_wet > 0.0 && d.reverb_s > 0.0) {
+			if (reverb_rate_ != rate) {
+				static constexpr std::array<double, 4> COMB_MS{ 29.7, 37.1, 41.1, 43.7 }, PASS_MS{ 5.0, 1.7, 5.3, 1.9 };
+				for (size_t k = 0; k < 8; ++k) {
+					const size_t len = static_cast<size_t>((COMB_MS[k % 4] + (k >= 4 ? 1.0 : 0.0)) * 1e-3 * rate);
+					combs_[k].assign(std::max<size_t>(len, 1), 0.0f);
+					comb_at_[k] = 0;
+					comb_g_[k] = chem::portable::pow(10.0, -3.0 * static_cast<double>(len) / rate / d.reverb_s);
+				}
+				for (size_t k = 0; k < 4; ++k) {
+					passes_[k].assign(std::max<size_t>(static_cast<size_t>(PASS_MS[k] * 1e-3 * rate), 1), 0.0f);
+					pass_at_[k] = 0;
+				}
+				reverb_rate_ = rate;
+				reverb_peak_ = 0.0;
+			}
+			const double in = 0.5 * (left + right) * d.reverb_wet;
+			if (in != 0.0 || reverb_peak_ != 0.0) {
+				double loudest = std::abs(in);
+				for (size_t ch = 0; ch < 2; ++ch) {
+					double acc = 0.0;
+					for (size_t k = ch * 4; k < ch * 4 + 4; ++k) {
+						const double o = combs_[k][comb_at_[k]];
+						combs_[k][comb_at_[k]] = static_cast<float>(in + o * comb_g_[k]);
+						comb_at_[k] = (comb_at_[k] + 1) % combs_[k].size();
+						acc += 0.25 * o;
+					}
+					for (size_t k = ch * 2; k < ch * 2 + 2; ++k) {
+						const double o = passes_[k][pass_at_[k]];
+						const double w = acc + 0.7 * o;
+						passes_[k][pass_at_[k]] = static_cast<float>(w);
+						pass_at_[k] = (pass_at_[k] + 1) % passes_[k].size();
+						acc = o - 0.7 * w;
+					}
+					(ch == 0 ? left : right) += acc;
+					loudest = std::max(loudest, std::abs(acc));
+				}
+				// its loudest falling no faster than its combs (60 dB in reverb_s); under 1e-9 Pa (160 dB under full
+				// scale) with nothing coming in: died away, every buffer to exact zero
+				reverb_peak_ = std::max(loudest, reverb_peak_ * reverb_fall);
+				if (in == 0.0 && reverb_peak_ < 1e-9) {
+					for (std::vector<float> &b : combs_) {
+						std::fill(b.begin(), b.end(), 0.0f);
+					}
+					for (std::vector<float> &b : passes_) {
+						std::fill(b.begin(), b.end(), 0.0f);
+					}
+					reverb_peak_ = 0.0;
+				}
+			}
 		}
 		gain_ += (gain_to_ - gain_) * gain_glide;
 		if (std::abs(gain_to_ - gain_) < 1e-5) { // (100 dB down: no step heard)

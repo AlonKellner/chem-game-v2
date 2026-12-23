@@ -22,6 +22,7 @@
 
 #include "chem/thermo.hpp"
 #include "excess.hpp" // (Stage 572) a kilogram of water
+#include "membrane.hpp" // (Stage 900) a membrane's crossing
 
 #include <algorithm>
 #include <functional>
@@ -201,47 +202,6 @@ struct TwoLiquids {
 	double light_m3 = 0.0, dense_m3 = 0.0, kg = 0.0;
 	emulsion::Pair pair;
 };
-// (Stage 605, GAME_SPEC §6 "Drops", Soap) what the water of two liquids holds that a soap's film reads: the soap (an
-// ion the solution model calls a surfactant: the first, where there were more), its counter-ions, the water's strength
-emulsion::Film film_of(const SpeciesTable &table, const CellState &water, double m3, double kelvin) {
-	emulsion::Film film;
-	film.kelvin = kelvin;
-	film.dielectric = solvent_dielectric(table, kelvin);
-	if (!(m3 > 0.0)) {
-		return film;
-	}
-	const std::vector<IonDef> &ions = table.solution().ions;
-	std::vector<double> mol(ions.size(), 0.0);
-	for (size_t s = water.amount.first(); s < water.amount.size(); s = water.amount.after(s)) {
-		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
-		if (water.amount[s] <= 0 || def.phase != Phase::Aqueous) {
-			continue;
-		}
-		for (const IonCount &ion : def.ions) {
-			if (ion.count <= 0 || ion.ion < 0) {
-				break;
-			}
-			mol[static_cast<size_t>(ion.ion)] += static_cast<double>(ion.count) * static_cast<double>(water.amount[s]) * 1e-12;
-		}
-	}
-	int soap = -1;
-	for (size_t j = 0; j < ions.size(); ++j) {
-		film.strength_mol_m3 += 0.5 * mol[j] * static_cast<double>(ions[j].charge * ions[j].charge) / m3;
-		soap = soap < 0 && ions[j].soap.cmc > 0.0 && mol[j] > 0.0 ? static_cast<int>(j) : soap;
-	}
-	if (soap >= 0) {
-		const IonDef &it = ions[static_cast<size_t>(soap)];
-		film.soap = it.soap;
-		film.soap_mol_m3 = mol[static_cast<size_t>(soap)] / m3;
-		for (size_t j = 0; j < ions.size(); ++j) {
-			if (ions[j].charge * it.charge < 0) {
-				film.counter_mol_m3 += mol[j] * static_cast<double>(std::abs(ions[j].charge)) / m3;
-			}
-		}
-	}
-	return film;
-}
-
 bool as_two(const SpeciesTable &table, const CellState &whole, double kelvin, double field, TwoLiquids &out, bool soap = true) {
 	if (liquid_kinds(table, whole) < 2) {
 		return false;
@@ -291,7 +251,7 @@ bool as_two(const SpeciesTable &table, const CellState &whole, double kelvin, do
 	out.pair.dense_pa_s = cell_liquid_viscosity(table, part[dense], kelvin);
 	out.pair.tension = tension_between(table, part[light], part[dense], kelvin);
 	if (water < 2 && soap) { // (Stage 605) a soap in the water lowers it, to a tenth of a millinewton a metre at least (none: the knob M11)
-		out.pair.film = film_of(table, part[water], m3[water], kelvin);
+		out.pair.film = emulsion::film_of(table, part[water], m3[water], kelvin);
 		if (out.pair.film.any()) {
 			out.pair.tension = std::max(out.pair.tension - emulsion::lowered(out.pair.film), emulsion::LEAST_TENSION);
 		}
@@ -596,12 +556,27 @@ double Simulation::column_warmth(const Column &col) {
 	return whole > 0.0 ? heat / whole : 0.0;
 }
 
-void Simulation::weigh_column(const Column &col, double before, double warmth, double surface, const std::vector<uint64_t> &revisions, double unweighed) {
+// (Stage 900) a column's condensed mass lifted `raised` metres in its top's field (a mouth's inner, its floor over its
+// outer's: the two weighed in one frame)
+double Simulation::raised_potential(const Column &col, double raised) {
+	const SpeciesTable &table = world_.species();
+	double kg = 0.0;
+	for (const CellId c : col.cells) {
+		kg += condensed_kg(table, world_.snapshot_cell(c));
+	}
+	return world_.meta(col.top).field * raised * kg;
+}
+
+void Simulation::weigh_column(const Column &col, double before, double warmth, double surface, const std::vector<uint64_t> &revisions, double unweighed, double raised) {
 	const CellId gravity = world_.gravity_cell();
 	if (gravity.index < 0) {
 		return;
 	}
-	const double after = column_potential(col, surface);
+	const double own = column_potential(col, surface);
+	double after = own;
+	if (raised != 0.0) {
+		after += raised_potential(col, raised); // (Stage 900)
+	}
 	const int64_t weight = std::llround((before - after - unweighed) / JOULE_PER_QUANTUM);
 	if (weight == 0) {
 		return;
@@ -675,7 +650,7 @@ void Simulation::weigh_column(const Column &col, double before, double warmth, d
 	// cells stayed as warm as they were; read only where a liquid's growth, under 1e-3 a kelvin, could matter to T2
 	const double now = column_warmth(col), warmed = now - warmth;
 	if (now > 0.0 && warmth > 0.0 && std::fabs(after * 1e-3 * warmed) > 1e-11 * now) {
-		row.lift = (after - column_potential(col, surface, warmed)) / now;
+		row.lift = (own - column_potential(col, surface, warmed)) / now;
 	}
 	for (size_t j = 0; j < took.size(); ++j) {
 		if (shares[j] == 0) {
@@ -843,6 +818,7 @@ void Simulation::find_columns() {
 	columns_version_ = world_.topology_version();
 	columns_.clear();
 	sides_.clear();
+	mouths_.clear();
 	const std::span<const Edge> edges = world_.edges();
 	const auto cells = static_cast<size_t>(world_.cell_count());
 	// each cell's lowers along the open column edges, in the edges' order (a layer has one; a split vessel's top one a
@@ -921,6 +897,52 @@ void Simulation::find_columns() {
 			}
 			sides_.push_back(std::move(sides));
 		}
+	}
+	// (Stage 900) each mouth a membrane in another's liquid: its column and the other's (each whole, neither split), and the
+	// membrane edge between each two of their cells
+	for (size_t ci = 0; ci < columns_.size(); ++ci) {
+		const int32_t into = world_.meta(columns_[ci].top).mouth.into;
+		if (into < 0 || columns_[ci].share < 1.0) {
+			continue;
+		}
+		const auto whole_of = [&](int32_t top) {
+			size_t at = columns_.size(), n = 0;
+			for (size_t k = 0; k < columns_.size(); ++k) {
+				if (columns_[k].top.index == top) {
+					at = columns_[k].share >= 1.0 ? k : at;
+					++n;
+				}
+			}
+			return n == 1 ? at : columns_.size();
+		};
+		const size_t co = whole_of(into);
+		if (co == columns_.size() || whole_of(columns_[ci].top.index) != ci) {
+			continue;
+		}
+		Mouths mo;
+		mo.top = columns_[ci].top;
+		mo.inner = ci;
+		mo.outer = co;
+		const Column &in = columns_[ci], &out = columns_[co];
+		mo.edge.assign(in.cells.size() * out.cells.size(), -1);
+		std::vector<int32_t> in_at(cells, -1), out_at(cells, -1);
+		for (size_t i = 0; i < in.cells.size(); ++i) {
+			in_at[static_cast<size_t>(in.cells[i].index)] = static_cast<int32_t>(i);
+		}
+		for (size_t j = 0; j < out.cells.size(); ++j) {
+			out_at[static_cast<size_t>(out.cells[j].index)] = static_cast<int32_t>(j);
+		}
+		for (const int32_t x : world_.links(LinkKind::Membrane)) {
+			const Edge &e = edges[static_cast<size_t>(x)];
+			if (!e.open || !e.membrane) {
+				continue;
+			}
+			const int32_t i = in_at[static_cast<size_t>(e.a.index)], j = out_at[static_cast<size_t>(e.b.index)];
+			if (i >= 0 && j >= 0) {
+				mo.edge[static_cast<size_t>(i) * out.cells.size() + static_cast<size_t>(j)] = x;
+			}
+		}
+		mouths_.push_back(std::move(mo));
 	}
 }
 
@@ -1277,6 +1299,17 @@ void Simulation::grow_columns() {
 	for (const CellId top : link) {
 		link_sides(top); // (the new layers on their side, beside every layer of the other)
 	}
+	// (Stage 900) a mouth's membrane edges, each new layer of either column joined to every cell of the other
+	find_columns();
+	std::vector<CellId> tie;
+	for (const Mouths &mo : mouths_) {
+		if (std::find(mo.edge.begin(), mo.edge.end(), -1) != mo.edge.end()) {
+			tie.push_back(mo.top);
+		}
+	}
+	for (const CellId top : tie) {
+		link_mouths(top);
+	}
 }
 
 // At the step's start, before anything moves: two layers of liquid conduct heat to each other across the distance
@@ -1367,6 +1400,10 @@ void Simulation::stratify() {
 	}
 	if (!sides_.empty()) {
 		sideways();
+	}
+	find_columns();
+	if (!mouths_.empty()) {
+		across_mouths(); // (Stage 900)
 	}
 }
 
@@ -3612,6 +3649,12 @@ bool Simulation::held_off(Process p, const Sides &sd) const {
 		std::any_of(sd.edge.begin(), sd.edge.end(), [&](int32_t e) { return e >= 0 && world_.held_off(p, edges[static_cast<size_t>(e)]); });
 }
 
+bool Simulation::held_off(Process p, const Mouths &mo) const {
+	const std::span<const Edge> edges = world_.edges();
+	return held_off(p, columns_[mo.inner]) || held_off(p, columns_[mo.outer]) ||
+		std::any_of(mo.edge.begin(), mo.edge.end(), [&](int32_t e) { return e >= 0 && world_.held_off(p, edges[static_cast<size_t>(e)]); });
+}
+
 bool Simulation::held_off(Process p, const Tube &tube) const {
 	const std::span<const Edge> edges = world_.edges();
 	const auto edge_off = [&](EdgeId e) { return e.index >= 0 && world_.held_off(p, edges[static_cast<size_t>(e.index)]); };
@@ -3850,8 +3893,7 @@ constexpr double ALIKE_KG_M3 = 0.1;
 // the two surfaces at one level within this (m), and the surface film the top keeps over both sides, this thick at
 // most and never more than this share of the liquid (design values)
 constexpr double LEVEL_WITHIN = 1e-6, FILM = THINNEST, FILM_SHARE = 0.1;
-// no move across takes more than this share of a layer (a layer beside another is never emptied by it)
-constexpr double ACROSS_AT_MOST = 0.5;
+// (ACROSS_AT_MOST: membrane.hpp, Stage 900)
 constexpr double PI = 3.14159265358979323846;
 
 // the share of a unit disc left of the chord at u from its centre, (2 / pi) int_-1^u sqrt(1 - t^2) dt: for u <= 0 by
@@ -4107,6 +4149,52 @@ void Simulation::link_sides(CellId top) {
 	find_columns();
 }
 
+void Simulation::link_mouths(CellId top) {
+	find_columns();
+	const auto mo = std::find_if(mouths_.begin(), mouths_.end(), [&](const Mouths &m) { return m.top == top; });
+	if (mo == mouths_.end()) {
+		return;
+	}
+	const std::vector<CellId> in = columns_[mo->inner].cells, out = columns_[mo->outer].cells;
+	const std::vector<int32_t> edge = mo->edge;
+	for (size_t i = 0; i < in.size(); ++i) {
+		for (size_t j = 0; j < out.size(); ++j) {
+			if (edge[i * out.size() + j] < 0) {
+				const Refusal made = world_.connect_mouth(in[i], out[j]);
+				CHEM_ASSERT(made == Refusal::None, refusal_text(made));
+			}
+		}
+	}
+	find_columns();
+}
+
+Refusal Simulation::tie_mouth(CellId inner_top, CellId outer_top, double height, double area, const CellMeta::Divider &membrane) {
+	if (in_step_) {
+		return Refusal::MidStep;
+	}
+	if (inner_top.index < 0 || inner_top.index >= world_.cell_count() || outer_top.index < 0 || outer_top.index >= world_.cell_count()) {
+		return Refusal::UnknownCell;
+	}
+	if (inner_top != outer_top && (is_split(inner_top) || is_split(outer_top))) {
+		return Refusal::BadValue;
+	}
+	const Refusal set = world_.set_mouth(inner_top, outer_top, height, area, membrane);
+	if (set != Refusal::None) {
+		return set;
+	}
+	link_mouths(inner_top);
+	return Refusal::None;
+}
+
+Refusal Simulation::untie_mouth(CellId inner_top) {
+	if (in_step_) {
+		return Refusal::MidStep;
+	}
+	const Refusal untied = world_.untie_mouth(inner_top);
+	find_columns();
+	return untied;
+}
+
 Refusal Simulation::split_vessel(CellId top, double share, bool held) {
 	if (top.index < 0 || top.index >= world_.cell_count()) {
 		return Refusal::UnknownCell;
@@ -4116,6 +4204,10 @@ Refusal Simulation::split_vessel(CellId top, double share, bool held) {
 		return in_step_ ? Refusal::MidStep : Refusal::BadValue;
 	}
 	find_columns();
+	const std::span<const int32_t> heads = world_.cells_of(CellRole::Column);
+	if (m.mouth.into >= 0 || std::any_of(heads.begin(), heads.end(), [&](int32_t c) { return world_.meta(CellId{ c }).mouth.into == top.index; })) {
+		return Refusal::BadValue; // (Stage 900: a vessel linked by a mouth stands whole)
+	}
 	const auto own = std::find_if(columns_.begin(), columns_.end(), [&](const Column &c) { return c.top == top; });
 	if (own == columns_.end() || is_split(top)) {
 		return Refusal::BadValue;
@@ -4350,8 +4442,10 @@ void Simulation::sideways() {
 				across(k, i, at, parcel);
 		};
 		// the two surfaces at one level: what stands higher runs across from its topmost liquid, landing where its density
-		// belongs (Stage 704: it went into the other's topmost, a dense solution mixed through the water there)
-		if (!joining) {
+		// belongs (Stage 704: it went into the other's topmost, a dense solution mixed through the water there; Stage 785: a
+		// membrane's levels free, its water crossing by its potential, below)
+		const bool osmotic = divider.membrane() && !world_.ideal(Ideal::Osmosis, sd.top);
+		if (!joining && !osmotic) {
 			const Summary a = summary(0), b = summary(1);
 			const double ha = height_of(top, a.v / l.share), hb = height_of(top, b.v / r.share);
 			const int from = ha > hb ? 0 : 1;
@@ -4501,6 +4595,135 @@ void Simulation::sideways() {
 				}
 			}
 		}
+		// (Stage 785, GAME_SPEC §6 "A membrane") water crosses a membrane by its chemical potential: at each height,
+		// Kedem and Katchalsky's J_v = L_p (dP - sigma dPi) as an affinity, L_p (dp + (RT / V_w) d ln a_w), dp the two
+		// sides' heads there and a_w each side's layer's own (Pitzer's), a crossing solute's share of it at its reflection.
+		// Water alone, from the higher potential's layer to the lower's: so it never runs up its potential, its entropy
+		// made never below nought (T2). At most half the way to one potential in a step (the heads' stiffness, rho a
+		// over each side's area, and the activities', RT / V_w^2 their osmotic moles over their water's square), never
+		// past the receiving side's room, nor more of a layer's water than ACROSS_AT_MOST
+		if (!joining && osmotic) {
+			const SpeciesId water = table.find("water");
+			const CellMeta &held = world_.meta(sd.top);
+			if (water.index >= 0) {
+				struct Face {
+					double bottom, top;
+					size_t at;
+				};
+				std::vector<Face> faces[2];
+				double surface[2] = { 0.0, 0.0 };
+				membrane::Sums sums(species_n); // (Stage 900: the crossing's pieces, membrane.cpp)
+				const double *held_mol = sums.held_mol, *osmotic_mol = sums.osmotic_mol, *liquid_m3 = sums.liquid_m3;
+				std::vector<double> ln_a[2];
+				for (int k = 0; k < 2; ++k) {
+					const Levels lv = levels_of(world_, sd.top, side[k]->cells, kelvin_of, [this](CellId c, double t) { return column_m3(c, t); }, side[k]->share);
+					ln_a[k].assign(side[k]->cells.size(), 0.0);
+					for (size_t i = 1; i < side[k]->cells.size(); ++i) {
+						if (!liquid(k, i) || !(lv.top[i] > lv.bottom[i])) {
+							continue;
+						}
+						if (!membrane::gather(table, divider, state(k, i), water, volume(k, i), k, sums, ln_a[k][i])) {
+							continue;
+						}
+						faces[k].push_back(Face{ lv.bottom[i], lv.top[i], i });
+						surface[k] = std::max(surface[k], lv.top[i]);
+					}
+				}
+				if (!faces[0].empty() && !faces[1].empty() && held_mol[0] > 0.0 && held_mol[1] > 0.0) {
+					const double kelvin_mean = 0.5 * (kelvin(0, faces[0].front().at) + kelvin(1, faces[1].front().at));
+					const double v_w = molar_volume_at(table, table.species(water), kelvin_mean);
+					const double rt_v = GAS_CONSTANT * kelvin_mean / v_w;
+					const double driving = membrane::driving(table, divider, sums);
+					const double level = std::max(surface[0], surface[1]);
+					const auto pressure = [&](int k, double z) { // side k's head over z, its own surface's
+						double p = 0.0, deeper = 0.0;
+						for (const Face &f : faces[k]) {
+							const double hi = std::min(f.top, surface[k]), lo = std::max(f.bottom, z), dh = std::max(hi - lo, 0.0);
+							const double rho = density(k, f.at);
+							p += rho * dh;
+							if (held.field_gradient != 0.0 && dh > 0.0) {
+								deeper += rho * dh * (level - 0.5 * (hi + lo));
+							}
+						}
+						return held.field_gradient != 0.0 ? held.field * p + held.field_gradient * deeper : held.field * p;
+					};
+					const auto face_at = [&](int k, double z) -> const Face * {
+						for (const Face &f : faces[k]) {
+							if (z >= f.bottom && z < f.top) {
+								return &f;
+							}
+						}
+						return nullptr;
+					};
+					const double depth = std::min(surface[0], surface[1]);
+					std::vector<double> cuts{ 0.0, depth };
+					for (const std::vector<Face> &fs : faces) {
+						for (const Face &f : fs) {
+							for (const double z : { f.bottom, f.top }) {
+								if (z > 0.0 && z < depth) {
+									cuts.push_back(z);
+								}
+							}
+						}
+					}
+					std::sort(cuts.begin(), cuts.end());
+					cuts.erase(std::unique(cuts.begin(), cuts.end()), cuts.end());
+					struct Flow {
+						size_t from_at, to_at;
+						int from;
+						double m3; // this step's
+					};
+					std::vector<Flow> flows;
+					double net = 0.0, drive_area = 0.0, area = 0.0; // m^3 left to right; Pa m^2; m^2
+					for (size_t s = 0; s + 1 < cuts.size(); ++s) {
+						const double z = 0.5 * (cuts[s] + cuts[s + 1]);
+						const Face *a = face_at(0, z), *b = face_at(1, z);
+						if (a == nullptr || b == nullptr) {
+							continue;
+						}
+						const double width = (cuts[s + 1] - cuts[s]) * split_chord(area_at(top, z), l.share);
+						const double drive = membrane_drive(pressure(0, z) - pressure(1, z), ln_a[0][a->at], ln_a[1][b->at], kelvin_mean, v_w, driving); // the left's water's over the right's
+						const double q = membrane::flow(divider, drive, width, dt);
+						if (q != 0.0) {
+							flows.push_back(Flow{ q > 0.0 ? a->at : b->at, q > 0.0 ? b->at : a->at, q > 0.0 ? 0 : 1, std::fabs(q) });
+						}
+						net += q;
+						drive_area += drive * width;
+						area += width;
+					}
+					if (!flows.empty() && area > 0.0) {
+						// half the way to one potential: the drive falls by `stiff` a cubic metre carried left to right
+						double stiff = 0.0;
+						for (int k = 0; k < 2; ++k) {
+							const double across_m2 = surface[k] > 0.0 ? liquid_m3[k] / surface[k] : 0.0;
+							stiff += membrane::stiffness(held.field, density(0, faces[0].front().at) + density(1, faces[1].front().at), across_m2, rt_v, driving, osmotic_mol[k], held_mol[k], v_w);
+						}
+						const double drive_mean = drive_area / area;
+						double scale = membrane::half_way(net, drive_mean, stiff);
+						// never past the receiving side's room (its share of the vessel's whole)
+						const double whole = top.column_volume;
+						for (int k = 0; k < 2; ++k) {
+							const double room = side[k]->share * whole - liquid_m3[k], in = k == 1 ? net : -net;
+							if (whole > 0.0) {
+								scale = membrane::room_cap(scale, in, room);
+							}
+						}
+						for (const Flow &f : flows) {
+							const CellState &c = state(f.from, f.from_at);
+							const int64_t q = membrane::water_quanta(c, water, f.m3 * scale, v_w);
+							if (q > 0) {
+								std::vector<SpeciesAmount> amounts{ SpeciesAmount{ water, Amount{ q } } };
+								// (Stage 882) what crosses is carried with it at 1 - its reflection
+								const int to = 1 - f.from;
+								const double v_from = volume(f.from, f.from_at), v_to = volume(to, f.to_at), carried_m3 = static_cast<double>(q) * MOL_PER_QUANTUM * v_w;
+								membrane::drag(table, divider, c, state(to, f.to_at), v_from, v_to, carried_m3, amounts);
+								across(f.from, f.from_at, f.to_at, amounts);
+							}
+						}
+					}
+				}
+			}
+		}
 		// what lies beside each other across the overlap of their heights, at the half-widths' distance
 		std::vector<EdgeId> faced; // (Stage 112: the side edges whose two layers face each other with liquid)
 		const Levels la = levels_of(world_, sd.top, l.cells, kelvin_of, [this](CellId c, double t) { return column_m3(c, t); }, l.share), lb = levels_of(world_, sd.top, r.cells, kelvin_of, [this](CellId c, double t) { return column_m3(c, t); }, r.share);
@@ -4543,6 +4766,12 @@ void Simulation::sideways() {
 							flux, scaled, d_of, to_right, to_left, age, divider.thickness * divider.formation,
 							[this, e](size_t s, double quanta) { return carry_over(carry_key(Process::Column, e.index, static_cast<int32_t>(s)), quanta); }, &drift);
 				}
+				if (osmotic && !divider.solutes.empty() && !world_.ideal(Ideal::Diffusion, sd.top)) {
+					// (Stage 882) a solute of the membrane's own list crosses at its own permeability, J = P_s dc over the
+					// faces' overlap, at most half the way to one concentration a step, not by its D over the slab
+					membrane::own_solutes(divider, state(0, i), state(1, j), vi, vj, hi - lo, chord, dt, to_right, to_left);
+				}
+				membrane::hold(table, divider, to_right, to_left); // (Stage 785) a membrane holds back what is heavier than its cut-off
 				across(0, i, j, to_right);
 				across(1, j, i, to_left);
 				faced.push_back(e);
@@ -4578,6 +4807,170 @@ void Simulation::sideways() {
 		if (size != top.volume && size > 0.0) {
 			const Refusal refused = world_.resize_column_top(sd.top, size);
 			CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+		}
+	}
+}
+
+// (Stage 900, GAME_SPEC §6 "A membrane between two vessels") A vessel whose mouth is a membrane set in another's liquid:
+// the inner's lowest wet cell and the outer's at the mouth's height face each other across it (the outer dry there:
+// nothing). Water crosses by Kedem and Katchalsky's drive as between a split vessel's sides, its dp the inner's head over
+// its own floor (the membrane) less the outer's over the mouth's height, each to its own surface in its own top's field,
+// with each top's own pressure over the room's where it is sealed; its stiffness each column's by its own area at its
+// surface; at most half the way to one potential, never past either's room. What is dissolved crosses the membrane's
+// slab, its own listed solutes at their own permeability, the heavy held (membrane.cpp's pieces, as sideways has them).
+// Both columns weighed in the outer's frame (the inner's floor the mouth's height over the outer's).
+void Simulation::across_mouths() {
+	find_columns();
+	const SpeciesTable &table = world_.species();
+	const SpeciesId water = table.find("water");
+	if (water.index < 0 || mouths_.empty()) {
+		return;
+	}
+	const double dt = step_seconds_;
+	const size_t species_n = static_cast<size_t>(table.species_count());
+	std::vector<double> flux(species_n), d_of(species_n), drift(species_n);
+	std::vector<char> scaled(species_n);
+	const bool weighs = world_.thermal() && world_.gravity_cell().index >= 0;
+	const std::vector<Mouths> mouths = mouths_; // (what crosses changes no topology)
+	for (const Mouths &mo : mouths) {
+		if (held_off(Process::Column, mo)) {
+			continue; // (K0)
+		}
+		const Column &in = columns_[mo.inner], &out = columns_[mo.outer];
+		const Column *col[2] = { &in, &out };
+		const CellMeta::Mouth mouth = world_.meta(in.top).mouth;
+		const CellMeta::Divider &divider = mouth.membrane;
+		const size_t no = out.cells.size();
+		const std::vector<Wet> wet[2] = { wet_spans(in), wet_spans(out) };
+		// the pair facing at the mouth: the inner's lowest wet cell, the outer's whose span holds the mouth's height
+		const Wet *face[2] = { nullptr, nullptr };
+		double surface[2] = { 0.0, 0.0 }, liquid_m3[2] = { 0.0, 0.0 };
+		for (int k = 0; k < 2; ++k) {
+			for (const Wet &w : wet[k]) {
+				surface[k] = std::max(surface[k], w.top);
+				liquid_m3[k] += column_m3(w.cell, column_kelvin(w.cell));
+				if (k == 0 ? (face[0] == nullptr || w.bottom < face[0]->bottom) : (w.bottom <= mouth.height && mouth.height < w.top)) {
+					face[k] = &w;
+				}
+			}
+		}
+		EdgeId e{};
+		if (face[0] != nullptr && face[1] != nullptr) {
+			const auto i = static_cast<size_t>(std::find(in.cells.begin(), in.cells.end(), face[0]->cell) - in.cells.begin());
+			const auto j = static_cast<size_t>(std::find(out.cells.begin(), out.cells.end(), face[1]->cell) - out.cells.begin());
+			e = i < in.cells.size() && j < no ? EdgeId{ mo.edge[i * no + j] } : EdgeId{};
+		}
+		bool faced = false;
+		if (e.index >= 0) {
+			const CellId cell[2] = { face[0]->cell, face[1]->cell };
+			const double kelvin[2] = { column_kelvin(cell[0]), column_kelvin(cell[1]) };
+			const auto volume = [&](int k) { return column_m3(cell[k], kelvin[k]); };
+			const auto state = [&](int k) -> const CellState & { return world_.snapshot_cell(cell[k]); };
+			membrane::Sums sums(species_n);
+			double ln_a[2] = { 0.0, 0.0 };
+			if (membrane::gather(table, divider, state(0), water, volume(0), 0, sums, ln_a[0]) && membrane::gather(table, divider, state(1), water, volume(1), 1, sums, ln_a[1]) &&
+					sums.held_mol[0] > 0.0 && sums.held_mol[1] > 0.0) {
+				faced = true;
+				double before[2] = { 0.0, 0.0 }, warmth[2] = { 0.0, 0.0 }, weighed_surface[2] = { -1.0, -1.0 };
+				std::vector<uint64_t> revisions[2];
+				if (weighs) {
+					for (int k = 0; k < 2; ++k) {
+						before[k] = column_potential(*col[k], weighed_surface[k]);
+						if (k == 0 && mouth.height != 0.0) {
+							before[k] += raised_potential(in, mouth.height);
+						}
+						warmth[k] = column_warmth(*col[k]);
+						for (const CellId c : col[k]->cells) {
+							revisions[k].push_back(world_.matter_revision(c));
+						}
+					}
+				}
+				const bool osmotic = !world_.ideal(Ideal::Osmosis, in.top);
+				const double kelvin_mean = 0.5 * (kelvin[0] + kelvin[1]);
+				const double v_w = molar_volume_at(table, table.species(water), kelvin_mean);
+				const double rt_v = GAS_CONSTANT * kelvin_mean / v_w;
+				const double driving = osmotic ? membrane::driving(table, divider, sums) : 0.0; // (the knob M13 off: by dp alone)
+				// each column's head over `from` to its own surface, in its own top's field, and its top's pressure over
+				// the room's where it is sealed
+				const auto head = [&](int k, double from) {
+					const CellMeta &m = world_.meta(col[k]->top);
+					double p = 0.0, deeper = 0.0;
+					for (const Wet &w : wet[k]) {
+						const double hi = std::min(w.top, surface[k]), lo = std::max(w.bottom, from), dh = std::max(hi - lo, 0.0);
+						if (dh > 0.0) {
+							const double rho = column_density(w.cell, column_kelvin(w.cell));
+							p += rho * dh;
+							deeper += rho * dh * (surface[k] - 0.5 * (hi + lo));
+						}
+					}
+					const double gas = m.sealed ? thermal(col[k]->top).pressure - world_.room_pressure() : 0.0;
+					return (m.field_gradient != 0.0 ? m.field * p + m.field_gradient * deeper : m.field * p) + gas;
+				};
+				const double drive = membrane_drive(head(0, 0.0) - head(1, mouth.height), ln_a[0], ln_a[1], kelvin_mean, v_w, driving); // the inner's water's over the outer's
+				const double q = membrane::flow(divider, drive, mouth.area, dt); // m^3, the inner's to the outer's
+				if (q != 0.0) {
+					double stiff = 0.0;
+					for (int k = 0; k < 2; ++k) {
+						const CellMeta &m = world_.meta(col[k]->top);
+						const double across_m2 = area_at(m, surface[k]);
+						const double rho = column_density(cell[k], kelvin[k]);
+						stiff += membrane::stiffness(m.field, rho + rho, across_m2, rt_v, driving, sums.osmotic_mol[k], sums.held_mol[k], v_w);
+					}
+					double scale = membrane::half_way(q, drive, stiff);
+					for (int k = 0; k < 2; ++k) {
+						const double whole = world_.meta(col[k]->top).column_volume;
+						if (whole > 0.0) {
+							scale = membrane::room_cap(scale, k == 1 ? q : -q, whole - liquid_m3[k]);
+						}
+					}
+					const int from = q > 0.0 ? 0 : 1, to = 1 - from;
+					const int64_t n = osmotic ? membrane::water_quanta(state(from), water, std::fabs(q) * scale, v_w) : 0;
+					if (!osmotic && volume(from) > 0.0) {
+						// (the knob M13 off: no reflection, a porous divider's limit) the solution runs across whole, by its heads
+						std::vector<SpeciesAmount> amounts = part_of(cell[from], std::min(std::fabs(q) * scale / volume(from), ACROSS_AT_MOST), PHASES_LIQUID);
+						pass(e, cell[from], amounts);
+					}
+					if (n > 0) {
+						std::vector<SpeciesAmount> amounts{ SpeciesAmount{ water, Amount{ n } } };
+						const double carried_m3 = static_cast<double>(n) * MOL_PER_QUANTUM * v_w;
+						membrane::drag(table, divider, state(from), state(to), volume(from), volume(to), carried_m3, amounts);
+						pass(e, cell[from], amounts);
+					}
+				}
+				// what is dissolved: across the membrane's slab at its D, of its gradient's age; its own listed solutes at
+				// their own permeability; the heavy held
+				std::vector<SpeciesAmount> to_out, to_in;
+				const double va = volume(0), vb = volume(1);
+				if (!world_.ideal(Ideal::Diffusion, in.top) && va > 0.0 && vb > 0.0) {
+					const double age = world_.edges()[static_cast<size_t>(e.index)].age;
+					const double dz = 0.5 * ((face[0]->top - face[0]->bottom) + (face[1]->top - face[1]->bottom));
+					activity_drift(table, state(0), kelvin[0], va, state(1), kelvin[1], vb, drift);
+					diffusion_moves(table, state(0), state(1), va, vb, dz, mouth.area, kelvin_mean, dt, flux, scaled, d_of, to_out, to_in, age, divider.thickness * divider.formation,
+							[this, e](size_t sp, double quanta) { return carry_over(carry_key(Process::Column, e.index, static_cast<int32_t>(sp)), quanta); }, &drift);
+					if (osmotic && !divider.solutes.empty()) {
+						membrane::own_solutes(divider, state(0), state(1), va, vb, 1.0, mouth.area, dt, to_out, to_in);
+					}
+				}
+				membrane::hold(table, divider, to_out, to_in);
+				pass(e, cell[0], to_out);
+				pass(e, cell[1], to_in);
+				if (weighs) {
+					weigh_column(in, before[0], warmth[0], weighed_surface[0], revisions[0], 0.0, mouth.height);
+					weigh_column(out, before[1], warmth[1], weighed_surface[1], revisions[1]);
+				}
+			}
+		}
+		// each gradient a step older where its two cells faced each other; any other none
+		for (const int32_t x : mo.edge) {
+			if (x < 0) {
+				continue;
+			}
+			const double was = world_.edges()[static_cast<size_t>(x)].age;
+			const double now = faced && x == e.index ? was + dt : 0.0;
+			if (now != was) {
+				const Refusal set = world_.set_age(EdgeId{ x }, now);
+				CHEM_ASSERT(set == Refusal::None, refusal_text(set));
+			}
 		}
 	}
 }

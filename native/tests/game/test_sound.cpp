@@ -1,5 +1,6 @@
 // The lab's sounds (GAME_SPEC §13.22, Stage 715): a bubble's ring and a collapse held to their sources at the sources'
 // conditions (docs/DATA_SOURCES.md, "The lab's sounds (Stage 715)"); the mixer's S1 (§18); a bench's sound from its view.
+#include "lab/glassware.hpp"
 #include "lab/shell.hpp"
 #include "lab/sound.hpp"
 #include "lab/flame_field.hpp"
@@ -9,6 +10,7 @@
 #include <doctest/doctest.h>
 
 #include <array>
+#include <functional>
 #include <cmath>
 #include <string>
 #include <sstream>
@@ -869,4 +871,132 @@ TEST_CASE("sound: a heap tipped out is heard as it lands: its grains rattling an
 	MESSAGE("an empty 250 mL beaker set down " << beaker << " dBFS");
 	CHECK(coarse > beaker - 3.0);
 	CHECK(fine < coarse - 15.0);
+}
+
+// (Stage 948) the left ear's sound and the right's over some frames: each's rms, and the lag (samples) by which the
+// right ear's follows the left's (their cross-correlation's peak within a head's 0.6 ms; negative: the right's first)
+struct Heard {
+	double left = 0.0, right = 0.0;
+	int lag = 0;
+};
+static Heard ears_heard(lab::Ui &ui, int frames, const std::function<void(int)> &each = {}) {
+	std::vector<float> out(2 * 800), all;
+	for (int k = 0; k < frames; ++k) {
+		if (each) {
+			each(k);
+		}
+		ui.frame(1.0 / 60.0);
+		ui.sound(out.data(), 800, RATE);
+		all.insert(all.end(), out.begin(), out.end());
+	}
+	Heard h;
+	const size_t n = all.size() / 2;
+	for (size_t i = 0; i < n; ++i) {
+		h.left += static_cast<double>(all[2 * i]) * all[2 * i];
+		h.right += static_cast<double>(all[2 * i + 1]) * all[2 * i + 1];
+	}
+	h.left = std::sqrt(h.left / static_cast<double>(n));
+	h.right = std::sqrt(h.right / static_cast<double>(n));
+	double best = -1.0e300;
+	for (int lag = -30; lag <= 30; ++lag) {
+		double c = 0.0;
+		for (size_t i = 30; i + 30 < n; ++i) {
+			c += static_cast<double>(all[2 * i]) * all[2 * static_cast<size_t>(static_cast<long>(i) + lag) + 1];
+		}
+		if (c > best) {
+			best = c;
+			h.lag = lag;
+		}
+	}
+	return h;
+}
+
+TEST_CASE("sound: at a person's pace, the cursor moved across the bench while a burner roars: heard from its right, then ahead, then from its left, never a step; a beaker poured into another at half tilt heard from two metres (Stage 948)") {
+	std::string why;
+	auto ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "from", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [3, 7], "contents": {"water": {"g": 200}}},
+		{"id": "into", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [20, 7], "contents": {"water": {"g": 10}}},
+		{"id": "beaker", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [12, 7], "contents": {"water": {"g": 150}}},
+		{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "heat", "burner": "burner", "vessel": "beaker"})", why), why);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "valve", "burner": "burner", "to": 1})", why), why);
+	const float y = 440.0f + 0.5f * static_cast<float>(lab::glass::BENCH_H_PX), x0 = 401.0f, x1 = 400.0f + static_cast<float>(lab::glass::BENCH_W_PX) - 1.0f;
+	ui->pointer(x0, y, false);
+	ears_heard(*ui, 60); // (its roar risen)
+	// four seconds from the bench's left end to its right, a frame's move at a time; each sixth of a second's lag and
+	// balance: two metres out, the bench spans some 25 degrees, heard by when it reaches each ear (up to 0.1 ms, 5
+	// samples), its levels a few tenths of a decibel apart
+	std::vector<int> lags;
+	std::vector<double> balance;
+	for (int w = 0; w < 24; ++w) {
+		const Heard h = ears_heard(*ui, 10, [&](int k) {
+			const double u = (w * 10 + k) / 239.0;
+			ui->pointer(static_cast<float>(x0 + (x1 - x0) * u), y, false);
+		});
+		REQUIRE(h.left > 0.0);
+		lags.push_back(h.lag);
+		balance.push_back(20.0 * std::log10(h.right / h.left));
+	}
+	std::ostringstream said;
+	for (size_t i = 0; i < lags.size(); ++i) {
+		said << " " << lags[i] << " (" << std::round(balance[i] * 10.0) / 10.0 << ")";
+	}
+	MESSAGE("the right ear's lag behind the left, samples (its level over the left's, dB), as the cursor crosses:" << said.str());
+	CHECK(lags.front() < -2); // (the burner on the cursor's right: the right ear first)
+	CHECK(lags.back() > 2); // (on its left)
+	for (size_t i = 1; i < lags.size(); ++i) {
+		CHECK(std::abs(lags[i] - lags[i - 1]) <= 2); // (SM1: no step)
+		CHECK(std::abs(balance[i] - balance[i - 1]) < 1.0);
+	}
+	// the burner off; the beaker poured at half tilt (its stream at about 10 mL/s), the cursor over the bench's middle
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "valve", "burner": "burner", "to": 0})", why), why);
+	ui->pointer(0.5f * (x0 + x1), y, false);
+	ears_heard(*ui, 120);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "hold", "item": "from", "over": "into"})", why), why);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "from", "rate": 0.6})", why), why);
+	const Heard pour = ears_heard(*ui, 120);
+	double ml_s = 0.0;
+	for (const lab::ItemView &i : ui->lab().view().items) {
+		ml_s = i.id == "from" ? i.pours_ml_s : ml_s;
+	}
+	MESSAGE("poured at " << ml_s << " mL/s, heard at " << 20.0 * std::log10(pour.left) << " and " << 20.0 * std::log10(pour.right) << " dBFS (left, right), the right ear " << -pour.lag << " samples first");
+	CHECK(ml_s > 5.0);
+	CHECK(pour.left > 0.0);
+	CHECK(pour.lag < 0); // (the beaker it lands in stands right of the cursor)
+}
+
+TEST_CASE("sound: two ears a head apart: a source to the left is louder and sooner in the left ear; twice as far, half the pressure; its room's reverberation dies to exact silence (Stage 948)") {
+	const auto heard = [](double x, double z) {
+		Mixer m;
+		Source s;
+		s.id = "burner";
+		s.flame_w = 950.0;
+		s.flame_air = 1.0;
+		s.roar_hz = 300.0;
+		s.at = { x, 0.1, 0.0 };
+		Ears e;
+		e.on = true;
+		e.left = { -0.075, 0.1, z };
+		e.right = { 0.075, 0.1, z };
+		m.set_ears(e);
+		m.set_scene(Scene{ { s }, {}, {} });
+		render(m, 0.5);
+		std::vector<float> out = render(m, 1.0);
+		double l = 0.0, r = 0.0;
+		for (size_t i = 0; i + 1 < out.size(); i += 2) {
+			l += static_cast<double>(out[i]) * out[i];
+			r += static_cast<double>(out[i + 1]) * out[i + 1];
+		}
+		m.set_scene(Scene{});
+		const std::vector<float> after = render(m, 6.0);
+		CHECK(check_AU1(after.data(), static_cast<int>(after.size() / 2), static_cast<int>(after.size() / 2) - RATE) == "");
+		CHECK(m.silent());
+		return std::array<double, 2>{ std::sqrt(l), std::sqrt(r) };
+	};
+	const std::array<double, 2> left = heard(-1.0, 1.0), near = heard(0.0, 1.0), far = heard(0.0, 2.0);
+	MESSAGE("a roar a metre to the left: left ear " << 20.0 * std::log10(left[0] / left[1]) << " dB over the right; ahead at 1 m and 2 m: " << 20.0 * std::log10(near[0] / far[0]) << " dB apart");
+	CHECK(left[0] > 1.2 * left[1]);
+	CHECK(near[0] == doctest::Approx(near[1]).epsilon(0.02));
+	CHECK(20.0 * std::log10(near[0] / far[0]) == doctest::Approx(6.0).epsilon(0.25)); // (1 / r, the reverberation's share aside)
 }
