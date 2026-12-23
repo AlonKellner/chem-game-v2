@@ -227,7 +227,12 @@ auto Ui::Impl::note_flows() -> void {
 			const auto seen_ml = [&](double ml) { // (too little to see come or go: none)
 				return g != nullptr && std::fabs(g->level(v.condensed_ml) - g->level(std::max(v.condensed_ml - ml, 0.0))) >= SEEN_FLOW_PX * (bench_cm_x(1.0f) - bench_cm_x(0.0f));
 			};
-			const bool liquid_gone = !(v.liquid_ml > 0.0) && f.ml > 0.0 && seen_ml(-f.ml) && !(clock - f.seen < RUNS_ON_S && f.was < 0.0 && -f.was * dt >= f.ml);
+			// (Stage 933) gone out of it, not frozen where it is: its mass went with it (half of its liquid's at the least). A
+			// liquid frozen through by a wait (cyclohexane's block, Stage 554) has gone nowhere, and drawn emptied, its block
+			// was drawn as what it held before for ARRIVE_S
+			const double liquid_g = grams(f.last, false) - grams(f.last, true);
+			const bool liquid_gone = !(v.liquid_ml > 0.0) && f.ml > 0.0 && seen_ml(-f.ml) && !(clock - f.seen < RUNS_ON_S && f.was < 0.0 && -f.was * dt >= f.ml) &&
+				-total_g >= 0.5 * liquid_g;
 			// (falls are Stage 720's, the inbox's split: a tip's solids, both the giver's and the taker's, are drawn by its
 			// fall where it draws one; it leaves the rest here)
 			// (Stage 837) or by what it shades: a precipitate a pour made is too little to raise the level and clouds all of its
