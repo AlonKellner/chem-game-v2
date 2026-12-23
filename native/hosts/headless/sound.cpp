@@ -36,6 +36,13 @@ lab::sound::Source source_of(const json &j) {
 	s.rho = j.value("rho", 998.2);
 	s.nu = j.value("nu", 1.0e-6);
 	s.pressure_pa = j.value("pressure_pa", 101325.0);
+	s.column_m = j.value("column_m", 0.0);
+	s.mouth_m = j.value("mouth_m", 0.0);
+	s.jet_ml_s = j.value("jet_ml_s", 0.0);
+	s.jet_m_s = j.value("jet_m_s", 0.0);
+	s.jet_fall_m = j.value("jet_fall_m", 0.0);
+	s.drops_per_s = j.value("drops_per_s", 0.0);
+	s.drop_radius_m = j.value("drop_radius_m", 0.0);
 	return s;
 }
 
@@ -52,6 +59,13 @@ lab::sound::Source between(const lab::sound::Source &a, const lab::sound::Source
 	s.rho = mix(a.rho, b.rho);
 	s.nu = mix(a.nu, b.nu);
 	s.pressure_pa = mix(a.pressure_pa, b.pressure_pa);
+	s.column_m = mix(a.column_m, b.column_m);
+	s.mouth_m = mix(a.mouth_m, b.mouth_m);
+	s.jet_ml_s = mix(a.jet_ml_s, b.jet_ml_s);
+	s.jet_m_s = mix(a.jet_m_s, b.jet_m_s);
+	s.jet_fall_m = mix(a.jet_fall_m, b.jet_fall_m);
+	s.drops_per_s = mix(a.drops_per_s, b.drops_per_s);
+	s.drop_radius_m = mix(a.drop_radius_m, b.drop_radius_m);
 	return s;
 }
 
