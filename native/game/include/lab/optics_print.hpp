@@ -64,6 +64,12 @@ constexpr double SHEEN_TILT = 0.5236;
 constexpr double DEW_FILM_CM = 1e-4, DEW_MIST_CM = 0.005, DEW_STOP_MIST = 0.8, DEW_STOP_BEAD = 0.15;
 // (`seed`: its piece's own, `seed_of` its id: two pieces alike and as coated are not crystal for crystal alike)
 std::vector<Stroke> deposit(const glass::Vessel &g, const std::vector<walls::Ring> &rings, const std::vector<Coat> &coats, uint64_t seed);
+// (Stage 714, GAME_SPEC §6 "Glass that cracks") a crack: a hairline running both ways from `at_cm` over its base (0: across
+// its floor, seen just over its foot), `grown` (0 to 1) of `length_cm` long, its turns fixed by `seed`: CRACK_PIECE_CM a
+// piece, each turned within CRACK_TURN (radians) of the one before it, CRACK_HALF_CM half wide; grown from nothing (SM1).
+// Design: a fracture's face seen edge on, its look the user's eye at the sign-off
+constexpr double CRACK_PIECE_CM = 0.2, CRACK_TURN = 0.6, CRACK_HALF_CM = 0.012;
+std::vector<Stroke> crack(const glass::Vessel &g, double at_cm, double grown, double length_cm, uint64_t seed);
 // a piece's seed for its crystals: its id's FNV-1a (the same on every platform and in every replay: an id is saved)
 uint64_t seed_of(std::string_view id);
 
