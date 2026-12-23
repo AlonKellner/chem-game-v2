@@ -228,6 +228,7 @@ header. The clauses stage by stage follow, a section a layer.
   Stage 513 (which sizes move; T-SEP-12, `docs/TDD_513_SIZES_SETTLE.md`): `world.hpp`'s `SizeShare`, `Edge::carried_sizes`, `World::transfer`'s and `set_drain_carried`'s `sizes`; `src/world.cpp`'s `shares_by_size`. The lab's half: `lab/fronts.hpp` and `src/fronts.cpp` (the law, pure: `Size`, `Fallen`, `held_of`, `settled`, `sizes_of`); `lab_impl.hpp`'s `Item::Falling` (its `Size`s), `Sized`, `Zones::parts`, `parts_of`, `sized`, `cut_to`, `lifts_of`, `sizes_at` (in `src/lab_pouring.cpp`); `ItemView::held_sizes`, `flocs_shade`
   Stage 509 (a solid's sizes; T-SEP-12, `docs/TDD_509_SIZE_CLASSES.md`): `grades.hpp` and `src/grades.cpp` (`Grades`, `grades_of`, `put_grades`, `grow_alike`, `grade_diameter`, `solid_area`); `world.hpp`'s `Grade`, `CellState::grades`, `World::set_grades` (and the builder's), `Ideal::Sizes`; `src/world.cpp`'s `tend_particles` and `sizes_move`; `sim.hpp`'s `SurfaceSteps::on`, `Simulation::bear`; `src/sim.cpp`'s `grown`; `check_X4`; `tests/test_grades.cpp`. The lab: the knob K7, the save's `grades`.
   Stage 452 (a column solved implicitly, `docs/TDD_452_IMPLICIT_COLUMN.md`): `src/strata.cpp`'s column exchange in `stratify` (one backward Euler step: `linear_step` and `thomas` a species each, `ions_step` and `dense_solve` the ions with each gap's no-current field; `liquid_law` the liquids' crossing linear in their amounts; read again at the step's end where it moves far; applied in the flow's order), `neutral_moves` (Stage 444's `diffusion_moves`' tail), `mean_heads` and `drift_down`'s P dv̄; `invariants.cpp`'s SD1 with it.
+  Stage 909 (a front between two layers held on their link, `docs/TDD_909_FRONT_PROFILE.md`): `front_path` (`src/strata.cpp`); `Edge::age` on column links (`World::set_age`), `SETTLED`; `stratify`'s origins (`Who`), by which ages ride with their layers; `StepTrace::ages_before`, `thickened` (`Thickened`); `invariants.hpp`: `check_FP1`.
   Stage 474 (a profile keeps its field, `docs/TDD_474_COLUMN_READ_BY_HEIGHT.md`): `world.hpp`'s `CellMeta::field_since`, `held_field`, `held_gradient`, `held_age`, `held_ticks` (`FIELD_EPOCH`, `FIELD_EPOCH_DEPTH`, `FIELD_EPOCH_SECONDS`; `World::set_field` begins an epoch; `Builder::set_held`, with the field itself, for a save); `src/strata.cpp`'s `Simulation::profile` with the held one's fading term; `invariants.hpp`'s `check_SD3` (in `check_all`).
   Stage 485 (floating and banding, `docs/TDD_485_FLOATING_AND_BANDING.md`): `invariants.hpp`'s `check_FL1` (a convergence check on a world's state, SD1's kind); `src/strata.cpp`'s layer split sends its solids where they lie.
   Stage 508 (the ultracentrifuge, `docs/TDD_508_ULTRACENTRIFUGE.md`): `src/strata.cpp`'s `column_potential` weighs each solid where it lies with what it displaces, `drift_holds` and `drifted_half` keep two halves the field orders from overturning; `Weighed::lift` in the trace, read by T2.
@@ -945,6 +946,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 822, `docs/TDD_822_FAILURE_NAMED.md`) `lab.hpp`: `Lab::failure`; `lab_impl.hpp`: `failure`, `step_began`, `stop`,
   `keep_failure`; `catalogue_names.inc` (GAME_SPEC §18's ids and names, made as the lab builds by `tools/catalogue_names.py`); `journal.hpp`:
   `Replay::run_to`; `ui_impl.hpp`: `resume_json` (`failure` with `journal` and `before`). Test: `test_failure_named.cpp`.
+- (Stage 909) a pour landing moves its liquid before the step: `set_ideals` sets every vessel's ideal limits at the step's head too.
 
 ## `native/capi/`
 
@@ -1591,7 +1593,6 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 432, `docs/TDD_432_ONE_BUILD_A_TREE.md`) `tools/slots.py`'s `tree_lock` (a run with `--build DIR` holds DIR's
   lock in `slots/trees/` once it has its slots; `SLOTS_TREES`, `tree_env`: a nested run its parent's) and `heal_deps`
   (`no_deps`: objects ninja's deps log holds with no header removed before a build, logged in `stale_deps.jsonl`).
-- (Stage 936, `docs/TDD_936_TIMES_BY_SECONDS.md`) `lab::time_compare` holds the seconds within a tenth; `tools/census.py` `expected_s(..., times)`.
 - (Stage 925, `docs/TDD_925_CARRY_MAPPED.md`) `native/CMakeLists.txt`: `carry_record`, `carry_record_over` on one thread in the coverage tree.
 - (Stage 930, `docs/TDD_930_OWED_TAKEN_OUT.md`) `data/pace.json`: no `owed` where the hold says no longer dearer.
 - (Stage 962, `docs/TDD_962_CHECKS_KEPT.md`) `native/CMakeLists.txt` `chem_add_cases`: `// ctest: checks`, `LAB_CHECK=1` in every tree.
@@ -1607,6 +1608,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1009, `docs/TDD_1009_THE_TARGET.md`) `tools/efficiency.py`, `make efficiency`: landings per usage week (docs/WORKFLOW.md, "The target").
 - (Stage 1000, `docs/TDD_1000_TIMES_IN_SCOPE.md`) `tools/records_scope.py times`: the times a branch can move; `make times-record ID=`.
 - (Stage 988, `docs/TDD_988_USER_BUILDS_WHOLE.md`) `tools/slots.py` SLOTS_USER (`user_running`): the user's own run keeps its jobs and runs alone; `tools/inbox.py` `look_ready`.
+- (Stage 936, `docs/TDD_936_TIMES_BY_SECONDS.md`) `lab::time_compare` holds the seconds within a tenth; `tools/census.py` `expected_s(..., times)`.
 - (Stage 888, `docs/TDD_888_HELD_LINES.md`) `native/tests/game/test_held_lines.cpp`: short cases for the lines only long cases ran.
 - (Stage 884, `docs/TDD_884_CARRY_ALONE_UNDER_ASAN.md`) `native/CMakeLists.txt`: `carry_record` is `RUN_SERIAL` in a sanitized tree.
 - (Stage 886, `docs/TDD_886_PARTS_TOLD_AS_PACE.md`) `tools/train.py`: `records_hint` (pace parts or moved readings).
