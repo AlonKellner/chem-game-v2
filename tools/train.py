@@ -3268,7 +3268,11 @@ def apart(own, theirs, reached_of=None):
     return reached is not None and not reached
 
 
-SECOND_APART = os.environ.get("LAND_SECOND_APART", "1")  # (Stage 765) 0: a second game lane takes the oldest, as before
+# (Stage 765) 1: a second game lane takes only branches apart from its first lane's train. (Stage 872, docs/TDD_872_SECOND_
+# LANE_NOT_APART.md) 0 now: almost every game change reaches lab_tests, so none was apart (01:15 on 12-23: 0 of 10 queued
+# beside a train of 17) and the second lane made no game train after 848 turned it on. Its train is gated beside the
+# first's; where the first's land reaches it, it is made again on the new main and gated again, from the gate's cache
+SECOND_APART = os.environ.get("LAND_SECOND_APART", "0")
 
 
 def apart_from(entries, theirs, main, changed_of=None, reached_of=None):
@@ -3696,6 +3700,8 @@ def conduct(args=None, restart=None, poll_s=None, lane_of=None, hand=None):
                         apart_known = False
                     # (Stage 848) a train of those apart, the highest priority first, up to TRAIN_MOST
                     entries = lane(entries) if SECOND_BATCH == "1" and apart_known else entries[:1]
+                elif kind_of(which) == "game" and SECOND_BATCH == "1":
+                    entries = lane(entries)  # (Stage 872) a train of the next, apart or not
                 else:
                     entries = entries[:1]
             entries = [e for e in entries if e["branch"] in claim(which, [e["branch"] for e in entries])]
