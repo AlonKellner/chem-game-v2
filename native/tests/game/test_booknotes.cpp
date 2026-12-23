@@ -623,3 +623,67 @@ TEST_CASE("booknotes: the pointer over a thing shows its card with nothing chose
 		}
 	}
 }
+
+// (Stage 779, inbox request 587, the user: "details by level") oil over water, the beaker chosen: its card tells the two
+// layers whole; the pointer carried down its card's bar, a person's pace, tells the top layer's own (the oil's), then the
+// bottom's (the water's), each its own species and no other's
+TEST_CASE("booknotes: the pointer down a card's bar tells each layer's own, top then bottom, and the card at its level off them (Stage 779)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/oil_and_water.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do":"pour","from":"oil","to":"blue","ml":30})", why), why);
+	for (int k = 0; k < 60; ++k) {
+		ui->frame(1.0 / 60.0);
+	}
+	const lab::LabView view = ui->lab().view();
+	const lab::ItemView *blue = nullptr;
+	for (const lab::ItemView &v : view.items) {
+		blue = v.id == "blue" ? &v : blue;
+	}
+	REQUIRE(blue != nullptr);
+	REQUIRE(blue->layers.size() == 2);
+	press(*ui, "item:blue");
+	away(*ui);
+	ui->frame(1.0 / 60.0);
+	const auto card_now = [&]() {
+		const lab::DrawList &d = ui->draw();
+		std::string all;
+		bool in = false;
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Text) {
+				const std::string t(&d.text[static_cast<size_t>(c.first)]);
+				in = in || t == "blue";
+				all += in ? t + " | " : std::string();
+			}
+		}
+		return all;
+	};
+	const std::string whole = card_now();
+	MESSAGE(whole);
+	CHECK(whole.find("in 2 layers") != std::string::npos);
+	std::vector<std::string> said;
+	for (int k = 0; k <= 30; ++k) { // (down the card's bar from its top to its foot, a person's pace)
+		float x = 0.0f, y = 0.0f;
+		REQUIRE(ui->locate("card-bar:blue@" + std::to_string(1.0 - k / 30.0), x, y));
+		ui->pointer(x, y, false);
+		ui->frame(1.0 / 60.0);
+		said.push_back(card_now());
+	}
+	const auto any = [&](const std::string &what) {
+		return std::any_of(said.begin(), said.end(), [&](const std::string &s) { return s.find(what) != std::string::npos; });
+	};
+	CHECK(any("layer 1 of 2, the top"));
+	CHECK(any("layer 2 of 2, the bottom"));
+	for (const std::string &s : said) {
+		if (s.find("layer 2 of 2") != std::string::npos) {
+			CHECK_MESSAGE(s.find("H2O(l)") != std::string::npos, s); // (the bottom: the water's)
+		}
+		if (s.find("layer 1 of 2") != std::string::npos) {
+			CHECK_MESSAGE(s.find("H2O(l)") == std::string::npos, s); // (the top: the oil's alone)
+		}
+	}
+	away(*ui);
+	ui->frame(1.0 / 60.0);
+	CHECK(card_now().find("in 2 layers") != std::string::npos);
+}
