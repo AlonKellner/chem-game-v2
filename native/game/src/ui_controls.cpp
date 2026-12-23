@@ -104,8 +104,9 @@ auto Ui::Impl::rect(int index) const -> Rect {
 		if (!box) {
 			return Rect{ -10000, -10000, 0, 0 };
 		}
-		const float scale = std::fmin(1.0f, std::fmin((CAB_BOX - 8.0f) / w, (CAB_BOX - 8.0f) / h));
-		return Rect{ box->cx() - w * scale / 2, box->y + box->h - 4 - h * scale, w * scale, h * scale };
+		const Rect t = tile_picture(*box); // (Stage 779: where its picture is painted)
+		const float scale = std::fmin(1.0f, std::fmin((t.w - 4.0f) / w, (t.h - 4.0f) / h));
+		return Rect{ t.cx() - w * scale / 2, t.y + t.h - 2 - h * scale, w * scale, h * scale };
 	}
 	if (v.place == "outbox") { // in its slot, below the goal (§13.5)
 		const Rect box = slot_rect(std::max(1, v.slot));

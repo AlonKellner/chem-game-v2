@@ -727,7 +727,8 @@ auto Ui::Impl::picture_key(const ItemView &s) const -> const std::string & {
 auto Ui::Impl::spell_picture_key(const ItemView &s) -> std::string {
 	picture_keys_spelled.fetch_add(1, std::memory_order_relaxed);
 	// (Stage 679: 4, a picture made where Supplies opens on the screen, not in its own space past the screen's edge)
-	json j = { { "pictures", 4 }, { "renderer", renderer_key() }, { "box", CAB_BOX }, { "kind", s.kind }, { "glassware", s.glassware }, { "ml", s.nominal_ml }, { "volume", s.volume_ml }, { "w", s.w },
+	// (Stage 779: 5, made of its tile's picture alone, where it is painted)
+	json j = { { "pictures", 5 }, { "renderer", renderer_key() }, { "box", CAB_BOX }, { "kind", s.kind }, { "glassware", s.glassware }, { "ml", s.nominal_ml }, { "volume", s.volume_ml }, { "w", s.w },
 		{ "h", s.h }, { "label", s.label }, { "wall", s.wall_mm }, { "floor", s.floor_mm }, { "condenser", s.condenser } };
 	json held = json::array();
 	for (const SubstanceView &c : s.contents) {
@@ -743,7 +744,7 @@ auto Ui::Impl::part_picture_key(int k) const -> const std::string & {
 		return kept;
 	}
 	// (Stage 246) a part's box: the same in every bench of one square's size (all the game's: Stage 134)
-	const json j = { { "pictures", 4 }, { "renderer", renderer_key() }, { "box", CAB_BOX }, { "part", part_entry(k) }, { "side", std::lround(part_side() * 100.0f) } };
+	const json j = { { "pictures", 5 }, { "renderer", renderer_key() }, { "box", CAB_BOX }, { "part", part_entry(k) }, { "side", std::lround(part_side() * 100.0f) } };
 	return kept = key_text(j.dump());
 }
 
@@ -824,11 +825,11 @@ auto Ui::Impl::capture_one(const std::string &supply, bool wait) -> void {
 	}
 	if (box) {
 		if (wait) {
-			pictures[key] = capture_box(scene, room_drawn, *box);
+			pictures[key] = capture_box(scene, room_drawn, tile_picture(*box)); // (Stage 779: where it is painted)
 			pictures_new = true;
 		} else {
 			capturing_key = key;
-			capturing = std::async(std::launch::async, [frozen = scene, room = room_drawn, at = *box]() { return capture_box(frozen, room, at); });
+			capturing = std::async(std::launch::async, [frozen = scene, room = room_drawn, at = tile_picture(*box)]() { return capture_box(frozen, room, at); });
 		}
 	}
 	capture_only.clear();

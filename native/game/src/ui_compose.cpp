@@ -2209,13 +2209,13 @@ auto Ui::Impl::compose() -> void {
 	std::vector<std::pair<int, Rect>> boxed; // (each a DRAWN kind's index, DRAWN_KINDS the tubing's; its box)
 	if (const int capturing_part = part_of_entry(capture_only); capturing_part >= 0) {
 		if (const std::optional<Rect> first = cabinet_box(0)) {
-			boxed.emplace_back(capturing_part, *first);
+			boxed.emplace_back(capturing_part, tile_picture(*first)); // (Stage 779: where its picture is painted)
 		}
 	} else if (capture_only.empty()) {
 		for (size_t j = 0; j < cabinet_parts.size(); ++j) {
 			const std::optional<Rect> box = part_box(static_cast<int>(j));
 			if (box && pictures.find(part_picture_key(cabinet_parts[j])) == pictures.end()) {
-				boxed.emplace_back(cabinet_parts[j], *box);
+				boxed.emplace_back(cabinet_parts[j], tile_picture(*box));
 			}
 		}
 	}

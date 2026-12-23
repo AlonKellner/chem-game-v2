@@ -2582,6 +2582,9 @@ struct Ui::Impl {
 
 	// where an item is drawn (not counting a drag)
 	Rect rect(int index) const;
+	// (Stage 779, the mockup) a Supplies tile's picture: inside its light tile, over its name; a supply drawn live by the pass
+	// stands in it, and its picture is captured of it and painted there, so the two are one
+	static Rect tile_picture(const Rect &b) { return Rect{ b.x + 12, b.y + 6, b.w - 24, b.h - 30 }; }
 
 	// a vessel's mouth across, in pixels as it is drawn (its glassware's inside at the mouth, or a third of it)
 	float mouth_px(int index) const;

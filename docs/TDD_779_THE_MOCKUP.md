@@ -101,3 +101,10 @@ The burner card stands where it covers nothing on the bench (its left, its right
 by `item_at`), and the right button passes through its knobs: verify's boiling_point found the card over the solution's
 stand, its step's click taken by a knob. Times: job's moves from 10 to 12 minutes (its screen 264.8 s to 344.1 s: the
 Supplies card's reaches; Dev's note that 679's kept times are stale), the divider's from 11.1 to 14.1 s on the screen.
+
+A supply drawn live by the pass, its picture's capture and the picture painted on its tile are one rect
+(`tile_picture`: inside the light tile, over its name). The picture was captured of the whole box and painted in the
+inset, so a supply's box shrank at once when its picture came (`pictures: a supply's box is its picture`, Stage 61, found
+it: 0.49 against 1.5/255). The pictures' key is 5: those made before are made again. The two picture tests now hold a
+burner's box (a supply vessel is a painted tile, no picture), Supplies opened as a hand opens it, and count the scene's
+bodies (a burner's are unnamed).

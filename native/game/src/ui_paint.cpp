@@ -469,7 +469,7 @@ auto Ui::Impl::paint_under() -> void {
 			if (v.kind == "vessel") { // (an empty one the tube alone)
 				paint_reagent(*box, contents_rgb(lab_table(), v).value_or(0u), !(v.liquid_ml > 0.0));
 			} else {
-				image(Rect{ box->x + 12, box->y + 6, box->w - 24, box->h - 30 }, pic->second);
+				image(tile_picture(*box), pic->second);
 			}
 		}
 	}
@@ -477,7 +477,7 @@ auto Ui::Impl::paint_under() -> void {
 		const auto pic = pictures.find(part_picture_key(cabinet_parts[j]));
 		if (const std::optional<Rect> box = part_box(static_cast<int>(j)); box && pic != pictures.end()) {
 			card(*box, WALL, 12.0f);
-			image(Rect{ box->x + 12, box->y + 6, box->w - 24, box->h - 30 }, pic->second);
+			image(tile_picture(*box), pic->second);
 		}
 	}
 	// ---- the optical pass goes here: what is in the vessels and the balloons
