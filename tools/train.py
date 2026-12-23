@@ -3822,7 +3822,46 @@ def game_reached(own, moved, impact_map=None):
 GAME_CARRY = os.environ.get("LAND_GAME_CARRY", "1")
 
 
-def carried_over(which, tip, main_tip, new_main, changed_of=None, lane_of=None, gated_of=None, same_of=None, reached_of=None):
+# (Stage 1062; Flow's measure of 2026-12-23, inbox q912: nine passed game trains were made again when main moved under
+# them, 194 CI minutes; in four the files both changed were append-only registries alone, data/sources.json above all, 72
+# minutes) a game train's verdict carries over a land where the files both changed are append-only registries alone
+# (REGISTRIES, and add_test lines of native/CMakeLists.txt on both sides): merged again on the new main (remade_on; a
+# conflict there is made again as before) and their own checks (REGISTRY_CHECKS: sources, the credits written byte for
+# byte, the simplifications) run here on the merged tip before it lands. Any other file both changed is gated again.
+# Main's verification after is the backstop. LAND_REGISTRY_CARRY=0: gated again, as before
+REGISTRY_CARRY = os.environ.get("LAND_REGISTRY_CARRY", "1")
+REGISTRIES = ("data/sources.json", "data/simplifications.json", "data/references.json", "data/references_todo.json",
+              "data/CREDITS.md")
+REGISTRY_CHECKS = ("data_sources", "credits_drift", "simplifications_drift")
+REGISTRY_CMAKE = "native/CMakeLists.txt"
+TEST_LINE = re.compile(r"^\s*(add_test\(|set_tests_properties\(|set_property\(TEST|#|$)")
+
+
+def cmake_lines(a, b, f):
+    """(Stage 1062) The lines F's diff from A to B changes: (added, removed)."""
+    got = L.git("diff", "-U0", a, b, "--", f, check=False).stdout or ""
+    added = [l[1:] for l in got.splitlines() if l.startswith("+") and not l.startswith("+++")]
+    removed = [l[1:] for l in got.splitlines() if l.startswith("-") and not l.startswith("---")]
+    return added, removed
+
+
+def registry_file(f, main_tip, tip, new_main, lines_of=None):
+    """(Stage 1062) Whether F is an append-only registry: one of REGISTRIES, or native/CMakeLists.txt where each side
+    (main_tip to tip, main_tip to new_main) adds test lines alone (add_test, its properties, comments, blanks)."""
+    if f in REGISTRIES:
+        return True
+    if f != REGISTRY_CMAKE:
+        return False
+    lines_of = lines_of or cmake_lines
+    for b in (tip, new_main):
+        added, removed = lines_of(main_tip, b, f)
+        if removed or not all(TEST_LINE.match(l) for l in added):
+            return False
+    return True
+
+
+def carried_over(which, tip, main_tip, new_main, changed_of=None, lane_of=None, gated_of=None, same_of=None, reached_of=None,
+                 lines_of=None):
     """(Stage 375) Whether a train's verdict, gated on TIP made on MAIN_TIP, holds on NEW_MAIN, main moved meanwhile by
     another lane's land: (holds, why). It holds where main moved by its versions alone; or, a game train (WHICH), where
     main moved by the tooling lane's files alone and none of them is the train's own. (Stage 656) A tooling train's
@@ -3872,7 +3911,17 @@ def carried_over(which, tip, main_tip, new_main, changed_of=None, lane_of=None, 
     if GAME_CARRY == "1":  # (Stage 746) the documents both add to merge apart (remade_on: its merges again, the same)
         same_of = same_of or same_file
         both = [f for f in both if not soft_file(f) and not same_of(tip, new_main, f)]
+    regs = set()
+    if REGISTRY_CARRY == "1":  # (Stage 1062) the append-only registries: merged again (remade_on), their checks run here
+        regs = {f for f in moved | own if registry_file(f, main_tip, tip, new_main, lines_of)}
+        if any(f in regs for f in both):
+            RECHECK[tip] = sorted(set(RECHECK.get(tip) or ()) | set(REGISTRY_CHECKS))
+        both = [f for f in both if f not in regs]
+        moved, own = moved - regs, own - regs
+        if not moved:
+            return True, "main moved by the append-only registries alone (merged again, their checks run here)"
     if both:
+        RECHECK.pop(tip, None)
         return False, f"main and the train both changed {', '.join(both[:5])}"
     if lane_of(main_tip, new_main) == "tools":
         return True, f"main moved by the tooling lane's {len(moved)} files alone, none the train's"
@@ -5572,6 +5621,7 @@ def self_tests():
     self_test_887()
     self_test_904()
     self_test_979()
+    self_test_1062()
     self_test_1043()
     self_test_1036()
     self_test_1038()
@@ -6846,6 +6896,31 @@ def self_test_1043():
             assert len(said) == n, "(said once a tip)"
     finally:
         globals().update(saved)
+
+
+def self_test_1062():
+    """(Stage 1062) A game train's verdict carries over registries both changed, their checks asked here; not over code."""
+    ch = lambda a, b: {("M", "T"): ["data/sources.json", "native/core/src/a.cpp", "native/CMakeLists.txt"],
+                       ("M", "N"): ["data/sources.json", "data/CREDITS.md", "native/CMakeLists.txt"]}[(a, b)]
+    tests = lambda a, b, f: (["    add_test(NAME x COMMAND y)", ""], [])
+    RECHECK.pop("T", None)
+    held, why = carried_over("game", "T", "M", "N", ch, lambda a, b: "game", same_of=lambda *x: False, lines_of=tests)
+    assert held and "registries alone" in why and set(RECHECK.pop("T")) == set(REGISTRY_CHECKS), (held, why)
+    build = lambda a, b, f: (["target_link_libraries(x y)"], [])
+    held, why = carried_over("game", "T", "M", "N", ch, lambda a, b: "game", same_of=lambda *x: False, lines_of=build)
+    assert not held and "native/CMakeLists.txt" in why and "T" not in RECHECK, (held, why)
+    ch2 = lambda a, b: {("M", "T"): ["data/sources.json", "native/core/src/a.cpp"],
+                        ("M", "N"): ["data/sources.json", "native/core/src/a.cpp"]}[(a, b)]
+    held, why = carried_over("game", "T", "M", "N", ch2, lambda a, b: "game", same_of=lambda *x: False, lines_of=tests)
+    assert not held and "a.cpp" in why, (held, why)
+    global REGISTRY_CARRY
+    saved, REGISTRY_CARRY = REGISTRY_CARRY, "0"
+    try:
+        held, _ = carried_over("game", "T", "M", "N", ch, lambda a, b: "game", same_of=lambda *x: False, lines_of=tests)
+        assert not held, "off: gated again"
+    finally:
+        REGISTRY_CARRY = saved
+        RECHECK.pop("T", None)
 
 
 def self_test_979():
