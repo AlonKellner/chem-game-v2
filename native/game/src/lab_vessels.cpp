@@ -2390,7 +2390,8 @@ auto Lab::Impl::gas_density_at_mouth(CellId cell, double kelvin) const -> double
 	}
 	const CellState &st = world().snapshot_cell(cell);
 	std::vector<double> x;
-	if (!world().gas_at(cell, st, world().meta(cell).gas_mouth, x) || !(kelvin > 0.0)) {
+	// (as the step it drives reads it: its layer's mean over that step)
+	if (!world().gas_at_over(cell, st, world().meta(cell).gas_mouth, sim->step_seconds(), x) || !(kelvin > 0.0)) {
 		return 0.0;
 	}
 	double mass = 0.0; // kg a mole

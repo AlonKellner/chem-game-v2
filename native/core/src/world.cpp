@@ -1111,6 +1111,28 @@ bool World::gas_at(CellId cell, const CellState &state, double z, std::vector<do
 	return profile_at(*table_, known(cell) ? meta_[static_cast<size_t>(cell.index)] : none, state, z, out, share);
 }
 
+// (Stage 753) its gas at z as a step of `seconds` reads it: its layer's mean over the step, solved at its rates as
+// settle_layer solves its end (GAME_SPEC §3 The step's length): what lay as the last step ended, e^-kt of it left at
+// t, (1 - e^-kt)/kt over the step; what of its gases came since (this step's reactions, before its exchange), as come
+// evenly over the step, (1 - (1 - e^-kT)/kT)/kT of it (half, unmixed). Read as it stood, a second's step read a layer
+// a second old; with what came read laid, a second's gas made as fast as it leaves read all of it at the mouth
+bool World::gas_at_over(CellId cell, const CellState &state, double z, double seconds, std::vector<double> &out) const {
+	if (!known(cell)) {
+		return gas_at(cell, state, z, out);
+	}
+	CellMeta m = meta_[static_cast<size_t>(cell.index)];
+	double f = 0.0;
+	for (const int32_t s : m.layer_species) {
+		f += s >= 0 ? static_cast<double>(state.amount[static_cast<size_t>(s)]) * MOL_PER_QUANTUM : 0.0;
+	}
+	const double since = std::max(f - m.layer_seen, 0.0), kt = m.gas_mixing > 0.0 ? m.gas_mixing * seconds : 0.0;
+	const double unmixed = kt > 1e-9 ? (1.0 - chem::exp(-kt)) / kt : 1.0 - 0.5 * kt;
+	const double came = kt > 1e-9 ? since * (1.0 - unmixed) / kt : since * (0.5 - kt / 6.0);
+	m.layered = m.layered * unmixed + came;
+	double share = 0.0;
+	return profile_at(*table_, m, state, z, out, share);
+}
+
 // (Stage 753) its layer as a step ends, over that step, solved exactly at the step's rates (its length none of the law's,
 // GAME_SPEC §3 The step's length): what it held mixes at its rate, e^-kt of it left; what of its gases came over the step
 // (a pour landing, a gas made under it), come evenly, lies but for what mixed since it came, (1 - e^-kt)/kt of it, half

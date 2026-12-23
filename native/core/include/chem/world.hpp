@@ -1254,6 +1254,9 @@ public:
 	// (Stage 753) its gas's share by species at `z` m over its gas's floor, by its layer (its whole cell's mean where it
 	// has none): `out` sized to the table's species, mole fractions of its gas (nought where none). False: no gas
 	bool gas_at(CellId cell, const CellState &state, double z, std::vector<double> &out) const;
+	// (Stage 753) the same as a step of `seconds` from now reads it: its layer's mean over the step at its rates, what of
+	// its gases came since the last step ended (`state` holds more of them than was seen) as coming evenly over it
+	bool gas_at_over(CellId cell, const CellState &state, double z, double seconds, std::vector<double> &out) const;
 	// (Stage 753) its layer settled as a step ends, over the step's `seconds`, its state then (Simulation's, once a step)
 	void settle_layer(CellId cell, const CellState &state, double seconds);
 	// (Stage 420) a column's field on its top: `surface` m/s^2 at its liquid's surface (above nought, finite), rising by

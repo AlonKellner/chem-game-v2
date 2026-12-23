@@ -2833,13 +2833,18 @@ void Simulation::exchange_gases() {
 			}
 		}
 	}
-	// (Stage 753, GAME_SPEC §6 Gas layers) a layered cell's gas read at its mouth's height, its layer as the last step left
-	// it (settle_layers): what of a heavy gas lies low is not at the mouth, what of a light one lies high is
+	// (Stage 753, GAME_SPEC §6 Gas layers) a layered cell's gas read at its mouth's height, its layer's mean over the step
+	// from where the last step left it (settle_layers) and what of its gases came since (this step's reactions): what of
+	// a heavy gas lies low is not at the mouth, what of a light one lies high is
 	std::map<int32_t, std::vector<double>> at_mouth;
 	for (const auto &[index, state] : began) {
 		const CellMeta &m = world_.meta(CellId{ index });
-		if (m.gas_height > 0.0 && m.layer_species[0] >= 0 && m.layered > 0.0) {
-			world_.gas_at(CellId{ index }, state, m.gas_mouth, at_mouth[index]);
+		double f = 0.0;
+		for (const int32_t s : m.layer_species) {
+			f += s >= 0 ? static_cast<double>(state.amount[static_cast<size_t>(s)]) * MOL_PER_QUANTUM : 0.0;
+		}
+		if (m.gas_height > 0.0 && m.layer_species[0] >= 0 && (m.layered > 0.0 || f > m.layer_seen)) {
+			world_.gas_at_over(CellId{ index }, state, m.gas_mouth, step_seconds_, at_mouth[index]);
 		}
 	}
 	for (const int32_t at : mouths) {
