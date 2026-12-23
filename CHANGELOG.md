@@ -13,6 +13,25 @@
   bromine's in potassium bromide within 9 % to 1 mol/L.
 - No liquid bromine, and no experiment with them, yet.
 
+## Unreleased (2026-12-22, Stage 764; everything a vessel gains or loses at once is drawn coming or going)
+
+- `docs/TDD_764_EVERYTHING_ARRIVES.md` (GAME_SPEC §12, §18 SM1; the user: exceptions to smoothness "rare and deliberate,
+  never by mistake"). The drawing alone changed.
+  - **A solid tipped in rises from the vessel's floor over 0.3 s**, and one taken out sinks to it, as Stage 666's layers
+    of liquid come: a lump, a powder, a crystal, a filter's cake.
+  - **Known wrong** (inbox q547): seen at the first view's 2x, a heap's first frame still whitens the vessel's whole floor
+    (the sediment's sheet comes with its first grain; `heap_first_grain`, GAME_SPEC §20): printed by its check, not held,
+    until the renderer draws a thin sediment as thin. An emptied vessel no longer keeps a residue in its drawn volume.
+  - **A vessel emptied at once is drawn emptying** over the same time, from what it last held.
+  - **A liquid whose colour turns at once turns over the same time**: an indicator, a starch stirred in, the iodine
+    clock (triiodide 29, copper_cycle 7). A law that takes its own time (the blend) is drawn as it goes.
+
+## Unreleased (2026-12-23, Stage 908; the alarms' self-test reads no real state)
+
+- `docs/TDD_908_ALARMS_ALONE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `alarms_self_test` failed on this Mac while a real pace alarm stood, and with it every tooling train checked here.
+- A pace alarm says how many lands it does not name.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -34,6 +53,80 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.916.1 (2026-12-23, Stage 915; a branch held below is said held in the queue and its state)
+
+- `docs/TDD_915_HELD_SAID.md`. Tooling only: no behaviour of the lab and no record moves.
+- The queue's listing and the branch's state say a branch held on a stage below (`train_held`, `train_held_at`).
+
+## 0.916.0 (2026-12-23, Stage 916; the ledger lists a branch held in the queue)
+
+- `docs/TDD_916_HELD_IN_QUEUE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make errors` lists `held_in_queue`: a queued branch the conductor holds for a stage under it that is not queued itself.
+
+## 0.910.0 (2026-12-23, Stage 910; the long experiments held after a land that changes the simulation)
+
+- `docs/TDD_910_HELD_AFTER_A_LAND.md`. Tooling only: no behaviour of the lab and no record moves. No limit changes.
+- The long experiments' cost on main is held two hours after the last hold at the soonest when a land changed the simulation, not a day.
+- Where several lands may be to blame, the middle one is held next, until one is left; the alarm names that one.
+
+## 0.905.1 (2026-12-23, Stage 902; a crack drawn growing on the screen's clock)
+
+- `docs/TDD_902_CRACK_ON_THE_SCREEN.md`. A fix forward of Stage 714 (Sound's finding, Stage 894): a crack is drawn growing
+  over the screen's 0.3 s from the frame it is first shown, not the lab's (the lab runs ahead of the screen: a pour's
+  command runs its own time, so the crack was drawn whole at once); one in a lab opened or loaded so is whole. The screen
+  only: no record moves.
+
+## 0.905.0 (2026-12-23, Stage 905; a remade train's hold, files only by default)
+
+- `docs/TDD_905_PROTECT_FILES_ONLY.md`. Tooling only: no behaviour of the lab and no record moves.
+- Stage 892's hold covers only lands over the remade train's files (LAND_PROTECT_ALL=1: every land, as before).
+
+## 0.904.7 (2026-12-22, Stage 812; a set-down's blow as its momentum)
+
+- `docs/TDD_812_SET_DOWN_MOMENTUM.md` (GAME_SPEC §13.22; T-SOUND-2, R-SOUND-1). No record moves.
+- **Glass set down strikes as hard as it is heavy**: a test tube's blow a quarter of a beaker's, a full beaker's three
+  times an empty one's.
+
+## 0.904.6 (2026-12-22, Stage 747; a wait sent off with & is refused)
+
+- `docs/TDD_747_WAITS_WAKE.md`. Tooling only: no behaviour of the lab and no record moves.
+- **"In the background" is run_in_background, never `&`**: a background session's `make land`, `make ask-wait`,
+  `remote.py wait` sent off with `&` or `nohup` is refused by the PreToolUse hook (`tools/session_hooks.py`): its end
+  would wake nobody.
+
+## 0.904.5 (2026-12-22, Stage 781; slender glass's clink)
+
+- `docs/TDD_781_SLENDER_GLASS.md` (GAME_SPEC §13.22; T-SOUND-2, R-SOUND-1). No record moves.
+- **Slender glass is heard**: a test tube, a burette, a pipette or a measuring cylinder set down or knocked rings at
+  its own pitch, the vessel bent whole, where its wall alone rang too high to hear.
+
+## 0.904.4 (2026-12-22, Stage 769; a Bunsen heard)
+
+- `docs/TDD_769_BUNSEN_HEARD.md` (GAME_SPEC §13.22; T-SOUND-1, R-SOUND-1). No record moves.
+- **A burner's flame is heard**: its roar from its heat release, higher as its collar opens and its flame shortens, a
+  yellow flame's flicker thumping in it, its gas's hiss, a hollow tone struck back, and a pop as it lights, strikes back
+  or blows out.
+
+## 0.904.3 (2026-12-22, Stage 739; chemsim's manual and tarballs)
+
+- `docs/TDD_739_CHEMSIM_MANUAL.md` (T-HEAD-6, R-HEAD-1). No behaviour of the lab and no record moves; nothing published.
+- **`chemsim help --man`**: the manual page (roff), from the same table as `help`.
+- **`make chemsim-dist`** (`tools/chemsim_dist.py`): `chemsim-<version>-<os>-<arch>.tar.gz` with the binary, its manual,
+  the three shells' completions, a README and the licences (the data is built in, so its licence and credits go
+  too), unpacked and used away from the repository. **`chemsim.yml`** builds Linux x64's on a runner, asked by hand.
+
+## 0.904.2 (2026-12-22, Stage 734; chemsim's lab folders, settings and completion)
+
+- `docs/TDD_734_CHEMSIM_FOLDERS.md` (T-HEAD-5, R-HEAD-1). No behaviour of the lab and no record moves.
+- **`chemsim init [DIR] [--template empty|demo|pressure|titration]`**: a lab folder (`chemsim.json`, `benches/`,
+  `scripts/`, `saves/`, `runs/`); a run in one keeps its outputs in `runs/<date>-<time>-<script>/` (the notebook in
+  each format, the final save, `log.txt`, `run.json` with its inputs' hashes), and **`chemsim runs`** lists them.
+  **`chemsim new bench|script FILE`** starts a file from a template.
+- **`chemsim config list|get|set|unset|path|edit`**: the settings `data` and `notebook`, in their order: a flag, then
+  `CHEMSIM_<SETTING>`, then the lab folder's `chemsim.json`, then the user's (`~/.config/chemsim/config.json`, or
+  `--config FILE`); `config list` says where each came from.
+- **`chemsim completion bash|zsh|fish`** and **`chemsim data check DIR`**.
 
 ## 0.904.1 (2026-12-23, Stage 899; a tooling change's gate leaves main the tests earlier lands left)
 

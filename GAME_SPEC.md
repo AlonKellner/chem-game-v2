@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.904.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.916.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1665,7 +1665,8 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   would make with the hottest of its floor and wet wall, warned at half (warned, never refused: the user's rule). At its
   strength it **cracks** where the stress peaked: a hairline slit 0.1 mm by 2 cm (in the floor, across it), its liquid
   let out by the pour's law, `Q = C_d w (2/3) √(2g) [(H − b)^{3/2} − (H − b − ℓ)^{3/2}]` (across the floor `C_d w ℓ
-  √(2gH)`), into the floor's puddle under it (on a shelf, the tray), drawn growing over 0.3 s (SM1); it holds the rest,
+  √(2gH)`), into the floor's puddle under it (on a shelf, the tray), drawn growing over 0.3 s (SM1; Stage 902: the screen's 0.3 s
+  from the frame it is first shown, the lab running ahead of the screen; one in a lab opened or loaded so, whole); it holds the rest,
   its other uses its own. Saved (`cracked`, where, when, at what share). With W3 off its glass does not crack (a
   stopper still pops). CR1 (§18).
 - **A powder bed** (Stage 53): solids lying on a floor take its heat through their bed over half its thickness, at
@@ -5169,6 +5170,14 @@ of every ray through its area, and its colour is their average (a box filter).
       layer taken whole, is as it is at once. Liquid that freezes or melts where it is neither came nor went. A command
       that runs no step (the clock standing for a gesture, a pipette drawn up) is noted as it is seen. The lab's
       liquid is the lab's at once; only the drawing eases, each lab's of a pair (§13.20) by its own flows.
+      (Stage 764, `SM1`; the user, 2026-12-22: "never by mistake"; `docs/TDD_764_EVERYTHING_ARRIVES.md`) The same for all
+      else a vessel gains or loses at once: its solids (a heap tipped in rises from its floor, one taken out sinks to it,
+      every amount of them together: its strata, slabs, held sizes and species, its level with them); all its liquid
+      emptied at once, drawn from what it last held, going; and what its liquid is, changed at once (an indicator turned,
+      a starch stirred in, the iodine clock's turn: in one step, its colour through 3 cm by 4 % of the light at some wavelength, by its species' own absorptivities), drawn from what
+      was drawn then to what it is, its species (so its colour) a share of the way. Over the same 0.3 s. A floor, never
+      in the way of a law that takes its own time (Stage 697's blend: a change spread over steps is not at once); a fall
+      drawn (Stage 720's tip) is the fall's own.
     So a pour begins at the lip and its front goes down to the surface; it thins from the top as the hand turns
     back; it leaves the lip and its last falls on; then some drops, and the lip's liquid drawn back behind it. At
     a hundredth of the clock's speed every one of these is a motion of a fraction of a pixel a frame.
@@ -9671,6 +9680,16 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
   time by what it lands on: wood, metal, or glass, when the vessel it is set into rings too), a stopper pushed in from
   its brim, a burst hard over its whole wall; the impulse the same, the shorter the contact the brighter the clink, and a
   liquid in it lowers and shortens the ring.
+- **A burner's flame** (Stage 769, `docs/TDD_769_BUNSEN_HEARD.md`): a laminar flame's roar, a small share of its heat
+  release radiated (the more as its collar premixes it), band noise peaked by its flame's height in the build-time
+  field (a shorter, blue flame roars higher); a yellow flame's roar swung at its flicker; its gas's hiss as its flow's
+  square, heard blown out too; struck back, its roar rung in its barrel's quarter wave; a pop when it lights, strikes
+  back or blows out, and a match's strike.
+- **Slender glass** (Stage 781, `docs/TDD_781_SLENDER_GLASS.md`): a vessel bent whole as a free-free beam too, its two
+  lowest bending modes in the build-time table beside its wall's; its sound the lowest four of them all, so a test
+  tube, a burette or a pipette clinks at its beam's pitch, a beaker rings as before.
+- **A set-down's blow** (Stage 812, `docs/TDD_812_SET_DOWN_MOMENTUM.md`): its momentum, the vessel's wall and contents'
+  mass over the palette's empty 250 mL beaker's, set down as fast.
 - **Pouring** (Stage 725, `docs/TDD_725_POURING_HEARD.md`): a stream landing in a vessel's liquid takes air down by
   a plunging jet's law (its flow, its speed at the surface: the speed it left at and its fall from 1 cm over the
   receiver's brim down to its liquid, and that fall over the stream's width), none under a poured stream's inception
@@ -10296,6 +10315,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | What a vessel's clear surfaces reflect: the first one's is a ray walked as a mirror's (Stage 109: it shows what is held in front, the room's faces, the wall), the rest the room in front, one radiance, not traced (a metal's is traced, Stage 78); only a first reflection or a mirror shows another thing; a ray meets each layer once and at most one complex in it, nothing of its own layer: vessels side by side do not see each other, a mirror shows only the layers in front of it (Stage 114, the user's rules); a body of a complex is traced inside it, but what its own surfaces turn away, its haze and its heap send toward the eye through all of the outer one's liquid and surfaces, the half behind it too (Stage 83: each body's light is gathered as one, the outer first); a complex holds four bodies at most; a pixel's rays are its corners' and its middle's at four wavelengths, a ray between them the cubic through them, and what that leaves out comes by the mean of a few traced rays a frame; a ray is followed through sixteen surfaces and four turnings back in one body, then goes straight on | A glass rim's inner glints show the room's mean, not a reflected image; a tube in a coloured bath shows its own glints a little darker than they are (the bath's back wall and liquid between); a pixel on a rim, a liquid's surface or a fold is grainy for some frames after what it looks through moves, and right once it rests (`O4`); light held in the glass of a rim is not followed to its end (1 to 2% of the pixels read by rays differ visibly from rays followed without limit) |
 | The picture is drawn with limits on a ray where its frame cannot afford none (Stage 465, the user's choice; Stage 484; §12.3). It starts with five: no reflection inside a vessel past its first clear surface's is followed (its share crosses its vessel as the ray did and shows the wall's light at the pixel); a ray is traced at one wavelength, 550 nm, and every colour lands where it does (a prism's and a grating's rays at four); a ray turned back inside a body, or one that has met four of its surfaces, goes straight on; a pixel whose rays all go one way shows its beam's estimate, with no chance rays to correct it. While frames keep the display's refresh they are lifted to the picture with none, as far as the frame affords; frames missed bring them back. The truth, the CPU's frames and `make run FULL=1` are the picture with none | With the five, under 1 % of a picture's pixels differ visibly from the picture with no limit (the most, of thirteen scenes: 0.7 %, tubes in a bath carried): faint second reflections in glass are a share of the wall's light, a rim's colour fringes are gone, the light held in a rim ends sooner. A bench whose frame has room shows the picture with none half a second after its frames keep the refresh; a view whose frame is missed (vessels seen close and changing) keeps the five |
 | On the GPU, pixels whose work a frame cannot hold wait their turn as they are (Stage 382, 464, 495, 511; §12.3): one with no kept rays and one whose rays moved are traced again in turns, a view just come to rest shows the picture carried until each pixel's turn, 32 frames at most, and one whose content alone changed (a liquid's colour, a bath's temperature at each step) is coloured again on its tile's turn, the stride set by the rays' budget, eight frames at most | A changing vessel seen close shows its content up to seven frames (a twentieth of a second) behind, tile by tile (2 by 32 pixels); at the fitted view, and whenever the changed pixels fit the budget, none waits |
+| A vessel's sediment is drawn as a sheet over its whole floor from its first grain (Stage 30's level surface): what lies on the floor is a layer, its thickness the only thing that grows (Stage 764 eases a solid tipped in by its volume, the sheet comes in its first frame) | A first grain of a precipitate, or the start of a heap tipped in, whitens the whole floor of the vessel in one frame; seen at the first view's 2x, 22 of the 23 samples about a 250 mL beaker that move when 20 g of soda is tipped in move in that frame (Stage 764's check holds at most 0.6 of them); known wrong (Stage 764, inbox q547) until the renderer draws a thin sediment as thin |
 | On the screen, what a vessel holds is drawn as it was last drawn until it has moved visibly (Stage 496; §12.3): its colours until the cube root of the light through its width would move by a 200th, its liquid's surface until some part of it has moved a 16th of a pixel. What an instrument reads is what is there | A colour at most 0.2 of L* from what it is (some 0.4 on the eye metric, where 8 is visible), a liquid's surface at most a 16th of a pixel: at a rim, where a ray lands far away for a hair's move of a level, some one pixel in 2,000 visibly otherwise, as near the truth as without |
 | A solution's index is its liquids' by volume (water's; from Stage 78 a metal's own, complex); the solutes' share (about 0.01 for 1 mol/L of copper sulfate) is not modelled; a heap of solid, the balloon and anything up and down (a liquid's surface, a vessel's floor) bend nothing | A strong solution bends as water does; a pool in a balloon is seen straight |
 | The room is a cube with black cells along its edges (twice the screen's width, sixteen cells across a face), what glass reflects is its faces' mean as one radiance (a metal's reflection is traced to them, ruled: Stage 78), the ruling of its faces is not drawn off the screen, and the wall is 20 cm behind the vessels: all design, not measured | Rims are darker than the wall, as on a lit bench; how much is the room's own |

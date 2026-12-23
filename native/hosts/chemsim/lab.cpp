@@ -198,6 +198,7 @@ int run(const Args &a) {
 	std::signal(SIGINT, on_interrupt);
 	int status = DONE;
 	int done = 0;
+	std::string log;
 	for (const json &command : session.at("script")) {
 		if (interrupted != 0) {
 			status = INTERRUPTED;
@@ -210,12 +211,16 @@ int run(const Args &a) {
 		}
 		const std::string spelled = plain.dump();
 		if (cg_lab_command(lab, spelled.c_str()) != CG_OK) {
+			log += "  refused: " + spelled + ": " + cg_last_error() + "\n";
 			std::fprintf(stderr, "%s: command %d refused: %s: %s\n", NAME, done, spelled.c_str(), cg_last_error());
 			status = REFUSED;
 			break;
 		}
+		char line[64];
+		std::snprintf(line, sizeof line, "  %3d  %9.1f s  ", done, clock(lab));
+		log += line + spelled + "\n"; // (Stage 734: a run folder's log.txt)
 		if (verbose) {
-			std::fprintf(stderr, "  %3d  %9.1f s  %s\n", done, clock(lab), spelled.c_str());
+			std::fprintf(stderr, "%s%s\n", line, spelled.c_str());
 		}
 		++done;
 	}
@@ -250,13 +255,24 @@ int run(const Args &a) {
 			return fail(USAGE, "cannot write the save \"" + a.value("--save") + "\"");
 		}
 	}
-	// --out DIR: every notebook format, the final save and the run's own record
-	if (a.values.count("--out") != 0) {
-		const fs::path dir = a.value("--out");
+	// --out DIR: every notebook format, the final save and the run's own record; (Stage 734) in a lab folder, without
+	// --out, the run's own folder there (runs/<date>-<time>-<script>), with its log and its inputs' hashes
+	const fs::path out_dir = a.values.count("--out") != 0 ? fs::path(a.value("--out")) : run_folder(session_path);
+	if (!out_dir.empty()) {
+		std::string bench_text;
+		result["inputs"] = { { "script", fnv1a(text) }, { "bench", read_file(bench_path, bench_text) ? json(fnv1a(bench_text)) : json() },
+			{ "data", a.values.count("--data") != 0 ? json(a.value("--data")) : json("built in") } };
+	}
+	if (!out_dir.empty()) {
+		const fs::path dir = out_dir;
 		std::error_code made;
 		fs::create_directories(dir, made);
 		const char *saved = cg_lab_save(lab);
 		bool written = saved != nullptr && write_file(dir / "final.save.json", saved) && write_file(dir / "run.json", result.dump(1, '\t') + "\n");
+		char summary[160];
+		std::snprintf(summary, sizeof summary, "%d of %zu commands, %.1f s of the lab's time, exit %d, %s\n", done, session.at("script").size(), clock(lab), status,
+				held ? "every conservation law held" : "a conservation law MOVED");
+		written = written && write_file(dir / "log.txt", log + summary);
 		for (const auto &[file, f] : { std::pair<const char *, const char *>{ "notebook.json", "json" }, { "notebook.csv", "csv" }, { "notebook-wide.csv", "wide" } }) {
 			const char *notebook = cg_lab_notebook(lab, f);
 			written = written && notebook != nullptr && write_file(dir / file, notebook);
@@ -281,6 +297,9 @@ int run(const Args &a) {
 	if (!quiet) {
 		std::fprintf(stderr, "%s: %d of %zu commands, %.1f s of the lab's time, %s\n", NAME, done, session.at("script").size(), result["seconds"].get<double>(),
 				held ? "every conservation law held" : "a conservation law MOVED");
+		if (a.values.count("--out") == 0 && !out_dir.empty()) {
+			std::fprintf(stderr, "%s: the run kept in %s\n", NAME, out_dir.string().c_str());
+		}
 	}
 	return status;
 }
