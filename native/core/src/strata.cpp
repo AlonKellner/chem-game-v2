@@ -1226,7 +1226,8 @@ void Simulation::grow_columns() {
 		}
 		// (Stage 838) a vessel's liquid and its solids stand in its layers, never in its top (its gas alone): one with
 		// none has its first ones made as anything comes into it
-		if (n == 1 && col.share >= 1.0 && (holds(table, world_.snapshot_cell(col.top), Phase::Liquid) || holds(table, world_.snapshot_cell(col.top), Phase::Solid))) {
+		if (n == 1 && col.share >= 1.0 && (world_.meta(col.top).column_area > 0.0 || holds(table, world_.snapshot_cell(col.top), Phase::Liquid) ||
+				holds(table, world_.snapshot_cell(col.top), Phase::Solid))) { // (a vessel's from its first step, before anything comes in)
 			grow.push_back(col.cells[0]);
 			continue;
 		}
