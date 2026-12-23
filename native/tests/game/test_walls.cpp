@@ -108,7 +108,8 @@ TEST_CASE("walls: a beaker's wall is its floor and rings of about 1 cm to its br
 	const std::vector<lab::walls::Ring> rings = lab::walls::rings_of(*beaker);
 	REQUIRE(rings.size() >= 5);
 	CHECK(rings.front().floor);
-	CHECK(rings.front().to == doctest::Approx(beaker->floor));
+	CHECK(rings.front().to == doctest::Approx(lab::walls::foot(*beaker))); // (Stage 924: its floor's top, its corner's round in it)
+	CHECK(rings.front().to > beaker->floor);
 	CHECK(rings.back().to == doctest::Approx(beaker->height));
 	double glass = 0.0;
 	for (size_t k = 1; k < rings.size(); ++k) {
