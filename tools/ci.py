@@ -980,7 +980,7 @@ def self_test():
     import io
     import tempfile
     with tempfile.TemporaryDirectory() as d:
-        api = {"compare": {"commits": [{"commit": {"message": "Merge Stage 7: a"}}, {"commit": {"message": "Merge Stage 8: b"}}]},
+        api = {"commits?sha=main": [], "compare": {"commits": [{"commit": {"message": "Merge Stage 7: a"}}, {"commit": {"message": "Merge Stage 8: b"}}]},
                "land/stage-7": {"workflow_runs": [{"id": 70}]}, "land/stage-8": {"workflow_runs": []},
                "branch=land/train&": {"workflow_runs": [{"id": 90, "created_at": "2026-12-08T10:00:00Z"},
                                                         {"id": 91, "created_at": "2026-12-08T08:00:00Z"}]},
@@ -1005,7 +1005,7 @@ def self_test():
         assert joined == [[os.path.join(d, str(n), "gate_cache.json") for n in (70, "times-77", 90, 95)]], joined
         assert timed == [[os.path.join(d, "times-77", "gate_cache.json")]], timed
     with tempfile.TemporaryDirectory() as d:  # (Stage 298) a pre-land: no stages of its own, the newest trains' states
-        api = {"compare": {"commits": [{"commit": {"message": "Stage 9: main merged"}}]},
+        api = {"commits?sha=main": [], "compare": {"commits": [{"commit": {"message": "Stage 9: main merged"}}]},
                "branch=land/train&": {"workflow_runs": [{"id": 92}]}, "branch=land/train2&": {}, "branch=land/train-tools": {}, "branch=land/train-2": {}}
         joined = []
         with contextlib.redirect_stdout(io.StringIO()):
@@ -1013,7 +1013,7 @@ def self_test():
                                joined.append, timed=lambda files: None, own_ref="")
         assert got == ([], [("train", 92)]) and joined == [[os.path.join(d, "92", "gate_cache.json")]], (got, joined)
     with tempfile.TemporaryDirectory() as d:  # (Stage 394) a cancelled train's kept state, the newest, taken too
-        api = {"compare": {"commits": [{"commit": {"message": "Stage 9: main merged"}}]},
+        api = {"commits?sha=main": [], "compare": {"commits": [{"commit": {"message": "Stage 9: main merged"}}]},
                "branch=land/train&status=cancelled": {"workflow_runs": [{"id": 93, "created_at": "2026-12-08T12:00:00Z"}]},
                "branch=land/train&": {"workflow_runs": [{"id": 92, "created_at": "2026-12-08T10:00:00Z"}]},
                "branch=land/train2&": {}, "branch=land/train-tools": {}, "branch=land/train-2": {}}
@@ -1025,7 +1025,7 @@ def self_test():
     with tempfile.TemporaryDirectory() as d:  # (Stage 467) main's full gate, nothing gated on what landed: the newest
         # six trains' states (a carried train's among them, its tip not main's), its ref's own
         trains = [{"id": 170 + k, "created_at": f"2026-12-14T1{k}:00:00Z"} for k in reversed(range(8))]  # (newest first)
-        api = {"compare": {"commits": []}, "branch=land/train&status=success": {"workflow_runs": trains},
+        api = {"commits?sha=main": [], "compare": {"commits": []}, "branch=land/train&status=success": {"workflow_runs": trains},
                "branch=land/train&status=cancelled": {}, "branch=land/train2&": {}, "branch=land/train-tools": {}, "branch=land/train-2": {}}
         with contextlib.redirect_stdout(io.StringIO()):
             got = train_states("m", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
@@ -1034,7 +1034,7 @@ def self_test():
         assert got == ([], [("train", 170 + k) for k in (7, 6, 5, 4, 3, 2)]), got
         assert recent_trains("refs/heads/land/train") == RECENT_TRAINS == 2 and recent_trains("refs/heads/main") == 6
     with tempfile.TemporaryDirectory() as d:  # (Stage 630) its own ref's run before, failed or cancelled, taken too
-        api = {"compare": {"commits": [{"commit": {"message": "Merge Stage 9: a"}}]},
+        api = {"commits?sha=main": [], "compare": {"commits": [{"commit": {"message": "Merge Stage 9: a"}}]},
                "branch=land/stage-9&": {"workflow_runs": []},
                "branch=land/train2&status=completed": {"workflow_runs": [{"id": 300}, {"id": 296, "conclusion": "failure"}]},
                "branch=land/train&": {"workflow_runs": [{"id": 92, "created_at": "2026-12-08T10:00:00Z"}]},
@@ -1049,6 +1049,23 @@ def self_test():
             got = train_states("p", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
                                joined.append, timed=lambda files: None, own_ref="refs/heads/stage-9", here="300")
         assert got == ([9], [("train", 92)]), got                                    # not a train's ref: none
+    with tempfile.TemporaryDirectory() as d:  # (Stage 846) the stages newest on main: their own gates' passes joined, one aboard once
+        msg = lambda *m: [{"commit": {"message": x}} for x in m]
+        api = {"commits?sha=main": msg("Merge Stage 20: a", "Stage 20: a commit", "Merge Stage 7: aboard too", "Merge Stage 21: b", "Merge Stage 22: c",
+                                       "Merge Stage 23: d", "Merge Stage 24: too old"), "compare": {"commits": msg("Merge Stage 7: a")},
+               "branch=land/stage-7&": {}, "branch=stage-7&": {"workflow_runs": [{"id": 77, "conclusion": "success"}]},
+               **{f"branch=stage-{n}&": {"workflow_runs": [{"id": 77, "conclusion": "success"}] if n == 20 else []} for n in (20, 21, 22, 23)},
+               "branch=land/train&": {}, "branch=land/train2&": {}, "branch=land/train-tools": {}, "branch=land/train-2": {}}
+        asked, joined = [], []
+
+        def look(path):
+            asked.append(path)
+            return next(v for k, v in api.items() if k in path)
+        with contextlib.redirect_stdout(io.StringIO()):
+            got = train_states("p", "release", d, look, lambda run, name, out: (os.makedirs(out, exist_ok=True), open(os.path.join(out, "gate_cache.json"), "w").write("{}")),
+                               joined.append, timed=lambda files: None, own_ref="")
+        assert got == ([7], []) and len(joined[0]) == 2, (got, joined)
+        assert [p.split("branch=stage-")[1].split("&")[0] for p in asked if "branch=stage-" in p] == ["7", "20", "21", "22", "23"], asked
     with tempfile.TemporaryDirectory() as d:  # (Stage 305) a branch's newest state from its runs' artifacts
         api = {"branch=land/stage-9&": {"workflow_runs": [{"id": 50}, {"id": 41}, {"id": 40}]},
                "branch=stage-9&": {"workflow_runs": [{"id": 30}]},
@@ -1411,6 +1428,7 @@ def train_stages(messages):
     return out
 
 
+LANDED_MOST = 4  # (Stage 846) the newest stages on main whose own gates' passes a land's gate starts from
 RECENT_TRAINS = 2  # (Stage 298) the newest passed trains whose states a land's gate starts from
 # (Stage 467) main's full gate where no run passed on what landed (a train's verdict carried over a tooling land): the
 # newest six, as it waits in its queue behind main's run before it (2 hours, 2026-12-14) while other trains run
@@ -1468,8 +1486,16 @@ def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=R
             files.append(path)
     # (Stage 346) each stage's own newest commit gate (stage.yml on stage-N): its entries' times alone (a commit pass
     # is not a full gate's), so a new entry is planned by what it took there, not its binary's median
+    # (Stage 846, docs/TDD_846_LANDED_PASSES.md) and the newest stages on main's: one landed alone is on no train, and
+    # what its gate passed on main as it is now was run again by every train after it, until main's own gate ended
+    try:
+        on_main = train_stages([c.get("commit", {}).get("message", "") for c in lookup(f"repos/{r}/commits?sha=main&per_page=60")])
+    except Offline as e:
+        on_main = []
+        print(f"ci: train-states: main's newest stages not read ({e})", flush=True)
+    landed = [n for n in on_main if n not in stages][:LANDED_MOST]
     times = []
-    for n in stages:
+    for n in stages + landed:
         try:
             runs = lookup(f"repos/{r}/actions/workflows/stage.yml/runs?branch=stage-{n}&status=completed&per_page=3")
         except Offline as e:
@@ -1485,6 +1511,8 @@ def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=R
                 continue
             if os.path.exists(os.path.join(d, "gate_cache.json")):
                 times.append(os.path.join(d, "gate_cache.json"))
+                if n in landed:
+                    print(f"ci: train-states: Stage {n}, on main: its own gate's passes too (run {w['id']})", flush=True)
                 break
     if times:
         timed(times)
