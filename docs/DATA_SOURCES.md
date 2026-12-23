@@ -932,6 +932,28 @@ emittance; heat crosses half its glass's thickness to either side, in series wit
 wall species has no conductivity or no emittance (the foam cup's polystyrene, until its own are sourced) keeps the
 bench's `loss`, shared by its rings' outsides.
 
+## Glass that cracks (Stage 714)
+
+A wall's thermal stress is its material's stiffness `E α / (1 − ν)` times a surface's departure from what the glass
+about it holds it at (`lab/shock.hpp`, GAME_SPEC §6 "Glass that cracks"); it cracks at its strength. The strength is
+the maker's rated step read at the maker's own conditions: a quench into water, the glass's surface taken at once to
+the contact temperature of the two, the step's share `e_w / (e_m + e_w)` of their effusivities `e = √(k ρ c)` (water's
+at 20 °C, the solvent's table). Held at those conditions by `measured: DURAN's glass cracks at the 100 K step its
+maker rates it to, quenched in water at 20 C (Stage 714)`.
+
+| What | Value | Source | Held by |
+|---|---|---|---|
+| Borosilicate 3.3's stiffness | E 63 GPa, ν 0.20, α 3.3 × 10⁻⁶/K (`data/walls.json`, `shock`) | SCHOTT, DURAN technical details (read 2026-12-22): E 63 × 10³ N/mm², Poisson number 0.20, α(20 °C; 300 °C) per DIN ISO 7991. Confidence: a datasheet's | the DURAN test |
+| Borosilicate 3.3's rated step | 100 K, in water at 20 °C: a strength of 13.5 MPa | DWK Life Sciences, DURAN technical information (2015, version 5.2.2): "a feature of DURAN® is its high thermal shock resistance up to ΔT = 100 K ... influenced by wall thickness and product geometry"; read as ISO 718's quench into water (its bath 0 to 27 °C). Confidence: a maker's rating, its conditions unstated | the DURAN test |
+| Porcelain's stiffness | E 104 GPa, α 4.9 × 10⁻⁶/K (25 to 1000 °C) | CoorsTek, Ceramic material properties (2008), the porcelain column; its modulus of rupture, 130 MPa, over the strength its step gives (62 MPa) | the materials test |
+| Porcelain's ν and rated step | 0.22; 300 K in water | **Estimated (stand-in)**: the sheet gives porcelain neither; its neighbours', the aluminas' 0.22 and mullite's water-quench step (NOTE 3) | the materials test |
+| Soda-lime glass | E 72 GPa, α 9.1 × 10⁻⁶/K, 2.5 g/cm³, 1.0 W/(m K); ν, its heat capacity and its strength borosilicate's (**stand-in**): cracks at about 31 K in water | DWK's table of technical glasses (α, density); Wikipedia, Soda–lime glass (E after Seward and Vascott 2005; k 0.7 to 1.3, Janssen and Warmoeskerken 2006) | the materials test |
+| Fused silica | E 71.7 GPa, ν 0.17, α 5.5 × 10⁻⁷/K, 2.203 g/cm³, 1.3 W/(m K), 754 J/(kg K); its strength borosilicate's (**stand-in**): cracks at about 550 K in water | Wikipedia, Fused quartz, list of physical properties (uncited there). Confidence: typical handbook values | the materials test |
+| A crack's slit | 0.1 mm by 2 cm, discharge coefficient 0.61, drawn over 0.3 s; warned at half the strength | Chosen for the game (`design`); the coefficient a sharp-edged orifice's (Stage 27) | `shock: a crack's slit lets out by its head` |
+
+Every shelf item is borosilicate still (a crucible porcelain): soda-lime and fused silica are kinds a later stage may
+give a vessel.
+
 ## Glass and stoppers under pressure (Stage 28)
 
 Calibrated, not measured: no source found gives the pressure at which ordinary laboratory glass
@@ -5449,6 +5471,14 @@ collapse is inertia's; a steam bubble's is held back by its condensing); a bubbl
 vessel's departure size. Together: the kettle's song some 10 dB over its rolling boil, the rolling boil over a
 moderate fizz.
 
+**Stage 733's open surface** (calibrated, the rework after request 263): held to four recordings of open pans
+(Freesound 197797 CC0, 211491 CC BY 3.0, 181614 and 237362 CC BY 4.0; analysed only, `docs/TDD_733_BOIL_HEARD.md`):
+steam bubbles' radii scattered 1.6 times either way of their departure size; one in 1000 bursting at the surface grown 3
+to 15 times (a power law of exponent 2, no wider than a quarter of the depth), its open cavity's ring 0.25 of a gas
+bubble's swing dying within 3 periods (the pans' events 20 to 50 ms) and its film's click 1 ms, 2e-4 Pa at 1 mm; a
+steam bubble rising whole 0.012 of a gas bubble's swing; the wall's modes at 0.4 of the vessel's sum. Together: the
+rolling boil 8 dB under its song, 125 Hz–1 kHz within 4 dB, 4 kHz 13 dB under, a crest of 18 dB, as the pans.
+
 **The game's own** (design): the listener 0.5 m from the bench; 0.1 Pa (74 dB SPL) written as full scale at full
 volume (a microphone near the bench: the room's own level, 94 dB SPL full scale, put a fizz under −50 dBFS at the
 default volume); a vessel's rates move to each frame's over 0.1 s and the volume over 0.03 s (SM1).
@@ -5466,3 +5496,28 @@ are calibrated, not measured. It sets no air under 0.5 m/s: a smooth jet entrain
 stream is rougher, so it starts lower. The air goes into bubbles 0.25 to 2.5 mm in radius, drawn by a power law of
 exponent 2.5, and each rings as §"Minnaert" says. A drop landing makes a bubble of half its radius in six drops of
 ten. Pumphrey and Elmore's regular entrainment is narrower than this; it is set by ear.
+
+**The boil, held to recordings** (Stage 733): three reference recordings, Freesound's public previews, analysed and
+never shipped or committed: "Electric Kettle Boil Full Sequence" (Rudmer_Rotteveel, CC0, freesound.org 699580),
+"kettle D, semi-anechoic" (acs272, University of Salford, CC BY 4.0, 535341), "Eau-bouillante2" (rombart, CC0, 197797).
+Their level, octave bands and events a second over time (docs/TDD_733_BOIL_HEARD.md) calibrate the boil's values. A
+bubbly liquid's speed of sound is Wood's equation (Wood 1930): 1 / (ρm cm²) = α / p + (1 − α) / (ρ c²), held at its
+limits by the test "measured: a bubbly liquid's speed of sound by Wood's equation ...". A glass vessel's wall is a
+thin shell's (n, 0) modes (French 1983, Am. J. Phys. 51, 688) in borosilicate glass 3.3 (ISO 3585: E 63 GPa,
+2230 kg/m³, ν 0.20), lowered by the liquid at French's loading of 1.25 (calibrated).
+
+**Glass on the bench** (Stage 745): French's formula gives way to a solve. Every glassware size's modes are a thin
+shell's of its own outline (data/glassware.json) in the same glass, by finite elements (Love's strains) with the
+liquid's added mass ρ r / n, written to data/glass_modes.json by `chem_tool glass-modes` (computed; its ctest
+`glass_modes_drift`). Held to Rayleigh's inextensional ring (Lord Rayleigh, The Theory of Sound, 1894, §233:
+f = (1/2π)(h/R²) √(E/(12ρ(1−ν²))) n(n²−1)/√(n²+1)) for a long tube within 2 % by the test "measured: a long thin tube free
+at both ends rings at Rayleigh's inextensional ring's frequencies ...". A struck mode's Q, 300 empty and 30 full, a
+set-down's impulse (1.6e-3 Pa s at the listener) and the contacts' times (wood 0.5 ms, metal 0.2 ms, glass 0.05 ms, a
+rubber stopper 2 ms) are calibrated by ear for the user (docs/TDD_745_GLASS_ON_THE_BENCH.md).
+
+**A burner's flame** (Stage 769, calibrated): the lab's Bunsen is laminar (Re of order 400), so its sound is its
+flame's own roar, a small share of its heat release radiated, its gas's hiss and its flicker. Held by its spectrum's
+shape to the one Bunsen recording found, "Bunsen burner" (eduardvlog, CC BY-NC 4.0, freesound.org 766176; analysed
+only, never shipped or committed): 250 Hz on top, 500 Hz 5 dB, 1 kHz 11 dB, 2–8 kHz 13 to 15 dB under. Its share 5e-10
+(a 1 kW flame 52 dB SPL at 0.5 m), its peak 18 m/s over its flame's height, its pops and its hiss by ear for the user
+(docs/TDD_769_BUNSEN_HEARD.md).
