@@ -856,6 +856,7 @@ private:
 		const Column *column = nullptr;
 		size_t index = 0;
 		double h = 0.0, depth = 0.0, top_depth = 0.0;
+		double widening = 0.0; // d ln A / d depth over it, 1/m (its section's at its foot over its top's)
 	};
 	bool placed(CellId layer, Placed &out);
 	// (Stage 1041) a layer's table of a species' rest exponent at a unit field by its concentration over the layer's

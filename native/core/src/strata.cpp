@@ -826,7 +826,10 @@ bool Simulation::placed(CellId layer, Placed &out) {
 				continue;
 			}
 			const Levels at = levels_of(world_, col.top, col.cells, [this](CellId x) { return column_kelvin(x); }, [this](CellId x, double t) { return column_m3(x, t); }, col.share);
-			out = Placed{ &col, i, at.thick(i), at.top[0] - at.middle[i], at.top[0] - at.top[i] };
+			out = Placed{ &col, i, at.thick(i), at.top[0] - at.middle[i], at.top[0] - at.top[i], 0.0 };
+			const CellMeta &m = world_.meta(col.top);
+			const double over = area_at(m, at.top[i]), under = area_at(m, at.bottom[i]);
+			out.widening = out.h > 0.0 && over > 0.0 && under > 0.0 ? log(under / over) / out.h : 0.0;
 			return true;
 		}
 	}
@@ -976,14 +979,27 @@ const Simulation::Shapes *Simulation::shapes_of(CellId layer) {
 		}
 		// (dilute) this epoch's from uniform, aged from its field's last move or its mixing, whichever is later; and what the
 		// field before left, where it is held, relaxing in this one (Mason and Weaver's equation is linear)
-		const double age = ticks_seconds(world_.ticks() - std::max(top.mixed_ticks, top.field_since));
-		const sediment::Series now = sediment::series(sigma[k], d, h, age);
+		double age = ticks_seconds(world_.ticks() - std::max(top.mixed_ticks, top.field_since));
+		// (a rotor's: its field's rise with depth and its section's widening; and a field that rose from one held while its
+		// profile was young, as a rotor comes up to speed, carried on: that epoch's drift counted in this one's time)
+		const bool rotor = top.field_gradient != 0.0;
+		const double a_mid = field_at(top, at.depth);
+		const bool rose = held_on && rotor && held[k] * sigma[k] > 0.0 && std::fabs(held[k]) <= std::fabs(sigma[k]) && d * top.held_age / (h * h) < sediment::EARLY;
+		if (rose) {
+			age += top.held_age * held[k] / sigma[k];
+		}
+		const sediment::Series now = rotor && a_mid > 0.0 ? sediment::series(sigma[k], d, h, age, top.field_gradient / a_mid, at.widening) : sediment::series(sigma[k], d, h, age);
 		most_modes_ = std::max(most_modes_, now.modes);
 		std::optional<sediment::Relaxing> left;
-		if (held_on && d > 0.0) {
-			const sediment::Series was = sediment::series(held[k], d, h, top.held_age);
+		if (held_on && d > 0.0 && !rose) {
+			const double held_mid = top.held_field + top.held_gradient * at.depth;
+			const sediment::Series was = top.held_gradient != 0.0 && held_mid > 0.0 ? sediment::series(held[k], d, h, top.held_age, top.held_gradient / held_mid, at.widening)
+																					   : sediment::series(held[k], d, h, top.held_age);
 			const double t = ticks_seconds(world_.ticks() - top.held_ticks);
-			if (std::fabs(sigma[k] * h) < 0.1 && std::fabs(held[k] * h) > sediment::STEEP && !was.early && was.modes == 0 && d * t / (h * h) < sediment::IMAGE_UNTIL) {
+			if (std::fabs(sigma[k] * h) < 0.1 && std::fabs(held[k] * h) > sediment::STEEP && was.early) {
+				left = sediment::let_go(was, sigma[k], t); // (a young steep one let go: its closed form)
+				most_modes_ = std::max(most_modes_, static_cast<int>(left->b.size()));
+			} else if (std::fabs(sigma[k] * h) < 0.1 && std::fabs(held[k] * h) > sediment::STEEP && !was.early && was.modes == 0 && d * t / (h * h) < sediment::IMAGE_UNTIL) {
 				left = sediment::image(held[k], d, h, t); // (a steep rest let go: the floor's image)
 			} else {
 				left = sediment::relax([was](double z) { return was.at(z); }, held[k], sigma[k], d, h, t);

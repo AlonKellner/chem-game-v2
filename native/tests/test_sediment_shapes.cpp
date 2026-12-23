@@ -318,3 +318,50 @@ TEST_CASE("sediment shapes: a layer's eight quadrature points hold its amounts e
 	MESSAGE("Galerkin modes kept: " << t.sim->profiles().size() << " species; the most modes " << t.sim->most_modes());
 	CHECK_FALSE(t.sim->profiles().empty());
 }
+
+TEST_CASE("sediment shapes: in a sector cell whose field grows with the radius, the early half-lines carry the boundary out as e^(s w2 t), thin the plateau as (r_m / r_b)^2, stretch the spread, and hold the amount (Stage 1041)") {
+	// haemoglobin in the analytical rotor at 60,000 rpm: a sector from 59.5 to 72 mm (its section as the radius)
+	const double w2 = std::pow(60000.0 * 2.0 * PI / 60.0, 2.0), meniscus = 0.0595, foot = 0.072, h = foot - meniscus;
+	const double s = 4.22e-13, d = 6.02e-11, mid = 0.5 * (meniscus + foot), sigma = s * w2 * mid / d;
+	for (const double t : { 1200.0, 3600.0, 7200.0 }) {
+		CAPTURE(t);
+		const sediment::Series p = sediment::series(sigma, d, h, t, 1.0 / mid, std::log(foot / meniscus) / h);
+		REQUIRE(p.early);
+		const double boundary = meniscus * std::exp(s * w2 * t);
+		// its plateau, over its floor's pile
+		const double r_plateau = foot - 0.0015;
+		CHECK(p.at(foot - r_plateau) == doctest::Approx(std::pow(meniscus / boundary, 2.0)).epsilon(0.01));
+		// the boundary at half its plateau
+		double r = meniscus;
+		while (r < foot && p.at(foot - r) < 0.5 * p.at(foot - r_plateau)) {
+			r += 1e-6;
+		}
+		CHECK(r == doctest::Approx(boundary).epsilon(0.002));
+		// its amount by its section (fine where the floor's pile is)
+		double held = 0.0, room = 0.0;
+		constexpr int N = 400000;
+		for (int i = 0; i < N; ++i) {
+			const double z = (i + 0.5) * h / N, at = foot - z; // (z over the floor)
+			held += p.at(z) * at;
+			room += at;
+		}
+		CHECK(held / room == doctest::Approx(1.0).epsilon(0.01));
+	}
+}
+
+TEST_CASE("sediment shapes: a young steep profile let go at no field (haemoglobin stopped after 90 min at 60,000 rpm) is its closed form, then its cosines, within 1 % of its structure (Stage 1041)") {
+	const double h = 0.0125, d = 6.02e-11, sigma = 17100.0, age = 5400.0;
+	constexpr int NODES = 20000;
+	std::vector<double> c = solved(std::vector<double>(NODES, 1.0), sigma, d, h, age, 2000);
+	const sediment::Series held = sediment::series(sigma, d, h, age);
+	REQUIRE(held.early);
+	const double st = structure_of(c);
+	double clock = 0.0;
+	for (const double t : { 60.0, 3600.0, 30000.0, 40000.0, 86400.0, 400000.0 }) {
+		CAPTURE(t);
+		c = solved(c, 0.0, d, h, t - clock, 1000);
+		clock = t;
+		const sediment::Relaxing r = sediment::let_go(held, 0.0, t);
+		CHECK(l1_against(c, h, [&](double z) { return 1.0 + r.at(z); }) < sediment::BOUND * st);
+	}
+}

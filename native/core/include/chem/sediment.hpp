@@ -40,14 +40,20 @@ extern const std::array<double, PARTS> GAUSS_X, GAUSS_W;
 // Boltzmann's rest over its mean, sigma h e^(-sigma z) / (1 - e^(-sigma h))
 double rest(double sigma, double h, double z);
 
-// Mason and Weaver's from uniform at `age`: the rest and N - 1 = `modes` modes, or the half-lines (`early`)
+// Mason and Weaver's from uniform at `age`: the rest and N - 1 = `modes` modes, or the half-lines (`early`). In a rotor's
+// field (`stretch`, its rise with depth over its middle's, 1/m; `widening`, d ln A / d depth, 1/m) the half-lines are of the
+// field as it is: the end it leaves, its boundary carried as the field carries it (reach) and stretched (its spread's time,
+// (e^(2 g t) - 1) / 2 g, g = u stretch); its plateau thinned by the flow's divergence, e^(-(g + u widening) t); the end it
+// comes to holding what the rest lost (its share)
 struct Series {
 	double sigma = 0.0, d = 0.0, h = 0.0, age = 0.0;
 	bool early = false, uniform = true; // (uniform: age nought, no diffusion, no height)
 	int modes = 0;
+	bool rotor = false; // (the early half-lines of a field that grows with depth, or a layer that widens)
+	double reach = 0.0, spread_t = 0.0, plateau = 1.0, share = 1.0, arrive_u = 0.0;
 	double at(double z) const;
 };
-Series series(double sigma, double d, double h, double age);
+Series series(double sigma, double d, double h, double age, double stretch = 0.0, double widening = 0.0);
 
 // A departure of mean nought relaxing `t` seconds by (sigma, d) on a closed layer h: its modes' projections, or the floor's
 // image of a steep rest let go (`image`: the rest of `held_sigma` at the stop)
@@ -60,10 +66,17 @@ struct Relaxing {
 	// f'), and at each end the flux its departure held, g = f' + sigma (f - 1), let go into a closed wall: g 2 sqrt(D t) ierfc(x / 2 sqrt(D t))
 	std::function<double(double)> start;
 	double g_floor = 0.0, g_top = 0.0;
+	// (`letting`: a young series' half-lines let go at no field, `t` on: the boundary it left spread by t more, the pile it
+	// brought the floor's image of an exponential that holds what the pile held)
+	bool letting = false;
+	Series held{};
 	double at(double z) const;
 };
 // before this t D / h^2 a relaxing start is its own, moved at its ends (the cosines it needs past PROJECTED still there)
 constexpr double EARLY_RELAX = 0.001;
+// A young series (`early`) let go `t` on in a field of sigma under 0.1 / h: its closed form until its spread is a quarter of
+// the layer (its cosines resolve it from there), then those cosines, projected from it
+Relaxing let_go(const Series &held, double sigma, double t);
 // what `start` (a profile of mean 1, of height over the floor; kept, where it is young) less uniform becomes, `t` on
 Relaxing relax(std::function<double(double)> start, double start_steep, double sigma, double d, double h, double t);
 // the floor's image: a rest of `held` let go at no field, `t` on

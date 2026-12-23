@@ -203,7 +203,7 @@ double series_tail(const Series &s, int from) {
 	return sum;
 }
 
-Series series(double sigma, double d, double h, double age) {
+Series series(double sigma, double d, double h, double age, double stretch, double widening) {
 	Series s{ sigma, d, h, age, false, true, 0 };
 	if (!(h > 0.0) || !(age > 0.0) || !(d > 0.0) || !(std::fabs(sigma * h) < SPAN_MOST)) {
 		return s;
@@ -211,6 +211,24 @@ Series series(double sigma, double d, double h, double age) {
 	s.uniform = false;
 	if (d * age / (h * h) < EARLY) {
 		s.early = true;
+		if ((stretch != 0.0 || widening != 0.0) && sigma != 0.0) {
+			// (u its speed at the middle, down; the end it leaves the top where it sinks, the floor where it rises)
+			const double u = d * sigma, speed = std::fabs(u), g = u * stretch, gt = g * age, dir = u > 0.0 ? 1.0 : -1.0;
+			const double leave_u = speed * (1.0 - dir * 0.5 * stretch * h);
+			s.rotor = true;
+			s.arrive_u = speed * (1.0 + dir * 0.5 * stretch * h);
+			s.reach = std::fabs(gt) > 1e-12 ? leave_u * expm1(gt) / g : leave_u * age;
+			s.spread_t = std::fabs(gt) > 1e-12 ? expm1(2.0 * gt) / (2.0 * g) : age;
+			s.plateau = exp(-(g + u * widening) * age);
+			// the end it comes to holds what the rest lost: its area's integrals (A = e^(widening (depth - h / 2))), by the
+			// distance from the end it leaves
+			const double lam = dir * widening; // (d ln A / d distance from the end it leaves)
+			const auto area = [&](double a, double b) { // A over [a, b] of that distance
+				return std::fabs(lam) > 1e-12 ? (exp(lam * (b - 0.5 * h)) - exp(lam * (a - 0.5 * h))) / lam : b - a;
+			};
+			const double reached = std::min(s.reach, h), came = exp(lam * 0.5 * h) * s.arrive_u * age;
+			s.share = came > 0.0 ? std::max((area(0.0, h) - s.plateau * area(reached, h)) / came, 0.0) : 1.0;
+		}
 		return s;
 	}
 	// N by the bound: the terms' bounds, the tail from the last, the least N whose tail is under it
@@ -241,6 +259,11 @@ double Series::at(double z) const {
 		return 1.0;
 	}
 	z = std::clamp(z, 0.0, h);
+	if (early && rotor) {
+		const double leave = sigma > 0.0 ? h - z : z; // (from the end it leaves)
+		const double p = plateau * half_line(leave, spread_t, reach / spread_t, d) + share * (half_line(h - leave, age, -arrive_u, d) - 1.0);
+		return p > 0.0 ? p : 0.0;
+	}
 	if (early) {
 		const double u = d * sigma, p = half_line(h - z, age, u, d) + half_line(z, age, -u, d) - 1.0;
 		return p > 0.0 ? p : 0.0;
@@ -321,11 +344,34 @@ Relaxing relax(std::function<double(double)> start, double start_steep, double s
 	return r;
 }
 
+Relaxing let_go(const Series &held, double sigma, double t) {
+	const double h = held.h, d = held.d, until = h * h / (72.0 * (d > 0.0 ? d : 1.0)); // (sqrt(2 D t) = h / 6)
+	if (!(h > 0.0) || !(d > 0.0) || !held.early || held.uniform) {
+		return Relaxing{ sigma, d, h, t, {}, false, 0.0, {}, 0.0, 0.0 };
+	}
+	Relaxing r{ sigma, d, h, std::min(t, until), {}, false, 0.0, {}, 0.0, 0.0 };
+	r.letting = true;
+	r.held = held;
+	if (t <= until) {
+		return r;
+	}
+	return relax([r](double z) { return r.at(z) + 1.0; }, 64.0 / h, sigma, d, h, t - until);
+}
+
 double Relaxing::at(double z) const {
 	if (!(h > 0.0)) {
 		return 0.0;
 	}
 	z = std::clamp(z, 0.0, h);
+	if (letting) {
+		const Series &s = held;
+		const double speed = std::fabs(s.d * s.sigma);
+		const double reach = s.rotor ? s.reach : speed * s.age, spread = s.rotor ? s.spread_t : s.age;
+		const double plateau = s.rotor ? s.plateau : 1.0, share = s.rotor ? s.share : 1.0, arrive = s.rotor ? s.arrive_u : speed;
+		const double leave = s.sigma > 0.0 ? h - z : z, later = spread + t;
+		const double sa = arrive / d, pile = share * arrive * s.age; // (what its pile holds, concentration times length)
+		return plateau * half_line(leave, later, reach / later, d) + (sa > 0.0 ? pile * sa * floor_image(h - leave, t, sa, d) : 0.0) - 1.0;
+	}
 	if (start) {
 		// (young) the start less uniform, moved by D t (f'' + sigma f') inside, each end's flux let go into its wall
 		const double dz = 1e-4 * h, lo = std::max(z - dz, 0.0), hi = std::min(z + dz, h), mid = 0.5 * (lo + hi), f = start(z);
