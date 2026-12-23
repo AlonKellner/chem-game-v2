@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 933; a vessel whose liquid froze through is not drawn emptied)
+
+- `docs/TDD_933_FROZEN_NOT_EMPTIED.md`, a fix forward of Stage 764 (main's `freezing_lab.4`, Watch). A vessel's liquid
+  gone at once is drawn emptying only where its mass left it. One frozen through by a wait (a block, ice) is drawn as it
+  is, not as the liquid it was for 0.3 s. No record moves.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
