@@ -2411,6 +2411,24 @@ auto Lab::Impl::gas_density_at_mouth(CellId cell, double kelvin) const -> double
 auto Lab::Impl::gas_density_without(CellId cell, const std::array<int32_t, 4> &without, double kelvin) const -> double {
 	const CellState &st = world().snapshot_cell(cell);
 	double n = 0.0, kg = 0.0;
+	// (Stage 753) a layered cell's at its mouth, as gas_density_at_mouth reads the dry drive: the mean read here, a wet
+	// flask's hydrogen laid under its top was driven by the mixture's deficit, a dry one's by the pure gas's, and a speck
+	// of liquid (its share of the drive here) moved a dry flask's hydrogen by 7 %
+	if (world().meta(cell).layered > 0.0 && world().meta(cell).gas_height > 0.0) {
+		std::vector<double> x;
+		if (!world().gas_at_over(cell, st, world().meta(cell).gas_mouth, sim->step_seconds(), x)) {
+			return 0.0;
+		}
+		for (size_t s = st.amount.first(); s < st.amount.size(); s = st.amount.after(s)) {
+			const SpeciesId id{ static_cast<int32_t>(s) };
+			if (st.amount[s] == 0 || table().species(id).phase != Phase::Gas || std::find(without.begin(), without.end(), id.index) != without.end()) {
+				continue;
+			}
+			n += x[s];
+			kg += x[s] * static_cast<double>(table().molar_mass_ug(id)) * 1e-9;
+		}
+		return n > 0.0 && kelvin > 0.0 ? world().room_pressure() * (kg / n) / (GAS_CONSTANT * kelvin) : 0.0;
+	}
 	for (size_t s = st.amount.first(); s < st.amount.size(); s = st.amount.after(s)) {
 		const SpeciesId id{ static_cast<int32_t>(s) };
 		if (st.amount[s] == 0 || table().species(id).phase != Phase::Gas || std::find(without.begin(), without.end(), id.index) != without.end()) {
