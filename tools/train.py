@@ -666,6 +666,11 @@ RECORDS_BOARD = os.environ.get("LAND_RECORDS_BOARD", "1")
 # its CI, as a merge's both-sides records are. LAND_RECORDS_BOARD_MARK=0: left to CI, as before
 RECORDS_BOARD_MARK = os.environ.get("LAND_RECORDS_BOARD_MARK", "1")
 RECORDS_OF = {}  # tip -> the experiments its own gate's 'records' verdict named
+# (Stage 1056; Flow's measure of 2026-12-23: 827 was left out of a train on golden records, queued again at the same tip,
+# and failed the same ones in the next train, 49 minutes of the second game lane) a branch a train leaves out on golden
+# records alone keeps their ids for its tip (its state's train_records); queued again at that tip, they are marked at its
+# merge and made on the train's tip before CI, as Stage 1036's are. LAND_RECORDS_LEFT_KEEP=0: not kept
+RECORDS_LEFT_KEEP = os.environ.get("LAND_RECORDS_LEFT_KEEP", "1")
 
 
 def own_gate(tip, api=None, now=None, failures=None, known=None):
@@ -1226,10 +1231,17 @@ RECORD_DIGEST = re.compile(r"^bench/verify/([A-Za-z0-9_]+)\.jsonl$")
 NOT_GAME = ("data/pace.json", "data/times.json", "data/shares.json")
 
 
-def boarded_records(branch_tip, already=(), of=None):
+def boarded_records(branch_tip, already=(), of=None, branch=None, load=None):
     """(Stage 1036) The experiments BRANCH_TIP's own gate failed on, where it boarded on the verdict 'records' (Stage
-    757): [ids], not those ALREADY marked, RECORDS_MAIN_MOVED_MOST at most (a larger set left to CI's runners)."""
-    ids = [i for i in (of if of is not None else RECORDS_OF).get(branch_tip, []) if i not in set(already)]
+    757): [ids], not those ALREADY marked, RECORDS_MAIN_MOVED_MOST at most (a larger set left to CI's runners).
+    (Stage 1056) And those a train left BRANCH out for at this same tip (its state's train_records)."""
+    got = list((of if of is not None else RECORDS_OF).get(branch_tip, []))
+    if branch and RECORDS_LEFT_KEEP == "1":
+        s = (load or L.load_state)(branch) or {}
+        left = s.get("train_records") or {}
+        if left.get("tip") == branch_tip:
+            got += [i for i in left.get("ids") or () if i not in got]
+    ids = [i for i in got if i not in set(already)]
     return ids if len(ids) <= RECORDS_MAIN_MOVED_MOST else []
 
 
@@ -1576,7 +1588,7 @@ def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
             # (Stage 1008) the records the branch made that main's game files moved under since: the train's to make,
             # once on its tip before its CI (not the branch's after merging main, nor a CI ride failed first)
             if not per_entry and RECORDS_BOARD_MARK == "1":  # (Stage 1036) those its own gate failed on: before CI
-                ids = boarded_records(e["tip"], [i for _, xs in marked for i in xs])
+                ids = boarded_records(e["tip"], [i for _, xs in marked for i in xs], branch=b)
                 if ids:
                     log(f"{b}: boarded on its gate's 'records' ({', '.join(ids[:8])}{', ...' if len(ids) > 8 else ''}): "
                         "made on the train's tip before its CI")
@@ -4261,7 +4273,9 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
             q.items = dequeued(q.items, {e["branch"]})
         where = (f"CI's log: gh run view {run_of(url)} --log-failed" if local == "ok" and run_of(url) else
                  f"the train's log: {url}")
+        kept = moved_ids(sorted(new)) if RECORDS_LEFT_KEEP == "1" else []  # (Stage 1056) golden records alone: kept
         outcome(e["branch"], "failed", train_url=url if local == "ok" else None, train_rerun=None, train_files=new[:20],
+                **({"train_records": {"tip": e.get("tip"), "ids": kept}} if kept and e.get("tip") else {}),
                 train_hint=f"the train with {', '.join(others)} failed on {', '.join(new[:6])}"
                            + (", ..." if len(new) > 6 else "") + f" ({where}); here they first fail with this "
                            f"branch's merge (the train's merges bisected: {logf}); fixed on the branch, make land again")
@@ -6768,6 +6782,11 @@ def self_test_1036():
     assert boarded_records("t", of=of) == ["quota", "vacuum", "vapour"]
     assert boarded_records("t", already=["vapour"], of=of) == ["quota", "vacuum"]
     assert boarded_records("u", of=of) == [] and boarded_records("big", of=of) == []
+    # (Stage 1056) left out of a train on golden records at this tip: kept; at another tip: not
+    st = {"stage-827": {"train_records": {"tip": "t827", "ids": ["alum", "quota"]}}}
+    assert boarded_records("t827", of={}, branch="stage-827", load=st.get) == ["alum", "quota"]
+    assert boarded_records("t827b", of={}, branch="stage-827", load=st.get) == []
+    assert boarded_records("t", of=of, branch="stage-827", load=st.get) == ["quota", "vacuum", "vapour"]
 
 
 def self_test_1035():
