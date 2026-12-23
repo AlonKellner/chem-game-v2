@@ -22,6 +22,14 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.949.2 (2026-12-22, Stage 786; magnesium oxide dissolves in acid)
+
+- `docs/TDD_786_MGO_IN_ACID.md` (Hess by MgO, Year1's Stage 784). Behaviour: magnesium oxide dissolves in acid at its
+  surface, `magnesium_oxide_dissolution` (MgO + 2 H+ -> Mg2+ + H2O), half order in the hydrogen ions: Segall, Smart and
+  Turner's 1.2e-4 mol/m2/s at pH 1 and 30 C, 57 kJ/mol (Bugajski and Gamsjager), both second-hand. Its heat is the
+  tables' (some -151 kJ/mol). In water it barely goes: magnesium_oxide's wet step reads pH 5.56 (was 5.46) and 1.20
+  uS/cm (was 1.33), its masses and its answer as they were.
+
 ## 0.949.1 (2026-12-23, Stage 940; make pace-parts RECUT=1: a re-cut's part ceilings made again, held to main's build on that cut)
 
 - `docs/TDD_940_RECUT_PARTS.md`. Tooling only: no behaviour of the lab and no record moves.

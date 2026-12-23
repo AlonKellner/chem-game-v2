@@ -1148,6 +1148,7 @@ header. The clauses stage by stage follow, a section a layer.
   Stage 238: `schema/chem-settings-1.json`; the command `rules`; chem-journal/1's `player`.
   Stage 243: chem-settings/1's `replay_folders`.
   Stage 282: `benches/boiling_point.json` and `tutorials/boiling_point.json` (the experiment `boiling_point`: two burners in a bench's supplies), `bench/verify/boiling_point.jsonl`; `benches/sulfate.json` and `tutorials/sulfate.json` (the experiment `sulfate`), `bench/verify/sulfate.jsonl`.
+  Stage 786 (`docs/TDD_786_MGO_IN_ACID.md`): `reactions.json`'s `magnesium_oxide_dissolution` (MgO in acid at its surface, half order in H+), its rows in `sources.json` and `simplifications.json` (`magnesium_oxide_rate_secondhand`); its test in `native/tests/test_measured.cpp`.
   Stage 727 (`docs/TDD_727_SAND.md`): `species.json`'s `quartz` (sand: SiO2, its form `quartz`, beside `glass`), its rows in `optics/media.json`, `grains.json`, `sources.json`, `simplifications.json` (`sand_inert`); `native/tests/game/test_sand.cpp`.
   Stage 673: `benches/nernst.json`, `benches/entropy.json` and their `tutorials/` (the experiments `nernst` and `entropy`), their `bench/verify/` and `bench/smooth/` records; `native/tests/game/test_first_year.cpp`, the first-year track's experiments.
   Stage 828: `benches/alkaline_earths.json` and `tutorials/alkaline_earths.json` (the experiment `alkaline_earths`), its `bench/verify/` records.
