@@ -13,7 +13,7 @@
 			"minutes": 3
 		},
 		"alum": {
-			"screen_s": 1749.5,
+			"screen_s": 1748.2,
 			"reading_s": 395.5,
 			"minutes": 36
 		},
@@ -23,7 +23,7 @@
 			"minutes": 20
 		},
 		"antacid": {
-			"screen_s": 196.4,
+			"screen_s": 195.2,
 			"reading_s": 192.0,
 			"minutes": 6
 		},
@@ -48,7 +48,7 @@
 			"minutes": 2
 		},
 		"boiling": {
-			"screen_s": 252.1,
+			"screen_s": 255.8,
 			"reading_s": 161.5,
 			"minutes": 7
 		},
@@ -78,7 +78,7 @@
 			"minutes": 2
 		},
 		"carbonate": {
-			"screen_s": 70.9,
+			"screen_s": 69.7,
 			"reading_s": 136.5,
 			"minutes": 3
 		},
@@ -118,7 +118,7 @@
 			"minutes": 14
 		},
 		"demo": {
-			"screen_s": 180.3,
+			"screen_s": 179.1,
 			"reading_s": 718.5,
 			"minutes": 15
 		},
@@ -138,7 +138,7 @@
 			"minutes": 2
 		},
 		"dumas": {
-			"screen_s": 1442.9,
+			"screen_s": 1445.5,
 			"reading_s": 168.5,
 			"minutes": 27
 		},
@@ -153,7 +153,7 @@
 			"minutes": 10
 		},
 		"entropy": {
-			"screen_s": 421.2,
+			"screen_s": 422.4,
 			"reading_s": 310.0,
 			"minutes": 12
 		},
@@ -218,7 +218,7 @@
 			"minutes": 48
 		},
 		"hydrate": {
-			"screen_s": 79.5,
+			"screen_s": 77.0,
 			"reading_s": 258.0,
 			"minutes": 6
 		},
@@ -263,9 +263,9 @@
 			"minutes": 4
 		},
 		"magnesium_oxide": {
-			"screen_s": 2947.7,
+			"screen_s": 732.7,
 			"reading_s": 190.0,
-			"minutes": 52
+			"minutes": 15
 		},
 		"manometer": {
 			"screen_s": 17.0,
@@ -278,7 +278,7 @@
 			"minutes": 11
 		},
 		"mixtures": {
-			"screen_s": 118.6,
+			"screen_s": 117.3,
 			"reading_s": 140.5,
 			"minutes": 4
 		},
@@ -318,7 +318,7 @@
 			"minutes": 5
 		},
 		"precipitate": {
-			"screen_s": 76.2,
+			"screen_s": 74.9,
 			"reading_s": 202.5,
 			"minutes": 5
 		},
@@ -403,9 +403,9 @@
 			"minutes": 10
 		},
 		"solubility": {
-			"screen_s": 6612.5,
+			"screen_s": 6806.2,
 			"reading_s": 381.5,
-			"minutes": 117
+			"minutes": 120
 		},
 		"solution_heat": {
 			"screen_s": 93.4,
@@ -488,12 +488,12 @@
 			"minutes": 23
 		},
 		"vacuum": {
-			"screen_s": 118.4,
+			"screen_s": 115.9,
 			"reading_s": 221.5,
 			"minutes": 6
 		},
 		"vapour": {
-			"screen_s": 82.3,
+			"screen_s": 81.1,
 			"reading_s": 89.5,
 			"minutes": 3
 		},
