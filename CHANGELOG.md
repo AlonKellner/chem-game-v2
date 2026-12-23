@@ -22,6 +22,12 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.987.1 (2026-12-23, Stage 967; a branch held behind another is looked at again: a merge now clean drops it)
+
+- `docs/TDD_967_BEHIND_LOOKED_AT_AGAIN.md`. Tooling only: no behaviour of the lab and no record moves.
+- Stage 859's "behind" is merged again each round (once a tip pair and main); one now clean is dropped (827 waited behind
+  800 from 09:17, clean by 12:13 after Stage 947).
+
 ## 0.987.0 (2026-12-23, Stage 987; make land-out: a queued branch taken out of the queue by its owner)
 
 - `docs/TDD_987_LAND_OUT.md`. Tooling only: no behaviour of the lab and no record moves.
