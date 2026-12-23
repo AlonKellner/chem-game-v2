@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 904; a lone branch's train failed on a golden entry whose records come out the same is not run again)
+
+- `docs/TDD_904_SAME_RECORDS_NOT_AGAIN.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch made again for the golden records its CI failed on, whose records come out the same, is left out with
+  the why (the entry's pace or time) instead of riding CI a second time.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
