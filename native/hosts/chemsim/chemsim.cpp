@@ -22,7 +22,13 @@
 #include <string>
 #include <vector>
 
+#ifdef _WIN32 // (Stage 896) Windows has no unistd.h: its own _write, as Stage 809's
+#include <io.h>
+#define CHEMSIM_WRITE _write
+#else
 #include <unistd.h>
+#define CHEMSIM_WRITE write
+#endif
 
 #ifndef CHEMSIM_NAME
 #define CHEMSIM_NAME "chemsim"
@@ -302,7 +308,7 @@ volatile std::sig_atomic_t interrupted = 0;
 void on_interrupt(int) {
 	interrupted = 1;
 	static const char said[] = "\ninterrupted: stopping after this command (again: at once)\n";
-	(void)!write(2, said, sizeof said - 1);
+	(void)!CHEMSIM_WRITE(2, said, sizeof said - 1);
 	std::signal(SIGINT, SIG_DFL);
 }
 
