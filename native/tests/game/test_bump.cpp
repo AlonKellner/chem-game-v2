@@ -80,6 +80,13 @@ TEST_CASE("measured: bumping's numbers are their sources' (Stage 802)") {
 	CHECK(lab::bubbles::bump_air_sites() < 8.0 / 9.09);
 }
 
+TEST_CASE("measured: the throw's numbers are their sources' (Stage 839)") {
+	// Hussein, Capp and George (laser Doppler): a round jet's half-velocity radius grows 0.094 of the distance; Gunn and
+	// Kinzer: a 2.0 mm water drop falls at 6.49 m/s in still air
+	CHECK(lab::bubbles::jet_spread() == 0.094);
+	CHECK(lab::bubbles::thrown_terminal_m_s() == 6.49);
+}
+
 TEST_CASE("bump: fresh tap water boils without bumping; boiled, cooled and heated again it is warned of, stands over its boil and bumps; all conserved (Stage 802)") {
 	auto l = open(flask());
 	ok(*l, R"({"do": "heat", "burner": "burner", "vessel": "it"})");

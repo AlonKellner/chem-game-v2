@@ -927,6 +927,42 @@
         "swell": {
           "type": "string"
         },
+        "degassed_mol": {
+          "type": "string"
+        },
+        "water_was": {
+          "type": "string"
+        },
+        "swell_ratio": {
+          "type": "string"
+        },
+        "swell_s": {
+          "type": "string"
+        },
+        "boil_c": {
+          "type": "string"
+        },
+        "solid_was": {
+          "type": "string"
+        },
+        "solids_fresh": {
+          "type": "boolean"
+        },
+        "boiled_since": {
+          "type": "boolean"
+        },
+        "bump_held": {
+          "type": "boolean"
+        },
+        "bump_warned": {
+          "type": "boolean"
+        },
+        "bumps": {
+          "type": "integer"
+        },
+        "bump_hot": {
+          "type": "boolean"
+        },
         "boil_warned": {
           "type": "boolean"
         },
@@ -1181,6 +1217,9 @@
         },
         "coat": {
           "$ref": "#/$defs/item_s_coat"
+        },
+        "thrown": {
+          "$ref": "#/$defs/item_s_thrown"
         },
         "knobs": {
           "type": "object"
@@ -1770,6 +1809,102 @@
         "foot_exits",
         "foot_lands",
         "foot_into"
+      ],
+      "additionalProperties": false
+    },
+    "item_s_thrown": {
+      "type": "object",
+      "description": "item's thrown",
+      "properties": {
+        "cell": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "until": {
+          "type": "integer"
+        },
+        "up": {
+          "type": "string"
+        },
+        "side": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "l_owed": {
+          "type": "string"
+        },
+        "l_aloft": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/liquid_in_the_air"
+          }
+        },
+        "l_cell": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "l_exits": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "l_lands": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "l_owed_began": {
+          "type": "integer"
+        },
+        "r_owed": {
+          "type": "string"
+        },
+        "r_aloft": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/liquid_in_the_air"
+          }
+        },
+        "r_cell": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "r_exits": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "r_lands": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "r_owed_began": {
+          "type": "integer"
+        },
+        "l_let_go": {
+          "type": "integer"
+        },
+        "r_let_go": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "cell",
+        "until",
+        "up",
+        "side",
+        "from",
+        "l_owed",
+        "l_aloft",
+        "l_cell",
+        "l_exits",
+        "l_lands",
+        "l_owed_began",
+        "r_owed",
+        "r_aloft",
+        "r_cell",
+        "r_exits",
+        "r_lands",
+        "r_owed_began"
       ],
       "additionalProperties": false
     },

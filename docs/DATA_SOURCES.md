@@ -512,6 +512,21 @@ Water held from boiling in its bulk, and its burst (GAME_SPEC §11 Bumping), `da
   (Huber et al., IAPWS 2011, *J. Phys. Chem. Ref. Data* 41 (2012) 033102), ρ = 958.4 kg/m³ and c = 4216 J/kg·K (IAPWS-95,
   NIST Chemistry WebBook): 1.68e-7 m²/s.
 
+### The throw (Stage 839)
+
+What a bump pushes out of a vessel's mouth and its flight to the floor (GAME_SPEC §11 Bumping, The throw),
+`data/boiling.json`'s `bumping`, read 2026-12-23.
+
+- **How it spreads as it leaves**, **spread = 0.094**: a round turbulent jet's spreading rate, dr½/dx, its
+  half-velocity radius over the distance from its source, by laser Doppler anemometry (Hussein, Capp and George,
+  "Velocity measurements in a high-Reynolds-number, momentum-conserving, axisymmetric, turbulent jet", *J. Fluid Mech.*
+  258 (1994) 31-75; 0.102 by stationary hot wire), as reproduced in later papers' comparison tables (the abstract gives
+  none). The liquid a burst pushes out is not a gas jet: the slope is taken as its spray's, an assumption.
+- **A thrown drop's terminal speed**, **thrown_terminal_m_s = 6.49**: Gunn and Kinzer, "The terminal velocity of fall
+  for water droplets in stagnant air", *J. Meteorology* 6 (1949) 243-248, at 1013 hPa and 20 °C: 1.0 mm 4.03 m/s,
+  2.0 mm 6.49 m/s, 3.0 mm 8.06 m/s (their table as reproduced, the 3.0 mm also in *Fluids* 5 (2020) 158). A 2 mm drop
+  taken for a bump's spray; its drag as its speed's square at that speed.
+
 ## Nickel sulfate (Stage 47)
 
 Green nickel sulfate in solution, `nickel_sulfate_aq`: the second coloured liquid, for a column that holds two apart
