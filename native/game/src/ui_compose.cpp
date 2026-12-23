@@ -364,7 +364,9 @@ template <typename K> static void scale_each(ItemView &a, const K &k) {
 	a.flocs_per_ml *= all;
 	const double before = a.solid_ml;
 	a.solid_ml *= all;
-	a.condensed_ml -= before - a.solid_ml;
+	// (what is not solid first, then the solids drawn: an empty vessel's condensed its solids to the bit, not a residue a
+	// lying takes for a film of liquid on its floor)
+	a.condensed_ml = (a.condensed_ml - before) + a.solid_ml;
 }
 
 static void scale_solids(ItemView &a, double k) {

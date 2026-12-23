@@ -6,6 +6,9 @@
   never by mistake"). The drawing alone changed.
   - **A solid tipped in rises from the vessel's floor over 0.3 s**, and one taken out sinks to it, as Stage 666's layers
     of liquid come: a lump, a powder, a crystal, a filter's cake.
+  - **Known wrong** (inbox q547): seen at the first view's 2x, a heap's first frame still whitens the vessel's whole floor
+    (the sediment's sheet comes with its first grain; `heap_first_grain`, GAME_SPEC §20): printed by its check, not held,
+    until the renderer draws a thin sediment as thin. An emptied vessel no longer keeps a residue in its drawn volume.
   - **A vessel emptied at once is drawn emptying** over the same time, from what it last held.
   - **A liquid whose colour turns at once turns over the same time**: an indicator, a starch stirred in, the iodine
     clock (triiodide 29, copper_cycle 7). A law that takes its own time (the blend) is drawn as it goes.
