@@ -22,6 +22,11 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.877.4 (2026-12-23, Stage 865; an optics-only scene is verified by its id again)
+
+- `docs/TDD_865_SCENE_ALONE.md`. A fix of Stage 772: no behaviour of the lab and no record moves.
+- `chem_tool verify prism` (and tubes), and with it `make times-record`, no longer refused for want of a bench.
+
 ## 0.877.3 (2026-12-22, Stage 759; Henry's law against pressure)
 
 - `docs/TDD_759_HENRY.md`. A first-year experiment (T-Y1-2, R-Y1-2): a new experiment, no kernel or lab change.
