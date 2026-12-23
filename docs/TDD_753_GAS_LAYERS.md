@@ -120,6 +120,14 @@ what it pours lands there (Stage 721 drew it falling; it now arrives) and lies a
   what (1) to (3) changed, which of them not traced, and none of the step's length (their survey unmoved); not made
   again.
 
+- Its cost (Torch, 2026-12-23): alum's work 1.093 of its pace record at the 10x step and 1.122 at the 100x, against
+  Stage 721's 1.043 and 1.048, its steps alike (19883 and 19887; 4486 and 4453). Sampled, the lab's passes had grown a
+  fifth, and of them the liquid's level (`glass::Vessel::level`, solved from the glass's shape) that each vessel's gas
+  height read every step: 3 % of the whole run. The heights are read now only while a vessel has a layer's gases or
+  is to lose them (with none nothing reads them: they are saved only while it has, and a gas named anew is anew
+  whatever they were); the layer's read over a step no longer copies its cell's meta. Alum after: 1.046 and 1.056,
+  the same steps; alum, ammine and demo's records byte for byte. What is left at the 100x step is its 33 more steps.
+
 - A poured gas went to the room's air before this stage: Stage 721 drew it falling into the vessel under the lip, the
   kernel sent it to the room (`connect_drain` carries liquids alone; a mouth opened to the room's one air cell).
 
