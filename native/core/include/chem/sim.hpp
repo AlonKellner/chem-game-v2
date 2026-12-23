@@ -2,6 +2,7 @@
 
 #include "chem/emulsion.hpp"
 #include "chem/equilibrium.hpp"
+#include "chem/sediment.hpp"
 #include "chem/thermo.hpp"
 #include "chem/error.hpp"
 #include "chem/world.hpp"
@@ -254,14 +255,37 @@ public:
 	// nothing is filled, sized or closed; the world is left mid-step, as `equilibrate` leaves it. true when it moved.
 	// (Stage 428) Its head is the one it stands at (a corpus line's), not its column's weighed again.
 	bool settle_cell(CellId cell);
-	// (Stage 444, GAME_SPEC §6 "What is dissolved in a field") A layer's profile: species s's concentration `height` m over the
-	// layer's floor, over the layer's mean. Mason and Weaver's closed form (chem::mason_weaver) for the layer as a closed one
-	// of its own thickness in its column's field at its middle, uniform when its column was last mixed
-	// (CellMeta::mixed_ticks); a liquid's diffusion Stokes and Einstein's as its crossing's. 1 for a cell in no column, a
-	// species it does not hold, or with M9 or M1 off. What a reading by height reads (the profile's mean is the layer's).
-	// (Stage 474) It keeps its field: aged from its column's field's last move or its mixing, whichever is later, with what
-	// it formed in the field before (CellMeta::held_field) fading at its slowest mode's rate.
+	// (Stage 444, GAME_SPEC §6 "What is dissolved in a field"; Stage 1041, "Cells and profiles") A layer's profile: species
+	// s's concentration `height` m over the layer's floor, over the layer's mean (the profile's mean is the layer's; what a
+	// reading by height reads). A field-ordered layer is one cell; each species it holds dissolved stands as a few-parameter
+	// shape (chem/sediment.hpp), from its column's field, its thickness, its amounts and the age since its column was mixed
+	// (CellMeta::mixed_ticks) or its field last moved (CellMeta::field_since):
+	// - dilute (under DILUTE of its liquid's mass): Mason and Weaver's series from uniform, N by its own L1 bound, or before
+	//   EARLY the half-lines; with what the field before left (CellMeta::held_field) relaxing on this field's modes, or a
+	//   steep rest let go as the floor's image;
+	// - concentrated, where its rest departs from uniform past the bound: its Galerkin modes (`Profiles`, state), at rest the
+	//   equilibrium ODE on the layer's table of sigma;
+	// - its solvent (the liquid it holds most of) the rest of the volume: 1 - what the others' profiles fill.
+	// 1 for a cell in no column, a species it does not hold, or with M9 or M1 off.
 	double profile(CellId layer, SpeciesId s, double height);
+	// (Stage 1041) the largest N a shape has kept since the simulation was made: the series' modes, a Galerkin's
+	int most_modes() const { return most_modes_; }
+	// (Stage 1041, GAME_SPEC §6 "Cells and profiles") a layer's PARTS quadrature points, from its floor up: each one's height
+	// over the floor (m), its share of the layer's volume, and each species' amount there (quanta: the parts' sum the
+	// layer's exactly, by largest remainders) and concentration (mol/m^3). They hold no state: the read Chem's reactions take
+	// (Stage 1045). Empty for a cell in no column.
+	struct LayerPart {
+		double height = 0.0, share = 0.0;
+		std::vector<int64_t> quanta;
+		std::vector<double> mol_m3;
+	};
+	std::vector<LayerPart> parts(CellId layer);
+	// (Stage 1041) a solid's band in a layer its field orders (Meselson, Stahl and Vinograd): where the liquid's density by
+	// height (its profile's) is the solid's own; its width by its particles' volume, a Gaussian's; on its floor or at its
+	// surface where it is never met. At the floor (centre 0) where the layer is not ordered or holds none of it.
+	sediment::Band band(CellId layer, SpeciesId solid);
+	// (Stage 1041) the liquid's density `height` m over the layer's floor, kg/m^3 (its species each at its profile)
+	double density_at(CellId layer, double height);
 	// (Stage 444) the layer's thickness in its column, m (0 for a cell in none): what `profile`'s heights run over
 	double layer_thickness(CellId layer);
 	// (Stage 444) A column's sedimentation potential, V: its liquid's potential at its foot over its top's, the field each
@@ -374,12 +398,18 @@ public:
 	// (Stage 544) whether a key's low part is a species (a save's are laid by their ids): all but a circuit's, whose
 	// interface's half-reaction or segment it is
 	static constexpr bool carries_species(uint64_t key) { return (key >> 56) != static_cast<uint64_t>(Process::Circuit); }
-	// (Stage 546, GAME_SPEC §6 "A front kept inside a layer") the fronts a column in a strong field keeps of its dilute
-	// solutes, each by its column's top and its species: its shares part by part from the top (chem/lamm.hpp). State: a
-	// save holds them.
-	using Fronts = std::map<std::pair<int32_t, int32_t>, std::vector<double>>;
-	const Fronts &fronts() const { return fronts_; }
-	void restore_fronts(Fronts fronts) { fronts_ = std::move(fronts); }
+	// (Stage 1041, GAME_SPEC §6 "Cells and profiles") the Galerkin modes a field-ordered layer keeps of each concentrated
+	// species on its way to its rest, by the layer's cell and the species: the field they formed in (a0, its gradient), the
+	// basis (sigma_b, the layer's height) and the amplitudes (none: at rest in that field, the equilibrium ODE's). State: a
+	// save holds them (Stage 546's 512-part fronts are gone: a save's are read and dropped).
+	struct Modes {
+		double field = 0.0, gradient = 0.0;
+		sediment::Galerkin shape;
+		bool operator==(const Modes &o) const { return field == o.field && gradient == o.gradient && shape.sb == o.shape.sb && shape.h == o.shape.h && shape.a == o.shape.a; }
+	};
+	using Profiles = std::map<std::pair<int32_t, int32_t>, Modes>;
+	const Profiles &profiles() const { return profiles_; }
+	void restore_profiles(Profiles profiles) { profiles_ = std::move(profiles); }
 	// a flow's whole quanta, toward nought, what is under one carried (reset where it turns or stops)
 	int64_t carry_over(uint64_t key, double quanta);
 
@@ -810,14 +840,37 @@ private:
 	void configure_tubes(); // at the step's start: the conductances along a tube's runs, liquid to liquid
 	void sweep_tube(int tube); // what rounding left of energy in a cell of the row with no span and nothing in it, to the nearest slug
 	void stratify(const Column &column);
-	void find_fronts(); // (Stage 546)
-	std::vector<int32_t> fronts_in(CellId top) const;
-	double front_at(const Column &column, size_t layer, const std::vector<double> &share, double height);
-	std::map<int32_t, std::vector<double>> carry_fronts(const Column &column);
-	std::map<int32_t, double> lower_halves(const Column &column, size_t layer);
-	std::string check_fronts(const Column &column);
-	Fronts fronts_;
-	double heaviest_ = -1.0; // (the heaviest neutral solute of its table, kg/mol: once)
+	// (Stage 1041) a layer's shapes, one a species, as read now (a memo, not state: made again where the world moved)
+	struct Shapes {
+		uint64_t revision = 0, top_revision = 0;
+		int64_t ticks = -1;
+		double field = 0.0, gradient = 0.0, h = 0.0;
+		int32_t solvent = -1;
+		std::map<int32_t, std::function<double(double)>> of; // each species' profile by height over the floor
+		std::map<int32_t, double> filled; // each other species' share of the volume, for the solvent's
+	};
+	const Shapes *shapes_of(CellId layer);
+	std::map<int32_t, Shapes> shapes_;
+	// what a layer needs read once: its column's place, its thickness and the field at its middle
+	struct Placed {
+		const Column *column = nullptr;
+		size_t index = 0;
+		double h = 0.0, depth = 0.0, top_depth = 0.0;
+	};
+	bool placed(CellId layer, Placed &out);
+	// (Stage 1041) a layer's table of a species' rest exponent at a unit field by its concentration over the layer's
+	// mean (its amounts read to four figures and its temperature to a hundredth of a kelvin: made again only where they
+	// move; a memo, the same bits wherever it is made)
+	struct Table {
+		std::vector<double> sigma, pressed; // at f = j / TABLE_STEPS * TABLE_MOST: at its room's pressure, and PRESSED_PA over it
+	};
+	const Table &table_of(const CellState &cell, double kelvin, int32_t species);
+	std::map<std::vector<int64_t>, Table> tables_;
+	sediment::Sigma sigma_of(const Placed &at, const CellState &cell, double kelvin, int32_t species, double a0, double w2);
+	void carry_profiles(const Column &column); // (Stage 1041) a step of each field-ordered layer's Galerkin modes
+	bool concentrated(const CellState &cell, int32_t species) const;
+	Profiles profiles_;
+	int most_modes_ = 0;
 	// (Stage 426, GAME_SPEC §6 Its weight) a column's potential energy, J, its surface's height `surface` (m: as it is,
 	// where negative, and set to it), and what its process moved booked on gravity's edges against `before`
 	double column_breadth(const Column &col) const; // (Stage 532) the cross-section a film in it lies over

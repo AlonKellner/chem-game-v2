@@ -696,7 +696,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		if (item.kind == Kind::Vessel && m.world().meta(item.cell).drop > 0.0) { // (Stage 560)
 			m.drops_into(item, v);
 		}
-		if (item.kind == Kind::Vessel && m.sim) { // (Stage 546)
+		if (item.kind == Kind::Vessel && m.sim) { // (Stage 546; Stage 1041: by the profile)
 			m.fronts_into(item, v);
 		}
 		if (shaped && item.kind == Kind::Vessel) { // (Stage 165) its liquid's surface's shape is its liquid's
@@ -1858,73 +1858,82 @@ auto Lab::Impl::layers_into(const Item &x, ItemView &v) const -> void {
 	mark(v.layers_right, cells_right);
 }
 
-// (Stage 546, GAME_SPEC §6 A front kept inside a layer) a column that keeps a front, as the picture takes it: each layer that
-// holds some of it cut into slabs of even volume, each with what the front's own parts hold there; slabs alike to a
-// hundredth of the layer's mean are one. Their whole amounts are the layer's; its solids lie in its lowest slab.
+// (Stage 1041, GAME_SPEC §6 "Cells and profiles"; Stage 546's fronts before it) a layer whose profile orders what it holds
+// dissolved (its colour, its density, its index: a seen species' alone before), as the picture takes it: cut into slabs of even height, each with what its profile holds there (its mean over the slab
+// by Gauss's four points); slabs alike to a hundredth of the layer's mean are one. Their whole amounts are the layer's; its
+// solids lie in its lowest slab. A layer whose species stand within a hundredth of their mean from foot to top: as it is.
 auto Lab::Impl::fronts_into(const Item &x, ItemView &v) const -> void {
-	const Simulation::Fronts &fronts = sim->fronts();
-	const auto first = fronts.lower_bound({ x.cell.index, 0 });
-	if (first == fronts.end() || first->first.first != x.cell.index || v.split > 0.0) {
+	if (v.split > 0.0) {
 		return;
 	}
-	// (a solute light goes by unseen, a gas dissolved in a dense salt's solution, shows no front)
-	const auto seen = [&](int32_t species) { return table().media().kind(SpeciesId{ species }) == chem::optics::Kind::Absorb; };
-	if (std::none_of(first, fronts.end(), [&](const auto &f) { return f.first.first == x.cell.index && seen(f.first.second); })) {
-		return;
-	}
+	Simulation &column = const_cast<Simulation &>(*sim); // (its shapes read: a memo, nothing of its state)
 	constexpr size_t SLABS = 24;
 	constexpr double ALIKE = 0.01;
-	std::vector<LayerView> layers{ cell_layer(x.cell) };
+	constexpr std::array<double, 4> X = { -0.8611363115940526, -0.3399810435848563, 0.3399810435848563, 0.8611363115940526 };
+	constexpr std::array<double, 4> W = { 0.3478548451374538, 0.6521451548625461, 0.6521451548625461, 0.3478548451374538 };
+	std::vector<CellId> cells{ x.cell };
 	for (const CellId c : layers_of(x)) {
 		if (layered_cell(c)) {
-			layers.push_back(cell_layer(c));
+			cells.push_back(c);
 		}
 	}
-	double all_ml = 0.0;
-	for (const LayerView &l : layers) {
-		all_ml += l.liquid_ml;
+	// each layer's seen species whose profile orders it past ALIKE, foot to top
+	struct Ordered {
+		CellId cell;
+		double h = 0.0;
+		std::vector<int32_t> species;
+	};
+	std::vector<Ordered> ordered;
+	bool any = false;
+	for (const CellId c : cells) {
+		Ordered o{ c, column.layer_thickness(c), {} };
+		const CellState &state = world().snapshot_cell(c);
+		for (size_t s = state.amount.first(); s < state.amount.size() && o.h > 0.0; s = state.amount.after(s)) {
+			const SpeciesId id{ static_cast<int32_t>(s) };
+			const chem::Phase phase = table().species(id).phase;
+			if (state.amount[s] > 0 && (phase == chem::Phase::Aqueous || phase == chem::Phase::Liquid) &&
+					std::fabs(column.profile(c, id, 0.0) - column.profile(c, id, o.h)) > ALIKE) {
+				o.species.push_back(id.index);
+			}
+		}
+		any = any || !o.species.empty();
+		ordered.push_back(std::move(o));
 	}
-	if (!(all_ml > 0.0)) {
+	if (!any) {
 		return;
 	}
-	// what of a front lies in the column's top share `u` of its volume
-	const auto over = [](const std::vector<double> &parts, double u) {
-		const double at = std::clamp(u, 0.0, 1.0) * static_cast<double>(parts.size());
-		const size_t whole = std::min(static_cast<size_t>(at), parts.size());
-		double sum = 0.0;
-		for (size_t p = 0; p < whole; ++p) {
-			sum += parts[p];
+	std::vector<LayerView> layers;
+	for (const Ordered &o : ordered) {
+		const LayerView l = cell_layer(o.cell);
+		if (o.species.empty()) {
+			layers.push_back(l);
+			continue;
 		}
-		return sum + (whole < parts.size() ? parts[whole] * (at - static_cast<double>(whole)) : 0.0);
-	};
-	v.layers.clear();
-	double above = 0.0; // the column's share over the layer
-	for (const LayerView &l : layers) {
-		const double its_share = l.liquid_ml / all_ml;
 		struct Row {
 			size_t row;
-			std::array<double, SLABS> share; // of the layer's amount, in each slab
+			std::array<double, SLABS> share; // of the layer's amount, in each slab, from its top
 		};
 		std::vector<Row> held;
-		for (size_t r = 0; r < l.contents.size() && its_share > 0.0; ++r) {
-			const auto front = fronts.find({ x.cell.index, table().find(l.contents[r].species).index });
-			if (front == fronts.end() || !seen(front->first.second)) {
+		for (size_t r = 0; r < l.contents.size(); ++r) {
+			const int32_t id = table().find(l.contents[r].species).index;
+			if (std::find(o.species.begin(), o.species.end(), id) == o.species.end()) {
 				continue;
 			}
 			Row row{ r, {} };
-			const double from = over(front->second, above), whole = over(front->second, above + its_share) - from;
-			double before = from;
-			for (size_t s = 0; s < SLABS; ++s) {
-				const double to = over(front->second, above + its_share * static_cast<double>(s + 1) / SLABS);
-				row.share[s] = whole > 0.0 ? (to - before) / whole : 1.0 / SLABS;
-				before = to;
+			double sum = 0.0;
+			for (size_t k = 0; k < SLABS; ++k) {
+				const double lo = o.h * static_cast<double>(SLABS - 1 - k) / SLABS, hi = o.h * static_cast<double>(SLABS - k) / SLABS;
+				double mean = 0.0;
+				for (size_t q = 0; q < X.size(); ++q) {
+					mean += 0.5 * W[q] * column.profile(o.cell, SpeciesId{ id }, 0.5 * (lo + hi) + 0.5 * (hi - lo) * X[q]);
+				}
+				row.share[k] = mean / SLABS;
+				sum += row.share[k];
+			}
+			for (double &share : row.share) {
+				share = sum > 0.0 ? share / sum : 1.0 / SLABS;
 			}
 			held.push_back(row);
-		}
-		above += its_share;
-		if (held.empty()) {
-			v.layers.push_back(l);
-			continue;
 		}
 		for (size_t s = 0; s < SLABS;) {
 			// this slab, and those under it alike
@@ -1951,10 +1960,11 @@ auto Lab::Impl::fronts_into(const Item &x, ItemView &v) const -> void {
 				row.g *= of;
 				row.ml *= of;
 			}
-			v.layers.push_back(std::move(slab));
+			layers.push_back(std::move(slab));
 			s = e;
 		}
 	}
+	v.layers = std::move(layers);
 }
 
 auto Lab::Impl::layered_cell(CellId c) const -> bool {
