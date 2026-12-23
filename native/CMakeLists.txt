@@ -384,7 +384,18 @@ add_custom_command(
     COMMENT "The per-pixel source's per-thread globals, as an invocation begins with them"
     VERBATIM)
 file(GLOB CHEM_LAB_SOURCES CONFIGURE_DEPENDS game/src/*.cpp)
-add_library(chem_lab STATIC ${CHEM_LAB_SOURCES} "${CHEM_GLASSWARE_BUILT}" "${CHEM_FLAME_FIELD_BUILT}" "${CHEM_RENDERER_KEY}" "${CHEM_OPTICS_GLOBALS}")
+# (Stage 822) GAME_SPEC §18's ids and names, as the lab names a failure by them: made from GAME_SPEC.md as it builds
+# (written only when they change: the version line's every land rebuilds nothing), so no stage that adds an invariant
+# leaves another's copy behind
+find_package(Python3 COMPONENTS Interpreter REQUIRED)
+set(CHEM_CATALOGUE_NAMES "${CHEM_GEN_DIR}/lab_include/catalogue_names.inc")
+add_custom_command(
+    OUTPUT "${CHEM_CATALOGUE_NAMES}"
+    COMMAND Python3::Interpreter -I "${CMAKE_SOURCE_DIR}/../tools/catalogue_names.py" --out "${CHEM_CATALOGUE_NAMES}"
+    DEPENDS "${CMAKE_SOURCE_DIR}/../GAME_SPEC.md" "${CMAKE_SOURCE_DIR}/../tools/catalogue_names.py"
+    COMMENT "GAME_SPEC §18's names"
+    VERBATIM)
+add_library(chem_lab STATIC ${CHEM_LAB_SOURCES} "${CHEM_GLASSWARE_BUILT}" "${CHEM_FLAME_FIELD_BUILT}" "${CHEM_RENDERER_KEY}" "${CHEM_OPTICS_GLOBALS}" "${CHEM_CATALOGUE_NAMES}")
 target_include_directories(chem_lab PUBLIC game/include "${CHEM_GEN_DIR}/lab_include")
 # (Stage 247, `make pass-cpu-profile`) the per-pixel source's functions kept as functions in the single-precision
 # build: only what is marked inline is put in line (the arithmetic's own small helpers are; the source's functions
@@ -443,11 +454,23 @@ endif()
 # (Stage 711, T-HEAD-2, R-HEAD-1) chemsim: the lab from a shell for anyone (docs/TDD_710_CHEMSIM_COMMANDS.md), on the C API
 # and the formats' check; the repository not read at run time. Its name a build variable (TDD 710 §7.4: "for now").
 set(CHEMSIM_NAME "chemsim" CACHE STRING "the headless binary's name")
-add_executable(chemsim hosts/chemsim/chemsim.cpp)
+file(GLOB CHEMSIM_SOURCES CONFIGURE_DEPENDS hosts/chemsim/*.cpp)
+add_executable(chemsim ${CHEMSIM_SOURCES})
 target_link_libraries(chemsim PRIVATE chem_capi chem_lab)
 target_compile_definitions(chemsim PRIVATE "CHEMSIM_NAME=\"${CHEMSIM_NAME}\"")
 set_target_properties(chemsim PROPERTIES OUTPUT_NAME "${CHEMSIM_NAME}")
 chem_apply_flags(chemsim)
+# (Stage 734, T-HEAD-5) the lab folders' templates (chemsim init, new): the data's own benches and scripts, built in (the
+# binary reads no repository)
+set(CHEMSIM_TEMPLATE_FILES benches/demo.json sessions/demo.json benches/pressure.json sessions/pressure.json benches/titration.json)
+set(chemsim_templates "")
+foreach(f ${CHEMSIM_TEMPLATE_FILES})
+    file(READ ${CMAKE_SOURCE_DIR}/../data/${f} chemsim_text)
+    string(APPEND chemsim_templates "{ \"${f}\", R\"chemsim(${chemsim_text})chemsim\" },\n")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/../data/${f})
+endforeach()
+file(CONFIGURE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/chemsim_generated/chemsim_templates.inc CONTENT "${chemsim_templates}" @ONLY)
+target_include_directories(chemsim PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/chemsim_generated)
 
 # ---------------------------------------------------------------------- chem_gd
 if(CHEM_BUILD_EXTENSION)
@@ -509,6 +532,16 @@ if(CHEM_BUILD_TESTS)
 
     # the core's tests
     file(GLOB CHEM_TEST_SOURCES CONFIGURE_DEPENDS tests/*.cpp)
+    # (Stage 901) CHEM_TEST_FILES (names, ;-separated): those of the test files alone, for one filter's run (tools/remote.py)
+    set(CHEM_TEST_FILES "" CACHE STRING "Test sources to build alone (empty: every one)")
+    if(CHEM_TEST_FILES)
+        foreach(source ${CHEM_TEST_SOURCES})
+            get_filename_component(file ${source} NAME)
+            if(NOT file IN_LIST CHEM_TEST_FILES)
+                list(REMOVE_ITEM CHEM_TEST_SOURCES ${source})
+            endif()
+        endforeach()
+    endif()
     add_executable(chem_tests ${CHEM_TEST_SOURCES})
     target_link_libraries(chem_tests PRIVATE chem_core)
     # vendored single headers: <doctest/doctest.h>, <nlohmann/json.hpp>
@@ -621,6 +654,14 @@ if(CHEM_BUILD_TESTS)
 
     # the lab layer's tests
     file(GLOB LAB_TEST_SOURCES CONFIGURE_DEPENDS tests/game/*.cpp)
+    if(CHEM_TEST_FILES)
+        foreach(source ${LAB_TEST_SOURCES})
+            get_filename_component(file ${source} NAME)
+            if(NOT file IN_LIST CHEM_TEST_FILES)
+                list(REMOVE_ITEM LAB_TEST_SOURCES ${source})
+            endif()
+        endforeach()
+    endif()
     add_executable(lab_tests ${LAB_TEST_SOURCES})
     target_link_libraries(lab_tests PRIVATE chem_lab)
     target_include_directories(lab_tests SYSTEM PRIVATE extern)
@@ -674,7 +715,11 @@ if(CHEM_BUILD_TESTS)
     target_link_libraries(capi_c_smoke PRIVATE chem_capi_shared)
     add_test(NAME capi_c_smoke COMMAND capi_c_smoke)
     # (Stage 711, T-HEAD-2) chemsim run as a person runs it: its output and its exit code, a case an entry
-    foreach(c help version species reactions check run run_out exits examples)
+    # (Stage 739, T-HEAD-6) chemsim's tarball made from this build and used, unpacked away from the repository
+    add_test(NAME chemsim_dist COMMAND Python3::Interpreter -I ${CMAKE_SOURCE_DIR}/../tools/chemsim_dist.py --bin $<TARGET_FILE:chemsim> --out ${CMAKE_CURRENT_BINARY_DIR}/chemsim_dist --smoke)
+    set_property(TEST chemsim_dist APPEND PROPERTY LABELS "reads:tools/chemsim_dist.py" "reads:GAME_SPEC.md" "reads:LICENSE" "reads:THIRD_PARTY.md" "reads:data/LICENSE.md" "reads:data/CREDITS.md" "reads:data/smell")
+    add_test(NAME chemsim_dist_self_test COMMAND Python3::Interpreter -I ${CMAKE_SOURCE_DIR}/../tools/chemsim_dist.py --self-test)
+    foreach(c help version species reactions check run run_out exits examples resume until save words shell tty folder config completion man)
         add_test(NAME chemsim_${c} COMMAND sh ${CMAKE_SOURCE_DIR}/tests/headless/chemsim.sh $<TARGET_FILE:chemsim> ${CMAKE_SOURCE_DIR}/.. ${c})
         set_property(TEST chemsim_${c} APPEND PROPERTY LABELS "reads:native/tests/headless" "reads:data/sessions" "reads:data/benches" "reads:bench/sessions")
     endforeach()
@@ -946,6 +991,11 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME carry_record COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" study carry --play data/plays/carried.json --step 6 --json carry_run.json && \"$<TARGET_FILE:Python3::Interpreter>\" -I ../../tools/carry_record.py check carry_run.json")
     set_property(TEST carry_record APPEND PROPERTY LABELS "reads:data" "reads:bench/carry" "reads:tools/carry_record.py")
     set_tests_properties(carry_record PROPERTIES PROCESSORS 4 ENVIRONMENT "LAB_THREADS=4")
+    if(CHEM_SANITIZE)
+        # (Stage 884) under ASan alone: it passes alone (run 51158599773) and passed its time limit only beside others'
+        # load on main's ASan runs; its limit is not lifted (that would loosen it), it runs with the machine to itself
+        set_tests_properties(carry_record PROPERTIES RUN_SERIAL TRUE)
+    endif()
     # (Stage 583) a bottle carried in front of two others: what a move changed over another body held to its row too
     add_test(NAME carry_record_over COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" study carry --play data/plays/carried_over.json --step 6 --json carry_over_run.json && \"$<TARGET_FILE:Python3::Interpreter>\" -I ../../tools/carry_record.py check carry_over_run.json")
     set_property(TEST carry_record_over APPEND PROPERTY LABELS "reads:data" "reads:bench/carry" "reads:tools/carry_record.py")
@@ -1172,6 +1222,8 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME docs_only_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/docs_only.py --self-test)
     # (Stage 599) tools/inbox.py: sign-off requests, their verdicts, the user's kept
     add_test(NAME inbox_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/inbox.py --self-test)
+    # (Stage 822) GAME_SPEC §18's ids and names, as the lab names a failure by them (made as it builds)
+    add_test(NAME catalogue_names_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/catalogue_names.py --self-test)
     add_test(NAME said_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/said.py --self-test)
     # (Stage 629) tools/status.py: each session's one line, every one shown with its branch's train and open requests
     add_test(NAME status_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/status.py --self-test)
@@ -1179,6 +1231,8 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME stuck_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/stuck.py --self-test)
     # (Stage 709) tools/usage.py: the week's use of the plan by session, from the sessions' transcripts
     add_test(NAME usage_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/usage.py --self-test)
+    # (Stage 849) tools/errors.py: the ledger of what is red, stuck or wasting: every kind fires on its signal alone
+    add_test(NAME errors_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/errors.py --self-test)
     # (Stage 686) the game kept open between a session's shell calls, played by text
     add_test(NAME play_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/play.py --self-test)
     # (Stage 688) a model plays as a beginner (by hand only): its tool, its limits and what it may know, with no model
@@ -1198,6 +1252,7 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME train_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/train.py --self-test)
     # (Stage 628) tools/alarms.py: main's known failures and branches out of the queue past their hours, to the Inbox and the owner
     add_test(NAME alarms_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/alarms.py --self-test)
+    add_test(NAME session_hooks_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/session_hooks.py --self-test)  # (Stage 741)
     # (Stage 776) tools/main_holds.py: the land's Mac-only holds (pace, GPU carry) on main after the land
     add_test(NAME main_holds_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/main_holds.py --self-test)
     # (Stage 292) tools/worktrees.py: each kind of worktree (landed, a landed stage's pre-land tree, fresh, the train's,
