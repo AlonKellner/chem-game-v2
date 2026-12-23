@@ -28,6 +28,12 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.863.0 (2026-12-23, Stage 863; records_fan, a runner folder with nothing to write)
+
+- `docs/TDD_863_RECORDS_NOTHING_TO_WRITE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make records` no longer fails an experiment whose run on the runners passed, had no record to write and said why
+  (12 of 731's); one with a record that wrote none stays an error.
+
 ## 0.862.0 (2026-12-23, Stage 862; the two lanes' self-test on a shallow checkout)
 
 - `docs/TDD_862_SHALLOW_SECOND_LANE.md`. Tooling only: no behaviour of the lab and no record moves.
