@@ -221,8 +221,11 @@ TEST_CASE("text player: a plunger set by the tutorial's own name, plunger:co2@65
 	CHECK(has(t->act("help"), "drag plunger:co2 to plunger:co2@65"));
 	CHECK(has(t->look(), "plunger:co2, slider: 20 mL (drag plunger:co2 to plunger:co2@65 sets it at 65 mL)"));
 	CHECK(has(t->act("drag plunger:nothing to plunger:nothing@65"), "There is no"));
-	took(*t, "click booknote:details"); // (step 1 holds the bench still while strict: the tutorial's strict off, free)
-	took(*t, "click tutorial:strict");
+	// (step 1 holds the bench still while strict: the tutorial's strict off, free; a plunger is pushed only locked, as
+	// henry's own steps 3 and 7 do it: a free one floats back on its gas)
+	for (const char *line : { "click booknote:details", "click tutorial:strict", "click item:co2", "click lock:co2", "click item:co2" }) {
+		took(*t, line);
+	}
 	const std::string said = took(*t, "drag plunger:co2 to plunger:co2@65");
 	INFO(said);
 	const std::string look = t->look();
