@@ -92,7 +92,8 @@ hydrogen_volume), on the stage's commits; then those it reaches on the merge wit
 | 720.5 | a reaction's gas as its heap arrives; an emptied vessel's going heap as it lay (heating_curve 4) | done |
 | 720.6 | the floor rows traced to the opaque sediment (q419 A: a renderer stage next) | done |
 | 720.7 | merged with main; the five walked on the runners against main | done |
-| 720.8 | sign-off | |
+| 720.8 | sign-off | signed (inbox request 533) |
+| 720.9 | its own gate on the merge with Stage 758: test_threaded .2 and .6 and density_column .3 (see below) | done |
 
 ## Open
 
@@ -101,3 +102,24 @@ hydrogen_volume), on the stage's commits; then those it reaches on the merge wit
   layer covers a share of the floor by its depth over its grains' size.
 - Stage 764 (Screen's, after it lands): what a heap covers is not eased again by its `Flowing::Change` entries.
 
+
+## 720.9: its own gate after the land was refused
+
+Stage 720's land (after Stage 758's, merged) failed its own gate on `lab_tests.threaded.2`, `threaded.6` and
+`density_column.3`. Three causes, all of the screen's time:
+
+- **The ease timed by the screen's clock.** A frame made on the thread under its painting (Stage 502), of the view its
+  steps began from, and one made after its steps saw a different share of TIP_S. Now `Flowing::Eased`, as Stage 764's:
+  the lab's steps the view shows since the tip was seen, at the clock's speed then, and the screen's time spent paused
+  (`eased_s`, `eased_now`, `paused_s`).
+- **A tip made during a command's long wait** (density_column: the beads tipped, then 65 s waited by command with no
+  frame) was eased from the frame that first saw it, long after: a tip the lab made a TIP_S or more before its frame is
+  drawn where it is.
+- **The grains drawn on by what the frame owes the lab** (`ahead`, Stage 264's, for a lab's own falling bits): a tip's
+  grains are timed by the view already, so `ahead` drew them on twice, more under the painting than after the steps;
+  the stream's first frame had no length on one screen and was a body on the other. A tip's stream takes none
+  (`its_ahead`), and none is drawn before a grain has left (nothing aloft yet).
+
+`test_threaded.cpp`'s second test composes each screen's first scene of the view it starts from first, as Stage 764's
+does (a scene is made against the last; the threaded screen's first is made, under its painting, of a view the plain
+screen never composes).

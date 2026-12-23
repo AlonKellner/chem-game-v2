@@ -985,8 +985,17 @@ struct Ui::Impl {
 		std::vector<ItemView::Stratum> strata; // (Stage 720) and how it lay there: its strata, their packing
 		double bed_share = 0.5;
 		double capillary_cm = 0.0, wall_cos = 1.0, dry_cos = 1.0; // (Stage 720: and how its liquid wet its glass)
+		// (Stage 720, as Stage 764's) an ease's time: the lab's steps since it was seen at the clock's speed then, and the
+		// screen's time since spent paused: what is drawn of a view is the view's alone however the frames were composed (a
+		// frame's picture made on a thread while its steps run, Stage 502)
+		struct Eased {
+			double paused = -1.0e9; // the screen's time spent paused, as it was seen
+			int64_t ticks = 0; // the lab's, then
+			double speed = 1.0; // the clock's speed, then
+		};
 		struct Heaped {
-			double since = 0.0;
+			double since = 0.0; // (the screen's clock when it was seen: which heaps were seen together)
+			Eased at; // (its ease's time)
 			std::vector<SubstanceView> of;
 			bool bare = false, gained = false, block = false;
 			std::vector<ItemView::Stratum> strata; // (emptied: how what goes lay, its grains and packing, drawn as it lay)
@@ -1026,6 +1035,10 @@ struct Ui::Impl {
 	static constexpr double SEEN_FLOW_PX = 0.05; // (Stage 265) a frame's change of a surface drawn, px at the least (a design number)
 	uint64_t drawn_frame = ~0ull;
 	const ItemView &drawn_item(const ItemView &v); // v, or its copy at the frame's time
+	// (Stage 720, as Stage 764's) the seconds an ease has run: the lab's steps drawn since it was seen, at the clock's speed
+	// then (the same whether the steps ran on a thread or not), the screen's clock while no step has; never back
+	double eased_s(const Flowing::Eased &e) const;
+	Flowing::Eased eased_now() const { return Flowing::Eased{ paused_s, view.ticks, clock_speed() }; }
 	double risen_out_ml(const ItemView &v) const; // (Stage 646) what of v's displaced liquid is seen lifted out of it, mL
 	std::map<std::string, Picture> meters; // (Stage 110) each multimeter's display
 	std::string lead_from; // (Stage 110) a lead begun at this jack ("meter.com"), to end on an electrode
@@ -1815,6 +1828,7 @@ struct Ui::Impl {
 	bool menu_scrolling = false;
 	float menu_pan = 0.0f;
 	double clock = 0.0;
+	double paused_s = 0.0; // (Stage 720, as Stage 764's) the screen's seconds with the lab standing (paused, held by a guided step, failed), all told
 	int selected = -1; // the last item chosen
 	// signals (§13.3): the part editor, a part being made or wired, what rang
 	Draft draft;
