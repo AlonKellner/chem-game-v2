@@ -38,7 +38,7 @@
 			"minutes": 14
 		},
 		"beer": {
-			"screen_s": 138.0,
+			"screen_s": 160.6,
 			"reading_s": 270.5,
 			"minutes": 7
 		},
@@ -53,7 +53,7 @@
 			"minutes": 8
 		},
 		"boiling_point": {
-			"screen_s": 64.1,
+			"screen_s": 72.1,
 			"reading_s": 188.0,
 			"minutes": 4
 		},
@@ -133,7 +133,7 @@
 			"minutes": 3
 		},
 		"divider": {
-			"screen_s": 12.1,
+			"screen_s": 14.1,
 			"reading_s": 100.5,
 			"minutes": 2
 		},
@@ -248,7 +248,7 @@
 			"minutes": 11
 		},
 		"kc": {
-			"screen_s": 119.2,
+			"screen_s": 143.5,
 			"reading_s": 105.0,
 			"minutes": 4
 		},
@@ -408,7 +408,7 @@
 			"minutes": 112
 		},
 		"solution_heat": {
-			"screen_s": 93.4,
+			"screen_s": 103.8,
 			"reading_s": 261.0,
 			"minutes": 6
 		},
