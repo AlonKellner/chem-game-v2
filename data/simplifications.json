@@ -931,13 +931,13 @@
 			"error": "Argon (0.9%) and the rest are left out"
 		},
 		{
-			"id": "steam_ideal_gas",
+			"id": "gas_residual",
 			"about": "model",
 			"touches": [
 				"species:steam"
 			],
-			"text": "Steam is an ideal gas with a constant heat capacity",
-			"error": "Water boils at 100.44 °C at 1 atm (373.124 K is 99.97 °C); its saturation pressure is within 2% from 25 to 100 °C"
+			"text": "A gas's residual is its second virial coefficient's at the standard pressure (1 bar), not its own, each `B(T)` taken as of a constant heat capacity about its `at_k` (Stage 1042); cross terms between gases nought",
+			"error": "Water boils at 100.02 °C at 1 atm, but at 2 bar at 120.66 °C (the steam tables' 120.21) and at 47 kPa a few tenths of a kelvin low; steam over water in air at 25 °C is raised 0.25 % (the real enhancement about 0.4 %: steam and air's own cross term, about −30 cm³/mol, left out); far from `at_k` (steam below about 330 K) its residual drifts from `B(T)`'s, where steam is dilute and its residual small"
 		},
 		{
 			"id": "fast_phase_change",
