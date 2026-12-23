@@ -42,6 +42,14 @@ cup-burner limit (15.7 %) and heptane's (20.7 %), each by this law. The literatu
 This law's T_ad is higher than a real flame's at every mixture, by much the same; taking the constant by the same law
 from the limits keeps the limits, not the temperature. (Confirmed to the inbox, 2026-12-22.)
 
+**The offset, written down (the inbox, at the sign-off, request 640).** 2333 K stands some 700 K over the literature's
+adiabatic flame temperature at cup-burner extinction, about 1600 K (Beyler; Macek). The law's T_ad is offset, not the
+limits: its likely causes are nothing dissociated (CO2 and H2O dissociating take a few hundred kelvin off a flame near
+2300 K) and every heat capacity at 298 K, constant (cp of CO2, H2O and N2 rise some 30 to 40 % by 2000 K). Deriving the
+critical temperature from methane's and heptane's limits by the same law keeps the model self-consistent, and ethanol's
+measured limit holds (19.0 % against 20.8 %), but a temperature read from this law is not a flame's: roadmap T-BURN-14
+checks it against a sourced value.
+
 **The gate**: ethanol's limit by this law, 0.190, against its measured 0.208 (VdS via the SFPE handbook; secondary, in
 `docs/DATA_SOURCES.md`), within the 0.04 stated before the run. Methane's by the same constant: 0.167 (its own 0.157).
 In ordinary air ethanol's T_ad is 2836 K, 500 K over: no burner in the room's air comes near it.

@@ -183,13 +183,21 @@ TEST_CASE("a candle on the screen: a spirit burner picked up and right-dropped o
 	CHECK_FALSE(ui->locate("panel:cancel", x, y));
 }
 
-TEST_CASE("a candle on the screen: a burners plain drop on a beaker at a persons pace goes under it and heats, with no panel (Stage 783)") {
+TEST_CASE("a candle on the screen: a burners plain drop on a beaker at a persons pace goes under it and heats, its chips shown and none pressed (Stage 783)") {
 	auto ui = candle_screen("beaker", 1000);
 	PacedHand hand(*ui, [&] { ui->frame(1.0 / 60.0); });
 	hand.click("item:lamp");
-	hand.click("item:catch");
+	hand.rest();
+	hand.glide("item:catch");
 	hand.rest();
 	float x = 0, y = 0;
+	CHECK(ui->locate("panel:heat", x, y)); // (Stage 738: the pair's chips, hovered)
+	CHECK(ui->locate("panel:stand", x, y));
+	CHECK(of(*ui, "lamp").place == "bench");
+	float cx = 0, cy = 0;
+	REQUIRE(ui->locate("item:catch", cx, cy));
+	hand.click_here(); // on the element in the ring: its drop, as before
+	hand.rest();
 	CHECK_FALSE(ui->locate("panel:stand", x, y));
 	CHECK_FALSE(ui->locate("panel:cancel", x, y));
 	CHECK(of(*ui, "lamp").place == "under");
@@ -234,7 +242,9 @@ TEST_CASE("a candle on the screen: the experiment played at a persons pace, the 
 
 	now("the burner picked up and stood in the beaker");
 	hand.click("item:lamp");
-	hand.click("item:catch", lab::Ui::ModRight);
+	hand.rest();
+	hand.glide("item:catch");
+	hand.rest(); // (Stage 738: rested on it, the pair's chips are held about it)
 	hand.click("panel:stand");
 	hand.rest();
 	REQUIRE(of(*ui, "lamp").place == "in");
@@ -319,4 +329,16 @@ TEST_CASE("a candle on the screen: the experiment played at a persons pace, the 
 	CHECK(screen->failure() == "");
 	CHECK(report.shown > 0);
 	CHECK(lab::check_SM1(report) == "");
+}
+
+TEST_CASE("a candle on the screen: the hand rests over the beaker and presses the heat chip at a persons pace, and the burner goes under it (Stage 783)") {
+	auto ui = candle_screen("beaker", 1000);
+	PacedHand hand(*ui, [&] { ui->frame(1.0 / 60.0); });
+	hand.click("item:lamp");
+	hand.rest();
+	hand.glide("item:catch");
+	hand.rest();
+	hand.click("panel:heat");
+	hand.rest();
+	CHECK(of(*ui, "lamp").place == "under");
 }

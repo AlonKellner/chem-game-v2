@@ -84,8 +84,10 @@ env:
   LAB_SPARSE: "3"
   # the pace entries' CPU floors are the Mac's (data/pace.json): on a runner the steps alone are held
   CHEM_PACE_CPU: "off"
-  CTEST_JOBS: "3"
-  JOBS: "3"
+  # (Stage 961, docs/TDD_961_FOUR_AT_ONCE.md) four entries at once on a runner's four cores, a tenth sooner than three; the
+  # sanitizers' three as they were (not measured). The plan's --cores stays 3: as many shards as before
+  CTEST_JOBS: ${{ inputs.tree == 'core' && '4' || '3' }}
+  JOBS: "4"
   GATE_CACHE: ${{ inputs.cache && '1' || '0' }}
   # (Stage 354) the flame fields (10 to 12 minutes of the build's and of the Godot job's) taken from the compiler cache's
   # directory by chem_flamegen's objects (native/cmake/cached_gen.cmake); the weekly run without the result cache solves

@@ -106,6 +106,7 @@ const Object &sides() {
 			K("left", ARRAY).req().el(OBJECT).of_(contents()).d("what each layer of the left side holds, from the top down"),
 			K("right", ARRAY).req().el(OBJECT).of_(contents()).d("what each layer of the right side holds, from the top down"),
 			K("divider", BOOL).d("(Stage 112) a porous divider between them"),
+			K("membrane", STRING).d("(Stage 785) a membrane between them, by its name (data/walls.json's membranes): held apart, water crossing by its potential"),
 			K("held", BOOL).d("held apart (not one again once alike)"),
 		} };
 	return o;
@@ -172,6 +173,7 @@ const Object &item() {
 			K("celsius", NUMBER).u("C").d("(Stage 71) brought at a temperature of its own"),
 			K("plunger_ml", NUMBER).u("mL").d("(Stage 79) a gas syringe's plunger, on its scale"),
 			K("capped", BOOL).d("(Stage 79) a syringe's nozzle capped; (Stage 101) a bell jar's stopcock shut"),
+			K("membrane", STRING).d("(Stage 900) a membrane tied over its mouth, by its name (data/walls.json's membranes): stood in another's liquid, its mouth there"),
 		}) };
 	static const Object balloon{ .name = "a balloon", .keys = matter({ K("capacity_ml", NUMBER).u("mL").d("what it holds before it is taut") }) };
 	static const Object stopper{ .name = "a stopper",
@@ -603,6 +605,7 @@ const Object &command() {
 		.keys = {
 			K("vessel", STRING).req().d("(Stage 112) the vessel"),
 			K("on", BOOL).d("set down or lifted"),
+			K("membrane", STRING).d("(Stage 785) a membrane in its place, by its name (data/walls.json's membranes)"),
 		} };
 	static const Object hold{ .name = "hold",
 		.keys = {
@@ -660,7 +663,14 @@ const Object &command() {
 		.keys = {
 			K("item", STRING).req().d("(Stage 71) the vessel stood in another; (Stage 110) or an electrode"),
 			K("in", STRING).req().d("the vessel it stands in"),
+			K("at_mm", NUMBER).u("mm").d("(Stage 900) held this far over the other's floor (a tied vessel 10 mm unless said; at most half a centimetre under its brim)"),
 		} };
+	static const Object tie{ .name = "tie",
+		.keys = {
+			K("item", STRING).req().d("(Stage 900) the vessel a membrane is tied over the mouth of, before it is stood in another"),
+			K("membrane", STRING).req().d("the membrane, by its name (data/walls.json's membranes)"),
+		} };
+	static const Object untie{ .name = "untie", .keys = { K("item", STRING).req().d("(Stage 900) the vessel its membrane is taken off, standing in nothing") } };
 	static const Object lead{ .name = "lead",
 		.keys = {
 			K("a", STRING).req().d("(Stage 110) one end: an electrode, a multimeter's terminal (meter.com, meter.v; Stage 151 meter.a, its mA input), a supply's (psu.pos, psu.neg), an LED's (led.anode, led.cathode; Stage 140) or a resistor's (r.a, r.b)"),
@@ -872,6 +882,8 @@ const Object &command() {
 			{ "stir", &stir },
 			{ "shake", &shake },
 			{ "divider", &divider },
+			{ "tie", &tie },
+			{ "untie", &untie },
 			{ "hold", &hold },
 			{ "invert", &invert },
 			{ "unpour", &unpour },

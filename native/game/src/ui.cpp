@@ -650,8 +650,12 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 	}
 	// (Stage 679) a panel opened or shut by where the pointer is, before anything takes it; over an open panel, a point of
 	// its space (on a booknote, the screen's: a press there pins its panel)
-	m.booknotes_hover(x, y);
-	m.to_panel(x, y);
+	// (Stage 738) the pair's chips over everything: a point on one is theirs, not an open panel's under it (a person's way
+	// to the menu about an element near Supplies crossed its booknote, and the press went to the cabinet)
+	if (!((m.panel || m.hovering_chips()) && m.chip_at(x, y))) {
+		m.booknotes_hover(x, y);
+		m.to_panel(x, y);
+	}
 	if (m.tutor_rec) {
 		m.tutor_rec->pointer(x, y, down, (mods & ModRight) != 0); // (Stage 234) named before the screen takes it
 	}
@@ -723,6 +727,7 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 		}
 		// over the room, a point of the view: where it is in the room's layout (Stage 42; at 1x, itself)
 		const float screen_y = y; // (Stage 345: the pour bar is the screen's, unzoomed)
+		const float screen_x = x; // (Stage 738: the chips are the screen's)
 		const bool of_room = m.room_at(x, y);
 		if (m.zoomed() && of_room) {
 			x = layout_x(m.vw, Impl::VIEW_ROOM, x);
@@ -750,8 +755,12 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 		m.px = x;
 		m.py = y;
 		m.down = down;
+		if (!down) {
+			m.chips_hover(screen_x, screen_y, x, y); // (Stage 738) the pair's chips, under something carried
+		}
 		const float was_y = m.pointer_screen_y;
 		m.pointer_screen_y = screen_y;
+		m.pointer_screen_x = screen_x;
 		if (m.pouring && m.bar_on && down && screen_y != was_y) {
 			m.bar_follow(screen_y); // (Stage 345) a hand's pour: the bar's target at the pointer's height on the screen, as it moves
 		}
@@ -774,6 +783,10 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 				m.plunge(y);
 			}
 		} else if (released) {
+			if (!m.chip_held.empty()) {
+				m.chip_let_go(); // (Stage 738) a chip let go in time: a click
+				return;
+			}
 			if (m.storage_scrolling) {
 				m.storage_scrolling = false;
 				return;
@@ -1096,6 +1109,8 @@ void Ui::frame(double seconds) {
 	if (m.lab && !m.shown_scene && m.seen().stamp() != m.viewed) {
 		m.refresh(); // (Stage 547) the lab changed behind the screen: seen before the frame, its steps on a thread or not
 	}
+	m.chip_hold_frame(); // (Stage 738) a chip held: a hand's pour
+	m.chips_rest_frame(); // (Stage 738) the hand rested on an element: its chips
 	m.hand_follow(); // (Stage 547) what begins to unfold does at this frame's clock
 	m.supports_follow();
 	m.compare_work(0.012); // (Stage 249) two runs compared: read a little each frame, about 12 ms of this machine's time
@@ -2860,51 +2875,45 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (m.signal_rect(what, signal)) {
 		return centre(signal);
 	}
-	if (!m.panel) {
-		return false;
-	}
-	if (m.burner_panel()) { // (Stage 783) a spirit burner's: these three alone
-		if (what == "panel:heat") {
-			return centre(Impl::pour_button());
-		}
-		if (what == "panel:stand") {
-			return centre(Impl::stand_button());
-		}
-		return what == "panel:cancel" && centre(Impl::cancel_button());
+	if (!m.chips_shown()) {
+		return false; // (Stage 738: pinned, or the hovered pair's)
 	}
 	// (Stage 686) each found where paint_panel draws it: no button of the menu's unseen in the element tree; and, with no
 	// liquid left, where the tutorial's step asks for it ("pour it all again": the press sets the vessel back, Stage 256)
-	const bool pours = m.view.items[static_cast<size_t>(m.from)].liquid_ml > 0.0;
+	const bool pours = m.view.items[static_cast<size_t>(m.pair_from())].liquid_ml > 0.0;
 	const auto pours_or_asked = [&](const char *click) { return pours || (m.tutorial && m.asks_click(click)); };
 	if (what == "panel:pour") {
-		return pours_or_asked("panel:pour") && centre(Impl::pour_button());
+		return pours_or_asked("panel:pour") && centre(m.pour_button());
 	}
 	if (what == "panel:gentle") {
-		return pours_or_asked("panel:gentle") && centre(Impl::gentle_button());
+		return pours_or_asked("panel:gentle") && centre(m.gentle_button());
 	}
 	if (what == "panel:invert") {
-		return (!m.guided() || m.asks_click("panel:invert")) && centre(Impl::invert_button());
+		return m.has_chip("invert") && centre(m.invert_button()); // (Stage 738: the chips hide it in a guided step that does not ask)
 	}
 	if (what == "panel:cancel") {
-		return centre(Impl::cancel_button());
+		return centre(m.cancel_button());
 	}
 	if (what == "panel:mark") { // (Stage 52)
-		return pours && Impl::has_mark(m.view.items[static_cast<size_t>(m.to)]) && !Impl::has_mark(m.view.items[static_cast<size_t>(m.from)]) && centre(Impl::mark_button());
+		return pours && Impl::has_mark(m.view.items[static_cast<size_t>(m.pair_to())]) && !Impl::has_mark(m.view.items[static_cast<size_t>(m.pair_from())]) && centre(m.mark_button());
 	}
 	if (what == "panel:tube" || what == "panel:attach") { // (Stage 79)
-		return m.could_join() && (m.view.items[static_cast<size_t>(m.to)].syringe == (what == "panel:tube")) && centre(Impl::join_button());
+		return m.could_join() && (m.view.items[static_cast<size_t>(m.pair_to())].syringe == (what == "panel:tube")) && centre(m.join_button());
 	}
 	if (what == "panel:bridge") { // (Stage 110)
-		return m.could_bridge() && centre(Impl::bridge_button());
+		return m.could_bridge() && centre(m.bridge_button());
 	}
 	if (what == "panel:stand") { // (Stage 71)
-		return m.could_stand() && centre(Impl::stand_button());
+		return m.could_stand() && centre(m.stand_button());
+	}
+	if (what == "panel:heat") { // (Stage 783)
+		return m.has_chip("heat") && centre(m.chip_rect("heat"));
 	}
 	if (what == "panel:amount") { // (Stage 50)
-		return m.panel && centre(Impl::amount_field());
+		return m.panel && m.view.items[static_cast<size_t>(m.pair_from())].kind != "burner" && centre(m.amount_field());
 	}
 	if (pours_or_asked("panel:slider@") && after("panel:slider@", rest)) {
-		const Rect r = Impl::pour_slider();
+		const Rect r = m.pour_slider();
 		// (Stage 572) a share of the track; its end the track's last pixel, the slider's "all of it" (one past it is off the track)
 		x = std::min(r.x + r.w * static_cast<float>(std::atof(std::string(rest).c_str())), r.x + r.w - 0.5f);
 		y = r.cy();

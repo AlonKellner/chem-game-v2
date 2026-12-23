@@ -729,8 +729,13 @@ auto Ui::Impl::paint_screen_own() -> void {
 	paint_scan(); // (Stage 546)
 	paint_notebook();
 	paint_debug();
-	if (panel) {
-		paint_panel();
+	if (chips_shown()) {
+		paint_panel(); // (Stage 738: pinned, or the hovered pair's)
+	}
+	if (pouring && chip_from_ml >= 0.0 && drag >= 0 && pour_over >= 0) {
+		// (Stage 738) a chip held: what has gone, counted as it goes
+		const Rect r = rect(pour_over);
+		text(r.x, r.y - 12, text_of("%.1f mL poured", std::max(0.0, chip_from_ml - view.items[static_cast<size_t>(drag)].liquid_ml)), INK, 16);
 	}
 	if (draft.edit != Draft::None) {
 		paint_editor();
@@ -1219,26 +1224,8 @@ auto Ui::Impl::box(std::string_view what, Rect &r) const -> bool {
 			buttons.push_back(report_check());
 		}
 		buttons.push_back(speed_rect());
-		if (burner_panel()) { // (Stage 783: "heat" in the pour's place)
-			buttons.push_back(pour_button());
-			buttons.push_back(stand_button());
-			buttons.push_back(cancel_button());
-		} else if (panel) {
-			buttons.push_back(pour_button());
-			buttons.push_back(gentle_button());
-			buttons.push_back(cancel_button());
-			if (could_stand()) {
-				buttons.push_back(stand_button()); // (Stage 71)
-			}
-			if (could_join()) {
-				buttons.push_back(join_button()); // (Stage 79)
-			}
-			if (could_bridge()) {
-				buttons.push_back(bridge_button()); // (Stage 110)
-			}
-			for (const auto &[species, b] : tip_buttons()) {
-				buttons.push_back(b);
-			}
+		for (const auto &[name, b] : chips()) { // (Stage 738: the pair's chips, each)
+			buttons.push_back(b);
 		}
 		for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
 			Rect b;
