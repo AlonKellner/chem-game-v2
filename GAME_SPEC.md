@@ -1262,7 +1262,8 @@ expected")*. Rigid tubing, in the core: its picture is Stage 96's, its place on 
   a step: a guided step of seconds whose spans closed at no length was halved everywhere to 1/480 s (2,047 halvings,
   two minutes for one step of a thermometer's mercury); a step whose closure missed has the guide take the next an
   eighth as long. Before that, where Newton's slope says nothing, each
-  node's own solve in turn (the worst first) and Newton again from there; and where a hand has jerked, the
+  node's own solve in turn (the worst first) and Newton again from there (Stage 1071: those with no slope of
+  their own first and alone, the others left where they stood); and where a hand has jerked, the
   plungers' moves taken on by degrees, each stage from the one before (with none of the move the old pressures all
   but close it). Newton's steps are judged by the length of all the residuals, not the largest. In a span that is
   not halved again, the share of the plungers' moves that closes is what they move in it (a hand held up there
