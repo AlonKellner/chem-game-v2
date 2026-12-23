@@ -4,9 +4,12 @@
 #include "lab/smooth_screen.hpp"
 #include "lab/ui.hpp"
 
+#include "reach.hpp"
+
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <array>
 #include <fstream>
 #include <functional>
 #include <memory>
@@ -82,10 +85,13 @@ struct PacedHand {
 			frames(1);
 		}
 	}
+	// (Stage 679) to a named thing as a hand reaches it: a shut panel opened by its booknote on the way (reach.hpp)
 	void glide(const std::string &what) {
-		float to_x = 0, to_y = 0;
-		REQUIRE_MESSAGE(ui.locate(what, to_x, to_y), "not on the screen: " << what);
-		glide_to(to_x, to_y);
+		std::vector<std::array<float, 2>> way;
+		REQUIRE_MESSAGE(reach::way_to(ui, what, x, y, down, way), "not on the screen: " << what);
+		for (const auto &point : way) {
+			glide_to(point[0], point[1]);
+		}
 	}
 	void press(bool held, int with = 0) {
 		down = held;
