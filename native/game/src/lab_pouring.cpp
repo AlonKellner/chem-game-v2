@@ -3719,6 +3719,7 @@ auto Lab::Impl::push_surface(Item &t) -> void {
 	if (!(world().meta(t.cell).column_volume > 0.0) || !(liquid_m3(t.cell) > 0.0) || split_share(t) > 0.0) {
 		return; // (Stage 112: what lands on a split vessel is shared out into its sides by the step)
 	}
+	const int32_t layered_before = sim->layer_count(t.cell); // (Stage 1041, CC1: a pour landing, a layer of its own)
 	std::vector<CellId> layers = layers_of(t);
 	if (layers.empty() || layered_cell(layers.back())) {
 		// no spare layer: the column grows a block (Stage 47: as many as it needs, a few at a time)
@@ -3773,6 +3774,7 @@ auto Lab::Impl::push_surface(Item &t) -> void {
 	}
 	const Refusal refused = world().transfer(column_edge(layers[0], t.cell), t.cell, down, enthalpy_carried(table(), down, kelvin(t.cell)));
 	CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+	sim->layers_changed(t.cell, layered_before, LayeredBy::Pour);
 	mid_step = true; // (moved before the step: a trace begun after it cannot start where the last one ended)
 }
 

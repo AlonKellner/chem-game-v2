@@ -81,13 +81,28 @@ GitHub's runners (`run/stage-1041/7217e8601`, 112 runner-minutes; 2665 s the lon
 | Phase | What | Test |
 |---|---|---|
 | 1041.0 | Census: the benches and experiments that split by field today, with their cell counts; the records expected to move | done ("The census" above) |
-| 1041.1 | CC1: the trace's `Layered`, the check, its self-test | `test_invariants`: CC1 fires on a corrupted trace; it fires on main's split |
+| 1041.1 | CC1: the trace's `Layered`, the check, its self-test | done: `test_sedimentation.cpp`, CC1 fires on a corrupted trace and is quiet on a parting; it fires on main's split (below) |
 | 1041.2 | Fronts for every dissolved species of a field-ordered column; salts as neutral pairs | the pair's zero current; the Lamm limit at 4,000 g; Mason–Weaver's transient |
 | 1041.3 | Per-part density and σ from the profile | CsCl's self-formed gradient against Ifft's (3 %, the source's own limit); a dilute solute as Stage 546's, bit for bit where nothing is concentrated |
 | 1041.4 | The field split removed | CC1 green on every sweep; a spun CsCl tube stays one layer |
 | 1041.5 | Readers by height read the profile | beads band at their isopycnic height (`test_isopycnic`); drops drawn at a height |
 | 1041.6 | The layer-count tests (≥2, ≥16, ≥8 layers) become profile tests at the same sources' limits, written before the runs | as named |
 | 1041.7 | Records, pace, docs (GAME_SPEC §6, §18 CC1, §20), CHANGELOG, ARCHITECTURE | `make records` |
+
+## CC1 as built (1041.1)
+
+- **The record.** `StepTrace::layered`, a `Layered{top, cells_before, cells_after, why}` for each change of a column's
+  count of layer cells. `strata.cpp`'s `stratify` notes one at the end of each of its parts, and `split_vessel` notes
+  one too. So does the lab's gentle pour (`push_surface`, through `Simulation::layers_changed`).
+- **Kept between steps.** The record is cleared as a step's trace is taken, not as the next step begins. A command made
+  between the steps (a pour laid on, a divider put in) is so in the next step's trace, as its ledger is.
+- **A sixth cause, `Divided`.** A vessel split by a partition, each layer sharing with the one beside it (Stage 112).
+  The first test run found it, and the lab's gentle pour (a `Pour`), firing CC1 unrecorded.
+- **The diffusion part is noted as `Front`.** A layer that diffused away whole lowers the count, which CC1 allows; a
+  layer made there would fire.
+- **`check_all` passes over the field split until 1041.4.** It runs CC1 with a field's entries allowed
+  (`FIELD_SPLIT_KEPT`), so every checked run stays green meanwhile. `check_CC1` itself fires on them.
+- **The proof.** A salt column at 4,000 g: CC1 fired once in 200 steps, on the field's split, and on nothing else.
 
 ## Records expected to move
 

@@ -1426,10 +1426,13 @@ void Simulation::stratify() {
 			continue; // (Stage 266)
 		}
 		// (Stage 112) a vessel joining: its right into its left; else what came into its top, into its sides
+		const int32_t layers = layer_cells(sd.top); // (Stage 1041, CC1)
 		if (std::find(joining_.begin(), joining_.end(), sd.top) != joining_.end()) {
 			join_sides(sd);
+			note_layers(sd.top, layers, LayeredBy::Merge);
 		} else {
 			share_out(sd);
+			note_layers(sd.top, layers, LayeredBy::Pour);
 		}
 	}
 	for (const Column &col : columns_) {
@@ -1451,7 +1454,16 @@ void Simulation::stratify() {
 		}
 	}
 	if (!sides_.empty()) {
+		// (Stage 1041, CC1) what runs across from one side lands on the other, a layer of its own where none is alike it
+		std::vector<int32_t> layers;
+		for (const Sides &sd : sides_) {
+			layers.push_back(layer_cells(sd.top));
+		}
 		sideways();
+		find_columns();
+		for (size_t k = 0; k < sides_.size() && k < layers.size(); ++k) {
+			note_layers(sides_[k].top, layers[k], LayeredBy::Pour);
+		}
 	}
 	find_columns();
 	if (!mouths_.empty()) {
@@ -2241,6 +2253,9 @@ void Simulation::stratify(const Column &col) {
 	};
 	const auto liquid = [&](size_t i) { return holds(table, state(i), Phase::Liquid); };
 	const PhaseMask solids = phase_bit(Phase::Solid), gas = phase_bit(Phase::Gas);
+	// (Stage 1041, GAME_SPEC §18 CC1) its count of layer cells, each change of it recorded with what made it
+	int32_t layers_now = layer_cells(col.top);
+	const auto layers_by = [&](LayeredBy why) { layers_now = note_layers(col.top, layers_now, why); };
 	// gas rises, from the bottom up
 	for (size_t i = n - 1; i >= 1; --i) {
 		if (holds(table, state(i), Phase::Gas)) {
@@ -2277,6 +2292,7 @@ void Simulation::stratify(const Column &col) {
 	}
 	// (Stage 532) a layer whose last liquid froze is all solid: it sank or rose whole, and the layers under it close up
 	close_up();
+	layers_by(LayeredBy::Phase); // (Stage 1041: what froze, sank or rose)
 	// layers merge where the lower is the lighter, or where two are alike (Stage 909: a steep step beside them or not: no
 	// thin layers resolve it)
 	// (Stage 99) two layers whose liquids together would be two liquids meet at a boundary: no gradient to resolve, and
@@ -2362,6 +2378,7 @@ void Simulation::stratify(const Column &col) {
 			break;
 		}
 	}
+	layers_by(LayeredBy::Merge); // (Stage 1041: an overturn's, two alike's)
 	// Mixed by work (Stage 49, Stage 51): of the work a stirrer's turning or a pour's stream dissipates in the column,
 	// MIXING_EFFICIENCY raises its potential energy. Two layers that exchange a volume v (each mixed as it lands) raise
 	// it by g (rho_lower - rho_upper) v d, d the distance between their middles; at V_u V_l / (V_u + V_l) they are one,
@@ -2744,6 +2761,7 @@ void Simulation::stratify(const Column &col) {
 			}
 		}
 	}
+	layers_by(LayeredBy::Parting); // (Stage 1041: two liquids stirred into one layer of drops)
 	// stirred (Stage 49): what the turning dissipates, from the bottom up
 	// (Stage 697, GAME_SPEC §6 Blending) as fast as Grenville's blend time lets it: each run of layers goes 1 - (1 - h)^(dt
 	// / theta) of the way to its mean this step, theta from the stirring's power, the stirrer's length, the column's width at
@@ -2777,6 +2795,7 @@ void Simulation::stratify(const Column &col) {
 	} else {
 		mix(MIXING_EFFICIENCY * world_.meta(col.top).stirring * step_seconds_ * col.share, false); // (Stage 112: a side's share of it)
 	}
+	layers_by(LayeredBy::Merge); // (Stage 1041: what stirring blended)
 	// A pour's stream (Stage 51): what drained into the top this step landed at meta(top).landing: its kinetic energy,
 	// half its mass times that speed squared, is the work it does on the column. A jet of volume flux q and momentum
 	// flux M = q u, it passes the top (where it lands; it entrains the top's own liquid, its volume flux growing), then
@@ -2875,6 +2894,7 @@ void Simulation::stratify(const Column &col) {
 			mix(budget, true);
 		}
 	}
+	layers_by(LayeredBy::Pour); // (Stage 1041: a pour's stream)
 	// what is dissolved moves down its gradient between two layers that stay (Fick's law across the distance between
 	// their middles); an ion with its field (Stage 63: Nernst and Planck's at no current, J_i = D_i (g_i - z_i c_i phi),
 	// g_i its difference of concentration, c_i their mean, phi what carries no net charge), so a fast ion drags its
@@ -2977,6 +2997,7 @@ void Simulation::stratify(const Column &col) {
 			drops_at = n;
 		}
 	}
+	layers_by(LayeredBy::Parting); // (Stage 1041: drops parting in time)
 	if (empty(state(n - 1)) && !shaken) {
 		for (size_t i = first; i + 1 < n; ++i) {
 			if (i == drops_at || !liquid(i) || liquid_kinds(table, state(i)) < 2) {
@@ -3036,6 +3057,7 @@ void Simulation::stratify(const Column &col) {
 			break;
 		}
 	}
+	layers_by(LayeredBy::Parting); // (Stage 1041: two liquids parting)
 	const double area = world_.meta(col.top).column_area;
 	const double dt = step_seconds_;
 	const size_t species_n = static_cast<size_t>(table.species_count());
@@ -3631,6 +3653,7 @@ void Simulation::stratify(const Column &col) {
 		}
 	}
 	unweighed += unweighs ? diffusing_from - column_potential(col, surface) : 0.0;
+	layers_by(LayeredBy::Front); // (Stage 1041: what diffused: a layer gone whole, never one made)
 	// (Stage 909) a steep step between two layers is no longer split (Stage 47, 63: its thicker neighbour in halves, the
 	// front resolved in thin layers): its front is held on their link, `front_path`
 	if (empty(state(n - 1)) && area > 0.0 && !mixed) {
@@ -3669,7 +3692,9 @@ void Simulation::stratify(const Column &col) {
 			}
 		}
 	}
+	layers_by(LayeredBy::Field); // (Stage 1041: CC1 fires on it; Stage 1041.4 removes the split)
 	close_up(); // (Stage 532: a layer of a few quanta that diffused away whole)
+	layers_by(LayeredBy::Merge); // (Stage 1041)
 	// (Stage 909) each link's front a step older where the two layers it was solved between still face each other; what
 	// came to face each other since, as link_of has it
 	sync();
@@ -4139,6 +4164,39 @@ void Simulation::whole_move(const Column &col, size_t from, size_t to) {
 	pass(col.up[std::min(from, to)], col.cells[from], all);
 }
 
+// (Stage 1041, GAME_SPEC §18 CC1) a column's count of layer cells: those under its top that hold anything (a split vessel's,
+// both its sides')
+int32_t Simulation::layer_cells(CellId top) {
+	int32_t k = 0;
+	for (const Column &col : columns_) {
+		if (col.top == top) {
+			for (size_t i = 1; i < col.cells.size(); ++i) {
+				k += empty(world_.snapshot_cell(col.cells[i])) ? 0 : 1;
+			}
+		}
+	}
+	return k;
+}
+
+int32_t Simulation::layer_count(CellId top) {
+	find_columns();
+	return layer_cells(top);
+}
+
+void Simulation::layers_changed(CellId top, int32_t before, LayeredBy why) {
+	find_columns();
+	note_layers(top, before, why);
+}
+
+// and a change of it from `before`, by `why`, recorded for CC1: the count now
+int32_t Simulation::note_layers(CellId top, int32_t before, LayeredBy why) {
+	const int32_t now = layer_cells(top);
+	if (now != before) {
+		layered_.push_back(Layered{ top, before, now, why });
+	}
+	return now;
+}
+
 bool Simulation::make_room(const Column &col, size_t at) {
 	const size_t n = col.cells.size();
 	if (at < 1 || at >= n || !empty(world_.snapshot_cell(col.cells[n - 1]))) {
@@ -4375,6 +4433,7 @@ Refusal Simulation::split_vessel(CellId top, double share, bool held) {
 	if (own == columns_.end() || is_split(top)) {
 		return Refusal::BadValue;
 	}
+	const int32_t layers = layer_cells(top); // (Stage 1041, CC1)
 	// the left: the vessel's own layers and a block of spare ones under them; the right as many beside them
 	CellId bottom = own->cells.back();
 	for (int k = 0; k < COLUMN_BLOCK; ++k) {
@@ -4414,6 +4473,8 @@ Refusal Simulation::split_vessel(CellId top, double share, bool held) {
 		make_room(r, 1);
 	}
 	share_out(*sd);
+	find_columns();
+	note_layers(top, layers, LayeredBy::Divided); // (Stage 1041, CC1)
 	return Refusal::None;
 }
 

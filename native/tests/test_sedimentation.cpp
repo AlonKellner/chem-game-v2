@@ -12,6 +12,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <memory>
 #include <string>
@@ -33,6 +34,16 @@ Amount amount_of(double mol) {
 	return a;
 }
 
+// (Stage 1041) a cell that holds nothing
+bool empty_cell(const CellState &c) {
+	for (const int64_t a : c.amount) {
+		if (a != 0) {
+			return false;
+		}
+	}
+	return true;
+}
+
 struct Spun {
 	CellId air, top;
 	std::vector<CellId> layers;
@@ -40,7 +51,7 @@ struct Spun {
 };
 
 struct Pour {
-	double water_g = 0.0, salt_mol = 0.0, ethanol_g = 0.0;
+	double water_g = 0.0, salt_mol = 0.0, ethanol_g = 0.0, dodecane_g = 0.0; // (Stage 1041: an oil, for CC1's parting)
 };
 
 // a 15 mL tube under a headspace of air (its water's vapour fills it, and no more evaporates), its column of eight layer cells, the first `fills` filled from the top
@@ -69,6 +80,9 @@ Spun tube(const std::vector<Pour> &fills, uint16_t ideal = 0) {
 		}
 		if (f.ethanol_g > 0.0) {
 			b.set_amount(out.layers[i], builtin::ethanol, amount_of(f.ethanol_g / 46.069));
+		}
+		if (f.dodecane_g > 0.0) {
+			b.set_amount(out.layers[i], builtin::dodecane, amount_of(f.dodecane_g / 170.335));
 		}
 	}
 	if (ideal != 0) {
@@ -208,6 +222,83 @@ TEST_CASE("sedimentation: salt water spun at 4,000 g parts into layers and rests
 	run(t, 200, 1e4);
 	CHECK(layered(t) >= 2);
 	at_rest(t, { builtin::sodium_ion, builtin::chloride_ion }, field, 1.0, 0.02);
+}
+
+// (Stage 1041, GAME_SPEC §18 CC1) a column's count of layer cells changes only by a pour landing, a new phase, a parting or a
+// merge, never by a front or a field: CC1 is quiet on an honest step, and fires on a count risen with no change recorded,
+// and on a change a field or a front made
+TEST_CASE("sedimentation: CC1 fires on a column's layer cells risen with none of its changes recorded, and on a field's or a front's, quiet on a pour's (Stage 1041)") {
+	Spun t = tube({ Pour{ 8.0, 0.008 } });
+	run(t, 2, 1.0);
+	const StepTrace good = t.sim->step();
+	REQUIRE(good.layers_traced);
+	REQUIRE(check_CC1(builtin_species(), good).empty());
+	// a layer cell empty as the step began and as it ended: water in it at the end, from nowhere CC1 asks about
+	const auto spare = std::find_if(t.layers.begin(), t.layers.end(), [&](CellId c) {
+		return empty_cell(good.before.cells[static_cast<size_t>(c.index)]) && empty_cell(good.after.cells[static_cast<size_t>(c.index)]);
+	});
+	REQUIRE(spare != t.layers.end());
+	StepTrace risen = good;
+	risen.after.cells[static_cast<size_t>(spare->index)].amount[static_cast<size_t>(builtin::water.index)] = amount_of(0.01).quanta;
+	const Violations fired = check_CC1(builtin_species(), risen);
+	REQUIRE_FALSE(fired.empty());
+	CHECK(fired.front().rfind("CC1: ", 0) == 0);
+	// the same rise, a pour's landing recorded: quiet
+	int32_t was = 0;
+	for (const CellId c : t.layers) {
+		was += empty_cell(good.after.cells[static_cast<size_t>(c.index)]) ? 0 : 1;
+	}
+	StepTrace poured = risen;
+	poured.layered.push_back(Layered{ t.top, was, was + 1, LayeredBy::Pour });
+	CHECK(check_CC1(builtin_species(), poured).empty());
+	// recorded as a field's split, or a front's: it fires, with or without the rise
+	StepTrace field = risen;
+	field.layered.push_back(Layered{ t.top, was, was + 1, LayeredBy::Field });
+	CHECK_FALSE(check_CC1(builtin_species(), field).empty());
+	StepTrace front = good;
+	front.layered.push_back(Layered{ t.top, was, was + 1, LayeredBy::Front });
+	CHECK_FALSE(check_CC1(builtin_species(), front).empty());
+}
+
+TEST_CASE("sedimentation: CC1 is quiet on a layer an oil and a water part into, on every step (Stage 1041)") {
+	// dodecane and water in one cell: the water parts into a layer of its own under the oil, a parting CC1 lets be
+	Spun t = tube({ Pour{ 6.0, 0.0, 0.0, 3.0 } });
+	t.sim->set_step_seconds(1.0);
+	int32_t most = 0, changes = 0;
+	for (int i = 0; i < 40; ++i) {
+		const StepTrace trace = t.sim->step();
+		const Violations v = check_CC1(builtin_species(), trace);
+		REQUIRE_MESSAGE(v.empty(), v.front());
+		for (const Layered &l : trace.layered) {
+			most = std::max(most, l.cells_after);
+			changes += l.why == LayeredBy::Parting && l.cells_after > l.cells_before ? 1 : 0;
+		}
+	}
+	MESSAGE("partings recorded: " << changes << ", the most layer cells " << most);
+	CHECK(changes >= 1);
+	CHECK(layered(t) == 2);
+}
+
+// (Stage 1041) The proof that CC1 sees today's field split: a salt column at 4,000 g is halved by its field (Stage 444),
+// and CC1 fires on it, naming the field and nothing else. Stage 1041.4 removes the split and turns this to "never fires"
+TEST_CASE("sedimentation: CC1 fires on today's field split of a salt column at 4,000 g, and on nothing else (Stage 1041; 1041.4: never)") {
+	Spun t = tube({ Pour{ 8.0, 0.024 } });
+	REQUIRE(t.sim->world().set_field(t.top, 4000.0 * STANDARD_GRAVITY, 0.0) == Refusal::None);
+	t.sim->set_step_seconds(1e4);
+	const std::vector<Reaction> eq = equilibria();
+	int fired = 0;
+	for (int i = 0; i < 200; ++i) {
+		const StepTrace trace = t.sim->step();
+		const Violations all = check_all(builtin_species(), trace, eq); // (check_all passes over the split until 1041.4)
+		REQUIRE_MESSAGE(all.empty(), all.front());
+		for (const std::string &v : check_CC1(builtin_species(), trace)) {
+			INFO(v);
+			CHECK(v.find("made by its field") != std::string::npos);
+			++fired;
+		}
+	}
+	MESSAGE("CC1 fired " << fired << " times on the field split; the column " << layered(t) << " layers");
+	CHECK(fired > 0);
 }
 
 TEST_CASE("sedimentation: at 100,000 g the column resolves the salt's gradient finely and rests as at 4,000 g (Stage 444)") {

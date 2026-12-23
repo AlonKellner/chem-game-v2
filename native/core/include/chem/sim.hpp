@@ -285,6 +285,10 @@ public:
 	// of the right's layers into the left's at its height, the right closed off as the step ends. Whether a top's
 	// vessel is split.
 	Refusal split_vessel(CellId top, double share, bool held = false);
+	// (Stage 1041, GAME_SPEC §18 CC1) a column's count of layer cells (those under its top that hold anything), and a change
+	// of it from `before` that a host made between the steps (a pour laid on as a layer of its own), recorded for CC1
+	int32_t layer_count(CellId top);
+	void layers_changed(CellId top, int32_t before, LayeredBy why);
 	// (Stage 110, GAME_SPEC §9 "Cells and circuits") the world's circuits, between steps (World::set_circuit); and the
 	// last step's, as they were solved (each terminal's potential, each interface's and each segment's current)
 	Refusal set_circuit(Circuit circuit) { return world_.set_circuit(std::move(circuit)); }
@@ -787,6 +791,8 @@ private:
 	void pass(EdgeId edge, CellId from, std::vector<SpeciesAmount> &amounts); // with its enthalpy; all with all its energy
 	void whole_move(const Column &column, size_t from, size_t to); // all of a column's cell into its neighbour
 	bool make_room(const Column &column, size_t at); // the layers from `at` down a place (a spare under them), it empty
+	int32_t layer_cells(CellId top); // (Stage 1041, CC1) a column's count of layer cells, a split vessel's both sides'
+	int32_t note_layers(CellId top, int32_t before, LayeredBy why); // and a change of it from `before` recorded: the count now
 	bool alike_sides(const Sides &sides); // nothing differs across: the two sides may be one
 	std::vector<CellId> joining_; // (tops whose sides join this step, closed off as it ends)
 	void join_sides(const Sides &sides); // in the step: the right's layers into the left's
@@ -910,6 +916,7 @@ private:
 	std::vector<Weighed> weighed_; // and each column's weight (Stage 426)
 	std::vector<Blended> blended_; // and each stirred column's blending (Stage 697)
 	std::vector<Thickened> thickened_; // (Stage 909) and each front a landing thickened
+	std::vector<Layered> layered_; // (Stage 1041) and each change of a column's count of layer cells, for CC1
 	mutable uint64_t closure_misses_ = 0, closure_nested_ = 0, closure_loaded_ = 0;
 	uint64_t closure_halved_ = 0;
 	// (Stage 132) the halvings a step's closure may take (closure.cpp, close_group), and the count as the step began
