@@ -839,6 +839,11 @@ TEST_CASE("sound: a stoppered flask heated till its stopper pops is heard poppin
 		return lab::ItemView{};
 	};
 	const double gives = flask().gives_way_kpa;
+	for (const lab::ItemView &v : ui->lab().view().items) {
+		if (v.id == "stopper") {
+			CHECK(v.wall_g == doctest::Approx(8.0).epsilon(0.01)); // (its own mass, as its view gives it)
+		}
+	}
 	for (int s = 0; s < 900 && flask().pressure_kpa < gives - 4.0; ++s) {
 		REQUIRE_MESSAGE(ui->lab().advance(60, why), why);
 	}
