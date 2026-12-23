@@ -128,6 +128,15 @@ what it pours lands there (Stage 721 drew it falling; it now arrives) and lies a
   whatever they were); the layer's read over a step no longer copies its cell's meta. Alum after: 1.046 and 1.056,
   the same steps; alum, ammine and demo's records byte for byte. What is left at the 100x step is its 33 more steps.
 
+- Stage 548's speck test (inbox q586, answered A): under layers a dry flask's hydrogen lay at its top and left in
+  its first seconds (0.00032 g of 0.015 after 10 s, against 0.0060 mixed), a speck of liquid moved it 7 % (a wet
+  vessel's own gases were driven by its cell's mean, not its mouth's: fixed), and a wet flask's (0.00040 g) was mixed
+  by a warmth of 0.02 K. The test holds the wet rule under its own assumption, its gas mixed (each flask set out
+  stoppered, its stopper off after its first step: a layer's gases named in a cell that holds them are mixed), 721's
+  prediction and its 3 % unchanged; and a new check, a dry flask laid loses its hydrogen faster than mixed. The
+  mixing's flaw is on the known-wrong list, `layer_mixing_ignores_stability` (GAME_SPEC §20): a layer mixes at a warm
+  vessel's convective rate whatever its own density contrast. Its stability stage is Torch's next after 753 lands.
+
 - A poured gas went to the room's air before this stage: Stage 721 drew it falling into the vessel under the lip, the
   kernel sent it to the room (`connect_drain` carries liquids alone; a mouth opened to the room's one air cell).
 
