@@ -22,6 +22,11 @@ compiled each time.
 | 3 | `gate.yml`'s `compile` jobs, on game trains alone (`land/train*`, not the tooling lanes'): three parts beside the build, each left as an artifact. Under 150 sources they stop before any setup | the trial below |
 | 4 | `split_build.py build`: the first part, then the others' as they end. A part is waited for no longer than the first took, and not at all where its job has no runner; `make core` then compiles whatever is missing | `split_build_self_test` |
 
+**The workflow itself, tried** (run 51418815495, scratch, a constant added to `species.hpp`): 535 sources, dealt at 516 s each. The helpers
+took 267, 268 and 277 s. The build's own runner was slower, 402 s for the same share, so all three were there within 84 s of its
+end; nothing was compiled twice, and the build step took 9.2 minutes. Alone on that runner it would have been some 27 (four
+times its share). The first try (51417548362) dealt nothing: to GitHub a variable not set equals '0', the off switch.
+
 An object is keyed by all it is compiled of, so a wrong or missing part costs time and cannot make a build wrong. No job needs
 the `compile` jobs and none of them can fail the run. The repository variable `CI_SPLIT=0` switches them off.
 `compile_s.json` going stale makes the parts uneven, nothing more.
