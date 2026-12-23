@@ -699,7 +699,7 @@ Violations check_C7(const SpeciesTable &table, const StepTrace &trace) {
 				out.push_back(text("C7: step %lld: transfer %lld moves a species the table does not have", step, index));
 			} else if (d.amount.quanta < 0) {
 				out.push_back(text("C7: step %lld: transfer %lld moves a negative amount", step, index));
-			} else if (d.amount.quanta > 0 && !edge.glass && (edge.soot > 0.0 ? table.species(d.species).phase != Phase::Solid : edge.pumps || edge.feeds || edge.deposit > 0.0 || edge.burnt > 0.0 ? table.species(d.species).phase != Phase::Gas : (edge.phases & phase_bit(table.species(d.species).phase)) == 0)) {
+			} else if (d.amount.quanta > 0 && !edge.glass && (edge.soot > 0.0 ? table.species(d.species).phase != Phase::Solid : edge.pumps || edge.feeds || (edge.deposit > 0.0 && !edge.column) || edge.burnt > 0.0 ? table.species(d.species).phase != Phase::Gas : (edge.phases & phase_bit(table.species(d.species).phase)) == 0)) {
 				out.push_back(text("C7: step %lld: transfer %lld moves ", step, index) + std::string(table.species(d.species).id) +
 						" along an edge that does not let its phase through");
 			}
@@ -774,7 +774,7 @@ Violations check_T1(const SpeciesTable &table, const StepTrace &trace) {
 	// its saturation at the wall (WD1), not down the ring's own affinity (what crossed the face is the ring's only gas)
 	std::vector<char> faces(trace.before.cells.size(), 0);
 	for (const Edge &e : trace.edges) {
-		if (e.deposit > 0.0 && e.a.index >= 0 && static_cast<size_t>(e.a.index) < faces.size()) {
+		if (e.deposit > 0.0 && !e.column && e.a.index >= 0 && static_cast<size_t>(e.a.index) < faces.size()) { // (Stage 838: a layer's surface is no ring: it settles)
 			faces[static_cast<size_t>(e.a.index)] = 1;
 		}
 	}
@@ -1005,7 +1005,7 @@ Violations check_T1(const SpeciesTable &table, const StepTrace &trace) {
 				// (Stage 95: what a crossing at a tube's end carries along the tube's row to or from its end slug: F1's)
 			} else if (entry.edge.index >= 0 && static_cast<size_t>(entry.edge.index) < trace.edges.size() && trace.edges[static_cast<size_t>(entry.edge.index)].pumps) {
 				// (Stage 101: a pump's, up the pressures by its work: U1's)
-			} else if (entry.edge.index >= 0 && static_cast<size_t>(entry.edge.index) < trace.edges.size() && trace.edges[static_cast<size_t>(entry.edge.index)].deposit > 0.0) {
+			} else if (entry.edge.index >= 0 && static_cast<size_t>(entry.edge.index) < trace.edges.size() && trace.edges[static_cast<size_t>(entry.edge.index)].deposit > 0.0 && !trace.edges[static_cast<size_t>(entry.edge.index)].column) {
 				// (Stage 425: a wall's face, down the gas's fraction from its saturation at the wall: W1's)
 			} else if (entry.edge.index >= 0 && static_cast<size_t>(entry.edge.index) < trace.edges.size() && trace.edges[static_cast<size_t>(entry.edge.index)].feeds) {
 				// (Stage 514: a burner's gas, from its main by its tap: BF1's)
@@ -1446,7 +1446,7 @@ Violations check_P1(const SpeciesTable &table, const StepTrace &trace, std::span
 	// the gas across the face (Simulation::deposit_on_walls, WD1), never settled in it
 	std::vector<char> faces(trace.after.cells.size(), 0);
 	for (const Edge &e : trace.edges) {
-		if (e.deposit > 0.0 && e.a.index >= 0 && static_cast<size_t>(e.a.index) < faces.size()) {
+		if (e.deposit > 0.0 && !e.column && e.a.index >= 0 && static_cast<size_t>(e.a.index) < faces.size()) { // (Stage 838: a layer's surface is no ring: it settles)
 			faces[static_cast<size_t>(e.a.index)] = 1;
 		}
 	}
@@ -2000,7 +2000,9 @@ Violations check_WD1(const SpeciesTable &table, const StepTrace &trace) {
 		const auto wall = static_cast<size_t>(e->a.index), gas = static_cast<size_t>(e->b.index);
 		// down the gas's fraction from its saturation at the wall, as the face read them
 		const Term terms[] = { Term{ x.solid, -1 }, Term{ x.species, 1 } };
-		const double saturated = saturation_fraction(table, terms, x.wall_kelvin, x.pa, &trace.meta[gas]);
+		// (Stage 838) a layer's surface at its condensed species' activity in the layer's solution, as the face read it
+		const double saturated = saturation_fraction(table, terms, x.wall_kelvin, x.pa, &trace.meta[gas]) *
+				(e->column ? activity(table, trace.before.cells[wall], x.solid, &trace.meta[wall]) : 1.0);
 		if (x.taken ? !(std::max(x.began, x.ended) > saturated * (1.0 - 1e-9)) : !(std::min(x.began, x.ended) < saturated * (1.0 + 1e-9))) {
 			say(x.taken ? "took a gas under its saturation at the wall" : "gave a gas over its saturation at the wall", x.edge.index);
 		}
@@ -2009,7 +2011,7 @@ Violations check_WD1(const SpeciesTable &table, const StepTrace &trace) {
 		if (!x.taken && x.had < x.quanta) {
 			say("gave more than its wall held of its solid", x.edge.index);
 		}
-		if (trace.after.cells[wall].amount[static_cast<size_t>(x.species.index)] != 0) {
+		if (!e->column && trace.after.cells[wall].amount[static_cast<size_t>(x.species.index)] != 0) { // (Stage 838: a layer boils in its own settling)
 			say("left its gas in the wall's cell", x.edge.index);
 		}
 		// the ledger along it: that gas, that much, its enthalpy at the giver's temperature. (Stage 584) A gas given back
@@ -2051,7 +2053,7 @@ Violations check_WD1(const SpeciesTable &table, const StepTrace &trace) {
 	const auto burnt = [&](EdgeId edge) { return std::any_of(trace.burnt_off.begin(), trace.burnt_off.end(), [&](const BurntOff &x) { return x.edge == edge; }); };
 	for (const LedgerEntry &entry : trace.ledger) {
 		const auto i = static_cast<size_t>(entry.edge.index);
-		if (entry.kind == LedgerEntry::Kind::Transfer && !entry.delta.empty() && entry.edge.index >= 0 && i < trace.edges.size() && trace.edges[i].deposit > 0.0 && reported[i] == 0 && !burnt(entry.edge)) {
+		if (entry.kind == LedgerEntry::Kind::Transfer && !entry.delta.empty() && entry.edge.index >= 0 && i < trace.edges.size() && trace.edges[i].deposit > 0.0 && !trace.edges[i].column && reported[i] == 0 && !burnt(entry.edge)) { // (Stage 838: a column's edge carries its layers' moves too)
 			say("moved what it did not report", entry.edge.index); // (its heat, which the face also conducts, is T1's)
 		}
 	}
