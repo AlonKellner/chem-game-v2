@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-23, Stage 892; a train made again because main moved lands before other lanes land)
-
-- `docs/TDD_892_REMADE_TRAIN_FIRST.md`. Tooling only: no behaviour of the lab and no record moves.
-- Other lanes' lands wait while a train made again because main moved has not landed (90 min at most).
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -26,6 +21,11 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.892.0 (2026-12-23, Stage 892; a train made again because main moved lands before other lanes land)
+
+- `docs/TDD_892_REMADE_TRAIN_FIRST.md`. Tooling only: no behaviour of the lab and no record moves.
+- Other lanes' lands wait while a train made again because main moved has not landed (90 min at most).
 
 ## 0.889.1 (2026-12-23, Stage 884; carry_record runs alone under ASan)
 
