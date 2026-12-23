@@ -3,6 +3,7 @@
 #include "lab/lab.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/ui.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
@@ -19,7 +20,7 @@ namespace {
 void settled(lab::Ui &ui) {
 	for (const bool resume : { false, true }) {
 		float x = 0.0f, y = 0.0f;
-		REQUIRE(ui.locate("pause", x, y));
+		REQUIRE(reach::locate(ui, "pause", x, y)); // (Stage 779: in the clock's menu, opened as a hand reaches it)
 		ui.pointer(x, y, true);
 		ui.pointer(x, y, false);
 		for (int k = 0; !resume && k < 30; ++k) {

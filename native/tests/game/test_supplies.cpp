@@ -330,8 +330,12 @@ const char *const ONE_SUPPLY = R"({"format": "chem-bench/2", "room": {"celsius":
 } // namespace
 
 TEST_CASE("pictures: a supply's box is its picture, captured once of it alone, painted by the screen under the pass as the pass drew it there, and no body of the pass; given back, none is captured again (Stage 61)") {
+	// (Stage 779, the mockup: a supply vessel is a tile the screen paints, no picture; a burner's box is still its picture)
+	static const char *const ONE_BURNER = R"({"format": "chem-bench/2", "room": {"celsius": 20, "air_mol": 1000}, "items": [
+	{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})";
+	namespace L = lab::optics_layout;
 	std::string why;
-	auto ui = lab::Ui::open(ONE_SUPPLY, why);
+	auto ui = lab::Ui::open(ONE_BURNER, why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 	// (Stage 679) Supplies open: the pointer over its booknote, then in the cabinet, which opens 124 px from the edge
@@ -342,10 +346,14 @@ TEST_CASE("pictures: a supply's box is its picture, captured once of it alone, p
 	ui->frame(1.0 / 60.0);
 	// drawn live by the pass until it has its picture
 	const lab::OpticsScene &live_scene = ui->optics();
-	CHECK(lab::optics_body(live_scene, "supply:beaker") >= 0);
+	const int body = lab::optics_body(live_scene, "supply:burner");
+	REQUIRE(body >= 0);
+	const float *box = &live_scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::RECT) * 4];
+	const int x0 = static_cast<int>(box[0]) + 4, y0 = static_cast<int>(box[1]) + 4, x1 = static_cast<int>(box[0] + box[2]) - 4, y1 = static_cast<int>(box[1] + box[3]) - 4;
+	const float cx = box[0] + 0.5f * box[2], cy = box[1] + 0.5f * box[3];
 	std::vector<std::array<double, 4>> live;
-	for (int y = 164; y < 260; y += 7) { // (its box: Stage 241, under the cabinet's tabs)
-		for (int x = 136; x < 232; x += 7) {
+	for (int y = y0; y < y1; y += 7) { // (its box, where the pass draws it)
+		for (int x = x0; x < x1; x += 7) {
 			std::array<double, 4> rgba{};
 			lab::optics_pixel(live_scene, x, y, rgba.data());
 			live.push_back(rgba);
@@ -358,21 +366,21 @@ TEST_CASE("pictures: a supply's box is its picture, captured once of it alone, p
 	CHECK_FALSE(ui->pictures_changed());
 	ui->frame(1.0 / 60.0);
 	// (the user: a picture in the scene was seen, a screen's three primaries, through the rims of what was held)
-	CHECK(lab::optics_body(ui->optics(), "supply:beaker") < 0);
+	CHECK(lab::optics_body(ui->optics(), "supply:burner") < 0);
 	const lab::DrawList &list = ui->draw();
 	const lab::DrawCommand *painted = nullptr;
 	for (int k = 0; k < list.above; ++k) {
 		const lab::DrawCommand &c = list.commands[static_cast<size_t>(k)];
 		// (Stage 246: the beaker's box's, not a part's after it)
-		painted = c.type == lab::DrawCommand::Image && c.x <= 184.0f && c.x + c.w >= 184.0f && c.y <= 212.0f && c.y + c.h >= 212.0f ? &c : painted;
+		painted = c.type == lab::DrawCommand::Image && c.x <= cx && c.x + c.w >= cx && c.y <= cy && c.y + c.h >= cy ? &c : painted;
 	}
 	REQUIRE(painted != nullptr); // under the pass
 	const lab::DrawImage &picture = list.images[static_cast<size_t>(painted->first)];
 	REQUIRE(picture.rgb != nullptr);
 	double worst = 0.0;
 	size_t k = 0;
-	for (int y = 164; y < 260; y += 7) {
-		for (int x = 136; x < 232; x += 7, ++k) {
+	for (int y = y0; y < y1; y += 7) {
+		for (int x = x0; x < x1; x += 7, ++k) {
 			if (live[k][3] < 0.999) {
 				continue; // (where the pass drew nothing the picture holds the wall as painted)
 			}
@@ -387,14 +395,14 @@ TEST_CASE("pictures: a supply's box is its picture, captured once of it alone, p
 	MESSAGE("the picture against the pass: worst " << worst);
 	CHECK(worst < 1.5 / 255.0);
 	// given back to a screen of the same bench, it is painted at once, and nothing is captured
-	auto again = lab::Ui::open(ONE_SUPPLY, why);
+	auto again = lab::Ui::open(ONE_BURNER, why);
 	REQUIRE(again != nullptr);
 	again->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 	REQUIRE_MESSAGE(again->add_pictures(kept, why), why);
 	again->capture_pictures(); // (it has every one: none to capture)
 	CHECK_FALSE(again->pictures_changed());
 	again->frame(1.0 / 60.0);
-	CHECK(lab::optics_body(again->optics(), "supply:beaker") < 0);
+	CHECK(lab::optics_body(again->optics(), "supply:burner") < 0);
 }
 
 TEST_CASE("pictures: a picture's key holds the renderer's, a hash of every file it is rendered by, so a picture built by another renderer is captured again (Stage 86)") {
