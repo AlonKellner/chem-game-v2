@@ -323,7 +323,7 @@ auto Ui::Impl::item_at(float x, float y, int except, bool on_bench, bool in_fron
 auto Ui::Impl::valve_rect(int index, Rect &r) const -> bool {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
 	const bool cap = v.kind == "vessel" && ((v.inverted && v.pours_into >= 0) || (has_outlet(v) && glass_of(v)->stopcock()));
-	if (index != selected || (v.kind != "burner" && !slider_kind(v.kind) && !cap) || (v.place != "bench" && v.place != "under" && !cap) || draft.edit != Draft::None) {
+	if (index != selected || (v.kind != "burner" && !slider_kind(v.kind) && !cap) || (v.place != "bench" && v.place != "under" && !(v.spirit && v.place == "in") && !cap) || draft.edit != Draft::None) {
 		return false;
 	}
 	r = Rect{ READOUT.x + 90, readout_top() + 96, 300, 18 };
@@ -578,7 +578,7 @@ auto Ui::Impl::spirit_rects(int index, Rect &light, Rect &snuff) const -> bool {
 		snuff = Rect{ READOUT.x + 190, air.y + 30, 90, 30 };
 		return v.valve > 0.0;
 	}
-	if (index != selected || !v.spirit || (v.place != "bench" && v.place != "under") || draft.edit != Draft::None) {
+	if (index != selected || !v.spirit || (v.place != "bench" && v.place != "under" && v.place != "in") || draft.edit != Draft::None) { // (Stage 783: stood in a vessel, lit and capped there too)
 		return false;
 	}
 	// (Stage 587) under its wick's slider
