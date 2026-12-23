@@ -8,7 +8,7 @@
 			"minutes": 7
 		},
 		"alum": {
-			"screen_s": 1753.5,
+			"screen_s": 1751.0,
 			"reading_s": 395.5,
 			"minutes": 36
 		},
@@ -203,7 +203,7 @@
 			"minutes": 9
 		},
 		"heating_curve": {
-			"screen_s": 135.2,
+			"screen_s": 138.2,
 			"reading_s": 258.5,
 			"minutes": 7
 		},
@@ -266,6 +266,11 @@
 			"screen_s": 12.3,
 			"reading_s": 58.0,
 			"minutes": 1
+		},
+		"metal_unknown": {
+			"screen_s": 396.6,
+			"reading_s": 240.0,
+			"minutes": 11
 		},
 		"mixtures": {
 			"screen_s": 103.5,
@@ -427,6 +432,11 @@
 			"reading_s": 192.0,
 			"minutes": 4
 		},
+		"standard_addition": {
+			"screen_s": 249.1,
+			"reading_s": 340.5,
+			"minutes": 10
+		},
 		"standardise": {
 			"screen_s": 108.3,
 			"reading_s": 196.0,
@@ -443,7 +453,7 @@
 			"minutes": 4
 		},
 		"thermometer": {
-			"screen_s": 119.7,
+			"screen_s": 120.9,
 			"reading_s": 121.0,
 			"minutes": 4
 		},

@@ -5,6 +5,7 @@
 #include "lab/shimmer.hpp"
 #include "lab/tables.hpp"
 #include "lab/optics_print.hpp"
+#include "lab/shock.hpp"
 #include "lab/coat.hpp"
 #include "ui_kinds.hpp"
 #include <cstdlib>
@@ -94,11 +95,23 @@ auto Ui::Impl::room_continued(OpticsRoom &room, const OpticsRoom &whole, OpticsR
 
 // (Stage 265, GAME_SPEC §12.3 Drawn at the frame's time) each vessel's liquid as its steps change it: the change over the
 // last step and the one before, a lab second's
+static bool runs_across(const ItemView &v); // (Stage 758)
+
 auto Ui::Impl::note_flows() -> void {
+	exchanging = false;
 	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
 		if (v.kind != "vessel") {
 			continue;
+		}
+		// (a lock exchange is over in a lab second: past EXCHANGE_MOST_S of its sides still unlike, what is left is slow,
+		// a gradient's own pace, and the clock is the player's again)
+		Flowing &across = flowing[v.id];
+		if (runs_across(v)) {
+			across.across_since = across.across_since >= 0.0 ? across.across_since : seconds_of_ticks(view.ticks);
+			exchanging = exchanging || seconds_of_ticks(view.ticks) - across.across_since < EXCHANGE_MOST_S;
+		} else {
+			across.across_since = -1.0;
 		}
 		Flowing &f = flowing[v.id];
 		// (Stage 666) a command run with no step (the tutorial's clock standing as a pipette draws up) changes it too, at once
@@ -144,6 +157,82 @@ auto Ui::Impl::note_flows() -> void {
 		}
 		f.count = count;
 		f.seen = clock;
+		note_grown(v, f, seen_before);
+	}
+}
+
+// (Stage 758) a liquid's density (kg/L): its liquids' and what is dissolved in them, over their volume
+static double kg_l(const LayerView &layer) {
+	double g = 0.0;
+	for (const SubstanceView &c : layer.contents) {
+		g += !c.wall && c.phase != 's' && c.phase != 'g' ? c.g : 0.0;
+	}
+	const double ml = layer.solution_ml();
+	return ml > 0.0 ? g / ml : 0.0;
+}
+
+// (Stage 758, GAME_SPEC §6 Side by side; SM1) a split vessel whose liquids run across: its sides open (no partition, no porous
+// divider) and their liquids unlike as wholes, each side's mean density more than a thousandth from the other's (its ends
+// are alike as soon as the exchange begins: the same liquid comes to both floors, and to both tops). Its exchange runs in a
+// lab second or less (a lock exchange's front at 0.47 sqrt(g'H)): the clock runs no faster than half time while it does,
+// so the person sees it come as the lab makes it (Ui::Impl::clock_speed)
+static bool runs_across(const ItemView &v) {
+	if (!(v.split > 0.0) || v.split_held || v.divider_mm > 0.0) {
+		return false;
+	}
+	double mean[2] = {};
+	for (int side = 0; side < 2; ++side) {
+		double g = 0.0, ml = 0.0;
+		for (const LayerView &l : side == 0 ? v.layers : v.layers_right) {
+			if (l.liquid_ml > 0.0) {
+				const double here = l.solution_ml();
+				g += kg_l(l) * here;
+				ml += here;
+			}
+		}
+		if (!(ml > 0.0)) {
+			return false;
+		}
+		mean[side] = g / ml;
+	}
+	return std::fabs(mean[0] - mean[1]) > 1e-3 * std::max(mean[0], mean[1]);
+}
+
+// (Stage 758, SM1) a split vessel's sides' layers new at their ends (Flowing::grown): a side that holds more liquid layers
+// than its step before, whose floor's (or top's) liquid is unlike the one there before by more than a thousandth
+auto Ui::Impl::note_grown(const ItemView &v, Flowing &f, bool seen_before) -> void {
+	std::erase_if(f.grown, [&](const Flowing::Grown &g) { return clock - g.since >= ARRIVE_S; });
+	for (int side = 0; side < 2; ++side) {
+		const std::vector<LayerView> &layers = side == 0 ? v.layers : v.layers_right;
+		std::vector<const LayerView *> liquid;
+		for (const LayerView &l : layers) {
+			if (l.liquid_ml > 0.0) {
+				liquid.push_back(&l);
+			}
+		}
+		const int count = v.split > 0.0 ? static_cast<int>(liquid.size()) : -1;
+		const size_t n = liquid.size();
+		const double floor_kg_l = n == 0 ? 0.0 : kg_l(*liquid.back()), top_kg_l = n == 0 ? 0.0 : kg_l(*liquid.front());
+		if (seen_before && n > 1 && f.side_count[static_cast<size_t>(side)] == 1 && count > 1) { // (its first: a side of one liquid till now)
+			// (new at an end: denser than the floor's before, or lighter than the top's, the layer beside it now what was
+			// at that end before (pushed up, or down), and a small share of the side: what has begun to run in)
+			const auto like = [](double a, double b) { return std::fabs(a - b) <= 1e-3 * std::max(a, b); };
+			double all = 0.0;
+			for (const LayerView *l : liquid) {
+				all += l->liquid_ml;
+			}
+			const double was_floor = f.side_floor_kg_l[static_cast<size_t>(side)], was_top = f.side_top_kg_l[static_cast<size_t>(side)];
+			if (floor_kg_l > was_floor * (1.0 + 1e-3) && like(kg_l(*liquid[n - 2]), was_floor) && liquid.back()->liquid_ml < 0.25 * all) {
+				f.grown.push_back({ side, false, clock });
+			}
+			if (top_kg_l < was_top * (1.0 - 1e-3) && like(kg_l(*liquid[1]), was_top) && liquid.front()->liquid_ml < 0.25 * all) {
+				f.grown.push_back({ side, true, clock });
+			}
+		}
+
+		f.side_count[static_cast<size_t>(side)] = count;
+		f.side_floor_kg_l[static_cast<size_t>(side)] = floor_kg_l;
+		f.side_top_kg_l[static_cast<size_t>(side)] = top_kg_l;
 	}
 }
 
@@ -200,7 +289,8 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 	}
 	const auto f = v.kind == "vessel" ? flowing.find(v.id) : flowing.end();
 	const bool comes = f != flowing.end() && std::any_of(f->second.arriving.begin(), f->second.arriving.end(), [&](const auto &a) { return clock - a.since < ARRIVE_S; });
-	if (more == 0.0 && out == 0.0 && !comes) {
+	const bool grows = f != flowing.end() && v.split > 0.0 && std::any_of(f->second.grown.begin(), f->second.grown.end(), [&](const auto &g) { return clock - g.since < ARRIVE_S; });
+	if (more == 0.0 && out == 0.0 && !comes && !grows) {
 		return v;
 	}
 	ItemView &at = drawn_items.emplace_back(v);
@@ -246,13 +336,63 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 		at.liquid_ml -= liquid - l.liquid_ml;
 		at.condensed_ml -= solution - l.solution_ml();
 	}
+	// (Stage 758) a split side's liquid new at its end, coming in: each of its layers but its own liquid's (the far end's,
+	// whatever the lab cuts between) drawn as the side's own liquid as much as it has yet to come (smoothstep over
+	// ARRIVE_S), by volume, its thickness the lab's. All alike: the lab cutting its layers again changes nothing drawn at
+	// once; and the layer at that end grows in thickness step by step as the lab brings it (the clock at half time
+	// while it does: runs_across)
+	for (const Flowing::Grown &g : grows ? f->second.grown : std::vector<Flowing::Grown>{}) {
+		const double u = std::clamp((clock - g.since) / ARRIVE_S, 0.0, 1.0), took = u * u * (3.0 - 2.0 * u);
+		std::vector<LayerView> &side = g.side == 0 ? at.layers : at.layers_right;
+		std::vector<size_t> liquid;
+		for (size_t k = 0; k < side.size(); ++k) {
+			if (side[k].liquid_ml > 0.0) {
+				liquid.push_back(k);
+			}
+		}
+		if (liquid.size() < 2 || took >= 1.0) {
+			continue;
+		}
+		const LayerView theirs = side[g.top ? liquid.back() : liquid.front()]; // (the side's own: its far end's)
+		const double theirs_ml = theirs.solution_ml();
+		for (const size_t k : liquid) {
+			LayerView &l = side[k];
+			if (&l == &side[g.top ? liquid.back() : liquid.front()] || !(theirs_ml > 0.0)) {
+				continue;
+			}
+			const double of_own = (1.0 - took) * l.solution_ml() / theirs_ml;
+			for (SubstanceView &c : l.contents) {
+				if (!c.wall && c.phase != 's' && c.phase != 'g') {
+					c.mol *= took;
+					c.g *= took;
+					c.ml *= took;
+				}
+			}
+			for (const SubstanceView &c : theirs.contents) {
+				if (c.wall || c.phase == 's' || c.phase == 'g') {
+					continue;
+				}
+				auto at_c = std::find_if(l.contents.begin(), l.contents.end(), [&](const SubstanceView &d) { return d.species == c.species && d.phase == c.phase && !d.wall; });
+				if (at_c == l.contents.end()) {
+					SubstanceView none = c;
+					none.mol = none.g = none.ml = 0.0;
+					l.contents.push_back(none);
+					at_c = l.contents.end() - 1;
+				}
+				at_c->mol += of_own * c.mol;
+				at_c->g += of_own * c.g;
+				at_c->ml += of_own * c.ml;
+			}
+		}
+	}
 	return at;
 }
 
 bool Ui::Impl::arriving() const {
 	const auto any = [this](const std::map<std::string, Flowing> &of) {
 		return std::any_of(of.begin(), of.end(), [this](const auto &f) {
-			return std::any_of(f.second.arriving.begin(), f.second.arriving.end(), [this](const auto &a) { return clock - a.since < ARRIVE_S; });
+			return std::any_of(f.second.arriving.begin(), f.second.arriving.end(), [this](const auto &a) { return clock - a.since < ARRIVE_S; }) ||
+			       std::any_of(f.second.grown.begin(), f.second.grown.end(), [this](const auto &g) { return clock - g.since < ARRIVE_S; }); // (Stage 758)
 		});
 	};
 	return any(flowing) || any(other_face.flowing);
@@ -1241,6 +1381,16 @@ auto Ui::Impl::compose() -> void {
 							bodies[k].print = &coat;
 						}
 					}
+				}
+			}
+			if (const glass::Vessel *g = glass_of(v); g != nullptr && v.cracked && v.crack_grown > 0.0 && g->height > 0.0) {
+				// (Stage 714, GAME_SPEC §6 "Glass that cracks") its crack, a hairline grown over 0.3 s from where it peaked
+				OpticsPrint &line = prints[who + "/crack"];
+				line.own = true;
+				const Rect box = place_print(line, print::crack(*g, v.crack_cm, v.crack_grown, shock::crack().length * 100.0, print::seed_of(v.id)), static_cast<double>(r.h) / g->height);
+				if (!line.strokes.empty()) {
+					const size_t k = thing(who, "crack", OpticsBody::Print, box, 0.0f, "ground_glass", nullptr, in_hand);
+					bodies[k].print = &line;
 				}
 			}
 			if (const glass::Vessel *g = glass_of(v); g != nullptr && !v.soot_mg.empty() && g->height > 0.0) {
