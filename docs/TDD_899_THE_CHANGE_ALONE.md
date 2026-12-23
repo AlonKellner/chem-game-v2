@@ -17,3 +17,7 @@ costs) such long entries. Two of them, six minutes apart, had 100 entries in com
 
 What touches the game is planned as before, and so is a change that cannot be told. Entries to 10 s and a train's
 `Gate-Must` run as before. What is left has no pass, so main's full gate, which has no limit, runs it.
+
+## Seen
+
+This stage's own gate, a tooling branch's (run 51249184792): 49 long entries left to main's gate, none of them run; passed.
