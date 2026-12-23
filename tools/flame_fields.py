@@ -37,7 +37,10 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REMOTE = os.path.join(ROOT, "tools", "remote.py")
 STORE_REF = "refs/store/flame-rungs"  # (Stage 505) not a branch: no workflow runs on it, no list of branches shows it
-STORE_KEEP = 300                      # rungs: some six of the solver's versions, 90 kB each
+# (Stage 761) 1500, not 300: one version of the solver is 184 rungs now (main's at 12-22 16:00), so 300 held less than
+# two, and the plume stages' versions pushed main's out: main's tree lacked 78 of its columns in the store, and every
+# runner build of it solved them (Dev's four builds sat 40 minutes; an ASan one 85). Eight versions, some 135 MB
+STORE_KEEP = int(os.environ.get("FLAME_STORE_KEEP", "1500"))
 STORE_ORDER = "order"                 # the store's rungs, the longest since shared first
 RUNG = re.compile(r"[0-9a-f]{64}\.rung")
 SHARED = os.path.expanduser("~/Library/Caches/chem-game-v2/flame_shared")  # the inputs whose rungs the store holds

@@ -12,6 +12,11 @@
 #include "lab/flame_field.hpp"
 
 #include <array>
+#include <string_view>
+
+namespace lab::cloud {
+struct Source;
+}
 
 namespace lab::shimmer {
 
@@ -27,6 +32,13 @@ struct Constants {
 	// (Stage 380) a vertical wall's laminar boundary layer in air, Squire and Eckert's integral solution (its excess
 	// (1 - y / delta)^2 across it): delta / x = thickness Pr^(-1/2) (pr_offset + Pr)^(1/4) Gr_x^(-1/4)
 	double layer_thickness = 3.93, layer_pr_offset = 0.952;
+	// (Stage 706) its air's speed across it, Eckert's: u = u_x (y / delta)(1 - y / delta)^2, u_x = speed nu (pr_offset +
+	// Pr)^(-1/2) (Gr_x)^(1/2) / x
+	double layer_speed = 5.17;
+	// (Stage 706) a still room's draughts (m/s): a mouth's gas whose weight would move it slower neither rises nor falls
+	double draught_m_s = 0.05;
+	// (Stage 706) the aid's opacity: 1 - exp(-aid_per_m x) for x metres of a pure gas along the line of sight
+	double aid_per_m = 18.0;
 };
 const Constants &constants();
 
@@ -63,6 +75,11 @@ struct Shape {
 	// and its outside's radius at its foot and at its top, shares of its half width (a frustum's: a beaker's 1 and 1, a
 	// conical flask's 1 and its neck's)
 	double foot = 0.0, top = 0.0;
+	// (Stage 706) the aid: its colour, and its opacity a unit of its column of index (|n - n_room| metres) of its gas
+	// (none: no aid); not among its slots (OpticsBody::shimmer_tint)
+	std::array<double, 4> tint{};
+	double tint_reach = 0.0; // and how far its plume is drawn with the aid on: as far as its tint is seen (half widths)
+	Shape aided() const; // as the aid draws it: its reach that far
 	// as the scene holds them (OpticsBody::shimmer): its refractivity a metre of its half width, its half width (m), its
 	// origin, rise; its fluctuation, excess, radius, reach; where it begins, its eddies, its tip; its sides' layer, its
 	// foot and top (a flame's none: 0, 0)
@@ -75,6 +92,29 @@ Shape of(const flame_field::Field &f, const flame_field::Look &look, double room
 // (Stage 380) A vessel's outside in the room's still air: its height and half width (m), its wall's mean temperature
 // outside (K), what its outside gives the room's air by convection (W: its sides' and its floor's; a cold one's
 // negative)
+// (Stage 706, GAME_SPEC §12.5 A mouth's gas) a gas's molar refractivity, m^3/mol: its n - 1 times its molar volume,
+// the same at any temperature and pressure (Gladstone and Dale's): its index's, measured at 0 C and one atmosphere, or
+// its molecule's static polarizability's (Lorentz and Lorenz's: 2 pi N_A alpha); one with neither, the room's air's
+// (data/shimmer.json "gases"). `air_molar_refractivity`: Edlen's standard air's
+double molar_refractivity(std::string_view species);
+double air_molar_refractivity();
+// (Stage 706) a gas's aid colour (as shown, sRGB), named as an aid's, not its own (data/shimmer.json "aid"): false for one
+// with none (steam, seen as its cloud; iodine, by its own colour)
+bool aid_colour(std::string_view species, std::array<double, 3> &rgb);
+// What an open mouth sends, as it bends light and weighs (cloud::Source's, as the screen shows it): its flux of index
+// (each gas's moles a second times its molar refractivity, less as many moles' of the room's air: m^3/s), of weight
+// (what its gases weigh over as many moles of the room's air, kg/s: a lighter one's negative), its heat over the room's
+// (W), what leaves a second (m^3/s at the room's), its mouth's radius (m); its gas's own index and density over the
+// room's air's there, n - n_room and delta = 1 - rho / rho_room
+struct Mouth {
+	double index_m3_s = 0.0, heavy_kg_s = 0.0, heat_w = 0.0, out_m3_s = 0.0, radius_m = 0.0;
+	double index = 0.0, delta = 0.0;
+	// the aid's: its tinted gases' colour (their moles sent's mean) and their share of the moles it sends
+	std::array<double, 3> tint{};
+	double tinted = 0.0;
+	bool any() const { return index_m3_s != 0.0 || heavy_kg_s != 0.0; }
+};
+Mouth mouth_of(const cloud::Source &s);
 struct Wall {
 	double height_m = 0.0, half_width_m = 0.0;
 	double foot_m = 0.0, top_m = 0.0; // its outside's radius at its foot and at its top
@@ -85,7 +125,10 @@ struct Wall {
 // air's at the film's temperature
 double layer_m(double x_m, double wall_k, double room_k);
 // its shimmer: its sides' boundary layer, and a plume carrying all its convective heat, rising from its top as wide
-// as its top (a warm one's) or sinking from its floor as wide as its foot (a cold one's)
-Shape of_wall(const Wall &w, double room_kelvin);
+// as its top (a warm one's) or sinking from its floor as wide as its foot (a cold one's). (Stage 706) With what its
+// mouth sends: one plume of their weight, bending light by their index; a heavy one's gas over its rim and down its
+// sides as their layer, carrying what it sends, then sinking from its floor; a light one's rising from its top. Within
+// the room's draughts of standing still, less of it the stiller (none at none)
+Shape of_wall(const Wall &w, double room_kelvin, const Mouth &mouth = Mouth{});
 
 } // namespace lab::shimmer

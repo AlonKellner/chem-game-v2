@@ -10,6 +10,7 @@
 
 #include "fixtures.hpp"
 #include "scene_file.hpp"
+#include "reach.hpp"
 
 #include <algorithm>
 #include <array>
@@ -148,7 +149,7 @@ TEST_CASE("demo: the session reproduces its golden record, its results are what 
 		const lab::OpticsScene &scene = ui->optics();
 		const std::array<uint64_t, 3> now{ scene.revision, scene.wall_revision, scene.shapes_revision };
 		float fx = -1, fy = -1;
-		REQUIRE(ui->locate("item:flask", fx, fy));
+		REQUIRE(reach::locate(*ui, "item:flask", fx, fy));
 		scenes.push_back(json{ { "step", l.step() }, { "changed", index == 0 || now != last }, { "flask", { fx, fy } } });
 		last = now;
 		// and the lab saved and its report, where D2's windows start (test_lab.cpp: every command, Stage 69)
@@ -226,8 +227,11 @@ TEST_CASE("demo: the session reproduces its golden record, its results are what 
 	// poured and tipped by hand: no news
 	CHECK(count(l, Notice::Event, "Cu2CO3(OH)2(s) appeared") == 0);
 	CHECK(count(l, Notice::Event, "H2SO4(aq) appeared") == 0);
-	// nothing went wrong
-	CHECK(count(l, Notice::Warning, "") == 0);
+	// nothing went wrong (Stage 714: its flask's glass warned of, strained past half of what cracks it as it boils dry;
+	// never cracked)
+	CHECK(count(l, Notice::Warning, "") == count(l, Notice::Warning, "glass is strained"));
+	CHECK(count(l, Notice::Warning, "glass is strained") <= 1);
+	CHECK(count(l, Notice::Danger, "cracked") == 0);
 	CHECK(count(l, Notice::Danger, "") == 0);
 	// in order, and of the step they happened in
 	const std::vector<Notice> n = l.view().notices;
