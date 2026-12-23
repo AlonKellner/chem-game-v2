@@ -147,6 +147,34 @@ def main(argv):
         code, out, err = run_main(["freeze", "v1", "--again", "after its reading"] + common)
         assert code == 1 and "it was read on" in err, err
         as_case("v1")
+        # (Stage 831; the user, question 421: A) a read validation case's harness mended: its workings alone, both scores kept
+        run_v1 = json.load(open(os.path.join(runs, "v1.json")))
+        run_v1["readings"][0]["measured"] = 0.057
+        json.dump(run_v1, open(os.path.join(runs, "v1.json"), "w"))
+        code, out, err = run_main(["freeze", "v1", "--harness", "what was measured", "--e-before", "0.5"] + common)
+        assert code == 1 and "working alone" in err, err
+        as_case("v1")
+        run_v1 = json.load(open(os.path.join(runs, "v1.json")))
+        before = run_v1["readings"][0]["value"]
+        run_v1["readings"][0]["value"] = "(" + before + ") * 1"
+        json.dump(run_v1, open(os.path.join(runs, "v1.json"), "w"))
+        code, out, err = run_main(["freeze", "v1", "--harness", "read at the wrong moment"] + common)
+        assert code == 1 and "--e-before" in err, err
+        code, out, err = run_main(["freeze", "v1", "--harness", "read at the wrong moment", "--e-before", "0.5"] + common)
+        assert code == 0, err
+        v1 = json.load(open(os.path.join(runs, "frozen.json")))["cases"]["v1"]
+        last = v1["history"][-1]
+        assert "read" not in v1 and last["why"] == "harness: read at the wrong moment" and last["read"], v1
+        assert last["values_before"] == [before] and last["values_after"] == ["(" + before + ") * 1"] and last["E_before"] == 0.5, last
+        code, out, err = run_main(["score", "v1"] + common)
+        assert code == 0, err
+        v1 = json.load(open(os.path.join(runs, "frozen.json")))["cases"]["v1"]
+        assert v1.get("read") and "E_after" in v1["history"][-1], v1
+        json.dump(dict(run, case="t1", readings=[dict(run["readings"][0], value="(" + before + ") * 1")] + run["readings"][1:]),
+                  open(os.path.join(runs, "t1.json"), "w"))
+        code, out, err = run_main(["freeze", "t1", "--harness", "a test case", "--e-before", "0.5"] + common)
+        assert code == 1 and "validation case alone" in err, err
+        as_case("t1")
         # the test set: its total, nothing of a case
         code, out, err = run_main(["score", "--set", "test"] + common)
         assert code == 0, err
