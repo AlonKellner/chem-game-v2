@@ -37,12 +37,23 @@ double eye_between(const double a[3], const double b[3]) {
 
 constexpr int STEP = 8;
 
+// (Stage 679) Supplies pinned open by its booknote: the cabinet's glass on the screen, as in the scenes these counts
+// were set by (a check that held nothing checked nothing)
+void pin_supplies(lab::Ui &ui) {
+	float nx = 0, ny = 0;
+	REQUIRE(ui.locate("booknote:supplies", nx, ny));
+	ui.pointer(nx, ny, true);
+	ui.pointer(nx, ny, false);
+	ui.frame(1.0 / 120.0);
+}
+
 } // namespace
 
 TEST_CASE("kept: through the play, kept beams are the beams traced afresh (O12), the picture is the picture with none kept, and far fewer rays are followed (Stage 33)") {
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	pin_supplies(*ui);
 	lab::Play play;
 	REQUIRE_MESSAGE(lab::Play::read(read("data/plays/cost.json"), play, why), why);
 	// a sample every eighth pixel, and beside it a block of whole pixels over the flask's shoulder: there
@@ -166,6 +177,7 @@ TEST_CASE("kept: while a bottle pours into a flask and a flask is stirred, frame
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	pin_supplies(*ui);
 	lab::Play play;
 	REQUIRE_MESSAGE(lab::Play::read(read("data/plays/cost.json"), play, why), why);
 	namespace L = lab::optics_layout;
@@ -239,6 +251,7 @@ TEST_CASE("kept: a vessel carried across the bench leaves the beams whose rays f
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	pin_supplies(*ui);
 	lab::Play play;
 	REQUIRE_MESSAGE(lab::Play::read(read("data/plays/cost.json"), play, why), why);
 	namespace L = lab::optics_layout;
@@ -312,6 +325,7 @@ TEST_CASE("kept: the view turned to the infrared and back, nothing moving: no be
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	pin_supplies(*ui);
 	lab::Play play;
 	REQUIRE_MESSAGE(lab::Play::read(read("data/plays/cost.json"), play, why), why);
 	for (int i = 0; i < 6000 && play.next(*ui) && play.mark() != "settled"; ++i) {
@@ -394,7 +408,7 @@ TEST_CASE("kept: O12 fires where a beam is kept for what has since moved, or its
 	}
 	int64_t held = 0;
 	REQUIRE(lab::check_O12(kept, scene, STEP / 2, STEP / 2, 1920, 1080, STEP, &held) == "");
-	REQUIRE(held > 250); // (the bench's glass at a quarter of its old area on the screen, at its half scale: Stage 134)
+	REQUIRE(held > 100); // (the bench's glass at a quarter of its old area on the screen, at its half scale: Stage 134; Stage 679: the cabinet's glass not on the screen with Supplies shut, 135)
 
 	SUBCASE("a liquid's level moved under the same shape tags: the kept beams are no longer the beams") {
 		lab::OpticsScene moved = scene;
@@ -445,7 +459,7 @@ TEST_CASE("kept: O12 fires where a beam is kept for what has since moved, or its
 		kept.frame(dyed);
 		afresh.frame(dyed);
 		CHECK(kept.read() == afresh.read());
-		CHECK(kept.read() > 500);
+		CHECK(kept.read() > 100); // (Stage 679: as many as were held, 135)
 		// with none kept each pixel traced its beam again, twenty rays and one; kept, only the frame's corrections
 		// (but for the few whose spectrum is read in more stretches than a record holds: more of them at the bench's
 		// half scale, where more of the glass is its edges, Stage 134: 18.4 rays a pixel saved, 20 before; Stage 345:

@@ -53,6 +53,7 @@
 			"text": "Pick up the pipette and click a free square. Then pick up the phenolphthalein, right-click the flask, type 0.15 and click \"pour\": the carbonate turns it pink.",
 			"why": "Sodium carbonate's solution is strongly basic, near pH 11.5: its carbonate takes hydrogen ions from water.",
 			"checks": [
+				{"text": "the pipette off the flask", "when": {"not": {"item": "pipette", "on": "flask"}}},
 				{"text": "the indicator in the flask", "when": {"item": "flask", "species": "phenolphthalein_dianion", "above_g": 0.00003}}
 			],
 			"play": [{"drag": ["item:pipette", "square:40,18"]}, {"drag": ["item:phenolphthalein", "item:flask"]}, {"type": "0.15"}, {"click": "panel:pour"}]
@@ -65,6 +66,15 @@
 				{"text": "the burette on the flask", "when": {"item": "burette", "on": "flask"}}
 			],
 			"play": [{"drag": ["item:acid", "item:burette"]}, {"type": "55"}, {"click": "panel:pour"}, {"drag": ["item:burette", "item:flask"]}]
+		},
+		{
+			"title": "Stirred",
+			"text": "Right-click the flask and click \"stir\": a stir bar turns in it.",
+			"why": "A chemist stirs or swirls a titration: what runs in from the burette lies on the top until it is mixed, and the indicator there turns before the flask has. A stir bar mixes each addition into the whole in a few seconds.",
+			"checks": [
+				{"text": "the flask stirred", "when": {"item": "flask", "stirred": true}}
+			],
+			"play": [{"click": "item:flask"}, {"click": "stir:flask"}]
 		},
 		{
 			"part": "Logging",

@@ -31,10 +31,11 @@
 		{
 			"step": 12,
 			"title": "Run C: pour, start the clock",
-			"thing": "c1",
+			"thing": "c2",
 			"frames": 1,
-			"eye": 18.4,
-			"tiles": 3
+			"eye": 7.0,
+			"tiles": 3,
+			"owner": "Smooth (Stage 588's merge; the fix-forward after Stage 679, inbox request 179)"
 		},
 		{
 			"step": 13,

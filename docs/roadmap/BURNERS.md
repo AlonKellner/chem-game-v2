@@ -117,21 +117,21 @@ means no reading of an instrument moves: the digests, records and sessions stay;
 
 | Label | Stage | Size | What moves |
 |---|---|---|---|
-| T-BURN-0 | The generator's output cached by its inputs | M | nothing |
-| T-BURN-1 | Converged flames | M-L | the picture |
-| T-BURN-2 | A flame's light from measured spectra | M | the picture |
-| T-BURN-3 | A Bunsen that burns its gas | L | the 30 Bunsen benches' records (the user's approval) |
-| T-BURN-4 | Gas and air apart | L | none: an old journal's one valve is today's coupled line |
-| T-BURN-5 | A flame's limits | M | where a flame goes out |
-| T-BURN-6 | Soot modelled | L | the picture |
-| T-BURN-7 | Soot on what a flame touches | M | where a sooty flame meets glass |
-| T-BURN-8 | Fuels and a gas cartridge burner | M | new kit |
-| T-BURN-9 | A Meker burner | M | new kit |
-| T-BURN-10 | A safety burner | M | new kit |
-| T-BURN-11 | A flame against what it meets | M-L | the picture |
-| T-BURN-12a | A reflection reaches its own layer: flames seen in glass | M-L (renderer) | the picture; the GPU's cost |
-| T-BURN-12b | Light sources: a flame lights what is around it | L (renderer) | the picture; the GPU's cost |
-| T-BURN-13 | Torches | L | new kit |
+| T-BURN-0 | The generator's output cached by its inputs. **Done: Stage 481** | M | nothing |
+| T-BURN-1 | Converged flames. **Done: Stage 488** | M-L | the picture |
+| T-BURN-2 | A flame's light from measured spectra. **Done: Stage 498** | M | the picture |
+| T-BURN-3 | A Bunsen that burns its gas. **Done: Stage 514** | L | the 30 Bunsen benches' records (the user's approval) |
+| T-BURN-4 | Gas and air apart. **Done: Stage 523** | L | none: an old journal's one valve is today's coupled line |
+| T-BURN-5 | A flame's limits. **Partly: Stage 531; left: a lifted flame drawn** | M | where a flame goes out |
+| T-BURN-6 | Soot modelled. **Done: Stage 535** (the smoke point to T-BURN-8) | L | the picture |
+| T-BURN-7 | Soot on what a flame touches. **Partly: Stage 538; left: washed off by hand, the wall's own radiation** | M | where a sooty flame meets glass |
+| T-BURN-8 | Fuels and a gas cartridge burner. **Partly: Stage 565, and T-BURN-8b by Stage 587; left: each fuel's own soot and smoke point** | M | new kit |
+| T-BURN-9 | A Meker burner. **Done: Stage 595** | M | new kit |
+| T-BURN-10 | A safety burner. **Done: Stages 608, 613** (its button from the keyboard) | M | new kit |
+| T-BURN-11 | A flame against what it meets. **Partly: Stage 616; left: T-BURN-11b, the narrow floor, the warm floor and the gauze** | M-L | the picture |
+| T-BURN-12a | A reflection reaches its own layer: flames seen in glass. **Open** | M-L (renderer) | the picture; the GPU's cost |
+| T-BURN-12b | Light sources: a flame lights what is around it. **Open** | L (renderer) | the picture; the GPU's cost |
+| T-BURN-13 | Torches. **Open** | L | new kit |
 
 Glass working (a wing-top, softening, bending, sealing and drawing tubing) is a track of its own, T-GLASS, not yet
 written (the user's decision 4, §7); it stands on T-BURN-13.
@@ -192,7 +192,7 @@ methane diffusion flame's measured soot volume fraction at its source's conditio
 
 **T-BURN-7: soot on what a flame touches** (lab; R-BURN-3). A sooty flame meeting a floor deposits soot on it (Stage
 425's ring deposits): a black film on glass, its absorptance and emissivity, its weight on a balance; washed off.
-Built (2026-12-17, Stage 538, `docs/TDD_538_SOOT_ON_GLASS.md`; it lands after Stage 441, dew and frost): the soot that
+Built (2026-12-17, Stage 538, `docs/TDD_538_SOOT_ON_GLASS.md`; landed after Stage 441, dew and frost): the soot that
 Stage 535 solves under a floor is drawn to the colder glass by thermophoresis, as NIST weighed it (Technical Note
 1985-upd1); made of its methane's carbon, laid on the wall's rings, drawn as one more kind of Stage 441's coat, burned off
 where the wall is hot. Left: washed off by hand; what it does to the wall's own radiation.
@@ -225,7 +225,13 @@ layer, a gauze as a mesh that passes some flame, the spirit burner's flame under
 vessel's merged into one (TDD 380). *Split (the inbox, on the user's behalf, 2026-12-20, question 18): Stage 616
 (`docs/TDD_616_FLAME_MEETS.md`) the two that need no change to the solver, the spirit burner's floors and the merged
 plume; T-BURN-11b (Stage 616b) the narrow floor, the warm floor and the gauze in one solver change (every rung re-keyed
-once, some 23 h on the runners), asked of the inbox with its measured cost before it starts.*
+once, some 23 h on the runners), asked of the inbox with its measured cost before it starts.* *Built as Stage 648
+(`docs/TDD_648_WHAT_A_FLAME_MEETS.md`; question 95, 2026-12-21: the user turned down 40 runner hours): everything over a
+burner stands at the bench's one gap, so each reaching rung is solved again under a beaker's bottom on a wire gauze and
+under a crucible's base (84 rungs, some 4 to 5 runner hours over two solves, no re-key); Stage 320's four floors retired; the warm floor
+not made (no readable source for the quench distance by the wall's temperature).* Found there (question 109, A): a spirit burner's heat is a flame striking at 25 mm while the bench stands its vessel
+51.05 mm up, over flames 12 to 48 mm tall; a lab stage after 648 heats it by its plume at the bench's gap, held to a
+measured spirit-lamp heating rate.
 
 **T-BURN-12: a flame lights what is around it** (renderer; R-BURN-1; the user's scope, 2026-12-15, §7 decision 5). Two
 parts, each a stage of its own. O4, the GPU's cost and the compile cost are measured first, against the governor.

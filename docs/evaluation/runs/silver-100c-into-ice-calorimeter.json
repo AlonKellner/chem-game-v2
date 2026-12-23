@@ -1,0 +1,18 @@
+{
+	"format": "chem-evaluation-run/1",
+	"case": "silver-100c-into-ice-calorimeter",
+	"session": "silver-100c-into-ice-calorimeter.session.json",
+	"readings": [
+		{ "name": "the ice melted", "after": "at 0 C", "value": "{calorimeter ice s g @ before} - {calorimeter ice s g}",
+		  "measured": 0.254, "U95": 0.005, "unit": "g",
+		  "from": "297.7 divisions at 14.657 divisions for each gram of water and degree, with the paper's 80.025 cal for a gram of ice: 0.254 g (cases.json); U95 2 %" }
+	],
+	"conditions": [
+		{ "what": "the silver held at 100.00 C: 0.05 K taken", "set": [ { "file": "bench", "pointer": "/items/1/celsius" } ], "low": 99.95, "high": 100.05 }
+	],
+	"baseline": {
+		"values": [ 0.256 ],
+		"how": "silver's specific heat 0.235 J/(g K) (the CRC Handbook, 25 C) times 3.632 g times 100 K, 85.4 J, over ice's heat of fusion 333.5 J/g"
+	},
+	"simplifications": [ "the calorimeter's ice and water in a beaker in a room at 0 C, not a mercury thread's scale: the reading is the ice melted, which the scale stood for" ]
+}

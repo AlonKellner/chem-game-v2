@@ -217,6 +217,7 @@ public:
 		bool settled = false;
 		CieLab lab;
 		ColourName named;
+		ColourName told; // (Stage 922) the last it read settled: what is told while it reads again (empty: none yet)
 		const OpticsScene *scene = nullptr;
 	};
 	ColourRead colour_read() const;
@@ -325,6 +326,13 @@ public:
 	// text-to-speech; and an element pressed by its name, as Enter on it does (a screen reader's click; `menu`: as
 	// Shift+Enter): false where it is not on the screen
 	bool speak() const;
+	// (Stage 715, GAME_SPEC §13.22) the lab's sound: `frames` stereo frames (left, right) at `rate` Hz, made from the
+	// bench as the last frame left it (paused, it falls silent over a glide), the settings' volume and mute over it;
+	// every sample exactly 0 where nothing sounds. It waits for nothing: the stepping thread's steps are heard once
+	// collected. The settings' volume (0 to 1, chem-settings/1 `volume`) and mute (`mute`; M on the keyboard)
+	void sound(float *lr, int frames, int rate);
+	double volume() const;
+	bool muted() const;
 	bool press(std::string_view name, bool menu = false);
 	// (Stage 220) The author mode: a new bench (id "") or the bench of the experiment of this id, authored, as the
 	// list's "author a new bench" and a row's "author" do; false, with the reason, for none such or one that is a scene
@@ -531,6 +539,11 @@ public:
 	// (Stage 290) where a name lies in the screen's layout as at 1x, whether or not the view shows it (the bench's past
 	// the view among them): the way from one name to another, as the arrows take it (a play's "arrows_to")
 	bool place_of(std::string_view what, float &x, float &y) const;
+	// (Stage 648, GAME_SPEC §12.5 "What a flame meets") what stands over a burner's flame on the bench as the screen draws
+	// it: the gap (m) from the burner's mouth to its bottom (0: nothing) and what it is (flame_field::Over: a vessel on a
+	// gauze, a crucible in its triangle; -1 nothing); false where no burner is so named. A flame is solved under what
+	// stands at its burner's one bench gap alone: the tests hold everything that stands over a flame there
+	bool flame_floor(std::string_view burner, double &gap_m, int &over) const;
 	// (Stage 290) whether a name is the bench's and lies past the view now (its "whole" would show it)
 	bool past_view(std::string_view what) const;
 	// (Stage 234, GAME_SPEC §13.11) its inverse: the name of what is at a place of the screen ("" for nothing named), as

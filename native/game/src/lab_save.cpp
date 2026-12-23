@@ -223,6 +223,7 @@ std::unique_ptr<Lab> Lab::Impl::copied() const {
 	m.check = checks_allowed();
 	m.trial = false; // (a trial's copies are made so by their trial: Trial's copy)
 	m.broken = false;
+	m.failure = nullptr; // (Stage 822)
 	m.refusal_kept.reset();
 	m.pair_taken = m.pair_given = 0; // (Stage 300, D32: counted from the copy; its ideal lab copied with it, Shadow's copy)
 	m.ideal_refused.reset();
@@ -350,6 +351,9 @@ bool build_cells(World::Builder &b, const state::SavedLab &saved, size_t species
 			if (meta.divider.thickness > 0.0) {
 				b.set_divider(id, meta.divider);
 			}
+		}
+		if (meta.mouth.into >= 0) { // (Stage 900) its mouth a membrane in another's liquid
+			b.set_mouth(id, meta.mouth);
 		}
 		if (meta.column_volume > 0.0) { // a column's top (Stage 47), its shape (Stage 51)
 			b.set_column(id, meta.column_area, meta.column_volume);

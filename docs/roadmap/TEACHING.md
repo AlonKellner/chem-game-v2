@@ -9,13 +9,13 @@
 > | Section | Now |
 > |---|---|
 > | §1 The evidence | Kept as background |
-> | §2 Tools without a bench (R-TOOL-*) | **Kept** (T-TOOL) |
+> | §2 Tools without a bench (R-TOOL-*) | **Kept** (T-TOOL). Mostly **open**: a status in each row of §2 |
 > | §3 Assessment | **Dropped** (T-TEACH-1); the seed per student **retired** in Stage 231 |
 > | §4 Analytics | **Retired** in Stage 231; many players' replays are T-COM-3 |
-> | §5 Lecture and demo mode | **Dropped** (T-TEACH-2); "jump to the next event" and a recorded demo moved to T-COM-3 |
-> | §6 Accessibility | **Moved:** T-COM-A11Y (`COMMUNITY.md` §6) |
-> | §7 Localisation | **Moved:** T-COM-L10N |
-> | §8 Deployment | **Moved:** T-COM-DEPLOY |
+> | §5 Lecture and demo mode | **Dropped** (T-TEACH-2); "jump to the next event" and a recorded demo moved to T-COM-3 (**done: Stage 243**) |
+> | §6 Accessibility | **Moved:** T-COM-A11Y (`COMMUNITY.md` §6). **Partly: Stages 262, 273, 278, 288** |
+> | §7 Localisation | **Moved:** T-COM-L10N. **Open** |
+> | §8 Deployment | **Moved:** T-COM-DEPLOY. **Partly: Stages 239, 244, 251** |
 > | §9 The trust page | **Kept** (Stage 223), for whoever plays or makes a level |
 > | §10 Timetable fit, and groups | Each experiment's time **kept** (Stage 229); groups **retired** in Stage 231 |
 
@@ -83,23 +83,25 @@ offered as their own format.
 
 ### 2.1 Error analysis (R-TOOL-1)
 
+**Partly: Stages 145, 205; left: every row marked open, and the noise under it** (T-TOOL-1, T-TOOL-2).
+
 | Tool | Year | Where |
 |---|---|---|
-| Significant figures: show a value to n figures; count a typed value's figures; round a result to its least precise input. The rule is shown, and a typed value is never rounded silently | 1 | calculator, report |
-| Percent error (against the textbook) and percent difference (between trials) | 1 | report, notebook |
-| Mean, SD (n−1), standard error and range of a column or of replicates (entries with one label) | 1 | notebook |
-| 95 % confidence interval of a mean (Student's t, built-in table) | 1–2 | notebook |
-| Propagation of uncertainty (GUM 5.2.2): quadrature sums, relative for products and quotients, general by partial derivatives. A ± column on each calculator quantity, defaulting to the instrument's resolution and error | 1–2 | calculator |
-| Instrument uncertainty as an input (GUM type B; resolution as a/√3). The game knows each instrument's class (`instruments.hpp:16-43`) | 1–2 | readout, notebook |
-| A line fit with the standard errors of slope and intercept, and residuals. Today `fit_line` gives slope, intercept and R² only (`notebook.hpp:22-27`) | 1–2 | notebook |
-| Weighted least squares (1/σ²) and error bars | 2 | notebook |
-| The uncertainty of a value read off a calibration line (an unknown from a Beer–Lambert line) | 2 | notebook |
-| Grubbs' outlier test (recommended; ISO 17025 superseded Dixon's Q), with Q as an option since many manuals use it. It only flags; an exclusion is the student's and is logged | 1–2 | notebook |
-| t-tests: two means, or a mean against a reference | 2 | notebook |
-| Derived columns carry their uncertainty (ln x: σ/x; 1/T: σ/T²) | 2 | notebook |
-| Export (`EXPORTS_AND_REPLAY.md` §3) | 1 | notebook |
+| Significant figures: show a value to n figures; count a typed value's figures; round a result to its least precise input. The rule is shown, and a typed value is never rounded silently | 1 | calculator, report. **Partly: Stage 205 (a lab report's values written to their uncertainty's digits); left: the tool** |
+| Percent error (against the textbook) and percent difference (between trials) | 1 | report, notebook. **Open** |
+| Mean, SD (n−1), standard error and range of a column or of replicates (entries with one label) | 1 | notebook. **Open** |
+| 95 % confidence interval of a mean (Student's t, built-in table) | 1–2 | notebook. **Open** |
+| Propagation of uncertainty (GUM 5.2.2): quadrature sums, relative for products and quotients, general by partial derivatives. A ± column on each calculator quantity, defaulting to the instrument's resolution and error | 1–2 | calculator. **Open** |
+| Instrument uncertainty as an input (GUM type B; resolution as a/√3). The game knows each instrument's class (`instruments.hpp:16-43`) | 1–2 | readout, notebook. **Done: Stage 145** (each entry's stated uncertainty, in the exports) |
+| A line fit with the standard errors of slope and intercept, and residuals. Today `fit_line` gives slope, intercept and R² only (`notebook.hpp`) | 1–2 | notebook. **Open** |
+| Weighted least squares (1/σ²) and error bars | 2 | notebook. **Open** |
+| The uncertainty of a value read off a calibration line (an unknown from a Beer–Lambert line) | 2 | notebook. **Open** |
+| Grubbs' outlier test (recommended; ISO 17025 superseded Dixon's Q), with Q as an option since many manuals use it. It only flags; an exclusion is the student's and is logged | 1–2 | notebook. **Open** |
+| t-tests: two means, or a mean against a reference | 2 | notebook. **Open** |
+| Derived columns carry their uncertainty (ln x: σ/x; 1/T: σ/T²) | 2 | notebook. **Open** |
+| Export (`EXPORTS_AND_REPLAY.md` §3) | 1 | notebook. **Done: Stage 145** |
 
-**The precondition: readings must vary.** Today each instrument has a fixed seeded offset and no repeatability
+**The precondition: readings must vary. Open.** Today each instrument has a fixed seeded offset and no repeatability
 noise, so a repeated reading is identical (`research/R3_analytical_physical.md`, statistics section). Statistics need
 a per-reading noise drawn deterministically from the seed and the reading's index.
 - **The user approved it, 2026-12-02**, "as long as we also add a randomness seed which makes CPU sessions fully
@@ -116,8 +118,8 @@ a per-reading noise drawn deterministically from the seed and the reading's inde
 
 ### 2.2 Other concepts taught without a bench (R-TOOL-2, R-TOOL-3)
 
-- **The micro-view lens** (GAME_SPEC §15, specified, not built), a submicroscopic overlay. What the evidence asks
-  of it:
+- **The micro-view lens** (GAME_SPEC §15, specified, not built; T-TOOL-3). **Open.** A submicroscopic overlay. What
+  the evidence asks of it:
   - **Ask for a prediction before it opens,** as VisChem does (Tasker and Dalton 2006).
   - **List what the picture leaves out.** §15 scales particle counts by the log of the mole fraction and speed with
     temperature; each choice is a representation a student may read literally. The list goes on the trust page.
@@ -126,9 +128,10 @@ a per-reading noise drawn deterministically from the seed and the reading's inde
   - Per the user's rule, the lens is an overlay: flat, not spectral.
 - **The reference (S4)** already gives periodic-table and species cards from the game's own data. **Molecular
   geometry, VSEPR and Lewis structures** need structure per species, which is the organic track's first step
-  (`UPPER_YEARS_ORGANIC_BIO_POLYMER.md` §2). Once structures exist, a "model kit" view is a tool on the same data.
-- **Substance identification** (GAME_SPEC §16, specified): tests and spectra as tools.
-- **Lessons on these concepts** (R-TOOL-4): a later phase; recorded so it is not lost.
+  (`UPPER_YEARS_ORGANIC_BIO_POLYMER.md` §2) and landed in Stage 470 (a species' `smiles`). A "model kit" view is a tool on
+  the same data (T-TOOL-4). **Open.**
+- **Substance identification** (GAME_SPEC §16, specified): tests and spectra as tools (T-TOOL-4). **Open.**
+- **Lessons on these concepts** (R-TOOL-4): a later phase; recorded so it is not lost. **Deferred by the user.**
 
 ## 3. Assessment (R-TEACH-1, R-TEACH-2)
 
@@ -168,7 +171,7 @@ bench's. A file's limits stay, as a level's rules (`EDITOR.md` §2.7).
 ## 4. Analytics (R-TEACH-3)
 
 **Retired in Stage 231** (built in Stages 211, 218, 222). R-TEACH-3 now asks for many players' replays loaded and
-navigated (T-COM-3 to T-COM-5).
+navigated (T-COM-3 to T-COM-5; done: Stages 243, 249, 250, 255).
 
 Analytics come from replays (`EXPORTS_AND_REPLAY.md` §4): a timeline per student, mistakes across a class, time on
 task, instrument use, and integrity flags.
@@ -176,7 +179,8 @@ task, instrument use, and integrity flags.
 ## 5. Lecture and demo mode (R-TEACH-4)
 
 **Dropped 2026-12-06 (T-TEACH-2).** Items 2 ("jump to the next event") and 8 (a recorded demonstration) moved to the
-replay library (T-COM-3); item 3 (side by side) to T-COM-4 and T-KNOB-3.
+replay library (T-COM-3, done: Stage 243); item 3 (side by side) to T-COM-4 (done: Stage 250) and T-KNOB-3 (done: Stages
+300, 301).
 
 1. **A prediction gate.** The lecture mode pauses before the outcome and shows a prompt for clicker or peer voting,
    driven by `predict` items.
@@ -194,7 +198,10 @@ replay library (T-COM-3); item 3 (side by side) to T-COM-4 and T-KNOB-3.
 
 ## 6. Accessibility (R-TEACH-5)
 
-**Moved to the community area: T-COM-A11Y** (`COMMUNITY.md` §6). The design below stands.
+**Moved to the community area: T-COM-A11Y** (`COMMUNITY.md` §6). The design below stands. **Partly:
+Stages 262 (the semantic tree, the keyboard, speech), 273 (colour named, every slider by the arrows, readings said), 278 (every drag's twin, 24 px targets),
+288 (absorbance and lightness as quantities, every tutorial played by keys); left: sound by hue, patterns, a
+colour-vision preview.**
 
 **Standards:** the Game Accessibility Guidelines' basic tier, and WCAG 2.2 applied through WCAG2ICT.
 
@@ -222,7 +229,7 @@ replay library (T-COM-3); item 3 (side by side) to T-COM-4 and T-KNOB-3.
   checking.
 
 **Screen readers and keyboard-only play.**
-- Today a screen reader sees nothing. The host paints one `Node2D`, while Godot's AccessKit support (4.5+,
+- Before Stage 262 a screen reader saw nothing. The host paints one `Node2D`, while Godot's AccessKit support (4.5+,
   experimental) covers Control nodes.
 - The native `Ui` already knows every element (`Ui::locate`). The path is a **semantic tree through the C API**
   (each element's role, name, value, state and actions), published by the host as accessibility nodes. Logic stays
@@ -236,6 +243,7 @@ replay library (T-COM-3); item 3 (side by side) to T-COM-4 and T-KNOB-3.
 ## 7. Localisation (R-TEACH-6)
 
 **Moved to the community area: T-COM-L10N.** The design below stands; "a course setting" reads "a setting".
+**Open.**
 
 - **The text is native,** so translation lives in the native layer: a string table by message id, plurals, number
   formatting, and bidirectional text (or text runs handed to the host). Most text is drawn by `Ui`, not by Godot
@@ -252,7 +260,8 @@ replay library (T-COM-3); item 3 (side by side) to T-COM-4 and T-KNOB-3.
 ## 8. Deployment (R-TEACH-7)
 
 **Moved to the community area: T-COM-DEPLOY.** The design below stands; "grades sent later or a submission bundle"
-no longer applies.
+no longer applies. **Partly: Stages 239 (packages for macOS, Windows and Linux), 244 (OFF without a compute device),
+251 (a web build at OFF); left: signing and publishing.**
 
 **Where students are:**
 - Chromebooks are about half of US K-12. The exact 2025 share is unverified.
@@ -263,7 +272,7 @@ no longer applies.
 - Compute only in Forward+ and Mobile.
 - Compatibility (OpenGL, WebGL 2) has none.
 - The web export is Compatibility only, and official Godot has no WebGPU.
-- A machine without Vulkan or D3D12 falls back to Compatibility. **Today that is a blank bench.**
+- A machine without Vulkan or D3D12 falls back to Compatibility, where the bench is drawn flat (OFF, Stage 244).
 
 | Path | Reaches | The optical pass |
 |---|---|---|
@@ -281,7 +290,8 @@ no longer applies.
 
 ## 9. The trust page (R-TEACH-8)
 
-**Kept** (Stage 223): for whoever plays a level or makes one.
+**Kept. Done: Stage 223**, for whoever plays a level or makes one; each reason's measured share since Stage 332. Left: what
+is on by the knobs, and the GPU tier in use.
 
 One page per experiment, **generated** from data so it stays true as the code changes. A ctest checks that every
 experiment has one. It is for the instructor, as PhET's teacher guides are, and an instructor may turn it into a

@@ -542,7 +542,9 @@ auto Lab::Impl::set_knobs() -> void {
 			{ Knob::MixingSedimentation, Ideal::Sedimentation }, // (Stage 444, M9)
 			{ Knob::KineticsSizes, Ideal::Sizes }, // (Stage 509, K7)
 			{ Knob::MixingParting, Ideal::Parting }, // (Stage 560, M10)
-			{ Knob::MixingSoap, Ideal::Soap } }; // (Stage 605, M11)
+			{ Knob::MixingSoap, Ideal::Soap }, // (Stage 605, M11)
+			{ Knob::MixingBlend, Ideal::Blended }, // (Stage 697, M12)
+			{ Knob::MixingOsmosis, Ideal::Osmosis } }; // (Stage 785, M13)
 		for (const Item &x : items) {
 			if (x.kind != Kind::Vessel || x.retired || x.cell.index < 0) {
 				continue;

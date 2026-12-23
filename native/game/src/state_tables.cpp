@@ -345,11 +345,34 @@ Record<Item> make_item_record() {
 	f.push_back(truth<Item>("retired", ITEM(retired)).since(61));
 	f.push_back(whole<Item>("landed", ITEM(landed)).since(47));
 	f.push_back(whole<Item>("stands_in", ITEM(stands_in)).since(71));
+	// (Stage 900, GAME_SPEC §6 "A membrane between two vessels") its mouth tied over with a membrane (data/walls.json's), and
+	// how far over the other's floor it stands: a lab with neither saves as before
+	f.push_back(text<Item>("membrane", ITEM(membrane)).when([](const Item &x) { return !x.membrane.empty(); }).since(900));
+	f.push_back(num<Item>("lift_cm", ITEM(lift_cm)).when([](const Item &x) { return x.lift_cm != 0.0; }).since(900));
 	// (Stage 423, GAME_SPEC §13 rack) what holds it and at which place: a lab with nothing held saves as before
 	f.push_back(tuple<Item>("held", { whole<Item>("by", ITEM(held_by)), whole<Item>("at", ITEM(held_at)) }).when([](const Item &x) { return x.held_by >= 0; }).since(423));
 	f.push_back(rings());
 	f.push_back(bypass());
 	f.push_back(truth<Item>("nucleating", ITEM(floor_nucleating)).when([](const Item &x) { return !x.rings.empty() && x.floor_nucleating; }).since(53));
+	// (Stage 768, GAME_SPEC §11 Boiling over) the room its boiling liquid's vapour takes, worked out at the last step's end
+	// (the next step's overflow reads it), and what it was warned of: a reading of its boiling, not digested
+	f.push_back(num<Item>("swell", ITEM(swell)).when([](const Item &x) { return x.swell > 0.0; }).since(768).not_digested());
+	// (Stage 802) its water's air and its solids' state, its liquid held from boiling, its warnings
+	f.push_back(num<Item>("degassed_mol", ITEM(degassed_mol)).when([](const Item &x) { return x.degassed_mol > 0.0; }).since(802).not_digested());
+	f.push_back(num<Item>("water_was", ITEM(water_was)).when([](const Item &x) { return x.water_was > 0.0; }).since(802).not_digested());
+	f.push_back(num<Item>("swell_ratio", ITEM(swell_ratio)).when([](const Item &x) { return x.swell_ratio > 0.0; }).since(802).not_digested());
+	f.push_back(num<Item>("swell_s", ITEM(swell_s)).when([](const Item &x) { return x.swell_s > 0.0; }).since(802).not_digested());
+	f.push_back(num<Item>("boil_c", ITEM(boil_c)).when([](const Item &x) { return x.boil_c > 0.0; }).since(802).not_digested());
+	f.push_back(num<Item>("solid_was", ITEM(solid_was)).when([](const Item &x) { return x.solid_was > 0.0; }).since(802).not_digested());
+	f.push_back(truth<Item>("solids_fresh", ITEM(solids_fresh)).when([](const Item &x) { return x.solids_fresh; }).since(802).not_digested());
+	f.push_back(truth<Item>("boiled_since", ITEM(boiled_since)).when([](const Item &x) { return x.boiled_since; }).since(802).not_digested());
+	f.push_back(truth<Item>("bump_held", ITEM(bump_held)).when([](const Item &x) { return x.bump_held; }).since(802).not_digested());
+	f.push_back(truth<Item>("bump_warned", ITEM(bump_warned)).when([](const Item &x) { return x.bump_warned; }).since(802).not_digested());
+	f.push_back(whole<Item>("bumps", ITEM(bumps)).when([](const Item &x) { return x.bumps > 0; }).since(802).not_digested());
+	f.push_back(truth<Item>("bump_hot", ITEM(bump_hot)).when([](const Item &x) { return x.bump_hot; }).since(802).not_digested());
+	f.push_back(truth<Item>("boil_warned", ITEM(boil_warned)).when([](const Item &x) { return x.boil_warned; }).since(768).not_digested());
+	f.push_back(truth<Item>("boil_near", ITEM(boil_near)).when([](const Item &x) { return x.boil_near; }).since(768).not_digested());
+	f.push_back(truth<Item>("boiled_over", ITEM(boiled_over)).when([](const Item &x) { return x.boiled_over; }).since(768).not_digested());
 
 	// a stirrer (Stage 32); a bell jar's pump (Stage 101); a syringe's plunger and tube (Stage 79)
 	f.push_back(ref<Item>("stirs", ITEM(stirs)).since(32));
@@ -460,6 +483,19 @@ Record<Item> make_item_record() {
 	f.push_back(num<Item>("grown_m3", ITEM(grown_m3)).when([](const Item &x) { return x.grown > 0.0; }).since(554));
 	f.push_back(truth<Item>("let_go", ITEM(let_go)).when([](const Item &x) { return x.let_go; }).since(661));
 	f.push_back(num<Item>("melted_m3", ITEM(melted_m3)).when([](const Item &x) { return x.melted_m3 > 0.0; }).since(661));
+	// (Stage 714, GAME_SPEC §6 "Glass that cracks") a vessel cracked: where, when, at what share of its glass's strength
+	const auto cracked = [](const Item &x) { return x.cracked; };
+	f.push_back(truth<Item>("cracked", ITEM(cracked)).when(cracked).since(714));
+	f.push_back(num<Item>("crack_cm", ITEM(crack_cm)).when(cracked).since(714));
+	f.push_back(time<Item>("crack_ticks", ITEM(crack_ticks)).when(cracked).since(714));
+	f.push_back(num<Item>("cracked_at", ITEM(cracked_at)).when(cracked).since(714));
+	// (Stage 714) what its glass carries of a sudden contact, the most it was strained and whether warned of it: a reading
+	// of its glass, not digested
+	const auto strained = [](const Item &x) { return x.strain_seen; };
+	f.push_back(truth<Item>("strain_seen", ITEM(strain_seen)).when(strained).since(714).not_digested());
+	f.push_back(nums<Item>("onset", ITEM(onset)).when(strained).since(714).not_digested());
+	f.push_back(num<Item>("strain_most", ITEM(strain_most)).when(strained).since(714).not_digested());
+	f.push_back(truth<Item>("strain_warned", ITEM(strain_warned)).when([](const Item &x) { return x.strain_warned; }).since(714).not_digested());
 	// (Stage 513) a cloud of several sizes, let go: where it began, its clock, how far its flocs came, what it held up
 	f.push_back(tuple<Item>("falling", { num<Item>("began_m3", IN(falling.began_m3)), num<Item>("clock_s", IN(falling.clock_s)), num<Item>("flocs_m3", IN(falling.flocs_m3)), num<Item>("held_m3", IN(falling.held_m3)), num<Item>("level_m3", IN(falling.level_m3)) })
 			.when([](const Item &x) { return x.falling.began_m3 > 0.0; })
@@ -598,6 +634,9 @@ Record<Item> make_item_record() {
 	// not saved: made again as a lab loads, or worked out at each step (D6)
 	f.push_back(derived<Item>({ "profile", "profile_from", "profile_wet_k", "profile_dry_k", "split_to", "laid_at", "burnt_at", "contact_span", "facing_span", "room_span", "facing_pieces", "face_knots" },
 		"(Stage 591) its wall's profile, where its split goes, where what comes to it is laid, its faces' stretches and knots: worked out again at each step from what is saved"));
+	f.push_back(derived<Item>({ "strain", "hoop_k", "hoop_cm", "hoop_made", "profile_made" }, "(Stage 714) its glass's stress read again from its cells each step, its hoop reading a cache of its profile"));
+	f.push_back(derived<Item>({ "boil_safe_cm3", "boil_safe_w" }, "(Stage 989) a liquid and a heat under which the vessel was found not to boil over, for warn_boil_over (a cache: read again past either)"));
+	f.push_back(derived<Item>({ "boil_read_step", "floor_read", "boil_read" }, "(Stage 953) its floor and its boil as swell_liquids read them this step, for bump_liquids after it in the same step (a cache: read again where its step is not this one)"));
 	f.push_back(derived<Item>({ "walls_knobs" }, "its wall's knobs as its walls were last worked out at (Stage 271): worked out again at a loaded lab's first step"));
 	f.push_back(derived<Item>({ "contacts", "contact_read", "outside", "outside_read", "wall_amounts", "walls_were", "facing", "room_faces", "oven_faces", "oven_cell", "sky", "sky_sought" },
 		"a vessel's wall's contacts, found again from the world's edges at its first step (Stage 53, 71, 80)"));
@@ -610,6 +649,7 @@ Record<Item> make_item_record() {
 		"what its tip does and what a drop of its liquid is, worked out again at each step (Stage 174)"));
 	f.push_back(derived<Item>({ "foot.aired", "foot.drips_m3_s", "foot.streams_m3_s", "foot.drop_for", "foot.drop_m3", "foot.jets_m3_s", "foot.drop_rim_cm", "foot.drop_share" },
 		"what a coat's foot does and what a drop of it is, worked out again at each step (Stage 264)"));
+	f.push_back(derived<Item>({ "landed_m3", "landed_w", "landed_cm", "landed_from", "landed_m_s", "landed_drops" }, "(Stage 716) what has landed in it from a stream or as drops, for the screen's plumes: counted from nought at a load"));
 	f.push_back(derived<Item>({ "coat_hangs_along" }, "a brim's drop's way round it, as the screen draws it: worked out again at each step (Stage 264)"));
 	f.push_back(derived<Item>({ "stem_faces", "stem_found" }, "a thermometer's stem's edges, found again from the world's at its first step (Stage 100)"));
 	return Record<Item>("item", std::move(f));
@@ -746,6 +786,31 @@ Record<ControlSetting> make_control_record() {
 
 // ------------------------------------------------------------- the world (GAME_SPEC §4)
 
+// (Stage 882; Stage 900: a mouth's too) a membrane's own solutes, [species, reflection, permeability] each
+json solutes_json(const std::vector<chem::CellMeta::Divider::Solute> &solutes) {
+	json out = json::array();
+	for (const chem::CellMeta::Divider::Solute &x : solutes) {
+		out.push_back(json::array({ x.species, bits(x.reflection), bits(x.permeability) }));
+	}
+	return out;
+}
+
+bool solutes_from(const json &j, std::vector<chem::CellMeta::Divider::Solute> &solutes) {
+	if (!j.is_array()) {
+		return false;
+	}
+	solutes.clear();
+	for (const json &x : j) {
+		chem::CellMeta::Divider::Solute s;
+		if (!x.is_array() || x.size() != 3 || !x.at(0).is_number_integer() || x.at(0).get<int64_t>() < 0 || !from_bits(x.at(1), s.reflection) || !from_bits(x.at(2), s.permeability)) {
+			return false;
+		}
+		s.species = static_cast<int32_t>(x.at(0).get<int64_t>());
+		solutes.push_back(s);
+	}
+	return true;
+}
+
 #define META(m) [](auto &x) -> auto & { return x.meta.m; }, "meta." #m
 
 Record<SavedCell> make_cell_record() {
@@ -782,6 +847,27 @@ Record<SavedCell> make_cell_record() {
 			.when([](const C &c) { return c.meta.layer && c.meta.share > 0.0 && c.meta.divider.thickness > 0.0; })
 			.since(112)
 			.refused_as("the save holds a divider that is none"));
+	// (Stage 785) a membrane's own terms
+	f.push_back(tuple<C>("membrane", { num<C>("water_permeability", META(divider.water_permeability)), num<C>("holds_above_g", META(divider.holds_above_g)), num<C>("reflection", META(divider.reflection)) })
+			.when([](const C &c) { return c.meta.layer && c.meta.share > 0.0 && c.meta.divider.water_permeability > 0.0; })
+			.since(785)
+			.refused_as("the save holds a membrane that is none"));
+	// (Stage 882) a membrane's own solutes: [species, reflection, permeability] each, the species by its place (as amounts)
+	f.push_back(custom<C>(
+		"membrane_solutes", { "meta.divider.solutes" }, schema::ARRAY, [](const C &c) { return c.meta.layer && c.meta.share > 0.0 && !c.meta.divider.solutes.empty(); },
+		[](const C &c, const Ctx &) { return solutes_json(c.meta.divider.solutes); }, [](const json &j, C &c, const Ctx &) { return solutes_from(j, c.meta.divider.solutes); }).since(882));
+	// (Stage 900, GAME_SPEC §6 "A membrane between two vessels") a top's mouth set in another's liquid: the other's top, its
+	// height and area, its membrane's terms and own solutes (785's and 882's)
+	f.push_back(tuple<C>("mouth", { whole<C>("into", META(mouth.into)), num<C>("height", META(mouth.height)), num<C>("area", META(mouth.area)),
+									  num<C>("thickness", META(mouth.membrane.thickness)), num<C>("formation", META(mouth.membrane.formation)),
+									  num<C>("conductivity", META(mouth.membrane.conductivity)), num<C>("water_permeability", META(mouth.membrane.water_permeability)),
+									  num<C>("holds_above_g", META(mouth.membrane.holds_above_g)), num<C>("reflection", META(mouth.membrane.reflection)) })
+			.when([](const C &c) { return c.meta.mouth.into >= 0; })
+			.since(900)
+			.refused_as("the save holds a mouth that is none"));
+	f.push_back(custom<C>(
+		"mouth_solutes", { "meta.mouth.membrane.solutes" }, schema::ARRAY, [](const C &c) { return c.meta.mouth.into >= 0 && !c.meta.mouth.membrane.solutes.empty(); },
+		[](const C &c, const Ctx &) { return solutes_json(c.meta.mouth.membrane.solutes); }, [](const json &j, C &c, const Ctx &) { return solutes_from(j, c.meta.mouth.membrane.solutes); }).since(900));
 	{
 		Field<C> over = tuple<C>("over", { num<C>("over", META(over)), num<C>("cushion", META(cushion)) });
 		over.when([](const C &c) { return c.meta.layer && c.meta.pressed && (c.meta.over != 0.0 || c.meta.volume != 0.0 || c.meta.cushion != 0.0); }).since(88);
@@ -896,8 +982,9 @@ Record<SavedCell> make_cell_record() {
 		}
 	}
 	f.push_back(derived<C>({ "meta.room" }, "the room's pressure, set by the world for every cell from the bench's (Stage 101)"));
-	f.push_back(derived<C>({ "meta.stirring", "meta.landing" }, "a stirrer's power and a stream's landing: set before each step by whoever acts (Stage 49, 51)"));
+	f.push_back(derived<C>({ "meta.stirring", "meta.stirrer", "meta.landing" }, "a stirrer's power and length and a stream's landing: set before each step by whoever acts (Stage 49, 697, 51)"));
 	f.push_back(derived<C>({ "meta.brim" }, "what a vessel's liquid may stand over its brim: set by the lab before each step from the liquid it holds (Stage 264)"));
+	f.push_back(derived<C>({ "meta.swell" }, "the room a boiling liquid's vapour takes in it: set by the lab before each step from its item's swell (Stage 768)"));
 	f.push_back(derived<C>({ "meta.sealed" }, "kept by the world from its edges (V3, Stage 28)"));
 	f.push_back(derived<C>({ "meta.height" }, "a floor's height, set by the lab from where its vessel stands (Stage 94)"));
 	return Record<C>("cell", std::move(f));
@@ -1018,6 +1105,7 @@ Record<chem::Edge> make_edge_record() {
 	f.push_back(num<E>("deposit", EDGE(deposit)).when([](const E &e) { return e.deposit > 0.0; }).since(425)); // (a wall's face to a gas)
 	f.push_back(num<E>("soot", EDGE(soot)).when([](const E &e) { return e.soot > 0.0; }).since(538)); // (a wall in a flame, mol/s of carbon)
 	f.push_back(truth<E>("glass", EDGE(glass)).when([](const E &e) { return e.glass; }).since(591)); // (along one wall's glass: its split moved by it)
+	f.push_back(truth<E>("membrane", EDGE(membrane)).when([](const E &e) { return e.membrane; }).since(900)); // (Stage 900: a mouth's membrane between two vessels)
 	f.push_back(num<E>("burnt", EDGE(burnt)).when([](const E &e) { return e.burnt > 0.0; }).since(538)); // (a hot wall's soot burning off, a share a second)
 	f.push_back(conduit());
 	// (read only: a save from before Stage 89 kept a tube as Poiseuille's one number) its pieces again from the
@@ -1814,6 +1902,7 @@ Record<Lab::Impl> make_bench_record() {
 		"(Stage 362) the tables it runs on: those opened on, or their model's, from the bench's model knobs (saved); (Stage 386) each reaction at its law, from K1 and `laws` (saved)"));
 	f.push_back(derived<M>({ "check", "cost_lab", "cost_check", "stamp", "trial", "journal" }, "the host's settings and measures, and a copy's own name and role: of the lab object, not of what it holds"));
 	f.push_back(derived<M>({ "broken" }, "an invariant failed: the lab takes no more commands; a save of it loads as the state it holds"));
+	f.push_back(derived<M>({ "failure", "step_began" }, "(Stage 822) what stopped the lab, where an invariant failed, and where the last step began: for the export and the log, not state"));
 	f.push_back(derived<M>({ "untraced", "rang", "step_trace", "stems_busy" }, "the last step's: worked out at each step"));
 	f.push_back(derived<M>({ "bath" }, "the lab's bath for isothermal vessels (Stage 271): found again by its cell's name"));
 	f.push_back(derived<M>({ "knob_revision", "knobs_were", "knobbed" }, "what the knobs' masks were last resolved for (Stage 269): resolved again at a loaded lab's first step"));

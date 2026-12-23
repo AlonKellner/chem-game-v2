@@ -65,6 +65,28 @@ TEST_CASE("verify: every experiment of the catalogue checked and opened, without
 	CHECK_FALSE(lab::verify("{}", data, {}, none, out, why));
 }
 
+TEST_CASE("verify: a scene of the optics alone, given by its id, is opened on another entry's bench; an entry with a bench reads no other's (Stage 865)") {
+	lab::VerifyOptions none;
+	none.modes.clear();
+	for (const char *id : { "prism", "tubes" }) { // (no bench of their own: refused since Stage 772)
+		const std::vector<lab::Verified> v = verified(text("experiments.json"), none, { id });
+		REQUIRE(v.size() == 1);
+		CHECK(v[0].id == id);
+		CHECK_MESSAGE(v[0].ok, id << ": " << (v[0].problems.empty() ? std::string() : v[0].problems.front()));
+	}
+	std::vector<std::string> benches;
+	const auto noted = [&benches](const std::string &path) {
+		if (path.rfind("benches/", 0) == 0 && path != "benches/dilution.json") {
+			benches.push_back(path);
+		}
+		return data(path);
+	};
+	std::vector<lab::Verified> out;
+	std::string why;
+	REQUIRE_MESSAGE(lab::verify(text("experiments.json"), noted, { "dilution" }, none, out, why), why);
+	CHECK_MESSAGE(benches.empty(), "dilution alone read " << (benches.empty() ? std::string() : benches.front()));
+}
+
 TEST_CASE("verify: an experiment played to its end strict, at a person's pace and free (Stage 199)") {
 	const std::vector<lab::Verified> v = verified(text("experiments.json"), lab::VerifyOptions{}, { "dilution" });
 	REQUIRE(v.size() == 1);
@@ -269,6 +291,15 @@ TEST_CASE("verify: the golden record: a step a line, the report's last; held to 
 	read[3] = r.dump();
 	CHECK(lab::golden_compare(run, lab::golden_text(other), lab::golden_text(read), report) == 1);
 	CHECK_MESSAGE(report.find("A READING MOVED BEYOND ITS RESOLUTION") != std::string::npos, report);
+	// (Stage 912) the digests the run's own and the readings another build's (a merge that took a file from each side): told
+	CHECK(lab::golden_compare(run, digests, lab::golden_text(read), report) == 1);
+	CHECK_MESSAGE(report.find("its readings another build's") != std::string::npos, report);
+	nlohmann::json within = nlohmann::json::parse(run.readings[3]);
+	nlohmann::json &slight = within.at("readings").begin().value();
+	slight[0] = slight[0].get<double>() + 0.5 * slight[1].get<double>();
+	std::vector<std::string> near = run.readings;
+	near[3] = within.dump();
+	CHECK(lab::golden_compare(run, digests, lab::golden_text(near), report) == 3);
 	// a record of a step more: not to be compared
 	std::vector<std::string> longer = run.readings;
 	longer.push_back(lab::record_line(6, "step 6: more", "{}"));
@@ -463,4 +494,22 @@ TEST_CASE("verify: a record's points taken in its own run (an experiment's own t
 	none.take_at_of[id] = {};
 	REQUIRE(verified(text("experiments.json"), none, { id })[0].ok);
 	CHECK(told == 0);
+}
+
+TEST_CASE("verify: a bench with no tutorial watched left to itself: the clock sped up by a person's gesture, then its time waited (Stage 695)") {
+	const std::string tutorial = lab::Pupil::watching_tutorial("Iodine on a cold finger", 120.0);
+	const nlohmann::json t = nlohmann::json::parse(tutorial);
+	CHECK(t.at("title") == "Iodine on a cold finger");
+	REQUIRE(t.at("steps").size() == 1);
+	CHECK(t.at("steps")[0].at("title") == "Left to itself");
+	std::string why;
+	std::unique_ptr<lab::Pupil> p = lab::Pupil::open(text("benches/cold_finger.json"), tutorial, true, why);
+	REQUIRE_MESSAGE(p != nullptr, why);
+	int gestures = 0;
+	REQUIRE_MESSAGE(lab::play_as_person(*p, 86400.0, why, &gestures, {}), why);
+	CHECK(gestures == 1);
+	CHECK(p->ui->speed() >= 60.0);
+	CHECK(p->tutorial().state == lab::TutorialView::Complete);
+	CHECK(p->ui->lab().ticks() >= static_cast<int64_t>(120.0 * lab::TICKS_PER_SECOND));
+	CHECK(p->screen_s < 10.0); // (a person's gesture and two of the lab's minutes at 60x, not two minutes of the screen)
 }

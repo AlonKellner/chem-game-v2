@@ -1,4 +1,6 @@
 // the view's mapping, probes' readings, the readout, the editor's and the panel's paint (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
+#include "lab/actions.hpp"
+#include "lab/shock.hpp"
 #include "lab/scan.hpp"
 #include "ui_kinds.hpp"
 
@@ -14,6 +16,7 @@ auto Ui::Impl::at_view(const std::vector<OpticsBody> &bodies, float s) const -> 
 	const float hx = hand_x(), hy = hand_y(); // (Stage 647: where the hand holds it)
 	float at_x = hx, at_y = hy;
 	to_screen(at_x, at_y);
+	from_panel(at_x, at_y); // (Stage 679) over an open panel, the hand's point is of its space: where it is on the screen
 	for (OpticsBody b : bodies) {
 		// (Stage 290) a body by where its middle is: the view's within VIEWED, the panels' (and what is in hand over them)
 		// as they are
@@ -21,9 +24,14 @@ auto Ui::Impl::at_view(const std::vector<OpticsBody> &bodies, float s) const -> 
 		// (Stage 369) a cloud by its foot's middle, its mouth: its box reaches far over it, and by its own middle it went
 		// in and out of the view's part as it grew, drawn at the view and then not, a frame to the next
 		const bool bar = b.shape == OpticsBody::Bar;
-		const bool by_view = bar ? in_view(0.5f * (b.x0 + b.x1), 0.5f * (b.y0 + b.y1)) : in_view(b.x + b.w / 2.0f, b.field_cloud ? b.y + b.h : b.y + b.h / 2.0f);
+		// (Stage 679) the tubing box's stock: Supplies', laid out from the bench's origin (its path from there)
+		const bool stock = b.tubing != nullptr && (static_cast<uint32_t>(b.hidden) & PANEL_BIT) != 0;
+		const bool by_view = !stock && (bar ? in_view(0.5f * (b.x0 + b.x1), 0.5f * (b.y0 + b.y1)) : in_view(b.x + b.w / 2.0f, b.field_cloud ? b.y + b.h : b.y + b.h / 2.0f));
 		const float scale = (b.carried ? held : by_view ? vw.scale : 1.0f) * s;
-		const auto qx = [&](float x) { return s * (b.carried ? at_x + (x - hx) * held : by_view ? sx(x) : x); };
+		// (Stage 679) a panel's: from its own space onto the screen where it is open (shut, it stays past the screen's edge)
+		const Drawer in = b.carried || by_view ? Drawer::None : stock ? Drawer::Supplies : drawer_in(bar ? 0.5f * (b.x0 + b.x1) : b.x + b.w / 2.0f);
+		const float shift = drawer_shown(in) ? space_of(in) : 0.0f;
+		const auto qx = [&](float x) { return s * (b.carried ? at_x + (x - hx) * held : by_view ? sx(x) : x - shift); };
 		const auto qy = [&](float y) { return s * (b.carried ? at_y + (y - hy) * held : by_view ? sy(y) : y); };
 		b.x = qx(b.x);
 		b.y = qy(b.y);
@@ -94,11 +102,18 @@ auto Ui::Impl::covers() const -> std::vector<std::array<float, 4>> {
 			out.push_back({ l, t, right, b });
 		}
 	};
+	hides(drawer_shown(Drawer::Details), panel_open(Drawer::Details)); // (Stage 679: the details open over the room)
 	hides(notebook_open, NOTEBOOK);
 	hides(notices_open, NOTICES);
-	hides(debug_open, DEBUG);
+	hides(debug_shown(), DEBUG);
 	hides(draft.edit != Draft::None, EDITOR);
-	hides(panel, PANEL);
+	if (panel) { // (Stage 738: its header and its chips, the element in their ring seen)
+		const ChipRing ring = chip_ring();
+		hides(true, ring.head);
+		for (const auto &[name, r] : ring.chips) {
+			hides(true, r);
+		}
+	}
 	hides(menu && !(catalogue.empty() && journals_listed.empty()), menu_rect());
 	return out;
 }
@@ -129,14 +144,20 @@ auto Ui::Impl::read_probes(const std::vector<OpticsBody> &bodies, size_t probes_
 		moved_any = moved_any || x != p.x() || y != p.y();
 	}
 	if (moved_any || now - reading_ms >= READING_EVERY_MS || reading.table.empty()) {
+		// (Stage 922, §13.18 D29) the bench alone: what a panel shows over it (Storage open over the flask, its glass and
+		// its card) is not what stands there, and was read and said as the flask's colour ("white, lightness 87")
 		std::vector<OpticsBody> seen;
 		seen.reserve(bodies.size());
 		for (size_t k = 0; k < bodies.size(); ++k) {
-			if (k < probes_from || k >= probes_to) {
+			if ((k < probes_from || k >= probes_to) && (static_cast<uint32_t>(bodies[k].hidden) & PANEL_BIT) == 0) {
 				seen.push_back(bodies[k]);
 			}
 		}
-		optics_compose(reading, room, seen);
+		OpticsRoom on_bench = room;
+		for (float(&p)[4] : on_bench.panels) {
+			p[0] = p[1] = p[2] = p[3] = 0.0f;
+		}
+		optics_compose(reading, on_bench, seen);
 		reading_ms = now;
 	}
 	// (the time is the rays' own, from when the scene they read is made: a sweep of every nanometre first, whatever
@@ -204,7 +225,9 @@ auto Ui::Impl::read_colour(int index) -> void {
 	colour_reader.probe.aim(reading, x, y, PROBE_RADIUS_PX);
 	if (colour_reader.probe.restarts() != colour_reader.restarts) {
 		colour_reader.restarts = colour_reader.probe.restarts(); // (moved, or what it looks through changed: read again)
-		colour_reader.same = 0;
+		// (Stage 922) its count of sweeps that named it alike kept: a liquid changing a little at every reading (a reaction
+		// at 10x) is named alike sweep after sweep though its scene is made again each time, and settles; reset, it never
+		// did while the flask reacted, and nothing was told of its colour
 		colour_reader.settled = false;
 	}
 	// (Stage 312) Settled, and nothing it looks through changed since (aim restarts it where anything does): its name is
@@ -232,7 +255,14 @@ auto Ui::Impl::read_colour(int index) -> void {
 	colour_reader.same = named.name == colour_reader.named.name && named.lightness == colour_reader.named.lightness ? colour_reader.same + 1 : 0;
 	colour_reader.named = named;
 	const int least = *std::min_element(colour_reader.probe.counts().begin(), colour_reader.probe.counts().end());
-	colour_reader.settled = colour_reader.settled || (colour_reader.same >= 3 && least >= COLOUR_RAYS_LEAST);
+	// (Stage 922) or named alike for COLOUR_SAME_LONG frames running, its scene made again between: a liquid that changes at
+	// every reading (a reaction at 10x) has its rays begun again each time, and never gathered COLOUR_RAYS_LEAST a
+	// nanometre while the copper dissolved
+	colour_reader.settled = colour_reader.settled || (colour_reader.same >= 3 && least >= COLOUR_RAYS_LEAST) || colour_reader.same >= COLOUR_SAME_LONG;
+	if (colour_reader.settled) {
+		colour_reader.ever = true;
+		colour_reader.told = colour_reader.named;
+	}
 }
 
 Ui::ColourRead Ui::colour_read() const {
@@ -247,6 +277,7 @@ Ui::ColourRead Ui::colour_read() const {
 	out.settled = m.colour_reader.settled;
 	out.lab = m.colour_reader.lab;
 	out.named = m.colour_reader.named;
+	out.told = m.colour_reader.ever ? m.colour_reader.told : ColourName{};
 	out.scene = &m.reading;
 	return out;
 }
@@ -357,10 +388,153 @@ auto Ui::Impl::colour_said(int index) const -> std::string {
 	if (index < 0 || index != colour_reader.item) {
 		return std::string();
 	}
-	return colour_reader.settled ? colour_words(colour_reader.named) : std::string("reading");
+	return colour_reader.ever ? colour_words(colour_reader.told) : std::string("reading"); // (Stage 922: the last settled, while it reads again)
+}
+
+// (Stage 679, GAME_SPEC §13.1) What may be told of a vessel: the readout's lines under its controls, in their order; the
+// one door the readout draws through and the element tree reads its value from (no longer the drawn text read back).
+// false for an item whose readout its kind writes (an instrument's entry, a burner's, a stopper's)
+bool Ui::Impl::told_of(int i, std::vector<Told> &out) const {
+	out.clear();
+	if (i < 0 || i >= static_cast<int>(view.items.size())) {
+		return false;
+	}
+	const ItemView &v = view.items[static_cast<size_t>(i)];
+	if (const UiKind *kind = ui_kind(v.kind); (kind != nullptr && kind->readout != nullptr) || v.kind == "burner" || v.kind == "stopper") {
+		return false;
+	}
+	const auto told = [&](const std::string &s, uint32_t color = INK, float size = 17) { out.push_back(Told{ s, color, size, false }); };
+	if (v.kind == "vessel" && v.glassware == "thermometer") {
+		// (Stage 100) a mercury thermometer: what its own thread reads on its scale
+		if (!v.label.empty()) {
+			told("\"" + v.label + "\"", INK, 16);
+		}
+		if (v.burst) {
+			told("broken: its glass burst", WARN, 15);
+		} else if (v.thermometer) {
+			told(text_of("mercury thermometer: it reads %.1f C", v.reads_c), INK, 16);
+			told(text_of("its thread %.1f mm up its stem", 10.0 * v.thread_cm), DIM, 15);
+			if (!view.instruments) {
+				told(text_of("its bulb %.2f C", v.celsius), DIM, 15);
+			}
+		} else {
+			told("mercury thermometer", INK, 16);
+		}
+	} else {
+		// by instruments (Stage 50): its label and its instruments' readings, not what it holds
+		const bool measured = view.instruments && v.kind == "vessel";
+		if (!v.label.empty()) {
+			told("\"" + v.label + "\"", INK, 16);
+		}
+		// (Stage 214, GAME_SPEC §13.10) a quantity the open file withholds: no part of the line
+		const Limits &limits = lab_view.limits;
+		const auto joined = [](std::vector<std::string> parts) {
+			std::string line;
+			for (const std::string &p : parts) {
+				line += p.empty() ? std::string() : (line.empty() ? "" : ", ") + p;
+			}
+			return line;
+		};
+		if (measured) {
+			// (Stage 405, I1b off: two places more)
+			told(joined({ v.read_c && !limits.withholds("celsius") ? text_of(v.read_exact ? "thermometer %.3f C" : "thermometer %.1f C", *v.read_c) : std::string(),
+					v.read_ph && !limits.withholds("ph") ? text_of(v.read_exact ? "pH meter %.4f" : "pH meter %.2f", *v.read_ph) : std::string(),
+					v.read_us_cm && !limits.withholds("us_cm") ? shown(Quantity{ v.id, "us_cm", "g" }, *v.read_us_cm) : std::string() })); // (Stage 65: its conductivity meter's)
+		} else {
+			told(joined({ !limits.withholds("celsius") ? text_of("%.2f C", v.celsius) : std::string(),
+					v.kind == "vessel" && !limits.withholds("kpa") ? text_of("%.1f kPa", v.pressure_kpa) : std::string(),
+					v.ph && !limits.withholds("ph") ? text_of("pH %.2f", *v.ph) : std::string(),
+					v.us_cm && !limits.withholds("us_cm") ? shown(Quantity{ v.id, "us_cm", "g" }, *v.us_cm) : std::string() }));
+		}
+		if (v.kind == "vessel") {
+			told("colour: " + (colour_said(i).empty() ? std::string("reading") : colour_said(i)), DIM, 15); // (Stage 273, §13.18)
+		}
+		if (!v.spectrum.empty()) { // (Stage 288, §13.18) its liquid's absorbance from 380 to 780 nm, and its peak
+			out.push_back(Told{ "", DIM, 15.0f, true }); // (its absorbance, drawn: SPECTRUM_H)
+			told(peak_words(v.peak_nm, v.peak_a), DIM, 15);
+		}
+		if (v.layers.size() > 1 && measured) {
+			told(text_of("layered: %.0f layers", static_cast<double>(v.layers.size())), DIM, 15);
+		} else if (v.layers.size() > 1) { // its column (Stage 47)
+			told(text_of("layered: %.0f layers, ", static_cast<double>(v.layers.size())) + text_of("%.1f C at the top, ", v.layers.front().celsius) + text_of("%.1f C at the bottom", v.layers.back().celsius), DIM, 15);
+		}
+		if (v.boiling) { // its bubbles (Stage 45)
+			told(v.bubbles_surface ? text_of("boiling: bubbles of %.1f mm reach the surface", v.bubble_mm) : text_of("bubbles from the floor, gone %.1f mm up", v.bubbles_end_cm * 10.0), DIM, 15);
+		} else if (v.gas_extinction > 0.0) {
+			told("bubbles of gas rise through it", DIM, 15);
+		}
+		if (!v.burst && v.kind == "vessel" && v.cracked) {
+			// (Stage 714, GAME_SPEC §6 "Glass that cracks")
+			told(v.crack_cm > 0.0 ? text_of("cracked: it leaks below %.1f cm", v.crack_cm) : std::string("cracked: its floor leaks"), WARN, 15);
+		} else if (!v.burst && v.kind == "vessel" && v.strain >= shock::warn_share()) {
+			told(text_of("its glass strained: %.0f %% of what cracks it", 100.0 * v.strain), WARN, 15);
+		}
+		if (v.burst && v.kind == "vessel") {
+			told("broken: its glass burst", WARN, 15);
+		} else if (v.sealed) {
+			// (Stage 269, W3 off: its glass unbreakable)
+			told(std::isfinite(v.gives_way_kpa) ? text_of("sealed: it gives way past %.0f kPa", v.gives_way_kpa) : std::string("sealed: its glass unbreakable"), v.pressure_kpa > 0.8 * v.gives_way_kpa ? WARN : DIM, 15);
+		}
+		if (v.syringe) { // (Stage 79) its plunger: where it stands, held or free
+			const std::string at = measured && v.read_ml ? text_of(v.read_exact ? "plunger at %.3f mL" : "plunger at %.1f mL", *v.read_ml) : text_of("plunger at %.2f mL", v.plunger_ml);
+			told(at + (v.plunger_held ? text_of(", held: the hand %.0f N", std::fabs(v.plunger_force_n)) : std::string(", free")) + (v.tube >= 0 ? ", tubed" : ""), INK, 16);
+		}
+		// volumetric glass (Stage 52): a burette's reading from its zero line; a mark, and how the liquid stands to it
+		if (v.scale_ml) {
+			told(measured && v.read_ml ? text_of(v.read_exact ? "reads %.4f mL from its zero line" : "reads %.2f mL from its zero line", *v.read_ml) + (v.glass_true ? std::string(" (true)") : text_of(" (class A, +-%.2f)", v.tolerance_ml))
+									  : text_of("%.3f mL from its zero line", *v.scale_ml),
+					INK, 16);
+		}
+		if (v.mark_ml) {
+			const double off = v.condensed_ml - *v.mark_ml;
+			const double near = 0.002; // (as close as an eye sets a meniscus on a mark)
+			std::string says = std::fabs(off) <= near ? (measured ? text_of("at its mark: %.2f mL", v.nominal_ml) + (v.glass_true ? std::string(" (true)") : text_of(" (class A, +-%.2f)", v.tolerance_ml)) : text_of("at its mark: %.4f mL", *v.mark_ml))
+					: off < 0.0 ? (measured ? std::string("under its mark") : text_of("%.3f mL under its mark", -off))
+								: (measured ? std::string("over its mark") : text_of("%.3f mL over its mark", off));
+			if (!(v.condensed_ml > 0.0)) {
+				says = "empty";
+			}
+			told(says, INK, 16);
+		}
+		if (measured) {
+			// what its marks read of its liquid; what it holds is for the student to find out
+			if (v.read_ml && v.graduation_ml > 0.0 && !v.scale_ml) {
+				// (Stage 288: its places by the format, text_of's arguments being doubles; "%.*f" read its int from
+				// what a register held, on x86-64 a precision in the millions: a frame of minutes)
+				told(text_of(v.read_exact ? (v.graduation_ml >= 1.0 ? "reads %.3f mL" : "reads %.4f mL") : v.graduation_ml >= 1.0 ? "reads %.1f mL" : "reads %.2f mL", *v.read_ml) +
+								text_of(" (divisions of %g mL)", v.graduation_ml),
+						DIM, 15);
+			} else if (v.read_ml && !v.scale_ml && !v.mark_ml) {
+				told(!(v.liquid_ml > 0.0) ? "no liquid"
+						: v.read_exact && *v.read_ml > 0.0 ? text_of("liquid to %.2f mL by its marks", *v.read_ml) + text_of(" (every %.0f mL)", v.marks_ml)
+						: *v.read_ml > 0.0 ? text_of("liquid to about %.0f mL by its marks", *v.read_ml) + text_of(" (every %.0f mL)", v.marks_ml)
+										   : text_of("liquid under its first mark (%.0f mL)", v.marks_ml),
+						DIM, 15);
+			}
+			if (v.solid_ml > 0.0) {
+				told("a solid in it", DIM, 15);
+			}
+		} else {
+		told(v.kind == "vessel" ? text_of("%.1f mL gas, %.2f mL solids and liquids", v.gas_ml, v.condensed_ml)
+							   : text_of("%.1f mL of %.0f mL", v.gas_ml + v.condensed_ml, v.capacity_ml));
+		for (const SubstanceView &s : v.contents) {
+			if (s.wall || (s.phase == 'a' && s.g < 0.00005)) {
+				continue; // (Stage 63) a dissolved trace that reads nothing here: water's own ions, a hydrolysis's
+			}
+			const std::string phase = s.phase == 'a' ? "aq" : std::string(1, s.phase);
+			std::string line = s.formula + "(" + phase + ")" + text_of("  %.4f g", s.g);
+			if (s.particles > 0) {
+				line += text_of("  %.0f particles, %.0f um", static_cast<double>(s.particles), s.size_um);
+			}
+			told(line, DIM, 15);
+		}
+		}
+	}
+	return true;
 }
 
 auto Ui::Impl::paint_readout() -> void {
+	told_shown = -1;
 	if (report_active()) {
 		paint_report(); // (Stage 54) in place of the readout, once a tutorial with a report is complete
 		return;
@@ -580,6 +754,7 @@ auto Ui::Impl::paint_readout() -> void {
 			}
 		}
 		readings_y = y; // (Stage 686) its controls are over this, what it reads under it
+		told_shown = showing;
 		if (const UiKind *kind = ui_kind(v.kind); kind != nullptr && kind->readout != nullptr) {
 			kind->readout(*this, KindReadout{ row_of, y, v, showing }); // (Stage 183) its entry's; (Stage 185) an instrument's
 		} else if (v.kind == "burner" && v.spirit) {
@@ -627,125 +802,17 @@ auto Ui::Impl::paint_readout() -> void {
 		} else if (v.kind == "stopper") {
 			row(v.on >= 0 ? "in the neck of " + view.items[static_cast<size_t>(v.on)].id + ": pull it out by picking it up" : "put it on a narrow neck to seal it", DIM, 15);
 			row(text_of("holds %.0f N", v.hold_n), DIM, 15);
-		} else if (v.kind == "vessel" && v.glassware == "thermometer") {
-			// (Stage 100) a mercury thermometer: what its own thread reads on its scale
-			if (!v.label.empty()) {
-				row("\"" + v.label + "\"", INK, 16);
-			}
-			if (v.burst) {
-				row("broken: its glass burst", WARN, 15);
-			} else if (v.thermometer) {
-				row(text_of("mercury thermometer: it reads %.1f C", v.reads_c), INK, 16);
-				row(text_of("its thread %.1f mm up its stem", 10.0 * v.thread_cm), DIM, 15);
-				if (!view.instruments) {
-					row(text_of("its bulb %.2f C", v.celsius), DIM, 15);
-				}
-			} else {
-				row("mercury thermometer", INK, 16);
-			}
 		} else {
-			// by instruments (Stage 50): its label and its instruments' readings, not what it holds
-			const bool measured = view.instruments && v.kind == "vessel";
-			if (!v.label.empty()) {
-				row("\"" + v.label + "\"", INK, 16);
-			}
-			// (Stage 214, GAME_SPEC §13.10) a quantity the open file withholds: no part of the line
-			const Limits &limits = lab_view.limits;
-			const auto joined = [](std::vector<std::string> parts) {
-				std::string line;
-				for (const std::string &p : parts) {
-					line += p.empty() ? std::string() : (line.empty() ? "" : ", ") + p;
+			// (Stage 679) what is told of it, through the one door (`told_of`)
+			std::vector<Told> lines;
+			told_of(showing, lines);
+			for (const Told &t : lines) {
+				if (t.spectrum) {
+					paint_spectrum(v, READOUT.x + 16, y);
+					y += SPECTRUM_H + 8;
+				} else {
+					row(t.text, t.color, t.size);
 				}
-				return line;
-			};
-			if (measured) {
-				// (Stage 405, I1b off: two places more)
-				row(joined({ v.read_c && !limits.withholds("celsius") ? text_of(v.read_exact ? "thermometer %.3f C" : "thermometer %.1f C", *v.read_c) : std::string(),
-						v.read_ph && !limits.withholds("ph") ? text_of(v.read_exact ? "pH meter %.4f" : "pH meter %.2f", *v.read_ph) : std::string(),
-						v.read_us_cm && !limits.withholds("us_cm") ? shown(Quantity{ v.id, "us_cm", "g" }, *v.read_us_cm) : std::string() })); // (Stage 65: its conductivity meter's)
-			} else {
-				row(joined({ !limits.withholds("celsius") ? text_of("%.2f C", v.celsius) : std::string(),
-						v.kind == "vessel" && !limits.withholds("kpa") ? text_of("%.1f kPa", v.pressure_kpa) : std::string(),
-						v.ph && !limits.withholds("ph") ? text_of("pH %.2f", *v.ph) : std::string(),
-						v.us_cm && !limits.withholds("us_cm") ? shown(Quantity{ v.id, "us_cm", "g" }, *v.us_cm) : std::string() }));
-			}
-			if (v.kind == "vessel") {
-				row("colour: " + (colour_said(showing).empty() ? std::string("reading") : colour_said(showing)), DIM, 15); // (Stage 273, §13.18)
-			}
-			if (!v.spectrum.empty()) { // (Stage 288, §13.18) its liquid's absorbance from 380 to 780 nm, and its peak
-				paint_spectrum(v, READOUT.x + 16, y);
-				y += SPECTRUM_H + 8;
-				row(peak_words(v.peak_nm, v.peak_a), DIM, 15);
-			}
-			if (v.layers.size() > 1 && measured) {
-				row(text_of("layered: %.0f layers", static_cast<double>(v.layers.size())), DIM, 15);
-			} else if (v.layers.size() > 1) { // its column (Stage 47)
-				row(text_of("layered: %.0f layers, ", static_cast<double>(v.layers.size())) + text_of("%.1f C at the top, ", v.layers.front().celsius) + text_of("%.1f C at the bottom", v.layers.back().celsius), DIM, 15);
-			}
-			if (v.boiling) { // its bubbles (Stage 45)
-				row(v.bubbles_surface ? text_of("boiling: bubbles of %.1f mm reach the surface", v.bubble_mm) : text_of("bubbles from the floor, gone %.1f mm up", v.bubbles_end_cm * 10.0), DIM, 15);
-			} else if (v.gas_extinction > 0.0) {
-				row("bubbles of gas rise through it", DIM, 15);
-			}
-			if (v.burst && v.kind == "vessel") {
-				row("broken: its glass burst", WARN, 15);
-			} else if (v.sealed) {
-				// (Stage 269, W3 off: its glass unbreakable)
-				row(std::isfinite(v.gives_way_kpa) ? text_of("sealed: it gives way past %.0f kPa", v.gives_way_kpa) : std::string("sealed: its glass unbreakable"), v.pressure_kpa > 0.8 * v.gives_way_kpa ? WARN : DIM, 15);
-			}
-			if (v.syringe) { // (Stage 79) its plunger: where it stands, held or free
-				const std::string at = measured && v.read_ml ? text_of(v.read_exact ? "plunger at %.3f mL" : "plunger at %.1f mL", *v.read_ml) : text_of("plunger at %.2f mL", v.plunger_ml);
-				row(at + (v.plunger_held ? text_of(", held: the hand %.0f N", std::fabs(v.plunger_force_n)) : std::string(", free")) + (v.tube >= 0 ? ", tubed" : ""), INK, 16);
-			}
-			// volumetric glass (Stage 52): a burette's reading from its zero line; a mark, and how the liquid stands to it
-			if (v.scale_ml) {
-				row(measured && v.read_ml ? text_of(v.read_exact ? "reads %.4f mL from its zero line" : "reads %.2f mL from its zero line", *v.read_ml) + (v.glass_true ? std::string(" (true)") : text_of(" (class A, +-%.2f)", v.tolerance_ml))
-										  : text_of("%.3f mL from its zero line", *v.scale_ml),
-						INK, 16);
-			}
-			if (v.mark_ml) {
-				const double off = v.condensed_ml - *v.mark_ml;
-				const double near = 0.002; // (as close as an eye sets a meniscus on a mark)
-				std::string says = std::fabs(off) <= near ? (measured ? text_of("at its mark: %.2f mL", v.nominal_ml) + (v.glass_true ? std::string(" (true)") : text_of(" (class A, +-%.2f)", v.tolerance_ml)) : text_of("at its mark: %.4f mL", *v.mark_ml))
-						: off < 0.0 ? (measured ? std::string("under its mark") : text_of("%.3f mL under its mark", -off))
-									: (measured ? std::string("over its mark") : text_of("%.3f mL over its mark", off));
-				if (!(v.condensed_ml > 0.0)) {
-					says = "empty";
-				}
-				row(says, INK, 16);
-			}
-			if (measured) {
-				// what its marks read of its liquid; what it holds is for the student to find out
-				if (v.read_ml && v.graduation_ml > 0.0 && !v.scale_ml) {
-					// (Stage 288: its places by the format, text_of's arguments being doubles; "%.*f" read its int from
-					// what a register held, on x86-64 a precision in the millions: a frame of minutes)
-					row(text_of(v.read_exact ? (v.graduation_ml >= 1.0 ? "reads %.3f mL" : "reads %.4f mL") : v.graduation_ml >= 1.0 ? "reads %.1f mL" : "reads %.2f mL", *v.read_ml) +
-									text_of(" (divisions of %g mL)", v.graduation_ml),
-							DIM, 15);
-				} else if (v.read_ml && !v.scale_ml && !v.mark_ml) {
-					row(!(v.liquid_ml > 0.0) ? "no liquid"
-							: v.read_exact && *v.read_ml > 0.0 ? text_of("liquid to %.2f mL by its marks", *v.read_ml) + text_of(" (every %.0f mL)", v.marks_ml)
-							: *v.read_ml > 0.0 ? text_of("liquid to about %.0f mL by its marks", *v.read_ml) + text_of(" (every %.0f mL)", v.marks_ml)
-											   : text_of("liquid under its first mark (%.0f mL)", v.marks_ml),
-							DIM, 15);
-				}
-				if (v.solid_ml > 0.0) {
-					row("a solid in it", DIM, 15);
-				}
-			} else {
-			row(v.kind == "vessel" ? text_of("%.1f mL gas, %.2f mL solids and liquids", v.gas_ml, v.condensed_ml)
-								   : text_of("%.1f mL of %.0f mL", v.gas_ml + v.condensed_ml, v.capacity_ml));
-			for (const SubstanceView &s : v.contents) {
-				if (s.wall || (s.phase == 'a' && s.g < 0.00005)) {
-					continue; // (Stage 63) a dissolved trace that reads nothing here: water's own ions, a hydrolysis's
-				}
-				const std::string phase = s.phase == 'a' ? "aq" : std::string(1, s.phase);
-				std::string line = s.formula + "(" + phase + ")" + text_of("  %.4f g", s.g);
-				if (s.particles > 0) {
-					line += text_of("  %.0f particles, %.0f um", static_cast<double>(s.particles), s.size_um);
-				}
-				row(line, DIM, 15);
-			}
 			}
 		}
 	} else if (const std::string on = !tubing_chosen.empty() ? tubing_chosen : tubing_at(px, py); !on.empty()) {
@@ -980,16 +1047,22 @@ auto Ui::Impl::paint_editor() -> void {
 }
 
 auto Ui::Impl::paint_panel() -> void {
-	const ItemView &source = view.items[static_cast<size_t>(from)];
-	rect_fill(PANEL, PANEL_FILL);
-	outline(PANEL, GLASS, 1);
-	text(PANEL.x + 30, PANEL.y + 40, source.id + " into " + id(to), INK, 22);
+	// (Stage 738, GAME_SPEC §13.3; the user's look, inbox request 354) the pair's chips held in space in a ring about the
+	// placed element: its header (what goes into what, the amount typed, the slider) over it, a chip for each thing the
+	// pair can do (lab::actions) about it, a thin line from each to it
+	const int a_at = pair_from(), b_at = pair_to();
+	const ItemView &source = view.items[static_cast<size_t>(a_at)];
+	const ChipRing ring = chip_ring();
+	const Rect p = ring.head;
+	for (const auto &[name, r] : ring.chips) {
+		line(r.cx(), r.cy(), ring.target.cx(), ring.target.cy(), rgba(60, 62, 66, 90), 1.5f);
+	}
+	rect_fill(p, PANEL_FILL);
+	outline(p, GLASS, 1);
+	text(p.x + 10, p.y + 26, source.id + " into " + id(b_at), INK, 17);
 	// the amount typed (Stage 50): what a pour or a tip aims at; by instruments, a hand's
 	const Rect field = amount_field();
 	const std::optional<double> asked = typed();
-	rect_fill(field, rgba(24, 24, 24));
-	outline(field, amount.empty() ? GRID : GUIDE, amount.empty() ? 1.0f : 2.0f);
-	text(field.x + 8, field.y + 23, amount.empty() ? (amount_in_ml() ? "type mL" : "type g") : amount + (amount_in_ml() ? " mL" : " g") + "_", amount.empty() ? DIM : INK, 16);
 	if (source.liquid_ml > 0.0) {
 		const Rect s = pour_slider();
 		const double shown = asked ? std::min(*asked, source.liquid_ml) / source.liquid_ml : pour_fraction;
@@ -998,36 +1071,25 @@ auto Ui::Impl::paint_panel() -> void {
 		if (view.instruments) {
 			// (by instruments the vessel's liquid is what its marks say)
 			const double whole = source.read_ml.value_or(0.0);
-			text(s.x, s.y - 8, asked ? text_of("about %.1f mL, by hand", *asked) : whole > 0.0 ? text_of("about %.0f mL", whole * pour_fraction) + text_of(" of about %.0f mL", whole) : text_of("%.0f%% of its liquid", 100.0 * pour_fraction), DIM, 15);
+			text(s.x, s.y - 6, asked ? text_of("about %.1f mL, by hand", *asked) : whole > 0.0 ? text_of("about %.0f mL", whole * pour_fraction) + text_of(" of about %.0f mL", whole) : text_of("%.0f%% of its liquid", 100.0 * pour_fraction), DIM, 14);
 		} else {
-			text(s.x, s.y - 8, asked ? text_of("%.1f mL", *asked) + text_of(" of %.1f mL", source.liquid_ml) : text_of("%.1f mL of %.1f mL", source.liquid_ml * pour_fraction, source.liquid_ml), DIM, 15);
+			text(s.x, s.y - 6, asked ? text_of("%.1f mL", *asked) + text_of(" of %.1f mL", source.liquid_ml) : text_of("%.1f mL of %.1f mL", source.liquid_ml * pour_fraction, source.liquid_ml), DIM, 14);
 		}
-		button(pour_button(), pour_fraction >= 1.0 && !asked ? "pour it all" : "pour");
-		button(gentle_button(), "pour gently");
-	} else {
-		text(PANEL.x + 30, PANEL.y + 100, "no liquid in it", DIM, 15);
 	}
-	for (const auto &[species, r] : tip_buttons()) {
-		const std::optional<double> g = amount_in_ml() ? std::nullopt : typed();
-		const std::string what = species == "solid" && view.instruments ? "the solid" : "the " + species;
-		button(r, g ? text_of("tip %g g of ", *g) + what : "tip in " + what);
+	if (panel) { // (hovered: an amount is typed once they are pinned)
+		rect_fill(field, rgba(24, 24, 24));
+		outline(field, amount.empty() ? GRID : GUIDE, amount.empty() ? 1.0f : 2.0f);
+		text(field.x + 8, field.y + 21, amount.empty() ? (amount_in_ml() ? "type mL" : "type g") : amount + (amount_in_ml() ? " mL" : " g") + "_", amount.empty() ? DIM : INK, 15);
 	}
-	if (!guided() || asks_click("panel:invert")) {
-		button(invert_button(), "upside down, with a cap");
+	const std::vector<PairAction> acts = lab::actions(source, view.items[static_cast<size_t>(b_at)], view.instruments);
+	for (const auto &[name, r] : ring.chips) {
+		button(r, chip_words(name));
+		for (const PairAction &a : acts) {
+			if (a.name == name && !a.warn.empty()) {
+				outline(r, GUIDE, 2.0f); // (warned, never refused: its why where the pointer is, below)
+			}
+		}
 	}
-	if (has_mark(view.items[static_cast<size_t>(to)]) && !has_mark(source) && source.liquid_ml > 0.0) {
-		button(mark_button(), "to the mark");
-	}
-	if (could_stand()) {
-		button(stand_button(), "stand it in");
-	}
-	if (could_bridge()) {
-		button(bridge_button(), "salt bridge"); // (Stage 110)
-	}
-	if (could_join()) {
-		button(join_button(), view.items[static_cast<size_t>(to)].syringe ? "tube to it" : "on its mouth");
-	}
-	button(cancel_button(), "cancel");
 }
 
 } // namespace lab

@@ -9,16 +9,16 @@
 			"title": "Stir",
 			"thing": "blue",
 			"frames": 1,
-			"eye": 25.6,
-			"tiles": 16
+			"eye": 20.1,
+			"tiles": 6
 		},
 		{
 			"step": 7,
 			"title": "The goal",
 			"thing": "blue",
-			"frames": 2,
+			"frames": 6,
 			"eye": 107.6,
-			"tiles": 25
+			"tiles": 24
 		}
 	]
 }

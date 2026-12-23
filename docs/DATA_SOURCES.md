@@ -469,6 +469,49 @@ row of a vessel's spectra, as it reads every other medium's.
 **Water's own boiling** is the table's (GAME_SPEC §8): the floor's boiling point is the table's saturation at the
 pressure there, the room's plus ρ g h, lowered by the solution's water activity.
 
+## Boiling over (Stage 768)
+
+How far a boiling liquid swells with its own vapour (GAME_SPEC §11 Boiling over), `data/boiling.json`'s
+`drift_flux`, read 2026-12-22 (standard results of two-phase flow, quoted in every text on it: Wallis, *One-dimensional
+Two-phase Flow*, 1969, ch. 4 and 9; Collier and Thome, *Convective Boiling and Condensation*, 3rd ed., 1994, §2.3).
+
+- **The drift flux**: Zuber and Findlay, "Average volumetric concentration in two-phase flow systems", *J. Heat
+  Transfer* 87 (1965) 453–468: the vapour's share of the volume is a = j_g / (C0 j + v_gj), j the mixture's volumetric
+  flux; where the liquid is still (a pool boiling, its liquid not flowing through), j = j_g. **c0 = 1.2**, their
+  distribution parameter for a round tube.
+- **A bubbly flow's drift**, **bubbly = 1.53**: v_gj = 1.53 (g σ Δρ / ρ_l²)^¼, Harmathy, "Velocity of large drops and
+  bubbles in media of infinite or restricted extent", *AIChE J.* 6 (1960) 281–288, the coefficient Zuber and Findlay
+  take for churn-turbulent bubbly flow: water at 100 °C, 0.240 m/s.
+- **A slug's**, **slug = 0.35**: a long bubble filling a vertical tube rises at 0.35 sqrt(g D) through still liquid,
+  Dumitrescu (*ZAMM* 23, 1943, 139–149: 0.351) and Davies and Taylor (*Proc. R. Soc. A* 200, 1950, 375–390: 0.328,
+  read as 0.35 in Wallis's eq. 9.2): 0.17 m/s in a 25 mm tube. The game's drift is the faster of the two, a bubbly
+  flow's in all but the widest of its vessels (a slug's passes it in a bore over 48 mm).
+
+## Bumping (Stage 802)
+
+Water held from boiling in its bulk, and its burst (GAME_SPEC §11 Bumping), `data/boiling.json`'s `bumping`, read
+2026-12-22.
+
+- **How far over its boil it stands**, **held_k = 7**: H. Chang, *The Myth of the Boiling Point*, its degassed-water
+  experiments (sites.hps.cam.ac.uk/boiling/degassed_desc.htm): water boiled and cooled in clean glass "easily" reaches
+  107-108 °C, stands at 105-106 °C without bubbling, and bumps violently; after De Luc's, whose water degassed by weeks of
+  shaking reached 112.2 °C (DeLuc_boiling.htm). A demonstration, not a paper: the one measurement of water in glass found.
+  With a fresh boiling chip or a stirrer it holds 1-5 K (Ferrari et al., *Molecules* 20 (2015) 21672, organics: quartz
+  chips 1-2 K, a stir bar 2-5 K): the game's floor then nucleates as before (its own Hsu onset), not held.
+- **Its air's share for a nucleus**, **air_sites = 0.74**: Steinke and Kandlikar, *Int. J. Heat Mass Transfer* 47
+  (2004), water in copper channels at one atmosphere: at 8.0 ppm of dissolved oxygen it nucleated early (a wall at
+  90.5 °C), at 5.4 and 1.8 ppm not until 100 °C; of 9.09 mg/L at saturation at 20 °C (Benson and Krause, *Limnol.
+  Oceanogr.* 29 (1984) 620): between 0.59 and 0.88, the middle taken. Boiling strips it: at 100 °C water holds about
+  1e-5 of the air its steam carries (Battino, Rettich and Tominaga, *J. Phys. Chem. Ref. Data* 13 (1984) 563, Table 58),
+  so a liquid boiled is degassed (no time is taken for it: none was found). Boiling chips are spent once boiled and cooled
+  (Nichols, *Organic Chemistry Lab Techniques*, §1.4B: "Boiling stones cannot be reused").
+- **How long its superheat takes to boil off**, **diffusivity_m2_s = 1.68e-7**: a bubble in a superheated liquid grows
+  as R = 2 sqrt(3/π) Ja sqrt(α t), its heat drawn from the liquid about it (Plesset and Zwick, "The growth of vapor
+  bubbles in superheated liquids", *J. Appl. Phys.* 25 (1954) 493-500), Ja = ρ_l c ΔT / (ρ_v L); the burst lasts as long
+  as one takes to grow to half the liquid's depth. α = k / (ρ c) of water at 100 °C and one atmosphere: k = 0.6791 W/m·K
+  (Huber et al., IAPWS 2011, *J. Phys. Chem. Ref. Data* 41 (2012) 033102), ρ = 958.4 kg/m³ and c = 4216 J/kg·K (IAPWS-95,
+  NIST Chemistry WebBook): 1.68e-7 m²/s.
+
 ## Nickel sulfate (Stage 47)
 
 Green nickel sulfate in solution, `nickel_sulfate_aq`: the second coloured liquid, for a column that holds two apart
@@ -913,6 +956,28 @@ layer grows up the whole wall), the floor's base as a disc facing down, and radi
 emittance; heat crosses half its glass's thickness to either side, in series with what it touches. A vessel whose
 wall species has no conductivity or no emittance (the foam cup's polystyrene, until its own are sourced) keeps the
 bench's `loss`, shared by its rings' outsides.
+
+## Glass that cracks (Stage 714)
+
+A wall's thermal stress is its material's stiffness `E α / (1 − ν)` times a surface's departure from what the glass
+about it holds it at (`lab/shock.hpp`, GAME_SPEC §6 "Glass that cracks"); it cracks at its strength. The strength is
+the maker's rated step read at the maker's own conditions: a quench into water, the glass's surface taken at once to
+the contact temperature of the two, the step's share `e_w / (e_m + e_w)` of their effusivities `e = √(k ρ c)` (water's
+at 20 °C, the solvent's table). Held at those conditions by `measured: DURAN's glass cracks at the 100 K step its
+maker rates it to, quenched in water at 20 C (Stage 714)`.
+
+| What | Value | Source | Held by |
+|---|---|---|---|
+| Borosilicate 3.3's stiffness | E 63 GPa, ν 0.20, α 3.3 × 10⁻⁶/K (`data/walls.json`, `shock`) | SCHOTT, DURAN technical details (read 2026-12-22): E 63 × 10³ N/mm², Poisson number 0.20, α(20 °C; 300 °C) per DIN ISO 7991. Confidence: a datasheet's | the DURAN test |
+| Borosilicate 3.3's rated step | 100 K, in water at 20 °C: a strength of 13.5 MPa | DWK Life Sciences, DURAN technical information (2015, version 5.2.2): "a feature of DURAN® is its high thermal shock resistance up to ΔT = 100 K ... influenced by wall thickness and product geometry"; read as ISO 718's quench into water (its bath 0 to 27 °C). Confidence: a maker's rating, its conditions unstated | the DURAN test |
+| Porcelain's stiffness | E 104 GPa, α 4.9 × 10⁻⁶/K (25 to 1000 °C) | CoorsTek, Ceramic material properties (2008), the porcelain column; its modulus of rupture, 130 MPa, over the strength its step gives (62 MPa) | the materials test |
+| Porcelain's ν and rated step | 0.22; 300 K in water | **Estimated (stand-in)**: the sheet gives porcelain neither; its neighbours', the aluminas' 0.22 and mullite's water-quench step (NOTE 3) | the materials test |
+| Soda-lime glass | E 72 GPa, α 9.1 × 10⁻⁶/K, 2.5 g/cm³, 1.0 W/(m K); ν, its heat capacity and its strength borosilicate's (**stand-in**): cracks at about 31 K in water | DWK's table of technical glasses (α, density); Wikipedia, Soda–lime glass (E after Seward and Vascott 2005; k 0.7 to 1.3, Janssen and Warmoeskerken 2006) | the materials test |
+| Fused silica | E 71.7 GPa, ν 0.17, α 5.5 × 10⁻⁷/K, 2.203 g/cm³, 1.3 W/(m K), 754 J/(kg K); its strength borosilicate's (**stand-in**): cracks at about 550 K in water | Wikipedia, Fused quartz, list of physical properties (uncited there). Confidence: typical handbook values | the materials test |
+| A crack's slit | 0.1 mm by 2 cm, discharge coefficient 0.61, drawn over 0.3 s; warned at half the strength | Chosen for the game (`design`); the coefficient a sharp-edged orifice's (Stage 27) | `shock: a crack's slit lets out by its head` |
+
+Every shelf item is borosilicate still (a crucible porcelain): soda-lime and fused silica are kinds a later stage may
+give a vessel.
 
 ## Glass and stoppers under pressure (Stage 28)
 
@@ -2072,6 +2137,62 @@ apart, this 0.79 r); the surfaces stand at one level within 1 µm (`LEVEL_WITHIN
 takes more than half a layer (`ACROSS_AT_MOST`); a stirred vessel's turbulence crosses at u = (ε w)^⅓ (Kolmogorov's
 scaling, its coefficient taken as 1).
 
+## Membranes (Stage 785)
+
+`data/walls.json` (`membranes`); GAME_SPEC §6 "A membrane". A membrane between a split vessel's sides passes water by its
+chemical potential at its permeability L_p (Kedem and Katchalsky 1961's J_v = L_p (ΔP − σΔΠ), written as an affinity) and
+what is dissolved through its slab (thickness times formation factor) at each solute's own D, the slab so setting the
+solution-diffusion model's salt permeability B = D / slab.
+
+**BW30.** DuPont FilmTec BW30-400, Product Data Sheet Form No. 45-D01505-en Rev. 4 (October 2020), read 2026-12-22 from
+https://cdn.shopify.com/s/files/1/0529/9529/3345/files/RO-FilmTec-BW30-400-PDS-45-D01505-en.pdf: a spiral-wound polyamide
+thin-film composite element, 400 ft² (37 m²) of active area, 10,500 gpd (40 m³/d) of permeate, salt rejection 99.5 %
+stabilised (99.0 % least), at 2,000 ppm NaCl, 225 psi (15.5 bar), 77 °F (25 °C), pH 8 and 15 % recovery.
+
+| Number | Value | How |
+|---|---|---|
+| water_permeability_lmh_bar | 3.34 L m⁻² h⁻¹ bar⁻¹ (9.28e-12 m s⁻¹ Pa⁻¹) | calibrated: 45.05 L m⁻² h⁻¹ over 15.5 bar less 1.25 × the feed's osmotic pressure (the table's own, 1.58 bar) |
+| formation_factor | 128,000 | calibrated: B = J (1 − R)/R = 6.29e-8 m/s; the slab D/B at the table's NaCl D (1.608e-9 m²/s) = 0.0256 m, over 0.2 µm |
+| thickness_um | 0.2 | estimated: a polyamide active layer's 0.1–0.2 µm (Okamoto and Lienhard 2019) |
+| holds_above_g, reflection | 0, 1 | design: solution-diffusion, every solute through the slab, its whole ΔΠ driving water |
+
+The factor 1.25 is the element's mean osmotic pressure over its feed's: its brine is concentrated by its 15 % recovery
+(2,353 ppm at its end) and polarised at the membrane's surface; Okamoto and Lienhard 2019 (J. Membr. Sci., "How RO membrane
+permeability and other performance factors affect process cost and energy use: a review") put the mean near 2 bar for
+this sheet's conditions. The gate (`test_membrane_lab.cpp`) holds the table's own osmotic pressure of the feed to 1.58 bar
+within 2 %, the flux to 45.05 L m⁻² h⁻¹ within 2 % and the rejection to 99.5 % within 0.05 %.
+
+**Not read.** Ginzburg and Katchalsky 1963 (J. Gen. Physiol. 47, 403: Visking and wet gel cellophane's L_p, σ and ω for
+urea, glucose and sucrose) is behind its publisher's paywall and PMC's browser check; Visking tubing waits for it.
+
+## Membranes (Stage 882)
+
+GAME_SPEC §6 "A membrane", its own solutes. `data/walls.json` `membranes.visking`, regenerated cellulose dialysis tubing.
+
+- **Ginzburg and Katchalsky** (measured): Ginzburg and Katchalsky 1963 (J. Gen. Physiol. 47, 403), as Katchalsky's review
+  "Thermodynamic treatment of membrane transport" gives them (Table 1, "Properties of membranes", p. 237, its footnote d;
+  read 2026-12-23 at https://d-nb.info/1377291448/34; the paper itself is behind PMC's browser check and its publisher's
+  subscription from here). Visking dialysis tubing: L_p 3.2 × 10⁻¹¹ cm³ dyne⁻¹ s⁻¹ (3.2 × 10⁻¹² m s⁻¹ Pa⁻¹, 1.15 L m⁻² h⁻¹
+  bar⁻¹); sucrose's ω 3.9 × 10⁻¹⁵ mol dyne⁻¹ s⁻¹ (3.9 × 10⁻¹⁰ mol m⁻² s⁻¹ Pa⁻¹, P_s = ωRT 9.67 × 10⁻⁷ m/s at 25 °C)
+  and σ 0.163. The same table's urea (20.8, 0.013) and glucose (7.2, 0.123) are not in the table's species. Its
+  temperature is not in the review's table: P_s is held at 25 °C's (§20). Held by the test "measured: Visking: its
+  water's flow and sucrose's are Ginzburg and Katchalsky's terms".
+- **Its slab** (calibrated): sucrose's D in the table (5.2 × 10⁻¹⁰ m²/s, Stage 558) over its P_s, 5.38 × 10⁻⁴ m, a
+  50 µm wall (estimated: a dialysis tubing's wet wall 20 to 50 µm, Cuprophan's 20.7 µm in Sakai et al. 1987, J. Chem.
+  Eng. Japan 20, 351; Visking's own not read) at a formation factor of 10.8. A solute it does not list (a salt) crosses
+  at its D over it, and drives the water at urea's σ, 0.013 (estimated: the smallest measured; a salt's own on cellulose
+  not read).
+- **What it holds** (design): a cut-off of 12,000 g/mol, the order dialysis tubing's makers state (not read); starch's
+  chains held whole (σ 1), the table's starch a segment of one.
+
+## The thistle funnel (Stage 900)
+
+GAME_SPEC §6 "A membrane between two vessels". `data/glassware.json` `thistle_funnel`: a bell 40 mm across and 35 mm
+tall, open at its foot, under a stem 6 mm across, 300 mm long in all (25 mL). **Design**: a school osmometer's typical
+sizes, not read from a maker's catalogue (`data/sources.json` says so); nothing measured is gated on them. The bench
+`data/benches/osmosis.json` (design): about 20 mL of about 1 mol/kg sucrose behind Visking (Stage 882's terms), stood
+10 mm over a 250 mL beaker's floor in 200 g of water.
+
 ## A long bubble's rise in a tube (Stage 98)
 
 How fast the lighter passes the heavier within a bore (GAME_SPEC §6, Tubes): `data/flow.json`, `viana`,
@@ -2499,6 +2620,25 @@ own, nought at 1.36; g_B past 1.3 is the line's, and no Bunsen stream comes near
 **Design:** a barrel of 100 mm from jet to mouth; 3.66, a laminar stream's Nusselt number in a tube of one temperature.
 
 **Gated:** `measured: a natural gas flame strikes back and blows off at Vozone's gradients`.
+
+## A drop's plume (Stage 716)
+
+`data/drop_plume.json`; the solver in `native/game/src/drop_plume_solve.cpp` (run at build time by `chem_plumegen`,
+`native/datagen/plumegen.cpp`); gates in `native/tests/game/test_drop_plume.cpp`; `docs/TDD_716_STREAK.md` §5. What
+lands in a liquid is solved, not drawn: about its axis, a drop sinking as the vortex ring its landing makes, its
+liquid a share weighing by its density's excess. Its runs are design (`drop_plume.json`'s `solve` and its three
+lists); two numbers are measured.
+
+**Water's viscosity (measured).** 1.0e-6 m^2/s near 20 C: the IAPWS formulation's 1.002 mPa s over 998 kg/m^3. The
+gate holds it to the kernel's own water at 293.15 K.
+
+**A drop's ring starts at a sixth of its landing speed (measured).** Peck and Sigurdson 1995 (Exp. Fluids 18:351,
+doi:10.1007/BF00211391): a 2.6 mm water drop landing at Weber numbers 23.2 and 16.6 (0.80 and 0.68 m/s) makes a vortex
+ring of Re_D 320 to 390, some 0.12 to 0.15 m/s: 0.15 to 0.22 of its landing speed; 0.17 is taken. Saylor and
+Grizzard 2004 (Exp. Fluids 36:783, doi:10.1007/s00348-003-0760-4) see rings past 100 mm/s from 3.6 mm drops falling 4.8
+to 46 mm, their speed oscillating with the drop's shape as it lands (declared: one share). A ring forms below a
+Weber number U (rho D / sigma)^1/2 of about 8 (Hsiao, Lichter and Quintero 1988, Phys. Fluids 31:3560): every
+burette's and pipette's drop. The gate holds the share to Peck and Sigurdson's range.
 
 ## A flame's fields (Stage 313)
 
@@ -3014,6 +3154,30 @@ rising from its top as wide as its top (sinking from its floor as wide as its fo
 warm vessel's plume carries the heat its outside gives the air ...` (read back from what it bends within 3 %), and in
 the game a beaker over a Bunsen's sides to the walls' law at their mean temperature within a tenth.
 
+## A mouth's gas (Stage 706)
+
+A gas leaving an open vessel's mouth bends the light that passes through it by its own index, as a flame's hot gas does
+by its heat's (GAME_SPEC §12.5). Each gas's molar refractivity, (n - 1) times its molar volume, is the same at any
+temperature and pressure (Gladstone and Dale's), so one number a gas serves every room.
+
+| Gas | n - 1 at 0 C, 1 atm, 589.3 nm | Source |
+|---|---|---|
+| nitrogen, oxygen, hydrogen, methane | 298, 271, 132, 444 (x 1e-6) | Particle Data Group 2023, from Kaye and Laby 2.5.7 |
+| carbon dioxide | 449e-6 | Bideau-Mehu et al. 1973, Opt. Commun. 9, 432 (its dispersion formula at 589.3 nm) |
+| ammonia | 376.6e-6 | C. and M. Cuthbertson 1914, Phil. Trans. R. Soc. A 213, 1 |
+| steam, ethanol, acetone, cyclohexane, propane, butane, methanol, 2-propanol | from the static polarizability | NIST CCCBDB's experimental polarizabilities (Olney et al. 1997; Gussoni et al. 1998; Gray and Gubbins 1984; the CRC Handbook) |
+
+- A polarizability gives n - 1 = 2 pi N alpha (Lorentz and Lorenz's, a dilute gas): a static polarizability is a few per
+  cent under the index at 589 nm (carbon dioxide's 6 % under its measured index).
+- Mercury's, dodecane's and iodine's vapours have neither here: they bend light as the room's air does, mole for mole
+  (GAME_SPEC §20). Iodine's is drawn by its colour already.
+- The room's air from its gases' indices (nitrogen's, oxygen's, argon taken as air) is Edlen's standard air's within 1 %
+  (the gate's test).
+- A heavy gas over a vessel's rim runs down its sides as a laminar layer of its weight: Squire's thickness (Stage 380) and
+  Eckert's air speed across it, u_x = 5.17 nu (0.952 + Pr)^(-1/2) Gr_x^(1/2) / x (Holman), which with that thickness
+  carries up exactly the heat its wall gives (the gate's test, within 1 %).
+- A still room's draughts, 5 cm/s (design): a gas whose weight would move it slower is drawn the less, none at none.
+
 ## A flame under a floor (Stage 320)
 
 **A cold floor's quench layer (calibrated).** No flame lives within a little of a cold wall: the wall takes its heat
@@ -3027,11 +3191,52 @@ lies between the two. Its use: the mantle's, the soot's and the inner cone's lig
 `flame: no flame lives within a cold floor's quench layer: its mantle's light at the floor is a small part of its
 brightest row's`.
 
-**The floor ladder (design).** A floored domain 16 bore radii wide (`field/floor_across`: what spreads along the floor
-leaves at its side), and the shares of each Bunsen rung's free box's height it is solved again at
-(`field/bunsen/floors`: 0.85, 0.65, 0.45, 0.25; a gauze 5.5 cm over the Bunsen's top lies at 0.65 to 0.75 of its
-open flame's box, past its lazy flame's). Held by `flame: a sweep of the gap from past its flame to a fifth of it, and
-of the valve under a floor, in small steps, is a smooth change of each channel's light`.
+**The floor ladder (design; retired, Stage 648).** A floored domain 16 bore radii wide (`field/floor_across`: what
+spreads along the floor leaves at its side), each Bunsen rung solved again at shares of its free box's height (0.85,
+0.65, 0.45, 0.25). Retired by Stage 648: nothing on the bench stood at another gap than the tripod's ("What a flame
+meets on the bench (Stage 648)").
+
+## What a flame meets on the bench (Stage 648)
+
+GAME_SPEC §12.5, "What a flame meets". Read 2026-12-21.
+
+**The bench's gap (design).** A vessel over a burner stands on a tripod's gauze, the burner drawn 64 px under its
+bottom (its mouth there) and a spirit burner's wick 4 px under its top, at 11.75 px a centimetre: 54.45 mm over a gas
+burner's mouth, 51.05 mm over a spirit burner's wick, to the screen's 20th of a millimetre
+(`field/{bunsen,cartridge,meker,spirit,spirit_methanol,spirit_isopropanol}/bench_gap_mm`). A laboratory sets a gauze
+some 5 to 8 cm over a Bunsen's top. Held by `flame: a vessel set over each burner on the bench stands at its kind's bench
+gap, and the flame under it is the one solved there`.
+
+**What stands there (design).** On the gauze, whatever the vessel, a 250 mL beaker's bottom, 70 mm across (ISO 3819,
+`glassware.json`); in the pipeclay triangle the crucible's base, 30 mm across (`glassware.json`'s CoorsTek 66136)
+(`field/bench/gauze/bottom_mm`, `field/bench/crucible/bottom_mm`). The solver's domain under it is open at its top 60 mm
+over the bottom (`field/bench/above_mm`; at least `over`, 6 bore radii; at most its free box's top), and a crucible's 8
+bore radii past its side (`field/bench/side`). Held by `flame: what stands over a burner on the bench is a 250 mL beaker's
+bottom on its gauze and the crucible's base, as the glassware's own` and `flame: under what stands over it on the bench a
+flame spreads under its bottom, curls up a crucible's sides and is held under a gauze beside a beaker`. How far a free
+flame's tip passes the gap before it takes all of what is solved there (`field/bench/tip_mm`, 10 mm, design) is by
+measure: `docs/TDD_648_WHAT_A_FLAME_MEETS.md`, "The ease".
+
+**A laboratory wire gauze (measured).** Plain iron wire gauze for laboratory heating, "24 SWG/10 Mesh", 4, 5 and 6 inch
+squares (United Scientific's, as Fisher Scientific lists it, product S12870, read through a search's summary
+2026-12-21: its page refuses automated readers): a pitch of 2.54 mm and a wire of 0.022 in, 0.559 mm (the standard wire
+gauge's table) (`field/bench/wire_gauze/{mesh_mm,wire_mm}`).
+
+**A woven screen's pressure loss (measured).** F. Azizi, "On the pressure drop of fluids through woven screen meshes",
+Chemical Engineering Science 207 (2019) 464-478 (the author's university repository,
+https://scholarworks.aub.edu.lb/items/b508e6d1-1a9e-45f7-9699-6f86ba12b855, read 2026-12-21), eq. 1-5 and 12: a single
+screen takes K = Δp / (½ ρ U0²) = G2(a) F2(Re), G2 = (1 − a²) / a², a = ((M − b) / M)² its open area seen straight on (M
+its pitch, b its wire), F2 = 10.76 Re^−0.8213 + 0.4537, Re = ρ U0 b / μ at the speed coming to it (U0, not the speed
+through its openings), fitted to 957 points of 60 screens (open areas 0.21 to 0.84, Re 2 to 14,000; most within 30 %),
+among them Schubauer et al.'s (NACA TN 2001, 1950) and Pinker and Herbert's (1967) (`field/bench/wire_gauze/law`: A, P,
+B). The other forms it lists at slow flow lie near it: Groth and Johansson's 0.4 + 8.4 Re^−0.8 within 30 % of it from Re 2
+to 50, Wakeland and Keolian's 0.4 + 11.5 / Re within 30 % at a flame's own (Re 2 to 6) and some 40 % under it at Re 20
+to 50; Kurian and Fransson's, twice it at Re 3. A flame's gas
+through a laboratory gauze at 1 m/s (ν 2 × 10⁻⁴ m²/s, Re 2.8): K 8.65. Under Re 2 (gas slower than some 0.7 m/s) it
+is the fit carried past its data, its 1/Re term keeping it a viscous loss. Confidence: medium (the fit's 30 %; a gauze's
+wire kinked by its weave as the paper's were). Held by `measured: a wire gauze takes the pressure Azizi's fit gives, at
+its data's ends and a laboratory gauze's flow`.
+
 ## A liquid's end in glass (Stage 100)
 
 GAME_SPEC §6, Tubes ("A liquid's end pulls"). Read 2026-11-30.
@@ -3884,6 +4089,24 @@ three points in acid, as the minimax:
 Water's own point, 1.419 mol/kg, reads +0.020 throughout.
 
 
+## A neutral solute (Stage 850)
+
+GAME_SPEC §10 "A neutral solute". Sucrose's own Pitzer terms, `data/solutions.json` `mixing.neutral`: lambda 0.1182
+kg/mol and mu −0.00286 kg²/mol² (phi − 1 = lambda m + 2 mu m², ln gamma = 2 lambda m + 3 mu m²).
+
+- **Fitted to** water's activity over sucrose solutions at 298.15 K, 0.43 to 5.4 mol/kg, 26 points (doi
+  10.1016/j.fluid.2016.12.024), read as Chemeo's compilation gives them (https://www.chemeo.com/mid/11-166-f/Sucrose_Water),
+  by least squares in a_w. Within 0.0011 in a_w of its own points; phi at 1 mol/kg 1.112 (the four sets' points near 1
+  mol/kg average 1.12). Robinson and Stokes' table (the inbox's q348 choice) is not openly readable: the open sets fit, and
+  three more check.
+- **Checked against three sets it was not fitted to** (ctest `chem_tests`, "measured: sucrose: water's activity at 25 C
+  against three sets it was not fitted to"): doi 10.1016/j.jct.2017.08.023 (8 points, 0.56 to 1.07 mol/kg) within 0.0005,
+  10.1021/acs.jced.9b00694 (8 points, 0.83 to 2.35 mol/kg) within 0.0021, 10.1021/acs.jced.7b00682 (7 points, 0.52 to 1.03
+  mol/kg) within 0.0007. The gate holds each within 0.0025, the fitted set within 0.0015.
+- **Not modelled** (§20): its terms with ions (lambda_nc, lambda_na), so sucrose in a salt solution is its own and the
+  salt's apart; its change with temperature (25 C's at every temperature); past 5.4 mol/kg (sucrose saturates near 6.2)
+  extrapolated.
+
 ## Steam over a mouth (Stage 369)
 
 GAME_SPEC §11, Steam over a mouth. Read 2026-12-09. `lab/cloud.hpp`. What a mouth sends out, and the mixture's
@@ -4207,6 +4430,28 @@ drops). Design: one hold a ring, its drops all of a mean size (no size distribut
 the side the condensate is on (the face whose gas holds the most of its vapour), into the vessel or what it stands
 in, or to the bench's puddle.
 
+## A wet wall dries (Stage 670)
+
+Dew leaves glass at the coefficient that laid it (Stage 425's analogy on Churchill and Chu's vertical wall), held here to
+a wall whose evaporation was weighed. Read 2026-12-21, the figures by eye from the scanned page.
+
+**A wetted wall in still air (measured).** T. Tsuchikawa, T. Ohsawa, A. Mizutani and A. Miyano, "Measurement of local
+vapor transfer from the vertical wetted surface" (AIVC airbase 4338, aivc.org): a wall 1.8 m high and 1 m wide of sixteen
+strips of wet filter paper on aluminium, each fed and its loss read apart, in a guard box at 20 °C and 35 % RH, air under
+0.1 m/s. The coefficient is the evaporation over the area and the vapour pressures' difference.
+
+- *Fig. 6*, a strip each: with the wall cooler (its case "Ts = Ta − 5") the air falls, and the top strip, which it meets
+  first, gives 13.2 g/(m² h mmHg); with it warmer ("+10") the bottom strip gives 15.2. Such a strip has nothing up its
+  flow: it is a wall 11 cm high, a beaker's height.
+- *Fig. 8*, the whole wall's mean at the difference reached: 5.3 at −4.75 K, 3.3 at −0.5, 6.1 at +4, 9.3 at +9. So the
+  two strips above are taken at −4.75 and +9 K.
+
+Gated by `test_condensation_lab.cpp`, "measured: a wet wall dries into still air": the lab's law on a wall of a strip's
+height, each within a quarter. Confidence: ±25 % (neighbouring strips scatter by as much and more: the cool wall's second
+strip reads 5.0, and the bottom strip at "+5" 7.6, some two thirds of the law's). Not modelled: the vapour's own lightness,
+which drives some of the flow where the glass is within a kelvin or two of the air (their finding: at −1.5 K it cancels
+the cold's).
+
 ## Frost's layer (Stage 441)
 
 How frost on a cold glass is drawn, from what frost is measured to be (the user's: "based on actual data";
@@ -4244,6 +4489,7 @@ Nichols, Mineralogical Society of America, handbookofmineralogy.org), but pericl
 | copper_hydroxide | spertiniite: n_α 1.720, n_γ > 1.800, n_β not determined | 1.76 (a lower bound; webmineral's Gladstone–Dale estimate 1.79) | estimated |
 | silver_chloride | chlorargyrite: isotropic 2.071 | 2.071 | measured |
 | barium_sulfate | baryte: 1.636, 1.637, 1.648 | 1.640 | measured |
+| quartz | quartz: uniaxial (+), n_ω 1.544, n_ε 1.553 (Stage 727) | 1.547 | measured |
 | barium_carbonate | witherite: 1.529, 1.676, 1.677 | 1.627 | measured |
 | calcium_carbonate | calcite: n_ω 1.658, n_ε 1.486 | 1.601 | measured |
 | gypsum | gypsum: 1.521, 1.523, 1.530 | 1.525 | measured |
@@ -5295,6 +5541,40 @@ NSRDS-NBS 36, a US government work, nvlpubs.nist.gov, SDS's table, p. 61 of the 
   Fig. 2.8) were not read; Dekker et al. 2020 (*Langmuir*, CC BY-NC-ND) found a squeezed SDS cream's rupture not set by
   this balance at all, at ionic strengths to 60 mM.
 
+
+## Magnesium oxide in acid (Stage 786)
+
+MgO(s) + 2 H+ -> Mg2+ + H2O at the oxide's surface, in series with the acid's transport to it (GAME_SPEC §7 Surface
+law), as copper oxide's (Majima's, above). Read 2026-12-22, from secondary sources only (low confidence).
+
+| Quantity | Value | Source | Class |
+|---|---|---|---|
+| Rate per area | 1.2e-4 mol/(m² s) at pH 1, 30 °C | Segall, Smart and Turner 1978, J. Chem. Soc. Faraday Trans. 1 74, 2907, as Fedoročková and Raschman 2006 (Chem. Listy 100, 337) tabulate it, Table I; 5e-4 below pH 1 | measured |
+| Order in H⁺ | 0.5 | the same table: 0.47-0.49 for MgO in HCl or HNO₃; Raschman and Fedoročková 2008 (Chem. Eng. Sci. 63, 576): 0.4-0.7 | measured |
+| Activation energy | 57 kJ/mol | Bugajski and Gamsjäger 1986 (Monatsh. Chem. 117, 763), in HCl, as Aguilar-Pozo et al. 2024 (Sep. Purif. Technol. 353, 128406) cite it | measured |
+| Prefactor | 2.5145e6 mol/(m² s) per (mol/kg)^0.5 | the law at 0.1 mol/kg H⁺ and 303.15 K set to the rate above | calibrated |
+
+Its heat is the tables' (Mg²⁺, water and MgO's enthalpies of formation: some −151 kJ/mol). In plain water the oxide's
+own hydroxide holds the hydrogen ions down, and it barely goes (Stage 786's test). Dead-burned MgO's negative order in
+strong acid (Raschman and Fedoročková 2004, 2006) is a sintered periclase's, not a lab's powder: left out.
+
+## Sand (Stage 727)
+
+Sand, as a lab's washed white sand: pure alpha-quartz (SiO2, solid, its form "quartz"; the glass wall stays its own
+species, Stage 470's forms telling them apart). Read 2026-12-22.
+
+| Quantity | Value | Source | Class |
+|---|---|---|---|
+| Enthalpy of formation | −910.86 kJ/mol | NIST-JANAF (Chase 1998), as the NIST Chemistry WebBook gives it | measured |
+| Cp, S at 298.15 K | 44.58, 41.46 J/(mol K) | the WebBook's Shomate fit of Chase 1998 (298 to 847 K) at 298.15 K | measured |
+| Density | 2.65 g/cm³ | the Handbook of Mineralogy, quartz: D(meas.) 2.65 (D(calc.) 2.66) | measured |
+| Grains' index | 1.547 | the Handbook of Mineralogy: n_ω 1.544, n_ε 1.553, (2 n_ω + n_ε) / 3 | measured |
+| Colour | reflectance 0.85 | a white crystalline powder's, as the white precipitates' (Stage 76) | design |
+
+Inert on a bench: no reaction is listed for it. Its true solubility in water (some 6 mg/kg as silicic acid at 25 °C)
+and its slow attack by hot strong bases are left out (GAME_SPEC §20). The gate holds its thermochemical row and its
+density to these (`test_sources.cpp`), and its fit at 298.15 K to the Cp and S used.
+
 ## Potassium nitrate's heat and entropy of solution (Stage 673)
 
 What the experiment `entropy` is held beside (its report's ideals; no input of the model's).
@@ -5318,3 +5598,103 @@ What the experiment `entropy` is held beside (its report's ideals; no input of t
   through copper's exchange current in a solution without acid (0.167 A/m² at 1 mol/kg, to the half power: Stage 110's
   source), some 1.5 mV at 0.0001; with 0.01 mol/kg nitric acid 29.7, 29.7 and 30.1.
 - **Copper sulfate's activity coefficient** at 1 mol/kg: 0.042 (the CRC's row, above, Stage 19's oracle); the model 0.042.
+
+## Blending in a stirred vessel (Stage 697)
+
+| Value | Used | Source | Test | Confidence |
+|---|---|---|---|---|
+| The time a stirred vessel's liquid takes to blend to 95 % (`data/flow.json`, `grenville`) | n θ95 Po^(1/3) (D/T)² = 5.20 (H/T = 1, turbulent; ± 10 %), so with P = Po ρ n³ D⁵: θ95 = 5.20 T² (ρ / (P D))^(1/3) (`blend_seconds`, `native/core/src/strata.cpp`) | Grenville and Nienow 2003, "Blending of miscible liquids", in Paul, Atiemo-Obeng and Kresta (eds.), *Handbook of Industrial Mixing*, Wiley, ch. 9, pp. 507–542, as Fořt and Jirout 2011, "A study on blending characteristics of axial flow impellers", *Chem. Process Eng.* 32(4), 311–319 (doi 10.2478/v10176-011-0025-3), eq. 1 quote it: "with the standard deviation of the constant on the right hand side of Eq. (1) ±10%" (the handbook not read). Fořt and Jirout's own pilot plant (T = 300 mm, four baffles b/T = 1/10, D/T = 1/3, H/T = 1, a conductivity probe) blends faster: their Table 3 gives a six-blade 45° pitched turbine (Po 1.65) n θ95 = 28.6 ± 2.2 at 133 rpm where the law gives 39.6 | `measured: a stirred vessel's blend time is Grenville and Nienow's (Stage 697)`: the law's constant from `blend_seconds` at the source's tank to 1e-9; the law slower than Fořt and Jirout's turbine by less than 45 % (it is 39.6 against 28.6, 38 %); a 250 mL beaker stirred at the game's 10 mW blends in 2 to 6 s | medium for a baffled impeller tank; **declared** for a stir bar in a beaker (below) |
+| How the rest of the blending goes (`grenville`, `homogeneity` 0.95) | a layer's departure from the mean falls as (1 − 0.95)^(t / θ95), so a step of dt blends the share 1 − 0.05^(dt / θ95) (`blend_share`) | Fořt and Jirout 2011, eq. 8 and Table 3: n θ98 / n θ95 = 1.30 ± 0.10 (6PBT45) and 1.30 ± 0.08 (TX335) measured, 1.305 from the logarithmic decay | `measured: the time to blend to 98 % over that to 95 % is Fort and Jirout's (Stage 697)` | high (the ratio, two impellers) |
+| A stir bar (`data/glassware.json`, `stir_bar`) | 25 mm, at most 0.6 of the vessel floor's inside width (the stirrer's D in the law) | design: a common PTFE bar (BRAND 137120, 25 × 6 mm; IKAFLON 25), read 2026-12-22 | (the lab's stirring, `set_stirrer`) | design |
+
+Declared (GAME_SPEC §20): Grenville and Nienow's law is for a baffled tank stirred by an impeller at H/T about 1. A
+stir bar turning in an unbaffled beaker swirls more than it blends; no measured blend time for one was found, and
+the law is taken for it as for an impeller of the bar's length, so a beaker's blending here is likely faster than a
+real one's. The game's stirring power is its own (Stage 49), and the blend time reads it through the law. A pour's
+jet mixes by its own law (Stage 51), not by this one.
+
+## The lab's sounds (Stage 715)
+
+What a vessel's bubbles sound like (GAME_SPEC §13.22), made at runtime from §11's bubbles: `data/sound.json`, read
+2026-12-22. Read in full: Moss, Yeh, Hong, Lin and Manocha, *Sounding Liquids: Automatic Sound Synthesis from Fluid
+Simulation*, ACM Transactions on Graphics 28(4) 2009/2010, section 3 (its equations 1 to 6).
+
+**A bubble's ring**: **Minnaert**'s pitch, f0 = sqrt(3 γ p0 / ρ) / (2π r0) (Moss et al. eq. 1; "for air bubbles in
+water, Eqn. 1 reduces to a simple form: f0 r0 ≈ 3 m/s"): 3.26 kHz for a millimetre of air in water at 1 atm, γ 1.4
+for air. Its damping, δ = δth + δrad + δvis (Leighton, *The Acoustic Bubble*, 1994, §3.4, as Moss et al. cite it),
+the decay π f0 δ: radiation ω r / c (c 1482 m/s, water at 20 °C, Del Grosso and Mader 1972); viscosity 4 ν / (ω r²);
+heat by Devin's ratio in the gas's Péclet number X = r sqrt(2ω / D) (D 22.5e-6 m²/s, air at 300 K, Incropera and
+DeWitt Table A.4), δth = 3(γ − 1) [X(sinh X + sin X) − 2(cosh X − cos X)] / [X²(cosh X − cos X) + 3(γ − 1) X (sinh X −
+sin X)]. Devin's form is the code's (`lab::sound::ring`), not read from a page this stage: it is held to van den
+Doel's (2005) fitted decay, 0.13/r + 0.0072 r^−3/2, within a fifth from 0.3 to 3 mm (within 2 % at 0.3 and 1 mm; 16 %
+over it at 3 mm, where his fit is the coarser), and its δ to the few hundredths Leighton gives millimetre bubbles.
+Its first pressure at the listener l: 4π² ε r0³ f0² / l (Moss et al. eq. 4, after Longuet-Higgins 1992), ε a share of
+its radius, 1 % to 10 % (eq. 5), drawn by a power law (eq. 6; its exponent, 2, the game's). Its pitch rises as it
+nears the surface, f(t) = f0 (1 + ξ β0 t), ξ = 0.1 (van den Doel's user study, as Moss et al. give it).
+
+**A steam bubble's collapse** (code, `lab::sound::collapse`): one that leaves the floor's hot layer into a bulk under
+its boiling point is crushed by the pressure over the liquid less the bulk's own vapour pressure. An empty cavity
+collapses in **Rayleigh**'s time, 0.915 R sqrt(ρ / Δp) (Rayleigh 1917); its pulse at the listener a monopole's, of
+the order ρ V / (4π l t²). As Δp falls toward the boil, the collapses slow and fade: the kettle quietens before it
+boils.
+
+**Set by ear** (calibrated, the user's word on the design's samples, 2026-12-22: the fizz "a bit too clicky", the
+crackle "very non realistic"): a ring swells over one of its periods (the neck's pinching takes about one); a steam
+bubble leaving a floor swings an eighth of a pinched-off gas bubble's (it grows by evaporating, not by being
+pinched); a condensing collapse three times slower than an empty cavity's, its pulse 0.005 of one's (Rayleigh's
+collapse is inertia's; a steam bubble's is held back by its condensing); a bubble's radius within a quarter of its
+vessel's departure size. Together: the kettle's song some 10 dB over its rolling boil, the rolling boil over a
+moderate fizz.
+
+**Stage 733's open surface** (calibrated, the rework after request 263): held to four recordings of open pans
+(Freesound 197797 CC0, 211491 CC BY 3.0, 181614 and 237362 CC BY 4.0; analysed only, `docs/TDD_733_BOIL_HEARD.md`):
+steam bubbles' radii scattered 1.6 times either way of their departure size; one in 1000 bursting at the surface grown 3
+to 15 times (a power law of exponent 2, no wider than a quarter of the depth), its open cavity's ring 0.25 of a gas
+bubble's swing dying within 3 periods (the pans' events 20 to 50 ms) and its film's click 1 ms, 2e-4 Pa at 1 mm; a
+steam bubble rising whole 0.012 of a gas bubble's swing; the wall's modes at 0.4 of the vessel's sum. Together: the
+rolling boil 8 dB under its song, 125 Hz–1 kHz within 4 dB, 4 kHz 13 dB under, a crest of 18 dB, as the pans.
+
+**The game's own** (design): the listener 0.5 m from the bench; 0.1 Pa (74 dB SPL) written as full scale at full
+volume (a microphone near the bench: the room's own level, 94 dB SPL full scale, put a fizz under −50 dBFS at the
+default volume); a vessel's rates move to each frame's over 0.1 s and the volume over 0.03 s (SM1).
+
+**A vessel's column** (Stage 725, measured): the open air over a vessel's liquid rings as a quarter-wave resonator,
+f = c / 4 (L + 0.6133 a), c = 343 m/s (air at 20 °C), 0.6133 a the end correction of an unflanged pipe's open end of
+radius a (Levine and Schwinger 1948); its Q by what its mouth radiates, π / (ka)², held within 0.5 and 30. Held by the
+test "sound: an open column of air rings at its quarter wave ...". The column's ring is added at eight times the vessel's
+sum (calibrated, by ear).
+
+**Pouring** (Stage 725, calibrated): a stream plunging into a liquid takes air down in the form Bin (1993, Chem. Eng.
+Sci. 48, 3585) reviews, Qa / Qw = k Fr^a (h / d)^b, Fr = v² / (g d), its constants as commonly quoted for water jets
+(k 0.04, a 0.28, b 0.4). This stage did not check them against the review (its copies could not be fetched), so they
+are calibrated, not measured. It sets no air under 0.5 m/s: a smooth jet entrains from about 1 m/s, and a poured
+stream is rougher, so it starts lower. The air goes into bubbles 0.25 to 2.5 mm in radius, drawn by a power law of
+exponent 2.5, and each rings as §"Minnaert" says. A drop landing makes a bubble of half its radius in six drops of
+ten. Pumphrey and Elmore's regular entrainment is narrower than this; it is set by ear.
+
+**The boil, held to recordings** (Stage 733): three reference recordings, Freesound's public previews, analysed and
+never shipped or committed: "Electric Kettle Boil Full Sequence" (Rudmer_Rotteveel, CC0, freesound.org 699580),
+"kettle D, semi-anechoic" (acs272, University of Salford, CC BY 4.0, 535341), "Eau-bouillante2" (rombart, CC0, 197797).
+Their level, octave bands and events a second over time (docs/TDD_733_BOIL_HEARD.md) calibrate the boil's values. A
+bubbly liquid's speed of sound is Wood's equation (Wood 1930): 1 / (ρm cm²) = α / p + (1 − α) / (ρ c²), held at its
+limits by the test "measured: a bubbly liquid's speed of sound by Wood's equation ...". A glass vessel's wall is a
+thin shell's (n, 0) modes (French 1983, Am. J. Phys. 51, 688) in borosilicate glass 3.3 (ISO 3585: E 63 GPa,
+2230 kg/m³, ν 0.20), lowered by the liquid at French's loading of 1.25 (calibrated).
+
+**Glass on the bench** (Stage 745): French's formula gives way to a solve. Every glassware size's modes are a thin
+shell's of its own outline (data/glassware.json) in the same glass, by finite elements (Love's strains) with the
+liquid's added mass ρ r / n, written to data/glass_modes.json by `chem_tool glass-modes` (computed; its ctest
+`glass_modes_drift`). Held to Rayleigh's inextensional ring (Lord Rayleigh, The Theory of Sound, 1894, §233:
+f = (1/2π)(h/R²) √(E/(12ρ(1−ν²))) n(n²−1)/√(n²+1)) for a long tube within 2 % by the test "measured: a long thin tube free
+at both ends rings at Rayleigh's inextensional ring's frequencies ...". A struck mode's Q, 300 empty and 30 full, a
+set-down's impulse (1.6e-3 Pa s at the listener) and the contacts' times (wood 0.5 ms, metal 0.2 ms, glass 0.05 ms, a
+rubber stopper 2 ms) are calibrated by ear for the user (docs/TDD_745_GLASS_ON_THE_BENCH.md).
+
+**A burner's flame** (Stage 769, calibrated): the lab's Bunsen is laminar (Re of order 400), so its sound is its
+flame's own roar, a small share of its heat release radiated, its gas's hiss and its flicker. Held by its spectrum's
+shape to the one Bunsen recording found, "Bunsen burner" (eduardvlog, CC BY-NC 4.0, freesound.org 766176; analysed
+only, never shipped or committed): 250 Hz on top, 500 Hz 5 dB, 1 kHz 11 dB, 2–8 kHz 13 to 15 dB under. Its share 5e-10
+(a 1 kW flame 52 dB SPL at 0.5 m), its peak 18 m/s over its flame's height, its pops and its hiss by ear for the user
+(docs/TDD_769_BUNSEN_HEARD.md). (Stage 842) Another gas burner, or the Bunsen turned down, is scaled from it by Smith and
+Kilham's law (J. Acoust. Soc. Am. 35 (5), May 1963: a premixed flame's power rho U^4 D^2 / c (S_L / U)^2, its peak at a
+constant Strouhal number f D / S_L), the reference the lab's Bunsen wide open, 950.6 W (docs/TDD_842_BURNERS_ROAR.md).

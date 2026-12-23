@@ -172,6 +172,14 @@ double gas_extent(const SpeciesTable &table, const CellState &cell, const Kineti
 // (as a layer is split)
 bool slugs_alike(const SpeciesTable &table, const CellState &a, double kelvin_a, const CellState &b, double kelvin_b);
 bool slugs_unlike(const SpeciesTable &table, const CellState &a, double kelvin_a, const CellState &b, double kelvin_b);
+// (Stage 697, GAME_SPEC §6 Blending) The time a stirred column takes to blend to Grenville's homogeneity (FlowLaw::
+// blend_homogeneity), s: n theta Po^(1/3) (D/T)^2 = K (FlowLaw::blend) with the power P = Po rho n^3 D^5, so theta = K T^2
+// (rho / (P D))^(1/3), T the column's width, D the stirrer's length (none: T), rho its liquid's density. Infinite where
+// nothing stirs it.
+double blend_seconds(double watts, double stirrer_m, double width_m, double density);
+// and the share of the way to one that two layers go in `seconds` (the rest falling as a logarithmic law: Fort and Jirout's
+// eq. 6), 1 - (1 - homogeneity)^(seconds / theta)
+double blend_share(double seconds, double theta);
 // (Stage 127) whether two layers' liquids meet at a boundary (GAME_SPEC §6, Layers of liquids that do not mix: taken
 // together they would stand as more than one liquid), as the column holds them apart
 bool liquids_apart(const SpeciesTable &table, const CellState &a, const CellState &b);
@@ -286,6 +294,11 @@ public:
 	Refusal set_divider(CellId top, const CellMeta::Divider &divider);
 	Refusal join_vessel(CellId top);
 	bool is_split(CellId top);
+	// (Stage 900, GAME_SPEC §6 "A membrane between two vessels") a vessel's mouth a membrane set in another's liquid, its
+	// height over the other's floor and its area (World::set_mouth's refusals; refused mid-step, and for a split vessel),
+	// every cell of the one's column joined to every cell of the other's; and untied. Between steps
+	Refusal tie_mouth(CellId inner_top, CellId outer_top, double height, double area, const CellMeta::Divider &membrane);
+	Refusal untie_mouth(CellId inner_top);
 
 	// Checking runs every invariant on every step. On by default where
 	// CHEM_ASSERT aborts (Debug and sanitizer builds), off otherwise.
@@ -422,6 +435,10 @@ public:
 	// between steps
 	double landed_kg(CellId top) const {
 		return top.index >= 0 && static_cast<size_t>(top.index) < landed_kg_.size() ? landed_kg_[static_cast<size_t>(top.index)] : 0.0;
+	}
+	// (Stage 716) and its volume, m^3 (as it landed: its species' molar volumes at their temperature)
+	double landed_m3(CellId top) const {
+		return top.index >= 0 && static_cast<size_t>(top.index) < landed_m3_.size() ? landed_m3_[static_cast<size_t>(top.index)] : 0.0;
 	}
 	// the rated reactions the last step held short of what their rates asked (by what the cell held, or where their
 	// affinity ended): the cell, the reaction (its place among `rated()`), what it asked and what it took. Not state.
@@ -731,11 +748,20 @@ private:
 		std::vector<int32_t> edge;
 	};
 	std::vector<Sides> sides_;
+	// (Stage 900) a vessel whose mouth is a membrane in another's liquid: the inner's top, its column and the outer's (in
+	// columns_), and the membrane edge between each two of their cells, edge[i * outer's cells + j] (-1: none)
+	struct Mouths {
+		CellId top;
+		size_t inner = 0, outer = 0;
+		std::vector<int32_t> edge;
+	};
+	std::vector<Mouths> mouths_;
 	// (GAME_SPEC §4.7, Stage 266) a part held off in any cell or along any edge of a column, a split vessel or a tube:
 	// that part passes the whole of it by
 	bool held_off(Process p, const Column &col) const;
 	bool held_off(Process p, const Sides &sd) const;
 	bool held_off(Process p, const Tube &tube) const;
+	bool held_off(Process p, const Mouths &mo) const; // (Stage 900)
 	// (Stage 110) a column's layers' liquid, each from its bottom to its top, m over the floor (strata's levels)
 	void column_spans(const Column &column, std::vector<double> &bottom, std::vector<double> &top);
 	// (Stage 110) each cell of a column that holds liquid and the heights it spans over the floor: its layers, or its top
@@ -751,6 +777,11 @@ private:
 	// layers); the side edges a split vessel's layers keep with every layer beside them
 	void sideways();
 	void link_sides(CellId top);
+	// (Stage 900, GAME_SPEC §6 "A membrane between two vessels") the membrane edges a mouth keeps between every cell of its
+	// two columns; and the crossing at the end of stratify (after sideways): the water and what is dissolved between the
+	// inner's lowest wet cell and the outer's at the mouth's height, by membrane.cpp's pieces
+	void link_mouths(CellId top);
+	void across_mouths();
 	void share_out(const Sides &sides); // the top's matter past its surface film into its sides' first layers, by share
 	std::vector<SpeciesAmount> part_of(CellId cell, double part, PhaseMask phases) const; // of its own, never its wall's
 	void pass(EdgeId edge, CellId from, std::vector<SpeciesAmount> &amounts); // with its enthalpy; all with all its energy
@@ -788,7 +819,9 @@ private:
 	double column_potential(const Column &column, double &surface, double cooler = 0.0);
 	// its cells' mean temperature by their heat capacities, K
 	double column_warmth(const Column &column);
-	void weigh_column(const Column &column, double before, double warmth, double surface, const std::vector<uint64_t> &revisions, double unweighed = 0.0);
+	// (Stage 900) `raised`, m: its floor's height over the frame it is weighed in (a mouth's inner over its outer's floor)
+	void weigh_column(const Column &column, double before, double warmth, double surface, const std::vector<uint64_t> &revisions, double unweighed = 0.0, double raised = 0.0);
+	double raised_potential(const Column &column, double raised); // its condensed mass lifted `raised` in its top's field, J
 	// (Stage 428, GAME_SPEC §6 The head in a column) each layer's head (CellMeta::head) kept from its column, as a step
 	// begins (what a command left) and before its settling (what its processes left)
 	void weigh_heads();
@@ -875,6 +908,7 @@ private:
 	std::vector<Slid> slid_; // and its interfaces' moves (Stage 95)
 	std::vector<Fell> fell_; // and what fell through a lighter slug in a wide bore (Stage 98)
 	std::vector<Weighed> weighed_; // and each column's weight (Stage 426)
+	std::vector<Blended> blended_; // and each stirred column's blending (Stage 697)
 	mutable uint64_t closure_misses_ = 0, closure_nested_ = 0, closure_loaded_ = 0;
 	uint64_t closure_halved_ = 0;
 	// (Stage 132) the halvings a step's closure may take (closure.cpp, close_group), and the count as the step began
@@ -977,6 +1011,12 @@ struct DropsIn {
 	double light_m3 = 0.0, dense_m3 = 0.0;
 	CellState light, dense;
 };
+// (Stage 785, GAME_SPEC §6 A membrane) what drives water across a membrane, Pa: Kedem and Katchalsky's dP - sigma dPi as
+// its chemical potential's difference over its molar volume, dp + (RT / V_w) driving (ln a_from - ln a_to), `driving`
+// the share of the solutes' osmotic pressure that drives it (1: every solute held back). Times L_p: its flux, m/s
+double membrane_drive(double dp, double ln_a_from, double ln_a_to, double kelvin, double v_w, double driving);
+// (Stage 882) a species' reflection at a membrane: 1 held back by its cut-off, its own where listed, else the membrane's
+double reflection_of(const SpeciesTable &table, const CellMeta::Divider &divider, int32_t species);
 bool drops_in(const SpeciesTable &table, const CellState &cell, double kelvin, double field, DropsIn &out, bool soap = true); // (Stage 605: soap false, the knob M11)
 
 } // namespace chem

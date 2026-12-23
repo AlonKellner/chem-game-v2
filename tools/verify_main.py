@@ -66,6 +66,7 @@ UNCACHED_DAYS = float(os.environ.get("VERIFY_UNCACHED_DAYS", "7"))
 LOCAL = os.environ.get("VERIFY_LOCAL", "0") == "1"   # (Stage 210) the loop on this machine, as before
 BANNER_S = int(os.environ.get("VERIFY_BANNER_S", "120"))
 CI_WORKFLOWS = (("main.yml", "main's gate after a land"), ("verify-main.yml", "main's sanitizers"),
+                ("platforms.yml", "main on Windows, Linux and the web"),  # (Stage 893)
                 ("smooth.yml", "what changes at once on the bench, SM1"))  # (Stage 545: once a day; tools/smooth_record.py)
 
 
@@ -122,6 +123,10 @@ def daemon_pid():
 
 def merged(sha):
     write("last_merge.json", {"sha": sha, "at": int(time.time())})
+    if sys.platform == "darwin" and os.environ.get("MAIN_HOLDS", "1") != "0":  # (Stage 776) the land's holds, on main
+        log = open(path("holds.log"), "a")
+        subprocess.Popen([sys.executable, "-I", os.path.join(ROOT, "tools", "main_holds.py"), "run", sha], cwd=ROOT,
+                         stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
     if not LOCAL:
         print("verify: main is verified on GitHub's runners (main.yml now, verify-main.yml once main is quiet): "
               "`tools/verify_main.py status`")
@@ -314,7 +319,7 @@ def self_test():
                          {"status": "in_progress", "conclusion": None, "headSha": "c" * 40, "url": "u3", "createdAt": "3"}],
             "verify-main.yml": [{"status": "completed", "conclusion": "failure", "headSha": "d" * 40, "url": "u4", "createdAt": "1"},
                                 {"status": "completed", "conclusion": "cancelled", "headSha": "e" * 40, "url": "u5", "createdAt": "2"}],
-            "smooth.yml": []}  # (Stage 545: not walked yet: nothing said)
+            "platforms.yml": [], "smooth.yml": []}  # (Stage 545: not walked yet: nothing said)
     v = ci_verdicts(lambda wf: runs[wf])
     assert v["main.yml"]["url"] == "u2" and v["verify-main.yml"]["url"] == "u4", v
     assert [wf for wf, _ in failing(v)] == ["verify-main.yml"]

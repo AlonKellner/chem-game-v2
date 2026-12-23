@@ -9,7 +9,7 @@
 			"title": "Base in excess",
 			"thing": "beaker",
 			"frames": 1,
-			"eye": 19.2,
+			"eye": 18.1,
 			"tiles": 2
 		},
 		{
@@ -17,16 +17,17 @@
 			"title": "Magnesium",
 			"thing": "beaker",
 			"frames": 1,
-			"eye": 73.3,
+			"eye": 76.1,
 			"tiles": 2
 		},
 		{
-			"step": 8,
-			"title": "The leftover magnesium",
-			"thing": "beaker",
+			"step": 11,
+			"title": "The rest of the copper",
+			"thing": "funnel",
 			"frames": 1,
-			"eye": 27.0,
-			"tiles": 2
+			"eye": 41.3,
+			"tiles": 16,
+			"owner": "Smooth: fix-forward of Stage 691 (inbox question 178): a vessel under a hand held over its mouth (Stage 647) drawn as it is; a tip's or pour's arrival over time"
 		}
 	]
 }

@@ -12,6 +12,7 @@ auto Ui::Impl::drop(int index, float x, float y) -> void {
 	if (const int in = tip_in(index, x - grab_x + rect(index).w / 2, y - grab_y + rect(index).h); in >= 0) {
 		target = in; // (Stage 474) an empty pipette: the vessel its tip is in, wherever the hand is
 	}
+	clearing = cleared = false; // (Stage 689: a gesture of its own)
 	// first it comes off what it is joined to
 	const bool was_on = v.place == "on", was_under = v.place == "under";
 	if (target >= 0 && (target == v.on || target == v.under || (!v.stands_in.empty() && view.items[static_cast<size_t>(target)].id == v.stands_in))) {
@@ -98,7 +99,7 @@ auto Ui::Impl::drop(int index, float x, float y) -> void {
 		if (v.kind == "burner") {
 			if (t.kind == "vessel") {
 				act({ { "do", "heat" }, { "burner", v.id }, { "vessel", t.id } });
-			} else if (const UiKind *on = stand_kind(t.kind); on != nullptr && on->stand->any && v.spirit && t.place == "bench") {
+			} else if (const UiKind *on = stand_kind(t.kind); on != nullptr && on->stand->any && v.spirit && takes_on(t)) {
 				act({ { "do", on->stand->on }, { on->name, t.id }, { on->stand->held, v.id }, { "onto", true } }); // (Stage 124) on its pan (Stage 185: a stand's)
 			}
 		} else if ((t.kind == "refractometer" || t.kind == "density_meter") && v.kind == "vessel") {
@@ -116,7 +117,7 @@ auto Ui::Impl::drop(int index, float x, float y) -> void {
 			} else {
 				act({ { "do", "attach" }, { "item", v.id }, { "to", t.id } });
 			}
-		} else if (const UiKind *on = stand_kind(t.kind); on != nullptr && v.kind == "vessel" && t.place == "bench") {
+		} else if (const UiKind *on = stand_kind(t.kind); on != nullptr && v.kind == "vessel" && takes_on(t)) {
 			act({ { "do", on->stand->on }, { on->name, t.id }, { on->stand->held, v.id }, { "onto", true } }); // set on its pan (Stage 50), into its well (Stage 55; Stage 185: its entry's)
 		} else if (t.kind == "burner" && t.oven && v.kind == "vessel") {
 			// (Stage 85) a vessel onto a drying oven: into it, warmed at its temperature
@@ -186,7 +187,11 @@ auto Ui::Impl::drop(int index, float x, float y) -> void {
 }
 
 auto Ui::Impl::press(float x, float y) -> void {
+	clearing = cleared = false; // (Stage 689)
 	about_of.clear(); // (Stage 246) any press lets the cabinet's description go; the right button on an entry shows one
+	if (chips_press(x, y)) {
+		return; // (Stage 738) a press on the hovered pair's chips, over everything: pinned, and theirs
+	}
 	if (framing >= 0 && frame_in_hand) {
 		drop_frame(framing, x, y); // a frame in hand (Stage 48): this press is where it goes
 		return;
@@ -385,7 +390,8 @@ auto Ui::Impl::press(float x, float y) -> void {
 			}
 			return;
 		}
-		if (cancel_button().has(x, y) || !PANEL.has(x, y)) {
+		if (cancel_button().has(x, y) || !chip_at(x, y)) { // (pinned: a press on none of them closes them, as before Stage 738's ring)
+			chips_shut = to; // (Stage 738: closed over it until the pointer leaves it)
 			panel = false; // still in hand
 		}
 		return;

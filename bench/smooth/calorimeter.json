@@ -3,22 +3,5 @@
 	"id": "calorimeter",
 	"unresolved": 0,
 	"million_samples": 15,
-	"rows": [
-		{
-			"step": 2,
-			"title": "Into the cup",
-			"thing": "cup",
-			"frames": 1,
-			"eye": 13.4,
-			"tiles": 2
-		},
-		{
-			"step": 4,
-			"title": "The acid into the cup",
-			"thing": "cup",
-			"frames": 1,
-			"eye": 11.2,
-			"tiles": 3
-		}
-	]
+	"rows": []
 }

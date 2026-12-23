@@ -32,6 +32,9 @@ auto Lab::Impl::start_pour(int thing, int over, bool inverted, std::string &why)
 		why = refuse("vessel_not_poured_into_itself", "a vessel is not poured into itself");
 		return false;
 	}
+	if (refuse_tied(x, why) || refuse_tied(t, why)) { // (Stage 900)
+		return false;
+	}
 	if (x.kind != Kind::Vessel || t.kind != Kind::Vessel || glass::find(x.glassware, x.nominal_ml) == nullptr) {
 		why = refuse("vessel_made_glassware_pours_into_vessel", "a vessel made as glassware pours, into a vessel");
 		return false;
@@ -85,6 +88,7 @@ auto Lab::Impl::start_pour(int thing, int over, bool inverted, std::string &why)
 	x.owed_m3 = x.drips_m3_s = x.streams_m3_s = 0.0;
 	x.owed_began = -1;
 	forget(x.id, "cap"); // the cap it has now is another control (Stage 28)
+	warn_pour_shock(x, t); // (Stage 714) warned, never refused
 	return true;
 }
 
@@ -1591,6 +1595,80 @@ auto Lab::Impl::follow_jets() -> void {
 	}
 }
 
+// (Stage 716, GAME_SPEC §11 What comes in) what landed in each vessel in the step, and from which: the first item, in the
+// bench's order, that pours or drains into it. Read by the screen alone (its streak), changing nothing
+auto Lab::Impl::follow_landings() -> void {
+	for (Item &x : items) {
+		if (x.kind != Kind::Vessel || x.cell.index < 0) {
+			continue;
+		}
+		const double m3 = sim->landed_m3(x.cell);
+		if (!(m3 > 0.0)) {
+			continue;
+		}
+		const double kg = sim->landed_kg(x.cell), speed = world().meta(x.cell).landing, seconds = sim->step_seconds();
+		x.landed_m3 += m3;
+		x.landed_w = seconds > 0.0 ? 0.5 * kg * speed * speed / seconds : 0.0;
+		x.landed_cm = seconds > 0.0 && speed > 0.0 ? 200.0 * std::sqrt(m3 / seconds / (speed * PI)) : 0.0;
+		x.landed_m_s = speed;
+		const int to = static_cast<int>(&x - items.data());
+		for (const Item &from : items) {
+			if (from.kind == Kind::Vessel && (from.pours_into == to || from.drains_to == to)) {
+				x.landed_from = static_cast<int>(&from - items.data());
+				x.landed_drops = from.drips_m3_s > 0.0 && !(from.streams_m3_s > 0.0);
+				break;
+			}
+		}
+	}
+}
+
+// (Stage 716, GAME_SPEC §13.4) a drop's plume's numbers: the drop's volume its tip's, its weight in the liquid by the two
+// liquids' densities (each at its own temperature), the liquid's kinematic viscosity, its depth at its axis
+auto Lab::Impl::plume_numbers(const Item &x, ItemView &v) const -> void {
+	v.landed_drops = false;
+	if (!x.landed_drops || x.landed_from < 0 || static_cast<size_t>(x.landed_from) >= items.size() || x.cell.index < 0) {
+		return;
+	}
+	const Item &from = items[static_cast<size_t>(x.landed_from)];
+	const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+	const Fill held = g != nullptr ? fill(x) : Fill{};
+	if (g == nullptr || !held.defined || !(held.condensed > 0.0) || from.cell.index < 0 || !(from.drop_m3 > 0.0)) {
+		return;
+	}
+	const CellId leaves = lowest_cell(from);
+	double held_rho = 0.0, drop_rho = 0.0;
+	const CellState &b = world().snapshot_cell(x.cell);
+	if (!chem::liquid_density(table(), b, kelvin(x.cell), held_rho) || !chem::liquid_density(table(), world().snapshot_cell(leaves), kelvin(leaves), drop_rho) || !(held_rho > 0.0)) {
+		return;
+	}
+	v.landed_drops = true;
+	v.landed_drop_ml = from.drop_m3 * 1e6;
+	v.landed_m_s = x.landed_m_s;
+	v.landed_g = chem::STANDARD_GRAVITY * (drop_rho - held_rho) / held_rho;
+	v.landed_nu = chem::cell_liquid_viscosity(table(), b, kelvin(x.cell)) / held_rho;
+	v.liquid_cm = std::max(shape_of(g).level(held.condensed * 1e6) - g->floor, 0.0);
+}
+
+auto Lab::Impl::blend_times(const Item &x, double &stirred, double &landing) const -> void {
+	stirred = landing = 0.0;
+	const glass::Vessel *g = x.cell.index >= 0 ? glass::find(x.glassware, x.nominal_ml) : nullptr;
+	const Fill held = g != nullptr ? fill(x) : Fill{};
+	double density = 0.0;
+	if (g == nullptr || !held.defined || !(held.condensed > 0.0) || !chem::liquid_density(table(), world().snapshot_cell(x.cell), kelvin(x.cell), density)) {
+		return;
+	}
+	// (its width at its liquid's middle, as the kernel's column's: Stage 697)
+	const double level = std::max(shape_of(g).level(held.condensed * 1e6), g->floor);
+	const double width_m = 2.0 * g->radius_inside(0.5 * (g->floor + level)) / 100.0;
+	const CellMeta &top = world().meta(x.cell);
+	if (top.stirring > 0.0) {
+		stirred = chem::blend_seconds(top.stirring, top.stirrer, width_m, density);
+	}
+	if (x.landed_w > 0.0 && x.landed_cm > 0.0) {
+		landing = chem::blend_seconds(x.landed_w, x.landed_cm / 100.0, width_m, density);
+	}
+}
+
 auto Lab::Impl::shut(const Item &x) const -> bool {
 	if (x.screwed) {
 		return true;
@@ -1654,6 +1732,11 @@ auto Lab::Impl::set_stirring() -> void {
 				// what the turning dissipates, which mixes a layered column as far as it pays (§6, Stage 49), its
 				// suspension's solids too (Stage 316: what lifts them)
 				world().set_stirring(x.cell, (x.swirl > 0.0 ? mean / SWIRL_SECONDS : 0.0) + shakes);
+				// (Stage 697, GAME_SPEC §6 Blending) what turns it: its stir bar, no longer than its share of the floor's width
+				// (data/glassware.json, stir_bar); shaken alone, the vessel whole (0: the column's own width)
+				const double floor_cm = g != nullptr ? 2.0 * g->radius_inside(g->floor + 0.1) : 0.0;
+				const double bar_cm = floor_cm > 0.0 ? std::min(glass::stir_bar_cm(), glass::stir_bar_most_of_width() * floor_cm) : glass::stir_bar_cm();
+				world().set_stirrer(x.cell, x.swirl > 0.0 ? bar_cm / 100.0 : 0.0);
 				gives = x.swirl / SWIRL_SECONDS + shakes;
 			}
 		}

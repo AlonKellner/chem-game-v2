@@ -140,6 +140,36 @@ double optics_point_drawn(const OpticsScene &scene, double x, double y, double n
 	return shader::point_light(shader::vec2(x, y), nm, seed);
 }
 
+int64_t optics_dropped(const OpticsScene &scene, int step, int *x, int *y) {
+	if (x != nullptr) {
+		*x = -1;
+	}
+	if (y != nullptr) {
+		*y = -1;
+	}
+	if (!shader::ready(scene)) {
+		return 0;
+	}
+	const shader::Use use(scene, true);
+	const int w = 1920, h = 1080; // (the screen, as check_O46 walks it)
+	step = std::max(step, 1);
+	int64_t count = 0;
+	for (int py = step / 2; py < h; py += step) {
+		for (int px = step / 2; px < w; px += step) {
+			shader::dropped_bodies = 0;
+			(void)shader::path_of(shader::vec2(px + 0.5, py + 0.5), 1.0);
+			if (shader::dropped_bodies > 0) {
+				if (count == 0 && x != nullptr && y != nullptr) {
+					*x = px;
+					*y = py;
+				}
+				++count;
+			}
+		}
+	}
+	return count;
+}
+
 void optics_point_key(const OpticsScene &scene, double x, double y, double size, double key[4]) {
 	key[0] = key[1] = key[2] = key[3] = 0.0;
 	if (!shader::ready(scene)) {
@@ -151,6 +181,14 @@ void optics_point_key(const OpticsScene &scene, double x, double y, double size,
 	key[1] = q.key.y;
 	key[2] = q.key.z;
 	key[3] = q.key.w + 0.31 * q.shape.x + 0.37 * q.shape.y + 0.41 * q.content.x + 0.43 * q.content.y + 0.47 * q.back + 0.53 * shader::wall_vec(0).z;
+}
+
+int optics_refractor(const OpticsScene &scene, double x, double y) {
+	if (!shader::ready(scene)) {
+		return -1;
+	}
+	const shader::Use use(scene);
+	return shader::path_of(shader::vec2(x, y), 1.0).refractor;
 }
 
 double optics_band(const OpticsScene &scene, int x, int y, double u0, double u1, double t) {
@@ -1267,8 +1305,14 @@ double exact_through(const shader::vec2 &p, double size, double nm, bool every =
 			if (glow < 0.0) {
 				glow = truth_image_glow(*shader::current, m.body, m.cross, m.cross_y, size, size, nm, l.solid); // a screen's: its image's (Stage 42)
 			}
+			double depth = per_cm * (m.bent ? chord : l.depth_cm + l.glowing) + shader::gas_depth(l, start, nm);
+			if (!m.bent && shader::flame_parted(l)) {
+				const shader::vec2 f = shader::flame_parts(l, glow, per_cm, nm); // (Stage 648: a flame's parts)
+				glow = f.x;
+				depth = f.y;
+			}
 			const shader::vec2 does = shader::body_does(l, shader::row_at(start + optics_layout::ROW, nm), shader::haze_colour(m.body, start, m.cross, m.cross_y, m.chord, nm), glow, shader::row_at(start + 2 * optics_layout::ROW, nm),
-					per_cm * (m.bent ? chord : l.depth_cm + l.glowing) + shader::gas_depth(l, start, nm), m.pass, m.absorbed, room, shader::vec2(m.m_share, m.m_share * m.m_light), shader::heat_of(m.body, start, shader::vec2(m.cross, m.cross_y), nm));
+					depth, m.pass, m.absorbed, room, shader::vec2(m.m_share, m.m_share * m.m_light), shader::heat_of(m.body, start, shader::vec2(m.cross, m.cross_y), nm));
 			b += a * does.y;
 			a *= does.x;
 		}
@@ -1844,6 +1888,73 @@ OpticsRay optics_exact_ray(const OpticsScene &scene, double x, double y, double 
 		}
 	}
 	return out;
+}
+
+// (Stage 652) O53: a vessel before the eye is met by the rays aimed at it. A complex's body the pass could not find (given
+// before what it stands in, its complex's bodies apart in the scene) was met by none, by the truth's rays neither
+std::string check_O53(const OpticsScene &scene, int *asked) {
+	using namespace optics_layout;
+	if (asked != nullptr) {
+		*asked = 0;
+	}
+	if (!shader::ready(scene) || scene.table.empty()) {
+		return "";
+	}
+	const int count = static_cast<int>(scene.table[0]);
+	const auto at = [&](int b, int vec) { return &scene.table[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + vec) * 4]; };
+	const auto bends = [&](int b) { return at(b, REFRACT)[3] > 0.5f; };
+	const auto lie = [&](int b, int k) { return scene.shapes_exact[static_cast<size_t>(b * SHAPE_BLOCK * 4 + k)]; };
+	// the first of a body's complex, as its own place says it (1 + first + 1024 level; one alone or a first: itself)
+	const auto first_of = [&](int b) { return lie(b, WITHIN_LIE) > 0.5 ? static_cast<int>(lie(b, WITHIN_LIE) - 0.5) % 1024 : b; };
+	constexpr float PRINT = 4.0f; // (FORM x: a vessel's own print, on it)
+	for (int b = 0; b < count; ++b) {
+		if (!bends(b) || at(b, FORM)[0] > 1.5f || lie(b, 3) != 0.0) {
+			continue; // (vessels alone, standing upright)
+		}
+		const float *r = at(b, RECT);
+		int judged[2] = {}, met[2] = {};
+		for (int k = 0; k < 9; ++k) {
+			const double x = r[0] + 0.45 * r[2], y = r[1] + (0.1 * k + 0.1) * r[3];
+			bool free = optics_cover(scene, static_cast<int>(x), static_cast<int>(y)) >= 1.0;
+			for (int o = 0; o < count && free; ++o) {
+				const float *q = at(o, RECT);
+				const float more = lie(o, 3) != 0.0 ? q[2] + q[3] : 1.0f; // (one turned: wherever it may reach)
+				const bool over = x > q[0] - more && x < q[0] + q[2] + more && y > q[1] - more && y < q[1] + q[3] + more;
+				free = o == b || !over || std::fabs(at(o, FORM)[0] - PRINT) < 0.5f || (bends(o) && first_of(o) == first_of(b));
+			}
+			if (!free) {
+				continue;
+			}
+			for (int truth = 0; truth < 2; ++truth) {
+				const OpticsRay ray = truth == 1 ? optics_exact_ray(scene, x, y, 550.0) : optics_ray(scene, x, y, 550.0);
+				bool found = std::find(ray.body, ray.body + 3, b) != ray.body + 3;
+				// (seen through what it stands in it is not where it is: its light is bent there; so by any ray of the row)
+				for (int o = 0; o < count && !found && !ray.solid; ++o) {
+					const float *q = at(o, RECT);
+					if (o == b || !bends(o) || first_of(o) != first_of(b) || x < q[0] || x > q[0] + q[2] || y < q[1] || y > q[1] + q[3]) {
+						continue;
+					}
+					for (double across = q[0] + 0.5; across < q[0] + q[2] && !found; across += 1.0) {
+						const OpticsRay other = truth == 1 ? optics_exact_ray(scene, across, y, 550.0) : optics_ray(scene, across, y, 550.0);
+						found = std::find(other.body, other.body + 3, b) != other.body + 3;
+					}
+				}
+				if (found || (!ray.solid && ray.bent < 3)) { // (one that ends in what the outer holds, or is told no further, says nothing)
+					++judged[truth];
+					met[truth] += found ? 1 : 0;
+				}
+			}
+		}
+		if (asked != nullptr && judged[0] >= 2) {
+			++*asked;
+		}
+		for (int truth = 0; truth < 2; ++truth) {
+			if (judged[truth] >= 2 && 2 * met[truth] < judged[truth]) {
+				return "O53: of " + std::to_string(judged[truth]) + " rays aimed at body " + std::to_string(b) + (truth == 1 ? " the truth's" : " the pass's") + " met it " + std::to_string(met[truth]) + " times";
+			}
+		}
+	}
+	return "";
 }
 
 namespace {
@@ -3318,7 +3429,15 @@ std::string check_O1(const OpticsScene &scene) {
 			const size_t own = static_cast<size_t>(static_cast<int>(scene.table[static_cast<size_t>(HEADER_VECS + i * BODY_VECS + SET) * 4]) * ROWS_PER_SET + BANDS_ROW) * ROW;
 			const double right = scene.rows[own + ROW - 1];
 			std::vector<size_t> tables{ own };
-			if (right != 0.0) {
+			if (right < 0.0) {
+				// (Stage 716) its drops' plumes' grid's first set, under nought: a set there is, its grid's size a whole one
+				const double grid = -right;
+				const size_t head = static_cast<size_t>(static_cast<int>(grid) * ROWS_PER_SET + LIQUID_ROW) * ROW;
+				if (grid >= sets || grid != std::floor(grid) || !(scene.rows[head] >= 1.0 && scene.rows[head + 1] >= 1.0)) {
+					std::snprintf(text, sizeof text, "O1: body %d: its plumes' grid is in no set there is (%g)", i, right);
+					return text;
+				}
+			} else if (right != 0.0) {
 				if (!(right > 0.0) || right >= sets || right != std::floor(right)) {
 					std::snprintf(text, sizeof text, "O1: body %d: its right side's bands are in no set there is (%g)", i, right);
 					return text;
@@ -3497,6 +3616,17 @@ std::string check_O2(const OpticsScene &scene, int x, int y) {
 				continue;
 			}
 			sum += glow * (1.0 + path);
+			// (Stage 648) a flame's parts: each one's light its own way, its most column times its scale
+			for (int k = 0; scene.table[(at + optics_layout::MORE) * 4 + 1] > 2.5f && k < static_cast<int>(scene.table[(at + optics_layout::FLAME_CYCLE) * 4 + 2] + 0.5f) && k < optics_layout::FIELD_PARTS_MOST; ++k) {
+				const int code = static_cast<int>(scene.table[(at + optics_layout::FLAME_PARTS) * 4 + static_cast<size_t>(2 * k)] + 0.5f);
+				const int start = static_cast<int>(scene.table[(at + optics_layout::MORE) * 4] + 0.5f), channel = code % optics_layout::FIELD_PART_SETS % 4;
+				double most_column = 0.0;
+				for (int c = 0; c < flame_field::GRID_X * flame_field::GRID_Z; ++c) {
+					most_column = std::max(most_column, static_cast<double>(scene.images[static_cast<size_t>(start + c) * 4 + static_cast<size_t>(channel)]));
+				}
+				const int part = code / optics_layout::FIELD_PART_SETS;
+				sum += shader::row_at(part * optics_layout::ROWS_PER_SET * optics_layout::ROW + optics_layout::GLOW_ROW * optics_layout::ROW, nm) * (1.0 + most_column * static_cast<double>(scene.table[(at + optics_layout::FLAME_PARTS) * 4 + static_cast<size_t>(2 * k + 1)]));
+			}
 			// (Stage 313) and what it gives off by heat (the pass's heat_place, heat_read): no more than Planck's law at
 			// its one temperature, or its parts' hottest (1 - e^(-a L) no more than 1); nothing under 500 K
 			const int temps = shader::set_of(b) * optics_layout::ROWS_PER_SET * optics_layout::ROW + optics_layout::TEMPS_ROW * optics_layout::ROW;

@@ -53,13 +53,16 @@ struct Pupil {
 
 	// the bench and the tutorial as text; null, with why, where either is refused
 	static std::unique_ptr<Pupil> open(std::string_view bench, std::string_view tutorial, bool strict, std::string &why);
+	// (Stage 695, GAME_SPEC §12.8) a bench with no tutorial, left to itself as a person watches it: one step, the clock
+	// sped to 60x, then SECONDS of the lab's waited (the smooth walk's for an experiment with no tutorial)
+	static std::string watching_tutorial(const std::string &title, double seconds);
 
 	const TutorialView &tutorial() const { return ui->tutorial()->view(); }
 	// " (step N: its title)", for a reason
 	std::string where() const;
 	bool at(const std::string &what, float &x, float &y, std::string &why);
 	bool click(const std::string &what, std::string &why);
-	bool drag(const std::string &what, const std::string &to, std::string &why);
+	bool drag(const std::string &what, const std::string &to, std::string &why, TutorialGesture::Button button = TutorialGesture::Unnamed);
 	void type(const std::string &text);
 	bool carried_onto_vessel(const std::string &id, const std::string &to) { return lab::carried_onto_vessel(*ui, id, to); }
 	// a paused clock (a timer fired) played on, as the card says
@@ -203,7 +206,8 @@ bool verify(std::string_view catalogue_json, const std::function<std::optional<s
 		const VerifyOptions &options, std::vector<Verified> &out, std::string &why);
 // (Stage 204) a run's golden record against the one kept (its digests' and its readings' texts, a line each): 0 the
 // same digest for digest; 3 a digest moved with every reading within its resolution of the record's (the outcome as
-// it was); 1 a reading beyond it, or records not to be compared (a step more or less). `report`: what moved, to read.
+// it was); 1 a reading beyond it, or records not to be compared (a step more or less). (Stage 912) The readings are
+// compared where the digests are the same too: a record whose two files are two builds' is not the same. `report`: what moved, to read.
 // (Stage 299) a part's lines against the record's own lines, from its first.
 int golden_compare(const VerifyRun &run, std::string_view digests, std::string_view readings, std::string &report);
 // the record's texts as files hold them

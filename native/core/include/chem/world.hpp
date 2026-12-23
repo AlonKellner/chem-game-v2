@@ -63,11 +63,14 @@ inline constexpr const char *PROCESS_NAMES[PROCESS_PARTS] = { "reaction", "heat"
 // (Stage 509) Sizes: a solid keeps one size, the mean of all its grains (the knob K7)
 // (Stage 560) Parting: two liquids that do not mix part at once, whatever shook them (the knob M10)
 // (Stage 605) Soap (a column's top): a soap in its water lowers no tension and holds no film between its drops (the knob M11)
-enum class Ideal : uint8_t { Transport = 0, Barrier = 1, Secondary = 2, Bubbling = 3, Mixed = 4, Diffusion = 5, Concentrations = 6, Kohlrausch = 7, Level = 8, Sedimentation = 9, Sizes = 10, Parting = 11, Soap = 12 };
-inline constexpr size_t IDEALS = 13;
+// (Stage 697) Blended (a column's top): stirred, its layers mix as far as the work pays at once, in no time of their own
+// (the knob M12; on, they blend over Grenville's time: GAME_SPEC §6 "Blending")
+// (Stage 785) Osmosis (a column's top): no water crosses a membrane between its sides, held as a porous divider (the knob M13)
+enum class Ideal : uint8_t { Transport = 0, Barrier = 1, Secondary = 2, Bubbling = 3, Mixed = 4, Diffusion = 5, Concentrations = 6, Kohlrausch = 7, Level = 8, Sedimentation = 9, Sizes = 10, Parting = 11, Soap = 12, Blended = 13, Osmosis = 14 };
+inline constexpr size_t IDEALS = 15;
 inline constexpr uint16_t ideal_bit(Ideal i) { return static_cast<uint16_t>(1u << static_cast<unsigned>(i)); }
 inline constexpr uint16_t ALL_IDEALS = (1u << IDEALS) - 1u;
-inline constexpr const char *IDEAL_NAMES[IDEALS] = { "transport", "barrier", "secondary", "bubbling", "mixed", "diffusion", "concentrations", "kohlrausch", "level", "sedimentation", "sizes", "parting", "soap" };
+inline constexpr const char *IDEAL_NAMES[IDEALS] = { "transport", "barrier", "secondary", "bubbling", "mixed", "diffusion", "concentrations", "kohlrausch", "level", "sedimentation", "sizes", "parting", "soap", "blended", "osmosis" };
 
 // (Stage 509, GAME_SPEC §9 Sizes) one size of a solid that has more than one in a cell: so many equal spheres, holding so
 // much of it between them (quanta, a share of the cell's amount: no whole number)
@@ -227,19 +230,25 @@ struct Edge {
 	// walls), its split moved by the lab: the wall's own material crosses it, with what lies on the strip it moves (any
 	// species, any phase). An edge of no phase: nothing else crosses it, and nothing crosses it in a step
 	bool glass = false;
+	// (Stage 900, GAME_SPEC §6 "A membrane between two vessels") a membrane's: `a` a cell of a vessel's column whose mouth
+	// is a membrane set in another vessel's liquid (CellMeta::mouth on its top), `b` a cell of that other's column. Water
+	// crosses by its chemical potential and what is dissolved by the membrane's terms, between the pair facing at the mouth
+	// (Simulation::across_mouths), its gradient's age `age`. PHASES_LIQUID: never a gas path, never a column's or a side's
+	bool membrane = false;
 };
 
 // (GAME_SPEC §4.8, Stage 267) What an edge is a link of, from its own fields: a drain's, a stirrer's work, a column's, a
 // split vessel's side, a mouth's exchange, a conduit's, a tube's (its runs and its ends), a pump's. One edge may be several
 // (a tube's run is a conduit's too). Heat is any edge's: the heat network takes every edge with a conductance
-enum class LinkKind : uint8_t { Drain = 0, Work = 1, Column = 2, Side = 3, Mouth = 4, Conduit = 5, Tube = 6, Pump = 7, Wall = 8, Feed = 9, Soot = 10, Burnt = 11 };
-inline constexpr size_t LINK_KINDS = 12;
+enum class LinkKind : uint8_t { Drain = 0, Work = 1, Column = 2, Side = 3, Mouth = 4, Conduit = 5, Tube = 6, Pump = 7, Wall = 8, Feed = 9, Soot = 10, Burnt = 11, Membrane = 12 };
+inline constexpr size_t LINK_KINDS = 13; // (Stage 900: a membrane between two vessels)
 inline constexpr uint16_t link_bit(LinkKind k) { return static_cast<uint16_t>(1u << static_cast<unsigned>(k)); }
-inline constexpr const char *LINK_NAMES[LINK_KINDS] = { "drain", "work", "column", "side", "mouth", "conduit", "tube", "pump", "wall", "feed", "soot", "burnt" };
+inline constexpr const char *LINK_NAMES[LINK_KINDS] = { "drain", "work", "column", "side", "mouth", "conduit", "tube", "pump", "wall", "feed", "soot", "burnt", "membrane" };
 inline uint16_t link_kinds(const Edge &e) {
 	return static_cast<uint16_t>((e.drain ? link_bit(LinkKind::Drain) : 0) | (e.power != 0.0 ? link_bit(LinkKind::Work) : 0) | (e.column ? link_bit(LinkKind::Column) : 0) |
 		(e.side ? link_bit(LinkKind::Side) : 0) | (e.exchange > 0.0 || e.convection > 0.0 ? link_bit(LinkKind::Mouth) : 0) | (e.conduit.count > 0 ? link_bit(LinkKind::Conduit) : 0) |
-		(e.tube >= 0 ? link_bit(LinkKind::Tube) : 0) | (e.pumps ? link_bit(LinkKind::Pump) : 0) | (e.deposit > 0.0 ? link_bit(LinkKind::Wall) : 0) | (e.feeds ? link_bit(LinkKind::Feed) : 0) | (e.soot > 0.0 ? link_bit(LinkKind::Soot) : 0) | (e.burnt > 0.0 ? link_bit(LinkKind::Burnt) : 0));
+		(e.tube >= 0 ? link_bit(LinkKind::Tube) : 0) | (e.pumps ? link_bit(LinkKind::Pump) : 0) | (e.deposit > 0.0 ? link_bit(LinkKind::Wall) : 0) | (e.feeds ? link_bit(LinkKind::Feed) : 0) | (e.soot > 0.0 ? link_bit(LinkKind::Soot) : 0) | (e.burnt > 0.0 ? link_bit(LinkKind::Burnt) : 0) |
+		(e.membrane ? link_bit(LinkKind::Membrane) : 0));
 }
 
 // (Stage 94) A column's heights (Stage 51): the height over its floor under which its inside holds a volume, and its
@@ -317,6 +326,9 @@ struct CellMeta {
 	// 49): a column's layers mix as far as it pays. Set by whoever turns it,
 	// before each step; a rate the column reads, not state.
 	double stirring = 0.0;
+	// (Stage 697, GAME_SPEC §6 Blending) The length of what turns it, m (a stir bar's; Grenville's impeller diameter D):
+	// 0, the column's own width (a vessel shaken whole). Set by whoever stirs, before each step; a rate the column reads.
+	double stirrer = 0.0;
 	// The speed what drains into the cell lands at, m/s (GAME_SPEC §6, Stage
 	// 51): a stream's fall. A column's top takes it in as a jet: it carries
 	// what it entrains of the layers under it up into the top. Set by whoever
@@ -401,6 +413,10 @@ struct CellMeta {
 	// what it stands in its spill, a rigid cell spilling on in its turn)
 	double brim = 0.0;
 	int32_t spill_to = -1;
+	// (Stage 768, GAME_SPEC §6 Overflow, §11 Boiling over) the room its boiling liquid's own vapour takes in it, m^3: its
+	// liquid swells by it, and holds that much less under its volume and its brim; set by whoever holds it before each
+	// step, a rate's kind of setting as its brim is
+	double swell = 0.0;
 	// (Stage 100, GAME_SPEC §6, Tubes: a liquid's end pulls) The reservoir of the surface's work (one a world, made with
 	// its first tube; at WORK_KELVIN): what wetting the glass gives a liquid's end as it moves along a tube, and takes
 	// back as the liquid draws off it, crosses its edges (Y1).
@@ -425,8 +441,45 @@ struct CellMeta {
 		double thickness = 0.0; // m
 		double formation = 1.0; // its formation factor: a solution's conductivity over its own saturated with it
 		double conductivity = 0.0; // W/m K, saturated
+		// (Stage 785, GAME_SPEC §6 "A membrane") a membrane: water crosses it by its chemical potential's difference at
+		// L_p, m/(s Pa) (0: a porous divider, liquid running across it as levels), the levels on either side free; what is
+		// dissolved crosses its slab (thickness times formation) as through the porous divider's, but what is heavier than
+		// `holds_above_g` (g/mol; 0: nothing held) is held back whole; `reflection` the share of a crossing solute's
+		// osmotic pressure that drives water (Kedem and Katchalsky's sigma; a held one's is 1)
+		double water_permeability = 0.0; // m/(s Pa)
+		double holds_above_g = 0.0; // g/mol
+		double reflection = 1.0;
+		// (Stage 882, GAME_SPEC §6 "A membrane") solutes of its own: each crosses at its own permeability P_s, m/s (Kedem and
+		// Katchalsky's omega R T: J_s = P_s dc), not by its D over the slab, is carried with the water's flow at 1 - its
+		// reflection, and drives the water at its reflection; one not listed crosses as above
+		struct Solute {
+			int32_t species = -1;
+			double reflection = 1.0, permeability = 0.0; // a share; m/s
+			bool operator==(const Solute &) const = default;
+		};
+		std::vector<Solute> solutes{};
+		const Solute *solute(int32_t species) const {
+			for (const Solute &x : solutes) {
+				if (x.species == species) {
+					return &x;
+				}
+			}
+			return nullptr;
+		}
+		bool membrane() const { return water_permeability > 0.0; }
 		bool operator==(const Divider &) const = default;
 	} divider;
+	// (Stage 900, GAME_SPEC §6 "A membrane between two vessels") a column's top whose mouth is a membrane set in another
+	// vessel's liquid (a thistle funnel's bell tied over, standing in a beaker): `into` that other's top (-1: none), the
+	// mouth's height over its floor (m) and its area (m^2), and its membrane (785's and 882's terms). On the top, not the
+	// layers (a layer's divider is a split vessel's: L2); every cell of the one's column joined to every cell of the
+	// other's by a membrane edge (Edge::membrane), the pair facing at the mouth crossing
+	struct Mouth {
+		int32_t into = -1;
+		double height = 0.0, area = 0.0;
+		Divider membrane{};
+		bool operator==(const Mouth &) const = default;
+	} mouth;
 	// (Stage 95, GAME_SPEC §6, Tubes) A cell of a tube's row (World::tubes()[tube]): rigid, its `volume` the span of
 	// the bore it fills (none while it holds nothing), sealed by the world's own rule (a run is no gas path). The
 	// cells that hold something are the tube's slugs, in order along it. -1: no tube's.
@@ -741,6 +794,14 @@ struct Weighed {
 	std::vector<int64_t> shares;
 };
 
+// (Stage 697, GAME_SPEC §6 Blending, for BL1) A stirred column's blending in a step: the stirring's power, W, the stirrer's
+// length and the column's width, m, its liquid's density, kg/m^3; the time to blend to Grenville's homogeneity that they
+// give, s; and the most of a whole exchange (the volume that makes two layers one) any of its interfaces took this step
+struct Blended {
+	CellId top;
+	double watts = 0.0, stirrer = 0.0, width = 0.0, density = 0.0, seconds = 0.0, share = 0.0;
+};
+
 // One step as the invariants see it (chem/invariants.hpp).
 struct StepTrace {
 	uint64_t step = 0;
@@ -770,6 +831,7 @@ struct StepTrace {
 	std::vector<Slid> slid; // (Stage 95) set by the simulation: every interface's move this step, for F1 and Z1
 	std::vector<Fell> fell; // (Stage 98) and what fell through a lighter slug, for Z1
 	std::vector<Weighed> weighed; // (Stage 426) and each column's weight, for Z1
+	std::vector<Blended> blended; // (Stage 697) and each stirred column's blending, for BL1
 	int64_t ticks = 0; // (Stage 444) the world's clock as the step ends, for SD2
 	std::vector<Pumped> pumped; // (Stage 101) and what each pump moved, for U1
 	std::vector<Conducted> conducted; // (Stage 110) and each circuit as it was solved, for J1 to J4
@@ -834,6 +896,7 @@ public:
 		// layers beside each other (any missing between a split vessel's sides are added as its first step starts)
 		Builder &set_side(CellId layer, double share, uint8_t side, bool held = false);
 		Builder &set_divider(CellId layer, const CellMeta::Divider &divider);
+		Builder &set_mouth(CellId top, const CellMeta::Mouth &mouth); // (Stage 900) as World::set_mouth keeps it (a save's: L3 holds it)
 		EdgeId add_side_edge(CellId a, CellId b);
 		Builder &set_column(CellId top, double area, double whole = 0.0); // whole: the vessel's volume (0: its own now)
 		// (Stage 88) a sealed vessel's layer as it stood (a save's): its pressure over the room's and what it had taken
@@ -1060,7 +1123,15 @@ public:
 	// top) to the top and every side edge of its layers closed. Refused while any of them holds anything.
 	Refusal unsplit(CellId head);
 	Refusal set_divider(CellId layer, const CellMeta::Divider &divider); // (Stage 112) a split vessel's layer's
-	Refusal set_age(EdgeId edge, double age); // (Stage 112) a side edge's gradient's age, s, at any time (no topology); (Stage 110) a tube's run's or a port's
+	Refusal set_age(EdgeId edge, double age); // (Stage 112) a side edge's gradient's age, s, at any time (no topology); (Stage 110) a tube's run's or a port's; (Stage 900) a membrane's
+	// (Stage 900, GAME_SPEC §6 "A membrane between two vessels") a column's top's mouth a membrane in another column's
+	// liquid (CellMeta::mouth): refused for one top twice, either not a vessel's column's top, either split or frozen, the
+	// other's mouth into this one, a mouth tied elsewhere already, a height outside the other's column, an area not above
+	// nought or a membrane none (no L_p) or not valid; a membrane edge from a cell of the one's column (`a`) to one of the
+	// other's (`b`); and the mouth untied: its membrane edges closed, its mouth none. Between steps
+	Refusal set_mouth(CellId inner_top, CellId outer_top, double height, double area, const CellMeta::Divider &membrane);
+	Refusal connect_mouth(CellId a, CellId b, EdgeId *made = nullptr);
+	Refusal untie_mouth(CellId inner_top);
 	// The world open at its boundary (GAME_SPEC §4, Stage 61), between steps only (refused mid-step, as a
 	// connection is): a cell added, empty, of a meta's kind (a supply taken out: Supplies are no part of the
 	// world); matter and energy brought into an empty cell from outside, its state whole (the ledger counts it:
@@ -1210,6 +1281,9 @@ public:
 	Process owner() const { return owner_; }
 	// what a stirrer's turning dissipates in a cell's liquid, W (Stage 49): at any time (a rate, as a drain's)
 	Refusal set_stirring(CellId cell, double watts);
+	// (Stage 697, GAME_SPEC §6 Blending) the stirrer's length, m, on a column's top (CellMeta::stirrer: 0, the column's width,
+	// as a vessel shaken whole); a rate the column reads, not state. At least 0 and finite.
+	Refusal set_stirrer(CellId cell, double metres);
 	// the speed what drains into a cell lands at, m/s (Stage 51): at any time (a rate, as a drain's)
 	Refusal set_landing(CellId cell, double speed);
 	// (Stage 420) a column's field on its top: `surface` m/s^2 at its liquid's surface (above nought, finite), rising by
@@ -1220,6 +1294,9 @@ public:
 	// invalid id, the world's)
 	Refusal set_brim(CellId cell, double m3);
 	Refusal set_spill_to(CellId cell, CellId to);
+	// (Stage 768, GAME_SPEC §6 Overflow) the room an open rigid cell's boiling liquid's vapour takes in it, m^3 (at least
+	// nought, finite): at any time, as its brim
+	Refusal set_swell(CellId cell, double m3);
 	// A column's top made the size its layers leave it (Stage 47): the
 	// simulation's own act within a step, as the column moves liquid between
 	// them (no more than the vessel's whole volume, more than nothing).

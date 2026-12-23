@@ -25,7 +25,8 @@ runs:
       run: |
         v=$(clang++ --version | grep -oE 'version [0-9]+' | cut -d' ' -f2)
         # (Stage 259: glslang-tools and spirv-tools, the shading language's compiler and SPIR-V's optimizer: ctest shader_compiles)
-        packages="ninja-build ccache glslang-tools spirv-tools libc++-$v-dev libc++abi-$v-dev"
+        # (Stage 760: gdb, a hang's stacks taken before its entry is cut at its time limit, tools/gate_cache.py)
+        packages="ninja-build ccache glslang-tools spirv-tools libc++-$v-dev libc++abi-$v-dev gdb"
         echo "packages=$packages" >> "$GITHUB_OUTPUT"
         echo "key=debs-${ImageOS:-linux}-${ImageVersion:-0}-$(echo "$packages" | sha256sum | cut -c1-12)" >> "$GITHUB_OUTPUT"
     - uses: actions/cache/restore@v4
@@ -66,9 +67,12 @@ runs:
     # (Stage 505, docs/TDD_505_FLAMES_SHARED.md) the flame fields' rungs a branch solved, from the store every run reads
     # (tools/flame_fields.py): a build takes them where its caches, a branch's own or main's, lack them. A checkout from
     # before this stage has no `pull`: its build solves as it did
+    # (Stage 761) always, not with the compiler cache alone: a remote command building on a shard (--build none) took
+    # none, and its chem_flamegen solved for hours (Dev's run 51050875267)
     - shell: bash
-      if: inputs.ccache == 'true'
-      run: python3 -I tools/flame_fields.py pull ~/.cache/chem-game-v2/ccache/chem-gen/flame-rungs || true
+      run: |
+        python3 -I tools/flame_fields.py pull ~/.cache/chem-game-v2/ccache/chem-gen/flame-rungs || true
+        python3 -I tools/flame_fields.py --kind plume pull ~/.cache/chem-game-v2/ccache/chem-gen/plume-rungs || true
     # (Stage 543, docs/TDD_543_OBJECTS_SHARED.md) the objects of the builds most like this one: the newest trains', the
     # branch's own, a train's branches' (main's cache above is up to four hours old, and a land that changed a header
     # of the kernel leaves four fifths of it behind)
