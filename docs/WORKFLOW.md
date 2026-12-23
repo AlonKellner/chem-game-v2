@@ -83,7 +83,7 @@ make smell-middle NAME=<kept as> OF=<start>,<start>,... [AGAINST=<table>] [OWN=<
 make smell-tell MODEL=<name>    # (Stage 639) whether smells are told apart by a kept mapping's looks, or a found table's (smell-found: a table with no mapping, ADD=id a row added to it; smell-learned TELL=2: a mapping trained to; smell-relatives: a compound with no row): tools/smell/README.md
 make smell-row ID=<species>     # (Stage 637) a compound's smell, the one procedure ("A compound's smell", below): what every source says of it and its row drafted; then make smell-table
 make smell-gallery              # (Stage 603) the blind gallery of a smell's finalists (CHECK=1: walked by a headless browser); smell-verdict FILE= ranks its saved choices; smell-judge STEP=estimate|sheet|send YES=1|take (send is paid: the user's go first)
-make ask SUMMARY='...'          # (Stage 599) a stage's sign-off asked of the inbox (LOOK=, QUESTION=, EVIDENCE=); make ask-wait COMMIT=1 && make land in the background: its verdict, signed its commit made (Stage 864); make inbox: the inbox session's
+make ask SUMMARY='...'          # (Stage 599) a stage's sign-off asked of the inbox (LOOK=, QUESTION=, EVIDENCE=); make ask-wait COMMIT=1 && make land in the background: its verdict, signed its commit made (Stage 864; Stage 1018: the inbox's sign-off queues the tip asked itself, no worktree touched, the session's land then finding it queued); make inbox: the inbox session's
 make ask KIND=question SUMMARY='...' QUESTION='...'   # (Stage 609) any other question for the user, asked of the inbox first; make ask-wait ID=n: 0 answered, 4 the user's (ask them now, with the inbox's opinion)
 make approvals                  # (Stage 597) the readings recorded beyond their resolution, the stages gone on, for the user to look at (DONE=1,2 or DONE=all: taken; Stage 631: each list's mover and its ranked moves, the answer's first; FULL=1 every big move; BISECT=n|all a train's lists' mover found on the runners)
 make pace-hold [ONLY='a b']     # (Stage 676) the short experiments' cost in instructions held to data/pace.json's ceilings, a quarter over at most (the Mac; about a minute; held where a change moved the game or its data; Stage 776: on main after the land, by tools/main_holds.py, an ALARM to the inbox on failure; LAND_PACE=1: at make land too)
@@ -190,7 +190,10 @@ a stage, nearly all of it bookkeeping. The files two stages both change now merg
   `bench/verify`) and the experiment marked (`.git/.../records_remake`). The train (and `make pre-land`) makes its
   golden record, time and pace floor again on the merged build (`tools/land.py`'s `records_remade`: the record within
   its readings' resolutions of the kept one, else left out for the user) and commits them; in a worktree, `make
-  remake` does, and the gate fails while the mark stands. (Stage 503, `docs/TDD_503_RECORDS_CHECKED_FIRST.md`) First its
+  remake` does; (Stage 1008) the gate warns while the mark stands and does not fail: the train makes them once on its
+  tip. A branch does not run `make records` after merging main unless its own code moved them: (Stage 1008) the train
+  marks the branch's own records made before main's game files moved (at most ten; a larger set CI's runners judge,
+  and those it finds moved are made after, Stage 618) and makes them on its tip before its CI. (Stage 503, `docs/TDD_503_RECORDS_CHECKED_FIRST.md`) First its
   files are taken whole from the side that moved it and checked on the merged build: there digest for digest, nothing
   is made again. Shares are not measured on a merge: `shares_drift` holds
   them. (Stage 416) An experiment whose record moved past its shares is named in `bench/verify/shares_pending.txt`
@@ -412,7 +415,9 @@ nor is replaced by it.
   tip (or the build fails), the train is made again with the check at each merge, which leaves out the branch whose
   merge moved it (`records`; `LAND_POINTS_ONCE=0`: at each merge always). (Stage 397) CI's run starts on the merged tip
   while the check runs (`push_early`; `LAND_EARLY=0`: after it): a tip that holds is gated by that run, one that moves is
-  pushed again (the ref's run in progress cancelled). (Stage 461) What a tip's check made (or that it held) is kept by what the records are
+  pushed again (the ref's run in progress cancelled); (Stage 1010) one its records alone moved is pushed at once to
+  `land/train-moved*`, beside the early run left to its end, and its plan starts from what that run's shards have
+  finished (`ci.py early-results`; `LAND_MOVED_AT_ONCE=0`: the early run waited for, Stage 630). (Stage 461) What a tip's check made (or that it held) is kept by what the records are
   made from (the tree but for the tooling lane's files; `land/train.records.json`): a train made again where main moved
   by tools alone takes it as it was, nothing run (`LAND_RECORDS_REUSE=0`: made again). A remake's record, person run
   and pace survey run side by side. A pre-land checks its one merge. The train's fast tier runs here (if the machine's slots are free within a minute,

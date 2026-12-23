@@ -6,6 +6,7 @@
 
 #include "chem/quantity.hpp"
 #include "chem/species.hpp"
+#include "chem/world.hpp"
 
 namespace chem::emulsion {
 
@@ -28,6 +29,10 @@ struct Film {
 	double kelvin = 298.15, dielectric = 78.3;
 	bool any() const { return soap.cmc > 0.0 && soap_mol_m3 > 0.0; }
 };
+// (Stage 605; Stage 881: the lab's foam reads it too) what a water holds that a soap's film reads: the soap (an ion the
+// solution model calls a surfactant: the first, where there were more), its counter-ions, the water's strength;
+// `m3` the water's volume
+Film film_of(const SpeciesTable &table, const CellState &water, double m3, double kelvin);
 // a soap's critical micelle concentration in this water, mol/m^3: Corrin and Harkins' fall with its counter-ions beyond
 // its own, and its curve with temperature
 double cmc_mol_m3(const Film &film);

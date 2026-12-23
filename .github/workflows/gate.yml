@@ -243,6 +243,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -I tools/impact.py fetch --force ${{ inputs.cover && '--cover' || '' }} || true
+      # (Stage 1010, docs/TDD_1010_MOVED_TIP_AT_ONCE.md) a train's tip its records moved, pushed at once beside its early run
+      # (land/train-moved*): what the early run's shards have finished by now (their results, each uploaded at its
+      # shard's end) merged into this run's state, as the verdict merges them; read here, just before the plan, the
+      # one step that fixes what runs
+      - name: the early run's finished shards
+        if: startsWith(github.ref, 'refs/heads/land/train-moved') && inputs.level == 'full'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I tools/ci.py early-results "${{ github.sha }}" "${{ inputs.tree }}" .ci/early-results || true
       - name: plan
         id: plan
         env:
