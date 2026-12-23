@@ -54,6 +54,12 @@ lab::sound::Source source_of(const json &j) {
 		}
 	}
 	s.wall_fill = j.value("wall_fill", 0.0);
+	s.flame_w = j.value("flame_w", 0.0); // (Stage 769)
+	s.flame_air = j.value("flame_air", 0.0);
+	s.roar_hz = j.value("roar_hz", 0.0);
+	s.flicker_hz = j.value("flicker_hz", 0.0);
+	s.gas_mol_s = j.value("gas_mol_s", 0.0);
+	s.barrel_hz = j.value("barrel_hz", 0.0);
 	return s;
 }
 
@@ -85,6 +91,10 @@ lab::sound::Source between(const lab::sound::Source &a, const lab::sound::Source
 		s.wall_hz[i] = mix(a.wall_hz[i], b.wall_hz[i]);
 	}
 	s.wall_fill = mix(a.wall_fill, b.wall_fill);
+	s.flame_w = mix(a.flame_w, b.flame_w);
+	s.flame_air = mix(a.flame_air, b.flame_air);
+	s.roar_hz = mix(a.roar_hz, b.roar_hz);
+	s.gas_mol_s = mix(a.gas_mol_s, b.gas_mol_s);
 	return s;
 }
 
@@ -160,6 +170,13 @@ int sound(int argc, char **argv) {
 					s.weight[i] = k.at("weight")[i].get<double>();
 				}
 				scene.strikes.push_back(s);
+			}
+		}
+		// (Stage 769) a burner's pops in this frame: {"t", "id", "pa", "noise_s"}
+		for (const json &k : scenes.value("pops", json::array())) {
+			const double at = k.value("t", 0.0);
+			if (at >= t && at < t + 1.0 / 60.0) {
+				scene.pops.push_back(lab::sound::Pop{ k.value("id", "burner"), k.value("pa", 0.0), k.value("noise_s", 0.0) });
 			}
 		}
 		mixer.set_scene(scene);
