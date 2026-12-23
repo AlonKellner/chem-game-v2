@@ -379,6 +379,13 @@ std::optional<SpeciesTable> SpeciesTable::make(std::vector<ElementDef> elements,
 			return std::nullopt;
 		}
 	}
+	for (const NeutralDef &d : solution.neutrals) { // (Stage 850)
+		if (d.particle < 0 || d.particle >= ion_count || charge_of(d.particle) != 0 || !finite(d.lambda) || !finite(d.mu) ||
+				std::count_if(solution.neutrals.begin(), solution.neutrals.end(), [&](const NeutralDef &e) { return e.particle == d.particle; }) != 1) {
+			set_why(why, "a neutral term of the solution model is not one particle of no charge, once, with finite terms");
+			return std::nullopt;
+		}
+	}
 	for (const PsiDef &p : solution.psis) {
 		if (p.a == p.b || charge_of(p.a) == 0 || charge_of(p.a) * charge_of(p.b) <= 0 || charge_of(p.a) * charge_of(p.c) >= 0 || !finite(p.psi)) {
 			set_why(why, "a psi of the solution model is not two different ions of one sign and one of the other, or not finite");
@@ -579,6 +586,7 @@ SpeciesTable SpeciesTable::idealised(IdealParts parts) const {
 		model.pairs.clear();
 		model.thetas.clear();
 		model.psis.clear();
+		model.neutrals.clear(); // (Stage 850: a neutral solute's own terms, none)
 		model.unsymmetrical = false;
 	}
 	if (parts.liquids) { // (S2) every pair of liquids mixes ideally: no NRTL pair, none that splits

@@ -639,6 +639,15 @@
 			"error": "The acid lowers the salt's solubility to 0.54 of it at 15 °C with 1 mol/kg of acid, as that measurement (Holler and Peffer, on an unclear basis); elsewhere the trend only"
 		},
 		{
+			"id": "neutral_solute_alone",
+			"about": "model",
+			"touches": [
+				"species:sucrose_aq"
+			],
+			"text": "A neutral solute's activity by its own Pitzer terms alone (Stage 850): sucrose's lambda and mu at 25 °C at every temperature, no term with ions (lambda_nc, lambda_na), so in a salt solution it and the salt are each their own; every other neutral solute ideal (gamma 1)",
+			"error": "Sucrose's water activity within 0.0021 of three sets to 2.35 mol/kg at 25 °C (DATA_SOURCES, A neutral solute); off at other temperatures by its heat of dilution (not read); in salt water off by the salting-out its lambda_nc would give (not read)"
+		},
+		{
 			"id": "sulfuric_acid_pitzer",
 			"about": "model",
 			"touches": [
