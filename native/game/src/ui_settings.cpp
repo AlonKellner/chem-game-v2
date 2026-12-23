@@ -71,6 +71,9 @@ auto Ui::Impl::settings_json() const -> json {
 	if (pref_mute) {
 		out["mute"] = true;
 	}
+	if (pref_gas_aid) {
+		out["gas_aid"] = true; // (Stage 706)
+	}
 	if (!player.empty()) {
 		out["player"] = player;
 	}
@@ -330,6 +333,9 @@ auto Ui::Impl::settings_press(float x, float y) -> bool {
 	} else if (pressed("settings:mute")) {
 		pref_mute = !pref_mute;
 		settings_changed = true;
+	} else if (pressed("settings:gas_aid")) {
+		pref_gas_aid = !pref_gas_aid; // (Stage 706, §12.5: an aid, each gas a mouth sends tinted)
+		settings_changed = true;
 	} else if (pressed("settings:journals")) {
 		pref_journals = pref_journals == "ask" ? "always" : pref_journals == "always" ? "never" : "ask";
 		settings_changed = true;
@@ -474,7 +480,7 @@ auto Ui::Impl::type_settings(Ui::Key key, uint32_t codepoint) -> bool {
 // where each of the panel's controls is ("menu:settings", "settings:*"; an empty rect: none such)
 // (Stage 262) every name settings_rect knows (the element tree's: those it finds a rectangle for are on the screen)
 auto Ui::Impl::settings_names() const -> std::vector<std::string> {
-	std::vector<std::string> out{ "settings:name", "settings:threaded", "settings:governor", "settings:journals", "settings:speak", "settings:volume_down", "settings:volume_up", "settings:mute", "settings:edit_copy" };
+	std::vector<std::string> out{ "settings:name", "settings:threaded", "settings:governor", "settings:journals", "settings:speak", "settings:volume_down", "settings:volume_up", "settings:mute", "settings:gas_aid", "settings:edit_copy" };
 	for (int k = 0; k < EXPORT_FORMAT_COUNT; ++k) {
 		out.push_back(std::string("settings:format:") + EXPORT_FORMATS[k]);
 	}
@@ -551,6 +557,9 @@ auto Ui::Impl::settings_rect(const std::string &name) const -> Rect {
 	}
 	if (name == "settings:mute") {
 		return Rect{ x + w + 20, row(3), 170, h };
+	}
+	if (name == "settings:gas_aid") {
+		return Rect{ x + w + 20, row(4), 170, h }; // (Stage 706; Stage 715's sound in its row 2)
 	}
 	for (int k = 0; k < EXPORT_FORMAT_COUNT; ++k) {
 		if (name == std::string("settings:format:") + EXPORT_FORMATS[k]) {
@@ -660,6 +669,7 @@ auto Ui::Impl::paint_settings() -> void {
 		text(v.x + 44, v.y + 24, "sound " + text_of("%.0f", pref_volume * 100.0) + " %", pref_mute ? DIM : INK, 15);
 	}
 	button(settings_rect("settings:mute"), pref_mute ? "muted (M)" : "mute (M)", pref_mute, 15);
+	button(settings_rect("settings:gas_aid"), pref_gas_aid ? "gases tinted: on" : "gases tinted: off", pref_gas_aid, 15);
 	label("settings:journals", "a session's journal, as the game closes");
 	button(settings_rect("settings:journals"), journals_shown(pref_journals), pref_journals != "ask", 15);
 	text(r.x + 24, settings_rect("settings:format:docx").y - 8, "the notebook's export writes", INK, 16);
@@ -804,6 +814,7 @@ bool Ui::set_settings(std::string_view settings_json, std::string &why) {
 	m.pref_speak = s.value("speak", false); // (Stage 262)
 	m.pref_volume = std::clamp(s.value("volume", 0.5), 0.0, 1.0); // (Stage 715)
 	m.pref_mute = s.value("mute", false);
+	m.pref_gas_aid = s.value("gas_aid", false); // (Stage 706)
 	m.replay_folders = s.value("replay_folders", std::vector<std::string>{}); // (Stage 243)
 	const std::vector<std::string> off = s.value("export_formats_off", std::vector<std::string>{});
 	for (int k = 0; k < Impl::EXPORT_FORMAT_COUNT; ++k) {

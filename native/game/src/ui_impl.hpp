@@ -548,6 +548,7 @@ struct Ui::Impl {
 	bool pref_mute = false;
 	sound::Mixer mixer;
 	auto sound_scene() const -> sound::Scene;
+	bool pref_gas_aid = false; // (Stage 706, §12.5 A mouth's gas) an aid: each gas a mouth sends tinted, a colour named as an aid
 	static Rect settings_button() { return Rect{ menu_rect().x + 300, menu_rect().y + 14, 160, 34 }; }
 	nlohmann::json settings_json() const;
 	bool rules_open() const; bool open_bench() const;

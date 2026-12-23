@@ -371,6 +371,12 @@ scan, haemoglobin (the user's choice, in place of serum albumin: it is seen), `s
   - The barometric term is small on a bench: CO2's scale height is kilometres at 1 g and about a metre at 4,000 g.
 - **Why it is planned.** The user chose to plan it. Its scope is approved when taken. Stage 382's Open items (the
   headspace's profile, a plume that sinks) meet it.
+- **Taken by Torch** (the inbox, 2026-12-22: gas layers joined the plumes track, as its P3 after P1 = Stage 706 and P2).
+- **A finding for it** (Stage 706, 2026-12-22). A wet vessel's mouth has no buoyant exchange (`lab_vessels.cpp`'s
+  `dry`: none while a liquid lies under its gas), so a gas over a liquid leaves by diffusion alone: a 250 mL beaker at
+  36 % hydrogen over a gram of water sends 1 mL/s, where dry it sends 42 mL/s (Epstein's exchange) and empties in about
+  two seconds, as it should. A gas made in a liquid (magnesium in acid, a carbonate in acid) is wet. P3 looks at it with
+  the layers (a kernel change: records move, ASan before its land).
 
 ## 7. What every stage keeps
 

@@ -3317,6 +3317,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			put(block + S_SIDE, 1, body.shimmer[11]);
 			put(block + S_SIDE, 2, body.shimmer[12]);
 			put(block + S_SIDE, 3, body.shimmer[14]);
+			for (int c = 0; c < 4; ++c) {
+				put(block + S_TINT, c, body.shimmer_tint[static_cast<size_t>(c)]);
+			}
 			++sources;
 		}
 		put(SHIMMER_VEC, 0, sources);
