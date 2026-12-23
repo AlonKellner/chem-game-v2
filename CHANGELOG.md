@@ -22,6 +22,12 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.864.0 (2026-12-23, Stage 864; the sign-off commit made by the tool, only where the request is signed)
+
+- `docs/TDD_864_SIGNOFF_BY_THE_TOOL.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make ask-wait COMMIT=1` makes the sign-off commit itself; a rejected request makes none, whatever shell follows it.
+- `make land` takes a sign-off by the user only where it names its inbox request and that request is signed.
+
 ## 0.863.0 (2026-12-23, Stage 863; records_fan, a runner folder with nothing to write)
 
 - `docs/TDD_863_RECORDS_NOTHING_TO_WRITE.md`. Tooling only: no behaviour of the lab and no record moves.

@@ -769,8 +769,10 @@ ask:
 # (Stage 609, docs/TDD_609_QUESTIONS_TO_THE_INBOX.md; the user, 2026-12-20) every question for the user is asked of the
 # inbox first: make ask KIND=question SUMMARY='...' QUESTION='the options, your recommendation' [LOOK=], then make ask-wait
 # ID=n (0: answered, its answer; one the inbox brings to the user is waited for: they answer through it, Stage 617)
+# (Stage 864, docs/TDD_864_SIGNOFF_BY_THE_TOOL.md) COMMIT=1: signed, the sign-off commit made by the tool itself, and none
+# otherwise: make ask-wait ID=n COMMIT=1 && make land, in the background (no pipe after the wait: it hides a rejection)
 ask-wait:
-	@python3 -I tools/inbox.py wait $(ID) $(if $(MOST_H),--most-h $(MOST_H))
+	@python3 -I tools/inbox.py wait $(ID) $(if $(MOST_H),--most-h $(MOST_H)) $(if $(filter 1,$(COMMIT)),--commit)
 # (Stage 629, docs/TDD_629_SESSION_STATUS.md) each session's one line (what it does, what it waits on, since when):
 # make status DOING='...' WAITING='...' [WHO=<its name>] in its worktree; make sessions-status every one (ALL=1 older)
 .PHONY: status status-clear sessions-status sessions-stuck
