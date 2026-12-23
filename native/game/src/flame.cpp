@@ -803,6 +803,47 @@ std::vector<double> taken_by(const Flame &f, const glass::Vessel &g, const std::
 	return share;
 }
 
+std::vector<double> covered_by(const Flame &f, const glass::Vessel &g, const std::vector<double> &tops) {
+	std::vector<double> reached(tops.size() + 1, 0.0), whole(tops.size() + 1, 0.0);
+	if (!(f.across > 0.0)) {
+		return reached;
+	}
+	const double foot = g.radius_outside(0.0) * 1e-2, rise = g.height * 1e-2 / (2 * RINGS);
+	Reach reach{ f.across, bunsen().fall };
+	double r = foot;
+	const auto piece = [&](double r0, double r1, double up, double low) { // (as taken_by's)
+		const double was = reach.m2;
+		reach.ring(r0, r1, up);
+		const double got = reach.m2 - was, area = PI_ * (r0 + r1) * std::sqrt((r1 - r0) * (r1 - r0) + up * up);
+		if (!(up > 0.0)) {
+			reached[0] += got;
+			whole[0] += area;
+			return;
+		}
+		double at = low;
+		for (size_t band = 0; band < reached.size() && at < low + up; ++band) {
+			const double to = band < tops.size() ? std::min(std::max(tops[band], at), low + up) : low + up;
+			if (to > at) {
+				reached[band] += got * (to - at) / up;
+				whole[band] += area * (to - at) / up;
+				at = to;
+			}
+		}
+	};
+	for (int k = 0; k < RINGS; ++k) {
+		piece(foot * k / RINGS, foot * (k + 1) / RINGS, 0.0, 0.0);
+	}
+	for (int k = 1; k <= 2 * RINGS; ++k) {
+		const double next = g.radius_outside(std::min(g.height, g.height * k / (2 * RINGS))) * 1e-2;
+		piece(r, next, rise, (k - 1) * rise);
+		r = next;
+	}
+	for (size_t band = 0; band < reached.size(); ++band) {
+		reached[band] = whole[band] > 0.0 ? std::clamp(reached[band] / whole[band], 0.0, 1.0) : 0.0;
+	}
+	return reached;
+}
+
 double left_by_barrel(const Flame &f, double barrel_k) {
 	const Bunsen &b = bunsen();
 	return f.carries_w_k > 0.0 && f.kelvin > barrel_k && barrel_k > 0.0 ? chem::portable::exp(-b.nusselt * PI_ * walls::air_at(0.5 * (f.kelvin + barrel_k)).k * b.barrel / f.carries_w_k) : 1.0;

@@ -137,6 +137,9 @@ auto Lab::Impl::heat_walls(Item &x, double wet_w_k, double dry_w_k) -> void {
 	const CellId from = flame_cell(x);
 	const std::array<EdgeId *, 2> edge{ &x.heats_wet, &x.heats_dry };
 	const std::array<double, 2> want{ has_walls ? wet_w_k : 0.0, has_walls ? dry_w_k : 0.0 };
+	if (!(wet_w_k > 0.0) && !(dry_w_k > 0.0)) {
+		x.covers = {}; // (its flame off its walls: what it stood over set again as it heats, set_burner)
+	}
 	for (size_t k = 0; k < 2; ++k) {
 		EdgeId &e = *edge[k];
 		const bool open = e.index >= 0 && static_cast<size_t>(e.index) < w.edges().size() && w.edges()[static_cast<size_t>(e.index)].open;
@@ -273,6 +276,14 @@ auto Lab::Impl::set_burner(Item &x) -> void {
 		}
 		set_if(x.heats, into * share[0]);
 		heat_walls(x, into * share[1], into * share[2]);
+		x.covers = {};
+		if (g != nullptr && v.rings.size() == 3) { // (what of its outside stands in the flame's gases)
+			const std::vector<walls::Ring> shape = rings_now(v, g);
+			const std::vector<double> c = flame::covered_by(f, *g, { shape[0].to * 1e-2, shape[1].to * 1e-2 });
+			for (size_t k = 0; k < 3 && k < c.size(); ++k) {
+				x.covers[k] = c[k];
+			}
+		}
 	} else {
 		heat_walls(x, 0.0, 0.0);
 	}

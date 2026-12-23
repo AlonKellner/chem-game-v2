@@ -329,7 +329,7 @@ struct Item : Air {
 	// a lab loaded sets them again at its first step, to the same values)
 	std::vector<int64_t> walls_were;
 	// (Stage 80) each ring's outside as last worked out: {its temperature on the grid, the room's, its conductance}
-	std::vector<std::array<double, 5>> outside_read; // (Stage 591: and its ring's stretch, which moves with its split)
+	std::vector<std::array<double, 6>> outside_read; // (Stage 591: and its ring's stretch, which moves with its split)
 	// its floor's cavities hold nuclei (Stage 53): it boiled and has not cooled under its boiling point since
 	bool floor_nucleating = false;
 	// (Stage 768, GAME_SPEC §11 Boiling over) the room its boiling liquid's own vapour takes in it, m^3: worked out at a
@@ -392,6 +392,9 @@ struct Item : Air {
 	double full = 0.0; // a burner's conductance with its valve fully open, W/K
 	EdgeId heats; // a burner: its edge to the vessel over it
 	EdgeId heats_wet, heats_dry; // (Stage 946) a gas burner's: its flame's edges to the wet and dry walls over it
+	// (Stage 946) a gas burner's: of its vessel's floor, wet and dry walls' outsides, the share its flame stands over (their
+	// faces in its gases lose none to the room's air by convection), as set_burner last set it
+	std::array<double, 3> covers{};
 	int under = -1; // a burner: that vessel
 	double valve = 0.0;
 	double collar = -1.0; // (Stage 523) a Bunsen's air collar's opening, 0 to 1; under 0: none set, its air follows its valve
@@ -781,11 +784,14 @@ inline double gridded(double v, double step) {
 }
 
 // (Stage 271, H3 off: `glass` false) the glass of no resistance, its film outside alone
-inline double outside_of(const walls::Ring &r, const glass::Vessel &v, const SpeciesDef &wall, double wall_k, double room_k, bool glass = true) {
+// (Stage 946) `covered`: the share of its outside a flame stands over, its gases there and not the room's air (no convection
+// to the room; its radiation still)
+inline double outside_of(const walls::Ring &r, const glass::Vessel &v, const SpeciesDef &wall, double wall_k, double room_k, bool glass = true, double covered = 0.0) {
 	const double half = glass ? half_glass(r, wall) : 0.0, rad = walls::radiation(walls::emittance(wall.id, wall_k), wall_k, room_k);
 	const auto across = [&](double area_cm2, double h) { return area_cm2 > 0.0 && h > 0.0 ? area_cm2 * 1e-4 / (half + 1.0 / h) : 0.0; };
 	const double base_m = 2.0 * std::sqrt(r.base_cm2 / PI) * 1e-2;
-	return across(r.outside_cm2 - r.base_cm2, walls::into_air(v.height * 1e-2, wall_k, room_k) + rad) + across(r.base_cm2, walls::under_disc(base_m, wall_k, room_k) + rad);
+	const double open = 1.0 - std::clamp(covered, 0.0, 1.0);
+	return across(r.outside_cm2 - r.base_cm2, open * walls::into_air(v.height * 1e-2, wall_k, room_k) + rad) + across(r.base_cm2, open * walls::under_disc(base_m, wall_k, room_k) + rad);
 }
 
 // (Stage 53) the conductance along a vessel's glass between ring k-1's middle and ring k's, W/K

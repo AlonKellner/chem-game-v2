@@ -180,6 +180,9 @@ double taken_share(const Flame &f, double reached_m2, double wall_k);
 // over its base), then each up to the next, the last up to its brim (tops.size() + 1 shares, summing to 1): the flame
 // meets its base first, then climbs its side, each ring taking 1 - exp(-h dA / C) of what is left
 std::vector<double> taken_by(const Flame &f, const glass::Vessel &g, const std::vector<double> &tops, double wall_k);
+// (Stage 946) of each band's outside (its base and side to tops[0], then each band to the next top, m), the share the
+// flame stands over: its reach's area over the band's own (the flame's gases there, not the room's air)
+std::vector<double> covered_by(const Flame &f, const glass::Vessel &g, const std::vector<double> &tops);
 // (Stage 538, GAME_SPEC §11 "Soot") the soot a flame lays on a piece of glassware over it, kg/s, on its base and then each
 // height of its side (`heights`, m over its base: where each ends, rising; the base's first in what is given back). Soot
 // is drawn down its gas's fall in temperature (thermophoresis, v = 0.55 nu grad T / T), the fall that carries the heat: of
