@@ -809,6 +809,9 @@ status-clear:
 	@python3 -I tools/status.py clear
 usage:
 	@python3 -I tools/usage.py $(if $(TOP),--top $(TOP)) $(if $(SINCE),--since $(SINCE))
+# (Stage 1009, docs/WORKFLOW.md "The target") landings per usage week, now: what every session maximises
+efficiency:
+	@python3 -I tools/efficiency.py
 sessions-status:
 	@python3 -I tools/status.py show $(if $(filter 1,$(ALL)),--all)
 # (Stage 730) the idle sessions whose wait has ended (or that nothing would wake): for the Inbox to wake them
