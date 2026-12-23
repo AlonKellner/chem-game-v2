@@ -491,19 +491,19 @@
 			"work_most": 1052976803
 		},
 		"density_column": {
-			"all_steps": 724,
-			"most_steps": 76,
+			"all_steps": 704,
+			"most_steps": 66,
 			"samples": 11,
-			"worst": 48.5,
-			"work_all": 15600105693,
-			"work_most": 2014820645,
+			"worst": 111.4,
+			"work_all": 9585202549,
+			"work_most": 966598702,
 			"x100": {
-				"all_steps": 198,
-				"most_steps": 23,
+				"all_steps": 267,
+				"most_steps": 29,
 				"samples": 11,
-				"worst": 187.1,
-				"work_all": 3506890569,
-				"work_most": 468540289
+				"worst": 318.5,
+				"work_all": 2899102682,
+				"work_most": 326771754
 			}
 		},
 		"dilution": {
