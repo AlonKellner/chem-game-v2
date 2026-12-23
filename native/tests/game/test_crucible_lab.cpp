@@ -84,6 +84,10 @@ TEST_CASE("crucible: over a burner its lid on, the ribbon burns as air comes thr
 		must(*l, R"({"do": "heat", "burner": "burner", "vessel": "crucible"})");
 		must(*l, R"({"do": "valve", "burner": "burner", "to": 1.0})");
 		run(*l, 240.0); // (Stage 514: the Bunsen's own heat takes it past 700 C in four minutes; before, in half of one)
+		{
+			const lab::ItemView c = item(*l, "crucible");
+			MESSAGE((lift ? "lifted" : "shut") << ": at 240 s its contents " << c.celsius << " C, its floor " << c.wall_c.front() << " C, its oxide " << mol_in(c, "magnesium_oxide") << " mol");
+		}
 		if (lift) {
 			const double before = mol_in(item(*l, "crucible"), "magnesium");
 			must(*l, R"({"do": "detach", "item": "lid"})");
