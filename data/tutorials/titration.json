@@ -336,13 +336,13 @@
 	],
 	"results": [
 		{
-			"label": "the burette's reading (the truth)",
+			"label": "the burette's reading (what you recorded; now: the truth)",
 			"quantity": {
 				"item": "burette",
 				"what": "scale_ml"
 			},
 			"show": [
-				"start",
+				"recorded",
 				"now"
 			]
 		},
