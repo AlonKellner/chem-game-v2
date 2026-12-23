@@ -19,3 +19,5 @@ git listed it with the files to fetch, and one unknown name fails the whole fetc
 first try in all three and met its real conflict at the second; 773's merged cleanly at once, though it had died in its gate;
 800's met its real conflict at once. A merge that dies and then merges cleanly was not met there. This Mac's git (2.54) does
 not die on any of them.
+
+Its own gate passed (run 51284559871).
