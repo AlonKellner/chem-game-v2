@@ -8,6 +8,7 @@
 #include "lab/flame_field.hpp"
 #include "lab/glassware.hpp"
 #include "lab/shell.hpp"
+#include "lab/shock.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -165,7 +166,7 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		}
 		return 0.0;
 	}();
-	const auto strike = [&](int i, double pa_s, double contact_s, bool at_brim) {
+	const auto strike = [&](int i, double pa_s, double contact_s, double at) {
 		if (i < 0 || view.items[static_cast<size_t>(i)].kind != "vessel" || view.items[static_cast<size_t>(i)].glassware.empty()) {
 			return;
 		}
@@ -180,7 +181,8 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		const double lean = chem::portable::sin(d.tilt_rad);
 		for (size_t m = 0; m < k.weight.size() && m < w.hz.size(); ++m) {
 			const double by_mass = w.mass[m] > 0.0 && reference_mass > 0.0 ? reference_mass / w.mass[m] : 1.0;
-			k.weight[m] = (at_brim ? w.brim[m] : w.base[m] * (w.n[m] == 0 ? 1.0 : lean)) * by_mass;
+			// (Stage 894) struck on its wall `at` of the way from its foot to its brim: between their swings
+			k.weight[m] = (at < 0.0 ? w.base[m] * (w.n[m] == 0 ? 1.0 : lean) : w.base[m] * (1.0 - at) + w.brim[m] * at) * by_mass;
 		}
 		out.strikes.push_back(k);
 		sounds[static_cast<size_t>(i)] = 1;
@@ -219,8 +221,8 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 			on_metal = on_metal || (u.under >= 0 && static_cast<size_t>(u.under) < count && view.items[static_cast<size_t>(u.under)].id == v.id);
 		}
 		const double contact = in >= 0 ? d.contact_glass_s : on_metal ? d.contact_metal_s : d.contact_wood_s;
-		strike(i, blow(i), contact, false);
-		strike(in, blow(i), contact, false); // (set into another: both ring, each its own modes, by the blow of the one set in)
+		strike(i, blow(i), contact, -1.0);
+		strike(in, blow(i), contact, -1.0); // (set into another: both ring, each its own modes, by the blow of the one set in)
 	}
 	sound_landings = std::move(landing_now);
 	for (size_t i = 0; i < count; ++i) {
@@ -230,7 +232,7 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		}
 		const auto was = sound_shut.find(v.id);
 		if (was != sound_shut.end() && !was->second && v.shut) {
-			strike(static_cast<int>(i), d.strike_pa_s, d.contact_soft_s, true);
+			strike(static_cast<int>(i), d.strike_pa_s, d.contact_soft_s, 1.0);
 		}
 		sound_shut[v.id] = v.shut;
 	}
@@ -238,12 +240,49 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		for (size_t e = std::min(sound_events, view.events.size()); e < view.events.size(); ++e) {
 			for (size_t i = 0; i < count; ++i) {
 				if (view.events[e].rfind("the " + view.items[i].id + " burst", 0) == 0) {
-					strike(static_cast<int>(i), d.burst_pa_s, d.contact_glass_s, true);
+					strike(static_cast<int>(i), d.burst_pa_s, d.contact_glass_s, 1.0);
+				}
+				if (view.events[e].rfind("the " + view.items[i].id + " cracked", 0) == 0) {
+					sound_cracks[view.items[i].id] = { -1.0, 0 }; // (Stage 894) heard below, where it cracked
 				}
 			}
 		}
 	}
 	sound_events = view.events.size();
+	// (Stage 894) glass cracking: as it cracks, a click and its wall's modes struck where it cracked, by a burst's blow as
+	// the root of its crack's share of its wall's round there (a crack's energy as its length); as its crack grows, its
+	// ticks
+	for (size_t i = 0; i < count; ++i) {
+		const ItemView &v = view.items[i];
+		if (v.kind != "vessel" || !v.cracked || v.glassware.empty()) {
+			continue;
+		}
+		const glass::Vessel *g = glass::find(v.glassware, v.nominal_ml);
+		if (g == nullptr || !(g->height > 0.0)) {
+			continue;
+		}
+		const double at = std::clamp(v.crack_cm / g->height, 0.0, 1.0);
+		const double round_m = 2.0 * PI * std::max(g->radius_outside(std::clamp(v.crack_cm, 0.0, g->height)), 0.1) * 1e-2;
+		const double pa_s = d.burst_pa_s * std::sqrt(std::min(shock::crack().length / round_m, 1.0));
+		const auto heard = sound_cracks.find(v.id);
+		if (heard == sound_cracks.end()) {
+			continue;
+		}
+		auto &[cracked_at, ticked] = heard->second;
+		if (cracked_at < 0.0) { // (its crack's event this frame)
+			strike(static_cast<int>(i), pa_s, d.contact_glass_s, at);
+			out.pops.push_back(sound::Pop{ v.id, d.crack_click_pa, d.crack_click_s });
+			cracked_at = clock;
+		}
+		// its ticks spread over its growth on the screen's clock (as its picture's crack grows, however fast the lab runs),
+		// the first a tick's spacing after its crack
+		const double grown = shock::crack().grows_s > 0.0 ? (clock - cracked_at) / shock::crack().grows_s : 1.0;
+		const int ticks = std::min(static_cast<int>(std::floor(std::clamp(grown, 0.0, 1.0) * d.crack_ticks + 1e-9)), d.crack_ticks);
+		for (; ticked < ticks; ++ticked) {
+			strike(static_cast<int>(i), pa_s * d.crack_tick, d.contact_glass_s, at);
+			out.pops.push_back(sound::Pop{ v.id, d.crack_click_pa * d.crack_tick, d.crack_click_s });
+		}
+	}
 	for (size_t i = 0; i < count; ++i) {
 		if (sounds[i] != 0) {
 			out.sources.push_back(std::move(each[i]));
