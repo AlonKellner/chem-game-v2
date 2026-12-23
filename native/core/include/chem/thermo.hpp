@@ -1,5 +1,6 @@
 #pragma once
 
+#include <memory>
 #include "chem/species.hpp"
 #include "chem/world.hpp"
 
@@ -320,6 +321,36 @@ int64_t feasible_extent(const CellState &cell, std::span<const Term> terms, bool
 // A reaction's affinity along its own extent, in one cell at fixed enthalpy:
 // what the affinity would be after `extent` quanta of it (negative: backwards).
 // The step and the invariants both ask this, with the same arithmetic.
+// (Stage 1053, T-CORE) What AffinityProbe::at works out of a cell's solution at no extent (its excess at 25 C, then at
+// the cell's temperature), kept for the next probe of the same cell to read again where all it reads is the same to the
+// bit: the same particles listed and their amounts, the same liquids, the same temperature, the same table. The rated
+// reactions of one cell read one solution: five iron(II) oxidations worked it out ten times a step (Chem's profile of
+// Stage 890). Owned by whoever asks (Simulation, a cell each); cleared where the table changes.
+class ExcessRest {
+public:
+	ExcessRest();
+	// a copy keeps nothing (its owner's copy works its own out again)
+	ExcessRest(const ExcessRest &) : ExcessRest() {}
+	ExcessRest &operator=(const ExcessRest &other) {
+		if (this != &other) {
+			clear();
+		}
+		return *this;
+	}
+	ExcessRest(ExcessRest &&) noexcept;
+	ExcessRest &operator=(ExcessRest &&) noexcept;
+	~ExcessRest();
+	void clear();
+	// how many probes read a kept one, and how many worked one out (for a profile)
+	uint64_t hits = 0, misses = 0;
+
+private:
+	friend class AffinityProbe;
+	struct Entry;
+	std::vector<std::unique_ptr<Entry>> entries_;
+	size_t next_ = 0;
+};
+
 class AffinityProbe {
 public:
 	// At fixed energy: an open cell's enthalpy; a sealed cell's E, at its
@@ -328,7 +359,8 @@ public:
 	// the same, given the cell's thermal state (as thermal_state() gives it)
 	AffinityProbe(const SpeciesTable &table, const CellState &cell, std::span<const Term> terms, const Thermal &thermal, const CellMeta *meta = nullptr);
 	// (Stage 75) the same, the cell's mixtures given (cell_mixtures: kept by its matter revision)
-	AffinityProbe(const SpeciesTable &table, const CellState &cell, std::span<const Term> terms, const Thermal &thermal, const CellMeta *meta, const CellMixtures &mixtures);
+	AffinityProbe(const SpeciesTable &table, const CellState &cell, std::span<const Term> terms, const Thermal &thermal, const CellMeta *meta, const CellMixtures &mixtures,
+			ExcessRest *rest = nullptr);
 	// false when the cell has no temperature or a species named has no thermodynamic data
 	bool defined() const { return defined_; }
 	// the cell's temperature before any of the reaction, K
@@ -368,6 +400,7 @@ private:
 	size_t pair_count_ = 0;
 	bool all_pairs_ = false;
 	const SpeciesTable *table_ = nullptr; // its solution model
+	ExcessRest *rest_ = nullptr; // (Stage 1053) its cell's solution at no extent, kept
 	// sealed (Stage 28; Stage 67, its solids and liquids growing with temperature): its energy (J), its sum of n_i Hf_i
 	// (J) and of n_i Cp_i (J/K), its gas (mol), its volume, and its solids' and its liquids' (at 25 C) volumes (m^3);
 	// what a quantum of extent adds to the last two
