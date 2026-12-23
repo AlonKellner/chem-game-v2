@@ -273,9 +273,9 @@
 			"minutes": 1
 		},
 		"metal_unknown": {
-			"screen_s": 414.3,
+			"screen_s": 108.2,
 			"reading_s": 240.0,
-			"minutes": 11
+			"minutes": 6
 		},
 		"mixtures": {
 			"screen_s": 119.8,
