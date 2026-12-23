@@ -495,7 +495,7 @@ sees starts with a question to the inbox carrying pictures or mock-ups; each des
 | T-HEAD-2 | **The `chemsim` binary**: `version`, `help`, `species`, `reactions`, `check`, `run` on JSON sessions (`--out`, `--format`, `--digest`, `--json`); exit codes (710 §2); tests that run the binary. Dev, Stage 711 (`docs/TDD_711_CHEMSIM_BINARY.md`). **Done.** | M | T-HEAD-1 | R-HEAD-1 |
 | T-HEAD-3 | **The text commands** (710 §5) for scripts and `do`; `step`, `read`, `show`, `export`, `diff`; `run --from SAVE`, `--until`. Dev, Stage 717 (`docs/TDD_717_CHEMSIM_WORDS.md`; words: q202 A). **Done.** | M | T-HEAD-2 | R-HEAD-1 |
 | T-HEAD-4 | **`chemsim shell`**: history, completion, undo by save. Dev, Stage 718 (`docs/TDD_718_CHEMSIM_SHELL.md`; line editing q207 A). **Done.** | M | T-HEAD-3 | R-HEAD-1 |
-| T-HEAD-5 | **Lab folders** (`init`, `runs`, `new`, templates), `config` and its order of settings, `completion`, `data check`. Dev. | M | T-HEAD-3 | R-HEAD-1 |
+| T-HEAD-5 | **Lab folders** (`init`, `runs`, `new`, templates), `config` and its order of settings, `completion`, `data check`. Dev, Stage 734 (`docs/TDD_734_CHEMSIM_FOLDERS.md`). **Done.** | M | T-HEAD-3 | R-HEAD-1 |
 | T-HEAD-6 | **The manual** (`help` and a man page from one source), the CI build on macOS arm64 and Linux x64, a tarball each (publishing asked of the user first); Windows later. Dev. | M | T-HEAD-5 | R-HEAD-1 |
 
 ## 3. Dependencies that set the order

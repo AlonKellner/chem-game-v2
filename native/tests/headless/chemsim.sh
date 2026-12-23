@@ -9,6 +9,8 @@ out=${TMPDIR:-/tmp}/chemsim_test.$$
 mkdir -p "$out"
 trap 'rm -rf "$out"' EXIT
 cd "$root" || exit 1
+# (Stage 734) the settings: none of the person's own read or written
+XDG_CONFIG_HOME=$out/xdg; export XDG_CONFIG_HOME; unset CHEMSIM_DATA CHEMSIM_NOTEBOOK
 failed=0
 no() { echo "FAIL ($case): $*" >&2; failed=1; }
 # exits CODE COMMAND...: the command's exit code is CODE
@@ -75,6 +77,76 @@ examples)
 		[ -n "$ex" ] || { no "$v: no example"; continue; }
 		eval "exits 0 \"\$bin\" $ex" < /dev/null
 	done ;;
+folder)
+	# (Stage 734, T-HEAD-5) a lab folder: made from each template, a run in it kept in runs/, listed; new files
+	for t in empty demo pressure titration; do
+		exits 0 "$bin" -q init "$out/$t" --template "$t"
+		for d in benches scripts saves runs; do [ -d "$out/$t/$d" ] || no "init $t: no $d/"; done
+		[ -f "$out/$t/chemsim.json" ] || no "init $t: no chemsim.json"
+	done
+	exits 2 "$bin" init "$out/demo"; exits 2 "$bin" init "$out/x" --template no_such
+	for t in demo pressure titration; do
+		script=$(ls "$out/$t/scripts")
+		exits 0 "$bin" -C "$out/$t" -q run "scripts/$script" --digest
+		run=$(ls "$out/$t/runs"); [ "$(echo "$run" | wc -l)" = 1 ] || no "run in $t: runs/ holds $run"
+		for f in run.json log.txt notebook.json notebook.csv notebook-wide.csv final.save.json; do
+			[ -f "$out/$t/runs/$run/$f" ] || no "run in $t: no $f"
+		done
+		grep -q '"inputs"' "$out/$t/runs/$run/run.json" || no "run in $t: run.json names no inputs"
+		grep -q '"exit": 0' "$out/$t/runs/$run/run.json" || no "run in $t: run.json's exit"
+		exits 0 "$bin" -C "$out/$t/scripts" runs; grep -q "$run" "$out/stdout" || no "runs in $t (from scripts/): $run not listed"
+		exits 0 "$bin" -C "$out/$t" runs --json; grep -q '"format": "chemsim-runs/1"' "$out/stdout" || no "runs --json"
+	done
+	# the demo's script in the folder is the data's own: the same digest as the repository's
+	exits 0 "$bin" -q run data/sessions/demo.json --digest; demo=$(cat "$out/stdout")
+	exits 0 "$bin" -C "$out/demo" -q run scripts/demo.json --digest; [ "$(cat "$out/stdout")" = "$demo" ] || no "the demo template: another lab"
+	exits 2 "$bin" runs  # (the repository is no lab folder)
+	# outside a lab folder nothing is written that was not asked for
+	exits 0 "$bin" -q run "$here/short.json" --digest; [ ! -d runs ] || no "a run outside a lab folder wrote runs/"
+	exits 0 "$bin" -C "$out/titration" new script scripts/mine.chem --bench benches/titration.json
+	grep -q '^bench ../benches/titration.json$' "$out/titration/scripts/mine.chem" || no "new script: its bench"
+	exits 0 "$bin" -C "$out/titration" -q run scripts/mine.chem --digest
+	exits 2 "$bin" -C "$out/titration" new script scripts/mine.chem  # (there already)
+	exits 0 "$bin" new bench "$out/b.json" --template pressure; cmp -s "$out/b.json" data/benches/pressure.json || no "new bench: not the template's"
+	exits 0 "$bin" check "$out/b.json"
+	exits 2 "$bin" new bench "$out/c.json" --template empty; exits 2 "$bin" new nothing "$out/d" ;;
+config)
+	# (Stage 734) the order of settings: a flag, CHEMSIM_<SETTING>, the lab folder's chemsim.json, the user's, the default
+	exits 0 "$bin" -q init "$out/lab" --template pressure; cd "$out/lab" || exit 1
+	exits 0 "$bin" config list; grep -q '^notebook  *-  *(the built-in default)' "$out/stdout" || no "config list: the default"
+	exits 1 "$bin" config get notebook
+	exits 0 "$bin" -q config set notebook json --user; grep -q '"notebook": "json"' "$XDG_CONFIG_HOME/chemsim/config.json" || no "set --user"
+	exits 0 "$bin" config get notebook; [ "$(cat "$out/stdout")" = json ] || no "the user's setting"
+	exits 0 "$bin" -q run scripts/pressure.json; grep -q '"format": "chem-notebook/1"' "$out/stdout" || no "run: the user's notebook format"
+	exits 0 "$bin" -q config set notebook wide; grep -q '"notebook": "wide"' chemsim.json || no "set: the lab folder's"
+	exits 0 "$bin" config list --json; grep -q '"from": ".*chemsim.json"' "$out/stdout" || no "config list --json: from the lab folder"
+	exits 0 "$bin" config get notebook; [ "$(cat "$out/stdout")" = wide ] || no "the lab folder's before the user's"
+	exits 0 env CHEMSIM_NOTEBOOK=csv "$bin" config get notebook; [ "$(cat "$out/stdout")" = csv ] || no "the environment before the folder's"
+	exits 0 "$bin" -q run scripts/pressure.json --format json; grep -q '"format": "chem-notebook/1"' "$out/stdout" || no "a flag before every setting"
+	exits 0 "$bin" -q config unset notebook; exits 0 "$bin" config get notebook; [ "$(cat "$out/stdout")" = json ] || no "unset: the user's again"
+	printf '// mine\n{"notebook": "csv"}\n' > "$out/mine.json"
+	exits 0 "$bin" --config "$out/mine.json" config get notebook; [ "$(cat "$out/stdout")" = csv ] || no "--config FILE, comments and all"
+	exits 0 "$bin" config path; grep -q '/lab/chemsim.json$' "$out/stdout" || no "config path"
+	exits 0 "$bin" config path --user; grep -q '/xdg/chemsim/config.json$' "$out/stdout" || no "config path --user"
+	exits 0 "$bin" -q config set data "$root/data"; exits 0 "$bin" -q run scripts/pressure.json --digest
+	# a save holds its lab on the build's data: the data setting is not given to a run --from
+	exits 0 "$bin" -q run scripts/pressure.json --save "$out/p.save.json" --digest
+	exits 0 "$bin" -q run "$here/wait30.json" --from "$out/p.save.json" --digest
+	exits 2 "$bin" config get no_such_setting; exits 2 "$bin" config set notebook; exits 2 "$bin" config frobnicate
+	exits 0 "$bin" data check "$root/data"; grep -q 'species' "$out/stdout" || no "data check"
+	exits 0 "$bin" data check "$root/data" --json; grep -q '"format": "chemsim-data/1"' "$out/stdout" || no "data check --json"
+	exits 2 "$bin" data check "$out/no_such"; exits 2 "$bin" data ;;
+completion)
+	# (Stage 734) each shell's script: it parses, and bash's completes a verb and its options
+	exits 0 "$bin" completion bash; bash -n "$out/stdout" || no "completion bash does not parse"
+	cp "$out/stdout" "$out/c.bash"
+	got=$(bash -c '. "$1"; COMP_WORDS=(chemsim ru); COMP_CWORD=1; _chemsim; echo "${COMPREPLY[*]}"' x "$out/c.bash")
+	[ "$got" = "run runs" ] || no "bash: ru completes to \"$got\""
+	got=$(bash -c '. "$1"; COMP_WORDS=(chemsim run --fr); COMP_CWORD=2; _chemsim; echo "${COMPREPLY[*]}"' x "$out/c.bash")
+	[ "$got" = "--from" ] || no "bash: run --fr completes to \"$got\""
+	exits 0 "$bin" completion zsh; ! command -v zsh > /dev/null || zsh -n "$out/stdout" || no "completion zsh does not parse"
+	exits 0 "$bin" completion fish; grep -q "^complete -c chemsim -n '__fish_seen_subcommand_from run' -l bench -r$" "$out/stdout" || no "completion fish"
+	exits 2 "$bin" completion; exits 2 "$bin" completion tcsh ;;
 resume)
 	# (Stage 717) a lab saved and gone on with is the lab that never stopped: run --from and step against one run
 	exits 0 "$bin" -q run "$here/short.json" --save "$out/whole.json" --digest; whole=$(cat "$out/stdout")
