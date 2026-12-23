@@ -40,7 +40,17 @@ dispatched, which no row-by-row model was.
 
 ## 5. Cost
 
-COST
+The host's model alone changes (the GPU's pass does not), so its cost is the reference's: work.4's frames timed on the
+runners (Linux, the reference), best of five runs of 16 changed frames, and a frame at rest, on Stage 779 and on 907
+(scratch builds, the same runner type):
+
+| | Stage 779 | Stage 907 |
+|---|---|---|
+| a changed frame (best of 5 x 16) | 5.64 ms | 5.46 ms |
+| a frame at rest | 4.92 ms | 5.11 ms |
+
+Within the runners' noise both ways: the sort of a row's counted pixels is a few thousand keys a frame. The game's
+frame on the GPU is untouched.
 
 ## 6. Known wrong
 

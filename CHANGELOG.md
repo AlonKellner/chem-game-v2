@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 907; a counted turn by the GPU's groups in their order)
+
+- `docs/TDD_907_COUNTED_BY_GROUPS.md`, GAME_SPEC §12.3. The host's model of the pass (`OpticsFrames`, the reference)
+  counts a pixel's turn as the GPU does (inbox q556 A): by its group of 2 x 32 in the groups' raster order, then its
+  thread in the group, not "the k-th of its row times every row" (Stage 534). work.4 and work.6, made known wrong by
+  Stage 779, are held again; kept.3 stays known wrong (the carried flight's beams, a stage of its own). No record moves
+  (the lab and the GPU's pass unchanged); the reference's frame the same within the runners' noise.
+
 ## Unreleased (2026-12-22, Stage 779; the screen as the approved mockup)
 
 - `docs/TDD_779_THE_MOCKUP.md`, GAME_SPEC §13.1 "The look: the approved mockup"; the roadmap's T-UI-1b. The user looked at

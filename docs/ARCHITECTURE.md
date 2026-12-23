@@ -908,6 +908,10 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 793, `docs/TDD_793_PRESSED_IN_PLACE.md`, GAME_SPEC §13) `ui_compose.cpp`: `drag_stands` takes a pressed item standing "in" a vessel too (kept in its place in the order until the hand has it).
 - (Stage 695, `docs/TDD_695_WALKED_LEFT_TO_ITSELF.md`) `verify.hpp`: `Pupil::watching_tutorial(title, seconds)`, a bench with no tutorial left to itself as a person watches it (one step: the clock sped to 60x, then SECONDS of the lab's waited).
 - (Stage 779, `docs/TDD_779_THE_MOCKUP.md`, GAME_SPEC §13.1 "The look: the approved mockup") `ui.hpp`: a `DrawCommand` Rect's `width` from 2 up its corners' radius, its `count` its soft shadow; a Text's `width` its style (bold, turned upright). `ui_impl.hpp`: `card`, `bold`; `Drawer::Menu` (the clock's pill its booknote, `MENU_CARD` in a sixth space); `CABINET` a floating card of `CAB_COLS` columns; `contents_rgb` (a reagent's colour as the optics give it); `paint_focus_card`, `paint_knob`. `ui_compose.cpp`: the bench's plate down to the room's foot.
+- (Stage 907, `docs/TDD_907_COUNTED_BY_GROUPS.md`, GAME_SPEC §12.3) `optics_pixel_host.inc`: a counted turn (a colouring's, a
+  moved record's, a carried one's) is placed as the GPU's atomic counters place it: the pass counts first, sorts each kind
+  by its group of COUNT_GROUP_X x COUNT_GROUP_Y (the GPU's GROUP_X x GROUP_Y, `optics_compute.hpp`) in raster order and
+  its thread in the group, then decides
 - (Stage 822, `docs/TDD_822_FAILURE_NAMED.md`) `lab.hpp`: `Lab::failure`; `lab_impl.hpp`: `failure`, `step_began`, `stop`,
   `keep_failure`; `catalogue_names.inc` (GAME_SPEC §18's ids and names, made as the lab builds by `tools/catalogue_names.py`); `journal.hpp`:
   `Replay::run_to`; `ui_impl.hpp`: `resume_json` (`failure` with `journal` and `before`). Test: `test_failure_named.cpp`.
