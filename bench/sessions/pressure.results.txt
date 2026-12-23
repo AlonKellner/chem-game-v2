@@ -1,4 +1,4 @@
-measured after 1400 s of simulated time (3099 steps)
+measured after 1400 s of simulated time (3100 steps)
   warnings and dangers:
      988.3 s  warning flask is at 132 kPa: its stopper pops past 138 kPa
      990.6 s  warning stopper popped out of flask at 140 kPa

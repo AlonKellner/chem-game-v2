@@ -34,7 +34,7 @@ Every vessel with water under air now holds some 8 to 9 mg/L of it, so the state
   19,925 and 19,924. It was 7.4 % for a while: a rule of this stage's, which finishes a trace dissolved in a trace of liquid to its quantum by the
   slow settling, compared the rounding with the least liquid there, so a trace of ethanol in much water set it off (365,000 of 1.2 million asked).
   It now compares with all the liquid that dissolves; no experiment's reading moved beyond its resolution by that.
-- The experiments (records made on GitHub's runners, against Stage 827's with the same main): 101, 113,420 readings shared, 91 experiments
+- The experiments (records made on GitHub's runners, against Stage 992's, the wall's sliver mended in both): 101, 113,418 readings shared, 91 experiments
   with none beyond its instrument's resolution. The other ten, each by its furthest reading (`siphon` and `triiodide` stood here too, by 14
   and 3.7 times: the step's limit at fault, above; mended, both read as before). `henry` was traced: the oxygen its CO2
   syringe's water brings (0.21 mg) leaves for the gas, 0.26 % more of it, which is its 145.8 to 146.2 kPa; its 790 kPa is the first
@@ -57,6 +57,14 @@ Every vessel with water under air now holds some 8 to 9 mg/L of it, so the state
   its step 2, "It hardly moved", asked for 49.9: it waited once where it passed at once, 384 steps against the record's 317 (the same play 318). The user
   (2026-12-23, inbox request 657): it asks for 49.85, its words, "back at 50 mL", as they were; no pace record moves. The number was changed after the count
   was seen.
+- `charles`: its worst sample takes 82 steps (the limit was 81.4, the record 74), and 45 at 100x (44, 40): on Stage 992 without the
+  oxygen 78 and 37. Its totals stay inside their old records' limits. The user (2026-12-23, inbox q694) accepts the two: `data/pace.json`,
+  `steps_why`. The same sample's instructions at 100x, 1.32 of their record on main with Stage 989 (the limit 1.25), were
+  found after and not in that question: accepted by the inbox on the user's behalf (request 728), `work_why`. Both, and the boiling
+  bottle's steps below, are a debt with a row of its own: T-CORE-19.
+- The pressure session, made again on Stage 992: two readings beyond, both of the bottle that has just burst (1,288.5 s, 402 kPa,
+  in both runs), read as its gas still leaves: 104.46 to 104.22 C (2.4 times its resolution), nitrogen 0.2104 to 0.1993 g (1.1).
+  The last wait takes 3,100 steps where it took 3,099 (main without the oxygen: 1,472, to the same burst at 1,288.7 s, 403 kPa).
 - Steps, every experiment: 1,928,848 to 1,928,922 in all, over 1 % in two (`freezing_point` 2,484 to 2,513, `syringes` 393 to 398).
 - **`charles` is a little over its pace record** (found 2026-12-23, every `verify_golden` entry run on the runners: the commit gate had left it out): 539
   steps, 82 in its dearest minute, the record 523 and 74 (531 and 78 without oxygen); at 100x 159 and 45, the record 180 and 40. The last 5 quanta of
