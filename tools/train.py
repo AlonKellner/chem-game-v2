@@ -3723,6 +3723,13 @@ def failed_jobs(run, lookup=None):
 OUT_ENDS = os.environ.get("LAND_OUT_ENDS", "1")
 
 
+def remade_from(entries, which, items=None):
+    """(Stage 1090) A failed train's branches made again (halved, its culprit left out): those still queued at the tip
+    that rode (still_queued); one taken out or queued again at another tip meanwhile waits for its own round.
+    LAND_OUT_ENDS=0: all of them, as before."""
+    return entries if OUT_ENDS == "0" else still_queued(entries, which, items)
+
+
 def early_fatal_watch(tip, main_tip, scratch, done, state_of=None, failed_of=None, failures_of=None, known_of=None,
                       look_s=None, names=(), out_of=None):
     """(Stage 1089) While DONE is not set: TIP's early run looked at every LOOK_S; once a job has failed, its entries
@@ -3821,8 +3828,10 @@ def prepare(entries, base, scratch, on=None, ref=None, push=None, rebase=False, 
     names = [e["branch"] for e, _ in carried]
     log(f"the train {tip[:9]} on " + (f"main's {base[:9]}" if on is None else f"the train {on[:9]} (stacked)")
         + f": {', '.join(names)}")
-    for e, _ in carried:
-        outcome(e["branch"], "on its way", train_with=names)
+    out = set(carried_out(names)) if OUT_ENDS != "0" else set()  # (Stage 1090) taken out while it was made: kept so
+    for e, _ in carried:                                             # (4733d31cc wrote over 951's and 1061's at 23:48)
+        if e["branch"] not in out:
+            outcome(e["branch"], "on its way", train_with=names)
     return tip, carried
 
 
@@ -4605,8 +4614,12 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
                            f"branch's merge (the train's merges bisected: {logf}); fixed on the branch, make land again")
         log(f"{e['branch']}: its merge brings the failures: out of the queue; {', '.join(others)} made a train again")
         failed_run_ends(tip, url, local)  # (Stage 1067)
-        return conduct_once([x for x, _ in carried if x is not e], lane_of_ref(ref)[0])
-    first = [e for e, _ in carried][:halves(len(carried))]
+        others_now = remade_from([x for x, _ in carried if x is not e], lane_of_ref(ref)[0])  # (Stage 1090)
+        return conduct_once(others_now, lane_of_ref(ref)[0]) if others_now else []
+    rest = remade_from([e for e, _ in carried], lane_of_ref(ref)[0])  # (Stage 1090)
+    if not rest:
+        return []
+    first = rest[:halves(len(rest))]
     log(f"failed: halved, {', '.join(e['branch'] for e in first)} alone next")
     failed_run_ends(tip, url, local)  # (Stage 1067)
     return conduct_once(first, lane_of_ref(ref)[0])
@@ -7402,6 +7415,27 @@ def self_test_1090():
     finally:
         globals()["carried_out"] = saved
     assert seen == [True] and got[1] == "stopped", (seen, got)
+    # a failed train made again (halved, its culprit out): only the branches still queued at the tip that rode
+    items = [{"branch": "stage-1", "tip": "a"}, {"branch": "stage-3", "tip": "new"}]
+    with contextlib.redirect_stdout(io.StringIO()):
+        got = remade_from([{"branch": "stage-1", "tip": "a"}, {"branch": "stage-2", "tip": "b"}, {"branch": "stage-3", "tip": "c"}],
+                          "game", items)
+    assert [e["branch"] for e in got] == ["stage-1"], got
+    # prepare: a branch taken out while the train was made keeps its "stopped" (settle then makes it again without it)
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        saved_dir, saved_make, saved_out = L.cache_dir, make_train, carried_out
+        L.cache_dir = lambda: d
+        globals()["make_train"] = lambda entries, base, scratch, **k: ("T" * 40, [(e, "c") for e in entries], [])
+        globals()["carried_out"] = lambda names: ["stage-2"]
+        try:
+            L.save_state("stage-2", {"train": "stopped", "train_hint": OUT_HINT + "Flow: x"})
+            with contextlib.redirect_stdout(io.StringIO()):
+                prepare([{"branch": "stage-1", "tip": "a" * 40}, {"branch": "stage-2", "tip": "b" * 40}], "M" * 40, d)
+            assert L.load_state("stage-2")["train"] == "stopped" and L.load_state("stage-1")["train"] == "on its way"
+        finally:
+            L.cache_dir = saved_dir
+            globals()["make_train"], globals()["carried_out"] = saved_make, saved_out
 
 
 def self_test_1089():

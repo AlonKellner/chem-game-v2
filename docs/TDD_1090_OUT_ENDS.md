@@ -9,4 +9,6 @@ Stage 1035 ends a train whose every branch was taken out of the queue while it r
 | Phase | What | Test |
 |---|---|---|
 | 1 | train early_fatal_watch: at each look while the train's records are made, a branch of it taken out stops them (land.STOPS, Stage 1089). | train self_test_1090 |
+| 3 | train prepare: a branch taken out while its train was made keeps its "stopped". Before, the end of prepare wrote "on its way" over it: at 23:48, over 951's and 1061's. That hid them from settle's take-out (Stage 1035), and 4733d31cc, cancelled at 23:50, was "failed: halved" instead. | train self_test_1090 |
+| 4 | train remade_from: a failed train made again (halved, or its culprit left out) takes only the branches still queued at the tip that rode. One taken out or queued again at another tip meanwhile waits for its own round (Watch, 23:55: the halved train merged 951 again, which had left the queue, without its mended tip 2fa4d66a9). | train self_test_1090 |
 | 2 | train gates: CI's wait (and its push, Stage 1076) stops where any branch was taken out, not only all. settle makes the rest a train again without it (Stage 1035) and cancels the run. LAND_OUT_ENDS=0: only where every branch is out, as before. | train self_test_1090 |

@@ -4,7 +4,8 @@
 
 - `docs/TDD_1090_OUT_ENDS.md`. Tooling only: no behaviour of the lab and no record moves.
 - A branch taken out of the queue while its train is made or gated stops that train's records and its CI wait at once:
-  the rest are made a train again without it (4733d31cc was pushed to CI with two branches already out).
+  the rest are made a train again without it (4733d31cc was pushed to CI with two branches already out). A train
+  halved or made again without its culprit takes only the branches still queued at the tip that rode.
 
 ## Unreleased (2026-12-23, Stage 1089; a train whose early run fails an entry no record explains stops its records and is judged at once)
 
