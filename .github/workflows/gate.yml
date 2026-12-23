@@ -256,6 +256,13 @@ jobs:
           # (Stage 398) the cover chosen at the plan alone: the shards run the plan's entries
           export GATE_ASAN_COVER=${{ inputs.cover && inputs.impact && '1' || '0' }}
           export GATE_CORE_COVER="$GATE_ASAN_COVER"  # (Stage 870) the release tree's: stage.yml's gate
+          # (Stage 899) main's commit this tree is held to: the one a branch was merged with, a train's the newest main
+          # (one moved since only adds what differs: the plan as before). main's own gates have none
+          base="${{ inputs.merge-main }}"
+          if [ -z "$base" ] && [ "${{ startsWith(github.ref, 'refs/heads/land/') }}" = true ]; then
+            git fetch -q --no-tags --depth=1 origin main && base=$(git rev-parse FETCH_HEAD) || base=""
+          fi
+          export GATE_BASE="$base"
           make -s "$RUN" GATE_ARGS="$LIMITS --regex @.ci/share.txt --plan-out .ci/plan.json --shards ${{ inputs.linux-shards }} --cores 3"
           python3 -I tools/ci.py shards .ci/plan.json "${{ inputs.tree }}" "${{ github.ref }}" >> "$GITHUB_OUTPUT"
       - name: kit
