@@ -2400,6 +2400,7 @@ def ci_gate(tip, entries, stop=None, ref=None):
         # (Stage 499) its build failed while its shards run: its verdict is known, they are not waited for
         if state == "running" and run_of(url) and LAND_BUILD_ENDS != "0" and time.time() - looked >= BUILD_LOOK_S:
             looked = time.time()
+            early_ended(tip, url)  # (Stage 1012)
             job = build_failed(run_of(url))
             if job:
                 log(f"the train {tip[:9]}: {job} failed: its run ended, no shard waited for")
@@ -2862,7 +2863,30 @@ def culprit_of(scratch, tip, main_tip, carried, entries, run=None):
         if time.time() - t0 > 2 * CULPRIT_MOST_S:
             log(f"the train {tip[:9]}: the search passed {2 * CULPRIT_MOST_S:.0f} s: halved")
             return None
+    if lo == 0 and LAND_MAIN_PROBE == "1":  # (Stage 1021) the first merge blamed: main alone asked first
+        got, _, mlog = run(scratch, main_tip, entries)
+        if got == "fail":
+            log(f"the train {tip[:9]}: main {main_tip[:9]} alone fails {', '.join(entries[:6])} here ({mlog}): main's own "
+                f"failure, not {carried[0][0]['branch']}'s: none left out for it, halved")
+            main_fails_told(main_tip, entries, mlog)
+            return None
     return carried[lo][0], logs.get(lo, logf)
+
+
+# (Stage 1021; the scoping of 2026-12-23: 921 was left out of train 2f35bff05 for kc and vapour's instruction counts on
+# the Mac, which its change (pace.json rows alone) did not reach; the search ends at the first merge without asking main
+# alone) Where the search blames the first merge, main is run alone on the same entries first: one that fails there too
+# is main's own failure, told (main_fails.jsonl, the log), and no branch is left out for it. LAND_MAIN_PROBE=0: as before.
+LAND_MAIN_PROBE = os.environ.get("LAND_MAIN_PROBE", "1")
+
+
+def main_fails_told(main_tip, entries, logf, path=None):
+    """(Stage 1021) Main's own failure found by a train's search, kept for Watch and the inbox: main_fails.jsonl."""
+    try:
+        with open(path or os.path.join(L.cache_dir(), "main_fails.jsonl"), "a") as f:
+            f.write(json.dumps({"at": int(time.time()), "main": main_tip, "entries": list(entries)[:40], "log": logf}) + "\n")
+    except OSError as e:
+        log(f"main's failure not kept ({e})")
 
 
 # (Stage 841, docs/TDD_841_FAILURES_OWED.md; Gate, 2026-12-22 23:30) the entries a train failed on (new to main), kept
@@ -3261,6 +3285,33 @@ EARLY_KEEP_POLL_S = 60.0
 LAND_MOVED_AT_ONCE = os.environ.get("LAND_MOVED_AT_ONCE", "1")
 
 
+# (Stage 1012; Gate's review of 1010) {moved tip: its early run's tip}: once the moved tip's run has planned (its shards
+# are there), nothing the early run finishes is used, and its shards' runners are freed for the moved run's
+MOVED_FROM = {}
+LAND_EARLY_ENDS = os.environ.get("LAND_EARLY_ENDS", "1")
+
+
+def planned(run, lookup=None):
+    """(Stage 1012) Whether RUN's plan is done: a shard job of it is there; None where GitHub does not answer."""
+    try:
+        r = os.environ.get("GITHUB_REPOSITORY") or (ci.repo() if not lookup else "o/r")
+        got = (lookup or (lambda p: json.loads(ci.gh("api", p))))(f"repos/{r}/actions/runs/{run}/jobs?filter=latest&per_page=100")
+    except (ci.Offline, OSError, ValueError, KeyError):
+        return None
+    return any(ci.job_kind_of(j.get("name") or "") == "shard" for j in got.get("jobs", []))
+
+
+def early_ended(tip, url, is_planned=None, cancel=None):
+    """(Stage 1012) TIP's early run (MOVED_FROM) cancelled once TIP's run (URL) has planned: True where it was."""
+    early = MOVED_FROM.get(tip)
+    if not early or LAND_EARLY_ENDS == "0" or not run_of(url) or not (is_planned or planned)(run_of(url)):
+        return False
+    MOVED_FROM.pop(tip, None)
+    got = (cancel or cancel_early)(early)
+    log(f"{tip[:9]}'s run has planned: the early run on {early[:9]} cancelled, its runners freed ({got or 'not seen'})")
+    return True
+
+
 def moved_ref(ref):
     """(Stage 1010) The ref a game train's tip its records moved is pushed to beside REF's early run."""
     return re.sub(r"^land/train", "land/train-moved", ref or TRAIN_REF, count=1)
@@ -3282,6 +3333,7 @@ def moved_at_once(tip, entries, ref, early):
         log(f"{tip[:9]}: not pushed to {to} ({r.stderr.strip()[-120:]}): the early run on {early[:9]} waited for")
         return False
     EARLY[tip] = to
+    MOVED_FROM[tip] = early
     log(f"{tip[:9]} pushed to {to} at once: its plan starts from what the early run on {early[:9]} passed by then "
         "(that run left to its end beside it)")
     return True
@@ -5366,6 +5418,7 @@ def self_tests():
     self_test_1004()
     self_test_987()
     self_test_1010()  # (apart from the list's head, where each stage adds its own)
+    self_test_1012()
     self_test_981()
     self_test_976()
     self_test_972()
@@ -6478,6 +6531,28 @@ def self_test_1004_bisect():
                             check=lambda *a: []) is None
     finally:
         globals()["log"] = saved
+
+
+def self_test_1012():
+    """(Stage 1012) A moved tip's early run is cancelled once the moved run has planned, once; not before."""
+    import contextlib
+    import io
+    jobs = {"jobs": [{"name": "gate (full) / build-linux"}]}
+    look = lambda path: jobs
+    assert planned(1, look) is False
+    jobs["jobs"].append({"name": "gate (full) / shard-linux (3)"})
+    assert planned(1, look) is True
+    cancelled = []
+    MOVED_FROM["t" * 40] = "e" * 40
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            u = "https://github.com/o/r/actions/runs/7"
+            assert not early_ended("t" * 40, u, is_planned=lambda run: False, cancel=cancelled.append) and not cancelled
+            assert early_ended("t" * 40, u, is_planned=lambda run: True, cancel=cancelled.append)
+            assert cancelled == ["e" * 40] and "t" * 40 not in MOVED_FROM
+            assert not early_ended("t" * 40, u, is_planned=lambda run: True, cancel=cancelled.append)
+    finally:
+        MOVED_FROM.pop("t" * 40, None)
 
 
 def self_test_1010():
@@ -8030,8 +8105,12 @@ def self_test_337():
             # the culprit: the first merge its entries fail on, bisected
             carried = [({"branch": f"stage-{i}", "stage": i, "tip": f"b{i}"}, f"c{i}") for i in (1, 2, 3, 4)]
             globals()["prefixes"] = lambda main_tip, tip_, c: ["p1", "p2", "p3", tip_][:len(c) - 1] + [tip_]
-            for failing, want, runs in ((("p3", "T"), "stage-3", ["T", "p2", "p3"]), (("p1", "p2", "p3", "T"), "stage-1", ["T", "p2", "p1"]),
-                                        (("T",), "stage-4", ["T", "p2", "p3"]), ((), None, ["T"])):
+            saved_told = globals()["main_fails_told"]
+            globals()["main_fails_told"] = lambda *a, **k: None
+            # ((Stage 1021) the first merge blamed: main asked alone first, "M"; failing there too, none blamed)
+            for failing, want, runs in ((("p3", "T"), "stage-3", ["T", "p2", "p3"]), (("p1", "p2", "p3", "T"), "stage-1", ["T", "p2", "p1", "M"]),
+                                        (("T",), "stage-4", ["T", "p2", "p3"]), ((), None, ["T"]),
+                                        (("M", "p1", "p2", "p3", "T"), None, ["T", "p2", "p1", "M"])):
                 ran = []
 
                 def run(scratch, commit, entries, failing=failing):
@@ -8039,6 +8118,7 @@ def self_test_337():
                     return ("fail" if commit in failing else "pass"), 10.0, f"log.{commit}"
                 got = culprit_of("s", "T", "M", carried, ["x.1"], run)
                 assert (got[0]["branch"] if got else None) == want and ran == runs, (failing, got, ran)
+            globals()["main_fails_told"] = saved_told
             # (Stage 366) the entries a build has, by its listing; one a later merge adds is not looked for there
             listing = "Test project /x\n  Test  #586: lab_tests.a11y_colour.6\n  Test #1989: lab_tests.ui.3\n\nTotal Tests: 2\n"
             assert present(["lab_tests.ui.39", "lab_tests.a11y_colour.6", "lab_tests.ui.3"], listing) == [

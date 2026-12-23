@@ -29,6 +29,29 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1022.1 (2026-12-23, Stage 1012; the early run cancelled once the moved tip's run has planned)
+
+- `docs/TDD_1012_EARLY_RUN_ENDS_AT_THE_PLAN.md`. Tooling only: no behaviour of the lab and no record moves.
+- Once a moved tip's run has planned (Stage 1010), its early run is cancelled: its runners go to the moved run's shards.
+
+## 0.1022.0 (2026-12-23, Stage 1022; main's own failures, found by a train's search, are owned)
+
+- `docs/TDD_1022_MAINS_OWN_FAILURES_OWNED.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make errors` reads `land/main_fails.jsonl` (Stage 1021): each entry that fails on main alone is an error with an owner,
+  open until it is closed by hand, and opened again by a later failure.
+
+## 0.1021.1 (2026-12-23, Stage 1017; the ledger tells failures from waits, and how fast it closes them)
+
+- `docs/TDD_1017_FAILURES_AND_WAITS.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make errors` counts failures and waits apart, says what was opened and closed in six hours, lists first what holds the
+  most landings, and sends a failure twelve hours old to the Inbox with a proposal instead of asking its owner again.
+
+## 0.1021.0 (2026-12-23, Stage 1021; main probed before the first merge is blamed)
+
+- `docs/TDD_1021_MAIN_PROBED_BEFORE_THE_FIRST_MERGE_IS_BLAMED.md`. Tooling only: no behaviour of the lab and no record moves.
+- A failed train's search that ends at its first merge runs main alone first: a failure main has too is main's, told,
+  and no branch is left out for it.
+
 ## 0.1010.1 (2026-12-23, Stage 1001; a sign-off is asked complete)
 
 - `docs/TDD_1001_ASKS_COME_COMPLETE.md`. Tooling only: no behaviour of the lab and no record moves.
