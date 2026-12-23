@@ -63,5 +63,17 @@
 		"porcelain": [
 			{"kelvin": 293.15, "e": 0.92}
 		]
+	},
+	"shock_note": "(Stage 714, GAME_SPEC §6 Glass that cracks; docs/TDD_714_GLASS_CRACKS.md) what a wall's material takes before it cracks from sudden heat or cold: its Young's modulus (GPa), Poisson's ratio and mean linear expansion; and its strength, from the step its maker rates it to in a quench into water (rated_dt_k: the glass's surface meets the water at once, so the step's share e_w / (e_m + e_w) of their effusivities, water's at rated_kelvin) or, where none is rated, another's strength (strength_as). A material no species is made of carries its own conductivity (W/m K), density (g/cm3) and heat capacity (J/kg K). How a crack lets a liquid out: a slit of width_mm by length_mm, its discharge coefficient that of a sharp orifice, drawn growing over grows_s; and the share of its strength a wall is warned at.",
+	"shock": {
+		"rated_kelvin": 293.15,
+		"materials": {
+			"glass": {"e_gpa": 63, "poisson": 0.2, "expansion_per_k": 3.3e-6, "rated_dt_k": 100},
+			"porcelain": {"e_gpa": 104, "poisson": 0.22, "expansion_per_k": 4.9e-6, "rated_dt_k": 300},
+			"soda_lime": {"e_gpa": 72, "poisson": 0.2, "expansion_per_k": 9.1e-6, "strength_as": "glass", "conductivity": 1.0, "density_g_cm3": 2.5, "cp_j_kg_k": 800},
+			"fused_silica": {"e_gpa": 71.7, "poisson": 0.17, "expansion_per_k": 0.55e-6, "strength_as": "glass", "conductivity": 1.3, "density_g_cm3": 2.203, "cp_j_kg_k": 754}
+		},
+		"crack": {"width_mm": 0.1, "length_mm": 20, "discharge": 0.61, "grows_s": 0.3},
+		"warn_share": 0.5
 	}
 }

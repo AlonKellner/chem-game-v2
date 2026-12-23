@@ -2,7 +2,7 @@
 """(Stage 364) Whether a branch's push runs its commit gate, and on how many shards (stage.yml's `decide` job;
 docs/TDD_364_GATES_YIELD.md).
 
-    commit_gate.py decide SHA BEFORE      # prints go=true|false and shards=N for $GITHUB_OUTPUT, why on stderr
+    commit_gate.py decide SHA BEFORE      # prints go=true|false, shards=N, godot=true|false for $GITHUB_OUTPUT, why on stderr
     commit_gate.py ask [--no-wait]        # (Stage 477) this worktree's branch's gate asked on its pushed tip
     commit_gate.py --self-test
 
@@ -300,6 +300,25 @@ def ask_here(wait=True, say=print, branch=None, sha=None):
     return 3 if v is None and said.startswith("not asked") else (2 if v is None else 0)
 
 
+# (Stage 870) what the Godot suite tests of its own: a branch's gate runs the suite only where the branch changes one of
+# them; a train's gate runs it for every other (of 152 branch gates failed from 2026-12-20 to 23, one failed there alone)
+GODOT_OWN = ("engines/", "native/hosts/godot/", "native/capi/", "native/CMakeLists.txt", "run_tests_parallel.sh",
+             ".github/actions/", ".github/workflows/gate.yml")
+FILES_SHOWN = 300  # GitHub's compare names so many files at most
+
+
+def godot_own(api, sha):
+    """Whether SHA's branch changes what the Godot suite tests of its own; so too where its files are not all known."""
+    try:
+        files = api(f"compare/main...{sha}").get("files")
+    except RuntimeError:
+        return True
+    if files is None or len(files) >= FILES_SHOWN:
+        return True
+    names = [n for f in files for n in (f.get("filename"), f.get("previous_filename")) if n]
+    return any(n.startswith(GODOT_OWN) for n in names)
+
+
 def decide(api, sha, before):
     """(go, shards, why)."""
     try:
@@ -341,6 +360,20 @@ def self_test():
             bad.append("(Stage 722) on 40 runners, others holding 40 (20 running): not SHARE_BESIDE's 6")
     finally:
         RUNNERS, SHARE_BESIDE, OTHERS_RUN, TRAIN_NEEDS = live
+    # (Stage 870) the Godot suite on a branch's own gate: only where the branch changes what it tests, or that is not known
+    def compared(files):
+        return lambda path: {"files": files if files is None else [{"filename": f} for f in files]}
+
+    def down(path):
+        raise RuntimeError("HTTP 502")
+    own = [godot_own(compared(f), "d") for f in (
+        ["native/core/src/sim.cpp", "data/pace.json", "tools/ci.py"], ["docs/x.md", "engines/godot/main.gd"],
+        ["native/capi/include/chem_api.h"], [], None, ["docs/x.md"] * FILES_SHOWN)] + [godot_own(down, "d")]
+    if own != [False, True, True, False, True, True, True]:
+        bad.append(f"(Stage 870) godot_own: {own}")
+    moved = lambda path: {"files": [{"filename": "docs/a.gd", "previous_filename": "engines/godot/a.gd"}]}
+    if not godot_own(moved, "d"):
+        bad.append("(Stage 870) godot_own: a file moved out of engines/ not seen")
     if [runners_of(v) for v in (None, "", "x", "40", "7", "9999")] != [20, 20, 20, 40, 20, 500]:
         bad.append("(Stage 729) runners_of: 20 unset or not a number, 20 to 500")
     if bad:
@@ -518,10 +551,12 @@ if __name__ == "__main__":
     if a[:1] == ["ask"] and set(a[1:]) <= {"--no-wait"}:
         sys.exit(ask_here(wait="--no-wait" not in a))
     if len(a) == 3 and a[0] == "decide":
-        go, shards, why = decide(gh_api(os.environ["GITHUB_REPOSITORY"]), a[1], a[2])
+        api = gh_api(os.environ["GITHUB_REPOSITORY"])
+        go, shards, why = decide(api, a[1], a[2])
         print(why, file=sys.stderr)
         print(f"go={'true' if go else 'false'}")
         print(f"shards={shards or SHARDS}")
+        print(f"godot={'true' if go and godot_own(api, a[1]) else 'false'}")
         sys.exit(0)
     print(__doc__)
     sys.exit(2)

@@ -350,6 +350,12 @@ Record<Item> make_item_record() {
 	f.push_back(rings());
 	f.push_back(bypass());
 	f.push_back(truth<Item>("nucleating", ITEM(floor_nucleating)).when([](const Item &x) { return !x.rings.empty() && x.floor_nucleating; }).since(53));
+	// (Stage 768, GAME_SPEC §11 Boiling over) the room its boiling liquid's vapour takes, worked out at the last step's end
+	// (the next step's overflow reads it), and what it was warned of: a reading of its boiling, not digested
+	f.push_back(num<Item>("swell", ITEM(swell)).when([](const Item &x) { return x.swell > 0.0; }).since(768).not_digested());
+	f.push_back(truth<Item>("boil_warned", ITEM(boil_warned)).when([](const Item &x) { return x.boil_warned; }).since(768).not_digested());
+	f.push_back(truth<Item>("boil_near", ITEM(boil_near)).when([](const Item &x) { return x.boil_near; }).since(768).not_digested());
+	f.push_back(truth<Item>("boiled_over", ITEM(boiled_over)).when([](const Item &x) { return x.boiled_over; }).since(768).not_digested());
 
 	// a stirrer (Stage 32); a bell jar's pump (Stage 101); a syringe's plunger and tube (Stage 79)
 	f.push_back(ref<Item>("stirs", ITEM(stirs)).since(32));
@@ -460,6 +466,19 @@ Record<Item> make_item_record() {
 	f.push_back(num<Item>("grown_m3", ITEM(grown_m3)).when([](const Item &x) { return x.grown > 0.0; }).since(554));
 	f.push_back(truth<Item>("let_go", ITEM(let_go)).when([](const Item &x) { return x.let_go; }).since(661));
 	f.push_back(num<Item>("melted_m3", ITEM(melted_m3)).when([](const Item &x) { return x.melted_m3 > 0.0; }).since(661));
+	// (Stage 714, GAME_SPEC §6 "Glass that cracks") a vessel cracked: where, when, at what share of its glass's strength
+	const auto cracked = [](const Item &x) { return x.cracked; };
+	f.push_back(truth<Item>("cracked", ITEM(cracked)).when(cracked).since(714));
+	f.push_back(num<Item>("crack_cm", ITEM(crack_cm)).when(cracked).since(714));
+	f.push_back(time<Item>("crack_ticks", ITEM(crack_ticks)).when(cracked).since(714));
+	f.push_back(num<Item>("cracked_at", ITEM(cracked_at)).when(cracked).since(714));
+	// (Stage 714) what its glass carries of a sudden contact, the most it was strained and whether warned of it: a reading
+	// of its glass, not digested
+	const auto strained = [](const Item &x) { return x.strain_seen; };
+	f.push_back(truth<Item>("strain_seen", ITEM(strain_seen)).when(strained).since(714).not_digested());
+	f.push_back(nums<Item>("onset", ITEM(onset)).when(strained).since(714).not_digested());
+	f.push_back(num<Item>("strain_most", ITEM(strain_most)).when(strained).since(714).not_digested());
+	f.push_back(truth<Item>("strain_warned", ITEM(strain_warned)).when([](const Item &x) { return x.strain_warned; }).since(714).not_digested());
 	// (Stage 513) a cloud of several sizes, let go: where it began, its clock, how far its flocs came, what it held up
 	f.push_back(tuple<Item>("falling", { num<Item>("began_m3", IN(falling.began_m3)), num<Item>("clock_s", IN(falling.clock_s)), num<Item>("flocs_m3", IN(falling.flocs_m3)), num<Item>("held_m3", IN(falling.held_m3)), num<Item>("level_m3", IN(falling.level_m3)) })
 			.when([](const Item &x) { return x.falling.began_m3 > 0.0; })
@@ -598,6 +617,7 @@ Record<Item> make_item_record() {
 	// not saved: made again as a lab loads, or worked out at each step (D6)
 	f.push_back(derived<Item>({ "profile", "profile_from", "profile_wet_k", "profile_dry_k", "split_to", "laid_at", "burnt_at", "contact_span", "facing_span", "room_span", "facing_pieces", "face_knots" },
 		"(Stage 591) its wall's profile, where its split goes, where what comes to it is laid, its faces' stretches and knots: worked out again at each step from what is saved"));
+	f.push_back(derived<Item>({ "strain", "hoop_k", "hoop_cm", "hoop_made", "profile_made" }, "(Stage 714) its glass's stress read again from its cells each step, its hoop reading a cache of its profile"));
 	f.push_back(derived<Item>({ "walls_knobs" }, "its wall's knobs as its walls were last worked out at (Stage 271): worked out again at a loaded lab's first step"));
 	f.push_back(derived<Item>({ "contacts", "contact_read", "outside", "outside_read", "wall_amounts", "walls_were", "facing", "room_faces", "oven_faces", "oven_cell", "sky", "sky_sought" },
 		"a vessel's wall's contacts, found again from the world's edges at its first step (Stage 53, 71, 80)"));
@@ -928,6 +948,7 @@ Record<SavedCell> make_cell_record() {
 	f.push_back(derived<C>({ "meta.room" }, "the room's pressure, set by the world for every cell from the bench's (Stage 101)"));
 	f.push_back(derived<C>({ "meta.stirring", "meta.stirrer", "meta.landing" }, "a stirrer's power and length and a stream's landing: set before each step by whoever acts (Stage 49, 697, 51)"));
 	f.push_back(derived<C>({ "meta.brim" }, "what a vessel's liquid may stand over its brim: set by the lab before each step from the liquid it holds (Stage 264)"));
+	f.push_back(derived<C>({ "meta.swell" }, "the room a boiling liquid's vapour takes in it: set by the lab before each step from its item's swell (Stage 768)"));
 	f.push_back(derived<C>({ "meta.sealed" }, "kept by the world from its edges (V3, Stage 28)"));
 	f.push_back(derived<C>({ "meta.height" }, "a floor's height, set by the lab from where its vessel stands (Stage 94)"));
 	return Record<C>("cell", std::move(f));
@@ -1844,6 +1865,7 @@ Record<Lab::Impl> make_bench_record() {
 		"(Stage 362) the tables it runs on: those opened on, or their model's, from the bench's model knobs (saved); (Stage 386) each reaction at its law, from K1 and `laws` (saved)"));
 	f.push_back(derived<M>({ "check", "cost_lab", "cost_check", "stamp", "trial", "journal" }, "the host's settings and measures, and a copy's own name and role: of the lab object, not of what it holds"));
 	f.push_back(derived<M>({ "broken" }, "an invariant failed: the lab takes no more commands; a save of it loads as the state it holds"));
+	f.push_back(derived<M>({ "failure", "step_began" }, "(Stage 822) what stopped the lab, where an invariant failed, and where the last step began: for the export and the log, not state"));
 	f.push_back(derived<M>({ "untraced", "rang", "step_trace", "stems_busy" }, "the last step's: worked out at each step"));
 	f.push_back(derived<M>({ "bath" }, "the lab's bath for isothermal vessels (Stage 271): found again by its cell's name"));
 	f.push_back(derived<M>({ "knob_revision", "knobs_were", "knobbed" }, "what the knobs' masks were last resolved for (Stage 269): resolved again at a loaded lab's first step"));

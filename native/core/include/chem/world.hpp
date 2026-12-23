@@ -407,6 +407,10 @@ struct CellMeta {
 	// what it stands in its spill, a rigid cell spilling on in its turn)
 	double brim = 0.0;
 	int32_t spill_to = -1;
+	// (Stage 768, GAME_SPEC §6 Overflow, §11 Boiling over) the room its boiling liquid's own vapour takes in it, m^3: its
+	// liquid swells by it, and holds that much less under its volume and its brim; set by whoever holds it before each
+	// step, a rate's kind of setting as its brim is
+	double swell = 0.0;
 	// (Stage 100, GAME_SPEC §6, Tubes: a liquid's end pulls) The reservoir of the surface's work (one a world, made with
 	// its first tube; at WORK_KELVIN): what wetting the glass gives a liquid's end as it moves along a tube, and takes
 	// back as the liquid draws off it, crosses its edges (Y1).
@@ -1264,6 +1268,9 @@ public:
 	// invalid id, the world's)
 	Refusal set_brim(CellId cell, double m3);
 	Refusal set_spill_to(CellId cell, CellId to);
+	// (Stage 768, GAME_SPEC §6 Overflow) the room an open rigid cell's boiling liquid's vapour takes in it, m^3 (at least
+	// nought, finite): at any time, as its brim
+	Refusal set_swell(CellId cell, double m3);
 	// A column's top made the size its layers leave it (Stage 47): the
 	// simulation's own act within a step, as the column moves liquid between
 	// them (no more than the vessel's whole volume, more than nothing).

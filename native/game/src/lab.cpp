@@ -1143,6 +1143,10 @@ bool Lab::failed() const {
 	return impl_->broken;
 }
 
+std::string Lab::failure() const {
+	return impl_->failure.is_null() ? std::string{} : impl_->failure.dump();
+}
+
 bool Lab::rang() const {
 	return impl_->rang;
 }

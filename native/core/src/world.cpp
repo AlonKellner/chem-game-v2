@@ -973,6 +973,20 @@ Refusal World::set_brim(CellId cell, double m3) {
 	return Refusal::None;
 }
 
+Refusal World::set_swell(CellId cell, double m3) {
+	if (!known(cell)) {
+		return Refusal::UnknownCell;
+	}
+	if (!good_conductance(m3)) { // (at least 0 and finite)
+		return Refusal::BadValue;
+	}
+	if (meta_[static_cast<size_t>(cell.index)].swell != m3) {
+		meta_[static_cast<size_t>(cell.index)].swell = m3;
+		touch(static_cast<size_t>(cell.index));
+	}
+	return Refusal::None;
+}
+
 Refusal World::set_spill_to(CellId cell, CellId to) {
 	if (!known(cell) || (to.index >= 0 && !known(to))) {
 		return Refusal::UnknownCell;
