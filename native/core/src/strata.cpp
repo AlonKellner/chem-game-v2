@@ -4257,6 +4257,16 @@ void Simulation::close_joined() {
 	joining_.clear();
 }
 
+// (Stage 882) a species' reflection at a membrane: 1 where it is held back (heavier than its cut-off), its own where the
+// membrane lists it, else the membrane's one for every crossing solute
+double reflection_of(const SpeciesTable &table, const CellMeta::Divider &divider, int32_t species) {
+	if (divider.holds_above_g > 0.0 && static_cast<double>(table.molar_mass_ug(SpeciesId{ species })) * 1e-6 > divider.holds_above_g) {
+		return 1.0;
+	}
+	const CellMeta::Divider::Solute *x = divider.solute(species);
+	return x != nullptr ? x->reflection : divider.reflection;
+}
+
 double membrane_drive(double dp, double ln_a_from, double ln_a_to, double kelvin, double v_w, double driving) {
 	return dp + GAS_CONSTANT * kelvin / v_w * driving * (ln_a_from - ln_a_to);
 }
@@ -4525,6 +4535,7 @@ void Simulation::sideways() {
 				std::vector<Face> faces[2];
 				double surface[2] = { 0.0, 0.0 }, held_mol[2] = { 0.0, 0.0 }, osmotic_mol[2] = { 0.0, 0.0 }, liquid_m3[2] = { 0.0, 0.0 };
 				double solute_held = 0.0, solute_passing = 0.0;
+				std::vector<double> solute_mol[2] = { std::vector<double>(species_n, 0.0), std::vector<double>(species_n, 0.0) }; // (Stage 882)
 				std::vector<double> ln_a[2];
 				for (int k = 0; k < 2; ++k) {
 					const Levels lv = levels_of(world_, sd.top, side[k]->cells, kelvin_of, [this](CellId c, double t) { return column_m3(c, t); }, side[k]->share);
@@ -4550,6 +4561,7 @@ void Simulation::sideways() {
 							if (d.phase == Phase::Aqueous && c.amount[sp] > 0) {
 								const double mol = static_cast<double>(c.amount[sp]) * MOL_PER_QUANTUM;
 								(divider.holds_above_g > 0.0 && static_cast<double>(table.molar_mass_ug(SpeciesId{ static_cast<int32_t>(sp) })) * 1e-6 > divider.holds_above_g ? solute_held : solute_passing) += mol;
+								solute_mol[k][sp] += mol;
 							}
 						}
 					}
@@ -4560,7 +4572,26 @@ void Simulation::sideways() {
 					const double rt_v = GAS_CONSTANT * kelvin_mean / v_w;
 					// a crossing solute drives water at its reflection's share (held ones whole): one share for the two sides
 					const double solutes = solute_held + solute_passing;
-					const double driving = solutes > 0.0 ? (solute_held + divider.reflection * solute_passing) / solutes : 1.0;
+					double driving = solutes > 0.0 ? (solute_held + divider.reflection * solute_passing) / solutes : 1.0;
+					if (!divider.solutes.empty() && liquid_m3[0] > 0.0 && liquid_m3[1] > 0.0) {
+						// (Stage 882) each solute's at its own reflection, weighted by its share of the difference across (Kedem
+						// and Katchalsky's sum of sigma_i d pi_i): the solutes alike on both sides drive nothing
+						// (alike on both sides, each by its amount)
+						double weighted = 0.0, across_c = 0.0, by_mol = 0.0, mol = 0.0;
+						for (size_t sp = 0; sp < species_n; ++sp) {
+							const double n = solute_mol[0][sp] + solute_mol[1][sp];
+							if (!(n > 0.0)) {
+								continue;
+							}
+							const double sigma = reflection_of(table, divider, static_cast<int32_t>(sp));
+							const double dc = std::fabs(solute_mol[0][sp] / liquid_m3[0] - solute_mol[1][sp] / liquid_m3[1]);
+							weighted += sigma * dc;
+							across_c += dc;
+							by_mol += sigma * n;
+							mol += n;
+						}
+						driving = across_c > 0.0 ? weighted / across_c : mol > 0.0 ? by_mol / mol : driving;
+					}
 					const double level = std::max(surface[0], surface[1]);
 					const auto pressure = [&](int k, double z) { // side k's head over z, its own surface's
 						double p = 0.0, deeper = 0.0;
@@ -4646,6 +4677,23 @@ void Simulation::sideways() {
 							const int64_t q = static_cast<int64_t>(mol / MOL_PER_QUANTUM);
 							if (q > 0) {
 								std::vector<SpeciesAmount> amounts{ SpeciesAmount{ water, Amount{ q } } };
+								// (Stage 882) what crosses is carried with it at 1 - its reflection, at the two layers' mean
+								// concentration (Kedem and Katchalsky's (1 - sigma) c J_v)
+								const int to = 1 - f.from;
+								const CellState &d = state(to, f.to_at);
+								const double v_from = volume(f.from, f.from_at), v_to = volume(to, f.to_at), carried_m3 = static_cast<double>(q) * MOL_PER_QUANTUM * v_w;
+								for (size_t sp = c.amount.first(); sp < c.amount.size() && v_from > 0.0 && v_to > 0.0 && !divider.solutes.empty(); sp = c.amount.after(sp)) {
+									const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(sp) });
+									const double free = 1.0 - reflection_of(table, divider, static_cast<int32_t>(sp));
+									if (def.phase != Phase::Aqueous || !(free > 0.0) || c.amount[sp] <= 0) {
+										continue;
+									}
+									const double mean = 0.5 * (static_cast<double>(c.amount[sp]) / v_from + static_cast<double>(sp < d.amount.size() ? d.amount[sp] : 0) / v_to); // quanta/m^3
+									const auto n = static_cast<int64_t>(std::min(free * mean * carried_m3, ACROSS_AT_MOST * static_cast<double>(c.amount[sp])));
+									if (n > 0) {
+										amounts.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(sp) }, Amount{ n } });
+									}
+								}
 								across(f.from, f.from_at, f.to_at, amounts);
 							}
 						}
@@ -4694,6 +4742,27 @@ void Simulation::sideways() {
 					diffusion_moves(table, state(0, i), state(1, j), volume(0, i), volume(1, j), whole / (2.0 * chord), (hi - lo) * chord, 0.5 * (kelvin(0, i) + kelvin(1, j)), dt,
 							flux, scaled, d_of, to_right, to_left, age, divider.thickness * divider.formation,
 							[this, e](size_t s, double quanta) { return carry_over(carry_key(Process::Column, e.index, static_cast<int32_t>(s)), quanta); }, &drift);
+				}
+				if (osmotic && !divider.solutes.empty() && !world_.ideal(Ideal::Diffusion, sd.top)) {
+					// (Stage 882) a solute of the membrane's own list crosses at its own permeability, J = P_s dc over the
+					// faces' overlap, at most half the way to one concentration a step, not by its D over the slab
+					const auto listed = [&](const SpeciesAmount &m) { return divider.solute(m.species.index) != nullptr; };
+					std::erase_if(to_right, listed);
+					std::erase_if(to_left, listed);
+					const CellState &a = state(0, i), &b = state(1, j);
+					for (const CellMeta::Divider::Solute &x : divider.solutes) {
+						const auto sp = static_cast<size_t>(x.species);
+						const double na = sp < a.amount.size() ? static_cast<double>(a.amount[sp]) : 0.0, nb = sp < b.amount.size() ? static_cast<double>(b.amount[sp]) : 0.0;
+						const double dc = na / vi - nb / vj; // quanta/m^3, the left's over the right's
+						if (dc == 0.0 || !(x.permeability > 0.0)) {
+							continue;
+						}
+						const double flow = x.permeability * std::fabs(dc) * (hi - lo) * chord * dt, half = 0.5 * std::fabs(dc) / (1.0 / vi + 1.0 / vj);
+						const auto n = static_cast<int64_t>(std::min({ flow, half, ACROSS_AT_MOST * (dc > 0.0 ? na : nb) }));
+						if (n > 0) {
+							(dc > 0.0 ? to_right : to_left).push_back(SpeciesAmount{ SpeciesId{ x.species }, Amount{ n } });
+						}
+					}
 				}
 				if (divider.holds_above_g > 0.0) { // (Stage 785) a membrane holds back what is heavier than its cut-off
 					const auto heavy = [&](const SpeciesAmount &m) { return static_cast<double>(table.molar_mass_ug(m.species)) * 1e-6 > divider.holds_above_g; };

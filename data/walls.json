@@ -25,7 +25,29 @@
 	},
 	"membranes_note": "(Stage 785, GAME_SPEC §6 A membrane; docs/DATA_SOURCES.md, Membranes) a membrane between a split vessel's sides: water crosses it at its permeability (L_p, here in L m-2 h-1 bar-1) by its chemical potential's difference; what is dissolved crosses its slab, its thickness times its formation factor at the solute's D (so the slab sets the salt's permeability B = D / slab), save what is heavier than holds_above_g (g/mol; 0: nothing held), held back whole; reflection the share of a crossing solute's osmotic pressure that drives water (sigma)",
 	"membranes": {
-		"bw30": {"thickness_um": 0.2, "formation_factor": 128000, "water_permeability_lmh_bar": 3.34, "holds_above_g": 0, "reflection": 1.0}
+		"bw30": {"thickness_um": 0.2, "formation_factor": 128000, "water_permeability_lmh_bar": 3.34, "holds_above_g": 0, "reflection": 1.0},
+		"visking": {
+			"note": "(Stage 882) regenerated cellulose dialysis tubing. Its water's and its solutes' terms Ginzburg and Katchalsky 1963's (J. Gen. Physiol. 47, 403), as Katchalsky's review gives them (Table 1, p. 237): L_p 3.2e-11 cm3/(dyne s); each solute's omega, mol/(dyne s), and sigma. Its slab (thickness times formation) calibrated so sucrose's D over it is its own permeability: an unlisted solute crosses at its D over it, driving the water at urea's reflection (the smallest measured; a salt's ions are as small). Starch's chains are held whole (the table's starch is a segment of one).",
+			"thickness_um": 50,
+			"formation_factor": 10.8,
+			"water_permeability_cm3_dyne_s": 3.2e-11,
+			"holds_above_g": 12000,
+			"reflection": 0.013,
+			"solutes": {
+				"sucrose_aq": {
+					"omega_mol_dyne_s": 3.9e-15,
+					"reflection": 0.163
+				},
+				"starch_aq": {
+					"omega_mol_dyne_s": 0.0,
+					"reflection": 1.0
+				},
+				"starch_iodine_aq": {
+					"omega_mol_dyne_s": 0.0,
+					"reflection": 1.0
+				}
+			}
+		}
 	},
 	"dew_note": "(Stage 441, GAME_SPEC §11 Deposits; docs/TDD_441_CONDENSATION.md) what a face holds of a liquid condensed on it before its drops run: the drops cover a share 1 - coverage_per_degree theta of it (theta the liquid's angle with the glass in degrees: Beysens, C. R. Physique 7 (2006) 1082, eq. 24, 55 % for hemispheres), each a cap of that angle, and run when their base's radius passes slide_over_capillary of the liquid's capillary length sqrt(gamma / rho g) (Leonard and Vandewalle, arXiv 2602.17390, section III: 1 mm, their water's at 2.67 mm). contact_deg: a liquid's angle with glass as it comes (not cleaned) as its dew meets it, degrees: water's 27 (borosilicate slides as received, 27 +- 6 degrees: SPIE 8351, 83512N, 2012); a liquid not listed meets it at its own (liquids.json's contact_glass_deg; none: 0)",
 	"dew": {"coverage_per_degree": 0.005, "slide_over_capillary": 0.3745, "contact_deg": {"water": 27}},

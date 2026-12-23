@@ -22,6 +22,15 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.949.4 (2026-12-23, Stage 882; a membrane's own solutes: Visking, sucrose leaking)
+
+- `docs/TDD_882_MEMBRANE_SOLUTES.md` (GAME_SPEC §6 "A membrane's own solutes"; T-Y1-3, the inbox's q518).
+  - **Kedem and Katchalsky in full**: a membrane lists solutes, each at its own permeability and reflection, and every
+    crossing solute is carried with the water at 1 − σ.
+  - **Visking dialysis tubing** (`data/walls.json`): Ginzburg and Katchalsky's L_p and sucrose's σ 0.163 and ω, so a
+    sugar solution behind it draws water and then lets it go as the sugar comes through. Starch held whole.
+  - BW30 (Stage 785) the same to the bit.
+
 ## 0.949.3 (2026-12-22, Stage 785; a membrane between a split vessel's sides)
 
 - `docs/TDD_785_MEMBRANE.md`. A membrane passes water by its chemical potential (Kedem and Katchalsky, as an affinity),

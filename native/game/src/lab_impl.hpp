@@ -89,6 +89,12 @@ inline chem::CellMeta::Divider membrane_divider(const chem::SpeciesTable &table,
 	d.water_permeability = m.water_permeability;
 	d.holds_above_g = m.holds_above_g;
 	d.reflection = m.reflection;
+	for (const walls::Membrane::Solute &x : m.solutes) { // (Stage 882) its solutes' permeability P_s = omega R T, held at 25 C's
+		const chem::SpeciesId id = table.find(x.species);
+		if (table.has(id)) {
+			d.solutes.push_back(chem::CellMeta::Divider::Solute{ id.index, x.reflection, x.omega * chem::GAS_CONSTANT * 298.15 });
+		}
+	}
 	return d;
 }
 
