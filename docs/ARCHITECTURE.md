@@ -895,7 +895,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 652, `docs/TDD_652_ONE_LAYER_IN.md`) `ui_impl.hpp`: `over_its_mouth` (one going down into what it stands in, its foot still over that one's mouth: the hand's, not yet in it; `lands_in_hand` and the link to what it stands in, `within`, read it: its glass and its parts on one layer). `native/hosts/headless/smooth.cpp`: `--shots-from K`. `optics_scene.cpp`: a complex's bodies together in the scene, at the earliest given of it. `optics_scene.hpp`: `check_O53` (GAME_SPEC §18).
 - (Stage 695, `docs/TDD_695_WALKED_LEFT_TO_ITSELF.md`) `verify.hpp`: `Pupil::watching_tutorial(title, seconds)`, a bench with no tutorial left to itself as a person watches it (one step: the clock sped to 60x, then SECONDS of the lab's waited).
 - (Stage 822, `docs/TDD_822_FAILURE_NAMED.md`) `lab.hpp`: `Lab::failure`; `lab_impl.hpp`: `failure`, `step_began`, `stop`,
-  `keep_failure`; `catalogue_names.inc` (GAME_SPEC §18's ids and names, `tools/catalogue_names.py`); `journal.hpp`:
+  `keep_failure`; `catalogue_names.inc` (GAME_SPEC §18's ids and names, made as the lab builds by `tools/catalogue_names.py`); `journal.hpp`:
   `Replay::run_to`; `ui_impl.hpp`: `resume_json` (`failure` with `journal` and `before`). Test: `test_failure_named.cpp`.
 
 ## `native/capi/`

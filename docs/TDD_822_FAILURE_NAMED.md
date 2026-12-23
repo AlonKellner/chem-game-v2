@@ -18,7 +18,7 @@ Sep could not reproduce it: the save is the state after, and the hand's gesture 
 | The lab keeps it | `Lab::Impl::stop` (every place the lab stops on an invariant: the step's catalogue checks, WP1–WP3, the controls' G1; the shadow's D32 by `keep_failure`) keeps the failure: `invariant` (its id, the check's text's first word), `name` (GAME_SPEC §18's words, from `catalogue_names.inc`), `message` (the readout's), `violation` (the check's own text: what it measured and what it allowed), `step`, `ticks`, `from_ticks` (the clock as the failing step began), `seconds`, and where the text names them `cell`, `cell_name`, `vessel` (the check's own, else the one whose cell or wall ring that cell is) and `species`. `Lab::failure()` gives it as JSON, "" while the lab runs. |
 | The export holds it | The resume point (`chem-resume/1`: the debug panel's export and the host's `resume.json`) gains `failure`, where the lab stopped: the above, and `journal` (the screen's journal from the open or checkpoint before its last 200 records: every command, run and hand's input with the lab's clock), and `before` (the lab's save as the failing step began, replayed from that journal by `Replay::run_to`: it loads and fails on its next step). Where the step's start cannot be reached (a command whose own steps failed), `before_command` is the lab as that command began, and `before_why` says so. |
 | The log names it | `cg_ui_failure` (the C API); the Godot host writes it once to Godot's log (`push_error`, `user://logs/`): "ChemLab: the lab stopped on an invariant: {...}". |
-| The names | `tools/catalogue_names.py` writes `native/game/src/catalogue_names.inc` from GAME_SPEC §18's table (159 ids; L1 and L2, each two rows, joined); ctest `catalogue_names` holds it to GAME_SPEC. |
+| The names | `tools/catalogue_names.py` makes `catalogue_names.inc` (`generated/lab_include/`) from GAME_SPEC §18's table as the lab builds (159 ids; L1 and L2, each two rows, joined), writing it only when it changes. A checked-in copy went stale when main gained an invariant while 822 was queued (Watch, 2026-12-23), and would again with any two stages that add invariants in one train. |
 
 ## Checks
 
@@ -26,7 +26,7 @@ Sep could not reproduce it: the save is the state after, and the hand's gesture 
   step, clock and vessel; the screen's export holds it, and its schema checks; the export's `before` loads and fails
   on its next step with the same invariant; its `journal` replays to the same failure.
 - `smoke.c` (the C API): a lab that runs names no failure.
-- ctest `catalogue_names`, `catalogue_names_self_test`.
+- ctest `catalogue_names_self_test`.
 
 ## Findings
 

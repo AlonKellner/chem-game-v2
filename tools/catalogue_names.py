@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """(Stage 822) GAME_SPEC §18's invariant catalogue, its ids and names, for the lab to name a failure by
-(native/game/src/catalogue_names.inc, read by Lab::failure). Checked in, held to GAME_SPEC by ctest `catalogue_names`.
+(catalogue_names.inc, read by Lab::failure). Made as the lab builds (native/CMakeLists.txt), written only where it
+changes: a checked-in copy went stale whenever a stage added an invariant beside another's.
 
-    catalogue_names.py --write     # the file made again from GAME_SPEC.md
-    catalogue_names.py --check     # exit 1 where it differs from GAME_SPEC.md (ctest)
+    catalogue_names.py --out PATH  # the file made from GAME_SPEC.md (left as it is where it is the same)
 """
 import os
 import re
@@ -11,7 +11,6 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SPEC = os.path.join(ROOT, "GAME_SPEC.md")
-OUT = os.path.join(ROOT, "native", "game", "src", "catalogue_names.inc")
 MOST = 160
 
 
@@ -34,8 +33,8 @@ def rows(text):
 def render(names):
     def c(s):
         return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
-    lines = ["// (Stage 822) GAME_SPEC §18's catalogue: each invariant's id and name. Made by tools/catalogue_names.py",
-             "// --write; ctest catalogue_names holds it to GAME_SPEC.md. Do not edit by hand."]
+    lines = ["// (Stage 822) GAME_SPEC §18's catalogue: each invariant's id and name, made from GAME_SPEC.md by",
+             "// tools/catalogue_names.py as the lab builds."]
     lines += [f"{{ {c(k)}, {c(v)} }}," for k, v in sorted(names.items())]
     return "\n".join(lines) + "\n"
 
@@ -52,21 +51,19 @@ def self_test():
 def main(argv):
     if "--self-test" in argv:
         return self_test()
+    if "--out" not in argv or argv.index("--out") + 1 >= len(argv):
+        print(__doc__)
+        return 2
+    out = argv[argv.index("--out") + 1]
     with open(SPEC, encoding="utf-8") as f:
         want = render(rows(f.read()))
-    if "--write" in argv:
-        with open(OUT, "w", encoding="utf-8") as f:
+    have = open(out, encoding="utf-8").read() if os.path.exists(out) else None
+    if have != want:  # (the same: untouched, so nothing that includes it is built again)
+        os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
+        with open(out + ".tmp", "w", encoding="utf-8") as f:
             f.write(want)
-        print(f"catalogue_names: {OUT} written ({want.count(chr(10)) - 2} invariants)")
-        return 0
-    have = open(OUT, encoding="utf-8").read() if os.path.exists(OUT) else ""
-    if have != want:
-        print("catalogue_names: native/game/src/catalogue_names.inc differs from GAME_SPEC.md §18: "
-              "python3 -I tools/catalogue_names.py --write")
-        return 1
-    print("catalogue_names: ok")
+        os.replace(out + ".tmp", out)
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

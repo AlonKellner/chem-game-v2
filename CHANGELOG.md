@@ -8,7 +8,7 @@
 - The debug export (`chem-resume/1`) holds it as `failure`, with the screen's journal from before its last 200 records
   and `before`, the lab as the failing step began: it loads and fails on its next step.
 - `cg_ui_failure`; the Godot host writes the failure once to Godot's log.
-- `tools/catalogue_names.py` makes `native/game/src/catalogue_names.inc` from GAME_SPEC §18 (ctest `catalogue_names`).
+- `tools/catalogue_names.py` makes `catalogue_names.inc` from GAME_SPEC §18 as the lab builds.
 
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
