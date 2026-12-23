@@ -764,6 +764,7 @@ static std::vector<float> set_down_heard(const char *item) {
 	std::string why;
 	auto ui = lab::Ui::open(std::string(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [)") + item + "]}", why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
 	std::vector<float> out(2 * 800), left;
 	const auto frame = [&](bool keep) {
 		ui->frame(1.0 / 60.0);
