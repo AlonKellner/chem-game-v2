@@ -4,6 +4,7 @@
 
 - `docs/TDD_973_A_PIECE_PLAYED_ONCE.md`. The checker alone: no behaviour of the lab or the screen changes and no record moves.
 - A frame halved for several tiles is no longer played again for each two of them: 21 % less time over six experiments, the same findings.
+- Four walks at once on a runner, a thread each (two before): 29 % less, the same findings.
 
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
