@@ -22,6 +22,13 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.976.3 (2026-12-23, Stage 921; every experiment with a golden record has a pace record, or says why not)
+
+- `docs/TDD_921_EVERY_RECORD_PACED.md`. No behaviour of the lab changes and no golden record moves.
+- 24 experiments without a pace record get one (`data/pace.json`). Four whose tutorial waits past the pace tool's
+  20 000 lab seconds have their reason written instead (`"unpaced"`).
+- ctest `pace_covered` fails where an experiment with a golden record has neither.
+
 ## 0.976.2 (2026-12-23, Stage 975; pace --split: main plays the whole experiment, its samples split at the cut)
 
 - `docs/TDD_975_PACE_SPLIT.md`. Tooling only: no behaviour of the lab and no record moves.

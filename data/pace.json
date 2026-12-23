@@ -32,6 +32,22 @@
 				}
 			}
 		},
+		"alkaline_earths": {
+			"all_steps": 252,
+			"most_steps": 63,
+			"samples": 4,
+			"worst": 37.3,
+			"work_all": 10307834457,
+			"work_most": 2654767774,
+			"x100": {
+				"all_steps": 57,
+				"most_steps": 15,
+				"samples": 4,
+				"worst": 183.9,
+				"work_all": 1951034578,
+				"work_most": 522141651
+			}
+		},
 		"alum": {
 			"all_steps": 20041,
 			"most_steps": 234,
@@ -147,6 +163,22 @@
 			"work_all": 34978523674,
 			"work_most": 834677811
 		},
+		"batch_settling": {
+			"all_steps": 1307,
+			"most_steps": 63,
+			"samples": 21,
+			"worst": 262.2,
+			"work_all": 4876918535,
+			"work_most": 238919472,
+			"x100": {
+				"all_steps": 236,
+				"most_steps": 12,
+				"samples": 21,
+				"worst": 1502.8,
+				"work_all": 778273442,
+				"work_most": 40962828
+			}
+		},
 		"battery": {
 			"all_steps": 1069,
 			"most_steps": 66,
@@ -218,6 +250,22 @@
 					"work_all": 393191623,
 					"work_most": 61275072
 				}
+			}
+		},
+		"boiling_point": {
+			"all_steps": 868,
+			"most_steps": 64,
+			"samples": 14,
+			"worst": 197.5,
+			"work_all": 4373257722,
+			"work_most": 417006809,
+			"x100": {
+				"all_steps": 166,
+				"most_steps": 15,
+				"samples": 14,
+				"worst": 957.4,
+				"work_all": 752704655,
+				"work_most": 67431993
 			}
 		},
 		"boyle": {
@@ -348,6 +396,22 @@
 			"work_all": 17339135668,
 			"work_most": 1348463403
 		},
+		"combustion_ideal": {
+			"all_steps": 3264,
+			"most_steps": 655,
+			"samples": 7,
+			"worst": 44.8,
+			"work_all": 12511072301,
+			"work_most": 2468312434,
+			"x100": {
+				"all_steps": 3164,
+				"most_steps": 655,
+				"samples": 7,
+				"worst": 43.3,
+				"work_all": 11609023935,
+				"work_most": 2372895600
+			}
+		},
 		"conductivity": {
 			"all_steps": 909,
 			"most_steps": 105,
@@ -421,6 +485,22 @@
 			"work_all": 31065688956,
 			"work_most": 1052976803
 		},
+		"density_column": {
+			"all_steps": 724,
+			"most_steps": 76,
+			"samples": 11,
+			"worst": 48.5,
+			"work_all": 15600105693,
+			"work_most": 2014820645,
+			"x100": {
+				"all_steps": 198,
+				"most_steps": 23,
+				"samples": 11,
+				"worst": 187.1,
+				"work_all": 3506890569,
+				"work_most": 468540289
+			}
+		},
 		"dilution": {
 			"all_steps": 315,
 			"most_steps": 63,
@@ -485,6 +565,54 @@
 			"work_all": 6770186708,
 			"work_most": 453176818
 		},
+		"emulsion": {
+			"all_steps": 5308,
+			"most_steps": 699,
+			"samples": 16,
+			"worst": 5.2,
+			"work_all": 119528318745,
+			"work_most": 19987298768,
+			"x100": {
+				"all_steps": 4922,
+				"most_steps": 699,
+				"samples": 16,
+				"worst": 5.3,
+				"work_all": 105325731590,
+				"work_most": 19364153013
+			}
+		},
+		"entropy": {
+			"all_steps": 5012,
+			"most_steps": 476,
+			"samples": 51,
+			"worst": 25.0,
+			"work_all": 36963758420,
+			"work_most": 4007163586,
+			"x100": {
+				"all_steps": 2924,
+				"most_steps": 476,
+				"samples": 51,
+				"worst": 28.3,
+				"work_all": 19669308622,
+				"work_most": 3850873977
+			}
+		},
+		"extraction": {
+			"all_steps": 7049,
+			"most_steps": 655,
+			"samples": 53,
+			"worst": 2.9,
+			"work_all": 272611246160,
+			"work_most": 32304006564,
+			"x100": {
+				"all_steps": 5205,
+				"most_steps": 655,
+				"samples": 53,
+				"worst": 2.9,
+				"work_all": 171944402003,
+				"work_most": 31188910297
+			}
+		},
 		"fizz": {
 			"all_steps": 447,
 			"most_steps": 130,
@@ -517,6 +645,22 @@
 			"work_all": 26059490352,
 			"work_most": 823931355
 		},
+		"freezing_ideal": {
+			"all_steps": 2232,
+			"most_steps": 422,
+			"samples": 12,
+			"worst": 27.9,
+			"work_all": 20630438205,
+			"work_most": 3514799181,
+			"x100": {
+				"all_steps": 2031,
+				"most_steps": 422,
+				"samples": 12,
+				"worst": 27.5,
+				"work_all": 17894691598,
+				"work_most": 3441128172
+			}
+		},
 		"freezing_point": {
 			"all_steps": 2991,
 			"most_steps": 431,
@@ -548,6 +692,22 @@
 			},
 			"work_all": 3024045208,
 			"work_most": 850616879
+		},
+		"glassware": {
+			"all_steps": 1533,
+			"most_steps": 71,
+			"samples": 24,
+			"worst": 172.6,
+			"work_all": 11841031796,
+			"work_most": 589364238,
+			"x100": {
+				"all_steps": 492,
+				"most_steps": 55,
+				"samples": 24,
+				"worst": 247.1,
+				"work_all": 3442250074,
+				"work_most": 408437901
+			}
 		},
 		"gravimetric": {
 			"all_steps": 7871,
@@ -595,6 +755,22 @@
 				"worst": 46.5,
 				"work_all": 8337080543,
 				"work_most": 2149698841
+			}
+		},
+		"henry": {
+			"all_steps": 3462,
+			"most_steps": 82,
+			"samples": 55,
+			"worst": 216.8,
+			"work_all": 13975374011,
+			"work_most": 499736031,
+			"x100": {
+				"all_steps": 657,
+				"most_steps": 31,
+				"samples": 55,
+				"worst": 528.1,
+				"work_all": 2727928533,
+				"work_most": 205729315
 			}
 		},
 		"hydrate": {
@@ -668,6 +844,22 @@
 					"work_all": 6054119108,
 					"work_most": 540719899
 				}
+			}
+		},
+		"job": {
+			"all_steps": 1356,
+			"most_steps": 89,
+			"samples": 20,
+			"worst": 60.1,
+			"work_all": 28991652503,
+			"work_most": 1547145959,
+			"x100": {
+				"all_steps": 504,
+				"most_steps": 80,
+				"samples": 20,
+				"worst": 84.1,
+				"work_all": 8553553023,
+				"work_most": 1255254589
 			}
 		},
 		"kc": {
@@ -759,6 +951,22 @@
 			"work_all": 589344844,
 			"work_most": 214962671
 		},
+		"metal_unknown": {
+			"all_steps": 1091,
+			"most_steps": 67,
+			"samples": 17,
+			"worst": 182.3,
+			"work_all": 7339726176,
+			"work_most": 496133880,
+			"x100": {
+				"all_steps": 224,
+				"most_steps": 17,
+				"samples": 17,
+				"worst": 833.7,
+				"work_all": 1352768383,
+				"work_most": 108240721
+			}
+		},
 		"mixtures": {
 			"all_steps": 1122,
 			"most_steps": 64,
@@ -816,6 +1024,22 @@
 				}
 			}
 		},
+		"nernst": {
+			"all_steps": 1068,
+			"most_steps": 118,
+			"samples": 14,
+			"worst": 65.6,
+			"work_all": 17577800418,
+			"work_most": 1933378364,
+			"x100": {
+				"all_steps": 764,
+				"most_steps": 110,
+				"samples": 14,
+				"worst": 85.8,
+				"work_all": 9446593331,
+				"work_most": 1392878556
+			}
+		},
 		"neutralisation": {
 			"all_steps": 441,
 			"most_steps": 63,
@@ -847,6 +1071,22 @@
 			},
 			"work_all": 2514531780,
 			"work_most": 977198321
+		},
+		"partial_molar_volume": {
+			"all_steps": 572,
+			"most_steps": 156,
+			"samples": 6,
+			"worst": 174.7,
+			"work_all": 2819095953,
+			"work_most": 784706149,
+			"x100": {
+				"all_steps": 320,
+				"most_steps": 132,
+				"samples": 6,
+				"worst": 185.7,
+				"work_all": 1527062321,
+				"work_most": 649083464
+			}
 		},
 		"peroxide": {
 			"all_steps": 508,
@@ -1001,6 +1241,22 @@
 			"work_all": 4953129585,
 			"work_most": 623049126
 		},
+		"sedimentation_velocity": {
+			"all_steps": 2589,
+			"most_steps": 63,
+			"samples": 43,
+			"worst": 562.7,
+			"work_all": 6449799715,
+			"work_most": 163973488,
+			"x100": {
+				"all_steps": 276,
+				"most_steps": 12,
+				"samples": 43,
+				"worst": 2015.0,
+				"work_all": 822909558,
+				"work_most": 30688852
+			}
+		},
 		"seed": {
 			"all_steps": 1878,
 			"most_steps": 63,
@@ -1033,6 +1289,38 @@
 			"work_all": 4363790371,
 			"work_most": 589047896
 		},
+		"separating_funnel": {
+			"all_steps": 3168,
+			"most_steps": 670,
+			"samples": 16,
+			"worst": 17.0,
+			"work_all": 32389749215,
+			"work_most": 6155714890,
+			"x100": {
+				"all_steps": 2599,
+				"most_steps": 670,
+				"samples": 16,
+				"worst": 17.7,
+				"work_all": 25350233113,
+				"work_most": 5820604302
+			}
+		},
+		"settle_or_spin": {
+			"all_steps": 629,
+			"most_steps": 63,
+			"samples": 10,
+			"worst": 165.3,
+			"work_all": 5092089309,
+			"work_most": 538673870,
+			"x100": {
+				"all_steps": 249,
+				"most_steps": 38,
+				"samples": 10,
+				"worst": 356.0,
+				"work_all": 1744502559,
+				"work_most": 264649974
+			}
+		},
 		"siphon": {
 			"all_steps": 414,
 			"most_steps": 91,
@@ -1048,6 +1336,38 @@
 			},
 			"work_all": 2790962454,
 			"work_most": 886073115
+		},
+		"size_by_settling": {
+			"all_steps": 3339,
+			"most_steps": 63,
+			"samples": 53,
+			"worst": 334.5,
+			"work_all": 10506489008,
+			"work_most": 201931028,
+			"x100": {
+				"all_steps": 637,
+				"most_steps": 13,
+				"samples": 53,
+				"worst": 1328.9,
+				"work_all": 1856082091,
+				"work_most": 37617397
+			}
+		},
+		"soap": {
+			"all_steps": 5391,
+			"most_steps": 783,
+			"samples": 15,
+			"worst": 4.4,
+			"work_all": 128108939084,
+			"work_most": 22690365953,
+			"x100": {
+				"all_steps": 5004,
+				"most_steps": 783,
+				"samples": 15,
+				"worst": 4.5,
+				"work_all": 113793883057,
+				"work_most": 22063614156
+			}
 		},
 		"solubility": {
 			"all_steps": 7173,
@@ -1161,6 +1481,22 @@
 			"work_all": 153496493,
 			"work_most": 20423906
 		},
+		"spin_law": {
+			"all_steps": 1752,
+			"most_steps": 63,
+			"samples": 28,
+			"worst": 210.6,
+			"work_all": 9821662598,
+			"work_most": 388925117,
+			"x100": {
+				"all_steps": 328,
+				"most_steps": 13,
+				"samples": 28,
+				"worst": 980.6,
+				"work_all": 1657770193,
+				"work_most": 76166139
+			}
+		},
 		"standard": {
 			"all_steps": 882,
 			"most_steps": 154,
@@ -1177,6 +1513,22 @@
 			"work_all": 4437020540,
 			"work_most": 775551267
 		},
+		"standard_addition": {
+			"all_steps": 1295,
+			"most_steps": 87,
+			"samples": 19,
+			"worst": 70.1,
+			"work_all": 24394611200,
+			"work_most": 1376323564,
+			"x100": {
+				"all_steps": 500,
+				"most_steps": 83,
+				"samples": 19,
+				"worst": 95.5,
+				"work_all": 7537871588,
+				"work_most": 1158583145
+			}
+		},
 		"standardise": {
 			"all_steps": 1422,
 			"most_steps": 99,
@@ -1192,6 +1544,22 @@
 			},
 			"work_all": 10500461908,
 			"work_most": 617714006
+		},
+		"sulfate": {
+			"all_steps": 7740,
+			"most_steps": 186,
+			"samples": 82,
+			"worst": 63.7,
+			"work_all": 68061234527,
+			"work_most": 1313041412,
+			"x100": {
+				"all_steps": 5418,
+				"most_steps": 186,
+				"samples": 82,
+				"worst": 71.1,
+				"work_all": 37255838434,
+				"work_most": 1159777330
+			}
 		},
 		"syringes": {
 			"all_steps": 317,
@@ -1224,6 +1592,22 @@
 			},
 			"work_all": 4373686317,
 			"work_most": 1457377104
+		},
+		"thermometer_ideal": {
+			"all_steps": 355,
+			"most_steps": 83,
+			"samples": 5,
+			"worst": 68.4,
+			"work_all": 3917668046,
+			"work_most": 993235093,
+			"x100": {
+				"all_steps": 208,
+				"most_steps": 76,
+				"samples": 5,
+				"worst": 94.8,
+				"work_all": 2070422111,
+				"work_most": 781580270
+			}
 		},
 		"titration": {
 			"all_steps": 972,
@@ -1272,6 +1656,22 @@
 			},
 			"work_all": 3625704788,
 			"work_most": 2322798702
+		},
+		"triiodide": {
+			"all_steps": 5889,
+			"most_steps": 673,
+			"samples": 49,
+			"worst": 0.4,
+			"work_all": 514577867516,
+			"work_most": 263845858982,
+			"x100": {
+				"all_steps": 4007,
+				"most_steps": 673,
+				"samples": 49,
+				"worst": 0.4,
+				"work_all": 430362123272,
+				"work_most": 263040077736
+			}
 		},
 		"vacuum": {
 			"all_steps": 4255,
@@ -1346,5 +1746,11 @@
 			"work_all": 8258223377,
 			"work_most": 735929668
 		}
+	},
+	"unpaced": {
+		"ethanol_rises": "(Stage 921) its tutorial waits past pace's WAIT_MOST_S (20 000 lab seconds, native/hosts/headless/pace.cpp): `chem_tool pace` never completes it, so no record is taken; its golden record still holds its digests",
+		"isopycnic": "(Stage 921) its tutorial waits past pace's WAIT_MOST_S (20 000 lab seconds, native/hosts/headless/pace.cpp): `chem_tool pace` never completes it, so no record is taken; its golden record still holds its digests",
+		"sedimentation_equilibrium": "(Stage 921) its tutorial waits past pace's WAIT_MOST_S (20 000 lab seconds, native/hosts/headless/pace.cpp): `chem_tool pace` never completes it, so no record is taken; its golden record still holds its digests",
+		"spin_a_solution": "(Stage 921) its tutorial waits past pace's WAIT_MOST_S (20 000 lab seconds, native/hosts/headless/pace.cpp): `chem_tool pace` never completes it, so no record is taken; its golden record still holds its digests"
 	}
 }
