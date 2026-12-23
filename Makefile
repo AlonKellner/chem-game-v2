@@ -77,7 +77,7 @@ chemsim-dist: chemsim
 #   make pass-ab BASE=main PICTURE=1        # ... or the same picture (no pixel over WITHIN=1 on the eye metric)
 #   make pass-ab BASE=main WHOLE=1          # BASE built whole (Stage 242 on), not its shader in this tree
 pass-study: chem-tool
-	@$(SLOT) --slots 6 --kind test --name "study pass" -- $(BUILD_CORE)/chem_tool study pass $(if $(ONLY),--only $(ONLY),)
+	@$(SLOT) --slots 6 --kind test --name "study pass$(ONLY_KEY)" -- $(BUILD_CORE)/chem_tool study pass $(if $(ONLY),--only $(ONLY),)
 # (Stage 312) what composing the optical scene costs the CPU, a play's marks (a census play: build/census/plays/)
 .PHONY: compose-study
 compose-study: chem-tool
@@ -857,10 +857,14 @@ smooth-record:
 comma := ,
 # (Stage 940; the user's re-cut rule, inbox q529) RECUT=1 ONLY='ids' WHY='the user's words': a re-cut's part ceilings
 # made again, each held to main's build played on this tree's cut (25 %), WHY written beside them; the whole judges it
+# (Stage 1063; Playtest's 1039, the inbox: make pace-hold ONLY='hydrate fizz' was refused on the whole catalogue's 437 s)
+# a run of some experiments alone is its own key in the slots' history, by how many it names: estimated as such runs
+# are, not as the whole catalogue's (none yet: not refused on an estimate)
+ONLY_KEY = $(if $(strip $(ONLY) $(ID)), [$(words $(ONLY) $(subst $(comma), ,$(ID))) only])
 pace-parts: core
 	@$(if $(filter 1,$(RECUT)),{ [ -n "$(ONLY)$(ID)" ] && [ -n "$(WHY)" ] || { echo "make pace-parts RECUT=1: ONLY='ids' and WHY='the user's words' both" >&2; exit 2; }; } \
 		&& beside="$$(python3 -I tools/train.py main-parts $(ONLY) $(subst $(comma), ,$(ID)))" && [ -n "$$beside" ] &&) \
-	$(SLOT) --slots 4 --kind test --name pace-parts --hint "it writes a record, the Mac's: LOCAL=only REASON='records' (Stage 263: no macOS runs on CI)" -- \
+	$(SLOT) --slots 4 --kind test --name "pace-parts$(ONLY_KEY)" --hint "it writes a record, the Mac's: LOCAL=only REASON='records' (Stage 263: no macOS runs on CI)" -- \
 		python3 -I tools/check_pace.py --make-parts $(BUILD_CORE)/chem_tool $(ONLY) $(subst $(comma), ,$(ID)) \
 		$(if $(filter 1,$(RECUT)),--recut "$$beside" --why $(call text,WHY))
 # (Stage 676, docs/TDD_676_PACE_IN_INSTRUCTIONS.md) an experiment's cost in instructions (data/pace.json, work_all and
@@ -869,10 +873,10 @@ pace-parts: core
 # with WHY='Stage N: what it pays for (the user, DATE)' (kept beside it; the user's alone to accept) or OWED='since Stage N; NAME owes the fix' (the ceiling stays)
 .PHONY: pace-hold pace-work
 pace-hold: chem-tool
-	@$(SLOT) --slots $(JOBS) --kind test --name pace-hold --hint "make pace-hold ONLY='hydrate fizz': some alone" -- \
+	@$(SLOT) --slots $(JOBS) --kind test --name "pace-hold$(ONLY_KEY)" --hint "make pace-hold ONLY='hydrate fizz': some alone" -- \
 		python3 -I tools/check_pace.py --hold $(BUILD_CORE)/chem_tool $(ONLY)
 pace-work: chem-tool
-	@$(SLOT) --slots $(JOBS) --kind test --name pace-work --hint "it writes a record, the Mac's: LOCAL=only REASON='records'" -- \
+	@$(SLOT) --slots $(JOBS) --kind test --name "pace-work$(ONLY_KEY)" --hint "it writes a record, the Mac's: LOCAL=only REASON='records'" -- \
 		python3 -I tools/check_pace.py --work $(BUILD_CORE)/chem_tool $(ONLY) $(if $(WHY),--why $(call text,WHY)) $(if $(OWED),--owed $(call text,OWED))
 times-check: core
 	@$(SLOT) --slots 1 --kind test --name times-check --hint "make remote CMD='make times-check' OS=linux" -- \
