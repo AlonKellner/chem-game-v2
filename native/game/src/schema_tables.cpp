@@ -106,6 +106,7 @@ const Object &sides() {
 			K("left", ARRAY).req().el(OBJECT).of_(contents()).d("what each layer of the left side holds, from the top down"),
 			K("right", ARRAY).req().el(OBJECT).of_(contents()).d("what each layer of the right side holds, from the top down"),
 			K("divider", BOOL).d("(Stage 112) a porous divider between them"),
+			K("membrane", STRING).d("(Stage 785) a membrane between them, by its name (data/walls.json's membranes): held apart, water crossing by its potential"),
 			K("held", BOOL).d("held apart (not one again once alike)"),
 		} };
 	return o;
@@ -603,6 +604,7 @@ const Object &command() {
 		.keys = {
 			K("vessel", STRING).req().d("(Stage 112) the vessel"),
 			K("on", BOOL).d("set down or lifted"),
+			K("membrane", STRING).d("(Stage 785) a membrane in its place, by its name (data/walls.json's membranes)"),
 		} };
 	static const Object hold{ .name = "hold",
 		.keys = {

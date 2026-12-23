@@ -631,6 +631,7 @@ Record<Item> make_item_record() {
 	f.push_back(derived<Item>({ "profile", "profile_from", "profile_wet_k", "profile_dry_k", "split_to", "laid_at", "burnt_at", "contact_span", "facing_span", "room_span", "facing_pieces", "face_knots" },
 		"(Stage 591) its wall's profile, where its split goes, where what comes to it is laid, its faces' stretches and knots: worked out again at each step from what is saved"));
 	f.push_back(derived<Item>({ "strain", "hoop_k", "hoop_cm", "hoop_made", "profile_made" }, "(Stage 714) its glass's stress read again from its cells each step, its hoop reading a cache of its profile"));
+	f.push_back(derived<Item>({ "boil_read_step", "floor_read", "boil_read" }, "(Stage 953) its floor and its boil as swell_liquids read them this step, for bump_liquids after it in the same step (a cache: read again where its step is not this one)"));
 	f.push_back(derived<Item>({ "walls_knobs" }, "its wall's knobs as its walls were last worked out at (Stage 271): worked out again at a loaded lab's first step"));
 	f.push_back(derived<Item>({ "contacts", "contact_read", "outside", "outside_read", "wall_amounts", "walls_were", "facing", "room_faces", "oven_faces", "oven_cell", "sky", "sky_sought" },
 		"a vessel's wall's contacts, found again from the world's edges at its first step (Stage 53, 71, 80)"));
@@ -815,6 +816,36 @@ Record<SavedCell> make_cell_record() {
 			.when([](const C &c) { return c.meta.layer && c.meta.share > 0.0 && c.meta.divider.thickness > 0.0; })
 			.since(112)
 			.refused_as("the save holds a divider that is none"));
+	// (Stage 785) a membrane's own terms
+	f.push_back(tuple<C>("membrane", { num<C>("water_permeability", META(divider.water_permeability)), num<C>("holds_above_g", META(divider.holds_above_g)), num<C>("reflection", META(divider.reflection)) })
+			.when([](const C &c) { return c.meta.layer && c.meta.share > 0.0 && c.meta.divider.water_permeability > 0.0; })
+			.since(785)
+			.refused_as("the save holds a membrane that is none"));
+	// (Stage 882) a membrane's own solutes: [species, reflection, permeability] each, the species by its place (as amounts)
+	f.push_back(custom<C>(
+		"membrane_solutes", { "meta.divider.solutes" }, schema::ARRAY, [](const C &c) { return c.meta.layer && c.meta.share > 0.0 && !c.meta.divider.solutes.empty(); },
+		[](const C &c, const Ctx &) {
+			json out = json::array();
+			for (const chem::CellMeta::Divider::Solute &x : c.meta.divider.solutes) {
+				out.push_back(json::array({ x.species, bits(x.reflection), bits(x.permeability) }));
+			}
+			return out;
+		},
+		[](const json &j, C &c, const Ctx &) {
+			if (!j.is_array()) {
+				return false;
+			}
+			c.meta.divider.solutes.clear();
+			for (const json &x : j) {
+				chem::CellMeta::Divider::Solute s;
+				if (!x.is_array() || x.size() != 3 || !x.at(0).is_number_integer() || x.at(0).get<int64_t>() < 0 || !from_bits(x.at(1), s.reflection) || !from_bits(x.at(2), s.permeability)) {
+					return false;
+				}
+				s.species = static_cast<int32_t>(x.at(0).get<int64_t>());
+				c.meta.divider.solutes.push_back(s);
+			}
+			return true;
+		}).since(882));
 	{
 		Field<C> over = tuple<C>("over", { num<C>("over", META(over)), num<C>("cushion", META(cushion)) });
 		over.when([](const C &c) { return c.meta.layer && c.meta.pressed && (c.meta.over != 0.0 || c.meta.volume != 0.0 || c.meta.cushion != 0.0); }).since(88);
