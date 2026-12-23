@@ -22,6 +22,14 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.893.3 (2026-12-21, Stage 683; what stands behind a vessel's dew and frost is drawn)
+
+- `docs/TDD_683_FOUR_ALONG_A_LINE.md` (GAME_SPEC §12.3 "Four along a line"). Only the picture changes: every digest,
+  record and session is as it was.
+- **A flat band of the wall no longer shows through an ice bath's pile.** A line of sight keeps four things. Since Stage
+  591 four coats of dew and frost can overlap at one height of the glass, too thin to see, and what stood behind them was
+  not drawn. Now what shows least gives way, fading out before it does (`lab_tests.ghost.1`, main's failure since 591).
+
 ## 0.893.2 (2026-12-21, Stage 665; an opaque thing before a vessel)
 
 - `docs/TDD_665_OPAQUE_BEFORE_A_VESSEL.md` (R-SMOOTH-1; GAME_SPEC §12.3, §18 O50). The drawing alone changed.
