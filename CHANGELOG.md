@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 884; carry_record runs alone under ASan)
+
+- `docs/TDD_884_CARRY_ALONE_UNDER_ASAN.md`. Tooling only: no behaviour of the lab and no record moves.
+- In a sanitized build, `carry_record` runs with the machine to itself (`RUN_SERIAL`). It passes alone and timed out
+  only beside other entries' load. Its time limit is unchanged.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
