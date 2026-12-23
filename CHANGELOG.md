@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 891; a thin sediment covers its floor by its depth)
+
+- `docs/TDD_891_THIN_SEDIMENT.md` (GAME_SPEC §12; the inbox's questions 419 A, 569 and 574). An opaque sediment thinner
+  than opaque covers its floor's share by its depth, 1 − e^−(φ S/V h), in 20 µm cells (`covers`, the pass and the truth
+  alike); a thick one covers all as before, bit for bit. A solid of no index known in a bed seen through is its own share
+  of opaque grains, not the whole bed opaque (salt on crushed ice). fizz 2's flask, freezing_point 3's and
+  freezing_ideal 2's baths mended. `keyboard_colour.json` puts the balloon on, as the tutorial asks; D29's aimed-aside
+  self-test on redox_titration; `sediment_flat_residue` on the known-wrong list.
+
 ## Unreleased (2026-12-22, Stage 720; a tip falls over time)
 
 - `docs/TDD_720_A_TIP_FALLS.md` (GAME_SPEC §12.3, §18 SM1; the inbox's q213 B). The drawing alone changed.

@@ -49,8 +49,8 @@ Floor floor_of(const std::string &contents) {
 } // namespace
 
 TEST_CASE("thin sediment: a precipitate's first grains cover a share of its floor by their depth, a thick one all of it as before (Stage 891)") {
-	// barium sulfate of 1 um grains (430 billion a gram) in 100 g of water: 1 g lies some 30 um deep over the beaker's floor,
-	// thirty grains and more, its floor covered whole (e^-16 and past); a hundredth of that, a third of a grain's depth
+	// barium sulfate of 1 um grains (430 billion a gram) in 100 g of water: 1 g lies some 250 um deep over the beaker's floor,
+	// hundreds of grains, its floor covered whole (e^-16 and past); a hundredth of that, some 2.5 um (phi 1.5/D h 1.9)
 	const Floor full = floor_of(R"({"barium_sulfate": {"g": 1, "particles": 430000000000}, "water": {"g": 100}})");
 	const Floor film = floor_of(R"({"barium_sulfate": {"g": 0.01, "particles": 4300000000}, "water": {"g": 100}})");
 	const Floor clear = floor_of(R"({"water": {"g": 100}})");
@@ -59,7 +59,7 @@ TEST_CASE("thin sediment: a precipitate's first grains cover a share of its floo
 	CHECK(full.flag == 1.0); // (as before, bit for bit)
 	CHECK(film.flag > 1.0);
 	CHECK(film.flag < 1.49);
-	// 1 - e^-(phi 1.5/D h): phi 0.5, D 1 um, h 0.01 g / 4.5 g/cm^3 / 0.5 over the floor
+	// 1 - e^-(phi 1.5/D h): phi 0.5, D 1 um, h 0.01 g / 4.5 g/cm^3 / 0.5 over the floor: 85 % covered, a scatter
 	CHECK(open > 0.05);
 	CHECK(open < 0.95);
 	CHECK(clear.flag == 0.0);

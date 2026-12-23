@@ -193,7 +193,9 @@ TEST_CASE("a11y colour: D29: a vessel's colour named as drawn: once read, within
 TEST_CASE("a11y colour: D29's self-test: the truth taken beside the thing (a reader aimed elsewhere) and two names swapped are both caught (Stage 273)") {
 	int none = 0;
 	std::string ignored;
-	CHECK(!colours_of("data/benches/fizz.json", "data/tutorials/fizz.json", none, ignored, true).empty());
+	// (Stage 891, inbox question 569) the reader aimed aside on redox_titration's purple: fizz's flask is pale once its
+	// floor beside the malachite's cone is drawn bare, as pale as what is beside it
+	CHECK(!colours_of("data/benches/redox_titration.json", "data/tutorials/redox_titration.json", none, ignored, true).empty());
 	CHECK(!colours_of("data/benches/beer.json", "data/tutorials/beer.json", none, ignored, false, { "blue", "green" }).empty());
 }
 
@@ -291,4 +293,5 @@ TEST_CASE("a11y colour: the fizz experiment by the keyboard alone at a person's 
 	MESSAGE(heard);
 	CHECK(heard.find("colour: " + lab::colour_words(got.named)) != std::string::npos); // (said as it is now)
 	CHECK(got.named.name != "white"); // (the copper's colour, no longer the water's)
+
 }
