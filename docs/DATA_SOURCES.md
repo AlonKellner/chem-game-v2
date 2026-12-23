@@ -512,6 +512,31 @@ Water held from boiling in its bulk, and its burst (GAME_SPEC §11 Bumping), `da
   (Huber et al., IAPWS 2011, *J. Phys. Chem. Ref. Data* 41 (2012) 033102), ρ = 958.4 kg/m³ and c = 4216 J/kg·K (IAPWS-95,
   NIST Chemistry WebBook): 1.68e-7 m²/s.
 
+## Foam (Stage 881)
+
+How much foam a soap holds up on a boiling liquid (GAME_SPEC §11 Foam), `data/boiling.json`'s `foam`, read 2026-12-23.
+Gated at its source's conditions in `native/tests/game/test_foam.cpp`; every step past them is a row of
+`data/simplifications.json` (`foam_from_a_lifetime`).
+
+- **The foam's half-life**, **half_life_s = 360**: Thakore, Ren, Voytek, Wang, Wang and Polsky, "High Temperature
+  Stability of Aqueous Foams for Potential Application in Enhanced Geothermal System (EGS)", *Proc. 46th Workshop on
+  Geothermal Reservoir Engineering*, Stanford, 15–17 February 2021, SGP-TR-218
+  (pangea.stanford.edu/ERE/db/GeoConf/papers/SGW/2021/Thakore.pdf). A nitrogen foam of 1 wt% sodium dodecyl sulfate (35
+  mM, past its CMC) injected into a sapphire-windowed cell in an oil bath and filmed: the time its height takes to fall
+  to half, the mean of three runs. Their Fig. 4A (100 °C, 100 psi, their lowest pressure), the bar read off the plot
+  against its axis: **6.0 min**, ± 0.25 min (their error bars some 5 %). At 200, 300 and 400 psi it reads 9.0, 10.5 and
+  15 min (the higher the pressure, the longer it stands). The game's lifetime is the half-life over ln 2, 519 s: a first
+  order collapse.
+- **Its gas share**, **gas_share = 0.95**: the same foams' quality (the gas's share of the volume injected).
+- **Bikerman's foaminess** (Bikerman, *Trans. Faraday Soc.* 34, 1938, 634; *Foams*, Springer, 1973): the most foam a
+  steady flow of gas holds up is Σ = V/Q. With a first order collapse, V/Q at its steady state is the lifetime itself, so
+  Σ is not a number of its own. A foam column's (Çavdar, Karakashev, Donchev, Yotova and Ozdemir, "Ion-specific effects on
+  the bubble coalescence in aqueous medium", *Physicochem. Probl. Miner. Process.* 61(3), 2025, 204586, a KRÜSS DFA100,
+  40 mm, air at 0.2 L/min for 60 s) was read: its SDS is 0.05 mM and less (a frother's range, under its CMC by a hundred
+  and more), so it gates nothing here.
+- **The soap's CMC** is Stage 605's (Sodium dodecyl sulfate, below): Flockhart's 15 to 40 °C, its parabola carried to
+  100 °C (20 mM; a 2026 fit to measurements to 80 °C, Lee and Kim, arXiv 2610.00532, a preprint, gives 15 mM there).
+
 ## Nickel sulfate (Stage 47)
 
 Green nickel sulfate in solution, `nickel_sulfate_aq`: the second coloured liquid, for a column that holds two apart
@@ -5619,7 +5644,8 @@ and CaCl2 with spectra, 25 °C.
 
 - **Pitzer's pairs** (β⁽⁰⁾, β⁽¹⁾, C^φ): Pb²⁺–Cl⁻ 0.3159, 1.6141, −0.00024 (calcium's); PbCl⁺–Cl⁻ 0.3008, −0.9916; PbCl3⁻ with Na⁺ −0.0822,
   K⁺ −0.1589, −0.9885, Mg²⁺ 0.3242, −0.2030, Ca²⁺ 0.1908, 0.5348; PbCl4²⁻ with Na⁺ −0.0683, 2.104, K⁺ −0.2844, 1.476, Mg²⁺ 0.3513, 4.702,
-  0.03452, Ca²⁺ 0.1465, 5.458, 0.03544. **Hydrogen's are sodium's, a stand-in** (his model leaves strong acid out). His terms for
+  0.03452, Ca²⁺ 0.1465, 5.458, 0.03544. **Hydrogen's are sodium's, a stand-in** (his model leaves strong acid out: Moog 2022, p. 4; searched for
+  since and none found that could be read, `docs/TDD_939_LEAD_IN_ACID_PARKED.md`). His terms for
   dissolved PbCl2 with K⁺, Mg²⁺ and Ca²⁺ are left out: the model holds a neutral solute ideal.
 - **Tried first and dropped**: `minteq.v4.dat`'s constants (1.55, 2.2, 1.8, 1.46; cotunnite −4.78) with no pairs. In hydrochloric acid
   the complexes' activity by Debye and Hückel's law alone took up lead chloride without limit: 15 mmol/kg at 1 N against 4.4 measured.
