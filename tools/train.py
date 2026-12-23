@@ -496,6 +496,47 @@ def held_behind(entry, queued):
     return any(x in queued for x in entry.get("behind") or ())
 
 
+# (Stage 967; Watch and the Inbox, 2026-12-23 12:16) "behind" was worked out once, at the queuing: 827 stayed behind 800
+# from 09:17 (DATA_SOURCES.md and ROADMAP.md, which merge by `added` since Stage 947) though the two merged cleanly by
+# 12:13, and 675, 692, 880, 914 (behind 827) and 924, 939 (on it) waited up to 3 hours. Each pair is merged again (onto
+# main, as the train merges them; once a tip pair and main) and a branch it no longer conflicts with is dropped.
+BEHIND_SEEN = {}  # (tip, the other's tip, main) -> the files in conflict
+
+
+def behind_looked_at(items, main, conflicts=None):
+    """(Stage 967) ITEMS with each "behind" merged again: a branch still queued that it now merges cleanly with dropped
+    (queue.json too, and said); one still conflicting, or not queued, kept as it is."""
+    conflicts = conflicts or (lambda tip, other: L.queue_conflicts(tip, main, [other])[1])
+    tips = {e["branch"]: e for e in items}
+    cleared = {}
+    for e in items:
+        for x in e.get("behind") or ():
+            o = tips.get(x)
+            if not o:
+                continue
+            k = (e["tip"], o["tip"], main)
+            if k not in BEHIND_SEEN:
+                try:
+                    BEHIND_SEEN[k] = [f for _, fs in conflicts(e["tip"], o) for f in fs]
+                except Exception as err:  # (not looked at: kept)
+                    log(f"{e['branch']}: its merge with {x} not looked at again ({type(err).__name__})")
+                    BEHIND_SEEN[k] = ["(not looked at)"]
+            if not BEHIND_SEEN[k]:
+                cleared.setdefault(e["branch"], []).append(x)
+    if not cleared:
+        return items
+    with Queue() as q:
+        for it in q.items:
+            gone = cleared.get(it["branch"])
+            if gone:
+                it["behind"] = [x for x in it.get("behind") or () if x not in gone]
+    for b, gone in cleared.items():
+        log(f"{b}: merges cleanly with {', '.join(gone)} now: no longer behind it (Stage 967)")
+        outcome(b, "queued", train_behind=[x for x in tips[b].get("behind") or () if x not in gone] or None)
+    return [dict(e, behind=[x for x in e.get("behind") or () if x not in cleared[e["branch"]]]) if e["branch"] in cleared
+            else e for e in items]
+
+
 # (Stage 447, docs/TDD_447_RED_BOARDS_NOT.md) A branch's own gate (stage.yml's commit gate, on the branch merged with
 # main) judges it before a train does: the last four trains that failed (2026-12-12: Stages 411, 382, 426, 427) each
 # carried a branch whose own gate had failed before it was queued, and found the same failure again at a train's cost
@@ -2855,10 +2896,17 @@ def protected_against(which, own, queued, path=None, now=None, changed_of=None, 
             theirs = set(changed_of(p["main"], p["tip"])) - set(VERSION_FILES)
         except Exception:
             continue
-        both = sorted(set(own) & theirs)
+        both = sorted(f for f in set(own) & theirs if not merged_apart(f))  # (Stage 993)
         if both:
             return lane_name, both
     return None
+
+
+def merged_apart(f):
+    """(Stage 993; Flow's measure of 2026-12-23: of 478 train-minutes passed trains were held for another lane's, 230
+    cited docs/ARCHITECTURE.md alone, the longest 74 min) A file two lands both change that merges apart, by the added
+    driver or as a document (soft_file): no hold over it."""
+    return soft_file(f) or f in ("data/CREDITS.md",)
 
 
 def protected_wait(which, tip, main_tip, sleep=None, queued_of=None, changed_of=None, most_s=None, carried=()):
@@ -4366,6 +4414,8 @@ def conduct(args=None, restart=None, poll_s=None, lane_of=None, hand=None):
         if main and ON_MAIN_DROP == "1":  # (Stage 869) a tip main has already: dequeued, never landed again
             landed_ = {e["branch"] for e in already_on_main([e for e in items if e["branch"] not in busy], main)}
             items = [e for e in items if e["branch"] not in landed_]
+        if main:
+            items = behind_looked_at(items, main)  # (Stage 967) a "behind" now clean dropped
         queued_now = {e["branch"] for e in items}
         items = [e for e in items if not held_behind(e, queued_now)]  # (Stage 859) behind a branch still queued
         if DIRECT == "1" and main and "direct" not in alive:  # (Stage 771) one branch its own gate passed, landed alone
@@ -5798,7 +5848,8 @@ def self_test_852():
 def self_test_859():
     """(Stage 859) A branch queued behind another waits until that one has left the queue."""
     a, b = {"branch": "stage-a"}, {"branch": "stage-b", "behind": ["stage-a"]}
-    assert held_behind(b, {"stage-a", "stage-b"}) and not held_behind(b, {"stage-b"}) and not held_behind(a, {"stage-a"})
+    assert held_behind(b, {"stage-a", "stage-b"}) and not held_behind(b, {"stage-a", "stage-b"} - {"stage-a"}) and not held_behind(a, {"stage-a"})
+    self_test_967()
 
 
 def self_test_869():
@@ -5928,7 +5979,8 @@ def self_test_892_files():
     import tempfile
     with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
         path = os.path.join(d, "train.protected.json")
-        files = {("M", "T"): ["native/game/include/lab/lab.hpp", "data/sources.json", "CHANGELOG.md"], ("M", "S"): ["lab.hpp"]}
+        files = {("M", "T"): ["native/game/include/lab/lab.hpp", "data/sources.json", "CHANGELOG.md", "docs/ARCHITECTURE.md",
+                              "data/CREDITS.md"], ("M", "S"): ["lab.hpp"]}
         ch = lambda a, b: files.get((a, b), [])
         assert protected_against("game-2", {"native/game/include/lab/lab.hpp"}, {"stage-683"}, path, changed_of=ch) is None
         protect("game", ["stage-683", "stage-665"], "T", "M", path, now=1000.0)
@@ -5938,6 +5990,8 @@ def self_test_892_files():
         assert protected_against("game", {"native/game/include/lab/lab.hpp"}, q, path, 1001.0, ch) is None, "its own lane"
         assert protected_against("tools", {"tools/x.py"}, q, path, 1001.0, ch) is None, "apart: lands"
         assert protected_against("tools", {"CHANGELOG.md"}, q, path, 1001.0, ch) is None, "versions: not the train's"
+        assert protected_against("tools", {"docs/ARCHITECTURE.md", "data/CREDITS.md"}, q, path, 1001.0, ch) is None, (
+            "(Stage 993) the documents merge apart: not held")
         assert protected_against("game-2", {"data/sources.json"}, {"stage-683"}, path, 1001.0, ch) is None, "one landed"
         # (Stage 963; Watch, 2026-12-23 11:58: 957's train remade in tools-2, boarded in tools, held by its own record 40 min)
         assert protected_against("game-2", {"native/game/include/lab/lab.hpp", "x"}, q, path, 1001.0, ch,
@@ -6078,6 +6132,39 @@ def self_test_932():
         finally:
             globals()["known_by_hand"] = saved
         assert known_hand_said("lab_tests.freezing_lab.4", None, path) == {}
+
+
+def self_test_967():
+    """(Stage 967) 827 behind 800 (worked out at 09:17), clean now: dropped; 675 behind 827, still conflicting: kept."""
+    import tempfile
+    saved = (globals()["Queue"], globals()["outcome"], globals()["log"], dict(BEHIND_SEEN))
+    items = [{"branch": "stage-800", "tip": "a8"}, {"branch": "stage-827", "tip": "b8", "behind": ["stage-800"]},
+             {"branch": "stage-675", "tip": "c6", "behind": ["stage-827"]}, {"branch": "stage-9", "tip": "d9", "behind": ["stage-1"]}]
+
+    class Q:
+        def __enter__(self):
+            self.items = [dict(e) for e in items]
+            Q.last = self
+            return self
+
+        def __exit__(self, *a):
+            return False
+    said = []
+    try:
+        globals().update(Queue=Q, outcome=lambda *a, **k: None, log=said.append)
+        BEHIND_SEEN.clear()
+        clash = {("b8", "a8"): [], ("c6", "b8"): [("stage-827", ["demo.results.txt"])]}
+        got = behind_looked_at(items, "M", lambda tip, o: clash[(tip, o["tip"])])
+        assert [e.get("behind") for e in got] == [None, [], ["stage-827"], ["stage-1"]], got
+        assert [e.get("behind") for e in Q.last.items] == [None, [], ["stage-827"], ["stage-1"]], "queue.json too"
+        assert any("stage-827: merges cleanly with stage-800" in t for t in said), said
+        asked = []
+        behind_looked_at(items, "M", lambda tip, o: asked.append(tip) or clash[(tip, o["tip"])])
+        assert asked == [], "once a tip pair and main"
+    finally:
+        globals().update(Queue=saved[0], outcome=saved[1], log=saved[2])
+        BEHIND_SEEN.clear()
+        BEHIND_SEEN.update(saved[3])
 
 
 def self_test_972():
