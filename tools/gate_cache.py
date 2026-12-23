@@ -603,6 +603,31 @@ def reached_chosen(reached, cost_of, most):
     return chosen, over, took
 
 
+# (Stage 899, docs/TDD_899_THE_CHANGE_ALONE.md) what the game, its tests and its records are made of. A gate whose tree
+# differs from main's (GATE_BASE) in none of it runs main's own binaries on main's own data
+GAME = ("native/", "data/", "engines/", "bench/", ".gitmodules")
+
+
+def changed_since(base):
+    """(Stage 899) The files that differ between commit BASE and this checkout, or None where it cannot be told."""
+    if not base:
+        return None
+    r = subprocess.run(["git", "diff", "--name-only", base, "--"], cwd=ROOT, capture_output=True, text=True)
+    return r.stdout.split("\n")[:-1] if r.returncode == 0 else None
+
+
+def reached_by(reached, changed, reads):
+    """(Stage 899) Of REACHED [(name, key)], long entries with no pass at their inputs, (those this change can have
+    moved, the names of the rest). CHANGED None or with a file of GAME: all of them. Else those that read a file changed
+    (READS(name)): the others have no pass because of what landed before, and main's gate runs them."""
+    if changed is None or any(f.startswith(GAME) for f in changed):
+        return reached, []
+    changed = set(changed)
+    own = [(n, k) for n, k in reached if changed & set(reads(n))]
+    mine = {n for n, _ in own}
+    return own, [n for n, _ in reached if n not in mine]
+
+
 def reached_key(name, t, props, cmd, build, deps, impact_map, env, cache, use_cache):
     """(Stage 372) An entry over a limit, its key where the change reaches it: keyed by what it reaches (the impact
     map has it), not passed at that key, and setting up no fixture (an entry that needs one runs it). Else None."""
@@ -617,9 +642,10 @@ def reached_key(name, t, props, cmd, build, deps, impact_map, env, cache, use_ca
             return None
         also = [r for r in also if os.path.isfile(os.path.join(ROOT, r))]
     reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env, also)
-    if reach is None:
+    case = None if also else impact.case_key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env)  # (Stage 919)
+    key = (["reach:" + reach] if reach else []) + (["case:" + case] if case else [])
+    if not key:
         return None
-    key = "reach:" + reach
     return None if use_cache and passed(cache, entry_of(build, name), key) else key
 
 
@@ -772,8 +798,10 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
             key = binary
             if deps is not None:
                 reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env)
-                if reach is not None:
-                    key, by_reach = ["reach:" + reach, binary], by_reach + 1
+                # (Stage 919) and by its case's own text, where the map has the case: its key once its file has changed
+                case = impact.case_key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env)
+                key = (["reach:" + reach] if reach else []) + (["case:" + case] if case else []) + [binary]
+                by_reach += reach is not None or case is not None
             keys[name] = key
             if use_cache and passed(cache, entry_of(build, name), key):
                 skipped.append(name)
@@ -798,6 +826,14 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
         run.append(name)
     if reached:  # (Stage 372) the long entries the change reaches: the cheapest first, within GATE_REACHED_MOST_S
         cost_of = lambda n: max([m.get(n, 0.0) for m, _ in measured] + [UNMEASURED_S])
+        labels = {t["name"]: next((p["value"] for p in t.get("properties", []) if p["name"] == "LABELS"), []) or []
+                  for t in listing["tests"]}
+        reached, before = reached_by(reached, changed_since(os.environ.get("GATE_BASE")), lambda n: list(impact_map.get(n, {}).get("data", []))
+                                     + list(impact_map.get(n, {}).get("sources", [])) + [l[6:] for l in labels[n] if l.startswith("reads:")])
+        left += before
+        if before:
+            print(f"gate_cache: nothing of the game differs from main's: {len(before)} long entries that wait for a pass since "
+                  "earlier lands are main's gate's", flush=True)
         chosen, over, took = reached_chosen(reached, cost_of, REACHED_MOST_S)
         keys.update({n: k for n, k in reached if n in chosen})
         left += over

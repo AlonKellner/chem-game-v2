@@ -374,6 +374,13 @@
 			"tutorial": "tutorials/spectra.json"
 		},
 		{
+			"id": "alkaline_earths",
+			"title": "The alkaline earths",
+			"summary": "Magnesium, calcium, strontium and barium ions, each tried with sulfate, carbonate and hydroxide in test tubes: which go cloudy, how the sulfates' and the hydroxides' solubility run down the group, and an unknown named by its pattern.",
+			"bench": "benches/alkaline_earths.json",
+			"tutorial": "tutorials/alkaline_earths.json"
+		},
+		{
 			"id": "flames",
 			"title": "Flame tests and their spectra",
 			"summary": "Seven metals in a burner's flame, by eye and through the spectral viewer: sodium's yellow line, lithium's crimson, potassium nearly hidden even in a dimmed room, the alkaline earths' and copper's bands; sodium hiding potassium; two unknowns; a photon's energy.",

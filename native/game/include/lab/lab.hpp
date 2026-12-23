@@ -368,6 +368,7 @@ struct ItemView {
 	// (Stage 319, GAME_SPEC §12.5 Heat shimmer) a burner's heat over the last step, W: what went into the vessel over it;
 	// a spirit burner's what its burning released and what its plume carried to the room's air (what its shimmer carries)
 	double vessel_w = 0.0, released_w = 0.0, plume_w = 0.0;
+	double gas_mol_s = 0.0; // (Stage 769) a gas burner's gas through its valve, mol/s (burning or not): what its hiss is
 	// (Stage 380, GAME_SPEC §12.5 Heat shimmer) a vessel's outside over the last step: what its sides and its floor's base
 	// gave the room's air by convection, W (its rings' loss to the room less what they radiated; a cold one's negative),
 	// and its sides' mean temperature, K (0: none known)
@@ -404,6 +405,9 @@ struct ItemView {
 	// pressure (Pa: what crushes a steam bubble that leaves the floor's hot layer)
 	double steam_per_s = 0.0, gas_per_s = 0.0, plume_per_s = 0.0, plume_bubble_cm = 0.0;
 	double liquid_kg_m3 = 0.0, liquid_nu = 0.0, liquid_pa = 0.0, subcooled_pa = 0.0;
+	// (Stage 733) how far its bulk is under the boiling point at its surface (K), and its steam's share of the liquid's
+	// volume over its depth (the floor's share as it falls to where the bubbles end)
+	double subcooled_k = 0.0, steam_void = 0.0;
 	// (Stage 369, GAME_SPEC §11 Steam over a mouth) what its open mouth sends out into the room, derived from the state
 	// (the step's exchange at the mouth's law, and what its last step's settling drove out), not state: each liquid's
 	// vapour, the heat its gases carry and their lightness; what the picture draws its steam by (none: no vapour leaves)
@@ -431,6 +435,7 @@ struct ItemView {
 	// under its surface, mL (its level stands as its contents' and this together would in it alone)
 	std::string stands_in;
 	double displaced_ml = 0.0;
+	double wall_g = 0.0; // (Stage 812) its wall's glass (its rings'), g
 	// (Stage 768, GAME_SPEC §11 Boiling over) the room its boiling liquid's vapour takes in it, mL: drawn as its liquid
 	// is, its level as high as its liquid and this together would stand
 	double swell_ml = 0.0;
@@ -449,6 +454,7 @@ struct ItemView {
 	// surface film (over both) down
 	double split = 0.0;
 	double divider_mm = 0.0; // a porous divider between them, its thickness (0: none)
+	bool split_held = false; // (Stage 758) its sides held apart (a partition stands: nothing runs across)
 	// the gradient across their boundary: its profile's scale, 2 sqrt(D age) (its error function's argument's unit;
 	// 0: none, a sharp step), and the share of the difference across it that falls in the left's liquid and in the
 	// right's (each a half with no divider; the rest across the divider's slab)
