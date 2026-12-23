@@ -1500,33 +1500,59 @@ bool verify(std::string_view catalogue_json, const std::function<std::optional<s
 		why = "the catalogue is not a \"chem-experiments/1\"";
 		return false;
 	}
-	const json &list = catalogue.at("experiments");
-	// the catalogue opened whole, as a screen opens it (its own checks: each entry's files opened)
-	std::optional<std::string> first;
-	for (const json &e : list) {
-		if (e.is_object() && e.contains("bench") && !e.at("bench").is_null()) {
-			first = file_of(e, "bench", read);
-			break;
-		}
-	}
-	if (!first) {
-		why = "the catalogue names no bench that can be read";
-		return false;
-	}
-	std::unique_ptr<Ui> screen = Ui::open(*first, why);
-	if (screen == nullptr || !screen->experiments(catalogue_json, why, read)) {
-		why = "the catalogue: " + why;
-		return false;
-	}
 	for (const std::string &id : ids) {
 		bool found = false;
-		for (const json &e : list) {
+		for (const json &e : catalogue.at("experiments")) {
 			found = found || (e.is_object() && e.value("id", "") == id);
 		}
 		if (!found) {
 			why = "the catalogue has no experiment \"" + id + "\"";
 			return false;
 		}
+	}
+	// (Stage 772) with ids given, those entries alone, and none of the trust page's files: a replay reads what it plays,
+	// so its result is kept while another experiment changes; the whole catalogue is chem_tool_verify's (--static)
+	const std::function<std::optional<std::string>(const std::string &)> &every = read;
+	std::function<std::optional<std::string>(const std::string &)> read_own = read;
+	std::string own_json;
+	// (Stage 865) a bench to open the screen on: the first of the entries played, or, where none of them has one (a scene
+	// of the optics alone: prism, tubes), the whole catalogue's first
+	const auto first_bench = [&read](const json &entries) -> std::optional<std::string> {
+		for (const json &e : entries) {
+			if (e.is_object() && e.contains("bench") && !e.at("bench").is_null()) {
+				return file_of(e, "bench", read);
+			}
+		}
+		return std::nullopt;
+	};
+	const json whole = catalogue.at("experiments");
+	if (!ids.empty()) {
+		json own = json::array();
+		for (const json &e : catalogue.at("experiments")) {
+			if (std::find(ids.begin(), ids.end(), e.is_object() ? e.value("id", "") : std::string()) != ids.end()) {
+				own.push_back(e);
+			}
+		}
+		catalogue["experiments"] = std::move(own);
+		own_json = catalogue.dump();
+		read_own = [&every](const std::string &path) -> std::optional<std::string> {
+			static constexpr std::string_view TRUST[] = { "simplifications.json", "sources.json", "instruments.json", "times.json", "shares.json" };
+			return every && std::find(std::begin(TRUST), std::end(TRUST), path) == std::end(TRUST) ? every(path) : std::nullopt;
+		};
+	}
+	const std::string_view opened = ids.empty() ? catalogue_json : std::string_view(own_json);
+	const json &list = catalogue.at("experiments");
+	// the catalogue opened whole, as a screen opens it (its own checks: each entry's files opened)
+	const bool any = std::any_of(list.begin(), list.end(), [](const json &e) { return e.is_object() && e.contains("bench") && !e.at("bench").is_null(); });
+	const std::optional<std::string> first = first_bench(any ? list : whole);
+	if (!first) {
+		why = "the catalogue names no bench that can be read";
+		return false;
+	}
+	std::unique_ptr<Ui> screen = Ui::open(*first, why);
+	if (screen == nullptr || !screen->experiments(opened, why, read_own)) {
+		why = "the catalogue: " + why;
+		return false;
 	}
 	for (const json &e : list) {
 		const std::string id = e.value("id", "");

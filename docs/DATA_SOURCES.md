@@ -469,6 +469,24 @@ row of a vessel's spectra, as it reads every other medium's.
 **Water's own boiling** is the table's (GAME_SPEC §8): the floor's boiling point is the table's saturation at the
 pressure there, the room's plus ρ g h, lowered by the solution's water activity.
 
+## Boiling over (Stage 768)
+
+How far a boiling liquid swells with its own vapour (GAME_SPEC §11 Boiling over), `data/boiling.json`'s
+`drift_flux`, read 2026-12-22 (standard results of two-phase flow, quoted in every text on it: Wallis, *One-dimensional
+Two-phase Flow*, 1969, ch. 4 and 9; Collier and Thome, *Convective Boiling and Condensation*, 3rd ed., 1994, §2.3).
+
+- **The drift flux**: Zuber and Findlay, "Average volumetric concentration in two-phase flow systems", *J. Heat
+  Transfer* 87 (1965) 453–468: the vapour's share of the volume is a = j_g / (C0 j + v_gj), j the mixture's volumetric
+  flux; where the liquid is still (a pool boiling, its liquid not flowing through), j = j_g. **c0 = 1.2**, their
+  distribution parameter for a round tube.
+- **A bubbly flow's drift**, **bubbly = 1.53**: v_gj = 1.53 (g σ Δρ / ρ_l²)^¼, Harmathy, "Velocity of large drops and
+  bubbles in media of infinite or restricted extent", *AIChE J.* 6 (1960) 281–288, the coefficient Zuber and Findlay
+  take for churn-turbulent bubbly flow: water at 100 °C, 0.240 m/s.
+- **A slug's**, **slug = 0.35**: a long bubble filling a vertical tube rises at 0.35 sqrt(g D) through still liquid,
+  Dumitrescu (*ZAMM* 23, 1943, 139–149: 0.351) and Davies and Taylor (*Proc. R. Soc. A* 200, 1950, 375–390: 0.328,
+  read as 0.35 in Wallis's eq. 9.2): 0.17 m/s in a 25 mm tube. The game's drift is the faster of the two, a bubbly
+  flow's in all but the widest of its vessels (a slug's passes it in a bore over 48 mm).
+
 ## Nickel sulfate (Stage 47)
 
 Green nickel sulfate in solution, `nickel_sulfate_aq`: the second coloured liquid, for a column that holds two apart
@@ -3014,6 +3032,30 @@ rising from its top as wide as its top (sinking from its floor as wide as its fo
 warm vessel's plume carries the heat its outside gives the air ...` (read back from what it bends within 3 %), and in
 the game a beaker over a Bunsen's sides to the walls' law at their mean temperature within a tenth.
 
+## A mouth's gas (Stage 706)
+
+A gas leaving an open vessel's mouth bends the light that passes through it by its own index, as a flame's hot gas does
+by its heat's (GAME_SPEC §12.5). Each gas's molar refractivity, (n - 1) times its molar volume, is the same at any
+temperature and pressure (Gladstone and Dale's), so one number a gas serves every room.
+
+| Gas | n - 1 at 0 C, 1 atm, 589.3 nm | Source |
+|---|---|---|
+| nitrogen, oxygen, hydrogen, methane | 298, 271, 132, 444 (x 1e-6) | Particle Data Group 2023, from Kaye and Laby 2.5.7 |
+| carbon dioxide | 449e-6 | Bideau-Mehu et al. 1973, Opt. Commun. 9, 432 (its dispersion formula at 589.3 nm) |
+| ammonia | 376.6e-6 | C. and M. Cuthbertson 1914, Phil. Trans. R. Soc. A 213, 1 |
+| steam, ethanol, acetone, cyclohexane, propane, butane, methanol, 2-propanol | from the static polarizability | NIST CCCBDB's experimental polarizabilities (Olney et al. 1997; Gussoni et al. 1998; Gray and Gubbins 1984; the CRC Handbook) |
+
+- A polarizability gives n - 1 = 2 pi N alpha (Lorentz and Lorenz's, a dilute gas): a static polarizability is a few per
+  cent under the index at 589 nm (carbon dioxide's 6 % under its measured index).
+- Mercury's, dodecane's and iodine's vapours have neither here: they bend light as the room's air does, mole for mole
+  (GAME_SPEC §20). Iodine's is drawn by its colour already.
+- The room's air from its gases' indices (nitrogen's, oxygen's, argon taken as air) is Edlen's standard air's within 1 %
+  (the gate's test).
+- A heavy gas over a vessel's rim runs down its sides as a laminar layer of its weight: Squire's thickness (Stage 380) and
+  Eckert's air speed across it, u_x = 5.17 nu (0.952 + Pr)^(-1/2) Gr_x^(1/2) / x (Holman), which with that thickness
+  carries up exactly the heat its wall gives (the gate's test, within 1 %).
+- A still room's draughts, 5 cm/s (design): a gas whose weight would move it slower is drawn the less, none at none.
+
 ## A flame under a floor (Stage 320)
 
 **A cold floor's quench layer (calibrated).** No flame lives within a little of a cold wall: the wall takes its heat
@@ -4207,6 +4249,28 @@ drops). Design: one hold a ring, its drops all of a mean size (no size distribut
 the side the condensate is on (the face whose gas holds the most of its vapour), into the vessel or what it stands
 in, or to the bench's puddle.
 
+## A wet wall dries (Stage 670)
+
+Dew leaves glass at the coefficient that laid it (Stage 425's analogy on Churchill and Chu's vertical wall), held here to
+a wall whose evaporation was weighed. Read 2026-12-21, the figures by eye from the scanned page.
+
+**A wetted wall in still air (measured).** T. Tsuchikawa, T. Ohsawa, A. Mizutani and A. Miyano, "Measurement of local
+vapor transfer from the vertical wetted surface" (AIVC airbase 4338, aivc.org): a wall 1.8 m high and 1 m wide of sixteen
+strips of wet filter paper on aluminium, each fed and its loss read apart, in a guard box at 20 °C and 35 % RH, air under
+0.1 m/s. The coefficient is the evaporation over the area and the vapour pressures' difference.
+
+- *Fig. 6*, a strip each: with the wall cooler (its case "Ts = Ta − 5") the air falls, and the top strip, which it meets
+  first, gives 13.2 g/(m² h mmHg); with it warmer ("+10") the bottom strip gives 15.2. Such a strip has nothing up its
+  flow: it is a wall 11 cm high, a beaker's height.
+- *Fig. 8*, the whole wall's mean at the difference reached: 5.3 at −4.75 K, 3.3 at −0.5, 6.1 at +4, 9.3 at +9. So the
+  two strips above are taken at −4.75 and +9 K.
+
+Gated by `test_condensation_lab.cpp`, "measured: a wet wall dries into still air": the lab's law on a wall of a strip's
+height, each within a quarter. Confidence: ±25 % (neighbouring strips scatter by as much and more: the cool wall's second
+strip reads 5.0, and the bottom strip at "+5" 7.6, some two thirds of the law's). Not modelled: the vapour's own lightness,
+which drives some of the flow where the glass is within a kelvin or two of the air (their finding: at −1.5 K it cancels
+the cold's).
+
 ## Frost's layer (Stage 441)
 
 How frost on a cold glass is drawn, from what frost is measured to be (the user's: "based on actual data";
@@ -5338,6 +5402,20 @@ What the experiment `entropy` is held beside (its report's ideals; no input of t
   source), some 1.5 mV at 0.0001; with 0.01 mol/kg nitric acid 29.7, 29.7 and 30.1.
 - **Copper sulfate's activity coefficient** at 1 mol/kg: 0.042 (the CRC's row, above, Stage 19's oracle); the model 0.042.
 
+## Blending in a stirred vessel (Stage 697)
+
+| Value | Used | Source | Test | Confidence |
+|---|---|---|---|---|
+| The time a stirred vessel's liquid takes to blend to 95 % (`data/flow.json`, `grenville`) | n θ95 Po^(1/3) (D/T)² = 5.20 (H/T = 1, turbulent; ± 10 %), so with P = Po ρ n³ D⁵: θ95 = 5.20 T² (ρ / (P D))^(1/3) (`blend_seconds`, `native/core/src/strata.cpp`) | Grenville and Nienow 2003, "Blending of miscible liquids", in Paul, Atiemo-Obeng and Kresta (eds.), *Handbook of Industrial Mixing*, Wiley, ch. 9, pp. 507–542, as Fořt and Jirout 2011, "A study on blending characteristics of axial flow impellers", *Chem. Process Eng.* 32(4), 311–319 (doi 10.2478/v10176-011-0025-3), eq. 1 quote it: "with the standard deviation of the constant on the right hand side of Eq. (1) ±10%" (the handbook not read). Fořt and Jirout's own pilot plant (T = 300 mm, four baffles b/T = 1/10, D/T = 1/3, H/T = 1, a conductivity probe) blends faster: their Table 3 gives a six-blade 45° pitched turbine (Po 1.65) n θ95 = 28.6 ± 2.2 at 133 rpm where the law gives 39.6 | `measured: a stirred vessel's blend time is Grenville and Nienow's (Stage 697)`: the law's constant from `blend_seconds` at the source's tank to 1e-9; the law slower than Fořt and Jirout's turbine by less than 45 % (it is 39.6 against 28.6, 38 %); a 250 mL beaker stirred at the game's 10 mW blends in 2 to 6 s | medium for a baffled impeller tank; **declared** for a stir bar in a beaker (below) |
+| How the rest of the blending goes (`grenville`, `homogeneity` 0.95) | a layer's departure from the mean falls as (1 − 0.95)^(t / θ95), so a step of dt blends the share 1 − 0.05^(dt / θ95) (`blend_share`) | Fořt and Jirout 2011, eq. 8 and Table 3: n θ98 / n θ95 = 1.30 ± 0.10 (6PBT45) and 1.30 ± 0.08 (TX335) measured, 1.305 from the logarithmic decay | `measured: the time to blend to 98 % over that to 95 % is Fort and Jirout's (Stage 697)` | high (the ratio, two impellers) |
+| A stir bar (`data/glassware.json`, `stir_bar`) | 25 mm, at most 0.6 of the vessel floor's inside width (the stirrer's D in the law) | design: a common PTFE bar (BRAND 137120, 25 × 6 mm; IKAFLON 25), read 2026-12-22 | (the lab's stirring, `set_stirrer`) | design |
+
+Declared (GAME_SPEC §20): Grenville and Nienow's law is for a baffled tank stirred by an impeller at H/T about 1. A
+stir bar turning in an unbaffled beaker swirls more than it blends; no measured blend time for one was found, and
+the law is taken for it as for an impeller of the bar's length, so a beaker's blending here is likely faster than a
+real one's. The game's stirring power is its own (Stage 49), and the blend time reads it through the law. A pour's
+jet mixes by its own law (Stage 51), not by this one.
+
 ## The lab's sounds (Stage 715)
 
 What a vessel's bubbles sound like (GAME_SPEC §13.22), made at runtime from §11's bubbles: `data/sound.json`, read
@@ -5374,3 +5452,17 @@ moderate fizz.
 **The game's own** (design): the listener 0.5 m from the bench; 0.1 Pa (74 dB SPL) written as full scale at full
 volume (a microphone near the bench: the room's own level, 94 dB SPL full scale, put a fizz under −50 dBFS at the
 default volume); a vessel's rates move to each frame's over 0.1 s and the volume over 0.03 s (SM1).
+
+**A vessel's column** (Stage 725, measured): the open air over a vessel's liquid rings as a quarter-wave resonator,
+f = c / 4 (L + 0.6133 a), c = 343 m/s (air at 20 °C), 0.6133 a the end correction of an unflanged pipe's open end of
+radius a (Levine and Schwinger 1948); its Q by what its mouth radiates, π / (ka)², held within 0.5 and 30. Held by the
+test "sound: an open column of air rings at its quarter wave ...". The column's ring is added at eight times the vessel's
+sum (calibrated, by ear).
+
+**Pouring** (Stage 725, calibrated): a stream plunging into a liquid takes air down in the form Bin (1993, Chem. Eng.
+Sci. 48, 3585) reviews, Qa / Qw = k Fr^a (h / d)^b, Fr = v² / (g d), its constants as commonly quoted for water jets
+(k 0.04, a 0.28, b 0.4). This stage did not check them against the review (its copies could not be fetched), so they
+are calibrated, not measured. It sets no air under 0.5 m/s: a smooth jet entrains from about 1 m/s, and a poured
+stream is rougher, so it starts lower. The air goes into bubbles 0.25 to 2.5 mm in radius, drawn by a power law of
+exponent 2.5, and each rings as §"Minnaert" says. A drop landing makes a bubble of half its radius in six drops of
+ten. Pumphrey and Elmore's regular entrainment is narrower than this; it is set by ear.

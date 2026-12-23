@@ -573,6 +573,7 @@ struct Ui::Impl {
 	bool pref_mute = false;
 	sound::Mixer mixer;
 	auto sound_scene() const -> sound::Scene;
+	bool pref_gas_aid = false; // (Stage 706, §12.5 A mouth's gas) an aid: each gas a mouth sends tinted, a colour named as an aid
 	static Rect settings_button() { return Rect{ menu_rect().x + 300, menu_rect().y + 14, 160, 34 }; }
 	nlohmann::json settings_json() const;
 	bool rules_open() const; bool open_bench() const;
@@ -1359,7 +1360,12 @@ struct Ui::Impl {
 		// (Stage 646) what it stood in as it was let go: from there it goes on its way, as from the bench; (Stage 647) or
 		// what it was held over, the panel asking, as it was put in it: into it from there
 		std::string out_of;
+		// (Stage 768) how long it takes to come down: HAND_S, or put into a vessel, as long as a hand lowering glass into its
+		// liquid takes (a tall bath's level rose a third of its way in one frame as a flask went into it)
+		double hand_s = HAND_S;
 	};
+	// (Stage 768) how fast a hand lowers glass into a vessel, cm/s: slowly, its liquid rising as it goes in (a choice)
+	static constexpr double INTO_CM_S = 25.0;
 	std::map<std::string, Landing> landings; // by the item
 	// (Stage 557) how far toward the eye an item is, of the way from the bench's layer to the hand's: it comes there over
 	// HAND_S as a hand takes it up, and goes back as it lands. What is seen through its glass, and bent by it, is by how far
@@ -1380,6 +1386,7 @@ struct Ui::Impl {
 	bool lands_in_hand(int index, const Rect &r) const; // on its way from a hand to the bench: the hand's layer's still
 	Rect landed(int index, const Rect &r) const; // `r`, where it stands, or the place on its way there
 	bool let_into(int index, const Landing &l) const; // (Stage 646) in a vessel it was not lifted out of: there from the first
+	bool over_its_mouth(int index) const; // (Stage 652) on its way down into what it stands in, its foot over that one's mouth
 	// (Stage 557) where each instrument that something may stand on stood as last seen: it stands with its middle under
 	// what is on it, and goes there from where it was as what it holds changes
 	std::map<std::string, Rect> instruments_at;
@@ -2048,10 +2055,23 @@ struct Ui::Impl {
 	// (Stage 679) a row 96 px apart under the card, where that would take "check" past the screen's foot closer (80 px at
 	// the least) and then begun higher, over the finished card's foot: a press there is a hand's, on the screen
 	float report_lines() const { return tutorial ? std::max(1.0f, static_cast<float>(tutorial->report().size())) : 1.0f; }
-	float report_pitch() const { return std::clamp((READOUT.y + READOUT.h - 44 - (TUTOR.y + TUTOR.h + 70)) / report_lines(), 80.0f, 96.0f); }
-	float report_top() const { return std::min(TUTOR.y + TUTOR.h + 70, READOUT.y + READOUT.h - 44 - report_lines() * report_pitch()); }
-	Rect report_field(int k) const { return Rect{ READOUT.x + 300, report_top() + static_cast<float>(k) * report_pitch(), 150, 30 }; }
-	Rect report_check() const { return Rect{ READOUT.x + 16, report_top() + static_cast<float>(tutorial->report().size()) * report_pitch(), 120, 34 }; }
+	// (the train's gate, 2026-12-22: an item whose chips wrap to rows past its pitch takes the room they need, so the next
+	// item and "check" are under them, not under its chips; the entropy report's last item put three rows over "check")
+	float report_extra(int k) const;
+	float report_extra_before(int k) const {
+		float e = 0.0f;
+		for (int j = 0; j < k; ++j) {
+			e += report_extra(j);
+		}
+		return e;
+	}
+	float report_pitch() const { return std::clamp((READOUT.y + READOUT.h - 44 - (TUTOR.y + TUTOR.h + 70) - report_extra_before(static_cast<int>(report_lines()))) / report_lines(), 80.0f, 96.0f); }
+	float report_top() const { return std::min(TUTOR.y + TUTOR.h + 70, READOUT.y + READOUT.h - 44 - report_lines() * report_pitch() - report_extra_before(static_cast<int>(report_lines()))); }
+	Rect report_field(int k) const { return Rect{ READOUT.x + 300, report_top() + static_cast<float>(k) * report_pitch() + report_extra_before(k), 150, 30 }; }
+	Rect report_check() const {
+		const int n = static_cast<int>(tutorial->report().size());
+		return Rect{ READOUT.x + 16, report_top() + static_cast<float>(n) * report_pitch() + report_extra_before(n), 120, 34 };
+	}
 	// (Stage 85) a choice's chip, under its item's label: in rows across the readout, each as wide as its label
 	Rect report_chip(int k, int i) const;
 	// the chips picked of a choice item, as '1' and '0' in its answer
@@ -2113,6 +2133,10 @@ struct Ui::Impl {
 	// (Stage 196, GAME_SPEC §13.9: ui_resume.cpp) the screen's work as chem-screen/1, and set from it (on the lab
 	// placed, where one is given): refused, nothing set
 	json screen_work() const;
+	// (Stage 196) a resume point: the lab's save and the screen's work; (Stage 822) with what stopped the lab, where it
+	// stopped on an invariant (Lab::failure), so its save names it
+	json resume_json() const;
+	static constexpr size_t FAILURE_RECORDS = 200; // (Stage 822) a stopped lab's export: at least its journal's last 200 records
 	bool set_screen_work(const json &work, std::unique_ptr<Lab> placed, std::string &why);
 	// ---- the experiments (§13.7, Stage 41): a button over the cabinet, the list over the bench
 	static Rect menu_button() { return Rect{ MENU_X + 16, 78, 312, 36 }; } // (Stage 779: the clock's menu)

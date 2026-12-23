@@ -450,9 +450,29 @@ auto Ui::Impl::lands() -> void {
 			float angle = 0.0f, pivot_x = 0.0f, pivot_y = 0.0f;
 			// (Stage 646: lifted out of it, let go; Stage 647: held over it, put in it)
 			const int in = view.items[static_cast<size_t>(i)].place == "in" ? holder_of(i) : i == drag && hand_held && to >= 0 && to < supply_base ? to : -1;
-			landings[id(i)] = Landing{ from_r, clock, turned(i, from_r, angle, pivot_x, pivot_y) ? static_cast<double>(angle) : 0.0, i != drag || lifted, in >= 0 ? id(in) : std::string() };
+			Landing &l = landings[id(i)] = Landing{ from_r, clock, turned(i, from_r, angle, pivot_x, pivot_y) ? static_cast<double>(angle) : 0.0, i != drag || lifted, in >= 0 ? id(in) : std::string() };
+			if (in >= 0 && i == drag && hand_held && to == in) { // (Stage 768: held over it, put into it, down to its floor)
+				const Rect into = drawn(in);
+				const double down_cm = static_cast<double>(into.y + into.h - (from_r.y + from_r.h)) / static_cast<double>(glass_px_per_cm());
+				l.hand_s = std::max(HAND_S, down_cm / INTO_CM_S);
+			}
 		}
 	}
+}
+
+// (Stage 652) on its way down into what it stands in (Stage 646's, set back in it; 647's, held over it), its foot still over
+// that one's mouth: not in it yet. As one rising out of it is in it until its foot is over the mouth (Stage 557), one going
+// in is in it once its foot is under: traced inside the other while all of it was over it, it was drawn otherwise at once
+// (lechatelier 8), and its parts, on the hand's layer, before it (charles 3 and 6)
+auto Ui::Impl::over_its_mouth(int index) const -> bool {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	const int in = v.place == "in" ? holder_of(index) : -1;
+	const auto at = landings.find(v.id);
+	if (in < 0 || in == index || at == landings.end() || let_into(index, at->second)) {
+		return false;
+	}
+	const Rect r = seen(index);
+	return r.y + r.h <= seen(in).y;
 }
 
 // (one let go into another vessel is traced inside it from the first; Stage 646: not one still in what it was lifted out of,
@@ -479,11 +499,11 @@ auto Ui::Impl::landed(int index, const Rect &r) const -> Rect {
 	if (at == landings.end() || let_into(index, at->second) || in_view(r.cx(), r.cy()) != in_view(at->second.from.cx(), at->second.from.cy())) {
 		return r;
 	}
-	const double u = std::clamp((clock - at->second.since) / HAND_S, 0.0, 1.0);
+	const double u = std::clamp((clock - at->second.since) / at->second.hand_s, 0.0, 1.0);
 	const float left = static_cast<float>(1.0 - u * u * (3.0 - 2.0 * u));
 	const Rect &f = at->second.from;
 	// (Stage 557) to above where it stands first, and then down: by no more than it has come, for one hardly moved
-	const double v = std::clamp((clock - at->second.since - HAND_S) / DOWN_S, 0.0, 1.0);
+	const double v = std::clamp((clock - at->second.since - at->second.hand_s) / DOWN_S, 0.0, 1.0);
 	const float above = !at->second.by_hand || glass_of(view.items[static_cast<size_t>(index)]) == nullptr ? 0.0f
 																												   : std::min(0.5f * r.w, static_cast<float>(chem::portable::hypot(f.x - r.x, f.y - r.y))) * static_cast<float>(1.0 - v * v * (3.0 - 2.0 * v));
 	const float y = r.y - above;
@@ -499,11 +519,15 @@ auto Ui::Impl::lands_in_hand(int index, const Rect &r) const -> bool {
 	if (const int on = at == landings.end() && index < supply_base ? holder_of(index) : -1; on >= 0) {
 		return lands_in_hand(on, r);
 	}
-	// (one let go into another vessel is traced inside it from the first)
-	if (at == landings.end() || !at->second.by_hand || let_into(index, at->second) || !in_view(r.cx(), r.cy())) {
+	// (Stage 652) one on its way down into what it stands in is the hand's while its foot is over that one's mouth, and in
+	// it from there, all of it: its glass and its parts on one layer
+	if (at != landings.end() && view.items[static_cast<size_t>(index)].place == "in") {
+		return over_its_mouth(index);
+	}
+	if (at == landings.end() || !at->second.by_hand || !in_view(r.cx(), r.cy())) {
 		return false;
 	}
-	if (clock - at->second.since < HAND_S) {
+	if (clock - at->second.since < at->second.hand_s) {
 		return true;
 	}
 	// (Stage 547) and while a part of it is past the view's edge: the bench's layer ends there, and that part was gone at once
@@ -585,7 +609,7 @@ auto Ui::Impl::hand_follow() -> void {
 	} else if (!lifted && (moved || carrying)) {
 		risen = std::max(risen, std::min(lift_need(), static_cast<float>(chem::portable::hypot(px - press_x, py - press_y)))); // (Stage 646)
 	}
-	std::erase_if(landings, [this](const auto &l) { return clock - l.second.since >= HAND_S + (l.second.by_hand ? DOWN_S : 0.0); });
+	std::erase_if(landings, [this](const auto &l) { return clock - l.second.since >= l.second.hand_s + (l.second.by_hand ? DOWN_S : 0.0); });
 	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
 		const bool up = hand_has(i) || (alongside.on && i == alongside.drag);
 		const auto at = nearness.find(id(i));
@@ -731,6 +755,7 @@ auto Ui::Impl::compose() -> void {
 	};
 	std::vector<FlameHeat> flame_heats;
 	std::map<size_t, shimmer::Wall> vessel_walls;
+	std::map<size_t, shimmer::Mouth> vessel_mouths; // (Stage 706) what each one's open mouth sends, by its body
 	const auto thing = [&](const std::string &who, const char *role, OpticsBody::Shape shape, Rect r, float size, const char *surface, const char *light, bool in_hand) {
 		OpticsBody b;
 		b.shape = shape;
@@ -982,9 +1007,23 @@ auto Ui::Impl::compose() -> void {
 					body.plume_x = rect(rod).cx();
 				}
 			}
+			const size_t at_body = bodies.size();
 			bodies.push_back(body);
-			if (v.kind == "vessel" && i < supply_base && body.angle == 0.0f && !body.flipped && (v.cloud.any() || cloud_fields.contains(v.id))) {
+			// (Stage 706: or any gas its mouth sends, which its shimmer reads as the cloud's source settles it)
+			if (v.kind == "vessel" && i < supply_base && body.angle == 0.0f && !body.flipped && (v.cloud.any() || !v.cloud.gases.empty() || cloud_fields.contains(v.id))) {
 				cloud_bodies(who, v, r, ks, in_hand); // (Stage 369) its steam
+				// (Stage 706, GAME_SPEC §12.5 A mouth's gas) its outside's shimmer with what its mouth sends, at the step as the
+				// wall's heat is (not as the cloud settles it: that reads how often the screen was made, and the thread's first
+				// frame, made over the first view as well, showed another flask's mouth than the frame without it)
+				if (const auto wall = vessel_walls.find(at_body); wall != vessel_walls.end()) {
+					const shimmer::Mouth mouth = shimmer::mouth_of(cloud::rounded(v.cloud));
+					if (mouth.any()) {
+						vessel_mouths[at_body] = mouth;
+						const shimmer::Shape shape = shimmer::of_wall(wall->second, view.room_celsius + 273.15, mouth);
+						bodies[at_body].shimmer = (pref_gas_aid ? shape.aided() : shape).slots();
+						bodies[at_body].shimmer_tint = pref_gas_aid ? shape.tint : std::array<double, 4>{};
+					}
+				}
 			}
 			const glass::Vessel *made = glass_of(v);
 			// (Stage 644) a cap as it is put on or taken off: grown from nothing about where it sits, coming to it from beyond
@@ -1183,7 +1222,7 @@ auto Ui::Impl::compose() -> void {
 							double above = 0.0;
 							if (!coats.front().outside && v.liquid_ml > 0.0) {
 								const double sediment = v.sediment_ml();
-								const contents::Lying l = contents::lying(*g, 0.0, std::max(v.condensed_ml - sediment, 0.0) + v.displaced_ml, sediment, v.vortex, 1,
+								const contents::Lying l = contents::lying(*g, 0.0, std::max(v.condensed_ml - sediment, 0.0) + v.displaced_ml + v.swell_ml, sediment, v.vortex, 1,
 										optics_liquid(v.capillary_cm, v.wall_cos, v.dry_cos, false));
 								above = l.liquid ? l.liquid_level + std::max({ l.edge_lo.height, l.edge_hi.height, 0.0 }) : 0.0;
 							}
@@ -1345,7 +1384,15 @@ auto Ui::Impl::compose() -> void {
 	// or the trash, is the hand's as it is pressed: its box's picture is not painted under it. One in a vessel is traced in
 	// it, and after it: the later of the two is the innermost)
 	const std::string *drag_place = drag >= 0 && drag < static_cast<int>(view.items.size()) ? &view.items[static_cast<size_t>(drag)].place : nullptr;
-	const bool drag_stands = drag_place != nullptr && drag < supply_base && (*drag_place == "bench" || *drag_place == "on" || *drag_place == "under");
+	// (Stage 793, SM1) one standing in a vessel too: given apart as it was pressed, its parts came after all and the complex it is
+	// of was cut in fours otherwise, a syringe's plunger in another four than its glass at once as it was right-clicked (charles
+	// 4 and 5). Its depth in its vessel is its level there, not its order (Stage 652). Not one with a stopper on it: drawn apart
+	// from its press, its stopper with it, as before (Stage 646: given in its place, the stopper came 0.7 px apart from the flask
+	// the frame it went apart)
+	const auto bears = [&](int holder) {
+		return std::any_of(view.items.begin(), view.items.end(), [&](const ItemView &it) { return it.place == "on" && it.on == holder; });
+	};
+	const bool drag_stands = drag_place != nullptr && drag < supply_base && (*drag_place == "bench" || *drag_place == "on" || *drag_place == "under" || (*drag_place == "in" && !bears(drag)));
 	const bool drag_apart = drag >= 0 && (hand_has(drag) || !drag_stands);
 	const auto stops_held = [&](int i) { return drag_apart && view.items[static_cast<size_t>(i)].kind == "stopper" && view.items[static_cast<size_t>(i)].place == "on" && view.items[static_cast<size_t>(i)].on == drag; };
 	// (Stage 644) a tube going down into a rotor or coming up out of it: its centrifuge's lid first, then the tube, and the
@@ -1531,7 +1578,10 @@ auto Ui::Impl::compose() -> void {
 		for (const auto &[k, w] : into) {
 			shimmer::Wall wall = vessel_walls[k];
 			wall.convective_w += w;
-			bodies[k].shimmer = shimmer::of_wall(wall, room_k).slots();
+			const auto mouth = vessel_mouths.find(k);
+			const shimmer::Shape shape = shimmer::of_wall(wall, room_k, mouth != vessel_mouths.end() ? mouth->second : shimmer::Mouth{});
+			bodies[k].shimmer = (pref_gas_aid ? shape.aided() : shape).slots();
+			bodies[k].shimmer_tint = pref_gas_aid ? shape.tint : std::array<double, 4>{};
 		}
 	}
 	// (Stage 83) a vessel standing in another is in it: traced inside it, on its layer, at its depth (one lifted out
@@ -1539,7 +1589,7 @@ auto Ui::Impl::compose() -> void {
 	for (size_t i = 0; i < view.items.size(); ++i) {
 		const ItemView &v = view.items[i];
 		const int k = vessel_body[i];
-		if (k < 0 || v.place != "in" || v.stands_in.empty() || (static_cast<int>(i) == drag && hand_has(drag))) {
+		if (k < 0 || v.place != "in" || v.stands_in.empty() || (static_cast<int>(i) == drag && hand_has(drag)) || over_its_mouth(static_cast<int>(i))) {
 			continue;
 		}
 		for (size_t o = 0; o < view.items.size(); ++o) {
@@ -1680,7 +1730,7 @@ auto Ui::Impl::compose() -> void {
 			const double sediment = t.sediment_ml();
 			// (Stage 312: its liquid as the scene draws it, so that its shape is made once for both)
 			const SedimentLie lies_as = sediment_lie(*g, t, sediment, contents::REPOSE); // (Stage 473: as its strata stack)
-			const contents::Lying l = contents::lying(*g, 0.0, std::max(t.condensed_ml - sediment, 0.0) + t.displaced_ml, sediment, t.vortex, 1,
+			const contents::Lying l = contents::lying(*g, 0.0, std::max(t.condensed_ml - sediment, 0.0) + t.displaced_ml + t.swell_ml, sediment, t.vortex, 1,
 					optics_liquid(t.capillary_cm, t.wall_cos, t.dry_cos, false), lies_as.slope, lies_as.apex, lies_as.level_cm3);
 			double top = g->floor;
 			if (l.liquid) {
@@ -2752,8 +2802,11 @@ auto Ui::Impl::compose() -> void {
 			const std::string &place = view.items[static_cast<size_t>(owner)].place;
 			const Rect r = landed(owner, drawn(owner)); // (Stage 557: and on its way from the hand, with its bulb)
 			const bool rising_out = owner == drag && (moved || carrying) && !lifted; // (Stage 557: in its vessel still, on its way out)
-			const bool held = hand_has(owner) || rising_out || lands_in_hand(owner, r);
-			if (rising_out && holder_of(owner) >= 0 && vessel_body[static_cast<size_t>(holder_of(owner))] >= 0) {
+			// (Stage 652) and on its way down into what it stands in, its bulb under the mouth: with its bulb too, as rising out
+			const Rect there = drawn(owner);
+			const bool going_in = place == "in" && !lands_in_hand(owner, r) && (r.x != there.x || r.y != there.y);
+			const bool held = hand_has(owner) || rising_out || going_in || lands_in_hand(owner, r);
+			if ((rising_out || going_in) && holder_of(owner) >= 0 && vessel_body[static_cast<size_t>(holder_of(owner))] >= 0) {
 				stem_within = vessel_body[static_cast<size_t>(holder_of(owner))];
 			}
 			if (hidden(owner) || (!held && place != "bench" && place != "in")) {

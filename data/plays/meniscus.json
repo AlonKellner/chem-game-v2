@@ -1,0 +1,113 @@
+{
+	"format": "chem-play/1",
+	"note": "Stage 702 (GAME_SPEC \u00a712.3; TDD 702): the dichromate bottle of carried.json set down, then held 2.4x closer at rest: its surface seen from a little below, where the game's ray limits cut a ray turned back whole (the meniscus stripe, TDD 649 \u00a75). Marked 'close' from the zoom on.",
+	"steps": [
+		{
+			"to": "view:whole",
+			"frames": 20,
+			"button": "click"
+		},
+		{
+			"to": "item:cobalt_chloride",
+			"frames": 20,
+			"button": "click"
+		},
+		{
+			"to": "square:34,27",
+			"frames": 2,
+			"button": "click"
+		},
+		{
+			"to": "item:waste",
+			"frames": 20,
+			"button": "click"
+		},
+		{
+			"to": "square:50,27",
+			"frames": 2,
+			"button": "click"
+		},
+		{
+			"rest": true,
+			"frames": 150
+		},
+		{
+			"to": "item:dichromate",
+			"frames": 30,
+			"button": "click"
+		},
+		{
+			"frames": 20
+		},
+		{
+			"to": "square:26,19",
+			"frames": 90
+		},
+		{
+			"frames": 30
+		},
+		{
+			"to": "square:34,25",
+			"frames": 60
+		},
+		{
+			"to": "square:42,22",
+			"frames": 60
+		},
+		{
+			"frames": 30
+		},
+		{
+			"to": "square:43,27",
+			"frames": 40
+		},
+		{
+			"button": "click"
+		},
+		{
+			"frames": 40
+		},
+		{
+			"rest": true,
+			"frames": 60,
+			"mark": "close"
+		},
+		{
+			"to": "item:dichromate",
+			"frames": 10,
+			"mark": "close"
+		},
+		{
+			"zoom": 1.25,
+			"frames": 4
+		},
+		{
+			"rest": true,
+			"frames": 90,
+			"mark": "close"
+		},
+		{
+			"to": "item:dichromate",
+			"frames": 10,
+			"button": "click",
+			"mark": "close"
+		},
+		{
+			"frames": 20,
+			"mark": "close"
+		},
+		{
+			"to": "square:38,22",
+			"frames": 90,
+			"mark": "close"
+		},
+		{
+			"frames": 30,
+			"mark": "close"
+		},
+		{
+			"frames": 60,
+			"mark": "close"
+		}
+	]
+}

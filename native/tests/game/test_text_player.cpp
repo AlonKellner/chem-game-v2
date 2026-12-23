@@ -150,7 +150,7 @@ TEST_CASE("text player: a bottle pointed at reads its label and its instruments,
 	took(*t, "right item:burette");
 	CHECK(has(took(*t, "hover booknote:details"), "cap:burette@0")); // (Stage 679: what is told of the chosen item, behind its booknote)
 	CHECK(!has(t->look(), "item: tap"));
-	CHECK(has(took(*t, "click record:burette:scale_ml"), "Step 2 of 11"));
+	CHECK(has(took(*t, "click record:burette:scale_ml"), "Step 2 of 12")); // (Stage 697: its titration one step more, "Stirred")
 }
 
 TEST_CASE("text player: no button of the pour menu or of a chosen item in the element tree that is not drawn: a powder's, a guided pour's, a burette's (Stage 686)") {

@@ -640,6 +640,11 @@ CG_API cg_status cg_ui_signals(cg_ui *ui, cg_signals *out);
 /* The last notice (a refusal's reason, a failed invariant), "" if none; the
  * lab's report (as cg_lab_report). Borrowed until the next call on this ui. */
 CG_API const char *cg_ui_message(cg_ui *ui);
+/* (Stage 822) What stopped the screen's lab, where an invariant failed (JSON:
+ * invariant, its id in GAME_SPEC §18's catalogue; message, the readout's;
+ * violation; step; ticks; and cell, cell_name, vessel where known), "" while
+ * it runs: for the host's log. Borrowed until the next call on this ui. */
+CG_API const char *cg_ui_failure(cg_ui *ui);
 /* The lab's save and the screen's work (chem-resume/1, Stage 196) once the
  * debug panel's "export" was pressed (GAME_SPEC §13.6), for the host to write;
  * "" when it was not since the last call. Borrowed until the next call on this

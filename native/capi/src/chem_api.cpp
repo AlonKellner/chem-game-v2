@@ -62,6 +62,7 @@ struct cg_ui {
 	std::string tear_mark = {};
 	lab::TearMarks tear_marks = {};
 	int tear_step = 0, tear_frame = 0;
+	std::string failure = {}; // (Stage 822) the last failure handed out (last: the struct is made by its fields in order)
 };
 
 // the draw list crosses the boundary as it is
@@ -1221,6 +1222,14 @@ cg_status cg_ui_set_progress(cg_ui *ui, const char *progress_json) {
 
 const char *cg_ui_message(cg_ui *ui) {
 	return ui != nullptr ? ui->ui->message().c_str() : "";
+}
+
+const char *cg_ui_failure(cg_ui *ui) {
+	if (ui == nullptr) {
+		return "";
+	}
+	ui->failure = ui->ui->lab().failure();
+	return ui->failure.c_str();
 }
 
 namespace {

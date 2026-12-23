@@ -69,6 +69,7 @@ written under a lock, so gates in several worktrees share what passed.
 import glob
 import hashlib
 import html
+import itertools
 import json
 import os
 import re
@@ -99,8 +100,41 @@ LEVEL = os.environ.get("GATE_LEVEL", "commit")
 # has not passed at that key (the change reaches it: its sources, headers, data), the cheapest first, S seconds of
 # their measured cost at most; CI's commit gate (tools/ci/gate_env.sh). 0 (the default): every entry over a limit left
 REACHED_MOST_S = float(os.environ.get("GATE_REACHED_MOST_S", "0") or 0)
+MUST_LINE = "Gate-Must:"
+MUST_CHARS = re.compile(r"[A-Za-z0-9_.|()^$\\]+")
+
+
+def must_of(message):
+    """(Stage 815, docs/TDD_815_GATE_MUST.md) What a train's last merge MESSAGE says no limit leaves out: `Gate-Must: REGEX`
+    on a line of its own, as a compiled regex; None where it has no such line. One that is empty, given twice, of other
+    characters or no regex is not guessed at: everything (no entry is left out, the full tier)."""
+    said = [l[len(MUST_LINE):].strip() for l in (message or "").splitlines() if l.startswith(MUST_LINE)]
+    if not said:
+        return None
+    try:
+        if len(said) == 1 and MUST_CHARS.fullmatch(said[0]):
+            return re.compile(said[0])
+    except re.error:
+        pass
+    print(f"gate_cache: !! {MUST_LINE} not understood ({said!r}): no entry is left out by a limit", flush=True)
+    return re.compile("")
+
+
+def must_names(listing, must):
+    """The entries of LISTING (ctest's) that MUST names, and those that set up a fixture one of them needs."""
+    if must is None:
+        return set()
+    props = {t["name"]: {p["name"]: p["value"] for p in t.get("properties", [])} for t in listing["tests"]}
+    names = {n for n in props if must.search(n)}
+    more = names
+    while more:
+        need = {f for n in more for f in (props[n].get("FIXTURES_REQUIRED") or [])}
+        more = {n for n, p in props.items() if n not in names and need & set(p.get("FIXTURES_SETUP") or [])}
+        names |= more
+    return names
 KEEP = 32  # passing keys kept per entry (a revert, a branch switch back, another worktree: still cached); (Stage 390)
 #   32, not 16: a pass keeps two keys (its reach and its binary)
+UNION_KEEP = 64  # (Stage 846) and in a union of states: a train of ten's joins some sixteen, two generations of each
 # what the native tests read from the repo (CHEM_REPO_ROOT)
 DATA = ["data", "bench"]
 
@@ -575,9 +609,14 @@ def reached_key(name, t, props, cmd, build, deps, impact_map, env, cache, use_ca
     import impact
     if props.get("FIXTURES_SETUP") or props.get("FIXTURES_REQUIRED"):
         return None
+    also = []
     if not (cmd and os.path.isfile(cmd[0]) and os.path.abspath(cmd[0]).startswith(build + os.sep)):
-        return None
-    reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env)
+        # (Stage 772) or a script that runs one (an experiment's golden record): a stage runs its own experiments' replays
+        also = [l[6:] for l in (props.get("LABELS") or []) if l.startswith("reads:")]
+        if not cmd or not also or not tree_binaries(cmd[1:], build):
+            return None
+        also = [r for r in also if os.path.isfile(os.path.join(ROOT, r))]
+    reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env, also)
     if reach is None:
         return None
     key = "reach:" + reach
@@ -666,7 +705,11 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
         import remote
         left_main = remote.mac_closure(listing, remote.mac_patterns(os.environ["GATE_LEAVE"]))
     measured = [(costs_for(f), most) for f, most in limits if most > 0]
-    too_long = lambda name: any(m.get(name, 0.0) > most for m, most in measured)
+    must = must_names(listing, must_of(os.environ.get("GATE_MESSAGE"))) if measured else set()  # (Stage 815)
+    if must:
+        print(f"gate_cache: {len(must)} entries no limit leaves out ({MUST_LINE[:-1]}): " + ", ".join(sorted(must)[:8])
+              + (", ..." if len(must) > 8 else ""), flush=True)
+    too_long = lambda name: name not in must and any(m.get(name, 0.0) > most for m, most in measured)
     left = []
     # an entry left out takes the fixtures it sets up with it, and every entry that needs one of them: ctest would
     # run a fixture's setup for any entry that needs it
@@ -733,7 +776,8 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
                                              fingerprint(reads), given]).encode()).hexdigest()
             # (Stage 668) one that runs a binary of the tree: by its reach where the map has it, as a binary's entry
             if given and deps is not None:
-                reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env)
+                reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env,
+                                      [r for r in reads if os.path.isfile(os.path.join(ROOT, r))])
                 if reach is not None:
                     key, by_reach = ["reach:" + reach, key], by_reach + 1
             keys[name] = key
@@ -779,7 +823,7 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
             print(f"gate_cache: the cover: {len(chosen)} of the {len(pool)} entries the cover map holds run every line and "
                   f"branch of the game's code the {len(pool)} run ({sum(map(cost_of, chosen)):.0f} s of their "
                   f"{sum(map(cost_of, pool)):.0f} s" + (f"; the longest {longest} {cost_of(longest):.0f}s" if longest else "")
-                  + f"), {len(run) - len(chosen)} run that it does not hold; {len(spared)} left to a run by binary (the backstop: "
+                  + f"), {len(run) - len(chosen)} run that it does not hold; {len(spared)} left to a run without the cover (a branch's: its train; main's: the backstop): "
                   + ", ".join(f"{n} {cost_of(n):.0f}s" for n in heavy) + (", ..." if len(spared) > len(heavy) else "")
                   + ")", flush=True)
     # (Stage 120) a land's budget (GATE_BUDGET_S, tools/land.py): what fits, the cheapest first; the rest is main's
@@ -1458,9 +1502,10 @@ def union_history(files):
 
 
 def union(files):
-    """(Stage 285) Other gate states' passes added to this one's: an entry's keys, the others' new ones first (the
-    newest), at most KEEP. Nothing is taken away: a pass of a key elsewhere is a pass of what the key names. Returns
-    the passes added."""
+    """(Stage 285) Other gate states' passes added to this one's: a pass of a key elsewhere is a pass of what the key
+    names. (Stage 846) An entry's keys by turns, each state's newest, then each one's next, at most UNION_KEEP: a state
+    holds KEEP of an entry already, so one put before the others cut them all off, and only the last state joined was
+    left (2026-12-22: Stage 840's train, three states joined, 474 entries of theirs run again). Returns the passes added."""
     others = []
     for f in files:
         try:
@@ -1470,15 +1515,16 @@ def union(files):
     added = []
 
     def changes(cache):
-        for other in others:
-            for entry, value in other.items():
-                if not isinstance(value, (list, str)):
-                    continue
-                ours = keys_of(cache, entry)
-                new = [k for k in ([value] if isinstance(value, str) else value) if isinstance(k, str) and k not in ours]
-                if new:
-                    cache[entry] = (new + ours)[:KEEP]
-                    added.extend(new)
+        for entry in dict.fromkeys(e for other in others for e, v in other.items() if isinstance(v, (list, str))):
+            ours = keys_of(cache, entry)
+            states = [ours] + [keys_of(other, entry) for other in others if isinstance(other.get(entry), (list, str))]
+            turns = dict.fromkeys(k for turn in itertools.zip_longest(*states) for k in turn if isinstance(k, str))
+            kept = list(turns)[:UNION_KEEP]
+            had = set(ours)
+            new = [k for k in kept if k not in had]
+            if new:
+                cache[entry] = kept
+                added.extend(new)
     update(changes)
     print(f"gate_cache: union of {len(others)} states: {len(added)} passes added", flush=True)
     union_history(files)  # (Stage 346) and their entries' times where we have none

@@ -1,0 +1,8 @@
+{
+	"format": "chem-evaluation-run/1",
+	"case": "acetic-acid-benzene-water-25c",
+	"gap": {
+		"kind": "species",
+		"what": "benzene, the second solvent: not in data/species.json (acetic acid and water are there)"
+	}
+}

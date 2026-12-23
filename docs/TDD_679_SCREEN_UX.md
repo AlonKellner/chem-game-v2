@@ -214,6 +214,43 @@ Found by CI's gate after main was merged (Stages 684, 682, 678; run 50964909301)
   failed. `cg_ui_reveal` (`lab::bring_into_sight`) brings a name from behind its booknote as it scrolls one into sight;
   the tests' presses go by it, and a drop under the panel it came from goes by the top bar first, as a hand does.
 
+## 7a. Found by the train (2026-12-23, game train 3e6eaa502)
+
+The train's failures were 679's. Each was traced against main and fixed without touching a limit. Where a choice was
+needed, the inbox chose for the user, provisionally.
+
+- **first_year.1** ("yours is within it" not drawn): the entropy report's last item has chips that wrap to three rows, and
+  they were laid over "check" and the verdict. An item now takes the rows its chips wrap to (`report_extra`). The rows
+  before it and "check" move down by that much, and the pitch is still clamped to 80–96 px.
+- **lay.10** (freezing_point seen close: no frame with a tube frozen through): the person's 22 gestures take 58.2 s on
+  679 against 47.8 s on main. The difference is all travel to shut panels: stir and record through the Details
+  booknote take 4.53 s each against 2.20 s, the predictions take +1.0 s and +1.3 s, each drag +0.34 s, and the notebook
+  takes one click more. So the person reached step 10's wait at the play's minute, and the tubes had not frozen. This
+  is a slower game by the user's own design, panels shut until hovered (inbox q472 A). The test gives the person 72 s;
+  the census's play is as written. The controls a person uses most come near the item in the Controls/HUD track.
+- **optics.12** (19 changed scenes where over 20 were wanted): traced float by float, the demo's content changes in the
+  same 19 commands on main and on 679. On main, two more commands counted only by the renderer's own bookkeeping: a
+  slight index move from the pour was still being taken up tile by tile (Stage 564's share, `STOOD_BASE+1.w`), and on
+  679 it ends within the pour's own frames. Every scene is now scanned, 29 of 29 (inbox q480 C).
+- **meniscus_stripe** (Stage 702, landed first): its region set where 679 shows the bottle's surface at the close mark:
+  926,824,200,10. 35 of 2000 pixels are yellower, at most 100; 702's own layout measured 36. A region taken from the
+  scene is Artifact's, after both.
+- **pass_limits**: two checks read a play whose frames or places were laid out for the old screen.
+  - *The lift in turns.* Traced pixel by pixel, nothing was missed. Lifted at once, the fresh traces all come in one
+    frame, and the corrections begin the next frame, with that frame's budget unspent. In 8 turns, the turned tiles'
+    fresh traces spend the whole budget until the last turn (scale 0 for six frames, no corrections). After that, a pixel
+    whose beam goes one way asks an eighth of its want, and has a 16-band batch by its tile's draw: about one frame in 28
+    at a scale of 0.07. The old play left the turns run 8 sampled frames after its last turn, where the lift at once had
+    15. That was an unequal time, and on 679's larger bottle at 6x a few pixels lost the draw (3 visible, against 0).
+    The turns run now has a play of its own (`data/plays/zoom_beaker_turns.json`): zoom_beaker held 432 frames more,
+    the 7 sampled frames the lift at once had over it and one draw's expected wait (29). There it reaches 0, and the
+    tolerance is as it was. The visible cost on 679's layout: after a lift taken in turns, a few pixels of a large
+    vessel seen close take that much longer to reach their colour. Measured before choosing (inbox, 2026-12-23): a
+    fresh pixel asking in full did not help (3 visible) and cost level 0 (13 to 25), so it was dropped. The user may
+    instead want Stage 521's trade redesigned, a lift in turns that does not spend the whole budget.
+  - *The glass seams* (Stage 517): the strip moved to where the seam between the first two tubes is now, 1380,700,110,6
+    (1000,424 before, which is now in an empty part of the screen and asked no corrections).
+
 ## 8. The records
 
 - **The carry record** (`bench/carry/carried.json`, `make carry-check`, this Mac, 2b240ab4b): ten marks worse, none
