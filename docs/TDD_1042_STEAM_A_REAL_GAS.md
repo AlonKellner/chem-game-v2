@@ -12,15 +12,24 @@ tables 79.86) and 120.30 °C at 200 kPa (120.21).
 
 ## What
 
-- A gas's `virial` (`data/species.json`): `B(T) / (1 dm³/mol) = Σ a_i (T / 100 K)^b_i`, up to four terms, carried by the
-  table reader and the generated table into `SpeciesDef::virial_a`, `virial_b`; `chem::second_virial(def, T)` (m³/mol).
-- Its fugacity coefficient, `ln φ = B p / (R T)`, the Lewis rule in a mixture, in:
-  - a gas's activity (`log_activity`), wherever its mixture's temperature is known (`Mix::gas_kelvin`): the solve, the
-    affinities, the entropy;
-  - a vapour's saturation fraction (`saturation_fraction`), by the gas's `B p` in its standard part;
-  - whether a gas the cell does not hold would form (the solve's test of the gases that could be there).
-- Steam's row: Harvey and Lemmon 2004 (Eq. 6, Table 4), cited in `data/sources.json` and `docs/DATA_SOURCES.md` ("Steam
-  as a real gas").
+- A gas's `virial` (`data/species.json`): `B(T) / (1 dm³/mol) = Σ a_i (T / 100 K)^b_i`, up to four terms, and `at_k`. The
+  table reader takes `B`, `dB/dT` and `d²B/dT²` at `at_k` (`chem::real_gas_of`) and keeps three numbers a species,
+  `SpeciesDef::real_h0`, `real_cp`, `real_s0`: its residual at the standard pressure as of a constant heat capacity,
+  enthalpy `h0 + cp (T − T0)`, entropy `s0 + cp ln(T / T0)`, anchored at T0. The generated table carries them.
+- A mixture (`excess::Mix`) sums each gas's `n_j²` times them (`add_gas`); over the gas's moles, the mixture rule's
+  residual with a cross term nought. It goes where a solution's excess goes, so every path that reads a cell's enthalpy,
+  its temperature from its energy, the energy a transfer carries, or its entropy reads it:
+  - `heat_of` and `excess_heat` (the cell's enthalpy and heat capacity, `matter_sums`, `enthalpy_at`, `thermal_state`,
+    the sealed and pressed solves, the probe), and a parcel's own (`enthalpy_carried`);
+  - `partial_excess_enthalpy`, a gas's `2 y_i h_i − Σ y_j² h_j` (the solve's `h` and `theta`, the energy a giver's gas
+    carries);
+  - `log_activity`, a gas's `RT ln φ_i = 2 y_i g_i − Σ y_j² g_j` (the solve, the affinities, the entropy's `−R ln a`);
+  - `entropy`, `(H_res − G_res) / T`, as a solution's excess;
+  - the probe along an extent (`AffinityProbe`: each gas's `n_j + ν_j x`, squared), `cell_mixtures`;
+  - a vapour's saturation fraction (its own residual, the fraction a fixed point), and whether a gas would form (the
+    solve's test: as if alone).
+- Steam's row: Harvey and Lemmon 2004 (Eq. 6, Table 4), `at_k` 373.15 K, cited in `data/sources.json` and
+  `docs/DATA_SOURCES.md` ("Steam as a real gas").
 
 ## The scope widened (the inbox, 2026-12-23, after the first gate)
 
@@ -53,9 +62,20 @@ pressure) is wrong for a dilute vapour: steam in air at 20 C would take ln phi =
 
 | Phase | What | State |
 |---|---|---|
-| 1 | the row, its reader, `second_virial`, the fugacity in the activity, the saturation and the forming test | done |
-| 2 | the gate tests: Table 5, the boiling point | running |
-| 3 | records made again (every experiment with steam in it moves) | |
+| 1 | the row, its reader, the fugacity in the activity, the saturation and the forming test (the Lewis rule) | done, then replaced |
+| 2 | the widened scope: one residual of G, H and S, by the mixture rule, through the excess's paths | done |
+| 3 | the gate tests: Table 5, the boiling point, the latent heat, one free energy, the mixture rule | done |
+| 4 | records made again (every experiment with steam in it moves) | |
+
+## Readings
+
+- Pure water boils at 100.02 °C at 101.325 kPa (limit 100.00 ± 0.05); at 200 kPa at 120.66 °C (the steam tables' 120.21:
+  known wrong, the residual at the standard pressure).
+- Water's latent heat at 100 °C: 40.655 kJ/mol (limit 40.65 ± 0.05; 40.87 before).
+- Steam's fugacity coefficient at 25 °C: pure 0.9600, 3.1 % in nitrogen 0.99751: steam over water in air raised by
+  0.249 %.
+- The first run of the boiling test read every temperature 25 K high: the test's own, its Celsius taken from T0 (25 °C),
+  not from 273.15 K. Mended in the test.
 
 ## Found
 
@@ -71,8 +91,6 @@ pressure) is wrong for a dilute vapour: steam in air at 20 C would take ln phi =
 - **The solve at a phase boundary's last microkelvin** (found above): a cell held within a few microkelvin of its own
   boiling point can fail to rest. Not seen in a record; a candidate for the solve's rest test (a move under the
   quanta its energy's rounding can carry).
-
-- **The enthalpy's residual term** (the inbox's follow-up stage): steam's enthalpy keeps no `(B − T dB/dT) p`, so its
-  latent heat at 100 °C is 40.87 kJ/mol against the real 40.65 (0.5 %), and its G and H are inconsistent by that term.
-  First the 34 places that each compute a gas's enthalpy from `hf + cp` fold into one function, then the term is added
-  there once. Claimed after 838.
+- **The residual at the gas's own pressure**: taken at the standard pressure now (known wrong above). At its own it
+  needs each cell's pressure wherever a gas's enthalpy is read; its cost is that, not the model.
+- **Steam and air's cross term** (about −30 cm³/mol): a sourced row, the enhancement over water to about 0.4 %.

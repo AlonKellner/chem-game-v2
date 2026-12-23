@@ -368,7 +368,8 @@ shown for approval. What the sessions at work asked of the order is `PACKS.md` �
 | T-GEN-10 | Optics defaults (Δ, the picture). **Open.** | M | T-FND-2; Stages 457, 460 | R-GEN-1 |
 | T-GEN-11 | The any-combination gate: the survey, the oracles, the blind survey (Bit). **Open.** | M | T-GEN-4; T-PACK-7 | R-GEN-3, R-GEN-4 |
 | T-GEN-12 | The player's side: names, the "estimated" mark, a level's rule, a new substance by formula (T-ED-6's fictional reagents). **Partly: Stage 510 (a value's class on the trust page and a supply's readout); left: names, the mark elsewhere, the level's rule, a new substance by formula.** | M | T-GEN-4 | R-GEN-2, R-ED-3 |
-| T-GEN-13 | Real gases: a cubic equation of state, the critical point, supercritical fluids; with vessels that hold the pressure (Δ). **Open.** | L | T-FND-6, T-GEN-2 | R-GEN-1 |
+| T-GEN-13 | Real gases: a cubic equation of state, the critical point, supercritical fluids; with vessels that hold the pressure (Δ). **Stage 1042** (`docs/TDD_1042_STEAM_A_REAL_GAS.md`) took its first step: a gas's second virial residual, one free energy of G, H and S by the virial mixture rule, at the standard pressure; steam's row. **Open:** the rest. | L | T-FND-6, T-GEN-2 | R-GEN-1 |
+| T-GEN-13a | A gas's residual at its own pressure (Δ): Stage 1042's residual taken at the cell's pressure, not 1 bar, passed wherever a gas's enthalpy is read (its one function since Stage 1042), so water boils at 120.21 °C at 2 bar and at 79.86 °C at 47 kPa. Owner: Wall (the inbox, 2026-12-23). **Open.** | M | Stage 1042 | R-GEN-1 |
 | T-PACK-1 | `chem-pack/1`: the manifest, namespaced ids, the pack set as identity (Bit). **Open.** | M | — | R-PACK-1, R-PACK-4 |
 | T-PACK-2 | The bake (Bit). **Open.** | L | T-FND-2, T-FND-3, T-PACK-1 | R-PACK-1, R-PACK-2 |
 | T-PACK-3 | Patches (Bit). **Open.** | S–M | T-PACK-2 | R-PACK-2 |

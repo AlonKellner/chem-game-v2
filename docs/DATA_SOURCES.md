@@ -1040,23 +1040,27 @@ makers state; they are not claims about any one instrument.
 ## Steam as a real gas (Stage 1042)
 
 Steam near its boiling point is not an ideal gas: at 100 °C and 1 atm its fugacity is about 1.5 % under its pressure.
-Taken as ideal, with water's and steam's standard data (their enthalpies, entropies and heat capacities at 298.15 K),
-pure water boiled at 100.44 °C at 101.325 kPa. A gas's second virial coefficient `B(T)` gives its fugacity coefficient
-at a pressure `p`, `ln φ = B p / (R T)`; in a mixture each gas takes its own, as if alone at the mixture's pressure (the
-Lewis rule). `data/species.json`, a gas's `virial`: `B(T) / (1 dm³/mol) = Σ a_i (T / 100 K)^b_i`. Retrieved 2026-12-23.
+Taken as ideal, with water's and steam's standard data, pure water boiled at 100.44 °C at 101.325 kPa. A gas's second
+virial coefficient `B(T)` gives its residual: its Gibbs energy `p B`, its enthalpy `p (B − T dB/dT)`, its entropy
+`−p dB/dT`; in a mixture by the virial mixture rule, a cross term not known nought (GAME_SPEC §6, "A real gas").
+`data/species.json`, a gas's `virial`: `B(T) / (1 dm³/mol) = Σ a_i (T / 100 K)^b_i`, and `at_k`, where it is taken as of
+a constant heat capacity. Retrieved 2026-12-23.
 
-| Gas | a_i | b_i | Source | Held by |
-|---|---|---|---|---|
-| H₂O | 0.34404, −0.75826, −24.219, −3978.2 | −0.5, −0.8, −3.35, −8.3 | A. H. Harvey and E. W. Lemmon, *Correlation for the Second Virial Coefficient of Water*, J. Phys. Chem. Ref. Data 33, 369 (2004), Eq. 6 and Table 4 (fitted from about 310 to 1170 K to pVT, saturation and isothermal throttling data); the form IAPWS's guideline takes | `measured: steam's second virial coefficient is Harvey and Lemmon's, their Table 5 to its two decimals (Stage 1042)`: B at 325, 375, 400, 500 and 1000 K against their Table 5 (−795.94, −443.32, −351.11, −171.97, −22.22 cm³/mol), within 0.005 cm³/mol |
+| Gas | a_i | b_i | at_k | Source | Held by |
+|---|---|---|---|---|---|
+| H₂O | 0.34404, −0.75826, −24.219, −3978.2 | −0.5, −0.8, −3.35, −8.3 | 373.15 K (the game's choice: its boiling point, where steam stands as a whole gas; from 353 to 393 K its ln φ within 1e-4 of `B(T)`'s, its residual enthalpy within 10 J/mol) | A. H. Harvey and E. W. Lemmon, *Correlation for the Second Virial Coefficient of Water*, J. Phys. Chem. Ref. Data 33, 369 (2004), Eq. 6 and Table 4 (fitted from about 310 to 1170 K to pVT, saturation and isothermal throttling data) | `measured: steam's second virial coefficient is Harvey and Lemmon's, their Table 5 to its two decimals (Stage 1042)`: B at 325, 375, 400, 500 and 1000 K against their Table 5 (−795.94, −443.32, −351.11, −171.97, −22.22 cm³/mol), within 0.005 cm³/mol |
 
-What it gives, and the limits set before the run (the inbox, 2026-12-23, q883): pure water boils within 0.05 K of 100.00 °C
-at 101.325 kPa (`equilibrium: pure water boils at 100.00 C at 101.325 kPa within 0.05 K, steam a real gas (Stage 1042)`).
-At 47 kPa (79.86 °C, the steam tables') and at 200 kPa (120.21 °C) the same 0.05 K is asked; where it misses, the point
-is listed known-wrong below with its reason.
+What it gives, against the limits set before each run (the inbox, 2026-12-23):
+- pure water boils within 0.05 K of 100.00 °C at 101.325 kPa (`equilibrium: pure water boils at 100.00 C at 101.325 kPa
+  within 0.05 K, steam a real gas (Stage 1042)`): 100.02 °C;
+- water's latent heat at 100 °C within 0.05 kJ/mol of 40.65 (the steam tables' 2256.4 kJ/kg, IAPWS-95; `measured: water's
+  latent heat at 100 C is the steam tables' within 0.05 kJ/mol, steam a real gas (Stage 1042)`): 40.655;
+- steam over water in air at 25 °C, told: raised by 0.25 % (the real enhancement factor about 1.004).
 
-Known wrong (Stage 1042): only the Gibbs energy is a real gas's. Steam's enthalpy keeps no residual term `(B − T dB/dT) p`,
-so its latent heat at 100 °C is 40.87 kJ/mol against the real 40.65 (0.5 %), and its G and H are inconsistent by that
-term. The follow-up stage folds the places that each compute a gas's enthalpy into one and adds it there.
+Known wrong (Stage 1042): the residual is taken at the standard pressure (1 bar), not the gas's own, so that every
+place that reads a gas's enthalpy reads the same function without its cell's pressure: at 200 kPa water boils at 120.66 °C
+(the steam tables' 120.21), at 47 kPa a few tenths of a kelvin under 79.86 °C. And steam and air's cross term (about −30
+cm³/mol) is left out: steam over water in air is raised 0.25 %, not about 0.4 %. Both are GAME_SPEC §20's.
 
 ## Gases' diffusion in air (Stage 50)
 
