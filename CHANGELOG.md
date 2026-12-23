@@ -31,6 +31,49 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1044.1 (2026-12-23, Stage 1013; the trains' waiting jobs get the runners first)
+
+- `docs/TDD_1013_TRAINS_FIRST.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch's gate, a remote run and main's gates and smooth walk hold their shards while a train's job waits for a runner,
+  10 minutes at most.
+
+## 0.1044.0 (2026-12-23, Stage 1044; branches that hold each other in the queue are an alarm)
+
+- `docs/TDD_1044_HOLDS_IN_A_CIRCLE.md`. Tooling only: no behaviour of the lab and no record moves.
+- Queued branches that wait for each other, at any depth and by any kinds of hold, are an error in `make errors` and an alarm
+  to the Inbox at the next `make`, with the branches, the holds between them and what ends it.
+
+## 0.1038.4 (2026-12-23, Stage 1036; a branch boarding on its records verdict has them made on the train's tip before CI)
+
+- `docs/TDD_1036_RECORDS_VERDICT_MARKED_AT_BOARDING.md`. Tooling only: no behaviour of the lab and no record moves.
+- The golden records a branch's own gate failed on (it boarded on 'records', Stage 757) are made on the train's tip
+  before its CI, not after a CI failure on them.
+
+## 0.1038.3 (2026-12-23, Stage 881; foam: a soap's foam on a boiling liquid, over its brim)
+
+- `docs/TDD_881_FOAM.md`. A soap (sodium dodecyl sulfate) in a boiling liquid holds its steam up as a foam: toward the
+  steam's flow times the foam's lifetime (Bikerman's foaminess; Thakore et al. 2021's half-life of 1 wt% SDS at 100 C,
+  as far as the soap reaches its CMC), collapsing at that rate; what passes the brim runs over as a boil-over, warned of
+  before it boils, near its brim and when it foams over; drawn white. No shipped experiment boils a soap: no record moves.
+
+## 0.1038.2 (2026-12-23, Stage 1005; the shared ccache gets room)
+
+- `docs/TDD_1005_CCACHE_ROOM.md`. Tooling only: no behaviour of the lab and no record moves.
+- The worktrees' shared ccache is 80G, not 40G (it was full, about 230 cleanups a day), and its size is set in its own
+  ccache.conf rather than on every compile's line.
+
+## 0.1038.1 (2026-12-23, Stage 1006; a slimmer CLAUDE.md, the session rules in docs/SESSIONS.md)
+
+- `docs/TDD_1006_SLIM_CLAUDE_MD.md`. Docs only: no behaviour of the lab and no record moves.
+- CLAUDE.md 42 % smaller (the user's change, question 713); the Stage Workflow and the long Testing rules verbatim in
+  `docs/SESSIONS.md`, with the target.
+
+## 0.1038.0 (2026-12-23, Stage 1038; a stage queued with its top boards only beside it)
+
+- `docs/TDD_1038_WITH_ITS_TOP.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make land WITH=stage-M`: the stage boards a train only beside its top, never alone; a train split by a failure
+  leaves the whole group out of the queue together.
+
 ## 0.1035.2 (2026-12-23, Stage 1020; routine tooling stages signed by rule)
 
 - `docs/TDD_1020_SIGNED_BY_RULE.md`. Tooling only: no behaviour of the lab and no record moves.
