@@ -316,7 +316,7 @@ int main() {
 	};
 	struct Out {
 		std::string check, table;
-		double worst[8] = {};
+		double worst[9] = {};
 		double seconds = 0.0;
 	};
 	std::vector<Out> outs(8);
@@ -351,8 +351,10 @@ int main() {
 						one[l] = by_one_number(c, 8 << l, &out.seconds) / r;
 						out.worst[5 + l] = std::max(out.worst[5 + l], std::fabs(one[l] - 1.0));
 					}
-					std::snprintf(line, sizeof line, "order %d,1  B0 %4.0f  Da %1.0f  tau %7.2f:  today %6.3f %6.3f   overlap %6.3f %6.3f   link %6.3f %6.3f %6.3f   one %6.3f %6.3f %6.3f\n", m, b0, da, tau,
-							today(c, 1.0, 4000) / r, today(c, 4.0, 4000) / r, p1, p2, link[0], link[1], link[2], one[0], one[1], one[2]);
+					const double four = by_newton(c, 4) / r; // (the user, 2026-12-23: as few as will do)
+					out.worst[8] = std::max(out.worst[8], std::fabs(four - 1.0));
+					std::snprintf(line, sizeof line, "order %d,1  B0 %4.0f  Da %1.0f  tau %7.2f:  today %6.3f %6.3f   overlap %6.3f %6.3f   link %6.3f %6.3f %6.3f   one %6.3f %6.3f %6.3f   four %6.3f\n", m, b0, da, tau,
+							today(c, 1.0, 4000) / r, today(c, 4.0, 4000) / r, p1, p2, link[0], link[1], link[2], one[0], one[1], one[2], four);
 					out.table += line;
 				}
 			}
@@ -362,14 +364,14 @@ int main() {
 		t.join();
 	}
 	std::printf("the reference: its grid and steps halved at tau 10; tau 0.01 over the closed form; tau 1e5 over the instant front\n");
-	double worst[8] = {};
+	double worst[9] = {};
 	for (const Out &o : outs) {
 		std::printf("%s", o.check.c_str());
 	}
 	std::printf("\nN over the reference's: today (layers 1 and 4 deep; the front 0.1), the overlap in series with p = 1, p = 2\n");
 	for (const Out &o : outs) {
 		std::printf("%s", o.table.c_str());
-		for (int i = 0; i < 8; ++i) {
+		for (int i = 0; i < 9; ++i) {
 			worst[i] = std::max(worst[i], o.worst[i]);
 		}
 	}
@@ -394,6 +396,6 @@ int main() {
 	}
 	std::printf("\none number, 8 points by Newton: at most %.1e from the bisection's; %.2f us a step on the mean, %.2f at most; %.1f rounds at most\n", apart, sum_us / cases, most_us, most_rounds);
 	std::printf("\nthe worst: p = 1 off by %.3f, p = 2 by %.3f; the link's profile in 16, 32, 64 parts %.3f %.3f %.3f \n"
-				"           one number, 8, 16, 32 points %.3f %.3f %.3f (the limit 0.15); %.2g s a step at 32\n", worst[0], worst[1], worst[2], worst[3],
-			worst[4], worst[5], worst[6], worst[7], outs[0].seconds);
+				"           one number, 8, 16, 32 points %.3f %.3f %.3f (the limit 0.15); %.2g s a step at 32\n           one number, 4 points %.3f\n", worst[0], worst[1], worst[2], worst[3],
+			worst[4], worst[5], worst[6], worst[7], outs[0].seconds, worst[8]);
 }

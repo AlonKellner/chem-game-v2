@@ -123,3 +123,7 @@ profiled cells come through the same call once their design is settled.
 
 **The solver** (after the acceptance): Newton in ln dose from the last step's dose, the slope from the same pass over the points. at most 1.1e-09 from the bisection's; 0.57 us a step on the mean, 0.95 at most; 5.0 rounds at most
 (the program's bare power law, on a busy Mac; the engine's activities and its transforms come on top).
+
+**8 points, for 4 do not do** (the user, 2026-12-23: layers, cells and profiles minimal, "I just don't want to overcomplicate any of them while being nonrealistic"; the
+inbox: keep 8 only if 4 misses the limit). By the same evenly spaced rule 4 points are off by up to 0.451, past the 15 % in 30 of the 48 cases; 8 by 0.099, in none. The
+points hold nothing either way: the link keeps the one number.
