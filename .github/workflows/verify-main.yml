@@ -83,7 +83,7 @@ jobs:
     with:
       level: full
       tree: asan
-      linux-shards: 10  # (Stage 235) on Linux (20 runners at once); (Stage 263) the Mac share on this Mac by hand
+      linux-shards: 10  # (Stage 235) on Linux (40 runners at once); (Stage 263) the Mac share on this Mac by hand
       godot: false
       save-ccache: true
       cache: ${{ needs.decide.outputs.uncached != 'true' }}

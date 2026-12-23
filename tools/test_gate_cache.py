@@ -344,6 +344,26 @@ with tempfile.TemporaryDirectory() as home:
         json.dump({**plan, **changes}, open(path, "w"))
         return gate_cache.run_plan(build, path, 0, 1, None)
     check("a shard on its plan's kit: runs (its empty shard passes)", run_with() == 0)
+    # (Stage 938) a branch gate's quick checks: listed by their measured time, run as a part of the plan of their own
+    known = {"lint": 0.5, "drift": 2.0, "slow": 9.0, "wide": 1.0, "fix": 0.1, "uses": 0.1, "lab_tests.a.1": 0.1, "godot_api_matches_binary": 0.1}
+    names = ["uses", "lab_tests.a.1", "drift", "fix", "lint", "new", "slow", "wide", "godot_api_matches_binary"]
+    groups_of = [[n] for n in names if n not in ("fix", "uses")] + [["fix", "uses"]]
+    check("quick checks: short by a measured time, alone, of one core, no test case",
+          gate_cache.quick_of(names, groups_of, known, {"wide": 2}) == ["drift", "lint"])
+    many = {f"c{n:03d}": 2.9 for n in range(100)}
+    held = gate_cache.quick_of(sorted(many), [[n] for n in sorted(many)], many, {})
+    check("quick checks: no more than QUICK_ALL_S together", 0 < sum(many[n] for n in held) <= gate_cache.QUICK_ALL_S)
+    ran_first = []
+    was = gate_cache.execute
+    gate_cache.execute = lambda build, run, *a: ran_first.append(run) or 0
+    try:
+        path = os.path.join(home, "first.json")
+        json.dump({**plan, "first": ["lint"]}, open(path, "w"))
+        check("quick checks: the plan's first part runs alone", gate_cache.run_plan(build, path, "first", 1, None) == 0 and ran_first == [["lint"]])
+        json.dump(plan, open(path, "w"))
+        check("quick checks: a plan with none passes", gate_cache.run_plan(build, path, "first", 1, None) == 0 and len(ran_first) == 1)
+    finally:
+        gate_cache.execute = was
     check("a shard on another binary: refused", run_with(binaries={"tool": "0" * 64}) == 2)
     check("a shard in another environment: refused", run_with(env=[["LAB_SPARSE", "99"]]) == 2)
     # (Stage 364) the runner's image alone differs: run as the build's
