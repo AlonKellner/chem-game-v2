@@ -1437,11 +1437,12 @@
 				"most_steps": 279,
 				"samples": 3,
 				"worst": 28.1,
-				"work_all": 3071720902,
-				"work_most": 2193705975
+				"work_all": 4456433291,
+				"work_most": 2150238805
 			},
-			"work_all": 3625704788,
-			"work_most": 2322798702
+			"work_all": 4924752707,
+			"work_most": 2266143512,
+			"work_why": "Stage 780: the air comes back through the stopcock, not a hole: +36 % work, +45 % at 100x, accepted at its real cost (the user, 2026-12-23; inbox q544, request 597)"
 		},
 		"vacuum": {
 			"all_steps": 4255,

@@ -108,3 +108,13 @@ land first, approve after).
 39.73 s (to the step), uncapped after standing two minutes capped 40.78 s. The 2.6 % is the weight's squeeze: one
 brought open passes 80 mL with its gas at 24.6 C, cooling as it goes; one uncapped after standing is at 20.0 C.
 Capped under the weight a syringe holds at 112.73 kPa, its plunger still (80.84 mL, 0.002 mL in its last 30 s).
+
+**Pace (torricelli).** Coming back through the stopcock's conduit costs more than coming back through a plain hole.
+- Steps: 629 where they were 568 (+10.7 %), and 579 at 100x where they were 517.
+- Work: 4.92e9 instructions where it was 3.63e9 (+36 %), and 4.46e9 at 100x where it was 3.07e9 (+45 %).
+- The dearest step costs 2 % less.
+
+The extra is the transient's real cost: more steps while the air rushes back, and the conduit's flow solved in each of
+them. The user accepted it at that cost, 2026-12-23 (inbox q544 and request 597): "780: Accepted, let a future stage try
+to make it cheaper." `data/pace.json` holds torricelli's record at that cost, with the acceptance in its `work_why`. The
+future stage is on the roadmap, T-CORE-PACE-780: make the returning air cheaper, aiming at the old pace.
