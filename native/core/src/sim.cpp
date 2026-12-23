@@ -4749,6 +4749,10 @@ const Thermal &Simulation::thermal(CellId cell) {
 		kept_thermal(cell);
 		thermal_valid_[c] = 1;
 	}
+#if CHEM_ASSERT_ABORTS
+	// (Stage 1016) whatever changed the cell since said so (transfer(), transform(), a circuit's conduct)
+	CHEM_ASSERT(thermal_key_[c].same(world_, cell), "a cell changed within a step and its temperature was not derived again (thermal_valid_)");
+#endif
 	return thermal_[c];
 }
 
@@ -5046,6 +5050,7 @@ void Simulation::begin_step() {
 	fell_.clear();
 	weighed_.clear(); // (Stage 426)
 	blended_.clear(); // (Stage 697)
+	thickened_.clear(); // (Stage 909)
 	process_ = Process::Reaction;
 	configure_columns();
 	configure_tubes(); // (Stage 95)
@@ -5960,6 +5965,11 @@ void Simulation::step(StepTrace &trace) {
 		world_.rebase(); // steps were skipped: this one's trace starts here
 		traced_ = true;
 	}
+	// (Stage 909) each front's age as the step begins (before the step adds any edge), for FP1
+	trace.ages_before.clear();
+	for (const Edge &e : world_.edges()) {
+		trace.ages_before.push_back(e.age);
+	}
 	begin_step();
 	run_processes();
 	world_.close_step(trace);
@@ -5974,6 +5984,7 @@ void Simulation::step(StepTrace &trace) {
 		trace.fell = fell_;
 		trace.weighed = weighed_; // (Stage 426)
 		trace.blended = blended_; // (Stage 697)
+		trace.thickened = thickened_; // (Stage 909)
 		trace.pumped = pumped_; // (Stage 101)
 		trace.deposited = deposited_; // (Stage 425)
 		trace.burned = burned_; // (Stage 514)

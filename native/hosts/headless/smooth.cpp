@@ -375,7 +375,7 @@ int smooth(int argc, char **argv) {
 		}
 		const char *const which = !screen.halved() ? "" : half == 0 ? "the real lab" : "the ideal lab";
 		nlohmann::json one{ { "id", id }, { "half", which }, { "shown", r.shown }, { "played", played || stop.load() }, { "why", played || stop.load() ? "" : why }, { "screen_s", pupil->screen_s }, { "frames", r.frames }, { "refined", r.refined },
-			{ "large", r.large }, { "replayed", screen.replayed() }, { "samples", r.samples }, { "on_displays", r.on_displays }, { "confirmed", r.confirmed }, { "estimate_only", r.estimate_only }, { "unresolved", r.unresolved }, { "unplaced", r.unplaced },
+			{ "large", r.large }, { "replayed", screen.replayed() }, { "again", r.again }, { "samples", r.samples }, { "on_displays", r.on_displays }, { "confirmed", r.confirmed }, { "estimate_only", r.estimate_only }, { "unresolved", r.unresolved }, { "unplaced", r.unplaced },
 			{ "violations", r.violations() }, { "seconds", took }, { "found", nlohmann::json::array() } };
 		for (size_t k = 0; k < r.found.size(); ++k) {
 			const lab::SmoothFound &f = r.found[k];
