@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 1053; a cell's rated reactions read its solution worked out once)
+
+- `docs/TDD_1053_SOLUTION_READ_ONCE.md`. No behaviour of the lab changes and no digest moves.
+- `ExcessRest`: what a rated reaction's affinity probe works out of its cell's solution at no extent (its excess at 25 C
+  and at the cell's temperature) is kept, and read again by the next probe that reads the same solution to the bit.
+  metal_unknown's worst sample 640 to 609 M instructions; divider 5.545 to 5.364 G: divider's owed out, metal_unknown's
+  owed to 100x's cap alone.
+
 ## Unreleased (2026-12-23, Stage 890; iron rusts, and iron(II) turns to rust, by the oxygen in its water)
 
 - `docs/TDD_890_IRON_RUSTS.md`. Iron in water under air loses about 0.1 mm a year, none with no oxygen; iron(II) goes to iron(III) hydroxide by
