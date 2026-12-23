@@ -465,6 +465,13 @@ def queued_again(items, carried):
 FINAL = ("landed", "conflict", "records", "failed", "version", "stopped")
 
 
+def held_since(b, held, now=None):
+    """(Stage 1003) When B was first held for HELD: its state's train_held_at where it was held for the same before (a
+    conductor's restart says it again, and the alarm of a base not queued counts from the first), else now."""
+    s = L.load_state(b)
+    return s.get("train_held_at") or int(now or time.time()) if s.get("train_held") == held else int(now or time.time())
+
+
 def outcome(b, train, **more):
     L.save_state(b, {**L.load_state(b), "train": train, "train_at": int(time.time()), **more})
 
@@ -851,13 +858,14 @@ def hold_stacked(board, aboard=()):
                     + ("it is landed (make land on its branch again)" if len(lost) == 1 else "they are landed (make land on their branches again)"))
                 outcome(e["branch"], "queued", train_hint=f"it holds {names}, not landed, and {gone} is out of the queue (left out: "
                         "a conflict, a failure): make land on that branch again, or merge it into this one's base differently",
-                        train_held=f"made on {names}, {gone} not queued: make land on it", train_held_at=int(time.time()))
+                        train_held=f"made on {names}, {gone} not queued: make land on it",
+                        train_held_at=held_since(e["branch"], f"made on {names}, {gone} not queued: make land on it"))
                 continue
             log(f"{e['branch']}: made on {names}, not landed: held until " + ("it does" if len(under) == 1 else "they do"))
             outcome(e["branch"], "queued", train_hint=f"it holds {names}, not landed: it waits for " + ("that one" if len(under) == 1 else "those")
                     + " (queued by its own make land), and needs nothing done here",
                     train_held=f"made on {names}, not landed: waits for " + ("it" if len(under) == 1 else "them"),
-                    train_held_at=int(time.time()))
+                    train_held_at=held_since(e["branch"], f"made on {names}, not landed: waits for " + ("it" if len(under) == 1 else "them")))
     held_cleared(ride)
     return ride
 
@@ -1086,6 +1094,32 @@ def bisect_whose(entries, main_tip, scratch, run=None, hold=None, merged=None, c
         lo, hi = (lo, mid) if failed else (mid, hi)
     log(f"bisecting: {entries[lo]['branch']} in {n} checks of {len(entries)} merges")
     return entries[lo]
+
+
+# (Stage 1008; Flow's measure of 2026-12-23: 13 full record remakes on branches after merging main, about 7.2 runner-h
+# and 2.4 Mac-h; the inbox's C on q714) A branch's own records (its digests changed from the merge base) made before
+# main's game files moved are marked at its merge and made once on the train's tip, before its CI: a branch is not made
+# to remake records only main moved, and no CI ride is spent failing on them first. LAND_RECORDS_MAIN_MOVED=0: as before.
+RECORDS_MAIN_MOVED = os.environ.get("LAND_RECORDS_MAIN_MOVED", "1")
+# at most so many made on the Mac at a merge: a whole set (830's moved some 100) is CI's to judge on its runners, and
+# only those it finds moved are made again (Stage 618), not a hundred on the Mac for every merge of main
+RECORDS_MAIN_MOVED_MOST = int(os.environ.get("LAND_RECORDS_MAIN_MOVED_MOST", "10"))
+RECORD_DIGEST = re.compile(r"^bench/verify/([A-Za-z0-9_]+)\.jsonl$")
+NOT_GAME = ("data/pace.json", "data/times.json", "data/shares.json")
+
+
+def main_moved_records(scratch, train_tip, branch_tip, already=(), diff=None):
+    """(Stage 1008) The experiments whose digest BRANCH_TIP changed from its merge base with TRAIN_TIP, where TRAIN_TIP
+    changed a game file (native/, data/ but the records' own) since: [ids], not those ALREADY marked."""
+    diff = diff or (lambda a, b: L.out("diff", "--name-only", a, b, cwd=scratch).split())
+    try:
+        base = L.out("merge-base", train_tip, branch_tip, cwd=scratch)
+        if not any(f.startswith(("native/", "data/")) and f not in NOT_GAME for f in diff(base, train_tip)):
+            return []
+        own = [m.group(1) for f in diff(base, branch_tip) for m in [RECORD_DIGEST.match(f)] if m]
+        return [i for i in dict.fromkeys(own) if i not in set(already)]
+    except Exception:
+        return []
 
 
 SHARES_FOLLOW = os.environ.get("LAND_SHARES_FOLLOW", "1")  # (Stage 416)
@@ -1414,6 +1448,18 @@ def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
                         sh("reset", "--hard", "-q", cwd=scratch)
                         left.append((e, "build" if L.build_failed(moved) else "records", moved[:20]))
                         continue
+            # (Stage 1008) the records the branch made that main's game files moved under since: the train's to make,
+            # once on its tip before its CI (not the branch's after merging main, nor a CI ride failed first)
+            if not per_entry and RECORDS_MAIN_MOVED == "1":
+                ids = main_moved_records(scratch, tip, e["tip"], [i for _, xs in marked for i in xs])
+                if len(ids) > RECORDS_MAIN_MOVED_MOST:  # (the Mac's: a whole set is left to CI's runners, Stage 618)
+                    log(f"{b}: its records of {len(ids)} experiments were made before main's game files moved: left to "
+                        f"CI's gate (over {RECORDS_MAIN_MOVED_MOST} to make on the Mac); those CI finds moved made after")
+                    ids = []
+                if ids:
+                    log(f"{b}: its records of {', '.join(ids[:8])}{', ...' if len(ids) > 8 else ''} were made before "
+                        "main's game files moved: made on the train's tip")
+                    marked.append((e, ids))
             # (Stage 310) the parted experiments' points the merge may have left behind: checked by their parts on
             # the train's build, made again where they do not hold (within the record's resolution; else left out).
             # (Stage 367) Not at each merge: those in doubt (git alone) checked once on the train's tip
@@ -5278,6 +5324,8 @@ def self_tests():
     self_test_887()
     self_test_904()
     self_test_979()
+    self_test_1008()
+    self_test_1003()
     self_test_1004_bisect()
     self_test_1004()
     self_test_987()
@@ -6337,6 +6385,19 @@ def self_test_987():
         globals().update(Queue=saved[0], outcome=saved[1], log=saved[2])
 
 
+def self_test_1003():
+    """(Stage 1003) A hold said again for the same keeps its first time; another hold starts its own."""
+    saved = L.load_state
+    try:
+        L.load_state = lambda b: {"train_held": "made on Stage 827, Stage 827 not queued: make land on it", "train_held_at": 100}
+        assert held_since("stage-880", "made on Stage 827, Stage 827 not queued: make land on it", now=900) == 100
+        assert held_since("stage-880", "made on Stage 827, not landed: waits for it", now=900) == 900
+        L.load_state = lambda b: {}
+        assert held_since("stage-880", "x", now=900) == 900
+    finally:
+        L.load_state = saved
+
+
 def self_test_1004():
     """(Stage 1004) The one branch whose change alone reaches the failing entries is the culprit; several, none, or one by
     a header: searched."""
@@ -6380,6 +6441,23 @@ def self_test_1004_bisect():
                             check=lambda *a: []) is None
     finally:
         globals()["log"] = saved
+
+
+def self_test_1008():
+    """(Stage 1008) A branch's own digests are the train's to make where main moved a game file since its base; not where
+    main moved only tooling or the records' own data; those already marked not twice."""
+    files = {("B", "T"): ["native/game/src/lab.cpp", "tools/x.py"], ("B", "U"): ["tools/x.py", "data/pace.json"],
+             ("B", "S"): ["bench/verify/alum.jsonl", "bench/verify/alum.points.jsonl", "bench/verify/kc.jsonl",
+                          "bench/verify/kc.readings.jsonl", "native/game/src/kc.cpp"]}
+    saved = L.out
+    try:
+        L.out = lambda *a, **k: "B"
+        d = lambda a, b: files[(a, b)]
+        assert main_moved_records("s", "T", "S", diff=d) == ["alum", "kc"]
+        assert main_moved_records("s", "T", "S", already=["kc"], diff=d) == ["alum"]
+        assert main_moved_records("s", "U", "S", diff=d) == [], "main moved no game file: the branch's records stand"
+    finally:
+        L.out = saved
 
 
 def self_test_979():
