@@ -475,6 +475,8 @@ private:
 	std::vector<char> guide_conducted_, guide_rated_, guide_rated_gas_; // (Stage 166: _gas: a rated reaction with a gas in it had a rate there)
 	std::vector<int32_t> guide_gases_; // the table's gases
 	std::vector<char> guide_dissolved_gas_; // (Stage 256) each species: a gas's dissolved form
+	// (Stage 830) and of those the ones no other reaction names (oxygen's): the gas each follows, -1 for every other species
+	std::vector<int32_t> guide_follows_;
 	// (Stage 195) per species: its bit as a vapour of a liquid (a fast equilibrium of the two alone), or -1; per bit, the
 	// liquid; per cell, the vapours whose liquid lies in it or in a vessel within it (guide_after's)
 	std::vector<int32_t> guide_vapour_bit_, guide_vapour_liquid_;

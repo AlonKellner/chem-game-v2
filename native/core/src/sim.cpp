@@ -5098,6 +5098,27 @@ void Simulation::guide_before() {
 				}
 			}
 		}
+		// (Stage 830) one that no other reaction names, fast or rated, only follows its gas: the gas's own share holds it, and
+		// nothing else reads it (carbon dioxide's makes the ions a conductivity reads, so it keeps its own)
+		guide_follows_.assign(guide_dissolved_gas_.size(), -1);
+		std::vector<int> named(guide_dissolved_gas_.size(), 0);
+		for (const std::vector<Reaction> *all : { &reactions_, &equilibria_ }) {
+			for (const Reaction &r : *all) {
+				for (const Term &term : r.terms()) {
+					++named[static_cast<size_t>(term.species.index)];
+				}
+			}
+		}
+		for (const Reaction &r : equilibria_) {
+			if (r.terms().size() == 2) {
+				for (size_t k = 0; k < 2; ++k) {
+					const auto s = static_cast<size_t>(r.terms()[k].species.index);
+					if (guide_dissolved_gas_[s] != 0 && named[s] == 1) {
+						guide_follows_[s] = r.terms()[1 - k].species.index;
+					}
+				}
+			}
+		}
 		// (Stage 195) a vapour and its liquid: a fast equilibrium of the two alone (water's evaporation, ethanol's), each
 		// vapour a bit of a cell's mask (guide_after); past 32 of them, a vapour is held as one over its liquid everywhere
 		guide_gas_words_.assign((static_cast<size_t>(species_table.species_count()) + 63) / 64, 0);
@@ -5703,6 +5724,9 @@ void Simulation::guide_after() {
 			const double loosely = took[c] != 0 ? guide_limits_.apart : guide_limits_.measured;
 			for (const int32_t sp : either) {
 				const auto s = static_cast<size_t>(sp);
+				if (s < guide_follows_.size() && guide_follows_[s] >= 0 && now[static_cast<size_t>(guide_follows_[s])] > 0) {
+					continue; // (Stage 830) it follows its gas, here beside it
+				}
 				if (s < n && now[s] != g.amount[s] && counted(c, s)) {
 					const bool is_gas = table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas;
 					const double gas_limit = is_gas ? gas_share(c, s, liquid_in(s, now)) : SHARE;
