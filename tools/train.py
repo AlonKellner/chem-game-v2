@@ -3321,6 +3321,35 @@ def not_voiding(tried, theirs, main, apart_of=None):
     return out
 
 
+# (Stage 869, docs/TDD_869_ON_MAIN_NOT_AGAIN.md; Watch, 2026-12-23 01:05) a queued branch whose tip main has already
+# is dequeued as landed, not landed again: stage-789 landed at 00:52 (8c0d53e68) and again at 00:56 as an empty merge
+# (79bc14449), queued a second time by its make land while its train ran; main moved for nothing and its checks after a
+# land ran again
+TIP_ON_MAIN = {}  # (tip, main) -> whether main has the tip
+ON_MAIN_DROP = os.environ.get("LAND_ON_MAIN_DROP", "1")  # 0: never (the conductor's cases queue this tree's own HEAD)
+
+
+def already_on_main(items, main, is_ancestor=None):
+    """(Stage 869) The ITEMS whose tip MAIN has: each dequeued here, told, its outcome landed."""
+    if not main:
+        return []
+    is_ancestor = is_ancestor or (lambda tip: L.git("merge-base", "--is-ancestor", tip, main, check=False).returncode == 0)
+    gone = []
+    for e in items:
+        k = (e.get("tip"), main)
+        if k not in TIP_ON_MAIN:
+            TIP_ON_MAIN[k] = bool(e.get("tip")) and is_ancestor(e["tip"])
+        if TIP_ON_MAIN[k]:
+            gone.append(e)
+    if gone:
+        with Queue() as q:
+            q.items = dequeued(q.items, {e["branch"] for e in gone})
+        for e in gone:
+            log(f"{e['branch']}: its tip {e['tip'][:9]} is on main's {main[:9]} already: out of the queue, landed (Stage 869)")
+            outcome(e["branch"], "landed", train_note="on main already: not landed again")
+    return gone
+
+
 def direct_round(tried, errors, theirs=(), main=None):
     """(Stage 771) The first of TRIED ((entry, kind), oldest first) that holds landed alone; the others wait. (Stage 840)
     A game branch not apart from THEIRS (the game trains gating) waits."""
@@ -3611,6 +3640,9 @@ def conduct(args=None, restart=None, poll_s=None, lane_of=None, hand=None):
             log("the queue is empty")
             return 1 if stops else 0
         started_any = False
+        if main and ON_MAIN_DROP == "1":  # (Stage 869) a tip main has already: dequeued, never landed again
+            landed_ = {e["branch"] for e in already_on_main([e for e in items if e["branch"] not in busy], main)}
+            items = [e for e in items if e["branch"] not in landed_]
         if DIRECT == "1" and main and "direct" not in alive:  # (Stage 771) one branch its own gate passed, landed alone
             kinds = {e["branch"]: (lane_of or (lambda x: lane_of_entry(x, main)))(e) for e in items}
             tried = [(e, kinds[e["branch"]]) for e in items if e["branch"] not in busy and not e.get("red")
@@ -4024,6 +4056,7 @@ def self_test_424():
 
 
 def self_tests():
+    globals()["ON_MAIN_DROP"] = "0"  # (Stage 869: the cases below queue this tree's HEAD, which main has)
     items = enqueued([], {"branch": "stage-1", "tip": "a", "at": 1})
     items = enqueued(items, {"branch": "stage-2", "tip": "b", "at": 2})
     items = enqueued(items, {"branch": "stage-1", "tip": "c", "at": 3})
@@ -4377,6 +4410,7 @@ def self_tests():
     self_test_845()
     self_test_854()
     self_test_852()
+    self_test_869()
     self_test_814()
     self_test_835()
     self_test_841()
@@ -5012,6 +5046,34 @@ def self_test_852():
         OWN_GATE_ASKED.clear()
         OWN_GATE_ASKED.update(saved[0])
         globals().update(LAND_OWN_GATE=saved[1], DRY=saved[2])
+
+
+def self_test_869():
+    """(Stage 869) A queued tip main has already: out of the queue, landed; another stays."""
+    import contextlib
+    import io
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        saved = os.environ.get("LAND_STATE_DIR")
+        os.environ["LAND_STATE_DIR"] = d
+        try:
+            items = [{"branch": "stage-1", "tip": "a" * 40}, {"branch": "stage-2", "tip": "b" * 40}]
+            with Queue() as q:
+                q.items = list(items)
+            TIP_ON_MAIN.clear()
+            with contextlib.redirect_stdout(io.StringIO()):
+                gone = already_on_main(items, "M", is_ancestor=lambda tip: tip == "a" * 40)
+            assert [e["branch"] for e in gone] == ["stage-1"], gone
+            with Queue() as q:
+                assert [e["branch"] for e in q.items] == ["stage-2"], q.items
+            assert L.load_state("stage-1").get("train") == "landed"
+            assert already_on_main(items, "", is_ancestor=lambda tip: 1 / 0) == [], "no main: nothing told"
+        finally:
+            TIP_ON_MAIN.clear()
+            if saved is None:
+                os.environ.pop("LAND_STATE_DIR", None)
+            else:
+                os.environ["LAND_STATE_DIR"] = saved
 
 
 def self_test_814():
