@@ -40,6 +40,13 @@ TEST_CASE("probe950 freezing_point (Stage 950)") {
 				(d.outside ? (d.liquid ? out_l : out_s) : (d.liquid ? in_l : in_s)) += d.mol;
 			}
 			std::printf("P950 t %.4f %s susp %.4f off %.4f over %.4f rise %.4f cream %.4f slabs %zu layers %zu:", t, v.id.c_str(), v.suspended, v.off_ml, v.over_ml, v.rise_held, v.cream_ml, v.slabs.size(), v.layers.size());
+			for (const auto &d : v.deposits) {
+				std::printf(" <%s r%zu %s%s %.3g:", d.species.c_str(), d.ring, d.outside ? "out" : "in", d.liquid ? "l" : "s", d.mol);
+				for (const double k : d.knots) {
+					std::printf(" %.2g", k);
+				}
+				std::printf(">");
+			}
 			for (const auto &sl : v.slabs) {
 				std::printf(" [%.3f-%.3f a %.3f s %.3f]", sl.from_ml, sl.to_ml, sl.apex, sl.slope);
 			}
