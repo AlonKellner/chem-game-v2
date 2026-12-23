@@ -69,9 +69,11 @@ Water boiled a minute on a flame, the flame turned off (the floor's hottest glas
     boils again on a full flame (1472.5 s to 1493.7 s). No boiling chip is in the lab yet (T-MISHAP-9): the test holds its
     events to those bumps until the demo adds one.
   - `lab_tests.shares.4`: thermometer_ideal's real reading 50.36, the test 49.0 until now: 50.4 (its ideal 59.8 holds).
-- `lab_tests.kept.1`, red at every sample since Stage 924 (the gates' every third passes it; unmarked, its limits
-  untouched; owner Screen, the ledger's reported:1798049623; whether 924 lands so is the user's, asked by the inbox): a
-  pixel at 916,1012 at frame 1992 is 8.85 from the settled one where the test allows 8, at 32 points. Screen's finding
+- Known at every sample (LAB_SPARSE=1), not in the gates: `lab_tests.kept.1`, one pixel behind dew drops at a flask's
+  foot, 8.85 from its settled colour at 32 points (the limit 8). It is grain, falling as 1/sqrt of the points, the same
+  with keeping off; main's renderer, 924 moves only where the sample lands. The user's word, 2026-12-23 22:25, through
+  the Inbox ("Yes, let 924 land with the dew grain test"): unmarked, its limits untouched. Owner: Screen, a stage after
+  779 and next_body.8 (the ledger's reported:1798049623). Screen's finding
   (runs 51449115391, 51451015581): the truth's red there 0.091; keeping and sharing play no part (frames begun anew with
   keeping on, and with keeping and sharing off, give the same bits to frame 2058; the corners' shared rays and the
   pixel's own are bit for bit equal). It is the estimate's noise behind the dew drops at the flask's foot: the pixel's
