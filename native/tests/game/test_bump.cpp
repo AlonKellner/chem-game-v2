@@ -3,7 +3,9 @@
 // in its bulk, stands over its boiling point, and boils at once; warned of before and as it stands over, never refused.
 #include "lab/bubbles.hpp"
 #include "lab/lab.hpp"
+#include "lab/optics_scene.hpp"
 #include "lab/thrown.hpp"
+#include "lab/ui.hpp"
 
 #include <doctest/doctest.h>
 
@@ -260,4 +262,25 @@ TEST_CASE("thrown: a drop's flight comes down where and when its weight and drag
 	const Launch dragged{ 300.0, 50.0, 649.0, 100.0 };
 	CHECK(lab::thrown::lands_s(dragged) > t);
 	CHECK(lab::thrown::at(dragged, lab::thrown::lands_s(dragged)).out_cm < 50.0 * t);
+}
+
+TEST_CASE("thrown: the screen draws a bump's thrown drops each side, on their flight, until they land (Stage 839)") {
+	std::string why;
+	auto ui = lab::Ui::open(tube(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ok(ui->lab(), R"({"do": "heat", "burner": "burner", "vessel": "it"})");
+	CHECK(!heat(ui->lab(), 60.0, 0.15).bumped);
+	cool(ui->lab(), 120.0);
+	REQUIRE(heat(ui->lab(), 240.0, 0.15).bumped);
+	int left = 0, right = 0;
+	for (int f = 0; f < 60 * 4; ++f) {
+		ui->frame(1.0 / 60.0);
+		const lab::OpticsScene scene = ui->optics();
+		left += lab::optics_body(scene, "it~thrown0_1") >= 0 ? 1 : 0;
+		right += lab::optics_body(scene, "it~thrown1_1") >= 0 ? 1 : 0;
+	}
+	MESSAGE("drawn in the air: " << left << " frames to its left, " << right << " to its right");
+	CHECK(left > 10);
+	CHECK(right > 10);
+	CHECK(lab::optics_body(ui->optics(), "it~thrown0_1") < 0); // (all landed)
 }
