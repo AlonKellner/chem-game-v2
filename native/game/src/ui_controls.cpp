@@ -1560,6 +1560,11 @@ auto Ui::Impl::bar_target(float y) const -> double {
 			ml = layers[k];
 		}
 	}
+	{ // PROBE1232
+		std::string ls;
+		for (size_t k = 0; k < layers.size(); ++k) ls += std::to_string(layers[k]) + "@" + std::to_string(ends[k + 2]) + " ";
+		std::fprintf(stderr, "PROBE1232 y %.2f by_into %d most %.3f nearest %.2f closest %.2f ml %.3f ends0 %.2f ends1 %.2f layers %s\n", y, by_into ? 1 : 0, most, nearest, closest, ml, ends[0], ends[1], ls.c_str());
+	}
 	return ml;
 }
 
