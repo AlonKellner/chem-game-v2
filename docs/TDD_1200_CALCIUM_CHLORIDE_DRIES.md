@@ -30,3 +30,29 @@ Anhydrous 2.187 g/cm³ (USGS Bulletin 2131, p. 23: 50.75 cm³/mol). The monohydr
 An entropy of the dihydrate and one of the monohydrate are taken only if, with NBS's heats, the steam over the two at 50 °C is within a factor of 2 of 0.71 kPa (0.35 to 1.4), and over the
 monohydrate and the anhydrous salt it is less than over the first pair at 50 and 100 °C. The 0.71 kPa is itself derived from a rounded table, not measured: a measured pressure, if one is
 read, takes its place with the same factor.
+
+## 5. What the free sources gave (2026-12-24, after section 4 was committed)
+
+- **NBS Technical Note 270-6** (1971), Table 94(4), p. 33, read on the scanned page: the hydrates' heats alone; their S° and ΔG columns are empty.
+- **Pitzer and Shi 1993** (J. Solution Chem. 22, 99; OSTI 6709122): the abstract alone. It holds entropies and Gibbs energies of every hydrate from measured steam pressures over the saturated solutions, and finds the
+  osmotic coefficient constant from about 7 mol/kg to saturation, 25 to 100 °C.
+- **ThermoChimie, as PHREEQC's `sit.dat` holds it** (USGS), from Garvin, Parker and White 1987 (CODATA): log K and heat of dissolving at 25 °C: dihydrate 7.95, −44.79 kJ/mol; monohydrate 7.85, −52.16;
+  anhydrous 11.77, −81.36. So S° 194.9, 151.6 and 104.5 J/(mol K) with its own ions (Ca²⁺ −56.2, Cl⁻ 56.6).
+
+| steam over, kPa | 50 °C | 100 °C | the rounded table (section 2) |
+|---|---|---|---|
+| dihydrate and monohydrate | 19.8 | 257 | 0.71, 7.8 |
+| monohydrate and anhydrous | 0.004 | 0.14 | 0.18, 1.6 |
+| both steps together, a water | 0.27 | 6.1 | 0.36, 3.5 (geometric mean) |
+
+**By the limit of section 4 the monohydrate's row fails** (19.8 kPa against 1.4) and is not taken. The dihydrate's and the anhydrous salt's agree with the pressures over both steps together, which do not depend
+on the monohydrate; that comparison was made after, not set before.
+
+**The table's own dihydrate** has log K 11.4 by its entropy, 3.4 over ThermoChimie's 7.95. Its solubility was fitted at 11.7 to 14.2 mol/kg, an ionic strength of 35 to 43, where the activity model stops at 20
+(`MOST_IONIC_STRENGTH`): the crystal took up what the model lacks of the solution. So putting the right entropy in alone would spoil its solubility. The mend is the solution's: Pitzer and Shi's constant osmotic
+coefficient past 7 mol/kg would give it, by their numbers, which the abstract does not print.
+
+## 6. What is wanted now
+
+1. Pitzer and Shi 1993 (doi 10.1007/BF00650677): everything missing at once, the solution and the four crystals.
+2. Failing it, a measured steam pressure over the dihydrate and monohydrate, to place the monohydrate, and measured activities of water over 7 mol/kg.
