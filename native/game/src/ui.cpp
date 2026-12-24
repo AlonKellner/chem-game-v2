@@ -2287,9 +2287,13 @@ bool Ui::locate_screen(std::string_view what, float &x, float &y) const {
 		if (impl_->under_panel(x, y, false)) {
 			return false; // (Stage 679) under an open panel, or a booknote: not on the screen (Stage 1028: not the right button's details)
 		}
-		if (impl_->right_holds(x, y)) {
+		const bool held_over = impl_->right_holds(x, y);
+		if (held_over || impl_->name_at(x, y, {}) != what) {
 			// (Stage 1191) where the right button's details, held, show something over its middle: a part of it they leave
-			// seen, as a hand goes for (the nearest of a few across it), and none, not on the screen
+			// seen, as a hand goes for (the nearest of a few across it), and none, not on the screen. (Stage 779) The same
+			// where something else is named at its middle (a booknote's tab at the screen's edge over a part of it): a
+			// part named it; none such, its middle as before
+			const float mx = x, my = y;
 			bool seen = false;
 			float best = std::numeric_limits<float>::infinity();
 			for (int j = 1; j < 8; ++j) {
@@ -2307,8 +2311,12 @@ bool Ui::locate_screen(std::string_view what, float &x, float &y) const {
 					y = sy;
 				}
 			}
-			if (!seen) {
+			if (!seen && held_over) {
 				return false;
+			}
+			if (!seen) {
+				x = mx;
+				y = my;
 			}
 		}
 	}
