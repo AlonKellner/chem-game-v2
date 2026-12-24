@@ -158,7 +158,7 @@ The amounts are exactly half of what puzzle 12 asks for. That is a clue for late
 **Run:** the solution (iteration 2's 11: the halves in one 20 mL cup). Only written: how cold the cup gets with these amounts.
 
 ### 4. No room for water (R) (the user's 4; reworked 2026-12-24 for the engine's physics)
-**Asked:** make the chalk disappear, and keep all of the water, clean, in cup B. *Bench: cup A, filled to the brim with 90 mL of water,
+**Asked:** make the chalk disappear, and keep all of the water, clean, in cup B. *Bench: cup A, a 50 mL beaker filled to the brim (74.5 mL) with 70 g of water,
 1 g of chalk lying on its floor; a cup of 20 mL of acid; cup B, empty.*
 **First:** stir. The cup turns milky, then settles again. The chalk does not go, however long they wait.
 **Then:** water took the salts in 3 but will not take this; acid fizzed on chalk in 5. So the acid goes in. Cup A is full: the acid sinks
@@ -167,17 +167,17 @@ but the water is not all kept: the goal's water bar stops short. Pour the acid i
 kept, but now it is acid water, not clean. The water and the acid must not meet, and there is no room for both in cup A.
 Does the chalk need the water at all?
 **Solved:** pour the water off gently into cup B; the chalk stays where it lies, wet with a few drops. Pour the acid onto the chalk. It
-fizzes, the glass grows warm, and the chalk is gone. B holds the 90 mL of clean water.
+fizzes, the glass grows warm, and the chalk is gone. B holds the 70 mL of clean water.
 *Not every solid goes into every liquid. Acid does not just take chalk in, it changes it: the first reaction. And a full cup has no room:
 what goes in pushes something out.*
 
 **What the player can open:** the fizz is a reaction sign. Opened, it shows CaCO₃ + 2 HCl → CaCl₂ + H₂O + CO₂, with the heat it gave. The gas
 is named here, and comes back in 35.
 
-**Run:** the failure on the engine (the inbox, 2026-12-24): acid poured into the brim-full cup sinks and pushes plain water over, 80 of 90
-g kept, and all the chalk dissolves, with 0.025 or 0.021 mol of acid. Only written: the goal's terms (B's water at least 88 g, its chloride
-at most a trace; A's chalk at most 0.02 g), and pouring the water off the chalk (Stage 1167's settled bed keeps about 0.12 mL of 40 mL with
-chalk, so the 88 g should hold). If the player stirs first, the chalk must settle before the pour off; that is puzzle 6's lesson, and 4
+**Run:** the failure on the engine (the inbox, 2026-12-24): acid poured into the brim-full cup sinks and pushes plain water over (80 g of the 90 of water and acid together
+kept), and all the chalk dissolves, with 0.025 or 0.021 mol of acid. Only written: the goal's terms (B's water just under what the pour-off keeps, Flow's figure to come;
+its chloride at most a trace; A's chalk at most 0.02 g), and pouring the water off the chalk (Stage 1167's settled bed keeps about 0.12 mL of
+40 mL with chalk). If the player stirs first, the chalk must settle before the pour off; that is puzzle 6's lesson, and 4
 does not need the stir.
 
 ### 5. What nothing takes (I)
