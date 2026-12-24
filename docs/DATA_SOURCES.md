@@ -401,11 +401,16 @@ What a vessel's heated floor does (GAME_SPEC §11): its natural convection, the 
 large they leave, how fast they rise, how fast they condense in a cooler bulk, and what they do to light.
 `data/boiling.json`, all of it read 2026-11-24.
 
-**Water's properties**: Lienhard, *A Heat Transfer Textbook* 6.00 (2024, ahtt.mit.edu), **Table A.3**,
-saturated liquid water, the rows from 0.01 to 147 °C as printed (ρ, cp, k, α, ν, Pr, β). Stage 45 kept them in
-`data/boiling.json`; from Stage 47 they are the core's, `data/solutions.json`'s `solvent` (`chem::solvent_at`),
-for a column's buoyancy and conduction as well as the bubbles. His water data are from
-IAPWS's formulations ("in agreement with IAPWS recommendations through 2007"). Read between rows.
+**Water's properties** (Stage 675, `tools/water_air.py`; ctest `water_air_rows`): saturated liquid water, 0.01 to 147 °C (ρ, cp, k,
+α, ν, Pr, β), computed from the releases of the International Association for the Properties of Water and Steam: **IAPWS-IF97**
+(R7-97(2012)), region 1's eq. (7), at region 4's saturation pressure, eq. (30); the viscosity's, 2008 (R12-08), eqs. (10) to
+(12); the thermal conductivity's, 2011 (R15-11), eqs. (15) to (25), its industrial form. Each says: "Publication in whole or in
+part is allowed in all countries provided that attribution is given to the International Association for the Properties of Water
+and Steam". The tool is held to each release's own check values, to a part in a million. High confidence. The rows are the core's
+(`chem::solvent_at`), for a column's buoyancy and conduction as well as the bubbles. Read between rows.
+Until Stage 675 they were Lienhard, *A Heat Transfer Textbook* 6.00, Table A.3, whose terms do not let the game pass it on. The
+conductivity is up to 1 % lower (the 2011 formulation), the viscosity up to 0.5 %, the rest within 0.1 %; the expansion within
+2 % from 12 °C up, and by 0.03 × 10⁻⁴ a kelvin about 4 °C, where it passes through nought.
 
 **Surface tension**, `surface_tension`: Lienhard's **eq. 9.2a** (IAPWS), σ = 235.8 (1 − T/Tc)^1.256 [1 − 0.625
 (1 − T/Tc)] mN/m, Tc 647.096 K: 58.9 mN/m at 100 °C (his Example 9.2's 0.0589), 72.0 at 25 °C.
@@ -972,8 +977,8 @@ the liquid's surface, `sqrt(2 g h)`; a gentle pour runs down the wall and lands 
 | What | Value | Source | Held by |
 |---|---|---|---|
 | Borosilicate glass's thermal conductivity | 1.2 W/(m K) (`species.json`, `glass`) | SCHOTT, DURAN borosilicate glass 3.3, technical data: λ at 90 °C, 1.2 W/(m K); density at 25 °C 2.23 g/cm³ (read 2026-11-25). Confidence: a datasheet value, ± 5 % | `measured: a vessel's glass conducts at SCHOTT DURAN's 1.2 W/m K` |
-| Natural convection on a vertical wall | Nu = 0.68 + 0.670 Ra^¼ [1 + (0.492/Pr)^{9/16}]^{−4/9} to Ra = 10⁹ (8.13a); {0.825 + 0.387 Ra^{1/6} / [1 + (0.492/Pr)^{9/16}]^{8/27}}² above (8.13b), properties at the film temperature (`lab/walls.hpp`) | Churchill and Chu (1975, Int. J. Heat Mass Transfer 18, 1323–1329), as Lienhard and Lienhard, *A Heat Transfer Textbook*, 6th ed. (v6.00, 2024), §8.3, eqs. 8.13a–b, pp. 419–420 give them: within a few per cent of the data up to Ra ≈ 10⁸ | `measured: a vertical wall's natural convection is Churchill and Chu's (Lienhard eqs. 8.13a-b) and air is Lienhard's Table A.6`: the forms at their own Ra and Pr |
-| Air at 1 atm | ρ, cₚ, k, α, ν, Pr from 250 to 1000 K (`data/walls.json`) | Lienhard and Lienhard, Table A.6, p. 755 (the rows as printed) | the same test: 300 and 350 K as printed, 325 K between |
+| Natural convection on a vertical wall | Nu = 0.68 + 0.670 Ra^¼ [1 + (0.492/Pr)^{9/16}]^{−4/9} to Ra = 10⁹ (8.13a); {0.825 + 0.387 Ra^{1/6} / [1 + (0.492/Pr)^{9/16}]^{8/27}}² above (8.13b), properties at the film temperature (`lab/walls.hpp`) | Churchill and Chu (1975, Int. J. Heat Mass Transfer 18, 1323–1329), as Lienhard and Lienhard, *A Heat Transfer Textbook*, 6th ed. (v6.00, 2024), §8.3, eqs. 8.13a–b, pp. 419–420 give them: within a few per cent of the data up to Ra ≈ 10⁸ | `measured: a vertical wall's natural convection is Churchill and Chu's (Lienhard eqs. 8.13a-b) and air is Lemmon and Jacobsen's`: the forms at their own Ra and Pr |
+| Air at 1 atm | ρ, cₚ, k, α, ν, Pr from 250 to 1000 K (`data/walls.json`) | (Stage 675, `tools/water_air.py`) dry air as an ideal gas: the viscosity and the conductivity by Lemmon and Jacobsen 2004 (Int. J. Thermophys. 25, 21, a NIST author's fit, stated within 2 to 5 %), eqs. (1) to (6); cₚ by NASA Glenn's coefficients of N₂ and O₂ (NASA TP-2002-211556, as Cantera's `airNASA9.yaml` gives them), argon's 5/2 R. The tool is held to their Table V's dilute values. Within 0.3 % of the textbook's rows held before (Lienhard, Table A.6): cₚ, an ideal gas's, is 0.3 % lower at 250 K and 0.1 % at 300 K than air's at 1 atm | the same test: 300 and 350 K, 325 K between |
 | A powder bed's effective conductivity | Zehner and Schlünder's stagnant bed: k_e / k_f = 1 − √(1−ε) + 2√(1−ε)/(1−λB) [(1−λ)B/(1−λB)² ln(1/(λB)) − (B+1)/2 − (B−1)/(1−λB)], λ = k_f/k_s, B = C ((1−ε)/ε)^{10/9}, C = 1.40 for broken grains (`walls::bed_conductivity`) | Zehner and Schlünder (1970), as M. Kandula (NASA, "On the effective thermal conductivity of porous packed beds with uniform spherical particles") gives it, eqs. 9a–c and 10, pp. 6–7: C = 1.25 spheres, 1.40 broken particles, 2.5 cylinders; validated for conductivity ratios 8 to 1200 and solid fractions to about 0.8, below about 2000. The bed's porosity is the sediment's (1 − PACKING, 0.5, calibrated: above) | `measured: a powder bed conducts as Zehner and Schlünder's stagnant bed`: the form for twelve beds |
 | The grains' conductivities | malachite 3.59, the copper sulfate hydrates 1.32, anhydrous copper sulfate 5.91 W/(m K); copper oxide and hydroxide none | **Calibrated: searched and not found measured** (2026-11-25: malachite, tenorite, chalcanthite). Each is the nearest measured mineral as Robertson (USGS Open-File Report 88-441, 1988) tabulates it: calcite, a carbonate (8.58 CU, Horai 1971, p. 40); gypsum, a hydrated sulfate (3.15 CU, p. 30); anhydrite (14.12 CU, p. 30); 1 CU = 0.4184 W/(m K). A bed's grains are those of its solids that have one, weighted by volume; a bed with none conducts as its fluid. The bed's conductivity grows only as the logarithm of its grains' (about 1.6 times from a ratio of 100 to 1000) | the same test; and `walls: a powder on a flask's floor over a flame takes its heat through its bed` |
 
@@ -1138,15 +1143,15 @@ correlations and tables for atmospheric pressure and saturation reviewed and exp
 (1 + 16.879850e-3 t) kg/m³, t in °C (IPTS-68), 0 to 150 °C. Its coefficients as the correlation is widely
 reproduced; no readable copy of the paper itself was reached (NIST's reprints fetched as images), so they are held
 to independent measurements rather than to the printed page:
-- Lienhard's Table A.3 (above, Stage 45), every row: within 0.07 kg/m³ from 0.01 to 100 °C (his rows are printed
-  to 0.1), within 0.27 above (his are saturated liquid, at its vapour pressure, not at 1 atm);
+- IAPWS-IF97's rows (above), every one: within 0.1 kg/m³ from 0.01 to 100 °C (the rows are held
+  to 0.1), within 0.3 above (they are saturated liquid, at its vapour pressure, not at 1 atm);
 - the density's maximum: 999.972 kg/m³ at 3.98 °C, its slope there zero;
 - the table's own 25 °C water, 0.997048 g/cm³ (`data/species.json`): 997.045, within 3e-6.
 Beyond 0–150 °C the game extends it by its value and slope at the end, so it and its slope are continuous (a
 sealed cell's temperature is the root of its energy, which holds the slope).
 
 **Confidence: high** (to 1e-4 over 0–100 °C, what a level or a sealed flask's pressure can show). The test:
-`measured: water's density is Kell's, within Lienhard's rows (Stage 67)`.
+`measured: water's density is Kell's, within IAPWS-IF97's rows (Stage 67)`.
 
 **How it is used** (code, `chem::expansion`): a liquid's and a solute's molar volume at T is the table's (25 °C)
 times ρ(25 °C)/ρ(T); a solute's apparent molar volume is scaled as the solvent's, as Stage 47's buoyancy already
@@ -3465,6 +3470,12 @@ amount). Pitzer's β are water's, held in the mixture (none read).
 - **Acetone's**: 20.7 at 25 C, Engineering ToolBox's table (a secondary compilation; the CRC Handbook's not read).
   Weak. A mixture without a measured pair table takes its liquids' mole-fraction mean (a model choice; no salt in
   water-acetone is gated).
+- **Three liquids** (Stage 1135): Kohler's rule [@kohler1960ternary], read second-hand (Djordjević et al. 2013, J. Serb.
+  Chem. Soc. 78, 1079, eq. 15 [@djordjevic2013ternary]): a mixture's excess is each pair's at the pair's own fractions
+  times the square of the pair's share, summed. A model choice for a dielectric constant, no number of its own: the same
+  review reports it tried on permittivities (Sastry et al., organic liquids, none with water) and off by far more than the
+  measurements' own uncertainty. No measured mixture of water, ethanol and a third liquid was found that could be read
+  (Sorby et al. 1963 has glycerin's and propylene glycol's): **ungated** but for its ends, two liquids alone.
 - **Born radii**: Marcus 1991 (J. Chem. Soc. Faraday Trans. 87, 2995, Table 1, read in full: his radius of each ion in
   water, Shannon's six-coordinate radii for most cations, thermochemical radii for anions; H3O+ Marcus 2012's;
   CoCl4 2- Roobottom et al. 1999's as Simoes et al. 2017 quote it). No measured single-ion transfer energies were read
@@ -4064,6 +4075,9 @@ lab blog):
   brochantite's composition (Stage 256's two solids).
 - **Yields**: Biltz "almost quantitative", IGNOU 96 %, Gluon 76 %, CP12's worked example 81 % (and over 100 % from a
   damp cake). The model's: 79 %.
+  (Stage 1135) The model's: 96 %, once a trace of acetone's vapour no longer moves its liquor off the measured
+  dielectric constant. None of these is the lab's recipe (`docs/TDD_1135_THIRD_LIQUID.md` §5): Gluon's 76 % is one
+  measured preparation, CP12's 81 % a worked example, IGNOU's 96 % of a kind not known.
 - **The acetone bottle** (`benches/ammine.json`, "acetone"): 150 g in a 500 mL bottle, design; 10 g poured for the
   wash, as Gluon's 15 mL (11.8 g). Acetone's vapour pressure, 24.6 kPa at 20 C, is the liquids' table's (Stage 207).
 
@@ -4405,7 +4419,7 @@ What crosses a wall's face to a gas, by the heat that face passes (GAME_SPEC §1
 ahtt.mit.edu), §11.6 and §11.7: at low rates of mass transfer a heat convection's solution is the mass convection's,
 Nu to Sh and Pr to Sc (eqs. 11.67–11.69, Table 11.2), and the two coefficients of one face are tied by the gas alone,
 `h / (g_m c_p) = Le^(2/3)` (eq. 11.73, p. 667; Chilton and Colburn 1934, as a Reynolds–Colburn analogy), `Le = α / D`.
-So `h_m = g_m / ρ = h / (ρ c_p Le^(2/3))`, with `ρ c_p = k / α` from air's Table A.6 (Stage 53's) and `D` the
+So `h_m = g_m / ρ = h / (ρ c_p Le^(2/3))`, with `ρ c_p = k / α` from air's rows (Stage 53's) and `D` the
 vapour's (iodine's, Stage 382's: 0.08 cm²/s at 25 °C, Le about 2.7 there). `h` is the face's own coefficient as the
 walls have it (Churchill and Chu on a ring's dry span, a dry floor's). The gate: Example 11.13 (p. 668), a wet bulb at
 15 °C in dry air, `c_p` 1006 J/(kg K), `h_fg` 2.466 MJ/kg, Le 0.847, `m_s` 0.01054: `T_e − T_wb = h_fg m_s / (c_p
@@ -4966,9 +4980,10 @@ advice, and a review by someone qualified comes before a public release** (`docs
 | `cc_by` | open | Gu, Cheng and Tang 2018 (R. Soc. Open Sci. 5, 171936): "published by the Royal Society under the terms of the Creative Commons Attribution License" 4.0 (Stage 674) | Fuller's diffusion volumes: its Table 1 has the same 19 constants, and air's; they had been read in COMSOL's manual, which may not be copied |
 | `cc_by_sa` | open | the CIE's own metadata for both files: "Creative Commons Attribution-ShareAlike 4.0 International" (Stage 674; cvrl.org, where they were read, did not answer; its archived pages state none) | the CIE 1931 observer and D65: every value the same as in the CIE's files. They stay under it |
 | `phreeqc` | open | PHREEQC's NOTICE.TXT: "You may, without any fee or cost, use, copy, modify, or distribute this software, and any derivative works thereof"; its notice goes with copies, changes are said (Stage 674; `THIRD_PARTY.md`) | the mixing terms; the parameters' change with temperature (some of them Silvester and Pitzer's, a Department of Energy report's whose record states no terms, and Höffler's, whose thesis refused reading) |
+| `iapws` | open | each release: "Publication in whole or in part is allowed in all countries provided that attribution is given to the International Association for the Properties of Water and Steam" (Stage 675) | water's property rows, computed from its formulations |
 | `no_terms` | unsaid | nothing on reuse, at most a copyright line (Stage 674): RIT's Munsell page; OMLC's crystal violet and haemoglobin pages; Iowa State's record of Lindstrom 1959; the Danish academy's scan of Bjerrum 1932; *Acta Chemica Scandinavica*'s archived front page; J-STAGE's page of Ozutsumi et al. 1992 | the Munsell renotation and the names made from it, crystal violet, oxyhaemoglobin, eriochrome black T's forms, the copper ammines, tetrachlorocobaltate, iron's thiocyanates |
 | `asks` | unsaid | the publisher in general, nothing of these numbers (Stage 674): AIP asks permission to "republish content (e.g., excerpts, figures, tables)"; the *Journal of Pyrotechnics*: "you may not distribute articles outside your immediate organisation"; IOP and Gordon and Breach reserve all rights; the ACS asks permission for "charts and graphs" | the ions' volumes (Krumgalz, Pogorelsky and Pitzer), the flames' molecular bands (Meyerriecks and Kosanke), CO₂*'s continuum (Raposo et al.), a diffusion flame's temperature (Norton et al.), three indicators' forms (Tamura, Hoang, Tobey) |
-| `forbids` | restricted | McBeath et al.'s manuscript: CC BY-NC-ND 4.0. Pursell and Pursell's supporting information: CC BY-NC 4.0. The thesis that reprints Kojima et al.: "it is not permitted to download, forward or distribute the text or part of it". Lienhard's textbook: "for your personal use or for non-profit instructional use" (Stage 674) | permanganate, triiodide and iodine in water, C₂* against CH*, water's property rows, air's. **Kept only until an open source replaces each** (`docs/TDD_674_LICENCES.md` §3) |
+| `forbids` | restricted | McBeath et al.'s manuscript: CC BY-NC-ND 4.0. Pursell and Pursell's supporting information: CC BY-NC 4.0. The thesis that reprints Kojima et al.: "it is not permitted to download, forward or distribute the text or part of it". (Lienhard's textbook, "for your personal use or for non-profit instructional use", was the fourth: Stage 675 computes water's and air's rows instead) | permanganate, triiodide and iodine in water, C₂* against CH*. **Kept only until an open source replaces each** (`docs/TDD_674_LICENCES.md` §3) |
 
 The long-wave and the visible index of ice are cited from
 refractiveindex.info's CC0 copy: all 56 rows are the same as in the authors' file, whose page states no terms.

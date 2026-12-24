@@ -1090,6 +1090,13 @@
 			"error": "The balloon's rubber and the flask's glass add heat capacity and nothing else"
 		},
 		{
+			"id": "air_heat_capacity_ideal",
+			"about": "model",
+			"touches": ["all"],
+			"text": "Air's heat capacity (Stage 675), where a wall gives heat to the room's air or to the gas over its liquid: dry air's as an ideal gas's, from NASA Glenn's coefficients of nitrogen and oxygen and argon's 5/2 R, at one atmosphere",
+			"error": "Real air's at one atmosphere is a little higher: 0.3 % at 250 K, 0.1 % at 300 K, less above; its moisture aside"
+		},
+		{
 			"id": "every_optical_spectrum",
 			"about": "picture",
 			"touches": [
@@ -1892,6 +1899,13 @@
 			"touches": ["species:aluminium_sulfate", "reaction:aluminium_sulfate_crystallization"],
 			"text": "(Stage 944) Anhydrous aluminium sulfate dissolves into the tables' own aluminium and sulfate ions (NBS's Al3+ -531. and SO4 2- -909.27 kJ/mol), whose sum, -3789.81 kJ/mol, is 1.19 over NBS's own ai row of the salt, -3791.; the solid is NBS's cr row",
 			"error": "Its heat of solution at 25 C is -348.97 kJ/mol, NBS's ai row -350.16 (0.34 % less); its entropy of solution NBS's to 0.1 J/(mol K)"
+		},
+		{
+			"id": "third_liquid_dielectric",
+			"about": "model",
+			"touches": ["species:water", "species:ethanol", "species:acetone"],
+			"text": "(Stage 1135) The dielectric constant of three liquids that mix is not measured here: the liquids' mole-fraction mean, and each measured pair's deviation from it times the square of the pair's share (Kohler's rule); of the pairs only ethanol and water's is measured, so acetone's with either is the mean",
+			"error": "Not known for water, ethanol and acetone (no measurement of it found that could be read); the mean alone is as much as 11.9 over ethanol and water's own at x(ethanol) 0.4"
 		},
 		{"id": "flame_put_out_adiabatic", "about": "model", "touches": ["kind:spirit_burner"], "text": "(Stage 770) A flame goes out where its fuel burnt with the gas it draws reaches less than a critical flame temperature, 2333 K, taken from methane's and heptane's measured carbon dioxide limits by the same law: an adiabatic temperature at the table's 298 K heat capacities, nothing dissociated, no radiation, no stretch. It is the model's own constant, not a flame's: the literature's 1600 to 1700 K are a real flame's", "error": "The limit it gives a fuel is about a tenth off where its own is measured (ethanol 19.0 % against 20.8 %, methane 16.7 % against 15.7 %); agents other than carbon dioxide (nitrogen, water vapour) and oxygen taken away go by the same law, untested against their own measured limits"},
 		{"id": "gas_share_mean_plume", "about": "model", "touches": ["kind:vessel"], "text": "(Stage 813) A mouth's gas at a point is the mean plume's or the room's dispersal's share, whichever is larger, in the bench's front plane: no puffs, no depth across the bench, a tipped vessel's and a tube's gas not placed (counted only in the room's mean), and a draught that carries it nowhere in particular", "error": "A reading near a mouth is steadier than a nose finds it (a plume's puffs come and go); gas poured from a tipped vessel smells only once it is in the room's air"},

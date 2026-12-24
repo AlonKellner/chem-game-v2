@@ -1596,7 +1596,7 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
     thin homogeneous layers, never by a cell that is not one: cells stay homogeneous (§4.2);
   - the top is the size its layers leave it.
 - **What is lighter.** A layer's density is its liquid's and its solutes' mass over their volume, the table's
-  molar volumes scaled by the solvent's own expansion from 25 °C (Lienhard's water, `data/solutions.json`'s
+  molar volumes scaled by the solvent's own expansion from 25 °C (by the IAPWS releases, `data/liquids.json`'s
   `solvent`).
 - **In the lab.** A layered vessel reads as a whole (its contents, its temperature as they would come to mixed); the
   readout and the debug panel say how it is layered. Every pour pushes the liquid there down a place and lands as a
@@ -1623,7 +1623,7 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   emittance (the foam cup) keeps its bench's `loss`, shared by outside area. It conducts to the ring over it through the glass
   (the wall species' `conductivity`; borosilicate 1.2 W/(m K)). Each step its contact with each cell of the column
   is what it touches there times how fast heat crosses: natural convection on a vertical wall (Churchill and Chu),
-  into the liquid (the liquid's depth its length) or into the gas over it (air: Lienhard's Table A.6). (Stage 411)
+  into the liquid (the liquid's depth its length) or into the gas over it (air: `data/walls.json`'s rows, Stage 675). (Stage 411)
   A liquid's layer is driven by its density's span across it: Boussinesq's `|β| ΔT` at its film's temperature where
   both its ends expand alike; where its expansion turns within the layer (water's densest, about 4 °C), the lesser
   side's span besides (β straight between its ends), so its drive is never nought while its temperatures differ and
@@ -3139,9 +3139,11 @@ mixture's measured dielectric constant, each measured salt's residual in its ion
 - Molality is per kilogram of the liquids that dissolve: each liquid's moles weighted by its molar mass over water's
   (`SpeciesDef::solvent_weight`, water exactly 1, so water alone is unchanged to the bit), the same weight in its
   activity's `−φ n_particles / n_liquid` term.
-- The mixture's dielectric constant `ε` at 20 C: a pair's measured table where the liquids are water and one other
-  (`liquids.json` `pairs` `dielectric`, ethanol's Mohsen-Nia and Amiri's), read straight between its rows; else the
-  liquids' mole-fraction mean of their own (`dielectric`). Held at every temperature.
+- The mixture's dielectric constant `ε` at 20 C: the liquids' mole-fraction mean of their own (`dielectric`), and each
+  measured pair's deviation from its own two's mean (`liquids.json` `pairs` `dielectric`, ethanol and water's Mohsen-Nia
+  and Amiri's, read straight between its rows at the pair's own fraction) times the square of the pair's share of the
+  liquids (Kohler's rule, Stage 1135): two liquids alone read the table, and a trace of a third moves `ε` by a trace.
+  Held at every temperature.
 - Each ion's ln γ gains Born's `z² e² N_A / (8π ε0 R T0 r) (1/ε − 1/ε_w)`, `r` its Born radius (`solutions.json`
   `born`: Marcus's radius in water; the ions of a salt measured in water-ethanol fitted to it), T0 25 C as A_φ.
   Debye-Hückel's A and Pitzer's β stay water's (scaling A by ε^-3/2 over-corrected every salt measured).
@@ -3995,7 +3997,11 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
     heap as far as it has risen (`Item::Lift`, saved, not digested). Between two pictures of the lab (a run, a command:
     a frame's steps, the ideal lab brought to its real lab's clock) no more of it than SM1's reach, a pixel, over the
     depth it rises through as the bench's fit draws it (`glass::fit_px_per_cm`): a rise is never drawn at once (the
-    bath's over 27 pictures).
+    bath's over 27 pictures). (Stage 693, `docs/TDD_693_HEAP_BY_ITS_HEIGHT.md`; the inbox, request 153) Nor does a
+    picture move either heap's height, the floor's or the one afloat, by more than that pixel: each heap's height bounded
+    by its free cone's, h = (3 s² V / π)^(1/3) at its slope s, the steepest a heap's top rises with its bulk
+    (`contents::heap_passes`). A heap's last part leaves, and its first arrives, over as many pictures as its height
+    asks (the 110 g of ice of the tests: 90 pictures, 1.5 s at 1x).
 - **A sediment's strata coloured** (Stage 476, `docs/TDD_476_STRATA_COLOURS.md`; T-LIQ-20 part 2; the user's choices,
   2026-12-14: picture only, bands by height). Each deposit holds its own solids (`Item::Stratum::solids`, each
   species' volume; saved, not digested): what newly lies is made of what was held up; a solid that leaves (dissolved,
@@ -10787,6 +10793,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A burst balloon's gas is the room's at once | No bang, no jet |
 | One item to a grid cell, and position decides nothing | A beaker "under" a condenser is a connection, not a place |
 | A vessel's wall is at its contents' temperature | The balloon's rubber and the flask's glass add heat capacity and nothing else |
+| Air's heat capacity (Stage 675), where a wall gives heat to the room's air or to the gas over its liquid: dry air's as an ideal gas's, from NASA Glenn's coefficients of nitrogen and oxygen and argon's 5/2 R, at one atmosphere | Real air's at one atmosphere is a little higher: 0.3 % at 250 K, 0.1 % at 300 K, less above; its moisture aside |
 | Every optical spectrum is calibrated to the substance's known colour, not measured | Colours are right in kind (the blue of copper sulfate deepens as it should with concentration and depth); the exact hue is the calibration's. `docs/DATA_SOURCES.md` |
 | A balloon is a ball, whatever it is drawn as; a vessel is its glassware turned about its axis, with no spout, no thread and no cap; its floor is a slab of calibrated thickness, and what a standard leaves open of its curves is calibrated (Stage 24; until then every vessel was a cylinder) | A beaker pours over its whole brim; a bottle stands open |
 | Glass, the acid and gases are perfectly clear; water absorbs as measured, and what it scatters is counted only as lost from the beam; nothing refracts (until Stage 11) | A clear liquid is seen by what it does to the light: it bends the view behind it otherwise than the air above it (until Stage 21 a line was drawn at its surface); metres of water would be blue, but the in-scattered light that makes a pool glow is not added |
@@ -10877,6 +10884,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 800) Sulfur(IV) in water is SO2(aq), HSO3- and SO3 2- alone, each species' heat capacity constant (Goldberg and Parker's own model, without the slope of the reactions' heat capacities they estimate to reach 100 C): the pyrosulfite ion S2O5 2- is left out, air does not oxidise sulfite to sulfate, and the three have no diffusion coefficient or Born radius of their own (none read) | Their estimated slope would move pKa1 and pKa2 by 0.035 and 0.053 at 90 C; under one per cent of the sulfur(IV) is pyrosulfite at 0.1 mol/kg of hydrogen sulfite, some 6 per cent at 1 mol/kg; a sulfite solution open to air for hours keeps sulfite a real one loses slowly; the three do not spread through a still solution of themselves |
 | (Stage 800) Sulfur is rhombic (alpha) sulfur at every temperature, and inert: no reaction is listed for it | Real sulfur turns monoclinic at 95.3 C, melts at 115 C and burns in air to sulfur dioxide; a heated jar of the game's stays a yellow powder |
 | (Stage 944) Anhydrous aluminium sulfate dissolves into the tables' own aluminium and sulfate ions (NBS's Al3+ -531. and SO4 2- -909.27 kJ/mol), whose sum, -3789.81 kJ/mol, is 1.19 over NBS's own ai row of the salt, -3791.; the solid is NBS's cr row | Its heat of solution at 25 C is -348.97 kJ/mol, NBS's ai row -350.16 (0.34 % less); its entropy of solution NBS's to 0.1 J/(mol K) |
+| (Stage 1135) The dielectric constant of three liquids that mix is not measured here: the liquids' mole-fraction mean, and each measured pair's deviation from it times the square of the pair's share (Kohler's rule); of the pairs only ethanol and water's is measured, so acetone's with either is the mean | Not known for water, ethanol and acetone (no measurement of it found that could be read); the mean alone is as much as 11.9 over ethanol and water's own at x(ethanol) 0.4 |
 | (Stage 770) A flame goes out where its fuel burnt with the gas it draws reaches less than a critical flame temperature, 2333 K, taken from methane's and heptane's measured carbon dioxide limits by the same law: an adiabatic temperature at the table's 298 K heat capacities, nothing dissociated, no radiation, no stretch. It is the model's own constant, not a flame's: the literature's 1600 to 1700 K are a real flame's | The limit it gives a fuel is about a tenth off where its own is measured (ethanol 19.0 % against 20.8 %, methane 16.7 % against 15.7 %); agents other than carbon dioxide (nitrogen, water vapour) and oxygen taken away go by the same law, untested against their own measured limits |
 | (Stage 813) A mouth's gas at a point is the mean plume's or the room's dispersal's share, whichever is larger, in the bench's front plane: no puffs, no depth across the bench, a tipped vessel's and a tube's gas not placed (counted only in the room's mean), and a draught that carries it nowhere in particular | A reading near a mouth is steadier than a nose finds it (a plume's puffs come and go); gas poured from a tipped vessel smells only once it is in the room's air |
 | (Stage 813) A mixture smells by one rule (mixture.py's: intensity from each odour activity value, the strongest overshadowing the character, a p-norm of intensities), an assumption no public model of unequal mixtures supports or refutes; irritation only as a row's flag, with no irritation thresholds | Mixtures whose parts mask or enhance each other are not; an irritant is shown at any strength it is smelled at |

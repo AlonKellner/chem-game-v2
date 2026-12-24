@@ -1,15 +1,15 @@
-{"digest":"06b5dd9de9446c156c76c6929248bd666da3f6bdb5533ad76a45951fa47d8e54","do":"step 1: Your guess","i":0,"step":0}
-{"digest":"865ed310409554f563f8a114cf923260ed74e9116a264805f663e24195623560","do":"step 2: Stir all three tubes","i":1,"step":0}
-{"digest":"b561aec01ca099f7ee1c758d553b565ade0e1a4995eaa86c8fe43b2430de9d3e","do":"step 3: Until they are mixed","i":2,"step":416}
-{"digest":"e5fdeedb41aaa4d9cfde4a374a3e65109ceadea48bdba2502d576d61ba8a14a4","do":"step 4: Where each cloud begins","i":3,"step":416}
-{"digest":"bcc1e3eab1b377fd5d82ea7d13656baf7fb50a3f378ece77db47accfd2334aa5","do":"step 5: Until the water is still","i":4,"step":1816}
-{"digest":"0fe40274fa1887ea1024544e675d92fe496b950c12a54db61a96b9cd9299a2e6","do":"step 6: 1000 rpm for 8 minutes","i":5,"step":1816}
-{"digest":"81feea5a0fb9dec4fd72f425981c8ff478eebaae5f99a80489876306042403f7","do":"step 7: Until it stops","i":6,"step":30997}
-{"digest":"a492b13ccdf1a62580fcc9153b5eb4a5dd22a154b1f2b23116e09ec7f3353062","do":"step 8: How far the top came","i":7,"step":30997}
-{"digest":"983930aeff5ce10069ae603f0b22bb7dbf256b3768e06bdb43393aab25c5f24a","do":"step 9: 2000 rpm for 2 minutes","i":8,"step":30997}
-{"digest":"d6b40e46bb5e0d361de06f5da53839b71dd697f6c0181ddb70e59cc390d92aac","do":"step 10: Until it stops","i":9,"step":38958}
-{"digest":"836091a97efc299477b0710844ce0674caa3b719d0e45b294d0072afce71d096","do":"step 11: How far the top came","i":10,"step":38958}
-{"digest":"e20588f7e83839c5942a8f706d95c77b8af81ccf1d9b929af9287f3fcc3b59a0","do":"step 12: 1000 rpm for 4 minutes","i":11,"step":38958}
-{"digest":"9bc78bcb3adfeb4465769810e37c8922570234ebdbfc5775d2cf448e11ea63df","do":"step 13: Until it stops","i":12,"step":53739}
-{"digest":"539c1a9687edca39b80b549d7cca39401f156f44eeba251fdec1b07e30b0e35c","do":"step 14: How far the top came","i":13,"step":53739}
-{"digest":"539c1a9687edca39b80b549d7cca39401f156f44eeba251fdec1b07e30b0e35c","do":"the report","i":14,"step":53739}
+{"digest":"31e2ee7fb3b7a5ed0caa54e5631aaddc792f84038ab058d299000e5a45fd832d","do":"step 1: Your guess","i":0,"step":0}
+{"digest":"06dd4d89322e3b84dff7b041f461f57be683c0b0b1c2594d21a24938596c60a9","do":"step 2: Stir all three tubes","i":1,"step":0}
+{"digest":"18a098410f3e19e28a7848a5058290548af477b2b5a28b4aa866e12f41397c19","do":"step 3: Until they are mixed","i":2,"step":416}
+{"digest":"c1a4aaf3a47d22f0e2a5f5ea3411c8955baa7d9a42f879f1f5aab773ff1a8abc","do":"step 4: Where each cloud begins","i":3,"step":416}
+{"digest":"0cedc23c34c65aafda11e1134862b659431a0383fb31e720919a4c5d5e90e817","do":"step 5: Until the water is still","i":4,"step":1816}
+{"digest":"da5e629e14764fdbdc5845101fe4c246d25d7f319d70a3543ccd332bbe52ba21","do":"step 6: 1000 rpm for 8 minutes","i":5,"step":1816}
+{"digest":"cb14a90eeb2410f72749de62b9ce2fbe8a616644ac8241e534263541b2cebdf0","do":"step 7: Until it stops","i":6,"step":30997}
+{"digest":"40cb595fa30b3c925d9c076a37794adcd5f073a3d4d53158e8c7a337e734b589","do":"step 8: How far the top came","i":7,"step":30997}
+{"digest":"870896dfb4e5ce279ace81fd43ea354997f1cc263d129306a69a3f8d28581765","do":"step 9: 2000 rpm for 2 minutes","i":8,"step":30997}
+{"digest":"437cbba98237556b835889fa53610e603c4307d97159eef21761af926f3a63d7","do":"step 10: Until it stops","i":9,"step":38958}
+{"digest":"02c0197fcf5dc7d12cd8f7741b586eedbf696287b8cc06bf47a65460a45d8811","do":"step 11: How far the top came","i":10,"step":38958}
+{"digest":"fe853afbe7fd237fdffe6f9044df8d2423c90f781362e444203a58c337316280","do":"step 12: 1000 rpm for 4 minutes","i":11,"step":38958}
+{"digest":"f4600455f9448f382e8326dd87111e46b66e643ad6884ee854dcc393c99f991d","do":"step 13: Until it stops","i":12,"step":53739}
+{"digest":"26592b83a5fbda34280e52faca238500b808244adece6b86cbeed1799348bdf3","do":"step 14: How far the top came","i":13,"step":53739}
+{"digest":"26592b83a5fbda34280e52faca238500b808244adece6b86cbeed1799348bdf3","do":"the report","i":14,"step":53739}

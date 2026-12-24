@@ -627,13 +627,18 @@ struct Item : Air {
 	// rises through as the bench's fit draws it. So it never rises at once, however long a step or a frame's steps, or the
 	// ideal lab's brought to its real lab's clock (§13.20). Its floor's strata as they lay then, drawn with what has not
 	// yet risen. The picture's alone (what floats is off its floor at once for every step and reading): saved, not
-	// digested (`stamp` and `shown_s` not saved: a loaded lab's next picture is another)
+	// digested (`stamp` and `shown_s` not saved: a loaded lab's next picture is another). (Stage 693) Nor does a picture move
+	// either heap's height, the floor's or the one afloat, by more than that pixel: a heap's last part leaves, and its first
+	// arrives, over as many pictures as its height asks (`allow`)
 	struct Lift {
 		double rise_s = 0.0, elapsed_s = 0.0, share = 1.0;
 		int64_t at = 0;
 		std::vector<Stratum> strata;
 		uint64_t stamp = 0;
 		double shown_s = 0.0;
+		// (Stage 693) this picture's share of it: `share`, or less where a heap's height asks more pictures
+		// (contents::heap_passes, from where it had risen at the picture's start); not saved, as `shown_s`
+		double allow = 0.0;
 		// how far it has risen, 0 to 1
 		double rose() const { return rise_s > 0.0 ? std::min(elapsed_s / rise_s, 1.0) : 1.0; }
 		bool running() const { return rose() < 1.0; }
