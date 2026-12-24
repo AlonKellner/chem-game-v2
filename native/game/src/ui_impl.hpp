@@ -1061,11 +1061,11 @@ struct Ui::Impl {
 			Eased at; // (its ease's time)
 			std::vector<SubstanceView> of;
 			bool bare = false, gained = false, block = false;
-			bool seen = true; // (Stage 1147) its own move seen; else kept only with a tip of the same solids at the same moment seen
 			std::vector<ItemView::Stratum> strata; // (emptied: how what goes lay, its grains and packing, drawn as it lay)
 			double bed_share = 0.5;
 			double wet_ml = 0.0, liquid_ml = 0.0; // (emptied: what it held beyond its solids that went with them, of it liquid)
 			double capillary_cm = 0.0, wall_cos = 1.0, dry_cos = 1.0; // (and its surface's shape on the glass, as it was)
+			bool seen = true; // (Stage 1147) its own move seen; else kept only with a tip of the same solids at the same moment seen
 		}; // (block: it went as one piece: drawn one as it goes) // (bare: from or to no solid at all: a pile from nothing, its height as its volume's cube root) // (of: each species' gain; under nought: loss)
 		std::vector<Heaped> heaped;
 		// (Stage 758, SM1; the user, 2026-12-22: "as the liquid collects at the bottom of the other side, the layer gets
