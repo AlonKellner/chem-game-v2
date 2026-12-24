@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1255; puzzle 7, the cloud that never settles)
+
+- `docs/TDD_1255_THE_CLOUD.md`. A cup of water clouded with fine clay that no wait clears: only paper does. The bench
+  opens cloudy (its setup stirs it up). No record moves.
+
 ## Unreleased (2026-12-24, Stage 1253; puzzles 6, 8 and 10, wait or stop it on the paper)
 
 - `docs/TDD_1253_WAIT_OR_THE_PAPER.md`. Three puzzles in a new section: "Wait before you pour" (chalk waited for, then

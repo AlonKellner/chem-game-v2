@@ -197,9 +197,9 @@ TEST_CASE("puzzles: their list at a person's pace: puzzles (2) pressed, Three li
 		p.frames(10);
 	};
 	click("menu:experiments");
-	REQUIRE(p.drawn("puzzles (8)"));
+	REQUIRE(p.drawn("puzzles (9)"));
 	click("menu:puzzles");
-	CHECK(p.drawn("Puzzles: 0 of 8 solved; next: Three liquids, three cups"));
+	CHECK(p.drawn("Puzzles: 0 of 9 solved; next: Three liquids, three cups"));
 	CHECK(p.drawn("introduction"));
 	CHECK(p.drawn("Pour it all, or a little at a time")); // its section's title
 	click("experiment:pour_apart");
@@ -237,7 +237,7 @@ TEST_CASE("puzzles: their list at a person's pace: puzzles (2) pressed, Three li
 	CHECK(all_met(p.ui->lab()));
 	CHECK(p.ui->puzzle_list()[0].solved);
 	click("menu:experiments"); // the list, on the puzzles' (a puzzle is shown)
-	CHECK(p.drawn("Puzzles: 1 of 8 solved; next: One cup short"));
+	CHECK(p.drawn("Puzzles: 1 of 9 solved; next: One cup short"));
 	CHECK(p.drawn("solved"));
 	CHECK(p.drawn("next"));
 	float x = 0, y = 0;
@@ -420,4 +420,30 @@ TEST_CASE("puzzles: 10, the wrong one kept: the powder in oil, filtered: the sal
 	MESSAGE("by water: " << grams_in(*bad, "funnel", "sodium_chloride") << " g of salt and " << grams_in(*bad, "funnel", "iodine") << " g of iodine on the paper");
 	CHECK(grams_in(*bad, "funnel", "sodium_chloride") < 0.5);
 	CHECK_FALSE(bad->view().goals[0].met);
+}
+
+// (Stage 1255) puzzle 7, the cloud that never settles: the bench opens cloudy (its setup stirs the clay up)
+namespace {
+void pour_by_hand(lab::Lab &l, const char *from, const char *over, double seconds) {
+	must(l, nlohmann::json{ { "do", "hold" }, { "item", from }, { "over", over } });
+	must(l, nlohmann::json{ { "do", "pour" }, { "from", from }, { "rate", 1 } });
+	must(l, wait_s(seconds));
+	must(l, nlohmann::json{ { "do", "pour" }, { "from", from }, { "rate", 0 } });
+	must(l, nlohmann::json{ { "do", "unpour" }, { "item", from } });
+	must(l, wait_s(3));
+}
+} // namespace
+
+TEST_CASE("puzzles: 7, the cloud that never settles: poured through the paper the water runs clear; waited for ten minutes and poured off, the cloud goes with it (Stage 1255)") {
+	auto good = bench_of("data/puzzles/cloud.json");
+	must(*good, attach("funnel", "flask"));
+	pour_by_hand(*good, "cloudy", "funnel", 10);
+	must(*good, wait_s(900));
+	MESSAGE("through the paper: " << grams_in(*good, "flask", "water") << " g of water, " << grams_in(*good, "flask", "kaolinite") << " g of clay");
+	CHECK(all_met(*good));
+	auto bad = bench_of("data/puzzles/cloud.json");
+	must(*bad, wait_s(600));
+	pour_by_hand(*bad, "cloudy", "empty", 10);
+	MESSAGE("waited ten minutes and poured: " << grams_in(*bad, "empty", "kaolinite") << " g of clay went over");
+	CHECK(grams_in(*bad, "empty", "kaolinite") > 0.1);
 }
