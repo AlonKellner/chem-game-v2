@@ -172,3 +172,51 @@ TEST_CASE("measured: a drop's ring starts at a sixth of its landing speed, withi
 	CHECK(share >= least);
 	CHECK(share <= 390 * 1e-6 / 2.6e-3 / 0.68);
 }
+
+TEST_CASE("drop plume: every run has its light twin, and a drop under nought takes a light run, its liquid down on its ring and then up (Stage 1146)") {
+	int dense = 0, light = 0;
+	for (const Run &r : runs()) {
+		(r.reynolds < 0.0 ? light : dense) += 1;
+	}
+	CHECK(light == dense);
+	REQUIRE(light > 0);
+	for (const Run &r : runs()) {
+		if (r.reynolds > 0.0) {
+			const Run &twin = nearest(-r.reynolds, r.ring, r.floor_radii);
+			CHECK(twin.reynolds == -r.reynolds);
+			CHECK(twin.ring == r.ring);
+			CHECK(twin.floor_radii == r.floor_radii);
+			CHECK(nearest(r.reynolds, r.ring, r.floor_radii).reynolds == r.reynolds);
+		}
+	}
+	// past the runs' numbers: the nearest of the same side
+	CHECK(nearest(-500.0, 1.0, 30.0).reynolds == -60.0);
+	CHECK(nearest(500.0, 1.0, 30.0).reynolds == 60.0);
+	// down and then up, at every run: its liquid's middle deeper than it landed, then shallower again
+	for (const Run &r : runs()) {
+		if (!(r.reynolds < 0.0)) {
+			continue;
+		}
+		std::vector<double> deep;
+		for (size_t a = 0; a < r.ages.size(); ++a) {
+			double sum = 0.0, held = 0.0;
+			for (int z = 0; z < r.grid_z; ++z) {
+				for (int x = 0; x < r.grid_x; ++x) {
+					for (int b = 0; b < BANDS; ++b) {
+						const double m = r.column(a, x, z, b) * KNOTS[static_cast<size_t>(b)];
+						sum += m * (z + 0.5) * r.height_radii / r.grid_z;
+						held += m;
+					}
+				}
+			}
+			deep.push_back(held > 0.0 ? sum / held : 0.0);
+		}
+		const double lowest = *std::max_element(deep.begin(), deep.end());
+		CAPTURE(r.reynolds);
+		CAPTURE(r.ring);
+		CAPTURE(r.floor_radii);
+		MESSAGE("re " << r.reynolds << " ring " << r.ring << " floor " << r.floor_radii << ": " << deep.front() << " radii down, " << lowest << " at its deepest, " << deep.back() << " at its end");
+		CHECK(lowest > 1.5 * deep.front());
+		CHECK(deep.back() < 0.8 * lowest);
+	}
+}
