@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1153.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1153.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -5549,7 +5549,8 @@ depths (the wall's distance, a layer's gap, the room's cube and its middle) scal
 is the same room larger (`O18`: for what lands on the view's own screen) and shows what is finer (a
 screen's subpixels). The wall's ruling is drawn as the pixel strips 1× paints, and a glassware
 vessel's axis stands on a whole pixel of the layout (Stage 547: at rest; in hand, and on its way from it, it is where
-it is), so 1× is unchanged and every view is its
+it is; Stage 1139: on any way from one place to another, a rotor's in and out too, its axis goes from one end's whole
+pixel to the other's by the way's own ease), so 1× is unchanged and every view is its
 geometry scaled. **A view's change resamples the settled pixels** (the user's word: pixels start
 from the settled ones, a small change settles almost at once, nothing is traced while the view
 moves, and each pixel is computed once after it stops). While the view moves (it changed within the
