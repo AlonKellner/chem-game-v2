@@ -277,7 +277,8 @@ TEST_CASE("puzzles: the oil poured off the water by a hand pointed near the line
 			frames(6);
 		};
 		const auto g = [&](const char *id, const char *species) {
-			const lab::ItemView *v = lab::item_of(ui->lab().view(), id);
+			const lab::LabView view = ui->lab().view(); // (held: an item of it is read)
+			const lab::ItemView *v = lab::item_of(view, id);
 			REQUIRE(v != nullptr);
 			double sum = 0.0;
 			for (const lab::SubstanceView &s : v->contents) {
@@ -289,7 +290,14 @@ TEST_CASE("puzzles: the oil poured off the water by a hand pointed near the line
 		REQUIRE(ui->locate("item:layers", lx, ly));
 		REQUIRE(ui->locate("item:cup_c", cx, cy));
 		const double oil = g("layers", "cyclohexane"), water = g("layers", "water");
-		REQUIRE(oil > 20.0);
+		{
+			std::string held;
+			const lab::LabView view = ui->lab().view();
+			for (const lab::SubstanceView &c : lab::item_of(view, "layers")->contents) {
+				held += " " + c.species + " " + std::to_string(c.g) + " g";
+			}
+			REQUIRE_MESSAGE(oil > 20.0, "the layers' beaker holds" << held);
+		}
 		go(lx, ly);
 		press(true); // a click: picked up
 		press(false);
@@ -299,7 +307,8 @@ TEST_CASE("puzzles: the oil poured off the water by a hand pointed near the line
 		REQUIRE(ui->locate("pourbar", bx, by));
 		const float foot = by + 150.0f;
 		// the line on the bar: what is left with the oil gone, the water (by the bar's scale, a 250 mL beaker's 300 px)
-		const lab::ItemView *v = lab::item_of(ui->lab().view(), "layers");
+		const lab::LabView held = ui->lab().view();
+		const lab::ItemView *v = lab::item_of(held, "layers");
 		REQUIRE(v != nullptr);
 		REQUIRE(v->layers.size() == 2);
 		const double under = v->held_ml() - v->layers[0].solution_ml() - v->layers[0].solid_ml;
