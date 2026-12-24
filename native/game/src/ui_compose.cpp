@@ -3495,9 +3495,9 @@ auto Ui::Impl::compose() -> void {
 				return true;
 			}
 			const Rect r = seen(into);
-			const float y = lands_at(into, r), px = static_cast<float>(r.w / (2.0 * g->widest())); // (its glass's pixels a cm)
+			const float y = lands_at(into, r), per_cm = static_cast<float>(r.w / (2.0 * g->widest())); // (its glass's pixels a cm)
 			const drops::Splash s = drops::splash(l.across_cm, l.cm_s, l.capillary_cm, std::max(age, 1.0 / 120.0));
-			const double cm = static_cast<double>(px);
+			const double cm = static_cast<double>(per_cm);
 			DropSplash d;
 			d.id = text_of("%.6f", l.left);
 			d.id = l.from + "~" + d.id;
@@ -3505,8 +3505,8 @@ auto Ui::Impl::compose() -> void {
 			d.x = r.cx() + l.aside;
 			d.y = y;
 			// (no deeper than its liquid, no wider than its glass)
-			const float deep = std::max(r.y + r.h - static_cast<float>(g->floor) * px - y, 0.0f);
-			const float wide = std::max(static_cast<float>(g->radius_inside((r.y + r.h - y) / px)) * px - std::fabs(l.aside), 0.0f);
+			const float deep = std::max(r.y + r.h - static_cast<float>(g->floor) * per_cm - y, 0.0f);
+			const float wide = std::max(static_cast<float>(g->radius_inside((r.y + r.h - y) / per_cm)) * per_cm - std::fabs(l.aside), 0.0f);
 			d.depth = std::min(static_cast<float>(s.depth * cm), deep);
 			d.half = std::min(static_cast<float>(s.half * cm), wide);
 			d.jet = static_cast<float>(s.jet * cm);
