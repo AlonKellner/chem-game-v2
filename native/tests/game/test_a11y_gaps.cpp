@@ -187,7 +187,6 @@ TEST_CASE("a11y gaps: calorimeter's, no more than the list and no fewer (D28) (S
 		"not told: every element, mass and energy: unchanged",
 		"not told: kJ/mol",
 		"not told: measured:",
-		"not told: reads # mL (divisions of # mL)",
 		"not told: step # of #",
 		"not told: stir on, set by player at # s",
 		"not told: the heat of neutralisation, for each mole of water",
@@ -198,6 +197,10 @@ TEST_CASE("a11y gaps: calorimeter's, no more than the list and no fewer (D28) (S
 TEST_CASE("a11y gaps: a label, a value and a word taken out are each found, and a number told finer than it is painted is told (Stage 1054)") {
 	pupil::Pupil p("data/benches/fizz.json", "data/tutorials/fizz.json");
 	p.frames(2);
+	float cx = 0.0f, cy = 0.0f;
+	REQUIRE(p.ui->locate("booknote:clock", cx, cy)); // (Stage 779: pause and the speed in the clock's menu, opened by its pill)
+	p.ui->pointer(cx, cy, false);
+	p.frames(30);
 	const std::vector<Element> tree = p.ui->elements();
 	const lab::DrawList &d = p.ui->draw();
 	const auto has = [&](const std::vector<Element> &t, Gap::Kind kind, const std::string &what) {
