@@ -4,7 +4,6 @@
 
 #include "lab/label_types.hpp"
 
-#include "chem/portable_math.hpp"
 
 #include <algorithm>
 #include <cmath>
