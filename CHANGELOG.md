@@ -51,6 +51,11 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1198.5 (2026-12-24, Stage 1172; the hour-long two-layer test runs in the ordinary build alone)
+
+- `docs/TDD_1172_THE_HOUR_UNSANITIZED.md`. Tests only: no behaviour of the lab and no record moves.
+- `test_column_lab.cpp`: under the sanitizers the case of an hour plays nothing; the ten-minute case of the same code runs there as before.
+
 ## 0.1198.4 (2026-12-24, Stage 1146; a light drop's plume)
 
 - `docs/TDD_1146_LIGHT_DROP_PLUME.md`. The screen alone: no record moves.
