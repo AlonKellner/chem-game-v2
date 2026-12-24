@@ -1,9 +1,9 @@
-{"digest":"df52d2690bf91f01cbae08c762ff886e3dfac25417ea0da3807d2e808de5ceac","do":"step 1: Three tubes of the red","i":0,"step":36}
-{"digest":"d366f3926ea67f9a9889876190762e98fbed6cd1a073a546de38b5e5f7b05d4f","do":"step 2: More iron(III)","i":1,"step":38}
-{"digest":"001e037fc70415ea1bc15b41241889c21ca752af9c9f2a1f2e0bbeff2bbbfad7","do":"step 3: More thiocyanate","i":2,"step":40}
-{"digest":"fe97657c04d06776c86c0964f939679a078a48057744d2ffbab833fb3b865dc6","do":"step 4: Two tubes of chromate","i":3,"step":64}
-{"digest":"c9df5641cc40f98ad3af0833c79e605e694d195a726686a5ebb876a4d479d9cd","do":"step 5: Acid","i":4,"step":67}
-{"digest":"4a44dc0178df24f81fe8243b938e7a8f8aca8840c5c489a0569e0a38dfaeac8a","do":"step 6: Two tubes of the cobalt","i":5,"step":91}
-{"digest":"4cb878f3c8e386ff67312bf33cc8b7010d1e3fb4381906d782b2ac2a2ea5b469","do":"step 7: One into the warm bath","i":6,"step":91}
-{"digest":"1130979f4a6baa21accb3b9e45de05f55846ccddb80dd1ce8748ebb8ddcb4512","do":"step 8: Until it is warm","i":7,"step":316}
-{"digest":"1130979f4a6baa21accb3b9e45de05f55846ccddb80dd1ce8748ebb8ddcb4512","do":"the report","i":8,"step":316}
+{"digest":"0b9b26381f381a8dea9c42864c5ed94d7572a312ae8e8c4c22be988e7c0d2c91","do":"step 1: Three tubes of the red","i":0,"step":36}
+{"digest":"9aab4ca10f65ebfb2538689afe5e64684f7406d8ca8ed12e78d6f530ce0d8ee9","do":"step 2: More iron(III)","i":1,"step":38}
+{"digest":"4abc872f4281899a8539d86d961b298c0a3a38bb4ee11d4ca68ac5940a6ff4fb","do":"step 3: More thiocyanate","i":2,"step":40}
+{"digest":"147eec94d57826e7a7612d8009a3caee1bbb2a9ab44f2bddc2a9e9f879ea26f5","do":"step 4: Two tubes of chromate","i":3,"step":64}
+{"digest":"aa1e5d0fea7e4183e7ea2c72033a8d397e948f4ac0a0dc3581aad585130af50f","do":"step 5: Acid","i":4,"step":67}
+{"digest":"ae5721237ffd9633197090cc7764f8e15ee5c61f254f78b0754c295ef28b233e","do":"step 6: Two tubes of the cobalt","i":5,"step":91}
+{"digest":"6c4c6b1df565b9fae2877bc6d14958318a7f33aa768ae54036b48377428134dd","do":"step 7: One into the warm bath","i":6,"step":91}
+{"digest":"d9bf6b8df133c39e6490b34aa36052704a7adeffdc7638b845728be5207946aa","do":"step 8: Until it is warm","i":7,"step":315}
+{"digest":"d9bf6b8df133c39e6490b34aa36052704a7adeffdc7638b845728be5207946aa","do":"the report","i":8,"step":315}

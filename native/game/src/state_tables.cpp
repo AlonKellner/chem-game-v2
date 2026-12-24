@@ -256,6 +256,7 @@ Record<Item> make_item_record() {
 	f.push_back(truth<Item>("stirred", ITEM(stirred)).always().req());
 	f.push_back(truth<Item>("submitted", ITEM(submitted)).always().req().not_digested());
 	f.push_back(truth<Item>("burst", ITEM(burst)).always().req());
+	f.push_back(truth<Item>("clamped", ITEM(clamped)).when([](const Item &x) { return x.clamped; }).since(1199));
 	f.push_back(whole<Item>("col", ITEM(col)).always().req().not_digested());
 	f.push_back(whole<Item>("row", ITEM(row)).always().req().not_digested());
 	// (written always since they came; read where they are, an older save without them taking their defaults)
@@ -265,6 +266,8 @@ Record<Item> make_item_record() {
 	f.push_back(num<Item>("wall_mm", ITEM(wall_mm)).always().since(20));
 	f.push_back(num<Item>("floor_mm", ITEM(floor_mm)).always().since(20));
 	f.push_back(text<Item>("glassware", ITEM(glassware)).always().since(24));
+	f.push_back(text<Item>("pinhole", ITEM(pinhole)).when([](const Item &x) { return !x.pinhole.empty(); }).since(780)); // (a syringe's pinhole plate)
+	f.push_back(num<Item>("weight_g", ITEM(weight_g)).when([](const Item &x) { return x.weight_g > 0.0; }).since(780)); // (a weight on its plunger)
 	f.push_back(num<Item>("nominal_ml", ITEM(nominal_ml)).always().since(24));
 
 	// a stopper (Stage 28): its hold; (Stage 108) a hole through it; (Stage 111) a lid
@@ -650,6 +653,7 @@ Record<Item> make_item_record() {
 	f.push_back(derived<Item>({ "grain_m", "grain_excess", "fine_share", "coarse_fall" }, "(Stage 316) what its solids are, read from it each step its zones settle (a cache)"));
 	f.push_back(derived<Item>({ "many", "bed_field", "gelled" }, "(Stage 500) whether its solids are several, its bed's field and what its cloud gelled at, set as its zones settle, read by its strata in the same step"));
 	f.push_back(derived<Item>({ "came_down" }, "(Stage 513) what came to lie in the step, each of its cloud's sizes its own: set as its zones settle, read by its strata in the same step"));
+	f.push_back(derived<Item>({ "attaches" }, "(Stage 1166) what share of its grains' meetings hold, read from its salt as its zones settle (a cache)"));
 	f.push_back(derived<Item>({ "gentle", "pour_left_m3" }, "a scripted pour's while: a command waits it out, so no save is made in it"));
 	f.push_back(derived<Item>({ "aired", "drips_m3_s", "streams_m3_s", "drop_for", "drop_m3", "jets_m3_s", "drop_rim_cm", "drop_share" },
 		"what its tip does and what a drop of its liquid is, worked out again at each step (Stage 174)"));
@@ -1448,7 +1452,10 @@ Record<GoalTerm> make_term_record() {
 Record<Goal> make_goal_record() {
 	return unread<Goal>("goal", { text<Goal>("id", &Goal::id, "id").always().req(), text<Goal>("name", &Goal::name, "name").always().req(),
 		whole<Goal>("slot", &Goal::slot, "slot").always().req(), truth<Goal>("game", &Goal::game, "game").always().req(),
-		list<Goal>("terms", &Goal::terms, "terms", term_record).always().req(), truth<Goal>("met", &Goal::met, "met").always().req() });
+		list<Goal>("terms", &Goal::terms, "terms", term_record).always().req(), truth<Goal>("met", &Goal::met, "met").always().req(),
+		text<Goal>("item", &Goal::item, "item").when([](const Goal &g) { return !g.item.empty(); }).since(1169),
+		num<Goal>("for_s", &Goal::for_s, "for_s").when([](const Goal &g) { return g.for_s > 0.0; }).since(1169),
+		whole<Goal>("since", &Goal::since, "since").when([](const Goal &g) { return g.for_s > 0.0; }).since(1169) });
 }
 
 // ------------------------------------------------------------- the bench (GAME_SPEC §13)
