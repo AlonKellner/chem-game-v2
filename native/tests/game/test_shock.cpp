@@ -27,14 +27,14 @@ double water_step(const lab::shock::Material &m, double thickness) {
 
 } // namespace
 
-TEST_CASE("measured: Manson's quench law, a plate's surface stress by its Biot number: none at none, all of it at an infinite one, a quarter near 1, half near 4 (Stage 1140)") {
+TEST_CASE("measured: Manson's quench law, a plate's surface stress by its Biot number: none at none, all of it at an infinite one, a fifth of it at 1, 0.43 at 4 (Stage 1140)") {
 	using namespace lab::shock;
 	CHECK(manson(0.0) == 0.0);
 	CHECK(manson(1e9) == doctest::Approx(1.0).epsilon(1e-6));
 	// Manson's 1 / (1.5 + 3.25 / Bi - 0.5 exp(-16 / Bi)) (NACA TN 2933, 1954)
 	CHECK(manson(1.0) == doctest::Approx(1.0 / (1.5 + 3.25 - 0.5 * std::exp(-16.0))));
 	CHECK(manson(1.0) == doctest::Approx(0.21).epsilon(0.02));
-	CHECK(manson(4.0) == doctest::Approx(0.42).epsilon(0.02));
+	CHECK(manson(4.0) == doctest::Approx(0.434).epsilon(0.02));
 	CHECK(manson(2.0) < manson(4.0));
 }
 
