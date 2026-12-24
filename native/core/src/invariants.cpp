@@ -1140,6 +1140,25 @@ Violations check_T3(const SpeciesTable &table, const StepTrace &trace) {
 	if (!trace.thermal) {
 		return out;
 	}
+	for (size_t c = 0; c < trace.after.cells.size(); ++c) { // PROBE838 (to be removed): a shut layer's energy a quantum of its matter, where it falls past ten
+		if (!trace.meta[c].layer || !trace.meta[c].pressed) {
+			continue;
+		}
+		int64_t had = 0, has = 0;
+		trace.before.cells[c].amount.each([&](size_t, int64_t n) { had += n; });
+		trace.after.cells[c].amount.each([&](size_t, int64_t n) { has += n; });
+		if (has > 0 && has < 1000 && (had >= 1000 || (has < had && std::llabs(trace.after.cells[c].energy) > 1000 * has))) {
+			std::fprintf(stderr, "PROBE838 shrank step %lld cell %zu quanta %lld -> %lld energy %lld -> %lld over %g volume %g\n", static_cast<long long>(trace.step), c, static_cast<long long>(had), static_cast<long long>(has),
+					static_cast<long long>(trace.before.cells[c].energy), static_cast<long long>(trace.after.cells[c].energy), trace.meta[c].over, trace.meta[c].volume);
+			for (const LedgerEntry &entry : trace.ledger) {
+				if (entry.edge.index >= 0 && (static_cast<size_t>(trace.edges[static_cast<size_t>(entry.edge.index)].a.index) == c || static_cast<size_t>(trace.edges[static_cast<size_t>(entry.edge.index)].b.index) == c)) {
+					std::fprintf(stderr, "PROBE838   ledger kind %d edge %d from %d energy %lld first %.*s %lld column %d\n", static_cast<int>(entry.kind), entry.edge.index, entry.from.index, static_cast<long long>(entry.energy.quanta),
+							entry.delta.empty() ? 0 : static_cast<int>(table.species(entry.delta[0].species).id.size()), entry.delta.empty() ? "" : table.species(entry.delta[0].species).id.data(), entry.delta.empty() ? 0LL : static_cast<long long>(entry.delta[0].amount.quanta),
+							static_cast<int>(trace.edges[static_cast<size_t>(entry.edge.index)].column));
+				}
+			}
+		}
+	}
 	for (size_t c = 0; c < trace.after.cells.size() && out.size() < MAX_MESSAGES; ++c) {
 		if (trace.meta[c].reservoir) {
 			continue;
