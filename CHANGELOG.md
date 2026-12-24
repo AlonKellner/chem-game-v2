@@ -68,6 +68,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1251.0 (2026-12-24, Stage 1251; main's known failures raise no row for a branch or a train)
+
+- `docs/TDD_1251_KNOWN_TO_THE_LEDGER.md`. Tooling only: no behaviour of the lab and no record moves. `make errors` raises no failed
+  gate or train where all that failed is main's known failure or what the train makes again.
+
 ## 0.1244.0 (2026-12-24, Stage 1244; a time the train makes again does not stop its records)
 
 - `docs/TDD_1244_TIMES_ARE_MADE_AGAIN.md`. Tooling only: no behaviour of the lab and no record moves. A train's records go on where
