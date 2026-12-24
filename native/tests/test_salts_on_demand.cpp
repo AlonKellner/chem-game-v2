@@ -256,7 +256,7 @@ TEST_CASE("measured: lead's chloro complexes are Hagemann's at 25 C, lead chlori
 	CHECK(std::count_if(builtin_reactions().begin(), builtin_reactions().end(), [](const Reaction &r) { return r.nu(builtin::lead_ii_chloride) != 0; }) == 1); // (one way into the water: no crystals from the complex PbCl2(aq))
 	CHECK(std::abs(-log_k_of("lead_ii_chloride_precipitation", 25.0) - -4.77) < 0.001);
 	CHECK(std::abs(-log_k_of("silver_iodate_precipitation", 25.0) - -7.505) < 0.001);
-	CHECK(std::abs(-log_k_of("potassium_hydrogen_tartrate_precipitation", 25.0) - -3.277) < 0.001);
+	CHECK(std::abs(-log_k_of("potassium_hydrogen_tartrate_crystallization", 25.0) - -3.277) < 0.001);
 }
 
 TEST_CASE("measured: lead chloride dissolves in water as Lichty measured from 0 to 80 C, and in hydrochloric acid to 0.5 N as von Ende did: less than in water (Stage 827)") {
@@ -292,6 +292,36 @@ TEST_CASE("measured: silver iodate dissolves as the IUPAC Solubility Data Series
 	}
 }
 
+namespace {
+
+// (Stage 951) mol of cream of tartar a kilogram of water holds beside `chloride` mol of potassium chloride: where its ions are at its
+// constant (its crystals come at a rate, which the fast balances alone do not run)
+double tartar_held(double chloride, double celsius) {
+	using namespace chem::builtin;
+	const double kelvin = celsius + 273.15;
+	double low = 1e-3, high = 1.0;
+	for (int i = 0; i < 30; ++i) {
+		const double middle = std::sqrt(low * high);
+		const int64_t salt = std::llround(middle * 1e12), beside = std::llround(chloride * 1e12);
+		CellState state;
+		state.amount.assign(static_cast<size_t>(builtin_species().species_count()), 0);
+		state.particles.assign(static_cast<size_t>(builtin_species().species_count()), 0);
+		put_amount(builtin_species(), state, water, static_cast<int64_t>(55.508 * 1e12));
+		put_amount(builtin_species(), state, potassium_ion, salt + beside);
+		put_amount(builtin_species(), state, hydrogen_tartrate_ion, salt);
+		if (beside > 0) {
+			put_amount(builtin_species(), state, chloride_ion, beside);
+		}
+		bool defined = false;
+		const double a = affinity(builtin_species(), testing::settled(state, kelvin), named("potassium_hydrogen_tartrate_crystallization").terms(), kelvin, defined);
+		REQUIRE(defined);
+		(a < 0.0 ? low : high) = middle;
+	}
+	return std::sqrt(low * high);
+}
+
+} // namespace
+
 TEST_CASE("measured: tartaric acid's two constants are Bates and Canham's from 0 to 50 C, and cream of tartar dissolves as Noyes and Clement measured (Stage 827)") {
 	using namespace chem::builtin;
 	// Goldberg, Kishore and Lennen 2002, Table 7.63: 51BAT/CAN's pKs, cells without liquid junction
@@ -301,12 +331,12 @@ TEST_CASE("measured: tartaric acid's two constants are Bates and Canham's from 0
 		CHECK(std::abs(-log_k_of("hydrogen_tartrate_dissociation", celsius) - second) < 0.015);
 	}
 	// 0.654 g in 100 g of solution at 25 C (Seidell 1919, p. 566): 0.0350 mol/kg; the constant is set by it
-	const double at25 = dissolved_of(potassium_hydrogen_tartrate, 0.8, {}, 25.0);
+	const double at25 = tartar_held(0.0, 25.0);
 	MESSAGE("cream of tartar at 25 C: " << at25 << " mol/kg");
 	CHECK(std::abs(at25 / 0.03498 - 1.0) < 0.02);
 	// the other series at their temperatures, g in 100 g of solution: the three of them scatter by a third
 	for (const auto &[celsius, least, most] : { std::tuple{ 0.0, 0.30, 0.35 }, { 10.0, 0.37, 0.42 }, { 20.0, 0.49, 0.60 }, { 40.0, 0.96, 1.30 }, { 50.0, 1.25, 1.80 }, { 80.0, 4.4, 4.4 }, { 100.0, 6.3, 6.3 } }) {
-		const double m = dissolved_of(potassium_hydrogen_tartrate, 0.8, {}, celsius) * 0.188177;
+		const double m = tartar_held(0.0, celsius) * 0.188177;
 		const double percent = 100.0 * m / (1.0 + m);
 		MESSAGE(celsius << " C: " << percent << " % (" << least << " to " << most << ")");
 		if (celsius == 80.0) { // KNOWN WRONG, past the 15 %, said and not held: 22 % low (lead_and_tartrate_species)
@@ -316,5 +346,5 @@ TEST_CASE("measured: tartaric acid's two constants are Bates and Canham's from 0
 		CHECK(percent < most * 1.15);
 	}
 	// potassium chloride throws it out: the common ion
-	CHECK(dissolved_of(potassium_hydrogen_tartrate, 0.8, { { potassium_chloride_aq, 0.2 } }, 25.0) < 0.35 * at25);
+	CHECK(tartar_held(0.2, 25.0) < 0.35 * at25);
 }
