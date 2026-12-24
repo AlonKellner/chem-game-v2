@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1190",
+ "kind": "check",
+ "ltc": "drop as one body*",
+ "made": 1798116847,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check ltc=drop as one body*",
+ "worktree": "drop-body"
+}
