@@ -308,6 +308,10 @@ configure_file(game/light_names_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/lig
 file(READ "${CHEM_DATA_DIR}/colour_names.json" CHEM_COLOUR_NAMES_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/colour_names.json")
 configure_file(game/colour_names_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/colour_names_data.hpp" @ONLY)
+# (Stage 1240) The screen's font's advances (data/font_metrics.json, GAME_SPEC §13.24; tools/font_metrics.py), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/font_metrics.json" CHEM_FONT_METRICS_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/font_metrics.json")
+configure_file(game/font_metrics_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/font_metrics_data.hpp" @ONLY)
 # The instruments' resolutions and errors (data/instruments.json, GAME_SPEC §13, Readings; Stage 50), embedded the same way.
 file(READ "${CHEM_DATA_DIR}/instruments.json" CHEM_INSTRUMENTS_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/instruments.json")
@@ -1170,6 +1174,12 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME colour_names_source_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/colour_names.py --self-test)
     foreach(t colour_names_source colour_names_source_self_test)
         set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/colour_names.py" "reads:data/colour_names.json" "reads:data/colour/kelly_1958.csv" "reads:data/colour/munsell_all.csv")
+    endforeach()
+    # (Stage 1240) the screen's font's advances are what its fonts hold (data/fonts/, tools/font_metrics.py)
+    add_test(NAME font_metrics_source COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/font_metrics.py --check)
+    add_test(NAME font_metrics_source_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/font_metrics.py --self-test)
+    foreach(t font_metrics_source font_metrics_source_self_test)
+        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/font_metrics.py" "reads:data/font_metrics.json" "reads:data/fonts")
     endforeach()
     # (Stage 675) water's and air's property rows are what the IAPWS releases, Lemmon and Jacobsen and NASA Glenn make
     add_test(NAME water_air_rows COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/water_air.py)

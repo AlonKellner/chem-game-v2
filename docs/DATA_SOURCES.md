@@ -6145,3 +6145,22 @@ middle, which he leaves unnamed, the game calls white.
 **Held to the source's own numbers** (`measured: a light of each of Kelly's dominant wavelengths is named its hue (Stage
 1152)`): Table 1's nineteen centre wavelengths, each as a light of that wavelength (its complement's mixture for the
 purples).
+
+## The screen's font (Stage 1240)
+
+GAME_SPEC §13.24. Read 2026-12-24. `data/fonts/` (the font files and `OFL.txt`), `data/font_metrics.json`;
+`lab::text::width` (`lab/text_metrics.hpp`).
+
+Open Sans, version 3.003 (The Open Sans Project Authors; Monotype's design), the static TTFs `OpenSans-SemiBold.ttf`
+and `OpenSans-Bold.ttf` and the licence `OFL.txt` from `https://github.com/googlefonts/opensans` at commit
+bd7e37632246368c60fdcbd374dbf9bad11969b6 ("Fix version number to v3.003", 2023-11-16), copied as they are. Under the
+SIL Open Font License 1.1: bundled with the game, the licence beside it, the name unchanged. SemiBold is the face Godot
+4.7 itself falls back to (`ThemeDB.fallback_font`: "Open Sans SemiBold", "Version 3.003; ttfautohint (v1.8.4)"); its
+string widths, measured in Godot at sizes 11 to 36 on six sample lines, are the bundled file's to the pixel.
+
+**Read from the files (measured).** `tools/font_metrics.py` reads each face's `head` (2048 units per em), `hhea`
+(ascender 2189, descender 600) and `hmtx` through `cmap` (format 4 or 12): the advance of every character of the game's
+blocks the face holds, and its .notdef's (1229: what a character it lacks, the arrows among them, is measured by).
+ctest `font_metrics_source` holds the file to the fonts (their SHA-256 too); `font_metrics_source_self_test` proves the
+check fires. **Held to the host** (`engines/godot/tests/test_text_widths.gd`): the native widths of sample lines in each
+face and size are Godot's `get_string_size` within a pixel, as the host draws them (kerning off).
