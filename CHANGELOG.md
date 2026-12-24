@@ -45,6 +45,13 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1119.0 (2026-12-24, Stage 1119; a train self-test never touches the conductor's real scratches)
+
+- `docs/TDD_1119_SELF_TEST_SCRATCHES.md`. Tooling only: no behaviour of the lab and no record moves.
+- `train.py --self-test` of a tooling branch checked its own HEAD out in the conductor's `train-tools-3`, under a running
+  recheck: 1099's trains were rechecked on other trees. Its conductor case lands nothing alone now, and a self-test's
+  scratches are in a temporary folder.
+
 ## 0.1117.0 (2026-12-24, Stage 1117; a train lane standing idle is an error; a conductor at work in silence is not down)
 
 - `docs/TDD_1117_AN_IDLE_LANE.md`. Tooling only: no behaviour of the lab and no record moves.
