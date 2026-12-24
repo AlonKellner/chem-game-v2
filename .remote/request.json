@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1146",
+ "kind": "check",
+ "ltc": "drop plume*",
+ "made": 1798104653,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check ltc=drop plume*",
+ "worktree": "light-drop"
+}
