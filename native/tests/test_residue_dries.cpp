@@ -158,26 +158,42 @@ TEST_CASE("a gram of alum and 15 mg of its acid liquor heated to 447 C dry: the 
 	CHECK(mol_of(sim.world().snapshot_cell(CellId{ 0 }), aluminium_ion) == 0.0);
 }
 
-TEST_CASE("invariant: a film dries out whether or not the air over it holds a gas that dissolves in it, and no solve of it is given up (Stage 830)") {
+TEST_CASE("invariant: a film dries out whether or not the air over it holds a gas that dissolves in it, as soon and with no more solves given up (Stage 830)") {
 	// a trace of oxygen in the film (some 20 quanta) has no crystal to go into: before, the dry solve held its liquid for it,
 	// and alum's last liquor stood at the edge at 270 C, 334 solves of it given up. Alum and its acid liquor, as above, by
-	// three amounts of the liquor
+	// three amounts of the liquor, in air and in oxygen against the same film in nitrogen (the user's choice, 2026-12-24, the
+	// inbox's question 1215: how long the film itself takes, and the solves it gives up, are the solve's own, Stage 1256)
 	using namespace builtin;
-	for (const double air_oxygen : { 0.0, 0.21, 1.0 }) {
-		for (const double times : { 0.7, 1.0, 1.3 }) {
+	struct Dried {
+		int step = 0; // the first with no liquid, 0: none
+		uint64_t given_up = 0;
+	};
+	const auto dried = [](double times, double air_oxygen) {
+		const double lw = times * 0.013e-3 / 0.018015, m = times * 0.3 * 0.013e-3;
+		Simulation sim = residue({ { potassium_alum, 1.0 / 474.39, 1000 }, { water, lw }, { potassium_ion, m }, { aluminium_ion, m }, { sulfate_ion, 2.0 * m }, { hydrogen_ion, 0.5e-6 },
+										 { hydrogen_sulfate_ion, 0.5e-6 } },
+				293.15, 720.15, 0.02, 0.5, air_oxygen);
+		sim.set_step_seconds(1.0);
+		Dried out;
+		for (int step = 1; step <= 900 && out.step == 0; ++step) {
+			sim.step();
+			out.step = water_g(sim) == 0.0 ? step : 0;
+		}
+		out.given_up = sim.unsolved();
+		CHECK(sim.world().snapshot_cell(CellId{ 0 }).amount[static_cast<size_t>(builtin::oxygen_aq.index)] == 0);
+		return out;
+	};
+	for (const double times : { 0.7, 1.0, 1.3 }) {
+		const Dried nitrogen_over = dried(times, 0.0);
+		REQUIRE(nitrogen_over.step > 0);
+		for (const double air_oxygen : { 0.21, 1.0 }) {
 			CAPTURE(air_oxygen);
 			CAPTURE(times);
-			const double lw = times * 0.013e-3 / 0.018015, m = times * 0.3 * 0.013e-3;
-			Simulation sim = residue({ { potassium_alum, 1.0 / 474.39, 1000 }, { water, lw }, { potassium_ion, m }, { aluminium_ion, m }, { sulfate_ion, 2.0 * m }, { hydrogen_ion, 0.5e-6 },
-											 { hydrogen_sulfate_ion, 0.5e-6 } },
-					293.15, 720.15, 0.02, 0.5, air_oxygen);
-			sim.set_step_seconds(1.0);
-			for (int step = 1; step <= 120; ++step) {
-				sim.step();
-			}
-			CHECK(water_g(sim) == 0.0);
-			CHECK(sim.world().snapshot_cell(CellId{ 0 }).amount[static_cast<size_t>(builtin::oxygen_aq.index)] == 0);
-			CHECK(sim.unsolved() == 0);
+			const Dried d = dried(times, air_oxygen);
+			MESSAGE("dry at " << d.step << " s, " << d.given_up << " solves given up; in nitrogen " << nitrogen_over.step << " s, " << nitrogen_over.given_up);
+			CHECK(d.step > 0);
+			CHECK(static_cast<double>(d.step) <= 1.05 * static_cast<double>(nitrogen_over.step));
+			CHECK(d.given_up <= nitrogen_over.given_up);
 		}
 	}
 }
