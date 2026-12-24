@@ -23,9 +23,9 @@ namespace {
 // (Vessel's size where this was written: a member added there is one to write here, then set its size)
 // (Stage 212) libc++ (the Mac's) lays a std::string out in 24 bytes, libstdc++ and MSVC's library in 32
 #ifdef _LIBCPP_VERSION
-inline constexpr size_t VESSEL_SIZE = 600;
+inline constexpr size_t VESSEL_SIZE = 648;
 #else
-inline constexpr size_t VESSEL_SIZE = 616;
+inline constexpr size_t VESSEL_SIZE = 664;
 #endif
 template <size_t N>
 struct VesselSize {
@@ -128,6 +128,13 @@ std::string shape(const Vessel &v, int n) {
 	}
 	o << "};\n";
 	d("capacity_cached", v.capacity_cached);
+	for (const auto &[name, table] : { std::pair{ "swell_below", &v.swell_below }, std::pair{ "swell_radius", &v.swell_radius } }) { // (Stage 1110)
+		o << "\t\tv." << name << " = {";
+		for (const double x : *table) {
+			o << hex(x) << ", ";
+		}
+		o << "};\n";
+	}
 	o << "\t\tout.push_back(std::move(v));\n\t}\n}\n";
 	return o.str();
 }
