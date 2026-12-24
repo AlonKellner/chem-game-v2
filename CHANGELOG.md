@@ -3,7 +3,7 @@
 ## Unreleased (2026-12-24, Stage 1164; a water tap)
 
 - `docs/TDD_1164_WATER_TAP.md`, GAME_SPEC §13 "water tap". A new kind on the bench, `water_tap`: its cell the water main's
-  (900 L, counted), its handle `cap`, its water through the air into what stands under its spout, or onto the floor. No
+  (90 L, counted), its handle `cap`, its water through the air into what stands under its spout, or onto the floor. No
   bench there is has one: no record moves.
 
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
