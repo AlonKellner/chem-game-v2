@@ -43,3 +43,12 @@ every hold is the driver's: a grain's dissolving goes ever faster per area as it
 
 So it is not said to hold 100x. Main's own build was at the edge of it, on the same busy machine. What is left over main's 56 steps: 15 held by the crystal, whose 0.08 mg does dissolve there, and 6 by the copper oxide; 45 are the
 funnel's water, as they were. The part stays 1e-4 (section 3).
+
+## 6. Limit 3: the last of a crystal against short steps
+
+`test_guided.cpp`, "the last of a crystal dissolving is measured by its cell":
+
+- **A speck in a wet powder** (0.08 mg in 0.15 mL of `separate`'s solution): gone at 1.5 s, at short steps 1.55 (limit 1.67 s apart). It adds 7 steps to the dish's ten seconds (44 with it, 37 without).
+- **A pinch in a beaker** (0.05 g in 40 mL), at 1, 3, 10, 30, 60 and 120 s: at most 0.005 mg from short steps. The limit of section 3, 0.01 g, could not have failed on the speck; the test holds the pinch to 0.002 g.
+- **The steps' limit was made after a first run.** A guess of 40 for the whole ten seconds failed at 90; it became what the speck adds, under 45, half of what it held in the lesson. That failed too, at 72, in a dish of
+  pure water: there the first copper in solution is followed as it grows from nothing, a dissolved species' own share, which this rule does not touch. In the lesson's own solution it is 7.

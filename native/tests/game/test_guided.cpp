@@ -503,7 +503,8 @@ TEST_CASE("guided: a gas burned as a mouth brings it holds the step by how nearl
 }
 
 TEST_CASE("guided: the last of a crystal dissolving is measured by its cell: it holds few steps, and dissolves as at short steps, a speck in a wet powder and a pinch in a beaker (Stage 1205)") {
-	// `separate`'s powder, poured off: 0.15 mL of water in it and 0.08 mg of blue crystals, 89 steps of ten seconds until
+	// `separate`'s powder, poured off: 0.15 mL of its solution in it (2 g in 40 mL; in pure water the first copper it gives
+	// is followed as it grows from nothing, a dissolved species' own share) and 0.08 mg of blue crystals, 89 steps of ten seconds until
 	// then: a share of themselves a step, and their rate, ever faster as they shrink, followed by the same share. And
 	// 0.05 g of them in 40 mL, about the most the rule takes for a trace there
 	const auto dish = [](const char *water, const char *crystals) {
@@ -511,7 +512,7 @@ TEST_CASE("guided: the last of a crystal dissolving is measured by its cell: it 
 		{"id": "dish", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "celsius": 20, "at": [8, 8],
 			"contents": {"water": {"g": )") + water + R"(}, "copper_oxide": {"g": 0.95, "particles": 700000})" + crystals + "}}]}";
 	};
-	const std::string speck = dish("0.15", R"(, "copper_sulfate_pentahydrate": {"g": 0.00008, "particles": 2000})"), pinch = dish("40", R"(, "copper_sulfate_pentahydrate": {"g": 0.05, "particles": 2000})"), none = dish("0.15", "");
+	const std::string speck = dish("0.15", R"(, "copper_sulfate_aq": {"mol": 0.00003}, "copper_sulfate_pentahydrate": {"g": 0.00008, "particles": 2000})"), pinch = dish("40", R"(, "copper_sulfate_pentahydrate": {"g": 0.05, "particles": 2000})"), none = dish("0.15", R"(, "copper_sulfate_aq": {"mol": 0.00003})");
 	const auto left = [](const std::string &bench_json, double s, bool fine) {
 		return fine ? played(bench_json, {}, s, -1, "dish", "copper_sulfate_pentahydrate", -1.0, 0.1, 0.5) : played(bench_json, {}, s, -1, "dish", "copper_sulfate_pentahydrate");
 	};
