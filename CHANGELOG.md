@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-24, Stage 1096; a spirit flame heats by the Bunsen's law)
-
-- `docs/TDD_1096_SPIRIT_HEAT_BY_ITS_PLUME.md`. A spirit flame heats what stands over it by a gas burner's rising-gas law, at
-  the bench's gap, over its floor and up its walls. 100 g of water takes 43 % of the fuel's heat (the Open University: 56 %;
-  17 % before), and is 20 K warmer in some three minutes, not seven and a half.
-- `combustion` and `combustion_ideal` moved beyond resolution, listed for the user.
-
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
@@ -57,6 +50,13 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.1161.2 (2026-12-24, Stage 1096; a spirit flame heats by the Bunsen's law)
+
+- `docs/TDD_1096_SPIRIT_HEAT_BY_ITS_PLUME.md`. A spirit flame heats what stands over it by a gas burner's rising-gas law, at
+  the bench's gap, over its floor and up its walls. 100 g of water takes 43 % of the fuel's heat (the Open University: 56 %;
+  17 % before), and is 20 K warmer in some three minutes, not seven and a half.
+- `combustion` and `combustion_ideal` moved beyond resolution, listed for the user.
 
 ## 0.1161.1 (2026-12-24, Stage 1159; a pace hold takes the slots its longest experiment leaves busy, not five: the same wall, fewer slots)
 
