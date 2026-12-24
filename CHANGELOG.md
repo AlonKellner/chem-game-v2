@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-24, Stage 1224; make land-out withdraws a branch the train put out)
-
-- `docs/TDD_1224_WITHDRAWN.md`. Tooling only: no behaviour of the lab and no record moves. A branch left out of the
-  queue (a conflict, a failure) is withdrawn by `make land-out`: its state "withdrawn", its hourly alarm ended.
-  stage-1053 so (q1162): Stage 1202 carried its change to main.
-
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
@@ -62,6 +56,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1224.0 (2026-12-24, Stage 1224; make land-out withdraws a branch the train put out)
+
+- `docs/TDD_1224_WITHDRAWN.md`. Tooling only: no behaviour of the lab and no record moves. A branch left out of the
+  queue (a conflict, a failure) is withdrawn by `make land-out`: its state "withdrawn", its hourly alarm ended.
+  stage-1053 so (q1162): Stage 1202 carried its change to main.
 
 ## 0.1217.0 (2026-12-24, Stage 1217; a train that rode stacked is guarded as any)
 
