@@ -727,7 +727,37 @@ def records_failed(entries, tip, show=None):
     return list(dict.fromkeys(ids + parted)) if parted else []
 
 
-def own_gate(tip, api=None, now=None, failures=None, known=None):
+# (Stage 1103; Watch, 2026-12-24 02:05) 1026's own gate failed on verify_golden.metal_unknown alone, its steps over their
+# ceilings ("!! most_steps 96, the record's 67 and a 10% margin"; 70 against 17 at 100x's cap), and boarded on 'records'
+# (Stage 757): the train makes the golden record again but not data/pace.json's ceilings, which a slower pace needs the
+# user's word to raise, so its full gate would fail on it, and the train with it. A gate that would board on 'records'
+# has its failed shards' logs read (a few a night: about 100 KB each) for check_pace's ceiling line; one there stays
+# 'failed'. Logs not read (GitHub silent): 'records', as before. LAND_RECORDS_CEILING=0: not read, as before
+RECORDS_CEILING = os.environ.get("LAND_RECORDS_CEILING", "1")
+CEILING = re.compile(r"!! .*the record's .*\bmargin\b")
+
+
+def ceilings_hit(url, jobs=None, log_of=None):
+    """(Stage 1103) Whether a failed shard of run URL said a pace ceiling (check_pace.py's '!! most_steps 96, the
+    record's 67 and a 10% margin'): None where its logs could not be read."""
+    run = run_of(url or "")
+    if not run or RECORDS_CEILING == "0":
+        return False
+    r = os.environ.get("GITHUB_REPOSITORY") or ci.repo()
+    try:
+        if jobs is None:
+            jobs = json.loads(ci.gh("api", f"repos/{r}/actions/runs/{run}/jobs?filter=latest&per_page=100")).get("jobs", [])
+        log_of = log_of or (lambda j: ci.gh("api", "--allow-escape-sequences", f"repos/{r}/actions/jobs/{j}/logs"))
+        for j in jobs:
+            if j.get("conclusion") == "failure" and ci.job_kind(j.get("name", "")) == "shard-linux":
+                if any(CEILING.search(line) for line in (log_of(j["id"]) or "").splitlines()):
+                    return True
+    except (ci.Offline, OSError, ValueError, KeyError, RuntimeError, TypeError):
+        return None
+    return False
+
+
+def own_gate(tip, api=None, now=None, failures=None, known=None, ceilings=None):
     """(Stage 447) TIP's own gate: (verdict, the commit judged, its page, note) with verdict 'passed', 'running',
     'failed', 'main' (failed on main's known failures alone: not the branch's) or None (no gate judges it, GitHub not
     answering, or not asked)."""
@@ -758,8 +788,11 @@ def own_gate(tip, api=None, now=None, failures=None, known=None):
             elif RECORDS_BOARD != "0" and got_f.get("only_tests") and records_failed(sorted(entries), tip):
                 # (Stage 757) golden records alone: the train makes them again on its tip (Stage 618's records_moved),
                 # and its full gate checks them; a reading beyond its resolution is listed for the user (Stage 597)
-                v = "records"
-                RECORDS_OF[tip] = records_failed(sorted(entries), tip)  # (Stage 1036)
+                if (ceilings or ceilings_hit)(url):  # (Stage 1103) a pace ceiling: no record the train can make
+                    note += " (over a pace ceiling: needs the user's word, not a record made again)"
+                else:
+                    v = "records"
+                    RECORDS_OF[tip] = records_failed(sorted(entries), tip)  # (Stage 1036)
         except (ci.Offline, OSError, ValueError, KeyError, RuntimeError):
             pass
     out = (v, judged_sha, url, note)
@@ -5878,6 +5911,7 @@ def self_tests():
     self_test_979()
     self_test_1067()
     self_test_1092()
+    self_test_1103()
     self_test_1078()
     self_test_1076()
     self_test_1062()
@@ -7314,6 +7348,21 @@ def self_test_1076():
     assert cancelled == ["https://x/actions/runs/10"] and "X" not in MOVED_WHY, cancelled
 
 
+def self_test_1103():
+    """(Stage 1103) A failed shard's log with a pace ceiling: hit; a golden reading's alone, or the logs unread: not."""
+    jobs = [{"id": 1, "name": "gate (commit) / shard-linux (2)", "conclusion": "failure"},
+            {"id": 2, "name": "gate (commit) / verdict", "conclusion": "failure"}]
+    url = "https://github.com/o/r/actions/runs/51/job/7"
+    ceiling = "2026-12-23T22:49:33.788Z   !! at 100x's cap: most_steps 70, the record's 17 and a 10% margin\n"
+    assert ceilings_hit(url, jobs, lambda j: {1: "x\n" + ceiling, 2: ""}[j]) is True
+    assert ceilings_hit(url, jobs, lambda j: "!! verify: alum: a reading moved\n") is False
+    assert ceilings_hit(url, [{**jobs[1], "id": 1}], lambda j: ceiling) is False  # (the verdict job's alone: not a shard)
+    def silent(j):
+        raise ci.Offline("no answer")
+    assert ceilings_hit(url, jobs, silent) is None
+    assert ceilings_hit("", jobs, lambda j: ceiling) is False
+
+
 def self_test_1092():
     """(Stage 1092) pace_points alone, or with golden records, boards on 'records' with the parted experiments marked;
     beside another entry, or with no parts to read, it does not."""
@@ -8634,8 +8683,12 @@ def self_test_447():
             got = own_gate("t2", api=lambda p: {}, failures=mine, known=known)
             assert got[0] == "failed" and got[3] == "lab_tests.k.1, lab_tests.y.2", got
             golden = lambda run: {"entries": {"shard": ["verify_golden.charles", "verify_golden.alum.2"]}, "only_tests": True}
-            got = own_gate("t4", api=lambda p: {}, failures=golden, known={})
+            got = own_gate("t4", api=lambda p: {}, failures=golden, known={}, ceilings=lambda u: False)
             assert got[0] == "records", ("(Stage 757) golden records alone board", got)
+            got = own_gate("t7", api=lambda p: {}, failures=golden, known={}, ceilings=lambda u: True)
+            assert got[0] == "failed" and "pace ceiling" in got[3], ("(Stage 1103) over a ceiling: out", got)
+            got = own_gate("t8", api=lambda p: {}, failures=golden, known={}, ceilings=lambda u: None)
+            assert got[0] == "records", ("(Stage 1103) logs unread: as before", got)
             mixed = lambda run: {"entries": {"shard": ["verify_golden.charles", "lab_tests.y.2"]}, "only_tests": True}
             assert own_gate("t5", api=lambda p: {}, failures=mixed, known={})[0] == "failed"
             built = lambda run: {"entries": {"shard": ["verify_golden.charles"]}, "only_tests": False}
