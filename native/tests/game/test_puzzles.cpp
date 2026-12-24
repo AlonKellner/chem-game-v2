@@ -289,11 +289,6 @@ TEST_CASE("puzzles: a beaker pressed, carried at a person's pace onto a cup and 
 	const bool poured = acid_ml - ml("acid") > 1.0 && ml("cup_a") - cup_ml > 1.0; // (a pour, not a liquid's evaporation)
 	const std::string said = ui->message();
 	INFO("poured: " << poured << "; said: \"" << said << "\"");
-	{ // PROBE1228b
-		float px = 0.0f, py = 0.0f;
-		const lab::ItemView *va = lab::item_of(ui->lab().view(), "acid");
-		MESSAGE("PROBE1228b chips: " << ui->locate("panel:pour", px, py) << " acid at " << va->col << "," << va->row << " " << va->place << " from " << ax << "," << ay << " to " << cx << "," << cy << " ended " << at.x << "," << at.y << " name there " << ui->name_at(at.x, at.y));
-	}
 	CHECK((poured || !said.empty()));
 	if (!poured) {
 		CHECK_MESSAGE(said.find("pour") != std::string::npos, said); // (how to pour, in a word)
