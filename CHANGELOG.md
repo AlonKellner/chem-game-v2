@@ -51,6 +51,12 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1148.0 (2026-12-24, Stage 1148; a remade train's hold over another lane's land judges reach, as its void does, not shared files alone)
+
+- `docs/TDD_1148_HOLD_BY_REACH.md`. Tooling only: no behaviour of the lab and no record moves.
+- Another lane's train no longer lands over a remade game train it would void by reach alone (six remakes from 07:05 to
+  08:30 on 12-24, none sharing a file).
+
 ## 0.1145.2 (2026-12-23, Stage 1033; the cards' verbs match the lab's gestures, and wording slips the playtests found)
 
 - `docs/TDD_1033_CARD_VERBS.md`. No behaviour of the kernel or the lab moves.

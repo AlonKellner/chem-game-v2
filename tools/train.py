@@ -3713,7 +3713,38 @@ def protect(lane_name, names, tip, main_tip, path=None, now=None):
         proven_write(path, got)
 
 
-def protected_against(which, own, queued, path=None, now=None, changed_of=None, carried=()):
+# (Stage 1148, docs/TDD_1148_HOLD_BY_REACH.md; Watch, 2026-12-24 08:35) a remade train's hold over another lane's land
+# judges as its void does: a game train is made again where main moves by game files whose reach on its entries is not
+# known (a header, CMake, data, a new test) or is reached (carried_over, game_reached), but the hold looked only for a
+# file both change. From 07:05 to 08:30 the game lane's train was made again six times, each within minutes, as single
+# branches landed beside it (1102, 1045, 1115, 1120, 1144), none sharing a file with it, each "what both reach not
+# known": 7 of the day's 11 remakes. The hold now asks `apart` (Stage 765: the second game lane's test). LAND_HOLD_REACH=0:
+# files alone, as before
+HOLD_REACH = os.environ.get("LAND_HOLD_REACH", "1")
+
+
+@beside
+def self_test_1148():
+    """(Stage 1148) A land over a remade train's reach is held though no file is shared; one apart is not; off: files."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "p.json")
+        protect("game", ["stage-1"], "T", "M", path, now=1000.0)
+        ch = lambda a, b: ["native/game/src/a.cpp"]
+        apart_of = lambda own, theirs: "native/core/x.hpp" not in own
+        q = {"stage-1"}
+        hit = protected_against("game-2", ["native/core/x.hpp"], q, path, 1010.0, ch, apart_of=apart_of)
+        assert hit and hit[0] == "game", hit
+        assert protected_against("game-2", ["native/game/src/b.cpp"], q, path, 1010.0, ch, apart_of=apart_of) is None
+        global HOLD_REACH
+        saved, HOLD_REACH = HOLD_REACH, "0"
+        try:
+            assert protected_against("game-2", ["native/core/x.hpp"], q, path, 1010.0, ch, apart_of=apart_of) is None
+        finally:
+            HOLD_REACH = saved
+
+
+def protected_against(which, own, queued, path=None, now=None, changed_of=None, carried=(), apart_of=None):
     """(Stage 892) The lane (not WHICH) whose remade train OWN (files) would land over: (lane, the files both change),
     or None. Its record holds while every branch of it is in QUEUED (names) and for PROTECT_MOST_S."""
     path = path or protected_path()
@@ -3736,6 +3767,14 @@ def protected_against(which, own, queued, path=None, now=None, changed_of=None, 
         both = sorted(f for f in set(own) & theirs if not merged_apart(f))  # (Stage 993)
         if both:
             return lane_name, both
+        if HOLD_REACH == "1":  # (Stage 1148) what would void it: an entry both reach, or a reach not known
+            try:
+                ok = (apart_of or apart)({f for f in own if not merged_apart(f)} - set(VERSION_FILES),
+                                         {f for f in theirs if not merged_apart(f)})  # (Stage 993's documents apart)
+            except Exception:
+                ok = False
+            if not ok:
+                return lane_name, ["what both reach (a header, CMake, data, a new test, or an entry both read)"]
     return None
 
 
