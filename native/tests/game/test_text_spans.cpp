@@ -66,9 +66,18 @@ TEST_CASE("a run's width is the sum of its advances, read from the bundled font 
 	CHECK(laid[1].x == doctest::Approx(100.0 + lab::typeset::width("chalk", 20.0f, Face::Bold) + 0.15 * 20.0));
 	CHECK(laid[2].x == doctest::Approx(laid[1].x + laid[1].w));
 	CHECK(lab::typeset::width_of(line, 20.0f) == doctest::Approx(laid[2].x + laid[2].w - 100.0f));
-	// TX1 fires on a corrupted width: a run drawn wider than its advances is not its width
-	CHECK(laid[1].w == doctest::Approx(lab::typeset::width("CaCO", 20.0f * lab::typeset::SUB_SCALE, Face::Regular)));
-	CHECK_FALSE(laid[1].w + 1.0f == doctest::Approx(lab::typeset::width("CaCO", 20.0f * lab::typeset::SUB_SCALE, Face::Regular)));
+	// TX1 holds of the line as laid, and fires on a run a 64th of a pixel wider, on one moved off the end of the one before,
+	// and on one not at its level's size
+	CHECK(lab::typeset::check_TX1(line, laid, 100.0f, 20.0f).empty());
+	auto wider = laid;
+	wider[1].w += 1.0f / 64.0f;
+	CHECK(lab::typeset::check_TX1(line, wider, 100.0f, 20.0f).rfind("TX1: run 1", 0) == 0);
+	auto moved = laid;
+	moved[2].x += 0.5f;
+	CHECK(lab::typeset::check_TX1(line, moved, 100.0f, 20.0f).find("not where the one before ends") != std::string::npos);
+	auto sized = laid;
+	sized[2].size = 20.0f * lab::typeset::SUB_SCALE;
+	CHECK(lab::typeset::check_TX1(line, sized, 100.0f, 20.0f).find("level's size") != std::string::npos);
 }
 
 TEST_CASE("a subscript run follows its word, smaller and lowered (Stage 1240)") {
@@ -130,6 +139,7 @@ TEST_CASE("wrapping by width never parts a name from its formula (Stage 1240)") 
 		for (const auto &line : lines) {
 			REQUIRE_FALSE(line.empty());
 			CHECK_FALSE(line.front().glued); // (a glued run is never a line's first)
+			CHECK(lab::typeset::check_TX1(line, lab::typeset::lay(line, 10.0f, 0.0f, size), 10.0f, size).empty());
 			const double w = lab::typeset::width_of(line, size);
 			if (w > width) {
 				// only a unit too wide alone: a name and its formula, with what is glued to it

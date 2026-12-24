@@ -46,6 +46,9 @@ struct Placed {
 };
 // a line of runs from (x, y), y its baseline: each run where it is drawn, one after another
 std::vector<Placed> lay(std::span<const Run> line, float x, float y, float size);
+// TX1 (§18): a line laid from x is its advances: each run's size its level's, its width its text's advances at that
+// size, its x where the one before ends and its gap; "" when it holds, else what fails (starting "TX1")
+std::string check_TX1(std::span<const Run> line, std::span<const Placed> laid, float x, float size);
 // the box a laid run covers on the screen: its face's ascender over its baseline to its descender under
 struct Box {
 	float x = 0.0f, y = 0.0f, w = 0.0f, h = 0.0f;

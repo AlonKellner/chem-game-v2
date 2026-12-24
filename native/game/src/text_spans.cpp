@@ -4,6 +4,7 @@
 #include "chem/species.hpp"
 
 #include <algorithm>
+#include <cmath>
 
 namespace lab::typeset {
 
@@ -104,6 +105,32 @@ std::vector<Placed> lay(std::span<const Run> line, float x, float y, float size)
 		at += w;
 	}
 	return out;
+}
+
+std::string check_TX1(std::span<const Run> line, std::span<const Placed> laid, float x, float size) {
+	if (laid.size() != line.size()) {
+		return "TX1: " + std::to_string(laid.size()) + " runs laid of " + std::to_string(line.size());
+	}
+	double at = x;
+	for (size_t k = 0; k < line.size(); ++k) {
+		const Run &r = line[k];
+		const Placed &p = laid[k];
+		at += static_cast<double>(r.gap_em) * size;
+		const double w = width(r.text, size_of(r, size), r.face);
+		// (a float's rounding of a place on the screen, well under the 64th of a pixel the advances are on)
+		const double within = 1e-6 * (1.0 + std::fabs(at) + w);
+		if (p.run != k || p.size != size_of(r, size)) {
+			return "TX1: run " + std::to_string(k) + " (\"" + r.text + "\") is not laid at its level's size";
+		}
+		if (std::fabs(static_cast<double>(p.w) - w) > within) {
+			return "TX1: run " + std::to_string(k) + " (\"" + r.text + "\") is " + std::to_string(p.w) + " px wide, its advances " + std::to_string(w);
+		}
+		if (std::fabs(static_cast<double>(p.x) - at) > within) {
+			return "TX1: run " + std::to_string(k) + " (\"" + r.text + "\") starts at " + std::to_string(p.x) + ", not where the one before ends (" + std::to_string(at) + ")";
+		}
+		at += w;
+	}
+	return {};
 }
 
 Box box_of(const Run &r, const Placed &p) {
