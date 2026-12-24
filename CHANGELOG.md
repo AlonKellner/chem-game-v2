@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1239; a branch queued again without WITH= is tied to nothing)
+
+- `docs/TDD_1239_TIED_NO_MORE.md`. Tooling only: no behaviour of the lab and no record moves. `make land` on a queued branch without
+  `WITH=` (or `CARRIES=`) takes away the one it was queued with.
+
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
