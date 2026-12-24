@@ -6,6 +6,8 @@
 #include "lab/optics_scene.hpp"
 #include "lab/ui.hpp"
 #include "lab/tables.hpp"
+#include "lab/glassware.hpp"
+#include "lab/walls.hpp"
 
 #include <doctest/doctest.h>
 
@@ -259,17 +261,25 @@ TEST_CASE("shock: cold water poured into a dry beaker at 250 C cracks it, warned
 	CHECK(l->view().conserved);
 }
 
-TEST_CASE("shock: cold water poured into a beaker at 100 C is warned of (80 % of DURAN's rated step) and does not crack; at 50 C nothing is said (Stage 714)") {
+// (Stage 1140, inbox question 1132: the user's A) the claim as Stage 714 made it, at the beaker's own rating: its floor's
+// quench by Manson's law at its thickness (1.1 mm, ISO 3819) takes some 286 K, not DURAN's 100 K at 3.2 mm. Was: into a
+// 100 C beaker warned of (80 % of DURAN's rated step), at 50 C nothing said
+TEST_CASE("shock: cold water poured into a beaker at 200 C is warned of (some 63 % of what cracks its floor) and does not crack; at 100 C nothing is said (Stage 714)") {
 	{
-		auto l = open(hot_beaker(100.0));
+		auto l = open(hot_beaker(200.0));
 		pour_and_wait(*l, 5.0);
 		const lab::ItemView v = item(*l, "hot");
 		MESSAGE("strain " << v.strain);
-		CHECK(said(*l, "hot", "can crack its glass (80 %", lab::Notice::Warning));
+		for (const lab::Notice &n : l->view().notices) {
+			if (n.item == "hot" && n.level >= lab::Notice::Warning) {
+				MESSAGE(n.says);
+			}
+		}
+		CHECK(said(*l, "hot", "can crack its glass (", lab::Notice::Warning));
 		CHECK(!v.cracked);
 		CHECK(v.strain < lab::shock::warn_share());
 	}
-	auto l = open(hot_beaker(50.0));
+	auto l = open(hot_beaker(100.0));
 	pour_and_wait(*l, 5.0);
 	CHECK(!item(*l, "hot").cracked);
 	CHECK(!said(*l, "hot", "can crack", lab::Notice::Warning));
@@ -325,7 +335,8 @@ TEST_CASE("shock: a dry borosilicate beaker heated on a full flame for three min
 
 // (Stage 946: known wrong from its flame on the walls, inbox request 620, until its flame's glow: its floor 173 C after
 // 30 s, and the water poured beside the lump cracks it again. The lump's heat still goes into the poured water's one
-// cell, T-MISHAP-5)
+// cell, T-MISHAP-5.) (Stage 1140, inbox question 1132: the user's A) its line the floor's own quench by Manson's law at
+// its thickness, worked out here, not Stage 714's 105 K; heated 90 s (written before its run, was 30 s) to pass it
 TEST_CASE("shock: a lump of copper heated on a full flame in a dry beaker: its glass warming under it cracks nothing, cold water poured on the hot floor beside it does (Stage 714)") {
 	auto l = open(R"({"format": "chem-bench/2", "room": {"celsius": 20, "air_mol": 1000}, "items": [
 		{"id": "hot", "at": [8, 7], "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80,
@@ -336,15 +347,21 @@ TEST_CASE("shock: a lump of copper heated on a full flame in a dry beaker: its g
 	ok(*l, R"({"do": "heat", "burner": "burner", "vessel": "hot"})");
 	ok(*l, R"({"do": "valve", "burner": "burner", "to": 0.3})");
 	std::string why;
-	REQUIRE(l->advance(60 * 30, why));
+	REQUIRE(l->advance(60 * 90, why));
 	const lab::ItemView heated = item(*l, "hot");
-	MESSAGE("after 30 s on the burner, its floor " << heated.wall_c[0] << " C; strain " << heated.strain << ", the most " << heated.cracked);
+	MESSAGE("after 90 s on the burner, its floor " << heated.wall_c[0] << " C; strain " << heated.strain << ", the most " << heated.cracked);
 	REQUIRE(!heated.cracked);
 	ok(*l, R"({"do": "unheat", "burner": "burner"})");
 	pour_and_wait(*l, 2.0);
 	const lab::ItemView v = item(*l, "hot");
 	MESSAGE("poured: strain " << v.strain << ", cracked " << v.cracked);
-	CHECK(v.cracked == (heated.wall_c[0] - 20.0 > 105.0));
+	// the line: what takes the floor's glass to its strength, quenched into water at the floor ring's thickness
+	const lab::glass::Vessel *g = lab::glass::find("beaker", 250.0);
+	REQUIRE(g != nullptr);
+	const double line = water_step(*lab::shock::material("glass"), lab::walls::rings_of(*g).front().thickness_cm * 1e-2);
+	MESSAGE("its floor " << heated.wall_c[0] - 20.0 << " K over the water; the line " << line << " K");
+	CHECK(heated.wall_c[0] - 20.0 > line);
+	CHECK(v.cracked == (heated.wall_c[0] - 20.0 > line));
 }
 
 TEST_CASE("shock: a crack is drawn growing over the screen's 0.3 s from when the screen first shows it, though the lab runs ahead (Stage 902)") {
