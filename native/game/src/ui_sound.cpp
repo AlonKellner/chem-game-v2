@@ -58,7 +58,7 @@ sound::Ears Ui::Impl::sound_ears() const {
 
 auto Ui::Impl::sound_scene() const -> sound::Scene {
 	sound::Scene out;
-	if (!lab || shown_scene || paused || view.cols <= 0) {
+	if (!lab || shown_scene || paused || sleep_state != Sleep::Awake || view.cols <= 0) { // (Stage 1079: dozing, it glides to silence)
 		return out;
 	}
 	constexpr double GRAVITY_CM_S2 = chem::STANDARD_GRAVITY * 100.0, PI = 3.14159265358979323846;
@@ -241,6 +241,9 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		k.id = v.id;
 		k.pa_s = pa_s;
 		k.contact_s = contact_s;
+		if (at < 0.0) { // (Stage 980) set down: the vessel's own stop, as a sphere of its size set down from set_down_cm
+			k.knock_pa = sound::knock_pa(v.nominal_ml * 1e-6, std::sqrt(2.0 * chem::STANDARD_GRAVITY * d.set_down_cm * 1e-2), contact_s, &k.knock_s);
+		}
 		// (Stage 832) each mode by its swing where it is struck over its modal mass (as the reference's); at its brim (a
 		// stopper, a burst) every mode; set down, its foot's whole ring its axisymmetric ones, leaning the rest
 		const double lean = chem::portable::sin(d.tilt_rad);
@@ -429,6 +432,42 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		}
 	}
 	sound_events = view.events.size();
+	// (Stage 1011) a stopper pulled out by hand: a vessel shut the frame before (not by a cap), open now, not popped: as
+	// the stopper slid out sealed, the gas under it grew by its neck's share (adiabatic: dP = gamma p dV / V); clearing
+	// its rim, the air rushes in through the gap the hand opens (and what was over the room's pressure goes out)
+	for (size_t k = 0; k < count; ++k) {
+		const ItemView &v = view.items[k];
+		const auto was = shut_before.find(v.id);
+		const auto gas = gas_before.find(v.id);
+		const auto capped = sound_screwed.find(v.id);
+		const glass::Vessel *g = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
+		const bool popped = std::any_of(out.releases.begin(), out.releases.end(), [&](const sound::Release &r) { return r.id == v.id; });
+		if (v.kind != "vessel" || v.shut || popped || was == shut_before.end() || !was->second || gas == gas_before.end() || g == nullptr ||
+				(capped != sound_screwed.end() && capped->second) || !(gas->second.second > 0.0)) {
+			continue;
+		}
+		const double r = 0.5 * g->mouth() * 1e-2, p = gas->second.first * 1e3, v_m3 = gas->second.second * 1e-6;
+		const double swept = PI * r * r * d.stopper_grip_m;
+		double room_pa = 101325.0;
+		for (const ItemView &o : view.items) {
+			if (o.kind == "vessel" && !o.sealed && o.id != v.id) {
+				room_pa = o.pressure_kpa * 1e3;
+				break;
+			}
+		}
+		// slid out sealed, its gas over v + swept at p (v / (v + swept))^gamma; cleared, back to the room's pressure: what
+		// passes its mouth the change in its gas's volume as it does (in, where it was under the room's)
+		const double after = v_m3 + swept, under = p * chem::portable::pow(v_m3 / after, d.gamma);
+		const double m3 = std::abs(after * (chem::portable::pow(under / room_pa, 1.0 / d.gamma) - 1.0)), dp = std::abs(room_pa - under);
+		const double seconds = sound::pulled_s(m3, dp, r);
+		if (m3 > 0.0 && seconds > 0.0) {
+			out.releases.push_back(sound::Release{ v.id, sound::release_pa(m3, seconds), seconds });
+			sounds[k] = 1;
+		}
+	}
+	for (size_t i = 0; i < count; ++i) {
+		sound_screwed[view.items[i].id] = view.items[i].screwed;
+	}
 	// (Stage 894) glass cracking: as it cracks, a click and its wall's modes struck where it cracked, by a burst's blow as
 	// the root of its crack's share of its wall's round there (a crack's energy as its length); as its crack grows, its
 	// ticks
