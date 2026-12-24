@@ -274,7 +274,7 @@ std::string TextPlayer::changed() {
 		// (a refusal in the words of the last one is drawn as it was: the player sees it still)
 		// (Stage 1104) what is only drawn (a meter's lead) is not told, so this says no more than it knows
 		const std::string nothing = "Nothing that can be told changed (what is only drawn is not told).";
-		return message_.empty() ? nothing + "\n" : nothing + " It still says, from before: " + message_ + "\n";
+		return message_.empty() ? nothing + "\n" : nothing + " It still says: " + message_ + "\n";
 	}
 	return out;
 }
