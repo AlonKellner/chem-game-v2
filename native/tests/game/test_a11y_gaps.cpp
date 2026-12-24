@@ -57,6 +57,7 @@ std::map<std::string, int> found_in(const std::string &id) {
 		const int step = p.ui->tutorial()->view().step;
 		for (const lab::TutorialGesture &g : std::vector<lab::TutorialGesture>(p.ui->tutorial()->gestures())) {
 			p.play(g);
+			p.frames(10); // (Stage 1183) what a gesture opened, come in (a panel fades in over 0.15 s): looked at as a person sees it
 			look();
 			if (p.ui->tutorial()->view().step != step) {
 				break;
