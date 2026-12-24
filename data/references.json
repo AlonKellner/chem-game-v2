@@ -2079,7 +2079,7 @@
 			"page": "18-27"
 		},
 		{
-			"id": "gala_filtration_review",
+			"id": "gala1980filtration",
 			"type": "report",
 			"title": "Filtration and Dewatering: Review of Literature",
 			"author": [
@@ -2091,7 +2091,11 @@
 				}
 			],
 			"issued": {
-				"literal": "n.d."
+				"date-parts": [
+					[
+						1980
+					]
+				]
 			},
 			"publisher": "University of Pittsburgh for the U.S. Department of Energy, DOE/ET/14291-1",
 			"custom": {
