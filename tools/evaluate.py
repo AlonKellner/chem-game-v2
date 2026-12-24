@@ -9,6 +9,7 @@ case is first run. Or, in place of the session, the gap that stops it (§5).
   evaluate.py freeze CASE... [--runs DIR] [--again WHY]   each run's files hashed into DIR's frozen.json, before its first run
   evaluate.py freeze CASE --harness WHY --e-before E      a read validation case's workings mended (Stage 831), both scores logged
   evaluate.py freeze CASE --setup WHY --e-before E        a read validation case's setup mended to the paper's (Stage 844), both logged
+                                                          (a gap closed since has no score: no --e-before, Stage 1112)
   evaluate.py check [--runs DIR]                         every run's file well formed, and frozen as it is
   evaluate.py score [CASE...] [--runs DIR] [--cases FILE] [--tool CHEM_TOOL] [--set development|validation|test] [--json]
 
@@ -369,7 +370,9 @@ def cmd_freeze(a, cases):
             # experiment's own number. Its session, bench and workings may change; both setups' hashes and scores kept.
             if cases[name] != "validation":
                 raise Refused("%s: --setup is for a validation case alone (a %s case is frozen once, §4)" % (name, cases[name]))
-            if a.e_before is None:
+            # (Stage 1112) a gap the engine has since closed: its run was the gap alone, never played, so it has no score
+            opened = not was.get("values") and len(was.get("files") or []) == 1
+            if a.e_before is None and not opened:
                 raise Refused("%s: --setup WHY needs --e-before E, the case's score before the mend" % name)
             if a.harness:
                 raise Refused("%s: --setup or --harness, not both" % name)

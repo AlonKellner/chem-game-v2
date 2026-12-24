@@ -1110,6 +1110,9 @@ if(CHEM_BUILD_TESTS)
     # (Stage 272) each pass's milliseconds by a play's mark (make pass-times, on a GPU): the reading of the host's lines,
     # and those lines as the host and the play's script print them
     add_test(NAME pass_times_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/pass_times.py --self-test)
+    # (Stage 1079) asleep against awake: the probe's lines and ps's CPU times read
+    add_test(NAME sleep_cost_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/sleep_cost.py --self-test)
+    set_property(TEST sleep_cost_self_test APPEND PROPERTY LABELS "reads:tools/sleep_cost.py")
     # (Stage 465) the ray limits' page: two pictures' pixels apart, a table's gain, the pairs written
     add_test(NAME limits_page_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/limits_page.py --self-test)
     set_property(TEST limits_page_self_test APPEND PROPERTY LABELS "reads:tools/limits_page.py")
@@ -1347,6 +1350,8 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME usage_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/usage.py --self-test)
     # (Stage 849) tools/errors.py: the ledger of what is red, stuck or wasting: every kind fires on its signal alone
     add_test(NAME errors_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/errors.py --self-test)
+    # (Stage 1125) one maintenance of the shared repository at a time
+    add_test(NAME git_upkeep_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/git_upkeep.py --self-test)
     # (Stage 686) the game kept open between a session's shell calls, played by text
     add_test(NAME play_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/play.py --self-test)
     # (Stage 688) a model plays as a beginner (by hand only): its tool, its limits and what it may know, with no model
@@ -1392,6 +1397,8 @@ if(CHEM_BUILD_TESTS)
     # (Stage 239) tools/package.py: every res:// file the host reads in each export preset, the tests out; the MSI's version
     add_test(NAME package_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/package.py --self-test)
     # (Stage 364) tools/commit_gate.py: a push's commit gate run, skipped, or on fewer shards while a train runs
+    # (Stage 1118) tools/pace_arm.py: a branch's pace held in its gate, main's own counted beside it
+    add_test(NAME pace_arm_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/pace_arm.py --self-test)
     add_test(NAME commit_gate_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/commit_gate.py --self-test)
     # (Stage 210) tools/slots.py: the machine's slots taken and freed, a build's and a run's estimates, the report
     add_test(NAME slots_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/slots.py --self-test)

@@ -1,0 +1,124 @@
+{
+	"format": "chem-session/1",
+	"note": "silver-iodate-both-sides-25c: stoppered, then stirred for 24 hours (the paper's one or two days), read at the end",
+	"bench": "silver-iodate-both-sides-25c.bench.json",
+	"script": [
+		{
+			"do": "attach",
+			"item": "stopper_water_below",
+			"to": "water_below"
+		},
+		{
+			"do": "attach",
+			"item": "stopper_water_above",
+			"to": "water_above"
+		},
+		{
+			"do": "attach",
+			"item": "stopper_n0125_below",
+			"to": "n0125_below"
+		},
+		{
+			"do": "attach",
+			"item": "stopper_n0125_above",
+			"to": "n0125_above"
+		},
+		{
+			"do": "attach",
+			"item": "stopper_n025_below",
+			"to": "n025_below"
+		},
+		{
+			"do": "attach",
+			"item": "stopper_n025_above",
+			"to": "n025_above"
+		},
+		{
+			"do": "attach",
+			"item": "stopper_n05_below",
+			"to": "n05_below"
+		},
+		{
+			"do": "attach",
+			"item": "stopper_n05_above",
+			"to": "n05_above"
+		},
+		{
+			"do": "attach",
+			"item": "stopper_n1_below",
+			"to": "n1_below"
+		},
+		{
+			"do": "attach",
+			"item": "stopper_n1_above",
+			"to": "n1_above"
+		},
+		{
+			"do": "stir",
+			"vessel": "water_below",
+			"on": true
+		},
+		{
+			"do": "stir",
+			"vessel": "water_above",
+			"on": true
+		},
+		{
+			"do": "stir",
+			"vessel": "n0125_below",
+			"on": true
+		},
+		{
+			"do": "stir",
+			"vessel": "n0125_above",
+			"on": true
+		},
+		{
+			"do": "stir",
+			"vessel": "n025_below",
+			"on": true
+		},
+		{
+			"do": "stir",
+			"vessel": "n025_above",
+			"on": true
+		},
+		{
+			"do": "stir",
+			"vessel": "n05_below",
+			"on": true
+		},
+		{
+			"do": "stir",
+			"vessel": "n05_above",
+			"on": true
+		},
+		{
+			"do": "stir",
+			"vessel": "n1_below",
+			"on": true
+		},
+		{
+			"do": "stir",
+			"vessel": "n1_above",
+			"on": true
+		},
+		{
+			"do": "wait",
+			"seconds": 21600
+		},
+		{
+			"do": "wait",
+			"seconds": 21600
+		},
+		{
+			"do": "wait",
+			"seconds": 21600
+		},
+		{
+			"do": "wait",
+			"seconds": 21600,
+			"note": "saturated"
+		}
+	]
+}

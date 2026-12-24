@@ -1,0 +1,388 @@
+{
+	"format": "chem-bench/2",
+	"note": "The evaluation's validation case silver-iodate-both-sides-25c (docs/evaluation/cases.json): excess silver iodate in water and in nitric acid of 0.125 to 1.00 mol/L at 25 C, each approached from both sides (Hill and Simmons 1909). About 100 mL of each with 1 g of AgIO3 (volumes and mass not given), stoppered. 'below': the solid into the liquid at 25 C. 'above': the supersaturated liquid made by warming (the paper does not say how): the same, starting at 45 C, cooling to the room as it is stirred. The acid's water and HNO3 are 100 mL at handbook densities.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 25.0,
+		"air_mol": 1000
+	},
+	"items": [
+		{
+			"id": "water_below",
+			"kind": "vessel",
+			"volume_ml": 250,
+			"wall": "glass",
+			"glassware": "conical_flask",
+			"wall_g": 100,
+			"celsius": 25.0,
+			"at": [
+				4,
+				21
+			],
+			"contents": {
+				"water": {
+					"g": 99.705
+				},
+				"silver_iodate": {
+					"g": 1.0,
+					"particles": 20000
+				}
+			}
+		},
+		{
+			"id": "water_above",
+			"kind": "vessel",
+			"volume_ml": 250,
+			"wall": "glass",
+			"glassware": "conical_flask",
+			"wall_g": 100,
+			"celsius": 45.0,
+			"at": [
+				9,
+				21
+			],
+			"contents": {
+				"water": {
+					"g": 99.705
+				},
+				"silver_iodate": {
+					"g": 1.0,
+					"particles": 20000
+				}
+			}
+		},
+		{
+			"id": "n0125_below",
+			"kind": "vessel",
+			"volume_ml": 250,
+			"wall": "glass",
+			"glassware": "conical_flask",
+			"wall_g": 100,
+			"celsius": 25.0,
+			"at": [
+				14,
+				21
+			],
+			"contents": {
+				"water": {
+					"g": 99.472
+				},
+				"nitric_acid_aq": {
+					"mol": 0.0125
+				},
+				"silver_iodate": {
+					"g": 1.0,
+					"particles": 20000
+				}
+			}
+		},
+		{
+			"id": "n0125_above",
+			"kind": "vessel",
+			"volume_ml": 250,
+			"wall": "glass",
+			"glassware": "conical_flask",
+			"wall_g": 100,
+			"celsius": 45.0,
+			"at": [
+				19,
+				21
+			],
+			"contents": {
+				"water": {
+					"g": 99.472
+				},
+				"nitric_acid_aq": {
+					"mol": 0.0125
+				},
+				"silver_iodate": {
+					"g": 1.0,
+					"particles": 20000
+				}
+			}
+		},
+		{
+			"id": "n025_below",
+			"kind": "vessel",
+			"volume_ml": 250,
+			"wall": "glass",
+			"glassware": "conical_flask",
+			"wall_g": 100,
+			"celsius": 25.0,
+			"at": [
+				24,
+				21
+			],
+			"contents": {
+				"water": {
+					"g": 99.095
+				},
+				"nitric_acid_aq": {
+					"mol": 0.025
+				},
+				"silver_iodate": {
+					"g": 1.0,
+					"particles": 20000
+				}
+			}
+		},
+		{
+			"id": "n025_above",
+			"kind": "vessel",
+			"volume_ml": 250,
+			"wall": "glass",
+			"glassware": "conical_flask",
+			"wall_g": 100,
+			"celsius": 45.0,
+			"at": [
+				29,
+				21
+			],
+			"contents": {
+				"water": {
+					"g": 99.095
+				},
+				"nitric_acid_aq": {
+					"mol": 0.025
+				},
+				"silver_iodate": {
+					"g": 1.0,
+					"particles": 20000
+				}
+			}
+		},
+		{
+			"id": "n05_below",
+			"kind": "vessel",
+			"volume_ml": 250,
+			"wall": "glass",
+			"glassware": "conical_flask",
+			"wall_g": 100,
+			"celsius": 25.0,
+			"at": [
+				34,
+				21
+			],
+			"contents": {
+				"water": {
+					"g": 98.359
+				},
+				"nitric_acid_aq": {
+					"mol": 0.05
+				},
+				"silver_iodate": {
+					"g": 1.0,
+					"particles": 20000
+				}
+			}
+		},
+		{
+			"id": "n05_above",
+			"kind": "vessel",
+			"volume_ml": 250,
+			"wall": "glass",
+			"glassware": "conical_flask",
+			"wall_g": 100,
+			"celsius": 45.0,
+			"at": [
+				39,
+				21
+			],
+			"contents": {
+				"water": {
+					"g": 98.359
+				},
+				"nitric_acid_aq": {
+					"mol": 0.05
+				},
+				"silver_iodate": {
+					"g": 1.0,
+					"particles": 20000
+				}
+			}
+		},
+		{
+			"id": "n1_below",
+			"kind": "vessel",
+			"volume_ml": 250,
+			"wall": "glass",
+			"glassware": "conical_flask",
+			"wall_g": 100,
+			"celsius": 25.0,
+			"at": [
+				44,
+				21
+			],
+			"contents": {
+				"water": {
+					"g": 96.829
+				},
+				"nitric_acid_aq": {
+					"mol": 0.1
+				},
+				"silver_iodate": {
+					"g": 1.0,
+					"particles": 20000
+				}
+			}
+		},
+		{
+			"id": "n1_above",
+			"kind": "vessel",
+			"volume_ml": 250,
+			"wall": "glass",
+			"glassware": "conical_flask",
+			"wall_g": 100,
+			"celsius": 45.0,
+			"at": [
+				49,
+				21
+			],
+			"contents": {
+				"water": {
+					"g": 96.829
+				},
+				"nitric_acid_aq": {
+					"mol": 0.1
+				},
+				"silver_iodate": {
+					"g": 1.0,
+					"particles": 20000
+				}
+			}
+		},
+		{
+			"id": "stopper_water_below",
+			"kind": "stopper",
+			"wall": "latex",
+			"wall_g": 8,
+			"hold_n": 30,
+			"loss": 0.1,
+			"at": [
+				4,
+				15
+			],
+			"label": "a flask's stopper"
+		},
+		{
+			"id": "stopper_water_above",
+			"kind": "stopper",
+			"wall": "latex",
+			"wall_g": 8,
+			"hold_n": 30,
+			"loss": 0.1,
+			"at": [
+				9,
+				15
+			],
+			"label": "a flask's stopper"
+		},
+		{
+			"id": "stopper_n0125_below",
+			"kind": "stopper",
+			"wall": "latex",
+			"wall_g": 8,
+			"hold_n": 30,
+			"loss": 0.1,
+			"at": [
+				14,
+				15
+			],
+			"label": "a flask's stopper"
+		},
+		{
+			"id": "stopper_n0125_above",
+			"kind": "stopper",
+			"wall": "latex",
+			"wall_g": 8,
+			"hold_n": 30,
+			"loss": 0.1,
+			"at": [
+				19,
+				15
+			],
+			"label": "a flask's stopper"
+		},
+		{
+			"id": "stopper_n025_below",
+			"kind": "stopper",
+			"wall": "latex",
+			"wall_g": 8,
+			"hold_n": 30,
+			"loss": 0.1,
+			"at": [
+				24,
+				15
+			],
+			"label": "a flask's stopper"
+		},
+		{
+			"id": "stopper_n025_above",
+			"kind": "stopper",
+			"wall": "latex",
+			"wall_g": 8,
+			"hold_n": 30,
+			"loss": 0.1,
+			"at": [
+				29,
+				15
+			],
+			"label": "a flask's stopper"
+		},
+		{
+			"id": "stopper_n05_below",
+			"kind": "stopper",
+			"wall": "latex",
+			"wall_g": 8,
+			"hold_n": 30,
+			"loss": 0.1,
+			"at": [
+				34,
+				15
+			],
+			"label": "a flask's stopper"
+		},
+		{
+			"id": "stopper_n05_above",
+			"kind": "stopper",
+			"wall": "latex",
+			"wall_g": 8,
+			"hold_n": 30,
+			"loss": 0.1,
+			"at": [
+				39,
+				15
+			],
+			"label": "a flask's stopper"
+		},
+		{
+			"id": "stopper_n1_below",
+			"kind": "stopper",
+			"wall": "latex",
+			"wall_g": 8,
+			"hold_n": 30,
+			"loss": 0.1,
+			"at": [
+				44,
+				15
+			],
+			"label": "a flask's stopper"
+		},
+		{
+			"id": "stopper_n1_above",
+			"kind": "stopper",
+			"wall": "latex",
+			"wall_g": 8,
+			"hold_n": 30,
+			"loss": 0.1,
+			"at": [
+				49,
+				15
+			],
+			"label": "a flask's stopper"
+		}
+	]
+}
