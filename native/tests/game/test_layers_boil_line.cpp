@@ -71,6 +71,15 @@ TEST_CASE("layers boil line: the user's two-layer beaker boiling on, each layer 
 			for (const lab::LayerView &l : b->layers) {
 				layers << " [" << l.solution_ml() << " mL " << l.celsius << " C]";
 			}
+			std::ostringstream held; // PROBE1192 (to be removed): what it holds where its floor runs hot
+			if (b->floor_c > 130.0) {
+				for (const lab::SubstanceView &x : b->contents) {
+					if (x.g > 1e-3) {
+						held << " " << x.species << "(" << x.phase << ") " << x.g << " g";
+					}
+				}
+			}
+			MESSAGE("held:" << held.str() << " condensed " << b->condensed_ml << " mL");
 			MESSAGE("frame " << f << ": boiling " << b->boiling << " floor " << b->floor_c << " C boils at " << b->floor_boils_c << " bubbles end " << b->bubbles_end_cm << " cm (surface "
 							 << b->bubbles_surface << ") boundary " << boundary << " cm depth " << b->depth_cm << " cm subcooled " << b->subcooled_k << " K steam " << b->steam_per_s
 							 << "/s; layers (top first)" << layers.str());
