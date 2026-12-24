@@ -40,7 +40,6 @@ TEST_CASE("layers boil line: the user's two-layer beaker boiling on, each layer 
 	// upper at 100.4 C, its bubbles ending 1 to 1.5 cm under the surface for 45 s, at the boundary never)
 	const double LINE_CM = 0.05; // bubbles that end within half a millimetre of the boundary end at it
 	const double LINE_S = 30.0; // and do so for no more than half a minute of boiling
-	const double UNDER_CM = 0.1; // bubbles ending a millimetre or more under the surface stop short of it: the user's line
 	const double SURFACE_S = 5.0; // the save is in a full boil: within seconds they reach it
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read_save("native/tests/data/two_layers_boil_hard_line.json"), why);
@@ -62,7 +61,7 @@ TEST_CASE("layers boil line: the user's two-layer beaker boiling on, each layer 
 			++boiling;
 			const bool line = boundary > 0.0 && !b->bubbles_surface && std::abs(b->bubbles_end_cm - boundary) < LINE_CM;
 			at_line += line ? 1 : 0;
-			short_of += b->bubbles_end_cm < b->depth_cm - UNDER_CM ? 1 : 0;
+			short_of += b->bubbles_surface ? 0 : 1; // (its depth_cm is the column swollen by its vapour, Stage 768: not where they end)
 			if (b->bubbles_surface && first_surface < 0) {
 				first_surface = boiling;
 			}
