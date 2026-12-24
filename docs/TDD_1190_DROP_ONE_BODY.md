@@ -96,7 +96,6 @@ through, its width across its middle row.
 |---|---|---|
 | 1 | `drop as one body, person-paced: a copper sulfate drop into still water keeps its colour, size and place from the tip through the air into its plume (Stage 1190)` | built |
 | 2 | `drop as one body, person-paced: over stirred water the drop meets the stir's cone where it is, and its plume begins there and fades by the stir's blend time (Stage 1190)` | built |
-
 | 3 | `drop as one body, person-paced: one copper sulfate drop, its tap shut as it lets go, lands as a drop and its plume is drawn (Stage 1190)` | built |
 
 Expectations the behaviour changed:
