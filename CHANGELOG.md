@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1278; the 120 Hz census's next three and the screen pass, open)
+
+- `docs/TDD_1278_SCREEN_PASS_OPEN.md`. Docs only: no behaviour of the lab and no record moves. hydrogen_volume, dumas
+  and molar_volume measured pass by pass: dumas's heated bath keeps a quarter of the screen's tiles from rest by the
+  air's shimmer (11.5 ms of 31.6); the screen pass costs 2 to 3.5 ms while a person acts; open, with the next looks.
+
 ## Unreleased (2026-12-24, Stage 1242; puzzle 22, one burner and a little water)
 
 - `docs/TDD_1242_ONE_BURNER.md`. Puzzle 22 in the game's catalogue, in a new section "Heat makes room": two cups clamped
