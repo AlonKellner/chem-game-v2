@@ -145,3 +145,18 @@ magnesium needs its own row.
 | Speed of sound | **not found** | McAlister, Crozier, Cochran, Can. J. Phys. 52, 1847 (1974) | not read | the compressibility waits on it |
 | Vapour in argon | P D = 15.7 ± 1.7 N/s at 1030 K, as T^1.73 (the exponent theirs from other vapours): 1.55e-4 m²/s at 1 atm | Aref'ev, Guseva, Khomchenkov, High Temp. 25, 250 (1987) | the primary | nothing |
 | Vapour in nitrogen or air | **not found** | | | an estimate, said to be one |
+
+## The gaps, sought again (2026-12-24)
+
+| Property | Value | Source | Read |
+|---|---|---|---|
+| Speed of sound | 4070 m/s at 923 K, 4038 at 973 K | Iida and Guthrie 1993 and Kawakita and others 2003, through Scopigno, Ruocco and Sette, Rev. Mod. Phys. 77, 881 (2005; arXiv cond-mat/0503677, p. 52) | second-hand |
+| Compressibility | isothermal 4.9e-11 /Pa (adiabatic 3.8e-11), by that speed, 1.590 g/cm³ and the same table's heat ratio 1.29 | derived | |
+| Viscosity | the fit above is in mPa s, 1.29 at 923 K; from Zhang and others, CALPHAD 49, 79 (2015) | Turchi, LLNL-TR-750486 | second-hand; its "experiment" is 1.25 |
+| Surface tension | 577 - 0.26 (T - 923) mN/m | Keene, Int. Mater. Rev. 38, 157 (1993), in the same report, p. 69 | second-hand; it takes the place of the 0.58 above |
+| Vapour in nitrogen or air | not measured in what could be read; Lennard-Jones for Mg 2.926 A, 1614 K, themselves estimates | Svehla, NASA TR R-132 (1962), p. 23 | an estimate |
+
+**Ignition, seen before any engine run** (so not blind): pure magnesium, 2 x 2 x 1 mm at 590 C and 2 x 2 x 2 mm at 609 C, heated at 10 C a minute; the furnace and the gas
+are not stated where it was read (Han and others 2020, citing Tekumalla and others 2018). It is no check to 40 K until the primary says the gas.
+
+Every row the melt needs now has a source. McGonigal's density is still a snippet's.
