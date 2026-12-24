@@ -1780,6 +1780,13 @@
 			"error": "Real quartz dissolves a little in water (some 6 mg/kg as silicic acid at 25 C, more hot) and slowly in hot strong bases; real sand often carries an iron oxide coat (its yellow) and other minerals"
 		},
 		{
+			"id": "pink_salt_one_make",
+			"about": "model",
+			"touches": ["reaction:pink_rock_salt_dissolution"],
+			"text": "(Stage 1177) Pink rock salt is one substance of a set make, 12,000 of table salt to one of iron oxide spread evenly; it gives its oxide up as it dissolves, as specks of one size, and grows again only where such specks and more salt than the water holds are together",
+			"error": "Real pieces run from white to blood red, in bands, with other minerals in them; salt grown from a solution with specks in it takes few of them in"
+		},
+		{
 			"id": "copper_scale_black",
 			"about": "model",
 			"touches": ["reaction:copper_oxidation"],
