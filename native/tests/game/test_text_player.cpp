@@ -467,7 +467,9 @@ TEST_CASE("text player: a cup behind the storage panel, pinned open, is said to 
 	took(t, "click booknote:storage"); // (let go; the pointer still on it, so it stays open until the pointer leaves)
 	CHECK(has(took(t, "hover item:cup_b"), "B: holds oil, wants the water"));
 	took(t, "hover booknote:storage"); // (looked at alone, never pinned)
-	CHECK(has(took(t, "hover item:cup_a"), "A: holds water, wants the acid"));
+	took(t, "hover item:cup_a");
+	CHECK(has(t.look(), "A: holds water, wants the acid")); // (its reading told already, the pointer over it on its way to the booknote)
+	CHECK(!has(t.look(), "slot:1")); // (off the panel, which shut)
 	took(t, "hover booknote:storage");
 	took(t, "wheel item:cup_b up 1");
 }
