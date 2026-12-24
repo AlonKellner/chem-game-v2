@@ -1,0 +1,15 @@
+{
+ "branch": "stage-1190",
+ "build": [
+  "lab_tests"
+ ],
+ "command": "mkdir -p \"$OUT\" && DROP_SHOTS=\"$OUT\" native/build-core/lab_tests -tc=\"drop as one body*,falling drop*\" 2>&1 | tee \"$OUT/after.txt\"",
+ "kind": "cmd",
+ "made": 1798117283,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "mkdir -p \"$OUT\" && DROP_SHOTS=\"$OUT\" native/build-core/lab_tests -tc=\"drop as one body*,falling drop*\" 2>&1 | tee \"$OUT/",
+ "worktree": "drop-body"
+}
