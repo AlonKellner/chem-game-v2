@@ -514,6 +514,7 @@ auto Ui::Impl::paint_pour_bar() -> void {
 	const uint32_t mark = held_back ? GOOD : BAR_WRITING;
 	const double held = view.items[static_cast<size_t>(drag)].held_ml(); // (Stage 475: its bed as it stands too)
 	paint_bar(*pour, std::min(bar_ml, held), bar_ml <= 0.0 ? std::string("all") : text_of("%.0f mL left", bar_ml * pour->scale), mark, GUIDE, bar_colours, bar_bed);
+	pour_said.target = bar_ml <= 0.0 ? std::string("to be left: none") : text_of("to be left: %.0f mL", bar_ml * pour->scale);
 	const std::optional<Bar> into = into_bar();
 	if (!into) {
 		return;
@@ -527,6 +528,7 @@ auto Ui::Impl::paint_pour_bar() -> void {
 	const bool unmarked = !spills && into->g->nominal_ml > 0.0 && expected > into->g->nominal_ml / into->scale + 1e-9;
 	const uint32_t line = spills ? BAD : unmarked ? WARN : mark;
 	paint_bar(*into, std::min(expected, into->capacity), spills ? text_of("spills %.0f mL", over) : text_of("%.0f mL after", expected * into->scale), line, spills ? BAD : GUIDE, into_colours, into_bed);
+	into_said.target = spills ? text_of("the pour would spill %.0f mL", over) : text_of("after the pour: %.0f mL", expected * into->scale);
 	if (spills) {
 		const float cx = into->left + 0.5f * BAR_W, top = into->top();
 		polygon({ cx, top - 26, cx - 12, top - 5, cx + 12, top - 5 }, BAR_EDGE);
@@ -638,6 +640,13 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	}
 	for (auto it = bounds.rbegin(); it != bounds.rend(); ++it) {
 		note(bar.y_of(*it), text_of("%.0f mL", *it * bar.scale), BAR_WRITING);
+	}
+	BarSaid &told = bar.item == drag ? pour_said : into_said; // (Stage 1231) as painted, for who reads the screen
+	told.held = v.held_ml() * bar.scale;
+	told.brim = capacity * bar.scale;
+	told.bounds.clear();
+	for (size_t k = 0; k + 1 < bounds.size(); ++k) {
+		told.bounds.push_back(bounds[k] * bar.scale);
 	}
 	for (const Note &n : notes) {
 		if (n.y != ty) {

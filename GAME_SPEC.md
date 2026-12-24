@@ -10039,6 +10039,10 @@ a new gap fails, and a mended one is taken out.
 script, a session trying its own feature, or a model playing as a beginner. `lab::TextPlayer` (`chem_tool play EXPERIMENT`)
 takes one line for what a hand does and answers with what the screen then shows.
 
+- **A pour by hand is told** (Stage 1231, `docs/TDD_1231_POUR_TOLD.md`; D28): while its bars are painted (§13, To a mark) the tree has
+  `bar:pour` and `bar:into`, each a region where its bar stands: the mL in it, its liquids' boundaries, the target ("to be left: 51 mL", "after
+  the pour: 28 mL", "the pour would spill 4 mL"), and its scale, its foot 0 and its top the brim. Once a pour stops (at its target, emptied, or let
+  go), it is said once: "The pour has stopped: 28 mL poured into cup c, 51 mL left in layers".
 - **A button is held as it is clicked** (Stage 1201, `docs/TDD_1201_HELD_BY_NAME.md`): `hold NAME SECONDS` presses and keeps the button down so long,
   as a pour by hand asks (§13.2); a click lets go at once.
 - **The names are the element tree's** (§13.18): `look` lists every element now on the screen by region, a line each: its
