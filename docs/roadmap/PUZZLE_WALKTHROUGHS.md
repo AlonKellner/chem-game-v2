@@ -204,8 +204,9 @@ leave it behind. Something has to catch it on the way.
 **Solved:** paper in the funnel, the cloudy water through it. The clay stays on the paper, and the water runs through clear.
 *Grains too fine to sink can still be caught. Paper stops a solid, wherever it hangs.*
 
-**Run:** the clay is Chem's `kaolinite` (Stage 1166, a branch): it stays up in clean water, and clumps in salt water, so this cup holds clean
-water. Only written: the filtering.
+**Run:** the clay is Chem's `kaolinite` (Stage 1166, on main): stirred into clean water, 96 % is still up after ten minutes and 77 % after an
+hour. A little salt clumps it (1.2 mM of table salt: none left up in ten to twenty minutes), so this cup holds clean water. Only written: the
+filtering.
 
 ### 8. The swap (T) (the user's)
 **Asked:** dissolve both. *Bench: table salt lying in acid, chalk lying in water; two funnels with paper, two flasks.*
@@ -651,7 +652,8 @@ chalk, a water tap, a funnel, a flask, a burner.*
 spare chalk. Boil dry (26): white calcium chloride, the acid's salt.
 *Uses 9, 26 and 33. A spill used to be a disaster; now it is a salt.*
 
-**Run:** only written.
+**Run:** only written. Calcium chloride boiled down does not yet dry to a true white salt on the engine (Chem's Stage 1200 waits for a
+source); until then this show-off ends at a dry, not a white, salt.
 
 **Section summary:** a little of a cup tells about all of it. Chalk finds acid; acid and chalk together find base. Acid and base make a salt
 and water. Their heat can be used.
