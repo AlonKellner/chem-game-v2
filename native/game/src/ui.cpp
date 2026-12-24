@@ -1333,8 +1333,26 @@ void Ui::Impl::draw_lab() {
 	} else if (m.rays_unready()) { // (Stage 349) the pass leaves its rectangles plain: their bodies flat over it
 		m.paint_flat(true);
 	}
+	if (m.flat || m.rays_unready()) { // (Stage 1087: the drops over what was painted flat)
+		m.room_paint = 2;
+		m.paint_falls();
+		m.room_paint = 0;
+	}
 	m.paint_preparing(); // (Stage 197)
 	m.paint_focus(); // (Stage 262: over everything)
+}
+
+std::vector<FallingDrop> Ui::falling_drops() const {
+	const Impl &m = *impl_;
+	std::vector<FallingDrop> out = m.falls;
+	for (FallingDrop &d : out) {
+		if (m.in_view(d.x, d.y)) {
+			const float k = m.sx(d.x + 1.0f) - m.sx(d.x);
+			d.x = m.sx(d.x), d.y = m.sy(d.y), d.tail_x = m.sx(d.tail_x), d.tail_y = m.sy(d.tail_y);
+			d.r *= k;
+		}
+	}
+	return out;
 }
 
 const OpticsScene &Ui::optics() {
