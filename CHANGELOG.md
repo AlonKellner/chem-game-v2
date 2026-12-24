@@ -14,6 +14,10 @@
   crucible over a full Bunsen, its lid on, comes to red heat, its floor 719 °C in four minutes (a limit written first:
   650 to 935 °C). Its magnesium's flare held known wrong, owed to Chem's metal ignition (the user, inbox question 898).
   Records moved: listed in the TDD.
+- The flame's shares of a vessel are taken at its wall's temperature halfway through the step, foretold from the step's
+  own start (its net heat over its capacity): an empty flask a minute over the burner reads 0.077 K from its run at
+  1/120 s in guided steps, not 0.124 (converge.4, 1.24 resolutions on its train); Stage 497's crucible nearer too. What
+  is left, 0.071 K of it main's own, is Stage 1178's.
 
 ## Unreleased (2026-12-23, Stage 924; a round bottom's floor over its boiling water)
 

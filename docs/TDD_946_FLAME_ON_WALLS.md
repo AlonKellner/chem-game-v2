@@ -56,6 +56,27 @@ whole of its flame's heat went into its floor ring (`heats`, the burner to `ring
   0.9 W of the crucible's 131 W (its 2.5 cm² beyond the base disc, its rings at 885 and 831 K against the floor's 890);
   its profile from the disc's edge (591's fin) is owed to its own stage after 924 and 946.
 
+- **The flame's shares at the step's middle** (`Lab::Impl::set_burner`, Watch and Chem): what of the flame the vessel
+  takes (`taken_share`, `taken_by`, a barrel's mouth) falls as its wall warms, and was taken at the wall's temperature as
+  the step began, so a long step gave a warming wall too much: 946 made converge.4 (an empty flask a minute over the
+  burner, guided against 1/120 s) fail on its train at 1.24 resolutions, 0.124 K. The error went with the step's length,
+  not the steps' count (the last step's lag was ruled out: two seconds of 1/120 s steps before the reading left it), and
+  not with a rate (the flask is empty; rate constants at the step's middle moved nothing). Now the shares are taken
+  at the wall's temperature halfway through the step, foretold from the step's own start: its net heat over every link
+  as it stands (the flame's at its start's shares) over its capacity, for half the step, between the lower of its start
+  and the air and the flame's. Nothing is kept between steps (a saved lab goes on alike); a steady wall is taken as it
+  stands (new test: ten minutes over the flame, 407.26 °C, then half a minute guided 407.270 °C, at 1/120 s 407.305).
+
+  | demo's flask a minute over the burner, against 1/120 s | 0.1 s | 0.25 s | guided |
+  |---|---|---|---|
+  | 924 (main's) | | | 0.71 resolutions |
+  | 946 before | 0.37 (0.037 K) | 0.86 | 1.24 (0.124 K, 503 steps) |
+  | 946 after | 0.23 (0.023 K) | 0.45 | 0.77 (0.077 K) |
+
+  Stage 497's crucible (its limits 8 and 15 resolutions): heated 2.85 → 2.33, flared 7.84 → 7.75; crucible_lab's two
+  0.96 → 0.85 and 1.90 → 1.75. What is left of the guided run's 0.077 K, 0.071 of it 924's and main's own, is Stage
+  1178's (claimed).
+
 ## What it does now
 
 Water boiled a minute on each valve, then its flame off ten seconds (`test_round_floors.cpp`): the floor's glass at most,
