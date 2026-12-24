@@ -113,6 +113,14 @@ drawn bright and flat (not mended, above).
 Changed: `test_flame.cpp` (strontium's bands 0.99 of its light; the glow's unit a drop; the doublets 2 : 1 thin; copper
 chloride's quarter as peaks; the two-metal flame load holds the chlorine too). `test_flame_names.cpp` unchanged.
 
+Expectations changed by the behaviour (a chloride's drop now carries its chlorine into the flame wherever the metal's
+chloride's bands show): `test_experiments_e.cpp`, qualitative (Stage 85): the flame's load is still compared whole and
+exactly, now the salt's own metal and chlorine only where the salt is a chloride of a metal whose chloride shows
+(`flame::chloride_shows`; barium chloride `BaCl`, a sulfate or nitrate its metal alone, sodium chloride `Na`).
+`test_flame.cpp`: the strontium-chloride-and-sodium flame holds three elements. What reads the load as its metals is
+unchanged: `flame_umol` (the cards' and tutorials' reading) counts the metals alone (`flame::binds`, Stage 498), the
+flame is named by its light's colour (Stage 1152), not by its load.
+
 ## Known wrong
 
 - **Calcium** 0.023 from its segment (its CaOH's bands as read, 0.022 off Table 3's).
