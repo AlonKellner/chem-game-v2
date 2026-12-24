@@ -59,6 +59,166 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1211.0 (2026-12-24, Stage 1211; a shown window opens behind and out of focus)
+
+- `docs/TDD_1211_SHOWN_BEHIND.md`. Tooling only: no behaviour of the lab and no record moves. The user: "I don't want
+  routine tests which pop up windows into focus." `GPU_WINDOW=1` now shows a GPU run's window behind every other one,
+  never in focus; `GPU_WINDOW=front` is the old window in front, for a person watching.
+
+## 0.1204.1 (2026-12-22, Stage 780; each gas flows at its own viscosity, effusion through a pinhole)
+
+- `docs/TDD_780_EFFUSION.md`. A gas crossing a conduit flows at its own viscosity (the NIST WebBook's for 13 gases,
+  helium new; a mixture's by Wilke's rule), where every gas took air's.
+- Effusion held to Buckingham and Edwards (NBS Sci. Paper 359, 1920): through their orifice No. 28, hydrogen's (their
+  commercial gas, 1.6 % oxygen) and carbon dioxide's times over air's within 3 % at four heads.
+- A gas syringe's pinhole plate (`pinhole`: `pinhole_28`, `pinhole_31`) and a weight on its plunger (`weight_g`); a
+  vessel filled with a gas of its own (`fill`); the palette's `gas_syringe_pinhole`.
+- An edge with a conduit is made with it (`World::connect` with a conduit): a syringe's pinhole uncapped, a syringe taken
+  from the supplies, a nozzle in a liquid or a neck, a bell jar's stopcock opened. A pumped-down bell jar's air now
+  comes back through its stopcock, not a plain hole: `torricelli`'s record moves (step 3, the jar 61.5 C where it was 56.4).
+
+## 0.1204.0 (2026-12-24, Stage 1204; engines and models apart, designed)
+
+- `docs/TDD_1204_MODEL_VERSIONS.md`. Docs only: no behaviour of the lab and no record moves.
+- `docs/roadmap/MODELS.md`, track T-MODEL (the user's of 2026-12-24): the engine the chemical laws and their
+  assumptions, `MAJOR.MINOR`; a model the data and code that reproduce experiments within them, a date and a counter
+  and a hash of its files; three version lines (the build, the engine, the model). An official model and a dev model
+  (aluminium's heat capacity +20 %, by the specific heat experiment's highest temperature, some 0.75 K higher),
+  switched on the screen by a fresh open of the bench. R-MODEL-1 to 5; T-MODEL-0 to 5 in the roadmap.
+
+## 0.1203.0 (2026-12-24, Stage 1203; a land writes the files made from data where a merge left them behind)
+
+- `docs/TDD_1203_LAND_WRITES_THEM.md`. Tooling only: no behaviour of the lab and no record moves. `make land` writes and commits
+  `data/CREDITS.md` and GAME_SPEC §20 where they are not what the data writes.
+
+## 0.1198.5 (2026-12-24, Stage 1172; the hour-long two-layer test runs in the ordinary build alone)
+
+- `docs/TDD_1172_THE_HOUR_UNSANITIZED.md`. Tests only: no behaviour of the lab and no record moves.
+- `test_column_lab.cpp`: under the sanitizers the case of an hour plays nothing; the ten-minute case of the same code runs there as before.
+
+## 0.1198.4 (2026-12-24, Stage 1146; a light drop's plume)
+
+- `docs/TDD_1146_LIGHT_DROP_PLUME.md`. The screen alone: no record moves.
+- A drop lighter than the liquid it lands in now draws its plume: in by its momentum, then up to lie under the surface.
+  18 more runs solved (g' under nought). A drop of a liquid that does not mix draws none until the bead's stage.
+
+## 0.1198.3 (2026-12-24, Stage 1166; clay stays up in clean water)
+
+- `docs/TDD_1166_CLAY_STAYS_UP.md`. A new substance, kaolinite (white clay), inert, in the cabinet as its own fine grains.
+- Its grains stay up in clean water, falling a few millimetres an hour; a pinch of salt clumps them and they settle in
+  minutes: from 0.6 mM of sodium chloride or some 0.04 mM of calcium chloride, as measured for a kaolin. Every other
+  solid clumps as it did.
+
+## 0.1198.2 (2026-12-24, Stage 1188; the longest experiments' two plays are held side by side)
+
+- `docs/TDD_1188_PERSON_BESIDE.md`. Tests' registration only: no behaviour of the lab, no limit and no record moves.
+- `native/CMakeLists.txt`: an experiment of 5,000 steps or more by its pace record has `verify_golden.ID.person` apart from `verify_golden.ID`.
+
+## 0.1198.1 (2026-12-24, Stage 1151; what lies under an open panel is not told as there to press)
+
+- `docs/TDD_1151_WHAT_LIES_OVER_IT.md`. No behaviour of the lab and no record moves; nothing drawn changes.
+- The element tree leaves out what stands on the bench under the open notices, notebook, debug view, scan or editor. It was told as
+  if it could be pressed, and a player by text clicked a stopper under the notices and was told nothing.
+- The text player says what lies over a thing it is asked to press.
+
+## 0.1198.0 (2026-12-24, Stage 1198; the queue follows its owner past the signed commit)
+
+- `docs/TDD_1198_FOLLOWED.md`. Tooling only: no behaviour of the lab and no record moves. A queued branch moves to its owner's
+  newer commit where all that came after the signed one is main merged or generated files made again, judged by the files.
+
+## 0.1197.0 (2026-12-24, Stage 1197; a branch queued behind its own newer commits is told)
+
+- `docs/TDD_1197_QUEUED_BEHIND.md`. Tooling only: no behaviour of the lab and no record moves. The error ledger names a queued
+  branch whose owner has pushed past the commit it was queued at.
+
+## 0.1194.0 (2026-12-24, Stage 1194; a remade set guards only while it lives)
+
+- `docs/TDD_1194_A_LIVE_RECORD.md`. Tooling only: no behaviour of the lab and no record moves. The land train's record of a set
+  made again goes when a branch of it leaves the queue or is queued anew, and goes along to the lane that boards the set. A
+  records' making stopped before it began ends without an error.
+
+## 0.1184.6 (2026-12-24, Stage 1169; a goal on a bench vessel, held for a time: puzzles' jugs and held-for goals)
+
+- `docs/TDD_1169_GOALS_HELD.md`. A game goal may judge a vessel of the bench where it stands (`"item"`), and be met only
+  once its terms have held for `"for_s"` seconds of the lab's clock; no record moves (goals are history).
+
+## 0.1184.5 (2026-12-24, Stage 1155; a walk's replays unchecked)
+
+- `docs/TDD_1155_REPLAYS_UNCHECKED.md`. The SM1 walk (`chem_tool smooth`) plays its frames again to follow a change
+  down; the screen it plays again now has its lab unchecked (`Lab::set_unchecked`): each of those steps was checked as
+  the playing screen first played it, and a lab's state is the same checked or not (D1). Extraction's walk 2,179 s ->
+  1,906 s on this Mac (-12.5 %), its result the same but its seconds. No behaviour of the lab changes; no record moves.
+
+## 0.1184.4 (2026-12-24, Stage 1181; the four longest waits held daily)
+
+- `docs/TDD_1181_LONGEST_WAITS_DAILY.md`. ethanol_rises, isopycnic, sedimentation_equilibrium and spin_a_solution, whose
+  pace records Stage 923 took from `chem_tool verify --pace-out` (`pace` ends a wait at 20,000 s), are held with the long
+  experiments once a day on main (`tools/pace_daily.py`), played as their records were made (`verify --modes strict
+  --pace-out`), and no longer by a land's hold, where they never completed. `tools/check_pace.py` imports `time`, which
+  Stage 1159's `played` asked of it. No behaviour of the lab changes; no record moves.
+
+## 0.1184.3 (2026-12-24, Stage 1162; two bugs on the plume bench)
+
+- `docs/TDD_1162_PLUME_BENCH_BUGS.md`. The screen alone changed: no behaviour of the lab and no record moves.
+- A reset leaves no vessel drawn with the last run's colour (the permanganate and the indicator stayed pink).
+- What a drop precipitates (iron(III) chloride's hydroxide in water) comes in as the drop is blended, so its plume is
+  seen, and grains that grow no longer brighten the cloud for a moment.
+
+## 0.1184.2 (2026-12-24, Stage 1135; a trace of a third liquid moves nothing by more than a trace)
+
+- `docs/TDD_1135_THIRD_LIQUID.md`; GAME_SPEC §10 "Salts in mixed solvents". Found by Pack.
+- The dielectric constant of any number of liquids is one formula: their mean, and each measured pair's deviation from it
+  by the square of the pair's share (Kohler's rule). Ethanol and water's measured curve was dropped wherever any acetone
+  was, and 0.09 ug of its vapour was enough in `ammine`.
+- `ammine`'s yield 75.6 to 96.2 %, its salt 1.860 to 2.366 g (540 readings beyond their resolution). No other
+  experiment's reading moves beyond its own.
+
+## 0.1184.1 (2026-12-24, Stage 1176; check_pace imports time: main's pace hold played again)
+
+- `docs/TDD_1176_PACE_HOLD_TIME.md`. Stage 1159's timing of each experiment a hold plays raised NameError (no `import
+  time`); its self-test now calls `played` on a stand-in tool. Tooling only: no behaviour of the lab and no record moves.
+
+## 0.1184.0 (2026-12-24, Stage 1184; a branch behind main is not failed for what main cited since)
+
+- `docs/TDD_1184_BEHIND_MAIN.md`. Tooling only: no behaviour of the lab and no record moves. `tools/references.py` warns a
+  branch behind main of an entry main has cited since; a train and main itself are held in full, as before.
+
+## 0.1161.10 (2026-12-24, Stage 1137; triiodide's liquids flash for less)
+
+- `docs/TDD_1137_FLASH_ONCE_A_ROUND.md`. The flash of liquids that will not mix (GAME_SPEC §10, Stage 99), 61 % of
+  triiodide's run, makes each round's exponentials once (its Newton steps and their halvings asked the same ones again
+  and again) and keeps the last 32 mixtures asked (was 8). Its results are bit for bit: no digest moves. Triiodide's
+  work, most in a frame 267.6 -> 188.6 G instructions, all 515.8 -> 377.4 G; its pace record made again.
+
+## 0.1161.9 (2026-12-23, Stage 1028; the right button brings up the chosen item's controls)
+
+- `docs/TDD_1028_RIGHT_CLICK_CONTROLS.md`. The right button on an item on the bench pins the details open on its
+  controls (Playtest: standard_addition 2, job 2, henry 3, where every player stopped); a chosen report answer is painted
+  and read as a toggle on; a burner's refusals say how a vessel is heated (the burner clicked onto it). The element tree tells every row the details read
+  (`readout:rows`), so who reads the screen hears what the right button opened. No record moves.
+
+## 0.1161.8 (2026-12-23, Stage 1026; the black card at the alkaline earths' hydroxide step and in the free lab; metal_unknown's stir)
+
+- `docs/TDD_1026_PLAYTEST_CARD_STIR.md`. Three playtest faults.
+- The alkaline earths' hydroxide step refused the black card its text asks for, and passed before a look: after the four
+  pours the Ca2+ tube is now stood on the card, and the step checks it (a new condition key, `held_by`).
+- The free lab's supplies hold the black card.
+- metal_unknown's last step takes its stir, and checks it.
+
+## 0.1161.7 (2026-12-24, Stage 1124; asked whether it should pause when minimised)
+
+- `docs/TDD_1124_ASKED_WHEN_MINIMISED.md`, GAME_SPEC §13.23. The window minimised, the game sleeps or runs on as the
+  new setting `minimised` says (chem-settings/1: "ask", the default; "pause"; "run"). Asked: it sleeps, and once shown
+  again a card asks "Should the game pause when minimised? Yes / No" with a "Don't ask again" box; ticked, the answer is
+  kept as the setting, shown and stepped in the settings beside "sleep now". C API: `cg_ui_minimised`,
+  `cg_ui_asking_minimised`. No behaviour of the lab changes and no digest moves.
+
+## 0.1161.6 (2026-12-23, Stage 1037; potassium chlorate comes apart without a catalyst too, far hotter)
+
+- `docs/TDD_1037_POTASSIUM_CHLORATE_ALONE.md`. Past some 480 °C the chlorate alone gives a third of its oxygen, and potassium perchlorate (new)
+  forms beside the chloride, at the rate of two reports of 1967 and 1968. The perchlorate itself does not come apart yet.
+- A first-order law may go with its own solid's share too (`share_order`).
+
 ## 0.1161.5 (2026-12-24, Stage 1130; what covers the bench hides all of it alike)
 
 - `docs/TDD_1130_TOP_BAR_ALIKE.md` (GAME_SPEC §13 the screen, §18 SM1). While the view is closer, what is in hand is
