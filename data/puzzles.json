@@ -37,6 +37,12 @@
 			"title": "Heat makes room",
 			"summary": "Warm water has more room for saltpetre, hardly any more for salt. What heat dissolved stays only while it is hot.",
 			"explain": ""
+		},
+		{
+			"id": "cold",
+			"title": "Cold from salt",
+			"summary": "Salt water freezes colder than water, and salt melts ice, taking heat from everything round it. Some solids take heat from the water as they dissolve.",
+			"explain": ""
 		}
 	],
 	"experiments": [
@@ -184,12 +190,45 @@
 			"explain": ""
 		},
 		{
+			"id": "too_little_water",
+			"title": "Too little water",
+			"summary": "Dissolve all of the saltpetre.",
+			"kind": "R",
+			"section": "heat",
+			"bench": "puzzles/too_little_water.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
 			"id": "one_burner",
 			"title": "One burner, a little water",
 			"summary": "Dissolve each solid in its own cup.",
 			"kind": "R",
 			"section": "heat",
 			"bench": "puzzles/one_burner.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "no_cold_bath",
+			"title": "Freeze it without the cold bath",
+			"summary": "Freeze the water in the tube.",
+			"kind": "R",
+			"section": "cold",
+			"bench": "puzzles/no_cold_bath.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "cold_without_ice",
+			"title": "Cold without ice",
+			"summary": "Cool this water below 12 °C.",
+			"kind": "R",
+			"section": "cold",
+			"bench": "puzzles/cold_without_ice.json",
 			"tutorial": null,
 			"hints": [],
 			"explain": ""
