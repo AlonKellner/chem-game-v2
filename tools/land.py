@@ -1924,9 +1924,12 @@ def land(args):
         pr = os.environ.get("LAND_PRIORITY", "").strip()  # (Stage 371) make land PRIORITY=n: the user's say
         lane = os.environ.get("LAND_LANE_OF", "").strip()  # (Stage 375) make land LANE=game: kept off the tooling lane
         top = os.environ.get("LAND_WITH", "").strip()  # (Stage 1038) make land WITH=stage-M: boards only beside it
+        # (Stage 1142) make land CARRIES=stage-N[,stage-M]: signed stages below, carried by name whatever they left by
+        carries = sorted({m.group(1) for m in re.finditer(r"stage-(\d+)", os.environ.get("LAND_CARRIES", ""))} - {str(stage_of(b))})
         place = train.enqueue(b, tip, trees.get(b, ROOT), int(pr) if re.fullmatch(r"-?\d+", pr) else None,
                               lane if lane in train.LANES else None, red=red, behind=behind,
-                              **({"with_top": top} if re.fullmatch(r"stage-\d+", top) and top != b else {}))
+                              **({"with_top": top} if re.fullmatch(r"stage-\d+", top) and top != b else {}),
+                              **({"carries": carries} if carries else {}))
         print(f"land: {b} at {tip[:9]} queued, {place} in the queue (tools/train.py queue); the conductor "
               + ("starts" if train.start_conductor() else "runs already") + f" (its log: {cache_dir()}/train.log)")
         if os.environ.get("LAND_WAIT", "1") == "0":
