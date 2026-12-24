@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1088.13 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1129.6 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1262,7 +1262,8 @@ expected")*. Rigid tubing, in the core: its picture is Stage 96's, its place on 
   a step: a guided step of seconds whose spans closed at no length was halved everywhere to 1/480 s (2,047 halvings,
   two minutes for one step of a thermometer's mercury); a step whose closure missed has the guide take the next an
   eighth as long. Before that, where Newton's slope says nothing, each
-  node's own solve in turn (the worst first) and Newton again from there; and where a hand has jerked, the
+  node's own solve in turn (the worst first) and Newton again from there (Stage 1071: those with no slope of
+  their own first and alone, the others left where they stood); and where a hand has jerked, the
   plungers' moves taken on by degrees, each stage from the one before (with none of the move the old pressures all
   but close it). Newton's steps are judged by the length of all the residuals, not the largest. In a span that is
   not halved again, the share of the plungers' moves that closes is what they move in it (a hand held up there
@@ -2753,6 +2754,10 @@ at PHREEQC's measured constant: 0.1 mol/kg of the acid holds 0.073 mol/kg of bis
   ionisation then has its measured −223.8, and each acid's constant moves with temperature by its own.
 - **A bench opens at its fast equilibria** at the temperatures it states (a bench's acid formerly cooled 2.6 K on its
   first step, as its bisulfate formed).
+- **Sulfur and sulfur dioxide** (Stage 800; `docs/TDD_800_SULFUR_FAMILY.md`): rhombic sulfur, SO₂ gas, and in
+  solution SO₂(aq), HSO₃⁻ and SO₃²⁻ (SO₃²⁻ their master), on Goldberg and Parker 1985's one consistent set. SO₂
+  dissolves by Henry's law (1.23 mol/kg/bar) and is a weak acid, pKa 1.86 and 7.17, each a fast equilibrium at the
+  constant its rows give; sulfur is a pale yellow powder, inert (§20 `sulfur_dioxide_species`, `sulfur_unchanged`).
 
 
 **Metals, their salts and precipitates** (Stage 76; `docs/TDD_76_METALS.md`; `docs/CURRICULUM.md`, step E's first part).
@@ -7996,6 +8001,14 @@ gestures, and a run with a tutorial is the same lab as one without.
   - The notebook (Stage 54): a quantity of an item being logged (`logging`), or recorded at least
     once (`recorded`; Stage 55: at least `recorded_count` times); a number written under a label
     (`noted`, and `noted_value`: that number; Stage 55; `noted_count`: at least so many, Stage 56).
+    (Stage 1027) A check whose card asks for a reading of a sample names it (`recorded_of`, an item): of
+    `recorded`'s entries, and of `recorded_count`, only those read of its sample count: the vessel on the balance's pan
+    or in the spectrophotometer's well, or the one a refractometer's or a density meter's sample was drawn from, as the
+    entry was made. An entry holds it (`of`, saved, not digested; empty: nothing in the instrument). An entry that says
+    none (a save before Stage 1027) counts for any sample. With no `recorded_of`, every entry counts, as before.
+  - The spectral viewer's probe: on an item (`probe_on`; Stage 85); (Stage 1027) in a burner's flame (`probe_in_flame`:
+    the probe on that burner within its flame's box, over its mouth, the flame showing; a probe on the burner's body is
+    not in the flame).
   - The planner (Stage 60): `calculated` "plan", while it shows a route worked out.
   - Predictions (Stage 55): at least so many of the report's predictions made (`predicted`).
   - The calculator (Stage 58): it shows a result of that kind (`calculated`: mass, moles, solution, dilution,
@@ -8352,6 +8365,11 @@ says. The player may silence any level.
   - **A balloon 80 % full or more:** a warning, once until it is below 70 % again.
   - **A sealed vessel at 80 % of what gives way** (Stage 28), over the room's pressure: a warning,
     once until it is below 70 % again: "flask is at 132 kPa: its stopper pops past 138 kPa".
+  - **A salt past where its dissolving was tested** (Stage 880): a warning, once until it is back within (by two degrees,
+    by a tenth of the acid), and nothing is refused: "tube: how lead(II) chloride dissolves was tested only up to
+    0.5 mol/kg of acid; here it may be wrong". It is a vessel with water that holds the salt, or all of its ions; the range
+    is the salt's own row's (`data/species.json`, `tested`: celsius from and to, an ion and the most molality of it), and a
+    salt with none says nothing. The kernel does not read it.
   - **A pour** (Stage 28): its running, a detail ("acid pours into flask"); its stopping, a detail;
     its vessel run dry while it pours, an event ("acid is empty: nothing more pours into flask").
   - **A spill into the tray:** a warning; what condenses or boils in the tray is no spill (its gas
@@ -9886,6 +9904,14 @@ assumes and what happens are seen apart on one experiment, gesture for gesture.
 - **Each reason's share** (Stage 332): how much of the gap between the real lab and the ideal one each knob makes,
   measured ahead for every experiment (§13.7 Each reason's share; D34).
 
+#### What the tree does not tell
+
+(Stage 1054, `docs/TDD_1054_WHAT_THE_TREE_DOES_NOT_TELL.md`; the user, 2026-12-23) Whoever sees the screen should have
+nothing that whoever hears it has not. `lab::a11y::gaps` compares the screen as painted with its tree: an element with no
+label but its internal name's parts, a slider with no value, and painted words that no element tells (a painted number is
+told by a finer one that rounds to it). What it finds in four tutorials played to their ends is held as a list by name:
+a new gap fails, and a mended one is taken out.
+
 ### 13.21 Played by text
 
 (Stage 686, `docs/TDD_686_PLAYED_BY_TEXT.md`; D35) The game can be played by lines of text: by a person at a terminal, a
@@ -9967,6 +9993,11 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
 - **A set-down drums the floor** (Stage 832, `docs/TDD_832_FLOOR_DRUMS.md`): a blow rings each mode by its swing where
   it lands over its modal mass; set down level, a vessel's foot rings its axisymmetric modes (a beaker's floor drums, a
   burette rings along its length), leaning a little the rest. Six modes a vessel.
+- **A set-down knocks, on the physical scale** (Stage 980, `docs/TDD_980_STRIKES_PHYSICAL.md`): a vessel set down is
+  heard by its own stop, its acceleration noise (a rigid sphere of its size, Koss and Alfredson's dipole, its stop a
+  half sine of force over its contact, no shorter than the sphere's 2a/c), straight to the ears, and its glass's ring
+  after it, driven so its first swing is the knock's peak (as recordings of glass set down hear the ring beside the
+  knock). Every blow on glass (set-downs, bursts, grains' rings) on that one scale: the by-ear tune of Stage 745 gone.
 - **Glass that cracks** (Stage 894, `docs/TDD_894_GLASS_CRACKING_HEARD.md`): as a vessel cracks, a click and its wall
   struck where it cracked, by a burst's blow as the root of its crack's share of its wall; its crack's ticks over the
   screen's 0.3 s as it grows.
@@ -9977,7 +10008,18 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
   poured lands in a vessel over its fall's time: into its liquid, its grains' splash as a stream's of their volume; onto
   its glass, each grain a blow on its floor as its momentum over a set-down's (Stage 745's, from 1 cm), their count a
   sample a Poisson draw. A fine powder is all but silent on glass; the same mass in coarser grains louder as each
-  grain's mass.
+  grain's mass. (Stage 965, `docs/TDD_965_GRAIN_TICKS.md`) Each grain ticks too: the glass's near field, a point force
+  on a thin plate under its coincidence radiating as the force (Heckl), the impulse rho0 J / (2 pi r m'') straight to
+  the ears: a salt's grains plainly heard on a dry beaker, a fine powder some 22 dB under them.
+- **A stopper pops** (Stage 959, `docs/TDD_959_STOPPER_POPS.md`): as a pressurised vessel's stopper gives way (the lab's
+  own event), the gas past the room's pressure leaves adiabatically, V ((p/p0)^(1/gamma) - 1), over the time the
+  stopper takes to clear its grip (1.5 cm) under its excess, sqrt(2 grip m / (dP A)); heard as a monopole, the volume's
+  second derivative over 4 pi r, one sine cycle of it over tau (its peak rho0 m3 / (2 r tau^2) at the listener), into
+  the vessel's column (which rings after).
+  Every sound is physical; a peak limiter at -1 dBFS (release 80 ms) keeps one past full scale under the soft clip.
+  (Stage 1011, `docs/TDD_1011_STOPPER_PULLED.md`) Pulled out by hand, a stopper slides its grip out sealed (the gas
+  under it grown by its neck's share, adiabatic), then clears: the air rushes in through the gap the hand opens at
+  0.2 m/s round its rim (dV = pi r v sqrt(2 dP / rho0) t^2), heard as the pop's monopole into its column.
 - **Pouring** (Stage 725, `docs/TDD_725_POURING_HEARD.md`): a stream landing in a vessel's liquid takes air down by
   a plunging jet's law (its flow, its speed at the surface: the speed it left at and its fall from 1 cm over the
   receiver's brim down to its liquid, and that fall over the stream's width), none under a poured stream's inception
@@ -9998,7 +10040,10 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
   0.15 m apart. Each source (a vessel by its footprint's middle; a burner under a vessel by that vessel's) is heard by
   each ear at its own distance (pressure as 0.5 m over it), late by its distance over the speed of sound, the far ear
   shadowed by a sphere's head (Brown and Duda); the room's reverberation 0.6 s behind it all. Moving the cursor moves
-  the ears, gliding, never a step; nothing sounding, the room dies to exact silence (AU1).
+  the ears, gliding, never a step; nothing sounding, the room dies to exact silence (AU1). (Stage 978,
+  `docs/TDD_978_EARS_FOLLOW_THE_ZOOM.md`) The 2 m is at the experiment's opening view; zoomed from it, the listener
+  stands as a camera of a fixed angle stands to show what is shown, 2 m times the opening zoom over the zoom, between
+  0.5 m and 4 m (6 dB louder a doubling of the zoom in, softer zoomed out).
 - **The player's volume and mute**: one volume (chem-settings/1 `volume`, 0 to 1, default 0.5; its gain the square)
   stepped a tenth by the settings' − and +, and mute (`mute`; the settings' button, or **M** on the keyboard), both
   kept between runs; the gain moves to them over 0.03 s.
@@ -10262,7 +10307,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D24 | (Stage 245) A pack is its levels (§13.15): a pack made of levels reads back as those levels, each with the identity it was made from (its bench and tutorial the same files) and its `from`; made twice from the same files, the same bytes; every level a pack lists opens; a pack with a path outside it, an entry it lacks, a compressed entry or a level that does not open is refused whole, saying why; a pack's ids, named by it, meet none of the game's or another pack's (`lab_tests.packs`: every level of the game made into one pack and read back; `data/plays/packs.json`). Its self-test: a pack whose bench is changed after it was made reads back with another identity, and one missing a tutorial is refused | exact | 245 |
 | D25 | (Stage 249) A run read for a comparison is its journal's (§13.16): each moment it kept is the lab a replay played straight from the journal's start to that moment's frame holds (its digest and its clock), the moments are in the order played, and each step's moment is at the frame its chapter begins (`lab_tests.compare`: the dilution played twice, one with a step of its own, each read from the checkpoint before its level and its copies thinned). Its self-test: a moment given another's lab, its clock moved by a tick, a step's moment a frame late, two moments out of order: each found | exact | 249 |
 | D26 | (Stage 250) Two runs side by side are where their transport says (§13.17): in step by their steps, each at the frame its stretch maps the transport's time to (where they begin a step together, each at that step's frame); by their labs' clocks, each at the first frame from its level's start where its clock reaches the transport's, or where its level was left; and each screen's lab is the one a replay of its journal sought there holds (their digests), however it got there: sought ahead or back, played a frame at a time, the other way of keeping in step taken (`lab_tests.side_by_side`: the comparison's two runs of the dilution, one with a step of its own). Its self-test: a run a frame off where the transport says, in step and by clock, each found | exact | 250 |
-| D28 | (Stage 262) The element tree is the screen's (§13.18): every element it lists is found by `Ui::locate` under its name at its rectangle, with a label; every name the screen shows is in it; Tab and the arrows reach every element; an element pressed by the keyboard does what a click at its centre does, digest for digest and to the screen's next state (`lab_tests.a11y`: on the free lab, a bench of every kind, the list, its panels and the library; a tutorial played to its end by keys alone, `data/plays/keyboard.json`; (Stage 685) at every step of two tutorials the tree holds the step's text and each check, and the step is said once). Its self-test: a tree with an element's rectangle moved, a name left out, or a press sent elsewhere, each found | exact | 262 |
+| D28 | (Stage 262) The element tree is the screen's (§13.18): every element it lists is found by `Ui::locate` under its name at its rectangle, with a label; every name the screen shows is in it; Tab and the arrows reach every element; an element pressed by the keyboard does what a click at its centre does, digest for digest and to the screen's next state (`lab_tests.a11y`: on the free lab, a bench of every kind, the list, its panels and the library; a tutorial played to its end by keys alone, `data/plays/keyboard.json`; (Stage 685) at every step of two tutorials the tree holds the step's text and each check, and the step is said once). Its self-test: a tree with an element's rectangle moved, a name left out, or a press sent elsewhere, each found; (Stage 1054) what it does not tell of the painted screen is a list that only falls (`lab_tests.a11y_gaps`), with its own self-test | exact | 262 |
 | D29 | (Stage 273) A colour named is the colour drawn (§13.18): once the reader has settled on a thing, its L*a*b* is within the eye metric's visible difference (§12.2, `EYE_VISIBLE`) of the disc's truth (the probe's truth, O19, through the observer under the room's light), and its name is the truth's, or where the truth lies nearer than that difference to another name's border, that name; every centroid of the list is named by its own name (the source's own conditions); a slider stepped by the arrows comes to the value one stop on, as a click there does (`lab_tests.a11y_colour`). Its self-test: a reader aimed beside the thing, a list with two names swapped, a step sent to the wrong value, each found | eye metric | 273 |
 | D30 | (Stage 278) Every drag has a twin and every control a key (§13.18): on every bench, every item's and handle's press area holds a 24-pixel square about its centre where no nearer centre takes the press; Tab from each square reaches every control of its item; a line drawn by two clicks, and a plunger moved by the arrows, leave the lab as the drag that does the same does, digest for digest (`lab_tests.a11y_twins`). Its self-test: a press area left at 12 pixels, a control left out of a square's Tab, a click's line ended a square off, each found | exact | 278 |
 | D31 | (Stage 288) A colour beyond its name is the liquid's (§13.18): on every bench, a vessel's absorbance curve in the readout, its peak's words, its lightness and its absorbance at a wavelength (as a monitor senses them) are Beer and Lambert's for what its liquid holds across its path at the middle of what it holds, and the lightness the L* of daylight through it; every experiment's tutorial played by keys alone reaches its end (`lab_tests.a11y_spectra`, `verify_keys.*`). Its self-test: a curve read across a path a centimetre off, a peak a nanometre off, a twin that presses a pointer, each found | exact | 288 |
@@ -10673,3 +10718,5 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 827) Lead(II) in water is Pb2+, its four chloro complexes and PbOH+; lead's other salts and hydroxides, the complexes tartrate makes with metals and iodic acid's undissociated form are left out; hydrogen's pairs with PbCl3- and PbCl4 2- are sodium's, a stand-in; the other new ions have no interaction parameters (Debye and Hückel's law alone), iodate has no diffusion coefficient, and the tartrates take no room | Lead ions meeting sulfate, iodide or carbonate stay clear, where real ones give a precipitate at once; in hydrochloric acid lead chloride dissolves 28 % too much at 0.5 N, 1.5 times too much at 1 N, 2.5 times at 2 N, 4 times at 3 N and over 12 times at 5 N (von Ende 1901); in water at 95 °C 16 % too little (Lichty); cream of tartar at 80 °C 22 % too little (one old series) |
 | (Stage 951) A salt entered by its solubility product alone (Stage 539) comes out of its solution the moment it is past saturation, and dissolves at once: no first crystal to wait for, no rate of growth | A solution a little past saturation gives a powder at once, where a real one stays clear for minutes to days; well past it, as when two solutions are mixed, a real precipitate comes in seconds too. Cream of tartar has its own rate since Stage 951 |
 | (Stage 951) Cream of tartar's first crystal comes at the times Gerbaud (1996) measured in water with 12 % alcohol at 11.5 °C, stirred hard, taken for water at every temperature and stirring; its crystals grow by copper sulfate's surface step, assumed, no rate of its own having been found | The times good to a factor of 10 or more: a second study (Bajul and Gerbaud 2017) saw crystals 40 to 160 times sooner than this law gives at its supersaturations; the growth held only to an order of magnitude |
+| (Stage 800) Sulfur(IV) in water is SO2(aq), HSO3- and SO3 2- alone, each species' heat capacity constant (Goldberg and Parker's own model, without the slope of the reactions' heat capacities they estimate to reach 100 C): the pyrosulfite ion S2O5 2- is left out, air does not oxidise sulfite to sulfate, and the three have no diffusion coefficient or Born radius of their own (none read) | Their estimated slope would move pKa1 and pKa2 by 0.035 and 0.053 at 90 C; under one per cent of the sulfur(IV) is pyrosulfite at 0.1 mol/kg of hydrogen sulfite, some 6 per cent at 1 mol/kg; a sulfite solution open to air for hours keeps sulfite a real one loses slowly; the three do not spread through a still solution of themselves |
+| (Stage 800) Sulfur is rhombic (alpha) sulfur at every temperature, and inert: no reaction is listed for it | Real sulfur turns monoclinic at 95.3 C, melts at 115 C and burns in air to sulfur dioxide; a heated jar of the game's stays a yellow powder |

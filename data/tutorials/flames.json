@@ -222,7 +222,7 @@
 					"text": "the probe in the flame",
 					"when": {
 						"item": "viewer",
-						"probe_on": "burner"
+						"probe_in_flame": "burner"
 					}
 				}
 			],

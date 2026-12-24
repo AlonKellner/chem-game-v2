@@ -22,6 +22,7 @@ the branch added put after what precedes it in the branch (past main's own addit
 nothing else in the file moves.
 """
 import difflib
+import os
 import json
 import re
 import subprocess
@@ -368,7 +369,29 @@ def main(argv):
         return 1 if rc != 0 else 0
     with open(ours, "w", encoding="utf-8") as f:
         f.write(text)
+    mark_written(path, read(base), read(theirs), text)
     return 0
+
+
+# (Stage 1111; Flow: 944 and 827 each added a simplification, and GAME_SPEC §20 and the data took them in different
+# orders) the documents written from a data file: where a merge took that file's changes from both sides, the document
+# is named in the budget mark (tools/merge_budget.sh's), to be written again on the merged data (the train, make budgets)
+WRITTEN_FROM = {"data/simplifications.json": "GAME_SPEC.md"}
+
+
+def mark_written(path, base, theirs, merged, mark=None):
+    """PATH merged from both sides (the merged text neither base nor theirs): its document marked; the mark's path."""
+    doc = WRITTEN_FROM.get(path)
+    if doc is None or merged in (base, theirs):
+        return None
+    mark = mark or os.environ.get("CHEM_BUDGET_MARK") or os.path.join(
+        subprocess.run(["git", "rev-parse", "--git-dir"], capture_output=True, text=True).stdout.strip(), "budget_rewrite")
+    have = open(mark).read().split() if os.path.exists(mark) else []
+    if doc not in have:
+        with open(mark, "a") as f:
+            f.write(doc + "\n")
+    print(f"merge_tables: {path} merged from both sides: {doc} to be written again on the merged data ({mark})", file=sys.stderr)
+    return mark
 
 
 if __name__ == "__main__":
