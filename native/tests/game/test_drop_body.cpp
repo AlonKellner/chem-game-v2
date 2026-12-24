@@ -132,8 +132,9 @@ Rgb seen(const lab::OpticsScene &scene, const std::vector<Laid> &laid, int x, in
 }
 
 // one body in a column: a run of rows darker than the picture before the tap was opened (by DARK in its darkest channel),
-// what it lets through at its darkest pixel (each channel's share of that pixel before), its rows, its middle (by
-// darkening) and its width across at its darkest row
+// what it lets through (each channel's share of that pixel before: the median over its rows, each row the median of the
+// column and the two beside it, so that a lone pixel of the truth's, a caustic's speck at a lens's edge, is not taken
+// for its colour), its rows, its middle (by darkening) and its width across at its darkest row
 constexpr double DARK = 0.08;
 struct Body {
 	bool any = false;
@@ -149,7 +150,7 @@ struct Drip {
 	pupil::Pupil p;
 	std::string burette, beaker;
 	int column = 0, left = 0, right = 0, first_row = 0, last_row = 0;
-	std::vector<Rgb> before; // down the column, [row - first_row]
+	std::vector<std::array<Rgb, 3>> before; // down the column and either side of it, [row - first_row]
 	float tip = 0.0f, drop_px = 0.0f, level = 0.0f;
 	std::vector<Laid> laid;
 
@@ -179,7 +180,7 @@ struct Drip {
 		last_row = static_cast<int>(std::min(b.y + b.h - 2.0f, sf.at + std::min(0.35f * (b.y + b.h - sf.at), 2.5f * sf.px_per_cm)));
 		laid = laid_over(p.ui->draw(), static_cast<float>(left), static_cast<float>(right), static_cast<float>(first_row), static_cast<float>(last_row));
 		for (int y = first_row; y <= last_row; ++y) {
-			before.push_back(seen(s, laid, column, y));
+			before.push_back({ seen(s, laid, column - 1, y), seen(s, laid, column, y), seen(s, laid, column + 1, y) });
 		}
 		trace("the picture before");
 	}
@@ -196,8 +197,19 @@ struct Drip {
 		}
 		return t;
 	}
-	// what the column's pixel lets through of what was there before the tap was opened
-	Rgb through(const lab::OpticsScene &s, int y) const { return share(seen(s, laid, column, y), before[static_cast<size_t>(y - first_row)]); }
+	// what the column lets through at a row of what was there before the tap was opened: of its pixel and the two beside
+	// it, each channel's median
+	Rgb through(const lab::OpticsScene &s, int y) const {
+		std::array<Rgb, 3> t;
+		for (int k = 0; k < 3; ++k) {
+			t[static_cast<size_t>(k)] = share(seen(s, laid, column - 1 + k, y), before[static_cast<size_t>(y - first_row)][static_cast<size_t>(k)]);
+		}
+		Rgb out{};
+		for (size_t c = 0; c < 3; ++c) {
+			out[c] = std::max(std::min(t[0][c], t[1][c]), std::min(std::max(t[0][c], t[1][c]), t[2][c]));
+		}
+		return out;
+	}
 	// the bodies in the column between two rows: each run of rows darker than DARK
 	std::vector<Body> bodies(int from, int to) {
 		const lab::OpticsScene &s = p.ui->optics();
@@ -206,9 +218,15 @@ struct Drip {
 		std::vector<Body> out;
 		Body b;
 		double weight = 0.0, sum = 0.0;
+		std::array<std::vector<double>, 3> rows; // its rows' colours, for their median
+		double most = 0.0; // its darkest row's darkening
 		const auto close = [&]() {
 			if (b.any) {
 				b.middle = static_cast<float>(sum / weight);
+				for (size_t c = 0; c < 3; ++c) {
+					std::nth_element(rows[c].begin(), rows[c].begin() + static_cast<std::ptrdiff_t>(rows[c].size() / 2), rows[c].end());
+					b.through[c] = rows[c][rows[c].size() / 2];
+				}
 				// its width at its darkest row: against that row beside it, either side, in the same frame
 				int l = column, r = column;
 				const Rgb a = seen(s, laid, left - 1, b.darkest), c = seen(s, laid, right + 1, b.darkest);
@@ -224,7 +242,10 @@ struct Drip {
 				out.push_back(b);
 			}
 			b = Body{};
-			weight = sum = 0.0;
+			weight = sum = most = 0.0;
+			for (std::vector<double> &r : rows) {
+				r.clear();
+			}
 		};
 		for (int y = from; y <= to; ++y) {
 			const Rgb t = through(s, y);
@@ -237,8 +258,11 @@ struct Drip {
 				b.bottom = static_cast<float>(y);
 				weight += d;
 				sum += d * y;
-				if (1.0 - std::min({ b.through[0], b.through[1], b.through[2] }) < d) {
-					b.through = t;
+				for (size_t c = 0; c < 3; ++c) {
+					rows[c].push_back(t[c]);
+				}
+				if (d > most) {
+					most = d;
 					b.darkest = y;
 				}
 			} else {
@@ -292,6 +316,30 @@ struct Strip {
 		}
 		frames.push_back(std::move(out));
 	}
+	// (a look at the whole vessel, every third pixel: where its plume is)
+	static void wide(Drip &d, const std::string &name) {
+		const char *dir = std::getenv("DROP_SHOTS");
+		if (dir == nullptr) {
+			return;
+		}
+		const lab::OpticsScene &s = d.p.ui->optics();
+		const Box b = box(s, d.beaker);
+		constexpr int STEP = 3;
+		const int x0 = static_cast<int>(b.x), y0 = std::max(static_cast<int>(b.y), d.first_row), w = static_cast<int>(b.w) / STEP, h = (static_cast<int>(b.y + b.h) - y0) / STEP;
+		if (w <= 0 || h <= 0) {
+			return;
+		}
+		std::ofstream out(std::string(dir) + "/" + name + ".ppm", std::ios::binary);
+		out << "P6\n" << w << " " << h << "\n255\n";
+		for (int y = 0; y < h; ++y) {
+			for (int x = 0; x < w; ++x) {
+				const Rgb c = seen(s, {}, x0 + x * STEP, y0 + y * STEP);
+				for (const double v : c) {
+					out.put(static_cast<char>(std::clamp(static_cast<int>(v * 255.0 + 0.5), 0, 255)));
+				}
+			}
+		}
+	}
 	void write(const std::string &name) const {
 		const char *dir = std::getenv("DROP_SHOTS");
 		if (dir == nullptr || frames.empty()) {
@@ -340,10 +388,11 @@ std::optional<std::array<float, 2>> placed(Drip &d) {
 	return out;
 }
 
+// the drop among a column's bodies: the one that darkens most over its rows
 Body darkest(const std::vector<Body> &bodies) {
 	Body out;
 	for (const Body &b : bodies) {
-		out = b.darkness() > out.darkness() ? b : out;
+		out = b.tall() * b.darkness() > out.tall() * out.darkness() ? b : out;
 	}
 	return out;
 }
@@ -427,6 +476,9 @@ Handovers follow(Drip &d, const std::string &shots, int plume_frames) {
 				if (since_landed < 3 || since_landed % 6 == 0) {
 					strip.add(d);
 				}
+				if (since_landed == 6) {
+					Strip::wide(d, shots + "_plume_6");
+				}
 			}
 			double column = 0.0;
 			for (int y = static_cast<int>(sf.at); y <= d.last_row; y += 3) {
@@ -434,6 +486,9 @@ Handovers follow(Drip &d, const std::string &shots, int plume_frames) {
 				column += 3.0 * -std::log10(std::max(std::min({ t[0], t[1], t[2] }), 1e-3));
 			}
 			out.plume_dark.emplace_back(since_landed, column);
+			if (since_landed == 60) {
+				Strip::wide(d, shots + "_plume_60");
+			}
 			++since_landed;
 		}
 		d.run(1);
