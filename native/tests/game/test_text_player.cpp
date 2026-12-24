@@ -267,8 +267,8 @@ TEST_CASE("text player: what an open panel lies over is not told as there to pre
 	CHECK(t->actions() == before); // (nothing was pressed)
 	took(*t, "click notices:close");
 	CHECK(has(t->look(), "\nitem:meter "));
-	took(*t, "right item:meter"); // (the press meets the meter now: it is chosen, and its buttons are in the details)
-	CHECK(has(took(*t, "hover booknote:details"), "record:meter:volts"));
+	const std::string chosen = took(*t, "right item:meter"); // (the press meets the meter now: its controls come up, Stage 1028)
+	CHECK_MESSAGE(has(chosen, "record:meter:volts"), chosen);
 }
 
 namespace {
