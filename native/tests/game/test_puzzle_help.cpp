@@ -156,6 +156,7 @@ TEST_CASE("puzzle help: a section's summary once its last puzzle is solved, \"mo
 	ui->press("menu:experiments");
 
 	std::string why;
+	open_puzzle(*ui, "one_cup_short"); // (the solved bench left first: shown, it would be marked again at once)
 	REQUIRE(ui->set_progress(R"({"format": "chem-progress/1", "done": ["one_cup_short"]})", why));
 	open_puzzle(*ui, "pour_apart");
 	CHECK_FALSE(said(*ui, "summary:card"));
