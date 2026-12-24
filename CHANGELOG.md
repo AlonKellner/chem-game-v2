@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1238; a land's hold goes before other builds)
+
+- `docs/TDD_1238_LANDS_BEFORE_BUILDS.md`. Tooling only: no behaviour of the lab and no record moves. The pace hold of a signed
+  branch's `make land` takes this Mac's slots after the train and before other sessions' waiting builds.
+
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
