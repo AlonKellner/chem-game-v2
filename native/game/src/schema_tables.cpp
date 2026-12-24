@@ -324,6 +324,8 @@ const Object &goal() {
 			K("name", STRING).req().d("what it is called"),
 			K("slot", INTEGER).req().in(1, 6).d("its slot of the outbox"),
 			K("terms", ARRAY).req().el(OBJECT).of_(goal_term()).d("one to eight terms, all to be met"),
+			K("item", STRING).d("(Stage 1169) a vessel of the bench judged where it stands (a jug); its slot shows the goal and takes no hand-in"),
+			K("for_s", NUMBER).u("s").d("(Stage 1169) met once its terms have held this long without a break, on the lab's clock"),
 		} };
 	return o;
 }

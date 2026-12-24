@@ -643,7 +643,7 @@ struct Item : Air {
 	// (Stage 485, GAME_SPEC §6 Floating and banding) its solids that rest off its floor, m^3: what floats, and what lies on
 	// a denser liquid (0: none, and its sediment is all its solids but what is held up; else its strata)
 	double off_m3 = 0.0;
-	mutable double grain_m = 0.0, grain_excess = 0.0, fine_share = 0.0, coarse_fall = 0.0;
+	mutable double grain_m = 0.0, grain_excess = 0.0, fine_share = 0.0, coarse_fall = 0.0, attaches = 1.0;
 	// (Stage 500) whether what they are read from is of more than one solid; the field its bed packs in (m/s^2); and the share
 	// its cloud came to lie at where it filled its flocs' network in the step (0: it did not)
 	mutable bool many = false;
@@ -1137,6 +1137,7 @@ struct Lab::Impl {
 	CellId mains; // what does the stirrers' work (Stage 32); none in a save from before it
 	Totals genesis;
 	bool check = checks_allowed();
+	bool unchecked = false; // (Stage 1155) set_unchecked's: no check, whatever is asked
 	// (Stage 149) a host's clock for a step's cost by its parts (none: nothing measured), and what the lab's own
 	// passes around the core's step and its checks of a trace have taken. Not state.
 	const std::function<void()> *after_step = nullptr; // (Stage 527; while Lab::command runs one that steps: not state)
@@ -1270,6 +1271,7 @@ struct Lab::Impl {
 	int held_in(int slot) const;
 	// met now: a slot holds an item, and every term holds of it
 	bool goal_met(const Goal &g) const;
+	bool goal_holds(const Goal &g) const; // (Stage 1169) its terms, now, of what it judges
 	// a goal becoming met, or no longer met, is news
 	void detect_goals(bool quiet);
 	// a goal's terms, read: a quantity of what is handed in, compared
@@ -2112,7 +2114,7 @@ struct Lab::Impl {
 	struct Set {
 		bool rising = false;
 		double lying_m3 = -1.0, cloud_m3 = 0.0, bed_share = 0.0, floc_m = 0.0;
-		double grain_m = 0.0, grain_excess = 0.0, fine_share = 0.0, coarse_fall = 0.0;
+		double grain_m = 0.0, grain_excess = 0.0, fine_share = 0.0, coarse_fall = 0.0, attaches = 1.0;
 		double beyond_m3 = 0.0; // (its band: the bulk past it, under a sinking set's, over a rising set's; derived)
 		// (Stage 500) a sinking set's vessel, whose strata and tip say what of each solid is held up and its grains; and whether
 		// its solids are of several kinds of grain (Item::many)

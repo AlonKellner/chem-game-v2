@@ -1187,8 +1187,9 @@ def timed_fanned(scratch, ids, run, tool):
             copy = os.path.join(d, f"{i}.times.json")
             shutil.copyfile(times, copy)
             return run([tool, "verify", i, "--times", copy], scratch)
-        done = {i: got or (0, "") for i, got in fanned(ids, one, scratch=scratch).items()}  # (Stage 1089: stopped)
-        runs = {i: open(os.path.join(d, f"{i}.times.json")).read() for i in ids if done[i][0] == 0}
+        ran = {i: got for i, got in fanned(ids, one, scratch=scratch).items() if got is not None}
+        done = {i: ran.get(i, (0, "")) for i in ids}  # (Stage 1089: stopped, not run; Stage 1194: it has no copy to read)
+        runs = {i: open(os.path.join(d, f"{i}.times.json")).read() for i in ran if done[i][0] == 0}
         kept = open(times).read()
         text = records_fan.merged_times(kept, runs)
         if text != kept:
@@ -1950,6 +1951,81 @@ def queued_by_signoff(b, tip, items=None, log_of=None):
     return rode if lines and all(SIGNOFF_SUBJECT.match(s) for s in lines) else None
 
 
+# (Stage 1203, docs/TDD_1203_LAND_WRITES_THEM.md; Watch, 2026-12-24) the files a script writes from the data, held to it by
+# a check each: where a merge of main left one behind (the merge driver keeps ours and marks it, and only a train's merge
+# acts on the mark), the land writes and commits it before its tip is queued. 1152 and 1177 each lost a gate, and 1177 its
+# place on a train, to credits_drift alone. LAND_WRITES=0: as before
+WRITTEN_FROM_DATA = (("tools/credits.py", "data/CREDITS.md"), ("tools/simplifications.py", "GAME_SPEC.md"))
+
+
+def written_from_data(n, cwd=None, run=None):
+    """(Stage 1203) The files of WRITTEN_FROM_DATA not as the data writes them, written and committed: their names. One
+    whose writer fails, or that is behind still, is left as it was: its gate says it."""
+    if os.environ.get("LAND_WRITES", "1") == "0":
+        return []
+    cwd = cwd or ROOT
+    run = run or (lambda tool, *a: subprocess.run([sys.executable, "-I", tool, *a], cwd=cwd, capture_output=True, text=True).returncode)
+    done = []
+    for tool, f in WRITTEN_FROM_DATA:
+        if not os.path.exists(os.path.join(cwd, tool)) or run(tool) == 0:
+            continue
+        if run(tool, "--write") == 0 and run(tool) == 0:
+            done.append(f)
+        else:
+            git("checkout", "-q", "--", f, cwd=cwd, check=False)
+    if done:
+        git("commit", "-q", "-m", f"Stage {n}: {' and '.join(done)} written again on the merged data\n\n"
+            "By tools/land.py (Stage 1203): what their scripts write from data/, nothing else.", "--", *done, cwd=cwd)
+        print(f"land: {', '.join(done)} written again on the merged data and committed (a merge had left it behind; Stage 1203)")
+    return done
+
+
+def self_test_1203():
+    """(Stage 1203) A file behind its data is written and committed alone; one as it should be, one its writer cannot mend,
+    and all of them where it is off, are left."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        g = lambda *a: subprocess.run(["git", "-c", "commit.gpgsign=false", *a], cwd=d, capture_output=True, text=True, check=True).stdout
+        g("init", "-q")
+        g("config", "user.name", "t")
+        g("config", "user.email", "t@t")
+        g("config", "commit.gpgsign", "false")
+        os.makedirs(os.path.join(d, "tools"))
+        os.makedirs(os.path.join(d, "data"))
+        text = {"data/CREDITS.md": "old", "GAME_SPEC.md": "spec"}
+        for f in ("tools/credits.py", "tools/simplifications.py"):
+            open(os.path.join(d, f), "w").close()
+        for f, t in text.items():
+            with open(os.path.join(d, f), "w") as o:
+                o.write(t)
+        g("add", "-A")
+        g("commit", "-q", "-m", "a merge")
+        wants, stuck = {"data/CREDITS.md": "new", "GAME_SPEC.md": "spec"}, set()
+
+        def run(tool, *a):
+            f = dict(WRITTEN_FROM_DATA)[tool]
+            if a and f not in stuck:
+                with open(os.path.join(d, f), "w") as o:
+                    o.write(wants[f])
+            elif a:
+                with open(os.path.join(d, f), "w") as o:
+                    o.write("half")
+            return int(open(os.path.join(d, f)).read() != wants[f])
+        head = lambda: g("log", "-1", "--format=%s", "--name-only").split("\n")
+        assert written_from_data(7, d, run) == ["data/CREDITS.md"]
+        assert head()[0].startswith("Stage 7: data/CREDITS.md written again") and [x for x in head()[1:] if x] == ["data/CREDITS.md"], head()
+        assert written_from_data(7, d, run) == [], "as the data writes it: nothing"
+        wants["GAME_SPEC.md"] = "other"
+        stuck.add("GAME_SPEC.md")
+        assert written_from_data(7, d, run) == [] and g("status", "--porcelain") == "", "its writer cannot mend it: as it was"
+        stuck.clear()
+        os.environ["LAND_WRITES"] = "0"
+        try:
+            assert written_from_data(7, d, run) == []
+        finally:
+            del os.environ["LAND_WRITES"]
+
+
 def land(args):
     os.environ["LAND_LANDING"] = "1"
     b = branch()
@@ -1965,6 +2041,7 @@ def land(args):
         # after one full gate for them all (tools/train.py); this waits for its outcome (LAND_WAIT=0: returns at once)
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python3 -I leaves the script's own directory out
         import train
+        written_from_data(n)  # (Stage 1203)
         tip = out("rev-parse", "HEAD")
         rode = queued_by_signoff(b, tip)
         if rode:  # (Stage 1059) queued by its sign-off already: that entry waited for, never a second train
@@ -2464,6 +2541,11 @@ def self_test_1082():
         doc = json.load(open(os.path.join(d, "data/times.json")))
         assert code == 0 and doc["experiments"] == {"a": {"m": 2}, "b": {"m": 2}, "c": {"m": 2}}, (code, doc)
         assert said == "time a\ntime b\ntime c\n", said
+        real, globals()["stopped"] = stopped, lambda scratch: True  # (Stage 1194) stopped before one began: nothing read
+        try:
+            assert timed_fanned(d, ["a", "b", "c"], run, "chem_tool") == (0, "")
+        finally:
+            globals()["stopped"] = real
 
 
 def self_test_1059():
@@ -2676,6 +2758,7 @@ def self_test(args):
     self_test_1023()
     self_test_1059()
     self_test_1082()
+    self_test_1203()
     self_test_1153()
     os.environ["LAND_PACE"] = os.environ["LAND_CARRY"] = "1"  # (Stage 776: main's by default; held here when asked)
     self_test_708()

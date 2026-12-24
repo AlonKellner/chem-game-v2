@@ -1034,6 +1034,12 @@ struct Ui::Impl {
 			const lab::drop_plume::Run *run = nullptr;
 		};
 		std::vector<Plume> plumes;
+		// (Stage 1162, SM1) the solids a drop makes where it lands (the iron(III) chloride's hydroxide in water), which the
+		// lab's one cell has at once: drawn coming as the vessel blends the drop, as its plume goes (0.05^(t / theta) of it
+		// yet to come after t s of the lab's time). `cloud`: each solid as shown at `cloud_at` (its ml, mass, moles, grains
+		// and their size), going to the lab's; `cloud_theta` the blend time (0: none held back)
+		std::vector<SubstanceView> cloud;
+		double cloud_at = 0.0, cloud_theta = 0.0;
 		double landed = -1.0, theta = 0.0, mixed_at = -1.0e9;
 		std::string from;
 		std::vector<LayerView> mixes, mixes_was;
@@ -1101,6 +1107,7 @@ struct Ui::Impl {
 	static constexpr double PLUME_MIX_S = 0.5, PLUME_GONE = 0.01;
 	static constexpr int PLUME_NX = 48, PLUME_NZ = 96;
 	void note_plumes(const ItemView &v, Flowing &f);
+	void note_cloud(const ItemView &v, Flowing &f); // (Stage 1162)
 	// what of a plume is drawn at the lab's second `at`: coming in over ARRIVE_S of it, fading as its vessel blends it
 	// and as its run ends
 	double plume_kept(const Flowing &f, const Flowing::Plume &p, double at) const;
@@ -1834,6 +1841,7 @@ struct Ui::Impl {
 	std::string a11y_group(std::string_view name, const Rect &r) const;
 	static bool a11y_grid(std::string_view group);
 	std::vector<a11y::Element> elements_now(const DrawList &drawn) const;
+	std::string covered_by(std::string_view name, float x, float y) const; // (Stage 1151)
 	std::string kb_focus; // (an element's name; the bench's: "square:c,r")
 	bool kb_plunging = false; // (Stage 278) a plunger's handle held by the keys, at kb_plunge_ml
 	double kb_plunge_ml = 0.0;

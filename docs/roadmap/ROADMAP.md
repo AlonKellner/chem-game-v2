@@ -392,6 +392,23 @@ shown for approval. What the sessions at work asked of the order is `PACKS.md` �
 | T-PACK-13 | The pack manager on the screen. **Open.** | M | T-PACK-2, T-PACK-7 | R-PACK-4, R-PACK-5 |
 | T-PACK-14 | The proof (the halogens, T-Y1-6, as a pack; a first pull request); then per-pixel modules and migrations. **Open.** | M each | T-PACK-12 | R-PACK-7 |
 
+### T-MODEL: engines and models (`MODELS.md`; the user, 2026-12-24)
+
+The user asked for chemistry model versions apart from the build's and the engine's on 2026-12-24 (`REQUIREMENTS.md`
+U15): the engine the chemical laws, slow and backwards compatible; a model the data and code that reproduce experiments,
+changing daily within the engine's assumptions; an official and a dev model switched in the running game. The support
+alone: nothing is published. T-PACK seen from the release's side: the engine is `PACKS.md`'s layer 1, a model a versioned
+set of its layer 2. Each row's scope is in `MODELS.md` §10; the deep cut is T-PACK-1, T-PACK-2 and T-PACK-10, above.
+
+| Label | Scope | Size | Needs | Meets |
+|---|---|---|---|---|
+| T-MODEL-0 | **The track:** `MODELS.md`, R-MODEL-1 to 5, this table. Stage 1204 (`docs/TDD_1204_MODEL_VERSIONS.md`). **Open** (its sign-off). | S | — | — |
+| T-MODEL-1 | **The switch:** `model.json`; the official model and the dev model (aluminium's heat capacity +20 %, by `specific_heat`'s highest temperature) as one declared patch; the screen on a model; a model menu that reopens the bench fresh; report truths that read the tables' constants; a person-paced UI test. Data only (Bit). **Open.** | M–L | — | R-MODEL-2, R-MODEL-4 |
+| T-MODEL-2 | **The version check and the identity:** the engine's `MAJOR.MINOR`, a model's `engine`, the check at load; the model's id, version and hash in saves, journals, levels and records; the refusals of other tables made warnings (Bit). **Open.** | M | T-MODEL-1 | R-MODEL-1, R-MODEL-5 |
+| T-MODEL-3 | **Records per model:** `chem_tool verify --model`, a model's reach, the dev model's records in main's verification; pace, times and shares the official's (Bit). **Open.** | M | T-MODEL-2 | R-MODEL-5 |
+| T-MODEL-4 | **A model's code by registration:** the activity models and rate laws chosen by a model's manifest under versioned names; self-tests and gates at load (Bit). **Open.** | M | T-MODEL-2; T-FND-6, T-FND-7 | R-MODEL-3 |
+| T-MODEL-5 | **Every model table read in play** (T-FND-2's rest): the apparatus' data, the surface, drops, flames, grains, the estimators' parameters (Bit). **Open.** | L | T-MODEL-1; T-PACK-6 | R-MODEL-2, R-PACK-2 |
+
 ### T-SMELL: smell (`SMELL.md`; the user, 2026-12-19)
 
 Approved as a track on 2026-12-19 (Stage 592, `docs/TDD_592_SMELL_TRACK.md`): what the air smells like, shown around
@@ -597,3 +614,4 @@ What is left of each, from its rows in §2.
 | T-RAD | radioactivity, its scope not written | — |
 | T-LESSON-2 | the first puzzles built and played | T-LESSON-1, T-UI-2 |
 | T-HEAD | a headless build of the engine: `chemsim` (710's surface, approved q195) | Dev |
+| T-MODEL | (Stage 1204, the user's of 2026-12-24) all but T-MODEL-0: the switch, the versions, records per model, a model's code, the rest of the tables in play | Stage 478 (landed); T-PACK's owner for the deep cut |

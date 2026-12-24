@@ -3378,12 +3378,18 @@ bool Lab::Impl::cmd_submit(const json &c, std::string &why) {
 			why = refuse("refused_2", "{value}{id}\"", { { "value", text_of("slot %.0f holds \"", slot) }, { "id", items[static_cast<size_t>(held_in(slot))].id } });
 			return false;
 		}
-	} else { // the first free slot without a goal, else the first free one
+		if (const int g = goal_in(slot); g >= 0 && !goals[static_cast<size_t>(g)].item.empty()) { // (Stage 1169)
+			why = refuse("slot_goal_judged_on_bench", "slot {slot} shows a goal judged on the bench's \"{id}\": nothing is handed in there",
+				{ { "slot", std::to_string(slot) }, { "id", goals[static_cast<size_t>(g)].item } });
+			return false;
+		}
+	} else { // the first free slot without a goal, else the first free one (never one whose goal is a bench vessel's)
 		for (int k = 1; k <= OUTBOX_SLOTS && slot == 0; ++k) {
 			slot = held_in(k) < 0 && goal_in(k) < 0 ? k : 0;
 		}
 		for (int k = 1; k <= OUTBOX_SLOTS && slot == 0; ++k) {
-			slot = held_in(k) < 0 ? k : 0;
+			const int g = goal_in(k);
+			slot = held_in(k) < 0 && (g < 0 || goals[static_cast<size_t>(g)].item.empty()) ? k : 0;
 		}
 		if (slot == 0) {
 			why = refuse("outbox_full_every_slot_holds_something", "the outbox is full: every slot holds something");
@@ -3610,13 +3616,14 @@ bool Lab::command_run(std::string_view command_json, std::string &why) {
 	if (!ran && before) {
 		// (Stage 196) what is of the lab object and not of what it holds goes on with it: whether it checks, its journal
 		// (the refusal and what follows recorded, D5), the step's length, the guide's limits, the cost's clock
-		const bool checking = impl_->check;
+		const bool checking = impl_->check, unchecked = impl_->unchecked; // (Stage 1155: and whether it never checks)
 		Journal *journal = impl_->journal;
 		const int64_t step_ticks = impl_->sim->step_ticks();
 		const chem::Simulation::GuideLimits limits = impl_->sim->guide_limits();
 		double (*cost_clock)() = impl_->cost_clock;
 		impl_ = std::move(before->impl_);
 		impl_->check = checking;
+		impl_->unchecked = unchecked;
 		impl_->journal = journal;
 		impl_->sim->set_step_ticks(step_ticks);
 		impl_->sim->set_guide_limits(limits);
