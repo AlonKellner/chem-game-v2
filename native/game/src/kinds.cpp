@@ -666,7 +666,6 @@ void step_tap(Lab::Impl &m, Item &x) {
 void view_tap(const Lab::Impl &m, const Item &x, ItemView &v) {
 	const int under = x.place == Place::Bench ? m.under_tap(x) : -1;
 	v.runs_into = under >= 0 ? m.items[static_cast<size_t>(under)].id : std::string();
-	v.main_l = 1000.0 * m.liquid_m3(x.cell); // (Stage 1234)
 }
 
 void report_tap(const Lab::Impl &m, const Item &x, json &j) {

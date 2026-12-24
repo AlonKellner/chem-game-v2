@@ -159,9 +159,9 @@ TEST_CASE("water tap: a burette's own tap is read beside it, as before there was
 
 TEST_CASE("water tap: it says what its main still holds, and that is less by what has run out of it (the inbox on Stage 1164; Stage 1234)") {
 	auto l = bench();
-	const double full = item(*l, "tap").main_l;
+	const double full = 0.001 * item(*l, "tap").liquid_ml;
 	CHECK(full == doctest::Approx(90.0).epsilon(0.01)); // what its card says
 	must(*l, R"({"do": "cap", "item": "tap", "to": 1})");
 	must(*l, R"({"do": "wait", "seconds": 2})");
-	CHECK(full - item(*l, "tap").main_l == doctest::Approx(0.2).epsilon(0.05)); // 100 mL a second for two seconds
+	CHECK(full - 0.001 * item(*l, "tap").liquid_ml == doctest::Approx(0.2).epsilon(0.05)); // 100 mL a second for two seconds
 }
