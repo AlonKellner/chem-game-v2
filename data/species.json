@@ -350,6 +350,8 @@
 		{"id": "sulfite_ion", "formula": "SO3-2", "phase": "aq", "ions": {"SO3-2": 1}, "volume_cm3": -3.1, "thermo": {"hf_kj": -631.06, "cp": 168.7, "s0": -15.4}},
 		{"id": "aluminium_sulfate", "formula": "Al2(SO4)3", "phase": "s", "density": 2.857, "thermo": {"hf_kj": -3440.84, "cp": 259.41, "s0": 239.3}},
 		{"id": "potassium_chlorate", "formula": "KClO3", "phase": "s", "density": 2.346, "thermo": {"hf_kj": -397.73, "cp": 100.25, "s0": 143.1}},
-		{"id": "manganese_dioxide", "formula": "MnO2", "phase": "s", "density": 5.195, "thermo": {"hf_kj": -520.03, "cp": 54.14, "s0": 53.05}}
+		{"id": "manganese_dioxide", "formula": "MnO2", "phase": "s", "density": 5.195, "thermo": {"hf_kj": -520.03, "cp": 54.14, "s0": 53.05}},
+		{"id": "hematite", "formula": "Fe2O3", "phase": "s", "density": 5.26, "grain_um": 1, "thermo": {"hf_kj": -825.5, "cp": 103.9, "s0": 87.4}},
+		{"id": "pink_rock_salt", "formula": "Na1000Cl1000Fe2O3", "phase": "s", "density": 2.17, "thermo": {"hf_kj": -411978.5, "cp": 50603.9, "s0": 72397.4}}
 	]
 }

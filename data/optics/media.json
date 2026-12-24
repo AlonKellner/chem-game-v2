@@ -18,6 +18,8 @@
 		"methyl_red_aq": {"kind": "absorb", "table": "methyl_red_acid.csv", "units": "L/mol/cm"},
 		"methyl_red_ion": {"kind": "absorb", "table": "methyl_red_base.csv", "units": "L/mol/cm"},
 		"sodium_chloride": {"kind": "reflect", "base": 0.85, "bands": []},
+		"pink_rock_salt": {"kind": "reflect", "base": 0.85, "bands": [{"centre_nm": 420, "width_nm": 90, "peak": -0.35}]},
+		"hematite": {"kind": "reflect", "base": 0.04, "bands": [{"centre_nm": 720, "width_nm": 80, "peak": 0.3}]},
 		"potassium_chloride": {"kind": "reflect", "base": 0.85, "bands": []},
 		"caesium_chloride": {"kind": "reflect", "base": 0.85, "bands": []},
 		"ammonium_chloride": {"kind": "reflect", "base": 0.85, "bands": []},
