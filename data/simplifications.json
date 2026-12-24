@@ -1007,6 +1007,19 @@
 			"error": "Argon (0.9%) and the rest are left out"
 		},
 		{
+			"id": "gas_viscosity_air",
+			"about": "model",
+			"touches": [
+				"species:ethanol_vapour",
+				"species:acetone_vapour",
+				"species:isopropanol_vapour",
+				"species:mercury_vapour",
+				"species:iodine_vapour"
+			],
+			"text": "A gas's viscosity is its own (Stage 780, the NIST WebBook's), read in log against log of the temperature and on along its ends' slopes; a mixture's is Wilke's rule over its gases; ethanol's, acetone's, propan-2-ol's, mercury's and iodine's vapours, and a vapour a pack makes, have none read and take air's",
+			"error": "Those vapours flow through a narrow opening as air would: an organic vapour's own is about half air's; Wilke's rule puts a mixture rich in hydrogen up to 8 % over its measured viscosity (hydrogen and nitrogen, Trautz and Baumann 1929)"
+		},
+		{
 			"id": "steam_ideal_gas",
 			"about": "model",
 			"touches": [
@@ -1079,6 +1092,13 @@
 			],
 			"text": "A vessel's wall is at its contents' temperature",
 			"error": "The balloon's rubber and the flask's glass add heat capacity and nothing else"
+		},
+		{
+			"id": "air_heat_capacity_ideal",
+			"about": "model",
+			"touches": ["all"],
+			"text": "Air's heat capacity (Stage 675), where a wall gives heat to the room's air or to the gas over its liquid: dry air's as an ideal gas's, from NASA Glenn's coefficients of nitrogen and oxygen and argon's 5/2 R, at one atmosphere",
+			"error": "Real air's at one atmosphere is a little higher: 0.3 % at 250 K, 0.1 % at 300 K, less above; its moisture aside"
 		},
 		{
 			"id": "every_optical_spectrum",
@@ -1778,6 +1798,20 @@
 			"touches": ["species:quartz"],
 			"text": "(Stage 727) Sand is pure quartz, and inert: no reaction is listed for it, in water, acids or bases at a bench's temperatures",
 			"error": "Real quartz dissolves a little in water (some 6 mg/kg as silicic acid at 25 C, more hot) and slowly in hot strong bases; real sand often carries an iron oxide coat (its yellow) and other minerals"
+		},
+		{
+			"id": "pink_salt_one_make",
+			"about": "model",
+			"touches": ["reaction:pink_rock_salt_dissolution"],
+			"text": "(Stage 1177) Pink rock salt is one substance of a set make, 12,000 of table salt to one of iron oxide spread evenly; it gives its oxide up as it dissolves, as specks of one size, and grows again only where such specks and more salt than the water holds are together",
+			"error": "Real pieces run from white to blood red, in bands, with other minerals in them; salt grown from a solution with specks in it takes few of them in"
+		},
+		{
+			"id": "copper_scale_black",
+			"about": "model",
+			"touches": ["reaction:copper_oxidation"],
+			"text": "(Stage 1168) Copper's coat is black copper(II) oxide through and through, growing by one parabolic law from 500 to 900 C whatever the oxygen's pressure, its grains round, its coat whole; oxide already with it is counted as its coat",
+			"error": "Under a thin black skin the real coat is mostly red copper(I) oxide, so twice the metal is used up for the oxygen taken; below 500 C it goes several times faster than here and over 950 C up to twice; it flakes as it cools"
 		},
 		{
 			"id": "copper_oxide_reduction_rate",
