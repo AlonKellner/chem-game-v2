@@ -42,6 +42,57 @@ bool level_of(std::string_view name, Notice::Level &level) {
 	return false;
 }
 
+namespace {
+
+// (Stage 1029) where a notice's count of how often it was told begins (" (N times)" at its end), or npos
+size_t times_at(std::string_view says) {
+	constexpr std::string_view TAIL = " times)";
+	if (says.size() < TAIL.size() + 3 || says.substr(says.size() - TAIL.size()) != TAIL) {
+		return std::string_view::npos;
+	}
+	size_t k = says.size() - TAIL.size();
+	const size_t digits_end = k;
+	while (k > 0 && says[k - 1] >= '0' && says[k - 1] <= '9') {
+		--k;
+	}
+	return k < digits_end && k >= 2 && says[k - 1] == '(' && says[k - 2] == ' ' ? k - 2 : std::string_view::npos;
+}
+
+} // namespace
+
+std::string notice_kind(std::string_view says) {
+	const size_t at = times_at(says);
+	const std::string_view words = at == std::string_view::npos ? says : says.substr(0, at);
+	std::string out;
+	out.reserve(words.size());
+	for (size_t k = 0; k < words.size(); ++k) {
+		const char c = words[k];
+		const bool digit = c >= '0' && c <= '9';
+		// (a figure: its digits, and a point or sign within it, one '#')
+		const bool within = (c == '.' || c == ',') && !out.empty() && out.back() == '#' && k + 1 < words.size() && words[k + 1] >= '0' && words[k + 1] <= '9';
+		if (digit || within) {
+			if (out.empty() || out.back() != '#') {
+				out.push_back('#');
+			}
+			continue;
+		}
+		out.push_back(c);
+	}
+	return out;
+}
+
+int notice_times(std::string_view says) {
+	const size_t at = times_at(says);
+	if (at == std::string_view::npos) {
+		return 1;
+	}
+	int n = 0;
+	for (size_t k = at + 2; k < says.size() && says[k] >= '0' && says[k] <= '9'; ++k) {
+		n = std::min(n * 10 + (says[k] - '0'), 1000000000);
+	}
+	return std::max(n, 1);
+}
+
 Lab::Lab(std::unique_ptr<Impl> impl) :
 		impl_(std::move(impl)) {}
 Lab::~Lab() = default;
@@ -450,9 +501,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				air.phases = PHASES_GAS;
 				air.exchange = s.air_exchange;
 				item.spirit.air = b.add_edge_as(air);
-				// the plume's heat: the air it entrains at air's heat capacity, the table's
-				const double air_cp = 0.79 * table.species(builtin::nitrogen).cp + 0.21 * table.species(builtin::oxygen).cp;
-				item.spirit.plume = b.add_edge(item.cell, impl->air, PHASES_NONE, s.plume_mol_s * air_cp);
+				item.spirit.plume = b.add_edge(item.cell, impl->air, PHASES_NONE, s.plume_mol_s * impl->plume_cp());
 				item.spirit.radiates = b.add_edge(item.cell, impl->room, PHASES_NONE, 0.0);
 				b.add_edge(item.spirit.wick, item.cell, PHASES_GAS, s.wick_w_k); // its vapour into the zone; the zone's heat boils it
 				// (Stage 483) its zone and its wick's top are what its fuel passes through, the wick fed its step's fuel at
@@ -1148,9 +1197,17 @@ bool Lab::advance(int64_t steps, std::string &why, bool stop_on_ring) {
 }
 
 void Lab::set_checking(bool on) {
-	impl_->check = on && checks_allowed();
+	impl_->check = on && checks_allowed() && !impl_->unchecked;
 	if (impl_->shadow.lab) {
 		impl_->shadow.lab->set_checking(on); // (Stage 300) a pair's, both
+	}
+}
+
+void Lab::set_unchecked(bool on) {
+	impl_->unchecked = on;
+	impl_->check = impl_->check && !on;
+	if (impl_->shadow.lab) {
+		impl_->shadow.lab->set_unchecked(on); // (a pair's, both)
 	}
 }
 

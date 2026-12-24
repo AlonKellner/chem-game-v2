@@ -62,7 +62,8 @@ struct cg_ui {
 	std::string tear_mark = {};
 	lab::TearMarks tear_marks = {};
 	int tear_step = 0, tear_frame = 0;
-	std::string failure = {}; // (Stage 822) the last failure handed out (last: the struct is made by its fields in order)
+	std::string failure = {}; // (Stage 822) the last failure handed out
+	bool watched = false; // (Stage 1079) a person's window: idle counted, never while a play runs (last: the struct is made by its fields in order)
 };
 
 // the draw list crosses the boundary as it is
@@ -661,6 +662,7 @@ void cg_ui_frame(cg_ui *ui, double seconds) {
 		} else if (ui->playing && !ui->play.next(*ui->ui, seconds)) { // (Stage 311: the frame's seconds, what a person step pays)
 			ui->playing = false;
 		}
+		ui->ui->watch_idle(ui->watched && !ui->playing);
 		ui->ui->frame(seconds);
 	} catch (const std::exception &e) {
 		fail(CG_ERR_INTERNAL, e.what());
@@ -1321,6 +1323,32 @@ int cg_ui_sound(cg_ui *ui, float *lr, int32_t frames, int32_t rate) {
 	}
 	ui->ui->sound(lr, frames, rate); // (Stage 715)
 	return 0;
+}
+
+void cg_ui_watch_idle(cg_ui *ui, int32_t on) {
+	if (ui != nullptr) {
+		ui->watched = on != 0; // (Stage 1079)
+	}
+}
+
+void cg_ui_sleep(cg_ui *ui, int32_t on) {
+	if (ui != nullptr) {
+		ui->ui->sleep(on != 0);
+	}
+}
+
+int cg_ui_asleep(cg_ui *ui) {
+	return ui != nullptr && ui->ui->asleep() ? 1 : 0;
+}
+
+void cg_ui_minimised(cg_ui *ui, int32_t on) {
+	if (ui != nullptr) {
+		ui->ui->minimised(on != 0); // (Stage 1124)
+	}
+}
+
+int cg_ui_asking_minimised(cg_ui *ui) {
+	return ui != nullptr && ui->ui->asking_minimised() ? 1 : 0;
 }
 
 const char *cg_ui_authored_bench(cg_ui *ui) {

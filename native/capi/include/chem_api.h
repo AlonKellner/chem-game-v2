@@ -604,6 +604,18 @@ CG_API int cg_ui_speak(cg_ui *ui);
  * every sample exactly 0 where nothing sounds. It waits for nothing. Ask for what the audio device will take next,
  * each frame (the host plays it as it is; it holds no game logic). Returns 0, or -1 for a bad argument. */
 CG_API int cg_ui_sound(cg_ui *ui, float *lr, int32_t frames, int32_t rate);
+/* (Stage 1079, GAME_SPEC §13.23) Asleep, the player away. cg_ui_watch_idle(1): a person plays in this window, so it
+ * falls asleep after the settings' `sleep_min` with no input (never while a play runs). cg_ui_sleep(1): asleep now (a
+ * window minimised); 0: awake. cg_ui_asleep: 1 where it sleeps (its veil drawn whole, the sound silent): the host's cue
+ * to draw nothing new and rest (its frames do nothing) until an input, which only wakes it, or cg_ui_sleep(0). */
+CG_API void cg_ui_watch_idle(cg_ui *ui, int32_t on);
+CG_API void cg_ui_sleep(cg_ui *ui, int32_t on);
+CG_API int cg_ui_asleep(cg_ui *ui);
+/* (Stage 1124, GAME_SPEC §13.23) The host's window minimised (1) or shown again (0): asleep or running on as the
+ * player's setting `minimised` says ("ask": asleep, and asked once shown again whether it should pause when minimised,
+ * the answer kept as the setting where its box is ticked). cg_ui_asking_minimised: 1 while that question stands. */
+CG_API void cg_ui_minimised(cg_ui *ui, int32_t on);
+CG_API int cg_ui_asking_minimised(cg_ui *ui);
 CG_API void cg_ui_key(cg_ui *ui, int32_t key, uint32_t codepoint);
 
 /* The view of the room (GAME_SPEC §13.1, Stage 42; Stage 290: the bench's alone, the cabinet and the outbox fixed,

@@ -4,6 +4,10 @@
 // does not reach (the list over the lab, the closing question over everything), left out.
 #include "lab/about.hpp"
 #include "lab/scan.hpp"
+#include "lab/colour.hpp"
+#include "lab/colour_names.hpp"
+#include "lab/flame.hpp"
+#include "chem/optics.hpp"
 #include "ui_impl.hpp"
 #include "ui_kinds.hpp"
 
@@ -24,7 +28,7 @@ bool starts(std::string_view s, std::string_view prefix) {
 enum Layer : int { LabLayer = 0, ListLayer = 1, ReplayLayer = 2, QuestionLayer = 3, SideLayer = 4 };
 
 Layer layer_of(std::string_view name) {
-	if (name == "journal:keep" || name == "journal:discard") {
+	if (name == "journal:keep" || name == "journal:discard" || name == "minimised:yes" || name == "minimised:no" || name == "minimised:never") {
 		return QuestionLayer;
 	}
 	if (starts(name, "side:")) {
@@ -62,7 +66,7 @@ a11y::Role role_of(std::string_view name) {
 	if (starts(name, "item:") || starts(name, "drawer:") || (starts(name, "tubing:") && name != "tubing:new" && name.find(":off") == std::string_view::npos)) {
 		return Role::Item;
 	}
-	if (name == "cabinet" || name == "trash" || name == "outbox" || name == "notebook" || name == "notices") {
+	if (name == "cabinet" || name == "trash" || name == "outbox") { // (Stage 1120, Playtest q1013: the notebook and the notices are pressed: buttons)
 		return Role::Region;
 	}
 	return Role::Button;
@@ -99,7 +103,7 @@ bool control_of(std::string_view name, std::string_view id) {
 } // namespace
 
 auto Ui::Impl::a11y_layer() const -> int {
-	if (!keep_question.empty()) {
+	if (!keep_question.empty() || mini_asking) {
 		return QuestionLayer;
 	}
 	if (side_by) {
@@ -115,7 +119,7 @@ auto Ui::Impl::a11y_layer() const -> int {
 auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 	std::vector<std::string> out = names_now();
 	const auto add = [&](std::string n) { out.push_back(std::move(n)); };
-	for (const char *n : { "menu:experiments", "menu:replays", "menu:packs", "menu:settings", "menu:author:new", "experiments:search", "journal:keep", "journal:discard",
+	for (const char *n : { "menu:experiments", "menu:replays", "menu:packs", "menu:settings", "menu:author:new", "experiments:search", "journal:keep", "journal:discard", "minimised:yes", "minimised:no", "minimised:never",
 		     "replay:play", "replay:speed", "replay:back", "replay:track", "replay:next", "side:play", "side:speed", "side:sync", "side:back", "side:track" }) {
 		add(n);
 	}
@@ -419,6 +423,19 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			} else {
 				e.value = headline(v);
 			}
+			if (v.kind == "burner" && v.flame_shows() && !v.flame_load.empty()) {
+				// (Stage 1047, Playtest: a flame test can't be done by who reads the screen) the colour its metals give its
+				// flame, named from its light's chromaticity: their glow (as drawn, Stage 82) brought to a lightness of 70
+				const std::array<double, flame::NM> g = flame::glow(v.flame_load, v.flame_c + 273.15);
+				chem::optics::Spectrum s{};
+				std::copy(g.begin(), g.end(), s.begin());
+				chem::optics::Xyz xyz = chem::optics::colour_emitted(s);
+				if (xyz.y > 0.0) {
+					const double k = 0.4075 / xyz.y; // (Y of L* 70)
+					xyz = { xyz.x * k, xyz.y * k, xyz.z * k };
+					e.value += (e.value.empty() ? "" : "; ") + std::string("its flame coloured ") + colour_name(to_lab(xyz)).name;
+				}
+			}
 			if (const std::string colour = colour_said(i); !colour.empty() && colour_reader.ever) {
 				e.value += (e.value.empty() ? "colour: " : "; colour: ") + colour; // (its colour as drawn, once read)
 				if (!v.spectrum.empty()) {
@@ -427,6 +444,62 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			}
 		} else if (e.role != a11y::Role::Region) {
 			e.label = drawn_in(r);
+		}
+		if (starts(name, "clip:") || starts(name, "jack:")) {
+			// (Stage 1120, Playtest q1013: a lead in the hand or laid was only drawn, and the jacks had no name) a clip by its
+			// electrode, a jack by its instrument and its name as the instrument reads it ("a" its mA), each valued by the
+			// lead on it, or a lead begun there and in the hand
+			const std::string end = name.substr(5);
+			const auto said = [](const std::string &at) { // a lead's end in words: "meter.a" the meter's mA jack, "zinc" the zinc's clip
+				const size_t d = at.rfind('.');
+				const std::string j = d == std::string::npos ? std::string() : at.substr(d + 1);
+				return d == std::string::npos ? "the " + at + "'s clip" : at.substr(0, d) + "'s " + (j == "a" ? std::string("mA") : j) + " jack";
+			};
+			e.label = said(end);
+			std::string led;
+			for (const auto &[one, two] : view.leads) {
+				const std::string other = one == end ? two : two == end ? one : std::string();
+				led += other.empty() ? std::string() : (led.empty() ? "led to " : ", ") + said(other);
+			}
+			e.value = lead_from == end ? "a lead begun here, in the hand: click an electrode's clip or a jack to lay it" : led;
+			if (!lead_from.empty() && lead_from != end) {
+				e.value += (e.value.empty() ? "" : "; ") + std::string("a lead in the hand from ") + said(lead_from) + ": click to lay it here";
+			}
+		}
+		if (starts(name, "record:")) {
+			// (Stage 1120, Playtest h3: a readout's row drawn over "+ T" was told as its words) a record button by its own word
+			const size_t colon = name.rfind(':');
+			e.label = record_name(name.substr(colon + 1));
+		}
+		if (starts(name, "port:") || starts(name, "sense:")) {
+			// (Stage 1120, Playtest q1013: a monitor's two ends had no name) its signal's port, dragged to what shows it, and its
+			// sensor, dragged to what it senses
+			e.label = starts(name, "port:") ? name.substr(5) + "'s signal port: drag it to what shows its signal" : name.substr(6) + "'s sensor: drag it to what it senses";
+		}
+		if (starts(name, "report:") && tutorial) {
+			// (Stage 1120, Playtest q991: a report can't be filled in without seeing it) a field told by its question and
+			// unit, its value what is typed and what its check says; a choice by its question too; the check button by
+			// what the report asks
+			const std::vector<TutorialReport> &items = tutorial->report();
+			const std::string rest = name.substr(7);
+			if (rest == "check") {
+				e.value = "Your report: type or choose each result, then check it";
+			} else if (const size_t k = static_cast<size_t>(std::atoi(rest.c_str())); k < items.size()) {
+				const TutorialReport &q = items[k];
+				if (const size_t colon = rest.find(':'); colon != std::string::npos) {
+					e.label = q.label + ": " + e.label;
+				} else {
+					e.label = q.label + (q.unit.empty() ? std::string() : ", in " + q.unit);
+					e.role = q.choices.empty() ? a11y::Role::TextField : e.role;
+					e.value = k < answers.size() && q.choices.empty() ? answers[k] : std::string();
+					for (size_t i = 0; i < q.choices.size(); ++i) {
+						e.value += picked(k, i) ? (e.value.empty() ? "chosen: " : ", ") + q.choices[i].label : std::string(); // (its chips)
+					}
+				}
+				if (const std::string says = report_says(k); !says.empty() && rest.find(':') == std::string::npos) {
+					e.value += (e.value.empty() ? "" : "; ") + says;
+				}
+			}
 		}
 		if (e.label.empty()) {
 			e.label = a11y::words_of(name);
@@ -488,6 +561,33 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			}
 			e.state |= kb_shown && kb_focus == name ? a11y::Focused : 0u;
 			e.name = std::move(name);
+			out.push_back(std::move(e));
+		}
+	}
+	// (Stage 1028, D28) what the details read, every row of it painted (the right button opens them: who reads the screen
+	// needs what they say, not their first line alone): one region, its value the rows in order
+	if (layer == LabLayer) {
+		std::string rows;
+		for (const DrawCommand &c : drawn.commands) {
+			if (c.type != DrawCommand::Text || !READOUT.has(c.x + 1.0f, c.y)) {
+				continue;
+			}
+			const std::string t(drawn.text.data() + c.first, static_cast<size_t>(c.count));
+			if (!t.empty()) {
+				rows += (rows.empty() ? "" : "; ") + t;
+			}
+		}
+		if (!rows.empty()) {
+			a11y::Element e;
+			e.name = "readout:rows";
+			e.role = a11y::Role::Region;
+			e.group = "readout";
+			e.x = READOUT.x;
+			e.y = READOUT.y;
+			e.w = READOUT.w;
+			e.h = READOUT.h;
+			e.label = "what the details read";
+			e.value = std::move(rows);
 			out.push_back(std::move(e));
 		}
 	}

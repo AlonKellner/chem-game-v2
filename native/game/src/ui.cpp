@@ -602,6 +602,7 @@ std::unique_ptr<Ui> Ui::open(std::string_view bench_json, std::string &why, cons
 		impl->show_as_made(); // (Stage 302)
 		impl->vw = impl->default_view(); // (Stage 290) what is placed, in view from the first frame
 	}
+	impl->sound_opening = impl->default_view().scale; // (Stage 978) the ears at ears_m at its opening view (a resumed one's too)
 	if (!told.empty()) {
 		impl->message = told;
 	}
@@ -613,6 +614,9 @@ int64_t Ui::pointer_presses() const {
 }
 
 void Ui::pointer(float x, float y, bool down, int mods) {
+	if (impl_->woken(down)) {
+		return; // (Stage 1079) it woke the screen, no more
+	}
 	if (impl_->kept_for_later([this, x, y, down, mods, keys = impl_->kb_pressing] { // (Stage 527)
 			const bool was = std::exchange(impl_->kb_pressing, keys);
 			pointer(x, y, down, mods);
@@ -665,6 +669,9 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 		m.hand_py = viewed ? layout_y(m.vw, Impl::VIEW_ROOM, y) : y;
 	}
 	[&] {
+		if (m.mini_press(x, y, down)) {
+			return; // (Stage 1124: the question of the window minimised takes every press while it stands, and records none)
+		}
 		if (m.keep_press(x, y, down)) {
 			return; // (Stage 200: the closing question takes every press while it stands, and records none)
 		}
@@ -728,6 +735,10 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 		// over the room, a point of the view: where it is in the room's layout (Stage 42; at 1x, itself)
 		const float screen_y = y; // (Stage 345: the pour bar is the screen's, unzoomed)
 		const float screen_x = x; // (Stage 738: the chips are the screen's)
+		// (Stage 779, inbox request 673: the cards, their bars and a burner's knobs are the screen's, unzoomed; a zoomed view's
+		// pointer, taken for the room's layout, missed them all in the game, whose experiments open zoomed to fit)
+		m.screen_px = screen_x;
+		m.screen_py = screen_y;
 		const bool of_room = m.room_at(x, y);
 		if (m.zoomed() && of_room) {
 			x = layout_x(m.vw, Impl::VIEW_ROOM, x);
@@ -1094,6 +1105,9 @@ void Ui::mark_journal() {
 
 void Ui::frame(double seconds) {
 	Impl &m = *impl_;
+	if (m.sleep_frame(seconds)) {
+		return; // (Stage 1079) asleep: nothing runs, the lab's clock stands
+	}
 	++m.frames_made; // (Stage 244)
 	if (m.beside_running()) { // (Stage 527) a command that runs the lab's time, beside the frames
 		m.frame_beside(*this, seconds);
@@ -1306,7 +1320,9 @@ const DrawList &Ui::draw() {
 		return m.sides_list;
 	}
 	m.draw_lab();
-	return m.onto_screen(m.list); // (Stage 679: the panels where they are open)
+	m.onto_screen(m.list); // (Stage 679: the panels where they are open)
+	m.paint_sleep(m.shown_list); // (Stage 1079) and the veil of sleep over it all
+	return m.shown_list;
 }
 
 void Ui::Impl::draw_lab() {
@@ -1317,6 +1333,7 @@ void Ui::Impl::draw_lab() {
 		m.paint_menu();
 		m.paint_replay(); // (Stage 200)
 		m.paint_keep();
+		m.paint_minimised(); // (Stage 1124)
 		m.paint_preparing(); // (Stage 197)
 		m.paint_focus(); // (Stage 262)
 		return;
@@ -1333,8 +1350,27 @@ void Ui::Impl::draw_lab() {
 	} else if (m.rays_unready()) { // (Stage 349) the pass leaves its rectangles plain: their bodies flat over it
 		m.paint_flat(true);
 	}
+	if (m.flat || m.rays_unready()) { // (Stage 1087: the drops over what was painted flat)
+		m.room_paint = 2;
+		m.paint_falls();
+		m.room_paint = 0;
+	}
+	m.paint_minimised(); // (Stage 1124)
 	m.paint_preparing(); // (Stage 197)
 	m.paint_focus(); // (Stage 262: over everything)
+}
+
+std::vector<FallingDrop> Ui::falling_drops() const {
+	const Impl &m = *impl_;
+	std::vector<FallingDrop> out = m.falls;
+	for (FallingDrop &d : out) {
+		if (m.in_view(d.x, d.y)) {
+			const float k = m.sx(d.x + 1.0f) - m.sx(d.x);
+			d.x = m.sx(d.x), d.y = m.sy(d.y), d.tail_x = m.sx(d.tail_x), d.tail_y = m.sy(d.tail_y);
+			d.r *= k;
+		}
+	}
+	return out;
 }
 
 const OpticsScene &Ui::optics() {
@@ -1891,6 +1927,9 @@ std::vector<std::string> Ui::selection() const {
 }
 
 void Ui::key(Key key, uint32_t codepoint) {
+	if (impl_->woken()) {
+		return; // (Stage 1079)
+	}
 	if (impl_->kept_for_later([this, key, codepoint] { this->key(key, codepoint); })) { // (Stage 527)
 		return;
 	}
@@ -1903,6 +1942,20 @@ void Ui::key(Key key, uint32_t codepoint) {
 	}
 	if (key == KeyView) {
 		reset_view();
+		return;
+	}
+	if (impl_->mini_asking) { // (Stage 1124) its question by keys: Y, N, and the space bar for its box
+		Impl &m = *impl_;
+		if (codepoint == ' ') {
+			m.mini_never = !m.mini_never;
+		} else if (codepoint == 'y' || codepoint == 'Y' || codepoint == 'n' || codepoint == 'N') {
+			const bool yes = codepoint == 'y' || codepoint == 'Y';
+			if (m.mini_never) {
+				m.pref_minimised = yes ? "pause" : "run";
+				m.settings_changed = true;
+			}
+			m.mini_asking = false;
+		}
 		return;
 	}
 	if (!impl_->keep_question.empty()) {
@@ -1948,6 +2001,9 @@ std::vector<TutorialGesture> Ui::tutorial_recorded() const {
 }
 
 void Ui::zoom(float x, float y, float factor) {
+	if (impl_->woken()) {
+		return; // (Stage 1079)
+	}
 	if (impl_->kept_for_later([this, x, y, factor] { zoom(x, y, factor); })) { // (Stage 527)
 		return;
 	}
@@ -1984,6 +2040,9 @@ void Ui::zoom(float x, float y, float factor) {
 }
 
 void Ui::pan(float dx, float dy) {
+	if (impl_->woken()) {
+		return; // (Stage 1079)
+	}
 	if (impl_->kept_for_later([this, dx, dy] { pan(dx, dy); })) { // (Stage 527)
 		return;
 	}
@@ -2143,8 +2202,8 @@ bool Ui::locate_screen(std::string_view what, float &x, float &y) const {
 		if (by_view && !Impl::in_view(x, y)) {
 			return false; // (Stage 290) the bench's, past the view's part of the screen: not on the screen
 		}
-		if (impl_->under_panel(x, y)) {
-			return false; // (Stage 679) under an open panel, or a booknote: not on the screen
+		if (impl_->under_panel(x, y, false)) {
+			return false; // (Stage 679) under an open panel, or a booknote: not on the screen (Stage 1028: not the right button's details)
 		}
 	}
 	return impl_->from_panel(x, y); // (Stage 679) a panel's: where it is open; shut, not on the screen
@@ -2324,6 +2383,10 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (what == "tutorial:strict") {
 		return m.strict_shown() && centre(Impl::strict_rect());
 	}
+	if (what == "readout:rows") { // (Stage 1028) what the details read, the region of their rows
+		covers(READOUT);
+		return centre(READOUT);
+	}
 	// (Stage 220, GAME_SPEC §13.11) the author mode: the list's "author a new bench" and a row's "author"; the author's bar
 	if (what == "menu:author:new") {
 		return m.menu && !m.menu_replays && centre(Impl::author_new_button());
@@ -2369,6 +2432,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	// (Stage 200) the closing question's answers; the list's replays, and each kept journal in it; a replay's bar
 	if (what == "journal:keep" || what == "journal:discard") {
 		return !m.keep_question.empty() && centre(Impl::keep_button(what == "journal:keep"));
+	}
+	if (what == "minimised:yes" || what == "minimised:no" || what == "minimised:never") { // (Stage 1124)
+		return m.mini_asking && centre(what == "minimised:never" ? Impl::mini_box() : Impl::mini_button(what == "minimised:yes"));
 	}
 	if (what == "menu:replays") {
 		return m.menu && !m.catalogue.empty() && centre(Impl::replays_button());

@@ -7,7 +7,7 @@
 		{
 			"part": "Two labs",
 			"title": "The flask over the burner",
-			"text": "Two labs side by side: on the left the real one, on the right its ideal one, where nothing of the flame's heat is lost but what it must lose. What you do in one is done in both. Drag the flask of water onto the burner.",
+			"text": "Two labs side by side: on the left the real one, on the right its ideal one, where nothing of the flame's heat is lost but what it must lose. What you do in one is done in both. Pick up the flask of water and click the burner.",
 			"why": "The ideal lab is the real one with the preset \"no losses\" set: no heat to the room, glass and thermometer that hold none, a flame that loses nothing by its plume or its light, and gases that give the flask their heat before they leave.",
 			"checks": [
 				{
@@ -138,7 +138,7 @@
 			"truth": "100 * lamp.plume_kj / lamp.released_kj",
 			"tolerance": 0.25,
 			"relative": true,
-			"why": "The air the flame draws in and heats rises past the flask: its heat goes up with it."
+			"why": "What rises past the flask from the flame's rising gas is what its floor and walls did not take from it: little."
 		},
 		{
 			"label": "the real flame: the share its light took to the room",
@@ -178,7 +178,7 @@
 			"truth": "0.4184 * (ideal.flask.celsius - 20)",
 			"tolerance": 0.15,
 			"relative": true,
-			"why": "The same flame for the same time: several times the heat."
+			"why": "The same flame for the same time: more than twice the heat."
 		},
 		{
 			"label": "the ideal water's share of the table's -1367 kJ/mol",

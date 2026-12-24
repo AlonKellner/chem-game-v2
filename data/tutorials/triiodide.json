@@ -32,7 +32,7 @@
 		{
 			"part": "1: Iodine and water",
 			"title": "The water in",
-			"text": "Drag the bottle of water onto funnel 1, type 50 and click \"pour\". The funnel's tap is shut.",
+			"text": "Pick up the bottle of water, right-click funnel 1, type 50 and click \"pour\". The funnel's tap is shut.",
 			"checks": [
 				{
 					"text": "the water in funnel 1",
@@ -60,7 +60,7 @@
 		},
 		{
 			"title": "10 mL of the iodine solution on it",
-			"text": "Drag the iodine in cyclohexane onto funnel 1, type 10 and click \"pour\".",
+			"text": "Pick up the iodine in cyclohexane, right-click funnel 1, type 10 and click \"pour\".",
 			"why": "0.0200 M: 10 mL holds 0.200 mmol of iodine. It is violet: iodine dissolved in an oil is.",
 			"checks": [
 				{
@@ -90,7 +90,7 @@
 		{
 			"part": "Funnel 1: shake and wait",
 			"title": "Stopper it",
-			"text": "Drag stopper 1 onto funnel 1.",
+			"text": "Pick up stopper 1 and click funnel 1.",
 			"checks": [
 				{
 					"text": "the stopper is in",
@@ -317,7 +317,7 @@
 		{
 			"part": "2: Iodine and iodide water",
 			"title": "The iodide water in",
-			"text": "Drag the potassium iodide onto funnel 2, type 50 and click \"pour\".",
+			"text": "Pick up the potassium iodide, right-click funnel 2, type 50 and click \"pour\".",
 			"checks": [
 				{
 					"text": "the iodide water in funnel 2",
@@ -345,7 +345,7 @@
 		},
 		{
 			"title": "10 mL of the iodine solution on it",
-			"text": "Drag the iodine in cyclohexane onto funnel 2, type 10 and click \"pour\".",
+			"text": "Pick up the iodine in cyclohexane, right-click funnel 2, type 10 and click \"pour\".",
 			"checks": [
 				{
 					"text": "the iodine solution in funnel 2",
@@ -374,7 +374,7 @@
 		{
 			"part": "Funnel 2: shake and wait",
 			"title": "Stopper it",
-			"text": "Drag stopper 2 onto funnel 2.",
+			"text": "Pick up stopper 2 and click funnel 2.",
 			"checks": [
 				{
 					"text": "the stopper is in",
@@ -704,7 +704,7 @@
 		},
 		{
 			"title": "A little starch",
-			"text": "Set the pipette back where it stood. Drag the starch solution onto flask 1, type 1 and click \"pour\". It turns blue.",
+			"text": "Set the pipette back where it stood. Pick up the starch solution, right-click flask 1, type 1 and click \"pour\". It turns blue.",
 			"why": "Starch is the indicator. Its amylose winds as a helix, and iodine threads into it as a deep blue chain: fifty times iodine's own yellow in water, and held so firmly that a hundred-millionth of a mole still shows. So little iodine is left in this water that it is hardly yellow at all: the blue shows where it is.",
 			"checks": [
 				{
@@ -1027,7 +1027,7 @@
 		},
 		{
 			"title": "A little starch",
-			"text": "Drag the starch solution onto flask 2, type 1 and click \"pour\". It turns blue-black.",
+			"text": "Pick up the starch solution, right-click flask 2, type 1 and click \"pour\". It turns blue-black.",
 			"why": "Starch is the indicator: the little iodine left threads into its helix as a deep blue chain.",
 			"checks": [
 				{
