@@ -8617,6 +8617,13 @@ stand on.
   Solved is chem-progress/1's, as an experiment's done (`Ui::puzzle_list`). Its benches are in `data/puzzles/`, their
   goals on bench vessels (§13.5). The first two: `pour_apart` (1, three liquids, three cups) and `one_cup_short` (2,
   one cup short), each solved in `test_puzzles.cpp` by its walkthrough's steps.
+  **Their list on the screen** (Stage 1180, `docs/TDD_1180_PUZZLES_LISTED.md`). With any puzzles, the list's title
+  becomes a button, "puzzles (N)", that shows them in their own list, in the journey's order, and "experiments" that
+  goes back; the list opens on the puzzles' while a puzzle is shown. A puzzle's row gives its kind and its section's
+  title. All are open, the next (the first not solved) is outlined and marked, and one solved has a quiet "solved"
+  (not the experiments' green "done"). A puzzle is solved when every goal of its bench is met at once, and that is
+  kept as an experiment's done is (chem-progress/1). The host reads `puzzles.json` beside the experiments' catalogue
+  (`cg_ui_puzzles`).
 - **The experiments** (each played through the screen to its end, strict, strict at a person's
   pace, and free: `native/tests/game/test_experiments.cpp`):
   - `vacuum`, *boiling under a vacuum* (§6): steam drives a flask's air out; stoppered at once and
