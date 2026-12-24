@@ -14,6 +14,6 @@ Two faults of the ledger (`make errors`), both met on 2026-12-24:
 | 1 | `lane_idle` (Flow's; the Inbox told at once, as of all that holds every land): branches ready (queued, on no train, not held behind another), and no lane of their kind with a train for 15 minutes. Read from the lanes' locks (`train.lane_elsewhere`), not from the log | the night of 12-24 fires; a train on either lane of the kind, less than 15 minutes, every branch held, an empty queue do not |
 | 2 | `conductor_down`: no process holds `conductor.lock` and 15 minutes of silence, as before; with its process alive, an hour | 20 minutes silent and alive does not fire, 70 does; 20 silent with no process does |
 
-Run on the machine as it was at 04:45: the conductor alive, two lanes with trains, nothing told.
+Run on the machine as it was at 04:42: the conductor alive, two lanes with trains, nothing told.
 
 Since when a lane is idle is kept in `land/lanes_idle.json`, written at each reading (every 150 s).
