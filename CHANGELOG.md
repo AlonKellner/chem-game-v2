@@ -51,6 +51,15 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1204.0 (2026-12-24, Stage 1204; engines and models apart, designed)
+
+- `docs/TDD_1204_MODEL_VERSIONS.md`. Docs only: no behaviour of the lab and no record moves.
+- `docs/roadmap/MODELS.md`, track T-MODEL (the user's of 2026-12-24): the engine the chemical laws and their
+  assumptions, `MAJOR.MINOR`; a model the data and code that reproduce experiments within them, a date and a counter
+  and a hash of its files; three version lines (the build, the engine, the model). An official model and a dev model
+  (aluminium's heat capacity +20 %, by the specific heat experiment's highest temperature, some 0.75 K higher),
+  switched on the screen by a fresh open of the bench. R-MODEL-1 to 5; T-MODEL-0 to 5 in the roadmap.
+
 ## 0.1203.0 (2026-12-24, Stage 1203; a land writes the files made from data where a merge left them behind)
 
 - `docs/TDD_1203_LAND_WRITES_THEM.md`. Tooling only: no behaviour of the lab and no record moves. `make land` writes and commits
