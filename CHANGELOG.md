@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1249; a goal by the player's own label)
+
+- `docs/TDD_1249_LABELLED.md`. A quantity `"labelled"` measured by the words a label may be ("acid|hydrochloric acid"):
+  1 where the player's own label (Stage 1170) is one of them, case and spaces aside. A secret bench's goal can ask the
+  player to name a vessel for what it holds. No record and no schema moves.
+
 ## Unreleased (2026-12-24, Stage 1170; a secret bench's vessels tell their labels, not what they hold, until it is solved)
 
 - `docs/TDD_1170_SECRET_VESSELS.md`; R-LESSON-2, puzzle system 3. `"limits": {"secret": true}`: a vessel tells its label,

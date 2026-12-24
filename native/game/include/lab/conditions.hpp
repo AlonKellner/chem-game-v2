@@ -45,6 +45,9 @@ bool coloured(const Quantity &q);
 // (Stage 1223) "colour", with a name for its measure ("blue"): 1 where daylight through its liquid is named so, 0 where not;
 // the name itself, "" without a liquid
 std::string colour_named(const ItemView &v);
+// (Stage 1249) "labelled", with words for its measure ("acid|hydrochloric acid"): 1 where the player's own label (Stage
+// 1170) is one of them, their case and spaces aside; 0 where not, or none
+bool labelled_as(const std::string &label, const std::string &words);
 int wavelength_of(const Quantity &q);
 // a value as the quantity shows it: "9.874 g", "101.2 C", "447,472"
 std::string shown(const Quantity &q, double value);

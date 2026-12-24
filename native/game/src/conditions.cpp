@@ -11,6 +11,8 @@
 #include "lab/tables.hpp"
 
 #include <algorithm>
+#include <cctype>
+#include <string_view>
 #include <cmath>
 #include <cstdio>
 
@@ -50,7 +52,7 @@ bool fixed(const std::string &what) {
 	return what == "celsius" || what == "gas_ml" || what == "condensed_ml" || what == "liquid_ml" || what == "solid_ml" || what == "mass_g" || what == "kpa" || what == "valve" || what == "collar" ||
 			what == "fill" || what == "met" || what == "ph" || what == "us_cm" || what == "bubbles_cm" || what == "reads_g" || what == "mark_off_ml" || what == "scale_ml" || what == "tap" ||
 			what == "absorbance" || what == "nm" || what == "holder" || what == "suspended" || what == "cloud_ml" || what == "boundary_ml" || what == "drops_mm" || what == "plunger_ml" || what == "reading_c" || what == "hand_n" || what == "locked" ||
-			what == "flame_umol" || what == "tubes" || what == "liquids" || what == "rise_mm" || what == "column_mm" || what == "head_mm" || what == "volts" || what == "amps" || what == "set_volts" || what == "set_amps" || what == "lightness" || what == "absorbance_at" || what == "colour" ||
+			what == "flame_umol" || what == "tubes" || what == "liquids" || what == "rise_mm" || what == "column_mm" || what == "head_mm" || what == "volts" || what == "amps" || what == "set_volts" || what == "set_amps" || what == "lightness" || what == "absorbance_at" || what == "colour" || what == "labelled" ||
 			heat_account(what) || scanned(what);
 }
 
@@ -299,6 +301,9 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 	if (q.what == "lightness") { // (Stage 288, GAME_SPEC §13.18) daylight through its liquid, L*: none without one
 		return v->spectrum.empty() ? std::nullopt : std::optional<double>(v->lightness);
 	}
+	if (q.what == "labelled") { // (Stage 1249) 1 where the player's own label (Stage 1170) is one the measure names, 0 where not
+		return labelled_as(v->second_label, q.measure) ? 1.0 : 0.0;
+	}
 	if (q.what == "colour") { // (Stage 1223) 1 where its liquid's colour is named as the measure names it, 0 where not
 		return v->spectrum.empty() ? std::nullopt : std::optional<double>(colour_named(*v) == q.measure ? 1.0 : 0.0);
 	}
@@ -434,6 +439,29 @@ int wavelength_of(const Quantity &q) {
 	}
 	const int nm = std::stoi(q.measure);
 	return nm >= chem::optics::FIRST_NM && nm < chem::optics::FIRST_NM + chem::optics::COUNT ? nm : -1;
+}
+
+// (Stage 1249, GAME_SPEC §13.5) whether a player's label is one of the words "a|b" names: their case and the spaces round
+// them aside ("Acid " is "acid")
+bool labelled_as(const std::string &label, const std::string &words) {
+	const auto plain = [](std::string_view s) {
+		const size_t a = s.find_first_not_of(' '), b = s.find_last_not_of(' ');
+		std::string out(a == std::string_view::npos ? std::string_view() : s.substr(a, b - a + 1));
+		std::transform(out.begin(), out.end(), out.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+		return out;
+	};
+	const std::string mine = plain(label);
+	if (mine.empty()) {
+		return false;
+	}
+	for (size_t a = 0; a <= words.size();) {
+		const size_t b = std::min(words.find('|', a), words.size());
+		if (plain(std::string_view(words).substr(a, b - a)) == mine) {
+			return true;
+		}
+		a = b + 1;
+	}
+	return false;
 }
 
 // (Stage 1223, GAME_SPEC §13.5; puzzle system 2) the name of daylight through its liquid, as the readout names it
@@ -654,7 +682,7 @@ std::string unit(const Quantity &q) {
 	if (q.what == "bubbles_cm") {
 		return "cm";
 	}
-	if (q.what == "lightness" || q.what == "absorbance_at" || q.what == "colour") { // (Stage 288) numbers without a unit
+	if (q.what == "lightness" || q.what == "absorbance_at" || q.what == "colour" || q.what == "labelled") { // (Stage 288) numbers without a unit
 		return "";
 	}
 	if (fixed(q.what)) {
@@ -753,6 +781,8 @@ std::string label(const LabView &view, const Quantity &q) {
 		what = "lightness through it";
 	} else if (q.what == "colour") { // (Stage 1223)
 		what = "colour";
+	} else if (q.what == "labelled") { // (Stage 1249)
+		what = "your label";
 	} else if (q.what == "absorbance_at") {
 		what = wavelength_of(q) < 0 ? std::string("absorbance") : "absorbance at " + q.measure + " nm";
 	} else if (q.what == "valve") {
@@ -847,6 +877,10 @@ std::string shown(const Quantity &q, double value) {
 	if (q.what == "bubbles_cm") {
 		return fmt("%.2f cm", value);
 	}
+	if (q.what == "labelled") { // (Stage 1249) the label it asks for (the first of its words), or not it
+		const std::string first = q.measure.substr(0, q.measure.find('|'));
+		return (value >= 0.5 ? "labelled \"" : "not labelled \"") + first + "\"";
+	}
 	if (q.what == "colour") { // (Stage 1223) the name, or not it
 		return value >= 0.5 ? q.measure : "not " + q.measure;
 	}
@@ -912,6 +946,18 @@ bool valid(const chem::SpeciesTable &table, const Quantity &q, std::string &why)
 		}
 		why = "a flame's load is measured whole, or as one element's by its symbol (\"Na\")";
 		return false;
+	}
+	if (q.what == "labelled") { // (Stage 1249) the words a label may be, "|" between them: none empty
+		bool ok = !q.measure.empty();
+		for (size_t a = 0; ok && a <= q.measure.size();) {
+			const size_t b = std::min(q.measure.find('|', a), q.measure.size());
+			ok = q.measure.find_first_not_of(' ', a) < b;
+			a = b + 1;
+		}
+		if (!ok) {
+			why = "a label is asked for by its words, \"|\" between the ones it may be (\"acid|hydrochloric acid\"), none empty";
+		}
+		return ok;
 	}
 	if (q.what == "colour") { // (Stage 1223) one of ISCC-NBS's 29 names, as the readout spells them
 		const std::vector<std::string> &names = colour_names();

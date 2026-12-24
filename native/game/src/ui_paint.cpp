@@ -264,15 +264,19 @@ auto Ui::Impl::paint_slots() -> void {
 				y += 12;
 			}
 			// (Stage 1223) a colour by name, in plain words: "is blue", "is not blue"
-			std::string says = t.quantity.what == "colour" ? "is " + shown(t.quantity, meets(t.comparison, 1.0, std::nullopt) ? 1.0 : 0.0) : std::string(op_name(t.comparison.op)) + " " + shown(t.quantity, t.comparison.a);
+			std::string says = t.quantity.what == "colour" || t.quantity.what == "labelled" ? "is " + shown(t.quantity, meets(t.comparison, 1.0, std::nullopt) ? 1.0 : 0.0) : std::string(op_name(t.comparison.op)) + " " + shown(t.quantity, t.comparison.a);
 			text(r.x + 6, y, says, WALL_INK, 10);
 			y += 12;
 			if (!held.empty() && view.limits.card_values) { // (Stage 214: none where the open file keeps card values)
 				const std::optional<double> now = measure(view, Quantity{ held, t.quantity.what, t.quantity.measure });
 				const bool ok = now && meets(t.comparison, *now, std::nullopt);
 				const auto it = std::find_if(view.items.begin(), view.items.end(), [&](const ItemView &v) { return v.id == held; });
-				const ItemView *in = t.quantity.what == "colour" && it != view.items.end() ? &*it : nullptr; // (Stage 1223: the colour it is)
-				const std::string is = in != nullptr && now ? colour_named(*in) : now ? shown(t.quantity, *now) : std::string("-");
+				const bool words = t.quantity.what == "colour" || t.quantity.what == "labelled"; // (Stage 1223: the colour it is; 1249: its label)
+				const ItemView *in = words && it != view.items.end() ? &*it : nullptr;
+				const std::string is = in == nullptr || !now ? (now ? shown(t.quantity, *now) : std::string("-"))
+								   : t.quantity.what == "colour"	? colour_named(*in)
+								   : in->second_label.empty()	   ? std::string("unlabelled")
+																   : "\"" + in->second_label + "\"";
 				text(r.x + 6, y, "now " + is, ok ? GOOD : WARN, 10);
 				y += 12;
 			}

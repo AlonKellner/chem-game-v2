@@ -471,3 +471,65 @@ TEST_CASE("goals: a colour goal at a person's pace: the beaker carried by hand t
 	CHECK(p.drawn("now " + named));
 	CHECK(p.ui->lab().view().goals.at(0).met);
 }
+
+// (Stage 1249, GAME_SPEC §13.5; puzzle system 2 and 3) a goal term by the player's own label (Stage 1170): a secret cup to
+// be named for what it holds
+std::string labelled_bench() {
+	return R"({"format": "chem-bench/2", "room": {"celsius": 20}, "limits": {"secret": true}, "items": [
+		{"id": "cup", "at": [20, 20], "kind": "vessel", "volume_ml": 50, "wall": "glass", "wall_g": 20, "label": "unknown A",
+			"contents": {"water": {"g": 20}, "hydrochloric_acid_aq": {"mol": 0.01}}}],
+		"goals": [{"id": "named", "name": "the acid named", "slot": 1, "item": "cup", "terms": [
+			{"quantity": {"what": "labelled", "measure": "acid|hydrochloric acid"}, "compare": "at_least", "value": 1}]}]})";
+}
+
+TEST_CASE("goals: a term by the player's own label is met where it is one of the words asked, case and spaces aside; an empty word is refused (Stage 1249)") {
+	auto l = open_text(labelled_bench());
+	CHECK_FALSE(l->view().goals[0].met); // no label of the player's
+	for (const auto &[text, met] : std::vector<std::pair<std::string, bool>>{ { "water", false }, { " Acid ", true }, { "hydrochloric ACID", true }, { "acid?", false }, { "", false } }) {
+		must(*l, nlohmann::json{ { "do", "relabel" }, { "item", "cup" }, { "text", text } }.dump());
+		must(*l, R"({"do": "wait", "seconds": 1})");
+		CHECK_MESSAGE(l->view().goals[0].met == met, '"' << text << '"');
+	}
+	CHECK(lab::labelled_as("Acid", "acid"));
+	CHECK_FALSE(lab::labelled_as("", "acid"));
+	const lab::Quantity q{ "cup", "labelled", "acid|hydrochloric acid" };
+	CHECK(lab::shown(q, 1.0) == "labelled \"acid\"");
+	CHECK(lab::shown(q, 0.0) == "not labelled \"acid\"");
+	for (const char *bad : { "acid||hcl", "|acid", " ", "acid| " }) {
+		nlohmann::json b = nlohmann::json::parse(labelled_bench());
+		b["goals"][0]["terms"][0]["quantity"]["measure"] = bad;
+		std::string why;
+		CHECK_MESSAGE(lab::Lab::open(b.dump(), why) == nullptr, bad);
+		CHECK(why.find("by its words") != std::string::npos);
+	}
+}
+
+// (the inbox's rule since 779: played at a person's pace, frame by frame through Ui::locate) the cup named by its label,
+// typed key by key on its readout's "label" button: the goal met, its slot saying so
+TEST_CASE("goals: a label goal at a person's pace: the cup chosen, its label button pressed, Acid typed key by key and Enter: met, the slot says it (Stage 1249)") {
+	std::string why;
+	lab::Pupil p;
+	p.ui = lab::Ui::open(labelled_bench(), why);
+	REQUIRE_MESSAGE(p.ui != nullptr, why);
+	p.frames(2);
+	CHECK(p.drawn("is labelled \"acid\""));
+	lab::TutorialGesture g;
+	g.what = "item:cup";
+	g.button = lab::TutorialGesture::Right; // (chosen, not carried)
+	REQUIRE_MESSAGE(p.person(g, why), why);
+	p.frames(10);
+	g = lab::TutorialGesture{};
+	g.what = "relabel:cup";
+	REQUIRE_MESSAGE(p.person(g, why), why);
+	p.frames(10);
+	for (const char c : std::string("Acid")) {
+		p.ui->key(lab::Ui::KeyText, static_cast<uint32_t>(c));
+		p.frames(7); // eight keys a second
+	}
+	CHECK_FALSE(p.ui->lab().view().goals[0].met); // (not yet kept)
+	p.ui->key(lab::Ui::KeyEnter);
+	p.frames(30);
+	CHECK(p.item("cup")->second_label == "Acid");
+	CHECK(p.ui->lab().view().goals[0].met);
+	CHECK(p.drawn("met"));
+}
