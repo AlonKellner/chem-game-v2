@@ -190,6 +190,7 @@ auto Ui::Impl::drop(int index, float x, float y) -> void {
 
 auto Ui::Impl::press(float x, float y) -> void {
 	clearing = cleared = false; // (Stage 689)
+	if (x > 1400.0f && x < 1560.0f && y > 800.0f && y < 960.0f) { std::fprintf(stderr, "RECDBG4 press %.1f,%.1f screen %.1f,%.1f drag %d by_right %d shown %d mods %d item_at %d panel %d\n", x, y, screen_px, screen_py, drag, (int)details_by_right, (int)drawer_shown(Drawer::Details), mods, item_at(x, y), (int)(drawer_in(x) != Drawer::None)); }
 	if (details_by_right) {
 		// (Stage 1028) the details the right button opened: a press on what they hold is theirs; anywhere else, even on
 		// what lies under them, shuts them and goes on to what is there
@@ -699,6 +700,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 		// for by the user, 2026-11-22)
 		const int chose = item_at(x, y);
 		if (chose >= 0) {
+			std::fprintf(stderr, "RECDBG4 chose %d\n", chose);
 			choose_only(chose); // as a click chose it before: it changes nothing in the lab, under a tutorial too
 			if (chose >= supply_base) {
 				about_of = "item:" + id(chose); // (Stage 246) a supply: what it is, under what it holds
