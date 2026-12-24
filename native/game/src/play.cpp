@@ -1,3 +1,4 @@
+#include <cstdio>
 #include "lab/play.hpp"
 #include "schema_check.hpp"
 
@@ -169,6 +170,11 @@ bool drag(Ui &ui, const std::string &what, const std::string &to, std::string &m
 	}
 	if (what.rfind("item:", 0) == 0) {
 		ui.pointer(x0, y0, false);
+		if (ui.name_at(x0, y0) != what) { // PROBE779
+			float bx = 0, by = 0;
+			const bool b = ui.locate("booknote:storage", bx, by);
+			std::fprintf(stderr, "PROBE779 drag %s at %.1f,%.1f named %s; booknote:storage %d at %.1f,%.1f\n", what.c_str(), x0, y0, ui.name_at(x0, y0).c_str(), b ? 1 : 0, bx, by);
+		}
 		ui.pointer(x0, y0, true);
 		ui.pointer(x0, y0, false);
 		if (!ui.locate(to, x1, y1) && !behind_booknote(ui, to, false) && !off_panels(ui, to, false)) { // (Stage 679)
