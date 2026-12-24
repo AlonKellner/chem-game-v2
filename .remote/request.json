@@ -1,0 +1,13 @@
+{
+ "branch": "stage-1180",
+ "command": "make check LTC=\"goals:*,puzzles:*,*a11y*\" && cmake --build native/build-core --target chem_capi -j 4 | tail -2",
+ "kind": "cmd",
+ "made": 1798111742,
+ "os": "linux",
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "make check LTC=\"goals:*,puzzles:*,*a11y*\" && cmake --build native/build-core --target chem_capi -j 4 | tail -2",
+ "worktree": "flow-puzzlelist"
+}
