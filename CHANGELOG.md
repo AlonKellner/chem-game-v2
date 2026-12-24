@@ -2,6 +2,11 @@
 
 ## Unreleased (2026-12-23, Stage 1028; the right button brings up the chosen item's controls)
 
+- `docs/TDD_1028_RIGHT_CLICK_CONTROLS.md`. The right button on an item on the bench pins the details open on its
+  controls (Playtest: standard_addition 2, job 2, henry 3, where every player stopped); a chosen report answer is painted
+  and read as a toggle on; a burner's refusals say how a vessel is heated (the burner clicked onto it). The element tree tells every row the details read
+  (`readout:rows`), so who reads the screen hears what the right button opened. No record moves.
+
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
@@ -52,12 +57,6 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
-
-## Unreleased (2026-12-23, Stage 1039; the game played by hand, by text)
-
-- `docs/TDD_1028_RIGHT_CLICK_CONTROLS.md`. The right button on an item on the bench pins the details open on its
-  controls (Playtest: standard_addition 2, job 2, henry 3, where every player stopped); a chosen report answer is painted
-  and read as a toggle on; a burner's refusals say how a vessel is heated (the burner clicked onto it). No record moves.
 
 ## 0.1131.0 (2026-12-24, Stage 1131; the git upkeep waits for its slots, and is watched)
 
