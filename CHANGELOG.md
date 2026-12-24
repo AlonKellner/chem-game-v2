@@ -1,13 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-24, Stage 1241; a pixel's history halved at its tile's turn to a slight move)
-
-- `docs/TDD_1241_TURN_HALVES.md`. kept.1 on Stage 946: a kept pixel, idle while its tile waited for a liquid's slight
-  move (Stage 564), had its history started again at the turn (its estimate 0.316 off, over the halving rule's
-  quarter), where a fresh run coloured every frame halved it; its young history then a frame's noise redder (8.85 on
-  the eye metric). At a tile's turn, a pixel whose rays moved is halved. The table carries the wait as the scene
-  before had it (`STOOD_VECS` 4). Shader budget written. No record moves.
-
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 
 - `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move
@@ -93,6 +85,14 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1278.5 (2026-12-24, Stage 1241; a pixel's history halved at its tile's turn to a slight move)
+
+- `docs/TDD_1241_TURN_HALVES.md`. kept.1 on Stage 946: a kept pixel, idle while its tile waited for a liquid's slight
+  move (Stage 564), had its history started again at the turn (its estimate 0.316 off, over the halving rule's
+  quarter), where a fresh run coloured every frame halved it; its young history then a frame's noise redder (8.85 on
+  the eye metric). At a tile's turn, a pixel whose rays moved is halved. The table carries the wait as the scene
+  before had it (`STOOD_VECS` 4). Shader budget written. No record moves.
 
 ## 0.1278.4 (2026-12-24, Stage 1215; a reaction added to the tables moves no digest)
 
