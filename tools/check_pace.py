@@ -925,8 +925,28 @@ def self_test_1159():
 		SLOTS_FIT = saved
 
 
+def self_test_1176():
+	"""(Stage 1176) played() itself, on a tool that prints a pace line: 1159's timing of it raised NameError (no `import
+	time`) and its self-test never called it, so main's pace hold crashed (a023798f0)."""
+	global TIMES
+	with tempfile.TemporaryDirectory() as d:
+		tool = os.path.join(d, 'tool')
+		with open(tool, 'w') as f:
+			f.write('#!/bin/sh\necho "{\\"id\\": \\"$2\\"}"\n')
+		os.chmod(tool, 0o755)
+		saved, TIMES = TIMES, os.path.join(d, 'times.json')
+		try:
+			got = played(tool, ['a', 'b:2'], 2)
+			assert got == {'a': {'id': 'a'}, 'b:2': {'id': 'b'}}, got
+			assert set(times_read()) == {'a', 'b:2'}, times_read()
+			assert played(tool, ['c'], 1) == {'c': {'id': 'c'}} and 'c' not in times_read()
+		finally:
+			TIMES = saved
+
+
 def self_test():
 	self_test_1159()
+	self_test_1176()
 	self_test_1181()
 	# (Stage 921) a golden record with neither a pace record nor a reason is said; a reason, or a record, covers it
 	assert uncovered(['a', 'b', 'c'], {'experiments': {'a': {}}, 'unpaced': {'b': 'two labs side by side', 'c': ' '}}) == ['c']
