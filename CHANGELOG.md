@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1221; a remade set holds what a branch itself changes)
+
+- `docs/TDD_1221_ITS_OWN_CHANGE.md`. Tooling only: no behaviour of the lab and no record moves. While a train is made again, a branch
+  of another lane is held for its own change alone, not for what main has landed since the train was first made.
+
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.

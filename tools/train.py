@@ -4102,9 +4102,13 @@ def protected_against(which, own, queued, path=None, now=None, changed_of=None, 
 # train three times on 12-24 before it landed at 05:00. LAND_REMADE_FIRST=0: as before
 REMADE_FIRST = os.environ.get("LAND_REMADE_FIRST", "1")
 REMADE_SAID = {}
+# (Stage 1221, docs/TDD_1221_ITS_OWN_CHANGE.md; Watch, 2026-12-24 16:55) a branch's own change is told against main as it is, not
+# as it was when the set was made: main has moved since (so it is made again), and a branch that had merged it was held for
+# all that landed. LAND_REMADE_OWN=0: as before
+REMADE_OWN = os.environ.get("LAND_REMADE_OWN", "1")
 
 
-def remade_apart(which, entries, queued, path=None, now=None, changed_of=None, apart_of=None):
+def remade_apart(which, entries, queued, path=None, now=None, changed_of=None, apart_of=None, now_main=None):
     """(Stage 1122) ENTRIES lane WHICH may board while another lane's remade set (its Stage 892 record, valid while all
     of it is queued, PROTECT_MOST_S at most) is made again: those apart from that set, and its own branches."""
     path = path or protected_path()
@@ -4124,6 +4128,8 @@ def remade_apart(which, entries, queued, path=None, now=None, changed_of=None, a
             continue
     if not sets:
         return entries
+    if REMADE_OWN != "0":
+        now_main = now_main or L.out("rev-parse", L.MAIN)
     kept = []
     for e in entries:
         over = None
@@ -4131,7 +4137,7 @@ def remade_apart(which, entries, queued, path=None, now=None, changed_of=None, a
             if e["branch"] in names:
                 continue
             try:
-                ok = apart_of(set(changed_of(p_main(path, lane_name), e["tip"])) - set(VERSION_FILES), files)
+                ok = apart_of(set(changed_of(p_main(path, lane_name) if REMADE_OWN == "0" else now_main, e["tip"])) - set(VERSION_FILES), files)
             except Exception:
                 ok = False  # (not to be read: not apart)
             if not ok:
@@ -4149,6 +4155,29 @@ def remade_apart(which, entries, queued, path=None, now=None, changed_of=None, a
 def p_main(path, lane_name):
     """(Stage 1122) The main a lane's remade set was made on (its record's)."""
     return proven_read(path)[lane_name]["main"]
+
+
+@beside
+def self_test_1221():
+    """(Stage 1221) A branch that merged main since the set was made is held for its own change alone; off: for main's too."""
+    import tempfile
+    saved, real_log = globals()["REMADE_OWN"], globals()["log"]
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "p.json")
+        protect("game", ["stage-1"], "T", "OLD", path, now=1000.0)
+        files = {("OLD", "T"): ["native/a.cpp"], ("OLD", "x"): ["native/a.cpp", "tools/z.py"], ("NOW", "x"): ["tools/z.py"],
+                 ("OLD", "y"): ["native/a.cpp"], ("NOW", "y"): ["native/a.cpp"]}
+        ap = lambda own, theirs: not (set(own) & set(theirs))
+        es = [{"branch": "stage-3", "tip": "x"}, {"branch": "stage-4", "tip": "y"}]
+        try:
+            globals()["log"] = lambda *a, **k: None
+            for on, want in (("1", ["stage-3"]), ("0", [])):
+                globals()["REMADE_OWN"] = on
+                got = remade_apart("tools", es, {"stage-1", "stage-3", "stage-4"}, path, 1010.0, lambda a, b: files[(a, b)], ap, "NOW")
+                assert [e["branch"] for e in got] == want, (on, got)
+        finally:
+            globals().update(REMADE_OWN=saved, log=real_log)
+            REMADE_SAID.clear()
 
 
 def merged_apart(f):
@@ -8648,15 +8677,15 @@ def self_test_1122():
         real_log = globals()["log"]
         globals()["log"] = lambda m: None
         try:
-            got = [e["branch"] for e in remade_apart("tools", es, q, path, 1010.0, ch, ap)]
+            got = [e["branch"] for e in remade_apart("tools", es, q, path, 1010.0, ch, ap, "M")]
             assert got == ["stage-4", "stage-1"], got
-            assert remade_apart("game", es, q, path, 1010.0, ch, ap) == es, "its own lane: not held by itself"
-            assert remade_apart("tools", es, q - {"stage-2"}, path, 1010.0, ch, ap) == es, "a branch of it gone: no set"
-            assert remade_apart("tools", es, q, path, 1000.0 + PROTECT_MOST_S + 1, ch, ap) == es, "past its hours"
+            assert remade_apart("game", es, q, path, 1010.0, ch, ap, "M") == es, "its own lane: not held by itself"
+            assert remade_apart("tools", es, q - {"stage-2"}, path, 1010.0, ch, ap, "M") == es, "a branch of it gone: no set"
+            assert remade_apart("tools", es, q, path, 1000.0 + PROTECT_MOST_S + 1, ch, ap, "M") == es, "past its hours"
             global REMADE_FIRST
             saved, REMADE_FIRST = REMADE_FIRST, "0"
             try:
-                assert remade_apart("tools", es, q, path, 1010.0, ch, ap) == es
+                assert remade_apart("tools", es, q, path, 1010.0, ch, ap, "M") == es
             finally:
                 REMADE_FIRST = saved
         finally:
