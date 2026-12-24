@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1224.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1239.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -9282,6 +9282,13 @@ be edited): a level edited is another challenge (T-COM-1).
   that); `report_truth: "never"` (a checked report says right or wrong and why, not the truth; none in the exports,
   the lab report or the tutorial's results); `speed_most` (the clock no faster); `supplies` (the cabinet holds only
   those listed).
+- **A clamped vessel** (Stage 1199, `docs/TDD_1199_CLAMPED.md`; puzzle system 6, the user's 17: a puzzle's fixed cup,
+  walkthrough 22). A vessel on the bench may say `"clamped": true`. It is never lifted or moved: `move` (alone or in a
+  group), `place`, `stow`, `trash`, `weigh`, `insert`, `load`, `remove`, `invert`, `shake` and `stand` naming it are
+  refused ("is clamped to the bench"), and change nothing. It is poured from and into, heated (a burner goes under it)
+  and stirred where it stands (the inbox's q1084 5(a)). The screen chooses it at a click and never takes it in hand.
+  Its clamp is saved (a state field since 1199) and not digested apart from its effects; the strict schema refuses a
+  clamp that is not true or false, and the bench a clamp on a supply.
 - **The strictest wins.** A tutorial or an entry may tighten its bench's limits, never loosen them.
 - **Held by the lab.** The screen joins its files' limits into the bench it opens; the lab saves them, writes them
   back (§13, A bench written back), and every journal and resume point carries them. `sensing` is digested; the
@@ -10177,8 +10184,9 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
 - **At the clock's speed** (Stage 1182, `docs/TDD_1182_EVENTS_AT_THE_LABS_RATE.md`; the user, 2026-12-24): a vessel's
   events (its bubbles, a stream's air, drops, grains on glass) come as often as the clock makes them: at 10x ten times as
   many a second, at 1/10x a tenth, each sounding as it does; its steady sounds (a splash, a boil's burble, a flame's roar,
-  a gas's hiss) as they are. Past 60x (`sound.json` `events_speed_most`) as at 60x, until the user's choice of q1104.
-  A new speed glides in over the rates' 0.1 s (SM1).
+  a gas's hiss) as they are. Past 60x (`sound.json` `events_speed_most`) as at 60x: neither denser nor louder;
+  in slow motion each event at its own pitch, only rarer (the user's choice, q1104: B, with A's slow motion; Stage
+  1189). A new speed glides in over the rates' 0.1 s (SM1).
 - **Nothing is said by sound alone**: every sound has its picture (§11's bubbles), so muted nothing is lost.
 - **Silence is exact** (AU1, §18): where nothing sounds every sample written is 0, so a quiet bench costs a host
   nothing and a test can hold it bit for bit; the same scenes make the same samples however the host splits its asks.
@@ -10209,6 +10217,9 @@ sleep mode ... to be AFK but not put pressure on the host resources").
   No and a "Don't ask again" box (keys: Y, N, the space bar for the box); the answer is this time's, and kept as the
   setting ("pause" or "run") only where the box is ticked. While it stands the card takes every press and key, none
   recorded. The settings show it beside "sleep now" ("when minimised: asked / paused / runs on") and step it.
+  (Stage 1193, `docs/TDD_1193_HIDDEN_IS_MINIMISED.md`; the user: "I minimise but nothing pops up") Hidden is minimised
+  too: on macOS Cmd+H leaves the window's mode as it was and only stops it being drawn, as a window covered whole or on
+  another desktop is; the host takes a window it cannot draw as minimised. A window shown behind another app's runs on.
 
 ### 13.24 Safety: what the air does to the person
 

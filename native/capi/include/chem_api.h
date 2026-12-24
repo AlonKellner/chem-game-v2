@@ -621,6 +621,10 @@ CG_API int cg_ui_asleep(cg_ui *ui);
  * the answer kept as the setting where its box is ticked). cg_ui_asking_minimised: 1 while that question stands. */
 CG_API void cg_ui_minimised(cg_ui *ui, int32_t on);
 CG_API int cg_ui_asking_minimised(cg_ui *ui);
+/* (Stage 1193) The host's window as it is, each frame: minimised (its mode, 1) and drawn (1: it can be drawn; 0: hidden,
+ * as macOS's Cmd+H leaves it, or covered whole). Out of sight either way is minimised (cg_ui_minimised); in sight behind
+ * another app it runs on. */
+CG_API void cg_ui_window(cg_ui *ui, int32_t minimised, int32_t drawn);
 CG_API void cg_ui_key(cg_ui *ui, int32_t key, uint32_t codepoint);
 
 /* The view of the room (GAME_SPEC §13.1, Stage 42; Stage 290: the bench's alone, the cabinet and the outbox fixed,
