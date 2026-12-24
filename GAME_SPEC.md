@@ -3395,7 +3395,7 @@ any angle about the eye's axis:
   the height the liquid's tension holds against its weight, `0.275 σ cos θ / (ρ g √K)` (some 0.2 m in 0.2 mm sand), and past
   that keep a film, `(K ρ g / σ cos θ)^−0.264 / 86.3` of them (Brownell and Katz); K is Kozeny and Carman's of the heap,
   its grains' size by their surface. So fine sand keeps half its bulk of liquid, with what is dissolved in it, and
-  gravel a little; a liquid that does not wet (mercury) runs off whole. A lump, or what is held up, keeps none. Many
+  gravel a little; a liquid that does not wet (mercury) runs off whole. A piece alone, or what is held up, keeps none. Many
   small rinses take a salt out, each leaving its pores' share. A filter paper and a filter crucible keep their own rules
   (§13) until they take this one.
 - **A settling suspension: Kynch's zones** (Stage 316 phase 10, the user's choice at the fourth look, 2026-12-13, in

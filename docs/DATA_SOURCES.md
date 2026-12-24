@@ -4287,7 +4287,7 @@ design, and the cap is calibrated to the measured fall with it.
 | The bed's permeability K | ε³ d² / (180 (1 − ε)²) | Kozeny and Carman ("Flocs (Stage 316)") | measured |
 
 Held to: six quartz sands' water left after gas has run through, 0.32, 0.14, 0.12, 0.12, 0.12, 0.10 of their pores at 0.16
-to 2.56 mm (Haugen and others, arXiv 2301.07347, tables 2 and 3): the law gives 0.32, 0.13, 0.11, 0.09, 0.08, 0.07, low in
+to 2.56 mm (Haugen and others, arXiv 2301.07347, tables 2 and 3): the law gives 0.29, 0.14, 0.11, 0.09, 0.08, 0.06, low in
 the coarse ones; and two sands' pull at half drained, some 4.0 and 1.25 kPa at 0.21 and 0.65 mm (Hernandez-Perez and
 others 2025, C. R. Geoscience 357, 475, figure 5, read off the graph). Haugen's own pressure at which gas first enters is
 half the law's or less (15 mbar against 30 at 0.16 mm; 3.3 against 9 at 0.67 mm): a bed begins to empty before the height

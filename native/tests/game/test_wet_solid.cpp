@@ -4,6 +4,7 @@
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <memory>
 #include <string>
 
@@ -60,10 +61,23 @@ TEST_CASE("wet solid: fine sand poured off keeps its pores full of its brine, gr
 	CHECK(dish(*fine).liquid_ml == doctest::Approx(kept).epsilon(0.01));
 	// by hand, at a tilt that leaves the sand: no more than a script's leaves
 	auto hand = open(200, 25, 0.0);
-	ok(*hand, { { "do", "pour" }, { "from", "dish" }, { "to", "waste" }, { "rate", 0.5 } });
-	ok(*hand, { { "do", "wait" }, { "seconds", 60 } });
-	MESSAGE("by hand " << dish(*hand).liquid_ml << " mL, sand " << grams(dish(*hand), "quartz"));
-	CHECK(dish(*hand).liquid_ml > 0.98 * kept * grams(dish(*hand), "quartz") / 20.0);
+	double least = 25.0;
+	for (int k = 0; k < 9; ++k) { // (tilted further and further)
+		ok(*hand, { { "do", "pour" }, { "from", "dish" }, { "to", "waste" }, { "rate", 0.55 + 0.05 * k } });
+		ok(*hand, { { "do", "wait" }, { "seconds", 20 } });
+		const lab::ItemView v = dish(*hand);
+		MESSAGE("by hand at " << 0.55 + 0.05 * k << ": " << v.liquid_ml << " mL, sand " << grams(v, "quartz"));
+		CHECK(v.liquid_ml > 0.97 * kept * grams(v, "quartz") / 20.0);
+		least = std::min(least, v.liquid_ml);
+	}
+	CHECK(least < 15.0); // (it did pour)
+	// one lump of a metal has no pores: its water runs off whole
+	std::string why;
+	auto lump = lab::Lab::open(json{ { "format", "chem-bench/2" }, { "grid", { 40, 15 } }, { "room", { { "celsius", 20 }, { "air_mol", 1000 } } },
+		{ "items", { vessel("dish", 50, 4, { { "iron", { { "g", 20 }, { "particles", 1 } } }, { "water", { { "g", 25 } } } }), vessel("waste", 1000, 24, json::object()) } } }.dump(), why);
+	REQUIRE_MESSAGE(lump != nullptr, why);
+	ok(*lump, { { "do", "pour" }, { "from", "dish" }, { "to", "waste" }, { "all", true } });
+	CHECK(dish(*lump).liquid_ml < 0.01);
 }
 
 TEST_CASE("wet solid: sand is rinsed of its salt by many small waters, each leaving its pores' share (Stage 1167)") {

@@ -3571,7 +3571,8 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g, double less_ml) c
 
 auto Lab::Impl::bed_keeps_m3(const Item &x) const -> double {
 	// (Stage 1167, GAME_SPEC §11 A wet solid) what lies, as the heap by_hand lays it: its grains' size by their surface (a
-	// mixed bed's pores are its fine grains'); a lump has none; a block's are what grew in it
+	// mixed bed's pores are its fine grains'); one piece alone has none, a few what gaps they have between them; a block's
+	// are what grew in it
 	if (x.grown > 0.0 || !(solid_m3(x) > 0.0) || !(liquid_m3(x) > 0.0)) {
 		return 0.0;
 	}
@@ -3585,9 +3586,11 @@ auto Lab::Impl::bed_keeps_m3(const Item &x) const -> double {
 		}
 		const double of = static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * def.molar_volume, grain = particle_diameter(table(), state, id);
 		all += of;
-		if (!lump(state, s) && grain > 0.0) {
-			m3 += of;
-			over_size += of / grain;
+		const double pieces = s < state.particles.size() ? static_cast<double>(state.particles[s]) : 0.0;
+		if (grain > 0.0 && pieces > 1.0) {
+			const double gapped = of * (1.0 - 1.0 / pieces);
+			m3 += gapped;
+			over_size += gapped / grain;
 		}
 	}
 	if (!(m3 > 0.0)) {
