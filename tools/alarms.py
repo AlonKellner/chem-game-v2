@@ -354,9 +354,11 @@ def held_alarms(states, queued, now, claims):
 
 def smooth_alarms(state, claims):
 	"""(Stage 657) The rows of a red walk by their owners, while main's newest walk (STATE's walk) is red:
-	[(key, owner branches, summary, question)]."""
+	[(key, owner branches, summary, question)]. (Stage 1268) Only the newest walk's own: an attribution of an older walk
+	says what main was. On 2026-12-24 the rows of 12-22 were told, as every attribution since had been cancelled at its limit
+	(which tools/errors.py now tells: main_unverified)."""
 	blame, walk = (state or {}).get("blame"), (state or {}).get("walk")
-	if not blame or not walk or walk[1] != "failure":
+	if not blame or not walk or walk[1] != "failure" or str(blame.get("run")) != str(walk[0]):
 		return []
 	groups = {}
 	for r in blame.get("rows", []):
@@ -800,6 +802,8 @@ def self_test():
 	assert "a train's own commit" in got[0][2] and "not placed" in got[2][2], got
 	assert smooth_alarms({"blame": blame, "walk": [8, "success"]}, claims) == []  # (main's newest walk passed)
 	assert smooth_alarms({"walk": [7, "failure"]}, claims) == []
+	assert smooth_alarms({"blame": blame, "walk": [8, "failure"]}, claims) == []  # (Stage 1268: an older walk's rows)
+	assert smooth_alarms({"blame": dict(blame, run="7"), "walk": [7, "failure"]}, claims) == got  # (blame.json has it as text)
 	with tempfile.TemporaryDirectory() as d:
 		land_dir = lambda: d
 		try:

@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1268; the SM1 alarm reads the newest walk only)
+
+- `docs/TDD_1268_THE_NEWEST_WALK.md`. Tooling only: no behaviour of the lab and no record moves. The inbox is told the rows of main's newest
+  finished smoothness walk alone; `make errors` tells a search of them that never ends, and a failure of the daily samples.
+
 ## Unreleased (2026-12-24, Stage 1242; puzzle 22, one burner and a little water)
 
 - `docs/TDD_1242_ONE_BURNER.md`. Puzzle 22 in the game's catalogue, in a new section "Heat makes room": two cups clamped
