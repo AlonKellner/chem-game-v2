@@ -14,12 +14,13 @@ namespace {
 
 using lab::a11y::Element;
 
-void dump(lab::Ui &ui, const char *when) {
+void dump(lab::Ui &ui, const std::string &when) {
 	if (!std::getenv("TOLD_PRINT")) {
 		return;
 	}
 	for (const Element &e : ui.elements()) {
-		if (e.name.rfind("clip:", 0) == 0 || e.name.rfind("jack:", 0) == 0 || e.name.rfind("lead", 0) == 0 || e.name.rfind("report:", 0) == 0 || e.name.rfind("item:meter", 0) == 0) {
+		const bool unnamed = !e.actions.empty() && e.label == lab::a11y::words_of(e.name);
+		if (unnamed || e.label.find("+ ") != std::string::npos || e.value.find("+ ") != std::string::npos || e.name.rfind("clip:", 0) == 0 || e.name.rfind("jack:", 0) == 0 || e.name.rfind("lead", 0) == 0 || e.name.rfind("report:", 0) == 0 || e.name.rfind("item:meter", 0) == 0) {
 			MESSAGE(when << " | " << e.name << " | " << lab::a11y::role_name(e.role) << " | " << e.label << " | " << e.value);
 		}
 	}
@@ -28,14 +29,16 @@ void dump(lab::Ui &ui, const char *when) {
 } // namespace
 
 TEST_CASE("told controls: probe (Stage 1120)") {
-	pupil::Pupil p("data/benches/galvanic_cell.json", "data/tutorials/galvanic_cell.json");
+	const char *id = std::getenv("TOLD_ID");
+	const std::string which = id ? id : "galvanic_cell";
+	pupil::Pupil p("data/benches/" + which + ".json", "data/tutorials/" + which + ".json");
 	p.frames(2);
 	const auto running = [&] { return p.ui->tutorial()->view().state == lab::TutorialView::Running; };
 	for (int guard = 0; guard < 400 && running(); ++guard) {
 		const int step = p.ui->tutorial()->view().step;
 		for (const lab::TutorialGesture &g : std::vector<lab::TutorialGesture>(p.ui->tutorial()->gestures())) {
 			p.play(g);
-			dump(*p.ui, ("step " + std::to_string(step) + " after " + std::string(g.drag ? "drag " : "click ") + g.what + (g.to.empty() ? std::string() : " to " + g.to)).c_str());
+			dump(*p.ui, which + (" step " + std::to_string(step) + " after " + std::string(g.drag ? "drag " : "click ") + g.what + (g.to.empty() ? std::string() : " to " + g.to)));
 			if (p.ui->tutorial()->view().step != step) {
 				break;
 			}

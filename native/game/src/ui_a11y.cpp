@@ -445,6 +445,24 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		} else if (e.role != a11y::Role::Region) {
 			e.label = drawn_in(r);
 		}
+		if (starts(name, "clip:") || starts(name, "jack:")) {
+			// (Stage 1120, Playtest q1013: a lead in the hand or laid was only drawn, and the jacks had no name) a clip by its
+			// electrode, a jack by its instrument and its name as the instrument reads it ("a" its mA), each valued by the
+			// lead on it, or a lead begun there and in the hand
+			const std::string end = name.substr(5);
+			const size_t dot = starts(name, "jack:") ? end.rfind('.') : std::string::npos;
+			const std::string jack = dot == std::string::npos ? std::string() : end.substr(dot + 1);
+			e.label = dot == std::string::npos ? "the " + end + "'s clip" : end.substr(0, dot) + "'s " + (jack == "a" ? std::string("mA") : jack) + " jack";
+			std::string led;
+			for (const auto &[a, b] : view.leads) {
+				const std::string other = a == end ? b : b == end ? a : std::string();
+				led += other.empty() ? std::string() : (led.empty() ? "led to " : ", ") + other;
+			}
+			e.value = lead_from == end ? "a lead begun here, in the hand: click an electrode's clip or a jack to lay it" : led;
+			if (!lead_from.empty() && lead_from != end) {
+				e.value += (e.value.empty() ? "" : "; ") + std::string("a lead in the hand from ") + lead_from + ": click to lay it here";
+			}
+		}
 		if (starts(name, "report:") && tutorial) {
 			// (Stage 1120, Playtest q991: a report can't be filled in without seeing it) a field told by its question and
 			// unit, its value what is typed and what its check says; a choice by its question too; the check button by

@@ -345,8 +345,11 @@ auto Ui::Impl::paint_report() -> void {
 
 auto Ui::Impl::record_buttons() const -> std::vector<std::pair<std::string, Rect>> {
 	std::vector<std::pair<std::string, Rect>> out;
-	if (selected < 0 || selected >= static_cast<int>(view.items.size()) || draft.edit != Draft::None || report_active()) {
-		return out; // (Stage 1047, Playtest: none under a report, which is drawn in the readout's place)
+	if (selected < 0 || selected >= static_cast<int>(view.items.size()) || draft.edit != Draft::None || report_active() || (carrying && drag >= 0)) {
+		// (Stage 1047, Playtest: none under a report, which is drawn in the readout's place; Stage 1120, Playtest g6: none
+		// while a hand carries a thing, whose press there puts it down: a button drawn and told then was a press that did
+		// not do what it said)
+		return out;
 	}
 	const ItemView &v = view.items[static_cast<size_t>(selected)];
 	std::vector<std::string> whats;
