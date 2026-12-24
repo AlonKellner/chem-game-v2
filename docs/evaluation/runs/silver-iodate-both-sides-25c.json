@@ -1,8 +1,53 @@
 {
 	"format": "chem-evaluation-run/1",
 	"case": "silver-iodate-both-sides-25c",
-	"gap": {
-		"kind": "species",
-		"what": "silver iodate and the iodate ion: data/species.json holds neither (silver iodide, silver chloride and others only), so no solubility equilibrium of AgIO3, in water or in nitric acid"
-	}
+	"session": "silver-iodate-both-sides-25c.session.json",
+	"readings": [
+		{
+			"name": "AgIO3 in water from undersaturation",
+			"after": "saturated",
+			"value": "({water_below iodate_ion a g} / 174.901) / ({water_below water l g} / 997.05) * 1000",
+			"measured": 0.17682,
+			"U95": 0.005,
+			"unit": "mmol per L",
+			"from": "Hill and Simmons's 0.0500 g/L over 282.77 g/mol (cases.json); U95 the case's on the water value; the litre reckoned as 997.05 g of water"
+		},
+		{
+			"name": "AgIO3 in water from supersaturation",
+			"after": "saturated",
+			"value": "({water_above iodate_ion a g} / 174.901) / ({water_above water l g} / 997.05) * 1000",
+			"measured": 0.17894,
+			"U95": 0.005,
+			"unit": "mmol per L",
+			"from": "Hill and Simmons's 0.0506 g/L over 282.77 g/mol (cases.json); U95 the case's on the water value; the litre reckoned as 997.05 g of water"
+		}
+	],
+	"conditions": [
+		{
+			"what": "25 C: the thermostat's tolerance not stated, 0.05 K taken",
+			"set": [
+				{
+					"file": "bench",
+					"pointer": "/room/celsius"
+				},
+				{
+					"file": "bench",
+					"pointer": "/items/0/celsius"
+				}
+			],
+			"low": 24.95,
+			"high": 25.05
+		}
+	],
+	"baseline": {
+		"values": [
+			0.178,
+			0.178
+		],
+		"how": "sqrt(Ksp), Ksp 3.17e-8 (CRC), concentrations for activities: 0.178 mmol/L; the handbook's Ksp rests on solubilities such as these"
+	},
+	"simplifications": [
+		"no thermostat: a room at 25 C",
+		"the nitric acid's solubilities are in the bench and not scored: cases.json states a U95 for the water value alone"
+	]
 }

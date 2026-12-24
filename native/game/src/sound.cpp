@@ -692,20 +692,28 @@ void Mixer::render(float *lr, int frames, int rate) {
 				t.left = chem::portable::cos(angle);
 				t.right = chem::portable::sin(angle);
 				// (Stage 948) each ear: its distance's level and delay, and its shadow by the source's direction from
-				// its own axis (outward, across the head): Brown and Duda's alpha(theta)
+				// its own axis (outward, across the head): Brown and Duda's alpha(theta). (Stage 1102) A head between
+				// them: a sphere whose middle is the ears' and whose radius is half the span between them. Its angle theta
+				// at the head's middle, from the ear's axis to the source (Brown and Duda's); the sound comes to an ear
+				// the source sees straight, and to one behind the head along its tangent and round it (Woodworth's path,
+				// for a source at any distance)
 				t.now.at = t.to.at;
 				if (ears_.on) {
+					const std::array<double, 3> mid{ 0.5 * (ears_.left[0] + ears_.right[0]), 0.5 * (ears_.left[1] + ears_.right[1]), 0.5 * (ears_.left[2] + ears_.right[2]) };
 					for (size_t e = 0; e < 2; ++e) {
-						const std::array<double, 3> &ear = e == 0 ? ears_.left : ears_.right, &other = e == 0 ? ears_.right : ears_.left;
+						const std::array<double, 3> &ear = e == 0 ? ears_.left : ears_.right;
+						const double ux = ear[0] - mid[0], uy = ear[1] - mid[1], uz = ear[2] - mid[2];
+						const double a = std::sqrt(ux * ux + uy * uy + uz * uz);
+						const double sx = t.now.at[0] - mid[0], sy = t.now.at[1] - mid[1], sz = t.now.at[2] - mid[2];
+						const double far = std::max(std::sqrt(sx * sx + sy * sy + sz * sz), 1.0001 * a);
+						const double cos_t = a > 0.0 ? (sx * ux + sy * uy + sz * uz) / (far * a) : 1.0;
+						const double phi = chem::portable::acos(std::clamp(cos_t, -1.0, 1.0));
+						const double seen = a > 0.0 ? chem::portable::acos(a / far) : 0.5 * PI; // (the widest angle the ear sees the source straight at)
 						const double dx = t.now.at[0] - ear[0], dy = t.now.at[1] - ear[1], dz = t.now.at[2] - ear[2];
-						const double r = std::max(std::sqrt(dx * dx + dy * dy + dz * dz), 0.5 * d.head_m);
-						const double ax = ear[0] - other[0], ay = ear[1] - other[1], az = ear[2] - other[2];
-						const double across = std::sqrt(ax * ax + ay * ay + az * az);
-						const double cos_t = across > 0.0 ? (dx * ax + dy * ay + dz * az) / (r * across) : 1.0;
-						const double theta = chem::portable::acos(std::clamp(cos_t, -1.0, 1.0)) * 180.0 / PI;
-						t.gain_to[e] = d.listener_m / r;
-						t.delay_to[e] = r / d.air_sound * rate;
-						t.shade_to[e] = (1.0 + 0.5 * d.shadow_least) + (1.0 - 0.5 * d.shadow_least) * chem::portable::cos(std::min(theta / d.shadow_deg, 1.0) * PI);
+						const double path = std::max(phi <= seen ? std::sqrt(dx * dx + dy * dy + dz * dz) : std::sqrt(far * far - a * a) + a * (phi - seen), a);
+						t.gain_to[e] = d.listener_m / path;
+						t.delay_to[e] = path / d.air_sound * rate;
+						t.shade_to[e] = (1.0 + 0.5 * d.shadow_least) + (1.0 - 0.5 * d.shadow_least) * chem::portable::cos(std::min(phi * 180.0 / PI / d.shadow_deg, 1.0) * PI);
 					}
 					if (!t.placed) { // (a source first heard: where it is, at once)
 						t.gain = t.gain_to;

@@ -1,0 +1,36 @@
+{
+	"format": "chem-bench/2",
+	"note": "A bench for trying the drop plumes (GAME_SPEC §13.4; Stage 1080): eight burettes already standing over their vessels, each tap shut. Open a tap a little and it drips. From the left: copper sulfate 1 M into stirred water and 0.2 M into still water; potassium permanganate 0.05 M down a 100 mL measuring cylinder and 0.005 M into 800 mL; iron(III) chloride 0.5 M into water; sodium hydroxide 1 M into water with phenolphthalein; and two for work to come, which draw no plume today: ethanol (lighter than water) and cyclohexane (immiscible).",
+	"seed": 108,
+	"grid": [56, 30],
+	"room": {"celsius": 20, "air_mol": 1000},
+	"items": [
+		{"id": "burette_cu_strong", "kind": "vessel", "glassware": "burette", "volume_ml": 50, "wall": "glass", "wall_g": 60, "at": [3, 1], "label": "copper sulfate, 1 M", "contents": {"water": {"g": 40}, "copper_sulfate_aq": {"mol": 0.04}}},
+		{"id": "stirred", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [3, 22], "label": "water, stirred", "contents": {"water": {"g": 200}}},
+		{"id": "burette_cu_weak", "kind": "vessel", "glassware": "burette", "volume_ml": 50, "wall": "glass", "wall_g": 60, "at": [9, 1], "label": "copper sulfate, 0.2 M", "contents": {"water": {"g": 40}, "copper_sulfate_aq": {"mol": 0.008}}},
+		{"id": "still", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [9, 22], "label": "water, still", "contents": {"water": {"g": 200}}},
+		{"id": "burette_permanganate", "kind": "vessel", "glassware": "burette", "volume_ml": 50, "wall": "glass", "wall_g": 60, "at": [15, 1], "label": "potassium permanganate, 0.05 M", "contents": {"water": {"g": 40}, "potassium_permanganate_aq": {"mol": 0.002}}},
+		{"id": "tall", "kind": "vessel", "glassware": "measuring_cylinder", "volume_ml": 100, "wall": "glass", "wall_g": 120, "at": [15, 22], "label": "water, deep", "contents": {"water": {"g": 95}}},
+		{"id": "burette_permanganate_weak", "kind": "vessel", "glassware": "burette", "volume_ml": 50, "wall": "glass", "wall_g": 60, "at": [21, 1], "label": "potassium permanganate, 0.005 M", "contents": {"water": {"g": 40}, "potassium_permanganate_aq": {"mol": 0.0002}}},
+		{"id": "big", "kind": "vessel", "glassware": "beaker", "volume_ml": 1000, "wall": "glass", "wall_g": 230, "at": [21, 22], "label": "water, 800 mL", "contents": {"water": {"g": 800}}},
+		{"id": "burette_iron", "kind": "vessel", "glassware": "burette", "volume_ml": 50, "wall": "glass", "wall_g": 60, "at": [27, 1], "label": "iron(III) chloride, 0.5 M", "contents": {"water": {"g": 40}, "iron_iii_chloride_aq": {"mol": 0.02}}},
+		{"id": "for_iron", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [27, 22], "label": "water", "contents": {"water": {"g": 200}}},
+		{"id": "burette_base", "kind": "vessel", "glassware": "burette", "volume_ml": 50, "wall": "glass", "wall_g": 60, "at": [33, 1], "label": "sodium hydroxide, 1 M", "contents": {"water": {"g": 40}, "sodium_hydroxide_aq": {"mol": 0.04}}},
+		{"id": "indicator", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [33, 22], "label": "water with phenolphthalein", "contents": {"water": {"g": 200}, "phenolphthalein_aq": {"g": 0.005}}},
+		{"id": "burette_ethanol", "kind": "vessel", "glassware": "burette", "volume_ml": 50, "wall": "glass", "wall_g": 60, "at": [39, 1], "label": "ethanol (not yet)", "contents": {"ethanol": {"g": 30}}},
+		{"id": "for_ethanol", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [39, 22], "label": "water (not yet)", "contents": {"water": {"g": 200}}},
+		{"id": "burette_cyclohexane", "kind": "vessel", "glassware": "burette", "volume_ml": 50, "wall": "glass", "wall_g": 60, "at": [45, 1], "label": "cyclohexane (not yet)", "contents": {"cyclohexane": {"g": 30}}},
+		{"id": "for_cyclohexane", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [45, 22], "label": "water (not yet)", "contents": {"water": {"g": 200}}}
+	],
+	"setup": [
+		{"do": "attach", "item": "burette_cu_strong", "to": "stirred"},
+		{"do": "stir", "vessel": "stirred", "on": true},
+		{"do": "attach", "item": "burette_cu_weak", "to": "still"},
+		{"do": "attach", "item": "burette_permanganate", "to": "tall"},
+		{"do": "attach", "item": "burette_permanganate_weak", "to": "big"},
+		{"do": "attach", "item": "burette_iron", "to": "for_iron"},
+		{"do": "attach", "item": "burette_base", "to": "indicator"},
+		{"do": "attach", "item": "burette_ethanol", "to": "for_ethanol"},
+		{"do": "attach", "item": "burette_cyclohexane", "to": "for_cyclohexane"}
+	]
+}

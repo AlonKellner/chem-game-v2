@@ -60,6 +60,17 @@ struct DrawList {
 
 class SideBySide; // (Stage 250: lab/side_by_side.hpp)
 
+// (Stage 1087, GAME_SPEC §11 Drops, A falling drop seen) A drop in the air from a tip or a lip, as the screen masks what
+// is behind it: a capsule `r` about the way from its tail (where it was a frame's lab time ago) to its head, in screen
+// pixels, `rgba` what it lets through of white at DROP seen times its absorbance (its alpha the darkening), or a clear
+// liquid's (`lens`): a dark rim about a bright middle
+struct FallingDrop {
+	std::string id; // "<vessel>~drop<n>"
+	float x = 0.0f, y = 0.0f, tail_x = 0.0f, tail_y = 0.0f, r = 0.0f;
+	uint32_t rgba = 0;
+	bool lens = false;
+};
+
 // (Stage 528) how many supplies' pictures' keys have been spelled out since the program began: a supply's is kept until
 // what it is spelled from changes (a test's: a frame with nothing changed in Supplies spells none)
 unsigned long long supply_keys_spelled();
@@ -199,6 +210,8 @@ public:
 	// What to paint now: the commands under the optical pass, the pass itself
 	// (what is in the vessels and the balloons, from optics()), the commands over it.
 	const DrawList &draw();
+	// (Stage 1087) the drops in the air as the last scene made has them, placed by the view now
+	std::vector<FallingDrop> falling_drops() const;
 	// What the optical pass shows now (GAME_SPEC §12).
 	const OpticsScene &optics();
 	// (Stage 621) What the optical pass would show at the view now: optics() while the view rests; while it moves the scene
@@ -333,6 +346,18 @@ public:
 	void sound(float *lr, int frames, int rate);
 	double volume() const;
 	bool muted() const;
+	// (Stage 1079, GAME_SPEC §13.23) asleep: the player away, the game spends next to nothing. Watched (a host's window a
+	// person plays, not a play's), it falls asleep after the settings' `sleep_min` of the screen's clock with no input (0:
+	// never); sleep(true) at once (Z on the keyboard, the settings' "sleep now", a host's window minimised). It dozes first
+	// (SLEEP_DOZE_S: a veil drawn over the screen, the sound gliding to silence), then sleeps: frame() does nothing, the
+	// lab's clock stands, and a host draws nothing new until it wakes. Any input wakes it at once (sleep(false) too), and
+	// does no more than wake it: a press so, and what the button does until it is let go, are not the bench's. The veil
+	// lifts over SLEEP_LIFT_S. asleep(): asleep (a host's cue to rest), not dozing
+	static constexpr double SLEEP_DOZE_S = 0.5, SLEEP_LIFT_S = 0.2;
+	void watch_idle(bool on);
+	void sleep(bool on);
+	bool asleep() const;
+	bool sleeping() const; // dozing or asleep
 	bool press(std::string_view name, bool menu = false);
 	// (Stage 220) The author mode: a new bench (id "") or the bench of the experiment of this id, authored, as the
 	// list's "author a new bench" and a row's "author" do; false, with the reason, for none such or one that is a scene

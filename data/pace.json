@@ -226,13 +226,8 @@
 				"most_steps": 17,
 				"samples": 9,
 				"worst": 2461.8,
-				"work_all": 270266580,
-				"work_most": 37790520
-			},
-			"owed": {
-				"why": "since Stage 591; Wall owes the fix",
-				"work_all": 1526486388,
-				"work_most": 252324208
+				"work_all": 266161636,
+				"work_most": 37004324
 			}
 		},
 		"boiling_point": {

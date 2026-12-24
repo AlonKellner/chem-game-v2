@@ -59,7 +59,7 @@
 		{
 			"part": "1: One portion",
 			"title": "The iodine water in",
-			"text": "Drag the iodine water onto funnel 1, type 100 and click \"pour\". The funnel's tap is shut.",
+			"text": "Pick up the iodine water, right-click funnel 1, type 100 and click \"pour\". The funnel's tap is shut.",
 			"checks": [
 				{
 					"text": "the iodine water in funnel 1",
@@ -88,7 +88,7 @@
 		},
 		{
 			"title": "10 mL of oil on it",
-			"text": "Drag the cyclohexane onto funnel 1, type 10 and click \"pour\".",
+			"text": "Pick up the cyclohexane, right-click funnel 1, type 10 and click \"pour\".",
 			"checks": [
 				{
 					"text": "the cyclohexane in funnel 1",
@@ -117,7 +117,7 @@
 		{
 			"part": "1: Shake and wait",
 			"title": "Stopper it",
-			"text": "Drag stopper 1 onto funnel 1.",
+			"text": "Pick up stopper 1 and click funnel 1.",
 			"checks": [
 				{
 					"text": "the stopper is in",
@@ -344,7 +344,7 @@
 		{
 			"part": "2: Two portions",
 			"title": "Iodine water again",
-			"text": "Drag the iodine water onto funnel 2, type 100 and click \"pour\".",
+			"text": "Pick up the iodine water, right-click funnel 2, type 100 and click \"pour\".",
 			"checks": [
 				{
 					"text": "the iodine water in funnel 2",
@@ -372,7 +372,7 @@
 		},
 		{
 			"title": "5 mL of oil on it",
-			"text": "Drag the cyclohexane onto funnel 2, type 5 and click \"pour\": half as much.",
+			"text": "Pick up the cyclohexane, right-click funnel 2, type 5 and click \"pour\": half as much.",
 			"checks": [
 				{
 					"text": "the cyclohexane in funnel 2",
@@ -401,7 +401,7 @@
 		{
 			"part": "2: The first portion",
 			"title": "Stopper it",
-			"text": "Drag stopper 2 onto funnel 2.",
+			"text": "Pick up stopper 2 and click funnel 2.",
 			"checks": [
 				{
 					"text": "the stopper is in",
@@ -651,7 +651,7 @@
 		},
 		{
 			"title": "The water into funnel 3",
-			"text": "Drag beaker B onto funnel 3, set the slider to all of it, and pour. Wait while it runs in.",
+			"text": "Pick up beaker B, right-click funnel 3, set the slider to all of it, and pour. Wait while it runs in.",
 			"checks": [
 				{
 					"text": "the water going into funnel 3",
@@ -691,7 +691,7 @@
 		},
 		{
 			"title": "5 mL of fresh oil",
-			"text": "Drag the cyclohexane onto funnel 3, type 5 and click \"pour\".",
+			"text": "Pick up the cyclohexane, right-click funnel 3, type 5 and click \"pour\".",
 			"checks": [
 				{
 					"text": "the cyclohexane in funnel 3",
@@ -720,7 +720,7 @@
 		{
 			"part": "2: Shake again",
 			"title": "Stopper it",
-			"text": "Drag stopper 3 onto funnel 3.",
+			"text": "Pick up stopper 3 and click funnel 3.",
 			"checks": [
 				{
 					"text": "the stopper is in",
@@ -1049,7 +1049,7 @@
 		},
 		{
 			"title": "A little starch",
-			"text": "Set the pipette back where it stood. Drag the starch solution onto flask 1, type 1 and click \"pour\". It turns blue.",
+			"text": "Set the pipette back where it stood. Pick up the starch solution, right-click flask 1, type 1 and click \"pour\". It turns blue.",
 			"why": "Starch is the indicator. Its amylose winds as a helix, and iodine threads into it as a deep blue chain: fifty times iodine's own yellow in water, and held so firmly that a hundred-millionth of a mole still shows. So little iodine is left in this water that it is hardly yellow at all: the blue shows where it is.",
 			"checks": [
 				{
@@ -1264,7 +1264,7 @@
 		},
 		{
 			"title": "A little starch",
-			"text": "Set the pipette back where it stood. Drag the starch solution onto flask 2, type 1 and click \"pour\". It turns blue.",
+			"text": "Set the pipette back where it stood. Pick up the starch solution, right-click flask 2, type 1 and click \"pour\". It turns blue.",
 			"why": "Starch is the indicator. Its amylose winds as a helix, and iodine threads into it as a deep blue chain: fifty times iodine's own yellow in water, and held so firmly that a hundred-millionth of a mole still shows. So little iodine is left in this water that it is hardly yellow at all: the blue shows where it is.",
 			"checks": [
 				{
