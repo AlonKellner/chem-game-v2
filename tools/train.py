@@ -2219,7 +2219,9 @@ def points_once(scratch, main_tip, carried, doubt, marked, run=None, hold=None, 
 # merge runs no glslang)
 BUDGET_WRITER_OF = {"tools/shader_budget.json": ("tools/check_shader_budget.py", "--write"),
                     "tools/pass_budget.json": ("tools/pass_compile.py", "--write"),
-                    "data/CREDITS.md": ("tools/credits.py", "--write")}
+                    "data/CREDITS.md": ("tools/credits.py", "--write"),
+                    # (Stage 1111) §20, marked by merge_tables.py where data/simplifications.json merged from both sides
+                    "GAME_SPEC.md": ("tools/simplifications.py", "--write")}
 BUDGET_WRITERS = tuple(dict.fromkeys(BUDGET_WRITER_OF.values()))
 BUDGET_FILES = tuple(BUDGET_WRITER_OF)
 
