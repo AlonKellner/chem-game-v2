@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-24, Stage 1114; the nightly impact map gives way to trains)
-
-- `docs/TDD_1114_THE_MAP_GIVES_WAY.md`. Tooling only: no behaviour of the lab and no record moves.
-- The map's shards start after the trains' waiting jobs (ten minutes at most), four of them at once, not eight.
-
 ## Unreleased (2026-12-23, Stage 980; the glass strikes on the physical scale)
 
 - `docs/TDD_980_STRIKES_PHYSICAL.md`. The sound alone changed: no record moves.
@@ -49,6 +44,11 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.1114.0 (2026-12-24, Stage 1114; the nightly impact map gives way to trains)
+
+- `docs/TDD_1114_THE_MAP_GIVES_WAY.md`. Tooling only: no behaviour of the lab and no record moves.
+- The map's shards start after the trains' waiting jobs (ten minutes at most), four of them at once, not eight.
 
 ## 0.1107.14 (2026-12-23, Stage 1011; a stopper pulled out is heard)
 
