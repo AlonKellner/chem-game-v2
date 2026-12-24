@@ -714,6 +714,14 @@ void ChemLab::_ready() {
 			godot::UtilityFunctions::push_error("ChemLab: the experiments ", experiments_path_, ": ", catalogue.is_empty() ? godot::String("cannot be read") : godot::String::utf8(cg_last_error()));
 		}
 	}
+	// (Stage 1180) the puzzles' catalogue beside the experiments' (data/puzzles.json), where there is one
+	if (!experiments_path_.is_empty()) {
+		const godot::String puzzles = experiments_path_.get_base_dir().path_join("puzzles.json");
+		if (godot::FileAccess::file_exists(puzzles) &&
+				cg_ui_puzzles(ui_, godot::FileAccess::get_file_as_string(puzzles).utf8().get_data(), &ChemLab::read_beside_catalogue, this) != CG_OK) {
+			godot::UtilityFunctions::push_error("ChemLab: the puzzles ", puzzles, ": ", godot::String::utf8(cg_last_error()));
+		}
+	}
 	// (Stage 220) the benches the player authored and kept, listed after the game's under "Yours"
 	const godot::String authored = authored_folder_.path_join("experiments.json");
 	if (godot::FileAccess::file_exists(authored)) {
@@ -1208,7 +1216,7 @@ bool ChemLab::rest() {
 	const bool minimised = ds != nullptr && ds->get_name() != "headless" && ds->window_get_mode() == godot::DisplayServer::WINDOW_MODE_MINIMIZED;
 	if (minimised != minimised_) {
 		minimised_ = minimised;
-		cg_ui_sleep(ui_, minimised ? 1 : 0);
+		cg_ui_minimised(ui_, minimised ? 1 : 0); // (Stage 1124: asleep or running on, as the player's setting says)
 	}
 	const bool asleep = cg_ui_asleep(ui_) != 0;
 	if (asleep != resting_) {

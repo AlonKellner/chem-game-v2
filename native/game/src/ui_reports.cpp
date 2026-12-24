@@ -303,7 +303,9 @@ auto Ui::Impl::paint_report() -> void {
 			for (size_t i = 0; i < items[k].choices.size(); ++i) {
 				const Rect r = report_chip(static_cast<int>(k), static_cast<int>(i));
 				const bool on = picked(k, i);
-				rect_fill(r, on ? rgba(70, 90, 120) : rgba(24, 24, 24));
+				// (Stage 1028, Playtest: a chosen answer looked, and read, the same as one not chosen: "Nothing on the screen
+				// changed", clicked again and undone) chosen, it is painted as every toggle on is, so it reads [on] too
+				rect_fill(r, on ? BUTTON_ON : rgba(24, 24, 24));
 				// (Stage 214) what holds outlined only where the open file shows the truth
 				const bool holds = checked && lab_view.limits.report_truth && i < report_checks[k].held.size() && report_checks[k].held[i];
 				outline(r, holds ? GOOD : on ? GUIDE : GRID, holds ? 2.0f : 1.0f);
@@ -580,6 +582,14 @@ auto Ui::Impl::follow() -> void {
 			done.insert(catalogue[static_cast<size_t>(shown_k)].id); // (Stage 55) progress
 		}
 	}
+	// (Stage 1180, GAME_SPEC §13.7 Puzzles) a puzzle solved: every one of its bench's goals met at once; kept as progress
+	if (shown_k >= 0 && shown_k < static_cast<int>(catalogue.size()) && catalogue[static_cast<size_t>(shown_k)].puzzle) {
+		const std::vector<Goal> &goals = view.goals;
+		const bool any = std::any_of(goals.begin(), goals.end(), [](const Goal &g) { return g.game; });
+		if (any && std::all_of(goals.begin(), goals.end(), [](const Goal &g) { return !g.game || g.met; })) {
+			done.insert(catalogue[static_cast<size_t>(shown_k)].id);
+		}
+	}
 }
 
 auto Ui::Impl::next_lesson() const -> int {
@@ -607,6 +617,9 @@ auto Ui::Impl::begin(std::unique_ptr<Lab> again, const char *why) -> void {
 	lab.place(std::move(again), why); // (Stage 186: why, for a journal)
 	owed = 0.0;
 	message.clear();
+	// (Stage 1162) another lab: nothing the screen noted of the last one's vessels (the same ids) is this one's
+	flowing.clear();
+	other_face.flowing.clear();
 	refresh();
 	show_as_made(); // (Stage 302)
 	choose_only(-1);

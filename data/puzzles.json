@@ -1,0 +1,36 @@
+{
+	"format": "chem-experiments/1",
+	"note": "The puzzles (Stage 1174; puzzle system 1, the inbox's answer to q1084): their own list, in sections, each puzzle's kind (I introduction, R riddle, T test, S show-off), section, hints and walk-through (written by session Puzzle). The text is the walkthroughs' (docs/roadmap/PUZZLE_WALKTHROUGHS.md, iteration 3).",
+	"sections": [
+		{
+			"id": "pour",
+			"title": "Pour it all, or a little at a time",
+			"summary": "A cup can be poured out whole, or a little at a time. Layers pour apart, the top one first. Liquids that mix can never be parted again; liquids that lie in layers can share a cup for a while.",
+			"explain": ""
+		}
+	],
+	"experiments": [
+		{
+			"id": "pour_apart",
+			"title": "Three liquids, three cups",
+			"summary": "The acid in cup A, the water in cup B, the oil in cup C.",
+			"kind": "I",
+			"section": "pour",
+			"bench": "puzzles/pour_apart.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "one_cup_short",
+			"title": "One cup short",
+			"summary": "The acid in cup A, the water in cup B, the oil in cup C, with no other cup.",
+			"kind": "R",
+			"section": "pour",
+			"bench": "puzzles/one_cup_short.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		}
+	]
+}

@@ -2546,10 +2546,13 @@ Held by the same test, to 2 %.
 U / d: M. Sibulkin, "Heat transfer near the forward stagnation point of a body of revolution", J. Aeronaut. Sci. 19
 (1952) 570 (citation not confirmed), as M. J. Remie's thesis gives it (Heat transfer of oxy-fuel flames to glass, TU
 Eindhoven 2007, doi 10.6100/IR617047, section 1.3.1), with air's properties at the film's temperature (the game's own,
-`walls::air_at`). U the buoyant speed over the gap, (2 g gap dT / T)^0.5; over a disc of the flame's diameter's radius
-(12 mm, 25 mm under the floor: design). Held by `measured: Sibulkin's laminar stagnation point ... is a spirit burner's
-heat to what stands over it`. Turbulence raises it 1.2 to 1.8 times in a natural gas flame (Horsley, in Remie); the
-plume's spread past the stagnation disc is left out (TDD 124, Open).
+`walls::air_at`). (Stage 1096) U and d are the burnt gas's speed and breadth, the gap the bench's (`field` `spirit`
+`bench_gap_mm`), the law a gas burner's whole ("The Bunsen burner": its factor, its fall along the wall, its share
+1 - exp(-UA / C) of the heat the gas carries), its adiabatic temperature the fuel's (`field` `fuels`) and the air it burns
+in that fuel's (`oxygen_per_fuel`, air 21 % oxygen). Held by `measured: Sibulkin's laminar stagnation point ... is a spirit burner's
+heat to what stands over it`. The factor 1.5 and the fall were measured and fitted of methane's flames, premixed; no
+spirit flame's was read, and none is made for it (the user's one general law). The gate is the lamp's measured share
+("A spirit lamp's heating, measured").
 
 **Ethanol's adiabatic flame temperature (computed).** 2196 K: liquid ethanol at 298 K in air, stoichiometric, at
 equilibrium (Cantera 3.2.0 with NASA Glenn's thermodynamic data, McBride, Zehe and Gordon, NASA/TP-2002-211556; the
@@ -2662,7 +2665,8 @@ own, nought at 1.36; g_B past 1.3 is the line's, and no Bunsen stream comes near
 `data/drop_plume.json`; the solver in `native/game/src/drop_plume_solve.cpp` (run at build time by `chem_plumegen`,
 `native/datagen/plumegen.cpp`); gates in `native/tests/game/test_drop_plume.cpp`; `docs/TDD_716_STREAK.md` §5. What
 lands in a liquid is solved, not drawn: about its axis, a drop sinking as the vortex ring its landing makes, its
-liquid a share weighing by its density's excess. Its runs are design (`drop_plume.json`'s `solve` and its three
+liquid a share weighing by its density's excess, or (Stage 1146) by its shortfall: the same buoyant Reynolds
+numbers under nought, a lighter drop. Its runs are design (`drop_plume.json`'s `solve` and its three
 lists); two numbers are measured.
 
 **Water's viscosity (measured).** 1.0e-6 m^2/s near 20 C: the IAPWS formulation's 1.002 mPa s over 998 kg/m^3. The
@@ -3426,6 +3430,12 @@ amount). Pitzer's β are water's, held in the mixture (none read).
 - **Acetone's**: 20.7 at 25 C, Engineering ToolBox's table (a secondary compilation; the CRC Handbook's not read).
   Weak. A mixture without a measured pair table takes its liquids' mole-fraction mean (a model choice; no salt in
   water-acetone is gated).
+- **Three liquids** (Stage 1135): Kohler's rule [@kohler1960ternary], read second-hand (Djordjević et al. 2013, J. Serb.
+  Chem. Soc. 78, 1079, eq. 15 [@djordjevic2013ternary]): a mixture's excess is each pair's at the pair's own fractions
+  times the square of the pair's share, summed. A model choice for a dielectric constant, no number of its own: the same
+  review reports it tried on permittivities (Sastry et al., organic liquids, none with water) and off by far more than the
+  measurements' own uncertainty. No measured mixture of water, ethanol and a third liquid was found that could be read
+  (Sorby et al. 1963 has glycerin's and propylene glycol's): **ungated** but for its ends, two liquids alone.
 - **Born radii**: Marcus 1991 (J. Chem. Soc. Faraday Trans. 87, 2995, Table 1, read in full: his radius of each ion in
   water, Shannon's six-coordinate radii for most cations, thermochemical radii for anions; H3O+ Marcus 2012's;
   CoCl4 2- Roobottom et al. 1999's as Simoes et al. 2017 quote it). No measured single-ion transfer energies were read
@@ -4025,6 +4035,9 @@ lab blog):
   brochantite's composition (Stage 256's two solids).
 - **Yields**: Biltz "almost quantitative", IGNOU 96 %, Gluon 76 %, CP12's worked example 81 % (and over 100 % from a
   damp cake). The model's: 79 %.
+  (Stage 1135) The model's: 96 %, once a trace of acetone's vapour no longer moves its liquor off the measured
+  dielectric constant. None of these is the lab's recipe (`docs/TDD_1135_THIRD_LIQUID.md` §5): Gluon's 76 % is one
+  measured preparation, CP12's 81 % a worked example, IGNOU's 96 % of a kind not known.
 - **The acetone bottle** (`benches/ammine.json`, "acetone"): 150 g in a 500 mL bottle, design; 10 g poured for the
   wash, as Gluon's 15 mL (11.8 g). Acetone's vapour pressure, 24.6 kPa at 20 C, is the liquids' table's (Stage 207).
 
@@ -4287,6 +4300,26 @@ none. Class: design.
 | Value | Why | Confidence |
 |---|---|---|
 | polypropylene, polyethylene, polystyrene, nylon 6,6, PMMA, PET: 0 | Plastic beads are sold as suspensions that stay so: their surfaces are charged (a latex's sulfate or carboxylate groups) or carry a surfactant, so two that meet part again. No number is taken: a bead of these sticks at no size, where any other solid's grain does by `cohesive_um` | Good for beads in water; salt enough would make a charged latex clump, which is not modelled |
+
+## Clay (Stage 1166)
+
+Kaolinite, Al2Si2O5(OH)4, a white clay whose grains stay up in clean water and clump in salt (GAME_SPEC §11;
+`docs/TDD_1166_CLAY_STAYS_UP.md`). Read 2026-12-24.
+
+| Quantity | Value | Source | Class |
+|---|---|---|---|
+| Enthalpy of formation, S, Cp at 298.15 K | −4119.0 ± 1.5 kJ/mol; 200.4 ± 0.5, 243.37 J/(mol K) | Robie and Hemingway (1995), USGS Bulletin 2131 (the University of North Texas library's copy, some p. 382) | measured |
+| Density | 2.63 g/cm³ | the Handbook of Mineralogy: D(calc.) 2.63, D(meas.) 2.61 to 2.68 | measured |
+| Grains' index | 1.563 | the same: n_α 1.553 to 1.565, n_β 1.559 to 1.569, n_γ 1.560 to 1.570, the mean of their middles | measured |
+| Grain | 1.5 µm | Rommelfanger et al. (2022), arXiv 2203.15545: 62.4 % under 2 µm, 93.7 % under 6.3 µm; a log-normal's middle through both | measured |
+| Critical concentration, one charge | 0.6 mM (sodium chloride) near pH 5.8 | the same | measured |
+| Its fall with the ion's charge | z^−3.8 | the same: calcium chloride 0.034 to 0.052 mM; three charges carried on from the two (design) | measured |
+| The sticking's fall under it | (C / critical)^4.4 | Marques, Ribeiro, Othman and McKenna: polystyrene latex in sodium chloride, 4.3 and 4.4 (5 and 10 % solids), 6.7 (2 %); 1.8 to 18.5 over its other latexes | design (another colloid's) |
+| Colour | reflectance 0.85 | white, as the white powders (Stage 76) | design |
+
+The sources disagree on the critical concentration: Goldberg, Forster and others (1991; USDA-ARS P1143, table 1) found a
+sodium kaolinite clumped with no salt at pH 5.8 and at 69 mM only at pH 8.8. The acidity's part is not modelled
+(GAME_SPEC §20, `clay_by_salt`). No measured critical concentration in an aluminium or iron(III) salt was found.
 
 ## Iodine (Stage 382)
 
@@ -5878,6 +5911,73 @@ rolling boil 8 dB under its song, 125 Hz–1 kHz within 4 dB, 4 kHz 13 dB under,
 volume (a microphone near the bench: the room's own level, 94 dB SPL full scale, put a fizz under −50 dBFS at the
 default volume); a vessel's rates move to each frame's over 0.1 s and the volume over 0.03 s (SM1).
 
+## Gases' own viscosities (Stage 780)
+
+Each gas's own dynamic viscosity (`data/species.json`, a gas's `viscosity`: `kelvin` and `upa_s`, every 50 K), in
+place of air's for every gas (GAME_SPEC §6, Flow between vessels: a conduit's Reynolds number). Read between points
+linearly in ln µ against ln T, and on along the end points' slope beyond them (a power of T). Retrieved 2026-12-22.
+
+| Gas | Rows | µ at 300 K (µPa s) | Isobar | Source |
+|---|---|---|---|---|
+| H₂ | 200–600 K | 8.9385 | 1 atm | NIST Chemistry WebBook, *Thermophysical Properties of Fluid Systems* (Lemmon, McLinden and Friend), normal hydrogen |
+| He | 200–600 K | 19.930 | 1 atm | the same |
+| N₂ | 200–600 K | 17.890 | 1 atm | the same |
+| O₂ | 200–600 K | 20.652 | 1 atm | the same |
+| CO₂ | 250–600 K | 15.003 | 1 atm | the same |
+| CH₄ | 200–600 K | 11.136 | 1 atm | the same |
+| NH₃ | 200–600 K | 10.181 | 1 kPa | the same |
+| H₂O | 300–600 K | 9.7682 | 0.1 kPa | the same (IAPWS's) |
+| propane | 200–600 K | 8.1772 | 1 kPa | the same |
+| butane | 200–550 K | 7.4533 | 1 kPa | the same |
+| methanol | 300–600 K | 9.7142 | 1 kPa | the same |
+| cyclohexane | 300–600 K | 7.0574 | 1 kPa | the same |
+| dodecane | 300–600 K | 4.4122 | 10 Pa | the same |
+
+A condensable gas's isobar is one on which it is a vapour at its first row: the dilute gas's viscosity, which differs
+from 1 atm's by 0.07 % for N₂ and 0.06 % for CO₂ at 300 K (1 kPa against 1 atm) and 0.6 % for steam at 400 K (0.1 kPa
+against 1 atm). Held by `measured: each gas's viscosity is the NIST WebBook's (Stage 780)`: every gas at 300 K within
+1 %, and between rows at 325 and 475 K (the WebBook's own values there) within 1 %. Confidence: high (the reference
+correlations, 0.5–3 % by their authors).
+
+**None read** (`data/simplifications.json`, `gas_viscosity_air`): ethanol's, acetone's, propan-2-ol's, mercury's and
+iodine's vapours (the WebBook's fluids hold none of them), and a vapour a pack makes: air's (`solutions.json`,
+`gas_viscosity`).
+
+**Helium** (Stage 780): its atomic weight CIAAW's abridged 4.0026; its gas NIST-JANAF's (Chase 1998, He-001: Cp
+20.786, S 126.153 J/mol K at 298.15 K, its formation nought). Held by `measured: helium is NIST-JANAF's (Stage 780)`.
+
+**A mixture's** (code, `chem::wilke_viscosity`): Wilke's rule (Wilke 1950, *J. Chem. Phys.* 18, 517), µ = Σ x_i µ_i /
+Σ_j x_j Φ_ij, Φ_ij = [1 + (µ_i/µ_j)^½ (M_j/M_i)^¼]² / [8 (1 + M_i/M_j)]^½. Held to measured mixtures as Brokaw 1968
+(NASA TN D-4496, *Viscosity of gas mixtures*, Table I) tabulates them, each against the source's own pure gases:
+helium–argon at 293.15 K (Iwasaki and Kestin 1963): within 1.6 %; hydrogen–nitrogen at 292.15 K (Trautz and Baumann
+1929): 1.5 % over at 20 % hydrogen, 4.0 % at 51 %, 6.6 % at 67 % and 7.9 % at 81 % (Wilke's rule is known to overstate
+mixtures rich in hydrogen); air (N₂ 79 %, O₂ 21 %, the table's composition) within 0.4 % of Lemmon and Jacobsen's
+18.54 µPa s at 300 K.
+
+## Effusion through a pinhole (Stage 780)
+
+Buckingham and Edwards, *Efflux of gases through small orifices*, Scientific Papers of the Bureau of Standards 15
+(1920), No. 359 (NBS Sci. Paper 359): a test of Bunsen's method of a gas's density by its time of effusion. The gas in
+a bell over mercury, pushed out through the orifice into the room's air as the mercury rose past contact points; t, the
+seconds a cubic centimetre took over the interval between two points, at the geometric mean of the interval's
+pressure ratios; t'/t the test gas's over air's.
+
+- **The pinholes** (`data/glassware.json`, `pinholes`; measured): their orifices No. 28 (a hole of 0.069 mm through a
+  platinum-iridium plate 0.10 mm thick) and No. 31 (0.087 mm, 0.10 mm), Table 5.
+- **Their gases** (section 5, Table 6): the hydrogen a commercial electrolytic gas, specific gravity 0.08587 in 1917
+  (pure 0.06951), about 1.6 % oxygen by volume; the carbon dioxide 1.528, as pure. Their own relative viscosities,
+  measured by a capillary: hydrogen 0.519, carbon dioxide 0.815 of air's.
+- **The gate** (`measured: Buckingham and Edwards' effusion times through orifice No. 28 ... (Stage 780)`,
+  `native/tests/test_effusion.cpp`): their plate 3's t'/t for orifice No. 28 at heads of 248, 127, 58 and 12 mmHg over
+  the room's (hydrogen 0.310, 0.314, 0.318, 0.337; carbon dioxide 1.214, 1.202, 1.193, 1.154), each against the
+  conduit law's time integrated over the interval of apparatus No. II's contact points (Table 4: 266.9, 223.1, 184.2,
+  143.6, 103.1, 69.9, 42.2, 19.8, 1.5 mmHg) it lies in, the gases the table's: their hydrogen as hydrogen with 1.6 %
+  oxygen, air as 79 % nitrogen and 21 % oxygen, at 20 °C; within 3 %. Confidence: medium (the ratios read off a plate's
+  points; the scatter of their hydrogen runs is some 1 %).
+- **Not gated** (an open question, docs/TDD_780_EFFUSION.md): Graham's plate E (Graham 1846), into a sustained
+  vacuum: the conduit law's choked rate, with each gas's own heat capacities' ratio, puts carbon dioxide 4.4 % and
+  methane 5.8 % off his times.
+
 **A vessel's column** (Stage 725, measured): the open air over a vessel's liquid rings as a quarter-wave resonator,
 f = c / 4 (L + 0.6133 a), c = 343 m/s (air at 20 °C), 0.6133 a the end correction of an unflanged pipe's open end of
 radius a (Levine and Schwinger 1948); its Q by what its mouth radiates, π / (ka)², held within 0.5 and 30. Held by the
@@ -5931,6 +6031,43 @@ constants, 112 to 216 C (Stage 914)` (`native/tests/test_copper_oxide_reduction.
 - Second-hand: "only slightly affected" by hydrogen's pressure from 200 to 700 mm Hg (p. 14, of an earlier study): no order is taken.
 - Not used: Materials 2024, 17, 1613 (its Arrhenius plot does not follow from its own isotherms); Metals 2022, 12, 413 (copper
   powder with 2 % oxide). Pease and Taylor (JACS 43, 2179, 1921) and Kim and others (JACS 125, 10684, 2003): the waits before it starts.
+
+## Potassium chlorate and manganese dioxide (Stage 911)
+
+2 KClO3(s) -> 2 KCl(s) + 3 O2(g), manganese dioxide beside it and not used up. N. Z. Goldblatt, thesis, Brunel University, 1998: thermogravimetry
+in nitrogen of 7 to 9 mg, the two ground together in a mortar, 80 : 20 by weight; read on the page 2026-12-23. He fits no rate law. Test:
+`measured: potassium chlorate with manganese dioxide loses its oxygen at Goldblatt's rates, 260 to 339 C (Stage 911)`
+(`native/tests/test_potassium_chlorate.cpp`).
+
+- **The rate**: his Table 4C (p. 4-19), nine stretches at one temperature in five runs, each read here as first order between its two shares.
+  A line through eight of them (four runs): 63.7 kJ/mol, 268.3 /s, the worst (329 °C) 2.06 times off it, (339 °C) 0.51. The fifth run
+  (316 °C, 77 min from 28 %) was left out: it reached 88 %, the line 96 %. Its number had been seen first, so it is no blind check.
+- **Held** to 25 % (Stage 914's limit for copper oxide's rate): six of the nine. **Known wrong, not held**: 329 °C 0.48 of the measured rate, 339 °C
+  1.96, 316 °C 1.56.
+- **Not met**: the same mixtures heated at 10 °C a minute (his Table 4A, p. 4-17) had half gone at 317 to 336 °C; the line gives 385 °C.
+  They went some three times faster, and he calls them explosive from 5.7 % by weight up. Known wrong, not held.
+- **How it goes with the amount** (an estimate): from Table 4A's temperatures at half gone, 450, 419, 388 and 352 °C at 0.14, 0.42, 1.55 and 4.05 mol %
+  against 333 to 338 °C from 8 % up, by the line's own activation energy: the power 0.56 of the dioxide's share of the moles, level from 9.6 %.
+- **The chlorate alone**: its own section, below (Stage 1037). Goldblatt and Ravanbod (2016) differ some 1,000 times on it at 370 °C.
+- **The solids**: the NBS tables (Wagman et al. 1982), pp. 2-331 and 2-191; densities from the crystals' cells (COD 3000226, 2105790).
+
+## Potassium chlorate alone (Stage 1037)
+
+2 KClO3(s) -> KCl(s) + KClO4(s) + O2(g), no catalyst. E. S. Freeman and W. K. Rudloff: AD0832051 (1968, archive.org/details/DTIC_AD0832051) and
+AD0814879 (1967, archive.org/details/DTIC_AD0814879), read on the page 2026-12-23. Tests: `native/tests/test_potassium_chlorate.cpp`.
+
+- **The rate**: the 1968 report's Fig. 10 (p. 51), the pure salt at 480 °C, a line in 1/Wr against time: its slope over its intercept 7.95e-5 /s,
+  second order. Carried by the 1967 report's 51 kcal/mol (p. 110): 5.00e10 /s, 213.4 kJ/mol.
+- **Taken on trust**: the plot is read by eye; neither Wr nor that run's sample is stated (taken as the first stage's oxygen still to come, which
+  makes the sample 199 mg); the authors call second order "approximately descriptive", their log-log plot giving about 2.3; the 51 kcal/mol
+  was worked out as if first order, and they find it falling as it gets hotter.
+- **Held** to 25 % (Stage 914's limit, taken before the figure was read; 535 °C had been glimpsed): the 1967 report's Fig. 22, lost in ten minutes
+  at 535 °C (8.4 mg) and 560 °C (15.0 mg). **Known wrong, not held**: 550 °C (6.7 mg) and 555 °C (11.4 mg). The figure's 550 °C run loses less
+  than its 535 °C run, so no law that rises with temperature meets all four.
+- **Known wrong, not held**: the 1967 report's Table 4 (p. 71), nine rates of the pure salt, 535 to 637 °C. The earliest is at a quarter of all the
+  oxygen, three quarters through this stage, where most of the gas is the perchlorate's, which does not come apart in the game yet.
+- **Potassium perchlorate**: the NBS tables (Wagman et al. 1982), p. 2-331. Its density from its cell, 361.4 Å³, four formulas (Gottfried and
+  Schusterius 1932, COD 1010611), 2.546 g/cm³; the temperature is not stated, and handbooks give about 2.52.
 ## A black card (Stage 945)
 `data/optics/media.json`, `surfaces.black_card`, a card painted matte black: **0.047, flat** across 380 to 780 nm.
 Marshall, J. L., Williams, P., Rheault, J.-P., Prochaska, T., Allen, R. D. and DePoy, D. L., "Characterization of the
@@ -5961,6 +6098,14 @@ so its middle some 4.5 m from a bench at its wall; no source of a room's depth w
 Schroeder's four parallel combs and two all-passes a channel, each comb falling 60 dB in `reverb_s` 0.6 s, the most
 ANSI/ASA S12.60-2010 Part 1 allows a core learning space under 283 m3 (a teaching laboratory's own was not found);
 `reverb_wet` 0.12 of the ears' sound sent into it is by ear.
+
+## A spirit lamp's heating, measured (Stage 1096)
+
+No number of `data/` takes these; a gate holds the lab to them. A spirit burner under a conical flask of 100 mL of water
+burns 0.56 g of ethanol for +20 K (The Open University, OpenSTEM Africa, *Calorimetry: combustion of alcohols*, 2019,
+Appendix 2, means of five trials, CC BY-SA 4.0): 56 % of the lower heat into the water. Held, at the lesson's own water,
+rise and vessel, to 0.6 to 1.6 times it, limits set before the change, by `measured: a spirit lamp under 100 g of water in
+a conical flask`. Every source and the comparison: `docs/TDD_1096_SPIRIT_HEAT_BY_ITS_PLUME.md`.
 **A vessel's knock as it is set down** (Stage 980): M. A. Koss and R. J. Alfredson, "Transient sound radiated by
 spheres undergoing an elastic collision", J. Sound Vib. 27 (1), 59-75 (1973), and A. Akay, "A review of impact
 noise", J. Acoust. Soc. Am. 64 (4), 977-987 (1978): a rigid sphere of radius a stopped radiates its acceleration noise,
@@ -5971,7 +6116,6 @@ direction's rms (1/sqrt 3); the contact no shorter than 2a/c, past which (ka ove
 grows as the law's. An empty 250 mL beaker (a 3.9 cm sphere) 1.06 Pa at 0.5 m. Its ring after it: four CC0 recordings
 of glass set down on a table (Freesound 218333, 71236, 133893, 382647; analysis only, never shipped), their clean
 (unclipped) events' ring 10 to 40 ms after the onset -7 to -23 dB under the onset's peak, -13 the median.
-
 **A grain's tick on glass** (Stage 965): L. Cremer, M. Heckl and B. A. T. Petersson, *Structure-Borne Sound* (3rd ed.,
 Springer 2005), the sound a point force radiates from an infinite thin plate under its coincidence frequency: power
 rho0 F^2 / (2 pi c m''^2), independent of frequency, so the pressure follows the force, p = rho0 F / (2 pi r m'') (one
@@ -5981,3 +6125,23 @@ area rho0 J / (2 pi r m''); m'' the glass's density (2230 kg/m3, already here) t
 little quiet in its top octaves). No new number. (Stage 978) `ears_m` is at the experiment's opening view; zoomed from it, the ears stand at `ears_m` times the opening
 zoom over the zoom, as a camera of a fixed angle stands to show what is shown, between `near_m` 0.5 m (a face over the
 bench) and `far_m` 4 m: design numbers, the inbox's q670 A and request 672.
+
+## Names of lights (Stage 1152)
+
+GAME_SPEC §13.18. Read 2026-12-24. `data/light_names.json`; `lab::light_name`.
+
+K. L. Kelly, *Color designations for lights*, J. Res. NBS 31, 271 (1943), RP1565 (a US government work), from
+`https://nvlpubs.nist.gov/nistpubs/jres/31/jresv31n5p271_A1b.pdf`, **read** (8 pages). p. 272: 19 hue names and three of
+reduced saturation for self-luminous sources, no lightness modifiers, "intended to apply to a fairly wide range of
+intensities"; brown and olive "not appropriate for self-luminous sources". p. 273: the areas are of the ICI (CIE 1931)
+chromaticity diagram, their constant-hue boundaries through illuminant C, a middle around it unnamed. p. 274, figure 1:
+the areas. p. 275, Table 1, "Proposed system": each hue's dominant (or complementary) wavelength at the centre of its
+range.
+
+**Read from a figure (measured).** The boundaries, the middle and the pinks' area are read from figure 1 on the scan
+rendered at six times its size, to about 0.005 in x and y; the paper gives no coordinates. **The game's choice**: the
+middle, which he leaves unnamed, the game calls white.
+
+**Held to the source's own numbers** (`measured: a light of each of Kelly's dominant wavelengths is named its hue (Stage
+1152)`): Table 1's nineteen centre wavelengths, each as a light of that wavelength (its complement's mixture for the
+purples).

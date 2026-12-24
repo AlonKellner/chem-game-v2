@@ -8,8 +8,8 @@
 			"minutes": 8
 		},
 		"alkaline_earths": {
-			"screen_s": 71.5,
-			"reading_s": 144.5,
+			"screen_s": 78.6,
+			"reading_s": 156.0,
 			"minutes": 4
 		},
 		"alum": {
@@ -18,9 +18,9 @@
 			"minutes": 36
 		},
 		"ammine": {
-			"screen_s": 632.0,
+			"screen_s": 652.0,
 			"reading_s": 588.0,
-			"minutes": 20
+			"minutes": 21
 		},
 		"antacid": {
 			"screen_s": 196.4,
@@ -93,12 +93,12 @@
 			"minutes": 4
 		},
 		"combustion": {
-			"screen_s": 120.1,
+			"screen_s": 87.6,
 			"reading_s": 117.0,
-			"minutes": 4
+			"minutes": 3
 		},
 		"combustion_ideal": {
-			"screen_s": 38.0,
+			"screen_s": 31.7,
 			"reading_s": 142.5,
 			"minutes": 3
 		},
@@ -273,9 +273,9 @@
 			"minutes": 1
 		},
 		"metal_unknown": {
-			"screen_s": 414.3,
+			"screen_s": 108.2,
 			"reading_s": 240.0,
-			"minutes": 11
+			"minutes": 6
 		},
 		"mixtures": {
 			"screen_s": 119.8,

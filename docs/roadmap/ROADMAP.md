@@ -43,8 +43,9 @@ knobs come after T-CORE-6 and T-CORE-8. Every other stage keeps this file's orde
 | T-Y1-2 | Bench-only, batch B: Job's method, a metal unknown, the hand warmer, nucleation and soda, Henry's law against pressure. **Partly done: Stage 742 (Job's method, `docs/TDD_742_JOB.md`), Stage 752 (a metal unknown, `docs/TDD_752_METAL_UNKNOWN.md`), Stage 759 (Henry's law against pressure, `docs/TDD_759_HENRY.md`); open: the rest.** Two are not bench-only: the hand warmer wants sodium acetate trihydrate, which the tables lack, and the soda a gas that stays dissolved past its saturation (Henry's balance is instant) | S | — | R-Y1-2 |
 | T-Y1-3 | **The membrane:** osmosis, reverse osmosis, dialysis; sucrose as a neutral solute. **Open.** T-CORE-8 is done (Stages 266 to 268), and T-CORE-6's solve is in the step (Stage 160) | M | T-CORE-8 (a kind of link); T-CORE-6 for water's potential | R-Y1-2 |
 | T-Y1-4 | Graham's law: HCl gas, diffusion along a tube, a Knudsen conductance. **Open** (no HCl gas in the tables; T-CORE-8 is done) | M | T-CORE-8 (a kind of link) | R-Y1-1 (31) |
+| T-CORE-PACE-780 | The stopcock's returning air made cheaper: Stage 780 brings a pumped-down jar's air back through its stopcock's conduit, and torricelli's step 3 costs +36 % work (+45 % at 100x; the user accepted it, 2026-12-23, inbox request 597). Aim: the old pace (3.63e9 / 3.07e9 at 100x), readings within resolution: the mixture's viscosity cached by composition, a closed form while choked, the conduit solved only while its flow moves. **Open** | S | Stage 780 | — |
 | T-Y1-5 | Scattering by fine particles: the vanishing cross (41), a cloud by expansion. **Open.** Stages 457 and 490 draw a haze and a powder by their grains' scattering; left: the sulfur and its reaction, a turbidity reading, the cloud Its engine (inbox question 368, the user's A, 2026-12-22), three stages: (1) sulfur and sulfur dioxide's family, species and equilibria, Stage 800 (`docs/TDD_800_SULFUR_FAMILY.md`); (2) thiosulfate in acid at Johnston and McAmish's law, its sulfur through dissolved sulfur into nucleation and growth, the sol scattering at its own index; (3) gated on Ahn and Whitten's onset time and the 1/t slope. | M (renderer) | the renderer session | R-Y1-1 (41), R-Y1-2 |
-| T-Y1-6 | Chemistry data: the groups (Br₂, Cl₂, the alkaline earths), KClO₃ with MnO₂. **Partly done: Stage 828 (the alkaline earths' tube tests, `docs/TDD_828_ALKALINE_EARTHS.md`, on main's data); open: Br₂, Cl₂, KClO₃ (Chem)** (no Br₂, Cl₂, KClO₃ or MnO₂ in the tables) | S–M | — | R-Y1-2 |
+| T-Y1-6 | Chemistry data: the groups (Br₂, Cl₂, the alkaline earths), KClO₃ with MnO₂. **Partly done: Stage 828 (the alkaline earths' tube tests, `docs/TDD_828_ALKALINE_EARTHS.md`, on main's data); Stage 911 (KClO₃ with MnO₂, `docs/TDD_911_POTASSIUM_CHLORATE.md`) and Stage 1037 (KClO₃ alone, `docs/TDD_1037_POTASSIUM_CHLORATE_ALONE.md`); Br₂ and Cl₂ are Stage 898's** | S–M | — | R-Y1-2 |
 | T-Y1-6b | Lead chloride in strong hydrochloric acid: a published pair of H⁺ with PbCl3⁻ and PbCl4²⁻ (a Pitzer study of PbCl2 in HCl), sourced at its own conditions and never fitted to our checks; sodium's stands in (Stage 827). **Parked** (inbox question 602): no such pair was found that could be read (Stage 939, `docs/TDD_939_LEAD_IN_ACID_PARKED.md`, the papers to try first). | S | — | R-Y1-2 |
 | T-Y1-6c | The lab warns, and never refuses, where a vessel goes past the range a law was tested in, the limit from data (lead chloride past 0.5 N acid the first). **Met for salts** (Stage 880: a row's `tested`, lead chloride, silver iodate and cream of tartar); other laws as they come. | S–M | — | R-Y1-2 |
 | T-Y1-6d | What is poured blends into a still vessel over its own mixing time, so a precipitate grows in as it does (a realism stage; prototype and its findings: `docs/TDD_837`). **Open**: needs first a law for how many grains form, and a mixing time measured in vessels of this size (Fox and Gex's tanks were 0.3 m and wider). | M | — | R-Y1-2 |
@@ -316,6 +317,7 @@ cartridge), T-BURN-10 (the safety burner) and T-BURN-13 (the torches; the wing-t
 | T-BURN-12a | **A reflection reaches its own layer:** a reflected ray meets the things beside it, so a flame shows in glass and metal; no reflection after a reflection; a ray only refracted keeps Stage 114's rule. Picture; the GPU's and the compile cost first (the user, 2026-12-15). **Open.** | M-L (renderer) | T-BURN-2 | R-BURN-1 |
 | T-BURN-12b | **Light sources:** the room's ambient light the first of a list, flames the next (lamps and others later); a surface's scattered colour from every light it faces, beside what it passes, reflects and emits; lights too dim or far left out, by the frame's brightness; shadows if the cost allows. Picture (the user, 2026-12-15). **Open.** | L (renderer) | T-BURN-12a | R-BURN-1 |
 | T-BURN-13 | **Torches:** a propane hand torch held and pointed; an oxy-fuel torch, two valves and an oxygen cylinder, carburizing, neutral or oxidizing, its temperature with dissociation. **Open.** | L (lab, renderer, kit) | T-BURN-8 | R-BURN-4 |
+| T-BURN-14 | **The flame zone's step split** (Torch's; Stage 1096): burn, conduct and exchange taken together, or Strang-split, so a step's length changes no flame by more than its resolution. It moves every flame's records. Held by `converge: the spirit lamp under a flask, lit three and a half minutes, at steps of 1/30 s as at 1/240 s` (Stage 483), known wrong until then (1.33 resolutions; `flame_zone_step_split`). **Open.** | M (kernel) | — | R-BURN-2 |
 | T-GLASS | **Glass working** (a track of its own, not yet written; the user, 2026-12-14): a wing-top, glass softened by its viscosity, tubing bent, sealed and drawn. **Open.** | XL | T-BURN-13; the tubing | — |
 
 ### T-SEP: separation in a field (`SEPARATION.md`; the user, 2026-12-12)
@@ -389,6 +391,23 @@ shown for approval. What the sessions at work asked of the order is `PACKS.md` �
 | T-PACK-12 | The standard and the pull-request automation. **Open.** | M | T-PACK-4, T-PACK-9, T-PACK-10 | R-PACK-7 |
 | T-PACK-13 | The pack manager on the screen. **Open.** | M | T-PACK-2, T-PACK-7 | R-PACK-4, R-PACK-5 |
 | T-PACK-14 | The proof (the halogens, T-Y1-6, as a pack; a first pull request); then per-pixel modules and migrations. **Open.** | M each | T-PACK-12 | R-PACK-7 |
+
+### T-MODEL: engines and models (`MODELS.md`; the user, 2026-12-24)
+
+The user asked for chemistry model versions apart from the build's and the engine's on 2026-12-24 (`REQUIREMENTS.md`
+U15): the engine the chemical laws, slow and backwards compatible; a model the data and code that reproduce experiments,
+changing daily within the engine's assumptions; an official and a dev model switched in the running game. The support
+alone: nothing is published. T-PACK seen from the release's side: the engine is `PACKS.md`'s layer 1, a model a versioned
+set of its layer 2. Each row's scope is in `MODELS.md` §10; the deep cut is T-PACK-1, T-PACK-2 and T-PACK-10, above.
+
+| Label | Scope | Size | Needs | Meets |
+|---|---|---|---|---|
+| T-MODEL-0 | **The track:** `MODELS.md`, R-MODEL-1 to 5, this table. Stage 1204 (`docs/TDD_1204_MODEL_VERSIONS.md`). **Open** (its sign-off). | S | — | — |
+| T-MODEL-1 | **The switch:** `model.json`; the official model and the dev model (aluminium's heat capacity +20 %, by `specific_heat`'s highest temperature) as one declared patch; the screen on a model; a model menu that reopens the bench fresh; report truths that read the tables' constants; a person-paced UI test. Data only (Bit). **Open.** | M–L | — | R-MODEL-2, R-MODEL-4 |
+| T-MODEL-2 | **The version check and the identity:** the engine's `MAJOR.MINOR`, a model's `engine`, the check at load; the model's id, version and hash in saves, journals, levels and records; the refusals of other tables made warnings (Bit). **Open.** | M | T-MODEL-1 | R-MODEL-1, R-MODEL-5 |
+| T-MODEL-3 | **Records per model:** `chem_tool verify --model`, a model's reach, the dev model's records in main's verification; pace, times and shares the official's (Bit). **Open.** | M | T-MODEL-2 | R-MODEL-5 |
+| T-MODEL-4 | **A model's code by registration:** the activity models and rate laws chosen by a model's manifest under versioned names; self-tests and gates at load (Bit). **Open.** | M | T-MODEL-2; T-FND-6, T-FND-7 | R-MODEL-3 |
+| T-MODEL-5 | **Every model table read in play** (T-FND-2's rest): the apparatus' data, the surface, drops, flames, grains, the estimators' parameters (Bit). **Open.** | L | T-MODEL-1; T-PACK-6 | R-MODEL-2, R-PACK-2 |
 
 ### T-SMELL: smell (`SMELL.md`; the user, 2026-12-19)
 
@@ -595,3 +614,4 @@ What is left of each, from its rows in §2.
 | T-RAD | radioactivity, its scope not written | — |
 | T-LESSON-2 | the first puzzles built and played | T-LESSON-1, T-UI-2 |
 | T-HEAD | a headless build of the engine: `chemsim` (710's surface, approved q195) | Dev |
+| T-MODEL | (Stage 1204, the user's of 2026-12-24) all but T-MODEL-0: the switch, the versions, records per model, a model's code, the rest of the tables in play | Stage 478 (landed); T-PACK's owner for the deep cut |

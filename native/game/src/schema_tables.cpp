@@ -85,6 +85,12 @@ const Object &amount() {
 	return o;
 }
 
+// (Stage 780) a vessel's own gas in place of the room's air
+const Object &fill_shares() {
+	static const Object o{ .name = "a fill", .free = NUMBER, .doc = "a gas's species by their mole fractions (any scale)" };
+	return o;
+}
+
 const Object &contents() {
 	static const Object o{ .name = "contents", .free = OBJECT, .free_of = &amount(), .doc = "what a vessel holds: a species' id, and how much of it" };
 	return o;
@@ -173,6 +179,9 @@ const Object &item() {
 			K("celsius", NUMBER).u("C").d("(Stage 71) brought at a temperature of its own"),
 			K("plunger_ml", NUMBER).u("mL").d("(Stage 79) a gas syringe's plunger, on its scale"),
 			K("capped", BOOL).d("(Stage 79) a syringe's nozzle capped; (Stage 101) a bell jar's stopcock shut"),
+			K("pinhole", STRING).d("(Stage 780) a gas syringe's pinhole plate on its nozzle (data/glassware.json: pinholes)"),
+			K("weight_g", NUMBER).u("g").d("(Stage 780) a weight on a gas syringe's plunger, pressing it in"),
+			K("fill", OBJECT).of_(fill_shares()).d("(Stage 780) the gas that fills what its contents leave, its species by their mole fractions, where the room's air would (a syringe filled from a cylinder)"),
 			K("membrane", STRING).d("(Stage 900) a membrane tied over its mouth, by its name (data/walls.json's membranes): stood in another's liquid, its mouth there"),
 		}) };
 	static const Object balloon{ .name = "a balloon", .keys = matter({ K("capacity_ml", NUMBER).u("mL").d("what it holds before it is taut") }) };
@@ -315,6 +324,8 @@ const Object &goal() {
 			K("name", STRING).req().d("what it is called"),
 			K("slot", INTEGER).req().in(1, 6).d("its slot of the outbox"),
 			K("terms", ARRAY).req().el(OBJECT).of_(goal_term()).d("one to eight terms, all to be met"),
+			K("item", STRING).d("(Stage 1169) a vessel of the bench judged where it stands (a jug); its slot shows the goal and takes no hand-in"),
+			K("for_s", NUMBER).u("s").d("(Stage 1169) met once its terms have held this long without a break, on the lab's clock"),
 		} };
 	return o;
 }
@@ -1025,6 +1036,7 @@ const Object &condition() {
 			K("on", STRING).d("it sits on this"),
 			K("under", STRING).d("it is under this"),
 			K("drains_to", STRING).d("it drains to this"),
+			K("held_by", STRING).d("(Stage 1026) it stands in a place of this holder: a rack, a black card, a centrifuge"),
 			K("logging", STRING).d("(Stage 54) this quantity of it is logged"),
 			K("recorded", STRING).d("this quantity of it is recorded"),
 			K("noted", STRING).d("(Stage 55) a label written in the notebook"),
@@ -1216,11 +1228,23 @@ const Object &experiments() {
 			K("scene", STRING).words({ "prism", "tubes" }).d("(Stage 47) an optics scene, with no bench"),
 			K("limits", OBJECT).of_(limits()).d("(Stage 214) what it keeps from view while it is open"),
 			K("from", OBJECT).of_(level_ref()).d("(Stage 236) a copy's: the level it was made from"),
+			K("kind", STRING).words({ "I", "R", "T", "S" }).d("(Stage 1174) a puzzle's kind: introduction, riddle, test, show-off"),
+			K("section", STRING).d("(Stage 1174) a puzzle's section, by its id"),
+			K("hints", ARRAY).el(STRING).d("(Stage 1174) a puzzle's hints, asked for one at a time (session Puzzle's help layer)"),
+			K("explain", STRING).d("(Stage 1174) a puzzle's optional walk-through of its solution"),
+		} };
+	static const Object section{ .name = "a section of the puzzles",
+		.keys = {
+			K("id", STRING).req().d("its name"),
+			K("title", STRING).req().d("its title: its lesson"),
+			K("summary", STRING).d("the short summary at its end"),
+			K("explain", STRING).d("the longer explanation, if wanted"),
 		} };
 	static const Object o{ .name = "the experiments' catalogue",
 		.keys = {
 			K("format", STRING).req().words({ "chem-experiments/1" }).d("the format"),
 			K("note", STRING).d(NOTE),
+			K("sections", ARRAY).el(OBJECT).of_(section).d("(Stage 1174) the puzzles' sections, in the journey's order"),
 			K("experiments", ARRAY).req().el(OBJECT).of_(entry).d("the experiments, in the list's order"),
 		},
 		.doc = "chem-experiments/1 (GAME_SPEC §13.7)" };
@@ -1312,6 +1336,26 @@ const Object &colour_names() {
 			K("blocks", ARRAY).req().el(OBJECT).of_(block).d("the 267 Level 3 blocks"),
 		},
 		.doc = "chem-colour-names/1 (GAME_SPEC §13.18; Stage 273)" };
+	return o;
+}
+
+// (Stage 1152, GAME_SPEC §13.18) the lights' colour names' areas (lab/colour_names.hpp, `light_name`)
+const Object &light_names() {
+	static const Object boundary{ .name = "a hue boundary",
+		.keys = {
+			K("name", STRING).req().d("the hue of the area counterclockwise of it about the illuminant"),
+			K("xy", ARRAY).req().el(ARRAY).d("its points from the central region out, each [x, y] of CIE 1931"),
+		} };
+	static const Object o{ .name = "the light names",
+		.keys = {
+			K("format", STRING).req().words({ "chem-light-names/1" }).d("the format"),
+			K("note", STRING).d(NOTE),
+			K("illuminant", ARRAY).req().el(NUMBER).len(2).d("CIE illuminant C's x and y, the boundaries' centre"),
+			K("boundaries", ARRAY).req().el(OBJECT).of_(boundary).d("the 19 hues' boundaries"),
+			K("neutral", ARRAY).req().el(ARRAY).d("the area with no name, [x, y] points"),
+			K("pinks", ARRAY).req().el(ARRAY).d("the reddish hues of reduced saturation, [x, y] points"),
+		},
+		.doc = "chem-light-names/1 (GAME_SPEC §13.18; Stage 1152)" };
 	return o;
 }
 
@@ -1709,6 +1753,7 @@ const Object &settings() {
 			K("speak", BOOL).d("(Stage 262) the game reads aloud where the keyboard's focus comes, through the platform's text-to-speech"),
 			K("volume", NUMBER).d("(Stage 715) the sound's volume, 0 to 1 (its gain the square)"),
 			K("mute", BOOL).d("(Stage 715) the sound muted (M on the keyboard)"),
+			K("minimised", STRING).words({ "ask", "pause", "run" }).d("(Stage 1124) the game when its window is minimised: asked (paused, then asked once shown again), paused, running on"),
 			K("sleep_min", NUMBER).d("(Stage 1079) the minutes with no input before the game sleeps (0: never; Z on the keyboard: now)"),
 			K("gas_aid", BOOL).d("(Stage 706) an aid: each gas an open mouth sends tinted, by a colour named as an aid's, not its own"),
 			K("export_formats_off", ARRAY).el(STRING).d("the export's formats turned off (a format added later is on)"),
@@ -1730,6 +1775,7 @@ const std::vector<std::pair<std::string, const Object *(*)()>> &all() {
 		{ "chem-smooth/1", [] { return &smooth(); } }, // (Stage 526)
 		{ "chem-about/1", [] { return &about(); } }, // (Stage 246)
 		{ "chem-colour-names/1", [] { return &colour_names(); } }, // (Stage 273)
+		{ "chem-light-names/1", [] { return &light_names(); } }, // (Stage 1152)
 		{ "chem-knobs/1", [] { return &knobs_catalogue(); } }, // (Stage 269)
 		{ "chem-play/1", [] { return &play(); } },
 		{ "chem-session/1", [] { return &session(); } },

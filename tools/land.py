@@ -51,6 +51,7 @@ import io
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import threading
@@ -817,10 +818,40 @@ def parts_hold(scratch, i, n, tool):
     return failed
 
 
+# (Stage 1214, docs/TDD_1214_STOPPED_AT_ONCE.md; Watch, 2026-12-24 15:42) a train's records step ends as its records are
+# stopped (STOPS), with all it started, and none begins after: until now a stop kept only the fanned runs not yet begun from
+# starting, and f214623e4, void at 15:18, began its pace survey at 15:34. LAND_STOP_ENDS=0: a run goes on to its end, as before
+STOP_ENDS = os.environ.get("LAND_STOP_ENDS", "1")
+STOPPED = "stopped: the train's records are not wanted any more"
+
+
+def ended_when_stopped(p, scratch, look_s=0.25, grace_s=5.0):
+    """(Stage 1214) P's process group ended (asked, then after GRACE_S killed) once SCRATCH's records are stopped."""
+    while p.poll() is None:
+        if stopped(scratch):
+            for s, wait_s in ((signal.SIGTERM, grace_s), (signal.SIGKILL, 0)):
+                try:
+                    os.killpg(p.pid, s)  # (its own group, records_run's Popen: what it started goes with it)
+                except (ProcessLookupError, PermissionError):
+                    return
+                t0 = time.time()
+                while time.time() - t0 < wait_s and p.poll() is None:
+                    time.sleep(0.05)
+            return
+        time.sleep(look_s)
+
+
 def records_run(argv, cwd):
-    """A records step's run on the merged build: (code, its output), waiting for the slots as long as it must."""
+    """A records step's run on the merged build: (code, its output), waiting for the slots as long as it must. (Stage 1214)
+    (1, STOPPED) where CWD's records are stopped: not begun, or ended with all it started."""
+    ends = STOP_ENDS != "0" and cwd in STOPS
+    if ends and stopped(cwd):
+        return 1, STOPPED
     # (Stage 981) a wait for slots said in the train's log as it comes, so that a quiet conductor is a dead one
-    p = subprocess.Popen(argv, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=records_env())
+    p = subprocess.Popen(argv, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=records_env(),
+                         start_new_session=ends)
+    if ends:
+        threading.Thread(target=ended_when_stopped, args=(p, cwd), daemon=True).start()
     err = []
 
     def read():
@@ -833,7 +864,45 @@ def records_run(argv, cwd):
     out = p.stdout.read()
     p.wait()
     t.join()
+    if ends and stopped(cwd) and p.returncode != 0:
+        return 1, STOPPED
     return p.returncode, (out + "".join(err)).strip()
+
+
+def self_test_1214():
+    """(Stage 1214) A stop ends the run going, and what it started, within seconds; none is begun after; a train not
+    stopped, a folder with no train, and a run that ended first give what they said."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        kept = os.path.join(d, "child")
+        script = ("import subprocess, sys, time; c = subprocess.Popen(['sleep', '60']); "
+                  f"open({kept!r}, 'w').write(str(c.pid)); print('begun', flush=True); time.sleep(60)")
+        assert records_run([sys.executable, "-c", "print(5)"], d) == (0, "5"), "no train here"
+        e = STOPS[d] = threading.Event()
+        try:
+            assert records_run([sys.executable, "-c", "print(6)"], d) == (0, "6"), "not stopped"
+
+            def stop():
+                while not (os.path.exists(kept) and open(kept).read()):
+                    time.sleep(0.02)
+                e.set()
+            threading.Thread(target=stop, daemon=True).start()
+            t0 = time.time()
+            assert records_run([sys.executable, "-c", script], d) == (1, STOPPED)
+            assert time.time() - t0 < 30, "ended, not waited out"
+            child = int(open(kept).read())
+            for _ in range(200):  # (its parent gone, it is reaped by the system)
+                try:
+                    os.kill(child, 0)
+                except ProcessLookupError:
+                    break
+                time.sleep(0.02)
+            else:
+                raise AssertionError("what the run started went on without it")
+            assert records_run([sys.executable, "-c", f"open({kept!r} + '2', 'w')"], d) == (1, STOPPED)
+            assert not os.path.exists(kept + "2"), "begun after the stop"
+        finally:
+            STOPS.pop(d, None)
 
 
 # (Stage 873, docs/TDD_873_PACE_BEYOND_MAIN.md; the inbox's A on q495) main's tip's pace parts for a scratch
@@ -1187,8 +1256,9 @@ def timed_fanned(scratch, ids, run, tool):
             copy = os.path.join(d, f"{i}.times.json")
             shutil.copyfile(times, copy)
             return run([tool, "verify", i, "--times", copy], scratch)
-        done = {i: got or (0, "") for i, got in fanned(ids, one, scratch=scratch).items()}  # (Stage 1089: stopped)
-        runs = {i: open(os.path.join(d, f"{i}.times.json")).read() for i in ids if done[i][0] == 0}
+        ran = {i: got for i, got in fanned(ids, one, scratch=scratch).items() if got is not None}
+        done = {i: ran.get(i, (0, "")) for i in ids}  # (Stage 1089: stopped, not run; Stage 1194: it has no copy to read)
+        runs = {i: open(os.path.join(d, f"{i}.times.json")).read() for i in ran if done[i][0] == 0}
         kept = open(times).read()
         text = records_fan.merged_times(kept, runs)
         if text != kept:
@@ -1687,8 +1757,97 @@ def pace_unrated(pace=None, arm=None, uncounted=mac_uncounted):
     return sorted(i for i in check_pace.shorts((pace or read("data/pace.json"))["experiments"]) if not ratios.get(i) and i not in none)
 
 
+# (Stage 1153, docs/TDD_1153_PACE_OWNED.md; the inbox's answer to q1071, the edge agreed with Gate, 2026-12-24) a branch
+# whose pace-moving files are its experiments' own (data/benches/X.json, data/tutorials/X.json, an id's entry in
+# data/experiments.json) holds only the experiments that own them: `chem_tool pace ID` (pace.cpp) reads that id's entry,
+# its bench and its tutorial, beside the shared data. In the 24 h to 10:00 on 12-24 the lands' holds took 48 slot-hours;
+# 1080 (its bench drop_plumes and experiments.json) held all 88 short experiments for 57 minutes on 5 slots. A bench
+# or a session no experiment owns holds nothing, said. Anything else (native/, the shared data, data/plays) holds every
+# one, as before; main's own hold after a land still counts every one. LAND_PACE_OWNED=0: every one, as before
+PACE_OWNED = os.environ.get("LAND_PACE_OWNED", "1")
+OWNED_FILE = re.compile(r"^data/(benches|tutorials|sessions)/[^/]+\.json$")
+EXPERIMENTS = "data/experiments.json"
+
+
+def pace_owned(files, at_tip, at_base):
+    """(Stage 1153) The experiments FILES (the branch's pace-moving ones) are the own files of: (ids, files no experiment
+    owns), or None where any is not an experiment's own (every one held). AT_TIP(path), AT_BASE(path): that file parsed
+    at the branch's tip and at its merge base with main (None where absent or not parsed). No worktree is read: the
+    gate's ARM job may call it too."""
+    if PACE_OWNED == "0" or not files or not all(OWNED_FILE.match(f) or f == EXPERIMENTS for f in files):
+        return None
+    tip = at_tip(EXPERIMENTS)
+    if not isinstance(tip, dict) or not isinstance(tip.get("experiments"), list):
+        return None
+    owners = {}
+    for e in tip["experiments"]:
+        for k in ("bench", "tutorial"):
+            if e.get(k):
+                owners.setdefault(os.path.normpath(os.path.join("data", e[k])), set()).add(e["id"])
+        if e.get("tutorial"):
+            t = at_tip(os.path.normpath(os.path.join("data", e["tutorial"])))
+            if isinstance(t, dict) and t.get("bench"):
+                path = os.path.normpath(os.path.join("data", os.path.dirname(e["tutorial"]), t["bench"]))
+                owners.setdefault(path, set()).add(e["id"])
+    ids, unowned = set(), []
+    for f in files:
+        if f == EXPERIMENTS:
+            base = at_base(EXPERIMENTS)
+            if not isinstance(base, dict) or not isinstance(base.get("experiments"), list):
+                return None
+            if {k: v for k, v in base.items() if k != "experiments"} != {k: v for k, v in tip.items() if k != "experiments"}:
+                return None
+            was = {e.get("id"): e for e in base["experiments"]}
+            now = {e.get("id"): e for e in tip["experiments"]}
+            ids |= {i for i in set(was) | set(now) if was.get(i) != now.get(i)}
+        elif f in owners:
+            ids |= owners[f]
+        else:
+            unowned.append(f)
+    return ids, unowned
+
+
+def git_json(rev):
+    """(Stage 1153) A reader of REV's files, parsed: None where absent or not JSON."""
+    def read(path):
+        got = git("show", f"{rev}:{path}", check=False)
+        try:
+            return json.loads(got.stdout) if got.returncode == 0 else None
+        except ValueError:
+            return None
+    return read
+
+
+def self_test_1153():
+    """(Stage 1153) Owned files hold their owners alone; every owner of a shared bench; an experiments.json entry its id;
+    anything else, or experiments.json changed outside its entries, None; an unowned bench nothing, named."""
+    exps = {"format": 1, "experiments": [{"id": "demo", "bench": "benches/lab.json", "tutorial": "tutorials/demo.json"},
+                                         {"id": "free_lab", "bench": "benches/lab.json", "tutorial": "tutorials/free.json"},
+                                         {"id": "alum", "bench": "benches/alum.json", "tutorial": "tutorials/alum.json"}]}
+    files = {EXPERIMENTS: exps, "data/tutorials/alum.json": {"bench": "../benches/alum_t.json"}}
+    tip, base = files.get, {EXPERIMENTS: exps}.get
+    assert pace_owned(["data/tutorials/alum.json"], tip, base) == ({"alum"}, [])
+    assert pace_owned(["data/benches/alum_t.json"], tip, base) == ({"alum"}, []), "the tutorial's own bench"
+    assert pace_owned(["data/benches/lab.json"], tip, base) == ({"demo", "free_lab"}, []), "every owner"
+    assert pace_owned(["data/benches/osmosis.json", "data/sessions/pressure.json"], tip, base) == (
+        set(), ["data/benches/osmosis.json", "data/sessions/pressure.json"])
+    assert pace_owned(["data/species.json"], tip, base) is None
+    assert pace_owned(["data/tutorials/alum.json", "native/game/src/kc.cpp"], tip, base) is None
+    assert pace_owned(["data/plays/zoom_back.json"], tip, base) is None
+    added = dict(exps, experiments=exps["experiments"] + [{"id": "new", "bench": "benches/new.json"}])
+    assert pace_owned([EXPERIMENTS], {EXPERIMENTS: added}.get, base) == ({"new"}, [])
+    assert pace_owned([EXPERIMENTS], {EXPERIMENTS: dict(exps, format=2)}.get, base) is None, "outside its entries"
+    assert pace_owned([EXPERIMENTS], tip, lambda p: None) is None, "the base not read"
+    global PACE_OWNED
+    saved, PACE_OWNED = PACE_OWNED, "0"
+    try:
+        assert pace_owned(["data/tutorials/alum.json"], tip, base) is None
+    finally:
+        PACE_OWNED = saved
+
+
 def pace_held(files, run=None, mac=None, tool=None, mark=None, beside=main_pace, arm=arm_paced, unrated=pace_unrated,
-              played=main_played):
+              played=main_played, owned_of=None, shorts_of=None):
     """(Stage 676) Whether the short experiments' instructions hold on this tree's build (make pace-hold, about a minute),
     where FILES, the branch's own, can move them. GitHub's runners count no instructions, and the commit gate's budget
     leaves the dearest experiments' records out: Stage 591 landed with hydrate at 2.9 times its cost and no gate said so.
@@ -1701,9 +1860,27 @@ def pace_held(files, run=None, mac=None, tool=None, mark=None, beside=main_pace,
         print("land: the experiments' instructions held on main after the land (tools/main_holds.py; LAND_PACE=1: here too)")
         return True
     only = []
+    # (Stage 1153) its experiments' own files alone: those experiments alone (never an empty ONLY=: the whole catalogue)
+    got = (owned_of or (lambda fs: pace_owned(fs, git_json("HEAD"), lambda f: git_json(out("merge-base", "HEAD", "main"))(f))))(
+        pace_moved(files))
+    owned = None
+    if got is not None:
+        ids, unowned = got
+        if unowned:
+            print(f"land: the pace: {', '.join(unowned)}: no experiment's own (data/experiments.json): none held for it")
+        if shorts_of is None:
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            import check_pace
+            shorts_of = lambda: check_pace.shorts(json.load(open(os.path.join(ROOT, "data", "pace.json")))["experiments"])
+        owned = [i for i in shorts_of() if i in ids]
+        if not owned:
+            print("land: the pace: its files are no short experiment's own: nothing to hold (Stage 1153)")
+            return True
+        print(f"land: the pace: its files are {', '.join(owned)}'s own alone: those held (Stage 1153)", flush=True)
+        only = owned
     if os.environ.get("LAND_PACE") is None and LAND_PACE_BRANCH == "0":  # (Stage 1118)
         passed, said = arm()
-        only = unrated() if passed else []
+        only = ([i for i in unrated() if owned is None or i in owned] if passed else (owned or []))
         print(f"land: the pace: {said}" + ("" if passed else ": held on this Mac")
               + (f"; with no ratio there, held on this Mac: {', '.join(only)}" if only else ""), flush=True)
         if passed and not only:
@@ -1843,6 +2020,81 @@ def queued_by_signoff(b, tip, items=None, log_of=None):
     return rode if lines and all(SIGNOFF_SUBJECT.match(s) for s in lines) else None
 
 
+# (Stage 1203, docs/TDD_1203_LAND_WRITES_THEM.md; Watch, 2026-12-24) the files a script writes from the data, held to it by
+# a check each: where a merge of main left one behind (the merge driver keeps ours and marks it, and only a train's merge
+# acts on the mark), the land writes and commits it before its tip is queued. 1152 and 1177 each lost a gate, and 1177 its
+# place on a train, to credits_drift alone. LAND_WRITES=0: as before
+WRITTEN_FROM_DATA = (("tools/credits.py", "data/CREDITS.md"), ("tools/simplifications.py", "GAME_SPEC.md"))
+
+
+def written_from_data(n, cwd=None, run=None):
+    """(Stage 1203) The files of WRITTEN_FROM_DATA not as the data writes them, written and committed: their names. One
+    whose writer fails, or that is behind still, is left as it was: its gate says it."""
+    if os.environ.get("LAND_WRITES", "1") == "0":
+        return []
+    cwd = cwd or ROOT
+    run = run or (lambda tool, *a: subprocess.run([sys.executable, "-I", tool, *a], cwd=cwd, capture_output=True, text=True).returncode)
+    done = []
+    for tool, f in WRITTEN_FROM_DATA:
+        if not os.path.exists(os.path.join(cwd, tool)) or run(tool) == 0:
+            continue
+        if run(tool, "--write") == 0 and run(tool) == 0:
+            done.append(f)
+        else:
+            git("checkout", "-q", "--", f, cwd=cwd, check=False)
+    if done:
+        git("commit", "-q", "-m", f"Stage {n}: {' and '.join(done)} written again on the merged data\n\n"
+            "By tools/land.py (Stage 1203): what their scripts write from data/, nothing else.", "--", *done, cwd=cwd)
+        print(f"land: {', '.join(done)} written again on the merged data and committed (a merge had left it behind; Stage 1203)")
+    return done
+
+
+def self_test_1203():
+    """(Stage 1203) A file behind its data is written and committed alone; one as it should be, one its writer cannot mend,
+    and all of them where it is off, are left."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        g = lambda *a: subprocess.run(["git", "-c", "commit.gpgsign=false", *a], cwd=d, capture_output=True, text=True, check=True).stdout
+        g("init", "-q")
+        g("config", "user.name", "t")
+        g("config", "user.email", "t@t")
+        g("config", "commit.gpgsign", "false")
+        os.makedirs(os.path.join(d, "tools"))
+        os.makedirs(os.path.join(d, "data"))
+        text = {"data/CREDITS.md": "old", "GAME_SPEC.md": "spec"}
+        for f in ("tools/credits.py", "tools/simplifications.py"):
+            open(os.path.join(d, f), "w").close()
+        for f, t in text.items():
+            with open(os.path.join(d, f), "w") as o:
+                o.write(t)
+        g("add", "-A")
+        g("commit", "-q", "-m", "a merge")
+        wants, stuck = {"data/CREDITS.md": "new", "GAME_SPEC.md": "spec"}, set()
+
+        def run(tool, *a):
+            f = dict(WRITTEN_FROM_DATA)[tool]
+            if a and f not in stuck:
+                with open(os.path.join(d, f), "w") as o:
+                    o.write(wants[f])
+            elif a:
+                with open(os.path.join(d, f), "w") as o:
+                    o.write("half")
+            return int(open(os.path.join(d, f)).read() != wants[f])
+        head = lambda: g("log", "-1", "--format=%s", "--name-only").split("\n")
+        assert written_from_data(7, d, run) == ["data/CREDITS.md"]
+        assert head()[0].startswith("Stage 7: data/CREDITS.md written again") and [x for x in head()[1:] if x] == ["data/CREDITS.md"], head()
+        assert written_from_data(7, d, run) == [], "as the data writes it: nothing"
+        wants["GAME_SPEC.md"] = "other"
+        stuck.add("GAME_SPEC.md")
+        assert written_from_data(7, d, run) == [] and g("status", "--porcelain") == "", "its writer cannot mend it: as it was"
+        stuck.clear()
+        os.environ["LAND_WRITES"] = "0"
+        try:
+            assert written_from_data(7, d, run) == []
+        finally:
+            del os.environ["LAND_WRITES"]
+
+
 def land(args):
     os.environ["LAND_LANDING"] = "1"
     b = branch()
@@ -1858,6 +2110,7 @@ def land(args):
         # after one full gate for them all (tools/train.py); this waits for its outcome (LAND_WAIT=0: returns at once)
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python3 -I leaves the script's own directory out
         import train
+        written_from_data(n)  # (Stage 1203)
         tip = out("rev-parse", "HEAD")
         rode = queued_by_signoff(b, tip)
         if rode:  # (Stage 1059) queued by its sign-off already: that entry waited for, never a second train
@@ -2357,6 +2610,11 @@ def self_test_1082():
         doc = json.load(open(os.path.join(d, "data/times.json")))
         assert code == 0 and doc["experiments"] == {"a": {"m": 2}, "b": {"m": 2}, "c": {"m": 2}}, (code, doc)
         assert said == "time a\ntime b\ntime c\n", said
+        real, globals()["stopped"] = stopped, lambda scratch: True  # (Stage 1194) stopped before one began: nothing read
+        try:
+            assert timed_fanned(d, ["a", "b", "c"], run, "chem_tool") == (0, "")
+        finally:
+            globals()["stopped"] = real
 
 
 def self_test_1059():
@@ -2569,6 +2827,9 @@ def self_test(args):
     self_test_1023()
     self_test_1059()
     self_test_1082()
+    self_test_1203()
+    self_test_1214()
+    self_test_1153()
     os.environ["LAND_PACE"] = os.environ["LAND_CARRY"] = "1"  # (Stage 776: main's by default; held here when asked)
     self_test_708()
     self_test_503()
