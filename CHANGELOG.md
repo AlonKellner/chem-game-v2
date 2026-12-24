@@ -56,6 +56,11 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1197.0 (2026-12-24, Stage 1197; a branch queued behind its own newer commits is told)
+
+- `docs/TDD_1197_QUEUED_BEHIND.md`. Tooling only: no behaviour of the lab and no record moves. The error ledger names a queued
+  branch whose owner has pushed past the commit it was queued at.
+
 ## 0.1194.0 (2026-12-24, Stage 1194; a remade set guards only while it lives)
 
 - `docs/TDD_1194_A_LIVE_RECORD.md`. Tooling only: no behaviour of the lab and no record moves. The land train's record of a set
