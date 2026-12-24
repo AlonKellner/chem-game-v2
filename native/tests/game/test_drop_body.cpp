@@ -272,17 +272,17 @@ struct Strip {
 		if (std::getenv("DROP_SHOTS") == nullptr) {
 			return;
 		}
-		constexpr int UP = 3;
+		constexpr int UP = 3, STEP = 2; // (every other pixel, each drawn as STEP x STEP of UP: the truth's pixel is dear)
 		const lab::OpticsScene &s = d.p.ui->optics();
 		const int x0 = d.left - 6, x1 = d.right + 6;
 		w = (x1 - x0 + 1) * UP, h = (d.last_row - d.first_row + 1) * UP;
 		const std::vector<Laid> laid = laid_over(d.p.ui->draw(), static_cast<float>(x0), static_cast<float>(x1), static_cast<float>(d.first_row), static_cast<float>(d.last_row));
 		std::vector<uint8_t> out(static_cast<size_t>(w * h) * 3);
-		for (int y = d.first_row; y <= d.last_row; ++y) {
-			for (int x = x0; x <= x1; ++x) {
+		for (int y = d.first_row; y <= d.last_row; y += STEP) {
+			for (int x = x0; x <= x1; x += STEP) {
 				const Rgb c = seen(s, laid, x, y);
-				for (int dy = 0; dy < UP; ++dy) {
-					for (int dx = 0; dx < UP; ++dx) {
+				for (int dy = 0; dy < UP * STEP && (y - d.first_row) * UP + dy < h; ++dy) {
+					for (int dx = 0; dx < UP * STEP && (x - x0) * UP + dx < w; ++dx) {
 						for (size_t k = 0; k < 3; ++k) {
 							out[static_cast<size_t>(((y - d.first_row) * UP + dy) * w + (x - x0) * UP + dx) * 3 + k] = static_cast<uint8_t>(std::clamp(c[k] * 255.0 + 0.5, 0.0, 255.0));
 						}
@@ -311,9 +311,11 @@ struct Strip {
 	}
 };
 
-// One drop from its tip to its plume, frame by frame: the drop hanging (a body touching the tip), falling (the lowest
-// body above the surface clear of the tip) and its plume (the body under the surface, nearest it); the hand-overs'
-// steps measured
+// One drop from its tip to its plume, frame by frame. Which it is the screen says: hanging while the burette has a drop
+// at its tip and the screen places none of its drops in the air (Ui::falling_drops), falling while it places one,
+// landed from the frame it places none again; its plume the body under the surface, nearest it. Each read only where
+// it can be (the truth's pixel is dear): the hanging drop under the tip in its last frames (over 0.98 of its volume),
+// the falling one about where the screen places it, the plume about the surface. The hand-overs' steps measured
 struct Handovers {
 	Body hung, left, last_aloft, first_plume;
 	int frames_aloft = 0, unseen = 0;
@@ -324,106 +326,108 @@ struct Handovers {
 	float px_per_cm = 0.0f;
 };
 
+// the screen's drop of the burette in the air, the lowest: its rows (top, bottom), or none
+std::optional<std::array<float, 2>> placed(Drip &d) {
+	std::optional<std::array<float, 2>> out;
+	for (const lab::FallingDrop &f : d.p.ui->falling_drops()) {
+		if (f.id.rfind(d.burette + "~drop", 0) == 0) {
+			const float top = std::min(f.y, f.tail_y) - f.r, bottom = std::max(f.y, f.tail_y) + f.r;
+			if (!out || bottom > (*out)[1]) {
+				out = std::array<float, 2>{ top, bottom };
+			}
+		}
+	}
+	return out;
+}
+
+Body darkest(const std::vector<Body> &bodies) {
+	Body out;
+	for (const Body &b : bodies) {
+		out = b.darkness() > out.darkness() ? b : out;
+	}
+	return out;
+}
+
 Handovers follow(Drip &d, const std::string &shots, int plume_frames) {
 	Handovers out;
 	Strip strip;
 	d.p.click("cap:" + d.burette + "@0.05");
 	int waited = 0;
 	// (until its drop is near its size: only then read)
-	while (waited < 60 * 90 && !(d.p.item(d.burette).hangs_ml > 0.8 * d.p.item(d.burette).drop_ml) && !d.aloft()) {
+	while (waited < 60 * 120 && !(d.p.item(d.burette).hangs_ml > 0.98 * d.p.item(d.burette).drop_ml) && !placed(d)) {
 		d.run(1);
 		++waited;
 	}
-	REQUIRE(waited < 60 * 90);
+	REQUIRE(waited < 60 * 120);
 	trace("its drop near its size");
 	const double held = d.landed();
 	Body was_hung, was_aloft;
-	bool fell = false, landed = false, shut = false;
+	bool fell = false, landed = false;
 	int since_landed = 0;
 	for (int f = 0; f < 60 * 20 && since_landed < plume_frames; ++f) {
-		d.run(1);
-		if (fell && !shut) {
-			d.p.click("cap:" + d.burette + "@0"); // (one drop: its tap shut once it has let go)
-			shut = true;
-		}
-		if (landed && since_landed >= 30 && since_landed % 15 != 0) { // (past its first half second: its fading read a quarter second apart)
+		if (landed && since_landed >= 30 && since_landed % 30 != 0) { // (past its first half second: its fading read half a second apart)
+			d.run(1);
 			++since_landed;
 			continue;
 		}
 		const lab::OpticsScene &s = d.p.ui->optics();
 		const Surface sf = surface(s, d.beaker, static_cast<float>(d.column));
 		out.surface_at = sf.at, out.level = sf.level, out.px_per_cm = sf.px_per_cm;
-		// (only where the drop can be: at the tip while it hangs, the air while it falls, about the surface as it lands)
-		const int hanging_to = static_cast<int>(d.tip + 3.0f * d.drop_px), near_from = static_cast<int>(std::min(sf.level, sf.at) - 2.0f * d.drop_px);
-		const std::vector<Body> air = landed ? (since_landed < 30 ? d.bodies(near_from, static_cast<int>(sf.at) - 1) : std::vector<Body>{}) : d.bodies(d.first_row, fell ? static_cast<int>(sf.at) - 1 : std::min(hanging_to, static_cast<int>(sf.at) - 1));
-		Body hung, aloft;
-		for (const Body &b : air) {
-			if (b.top <= d.tip + 2.0f) {
-				hung = b;
-			} else {
-				aloft = b; // (the lowest)
-			}
-		}
-		if (!landed && (fell || aloft.any || since_landed > 0)) {
+		const std::optional<std::array<float, 2>> air = placed(d);
+		if (!fell && !air) {
+			was_hung = darkest(d.bodies(d.first_row, static_cast<int>(d.tip + 2.5f * d.drop_px)));
+			strip.frames.clear(); // (its last frame hanging alone)
 			strip.add(d);
-		} else if (!fell && hung.any) {
-			strip.frames.clear(); // (only its last frames hanging)
+		} else if (!landed && air) {
+			const Body aloft = darkest(d.bodies(static_cast<int>((*air)[0]) - 3, std::min(static_cast<int>((*air)[1]) + 3, static_cast<int>(sf.at) + 2)));
+			if (!fell) {
+				trace("let go");
+				fell = true;
+				out.hung = was_hung;
+				out.left = aloft;
+				d.p.click("cap:" + d.burette + "@0"); // (one drop: its tap shut once it has let go)
+			}
+			++out.frames_aloft;
+			out.fell_last = was_aloft.any && aloft.any ? aloft.middle - was_aloft.middle : 0.0f;
+			was_aloft = aloft;
 			strip.add(d);
-			if (strip.frames.size() > 1) {
-				strip.frames.erase(strip.frames.begin());
+		} else if (fell) {
+			if (!landed) {
+				trace("landed");
+				landed = true;
+				out.last_aloft = was_aloft;
+				CHECK(d.landed() > held); // (the lab has it)
 			}
-		}
-		if (!fell && aloft.any) {
-			trace("let go");
-			fell = true;
-			out.hung = was_hung;
-			out.left = aloft;
-		}
-		if (!fell) {
-			was_hung = hung;
-			continue;
-		}
-		if (!landed) {
-			if (aloft.any) {
-				++out.frames_aloft;
-				out.fell_last = was_aloft.any ? aloft.middle - was_aloft.middle : 0.0f;
-				was_aloft = aloft;
-				continue;
-			}
-			// gone from the air: its plume's first frame
-			trace("landed");
-			landed = true;
-			out.last_aloft = was_aloft;
-			CHECK(d.landed() > held); // (the lab has it)
-		}
-		// its plume: in the liquid under the surface where the drop met it
-		const std::vector<Body> under = since_landed < 30 ? d.bodies(static_cast<int>(sf.at) - 2, static_cast<int>(sf.at + 5.0f * d.drop_px)) : std::vector<Body>{};
-		const Body plume = under.empty() ? Body{} : under.front();
-		if (since_landed == 0) {
-			out.first_plume = plume;
-			out.unseen += plume.any ? 0 : 1;
-		}
-		if (since_landed < 30) { // (its first half second: is any of it drawn over the surface it met?)
-			for (const Body &b : air) {
-				if (b.bottom >= sf.at - 1.0f && b.top > d.tip + 2.0f) {
-					out.above_surface = std::max(out.above_surface, sf.at - b.top);
+			if (since_landed < 30) {
+				// its plume: in the liquid under the surface where the drop met it; and is any of it drawn over that surface?
+				const Body plume = darkest(d.bodies(static_cast<int>(sf.at) - 2, static_cast<int>(sf.at + 4.0f * d.drop_px)));
+				if (since_landed == 0) {
+					out.first_plume = plume;
+					out.unseen += plume.any ? 0 : 1;
+				}
+				if (plume.any) {
+					out.above_surface = std::max(out.above_surface, sf.at - plume.top);
+				}
+				if (since_landed % 3 == 0 && sf.at - sf.level > 3.0f) {
+					for (const Body &b : d.bodies(static_cast<int>(sf.level - d.drop_px), static_cast<int>(sf.at) - 3)) {
+						out.above_surface = std::max(out.above_surface, sf.at - b.top);
+					}
+				}
+				if (since_landed < 3 || since_landed % 6 == 0) {
+					strip.add(d);
 				}
 			}
-			if (plume.any) {
-				out.above_surface = std::max(out.above_surface, sf.at - plume.top);
+			double column = 0.0;
+			for (int y = static_cast<int>(sf.at); y <= d.last_row; y += 3) {
+				const Rgb t = d.through(s, y);
+				column += 3.0 * -std::log10(std::max(std::min({ t[0], t[1], t[2] }), 1e-3));
 			}
+			out.plume_dark.emplace_back(since_landed, column);
+			++since_landed;
 		}
-		double column = 0.0;
-		for (int y = static_cast<int>(sf.at); y <= d.last_row; y += 2) {
-			const Rgb t = d.through(s, y);
-			column += 2.0 * -std::log10(std::max(std::min({ t[0], t[1], t[2] }), 1e-3));
-		}
-		out.plume_dark.emplace_back(since_landed, column);
-		if (since_landed < 30) {
-			strip.add(d);
-		}
-		++since_landed;
+		d.run(1);
 	}
+	REQUIRE(fell);
 	out.blend_s = d.p.item(d.beaker).blend_s;
 	trace("faded");
 	strip.write(shots);
@@ -471,7 +475,7 @@ TEST_CASE("drop as one body, person-paced: over stirred water the drop meets the
 	const double blend_s = d.p.item("stirred").blend_s;
 	REQUIRE(blend_s > 0.0);
 	const double fade_s = std::min(1.5 * blend_s, 6.0); // (at 1.5 blend times, or 6 s)
-	const Handovers h = follow(d, "stirred", static_cast<int>(std::lround(60.0 * fade_s)) + 16);
+	const Handovers h = follow(d, "stirred", static_cast<int>(std::lround(60.0 * fade_s)) + 31);
 	report(h, "1 M copper sulfate into stirred water");
 	MESSAGE("  vortex: surface at the column " << h.surface_at << " px, level " << h.level << " px; blend time " << h.blend_s << " s");
 	REQUIRE(h.surface_at - h.level > 3.0f); // (a cone to meet: the vortex has come)
