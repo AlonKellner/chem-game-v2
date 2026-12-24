@@ -366,7 +366,7 @@
 			"samples": 15,
 			"worst": 63.6,
 			"work_all": 11343766812,
-			"work_most": 1348463403,
+			"work_most": 1680000000,
 			"x100": {
 				"all_steps": 4457,
 				"most_steps": 655,
@@ -375,7 +375,7 @@
 				"work_all": 9768819349,
 				"work_most": 1620162147
 			},
-			"work_why": "Stage 890: at 100x its worst sample 1.29 to 1.62 G (the inbox, question 1201, 2026-12-24): some 12 % was on main before Stages 830 and 890, untraced and Speed's to look into; 830's dissolved oxygen some 9 %; 890 under 3 %"
+			"work_why": "Stage 890: its worst sample 1.35 to 1.68 G, at 100x 1.29 to 1.62 (the inbox, questions 1203 and 1201, 2026-12-24): some 12 % was on main before Stages 830 and 890, untraced and Speed's to look into; 830's dissolved oxygen some 9 %; 890 under 3 %"
 		},
 		"combustion_ideal": {
 			"all_steps": 2682,
