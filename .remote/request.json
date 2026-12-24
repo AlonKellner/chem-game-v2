@@ -1,0 +1,20 @@
+{
+ "branch": "sm1sep-p9aa758fa01",
+ "build": [
+  "chem_tool"
+ ],
+ "command": "timeout 3000 $(find . -name chem_tool -type f -perm -u+x | head -n 1) smooth {item} --frames 9500 --json > $OUT/walk.json 2>$OUT/err.txt || echo \"{item}: exit $?\"",
+ "items": [
+  "ammine",
+  "separate"
+ ],
+ "kind": "cmd",
+ "made": 1798097583,
+ "os_split": {
+  "linux": null
+ },
+ "shards": 2,
+ "version": 1,
+ "what": "timeout 3000 $(find . -name chem_tool -type f -perm -u+x | head -n 1) smooth {item} --frames 9500 --json > $OUT/walk.jso",
+ "worktree": "sm1sep-p9aa758fa01"
+}
