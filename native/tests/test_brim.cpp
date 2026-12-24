@@ -294,7 +294,9 @@ TEST_CASE("drain: a solution poured off to its last is gone or still a solution:
 		EdgeId drain;
 		REQUIRE(w.connect_drain(film, tray, &drain) == Refusal::None);
 		const Thermal at = thermal_state(w.species(), w.snapshot_cell(film), &w.open_meta());
-		const double holds = fill_of(w.species(), w.snapshot_cell(film), at.temperature, &w.open_meta()).condensed;
+		// (the volume a drain reads: its liquids', their mixing's with it, its solutes' own not)
+		const double holds = static_cast<double>(water) * MOL_PER_QUANTUM * molar_volume_at(w.species(), w.species().species(builtin::water), at.temperature) +
+				volume_of_mixing(w.species(), w.snapshot_cell(film), at.temperature, false);
 		REQUIRE(w.set_drain(drain, holds * (1.0 - static_cast<double>(left) / static_cast<double>(water)) / sim.step_seconds(), 1.0) == Refusal::None);
 		const StepTrace trace = sim.step();
 		const Violations v = check_all(w.species(), trace, sim.equilibria());
@@ -315,4 +317,5 @@ TEST_CASE("drain: a solution poured off to its last is gone or still a solution:
 	}
 	MESSAGE(gone << " gone whole, " << kept << " still a solution");
 	CHECK(kept >= 2);
+	CHECK(gone >= 2);
 }
