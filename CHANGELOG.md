@@ -51,6 +51,11 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1153.2 (2026-12-24, Stage 1136; ksp and triiodide are walked to their end)
+
+- `docs/TDD_1136_LONG_WALKS_WHOLE.md`. Tooling only: no behaviour of the lab and no record moves.
+- The smooth walk has a ninth shard for the two walks its 75 minutes cut short, each with a limit of its own.
+
 ## 0.1153.1 (2026-12-24, Stage 1143; the plume bench's test at its cost)
 
 - Tests only: Stage 1080's plume bench test no longer traces an unchecked picture (871 s of main's 900 s limit); what it holds is unchanged (`docs/TDD_1143_PLUME_BENCH_TEST_AT_ITS_COST.md`).
