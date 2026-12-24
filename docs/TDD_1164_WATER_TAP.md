@@ -40,4 +40,10 @@ bottle.
 |---|---|---|
 | 1 | The main's cell, its water through the air into what is under it; `cap`; its spec, its number's source | written |
 | 2 | Its picture, its stream's, its handle in Details, its reader's text | written |
-| 3 | Its look, a play at a person's pace, the gate | next |
+| 3 | Its look, a play at a person's pace, the gate | done |
+
+## Found on the way
+
+A quantity a kind reads is read of no other thing (Stage 184). The tap reads `tap`, how far it is open, and so with it in the
+game every burette's own `tap` read nothing: titration waited for ever at "Open the tap". `a11y.10` and `a11y_gaps.2` caught it.
+A vessel's own is read beside it now, with a test.
