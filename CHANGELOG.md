@@ -22,6 +22,13 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1088.8 (2026-12-23, Stage 1039; the game played by hand, by text)
+
+- `docs/TDD_1039_PLAYED_BY_HAND.md`. No behaviour of the lab and no record moves.
+- `chem_tool play ID --hand` and `tools/play.py open ID --hand` take what a hand does, at places of the screen (move,
+  press, release, click, wheel, pan, keys), and tell what a screen reader would, each thing with its place. No internal
+  name is taken or told: what a player cannot do this way is a gap in what the screen tells.
+
 ## 0.1088.7 (2026-12-23, Stage 1032; the end cards show the pupil's own figures)
 
 - `docs/TDD_1032_END_CARDS_PUPILS_FIGURES.md`. No behaviour of the lab moves.
