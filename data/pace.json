@@ -518,6 +518,22 @@
 				"work_most": 1214232740
 			}
 		},
+		"effusion": {
+			"all_steps": 820,
+			"most_steps": 86,
+			"samples": 12,
+			"worst": 255.1,
+			"work_all": 2282997834,
+			"work_most": 259388461,
+			"x100": {
+				"all_steps": 325,
+				"most_steps": 64,
+				"samples": 12,
+				"worst": 357.9,
+				"work_all": 866491689,
+				"work_most": 168294051
+			}
+		},
 		"electroplating": {
 			"all_steps": 1064,
 			"most_steps": 67,
