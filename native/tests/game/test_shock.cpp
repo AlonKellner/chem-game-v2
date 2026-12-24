@@ -310,10 +310,10 @@ TEST_CASE("shock: a dry borosilicate beaker heated on a full flame for three min
 	CHECK(l->view().conserved);
 }
 
-// (known wrong since Stage 946, inbox request 620: its flame on its walls too, its floor stands at some 158 C after 30 s,
-// and the lump's heat in the water poured onto it (its cell's one temperature, its contact's) leaves its strain at 0.93,
-// uncracked)
-TEST_CASE("shock: a lump of copper heated on a full flame in a dry beaker: its glass warming under it cracks nothing, cold water poured on the hot floor beside it does (Stage 714)" * doctest::should_fail()) {
+// (Stage 946: known wrong from its flame on the walls, inbox request 620, until its flame's glow: its floor 173 C after
+// 30 s, and the water poured beside the lump cracks it again. The lump's heat still goes into the poured water's one
+// cell, T-MISHAP-5)
+TEST_CASE("shock: a lump of copper heated on a full flame in a dry beaker: its glass warming under it cracks nothing, cold water poured on the hot floor beside it does (Stage 714)") {
 	auto l = open(R"({"format": "chem-bench/2", "room": {"celsius": 20, "air_mol": 1000}, "items": [
 		{"id": "hot", "at": [8, 7], "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80,
 			"contents": {"copper": {"g": 40}}},
