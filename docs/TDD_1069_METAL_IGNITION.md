@@ -79,3 +79,17 @@ Not blind for air: some 0.9 cm/s was known, which is about 5 s for his 4.6 cm.
 emissivity of 0.1 and 652 to 655 C with 0.3, the metal itself then 640 to 715 C. Without the vapour these are 6 to 17 K higher. So **the solid's law already
 ignites**, the vapour only helps, and the metal's emissivity moves the answer by more (50 K) than the limit (40 K): it needs a source. The trial counts neither
 the heat of melting nor the oxide's skin, and gives back half of the vapour's heat by assumption.
+
+## Read after: Coffin's figure 5 against the predictions (2026-12-24)
+
+Read by eye from the figure, to some 0.05 s; his own runs spread by up to 0.4 s.
+
+| Gas | O2 share | Measured (s) | Predicted / measured |
+|---|---|---|---|
+| Argon | 0.176, 0.182, 0.215, 0.241, 0.32, 0.342, 0.437, 0.706 | 6.80, 6.45, 5.70, 5.23, 3.72, 3.53, 2.70, 1.42 | 0.85, 0.87, 0.84, 0.82, 0.86, 0.84, 0.82, 0.76 |
+| Nitrogen | 0.21, 0.349, 0.445, 0.7 | 4.97, 3.13, 2.43, 1.28 | 0.98, 0.90, 0.87, 0.83 |
+| Helium | 0.18, 0.53 | 2.50, 1.27 | 1.31, 0.61 |
+
+**13 of the 14 stand within the factor of 1.5, and the gases stand in his order. One misses: helium at 0.53, 1.63 times too fast; known wrong.** Helium's slope with oxygen is
+too steep (1.31 to 0.61); why was not looked for. The lab has no helium in a burning, so the miss costs it nothing today. In argon and nitrogen the law is 2 to 24 %
+fast, which is the side his flame's spreading along the ribbon would put it. In air: 4.9 s against 5.0 (air was not blind).
