@@ -5860,3 +5860,10 @@ so its middle some 4.5 m from a bench at its wall; no source of a room's depth w
 Schroeder's four parallel combs and two all-passes a channel, each comb falling 60 dB in `reverb_s` 0.6 s, the most
 ANSI/ASA S12.60-2010 Part 1 allows a core learning space under 283 m3 (a teaching laboratory's own was not found);
 `reverb_wet` 0.12 of the ears' sound sent into it is by ear.
+
+## A spirit lamp's heating, measured (Stage 1096)
+
+No data takes these yet. A spirit burner under a conical flask of 100 mL of water burns 0.56 g of ethanol for +20 K
+(The Open University, OpenSTEM Africa, *Calorimetry: combustion of alcohols*, 2019, Appendix 2, means of five trials):
+56 % of the lower heat into the water, where the lab's gives 17 %. Every source and the comparison:
+`docs/TDD_1096_SPIRIT_HEAT_BY_ITS_PLUME.md`.
