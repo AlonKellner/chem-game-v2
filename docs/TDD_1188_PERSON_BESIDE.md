@@ -21,5 +21,13 @@ On GitHub's runners the samples hold the steps alone (their instructions are not
 |---|---|---|
 | 1 | `native/CMakeLists.txt`: where the pace record has 5,000 steps or more and the experiment is not in parts, `verify_golden.ID` is the strict play with its samples and `verify_golden.ID.person` the person's play and its time: the split that Stage 299 gave the experiments in parts. Fifteen entries more | the entries themselves, both trees |
 
-Nothing that was held is left out. `ethanol_rises` keeps the longer half, the strict play with its samples: by the figures above some
-440 s where both took 585.
+Nothing that was held is left out. Measured on one runner (51586750234), all eight passing:
+
+| Experiment | strict, with its samples | the person's play | the longer half's share |
+|---|---|---|---|
+| `ethanol_rises` | 442 s | 162 s | 73 % |
+| `triiodide` | 301 s | 199 s | 60 % |
+| `extraction` | 184 s | 130 s | 59 % |
+| `isopycnic` | 143 s | 55 s | 72 % |
+
+The runner's work is the same; what falls is the longest entry, which sets how near 900 s a slow runner comes.
