@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1226; of two remade sets, the older goes first)
+
+- `docs/TDD_1226_OLDER_FIRST.md`. Tooling only: no behaviour of the lab and no record moves. Two trains made again, each over the
+  other's files, no longer hold each other: the older goes first and the younger waits for it.
+
 ## Unreleased (2026-12-24, Stage 1221; a remade set holds what a branch itself changes)
 
 - `docs/TDD_1221_ITS_OWN_CHANGE.md`. Tooling only: no behaviour of the lab and no record moves. While a train is made again, a branch

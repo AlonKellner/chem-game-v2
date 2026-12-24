@@ -4060,6 +4060,52 @@ def self_test_1148():
             HOLD_REACH = saved
 
 
+# (Stage 1226, docs/TDD_1226_OLDER_FIRST.md; Flow's rule, Watch, 2026-12-24 17:10) of two remade sets, each over the other, the
+# older goes first: 692's passed train was held at its land for game-2's set, which no lane boarded for 692's; neither could go
+# until a record ran out, 50 min later. LAND_OLDER_FIRST=0: each holds the other, as before
+OLDER_FIRST = os.environ.get("LAND_OLDER_FIRST", "1")
+
+
+def older_than(got, lane_name, names, queued, now):
+    """(Stage 1226) Whether NAMES (a train's branches, or one branch) have a live record in GOT older than LANE_NAME's: that one
+    does not hold them. The lanes' names part two made in the same moment."""
+    if OLDER_FIRST == "0":
+        return False
+    live = [(p.get("at", 0), k) for k, p in got.items() if k != lane_name and isinstance(p, dict) and set(p.get("names") or ()) & set(names)
+            and all(n in queued for n in p["names"]) and now - p.get("at", 0) <= PROTECT_MOST_S]
+    return bool(live) and min(live) < (got[lane_name].get("at", 0), lane_name)
+
+
+@beside
+def self_test_1226():
+    """(Stage 1226) Two remade sets, each over the other's files: the older lands and boards, the younger waits for both; once the
+    older has left the queue the younger is free; a branch in neither is held by both; off: each holds the other."""
+    import tempfile
+    saved, real_log = globals()["OLDER_FIRST"], globals()["log"]
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "p.json")
+        protect("game", ["stage-1", "stage-2"], "T1", "M", path, now=1000.0)
+        protect("game-2", ["stage-3"], "T2", "M", path, now=1500.0)
+        ch = lambda a, b: ["native/a.cpp"]
+        ap = lambda own, theirs: not (set(own) & set(theirs))
+        q = {"stage-1", "stage-2", "stage-3", "stage-4"}
+        land = lambda which, names, q=q: protected_against(which, ["native/a.cpp"], q, path, 2000.0, ch, names, ap)
+        es = lambda *n: [{"branch": f"stage-{k}", "tip": "x"} for k in n]
+        board = lambda which, *n: [e["branch"] for e in remade_apart(which, es(*n), q, path, 2000.0, ch, ap, "M")]
+        try:
+            globals()["log"] = lambda *a, **k: None
+            assert land("game", ["stage-1", "stage-2"]) is None, "the older lands"
+            assert land("game-2", ["stage-3"])[0] == "game", "the younger waits for it"
+            assert board("game", 1, 2) == ["stage-1", "stage-2"] and board("game-2", 3) == [], "and so to board"
+            assert land("game-2", ["stage-3"], {"stage-3", "stage-4"}) is None, "the older gone: free"
+            assert land("tools", ["stage-4"]) and board("tools", 4) == [], "one in neither: held as before"
+            globals()["OLDER_FIRST"] = "0"
+            assert land("game", ["stage-1", "stage-2"]) and land("game-2", ["stage-3"]), "off: each holds the other"
+        finally:
+            globals().update(OLDER_FIRST=saved, log=real_log)
+            REMADE_SAID.clear()
+
+
 def protected_against(which, own, queued, path=None, now=None, changed_of=None, carried=(), apart_of=None):
     """(Stage 892) The lane (not WHICH) whose remade train OWN (files) would land over: (lane, the files both change),
     or None. Its record holds while every branch of it is in QUEUED (names) and for PROTECT_MOST_S."""
@@ -4067,12 +4113,15 @@ def protected_against(which, own, queued, path=None, now=None, changed_of=None, 
     if PROTECT != "1" or not os.path.exists(path):
         return None
     now, changed_of = now or time.time(), changed_of or changed
-    for lane_name, p in proven_read(path).items():
+    got = proven_read(path)
+    for lane_name, p in got.items():
         if lane_name == which or not isinstance(p, dict) or now - p.get("at", 0) > PROTECT_MOST_S:
             continue
         if not p.get("names") or not all(n in queued for n in p["names"]):
             continue
         if set(p["names"]) & set(carried):  # (Stage 963) its own branches' record (one boarded in another lane): not held
+            continue
+        if older_than(got, lane_name, carried, queued, now):  # (Stage 1226)
             continue
         if PROTECT_ALL == "1":
             return lane_name, [EVERY_LAND]
@@ -4117,7 +4166,8 @@ def remade_apart(which, entries, queued, path=None, now=None, changed_of=None, a
     now, apart_of = now or time.time(), apart_of or apart
     changed_of = changed_of or (lambda a, b: changed(a, b, three_dot=True))  # (a branch's own change, not main's since)
     sets = []
-    for lane_name, p in proven_read(path).items():
+    got = proven_read(path)
+    for lane_name, p in got.items():
         if lane_name == which or not isinstance(p, dict) or now - p.get("at", 0) > PROTECT_MOST_S:
             continue
         if not p.get("names") or not all(n in queued for n in p["names"]):
@@ -4134,7 +4184,7 @@ def remade_apart(which, entries, queued, path=None, now=None, changed_of=None, a
     for e in entries:
         over = None
         for lane_name, names, files in sets:
-            if e["branch"] in names:
+            if e["branch"] in names or older_than(got, lane_name, [e["branch"]], queued, now):  # (Stage 1226)
                 continue
             try:
                 ok = apart_of(set(changed_of(p_main(path, lane_name) if REMADE_OWN == "0" else now_main, e["tip"])) - set(VERSION_FILES), files)
