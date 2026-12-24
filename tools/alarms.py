@@ -256,14 +256,23 @@ def known_alarms(known, now, claims, lands_since=lambda sha: None, pending=lambd
 	return out
 
 
-def out_alarms(states, queued, now, claims):
-	"""Branches left out of the queue past ALARM_OUT_H, not queued again: [(key, owner branches, summary, question)]."""
+def out_alarms(states, queued, now, claims, landed=None):
+	"""Branches left out of the queue past ALARM_OUT_H, not queued again: [(key, owner branches, summary, question)].
+	(Stage 1261) Not one whose stage has LANDED ({n: when}, `landed_stages`) since it was left out, on whatever branch: 914 landed
+	as stage-914-alone at 2026-12-24 00:00, and stage-914, stopped seven hours before, was told of 27 h out. One left out after
+	its stage's land (more work on it) is told as before. (Stage 1264) Nor one taken out as "renamed stage-N" while stage-N
+	is queued, or has landed since: stage-recfix, queued as stage-1191, was told of 3.1 h out on 2026-12-24."""
 	out = []
 	for b, s in sorted(states.items()):
 		what, at = s.get("train"), s.get("train_at", 0)
 		if what not in OUT or b in queued or not (ALARM_OUT_H * 3600 <= now - at <= ALARM_OLDEST_H * 3600):
 			continue
 		m = re.search(r"(\d+)", b)
+		if m and (landed or {}).get(int(m.group(1)), 0) > at:
+			continue
+		new = re.search(r"\brenamed (stage-(\d+)\S*?)(?=[;,.)\s]|$)", s.get("train_hint") or "")
+		if new and (new.group(1) in queued or (landed or {}).get(int(new.group(2)), 0) > at):
+			continue
 		owner = owner_said(int(m.group(1)), claims) if m else b
 		out.append((f"out:{b}:{int(at)}", [b], f"ALARM: {b} out of the queue for {(now - at) / 3600:.1f} h ({what}: "
 		            f"{(s.get('train_hint') or '')[:200]}){' ' + s['train_url'] if s.get('train_url') else ''}. "
@@ -295,13 +304,13 @@ def unqueued_alarms(signed, states, queued, now, claims, landed=()):
 
 
 def landed_stages():
-	"""(Stage 1018) The stages merged into main in its last four days: {n}."""
+	"""(Stage 1018) The stages merged into main in its last four days: {n: when, the last time} (Stage 1261)."""
 	try:
-		got = subprocess.run(["git", "log", "origin/main", "--merges", "--since=4 days ago", "--format=%s"], cwd=ROOT,
+		got = subprocess.run(["git", "log", "origin/main", "--merges", "--since=4 days ago", "--format=%ct %s"], cwd=ROOT,
 		                     capture_output=True, text=True, timeout=60).stdout
-		return {int(m) for m in re.findall(r"^Merge Stage (\d+)", got, re.M)}
+		return {int(n): int(at) for at, n in reversed(re.findall(r"^(\d+) Merge Stage (\d+)", got, re.M))}  # (newest first: the last kept)
 	except (OSError, subprocess.SubprocessError):
-		return set()
+		return {}
 
 
 def signed_requests(now):
@@ -514,9 +523,10 @@ def gather(now, known_reader=None, pending=None, smooth_reader=None):
 				save(smooth_path(), smooth)
 			except OSError:
 				pass
+	on_main = landed_stages()
 	alarms = known_alarms(cached.get("known"), now, claims, lands_since_of, pending or pending_run, reached_by) + out_alarms(
-		states, queued, now, claims) + held_alarms(states, queued, now, claims) + smooth_alarms(smooth, claims) + unqueued_alarms(
-		signed_requests(now), states, queued, now, claims, landed_stages())
+		states, queued, now, claims, on_main) + held_alarms(states, queued, now, claims) + smooth_alarms(smooth, claims) + unqueued_alarms(
+		signed_requests(now), states, queued, now, claims, on_main)
 	import pace_daily  # (Stage 678) a long experiment dearer than its record, found by the daily hold
 	alarms += pace_daily.alarm(pace_daily.state(), lambda n: owner_said(n, claims))
 	import errors  # (Stage 1044) queued branches that hold each other
@@ -684,6 +694,14 @@ def self_test():
 	          "stage-613": {"train": "conflict", "train_at": t0 - 5 * 86400}}              # let go after three days
 	out = out_alarms(states, {"stage-610"}, t0, claims)
 	assert [o[1] for o in out] == [["stage-605"]] and "Dense" in out[0][2] and "4.0 h" in out[0][2], out
+	# (Stage 1261) its stage landed since, on another branch: not told; landed before it was left out, or another stage: told
+	assert out_alarms(states, {"stage-610"}, t0, claims, {605: t0 - 3600}) == []
+	assert [out_alarms(states, {"stage-610"}, t0, claims, l) for l in ({605: t0 - 5 * 3600}, {606: t0 - 3600}, {})] == [out] * 3
+	# (Stage 1264) a branch renamed: silent while the new one is queued or has landed since, told where it is neither
+	ren = {"stage-recfix": {"train": "stopped", "train_at": t0 - 4 * 3600,
+	                        "train_hint": "taken out of the queue by Screen: renamed stage-1191; queued again by its land"}}
+	assert out_alarms(ren, {"stage-1191"}, t0, claims) == out_alarms(ren, set(), t0, claims, {1191: t0 - 3600}) == []
+	assert [len(out_alarms(ren, q, t0, claims, l)) for q, l in ((set(), {}), ({"stage-119"}, {}), (set(), {1191: t0 - 5 * 3600}))] == [1] * 3
 	# (Stage 1003) held behind a base not queued, past ALARM_HELD_H: told, the base's owner first; waiting for one
 	# queued, or held under the hour, or not queued itself: not
 	held = {"stage-701": {"train": "queued", "train_held": "made on Stage 616, 692, Stage 616 not queued: make land on it",

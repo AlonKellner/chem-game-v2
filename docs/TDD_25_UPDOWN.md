@@ -167,3 +167,7 @@ window is not 1920 x 1080: a held vessel's top is then a fraction of a pixel, wh
 stacks and each pixel's history follow exactly (the reference renderer, one frame a move of 0.3 px, is
 within 0.02 of its truth). What shows while dragging is the stacks' steps (above) and the restarting
 histories' noise, not the fraction itself.
+
+**Frames over 120 Hz on motion** (Stage 1235, `docs/TDD_1235_CORRECTIONS_ON_MOTION.md`): a vessel whose liquid moves
+re-traces its whole rectangle each frame, its band corrections apart up to 6 ms (siphon waited on); the fix, beams
+re-traced only where they cross what moved.
