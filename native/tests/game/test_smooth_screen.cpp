@@ -1792,6 +1792,20 @@ TEST_CASE("smooth: a burette's top over the top bar stays drawn as a panel opens
 	frames(10);
 	const double shut = over_the_bar();
 	MESSAGE("the pass's area over the top bar, no panel open: " << shut << " px^2");
+	{
+		float r[4] = {};
+		const bool has = body_of(ui->optics(), "burette/body", r);
+		MESSAGE("PROBE burette/body " << has << " rect " << r[0] << " " << r[1] << " " << r[2] << " " << r[3] << " from " << x << "," << y << " to " << fx << "," << fy);
+		const lab::OpticsScene &scene = ui->optics();
+		float top = 1e9f;
+		for (size_t k = 0; k + 3 < scene.rectangles.size(); k += 4) {
+			top = std::min(top, scene.rectangles[k + 1]);
+		}
+		MESSAGE("PROBE rectangles " << scene.rectangles.size() / 4 << " highest top " << top);
+		float bx = 0, by = 0;
+		(void)ui->locate("item:burette", bx, by);
+		MESSAGE("PROBE burette now at " << bx << "," << by);
+	}
 	REQUIRE(shut > 0.0); // (the burette reaches over it)
 	REQUIRE(ui->locate("booknote:supplies", x, y));
 	ui->pointer(x, y, false, 0); // (Supplies shown while the pointer is over its booknote)
