@@ -1,6 +1,7 @@
 // Lab: opening a bench, the small API (advance, stamps, steps and ticks), the view; build_name, levels (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
 #include "kinds.hpp"
+#include "lab/hood.hpp"
 #include "schema_check.hpp"
 
 #include "chem/builtin_ids.hpp"
@@ -312,6 +313,43 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 		air_of(impl->air, air_mol);
 		b.set_temperature(impl->air, room_kelvin);
 		b.add_edge(impl->air, impl->room, PHASES_NONE, 1000.0);
+		// (Stage 1280, GAME_SPEC §13.25) what else the room's air holds, mol by species (`room.air`): a bench whose room
+		// has already been worked in, so a stage need not boil a thing to foul it
+		if (room.contains("air")) {
+			if (!room.at("air").is_object()) {
+				why = "a room's air is an object of a gas and its mol";
+				return nullptr;
+			}
+			for (const auto &[id, mol] : room.at("air").items()) {
+				const SpeciesId s = table.find(id);
+				if (s.index < 0) {
+					why = "a room's air names " + id + ", which is no species";
+					return nullptr;
+				}
+				if (table.species(s).phase != Phase::Gas) {
+					why = "a room's air holds gases, and " + id + " is not one";
+					return nullptr;
+				}
+				if (!mol.is_number() || !(mol.get<double>() >= 0.0)) {
+					why = "a room's air gives " + id + " a mol of 0 or more";
+					return nullptr;
+				}
+				b.set_amount(impl->air, s, amount(mol.get<double>()));
+			}
+		}
+		// (Stage 1280, GAME_SPEC §13.25) the room's vent: its air changed at OSHA's own rate (`room.air_changes_per_h`,
+		// data/hood.json; 0 seals the room, which is how a bench keeps what it gives off). The outdoors is a hundred
+		// rooms of clean air, so what goes out is held, not destroyed (C1), and comes back only in the small.
+		impl->air_changes_per_h = number(room, "air_changes_per_h", hood::room().changes_per_h);
+		if (impl->air_changes_per_h != 0.0 && !(impl->air_changes_per_h >= hood::room().least && impl->air_changes_per_h <= hood::room().most)) {
+			why = "a room's air_changes_per_h is 0 (sealed) or from " + std::to_string(hood::room().least) + " to " + std::to_string(hood::room().most);
+			return nullptr;
+		}
+		impl->outdoors = b.add_cell("outdoors");
+		air_of(impl->outdoors, 100.0 * air_mol);
+		b.set_temperature(impl->outdoors, room_kelvin);
+		b.add_edge(impl->outdoors, impl->room, PHASES_NONE, 1000.0);
+		impl->vent = b.add_edge(impl->air, impl->outdoors, PHASES_GAS, 0.0);
 
 		if (bench.contains("readings")) { // (Stage 50)
 			const json &r = bench.at("readings");
@@ -1467,12 +1505,16 @@ LabView Lab::view() const {
 	out.room_air = m.breathed_air(breathed_harm);
 	out.unsafe = m.unsafe();
 	{
-		const chem::CellState &air = m.world().snapshot_cell(m.air);
-		for (size_t s = air.amount.first(); s < air.amount.size(); s = air.amount.after(s)) {
-			if (air.amount[s] > 0) {
-				out.air_mol[std::string(m.table().species(chem::SpeciesId{ static_cast<int32_t>(s) }).id)] = static_cast<double>(air.amount[s]) * chem::MOL_PER_QUANTUM;
+		const auto gases_of = [&](chem::CellId cell, std::map<std::string, double> &into) {
+			const chem::CellState &held = m.world().snapshot_cell(cell);
+			for (size_t s = held.amount.first(); s < held.amount.size(); s = held.amount.after(s)) {
+				if (held.amount[s] > 0) {
+					into[std::string(m.table().species(chem::SpeciesId{ static_cast<int32_t>(s) }).id)] = static_cast<double>(held.amount[s]) * chem::MOL_PER_QUANTUM;
+				}
 			}
-		}
+		};
+		gases_of(m.air, out.air_mol);
+		gases_of(m.outdoors, out.outdoors_mol); // (Stage 1280) where the vent takes it
 	}
 	out.mass_g = now.mass.grams();
 	out.energy_j = static_cast<double>(now.energy) * JOULE_PER_QUANTUM;

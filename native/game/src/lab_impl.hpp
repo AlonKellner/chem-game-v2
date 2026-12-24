@@ -1135,6 +1135,13 @@ struct Lab::Impl {
 	std::vector<NoteLogger> loggers;
 	CellId air;
 	CellId room;
+	// (Stage 1280, GAME_SPEC §13.25 "Safety") outside the building: the air the room's vent changes its own with, a
+	// hundred rooms of it, and the vent itself, whose convection is the volume of air it moves a second (chem::World
+	// takes an edge's convection as m^3/s, so a vent is the room's own volume times its changes a second, and the
+	// room's gases approach the outdoors' as exp(-rate * t), which is what a well mixed room's do)
+	CellId outdoors;
+	EdgeId vent{ -1 };
+	double air_changes_per_h = 0.0;
 	// (Stage 1220, GAME_SPEC §13.24 "Safety") the person at the bench: the lungs' bar, full at 1 and empty at 0 (state),
 	// what the room's air is worth now (1 clean, 0 at the long-term limits; from the air each step, not state), and the
 	// level each has spoken at, so it is said once (0 nothing, 1 warned, 2 in danger)
@@ -1810,6 +1817,10 @@ struct Lab::Impl {
 	// mouth's edge passes each gas as a tube from what the vessel holds up to its brim would (Stefan's), the area over
 	// the length inverted from the integral of dz / A(z). Set at a step boundary, again only when it has changed.
 	void set_exchanges();
+	// (Stage 1280, GAME_SPEC §13.25) the vent's flow this step: the room's own air, as a volume, times the changes an
+	// hour the bench keeps, m^3/s (0 where its room is sealed)
+	void set_vent();
+	double room_air_m3() const;
 	// (Stage 111) a cell's gas's density at the room's pressure, kg/m^3 (0: no gas)
 	double gas_density(CellId cell) const;
 	// (Stage 85) what a filter crucible's frit and cake keep of their liquid, drained, m^3: its frit's own and its cake's

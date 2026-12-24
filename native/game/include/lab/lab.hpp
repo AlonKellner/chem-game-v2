@@ -769,6 +769,9 @@ struct LabView {
 	double air_kg_m3 = 0.0;
 	// (Stage 441) what the room's air holds, mol of each gas (what its dew comes from)
 	std::map<std::string, double> air_mol;
+	// (Stage 1280, GAME_SPEC §13.25) what is outside the building, mol of each gas: where the vent takes the room's air
+	// (nothing is destroyed by it, C1), and the clean air the room draws back in
+	std::map<std::string, double> outdoors_mol;
 	Limits limits; // (Stage 214, GAME_SPEC §13.10) what the files it was opened from keep from view
 	std::map<std::string, bool> knobs; // (Stage 269, GAME_SPEC §13.19) the bench's knobs: those off
 	// (Stage 360, GAME_SPEC §13.19) the bench's areas: a rectangle of its squares each, its knobs over the bench's for

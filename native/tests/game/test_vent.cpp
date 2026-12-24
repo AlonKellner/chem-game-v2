@@ -1,0 +1,116 @@
+// The room's vent (GAME_SPEC §13.25, Stage 1280, docs/TDD_1280_WHAT_TAKES_THE_AIR.md): the room changes its air at
+// OSHA's own rate, so what is breathed into it goes out of the building instead of standing in it for ever.
+#include "lab/hood.hpp"
+#include "lab/lab.hpp"
+
+#include <doctest/doctest.h>
+
+#include <cmath>
+#include <memory>
+#include <string>
+
+namespace {
+
+// a bench whose air already holds ammonia, and nothing that makes more of it: what the vent alone does
+std::string fouled(double ammonia_ppm, double changes_per_h = -1.0) {
+	const std::string vent = changes_per_h < 0.0 ? "" : ", \"air_changes_per_h\": " + std::to_string(changes_per_h);
+	return R"({"format": "chem-bench/2", "room": {"celsius": 20, "air_mol": 1000, "air": {"ammonia": )" +
+			std::to_string(ammonia_ppm * 1e-6 * 1000.0) + "}" + vent + R"(}, "items": [
+		{"id": "cup", "at": [8, 7], "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80,
+			"contents": {"water": {"g": 100}}}]})";
+}
+
+std::unique_ptr<lab::Lab> open(const std::string &bench) {
+	std::string why;
+	auto l = lab::Lab::open(bench, why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	return l;
+}
+
+void run(lab::Lab &l, double seconds) {
+	std::string why;
+	REQUIRE_MESSAGE(l.advance(static_cast<int64_t>(60 * seconds), why), why);
+}
+
+// a gas's share of the room's air, ppm by volume
+double ppm_of(const lab::Lab &l, const std::string &gas) {
+	double whole = 0.0, there = 0.0;
+	for (const auto &[id, mol] : l.view().air_mol) {
+		whole += mol;
+		if (id == gas) {
+			there = mol;
+		}
+	}
+	return whole > 0.0 ? 1e6 * there / whole : 0.0;
+}
+
+} // namespace
+
+TEST_CASE("the room's air: what is in it leaves at the rate OSHA gives, a sixth of it a tenth of an hour (Stage 1280)") {
+	// (C.4(f): "Rate: 4-12 room air changes/hour is normally adequate"; a well mixed room's contaminant falls as
+	// exp(-rate * t), so at six changes an hour a tenth of an hour leaves 1/e of what stood there)
+	auto l = open(fouled(20.0));
+	const double began = ppm_of(*l, "ammonia");
+	CHECK(began == doctest::Approx(20.0).epsilon(0.02));
+
+	const double constant_s = 3600.0 / lab::hood::room().changes_per_h;
+	run(*l, constant_s);
+	const double after = ppm_of(*l, "ammonia");
+	CHECK(after == doctest::Approx(began / std::exp(1.0)).epsilon(0.1));
+
+	run(*l, 4.0 * constant_s);
+	CHECK(ppm_of(*l, "ammonia") < 0.05 * began); // (five time constants: under a twentieth of it)
+}
+
+TEST_CASE("the room's air: the bar fills again as the air is changed, having fallen (Stage 1280)") {
+	auto l = open(fouled(60.0)); // (over ammonia's long-term limit of 25 ppm: the bar is down)
+	run(*l, 1.0);
+	const double fell = l->view().room_air;
+	CHECK(fell < 0.9);
+	CHECK(fell > 0.0);
+
+	run(*l, 3600.0); // (an hour: six changes of the room's whole air)
+	CHECK(l->view().room_air == doctest::Approx(1.0).epsilon(0.02));
+	CHECK(l->view().room_air > fell);
+}
+
+TEST_CASE("the room's air: a bench may seal its room, and then nothing leaves (Stage 1280)") {
+	auto l = open(fouled(20.0, 0.0));
+	const double began = ppm_of(*l, "ammonia");
+	run(*l, 3600.0);
+	CHECK(ppm_of(*l, "ammonia") == doctest::Approx(began).epsilon(0.02));
+}
+
+TEST_CASE("the room's air: a bench's own rate is held to OSHA's range (Stage 1280)") {
+	std::string why;
+	CHECK(lab::Lab::open(fouled(20.0, 40.0), why) == nullptr);
+	CHECK(why.find("air_changes_per_h") != std::string::npos);
+	// (nought is no rate but a sealed room, and stands)
+	CHECK(lab::Lab::open(fouled(20.0, 0.0), why) != nullptr);
+	CHECK(lab::Lab::open(fouled(20.0, lab::hood::room().most), why) != nullptr);
+}
+
+TEST_CASE("the room's air: what leaves the room is outside it, not gone (Stage 1280)") {
+	// (conservation, C1: the vent moves ammonia, it does not destroy it; the lab's own air and the outdoors together
+	// hold what the bench began with)
+	auto l = open(fouled(20.0));
+	const auto whole_mol = [&](const lab::Lab &lab) {
+		double sum = 0.0;
+		for (const auto &[id, mol] : lab.view().air_mol) {
+			if (id == "ammonia") {
+				sum += mol;
+			}
+		}
+		for (const auto &[id, mol] : lab.view().outdoors_mol) {
+			if (id == "ammonia") {
+				sum += mol;
+			}
+		}
+		return sum;
+	};
+	const double began = whole_mol(*l);
+	CHECK(began > 0.0);
+	run(*l, 1800.0);
+	CHECK(whole_mol(*l) == doctest::Approx(began).epsilon(0.001));
+	CHECK(ppm_of(*l, "ammonia") < 5.0); // (it did leave the room)
+}

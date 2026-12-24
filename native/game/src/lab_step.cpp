@@ -684,6 +684,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	set_outlets();
 	set_cracks(); // (Stage 714) a cracked vessel's slit
 	set_exchanges();
+	set_vent(); // (Stage 1280) the room's air changed at its own rate
 	set_spirits(); // (Stage 124)
 	set_burners(); // (Stage 514)
 	set_swells(); // (Stage 768: the room a boiling liquid's vapour takes, worked out at the last step's end)
