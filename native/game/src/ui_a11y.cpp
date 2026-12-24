@@ -2,6 +2,7 @@
 // made from the screen's own names (what Ui::locate finds), the rectangles they are found at and what is painted in
 // them; each element's group the screen's region it lies in; an element under an open panel, or on a layer a press
 // does not reach (the list over the lab, the closing question over everything), left out.
+#include "lab/names.hpp"
 #include "lab/about.hpp"
 #include "lab/scan.hpp"
 #include "lab/colour.hpp"
@@ -353,8 +354,8 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			}
 			const std::string t(drawn.text.data() + c.first, static_cast<size_t>(c.count));
 			if (after && !t.empty() && c.y >= readings_y) {
-				if (!v.label.empty() && label.empty() && t.front() == '"') {
-					label = t;
+				if (label.empty() ? t.front() == '"' && (!v.label.empty() || !made_label(v).empty()) : label.size() < 2 || label.back() != '"') {
+					label += (label.empty() ? "" : " ") + t; // (Stage 1163: or the name made of what it holds, over as many lines as it takes)
 					continue;
 				}
 				return label.empty() ? t : label + "; " + t;
