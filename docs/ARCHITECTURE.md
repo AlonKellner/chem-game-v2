@@ -689,6 +689,8 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1039, `docs/TDD_1039_PLAYED_BY_HAND.md`) `hand_player.hpp` (GAME_SPEC §13.21, "By hand"; D35): `HandPlayer`, a
   `TextPlayer` told places in place of names (`--hand`); `hand.hpp`, a hand's way from one place to another, a point a
   frame. Tests: `test_hand_player.cpp`, `test_hand.cpp`.
+- (Stage 1054, `docs/TDD_1054_WHAT_THE_TREE_DOES_NOT_TELL.md`) `a11y_gaps.hpp` (GAME_SPEC §13.18; D28): `gaps`, what is painted
+  and the element tree does not tell; `painted_words`, `named`, which the text players read by too. Tests: `test_a11y_gaps.cpp`.
   (Stage 688, `docs/TDD_688_A_MODEL_AS_THE_BEGINNER.md`) `tools/beginner.py`: a model plays `chem_tool play` as a beginner, in a run of
   Claude Code apart from every session, its one tool the game's; by hand only.
 - (Stage 566, `docs/TDD_566_KEYS_WAIT_FASTER.md`) `src/verify.cpp` `play_by_keys`: a long wait's clock sped up by keys (`LONG_WAITS`, `clock_to`).
@@ -1195,6 +1197,7 @@ header. The clauses stage by stage follow, a section a layer.
   Stage 727 (`docs/TDD_727_SAND.md`): `species.json`'s `quartz` (sand: SiO2, its form `quartz`, beside `glass`), its rows in `optics/media.json`, `grains.json`, `sources.json`, `simplifications.json` (`sand_inert`); `native/tests/game/test_sand.cpp`.
   Stage 800 (`docs/TDD_800_SULFUR_FAMILY.md`): `species.json`'s `sulfur`, `sulfur_dioxide`, `sulfur_dioxide_aq`, `bisulfite_ion`, `sulfite_ion`; `reactions.json`'s `sulfur_dioxide_dissolution`, `sulfurous_acid_dissociation`, `bisulfite_deprotonation`; their rows in `optics/media.json`, `grains.json`, `sources.json`, `simplifications.json` (`sulfur_dioxide_species`, `sulfur_unchanged`).
   Stage 827 (`docs/TDD_827_LEAD_CHLORIDE_IODATE_TARTAR.md`): `species.json`'s lead(II) and its chloro complexes, iodate, the tartrates and their three salts; `reactions.json`'s six steps; lead's pairs in `solutions.json`; `salts.cpp`'s `pairs_ions` (a solid's ions are never such a complex).
+  Stage 880 (`docs/TDD_880_TESTED_RANGE.md`): a salt's `tested` (`salts.cpp`, `SpeciesDef::tested`; nothing in the kernel reads it), and the lab's warning past it (`Lab::Impl::past_tested`, `lab_step.cpp`).
   Stage 951 (`docs/TDD_951_TARTAR_AT_A_RATE.md`): `reactions.json`'s `potassium_hydrogen_tartrate_crystallization`, listed, so the reader makes no precipitation of it.
   Stage 673: `benches/nernst.json`, `benches/entropy.json` and their `tutorials/` (the experiments `nernst` and `entropy`), their `bench/verify/` and `bench/smooth/` records; `native/tests/game/test_first_year.cpp`, the first-year track's experiments.
   Stage 828: `benches/alkaline_earths.json` and `tutorials/alkaline_earths.json` (the experiment `alkaline_earths`), its `bench/verify/` records.
@@ -1630,6 +1633,8 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1009, `docs/TDD_1009_THE_TARGET.md`) `tools/efficiency.py`, `make efficiency`: landings per usage week (docs/WORKFLOW.md, "The target").
 - (Stage 1040, `docs/TDD_1040_REFERENCES.md`) `tools/references.py` (ctest `references`): `data/references.json`, the works cited by id (`refs`, `[@id]`); `data/references_todo.json` only shrinks; `cite KEY IDS` migrates an entry.
 - (Stage 1046, `docs/TDD_1046_CITATIONS_BATCH_1.md`) `references.py`'s `findable`: where a reader finds each work; batch 1 migrated (655 left).
+- (Stage 1098, `docs/TDD_1098_SESSION_RESULTS_MERGED.md`) `.gitattributes`: `bench/sessions/*.results.txt merge=golden`.
+- (Stage 1097, `docs/TDD_1097_CREDITS_WRITTEN_AGAIN.md`) `.gitattributes`: `data/CREDITS.md merge=budget`; `tools/train.py` `BUDGET_WRITERS` writes it again on a merge.
 - (Stage 1000, `docs/TDD_1000_TIMES_IN_SCOPE.md`) `tools/records_scope.py times`: the times a branch can move; `make times-record ID=`.
 - (Stage 988, `docs/TDD_988_USER_BUILDS_WHOLE.md`) `tools/slots.py` SLOTS_USER (`user_running`): the user's own run keeps its jobs and runs alone; `tools/inbox.py` `look_ready`.
 - (Stage 936, `docs/TDD_936_TIMES_BY_SECONDS.md`) `lab::time_compare` holds the seconds within a tenth; `tools/census.py` `expected_s(..., times)`.
