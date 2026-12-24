@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-23, Stage 1034; a game train's long build compiled on four runners side by side)
-
-- `docs/TDD_1034_COMPILED_SIDE_BY_SIDE.md`. Tooling only: no behaviour of the lab and no record moves.
-- Where a game train must compile 150 sources or more, three more runners each compile a quarter and hand their objects on.
-- A remote run's kit holds the compile commands: ctest `asan_frames` failed in every one that named it.
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -27,6 +21,12 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.1088.9 (2026-12-23, Stage 1034; a game train's long build compiled on four runners side by side)
+
+- `docs/TDD_1034_COMPILED_SIDE_BY_SIDE.md`. Tooling only: no behaviour of the lab and no record moves.
+- Where a game train must compile 150 sources or more, three more runners each compile a quarter and hand their objects on.
+- A remote run's kit holds the compile commands: ctest `asan_frames` failed in every one that named it.
 
 ## 0.1088.8 (2026-12-23, Stage 1039; the game played by hand, by text)
 
