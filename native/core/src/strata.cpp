@@ -2932,8 +2932,17 @@ void Simulation::stratify(const Column &col) {
 	// w_e / w* = A / Ri*, A = 0.25 in a two-layer tank, PENETRATIVE_ENTRAINMENT), mixed through the layer's height: its
 	// potential energy rises by A / 2 g alpha Q h / c_p a second, Q the heat into the layer from outside the column (the
 	// step's conducted heat through its other links), alpha its liquid's expansion, c_p its specific heat
+	// The layer on the floor alone: a layer over another is warmed through its sides (the wall's heat, rising in a film on
+	// the glass), not from below
 	double convected = 0.0;
-	for (size_t i = 1; i < n && area_m2 > 0.0; ++i) {
+	size_t floor_layer = n;
+	for (size_t i = n; i-- > 1;) {
+		if (liquid(i)) {
+			floor_layer = i;
+			break;
+		}
+	}
+	for (size_t i = floor_layer; i < n && area_m2 > 0.0; i = n) {
 		if (!liquid(i) || !liquid(i - 1)) {
 			continue;
 		}
