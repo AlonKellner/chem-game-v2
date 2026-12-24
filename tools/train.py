@@ -2974,6 +2974,31 @@ def doomed(which, tip, main_tip, carried, now_of=None, over=None, gone_of=None):
     return why
 
 
+# (Stage 1108; Watch, 2026-12-24 02:56) the stacked train e96250876 (1066, 944, 880, 978) was gated on cebfd40d3, the
+# train below it, which had landed; 800 then landed on the game-2 lane (e253081c5), and the two together left some 100
+# records to make again: its run could pass only for a tip that could not land as it was. Stage 1076's check was given
+# to the lane's first train alone. A stacked one asks it too, once the train below is in main (main at it or past it):
+# main moved past that, it ends before CI's verdict and its branches are made again. LAND_STACKED_MOVED=0: as before
+STACKED_MOVED = os.environ.get("LAND_STACKED_MOVED", "1")
+
+
+def stacked_doomed(which, tip, base, carried, now_of=None, ancestor=None, doomed_of=None):
+    """(Stage 1108) doomed for a stacked train (TIP made on the train BASE): None until BASE is in main, and while main
+    is at it; then doomed's answer over main as it is."""
+    if STACKED_MOVED == "0" or not base:
+        return None
+    try:
+        now = (now_of or (lambda: L.out("rev-parse", L.MAIN)))()
+    except Exception:
+        return None
+    if not now or now == base:
+        return None
+    ancestor = ancestor or (lambda a, b: L.git("merge-base", "--is-ancestor", a, b, check=False).returncode == 0)
+    if not ancestor(base, now):  # (the train below not landed, or landed as another commit: settled as before)
+        return None
+    return (doomed_of or doomed)(which, tip, base, carried)
+
+
 def moved_ends(tip, why, url, ref, names, main_tip, cancel=None):
     """(Stage 1076) A train main moved past: its run cancelled, its branches queued again (the lane's next train), its
     set kept as settle keeps it."""
@@ -4107,8 +4132,9 @@ def conduct_once(entries, which="game"):
     gating, stacked, making = Gating(scratch_dir(0, which), tip, carried, train_ref(0, which),
                                      moved=lambda: doomed(which, tip, main_tip, carried)), None, None  # (Stage 1076)
 
-    def gated(made2):
-        return (made2[0], made2[1], Gating(scratch_dir(1, which), made2[0], made2[1], train_ref(1, which)))
+    def gated(made2, base=tip):  # (Stage 1108) its own moved check, once the train below is main
+        return (made2[0], made2[1], Gating(scratch_dir(1, which), made2[0], made2[1], train_ref(1, which),
+                                           moved=lambda: stacked_doomed(which, made2[0], base, made2[1])))
     while gating.alive():
         gating.wait(STACK_POLL_S)
         if making is not None and not making.alive():
@@ -6150,6 +6176,7 @@ def self_tests():
     self_test_904()
     self_test_979()
     self_test_1067()
+    self_test_1108()
     self_test_1089()
     self_test_1090()
     self_test_1093()
@@ -7592,6 +7619,22 @@ def self_test_1076():
             globals()["cancel_run"] = saved
             globals()["protect"], globals()["proven_kept"] = kept
     assert cancelled == ["https://x/actions/runs/10"] and "X" not in MOVED_WHY, cancelled
+
+
+def self_test_1108():
+    """(Stage 1108) A stacked train asks doomed only once the train below is main's and main moved past it."""
+    asked = []
+    d = lambda w, t, m, c: asked.append((w, t, m)) or "both changed alum"
+    assert stacked_doomed("game", "S", "B", [], lambda: "B", lambda a, b: True, d) is None, "main at the train below"
+    assert stacked_doomed("game", "S", "B", [], lambda: "M0", lambda a, b: False, d) is None, "the train below not in"
+    assert stacked_doomed("game", "S", "B", [], lambda: "M1", lambda a, b: (a, b) == ("B", "M1"), d) == "both changed alum"
+    assert asked == [("game", "S", "B")], asked
+    global STACKED_MOVED
+    was, STACKED_MOVED = STACKED_MOVED, "0"
+    try:
+        assert stacked_doomed("game", "S", "B", [], lambda: "M1", lambda a, b: True, d) is None
+    finally:
+        STACKED_MOVED = was
 
 
 def self_test_1090():
