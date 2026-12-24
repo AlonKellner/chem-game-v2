@@ -1,8 +1,8 @@
-{"digest":"d57b26b1db0acf37e97a9c817dfa332674b394cf380880fa29fbde15ae96d6eb","do":"step 1: Your guess","i":0,"step":0}
-{"digest":"d04e7b9805ed067e8c78cb3b79f617eee199ea4a498e232a014e127274c7fdb1","do":"step 2: A seed into the still beaker","i":1,"step":0}
-{"digest":"54a01bea98442166a268348d8ab37f8e69b0bcb415229970c76fe47a8aa94e27","do":"step 3: A seed into the other beaker","i":2,"step":0}
-{"digest":"6e5cd5dc8622ca1a9c8b4c450bba26fd6adbf6eb1432f63ed8320d3a32522660","do":"step 4: Stir the right beaker","i":3,"step":1}
-{"digest":"6e5cd5dc8622ca1a9c8b4c450bba26fd6adbf6eb1432f63ed8320d3a32522660","do":"step 5: Speed up time","i":4,"step":1}
-{"digest":"c616769771c1aed7d18012b8ac761c616cf333c287125b63965141e4dbf8fbdb","do":"step 6: A shower of crystals","i":5,"step":887}
-{"digest":"72100d4d7ea4e8dc46d1530ce3f0d6a2efce2b59ce2599a0c5a4dacf4e4becfd","do":"step 7: The excess is out","i":6,"step":1489}
-{"digest":"72100d4d7ea4e8dc46d1530ce3f0d6a2efce2b59ce2599a0c5a4dacf4e4becfd","do":"the report","i":7,"step":1489}
+{"digest":"bdc20be99b18b7443182c81548a983271002b00741c6c976ef51046ecf8dba06","do":"step 1: Your guess","i":0,"step":0}
+{"digest":"16f68e53358eed5d9e803759a909a10386ae180119762b2a24d381063cd5623f","do":"step 2: A seed into the still beaker","i":1,"step":0}
+{"digest":"fd7fb567fe8aeb9d31d99d050d96fd11e4e6577aea25c9dfdd37cd44f9e64cd0","do":"step 3: A seed into the other beaker","i":2,"step":0}
+{"digest":"dc013ba3217c7ed39db55185653b1e9c552aaf316b251f08d39b70188ee7ebfa","do":"step 4: Stir the right beaker","i":3,"step":1}
+{"digest":"dc013ba3217c7ed39db55185653b1e9c552aaf316b251f08d39b70188ee7ebfa","do":"step 5: Speed up time","i":4,"step":1}
+{"digest":"728b0bb741b470dcfb3c454d9b40ede06a18264b62d672e0be70d517f3eb9ba3","do":"step 6: A shower of crystals","i":5,"step":887}
+{"digest":"03a8618d2fbc22df05bd65ef78ff8d1be9290717df90dcbc1d43447840067945","do":"step 7: The excess is out","i":6,"step":1489}
+{"digest":"03a8618d2fbc22df05bd65ef78ff8d1be9290717df90dcbc1d43447840067945","do":"the report","i":7,"step":1489}
