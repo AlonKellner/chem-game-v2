@@ -1,0 +1,28 @@
+# (Stage 1118, docs/TDD_1118_PACE_IN_THE_GATE.md) chem_tool on GitHub's ARM runner, as Stage 997's pace-arm.yml built it: one
+# recipe for main's reports and a branch gate's hold, so both count what one compiler made. The processor's counter opened
+# (the image's own clang is 18, which does not build the lab: Stage 997's TDD. The ratios are this compiler's.)
+name: arm-build
+description: chem_tool built with clang 20 on an ARM runner, main's compiler cache restored, its instruction counter opened
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: bash tools/ci/apt_install.sh ninja-build ccache clang-20 libc++-20-dev libc++abi-20-dev
+    - uses: actions/cache/restore@v4
+      with:
+        path: ~/.cache/chem-game-v2/ccache
+        key: ccache-arm-linux-${{ github.sha }}
+        restore-keys: ccache-arm-linux-20
+    - shell: bash
+      env:
+        CC: clang-20
+        CXX: clang++-20
+        CXXFLAGS: -stdlib=libc++
+        LDFLAGS: -stdlib=libc++
+      run: |
+        python3 -I tools/flame_fields.py pull ~/.cache/chem-game-v2/ccache/chem-gen/flame-rungs || true
+        python3 -I tools/flame_fields.py --kind plume pull ~/.cache/chem-game-v2/ccache/chem-gen/plume-rungs || true
+        cmake -S native -B native/build-core -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCHEM_BUILD_EXTENSION=OFF \
+          -DCHEM_BUILD_TESTS=ON -DCHEM_CCACHE_SIZE=500M > /dev/null
+        cmake --build native/build-core -j 4 --target chem_tool
+        sudo sysctl -q kernel.perf_event_paranoid=1
