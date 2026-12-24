@@ -47,19 +47,22 @@ the ice.
 
 ## 4. Records
 
-Against main at `a023798f0`: 81 readings of five experiments beyond their resolution, each a lesson that pours a liquid off a solid; 12 more of a beaker
-that was dry and now keeps a drop. What a player notices: a beaker poured onto a filter keeps a little liquid with its solid, until the solid is
-tipped after it.
+Against main at `0ecdef63be`: 68 of 112,156 readings beyond their resolution, in five experiments that pour a liquid off a solid; 15 more of a vessel that was dry
+and now keeps a drop, or the other way. What a player notices: a beaker poured onto a filter keeps a little liquid with its solid, until the solid is tipped after it.
 
 | experiment | the most moved | from | to |
 |---|---|---|---|
+| copper_cycle | the emptied beaker beside the dish, steps 15 and 16 | 44.4 °C | 55.0 °C; 0.054 g stays in it at step 10 |
 | alum | water melted in the bath, step 19 | 437.42 g | 437.81 g; its last two warnings 11 s later |
 | separate | water in the funnel, step 5 | 37.75 g | 37.55 g |
-| copper_cycle | water in the funnel, step 10 | 39.67 g | 39.49 g; 0.054 g stays in the beaker |
+| heating_curve | the jar the cubes came from, step 4 | 4.21 °C | 5.57 °C; its last 0.2 mg of melt goes with the ice |
 | gravimetric | water in the crucible, step 12 | 20.69 g | 20.62 g; 0.070 g stays in the beaker |
-| ammine | water melted in the bath, step 27 | 163.16 g | 163.19 g |
 
-`sulfate` moves within its resolution (0.04 of it); `iodine_clock`, `quota` and `yield` not at all. (`iodine_clock` had moved 0.7 °C while a pour with no
-bed left a speck behind: section 3's fault, mended.)
+`ammine` moves by 0.8 of a resolution at most, `sulfate` by 0.04; `iodine_clock`, `quota` and `yield` not at all.
+
+**copper_cycle's warmer beaker** is an older rule's doing (Stages 111 and 548): a vessel that holds a liquid trades its air by diffusion alone, and by buoyancy only once its liquid is
+under a millionth of its vapour. Before, the pour took the beaker's last trace, salts and all, so it flushed with the room's air. Now a real drop stays and leaves with the
+copper but for 0.03 mg, whose acid and salts keep 0.6 µg of it wet: the beaker stays on the slow rule and cools at about half the pace. The water is right; the rule's edge is
+what a vessel damp with a salt never crosses. It ends with the evaporation rated at its surface, not here. The dish that is weighed is as it was (20.5 °C, the same mass).
 
 **demo**: 42 commands for 38, its last seven new, so its record is another play's and is not compared reading for reading; up to step 35 it is as it was.
