@@ -98,6 +98,17 @@ limit is what the bench's top-loading balance shows at all, half its readability
 a student weighing the emptied beaker reads 0.00 g. (A limit of 1 mg was first set after the 0.19 mg was seen; the
 inbox asked for one with a reason of its own, and this is it.)
 
+## Its last step a whole step's volume (found at the land, 2026-12-24)
+
+The form above gave the drain, at its last step, exactly the volume measured before that step; the drain takes exactly
+that, so a hair of the solution stayed in the emptied glass: 9.5e-9 g of the separating funnel's blue solution, water
+with its copper and sulfate ions, a cell whose equilibria were then solved every step to the run's end (its work 62.4e9
+instructions against main's 33.1e9, the same 3166 steps; the equilibria's share 39 to 65 %). Its last step now gives a
+whole step's volume, at least what is there, and the drain takes all there is when it runs, as main's pour did: the
+funnel's work 33.02e9 again. `test_pour_all.cpp` holds it: after a pour of "all" what it came from holds no liquid at
+all, exactly none (a limit set before any figure: a tolerance passed the hair), for the blue solution and for the liquor
+that gains on its way; both read 0 g.
+
 ## It needs Stage 1135 (found at the land, 2026-12-24)
 
 With the pour's mend, ammine's strict run failed P1 on 693 alone (ammonia_dissolution, 19.6 J/mol, step 3911, the

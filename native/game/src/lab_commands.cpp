@@ -2090,10 +2090,12 @@ bool Lab::Impl::cmd_pour(const json &c, std::string &why) {
 			Item &y = items[static_cast<size_t>(from)];
 			// (Stage 693) "all" is all there is at its last steps, not what was there at the start: a liquor that gained (a
 			// salt dissolving, a vapour taken up) while it ran out goes with the rest. Its last is all there is then, given at
-			// once, and the pour ends there: what condenses after (a dew on its glass) is not run after
+			// once, and the pour ends there: what condenses after (a dew on its glass) is not run after. Its last step is
+			// given a whole step's volume, not the volume measured before it: the drain takes what is there when it runs,
+			// so no hair of a solution is left in the emptied glass (a nanogram cell its equilibria then solve every step)
 			const double there = liquid_m3(y), step = full_rate * sim->step_seconds();
 			const bool last = all && wanted - ran <= step;
-			const double left = last ? there : wanted - ran;
+			const double left = last ? std::max(there, step) : wanted - ran;
 			if (!(left > wanted * 1e-9) || there <= 0.0) {
 				break;
 			}
