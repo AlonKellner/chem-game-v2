@@ -22,7 +22,7 @@ struct Run {
 	Face face = Face::Regular;
 	uint32_t color = 0xffffffffu; // 0xRRGGBBAA
 	// 0 at the line's size; each level SUB_SCALE of the one before, its baseline lowered SUB_DROP of that one's size, or
-	// (`raised`, a superscript) lifted SUPER_RISE of it
+	// (`raised`, a superscript) the last level lifted SUPER_RISE of it instead
 	int level = 0;
 	bool raised = false;
 	std::string hover; // "" none; else the name Ui::locate and Ui::name_at know its box by (a name's "name:<species>")

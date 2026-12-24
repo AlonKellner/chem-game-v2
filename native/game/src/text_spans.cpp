@@ -77,7 +77,7 @@ float size_of(const Run &r, float size) {
 float drop_of(const Run &r, float size) {
 	float drop = 0.0f;
 	for (int k = 0; k < r.level; ++k) {
-		drop += (r.raised ? -SUPER_RISE : SUB_DROP) * size * scale_of(k);
+		drop += (r.raised && k == r.level - 1 ? -SUPER_RISE : SUB_DROP) * size * scale_of(k); // (raised from the level above it)
 	}
 	return drop;
 }

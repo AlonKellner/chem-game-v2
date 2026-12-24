@@ -97,6 +97,8 @@ TEST_CASE("a subscript run follows its word, smaller and lowered (Stage 1240)") 
 	charge.level = 1;
 	charge.raised = true;
 	CHECK(lab::typeset::drop_of(charge, 18.0f) == doctest::Approx(-lab::typeset::SUPER_RISE * 18.0));
+	charge.level = 2; // (a formula's charge: lowered with its formula, then lifted from it)
+	CHECK(lab::typeset::drop_of(charge, 18.0f) == doctest::Approx(18.0 * (lab::typeset::SUB_DROP - lab::typeset::SUPER_RISE * lab::typeset::SUB_SCALE)));
 	Run deeper;
 	deeper.level = 2;
 	CHECK(lab::typeset::size_of(deeper, 20.0f) == doctest::Approx(20.0 * lab::typeset::SUB_SCALE * lab::typeset::SUB_SCALE));
