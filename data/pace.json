@@ -1286,15 +1286,6 @@
 				"worst": 186.3,
 				"work_all": 2091012849,
 				"work_most": 400363808
-			},
-			"owed": {
-				"why": "since Stage 1167; Chem owes the fix",
-				"work_all": 5060451472,
-				"work_most": 953130524,
-				"x100": {
-					"work_all": 2889605166,
-					"work_most": 903058875
-				}
 			}
 		},
 		"separating_funnel": {

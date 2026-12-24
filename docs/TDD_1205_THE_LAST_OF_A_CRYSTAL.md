@@ -10,7 +10,7 @@ by itself however little there is, because its first grains are what its salt gr
 
 ## 2. The rule
 
-A solid with a surface law that **has shrunk in the step**, and is under a part of its cell's matter, is measured by that part; growing, by itself as before. One rule for every such solid.
+A solid with a surface law that **has shrunk in the step**, in a cell that holds a liquid (section 8), and is under a part of its cell's matter, is measured by that part; growing, by itself as before. One rule for every such solid.
 The part is **1e-4**, what a gas's trace is (`GUIDE_GAS_TRACE`), not a liquid's 1e-2: a hundredth of a 40 mL beaker's matter would take in 5 g of copper sulfate, which a balance reads. At 1e-4 a crystal under about
 0.05 g there may change by 1 mg a step, a tenth of a balance's 0.01 g; in the 0.15 mL left here, by 0.01 mg.
 
@@ -53,11 +53,24 @@ funnel's water, as they were. The part stays 1e-4 (section 3).
 - **The steps' limit was made after a first run.** A guess of 40 for the whole ten seconds failed at 90; it became what the speck adds, under 45, half of what it held in the lesson. That failed too, at 72, in a dish of
   pure water: there the first copper in solution is followed as it grows from nothing, a dissolved species' own share, which this rule does not touch. In the lesson's own solution it is 7.
 
-## 7. Limits 2, 4 and 5: the records (2026-12-24)
+## 7. Limits 2, 4 and 5: the records
 
-- Every converge and guided test as it stood passes (152 cases in two binaries, none changed).
-- Every experiment's record made again: these changed their digests, the rest are the same to the digit: alum ammine carbonate copper_cycle demo entropy heating_curve hydrate magnesium_oxide prepare quota separate solution_heat standard standardise yield 
-- `seed`, whose crystal only grows, is among the rest: growth is unchanged.
-- **2 of 113,699 readings past their resolution**, one value read twice: `magnesium_oxide`, the crucible at its flare (steps 10 and 11), 1200.04 to 1201.75 °C, 17 times a thermometer's 0.1. Which of the two is nearer
-  short steps was not measured; that the last of the burning magnesium is the shrinking solid is a guess, not traced.
-- Steps of the lessons played: `solution_heat` 315 to 247, `prepare` 309 to 281, `standard` 632 to 587, `separate` 686 to 643; all of them together 0.08 % fewer.
+(Made again under the rule as section 8 leaves it; the list follows here.)
+
+## 8. A metal burning away is not a crystal dissolving (2026-12-24)
+
+Under the rule as first built two readings moved past their resolution: `magnesium_oxide`'s crucible at its flare, 1200.0 to 1201.8 °C. Traced: the magnesium in `data/converge/magnesium_oxide.json`'s crucible, heated 120 s, the lid then off
+for 40 s and on for 30, against steps of 1/960 s (1/480 s is within 0.8 °C of it):
+
+| s after the lid is off | 1/960 s | off by, before the rule | first rule, any cell | by the liquid | as kept: its cell, where there is a liquid |
+|---|---|---|---|---|---|
+| 10 | 1456.5 °C | 0.5 | 2.4 | 0.5 | 0.5 |
+| 15 | 1461.6 | 0.7 | **-5.4** | 0.7 | 0.7 |
+| 20 | 1397.2 | 0.9 | 1.4 | 0.9 | 0.9 |
+| 25 | 994.0 | -3.6 | -4.2 | -3.6 | -3.6 |
+| `separate` at 100x: steps (its limit 79), work (0.50 G) | | 141, 0.90 | 67, 0.44 | **85, 0.55** | 67, 0.44 |
+
+The last of a crystal in a solution moves nothing a reading holds; the last of a metal burning gives the crucible its heat. So the rule asks for a liquid to dissolve in. Measuring by that liquid alone was tried too: it misses limit 1. The
+part is 1e-4 in every column.
+
+The converge tests that name this flare (Stages 497, 507, 533) could not show it: they lift the lid at 40 s, and on main the metal then no longer catches (it needs over 80 s). Mishap has them.
