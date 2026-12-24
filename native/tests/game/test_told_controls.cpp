@@ -4,6 +4,7 @@
 #include "lab/tutorial.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 
@@ -122,14 +123,14 @@ TEST_CASE("told controls: no record button while a hand carries the thing, whose
 	pupil::Pupil p("data/benches/galvanic_cell.json", "data/tutorials/galvanic_cell.json");
 	played(p, [&](int, const lab::TutorialGesture &g) { return g.drag || g.what != "item:meter"; }); // (chosen, its readings shown)
 	float x = 0.0f, y = 0.0f;
-	REQUIRE(p.ui->locate("record:meter:volts", x, y));
-	REQUIRE(p.ui->locate("item:meter", x, y));
+	REQUIRE(reach::locate(*p.ui, "record:meter:volts", x, y)); // (chosen: its record button in the details)
+	REQUIRE(reach::locate(*p.ui, "item:meter", x, y));
 	p.ui->pointer(x, y, false);
-	p.ui->pointer(x, y, true);
+	p.ui->pointer(x, y, true); // a click on it picks it up (§13.1)
 	p.ui->pointer(x, y, false);
 	p.frames(1);
 	float rx = 0.0f, ry = 0.0f;
-	CHECK_FALSE(p.ui->locate("record:meter:volts", rx, ry));
+	CHECK_FALSE(reach::locate(*p.ui, "record:meter:volts", rx, ry));
 }
 
 TEST_CASE("told controls: a multimeter read on its mA input says that alone, no lead off above it (Stage 1120)") {
