@@ -1273,20 +1273,21 @@
 			}
 		},
 		"separate": {
-			"all_steps": 787,
-			"most_steps": 88,
+			"all_steps": 878,
+			"most_steps": 145,
 			"samples": 11,
 			"worst": 159.3,
 			"work_all": 4363790371,
 			"work_most": 589047896,
 			"x100": {
-				"all_steps": 451,
-				"most_steps": 72,
+				"all_steps": 548,
+				"most_steps": 141,
 				"samples": 11,
 				"worst": 186.3,
 				"work_all": 2091012849,
 				"work_most": 400363808
 			},
+			"steps_why": "Stage 1167: the same debt as `owed` (question 1126): the last 0.08 mg of crystals dissolves in what the powder keeps, 787, 88, 451 and 72 until then; Stage 1205 owes them back",
 			"owed": {
 				"why": "since Stage 1167; Chem owes the fix",
 				"work_all": 5060451472,
