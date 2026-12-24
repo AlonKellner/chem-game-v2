@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1214.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1278.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1603,7 +1603,7 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
     thin homogeneous layers, never by a cell that is not one: cells stay homogeneous (§4.2);
   - the top is the size its layers leave it.
 - **What is lighter.** A layer's density is its liquid's and its solutes' mass over their volume, the table's
-  molar volumes scaled by the solvent's own expansion from 25 °C (Lienhard's water, `data/solutions.json`'s
+  molar volumes scaled by the solvent's own expansion from 25 °C (by the IAPWS releases, `data/liquids.json`'s
   `solvent`).
 - **In the lab.** A layered vessel reads as a whole (its contents, its temperature as they would come to mixed); the
   readout and the debug panel say how it is layered. Every pour pushes the liquid there down a place and lands as a
@@ -1630,7 +1630,7 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   emittance (the foam cup) keeps its bench's `loss`, shared by outside area. It conducts to the ring over it through the glass
   (the wall species' `conductivity`; borosilicate 1.2 W/(m K)). Each step its contact with each cell of the column
   is what it touches there times how fast heat crosses: natural convection on a vertical wall (Churchill and Chu),
-  into the liquid (the liquid's depth its length) or into the gas over it (air: Lienhard's Table A.6). (Stage 411)
+  into the liquid (the liquid's depth its length) or into the gas over it (air: `data/walls.json`'s rows, Stage 675). (Stage 411)
   A liquid's layer is driven by its density's span across it: Boussinesq's `|β| ΔT` at its film's temperature where
   both its ends expand alike; where its expansion turns within the layer (water's densest, about 4 °C), the lesser
   side's span besides (β straight between its ends), so its drive is never nought while its temperatures differ and
@@ -2052,6 +2052,11 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
 - **Autocatalytic law** (`"law": "autocatalytic"`, Stage 914): a solid `in` turned into the solid `product_solid` where the two meet, `x` the
   share turned, `dx/dt = k(T) (a + x)(1 − x) · f(A)`, `a` its `nuclei_share`. Over a step the extent is its exact solution, `(a + x)/(1 − x)`
   growing as `e^((1 + a) k |f| h)`. `x` is read from the two solids in the cell.
+- **Scale's law** (`"law": "scale"`, Stage 1168; `rate_scale.cpp`, `docs/TDD_1168_COPPER_BURNS_BLACK.md`): a metal `in` turned into the solid
+  `product_solid` that coats it, each atom through the coat already there, so the thicker it is the slower. On a flat piece the depth turned goes as
+  `√(k t)`, `k = prefactor · e^(−Ea/RT)` in m²/s; on a grain of first radius `r`, `1 − 2x/3 − (1 − x)^(2/3)` grows as `k |f| h / r²`, `x` the share turned
+  (Ginstling and Brounshtein), solved exactly over a step. `x` and `r` are read from the two solids and the grains in the cell: nothing more is kept. A
+  skin of `film_nm` is there from the start. Copper's (`copper_oxidation`): 20 µm powder black through in minutes at 800 °C, a 2 mm piece only coated.
 - **Reactions on an overlap** (Stage 1045; `docs/TDD_1045_REACTIONS_ON_THE_OVERLAP.md`; the user, 2026-12-23: "the reactions are on that overlap, so a
   non-diffused layer reacts slower than extremely diffused layers which are almost fully mixed"). Two layers that met at a sharp step hold their
   dissolved reactants apart but for their front (§6). A rated reaction in solution, first order in each of two dissolved species, goes in each layer at
@@ -4187,6 +4192,15 @@ gas's vapour by the same flow:
   air, take crystals; and a flask of ice water resting on its mouth takes them on its floor (Stage 437: its outside
   under the rim faces the beaker's gas there, a cold surface facing down, Raithby and Hollands' disc over the mouth's
   width).
+- **Inside the step** (Stage 692, T-CORE-17; `docs/TDD_692_WALL_VAPOUR_HEAT.md`): a face's exchange is part of the
+  step's heat solve (§6, conduction), not a change made after it. About a temperature the vapour a wall holds at its
+  saturation is linear in it (Clausius and Clapeyron: its slope `held L / (R T²)`), so each face is a link of the
+  network: to its gas's vapour, an end held at its dew point, weighed by `(1 − e^(−K h)) / (K h)` over a step of `h`
+  (`K` the faces' relaxation's rate); between two walls of one gas, the rest of it; to the liquid a gas stands over,
+  between the wall and it (Stage 441's balance, now one of the links). A face that would give more than lies on it
+  gives what lies there, as a source. The network is solved again about each cell's mean over the step until the means
+  hold to a hundredth of what drives them (at most six times), and the walls' deposits are read at those means. Before,
+  a wet wall in open air stepped an hour at a time dried half again too much, and the world's entropy fell (T2).
 - **Which vapours** (Stage 441, the user: "every one, by its phase"): every reaction of one condensed species to a gas
   of its own formula, whatever its law, is a wall's pair (`Kinetics::walls`, set by `chem_datagen`, never written in
   the data). A vapour with more than one (steam: water's vaporization, ice's sublimation) is relaxed once over its
@@ -8512,6 +8526,12 @@ does not judge the player: it says what is wanted, and whether what is there mee
   a submit with no slot never chooses it. A goal may give `"for_s"`: it is met only once its terms have held that long
   without a break, on the lab's clock (the clock's speed does not change it; the inbox's answer to q1084). A break
   starts its time again. The time since its terms began to hold is saved with the goal, history like the rest.
+- **A goal's progress** (Stage 1227, `docs/TDD_1227_GOAL_PROGRESS.md`; puzzle system 2 and R-UI-4's lab half: the
+  inbox's answer to q1084, the lab computes progress and the screen draws it). Each goal carries how near it is, 0 to
+  1. Each term is measured from where its quantity was first read (saved with the term: history) to what it compares
+  with, so a cup at the room's 20 C asked for above 40 C stands at 0, not at a half; the goal's progress is its least
+  term's. A goal held for a time is half its terms' and half its time held. It is 1 only when the goal is met (a bar is
+  never full before), and 0 with nothing to read (an empty slot). Derived each step, and after a load.
 - **A spoilt bench** (Stage 1209, `docs/TDD_1209_SPOILT_BENCH.md`; puzzle system 7, the user's iteration-2 notes: "a
   ruined bench offers a hint that fits the mistake"; the inbox's answer to q1084: declared failures only). A bench may
   list `"spoils"`: mistakes it declares, each with a goal's terms, `item` and `for_s`, no slot, and a `"hint"`. Once
@@ -9281,6 +9301,13 @@ be edited): a level edited is another challenge (T-COM-1).
   that); `report_truth: "never"` (a checked report says right or wrong and why, not the truth; none in the exports,
   the lab report or the tutorial's results); `speed_most` (the clock no faster); `supplies` (the cabinet holds only
   those listed).
+- **A clamped vessel** (Stage 1199, `docs/TDD_1199_CLAMPED.md`; puzzle system 6, the user's 17: a puzzle's fixed cup,
+  walkthrough 22). A vessel on the bench may say `"clamped": true`. It is never lifted or moved: `move` (alone or in a
+  group), `place`, `stow`, `trash`, `weigh`, `insert`, `load`, `remove`, `invert`, `shake` and `stand` naming it are
+  refused ("is clamped to the bench"), and change nothing. It is poured from and into, heated (a burner goes under it)
+  and stirred where it stands (the inbox's q1084 5(a)). The screen chooses it at a click and never takes it in hand.
+  Its clamp is saved (a state field since 1199) and not digested apart from its effects; the strict schema refuses a
+  clamp that is not true or false, and the bench a clamp on a supply.
 - **The strictest wins.** A tutorial or an entry may tighten its bench's limits, never loosen them.
 - **Held by the lab.** The screen joins its files' limits into the bench it opens; the lab saves them, writes them
   back (§13, A bench written back), and every journal and resume point carries them. `sensing` is digested; the
@@ -10173,6 +10200,12 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
 - **The player's volume and mute**: one volume (chem-settings/1 `volume`, 0 to 1, default 0.5; its gain the square)
   stepped a tenth by the settings' − and +, and mute (`mute`; the settings' button, or **M** on the keyboard), both
   kept between runs; the gain moves to them over 0.03 s.
+- **At the clock's speed** (Stage 1182, `docs/TDD_1182_EVENTS_AT_THE_LABS_RATE.md`; the user, 2026-12-24): a vessel's
+  events (its bubbles, a stream's air, drops, grains on glass) come as often as the clock makes them: at 10x ten times as
+  many a second, at 1/10x a tenth, each sounding as it does; its steady sounds (a splash, a boil's burble, a flame's roar,
+  a gas's hiss) as they are. Past 60x (`sound.json` `events_speed_most`) as at 60x: neither denser nor louder;
+  in slow motion each event at its own pitch, only rarer (the user's choice, q1104: B, with A's slow motion; Stage
+  1189). A new speed glides in over the rates' 0.1 s (SM1).
 - **Nothing is said by sound alone**: every sound has its picture (§11's bubbles), so muted nothing is lost.
 - **Silence is exact** (AU1, §18): where nothing sounds every sample written is 0, so a quiet bench costs a host
   nothing and a test can hold it bit for bit; the same scenes make the same samples however the host splits its asks.
@@ -10203,6 +10236,9 @@ sleep mode ... to be AFK but not put pressure on the host resources").
   No and a "Don't ask again" box (keys: Y, N, the space bar for the box); the answer is this time's, and kept as the
   setting ("pause" or "run") only where the box is ticked. While it stands the card takes every press and key, none
   recorded. The settings show it beside "sleep now" ("when minimised: asked / paused / runs on") and step it.
+  (Stage 1193, `docs/TDD_1193_HIDDEN_IS_MINIMISED.md`; the user: "I minimise but nothing pops up") Hidden is minimised
+  too: on macOS Cmd+H leaves the window's mode as it was and only stops it being drawn, as a window covered whole or on
+  another desktop is; the host takes a window it cannot draw as minimised. A window shown behind another app's runs on.
 
 ## 14. C API and hosts
 
@@ -10421,7 +10457,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | C8 | A transform's change is balanced in every element and in charge (Stage 110: a `conduct` entry's half-reactions, all together, balanced in every element and in charge: the electrons one electrode gives the other takes) | exact | 1 |
 | C9 | (Stage 61) The world's totals are its start's, plus what was supplied, less what was retired: every element, the mass, the charge and the energy | exact | 61 |
 | L0 | A refused primitive call leaves the state bit-identical | exact | 1 |
-| T1 | Every process runs down its own driving force, as the cells were when it was applied: heat from the hotter cell to the colder (Stage 2; Stage 116: a conduction's heat, its network solved over the step and its entries marked `conducted`, holds the maximum principle instead: no cell of the run ends past the hottest or the coldest of its network and its reservoirs as the run began, within a quantum an edge and one a cell of the network over the cell's heat capacity and 1e-7 of the temperature); a reaction forward only while its affinity is positive, backward only while it is negative (Stage 3); gas only out of a rigid cell that is over-full or into one that is under-full (Stage 4); between cells sealed together, only from the higher pressure to the lower (Stage 28) (Stage 101: one gas's exchange at a mouth between them, reported in the step's exchanges, down its mole fraction, is E1's; a pump's moves are U1's); a cell settled by its solve (Stage 158: a transform of no one reaction, §4.3) to no less entropy than it had, within 1e-9 J/K and 4e-16 of the two entropies | sign-exact | 2–4, 28 |
+| T1 | Every process runs down its own driving force, as the cells were when it was applied: heat from the hotter cell to the colder (Stage 2; Stage 116: a conduction's heat, its network solved over the step and its entries marked `conducted`, holds the maximum principle instead: no cell of the run ends past the hottest or the coldest of its network and its reservoirs as the run began, within a quantum an edge and one a cell of the network over the cell's heat capacity and 1e-7 of the temperature; Stage 692: a cell's end read with the heat its walls' vapour carried, and the vapours' dew points among the network's extremes); a reaction forward only while its affinity is positive, backward only while it is negative (Stage 3); gas only out of a rigid cell that is over-full or into one that is under-full (Stage 4); between cells sealed together, only from the higher pressure to the lower (Stage 28) (Stage 101: one gas's exchange at a mouth between them, reported in the step's exchanges, down its mole fraction, is E1's; a pump's moves are U1's); a cell settled by its solve (Stage 158: a transform of no one reaction, §4.3) to no less entropy than it had, within 1e-9 J/K and 4e-16 of the two entropies | sign-exact | 2–4, 28 |
 | T2 | World entropy does not decrease: over the cells that changed, Σ(S_after − S_before), and what its columns, warmed, lifted of their own weight over their temperature (§6 Its weight, Stage 508), ≥ −(1e-9 J/K + 4e-16 · Σ\|S\|), the bound of the float64 rounding in the sum | tolerance | 2 |
 | T3 | In a world with temperatures every cell has one: data for every species it holds, a positive heat capacity, T > 0. An empty cell (Stage 47: a column's spare layer) has none and holds no energy | exact | 2, 47 |
 | P1 | Every cell is at its fast equilibria at the end of the step. For each reaction of the equilibrium law: nothing is left to go in the direction of its affinity (liquid absent: vapour at or below saturation), or the affinity is within what rounding leaves: R T Σ\|ν_i\| N (1/n_i + 1/n_gas) over the reaction's gases, n_i each one's quanta and n_gas the cell's (Stage 19: before, 2 N R T / n_gas, which a minor gas exceeds: the steam over a cold condenser drawing dry air), or N quanta of the reaction spend it (N = the table's species + 1, the quanta that moving gas rounds by), (Stage 175) or the direction has no more than N quanta left to go by, whatever its affinity (a film held at the activity model's edge is at a balance its affinities do not show: each reaction that would strengthen it keeps the affinity the edge holds; alum's dish, 31 uL at 19.995 mol/kg, kept 13 quanta of hydrogen ion for its hydroxide's dissolution, four of extent, at 21 kJ/mol, and was named); (Stage 160) an affinity under 1e-10 R T is none (a cell settled by its solve is at its balance to a part in 1e13 of an amount: felt only where every species of a reaction is over 2e12 quanta) | tolerance | 5, 19, 175 |
@@ -10790,6 +10826,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A burst balloon's gas is the room's at once | No bang, no jet |
 | One item to a grid cell, and position decides nothing | A beaker "under" a condenser is a connection, not a place |
 | A vessel's wall is at its contents' temperature | The balloon's rubber and the flask's glass add heat capacity and nothing else |
+| Air's heat capacity (Stage 675), where a wall gives heat to the room's air or to the gas over its liquid: dry air's as an ideal gas's, from NASA Glenn's coefficients of nitrogen and oxygen and argon's 5/2 R, at one atmosphere | Real air's at one atmosphere is a little higher: 0.3 % at 250 K, 0.1 % at 300 K, less above; its moisture aside |
 | Every optical spectrum is calibrated to the substance's known colour, not measured | Colours are right in kind (the blue of copper sulfate deepens as it should with concentration and depth); the exact hue is the calibration's. `docs/DATA_SOURCES.md` |
 | A balloon is a ball, whatever it is drawn as; a vessel is its glassware turned about its axis, with no spout, no thread and no cap; its floor is a slab of calibrated thickness, and what a standard leaves open of its curves is calibrated (Stage 24; until then every vessel was a cylinder) | A beaker pours over its whole brim; a bottle stands open |
 | Glass, the acid and gases are perfectly clear; water absorbs as measured, and what it scatters is counted only as lost from the beam; nothing refracts (until Stage 11) | A clear liquid is seen by what it does to the light: it bends the view behind it otherwise than the air above it (until Stage 21 a line was drawn at its surface); metres of water would be blue, but the in-scattered light that makes a pool glow is not added |
@@ -10869,6 +10906,8 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 786) Magnesium oxide dissolves in acid at one powder's rate per area: Segall, Smart and Turner's at pH 1 and 30 C, half order in the hydrogen ions, 57 kJ/mol, read second-hand; the grains' area is geometric, from the table's 10 um | Real MgO's rate depends on how it was burned: light-burned powder has tens of m2/g and goes in a minute or two, dead-burned periclase is slower by orders and its order in strong acid falls below nought (Raschman and Fedorockova); its slow hydration to Mg(OH)2 in water goes only by the acid's path here |
 | (Stage 1166) Clay is pure kaolinite and inert. Its grains stay apart by their surface charge until the positive ions dissolved with them pass a critical concentration, one measured near pH 5.8, less for ions of more charge; what has clumped stays clumped when its salt is washed out | The critical concentration moves with the acidity by a hundredfold (69 mM of sodium chloride at pH 8.8 by one work, none needed at pH 5.8 by the same, 0.6 mM by the one used), so clay in a base clumps too readily here; aluminium's and iron's own hydrolysis (sweeping clay down with their hydroxide, or giving it a charge of the other sign when overdosed) is left out; how fast the sticking falls under the critical concentration is a latex's |
 | (Stage 727) Sand is pure quartz, and inert: no reaction is listed for it, in water, acids or bases at a bench's temperatures | Real quartz dissolves a little in water (some 6 mg/kg as silicic acid at 25 C, more hot) and slowly in hot strong bases; real sand often carries an iron oxide coat (its yellow) and other minerals |
+| (Stage 1177) Pink rock salt is one substance of a set make, 12,000 of table salt to one of iron oxide spread evenly; it gives its oxide up as it dissolves, as specks of one size, and grows again only where such specks and more salt than the water holds are together | Real pieces run from white to blood red, in bands, with other minerals in them; salt grown from a solution with specks in it takes few of them in |
+| (Stage 1168) Copper's coat is black copper(II) oxide through and through, growing by one parabolic law from 500 to 900 C whatever the oxygen's pressure, its grains round, its coat whole; oxide already with it is counted as its coat | Under a thin black skin the real coat is mostly red copper(I) oxide, so twice the metal is used up for the oxygen taken; below 500 C it goes several times faster than here and over 950 C up to twice; it flakes as it cools |
 | (Stage 914) Hydrogen reduces copper oxide at the rate measured for one oxide (crushed reagent-grade wire, under 44 um) from 112 to 216 C, whatever the oxide's make or grain, the hydrogen's pressure and the water vapour about; how far it has gone is read from the copper beside it | Oxides made otherwise went 0.6 to 3.2 times as fast; hotter than 216 C the rate is carried on along its line, unmeasured; a thinner hydrogen is said to slow it only slightly from 200 to 700 mm Hg (second-hand); the wait before 3 % (an hour at 112 C, none at 190 C) and water vapour's hold on the start under 190 C are left out; copper powder mixed in speeds its start (2.7 times at equal moles), where Bond and Clark saw none and Pease and Taylor (1921) a marked one |
 | (Stage 911) Where manganese dioxide lies in the same vessel potassium chlorate gives off all its oxygen, first order, at the rate one thesis measured for the two ground together (80 : 20 by weight, 260 to 339 C); neither solid melts, neither dissolves in water, and the dioxide does nothing else | Three of nine measured stretches miss the 25 % the other six are held to: at 329 C the rate is 0.48 of the measured, at 339 C 1.96 times, at 316 C 1.56 times; heated steadily at 10 C a minute the same mixtures went some 3 times faster, near 335 C all but at once. Real chlorate melts at about 356 C; about 8 g of it dissolves in 100 mL of water at 25 C; the dioxide gives chlorine from hydrochloric acid and speeds hydrogen peroxide's going. Two powders tipped in unmixed count as ground together |
 | (Stage 1037) Potassium chlorate alone goes to chloride, perchlorate and a third of its oxygen, second order in its share, at one rate read off a plot at 480 C and carried by 51 kcal/mol; the perchlorate it makes stands at any heat, neither melts nor dissolves in water | Against the same authors' runs, the oxygen lost in ten minutes gives a rate 1.10 and 1.03 times the measured at 535 and 560 C, and misses the 25 % at 550 C (2.7 times) and 555 C (1.5 times): their 550 C run loses less than their 535 C run, so no law that rises with temperature meets all four. Real perchlorate comes apart too above some 500 C: past three quarters of the first stage the oxygen comes some six times faster than here (their nine rates, 535 to 637 C), and two thirds of it never comes here. The order measured is about 2.3, the chloride's own effect is left out, and the crystal's density is some 1 % over the handbooks' |

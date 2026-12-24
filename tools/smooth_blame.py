@@ -32,6 +32,9 @@ import smooth_record  # noqa: E402  (loaded before any checkout: a probe's commi
 
 SHARES = int(os.environ.get("BLAME_SHARES", "3"))  # (Stage 657) jobs: each probe's build shared by its share's experiments
 RUNS_BACK = 10  # the walks read back at most (their artifacts are kept seven days; one walk a day)
+# (Stage 1269; Watch, 2026-12-24) a search of more experiments than this is not begun: 51561068820 searched some sixty until its
+# jobs' limit of 5 h 40 min, 17 runner-hours, and placed 0 of 214 rows
+EXPERIMENTS_MOST = int(os.environ.get("BLAME_EXPERIMENTS_MOST", "12"))
 WALK_S = 3000  # smooth.yml's limit on one experiment's walk
 
 
@@ -113,7 +116,8 @@ def earlier_walks(run):
 def plan_rows(bad, bad_walks, earlier, record):
     """The rows to attribute: those BAD_WALKS ({id: halves}) has more than RECORD(id) (the bad commit's), each with its
     good commit: the newest of EARLIER ([(commit, {id: halves})], newest first) whose walk of it was judged and had it
-    not (None: every walk read had it, or none judged it). [{id, key, kind, said, good}]."""
+    not (None: every walk read had it, or none judged it). (Stage 1269) "standing": the walk before that judged its
+    experiment had it already. [{id, key, kind, said, good, standing}]."""
     rows = []
     for name, halves in sorted(bad_walks.items()):
         kept = record(name)
@@ -124,16 +128,37 @@ def plan_rows(bad, bad_walks, earlier, record):
             continue
         now = {key_of(r): r for r in smooth_record.record_of(halves)["rows"]}
         for key, kind in sorted(got.items()):
-            good = None
+            good, standing = None, None
             for sha, walks in earlier:
                 then = flagged(walks.get(name), kept)
                 if then is None:
                     continue  # (not walked, or no judgement there: read further back)
+                standing = key in then if standing is None else standing
                 if key not in then:
                     good = sha
                     break
-            rows.append({"id": name, "key": key, "kind": kind, "said": smooth_record.said(now[key]), "good": good})
+            rows.append({"id": name, "key": key, "kind": kind, "said": smooth_record.said(now[key]), "good": good,
+                         "standing": bool(standing)})
     return rows
+
+
+STANDS = "in the walk before too: not searched"
+
+
+def to_search(rows, most=None, asked=False):
+    """(Stage 1269) The experiments whose rows are searched: those the walk before had not (a standing row was searched after
+    the walk that found it, and a list says as much), and none where they are more than MOST: such a search ends at
+    its jobs' limit with nothing placed. ASKED by name: their standing rows too. Each row not searched gets its "why". [id]."""
+    most = EXPERIMENTS_MOST if most is None else most
+    left = [r for r in rows if r["good"] and not r.get("carried")]
+    fresh = [r for r in left if asked or not r.get("standing")]
+    ids = sorted({r["id"] for r in fresh})
+    for r in left:
+        if r.get("standing") and not asked:
+            r["why"] = STANDS
+        elif len(ids) > most:
+            r["why"] = f"new in this walk, as rows of {len(ids)} experiments: too many to search ({most} at most)"
+    return ids if len(ids) <= most else []
 
 
 BLAMES_BACK = 5  # (the earlier blames read for rows already placed)
@@ -190,7 +215,7 @@ def plan(run, out, dest=None, ids=None):
     rows = plan_rows(bad, bad_walks, earlier, lambda name: record_at(bad, name))
     rows = carry(rows, earlier_blames(dest), lambda first, good: subprocess.run(
         ["git", "merge-base", "--is-ancestor", good, first], cwd=ROOT, capture_output=True).returncode == 0)
-    ids = sorted({r["id"] for r in rows if r["good"] and not r.get("carried")})
+    ids = to_search(rows, asked=bool(ids))
     shares = [s for s in smooth_record.shared(smooth_record.costs_of(ids, smooth_record.KEPT), min(SHARES, len(ids))) if s] \
         if ids else []
     doc = {"run": run, "bad": bad, "rows": rows, "ids": ids, "shares": shares,
@@ -199,7 +224,8 @@ def plan(run, out, dest=None, ids=None):
         json.dump(doc, f, indent=1)
     print(f"smooth_blame: {len(rows)} rows new or worse at {bad[:9]} (run {run}): {len(ids)} experiments to bisect "
           f"in {len(shares)} jobs, {sum(1 for r in rows if r.get('carried'))} placed by an earlier blame, "
-          f"{sum(1 for r in rows if not r['good'] and not r.get('carried'))} rows older than the walks read", flush=True)
+          f"{sum(1 for r in rows if not r['good'] and not r.get('carried'))} rows older than the walks read, "
+          f"{sum(1 for r in rows if r.get('why'))} not searched", flush=True)
     return doc
 
 
@@ -300,7 +326,7 @@ def probe_at(kept, build, say=lambda s: print(s, flush=True)):
 def bisect(plan_doc, names, out, build=None, probe=None):
     """NAMES' rows searched together (one job: a build a probe, shared by every experiment open across it)."""
     bad = plan_doc["bad"]
-    rows = [r for r in plan_doc["rows"] if r["id"] in names and r["good"] and not r.get("carried")]
+    rows = [r for r in plan_doc["rows"] if r["id"] in names and r["good"] and not r.get("carried") and not r.get("why")]
     goods = {r["good"] for r in rows}
     chain = git("rev-list", "--first-parent", "--reverse", f"{bad}").split()  # (main's line, oldest first)
     first = min(chain.index(g) for g in goods) if all(g in chain for g in goods) and goods else None
@@ -345,7 +371,7 @@ def collect(plan_doc, outs):
             done[(r["id"], r["key"])] = r
     rows = [done.get((r["id"], r["key"])) or (r if r.get("carried") else None)
             or {**r, "first": None, "stage": None, "subject": "", "candidates": [],
-                "why": "older than the walks read" if not r["good"] else "its bisect gave no answer"}
+                "why": "older than the walks read" if not r["good"] else r.get("why") or "its bisect gave no answer"}
             for r in plan_doc["rows"]]
     return {"run": plan_doc["run"], "bad": plan_doc["bad"], "rows": rows,
             "probes": sum(len(o.get("probes", [])) for o in outs), "shares": len(outs)}
@@ -360,10 +386,17 @@ def among_said(row):
 
 def summary(blame):
     lines = [f"## SM1 rows new or worse at {blame['bad'][:9]} (smooth run {blame['run']}), by the land that made them", ""]
+    stand = {}  # (Stage 1269) those of the walk before, counted by experiment under the new ones
     for r in blame["rows"]:
+        if r.get("why") == STANDS:
+            stand[r["id"]] = stand.get(r["id"], 0) + 1
+            continue
         who = (f"Stage {r['stage']}" if r.get("stage") else (r.get("subject") or "")[:60] or r.get("why")
                or among_said(r))
         lines.append(f"- {r['id']}: {r['kind']} {r['said']} — {who}" + (f" ({r['first'][:9]})" if r.get("first") else ""))
+    if stand:
+        lines += ["", f"{sum(stand.values())} rows more were in the walk before too: "
+                  + ", ".join(f"{i} {n}" for i, n in sorted(stand.items(), key=lambda e: (-e[1], e[0])))]
     if blame.get("shares"):
         lines += ["", f"{blame.get('probes', 0)} probes (a build and its walks each) in {blame['shares']} shares"]
     return "\n".join(lines) + "\n"
@@ -388,6 +421,14 @@ def self_test():
     assert got == {"3|lid": "c3", "4|cap": "c1"}, got
     assert plan_rows("c4", bad_walks, [("c3", {"x": [w("x", f(3, "lid"), f(4, "cap"))]})],
                      lambda name: {"rows": [], "unresolved": 0})[0]["good"] is None  # (older than every walk read)
+    # (Stage 1269) searched: what the walk before had not, and no search of more experiments than end
+    assert [r["standing"] for r in rows] == [False, True], rows
+    assert to_search(rows, 1) == ["x"] and "why" not in rows[0] and "walk before" in rows[1]["why"], rows
+    again = [{"id": "x", "key": "B", "good": "g", "standing": True}]
+    assert to_search(again, asked=True) == ["x"] and "why" not in again[0]
+    many = [{"id": f"e{i}", "key": "A", "good": "g", "standing": False} for i in range(3)]
+    assert to_search(many, 3) == ["e0", "e1", "e2"] and to_search(many, 2) == [] and "3 experiments" in many[0]["why"]
+    assert to_search([{"id": "x", "key": "A", "good": None}, {"id": "y", "key": "A", "good": "g", "carried": 9}]) == []
     # the search: rows apart, a probe shared by two experiments' rows, a skip of one experiment
     commits = [f"c{i}" for i in range(9)]  # c0 good for all; x's A made at c3, x's B at c6, y's C at c3 (y skips c5)
     probes = []
@@ -442,6 +483,8 @@ def self_test():
     assert blame["rows"][1]["why"] == "older than the walks read" and blame["rows"][2]["why"] == "its bisect gave no answer"
     assert "Stage 640" in summary(blame) and "older than the walks read" in summary(blame)
     assert "2 probes (a build and its walks each) in 1 shares" in summary(blame), summary(blame)
+    said = summary({"run": 7, "bad": "b" * 40, "rows": [{"id": "x", "kind": "new", "said": "s", "why": STANDS}] * 2})
+    assert "- x" not in said and "2 rows more were in the walk before too: x 2" in said, said
     # carry: a row an earlier blame placed keeps its answer, unless its good is newer than that answer (it came back)
     order = ["g0", "f1", "g2", "f3"]  # main's line, oldest first
     after = lambda first, good: order.index(good) <= order.index(first)

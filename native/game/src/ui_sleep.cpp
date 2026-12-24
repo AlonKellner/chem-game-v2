@@ -58,6 +58,14 @@ void Ui::minimised(bool on) {
 	}
 }
 
+void Ui::window(bool minimised_mode, bool drawn) {
+	const bool out = minimised_mode || !drawn; // (Stage 1193: hidden is minimised)
+	if (out != impl_->window_out) {
+		impl_->window_out = out;
+		minimised(out);
+	}
+}
+
 bool Ui::asking_minimised() const {
 	return impl_->mini_asking;
 }
