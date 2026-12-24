@@ -120,6 +120,9 @@ auto Ui::Impl::a11y_layer() const -> int {
 auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 	std::vector<std::string> out = names_now();
 	const auto add = [&](std::string n) { out.push_back(std::move(n)); };
+	if (!puzzles.empty()) {
+		add("menu:puzzles"); // (Stage 1180)
+	}
 	for (const char *n : { "menu:experiments", "menu:replays", "menu:packs", "menu:settings", "menu:author:new", "experiments:search", "journal:keep", "journal:discard", "minimised:yes", "minimised:no", "minimised:never",
 		     "replay:play", "replay:speed", "replay:back", "replay:track", "replay:next", "side:play", "side:speed", "side:sync", "side:back", "side:track" }) {
 		add(n);
@@ -439,15 +442,13 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			}
 			if (v.kind == "burner" && v.flame_shows() && !v.flame_load.empty()) {
 				// (Stage 1047, Playtest: a flame test can't be done by who reads the screen) the colour its metals give its
-				// flame, named from its light's chromaticity: their glow (as drawn, Stage 82) brought to a lightness of 70
+				// flame, named from their glow (as drawn, Stage 82) as a light is (Stage 1152)
 				const std::array<double, flame::NM> g = flame::glow(v.flame_load, v.flame_c + 273.15);
 				chem::optics::Spectrum s{};
 				std::copy(g.begin(), g.end(), s.begin());
-				chem::optics::Xyz xyz = chem::optics::colour_emitted(s);
+				const chem::optics::Xyz xyz = chem::optics::colour_emitted(s);
 				if (xyz.y > 0.0) {
-					const double k = 0.4075 / xyz.y; // (Y of L* 70)
-					xyz = { xyz.x * k, xyz.y * k, xyz.z * k };
-					e.value += (e.value.empty() ? "" : "; ") + std::string("its flame coloured ") + colour_name(to_lab(xyz)).name;
+					e.value += (e.value.empty() ? "" : "; ") + std::string("its flame coloured ") + light_name(xyz);
 				}
 			}
 			if (const std::string colour = colour_said(i); !colour.empty() && colour_reader.ever) {

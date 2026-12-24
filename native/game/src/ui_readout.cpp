@@ -771,7 +771,11 @@ auto Ui::Impl::paint_readout() -> void {
 			for (const SubstanceView &s : v.contents) {
 				fuel += s.species == v.fuel ? s.g : 0.0; // (Stage 587: its own fuel)
 			}
-			row(v.lit ? text_of("lit: its flame %.0f C", v.celsius) : v.capped ? std::string("capped") : std::string("out: strike a match to light it"));
+			if (v.lit && v.unburnt) { // (Stage 1152) lit, the lab not yet stepped: no temperature of a flame to say
+				row("lit, not yet burning: it burns as the clock runs");
+			} else {
+				row(v.lit ? text_of("lit: its flame %.0f C", v.celsius) : v.capped ? std::string("capped") : std::string("out: strike a match to light it"));
+			}
 			row(v.fuel + text_of(" %.1f g in its bottle", fuel), DIM, 15);
 		} else if (v.kind == "burner") {
 			if (Rect light, snuff; spirit_rects(showing, light, snuff)) { // (Stage 531) a Bunsen's: a match, its flame blown out
@@ -793,7 +797,12 @@ auto Ui::Impl::paint_readout() -> void {
 			} else if (v.blown_out) {
 				row("out, its gas on: light it, or shut its gas", WARN, 15);
 			}
-			row(v.collared ? text_of("flame %.0f C, valve %.0f%%, ", v.celsius, 100.0 * v.valve) + text_of("air %.0f%%", 100.0 * v.air) : text_of("flame %.0f C, valve %.0f%%", v.celsius, 100.0 * v.valve));
+			if (v.flame_shows() && v.unburnt) { // (Stage 1152) lit, the lab not yet stepped: no temperature of a flame to say
+				row("lit, not yet burning: it burns as the clock runs");
+				row(v.collared ? text_of("valve %.0f%%, ", 100.0 * v.valve) + text_of("air %.0f%%", 100.0 * v.air) : text_of("valve %.0f%%", 100.0 * v.valve));
+			} else {
+				row(v.collared ? text_of("flame %.0f C, valve %.0f%%, ", v.celsius, 100.0 * v.valve) + text_of("air %.0f%%", 100.0 * v.air) : text_of("flame %.0f C, valve %.0f%%", v.celsius, 100.0 * v.valve));
+			}
 			if (v.make == "meker") { // (Stage 595)
 				row(text_of("its grid of %.0f holes, a small cone over each", static_cast<double>(flame_field::grid_of("meker") != nullptr ? flame_field::grid_of("meker")->holes : 0)), DIM, 15);
 			}
