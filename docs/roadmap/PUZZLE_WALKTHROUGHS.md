@@ -167,18 +167,19 @@ but the water is not all kept: the goal's water bar stops short. Pour the acid i
 kept, but now it is acid water, not clean. The water and the acid must not meet, and there is no room for both in cup A.
 Does the chalk need the water at all?
 **Solved:** pour the water off gently into cup B; the chalk stays where it lies, wet with a few drops. Pour the acid onto the chalk. It
-fizzes, the glass grows warm, and the chalk is gone. B holds the 70 mL of clean water.
+fizzes, the glass grows warm, and the chalk is gone. B holds about 70 mL of clean water.
 *Not every solid goes into every liquid. Acid does not just take chalk in, it changes it: the first reaction. And a full cup has no room:
 what goes in pushes something out.*
 
 **What the player can open:** the fizz is a reaction sign. Opened, it shows CaCO₃ + 2 HCl → CaCl₂ + H₂O + CO₂, with the heat it gave. The gas
 is named here, and comes back in 35.
 
-**Run:** the failure on the engine (the inbox, 2026-12-24): acid poured into the brim-full cup sinks and pushes plain water over (80 g of the 90 of water and acid together
-kept), and all the chalk dissolves, with 0.025 or 0.021 mol of acid. Only written: the goal's terms (B's water just under what the pour-off keeps, Flow's figure to come;
-its chloride at most a trace; A's chalk at most 0.02 g), and pouring the water off the chalk (Stage 1167's settled bed keeps about 0.12 mL of
-40 mL with chalk). If the player stirs first, the chalk must settle before the pour off; that is puzzle 6's lesson, and 4
-does not need the stir.
+**Run:** all three ways, on the engine (Flow's Stage 1281, 2026-12-24). Acid into the full cup A sinks and pushes 10 g of plain water over:
+the chalk goes, B is empty. Acid into B and A's water after it: 90 g of acid water in B with 0.74 g of chloride, and the chalk still in A.
+A's water poured off into B: 69.99 g of clean water there, then the acid on the chalk: gone. The goal's terms: A's chalk at most 0.02 g and
+its calcium at least 0.0098 mol; B's water at least 69 g (the pour-off keeps 69.99 of 70; a hand may lose a few drops) and its chloride at
+most 0.0005 mol. If the player stirs first, the chalk must settle before the pour off; that is puzzle 6's lesson, and 4 does not need the
+stir.
 
 ### 5. What nothing takes (I)
 **Asked:** dissolve everything on the tray that will dissolve, and hand in what will not. *Bench: a dish each of table salt, chalk and sand,
