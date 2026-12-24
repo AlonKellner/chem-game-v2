@@ -1,12 +1,12 @@
-measured after 13173 s of simulated time (8427 steps)
+measured after 13187 s of simulated time (8405 steps)
   warnings and dangers:
-    1676.8 s  warning flask's glass is strained: 50 % of what cracks it (the heat through its glass)
-  submitted: flask, at 20.26 C, 347.1 mL of gas, 4.28 mL of solids and liquids
+    1677.1 s  warning flask's glass is strained: 50 % of what cracks it (the heat through its glass)
+  submitted: flask, at 20.24 C, 347.1 mL of gas, 4.28 mL of solids and liquids
     CO2(g)             0.000546 g    0.09% of the gas
-    H2O(g)             0.005875 g    2.26% of the gas
-    N2(g)              0.311866 g   77.22% of the gas
-    O2(g)              0.094258 g   20.43% of the gas
-    CuSO4.5H2O(s)      9.794857 g  100.000% of the solids and liquids, in 2425 particles of 1499.9 um
+    H2O(g)             0.005871 g    2.26% of the gas
+    N2(g)              0.311896 g   77.22% of the gas
+    O2(g)              0.094267 g   20.43% of the gas
+    CuSO4.5H2O(s)      9.792839 g  100.000% of the solids and liquids, in 2428 particles of 1499.2 um
   submitted: balloon, at 20.00 C, 831.2 mL of gas, 0.34 mL of solids and liquids
     CO2(g)             0.852662 g   56.07% of the gas
     H2O(l)             0.337424 g   99.902% of the solids and liquids
@@ -18,9 +18,9 @@ measured after 13173 s of simulated time (8427 steps)
     CO2(aq)            0.000330 g    0.098% of the solids and liquids
   submitted: beaker, at 19.85 C, 292.1 mL of gas, 38.31 mL of solids and liquids
     CO2(g)             0.000487 g    0.09% of the gas
-    H2O(l)            38.247075 g  100.000% of the solids and liquids
+    H2O(l)            38.245317 g  100.000% of the solids and liquids
     H2O(g)             0.005004 g    2.29% of the gas
-    N2(g)              0.262721 g   77.20% of the gas
+    N2(g)              0.262723 g   77.20% of the gas
     O2(g)              0.079381 g   20.42% of the gas
     H+(aq)             0.000000 g    0.000% of the solids and liquids
     OH-(aq)            0.000000 g    0.000% of the solids and liquids
