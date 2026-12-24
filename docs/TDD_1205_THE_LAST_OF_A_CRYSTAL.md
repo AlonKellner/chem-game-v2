@@ -23,3 +23,9 @@ The part is **1e-4**, what a gas's trace is (`GUIDE_GAS_TRACE`), not a liquid's 
 5. Readings that move past their resolution are listed for the user, each with its cause.
 
 If 1 is not met with 1e-4, the part is not widened to meet it: the inbox is told.
+
+## 4. The first try held one of the guide's two measures (2026-12-24)
+
+The guide has two places where grains are measured by themselves: an amount's change (`trace_floor`), and a rate's driver's change, weighed by how much of a species its step moved (Stage 479). With the rule in the first
+alone, the sample 60 s into step 3 of `separate` went from 32 steps to 11 at the 100x step, and the one owed stayed at 141. Printed step by step there: the crystal only shrinks, 328 610 quanta to 34, and
+every hold is the driver's: a grain's dissolving goes ever faster per area as it shrinks (0.07 to 0.91), and each step is cut to follow it. The rule is section 2's in both places; the part is still 1e-4.

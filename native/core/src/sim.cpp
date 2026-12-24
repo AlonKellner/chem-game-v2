@@ -5411,7 +5411,10 @@ void Simulation::guide_after() {
 				// came to a hundredth of the crucible (docs/TDD_479_SOLID_BY_ITS_CELL.md)
 				const bool grains = laws_[r]->surface && term.species.index == in;
 				const bool solid = !grains && world_.species().species(term.species).phase == Phase::Solid;
-				const double least = solid ? std::max(floor, guide_limits_.trace * static_cast<double>(total)) : floor;
+				// (Stage 1205: grains worn away, by GUIDE_SOLID_TRACE: the last of them goes ever faster as it shrinks)
+				const bool shrinks = grains && term.nu * extent < 0;
+				const double part = solid ? guide_limits_.trace : shrinks ? std::min(guide_limits_.trace, GUIDE_SOLID_TRACE) : 0.0;
+				const double least = part > 0.0 ? std::max(floor, part * static_cast<double>(total)) : floor;
 				moved = std::max(moved, std::fabs(static_cast<double>(term.nu) * static_cast<double>(extent)) / std::max(least, static_cast<double>(most_held)));
 			}
 			const double weight = std::min(1.0, moved / SHARE);
