@@ -387,6 +387,34 @@ layer since), stays its closed form's, as `let_go` keeps it: thin, it sees neith
 - A save holds a profile's modes up to MOST_GALERKIN (32), not GALERKIN_MODES (8): a sector's air read more and every save
   of a spun cell was refused ("a number that is not one").
 
+## Pace (the coordinator: back within the records' 1.25 margin, the physics as it is)
+
+`make pace-hold` first put 45 of 88 experiments dearer; at the branch's tip after this work 3 (the hold played each three
+times, on this Mac): `spin_law`'s dearest sample 1.38 of its record (at 100x 1.37), `settle_or_spin` 1.32 (at 100x 1.40),
+`sedimentation_velocity` 1.30; every one's whole run within its margin (settle_or_spin 5.95 G against its record's 5.09
+and main's 5.30; spin_law 11.30 against 9.43; sedimentation_velocity 7.90 against 6.45), and `magnesium_oxide` Wall's
+known. What was cut, none of it a different number but by rounding:
+
+- the weak form's matrices (mass, K0, K1, K2 and its basis at its points) made once for a fixed sixteen-panel quadrature
+  and the most modes a fit can reach, kept while the section and the basis stand; a linear species' K and its factored
+  M + gamma tau K kept by their exact key (n, parts, sigma's two terms, D, tau), so a step reads the same numbers kept or
+  made; the basis by one exponential and a rotation (`basis_row`, `Galerkin::at`, `at_fractions`);
+- the section at the weak form's points read once a layer and height; a moded profile's mean by volume from its weak
+  form's first row (`galerkin_held`: the integral its step holds), not 128 reads of the series;
+- the ideal exponents kept in a field of one per layer, keyed on its amounts, temperature and room (a field scales them;
+  no head moves them), their drift terms read once with them; the slopes d ln a / d ln c in two parts, at no pressure and
+  per pascal (the potential is straight in its pressure), joined at the head: a rotor coming down no longer reads them
+  at each head; a table's row reads its bare and pressed exponent from one call;
+- a layer whose every profiled species is moded reads no exponent for its shapes; the ions' drift once a layer;
+  `placed` and the floor's density memoised by what they read; a load's view makes no slabs.
+
+**The residue** is each dearest sample's: the rotor's spin-up or spin-down, where the field moves every step. Each step
+there carries some ten species' modes through the weak form (a linear one's K and factors made again as its sigma
+moves), reads the layer's floor density for its solids (`graded_of`, twice a step: before the walls and after the
+strata), and makes a new table at each whole kelvin the rotor's windage crosses (65 rows). Main had none of these: its
+tube was 33 cells at their means. In that sample this work costs 13.8 % (`carry_profiles`), 5.6 % (`graded_of`) and 4 %
+(tables) of the run, against main's equilibrium at 33 cells there, which it saves (`settle` 3 % less).
+
 ## Records (made on the runners at the stage's last kernel)
 
 - **Beyond resolution, listed for the user (`make approvals`)**, main's record, then this stage's, then the truth:
