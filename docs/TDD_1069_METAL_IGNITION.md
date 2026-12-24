@@ -59,3 +59,23 @@ Magnesium and Magnesium Alloys"); magnesium vapour's diffusion in air. The vapou
 **Sought 2026-12-23**: Fassell's paper is behind a paywall (its abstract: ignition measured in O2-N2 mixtures and in oxygen from 0.166 to 10 atm, and it *rises* with the
 oxygen's pressure; the law above must say why, or miss it). Aref'ev, Guseva and Khomchenkov 1987 measured the vapour's diffusion in nitrogen; no open copy found. Both are on the wanted list.
 NBS Report 6325 (Robertson and Bailey 1959) burns alloys and turnings, no pure piece: not a check.
+
+## The trial outside the engine: its predictions, committed before Coffin's figure 5 is read (2026-12-24)
+
+Coffin's three zones with one change: he measured the flame's width and put it in; here it comes out, the outer edge being the still film of a horizontal cylinder in its own
+convection (Churchill and Chu). Heats from JANAF and NIST; the gases' diffusion and conduction from Lennard-Jones numbers (Svehla); the vapour's conduction by his Sutherland
+formula; the flame no hotter than 3200 K. Choices of mine, made before: the ribbon as a cylinder of equal surface (his too), burning along its whole length at once.
+
+| Gas | O2, volume share | Burning time predicted (s) |
+|---|---|---|
+| Argon | 0.176, 0.182, 0.215, 0.241 | 5.8, 5.6, 4.8, 4.3 |
+| Argon | 0.32, 0.342, 0.437, 0.706 | 3.2, 3.0, 2.2, 1.1 |
+| Nitrogen | 0.21, 0.349, 0.445, 0.70 | 4.9, 2.8, 2.1, 1.1 |
+| Helium | 0.18, 0.53 | 3.3, 0.8 |
+
+Not blind for air: some 0.9 cm/s was known, which is about 5 s for his 4.6 cm.
+
+**A lump in a furnace of air** (3 to 30 mm; the solid's oxidation as it stands, the losses by convection and radiation): it runs away once the air is at 596 to 608 C with an
+emissivity of 0.1 and 652 to 655 C with 0.3, the metal itself then 640 to 715 C. Without the vapour these are 6 to 17 K higher. So **the solid's law already
+ignites**, the vapour only helps, and the metal's emissivity moves the answer by more (50 K) than the limit (40 K): it needs a source. The trial counts neither
+the heat of melting nor the oxide's skin, and gives back half of the vapour's heat by assumption.
