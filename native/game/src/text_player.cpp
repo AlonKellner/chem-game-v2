@@ -63,6 +63,9 @@ std::string line_of(const a11y::Element &e) {
 	if (!e.value.empty()) {
 		s += ": " + e.value;
 	}
+	if (e.name.rfind("plunger:", 0) == 0 && e.name.find('@') == std::string::npos) { // (Stage 1025)
+		s += " (drag " + e.name + " to " + e.name + "@65 sets it at 65 mL)";
+	}
 	if (e.name.rfind("speed:", 0) == 0) { // (Stage 688: it is drawn with marks and no numbers)
 		s += " (it slides from a millionth to a million times; click speed:60 presses it at 60x)";
 	}
@@ -98,7 +101,8 @@ std::string TextPlayer::help() {
 		   "wait SECONDS            let the screen run; it ends early when a step passes or a notice comes\n"
 		   "report KIND: TEXT       tell the makers: stuck (could not do it), confused (did not understand it), bug or note\n"
 		   "quit                    stop playing\n"
-		   "A slider or a tap takes a setting from 0 to 1: click valve:burner@0.5. The bench's squares: square:20,18.\n";
+		   "A slider or a tap takes a setting from 0 to 1: click valve:burner@0.5; a plunger its mL: drag plunger:co2 to plunger:co2@65.\n"
+		   "The bench's squares: square:20,18.\n";
 }
 
 void TextPlayer::frame(double seconds) {
@@ -135,7 +139,9 @@ bool TextPlayer::point(std::string_view name, float &x, float &y, std::string &w
 	const bool square = name.substr(0, 7) == "square:" && name.size() > 7;
 	const bool there = square ? bench_of(tree) != nullptr
 							  : find(tree, name) != nullptr || (!setting.empty() && std::any_of(tree.begin(), tree.end(), [&](const a11y::Element &e) {
-									return e.role == a11y::Role::Slider && setting_of(e.name) == setting;
+									// (Stage 1025) or a slider the tree names without a setting: plunger:co2's plunger:co2@65, as a
+									// tutorial's own play says it
+									return e.role == a11y::Role::Slider && (setting_of(e.name) == setting || e.name + "@" == setting);
 								}));
 	if (!there || !ui_->locate(name, x, y) || !std::isfinite(x) || !std::isfinite(y) || x < 0.0f || y < 0.0f || x > 1920.0f || y > 1080.0f) {
 		why = "There is no \"" + std::string(name) + "\" on the screen now. `look` lists what is there.";
