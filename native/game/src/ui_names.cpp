@@ -255,7 +255,9 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 		}
 	}
 	for (const NameSpot &s : names_shown()) {
-		add(s.name); // (Stage 1254, §13.26) the names painted, a panel's and an open card's
+		if (std::find(out.begin(), out.end(), s.name) == out.end()) {
+			add(s.name); // (Stage 1254, §13.26) the names painted, a panel's and an open card's
+		}
 	}
 	return out;
 }

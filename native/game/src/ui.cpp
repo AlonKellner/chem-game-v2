@@ -2280,7 +2280,8 @@ bool Ui::locate(std::string_view what, float &x, float &y) const {
 
 bool Ui::locate_screen(std::string_view what, float &x, float &y) const {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
-	if (!impl_->locate(what, x, y)) {
+	Rect area{};
+	if (!impl_->locate_area(what, x, y, &area)) {
 		return false;
 	}
 	if (impl_->room_name(what)) {
@@ -2291,6 +2292,11 @@ bool Ui::locate_screen(std::string_view what, float &x, float &y) const {
 		}
 		if (impl_->under_panel(x, y, false)) {
 			return false; // (Stage 679) under an open panel, or a booknote: not on the screen (Stage 1028: not the right button's details)
+		}
+		// (Stage 1254, Screen's review) under a name's open card: a part of it the card leaves seen, as a hand goes for
+		// (Stage 1191's search), and none, not on the screen (a press there would pin the card)
+		if (impl_->card_covers(x, y) && !impl_->part_seen(what, area, x, y, [&](float px, float py) { return impl_->card_covers(px, py); })) {
+			return false;
 		}
 	}
 	return impl_->from_panel(x, y); // (Stage 679) a panel's: where it is open; shut, not on the screen

@@ -10294,7 +10294,11 @@ A substance named in a lesson is drawn as its name, and its name opens a card (S
   NC1). It is held while the pointer is on its word, on it, or between the two (the panel the word is in held open with
   it), pinned by a press on either, and let go by a press anywhere else or Esc; left, it fades out. One card is open at
   a level: a new one shuts the last, and where it opens over the room on the side of the details the right button
-  opened and holds (Stage 1028), those shut.
+  opened and holds (Stage 1028), those shut. A card follows its word or shuts: its word moved more than `FOLLOW_PX`
+  (2 px) from where the card opened (a panel scrolled or slid), the card fades out, so the hold never spans a stale
+  strip. A card fading out covers nothing: `Ui::name_at` names what is under it and a press goes through. A name's box
+  for the pointer is its run's, `NAME_PAD_Y` (3 px) more above and under. `Ui::show_text`'s names open cards as a
+  panel's do.
 - **What it says**: a substance's everyday name (where one is in use, `data/names.json`) and its scientific name; its
   picture, the formula large in a reserved box (row e's structure later); "made of" and each element of its formula by
   name. No property table, no page yet (the compendium's rows c and d).
@@ -10305,7 +10309,9 @@ A substance named in a lesson is drawn as its name, and its name opens a card (S
 - **Accessible**: each name is an element of the tree, `name:<species>` or `element:<symbol>`, its label the name and its
   value its card's facts in words, On while its card is pinned; the names are one stop of Tab (the group `names`, the
   arrows between them), and Enter or a space pins its card. `Ui::locate` and `Ui::name_at` find each name, and an open
-  card as `card:<name>`; `Ui::name_cards` lists the cards with their shares.
+  card as `card:<name>`; `Ui::name_cards` lists the cards with their shares. `Ui::locate_screen` of a room's name under an
+  open card gives the nearest part of it the card leaves seen and `Ui::name_at` names (Stage 1191's search, as for the
+  right button's held details), and none, not on the screen: a tutorial's or a pupil's press never lands on the card.
 
 ## 14. C API and hosts
 

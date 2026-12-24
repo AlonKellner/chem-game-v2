@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 namespace lab {
 
@@ -32,6 +33,13 @@ constexpr float FORMULA_PX = 30.0f, TILE = 96.0f;
 
 } // namespace
 
+// (Stage 1254, Screen's review) a name's box for the pointer: its run's, NAME_PAD_Y more above and under (a name easier
+// to rest on; where a lesson's close lines' names meet, by a pixel or two, the one painted first is the one named)
+auto Ui::Impl::hover_box(const typeset::Run &r, const typeset::Placed &p) -> Rect {
+	const typeset::Box b = typeset::box_of(r, p);
+	return Rect{ b.x, b.y - cards::NAME_PAD_Y, b.w, b.h + 2.0f * cards::NAME_PAD_Y };
+}
+
 // (§13.26) a lesson in runs where it names any (its names kept, "{name:<species>|<words>}"), else as it always was: lines
 // the card's own pitch apart, wrapped by measured width
 auto Ui::Impl::paint_lesson(const std::string &marked, const std::string &plain, size_t chars, float x, float &y, float width, uint32_t color, float size, float gap) -> void {
@@ -54,8 +62,7 @@ auto Ui::Impl::paint_lesson(const std::string &marked, const std::string &plain,
 				text_in(p.x, p.y, r.text, r.color, p.size, r.face);
 			}
 			if (!r.hover.empty()) {
-				const typeset::Box b = typeset::box_of(r, p);
-				name_spots.push_back(NameSpot{ r.hover, Rect{ b.x, b.y, b.w, b.h }, 0 });
+				name_spots.push_back(NameSpot{ r.hover, hover_box(r, p), 0 });
 			}
 		}
 		y += size + gap;
@@ -104,8 +111,7 @@ auto Ui::Impl::names_shown() const -> std::vector<NameSpot> {
 		}
 		for (const typeset::Laid &l : card_laid(content, c.at.x, c.at.y, c.at.w).runs) {
 			if (!l.run.hover.empty()) {
-				const typeset::Box b = typeset::box_of(l.run, l.at);
-				out.push_back(NameSpot{ l.run.hover, Rect{ b.x, b.y, b.w, b.h }, 1 });
+				out.push_back(NameSpot{ l.run.hover, hover_box(l.run, l.at), 1 });
 			}
 		}
 	}
@@ -208,8 +214,12 @@ auto Ui::Impl::names_follow() -> void {
 			c.pinned = false;
 		}
 	};
-	for (NameCard &c : name_cards) { // a word gone (its step past, its panel shut, its card shut): its card goes
-		const bool there = std::any_of(words.begin(), words.end(), [&](const NameSpot &s) { return s.name == c.name && s.level == c.level; });
+	for (NameCard &c : name_cards) {
+		// a word gone (its step past, its panel shut, its card shut), or moved from where its card was opened (Screen's
+		// review: a panel scrolled or slid; the hold over word and card never a stale strip): its card goes
+		const bool there = std::any_of(words.begin(), words.end(), [&](const NameSpot &s) {
+			return s.name == c.name && s.level == c.level && cards::follows(c.anchor.x, c.anchor.y, s.box.x, s.box.y);
+		});
 		if (!there) {
 			shut(c);
 		}
@@ -264,6 +274,34 @@ auto Ui::Impl::names_unpin() -> bool {
 	return any;
 }
 
+auto Ui::Impl::card_covers(float x, float y) const -> bool {
+	return std::any_of(name_cards.begin(), name_cards.end(), [&](const NameCard &c) { return c.open && c.at.has(x, y); });
+}
+
+// (Stage 1254, Screen's review; Stage 1191's search for the right button's held details) the part of a name's area that
+// is seen, nearest its middle: of a few across it, one `covered` leaves and name_at still names; false where none is
+auto Ui::Impl::part_seen(std::string_view what, const Rect &area, float &x, float &y, const std::function<bool(float, float)> &covered) const -> bool {
+	bool seen = false;
+	float best = std::numeric_limits<float>::infinity();
+	const float mx = x, my = y;
+	for (int j = 1; j < 8; ++j) {
+		for (int i = 1; i < 8; ++i) {
+			float sx0 = area.x + area.w * static_cast<float>(i) / 8.0f, sy0 = area.y + area.h * static_cast<float>(j) / 8.0f;
+			const bool in = in_view(sx0, sy0);
+			to_screen(sx0, sy0);
+			const float off = (sx0 - mx) * (sx0 - mx) + (sy0 - my) * (sy0 - my); // (squared: only compared)
+			if (off >= best || (in && !in_view(sx0, sy0)) || under_panel(sx0, sy0, false) || covered(sx0, sy0) || name_at(sx0, sy0, {}) != what) {
+				continue;
+			}
+			best = off;
+			seen = true;
+			x = sx0;
+			y = sy0;
+		}
+	}
+	return seen;
+}
+
 auto Ui::Impl::names_moving() const -> bool {
 	const double now = a11y_clock;
 	if (!name_resting.empty() && now - name_rest_since < cards::REST_S + 0.05) {
@@ -280,11 +318,10 @@ auto Ui::Impl::name_holds(Drawer d, float x, float y) const -> bool {
 }
 
 auto Ui::Impl::name_card_at(float x, float y, std::string &name) const -> bool {
-	const double now = a11y_clock;
 	for (int level : { 1, 0 }) {
 		for (const NameCard &c : name_cards) {
-			if (c.level != level || c.share(now) <= 0.0f || !c.at.has(x, y)) {
-				continue;
+			if (c.level != level || !c.open || !c.at.has(x, y)) {
+				continue; // (Screen's review: one fading out covers nothing, as a press goes through it)
 			}
 			name = "card:" + c.name;
 			for (const NameSpot &s : names_shown()) {

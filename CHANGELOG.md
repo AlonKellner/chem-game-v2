@@ -14,6 +14,10 @@
   element's name in it opens the element's card over it: its name, symbol, atomic number and standard atomic weight.
 - Each name is in the element tree (`name:<species>`, `element:<symbol>`) with its card's facts, one stop of Tab, and
   Enter pins its card. `data/elements.json` gains each element's atomic number and name (IUPAC's periodic table).
+- (Screen's review) A card follows its word or shuts: its word moved more than 2 px (a panel scrolled or slid), it fades
+  out. One fading out covers nothing: the screen names what is under it, and a press there goes through. An item under
+  an open card is located at a part of it the card leaves seen (Stage 1191's search), and with none is not on the screen.
+  A name's box for the pointer is 3 px taller above and under. Ui::show_text's names open cards too.
 
 ## Unreleased (2026-12-24, Stage 1240; the font and the spans)
 

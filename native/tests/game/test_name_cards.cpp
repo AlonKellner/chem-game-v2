@@ -3,11 +3,13 @@
 // it, faded in; held while the pointer travels to it, pinned by a press, gone with a fade once the pointer has left both;
 // an element named in it opens its own card over it. Played at a person's pace: the pointer goes where a hand goes, a
 // frame at a time, and finds a name only where the screen shows it.
+#include "chem/species.hpp"
 #include "lab/a11y.hpp"
 #include "lab/name_cards.hpp"
 #include "lab/names.hpp"
 #include "lab/play.hpp"
 #include "lab/tables.hpp"
+#include "lab/text_spans.hpp"
 #include "lab/times.hpp"
 #include "lab/tutorial.hpp"
 #include "lab/ui.hpp"
@@ -501,4 +503,142 @@ TEST_CASE("name cards: at a person's pace, Tab reaches a name and Enter pins its
 	const lab::a11y::Element *e = hand.element(tree, reached);
 	REQUIRE(e != nullptr);
 	CHECK((e->state & lab::a11y::On) != 0);
+}
+
+namespace {
+
+// a line of text in runs, malachite named first, shown where (x, y) puts it (Ui::show_text, as a panel's text would be)
+std::vector<lab::typeset::Run> malachite_line() {
+	return lab::typeset::markup("{name:malachite|malachite} is green.", chem::builtin_species());
+}
+
+// the box of the line's name, laid at (x, y)
+lab::typeset::Box malachite_box(float x, float y) {
+	const std::vector<lab::typeset::Run> runs = malachite_line();
+	for (const lab::typeset::Laid &l : lab::typeset::lay_block(runs, x, y, 20.0f, 600.0f)) {
+		if (l.run.hover == "name:malachite") {
+			return lab::typeset::box_of(l.run, l.at);
+		}
+	}
+	FAIL("no malachite in the line");
+	return {};
+}
+
+} // namespace
+
+TEST_CASE("name cards: at a person's pace, a card follows its word or shuts, and one fading out covers nothing: a press there goes through (Stage 1254)") {
+	Hand hand("fizz");
+	hand.ui->show_text(malachite_line(), 300.0f, 400.0f, 20.0f, 600.0f);
+	hand.frame();
+	float nx = 0.0f, ny = 0.0f;
+	REQUIRE(hand.seen("name:malachite", nx, ny));
+	REQUIRE(hand.ui->name_at(nx, ny) == "name:malachite");
+	hand.glide(nx, ny, 0.5);
+	hand.pause(0.6);
+	const lab::Ui::NameCardView *c = hand.card("name:malachite");
+	REQUIRE(c != nullptr);
+	CHECK(c->x >= nx); // (beside its word, on the side away from the screen's middle)
+	const float cx = c->x + c->w / 2.0f, cy = c->y + c->h / 2.0f;
+	hand.glide(cx, cy, 0.4);
+	REQUIRE(hand.card("name:malachite") != nullptr);
+	REQUIRE(hand.card("name:malachite")->open);
+	CHECK(hand.ui->name_at(cx, cy) == "card:name:malachite");
+	// its word a pixel over (within FOLLOW_PX): the card stays, held
+	hand.ui->show_text(malachite_line(), 301.0f, 401.0f, 20.0f, 600.0f);
+	hand.pause(0.3);
+	REQUIRE(hand.card("name:malachite") != nullptr);
+	CHECK(hand.card("name:malachite")->open);
+	CHECK(hand.card("name:malachite")->share == doctest::Approx(1.0f));
+	// its word slid 30 px (a panel scrolled under it): the card shuts though the pointer is in it, a little a frame
+	hand.ui->show_text(malachite_line(), 301.0f, 431.0f, 20.0f, 600.0f);
+	std::vector<float> out{ 1.0f };
+	hand.frame();
+	out.push_back(hand.share("name:malachite"));
+	REQUIRE(hand.card("name:malachite") != nullptr);
+	CHECK_FALSE(hand.card("name:malachite")->open);
+	CHECK(out.back() > 0.0f);
+	CHECK(out.back() < 1.0f);
+	// fading out, it covers nothing: what the screen names at the pointer is not the card, and a press there is not the card's
+	const std::string under = hand.ui->name_at(hand.x, hand.y);
+	CHECK_MESSAGE(under.rfind("card:", 0) != 0, under);
+	hand.click();
+	out.push_back(hand.share("name:malachite"));
+	CHECK((hand.card("name:malachite") == nullptr || (!hand.card("name:malachite")->open && !hand.card("name:malachite")->pinned)));
+	for (int k = 0; k < 15; ++k) {
+		hand.frame();
+		out.push_back(hand.share("name:malachite"));
+		const std::string at = hand.ui->name_at(hand.x, hand.y);
+		CHECK_MESSAGE(at.rfind("card:", 0) != 0, at);
+	}
+	CHECK(hand.card("name:malachite") == nullptr);
+	int between = 0; // (NC1's steps: a frame's ninth at most, the click's two frames two)
+	for (size_t k = 1; k < out.size(); ++k) {
+		CHECK(std::fabs(out[k] - out[k - 1]) <= (k == 2 ? 2.0f : 1.0f) / 9.0f + 0.01f);
+		between += out[k] > 0.0f && out[k] < 1.0f ? 1 : 0;
+	}
+	CHECK(between >= 6);
+	CHECK(lab::cards::follows(10.0f, 10.0f, 12.0f, 8.0f));
+	CHECK_FALSE(lab::cards::follows(10.0f, 10.0f, 12.5f, 10.0f));
+	CHECK_FALSE(lab::cards::follows(10.0f, 10.0f, 10.0f, 7.0f));
+}
+
+TEST_CASE("name cards: at a person's pace, an item under an open card is located at a part of it the card leaves seen, and one wholly under it is not on the screen (Stage 1254)") {
+	Hand hand("fizz");
+	float jx = 0.0f, jy = 0.0f;
+	REQUIRE(hand.ui->locate_screen("item:jar", jx, jy));
+	REQUIRE(hand.ui->name_at(jx, jy) == "item:jar");
+	// the bench's squares on the screen, before any card
+	std::map<std::string, std::pair<float, float>> squares;
+	for (int i = 0; i < 56; ++i) {
+		for (int j = 0; j < 30; ++j) {
+			const std::string s = "square:" + std::to_string(i) + "," + std::to_string(j);
+			float sx = 0.0f, sy = 0.0f;
+			if (hand.ui->locate_screen(s, sx, sy)) {
+				squares[s] = { sx, sy };
+			}
+		}
+	}
+	// a name whose card, beside it, opens over the jar's middle and not its left
+	const lab::typeset::Box at0 = malachite_box(0.0f, 0.0f);
+	const float x0 = jx - 20.0f - 12.0f - at0.w, y0 = jy - 30.0f;
+	hand.ui->show_text(malachite_line(), x0, y0, 20.0f, 600.0f);
+	hand.frame();
+	float nx = 0.0f, ny = 0.0f;
+	REQUIRE(hand.seen("name:malachite", nx, ny));
+	hand.glide(nx, ny, 0.5);
+	hand.pause(0.6);
+	const lab::Ui::NameCardView *c = hand.card("name:malachite");
+	REQUIRE(c != nullptr);
+	REQUIRE(c->open);
+	const auto in_card = [&](float x, float y) { return x >= c->x && x < c->x + c->w && y >= c->y && y < c->y + c->h; };
+	REQUIRE_MESSAGE(in_card(jx, jy), "the card over the jar's middle");
+	CHECK(hand.ui->name_at(jx, jy) == "card:name:malachite");
+	// the jar where the card leaves it seen: a press there is the jar's
+	float lx = 0.0f, ly = 0.0f;
+	REQUIRE_MESSAGE(hand.ui->locate_screen("item:jar", lx, ly), "the jar's left, beside the card");
+	CHECK_FALSE(in_card(lx, ly));
+	CHECK(hand.ui->name_at(lx, ly) == "item:jar");
+	CHECK(lx < jx);
+	// a square wholly under the card: not on the screen
+	std::string hidden;
+	float best = 1e9f;
+	for (const auto &[s, p] : squares) {
+		const float inset = 60.0f;
+		if (p.first < c->x + inset || p.first > c->x + c->w - inset || p.second < c->y + inset || p.second > c->y + c->h - inset) {
+			continue;
+		}
+		const float d = std::fabs(p.first - (c->x + c->w / 2.0f)) + std::fabs(p.second - (c->y + c->h / 2.0f));
+		if (d < best) {
+			best = d;
+			hidden = s;
+		}
+	}
+	REQUIRE_MESSAGE(!hidden.empty(), "a square well inside the card");
+	float hx = 0.0f, hy = 0.0f;
+	CHECK_FALSE_MESSAGE(hand.ui->locate_screen(hidden, hx, hy), hidden << " at " << hx << ", " << hy);
+	// to the jar's seen part at a person's pace and pressed: the card is not pinned by it
+	hand.glide(lx, ly, 0.5);
+	CHECK(hand.ui->name_at(hand.x, hand.y) == "item:jar");
+	hand.click();
+	CHECK((hand.card("name:malachite") == nullptr || !hand.card("name:malachite")->pinned));
 }

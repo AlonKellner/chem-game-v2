@@ -33,6 +33,12 @@ namespace cards {
 
 inline constexpr double REST_S = 0.3; // (§13.26) the pointer's rest on a name before its card opens
 inline constexpr double FADE_S = 0.15; // a card's whole fade, in or out: the focus outline's (Ui's FOCUS_FADE_S)
+inline constexpr float NAME_PAD_Y = 3.0f; // a name's box for the pointer: its run's, this much more above and under
+inline constexpr float FOLLOW_PX = 2.0f; // a card follows its word: moved further from where it opened, the card shuts
+// whether a word now at (x, y) is still where its card opened, at (ax, ay): within FOLLOW_PX each way
+inline bool follows(float ax, float ay, float x, float y) {
+	return x - ax <= FOLLOW_PX && ax - x <= FOLLOW_PX && y - ay <= FOLLOW_PX && ay - y <= FOLLOW_PX;
+}
 // a card's share shown at `now`, turned at `since` from the share `from` toward 1 (open) or 0: FADE_S for the whole way,
 // so a turn halfway goes back in half of it (SM1: from where it is)
 float share(float from, bool open, double since, double now);

@@ -981,6 +981,11 @@ struct Ui::Impl {
 	bool names_press(float x, float y, bool may_take); // a press on the screen: on a name or a card, pinned (taken); else unpinned
 	bool names_unpin(); // (Esc) false where none was pinned
 	bool names_moving() const; // a rest on a name counting to its card, or a card fading: the screen's clock is wanted each frame
+	bool card_covers(float x, float y) const; // a point of the screen under an open card (one fading out covers nothing)
+	// the nearest part of a name's area (`area`, the layout's; x, y its point on the screen, moved there) that `covered`
+	// leaves seen and name_at names; false for none
+	bool part_seen(std::string_view what, const Rect &area, float &x, float &y, const std::function<bool(float, float)> &covered) const;
+	static Rect hover_box(const typeset::Run &r, const typeset::Placed &p);
 	bool name_holds(Drawer d, float x, float y) const; // a card of a word in `d` holds the pointer there (its panel stays open)
 	bool name_card_at(float x, float y, std::string &name) const; // a point of the screen on a card: its name, or a name in it
 	void open_card(const NameSpot &word);
