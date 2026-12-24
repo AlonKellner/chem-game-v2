@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-24, Stage 1168; copper burns black)
-
-- `docs/TDD_1168_COPPER_BURNS_BLACK.md`. Copper heated in air turns to black copper oxide, through its own coat, the slower the thicker: fine powder
-  through and through in minutes over a burner, a thick piece only skinned. At a room's temperature nothing moves.
-- A rate law any metal can use, held to two works' measured constants from 500 to 900 C.
-
 ## Unreleased (2026-12-24, Stage 1177; pink rock salt)
 
 - `docs/TDD_1177_PINK_ROCK_SALT.md`. Pink rock salt: table salt with a trace of iron oxide shut in its crystals. Whole in water full of salt, it keeps its
@@ -67,6 +61,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1239.3 (2026-12-24, Stage 1168; copper burns black)
+
+- `docs/TDD_1168_COPPER_BURNS_BLACK.md`. Copper heated in air turns to black copper oxide, through its own coat, the slower the thicker: fine powder
+  through and through in minutes over a burner, a thick piece only skinned. At a room's temperature nothing moves.
+- A rate law any metal can use, held to two works' measured constants from 500 to 900 C.
 
 ## 0.1239.2 (2026-12-24, Stage 1236; a sign-off is asked from a branch with a stage number)
 
