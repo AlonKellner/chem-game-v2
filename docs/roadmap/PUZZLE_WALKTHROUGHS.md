@@ -204,7 +204,8 @@ leave it behind. Something has to catch it on the way.
 **Solved:** paper in the funnel, the cloudy water through it. The clay stays on the paper, and the water runs through clear.
 *Grains too fine to sink can still be caught. Paper stops a solid, wherever it hangs.*
 
-**Run:** only written. The engine needs settling that depends on grain size, so that fine clay stays up for hours (T-PUZ-7).
+**Run:** the clay is Chem's `kaolinite` (Stage 1166, a branch): it stays up in clean water, and clumps in salt water, so this cup holds clean
+water. Only written: the filtering.
 
 ### 8. The swap (T) (the user's)
 **Asked:** dissolve both. *Bench: table salt lying in acid, chalk lying in water; two funnels with paper, two flasks.*
@@ -218,15 +219,16 @@ Both clear.
 ### 9. Clean sand, from the tap (R) (the user's 8)
 **Asked:** the sand, with less than 1 % of its salt left on it. *Bench: 20 g of sand wet with strong salt water, in a small dish that holds only
 15 mL more; a water tap; a funnel with paper; a flask.*
-**First:** water from the tap, as much as the dish will take, stir, wait, pour off. The sand's bar stops near 25 % salt. The wet sand still
+**First:** water from the tap, as much as the dish will take, stir, wait, pour off. The sand's bar stops near 33 % salt. The wet sand still
 holds water, and the salt in it.
 **Then:** the water the sand holds will not pour, and the sand cannot be squeezed. But that water can be swapped for clean water. The tap never
 runs dry; it is the dish that is small.
-**Solved:** a dishful of clean water, stir, wait, pour off. Again, and again: 25 %, then 6 %, then 1.5 %, then 0.4 %. Four rinses.
+**Solved:** a dishful of clean water, stir, wait, pour off. Again, and again: each rinse leaves a third, 33 %, 11 %, 3.7 %, 1.2 %, 0.4 %. Five
+rinses.
 *A wet solid holds some of its liquid, and what is dissolved in it. Many small rinses do what one big one cannot.*
 
-**Run:** only written. The engine keeps almost no liquid in a settled solid (T-PUZ-6), and has no sand (T-PUZ-4). The percentages assume the sand
-holds a third of its own volume of water. The lab has no tap yet (`PUZZLES.md` §7).
+**Run:** Chem's Stage 1167 (a branch, 2026-12-24): 20 g of fine sand keeps about 7.5 mL in its pores, and each 15 mL rinse poured off left a
+third of the salt (0.74, 0.25, 0.083, 0.028 g). Only written: this bench, and the tap (Watch's).
 
 ### 10. The wrong one kept (R)
 **Asked:** dry salt with no iodine in it. *Bench: two jars of the same mixed powder (3 g of table salt, 0.2 g of iodine), water, oil, a funnel,
@@ -268,16 +270,16 @@ That is exactly half of what is here.
 **Asked:** at least 5 g of the pink salt, with no saltpetre on it. *Bench: 6 g of pink rock salt with 1 g of saltpetre mixed in; 50 mL of water;
 a big jar of plain white table salt; a funnel, a flask.*
 The label says why the pink salt is pink: a trace of iron oxide inside each crystal. That colour does not wash off while the crystal is whole.
-**First:** wash it in the water. The saltpetre goes, and so do the pink crystals: the water clears, and a few rust-red specks settle where the
-salt was.
+**First:** wash it in the water. The saltpetre goes, and so do the pink crystals: the water clears, and a faint trace of red specks settles
+where the salt was.
 **Then:** they need water that takes saltpetre and refuses salt. From 12, a full liquid takes no more of its own kind, and still has room for
 another. The white salt is there to fill the water.
 **Solved:** stir white salt into the water until some is left over, and filter that rest off. Stir the pink salt into the full water, wait,
 filter. The saltpetre has gone through, and the pink crystals lie whole on the paper.
 *Fill a liquid with what you want to keep, and it leaves it alone.*
 
-**Run:** both, with plain salt (iteration 2's 12). Only written: the pink salt. The engine needs a crystal that carries a colour inside it
-(T-PUZ-8).
+**Run:** both, with plain salt (iteration 2's 12). The pink salt is Chem's `pink_rock_salt` (Stage 1177, a branch): 6 g gone in 50 g of water
+within two hours, leaving 1.4 mg of hematite specks; whole for two hours in full salt water. Only written: its colour on the screen.
 
 ### 14. Save the pink salt (T)
 **Asked:** the pink salt, solid. *Bench: 6 g of pink rock salt, 1 g of chalk and 1 g of saltpetre in one powder; thin acid; white table salt; a
@@ -908,15 +910,16 @@ water turning pale green. The red ones lie untouched. Filter.
 of iron still there after an hour). The rate is measured (mild steel in 1 M HCl, Diki et al. 2021).
 
 ### 63. Blue from red copper (R) (the user's 44)
-**Asked:** blue crystals, at least 2 g. *Bench: 1 g of copper dust; thin sulfuric acid; a dish; a burner; the cold bath; a funnel, a flask; a
+**Asked:** blue crystals, at least 2 g. *Bench: 1 g of fine copper powder (20 µm); thin sulfuric acid; a dish; a burner; the cold bath; a funnel, a flask; a
 grain of blue crystals.*
 **First:** copper into the acid. Nothing, as in 62.
 **Then:** the acid will not take copper as it is. Something must change the copper first, and the bench has only the fire.
-**Solved:** the copper on the dish, over the burner. The red dust turns black: copper burnt in air. Black into warm acid: it goes, and the
+**Solved:** the copper on the dish, in the burner's hot flame for ten minutes. The red powder turns black: copper burnt in air. Black into warm acid: it goes, and the
 water turns blue. Boil down, cool, the grain (25): blue crystals.
 *Copper burnt in air is no longer a metal. Acid takes what it has become.*
 
-**Run:** only written. The engine needs copper to burn black in air (T-PUZ-10). Black copper powder into hot acid ran in iteration 2's 52.
+**Run:** Chem's Stage 1168 (a branch): at 800 °C for ten minutes, 20 µm powder turns wholly to black CuO, 100 µm about half, a 2 mm
+piece 3 %: so fine powder and a real flame. Black copper powder into hot acid ran in iteration 2's 52.
 
 ### 64. Red copper out of blue crystals (R) (the user's 44)
 **Asked:** at least 0.5 g of red copper metal. *Bench: 2.5 g of blue crystals mixed with 2 g of sand; water; a funnel, two flasks; a burner;
