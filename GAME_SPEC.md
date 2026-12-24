@@ -4872,6 +4872,9 @@ of every ray through its area, and its colour is their average (a box filter).
     A corner stands through a change of what lies in a vessel by the pixel's own rule: the rows
     that changed a row and a quarter of its ray's spread away from the rows it passed (Stage 1213:
     by 0.05 px, a corner kept for dew a row above it while the pixels it serves were traced again).
+    While its tile waits for a liquid's slight move (Stage 564), a corner is not spared that way:
+    its key is held as it was and its rays went through the index before, so a pixel it serves
+    traced again would read them (Stage 1233).
   - **A pixel whose rays have just moved** shows its beam's reading alone that frame; its
     corrections start the frame after. What its batches found before is kept to show while it
     moves, weighing less the further its fixed estimate has moved.

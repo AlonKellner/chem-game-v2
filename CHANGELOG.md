@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
+
+- `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move
+  (Stage 564), a lattice corner whose key is held as it was is no longer kept through a change of what lies in a vessel
+  by the rows its ray passes: its rays were traced through the index before, and a pixel it serves, traced again, read
+  them. Shared corners and each pixel's own now agree on Stage 946's play (0 of 4,941 corners apart at frame 1908,
+  was 834). No record moves: kept beams only, toward the beams traced afresh.
+
 ## Unreleased (2026-12-24, Stage 1213; a lattice corner kept by the pixel's rule)
 
 - A lattice corner (one of the points a pixel shares with its three neighbours) was kept through a
