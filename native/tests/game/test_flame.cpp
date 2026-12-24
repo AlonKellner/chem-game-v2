@@ -116,14 +116,19 @@ TEST_CASE("flame: each line's share is Boltzmann's at the flame's temperature, i
 
 TEST_CASE("flame: its glow keeps each line's light and its centre, as a multiple of the room's light (Stage 82)") {
 	const double T = 2200.15;
-	const std::array<double, 401> g = lab::flame::glow({ { "Na", 2e-6 } }, T); // (Stage 1195: a loop's drop of 0.1 M, the unit)
+	const std::array<double, 401> g = lab::flame::glow({ { "Na", 1e-6 } }, T); // (Stage 1195: a loop's drop of 0.1 M, the unit; Stage 1222: 10 uL)
 	const chem::optics::Spectrum &room = chem::optics::d65();
 	double light = 0.0;
 	for (int k = 0; k < 401; ++k) {
 		light += g[static_cast<size_t>(k)] * room[static_cast<size_t>(k)] / room[180]; // back to the room's white at 560 nm
 	}
-	// all of it: per_mol (1.2e8) times two micromoles, sodium's brightness 1 at the burner's temperature
-	CHECK(light == doctest::Approx(240.0).epsilon(1e-9));
+	// (Stage 1222) all of it: Planck's law times its lines' widths, 0.337 W/m2/sr (test_flame_brightness.cpp's by hand),
+	// over the room's white at 560 nm (D65 at 100 cd/m2)
+	double lum = 0.0;
+	for (size_t k = 0; k < room.size(); ++k) {
+		lum += room[k] * chem::optics::ybar()[k];
+	}
+	CHECK(light * room[180] * 100.0 / 683.002 / lum == doctest::Approx(0.33699).epsilon(0.001));
 	// the D lines' light centred where they are (most of it in them): between 588.995 and 589.592
 	double d = 0.0, dm = 0.0;
 	for (int k = 208; k <= 210; ++k) {
@@ -146,9 +151,10 @@ TEST_CASE("flame: a flame test fills a lit burner's flame with what the drop car
 	CHECK(why.find("not lit") != std::string::npos);
 	ok(*l, R"({"do": "valve", "burner": "burner", "to": 1})");
 	ok(*l, R"({"do": "flame_test", "burner": "burner", "from": "salt"})");
-	// a 0.02 mL drop of 0.1 mol/kg (its liquid about 20.1 mL): about 2 umol of sodium; no chlorine shown
+	// a 0.01 mL drop of 0.1 mol/kg (Stage 1222: a loop's 10 uL; its liquid about 20.1 mL): about 1 umol of sodium; no
+	// chlorine shown
 	const double na = load_of(item(*l, "burner"), "Na");
-	CHECK(na == doctest::Approx(0.02e-3 / 20.1e-3 * 0.002).epsilon(0.02));
+	CHECK(na == doctest::Approx(0.01e-3 / 20.1e-3 * 0.002).epsilon(0.02));
 	CHECK(item(*l, "burner").flame_load.size() == 1);
 	// the vessel keeps its matter (the drop too small to count)
 	CHECK(item(*l, "salt").liquid_ml > 20.0);
@@ -287,7 +293,7 @@ TEST_CASE("flame: on the screen, a vessel of a solution carried onto a lit burne
 	const auto at = item(ui->lab(), "salt");
 	ok(ui->lab(), R"({"do": "valve", "burner": "burner", "to": 1})");
 	drop("salt", "burner");
-	CHECK(sodium() > 1e-6);
+	CHECK(sodium() > 0.5e-6); // (Stage 1222: a loop's 10 uL of 0.1 M, 1 umol)
 	CHECK(item(ui->lab(), "salt").col == at.col);
 	CHECK(item(ui->lab(), "salt").row == at.row);
 }
@@ -575,7 +581,7 @@ TEST_CASE("flame: a metal's lines show no grain: each is cut at its whole nanome
 	};
 	// a wide glow's middle, its load fading by 5 % every four frames as the screen makes it: a pixel beside the mean of the
 	// two at its sides, on the eye metric; and beside the truth
-	for (const auto &[el, whole] : { std::pair<const char *, double>{ "K", 2e-6 }, { "Na", 4e-8 } }) {
+	for (const auto &[el, whole] : { std::pair<const char *, double>{ "K", 2e-6 }, { "Na", 3.3e-8 } }) { // (Stage 1222: sodium's 3.3e-8 mol the light ten times the room's that 4e-8 was at Stage 82's per_mol)
 		lab::OpticsFrames frames(440, 340, 60, 24, 16.0, 1, true);
 		double grain = 0.0, off = 0.0;
 		for (int step = 0; step < 10; ++step) {

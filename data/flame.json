@@ -698,7 +698,7 @@
 		},
 		"chloride": {
 			"peak": 0.25,
-			"at_umol": 8.0,
+			"at_umol": 4.0,
 			"bands": {
 				"Cu": "CuCl",
 				"Ca": "CaCl",

@@ -49,10 +49,10 @@
 			"written_out": 578673
 		},
 		"EXPOSE": {
-			"functions": 3,
-			"instructions": 342,
-			"reached": 3,
-			"written_out": 326
+			"functions": 4,
+			"instructions": 369,
+			"reached": 4,
+			"written_out": 374
 		},
 		"FINISH": {
 			"functions": 82,

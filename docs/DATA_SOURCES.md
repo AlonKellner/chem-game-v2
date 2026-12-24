@@ -3032,7 +3032,7 @@ line beside its red gives Meyerriecks and Kosanke's lilac, and copper chloride's
   Confidence: high.
 - **Its light beside the hydroxide's (measured, read off a figure)**: their Fig. 17, copper(II) chloride in water: its 436
   nm band a quarter (0.2 to 0.3) of the hydroxide's at 546, so 0.46 of its light in all. Its strength is not printed; taken
-  as their copper nitrate's, 0.2 M, so 8 umol of chloride in a loop's drop. In proportion to the chloride, the metal's light
+  as their copper nitrate's, 0.2 M, so 8 umol of chloride in a loop's drop (Stage 1222: 4 umol in a loop's 10 uL). In proportion to the chloride, the metal's light
   in all held. Confidence: low.
 - **Calibrated**: each emitter's `scale`, so that its luminance is that of the emitter before it.
 
