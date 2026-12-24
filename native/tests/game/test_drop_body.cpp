@@ -113,6 +113,13 @@ bool inside(const std::vector<float> &xy, float x, float y) {
 	}
 	return in;
 }
+// a pixel as the screen's own pass shows it (sRGB): what a person sees (the truth's exact tracer, one ray a band at the
+// pixel's middle, aliases the image a drop's lens makes of what is behind it into specks: TDD 1190 §1)
+Rgb shown(const lab::OpticsScene &scene, int x, int y) {
+	double rgba[4];
+	lab::optics_pixel(scene, x, y, rgba);
+	return { rgba[0], rgba[1], rgba[2] };
+}
 // a pixel as the screen shows it (sRGB): the truth's, what is laid over it over that
 Rgb seen(const lab::OpticsScene &scene, const std::vector<Laid> &laid, int x, int y) {
 	double lin[3];
@@ -294,7 +301,7 @@ double colour_step(const Body &a, const Body &b) {
 }
 
 // (a look: DROP_SHOTS=dir writes each frame from the drop at the tip to its plume, as the truth draws it with what is laid
-// over it, side by side: a PPM strip)
+// over it, side by side: a PPM strip; DROP_SHOTS_PASS: as the screen's own pass draws it)
 struct Strip {
 	std::vector<std::vector<uint8_t>> frames;
 	int w = 0, h = 0;
@@ -303,6 +310,7 @@ struct Strip {
 			return;
 		}
 		constexpr int UP = 3, STEP = 2; // (every other pixel, each drawn as STEP x STEP of UP: the truth's pixel is dear)
+		const bool pass = std::getenv("DROP_SHOTS_PASS") != nullptr; // (Stage 1190: as the screen's own pass shows it)
 		const lab::OpticsScene &s = d.p.ui->optics();
 		const int x0 = d.left - 6, x1 = d.right + 6;
 		w = (x1 - x0 + 1) * UP, h = (d.last_row - d.first_row + 1) * UP;
@@ -310,7 +318,7 @@ struct Strip {
 		std::vector<uint8_t> out(static_cast<size_t>(w * h) * 3);
 		for (int y = d.first_row; y <= d.last_row; y += STEP) {
 			for (int x = x0; x <= x1; x += STEP) {
-				const Rgb c = seen(s, laid, x, y);
+				const Rgb c = pass ? shown(s, x, y) : seen(s, laid, x, y);
 				for (int dy = 0; dy < UP * STEP && (y - d.first_row) * UP + dy < h; ++dy) {
 					for (int dx = 0; dx < UP * STEP && (x - x0) * UP + dx < w; ++dx) {
 						for (size_t k = 0; k < 3; ++k) {
@@ -548,13 +556,13 @@ void specks_of(Drip &d, Specks &out) {
 		const auto colour = [&](int x, int y) -> const Rgb & {
 			auto k = at.find({ x, y });
 			if (k == at.end()) {
-				k = at.emplace(std::make_pair(x, y), seen(s, d.laid, x, y)).first;
+				k = at.emplace(std::make_pair(x, y), shown(s, x, y)).first;
 			}
 			return k->second;
 		};
 		const int x0 = static_cast<int>(std::floor(std::min(fd.x, fd.tail_x) - fd.r)), x1 = static_cast<int>(std::ceil(std::max(fd.x, fd.tail_x) + fd.r));
 		const int y0 = static_cast<int>(std::floor(std::min(fd.y, fd.tail_y) - fd.r)), y1 = static_cast<int>(std::ceil(std::max(fd.y, fd.tail_y) + fd.r));
-		int pass_over = 0, pass_pixels = 0;
+		int over = 0;
 		for (int y = y0; y <= y1; ++y) {
 			for (int x = x0; x <= x1; ++x) {
 				if (!inside(x, y)) {
@@ -580,36 +588,15 @@ void specks_of(Drip &d, Specks &out) {
 				++out.pixels;
 				out.most = std::max(out.most, off);
 				out.over += off > SPECK_LIMIT ? 1 : 0;
-				if (diagnose) { // (the cause: the screen's own pass at the pixel, the truth's area of 3 x 3 rays, three wavelengths' one ray)
-					double rgba[4];
-					lab::optics_pixel(s, x, y, rgba);
-					std::array<double, 9> pn{};
-					int i = 0;
-					for (int j = -1; j <= 1; ++j) {
-						for (int q = -1; q <= 1; ++q) {
-							double o[4];
-							lab::optics_pixel(s, x + q, y + j, o);
-							pn[static_cast<size_t>(i++)] = o[0];
-						}
-					}
-					std::array<double, 8> pr{};
-					std::copy(pn.begin(), pn.begin() + 4, pr.begin());
-					std::copy(pn.begin() + 5, pn.end(), pr.begin() + 4);
-					std::sort(pr.begin(), pr.end());
-					const double pass_off = std::fabs(rgba[0] - 0.5 * (pr[3] + pr[4]));
-					++pass_pixels;
-					pass_over += pass_off > SPECK_LIMIT ? 1 : 0;
-					if (off > SPECK_LIMIT) {
-						double g3[3];
-						lab::optics_area_truth(s, x, y, 3, g3);
-						std::fprintf(stderr, "speck: %s (%d, %d) off %.3f: truth %.3f %.3f %.3f, its neighbours' median %.3f %.3f %.3f; the pass %.3f %.3f %.3f (red off %.3f); the truth of 3 x 3 rays (linear) %.3f %.3f %.3f; one ray at 450, 550, 650 nm %.3f %.3f %.3f; at 550 nm a quarter pixel either side %.3f %.3f\n", fd.id.c_str(), x, y, off, c[0], c[1], c[2], med[0], med[1], med[2], rgba[0], rgba[1], rgba[2], pass_off, g3[0], g3[1], g3[2],
-								lab::optics_point_truth(s, x + 0.5, y + 0.5, 450.0), lab::optics_point_truth(s, x + 0.5, y + 0.5, 550.0), lab::optics_point_truth(s, x + 0.5, y + 0.5, 650.0), lab::optics_point_truth(s, x + 0.25, y + 0.5, 550.0), lab::optics_point_truth(s, x + 0.75, y + 0.5, 550.0));
-					}
+				over += off > SPECK_LIMIT ? 1 : 0;
+				if (diagnose && off > SPECK_LIMIT) { // (the cause: the pass's own ray at three wavelengths and a quarter pixel aside, what bends it)
+					std::fprintf(stderr, "speck: %s (%d, %d) off %.3f: shown %.3f %.3f %.3f, its neighbours' median %.3f %.3f %.3f; up, down, left, right %.3f %.3f %.3f %.3f (red); refractor %d; its ray at 450, 550, 650 nm %.3f %.3f %.3f; at 550 a quarter pixel left, right, up, down %.3f %.3f %.3f %.3f\n", fd.id.c_str(), x, y, off, c[0], c[1], c[2], med[0], med[1], med[2], colour(x, y - 1)[0], colour(x, y + 1)[0], colour(x - 1, y)[0], colour(x + 1, y)[0], lab::optics_refractor(s, x + 0.5, y + 0.5),
+							lab::optics_point(s, x + 0.5, y + 0.5, 450.0), lab::optics_point(s, x + 0.5, y + 0.5, 550.0), lab::optics_point(s, x + 0.5, y + 0.5, 650.0), lab::optics_point(s, x + 0.25, y + 0.5, 550.0), lab::optics_point(s, x + 0.75, y + 0.5, 550.0), lab::optics_point(s, x + 0.5, y + 0.25, 550.0), lab::optics_point(s, x + 0.5, y + 0.75, 550.0));
 				}
 			}
 		}
 		if (diagnose) {
-			std::fprintf(stderr, "specks: %s frame %d, r %.1f px, %.0f px long: the truth's %d of its pixels, the pass's %d of %d (red)\n", fd.id.c_str(), out.frames, fd.r, len, out.over, pass_over, pass_pixels);
+			std::fprintf(stderr, "specks: %s frame %d, r %.1f px, %.0f px long, from (%.1f, %.1f) to (%.1f, %.1f): %d over\n", fd.id.c_str(), out.frames, fd.r, len, fd.x, fd.y, fd.tail_x, fd.tail_y, over);
 		}
 	}
 }
