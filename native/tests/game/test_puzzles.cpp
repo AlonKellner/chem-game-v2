@@ -2,6 +2,8 @@
 // kind, hints and walk-through; each puzzle solved on its bench by the walkthrough's steps, its goals on bench vessels.
 #include "lab/lab.hpp"
 #include "lab/conditions.hpp"
+#include "lab/hand.hpp"
+#include "lab/text_player.hpp"
 #include "lab/ui.hpp"
 #include "lab/verify.hpp"
 #include "pupil.hpp"
@@ -244,4 +246,45 @@ TEST_CASE("puzzles: their list at a person's pace: puzzles (2) pressed, Three li
 	click("menu:puzzles"); // "experiments": back to theirs
 	CHECK_FALSE(p.ui->locate("experiment:pour_apart", x, y));
 	CHECK(p.drawn("with steps done"));
+}
+
+// (Stage 1228, Playtest A: "dragging a beaker onto a cup does nothing and says nothing ... two believed it had poured")
+TEST_CASE("puzzles: a beaker pressed, carried at a person's pace onto a cup and let go there is never silent: what it did, or a word on how to pour, is said (Stage 1228)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/puzzles/pour_apart.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const auto frames = [&](int n) {
+		for (int k = 0; k < n; ++k) {
+			ui->frame(lab::hand::FRAME_S);
+		}
+	};
+	frames(10);
+	lab::hand::Point at{ 960.0f, 1000.0f };
+	uint32_t nth = 0;
+	const auto go = [&](float x, float y, bool down) {
+		for (const lab::hand::Point &p : lab::hand::reach(at, { x, y }, { 24.0f, 0.0, nth++ })) {
+			ui->pointer(p.x, p.y, down);
+			frames(1);
+			at = p;
+		}
+	};
+	float ax = 0.0f, ay = 0.0f, cx = 0.0f, cy = 0.0f;
+	REQUIRE(ui->locate("item:acid", ax, ay));
+	REQUIRE(ui->locate("item:cup_a", cx, cy));
+	const double acid_ml = ui->lab().view().items.at(0).liquid_ml, cup_ml = ui->lab().view().items.at(2).liquid_ml;
+	go(ax, ay, false);
+	frames(8);
+	ui->pointer(at.x, at.y, true); // pressed on the beaker
+	frames(6);
+	go(cx, cy, true); // carried onto the cup, held down
+	frames(8);
+	ui->pointer(at.x, at.y, false); // let go there
+	frames(30);
+	const bool poured = ui->lab().view().items.at(0).liquid_ml != acid_ml || ui->lab().view().items.at(2).liquid_ml != cup_ml;
+	const std::string said = ui->message();
+	INFO("poured: " << poured << "; said: \"" << said << "\"");
+	CHECK((poured || !said.empty()));
+	if (!poured) {
+		CHECK_MESSAGE(said.find("pour") != std::string::npos, said); // (how to pour, in a word)
+	}
 }
