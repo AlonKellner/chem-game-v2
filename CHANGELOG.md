@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-24, Stage 1105; notices counted by how often they were told)
-
-- `docs/TDD_1105_NOTICES_COUNTED_BY_THEIR_TIMES.md`. Tests only: no behaviour of the lab and no record moves. Main's
-  `controller.4` after Stage 1029: a second tuning's notice folds into the first, so tests count `lab::notice_times`,
-  not lines (the controller's, and the warnings of ideal volumes, instant reactions and volumes mixing).
-
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
@@ -56,6 +50,12 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.1129.7 (2026-12-24, Stage 1105; notices counted by how often they were told)
+
+- `docs/TDD_1105_NOTICES_COUNTED_BY_THEIR_TIMES.md`. Tests only: no behaviour of the lab and no record moves. Main's
+  `controller.4` after Stage 1029: a second tuning's notice folds into the first, so tests count `lab::notice_times`,
+  not lines (the controller's, and the warnings of ideal volumes, instant reactions and volumes mixing).
 
 ## 0.1129.6 (2026-12-23, Stage 1071; a node with no slope is closed alone, and Newton goes on)
 
