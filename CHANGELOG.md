@@ -62,6 +62,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1264.1 (2026-12-24, Stage 1263; an accepted pace debt is kept where both sides changed the row)
+
+- `docs/TDD_1263_A_DEBT_IS_KEPT.md`. Tooling only: no behaviour of the lab and no record moves. The records' merge driver keeps an
+  experiment's `owed`, a slowdown accepted as a debt, by a three-way rule of its own, and steps accepted with a `steps_why`; until now main's row dropped them.
+
 ## 0.1264.0 (2026-12-24, Stage 1264; no alarm for a branch renamed to one that is queued)
 
 - `docs/TDD_1264_RENAMED_BRANCH.md`. Tooling only: no behaviour of the lab and no record moves. A branch taken out of the queue as
