@@ -4506,7 +4506,10 @@ For each light:
    settled (128 points) and whose fixed estimate came out within a quarter on the eye metric: its history is kept,
    aged as the drift rule ages it, and halved besides, so what its corrections found along the old rays weighs half
    against the fresh points that take it over (a dissolving heap drawn anew under a rim's rays,
-   `docs/TDD_440_HALVED_HISTORY.md`; nearer the truth than a history started again). (Stage 316) One not settled
+   `docs/TDD_440_HALVED_HISTORY.md`; nearer the truth than a history started again). (Stage 1241) So is one whose rays moved at its tile's
+   turn to a slight move of an index (Stage 564), however far its estimate moved: it waited idle while the colour
+   along its rays changed, and that change came with the turn, where a pixel stepped every frame took it by the drift
+   rule (`docs/TDD_1241_TURN_HALVES.md`). (Stage 316) One not settled
    that has taken a batch since its rays last moved (or a frame before) and whose fixed estimate came out within a
    hundredth keeps what its corrections found at the weight of one point, which the next frame's fresh points outweigh: a sludge's bed growing by a 64th of a pixel every few frames
    started its pixels again before they settled, and each showed its fixed estimate alone for a frame, the bed's edge a

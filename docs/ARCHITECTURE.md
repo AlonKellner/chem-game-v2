@@ -382,6 +382,8 @@ header. The clauses stage by stage follow, a section a layer.
   and (Stage 33, the pass made fast: `docs/TDD_33_FAST.md`) a pixel's beams kept while its shape key is the same and the corners of neighbouring pixels shared (`OpticsFrames::keep`, `share`), `check_O12`, `check_O13`;
   (Stage 1213) `corner_step` spares a corner through a change of content as a pixel's beams are spared (`beside`: a row and a quarter of its ray's spread);
   (Stage 1233) never while `bent_waits` at the corner (Stage 564's held key: its rays went through the index before);
+  (Stage 1241) the table's fourth `STOOD` vector: the slight move's wait as the scene before had it, so a pixel's history step
+  knows its tile turned this frame (halved there, not started again);
   and the same source in single precision on the CPU (`src/optics_single.cpp`: every sum a float's, the GPU's tolerances;
   `src/optics_pixel_host.inc` is what each arithmetic wraps the source in, `src/optics_frames.hpp` the frames behind `OpticsFrames`, which takes `single`): `check_O15` (a ray), `check_O16` (a pixel's settled colour;
   Stage 35).
