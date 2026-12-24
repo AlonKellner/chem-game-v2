@@ -93,6 +93,6 @@ double extent(const rates::Ask &ask, double seconds, rates::Sizes *) {
 
 } // namespace
 
-const rates::Law rates::SOLUTION{ Kinetics::Law::Solution, "solution", false, false, false, driver, extent, nullptr };
+const rates::Law rates::SOLUTION{ Kinetics::Law::Solution, "solution", false, false, false, driver, extent, nullptr, true };
 
 } // namespace chem

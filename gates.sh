@@ -121,7 +121,7 @@ goldens_unchanged() {
 	# (Stage 358) the shader's budgets both sides changed (tools/merge_budget.sh): written again on the merged source
 	mark="$(git rev-parse --git-dir)/budget_rewrite"
 	if [ -s "$mark" ]; then
-		echo "!! the shader's budgets to write again on the merged source (make budgets):"
+		echo "!! files written from source (the shader's budgets, the credits) to write again on the merged source (make budgets):"
 		sed 's/^/   /' "$mark"
 		return 1
 	fi
