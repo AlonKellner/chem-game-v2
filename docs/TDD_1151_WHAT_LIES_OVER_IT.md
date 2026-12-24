@@ -14,8 +14,12 @@ nothing was ever left out. A screen reader was told the same.
   not in the tree. The bench's grid stays, what is in hand stays, and the chips of the pour menu cover nothing: they stand
   about the thing they are of.
 - `Ui::covered(name)` names the panel; the text player answers "... is under the open notices ..." and presses nothing.
+- The keyboard (found by the inbox's question at the sign-off): the arrows step over the bench a square at a time, and came
+  to the squares under the panel, where Enter pressed the panel. They now pass over covered squares and stay where none is
+  past them, and Tab comes back to the bench on a square in sight.
 
 Not done: Stage 779's clock menu also opens over the room. Whichever of the two lands second adds it to the regions.
 
-Test: `test_text_player.cpp`, `galvanic_cell` with the notices open over its meter, and shut again. `lab_tests.a11y*` as before.
+Test: `test_text_player.cpp`, `galvanic_cell` with the notices open over its meter, and shut again; and at a person's pace, frame by
+frame through `Ui::locate`, a stopper in a flask's neck: the keys, a click, the text player's answer, and all again with the notices shut. `lab_tests.a11y*` as before.
 No behaviour of the lab, no record and nothing drawn changes.

@@ -1092,19 +1092,24 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 		}
 		return -1;
 	};
+	const auto square_covered = [&](const std::string &name) { // (Stage 1151) under an open panel: a press there is the panel's
+		Rect r;
+		return starts(name, "square:") && kb_rect(name, r) && !covered_by(name, r.cx(), r.cy()).empty();
+	};
 	const auto enter_stop = [&](int k) {
 		const a11y::Element &e = tree[static_cast<size_t>(stops[static_cast<size_t>(k)])];
 		std::string target = e.name;
 		if (a11y_grid(e.group)) {
 			const auto kept = kb_in_group.find(e.group);
 			const int kept_at = kept == kb_in_group.end() ? -1 : index_of(kept->second);
-			if (kept_at >= 0 && tree[static_cast<size_t>(kept_at)].group == e.group) { // (still there: not taken up, nor moved)
+			if (kept_at >= 0 && tree[static_cast<size_t>(kept_at)].group == e.group && !square_covered(kept->second)) { // (still there: not taken up, nor moved)
 				target = kept->second;
 			} else if (e.group == "bench") {
 				target = "square:0,0";
 				for (const ItemView &v : view.items) {
-					if (v.place == "bench" && v.col >= 0) {
-						target = "square:" + std::to_string(v.col) + "," + std::to_string(v.row); // (the first item set out)
+					const std::string its = "square:" + std::to_string(v.col) + "," + std::to_string(v.row);
+					if (v.place == "bench" && v.col >= 0 && !square_covered(its)) {
+						target = its; // (the first item set out)
 						break;
 					}
 				}
@@ -1250,9 +1255,21 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 		for (const a11y::Element &g : tree) {
 			grid = g.role == a11y::Role::Grid && g.group == "bench" ? &g : grid;
 		}
-		c = std::clamp(c + dx, 0, std::max(0, grid->cols - 1));
-		r = std::clamp(r + dy, 0, std::max(0, grid->rows - 1));
-		kb_move_to(ui, tree, "square:" + std::to_string(c) + "," + std::to_string(r));
+		// (Stage 1151) the squares under an open panel are passed over; with none past it that way, the focus stays
+		const auto named = [](int col, int row) { return "square:" + std::to_string(col) + "," + std::to_string(row); };
+		const auto on_grid = [&](int col, int row) { return col >= 0 && row >= 0 && col < grid->cols && row < grid->rows; };
+		int nc = c + dx, nr = r + dy;
+		while ((dx != 0 || dy != 0) && on_grid(nc, nr) && square_covered(named(nc, nr))) {
+			nc += dx;
+			nr += dy;
+		}
+		if (on_grid(nc, nr)) {
+			c = nc;
+			r = nr;
+		}
+		c = std::clamp(c, 0, std::max(0, grid->cols - 1));
+		r = std::clamp(r, 0, std::max(0, grid->rows - 1));
+		kb_move_to(ui, tree, named(c, r));
 		return true;
 	}
 	if (starts(e.name, "plunger:")) {
