@@ -271,7 +271,7 @@ double celsius(pupil::Pupil &p, const std::string &id) {
 
 } // namespace
 
-TEST_CASE("recorder: an item chosen by a click where the details shown before lay over it is recorded as that click, and found where it is (seed, gesture 8: item:stirred; Stage 1028 left it out) (Stage 1191)") {
+TEST_CASE("recorder: an item chosen by the right button, whose press opens the details over it, is recorded as that click: its release there is the item's, not the details' (seed, gesture 8: item:stirred; Stage 1028 lost it) (Stage 1191)") {
 	Tutorial seed;
 	for (const Tutorial &tu : tutorials()) {
 		seed = tu.id == "seed" ? tu : seed;
@@ -292,23 +292,10 @@ TEST_CASE("recorder: an item chosen by a click where the details shown before la
 				reached = true;
 			}
 			played.push_back(g);
-			if (reached) { // DEBUG
-				float x = 0, y = 0;
-				p.ui->locate(g.what, x, y);
-				MESSAGE("DBG before: sleeping " << p.ui->sleeping() << " asleep " << p.ui->asleep() << " at " << x << "," << y << " recorded " << p.ui->tutorial_recorded().size());
-				p.ui->pointer(x, y, false);
-				const bool still = p.ui->locate(g.what, x, y);
-				MESSAGE("DBG moved: locate " << still << " at " << x << "," << y << " name " << p.ui->name_at(x, y, "") << " sleeping " << p.ui->sleeping());
-				p.ui->pointer(x, y, false, lab::Ui::ModRight);
-				p.ui->pointer(x, y, true, lab::Ui::ModRight);
-				MESSAGE("DBG pressed: recorded " << p.ui->tutorial_recorded().size());
-				p.ui->pointer(x, y, false, lab::Ui::ModRight);
-				MESSAGE("DBG released: recorded " << p.ui->tutorial_recorded().size());
-				p.frames(30);
-				MESSAGE("DBG after frames: recorded " << p.ui->tutorial_recorded().size() << " last " << written(p.ui->tutorial_recorded()).back());
+			REQUIRE_MESSAGE(p.lab::Pupil::play(g, why), why);
+			if (reached) {
 				break;
 			}
-			REQUIRE_MESSAGE(p.lab::Pupil::play(g, why), why);
 		}
 		if (!reached) {
 			REQUIRE_MESSAGE(p.lab::Pupil::watch([&] { return p.tutorial().step != step; }, lab::VerifyOptions{}.wait_s, 1.0 / 3.0, why), why);

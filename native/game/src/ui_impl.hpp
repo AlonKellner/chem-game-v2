@@ -920,6 +920,7 @@ struct Ui::Impl {
 	bool booknote_press(float x, float y);
 	static bool booknote_at(float x, float y);
 	bool under_panel(float x, float y, bool held = true) const; // a point of the screen within an open panel, or on a booknote
+	bool under_details_by_right(Drawer d) const; // (Stage 1191) the details the right button opened, not yet gone to
 	void paint_booknotes();
 	// the draw list as the host is given it: the commands painted in an open panel's space moved onto the screen, a shut
 	// one's left out (a line from the screen to one ends at its booknote); `list` stays as painted (the tree reads it)
@@ -2372,6 +2373,7 @@ struct Ui::Impl {
 	// refused, with what the step asks for instead
 	float screen_px = 0.0f, screen_py = 0.0f; // (Stage 779) the pointer on the screen, unzoomed: where the cards are
 	bool details_by_right = false; // (Stage 1028) the details opened by the right button on an item, held until visited
+	float right_x = -1.0f, right_y = -1.0f; // (Stage 1191) where the right button opened them: the pointer there has not yet gone to them
 	bool not_now() {
 		const TutorialView &t = tutorial->view();
 		message = tutorial->waiting() ? "Not now: wait for the lab (" + t.title + ")" : "Not now. The tutorial asks: " + t.text;
