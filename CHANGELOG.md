@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1271; each test that fails on main has a row of its own)
+
+- `docs/TDD_1271_A_ROW_FOR_EACH_TEST.md`. No behaviour of the lab and no record moves. `make errors` names each test that fails on main, not the
+  failed run alone; Stage 1151's test of the text player no longer reads a list it has just made again.
+
 ## Unreleased (2026-12-24, Stage 1242; puzzle 22, one burner and a little water)
 
 - `docs/TDD_1242_ONE_BURNER.md`. Puzzle 22 in the game's catalogue, in a new section "Heat makes room": two cups clamped
