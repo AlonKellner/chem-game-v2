@@ -148,11 +148,19 @@ TEST_CASE("puzzles: their own list on the screen: the button where the list's ti
 	}
 	REQUIRE(ui->locate("menu:puzzles", x, y));
 	CHECK_FALSE(ui->locate("experiment:pour_apart", x, y)); // not among the experiments
-	CHECK(ui->locate("experiment:demo", x, y));
+	// an experiment's row in sight (the list opens about the one shown)
+	std::vector<std::string> experiment_ids;
+	for (const nlohmann::json &e : nlohmann::json::parse(pupil::read("data/experiments.json"))["experiments"]) {
+		experiment_ids.push_back(e["id"].get<std::string>());
+	}
+	const auto in_sight = [&] {
+		return std::any_of(experiment_ids.begin(), experiment_ids.end(), [&](const std::string &id) { return ui->locate("experiment:" + id, x, y); });
+	};
+	CHECK(in_sight());
 	REQUIRE(ui->press("menu:puzzles"));
 	CHECK(ui->locate("experiment:pour_apart", x, y));
 	CHECK(ui->locate("experiment:one_cup_short", x, y));
-	CHECK_FALSE(ui->locate("experiment:demo", x, y)); // the experiments not among the puzzles
+	CHECK_FALSE(in_sight()); // the experiments not among the puzzles
 	REQUIRE(ui->press("experiment:pour_apart")); // opened as an experiment is
 	ui->frame(1.0 / 60.0);
 	CHECK_FALSE(ui->puzzle_list()[0].solved);
