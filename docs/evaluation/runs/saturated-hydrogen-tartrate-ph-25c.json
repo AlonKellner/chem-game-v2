@@ -1,8 +1,42 @@
 {
 	"format": "chem-evaluation-run/1",
 	"case": "saturated-hydrogen-tartrate-ph-25c",
-	"gap": {
-		"kind": "species",
-		"what": "potassium hydrogen tartrate (and the hydrogen tartrate and tartrate ions, tartaric acid with its two dissociations): data/species.json holds none of them; the pH meter is there"
-	}
+	"session": "saturated-hydrogen-tartrate-ph-25c.session.json",
+	"readings": [
+		{
+			"name": "pH of the saturated solution",
+			"after": "saturated",
+			"value": "{cell pH}",
+			"measured": 3.555,
+			"U95": 0.02,
+			"unit": "pH",
+			"from": "Bates, Bower, Miller and Smith 1951, Table 3 (cases.json)"
+		}
+	],
+	"conditions": [
+		{
+			"what": "25 C: the thermostat's tolerance not stated, 0.05 K taken",
+			"set": [
+				{
+					"file": "bench",
+					"pointer": "/room/celsius"
+				},
+				{
+					"file": "bench",
+					"pointer": "/items/0/celsius"
+				}
+			],
+			"low": 24.95,
+			"high": 25.05
+		}
+	],
+	"baseline": {
+		"values": [
+			3.66
+		],
+		"how": "an ampholyte: pH = (pKa1 + pKa2) / 2 with 2.98 and 4.34 (CRC, L-tartaric acid at 25 C), no activities: 3.66"
+	},
+	"simplifications": [
+		"no thermostat: a room at 25 C"
+	]
 }

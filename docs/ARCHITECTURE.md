@@ -204,7 +204,7 @@ header. The clauses stage by stage follow, a section a layer.
   Stage 151 (electrolysis's lab): `Kind::Supply` (`lab_impl.hpp`, `lab.cpp`'s bench, `lab_circuit.cpp`'s `supply_output`, `supply_now`, `supply_reading`, `meter_amps`, the `supply` command), `instruments.hpp`'s `Supply` and `amps_reading` (the meter a Fluke 177's), `ui_impl.hpp`'s `Jack` and `jacks_of` (every instrument's jacks, the leads', `press_lead`'s and `locate`'s), `supply_rects` and `type_supply`; `tutorial.cpp`'s `step_s`; `conditions.cpp`'s `amps`, `set_volts`, `set_amps`; `lab_views.cpp`'s electrode gas into a vessel's bubbles; benches and tutorials `electroplating`, `iodide_electrolysis`.
   Stage 140 (a battery): `world.hpp`'s `Circuit::Element::Kind::Diode` (`saturation`, `ideality`); `src/circuit.cpp`'s diode branch and its inner node; `Kind::Led` and `Kind::Resistor` (`lab_circuit.cpp`'s `element_amps`), `instruments.hpp`'s `Led`, `led_amps` and `led_glow`; `ui_impl.hpp`'s LED and resistor jacks; `ui_leads.cpp`'s lead from a rod's clip; `conditions`' `lead`; the bench and tutorial `battery`.
   Stage 155 (electrochemistry's follow-ups): `src/sim.cpp`'s `conduct_heat` holds a network back for every cell by its own state; `src/circuit.cpp`'s tolerances (`CURRENT_SHARE`, `CURRENT_STALLED`) and a segment's remainders; `invariants.cpp`'s J2 and J3 allowances; the benches and tutorials `iodide_electrolysis` (a divider) and `battery` (a resistor, a meter, a balance: the discharge).
-  Stage 1016: `src/circuit.cpp` marks the cells a circuit's step wrote to be derived again; `Simulation::thermal()` asserts it in debug builds.
+  Stage 1016: `src/circuit.cpp` marks the cells a circuit's step wrote to be derived again; `Simulation::thermal()` asserts it in debug builds. (Stage 1101: by deriving it again where the cell's revision moved, and comparing.)
   Stage 159 (a plume): `optics_pixel.glsl`'s `BODY_VECS` 9 and `bubbles_at(body, x, y, chord)` (a plume's chord through its column), `optics_scene.hpp`'s `OpticsBody::plume_x`, `ItemView::plume_*` (`lab_views.cpp`'s `bubbles_into`).
   Stage 233 (bubbles as a texture): `optics_pixel.glsl`'s `bubble_phase`, `display_phase`, `bubble_moved`, `bubble_weight` (the lattice: `bubble_mix`, `bubble_slot_hash`, `bubble_size`, `bubble_share`; a round section's chord at each bubble's place), `bubbles_seen` and `haze_seen` (the shading's; `bubbles_at` the key's mean; the four kept), the two colours (`PixelState::anim`, `tap`; `tap_on`/`tap_note`, `force_body` in `step_pixel`, its two reads one call site; `bubbles_shown` in `shown`), `bubble_place`/`bubbles_for` (a vessel's own bubbles read at the pixel); `BODY_VECS` 11 (`BUBBLES_DRAWN`, `GAS_DRAWN`); `OpticsScene::phase`, `phase_moved` (`Ui::Impl::compose`, from the lab's clock at the frame's); `optics_pixel_host.inc`'s `Use(scene, mean)` (an instrument's: `optics_point`, `optics_point_truth`, `optics_lwir_signal`); `optics_bubble_weight`; `bubbles::Bubbles::rise_floor`, `number_floor`, `gas_rise`, `gas_number`, `ItemView::bubble_number`... ; `cg_optics.phase`, `phase_moved`; the Godot host's `Params::phase`, `phase_moved`, its `bubbles_` images (bindings 10 and 12: `anim_image`, `tap_image`; a settled pixel with bubbles shown again by the screen's pass).
   Stage 256 (the room's water): `Simulation::boil_pressure(cell, kelvin, space)` (each gas no more than its reactants could give the space it can fill: a trace film's, `tend_tube`'s void and the bore over it); `src/strata.cpp`'s `cross_tubes` diffuses what is dissolved only between two solutions (`CellMixtures::solvent` on both sides, as a column's boundary passes none). `Simulation::project`: a solution at the activity model's range's edge solved again by `dry_solver_` (the equilibria with no gas and the rated reactions that make a solid of the solution alone, `dry_rated_`, their flows by `dry_slot_`), up to `DRY_PASSES` a step, the last the ordinary solve's; the step's own settling takes no cell past the range further (`strengthens`, as a rated reaction's); `check_X3` (`invariants.hpp`). The guide's `GUIDE_DISSOLVED_GAS` (`GuideLimits::dissolved_gas`, `guide_dissolved_gas_`: a gas's dissolved form). `Simulation::settled_reach`: a rated reaction whose affinity is boundless and whose first quantum passes its balance, its step judged on the cell as `solver_` settles it.
@@ -348,7 +348,7 @@ header. The clauses stage by stage follow, a section a layer.
   `signals.hpp` (GAME_SPEC §13.3): timers, monitors, controllers, alarms and notice parts, circuits that hold them, wires, rigs (a controller's follow its level, a valve to it, stirring by PWM) and what a monitor or a controller senses;
   `evaluate`, one step's signals, synchronous;
   `check_G1` to `check_G4`.
-  `control.hpp`: a controller's tuning, pure: a step's response fitted (first order with a delay, or an integrator), SIMC's PI gains (Skogestad 2003) for a speed, the loop's margins;
+  `control.hpp`: a controller's tuning, pure: a step's response fitted (first order with a delay, or an integrator), SIMC's PI gains (Skogestad 2003) for a speed, the loop's margins; (Stage 1075) `tuning_span` (a lag no longer than its trial);
   the lab tries what a controller controls on two copies of itself to get the response, two of the copies' seconds at each of its own steps (Stage 39: the trial in the save and the digest).
   `colour.hpp`: CIE L\*a\*b\*, CIEDE2000, the eye metric fitted to the user's marks (`eye_difference`, visible above 8), OKLCh gamut mapping, what the screen shows, sRGB, and the fixed bands' measured error.
   `optics_trace.hpp` (GAME_SPEC §12.3): the truth's tracer (bodies as surface patches, 3D rays, float64, on the CPU;
@@ -679,6 +679,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 965, GAME_SPEC §13.22) `sound.hpp`: `tick_pa_s` (a blow's tick on glass, Heckl's plate), `Source::grain_tick_pa_s`; the mixer's ticks, less their mean, straight to the ears.
 - (Stage 956, GAME_SPEC §13.22) `sound.hpp`: `grain_pa_s`, `Data::set_down_cm`, `Source`'s grains (`grains_per_s`, `grain_pa_s`, `grain_weight`, `grains_ml_s`, `grains_m_s`, `grains_kg_m3`); `ui_sound.cpp`: a powder's stream and a tip's heap (`flowing`'s `heaped`) landing.
 - (Stage 948, GAME_SPEC §13.22) `sound.hpp`: `Ears`, `Mixer::set_ears`, `Source::at`, `Data`'s ears (`head_m`, `ears_m`, `shadow_least`, `shadow_deg`, `reverb_s`, `reverb_wet`); each track's two ears (a delay line, a gain, Brown and Duda's shelf) and Schroeder's reverberation in `Mixer::render`; `ui_sound.cpp`: `sound_place`, `sound_ears` (the cursor's); `chem_tool sound`'s `"ears"`.
+- (Stage 1102, `docs/TDD_1102_A_HEAD_BETWEEN.md`) `sound.cpp`: a sphere between the ears (`head_m` its diameter): an ear's path to a source it cannot see goes round it (Woodworth's), and its shadow's angle is taken at the head's middle.
 - (Stage 894, GAME_SPEC §13.22) `sound.hpp`: `Data`'s crack (`crack_click_pa`, `crack_click_s`, `crack_ticks`, `crack_tick`); `ui_sound.cpp`: a crack's blow where it cracked, its click, its ticks on the screen's clock.
 - (Stage 684) `smells.hpp`, `src/smells.cpp`: the table of smells (`docs/roadmap/SMELL.md` step 4): `Smell` (words, look, threshold as a share of the air, pleasantness, irritant, `said`, `guessed`), `Smells::read` (a text to a table, or null and why: the library reads no file), `of_species`, `named`, `odourless`, `without`. `data/smell/` is a part a copy may leave out, under its own licence, never compiled in; `chem_tool smell` (`native/hosts/headless/smell.cpp`) reads it beside the program. `tools/smell_rows.py` holds it, `tools/check_sources.py` `PARTS` lets it be absent.
 - (Stage 273) `colour_names.hpp`, `src/colour_names.cpp`: ISCC–NBS's names (GAME_SPEC §13.18, D29): `ColourBlock` (Kelly 1958's 267 centroids, each a Level 2 name and its L*a*b* by `to_lab`), `colour_blocks`, `colour_names` (the 29), `colour_name` (the nearest centroid by CIEDE2000, its lightness L* rounded), `colour_words`; from `data/colour_names.json` (chem-colour-names/1, embedded: `colour_names_data.hpp.in`; made ahead by `tools/colour_names.py` from `data/colour/`, ctest `colour_names_source`). `src/ui_readout.cpp`: the colour reader (`Impl::ColourReader`, `colour_item`, `colour_point`, `read_colour` in `read_probes` on the `reading` scene, settled at three like reads; `colour_said`, the readout's colour line; `Ui::colour_read`). `src/ui_a11y.cpp`: every slider by the arrows (`slider_at`, `slider_said`: a press at the value a stop on), an item's value its readout's headline and colour, a square's words with what stands on it, a focused value said once it settles (`say_settled` from `Ui::frame`, `focused_element`).
@@ -969,6 +970,9 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 822, `docs/TDD_822_FAILURE_NAMED.md`) `lab.hpp`: `Lab::failure`; `lab_impl.hpp`: `failure`, `step_began`, `stop`,
   `keep_failure`; `catalogue_names.inc` (GAME_SPEC §18's ids and names, made as the lab builds by `tools/catalogue_names.py`); `journal.hpp`:
   `Replay::run_to`; `ui_impl.hpp`: `resume_json` (`failure` with `journal` and `before`). Test: `test_failure_named.cpp`.
+- (Stage 1079, `docs/TDD_1079_SLEEP.md`, GAME_SPEC §13.23) `ui.hpp`: `Ui::watch_idle`, `sleep`, `asleep`, `sleeping`, `SLEEP_DOZE_S`,
+  `SLEEP_LIFT_S`; `ui_impl.hpp`: `pref_sleep_min`, `idle_watched`, `idle_s`, `Sleep`, `sleep_state`, `sleep_veil`, `woke_down`,
+  `sleep_frame`, `woken`, `fall_asleep`, `paint_sleep` (`ui_sleep.cpp`). Test: `test_sleep.cpp`.
 - (Stage 1027, `docs/TDD_1027_READING_OF_ITS_SAMPLE.md`, GAME_SPEC §13.2) `lab.hpp`: `NoteEntry::of` (whose sample an
   instrument read: `lab_items.cpp`'s `record_note`, by its kind's entry, `kinds.hpp`: `sample_of`); `lab_impl.hpp`: `Item::sampled_from` (`lab_samplers.cpp`);
   `conditions.hpp`: `recorded_of`; `recorder.cpp` proposes it; `probe_in_flame` (the condition's, defined in
@@ -1014,6 +1018,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 583) `cg_ui_tear`: `LAB_TEAR_FRAMES=1`, a line for each frame judged.
 - (Stage 621) `cg_ui_tear`: a frame is held to `Ui::optics_now`; an unmarked frame ends no mark; the tear's room is `Ui::view_room`.
 - (Stage 822, `docs/TDD_822_FAILURE_NAMED.md`) `cg_ui_failure`: what stopped the screen's lab, as JSON ("" while it runs).
+- (Stage 1079, `docs/TDD_1079_SLEEP.md`) `cg_ui_watch_idle`, `cg_ui_sleep`, `cg_ui_asleep`: the screen asleep, a host's cue to rest.
 
 ## `native/hosts/headless/`
 
@@ -1167,6 +1172,9 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 665) `optics_compute.cpp`: in the lean pass a pixel whose key is `ENDED_KEY` or under is no history going on (`going_on`): it waits for no `moved_turn`.
 - (Stage 622) `optics_compute.cpp`: `LAB_SECOND_RATIO=N` written as `OPTICS_SECOND_RATIO_ASKED` (1: every second colour read, for timing).
 - (Stage 822, `docs/TDD_822_FAILURE_NAMED.md`) `chem_lab.cpp`: `log_failure` (`cg_ui_failure` once to Godot's log).
+- (Stage 1079, `docs/TDD_1079_SLEEP.md`) `chem_lab.cpp`: `rest` (asleep: low-processor mode, nothing made; a minimised window
+  sleeps), `sleep_probe` (`-- --sleep-probe`, read by `tools/sleep_cost.py`), `asleep` (bound for GUT); `play_sound` says a silent feed.
+- (Stage 1085, `docs/TDD_1085_NO_BAR_AT_THE_JUMP.md`) `optics_compute.cpp`: the resample pass's mode 2 folds a place of the anchor into the room's picture at 1x only where each pixel it reads has points (`anchor_traced`).
 
 ## `engines/godot/`
 
@@ -1707,6 +1715,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 486, `docs/TDD_486_JOBS_A_RUNNER_RAN.md`) `tools/ci.py ran` (a job a runner ran); `jobs_of` counts only those,
   kept as `ci_usage/<id>.v2.json`.
 - (Stage 526) `smooth.json` (chem-smooth/1): what is declared to change at once, each by the cause the game knows it by, with what and why (GAME_SPEC §12.8): `room_lights`, `displays`.
+- (Stage 944, `docs/TDD_944_RESIDUE_DRIES.md`) `species.json` `aluminium_sulfate`; `reactions.json` `aluminium_sulfate_crystallization`, `burnt_alum_crystallization`; `tests/test_residue_dries.cpp`.
 
 ## `tools/smell/`
 
