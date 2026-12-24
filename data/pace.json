@@ -1145,15 +1145,16 @@
 			"samples": 28,
 			"worst": 68.4,
 			"work_all": 13896702315,
-			"work_most": 1394340923,
+			"work_most": 1845581319,
 			"x100": {
 				"all_steps": 1139,
 				"most_steps": 199,
 				"samples": 28,
 				"worst": 76.5,
-				"work_all": 6361428474,
-				"work_most": 1168365309
-			}
+				"work_all": 8916371677,
+				"work_most": 1741323610
+			},
+			"work_why": "Stage 946: the glow-heated floor forms copper sulfate trihydrate, which re-hydrates slowly on the paper (+22 %, worst minute +29 %); real chemistry, owed to Speed's optimization debt (the inbox on the user's behalf, question 973, 2026-12-24)"
 		},
 		"rate": {
 			"all_steps": 1989,
@@ -1455,24 +1456,16 @@
 			"samples": 19,
 			"worst": 122.9,
 			"work_all": 11231322594,
-			"work_most": 643673234,
+			"work_most": 821953086,
 			"x100": {
 				"all_steps": 426,
 				"most_steps": 37,
 				"samples": 19,
 				"worst": 271.1,
-				"work_all": 2482906902,
-				"work_most": 219561197
+				"work_all": 3564780289,
+				"work_most": 339103288
 			},
-			"owed": {
-				"why": "since Stage 591; Wall owes the fix",
-				"work_all": 12230833361,
-				"work_most": 812261145,
-				"x100": {
-					"work_all": 3373855034,
-					"work_most": 316529419
-				}
-			}
+			"work_why": "Stage 924/946: one more wall cell (the floor ring) on Wall's owed row since Stage 591 (+6 %, worst minute +8 %), owed to Speed's optimization debt (the inbox on the user's behalf, question 973, 2026-12-24)"
 		},
 		"spectra": {
 			"all_steps": 567,
