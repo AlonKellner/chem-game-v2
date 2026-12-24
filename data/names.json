@@ -164,6 +164,7 @@
 		{"scientific": "crystal violet chloride", "species": ["crystal_violet_chloride_aq"]},
 		{"scientific": "hydrogen peroxide", "species": ["hydrogen_peroxide_aq"]},
 		{"scientific": "iodide ion", "species": ["iodide_ion"]},
+		{"scientific": "potassium perchlorate", "species": ["potassium_perchlorate"]},
 		{"scientific": "potassium iodide", "species": ["potassium_iodide_aq", "potassium_iodide"]},
 		{"scientific": "iodine", "species": ["iodine_aq", "iodine", "iodine_vapour", "iodine_l"]},
 		{"scientific": "triiodide ion", "species": ["triiodide_ion"]},

@@ -20,7 +20,7 @@ TEST_CASE("names: every species of the lab's table has a scientific name, and ev
 	const chem::SpeciesTable &table = lab::builtin_table();
 	for (const chem::SpeciesDef &d : table.all_species()) {
 		const SubstanceName *n = name_of(d.id);
-		CHECK_MESSAGE((n != nullptr && !n->scientific.empty()), std::string(d.id));
+		CHECK_MESSAGE((n != nullptr && !n->scientific.empty()), "no name for " << std::string(d.id) << ": add its row to data/names.json");
 	}
 	for (const SubstanceName &n : lab::substance_names()) {
 		CHECK_MESSAGE(!n.species.empty(), n.scientific);
