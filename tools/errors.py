@@ -315,7 +315,8 @@ def made_on(entry):
 
 def hold_cycles(queue, on=made_on):
 	"""(Stage 1044) The circles in the holds of QUEUE's entries: [([branches], [(one, how, the other)])]. Read from what the
-	conductor holds by, not from what it says. Branches queued to board together ("with") are one: a hold inside is none."""
+	conductor holds by, not from what it says. Branches queued to board together ("with") are one: a hold inside is none.
+	(Stage 1058) Nor is "behind" one made on the branch itself: the conductor drops it at its next round (Stage 1043)."""
 	names, by_stage, group = {e["branch"] for e in queue}, {}, {e["branch"]: e["branch"] for e in queue}
 	for e in queue:
 		by_stage[(re.search(r"\d+", e["branch"]) or ["?"])[0]] = e["branch"]
@@ -328,10 +329,11 @@ def hold_cycles(queue, on=made_on):
 	for e in queue:
 		if e.get("with") in names:
 			group[top(e["branch"])] = top(e["with"])
+	under = {e["branch"]: {by_stage[n] for n in on(e) if n in by_stage} - {e["branch"]} for e in queue}
 	for e in queue:
 		b = e["branch"]
-		said += [(b, "behind", x) for x in e.get("behind") or () if x in names]
-		said += [(b, "made on", by_stage[n]) for n in sorted(on(e)) if n in by_stage and by_stage[n] != b]
+		said += [(b, "behind", x) for x in e.get("behind") or () if x in names and b not in under[x]]
+		said += [(b, "made on", x) for x in sorted(under[b])]
 	for a, _, b in said:
 		if top(a) != top(b):
 			to.setdefault(top(a), set()).add(top(b))
@@ -535,8 +537,14 @@ def local_waits(c):
 	return hung(ps, {n.rpartition("-")[2].split(".")[0] for n in os.listdir(os.path.join(c, "slots", "queue"))})
 
 
-def one_cause(out):
-	"""A branch's failed gate said once: by the queue where it left it out, else by the gate, not as a signed stage idle too."""
+def one_cause(out, queue=()):
+	"""A branch's failed gate said once: by the queue where it left it out, else by the gate, not as a signed stage idle too.
+	(Stage 1058) Not at all where QUEUE holds the branch at another tip: its owner has mended it and queued it again."""
+	tips = {e["branch"]: e.get("tip") or "" for e in queue}
+	for k in [k for k, e in out.items() if e["kind"] == "gate_failed"]:
+		tip = tips.get(k.split(":")[1])
+		if tip and not tip.startswith(k.split(":")[2]):
+			del out[k]
 	of = lambda kind: {k.split(":")[1]: k for k, e in out.items() if e["kind"] == kind}
 	gates, left, idle = of("gate_failed"), of("out_of_queue"), of("signed_idle")
 	for b, g in gates.items():
@@ -591,7 +599,7 @@ def gather(now):
 	source("machine", None, lambda: of_machine(load(os.path.join(c, "verify", "holds.json"), {}),
 	       [h["at"] for h in lines_of(os.path.join(c, "slots", "history.jsonl")) if h.get("rc") == 75 and h.get("at")], stuck.stuck(now), now, local_waits(c), shutil.disk_usage(c).free / 2**30,
 	       overruns(local_holders(), now)))
-	return one_cause(out), read
+	return one_cause(out, queue), read
 
 
 SOURCE_OF = {"gate_failed": "github", "remote_failed": "github", "gate_loop": "github", "train_failed": "github", "run_long": "github",
@@ -966,6 +974,9 @@ def self_test():
 	e3 = lambda *kinds_: {f"{k}:stage-7:x": error(k, now, "w", "Wall", "u" if k == "gate_failed" else "") for k in kinds_}
 	assert list(one_cause(e3("gate_failed", "out_of_queue"))) == ["out_of_queue:stage-7:x"]
 	assert list(one_cause(e3("gate_failed", "signed_idle"))) == ["gate_failed:stage-7:x"] and len(one_cause(e3("signed_idle"))) == 1
+	g7 = lambda *q: list(one_cause({"gate_failed:stage-7:abc123def": error("gate_failed", now, "w", "Wall")}, q))
+	assert not g7({"branch": "stage-7", "tip": "fff123def0"}), "(Stage 1058) queued again at a newer tip"
+	assert g7({"branch": "stage-7", "tip": "abc123def0"}) and g7({"branch": "stage-8", "tip": "fff"}) and g7()
 
 	# the ledger: new once; a source not read closes nothing; closed after two reads without it
 	led, f, ok = {}, {"gate_failed:stage-7:a": error("gate_failed", now - 660, "w", "Wall")}, {"github": ""}
@@ -1045,16 +1056,18 @@ def self_test():
 	again = of_main_fails(rows + [dict(rows[1], at=now)], mended)["main_fails:verify_golden.kc"]
 	assert (again["owner"], again["at"]) == ("Speed", now) and "1 times" in again["what"]
 	fired.add("main_fails")
-	# (Stage 1044) 827 and 880 as they stood on 2026-12-23 at 19:18; a circle of three by both kinds; and what is none
+	# (Stage 1044) circles in the queue's holds. (Stage 1058) 780, 827, 880 and 939 as they stood on 2026-12-23 at 19:57: 780
+	# and 880 behind each other is the circle; 827 behind 880, which is made on it, is dropped by the conductor itself
 	E = lambda n, *behind, **more: dict({"branch": f"stage-{n}", "tip": f"t{n}", "tip_at": now - 60 - n, "behind": [f"stage-{x}" for x in behind]}, **more)
 	on = lambda **o: (lambda e: set(o.get(e["tip"], "").split()) | {e["tip"][1:]})  # (its own entry is among them)
-	q = [E(827, 880), E(880), E(939), E(909)]
+	q = [E(939), E(780, 880, 914), E(827, 880), E(880, 780, 939), E(909)]
 	got = hold_cycles(q, on(t880="827", t939="827"))
-	assert got == [(["stage-827", "stage-880"], [("stage-827", "behind", "stage-880"), ("stage-880", "made on", "stage-827")])], got
-	hc = of_cycles(got, q, lambda b: "Chem")["hold_cycle:stage-827+stage-880"]
-	assert hc["owner"] == "Chem" and hc["at"] == now - 60 - 827 and "stage-880 is made on stage-827" in hc["what"] and "land-out" in hc["what"]
-	assert next_of(dict(hc, seen=now, state="new"), now) == ("tell Chem and the Inbox at once", True)
-	assert [a[:2] for a in cycle_alarms(got, lambda b: "Chem")] == [("cycle:stage-827+stage-880", ["stage-827", "stage-880"])]
+	assert got == [(["stage-780", "stage-880"], [("stage-780", "behind", "stage-880"), ("stage-880", "behind", "stage-780")])], got
+	hc = of_cycles(got, q, lambda b: "Pack")["hold_cycle:stage-780+stage-880"]
+	assert hc["owner"] == "Pack" and hc["at"] == now - 60 - 780 and "stage-880 is behind stage-780" in hc["what"] and "land-out" in hc["what"]
+	assert next_of(dict(hc, seen=now, state="new"), now) == ("tell Pack and the Inbox at once", True)
+	assert [a[:2] for a in cycle_alarms(got, lambda b: "Pack")] == [("cycle:stage-780+stage-880", ["stage-780", "stage-880"])]
+	assert not hold_cycles([E(827, 880), E(880)], on(t880="827")), "the conductor's own to end (Stage 1043)"
 	assert [r for r, _ in hold_cycles([E(1, 2), E(2), E(3, 1), E(4, 3)], on(t2="3"))] == [["stage-1", "stage-2", "stage-3"]], "three deep; 4 only waits"
 	assert len(hold_cycles([E(1, 2), E(2, 1), E(3, 4), E(4, 3)], on())) == 2, "two apart"
 	assert not hold_cycles([E(827, 880), E(939)], on(t939="827")), "880 out of the queue: broken"

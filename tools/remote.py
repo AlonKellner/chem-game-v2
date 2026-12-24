@@ -1190,7 +1190,7 @@ def gate_share(os_, build, out, leave=None, only=None):
 # smooth walk's (`chem_tool smooth {item}`) TOGETHER_WALK: a walk keeps 1.3 to 1.8 of a runner's 4 cores busy (measured,
 # run 51040888077: separate 5:12 for 360 s of CPU) and 160 to 210 MB, and its findings are the same under load (its
 # clock is its own, Stage 529: the walks of LAB_THREADS 2 and 4 were byte for byte alike but for their seconds)
-TOGETHER_WALK = 2
+TOGETHER_WALK = 4  # (Stage 973; two since 732) smooth walks at once on a runner, a thread each: 29 % less than two with two each
 TOGETHER_MOST = 8
 
 
@@ -1227,6 +1227,8 @@ def runner_shard(os_, index):
         status["unit"], status["count"] = "items", len(items)
         k = together_of(r)
         status["together"] = k
+        if k == TOGETHER_WALK and r.get("together") is None:
+            env.setdefault("LAB_THREADS", "1")  # (Stage 973: starting a second thread for each few samples cost more than it gave)
 
         def one(i, item):
             d = os.path.join(out, out_name(item))
