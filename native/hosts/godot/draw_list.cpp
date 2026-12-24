@@ -43,7 +43,7 @@ godot::Ref<godot::ImageTexture> texture_of(const cg_draw_image &picture, Texture
 	return texture;
 }
 
-// (Stage 1240, GAME_SPEC §13.24) a face of the screen's font, the bundled file (data/fonts/), drawn as Godot draws its
+// (Stage 1240, GAME_SPEC §13.25) a face of the screen's font, the bundled file (data/fonts/), drawn as Godot draws its
 // own fallback (the same Open Sans SemiBold): its antialiasing and hinting; kerning off. Its glyphs placed as the
 // fallback places them (`quarter` false: on whole pixels past 20 px, each advance as the hinter rounds it: the screen's
 // own text, as it was), or on a quarter pixel at every size (a run: as wide as its advances, cg_text_width, within a

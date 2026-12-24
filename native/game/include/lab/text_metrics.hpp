@@ -1,5 +1,5 @@
 #pragma once
-// The screen's font measured (Stage 1240, GAME_SPEC §13.24 Text in runs): the one bundled font (data/fonts/, Open Sans
+// The screen's font measured (Stage 1240, GAME_SPEC §13.25 Text in runs): the one bundled font (data/fonts/, Open Sans
 // under the SIL OFL 1.1), its advances read at build (tools/font_metrics.py: data/font_metrics.json, embedded). The host
 // draws with the same files, kerning off, so a string is as wide as the sum of its characters' advances (TX1).
 #include <cstdint>
@@ -11,7 +11,7 @@ namespace lab::typeset {
 // a face of the font: the regular (Open Sans SemiBold, the face Godot itself falls back to) and the bold of names
 enum class Face : int32_t { Regular = 0, Bold = 1 };
 
-// (§13.24) a subscript: SUB_SCALE of the size it follows, its baseline lowered SUB_DROP of that size; a superscript
+// (§13.25) a subscript: SUB_SCALE of the size it follows, its baseline lowered SUB_DROP of that size; a superscript
 // (an ion's charge) at the same scale, lifted SUPER_RISE. 0.70 and 0.20: a digit (Open Sans' lining figures, 0.71 em
 // tall) is then 0.50 em, half of it under the baseline as printed chemistry sets CaCO₃, and its foot (0.20 em) within
 // the face's descender (0.29 em), so a line's subscripts never reach the next line; the face's own OS/2 subscript

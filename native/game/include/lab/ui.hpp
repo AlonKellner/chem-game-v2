@@ -391,7 +391,7 @@ public:
 	// and a window covered whole is not drawn, its mode as it was). Out of sight, either way, is minimised; in sight behind
 	// another app (only its focus gone), it runs on
 	void window(bool minimised_mode, bool drawn);
-	// (Stage 1240, GAME_SPEC §13.24 Text in runs) text in runs shown over the screen, its first baseline at (x, y), wrapped
+	// (Stage 1240, GAME_SPEC §13.25 Text in runs) text in runs shown over the screen, its first baseline at (x, y), wrapped
 	// to `width` at `size` (lab/text_spans.hpp's lay_block), each run one Text command (its w 1 + its face), until
 	// shown again with none; a run's hover name is a name Ui::locate and Ui::name_at find its box by. No screen shows any
 	// yet: the compendium's names and cards will (docs/roadmap/COMPENDIUM.md, stage b)

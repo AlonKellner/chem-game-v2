@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The screen's font's advances (GAME_SPEC §13.24 Text in runs, Stage 1240; docs/TDD_1240_FONT_AND_SPANS.md).
+"""The screen's font's advances (GAME_SPEC §13.25 Text in runs, Stage 1240; docs/TDD_1240_FONT_AND_SPANS.md).
 
 The game draws its text in one bundled open font (data/fonts/, Open Sans, SIL OFL 1.1): its SemiBold the regular face
 (the face Godot 4.7 itself falls back to), its Bold the face of names. This reads each face's TrueType tables (head,

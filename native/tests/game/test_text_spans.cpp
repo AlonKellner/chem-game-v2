@@ -1,4 +1,4 @@
-// Text in runs (Stage 1240, GAME_SPEC §13.24, §18 TX1; docs/TDD_1240_FONT_AND_SPANS.md): the bundled font's advances
+// Text in runs (Stage 1240, GAME_SPEC §13.25, §18 TX1; docs/TDD_1240_FONT_AND_SPANS.md): the bundled font's advances
 // measure a string, runs lay out one after another, wrap by width without parting a name from its formula, and a hover
 // run is a name on the screen.
 #include "lab/text_metrics.hpp"

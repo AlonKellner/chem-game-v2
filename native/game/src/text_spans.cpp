@@ -1,4 +1,4 @@
-// A line of text in runs (Stage 1240, GAME_SPEC §13.24 Text in runs; lab/text_spans.hpp).
+// A line of text in runs (Stage 1240, GAME_SPEC §13.25 Text in runs; lab/text_spans.hpp).
 #include "lab/text_spans.hpp"
 
 #include "chem/species.hpp"

@@ -586,7 +586,7 @@ struct Ui::Impl {
 	static Rect mini_box() { return Rect{ mini_card().x + 140, mini_card().y + 196, 30, 30 }; }
 	bool mini_press(float x, float y, bool pressed);
 	void paint_minimised();
-	// (Stage 1240, §13.24) the text in runs Ui::show_text shows, as laid out; painted over everything but the focus
+	// (Stage 1240, §13.25) the text in runs Ui::show_text shows, as laid out; painted over everything but the focus
 	struct ShownText {
 		std::vector<typeset::Run> runs;
 		float x = 0.0f, y = 0.0f, size = 18.0f, width = 0.0f;

@@ -251,7 +251,7 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 	}
 	for (const typeset::Laid &l : shown_text.laid) {
 		if (!l.run.hover.empty()) {
-			add(l.run.hover); // (Stage 1240, §13.24) Ui::show_text's hover runs
+			add(l.run.hover); // (Stage 1240, §13.25) Ui::show_text's hover runs
 		}
 	}
 	return out;

@@ -1,4 +1,4 @@
-// Text in runs on the screen (Stage 1240, GAME_SPEC §13.24 Text in runs): Ui::show_text's block, painted a Text command
+// Text in runs on the screen (Stage 1240, GAME_SPEC §13.25 Text in runs): Ui::show_text's block, painted a Text command
 // a run at its measured x, its w 1 + its face; its hover runs' boxes are names (ui.cpp's locate_area,
 // ui_names.cpp's names_now).
 #include "ui_impl.hpp"
@@ -19,7 +19,7 @@ auto Ui::Impl::text_in(float x, float y, const std::string &s, uint32_t color, f
 	const size_t was = list.commands.size();
 	text(x, y, s, color, size);
 	if (list.commands.size() > was) {
-		list.commands.back().w = 1.0f + static_cast<float>(face); // (§13.24: a run's w 1 + its face; the screen's own text 0)
+		list.commands.back().w = 1.0f + static_cast<float>(face); // (§13.25: a run's w 1 + its face; the screen's own text 0)
 	}
 }
 

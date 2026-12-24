@@ -1,6 +1,6 @@
 extends GutTest
 
-# (Stage 1240, GAME_SPEC §13.24 Text in runs; §18 TX1) The 1 px gate: the screen lays runs out by the bundled font's
+# (Stage 1240, GAME_SPEC §13.25 Text in runs; §18 TX1) The 1 px gate: the screen lays runs out by the bundled font's
 # advances, measured natively (cg_text_width); the host draws a run with the same files, kerning off, each glyph on a
 # quarter pixel (a Text command's w 1 the regular, 2 the bold). Each sample line, in each face and size, is as wide
 # natively as Godot's get_string_size says, within a pixel. The screen's own text (w 0) draws as Godot's fallback did.

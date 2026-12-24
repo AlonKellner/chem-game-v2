@@ -1,5 +1,5 @@
 #pragma once
-// A line of text in runs (Stage 1240, GAME_SPEC §13.24 Text in runs; the compendium's design, docs/roadmap/COMPENDIUM.md
+// A line of text in runs (Stage 1240, GAME_SPEC §13.25 Text in runs; the compendium's design, docs/roadmap/COMPENDIUM.md
 // row a): each run its text, face, colour, script level and an optional hover name; laid out by the font's own advances
 // (lab/text_metrics.hpp), each run one Text command at its measured x; wrapped by measured width, never between a word
 // and the runs glued to it (a name and its formula). The markup `{name:species}` makes a name's runs.

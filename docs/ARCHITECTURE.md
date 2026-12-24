@@ -1014,7 +1014,7 @@ header. The clauses stage by stage follow, a section a layer.
   `mini_box`, `mini_press`, `paint_minimised` (`ui_sleep.cpp`); the names `minimised:yes`, `minimised:no`,
   `minimised:never`, `settings:minimised`. Test: `test_sleep.cpp`.
 - (Stage 1193, `docs/TDD_1193_HIDDEN_IS_MINIMISED.md`) `ui.hpp`: `Ui::window` (out of sight, minimised or not drawn, is minimised; `window_out`). Tests: `test_sleep.cpp`.
-- (Stage 1240, `docs/TDD_1240_FONT_AND_SPANS.md`, GAME_SPEC §13.24) `text_metrics.hpp` (`lab::typeset`: `Face`, `width`,
+- (Stage 1240, `docs/TDD_1240_FONT_AND_SPANS.md`, GAME_SPEC §13.25) `text_metrics.hpp` (`lab::typeset`: `Face`, `width`,
   `advance`, `advance_units`, `holds`, `decode`; `SUB_SCALE`, `SUB_DROP`, `SUPER_RISE`, `ADVANCE_STEP`), `src/text_metrics.cpp`
   (`data/font_metrics.json` embedded as `lab/font_metrics_data.hpp`, read once); `text_spans.hpp` (`Run`, `lay`, `Placed`,
   `box_of`, `wrap`, `lay_block`, `Laid`, `formula_runs`, `markup`, `Inks`, `check_TX1`), `src/text_spans.cpp`; `ui.hpp`:
@@ -1268,7 +1268,9 @@ header. The clauses stage by stage follow, a section a layer.
   Stage 243: chem-settings/1's `replay_folders`.
   Stage 282: `benches/boiling_point.json` and `tutorials/boiling_point.json` (the experiment `boiling_point`: two burners in a bench's supplies), `bench/verify/boiling_point.jsonl`; `benches/sulfate.json` and `tutorials/sulfate.json` (the experiment `sulfate`), `bench/verify/sulfate.jsonl`.
   Stage 786 (`docs/TDD_786_MGO_IN_ACID.md`): `reactions.json`'s `magnesium_oxide_dissolution` (MgO in acid at its surface, half order in H+), its rows in `sources.json` and `simplifications.json` (`magnesium_oxide_rate_secondhand`); its test in `native/tests/test_measured.cpp`.
+  Stage 1168 (`docs/TDD_1168_COPPER_BURNS_BLACK.md`): `reactions.json`'s `copper_oxidation`, by `native/core/src/rate_scale.cpp` (`Kinetics::Law::Scale`, `film`); `simplifications.json`'s `copper_scale_black`; `native/tests/test_copper_scale.cpp`.
   Stage 1166 (`docs/TDD_1166_CLAY_STAYS_UP.md`): `species.json`'s `kaolinite`; `flocs.json`'s `charged` (`lab/flocs.hpp` `Constants::Charged`, `charged`, `screening`, `attachment`; `Suspension::attaches`, read in `solids_are`); `palette.json`'s `own_grains`; `simplifications.json`'s `clay_by_salt`; `native/tests/game/test_clay_lab.cpp`.
+  Stage 1177 (`docs/TDD_1177_PINK_ROCK_SALT.md`): `species.json`'s `hematite`, `pink_rock_salt`; `reactions.json`'s `pink_rock_salt_dissolution`; `simplifications.json`'s `pink_salt_one_make`; `native/tests/test_pink_rock_salt.cpp`.
   Stage 727 (`docs/TDD_727_SAND.md`): `species.json`'s `quartz` (sand: SiO2, its form `quartz`, beside `glass`), its rows in `optics/media.json`, `grains.json`, `sources.json`, `simplifications.json` (`sand_inert`); `native/tests/game/test_sand.cpp`.
   Stage 800 (`docs/TDD_800_SULFUR_FAMILY.md`): `species.json`'s `sulfur`, `sulfur_dioxide`, `sulfur_dioxide_aq`, `bisulfite_ion`, `sulfite_ion`; `reactions.json`'s `sulfur_dioxide_dissolution`, `sulfurous_acid_dissociation`, `bisulfite_deprotonation`; their rows in `optics/media.json`, `grains.json`, `sources.json`, `simplifications.json` (`sulfur_dioxide_species`, `sulfur_unchanged`).
   Stage 827 (`docs/TDD_827_LEAD_CHLORIDE_IODATE_TARTAR.md`): `species.json`'s lead(II) and its chloro complexes, iodate, the tartrates and their three salts; `reactions.json`'s six steps; lead's pairs in `solutions.json`; `salts.cpp`'s `pairs_ions` (a solid's ions are never such a complex).

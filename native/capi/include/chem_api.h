@@ -47,7 +47,7 @@ CG_API int32_t cg_api_version(void);
 /* "chem-game-v2 <GAME_SPEC version>" */
 CG_API const char *cg_build_name(void);
 
-/* (Stage 1240, GAME_SPEC §13.24) A string's width in pixels at `size` in a face (0 the regular, 1 the bold: a run's
+/* (Stage 1240, GAME_SPEC §13.25) A string's width in pixels at `size` in a face (0 the regular, 1 the bold: a run's
  * CG_DRAW_TEXT w less one), as the screen measures it (lab/text_metrics.hpp: the sum of its characters' advances in the
  * bundled font): what a host's own measure of a run, drawn as CG_DRAW_TEXT says, is held to (its 1 px gate). */
 CG_API double cg_text_width(const char *utf8, float size, int32_t face);

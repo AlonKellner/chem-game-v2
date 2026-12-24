@@ -1,4 +1,4 @@
-// The screen's font measured (Stage 1240, GAME_SPEC §13.24 Text in runs; lab/text_metrics.hpp).
+// The screen's font measured (Stage 1240, GAME_SPEC §13.25 Text in runs; lab/text_metrics.hpp).
 #include "lab/text_metrics.hpp"
 
 #include "lab/font_metrics_data.hpp"
