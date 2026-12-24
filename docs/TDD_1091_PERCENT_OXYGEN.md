@@ -70,3 +70,11 @@ fails `pace_covered` alone, for want of the new experiment's pace record
 | 2 | Bench, tutorial, catalogue, sources, test | done |
 | 3 | The runs: test, verify, record | done |
 | 4 | Sign-off | |
+
+## The keys' slider (its own gate, verify_keys.oxygen_chlorate)
+
+Step 9 asks a burner's valve opened to about a quarter, its check a range (0.15 to 0.4) and a wait of 8 minutes. The
+keys' player pressed the valve's arrow a stop at a time toward 0.25; at the first stop inside the range the step's asks
+were all met and its wait begun, and its next press was refused ("Not now: wait for the lab"). A person stops there, as
+the pointer's one drag ends on its value: the keys' player's slider now stops where the step's asks are met and its lab
+waits (`Pupil::keys`, native/game/src/verify.cpp). No card changed; the game's refusal is as before.

@@ -688,11 +688,14 @@ bool Pupil::keys(const TutorialGesture &g, std::string &why) {
 			const std::optional<ItemView> v = item(id);
 			return !v ? value : begins(g.what, "valve:") ? v->valve : begins(g.what, "collar:") ? v->air : begins(g.what, "nm:") ? v->nm : begins(g.what, "scan:") ? v->scan.mm : v->cap;
 		};
+		// (Stage 1091) the step's asks all met on the way, its lab's wait begun: a person stops there (a further press is
+		// refused, "Not now: wait for the lab"), as the pointer's one drag ends on its value
+		const auto met = [&] { return done() || (ui->tutorial() != nullptr && ui->tutorial()->waiting()); };
 		double was = now();
 		// (Stage 572) a setting said rounded (whole millilitres by a vessel's marks) can say the same after a press that moved it:
 		// the slider's end is three presses in a row that say nothing new
 		int same = 0;
-		for (int n = 0; n < 400 && std::fabs(was - value) > 1e-12 && !done(); ++n) {
+		for (int n = 0; n < 400 && std::fabs(was - value) > 1e-12 && !met(); ++n) {
 			press(was < value ? Ui::KeyRight : Ui::KeyLeft);
 			const double is = now();
 			if (std::getenv("CHEM_KEYS_TRACE") != nullptr) {
@@ -703,7 +706,7 @@ bool Pupil::keys(const TutorialGesture &g, std::string &why) {
 				continue;
 			}
 			if (is == was || (is - value) * (was - value) <= 0.0) {
-				if (std::fabs(is - value) > std::fabs(was - value) && !done()) {
+				if (std::fabs(is - value) > std::fabs(was - value) && !met()) {
 					press(is < value ? Ui::KeyRight : Ui::KeyLeft); // (past it: back to the nearer stop)
 				}
 				break;
