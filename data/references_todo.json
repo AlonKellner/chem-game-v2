@@ -447,7 +447,6 @@
 		"sound.json/bubble/{gamma,liquid_sound_m_s,gas_diffusivity_m2_s}",
 		"sound.json/bubble/{radius_spread,attack_cycles}",
 		"sound.json/collapse/rayleigh",
-		"sound.json/ears/{head_m,ears_m}",
 		"sound.json/flame/roar/{efficiency,at_w,premix,air_power,m_s,q,below}",
 		"sound.json/jet/bin/{k,fr,hd}",
 		"sound.json/strike/set_down_g",
