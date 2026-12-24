@@ -7329,7 +7329,12 @@ input to them, and a session script is a list of them.
       shake at the press keeps "all of it". Either way it locks onto **both vessels' marks** (and the foot, and what
       the vessel holds), placed on the bar it is read on: within `SNAP_PX` (6) of one, and within a third of the
       way to the next stop either side of it, so that two vessels' marks a few pixels apart leave room between them
-      for a target of one's own. The target unchanged for `STILL_S` (1 s) of the screen's clock (a move that leaves it
+      for a target of one's own. (Stage 1232; the user, 2026-12-24: "the hand gestures should be good enough to
+      point the hand at the layer between the layers and the pouring logic should round it automatically") A vessel
+      in hand that stands in layers stops as well at each **boundary between its layers** (what is left with the
+      layers over it poured out), and that stop locks from further, over any mark: within `LAYER_SNAP_PX` (24) and
+      within half the way to the next boundary or either end. The pour itself runs as ever, to the target.
+      The target unchanged for `STILL_S` (1 s) of the screen's clock (a move that leaves it
       as it was, sideways or within a mark's lock, does not start the second again), a **segment** begins: the
       pour above, from what is in it to the target, in its five seconds. Held still from the press, the target is
       the foot and the pour is all of it, as before, a second later. The target changed while it pours, what runs
