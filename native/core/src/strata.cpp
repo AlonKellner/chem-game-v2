@@ -2966,7 +2966,13 @@ void Simulation::stratify(const Column &col) {
 		convected += penetrative_power(in_j / step_seconds_, alpha, h, cp, g) * step_seconds_; // J this step
 	}
 	if (convected > 0.0) {
+		// (as the bubbles': its plumes' work is the heat passing through it, a heat engine's the ledger holds no work of, so
+		// what it raises is no heat taken from its cells, T2)
+		const double from = weighs ? column_potential(col, surface) : 0.0;
 		mix(convected, false);
+		if (weighs) {
+			unweighed += from - column_potential(col, surface);
+		}
 	}
 	// A pour's stream (Stage 51): what drained into the top this step landed at meta(top).landing: its kinetic energy,
 	// half its mass times that speed squared, is the work it does on the column. A jet of volume flux q and momentum
