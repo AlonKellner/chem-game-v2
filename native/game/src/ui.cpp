@@ -2194,7 +2194,13 @@ bool Ui::locate(std::string_view what, float &x, float &y) const {
 bool Ui::locate_screen(std::string_view what, float &x, float &y) const {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	if (!impl_->locate(what, x, y)) {
+		if (what.rfind("screw:", 0) == 0) { std::fprintf(stderr, "RECDBG2 %s: impl locate false; details shown %d by_right %d\n", std::string(what).c_str(), (int)impl_->drawer_shown(Impl::Drawer::Details), (int)impl_->details_by_right); }
 		return false;
+	}
+	if (what.rfind("screw:", 0) == 0) {
+		float sx = x, sy = y;
+		impl_->to_screen(sx, sy);
+		std::fprintf(stderr, "RECDBG2 %s: at %.1f,%.1f under_panel %d right_holds %d shown %d by_right %d\n", std::string(what).c_str(), sx, sy, (int)impl_->under_panel(sx, sy, false), (int)impl_->right_holds(sx, sy), (int)impl_->drawer_shown(Impl::Drawer::Details), (int)impl_->details_by_right);
 	}
 	if (impl_->room_name(what)) {
 		const bool by_view = Impl::in_view(x, y);
