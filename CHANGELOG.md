@@ -14,7 +14,8 @@
 - **Fixed:** `rest_exponents` reads each species' exponent by its activity's own slope, d ln a/d ln c: a caesium
   chloride solution's rest was 1.51 times too steep.
 - A bead band is a Gaussian at its isopycnic height in its cell (`Simulation::band`); readings, samples and the picture
-  read every profile by height, through the vessel's own shape (a round foot or a sector holds less low down). CC1 never fires. Reactions in an ordered layer are still solved at its mean (§20, Chem's
+  read every profile by height, through the vessel's own shape (a round foot or a sector holds less low down; a draw's parts
+  over the layer's own mean by volume, so they hold its amount). CC1 never fires. Reactions in an ordered layer are still solved at its mean (§20, Chem's
   Stage 1045).
 - A tube taken out of a rotor leaves its link to the chamber (or its windage's from the mains) at once, not at the next
   step: a spun tube of one cell held it on its own cell, which the screen took for a coolant's and drew as a condenser, so

@@ -329,6 +329,14 @@ level, a picture's slabs each hold the volume the glass holds between their heig
 low down than an even section), and the solvent of each slab is the room its solutes leave. A single spun cell (no layer
 cells under its top) is graded by its own profile (the beads' bands).
 
+**A tube out of a rotor (the strict tutorials' dip).** The ultracentrifuge links its chamber (or its windage, from the
+mains) to a tube's lowest layer cell; the link was cut at the next step's field pass. A spun tube is now one cell, so the
+link sat on the tube's own cell, which the screen took for a coolant's (`ItemView::condenser`) and drew at a condenser's
+44 by 120: 23.7 px/cm against 8.2. A strict tutorial holds its clock while a step waits for its gesture, so no step came
+to cut it, and isopycnic's and ethanol_rises' dip at 40 mm missed the tube ("Not now"). `unload_centrifuge` cuts it at
+once; test_isopycnic's last case (it failed first: 8.216 at the bench's opening, 23.667 out of the rotor, the dip refused)
+holds it.
+
 **Known wrong (for the inbox).** A profile's dynamics (the series, the Galerkin) take the layer as a column of even
 section; only the rotor's early half-lines read its widening. A conical or round foot's narrowing is read (the draw, the
 slabs, a band's mark go through the glass's shape) but moves nothing. Stage 474's draw test ("a salt solution spun for a
@@ -336,4 +344,16 @@ day is graded") draws 5 mL from a 50 mL conical tube's foot, 3 cm of its 9.5: by
 (it asks 1.0005; read as an even section, as before, 1.0010), the foot's excess spread over the cone's height. Read as an
 even section instead, sugar's mass off three drops in the ultracentrifuge tube's round foot is 365 g/mol against 333
 (the test's 6 %); by the shape 342.7. The section in the Galerkin's weak form (and the series' plateau past t D/h² = 0.005)
-is the fix: the next stage's, or this one's if the inbox wants it held.
+is the fix: the next stage's, or this one's if the inbox wants it held. Measured on the runners (the foot's 5 mL, the top's, of
+the mean): +2.4e-4 and -1.11e-3. Against the radial Lamm equation solved by finite volumes (a day at 4000 rpm, the tip
+at 15.1 cm, 9.5 cm of liquid over a 3 cm cone, D 1.47e-9 m^2/s), three things part them:
+- the draw took a profile whose mean is 1 by height as if by volume, so the cone's whole read 2 to 3e-4 short of the
+  layer's amount (an even column read so: +3.4e-4 and -1.29e-3, the measured shape). Fixed: a draw's profile is over the
+  layer's own mean by volume, by the same rule (the slabs were already so);
+- past D t/h^2 = 0.005 the series is the uniform field's (sigma at the middle): the rotor's rise with depth and its
+  plateau's dilution (s omega^2 t, 2 to 4e-4 in a day) are gone there (the core reads the foot +3.74 and the top -2.17
+  e-4 at an hour, +7.74 and -7.74 at six);
+- the dynamics take an even section: what falls through a cone's mouth gathers in a volume falling as the cube of the
+  height. The cone solved: +1.3e-3 and -7.6e-4; an even column with the rise, read by the cone: +4.8e-4 and -5.4e-4.
+Stage 474's test asks +5e-4, -5e-4 and 1.5e-3 between: the cone's own dynamics meets all three, an even column read by the cone none
+(main read it as an even tube: +1.0e-3 and -1.0e-3). The test is physical; it waits for the section (and the rise past the early form) in the dynamics.
