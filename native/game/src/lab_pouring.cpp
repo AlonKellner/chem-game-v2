@@ -2482,13 +2482,13 @@ auto Lab::Impl::slabs_of(const Item &x, ItemView &v) const -> void {
 			// its liquid's (Archimedes), the rest over it. At the depth that first bears it, its liquid fills the pores of its
 			// part under just to there: its underside is on what lies under it, where it stood
 			const double under = std::clamp(q.kg / (q.rho * q.m3), 0.0, 1.0), over = (1.0 - under) * q.m3, waterline = q.mark - over;
-			const double from = waterline - under * q.bulk;
-			if (from >= 0.0) {
-				v.over_ml += over * 1e6;
-				v.slabs.push_back(ItemView::Slab{ from * 1e6, (from + q.bulk) * 1e6, q.solids, x.afloat.rain ? 0.0 : x.afloat.u, x.afloat.rain ? 0.0 : x.afloat.slope });
-				continue;
-			}
-			// (what would reach under the floor fills its liquid: the floor holds it, its liquid in its pores, to the surface)
+			// (Stage 891) one that would reach under its floor stands on it, the more of it over its waterline, its heap as it
+			// floated: its top drawn on, not flattened to its surface in one picture as it came to reach its floor (freezing_point
+			// 11, freezing_ideal 8)
+			const double from = waterline - under * q.bulk, stands = std::max(-from, 0.0);
+			v.over_ml += (over + stands * q.m3 / q.bulk) * 1e6;
+			v.slabs.push_back(ItemView::Slab{ (from + stands) * 1e6, (from + stands + q.bulk) * 1e6, q.solids, x.afloat.rain ? 0.0 : x.afloat.u, x.afloat.rain ? 0.0 : x.afloat.slope });
+			continue;
 		}
 		v.slabs.push_back(ItemView::Slab{ (q.hangs ? std::max(q.mark - q.bulk, 0.0) : q.mark) * 1e6, (q.hangs ? q.mark : std::min(q.mark + q.bulk, foot[n])) * 1e6, q.solids });
 	}
