@@ -1797,6 +1797,7 @@ struct Lab::Impl {
 	// its match's power, its light's conductance (its radiant fraction of what it burns), the vessel over it's by
 	// Sibulkin's law; whether one is lit (its zone above its fuel's autoignition, its cap off, or a match at it)
 	void set_spirits();
+	double plume_cp() const; // air's heat capacity, the table's, J/(mol K): what a spirit burner's plume entrains
 	// (Stage 514, lab_burner.cpp) each Bunsen's gas and its flame's conductances for the step: what stands over it, its
 	// plume, its light; its edge to the vessel over it led from its flame or, its gas's burning off, from its ideal body
 	void set_burners();
@@ -1816,6 +1817,7 @@ struct Lab::Impl {
 	CellId flame_cell(const Item &x) const;
 	// what it heats, in kelvin: the vessel's floor over it, or where its wall holds no heat (H2 off) its contents
 	double heated_k(const Item &x) const;
+	double reached_m2(const flame::Flame &f, const Item &v) const; // (Stage 1096: any burner's)
 	void follow_spirits(); // (Stage 302) each spirit burner's account of its step's heat
 	void set_exhausts(); // (Stage 302, H10) each spirit burner's exhaust: the edge its gases give their heat along first
 	bool spirit_lit(const Item &x) const;

@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1161.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1161.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -2212,10 +2212,14 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   air's heat capacity (calibrated: its zone alone, radiating nothing, stands at ethanol's adiabatic flame temperature,
   2196 K; the table's constant heat capacities would burn a stoichiometric mixture at 2840 K). A share of the heat its
   burning released over the step before leaves as radiation, to the room (0.22, methanol's measured radiant fraction).
-  What stands over it takes heat across the flame's laminar boundary layer, Sibulkin's stagnation-point law (`h =
-  0.763 (βρμ)^½ Pr^−0.6 c_p`, `β = U / d`, U the buoyant speed over the gap) over a disc of the flame's diameter's
-  radius. What a vessel over it gets is a result: the rest goes with the gases, as it goes from a spirit burner under a
-  flask. While one is lit, a step is at most 1/60 s (§3; its zone's gases turn over in half a second). (Stage 483) Its
+  (Stage 1096) What stands over it is heated by the law of **a gas burner's flame** (below): the fuel's vapour from the
+  wick, its burnt gas's heat over its adiabatic rise (the fuel's), its speed buoyancy's over the gap the bench draws
+  (51.05 mm over the wick) and its mixture's at the wick's breadth, its breadth by what it is; the vessel's floor and
+  walls take `1 − exp(−UA / C)` of the heat it carries over their temperature (the floor's), U Sibulkin's
+  stagnation-point law (`h = 0.763 (βρμ)^½ Pr^−0.6 c_p`, `β = U / d`) times 1.5, falling along the wall as
+  `(1 + s / D)^−1.5`. Its plume carries that much less. One law for both burners; nothing of it is the spirit's own.
+  What a vessel over it gets is a result: the rest goes with the gases, as it goes from a spirit burner under a flask.
+  While one is lit, a step is at most 1/60 s (§3; its zone's gases turn over in half a second). (Stage 483) Its
   zone and its wick's top are what its fuel passes through (`passing`, as the air between a pour's lip and what it
   fills): the wick's top is fed its step's fuel at once and boils it at once, its vapour 739 K at steps of 1/240 s and
   594 K at 1/60 s, a state of the step's length, not its own; the guide measures what they heat and burn, not them.
@@ -10657,6 +10661,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 1045) A reaction in a front between two layers goes on their overlap at eight intervals of two error functions, one dose a layer | What reacts is within 6 % of a fine grid's over five decades of k C t (24 cases, orders 1 and 1; mixed layers were up to 142 % off) |
 | (Stage 1045, known wrong) Two rated reactions that share a species in one front (iodide with persulfate and with peroxide), and equilibria (acid under base), go as in mixed layers | Too fast by some 1.4 times while little is used, more where one reactant is in excess; each a later stage, measured first |
 | (Stage 909, known wrong, the user's request 624) While a liquid is gently poured over a denser one, what crosses their front is two deep media's from a sharp step | The layered bench's gentle pour of 40 mL leaves 2.7e-4 mol of the copper in the top layer, 2.7 times the 1e-4 mol it was held under (printed by test_column_lab.cpp, not held) |
+| (Stage 1096, known wrong) A step burns in a flame's zone, conducts its heat and exchanges its gas with the room one after another, so what a spirit flame heats depends a little on the step's length | A lit spirit lamp's zone stands at 1090.0 C at steps of 1/30 s against 1104.7 C at 1/240 s on the same fuel, and 100 g of water over it reads 1.33 resolutions (0.13 K) low after three and a half minutes, past the 1 held (printed by test_converge.cpp, not held); 0.54 at 1/60 s, a lit lamp's longest step |
 | (Stage 909, known wrong, the user's request 624) A stirred column's last two layers become one only once what tells them apart is under a merge's contrast, the blend's tail | The layered bench, stirred, is one layer at about 16 s, 1 s past the 15 s it was held to (printed by test_column_lab.cpp, not held) |
 | A vessel side by side (Stage 112): two columns, each at its share of the cross-section at every height | Its partition is no surface (nothing is drawn at it, nothing reflects there; a porous divider is not drawn either: the colours either side of it show where it stands); a gradient across is a profile between the two columns, not cells (an error function of its age: exact for plain diffusion between two uniform liquids; a reaction where two reagents meet across, or a zone turning unstable, is not resolved within it, the user's choice); the exchange by height's speed at a height is its own pressure difference's (no shear between the currents); the sides' levels in a tipped vessel are an upright one's at their shares; a place's side drawn by the vessel's half-width at a share other than a half; a pour's stream lands on the film (no jet into a split vessel); a drain leaves from one side |
 | A vessel's wall in rings (Stage 53): rings of fixed heights; each one's contact by overlap, the wall's slope within a ring aside; a vertical wall's correlation for a flask's sloping sides, inside and out; each ring's outside convects as a part of the whole wall's (its average over the vessel's height, at its own temperature); a floor's base faces free air (the bench or the burner under it not modelled); each radiates to a black room (no ring sees another, nor another vessel); the inside's rings do not radiate to each other; a bed's grains by mineral analogues; (Stage 589) a bed's grain with none measured by its class's middle (the metals' or the rest's); a bed's side conducts as its floor does, over half the wall's radius; what lies in a vessel radiates from its top alone, a flat disc at its top's height, to each ring over it by the view between coaxial discs and out of its mouth to a black room at the air's temperature, grey surfaces each taking its emittance of what the other gives (what each reflects goes nowhere), a powder's top as flat as a pool's (no cavities), a lid's underside reflecting all it gets back | A conical flask's sloping wall convects as a vertical one; the controller's trial fits a flask as an integrator, and its gentle speed overshoots a step by about a tenth; the pass reads a ring's temperature along its axis at the place a ray crosses its silhouette (front and back walls alike) |
