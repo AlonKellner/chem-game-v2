@@ -90,3 +90,69 @@ spirit lamp; their notes and tutorials ("some fifth").
 
 Before that change, a measurement with time, water, fuel and gap together would be worth having; one weighed run at home
 would give it.
+
+# The build (second phase)
+
+The user's side answered question 982: "A. One general law, the Bunsen's rising-gas heating, used for the spirit flame
+too, with the 0.6-1.6x limit set before against the Open University's 56%. Records land first and are approved after. Not
+by a special factor."
+
+## The limit, set before the change
+
+`measured: a spirit lamp under 100 g of water in a conical flask ...` (`test_spirit_heat.cpp`): the lesson's own water,
+rise and vessel, the wick up; the share of the burnt fuel's lower heat the water took must be 0.336 to 0.896 (0.6 to 1.6
+times 0.56). Before the change: **0.175**, failing (+20 K in 449 s on 1.79 g;
+https://github.com/AlonKellner/chem-game-v2/actions/runs/51498529893). After: **0.425** (+20 K in 185 s on 0.737 g), 0.76
+of theirs.
+
+## The law
+
+`flame::burnt` of a `Spirit` shares one core with a gas burner's: the wick's vapour (Spalding's rate), no air drawn in
+before it leaves, its bore the wick, the gap the bench's (51.05 mm, `field` `spirit` `bench_gap_mm`), the fuel's own
+adiabatic temperature and air. The vessel takes 1 - exp(-UA / C) of what the gas carries, over its floor and walls
+(`Impl::reached_m2`, the Bunsen's), UA Sibulkin's coefficient times the Bunsen's 1.5, falling by its 1.5: no number of
+the spirit's own. The plume carries that much less. H10 off: all of it. Gone: `to_floor_w_k`, the disc of the flame's
+diameter, `data/flame.json` `spirit` `gap_mm` and `flame_diameter_mm`. The drawn flame's height is untouched.
+
+## Open
+
+- The heat is led as a conductance from the lamp's own zone, as a Bunsen's is from its. A Bunsen's zone stands at its
+  burnt gas's temperature; the lamp's also loses by the gas it exchanges with the room, and under a flask stands near
+  1,370 K against the law's 1,773 K. So the flask takes some quarter less than the law's full heat.
+- The factor 1.5 and the fall are methane's, premixed; none was read for a small diffusion flame.
+- The flask takes nearly all of the carried heat (share near 0.95), so the plume edge carries some 2 %.
+- **A test fails**: `converge: the spirit lamp ... at steps of 1/30 s as at 1/240 s` (Stage 483) reads 1.33 resolutions
+  (limit 1; 0.72 before): 37.38 C against 37.52 C. Coarser steps leave the zone 15 K cooler and burn 0.5 % less of the
+  same fuel (the kernel's splitting of burning and gas exchange, not of this law); the flask now takes over twice the
+  heat, so the same relative error is twice as many kelvins. At 1/60 s, the longest step a lit lamp takes, it is 0.54
+  resolutions, and the guided steps read 0.60. Not changed: moving its step would widen its limit.
+- The tutorial's "most of the rest went up past the flask in the hot gases" still holds, narrowly (gases some 25 % of the
+  release, light 22 %).
+
+## Records
+
+`combustion` and `combustion_ideal` made again on the runners; listed by `make approvals` (entry 226 and the one after).
+
+| | Reading | Was | Now |
+|---|---|---|---|
+| combustion | ethanol burned, g | 1.746 | 0.730 |
+| combustion | enthalpy measured, kJ/mol | -221 | -534 |
+| combustion | its share of the table's, % | 16.2 | 39.0 |
+| combustion | flask water left, g | 99.65 | 99.81 |
+| combustion | flask conductivity, uS/cm | 0.950 | 0.918 |
+| combustion_ideal | real flame into the flask, % | 23.6 | 53.4 |
+| combustion_ideal | real flame's plume, % | 32.8 | 2.0 |
+| combustion_ideal | ideal water, kJ (half the wait) | 10.43 | 4.98 |
+
+Changed assertions: `test_spirit.cpp`'s Sibulkin gate now holds `stagnation_w_m2_k` of the lamp's burnt gas (the law) to
+0.763 (beta rho mu)^0.5 Pr^-0.6 c_p times the Bunsen's factor, not `to_floor_w_k`'s disc. `bench/smooth/combustion*`
+were not walked (main's).
+
+## Phases
+
+| Phase | What | State |
+|---|---|---|
+| 1 | The comparison | done |
+| 2 | The gate, then one law for both burners | done |
+| 3 | Records, texts | done |
+| 4 | The Stage 483 converge test at 1/30 s | open |
