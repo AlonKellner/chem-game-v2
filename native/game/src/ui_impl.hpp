@@ -1114,8 +1114,13 @@ struct Ui::Impl {
 	// spirit burner's burning) and its light come to the lab's over FLAME_S of the lab's clock, as the gas left in the
 	// barrel burns out or a lit flame spreads over the mouth; the lab's heat is the lab's
 	static constexpr double FLAME_S = 0.25;
+	// (Stage 1014, SM1) and its drawn temperature, which its soot glows by, follows the lab's at no more than this a
+	// second of the screen's time (the view's clock jumps a whole step of the lab's at once; a kindling flame's gas heats
+	// by tens of kelvin from one step to the next)
+	static constexpr double FLAME_EASE_K = 1000.0;
 	struct FlameShown {
 		double level = 0.0, on = 0.0;
+		double celsius = 0.0, screen_s = 0.0; // (Stage 1014) as drawn, and the screen's time it was last brought to
 		int64_t at = -1; // the lab's tick it was last brought to (none: as the lab has it)
 		bool shows = false; // whether the lab had it burning then
 		ItemView lit; // as it last burned: going out, it is drawn as that, not as what is capped or shut
@@ -2325,6 +2330,13 @@ struct Ui::Impl {
 		message = tutorial->waiting() ? "Not now: wait for the lab (" + t.title + ")" : "Not now. The tutorial asks: " + t.text;
 		return false;
 	}
+	// (Stage 1047, Playtest: a part set on a taken square in a step that asks a free one answered "Not now" ~8 times) what
+	// a step asked to be set on a free square, set on one something stands on: what stands there, and the step's ask
+	bool not_free(int target) {
+		const std::string there = target < static_cast<int>(view.items.size()) ? "\"" + id(target) + "\" stands there" : "something stands there";
+		message = there + ": set it on a free square. The tutorial asks: " + tutorial->view().text;
+		return false;
+	}
 	bool allowed_click(const std::string &what) { return !guided() || asks_click(what) || (frees(what) && may_clear()) || not_now(); }
 	// (Stage 689, GAME_SPEC §13.2 "What is in the way") A command of the step's own the lab refused, and why: until the
 	// step passes, a gesture the step does not ask for is taken where, tried on a copy of the lab, that command is no
@@ -3053,7 +3065,8 @@ struct Ui::Impl {
 		if (!m.empty() && m.find_first_not_of("0123456789") == std::string::npos) {
 			return m + " nm"; // (Stage 288) an absorbance's wavelength
 		}
-		return m == "g" ? "mass" : m == "mol" ? "amount" : m == "count" ? "particles" : m == "size" ? "size" : "purity";
+		// (Stage 1047, Playtest: a volume's button named "purity", beside purity's own) each its own name
+		return m == "g" ? "mass" : m == "mol" ? "amount" : m == "ml" ? "volume" : m == "count" ? "particles" : m == "size" ? "size" : m == "rests_ml" ? "settled to" : m == "purity" ? "purity" : m;
 	}
 	void choose_kind(QuantityKind k);
 	void choose_quantity(const std::string &what);

@@ -2550,7 +2550,21 @@ auto Lab::Impl::square_free(const std::string &circuit, int col, int row, int ex
 }
 
 auto Lab::Impl::note(Notice::Level level, const std::string &about, const std::string &says) -> void {
-	notices.push_back(Notice{ static_cast<int64_t>(world().step()), world().ticks(), level, about, says });
+	// (Stage 1029, GAME_SPEC §13 Notices) told again of one item at one level in the same words, its figures aside: the one
+	// before folds into it, which comes last, as new (a notice part hears it), its words followed by how often. A beaker
+	// boiled dry bumping two hundred times is one line, not two hundred pushing the others out of sight
+	int times = 1;
+	const std::string kind = notice_kind(says);
+	for (size_t k = notices.size(); k-- > 0;) {
+		const Notice &n = notices[k];
+		if (n.item == about && n.level == level && notice_kind(n.says) == kind) {
+			times = notice_times(n.says) + 1;
+			notices.erase(notices.begin() + static_cast<std::ptrdiff_t>(k));
+			notices_read = notices_read > k ? notices_read - 1 : notices_read;
+			break;
+		}
+	}
+	notices.push_back(Notice{ static_cast<int64_t>(world().step()), world().ticks(), level, about, times > 1 ? says + " (" + std::to_string(times) + " times)" : says });
 	if (notices.size() > MAX_NOTICES) {
 		const size_t drop = notices.size() - MAX_NOTICES / 2;
 		notices.erase(notices.begin(), notices.begin() + static_cast<std::ptrdiff_t>(drop));
