@@ -2025,6 +2025,9 @@ def refresh(args):
     """Every other branch's pre-land made again on main's tip, one at a time (a land's after it, in the background).
     One refresh at a time on the machine: a later one waits, then finds main's newest tip. (Stage 451) The records
     of branches merged or gone forgotten; the pre-lands made again only with LAND_REFRESH_PRE=1."""
+    # (Stage 1125) git's own upkeep, one at a time and in the slots, where git's automatic one started 110 at once
+    subprocess.Popen([sys.executable, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "git_upkeep.py"), "run"],
+                     stdin=subprocess.DEVNULL, start_new_session=True)
     lock = open(os.path.join(cache_dir(), "refresh.lock"), "w")
     fcntl.flock(lock, fcntl.LOCK_EX)
     trees, _ = worktrees()
