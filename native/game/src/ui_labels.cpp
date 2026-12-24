@@ -551,10 +551,10 @@ auto Ui::Impl::ring_lines(const HudLabel &l, const std::string &read) const -> s
 	}
 	if (read == "counts") { // (a line each: its terms, its hold)
 		const std::string counts = ring_value(l, "counts");
-		for (size_t from = 0; from < counts.size();) {
-			const size_t to = std::min(counts.find("; ", from), counts.size());
-			add(counts.substr(from, to - from));
-			from = to + 2;
+		for (size_t at = 0; at < counts.size();) {
+			const size_t end = std::min(counts.find("; ", at), counts.size());
+			add(counts.substr(at, end - at));
+			at = end + 2;
 		}
 	} else if (read == "progress") {
 		add("progress: " + ring_value(l, "progress"));
