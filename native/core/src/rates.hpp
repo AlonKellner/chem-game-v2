@@ -63,6 +63,8 @@ struct Law {
 	double (*extent)(const Ask &ask, double seconds, Sizes *sizes) = nullptr;
 	// nuclei a second, where this way makes its solid from a supersaturated solution; false: it bears none this way
 	bool (*nuclei)(const Ask &ask, double &per_second) = nullptr;
+	// (Stage 1045) between what is dissolved: where its two reactants lie apart in a front, it goes on their overlap
+	bool meets = false;
 };
 
 // The laws a reaction may be rated by, in the order they were written

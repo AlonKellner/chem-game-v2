@@ -43,7 +43,8 @@
 							},
 							{
 								"item": "scale",
-								"recorded": "reads_g"
+								"recorded": "reads_g",
+								"recorded_of": "crucible"
 							}
 						]
 					}
@@ -551,6 +552,7 @@
 							{
 								"item": "scale",
 								"recorded": "reads_g",
+								"recorded_of": "crucible",
 								"recorded_count": 2
 							}
 						]
@@ -660,7 +662,8 @@
 					"when": {
 						"item": "scale",
 						"recorded": "reads_g",
-						"recorded_count": 3
+						"recorded_of": "dish",
+						"recorded_count": 1
 					}
 				}
 			],
@@ -821,7 +824,8 @@
 							{
 								"item": "scale",
 								"recorded": "reads_g",
-								"recorded_count": 4
+								"recorded_of": "dish",
+								"recorded_count": 2
 							}
 						]
 					}

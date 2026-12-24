@@ -165,6 +165,9 @@ double solution_extent(const SpeciesTable &table, const CellState &cell, const K
 // (Stage 108, GAME_SPEC §7) A gas law's rate, mol/s (at its affinity factor 1), in the cell's gas at `pressure` (Pa); and
 // its extent over a step in quanta, as solution_extent's: exact in `in`, the others held
 double gas_rate(const SpeciesTable &table, const CellState &cell, const Kinetics &kinetics, double temperature, double pressure);
+// (Stage 911) What a first order's solid catalyst makes of its constant: one where it has none to wait for, or its full
+// share or more, nought with none of it there
+double catalysis(const SpeciesTable &table, const CellState &state, const Reaction &reaction);
 double gas_extent(const SpeciesTable &table, const CellState &cell, const Kinetics &kinetics, int32_t nu, double temperature, double pressure, double factor, bool forward, double seconds);
 // Primary nucleation per kg of solvent per second over `nucleation` (GAME_SPEC §9): (S - 1)^order, or (Stage 71) where
 // (Stage 95) the column's measure of alike (src/strata.cpp), for a tube's slugs: two liquids near enough in
@@ -748,6 +751,20 @@ private:
 		std::vector<int32_t> edge;
 	};
 	std::vector<Sides> sides_;
+	// (Stage 1045, GAME_SPEC §7 "Reactions on an overlap") as the step's reactions begin, each rated reaction whose two
+	// species meet at a young front beside a layer: the share of its rate mixed that it goes at there, by that front
+	struct FrontShare {
+		int32_t cell = 0, reaction = 0, edge = 0;
+		bool upper = false; // the cell is the front's upper layer
+		double share = 1.0, in_front = 0.0; // and how much of that is in the front
+		double area = 0.0; // m^2
+	};
+	std::vector<FrontShare> front_shares_;
+	std::vector<int32_t> meets_; // the reactions of a rate in solution, first order in each of two dissolved species
+	bool meets_known_ = false;
+	void read_fronts();
+	double front_share(size_t cell, size_t reaction) const;
+	void use_fronts(size_t cell, size_t reaction, int64_t extent);
 	// (Stage 900) a vessel whose mouth is a membrane in another's liquid: the inner's top, its column and the outer's (in
 	// columns_), and the membrane edge between each two of their cells, edge[i * outer's cells + j] (-1: none)
 	struct Mouths {

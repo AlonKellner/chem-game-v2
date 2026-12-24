@@ -1974,9 +1974,11 @@ int wall_from(vec2 p, bool glass) {
 bool of_view(int body) {
 	return !in_panel(body) && scene_vec(HEADER_VECS + body * BODY_VECS + 5).y < 0.5;
 }
-// hidden from this ray (a sensor's), or a panel's under what is in hand at p, or the bench's beyond the view (Stage 290)
+// hidden from this ray (a sensor's), or a panel's under what is in hand at p, or the bench's beyond the view (Stage 290);
+// (Stage 1130, SM1) what is in hand too beyond the view but over the panels, which it is carried over: over the top bar it
+// is hidden as all else, so that letting it go (its layer the view's at once) shows nothing there change
 bool hidden_at(int body, vec2 p) {
-	return hidden(body) || (in_panel(body) && hand_over(p)) || (of_view(body) && beyond_view(p));
+	return hidden(body) || (in_panel(body) && hand_over(p)) || (!in_panel(body) && beyond_view(p) && (of_view(body) || !in_panels(p)));
 }
 
 float key_summed(float own, float looks, float shape, float shapes, float content) {
@@ -2389,7 +2391,8 @@ float tube_along(int s, vec2 at);
 // (Stage 455, GAME_SPEC §12.1 "A column drawn graded") and its colour run on into a neighbour's: its profile linear about
 // its middle, its slope limited by its neighbours' (lab/optics_scene.cpp), read as its neighbour's share there, the
 // band's `alpha` toward it of (z - middle) / (its middle - the band's); a boundary of liquids that do not mix, a tube's
-// slug against the next and a column's ends a step. `b` the neighbour's set (-1: none), `w` its share.
+// slug against the next and a column's ends a step. `b` the neighbour's set (-1: none), `w` its share. (Stage 955) A
+// front between two layers (an `alpha` below 0, its profile's scale) runs on by its error function about their boundary.
 struct Band {
 	int a;
 	int b;
@@ -2429,10 +2432,11 @@ Band band_in(int body, int rows, int table, vec2 p) {
 	at.a = int(row_value(e)) * ROWS_PER_SET * ROW;
 	float middle = row_value(e + 3);
 	float alpha = row_value(e + (z < middle ? 4 : 5));
-	if (alpha > 0.0) {
+	if (alpha != 0.0) {
 		int beside = z < middle ? e - BAND_STRIDE : e + BAND_STRIDE; // (a share is none at the column's ends)
 		at.b = int(row_value(beside)) * ROWS_PER_SET * ROW;
-		at.w = alpha * clamp((z - middle) / (row_value(beside + 3) - middle), 0.0, 1.0);
+		// (Stage 955) a front between the two (its scale -alpha, cm): the neighbour's share 0.5 erfc(|z - boundary| / l)
+		at.w = alpha > 0.0 ? alpha * clamp((z - middle) / (row_value(beside + 3) - middle), 0.0, 1.0) : 0.5 * erfc_of(abs(z - row_value(e + (z < middle ? 1 : 2))) / -alpha);
 	}
 	return at;
 }

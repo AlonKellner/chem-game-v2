@@ -1,0 +1,96 @@
+// The bench for trying the drop plumes (Stage 1080, GAME_SPEC §13.4 What it brings, where it lands): every dense pair on
+// it draws a plume once its tap is opened by hand, and the two left for work to come draw none.
+#include "lab/optics_scene.hpp"
+#include "lab/ui.hpp"
+
+#include <doctest/doctest.h>
+
+#include "pupil.hpp"
+#include "reach.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace {
+
+struct Station {
+	const char *burette, *vessel;
+	bool plume;
+};
+const Station STATIONS[] = {
+	{ "burette_cu_strong", "stirred", true },
+	{ "burette_cu_weak", "still", true },
+	{ "burette_permanganate", "tall", true },
+	{ "burette_permanganate_weak", "big", true },
+	{ "burette_iron", "for_iron", true },
+	{ "burette_base", "indicator", true },
+	{ "burette_ethanol", "for_ethanol", false },
+	{ "burette_cyclohexane", "for_cyclohexane", false },
+};
+
+void open(pupil::Pupil &p) {
+	std::string why;
+	REQUIRE_MESSAGE(p.ui->experiments(pupil::read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); }), why);
+	REQUIRE_MESSAGE(p.ui->choose("drop_plumes", why), why);
+}
+
+// the plume drawn in a vessel: its grid's set as its own set's BANDS_ROW names it, something in its bands' columns
+bool drawn(const lab::OpticsScene &scene, const std::string &id) {
+	using namespace lab::optics_layout;
+	const int body = lab::optics_body(scene, id);
+	REQUIRE(body >= 0);
+	for (const lab::OpticsScene::Held &h : scene.held) {
+		if (h.body != body || h.sets.empty()) {
+			continue;
+		}
+		const float own = scene.rows[static_cast<size_t>((h.sets[0] * ROWS_PER_SET + BANDS_ROW) * ROW + ROW - 1)];
+		if (own >= 0.0f) {
+			return false;
+		}
+		const size_t head = static_cast<size_t>((static_cast<int>(-own) * ROWS_PER_SET + LIQUID_ROW) * ROW);
+		const size_t cells = static_cast<size_t>(scene.rows[head] * scene.rows[head + 1]) * 4;
+		return std::any_of(scene.rows.begin() + static_cast<long>(head + ROW), scene.rows.begin() + static_cast<long>(head + ROW + cells), [](float c) { return c > 0.0f; });
+	}
+	return false;
+}
+
+} // namespace
+
+TEST_CASE("drop plumes' bench, person-paced: from the experiments' list, each burette's tap opened draws a plume as its first drop lands in water or an indicator, and none for a light or an immiscible liquid (Stage 1080)") {
+	const double frame = 1.0 / 60.0;
+	for (const Station &s : STATIONS) {
+		CAPTURE(s.vessel);
+		pupil::Pupil p;
+		open(p);
+		REQUIRE(p.ui->experiment() == "drop_plumes");
+		const std::string burette = s.burette;
+		CHECK(p.item(burette).place == "on");
+		CHECK(p.item(burette).cap == 0.0);
+		p.click("item:" + burette);
+		for (int k = 0; k < 60; ++k) {
+			p.ui->frame(frame);
+		}
+		p.click("cap:" + burette + "@0.05");
+		CHECK(p.item(burette).cap > 0.0);
+		CHECK_FALSE(drawn(p.ui->optics(), s.vessel));
+		int frames = 0;
+		while (frames < 60 * 60 && !(p.item(s.vessel).landed_ml > 0.0)) {
+			p.ui->frame(frame);
+			++frames;
+		}
+		REQUIRE(p.item(s.vessel).landed_ml > 0.0);
+		// (the plume comes in over ARRIVE_S: seen for a second after)
+		bool seen = false;
+		for (int k = 1; k <= 90; ++k) {
+			p.ui->frame(frame);
+			seen = seen || drawn(p.ui->optics(), s.vessel);
+		}
+		MESSAGE(std::string(s.vessel) << ": first drop landed " << frames * frame << " s after the tap; drawn " << seen);
+		// (Stage 1143) its picture, traced 40 x 24 points four times a station, was only told: 871 s of main's 900 s limit;
+		// what is held is the plume's grid in the scene, as before
+		CHECK(seen == s.plume);
+	}
+}

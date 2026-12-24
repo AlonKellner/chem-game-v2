@@ -32,7 +32,7 @@
 		{
 			"part": "Four tubes",
 			"title": "Salt tube B",
-			"text": "Drag the test tube of salt water onto tube B, set the slider to all of it, and pour.",
+			"text": "Pick up the test tube of salt water, right-click tube B, set the slider to all of it, and pour.",
 			"why": "Tubes A, B and C each hold 8 mL of water with 30 mg of soap (sodium dodecyl sulfate) dissolved in it, under 4 mL of cyclohexane. Tube D holds the same with no soap. Tube B now also holds 2 mL of 3 M salt water: some 0.6 M of salt in all.",
 			"checks": [
 				{
