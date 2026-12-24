@@ -47,6 +47,11 @@ CG_API int32_t cg_api_version(void);
 /* "chem-game-v2 <GAME_SPEC version>" */
 CG_API const char *cg_build_name(void);
 
+/* (Stage 1240, GAME_SPEC §13.24) A string's width in pixels at `size` in a face (CG_DRAW_TEXT's w: 0 regular, 1 bold),
+ * as the screen measures it (lab/text_metrics.hpp: the sum of its characters' advances in the bundled font): what a
+ * host's own measure of the same text, drawn kerning off, is held to (its 1 px gate). */
+CG_API double cg_text_width(const char *utf8, float size, int32_t face);
+
 /* The message of the calling thread's last failed call ("" if none). */
 CG_API const char *cg_last_error(void);
 
@@ -299,7 +304,8 @@ enum {
 	CG_DRAW_LINE = 2, /* from (x, y) to (w, h); width */
 	CG_DRAW_POLYGON = 3, /* points[2 * first .. 2 * (first + count)): filled */
 	CG_DRAW_CIRCLE = 4, /* centre x, y; radius w: filled */
-	CG_DRAW_TEXT = 5, /* text + first, count bytes (also NUL-ended); baseline starts at x, y; size h */
+	CG_DRAW_TEXT = 5, /* text + first, count bytes (also NUL-ended); baseline starts at x, y; size h; (Stage 1240) w its
+	                     face: 0 the regular, 1 the bold (data/fonts/: Open Sans SemiBold and Bold), drawn kerning off */
 	CG_DRAW_IMAGE = 6 /* (Stage 61) images[first] stretched over x, y, w, h: a picture the screen paints */
 };
 

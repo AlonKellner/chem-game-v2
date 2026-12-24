@@ -95,6 +95,10 @@ public:
 	bool asleep() const; // (Stage 1079) the screen asleep, the host resting
 
 	godot::String build_name() const;
+	// (Stage 1240, GAME_SPEC §13.24) a string's width at a size in a face (0 regular, 1 bold): as the screen measures it
+	// (cg_text_width), and as this host draws it (its font's get_string_size): the 1 px gate holds one to the other
+	double text_width(const godot::String &text, double size, int face) const;
+	double drawn_width(const godot::String &text, int size, int face) const;
 	// the library's self-check (cg_debug_report): the message reaches push_error
 	int debug_report(const godot::String &message);
 
