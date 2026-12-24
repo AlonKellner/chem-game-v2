@@ -418,15 +418,15 @@ auto Lab::Impl::solids_are(Set &x, const Whole &all, bool every) const -> void {
 	// (Stage 1166) its cohesive grains whose surface charge holds them apart: how many of their meetings hold, by what is
 	// dissolved with them; every other solid's do
 	double apart = 0.0; // m^3
-	std::optional<chem::CellMixtures> mixed; // (read where a solid asks)
-	const auto attaches = [&](const flocs::Constants::Charged &c) {
-		if (!mixed) {
-			mixed = chem::cell_mixtures(table(), state);
+	std::optional<chem::CellMixtures> dissolved; // (read where a solid asks)
+	const auto holding = [&](const flocs::Constants::Charged &c) {
+		if (!dissolved) {
+			dissolved = chem::cell_mixtures(table(), state);
 		}
 		double screened = 0.0;
-		for (size_t i = 0; i < mixed->present_count; ++i) {
-			const size_t p = static_cast<size_t>(mixed->present[i]);
-			screened += flocs::screening(c, table().solution().ions[p].charge, mixed->particles[p] * MOL_PER_QUANTUM / all.liquid_m3);
+		for (size_t i = 0; i < dissolved->present_count; ++i) {
+			const size_t p = static_cast<size_t>(dissolved->present[i]);
+			screened += flocs::screening(c, table().solution().ions[p].charge, dissolved->particles[p] * MOL_PER_QUANTUM / all.liquid_m3);
 		}
 		return flocs::attachment(c, screened);
 	};
@@ -441,7 +441,7 @@ auto Lab::Impl::solids_are(Set &x, const Whole &all, bool every) const -> void {
 			continue; // (what floats is no part of what sinks, and what sinks of what rises)
 		}
 		const flocs::Constants::Charged *charge = flocs::charged(def.id);
-		const double parts = charge != nullptr ? 1.0 - attaches(*charge) : 0.0; // (the share of its meetings that part again)
+		const double parts = charge != nullptr ? 1.0 - holding(*charge) : 0.0; // (the share of its meetings that part again)
 		const auto weigh = [&](double volume, double grain) { // m^3, m
 			const double sticks = flocs::sticks(def.id, grain), falls = flocs::fall_m_s(heavier, grain, density, viscosity); // m/s
 			x.coarse_fall += volume * (1.0 - sticks) * falls;

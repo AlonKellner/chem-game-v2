@@ -32,8 +32,8 @@ const Constants &constants() {
 		for (const auto &[solid, um] : f.at("cohesive_um_of").items()) {
 			o.cohesive_of.emplace(solid, um.get<double>() * 1e-6);
 		}
-		for (const auto &[solid, c] : f.at("charged").items()) {
-			o.charged.emplace(solid, Constants::Charged{ c.at("critical_mol_m3").get<double>(), c.at("valence").get<double>(), c.at("slope").get<double>() });
+		for (const auto &[solid, own] : f.at("charged").items()) {
+			o.charged.emplace(solid, Constants::Charged{ own.at("critical_mol_m3").get<double>(), own.at("valence").get<double>(), own.at("slope").get<double>() });
 		}
 		o.spread = f.at("spread").get<double>();
 		o.c1 = j.at("drag").at("c1").get<double>();
