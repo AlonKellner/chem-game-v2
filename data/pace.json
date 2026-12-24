@@ -44,14 +44,12 @@
 			"most_steps": 233,
 			"samples": 320,
 			"worst": 23.8,
-			"work_all": 378135969011,
-			"work_most": 4444188730,
 			"x100": {
 				"all_steps": 4407,
 				"most_steps": 215,
 				"samples": 320,
 				"worst": 21.5,
-				"work_all": 85887479171,
+				"work_all": 86123790476,
 				"work_most": 4327852787
 			},
 			"parts": [
@@ -115,7 +113,9 @@
 					},
 					"points": "9c3359a9d5bb6fa233acde4e920e262499f7"
 				}
-			]
+			],
+			"work_all": 378135969011,
+			"work_most": 4444188730
 		},
 		"ammine": {
 			"all_steps": 6572,
@@ -379,16 +379,16 @@
 			"most_steps": 655,
 			"samples": 6,
 			"worst": 41.0,
-			"work_all": 10998848623,
-			"work_most": 2468312434,
 			"x100": {
 				"all_steps": 2584,
 				"most_steps": 655,
 				"samples": 6,
 				"worst": 40.9,
-				"work_all": 10183752249,
+				"work_all": 10191570011,
 				"work_most": 2372895600
-			}
+			},
+			"work_all": 11004507017,
+			"work_most": 2468312434
 		},
 		"conductivity": {
 			"all_steps": 974,
@@ -619,8 +619,6 @@
 			"most_steps": 63,
 			"samples": 32,
 			"worst": 104.2,
-			"work_all": 26016880958,
-			"work_most": 822082862,
 			"x100": {
 				"all_steps": 383,
 				"most_steps": 12,
@@ -628,7 +626,9 @@
 				"worst": 551.9,
 				"work_all": 4073062275,
 				"work_most": 132971902
-			}
+			},
+			"work_all": 26059490352,
+			"work_most": 823931355
 		},
 		"freezing_ideal": {
 			"all_steps": 2227,
@@ -1365,14 +1365,12 @@
 			"most_steps": 107,
 			"samples": 114,
 			"worst": 119.9,
-			"work_all": 69703285192,
-			"work_most": 974221045,
 			"x100": {
 				"all_steps": 1665,
 				"most_steps": 84,
 				"samples": 114,
 				"worst": 170.5,
-				"work_all": 13680993343,
+				"work_all": 13733154717,
 				"work_most": 651277610
 			},
 			"parts": [
@@ -1421,7 +1419,9 @@
 					},
 					"points": "a3122e4e34e2917bacb68654"
 				}
-			]
+			],
+			"work_all": 69703285192,
+			"work_most": 974221045
 		},
 		"solution_heat": {
 			"all_steps": 1114,
@@ -1557,16 +1557,16 @@
 			"most_steps": 186,
 			"samples": 82,
 			"worst": 65.4,
-			"work_all": 68061234527,
-			"work_most": 1313041412,
 			"x100": {
 				"all_steps": 5426,
 				"most_steps": 186,
 				"samples": 82,
 				"worst": 72.5,
-				"work_all": 37196200601,
+				"work_all": 37255838434,
 				"work_most": 1159777330
-			}
+			},
+			"work_all": 68061234527,
+			"work_most": 1313041412
 		},
 		"syringes": {
 			"all_steps": 317,
