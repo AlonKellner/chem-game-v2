@@ -1100,7 +1100,7 @@ void pixel_main() {
 	if (OPTICS_COLOUR_TURNS != 0 && waits_for == 1) {
 		uint before = atomicAdd(ask_buffer.total[10 - params.parity], 1u);
 		colour_every = uint(OPTICS_FIRST_TURNS != 0 ? colour_stride_past(float(ask_buffer.total[11]), params.rays, float(before)) : colour_stride(float(ask_buffer.total[11]), params.rays));
-		if (!colour_turn(p, params.frame, float(colour_every))) {
+		if (!bent_waits(p) && !colour_turn(p, params.frame, float(colour_every))) { // (Stage 1241: as the CPU's, optics_pixel_host.inc)
 			if (!(bubble_moved && s.anim.w > 0.5)) {
 				return;
 			}
