@@ -68,6 +68,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1278.4 (2026-12-24, Stage 1215; a reaction added to the tables moves no digest)
+
+- `docs/TDD_1215_A_REACTION_MOVES_NO_DIGEST.md`. A lab's digest holds what each reaction did by its cell and its id, no longer by
+  its place in the tables' list: a reaction that nothing on a bench runs moves none of its records. Every digest moves once, no
+  reading does; saves are as they were.
+
 ## 0.1278.3 (2026-12-23, Stage 1041; a field-ordered layer is one cell with its profile)
 
 - `docs/TDD_1041_FIELD_PROFILE.md`. No field splits a layer: a spun salt, sugar or caesium chloride solution stays one

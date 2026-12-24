@@ -1192,6 +1192,32 @@ Field<SavedLab> records(const char *key, std::vector<T> SavedLab::*at, const cha
 	return list<SavedLab>(key, at, member, record).always().req();
 }
 
+// (Stage 1215, docs/TDD_1215_A_REACTION_MOVES_NO_DIGEST.md) a list of one number a reaction, cell after cell, to the digest:
+// its numbers not nought, each by its cell and its reaction's id. By its place and with the list's length (Stage 181) a
+// reaction added to the tables, which no bench runs, moved every digest once a lab had stepped. A save is as it was
+template <class T>
+Field<SavedLab> by_reaction(Field<SavedLab> f, std::vector<T> SavedLab::*of, bool equilibria) {
+	f.put = [put = f.put, of, equilibria](const SavedLab &l, const Ctx &ctx) {
+		const std::vector<T> &values = l.*of;
+		const size_t rated = l.rated.size(), width = rated + (equilibria ? l.equilibria.size() : 0);
+		if (!ctx.digest || width == 0 || values.size() % width != 0) {
+			return put(l, ctx);
+		}
+		json out = json::array();
+		for (size_t k = 0; k < values.size(); ++k) {
+			uint64_t u = 0;
+			static_assert(sizeof(T) == sizeof u);
+			std::memcpy(&u, &values[k], sizeof u);
+			if (values[k] != T{}) { // (a remainder of -0 is nought too: a reaction that has nothing to run leaves one)
+				const size_t r = k % width;
+				out.push_back({ k / width, r < rated ? l.rated[r] : l.equilibria[r - rated], u });
+			}
+		}
+		return out;
+	};
+	return f;
+}
+
 Record<SavedLab> make_saved_record() {
 	using L = SavedLab;
 	std::vector<Field<L>> f;
@@ -1295,7 +1321,8 @@ Record<SavedLab> make_saved_record() {
 		}));
 	f.back().since(591).not_digested();
 	f.push_back(some<L>("remainders",
-		{ nums<L>("heat", &L::heat, "heat").always().req(), nums<L>("reaction", &L::reaction, "reaction").always().req(), nums<L>("nucleation", &L::nucleation, "nucleation").always().req(),
+		{ nums<L>("heat", &L::heat, "heat").always().req(), by_reaction(nums<L>("reaction", &L::reaction, "reaction"), &L::reaction, false).always().req(),
+			by_reaction(nums<L>("nucleation", &L::nucleation, "nucleation"), &L::nucleation, false).always().req(),
 			nums<L>("work", &L::work, "work"),
 			// (Stage 202) the bubbles' stirring the next step's surfaces read (Stage 92): written where any cell bubbles
 			nums<L>("bubbling", &L::bubbling, "bubbling")
@@ -1373,8 +1400,8 @@ Record<SavedLab> make_saved_record() {
 			[](const json &j, L &, const Ctx &) { return j.is_array(); })
 			.since(546));
 	f.push_back(object<L>("flows",
-		{ plain<L>("energy", IN(flows.energy), schema::ARRAY), nums<L>("grams", IN(flows.grams)), plain<L>("extent", IN(extent), schema::ARRAY),
-			plain<L>("reactions", IN(flows.reactions), schema::UNSIGNED) })
+		{ plain<L>("energy", IN(flows.energy), schema::ARRAY), nums<L>("grams", IN(flows.grams)), by_reaction(plain<L>("extent", IN(extent), schema::ARRAY), &L::extent, true),
+			plain<L>("reactions", IN(flows.reactions), schema::UNSIGNED).not_digested() })
 			.when([](const L &l) { return !l.flows.energy.empty(); })
 			.since(69)
 			.refused_as("the save's flows are not flows"));
