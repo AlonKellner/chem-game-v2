@@ -30,9 +30,11 @@ auto Ui::Impl::at_view(const std::vector<OpticsBody> &bodies, float s) const -> 
 		const float scale = (b.carried ? held : by_view ? vw.scale : 1.0f) * s;
 		// (Stage 679) a panel's: from its own space onto the screen where it is open (shut, it stays past the screen's edge)
 		const Drawer in = b.carried || by_view ? Drawer::None : stock ? Drawer::Supplies : drawer_in(bar ? 0.5f * (b.x0 + b.x1) : b.x + b.w / 2.0f);
-		const float shift = drawer_shown(in) ? space_of(in) : 0.0f;
+		// (Stage 1183: where it stands as it comes or goes, its glassware with it)
+		const std::pair<float, float> slid = panel_drawn(in) ? panel_slide(in) : std::pair<float, float>{ 0.0f, 0.0f };
+		const float shift = panel_drawn(in) ? space_of(in) - slid.first : 0.0f;
 		const auto qx = [&](float x) { return s * (b.carried ? at_x + (x - hx) * held : by_view ? sx(x) : x - shift); };
-		const auto qy = [&](float y) { return s * (b.carried ? at_y + (y - hy) * held : by_view ? sy(y) : y); };
+		const auto qy = [&](float y) { return s * (b.carried ? at_y + (y - hy) * held : by_view ? sy(y) : y + slid.second); };
 		b.x = qx(b.x);
 		b.y = qy(b.y);
 		b.axis_off *= scale;

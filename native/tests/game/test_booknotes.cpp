@@ -730,22 +730,22 @@ TEST_CASE("booknotes: the pointer down a card's bar tells each layer's own, top 
 
 namespace {
 
-// (Stage 1183) the most opaque of what is drawn within the cabinet's panel, as it is shown beside its booknote (its
-// card at 1x: from x 112 to the panel's right, under the top bar)
+// (Stage 1183) how far in the cabinet's panel is, of 255: its card's right edge (a rectangle as wide and tall as the card,
+// at 1x from x 112, 512 wide) of where it stands open; 0 where none is drawn
 uint32_t panel_alpha(lab::Ui &ui) {
 	const lab::DrawList &d = ui.draw();
-	uint32_t most = 0;
+	float right = 0.0f;
 	for (const lab::DrawCommand &c : d.commands) {
-		if (c.type == lab::DrawCommand::Rect && c.x > 130.0f && c.x < 560.0f && c.y > 80.0f && c.w > 40.0f && c.h > 20.0f) {
-			most = std::max(most, c.color & 0xffu);
+		if (c.type == lab::DrawCommand::Rect && c.x < 1000.0f && c.w >= 500.0f && c.w <= 530.0f && c.h >= 800.0f) {
+			right = std::max(right, c.x + c.w);
 		}
 	}
-	return most;
+	return static_cast<uint32_t>(std::lround(255.0f * std::clamp(right / 624.0f, 0.0f, 1.0f)));
 }
 
 } // namespace
 
-TEST_CASE("booknotes: a panel comes in over a few frames as its booknote is reached, and goes as long as the pointer leaves, from where it is if turned back (SM1) (Stage 1183)") {
+TEST_CASE("booknotes: a panel slides in over a few frames as its booknote is reached, with what it holds, and out as long as the pointer leaves, from where it is if turned back (SM1) (Stage 1183)") {
 	std::unique_ptr<lab::Ui> ui = opened();
 	ui->frame(1.0 / 60.0);
 	const uint32_t none = panel_alpha(*ui);
@@ -753,7 +753,7 @@ TEST_CASE("booknotes: a panel comes in over a few frames as its booknote is reac
 	ui->frame(1.0 / 60.0);
 	const uint32_t first = panel_alpha(*ui);
 	MESSAGE("shut " << none << ", a frame after reached " << first);
-	CHECK_MESSAGE(first < 128u, "the cabinet's panel drawn at " << first << " of 255 a frame after its booknote is reached");
+	CHECK_MESSAGE(first < 128u, "the cabinet's panel in by " << first << " of 255 a frame after its booknote is reached");
 	std::vector<uint32_t> rising{ first };
 	for (int k = 0; k < 20; ++k) {
 		ui->frame(1.0 / 60.0);

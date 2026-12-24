@@ -764,6 +764,27 @@ auto Ui::Impl::panel_share(Drawer d) -> float {
 	return static_cast<float>(f.shown ? along() : 1.0 - along());
 }
 
+auto Ui::Impl::panel_slide(Drawer d) const -> std::pair<float, float> {
+	const PanelFade &f = panel_fades[static_cast<size_t>(d)];
+	const double along = std::clamp((a11y_clock - f.changed_at) / static_cast<double>(FOCUS_FADE_S), 0.0, 1.0);
+	const double in = f.shown ? along : 1.0 - along;
+	const auto off = static_cast<float>(1.0 - in * in * (3.0 - 2.0 * in)); // (a smoothstep: at rest at both ends)
+	const Rect r = panel_open(d);
+	const float left = r.x + r.w, right = 1920.0f - r.x, up = r.y + r.h;
+	if (left <= right && left <= up) {
+		return { -off * left, 0.0f };
+	}
+	return right <= up ? std::pair<float, float>{ off * right, 0.0f } : std::pair<float, float>{ 0.0f, -off * up };
+}
+
+auto Ui::Impl::panel_drawn(Drawer d) const -> bool {
+	if (d == Drawer::None) {
+		return false;
+	}
+	const PanelFade &f = panel_fades[static_cast<size_t>(d)];
+	return drawer_shown(d) || (!f.shown && a11y_clock - f.changed_at < static_cast<double>(FOCUS_FADE_S));
+}
+
 auto Ui::Impl::onto_screen(const DrawList &painted) -> const DrawList & {
 	DrawList &out = shown_list;
 	out.commands.clear();
@@ -771,21 +792,15 @@ auto Ui::Impl::onto_screen(const DrawList &painted) -> const DrawList & {
 	out.text = painted.text;
 	out.images = painted.images;
 	out.above = -1;
-	// (Stage 1183) each panel's share drawn, once a frame; a command of a panel fading, its alpha by that share
-	std::array<float, 6> share{};
+	// (Stage 1183) each panel's share followed, once a frame; a panel's commands where it stands as it comes or goes
+	std::array<std::pair<float, float>, 6> slide{};
 	for (const Drawer d : { Drawer::Supplies, Drawer::Storage, Drawer::Details, Drawer::Circuit, Drawer::Menu }) {
-		share[static_cast<size_t>(d)] = panel_share(d);
+		(void)panel_share(d);
+		slide[static_cast<size_t>(d)] = panel_slide(d);
 	}
-	// (an open panel's every command, from its first frame (where nothing of it is seen yet), as the tree and the ring read it;
-	// a shut one's while it fades)
-	const auto drawn = [&](Drawer d) { return d != Drawer::None && (drawer_shown(d) || share[static_cast<size_t>(d)] > 0.0f); };
-	const auto faded = [&](DrawCommand &c, Drawer d) {
-		const float s = share[static_cast<size_t>(d)];
-		if (s < 1.0f) {
-			const auto a = static_cast<uint32_t>(std::lround(static_cast<float>(c.color & 0xffu) * s));
-			c.color = (c.color & 0xffffff00u) | a;
-		}
-	};
+	// (an open panel's every command, from its first frame (where it is all past the screen's edge yet), as the tree and the
+	// ring read it; a shut one's while it goes)
+	const auto drawn = [&](Drawer d) { return panel_drawn(d); };
 	// where a point of a shut panel's space is drawn from the screen: its booknote's middle
 	const auto noted = [&](Drawer d, float &x, float &y) {
 		const Rect b = booknote_rect(d);
@@ -804,16 +819,16 @@ auto Ui::Impl::onto_screen(const DrawList &painted) -> const DrawList & {
 			}
 			if (a != Drawer::None) {
 				if (drawn(a)) {
-					c.x -= space_of(a);
-					faded(c, a);
+					c.x += slide[static_cast<size_t>(a)].first - space_of(a);
+					c.y += slide[static_cast<size_t>(a)].second;
 				} else {
 					noted(a, c.x, c.y);
 				}
 			}
 			if (b != Drawer::None) {
 				if (drawn(b)) {
-					c.w -= space_of(b);
-					faded(c, b);
+					c.w += slide[static_cast<size_t>(b)].first - space_of(b);
+					c.h += slide[static_cast<size_t>(b)].second;
 				} else {
 					noted(b, c.w, c.h);
 				}
@@ -830,14 +845,15 @@ auto Ui::Impl::onto_screen(const DrawList &painted) -> const DrawList & {
 		if (!drawn(d)) {
 			continue;
 		}
-		faded(c, d);
-		const float dx = space_of(d);
+		const float dx = space_of(d) - slide[static_cast<size_t>(d)].first, dy = slide[static_cast<size_t>(d)].second;
 		if (c.type == DrawCommand::Polygon) {
 			for (int32_t p = 0; p < c.count; ++p) {
 				out.points[2 * static_cast<size_t>(c.first + p)] -= dx;
+				out.points[2 * static_cast<size_t>(c.first + p) + 1] += dy;
 			}
 		} else {
 			c.x -= dx;
+			c.y += dy;
 		}
 		out.commands.push_back(c);
 	}
