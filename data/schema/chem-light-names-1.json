@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "chem-light-names/1",
+  "$ref": "#/$defs/light_names",
+  "$defs": {
+    "light_names": {
+      "type": "object",
+      "description": "chem-light-names/1 (GAME_SPEC §13.18; Stage 1152)",
+      "properties": {
+        "format": {
+          "description": "the format",
+          "type": "string",
+          "enum": [
+            "chem-light-names/1"
+          ]
+        },
+        "note": {
+          "description": "a note for the file's reader, read by nothing",
+          "type": "string"
+        },
+        "illuminant": {
+          "description": "CIE illuminant C's x and y, the boundaries' centre",
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "boundaries": {
+          "description": "the 19 hues' boundaries",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/hue_boundary"
+          }
+        },
+        "neutral": {
+          "description": "the area with no name, [x, y] points",
+          "type": "array",
+          "items": {
+            "type": "array"
+          }
+        },
+        "pinks": {
+          "description": "the reddish hues of reduced saturation, [x, y] points",
+          "type": "array",
+          "items": {
+            "type": "array"
+          }
+        }
+      },
+      "required": [
+        "format",
+        "illuminant",
+        "boundaries",
+        "neutral",
+        "pinks"
+      ],
+      "additionalProperties": false
+    },
+    "hue_boundary": {
+      "type": "object",
+      "description": "a hue boundary",
+      "properties": {
+        "name": {
+          "description": "the hue of the area counterclockwise of it about the illuminant",
+          "type": "string"
+        },
+        "xy": {
+          "description": "its points from the central region out, each [x, y] of CIE 1931",
+          "type": "array",
+          "items": {
+            "type": "array"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "xy"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
