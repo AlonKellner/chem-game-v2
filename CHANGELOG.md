@@ -1,5 +1,22 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1280; the room's air is changed)
+
+- `docs/TDD_1280_WHAT_TAKES_THE_AIR.md`. GAME_SPEC §13.25, T-SAFE-2 (q1171's first condition: the room's size and its
+  air changes cited). A room is not a jar. Its air is changed six times an hour, which is OSHA's own rate from 29 CFR
+  1910.1450 Appendix A C.4(f) ("Rate: 4-12 room air changes/hour is normally adequate", `data/hood.json`), so what is
+  breathed into it goes out of the building and the room's bar fills again, as §13.24 said it would. No mechanism of its
+  own: an edge's convection is a volume a second, so the vent is the room's air as a volume times its changes a second,
+  and its gases approach the outdoors' as a well mixed room's do, exp(-rate t).
+- Nothing is destroyed by it (C1): the outdoors is a cell of a hundred rooms of clean air, and what left the room is
+  there, coming back only in the small, as a real building's does.
+- A bench may seal its room (`room.air_changes_per_h` 0) and keep all it gives off, set its own rate inside OSHA's
+  range, or open with its air already fouled (`room.air`, mol by gas). The room's size stays the bench's own air.
+- Not here: the hood over part of the bench, and the stop with its bench reset. They come together in the next stage,
+  in that order on purpose -- a stop before there is a way to keep the air clean would make an experiment that works
+  today impossible, which q1171's third condition forbids.
+- `docs/ARCHITECTURE.md` says `breath.json` where it still said `exposure.json` (Stage 1220 renamed it).
+
 ## Unreleased (2026-12-24, Stage 1220; what the air does to the person at the bench)
 
 - `docs/TDD_1220_WHAT_IS_BREATHED.md`. GAME_SPEC §13.24, T-SAFE-1 (the user's item 50, puzzle system 13; the design

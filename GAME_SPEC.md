@@ -10256,6 +10256,26 @@ limits and by how much of it is in the air.
   at each, and again where a bar has filled back over one.
 - **The knob** `safety.air` (W5, the lab's own) off: nobody at the bench breathes, and neither bar moves.
 
+
+### 13.25 Safety: the room's vent
+
+A room is not a jar: its air is changed, and what is breathed into it goes out of the building (Stage 1280,
+`docs/TDD_1280_WHAT_TAKES_THE_AIR.md`; the Inbox's q1171, which asks that the room's size and its air changes be cited).
+This is what §13.24's "it fills only as the room's air is changed" was waiting for.
+
+- **The rate** (`data/hood.json`, `lab::hood`): OSHA's own, from 29 CFR 1910.1450 Appendix A C.4(f), "Rate: 4-12 room
+  air changes/hour is normally adequate". The lab's room changes its air six times an hour; a bench may set its own
+  within that range, or **seal** its room with nought and keep everything it gives off.
+- **The outdoors** (a cell of a hundred rooms of clean air): where the vent takes the room's air. Nothing is destroyed
+  by it (C1): what left the room is outside it, and comes back only in the small, as a real building's does.
+- **How it is carried**: no mechanism of its own. An edge's convection is a volume a second (§4.3), so the vent is the
+  room's own air as a volume times its changes a second, and the room's gases approach the outdoors' as
+  `exp(-rate * t)`, which is what a well mixed room's do.
+- **The room's size** is no number of this spec: the room is whatever air a bench holds (`room.air_mol`, a thousand
+  moles by default, 24.0 m^3 at the room's own pressure and temperature), so a bench of any size changes its air at the
+  same rate and holds its own amount.
+- **A bench may start fouled** (`room.air`, mol by gas): a room already worked in, so a stage need not boil a thing to
+  study what the vent does with it.
 ## 14. C API and hosts
 
 - `native/capi/include/chem_api.h` is the game for any host. Rules: every struct starts with its
