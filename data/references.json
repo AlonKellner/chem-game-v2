@@ -690,6 +690,41 @@
 			"DOI": "10.1016/j.crhy.2006.10.020"
 		},
 		{
+			"id": "bisighini2010crater",
+			"type": "article-journal",
+			"title": "Crater evolution after the impact of a drop onto a semi-infinite liquid target",
+			"author": [
+				{
+					"family": "Bisighini"
+				},
+				{
+					"family": "Cossali"
+				},
+				{
+					"family": "Tropea"
+				},
+				{
+					"family": "Roisman"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2010
+					]
+				]
+			},
+			"container-title": "Physical Review E",
+			"DOI": "10.1103/PhysRevE.82.036319",
+			"volume": "82",
+			"page": "036319",
+			"custom": {
+				"access": "second-hand",
+				"licence": "facts",
+				"checked": "Crossref"
+			}
+		},
+		{
 			"id": "blairs2007sound",
 			"type": "article-journal",
 			"title": "Review of data for velocity of sound in pure liquid metals and metalloids",
@@ -2743,6 +2778,39 @@
 			}
 		},
 		{
+			"id": "iqbal2026raft",
+			"type": "manuscript",
+			"title": "Droplet impact on microparticle raft: wettability, density and size govern splashing and microplastic ejection from rafts under raindrop impact",
+			"author": [
+				{
+					"family": "Iqbal"
+				},
+				{
+					"family": "Castrejón-Pita"
+				},
+				{
+					"family": "Castrejón-Pita"
+				},
+				{
+					"family": "Quetzeri-Santiago"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"container-title": "arXiv:2603.15896",
+			"URL": "https://arxiv.org/abs/2603.15896",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the arXiv copy"
+			}
+		},
+		{
 			"id": "iso1977pipettes",
 			"type": "standard",
 			"title": "[One-mark pipettes]",
@@ -2957,6 +3025,41 @@
 			"custom": {
 				"access": "open copy (standards.iteh.ai preview)",
 				"licence": "facts"
+			}
+		},
+		{
+			"id": "jain2019deep",
+			"type": "article-journal",
+			"title": "Deep pool water-impacts of viscous oil droplets",
+			"author": [
+				{
+					"family": "Jain"
+				},
+				{
+					"family": "Jalaal"
+				},
+				{
+					"family": "Lohse"
+				},
+				{
+					"family": "van der Meer"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2019
+					]
+				]
+			},
+			"container-title": "Soft Matter",
+			"DOI": "10.1039/C9SM00318E",
+			"volume": "15",
+			"page": "4629-4638",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "Crossref"
 			}
 		},
 		{
@@ -6431,6 +6534,47 @@
 			}
 		},
 		{
+			"id": "wang2023drop",
+			"type": "article-journal",
+			"title": "Analysis of high-speed drop impact onto deep liquid pool",
+			"author": [
+				{
+					"family": "Wang"
+				},
+				{
+					"family": "Liu"
+				},
+				{
+					"family": "Bayeul-Lainé"
+				},
+				{
+					"family": "Murphy"
+				},
+				{
+					"family": "Katz"
+				},
+				{
+					"family": "Coutier-Delgosha"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2023
+					]
+				]
+			},
+			"container-title": "Journal of Fluid Mechanics",
+			"DOI": "10.1017/jfm.2023.701",
+			"volume": "972",
+			"page": "A31",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "Crossref"
+			}
+		},
+		{
 			"id": "warren2019surfactant",
 			"type": "article-journal",
 			"title": "Diffusiophoresis in ionic surfactants: effect of micelle formation",
@@ -6760,6 +6904,38 @@
 			},
 			"DOI": "10.1016/j.corsci.2021.109961",
 			"page": "109961"
+		},
+		{
+			"id": "yamamoto2018worthington",
+			"type": "article-journal",
+			"title": "Initiation of the Worthington jet on the droplet impact",
+			"author": [
+				{
+					"family": "Yamamoto"
+				},
+				{
+					"family": "Motosuke"
+				},
+				{
+					"family": "Ogata"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2018
+					]
+				]
+			},
+			"container-title": "Applied Physics Letters",
+			"DOI": "10.1063/1.5020085",
+			"volume": "112",
+			"page": "093701",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "Crossref"
+			}
 		},
 		{
 			"id": "yu2007dehydration",

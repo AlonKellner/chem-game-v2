@@ -6022,3 +6022,30 @@ area rho0 J / (2 pi r m''); m'' the glass's density (2230 kg/m3, already here) t
 little quiet in its top octaves). No new number. (Stage 978) `ears_m` is at the experiment's opening view; zoomed from it, the ears stand at `ears_m` times the opening
 zoom over the zoom, as a camera of a fixed angle stands to show what is shown, between `near_m` 0.5 m (a face over the
 bench) and `far_m` 4 m: design numbers, the inbox's q670 A and request 672.
+
+## A drop's splash (Stage 1186)
+
+`data/splash.json`, made by `tools/drop_splash.py` (never by hand). Read 2026-12-24.
+
+- **The crater** (derived): Bisighini, Cossali, Tropea and Roisman 2010 (Phys. Rev. E 82, 036319,
+  doi:10.1103/PhysRevE.82.036319; **not read**: its equations second-hand): a sphere of radius a, its centre z under the
+  surface (in drop diameters; time in D/U), by two ordinary equations, as Jain, Jalaal, Lohse and van der Meer 2019 give
+  them (Soft Matter 15, 4629, doi:10.1039/c9sm00318e, eqs. 3 and 4; **full**, the open copy) and the authors' ILASS 2010
+  abstract (**full**, two pages). Initial conditions at tau = 2: a = a0 + 0.17 tau, z = -a0 + 0.27 tau, before it the
+  depth 0.44 tau; a0 = 0.79 (Wang et al. 2023, J. Fluid Mech. 972, A31, doi:10.1017/jfm.2023.701, read as
+  arXiv 2302.02728; Jain et al. fit 0.962 to water, which makes the crater 4 % deeper and 15 % wider). Solved for a
+  4.57 mm water drop fallen 1 to 20 cm (Fr 4 to 88, We 12 to 250): **an extrapolation**, the model being held to
+  experiments at We and Fr of hundreds. Its greatest depth is within a fifth of D (Fr/3)^(1/4), the hemisphere the drop's
+  energy makes (TDD 1087 §2.1).
+- **The jet's height** (measured): Iqbal, Castrejón-Pita, Castrejón-Pita and Quetzeri-Santiago 2026, arXiv 2603.15896,
+  Fig. 4a, clean water, a 2.55 mm drop (**full**): H_J/D against Fr, 75 to 478, read off the figure by eye, within 0.2.
+  They count a jet past half a diameter, from Fr 75 (they write 70). Under Fr 75, where a burette drop is (Fr 9 to 44
+  from 2 to 10 cm), no height was found: **declared**, in proportion to Fr down to nought.
+- **The jet's onset**: Yamamoto, Motosuke and Ogata 2018 (Appl. Phys. Lett. 112, 093701, doi:10.1063/1.5020085;
+  **abstract** and the preprint arXiv 1712.06800): water drops of 2 and 3 mm throw thin jets above We 5.
+- **Not found**: the crater's closing (declared: the time it took to open, back along the same shapes); the jet's timing
+  (declared: up and down as a thing thrown to its height, from when the crater has closed); the ring (declared: the rim,
+  then a wave at the capillary-gravity waves' least speed, (4 g sigma / rho)^(1/4), 0.23 m/s in water).
+- **Not drawn**: the trapped bubble (Oguz and Prosperetti 1990, We between 41.3 Fr^0.179 and 48.3 Fr^0.247) and its
+  fast thin jet; the crown; droplets thrown off.
+- **Declared** (`ring_s` 0.18 s, `times` 2): the whole is seen for 0.18 s; every length is drawn at twice the law's.

@@ -361,6 +361,9 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `drops.json`: Clanet and Lasheras 1999 (J. Fluid Mech. 383, 307), abstract: K = 0.37 for water injected into air, in the critical Weber number of dripping to jetting (Stage 174)
 - `drops.json`: Lienhard and Day 1970 (J. Basic Eng. 92, 515), eq. 1 and Fig. 5: ln(D / 2 delta) about 12 +/- 1 in Weber's breakup length, 11.5 +/- 0.5 for their cold water (Stage 174)
 - `drops.json`: Rayleigh's fastest-growing disturbance on a thread, ka = 0.697 (the relation and the number as in Wikipedia's Plateau-Rayleigh instability, citing Bush's MIT notes); derived again by the test from the relation (Stage 174)
+- `splash.json`: (Stage 1186) derived by tools/drop_splash.py from Bisighini, Cossali, Tropea and Roisman 2010's crater equations, as Jain et al. 2019 (eqs. 3, 4) give them, from their initial conditions with a0 = 0.79 (Wang et al. 2023); for a water drop of 4.57 mm fallen 1, 2, 5, 10 and 20 cm. A model, which its authors hold to their experiments at higher Weber and Froude numbers than these
+- `splash.json`: (Stage 1186) the Worthington jet's greatest height in drop diameters on clean water against the Froude number, read by eye (within 0.2) off Fig. 4a of Iqbal et al. 2026 (arXiv 2603.15896; a 2.55 mm drop), Fr 75 to 478; the origin declared: under Fr 75, where no jet passes half a diameter, it is drawn in proportion to Fr
+- `splash.json`: (Stage 1186) Yamamoto, Motosuke and Ogata 2018: water drops of 2 and 3 mm throw jets above We about 5
 - `solutions.json`: (Stage 341) Archer and Wang 1990 (J. Phys. Chem. Ref. Data 19, 371), Table 5, 0.1 MPa: A_phi from 0 to 100 C, taken as a share of its 25 C row
 - `species.json`: NIST-JANAF tables I-024 (I2(cr), the reference state) and I-027 (I2(g)), read at 298.15 K: Cp 54.436 and 36.887, S 116.142 and 260.685 J/(mol K), the gas's dfH 62.421 kJ/mol (its dfG 19.325: 41.15 Pa over the crystals); held constant, the vapour pressure is JANAF's within 0.2 % at 350 K and the CRC's 1 and 10 mmHg at 38.7 and 73.2 C (Stage 382)
 - `species.json`: iodine's crystal density, 4.933 g/cm3 at 20 C (CRC Handbook, Physical constants of inorganic compounds) (Stage 382)
@@ -643,6 +646,7 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - [belltaber1908copper] Bell; Taber (1908). [Solubility of copper sulfate in sulfuric acid].
 - [below1958thiocyanate] Below; Connick; Coppel (1958). Kinetics of the Formation of the Ferric Thiocyanate Complex. Journal of the American Chemical Society 80, 2961-2967. https://doi.org/10.1021/ja01545a015
 - [beysens2006breath] Beysens (2006). Dew nucleation and growth. Comptes Rendus. Physique 7, 1082-1100. https://doi.org/10.1016/j.crhy.2006.10.020
+- [bisighini2010crater] Bisighini; et al. (2010). Crater evolution after the impact of a drop onto a semi-infinite liquid target. Physical Review E 82, 036319. https://doi.org/10.1103/PhysRevE.82.036319
 - [blairs2007sound] Blairs (2007). Review of data for velocity of sound in pure liquid metals and metalloids. International Materials Reviews 52, 321-344. https://doi.org/10.1179/174328007x212490
 - [blarez1891solubility] Blarez (1891). [Solubility of potassium hydrogen tartrate with temperature].
 - [boleve2007conductivity] Boleve; et al. (2007). Streaming potentials of granular media: Influence of the Dukhin and Reynolds numbers. Journal of Geophysical Research: Solid Earth 112, B08204. https://doi.org/10.1029/2006jb004673
@@ -725,6 +729,7 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - [iida2015metals] Iida; Guthrie (2015). The Thermophysical Properties of Metallic Liquids.
 - [ika2026stirbar] IKA (2026). [IKAFLON 25 magnetic stirring bar, listing].
 - [ingham1928solubility] Ingham (1928). [Solubility of sodium chloride in hydrochloric acid].
+- [iqbal2026raft] Iqbal; et al. (2026). Droplet impact on microparticle raft: wettability, density and size govern splashing and microplastic ejection from rafts under raindrop impact. arXiv:2603.15896. https://arxiv.org/abs/2603.15896
 - [iso1977pipettes] ISO (1977). [One-mark pipettes] (ISO 648:1977).
 - [iso1981volumetric] ISO (1981). [One-mark volumetric flasks] (ISO 1042:1981).
 - [iso1984burettes] ISO (1984). [Burettes — Part 2: Burettes for which no waiting time is specified] (ISO 385-2:1984).
@@ -737,6 +742,7 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - [iso2005burettes] ISO (2005). [Burettes] (ISO 385:2005).
 - [iso2005cylinders] ISO (2005). [Graduated measuring cylinders] (ISO 4788:2005).
 - [iso2016bottles] ISO (2016). Laboratory glassware — Bottles — Part 1: Screw-neck bottles (ISO 4796-1:2016).
+- [jain2019deep] Jain; et al. (2019). Deep pool water-impacts of viscous oil droplets. Soft Matter 15, 4629-4638. https://doi.org/10.1039/C9SM00318E
 - [janssen2006transport] Janssen; Warmoeskerken (2006). Transport phenomena data companion.
 - [jasper1972tension] Jasper (1972). The Surface Tension of Pure Liquid Compounds. Journal of Physical and Chemical Reference Data 1, 841-1010. https://doi.org/10.1063/1.3253106
 - [jced2006sucrose] American Chemical Society (2006). [Taylor-dispersion diffusion coefficients of aqueous sucrose at 298.15 K]. Journal of Chemical & Engineering Data. https://doi.org/10.1021/je0602061
@@ -865,6 +871,7 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - [vo2016needle] Vo (2016). The Biomechanics and Optimization of the Needle-Syringe System for Injecting Triamcinolone Acetonide into Keloids. J. Med. Eng..
 - [vonende1901solubility] von Ende (1901). Über das Verhalten der Bleisalze in Lösungen. Zeitschrift für anorganische Chemie 26, 129-166. https://doi.org/10.1002/zaac.19010260110
 - [wagman1982nbs] Wagman, D. D.; et al. (1982). The NBS tables of chemical thermodynamic properties: selected values for inorganic and C1 and C2 organic substances in SI units. Journal of Physical and Chemical Reference Data 11(Suppl. 2). https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf
+- [wang2023drop] Wang; et al. (2023). Analysis of high-speed drop impact onto deep liquid pool. Journal of Fluid Mechanics 972, A31. https://doi.org/10.1017/jfm.2023.701
 - [warren2019surfactant] Warren; Shin; Stone (2019). Diffusiophoresis in ionic surfactants: effect of micelle formation. Soft Matter 15, 278-288. https://doi.org/10.1039/c8sm01472h
 - [weier2024yamdb] Weier (2024). yamdb (data file metals.yml). https://arxiv.org/abs/2402.10922
 - [westbrook1981combustion] Westbrook; Dryer (1981). Simplified reaction mechanisms for the oxidation of hydrocarbon fuels in flames. Combustion Science and Technology 27, 31-43. https://doi.org/10.1080/00102208108946970
@@ -877,6 +884,7 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - [wilson2016freezing] Wilson; Haymet (2016). The effect of stirring on the heterogeneous nucleation of water and of clathrates of tetrahydrofuran/water mixtures. Condensed Matter Physics 19, 23602. https://doi.org/10.5488/cmp.19.23602
 - [wong2008peroxide] Wong; Zhang (2008). The kinetics of the reactions between iodide and hydrogen peroxide in seawater. Marine Chemistry 111, 22-29. https://doi.org/10.1016/j.marchem.2007.04.007
 - [wu2022magnesium] Wu (2022). The oxidation behavior of Mg-Er binary alloys at 500 ℃. Corrosion Science 195, 109961. https://doi.org/10.1016/j.corsci.2021.109961
+- [yamamoto2018worthington] Yamamoto; Motosuke; Ogata (2018). Initiation of the Worthington jet on the droplet impact. Applied Physics Letters 112, 093701. https://doi.org/10.1063/1.5020085
 - [yu2007dehydration] Yu (2007). [Thermal analysis of copper sulfate pentahydrate]. Asian J. Chem. 19, 2023.
 - [yu2022crystalviolet] Yu; et al. (2022). Liquid–liquid phase reaction between crystal violet and sodium hydroxide: kinetic study and precipitate analysis. R. Soc. Open Sci. 9, 220494. https://doi.org/10.1098/rsos.220494
 - [zhao2006vle] Zhao (2006). [Isobaric vapour-liquid equilibria of ethanol and cyclohexane]. Journal of Chemical & Engineering Data 51, 1755.
