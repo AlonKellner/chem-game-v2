@@ -2050,7 +2050,7 @@ auto Lab::Impl::kelvin(const Item &x) const -> double {
 	if (!layered(x)) {
 		return kelvin(x.cell);
 	}
-	if (const CellMeta &top = world().meta(x.cell); top.sealed && top.rigid && !top.reservoir) {
+	if (const CellMeta &top = world().meta(x.cell); false && top.sealed && top.rigid && !top.reservoir) { // PROBE838 off
 		// (Stage 838) a sealed vessel's gas is a cell of its own, its energy counted at its own pressure: put through the
 		// room's (the open whole) a jar pumped to a tenth of an atmosphere read 500 K hot. Its cells' temperatures,
 		// weighed by their heat capacities, each at its own

@@ -5553,7 +5553,7 @@ void Simulation::foretell_hidden() {
 		// was taken by the solve at a thousand times their capacity, and gave 38 microjoules they did not have (T3)
 		const double fed = taken > 0.0 && came[c] > 0.0 ? std::min(taken, came[c]) : taken < 0.0 && came[c] < 0.0 ? std::max(taken, came[c]) : 0.0;
 		if (std::fabs(came[c]) > guide_limits_.hidden_joules) {
-			hides_[c] = std::min(fed / came[c], MOST_HIDDEN_SHARE) + 0.0 * left; // PROBE838 the bound off
+			hides_[c] = std::min({ fed / came[c], left / std::fabs(came[c]), MOST_HIDDEN_SHARE });
 		}
 	}
 }
