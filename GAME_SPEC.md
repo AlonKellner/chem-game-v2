@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1251.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1278.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -8532,6 +8532,12 @@ does not judge the player: it says what is wanted, and whether what is there mee
   a submit with no slot never chooses it. A goal may give `"for_s"`: it is met only once its terms have held that long
   without a break, on the lab's clock (the clock's speed does not change it; the inbox's answer to q1084). A break
   starts its time again. The time since its terms began to hold is saved with the goal, history like the rest.
+- **A goal's progress** (Stage 1227, `docs/TDD_1227_GOAL_PROGRESS.md`; puzzle system 2 and R-UI-4's lab half: the
+  inbox's answer to q1084, the lab computes progress and the screen draws it). Each goal carries how near it is, 0 to
+  1. Each term is measured from where its quantity was first read (saved with the term: history) to what it compares
+  with, so a cup at the room's 20 C asked for above 40 C stands at 0, not at a half; the goal's progress is its least
+  term's. A goal held for a time is half its terms' and half its time held. It is 1 only when the goal is met (a bar is
+  never full before), and 0 with nothing to read (an empty slot). Derived each step, and after a load.
 - **The player's goals** are made, changed and taken off with `goal {slot, name, terms}` and
   `ungoal {slot}`, on any slot without a game goal (ids `goal1`, … never used again).
 - **Handing in** is to a slot (§13 `submit`): one item to a slot. A drop onto a slot on the screen
