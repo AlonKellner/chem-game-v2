@@ -3,11 +3,15 @@
 #include "lab/lab.hpp"
 #include "lab/ui.hpp"
 #include "lab/verify.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
 
+#include <cstdio>
 #include <string>
+#include <utility>
+#include <vector>
 
 using nlohmann::json;
 
@@ -51,6 +55,32 @@ int left(const lab::Lab &l, const std::string &id) {
 	FAIL("no supply " << id);
 	return -2;
 }
+
+// the labels drawn now with the cabinet open (the hand at its booknote, as a person's), each with its colour: what is seen,
+// not what the frame's text holds (a shut panel's strings are not drawn)
+std::vector<std::pair<std::string, uint32_t>> shown(lab::Pupil &p) {
+	float x = 0, y = 0;
+	REQUIRE(reach::locate(*p.ui, "supply:cup", x, y));
+	p.frames(5);
+	const lab::DrawList &d = p.ui->draw();
+	std::vector<std::pair<std::string, uint32_t>> out;
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type == lab::DrawCommand::Text) {
+			out.emplace_back(std::string(d.text.c_str() + c.first), c.color);
+		}
+	}
+	return out;
+}
+
+int seen(const std::vector<std::pair<std::string, uint32_t>> &labels, const std::string &text, uint32_t colour = 0) {
+	int n = 0;
+	for (const auto &[t, c] : labels) {
+		n += t == text && (colour == 0 || c == colour) ? 1 : 0;
+	}
+	return n;
+}
+
+constexpr uint32_t GREY = 0x9a9a9affu; // the quiet text (DIM)
 
 } // namespace
 
@@ -104,12 +134,49 @@ TEST_CASE("stock: the cabinet gives a supply at most its stock, then none, said;
 	CHECK(refused(*dry, json{ { "do", "take" }, { "supply", "jug" } }).find("no such supply") != std::string::npos);
 }
 
-TEST_CASE("stock: the cabinet says what is left of a stock, and none left in grey (Stage 1206)") {
+// (the inbox's 1137: what a person does at the cabinet, played at a person's pace, frame by frame through Ui::locate)
+TEST_CASE("stock: at a person's pace, the pointer takes the stock-2 cup twice onto the bench, the third press is refused with its reason and nothing in hand; 2 left, 1 left, none left in grey (Stage 1206)") {
 	std::string why;
 	lab::Pupil p;
 	p.ui = lab::Ui::open(stock_bench().dump(), why);
 	REQUIRE_MESSAGE(p.ui != nullptr, why);
 	p.frames(2);
-	CHECK(p.drawn("2 left"));
-	CHECK(p.drawn("none left"));
+	{
+		const auto labels = shown(p);
+		CHECK(seen(labels, "2 left") == 1);
+		CHECK(seen(labels, "none left", GREY) == 1); // the spare, given none
+	}
+	const int cols[] = { 10, 16 };
+	for (int k = 0; k < 2; ++k) {
+		// the hand to the cabinet through its booknote, the cup taken and carried onto a square (as a person's, Stage 679)
+		lab::TutorialGesture take;
+		take.drag = true; // pressed in the cabinet, its copy carried onto a square
+		take.what = "supply:cup"; // (the first copy bears the supply's id: item:cup is it, on the bench)
+		take.to = "square:" + std::to_string(cols[k]) + ",10";
+		REQUIRE_MESSAGE(p.person(take, why), take.to << ": " << why);
+		p.frames(90); // it lands (Stage 547)
+		CHECK_FALSE(p.ui->hand_busy());
+		p.frames(30);
+		CHECK(left(p.ui->lab(), "cup") == 1 - k);
+		const auto labels = shown(p);
+		CHECK(seen(labels, "2 left") == 0);
+		CHECK(seen(labels, "1 left") == (k == 0 ? 1 : 0));
+		CHECK(seen(labels, "none left", GREY) == (k == 0 ? 1 : 2));
+	}
+	int on_bench = 0;
+	for (const lab::ItemView &v : p.ui->lab().view().items) {
+		on_bench += v.place == "bench" && v.id.rfind("cup", 0) == 0 ? 1 : 0;
+	}
+	CHECK(on_bench == 2);
+	// the third press: refused, said, nothing in hand, the lab as it was
+	const size_t items_before = p.ui->lab().view().items.size();
+	lab::TutorialGesture third;
+	third.what = "supply:cup";
+	p.person(third, why); // pressed in the cabinet: refused, said (the gesture may say so too)
+	p.frames(10);
+	CHECK_FALSE(p.ui->hand_busy());
+	CHECK_MESSAGE(p.ui->message().find("none of \"cup\" is left: the bench gives 2") != std::string::npos, p.ui->message());
+	CHECK(p.drawn("none of \"cup\" is left"));
+	CHECK(p.ui->lab().view().items.size() == items_before); // nothing taken (the clock ran on: the digest moves)
+	CHECK(left(p.ui->lab(), "cup") == 0);
 }

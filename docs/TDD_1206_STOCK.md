@@ -21,7 +21,16 @@ already the limits' `supplies` (Stage 214); what was missing is a count.
 `native/tests/game/test_stock.cpp`: a stock of 2 given twice (onto the bench and into Storage) and then refused with
 the reason, the digest unchanged; a stock of 0 refused at once; water without a stock given three times; a copy
 trashed gives none back; kept by a save and refused after loading; bad stocks refused; with the limits' `supplies`
-the cabinet holds only what is listed. On the screen, the cabinet says "2 left" and "none left".
+the cabinet holds only what is listed.
+
+At a person's pace (the inbox's 1137), `lab::Pupil` frame by frame: the cabinet, opened as a hand opens it at its
+booknote, draws "2 left" and the spare's "none left" in grey; the hand takes the cup out of the cabinet onto a square
+twice (drawn "1 left", then "none left" in grey, twice), and its third press is refused: nothing in hand, the lab's
+reason said on the screen, no item more. The labels are read from what is drawn with the cabinet open (a shut panel's
+strings are in the frame's text but not drawn).
+
+A screen name for it: `supply:<id>` (`Ui::locate`), a supply in the cabinet where the first copy taken out, on the
+bench, bears its id (Stage 220) and `item:<id>` names that copy; `lab::Pupil` carries a `supply:` as an `item:`.
 
 ## Records
 
