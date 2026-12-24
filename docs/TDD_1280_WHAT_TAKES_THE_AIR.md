@@ -27,7 +27,11 @@ kernel's own comment: "a volume a second by buoyancy carries the moles of the pr
   its air changes a second: `room_air_m3() * changes_per_h / 3600`.
 - a room ventilated at that rate loses its contaminant as `exp(-rate * t)`, which is what a well mixed room does, and
   what the kernel's approach to equal fractions already gives. Nothing was special-cased to get it.
-- the **outdoors** is a cell of a hundred rooms of clean air. It is not a sink: a reservoir cannot hold matter, and a
+- the **outdoors** is a cell of a hundred rooms of clean air. A hundred and not a thousand for a plain reason: at a
+  thousand rooms its own internal energy, in quanta of a nanojoule, stands within an order of what an int64 holds, and
+  a conserved quantity near its type's end is a bug waiting for a hot day. A hundred leaves the room settling at a
+  hundred and first of what it held — about 3 % of it an hour on, which a test of mine reads and names, and which is a
+  building's own re-entrainment rather than a flaw. It is not a sink: a reservoir cannot hold matter, and a
   sink would break conservation (C1). What leaves the room is in it, and returns only in the small — as a building's own
   re-entrainment does.
 
@@ -70,7 +74,9 @@ in `data/` from its source, not from a summary of its source, and not from a sea
 
 - what stands in the room leaves at the rate OSHA gives: a tenth of an hour at six changes leaves 1/e of it, five time
   constants under a twentieth.
-- the room's bar falls on fouled air and **fills again** over an hour — §13.24's promise, now kept.
+- the room's bar falls on fouled air and **fills again** over an hour, to over 0.95 — §13.24's promise, now kept. The
+  test reads 15 ppm of ammonia, under its long-term limit of 25: at 60 ppm the bar reads 0, the limit passed twice over,
+  and a bar resting on its floor says nothing about whether it fills.
 - a sealed room keeps what it holds, to within a fiftieth, over an hour.
 - a bench's rate outside the range is refused; 0 and the range's ends are taken.
 - conservation: the room's ammonia and the outdoors' together are what the bench began with, to a thousandth, while the

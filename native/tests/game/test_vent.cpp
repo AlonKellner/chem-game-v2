@@ -63,15 +63,20 @@ TEST_CASE("the room's air: what is in it leaves at the rate OSHA gives, a sixth 
 }
 
 TEST_CASE("the room's air: the bar fills again as the air is changed, having fallen (Stage 1280)") {
-	auto l = open(fouled(60.0)); // (over ammonia's long-term limit of 25 ppm: the bar is down)
+	// (15 ppm, under ammonia's long-term limit of 25: the bar is down but not empty. At 60 ppm it would read 0, the
+	// limit being passed twice over, and a bar on its floor says nothing about filling again)
+	auto l = open(fouled(15.0));
 	run(*l, 1.0);
 	const double fell = l->view().room_air;
 	CHECK(fell < 0.9);
 	CHECK(fell > 0.0);
 
 	run(*l, 3600.0); // (an hour: six changes of the room's whole air)
-	CHECK(l->view().room_air == doctest::Approx(1.0).epsilon(0.02));
 	CHECK(l->view().room_air > fell);
+	// (not quite 1: what went out is outside, and the outdoors is a hundred rooms, so the room settles at a hundred and
+	// first of what it held -- a building's own re-entrainment. A thousand rooms would leave less, but the outdoors'
+	// own energy in quanta of a nanojoule would then stand within an order of int64's end, which is no place to be)
+	CHECK(l->view().room_air > 0.95);
 }
 
 TEST_CASE("the room's air: a bench may seal its room, and then nothing leaves (Stage 1280)") {
