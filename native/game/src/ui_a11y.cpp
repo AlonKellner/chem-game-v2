@@ -66,7 +66,7 @@ a11y::Role role_of(std::string_view name) {
 	if (starts(name, "item:") || starts(name, "drawer:") || (starts(name, "tubing:") && name != "tubing:new" && name.find(":off") == std::string_view::npos)) {
 		return Role::Item;
 	}
-	if (name == "cabinet" || name == "trash" || name == "outbox" || name == "notebook" || name == "notices") {
+	if (name == "cabinet" || name == "trash" || name == "outbox") { // (Stage 1120, Playtest q1013: the notebook and the notices are pressed: buttons)
 		return Role::Region;
 	}
 	return Role::Button;
@@ -444,6 +444,31 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			}
 		} else if (e.role != a11y::Role::Region) {
 			e.label = drawn_in(r);
+		}
+		if (starts(name, "report:") && tutorial) {
+			// (Stage 1120, Playtest q991: a report can't be filled in without seeing it) a field told by its question and
+			// unit, its value what is typed and what its check says; a choice by its question too; the check button by
+			// what the report asks
+			const std::vector<TutorialReport> &items = tutorial->report();
+			const std::string rest = name.substr(7);
+			if (rest == "check") {
+				e.value = "Your report: type or choose each result, then check it";
+			} else if (const size_t k = static_cast<size_t>(std::atoi(rest.c_str())); k < items.size()) {
+				const TutorialReport &q = items[k];
+				if (const size_t colon = rest.find(':'); colon != std::string::npos) {
+					e.label = q.label + ": " + e.label;
+				} else {
+					e.label = q.label + (q.unit.empty() ? std::string() : ", in " + q.unit);
+					e.role = q.choices.empty() ? a11y::Role::TextField : e.role;
+					e.value = k < answers.size() && q.choices.empty() ? answers[k] : std::string();
+					for (size_t i = 0; i < q.choices.size(); ++i) {
+						e.value += picked(k, i) ? (e.value.empty() ? "chosen: " : ", ") + q.choices[i].label : std::string(); // (its chips)
+					}
+				}
+				if (const std::string says = report_says(k); !says.empty() && rest.find(':') == std::string::npos) {
+					e.value += (e.value.empty() ? "" : "; ") + says;
+				}
+			}
 		}
 		if (e.label.empty()) {
 			e.label = a11y::words_of(name);
