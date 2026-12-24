@@ -163,6 +163,16 @@ channel, each 4 reads of its image and, moving, 24 more (3 harmonics x 2 x 4): s
 --radius 0.0023 --depth 0.0368 --ring 0.078 --gravity +-0.296`; (e) a throwaway copy of the solver with a held source
 (`proto/`); (c), (d) mock-ups composited by hand, not solved (`proto/mock.py`).
 
+What they showed (one run each):
+
+- **The solver takes g' under nought** unchanged and keeps the drop's liquid: the 3 % lighter drop goes down about 2 cm
+  in half a second on its ring's 8 cm/s, turns, and lies under the surface by 1.8 s. That is some 3.5 of §2.2's
+  (I2 / (V g'))^(1/4) (6 mm here). 83 s on two threads; the dense drop 132 s.
+- **A held source works as a jet**, but its picture is not yet fit: the forced perturbation shows as a string of beads,
+  and the closed box fills with flat bands. An axisymmetric solve has no sideways eddies. It needs a longer run, a
+  weaker irregular forcing, an outflow or a deeper box, a mean or a joined loop, and a check of its half-width against
+  §2.4. The whole prototype run was 8 minutes here, so the next is the runners'.
+
 ## 6. Order of building (recommended)
 
 1. **(d) the fall**: the user's plain complaint, no generator, small.
