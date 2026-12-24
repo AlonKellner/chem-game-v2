@@ -250,7 +250,7 @@ TEST_CASE("falling drop: person-paced, a burette's drops of water into a beaker 
 }
 
 TEST_CASE("falling drop: a copper sulfate solution's drop is a blue mask, its liquid's absorbance, not a lens (Stage 1087)") {
-	auto ui = bench(R"({"water": {"g": 30}, "copper_sulfate_aq": {"mol": 0.03}})");
+	auto ui = bench(R"({"water": {"g": 30}, "copper_sulfate_aq": {"mol": 0.015}})");
 	const Fallen out = drip(*ui, "copper_sulfate");
 	MESSAGE("landed " << out.landings << ", seen " << out.seen_frames << " frames, colour " << std::hex << out.colour);
 	CHECK(out.landings >= 3);

@@ -364,6 +364,9 @@ TEST_CASE("stream: a dripping burette's drop hangs at its tip, a ball of what is
 			const float fallen = static_cast<float>(0.5 * 980.665 * since * since / cm_per_px);
 			const float surface = surface_row(scene, "flask");
 			CHECK(falls.y + falls.r <= surface + 2.0f);
+			if (std::getenv("FALL_WHERE")) {
+				std::printf("WHERE f %d since %.4f head %.2f %.2f r %.2f tap %.2f fallen %.2f surface %.2f cm/px %.4f n %zu began0 %.4f\n", f, since, falls.x, falls.y, falls.r, tap.foot(), fallen, surface, cm_per_px, drops_of(burette).size(), drops_of(burette)[0].began_s);
+			}
 			if (tap.foot() + fallen + 2.0f * falls.r < surface - 1.0f) {
 				CHECK(std::fabs(falls.y - falls.r - (tap.foot() + fallen)) < 1.5f);
 			}

@@ -2802,8 +2802,12 @@ auto Ui::Impl::compose() -> void {
 		} else if (dark < Ui::Impl::TINT_SEEN) {
 			d.lens = true;
 		} else {
-			const auto channel = [&](int k) { return static_cast<int>(std::lround(255.0 * (through[k] - least_through) / dark)); };
-			d.rgba = rgba(channel(0), channel(1), channel(2), static_cast<int>(std::lround(255.0 * dark)));
+			// (on white, what it lets through: c = (through - (1 - a)) / a; at most FALL_MOST opaque, so that it stays a
+			// filter over what is behind it, its darkest channel then a little over what it lets through)
+			constexpr double FALL_MOST = 0.8;
+			const double a = std::min(dark, FALL_MOST);
+			const auto channel = [&](int k) { return static_cast<int>(std::lround(255.0 * std::max(through[k] - (1.0 - a), 0.0) / a)); };
+			d.rgba = rgba(channel(0), channel(1), channel(2), static_cast<int>(std::lround(255.0 * a)));
 		}
 		return d;
 	};

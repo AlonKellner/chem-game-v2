@@ -487,8 +487,8 @@ auto Ui::Impl::paint_falls() -> void {
 	};
 	for (const FallingDrop &d : falls) {
 		if (d.lens) {
-			capsule(d.x, d.y, d.tail_x, d.tail_y, d.r, rgba(20, 32, 48, 110));
-			capsule(d.x, d.y, 0.5f * (d.x + d.tail_x), 0.5f * (d.y + d.tail_y), 0.55f * d.r, rgba(255, 255, 255, 150));
+			capsule(d.x, d.y, d.tail_x, d.tail_y, d.r, rgba(20, 32, 48, 80));
+			capsule(d.x, d.y, d.tail_x, d.tail_y, 0.55f * d.r, rgba(255, 255, 255, 120));
 			continue;
 		}
 		// (two layers of one share: the leading half's two come to the darkening, the tail's one to less)
