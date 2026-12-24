@@ -966,9 +966,9 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 			const size_t hi = std::min(static_cast<size_t>(upper - r.ages.begin()), r.ages.size() - 1), lo = hi > 0 ? hi - 1 : 0;
 			const double between = hi > lo ? std::clamp((age - r.ages[lo]) / (r.ages[hi] - r.ages[lo]), 0.0, 1.0) : 0.0;
 			const double a = p.a_cm * p.stretch, cell_x = r.half_width_radii / r.grid_x, cell_z = r.height_radii / r.grid_z;
-			// (its floor the vessel's: radii a cm down; Stage 1190: by the whole depth under the level, so that a stirred
-			// liquid's drop, begun at its cone, is as large as an unstirred one's, not pressed into what is under the cone)
-			const double z_scale = r.height_radii / (depth + grid.top_cm);
+			// (its floor the vessel's: radii a cm down; Stage 1190: under a stirred liquid's cone, the depth under the cone, so
+			// that what spreads on the floor is drawn on it)
+			const double z_scale = r.height_radii / depth;
 			for (int z = 0; z < PLUME_NZ; ++z) {
 				const double deep = (z + 0.5) * grid.cell_h_cm, rz = deep * z_scale / cell_z - 0.5;
 				if (rz < -0.5 || rz > r.grid_z - 0.5) {
@@ -3479,6 +3479,11 @@ auto Ui::Impl::compose() -> void {
 				const auto row_of = [&](double z) { return exit_row + static_cast<float>((exit_z - z) * ppc); };
 				const auto column_of = [&](double x) { return static_cast<float>(BENCH.x + x * ppc); };
 				const LayerView *its = made_of(a);
+				// (Stage 1190) a layer nearer the eye than its vessel, as a held vessel's stream is: the pass meets one thing of
+				// a layer on a pixel's line, the first it meets, so over the vessel it falls into, whose front wall is met first,
+				// a drop of the same layer was not drawn at all (Stage 174's "not seen", which Stage 1087 laid a mask over). So
+				// it is seen down to the surface, and through it what is behind it, the vessel too
+				const int fall_layer = std::min(layer + 1, OPTICS_LAYERS - 1);
 				if (!lip) {
 					// a tip's: what hung, falling from where it hung (its middle, cm)
 					const stream::Exit e = stream::tip(tip_bore, 0.0);
@@ -3487,7 +3492,7 @@ auto Ui::Impl::compose() -> void {
 						return exit_z - std::max(whole, least) - fallen;
 					};
 					const double head = middle(since), tail = std::max(middle(before), head);
-					blob(v, id, axis_x, 0.5 * (head + tail), 0.0, -1.0, whole + 0.5 * (tail - head), whole, whole, layer, its);
+					blob(v, id, axis_x, 0.5 * (head + tail), 0.0, -1.0, whole + 0.5 * (tail - head), whole, whole, fall_layer, its);
 					if (records_falls) {
 						falls.push_back(fall_of(v, its, id, column_of(axis_x), row_of(head), column_of(axis_x), row_of(tail), static_cast<float>(whole * ppc), 2.0 * whole));
 					}
@@ -3512,7 +3517,7 @@ auto Ui::Impl::compose() -> void {
 				{ // (Stage 1190) its body: about the middle of its way in the frame, as long as it is and what it went
 					const double mid = std::min(0.5 * (along_path(since) + along_path(before)) / 100.0, w.path.length());
 					const chem::Point3 at = w.path.point(mid), heads = w.path.tangent(mid);
-					blob(v, id, 100.0 * at.x, 100.0 * at.z, heads.x, heads.z, half + 0.5 * std::max(along_path(since) - along_path(before), 0.0), toward(e.a0, whole), thick, layer, its);
+					blob(v, id, 100.0 * at.x, 100.0 * at.z, heads.x, heads.z, half + 0.5 * std::max(along_path(since) - along_path(before), 0.0), toward(e.a0, whole), thick, fall_layer, its);
 				}
 				if (records_falls) {
 					falls.push_back(fall_of(v, its, id, column_of(100.0 * head.x), row_of(100.0 * head.z), column_of(100.0 * tail.x), row_of(100.0 * tail.z), static_cast<float>(thick * ppc), 2.0 * whole));
