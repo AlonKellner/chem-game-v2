@@ -86,6 +86,11 @@ auto Ui::Impl::follow_labels() -> void {
 		bool carried = false;
 		std::vector<HudLabel> labels;
 	};
+	if (const Lab *now = lab ? lab.held.get() : nullptr; now != hud_labels_of) {
+		hud_labels_of = now;
+		hud_labels.clear();
+		hud_labels_at = -1.0;
+	}
 	std::vector<Worn> vessels;
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
 		const ItemView &v = view.items[static_cast<size_t>(i)];

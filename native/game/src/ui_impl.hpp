@@ -1919,6 +1919,7 @@ struct Ui::Impl {
 	};
 	std::vector<HudLabel> hud_labels;
 	double hud_labels_at = -1.0; // the screen's clock as they were last placed (under nought: never)
+	const Lab *hud_labels_of = nullptr; // the lab they were placed for: another's come at once, as its bench does
 	void follow_labels();
 	void paint_labels();
 	bool label_covered(const Rect &r) const; // under an open panel: not drawn, not told
