@@ -473,6 +473,12 @@ struct Ui::Impl {
 	bool keep_release = false;
 	std::vector<std::pair<std::string, std::string>> journals_listed;
 	bool menu_replays = false;
+	// (Stage 1180, GAME_SPEC §13.7 Puzzles) the list shows the puzzles, in the journey's order, not the experiments; its
+	// button where the list's title was, with any puzzles
+	bool menu_puzzles = false;
+	static Rect puzzles_button() { return Rect{ menu_rect().x + 16, menu_rect().y + 14, 136, 34 }; }
+	int next_puzzle() const; // the first in the journey's order not solved; -1 for none
+	const SectionView *section_of(const std::string &id) const;
 	// ---- (Stage 243, GAME_SPEC §13.14; ui_library.cpp) the replay library: each journal's summary and folder, the
 	// rows (a level played in a journal a row) as sorted and filtered, the chapters of one, the page; the folders of
 	// others' replays (kept in the settings)
@@ -1671,6 +1677,7 @@ struct Ui::Impl {
 		std::string kind, section;
 		std::vector<std::string> hints;
 		std::string explain;
+		bool puzzle = false; // (Stage 1180) of the puzzles' catalogue: listed in their own list, not the experiments'
 	};
 	std::vector<Experiment> puzzles; // (Stage 1174) the puzzles' catalogue, as the host gave it: their own list
 	std::vector<SectionView> sections; // (Stage 1174) its sections, in the journey's order

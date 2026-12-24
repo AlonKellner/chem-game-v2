@@ -1,7 +1,9 @@
 // The puzzles (GAME_SPEC §13.7 Puzzles; puzzle system 1, Stage 1174): their own catalogue, in sections, each puzzle's
 // kind, hints and walk-through; each puzzle solved on its bench by the walkthrough's steps, its goals on bench vessels.
 #include "lab/lab.hpp"
+#include "lab/conditions.hpp"
 #include "lab/ui.hpp"
+#include "lab/verify.hpp"
 #include "pupil.hpp"
 
 #include <doctest/doctest.h>
@@ -131,4 +133,115 @@ TEST_CASE("puzzles: 2, one cup short: the oil waits on the acid and then on the 
 	must(*wrong, pour("cup_c", "cup_a"));
 	must(*wrong, { { "do", "wait" }, { "seconds", 5 } });
 	CHECK_FALSE(wrong->view().goals[0].met);
+}
+
+TEST_CASE("puzzles: their own list on the screen: the button where the list's title was, the journey's order, the next marked; one solved a quiet mark, kept as progress (Stage 1180)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->experiments(pupil::read("data/experiments.json"), why, data_file), why);
+	float x = 0.0f, y = 0.0f;
+	ui->press("menu:experiments");
+	CHECK_FALSE(ui->locate("menu:puzzles", x, y)); // no puzzles, no button
+	REQUIRE_MESSAGE(ui->puzzles(pupil::read("data/puzzles.json"), why, data_file), why);
+	ui->frame(1.0 / 60.0);
+	if (!ui->locate("menu:puzzles", x, y)) {
+		ui->press("menu:experiments");
+	}
+	REQUIRE(ui->locate("menu:puzzles", x, y));
+	CHECK_FALSE(ui->locate("experiment:pour_apart", x, y)); // not among the experiments
+	// an experiment's row in sight (the list opens about the one shown)
+	std::vector<std::string> experiment_ids;
+	const nlohmann::json experiments = nlohmann::json::parse(pupil::read("data/experiments.json")); // (kept: a loop over a temporary's member reads freed memory)
+	for (const nlohmann::json &e : experiments["experiments"]) {
+		experiment_ids.push_back(e["id"].get<std::string>());
+	}
+	const auto in_sight = [&] {
+		return std::any_of(experiment_ids.begin(), experiment_ids.end(), [&](const std::string &id) { return ui->locate("experiment:" + id, x, y); });
+	};
+	CHECK(in_sight());
+	REQUIRE(ui->press("menu:puzzles"));
+	CHECK(ui->locate("experiment:pour_apart", x, y));
+	CHECK(ui->locate("experiment:one_cup_short", x, y));
+	CHECK_FALSE(in_sight()); // the experiments not among the puzzles
+	REQUIRE(ui->press("experiment:pour_apart")); // opened as an experiment is
+	ui->frame(1.0 / 60.0);
+	CHECK_FALSE(ui->puzzle_list()[0].solved);
+	for (const nlohmann::json &c : { pour("acid", "cup_a"), nlohmann::json{ { "do", "wait" }, { "seconds", 60 } }, pour("layers", "cup_c", 28.0), pour("layers", "cup_b"),
+			 nlohmann::json{ { "do", "wait" }, { "seconds", 5 } } }) {
+		REQUIRE_MESSAGE(ui->lab().command(c.dump(), why), c.dump() << ": " << why);
+		ui->frame(1.0 / 60.0);
+	}
+	CHECK(ui->puzzle_list()[0].solved);
+	CHECK(nlohmann::json::parse(ui->progress())["done"] == nlohmann::json::array({ "pour_apart" })); // kept as progress
+	ui->press("menu:experiments"); // the list opens on the puzzles', the one shown being a puzzle
+	CHECK(ui->locate("experiment:one_cup_short", x, y));
+}
+
+// (Stage 1180; the inbox's 1113: new controls are played at a person's pace, frame by frame through Ui::locate) the
+// list's button, a puzzle opened from its row, its pours held by hand over each cup until what it asks is there, the
+// quiet mark and the next marked, and back to the experiments
+TEST_CASE("puzzles: their list at a person's pace: puzzles (2) pressed, Three liquids, three cups opened and played with held pours, solved in grey and the next outlined, back to the experiments (Stage 1180)") {
+	std::string why;
+	lab::Pupil p;
+	p.ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(p.ui != nullptr, why);
+	REQUIRE_MESSAGE(p.ui->experiments(pupil::read("data/experiments.json"), why, data_file), why);
+	REQUIRE_MESSAGE(p.ui->puzzles(pupil::read("data/puzzles.json"), why, data_file), why);
+	p.frames(2);
+	const auto click = [&](const std::string &what) {
+		lab::TutorialGesture g;
+		g.what = what;
+		REQUIRE_MESSAGE(p.person(g, why), what << ": " << why);
+		p.frames(10);
+	};
+	click("menu:experiments");
+	REQUIRE(p.drawn("puzzles (2)"));
+	click("menu:puzzles");
+	CHECK(p.drawn("Puzzles: 0 of 2 solved; next: Three liquids, three cups"));
+	CHECK(p.drawn("introduction"));
+	CHECK(p.drawn("Pour it all, or a little at a time")); // its section's title
+	click("experiment:pour_apart");
+	// a held pour: the vessel picked up, carried over the cup, the button held there until UNTIL, let go, and put back
+	// where it stood
+	const auto held = [&](const std::string &from, const std::string &to, const std::function<bool()> &until) {
+		const lab::ItemView v = *p.item(from);
+		const std::string home = "square:" + std::to_string(v.col) + "," + std::to_string(v.row);
+		float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+		REQUIRE(p.ui->locate("item:" + from, x0, y0));
+		p.move(x0 - 200, y0 - 100, x0, y0, false); // the hand to it
+		p.ui->pointer(x0, y0, true); // a click: picked up
+		p.frame(1.0 / 60.0);
+		p.ui->pointer(x0, y0, false);
+		p.frames(10);
+		REQUIRE_MESSAGE(p.target("item:" + to, x1, y1, why), why);
+		p.move(x0, y0, x1, y1, false);
+		p.ui->pointer(x1, y1, true); // held: pouring by hand
+		int f = 0;
+		for (; f < 60 * 60 && !until(); ++f) {
+			p.frame(1.0 / 60.0);
+		}
+		p.ui->pointer(x1, y1, false);
+		CHECK_MESSAGE(f < 60 * 60, from << " into " << to << ": never what it asks");
+		p.frames(120); // upright again, in the hand
+		click(home); // put back
+	};
+	const auto g_in = [&](const std::string &id, const std::string &species) { return lab::grams(*p.item(id), species); };
+	held("acid", "cup_a", [&] { return p.item("acid")->liquid_ml < 0.5; }); // all of it
+	p.frames(60 * 5);
+	// the oil, to the line: let go while a little is left, since the beaker pours on as it turns back upright
+	held("layers", "cup_c", [&] { return g_in("layers", "cyclohexane") < 7.5; });
+	held("layers", "cup_b", [&] { return p.item("layers")->liquid_ml < 0.5; }); // the water after
+	p.frames(60 * 5);
+	CHECK(all_met(p.ui->lab()));
+	CHECK(p.ui->puzzle_list()[0].solved);
+	click("menu:experiments"); // the list, on the puzzles' (a puzzle is shown)
+	CHECK(p.drawn("Puzzles: 1 of 2 solved; next: One cup short"));
+	CHECK(p.drawn("solved"));
+	CHECK(p.drawn("next"));
+	float x = 0, y = 0;
+	CHECK(p.ui->locate("experiment:one_cup_short", x, y));
+	click("menu:puzzles"); // "experiments": back to theirs
+	CHECK_FALSE(p.ui->locate("experiment:pour_apart", x, y));
+	CHECK(p.drawn("with steps done"));
 }

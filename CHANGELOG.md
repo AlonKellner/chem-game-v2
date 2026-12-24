@@ -51,6 +51,12 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1212.4 (2026-12-24, Stage 1180; the puzzles' own list on the screen)
+
+- `docs/TDD_1180_PUZZLES_LISTED.md`. The list's "puzzles (N)" button shows the puzzles in the journey's order: each
+  one's kind and section, the next marked, one solved a quiet mark kept as progress; `cg_ui_puzzles`; the host reads
+  `puzzles.json`.
+
 ## 0.1212.3 (2026-12-24, Stage 1174; the puzzles' catalogue: sections, each puzzle's kind, section, hints and walk-through)
 
 - `docs/TDD_1174_PUZZLES_CATALOGUE.md`. `data/puzzles.json`, the puzzles' own catalogue, in sections, with puzzles 1 and

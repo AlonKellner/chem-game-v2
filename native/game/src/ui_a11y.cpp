@@ -119,6 +119,9 @@ auto Ui::Impl::a11y_layer() const -> int {
 auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 	std::vector<std::string> out = names_now();
 	const auto add = [&](std::string n) { out.push_back(std::move(n)); };
+	if (!puzzles.empty()) {
+		add("menu:puzzles"); // (Stage 1180)
+	}
 	for (const char *n : { "menu:experiments", "menu:replays", "menu:packs", "menu:settings", "menu:author:new", "experiments:search", "journal:keep", "journal:discard", "minimised:yes", "minimised:no", "minimised:never",
 		     "replay:play", "replay:speed", "replay:back", "replay:track", "replay:next", "side:play", "side:speed", "side:sync", "side:back", "side:track" }) {
 		add(n);
