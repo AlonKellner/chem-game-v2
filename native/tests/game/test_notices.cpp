@@ -241,7 +241,7 @@ TEST_CASE("notices: a writer writes its own notice once each time its input turn
 	const auto written = [&] {
 		std::vector<Notice> out;
 		for (const Notice &n : l->view().notices) {
-			if (n.says == "the timer ran out") {
+			if (lab::notice_kind(n.says) == "the timer ran out") { // (Stage 1029: told again, folded, with how often)
 				out.push_back(n);
 			}
 		}
@@ -257,7 +257,9 @@ TEST_CASE("notices: a writer writes its own notice once each time its input turn
 	// reset: off, then on again a second later, written again
 	must(*l, R"({"do": "reset", "timer": "timer1"})");
 	REQUIRE(l->advance(120, why));
-	CHECK(written().size() == 2);
+	REQUIRE(written().size() == 1); // (Stage 1029) the second folds into the first: one line, the latest, twice
+	CHECK(written()[0].says == "the timer ran out (2 times)");
+	CHECK(written()[0].step > 61);
 	// about an item, and in its own words by default
 	must(*l, R"({"do": "set", "part": "writer2", "level": "event", "item": "flask"})");
 	must(*l, R"({"do": "wire", "from": "timer1", "to": "writer2"})");
@@ -356,7 +358,8 @@ TEST_CASE("notices: a writer writes when its input turns on, or off, or on eithe
 	must(*l, R"({"do": "reset", "timer": "timer1"})"); // off
 	REQUIRE(l->advance(3, why));
 	CHECK(count(*l, Notice::Event, "off now") == 1);
-	CHECK(count(*l, Notice::Event, "changed") == 2);
+	CHECK(count(*l, Notice::Event, "changed") == 1); // (Stage 1029) written twice, folded into one line
+	CHECK(count(*l, Notice::Event, "changed (2 times)") == 1);
 	CHECK_FALSE(l->command(R"({"do": "set", "part": "writer1", "level": "event", "writes": "sometimes"})", why));
 	CHECK(why.find("\"off\"") != std::string::npos);
 	// saved and loaded, it writes as it did
@@ -497,4 +500,56 @@ TEST_CASE("notices: a bath heated to its brim runs over as one spill, told once,
 	REQUIRE(water < 1140.0); // it ran over, more than a drop
 	CHECK(count(*l, Notice::Warning, "bath ran over its brim") == 1);
 	CHECK(count(*l, Notice::Warning, "spilled onto the floor") == 0); // (told as it ran over)
+}
+
+TEST_CASE("notices: one told again of one item at one level in the same words, its figures aside, folds into one line, the latest, with how often; others stay their own, and a notice part hears each (Stage 1029)") {
+	// the words' kind: each figure one '#', the count left off
+	CHECK(lab::notice_kind("the beaker bumped at 812.3 s: 7.0 K over its boiling point") == "the beaker bumped at # s: # K over its boiling point");
+	CHECK(lab::notice_kind("the beaker bumped at 9 s: 6.5 K over its boiling point (12 times)") == lab::notice_kind("the beaker bumped at 812.3 s: 7.0 K over its boiling point"));
+	CHECK(lab::notice_kind("the flask bumped at 9 s") != lab::notice_kind("the beaker bumped at 9 s"));
+	CHECK(lab::notice_times("the beaker bumped at 9 s") == 1);
+	CHECK(lab::notice_times("the beaker bumped at 9 s (12 times)") == 12);
+	CHECK(lab::notice_times("it holds (12 mL)") == 1);
+	CHECK(lab::notice_kind("it holds (12 times") == "it holds (# times");
+	// a writer signalled a hundred times (its timer reset): one line, a hundred times, and the notice part hears the last
+	auto l = open();
+	l->set_checking(true);
+	for (const char *c : { R"({"do": "part", "kind": "timer", "at": [0, 0]})", R"({"do": "set", "part": "timer1", "seconds": 1})",
+				 R"({"do": "part", "kind": "writer", "at": [1, 0]})", R"({"do": "set", "part": "writer1", "level": "warning", "says": "the timer ran out"})",
+				 R"({"do": "wire", "from": "timer1", "to": "writer1"})", R"({"do": "part", "kind": "writer", "at": [2, 0]})",
+				 R"({"do": "set", "part": "writer2", "level": "warning", "says": "the timer ran out"})",
+				 R"({"do": "part", "kind": "notice", "at": [3, 0]})", R"({"do": "set", "part": "notice1", "level": "warning", "item": "writer1"})",
+				 R"({"do": "part", "kind": "alarm", "at": [4, 0]})", R"({"do": "wire", "from": "notice1", "to": "alarm1"})" }) {
+		must(*l, c);
+	}
+	std::string why;
+	REQUIRE(l->advance(120, why));
+	must(*l, R"({"do": "wire", "from": "timer1", "to": "writer2"})"); // (the same words of another item: its own line)
+	for (int k = 1; k < 100; ++k) {
+		must(*l, R"({"do": "reset", "timer": "timer1"})");
+		REQUIRE(l->advance(120, why));
+	}
+	INFO(all(*l));
+	CHECK(count(*l, Notice::Warning, "the timer ran out") == 2);
+	const auto of = [](const lab::Lab &lab, const char *item) {
+		for (const Notice &n : lab.view().notices) {
+			if (n.item == item && n.level == Notice::Warning) {
+				return n.says;
+			}
+		}
+		return std::string();
+	};
+	CHECK(of(*l, "writer1") == "the timer ran out (100 times)");
+	CHECK(count(*l, Notice::Event, "alarm1 rang (100 times)") == 1); // (the lab's own notices fold the same way)
+	CHECK(count(*l, Notice::Warning, "the timer ran out (99 times)") == 1); // writer2's, from its first
+	must(*l, R"({"do": "reset", "timer": "timer1"})");
+	REQUIRE(l->advance(63, why));
+	CHECK(l->view().ringing == std::vector<std::string>{ "alarm1" }); // (heard: the folded notice comes last, as new)
+	// saved and loaded, the count goes on from where it was
+	auto again = lab::Lab::load(l->save(), why);
+	REQUIRE_MESSAGE(again != nullptr, why);
+	CHECK(again->digest() == l->digest());
+	must(*again, R"({"do": "reset", "timer": "timer1"})");
+	REQUIRE(again->advance(120, why));
+	CHECK(of(*again, "writer1") == "the timer ran out (102 times)");
 }
