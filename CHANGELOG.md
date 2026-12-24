@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-24, Stage 1151; what lies under an open panel is not told as there to press)
-
-- `docs/TDD_1151_WHAT_LIES_OVER_IT.md`. No behaviour of the lab and no record moves; nothing drawn changes.
-- The element tree leaves out what stands on the bench under the open notices, notebook, debug view, scan or editor. It was told as
-  if it could be pressed, and a player by text clicked a stopper under the notices and was told nothing.
-- The text player says what lies over a thing it is asked to press.
-
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
@@ -57,6 +50,13 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.1198.1 (2026-12-24, Stage 1151; what lies under an open panel is not told as there to press)
+
+- `docs/TDD_1151_WHAT_LIES_OVER_IT.md`. No behaviour of the lab and no record moves; nothing drawn changes.
+- The element tree leaves out what stands on the bench under the open notices, notebook, debug view, scan or editor. It was told as
+  if it could be pressed, and a player by text clicked a stopper under the notices and was told nothing.
+- The text player says what lies over a thing it is asked to press.
 
 ## 0.1198.0 (2026-12-24, Stage 1198; the queue follows its owner past the signed commit)
 
