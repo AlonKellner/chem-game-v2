@@ -712,6 +712,7 @@
 			"doc": ["Glass and stoppers under pressure"],
 			"refs": ["dwk2026pressure", "iso2016bottles"]
 		},
+		{"data": ["benches/lab.json/items/funnel/{volume_ml,wall_g}"], "design": "(Stage 1167) the shelf's filter funnel, the one the experiments' benches hold (yield, quota, separate, copper_cycle, ksp): 100 mL, about 40 g of glass, a round mass for a 75 mm one; its shape is glassware.json's filter_funnel", "refs": []},
 		{
 			"data": ["benches/lab.json/items/stopper/{hold_n,wall_g,loss}"],
 			"calibrated": "a rubber stopper (Stage 28): the force its friction on the glass holds it in by, over its neck's bore, is the overpressure that pushes it out; dry rubber on a barrel holds about 10 N (a syringe's stopper), one pushed into a neck by hand more: 30 N, about +37 kPa in the flask's neck; its rubber's mass, a No. 6 stopper's", "licence": "facts",
