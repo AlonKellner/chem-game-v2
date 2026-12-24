@@ -9207,7 +9207,16 @@ be edited): a level edited is another challenge (T-COM-1).
   controllers and goals read what an instrument reads, nothing where none reads; a sensing part's editor offers only
   that); `report_truth: "never"` (a checked report says right or wrong and why, not the truth; none in the exports,
   the lab report or the tutorial's results); `speed_most` (the clock no faster); `supplies` (the cabinet holds only
-  those listed).
+  those listed); `secret: true` (Stage 1170, `docs/TDD_1170_SECRET_VESSELS.md`; R-LESSON-2, a puzzle's bench): every
+  vessel tells only its label (written in advance, partial if the puzzle wants), what an eye sees (its colour, how full
+  it is, its layers, its bubbles, its glass), its temperature and, until the user decides otherwise, its pH; never what
+  it holds: no substance line, no pressure, no conductivity, no spectrum, no provenance, no species in a search, a
+  chip, a notice or the lab report, and no debug panel. A goal of the player's own names no substance. Once every game
+  goal is met at once, the bench is **solved**: a latch saved with the lab (`secret_solved`, not digested), and from
+  then on every vessel tells all, as the lesson's first page. Not a rule the rules panel turns off.
+- **The player's own label** (Stage 1170). Any vessel, on any bench, takes a second label of the player's, at most 24
+  characters (the command `relabel`, `{"item", "text"}`; empty clears it), shown under its first and spoken by the
+  element tree; saved with the item, not digested. A goal may read it (Flow's `labelled` term, a later stage).
 - **The strictest wins.** A tutorial or an entry may tighten its bench's limits, never loosen them.
 - **Held by the lab.** The screen joins its files' limits into the bench it opens; the lab saves them, writes them
   back (§13, A bench written back), and every journal and resume point carries them. `sensing` is digested; the

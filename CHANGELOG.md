@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1170; a secret bench's vessels tell their labels, not what they hold, until it is solved)
+
+- `docs/TDD_1170_SECRET_VESSELS.md`; R-LESSON-2, puzzle system 3. `"limits": {"secret": true}`: a vessel tells its label,
+  what an eye sees and its temperature, never what it holds (readout, element tree, text player, search, notices, chips,
+  the lab report), until every game goal is met at once; then it tells all, for good (a saved latch).
+- Any vessel takes the player's own second label (`relabel`, at most 24 characters), typed on its readout.
+- On a secret bench a goal of the player's own names no substance. No record moves.
+
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
