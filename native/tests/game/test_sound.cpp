@@ -403,7 +403,19 @@ TEST_CASE("sound: a heated beaker is heard once its steam bubbles leave the floo
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "heat", "burner": "burner", "vessel": "beaker"})", why), why);
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "valve", "burner": "burner", "to": 1})", why), why);
-	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "wait", "seconds": 60})", why), why);
+	// (Stage 946, inbox question 1031, A) heated until its floor first gives steam bubbles, at most 120 s: its flame shared
+	// up its sides, they first leave at some 70 s, its water at 56 C
+	const auto steam = [&] {
+		double per_s = 0.0;
+		for (const lab::ItemView &v : ui->lab().view().items) {
+			per_s += v.id == "beaker" ? v.steam_per_s : 0.0;
+		}
+		return per_s;
+	};
+	for (int s = 0; s < 120 && steam() <= 0.0; ++s) {
+		REQUIRE_MESSAGE(ui->lab().command(R"({"do": "wait", "seconds": 1})", why), why);
+		ui->frame(1.0 / 60.0);
+	}
 	std::vector<float> out(2 * 800);
 	double heard = 0.0;
 	for (int k = 0; k < 30; ++k) {
@@ -411,11 +423,7 @@ TEST_CASE("sound: a heated beaker is heard once its steam bubbles leave the floo
 		ui->sound(out.data(), 800, RATE);
 		heard += rms(out);
 	}
-	double steam = 0.0;
-	for (const lab::ItemView &v : ui->lab().view().items) {
-		steam += v.id == "beaker" ? v.steam_per_s : 0.0;
-	}
-	CHECK(steam > 0.0);
+	CHECK(steam() > 0.0);
 	CHECK(heard > 0.0);
 }
 

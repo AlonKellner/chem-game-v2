@@ -86,6 +86,14 @@ none cracked, none warned.
 
 ## Known wrong after it
 
+- (the user, inbox question 1020, A) `floors: a test tube's water boiled a minute ...` (`test_round_floors.cpp`) held known
+  wrong, its limits unchanged, owed to T-MISHAP-7: since the flame's glow its floor's glass reaches some 214 °C at valve
+  0.5 and its strain 0.58, warned past 0.5 (199 °C and 0.475 before the glow; main's tube boils dry at 1130 °C and cracks).
+- (the user, inbox question 1031, A) Stage 733's `sound: a heated beaker is heard ...` (`test_sound.cpp`) heats until its
+  floor first gives steam bubbles, at most 120 s, its claim unchanged: the flame shared up the beaker's sides, its floor
+  glass is 135 °C at 60 s (205 °C before), and its bubbles first leave at some 70 s, its water at 56 °C.
+- Stage 714's copper lump (`test_shock.cpp`) is no longer held known wrong: with the glow its floor stands at 173 °C and
+  the cold water poured beside the lump cracks it; T-MISHAP-5's one mixed cell stays.
 - Rows (`docs/roadmap/ROADMAP.md`): T-MISHAP-4 (the brim's source), T-MISHAP-5 (the one mixed cell under a quench),
   T-MISHAP-6 (soot's burn rate on a cooler floor), T-MISHAP-7 (the flame's power into a narrow vessel: a test tube
   boils some 6 mL of its 12 in a minute on a low flame, some 225 W, high by Watch's reading).

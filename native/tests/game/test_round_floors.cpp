@@ -104,8 +104,10 @@ TEST_CASE("floors: water boiled a minute on a flame at any valve and its flame t
 	}
 }
 
-// (Stage 946: a test tube's flame climbs its side, not its bowl alone)
-TEST_CASE("floors: a test tube's water boiled a minute on a flame and its flame turned off: its floor's glass under its strain point, no crack, nothing warned (Stage 946)") {
+// (Stage 946: a test tube's flame climbs its side, not its bowl alone. Known wrong since its flame's glow, inbox question 1020,
+// A: at valve 0.5 its floor's glass reaches some 214 C and its strain 0.58, warned past 0.5; a wetted floor boiling stays
+// some 10-30 K over 100 C, so it is the flame's too-much heat into a narrow vessel, T-MISHAP-7's. Its limits unchanged)
+TEST_CASE("floors: a test tube's water boiled a minute on a flame and its flame turned off: its floor's glass under its strain point, no crack, nothing warned (Stage 946)" * doctest::should_fail()) {
 	for (const double valve : { 0.15, 0.5 }) {
 		boil_and_turn_off(Glass{ "test_tube", 18, 12.0, 25 }, valve);
 	}
