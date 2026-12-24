@@ -13,6 +13,7 @@
 		"empty_s": 30,
 		"recover_s": 600,
 		"warn_share": 0.5,
-		"danger_share": 0.2
+		"danger_share": 0.2,
+		"said_band": 0.05
 	}
 }

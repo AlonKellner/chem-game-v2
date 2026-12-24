@@ -23,9 +23,10 @@ const std::vector<Limits> &gases();
 const Limits *of(std::string_view species);
 
 // the law's own numbers: the seconds the lungs' bar empties in at a gas's IDLH and fills in under its long-term limit,
-// and the shares of it the bench speaks at (warning, danger)
+// and the shares of it the bench speaks at (warning, danger), with the band a bar climbs back over before it is spoken
+// of again, so a bar resting on a line is not said twice a step
 struct Law {
-	double empty_s = 0.0, recover_s = 0.0, warn_share = 0.0, danger_share = 0.0;
+	double empty_s = 0.0, recover_s = 0.0, warn_share = 0.0, danger_share = 0.0, said_band = 0.0;
 };
 const Law &law();
 

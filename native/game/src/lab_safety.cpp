@@ -58,7 +58,14 @@ auto Lab::Impl::breathe(double seconds) -> void {
 	lungs = std::clamp(lungs - breath::lungs_rate(harm, share) * seconds, 0.0, 1.0);
 	// said once as each bar passes a share of itself, and again where it has filled back over it (Stage 1220)
 	const auto spoke = [&](double now, int &said, const char *whose, const char *falling) {
-		const int level = now <= 0.0 ? 3 : now < breath::law().danger_share ? 2 : now < breath::law().warn_share ? 1 : 0;
+		const breath::Law &law = breath::law();
+		int level = now <= 0.0 ? 3 : now < law.danger_share ? 2 : now < law.warn_share ? 1 : 0;
+		if (level < said) { // risen: held where it was until it is clear of the line it fell past, by the law's band
+			const double line = said >= 3 ? 0.0 : said == 2 ? law.danger_share : law.warn_share;
+			if (now < line + law.said_band) {
+				return;
+			}
+		}
 		if (level == said) {
 			return;
 		}

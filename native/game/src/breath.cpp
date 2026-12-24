@@ -31,7 +31,8 @@ const Limits *of(std::string_view species) {
 const Law &law() {
 	static const Law made = [] {
 		const nlohmann::json j = nlohmann::json::parse(breath_data::BREATH_JSON).at("dose");
-		return Law{ j.at("empty_s").get<double>(), j.at("recover_s").get<double>(), j.at("warn_share").get<double>(), j.at("danger_share").get<double>() };
+		return Law{ j.at("empty_s").get<double>(), j.at("recover_s").get<double>(), j.at("warn_share").get<double>(),
+			j.at("danger_share").get<double>(), j.at("said_band").get<double>() };
 	}();
 	return made;
 }
