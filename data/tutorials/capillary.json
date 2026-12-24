@@ -89,7 +89,7 @@
 		{
 			"part": "Out of the water",
 			"title": "Take the beaker away",
-			"text": "Drag the beaker out from under the tubes and put it down further along the bench. The tubes stay where they are, held from above.",
+			"text": "Pick up the beaker from under the tubes and click a free square further along the bench to put it down. The tubes stay where they are, held from above.",
 			"why": "With its mouth in the air a tube has only its own water's weight to carry.",
 			"checks": [
 				{

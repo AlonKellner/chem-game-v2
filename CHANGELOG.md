@@ -57,6 +57,54 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1153.1 (2026-12-24, Stage 1143; the plume bench's test at its cost)
+
+- Tests only: Stage 1080's plume bench test no longer traces an unchecked picture (871 s of main's 900 s limit); what it holds is unchanged (`docs/TDD_1143_PLUME_BENCH_TEST_AT_ITS_COST.md`).
+
+## 0.1153.0 (2026-12-24, Stage 1153; a land's pace hold counts only the experiments whose own bench or tutorial a data-only branch changes)
+
+- `docs/TDD_1153_PACE_OWNED.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch that changes only its experiments' own benches, tutorials or entries holds those experiments' pace alone on
+  the Mac, not all 88 (1080 held them all for 57 minutes on 5 slots).
+
+## 0.1150.1 (2026-12-24, Stage 1149; an own gate red on the sessions' digests alone boards on 'records'; the train makes the sessions on its tip)
+
+- `docs/TDD_1149_SESSIONS_BOARD.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch whose own gate fails only on the sessions' digests (main's session moved under it) boards and has its sessions
+  re-recorded on the train's build, within their instruments' resolution; beyond it, left out and listed as before.
+
+## 0.1150.0 (2026-12-24, Stage 1150; a train main moved past whose early run already failed is settled failed, not kept; an unproven set protected once)
+
+- `docs/TDD_1150_MOVED_FAILED.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train whose early run had already failed when main moved past it is judged failed, its culprit out, rather than kept
+  and protected as passed (692 at 08:49); a set with no verdict is protected once, not at every remake.
+
+## 0.1148.0 (2026-12-24, Stage 1148; a remade train's hold over another lane's land judges reach, as its void does, not shared files alone)
+
+- `docs/TDD_1148_HOLD_BY_REACH.md`. Tooling only: no behaviour of the lab and no record moves.
+- Another lane's train no longer lands over a remade game train it would void by reach alone (six remakes from 07:05 to
+  08:30 on 12-24, none sharing a file).
+
+## 0.1145.2 (2026-12-23, Stage 1033; the cards' verbs match the lab's gestures, and wording slips the playtests found)
+
+- `docs/TDD_1033_CARD_VERBS.md`. No behaviour of the kernel or the lab moves.
+- 67 cards of 19 tutorials say pick up and click where they said drag, held by a test; magnesium oxide's burner, the
+  copper cycle's magnesium and its acid rows, and the buffer's water are said right; the free lab has water in Supplies.
+- Henry's law, step 2, shows the syringe's temperature it waits for and says to click 60x.
+
+## 0.1145.1 (2026-12-24, Stage 1144; an accepted cost survives a merge where main only measured it again)
+
+- `docs/TDD_1144_MEASURED_AGAIN.md`. Tooling only: no behaviour of the lab and no record moves.
+- A merge of `data/pace.json` keeps a branch's accepted work ceiling where main's differs from the base by a measurement's
+  noise alone (0.5 %): 830 and 946 had lost approvals so.
+- The merge drivers every worktree shares are main's: a `make` in an older branch no longer puts its own back.
+
+## 0.1145.0 (2026-12-24, Stage 1145; a stage carried below is said once a carrier, and one on main already is settled landed, not carried again)
+
+- `docs/TDD_1145_CARRIED_ONCE.md`. Tooling only: no behaviour of the lab and no record moves.
+- The conductor's log says each stage carried below once a carrier (48 lines at 08:10 were one fact), and a stage that
+  rode another's land is settled landed rather than carried again.
+
 ## 0.1142.3 (2026-12-24, Stage 1087; a falling drop drawn)
 
 A drop falling from a burette, a pipette or a lip is now seen on its way to the surface: a mask along its path (a

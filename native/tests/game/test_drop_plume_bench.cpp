@@ -90,23 +90,6 @@ double middle_cm(const lab::OpticsScene &scene, const std::string &id) {
 	return -1.0;
 }
 
-// the vessel's picture as the truth draws it, sampled over its lower three quarters
-std::vector<double> picture(const lab::OpticsScene &scene, const std::string &id) {
-	using namespace lab::optics_layout;
-	const int b = lab::optics_body(scene, id);
-	REQUIRE(b >= 0);
-	const float *r = &scene.table[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + RECT) * 4];
-	std::vector<double> out;
-	for (int j = 0; j < 40; ++j) {
-		for (int i = 0; i < 24; ++i) {
-			double c[3] = {};
-			lab::optics_area_truth(scene, static_cast<int>(r[0] + (0.2f + 0.6f * static_cast<float>(i) / 23.0f) * r[2]), static_cast<int>(r[1] + (0.25f + 0.72f * static_cast<float>(j) / 39.0f) * r[3]), 1, c);
-			out.insert(out.end(), c, c + 3);
-		}
-	}
-	return out;
-}
-
 } // namespace
 
 TEST_CASE("drop plumes' bench, person-paced: from the experiments' list, each burette's tap opened draws a plume as its first drop lands in water or an indicator, ethanol's too, and none for an immiscible liquid (Stage 1080) (Stage 1146)") {
@@ -126,7 +109,6 @@ TEST_CASE("drop plumes' bench, person-paced: from the experiments' list, each bu
 		p.click("cap:" + burette + "@0.05");
 		CHECK(p.item(burette).cap > 0.0);
 		CHECK_FALSE(drawn(p.ui->optics(), s.vessel));
-		const std::vector<double> before = picture(p.ui->optics(), s.vessel);
 		int frames = 0;
 		while (frames < 60 * 60 && !(p.item(s.vessel).landed_ml > 0.0)) {
 			p.ui->frame(frame);
@@ -135,18 +117,13 @@ TEST_CASE("drop plumes' bench, person-paced: from the experiments' list, each bu
 		REQUIRE(p.item(s.vessel).landed_ml > 0.0);
 		// (the plume comes in over ARRIVE_S: seen for a second after)
 		bool seen = false;
-		double changed = 0.0;
 		for (int k = 1; k <= 90; ++k) {
 			p.ui->frame(frame);
 			seen = seen || drawn(p.ui->optics(), s.vessel);
-			if (k % 30 == 0) {
-				const std::vector<double> now = picture(p.ui->optics(), s.vessel);
-				for (size_t i = 0; i < now.size(); ++i) {
-					changed = std::max(changed, std::fabs(now[i] - before[i]));
-				}
-			}
 		}
-		MESSAGE(std::string(s.vessel) << ": first drop landed " << frames * frame << " s after the tap; drawn " << seen << "; its picture changed by at most " << changed);
+		MESSAGE(std::string(s.vessel) << ": first drop landed " << frames * frame << " s after the tap; drawn " << seen);
+		// (Stage 1143) its picture, traced 40 x 24 points four times a station, was only told: 871 s of main's 900 s limit;
+		// what is held is the plume's grid in the scene, as before
 		CHECK(seen == s.plume);
 	}
 }
