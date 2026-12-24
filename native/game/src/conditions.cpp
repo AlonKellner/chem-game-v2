@@ -757,7 +757,7 @@ std::string shown(const Quantity &q, double value) {
 	if (q.what == "met") {
 		return value > 0.5 ? "met" : "not met";
 	}
-	if (q.what == "celsius" || q.what == "reading_c" || q.what == "valve" || q.what == "collar" || q.what == "fill") {
+	if (q.what == "celsius" || q.what == "reading_c" || q.what == "valve" || q.what == "collar" || q.what == "fill" || q.what == "tap") { // (Stage 1033) a tap in %, as its panel
 		return fmt("%.1f ", value) + unit(q);
 	}
 	if (q.measure == "purity") {
@@ -842,8 +842,9 @@ std::string shown(const Quantity &q, double value) {
 	if (q.measure == "mol" && !fixed(q.what)) {
 		return fmt("%.5f mol", value);
 	}
-	if (fixed(q.what)) {
-		return fmt("%.2f mL", value);
+	if (fixed(q.what)) { // (Stage 1158) in its own unit: a flame's load in umol, a head in mm, a share suspended in % (not all mL)
+		const std::string u = unit(q);
+		return fmt("%.2f", value) + (u.empty() ? "" : " " + u);
 	}
 	if (q.measure == "count") {
 		return grouped(value);

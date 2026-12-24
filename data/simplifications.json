@@ -14,6 +14,17 @@
 			"error": "Water dissolves as much oil hot as cold; a salt never passes into an oil; oil, water and mercury shaken together stand as three clear layers at once; a cloud's last drops go a little sooner than real ones, whose smallest linger; mercury over water in a wide tube would not fall through it (Stage 102)"
 		},
 		{
+			"id": "falling_drop",
+			"about": "picture",
+			"touches": [
+				"glassware:burette",
+				"glassware:pipette",
+				"glassware:separating_funnel"
+			],
+			"text": "A falling drop (Stage 1087, §11): a flat mask over the picture, not a body of the optical pass: a capsule from where it was a frame's lab time before to where it is, at 3 times its liquid's absorbance over its width (to be seen); a clear liquid's a dark rim about a bright middle, bending nothing behind it; its suspended solid not drawn; over whatever stands in front of it",
+			"error": "A coloured drop looks about three times as strong as it is; a clear drop neither bends nor mirrors what is behind it; a cloudy drop looks clear"
+		},
+		{
 			"id": "picture_liquids_that",
 			"about": "picture",
 			"touches": [
@@ -571,6 +582,15 @@
 			],
 			"text": "(Stage 909, known wrong, the user's request 624) While a liquid is gently poured over a denser one, what crosses their front is two deep media's from a sharp step",
 			"error": "The layered bench's gentle pour of 40 mL leaves 2.7e-4 mol of the copper in the top layer, 2.7 times the 1e-4 mol it was held under (printed by test_column_lab.cpp, not held)"
+		},
+		{
+			"id": "flame_zone_step_split",
+			"about": "model",
+			"touches": [
+				"kind:spirit_burner"
+			],
+			"text": "(Stage 1096, known wrong) A step burns in a flame's zone, conducts its heat and exchanges its gas with the room one after another, so what a spirit flame heats depends a little on the step's length",
+			"error": "A lit spirit lamp's zone stands at 1090.0 C at steps of 1/30 s against 1104.7 C at 1/240 s on the same fuel, and 100 g of water over it reads 1.33 resolutions (0.13 K) low after three and a half minutes, past the 1 held (printed by test_converge.cpp, not held); 0.54 at 1/60 s, a lit lamp's longest step"
 		},
 		{
 			"id": "stirred_front_merge",

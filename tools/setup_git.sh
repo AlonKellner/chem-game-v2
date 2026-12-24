@@ -21,9 +21,17 @@ cd "$(dirname "$0")/.."
 common=$(git rev-parse --path-format=absolute --git-common-dir)
 dest="$common/chem-drivers"
 mkdir -p "$dest"
+# (Stage 1144) main's copy where main has one, not this worktree's: every make runs this, and one in a branch from before a
+# driver's change put the old driver back for every session (2026-12-24: merge_records.py, installed again at 08:02)
 for f in merge_tables.py merge_golden.sh merge_added.py merge_changelog.py merge_budget.sh merge_records.py merge_lines.py; do
 	if ! cmp -s "tools/$f" "$dest/$f"; then
-		cp "tools/$f" "$dest/$f.tmp.$$" && mv "$dest/$f.tmp.$$" "$dest/$f"
+		new="$dest/$f.tmp.$$"
+		git show "origin/main:tools/$f" > "$new" 2> /dev/null || cp "tools/$f" "$new"
+		if cmp -s "$new" "$dest/$f"; then
+			unlink "$new"
+			continue
+		fi
+		mv "$new" "$dest/$f"
 		chmod +x "$dest/$f"
 		echo "setup_git: $f installed in $dest"
 	fi
