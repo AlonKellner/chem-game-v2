@@ -2329,26 +2329,6 @@ auto Lab::Impl::floored_of(const Item &x) const -> Floored {
 	return out;
 }
 
-// (Stage 891) the drawn lift on by the clock since it was last drawn, no more of it a picture (a view at a tick of its own) than
-// its share; risen, done
-auto Lab::Impl::shown_on(const Item &x) const -> void {
-	Item::Lift &l = x.shown;
-	if (glancing || !(l.rise_s > 0.0)) {
-		return;
-	}
-	const int64_t now = world().ticks();
-	if (static_cast<int64_t>(l.stamp) == now) {
-		return;
-	}
-	l.stamp = static_cast<uint64_t>(now);
-	const double since = static_cast<double>(std::max<int64_t>(now - l.at, 0)) / chem::TICKS_PER_SECOND;
-	l.elapsed_s += std::clamp(since, 0.0, l.share * l.rise_s);
-	l.at = now;
-	if (!l.running()) {
-		l = Item::Lift{};
-	}
-}
-
 auto Lab::Impl::slabs_of(const Item &x, ItemView &v) const -> void {
 	const Floored off = floored_of(x);
 	// (Stage 650) what is rising from its floor is drawn as far as it has risen; the rest with its floor's strata as they lay
@@ -2358,7 +2338,7 @@ auto Lab::Impl::slabs_of(const Item &x, ItemView &v) const -> void {
 	// (each solid's share of what is off its floor drawn there: all but what has yet to rise)
 	double yet = 0.0;
 	std::vector<double> risen;
-	if (!(x.afloat.m3 > 0.0) || x.shown.running()) {
+	if (!(x.afloat.m3 > 0.0) || x.lift.running()) {
 		const CellState every = layered(x) ? whole(x) : world().snapshot_cell(x.cell);
 		risen.assign(every.amount.size(), 1.0);
 		for (size_t s = every.amount.first(); s < every.amount.size(); s = every.amount.after(s)) {
@@ -2367,7 +2347,7 @@ auto Lab::Impl::slabs_of(const Item &x, ItemView &v) const -> void {
 				continue;
 			}
 			const double up = static_cast<double>(every.amount[s]) * MOL_PER_QUANTUM * def.molar_volume - (s < off.m3.size() ? off.m3[s] : 0.0);
-			const double still = yet_to_rise(x, def.id, up, true);
+			const double still = yet_to_rise(x, def.id, up);
 			yet += still;
 			risen[s] = up > 0.0 ? std::clamp(1.0 - still / up, 0.0, 1.0) : 1.0;
 		}
@@ -2482,13 +2462,13 @@ auto Lab::Impl::slabs_of(const Item &x, ItemView &v) const -> void {
 			// its liquid's (Archimedes), the rest over it. At the depth that first bears it, its liquid fills the pores of its
 			// part under just to there: its underside is on what lies under it, where it stood
 			const double under = std::clamp(q.kg / (q.rho * q.m3), 0.0, 1.0), over = (1.0 - under) * q.m3, waterline = q.mark - over;
-			// (Stage 891) one that would reach under its floor stands on it, the more of it over its waterline, its heap as it
-			// floated: its top drawn on, not flattened to its surface in one picture as it came to reach its floor (freezing_point
-			// 11, freezing_ideal 8)
-			const double from = waterline - under * q.bulk, stands = std::max(-from, 0.0);
-			v.over_ml += (over + stands * q.m3 / q.bulk) * 1e6;
-			v.slabs.push_back(ItemView::Slab{ (from + stands) * 1e6, (from + stands + q.bulk) * 1e6, q.solids, x.afloat.rain ? 0.0 : x.afloat.u, x.afloat.rain ? 0.0 : x.afloat.slope });
-			continue;
+			const double from = waterline - under * q.bulk;
+			if (from >= 0.0) {
+				v.over_ml += over * 1e6;
+				v.slabs.push_back(ItemView::Slab{ from * 1e6, (from + q.bulk) * 1e6, q.solids, x.afloat.rain ? 0.0 : x.afloat.u, x.afloat.rain ? 0.0 : x.afloat.slope });
+				continue;
+			}
+			// (what would reach under the floor fills its liquid: the floor holds it, its liquid in its pores, to the surface)
 		}
 		v.slabs.push_back(ItemView::Slab{ (q.hangs ? std::max(q.mark - q.bulk, 0.0) : q.mark) * 1e6, (q.hangs ? q.mark : std::min(q.mark + q.bulk, foot[n])) * 1e6, q.solids });
 	}
@@ -2553,7 +2533,7 @@ auto Lab::Impl::rise_seconds(const Item &x, double *depth_m) const -> double {
 	return m3 > 0.0 && depth > 0.0 ? depth * slow / m3 : 0.0;
 }
 
-auto Lab::Impl::yet_to_rise(const Item &x, std::string_view species, double off_m3, bool drawn) const -> double {
+auto Lab::Impl::yet_to_rise(const Item &x, std::string_view species, double off_m3) const -> double {
 	const auto held = [&](const std::vector<Item::Stratum> &strata) {
 		double m3 = 0.0;
 		for (const Item::Stratum &d : strata) {
@@ -2569,15 +2549,14 @@ auto Lab::Impl::yet_to_rise(const Item &x, std::string_view species, double off_
 	if (!(x.afloat.m3 > 0.0)) {
 		return held(x.strata) > 0.0 ? off_m3 : 0.0; // (not yet followed off its floor: none of it risen)
 	}
-	const Item::Lift &l = drawn ? x.shown : x.lift;
-	return l.running() && held(l.strata) > 0.0 ? off_m3 * (1.0 - (drawn ? l.drawn() : l.rose())) : 0.0;
+	return x.lift.running() && held(x.lift.strata) > 0.0 ? off_m3 * (1.0 - x.lift.rose()) : 0.0;
 }
 
 auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid, double held_m3) -> void {
 	// (Stage 473, GAME_SPEC §11 A sediment as strata; Stage 476: each stratum its solids)
 	if (!solid) {
 		x.off_m3 = 0.0;
-		x.lift = x.shown = Item::Lift{};
+		x.lift = Item::Lift{};
 		x.strata.clear();
 		x.point_m3 = x.point_u = 0.0;
 		x.tipped.clear();
@@ -2605,26 +2584,21 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid, double held_m3) 
 	// (Stage 650) a lift rises by the clock since it was last followed, no more of it between two pictures of the lab than
 	// its share (Item::Lift); risen, its floor's strata as they lay let go. Back on its floor a moment
 	// (its liquid at the depth that bears it) it goes on by the clock, and rises on from there if it comes off again
-	const auto rise_of = [&](Item::Lift &l) {
-		const int64_t now = world().ticks();
-		if (l.stamp != stamp) {
-			l.stamp = stamp;
-			l.shown_s = 0.0;
-		}
-		const double since = static_cast<double>(std::max<int64_t>(now - l.at, 0)) / chem::TICKS_PER_SECOND;
-		const double by = std::clamp(since, 0.0, std::max(l.share * l.rise_s - l.shown_s, 0.0));
-		l.elapsed_s += by;
-		l.shown_s += by;
-		l.at = now;
-		if (!l.running()) {
-			l = Item::Lift{};
-		}
-	};
 	const auto rises = [&] {
-		rise_of(x.lift);
+		const int64_t now = world().ticks();
+		if (x.lift.stamp != stamp) {
+			x.lift.stamp = stamp;
+			x.lift.shown_s = 0.0;
+		}
+		const double since = static_cast<double>(std::max<int64_t>(now - x.lift.at, 0)) / chem::TICKS_PER_SECOND;
+		const double by = std::clamp(since, 0.0, std::max(x.lift.share * x.lift.rise_s - x.lift.shown_s, 0.0));
+		x.lift.elapsed_s += by;
+		x.lift.shown_s += by;
+		x.lift.at = now;
+		if (!x.lift.running()) {
+			x.lift = Item::Lift{};
+		}
 	};
-	// (Stage 891) the drawn lift goes on as it is drawn (Lab::Impl::shown_on, at each view), back on its floor a moment
-	// too: as the lab's own lift does (made again there, the whole of what is off its floor drew at once)
 	if (!(floored.off_m3 > 0.0)) {
 		x.afloat = Item::Stratum{};
 		if (x.lift.rise_s > 0.0) {
@@ -2642,9 +2616,6 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid, double held_m3) 
 			double depth = 0.0;
 			const double rise = rise_seconds(x, &depth), px = depth * 100.0 * glass::fit_px_per_cm(cols, rows);
 			x.lift = Item::Lift{ rise, 0.0, px > SmoothMeasure{}.reach_px ? SmoothMeasure{}.reach_px / px : 1.0, world().ticks(), x.strata, stamp, 0.0 };
-			// (Stage 891: drawn, a third of that share a picture)
-			x.shown = x.lift;
-			x.shown.share = px > SmoothMeasure{}.reach_px / 3.0 ? SmoothMeasure{}.reach_px / (3.0 * px) : 1.0;
 		}
 		const std::vector<Item::Stratum> &lay = x.lift.rise_s > 0.0 ? x.lift.strata : x.strata;
 		// (Stage 645) it comes off its floor: the deposit that held the most of what floats now, as it lay
@@ -2672,7 +2643,7 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid, double held_m3) 
 		}
 		x.afloat.m3 = floored.off_m3;
 		if (!(most > 0.0) || !(x.lift.rise_s > 0.0)) {
-			x.lift = x.shown = Item::Lift{};
+			x.lift = Item::Lift{};
 		}
 	}
 	x.off_m3 = floored.off_m3;

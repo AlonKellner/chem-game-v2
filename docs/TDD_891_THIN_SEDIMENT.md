@@ -43,7 +43,7 @@ what is seen that it moved.
   hundredth of it covers 84.6 % (1.0756), no solid 0.
 - "thin sediment: salt tipped onto crushed ice leaves the ice a bed seen through, salt's grains its share of opaque ones
   (Stage 891)": freezing_point's bench, the salt tipped onto its bath: no frame of 40 after with the bath's bed opaque. Left
-  to Stage 1208 with the index rule (§4.2).
+  to Stage 1208 with the index rule (§4.1).
 
 Tests it moved (the inbox's questions 569 and 574, on the user's behalf):
 
@@ -62,45 +62,26 @@ Stage 922 (Screen's, signed, inbox request 589) is merged here: this stage lands
 On GitHub's runners (`make smooth-check`), fizz, freezing_point, freezing_ideal, heating_curve, quota, yield and alum,
 on 891 with Stage 720 merged, against Stage 720 alone on the same base: fizz 2's flask row gone (fizz: no row stands);
 every other row the two walks share is Stage 720's or main's (the same in both). freezing_point 3 and freezing_ideal 2's
-bath rows were mended by the index rule (§2), but it is left to Stage 1208 (§4.2).
+bath rows were mended by the index rule (§2), but it is left to Stage 1208 (§4.1).
 
-### 4.1 freezing_point 11's bath (request 610 rejected)
+### 4.1 freezing_point 11's bath, and what floats (request 610 rejected; questions 1067 B and 1135 B)
 
-The bed seen through showed what its opaque picture hid: freezing_point 11's bath by 13.4, 8 tiles, 3 frames (not on
-Stage 720's walk of the same base nor on main's). Traced: the brine comes to bear the ice, and it rises off its floor
-(Stage 650). The drawn rise was a share by the clock, each picture no more than SM1's reach over the depth; but a heap is
-as high as its bulk's cube root, so the last 27th of the ice on its floor stood a cone 1.3 cm high (lie 23: 2.37, 2.26,
-2.09, 1.96, 1.75, 1.33, then 0) and went in one picture; the heap where it floats grew so from nothing.
+The bed seen through (the index rule, §2) showed freezing_point 11's bath by 13.4, 8 tiles (not on Stage 720's walk nor
+main's): the brine comes to bear the ice and it rises off its floor (Stage 650). Traced on the runners frame by frame (an
+env-guarded probe, not landed), the drawing of what floats went at once in four ways, each mended in turn on this branch:
+the last of a heap on its floor (eased by t³ / (t³ + (1 − t)³), by a drawn lift of its own, `Item::shown`, since the lab
+reads its own lift for the floor's heat, Stage 766); its share a lab command, many a frame; a guided wait's checks, 37 a
+frame (`Lab::glance`); and made again while what floats touched its floor a moment. heating_curve 12 went. The bath stood
+the same under every form: it went with the index rule turned off. With the rule, the bath's crushed ice is a bed seen
+through, but what floats is drawn opaque white (Stage 645): each picture of a smooth rise turns ice from seen through to
+white.
 
-The drawn share is now t³ / (t³ + (1 − t)³) of the clock's way through (`Item::Lift::rose`, `through` the clock's): each
-heap's height goes evenly to its ends; at most three times the clock's share in the middle, so a picture's share is a
-third (`px` thrice). Stage 650's test (`test_float.cpp`) also holds each heap's height (its bulk's cube root) to a tenth
-of its whole a picture, a limit set before the numbers: 0.019 for both now (97 pictures, 33 before).
-
-Its first form eased the lab's own lift (`Item::lift`), and the gate's records moved (freezing_point 161 readings, by
-23.9 of a resolution; freezing_ideal 64): since Stage 766 what lies on the floor for its heat reads that lift
-(`yet_to_rise`). The lab's lift is as it was; the drawing has its own (`Item::shown`), made with it, a third of its share
-a picture, going on after the lab's has risen; `yet_to_rise(..., drawn)` reads it for the picture alone. Traced frame by
-frame on the runners (an env-guarded probe, not landed), three more ways it went on at once, each mended:
-
-- by the lab's commands (Stage 650's stamp): a screen's frame steps as many commands, each a picture's share (the
-  floating ice 1.8 to 35.8 mL in a frame). It goes on at each view now (`Lab::Impl::shown_on`), once a tick;
-- by a guided wait's checks, one a lab's second, 37 in one frame at its pace: they glance (`Lab::glance`), a view that
-  draws nothing on (Stage 650's test: 40 glances, then a picture, no more than a picture's share);
-- made again while what floats touched its floor a moment (the lab's own lift goes on there): it goes on too.
-
-It is saved with the lab (`shown_lift`, `shown_strata`; not digested: `data/schema/chem-save-2.json`): a lab saved
-mid-rise draws on from where it was. heating_curve 12's ice (36.9, a blue sliver mid-cup) gone.
-
-### 4.2 The salt rule left to Stage 1208 (the inbox's question 1135, B)
-
-freezing_point 11's bath (10.3, 8 tiles, 5 frames) stood the same under every form of the lift, and went with the index
-rule turned off (a probe's walk): with salt the bath's crushed ice is a bed seen through, as before the salt, but what
-floats is drawn opaque white (Stage 645), so each picture of a smooth rise turns some ice from seen through to white. The
-physical mend draws what floats in its bed's own haze (ice under water all but vanishes). The inbox chose to land this
-stage without the index rule and its test (`thin sediment: salt tipped onto crushed ice ...`), so it adds no row that
-main lacks; Stage 1208 takes both, and closes freezing_point 3, freezing_ideal 2 and that bath row with none recorded:
-question 419's promise is its.
+The inbox (question 1135, B) chose to land this stage without the index rule. Without it the drawn lift added rows of its
+own that main lacks (freezing_point 11's bath by 9.1 and solution by 9.2, freezing_ideal 8's bath by 10.6: a floating
+heap's cone over its waterline gone in one picture, as it stops being drawn at its surface), and one more mend (a heap
+that would reach under its floor standing on it) added two (freezing_point 14). So the drawn lift goes with the index rule
+and its test to Stage 1208, which draws what floats in its bed's own haze, closes freezing_point 3, freezing_ideal 2 and
+the bath with none recorded, and holds question 419's promise. What floats is drawn here as on main.
 
 ## 5. Phases
 
@@ -111,8 +92,8 @@ question 419's promise is its.
 | 891.3 | the freezing rows traced to salt's missing index; the index rule (left to Stage 1208, §4.2) | done |
 | 891.4 | the tests it moved, as the inbox answered (q569, q574) | done |
 | 891.5 | :294 with Stage 922 merged, listened on | done |
-| 891.6 | freezing_point 11's bath: a lift's drawn share eased at its ends (§4.1) | done |
-| 891.7 | the drawn lift a picture at a time, glanced, saved (§4.1) | done |
+| 891.6 | freezing_point 11's bath traced: the drawn lift's four mends, then the index rule (§4.1) | done |
+| 891.7 | the index rule and the drawn lift left to Stage 1208 (questions 1135 B) | done |
 | 891.8 | the walks on the final commit; ask; land | |
 
 ## Open

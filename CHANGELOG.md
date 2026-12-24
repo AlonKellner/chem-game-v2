@@ -7,10 +7,8 @@
   alike); a thick one covers all as before, bit for bit. fizz 2's flask mended; freezing_point 3's and freezing_ideal 2's
   baths (salt on crushed ice) left to Stage 1208 with what floats drawn in its bed's haze (the inbox's question 1135 B).
   `keyboard_colour.json` puts the balloon on, as the tutorial asks; D29's aimed-aside
-  self-test on redox_titration; `sediment_flat_residue` on the known-wrong list. What rises off its floor (Stage 650) is
-  drawn risen by t³ / (t³ + (1 − t)³) of its rise, so neither heap's height goes at once at its end, by a drawn lift
-  of its own (`Item::shown`, saved, not digested): it goes on a picture at a time, not by each command, nor by a guided
-  wait's checks (`Lab::glance`), nor made again while what floats touches its floor a moment (heating_curve 12's ice).
+  self-test on redox_titration; `sediment_flat_residue` on the known-wrong list. What floats is drawn as before
+  (Stage 650): its drawing goes with the salt rule to Stage 1208.
 
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 

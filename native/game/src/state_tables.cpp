@@ -537,12 +537,6 @@ Record<Item> make_item_record() {
 					.since(650)
 					.not_digested());
 	f.push_back(list<Item>("lift_strata", IN(lift.strata), stratum_record).when([](const Item &x) { return !x.lift.strata.empty(); }).since(650).not_digested());
-	// (Stage 891) the lift as it is drawn (Item::shown): a lab saved mid-rise and opened again draws it on from where it was
-	f.push_back(tuple<Item>("shown_lift", { num<Item>("rise_s", IN(shown.rise_s)), num<Item>("elapsed_s", IN(shown.elapsed_s)), num<Item>("share", IN(shown.share)), whole<Item>("at", IN(shown.at)) })
-					.when([](const Item &x) { return x.shown.rise_s > 0.0; })
-					.since(891)
-					.not_digested());
-	f.push_back(list<Item>("shown_strata", IN(shown.strata), stratum_record).when([](const Item &x) { return !x.shown.strata.empty(); }).since(891).not_digested());
 	f.push_back(list<Item>("tipped", ITEM(tipped), stratum_solid_record).when([](const Item &x) { return !x.tipped.empty(); }).since(500).not_digested()); // (and its grains)
 
 	// each instrument's own settings: a balance (Stage 50), an electrode (Stage 110), a resistor (Stage 140), a
@@ -1968,7 +1962,6 @@ Record<Lab::Impl> make_bench_record() {
 	f.push_back(derived<M>({ "own_table", "own_reactions", "models", "own_laws", "phase_changes", "tested_salts" },
 		"(Stage 362) the tables it runs on: those opened on, or their model's, from the bench's model knobs (saved); (Stage 386) each reaction at its law, from K1 and `laws` (saved)"));
 	f.push_back(derived<M>({ "check", "unchecked", "cost_lab", "cost_check", "stamp", "trial", "journal" }, "the host's settings and measures, and a copy's own name and role: of the lab object, not of what it holds"));
-	f.push_back(derived<M>({ "glancing" }, "(Stage 891) only while Lab::glance takes a view: false between calls"));
 	f.push_back(derived<M>({ "broken" }, "an invariant failed: the lab takes no more commands; a save of it loads as the state it holds"));
 	f.push_back(derived<M>({ "failure", "step_began" }, "(Stage 822) what stopped the lab, where an invariant failed, and where the last step began: for the export and the log, not state"));
 	f.push_back(derived<M>({ "untraced", "rang", "step_trace", "stems_busy" }, "the last step's: worked out at each step"));

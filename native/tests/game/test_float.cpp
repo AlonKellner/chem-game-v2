@@ -3,8 +3,6 @@
 #include "lab/lab.hpp"
 #include "lab/tables.hpp"
 
-#include <fstream>
-#include <sstream>
 #include <chem/species.hpp>
 
 #include <doctest/doctest.h>
@@ -378,87 +376,10 @@ TEST_CASE("float: what comes off its floor rises to where it floats over its ris
 		most = std::max(most, shown[k] - shown[k - 1]);
 	}
 	CHECK(most < 0.1 * up.off_ml);
-	// (Stage 891) what it leaves on its floor and what it heaps where it floats are each drawn as high as the cube root of their
-	// bulk: neither moves at once at its end, no more than a tenth of its whole height a picture (by the clock's share, the
-	// last of it on its floor, a 27th, went in one picture: a third of the floor's heap; freezing_point 11)
-	std::vector<double> floor_ml{ all - shown.front() };
-	for (size_t k = 1; k < shown.size(); ++k) {
-		floor_ml.push_back(std::max(all - shown[k], 0.0));
-	}
-	double floor_most = 0.0, float_most = 0.0;
-	for (size_t k = 1; k < shown.size(); ++k) {
-		floor_most = std::max(floor_most, std::fabs(std::cbrt(floor_ml[k]) - std::cbrt(floor_ml[k - 1])));
-		float_most = std::max(float_most, std::fabs(std::cbrt(std::max(shown[k], 0.0)) - std::cbrt(std::max(shown[k - 1], 0.0))));
-	}
-	MESSAGE("of a heap's height (its bulk's cube root) a picture at most: on its floor " << floor_most / std::cbrt(all) << ", where it floats " << float_most / std::cbrt(up.off_ml));
-	CHECK(floor_most < 0.1 * std::cbrt(all));
-	CHECK(float_most < 0.1 * std::cbrt(up.off_ml));
 	// one long run is one picture: it shows no more of the rise than a short one
 	auto m = bench();
 	ok(*m, json{ { "do", "wait" }, { "seconds", 1 } });
 	ok(*m, json{ { "do", "pour" }, { "from", "jug" }, { "to", "beaker" }, { "all", true } });
 	ok(*m, json{ { "do", "wait" }, { "seconds", 30 } });
 	CHECK(item(*m, "beaker").off_ml < 0.1 * up.off_ml);
-	// (Stage 891) a look that is no picture draws nothing on: a guided wait's checks, one a lab's second at a frame's many
-	// (freezing_point 11: 37 of them a frame showed half the rise in one)
-	auto g = bench();
-	ok(*g, json{ { "do", "wait" }, { "seconds", 1 } });
-	ok(*g, json{ { "do", "pour" }, { "from", "jug" }, { "to", "beaker" }, { "all", true } });
-	for (int k = 0; k < 40; ++k) {
-		ok(*g, json{ { "do", "wait" }, { "seconds", 0.05 } });
-		(void)g->glance();
-	}
-	const auto glanced = [](const lab::LabView &v) {
-		for (const lab::ItemView &i : v.items) {
-			if (i.id == "beaker") {
-				return i.off_ml;
-			}
-		}
-		return -1.0;
-	};
-	CHECK(glanced(g->glance()) < 0.1 * up.off_ml);
-	CHECK(item(*g, "beaker").off_ml < 0.1 * up.off_ml); // (and the picture after it, one picture's share)
-}
-
-TEST_CASE("float: ice that heaps up to its floor as it rises stands on it, its top drawn on, not flattened at once (Stage 891)") {
-	// freezing_ideal's bath: crushed ice in a little water, salt tipped in. As the ice melts the brine comes to bear it, and
-	// the heap where it floats thickens as it rises until it would reach under its floor: it stands on it from there, the
-	// more of it over its waterline. Before, the heap was drawn flat to the surface from that picture on: the cone over the
-	// water gone at once (freezing_point 11, freezing_ideal 8)
-	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/data/benches/freezing_ideal.json");
-	std::stringstream text;
-	text << in.rdbuf();
-	auto l = open(text.str());
-	ok(*l, json{ { "do", "tip" }, { "from", "salt" }, { "to", "bath" }, { "species", "sodium_chloride" }, { "all", true } });
-	const auto top = [](const lab::ItemView &v) {
-		double most = 0.0;
-		for (const lab::ItemView::Slab &s : v.slabs) {
-			most = std::max(most, s.to_ml);
-		}
-		return most;
-	};
-	std::vector<double> tops, overs;
-	bool grounded = false;
-	for (int k = 0; k < 600 && !(grounded && tops.size() > 200); ++k) {
-		ok(*l, json{ { "do", "wait" }, { "seconds", 0.5 } });
-		const lab::ItemView v = item(*l, "bath");
-		if (v.off_ml > 0.0) {
-			tops.push_back(top(v));
-			overs.push_back(v.over_ml);
-			for (const lab::ItemView::Slab &s : v.slabs) {
-				grounded = grounded || s.from_ml <= 1e-6;
-			}
-		}
-	}
-	REQUIRE(tops.size() > 20);
-	double drop = 0.0, over_drop = 0.0;
-	for (size_t k = 1; k < tops.size(); ++k) {
-		drop = std::max(drop, tops[k - 1] - tops[k]);
-		over_drop = std::max(over_drop, overs[k - 1] - overs[k]);
-	}
-	const std::string where = grounded ? "it came to stand on its floor" : "it stayed clear of its floor";
-	MESSAGE(tops.size() << " pictures afloat, its top to " << tops.back() << " mL, over its waterline " << overs.back() << " mL; " << where << "; most a picture fell: its top " << drop << " mL, over its waterline " << over_drop << " mL");
-	CHECK(grounded); // (its heap as it floated, on its floor)
-	CHECK(drop < 0.05 * tops.back()); // (its top never falls in a picture: melting takes it a little at a time)
-	CHECK(over_drop < 0.05 * std::max(overs.back(), 1.0));
 }
