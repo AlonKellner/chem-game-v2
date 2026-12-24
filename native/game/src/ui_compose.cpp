@@ -3113,7 +3113,9 @@ auto Ui::Impl::compose() -> void {
 			int into = -1;
 			for (int j = 0; j < supply_base && j < static_cast<int>(view.items.size()) && into < 0; ++j) {
 				const auto g = j != i ? flowing.find(view.items[static_cast<size_t>(j)].id) : flowing.end();
-				if (g != flowing.end() && std::any_of(g->second.heaped.begin(), g->second.heaped.end(), [&](const auto &other) { return other.gained && other.since == h.since; })) {
+				// (Stage 1147: into a heap seen growing; one too thin to see grow, a residue onto a filter's cake, takes it with no
+				// stream: a vessel held over another by a command draws its stream a layer nearer, and the hold's end moved it back at once)
+				if (g != flowing.end() && std::any_of(g->second.heaped.begin(), g->second.heaped.end(), [&](const auto &other) { return other.gained && other.seen && other.since == h.since; })) {
 					into = j;
 				}
 			}
