@@ -246,3 +246,21 @@ TEST_CASE("text player: a gesture whose change is only drawn is not said to chan
 	took(*t, "click jack:meter.v");
 	CHECK(has(took(*t, "click clip:copper"), "Step 3 of 5")); // (the first lead was on)
 }
+
+TEST_CASE("text player: what an open panel lies over is not told as there to press, and a press on it says what covers it (D35) (Stage 1151)") {
+	auto t = played("galvanic_cell");
+	CHECK(has(t->look(), "\nitem:meter "));
+	took(*t, "click notices");
+	const std::string look = t->look(); // (the notices are open over the meter; the zinc stands beside them)
+	CHECK(!has(look, "\nitem:meter "));
+	CHECK(!has(look, "\njack:meter.com"));
+	CHECK(has(look, "\nitem:zinc "));
+	CHECK(has(look, "\nsquare:"));
+	const int before = t->actions();
+	const std::string said = t->act("right item:meter");
+	CHECK_MESSAGE(has(said, "\"item:meter\" is under the open notices"), said);
+	CHECK(t->actions() == before); // (nothing was pressed)
+	took(*t, "click notices:close");
+	CHECK(has(t->look(), "\nitem:meter "));
+	CHECK(has(took(*t, "right item:meter"), "item:meter"));
+}

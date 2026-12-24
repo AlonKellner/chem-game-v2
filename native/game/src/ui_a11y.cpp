@@ -240,6 +240,20 @@ auto Ui::Impl::a11y_regions() const -> std::vector<std::pair<std::string, Rect>>
 	return out;
 }
 
+// (Stage 1151) the open panel that lies over a thing of the room whose middle is at (x, y) on the screen; "" where none
+// does. The bench's grid stays (the squares beside the panel are pressed), and what is in hand is over the panels
+auto Ui::Impl::covered_by(std::string_view name, float x, float y) const -> std::string {
+	if (!room_name(name) || name == "square:" || (carrying && drag >= 0 && name == "item:" + id(drag))) {
+		return {};
+	}
+	for (const auto &[region, at] : a11y_regions()) {
+		if (region != "panel" && at.has(x, y)) { // (the pour's chips stand about the thing they are of)
+			return region;
+		}
+	}
+	return {};
+}
+
 auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::string {
 	if (layer_of(name) == ListLayer) {
 		if (starts(name, "experiment:") || (starts(name, "menu:author:") && name != "menu:author:new") || starts(name, "trust:")) {
@@ -384,8 +398,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		e.name = name;
 		e.role = role_of(name);
 		e.group = a11y_group(name, r);
-		const bool covered = std::any_of(regions.begin(), regions.end(), [&](const auto &g) { return g.second.has(r.cx(), r.cy()) && g.first != e.group; });
-		if (covered) {
+		if (!covered_by(name, r.cx(), r.cy()).empty()) {
 			continue; // (under an open panel)
 		}
 		e.x = r.x;
@@ -1365,6 +1378,11 @@ std::string Ui::take_spoken() {
 	std::string out;
 	out.swap(impl_->spoken);
 	return out;
+}
+
+std::string Ui::covered(std::string_view name) const {
+	float x = 0.0f, y = 0.0f;
+	return impl_->a11y_layer() == LabLayer && locate(name, x, y) ? impl_->covered_by(name, x, y) : std::string();
 }
 
 std::vector<a11y::Element> Ui::elements() {
