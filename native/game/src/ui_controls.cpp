@@ -1584,8 +1584,8 @@ auto Ui::Impl::say_poured(double held, double runs_ml_s) -> void {
 		segment_ml = hand == Hand::Pours && runs_ml_s > STILL_ML_S ? pour_ml : -1.0;
 		return;
 	}
-	const bool done = hand == Hand::Return || ((hand == Hand::Pours || hand == Hand::Waits) && runs_ml_s <= STILL_ML_S);
-	if (!done) {
+	const bool stopped = hand == Hand::Return || ((hand == Hand::Pours || hand == Hand::Waits) && runs_ml_s <= STILL_ML_S);
+	if (!stopped) {
 		return;
 	}
 	const double gone = segment_ml - held, reads = bar_scale() > 0.0 ? bar_scale() : 1.0;
