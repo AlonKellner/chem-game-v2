@@ -35,12 +35,25 @@ way begins or ends.
 
 | What | Where | Result |
 |---|---|---|
-| spin_law's bench at its first view (scale > 1): tube A and the balance carried into the centrifuge at a person's pace, spun until it stops, opened and unloaded; each 1/60 s frame of the ways played in 32 parts, and from one part to the next a tube's drawn axis moves by less than a pixel of the screen (SM1's reach) | `test_rotor_ease.cpp`, "rotor ease" | RESULT_TEST |
-| Stage 644's: a tube into a rotor and out of it, never cut off or shown at once | `test_smooth_screen.cpp` | RESULT_644 |
+| spin_law's bench at its first view (scale > 1): tube A and the balance carried into the centrifuge at a person's pace, spun until it stops, opened and unloaded; each 1/60 s frame of the ways played in 32 parts, as SM1's walk halves one: what a tube's drawn axis moves in a part differs from what it moved in the part before by less than a pixel of the screen (SM1's reach) | `test_rotor_ease.cpp`, "rotor ease" | before: 432 of 5199 fail, steps of 0 and 2.6 px (the view's scale 2.6) by turns; after: pass, the most 0.028 px |
+| The screen's SM1 tests, Stage 644's (a tube into a rotor and out of it, never cut off or shown at once) among them | `make check LTC="smooth*"` | 40 of 40 pass |
+| The commit gate (engine-free) | `make gate SKIP_GODOT=1`, on GitHub's runners at d9f10faf9 | ok |
 
 ## Walks
 
-RESULT_WALKS
+`make smooth-check ID=spin_law,emulsion,soap,settle_or_spin,isopycnic,ethanol_rises` (run/stage-1139/5c68e7593,
+https://github.com/AlonKellner/chem-game-v2/actions/runs/51543482303):
+
+- The 12 rows of cause 1 are gone: spin_law's six, emulsion's two (steps 12 and 13), soap's, settle_or_spin's,
+  isopycnic's and ethanol_rises'. soap, isopycnic and ethanol_rises: 0 rows stand.
+- Rows of the record gone with them (the same rotor's ways, under the old view's measure): spin_law's 13 (every row
+  it had: the loads at steps 6, 9 and 12 and the unloads at 8, 11 and 14), settle_or_spin's 2. They are left in
+  `bench/smooth/` for `make smooth-record` to take out (no row is written here).
+- emulsion's two rows found NEW, step 3 ("Close the cylinder", tube_a, by 13.2; the record's tube_b, by 12.8, gone at
+  the same step) and step 5 ("Shake it", tube, by 14), are main's, before this stage: the same rows, by the same, are in
+  main's split of the SM1 rows (`smooth-split/artifact.txt`, not cause 1's). Neither is near a rotor: this stage
+  changes nothing but a tube on a rotor's way (`axis_off`'s landing, written by the one rule, is the same arithmetic,
+  bit for bit).
 
 ## Records
 
