@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1220; what the air does to the person at the bench)
+
+- `docs/TDD_1220_WHAT_IS_BREATHED.md`. GAME_SPEC §13.24, T-SAFE-1 (the user's item 50, puzzle system 13; the design
+  q1149, its order q1171). The person at the bench breathes the room: two bars on the screen, their lungs' health and
+  what the room's air is worth. Each gas NIOSH gives limits for carries them (`data/exposure.json`: ammonia, chlorine,
+  sulfur dioxide, bromine); a gas with none harms nothing. Over a gas's short-term limit the lungs fall by how far over
+  the air is, of the way to what is immediately dangerous, emptying in thirty seconds at it; under the long-term limits
+  they fill again over ten minutes. The room's bar is its air now, each gas's share of its own long-term limit, summed.
+  The bench says so as each bar passes half of itself and a fifth. The knob `safety.air` (W5) off: nobody breathes.
+  Nothing stops yet: the stop, its bench reset, the fume hood and the room's vent are the next stage (q1171).
+
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
