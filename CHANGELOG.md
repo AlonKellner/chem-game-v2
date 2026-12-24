@@ -6,30 +6,19 @@
 - A train's records, times and paces stop where its early CI run has already failed a test no record explains:
   it is judged on that run at once, not after its records and a second CI round (a995738ba, 951's phase_family.1).
 
-## Unreleased (2026-12-24, Stage 1093; a train's sessions re-recorded the same commit nothing; a lane's SystemExit is said)
-
-- `docs/TDD_1093_SESSIONS_SAME.md`. Tooling only: no behaviour of the lab and no record moves.
-- A train whose merge marks the sessions, played again to the same records, no longer fails on an empty commit. That
-  failure made the game lane remake the same train every 18 s from 00:37, unsaid.
-- A lane's round ended by SystemExit is logged and counted like any other error (Stage 318).
-
-## Unreleased (2026-12-24, Stage 1103; a branch whose own gate failed on a pace ceiling does not board on 'records')
-
-- `docs/TDD_1103_CEILINGS_NOT_RECORDS.md`. Tooling only: no behaviour of the lab and no record moves.
-- A golden record's failure that is a pace ceiling (check_pace's "the record's N and a M% margin") keeps its branch out
-  rather than boarding on 'records': the train cannot make a ceiling, and its full gate would fail on it (1026 tonight).
-
-## Unreleased (2026-12-24, Stage 1092; pace_points counts with the golden records at a branch's own gate)
-
-- `docs/TDD_1092_PACE_POINTS_BOARD.md`. Tooling only: no behaviour of the lab and no record moves.
-- A branch whose own gate fails on pace_points alone, or with golden records alone, boards on 'records': its parted
-  experiments are made on the train's tip, parts and all, and checked there (four stages out of the queue tonight).
-
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
 - A train's release failure is no longer passed as main's known failure because main's asan run failed the same name:
   each tree's failures are held to that tree's known ones (182 asan-only known failures tonight).
+
+## Unreleased (2026-12-23, Stage 980; the glass strikes on the physical scale)
+
+- `docs/TDD_980_STRIKES_PHYSICAL.md`. The sound alone changed: no record moves.
+- A vessel set down knocks: its own stop's acceleration noise (Koss and Alfredson), an empty 250 mL beaker 1.06 Pa at
+  0.5 m; its glass rings after it as loud as the knock's peak at its first swing, within four CC0 recordings' spread.
+  Every blow on glass (set-downs, bursts, the grains' rings) is some 57 dB louder than Stage 745's by-ear tune, on the
+  one physical scale every other sound has (the inbox's q634).
 
 ## Unreleased (2026-12-23, Stage 959; a stopper pops)
 
@@ -67,6 +56,92 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.1119.3 (2026-12-24, Stage 1093; a train's sessions re-recorded the same commit nothing; a lane's SystemExit is said)
+
+- `docs/TDD_1093_SESSIONS_SAME.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train whose merge marks the sessions, played again to the same records, no longer fails on an empty commit. That
+  failure made the game lane remake the same train every 18 s from 00:37, unsaid.
+- A lane's round ended by SystemExit is logged and counted like any other error (Stage 318).
+
+## 0.1119.2 (2026-12-24, Stage 1103; a branch whose own gate failed on a pace ceiling does not board on 'records')
+
+- `docs/TDD_1103_CEILINGS_NOT_RECORDS.md`. Tooling only: no behaviour of the lab and no record moves.
+- A golden record's failure that is a pace ceiling (check_pace's "the record's N and a M% margin") keeps its branch out
+  rather than boarding on 'records': the train cannot make a ceiling, and its full gate would fail on it (1026 tonight).
+
+## 0.1119.1 (2026-12-24, Stage 1092; pace_points counts with the golden records at a branch's own gate)
+
+- `docs/TDD_1092_PACE_POINTS_BOARD.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch whose own gate fails on pace_points alone, or with golden records alone, boards on 'records': its parted
+  experiments are made on the train's tip, parts and all, and checked there (four stages out of the queue tonight).
+
+## 0.1119.0 (2026-12-24, Stage 1119; a train self-test never touches the conductor's real scratches)
+
+- `docs/TDD_1119_SELF_TEST_SCRATCHES.md`. Tooling only: no behaviour of the lab and no record moves.
+- `train.py --self-test` of a tooling branch checked its own HEAD out in the conductor's `train-tools-3`, under a running
+  recheck: 1099's trains were rechecked on other trees. Its conductor case lands nothing alone now, and a self-test's
+  scratches are in a temporary folder.
+
+## 0.1117.0 (2026-12-24, Stage 1117; a train lane standing idle is an error; a conductor at work in silence is not down)
+
+- `docs/TDD_1117_AN_IDLE_LANE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make errors` tells a kind of lane with branches ready and no train for 15 minutes, and tells the conductor down only
+  when its process is gone, or after an hour of silence.
+
+## 0.1114.0 (2026-12-24, Stage 1114; the nightly impact map gives way to trains)
+
+- `docs/TDD_1114_THE_MAP_GIVES_WAY.md`. Tooling only: no behaviour of the lab and no record moves.
+- The map's shards start after the trains' waiting jobs (ten minutes at most), four of them at once, not eight.
+
+## 0.1107.14 (2026-12-23, Stage 1011; a stopper pulled out is heard)
+
+- `docs/TDD_1011_STOPPER_PULLED.md`. The sound alone changed: no record moves.
+- A stopper taken off a flask by hand is heard: the air under it, drawn down as it slid out, rushing in as it clears
+  (a 250 mL flask: 3 mL over 3 ms, 86 dB SPL at 0.5 m), its column ringing after; a cap unscrewed is not.
+
+## 0.1107.13 (2026-12-23, Stage 1052; citations batch 2: glassware and reactions cited by id)
+
+- `docs/TDD_1052_CITATIONS_BATCH_2.md`. No number in data/ changes, no behaviour of the lab, and no record moves.
+- 90 entries migrated (57 cite works, 33 none), 74 works added, 565 left; two held back, their works not named fully.
+
+## 0.1107.12 (2026-12-23, Stage 1046; citations batch 1: liquids, solutions, walls and instruments cited by id)
+
+- `docs/TDD_1046_CITATIONS_BATCH_1.md`. No number in data/ changes, no behaviour of the lab, and no record moves.
+- 108 entries migrated (89 cite works, 19 none); 153 works added (75 with a Crossref-checked DOI); 655 entries left.
+- A work must be findable (a DOI or URL; a journal with volume or pages; a publisher or number; or the work it was read
+  through), its id's year its own; access may be "unstated".
+
+## 0.1107.11 (2026-12-23, Stage 1040; the works the game cites, in one registry)
+
+- `docs/TDD_1040_REFERENCES.md`. No number in data/ changes, no behaviour of the lab, and no record moves.
+- `data/references.json` (CSL-JSON) holds each work once, by a stable id. sources.json entries cite them in `refs`,
+  docs and code as `[@id]`. The ctest `references` holds every id resolved, every work cited and whole, and every entry
+  cited or on `data/references_todo.json`, which only shrinks (763 left).
+- `data/CREDITS.md` gains a References section (`tools/credits.py`); `make efficiency` shows the count left to migrate;
+  `CITATION.cff` says how to cite the game.
+- New sources.json entries cite their works from the start (`"refs"`; docs/WORKFLOW.md). Entries from stages made
+  before this one, still queued, WARN, naming their stage, until 2026-12-26 01:00 UTC, and fail after it (the inbox and
+  Watch, the user's warn-don't-refuse rule). Stage 881's foam entry cites Thakore et al. 2021.
+
+## 0.1107.10 (2026-12-23, Stage 1054; what the element tree does not tell, listed and held)
+
+- `docs/TDD_1054_WHAT_THE_TREE_DOES_NOT_TELL.md`. No behaviour of the lab and no record moves.
+- The screen as painted is compared with what a screen reader is told: unnamed elements, sliders with no value, words in no
+  element. What four tutorials show is held as a list that only falls. The largest gap: the report's questions and units.
+
+## 0.1107.9 (2026-12-23, Stage 880; the lab warns where a salt is past the range its dissolving was tested in)
+
+- `docs/TDD_880_TESTED_RANGE.md`. A salt's row says where its dissolving was held to measurements (`tested`); a vessel past it is
+  told so once, a warning, and nothing is refused: lead chloride (0 to 80 °C, 0.5 mol/kg of acid), silver iodate (10 to 45 °C) and
+  cream of tartar (0 to 50 °C).
+
+## 0.1107.8 (2026-12-23, Stage 1066; titration's free run stops at the end point, and free mode is checked)
+
+- `docs/TDD_1066_TITRATION_FREE.md`. titration's clock is set to 10x, not 60x, at "Open the tap", on its card
+  and in its play: at 60x a frame is 20 s of the lab's, some 10 mL with the tap open, and a free screen does not hold the
+  clock as a step passes, so the base ran past the end point.
+- ctest `lab_verify_free.ID` plays free every experiment with a tap and an answered report row.
 
 ## 0.1107.7 (2026-12-24, Stage 1099; a train's merges skip a branch taken out of the queue since it boarded)
 

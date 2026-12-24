@@ -222,6 +222,50 @@ void read_dissolves(const json &s, SpeciesRow &row, const std::string &file) {
 	}
 }
 
+// (Stage 880) "tested": where a salt's dissolving was held to measurements, for the lab to say when a vessel is past it
+void read_tested(const json &s, SpeciesRow &row, const std::string &file) {
+	if (!s.contains("tested")) {
+		return;
+	}
+	const json &j = s.at("tested");
+	const auto wrong = [&](const std::string &what) { fail(file, "species " + row.id + ": tested " + what); };
+	if (!row.dissolves.given) {
+		wrong("is a solid's with a \"dissolves\": the range that was held to measurements");
+	}
+	if (!j.is_object() || j.empty() || j.contains("ion") != j.contains("molality")) {
+		wrong("gives celsius [from, to], or an ion and the most molality of it, or both");
+	}
+	for (const auto &[name, v] : j.items()) {
+		if (name == "celsius") {
+			if (!v.is_array() || v.size() != 2 || !v[0].is_number() || !v[1].is_number() || !(v[0].get<double>() < v[1].get<double>())) {
+				wrong("has a celsius that is not [from, to]");
+			}
+			row.tested.least_c = v[0].get<double>();
+			row.tested.most_c = v[1].get<double>();
+		} else if (name == "ion" && v.is_string()) {
+			row.tested_ion = v.get<std::string>();
+		} else if (name == "molality" && v.is_number() && v.get<double>() > 0.0) {
+			row.tested.most_molal = v.get<double>();
+		} else {
+			wrong("has \"" + name + "\", not one of its (celsius, ion, molality)");
+		}
+	}
+}
+
+// (its ion's row, once every row is there)
+void find_tested(TableSet &set, const std::string &file) {
+	for (SpeciesRow &row : set.species) {
+		if (row.tested_ion.empty()) {
+			continue;
+		}
+		const auto at = std::find_if(set.species.begin(), set.species.end(), [&](const SpeciesRow &r) { return r.id == row.tested_ion; });
+		if (at == set.species.end() || at->phase->phase != chem::Phase::Aqueous) {
+			fail(file, "species " + row.id + ": tested names \"" + row.tested_ion + "\", no dissolved species of the table");
+		}
+		row.tested.ion = static_cast<int32_t>(at - set.species.begin());
+	}
+}
+
 void add_salts(const Files &files, TableSet &set) {
 	if (std::none_of(set.species.begin(), set.species.end(), [](const SpeciesRow &r) { return r.dissolves.given; })) {
 		return;
