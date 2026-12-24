@@ -8,6 +8,7 @@ TEST_CASE("experiment metal_unknown: followed strict, both densities are within 
 	Pupil p("data/benches/metal_unknown.json", "data/tutorials/metal_unknown.json");
 	pupil::follow_through(p, 600);
 	completed(p);
+	CHECK(p.item("iron_sulfate").stirred); // (Stage 1026) the last step's stir is taken and held to
 	const std::vector<double> mine = worked_out(p);
 	REQUIRE(mine.size() == 4);
 	const double iron = value_of(p, "iron_sulfate.iron.g"), copper = value_of(p, "acid.copper.g"), acid = value_of(p, "acid.hydrogen_ion.mol");
