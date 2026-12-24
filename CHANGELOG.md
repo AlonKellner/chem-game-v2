@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-23, Stage 1011; a stopper pulled out is heard)
-
-- `docs/TDD_1011_STOPPER_PULLED.md`. The sound alone changed: no record moves.
-- A stopper taken off a flask by hand is heard: the air under it, drawn down as it slid out, rushing in as it clears
-  (a 250 mL flask: 3 mL over 3 ms, 86 dB SPL at 0.5 m), its column ringing after; a cap unscrewed is not.
-
 ## Unreleased (2026-12-23, Stage 980; the glass strikes on the physical scale)
 
 - `docs/TDD_980_STRIKES_PHYSICAL.md`. The sound alone changed: no record moves.
@@ -50,6 +44,12 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.1107.14 (2026-12-23, Stage 1011; a stopper pulled out is heard)
+
+- `docs/TDD_1011_STOPPER_PULLED.md`. The sound alone changed: no record moves.
+- A stopper taken off a flask by hand is heard: the air under it, drawn down as it slid out, rushing in as it clears
+  (a 250 mL flask: 3 mL over 3 ms, 86 dB SPL at 0.5 m), its column ringing after; a cap unscrewed is not.
 
 ## 0.1107.13 (2026-12-23, Stage 1052; citations batch 2: glassware and reactions cited by id)
 
