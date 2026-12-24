@@ -150,7 +150,8 @@ auto Lab::Impl::strain_walls() -> void {
 					const double face_cm2 = inside ? r.inside_cm2 : r.outside_cm2;
 					const double cover = face_cm2 > 0.0 ? std::min(eff.solid_cm2 / face_cm2, 1.0) : 0.0;
 					for (int c = 0; c < 2; ++c) {
-						const double share = c == 0 ? (eff.liquid > 0.0 ? (1.0 - cover) * shock::contact_share(own_e, eff.liquid) : 0.0)
+						// (Stage 1140) a liquid as a quench, by Manson's law at the ring's thickness; a solid at once
+						const double share = c == 0 ? (eff.liquid > 0.0 ? (1.0 - cover) * shock::quench_share(r.thickness_cm * 1e-2, p.conductivity) : 0.0)
 													: (eff.solid > 0.0 ? cover * shock::contact_share(own_e, eff.solid) : 0.0);
 						if (share * step > share_now[f][c] * step_now[f][c] || (share > share_now[f][c] && !(step > 0.0))) {
 							share_now[f][c] = share;
@@ -285,7 +286,10 @@ auto Lab::Impl::warn_pour_shock(const Item &from, const Item &into) -> void {
 		glass_k = std::max(glass_k, wet);
 	}
 	const double e = contact_effusivity(table(), world().snapshot_cell(from.cell), poured).liquid;
-	const double ratio = shock::stiffness(*m) * shock::contact_share(shock::effusivity(p), e) * (glass_k - poured) / strength;
+	// (Stage 1140) the poured liquid as a quench of the floor's glass, by Manson's law at its thickness
+	const glass::Vessel *g = glass::find(into.glassware, into.nominal_ml);
+	const double thickness = g != nullptr ? rings_now(into, g)[0].thickness_cm * 1e-2 : 0.0;
+	const double ratio = e > 0.0 ? shock::stiffness(*m) * shock::quench_share(thickness, p.conductivity) * (glass_k - poured) / strength : 0.0;
 	if (ratio >= shock::warn_share()) {
 		note(Notice::Warning, into.id,
 			text_of("pouring %.0f C ", poured - 273.15) + from.id + " into the " + text_of("%.0f C ", glass_k - 273.15) + into.id + " can crack its glass" +

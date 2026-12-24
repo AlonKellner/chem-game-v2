@@ -21,7 +21,7 @@ namespace {
 constexpr double PI = 3.14159265358979323846;
 
 struct Data {
-	double rated_kelvin = 293.15;
+	double rated_kelvin = 293.15, quench_h = 0.0;
 	std::vector<Material> materials;
 	Crack crack;
 	double warn = 0.5;
@@ -32,13 +32,16 @@ const Data &data() {
 		Data d;
 		const nlohmann::json j = nlohmann::json::parse(walls::WALLS_JSON).at("shock");
 		d.rated_kelvin = j.at("rated_kelvin").get<double>();
+		d.quench_h = j.at("quench_h_w_m2k").get<double>();
 		for (const auto &[id, m] : j.at("materials").items()) {
 			Material x;
 			x.id = id;
 			x.young = m.at("e_gpa").get<double>() * 1e9;
 			x.poisson = m.at("poisson").get<double>();
 			x.expansion = m.at("expansion_per_k").get<double>();
-			x.rated_dt = m.value("rated_dt_k", 0.0);
+			for (const nlohmann::json &r : m.value("rated_steps", nlohmann::json::array())) {
+				x.rated.push_back(Rated{ r.at("mm").get<double>() * 1e-3, r.at("dt_k").get<double>() });
+			}
 			x.strength_as = m.value("strength_as", std::string{});
 			x.conductivity = m.value("conductivity", 0.0);
 			x.density = m.value("density_g_cm3", 0.0) * 1000.0;
@@ -67,6 +70,7 @@ const Material *material(std::string_view id) {
 }
 
 double rated_kelvin() { return data().rated_kelvin; }
+double quench_h() { return data().quench_h; }
 const Crack &crack() { return data().crack; }
 double warn_share() { return data().warn; }
 
@@ -95,13 +99,13 @@ double water_effusivity(const chem::SpeciesTable &table, double kelvin) {
 
 double strength(const Material &m, const chem::SpeciesTable &table) {
 	const Material *rated = &m;
-	if (!(m.rated_dt > 0.0)) {
+	if (m.rated.empty()) {
 		rated = m.strength_as.empty() ? nullptr : material(m.strength_as);
 	}
-	if (rated == nullptr || !(rated->rated_dt > 0.0)) {
+	if (rated == nullptr || rated->rated.empty()) {
 		return 0.0;
 	}
-	return rated_strength(*rated, effusivity(props(*rated, table)), water_effusivity(table, rated_kelvin()));
+	return rated_strength(*rated, props(*rated, table).conductivity);
 }
 
 double stiffness(const Material &m) {
@@ -112,8 +116,23 @@ double contact_share(double own, double other) {
 	return own + other > 0.0 ? std::max(other, 0.0) / (own + other) : 0.0;
 }
 
-double rated_strength(const Material &m, double own_e, double water_e) {
-	return stiffness(m) * m.rated_dt * contact_share(own_e, water_e);
+double manson(double biot) {
+	if (!(biot > 0.0)) {
+		return 0.0;
+	}
+	return 1.0 / (1.5 + 3.25 / biot - 0.5 * chem::portable::exp(-16.0 / biot));
+}
+
+double quench_share(double thickness, double conductivity) {
+	return conductivity > 0.0 ? manson(quench_h() * 0.5 * thickness / conductivity) : 0.0;
+}
+
+double rated_strength(const Material &m, double conductivity) {
+	double sum = 0.0;
+	for (const Rated &r : m.rated) {
+		sum += stiffness(m) * r.dt * quench_share(r.thickness, conductivity);
+	}
+	return m.rated.empty() ? 0.0 : sum / static_cast<double>(m.rated.size());
 }
 
 Faces slab(double into_outside, double into_inside, double thickness, double conductivity) {

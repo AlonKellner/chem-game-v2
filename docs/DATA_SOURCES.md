@@ -985,20 +985,28 @@ bench's `loss`, shared by its rings' outsides.
 ## Glass that cracks (Stage 714)
 
 A wall's thermal stress is its material's stiffness `E α / (1 − ν)` times a surface's departure from what the glass
-about it holds it at (`lab/shock.hpp`, GAME_SPEC §6 "Glass that cracks"); it cracks at its strength. The strength is
-the maker's rated step read at the maker's own conditions: a quench into water, the glass's surface taken at once to
-the contact temperature of the two, the step's share `e_w / (e_m + e_w)` of their effusivities `e = √(k ρ c)` (water's
-at 20 °C, the solvent's table). Held at those conditions by `measured: DURAN's glass cracks at the 100 K step its
-maker rates it to, quenched in water at 20 C (Stage 714)`.
+about it holds it at (`lab/shock.hpp`, GAME_SPEC §6 "Glass that cracks"); it cracks at its strength. (Stage 1140) The
+strength is the makers' rated steps read at their own conditions: a quench into water at 20 °C of a wall of the
+sample's thickness, its surface stress by Manson's law (S. S. Manson, NACA TN 2933, 1954), the share
+`1 / (1.5 + 3.25/Bi − 0.5 e^(−16/Bi))` of `E α ΔT / (1 − ν)` at the Biot number `Bi = h (t/2) / k`; the mean over the
+steps. One quench's h, 2500 W/(m² K), gives Corning's 160 K at 3.2 mm and SIMAX's 175 K at 3 mm and 303 K at 1 mm one
+strength, some 17 MPa (each within 5 %): thin glass takes a larger step. A liquid on a wall in the lab is that quench
+at the wall's own thickness; a solid takes its surface at once to the contact temperature of the two (effusivities
+`e = √(k ρ c)`). Held at those conditions by `measured: borosilicate's makers' rated steps at their thicknesses,
+Corning's 160 K at 3.2 mm and SIMAX's 175 K at 3 mm and 303 K at 1 mm, are one strength by Manson's law, some 17 MPa
+(Stage 1140)`. Before it (Stage 714) the strength was DURAN's 100 K, a service rating "influenced by wall thickness",
+read as a contact at once: 13.5 MPa, which warned of a test tube boiling in a flame.
 
 | What | Value | Source | Held by |
 |---|---|---|---|
 | Borosilicate 3.3's stiffness | E 63 GPa, ν 0.20, α 3.3 × 10⁻⁶/K (`data/walls.json`, `shock`) | SCHOTT, DURAN technical details (read 2026-12-22): E 63 × 10³ N/mm², Poisson number 0.20, α(20 °C; 300 °C) per DIN ISO 7991. Confidence: a datasheet's | the DURAN test |
-| Borosilicate 3.3's rated step | 100 K, in water at 20 °C: a strength of 13.5 MPa | DWK Life Sciences, DURAN technical information (2015, version 5.2.2): "a feature of DURAN® is its high thermal shock resistance up to ΔT = 100 K ... influenced by wall thickness and product geometry"; read as ISO 718's quench into water (its bath 0 to 27 °C). Confidence: a maker's rating, its conditions unstated | the DURAN test |
+| Borosilicate 3.3's rated steps (Stage 1140) | 160 K at 3.2 mm, 175 K at 3 mm, 303 K at 1 mm, in water at 20 °C: one strength of some 17 MPa | Corning, PYREX technical information: "maximum allowable difference ... based on plunging an oven-heated 3.2 mm thick sample into cold water", 160 °C (Glass Dynamics' 7740 table, annealed plates: 160 °C at 3.2 mm, 130 at 6.4, 90 at 12.7); Kavalier, SIMAX technical data (a search excerpt): 303 °C at 1 mm, 175 °C at 3 mm. Confidence: makers' figures; SIMAX's unread in full | the borosilicate test |
+| A water quench's h (Stage 1140) | 2500 W/(m² K) | **Fitted**: the one that gives the three steps one strength by Manson's law (2000 to 3000 give 15 to 19 MPa); 17 MPa between EN 1595's design stress, 7 MPa (Normag's catalogue), and BOROFLOAT 33's bending strength, 25 MPa (SCHOTT, DIN 52292) | the borosilicate and Manson tests |
+| Borosilicate 3.3's service rating (Stage 714, superseded) | 100 K, in water at 20 °C: a strength of 13.5 MPa | DWK Life Sciences, DURAN technical information (2015, version 5.2.2): "a feature of DURAN® is its high thermal shock resistance up to ΔT = 100 K ... influenced by wall thickness and product geometry"; read as ISO 718's quench into water (its bath 0 to 27 °C). Confidence: a maker's rating, its conditions unstated | the DURAN test |
 | Porcelain's stiffness | E 104 GPa, α 4.9 × 10⁻⁶/K (25 to 1000 °C) | CoorsTek, Ceramic material properties (2008), the porcelain column; its modulus of rupture, 130 MPa, over the strength its step gives (62 MPa) | the materials test |
 | Porcelain's ν and rated step | 0.22; 300 K in water | **Estimated (stand-in)**: the sheet gives porcelain neither; its neighbours', the aluminas' 0.22 and mullite's water-quench step (NOTE 3) | the materials test |
-| Soda-lime glass | E 72 GPa, α 9.1 × 10⁻⁶/K, 2.5 g/cm³, 1.0 W/(m K); ν, its heat capacity and its strength borosilicate's (**stand-in**): cracks at about 31 K in water | DWK's table of technical glasses (α, density); Wikipedia, Soda–lime glass (E after Seward and Vascott 2005; k 0.7 to 1.3, Janssen and Warmoeskerken 2006) | the materials test |
-| Fused silica | E 71.7 GPa, ν 0.17, α 5.5 × 10⁻⁷/K, 2.203 g/cm³, 1.3 W/(m K), 754 J/(kg K); its strength borosilicate's (**stand-in**): cracks at about 550 K in water | Wikipedia, Fused quartz, list of physical properties (uncited there). Confidence: typical handbook values | the materials test |
+| Soda-lime glass | E 72 GPa, α 9.1 × 10⁻⁶/K, 2.5 g/cm³, 1.0 W/(m K); ν, its heat capacity and its strength borosilicate's (**stand-in**): its step by its stiffness and conductivity at a wall's thickness (Stage 1140) | DWK's table of technical glasses (α, density); Wikipedia, Soda–lime glass (E after Seward and Vascott 2005; k 0.7 to 1.3, Janssen and Warmoeskerken 2006) | the materials test |
+| Fused silica | E 71.7 GPa, ν 0.17, α 5.5 × 10⁻⁷/K, 2.203 g/cm³, 1.3 W/(m K), 754 J/(kg K); its strength borosilicate's (**stand-in**): its step by its stiffness and conductivity at a wall's thickness (Stage 1140) | Wikipedia, Fused quartz, list of physical properties (uncited there). Confidence: typical handbook values | the materials test |
 | A crack's slit | 0.1 mm by 2 cm, discharge coefficient 0.61, drawn over 0.3 s; warned at half the strength | Chosen for the game (`design`); the coefficient a sharp-edged orifice's (Stage 27) | `shock: a crack's slit lets out by its head` |
 
 Every shelf item is borosilicate still (a crucible porcelain): soda-lime and fused silica are kinds a later stage may

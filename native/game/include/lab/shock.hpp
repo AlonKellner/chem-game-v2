@@ -6,8 +6,10 @@
 //   across its thickness, steady: its faces' heat (W/m^2 into the glass at each) through a slab with a uniform source
 //     between them (its own warming, what it passes along), the slab's parabola; a wall held round by its curvature
 //     stressed by each face against the mean, a floor (a plate free to bow) by the parabola's curve alone;
-//   at a contact's onset: what touches a face at once takes its surface to the contact temperature of the two
-//     (effusivities, e = sqrt(k rho c)), relaxing over the slab's own time t^2 / (pi^2 a);
+//   at a contact's onset: a solid touching a face at once takes its surface to the contact temperature of the two
+//     (effusivities, e = sqrt(k rho c)); a liquid cools or warms it as a quench does, by Manson's law (Stage 1140: a
+//     plate's surface stress, its share of E alpha dT / (1 - nu), by its Biot number h (t/2) / k, h a quench's), so thin
+//     glass takes a larger step; relaxing over the slab's own time t^2 / (pi^2 a);
 //   along the wall: the hoop stress of a shell held to its neighbours, the profile (Stage 591) against its own
 //     smoothing over the shell's length (the beam on an elastic foundation's kernel), from a shell's length above the
 //     foot (where the wall meets a floor whose one temperature is its middle's, not its corner's).
@@ -22,21 +24,28 @@ class SpeciesTable;
 
 namespace lab::shock {
 
-// a wall's material: Young's modulus (Pa), Poisson's ratio, mean linear expansion (1/K); the step its maker rates it
-// to in a quench into water (K; 0: none rated) or the material whose strength it takes; and, for a material no species
-// is made of, its own conductivity (W/m K), density (kg/m^3) and heat capacity (J/kg K) (0: its species')
+// a maker's rated step: a wall's thickness (m) and the step (K) it cracks at, quenched into water (Stage 1140)
+struct Rated {
+	double thickness = 0.0, dt = 0.0;
+};
+// a wall's material: Young's modulus (Pa), Poisson's ratio, mean linear expansion (1/K); the steps its makers rate it
+// to in a quench into water, each at its thickness (none: none rated), or the material whose strength it takes; and,
+// for a material no species is made of, its own conductivity (W/m K), density (kg/m^3) and heat capacity (J/kg K) (0:
+// its species')
 struct Material {
 	std::string id;
 	double young = 0.0, poisson = 0.0, expansion = 0.0;
-	double rated_dt = 0.0;
+	std::vector<Rated> rated;
 	std::string strength_as;
 	double conductivity = 0.0, density = 0.0, cp = 0.0;
 };
 // the materials of data/walls.json's "shock", and its own; nullptr where none is named so
 const Material *material(std::string_view id);
 const std::vector<Material> &materials();
-// the water's temperature a maker's quench is rated at (K)
+// the water's temperature a maker's quench is rated at (K); and a quench's heat transfer coefficient into it (W/(m^2 K),
+// Stage 1140: the one that gives the makers' steps at their thicknesses one strength)
 double rated_kelvin();
+double quench_h();
 // a crack: its slit's width and length (m), its discharge coefficient, the time it is drawn growing over (s); and the
 // share of its strength a wall is warned at
 struct Crack {
@@ -47,7 +56,7 @@ double warn_share();
 
 // a material's conductivity (W/m K), density (kg/m^3) and heat capacity (J/kg K): its own, else its species' (its
 // conductivity, data/instruments.json's walls_g_cm3, its molar heat capacity over its molar mass); its effusivity,
-// sqrt(k rho c); water's at a temperature (the solvent's table); and its strength (Pa): its rated step's, else the
+// sqrt(k rho c); water's at a temperature (the solvent's table); and its strength (Pa): its rated steps', else the
 // material's it takes it from (0: none known)
 struct Props {
 	double conductivity = 0.0, density = 0.0, cp = 0.0;
@@ -63,8 +72,14 @@ double stiffness(const Material &m);
 // what a body of effusivity `other` takes a surface of effusivity `own` to at once: the share of their difference
 // (0 for nothing condensed, 1/2 for two alike)
 double contact_share(double own, double other);
-// the strength a maker's rated step gives (Pa): the stiffness times the step times the water's contact share
-double rated_strength(const Material &m, double own_e, double water_e);
+// (Stage 1140) Manson's quench law: a plate quenched at a Biot number h (t/2) / k, its surface stress's share of the
+// stiffness times its step, 1 / (1.5 + 3.25 / Bi - 0.5 exp(-16 / Bi)) (0 at none, 1 for an infinite one); and a wall's
+// of a thickness (m) and conductivity under a quench's h
+double manson(double biot);
+double quench_share(double thickness, double conductivity);
+// the strength the makers' rated steps give (Pa): the mean, over them, of the stiffness times the step times its
+// thickness's quench share (its conductivity, W/m K)
+double rated_strength(const Material &m, double conductivity);
 
 // a slab's faces under its own heat (W/m^2 into the glass through each: positive, heat coming in), its thickness (m)
 // and conductivity: each face's temperature over the slab's mean (K), with a uniform source between them

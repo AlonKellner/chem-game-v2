@@ -69,15 +69,6 @@ void boil_and_turn_off(const Glass &g, double valve) {
 		const lab::ItemView v = item(*l, "it");
 		hottest = std::max(hottest, v.wall_c.empty() ? 0.0 : v.wall_c[0]);
 		most = std::max(most, v.strain);
-		if (std::string(g.kind) == "test_tube" && (s % 20 == 19 || (s >= 115 && s <= 135))) {
-			std::string walls, prof;
-			for (double c : v.wall_c) walls += std::to_string(c).substr(0, 6) + " ";
-			for (size_t k = 0; k < v.wall_profile.size(); k += 4) prof += std::to_string(v.wall_profile[k].first).substr(0, 4) + ":" + std::to_string(v.wall_profile[k].second).substr(0, 5) + " ";
-			MESSAGE("PROBE7 v" << valve << " step " << s + 1 << ": strain " << v.strain << " walls " << walls << " floor_c " << v.floor_c << " bulk " << v.celsius << " | " << prof);
-		}
-	}
-	for (const lab::Notice &n : l->view().notices) {
-		if (n.says.find("strained") != std::string::npos) MESSAGE("PROBE7 notice " << n.says);
 	}
 	const lab::ItemView v = item(*l, "it");
 	MESSAGE(g.kind << " at " << valve << ": its floor's glass at most " << hottest << " C, its strain at most " << most << "; " << v.liquid_ml << " mL left");
@@ -113,10 +104,10 @@ TEST_CASE("floors: water boiled a minute on a flame at any valve and its flame t
 	}
 }
 
-// (Stage 946: a test tube's flame climbs its side, not its bowl alone. Known wrong since its flame's glow, inbox question 1020,
-// A: at valve 0.5 its floor's glass reaches some 214 C and its strain 0.58, warned past 0.5; a wetted floor boiling stays
-// some 10-30 K over 100 C, so it is the flame's too-much heat into a narrow vessel, T-MISHAP-7's. Its limits unchanged)
-TEST_CASE("floors: a test tube's water boiled a minute on a flame and its flame turned off: its floor's glass under its strain point, no crack, nothing warned (Stage 946)" * doctest::should_fail()) {
+// (Stage 946: a test tube's flame climbs its side, not its bowl alone. Held known wrong from its flame's glow, inbox question
+// 1020, until Stage 1140: the heat through its wet wall into its boiling water, some 60 K across its glass, was 58 % of
+// DURAN's service rating; borosilicate's strength by its makers' steps and Manson's law, inbox question 1060, A)
+TEST_CASE("floors: a test tube's water boiled a minute on a flame and its flame turned off: its floor's glass under its strain point, no crack, nothing warned (Stage 946)") {
 	for (const double valve : { 0.15, 0.5 }) {
 		boil_and_turn_off(Glass{ "test_tube", 18, 12.0, 25 }, valve);
 	}

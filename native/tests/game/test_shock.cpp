@@ -19,45 +19,58 @@ namespace {
 
 const chem::SpeciesTable &table() { return *lab::builtin_tables().species; }
 
-// the step that takes a material to its strength where water meets it at once (K)
-double water_step(const lab::shock::Material &m) {
+// (Stage 1140) the step that takes a wall of a material and a thickness (m) to its strength, quenched into water (K)
+double water_step(const lab::shock::Material &m, double thickness) {
 	using namespace lab::shock;
-	const double own = effusivity(props(m, table())), water = water_effusivity(table(), rated_kelvin());
-	return strength(m, table()) / (stiffness(m) * contact_share(own, water));
+	return strength(m, table()) / (stiffness(m) * quench_share(thickness, props(m, table()).conductivity));
 }
 
 } // namespace
 
-TEST_CASE("measured: DURAN's glass cracks at the 100 K step its maker rates it to, quenched in water at 20 C (Stage 714)") {
+TEST_CASE("measured: Manson's quench law, a plate's surface stress by its Biot number: none at none, all of it at an infinite one, a quarter near 1, half near 4 (Stage 1140)") {
+	using namespace lab::shock;
+	CHECK(manson(0.0) == 0.0);
+	CHECK(manson(1e9) == doctest::Approx(1.0).epsilon(1e-6));
+	// Manson's 1 / (1.5 + 3.25 / Bi - 0.5 exp(-16 / Bi)) (NACA TN 2933, 1954)
+	CHECK(manson(1.0) == doctest::Approx(1.0 / (1.5 + 3.25 - 0.5 * std::exp(-16.0))));
+	CHECK(manson(1.0) == doctest::Approx(0.21).epsilon(0.02));
+	CHECK(manson(4.0) == doctest::Approx(0.42).epsilon(0.02));
+	CHECK(manson(2.0) < manson(4.0));
+}
+
+TEST_CASE("measured: borosilicate's makers' rated steps at their thicknesses, Corning's 160 K at 3.2 mm and SIMAX's 175 K at 3 mm and 303 K at 1 mm, are one strength by Manson's law, some 17 MPa (Stage 1140)") {
 	using namespace lab::shock;
 	const Material *glass = material("glass");
 	REQUIRE(glass != nullptr);
-	// SCHOTT's DURAN data (E 63 GPa, nu 0.2, alpha 3.3e-6/K) and DWK's DURAN brochure's thermal shock resistance up to
-	// 100 K: the source's own step, at once into water, is the strength itself
+	// SCHOTT's DURAN data (E 63 GPa, nu 0.2, alpha 3.3e-6/K)
 	CHECK(glass->young == doctest::Approx(63e9));
 	CHECK(glass->poisson == doctest::Approx(0.2));
 	CHECK(glass->expansion == doctest::Approx(3.3e-6));
-	CHECK(water_step(*glass) == doctest::Approx(100.0).epsilon(1e-12));
-	// water's effusivity near glass's: the surface takes a little over half the step (0.52), about 13.5 MPa
-	const double share = contact_share(effusivity(props(*glass, table())), water_effusivity(table(), rated_kelvin()));
-	CHECK(share == doctest::Approx(0.52).epsilon(0.01));
-	CHECK(strength(*glass, table()) == doctest::Approx(13.5e6).epsilon(0.01));
+	// each source's own wall cracks at its own step, within a twentieth: one strength and one quench's h hold all three
+	CHECK(water_step(*glass, 3.2e-3) == doctest::Approx(160.0).epsilon(0.05));
+	CHECK(water_step(*glass, 3.0e-3) == doctest::Approx(175.0).epsilon(0.05));
+	CHECK(water_step(*glass, 1.0e-3) == doctest::Approx(303.0).epsilon(0.05));
+	// over DURAN's service rating's 13.5 MPa, under BOROFLOAT 33's 25 MPa bending strength
+	CHECK(strength(*glass, table()) == doctest::Approx(17e6).epsilon(0.06));
+	MESSAGE("borosilicate's strength " << strength(*glass, table()) * 1e-6 << " MPa; its steps " << water_step(*glass, 3.2e-3) << ", " << water_step(*glass, 3.0e-3) << ", " << water_step(*glass, 1.0e-3) << " K");
 }
 
-TEST_CASE("measured: soda-lime glass cracks at about 31 K in water, fused silica at about 550 K, porcelain at 300 K (Stage 714)") {
+TEST_CASE("measured: soda-lime glass and fused silica take borosilicate's strength, their steps by their stiffness and conductivity; porcelain at 300 K for its 3.2 mm (Stage 1140)") {
 	using namespace lab::shock;
-	const Material *soda = material("soda_lime"), *silica = material("fused_silica"), *porcelain = material("porcelain");
+	const Material *glass = material("glass"), *soda = material("soda_lime"), *silica = material("fused_silica"), *porcelain = material("porcelain");
+	REQUIRE(glass != nullptr);
 	REQUIRE(soda != nullptr);
 	REQUIRE(silica != nullptr);
 	REQUIRE(porcelain != nullptr);
-	// soda-lime and fused silica take borosilicate's strength (the same annealed surface): their steps are its, scaled
-	// by their stiffness and their contact with water
-	CHECK(water_step(*soda) == doctest::Approx(31.0).epsilon(0.03));
-	CHECK(water_step(*silica) == doctest::Approx(547.0).epsilon(0.03));
-	CHECK(strength(*soda, table()) == doctest::Approx(strength(*material("glass"), table())));
-	// porcelain (CoorsTek's E 104 GPa, alpha 4.9e-6/K) rated by mullite's water-quench step on the same sheet
-	CHECK(water_step(*porcelain) == doctest::Approx(300.0).epsilon(1e-12));
+	CHECK(strength(*soda, table()) == doctest::Approx(strength(*glass, table())));
+	CHECK(strength(*silica, table()) == doctest::Approx(strength(*glass, table())));
+	// soda-lime's stiffness three times borosilicate's: a third of its step or so; fused silica's a sixth: some six times
+	CHECK(water_step(*soda, 3.2e-3) < 0.45 * water_step(*glass, 3.2e-3));
+	CHECK(water_step(*silica, 3.2e-3) > 4.0 * water_step(*glass, 3.2e-3));
+	// porcelain (CoorsTek's E 104 GPa, alpha 4.9e-6/K) rated by mullite's water-quench step, its thickness a stand-in
+	CHECK(water_step(*porcelain, 3.2e-3) == doctest::Approx(300.0).epsilon(1e-9));
 	CHECK(strength(*porcelain, table()) < 130e6); // under its modulus of rupture
+	MESSAGE("soda-lime " << water_step(*soda, 3.2e-3) << " K, fused silica " << water_step(*silica, 3.2e-3) << " K at 3.2 mm; porcelain's strength " << strength(*porcelain, table()) * 1e-6 << " MPa");
 }
 
 TEST_CASE("shock: a slab's faces under its heat: through-flow is linear, a quench from one face a parabola (Stage 714)") {
