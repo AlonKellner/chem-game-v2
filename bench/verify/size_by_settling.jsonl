@@ -1,12 +1,12 @@
 {"digest":"f7e0bf771d8cc501771afa740726c55b85495f312eca523e29d2dbe41db47e3a","do":"step 1: Your guess","i":0,"step":0}
 {"digest":"0849c866244c6f74c046c2e5adbaee24cad47d1f3fa2b9223006bc45ad2126b2","do":"step 2: Blank on water","i":1,"step":0}
 {"digest":"64fa97f4fdbd5c3e2786aa5c88b5c52979cdaee3d7a9d0c5da4eba6850ad5fb3","do":"step 3: The other cuvette in","i":2,"step":0}
-{"digest":"a00a895ce7f9c8c57455a0576fb4c244431f0ab40d7f91154775e82caf54d2ae","do":"step 4: Beads in, stirred","i":3,"step":1}
-{"digest":"217bfc084d4bdc7feda74c00d6c2e684ea2680a4f1e75c62df6bccc7f748a38f","do":"step 5: Stirred up","i":4,"step":272}
-{"digest":"d34d3d44bc118752b3690f996cfd80e24ce110aec6f4dbda51f93f2527b0c815","do":"step 6: Stop the stirrer","i":5,"step":272}
-{"digest":"1a81f3423fcadfdfa8464648739ac8df823d4c7612e33c23f209c5c145354120","do":"step 7: Until the water is still","i":6,"step":1472}
-{"digest":"1a81f3423fcadfdfa8464648739ac8df823d4c7612e33c23f209c5c145354120","do":"step 8: Log the absorbance","i":7,"step":1472}
-{"digest":"a5fb70e046d74b9bac0ceb9fb39e059c77feb201f85a3c6305916c8511be17e7","do":"step 9: The first step","i":8,"step":7914}
-{"digest":"61407d5b6f45b51a652a80e82c54338c695dfcf4c128c9931c521e4629e11f9d","do":"step 10: The second","i":9,"step":33255}
-{"digest":"bf69c2cf6b3e20f2bbb5c5cb2c63e18b2b618cbec52feaa5b31236ccaea1d4fd","do":"step 11: The last","i":10,"step":159055}
-{"digest":"bf69c2cf6b3e20f2bbb5c5cb2c63e18b2b618cbec52feaa5b31236ccaea1d4fd","do":"the report","i":11,"step":159055}
+{"digest":"18c9154593c733a713cca26f98e85527460cc79feb93282fdf545d32ce37918f","do":"step 4: Beads in, stirred","i":3,"step":1}
+{"digest":"81b51f7ce11af76c8b148161aa2038d5d449284b6e1ced049e7bec6104d99f68","do":"step 5: Stirred up","i":4,"step":272}
+{"digest":"eba05c6f11fb9ed0d0bf2215b7da3ae3fc6dc86bfd00c0f67bea6ae5c40bec7e","do":"step 6: Stop the stirrer","i":5,"step":272}
+{"digest":"fbc0cdcfc96d99a970d0afdbc018bd684352e83a0ad60d9a5ca84c1932aa471e","do":"step 7: Until the water is still","i":6,"step":1472}
+{"digest":"fbc0cdcfc96d99a970d0afdbc018bd684352e83a0ad60d9a5ca84c1932aa471e","do":"step 8: Log the absorbance","i":7,"step":1472}
+{"digest":"b361a589b945d381edc8e2a161eefbbd8753f68e91802238dad22a81904ffe71","do":"step 9: The first step","i":8,"step":7914}
+{"digest":"12b1fcbcf3c582dc444bcb64d50b6057f4519226ca51a45113ad6cb9aec30942","do":"step 10: The second","i":9,"step":33255}
+{"digest":"9b977d829cafdd1909c70a9e268f0cfb790a5f1fb3100e8bf6637047441003b8","do":"step 11: The last","i":10,"step":159055}
+{"digest":"9b977d829cafdd1909c70a9e268f0cfb790a5f1fb3100e8bf6637047441003b8","do":"the report","i":11,"step":159055}
