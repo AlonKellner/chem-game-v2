@@ -1,7 +1,8 @@
 # (Stage 997, docs/TDD_997_PACE_ON_ARM.md, docs/WORKFLOW.md "CI") The short experiments' instructions counted on GitHub's ARM
 # runner, whose processor counts them (its x64 ones mostly do not), each count over its experiment's ratio to the Mac's
 # (tools/ci/pace_arm.json), held to data/pace.json with its own margin. It only reports for now: it ends green whatever it
-# finds, no gate and no land reads it. After a land on main that can move a count; by hand on any branch.
+# finds, no gate and no land reads it. After a land on main that can move a count; by hand on any branch. (Stage 1118) A
+# branch's own is held in its commit gate (gate.yml's `pace`).
 name: pace-arm
 on:
   push:
@@ -33,26 +34,8 @@ jobs:
       SLOTS_HELD: "4"
     steps:
       - uses: actions/checkout@v4
-      # (the image's own clang is 18, which does not build the lab: Stage 997's TDD. The ratios are this compiler's)
-      - name: tools
-        run: bash tools/ci/apt_install.sh ninja-build ccache clang-20 libc++-20-dev libc++abi-20-dev
-      - uses: actions/cache/restore@v4
-        with:
-          path: ~/.cache/chem-game-v2/ccache
-          key: ccache-arm-linux-${{ github.sha }}
-          restore-keys: ccache-arm-linux-20
-      - name: build
-        env:
-          CC: clang-20
-          CXX: clang++-20
-          CXXFLAGS: -stdlib=libc++
-          LDFLAGS: -stdlib=libc++
-        run: |
-          python3 -I tools/flame_fields.py pull ~/.cache/chem-game-v2/ccache/chem-gen/flame-rungs || true
-          python3 -I tools/flame_fields.py --kind plume pull ~/.cache/chem-game-v2/ccache/chem-gen/plume-rungs || true
-          cmake -S native -B native/build-core -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCHEM_BUILD_EXTENSION=OFF \
-            -DCHEM_BUILD_TESTS=ON -DCHEM_CCACHE_SIZE=500M > /dev/null
-          cmake --build native/build-core -j 4 --target chem_tool
+      - uses: ./.github/actions/arm-build  # (Stage 1118) the branch gate's too
+      - run: |
           echo "b=$(date -u +%Y%m%d)-$(( 10#$(date -u +%H) / 4 ))" >> "$GITHUB_ENV"
       - uses: actions/cache/save@v4
         if: github.ref == 'refs/heads/main'
@@ -62,7 +45,6 @@ jobs:
           key: ccache-arm-linux-${{ env.b }}
       - name: the counts
         run: |
-          sudo sysctl -q kernel.perf_event_paranoid=1
           mkdir -p out; clang++-20 --version | head -1 | tee out/machine.txt; lscpu | grep "Model name" | tee -a out/machine.txt
           held() { s=$(date +%s); python3 -I tools/check_pace.py --hold native/build-core/chem_tool --arm "${@:2}" > "out/$1.txt" 2>&1 || true
                    echo "$1: $(( $(date +%s) - s )) s" | tee -a out/machine.txt; grep -v "^check_pace: figures" "out/$1.txt" || true; }
