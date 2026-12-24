@@ -66,6 +66,22 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1224.1 (2026-12-24, Stage 1221; a remade set holds what a branch itself changes)
+
+- `docs/TDD_1221_ITS_OWN_CHANGE.md`. Tooling only: no behaviour of the lab and no record moves. While a train is made again, a branch
+  of another lane is held for its own change alone, not for what main has landed since the train was first made.
+
+## 0.1224.0 (2026-12-24, Stage 1224; make land-out withdraws a branch the train put out)
+
+- `docs/TDD_1224_WITHDRAWN.md`. Tooling only: no behaviour of the lab and no record moves. A branch left out of the
+  queue (a conflict, a failure) is withdrawn by `make land-out`: its state "withdrawn", its hourly alarm ended.
+  stage-1053 so (q1162): Stage 1202 carried its change to main.
+
+## 0.1217.0 (2026-12-24, Stage 1217; a train that rode stacked is guarded as any)
+
+- `docs/TDD_1217_STACKED_GUARDED.md`. Tooling only: no behaviour of the lab and no record moves. A stacked train made again after the
+  one below it landed is guarded from the other lane's lands, as any train made again.
+
 ## 0.1214.2 (2026-12-24, Stage 1182; sound at the lab's rate, GAME_SPEC §13.22)
 
 - `docs/TDD_1182_EVENTS_AT_THE_LABS_RATE.md`. The user: "Slowdown or speedup don't affect sound, but they should." A
