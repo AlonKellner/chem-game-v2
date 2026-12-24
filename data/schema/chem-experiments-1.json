@@ -1675,6 +1675,14 @@
           "items": {
             "$ref": "#/$defs/goal_s_term"
           }
+        },
+        "item": {
+          "description": "(Stage 1169) a vessel of the bench judged where it stands (a jug); its slot shows the goal and takes no hand-in",
+          "type": "string"
+        },
+        "for_s": {
+          "description": "(Stage 1169) met once its terms have held this long without a break, on the lab's clock [s]",
+          "type": "number"
         }
       },
       "required": [
