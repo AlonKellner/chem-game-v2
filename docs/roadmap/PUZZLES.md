@@ -411,7 +411,14 @@ the filter's liquid read 0 mL (R11) and a cup boiled dry 0.03 (33, R12). Whether
 
 ## 9. Labels
 
-### Label types (the user, 2026-12-24; redesigned after their answer to q1176)
+### Label types (the user, 2026-12-24: approved as redesigned, q1181)
+
+**Decided (q1181, 2026-12-24):** (a) the HUD redesign below is the system: one physical sticker on the vessel's front face, the types
+told apart only in the HUD label, which stays large at every zoom and carries the actions; (b) a solved mystery label shows right or
+wrong, a cross and the real contents when wrong; (c) the hazard label waits for the safety track (Mishap). Built as stages: 1245 (the
+types on items, the HUD labels, their placement and element tree), 1246 (the ring of actions on a focused label; the mystery's answer),
+1247 (puzzles 1, 2 and 22 relabelled).
+
 
 **Their answer to the first design** (q1176, in their words): "I kind of hate the label physical visualizations suggestions. Regardless
 of the physical visualization of the labels, there should also be a HUD visualization for them. This means that we might actually be fine
