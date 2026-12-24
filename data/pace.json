@@ -134,20 +134,21 @@
 			}
 		},
 		"antacid": {
-			"all_steps": 4112,
-			"most_steps": 114,
-			"samples": 65,
-			"worst": 96.1,
-			"work_all": 32124943457,
+			"all_steps": 4019,
+			"most_steps": 129,
+			"samples": 63,
+			"worst": 135.6,
+			"work_all": 33986944809,
 			"work_most": 834677811,
 			"x100": {
-				"all_steps": 910,
-				"most_steps": 94,
-				"samples": 65,
-				"worst": 138.1,
-				"work_all": 6383837139,
-				"work_most": 520570120
-			}
+				"all_steps": 938,
+				"most_steps": 118,
+				"samples": 63,
+				"worst": 166.4,
+				"work_all": 6958555791,
+				"work_most": 816122272
+			},
+			"work_why": "Stage 924: the floors take the flame (the user, inbox request 693)"
 		},
 		"batch_settling": {
 			"all_steps": 1307,
@@ -235,20 +236,21 @@
 			}
 		},
 		"boiling_point": {
-			"all_steps": 868,
+			"all_steps": 928,
 			"most_steps": 64,
-			"samples": 14,
-			"worst": 178.6,
-			"work_all": 4155560045,
-			"work_most": 412479294,
+			"samples": 15,
+			"worst": 200.4,
+			"work_all": 4642188822,
+			"work_most": 395411716,
 			"x100": {
-				"all_steps": 166,
+				"all_steps": 191,
 				"most_steps": 15,
-				"samples": 14,
-				"worst": 901.8,
-				"work_all": 725241065,
-				"work_most": 62614859
-			}
+				"samples": 15,
+				"worst": 755.9,
+				"work_all": 885857005,
+				"work_most": 87988343
+			},
+			"work_why": "Stage 946: the flame on the walls, the boil's swept air held step by step (the user, inbox request 696; owed to Mishap's cost stage)"
 		},
 		"boyle": {
 			"all_steps": 565,
@@ -763,20 +765,21 @@
 			}
 		},
 		"hydrate": {
-			"all_steps": 2992,
-			"most_steps": 250,
-			"samples": 40,
-			"worst": 402.0,
-			"work_all": 4038131756,
-			"work_most": 356323359,
+			"all_steps": 3434,
+			"most_steps": 612,
+			"samples": 42,
+			"worst": 137.0,
+			"work_all": 5416929900,
+			"work_most": 799440641,
 			"x100": {
-				"all_steps": 1086,
-				"most_steps": 247,
-				"samples": 40,
-				"worst": 284.5,
-				"work_all": 1355287289,
-				"work_most": 318684148
-			}
+				"all_steps": 1446,
+				"most_steps": 612,
+				"samples": 42,
+				"worst": 128.8,
+				"work_all": 1930141823,
+				"work_most": 762659815
+			},
+			"work_why": "Stage 946: the flame on the walls, the dish's dehydration and the boil's swept air held step by step (the user, inbox request 696; owed to Mishap's cost stage)"
 		},
 		"hydrogen_volume": {
 			"all_steps": 4424,
@@ -907,45 +910,38 @@
 			}
 		},
 		"magnesium_oxide": {
-			"all_steps": 6339,
-			"most_steps": 555,
-			"samples": 63,
-			"worst": 64.5,
-			"work_all": 14096171840,
-			"work_most": 945181863,
+			"all_steps": 9650,
+			"most_steps": 530,
+			"samples": 121,
+			"worst": 60.5,
+			"work_all": 29903752210,
+			"work_most": 1817676042,
 			"x100": {
-				"all_steps": 3813,
-				"most_steps": 555,
-				"samples": 63,
-				"worst": 84.2,
-				"work_all": 7375496954,
-				"work_most": 885117983
+				"all_steps": 4001,
+				"most_steps": 530,
+				"samples": 121,
+				"worst": 64.6,
+				"work_all": 11054654553,
+				"work_most": 1733838699
 			},
-			"owed": {
-				"why": "since Stage 591; Wall owes the fix",
-				"work_all": 16849796153,
-				"work_most": 1267705603,
-				"x100": {
-					"work_all": 8876372536,
-					"work_most": 1182210752
-				}
-			}
+			"work_why": "Stage 924: the floors take the flame, the crucible's carbon dioxide and hydroxide held step by step (the user, inbox request 695; owed to Mishap's cost stage)"
 		},
 		"manometer": {
 			"all_steps": 189,
 			"most_steps": 63,
 			"samples": 3,
-			"worst": 558.9,
-			"work_all": 589344844,
-			"work_most": 214962671,
+			"worst": 463.4,
+			"work_all": 647489993,
+			"work_most": 245106083,
 			"x100": {
-				"all_steps": 81,
-				"most_steps": 33,
+				"all_steps": 107,
+				"most_steps": 43,
 				"samples": 3,
-				"worst": 982.4,
-				"work_all": 256674231,
-				"work_most": 109904625
-			}
+				"worst": 712.2,
+				"work_all": 343674012,
+				"work_most": 146301967
+			},
+			"work_why": "Stage 946: the flame on the walls it reaches (the user, inbox request 675)"
 		},
 		"metal_unknown": {
 			"all_steps": 1091,
@@ -999,17 +995,18 @@
 			"all_steps": 369,
 			"most_steps": 63,
 			"samples": 6,
-			"worst": 411.4,
-			"work_all": 753603533,
-			"work_most": 134304328,
+			"worst": 584.5,
+			"work_all": 958625839,
+			"work_most": 207454496,
 			"x100": {
-				"all_steps": 74,
-				"most_steps": 14,
+				"all_steps": 102,
+				"most_steps": 36,
 				"samples": 6,
-				"worst": 1961.7,
-				"work_all": 147632321,
-				"work_most": 29867797
-			}
+				"worst": 1078.1,
+				"work_all": 255753819,
+				"work_most": 107368240
+			},
+			"work_why": "Stage 924: the floors take the flame (the user, inbox request 653)"
 		},
 		"nernst": {
 			"all_steps": 1068,
