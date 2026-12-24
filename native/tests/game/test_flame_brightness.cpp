@@ -27,7 +27,7 @@
 
 namespace {
 
-constexpr double SQRT_PI = 1.7724538509055160273, K_B = 1.380649e-23, AMU = 1.66053906660e-27, C = 2.99792458e8;
+constexpr double K_B = 1.380649e-23, AMU = 1.66053906660e-27, C = 2.99792458e8;
 
 // the room's white at each nanometre, W / (m^2 sr nm): D65 at ROOM_WHITE_CD_M2
 double white_at(int k) {
