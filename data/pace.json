@@ -1108,6 +1108,22 @@
 				"work_most": 190782973
 			}
 		},
+		"oxygen_chlorate": {
+			"all_steps": 6815,
+			"most_steps": 248,
+			"samples": 109,
+			"worst": 259.0,
+			"work_all": 16216197970,
+			"work_most": 475995752,
+			"x100": {
+				"all_steps": 1322,
+				"most_steps": 246,
+				"samples": 109,
+				"worst": 255.3,
+				"work_all": 2769554597,
+				"work_most": 423872098
+			}
+		},
 		"partial_molar_volume": {
 			"all_steps": 572,
 			"most_steps": 156,
