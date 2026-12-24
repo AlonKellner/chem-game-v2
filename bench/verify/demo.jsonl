@@ -1,38 +1,38 @@
-{"digest":"dfa1b01888fc3747a0b5a354e217c86013ac34e9bc0152673aad850fe070172b","do":"step 1: Set out the flask","i":0,"step":0}
-{"digest":"b4d0b9e04b62644138b89b802589c530a15b957106c868991b5a9f5ed4afcb4a","do":"step 2: A burner under the flask","i":1,"step":0}
-{"digest":"5db9213d75c752afb0399a845dbba1c626bbdb1436e834ebe496dce2125a963f","do":"step 3: Bring the malachite","i":2,"step":0}
-{"digest":"8beeeb14b0e208ae18c66e902183c28a6d46200e303284f0d54cfe0ef9dd66b3","do":"step 4: Tip the malachite into the flask","i":3,"step":0}
-{"digest":"5bded900762ceabee5d2d7de6953276518b390d1df66708f9ff9b844f5d3c8a5","do":"step 5: Catch the gas","i":4,"step":1}
-{"digest":"ff7e799ab569a87739566cb6f11c6f2dbaf8e6aea90c69a7629cf023eecf7221","do":"step 6: Light the burner","i":5,"step":1}
-{"digest":"ff7e799ab569a87739566cb6f11c6f2dbaf8e6aea90c69a7629cf023eecf7221","do":"step 7: Speed up time","i":6,"step":1}
-{"digest":"23c22112cf18d4fe5cacdc9afa44c615ab99822a912986d8d82351ef803eb386","do":"step 8: Wait for the malachite to break down","i":7,"step":1250}
-{"digest":"ccbfc4edf3f05cb7fdbee0874c22c764672fbfedace49f68475e62e780e446fb","do":"step 9: Hand in the balloon","i":8,"step":1250}
-{"digest":"67a582eded9bb26bef8c47741ae693cb99951b68e595ccbb2fd0dd9166f5b195","do":"step 10: Let the flask cool","i":9,"step":2091}
-{"digest":"234a151faa68bef73c5aaf855f57dc4a8c6148e498d8d35695e6171b9b700b09","do":"step 11: Bring the acid","i":10,"step":2091}
-{"digest":"0677532e952b44066119eb0704ff2882403aa5c0d44a3eeb1229656065f3176b","do":"step 12: Pour the acid onto the oxide","i":11,"step":2291}
-{"digest":"6eb8b62fa5d113d73928ae4e86fa0c87ddc3b1e5081d80df74e008808c87cb06","do":"step 13: Stir","i":12,"step":2291}
-{"digest":"9274bade70f90daaf23e980f0b871b3f249b9cbb9e5429184c98edbe32e8956b","do":"step 14: A low, blue flame","i":13,"step":2291}
-{"digest":"82e382bd9574a8b3b741a507ecefdf5d86af20edb9d26763f1f53303bdc586b6","do":"step 15: Nearly boiling","i":14,"step":2620}
-{"digest":"3783ea97cb7e1e606c4149bcdc5cbcda4dd1f7e7f82b62e79e7274f1bb0017c0","do":"step 16: The flame off","i":15,"step":2620}
-{"digest":"eb23cee719b373107c3216724e75d4c08e1863c9a29e3dd1833aa162ddc399d8","do":"step 17: Wait for the oxide to dissolve","i":16,"step":2839}
-{"digest":"23ebbb2fbf5e0daa24012ed658a53028a34c817643214219febe0d245b7622c5","do":"step 18: Stop stirring","i":17,"step":2839}
-{"digest":"3187fa83906594a94d7fd5911beed061f7b0add4e94c855bc8820917ddc0226b","do":"step 19: The condenser","i":18,"step":2839}
-{"digest":"c849587f89e8f1aca11aaae3bd7cd2b00663e05d66dcb45523ced5cf6f8e2dde","do":"step 20: A beaker for the water","i":19,"step":2839}
-{"digest":"c41262e2a6de7969aedd075cefd5a16897775761ec5ac8a3c8a2847660e21a96","do":"step 21: Under the outlet","i":20,"step":2839}
-{"digest":"f3997d12bf28e1043b4ac6fccfd04f902b36017d1ef8adab49129ef2697625ae","do":"step 22: A monitor","i":21,"step":2839}
-{"digest":"a7702cbf79675330096b1b8b767ca7e7ef5a0aca3a9bba3690c140770fa36e9a","do":"step 23: Let it sense the flask","i":22,"step":2839}
-{"digest":"a7702cbf79675330096b1b8b767ca7e7ef5a0aca3a9bba3690c140770fa36e9a","do":"step 24: Watch the flask's water","i":23,"step":2839}
-{"digest":"4102443b4b74fc22b5cd4cb89714177fa925153277ea441a38845411a14d3ec8","do":"step 25: Below 12 g","i":24,"step":2839}
-{"digest":"4102443b4b74fc22b5cd4cb89714177fa925153277ea441a38845411a14d3ec8","do":"step 26: Rig it to the burner","i":25,"step":2839}
-{"digest":"b4d7f7f68587651005f798b493b9c7c152b0057fd95f8b630125bc519240aa75","do":"step 27: Close the valve when it signals","i":26,"step":2839}
-{"digest":"9c581af00349515aefe13c5674139a14d48578a37d03955f8eba9dfe59ffe963","do":"step 28: An alarm","i":27,"step":2839}
-{"digest":"83ddaa91a71b0d2ab91872c06af0d8cbfb4df06c071407d6dd5dacc21444aa52","do":"step 29: Wire the monitor to it","i":28,"step":2839}
-{"digest":"6c0b72d03ba3844307ec830c27b655ca8d03ce6a2a5276c55fe4fbb9d424a06b","do":"step 30: Boil","i":29,"step":2839}
-{"digest":"7a2eb577360e48d4320f077feb28f218af7f3c114a8c6a57043d950392ff1fee","do":"step 31: Boil it down, not dry","i":30,"step":6058}
-{"digest":"914064183739a205967a8dd9ed451c895ea4c887ec795635c214afdd242ade16","do":"step 32: Let it cool","i":31,"step":7182}
-{"digest":"010c0257de3cf1caca5d9a1f1595ab154d01dc735f15a02e788455b081e27194","do":"step 34: Take the condenser off","i":32,"step":7182}
-{"digest":"bfe73fbeb9d1a05d13935a201b6e94884a3e7a6b68b1b7432f02dee4d3f379ce","do":"step 35: A beaker for the liquor","i":33,"step":7182}
-{"digest":"747422e9351350367f6c2d46e4296791b5d2ec34db2a509f103f3448b04cb508","do":"step 36: Pour off the liquor","i":34,"step":7219}
-{"digest":"747422e9351350367f6c2d46e4296791b5d2ec34db2a509f103f3448b04cb508","do":"step 37: Hand in the water","i":35,"step":7219}
-{"digest":"0f2a8db2a7c15a55c174ead31c8c87f161bc8b7d6543f2f6f4e2edc78cea7e53","do":"step 38: Hand in the crystals","i":36,"step":7219}
-{"digest":"0f2a8db2a7c15a55c174ead31c8c87f161bc8b7d6543f2f6f4e2edc78cea7e53","do":"the report","i":37,"step":7219}
+{"digest":"21d7ca4ebf1121fb92c8a33923ecca77d1a0a59f19e296c4a000df5701d24fc6","do":"step 1: Set out the flask","i":0,"step":0}
+{"digest":"7ae372d33d28efa58ce2903b6163a7a570477392d415c0e5ef3171323b1898bf","do":"step 2: A burner under the flask","i":1,"step":0}
+{"digest":"212fb98398f85455ca1691bb44599eba05b005cf3ca60eb42283c5cc54020872","do":"step 3: Bring the malachite","i":2,"step":0}
+{"digest":"a4c3b03a970a299c00fd0874b7e9027e6ec1739a76fb6a5e76a43fbef3c71a6b","do":"step 4: Tip the malachite into the flask","i":3,"step":0}
+{"digest":"2765b3bb53c60a4b88e1612b1edff7d747eb25a11f50f40a0d3d4986aea4c903","do":"step 5: Catch the gas","i":4,"step":1}
+{"digest":"926a43b53cb295abd238aa8115ebe48f2968584d5e7263e9e0f08daf42ec56e8","do":"step 6: Light the burner","i":5,"step":1}
+{"digest":"926a43b53cb295abd238aa8115ebe48f2968584d5e7263e9e0f08daf42ec56e8","do":"step 7: Speed up time","i":6,"step":1}
+{"digest":"69bde7877192c6b0ce4af26d81ed77334810465a8edc475f9dec4220435d2d10","do":"step 8: Wait for the malachite to break down","i":7,"step":1250}
+{"digest":"6c10999b51f8c987c0533b54bc19ffbd049e2e75d55db50cdd2b1989c011f29c","do":"step 9: Hand in the balloon","i":8,"step":1250}
+{"digest":"417d027ee6e4d46ed29aefa786fbbaa5da02b7e9d5a48410c8d1d7d789cd340d","do":"step 10: Let the flask cool","i":9,"step":2090}
+{"digest":"f82765121f42b1cb03809ae6ea9de56aeb6240a0267b6b5318e38cc590ac6fdd","do":"step 11: Bring the acid","i":10,"step":2090}
+{"digest":"003e24dd9fb0af4ced78e23d4ca20e8096446dd5c69a3485001b0816575ed501","do":"step 12: Pour the acid onto the oxide","i":11,"step":2290}
+{"digest":"a1b18c6d06828e2e35bb1e50665653750ceb0068507a4b7857e96dfa89d20625","do":"step 13: Stir","i":12,"step":2290}
+{"digest":"af8baa48e5a1be567b9ebdeaa026fc512864a7d725dfc66678cb556bfaa0d6ee","do":"step 14: A low, blue flame","i":13,"step":2290}
+{"digest":"61a16db28410541f74136191e84b1fe300c204b66878f038c06531d9a26eb071","do":"step 15: Nearly boiling","i":14,"step":2619}
+{"digest":"7d102cf062b8e350c27ff41e3cf73306facbd68797b319346533b31388580055","do":"step 16: The flame off","i":15,"step":2619}
+{"digest":"c34fab4537b2684d5d5de23862a48845dfcb9b5e14a129d120af8b8c1fa5a3ec","do":"step 17: Wait for the oxide to dissolve","i":16,"step":2839}
+{"digest":"cf2e8f5e1bbaa2208855e19510fd840bf8df4f8783eb22d73025b2b9bcfa1e51","do":"step 18: Stop stirring","i":17,"step":2839}
+{"digest":"12e643cef28cb0adb25c5c24b92e60081ddadb7a189acc654a45044497d140ee","do":"step 19: The condenser","i":18,"step":2839}
+{"digest":"93b57d05ca2c375512d082b13205ec394658ec31b4a0ae228bd66948400a58e1","do":"step 20: A beaker for the water","i":19,"step":2839}
+{"digest":"a43f87bc5835da4b2f7a89f2b26648ec40616b471ddcd89ffcb71df11798a03c","do":"step 21: Under the outlet","i":20,"step":2839}
+{"digest":"a325043d64b5d918f5da5b54a7e768352b10d0d0c1276107ccf43daa29de9fb8","do":"step 22: A monitor","i":21,"step":2839}
+{"digest":"3b5b1cfe873df97416798a70cd275774d756348ccff80064f1ff179d5d4ca507","do":"step 23: Let it sense the flask","i":22,"step":2839}
+{"digest":"3b5b1cfe873df97416798a70cd275774d756348ccff80064f1ff179d5d4ca507","do":"step 24: Watch the flask's water","i":23,"step":2839}
+{"digest":"70530aaf859c0cbf407e612c28183e29c026c36d3f091ef72fcc3885676b8979","do":"step 25: Below 12 g","i":24,"step":2839}
+{"digest":"70530aaf859c0cbf407e612c28183e29c026c36d3f091ef72fcc3885676b8979","do":"step 26: Rig it to the burner","i":25,"step":2839}
+{"digest":"552246620315edd46cc0e849631ad60bc3430dd7c60de2f809264fa97cf1286f","do":"step 27: Close the valve when it signals","i":26,"step":2839}
+{"digest":"08b56e9fc90329b4a545084528bd3a45469bcdc9bf78ded8350d28dd91b18e37","do":"step 28: An alarm","i":27,"step":2839}
+{"digest":"67ce07cb0422fd3f4fa629e6ad9768c0963892f97aa8fbb9dc5f0b19a63ee00d","do":"step 29: Wire the monitor to it","i":28,"step":2839}
+{"digest":"7ede552119fce00b8ca3f9c69fc9ebab002177599ed030c307474b8d1f8912d7","do":"step 30: Boil","i":29,"step":2839}
+{"digest":"d2771c693db2f5562dc9546abc3c0b288d64bef03ea4d244202a701d19e84526","do":"step 31: Boil it down, not dry","i":30,"step":6061}
+{"digest":"bdec93d0af4be324aa5c7edc2745c03a4ec93949ad4e8902251667162ae39a27","do":"step 32: Let it cool","i":31,"step":7185}
+{"digest":"fc6915166dc03463d270581551c2f2f7fb8e4ce9a393451d0bee59895721465d","do":"step 34: Take the condenser off","i":32,"step":7185}
+{"digest":"66e6414a5f744f4d62e1e291c366f82d4e35ed319e8f5872be07e12c93147a96","do":"step 35: A beaker for the liquor","i":33,"step":7185}
+{"digest":"b058f684dcabaa0a87ee2f5723f5cbf74e565a2ed5945ad9c555e6ec304fa72a","do":"step 36: Pour off the liquor","i":34,"step":7222}
+{"digest":"b058f684dcabaa0a87ee2f5723f5cbf74e565a2ed5945ad9c555e6ec304fa72a","do":"step 37: Hand in the water","i":35,"step":7222}
+{"digest":"d0a03121f84783ce0fc10a244cb81a35fd57fdc2478173e864033efa92d46c41","do":"step 38: Hand in the crystals","i":36,"step":7222}
+{"digest":"d0a03121f84783ce0fc10a244cb81a35fd57fdc2478173e864033efa92d46c41","do":"the report","i":37,"step":7222}
