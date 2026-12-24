@@ -1,15 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-23, Stage 891; a thin sediment covers its floor by its depth)
-
-- `docs/TDD_891_THIN_SEDIMENT.md` (GAME_SPEC §12; the inbox's questions 419 A, 569 and 574). An opaque sediment thinner
-  than opaque covers its floor's share by its depth, 1 − e^−(φ S/V h), in 20 µm cells (`covers`, the pass and the truth
-  alike); a thick one covers all as before, bit for bit. fizz 2's flask mended; freezing_point 3's and freezing_ideal 2's
-  baths (salt on crushed ice) left to Stage 1208 with what floats drawn in its bed's haze (the inbox's question 1135 B).
-  `keyboard_colour.json` puts the balloon on, as the tutorial asks; D29's aimed-aside
-  self-test on redox_titration; `sediment_flat_residue` on the known-wrong list. What floats is drawn as before
-  (Stage 650): its drawing goes with the salt rule to Stage 1208.
-
 ## Unreleased (2026-12-24, Stage 1242; puzzle 22, one burner and a little water)
 
 - `docs/TDD_1242_ONE_BURNER.md`. Puzzle 22 in the game's catalogue, in a new section "Heat makes room": two cups clamped
@@ -77,6 +67,16 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1278.2 (2026-12-23, Stage 891; a thin sediment covers its floor by its depth)
+
+- `docs/TDD_891_THIN_SEDIMENT.md` (GAME_SPEC §12; the inbox's questions 419 A, 569 and 574). An opaque sediment thinner
+  than opaque covers its floor's share by its depth, 1 − e^−(φ S/V h), in 20 µm cells (`covers`, the pass and the truth
+  alike); a thick one covers all as before, bit for bit. fizz 2's flask mended; freezing_point 3's and freezing_ideal 2's
+  baths (salt on crushed ice) left to Stage 1208 with what floats drawn in its bed's haze (the inbox's question 1135 B).
+  `keyboard_colour.json` puts the balloon on, as the tutorial asks; D29's aimed-aside
+  self-test on redox_titration; `sediment_flat_residue` on the known-wrong list. What floats is drawn as before
+  (Stage 650): its drawing goes with the salt rule to Stage 1208.
 
 ## 0.1278.1 (2026-12-24, Stage 1240; the font and the spans)
 
