@@ -119,6 +119,148 @@ light remade as §1.4 draws it, the room scaled by the level, the eye's gain met
   lit and at 1 %;
 - `flames-before-after.png`: per salt, the game now (lit, its own picture; at 1 %, its eye) beside the design (lit; at 1 %).
 
+Seen:
+- **Lit**: the flames are translucent and paler. The inner cone shows through lithium's, calcium's and copper's. Sodium
+  is still a full orange column, as a real one is against a lit wall. Barium and strontium are bright. Potassium does not
+  show.
+- **At 1 %**: the room is dark grey. The plain flame is a clear blue, its cone and mantle tall. Potassium's flame is
+  lavender beside the plain flame's blue: red up by 20 of 255 at its top, 9 lower down. It shows side by side; on its own
+  it would read as a violet-blue flame. The other salts are bright and saturated again (the eye opens on them), and their
+  shape shows: the cone through them and the taper.
+- The game now at 1 % already shows most of potassium's tint (red up 14). What potassium needs is a dim room and an eye
+  that opens. More violet weight is not what it needs.
+
+### 1.7 The cost
+
+- **The generator**: none (the mantle's channel as it is; the 170 rungs are not solved again).
+- **The shader**: a burner's glow becomes four spectra (4 × 401 floats instead of 401). A flame sample reads two of them
+  and blends them by its column's logarithm, two reads instead of one, on the flame's bodies alone.
+- **The CPU**: four glows a frame for each burner whose flame holds a salt: some 100 lines × 4 curves of growth (`kept`, a
+  table read). The lab's counted instructions change only in a flame test.
+- **The dimmer**: a control and a table of the eye's opening (in the shader's `exposure_target`, `level`'s clamp).
+
+### 1.8 What to build first
+
+1. The radiance and the salt's concentration (§1.3, §1.4). This is what makes the flames translucent and shaped. Its
+   tests:
+   - sodium's and potassium's radiance against Planck × W by hand;
+   - Meyerriecks and Kosanke's colours still within Stage 1195's limits;
+   - the flat column gone: the flame's light falls from its middle to its edge across the picture.
+2. The dimmer and Ferwerda's eye (§1.5), with person-paced tests of the control (drag, click, ease).
+3. Then, if the pictures ask: the Boltzmann channel; Voigt's wings (a damping source); the plain flame's absolute
+   luminance (a source).
+
+## 2. What was built
+
+### 2.1 The brightness and the salt load (§1.3, §1.4)
+
+- **Planck × W** (`lab::flame`, `taken().per_mol`): sodium's lines at a loop's drop at the burner's 2200 K, each line
+  B_λ(T) × Δλ_D √π τ₀ `kept`(τ₀, a), over the room's white at 560 nm (D65 at `ROOM_WHITE_CD_M2`, 100 cd/m²; the
+  design's tables used 159 cd/m²). It replaces `per_mol` (1.2e8, set by eye). Every element's light stays
+  `brightness()` times it, so the bands keep their share of sodium's light (`band_light`, still calibrated: no absolute
+  band radiance is in the sources).
+- **The depth is the feed's** (inbox request 1217, the user's (1)). First built, the depth stayed Stage 1195's fit to
+  potassium's measured colour, 0.0037 of the feed's atoms, and potassium did not show (§2.4). Now every line's τ₀ is
+  0.02654 f N / (√π Δν_D), N the feed's column: Jenway's 4 mL/min of 0.1 M, Harvey's 5 % reaching, 6 L/min of air at
+  20 °C, all free and neutral at the burner's temperature, through the bench bore's 13 mm (3.5e14 atoms/cm² at 2200 K;
+  potassium's 766.5 nm line τ₀ 2,812, held by hand to 3e-5). No salt's colour sets it.
+- **Voigt wings** (`kept(τ, a)`): so deep a line grows as the root of its atoms only through its collisional wings.
+  van Trigt, Hollander and Alkemade's measured a' (read in full): sodium 0.41 at 2389 K, potassium 0.78 and lithium 0.29
+  at 1964 K, as T to the −1.2; the other metals take sodium's (§20). The curve of growth is tabled at 14 dampings (0,
+  then 1/16 to 4 by √2), each in ln τ a tenth apart, made at first use; read between dampings in log-log (W goes as √a
+  deep). Sodium's drop: 7.697 W/m²/sr against 7.691 by hand (each D line's Voigt integral, the test's own), 0.08 %.
+  The open factor of 2 (Hofmann and Kohn's cross sections, quoted only) would make sodium 1.41 and potassium 1.27 times
+  as bright (§20 `flame_test_drop`).
+- **Potassium's grain, a real one, fixed.** At the feed's depth potassium's red pairs are so taken back that its 693
+  and 580 nm lines carry about a hundredth of what the eye sees of it. Under Stage 498's rule (a line cut only if over a
+  thousandth of the light or a fiftieth of what is seen) they were left to the pass's points: a pixel 24 from its
+  neighbours (eye metric) at a drop, 50 at two (limit 1.5). Probed on the runners at four settings: cut where the eye
+  takes a thousandth, at most 8 pairs, 6.5 and 12.1; at most 12 pairs (each run split at its nanometres), 1.19 and 1.49,
+  and sodium's unchanged (4.34, limit 4.5). Built so: `spikes` cuts a line the eye takes a thousandth of, twelve pairs by
+  default, their 24 cuts the pass's `MAX_CUTS`. A pixel through a flame and a lamp may lose the lamp's cuts. A K flame's
+  pixels read 25 bands, not 17.
+- **A loop's 10 µL** (`drop_ml` 0.01, Albers and Fletcher). The flame's load halves (0.1 M: 1 µmol); the tutorials'
+  checks (0.3 and 0.05 µmol) still hold. The chloride's reference is a loop of 0.2 M: 4 µmol.
+- **The shape**: the glow is the light where the mantle's column is thickest. `ui_compose` divides it by that path
+  (the mantle part's scale times the field's largest mantle column), so each pixel's light is the glow times its column
+  over the most, at any zoom. A single column, not the four planned (§1.4, §1.7): linear in the column (a thin edge's
+  lines are not taken back the less), declared in §20. No new shader cost.
+- **Readings** (`test_flame_brightness.cpp`, on GitHub's runners): sodium's drop 40.3 room whites (4,030 cd/m²; at
+  1195's depth 1.76). The brightest pixel of a sodium flame's own light 33.6, its glow at the middle 34.1 (limit 25 %).
+- **Known wrong, a limit set beforehand that failed**: "at least half a sodium flame's pixels within the display". It
+  read 281 of 2632 at 1195's depth, 0 at the feed's. In a lit room a sodium flame is 1.5 times a white page at its middle, its red some 3, so its core
+  is scaled pixel by pixel to the display's brightest and drawn flat. The cause: physical radiance past the display's white,
+  with no roll-off yet. It is printed and not held (WARN, KNOWN WRONG), its limit kept as written: inbox request 1193,
+  the user's C. The soft highlight roll-off for emitted light is a stage of its own, built with the Bezold-Brücke rule
+  (both after the spectrum in the display transform), so the records move once.
+
+### 2.1.1 Every salt against its Stage 1195 limits
+
+On GitHub's runners (`test_flame_colours.cpp`), u'v' from each reference, at 1195's tip and now (the depth the feed's,
+Voigt wings). Limits as 1195 set them: a salt's light within 0.02, drawn on dark within 0.03.
+
+| Salt | 1195's tip | Now | Drawn, 1195 → now | Held |
+|---|---|---|---|---|
+| sodium | 0.0068 | 0.0069 | 0.0011 → 0.0012 | yes |
+| lithium | 0.0005 | 0.0066 | 0.023 → 0.024 | yes |
+| calcium | 0.0226 | 0.0239 | 0.0001 → 0.0030 | past its listed 0.023: awaiting the user |
+| strontium | 0.0163 | 0.0239 | 0 → 0 | past 0.02: awaiting the user |
+| barium | 0.0059 | 0.0160 | 0 → 0 | yes |
+| copper | 0.0204 | 0.0204 | 0.0130 → 0.0130 | yes (known wrong at 1195, listed 0.021) |
+| potassium, both pairs | under 0.002 (fitted) | 0.073 ((0.581, 0.194) in x, y) | — | known wrong, request 1217 |
+| potassium, 766.5 : 769.9 | 1.14 | 1.38 (100 : 78 within a fifth) | — | yes |
+| potassium shows (off the plain flame) | 0.0076 | 0.0160 (floor 0.005) | — | yes |
+
+### 2.1.2 Known wrong, awaiting the user
+
+Each warned (WARN, its limit as written), none folded into an earlier mark. With the user's word already: potassium's
+colour (request 1217) and sodium's pixels within the display (request 1193).
+
+| Check | Before (1195's depth) | Now | Limit |
+|---|---|---|---|
+| calcium's light from its reference (`test_flame_colours.cpp`) | 0.0226 | 0.0239 | 0.023 (known wrong, listed) |
+| strontium's light from its reference (same) | 0.0163 | 0.0239 | 0.02 |
+| strontium's bands' share of its light (`test_flame.cpp`, Stage 1195's pin) | 0.99 | 0.976 | 0.99 ± 0.5 % |
+| sodium's drop, room whites (`test_flame_brightness.cpp`) | 1.76 | 40.3 | under 10 |
+| Stage 82's sodium pixel shown, its red (`test_flame.cpp`, two drops) | 1.0 | 0.965 | 1 ± 1 % |
+| Stage 90's sodium pixel shown, its red, at exposure 1 and 0.25 (`test_exposure.cpp`, two drops) | 1.0 | 0.984 | 1 ± 1 % |
+| potassium's flame's name, by its light's chromaticity (`test_flame_names.cpp`, Stage 1152) | red | purplish red | "red" |
+
+### 2.2 The eye adapts to the room's light alone
+
+- The display's exposure no longer follows the meter's brightest block (Stage 90): `exposure_target(level)` is the
+  room's alone. The wall beside a barium flame is shown as bright as beside none (0.55203 both). The host's meter pass
+  still runs and its sums are cleared; nothing reads them. Its removal is left to a later stage (the pass list, its
+  timing slots and `tools/pass_times.py` name it).
+
+### 2.3 The dimmer and Ferwerda's cones (§1.5)
+
+- The lights button is a dimmer. A drag along it moves the level a decade per button's width (110 px), right brighter,
+  from where it was set at the press, to a whole per cent, between 1 % and 100 %. A tremor of 4 px is no drag. Let go
+  where it was pressed, it is a click and steps 100, 30, 10, 3, 1 % as Stage 90's did (the next stop under where it is
+  set). The button and the tutorials read where it is set (`Ui::room_level`). The room is drawn at a level that follows
+  it in its logarithm (τ 0.08 s: 95 % in 0.24 s, settled within 0.6 s; SM1), and the screen is not at rest while it
+  follows.
+- The eye: the room is shown at level × t(100) / t(100 level), t the cones' threshold, Ferwerda et al.'s eq. 4
+  [@ferwerda1996adaptation], 100 cd/m² the room's white. That is 1, 0.78, 0.52, 0.28 and 0.14 at 100, 30, 10, 3 and 1 %
+  (Stage 90's 1, 1, 0.8, 0.24, 0.08). The rods are not modelled. Down to 79 % of full (log L ≥ 1.9, eq. 4's Weber branch) the eye makes up
+  all of it: the room's picture is the same. The test first asked for a dimmer picture at every step down from 99 %; that
+  contradicted eq. 4 itself, so it now asks for the same picture above 79 % and a dimmer one below.
+- The per-pixel source grows by Ferwerda's threshold, one function: `tools/shader_budget.json` 10,416 to 10,428 lines
+  of code, 455 to 456 functions (the exposure's pass alone calls it, once a frame). (The design's 1.5 took the wall's 116 cd/m² as the
+  adaptation; built, the room's white, as the pass's unit.)
+- Tests (`test_exposure.cpp`): Ferwerda's figures by hand; a click eased frame by frame, each frame under a third of
+  the way and never at once; a drag at 2 px a frame (a person's pace) giving 10 % at a button's width, held at 1 %,
+  staying where let go, and 3 % from 1 % at 56 px.
+
+### 2.4 The pictures, as built
+
+`~/Library/Caches/chem-game-v2/evidence/stage-1222/built/`, made by `scripts/built.py` from the game's own truth on
+GitHub's runners (each salt as 1152's test shoots it). The room-lit part is scaled by the level; the flame's own light is
+as it is; the exposure is Ferwerda's at the room's white alone; then the display's gamut map.
+- `flames-blind-lit.png`, `flames-blind-dim.png`: none, Na, Li, K, Ca, Sr, Ba, Cu, unlabelled, the room lit and at 1 %.
+- `flames-before-after.png`: per salt, 1195's tip (lit; at 1 % with its meter and 8× eye) beside the build (lit; 1 %).
+
 Seen (the depth the feed's, Voigt wings, twelve cuts; the first build's, at 1195's fitted depth, kept in
 `built-fitted-depth/`):
 - **Potassium shows**: at 1 % its flame is a lavender beside the plain flame's blue, plainly told apart blind. Lit, it
