@@ -51,6 +51,15 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1131.4 (2026-12-23, Stage 1079; the game sleeps when left)
+
+- `docs/TDD_1079_SLEEP.md`, GAME_SPEC §13.23 (new). Left alone for the settings' minutes (`sleep_min`, default 5; 0
+  never), or by Z or the settings' "sleep now", or minimised, the game dozes (a veil over half a second, the sound
+  gliding to silence) and sleeps: its frames do nothing, the lab's clock stands, the Godot host rests in low-processor
+  mode. Any input wakes it and does nothing else; nothing on the bench has moved. Measured (`make sleep-cost`): asleep
+  0 frames and 0.5 % of a core (awake 153 %), a key waking it in 21 ms.
+- C API: `cg_ui_watch_idle`, `cg_ui_sleep`, `cg_ui_asleep`. No behaviour of the lab changes and no digest moves.
+
 ## 0.1131.3 (2026-12-23, Stage 1075; a lag longer than its trial tuned as the integrator it tends to)
 
 - `docs/TDD_1075_A_LAG_PAST_ITS_TRIAL.md`. A controller whose trial is fitted as a lag longer than the trial is tuned as

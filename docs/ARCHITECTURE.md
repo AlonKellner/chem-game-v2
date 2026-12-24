@@ -969,6 +969,9 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 822, `docs/TDD_822_FAILURE_NAMED.md`) `lab.hpp`: `Lab::failure`; `lab_impl.hpp`: `failure`, `step_began`, `stop`,
   `keep_failure`; `catalogue_names.inc` (GAME_SPEC §18's ids and names, made as the lab builds by `tools/catalogue_names.py`); `journal.hpp`:
   `Replay::run_to`; `ui_impl.hpp`: `resume_json` (`failure` with `journal` and `before`). Test: `test_failure_named.cpp`.
+- (Stage 1079, `docs/TDD_1079_SLEEP.md`, GAME_SPEC §13.23) `ui.hpp`: `Ui::watch_idle`, `sleep`, `asleep`, `sleeping`, `SLEEP_DOZE_S`,
+  `SLEEP_LIFT_S`; `ui_impl.hpp`: `pref_sleep_min`, `idle_watched`, `idle_s`, `Sleep`, `sleep_state`, `sleep_veil`, `woke_down`,
+  `sleep_frame`, `woken`, `fall_asleep`, `paint_sleep` (`ui_sleep.cpp`). Test: `test_sleep.cpp`.
 - (Stage 1027, `docs/TDD_1027_READING_OF_ITS_SAMPLE.md`, GAME_SPEC §13.2) `lab.hpp`: `NoteEntry::of` (whose sample an
   instrument read: `lab_items.cpp`'s `record_note`, by its kind's entry, `kinds.hpp`: `sample_of`); `lab_impl.hpp`: `Item::sampled_from` (`lab_samplers.cpp`);
   `conditions.hpp`: `recorded_of`; `recorder.cpp` proposes it; `probe_in_flame` (the condition's, defined in
@@ -1014,6 +1017,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 583) `cg_ui_tear`: `LAB_TEAR_FRAMES=1`, a line for each frame judged.
 - (Stage 621) `cg_ui_tear`: a frame is held to `Ui::optics_now`; an unmarked frame ends no mark; the tear's room is `Ui::view_room`.
 - (Stage 822, `docs/TDD_822_FAILURE_NAMED.md`) `cg_ui_failure`: what stopped the screen's lab, as JSON ("" while it runs).
+- (Stage 1079, `docs/TDD_1079_SLEEP.md`) `cg_ui_watch_idle`, `cg_ui_sleep`, `cg_ui_asleep`: the screen asleep, a host's cue to rest.
 
 ## `native/hosts/headless/`
 
@@ -1167,6 +1171,8 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 665) `optics_compute.cpp`: in the lean pass a pixel whose key is `ENDED_KEY` or under is no history going on (`going_on`): it waits for no `moved_turn`.
 - (Stage 622) `optics_compute.cpp`: `LAB_SECOND_RATIO=N` written as `OPTICS_SECOND_RATIO_ASKED` (1: every second colour read, for timing).
 - (Stage 822, `docs/TDD_822_FAILURE_NAMED.md`) `chem_lab.cpp`: `log_failure` (`cg_ui_failure` once to Godot's log).
+- (Stage 1079, `docs/TDD_1079_SLEEP.md`) `chem_lab.cpp`: `rest` (asleep: low-processor mode, nothing made; a minimised window
+  sleeps), `sleep_probe` (`-- --sleep-probe`, read by `tools/sleep_cost.py`), `asleep` (bound for GUT); `play_sound` says a silent feed.
 - (Stage 1085, `docs/TDD_1085_NO_BAR_AT_THE_JUMP.md`) `optics_compute.cpp`: the resample pass's mode 2 folds a place of the anchor into the room's picture at 1x only where each pixel it reads has points (`anchor_traced`).
 
 ## `engines/godot/`
