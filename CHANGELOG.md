@@ -1,13 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-24, Stage 1181; the four longest waits held daily)
-
-- `docs/TDD_1181_LONGEST_WAITS_DAILY.md`. ethanol_rises, isopycnic, sedimentation_equilibrium and spin_a_solution, whose
-  pace records Stage 923 took from `chem_tool verify --pace-out` (`pace` ends a wait at 20,000 s), are held with the long
-  experiments once a day on main (`tools/pace_daily.py`), played as their records were made (`verify --modes strict
-  --pace-out`), and no longer by a land's hold, where they never completed. `tools/check_pace.py` imports `time`, which
-  Stage 1159's `played` asked of it. No behaviour of the lab changes; no record moves.
-
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
@@ -58,6 +50,14 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.1184.4 (2026-12-24, Stage 1181; the four longest waits held daily)
+
+- `docs/TDD_1181_LONGEST_WAITS_DAILY.md`. ethanol_rises, isopycnic, sedimentation_equilibrium and spin_a_solution, whose
+  pace records Stage 923 took from `chem_tool verify --pace-out` (`pace` ends a wait at 20,000 s), are held with the long
+  experiments once a day on main (`tools/pace_daily.py`), played as their records were made (`verify --modes strict
+  --pace-out`), and no longer by a land's hold, where they never completed. `tools/check_pace.py` imports `time`, which
+  Stage 1159's `played` asked of it. No behaviour of the lab changes; no record moves.
 
 ## 0.1184.3 (2026-12-24, Stage 1162; two bugs on the plume bench)
 
