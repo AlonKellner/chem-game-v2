@@ -342,6 +342,11 @@
 		{"id": "tartrate_ion", "formula": "C4H4O6-2", "phase": "aq", "ions": {"C4H4O6-2": 1}, "thermo": {"hf_kj": 0, "cp": 412.42, "s0": 0}},
 		{"id": "hydrogen_tartrate_ion", "formula": "HC4H4O6-1", "phase": "aq", "ions": {"HC4H4O6-1": 1}, "basis": {"C4H4O6-2": 1, "H+1": 1}, "thermo": {"hf_kj": -0.93, "cp": 414.07, "s0": 80.4668}},
 		{"id": "tartaric_acid_aq", "formula": "H2C4H4O6", "phase": "aq", "basis": {"C4H4O6-2": 1, "H+1": 2}, "thermo": {"hf_kj": -4.12, "cp": 344.72, "s0": 127.8909}},
-		{"id": "potassium_hydrogen_tartrate", "formula": "KHC4H4O6", "phase": "s", "density": 1.984, "grain_um": 10.0, "dissolves": {"log_k": -3.277, "kj": 44.3}, "tested": {"celsius": [0, 50]}}
+		{"id": "potassium_hydrogen_tartrate", "formula": "KHC4H4O6", "phase": "s", "density": 1.984, "dissolves": {"log_k": -3.277, "kj": 44.3}, "tested": {"celsius": [0, 50]}},
+		{"id": "sulfur", "formula": "S", "phase": "s", "density": 2.07, "thermo": {"hf_kj": 0, "cp": 22.686, "s0": 32.054}},
+		{"id": "sulfur_dioxide", "formula": "SO2", "phase": "g", "thermo": {"hf_kj": -296.81, "cp": 39.842, "s0": 248.223}, "air_diffusion": {"cm2_s": 0.12526, "exponent": 1.75}},
+		{"id": "sulfur_dioxide_aq", "formula": "SO2", "phase": "aq", "basis": {"SO3-2": 1, "H+1": 2}, "volume_cm3": 38.5, "thermo": {"hf_kj": -323.78, "cp": 195.0, "s0": 159.48}},
+		{"id": "bisulfite_ion", "formula": "HSO3-1", "phase": "aq", "ions": {"HSO3-1": 1}, "basis": {"SO3-2": 1, "H+1": 1}, "volume_cm3": 33.3, "thermo": {"hf_kj": -627.41, "cp": 214.35, "s0": 134.17}},
+		{"id": "sulfite_ion", "formula": "SO3-2", "phase": "aq", "ions": {"SO3-2": 1}, "volume_cm3": -3.1, "thermo": {"hf_kj": -631.06, "cp": 168.7, "s0": -15.4}}
 	]
 }
