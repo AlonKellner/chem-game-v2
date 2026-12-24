@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-24, Stage 1211; a shown window opens behind and out of focus)
-
-- `docs/TDD_1211_SHOWN_BEHIND.md`. Tooling only: no behaviour of the lab and no record moves. The user: "I don't want
-  routine tests which pop up windows into focus." `GPU_WINDOW=1` now shows a GPU run's window behind every other one,
-  never in focus; `GPU_WINDOW=front` is the old window in front, for a person watching.
-
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
@@ -56,6 +50,12 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.1211.0 (2026-12-24, Stage 1211; a shown window opens behind and out of focus)
+
+- `docs/TDD_1211_SHOWN_BEHIND.md`. Tooling only: no behaviour of the lab and no record moves. The user: "I don't want
+  routine tests which pop up windows into focus." `GPU_WINDOW=1` now shows a GPU run's window behind every other one,
+  never in focus; `GPU_WINDOW=front` is the old window in front, for a person watching.
 
 ## 0.1204.1 (2026-12-22, Stage 780; each gas flows at its own viscosity, effusion through a pinhole)
 
