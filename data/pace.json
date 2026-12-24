@@ -56,64 +56,68 @@
 			},
 			"parts": [
 				{
-					"all_steps": 5924,
+					"all_steps": 6165,
 					"most_steps": 233,
-					"samples": 92,
-					"work_all": 105434095497,
-					"work_most": 4215332442,
+					"samples": 96,
+					"work_all": 111085321319,
+					"work_most": 4228221588,
 					"x100": {
-						"all_steps": 1650,
+						"all_steps": 1703,
 						"most_steps": 215,
-						"samples": 92,
-						"work_all": 26958783768,
-						"work_most": 3621875852
+						"samples": 96,
+						"work_all": 28032871976,
+						"work_most": 3633958663
 					},
-					"points": "4da4a8620fe2d9529c0d7e5e3b652ad3df7b"
+					"points": "9d2c66dd4569e4f4b36dfea3b3a7ddfb4ed7",
+					"work_why": "Stage 1179: the stack (721, 753, 770, 813, 783) on main, alum made again on it"
+				},
+				{
+					"all_steps": 4080,
+					"most_steps": 60,
+					"samples": 68,
+					"work_all": 85373089518,
+					"work_most": 1308542066,
+					"x100": {
+						"all_steps": 734,
+						"most_steps": 16,
+						"samples": 68,
+						"work_all": 14567562128,
+						"work_most": 296233322
+					},
+					"points": "9d2c66dd4569e4f4b36dfea3b3a7ddfb4ed7",
+					"work_why": "Stage 1179: the stack (721, 753, 770, 813, 783) on main, alum made again on it"
 				},
 				{
 					"all_steps": 3960,
 					"most_steps": 60,
 					"samples": 66,
-					"work_all": 76345744835,
-					"work_most": 1310865531,
+					"work_all": 73100842032,
+					"work_most": 1264259827,
 					"x100": {
-						"all_steps": 738,
-						"most_steps": 16,
-						"samples": 66,
-						"work_all": 14047521355,
-						"work_most": 298873268
-					},
-					"points": "4da4a8620fe2d9529c0d7e5e3b652ad3df7b"
-				},
-				{
-					"all_steps": 4260,
-					"most_steps": 60,
-					"samples": 71,
-					"work_all": 74574920425,
-					"work_most": 1063510831,
-					"x100": {
-						"all_steps": 698,
+						"all_steps": 655,
 						"most_steps": 10,
-						"samples": 71,
-						"work_all": 13043696105,
-						"work_most": 191266930
+						"samples": 66,
+						"work_all": 12557914754,
+						"work_most": 205904943
 					},
-					"points": "4da4a8620fe2d9529c0d7e5e3b652ad3df7b"
+					"points": "9d2c66dd4569e4f4b36dfea3b3a7ddfb4ed7",
+					"work_why": "Stage 1179: the stack (721, 753, 770, 813, 783) on main, alum made again on it"
 				},
 				{
 					"all_steps": 5659,
 					"most_steps": 159,
 					"samples": 89,
-					"work_all": 135951492104,
-					"work_most": 4659757061,
+					"work_all": 136499653119,
+					"work_most": 4661338682,
 					"x100": {
-						"all_steps": 1348,
+						"all_steps": 1364,
 						"most_steps": 155,
 						"samples": 89,
-						"work_all": 35408650021,
-						"work_most": 4536956290
+						"work_all": 35730089551,
+						"work_most": 4540905276
 					},
-					"points": "4da4a8620fe2d9529c0d7e5e3b652ad3df7b"
+					"points": "9d2c66dd4569e4f4b36dfea3b3a7ddfb4ed7",
+					"work_why": "Stage 1179: the stack (721, 753, 770, 813, 783) on main, alum made again on it"
 				}
 			]
 		},
