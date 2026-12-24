@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-23, Stage 1027; a reading's check names its sample)
-
-- `docs/TDD_1027_READING_OF_ITS_SAMPLE.md`. A tutorial's check ticked on a reading of the wrong cuvette (the last step's,
-  still in the spectrophotometer). A condition's `recorded_of` names the sample; the tutorials whose cards ask for one
-  name it. `flames` step 3 passed with the probe on the burner's body, and step 4 then refused the sodium:
-  `probe_in_flame` asks for the probe in the flame.
-
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
@@ -57,6 +50,13 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.1129.5 (2026-12-23, Stage 1027; a reading's check names its sample)
+
+- `docs/TDD_1027_READING_OF_ITS_SAMPLE.md`. A tutorial's check ticked on a reading of the wrong cuvette (the last step's,
+  still in the spectrophotometer). A condition's `recorded_of` names the sample; the tutorials whose cards ask for one
+  name it. `flames` step 3 passed with the probe on the burner's body, and step 4 then refused the sodium:
+  `probe_in_flame` asks for the probe in the flame.
 
 ## 0.1129.4 (2026-12-24, Stage 1125; one maintenance of the shared git repository at a time)
 
