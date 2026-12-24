@@ -6608,7 +6608,7 @@ cabinet, unlimited). Items:
     volume at 20 °C; the air's by Ciddor's standard air at the room's temperature and pressure), its error drawn
     within ±0.0002 and rounded to 1e-4; nothing under two drops, nothing out of its range. Its sample's solids are
     not read (§20).
-- **water tap** (`water_tap`, Stage 1164): a bench's cold tap on the water main. Its cell is the main's: 900 L of pure water
+- **water tap** (`water_tap`, Stage 1164): a bench's cold tap on the water main. Its cell is the main's: 90 L of pure water
   at the room's temperature, a cell like any other, counted in the totals; no water comes from nowhere (§1.9). `cap` turns
   its handle, 0 (shut) to 1 (open, 100 mL a second, in proportion between). Its water leaves its nozzle through the air as
   an outlet's does (§11 Drops, The air between: in drops while little passes) into what stands under its spout: the
