@@ -1,0 +1,13 @@
+{
+ "branch": "probe/spin-now",
+ "kind": "check",
+ "made": 1798112764,
+ "os_split": {
+  "linux": null
+ },
+ "regex": "^verify_(golden|keys)\\.(isopycnic|ethanol_rises)$",
+ "shards": 1,
+ "version": 1,
+ "what": "check shards=1 regex=^verify_(golden|keys)\\.(isopycnic|ethanol_rises)$",
+ "worktree": "spin-now"
+}
