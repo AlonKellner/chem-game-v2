@@ -328,6 +328,7 @@ TEST_CASE("stream: a dripping burette's drop hangs at its tip, a ball of what is
 	must(*ui, R"({"do": "cap", "item": "burette", "to": 0.2})");
 	float widest = 0.0f, was = 0.0f;
 	int hung = 0, fell = 0, grew = 0;
+	double ball_cm_per_px = 0.0;
 	for (int f = 0; f < 240; ++f) {
 		ui->frame(1.0 / 60.0);
 		const lab::OpticsScene &scene = ui->optics();
@@ -350,6 +351,7 @@ TEST_CASE("stream: a dripping burette's drop hangs at its tip, a ball of what is
 			grew += hangs.w > was + 1e-4f ? 1 : 0;
 			was = hangs.w;
 			widest = std::max(widest, hangs.w);
+			ball_cm_per_px = static_cast<double>(scene.table[static_cast<size_t>(L::HEADER_VECS + hangs.body * L::BODY_VECS + L::FORM) * 4 + 1]);
 		} else {
 			CHECK(hangs.body < 0);
 			was = 0.0f;
@@ -358,15 +360,13 @@ TEST_CASE("stream: a dripping burette's drop hangs at its tip, a ball of what is
 			REQUIRE(falls.r > 0.0f);
 			++fell;
 			// under the tip by what it has fallen, g t^2 / 2, and not past the surface it lands on
-			const double cm_per_px = static_cast<double>(scene.table[static_cast<size_t>(L::HEADER_VECS + tap.body * L::BODY_VECS + L::FORM) * 4 + 1]);
+			const double cm_per_px = ball_cm_per_px; // (the bench's, as the hanging ball's body has it)
+			REQUIRE(cm_per_px > 0.0);
 			// (Stage 219: by the frame's clock, at which it is drawn)
 			const double since = std::max(drops_of(burette)[0].began_s + ahead_s(*ui), 0.0);
 			const float fallen = static_cast<float>(0.5 * 980.665 * since * since / cm_per_px);
 			const float surface = surface_row(scene, "flask");
 			CHECK(falls.y + falls.r <= surface + 2.0f);
-			if (std::getenv("FALL_WHERE")) {
-				std::printf("WHERE f %d since %.4f head %.2f %.2f r %.2f tap %.2f fallen %.2f surface %.2f cm/px %.4f n %zu began0 %.4f\n", f, since, falls.x, falls.y, falls.r, tap.foot(), fallen, surface, cm_per_px, drops_of(burette).size(), drops_of(burette)[0].began_s);
-			}
 			if (tap.foot() + fallen + 2.0f * falls.r < surface - 1.0f) {
 				CHECK(std::fabs(falls.y - falls.r - (tap.foot() + fallen)) < 1.5f);
 			}
