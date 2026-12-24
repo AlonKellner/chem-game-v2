@@ -674,8 +674,10 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - [boudreau1997models] Boudreau (1997). Diagenetic Models and Their Implementation.
 - [brand2026intramark] BRAND (2026). [BLAUBRAND intraMARK disposable micropipettes, cat. 708757].
 - [brand2026stirbar] BRAND (2026). [PTFE-coated magnetic stirring bar 137120, 25 x 6 mm, listing].
+- [brand2026waterjet] BRAND GMBH + CO KG (2026). [Water jet pumps PP, listing]. https://shop.brand.de (accessed 2026-12-23)
 - [brown1998structural] Brown, C. P.; Duda, R. O. (1998). A structural model for binaural sound synthesis. IEEE Transactions on Speech and Audio Processing 6(5), 476-488. https://doi.org/10.1109/89.709673
 - [buck2002ph] Buck (2002). Measurement of pH. Definition, standards, and procedures (IUPAC Recommendations 2002). Pure and Applied Chemistry 74, 2169-2200. https://doi.org/10.1351/pac200274112169
+- [buckingham1920efflux] Buckingham, E.; Edwards, J. D. (1920). Efflux of gases through small orifices (359). Scientific Papers of the Bureau of Standards 15. National Bureau of Standards.
 - [bugajski1986magnesium] Bugajski; Gamsjäger (1986). Dissolution kinetics of MgO in aqueous, acidic media. Monatshefte für Chemie Chemical Monthly 117, 763-772. https://doi.org/10.1007/bf00810067
 - [burns1966persulfate] Burns (1966). [Thesis on the persulfate-iodide reaction]. Oregon State University.
 - [butt1996magnesium] Butt; et al. (1996). Kinetics of Thermal Dehydroxylation and Carbonation of Magnesium Hydroxide. Journal of the American Ceramic Society 79, 1892-1898. https://doi.org/10.1111/j.1151-2916.1996.tb08010.x
@@ -787,6 +789,7 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - [lemmon2004dodecane] Lemmon; Huber (2004). Thermodynamic Properties ofn-Dodecane. Energy & Fuels 18, 960-967. https://doi.org/10.1021/ef0341062
 - [lemmon2006acetone] Lemmon; Span (2006). Short Fundamental Equations of State for 20 Industrial Fluids. Journal of Chemical & Engineering Data 51, 785-850. https://doi.org/10.1021/je050186n
 - [leonard2026slide] Leonard; Vandewalle (2026). [Sliding of dew drops on a vertical glass slide]. https://arxiv.org/abs/2602.17390
+- [leroux2003dewatering] le Roux, M. (2003). An investigation into an improved method of dewatering fine coal. North-West University (Potchefstroom).
 - [levanov2018peroxide] Levanov; et al. (2018). [Kinetics of hydrogen peroxide's decomposition: a teaching manual]. Moscow State University. https://chem.msu.ru/rus/teaching/levanov-etal-kinetics-h2o2-i.pdf
 - [li1974diffusion] Li; Gregory (1974). [Diffusion of ions in sea water and in deep-sea sediments]. Geochim. Cosmochim. Acta 38, 703.
 - [li2018vle] Li (2018). [Isobaric vapour-liquid equilibria of ethanol and cyclohexane]. Fluid Phase Equilib. 476, 103.
@@ -848,6 +851,7 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - [roald1950magnesium] Roald (1950). [Dissolution of magnesium in hydrochloric acid]. Lehigh University.
 - [robie1995thermodynamic] Robie; Hemingway (1995). Thermodynamic properties of minerals and related substances at 298.15 K and 1 bar (10^5 pascals) pressure and at higher temperatures. U.S. Geological Survey, Bulletin 2131. https://digital.library.unt.edu/ark:/67531/metadc1114954/
 - [robinson1959electrolyte] Robinson; Stokes (1959). Electrolyte Solutions.
+- [robu2010vitrapor] ROBU Glasfilter-Geräte GmbH (2010). VitraPOR Sinterfilter: Flowrate / Pressure Calculation (Durchflussraten 12/2010 Rev. A).
 - [roelofsen1894solubility] Roelofsen (1894). [Solubility of potassium hydrogen tartrate with temperature].
 - [rommelfanger2022criterion] Rommelfanger; et al. (2022). A simple criterion and experiments for onset of flocculation in kaolin clay suspensions. https://doi.org/10.48550/arXiv.2203.15545
 - [roobottom1999radii] Roobottom (1999). Thermochemical Radii of Complex Ions. Journal of Chemical Education 76(11), 1570. https://doi.org/10.1021/ed076p1570
@@ -877,6 +881,7 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - [staples1981activity] Staples (1981). Activity and osmotic coefficients of aqueous sulfuric acid at 298.15 K. Journal of Physical and Chemical Reference Data 10, 779-798. https://doi.org/10.1063/1.555648
 - [stewart1963evaporites] Stewart (1963). Marine evaporites. U.S. Geological Survey, Professional Paper 440-Y. https://pubs.usgs.gov/pp/0440y/report.pdf
 - [strickland1970cementation] Strickland; Lawson (1970). [Kinetics of metal cementation]. Proc. Aust. IMM.
+- [sun2005true] Sun, C. C. (2005). True density of microcrystalline cellulose. Journal of Pharmaceutical Sciences 94(10), 2132-2134.
 - [sun2019alum] Sun (2019). [Thermal decomposition of potassium alum]. Molecules 24, 363.
 - [takahashi1966iodine] Takahashi (1966). Experiments on Adsorption of Radioactive Iodine Vapor on Small Metallic Fume Particles. Journal of Nuclear Science and Technology 3, 401-403. https://doi.org/10.3327/jnst.3.401
 - [tang2014diffusion] Tang; Cox; Kalberer (2014). Compilation and evaluation of gas phase diffusion coefficients of reactive trace gases in the atmosphere: volume 1. Inorganic compounds. Atmospheric Chemistry and Physics 14, 9233-9247. https://doi.org/10.5194/acp-14-9233-2014
@@ -892,6 +897,7 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - [trittschack2013brucite] Trittschack; Grobety; Brodard (2013). Kinetics of the chrysotile and brucite dehydroxylation reaction: a combined non-isothermal/isothermal thermogravimetric analysis and high-temperature X-ray powder diffraction study. Physics and Chemistry of Minerals 41, 197-214. https://doi.org/10.1007/s00269-013-0638-9
 - [urbinavillalba2013charge] Urbina-Villalba; Di Scipio; García-Valera (2013). [Charge of surfactant-covered oil drops]. https://arxiv.org/abs/1401.1088
 - [urrejola2011copper] Urrejola; Sanchez; Hervello (2011). Solubilities of Sodium, Potassium, and Copper(II) Sulfates in Ethanol−Water Solutions. Journal of Chemical & Engineering Data 56, 2687-2691. https://doi.org/10.1021/je100979d
+- [urwin2023digital] Urwin (2023). Digital process design to define and deliver pharmaceutical particle attributes. Chemical Engineering Research and Design 196, 726-749.
 - [uspatent2019fowkes] United States Patent and Trademark Office (2019). US patent 10,233,334 (US 10233334).
 - [uspatent2021syringe] United States Patent and Trademark Office (2021). US patent 11007299 B2 (US 11007299 B2).
 - [vali2008freezing] Vali (2008). Repeatability and randomness in heterogeneous freezing nucleation. Atmospheric Chemistry and Physics 8, 5017-5031. https://doi.org/10.5194/acp-8-5017-2008
@@ -899,6 +905,7 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - [vernier2026tmpbta] Vernier (2026). TMP-BTA temperature probe manual.
 - [vo2016needle] Vo (2016). The Biomechanics and Optimization of the Needle-Syringe System for Injecting Triamcinolone Acetonide into Keloids. J. Med. Eng..
 - [vonende1901solubility] von Ende (1901). Über das Verhalten der Bleisalze in Lösungen. Zeitschrift für anorganische Chemie 26, 129-166. https://doi.org/10.1002/zaac.19010260110
+- [vt2026filtration] Virginia Tech (2026). Surface Chemistry in Filtration (chapter 5 of a dissertation). https://vtechworks.lib.vt.edu/handle/10919/26604
 - [wagman1982nbs] Wagman, D. D.; et al. (1982). The NBS tables of chemical thermodynamic properties: selected values for inorganic and C1 and C2 organic substances in SI units. Journal of Physical and Chemical Reference Data 11(Suppl. 2). https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf
 - [wang2009copper] Wang; Cho (2009). Oxidation behavior of pure copper in oxygen and/or water vapor at intermediate temperature. ISIJ International 49, 1926-1931. https://www.jstage.jst.go.jp/article/isijinternational/49/12/49_12_1926/_pdf
 - [warren2019surfactant] Warren; Shin; Stone (2019). Diffusiophoresis in ionic surfactants: effect of micelle formation. Soft Matter 15, 278-288. https://doi.org/10.1039/c8sm01472h

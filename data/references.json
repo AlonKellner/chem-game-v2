@@ -919,6 +919,33 @@
 			}
 		},
 		{
+			"id": "brand2026waterjet",
+			"type": "webpage",
+			"title": "[Water jet pumps PP, listing]",
+			"publisher": "BRAND GMBH + CO KG",
+			"URL": "https://shop.brand.de",
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						23
+					]
+				]
+			},
+			"custom": {
+				"access": "maker's sheet",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "brown1998structural",
 			"type": "article-journal",
 			"title": "A structural model for binaural sound synthesis",
@@ -975,6 +1002,36 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.1351/pac200274112169"
+		},
+		{
+			"id": "buckingham1920efflux",
+			"type": "report",
+			"title": "Efflux of gases through small orifices",
+			"author": [
+				{
+					"family": "Buckingham",
+					"given": "Edgar"
+				},
+				{
+					"family": "Edwards",
+					"given": "Junius David"
+				}
+			],
+			"container-title": "Scientific Papers of the Bureau of Standards",
+			"volume": "15",
+			"number": "359",
+			"publisher": "National Bureau of Standards",
+			"issued": {
+				"date-parts": [
+					[
+						1920
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy (nvlpubs.nist.gov)",
+				"licence": "us_gov"
+			}
 		},
 		{
 			"id": "bugajski1986magnesium",
@@ -3828,6 +3885,30 @@
 			}
 		},
 		{
+			"id": "leroux2003dewatering",
+			"type": "thesis",
+			"title": "An investigation into an improved method of dewatering fine coal",
+			"author": [
+				{
+					"family": "le Roux",
+					"given": "M."
+				}
+			],
+			"genre": "MEng dissertation",
+			"publisher": "North-West University (Potchefstroom)",
+			"issued": {
+				"date-parts": [
+					[
+						2003
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy (repository.nwu.ac.za)",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "levanov2018peroxide",
 			"type": "book",
 			"title": "[Kinetics of hydrogen peroxide's decomposition: a teaching manual]",
@@ -5479,6 +5560,24 @@
 			}
 		},
 		{
+			"id": "robu2010vitrapor",
+			"type": "report",
+			"title": "VitraPOR Sinterfilter: Flowrate / Pressure Calculation (Durchflussraten 12/2010 Rev. A)",
+			"publisher": "ROBU Glasfilter-Geräte GmbH",
+			"issued": {
+				"date-parts": [
+					[
+						2010,
+						12
+					]
+				]
+			},
+			"custom": {
+				"access": "maker's sheet",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "roelofsen1894solubility",
 			"type": "article-journal",
 			"title": "[Solubility of potassium hydrogen tartrate with temperature]",
@@ -6286,6 +6385,32 @@
 			}
 		},
 		{
+			"id": "sun2005true",
+			"type": "article-journal",
+			"title": "True density of microcrystalline cellulose",
+			"author": [
+				{
+					"family": "Sun",
+					"given": "Changquan Calvin"
+				}
+			],
+			"container-title": "Journal of Pharmaceutical Sciences",
+			"volume": "94",
+			"issue": "10",
+			"page": "2132-2134",
+			"issued": {
+				"date-parts": [
+					[
+						2005
+					]
+				]
+			},
+			"custom": {
+				"access": "second-hand: as its later papers cite it",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "sun2019alum",
 			"type": "article-journal",
 			"title": "[Thermal decomposition of potassium alum]",
@@ -6738,6 +6863,30 @@
 			"DOI": "10.1021/je100979d"
 		},
 		{
+			"id": "urwin2023digital",
+			"type": "article-journal",
+			"title": "Digital process design to define and deliver pharmaceutical particle attributes",
+			"author": [
+				{
+					"family": "Urwin"
+				}
+			],
+			"container-title": "Chemical Engineering Research and Design",
+			"volume": "196",
+			"page": "726-749",
+			"issued": {
+				"date-parts": [
+					[
+						2023
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy (open access); et al.",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "uspatent2019fowkes",
 			"type": "patent",
 			"title": "US patent 10,233,334",
@@ -6896,6 +7045,24 @@
 			"container-title": "Zeitschrift für anorganische Chemie",
 			"volume": "26",
 			"page": "129-166"
+		},
+		{
+			"id": "vt2026filtration",
+			"type": "thesis",
+			"title": "Surface Chemistry in Filtration (chapter 5 of a dissertation)",
+			"publisher": "Virginia Tech",
+			"URL": "https://vtechworks.lib.vt.edu/handle/10919/26604",
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy (vtechworks.lib.vt.edu, handle 10919/26604); its author and year not given in what was read",
+				"licence": "facts"
+			}
 		},
 		{
 			"id": "wagman1982nbs",
