@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1278.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1278.5 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -4528,7 +4528,10 @@ For each light:
    settled (128 points) and whose fixed estimate came out within a quarter on the eye metric: its history is kept,
    aged as the drift rule ages it, and halved besides, so what its corrections found along the old rays weighs half
    against the fresh points that take it over (a dissolving heap drawn anew under a rim's rays,
-   `docs/TDD_440_HALVED_HISTORY.md`; nearer the truth than a history started again). (Stage 316) One not settled
+   `docs/TDD_440_HALVED_HISTORY.md`; nearer the truth than a history started again). (Stage 1241) So is one whose rays moved at its tile's
+   turn to a slight move of an index (Stage 564), however far its estimate moved: it waited idle while the colour
+   along its rays changed, and that change came with the turn, where a pixel stepped every frame took it by the drift
+   rule (`docs/TDD_1241_TURN_HALVES.md`). (Stage 316) One not settled
    that has taken a batch since its rays last moved (or a frame before) and whose fixed estimate came out within a
    hundredth keeps what its corrections found at the weight of one point, which the next frame's fresh points outweigh: a sludge's bed growing by a 64th of a pixel every few frames
    started its pixels again before they settled, and each showed its fixed estimate alone for a frame, the bed's edge a
@@ -4900,6 +4903,12 @@ of every ray through its area, and its colour is their average (a box filter).
     a little at every step, and its rows stand for some hundreds of frames, not one.
   - **Corners are shared:** one pass traces the lattice of pixel corners (each serves four
     pixels); the next traces each pixel's middle ray and puts its beam together.
+    A corner stands through a change of what lies in a vessel by the pixel's own rule: the rows
+    that changed a row and a quarter of its ray's spread away from the rows it passed (Stage 1213:
+    by 0.05 px, a corner kept for dew a row above it while the pixels it serves were traced again).
+    While its tile waits for a liquid's slight move (Stage 564), a corner is not spared that way:
+    its key is held as it was and its rays went through the index before, so a pixel it serves
+    traced again would read them (Stage 1233).
   - **A pixel whose rays have just moved** shows its beam's reading alone that frame; its
     corrections start the frame after. What its batches found before is kept to show while it
     moves, weighing less the further its fixed estimate has moved.

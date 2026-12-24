@@ -1192,6 +1192,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	// (Stage 564, GAME_SPEC §12.3 "A slight move of the rays") how much of the screen has the last one still to take up, by this
 	// frame; and the bodies whose index this scene draws anew by as little
 	double bent_waits = room.held ? std::max(scene.bent_waits - scene.bent_pace, 0.0) : 0.0;
+	const double waited_before = room.held ? std::max(scene.bent_waits, 0.0) : 0.0;
 	std::vector<char> slight(static_cast<size_t>(MAX_BODIES), 0);
 	// (Stage 568, GAME_SPEC §12.3 "What is held up, drawn where it was") each body's signature of what it holds up by height, drawn where it
 	// was (0: none so drawn), and the cells of rows this scene draws it anew on (TINTS_LIE)
@@ -4379,7 +4380,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		}
 		const bool still = stood && moved_in[2] < moved_in[0]; // (nothing moved since the scene before: what moved before it stands)
 		const std::array<double, 4> where = { in_front ? 1.0 : 0.0, -front * gap - deep, -front * gap + deep, 0.0 };
-		for (int k = 0; k < STOOD_VECS * 4; ++k) {
+		for (int k = 0; k < 3 * 4; ++k) { // (Stage 1241: the fourth, the slight move's wait before, put below)
 			const size_t part = static_cast<size_t>(k % 4);
 			put(STOOD_BASE, k, still ? static_cast<double>(scene.table[static_cast<size_t>(STOOD_BASE) * 4 + static_cast<size_t>(k)]) : k < 4 ? moved_in[part] : k < 8 ? where[part] : cells[part]);
 		}
@@ -4696,6 +4697,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			bent_waits = 0.0;
 		}
 		put(STOOD_BASE + 1, 3, bent_waits);
+		put(STOOD_BASE + 3, 0, waited_before); // (Stage 1241) and as the scene before had it: a tile turned in this frame between them
 		scene.bent_waits = bent_waits;
 		scene.shape_rest = std::move(shape_rest);
 		scene.lays = std::move(lays);

@@ -1,5 +1,23 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
+
+- `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move
+  (Stage 564), a lattice corner whose key is held as it was is no longer kept through a change of what lies in a vessel
+  by the rows its ray passes: its rays were traced through the index before, and a pixel it serves, traced again, read
+  them. Shared corners and each pixel's own now agree on Stage 946's play (0 of 4,941 corners apart at frame 1908,
+  was 834). No record moves: kept beams only, toward the beams traced afresh.
+
+## Unreleased (2026-12-24, Stage 1213; a lattice corner kept by the pixel's rule)
+
+- A lattice corner (one of the points a pixel shares with its three neighbours) was kept through a
+  change of what lies in a vessel when the rows that changed came within 0.05 px of the rows its ray
+  passed; a pixel's kept beams need a row and a quarter of their rays' spread. So, where dew changed the
+  rows just above a corner, its pixels were traced again and read the corner traced for what was there
+  before (ledger `kept.1`, which held Stages 946, 924 and 1179). The corner now keeps the pixel's margin.
+  `tools/shader_budget.json` written: one line of code, `corner_step` one more line written out.
+  `docs/TDD_1213_CORNER_BESIDE.md`.
+
 ## Unreleased (2026-12-24, Stage 1242; puzzle 22, one burner and a little water)
 
 - `docs/TDD_1242_ONE_BURNER.md`. Puzzle 22 in the game's catalogue, in a new section "Heat makes room": two cups clamped
@@ -67,6 +85,14 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1278.5 (2026-12-24, Stage 1241; a pixel's history halved at its tile's turn to a slight move)
+
+- `docs/TDD_1241_TURN_HALVES.md`. kept.1 on Stage 946: a kept pixel, idle while its tile waited for a liquid's slight
+  move (Stage 564), had its history started again at the turn (its estimate 0.316 off, over the halving rule's
+  quarter), where a fresh run coloured every frame halved it; its young history then a frame's noise redder (8.85 on
+  the eye metric). At a tile's turn, a pixel whose rays moved is halved. The table carries the wait as the scene
+  before had it (`STOOD_VECS` 4). Shader budget written. No record moves.
 
 ## 0.1278.4 (2026-12-24, Stage 1215; a reaction added to the tables moves no digest)
 
