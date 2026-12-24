@@ -647,7 +647,7 @@ struct Item : Air {
 	// (Stage 485, GAME_SPEC §6 Floating and banding) its solids that rest off its floor, m^3: what floats, and what lies on
 	// a denser liquid (0: none, and its sediment is all its solids but what is held up; else its strata)
 	double off_m3 = 0.0;
-	mutable double grain_m = 0.0, grain_excess = 0.0, fine_share = 0.0, coarse_fall = 0.0;
+	mutable double grain_m = 0.0, grain_excess = 0.0, fine_share = 0.0, coarse_fall = 0.0, attaches = 1.0;
 	// (Stage 500) whether what they are read from is of more than one solid; the field its bed packs in (m/s^2); and the share
 	// its cloud came to lie at where it filled its flocs' network in the step (0: it did not)
 	mutable bool many = false;
@@ -658,6 +658,7 @@ struct Item : Air {
 	bool submitted = false;
 	int slot = 0; // in the outbox: its slot, 1 to 6 (GAME_SPEC §13.5)
 	Place place = Place::Cabinet;
+	bool clamped = false; // (Stage 1199, GAME_SPEC §13.10) clamped to the bench: never lifted or moved (a puzzle's fixed vessel)
 	// emptied out of the trash (Stage 61): it has left the world (its cells retired) and is no longer an item; kept
 	// so that indices stand and its id is never given again
 	bool retired = false;
@@ -680,6 +681,10 @@ struct Item : Air {
 	// (Stage 111) a lid (a crucible's): it rests on a mouth up to this across, mm, rather than sealing a neck; 0: a stopper
 	double lid_mm = 0.0;
 	bool screwed = false;
+	// (Stage 780, GAME_SPEC §6) a gas syringe's pinhole plate on its nozzle (data/glassware.json: pinholes; none: its
+	// nozzle alone), and a weight on its plunger, g: pressing it in with a steady force while no hand or clamp holds it
+	std::string pinhole;
+	double weight_g = 0.0;
 	// a viewer (Stage 42): where its probe is fixed (ItemView: probe_on, probe_room, probe_u, probe_v)
 	std::string probe_on;
 	bool probe_room = false;
@@ -769,6 +774,15 @@ inline Conduit nozzle_alone(const glass::Vessel &g) {
 	Conduit c;
 	c.pieces[0] = nozzle_of(g);
 	c.count = 1;
+	return c;
+}
+// (Stage 780) a syringe's nozzle and, where it carries one, its pinhole plate after it: what any gas in it leaves by
+inline Conduit nozzle_alone(const glass::Vessel &g, const Item &x) {
+	Conduit c = nozzle_alone(g);
+	if (const glass::Pinhole *hole = x.pinhole.empty() ? nullptr : glass::pinhole(x.pinhole); hole != nullptr) {
+		c.pieces[1] = Piece{ hole->bore * 1e-2, hole->plate * 1e-2 };
+		c.count = 2;
+	}
 	return c;
 }
 inline Conduit stopcock_of(const glass::Vessel &g) { // (Stage 101) a bell jar's stopcock, open
@@ -1131,6 +1145,7 @@ struct Lab::Impl {
 	CellId mains; // what does the stirrers' work (Stage 32); none in a save from before it
 	Totals genesis;
 	bool check = checks_allowed();
+	bool unchecked = false; // (Stage 1155) set_unchecked's: no check, whatever is asked
 	// (Stage 149) a host's clock for a step's cost by its parts (none: nothing measured), and what the lab's own
 	// passes around the core's step and its checks of a trace have taken. Not state.
 	const std::function<void()> *after_step = nullptr; // (Stage 527; while Lab::command runs one that steps: not state)
@@ -1264,6 +1279,8 @@ struct Lab::Impl {
 	int held_in(int slot) const;
 	// met now: a slot holds an item, and every term holds of it
 	bool goal_met(const Goal &g) const;
+	void goal_progress(Goal &g) const; // (Stage 1227)
+	bool goal_holds(const Goal &g) const; // (Stage 1169) its terms, now, of what it judges
 	// a goal becoming met, or no longer met, is news
 	void detect_goals(bool quiet);
 	// a goal's terms, read: a quantity of what is handed in, compared
@@ -1393,6 +1410,7 @@ struct Lab::Impl {
 	int trash_at(const std::string &id) const;
 	// the first of a command's names that is in the trash
 	bool names_trashed(const json &c, std::string &id) const;
+	bool names_clamped(const json &c, std::string &id) const; // (Stage 1199) what the command would lift, clamped
 	// A part into the trash, with all it holds: out of the lab's parts, its settings kept. Its wires and rigs come
 	// off the lab and are kept beside it, those to anything outside it too (Stage 38: until then those were taken
 	// off for good, as `scrap` takes them). It signals nothing there: its signal off, an alarm quiet, a monitor's
@@ -2109,7 +2127,7 @@ struct Lab::Impl {
 	struct Set {
 		bool rising = false;
 		double lying_m3 = -1.0, cloud_m3 = 0.0, bed_share = 0.0, floc_m = 0.0;
-		double grain_m = 0.0, grain_excess = 0.0, fine_share = 0.0, coarse_fall = 0.0;
+		double grain_m = 0.0, grain_excess = 0.0, fine_share = 0.0, coarse_fall = 0.0, attaches = 1.0;
 		double beyond_m3 = 0.0; // (its band: the bulk past it, under a sinking set's, over a rising set's; derived)
 		// (Stage 500) a sinking set's vessel, whose strata and tip say what of each solid is held up and its grains; and whether
 		// its solids are of several kinds of grain (Item::many)
