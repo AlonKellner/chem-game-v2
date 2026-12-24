@@ -270,8 +270,21 @@ TEST_CASE("kept: through the play, kept beams are the beams traced afresh (O12),
 			continue;
 		}
 		const lab::OpticsScene &scene = ui->optics();
+		lab::hist_probe().x = PX;
+		lab::hist_probe().y = PY;
+		const int h0 = lab::hist_probe().hits;
 		kept.frame(scene);
+		const lab::HistProbe hk = lab::hist_probe();
 		afresh.frame(scene);
+		const lab::HistProbe ha = lab::hist_probe();
+		if (i >= 1600 && i <= 2000 && (hk.hits != h0 || ha.hits != hk.hits)) {
+			const auto line = [](const lab::HistProbe &h) {
+				std::ostringstream o;
+				o << "young " << h.v[0] << " points " << h.v[1] << " moved_by " << h.v[2] << " halved " << h.v[3] << " drift " << h.v[4] << " keep " << h.v[5] << " plain " << h.v[6] << " rays_moved " << h.v[7] << " keyz " << h.v[8] << " both " << h.v[9] << " held " << h.v[10] << " same_now " << h.v[11] << " skx " << h.v[12] << " qkx " << h.v[13];
+				return o.str();
+			};
+			MESSAGE("PROBEH i " << i << (hk.hits != h0 ? " KEPT " + line(hk) : std::string(" kept -")) << " || " << (ha.hits != hk.hits ? "FRESH " + line(ha) : std::string("fresh -")));
+		}
 		dg[i] = probek::digest(scene, i);
 		for (const auto &w : kw) {
 			if ((w.x - STEP / 2) % STEP == 0 && (w.y - STEP / 2) % STEP == 0 && w.traced) {

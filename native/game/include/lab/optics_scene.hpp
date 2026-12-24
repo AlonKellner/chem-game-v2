@@ -1410,4 +1410,7 @@ std::string check_O1(const OpticsScene &scene);
 // O2: at this pixel no wavelength comes out brighter than the brighter of the backdrop and the room's white.
 std::string check_O2(const OpticsScene &scene, int x, int y);
 
+// (PROBEK, never merged) one pixel's history step: young, points, moved_by, halved, drift, keep, plain, rays_moved, keyz same, both, held, same_now, s.key.x, q.key.x
+struct HistProbe { int x = -1, y = -1; double v[16] = {}; int hits = 0; };
+HistProbe &hist_probe();
 } // namespace lab

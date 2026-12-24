@@ -203,6 +203,11 @@ inline void ratio_seen(double apart, int since) {
 	atomic_most(ratio_frame[3], static_cast<int64_t>(apart * 1000.0));
 	atomic_most(ratio_frame[4], k);
 }
+#define OPTICS_HISTORY_HOOK(px, py, a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13) \
+	if (static_cast<int>(to_double(px)) == ::lab::hist_probe().x && static_cast<int>(to_double(py)) == ::lab::hist_probe().y) { \
+		double *v = ::lab::hist_probe().v; v[0] = (a0) ? 1 : 0; v[1] = to_double(a1); v[2] = to_double(a2); v[3] = (a3) ? 1 : 0; v[4] = to_double(a4); \
+		v[5] = (a5) ? 1 : 0; v[6] = (a6) ? 1 : 0; v[7] = (a7) ? 1 : 0; v[8] = (a8) ? 1 : 0; v[9] = (a9) ? 1 : 0; v[10] = (a10) ? 1 : 0; v[11] = (a11) ? 1 : 0; \
+		v[12] = to_double(a12); v[13] = to_double(a13); ++::lab::hist_probe().hits; }
 #define OPTICS_RATIO_HOOK(apart, since) ratio_seen(to_double(apart), static_cast<int>(to_double(since)))
 thread_local int lay_mode = 1; // (Stage 553: OpticsFrames::lay)
 #define OPTICS_LAY lay_mode

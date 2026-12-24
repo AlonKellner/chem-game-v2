@@ -3893,4 +3893,8 @@ std::string check_O38(const OpticsScene &scene, bool rays, bool groups, int32_t 
 	return "";
 }
 
+HistProbe &hist_probe() {
+	static HistProbe h;
+	return h;
+}
 } // namespace lab

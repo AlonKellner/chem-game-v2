@@ -11774,6 +11774,9 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 						frames = min(frames, SETTLED_FRAMES);
 					}
 				}
+#ifdef OPTICS_HISTORY_HOOK
+				OPTICS_HISTORY_HOOK(q.x, q.y, young, points, moved_by, halved, drift, keep, plain, rays_moved, s.key.z == q.key.z, both, beam_held, same_now, s.key.x, q.key.x);
+#endif
 				if (!keep) {
 					d = vec3(0.0);
 					points = 0.0;
