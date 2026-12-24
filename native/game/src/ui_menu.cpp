@@ -431,6 +431,11 @@ auto Ui::Impl::guided_drop(int index, int target, float x, float y) -> bool {
 			return true;
 		}
 	}
+	for (const TutorialGesture &g : tutorial->gestures()) {
+		if (g.drag && g.what == "item:" + id(index) && g.to.rfind("square:", 0) == 0 && target >= 0) {
+			return not_free(target);
+		}
+	}
 	return (target < 0 && BENCH.has(x, y) && may_clear()) || not_now(); // (Stage 689: set aside, where it was in the way)
 }
 

@@ -366,6 +366,7 @@ void read(const Files &files, TableSet &set) {
 		}
 		detail::read_passes(s, row, species_file); // (Stage 532)
 		detail::read_dissolves(s, row, species_file); // (Stage 539)
+		detail::read_tested(s, row, species_file); // (Stage 880)
 		detail::read_from_acid(s, row, species_file); // (Stage 563)
 		for (const SpeciesRow &other : species) {
 			if (other.id == row.id) {
@@ -467,6 +468,7 @@ void read(const Files &files, TableSet &set) {
 	for (size_t i = 0; i < symbols.size(); ++i) {
 		element_defs.push_back(chem::ElementDef{ symbols[i], masses[i] });
 	}
+	detail::find_tested(set, species_file); // (Stage 880)
 	std::vector<chem::SpeciesDef> species_defs;
 	for (const SpeciesRow &row : species) {
 		chem::SpeciesDef def{ row.id, row.formula, row.phase->phase, row.charge, row.atoms, row.has_thermo, row.hf, row.cp, row.s0, row.wall, row.molar_volume };
@@ -474,6 +476,7 @@ void read(const Files &files, TableSet &set) {
 			def.ions[i] = chem::IonCount{ row.ions[i].first, row.ions[i].second };
 		}
 		def.grain = row.grain;
+		def.tested = row.tested;
 		def.air_diffusion = row.air_diffusion;
 		def.air_exponent = row.air_exponent;
 		def.air_inverse_t = row.air_inverse_t;

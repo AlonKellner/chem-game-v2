@@ -61,6 +61,13 @@ TEST_CASE("sources: every species' thermodynamic row is the one cited (NIST, COD
 		{ builtin::manganese_dioxide, -520.03, 53.05, 54.14 }, // p. 2-191
 		{ builtin::potassium_perchlorate, -432.75, 151.0, 112.38 }, // (Stage 1037) p. 2-331
 		{ builtin::quartz, -910.86, 41.46, 44.58 }, // (Stage 727) alpha-quartz (Chase 1998): Cp and S from the Shomate fit at 298.15 K
+		// (Stage 800) Goldberg and Parker 1985 (J. Res. NBS 90, 341), Table 10; the ions' Cp on the model's footing, less
+		// 216.35 z J/K: HSO3- -2 + 216.35, SO3 2- -264 + 2 x 216.35
+		{ builtin::sulfur, 0.0, 32.054, 22.686 },
+		{ builtin::sulfur_dioxide, -296.81, 248.223, 39.842 },
+		{ builtin::sulfur_dioxide_aq, -323.78, 159.48, 195.0 },
+		{ builtin::bisulfite_ion, -627.41, 134.17, -2.0 + 216.35 },
+		{ builtin::sulfite_ion, -631.06, -15.40, -264.0 + 2.0 * 216.35 },
 		{ builtin::copper_sulfate_pentahydrate, -2279.7, 300.4, 280.0 }, // Atkins (NBS 1982 rounded)
 		{ builtin::copper_sulfate_trihydrate, -1684.31, 221.3, 205.0 }, // NBS 1982, p. 2-156
 		{ builtin::copper_sulfate_monohydrate, -1085.83, 146.0, 134.0 },
@@ -144,6 +151,11 @@ TEST_CASE("sources: molar masses are IUPAC's atomic weights, and molar volumes t
 		{ builtin::manganese_dioxide, MN + 2 * O, 5.195 }, // pyrolusite's (COD 2105790)
 		{ builtin::potassium_perchlorate, K + CL + 4 * O, 2.546 }, // (Stage 1037) its cell, 361.4 A^3 (COD 1010611)
 		{ builtin::quartz, SI + 2 * O, 2.65 }, // (Stage 727) the Handbook of Mineralogy's D(meas.)
+		{ builtin::sulfur, S, 2.07 }, // (Stage 800) the Handbook of Mineralogy's D(meas.), alpha (rhombic) sulfur
+		{ builtin::sulfur_dioxide, S + 2 * O, 0.0 },
+		{ builtin::sulfur_dioxide_aq, S + 2 * O, 0.0 },
+		{ builtin::bisulfite_ion, H + S + 3 * O, 0.0 },
+		{ builtin::sulfite_ion, S + 3 * O, 0.0 },
 		{ builtin::barium_carbonate, BA + C + 3 * O, 4.43 },
 		{ builtin::calcium_carbonate, CA + C + 3 * O, 2.71 },
 		{ builtin::gypsum, CA + S + 4 * O + 2 * (2 * H + O), 2.32 },
