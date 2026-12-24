@@ -55,6 +55,16 @@ lab::sound::Source source_of(const json &j) {
 		}
 	}
 	s.wall_fill = j.value("wall_fill", 0.0);
+	s.grains_per_s = j.value("grains_per_s", 0.0); // (Stage 956)
+	s.grain_pa_s = j.value("grain_pa_s", 0.0);
+	if (j.contains("grain_weight")) {
+		for (size_t i = 0; i < s.grain_weight.size() && i < j.at("grain_weight").size(); ++i) {
+			s.grain_weight[i] = j.at("grain_weight")[i].get<double>();
+		}
+	}
+	s.grains_ml_s = j.value("grains_ml_s", 0.0);
+	s.grains_m_s = j.value("grains_m_s", 0.0);
+	s.grains_kg_m3 = j.value("grains_kg_m3", 0.0);
 	if (j.contains("at")) { // (Stage 948) where it sounds, m
 		for (size_t i = 0; i < 3 && i < j.at("at").size(); ++i) {
 			s.at[i] = j.at("at")[i].get<double>();
@@ -97,6 +107,8 @@ lab::sound::Source between(const lab::sound::Source &a, const lab::sound::Source
 		s.wall_hz[i] = mix(a.wall_hz[i], b.wall_hz[i]);
 	}
 	s.wall_fill = mix(a.wall_fill, b.wall_fill);
+	s.grains_per_s = mix(a.grains_per_s, b.grains_per_s); // (Stage 956)
+	s.grains_ml_s = mix(a.grains_ml_s, b.grains_ml_s);
 	for (size_t i = 0; i < 3; ++i) {
 		s.at[i] = mix(a.at[i], b.at[i]);
 	}
