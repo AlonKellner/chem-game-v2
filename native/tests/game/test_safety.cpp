@@ -99,12 +99,12 @@ TEST_CASE("safety: ammonia boiled in the open empties the room's air bar within 
 	CHECK(l->view().lungs < 1.0);
 	CHECK(l->view().unsafe);
 	CHECK(said(*l, "The room's air is down to"));
-	CHECK(said(*l, "The room's air is empty"));
+	CHECK(said(*l, "The room's air is gone"));
 	CHECK(l->view().conserved);
 	// said once as each share is passed, not every step
 	int empties = 0;
 	for (const lab::Notice &n : l->view().notices) {
-		empties += n.says.find("The room's air is empty") != std::string::npos ? 1 : 0;
+		empties += n.says.find("The room's air is gone") != std::string::npos ? 1 : 0;
 	}
 	CHECK(empties == 1);
 }

@@ -1141,7 +1141,6 @@ struct Lab::Impl {
 	int lungs_said = 0, room_said = 0;
 	void breathe(double seconds); // what the air does to them over a step (src/lab_safety.cpp)
 	bool unsafe() const { return lungs <= 0.0 || air_bar <= 0.0; }
-	std::string unsafe_says() const;
 	CellId mains; // what does the stirrers' work (Stage 32); none in a save from before it
 	Totals genesis;
 	bool check = checks_allowed();

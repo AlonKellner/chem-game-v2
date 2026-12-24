@@ -48,30 +48,15 @@ auto Lab::Impl::breathe(double seconds) -> void {
 			return;
 		}
 		if (level > said) {
-			if (level >= 3) {
-				note(Notice::Danger, "", std::string(whose) + " is empty: the bench stopped. Reset it to begin again");
-			} else {
-				note(level >= 2 ? Notice::Danger : Notice::Warning, "",
-					std::string(whose) + text_of(" is down to %.0f %% of itself", 100.0 * now) + falling);
-			}
+			note(level >= 2 ? Notice::Danger : Notice::Warning, "",
+				level >= 3 ? std::string(whose) + " is gone" + falling : std::string(whose) + text_of(" is down to %.0f %% of itself", 100.0 * now) + falling);
 		} else if (level == 0 && was < now) {
 			note(Notice::Event, "", std::string(whose) + " is well again");
 		}
 		said = level;
 	};
-	spoke(lungs, lungs_was, lungs_said, "What you have breathed: your lungs' health", ". Breathe cleaner air");
-	spoke(air_bar, room_was, room_said, "The room's air", ". Air it, or keep what you boil out of it");
-}
-
-// (Stage 1220) why the bench stopped, where it has
-auto Lab::Impl::unsafe_says() const -> std::string {
-	if (lungs <= 0.0) {
-		return "you have breathed too much: your lungs' health is gone. The bench takes no more time. Reset it to begin again";
-	}
-	if (air_bar <= 0.0) {
-		return "the room's air is past what is safe to work in. The bench takes no more time. Reset it to begin again";
-	}
-	return {};
+	spoke(lungs, lungs_was, lungs_said, "Your lungs' health", ". Breathe cleaner air and it comes back");
+	spoke(air_bar, room_was, room_said, "The room's air", ". Keep what you boil out of it");
 }
 
 } // namespace lab

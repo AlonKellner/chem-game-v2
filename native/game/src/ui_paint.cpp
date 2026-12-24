@@ -730,7 +730,7 @@ auto Ui::Impl::paint_speed() -> void {
 }
 
 // (Stage 1220, GAME_SPEC §13.24) the person at the bench: their lungs' health and the room's air, each a bar that
-// empties; the bench stops where one is empty (the lab refuses the clock, LabView::unsafe) and says so here
+// empties; where one is empty it says so (LabView::unsafe; the bench stops for it with the hood's stage)
 auto Ui::Impl::paint_safety() -> void {
 	const auto bar = [&](bool room, double of, const std::string &label) {
 		const Rect r = safety_bar(room);
@@ -744,8 +744,9 @@ auto Ui::Impl::paint_safety() -> void {
 	};
 	bar(false, view.lungs, "you");
 	bar(true, view.room_air, "room air");
-	if (view.unsafe) { // where a bar is empty: said over the bench, the reset button beside it
-		text(safety_rect().x, safety_rect().y + safety_rect().h + 16, "stopped: safety. Reset the bench", BAD, 14);
+	if (view.unsafe) { // where a bar is empty, said under them (the bench stops for it in the hood's stage)
+		text(safety_rect().x, safety_rect().y + safety_rect().h + 16,
+			view.lungs <= 0.0 ? "your lungs' health is gone" : "the room's air is past what is safe to work in", BAD, 14);
 	}
 }
 

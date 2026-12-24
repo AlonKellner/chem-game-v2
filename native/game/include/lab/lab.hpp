@@ -749,7 +749,7 @@ struct LabView {
 	double mass_g = 0.0;
 	double energy_j = 0.0;
 	// (Stage 1220, GAME_SPEC §13.24 "Safety") the person at the bench: their lungs' health and what the room's air is
-	// worth, each 1 whole and 0 gone; `unsafe` either of them gone, and the bench takes no more time until it is reset
+	// worth, each 1 whole and 0 gone; `unsafe` either of them gone (the bench stops for it with the hood's stage)
 	double lungs = 1.0, room_air = 1.0;
 	bool unsafe = false;
 	double room_celsius = 20.0; // the room's air (Stage 46: what the long-wave range sees as its light)
