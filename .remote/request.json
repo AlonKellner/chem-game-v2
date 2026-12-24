@@ -1,0 +1,13 @@
+{
+ "branch": "stage-1163",
+ "command": "make check LTC=\"names:*\"; make check LTC=\"*library*\"; make check LSF=test_supplies.cpp; ctest --test-dir native/build-core -R data_sources --output-on-failure | tail -15",
+ "kind": "cmd",
+ "made": 1798107680,
+ "os": "linux",
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "make check LTC=\"names:*\"; make check LTC=\"*library*\"; make check LSF=test_supplies.cpp; ctest --test-dir native/build-co",
+ "worktree": "watch2"
+}
