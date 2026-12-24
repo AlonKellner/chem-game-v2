@@ -2209,24 +2209,6 @@ bool Ui::locate_screen(std::string_view what, float &x, float &y) const {
 	return impl_->from_panel(x, y); // (Stage 679) a panel's: where it is open; shut, not on the screen
 }
 
-bool Ui::right_details_held(float &x, float &y) const {
-	impl_->collect();
-	if (!impl_->under_details_by_right(Impl::Drawer::Details) || !impl_->drawer_shown(Impl::Drawer::Details)) {
-		return false;
-	}
-	const Rect r = impl_->panel_open(Impl::Drawer::Details);
-	for (float py = r.y + 6.0f; py < r.y + r.h; py += 12.0f) { // (their rows, top down: the first point that holds a name)
-		for (float px = r.x + 6.0f; px < r.x + r.w; px += 12.0f) {
-			if (impl_->right_holds(px, py)) {
-				x = px;
-				y = py;
-				return true;
-			}
-		}
-	}
-	return false;
-}
-
 bool Ui::flame_floor(std::string_view burner, double &gap_m, int &over) const {
 	const int i = impl_->item_index(std::string(burner));
 	if (i < 0 || impl_->view.items[static_cast<size_t>(i)].kind != "burner") {
