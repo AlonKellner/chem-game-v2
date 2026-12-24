@@ -6139,3 +6139,34 @@ middle, which he leaves unnamed, the game calls white.
 **Held to the source's own numbers** (`measured: a light of each of Kelly's dominant wavelengths is named its hue (Stage
 1152)`): Table 1's nineteen centre wavelengths, each as a light of that wavelength (its complement's mixture for the
 purples).
+
+## What a gas does to the person at the bench (Stage 1220)
+
+GAME_SPEC §13.24. Read 2026-12-24. `data/exposure.json`; `lab::exposure`.
+
+NIOSH, *Pocket Guide to Chemical Hazards* (a US government work; each page reviewed 30 October 2019), **read** at
+`https://www.cdc.gov/niosh/npg/` for the four gases the lab makes that NIOSH gives limits for. Each page prints its
+"NIOSH REL" and "IDLH" lines, copied here as printed:
+
+| Gas | CAS | NIOSH REL | IDLH | Page |
+|---|---|---|---|---|
+| Ammonia | 7664-41-7 | `TWA 25 ppm (18 mg/m3) ST 35 ppm (27 mg/m3)` | `300 ppm` | `npgd0028.html` |
+| Chlorine | 7782-50-5 | `C 0.5 ppm (1.45 mg/m3) [15-minute]` | `10 ppm` | `npgd0115.html` |
+| Sulfur dioxide | 7446-09-5 | `TWA 2 ppm (5 mg/m3) ST 5 ppm (13 mg/m3)` | `100 ppm` | `npgd0575.html` |
+| Bromine | 7726-95-6 | `TWA 0.1 ppm (0.7 mg/m3) ST 0.3 ppm (2 mg/m3)` | `3 ppm` | `npgd0064.html` |
+
+The REL's long-term value (TWA) is `rel_ppm` and its short-term value (ST) `stel_ppm`. **The game's choice**: chlorine
+is given a fifteen-minute ceiling and no mean of its own, so that ceiling stands as both its limits, which is what a
+ceiling says: it is never to be passed. The IDLH is `idlh_ppm`.
+
+**Gases without limits here harm nothing**, and are said so on the bench. The lab's other gases (the burner's exhaust,
+carbon dioxide, the room's own air) wait for the room's ventilation (the fume hood's stage): a room that never changes
+its air would fail a long burn that a real room clears.
+
+**Held to the source's own numbers** (`measured: NIOSH's limits for the gases the lab makes, as its Pocket Guide prints
+them (Stage 1220)`): each gas's three values, and that a ceiling's gas has one value for both limits.
+
+**The lungs' bar** (`dose`) is the game's own law, no source: over a gas's short-term limit the bar falls by how far
+over it is as a share of the way to the IDLH, so air at the IDLH empties it in `empty_s` (30 s); under the long-term
+limit it fills again over `recover_s` (600 s); between them it stands. Gases add, as a mixture's exposures do (the
+additive rule). `warn_share` and `danger_share` are where the bench says so.
