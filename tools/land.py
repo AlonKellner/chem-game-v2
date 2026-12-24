@@ -1006,8 +1006,20 @@ def one_side(scratch, ids, main_rev, branch_rev):
     """(Stage 503, docs/TDD_503_RECORDS_CHECKED_FIRST.md) After a merge that marked IDS' records: each one's record,
     readings, points, pace floor and time taken from one side, the one whose record moved (main's where neither's or
     both's did). The drivers merge file by file, and left a record of main's beside points of the branch's and a pace
-    floor of main's: no build's. Left in SCRATCH's files, not committed: the ids whose files it changed."""
+    floor of main's: no build's. Left in SCRATCH's files, not committed: the ids whose files it changed.
+    (Stage 1095) But a pace entry's accepted work ceilings, no build's either, are the side's that alone changed them."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import merge_records
     changed = []
+    r = git("merge-base", main_rev, branch_rev, cwd=scratch, check=False)
+    base_rev = r.stdout.strip() if r.returncode == 0 else ""
+
+    def paced(rev, i):
+        text = git("show", f"{rev}:data/pace.json", cwd=scratch, check=False) if rev else None
+        try:
+            return json.loads(text.stdout).get("experiments", {}).get(i) if text and text.returncode == 0 else None
+        except ValueError:
+            return None
     for i in ids:
         movers = record_movers(scratch, i, main_rev, [branch_rev])
         side = branch_rev if list(movers.values()) == [branch_rev] else main_rev
@@ -1027,6 +1039,8 @@ def one_side(scratch, ids, main_rev, branch_rev):
                 theirs = json.loads(text.stdout).get("experiments", {}) if text.returncode == 0 else {}
             except ValueError:
                 theirs = {}
+            if f == "data/pace.json" and i in theirs:
+                theirs[i] = merge_records.work_kept(theirs[i], paced(base_rev, i), paced(branch_rev, i), paced(main_rev, i))
             if i in theirs and i in ours.get("experiments", {}) and ours["experiments"][i] != theirs[i]:
                 ours["experiments"][i] = theirs[i]
                 with open(os.path.join(scratch, f), "w", encoding="utf-8") as out_f:
@@ -1080,7 +1094,7 @@ def records_remade(scratch, branch, ids, run=None, commit=True, sides=(), build=
     paced = [i for i in ids if i in json_in(scratch, "data/pace.json").get("experiments", {})]
     survey = os.path.join(scratch, "native", "build-core", "pace_remade.json")
     with ThreadPoolExecutor(2) as beside:  # (Stage 461) the person run and the pace survey beside the record
-        timed = beside.submit(run, [tool, "verify", *ids, "--times", "data/times.json"], scratch)
+        timed = beside.submit(timed_fanned, scratch, ids, run, tool)  # (Stage 1082)
         surveyed = beside.submit(run, [sys.executable, "-I", "tools/pace_survey.py", "--out", survey, *paced],
                                  scratch) if paced else None
         moved = recorded_held(scratch, ids, run, tool, sides, who=branch)
@@ -1131,12 +1145,56 @@ def later(scratch, what_of, said, record_approved, who=None):
     return True
 
 
+# (Stage 1082; Watch, 2026-12-23 22:25) a train's records on its tip made side by side, longest first, as records_fan
+# makes a branch's (Stage 297): each experiment's run writes its own files alone (bench/verify/ID.*; its time to a copy
+# of data/times.json, merged after). Until now one chem_tool ran them one after another, and each alone again where one
+# moved: the game train of 20:43 spent 1,153 s so, d6d9361d9 from 21:59 past 22:22, every game stage behind it waiting.
+# LAND_RECORDS_JOBS=1: one after another, as before
+RECORDS_JOBS = int(os.environ.get("LAND_RECORDS_JOBS", "3"))
+
+
+def fanned(ids, one, jobs=None):
+    """(Stage 1082) ONE(id) for each of IDS, JOBS at a time, the longest (records_fan's costs) first: {id: result}."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import records_fan
+    return records_fan.fan(records_fan.order(list(ids), records_fan.costs()), one, jobs or RECORDS_JOBS)
+
+
+def timed_fanned(scratch, ids, run, tool):
+    """(Stage 1082) IDS' person runs (their times) into SCRATCH's data/times.json: one run of them all where
+    RECORDS_JOBS is 1 or one is asked, else each its own run into its own copy, merged: (code, output)."""
+    times = os.path.join(scratch, "data", "times.json")
+    if RECORDS_JOBS <= 1 or len(ids) < 2 or not os.path.exists(times):
+        return run([tool, "verify", *ids, "--times", "data/times.json"], scratch)
+    import tempfile
+    import shutil
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import records_fan
+    with tempfile.TemporaryDirectory(prefix="times_fan.") as d:
+        def one(i):
+            copy = os.path.join(d, f"{i}.times.json")
+            shutil.copyfile(times, copy)
+            return run([tool, "verify", i, "--times", copy], scratch)
+        done = fanned(ids, one)
+        runs = {i: open(os.path.join(d, f"{i}.times.json")).read() for i in ids if done[i][0] == 0}
+        kept = open(times).read()
+        text = records_fan.merged_times(kept, runs)
+        if text != kept:
+            open(times + ".tmp", "w").write(text)
+            os.replace(times + ".tmp", times)
+    bad = [done[i][0] for i in ids if done[i][0] != 0]
+    return (bad[0] if bad else 0), "".join(done[i][1] for i in ids)
+
+
 def recorded_held(scratch, ids, run, tool, sides, who=None):
     """(Stage 359; Stage 461 its own) IDS' golden records made again on SCRATCH's build, each held to the kept one
     within its readings' resolutions, else to each of SIDES' in turn: [] or what moved beyond. (Stage 597) One that
-    moved beyond them all is recorded and listed for the user (tools/approvals.py, by WHO), not waited for."""
+    moved beyond them all is recorded and listed for the user (tools/approvals.py, by WHO), not waited for. (Stage
+    1082) Side by side, each its own run, where RECORDS_JOBS is over 1 and more than one is asked."""
     def record(these, approved=False):
         return run([tool, "verify", *these, "--record", "bench/verify"] + (["--approved"] if approved else []), scratch)
+    if RECORDS_JOBS > 1 and len(ids) > 1:
+        return recorded_fanned(scratch, ids, record, sides, who)
     code, said = record(ids)
     if code != 0:  # each alone, held to the kept record, then to each side's (2026-12-09's replay of 340's merge:
         moved = []  # copper_cycle's answers main's, its kept record the branch's)
@@ -1161,6 +1219,45 @@ def recorded_held(scratch, ids, run, tool, sides, who=None):
                                  f"merged build (or a run failed): {said[-300:]}")
         return moved
     return []
+
+
+def recorded_fanned(scratch, ids, record, sides, who=None):
+    """(Stage 1082) recorded_held's, each experiment its own run, side by side: held to the kept record, then to each
+    side's (written from its tree, not checked out: the runs share one index), each set of files once."""
+    lock = threading.Lock()
+
+    def files_of(rev, i):
+        return [f for f in git("ls-tree", "--name-only", rev, "bench/verify/", cwd=scratch).stdout.split()
+                if re.fullmatch(rf"bench/verify/{re.escape(i)}(\.readings|\.points)?\.jsonl", f)]
+
+    def kept_of(rev, files):
+        return tuple(zip(files, git("rev-parse", *[f"{rev}:{f}" for f in files], cwd=scratch, check=False).stdout.split()))
+
+    def held(i):
+        code, said = record([i])
+        if code == 0:
+            return None
+        tried = {kept_of("HEAD", files_of("HEAD", i))}
+        for rev in sides:
+            files = files_of(rev, i)
+            kept = kept_of(rev, files)
+            if not files or kept in tried:
+                continue
+            tried.add(kept)
+            for f in files:
+                text = git("show", f"{rev}:{f}", cwd=scratch).stdout
+                with open(os.path.join(scratch, f), "w") as out:
+                    out.write(text)
+            code, said = record([i])
+            if code == 0:
+                return None
+        with lock:
+            if later(scratch, i, said, lambda: record([i], approved=True), who):
+                return None
+        return (f"{i}: the golden record moved beyond its readings' resolution of both sides' on the merged build (or "
+                f"a run failed): {said[-300:]}")
+    done = fanned(ids, held)
+    return [done[i] for i in ids if done[i]]
 
 
 def shares_pending(scratch, ids, why):
@@ -1969,6 +2066,17 @@ def self_test_503():
             # a part within its readings' resolutions (3) or failed (1): not held, made again
             for codes in ([0, 3, 0, 0], [0, 0, 1, 0], []):
                 assert records_held(d, ["alum"], main_rev, [branch], check=lambda *a: codes) == [], (name, codes)
+        # (Stage 1095) both moved the record, so main's is taken; the ceiling the branch alone had accepted stays its own
+        g("checkout", "-q", "-f", "--detach", lab)
+        pace = json_in(d, "data/pace.json")
+        pace["experiments"]["alum"].update(work_all=16, work_why="accepted")
+        open(os.path.join(d, "data", "pace.json"), "w").write(json.dumps(pace, indent="\t") + "\n")
+        g("commit", "-qam", "the branch's lab, its cost accepted")
+        accepted = g("rev-parse", "HEAD")
+        one_side(d, ["alum"], main, accepted)
+        e = json_in(d, "data/pace.json")["experiments"]["alum"]
+        assert (e["all_steps"], e.get("work_all"), e.get("work_why")) == (12, 16, "accepted"), e
+        g("checkout", "-q", "-f", "--detach", branch)
         # a train of several: main's and one branch's, both moved: made again
         assert records_held(d, ["alum"], main, [chosen, lab], check=lambda *a: [0]) == []
         assert records_held(d, ["alum"], main, [chosen, still], check=lambda *a: [0]) == ["alum"]
@@ -2064,6 +2172,54 @@ def self_test_798():
     got, said = released_copies_dropped(text, 693)
     assert "- old" not in got and "- new" in got and "- p" in got and "- a" in got and len(said) == 1, (got, said)
     assert released_copies_dropped(text, 675)[0] == text, "Stage N's own entry is never dropped"
+
+
+def self_test_1082():
+    """(Stage 1082) A train's records side by side: each its own run; one moved held to a side's record written from
+    its tree; the person runs each into its own copy of data/times.json, merged; one moved beyond every side listed."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        g = lambda *a: subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", *a], cwd=d, capture_output=True,
+                                      text=True, check=True).stdout.strip()
+        g("init", "-q", "-b", "main")
+        os.makedirs(os.path.join(d, "bench", "verify"))
+        os.makedirs(os.path.join(d, "data"))
+        for f, t in (("bench/verify/a.jsonl", "a0\n"), ("bench/verify/b.jsonl", "b0\n"), ("bench/verify/c.jsonl", "c0\n"),
+                     ("data/times.json", json.dumps({"experiments": {"a": {"m": 1}, "b": {"m": 1}, "c": {"m": 1}}}))):
+            open(os.path.join(d, f), "w").write(t)
+        g("add", "-A")
+        g("commit", "-qm", "base")
+        open(os.path.join(d, "bench/verify/b.jsonl"), "w").write("b-side\n")
+        g("commit", "-qam", "side")
+        side = g("rev-parse", "HEAD")
+        open(os.path.join(d, "bench/verify/b.jsonl"), "w").write("b0\n")
+        g("commit", "-qam", "back")
+        ran, lock = [], threading.Lock()
+
+        def run(argv, cwd):
+            with lock:
+                ran.append(" ".join(argv[1:]))
+            i = argv[2]
+            if "--times" in argv:
+                doc = json.load(open(argv[-1]))
+                doc["experiments"][i] = {"m": 2}
+                open(argv[-1], "w").write(json.dumps(doc))
+                return 0, f"time {i}\n"
+            now = open(os.path.join(cwd, f"bench/verify/{i}.jsonl")).read()
+            if i == "b" and now != "b-side\n":  # b holds to the side's record alone
+                return 1, "MOVED b\n"
+            if i == "c":
+                return 2, "c failed\n"
+            return 0, ""
+        moved = recorded_held(d, ["a", "b", "c"], run, "chem_tool", [side])
+        assert len(moved) == 1 and moved[0].startswith("c: "), moved
+        assert open(os.path.join(d, "bench/verify/b.jsonl")).read() == "b-side\n", "b's side record written"
+        assert sorted(r for r in ran if "--record" in r) == sorted(["verify a --record bench/verify", "verify b --record bench/verify",
+                                                                   "verify b --record bench/verify", "verify c --record bench/verify"]), ran
+        code, said = timed_fanned(d, ["a", "b", "c"], run, "chem_tool")
+        doc = json.load(open(os.path.join(d, "data/times.json")))
+        assert code == 0 and doc["experiments"] == {"a": {"m": 2}, "b": {"m": 2}, "c": {"m": 2}}, (code, doc)
+        assert said == "time a\ntime b\ntime c\n", said
 
 
 def self_test_1059():
@@ -2199,6 +2355,7 @@ def self_test(args):
     self_test_1074()
     self_test_1023()
     self_test_1059()
+    self_test_1082()
     os.environ["LAND_PACE"] = os.environ["LAND_CARRY"] = "1"  # (Stage 776: main's by default; held here when asked)
     self_test_708()
     self_test_503()
@@ -2435,9 +2592,11 @@ def self_test(args):
             return 0, ""
         assert records_remade(d, "stage-7", ["ksp", "gone", "alum", "dry"], run2) == (["ksp", "alum", "dry"], [])
         # (Stage 461) the record, the person run and the survey side by side (in any order), the floor and parts after
-        assert ran[0] == "-s core" and sorted(ran[1:4]) == sorted([
-            "verify ksp alum dry --record bench/verify", "verify ksp alum dry --times data/times.json",
-            "-I tools/pace_survey.py --out pace_remade.json ksp alum"]) and ran[4:] == [
+        # (Stage 1082) each record its own run, side by side (no data/times.json here: the person run as one)
+        assert ran[0] == "-s core" and sorted(ran[1:6]) == sorted([
+            "verify ksp --record bench/verify", "verify alum --record bench/verify", "verify dry --record bench/verify",
+            "verify ksp alum dry --times data/times.json",
+            "-I tools/pace_survey.py --out pace_remade.json ksp alum"]) and ran[6:] == [
             "-I tools/check_pace.py --update pace_remade.json", "-I tools/check_pace.py --make-parts chem_tool alum"], ran
         assert g("log", "-1", "--format=%s").startswith("Stage 7: ksp, alum, dry's records made again") and g("rev-parse", "HEAD^") == head
         g("reset", "-q", "--hard", head)

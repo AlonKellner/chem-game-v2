@@ -1305,12 +1305,15 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME workflow_imports COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/workflow_imports.py ${CHEM_REPO_ROOT})
     set_tests_properties(workflow_imports PROPERTIES LABELS "reads:.github/workflows;reads:tools")
     add_test(NAME workflow_imports_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/workflow_imports.py --self-test)
+    add_test(NAME free_play_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/free_play.py --self-test)  # (Stage 1068)
+    set_property(TEST free_play_self_test APPEND PROPERTY LABELS "reads:data")
     # main's full verification, when merges have stopped for ten minutes (the user's rule)
     add_test(NAME verify_main_rule COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/verify_main.py --self-test)
     # (Stage 119) which branches' pre-lands a land makes again on the new main, and which records it forgets
     add_test(NAME land_refresh COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/land.py self-test)
     # (Stage 192) tools/ci.py's pure parts: a check's name, a land's gated run, the shadow log's agreement
     add_test(NAME ci_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/ci.py --self-test)
+    add_test(NAME split_build_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/split_build.py --self-test)  # (Stage 1034)
     # (Stage 396) tools/train_shape.py: a self-test in a train's checkout (one commit, no main) and environment
     add_test(NAME train_shape_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/train_shape.py --self-test)
     # (Stage 406) tools/ci/apt_install.sh: a Linux runner's packages, the index read again where its mirror left it empty

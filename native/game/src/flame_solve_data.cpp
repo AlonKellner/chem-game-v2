@@ -130,6 +130,20 @@ Data data_of(const std::string &flame_json, Read *read) {
 	o.wick_radius = num("/spirit/wick_radius_mm") * 1e-3;
 	o.wick_kg_s = 4.0 * PI * o.wick_radius * num("/spirit/film_k_over_cp_kg_m_s") * pm::log(1.0 + num("/spirit/b_number"));
 	o.gravity = chem::STANDARD_GRAVITY; // (Stage 420: one constant)
+	{
+		// (Stage 1014) a spirit burner's own, kept apart from `read`: no other rung's key holds them
+		const Reader own{ j, &o.spirit_reads };
+		if (own.has("/field/spirit/steady")) {
+			o.spirit_steady = own.at("/field/spirit/steady").get<bool>();
+		}
+		if (own.has("/field/spirit/least_high")) {
+			o.spirit_least_high = own.num("/field/spirit/least_high");
+		}
+		if (o.spirit_steady && own.has("/field/soot_checks")) { // (its damping, the checks')
+			o.steady_damp = own.num("/field/soot_checks/damp_per_s");
+			o.steady_mean = own.num("/field/soot_checks/mean_per_s");
+		}
+	}
 	if (read != nullptr) {
 		char bits[40];
 		std::snprintf(bits, sizeof bits, "%a", o.gravity);
