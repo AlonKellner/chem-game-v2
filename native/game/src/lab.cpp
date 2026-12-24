@@ -1038,6 +1038,22 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				why = "the bench's goal \"" + g.id + "\": " + why;
 				return nullptr;
 			}
+			// (Stage 1169) a vessel of the bench judged where it stands, and a time its terms must hold
+			if (j.contains("item")) {
+				const int at = j.at("item").is_string() ? impl->find(j.at("item").get<std::string>()) : -1;
+				if (at < 0 || impl->items[static_cast<size_t>(at)].kind != Kind::Vessel) {
+					why = "the bench's goal \"" + g.id + "\": its \"item\" is a vessel of the bench";
+					return nullptr;
+				}
+				g.item = j.at("item").get<std::string>();
+			}
+			if (j.contains("for_s")) {
+				if (!j.at("for_s").is_number() || !(j.at("for_s").get<double>() >= 0.0) || j.at("for_s").get<double>() > 1.0e7) {
+					why = "the bench's goal \"" + g.id + "\": its \"for_s\" is a time in seconds, 0 or more";
+					return nullptr;
+				}
+				g.for_s = j.at("for_s").get<double>();
+			}
 			if (impl->find_goal(g.id) >= 0 || impl->goal_in(g.slot) >= 0 || impl->find(g.id) >= 0) {
 				why = "the bench's goal \"" + g.id + "\" shares its id or its slot";
 				return nullptr;

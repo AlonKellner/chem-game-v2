@@ -659,6 +659,12 @@ struct Goal {
 	bool game = false; // the bench's: locked
 	std::vector<GoalTerm> terms;
 	bool met = false; // now
+	// (Stage 1169, GAME_SPEC §13.5; puzzle system 2) a bench vessel judged where it stands, not what a slot is handed (a
+	// puzzle's jug, a tube held in its bath): "" for the slot's; the slot then shows the goal and takes no hand-in
+	std::string item{};
+	// (Stage 1169) met only once its terms have held this long without a break, on the lab's clock: 0, at once
+	double for_s = 0.0;
+	int64_t since = -1; // (Stage 1169) the clock's ticks since which its terms hold; -1 while they do not (history)
 	bool operator==(const Goal &) const = default;
 };
 
