@@ -179,6 +179,8 @@ auto Ui::Impl::eased_s(const Flowing::Eased &e) const -> double {
 
 auto Ui::Impl::note_flows() -> void {
 	exchanging = false;
+	// (Stage 1147) each vessel's solids moved at this moment by what it holds (a tip), seen or not: what a heap's tip is paired by
+	std::vector<std::pair<const Flowing *, std::vector<SubstanceView>>> moved_now;
 	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
 		if (v.kind != "vessel") {
@@ -338,26 +340,16 @@ auto Ui::Impl::note_flows() -> void {
 		const bool whole = heap_moved != 0.0 && std::min(solid_before, v.solid_ml) <= 1e-3 * std::max(solid_before, v.solid_ml);
 		const bool heap_seen = heap_moved != 0.0 && seen_before && dt / clock_speed() < TIP_S
 			&& (heap_glass == nullptr || whole || std::fabs(heap_glass->level(v.solid_ml) - heap_glass->level(std::max(v.solid_ml - heap_moved, 0.0))) >= SEEN_FLOW_PX * (bench_cm_x(1.0f) - bench_cm_x(0.0f)));
-		if (heap_seen) {
+		std::vector<SubstanceView> of; // (each species' gain; under nought, loss)
+		if (heap_moved != 0.0 && seen_before) {
 			const double share = heap_moved / solid_change;
-			Flowing::Heaped h{ clock, eased_now(), {}, std::min(solid_before, v.solid_ml) <= 1e-3 * std::max(solid_before, v.solid_ml), solid_change > 0.0, f.block && solid_change < 0.0, {}, 0.5 };
-			if (h.bare && !h.gained) {
-				h.strata = f.strata;
-				h.bed_share = f.bed_share;
-				// (what it held beyond its solids, its liquid in their pores: the wet bed it was, drawn wet as it goes)
-				h.wet_ml = std::max((v.condensed_ml - held) - solid_before, 0.0);
-				h.liquid_ml = std::max(-liquid, 0.0);
-				h.capillary_cm = f.capillary_cm;
-				h.wall_cos = f.wall_cos;
-				h.dry_cos = f.dry_cos;
-			}
 			const auto put = [&](const SubstanceView &c, double k) {
 				SubstanceView d = c;
 				d.mol = k * c.mol;
 				d.g = k * c.g;
 				d.ml = k * c.ml;
 				d.particles = static_cast<int64_t>(std::llround(k * static_cast<double>(c.particles))); // (a species gone whole: its grains as many fewer)
-				h.of.push_back(d);
+				of.push_back(d);
 			};
 			for (const SubstanceView &c : solids) {
 				const auto was = std::find_if(f.solids.begin(), f.solids.end(), [&](const SubstanceView &w) { return w.species == c.species; });
@@ -375,6 +367,21 @@ auto Ui::Impl::note_flows() -> void {
 					put(w, -share); // (gone whole)
 				}
 			}
+			moved_now.push_back({ &f, of });
+		}
+		if (heap_seen) {
+			Flowing::Heaped h{ clock, eased_now(), {}, std::min(solid_before, v.solid_ml) <= 1e-3 * std::max(solid_before, v.solid_ml), solid_change > 0.0, f.block && solid_change < 0.0, {}, 0.5 };
+			if (h.bare && !h.gained) {
+				h.strata = f.strata;
+				h.bed_share = f.bed_share;
+				// (what it held beyond its solids, its liquid in their pores: the wet bed it was, drawn wet as it goes)
+				h.wet_ml = std::max((v.condensed_ml - held) - solid_before, 0.0);
+				h.liquid_ml = std::max(-liquid, 0.0);
+				h.capillary_cm = f.capillary_cm;
+				h.wall_cos = f.wall_cos;
+				h.dry_cos = f.dry_cos;
+			}
+			h.of = std::move(of);
 			f.heaped.push_back(std::move(h));
 		}
 		f.solids = std::move(solids);
@@ -399,8 +406,10 @@ auto Ui::Impl::note_flows() -> void {
 	for (size_t k = 0; k < heaps_now.size(); ++k) {
 		const Flowing *owner = heaps_now[k].first;
 		std::erase_if(heaps_now[k].second->of, [&](const SubstanceView &d) {
-			return std::none_of(heaps_now.begin(), heaps_now.end(), [&](const auto &other) {
-				return other.first != owner && std::any_of(other.second->of.begin(), other.second->of.end(), [&](const SubstanceView &e) { return e.species == d.species && (e.ml > 0.0) != (d.ml > 0.0); });
+			// (Stage 1147: by what the other moved, whether its own move was seen: a residue tipped onto a filter's cake, too
+			// little to raise it a seen step, was still tipped)
+			return std::none_of(moved_now.begin(), moved_now.end(), [&](const auto &other) {
+				return other.first != owner && std::any_of(other.second.begin(), other.second.end(), [&](const SubstanceView &e) { return e.species == d.species && (e.ml > 0.0) != (d.ml > 0.0); });
 			});
 		});
 	}
