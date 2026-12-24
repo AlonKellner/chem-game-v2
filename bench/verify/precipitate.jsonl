@@ -1,8 +1,8 @@
-{"digest":"a06dc0280fc7b94030bf235ebf5ff470cf70154697c939d176692007f9d0746a","do":"step 1: A little base into the copper sulfate","i":0,"step":41}
-{"digest":"75b6e95d2ea9e122a7f7b33abb8ac0b39a2d64b906d105ae5fc1b7500eba9fc3","do":"step 2: Base to spare","i":1,"step":102}
-{"digest":"eda59d0d6afa632ac3044d832c514798dae603200b8bd3c50788c747a45dc36a","do":"step 3: A burner under it","i":2,"step":102}
-{"digest":"8c82c6d8a7e7a258b51063e11b764879499afb8949e0b0b2c93003e02d316cbc","do":"step 4: Full flame","i":3,"step":102}
-{"digest":"706c91c57e432226590a580dd1fc1aeeeaf92ec806cb9a5ec6e328dba0f4bba2","do":"step 5: It turns black","i":4,"step":1339}
-{"digest":"a0372a822bd2083432f44a305d7a496890dab1e49ddf2d35058c5ce41aaeeff5","do":"step 6: Flame off","i":5,"step":3436}
-{"digest":"b2314a90bab5f3e55231288ee06251df3ad2a7a4772e6b21e859b66c20598a2a","do":"step 7: Acid on the oxide","i":6,"step":3608}
-{"digest":"b2314a90bab5f3e55231288ee06251df3ad2a7a4772e6b21e859b66c20598a2a","do":"the report","i":7,"step":3608}
+{"digest":"ded9755c521d3a159daafd41badc693d154b60ec8bff0cf08ae5ceddb2ce2465","do":"step 1: A little base into the copper sulfate","i":0,"step":41}
+{"digest":"fe2f58d459c44562874bf591d79f9c8833d1bf5b3c1503f1cd45dfe7c1635eef","do":"step 2: Base to spare","i":1,"step":102}
+{"digest":"790bd0475160aca67b9d712ca8e742b4df933513b750722e71207653e7a7157c","do":"step 3: A burner under it","i":2,"step":102}
+{"digest":"a6c7c96880b1b4d8717cd26b959858ba13dcfb018c8f6fa3bd40f0f718fd2a69","do":"step 4: Full flame","i":3,"step":102}
+{"digest":"a7e52fcfdc4f3fe2b97ef4d2e13a9211e977681f51012a214f77af545d6dcc97","do":"step 5: It turns black","i":4,"step":1339}
+{"digest":"ee988082c246aa65808f7ab8c2a9b716af1febfb85984862299ce773a054d0ff","do":"step 6: Flame off","i":5,"step":3435}
+{"digest":"ad979c2efe89c8dcadae8947c07680e7532f1c90d349fcc101a0569f0fbeb495","do":"step 7: Acid on the oxide","i":6,"step":3607}
+{"digest":"ad979c2efe89c8dcadae8947c07680e7532f1c90d349fcc101a0569f0fbeb495","do":"the report","i":7,"step":3607}
