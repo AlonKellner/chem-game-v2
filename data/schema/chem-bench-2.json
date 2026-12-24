@@ -126,12 +126,30 @@
           "type": "number",
           "minimum": 0.0,
           "maximum": 100.0
+        },
+        "air": {
+          "description": "(Stage 1280) what its air already holds, a gas's mol each",
+          "$ref": "#/$defs/room_s_own_air"
+        },
+        "air_changes_per_h": {
+          "description": "(Stage 1280, GAME_SPEC §13.25) its vent: the times its whole air is changed an hour (OSHA's 4 to 12; 0 seals the room; six unless given) [1/h]",
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 12.0
         }
       },
       "required": [
         "celsius"
       ],
       "additionalProperties": false
+    },
+    "room_s_own_air": {
+      "type": "object",
+      "description": "a gas's species by its mol in the room's air",
+      "properties": {},
+      "additionalProperties": {
+        "type": "number"
+      }
     },
     "item": {
       "type": "object",
