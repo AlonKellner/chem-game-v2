@@ -281,7 +281,42 @@ TEST_CASE("puzzles: a beaker pressed and carried at a person's pace, held down, 
 		const lab::ItemView before = *lab::item_of(ui->lab().view(), "acid");
 		float ax = 0.0f, ay = 0.0f, tx = 0.0f, ty = 0.0f;
 		REQUIRE(ui->locate("item:acid", ax, ay));
-		REQUIRE(ui->locate(onto_cup ? "item:cup_a" : "square:40,24", tx, ty));
+		// onto cup A, or onto a free square of the bench well away from the beaker (one where nothing stands: the pointer
+		// there names the square)
+		int sc = -1, sr = -1;
+		if (onto_cup) {
+			REQUIRE(ui->locate("item:cup_a", tx, ty));
+		} else {
+			std::string seen;
+			for (int r = 40; r >= 2 && sc < 0; r -= 2) { // (from the front of the bench back)
+				for (int c = 2; c <= 60 && sc < 0; c += 2) {
+					const std::string sq = "square:" + std::to_string(c) + "," + std::to_string(r);
+					float x = 0.0f, y = 0.0f;
+					const auto bare = [&](int cc, int rr) { // (where a beaker's footprint would lie: nothing there)
+						const std::string near = "square:" + std::to_string(cc) + "," + std::to_string(rr);
+						float nx = 0.0f, ny = 0.0f;
+						return ui->locate(near, nx, ny) && ui->name_at(nx, ny) == near;
+					};
+					bool free = true;
+					for (int dr = -6; dr <= 6 && free; dr += 2) {
+						for (int dc = -6; dc <= 6 && free; dc += 2) {
+							free = bare(c + dc, r + dr);
+						}
+					}
+					if (free && ui->locate(sq, x, y) && std::abs(x - ax) > 200.0f) {
+						sc = c;
+						sr = r;
+						tx = x;
+						ty = y;
+					}
+				}
+			}
+			{
+				float x = 0.0f, y = 0.0f;
+				seen = std::string("square:20,20 ") + (ui->locate("square:20,20", x, y) ? "at " + std::to_string(x) + "," + std::to_string(y) + " named " + ui->name_at(x, y) : "not located");
+			}
+			REQUIRE_MESSAGE(sc >= 0, seen);
+		}
 		const double acid_ml = ml("acid"), cup_ml = ml("cup_a");
 		go(ax, ay, false);
 		frames(8);
@@ -307,11 +342,12 @@ TEST_CASE("puzzles: a beaker pressed and carried at a person's pace, held down, 
 			const lab::LabView view = ui->lab().view();
 			const lab::ItemView *now = lab::item_of(view, "acid");
 			REQUIRE(now != nullptr);
-			INFO("at " << before.col << "," << before.row << " -> " << now->col << "," << now->row);
+			INFO("at " << before.col << "," << before.row << " -> " << now->col << "," << now->row << " (" << now->place << ")");
 			CHECK(now->place == "bench");
 			CHECK((now->col != before.col || now->row != before.row));
-			CHECK(std::abs(now->col - 40) <= now->w); // (the square under the hand: the beaker's footprint over it, as it was held)
-			CHECK(std::abs(now->row - 24) <= now->h);
+			INFO("onto square " << sc << "," << sr << "; said: " << ui->message());
+			CHECK(std::abs(now->col - sc) <= now->w); // (the square under the hand: the beaker's footprint over it, as it was held)
+			CHECK(std::abs(now->row - sr) <= now->h);
 		}
 	}
 }
