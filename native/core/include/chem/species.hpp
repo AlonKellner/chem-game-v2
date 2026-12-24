@@ -63,6 +63,8 @@ struct IonCount {
 // (Stage 64) one master species of a dissolved species' basis, and how many of it (negative: given up, as OH-
 // gives up a hydrogen ion)
 inline constexpr int MAX_BASIS = 4; // per species
+// (Stage 780) a gas's own viscosity: the rows it may have
+inline constexpr int MAX_GAS_VISCOSITY = 12; // per species
 struct BasisCount {
 	int32_t species = -1;
 	int32_t count = 0;
@@ -348,6 +350,10 @@ struct SpeciesDef {
 	// None: a master of its own (H+, Na+, CO3 2-, acetate). A retired unit's is its ions'. What `formula_units`
 	// reads matter by.
 	std::array<BasisCount, MAX_BASIS> basis{};
+	// (Stage 780, GAME_SPEC §6) a gas: its own viscosity by rising temperature (Pa s at a dilute gas's pressure), read
+	// between rows in ln mu against ln T and on along its ends' slopes; rows end at the first of kelvin 0; none: air's
+	// (chem/thermo.hpp, gas_viscosity_of)
+	std::array<ViscosityPoint, MAX_GAS_VISCOSITY> viscosity{};
 	// (Stage 880) a salt: where its dissolving was held to measurements
 	TestedRange tested{};
 	// (Stage 108) a liquid: which of the table's liquids it is (0: water's, or none of its own); a solute: 0 (it grows

@@ -5038,6 +5038,93 @@
 			"DOI": "10.1590/s0104-66322012000200014"
 		},
 		{
+			"id": "prohaska2022atomic",
+			"type": "article-journal",
+			"title": "Standard atomic weights of the elements 2021 (IUPAC Technical Report)",
+			"author": [
+				{
+					"family": "Prohaska"
+				},
+				{
+					"family": "Irrgeher"
+				},
+				{
+					"family": "Benefield"
+				},
+				{
+					"family": "Böhlke"
+				},
+				{
+					"family": "Chesson"
+				},
+				{
+					"family": "Coplen"
+				},
+				{
+					"family": "Ding"
+				},
+				{
+					"family": "Dunn"
+				},
+				{
+					"family": "Gröning"
+				},
+				{
+					"family": "Holden"
+				},
+				{
+					"family": "Meijer"
+				},
+				{
+					"family": "Moossen"
+				},
+				{
+					"family": "Possolo"
+				},
+				{
+					"family": "Takahashi"
+				},
+				{
+					"family": "Vogl"
+				},
+				{
+					"family": "Walczyk"
+				},
+				{
+					"family": "Wang"
+				},
+				{
+					"family": "Wieser"
+				},
+				{
+					"family": "Yoneda"
+				},
+				{
+					"family": "Zhu"
+				},
+				{
+					"family": "Meija"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2022
+					]
+				]
+			},
+			"container-title": "Pure and Applied Chemistry",
+			"DOI": "10.1515/pac-2019-0603",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"volume": "94",
+			"issue": "5",
+			"page": "573-600"
+		},
+		{
 			"id": "pubchem2026hsdb",
 			"type": "dataset",
 			"title": "PubChem: Hazardous Substances Data Bank records",

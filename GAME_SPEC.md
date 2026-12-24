@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1198.5 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1211.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1074,6 +1074,13 @@ through a conductance, integrated implicitly", for sealed vessels, liquid and ga
   Lichtarowicz, Duggins and Markland's correlation of the measurements, l/d 2 to 10, from creeping flow to
   turbulent. Water through a syringe's nozzle at a thumb's 74 kPa: 30 mL/s (`Cd` 0.78), where Poiseuille's law gave
   2900; through two nozzles and the tube, 22.5.
+  (Stage 780, `docs/TDD_780_EFFUSION.md`) A gas crossing a conduit flows at its own viscosity (each gas's own, the
+  NIST WebBook's; a mixture's by Wilke's rule), where it was air's. **Effusion** (Bunsen's method of a gas's density)
+  held to Buckingham and Edwards' (NBS Sci. Paper 359, 1920): through their orifice No. 28 (0.069 mm through a plate
+  0.10 mm thick), out of a bell over mercury into the room's air, the time a cubic centimetre takes over their falling
+  heads, hydrogen's (their commercial gas, 1.6 % oxygen) and carbon dioxide's over air's within 3 % at 248, 127, 58 and
+  12 mmHg (hydrogen 0.31 to 0.34, carbon dioxide 1.21 to 1.15, where Graham's root of the densities is 0.29 and 1.24).
+  Not gated: Graham's plate E, into a vacuum (choked: carbon dioxide's and methane's times 4 to 6 % off).
 - **The closure.** A **node** is a sealed vessel: a sealed rigid cell with the layers under it, at one pressure
   (Stage 88); an **end** is any cell that is not sealed, at the room's pressure. Nodes joined by conduits are a
   group; a sealed vessel with a plunger and no conduit is a group of one. The unknown is each node's pressure as the
@@ -6743,6 +6750,15 @@ cap are buttons in the readout; a syringe dropped on a vessel offers "on its mou
 a tube hangs between two nozzles. Its gas faces its glass to its plunger's face, no higher (§6, the wall in rings). A
 bench may set itself out by commands before anyone acts (`setup`). A vessel standing in another is hit before it, and
 moves from one into another.
+(Stage 780, `docs/TDD_780_EFFUSION.md`) **Effusion through a pinhole.** A syringe's nozzle may carry a pinhole plate
+(`pinhole`: `pinhole_28`, 0.069 mm through 0.10 mm, or `pinhole_31`, 0.087 mm; `data/glassware.json`, `pinholes`,
+Buckingham and Edwards' orifices): a piece after its nozzle in the conduit its gas leaves by, to the room, a vessel's
+neck or a liquid it stands in, so the syringe is sealed from the room but through it. A weight on its plunger
+(`weight_g`) presses it in with a steady force while no hand or lock holds it (1000 g: some 88 mmHg over the room's),
+driving its gas out at a steady head; any gas in it effuses through any pinhole by the conduit's law. A vessel may be
+brought filled with a gas of its own where the room's air would be (`fill`: species by mole fraction). Timed by its
+scale and the lab's clock: hydrogen out of the palette's `gas_syringe_pinhole` 3.1 times as fast as air, carbon
+dioxide 1.2 times as slow.
 
 **Glass tubing** *(Stage 97; `docs/TDD_97_TUBING.md`; the user, 2026-11-28: "Tubing
 should be a vessel, with layers and all the related simulated expectations from any other vessel", of any path, moved
@@ -10756,6 +10772,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | No pressure below 1 atm: a rigid cell that cannot draw enough gas is left under-full and flagged | Arises only when a closed flask cools below the temperature at which it was closed with nothing to draw from |
 | Gas moves by bulk flow, and at an open vessel's mouth by diffusion (Stage 50: Stefan's tube) and by buoyancy where its gas is lighter than the room's (Stage 111: Epstein's exchange through a thin opening); none between cells joined otherwise | A flask and its balloon keep different compositions until gas flows between them; a vessel's mouth exchanges as a thin opening in a still room, measured for density differences a fifth of a hot crucible's |
 | Air is 79% N₂ and 21% O₂ | Argon (0.9%) and the rest are left out |
+| A gas's viscosity is its own (Stage 780, the NIST WebBook's), read in log against log of the temperature and on along its ends' slopes; a mixture's is Wilke's rule over its gases; ethanol's, acetone's, propan-2-ol's, mercury's and iodine's vapours, and a vapour a pack makes, have none read and take air's | Those vapours flow through a narrow opening as air would: an organic vapour's own is about half air's; Wilke's rule puts a mixture rich in hydrogen up to 8 % over its measured viscosity (hydrogen and nitrogen, Trautz and Baumann 1929) |
 | Steam is an ideal gas with a constant heat capacity | Water boils at 100.44 °C at 1 atm (373.124 K is 99.97 °C); its saturation pressure is within 2% from 25 to 100 °C |
 | Fast phase change has no barrier | No superheating, no supercooling, no fog: vapour condenses the moment it is saturated |
 | A drain is instantaneous and takes all the liquid | A condenser never holds a film of liquid for more than a step |

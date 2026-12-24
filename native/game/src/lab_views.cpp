@@ -1505,6 +1505,9 @@ auto Lab::Impl::fit_piston(const Item &x) -> bool {
 		return false;
 	}
 	const bool held = x.hand || x.locked;
+	if (!held && x.weight_g > 0.0) { // (Stage 780) a weight on it: a steady force inward, all the way to its stop
+		return fit_piston(x, true, 0.0, x.weight_g * 1e-3 * chem::STANDARD_GRAVITY);
+	}
 	return fit_piston(x, held, x.hand ? x.hand_m3 : x.lock_m3, x.hand ? instruments::hand_force() : g->clamp);
 }
 
