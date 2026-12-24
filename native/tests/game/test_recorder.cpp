@@ -292,10 +292,21 @@ TEST_CASE("recorder: an item chosen by a click where the details shown before la
 				reached = true;
 			}
 			played.push_back(g);
-			REQUIRE_MESSAGE(p.lab::Pupil::play(g, why), why);
-			if (reached) {
+			if (reached) { // DEBUG
+				float x = 0, y = 0;
+				p.ui->locate(g.what, x, y);
+				MESSAGE("DBG before: sleeping " << p.ui->sleeping() << " asleep " << p.ui->asleep() << " at " << x << "," << y << " recorded " << p.ui->tutorial_recorded().size());
+				p.ui->pointer(x, y, false);
+				const bool still = p.ui->locate(g.what, x, y);
+				MESSAGE("DBG moved: locate " << still << " at " << x << "," << y << " name " << p.ui->name_at(x, y, "") << " sleeping " << p.ui->sleeping());
+				p.ui->pointer(x, y, false, lab::Ui::ModRight);
+				p.ui->pointer(x, y, true, lab::Ui::ModRight);
+				MESSAGE("DBG pressed: recorded " << p.ui->tutorial_recorded().size());
+				p.ui->pointer(x, y, false, lab::Ui::ModRight);
+				MESSAGE("DBG released: recorded " << p.ui->tutorial_recorded().size());
 				break;
 			}
+			REQUIRE_MESSAGE(p.lab::Pupil::play(g, why), why);
 		}
 		if (!reached) {
 			REQUIRE_MESSAGE(p.lab::Pupil::watch([&] { return p.tutorial().step != step; }, lab::VerifyOptions{}.wait_s, 1.0 / 3.0, why), why);
