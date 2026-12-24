@@ -805,6 +805,9 @@ bool kind_size(std::string_view kind, int &w, int &h) {
 
 } // namespace lab_impl
 
+// how far down from its top its spout's mouth is, squares: what stands under it is no taller
+constexpr int TAP_CLEARS_SQUARES = 2;
+
 // (Stage 1164, GAME_SPEC §13 water tap) where its spout's mouth is along the bench, cm
 double Lab::Impl::spout_x_cm(const Item &tap) const {
 	return (static_cast<double>(tap.col + tap.w) + instruments::water_tap().reach_squares) * glass::square_cm();
@@ -815,7 +818,7 @@ int Lab::Impl::under_tap(const Item &tap) const {
 	int best = -1;
 	for (size_t i = 0; i < items.size(); ++i) {
 		const Item &v = items[i];
-		if (v.kind != Kind::Vessel || v.place != Place::Bench || v.holds >= 0 || v.screwed || v.burst || v.mouth.index < 0 || v.row < tap.row || !(at > v.col && at < v.col + v.w)) {
+		if (v.kind != Kind::Vessel || v.place != Place::Bench || v.holds >= 0 || v.screwed || v.burst || v.mouth.index < 0 || v.row < tap.row + TAP_CLEARS_SQUARES || !(at > v.col && at < v.col + v.w)) {
 			continue; // (shut, or not under it: its water runs down outside, onto the floor)
 		}
 		best = best < 0 || v.row < items[static_cast<size_t>(best)].row ? static_cast<int>(i) : best;

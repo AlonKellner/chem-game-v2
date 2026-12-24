@@ -40,6 +40,7 @@ struct Hand {
 	std::unique_ptr<lab::Ui> ui;
 	float x = 960, y = 20;
 	bool down = false;
+	int mods = 0; // (Stage 1163) the keys held, or the right button (Ui::Mod)
 	double clock_ms = 0.0; // a 60th of a second a frame (the view rests VIEW_QUIET_MS after it last moved)
 	// (Stage 290) `whole`: the view at 1x from the start, at rest (what these cases zoom from); else the bench's first view
 	explicit Hand(bool whole = true, const std::string &bench = "data/benches/lab.json") {
@@ -58,7 +59,7 @@ struct Hand {
 	}
 	void frame() {
 		clock_ms += 1000.0 / 60.0;
-		ui->pointer(x, y, down);
+		ui->pointer(x, y, down, mods);
 		ui->frame(1.0 / 60.0);
 		ui->optics();
 		ui->draw();
@@ -997,4 +998,53 @@ TEST_CASE("flame: a flask heated over a lit spirit burner, its wick up and its b
 	// (settled, an ethanol lamp's flame only just reaches a flask on its tripod: its box's top the flask's bottom, no
 	// floor engaged, so no wider; one burning harder spreads along it, as test_flame_floor's spirit floors show)
 	CHECK(wide >= free_wide - 1.0f);
+}
+
+TEST_CASE("water tap: at a person's pace, chosen and its handle dragged open in Details, its stream falls into the dish slid under it, frame by frame, and dragged shut it stops (Stage 1164)") {
+	Hand hand(true, "data/benches/lab.json");
+	std::string why;
+	auto tapped = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "tap", "kind": "water_tap", "at": [14, 9]},
+		{"id": "dish", "kind": "vessel", "glassware": "beaker", "volume_ml": 1000, "wall": "glass", "wall_g": 350, "at": [30, 17]}]})", why);
+	REQUIRE_MESSAGE(tapped != nullptr, why);
+	hand.ui = std::move(tapped);
+	hand.ui->set_clock([&hand] { return hand.clock_ms; });
+	hand.ui->whole_view();
+	hand.pause(0.5);
+	hand.move_to("item:tap", 50);
+	hand.pause(0.3);
+	hand.down = true;
+	hand.mods = lab::Ui::ModRight;
+	hand.frame();
+	hand.pause(0.1);
+	hand.down = false;
+	hand.frame();
+	hand.mods = 0;
+	hand.pause(0.4);
+	CHECK(hand.item("tap").runs_into.empty()); // (the dish is not under it yet)
+	hand.must(R"({"do": "place", "item": "dish", "at": [18, 14]})");
+	CHECK(hand.item("tap").runs_into == "dish");
+	hand.move_to("valve:tap@0.4", 50); // its handle's slider in Details
+	hand.down = true;
+	hand.frame();
+	hand.pause(0.6);
+	const double open = hand.item("tap").cap;
+	hand.down = false;
+	hand.frame();
+	CHECK(open == doctest::Approx(0.4).epsilon(0.05));
+	double was = hand.item("dish").liquid_ml;
+	int back = 0;
+	for (int f = 0; f < 90; ++f) { // it only rises, in every frame
+		hand.frame();
+		const double ml = hand.item("dish").liquid_ml;
+		back += ml < was - 0.01 ? 1 : 0;
+		was = ml;
+	}
+	CHECK(back == 0);
+	CHECK(was > 20.0);
+	hand.must(R"({"do": "cap", "item": "tap", "to": 0})");
+	hand.pause(1.0);
+	const double shut = hand.item("dish").liquid_ml;
+	hand.pause(0.5);
+	CHECK(hand.item("dish").liquid_ml == doctest::Approx(shut).epsilon(1e-3));
 }

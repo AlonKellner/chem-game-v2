@@ -689,7 +689,7 @@ auto Ui::Impl::paint_readout() -> void {
 		if (valve_rect(showing, control)) {
 			const bool tuned = slider_kind(v.kind) != nullptr; // (Stage 185: its entry's slider)
 			const double open = v.kind == "burner" ? v.valve : tuned ? nm_share(v.nm) : v.cap;
-			text(READOUT.x + 16, control.y + 15, v.kind == "burner" ? (v.spirit ? "wick" : v.lamp.empty() ? "valve" : "power") : tuned ? "nm" : has_outlet(v) ? "tap" : "cap", INK, 16); // (Stage 85: a lamp's power; Stage 587: a spirit burner's wick)
+			text(READOUT.x + 16, control.y + 15, v.kind == "burner" ? (v.spirit ? "wick" : v.lamp.empty() ? "valve" : "power") : tuned ? "nm" : has_outlet(v) || v.kind == "water_tap" ? "tap" : "cap", INK, 16); // (Stage 85: a lamp's power; Stage 587: a spirit burner's wick)
 			rect_fill(control, BUTTON);
 			const float knob = control.x + control.w * static_cast<float>(open);
 			rect_fill(Rect{ control.x, control.y, knob - control.x, control.h }, BUTTON_ON);
