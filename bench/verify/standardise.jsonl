@@ -1,15 +1,15 @@
-{"digest":"7641e026a38a43b617289950b5ef8c401b4432495a36f6337a241b96d844a4b3","do":"step 1: The flask on the balance","i":0,"step":0}
-{"digest":"9a22d721ce6cf48dd9d3428ed428dd930a72c0d7c0af7537af3e950e5358ca77","do":"step 2: About half a gram of KHP","i":1,"step":0}
-{"digest":"9a22d721ce6cf48dd9d3428ed428dd930a72c0d7c0af7537af3e950e5358ca77","do":"step 3: What the balance says","i":2,"step":0}
-{"digest":"c9e2c319493cacdfa92a0fd5c74b2383cf3960853141272824147cafe9e3cd19","do":"step 4: Water, stirred","i":3,"step":213}
-{"digest":"27ba0c671ea4ec051afba542c808e58db33224819b14fadfdad9b6cbcaaace23","do":"step 5: Until it is dissolved","i":4,"step":325}
-{"digest":"4604a40dea841bada5fa5562b308c8c2f1a8b6ea7a5afc00d605df16666ec486","do":"step 6: Three drops of phenolphthalein","i":5,"step":326}
-{"digest":"9b46611d1b62ed50e95b8931450fe711c23c4680500dfbde58d13c32f3db89be","do":"step 7: Fill the burette","i":6,"step":531}
-{"digest":"9b46611d1b62ed50e95b8931450fe711c23c4680500dfbde58d13c32f3db89be","do":"step 8: Its first reading","i":7,"step":531}
-{"digest":"eb13d59a1cbc93b64e7ea138d70a18e24da489afe36c9c74cdec6dec4c29e3ec","do":"step 9: The burette over the flask","i":8,"step":531}
-{"digest":"3c64b2c0120d62a44fe5589e85ad0996646d971af4eecda82fad8797f5f2515a","do":"step 10: Most of it, fast","i":9,"step":531}
-{"digest":"c15cbea1caf25359bf1f35e713a97ca4ceba333579b990ee95d55f25d43a05cc","do":"step 11: To 18 mL","i":10,"step":593}
-{"digest":"2b2f2e4634b240424547523df76233f8d21fe83ebc5f55c8e066d5d0a2e46368","do":"step 12: Then drop by drop","i":11,"step":593}
-{"digest":"993ea025cf4c362dfb1811e2458b315565be0eef3a923f3650b77f7e2ad41540","do":"step 13: The first lasting pink","i":12,"step":3749}
-{"digest":"483043c4b7363f136d5f4549460917dc028f20402b0bde16da93416a266de991","do":"step 14: Shut it, and read it","i":13,"step":3749}
-{"digest":"483043c4b7363f136d5f4549460917dc028f20402b0bde16da93416a266de991","do":"the report","i":14,"step":3749}
+{"digest":"a00a7db2e6c3d6d32d0538a932b831df06a9c685d6c932da28ae24326469e84b","do":"step 1: The flask on the balance","i":0,"step":0}
+{"digest":"7f96a7c974419b5be1a53bc2055a1214036be0b30b78ef897831a88ee9559121","do":"step 2: About half a gram of KHP","i":1,"step":0}
+{"digest":"7f96a7c974419b5be1a53bc2055a1214036be0b30b78ef897831a88ee9559121","do":"step 3: What the balance says","i":2,"step":0}
+{"digest":"98247d52e8078efa655aa520cffea655b7bd6db4c8399d412fb0b71bdca07ef7","do":"step 4: Water, stirred","i":3,"step":213}
+{"digest":"220e6350d0f380740957fecae27fc731cbbc6b3d7cf5b6a4458c263926682fb5","do":"step 5: Until it is dissolved","i":4,"step":325}
+{"digest":"733cceb97d400cb2b140dc9f3bff954af672a1c50175c4ec24aed4b0db066a1b","do":"step 6: Three drops of phenolphthalein","i":5,"step":326}
+{"digest":"a66e77521f4dcf94b054e51d3545868a029f6b3b90c7975820edd8bdc15cd78a","do":"step 7: Fill the burette","i":6,"step":531}
+{"digest":"a66e77521f4dcf94b054e51d3545868a029f6b3b90c7975820edd8bdc15cd78a","do":"step 8: Its first reading","i":7,"step":531}
+{"digest":"50f45e85396bf817072f528ef11ea345c1b83129a4a010915ead1f023b8118ba","do":"step 9: The burette over the flask","i":8,"step":531}
+{"digest":"edb18b18ee046e836a52c798c2aee699219648306441e80311026e7b1a89f7ce","do":"step 10: Most of it, fast","i":9,"step":531}
+{"digest":"184af3f95aec771e6273aa563a4e96bb786accb66b92cd5520eb01271ac1ef62","do":"step 11: To 18 mL","i":10,"step":593}
+{"digest":"a94506b740a400cb7e70dbe0537721d11cc6b4ea333bc91e482b1c9c4ba4230d","do":"step 12: Then drop by drop","i":11,"step":593}
+{"digest":"d2f311560147913cd5aff0caa280490e459f87cbd43dc2afd3b472c18da1aba6","do":"step 13: The first lasting pink","i":12,"step":3749}
+{"digest":"f4d1af6842733e7f6e892894118bb4f75ad4650f37c25d8873af926aa6989648","do":"step 14: Shut it, and read it","i":13,"step":3749}
+{"digest":"f4d1af6842733e7f6e892894118bb4f75ad4650f37c25d8873af926aa6989648","do":"the report","i":14,"step":3749}
