@@ -25,6 +25,7 @@
 #include "membrane.hpp" // (Stage 900) a membrane's crossing
 
 #include <algorithm>
+#include <array>
 #include <functional>
 #include <limits>
 #include <memory>
@@ -789,6 +790,7 @@ bool Simulation::placed(CellId layer, Placed &out) {
 			const CellMeta &m = world_.meta(col.top);
 			const double over = area_at(m, at.top[i]), under = area_at(m, at.bottom[i]);
 			out.widening = out.h > 0.0 && over > 0.0 && under > 0.0 ? log(under / over) / out.h : 0.0;
+			out.top_height = at.top[i];
 			return true;
 		}
 	}
@@ -970,6 +972,33 @@ const Simulation::Shapes *Simulation::shapes_of(CellId layer) {
 			return p > 0.0 ? p : 0.0;
 		};
 	}
+	// (Stage 1041) in a section that varies, each profile over its own mean by volume: what the layer holds is its mean
+	// concentration over its volume, so a reader by height (a draw, a density, a band) holds its amount
+	const double a_mid = area_at(top, at.top_height - 0.5 * at.h);
+	bool varies = false;
+	for (int q = 0; q <= 8 && a_mid > 0.0 && !varies; ++q) {
+		varies = std::fabs(area_at(top, at.top_height - at.h * q / 8.0) / a_mid - 1.0) > sediment::BOUND;
+	}
+	if (varies) {
+		constexpr int PARTS = 32;
+		std::array<double, PARTS> area{};
+		double whole = 0.0;
+		for (int q = 0; q < PARTS; ++q) {
+			area[static_cast<size_t>(q)] = area_at(top, at.top_height - at.h + at.h * (q + 0.5) / PARTS);
+			whole += area[static_cast<size_t>(q)];
+		}
+		for (auto &entry : out.of) {
+			std::function<double(double)> &f = entry.second;
+			double by_volume = 0.0;
+			for (int q = 0; q < PARTS; ++q) {
+				by_volume += area[static_cast<size_t>(q)] * f(at.h * (q + 0.5) / PARTS);
+			}
+			if (by_volume > 0.0 && whole > 0.0) {
+				const double by = whole / by_volume;
+				f = [g = std::move(f), by](double z) { return g(z) * by; };
+			}
+		}
+	}
 	memo = std::move(out);
 	return &memo;
 }
@@ -1124,23 +1153,41 @@ void Simulation::carry_profiles(const Column &col) {
 		if (here && volume > 0.0) {
 			sigma = rest_exponents(table, c, kelvin, volume, field_at(top, at.depth), world_.meta(layer).head, &factor);
 		}
+		// (Stage 1041) where its section or its field varies past the bound over it, Mason and Weaver's closed form is not
+		// its equation's: a species not too steep for its modes (sigma h under 60; a steeper one's front is thin, its early
+		// form's) keeps them, dilute or not; in an even section and a uniform field only a concentrated one does
+		bool varies = false;
+		if (!sigma.empty()) {
+			const double a_mid = area_at(top, at.top_height - 0.5 * at.h), f_mid = field_at(top, at.depth);
+			for (int q = 0; q <= 8 && a_mid > 0.0 && !varies; ++q) {
+				varies = std::fabs(area_at(top, at.top_height - at.h * q / 8.0) / a_mid - 1.0) > sediment::BOUND;
+			}
+			varies = varies || std::fabs(top.field_gradient) * at.h > sediment::BOUND * std::fabs(f_mid);
+		}
+		const auto by_modes = [&](size_t k) {
+			return concentrated(c, static_cast<int32_t>(k)) || (varies && k < sigma.size() && std::fabs(sigma[k] * at.h) < 60.0);
+		};
 		// what it keeps that it no longer holds, or no longer orders
 		for (auto it = profiles_.lower_bound({ layer.index, 0 }); it != profiles_.end() && it->first.first == layer.index;) {
 			const auto k = static_cast<size_t>(it->first.second);
-			const bool keeps = !sigma.empty() && k < c.amount.size() && profiled(table, c, k, solvent) && concentrated(c, it->first.second);
+			const bool keeps = !sigma.empty() && k < c.amount.size() && profiled(table, c, k, solvent) && by_modes(k);
 			it = keeps ? std::next(it) : profiles_.erase(it);
 		}
 		if (sigma.empty()) {
 			continue;
 		}
 		const double h = at.h;
+		const sediment::Section section = varies ? sediment::Section([&top, &at](double down) { return area_at(top, at.top_height - down); }) : sediment::Section{};
 		for (size_t k = c.amount.first(); k < c.amount.size(); k = c.amount.after(k)) {
 			const auto s = static_cast<int32_t>(k);
-			if (!profiled(table, c, k, solvent) || !concentrated(c, s)) {
+			if (!profiled(table, c, k, solvent) || !by_modes(k)) {
 				continue;
 			}
 			const double d = drifts(table, c, SpeciesId{ s }, kelvin) * factor[k]; // (at its mean: its thermodynamic factor's)
-			const bool ordered = std::fabs(sigma[k] * h) / 4.0 > sediment::BOUND && d > 0.0 && std::fabs(sigma[k] * h) < 60.0;
+			// (Stage 1041) in a section or field that varies, from a hundredth of the bound: its departure there is what a draw
+			// by height reads (a salt's 1e-3 in a day's spin), and the series it would fall back on is not its own
+			const double least = varies ? 0.01 * sediment::BOUND : sediment::BOUND;
+			const bool ordered = std::fabs(sigma[k] * h) / 4.0 > least && d > 0.0 && std::fabs(sigma[k] * h) < 60.0;
 			const auto key = std::make_pair(layer.index, s);
 			auto it = profiles_.find(key);
 			if (mixed) { // (its column mixed as the step ends: uniform from there)
@@ -1184,8 +1231,12 @@ void Simulation::carry_profiles(const Column &col) {
 			m.field = top.field;
 			m.gradient = top.field_gradient;
 			const std::vector<double> before = m.shape.a;
-			sediment::galerkin_step(m.shape, d, step_seconds_, by);
-			sediment::galerkin_trim(m.shape);
+			sediment::galerkin_step(m.shape, d, step_seconds_, by, section);
+			if (varies) {
+				sediment::galerkin_fit(m.shape);
+			} else {
+				sediment::galerkin_trim(m.shape);
+			}
 			most_modes_ = std::max(most_modes_, static_cast<int>(m.shape.a.size()));
 			// at its rest: what is left of its way, the step's move over the share of it a step takes at its slowest mode's
 			// rate, under a tenth of the bound
@@ -1196,7 +1247,9 @@ void Simulation::carry_profiles(const Column &col) {
 			const double slowest = d * (9.8696044010893586 / (h * h) + 0.25 * sigma[k] * sigma[k]), taken = 1.0 - exp(-slowest * step_seconds_);
 			if (taken > 0.0 && change / taken < 0.1 * sediment::BOUND) {
 				if (!ordered) {
-					profiles_.erase(it); // (its field gone and its modes faded: uniform, within the bound)
+					if (sediment::galerkin_structure(m.shape) < least) {
+						profiles_.erase(it); // (its field gone and its modes faded: uniform, within the bound)
+					}
 				} else {
 					m.shape.a.clear();
 				}

@@ -93,11 +93,20 @@ struct Galerkin {
 using Sigma = std::function<double(double, double)>;
 Galerkin galerkin_uniform(double sb, double h, int n);
 Galerkin galerkin_of(double sb, double h, int n, const std::function<double(double)> &p_down);
+// a layer's cross-section at a depth in it (any scale: its shape alone counts); empty, an even one
+using Section = std::function<double(double)>;
 // `dt` on by ETD2RK (Cox and Matthews: the linear part exact, the nonlinear second order), in parts of at most two of the
-// slowest mode's e-folds
-void galerkin_step(Galerkin &g, double d, double dt, const Sigma &sigma);
+// slowest mode's e-folds. (Stage 1041) In a `section` that varies, Lamm's weak form over it, int A chi dp/dt = -int A chi'
+// d (p' - sigma p), its tests 1 (what it holds, kept exactly) and w psi_m (the even section's own: there it is the
+// diagonal system above), by Alexander's L-stable two-stage SDIRK on each part's frozen sigma, in parts of at most half
+// the slowest mode's e-fold; its mean 1 by volume
+void galerkin_step(Galerkin &g, double d, double dt, const Sigma &sigma, const Section &section = {});
 // the trailing modes whose L1 together is under a tenth of the bound, dropped; how many are left
 int galerkin_trim(Galerkin &g);
+// (Stage 1041) N by the bound both ways: the tail under it dropped; where none is, its last mode past it, two more from
+// nought (a section's narrowing gathers a foot finer than its first modes), to MOST_GALERKIN; how many are left
+constexpr int MOST_GALERKIN = 32;
+int galerkin_fit(Galerkin &g);
 
 // The equilibrium ODE's rest, d ln p / dy = sigma(y, p), mean 1: ln p at RESTS + 1 depths
 constexpr int RESTS = 64;

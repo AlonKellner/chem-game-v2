@@ -857,6 +857,7 @@ private:
 		size_t index = 0;
 		double h = 0.0, depth = 0.0, top_depth = 0.0;
 		double widening = 0.0; // d ln A / d depth over it, 1/m (its section's at its foot over its top's)
+		double top_height = 0.0; // (Stage 1041) its top over its column's floor, m (its section at a depth: area_at)
 	};
 	bool placed(CellId layer, Placed &out);
 	// (Stage 1041) a layer's table of a species' rest exponent at a unit field by its concentration over the layer's

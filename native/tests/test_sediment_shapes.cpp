@@ -365,3 +365,108 @@ TEST_CASE("sediment shapes: a young steep profile let go at no field (haemoglobi
 		CHECK(l1_against(c, h, [&](double z) { return 1.0 + r.at(z); }) < sediment::BOUND * st);
 	}
 }
+
+namespace {
+
+// (Stage 1041) a 50 mL conical tube's inside: 1.3 cm across its barrel, its cone 3 cm to a 2 mm tip; 9.5 cm of liquid, its
+// top 5.6 cm from a rotor's axis at 4000 rpm; a salt's s and D
+constexpr double CONE_H = 0.095, CONE = 0.03, BARREL = 0.013, TIP = 0.002, SURFACE_R = 0.056, OMEGA2 = 1.7546e5, SALT_S = 1.03e-14, SALT_D = 1.47e-9;
+double cone_area(double down) {
+	const double z = CONE_H - down, r = z < CONE ? TIP + (BARREL - TIP) * z / CONE : BARREL;
+	return PI * r * r;
+}
+double salt_sigma(double down) {
+	return SALT_S * OMEGA2 * (SURFACE_R + down) / SALT_D;
+}
+// Lamm's equation over the cone by finite volumes (central drift, implicit Euler, 400 cells, 30 s steps): each cell's
+// concentration over the mean, from the top down
+std::vector<double> cone_by_volumes(double seconds) {
+	constexpr int N = 400;
+	const double dy = CONE_H / N, dt = 30.0;
+	std::vector<double> area(N), lo(N, 0.0), di(N), up(N, 0.0), p(N, 1.0);
+	for (int i = 0; i < N; ++i) {
+		area[static_cast<size_t>(i)] = cone_area((i + 0.5) * dy);
+		di[static_cast<size_t>(i)] = area[static_cast<size_t>(i)] * dy / dt;
+	}
+	for (int i = 0; i + 1 < N; ++i) { // the face under cell i: F = A d (sigma (p_i + p_i+1) / 2 - (p_i+1 - p_i) / dy), down
+		const double a = cone_area((i + 1) * dy) * SALT_D, s = salt_sigma((i + 1) * dy);
+		const double ci = a * (0.5 * s + 1.0 / dy), cj = a * (0.5 * s - 1.0 / dy); // F = ci p_i + cj p_i+1
+		const auto u = static_cast<size_t>(i), v = static_cast<size_t>(i + 1);
+		di[u] += ci;
+		up[u] += cj; // (cell i loses F)
+		lo[v] -= ci;
+		di[v] -= cj; // (cell i+1 gains it)
+	}
+	std::vector<double> m(N);
+	m[0] = di[0];
+	for (int i = 1; i < N; ++i) {
+		m[static_cast<size_t>(i)] = di[static_cast<size_t>(i)] - lo[static_cast<size_t>(i)] * up[static_cast<size_t>(i - 1)] / m[static_cast<size_t>(i - 1)];
+	}
+	for (int step = 0; step < static_cast<int>(seconds / dt); ++step) {
+		std::vector<double> y(N);
+		y[0] = area[0] * dy / dt * p[0] / m[0];
+		for (int i = 1; i < N; ++i) {
+			const auto u = static_cast<size_t>(i);
+			y[u] = (area[u] * dy / dt * p[u] - lo[u] * y[u - 1]) / m[u];
+		}
+		p[N - 1] = y[N - 1];
+		for (int i = N - 2; i >= 0; --i) {
+			const auto u = static_cast<size_t>(i);
+			p[u] = y[u] - up[u] * p[u + 1] / m[u];
+		}
+	}
+	return p;
+}
+
+} // namespace
+
+TEST_CASE("sediment shapes: in a section that varies, the Galerkin's weak form keeps what the column holds, and given an even one it is the even system (Stage 1041)") {
+	const sediment::Sigma by = [](double down, double) { return salt_sigma(down); };
+	const double sb = salt_sigma(0.5 * CONE_H);
+	sediment::Galerkin cone = sediment::galerkin_uniform(sb, CONE_H, sediment::GALERKIN_MODES), even = cone, flat = cone;
+	const auto held = [](const sediment::Galerkin &g) {
+		double sum = 0.0, whole = 0.0;
+		for (int q = 0; q < 2000; ++q) {
+			const double y = (q + 0.5) * CONE_H / 2000.0;
+			sum += cone_area(y) * g.at(y);
+			whole += cone_area(y);
+		}
+		return sum / whole;
+	};
+	const double before = held(cone);
+	for (int hour = 0; hour < 24; ++hour) {
+		sediment::galerkin_step(cone, SALT_D, 3600.0, by, cone_area);
+		sediment::galerkin_step(even, SALT_D, 3600.0, by, [](double) { return 1.0; });
+		sediment::galerkin_step(flat, SALT_D, 3600.0, by);
+		CHECK(held(cone) == doctest::Approx(before).epsilon(1e-6)); // (to the check's own 2000 parts; the form keeps it exactly)
+	}
+	for (const double y : { 0.0, 0.25 * CONE_H, 0.5 * CONE_H, 0.75 * CONE_H, CONE_H }) {
+		CHECK(even.at(y) - 1.0 == doctest::Approx(flat.at(y) - 1.0).epsilon(0.01).scale(1e-5));
+	}
+}
+
+TEST_CASE("sediment shapes: a salt spun a day in a conical tube's rotor field reads, by the Galerkin's weak form, what Lamm's equation by finite volumes reads; an even column does not (Stage 1041)") {
+	const sediment::Sigma by = [](double down, double) { return salt_sigma(down); };
+	sediment::Galerkin g = sediment::galerkin_uniform(salt_sigma(0.5 * CONE_H), CONE_H, sediment::GALERKIN_MODES), even = g;
+	for (int k = 0; k < 24 * 6; ++k) {
+		sediment::galerkin_step(g, SALT_D, 600.0, by, cone_area);
+		sediment::galerkin_fit(g); // (its N by the bound, as the kernel's)
+		sediment::galerkin_step(even, SALT_D, 600.0, by);
+	}
+	const std::vector<double> fv = cone_by_volumes(86400.0);
+	double structure = 0.0;
+	for (const double p : fv) {
+		structure = std::max(structure, std::fabs(p - 1.0));
+	}
+	REQUIRE(structure > 1e-3);
+	double most_off = 0.0, even_foot = 0.0;
+	for (int i = 0; i < 400; i += 8) {
+		const double y = (i + 0.5) * CONE_H / 400.0;
+		most_off = std::max(most_off, std::fabs(g.at(y) - fv[static_cast<size_t>(i)]));
+	}
+	even_foot = even.at(CONE_H) - 1.0;
+	MESSAGE("at its foot: by volumes " << fv[399] - 1.0 << ", the weak form " << g.at(CONE_H) - 1.0 << ", an even column " << even_foot << "; at its top "
+									  << fv[0] - 1.0 << ", " << g.at(0.0) - 1.0 << "; most apart " << most_off << " of a structure " << structure << "; its modes " << g.a.size());
+	CHECK(most_off < 0.05 * structure);
+	CHECK(std::fabs(even_foot - (fv[399] - 1.0)) > 0.2 * structure); // (the cone's narrowing gathers at its foot)
+}

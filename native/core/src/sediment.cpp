@@ -412,6 +412,53 @@ double psi(double sb, double h, int m, double y) {
 	const double k = m * PI / h;
 	return exp(0.5 * sb * (y - h)) * (cos(k * y) + sb / (2.0 * k) * sin(k * y));
 }
+// psi_m's slope
+double psi_slope(double sb, double h, int m, double y) {
+	if (m == 0) {
+		return sb * exp(sb * (y - h));
+	}
+	const double k = m * PI / h;
+	return exp(0.5 * sb * (y - h)) * (sb * cos(k * y) + (sb * sb / (4.0 * k) - k) * sin(k * y));
+}
+// x of a x = b by Gauss's elimination with partial pivoting (a n by n, row by row; a and b used up)
+void solve(std::vector<double> &a, std::vector<double> &b, int n) {
+	for (int c = 0; c < n; ++c) {
+		int best = c;
+		for (int r = c + 1; r < n; ++r) {
+			if (std::fabs(a[static_cast<size_t>(r * n + c)]) > std::fabs(a[static_cast<size_t>(best * n + c)])) {
+				best = r;
+			}
+		}
+		if (best != c) {
+			for (int j = 0; j < n; ++j) {
+				std::swap(a[static_cast<size_t>(c * n + j)], a[static_cast<size_t>(best * n + j)]);
+			}
+			std::swap(b[static_cast<size_t>(c)], b[static_cast<size_t>(best)]);
+		}
+		const double pivot = a[static_cast<size_t>(c * n + c)];
+		if (pivot == 0.0) {
+			continue;
+		}
+		for (int r = c + 1; r < n; ++r) {
+			const double f = a[static_cast<size_t>(r * n + c)] / pivot;
+			if (f == 0.0) {
+				continue;
+			}
+			for (int j = c; j < n; ++j) {
+				a[static_cast<size_t>(r * n + j)] -= f * a[static_cast<size_t>(c * n + j)];
+			}
+			b[static_cast<size_t>(r)] -= f * b[static_cast<size_t>(c)];
+		}
+	}
+	for (int r = n - 1; r >= 0; --r) {
+		double v = b[static_cast<size_t>(r)];
+		for (int j = r + 1; j < n; ++j) {
+			v -= a[static_cast<size_t>(r * n + j)] * b[static_cast<size_t>(j)];
+		}
+		const double pivot = a[static_cast<size_t>(r * n + r)];
+		b[static_cast<size_t>(r)] = pivot != 0.0 ? v / pivot : 0.0;
+	}
+}
 // the test function's slope, (w psi_m)', w = e^(-sb (y - h))
 double tested(double sb, double h, int m, double y) {
 	const double k = m * PI / h;
@@ -462,9 +509,97 @@ Galerkin galerkin_of(double sb, double h, int n, const std::function<double(doub
 	return g;
 }
 
-void galerkin_step(Galerkin &g, double d, double dt, const Sigma &sigma) {
+namespace {
+
+// (Stage 1041) In a section that varies: M a' = -K a, M_ij = int A chi_i psi_j, K_ij = int A chi_i' d (psi_j' - sigma
+// psi_j), chi_0 = 1 (its row of K nought: what it holds kept), chi_m = w psi_m; Alexander's SDIRK2 (gamma 1 - 1/sqrt 2)
+// on each part's sigma, frozen at the part's start
+void galerkin_step_in(Galerkin &g, double d, double dt, const Sigma &sigma, const Section &section) {
+	const int n = static_cast<int>(g.a.size());
+	const double sb = g.sb, h = g.h;
+	const int panels = std::max(8, (n + 1) / 2);
+	const size_t nq = static_cast<size_t>(panels) * PARTS, un = static_cast<size_t>(n);
+	std::vector<double> yq(nq), wq(nq), area(nq), basis(nq * un), slope(nq * un), test(nq * un), tslope(nq * un);
+	for (int p = 0; p < panels; ++p) {
+		for (int i = 0; i < PARTS; ++i) {
+			const size_t q = static_cast<size_t>(p) * PARTS + static_cast<size_t>(i);
+			const double y = (p + 0.5 + 0.5 * GAUSS_X[static_cast<size_t>(i)]) * h / panels;
+			yq[q] = y;
+			wq[q] = 0.5 * GAUSS_W[static_cast<size_t>(i)] * h / panels;
+			area[q] = std::max(section(y), 0.0);
+			for (int m = 0; m < n; ++m) {
+				const size_t at = q * un + static_cast<size_t>(m);
+				basis[at] = psi(sb, h, m, y);
+				slope[at] = psi_slope(sb, h, m, y);
+				test[at] = m == 0 ? 1.0 : exp(-sb * (y - h)) * basis[at];
+				tslope[at] = m == 0 ? 0.0 : tested(sb, h, m, y);
+			}
+		}
+	}
+	std::vector<double> mass(un * un, 0.0);
+	for (size_t q = 0; q < nq; ++q) {
+		const double aw = area[q] * wq[q];
+		for (size_t i = 0; i < un; ++i) {
+			for (size_t j = 0; j < un; ++j) {
+				mass[i * un + j] += aw * test[q * un + i] * basis[q * un + j];
+			}
+		}
+	}
+	const double lam1 = d * (PI * PI / (h * h) + sb * sb / 4.0);
+	const int parts = std::clamp(static_cast<int>(std::ceil(2.0 * dt * lam1)), 1, 64);
+	const double tau = dt / parts, gamma = 1.0 - 0.70710678118654752440;
+	std::vector<double> stiff(un * un), lhs, rhs, y1;
+	for (int s = 0; s < parts; ++s) {
+		stiff.assign(un * un, 0.0);
+		for (size_t q = 0; q < nq; ++q) {
+			double p = 0.0;
+			for (size_t m = 0; m < un; ++m) {
+				p += basis[q * un + m] * g.a[m];
+			}
+			const double sq = sigma(yq[q], p > 0.0 ? p : 0.0), aw = area[q] * wq[q] * d;
+			for (size_t i = 1; i < un; ++i) {
+				const double ti = aw * tslope[q * un + i];
+				for (size_t j = 0; j < un; ++j) {
+					stiff[i * un + j] += ti * (slope[q * un + j] - sq * basis[q * un + j]);
+				}
+			}
+		}
+		std::vector<double> ma(un, 0.0);
+		for (size_t i = 0; i < un; ++i) {
+			for (size_t j = 0; j < un; ++j) {
+				ma[i] += mass[i * un + j] * g.a[j];
+			}
+		}
+		const auto system = [&] {
+			lhs = mass;
+			for (size_t k = 0; k < un * un; ++k) {
+				lhs[k] += gamma * tau * stiff[k];
+			}
+		};
+		system();
+		y1 = ma;
+		solve(lhs, y1, n);
+		system();
+		rhs = ma;
+		for (size_t i = 0; i < un; ++i) {
+			for (size_t j = 0; j < un; ++j) {
+				rhs[i] -= (1.0 - gamma) * tau * stiff[i * un + j] * y1[j];
+			}
+		}
+		solve(lhs, rhs, n);
+		g.a = rhs;
+	}
+}
+
+} // namespace
+
+void galerkin_step(Galerkin &g, double d, double dt, const Sigma &sigma, const Section &section) {
 	const int n = static_cast<int>(g.a.size());
 	if (n < 2 || !(dt > 0.0) || !(d > 0.0) || !(g.h > 0.0)) {
+		return;
+	}
+	if (section) {
+		galerkin_step_in(g, d, dt, sigma, section);
 		return;
 	}
 	const double sb = g.sb, h = g.h;
@@ -544,6 +679,15 @@ int galerkin_trim(Galerkin &g) {
 		}
 		tail += l1;
 		g.a.pop_back();
+	}
+	return static_cast<int>(g.a.size());
+}
+
+int galerkin_fit(Galerkin &g) {
+	const size_t was = g.a.size();
+	galerkin_trim(g);
+	if (g.a.size() == was && was >= 2 && was < static_cast<size_t>(MOST_GALERKIN)) {
+		g.a.resize(std::min(was + 2, static_cast<size_t>(MOST_GALERKIN)), 0.0);
 	}
 	return static_cast<int>(g.a.size());
 }
