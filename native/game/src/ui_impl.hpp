@@ -918,7 +918,7 @@ struct Ui::Impl {
 	Rect panel_open(Drawer d) const; // where it is on the screen, open
 	// a point of the screen within an open panel: moved into its space (true); a point of a panel's space: moved onto the
 	// screen where the panel is open (true), left as it is where it is shut (false)
-	bool to_panel(float &x, float &y) const;
+	bool to_panel(float &x, float &y, bool through_right = false) const;
 	bool from_panel(float &x, float &y) const;
 	static Rect booknote_rect(Drawer d);
 	static const char *booknote_name(Drawer d); // "supplies", "storage", "details": its name is "booknote:" and it
@@ -927,6 +927,9 @@ struct Ui::Impl {
 	bool booknote_press(float x, float y);
 	static bool booknote_at(float x, float y);
 	bool under_panel(float x, float y, bool held = true) const; // a point of the screen within an open panel, or on a booknote
+	bool under_details_by_right(Drawer d) const; // (Stage 1191) the details the right button opened, not yet gone to
+	bool at_right_press(float x, float y) const; // (Stage 1191) where the right button opened them, within a press's wobble
+	bool right_holds(float x, float y) const; // (Stage 1191) the details the right button opened hold something at this point of the screen
 	void paint_booknotes();
 	// the draw list as the host is given it: the commands painted in an open panel's space moved onto the screen, a shut
 	// one's left out (a line from the screen to one ends at its booknote); `list` stays as painted (the tree reads it)
@@ -2404,6 +2407,7 @@ struct Ui::Impl {
 	// refused, with what the step asks for instead
 	float screen_px = 0.0f, screen_py = 0.0f; // (Stage 779) the pointer on the screen, unzoomed: where the cards are
 	bool details_by_right = false; // (Stage 1028) the details opened by the right button on an item, held until visited
+	float right_x = -1.0f, right_y = -1.0f; // (Stage 1191) where the right button opened them: the pointer there has not yet gone to them
 	bool not_now() {
 		const TutorialView &t = tutorial->view();
 		message = tutorial->waiting() ? "Not now: wait for the lab (" + t.title + ")" : "Not now. The tutorial asks: " + t.text;
@@ -3335,6 +3339,7 @@ struct Ui::Impl {
 	bool locate_area(std::string_view what, float &x, float &y, Rect *area) const;
 	std::vector<std::string> names_now() const;
 	std::string name_at(float x, float y, std::string_view from) const;
+	std::string name_through(float x, float y, std::string_view from, bool through_right) const; // (Stage 1191)
 
 	// the signals' names on the screen (Ui::locate): the parts' boxes, ports, the editor, the readout's buttons
 	bool signal_rect(std::string_view what, Rect &out) const;

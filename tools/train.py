@@ -4748,12 +4748,18 @@ def early_kept(sha, state_of=None, most_s=None, poll_s=None, sleep=time.sleep, n
 EARLY_FATAL_ON = os.environ.get("LAND_EARLY_FATAL", "1")
 EARLY_FATAL = {}  # tip -> the entries its early run failed that no record explains
 EARLY_LOOK_S = float(os.environ.get("LAND_EARLY_LOOK_S", "120"))
-RECORDISH = re.compile(r"^(verify_golden\.|session_record|[a-z_]+_session(_|\.|$)|pace_|shares_drift|times_)")
+# (Stage 1244, docs/TDD_1244_TIMES_ARE_MADE_AGAIN.md; Watch, 2026-12-24 18:27) lab_tests.times.* hold data/times.json, whose marked
+# rows the train makes again with the records (Stage 1082); SESSION_ENTRY's hold the sessions, which it plays again (Stage 277).
+# dd36b7bdf: 1167 and main had each changed the demo's time, the merge kept main's, and lab_tests.times.2 stopped the very
+# records that would have mended it. LAND_TIMES_MADE=0: they stop the records, as before
+RECORDISH = re.compile(r"^(verify_golden\.|session_record|[a-z_]+_session(_|\.|$)|pace_|shares_drift|times_"
+                       + ("" if os.environ.get("LAND_TIMES_MADE", "1") == "0" else r"|lab_tests\.times\.") + ")")
 
 
 def early_fatal(names, known=None):
     """(Stage 1089) Of NAMES (failed entries), those no record explains and main does not fail already (KNOWN)."""
-    return sorted(n for n in names if not RECORDISH.match(n) and n not in (known or {}))
+    made = lambda n: RECORDISH.match(n) or (os.environ.get("LAND_TIMES_MADE", "1") != "0" and SESSION_ENTRY.match(n))
+    return sorted(n for n in names if not made(n) and n not in (known or {}))
 
 
 def failed_jobs(run, lookup=None):
@@ -8682,6 +8688,9 @@ def self_test_1089():
     import io
     assert early_fatal(["verify_golden.alum", "verify_golden.alum.2", "session_record", "pressure_session",
                         "pace_points", "shares_drift"]) == []
+    # (Stage 1244) dd36b7bdf's early run: the demo's time, which its records make again, is no reason to stop them; the schema is
+    assert early_fatal(["lab_tests.times.2", "lab_tests.demo_record.1", "verify_golden.demo"]) == []
+    assert early_fatal(["lab_tests.times.2", "lab_tests.schema.4", "lab_tests.timestep.1"]) == ["lab_tests.schema.4", "lab_tests.timestep.1"]
     assert early_fatal(["lab_tests.phase_family.1", "verify_golden.kc", "chem_tests.x.1"], {"chem_tests.x.1": {}}) == [
         "lab_tests.phase_family.1"]
     done, asked = threading.Event(), []

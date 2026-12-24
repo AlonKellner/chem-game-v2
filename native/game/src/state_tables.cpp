@@ -1457,7 +1457,9 @@ Record<GoalTerm> make_term_record() {
 	return unread<T>("goal's term",
 		{ object<T>("quantity", { text<T>("what", IN(quantity.what)), text<T>("measure", IN(quantity.measure)) }).always().req(),
 			word<T>("compare", IN(comparison.op), op_name, op_of).always().req(), num<T>("value", IN(comparison.a)).when([two](const T &t) { return !two(t); }),
-			tuple<T>("values", { num<T>("a", IN(comparison.a)), num<T>("b", IN(comparison.b)) }).when(two) });
+			tuple<T>("values", { num<T>("a", IN(comparison.a)), num<T>("b", IN(comparison.b)) }).when(two),
+			truth<T>("started", &T::started, "started").when([](const T &t) { return t.started; }).since(1227),
+			num<T>("from", &T::from, "from").when([](const T &t) { return t.started; }).since(1227) });
 }
 
 Record<Goal> make_goal_record() {
@@ -1466,7 +1468,8 @@ Record<Goal> make_goal_record() {
 		list<Goal>("terms", &Goal::terms, "terms", term_record).always().req(), truth<Goal>("met", &Goal::met, "met").always().req(),
 		text<Goal>("item", &Goal::item, "item").when([](const Goal &g) { return !g.item.empty(); }).since(1169),
 		num<Goal>("for_s", &Goal::for_s, "for_s").when([](const Goal &g) { return g.for_s > 0.0; }).since(1169),
-		whole<Goal>("since", &Goal::since, "since").when([](const Goal &g) { return g.for_s > 0.0; }).since(1169) });
+		whole<Goal>("since", &Goal::since, "since").when([](const Goal &g) { return g.for_s > 0.0; }).since(1169),
+		derived<Goal>({ "progress" }, "(Stage 1227) how near it is, worked out again from its terms' readings each step and after a load") });
 }
 
 // ------------------------------------------------------------- the bench (GAME_SPEC §13)
