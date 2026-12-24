@@ -93,3 +93,29 @@ TEST_CASE("layers boil line: the user's two-layer beaker boiling on, each layer 
 	CHECK(first_surface <= SURFACE_S * 60.0);
 	CHECK(short_of <= SURFACE_S * 60.0);
 }
+
+TEST_CASE("layers boil mix: the user's two-layer beaker in a full boil, its bubbles stir its two layers into one within seconds (Stage 1192)") {
+	// the limit, set before the play was read: a bubble column's stirring (MIXING_EFFICIENCY rho g Q h, Deckwer) against
+	// the density step's potential energy (g drho V d) closes in about 0.02 s for the save's boil (some 350 W, 2.6e-4 m3/s of
+	// steam, a step of some 100 kg/m3 over a centimetre): within ten lab seconds, the steps' own length the most of it
+	const double MIXED_S = 10.0;
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read_save("native/tests/data/two_layers_boil_hard_line.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const int64_t start = ui->lab().view().ticks;
+	REQUIRE(beaker_of(ui->lab().view()) != nullptr);
+	REQUIRE(beaker_of(ui->lab().view())->layers.size() >= 2);
+	double one_at = -1.0;
+	for (int f = 0; f < 60 * 60 && one_at < 0.0; ++f) {
+		ui->frame(1.0 / 60.0);
+		const lab::LabView view = ui->lab().view();
+		const lab::ItemView *b = beaker_of(view);
+		REQUIRE(b != nullptr);
+		if (b->layers.size() < 2) {
+			one_at = static_cast<double>(view.ticks - start) / chem::TICKS_PER_SECOND;
+		}
+	}
+	MESSAGE("one layer after " << one_at << " lab s");
+	CHECK(one_at >= 0.0);
+	CHECK(one_at <= MIXED_S);
+}

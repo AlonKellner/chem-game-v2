@@ -48,6 +48,9 @@ constexpr double OVERTURN_BELOW = 1e-9; // the lower lighter by more than this s
 // (Stage 1192) a layer under a vapour's boiling point by more than this share of its pressure condenses it (a thousandth:
 // some 0.03 K at 100 C; a boiling layer, at its balance, passes its steam on)
 constexpr double SUBCOOLED_SHARE = 1e-3;
+// (Stage 1192) the share of a convecting layer's floor buoyancy flux its plumes return at its top's density step, mixing it
+// (Deardorff, Willis and Stockton 1980, J. Fluid Mech. 100, 41-64: w_e / w* = 0.25 / Ri*; docs/DATA_SOURCES.md)
+constexpr double PENETRATIVE_ENTRAINMENT = 0.25;
 constexpr double TRACE_SHARE = 1e-3; // (Stage 63) an ion carrying less of a layer's conductance than this is a trace
 constexpr double THINNEST = 2.5e-4; // m: no layer is split below twice this (a diffusion zone is sub-millimetre for minutes)
 // (Stirred, Stage 49: MIXING_EFFICIENCY, chem/world.hpp)
@@ -2324,6 +2327,7 @@ void Simulation::stratify(const Column &col) {
 	// settling condenses it, its liquid and its latent heat the layer's. A boiling lower layer's steam passed every cooler
 	// layer over it to the top in one pass, warming none (the user's two layers, 2026-12-24)
 	std::vector<int32_t> condenses;
+	std::vector<double> rose(n, 0.0); // (Stage 1192) mol of gas each liquid layer passed up across the interface over it
 	for (size_t i = n - 1; i >= 1; --i) {
 		const CellState &here = state(i);
 		if (!holds(table, here, Phase::Gas)) {
@@ -2345,7 +2349,36 @@ void Simulation::stratify(const Column &col) {
 				}
 			}
 		}
+		if (liquid(i) && liquid(i - 1)) {
+			for (size_t g = here.amount.first(); g < here.amount.size(); g = here.amount.after(g)) {
+				const bool kept = std::find(condenses.begin(), condenses.end(), static_cast<int32_t>(g)) != condenses.end();
+				if (here.amount[g] > 0 && table.species(SpeciesId{ static_cast<int32_t>(g) }).phase == Phase::Gas && !table.species(SpeciesId{ static_cast<int32_t>(g) }).wall && !kept) {
+					rose[i] += static_cast<double>(here.amount[g]) * MOL_PER_QUANTUM;
+				}
+			}
+		}
 		move(i, i - 1, gas, 1.0, Solids::All, condenses.empty() ? nullptr : &condenses);
+	}
+	// (Stage 1192, GAME_SPEC §6 Mixed by work) Bubbles stir: gas rising through a liquid layer of height h does rho g V h of
+	// work on it (a bubble column's power input, P / V = rho g u_G: Deckwer 1992, Bubble Column Reactors), each layer a
+	// gas crosses an interface out of and the one over it (the top's own gas crosses none). Spent as a stirrer's turning
+	// is (MIXING_EFFICIENCY), on the interfaces from the bottom up; the layers' fronts made again (Stage 909)
+	double bubbled = 0.0;
+	if (std::any_of(rose.begin(), rose.end(), [](double m) { return m > 0.0; })) {
+		const Levels at = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double t) { return column_m3(c, t); }, col.share);
+		const auto work = [&](size_t k, double mol) {
+			double d = 0.0;
+			const Thermal &t = thermal(col.cells[k]);
+			const double pa = t.defined && t.pressure > 0.0 ? t.pressure : world_.meta(col.top).room;
+			if (!(mol > 0.0) || !t.defined || !(pa > 0.0) || !liquid_density(table, state(k), kelvin(k), d)) {
+				return 0.0;
+			}
+			return field_at(world_.meta(col.top), at.top[0] - at.middle[k]) * d * (mol * GAS_CONSTANT * t.temperature / pa) * at.thick(k);
+		};
+		for (size_t k = 1; k < n; ++k) {
+			bubbled += work(k, rose[k]);
+		}
+		bubbled += work(0, rose[1]);
 	}
 	// the layers in use stay together under the top: one with no liquid over it rises into that place. (Stage 532) Into
 	// one that is dry, too, solids alone, and a dry one into the liquid over it: films that froze are no layers of their
@@ -2877,6 +2910,39 @@ void Simulation::stratify(const Column &col) {
 	} else {
 		mix(MIXING_EFFICIENCY * world_.meta(col.top).stirring * step_seconds_ * col.share, false); // (Stage 112: a side's share of it)
 	}
+	// (Stage 1192, GAME_SPEC §6 Mixed by work) A layer heated from below convects, its plumes entraining the layer over it
+	// across their density step: the interface's buoyancy flux A times the floor's (Deardorff, Willis and Stockton 1980,
+	// w_e / w* = A / Ri*, A = 0.25 in a two-layer tank, PENETRATIVE_ENTRAINMENT), mixed through the layer's height: its
+	// potential energy rises by A / 2 g alpha Q h / c_p a second, Q the heat into the layer from outside the column (the
+	// step's conducted heat through its other links), alpha its liquid's expansion, c_p its specific heat
+	double convected = 0.0;
+	for (size_t i = 1; i < n && area_m2 > 0.0; ++i) {
+		if (!liquid(i) || !liquid(i - 1)) {
+			continue;
+		}
+		double in_j = 0.0;
+		for (const int32_t e : world_.edges_of(col.cells[i])) {
+			const Edge &edge = world_.edges()[static_cast<size_t>(e)];
+			const size_t at_e = static_cast<size_t>(e) * PROCESSES + static_cast<size_t>(Process::Heat);
+			if (edge.column || at_e >= flows_.energy.size()) {
+				continue;
+			}
+			const double q = static_cast<double>(flows_.energy[at_e]) * JOULE_PER_QUANTUM;
+			in_j += edge.b == col.cells[i] ? q : -q;
+		}
+		double d = 0.0, warmer = 0.0;
+		const Thermal &t = thermal(col.cells[i]);
+		const double v = solution_m3(table, state(i), volume_kelvin(i));
+		if (!(in_j > 0.0) || !t.defined || !(t.heat_capacity > 0.0) || !(v > 0.0) || !liquid_density(table, state(i), kelvin(i), d) || !liquid_density(table, state(i), kelvin(i) + 1.0, warmer) || !(warmer < d)) {
+			continue;
+		}
+		const Levels at = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double tk) { return column_m3(c, tk); }, col.share);
+		const double alpha = (d - warmer) / d, cp = t.heat_capacity / (d * v); // 1/K, J/kg K (the layer's whole heat capacity over its liquid's mass)
+		convected += 0.5 * PENETRATIVE_ENTRAINMENT * field_at(world_.meta(col.top), at.top[0] - at.middle[i]) * alpha * in_j * at.thick(i) / cp; // J this step
+	}
+	if (bubbled > 0.0 || convected > 0.0) {
+		mix(MIXING_EFFICIENCY * bubbled + convected, false);
+	}
 	// A pour's stream (Stage 51): what drained into the top this step landed at meta(top).landing: its kinetic energy,
 	// half its mass times that speed squared, is the work it does on the column. A jet of volume flux q and momentum
 	// flux M = q u, it passes the top (where it lands; it entrains the top's own liquid, its volume flux growing), then
@@ -2993,7 +3059,7 @@ void Simulation::stratify(const Column &col) {
 	{
 		const size_t top_at = static_cast<size_t>(col.top.index);
 		const bool streamed = top_at < landed_m3_.size() && landed_m3_[top_at] > 0.0 && world_.meta(col.top).landing > 0.0;
-		stirred_up = world_.meta(col.top).stirring > 0.0 || shaken || streamed;
+		stirred_up = world_.meta(col.top).stirring > 0.0 || shaken || streamed || bubbled > 0.0; // (Stage 1192: bubbles stir)
 		if (stirred_up) {
 			for (size_t i = 0; i < n; ++i) {
 				if (who[i].was != Was::None) {
