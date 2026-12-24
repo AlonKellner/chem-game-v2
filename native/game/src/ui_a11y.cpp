@@ -8,6 +8,7 @@
 #include "lab/colour_names.hpp"
 #include "lab/flame.hpp"
 #include "chem/optics.hpp"
+#include "lab/breath.hpp"
 #include "ui_impl.hpp"
 #include "ui_kinds.hpp"
 
@@ -65,6 +66,9 @@ a11y::Role role_of(std::string_view name) {
 	}
 	if (starts(name, "item:") || starts(name, "drawer:") || (starts(name, "tubing:") && name != "tubing:new" && name.find(":off") == std::string_view::npos)) {
 		return Role::Item;
+	}
+	if (starts(name, "safety:")) { // (Stage 1220) the person's two bars: read, not pressed
+		return Role::Region;
 	}
 	if (name == "cabinet" || name == "trash" || name == "outbox") { // (Stage 1120, Playtest q1013: the notebook and the notices are pressed: buttons)
 		return Role::Region;
@@ -531,6 +535,18 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 					: v.safety_holds                 ? "its thermocouple holds its valve"
 													 : "its gas's valve shut: press to hold";
 			}
+		}
+		if (starts(name, "safety:")) { // (Stage 1220, GAME_SPEC 13.24) the bar in words: whose it is and how much is left
+			const bool room = name == "safety:room";
+			const double of = room ? view.room_air : view.lungs;
+			e.label = room ? "the room's air" : "your lungs' health";
+			char at[96];
+			std::snprintf(at, sizeof at, "%.0f %% of itself%s", 100.0 * of,
+					of <= 0.0                                ? ", gone"
+							: of < lab::breath::law().danger_share ? ", in danger"
+							: of < lab::breath::law().warn_share   ? ", warned"
+																   : "");
+			e.value = at;
 		}
 		if (starts(name, "speed:")) {
 			char at[32];

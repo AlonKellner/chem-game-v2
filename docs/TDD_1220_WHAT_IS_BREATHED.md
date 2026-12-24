@@ -56,6 +56,26 @@ its air now against the long-term limits, and the gear and the hood follow.
   and not this one. Then the burner lit and the speed's slider pressed where it stands: 600 s of the lab's own time in
   the person's twenty (598x achieved), and the room's bar is painted away to nothing, never filling back on the way.
 
+## Where the bars stand, and what the gate found
+
+The gate found three more faults of this stage, none of which a test of mine could have:
+
+- **The bars were laid over the clock and the recorder's buttons.** `recorder.2` and `recorder.4` recorded a click on
+  `safety:room` that no player made: my panel (1016 to 1352) covered the notebook's button, the clock's text at 1120,
+  "keeping" at 1220 and all three recorder buttons (1120 to 1432). The top bar is full -- pause 270, speed 380, check
+  704, reset 916, notebook 1006 to 1110, the clock and the recorder to 1432, lights 1550, debug 1670, notices 1790 --
+  and its one free place is 1436 to 1546. The bars stand there now, 110 px each, with "you" and "air" written in them.
+  **The place is provisional**: the design the user approved (q1149) showed wider bars with their words beside them, and
+  there is no room for that in the top bar. Asked of the inbox.
+- **The line above four fifths was never drawn.** The user asked for it in q1149 and I had missed it; it is drawn now,
+  green, over the fill.
+- **Neither bar had a name in the element tree** (`a11y_gaps.2`, `.3`, `.4`): they fell back to the words of their id,
+  which the tree counts as unnamed. Each now carries its label ("your lungs' health", "the room's air") and its value
+  ("62 % of itself, warned"), and their role is Region: a bar is read, not pressed. The gap list only ever falls, so
+  nothing was added to it.
+- `schema.4`: the save format's schema is a golden, and this stage's three saved fields had to be written into it
+  (`make schema`).
+
 ## What the tests found
 
 Three faults of this stage's own, each mended here:

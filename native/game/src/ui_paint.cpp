@@ -734,16 +734,18 @@ auto Ui::Impl::paint_speed() -> void {
 auto Ui::Impl::paint_safety() -> void {
 	const auto bar = [&](bool room, double of, const std::string &label) {
 		const Rect r = safety_bar(room);
-		text(safety_rect().x, r.y + r.h - 4, label, DIM, 14);
 		rect_fill(r, GRID);
 		const float wide = r.w * static_cast<float>(std::clamp(of, 0.0, 1.0));
 		if (wide > 0.0f) {
 			rect_fill(Rect{ r.x, r.y, wide, r.h }, of < lab::breath::law().danger_share ? BAD : of < lab::breath::law().warn_share ? WARN : GOOD);
 		}
+		// (the user, inbox q1149) the line a bar is well above: at four fifths of it, green, drawn over the fill
+		rect_fill(Rect{ r.x + 0.8f * r.w, r.y, 1.0f, r.h }, GOOD);
 		outline(r, DIM, 1);
+		text(r.x + 4, r.y + r.h - 5, label, INK, 11); // whose bar it is, in the bar (the tree says it in words: ui_a11y)
 	};
 	bar(false, view.lungs, "you");
-	bar(true, view.room_air, "room air");
+	bar(true, view.room_air, "air");
 	if (view.unsafe) { // where a bar is empty, said under them (the bench stops for it in the hood's stage)
 		text(safety_rect().x, safety_rect().y + safety_rect().h + 16,
 			view.lungs <= 0.0 ? "your lungs' health is gone" : "the room's air is past what is safe to work in", BAD, 14);
