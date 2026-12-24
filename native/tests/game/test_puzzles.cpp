@@ -321,6 +321,7 @@ TEST_CASE("puzzles: the oil poured off the water by a hand pointed near the line
 				float tx = 0.0f, ty = 0.0f;
 				REQUIRE(ui->locate("pourbar:target", tx, ty));
 				CHECK(std::fabs(ty - line) <= 1.5f); // (the target on the line, not where the hand is)
+				MESSAGE("PROBE1232 ty " << ty << " line " << line << " foot " << foot << " under " << under << " pointer " << at.y);
 			}
 		}
 		frames(120);
