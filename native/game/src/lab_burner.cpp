@@ -293,7 +293,7 @@ auto Lab::Impl::set_burner(Item &x) -> void {
 		const double wall_k = [&] {
 			const double start = heated_k(x);
 			const CellId cell = v.rings.empty() || !knob_on(v, knobs::Knob::WallCapacity) ? lowest_cell(v) : v.rings.front();
-			const Thermal &th = sim->thermal(cell);
+			const Thermal th = chem::thermal_state(table(), w.snapshot_cell(cell), &w.meta(cell));
 			const double flame_k = kelvin(flame_cell(x));
 			if (!th.defined || !(th.heat_capacity > 0.0) || !(flame_k > start)) {
 				return start;
