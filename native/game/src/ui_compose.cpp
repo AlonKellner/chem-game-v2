@@ -3146,7 +3146,7 @@ auto Ui::Impl::compose() -> void {
 			const double fall_cm = std::max(static_cast<double>(lands_at(into, into_r) - from_row) / ppc, 2.0);
 			ItemView::Aloft a;
 			a.solid = true;
-			a.falls_s = std::sqrt(2.0 * fall_cm / 100.0 / contents::GRAVITY);
+			a.falls_s = std::sqrt(2.0 * fall_cm / contents::GRAVITY); // (Stage 1147: GRAVITY is in cm/s^2; a metre's fall was taken, a tenth as long)
 			const double leaves_s = std::max(TIP_S - a.falls_s, 0.5 * TIP_S);
 			a.began_s = t;
 			a.ended_s = std::max(t - leaves_s, 0.0);
