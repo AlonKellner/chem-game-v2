@@ -450,6 +450,9 @@ struct Kinetics {
 	// FirstOrder (Stage 911): a solid catalyst, its `driver`: k goes with the driver's share of the moles of the solids that
 	// react, to `driver_order`, up to `catalyst_full`, past which more does no more; with none of it nothing goes
 	double catalyst_full = 0.0;
+	// FirstOrder (Stage 1037): k goes with `in`'s own share of the moles of the reaction's solids too, to this power (1: second
+	// order in a melt that keeps its moles, chlorate disproportionating); 0: not at all
+	double share_order = 0.0;
 	// Scale (Stage 1168): `in`, a metal, under a coat of `driver`, its oxide: the depth of metal turned, squared, grows by
 	// k t (prefactor m^2/s), through a skin of `film` metres of metal turned before it was heated
 	double film = 0.0;

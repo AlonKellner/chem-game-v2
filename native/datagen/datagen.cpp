@@ -341,7 +341,7 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 					row.kinetics.orders[static_cast<size_t>(o)].order);
 			orders += one;
 		}
-		cpp << " } }, " << row.terms.size() << kinetics << orders << " } }, " << row.kinetics.order_count << (row.kinetics.walls ? ", true" : row.kinetics.nuclei_share > 0.0 || row.kinetics.catalyst_full > 0.0 || row.kinetics.film > 0.0 ? ", false" : "");
+		cpp << " } }, " << row.terms.size() << kinetics << orders << " } }, " << row.kinetics.order_count << (row.kinetics.walls ? ", true" : row.kinetics.nuclei_share > 0.0 || row.kinetics.catalyst_full > 0.0 || row.kinetics.share_order > 0.0 || row.kinetics.film > 0.0 ? ", false" : "");
 		if (row.kinetics.nuclei_share > 0.0) {
 			char seed[40];
 			std::snprintf(seed, sizeof seed, ", %.17g", row.kinetics.nuclei_share);
@@ -352,9 +352,14 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 			std::snprintf(full, sizeof full, ", 0.0, %.17g", row.kinetics.catalyst_full);
 			cpp << full;
 		}
-		if (row.kinetics.film > 0.0) { // (Stage 1168; a scale's, which has neither)
+		if (row.kinetics.share_order > 0.0) { // (Stage 1037)
+			char share[64];
+			std::snprintf(share, sizeof share, "%s, %.17g", row.kinetics.catalyst_full > 0.0 ? "" : ", 0.0, 0.0", row.kinetics.share_order);
+			cpp << share;
+		}
+		if (row.kinetics.film > 0.0) { // (Stage 1168; a scale's, which has none of those)
 			char film[48];
-			std::snprintf(film, sizeof film, ", 0.0, 0.0, %.17g", row.kinetics.film);
+			std::snprintf(film, sizeof film, ", 0.0, 0.0, 0.0, %.17g", row.kinetics.film);
 			cpp << film;
 		}
 		cpp << " } },\n";
