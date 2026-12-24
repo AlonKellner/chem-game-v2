@@ -16,14 +16,15 @@ TEST_CASE("probe: the black bar (Stage 1085)") {
 	lab::Play play;
 	REQUIRE_MESSAGE(lab::Play::read(pupil::read("native/tests/game/probe/pbar.json"), play, why), why);
 	int frame = 0;
-	while (play.next(*p.ui, 1.0 / 120.0) && frame < 40000) {
+	while (play.next(*p.ui, 1.0 / 120.0) && frame < 1500) {
 		p.ui->frame(1.0 / 120.0);
 		++frame;
 		const lab::DrawList &list = p.ui->draw();
 		for (size_t k = 0; k < list.commands.size(); ++k) {
 			const lab::DrawCommand &c = list.commands[k];
-			if ((c.type == lab::DrawCommand::Rect || c.type == lab::DrawCommand::Image) && c.w * c.h > 5000.0f && (c.color & 0xffffff00u) == 0u && (c.color & 0xffu) > 0x80u) {
-				MESSAGE("frame " << frame << " step mark '" << play.mark() << "' cmd " << k << " type " << c.type << " at " << c.x << "," << c.y << " " << c.w << "x" << c.h << " color " << std::hex << c.color);
+			const bool bar = c.x > 690.0f && c.x < 730.0f && c.y > 480.0f && c.y < 520.0f && c.w > 400.0f && c.h < 60.0f;
+			if (bar || (c.type == lab::DrawCommand::Image && c.w * c.h > 5000.0f) || ((c.type == lab::DrawCommand::Rect) && c.w * c.h > 5000.0f && (c.color & 0xffffff00u) == 0u && (c.color & 0xffu) > 0x80u)) {
+				MESSAGE("frame " << frame << " step mark '" << play.mark() << "' cmd " << k << " type " << c.type << " at " << c.x << "," << c.y << " " << c.w << "x" << c.h << " color " << std::hex << c.color << std::dec << " above " << list.above << " first " << c.first);
 			}
 		}
 	}
